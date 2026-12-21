@@ -97,26 +97,19 @@ def build_source_fragments(text: str, *,
 
 # ── Server-owned numeric contract ──────────────────────────────────────────
 
-_NUM_TOKEN_RE = re.compile(
-    r"(?<![\w])[-+]?\d[\d\s\u00a0\u202f'.,]*\d|(?<![\w])[-+]?\d")
+_DATE_PATTERN = (
+    r"(?<!\d)(?:\d{4}-\d{2}-\d{2}|"
+    r"\d{1,2}[./]\d{1,2}[./]\d{2,4})(?!\d)")
 _DATE_TOKEN_FULL_RE = re.compile(
     r"^(?:\d{1,2}[./-]\d{1,2}[./-]\d{2,4}|\d{4}-\d{2}-\d{2})$")
-_PREFIX_CURRENCY_RE = re.compile(
-    r"[$€₽£]\s*$|\b(?:USD|EUR|RUB|GBP)\s*$", re.IGNORECASE)
-_UNIT_HINT_RE = re.compile(
-    r"(?:\s*)("
-    r"процентн\w*\s+пункт\w*|процентн\w*\s+п\.?\s*п\.?|"
-    r"percentage\s+points?|"
-    r"процент\w*|доллар\w*|долл\.?|руб\w*|евро|юан\w*|фунт\w*|"
-    r"тыс\.?|млн|млрд|трлн|"
-    r"тонн\w*|тонна|тонны|километр\w*|сантиметр\w*|миллиметр\w*|"
-    r"метр\w*|килограмм\w*|грамм\w*|градус\w*|"
-    r"человек|чел|год\w*|лет|дн\w*|час\w*|минут\w*|секунд\w*|"
-    r"сообщени\w*|вхожден\w*|автор\w*|штук\w*|"
-    r"п\.?\s*п\.?|USD|EUR|RUB|GBP|сек|км|см|мм|кг|°|%|€|\$|₽|£|"
-    r"м|г|т|ч|с"
-    r")(?![a-zа-яё])",
+_NUM_TOKEN_RE = re.compile(
+    r"(?P<date>" + _DATE_PATTERN + r")"
+    r"|(?<![\w])(?:(?P<signword>минус|плюс)\s+)?"
+    r"(?P<signsym>[-−+])?"
+    r"(?P<num>\d[\d\s\u00a0\u202f'.,]*\d|\d)",
     re.IGNORECASE)
+_PREFIX_CURRENCY_RE = re.compile(
+    r"[$€₽£]\s*$|\b(?:USD|EUR|RUB|GBP|CNY)\s*$", re.IGNORECASE)
 
 
 def _canon_num(value) -> str:
@@ -137,14 +130,54 @@ def _is_date_token(raw: str) -> bool:
     return bool(_DATE_TOKEN_FULL_RE.fullmatch(str(raw or "").strip()))
 
 
-def numeric_mentions(text: str) -> list[dict]:
-    """Formal numeric mentions with adjacent unit/currency parsing.
+_DATE_PARTS_RE = re.compile(
+    r"^(?:(?P<y>\d{4})-(?P<m>\d{2})-(?P<d>\d{2})|"
+    r"(?P<d2>\d{1,2})[./-](?P<m2>\d{1,2})[./-](?P<y2>\d{4}))$")
 
-    Dates (DD.MM.YYYY / YYYY-MM-DD) are formal date tokens, not numeric
-    quantities: they never take a suffix unit.  Currency symbols/codes are
-    accepted both before and after the number; prefix+suffix combine (e.g.
-    ``$658 млрд`` -> ``$ млрд``).  Unknown trailing words stay unparsed;
-    attestation rejects a unitless mention against a non-empty unit.
+
+def _canon_date_token(value) -> str:
+    """Normalize formal dot/ISO dates with a 4-digit year to ISO."""
+    text = str(value or "").strip()
+    m = _DATE_PARTS_RE.match(text)
+    if not m:
+        return ""
+    if m.group("y"):
+        y, mo, d = m.group("y"), m.group("m"), m.group("d")
+    else:
+        y, mo, d = m.group("y2"), m.group("m2"), m.group("d2")
+    try:
+        import datetime
+        datetime.date(int(y), int(mo), int(d))
+    except (ValueError, TypeError):
+        return ""
+    return f"{int(y):04d}-{int(mo):02d}-{int(d):02d}"
+
+
+def _consume_unit_suffix(s: str, start: int) -> list[str]:
+    """Consume one or more adjacent formal unit tokens (scale/currency/base)."""
+    tokens: list[str] = []
+    pos = int(start)
+    while pos < len(s):
+        m = _UNIT_TOKEN_RE.match(s, pos)
+        if m is None:
+            break
+        tok = m.group(0).strip().lower()
+        if not tok:
+            break
+        tokens.append(tok)
+        pos = m.end()
+    return tokens
+
+
+def numeric_mentions(text: str) -> list[dict]:
+    """Formal numeric/date mentions with compositional unit parsing.
+
+    Dates (DD.MM.YYYY and ISO YYYY-MM-DD) are formal date tokens, not numeric
+    quantities and never take units.  Signs accept ASCII +/-, Unicode minus
+    U+2212 and Russian word forms минус/плюс.  Units consume adjacent formal
+    tokens in any order (``$658 млрд``, ``658 млрд $``, ``658 млрд долларов``,
+    ``$658 billion``); unknown trailing words stay unparsed and cannot match
+    a non-empty unit.
     """
     out: list[dict] = []
     s = str(text or "")
@@ -152,7 +185,8 @@ def numeric_mentions(text: str) -> list[dict]:
         raw = m.group(0).strip()
         if not raw:
             continue
-        if _is_date_token(raw):
+        date_raw = m.group("date")
+        if date_raw:
             out.append({
                 "raw": raw,
                 "value": _canon_num(raw),
@@ -160,24 +194,33 @@ def numeric_mentions(text: str) -> list[dict]:
                 "start": m.start(),
                 "end": m.end(),
                 "is_date": True,
+                "explicit_sign": "",
             })
             continue
-        tail = s[m.end():m.end() + 24]
-        um = _UNIT_HINT_RE.match(tail)
-        suffix = um.group(1).strip().lower() if um else ""
+        sign_token = str(m.group("signword") or
+                         m.group("signsym") or "").strip().lower()
+        explicit_sign = ""
+        if sign_token in ("-", "−", "минус"):
+            explicit_sign = "-"
+        elif sign_token in ("+", "плюс"):
+            explicit_sign = "+"
+        num_raw = str(m.group("num") or "").strip()
+        value_raw = ("-" if explicit_sign == "-" else "") + num_raw
         before = s[max(0, m.start() - 12):m.start()]
         pm = _PREFIX_CURRENCY_RE.search(before)
         prefix = pm.group(0).strip().lower() if pm else ""
-        if prefix and suffix:
-            unit = f"{prefix} {suffix}"
-        else:
-            unit = prefix or suffix
+        suffix_tokens = _consume_unit_suffix(s, m.end())
+        parts: list[str] = []
+        if prefix:
+            parts.append(prefix)
+        parts.extend(suffix_tokens)
         out.append({
             "raw": raw,
-            "value": _canon_num(raw),
-            "unit": unit,
+            "value": _canon_num(value_raw),
+            "unit": " ".join(parts).strip(),
             "start": m.start(),
             "end": m.end(),
+            "explicit_sign": explicit_sign,
         })
     return out
 
@@ -1205,24 +1248,80 @@ _UNIT_ALIASES = {
     for alias in aliases
 }
 _UNIT_ALIASES.update({
-    "pp": "pp", "пп": "pp", "п.п": "pp", "п.п.": "pp",
+    "%": "%", "pp": "pp", "пп": "pp", "п.п": "pp", "п.п.": "pp",
     "percentage point": "pp", "percentage points": "pp",
 })
 _PP_PHRASE_RE = re.compile(
     r"^(?:процентн\w*\s+пункт\w*|процентн\w*\s+п\.?\s*п\.?|"
     r"percentage\s+points?)$")
 _PP_SHORT_RE = re.compile(r"^п\.?\s*п\.?$")
+_UNIT_TOKEN_PATTERN = (
+    r"(?:процентн\w*\s+пункт\w*|процентн\w*\s+п\.?\s*п\.?|"
+    r"percentage\s+points?|п\.?\s*п\.?|"
+    + "|".join(re.escape(_alias) for _alias in
+               sorted(_UNIT_ALIASES, key=len, reverse=True))
+    + r")(?![a-zа-яё])")
+_UNIT_TOKEN_RE = re.compile(r"\s*(?P<token>" + _UNIT_TOKEN_PATTERN + r")",
+                            re.IGNORECASE)
+_CURRENCY_CANONS = {"usd", "eur", "rub", "gbp", "cny"}
+_SCALE_CANONS = {"thousand", "million", "billion", "trillion"}
 
 
-def _unit_canon(value) -> str:
-    u = _norm_ws(value).replace("ё", "е").strip(" .,")
+def _canon_unit_token(token: str) -> str:
+    t = _norm_ws(token).replace("ё", "е").strip()
+    u = t.strip(" .,")
     if not u:
         return ""
     if _PP_SHORT_RE.fullmatch(u) or _PP_PHRASE_RE.fullmatch(u):
         return "pp"
     if u in _UNIT_ALIASES:
         return _UNIT_ALIASES[u]
-    return u
+    if t in _UNIT_ALIASES:
+        return _UNIT_ALIASES[t]
+    return ""
+
+
+def _parse_unit_components(value) -> list[str] | None:
+    u = _norm_ws(value).replace("ё", "е").strip(" .,")
+    if not u:
+        return []
+    comps: list[str] = []
+    pos = 0
+    while pos < len(u):
+        m = _UNIT_TOKEN_RE.match(u, pos)
+        if m is None:
+            return None
+        canon = _canon_unit_token(m.group("token"))
+        if not canon:
+            return None
+        comps.append(canon)
+        pos = m.end()
+    return comps
+
+
+def _compose_unit_canon(components: list[str]) -> str:
+    uniq = list(dict.fromkeys(components))
+    def _rank(item: str):
+        if item in _CURRENCY_CANONS:
+            return (0, item)
+        if item in _SCALE_CANONS:
+            return (1, item)
+        return (2, item)
+    return " ".join(sorted(uniq, key=_rank))
+
+
+def _unit_canon(value) -> str:
+    u = _norm_ws(value).replace("ё", "е").strip(" .,")
+    if not u:
+        return ""
+    comps = _parse_unit_components(u)
+    if comps is None:
+        return u
+    if not comps:
+        return ""
+    if len(comps) == 1:
+        return comps[0]
+    return _compose_unit_canon(comps)
 
 
 def _values_equal_with_units(v1, u1, v2, u2) -> bool:
@@ -1370,6 +1469,10 @@ def _timestamp_date_tokens(value) -> set[str]:
     for mention in numeric_mentions(text):
         tokens.add(_canon_num(mention.get("value")))
         raw = str(mention.get("raw") or "")
+        if mention.get("is_date"):
+            canon_date = _canon_date_token(raw)
+            if canon_date:
+                tokens.add(canon_date)
         if any(sep in raw for sep in "./:-"):
             for piece in re.split(r"[./:-]", raw):
                 if piece.strip():
@@ -1463,6 +1566,13 @@ def _mention_matches_binding(mention: dict, binding: dict, *,
         b_dec = Decimal(b_val)
     except Exception:
         return False
+    def _sign_ok(b_sign: str) -> bool:
+        explicit = str(mention.get("explicit_sign") or "").lower()
+        if explicit == "+" and b_sign == "-":
+            return False
+        if (explicit == "-" or m_dec < 0) and b_sign != "-":
+            return False
+        return True
     if m_unit != b_unit:
         if not m_unit or not b_unit:
             return False
@@ -1470,7 +1580,7 @@ def _mention_matches_binding(mention: dict, binding: dict, *,
             if _sign_value_conflict(binding):
                 return False
             b_sign = _sign_canon(binding.get("sign"))
-            if m_dec < 0 and b_sign != "-":
+            if not _sign_ok(b_sign):
                 return False
             return _values_equal_with_units(
                 abs(m_dec), m_unit, abs(b_dec), b_unit)
@@ -1479,7 +1589,7 @@ def _mention_matches_binding(mention: dict, binding: dict, *,
         if _sign_value_conflict(binding):
             return False
         b_sign = _sign_canon(binding.get("sign"))
-        if m_dec < 0 and b_sign != "-":
+        if not _sign_ok(b_sign):
             return False
         return abs(m_dec) == abs(b_dec)
     return m_dec == b_dec
@@ -1633,6 +1743,8 @@ def validate_writer_numeric_attestation(
             "raw": str(mention.get("raw") or ""),
             "value": str(mention.get("value") or ""),
             "unit": str(mention.get("unit") or ""),
+            "explicit_sign": str(mention.get("explicit_sign") or ""),
+            "is_date": bool(mention.get("is_date")),
         })
     if not mentions:
         for binding in bindings:
@@ -1739,7 +1851,9 @@ def validate_writer_numeric_attestation(
             if evidence_id:
                 tokens |= _evidence_period_tokens(evidence_by_id[evidence_id])
             binding_value = _canon_num(binding.get("value"))
-            if binding_value not in tokens:
+            binding_date = _canon_date_token(binding.get("value") or "")
+            if binding_value not in tokens and not (
+                    binding_date and binding_date in tokens):
                 defects.append(_numeric_defect(
                     span, f"period/date {binding_value} is not present in the "
                     "referenced verified period", claim_id or None))

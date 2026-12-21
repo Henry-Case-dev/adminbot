@@ -699,3 +699,149 @@ def test_active_writer_rejects_foreign_date_period():
     assert text == ""
     assert "temporal_verbalize_repair" in [s for s, _ in llm.calls]
     assert vout.get("rejected") is True
+
+
+def test_combined_unit_parsing_and_canonical_equivalence():
+    assert sem._unit_canon("$ млрд") == sem._unit_canon("млрд долларов")
+    assert sem._unit_canon("$ млрд") == sem._unit_canon("млрд $")
+    assert sem._unit_canon("$ млрд") == sem._unit_canon("$ billion")
+    assert sem._unit_canon("$ млрд") == sem._unit_canon("billion USD")
+    assert sem._unit_canon("$ млрд") == sem._unit_canon("usd млрд")
+    assert sem._unit_canon("$ млрд") != sem._unit_canon("млрд")
+    assert sem._unit_canon("$ млрд") != sem._unit_canon("€ млрд")
+    assert sem._unit_canon("$ млрд") != sem._unit_canon("$ млн")
+    assert sem._unit_canon("billion") == sem._unit_canon("млрд")
+    assert sem._unit_canon("usd") == sem._unit_canon("$")
+    assert sem.numeric_mentions("658 млрд $")[0]["unit"] == "млрд $"
+    assert sem.numeric_mentions("658 млрд долларов")[0]["unit"] == "млрд долларов"
+    assert sem.numeric_mentions("$658 billion")[0]["unit"] == "$ billion"
+    assert sem.numeric_mentions("658 billion USD")[0]["unit"] == "billion usd"
+
+
+@pytest.mark.parametrize("writer_text", [
+    "Компания оценила проект в $658 млрд.",
+    "Компания оценила проект в 658 млрд $.",
+    "Компания оценила проект в 658 млрд долларов.",
+    "Компания оценила проект в $658 billion.",
+    "Компания оценила проект в 658 billion USD.",
+])
+def test_active_writer_accepts_same_currency_scale_paraphrases(writer_text):
+    assertion = {"object": "Проект", "metric": "стоимость",
+                 "value": 658, "unit": "$ млрд", "sign": "=",
+                 "period": "2026", "base": "2026"}
+    text, llm, vout = _run_active(
+        writer_text,
+        "Проект стоит $658 млрд.",
+        assertion,
+        lambda mid, m: _assertion_binding(mid, assertion=assertion))
+    assert text == writer_text
+    assert [s for s, _ in llm.calls] == [
+        "temporal_verbalize", "semantic_verify_writer"]
+    assert not vout.get("rejected")
+
+
+@pytest.mark.parametrize("assertion_unit,writer_text", [
+    ("млрд", "Компания оценила проект в 658 млрд $."),
+    ("млрд", "Компания оценила проект в 658 млрд долларов."),
+    ("$ млрд", "Компания оценила проект в 658 млрд €."),
+    ("$ млрд", "Компания оценила проект в 658 млн долларов."),
+    ("$ млрд", "Компания оценила проект в 658 млрд рублей."),
+    ("usd", "Компания оценила проект в $658 млрд."),
+    ("billion", "Компания оценила проект в $658 млрд."),
+])
+def test_active_writer_rejects_added_or_changed_currency_scale(
+        assertion_unit, writer_text):
+    assertion = {"object": "Проект", "metric": "стоимость",
+                 "value": 658, "unit": assertion_unit, "sign": "=",
+                 "period": "2026", "base": "2026"}
+    text, llm, vout = _run_active(
+        writer_text,
+        "Проект стоит $658 млрд.",
+        assertion,
+        lambda mid, m: _assertion_binding(mid, assertion=assertion))
+    assert text == ""
+    assert "temporal_verbalize_repair" in [s for s, _ in llm.calls]
+    assert vout.get("rejected") is True
+
+
+@pytest.mark.parametrize("assertion,writer_text,accepted", [
+    ({**ASSERTION_10, "sign": "-"},
+     "Компания сократила выбросы на +10% в 2024 году.", False),
+    (ASSERTION_10,
+     "Компания увеличила выбросы на −10% в 2024 году.", False),
+    (ASSERTION_10,
+     "Компания увеличила выбросы на минус 10% в 2024 году.", False),
+    ({**ASSERTION_10, "sign": "-"},
+     "Компания сократила выбросы на −10% в 2024 году.", True),
+    ({**ASSERTION_10, "sign": "-"},
+     "Компания сократила выбросы на минус 10% в 2024 году.", True),
+    ({**ASSERTION_10, "sign": "-"},
+     "Компания сократила выбросы на плюс 10% в 2024 году.", False),
+    (ASSERTION_10,
+     "Компания увеличила выбросы на +10% в 2024 году.", True),
+    (ASSERTION_10,
+     "Компания увеличила выбросы на плюс 10% в 2024 году.", True),
+])
+def test_active_writer_all_sign_forms(assertion, writer_text, accepted):
+    claim_text = "Компания сократила выбросы на 10% в 2024 году."
+    text, llm, vout = _run_active(
+        writer_text, claim_text, assertion,
+        _active_sign_builder(assertion))
+    if accepted:
+        assert text == writer_text
+        assert [s for s, _ in llm.calls] == [
+            "temporal_verbalize", "semantic_verify_writer"]
+        assert not vout.get("rejected")
+    else:
+        assert text == ""
+        assert "temporal_verbalize_repair" in [s for s, _ in llm.calls]
+        assert vout.get("rejected") is True
+
+
+def test_iso_date_is_single_formal_date_token_and_active_period():
+    mentions = sem.numeric_mentions("На 2026-12-18 доллар стоит 83,2852 рубля.")
+    assert [m["raw"] for m in mentions] == ["2026-12-18", "83,2852"]
+    assert mentions[0]["is_date"] is True and mentions[0]["unit"] == ""
+    assertion = {"object": "Курс", "metric": "доллар", "value": 83.2852,
+                 "unit": "rub", "sign": "=", "period": "2026-12-18",
+                 "base": "2026-12-18"}
+
+    def builder(mid, mention):
+        if mention["value"] == "83.2852":
+            return _assertion_binding(mid, assertion=assertion)
+        if mention["value"] == "2026-12-18":
+            return {"mention_id": mid, "kind": "period", "claim_id": "c1",
+                    "value": "2026-12-18", "unit": ""}
+        return None
+
+    writer = "На 2026-12-18 доллар стоит 83,2852 рубля."
+    text, llm, vout = _run_active(
+        writer, "Курс доллара на 2026-12-18 — 83,2852 рубля.",
+        assertion, builder)
+    assert text == writer
+    assert [s for s, _ in llm.calls] == [
+        "temporal_verbalize", "semantic_verify_writer"]
+    assert not vout.get("rejected")
+
+
+def test_active_writer_rejects_foreign_iso_date_period():
+    assertion = {"object": "Курс", "metric": "доллар", "value": 83.2852,
+                 "unit": "rub", "sign": "=", "period": "2026-12-18",
+                 "base": "2026-12-18"}
+    writer_text = "На 2026-12-19 доллар стоит 83,2852 рубля."
+
+    def builder(mid, mention):
+        if mention["value"] == "83.2852":
+            return _assertion_binding(mid, assertion=assertion)
+        if mention["value"] == "2026-12-19":
+            return {"mention_id": mid, "kind": "period", "claim_id": "c1",
+                    "value": "2026-12-19", "unit": ""}
+        return None
+
+    text, llm, vout = _run_active(
+        writer_text,
+        "Курс доллара на 2026-12-18 — 83,2852 рубля.",
+        assertion, builder)
+    assert text == ""
+    assert "temporal_verbalize_repair" in [s for s, _ in llm.calls]
+    assert vout.get("rejected") is True
