@@ -1,0 +1,10 @@
+/home/node/.venvs/adminbot/lib/python3.12/site-packages/urllib3/contrib/socks.py:50: DependencyWarning: SOCKS support in urllib3 requires the installation of optional dependencies: specifically, PySocks.  For more information, see https://urllib3.readthedocs.io/en/latest/advanced-usage.html#socks-proxies
+  warnings.warn(
+CLAIM: Полиция задержала подозреваемого в краже.
+CLAIM_UNITS: ['Полиция задержала подозреваемого в краже.']
+OUTCOME: insufficient_evidence OPENED: 0
+EVIDENCE: []
+CLAIM: Компания снизила выбросы на 10%.
+CLAIM_UNITS: ['Компания снизила выбросы на 10%.']
+OUTCOME: partially_confirmed OPENED: 1
+EVIDENCE: [('https://news.example/eco', True, False, 'supports')]

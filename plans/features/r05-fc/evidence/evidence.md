@@ -1,5 +1,95 @@
 # R05-FC — фактчек (FC-01..FC-05): evidence (fix round 7 / live 2.58.375)
 
+## Раунд 9 — blocking B1/B2/B3 по `fc-envelope-round2`
+
+- Продуктовый кандидат: `fc1a8a376c989ae8f94ad8d95e878ca68346dc01`
+  (предыдущий `b4f2239a2783449fccde44be940c5a587067e1df`, HEAD проверки
+  `4ea3be5fc5f36672acaf28d58713dc2df452b172`, база `090e3257`).
+- Вход проверки:
+  `/workspace/adminbot/evidence/review-source-inputs-adminbot-r05/fc-envelope-round2/validation.md`
+  и `scripts/{verify_envelope,verify_adversarial_round8,probe_opening_variant}.py`.
+
+### Исправления
+
+- **B1 (blocking) `services/factcheck_renderer.py`:**
+  * substantive grounding для colon lead-in: требуется `>=2` совпавших
+    содержательных термина и покрытие `>=60%` проверенного корпуса (одно
+    generic-слово вроде `присяжные` больше не оправдывает вывод);
+  * общий запрет полностью неподкреплённой prose-констатации сохранён;
+  * согласованные с итогом voice-сводки допускаются только как lead-in:
+    `supported`+positive verdict-voice и `insufficient_evidence`+negative
+    критика (сохраняет существующие case3/sc10 без открытия положительным
+    противоречиям при недостатке данных).
+  * Проверка adversarial: A1/A2/A3/A4 (`всё верно решили`, `суд всё решил
+    верно`) удалены во всех позициях, A5 grounded lead-in сохранён.
+- **B2 (blocking) `services/factcheck_planner.py`:**
+  * сигнатура без эмодзи распознаётся только по очень короткому
+    латинскому/цифровому маркеру 1–2 символа перед тире (`W — значит White.`);
+    фактические copular-клаймы (`Илон Маск — основатель Tesla.`,
+    `OpenAI — разработчик ChatGPT.`, `Apple — американская компания.`,
+    `Москва — столица России.`) сохранены;
+  * короткие standalone-реакции/междометия/слоганы/emoji/подписи
+    исключаются в любой позиции общим структурным правилом
+    (`_is_standalone_commentary`), но фактические короткие утверждения
+    (`Работы завершены.`, однословное имя `Маша`) сохраняются; явный вопрос о
+    подписи/авторе сохраняет подпись и названную реакцию.
+- **B3 (blocking) `services/factcheck_planner.py`:**
+  * `_passage_matches_claim` переведён на `stem_word` + чередование основы
+    (`снизила/снижение`, `выбросы/выбросов`, русские и английские флексии),
+    плюс собственные структурные анкеры (число/метрика/сущность): принимается
+    существенный пересказ (>=2 термина и >=50% активных основ), либо >=2
+    собственных анкера (Tesla + 12 / S&P + 2.1), либо анкер + содержательный
+    термин (10% + выбросы). Посторонняя eastrussia-страница без собственных
+    анкеров/существенного совпадения по-прежнему отклоняется; англоязычный
+    якорный мост сохранён.
+- **Тесты `tests/test_r05_fc_factcheck.py` (+7, всего 89):** shared-generic
+  lead-in в первой/средней/последней позиции; genuine dash/короткие факты;
+  standalone-реакции во всех позициях + explicit signature ask; морфологические
+  пересказы RU/EN и структурные анкеры; реальный `run_retrieval` с открытием
+  перефразированной статьи vs snippet-only. На чистом `4ea3be5fc` новые
+  round-9 тесты — **7 failed** (`round9_new_tests_baseline_summary.txt`).
+- **Гигиена evidence:** исправлен `round8_new_tests_baseline_summary.txt`
+  (фактический baseline f2e11: **5 failed / 2 passed**), удалён лишний
+  blank line в EOF `round6_b1_cause_after.txt`; `git diff --check
+  090e3257..HEAD` после коммита — clean.
+
+### Проверки кандидата `fc1a8a37`
+
+- `tests/test_r05_fc_factcheck.py`: **89 passed** (`round9_unit_candidate.txt`).
+- Сфокусированные контракты: **262 passed, 7 skipped**
+  (`round9_focused_contracts_candidate.txt`).
+- Adjacent A (точный список в `round8_adjacent_A_files.txt`, 52 файла):
+  **1255 passed, 9 skipped, 0 failed** (`round9_adjacent_A_candidate.txt`);
+  baseline `4ea3be5fc`: **1248 passed, 9 skipped**
+  (`round9_adjacent_A_baseline_4ea3.txt`; +7 новых тестов).
+- Adjacent B (`round8_adjacent_B_files.txt`, 62 файла):
+  **1402 passed, 12 failed, 9 skipped** (`round9_adjacent_B_candidate.txt` +
+  `round9_adjacent_summary.txt`); baseline `4ea3be5fc`: **1395 passed, те же
+  12 failed, 9 skipped** (`round9_adjacent_B_baseline_4ea3.txt`).
+- `verify_envelope.py`: **42 PASS (41 check + OVERALL), 0 FAIL**
+  (`round9_verify_envelope.txt`), включая 5b/5c.
+- `verify_adversarial_round8.py`: A1–A4 `CONTRADICTORY_PROSE_PRESENT=[]`,
+  A5 grounded сохранён, leading/middle reactions исключены, genuine mixed/Latin
+  dash и `Работы завершены.` сохранены, eastrussia `opened=0/supports=False`,
+  English anchor bridge открыт (`round9_adversarial.txt`).
+- `probe_opening_variant.py`: `Компания снизила выбросы на 10%.` →
+  **partially_confirmed, opened=1, supports** (`round9_opening_probe.txt`).
+- `ADMINBOT_R05_FC_LIVE_SEARCH=1`: **1 passed** (23.49 s,
+  `round9_live_search_candidate.txt`); live model — **1 skipped** (нет LLM
+  конфигурации в контейнере), обычный запуск — 2 skipped; `git diff --check`,
+  `compileall` — OK.
+
+### Остаточные ограничения
+
+- Production real-model live для `envelope_temporal` **pending до deploy
+  2.58.376** (deploy/version bump не выполнялись).
+- Vision provider external server error в `live-fc-375` Case 3 остаётся
+  внешним ограничением.
+- Промпты/личность/владельческие настройки, root evidence/gateway и production
+  не затрагивались.
+
+---
+
 ## Раунд 8 — устранение blocking B1 по независимой проверке `fc-envelope-verify`
 
 - Продуктовый кандидат: `b4f2239a2783449fccde44be940c5a587067e1df`

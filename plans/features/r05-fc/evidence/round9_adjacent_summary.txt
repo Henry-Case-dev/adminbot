@@ -1,0 +1,26 @@
+Exact file lists and commands:
+  A: pytest $(cat plans/features/r05-fc/evidence/round8_adjacent_A_files.txt) -q (52 files)
+  B: pytest $(cat plans/features/r05-fc/evidence/round8_adjacent_B_files.txt) -q (62 files)
+
+Candidate b4f2239a+round9 (until product commit):
+  unit: 89 passed
+  focused: 262 passed, 7 skipped
+  A: 1255 passed, 9 skipped, 0 failed (60.45s)
+  B: 1402 passed, 12 failed, 9 skipped (85.23s)
+Baseline clean HEAD 4ea3be5fc (round-8 product):
+  A: 1248 passed, 9 skipped, 0 failed (64.87s)
+  B: 1395 passed, 12 failed, 9 skipped (93.04s)
+
+Identical 12 failures on candidate and baseline 4ea3 (all present already on f2e11):
+FAILED tests/test_asap_fc_voice01_verbalizer.py::TestSingleCompositionPoint::test_two_call_stage2_uses_single_point
+FAILED tests/test_asap_fc_voice01_verbalizer.py::TestSingleCompositionPoint::test_temporal_verbalizer_uses_single_point
+FAILED tests/test_asap_fc_voice01_verbalizer.py::TestSingleCompositionPoint::test_temporal_verbalizer_keeps_speech_base_layer
+FAILED tests/test_asap_fc_voice01_verbalizer.py::TestSingleCompositionPoint::test_single_route_uses_single_point
+FAILED tests/test_asap_fc_voice01_verbalizer.py::TestSingleCompositionPoint::test_short_reply_uses_single_point
+FAILED tests/test_asap_fc_voice01_verbalizer.py::TestDirectNotRegressed::test_direct_and_factcheck_get_same_owner_bytes
+FAILED tests/test_evol_fc_admission.py::TestScenario7InsufficientEvidence::test_insufficient_evidence_is_not_no_claim
+FAILED tests/test_rlr_factcheck_numeric_stage.py::test_invented_number_is_not_published
+FAILED tests/test_rlr_factcheck_numeric_stage.py::test_validated_numbers_keep_writer_text
+FAILED tests/test_rlr_factcheck_numeric_stage.py::test_no_post_l2_numeric_rewrite
+FAILED tests/test_ur26_init_fc_payloads.py::TestFactcheckPayloadEvents::test_two_call_stage_events
+FAILED tests/test_ur26_init_fc_payloads.py::TestFactcheckPayloadEvents::test_stage1_parse_invalid_fallback_chain_visible

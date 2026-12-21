@@ -5,7 +5,29 @@
 - Кандидат раунда 7 (live 2.58.375): `8d7fd1a08016926b6c1803f3836baf32bfbbe4b1`.
 - Кандидат раунда 8 (blocking B1 `fc-envelope-verify`):
   `b4f2239a2783449fccde44be940c5a587067e1df`.
+- Кандидат раунда 9 (blocking B1/B2/B3 `fc-envelope-round2`):
+  `fc1a8a376c989ae8f94ad8d95e878ca68346dc01`.
 - Ветка проверки: `feature/r05-fc-factcheck`.
+
+## Раунд 9 — B1/B2/B3 `fc-envelope-round2`
+
+- Renderer: substantive grounding lead-in (`>=2` терминов и `>=60%` покрытия);
+  одно generic-слово не оправдывает вывод; согласованные voice-сводки только
+  как lead-in; A1–A4 удалены, A5/verify 5b/5c сохранены.
+- Planner: узкая сигнатура без декора (короткий латинский/цифровой маркер
+  1–2 символа перед тире) не ломает copular-клаймы; reaction/slogan filter во
+  всех позициях сохраняет `Работы завершены.`/`Маша` и уважает explicit ask;
+  `_passage_matches_claim` использует `stem_word`/чередование основы и
+  числовые/сущностные анкеры, открывает пересказ `снизила→снижение` и
+  отклоняет eastrussia-страницу.
+- Проверки: unit **89 passed**; focused **262/7 skipped**; adjacent A
+  **1255/9 skipped** (baseline 4ea3: 1248), B **1402/12 failed/9 skipped**
+  (baseline: 1395/те же 12); `verify_envelope` **42 PASS/0 FAIL**; adversarial
+  probes PASS; opening probe eco opened/supports; live search **1 passed**;
+  live model blocked (нет LLM в контейнере). Evidence: `evidence/round9_*`,
+  `evidence/round8_adjacent_{A,B}_files.txt`.
+- Production real-model live — pending deploy `2.58.376`; Vision external error
+  остаётся внешним ограничением.
 
 ## Раунд 8 — B1 + nonblocking остатки
 

@@ -1,0 +1,85 @@
+/home/node/.venvs/adminbot/lib/python3.12/site-packages/urllib3/contrib/socks.py:50: DependencyWarning: SOCKS support in urllib3 requires the installation of optional dependencies: specifically, PySocks.  For more information, see https://urllib3.readthedocs.io/en/latest/advanced-usage.html#socks-proxies
+  warnings.warn(
+[vision] render read failed | chat=-100777 tg=7700
+Traceback (most recent call last):
+  File "/scratch/worktrees/b09e23f3a1543f6e/R05-FC-4b9dbec86ddc-6cb15e4b/services/mca_vision.py", line 5299, in render_media_context_async
+    assets = await db.get_media_assets_for_message(int(chat_id),
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AttributeError: 'FakeDb' object has no attribute 'get_media_assets_for_message'
+model_capacity: unknown model 'deepseek-v4-flash' — planning window=1000000 (CHAT_UNKNOWN_MODEL_WINDOW, estimated, НЕ provider-verified); точное окно даст каталог провайдера/реестр
+[vision] render read failed | chat=-100777 tg=7700
+Traceback (most recent call last):
+  File "/scratch/worktrees/b09e23f3a1543f6e/R05-FC-4b9dbec86ddc-6cb15e4b/services/mca_vision.py", line 5299, in render_media_context_async
+    assets = await db.get_media_assets_for_message(int(chat_id),
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AttributeError: 'FakeDb' object has no attribute 'get_media_assets_for_message'
+[vision] render read failed | chat=-100777 tg=7700
+Traceback (most recent call last):
+  File "/scratch/worktrees/b09e23f3a1543f6e/R05-FC-4b9dbec86ddc-6cb15e4b/services/mca_vision.py", line 5299, in render_media_context_async
+    assets = await db.get_media_assets_for_message(int(chat_id),
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AttributeError: 'FakeDb' object has no attribute 'get_media_assets_for_message'
+[vision] render read failed | chat=-100777 tg=7700
+Traceback (most recent call last):
+  File "/scratch/worktrees/b09e23f3a1543f6e/R05-FC-4b9dbec86ddc-6cb15e4b/services/mca_vision.py", line 5299, in render_media_context_async
+    assets = await db.get_media_assets_for_message(int(chat_id),
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AttributeError: 'FakeDb' object has no attribute 'get_media_assets_for_message'
+[vision] render read failed | chat=-100777 tg=7700
+Traceback (most recent call last):
+  File "/scratch/worktrees/b09e23f3a1543f6e/R05-FC-4b9dbec86ddc-6cb15e4b/services/mca_vision.py", line 5299, in render_media_context_async
+    assets = await db.get_media_assets_for_message(int(chat_id),
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AttributeError: 'FakeDb' object has no attribute 'get_media_assets_for_message'
+### A. B1 non-final / shared-token lead-in and prose ###
+
+=== A1 non-final lead-in shares 'присяжные' with corpus ===
+• На Камчатке присяжные оправдали 44-летнюю опекуншу. — данных недостаточно: interfax-russia.ru — пересказ
+CONTRADICTORY_PROSE_PRESENT=[]
+
+=== A2 middle lead-in shares 'присяжные' with corpus ===
+• На Камчатке присяжные оправдали 44-летнюю опекуншу. — данных недостаточно: interfax-russia.ru — пересказ
+CONTRADICTORY_PROSE_PRESENT=[]
+
+=== A3 prose conclusion shares corpus term ===
+• На Камчатке присяжные оправдали 44-летнюю опекуншу. — данных недостаточно: interfax-russia.ru — пересказ
+CONTRADICTORY_PROSE_PRESENT=[]
+
+=== A4 lead-in shares 'суд' with opened article ===
+• На Камчатке присяжные оправдали 44-летнюю опекуншу. — данных недостаточно: interfax-russia.ru — пересказ
+CONTRADICTORY_PROSE_PRESENT=[]
+
+=== A5 grounded lead-in preserved ===
+Подтверждается
+
+Коротко: по сообщению пресс-службы судов, присяжные оправдали 44-летнюю опекуншу — interfax-russia.ru — пересказ.
+CONTRADICTORY_PROSE_PRESENT=[]
+
+### B. Planner claim boundaries: standalone reactions/signatures ###
+trailing reaction: decompose=['На Камчатке присяжные оправдали мать девочки.']
+  planner=['На Камчатке присяжные оправдали мать девочки.']
+leading reaction: decompose=['На Камчатке присяжные оправдали мать девочки.']
+  planner=['На Камчатке присяжные оправдали мать девочки.']
+middle reaction: decompose=['На Камчатке присяжные оправдали мать девочки.', 'Присяжные изучили дело три месяца.']
+  planner=['На Камчатке присяжные оправдали мать девочки.', 'Присяжные изучили дело три месяца.']
+trailing plain signature: decompose=['На Камчатке присяжные оправдали мать девочки.']
+  planner=['На Камчатке присяжные оправдали мать девочки.']
+trailing signature explicit ask: decompose=['На Камчатке присяжные оправдали мать девочки.']
+  planner=['На Камчатке присяжные оправдали мать девочки.', 'W — значит White.', 'Кто автор подписи канала?']
+trailing reaction explicit ask: decompose=['На Камчатке присяжные оправдали мать девочки.']
+  planner=['На Камчатке присяжные оправдали мать девочки.', 'Нет слов.', 'Что за подпись канала «Нет слов.»?']
+genuine mixed-script dash claim: decompose=['Илон Маск — основатель Tesla.']
+  planner=['Илон Маск — основатель Tesla.']
+genuine Latin brand dash claim: decompose=['OpenAI — разработчик ChatGPT.']
+  planner=['OpenAI — разработчик ChatGPT.']
+genuine short last paragraph fact: decompose=['Мост через реку открыли в 2026 году.', 'Работы завершены.']
+  planner=['Мост через реку открыли в 2026 году.', 'Работы завершены.']
+signature explicit ask planner: ['На Камчатке присяжные оправдали мать девочки.', 'W — значит White.', 'Кто автор подписи канала?']
+genuine mixed next to another: decompose= ['На Камчатке присяжные оправдали мать девочки.', 'Илон Маск — основатель Tesla.'] planner= ['На Камчатке присяжные оправдали мать девочки.', 'Илон Маск — основатель Tesla.']
+has request_text attr: True Кто автор подписи канала?
+explicit ask decompose: ['На Камчатке присяжные оправдали мать девочки.', 'W — значит White.', 'Кто автор подписи канала?']
+
+### C. Opened page relevance and anchor bridge ###
+unrelated eastrussia-like: outcome= confirmed opened= 0 evidence= [('https://eastrussia.example/news/opekun', False, True, 'supports')]
+UNRELATED_SUPPORTS= False
+English anchor bridge: outcome= confirmed opened= 1 evidence= [('https://news.example/tesla-12', True, False, 'supports')]
