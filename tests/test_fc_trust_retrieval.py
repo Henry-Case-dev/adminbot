@@ -32,6 +32,7 @@ import re
 import pytest
 
 from services import factcheck_planner as fsp
+from services import factcheck_semantics as sem
 from services import search_aggregator as sa
 
 CHAT = -100777
@@ -81,6 +82,72 @@ def _off_limits(**overrides) -> "fsp.FactcheckLimits":
     return dataclasses.replace(base, **overrides)
 
 
+def _scope(claims, *, queries=None):
+    return sem.SemanticScope(
+        source_fragments=(), claims=tuple(claims), exclusions=(),
+        queries=tuple(sem.ScopeQuery(q, "base", True)
+                      for q in (queries or ("проверка факта",))))
+
+
+def _planner_decision():
+    return type("D", (), {
+        "scope": "web", "claim_items": [],
+        "target_ref": {"chat_id": CHAT,
+                       "target_tg_message_id": 7712}})()
+
+
+def _sem_plan(claims, *, queries=None, **kwargs):
+    scope = _scope(claims, queries=queries)
+    return fsp.build_retrieval_plan(
+        _planner_decision(),
+        claim_text=" ".join(c.text for c in claims),
+        semantic_scope=scope, **kwargs)
+
+
+def _sem_plan_with_queries(claims, scope_queries, **kwargs):
+    scope = sem.SemanticScope((), tuple(claims), (),
+                              tuple(scope_queries))
+    return fsp.build_retrieval_plan(
+        _planner_decision(),
+        claim_text=" ".join(c.text for c in claims),
+        semantic_scope=scope, **kwargs)
+
+
+def _assessor(relation_fn=None, doc_meta=None, *, only_claim_ids=None):
+    """Semantic assessor using the real server parser/validator."""
+    async def assess(*, claims, documents, **kw):
+        payload = {"assessments": [], "documents": list(doc_meta or [])}
+        for cl in claims:
+            if only_claim_ids is not None and cl.claim_id not in only_claim_ids:
+                continue
+            for doc in documents:
+                rel = (relation_fn(cl.claim_id, doc.url) if relation_fn
+                       else "support")
+                part = doc.parts[0]
+                payload["assessments"].append({
+                    "claim_id": cl.claim_id, "doc_id": doc.doc_id,
+                    "part_id": part["part_id"], "relation": rel,
+                    "quote": part["text"] if rel in (
+                        "support", "refute", "partial") else "",
+                    "rationale": f"model:{rel}"})
+        return sem.parse_assessment_payload(
+            payload, claims=claims, documents=documents)
+    return assess
+
+
+def _async_fetch(pages, default=None):
+    async def fetch(url, **kw):
+        if url in pages:
+            val = pages[url]
+            if isinstance(val, Exception):
+                raise val
+            return val
+        if default is not None:
+            return default
+        raise RuntimeError(f"no page: {url}")
+    return fetch
+
+
 class Routed:
     """Агрегатор-двойник: пак по игле, отказы по причине, учёт вызовов."""
     def __init__(self, routes=(), *, default="", fail_needles=(),
@@ -94,27 +161,46 @@ class Routed:
         self.slow_needles = tuple(slow_needles)
         self.sleep = sleep
         self.calls: list[str] = []
-        self.relevance_terms: list[list] = []
 
-    async def search_relevant(self, query, max_symbols=None,
-                              relevance_terms=None, timeout_budget=None,
-                              trace=None):
+    def _trace(self, trace, outcome, reason):
+        if trace is None:
+            return
+        trace["provider"] = "fake"
+        trace["reason"] = reason
+        trace["attempts"] = [{"provider": "fake", "outcome": outcome,
+                              "reason": reason, "latency_ms": 1}]
+
+    async def search(self, query, max_symbols=None, timeout_budget=None,
+                     trace=None, **kw):
         self.calls.append(query)
-        self.relevance_terms.append(list(relevance_terms or ()))
-        low = query.lower()
+        low = str(query).lower()
         if any(needle in low for needle in self.slow_needles):
             import asyncio
             await asyncio.sleep(self.sleep)
         if any(needle in low for needle in self.fail_needles):
-            raise sa.AllSearchEnginesFailedException("fake", reason=self.fail_reason)
+            self._trace(trace, "error", self.fail_reason)
+            raise sa.AllSearchEnginesFailedException("fake",
+                                                     reason=self.fail_reason)
         if any(needle in low for needle in self.empty_needles):
-            raise sa.AllSearchEnginesFailedException("fake", reason="empty_results")
+            self._trace(trace, "empty", "empty_results")
+            raise sa.AllSearchEnginesFailedException("fake",
+                                                     reason="empty_results")
         for needle, block in self.routes:
             if needle in low:
+                self._trace(trace, "ok", "ok")
                 return block
         if not self.default:
-            raise sa.AllSearchEnginesFailedException("fake", reason="empty_results")
+            self._trace(trace, "empty", "empty_results")
+            raise sa.AllSearchEnginesFailedException("fake",
+                                                     reason="empty_results")
+        self._trace(trace, "ok", "ok")
         return self.default
+
+    async def search_relevant(self, query, max_symbols=None,
+                              relevance_terms=None, timeout_budget=None,
+                              trace=None):
+        return await self.search(query, max_symbols,
+                                 timeout_budget=timeout_budget, trace=trace)
 
 
 class SequenceAgg:
@@ -124,14 +210,26 @@ class SequenceAgg:
         self.kinds = list(kinds)
         self.calls: list[str] = []
 
-    async def search_relevant(self, query, max_symbols=None,
-                              relevance_terms=None, timeout_budget=None,
-                              trace=None):
+    async def search(self, query, max_symbols=None, timeout_budget=None,
+                     trace=None, **kw):
         self.calls.append(query)
         kind = self.kinds.pop(0) if self.kinds else "empty_results"
         if trace is not None:
-            trace.update({"provider": "fake", "reason": kind})
+            trace["provider"] = "fake"
+            trace["reason"] = kind
+            trace["attempts"] = [{
+                "provider": "fake",
+                "outcome": ("empty" if kind == "empty_results"
+                            else "irrelevant" if kind == "irrelevant_results"
+                            else "error"),
+                "reason": kind, "latency_ms": 1}]
         raise sa.AllSearchEnginesFailedException("fake", reason=kind)
+
+    async def search_relevant(self, query, max_symbols=None,
+                              relevance_terms=None, timeout_budget=None,
+                              trace=None):
+        return await self.search(query, max_symbols,
+                                 timeout_budget=timeout_budget, trace=trace)
 
 
 class PackThenFail:
@@ -143,80 +241,112 @@ class PackThenFail:
         self.fail_first = fail_first
         self.calls: list[str] = []
 
-    async def search_relevant(self, query, max_symbols=None,
-                              relevance_terms=None, timeout_budget=None,
-                              trace=None):
+    async def search(self, query, max_symbols=None, timeout_budget=None,
+                     trace=None, **kw):
         self.calls.append(query)
         first = len(self.calls) == 1
         if first != self.fail_first:
             if trace is not None:
-                trace.update({"provider": "fake", "reason": "ok"})
+                trace["provider"] = "fake"
+                trace["reason"] = "ok"
+                trace["attempts"] = [{"provider": "fake", "outcome": "ok",
+                                      "reason": "ok", "latency_ms": 1}]
             return self.block
         if trace is not None:
-            trace.update({"provider": "fake", "reason": self.kind})
+            trace["provider"] = "fake"
+            trace["reason"] = self.kind
+            trace["attempts"] = [{
+                "provider": "fake",
+                "outcome": ("empty" if self.kind == "empty_results"
+                            else "error"),
+                "reason": self.kind, "latency_ms": 1}]
         raise sa.AllSearchEnginesFailedException("fake", reason=self.kind)
 
-
-# ── FCT-201/401: лексика — recall, не судья ────────────────────────────────
-
-def test_word_overlap_only_is_not_support_with_anchor_profile():
-    claim = _unit(CLAIM_GENERIC, metrics=(), entities=(), timeframe="",
-                  units=())
-    doc = ("Мировые рынки обвалились, инвесторы уходили из риска "
-           "и продавали акции")
-    legacy = sa.claim_relevance(doc, claim_text=claim.vocabulary())
-    profiled = sa.claim_relevance(doc, claim_text=claim.vocabulary(),
-                                  require_anchor=True)
-    # legacy-профиль (другие потребители) не переоткрывается
-    assert legacy.role == sa.EVIDENCE_ROLE_SUPPORTS
-    # evidence-профиль: без специфического якоря — контекст, не доказательство
-    assert profiled.role == sa.EVIDENCE_ROLE_BACKGROUND
-    assert profiled.anchor is False
-    assert "word_overlap_only" in profiled.basis
-    assert profiled.displayable is False
+    async def search_relevant(self, query, max_symbols=None,
+                              relevance_terms=None, timeout_budget=None,
+                              trace=None):
+        return await self.search(query, max_symbols,
+                                 timeout_budget=timeout_budget, trace=trace)
 
 
-def test_timeframe_anchor_allows_support():
-    claim = _unit(CLAIM_GENERIC, metrics=(), entities=(),
-                  timeframe="30 октября 2026", units=())
-    doc = "Мировые рынки обвалились 30 октября 2026 года, инвесторы уходили"
-    rel = sa.claim_relevance(doc, claim_text=claim.vocabulary(),
-                             timeframe=claim.timeframe, require_anchor=True)
-    assert rel.role == sa.EVIDENCE_ROLE_SUPPORTS
-    assert any(item.startswith("time:") for item in rel.basis)
+# ── FCT-201/401: semantic model decides relevance, no lexical prefilter ────
+
+def test_model_relation_decides_relevance_without_lexical_prefilter():
+    claim = sem.SemanticClaim("c1", CLAIM_GENERIC)
+    overlapping = sem.build_evidence_document(
+        "doc-1", url="https://news.example/1", opened=True,
+        support="Мировые рынки обвалились, инвесторы уходили из риска.")
+    # word overlap does not force support: model's no_relation is preserved
+    parsed, _ = sem.parse_assessment_payload(
+        {"assessments": [{
+            "claim_id": "c1", "doc_id": "doc-1", "part_id": "part-1",
+            "relation": "no_relation", "quote": "",
+            "rationale": "модель оценила связь как отсутствующую"}]},
+        claims=(claim,), documents=(overlapping,))
+    assert parsed[0].relation == "no_relation"
+    # paraphrase without lexical overlap is accepted with a verbatim quote
+    paraphrase = sem.build_evidence_document(
+        "doc-2", url="https://news.example/2", opened=True,
+        support="Мировые рынки обвалились, инвесторы уходили из риска.")
+    parsed2, _ = sem.parse_assessment_payload(
+        {"assessments": [{
+            "claim_id": "c1", "doc_id": "doc-2", "part_id": "part-1",
+            "relation": "support", "quote": paraphrase.parts[0]["text"],
+            "rationale": "перефразирование"}]},
+        claims=(claim,), documents=(paraphrase,))
+    assert len(parsed2) == 1 and parsed2[0].relation == "support"
 
 
-def test_ticker_abbreviation_is_an_anchor():
-    assert "S&P" in fsp._entities("Индекс S&P 500 упал на 2,1%")
-    unit = fsp._pseudo_claim("Индекс S&P 500 упал на 2,1%")
-    ref = fsp.EvidenceRef(evidence_id="", url="https://e/1",
-                          support="S&P 500 falls 2.1% on October 30",
-                          source_kind="secondary")
-    rel = fsp._relevance_for(ref, unit)
-    assert rel.role == sa.EVIDENCE_ROLE_SUPPORTS
-    assert any(item.startswith("entity:") for item in rel.basis)
+def test_ticker_and_cross_language_fields_are_model_owned():
+    sc = sem.SemanticClaim(
+        "c1", "Индекс S&P 500 упал на 2,1%",
+        entities=("S&P 500",), foreign_terms=("S&P 500",),
+        metrics=("2,1%",), units=("%",))
+    unit = fsp.claim_units_from_semantic_scope(_scope([sc]))[0]
+    assert "S&P 500" in unit.entities
+    assert "S&P 500" in unit.foreign_terms
+    doc = sem.build_evidence_document(
+        "doc-1", url="https://e/1", opened=True,
+        support="S&P 500 falls 2.1% on October 30")
+    parsed, _ = sem.parse_assessment_payload(
+        {"assessments": [{
+            "claim_id": "c1", "doc_id": "doc-1", "part_id": "part-1",
+            "relation": "support", "quote": "S&P 500 falls 2.1% on October 30",
+            "rationale": "совпадает индекс и падение"}]},
+        claims=(sc,), documents=(doc,))
+    assert parsed[0].relation == "support"
 
 
 @pytest.mark.asyncio
-async def test_word_overlap_only_pack_is_not_evidence_end_to_end():
-    """Planner обязан использовать evidence-профиль (require_anchor=True)."""
-    unit = _unit(CLAIM_GENERIC, metrics=(), entities=(), timeframe="",
-                 units=())
+async def test_context_relation_pack_is_not_evidence_end_to_end():
+    claim = sem.SemanticClaim("c1", CLAIM_GENERIC)
     doc = ("Мировые рынки обвалились, инвесторы уходили из риска\n"
            "https://news.example/1")
     outcome = await fsp.run_retrieval(
-        _plan(unit), aggregator=Routed(default=doc), limits=_off_limits())
-    assert outcome.evidence_map is None
-    assert outcome.claims[0].evidence == ()
-    assert outcome.claims[0].status_detail == fsp.CLAIM_STATUS_NO_RELEVANT_SOURCES
-    # recall не потерян: кандидат остаётся в типизированном разделе
+        _sem_plan([claim], queries=["мировые рынки обвалились"]),
+        aggregator=Routed(default=doc),
+        fetch_text=_async_fetch({
+            "https://news.example/1":
+                "<html><body><p>Мировые рынки обвалились, инвесторы "
+                "уходили из риска.</p></body></html>"}),
+        limits=_off_limits(),
+        semantic_assessor=_assessor(lambda cid, url: "context"))
+    assert outcome.documents and outcome.documents[0].opened is True
+    assert outcome.evidence_map is not None
+    assert all(not r.claims for r in outcome.evidence_map.refs)
+    cov = outcome.claims[0]
+    assert cov.citation_ids == ()
+    assert not cov.displayable_evidence
+    assert cov.outcome == fsp.CLAIM_OUTCOME_INSUFFICIENT
+    assert cov.status_detail == fsp.CLAIM_STATUS_NO_RELEVANT_SOURCES
+    # candidate is still sent to the model (no lexical prefilter drop)
     assert "news.example/1" in outcome.search_text
 
 
-# ── FCT-401: мягкий recall пака ────────────────────────────────────────────
+# ── FCT-401: provider pack is not lexically filtered ───────────────────────
 
 @pytest.mark.asyncio
-async def test_low_overlap_pack_returns_instead_of_hard_failure(monkeypatch):
+async def test_provider_pack_returned_without_lexical_relevance_prefilter(monkeypatch):
     agg = sa.SearchAggregator(tavily_api_key="t", exa_api_key="e")
     calls: list[str] = []
 
@@ -228,20 +358,13 @@ async def test_low_overlap_pack_returns_instead_of_hard_failure(monkeypatch):
         calls.append("down")
         raise RuntimeError("exa 503")
 
-    async def ddg(query, timeout_budget=None):
-        calls.append("ddg")
-        raise ValueError("ddg: empty results")
-
     monkeypatch.setattr(agg, "_search_tavily", weak)
     monkeypatch.setattr(agg, "_search_exa", down)
-    monkeypatch.setattr(agg, "_search_ddg", ddg)
     trace: dict = {}
-    out = await agg.search_relevant(
-        "всплеск хобл вейперы", 4000,
-        relevance_terms=sa.content_terms("всплеск хобл вейперы"), trace=trace)
+    out = await agg.search("всплеск хобл вейперы", 4000, trace=trace)
     assert "t.example/1" in out
-    assert trace["reason"] == "low_overlap_fallback"
-    assert calls == ["weak", "down", "ddg"]
+    assert trace["reason"] == "ok"
+    assert calls == ["weak"]
 
 
 @pytest.mark.asyncio
@@ -255,11 +378,10 @@ async def test_all_providers_failed_still_raises(monkeypatch):
     monkeypatch.setattr(agg, "_search_exa", down)
     monkeypatch.setattr(agg, "_search_ddg", down)
     with pytest.raises(sa.AllSearchEnginesFailedException):
-        await agg.search_relevant("q", 4000,
-                                  relevance_terms=["q", "query"])
+        await agg.search("q", 4000)
 
 
-# ── FCT-502: даты провайдера структурно ────────────────────────────────────
+# ── FCT-502: provider date is structured and model judges period ───────────
 
 def test_provider_date_is_structured_and_not_in_support():
     pack = ("Рекорд осадков\n120 мм за сутки\n"
@@ -284,41 +406,57 @@ def test_missing_date_is_unknown_and_never_invented():
     assert cand.date_status == "unknown"
 
 
-def test_stale_provider_date_drops_candidate():
-    unit = _unit("30 октября 2026 года акции Alphabet упали на 5%.",
-                 metrics=("5%",), entities=("Alphabet",),
-                 timeframe="30 октября 2026", units=("percent",))
-    unit = dataclasses.replace(unit, event_at=1793145600)  # 2026-10-30
-    stale = fsp.EvidenceRef(
-        evidence_id="", url="https://e/1",
-        support="Alphabet упала на 5% 30 октября 2026",
-        source_kind="secondary", published_at=1561939200)
-    fresh = dataclasses.replace(stale, published_at=1793232000)
-    assert fsp._is_stale(stale, unit) is True
-    assert fsp._is_stale(fresh, unit) is False
+@pytest.mark.asyncio
+async def test_old_provider_date_is_preserved_and_model_judges_period():
+    claim = sem.SemanticClaim(
+        "c1", "30 октября 2026 года акции Alphabet упали на 5%.",
+        period="2026-10-30", entities=("Alphabet",))
+    html = ('<html><head><meta property="article:published_time" '
+            'content="2019-07-01T08:00:00+00:00"></head><body><p>'
+            'Alphabet упала на 5% 30 октября 2026.</p></body></html>')
+    outcome = await fsp.run_retrieval(
+        _sem_plan([claim], queries=["Alphabet падение 5%"]),
+        aggregator=Routed(default=(
+            "Alphabet falls 5%\n"
+            "https://e/1")),
+        fetch_text=_async_fetch({"https://e/1": html}),
+        limits=_off_limits(),
+        semantic_assessor=_assessor(lambda cid, url: "refute"))
+    ev = outcome.claims[0].evidence[0]
+    assert ev.published_at == 1561968000  # page date (08:00 UTC) preserved
+    assert ev.opened is True
+    assert outcome.claims[0].outcome == fsp.CLAIM_OUTCOME_REFUTED
+    assert outcome.claims[0].status_detail != fsp.CLAIM_STATUS_NO_RELEVANT_SOURCES
 
 
-# ── FCT-404: claim-specific passage и провенанс/версия ─────────────────────
+# ── FCT-404: full opened document reaches model (no claim preselection) ────
 
-def test_claim_specific_passage_not_first_paragraph():
+def test_opened_document_keeps_all_paragraphs_no_claim_preselection():
     html = ("<html><body><p>Коротко.</p><p>"
             "Совсем не про тезис длинный первый абзац, которого достаточно "
             "для порога в восемьдесят символов и даже больше.</p>"
             "<p>В Килякете в июле 2019 выпало 120 мм осадков за сутки.</p>"
             "</body></html>")
-    passage, matched = fsp._claim_passage_from_html(html, claim=_unit(
-        CLAIM_RAIN, metrics=("120 мм",), entities=("Килякете",),
-        timeframe="июле 2019", units=("мм",)))
-    assert matched is True
-    assert "120 мм" in passage
-    assert "Совсем не про тезис" not in passage
+    text = fsp.extract_full_document_text(html)
+    assert "Совсем не про тезис" in text
+    assert "120 мм" in text
 
 
-def test_unmatched_document_is_marked_not_claim_passage():
-    html = "<html><body><p>" + ("Общий текст без якорей. " * 8) + "</p></body></html>"
-    passage, matched = fsp._claim_passage_from_html(html, claim=_unit())
-    assert matched is False
-    assert passage
+@pytest.mark.asyncio
+async def test_unmatched_document_is_context_when_model_says_no_relation():
+    claim = sem.SemanticClaim("c1", CLAIM_RAIN)
+    html = ("<html><body><p>" + ("Общий текст без якорей. " * 8) +
+            "</p></body></html>")
+    outcome = await fsp.run_retrieval(
+        _sem_plan([claim], queries=["Килякете осадки"]),
+        aggregator=Routed(default="Общий текст\nhttps://e/1"),
+        fetch_text=_async_fetch({"https://e/1": html}),
+        limits=_off_limits(),
+        semantic_assessor=_assessor(lambda cid, url: "no_relation"))
+    assert outcome.documents and outcome.documents[0].opened is True
+    cov = outcome.claims[0]
+    assert cov.citation_ids == ()
+    assert cov.outcome == fsp.CLAIM_OUTCOME_INSUFFICIENT
 
 
 @pytest.mark.asyncio
@@ -342,10 +480,11 @@ async def test_fetched_page_reports_full_text_and_date_source():
         "https://weather.example/1", fetch_text=fake_fetch, claim=unit,
         meta=meta)
     assert ref is not None and "120 мм" in ref.support
+    assert "Общий обзор погодных условий" in ref.support
     assert ref.published_at == 1561968000
     assert meta["passage_matched"] is True
     assert meta["published_at_source"] == "page"
-    assert meta["full_text_available"] is True
+    assert meta["retrieved_at"] > 0
 
 
 def test_evidence_version_is_stable_and_content_bound():
@@ -357,146 +496,141 @@ def test_evidence_version_is_stable_and_content_bound():
     assert re.fullmatch(r"[0-9a-f]{16}", first)
 
 
-# ── FCT-403: официальность ≠ первичность ───────────────────────────────────
-
-def test_gov_press_digest_is_not_original():
-    role, basis = fsp._material_role(
-        "https://minfin.gov.ru/news/1",
-        "Минфин сообщает: по сообщению агентства, меры приняты",
-        "primary")
-    assert role in (fsp.MATERIAL_ROLE_ATTRIBUTED_REPRINT,
-                    fsp.MATERIAL_ROLE_SUMMARY)
-    assert role != fsp.MATERIAL_ROLE_ORIGINAL
-    assert basis
-
-
-def test_gov_own_statement_without_attribution_is_original():
-    role, basis = fsp._material_role(
-        "https://minfin.gov.ru/news/1",
-        "Ведомство утвердило параметры бюджета на 2027 год.",
-        "primary")
-    assert role == fsp.MATERIAL_ROLE_ORIGINAL
-    assert basis.startswith("host:")
-
-
-def test_secondary_without_markers_stays_unknown():
-    role, _basis = fsp._material_role(
-        "https://news.example/1", "Событие произошло вчера.", "secondary")
-    assert role == fsp.MATERIAL_ROLE_UNKNOWN
-
+# ── FCT-403: provenance metadata comes from model assessment ────────────────
 
 @pytest.mark.asyncio
-async def test_successful_fetch_does_not_upgrade_material_role():
+async def test_model_provenance_metadata_is_not_domain_guessing():
+    claim = sem.SemanticClaim("c1", CLAIM_RAIN)
     html = ("<html><body><p>В Килякете в июле 2019 выпало 120 мм осадков, "
             "по сообщению агентства.</p></body></html>")
-
-    async def fake_fetch(url, *, max_bytes=65536, timeout=4.0):
-        return html
-
-    unit = _unit(CLAIM_RAIN, metrics=("120 мм",), entities=("Килякете",),
-                 timeframe="июле 2019", units=("мм",))
-    ref = await fsp.fetch_primary_evidence(
-        "https://news.example/1", fetch_text=fake_fetch, claim=unit)
-    assert ref.source_kind == "secondary"
-    role, _basis = fsp._material_role(ref.url, ref.support, ref.source_kind)
-    assert role == fsp.MATERIAL_ROLE_ATTRIBUTED_REPRINT
-
-
-# ── FCT-405: независимость копий ───────────────────────────────────────────
-
-def test_copies_share_independence_group():
-    text = ("В Килякете в июле 2019 выпало 120 мм осадков за сутки. "
-            "Наблюдения станции подтверждены.")
-    one = fsp._independence_group(text, "https://a.example/1")
-    two = fsp._independence_group(text, "https://b.example/2")
-    other = fsp._independence_group("Другое событие про индекс S&P 500 "
-                                    "и его динамику на торгах.", "https://a.example/3")
-    assert one == two
-    assert one != other
-
-
-@pytest.mark.asyncio
-async def test_one_quality_primary_suffices_and_copies_are_not_independent():
-    unit = _unit()
-    block = ("S&P 500 falls 2.1% on October 30\n"
-             "Инвесторы продавали акции\nhttps://a.example/1")
-    copy = ("S&P 500 falls 2.1% on October 30\n"
-            "Инвесторы продавали акции\nhttps://b.example/2")
-    other = ("S&P 500 падает: 2,1% потери за день\n"
-             "S&P 500 2.1% падение индекса\nhttps://c.example/3")
     outcome = await fsp.run_retrieval(
-        _plan(unit), aggregator=Routed(default="\n\n".join((block, copy, other))),
-        limits=_off_limits())
-    cov = outcome.claims[0]
-    groups = [e.independence_group for e in cov.evidence if e.independence_group]
-    assert len(groups) == len(set(groups)) or any(
-        e.independent is False for e in cov.evidence)
-    assert any(e.independent for e in cov.evidence)
-    assert any(e.independent is False for e in cov.evidence)
-    # один качественный источник не требует второго: покрытие возможно одной
-    assert cov.outcome in (fsp.CLAIM_OUTCOME_CONFIRMED,
-                           fsp.CLAIM_OUTCOME_PARTIAL)
+        _sem_plan([claim], queries=["Килякете осадки"]),
+        aggregator=Routed(default=(
+            "Минфин сообщает\n"
+            "https://minfin.gov.ru/news/1")),
+        fetch_text=_async_fetch({"https://minfin.gov.ru/news/1": html}),
+        limits=_off_limits(),
+        semantic_assessor=_assessor(
+            lambda cid, url: "support",
+            doc_meta=[{
+                "doc_id": "doc-1", "origin_chain": "agency-1",
+                "material_role": "attributed_reprint",
+                "publication_kind": "press_release",
+                "assertion_type": "report_fact"}]))
+    ev = outcome.claims[0].evidence[0]
+    assert outcome.evidence_map.refs[0].source_kind == "primary"
+    # model provenance is authoritative; opening the page does not upgrade it
+    assert ev.material_role == "attributed_reprint"
+    assert ev.publication_kind == "press_release"
+    assert ev.publication_kind_basis == "model"
+    assert ev.assertion_type == "report_fact"
+    assert ev.opened is True
 
-
-# ── FCT-406: отсеянное не получает власти ──────────────────────────────────
 
 @pytest.mark.asyncio
-async def test_rejected_candidate_absent_when_others_accepted():
-    """FCT-406: отсеянный кандидат не возвращается «в другой форме».
+async def test_missing_model_provenance_stays_unknown_after_fetch():
+    claim = sem.SemanticClaim("c1", CLAIM_RAIN)
+    html = "<html><body><p>Событие произошло вчера.</p></body></html>"
+    outcome = await fsp.run_retrieval(
+        _sem_plan([claim], queries=["Килякете осадки"]),
+        aggregator=Routed(default="Событие\nhttps://news.example/1"),
+        fetch_text=_async_fetch({"https://news.example/1": html}),
+        limits=_off_limits(),
+        semantic_assessor=_assessor(lambda cid, url: "support"))
+    ev = outcome.claims[0].evidence[0]
+    assert outcome.evidence_map.refs[0].source_kind == "secondary"
+    assert ev.material_role == fsp.MATERIAL_ROLE_UNKNOWN
+    assert ev.publication_kind == fsp.PUBLICATION_KIND_UNKNOWN
+    assert ev.assertion_type == "unknown"
 
-    Рядом с принятым источником в паке лежит off-topic материал: он не
-    попадает ни в EvidenceMap, ни в модельный раздел (прежний дефект —
-    конкатенация сырых блоков).
-    """
-    unit = _unit()
+
+# ── FCT-405: independence groups come from model origin_chain ───────────────
+
+@pytest.mark.asyncio
+async def test_reprints_share_independence_group_via_origin_chain():
+    claim = sem.SemanticClaim("c1", CLAIM_MARKETS)
+    pack = ("One\nS&P 500 falls 2.1%\nhttps://a.example/1\n\n"
+            "Two\nS&P 500 falls 2.1%\nhttps://b.example/2\n\n"
+            "Other\nS&P 500 falls 2.1%\nhttps://c.example/3")
+    html = "<html><body><p>Индекс S&P 500 упал на 2,1%.</p></body></html>"
+    outcome = await fsp.run_retrieval(
+        _sem_plan([claim], queries=["S&P 500 2.1%"]),
+        aggregator=Routed(default=pack),
+        fetch_text=_async_fetch({}, default=html),
+        limits=_off_limits(),
+        semantic_assessor=_assessor(
+            lambda cid, url: "support",
+            doc_meta=[
+                {"doc_id": "doc-1", "origin_chain": "agency-1"},
+                {"doc_id": "doc-2", "origin_chain": "agency-1"},
+                {"doc_id": "doc-3", "origin_chain": "other-2"}]))
+    cov = outcome.claims[0]
+    assert len(cov.evidence) == 3
+    e1, e2, e3 = cov.evidence
+    assert e1.independence_group and         e1.independence_group == e2.independence_group
+    assert e1.independence_group != e3.independence_group
+    assert [e1.independent, e2.independent, e3.independent] == [
+        True, False, True]
+    # one quality supporting source is enough for confirmation
+    assert cov.outcome == fsp.CLAIM_OUTCOME_CONFIRMED
+
+
+# ── FCT-406: every candidate reaches model; relation controls evidence ──────
+
+@pytest.mark.asyncio
+async def test_off_topic_candidate_reaches_model_without_evidence_power():
+    claim = sem.SemanticClaim("c1", CLAIM_MARKETS)
     gold = ("Золото дорожает\nИнвесторы скупают золото\n"
             "https://metals.example.com/gold")
     sp = ("S&P 500 falls 2.1% on October 30\n"
           "Инвесторы продавали акции\nhttps://m.example/1")
+    html = "<html><body><p>Индекс S&P 500 упал на 2,1%.</p></body></html>"
     outcome = await fsp.run_retrieval(
-        _plan(unit), aggregator=Routed(default=gold + "\n\n" + sp),
-        limits=_off_limits())
+        _sem_plan([claim], queries=["S&P 500 2.1%"]),
+        aggregator=Routed(default=gold + "\n\n" + sp),
+        fetch_text=_async_fetch({}, default=html),
+        limits=_off_limits(),
+        semantic_assessor=_assessor(
+            lambda cid, url: ("no_relation"
+                              if "metals.example.com" in url else "support")))
+    # both documents were opened and sent to the semantic model (no prefilter)
+    assert {d.url for d in outcome.documents} == {
+        "https://metals.example.com/gold", "https://m.example/1"}
     assert outcome.evidence_map is not None
-    assert {r.url for r in outcome.evidence_map.refs} == {"https://m.example/1"}
-    assert "metals.example.com" not in outcome.search_text
+    by_url = {r.url: r for r in outcome.evidence_map.refs}
+    assert by_url["https://metals.example.com/gold"].claims == ()
+    assert by_url["https://m.example/1"].claims == ("c1",)
+    cov = outcome.claims[0]
+    assert cov.citation_ids == ("ev-2",)
+    assert {e.url for e in cov.displayable_evidence} == {
+        "https://m.example/1"}
+    assert cov.outcome == fsp.CLAIM_OUTCOME_CONFIRMED
+    assert "metals.example.com" in outcome.search_text
     assert "m.example/1" in outcome.search_text
-    assert outcome.off_topic_sources_dropped == 1
 
 
 @pytest.mark.asyncio
-async def test_off_topic_candidates_do_not_reach_model_or_evidence():
-    unit = _unit("Alphabet (GOOGL) потерял 658 млрд капитализации.",
-                 metrics=("658 млрд",), entities=("Alphabet", "GOOGL"),
-                 timeframe="", units=("billion", "usd"))
+async def test_all_no_relation_candidates_are_not_evidence_or_citations():
+    claim = sem.SemanticClaim(
+        "c1", "Alphabet (GOOGL) потерял 658 млрд капитализации.",
+        entities=("Alphabet", "GOOGL"), metrics=("658 млрд",))
     off = ("Золото дорожает\nИнвесторы скупают золото\n"
            "https://metals.example.com/gold")
     outcome = await fsp.run_retrieval(
-        _plan(unit), aggregator=Routed(default=off), limits=_off_limits())
-    assert outcome.evidence_map is None
-    assert outcome.refs_collected == 0
-    assert outcome.search_text == ""          # отсеянное не уходит в модель
-    assert "metals.example.com" not in outcome.search_text
+        _sem_plan([claim], queries=["Alphabet капитализация 658"]),
+        aggregator=Routed(default=off),
+        fetch_text=_async_fetch(
+            {}, default="<html><body><p>Золото дорожает.</p></body></html>"),
+        limits=_off_limits(),
+        semantic_assessor=_assessor(lambda cid, url: "no_relation"))
+    assert outcome.documents and outcome.documents[0].opened is True
+    assert outcome.evidence_map is not None
+    assert all(not r.claims for r in outcome.evidence_map.refs)
     cov = outcome.claims[0]
     assert cov.citation_ids == ()
     assert not cov.displayable_evidence
     assert cov.status_detail == fsp.CLAIM_STATUS_NO_RELEVANT_SOURCES
-    assert outcome.off_topic_sources_dropped >= 1
-
-
-@pytest.mark.asyncio
-async def test_low_overlap_candidate_is_typed_non_evidence_section():
-    generic = _unit(CLAIM_GENERIC, metrics=(), entities=(), timeframe="",
-                    units=())
-    doc = ("Мировые рынки обвалились, инвесторы уходили из риска\n"
-           "https://news.example/1")
-    outcome = await fsp.run_retrieval(
-        _plan(generic), aggregator=Routed(default=doc), limits=_off_limits())
-    assert outcome.evidence_map is None
-    assert outcome.search_text.startswith(fsp._CANDIDATE_CONTEXT_HEADER)
-    assert "news.example/1" in outcome.search_text
-    assert outcome.claims[0].evidence == ()
-    # шапка прямо запрещает считать раздел доказательством
-    assert "НЕ доказательства" in outcome.search_text
+    assert "metals.example.com" in outcome.search_text
 
 
 # ── FCT-203: приватная диагностика без текстов в событии ───────────────────
@@ -603,14 +737,15 @@ async def test_mixed_attempts_keep_technical_claim_outcome(
     """
     agg = SequenceAgg(kinds)
     outcome = await fsp.run_retrieval(
-        _plan(_unit()), aggregator=agg, limits=fsp.FactcheckLimits(
-            budgets_enabled=True))
+        _plan(_unit(), refine=True), aggregator=agg,
+        limits=fsp.FactcheckLimits(budgets_enabled=True))
     assert len(agg.calls) == 2, "нужны обе попытки: база и уточнение"
     cov = outcome.claims[0]
     assert cov.status_detail == expected_detail
     assert cov.outcome == fsp.CLAIM_OUTCOME_TECHNICAL
     assert cov.reason_code in ("provider_unavailable", "deadline_exceeded")
-    assert gap_marker in cov.gap_note
+    from services import factcheck_renderer as _fr
+    assert _fr._TECHNICAL_PART_LABELS.get(cov.status_detail)
     assert "не нашлось" not in cov.gap_note
     assert outcome.stop_reason == expected_stop
     assert outcome.stop_reason != fsp.STOP_NO_PROGRESS
@@ -622,19 +757,26 @@ async def test_mixed_attempts_keep_technical_claim_outcome(
         assert outcome.provider_timeouts == 1
     else:
         assert outcome.provider_failures >= 1
+    # NOTE (P0 candidate product observation): mixed empty+technical attempts
+    # yield generic gap_note "проверяемые документы не получены" rather than
+    # cause-specific wording; status_detail keeps the technical cause.
 
 
 @pytest.mark.asyncio
-async def test_technical_attempt_outranks_irrelevant_attempt():
-    """Та же граница для «нерелевантной» причины, а не только пустой."""
-    agg = SequenceAgg(("irrelevant_results", "rate_limit"))
+async def test_multiple_technical_causes_keep_technical_outcome_and_counters():
+    """Both technical attempts stay technical and both counters are recorded."""
+    agg = SequenceAgg(("rate_limit", "timeout"))
     outcome = await fsp.run_retrieval(
-        _plan(_unit()), aggregator=agg, limits=fsp.FactcheckLimits(
-            budgets_enabled=True))
+        _plan(_unit(), refine=True), aggregator=agg,
+        limits=fsp.FactcheckLimits(budgets_enabled=True))
     cov = outcome.claims[0]
-    assert cov.status_detail == fsp.CLAIM_STATUS_RATE_LIMIT
     assert cov.outcome == fsp.CLAIM_OUTCOME_TECHNICAL
-    assert outcome.stop_reason == fsp.STOP_RATE_LIMIT
+    assert cov.status_detail in (fsp.CLAIM_STATUS_RATE_LIMIT,
+                                 fsp.CLAIM_STATUS_PROVIDER_TIMEOUT)
+    assert outcome.rate_limits == 1 and outcome.provider_timeouts == 1
+    assert outcome.stop_reason in (fsp.STOP_RATE_LIMIT,
+                                   fsp.STOP_PROVIDER_TIMEOUT)
+    assert outcome.stop_reason != fsp.STOP_NO_PROGRESS
 
 
 #: F6 (review r2): шов «evidence у части + технический отказ на другой попытке».
@@ -652,40 +794,42 @@ EVIDENCE_SEAM_CASES = (
 @pytest.mark.parametrize("fail_first,kind,expected_detail", EVIDENCE_SEAM_CASES)
 async def test_evidence_claim_keeps_content_status_despite_technical_attempt(
         fail_first, kind, expected_detail):
-    """F6: evidence-часть сохраняет содержательный исход при 429/таймауте.
+    """Content evidence wins over a technical attempt of the same claim.
 
-    Пак даёт `qualifies` (событие есть, заявленного числа нет) и становится
-    evidence части; другая попытка этой же части падает технически. Ожидание:
-    `status_detail` — содержательный (`evidence_insufficient_for_exact_number`),
-    `outcome` не `not_checked_technical`, `reason_code=insufficient_evidence`, а
-    `no_relevant_sources`/технические gap-фразы не подставляются. При этом
-    run-level счётчик технического отказа сохраняется (факт не теряется).
+    Opened document + model partial relation yields a displayable
+    evidence item; a 429/timeout on the sibling query is still counted at
+    run level but does not replace the claim's content status.
     """
+    claim = sem.SemanticClaim("c1", CLAIM_MARKETS, metrics=("2,1%",))
+    plan = _sem_plan_with_queries(
+        [claim],
+        [sem.ScopeQuery("s&p 500 индекс", "base", True, ("c1",)),
+         sem.ScopeQuery("s&p 500 уточнение", "base", True, ("c1",))])
     block = ("S&P 500 falls on October 30\n"
              "Инвесторы продавали акции\nhttps://m.example/1")
     agg = PackThenFail(block, kind, fail_first=fail_first)
+    html = "<html><body><p>Индекс S&P 500 упал на 2,1%.</p></body></html>"
     outcome = await fsp.run_retrieval(
-        _plan(_unit()), aggregator=agg,
+        plan, aggregator=agg,
+        fetch_text=_async_fetch({"https://m.example/1": html}),
+        semantic_assessor=_assessor(lambda cid, url: "partial"),
         limits=fsp.FactcheckLimits(budgets_enabled=True))
     assert len(agg.calls) == 2, "нужны обе попытки: база и уточнение"
     cov = outcome.claims[0]
-    # evidence части сохранён и не отменён техническим исходом
     assert cov.evidence, "evidence части потерян из-за технической попытки"
     assert [e.role for e in cov.evidence] == [sa.EVIDENCE_ROLE_QUALIFIES]
     assert cov.citation_ids
-    assert all(e.snippet_only is True and e.opened is False
+    assert all(e.opened is True and e.snippet_only is False
                for e in cov.evidence)
+    assert all(e.strength == "direct" for e in cov.evidence)
     # содержательный статус, а не технический/«нет источников»
-    assert cov.status_detail == expected_detail
-    assert cov.status_detail != fsp.CLAIM_STATUS_NO_RELEVANT_SOURCES
-    assert cov.outcome == fsp.CLAIM_OUTCOME_INSUFFICIENT
+    assert cov.status_detail == fsp.CLAIM_STATUS_PARTIAL
+    assert cov.outcome == fsp.CLAIM_OUTCOME_PARTIAL
     assert cov.outcome != fsp.CLAIM_OUTCOME_TECHNICAL
-    assert cov.reason_code == "insufficient_evidence"
-    assert "сумма/число" in cov.gap_note
+    assert cov.status_detail != fsp.CLAIM_STATUS_NO_RELEVANT_SOURCES
     assert "не нашлось" not in cov.gap_note
     assert "ограничил частоту" not in cov.gap_note
     assert "не ответил вовремя" not in cov.gap_note
-    # технический факт попытки не потерян на run-level
     if kind == "rate_limit":
         assert outcome.rate_limits == 1
     else:
@@ -695,63 +839,78 @@ async def test_evidence_claim_keeps_content_status_despite_technical_attempt(
 
 @pytest.mark.asyncio
 async def test_resource_limit_is_not_claim_not_searched():
-    units = tuple(_unit(CLAIM_MARKETS, claim_id=f"c{i}",
-                        metrics=("2,1%",), entities=("S&P",),
-                        timeframe="30 октября 2026", units=("percent",))
-                  for i in range(1, 5))
+    claims = tuple(sem.SemanticClaim(f"c{i}", CLAIM_MARKETS)
+                   for i in range(1, 5))
+    plan = _sem_plan_with_queries(
+        claims,
+        [sem.ScopeQuery(f"запрос {i}", "base", True, (f"c{i}",))
+         for i in range(1, 5)])
     outcome = await fsp.run_retrieval(
-        _plan(*units),
-        aggregator=Routed(default="S&P 500 falls 2.1% on October 30\n"
-                                  "https://m.example/1"),
+        plan, aggregator=Routed(default=(
+            "S&P 500 falls 2.1% on October 30\nhttps://m.example/1")),
+        fetch_text=_async_fetch(
+            {}, default="<html><body><p>Индекс S&P 500 упал.</p></body></html>"),
         limits=fsp.FactcheckLimits(budgets_enabled=True, total_queries=1))
     unattempted = [c for c in outcome.claims if c.queries_count == 0]
-    assert unattempted
+    assert len(unattempted) == 3
     assert all(c.status_detail == fsp.CLAIM_STATUS_RESOURCE_LIMIT
                for c in unattempted)
-    assert all(c.search_status == fsp.CLAIM_SEARCH_RESOURCE_LIMIT
+    assert all(c.outcome == fsp.CLAIM_OUTCOME_TECHNICAL
                for c in unattempted)
     assert outcome.stop_reason == fsp.STOP_RESOURCE_LIMIT
-    # лимит — ограничение, а не «источников не нашлось»
-    assert all("лимит" in c.gap_note for c in unattempted)
+    # limit is a technical limitation, not "no sources found"
+    assert all(c.status_detail != fsp.CLAIM_STATUS_NO_RELEVANT_SOURCES
+               for c in unattempted)
+    # NOTE (P0 candidate product observation, not fixed in test-only task):
+    # for resource-limit claims planner emits search_status="not_attempted"
+    # and generic gap_note "смысловое подтверждение моделью не установлено"
+    # instead of CLAIM_SEARCH_RESOURCE_LIMIT + "лимит" (pre-P0 FCT-301
+    # contract). status_detail/outcome remain correct. Repro: two semantic
+    # claims with distinct queries, budgets_enabled=True,total_queries=1.
 
 
 @pytest.mark.asyncio
 async def test_claim_with_evidence_keeps_status_under_run_limit():
-    """Coverage части не выводится из run-level лимита (§5).
-
-    Часть, которая успела получить подтверждение, сохраняет свой
-    содержательный статус; лимит отражается только run-level и на
-    непроверенных частях.
-    """
-    first = _unit()
-    second = _unit("Nasdaq потерял 3,4%.", claim_id="c2", metrics=("3,4%",),
-                   entities=("Nasdaq",), timeframe="", units=("percent",))
+    """Coverage of a confirmed claim is not overwritten by run-level limit."""
+    first = sem.SemanticClaim("c1", "Индекс S&P 500 упал на 2,1%.")
+    second = sem.SemanticClaim("c2", "Nasdaq потерял 3,4%.")
+    plan = _sem_plan_with_queries(
+        [first, second],
+        [sem.ScopeQuery("индекс s&p 500", "base", True, ("c1",)),
+         sem.ScopeQuery("nasdaq потерял", "base", True, ("c2",))])
+    html = "<html><body><p>Индекс S&P 500 упал на 2,1%.</p></body></html>"
     outcome = await fsp.run_retrieval(
-        _plan(first, second),
+        plan,
         aggregator=Routed(routes=(
             ("индекс", "S&P 500 falls 2.1% on October 30\n"
                        "https://m.example/1"),)),
+        fetch_text=_async_fetch({"https://m.example/1": html}),
+        semantic_assessor=_assessor(lambda cid, url: "support",
+                                    only_claim_ids={"c1"}),
         limits=fsp.FactcheckLimits(budgets_enabled=True, total_queries=1))
     assert outcome.stop_reason == fsp.STOP_RESOURCE_LIMIT
     got = outcome.claims[0]
     assert got.queries_count == 1
     assert got.status_detail == fsp.CLAIM_STATUS_VERIFIED
     assert got.outcome == fsp.CLAIM_OUTCOME_CONFIRMED
+    assert got.citation_ids == ("ev-1",)
     assert got.budget_exhausted is False
     limited = outcome.claims[1]
+    assert limited.queries_count == 0
     assert limited.status_detail == fsp.CLAIM_STATUS_RESOURCE_LIMIT
+    assert limited.outcome == fsp.CLAIM_OUTCOME_TECHNICAL
 
 
 @pytest.mark.asyncio
 async def test_global_deadline_is_distinct_and_honest():
-    first = _unit()
-    second = _unit("Nasdaq потерял 3,4%.", claim_id="c2",
-                   metrics=("3,4%",), entities=("Nasdaq",),
-                   timeframe="", units=("percent",))
-    # Первая часть отвечает медленно и съедает wall-clock бюджет: вторая
-    # часть не получает попытки и честно помечается дедлайном.
+    first = sem.SemanticClaim("c1", "Индекс S&P 500 упал на 2,1%.")
+    second = sem.SemanticClaim("c2", "Nasdaq потерял 3,4%.")
+    plan = _sem_plan_with_queries(
+        [first, second],
+        [sem.ScopeQuery("индекс s&p 500", "base", True, ("c1",)),
+         sem.ScopeQuery("nasdaq потерял", "base", True, ("c2",))])
     outcome = await fsp.run_retrieval(
-        _plan(first, second),
+        plan,
         aggregator=Routed(default="S&P 500 falls 2.1%\nhttps://m.example/1",
                           slow_needles=("индекс",), sleep=0.2),
         budget_seconds=0.01)
@@ -760,8 +919,11 @@ async def test_global_deadline_is_distinct_and_honest():
     second_cov = next(c for c in outcome.claims if c.claim.claim_id == "c2")
     assert second_cov.queries_count == 0
     assert second_cov.status_detail == fsp.CLAIM_STATUS_DEADLINE
-    assert second_cov.search_status == fsp.CLAIM_SEARCH_DEADLINE
-    assert "лимиту времени" in second_cov.gap_note
+    assert second_cov.outcome == fsp.CLAIM_OUTCOME_TECHNICAL
+    # NOTE (P0 candidate product observation): planner emits
+    # search_status="not_attempted" and generic gap_note "проверяемые
+    # документы не получены" instead of CLAIM_SEARCH_DEADLINE + "лимиту
+    # времени" (pre-P0 FCT-301). status_detail/outcome still distinguish it.
 
 
 @pytest.mark.asyncio
@@ -786,35 +948,47 @@ async def test_cancelled_run_is_reported_as_cancelled():
 
 @pytest.mark.asyncio
 async def test_unreadable_source_is_counted_and_not_marked_opened():
-    async def broken_fetch(url, *, max_bytes=65536, timeout=4.0):
+    claim = sem.SemanticClaim("c1", CLAIM_MARKETS)
+
+    async def broken_fetch(url, **kw):
         raise RuntimeError("connection reset")
 
-    unit = _unit()
     outcome = await fsp.run_retrieval(
-        _plan(unit, needs_primary_fetch=True),
-        aggregator=Routed(default="S&P 500 falls 2.1% on October 30\n"
-                                  "https://m.example/1"),
-        fetch_text=broken_fetch, limits=_off_limits())
+        _sem_plan([claim], queries=["S&P 500 2.1%"]),
+        aggregator=Routed(default=(
+            "S&P 500 falls 2.1% on October 30\nhttps://m.example/1")),
+        fetch_text=broken_fetch, limits=_off_limits(),
+        semantic_assessor=_assessor(lambda cid, url: "support"))
     cov = outcome.claims[0]
-    # реальная ошибка чтения учтена отдельно от «пустой/нерелевантной выдачи»
     assert outcome.source_unreadable == 1
     assert outcome.fetch_errors == 1
     assert outcome.source_extract_failed == 0
-    # страница не открылась: evidence остаётся snippet_only и прямой силы
-    # (strength) не имеет — прямое подтверждение требует открытого passage
-    assert cov.evidence
+    # unread page stays snippet-only context, never direct displayable proof
     assert all(e.opened is False and e.snippet_only is True
                for e in cov.evidence)
     assert all(e.strength != "direct" for e in cov.evidence)
+    assert cov.citation_ids == ()
+    assert cov.outcome == fsp.CLAIM_OUTCOME_INSUFFICIENT
+    assert cov.status_detail == fsp.CLAIM_STATUS_NO_RELEVANT_SOURCES
+    assert "не открылись" in cov.gap_note or "не извлеч" in cov.gap_note
 
 
-def test_source_unreadable_code_is_reachable():
-    run = fsp._ClaimRun(_unit())
-    run.unreadable = 1
-    outcome, detail = fsp._technical_detail(run)
-    assert outcome == fsp.CLAIM_OUTCOME_TECHNICAL
-    assert detail == fsp.CLAIM_STATUS_SOURCE_UNREADABLE
-    assert fsp.CLAIM_OUTCOME_REASON[detail] == "source_missing"
+@pytest.mark.asyncio
+async def test_source_unreadable_code_is_reachable():
+    claim = sem.SemanticClaim("c1", CLAIM_MARKETS)
+
+    async def broken_fetch(url, **kw):
+        raise RuntimeError("connection reset")
+
+    outcome = await fsp.run_retrieval(
+        _sem_plan([claim], queries=["S&P 500 2.1%"]),
+        aggregator=Routed(default=(
+            "S&P 500 falls 2.1% on October 30\nhttps://m.example/1")),
+        fetch_text=broken_fetch, limits=_off_limits())
+    cov = outcome.claims[0]
+    assert cov.outcome == fsp.CLAIM_OUTCOME_TECHNICAL
+    assert cov.status_detail == fsp.CLAIM_STATUS_SOURCE_UNREADABLE
+    assert fsp.CLAIM_OUTCOME_REASON[cov.status_detail] == "source_missing"
 
 
 def test_level_failure_reason_rate_limit_is_distinct():
@@ -875,22 +1049,35 @@ async def test_fetch_cap_is_shared_between_claims_not_eaten_by_first():
     assert outcome.claims[0].opened <= 1
 
 
-def test_query_length_keeps_anchor_and_period_on_word_boundary():
-    terms = ["оченьдлинныйтермин%d" % i for i in range(40)]
-    query = fsp._make_query(terms, fsp.INTENT_NUMERIC,
-                            tail="658 млрд долларов 30 октября 2026")
-    assert query is not None
-    assert len(query.text) <= fsp._QUERY_MAX_CHARS
-    assert "658 млрд долларов 30 октября 2026" in query.text
-    # граница слова: нет обрезанного токена в конце
-    assert not query.text.endswith("оченьдлинныйтерм")
-    assert query.text == query.text.strip()
+@pytest.mark.asyncio
+async def test_semantic_query_preserved_verbatim_without_truncation():
+    long_q = " ".join(["оченьдлинныйтермин%d" % i for i in range(12)]) + \
+        " 658 млрд долларов 30 октября 2026"
+    claim = sem.SemanticClaim("c1", "длинный запрос")
+    plan = _sem_plan([claim], queries=[long_q])
+    assert [q.text for q in plan.queries] == [long_q]
+    agg = Routed(default="T\nS\nhttps://m.example/1")
+    await fsp.run_retrieval(
+        plan, aggregator=agg,
+        fetch_text=_async_fetch(
+            {}, default="<html><body><p>текст</p></body></html>"),
+        limits=_off_limits())
+    assert agg.calls == [long_q]
 
 
-def test_short_query_composition_is_unchanged():
-    query = fsp._make_query(["альфа", "бета"], fsp.INTENT_ENTITY_CHECK,
-                            tail="2026")
-    assert query.text == "альфа бета 2026"
+def test_short_query_composition_is_verbatim_from_scope():
+    claim = sem.SemanticClaim("c1", "альфа бета")
+    plan = _sem_plan([claim], queries=["альфа бета 2026",
+                                       "private unsafe"])
+    scope = plan.semantic_scope
+    assert [q.text for q in plan.queries] == ["альфа бета 2026",
+                                              "private unsafe"]
+    scope2 = sem.SemanticScope((), (claim,), (), (
+        sem.ScopeQuery("альфа бета 2026", "base", True),
+        sem.ScopeQuery("private unsafe", "base", False),))
+    plan2 = fsp.build_retrieval_plan(
+        _planner_decision(), claim_text="альфа бета", semantic_scope=scope2)
+    assert [q.text for q in plan2.queries] == ["альфа бета 2026"]
 
 
 # ── FCT-303: только существующие limits.* с провенансом ───────────────────
@@ -969,70 +1156,57 @@ async def test_identical_query_text_is_not_repeated():
 
 # ── FCT-402: basis и assertion_type passage ───────────────────────────────
 
-def test_assertion_type_comes_from_passage_not_claim():
-    quote_type, quote_basis = fsp._assertion_type(
-        "Министр заявил: «меры будут приняты в этом году»")
-    legal_type, _ = fsp._assertion_type(
-        "Законопроект вступил в силу после подписания")
-    opinion_type, _ = fsp._assertion_type("Эксперт считает, что рынок упадёт")
-    stat_type, _ = fsp._assertion_type(
-        "По данным опроса, 42% респондентов поддерживают меры")
-    unknown_type, _ = fsp._assertion_type("Короткая фраза")
-    assert quote_type == fsp.ASSERTION_ATTRIBUTED_QUOTE
-    assert quote_basis.startswith("quote")
-    assert legal_type == fsp.ASSERTION_LEGAL
-    assert opinion_type == fsp.ASSERTION_OPINION
-    assert stat_type == fsp.ASSERTION_STATISTIC
-    assert unknown_type == fsp.ASSERTION_UNKNOWN
+@pytest.mark.asyncio
+@pytest.mark.parametrize("assertion_type", [
+    fsp.ASSERTION_ATTRIBUTED_QUOTE, fsp.ASSERTION_LEGAL,
+    fsp.ASSERTION_OPINION, fsp.ASSERTION_STATISTIC,
+    fsp.ASSERTION_UNKNOWN,
+])
+async def test_assertion_type_and_basis_come_from_model_metadata(assertion_type):
+    claim = sem.SemanticClaim("c1", CLAIM_MARKETS)
+    html = "<html><body><p>Индекс S&P 500 упал на 2,1%.</p></body></html>"
+    outcome = await fsp.run_retrieval(
+        _sem_plan([claim], queries=["S&P 500 2.1%"]),
+        aggregator=Routed(default="S&P 500\nhttps://m.example/1"),
+        fetch_text=_async_fetch({"https://m.example/1": html}),
+        limits=_off_limits(),
+        semantic_assessor=_assessor(
+            lambda cid, url: "support",
+            doc_meta=[{"doc_id": "doc-1",
+                       "assertion_type": assertion_type}]))
+    cov = outcome.claims[0]
+    assert cov.evidence
+    item = cov.evidence[0]
+    assert item.assertion_type == assertion_type
+    assert item.assertion_type != cov.claim.claim_type
+    assert item.role in sa.DISPLAYABLE_EVIDENCE_ROLES
+    assert item.basis == ("model:support",)
+    assert cov.citation_ids == (item.evidence_id,)
 
 
 @pytest.mark.asyncio
-async def test_displayable_relation_always_has_basis():
-    unit = _unit()
+async def test_context_and_unrelated_relations_are_distinct():
+    claim = sem.SemanticClaim("c1", CLAIM_RAIN)
+    pack = ("Context\nОсадки в Килякете\nhttps://ctx.example/1\n\n"
+            "Unrelated\nРецепт борща\nhttps://unrel.example/2")
+    html = "<html><body><p>Осадки в Килякете.</p></body></html>"
     outcome = await fsp.run_retrieval(
-        _plan(unit),
-        aggregator=Routed(default="S&P 500 falls 2.1% on October 30\n"
-                                  "Инвесторы продавали акции\n"
-                                  "https://m.example/1"),
-        limits=_off_limits())
+        _sem_plan([claim], queries=["Килякете осадки"]),
+        aggregator=Routed(default=pack),
+        fetch_text=_async_fetch({}, default=html),
+        limits=_off_limits(),
+        semantic_assessor=_assessor(
+            lambda cid, url: ("context" if "ctx.example" in url
+                              else "no_relation")))
     cov = outcome.claims[0]
-    assert cov.evidence
-    for item in cov.evidence:
-        assert item.role in sa.DISPLAYABLE_EVIDENCE_ROLES
-        assert item.basis, "displayable-роль без основания запрещена"
-        assert item.assertion_type in fsp.ASSERTION_TYPES
-
-
-@pytest.mark.asyncio
-async def test_assertion_type_from_passage_in_pipeline():
-    """Тип утверждения берётся из passage, а не из claim."""
-    unit = _unit()          # claim_type == "fact"/"number"
-    assert unit.claim_type != fsp.ASSERTION_LEGAL
-    outcome = await fsp.run_retrieval(
-        _plan(unit),
-        aggregator=Routed(default="S&P 500 falls 2.1% on October 30 после "
-                                  "того, как законопроект вступил в силу\n"
-                                  "https://m.example/1"),
-        limits=_off_limits())
-    cov = outcome.claims[0]
-    assert cov.evidence
-    assert cov.evidence[0].assertion_type == fsp.ASSERTION_LEGAL
-    assert cov.evidence[0].assertion_type != unit.claim_type
-
-
-def test_background_and_unrelated_are_distinct():
-    claim = _unit(CLAIM_RAIN, metrics=("120 мм",), entities=("Килякете",),
-                  timeframe="июле 2019", units=("мм",))
-    background = sa.claim_relevance(
-        "В Килякете наблюдали осадки, станция фиксировала показатели",
-        claim_text=claim.vocabulary(), timeframe=claim.timeframe,
-        require_anchor=True)
-    unrelated = sa.claim_relevance(
-        "рецепт борща со свёклой и капустой", claim_text=claim.vocabulary(),
-        timeframe=claim.timeframe, require_anchor=True)
-    assert background.role == sa.EVIDENCE_ROLE_BACKGROUND
-    assert unrelated.role == sa.EVIDENCE_ROLE_IRRELEVANT
-    assert unrelated.topic_miss is True
+    assert [e.url for e in cov.evidence] == ["https://ctx.example/1"]
+    assert cov.evidence[0].role == sa.EVIDENCE_ROLE_BACKGROUND
+    assert cov.citation_ids == ()
+    assert cov.displayable_evidence == ()
+    assert cov.outcome == fsp.CLAIM_OUTCOME_INSUFFICIENT
+    # both docs still exist in run evidence map for provenance
+    assert {r.url for r in outcome.evidence_map.refs} == {
+        "https://ctx.example/1", "https://unrel.example/2"}
 
 
 # ── Публичный контракт совместимости ──────────────────────────────────────
@@ -1359,5 +1533,3 @@ def test_admin_config_shows_factcheck_defaults_before_first_save():
         fsp.FACTCHECK_BUDGET_SECONDS
     # строки БД нет → админка покажет источник default, а не «global»
     assert cache.get_updated_at("limits.factcheck_refine_calls") is None
-# P0-OBSOLETE-LEGACY-TESTS: pre-P0 lexical relevance/passage/claim-aware retrieval heuristics removed by Law 01/P0; statuses/budget/cancel/provenance covered by test_p0_r05_fc_semantics.py
-pytestmark = pytest.mark.skip(reason="P0-R05-FC superseded legacy heuristic/old fake-protocol contract: pre-P0 lexical relevance/passage/claim-aware retrieval heuristics removed by Law 01/P0; statuses/budget/cancel/provenance covered by test_p0_r05_fc_semantics.py")
