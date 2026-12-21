@@ -80,6 +80,12 @@ _DATE_SOURCE_RANK = {name: i for i, name in enumerate(DATE_SOURCES)}
 # ставится ТОЛЬКО при таких маркерах; сам факт пересылки — не признак.
 # Явные просьбы режима (D7): детерминированные маркеры; knowable_at_time —
 # только явное упоминание «знал/мог знать/было известно».
+# Law 01 exception (approved owner contract): MCA-20 spec D7
+# (plans/archive/features/mca-20-temporal-factcheck/spec.md) and
+# requirements-map §MCA20-R2/line 137 explicitly define requested_mode
+# resolution at envelope assembly via deterministic markers + LLM hint;
+# knowable_at_time only by explicit request.  Scope: this explicit-mode
+# resolver only; it does not decide factual verdict or claim meaning.
 _CURRENT_REQUEST_RE = re.compile(
     r"(это\s+)?сейчас\s+(правда|верно|так|актуально|действует)|"
     r"(правда|верно)\s+(ли\s+)?(это\s+)?сейчас|"

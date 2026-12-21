@@ -236,27 +236,6 @@ _MAX_PRIMARY_FETCHES = 2          # политика нагрузки при bud
 _EXCERPT_MAX_CHARS = 600          # размер стартового окна выдержки
 
 
-_NUMERIC_PHRASE_RE = re.compile(
-    # §F1: длинные единицы ИДУТ ПЕРЕД короткими (млрд/млн/тыс раньше «м»,
-    # иначе «658 млрд» распознавалось как «658 м»), плюс валютный префикс.
-    r"(?:[$€£₽]\s*)?\d+(?:[.,]\d+)?\s*(?:"
-    r"млрд|млн|трлн|тыс\.?|"
-    r"градус\w*|процент\w*|человек|чел|"
-    r"руб\w*|доллар\w*|долл\.?|юан\w*|фунт\w*|евро|"
-    r"мм|см|дм|км|кг|тонн|"
-    r"%|п\.п\.?|"
-    r"м|г"
-    r")?", re.IGNORECASE)
-_CAPITALIZED_RE = re.compile(
-    r"(?<![.!?…]\s)(?<!^)\b[А-ЯЁA-Z][а-яёa-z]{3,}\b", re.UNICODE)
-#: FCT-201 (S3): имена-аббревиатуры и тикеры (S&P, NASA, ЦБ, GPT4) — тоже
-#: специфические анкеры тезиса: без них «S&P 500 упал» не имеет ни одного
-#: якоря и корректный материал терял доказательную силу. Детерминированно,
-#: без словарей: только структура токена (заглавные/&/+).
-_ABBR_RE = re.compile(
-    r"\b[A-ZА-ЯЁ][A-Za-zА-ЯЁ0-9]*(?:[&+][A-Za-zА-ЯЁ0-9]+)+\b"
-    r"|\b[A-ZА-ЯЁ]{2,}[0-9]*\b", re.UNICODE)
-_QUOTED_RE = re.compile(r"[«\"]([^«»\"]{12,160})[»\"]")
 _TAG_RE = re.compile(r"<[^>]+>")
 
 
@@ -357,8 +336,6 @@ _IMAGE_CLAIM_SOURCE_TYPES = ("caption", "ocr")
 #: ЦИТАТЫ без установленной атрибуции не может дать положительный вердикт
 #: (reply_to — обычный адрес материала, не атрибуционное утверждение).
 _ATTRIBUTION_SENSITIVE_SOURCES = ("quote",)
-_NEGATION_TOKEN_RE = re.compile(r"(?<!\w)(?:не|ни)(?!\w)(?!\s+только)",
-                                re.IGNORECASE)
 
 
 def _assertion_kind_for(unit_text: str, *, attribution_detected: bool,
@@ -880,42 +857,11 @@ def build_retrieval_plan(decision, *,
 
 # ── R05-FC (FC-02): границы фрагментов, отношения, смысловые дубли ──────────
 
-#: Символы-эмоции/реакции в начале строки — не часть тезиса.
-_DECOR_PREFIX_RE = re.compile(r"^[\s\u200b-\u200f\uFE0F\u2600-\u27BF"
-                              r"\U0001F000-\U0001FAFF]+")
 _OCR_LABEL_SPLIT_RE = re.compile(
     r"^\s*(Текст с изображения\s*\d*\s*\(OCR[^)]*\)|"
     r"Визуальное описание изображения\s*\d*\s*\([^)]*\))\s*:\s*(.*)$",
     re.IGNORECASE | re.DOTALL)
 _SENTENCE_SPLIT_RE = re.compile(r"(?<=[.!?…])\s+")
-_VERB_LIKE_RE = re.compile(
-    r"\b[а-яёa-z]{3,}(?:л|ла|ло|ли|ет|ют|ит|ат|ят|ал|ала|али|ила|или|"
-    r"ела|ели|алось|илось|ается|яется|ется|ются|ся|тся|ться)\b",
-    re.IGNORECASE)
-_STARTS_PREDICATE_RE = re.compile(
-    r"^(?:не\s+|ни\s+)?[а-яёa-z]{3,}(?:л|ла|ло|ли|ет|ют|ит|ат|ят|ал|"
-    r"ала|али|ила|или|ела|ели|ся|тся|ться)\b", re.IGNORECASE)
-_ADJECTIVE_LIKE_RE = re.compile(
-    r"[а-яё]{4,}(?:ый|ий|ая|яя|ое|ее|ые|ие|ую|юю|ого|его|ому|ему|"
-    r"ым|им|ых|их|ыми|ими)\b", re.IGNORECASE)
-_AGE_RE = re.compile(
-    r"\b\d{1,2}\s*[- ]?\s*летн\w*(?:\s+[А-ЯЁа-яёA-Za-z-]+){0,2}",
-    re.IGNORECASE)
-_PERIOD_PHRASE_RE = re.compile(
-    r"\b(?:с|со)\s+(?:\d{1,2}\s+)?[^\s,;.]+\s+\d{4}"
-    r"(?:\s*года?)?\s+по\s+(?:\d{1,2}\s+)?[^\s,;.]+"
-    r"\s+\d{4}(?:\s*года?)?", re.IGNORECASE)
-_QUALIFIER_RE = re.compile(
-    r"(?<!\w)(?:с|со|без|при)\s+([А-ЯЁа-яёA-Za-z-]+"
-    r"(?:\s+[А-ЯЁа-яёA-Za-z-]+){1,4})",
-    re.IGNORECASE)
-_SIGNATURE_DASH_RE = re.compile(r"[—–|]|\s-\s")
-_SIGNATURE_ASK_RE = re.compile(
-    r"(?i)(?:автор|подпис|канал|кто\s+вед[её]т|принадлеж|источник\s+подписи)")
-_PROMO_RE = re.compile(
-    r"(?i)^\s*(?:реклама|промокод|подписывайт\w*|подписывайтесь|"
-    r"читайте\s+также|переходите|жми\b|спонсор|партн[её]рск\w*\s+материал)")
-_URL_ONLY_RE = re.compile(r"^\s*https?://\S+\s*$", re.IGNORECASE)
 
 
 def _split_sentences(text: str) -> list[str]:
@@ -1066,9 +1012,6 @@ def _claim_units(items, claim: str, *, cap: int | None = None,
               for f in fragments if str(f.get("text") or "").strip()]
     return result[:cap] if cap is not None else result
 
-_YEAR_ONLY_RE = re.compile(
-    r"^\s*\d{4}\s*(?:г\.?|год[а-я]*|года|году)?\s*$", re.IGNORECASE)
-
 
 # ── §3.1/§3.2: разбор claim-единицы (сущности/метрики/интервал/тип) ──────────
 
@@ -1076,56 +1019,6 @@ _YEAR_ONLY_RE = re.compile(
 #: порции не исчезают: материал обрабатывается последовательными порциями
 #: (``build_claim_units``), поэтому 32 — не максимум на весь запрос.
 _CLAIM_UNITS_PORTION = 32
-
-#: Латинские имена/тикеры/варианты термина (международные новости: «Alphabet
-#: (GOOGL)», «S&P 500», «Nasdaq»). Именно они уходят в англоязычный запрос —
-#: русская формулировка поста больше не запирает поиск в русских пересказах.
-_LATIN_TOKEN_RE = re.compile(r"[A-Za-z][A-Za-z0-9&.\-]{1,}")
-_LATIN_STOPWORDS = frozenset({
-    "the", "and", "for", "with", "from", "that", "this", "are", "was", "were",
-    "has", "have", "had", "but", "not", "you", "all", "any", "can", "its",
-    "his", "her", "our", "their", "they", "will", "would", "could", "should",
-    "after", "before", "over", "under", "than", "into", "out", "off", "per",
-    "on", "in", "of", "to", "as", "at", "by", "is", "it", "be", "or", "an",
-    "a", "vs", "via", "amp", "http", "https", "www", "com", "ru",
-})
-
-#: Относительные временные формулировки (сохраняются как интервал тезиса).
-_RELATIVE_TIMEFRAME_RE = re.compile(
-    r"\b(сегодня|вчера|позавчера|на этой неделе|на прошлой неделе|"
-    r"в этом месяце|в прошлом месяце|today|yesterday|last week|this week)\b",
-    re.IGNORECASE)
-_DATE_DOTTED_RE = re.compile(r"\b(\d{1,2})[.\-/](\d{1,2})[.\-/](\d{4}|\d{2})\b")
-_DATE_ISO_RE = re.compile(r"\b(\d{4})-(\d{2})-(\d{2})\b")
-_RU_MONTH_FORMS = {
-    # точные словоформы — никаких префиксов внутри слов/брендов
-    "январь": 1, "января": 1, "январе": 1, "январю": 1, "январем": 1,
-    "февраль": 2, "февраля": 2, "феврале": 2, "февралю": 2, "февралем": 2,
-    "март": 3, "марта": 3, "марте": 3, "марту": 3, "мартом": 3,
-    "апрель": 4, "апреля": 4, "апреле": 4, "апрелю": 4, "апрелем": 4,
-    "май": 5, "мая": 5, "мае": 5, "маю": 5, "маем": 5,
-    "июнь": 6, "июня": 6, "июне": 6, "июню": 6, "июнем": 6,
-    "июль": 7, "июля": 7, "июле": 7, "июлю": 7, "июлем": 7,
-    "август": 8, "августа": 8, "августе": 8, "августу": 8, "августом": 8,
-    "сентябрь": 9, "сентября": 9, "сентябре": 9, "сентябрю": 9,
-    "сентябрем": 9,
-    "октябрь": 10, "октября": 10, "октябре": 10, "октябрю": 10,
-    "октябрем": 10,
-    "ноябрь": 11, "ноября": 11, "ноябре": 11, "ноябрю": 11, "ноябрем": 11,
-    "декабрь": 12, "декабря": 12, "декабре": 12, "декабрю": 12,
-    "декабрем": 12,
-}
-_RU_MONTH_ALT = "|".join(sorted(_RU_MONTH_FORMS, key=len, reverse=True))
-_RU_DATE_RE = re.compile(
-    r"(?:(?<![0-9a-zа-яё])(?P<prep>в|во|с|со|на|к|ко|от|до|по)\s+)?"
-    r"(?:(?<!\d)(?P<day>\d{1,2})\s+)?"
-    r"(?<![0-9a-zа-яё])(?P<month>" + _RU_MONTH_ALT + r")"
-    r"(?![0-9a-zа-яё])"
-    r"(?:\s+(?P<year>(?:19|20)\d{2})"
-    r"(?:\s*(?:года?|г\.?))?)?"
-    r"(?P<dot>\.(?=\s|$))?",
-    re.IGNORECASE)
-
 
 def _matching_item(items, unit_text):
     """Детерминированный матч claim-item → часть (точное совпадение текста,
@@ -1413,10 +1306,6 @@ def _units_with_anchor_fields(units, anchors) -> tuple[ClaimUnit, ...]:
 
 
 # ── R05-FC (FC-03): адресные поисковые запросы по обстоятельствам ──────────
-
-_REGION_AFTER_PREP_RE = re.compile(
-    r"(?:^|[\s,;(])(?i:в|во|на|под|из|по|среди)\s+([А-ЯЁ][а-яё-]{2,})")
-_AGE_TOKEN_RE = re.compile(r"\b\d{1,2}\s*[- ]?\s*летн\w*", re.IGNORECASE)
 
 
 def _build_plan_inner(decision, *, claim_text, max_queries,
@@ -2381,30 +2270,6 @@ def _normalized_title(support: str, *, limit: int = 200) -> str:
 
 # ── FCT-S3 §2.2/§7: детерминированные провенанс-признаки evidence ─────────
 
-_LEGAL_RE = re.compile(
-    r"\b(?:закон\w*|законопроект\w*|указ\w*|постановлени\w*|поправк\w*|"
-    r"нормативн\w*|вступил\w*\s+в\s+силу|ратифик\w*)\b", re.IGNORECASE)
-_STATISTIC_RE = re.compile(
-    r"(?:\d+(?:[.,]\d+)?\s*%|\bопрос\w*|\bисследован\w*|\bстатистик\w*|"
-    r"\bвыборк\w*|в\s+среднем)", re.IGNORECASE)
-_CAUSAL_TEXT_RE = re.compile(
-    r"(?:потому\s+что|из-за|в\s+результате|вследствие|причин\w*|"
-    r"привел\w*\s+к)", re.IGNORECASE)
-_OPINION_RE = re.compile(
-    r"(?:\bсчитает\b|\bполагает\b|\bмнени\w*|по-моему|по\s+мнению|"
-    r"\bоценива\w*|\bвероятно\b)", re.IGNORECASE)
-_QUOTE_MARK_RE = re.compile(r"«[^«»]{8,200}»|\"[^\"]{8,200}\"")
-_SPEECH_VERB_RE = re.compile(
-    r"\b(?:сказа\w*|заяви\w*|сообщи\w*|цитиру\w*|отметил\w*|"
-    r"подчеркну\w*|написал\w*)\b", re.IGNORECASE)
-_DECLARATIVE_RE = re.compile(
-    r"\b\w{3,}(?:л|ла|ло|ли|ет|ют|ит|ат|ся|тся)\b", re.IGNORECASE)
-_ATTRIBUTION_RE = re.compile(
-    r"(?:сообща\w*|сообщи\w*|по\s+сообщению|передаёт|передает|цитиру\w*|"
-    r"по\s+данным|пресс-служб\w*|со\s+ссылкой\s+на|как\s+пиш\w*|"
-    r"агентств\w*)", re.IGNORECASE)
-_SUMMARY_RE = re.compile(
-    r"(?:\bсводк\w*|\bитог\w*|\bдайджест\w*|\bобзор\w*)", re.IGNORECASE)
 _HOST_RE = re.compile(r"^[a-z0-9.-]+", re.IGNORECASE)
 
 
@@ -2671,7 +2536,8 @@ async def run_semantic_retrieval(plan: RetrievalPlan, *, aggregator,
         chunk, trace, exc = await _invoke_search(q, remaining)
         latency = int((loop.time() - started) * 1000)
         attempts = list(trace.get("attempts") or ())
-        if not attempts:
+        budget_skips = list(trace.get("budget_skips") or ())
+        if not attempts and not budget_skips:
             untraced_queries += 1
         for att in attempts:
             row = dict(att)
@@ -2686,6 +2552,7 @@ async def run_semantic_retrieval(plan: RetrievalPlan, *, aggregator,
             "purpose": q.purpose, "provider": str(trace.get("provider") or ""),
             "outcome": "", "cause": "", "latency_ms": latency,
             "attempts": [dict(a) for a in attempts],
+            "budget_skips": [dict(b) for b in budget_skips],
         }
         try:
             if exc is not None:
@@ -2728,6 +2595,10 @@ async def run_semantic_retrieval(plan: RetrievalPlan, *, aggregator,
             elif cause == "rate_limit":
                 counters["rate_limits"] += 1
                 counters["provider_failures"] += 1
+            elif cause == "budget" and budget_skips:
+                # Product budget/deadline exhausted before any provider call:
+                # not a provider timeout/failure attempt.
+                global_deadline_hit = True
             elif cause in ("timeout", "budget"):
                 counters["timeouts"] += 1
                 counters["provider_failures"] += 1
@@ -2741,6 +2612,8 @@ async def run_semantic_retrieval(plan: RetrievalPlan, *, aggregator,
                     pass
                 elif cause == "rate_limit":
                     per_claim_rate_limit[cid] = True
+                elif cause == "budget" and budget_skips:
+                    per_claim_deadline[cid] = True
                 elif cause in ("timeout", "budget"):
                     per_claim_timeout[cid] = True
                 else:

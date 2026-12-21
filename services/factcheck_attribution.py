@@ -74,6 +74,12 @@ class AttributionMatch:
 
 # ── Детерминированное распознавание (БЕЗ LLM) ────────────────────────────────
 
+# Law 01 exception (approved owner contract): CFG-06 build plan W4 / 06G.3
+# (plans/features/cfg/cfg-06-build-plan.md:61-63,98) explicitly specifies a
+# local deterministic attribution tool (author + exact quote + date) before
+# paid search.  Scope: local attribution lookup only; factual verdict/claim
+# meaning remain owned by the semantic model stages.
+
 # Стемы речевых глаголов (морфология: род/число/время покрываются \w*).
 _SPEECH_VERB_STEMS = (
     "сказа", "говор", "спрашива", "написа", "писа", "утвержда", "заяви",

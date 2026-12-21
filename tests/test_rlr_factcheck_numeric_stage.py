@@ -327,6 +327,8 @@ class TestNumericContractHelpers:
                                        "unit": "messages"}]
         assert fs.unvalidated_numbers("42 сообщения", bindings) == ()
         assert fs.unvalidated_numbers("43 сообщения", bindings) == ("43",)
+        for wrong in ("42 доллара", "42 километра", "42% акций"):
+            assert fs.unvalidated_numbers(wrong, bindings) == ("42",), wrong
 
     def test_empty_contract_rejects_any_number(self):
         assert fs.unvalidated_numbers("итого 7 штук", ()) == ("7",)
