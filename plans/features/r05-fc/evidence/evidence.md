@@ -1,4 +1,97 @@
-# R05-FC — фактчек (FC-01..FC-05): evidence (fix round 7 / round-6 residuals)
+# R05-FC — фактчек (FC-01..FC-05): evidence (fix round 7 / live 2.58.375)
+
+## Раунд 7 — живой FC-дефект production 2.58.375 (`envelope_temporal`)
+
+- Продуктовый кандидат: `8d7fd1a08016926b6c1803f3836baf32bfbbe4b1`.
+- Предыдущая база/кандидат: `090e3257dab72a0fbc6dc79f376340762538ed69` /
+  `dfbd5f913353cc972cd75ff1bb1fa7261d03df8f`; HEAD перед раундом:
+  `742aa789e0d609bd92aeb846b0eed4a4cb0b6b0d`.
+- Живой вход/выход и разбор: `evidence/review-source-inputs-adminbot-r05/live-fc-375/`
+  (`fc01_sent_text.txt`, `fc02_caption.txt`, `validation.md`, raw response 1425/1430).
+- Диагноз production: единый `orchestrator_v2` / `v2:envelope_temporal`;
+  envelope-декомпозиция использовала наивный split (склеенный заголовок+абзац,
+  подписи `Нет слов.`/`⚪ W — значит White.` как тезисы), retrieval возвращал
+  сырой HTML/скрипты Lenta вместо полного текста статьи и не переиспользовал
+  открытый материал для соседних частей, Writer не получал открытые выдержки,
+  финальный renderer пропускал неподкреплённую мотивацию/медицинскую связку и
+  противоречащий итог через широкий lead-in/attribution bypass.
+
+### Изменения кандидата
+
+- `services/temporal_factcheck.py`: envelope `decompose_claim` переиспользует
+  границы planner (`_claim_unit_fragments`: заголовок/абзац/цитата/подпись,
+  dedupe, сохранение source_fragments); аварийная деградация сохраняет
+  границы абзацев/предложений; 32 — порция, хвост 40 предложений сохранён.
+- `services/factcheck_planner.py`:
+  * составной запрос для merged-первой части (заголовок + повтор/итог) по
+    региону/сущностям/возрасту-числам/отношению-обвинению из частей; обычные
+    независимые планы 2.58.200 сохранены (точные query-тесты зелёные);
+  * case-insensitive регион после предлога, расширенные термины уточнений;
+  * основной текст HTML — через существующий `trafilatura` (REUSE), без
+    `<script>/<style>/<nav>/cookie` и teaser-лент; fallback — штатный разбор
+    абзацев; лимит открытия 64КБ→1МБ (RIA/RG/агентства открываются целиком);
+  * passage — непрерывный релевантный диапазон абзацев, внутренние абзацы
+    (период/квалификация/основание/обжалование) не теряются;
+  * один открытый документ проверяется против частей без кандидатов только
+    при содержательном совпадении (≥2 терминов) и relevance; части с
+    техническим сбоем/дедлайном не маскируются.
+- `services/factcheck_service.py`: `merge_claim_coverage` публикует части по
+  серверному покрытию в его порядке, стабильные `claim_id`/`part_id` и
+  канонический текст тезиса, отбрасывая лишние/старые части модели; payload
+  вербализатора получает открытые проверенные выдержки `evidence` с
+  провенансом (поле существующего контракта без изменения промптов/личности).
+- `services/factcheck_renderer.py`: финальный guard строже к неподкреплённой
+  атрибуции/заключительному итогу и relation-связям (мотив, ложная медсвязка),
+  snippet-only не становится доказательным корпусом при наличии claim-покрытия,
+  URL не дублируется между body и bullet-строками, порядок/статусы частей
+  сохранены.
+- `tests/test_r05_fc_factcheck.py`: +6 envelope live-shape тестов (реальный
+  `run_factcheck` + реальный `FactCheckService`: decompose, composite-запрос,
+  открытый passage/скрипты/навигация, кросс-частичное открытие, sent-message
+  с inline-ссылкой и guard от мотива/медсвязки/итога/подписей, caption-фикстура
+  FC-02, prose-vs-bullet). `tests/test_r05_fc_live.py`: live-search проверяет
+  открытый полный текст статьи (не сырой HTML/скрипт, не только сниппет).
+
+### Проверки кандидата `8d7fd1a0`
+
+- `tests/test_r05_fc_factcheck.py`: **75 passed** (`round7_unit_candidate.txt`).
+- Сфокусированные затронутые контракты (`r05_fc + factcheck_subject_contract +
+  fc_trust_render + fc_trust_acceptance + factcheck_fc_r1_fix +
+  evol_fc_evidence_style + rlr_numeric + ur26`): **248 passed, 7 skipped**
+  (`round7_focused_contracts_candidate.txt`).
+- Смежный набор фактчека (`test_factcheck*`, `test_fc_*`, `test_r05_fc*`,
+  `test_*temporal*`, `tests/factcheck_acceptance/`): **1381 passed, 12 failed,
+  9 skipped**; на чистом архиве HEAD `742aa789` — **1375 passed, те же 12
+  failed, 9 skipped** (`round7_adjacent_candidate.txt`; +6 новых тестов).
+  Все 12 совпадающих падений — существующие контейнерные/config/порядковые
+  (6 voice-composer, 1 admission, 3 rlr numeric при общем прогоне, 2 ur26 при
+  общем прогоне); в отдельных прогонах соответствующие файлы зелёные.
+- `ADMINBOT_R05_FC_LIVE_SEARCH=1 pytest tests/test_r05_fc_live.py::test_live_search_and_open_are_separate`:
+  **1 passed** (`round7_live_search_candidate.txt`); реальный поиск/open
+  воспроизвёл открытые статьи (RIA/RG/KamchatkaMedia/региональные) с 105/156,
+  периодом, неустановлением события и обжалованием, без скриптов/навигации;
+  компактный probe — `round7_live_retrieval_probe.txt`.
+- `ADMINBOT_R05_FC_LIVE=1 ...::test_live_full_search_and_model`: **1 skipped** —
+  блокер тот же: `no effective product LLM configuration` в контейнере
+  (`round7_live_model_blocked.txt`); обычный запуск `test_r05_fc_live.py` —
+  2 skipped. Живой production-реролл — после R05-RELEASE/deploy, не в раунде 7.
+- `git diff --check`, `compileall` — OK.
+
+### Остаточные ограничения
+
+- Живой модельный/Telegram-реролл в production не выполнялся (нет LLM
+  конфигурации в контейнере и deploy вне задачи); проверена вся детерминированная
+  и поисковая часть на реальных границах поиска/сети, LLM-граница —
+  детерминированный data-only двойник.
+- Промпты/личность/настройки владельца не изменялись; production/VPS,
+  version bump, root evidence/gateway не затрагивались.
+- Сырые production-выдержки/вердикты в `/tmp/opencode/r05_prod_*` и
+  `/tmp/opencode/basecheck` — временные, не входят в Git; evidence содержит
+  только обезличенные результаты.
+
+---
+
+## История раундов 1–6 (сохранено)
 
 - База: `090e3257dab72a0fbc6dc79f376340762538ed69` (`release/2.58.373-r04`).
 - Продуктовый кандидат: `dfbd5f913353cc972cd75ff1bb1fa7261d03df8f`.

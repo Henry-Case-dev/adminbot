@@ -1,0 +1,18 @@
+Candidate: 8d7fd1a08016926b6c1803f3836baf32bfbbe4b1
+Command: pytest tests/test_factcheck* etc (same adjacent set as bounds below) -q
+Candidate: 1381 passed, 12 failed, 9 skipped in 82.92s
+Clean HEAD archive (742aa789e0d609bd92aeb846b0eed4a4cb0b6b0d): 1375 passed, 12 failed, 9 skipped in 80.77s (identical 12 failures, +6 new R05 envelope tests on candidate).
+
+Failures identical on candidate and clean HEAD archive:
+FAILED tests/test_asap_fc_voice01_verbalizer.py::TestSingleCompositionPoint::test_two_call_stage2_uses_single_point
+FAILED tests/test_asap_fc_voice01_verbalizer.py::TestSingleCompositionPoint::test_temporal_verbalizer_uses_single_point
+FAILED tests/test_asap_fc_voice01_verbalizer.py::TestSingleCompositionPoint::test_temporal_verbalizer_keeps_speech_base_layer
+FAILED tests/test_asap_fc_voice01_verbalizer.py::TestSingleCompositionPoint::test_single_route_uses_single_point
+FAILED tests/test_asap_fc_voice01_verbalizer.py::TestSingleCompositionPoint::test_short_reply_uses_single_point
+FAILED tests/test_asap_fc_voice01_verbalizer.py::TestDirectNotRegressed::test_direct_and_factcheck_get_same_owner_bytes
+FAILED tests/test_evol_fc_admission.py::TestScenario7InsufficientEvidence::test_insufficient_evidence_is_not_no_claim
+FAILED tests/test_rlr_factcheck_numeric_stage.py::test_invented_number_is_not_published
+FAILED tests/test_rlr_factcheck_numeric_stage.py::test_validated_numbers_keep_writer_text
+FAILED tests/test_rlr_factcheck_numeric_stage.py::test_no_post_l2_numeric_rewrite
+FAILED tests/test_ur26_init_fc_payloads.py::TestFactcheckPayloadEvents::test_two_call_stage_events
+FAILED tests/test_ur26_init_fc_payloads.py::TestFactcheckPayloadEvents::test_stage1_parse_invalid_fallback_chain_visible

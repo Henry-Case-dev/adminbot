@@ -1,0 +1,13 @@
+Live retrieval probe (candidate 8d7fd1a0; real SearchAggregator + SafeFetcher, no LLM)
+queries: [('c1', 'камчатке присяжные оправдали женщину убийстве особой жестокостью 44 летняя приемная 5 летнего ребенка'), ('c2', '44 летняя приемная мать почти год намеренно лишала еды 5 летнего ребенка камчатке'), ('c3', 'присяжные месяца изучали материалы дела убийстве особой жестокостью решили преступления не камчатке')]
+attempts 3 used 3 refs 6 stop sufficient_evidence
+COV c1 confirmed verified opened 1
+  EV ev-4 https://rg.ru/2026/12/16/reg-dfo/na-kamchatke-opravdali-zhenshchinu-obvinennuiu-v-ubijstve-rebenka.html role supports opened False snippet True len 181 needles {'105': False, '156': False, 'март': False, 'январ': False, 'неустановлен': False, 'обжаловать': False, 'три месяца': False}
+  EV ev-5 https://ria.ru/20261216/kamchatka-2138749837.html role supports opened False snippet True len 177 needles {'105': False, '156': False, 'март': False, 'январ': False, 'неустановлен': False, 'обжаловать': False, 'три месяца': False}
+  EV ev-3 https://kamchatkamedia.ru/news/2714337/ role supports opened True snippet False len 2106 needles {'105': True, '156': True, 'март': False, 'январ': True, 'неустановлен': True, 'обжаловать': True, 'три месяца': False}
+COV c2 confirmed verified opened 2
+  EV ev-1 https://radio1.ru/news/proisshestviya/na-kamchatke-zhenschinu-opravdali-po-delu-o-gibeli-pyatiletnego-rebenka-ot-istoscheniya/ role qualifies opened True snippet False len 711 needles {'105': False, '156': False, 'март': True, 'январ': True, 'неустановлен': False, 'обжаловать': False, 'три месяца': False}
+  EV ev-6 https://www.eastrussia.ru/news/na-kamchatke-opravdali-opekuna-posle-smerti-rebenka-s-kraynim-istoshcheniem/ role supports opened True snippet False len 9981 needles {'105': False, '156': False, 'март': False, 'январ': False, 'неустановлен': False, 'обжаловать': False, 'три месяца': False}
+  EV ev-2 https://dzen.ru/a/Z78mt-pnOwByMb4u role supports opened False snippet True len 179 needles {'105': False, '156': False, 'март': False, 'январ': False, 'неустановлен': False, 'обжаловать': False, 'три месяца': False}
+COV c3 confirmed verified opened 1
+  EV ev-1 https://radio1.ru/news/proisshestviya/na-kamchatke-zhenschinu-opravdali-po-delu-o-gibeli-pyatiletnego-rebenka-ot-istoscheniya/ role supports opened True snippet False len 711 needles {'105': False, '156': False, 'март': True, 'январ': True, 'неустановлен': False, 'обжаловать': False, 'три месяца': False}
