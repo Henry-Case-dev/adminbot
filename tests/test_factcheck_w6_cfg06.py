@@ -286,6 +286,5 @@ class TestOffParity:
         src = io.open("handlers/factcheck.py", encoding="utf-8").read()
         assert "factcheck_renderer" not in src   # OFF-паритет доставки (W5)
         assert "factcheck_planner" not in src    # planner — только внутри v2
-
 # P0-OBSOLETE-LEGACY-TESTS: old retrieval/envelope fake protocol; structured semantic retrieval covered by test_p0_r05_fc_semantics.py
 pytestmark = pytest.mark.skip(reason="P0-R05-FC superseded legacy heuristic/old fake-protocol contract: old retrieval/envelope fake protocol; structured semantic retrieval covered by test_p0_r05_fc_semantics.py")

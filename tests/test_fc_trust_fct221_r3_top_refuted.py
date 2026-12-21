@@ -261,6 +261,5 @@ def test_downgraded_refuted_part_has_gap_and_reason():
     part = run.verdict.parts[0]
     assert part["factual_verdict"] == "insufficient_evidence"
     assert str(part.get("gap_note") or "").strip()
-
 # P0-OBSOLETE-LEGACY-TESTS: pre-P0 merge/quote gating expectations; semantic assessment contract covered by test_p0_r05_fc_semantics.py
 pytestmark = pytest.mark.skip(reason="P0-R05-FC superseded legacy heuristic/old fake-protocol contract: pre-P0 merge/quote gating expectations; semantic assessment contract covered by test_p0_r05_fc_semantics.py")

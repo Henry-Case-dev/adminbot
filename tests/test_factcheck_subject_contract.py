@@ -1308,6 +1308,5 @@ class TestGateAdmissionSeparation:
         assert captured["claim_text"] == MATERIAL   # решение — по материалу
         assert captured["subject_text"] == REQUEST_ONLY  # срез — под предмет
         assert captured["explicit_request"] is True
-
 # P0-OBSOLETE-LEGACY-TESTS: pre-P0 heuristic subject/query plan contracts removed; structured scope contract covered by test_p0_r05_fc_semantics.py
 pytestmark = pytest.mark.skip(reason="P0-R05-FC superseded legacy heuristic/old fake-protocol contract: pre-P0 heuristic subject/query plan contracts removed; structured scope contract covered by test_p0_r05_fc_semantics.py")

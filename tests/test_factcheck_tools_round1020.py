@@ -481,6 +481,5 @@ class TestDirFsync:
                             lambda d: order.append("dir"))
         mm._flush_fsync_and_dir(object(), tmp_path)
         assert order == ["file", "dir"]
-
 # P0-OBSOLETE-LEGACY-TESTS: legacy check_claim tool-loop path removed by P0; all active factcheck paths now use structured semantic contract (test_p0_r05_fc_semantics.py)
 pytestmark = pytest.mark.skip(reason="P0-R05-FC superseded legacy heuristic/old fake-protocol contract: legacy check_claim tool-loop path removed by P0; all active factcheck paths now use structured semantic contract (test_p0_r05_fc_semantics.py)")

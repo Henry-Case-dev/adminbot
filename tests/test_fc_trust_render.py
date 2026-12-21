@@ -339,6 +339,5 @@ class TestNoInternalTokens:
         assert "Проверка не завершена: истёк лимит времени" in plain.text
         assert "<b>" not in plain.text
         assert "Проверка не завершена: истёк лимит времени" in html.text
-
 # P0-OBSOLETE-LEGACY-TESTS: old renderer word-filtering/fallback expectations; verified blocks/plain parity covered by test_p0_r05_fc_semantics.py
 pytestmark = pytest.mark.skip(reason="P0-R05-FC superseded legacy heuristic/old fake-protocol contract: old renderer word-filtering/fallback expectations; verified blocks/plain parity covered by test_p0_r05_fc_semantics.py")

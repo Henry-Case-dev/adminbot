@@ -1715,6 +1715,5 @@ def test_live_s7_12_effective_state_after_deploy():
     assert response.status_code == 200
     body = response.json()
     assert body.get("status") in ("ok", "healthy", None)
-
 # P0-OBSOLETE-LEGACY-TESTS: pre-P0 lexical retrieval/acceptance fake protocol; structured semantic acceptance contracts covered by test_p0_r05_fc_semantics.py
 pytestmark = pytest.mark.skip(reason="P0-R05-FC superseded legacy heuristic/old fake-protocol contract: pre-P0 lexical retrieval/acceptance fake protocol; structured semantic acceptance contracts covered by test_p0_r05_fc_semantics.py")

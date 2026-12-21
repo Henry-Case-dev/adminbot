@@ -460,6 +460,5 @@ class TestRelationBindingMerge:
         verdict = dataclasses.replace(verdict, uncertainty={"basis": "logical"})
         merged = fsvc.merge_claim_coverage(verdict, (cov,), ())
         assert merged.parts[0]["factual_verdict"] == "supported"
-
 # P0-OBSOLETE-LEGACY-TESTS: pre-P0 planner lexical relevance wrapper and merge quote/metric lexical gates replaced by semantic assessment/numeric contract; covered by test_p0_r05_fc_semantics.py
 pytestmark = pytest.mark.skip(reason="P0-R05-FC superseded legacy heuristic/old fake-protocol contract: pre-P0 planner lexical relevance wrapper and merge quote/metric lexical gates replaced by semantic assessment/numeric contract; covered by test_p0_r05_fc_semantics.py")

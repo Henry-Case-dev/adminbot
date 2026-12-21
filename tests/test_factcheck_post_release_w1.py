@@ -886,6 +886,5 @@ class TestNonBlockingDegradation:
         # уровне проверяем honest-verdict и отсутствие выдуманных ссылок
         assert run.verdict.factual_verdict != "supported" \
             or run.verdict.evidence_refs == ()
-
 # P0-OBSOLETE-LEGACY-TESTS: old legacy Writer/envelope fake protocol; structured semantic search/assessment/verification covered by test_p0_r05_fc_semantics.py
 pytestmark = pytest.mark.skip(reason="P0-R05-FC superseded legacy heuristic/old fake-protocol contract: old legacy Writer/envelope fake protocol; structured semantic search/assessment/verification covered by test_p0_r05_fc_semantics.py")

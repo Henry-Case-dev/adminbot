@@ -676,6 +676,5 @@ class TestOffParity:
             _presentation(text="Вердикт легаси-ветки", links=()), None)
         assert "<b>" not in p.text and "• " not in p.text
         assert p.text == "Вердикт легаси-ветки"
-
 # P0-OBSOLETE-LEGACY-TESTS: old renderer fallback/word-filtering expectations removed; verified-block renderer/plain parity covered by test_p0_r05_fc_semantics.py
 pytestmark = pytest.mark.skip(reason="P0-R05-FC superseded legacy heuristic/old fake-protocol contract: old renderer fallback/word-filtering expectations removed; verified-block renderer/plain parity covered by test_p0_r05_fc_semantics.py")

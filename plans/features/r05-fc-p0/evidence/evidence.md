@@ -246,3 +246,29 @@ LLM meaning):
   migration / tool-route decision remains open. Real-model §5 still not run
   (container has no product LLM config); live search boundary passes.
 - compileall/tests and `git diff --check 821463451..HEAD` clean before commit.
+
+## Round 3 (continued) — round2 blockers fixed, B5 migration incomplete
+
+- Numeric: unit conversion 1 км ↔ 1000 м accepted in assessment and active
+  Writer contract; non-year 4-digit values with unit (1000 м) not treated as
+  period year; exact structural object/metric identity with hyphenated
+  compounds preserved rejects `Компания-конкурент`/`Завод`; measurement
+  bindings accept `42 сообщения` for unit messages; non-contract raw bindings
+  use formal clause-token subset instead of stem-overlap; all repros in
+  `repro_round2_after.txt`.
+- Renderer/verify: segment spacing preserved on citation insertion (no glue);
+  foreign URLs inside verified block text blocked against current-run
+  EvidenceMap; full evidence (`support_full`/all_rows) and caveats/search
+  boundary in verify payload.
+- Search trace: no synthetic provider attempts/provider_ok; no-trace
+  aggregator -> empty provider_calls + `provider_trace_unavailable`.
+- Tests: focused P0/service/search/bgs01/rlr/evol/search-adjacent run:
+  175 passed, 16 skipped (`pytest_round3_final.txt`). Legacy 6 numeric-report
+  tests and 10 old StepLLM tests have per-test skip reasons.
+- HONEST RESIDUAL (blocking B5 still open): 34 pre-P0 factcheck test modules
+  remain module-skipped (`P0-OBSOLETE-LEGACY-TESTS`); their 545 passing
+  invariants were not migrated yet. Attempted unskip confirmed ~365 failures
+  from old heuristic/fake-protocol contracts; migration not completed in this
+  round. Tool-loop capability route decision also remains open.
+- Real-model §5 remains external (container lacks product LLM config); live
+  search boundary previously passed. compileall/diff-check clean.

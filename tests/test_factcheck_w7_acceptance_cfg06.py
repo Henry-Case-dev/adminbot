@@ -520,6 +520,5 @@ def _dump_dispute_metrics(res: ScenarioResult, rows, decision, out_dir):
     path = os.path.join(str(out_dir), "w7-dispute-metrics.json")
     io.open(path, "w", encoding="utf-8").write(
         json.dumps(metrics, ensure_ascii=False, indent=1))
-
 # P0-OBSOLETE-LEGACY-TESTS: old envelope fake protocol; structured semantic acceptance covered by test_p0_r05_fc_semantics.py
 pytestmark = pytest.mark.skip(reason="P0-R05-FC superseded legacy heuristic/old fake-protocol contract: old envelope fake protocol; structured semantic acceptance covered by test_p0_r05_fc_semantics.py")

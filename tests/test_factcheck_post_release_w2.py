@@ -360,6 +360,5 @@ class TestFC06CDeprecatedStoredValues:
         assert cache.get("temporal.tool_enabled") is True
         # строка БД НЕ удалена (обработка безопасна/обратима)
         assert "temporal.freshness_current_ttl_hours" in conn.rows
-
 # P0-OBSOLETE-LEGACY-TESTS: old verbalizer payload/directive fake protocol; structured semantic payload covered by test_p0_r05_fc_semantics.py
 pytestmark = pytest.mark.skip(reason="P0-R05-FC superseded legacy heuristic/old fake-protocol contract: old verbalizer payload/directive fake protocol; structured semantic payload covered by test_p0_r05_fc_semantics.py")

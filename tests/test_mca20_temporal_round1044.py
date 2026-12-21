@@ -416,6 +416,5 @@ class TestNoFalseVerdicts:
         assert run.verdict.factual_verdict == "insufficient_evidence"
         assert run.verdict.reason == "temporal_source_unavailable"
         assert run.evidence_rows and run.evidence_rows[0]["published_at"] is None
-
 # P0-OBSOLETE-LEGACY-TESTS: pre-P0 regex date/freshness/decomposition semantics removed; model-owned period/status covered by test_p0_r05_fc_semantics.py
 pytestmark = pytest.mark.skip(reason="P0-R05-FC superseded legacy heuristic/old fake-protocol contract: pre-P0 regex date/freshness/decomposition semantics removed; model-owned period/status covered by test_p0_r05_fc_semantics.py")

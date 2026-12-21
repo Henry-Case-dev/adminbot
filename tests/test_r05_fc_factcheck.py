@@ -2955,6 +2955,5 @@ class TestR05EnvelopeRoundThreeResiduals:
             limits=_off_limits())).claims[0]
         assert snippet.evidence and all(e.snippet_only for e in snippet.evidence)
         assert snippet.opened == 0
-
 # P0-OBSOLETE-LEGACY-TESTS: pre-P0 lexical decomposition/dedupe/passage/renderer heuristics and old LLM fake protocol; replaced by structured semantic contract tests in test_p0_r05_fc_semantics.py
 pytestmark = pytest.mark.skip(reason="P0-R05-FC superseded legacy heuristic/old fake-protocol contract: pre-P0 lexical decomposition/dedupe/passage/renderer heuristics and old LLM fake protocol; replaced by structured semantic contract tests in test_p0_r05_fc_semantics.py")
