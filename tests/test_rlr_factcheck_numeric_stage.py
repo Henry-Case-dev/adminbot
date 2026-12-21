@@ -224,16 +224,60 @@ class _NumericLLM:
             vm = re.search(r"<verified_claims>(.*?)</verified_claims>",
                            msg, re.S)
             em = re.search(r"<evidence>(.*?)</evidence>", msg, re.S)
+            nm = re.search(r"<number_mentions>(.*?)</number_mentions>",
+                           msg, re.S)
             claims_rows = json.loads(vm.group(1)) if vm else []
             ev_rows = json.loads(em.group(1)) if em else []
+            mentions = json.loads(nm.group(1)) if nm else []
             cids = [str(r.get("claim_id")) for r in claims_rows
                     if r.get("claim_id")]
             eids = [str(r.get("evidence_id")) for r in ev_rows
                     if r.get("evidence_id")]
+            bindings = []
+            for mention in mentions:
+                m_val = sem._canon_num(mention.get("value"))
+                m_unit = sem._unit_canon(mention.get("unit") or "")
+                found = None
+                for row in claims_rows:
+                    cid = str(row.get("claim_id") or "")
+                    for idx, assertion in enumerate(
+                            row.get("numeric_assertions") or ()):
+                        if not isinstance(assertion, dict):
+                            continue
+                        ok, _ = sem.validate_numeric_assertion(assertion)
+                        if not ok:
+                            continue
+                        a_val = sem._canon_num(assertion.get("value"))
+                        a_unit = sem._unit_canon(assertion.get("unit") or "")
+                        values_ok = (m_val == a_val
+                                     if not m_unit else
+                                     sem._values_equal_with_units(
+                                         m_val, m_unit, a_val, a_unit))
+                        if not values_ok:
+                            continue
+                        binding = {
+                            "mention_id": mention.get("mention_id"),
+                            "kind": "assertion", "claim_id": cid,
+                            "assertion_id": assertion.get("assertion_id")
+                            or f"{cid}:a{idx}",
+                        }
+                        for key in ("object", "metric", "value", "unit",
+                                    "sign", "period", "base"):
+                            binding[key] = assertion.get(key)
+                        for key in ("operands", "operation"):
+                            if assertion.get(key):
+                                binding[key] = assertion.get(key)
+                        found = binding
+                        break
+                    if found is not None:
+                        break
+                if found is not None:
+                    bindings.append(found)
             return json.dumps({
                 "ok": True, "defects": [],
                 "segments": [{"text": txt, "claim_ids": cids,
                               "evidence_ids": eids}],
+                "numeric_bindings": bindings,
             }, ensure_ascii=False)
         if step == "semantic_scope_analyze":
             return json.dumps({"claims": [], "exclusions": [],
@@ -295,11 +339,6 @@ async def test_invented_number_is_not_published(monkeypatch):
 # ── (b) все числа подтверждены → обычный ответ без изменений ────────────────
 
 @pytest.mark.asyncio
-@pytest.mark.xfail(strict=True, reason=(
-    "B1 product defect (validation round3): active numeric contract treats "
-    "a bare 4-digit count without a recognized unit as a year and requires "
-    "literal object/metric stem sequence; valid Writer text with number "
-    "1200 is rejected instead of preserved"))
 async def test_validated_numbers_keep_writer_text(monkeypatch):
     claim = "в чате 1200 сообщений"
     assertion = _assertion(1200, obj="чат", metric="сообщения",
@@ -351,10 +390,6 @@ async def test_insufficient_evidence_stays_insufficient(monkeypatch):
 # ── (d) подтверждённый/опровергнутый вердикт не меняется ────────────────────
 
 @pytest.mark.asyncio
-@pytest.mark.xfail(strict=True, reason=(
-    "B1 product defect (validation round3): unit abbreviation 'мм' is parsed "
-    "as 'м' and literal object/metric stem gating rejects valid Writer text "
-    "with the claim number 120"))
 async def test_supported_verdict_with_validated_numbers(monkeypatch):
     claim = "в Килякете выпало 120 мм осадков за сутки"
     assertion = _assertion(120, obj="Килякете", metric="осадки", unit="мм")
@@ -365,9 +400,35 @@ async def test_supported_verdict_with_validated_numbers(monkeypatch):
                          support="в Килякете выпало 120 мм осадков за сутки")
     writer_text = ("Подтверждается: за сутки в Килякете выпало 120 мм "
                    "осадков.")
-    run, _llm_calls = await _run(env, outcome, writer_text=writer_text)
+    run, llm = await _run(env, outcome, writer_text=writer_text)
     # 120 — число самого тезиса (структурный источник claim), не выдумка
     assert run.verdict_text == writer_text
+    assert llm.steps.count("semantic_verify_writer") == 1
+    assert "temporal_verbalize_repair" not in llm.steps
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    "claim_text,assertion,writer_text",
+    [
+        ("в чате 1200 сообщений",
+         _assertion(1200, obj="чат", metric="сообщения", unit="сообщений"),
+         "Да, в чате 1200 долларов, сходится с выгрузкой."),
+        ("в Килякете выпало 120 мм осадков за сутки",
+         _assertion(120, obj="Килякете", metric="осадки", unit="мм"),
+         "Подтверждается: за сутки в Килякете выпало 120 м осадков."),
+    ])
+async def test_wrong_unit_or_currency_number_not_published(
+        monkeypatch, claim_text, assertion, writer_text):
+    scope = _scope(claim_text, numeric_assertions=(assertion,))
+    env = _envelope(claim_text, numeric_assertions=(assertion,), scope=scope)
+    outcome = _retrieval(claim_text, scope, numeric_assertions=(assertion,),
+                         outcome=fsp.CLAIM_OUTCOME_CONFIRMED,
+                         support=claim_text)
+    run, llm = await _run(env, outcome, writer_text=writer_text)
+    assert writer_text not in run.verdict_text
+    assert "temporal_verbalize_repair" in llm.steps
+    assert "writer_verification_rejected" in (run.verdict.uncertainty or {})
 
 
 @pytest.mark.asyncio

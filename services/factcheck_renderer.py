@@ -705,6 +705,18 @@ def _serialize(presentation: FactcheckPresentation,
         or ((verdict.uncertainty or {}).get("verified_blocks")
             if verdict is not None and isinstance(verdict.uncertainty, dict)
             else ()) or ()) if verdict is not None else ()
+    if not allow_critique and verified:
+        stripped_blocks = []
+        for block in verified:
+            if not isinstance(block, dict):
+                stripped_blocks.append(block)
+                continue
+            block_body, block_critique = split_critique_section(
+                str(block.get("text") or ""))
+            stripped_blocks.append(
+                {**block, "text": block_body.strip()}
+                if block_critique else block)
+        verified = tuple(stripped_blocks)
     part_rows = [p for p in (verdict.parts or ()) if isinstance(p, dict)] \
         if verdict is not None else []
     # Build citations purely from IDs: evidence_id -> EvidenceRef current run.

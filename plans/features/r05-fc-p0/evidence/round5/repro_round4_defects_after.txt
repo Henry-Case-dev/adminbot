@@ -1,0 +1,23 @@
+/scratch/r05-venv312/lib/python3.12/site-packages/urllib3/contrib/socks.py:50: DependencyWarning: SOCKS support in urllib3 requires the installation of optional dependencies: specifically, PySocks.  For more information, see https://urllib3.readthedocs.io/en/latest/advanced-usage.html#socks-proxies
+  warnings.warn(
+== B1 active Writer numeric contract gating ==
+case 1200 сообщений unvalidated: ()
+  (bare 4-digit 1200 is treated as year because 'сообщений' unit is not parsed)
+case 120 мм unvalidated: ()
+  numeric_mentions('120 мм') = [{'raw': '120', 'value': '120', 'unit': 'мм', 'start': 43, 'end': 46}]
+case paraphrase/own-period 'The company cut emissions by 10%.' unvalidated: ()
+case paraphrase/own-period 'Компания снизила выбросы на 10% в 2024 году.' unvalidated: ()
+measurement unit case '42 сообщения' unvalidated: ()
+measurement unit case '42 доллара' unvalidated: ('42',)
+measurement unit case '42 километра' unvalidated: ('42',)
+measurement unit case '42% акций' unvalidated: ('42',)
+== critique setting OFF ignores verified_blocks ==
+verdict_text contains heading after OFF: False
+published markup still contains heading: False
+visible snippet: Не подтверждается
+
+Тезис не подтверждается — news.example — пересказ.
+== provider/timeout status_detail masked by no_relation assessments ==
+c1 search_status: provider_failed
+c1 status_detail: provider_error
+c1 gap_note: поисковый сервис недоступен — технический сбой

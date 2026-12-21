@@ -2953,8 +2953,11 @@ async def run_semantic_retrieval(plan: RetrievalPlan, *, aggregator,
             detail = (CLAIM_STATUS_NO_RELEVANT_SOURCES
                       if candidates else CLAIM_STATUS_NO_RELEVANT_SOURCES)
         # technical / search failures distinction per claim (content status
-        # with evidence wins over unrelated technical attempts)
-        if not cavs:
+        # with actual evidence wins over unrelated technical attempts).  Model
+        # assessments with no evidence role (no_relation/unknown/numeric
+        # rejection) are not proof/evidence items: they must not mask a
+        # provider/timeout/deadline failure of this claim's search.
+        if not evidence_items:
             if per_claim_cancelled.get(cid) or (cancelled and not evidence_items):
                 outcome, detail = CLAIM_OUTCOME_TECHNICAL, CLAIM_STATUS_CANCELLED
             elif (search_status in ("source_unreadable", "source_extract_failed")

@@ -1042,12 +1042,6 @@ async def test_sc8_provider_and_deadline_are_technical(planner_on):
 
 
 @pytest.mark.asyncio
-@pytest.mark.xfail(strict=True, reason=(
-    "product defect: run_semantic_retrieval treats any model assessment "
-    "(including no_relation for unrelated documents) as cavs; a claim whose "
-    "provider search failed gets status_detail=no_relevant_sources instead of "
-    "provider_error when other claims produced documents. Gap note and "
-    "search_status still say provider failure."))
 async def test_provider_failure_status_detail_not_masked_by_other_docs(
         planner_on):
     units = CLAIM_MARKETS[:2]
@@ -1064,6 +1058,30 @@ async def test_provider_failure_status_detail_not_masked_by_other_docs(
     c1 = next(c for c in outcome.claims if c.claim.claim_id == "c1")
     assert c1.search_status == fsp.CLAIM_SEARCH_PROVIDER_FAILED
     assert c1.status_detail == fsp.CLAIM_STATUS_PROVIDER_ERROR
+    assert c1.outcome == fsp.CLAIM_OUTCOME_TECHNICAL
+    assert "технический сбой" in c1.gap_note
+
+
+@pytest.mark.asyncio
+async def test_provider_timeout_status_detail_not_masked_by_other_docs(
+        planner_on):
+    units = CLAIM_MARKETS[:2]
+    plan = _plan(*units)
+    agg = RoutedAggregator((("s&p", BLOCK_SP),), slow_needles=("мировые",),
+                           sleep=0.001)
+
+    def rule(cl, doc, part):
+        if cl.claim_id == "c1":
+            return {"relation": "no_relation", "rationale": "другой тезис"}
+        return {"relation": "support", "quote": part["text"]}
+
+    outcome = await _retrieve(
+        plan, agg, fetch=_open_blocks(agg), assessor=_assessor(rule))
+    c1 = next(c for c in outcome.claims if c.claim.claim_id == "c1")
+    assert c1.search_status == fsp.CLAIM_SEARCH_PROVIDER_FAILED
+    assert c1.status_detail == fsp.CLAIM_STATUS_PROVIDER_TIMEOUT
+    assert c1.outcome == fsp.CLAIM_OUTCOME_TECHNICAL
+    assert "не ответил вовремя" in c1.gap_note
 
 
 # ═══ 9. Полный пакет источников ════════════════════════════════════════════

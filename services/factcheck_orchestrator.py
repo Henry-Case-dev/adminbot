@@ -1112,9 +1112,29 @@ async def _apply_critique_section_setting(chat_id: int | None,
         if enabled:
             return verdict
         body, critique = split_critique_section(verdict.verdict_text)
-        if not critique:
+        uncertainty = (dict(verdict.uncertainty)
+                       if isinstance(verdict.uncertainty, dict) else None)
+        blocks_changed = False
+        if uncertainty and isinstance(uncertainty.get("verified_blocks"), list):
+            new_blocks = []
+            for block in uncertainty["verified_blocks"]:
+                if not isinstance(block, dict):
+                    new_blocks.append(block)
+                    continue
+                text = str(block.get("text") or "")
+                block_body, block_critique = split_critique_section(text)
+                if block_critique:
+                    blocks_changed = True
+                    block = {**block, "text": block_body.strip()}
+                new_blocks.append(block)
+            uncertainty["verified_blocks"] = new_blocks
+        if not critique and not blocks_changed:
             return verdict
-        return dataclasses.replace(verdict, verdict_text=body)
+        replaced = dataclasses.replace(verdict, verdict_text=body) \
+            if critique else verdict
+        if uncertainty is not None and blocks_changed:
+            replaced = dataclasses.replace(replaced, uncertainty=uncertainty)
+        return replaced
     except Exception:          # pragma: no cover — настройка не рвёт доставку
         logger.warning("[factcheck_v2] critique setting failed — passthrough",
                        exc_info=True)
