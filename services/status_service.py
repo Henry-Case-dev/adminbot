@@ -112,6 +112,11 @@ class StatusService:
         self.version = APP_VERSION
         self._llm_latency: dict[str, float | None] = {}
         self._health_cache: dict[str, tuple[float, dict]] = {}
+        self._health_seq: dict[str, int] = {}
+        # Monotonic invalidation epoch: never reset on invalidation so an
+        # in-flight probe started before a save can never win against a newer
+        # probe for the same cache key (even when the revision is unchanged).
+        self._health_epoch: int = 0
         self._health_lock = asyncio.Lock()
 
     def mark_started(self) -> None:
@@ -208,14 +213,24 @@ class StatusService:
             OPENROUTER_TRANSCRIBE_MODEL,
         )
 
-        main_base, _ = StatusService._resolve(
-            "models.llm_base_url", settings.LLM_BASE_URL)
-        main_model, main_src = StatusService._model_from(
-            "models.llm_model_name", settings.LLM_MODEL_NAME)
-        fallback_base, _ = StatusService._resolve(
-            "models.llm_fallback_base_url", settings.LLM_FALLBACK_BASE_URL)
-        fallback_model, _ = StatusService._resolve(
-            "models.llm_fallback_model", settings.LLM_FALLBACK_MODEL)
+        from services import provider_routing as _routing
+        from services import model_slots as _slots
+        main_base, main_base_source, _ = _routing.effective_value(
+            "models.llm_base_url", "LLM_BASE_URL")
+        main_model, main_model_source, _ = _routing.effective_value(
+            "models.llm_model_name", "LLM_MODEL_NAME")
+        main_src = ("config" if main_model_source in (
+            "config", "config_empty") else "code")
+        fallback_base, fallback_base_source, _ = _routing.effective_value(
+            "models.llm_fallback_base_url", "LLM_FALLBACK_BASE_URL")
+        fallback_model, fallback_model_source, _ = _routing.effective_value(
+            "models.llm_fallback_model", "LLM_FALLBACK_MODEL")
+        revision = _routing.config_revision()
+        try:
+            extra_chat_urls = _slots._chat_extra_endpoint_urls(
+                _slots._make_reader())
+        except Exception:
+            extra_chat_urls = ()
         groq_base, _ = StatusService._resolve(
             "models.groq_base_url", GROQ_BASE_URL)
         groq_model, groq_src = StatusService._model_from(
@@ -244,7 +259,13 @@ class StatusService:
         g_emb_id, g_emb_title = StatusService.GROUP_EMB
 
         def _entry(module_id, module_title, group, display_name, base_url,
-                   model, key, latency_key, kind, model_source="code"):
+                   model, key, latency_key, kind, model_source="code", *,
+                   purpose="chat", api=None, slot="", role="",
+                   connection_id="", source="config", config_revision=""):
+            api_kind = api or (
+                "embeddings" if kind == "embeddings"
+                else ("audio_transcriptions" if kind == "stt"
+                      else "chat_completions"))
             return {
                 "module_id": module_id,
                 "module_title": module_title,
@@ -258,6 +279,13 @@ class StatusService:
                 "key": key,
                 "latency_key": latency_key,
                 "kind": kind,
+                "purpose": purpose,
+                "api": api_kind,
+                "slot": slot or module_id,
+                "role": role or module_title,
+                "connection_id": connection_id,
+                "source": source,
+                "config_revision": config_revision or revision,
             }
 
         providers = [
@@ -266,29 +294,33 @@ class StatusService:
                        "models.llm_display_name", "LLM_DISPLAY_NAME",
                        "Основная модель"),
                    main_base, main_model, llm_key, "deepseek", "chat",
-                   main_src),
+                   main_src, purpose="chat", slot="answers.primary",
+                   role="answers", source=main_base_source),
         ]
         if fallback_base and fallback_model:
             fallback_entry = _entry(
-                "llm_fallback", "Фолбэк", (g_llm_id, g_llm_title),
+                "llm_fallback", "Резерв ответов", (g_llm_id, g_llm_title),
                 StatusService._display(
                     "models.llm_fallback_display_name",
-                    "LLM_FALLBACK_DISPLAY_NAME", "Фолбэк-модель"),
+                    "LLM_FALLBACK_DISPLAY_NAME", "Резерв ответов"),
                 fallback_base, fallback_model,
                 hot.get("keys.llm_fallback_api_key",
                         settings.LLM_FALLBACK_API_KEY),
-                "deepseek", "chat")
-            # P0-C F1: a legacy fallback pointed at an embeddings-only
-            # endpoint is not a chat fallback. Mark it truthfully; health
-            # probe must return denied/unsupported with zero HTTP.
+                "deepseek", "chat", purpose="chat",
+                slot="answers.reserve", role="answers",
+                source=fallback_base_source)
+            # Shared resolution: an inherited legacy fallback pointing at a
+            # genuinely embeddings-only endpoint is not a chat fallback; an
+            # explicitly saved old-editor reserve on a shared address with a
+            # distinct chat model is accepted. Health/probe never runs for a
+            # locally denied assignment.
             cap_reason = None
             try:
-                from services import provider_routing as _routing
-                from services import model_slots as _slots
                 cap_reason = _routing.chat_capability_denial(
                     fallback_base, hot_get=hot.get,
-                    extra_chat_urls=_slots._chat_extra_endpoint_urls(
-                        _slots._make_reader()))
+                    extra_chat_urls=extra_chat_urls,
+                    model=fallback_model, purpose="chat",
+                    slot="answers.reserve", role="answers")
             except Exception:
                 cap_reason = None
             fallback_entry["chat_capable"] = not bool(cap_reason)
@@ -303,7 +335,8 @@ class StatusService:
                 "Транскрибация"),
             groq_base, groq_model,
             hot.get("keys.groq_api_key", settings.GROQ_API_KEY),
-            "groq", "stt", groq_src))   # ADR-109-3: POST /audio/transcriptions
+            "groq", "stt", groq_src, purpose="stt",
+            slot="stt.groq", role="transcription"))   # ADR-109-3: POST /audio/transcriptions
         providers.append(_entry(
             "stt_openrouter", "Распознавание речи (резерв)",
             (g_stt_id, g_stt_title),
@@ -313,20 +346,24 @@ class StatusService:
                 "Транскрибация (резерв)"),
             # OpenRouter-расшифровка идёт через chat.completions с
             # input_audio (openrouter_transcriber), поэтому kind="chat".
-            or_base, or_model, or_key, "openrouter", "chat", or_src))
+            or_base, or_model, or_key, "openrouter", "chat", or_src,
+            purpose="chat", slot="stt.openrouter", role="transcription"))
         providers.append(_entry(
             "video_openrouter", "Саммаризация видео",
             (g_vid_id, g_vid_title),
             StatusService._display(
                 "models.openrouter_display_name", "OPENROUTER_DISPLAY_NAME",
                 "Саммаризация видео"),
-            or_base, video_model, or_key, "openrouter", "chat"))
+            or_base, video_model, or_key, "openrouter", "chat",
+            purpose="chat", slot="video.openrouter", role="video_summary"))
         providers.append(_entry(
             "emb_main", "Основная модель памяти", (g_emb_id, g_emb_title),
             StatusService._display(
                 "models.embedding_display_name", "EMBEDDING_DISPLAY_NAME",
                 "Основная модель памяти"),
-            emb_base, emb_model, emb_key, None, "embeddings"))
+            emb_base, emb_model, emb_key, None, "embeddings",
+            purpose="embeddings", slot="embeddings.primary",
+            role="embeddings"))
         # 10.11 (ADR-1011-2): embed-фоллбэк — first-class каталог (hot.get);
         # дефолт = settings → паритет без кэша (R1). Значения не логируются.
         # Scanner LOW: семантика fb_model ДОЛЖНА совпадать с runtime
@@ -364,7 +401,8 @@ class StatusService:
                     "EMBEDDING_FALLBACK_DISPLAY_NAME",
                     "Запасная модель памяти"),
                 fb_base, fb_model, fb_key1,
-                None, "embeddings"))
+                None, "embeddings", purpose="embeddings",
+                slot="embeddings.fallback", role="embeddings"))
         fb2_base = ((hot.get("models.embedding_fallback2_base_url", "")
                      or "").strip() or fb_base)
         fb2_model = ((hot.get("models.embedding_fallback2_model", "")
@@ -378,33 +416,88 @@ class StatusService:
                     "EMBEDDING_FALLBACK2_DISPLAY_NAME",
                     "Запасная модель памяти 2"),
                 fb2_base, fb2_model, fb_key2,
-                None, "embeddings"))
+                None, "embeddings", purpose="embeddings",
+                slot="embeddings.fallback2", role="embeddings"))
         return providers
 
     # ── health-check (ADR-109-3): реальный POST, кэш по module_id ──────────
 
+    @staticmethod
+    def _health_cache_key(module_id: str, base_url: str, key: str,
+                          model: str, kind: str, *, purpose: str = "chat",
+                          connection_id: str = "",
+                          config_revision: str = "") -> str:
+        """Cache identity: purpose + connection + normalized path + model +
+        config revision + credential fingerprint. One provider capability can
+        never borrow another's cached result."""
+        from services import provider_routing as _routing
+        revision = config_revision or _routing.config_revision()
+        return "|".join((
+            str(module_id or ""),
+            "purpose=" + str(purpose or ("embeddings" if kind == "embeddings"
+                                          else "chat")),
+            "kind=" + str(kind or "chat"),
+            "conn=" + str(connection_id or ""),
+            "ep=" + (_routing.endpoint_key(base_url) or "-"),
+            "model=" + str(model or ""),
+            "rev=" + str(revision),
+            "cred=" + _routing._credential_fingerprint(key),
+        ))
+
+    def _bump_health_seq(self, key: str) -> int:
+        seq = int(self._health_seq.get(key, 0)) + 1
+        self._health_seq[key] = seq
+        return seq
+
+    def _store_health_result(self, key: str, seq: int,
+                             result: dict, *,
+                             generation: int | None = None) -> None:
+        # A late result from an older probe must not overwrite a newer
+        # result. Both the per-key sequence and the monotonic invalidation
+        # epoch must still match; invalidation never resets either counter.
+        if generation is not None and int(generation) != int(self._health_epoch):
+            return
+        if int(self._health_seq.get(key, 0)) != int(seq):
+            return
+        self._health_cache[key] = (time.monotonic(), result)
+
     async def _check_health(self, module_id: str, base_url: str, key: str,
-                            model: str = "", kind: str = "chat") -> dict:
+                            model: str = "", kind: str = "chat", *,
+                            purpose: str = "",
+                            connection_id: str = "",
+                            config_revision: str = "") -> dict:
         """Реальный probe (ADR-109-3): 2xx кэш 60с, ошибки 10с.
 
-        Никакого stale-200: при ошибке старый ok не отдаётся, а результат
-        живёт лишь 10 секунд."""
+        Cache key is split by purpose, connection, normalized endpoint path,
+        model, credential identity and configuration revision. Save
+        invalidates results; an older in-flight probe cannot overwrite a
+        newer result for the current configuration."""
+        if not purpose:
+            purpose = "embeddings" if kind == "embeddings" else "chat"
+        cache_key = self._health_cache_key(
+            module_id, base_url, key, model, kind, purpose=purpose,
+            connection_id=connection_id,
+            config_revision=config_revision)
         now = time.monotonic()
         async with self._health_lock:
-            cached = self._health_cache.get(module_id)
+            cached = self._health_cache.get(cache_key)
             if cached:
                 ttl = (_HEALTH_CACHE_SECONDS if cached[1].get("ok")
                        else _HEALTH_ERROR_CACHE_SECONDS)
                 if now - cached[0] < ttl:
                     return cached[1]
+            seq = self._bump_health_seq(cache_key)
+            generation = self._health_epoch
         if not (base_url and key):
             result = {"ok": False, "status": "not_configured",
                       "http_status": None, "latency_ms": None,
-                      "checked_at": None}
+                      "checked_at": None,
+                      "synthetic": True, "result_source": "config"}
         else:
             result = await self._ping_provider(base_url, key, model, kind)
         async with self._health_lock:
-            self._health_cache[module_id] = (time.monotonic(), result)
+            self._store_health_result(cache_key, seq, result,
+                                      generation=generation)
         return result
 
     def invalidate_health_cache(self, keys=None) -> int:
@@ -425,6 +518,10 @@ class StatusService:
             if not affected:
                 return 0
         dropped = len(self._health_cache)
+        # Advance the epoch even when the cache is currently empty: an
+        # in-flight probe may exist without a cached entry yet and must still
+        # be discarded after this save invalidation.
+        self._health_epoch = int(getattr(self, "_health_epoch", 0)) + 1
         self._health_cache.clear()
         if dropped:
             logger.info("[status] health cache invalidated | entries=%d",
@@ -454,10 +551,14 @@ class StatusService:
             "checked_at": checked_at,
         }
         for field in ("error_category", "error_code",
-                      "retry_after_seconds", "capability_reason"):
+                      "retry_after_seconds", "capability_reason",
+                      "capability_denied", "synthetic", "result_source",
+                      "probe_skipped"):
             value = res.get(field)
             if value is not None and value != "":
                 out[field] = value
+        out.setdefault("result_source", "provider")
+        out.setdefault("provider_checked", True)
         return out
 
     # ── «Источник случайности» (MCA-10a, ADR-1028-14 D9/T-4979) ────────────
@@ -1574,23 +1675,37 @@ class StatusService:
         module_id = provider.get("module_id") or provider["provider"]
         capability_denied = bool(provider.get("capability_denied"))
         capability_reason = str(provider.get("capability_reason") or "")
+        cache_key = self._health_cache_key(
+            module_id, provider["base_url"], provider["key"] or "",
+            provider.get("model") or "", provider.get("kind", "chat"),
+            purpose=provider.get("purpose") or (
+                "embeddings" if provider.get("kind") == "embeddings"
+                else "chat"),
+            connection_id=provider.get("connection_id") or "",
+            config_revision=provider.get("config_revision") or "")
         if capability_denied:
-            # No network probe: embedding-only endpoint is not a chat
-            # fallback; report denied/unsupported truthfully.
+            # No network probe: a locally denied assignment is not a
+            # provider response. Keep it visibly synthetic (no checked_at,
+            # provider_checked=false) so UI never shows OK/real result from
+            # configuration alone.
             health = {
                 "ok": False,
                 "status": "unsupported_capability",
                 "http_status": None,
                 "latency_ms": None,
-                "checked_at": datetime.datetime.now(
-                    datetime.timezone.utc).isoformat(),
+                "checked_at": None,
                 "error_category": "unsupported_capability",
                 "error_code": capability_reason or "embedding_only_endpoint",
                 "capability_reason": capability_reason,
+                "capability_denied": True,
+                "synthetic": True,
+                "result_source": "config_denial",
+                "provider_checked": False,
+                "probe_skipped": True,
             }
         elif use_cached:
-            cached = self._health_cache.get(module_id)
-            if cached:
+            cached = self._health_cache.get(cache_key)
+            if cached and not cached[1].get("synthetic"):
                 health = cached[1]
             else:
                 health = {
@@ -1599,11 +1714,15 @@ class StatusService:
                     "http_status": None,
                     "latency_ms": None,
                     "checked_at": None,
+                    "result_source": "pending",
                 }
         else:
             health = await self._check_health(
                 module_id, provider["base_url"], provider["key"] or "",
-                provider.get("model") or "", provider.get("kind", "chat"))
+                provider.get("model") or "", provider.get("kind", "chat"),
+                purpose=provider.get("purpose") or "",
+                connection_id=provider.get("connection_id") or "",
+                config_revision=provider.get("config_revision") or "")
         if not use_cached:
             key_history.record(
                 module_id=module_id,
@@ -1625,6 +1744,13 @@ class StatusService:
             "key": _mask_key_for_role(provider["key"], is_global_admin),
             "last_latency_ms": self._llm_latency.get(
                 provider.get("latency_key") or ""),
+            "role": provider.get("role") or provider.get("module_title", ""),
+            "purpose": provider.get("purpose", "chat"),
+            "api": provider.get("api", "chat_completions"),
+            "slot": provider.get("slot", module_id),
+            "source": provider.get("source", "config"),
+            "connection_id": provider.get("connection_id", ""),
+            "config_revision": provider.get("config_revision", ""),
             "chat_capable": not capability_denied,
             "capability_denied": capability_denied,
             "capability_reason": capability_reason,

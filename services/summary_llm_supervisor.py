@@ -702,11 +702,20 @@ def _fallback_capability_denial(llm, base_url: str) -> str | None:
     if not base_url:
         return None
     check = getattr(llm, "_chat_capability_denied", None)
+    fallback_model = str(getattr(llm, "_fallback_model", "") or "")
     if callable(check):
         try:
-            reason = check(base_url)
+            reason = check(base_url, model=fallback_model, purpose="chat",
+                           slot="answers.reserve", role="answers")
             if reason:
                 return str(reason)
+        except TypeError:
+            try:
+                reason = check(base_url)
+                if reason:
+                    return str(reason)
+            except Exception:
+                pass
         except Exception:
             pass
     try:
@@ -718,7 +727,9 @@ def _fallback_capability_denial(llm, base_url: str) -> str | None:
         except Exception:
             extra = ()
         return routing.chat_capability_denial(
-            base_url, hot_get=None, extra_chat_urls=extra)
+            base_url, hot_get=None, extra_chat_urls=extra,
+            model=fallback_model, purpose="chat", slot="answers.reserve",
+            role="answers")
     except Exception:
         return None
 

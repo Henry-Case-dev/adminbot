@@ -1,0 +1,27 @@
+{
+  "probe": "stale_after_invalidation_same_key (post-fix, same key/config revision, save invalidation between probes, old finishes last)",
+  "result": {
+    "new_result_ok": true,
+    "old_result_ok": false,
+    "cached_result_ok_after_both_finished": true,
+    "stale_overwrote_new": false,
+    "events": [
+      [
+        "ping-start",
+        1
+      ],
+      [
+        "ping-start",
+        2
+      ],
+      [
+        "ping-end",
+        2
+      ],
+      [
+        "ping-end",
+        1
+      ]
+    ]
+  }
+}

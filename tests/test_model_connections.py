@@ -74,6 +74,7 @@ def test_connection_crud_round_trip_keeps_secret_out_of_views(monkeypatch):
         "name": "Быстрый провайдер",
         "model": "fast-model",
         "base_url": "https://fast.example/v1",
+        "purpose": "chat",
         "has_key": True,
         "key_last4": "9876",
         "in_use_by": [],
@@ -673,3 +674,56 @@ def test_keyless_connection_never_assignable_but_configured_is(
     # The keyless connection is still listed for the card, just not assignable.
     assert any(item["id"] == keyless["id"]
                for item in as_pair.json()["connections"])
+
+
+def test_api_connection_purpose_save_reopen_snapshot_and_cache_invalidation(
+        client, monkeypatch):
+    from services import provider_routing
+    from services.status_service import status as status_singleton
+    _seed(client, monkeypatch, _base_values())
+    status_singleton._health_cache.clear()
+    status_singleton._health_cache["llm_main|x"] = (
+        1.0, {"ok": True})
+    created = client.post(
+        "/api/model-routing/connections",
+        json={"name": "R05 conn", "base_url": "https://conn.example/v1",
+              "model": "conn-model", "api_key": "conn-secret-9876",
+              "purpose": "chat"},
+        headers=_hdr(ADMIN_ID))
+    assert created.status_code == 201, created.text
+    assert status_singleton._health_cache == {}
+    cid = created.json()["id"]
+    got = client.get("/api/model-routing", headers=_hdr(ADMIN_ID))
+    assert got.status_code == 200, got.text
+    body = got.json()
+    snap = body["effective_slots"]
+    assert snap["revision"]
+    assert body["connections"][0]["purpose"] == "chat"
+    slot = next(s for s in snap["slots"]
+                if s.get("connection_id") == cid)
+    assert slot["source"] == "connection"
+    assert slot["purpose"] == "chat"
+    assert slot["enabled"] is True
+    assert slot["endpoint"] == "https://conn.example/v1"
+    assert slot["model"] == "conn-model"
+    assert slot["revision"] == snap["revision"]
+    assert "conn-secret-9876" not in got.text
+    assert "Authorization" not in got.text
+    assert "api_key" not in got.text
+
+    status_singleton._health_cache["conn|x"] = (1.0, {"ok": True})
+    upd = client.put(
+        f"/api/model-routing/connections/{cid}",
+        json={"purpose": "embeddings"},
+        headers=_hdr(ADMIN_ID))
+    assert upd.status_code == 200, upd.text
+    assert status_singleton._health_cache == {}
+    reopened = client.get("/api/model-routing", headers=_hdr(ADMIN_ID)).json()
+    snap2 = reopened["effective_slots"]
+    assert snap2["revision"] != snap["revision"]
+    assert reopened["connections"][0]["purpose"] == "embeddings"
+    slot2 = next(s for s in snap2["slots"]
+                 if s.get("connection_id") == cid)
+    assert slot2["purpose"] == "embeddings"
+    assert slot2["endpoint"] == "https://conn.example/v1"
+    status_singleton._health_cache.clear()

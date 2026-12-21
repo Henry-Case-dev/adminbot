@@ -6177,6 +6177,46 @@
                     настраивает глобальный администратор.
                   </div>
 
+                  <details v-if="isGlobalAdmin && effectiveSlots && (effectiveSlots.slots || []).length"
+                           class="card model-effective-slots"
+                           data-model-effective-slots>
+                    <summary>
+                      Фактические слоты подключений · ревизия {{ effectiveSlots.revision }}
+                    </summary>
+                    <div class="model-effective-slots__list">
+                      <div v-for="s in effectiveSlots.slots" :key="'eff-' + s.slot"
+                           class="model-effective-slots__row"
+                           :data-effective-slot="s.slot"
+                           :data-effective-enabled="s.enabled ? '1' : '0'"
+                           :data-effective-purpose="s.purpose">
+                        <div class="model-effective-slots__title">
+                          {{ s.slot }} · {{ effectiveSlotPurposeLabel(s.purpose) }}
+                          <span class="badge" :class="s.enabled ? 'badge-ok' : 'badge-muted'">
+                            {{ s.enabled ? 'включено' : 'выключено' }}
+                          </span>
+                        </div>
+                        <div class="model-effective-slots__meta">
+                          Источник: {{ effectiveSlotSourceLabel(s.source) }}
+                          · API: {{ s.api === 'embeddings' ? 'эмбеддинги' : 'ответы' }}
+                          · {{ s.endpoint || 'адрес не задан' }}
+                          · {{ s.model || 'модель не задана' }}
+                          <template v-if="s.connection_id"> · подключение {{ s.connection_id }}</template>
+                        </div>
+                      </div>
+                      <div v-if="(effectiveSlots.inactive || []).length"
+                           class="model-effective-slots__inactive">
+                        <div class="model-effective-slots__title">Неактивные значения</div>
+                        <div v-for="(x, xi) in effectiveSlots.inactive"
+                             :key="'inactive-' + xi"
+                             class="model-effective-slots__meta">
+                          {{ x.slot }} · {{ effectiveSlotSourceLabel(x.source) }}
+                          · {{ x.endpoint || '—' }}
+                          <template v-if="x.reason"> · {{ effectiveSlotInactiveReasonLabel(x.reason) }}</template>
+                        </div>
+                      </div>
+                    </div>
+                  </details>
+
                   <!-- MR-COMPLETE-03: произвольные переиспользуемые подключения.
                        Их можно выбрать основной или резервной моделью задачи;
                        ключ показывается только последними 4 символами. -->
@@ -6214,6 +6254,10 @@
                           <div class="model-connection-row__meta">
                             <div>{{ c.model }}<span v-if="c.provider"> · {{ c.provider }}</span></div>
                             <div class="model-connection-row__endpoint">{{ c.base_url }}</div>
+                            <div class="model-connection-row__purpose"
+                                 :data-model-connection-purpose-label="c.id">
+                              Назначение: {{ connectionPurposeLabel(c.purpose) }}
+                            </div>
                             <div class="model-connection-row__key">
                               {{ connectionKeyState(c) }}
                             </div>
@@ -6288,6 +6332,16 @@
                                  v-model="connectionDraft.model"
                                  placeholder="Название модели у провайдера"
                                  @input="connectionError = ''">
+                        </label>
+                        <label class="model-task-drawer__field">
+                          <span>Назначение</span>
+                          <select class="field model-connection-purpose"
+                                  data-model-connection-purpose
+                                  v-model="connectionDraft.purpose"
+                                  @change="connectionError = ''">
+                            <option value="chat">Ответы в чате</option>
+                            <option value="embeddings">Память (эмбеддинги)</option>
+                          </select>
                         </label>
                         <label class="model-task-drawer__field">
                           <span>API-ключ</span>
@@ -20451,11 +20505,45 @@
                   </div>
                   <div v-for="m in neuralLlmRows" :key="m.key" class="nc-llm-row"
                        :data-health-code="m.healthCode || null">
-                    <span class="nc-llm-row__role">{{ m.role }}</span>
-                    <span class="nc-llm-row__model">{{ m.model }}</span>
-                    <span class="nc-llm-row__state" :data-ok="m.ok ? '1' : '0'"
-                          :class="m.healthBadge" :title="m.healthTitle || null">
-                      {{ m.healthText }}</span>
+                    <div class="nc-llm-row__main">
+                      <span class="nc-llm-row__role nc-llm-row__field"
+                            data-label="Роль">{{ m.role }}</span>
+                      <span class="nc-llm-row__provider nc-llm-row__field"
+                            data-label="Провайдер">{{ m.provider || '—' }}</span>
+                      <span class="nc-llm-row__model nc-llm-row__field"
+                            data-label="Модель">{{ m.model || '—' }}</span>
+                      <button type="button" class="nc-llm-row__state nc-btn nc-btn--quiet nc-llm-row__field"
+                              data-label="Результат"
+                              :data-ok="m.ok ? '1' : '0'"
+                              :class="m.healthBadge"
+                              :aria-expanded="m.expanded ? 'true' : 'false'"
+                              :aria-controls="m.detailId"
+                              @click="toggleNeuralLlmRow(m.key)">
+                        {{ m.result }}
+                      </button>
+                      <span class="nc-llm-row__time nc-llm-row__field"
+                            data-label="Проверено">{{ m.checkedAt }}</span>
+                    </div>
+                    <div v-if="m.expanded" :id="m.detailId"
+                         class="nc-llm-row__detail" role="region"
+                         :aria-label="'Подробности: ' + m.role">
+                      <div class="nc-llm-row__reason">{{ m.reasonText }}</div>
+                      <div v-if="m.provider || m.model" class="nc-llm-row__tech">
+                        Провайдер: {{ m.provider || '—' }} · Модель: {{ m.model || '—' }}
+                        <template v-if="m.healthCode"> · Код: {{ m.healthCode }}</template>
+                      </div>
+                      <div v-if="m.checkedAtRaw" class="nc-llm-row__tech">
+                        Проверено: {{ m.checkedAt }}
+                      </div>
+                      <div v-else class="nc-llm-row__tech">
+                        Проверка провайдера не выполнялась.
+                      </div>
+                      <button v-if="m.needsAssignmentCheck" type="button"
+                              class="nc-btn nc-btn--quiet nc-llm-row__link"
+                              @click="goToModelAssignment(m)">
+                        Проверить назначение подключения
+                      </button>
+                    </div>
                   </div>
                   <div v-if="statusDetailError" class="nc-detail-note" role="status">
                     Подробности статуса обновятся позже: {{ statusDetailError }}

@@ -1,0 +1,15 @@
+{
+  "probe": "minimal_chat_reserve",
+  "request_type": "POST /chat/completions",
+  "endpoint": "https://apinet.cloud/v1",
+  "model": "deepseek-v4.1-flash",
+  "credential_present": true,
+  "content_sent": "ping",
+  "at_utc": "2026-12-20T16:29:00Z",
+  "http_status": 200,
+  "latency_ms": 2005,
+  "returned_model": "deepseek-v4.1-flash-1017",
+  "content_received": false,
+  "content_chars": 0,
+  "ok": false
+}

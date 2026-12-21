@@ -1,0 +1,376 @@
+{
+  "source": "sanitized read-only production effective config + candidate resolution",
+  "secret_handling": "credential values replaced with sanitized-present; snapshot exposes only booleans",
+  "effective_slots": {
+    "revision": "45677b04382c",
+    "slots": [
+      {
+        "slot": "answers.primary",
+        "role": "answers",
+        "purpose": "chat",
+        "api": "chat_completions",
+        "enabled": true,
+        "source": "config",
+        "endpoint": "https://nano-gpt.com/api/v1",
+        "model": "deepseek/deepseek-v4.1-flash-1017-uncensored",
+        "model_source": "config",
+        "model_inherited_from": "",
+        "connection_id": "",
+        "credential_configured": true,
+        "purpose_evidence": "explicit_chat_slot",
+        "inherited_from": "",
+        "revision": "45677b04382c"
+      },
+      {
+        "slot": "answers.reserve",
+        "role": "answers",
+        "purpose": "chat",
+        "api": "chat_completions",
+        "enabled": true,
+        "source": "config",
+        "endpoint": "https://apinet.cloud/v1",
+        "model": "deepseek-v4.1-flash",
+        "model_source": "config",
+        "model_inherited_from": "",
+        "connection_id": "",
+        "credential_configured": true,
+        "purpose_evidence": "explicit_saved_reserve",
+        "inherited_from": "",
+        "revision": "45677b04382c"
+      },
+      {
+        "slot": "service.primary",
+        "role": "service",
+        "purpose": "chat",
+        "api": "chat_completions",
+        "enabled": true,
+        "source": "config",
+        "endpoint": "https://openrouter.ai/api/v1",
+        "model": "nvidia/nemotron-3-ultra-550b-a55b:free",
+        "model_source": "config",
+        "model_inherited_from": "",
+        "connection_id": "",
+        "credential_configured": true,
+        "purpose_evidence": "explicit_chat_slot",
+        "inherited_from": "",
+        "revision": "45677b04382c"
+      },
+      {
+        "slot": "service.reserve",
+        "role": "service",
+        "purpose": "chat",
+        "api": "chat_completions",
+        "enabled": false,
+        "source": "unset",
+        "endpoint": "",
+        "model": "",
+        "model_source": "unset",
+        "model_inherited_from": "",
+        "connection_id": "",
+        "credential_configured": false,
+        "purpose_evidence": "explicit_chat_slot",
+        "inherited_from": "",
+        "revision": "45677b04382c"
+      },
+      {
+        "slot": "summary.l1",
+        "role": "summary",
+        "purpose": "chat",
+        "api": "chat_completions",
+        "enabled": false,
+        "source": "unset",
+        "endpoint": "",
+        "model": "",
+        "model_source": "unset",
+        "model_inherited_from": "",
+        "connection_id": "",
+        "credential_configured": false,
+        "purpose_evidence": "explicit_chat_slot",
+        "inherited_from": "",
+        "revision": "45677b04382c"
+      },
+      {
+        "slot": "summary.l2",
+        "role": "summary",
+        "purpose": "chat",
+        "api": "chat_completions",
+        "enabled": false,
+        "source": "unset",
+        "endpoint": "",
+        "model": "",
+        "model_source": "unset",
+        "model_inherited_from": "",
+        "connection_id": "",
+        "credential_configured": false,
+        "purpose_evidence": "explicit_chat_slot",
+        "inherited_from": "",
+        "revision": "45677b04382c"
+      },
+      {
+        "slot": "summary.review",
+        "role": "summary",
+        "purpose": "chat",
+        "api": "chat_completions",
+        "enabled": false,
+        "source": "unset",
+        "endpoint": "",
+        "model": "",
+        "model_source": "unset",
+        "model_inherited_from": "",
+        "connection_id": "",
+        "credential_configured": false,
+        "purpose_evidence": "explicit_chat_slot",
+        "inherited_from": "",
+        "revision": "45677b04382c"
+      },
+      {
+        "slot": "intel.history",
+        "role": "intel",
+        "purpose": "chat",
+        "api": "chat_completions",
+        "enabled": false,
+        "source": "unset",
+        "endpoint": "",
+        "model": "",
+        "model_source": "unset",
+        "model_inherited_from": "",
+        "connection_id": "",
+        "credential_configured": false,
+        "purpose_evidence": "explicit_chat_slot",
+        "inherited_from": "",
+        "revision": "45677b04382c"
+      },
+      {
+        "slot": "intel.background",
+        "role": "intel",
+        "purpose": "chat",
+        "api": "chat_completions",
+        "enabled": false,
+        "source": "unset",
+        "endpoint": "",
+        "model": "",
+        "model_source": "unset",
+        "model_inherited_from": "",
+        "connection_id": "",
+        "credential_configured": false,
+        "purpose_evidence": "explicit_chat_slot",
+        "inherited_from": "",
+        "revision": "45677b04382c"
+      },
+      {
+        "slot": "intel.reflection",
+        "role": "intel",
+        "purpose": "chat",
+        "api": "chat_completions",
+        "enabled": false,
+        "source": "unset",
+        "endpoint": "",
+        "model": "",
+        "model_source": "unset",
+        "model_inherited_from": "",
+        "connection_id": "",
+        "credential_configured": false,
+        "purpose_evidence": "explicit_chat_slot",
+        "inherited_from": "",
+        "revision": "45677b04382c"
+      },
+      {
+        "slot": "direct.l1",
+        "role": "direct",
+        "purpose": "chat",
+        "api": "chat_completions",
+        "enabled": false,
+        "source": "unset",
+        "endpoint": "",
+        "model": "",
+        "model_source": "unset",
+        "model_inherited_from": "",
+        "connection_id": "",
+        "credential_configured": false,
+        "purpose_evidence": "explicit_chat_slot",
+        "inherited_from": "",
+        "revision": "45677b04382c"
+      },
+      {
+        "slot": "embeddings.primary",
+        "role": "embeddings",
+        "purpose": "embeddings",
+        "api": "embeddings",
+        "enabled": true,
+        "source": "config",
+        "endpoint": "https://api.nano-gpt.com/api/v1",
+        "model": "gemini-embedding-001",
+        "model_source": "config",
+        "model_inherited_from": "",
+        "connection_id": "",
+        "credential_configured": true,
+        "purpose_evidence": "embedding_slot",
+        "inherited_from": "",
+        "revision": "45677b04382c"
+      },
+      {
+        "slot": "embeddings.fallback",
+        "role": "embeddings",
+        "purpose": "embeddings",
+        "api": "embeddings",
+        "enabled": true,
+        "source": "config",
+        "endpoint": "https://generativelanguage.googleapis.com/v1beta/openai",
+        "model": "gemini-embedding-001",
+        "model_source": "inherited",
+        "model_inherited_from": "embeddings.primary",
+        "connection_id": "",
+        "credential_configured": true,
+        "purpose_evidence": "embedding_slot",
+        "inherited_from": "",
+        "revision": "45677b04382c"
+      },
+      {
+        "slot": "embeddings.fallback1",
+        "role": "embeddings",
+        "purpose": "embeddings",
+        "api": "embeddings",
+        "enabled": true,
+        "source": "config",
+        "endpoint": "https://generativelanguage.googleapis.com/v1beta/openai",
+        "model": "gemini-embedding-001",
+        "model_source": "inherited",
+        "model_inherited_from": "embeddings.primary",
+        "connection_id": "",
+        "credential_configured": true,
+        "purpose_evidence": "embedding_slot",
+        "inherited_from": "",
+        "revision": "45677b04382c"
+      },
+      {
+        "slot": "embeddings.fallback2",
+        "role": "embeddings",
+        "purpose": "embeddings",
+        "api": "embeddings",
+        "enabled": false,
+        "source": "config",
+        "endpoint": "https://generativelanguage.googleapis.com/v1beta/openai",
+        "model": "gemini-embedding-001",
+        "model_source": "inherited",
+        "model_inherited_from": "embeddings.primary",
+        "connection_id": "",
+        "credential_configured": false,
+        "purpose_evidence": "embedding_slot",
+        "inherited_from": "",
+        "revision": "45677b04382c"
+      }
+    ],
+    "inactive": [
+      {
+        "slot": "answers.reserve",
+        "key": "models.llm_fallback_base_url",
+        "source": "env",
+        "endpoint": "https://api.deepseek.com",
+        "model": "deepseek-v4-flash",
+        "reason": "overridden_by_config"
+      },
+      {
+        "slot": "embeddings.primary",
+        "key": "models.embedding_base_url",
+        "source": "env",
+        "endpoint": "https://apinet.cloud/v1",
+        "model": "gemini-embedding-001",
+        "reason": "overridden_by_config"
+      }
+    ],
+    "endpoints": {
+      "https://api.nano-gpt.com/api/v1": {
+        "embedding": true,
+        "embedding_models": [
+          "gemini-embedding-001"
+        ],
+        "chat_explicit": false,
+        "legacy_fallback": false,
+        "legacy_fallback_explicit": false,
+        "legacy_fallback_models": []
+      },
+      "https://apinet.cloud/v1": {
+        "embedding": false,
+        "embedding_models": [],
+        "chat_explicit": false,
+        "legacy_fallback": true,
+        "legacy_fallback_explicit": true,
+        "legacy_fallback_models": [
+          "deepseek-v4.1-flash"
+        ]
+      },
+      "https://generativelanguage.googleapis.com/v1beta/openai": {
+        "embedding": true,
+        "embedding_models": [
+          "gemini-embedding-001"
+        ],
+        "chat_explicit": false,
+        "legacy_fallback": false,
+        "legacy_fallback_explicit": false,
+        "legacy_fallback_models": []
+      },
+      "https://nano-gpt.com/api/v1": {
+        "embedding": false,
+        "embedding_models": [],
+        "chat_explicit": true,
+        "legacy_fallback": false,
+        "legacy_fallback_explicit": false,
+        "legacy_fallback_models": []
+      },
+      "https://openrouter.ai/api/v1": {
+        "embedding": false,
+        "embedding_models": [],
+        "chat_explicit": true,
+        "legacy_fallback": false,
+        "legacy_fallback_explicit": false,
+        "legacy_fallback_models": []
+      }
+    }
+  },
+  "answers_chain": [
+    {
+      "name": "answers.primary",
+      "model": "deepseek/deepseek-v4.1-flash-1017-uncensored",
+      "base_url": "https://nano-gpt.com/api/v1",
+      "purpose": "chat",
+      "role": "answers",
+      "slot": "answers.primary"
+    },
+    {
+      "name": "answers.reserve",
+      "model": "deepseek-v4.1-flash",
+      "base_url": "https://apinet.cloud/v1",
+      "purpose": "chat",
+      "role": "answers",
+      "slot": "answers.reserve"
+    }
+  ],
+  "service_chain": [
+    {
+      "name": "service.primary",
+      "model": "nvidia/nemotron-3-ultra-550b-a55b:free",
+      "base_url": "https://openrouter.ai/api/v1",
+      "purpose": "chat",
+      "role": "service",
+      "slot": "service.primary"
+    },
+    {
+      "name": "answers.primary",
+      "model": "deepseek/deepseek-v4.1-flash-1017-uncensored",
+      "base_url": "https://nano-gpt.com/api/v1",
+      "purpose": "chat",
+      "role": "answers",
+      "slot": "answers.primary"
+    },
+    {
+      "name": "answers.reserve",
+      "model": "deepseek-v4.1-flash",
+      "base_url": "https://apinet.cloud/v1",
+      "purpose": "chat",
+      "role": "answers",
+      "slot": "answers.reserve"
+    }
+  ],
+  "capability_denial_apinet_reserve": null,
+  "verdict": "PASS_EXPLICIT_RESERVE_ALLOWED"
+}

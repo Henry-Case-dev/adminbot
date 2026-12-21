@@ -397,8 +397,11 @@ class TestSnapshot:
         assert h1["status"] == "error" and h1["http_status"] == 502
         assert calls["n"] == 1          # в пределах 10с кэш ошибки
         # искусственно состарим кэш → повторный probe
-        svc._health_cache["llm_main"] = (
-            time.monotonic() - 11.0, svc._health_cache["llm_main"][1])
+        aged = [k for k in list(svc._health_cache) if k.startswith("llm_main|")]
+        assert aged, list(svc._health_cache)
+        for key in aged:
+            svc._health_cache[key] = (
+                time.monotonic() - 11.0, svc._health_cache[key][1])
         await svc._check_health("llm_main", "https://x/v1", "sk-x", "m", "chat")
         assert calls["n"] == 2
 
@@ -804,3 +807,158 @@ _NO_KEYS = {
     "models.llm_fallback_base_url": "",
     "models.llm_fallback_model": "",
 }
+
+
+class TestR05StatusResolution:
+    """R05-ROUTE: synthetic denial vs provider result, explicit reserve,
+    split cache keys and equal resolution for summary/full/manual paths."""
+
+    @pytest.mark.asyncio
+    async def test_production_like_explicit_reserve_probes_chat(self,
+                                                                monkeypatch):
+        import dataclasses
+        import httpx as _httpx
+        from config.settings import settings
+        from services import llm_probe, provider_routing
+        from services.status_service import StatusService
+
+        values = {
+            "models.llm_base_url": "https://nano-gpt.com/api/v1",
+            "models.llm_model_name": "main-model",
+            "keys.llm_api_key": "k-main",
+            "models.llm_fallback_base_url": "https://apinet.cloud/v1",
+            "models.llm_fallback_model": "deepseek-v4.1-flash",
+            "keys.llm_fallback_api_key": "k-reserve",
+            "models.embedding_base_url": "https://api.nano-gpt.com/api/v1",
+            "models.embedding_model_name": "gemini-embedding-001",
+            "keys.embedding_api_key": "k-embed",
+        }
+        env = dataclasses.replace(
+            settings, EMBEDDING_BASE_URL="https://apinet.cloud/v1",
+            LLM_FALLBACK_BASE_URL="https://api.deepseek.com")
+        monkeypatch.setattr("services.provider_routing.settings", env)
+        cache = _FakeCache(values, pg=_FakePg())
+        hot.set_config_cache(cache)
+        calls = []
+
+        async def fake_post(client, url, headers, body):
+            calls.append((url, body.get("model")))
+            return _httpx.Response(
+                200, request=_httpx.Request("POST", url),
+                json={"choices": [{"message": {"content": "pong"},
+                                   "finish_reason": "stop"}]})
+        monkeypatch.setattr(llm_probe, "_post_json", fake_post)
+        monkeypatch.setattr(
+            "services.status_service.StatusService._server_metrics",
+            staticmethod(lambda: {"cpu_percent": 1.0}))
+        from services import status_service
+        monkeypatch.setattr(status_service.key_history, "maybe_save",
+                            lambda: None)
+        monkeypatch.setattr(status_service.key_history, "record",
+                            lambda **kw: None)
+        svc = StatusService()
+        snap = await svc.build_snapshot(
+            cache, ctx=types.SimpleNamespace(is_global_admin=False))
+        cards = {c["module_id"]: c for c in snap["llm"]}
+        fb = cards["llm_fallback"]
+        assert fb["module_title"] == "Резерв ответов"
+        assert fb["purpose"] == "chat"
+        assert fb["role"] == "answers"
+        assert fb["capability_denied"] is False
+        assert fb["health"]["ok"] is True
+        assert fb["health"]["checked_at"]
+        assert fb["health"].get("synthetic") is not True
+        assert fb["health"].get("result_source") == "provider"
+        assert ("https://apinet.cloud/v1/chat/completions",
+                "deepseek-v4.1-flash") in calls
+        assert all(url.endswith("/chat/completions")
+                   for url, _m in calls if "apinet.cloud" in url)
+        assert not any(url.endswith("/embeddings")
+                       and model == "deepseek-v4.1-flash"
+                       for url, model in calls)
+
+    @pytest.mark.asyncio
+    async def test_synthetic_denial_separate_from_provider_result(self,
+                                                                  monkeypatch):
+        import dataclasses
+        from config.settings import settings
+        from services import provider_routing
+        from services.status_service import StatusService
+
+        values = {
+            "models.llm_base_url": "https://chat-main.example/v1",
+            "models.llm_model_name": "main-model",
+            "keys.llm_api_key": "k-main",
+            "models.embedding_base_url": "https://embed-only.example/v1",
+            "models.embedding_model_name": "embed-model",
+            "keys.embedding_api_key": "k-embed",
+        }
+        env = dataclasses.replace(
+            settings,
+            LLM_FALLBACK_BASE_URL="https://embed-only.example/v1",
+            LLM_FALLBACK_MODEL="reserve-as-chat",
+            LLM_FALLBACK_API_KEY="k-embed")
+        monkeypatch.setattr("services.provider_routing.settings", env)
+        cache = _FakeCache(values, pg=_FakePg())
+        hot.set_config_cache(cache)
+        monkeypatch.setattr(
+            "services.status_service.StatusService._server_metrics",
+            staticmethod(lambda: {"cpu_percent": 1.0}))
+        from services import status_service
+        monkeypatch.setattr(status_service.key_history, "maybe_save",
+                            lambda: None)
+        monkeypatch.setattr(status_service.key_history, "record",
+                            lambda **kw: None)
+        import httpx as _httpx
+        from services import llm_probe
+
+        async def fake_post(client, url, headers, body):
+            if url.endswith("/embeddings"):
+                return _httpx.Response(
+                    200, request=_httpx.Request("POST", url),
+                    json={"data": [{"embedding": [0.1, 0.2]}]})
+            return _httpx.Response(
+                200, request=_httpx.Request("POST", url),
+                json={"choices": [{"message": {"content": "pong"},
+                                   "finish_reason": "stop"}]})
+        monkeypatch.setattr(llm_probe, "_post_json", fake_post)
+        svc = StatusService()
+        # Quick summary for an unprobed provider is pending, never OK.
+        quick = await svc.build_snapshot(cache, quick=True)
+        qmain = {c["module_id"]: c for c in quick["llm"]}["llm_main"]
+        assert qmain["health"]["status"] == "pending"
+        assert qmain["health"]["ok"] is None
+        assert qmain["health"]["checked_at"] is None
+        snap = await svc.build_snapshot(
+            cache, ctx=types.SimpleNamespace(is_global_admin=False))
+        cards = {c["module_id"]: c for c in snap["llm"]}
+        fb = cards["llm_fallback"]
+        assert fb["capability_denied"] is True
+        assert fb["health"]["ok"] is False
+        assert fb["health"]["checked_at"] is None
+        assert fb["health"]["synthetic"] is True
+        assert fb["health"]["result_source"] == "config_denial"
+        assert fb["health"]["provider_checked"] is False
+
+    def test_health_cache_keys_split_by_purpose_connection_path_model_revision(
+            self):
+        from services.status_service import StatusService
+        base = dict(module_id="m", base_url="https://x.example/alpha/v1",
+                    key="k-1", model="model-a", kind="chat",
+                    purpose="chat", connection_id="c1",
+                    config_revision="rev1")
+        k0 = StatusService._health_cache_key(**base)
+        variants = {
+            "purpose": dict(base, purpose="embeddings"),
+            "connection": dict(base, connection_id="c2"),
+            "path": dict(base, base_url="https://x.example/beta/v1"),
+            "model": dict(base, model="model-b"),
+            "revision": dict(base, config_revision="rev2"),
+            "credential": dict(base, key="k-2"),
+        }
+        keys = {k0}
+        for label, kwargs in variants.items():
+            new_key = StatusService._health_cache_key(**kwargs)
+            assert new_key != k0, label
+            assert new_key not in keys, label
+            keys.add(new_key)
