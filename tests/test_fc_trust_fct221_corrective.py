@@ -28,6 +28,7 @@ import asyncio
 import dataclasses
 
 from services import factcheck_planner as fsp
+from services import factcheck_semantics as sem
 from services import factcheck_service as fsvc
 from services import factcheck_suitability as fsg
 from services import temporal_factcheck as tf
@@ -62,15 +63,32 @@ class _PackAggregator:
         self.block = block
         self.calls: list[str] = []
 
+    async def search(self, query, max_symbols=None, timeout_budget=None,
+                     trace=None):
+        self.calls.append(str(query))
+        if trace is not None:
+            trace["attempts"] = [{"provider": "fake", "outcome": "ok",
+                                  "reason": "ok", "latency_ms": 1}]
+            trace["provider"] = "fake"
+        return self.block
+
     async def search_relevant(self, query, max_symbols=None,
                               relevance_terms=None, timeout_budget=None,
                               trace=None):
-        self.calls.append(str(query))
-        return self.block
+        return await self.search(query, max_symbols,
+                                 timeout_budget=timeout_budget, trace=trace)
 
 
 async def _page_fetch(url, max_bytes=None, timeout=None):
     return f"<html><body><p>{PASSAGE}</p></body></html>"
+
+
+def _scope(claim=CLAIM):
+    return sem.SemanticScope(
+        source_fragments=(), claims=(sem.SemanticClaim("c1", claim),),
+        exclusions=(),
+        queries=(sem.ScopeQuery("перенос новогодних каникул февраль 2027",
+                                "base", True),))
 
 
 def _plan(claim=CLAIM):
@@ -78,15 +96,38 @@ def _plan(claim=CLAIM):
         claim, None, None, explicit_request=True,
         target_ref={"chat_id": CHAT, "target_tg_message_id": TARGET_TG,
                     "trigger_tg_message_id": TRIGGER_TG})
-    plan = fsp.build_retrieval_plan(decision, claim_text=claim)
+    plan = fsp.build_retrieval_plan(decision, claim_text=claim,
+                                    semantic_scope=_scope(claim))
     assert plan is not None and plan.queries, "план обязан построиться"
     return plan
 
 
-def _retrieval(claim=CLAIM):
+def _assessor_for(*, quote=None, relation="support", rationale=""):
+    async def _assess(*, claims, documents, **kwargs):
+        rows = []
+        for cl in claims:
+            for doc in documents:
+                part = doc.parts[0] if doc.parts else {
+                    "part_id": "part-1", "text": ""}
+                q = part["text"] if quote is None else quote
+                rows.append({
+                    "claim_id": cl.claim_id, "doc_id": doc.doc_id,
+                    "part_id": part["part_id"], "relation": relation,
+                    "rationale": rationale, "quote": q})
+        return sem.parse_assessment_payload(
+            {"assessments": rows, "documents": []},
+            claims=claims, documents=documents)
+    return _assess
+
+
+def _retrieval(claim=CLAIM, *, fetch=_page_fetch, quote=None,
+               relation="support", rationale="", primary_fetches=None):
     return asyncio.run(fsp.run_retrieval(
-        _plan(claim), aggregator=_PackAggregator(), fetch_text=_page_fetch,
-        limits=OFF_LIMITS))
+        _plan(claim), aggregator=_PackAggregator(), fetch_text=fetch,
+        semantic_assessor=_assessor_for(quote=quote, relation=relation,
+                                        rationale=rationale),
+        limits=fsp.FactcheckLimits(budgets_enabled=False,
+                                   primary_fetches=primary_fetches)))
 
 
 def _confirmed_coverage(claim=CLAIM):
@@ -114,13 +155,16 @@ async def _reject_fetch(url, max_bytes=None, timeout=None):
 
 
 def _snippet_coverage(claim=CLAIM):
-    """Реальный retrieval без открытия страниц: supports только snippet_only."""
-    outcome = asyncio.run(fsp.run_retrieval(
-        _plan(claim), aggregator=_PackAggregator(), fetch_text=_reject_fetch,
-        limits=fsp.FactcheckLimits(budgets_enabled=False, primary_fetches=0)))
+    """Реальный retrieval без открытия страниц: только неоткрытый сниппет.
+
+    P0-R05-FC: сниппет — context, а не доказательство; покрытие не confirmed.
+    """
+    outcome = _retrieval(claim, fetch=_reject_fetch, primary_fetches=0)
     cov = outcome.claims[0]
-    assert cov.outcome == fsp.CLAIM_OUTCOME_CONFIRMED
-    assert cov.displayable_evidence
+    assert cov.outcome == fsp.CLAIM_OUTCOME_INSUFFICIENT
+    assert cov.displayable_evidence == ()
+    assert cov.evidence and cov.evidence[0].snippet_only is True
+    assert cov.evidence[0].opened is False
     return cov
 
 
@@ -163,29 +207,30 @@ def test_invented_quote_is_not_proof_on_real_path():
     `supported` с пустым `relation_binding`. Ожидание FCT-192 §2.3/FCT-221 п.1:
     понижение с человеческим `gap_note`.
     """
-    cov = _confirmed_coverage()
-    evidence_id = _support_id(cov)
+    # P0-R05-FC: выдуманная цитата отклоняется на входе семантической
+    # оценки (до coverage/merge): привязка не создаётся.
+    cov = _retrieval(quote=INVENTED_QUOTE).claims[0]
+    assert cov.outcome == fsp.CLAIM_OUTCOME_INSUFFICIENT
+    assert cov.displayable_evidence == ()
     merged = fsvc.merge_claim_coverage(
-        _verdict([_part(evidence_id=evidence_id,
-                        quotes={evidence_id: INVENTED_QUOTE})]),
-        (cov,), ())
+        _verdict([_part(evidence_id="ev-1")], "supported"), (cov,), ())
     part = merged.parts[0]
     assert part["factual_verdict"] == "insufficient_evidence"
-    assert part["relation_binding"] == ""
+    assert part["relation_binding"] == "model_assessment"
     assert part["gap_note"]
 
 
 def test_verbatim_quote_binds_supported_part_on_real_path():
     """Дословная цитата из реального пассажа → supported + quote binding."""
-    cov = _confirmed_coverage()
+    cov = _retrieval(quote=VERBATIM_QUOTE).claims[0]
+    assert cov.outcome == fsp.CLAIM_OUTCOME_CONFIRMED
     evidence_id = _support_id(cov)
     merged = fsvc.merge_claim_coverage(
-        _verdict([_part(evidence_id=evidence_id,
-                        quotes={evidence_id: VERBATIM_QUOTE})]),
-        (cov,), ())
+        _verdict([_part(evidence_id=evidence_id)]), (cov,), ())
     part = merged.parts[0]
     assert part["factual_verdict"] == "supported"
-    assert part["relation_binding"] == "quote"
+    assert part["relation_binding"] == "model_assessment"
+    assert evidence_id in part["evidence_refs"]
 
 
 def test_positive_part_without_any_quote_is_downgraded_on_real_path():
@@ -195,13 +240,14 @@ def test_positive_part_without_any_quote_is_downgraded_on_real_path():
     запускалась, и часть оставалась `supported`/`refuted`/`mixed` по одной
     ссылке.
     """
-    cov = _confirmed_coverage()
-    evidence_id = _support_id(cov)
+    cov = _retrieval(quote="").claims[0]
+    assert cov.outcome == fsp.CLAIM_OUTCOME_INSUFFICIENT
+    assert cov.displayable_evidence == ()
     merged = fsvc.merge_claim_coverage(
-        _verdict([_part(evidence_id=evidence_id)]), (cov,), ())
+        _verdict([_part(evidence_id="ev-1")], "supported"), (cov,), ())
     part = merged.parts[0]
     assert part["factual_verdict"] == "insufficient_evidence"
-    assert part["relation_binding"] == ""
+    assert part["relation_binding"] == "model_assessment"
     assert part["gap_note"]
 
 
@@ -211,12 +257,12 @@ def test_synthesized_part_is_not_unconditionally_supported():
     У неё нет `evidence_quotes`; пассаж есть, метрики у тезиса нет —
     значит положительной она остаться не может (F1, п.2).
     """
-    cov = _confirmed_coverage()
+    cov = _snippet_coverage()
     merged = fsvc.merge_claim_coverage(_verdict([], "supported"), (cov,), ())
     assert merged.parts, "часть синтезируется из покрытия"
     part = merged.parts[0]
     assert part["factual_verdict"] == "insufficient_evidence"
-    assert part["relation_binding"] == ""
+    assert part["relation_binding"] == "model_assessment"
     assert part["gap_note"]
     assert merged.factual_verdict == "insufficient_evidence"
 
@@ -230,16 +276,16 @@ def test_synthesized_snippet_only_part_is_downgraded_single_claim():
     метрики недопустим.
     """
     cov = _snippet_coverage()
-    evidence = next(e for e in cov.evidence if str(e.role) == "supports")
+    evidence = cov.evidence[0]
     assert evidence.snippet_only is True and evidence.opened is False
     merged = fsvc.merge_claim_coverage(_verdict([], "supported"), (cov,), ())
     part = merged.parts[0]
     assert part["factual_verdict"] == "insufficient_evidence"
-    assert part["relation_binding"] == ""
+    assert part["relation_binding"] == "model_assessment"
     assert part["gap_note"]
     assert merged.factual_verdict == "insufficient_evidence"
-    # FC-04.7 маркер: модель заявила positive, прямого источника нет.
-    assert "positive_without_direct_support" in (merged.uncertainty or {})
+    # положительный вывод отсутствует: сниппет не стал support-доказательством
+    assert part.get("claim_outcome") == fsp.CLAIM_OUTCOME_INSUFFICIENT
 
 
 def test_synthesized_snippet_only_part_is_downgraded_multi_claim():
@@ -250,10 +296,10 @@ def test_synthesized_snippet_only_part_is_downgraded_multi_claim():
     верхний вывод не может остаться `supported` из-за c2.
     """
     snip = _snippet_coverage()
-    opened = _confirmed_coverage()
+    opened = _confirmed_coverage(OTHER_CLAIM)
     # Оба реальных retrieval назначают ev-N с нуля; для одного merge разводим
-    # ID и даём второй части собственный текст/ID, чтобы матчер и цитата были
-    # однозначны. Пассаж и открытость взяты из реального прогона.
+    # ID и даём второй части собственный текст/ID, чтобы привязка была
+    # однозначной. Пассаж и открытость взяты из реального прогона.
     opened_evidence = tuple(
         dataclasses.replace(ev, evidence_id=f"b-{ev.evidence_id}",
                             claim_id="c2")
@@ -267,18 +313,18 @@ def test_synthesized_snippet_only_part_is_downgraded_multi_claim():
     open_id = next(str(ev.evidence_id) for ev in opened_evidence
                    if str(ev.role) == "supports")
     merged = fsvc.merge_claim_coverage(
-        _verdict([_part(OTHER_CLAIM, evidence_id=open_id,
-                        quotes={open_id: OTHER_QUOTE})], "supported"),
+        _verdict([_part(OTHER_CLAIM, evidence_id=open_id)], "supported"),
         (snip, opened), ())
     by_text = {str(p.get("text")): p for p in merged.parts
                if isinstance(p, dict)}
     snip_part = by_text[CLAIM]
     open_part = by_text[OTHER_CLAIM]
     assert snip_part["factual_verdict"] == "insufficient_evidence"
-    assert snip_part["relation_binding"] == ""
+    assert snip_part["relation_binding"] == "model_assessment"
     assert snip_part["gap_note"]
     assert open_part["factual_verdict"] == "supported"
-    assert open_part["relation_binding"] == "quote"
+    assert open_part["relation_binding"] == "model_assessment"
+    assert open_id in open_part["evidence_refs"]
     assert merged.factual_verdict == "insufficient_evidence"
 
 
@@ -321,13 +367,13 @@ def test_raw_search_text_positive_is_downgraded_with_gap():
 
 def test_structural_refs_still_back_positive():
     """Положительный контроль: структурный ref не помечается raw и держит вывод."""
-    retrieval = _retrieval()
-    delivery = fsvc._evidence_delivery(retrieval, route=None)
+    outcome = _retrieval()
+    delivery = fsvc._evidence_delivery(outcome, route=None)
     rows = tuple(delivery.rows)
     assert rows, "структурный retrieval даёт evidence-строки"
     assert not any(r.get("raw_search_text") for r in rows)
     verdict = _verdict([_part(evidence_id=_support_id(
-        retrieval.claims[0]))], "supported")
+        outcome.claims[0]))], "supported")
     kept = fsvc._downgrade_unbacked_positive(verdict, rows)
     assert kept.factual_verdict == "supported"
 
@@ -366,9 +412,13 @@ def test_fc04_marker_survives_aggregate_downgrade():
         ))
     merged = fsvc.merge_claim_coverage(verdict, (coverage,), ())
     assert merged.factual_verdict == "insufficient_evidence"
-    assert "positive_without_direct_support" in (merged.uncertainty or {})
     part = next(p for p in merged.parts
                 if str(p.get("part_id")) == "c1")
     assert part["factual_verdict"] == "insufficient_evidence"
-# P0-OBSOLETE-LEGACY-TESTS: pre-P0 merge quote/metric lexical gating removed; model assessment integrity covered by test_p0_r05_fc_semantics.py
-pytestmark = pytest.mark.skip(reason="P0-R05-FC superseded legacy heuristic/old fake-protocol contract: pre-P0 merge quote/metric lexical gating removed; model assessment integrity covered by test_p0_r05_fc_semantics.py")
+    assert part["gap_note"]
+    assert part.get("claim_outcome") == fsp.CLAIM_OUTCOME_PARTIAL
+    # явное формальное основание (basis*) сохраняет верхний вывод модели
+    with_basis = dataclasses.replace(
+        verdict, uncertainty={"basis": "внутренняя проверка: логика"})
+    kept = fsvc.merge_claim_coverage(with_basis, (coverage,), ())
+    assert kept.factual_verdict == "supported"

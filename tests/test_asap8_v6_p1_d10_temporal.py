@@ -13,6 +13,7 @@
 TEST-LIFECYCLE: CONTRACT owner=ASAP8-v6/D10
 """
 import json
+import re
 import sys
 from pathlib import Path
 
@@ -22,6 +23,7 @@ ROOT = Path(__file__).resolve().parent.parent
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
+from services import safe_fetch
 from services import temporal_factcheck as tf
 from services.factcheck_service import FactCheckService
 from services.search_aggregator import AllSearchEnginesFailedException
@@ -30,11 +32,19 @@ from services.search_aggregator import AllSearchEnginesFailedException
 # ── Fakes (прецедент test_mca20_rework1_f1_f2) ───────────────────────────────
 
 class FakeAggregator:
-    def __init__(self, text="статья https://example.com/nalog — сниппет "
-                            "о налоге 2022"):
+    def __init__(self, text=("В 2022 году ввели новый налог\n"
+                             "Сниппет о налоге 2022 года\n"
+                             "https://example.com/nalog")):
         self.text = text
+        self.calls: list[str] = []
 
-    async def search(self, q, max_symbols):
+    async def search(self, q, max_symbols=None, timeout_budget=None,
+                     trace=None):
+        self.calls.append(str(q))
+        if trace is not None:
+            trace["attempts"] = [{"provider": "fake", "outcome": "ok",
+                                  "reason": "ok", "latency_ms": 1}]
+            trace["provider"] = "fake"
         return self.text
 
 
@@ -53,22 +63,91 @@ _VALIDATOR_AGREE = json.dumps(
 
 
 class RoutedLLM:
+    """Управляемая внешняя LLM-граница: structured semantic steps + verdict."""
+
     def __init__(self, analyst=_ANALYST_OK, validator=_VALIDATOR_AGREE,
-                 verbalized="Проверено: было верно, устарело."):
+                 verbalized="Проверено: было верно, устарело.",
+                 assess_relation="support"):
         self.analyst = analyst
         self.validator = validator
         self.verbalized = verbalized
+        self.assess_relation = assess_relation
         self.calls = []
 
     async def generate(self, messages, **kwargs):
         step = str(kwargs.get("step") or "")
         self.calls.append((step, messages[0]["content"],
                            messages[1]["content"]))
+        user = str(messages[-1].get("content") or "")
+        if step == "semantic_scope_analyze":
+            m = re.search(
+                r"\[(src-\d+)\] \([^)]*\)\n(.*?)(?=\n\[src-\d+\]|"
+                r"\n</source_fragments>)", user, re.S)
+            fid = m.group(1) if m else "src-1"
+            text = (m.group(2).strip() if m else
+                    "в 2022 году ввели новый налог")
+            return json.dumps({
+                "claims": [{
+                    "fragment_ids": [fid], "text": text,
+                    "role": "fact", "claim_type": "fact"}],
+                "exclusions": [],
+                "queries": [{"text": "в 2022 году новый налог",
+                             "purpose": "base", "public_safe": True}],
+            }, ensure_ascii=False)
+        if step == "semantic_assess_evidence":
+            cm = re.search(r"<claims>(.*?)</claims>", user, re.S)
+            dm = re.search(r"<documents>(.*?)</documents>", user, re.S)
+            claims = json.loads(cm.group(1)) if cm else []
+            docs = json.loads(dm.group(1)) if dm else []
+            assessments = []
+            for cl in claims:
+                for doc in docs:
+                    part = (doc.get("parts") or [{
+                        "part_id": "part-1",
+                        "text": doc.get("snippet", "")}])[0]
+                    rel = self.assess_relation
+                    if callable(rel):
+                        rel = rel(cl, doc, part)
+                    quote = (str(part.get("text") or "")
+                             if rel in ("support", "refute", "partial")
+                             else "")
+                    assessments.append({
+                        "claim_id": cl["claim_id"],
+                        "doc_id": doc["doc_id"],
+                        "part_id": part["part_id"],
+                        "relation": rel, "rationale": "fixture relation",
+                        "quote": quote})
+            return json.dumps({"assessments": assessments,
+                               "documents": []}, ensure_ascii=False)
         if step in ("temporal_verdict", "temporal_fallback"):
             return self.analyst
         if step == "temporal_validator":
             return self.validator
+        if step == "semantic_verify_writer":
+            am = re.search(r"<answer_text>(.*?)</answer_text>", user, re.S)
+            txt = am.group(1) if am else ""
+            vm = re.search(r"<verified_claims>(.*?)</verified_claims>",
+                           user, re.S)
+            try:
+                claims = json.loads(vm.group(1)) if vm else []
+            except Exception:
+                claims = []
+            cid = str((claims[0] if claims else {}).get("claim_id") or "c1")
+            return json.dumps({
+                "ok": True, "defects": [],
+                "segments": [{"text": txt, "claim_ids": [cid],
+                              "evidence_ids": []}]},
+                ensure_ascii=False)
         return self.verbalized
+
+
+@pytest.fixture(autouse=True)
+def _controlled_page_fetch(monkeypatch):
+    """Внешняя сеть заменена управляемой страницей (без даты в мета)."""
+    async def _fetch(self, url, **kwargs):
+        return ("<html><body><p>В 2022 году ввели новый налог. "
+                "Текст статьи.</p></body></html>")
+    monkeypatch.setattr(safe_fetch.SafeFetcher, "fetch_text", _fetch)
 
 
 def _env(**overrides) -> tf.TemporalClaimEnvelope:
@@ -249,7 +328,7 @@ class TestEvidenceRefsAllowlist:
         assert run.verdict.evidence_refs == ("ev-1",)
         # аналитик видел ID и даты выдержек
         verdict_user = [c for c in llm.calls if c[0] == "temporal_verdict"][0][2]
-        assert "[ev-1] published:" in verdict_user
+        assert "[ev-1]" in verdict_user and "published:" in verdict_user
 
     @pytest.mark.asyncio
     async def test_fallback_retry_refs_filtered_after_validator_failure(self):
@@ -284,7 +363,10 @@ class TestEvidenceRefsAllowlist:
         llm = RoutedLLM()
         await FactCheckService(FakeAggregator(), llm) \
             .check_claim_envelope(_env())
-        system = llm.calls[0][1]
+        analyst_calls = [c for c in llm.calls
+                         if c[0] == "temporal_verdict"]
+        assert analyst_calls
+        system = analyst_calls[0][1]
         assert "evidence_refs" in system and "ev-1" in system
 
 
@@ -403,21 +485,20 @@ class TestPipelineResilience:
             return await orig_enrich(rows, fetch_text=fetch_garbage, **kw)
 
         monkeypatch.setattr(tf, "enrich_evidence_dates", enrich)
-        llm = RoutedLLM()
+        # Страница без даты и не подтверждает тезис по смыслу: оценка
+        # no_relation → coverage insufficient, pipeline жив, даты failed.
+        llm = RoutedLLM(assess_relation="no_relation")
         run = await FactCheckService(FakeAggregator(), llm) \
             .check_claim_envelope(_env())
-        # FCT-221 corrective (F2, review r1): без retrieval сырые блоки
-        # search_text — контекст, а не доказательство. Положительный вывод
-        # модели понижается, pipeline при этом жив и даты честно failed.
+        # Смысловая оценка не подтверждает тезис, положительный вывод
+        # модели не публикуется; дата остаётся честно unknown/failed.
         assert run.verdict.factual_verdict == "insufficient_evidence"
-        assert "unbacked_positive" in (run.verdict.uncertainty or {})
         assert all(str(p.get("factual_verdict")) == "insufficient_evidence"
                    for p in (run.verdict.parts or ()) if isinstance(p, dict))
         assert run.verdict_text
         assert run.evidence_rows[0]["date_parse_status"] == "failed"
         assert run.evidence_rows[0]["published_at"] is None
         # дата в payload аналитика — честный unknown (не now())
-        verdict_user = [c for c in llm.calls if c[0] == "temporal_verdict"][0][2]
+        verdict_user = [c for c in llm.calls
+                        if c[0] == "temporal_verdict"][0][2]
         assert "published: unknown" in verdict_user
-# P0-OBSOLETE-LEGACY-TESTS: old envelope fake LLM protocol/date regex expectations; structured semantic route covered by test_p0_r05_fc_semantics.py
-pytestmark = pytest.mark.skip(reason="P0-R05-FC superseded legacy heuristic/old fake-protocol contract: old envelope fake LLM protocol/date regex expectations; structured semantic route covered by test_p0_r05_fc_semantics.py")
