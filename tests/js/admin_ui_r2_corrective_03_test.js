@@ -201,18 +201,19 @@ function loadAscii() {
 
 // ── R03-03 Particle Scroll: continuous frontier/geometry/cache/settle ────
 {
-  assert.ok(SCROLL_SRC.indexOf('beforeFrame?: () => void') >= 0 &&
+  assert.ok(SCROLL_SRC.indexOf('beforeFrame?: () => unknown') >= 0 &&
     SCROLL_SRC.indexOf('elements.beforeFrame()') >= 0 &&
     CANVAS_BUNDLE.indexOf('beforeFrame') >= 0,
     'R03-03 engine syncs raster source with scroll frame before upload');
   assert.ok(SCROLL_SRC.indexOf('lagLimit?: number') >= 0 &&
     /lagLimit: 400/.test(SCROLL_SRC) &&
     /const lagLimit = Math\.max\(0, config\.lagLimit\)/.test(SCROLL_SRC) &&
-    /lagLimit: 48/.test(SCENE) && /spread: 26/.test(SCENE) && /stagger: 0\.22/.test(SCENE),
+    /lagLimit: 12/.test(SCENE) && /spread: 26/.test(SCENE) && /stagger: 0\.22/.test(SCENE),
     'R03-03 content-shaped particles stay anchored to own rows (bounded lag adapter + tight scatter)');
-  assert.ok(SCENE.indexOf('var clipTop = Math.max(0, Math.round(line));') >= 0 &&
+  assert.ok(SCENE.indexOf('var z = scrollZones(height);') >= 0 &&
+    SCENE.indexOf('this._fxFrame = { scrollTop:') >= 0 &&
     SCENE.indexOf('line - 64') < 0,
-    'R03-03 overlay begins at frontier, stable area above stays exact native DOM');
+    'R05B overlay uses two edge zones; stable center stays exact native DOM');
   assert.ok(SCENE.indexOf('_ensureScrollBlocksForViewport') >= 0 &&
     SCENE.indexOf('_evictScrollCache') >= 0 &&
     SCENE.indexOf('_captureScrollBlock') >= 0 &&
@@ -221,11 +222,12 @@ function loadAscii() {
     SCENE.indexOf('_scrollCacheStore') >= 0 &&
     SCENE.indexOf('SCROLL_HOLE_SELECTOR') >= 0,
     'R03-03 lazy viewport rescan, capped cache store, safe content snapshot + text-shape fallback');
-  assert.ok(/_scrollBuiltTop = scroller\.scrollTop/.test(SCENE) &&
-    /if \(contentChanged\) self\._invalidateScrollCache\(\)/.test(SCENE) &&
+  assert.ok(/_scrollBuiltTop = dy/.test(SCENE) &&
+    /if \(contentChanged\)[\s\S]{0,120}_invalidateScrollCache\(\)/.test(SCENE) &&
     /_scrollResize = function \(\) \{[\s\S]{0,300}_invalidateScrollCache\(\)/.test(SCENE),
     'R03-03 DOM/size invalidation clears stale snapshots');
-  assert.ok(/_scrollSettleTimer = setTimeout\(function \(\) \{[\s\S]{0,200}\}, 520\)/.test(SCENE) &&
+  assert.ok(/_scrollSettleTimer = setTimeout\(function \(\) \{[\s\S]{0,200}\}, 130\)/.test(SCENE) &&
+    /_scrollHideTimer = setTimeout\(function \(\) \{[\s\S]{0,500}\}, 500\)/.test(SCENE) &&
     /_querySelector|clearTimeout\(this\._scrollHideTimer\)/.test(SCENE) &&
     /_scrollHideTimer = setTimeout\(function \(\) \{[\s\S]{0,400}settleTop/.test(SCENE),
     'R03-03 slow-pause settle debounce; hide only when scrollTop unchanged');
@@ -352,8 +354,8 @@ function loadAscii() {
   assert.ok(SCENE.indexOf('NeuralVendor.snapshot(el') >= 0 &&
     SCENE.indexOf('_captureScrollBlockSnapshot') >= 0 &&
     SCENE.indexOf('_scrollCacheStore') >= 0 &&
-    SCENE.indexOf('pix > 3600000') >= 0 &&
-    SCENE.indexOf('_scrollCacheStore(blk.el, snap0)') >= 0,
+    SCENE.indexOf('pix > FX_CACHE_PIXELS') >= 0 &&
+    SCENE.indexOf('_scrollCacheStore(el, snap)') >= 0,
     'R03-03 safe content snapshots stored through the capped cache path');
   assert.ok(SCENE.indexOf("var SCROLL_EXCLUDE = [") >= 0 &&
     !/\.mem-list/.test(SCENE.slice(SCENE.indexOf('var SCROLL_EXCLUDE = ['), SCENE.indexOf('var SCROLL_HOLE_SELECTOR'))) &&
@@ -428,7 +430,7 @@ function loadAscii() {
     'R03-04 composition proxy re-computes live union geometry');
   assert.ok(SCENE.indexOf('.model-connection-modal__panel') >= 0 &&
     /dialogHost[\s\S]{0,900}model-connection-modal/.test(SCENE) &&
-    /_onScroll[\s\S]{0,1800}staleReveals/.test(SCENE),
+    /_onScroll[\s\S]{0,3000}staleReveals/.test(SCENE),
     'R03-04 connection modal dialogHost/top layer and scroll-takes-over cleanup');
   assert.ok(APP.indexOf('pendingSkeleton') >= 0 &&
     APP.indexOf('connInner') >= 0 &&

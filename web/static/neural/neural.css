@@ -3792,31 +3792,21 @@ html[data-neural-ui] .app-shell[data-reduced="1"] .nc-vhs-output { display: none
 html[data-neural-ui] .app-shell > .main-header { z-index: 45; }
 html[data-neural-ui] .app-shell > .nc-statusbar { z-index: 45; }
 html[data-neural-ui] .nc-scroll-overlay { z-index: 31 !important; }
-/* R04-01 Particle Scroll: only the glyph fill of blocks represented by the
-   content-shaped raster layer is suppressed while that layer is visible.
-   Backgrounds, card glass, borders, rounded corners, media, inputs/secrets,
-   live canvases, ASCII widgets and dialogs stay native and continuous. */
-html[data-neural-ui] [data-nc-scroll-mask] {
+/* R05B Particle Scroll: mask only terminal ink targets (labels/icons/leaf
+   controls) and separate line-only target containers; superseded glyphs and
+   lines are hidden, while backgrounds, card glass, rounded corners, focus,
+   selection, hit areas, ARIA, private fields and interactive DOM stay native.
+   Inherited hiding on containers with child text is forbidden. */
+html[data-neural-ui] [data-fx-part="ink"][data-nc-scroll-mask="1"] {
   -webkit-text-fill-color: transparent !important;
   text-decoration-color: transparent !important;
   text-shadow: none !important;
+  border-color: transparent !important;
+  box-shadow: none !important;
 }
-html[data-neural-ui] [data-nc-scroll-mask] :is(
-  input, textarea, select, option, [contenteditable="true"],
-  [data-secret], [data-sensitive], .secret-field, .secret-field__input,
-  .shop-price, [data-price], .price, [data-status-logs], .status-logs,
-  .log-panel, .log-row, [role="alert"], .nc-problem, [data-status-error],
-  .field-error, .cui-ps-popup, .cui-ps-canvas, .cui-ps-stage, .cui-ps-host,
-  .palette-root, .modal-backdrop, [role="dialog"], canvas, .app-drawer,
-  .shop-modal, .model-task-drawer, .speech-fullscreen, .prompt-body,
-  .prompt-editor, .kv-editor, .shop-checkout, .payment, .speech-editor,
-  .nc-ascii, .nc-ascii-recipe, .nc-ascii-spinner, neural-ascii,
-  button:not([data-nc-scroll-mask]), a[href]:not([data-nc-scroll-mask]),
-  button:not([data-nc-scroll-mask]) *, a[href]:not([data-nc-scroll-mask]) *
-) {
-  -webkit-text-fill-color: currentColor !important;
-  text-decoration-color: currentColor !important;
-  text-shadow: initial !important;
+html[data-neural-ui] [data-fx-part="line"][data-nc-scroll-mask="1"] {
+  border-color: transparent !important;
+  box-shadow: none !important;
 }
 html[data-neural-ui] .nc-decrypt-overlay { z-index: 32 !important; }
 html[data-neural-ui] .nc-decrypt-overlay.nc-decrypt-overlay--top { z-index: 20000 !important; }

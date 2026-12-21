@@ -70,22 +70,28 @@
   }
 
   var SENSITIVE_SELECTOR = [
-    // Form fields/secrets/private panels stay native holes; ordinary buttons
+    // Synchronized with neural-scene.js SCROLL_HOLE_SELECTOR/FX_PRIVATE:
+    // form fields/secrets/private panels stay native holes; ordinary buttons
     // (memory list cards, shop cards, tabs) are visible UI content and must
     // participate in safe content rasters with their real text/shape.
     'input', 'textarea', 'select', 'option',
     '[contenteditable="true"]', '[data-secret]', '[data-sensitive]',
+    '[data-fx-private]', '[hidden]', '[inert]',
     '.secret-field', '.secret-field__input', '.shop-price', '[data-price]',
     '.price', '[data-status-logs]', '.status-logs', '.log-panel', '.log-row',
     '[role="alert"]', '.nc-problem', '[data-status-error]', '.field-error',
     '.cui-ps-popup', '.cui-ps-canvas', '.cui-ps-stage', '.cui-ps-host',
     '.nc-vendor-overlay', '.nc-scroll-overlay', '.nc-decrypt-overlay',
     '.palette-root', '.modal-backdrop', '[role="dialog"]', 'canvas',
+    '.model-task-drawer', '.shop-modal', '.speech-fullscreen',
+    '.main-header', '.nc-statusbar', '.app-sidebar', '.app-drawer',
+    '.hb-tip', '.nc-scope-select-effect', '#scope-panel', '.scope-panel',
     // ASCII widgets (pre/code) are public telemetry; private logs/prompts are
     // excluded by their own containers instead of clearing every pre/code.
     '.status-logs pre', '.log-panel pre', '.nc-ascii', '.nc-ascii-recipe',
-    '.prompt-body', '.prompt-editor',
-    '.kv-editor', '.shop-checkout', '.payment', '.speech-editor'
+    '.nc-ascii-spinner', 'neural-ascii', '.prompt-body', '.prompt-editor',
+    '.kv-editor', '.shop-checkout', '.payment', '.speech-editor',
+    'iframe', 'object', 'video'
   ].join(',');
 
   function isIgnoredNode(n) {
@@ -155,7 +161,7 @@
     return false;
   }
 
-  function stripContentOnlyClone(clonedDoc, targetMarker, targetPath) {
+  function stripContentOnlyClone(clonedDoc, targetMarker, targetPath, scrollParts) {
     try {
       var masked = clonedDoc.querySelectorAll('[data-nc-scroll-mask]');
       for (var mi = 0; mi < masked.length; mi++) {
@@ -187,7 +193,11 @@
         node.style.setProperty('background', 'transparent', 'important');
         node.style.setProperty('background-color', 'transparent', 'important');
         node.style.setProperty('background-image', 'none', 'important');
-        node.style.setProperty('border-color', 'transparent', 'important');
+        // Particle Scroll keeps real card/control contour lines in the
+        // content raster; Decrypt keeps the prior border-stripped contract.
+        if (!scrollParts) {
+          node.style.setProperty('border-color', 'transparent', 'important');
+        }
         node.style.setProperty('box-shadow', 'none', 'important');
         node.style.setProperty('text-shadow', 'none', 'important');
         node.style.setProperty('outline', 'none', 'important');
@@ -213,9 +223,11 @@
         stripShape(elD);
         var tagD = String((elD && elD.tagName) || '').toUpperCase();
         var isDescControl = false;
-        try {
-          isDescControl = !!(elD.matches && elD.matches('button, a[href]'));
-        } catch (eCtrl) {}
+        if (!scrollParts) {
+          try {
+            isDescControl = !!(elD.matches && elD.matches('button, a[href]'));
+          } catch (eCtrl) {}
+        }
         if (isDescControl || isIgnoredNode(elD) || isContentOnlyIgnoredNode(elD)) {
           hideShapeNode(elD);
         }
@@ -225,7 +237,8 @@
     pstyle.textContent =
       '*::before,*::after{background:transparent!important;' +
       'background-color:transparent!important;background-image:none!important;' +
-      'border-color:transparent!important;box-shadow:none!important;}';
+      (scrollParts ? '' : 'border-color:transparent!important;') +
+      'box-shadow:none!important;}';
     if (clonedDoc.head) clonedDoc.head.appendChild(pstyle);
   }
 
@@ -235,6 +248,7 @@
     var elRect = el.getBoundingClientRect();
     var targetPath = elementIndexPath(el);
     var contentOnly = !!(extra && extra.contentOnly);
+    var scrollParts = !!(extra && extra.scrollParts);
     var targetMarker = 'nc-snap-' + (++snapshotSeq);
     try { el.setAttribute('data-nc-snap-target', targetMarker); } catch (eMark) {}
     var clearMarker = function () {
@@ -267,7 +281,7 @@
       },
       onclone: function (clonedDoc) {
         try {
-          if (contentOnly) stripContentOnlyClone(clonedDoc, targetMarker, targetPath);
+          if (contentOnly) stripContentOnlyClone(clonedDoc, targetMarker, targetPath, scrollParts);
           var styles = clonedDoc.querySelectorAll('style');
           for (var si = 0; si < styles.length; si++) {
             var st = styles[si];
@@ -298,7 +312,12 @@
         } catch (e) {}
       }
     };
-    if (extra) for (var k in extra) opts[k] = extra[k];
+    if (extra) {
+      for (var k in extra) {
+        if (k === 'scrollParts') continue;
+        opts[k] = extra[k];
+      }
+    }
     // If extra changed scale, keep explicit box crop in sync.
     opts.width = Math.max(1, Math.ceil(elRect.width));
     opts.height = Math.max(1, Math.ceil(elRect.height));

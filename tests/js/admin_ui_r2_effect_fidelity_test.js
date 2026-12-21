@@ -283,26 +283,27 @@ assert.ok(SCROLL_SRC.indexOf('coverAlpha?: boolean') >= 0 &&
   SCROLL_SRC.indexOf('uCover * coverA') >= 0,
   'S01 raster cover preserves transparent holes for native controls');
 assert.ok(SCENE.indexOf('main.scroll-area, .nc-main') >= 0 &&
-  /_scrollPoint = function[\s\S]{0,220}0\.78 : 0\.76/.test(SCENE) &&
-  /_scrollBandHeight = function[\s\S]{0,260}120[\s\S]{0,120}210/.test(SCENE),
-  'S01/S02 real scroll host, frontier 0.76/0.78 and 120-210px band');
-assert.ok(/surfaceOnly: true/.test(SCENE) &&
-  /walkStrips/.test(SCENE) &&
-  /addedStrips/.test(SCENE) &&
-  /No safe child strips: capture the long block itself/.test(SCENE),
-  'S02 long stripOnly parents split into real child strips instead of neutral bars');
+  SCENE.indexOf('function scrollZones(height)') >= 0 &&
+  SCENE.indexOf('function scrollStrength(y, z)') >= 0 &&
+  SCENE.indexOf('function touchesZone(rect, top, z)') >= 0,
+  'R05B real scroll host and two-zone edge geometry (band formula + pad)');
+assert.ok(SCENE.indexOf('function indexTextParts(root, scroller, put)') >= 0 &&
+  SCENE.indexOf('FX_SPATIAL_STEP = 128') >= 0 &&
+  SCENE.indexOf('FX_LINE_CONTAINER_SELECTOR') >= 0 &&
+  SCENE.indexOf('fxElementHasChildText') >= 0,
+  'R05B long content split by rows/targets into 128px spatial index, not neutral strips');
 assert.ok(/_prewarmScrollNext/.test(SCENE) &&
-  /this\._scrollCache\.get\(el\)/.test(SCENE) &&
+  /chooseScrollRaster/.test(SCENE) &&
   /_buildScrollBlocks/.test(SCENE) &&
   /_invalidateScrollCache/.test(SCENE) &&
   /SCROLL_EXCLUDE/.test(SCENE) &&
-  /r\.height > ch \* 1\.55/.test(SCENE),
-  'S01 prewarmed local safe cache, bounded invalidation and long-section splitting');
+  /scrollParts: true/.test(SCENE),
+  'R05B prewarmed heavy cache with immediate fast fallback and bounded invalidation');
 assert.ok(/destination-out/.test(SCENE) &&
   /_settleScrollNow/.test(SCENE) &&
   /_hideScrollOverlay/.test(SCENE) &&
   /_scrollRowTarget[\s\S]{0,420}this\._scrollSettling/.test(SCENE),
-  'S01/S02 safe holes, clean settle handoff and settle-state target');
+  'R05B safe holes, clean settle handoff and settle-state target');
 assert.ok(!/window\.addEventListener\('scroll'[\s\S]{0,120}preventDefault/.test(SCENE) &&
   /scroller\.addEventListener\('scroll', onScroll, \{ passive: true \}\)/.test(SCENE),
   'S02 no JavaScript scroll hijack; passive listeners only');
@@ -312,17 +313,17 @@ assert.ok(!/window\.addEventListener\('scroll'[\s\S]{0,120}preventDefault/.test(
   const s = new Scene({});
   s.vendor = { scrollHost: null };
   s._scrollSettling = false;
+  s.reduced = false;
   s.vendor.scrollHost = { clientHeight: 800, scrollTop: 200 };
-  s._scrollPoint = () => 0.76;
-  s._scrollBandHeight = () => 160;
-  // line = 608; band bottom = 768 in viewport coordinates.
-  assert.strictEqual(s._scrollRowTarget(200 + 300), 1, 'S01 above frontier assembled');
-  assert.strictEqual(s._scrollRowTarget(200 + 850), 0, 'S02 below band scattered');
-  const mid = s._scrollRowTarget(200 + 688);
-  assert.ok(mid > 0.4 && mid < 0.6, 'S01 progressive transition inside band: ' + mid);
+  s._fxFrame = { scrollTop: 200, z: Scene.scrollZones(800) };
+  assert.strictEqual(s._scrollRowTarget(200), 0.5, 'R05B top edge starts scattered at 0.5');
+  assert.strictEqual(s._scrollRowTarget(200 + 800), 0.5, 'R05B bottom edge starts scattered at 0.5');
+  assert.strictEqual(s._scrollRowTarget(200 + 400), 1, 'R05B center stays assembled');
+  const mid = s._scrollRowTarget(200 + 40);
+  assert.ok(mid > 0.5 && mid < 1, 'R05B progressive transition inside edge zone: ' + mid);
   s._scrollSettling = true;
-  assert.strictEqual(s._scrollRowTarget(200 + 850), 1,
-    'S01 settle target assembles visible content cleanly');
+  assert.strictEqual(s._scrollRowTarget(200 + 800), 1,
+    'R05B settle target assembles visible content cleanly');
 }
 
 // ── D01/D02/D03: meaningful local decrypt transition + arbitration ────────

@@ -241,14 +241,31 @@
     this._revealWatchStop = 0;
     this._scrollViewport = null;
     this._scrollClipTop = 0;
-    this._scrollBandRect = null;
-    this._scrollEffectRect = null;
     this._scrollOverlayVisible = false;
     this._scrollMaskedEls = [];
     this._scrollRo = null;
     this._scrollVisualViewportHandler = null;
     this._scrollCache = new Map();
     this._scrollCachePixels = 0;
+    this._fxRuns = typeof WeakMap === 'function' ? new WeakMap() : null;
+    this._fxRunLru = new Map();
+    this._fxRunPixels = 0;
+    this._fxFailures = typeof WeakMap === 'function' ? new WeakMap() : null;
+    this._fxFrame = null;
+    this._fxZoneRects = null;
+    this._fxPreparedFrame = null;
+    this._fxFrameSeq = 0;
+    this._fxScrollDir = 0;
+    this._fxSettleStart = 0;
+    this._fxSettleDur = 220;
+    this._fxMetrics = { hits: 0, misses: 0, exact: 0, fast: 0 };
+    this._fxLastScrollTop = null;
+    this._fxTargets = [];
+    this._fxIndex = new Map();
+    this._fxTargetIds = typeof WeakMap === 'function' ? new WeakMap() : null;
+    this._fxBlurHandler = null;
+    this._fxSelectionHandler = null;
+    this._scrollBodyMo = null;
     this._scrollSnapshotEls = typeof WeakSet === 'function' ? new WeakSet() : null;
     this._scrollSnapshotFailed = typeof WeakSet === 'function' ? new WeakSet() : null;
     this._scrollBlockGen = typeof WeakMap === 'function' ? new WeakMap() : null;
@@ -1412,7 +1429,10 @@
         this._cancelRevealTransitions(false, region, {
           focusOnly: reason === 'focus', inputEl: targetEl
         });
-        if (reason !== 'focus' && this._scrollBandRect && rectsIntersect(this._scrollBandRect, region)) {
+        var zr = this._fxZoneRects;
+        if (reason !== 'focus' && zr &&
+            ((zr.top && rectsIntersect(zr.top, region)) ||
+             (zr.bottom && rectsIntersect(zr.bottom, region)))) {
           this._settleScrollImmediate(reason);
         }
       } else {
@@ -1738,7 +1758,11 @@
       vhs: { engine: !!this.vendor.vhs, level: this._budget.vhs,
              reason: this._budget.vhs ? 'sustained load budget' : 'capability available' },
       scroll: { engine: !!this.vendor.scrollEngine, level: this._budget.scroll,
-                cachedBlocks: this._scrollCache.size },
+                cachedBlocks: this._scrollCache.size,
+                cacheMisses: (this._fxMetrics && this._fxMetrics.misses) || 0,
+                fastHits: (this._fxMetrics && this._fxMetrics.fast) || 0,
+                exactHits: (this._fxMetrics && this._fxMetrics.exact) || 0,
+                targets: (this._scrollBlocks || []).length },
       decrypt: { engine: !!(window.NeuralVendor && window.NeuralVendor.hasCanvasUI &&
                   window.NeuralVendor.hasCanvasUI()), level: this._budget.decrypt },
       brain: { atlas: !!this.atlasReady, poster: !!STATIC_READY,
@@ -2283,14 +2307,15 @@
   // fields/dialogs and live inner canvases (charts/graphs/particles) are
   // excluded or punched as native holes.
   var SCROLL_EXCLUDE = [
-    '.module-toolbar', '[data-status-logs]', '.status-logs', '#status-logs',
+    '[data-status-logs]', '.status-logs', '#status-logs',
     '.logs-panel', '.log-panel', '.log-row',
     '.palette-root', '.modal-backdrop', '.model-task-drawer', '.shop-modal',
     '.nc-home-hero .nc-home-brain-frame', '.cui-ps-popup', '.cui-ps-stage',
     '.cui-ps-canvas', '.nc-scope-select-effect', '#scope-panel', '.scope-panel',
     '.main-header', '.nc-statusbar', '.app-sidebar', '.app-drawer',
     '.speech-fullscreen', 'input', 'textarea', 'select',
-    '[contenteditable="true"]', 'canvas', '[role="dialog"]', '.modal-card'
+    '[contenteditable="true"]', 'canvas', '[role="dialog"]', '.modal-card',
+    '.nc-scroll-overlay', '.nc-decrypt-overlay'
   ].join(',');
   var REVEAL_EXCLUDE = [
     '.module-toolbar', '[data-status-logs]', '.status-logs', '#status-logs',
@@ -2304,7 +2329,8 @@
   // stay native; ordinary buttons/cards/text participate in the frontier.
   var SCROLL_HOLE_SELECTOR = [
     'input', 'textarea', 'select', '[contenteditable="true"]',
-    '[data-secret]', '[data-sensitive]', '.secret-field', '.secret-field__input',
+    '[data-secret]', '[data-sensitive]', '[data-fx-private]',
+    '[hidden]', '[inert]', '.secret-field', '.secret-field__input',
     '.shop-price', '[data-price]', '.price', '[data-status-logs]',
     '.status-logs', '.log-panel', '.log-row', '[role="alert"]',
     '.nc-problem', '[data-status-error]', '.field-error',
@@ -2313,8 +2339,9 @@
     '.main-header', '.nc-statusbar', '.app-sidebar', '.palette-root',
     '.modal-backdrop', '[role="dialog"]', 'canvas', '.app-drawer',
     '.shop-modal', '.model-task-drawer', '.speech-fullscreen',
+    '.nc-scroll-overlay', '.nc-decrypt-overlay',
     '.prompt-body', '.prompt-editor', '.kv-editor', '.shop-checkout',
-    '.payment', '.speech-editor'
+    '.payment', '.speech-editor', 'iframe', 'object', 'video'
   ].join(',');
   // Search/filter cards containing live inputs: prefer a neutral local block
   // for Decrypt targets, and keep any focused/typed input hole native.
@@ -2338,9 +2365,202 @@
     '.module-group-title', '.nc-frame__title', '.nc-h2', '.hub-head',
     '.nc-home-summary__head .nc-h2', '.workspace-h1', '.modal-title'
   ].join(',');
+  // Single private/excluded contract for the candidate traversal, text
+  // indexing, fast raster and source punch-out. Synchronized with
+  // neural-vendor.js SENSITIVE_SELECTOR.
+  var FX_PRIVATE = [
+    SCROLL_EXCLUDE, SCROLL_HOLE_SELECTOR, '.nc-ascii', '.nc-ascii-recipe',
+    '.nc-ascii-spinner', 'neural-ascii', '.hb-tip', '[data-fx-private]',
+    '[contenteditable]:not([contenteditable="false"])',
+    '[hidden]', '[inert]', '.nc-scroll-overlay', '.nc-decrypt-overlay',
+    'script', 'style', 'template', 'svg', 'iframe', 'object', 'video'
+  ].join(',');
+  var FX_SPATIAL_STEP = 128;
+  var FX_LINE_TARGET_SELECTOR = [
+    '[data-fx-part="line"]', '.ctl-toggle__track', '.ctl-toggle__thumb'
+  ].join(',');
+  var FX_LINE_CONTAINER_SELECTOR = [
+    SCROLL_BLOCK_SELECTOR, '.module-card', '.nc-llm-row', '.model-role-card',
+    '.prov-block', '.prov-compact-row', '.model-effective-slots__row',
+    '.model-connection-row', '.model-task-row', '.model-task-group',
+    '.module-card-footer', '.nc-home-summary', '.nc-kpi', '.hub-card'
+  ].join(',');
+  var FX_TARGET_ID_SEQ = 0;
 
-  function _rectVisibleIn(r, vh) {
-    return r.bottom > 0 && r.top < vh && r.width > 8 && r.height > 8;
+  function scrollZones(height) {
+    var h = Math.max(1, height);
+    var band = Math.min(h * 0.32, Math.max(88, Math.min(196, h * 0.23)));
+    return { h: h, band: band, pad: 52 };
+  }
+  function scrollStrength(y, z) {
+    var u = Math.max(0, Math.min(1, Math.min(y, z.h - y) / z.band));
+    return 0.5 + 0.5 * u * u * (3 - 2 * u);
+  }
+  function touchesZone(rect, top, z) {
+    var a = rect.top - top, b = rect.bottom - top;
+    return b > -z.pad && a < z.h + z.pad &&
+      (a < z.band + z.pad || b > z.h - z.band - z.pad);
+  }
+  function chooseScrollRaster(scene, el, rect, exact) {
+    var usable = function (s) {
+      return s && s.width > 0 && s.height > 0 &&
+        s.__ncEpoch === scene.vendor.scrollEpoch &&
+        s.__ncGen === scene._scrollBlockGeneration(el) &&
+        s.__ncInk === true &&
+        Math.abs(s.__ncCssW - rect.width) <= 1 &&
+        Math.abs(s.__ncCssH - rect.height) <= 1;
+    };
+    if (usable(exact)) return exact;
+    var fast = scene._fxRuns && scene._fxRuns.get(el);
+    return usable(fast) ? fast : null;
+  }
+  function fxZoneRectsFor(sr, z) {
+    var w = sr.width || 0;
+    var top = sr.top;
+    return {
+      top: { left: sr.left, right: sr.left + w, top: top - z.pad,
+        bottom: top + z.band + z.pad, width: w, height: z.band + 2 * z.pad },
+      bottom: { left: sr.left, right: sr.left + w,
+        top: top + z.h - z.band - z.pad, bottom: top + z.h + z.pad,
+        width: w, height: z.band + 2 * z.pad }
+    };
+  }
+  var FX_CACHE_PIXELS = 3600000;
+  function fxCoreZoneRects(sr, z) {
+    var w = sr.width || 0;
+    var top = sr.top;
+    return {
+      top: { left: sr.left, right: sr.left + w, top: top,
+        bottom: top + z.band, width: w, height: z.band },
+      bottom: { left: sr.left, right: sr.left + w,
+        top: top + z.h - z.band, bottom: top + z.h,
+        width: w, height: z.band }
+    };
+  }
+  function fxDistanceToZones(r, zr) {
+    if (!r || !zr) return { inZone: false, dist: 1e9 };
+    var inTop = r.bottom > zr.top.top && r.top < zr.top.bottom;
+    var inBottom = r.bottom > zr.bottom.top && r.top < zr.bottom.bottom;
+    if (inTop || inBottom) return { inZone: true, dist: 0 };
+    var dTop = r.bottom <= zr.top.top ? zr.top.top - r.bottom : r.top - zr.top.bottom;
+    var dBottom = r.bottom <= zr.bottom.top ? zr.bottom.top - r.bottom : r.top - zr.bottom.bottom;
+    var dist = Math.min(Math.max(0, dTop), Math.max(0, dBottom));
+    return { inZone: false, dist: dist };
+  }
+  function fxHiddenByAncestor(el, scroller) {
+    var cur = el;
+    while (cur) {
+      try {
+        if (cur.hidden || cur.inert) return true;
+        var cs = window.getComputedStyle(cur);
+        if (!cs || cs.display === 'none' || cs.visibility === 'hidden' ||
+            cs.visibility === 'collapse' || Number(cs.opacity) === 0) return true;
+      } catch (e) {}
+      if (cur === scroller) break;
+      cur = cur.parentElement;
+    }
+    return false;
+  }
+  function fxClipRect(scroller, el) {
+    // Actual ancestor clip only (overflow hidden/clip/scroll between the node
+    // and the scroller); the scroll viewport itself must never truncate the
+    // route-wide index or off-screen rows would lose their targets.
+    var clip = null;
+    var cur = el;
+    while (cur && cur !== scroller) {
+      try {
+        var cs = window.getComputedStyle(cur);
+        var ovs = cs ? [cs.overflow, cs.overflowX, cs.overflowY] : [];
+        var clipped = false;
+        for (var ovi = 0; ovi < ovs.length; ovi++) {
+          if (ovs[ovi] && ovs[ovi] !== 'visible') { clipped = true; break; }
+        }
+        if (cs && clipped) {
+          var cr = cur.getBoundingClientRect();
+          if (!clip) {
+            clip = { left: cr.left, top: cr.top, right: cr.right, bottom: cr.bottom };
+          } else {
+            clip.left = Math.max(clip.left, cr.left);
+            clip.top = Math.max(clip.top, cr.top);
+            clip.right = Math.min(clip.right, cr.right);
+            clip.bottom = Math.min(clip.bottom, cr.bottom);
+          }
+        }
+      } catch (e1) {}
+      cur = cur.parentElement;
+    }
+    if (!clip) return null;
+    clip.width = Math.max(0, clip.right - clip.left);
+    clip.height = Math.max(0, clip.bottom - clip.top);
+    return clip;
+  }
+  function fxHasDirectText(el) {
+    if (!el || !el.childNodes) return false;
+    for (var i = 0; i < el.childNodes.length; i++) {
+      var n = el.childNodes[i];
+      if (n && n.nodeType === 3 && /\S/.test(n.data || '')) return true;
+    }
+    return false;
+  }
+  function fxElementHasChildText(el) {
+    if (!el || !el.querySelectorAll) return false;
+    try {
+      var kids = el.querySelectorAll('*');
+      for (var i = 0; i < kids.length; i++) {
+        if (fxHasDirectText(kids[i])) return true;
+      }
+    } catch (e) {}
+    return false;
+  }
+  function fxCanvasHasInk(canvas) {
+    try {
+      var ctx = canvas.getContext('2d');
+      if (!ctx || typeof ctx.getImageData !== 'function') return true;
+      var d = ctx.getImageData(0, 0, Math.max(1, canvas.width),
+        Math.max(1, canvas.height)).data;
+      for (var i = 3; i < d.length; i += 4) if (d[i] > 8) return true;
+      return false;
+    } catch (e) { return true; }
+  }
+  function indexTextParts(root, scroller, put) {
+    var doc = (root && root.ownerDocument) || document;
+    if (!root || !doc || typeof doc.createTreeWalker !== 'function') return;
+    var NF = (typeof NodeFilter !== 'undefined') ? NodeFilter :
+      (window.NodeFilter || { SHOW_TEXT: 4, FILTER_ACCEPT: 1, FILTER_REJECT: 2 });
+    var walk = doc.createTreeWalker(root, NF.SHOW_TEXT, {
+      acceptNode: function (n) {
+        var el = n.parentElement;
+        if (!el || (el.closest && el.closest(FX_PRIVATE))) return NF.FILTER_REJECT;
+        return /\S/.test(n.data || '') ? NF.FILTER_ACCEPT : NF.FILTER_REJECT;
+      }
+    });
+    var sr = scroller.getBoundingClientRect();
+    var top = sr.top + (scroller.clientTop || 0);
+    var dy = scroller.scrollTop || 0;
+    var r = doc.createRange ? doc.createRange() : null;
+    if (!r) return;
+    for (var n = walk.nextNode(); n; n = walk.nextNode()) {
+      var el = n.parentElement, cs = null;
+      try { cs = window.getComputedStyle(el); } catch (eCs) { continue; }
+      if (!cs || cs.visibility !== 'visible' || Number(cs.opacity) === 0 ||
+          cs.display === 'none') continue;
+      if (fxHiddenByAncestor(el, scroller)) continue;
+      r.selectNodeContents(n);
+      var clip = fxClipRect(scroller, el);
+      var rects0 = Array.from(r.getClientRects()).filter(function (b) {
+        if (!b.width || !b.height) return false;
+        if (clip && (b.right <= clip.left || b.left >= clip.right ||
+            b.bottom <= clip.top || b.top >= clip.bottom)) return false;
+        return true;
+      });
+      if (!rects0.length) continue;
+      var rects = rects0.map(function (b) {
+        return { left: b.left, top: b.top, right: b.right, bottom: b.bottom,
+          width: b.width, height: b.height };
+      });
+      put({ node: n, owner: el, rects: rects, y0: rects[0].top - top + dy,
+        y1: rects[rects.length - 1].bottom - top + dy });
+    }
   }
 
   Scene.prototype._scrollScroller = function () {
@@ -2349,21 +2569,20 @@
       this.root.querySelector('.scroll-area');
   };
 
-  Scene.prototype._scrollBandHeight = function () {
-    var h = this.vendor.scrollHost ? this.vendor.scrollHost.clientHeight : this.cssH;
-    return Math.max(120, Math.min(210, Math.round(h * 0.23)));
-  };
-
-  Scene.prototype._scrollPoint = function () {
-    return (window.matchMedia && window.matchMedia('(pointer: coarse)').matches) ? 0.78 : 0.76;
-  };
-
   Scene.prototype._scrollSpreadMargin = function () {
     // Lateral allowance for glyph dust: the effect canvas extends past the
     // scroller sides (under the shell chrome / clipped by the viewport) so
     // particles never end on an inner vertical scissor line at content edges.
     return 36;
   };
+
+  function _rectVisibleIn(r, vh) {
+    return r.bottom > 0 && r.top < vh && r.width > 8 && r.height > 8;
+  }
+  Scene.scrollZones = scrollZones;
+  Scene.scrollStrength = scrollStrength;
+  Scene.touchesZone = touchesZone;
+  Scene.chooseScrollRaster = chooseScrollRaster;
 
   Scene.prototype._layoutScrollViewport = function () {
     var scroller = this.vendor.scrollHost;
@@ -2382,27 +2601,19 @@
     out.style.top = top + 'px';
     out.style.width = outWidth + 'px';
     out.style.height = height + 'px';
-    // R04-01: never clip the overlay on a viewport-wide horizontal frontier.
-    // Alignment to the source image is done in the content-shaped raster and
-    // shader; empty gaps/glass remain native and fully transparent here.
     out.style.clipPath = 'none';
     this._scrollViewport = {
       left: left, top: top, width: width, height: height,
       outLeft: outLeft, outWidth: outWidth, margin: margin,
       rawLeft: r.left, rawTop: r.top, rawWidth: r.width, rawHeight: r.height
     };
-    var line = height * this._scrollPoint();
-    var clipTop = Math.max(0, Math.round(line));
-    this._scrollClipTop = clipTop;
-    this._scrollBandRect = {
-      left: left, top: top + clipTop, right: left + width, bottom: top + height
-    };
-    var bandH = this._scrollBandHeight();
-    this._scrollEffectRect = {
-      left: left - margin,
-      top: top + Math.max(0, Math.floor(line - 14)),
-      right: left + width + margin,
-      bottom: top + Math.min(height, Math.ceil(line + bandH + 14))
+    var z = scrollZones(height);
+    this._scrollClipTop = 0;
+    this._fxFrame = { scrollTop: Number(scroller.scrollTop) || 0, z: z };
+    var zr = fxZoneRectsFor({ left: left, top: top, width: width }, z);
+    this._fxZoneRects = {
+      top: zr.top, bottom: zr.bottom,
+      topEdge: top, height: height, z: z
     };
     if (this.vendor.scrollEngine && this.vendor.scrollEngine.resize) {
       try { this.vendor.scrollEngine.resize(); } catch (e) {}
@@ -2425,142 +2636,263 @@
     return info;
   };
 
-  Scene.prototype._buildScrollBlocks = function () {
-    var scroller = this.vendor.scrollHost;
-    this._scrollBlocks = [];
-    this._scrollHeadings = [];
-    if (!scroller || !scroller.querySelectorAll) return;
-    var sr = scroller.getBoundingClientRect();
-    var ch = Math.max(1, sr.height || scroller.clientHeight);
-    var seen = [];
-    function overlapsChosen(el, rect) {
-      for (var i = 0; i < seen.length; i++) {
-        var s = seen[i];
-        if (s.el.contains(el) || el.contains(s.el)) return true;
-        var inter = !(rect.right < s.rect.left || rect.left > s.rect.right ||
-                      rect.bottom < s.rect.top || rect.top > s.rect.bottom);
-        if (inter && (rect.width * rect.height > s.rect.width * s.rect.height * 0.6)) return true;
-      }
-      return false;
+  Scene.prototype._fxStableId = function (el) {
+    if (!this._fxTargetIds) this._fxTargetIds = new WeakMap();
+    var id = this._fxTargetIds.get(el);
+    if (!id) {
+      id = ++FX_TARGET_ID_SEQ;
+      this._fxTargetIds.set(el, id);
     }
-    var cols = [];
-    try { cols = scroller.querySelectorAll(SCROLL_BLOCK_SELECTOR); } catch (e) { cols = []; }
-    for (var i = 0; i < cols.length; i++) {
-      var el = cols[i];
-      if (!el || !el.getBoundingClientRect) continue;
-      try { if (el.closest && el.closest(SCROLL_EXCLUDE)) continue; } catch (e0) {}
-      var r = el.getBoundingClientRect();
-      if (r.width < 40 || r.height < 24) continue;
-      // Build the block index for the whole route content once per layout;
-      // scroll frames reuse it instead of re-querying/rebuilding the tree.
-      var stripOnly = r.height > ch * 1.55;
-      if (!stripOnly && overlapsChosen(el, r)) continue;
-      var ae = document.activeElement;
-      if (ae && ae !== document.body && el.contains(ae) && !stripOnly) continue;
-      if (stripOnly) {
-        // Long Status/Memory/Analytics/Shop sections participate via visible
-        // strips and their safe children instead of being excluded wholesale.
-        // Containers without their own surface background still split into
-        // real content-only transparent strips/cards (never skipped entirely);
-        // if no strips exist the block itself is captured content-only below.
-        // Parent is only a logical container; real content comes from split
-        // child strips (prewarmed/captured like normal blocks). Drop any stale
-        // whole-parent snapshot so it cannot hide/oversize the child strip cache.
-        this._scrollCacheRemove(el);
-        var parentEntry = { el: el, stripOnly: true, surfaceOnly: true, headings: [] };
-        this._scrollBlocks.push(parentEntry);
-        var addedStrips = 0;
-        var sceneSelf = this;
-        var walkStrips = function (root, depth) {
-          if (!root || !root.children) return;
-          for (var ci = 0; ci < root.children.length; ci++) {
-            var childEl = root.children[ci];
-            if (!childEl || !childEl.getBoundingClientRect) continue;
-            try { if (childEl.closest && childEl.closest(SCROLL_EXCLUDE)) continue; } catch (eS) {}
-            var cr = childEl.getBoundingClientRect();
-            if (cr.width < 40 || cr.height < 20) continue;
-            if (cr.height > ch * 1.55 && depth < 2 && childEl.children && childEl.children.length &&
-                !(childEl.matches && childEl.matches('.card, section, .sfeed-viewport, .w10-section'))) {
-              walkStrips(childEl, depth + 1);
-              if (addedStrips) continue;
-            }
-            if (overlapsChosen(childEl, cr)) continue;
-            seen.push({ el: childEl, rect: cr });
-            var stripHeads = [];
-            try {
-              var sh = childEl.querySelectorAll('h1,h2,h3,h4,.card-title,.w10-section__title,.module-group-title,.nc-frame__title,.nc-h2,.hub-head,h5,strong');
-              for (var shi = 0; shi < sh.length && shi < 10; shi++) stripHeads.push(sh[shi]);
-            } catch (eSh) {}
-            sceneSelf._scrollBlocks.push({ el: childEl, headings: stripHeads, stripParent: el });
-            addedStrips++;
-          }
-        };
-        walkStrips(el, 0);
-        if (!addedStrips) {
-          // No safe child strips: capture the long block itself as a real
-          // safe snapshot instead of painting neutral bars.
-          this._scrollBlocks.pop();
-          seen.push({ el: el, rect: r });
-          this._scrollBlocks.push({ el: el, headings: [] });
-        }
-        continue;
+    return id;
+  };
+
+  Scene.prototype._fxHasLineGeometry = function (el, cs) {
+    if (!cs) return false;
+    try {
+      if (el && el.matches && el.matches('.ctl-toggle__track, .ctl-toggle__thumb')) return true;
+      var sides = ['Top', 'Right', 'Bottom', 'Left'];
+      for (var i = 0; i < sides.length; i++) {
+        var w = parseFloat(cs['border' + sides[i] + 'Width'] || '0') || 0;
+        var st = cs['border' + sides[i] + 'Style'] || '';
+        var col = cs['border' + sides[i] + 'Color'] || '';
+        if (w > 0 && st !== 'none' && st !== 'hidden' &&
+            col && col !== 'transparent' && !/rgba\([^)]*,\s*0\)/.test(col)) return true;
       }
-      seen.push({ el: el, rect: r });
-      var blockHeadings = [];
+      var ow = parseFloat(cs.outlineWidth || '0') || 0;
+      var ost = cs.outlineStyle || '';
+      if (ow > 0 && ost !== 'none' && ost !== 'hidden') return true;
+    } catch (e) {}
+    return false;
+  };
+
+  Scene.prototype._fxSetTargetAttr = function (el, kind) {
+    if (!el || !el.getAttribute || !el.setAttribute) return;
+    try {
+      var existing = el.getAttribute('data-fx-part');
+      if (kind === 'line') {
+        if (existing === 'line' || existing === 'ink') return;
+        if (fxElementHasChildText(el)) el.setAttribute('data-fx-part', 'line');
+        else el.setAttribute('data-fx-part', 'ink');
+        return;
+      }
+      if (existing === 'line' || existing === 'ink') return;
+      if (existing && existing !== 'icon' && existing !== 'text') return;
+      // Terminal ink targets never wrap descendant text: inherited hiding is
+      // forbidden on containers with child text.
+      if (fxElementHasChildText(el)) return;
+      el.setAttribute('data-fx-part', 'ink');
+    } catch (e) {}
+  };
+
+  Scene.prototype._fxQueryTargets = function (topDoc, bottomDoc) {
+    var out = [];
+    var index = this._fxIndex;
+    if (!index || !index.size) return out;
+    var step = FX_SPATIAL_STEP;
+    var s0 = Math.floor(topDoc / step), s1 = Math.floor(bottomDoc / step);
+    var seen = this._fxQuerySeen || (this._fxQuerySeen = new Set());
+    seen.clear();
+    for (var seg = s0; seg <= s1; seg++) {
+      var list = index.get(seg);
+      if (!list) continue;
+      for (var i = 0; i < list.length; i++) {
+        var rec = list[i];
+        if (seen.has(rec.id)) continue;
+        seen.add(rec.id);
+        out.push(rec);
+      }
+    }
+    seen.clear();
+    return out;
+  };
+
+  Scene.prototype._fxSegmentIndex = function (rec, remove) {
+    if (!this._fxIndex) this._fxIndex = new Map();
+    var step = FX_SPATIAL_STEP;
+    var s0 = Math.floor(rec.y0 / step), s1 = Math.floor(rec.y1 / step);
+    for (var seg = s0; seg <= s1; seg++) {
+      var list = this._fxIndex.get(seg);
+      if (!list) { list = []; this._fxIndex.set(seg, list); }
+      if (remove) {
+        var ri = list.indexOf(rec);
+        if (ri >= 0) list.splice(ri, 1);
+      } else {
+        list.push(rec);
+      }
+    }
+  };
+
+  Scene.prototype._fxRemoveTargetsIn = function (root) {
+    if (!root || !this._scrollBlocks) return;
+    var keep = [];
+    for (var i = 0; i < this._scrollBlocks.length; i++) {
+      var rec = this._scrollBlocks[i];
+      var el = rec.el;
+      var inside = el && (el === root ||
+        (root.contains && root.contains(el)) ||
+        (el.contains && el.contains(root)));
+      if (inside) {
+        if (el) this._scrollUnmaskEl(el);
+        this._fxSegmentIndex(rec, true);
+      } else {
+        keep.push(rec);
+      }
+    }
+    this._scrollBlocks = keep;
+    this._fxTargets = keep;
+  };
+
+  Scene.prototype._fxCollectTargets = function (root, scroller, sr, dy, out) {
+    if (!root || !root.querySelectorAll) return;
+    var topOffset = sr.top + (scroller.clientTop || 0);
+    var partsByOwner = new Map();
+    indexTextParts(root, scroller, function (part) {
+      var owner = part.owner;
       try {
-        var bh = el.querySelectorAll('h1,h2,h3,h4,.card-title,.w10-section__title,.module-group-title,.nc-frame__title,.nc-h2,.hub-head,h5,strong');
-        for (var bhi = 0; bhi < bh.length && bhi < 10; bhi++) blockHeadings.push(bh[bhi]);
-      } catch (eBh) {}
-      this._scrollBlocks.push({ el: el, headings: blockHeadings });
+        var inkAnc = owner.closest && owner.closest('[data-fx-part="ink"]');
+        if (inkAnc && scroller.contains(inkAnc) &&
+            !(inkAnc.closest && inkAnc.closest(FX_PRIVATE))) owner = inkAnc;
+      } catch (eAnc) {}
+      var arr = partsByOwner.get(owner);
+      if (!arr) { arr = []; partsByOwner.set(owner, arr); }
+      arr.push(part);
+    });
+    // Containers with descendant text never receive inherited hiding; each
+    // textual leaf/part keeps its own independent target instead.
+    var sceneSelf = this;
+    var inkTargets = new Set();
+    partsByOwner.forEach(function (parts, owner) {
+      if (!owner || !owner.isConnected) return;
+      try { if (owner.closest && owner.closest(FX_PRIVATE)) return; } catch (ePr) {}
+      if (fxHiddenByAncestor(owner, scroller)) return;
+      if (!parts || !parts.length) return;
+      if (fxElementHasChildText(owner)) return;
+      var er = null;
+      try { er = owner.getBoundingClientRect(); } catch (eR0) { er = null; }
+      if (!er || er.width < 1 || er.height < 1) return;
+      try {
+        var cs = window.getComputedStyle(owner);
+        if (cs && (cs.visibility !== 'visible' || Number(cs.opacity) === 0 ||
+            cs.display === 'none')) return;
+      } catch (eCs) {}
+      var y0 = er.top - topOffset + dy, y1 = er.bottom - topOffset + dy;
+      for (var pi = 0; pi < parts.length; pi++) {
+        if (parts[pi].y0 < y0) y0 = parts[pi].y0;
+        if (parts[pi].y1 > y1) y1 = parts[pi].y1;
+      }
+      sceneSelf._fxSetTargetAttr(owner, 'ink');
+      inkTargets.add(owner);
+      out.push({
+        id: sceneSelf._fxStableId(owner), el: owner, kind: 'ink',
+        textParts: parts, y0: y0, y1: y1, headings: []
+      });
+    });
+    // Line/contour targets: container boundaries stay separate from child
+    // text (container gets data-fx-part="line"); leaf controls/icons get ink.
+    var lineEls = [];
+    try {
+      lineEls = Array.from(root.querySelectorAll(
+        FX_LINE_TARGET_SELECTOR + ',' + FX_LINE_CONTAINER_SELECTOR));
+    } catch (eLine) { lineEls = []; }
+    var seenLine = new Set();
+    for (var li = 0; li < lineEls.length; li++) {
+      var lel = lineEls[li];
+      if (!lel || seenLine.has(lel)) continue;
+      seenLine.add(lel);
+      if (inkTargets.has(lel)) continue;
+      try { if (lel.closest && lel.closest(FX_PRIVATE)) continue; } catch (eLp) {}
+      if (fxHiddenByAncestor(lel, scroller)) continue;
+      var lr = null;
+      try { lr = lel.getBoundingClientRect(); } catch (eLr) { lr = null; }
+      if (!lr || lr.width < 4 || lr.height < 4) continue;
+      var lcs = null;
+      try { lcs = window.getComputedStyle(lel); } catch (eLcs) { lcs = null; }
+      if (!lcs || lcs.visibility !== 'visible' || Number(lcs.opacity) === 0 ||
+          lcs.display === 'none') continue;
+      if (!this._fxHasLineGeometry(lel, lcs)) continue;
+      var lineKind = fxElementHasChildText(lel) ? 'line' : 'ink';
+      this._fxSetTargetAttr(lel, lineKind);
+      out.push({
+        id: this._fxStableId(lel), el: lel, kind: 'line', textParts: [],
+        y0: lr.top - topOffset + dy, y1: lr.bottom - topOffset + dy, headings: []
+      });
     }
+    // Icon glyphs are covered by text parts; CSS icon shapes without text
+    // (explicit data-fx-part="icon") get a leaf contour target when visible.
+    var iconEls = [];
+    try { iconEls = Array.from(root.querySelectorAll('[data-fx-part="icon"]')); }
+    catch (eIcon) { iconEls = []; }
+    for (var ii = 0; ii < iconEls.length; ii++) {
+      var iel = iconEls[ii];
+      if (!iel || inkTargets.has(iel) || seenLine.has(iel)) continue;
+      try { if (iel.closest && iel.closest(FX_PRIVATE)) continue; } catch (eIp) {}
+      var ir = null;
+      try { ir = iel.getBoundingClientRect(); } catch (eIr) { ir = null; }
+      if (!ir || ir.width < 4 || ir.height < 4) continue;
+      this._fxSetTargetAttr(iel, 'ink');
+      out.push({
+        id: this._fxStableId(iel), el: iel, kind: 'line', textParts: [],
+        y0: ir.top - topOffset + dy, y1: ir.bottom - topOffset + dy, headings: []
+      });
+    }
+    return out;
+  };
+
+  Scene.prototype._buildScrollBlocks = function (partialRoot) {
+    var scroller = this.vendor.scrollHost;
+    if (!scroller || !scroller.querySelectorAll) return;
+    if (!this._fxIndex) this._fxIndex = new Map();
+    if (!this._fxTargetIds) this._fxTargetIds = new WeakMap();
+    if (!this._scrollBlocks) this._scrollBlocks = [];
+    var sr = scroller.getBoundingClientRect();
+    var dy = scroller.scrollTop || 0;
+    if (partialRoot && partialRoot !== scroller && scroller.contains(partialRoot)) {
+      this._fxRemoveTargetsIn(partialRoot);
+    } else {
+      this._scrollBlocks = [];
+      this._fxIndex = new Map();
+    }
+    var fresh = [];
+    var root = (partialRoot && scroller.contains(partialRoot)) ? partialRoot : scroller;
+    this._fxCollectTargets(root, scroller, sr, dy, fresh);
+    for (var fi = 0; fi < fresh.length; fi++) {
+      this._scrollBlocks.push(fresh[fi]);
+      this._fxSegmentIndex(fresh[fi], false);
+    }
+    this._fxTargets = this._scrollBlocks;
     // Cache sensitive/interactive nodes once per layout; per-frame updates
     // only read their current rects (no selector scans in scroll frames).
-    var SENS = SCROLL_HOLE_SELECTOR;
     this._scrollSensitiveNodes = [];
     try {
-      var snodes = scroller.querySelectorAll(SENS);
+      var snodes = scroller.querySelectorAll(SCROLL_HOLE_SELECTOR);
       for (var si2 = 0; si2 < snodes.length; si2++) {
         this._scrollSensitiveNodes.push(snodes[si2]);
       }
     } catch (eSn) {}
-    // Headings are painted as geometry bars in the fallback raster.
+    // Headings are retained for diagnostics/layout only; not viewport-gated.
     var hs = [];
     try { hs = scroller.querySelectorAll(SCROLL_HEADING_SELECTOR); } catch (e1) { hs = []; }
+    this._scrollHeadings = [];
     for (var j = 0; j < hs.length; j++) {
       var h = hs[j];
-      try { if (h.closest && h.closest(SCROLL_EXCLUDE)) continue; } catch (e2) {}
+      try { if (h.closest && h.closest(FX_PRIVATE)) continue; } catch (e2) {}
       var hr = h.getBoundingClientRect();
       if (hr.width < 12 || hr.height < 8) continue;
-      if (hr.bottom < sr.top - 40 || hr.top > sr.bottom + 40) continue;
       this._scrollHeadings.push({ el: h });
     }
-    this._scrollBuiltTop = scroller.scrollTop || 0;
+    this._scrollBuiltTop = dy;
     this._scrollBuiltAt = nowMs();
     this._scrollBlocksDirty = false;
-    // Synchronous text-shape fallback is only an immediate safety layer when
-    // no real raster capture backend exists. When html2canvas is available,
-    // cache misses keep the live DOM readable until the real content raster is
-    // prewarmed (the fallback is intentionally rejected by _scrollSnapUsable).
-    var captureAvailable = !!(window.NeuralVendor &&
-      typeof window.NeuralVendor.hasCapture === 'function' &&
-      window.NeuralVendor.hasCapture());
-    if (this._scrollCache && !captureAvailable) {
-      var vtop = sr.top, vbot = sr.bottom;
-      for (var bi2 = 0; bi2 < this._scrollBlocks.length; bi2++) {
-        var blk = this._scrollBlocks[bi2];
-        if (!blk || blk.stripOnly || !blk.el) continue;
-        if (this._scrollCache.has(blk.el)) continue;
-        if (this._scrollSnapshotEls && this._scrollSnapshotEls.has(blk.el)) continue;
-        var br = null;
-        try { br = blk.el.getBoundingClientRect(); } catch (eB) { br = null; }
-        if (!br || br.bottom <= vtop || br.top >= vbot) continue;
-        var snap0 = null;
-        try { snap0 = this._captureScrollBlock(blk.el); } catch (eC) { snap0 = null; }
-        if (snap0 && snap0.width > 0 && snap0.height > 0) {
-          this._scrollCacheStore(blk.el, snap0);
-        }
-      }
-    }
+    this._scrollSourceDirty = true;
+  };
+
+  // Partial reindex for a changed subtree; layout/route use full build.
+  Scene.prototype._fxReindexSubtree = function (root) {
+    if (!root || !this.vendor.scrollHost) return;
+    var scroller = this.vendor.scrollHost;
+    var targetRoot = (root.nodeType === 3) ? root.parentElement : root;
+    if (!targetRoot || !scroller.contains(targetRoot)) return;
+    this._buildScrollBlocks(targetRoot);
   };
 
   // The block index covers the whole route content and is built once per
@@ -2582,29 +2914,47 @@
     if (!scroller) return [];
     var sr = scroller.getBoundingClientRect();
     var ch = Math.max(1, sr.height || scroller.clientHeight);
-    var bandTop = sr.top + sr.height * this._scrollPoint();
-    var bandBottom = bandTop + this._scrollBandHeight();
-    var bandCenter = (bandTop + bandBottom) * 0.5;
+    var z = (this._fxFrame && this._fxFrame.z) ? this._fxFrame.z : scrollZones(sr.height || ch);
+    var zr = fxCoreZoneRects({ left: sr.left, top: sr.top, width: sr.width || ch }, z);
+    var dir = this._fxScrollDir || 0;
     var out = [];
     var list = this._scrollBlocks || [];
     for (var i = 0; i < list.length; i++) {
-      var el = list[i].el;
-      if (!el || !el.isConnected || list[i].stripOnly) continue;
+      var rec = list[i];
+      var el = rec.el;
+      if (!el || !el.isConnected || rec.kind === 'line') continue;
       if (this._scrollSnapshotEls && this._scrollSnapshotEls.has(el)) continue;
-      if (this._scrollSnapshotFailed && this._scrollSnapshotFailed.has(el)) continue;
-      var r = el.getBoundingClientRect();
-      // Keep the prewarm window inside the eviction margin (1.8 viewport
-      // heights) so a captured block is never evicted merely because it is
-      // at the far edge of the queue on the next capture cycle.
+      var r = null;
+      try { r = el.getBoundingClientRect(); } catch (eR) { r = null; }
+      if (!r) continue;
       if (r.bottom < sr.top - ch * 1.7 || r.top > sr.bottom + ch * 1.7) continue;
-      // Prewarm both directions around the working band: blocks currently
-      // entering it first, then the nearest upcoming rows below and above.
-      var edgeDist = r.bottom < bandTop ? bandTop - r.bottom
-        : (r.top > bandBottom ? r.top - bandBottom : 0);
-      var centerDist = Math.abs((r.top + r.bottom) * 0.5 - bandCenter);
-      out.push({ el: el, dist: edgeDist * 4 + centerDist });
+      var topZone = zr.top, bottomZone = zr.bottom;
+      var inTop = r.bottom > topZone.top && r.top < topZone.bottom;
+      var inBottom = r.bottom > bottomZone.top && r.top < bottomZone.bottom;
+      var inZone = inTop || inBottom;
+      var dTop = r.bottom <= topZone.top ? topZone.top - r.bottom
+        : (r.top >= topZone.bottom ? r.top - topZone.bottom : 0);
+      var dBottom = r.bottom <= bottomZone.top ? bottomZone.top - r.bottom
+        : (r.top >= bottomZone.bottom ? r.top - bottomZone.bottom : 0);
+      var dist = Math.min(dTop, dBottom);
+      // Directional preference: after current intersection, prepare rows in
+      // the movement direction first, keeping a margin on the other side.
+      var directional = 0;
+      if (!inZone) {
+        var below = r.top >= bottomZone.bottom;
+        if (dir > 0 && below) directional = 0;
+        else if (dir < 0 && !below) directional = 0;
+        else directional = ch * 0.5;
+      }
+      if (this._scrollSnapshotFailed && this._scrollSnapshotFailed.has(el) &&
+          !this._fxFailureReady(el)) directional += ch * 0.25;
+      out.push({ el: el, rec: rec, score: (inZone ? 0 : 1) * 1e9 +
+        directional * 4 + dist, dist: dist, inZone: inZone });
     }
-    out.sort(function (a, b) { return a.dist - b.dist; });
+    out.sort(function (a, b) {
+      return (a.score - b.score) ||
+        ((a.rec && a.rec.id || 0) - (b.rec && b.rec.id || 0));
+    });
     return out.map(function (x) { return x.el; });
   };
 
@@ -2648,12 +2998,16 @@
   };
 
   Scene.prototype._scrollCacheRemove = function (el) {
-    if (!this._scrollCache || !this._scrollCache.has(el)) return false;
-    var snapInfo = this._scrollCache.get(el);
-    this._scrollCache.delete(el);
-    if (snapInfo && snapInfo.width && snapInfo.height) {
-      this._scrollCachePixels = Math.max(0, (this._scrollCachePixels || 0) -
-        snapInfo.width * snapInfo.height);
+    var removed = false;
+    if (this._scrollCache && this._scrollCache.has(el)) {
+      var snapInfo = this._scrollCache.get(el);
+      this._scrollCache.delete(el);
+      if (snapInfo && snapInfo.width && snapInfo.height) {
+        this._scrollCachePixels = Math.max(0, (this._scrollCachePixels || 0) -
+          snapInfo.width * snapInfo.height);
+      }
+      removed = true;
+      this._scrollSourceDirty = true;
     }
     // Evicted blocks must be eligible for immediate fallback and a later
     // prewarm again once they return near the viewport.
@@ -2663,7 +3017,93 @@
     if (this._scrollSnapshotFailed && typeof this._scrollSnapshotFailed.delete === 'function') {
       this._scrollSnapshotFailed.delete(el);
     }
-    this._scrollSourceDirty = true;
+    if (this._fxFailures && typeof this._fxFailures.delete === 'function') {
+      this._fxFailures.delete(el);
+    }
+    return removed;
+  };
+
+  Scene.prototype._fxReleaseCanvas = function (cv) {
+    if (!cv) return;
+    try { cv.width = 0; cv.height = 0; } catch (e) {}
+  };
+
+  Scene.prototype._fxRunDelete = function (el) {
+    if (!this._fxRunLru || !this._fxRunLru.has(el)) return false;
+    var snap = this._fxRunLru.get(el);
+    this._fxRunLru.delete(el);
+    if (this._fxRuns && this._fxRuns.delete) {
+      try { this._fxRuns.delete(el); } catch (e) {}
+    }
+    if (snap && snap.width && snap.height) {
+      this._fxRunPixels = Math.max(0, (this._fxRunPixels || 0) -
+        snap.width * snap.height);
+    }
+    this._fxReleaseCanvas(snap);
+    return true;
+  };
+
+  Scene.prototype._fxClearRuns = function () {
+    if (this._fxRunLru) {
+      var self = this;
+      this._fxRunLru.forEach(function (snap, el) {
+        self._fxReleaseCanvas(snap);
+      });
+      this._fxRunLru.clear();
+    }
+    this._fxRuns = typeof WeakMap === 'function' ? new WeakMap() : null;
+    this._fxRunPixels = 0;
+  };
+
+  Scene.prototype._fxRunStore = function (el, snap) {
+    if (!el || !snap || !snap.width || !snap.height) return false;
+    if (!this._fxRuns) this._fxRuns = new WeakMap();
+    if (!this._fxRunLru) this._fxRunLru = new Map();
+    var pix = snap.width * snap.height;
+    if (!isFinite(pix) || pix <= 0 || pix > FX_CACHE_PIXELS) return false;
+    if (this._fxRunLru.has(el)) this._fxRunDelete(el);
+    var total = (this._scrollCachePixels || 0) + (this._fxRunPixels || 0);
+    if (total + pix > FX_CACHE_PIXELS) {
+      // Evict out-of-zone heavy snapshots first; never sacrifice the active
+      // row's light raster to make room for a heavy capture.
+      var info = this._scrollCacheLayout();
+      var pool = [];
+      for (var i = 0; i < info.entries.length; i++) {
+        var e = info.entries[i];
+        if (!e.inBand && this._scrollCache.has(e.el)) pool.push(e);
+      }
+      pool.sort(function (a, b) { return (b.dist - a.dist) || (a.order - b.order); });
+      for (var pi = 0; pi < pool.length && total + pix > FX_CACHE_PIXELS; pi++) {
+        var sp = this._scrollCache.get(pool[pi].el);
+        var ppix = (sp && sp.width && sp.height) ? sp.width * sp.height : 0;
+        this._scrollCacheRemove(pool[pi].el);
+        total = (this._scrollCachePixels || 0) + (this._fxRunPixels || 0);
+      }
+    }
+    if (total + pix > FX_CACHE_PIXELS) {
+      var keys = Array.from(this._fxRunLru.keys());
+      for (var ki = 0; ki < keys.length && total + pix > FX_CACHE_PIXELS; ki++) {
+        var key = keys[ki];
+        if (key === el) continue;
+        var r = null;
+        try { r = key && key.isConnected ? key.getBoundingClientRect() : null; } catch (eR) { r = null; }
+        var scroller = this.vendor.scrollHost;
+        var sr = scroller ? scroller.getBoundingClientRect() : null;
+        var active = false;
+        if (r && sr) {
+          var z = (this._fxFrame && this._fxFrame.z) ? this._fxFrame.z : scrollZones(sr.height || 1);
+          active = touchesZone(r, sr.top, z);
+        }
+        if (active) continue;
+        this._fxRunDelete(key);
+        total = (this._scrollCachePixels || 0) + (this._fxRunPixels || 0);
+      }
+    }
+    total = (this._scrollCachePixels || 0) + (this._fxRunPixels || 0);
+    if (total + pix > FX_CACHE_PIXELS) return false;
+    this._fxRuns.set(el, snap);
+    this._fxRunLru.set(el, snap);
+    this._fxRunPixels = (this._fxRunPixels || 0) + pix;
     return true;
   };
 
@@ -2677,11 +3117,9 @@
     } catch (eSr0) { sr = null; }
     var ch = Math.max(1, (scroller && scroller.clientHeight) || this.cssH || 1);
     var margin = ch * 1.8;
-    var band = this._scrollEffectRect || null;
-    if (!band && sr) {
-      var bt = sr.top + (sr.height || ch) * this._scrollPoint();
-      band = { top: bt, bottom: bt + this._scrollBandHeight() };
-    }
+    var z = (sr && sr.height) ? scrollZones(Math.max(1, sr.height)) : scrollZones(ch);
+    var zr = sr ? fxCoreZoneRects({ left: sr.left, top: sr.top,
+      width: sr.width || ch }, z) : null;
     var entries = [];
     var order = 0;
     if (this._scrollCache) {
@@ -2689,23 +3127,12 @@
         var r = null;
         try { r = el && el.isConnected ? el.getBoundingClientRect() : null; } catch (e) { r = null; }
         var far = !sr || !r || r.bottom < sr.top - margin || r.top > sr.bottom + margin;
-        var inBand = false;
-        var dist = 0;
-        if (!r) {
-          dist = 1e9;
-        } else if (band) {
-          if (r.bottom > band.top && r.top < band.bottom) {
-            inBand = true;
-            dist = 0;
-          } else {
-            dist = r.bottom <= band.top ? band.top - r.bottom : r.top - band.bottom;
-          }
-        }
-        entries.push({ el: el, r: r, far: far, inBand: inBand,
-          dist: dist, order: order++ });
+        var dz = r ? fxDistanceToZones(r, zr) : { inZone: false, dist: 1e9 };
+        entries.push({ el: el, r: r, far: far, inBand: dz.inZone,
+          dist: dz.dist, order: order++ });
       });
     }
-    return { entries: entries, sr: sr, band: band, margin: margin };
+    return { entries: entries, sr: sr, band: zr, zones: z, margin: margin };
   };
 
   Scene.prototype._evictScrollCache = function (extraPixels) {
@@ -2713,22 +3140,20 @@
     var extra = Math.max(0, Number(extraPixels) || 0);
     var info = this._scrollCacheLayout();
     var removed = 0;
-    // Blocks outside the viewport margin never belong to the working set.
     for (var i = 0; i < info.entries.length; i++) {
       var fe = info.entries[i];
       if (fe.far && this._scrollCache.has(fe.el)) {
+        var fs0 = this._scrollCache.get(fe.el);
         this._scrollCacheRemove(fe.el);
+        this._fxReleaseCanvas(fs0);
         fe.gone = true;
         removed++;
       }
     }
-    // Still over cap: evict the farthest block from the active reading band
-    // first, and never evict a block currently inside that band while any
-    // out-of-band block remains. This keeps the row being read prepared even
-    // when prewarm has filled the cache with upcoming sections.
     while (this._scrollCache.size > 14 ||
-           (this._scrollCachePixels || 0) > 3600000 ||
-           (extra > 0 && (this._scrollCachePixels || 0) + extra > 3600000)) {
+           ((this._scrollCachePixels || 0) + (this._fxRunPixels || 0)) > FX_CACHE_PIXELS ||
+           (extra > 0 && ((this._scrollCachePixels || 0) +
+             (this._fxRunPixels || 0)) + extra > FX_CACHE_PIXELS)) {
       var pool = [];
       for (var j = 0; j < info.entries.length; j++) {
         var e = info.entries[j];
@@ -2739,41 +3164,40 @@
         return (b.dist - a.dist) || (a.order - b.order);
       });
       var victim = pool[0];
+      var vs0 = this._scrollCache.get(victim.el);
       this._scrollCacheRemove(victim.el);
+      this._fxReleaseCanvas(vs0);
       victim.gone = true;
       removed++;
     }
     return removed;
   };
 
-  // Single cache insertion path: enforces <=14 blocks AND <=3.6M pixels for
-  // immediate capture, prewarm and snapshot refinement alike.
+  // Single cache insertion path for heavy snapshots: enforces <=14 blocks
+  // and the shared pixel cap. Fast/light rasters live in _fxRuns and are
+  // never evicted merely because a heavy capture is requested.
   Scene.prototype._scrollCacheStore = function (el, snap) {
     if (!el || !snap || !snap.width || !snap.height) return false;
     var pix = snap.width * snap.height;
-    if (!isFinite(pix) || pix <= 0 || pix > 3600000) return false;
+    if (!isFinite(pix) || pix <= 0 || pix > FX_CACHE_PIXELS) return false;
     var existing = this._scrollCache.get(el) || null;
     var existingSnap = !!(existing && this._scrollSnapshotEls
       && this._scrollSnapshotEls.has(el));
-    var existingFailed = !!(existing && this._scrollSnapshotFailed
-      && this._scrollSnapshotFailed.has(el));
-    // Do not replace a nearer cached row with a farther candidate when the
-    // cache is at its technical memory cap: verify before evicting anything.
+    var existingPix = (existing && existing.width && existing.height)
+      ? existing.width * existing.height : 0;
     var preInfo = this._scrollCacheLayout();
-    var cdist = 0;
+    var cdist = 1e9;
     if (preInfo.band) {
       try {
         var cr = el.getBoundingClientRect();
-        if (cr.bottom <= preInfo.band.top) cdist = preInfo.band.top - cr.bottom;
-        else if (cr.top >= preInfo.band.bottom) cdist = cr.top - preInfo.band.bottom;
-      } catch (eCdist) { cdist = 0; }
+        cdist = fxDistanceToZones(cr, preInfo.band).dist;
+      } catch (eCdist) { cdist = 1e9; }
     }
     var evictable = [];
     var farCount = 0, farPix = 0;
-    var existingPix = (existing && existing.width && existing.height)
-      ? existing.width * existing.height : 0;
     var curSize = this._scrollCache.size - (existing ? 1 : 0);
-    var curPix = Math.max(0, (this._scrollCachePixels || 0) - existingPix);
+    var combinedPix = Math.max(0, ((this._scrollCachePixels || 0) +
+      (this._fxRunPixels || 0)) - existingPix);
     for (var pi = 0; pi < preInfo.entries.length; pi++) {
       var pe = preInfo.entries[pi];
       if (pe.el === el || !this._scrollCache.has(pe.el)) continue;
@@ -2783,7 +3207,7 @@
       else if (!pe.inBand) evictable.push({ el: pe.el, dist: pe.dist, order: pe.order });
     }
     var overAfterFar = (curSize - farCount + 1 > 14) ||
-      (curPix - farPix + pix > 3600000);
+      (combinedPix - farPix + pix > FX_CACHE_PIXELS);
     if (overAfterFar) {
       evictable.sort(function (a, b) {
         return (b.dist - a.dist) || (a.order - b.order);
@@ -2794,36 +3218,292 @@
     }
     if (existing) this._scrollCacheRemove(el);
     this._evictScrollCache(pix);
-    if (this._scrollCache.size >= 14 ||
-        (this._scrollCachePixels || 0) + pix > 3600000) {
+    var afterTotal = (this._scrollCachePixels || 0) + (this._fxRunPixels || 0);
+    if (this._scrollCache.size >= 14 || afterTotal + pix > FX_CACHE_PIXELS) {
       if (existing) {
         this._scrollCache.set(el, existing);
-        this._scrollCachePixels = (this._scrollCachePixels || 0) +
-          existing.width * existing.height;
+        this._scrollCachePixels = (this._scrollCachePixels || 0) + existingPix;
         if (existingSnap && this._scrollSnapshotEls) this._scrollSnapshotEls.add(el);
-        if (existingFailed && this._scrollSnapshotFailed) this._scrollSnapshotFailed.add(el);
         this._scrollSourceDirty = true;
       }
       return false;
     }
+    if (existing) this._fxReleaseCanvas(existing);
     this._scrollCache.set(el, snap);
     this._scrollCachePixels = (this._scrollCachePixels || 0) + pix;
     this._scrollSourceDirty = true;
     return true;
   };
 
-  // Synchronous lightweight content-shape fallback: transparent canvas with
-  // real glyph shapes only (no rectangle/background/border fill, no opaque
-  // backing). Used only when the async safe html2canvas layer is unavailable;
-  // while html2canvas exists, a cache miss keeps the live DOM until a real
-  // content raster is ready.
-  Scene.prototype._captureScrollBlock = function (el) {
+  function fxRoundRectPath(ctx, x, y, w, h, r) {
+    r = Math.max(0, Math.min(Number(r) || 0, Math.min(w, h) * 0.5));
+    if (!r || typeof ctx.arcTo !== 'function') {
+      ctx.beginPath();
+      ctx.rect(x, y, w, h);
+      return;
+    }
+    ctx.beginPath();
+    ctx.moveTo(x + r, y);
+    ctx.lineTo(x + w - r, y);
+    ctx.arcTo(x + w, y, x + w, y + r, r);
+    ctx.lineTo(x + w, y + h - r);
+    ctx.arcTo(x + w, y + h, x + w - r, y + h, r);
+    ctx.lineTo(x + r, y + h);
+    ctx.arcTo(x, y + h, x, y + h - r, r);
+    ctx.lineTo(x, y + r);
+    ctx.arcTo(x, y, x + r, y, r);
+    ctx.closePath();
+  }
+  function fxVisibleColor(c) {
+    if (!c || c === 'transparent' || c === 'none') return false;
+    if (/rgba\([^)]*,\s*0(?:\.0+)?\)/.test(c)) return false;
+    if (/rgba\([^)]*,\s*0?\.0+\)/.test(c)) return false;
+    return true;
+  }
+  function fxDrawElementLines(ctx, el, er, cs) {
+    if (!cs) return false;
+    var drew = false;
+    var op = parseFloat(cs.opacity);
+    if (!isFinite(op)) op = 1;
+    if (op <= 0) return false;
+    try {
+      ctx.save();
+      ctx.globalAlpha = Math.max(0, Math.min(1, op));
+      var sides = [
+        ['Top', 0, 0, er.width, null],
+        ['Right', er.width, 0, null, er.height],
+        ['Bottom', 0, Math.max(0, er.height - (parseFloat(cs.borderBottomWidth) || 0)), er.width, null],
+        ['Left', 0, 0, null, er.height]
+      ];
+      var widths = {
+        Top: parseFloat(cs.borderTopWidth || '0') || 0,
+        Right: parseFloat(cs.borderRightWidth || '0') || 0,
+        Bottom: parseFloat(cs.borderBottomWidth || '0') || 0,
+        Left: parseFloat(cs.borderLeftWidth || '0') || 0
+      };
+      var styles = {
+        Top: cs.borderTopStyle || 'none',
+        Right: cs.borderRightStyle || 'none',
+        Bottom: cs.borderBottomStyle || 'none',
+        Left: cs.borderLeftStyle || 'none'
+      };
+      var colors = {
+        Top: cs.borderTopColor || cs.color || '',
+        Right: cs.borderRightColor || cs.color || '',
+        Bottom: cs.borderBottomColor || cs.color || '',
+        Left: cs.borderLeftColor || cs.color || ''
+      };
+      var uniform = widths.Top > 0 &&
+        widths.Top === widths.Right && widths.Top === widths.Bottom &&
+        widths.Top === widths.Left &&
+        styles.Top !== 'none' && styles.Top !== 'hidden' &&
+        colors.Top === colors.Right && colors.Top === colors.Bottom &&
+        colors.Top === colors.Left && fxVisibleColor(colors.Top);
+      var radius = parseFloat(cs.borderTopLeftRadius || '0') || 0;
+      if (uniform && radius > 0) {
+        var bw = widths.Top;
+        ctx.strokeStyle = colors.Top;
+        ctx.lineWidth = bw;
+        fxRoundRectPath(ctx, bw * 0.5, bw * 0.5,
+          Math.max(0, er.width - bw), Math.max(0, er.height - bw),
+          Math.max(0, radius - bw * 0.5));
+        ctx.stroke();
+        drew = true;
+      } else {
+        for (var i = 0; i < sides.length; i++) {
+          var side = sides[i][0];
+          var w = widths[side];
+          if (!(w > 0) || styles[side] === 'none' || styles[side] === 'hidden' ||
+              !fxVisibleColor(colors[side])) continue;
+          ctx.fillStyle = colors[side];
+          if (side === 'Top') ctx.fillRect(0, 0, er.width, w);
+          else if (side === 'Bottom') ctx.fillRect(0, er.height - w, er.width, w);
+          else if (side === 'Left') ctx.fillRect(0, 0, w, er.height);
+          else ctx.fillRect(er.width - w, 0, w, er.height);
+          drew = true;
+        }
+      }
+      var ow = parseFloat(cs.outlineWidth || '0') || 0;
+      if (ow > 0 && cs.outlineStyle && cs.outlineStyle !== 'none' &&
+          cs.outlineStyle !== 'hidden' && fxVisibleColor(cs.outlineColor)) {
+        ctx.strokeStyle = cs.outlineColor;
+        ctx.lineWidth = ow;
+        var off = parseFloat(cs.outlineOffset || '0') || 0;
+        fxRoundRectPath(ctx, -off, -off, er.width + 2 * off, er.height + 2 * off,
+          radius + off);
+        ctx.stroke();
+        drew = true;
+      }
+      ctx.restore();
+    } catch (e) {}
+    return drew;
+  }
+  function fxIsHighSurrogate(code) { return code >= 0xD800 && code <= 0xDBFF; }
+  function fxIsLowSurrogate(code) { return code >= 0xDC00 && code <= 0xDFFF; }
+  function fxMeasureNodeLines(node, er) {
+    var doc = (node && node.ownerDocument) || document;
+    if (!node || !doc || typeof doc.createRange !== 'function') return [];
+    var data = String(node.data || '');
+    if (!/\S/.test(data)) return [];
+    var range = doc.createRange();
+    range.selectNodeContents(node);
+    var raw = Array.from(range.getClientRects()).filter(function (b) {
+      return b.width > 0 && b.height > 0;
+    });
+    if (!raw.length) return [];
+    // Unique line boxes (top within 1.5 CSS px), preserving actual start/end.
+    var lineBoxes = [];
+    for (var i = 0; i < raw.length; i++) {
+      var b = raw[i];
+      var found = null;
+      for (var j = 0; j < lineBoxes.length; j++) {
+        var lb = lineBoxes[j];
+        if (Math.abs(lb.top - b.top) <= 1.5 && Math.abs(lb.height - b.height) <= 2) {
+          found = lb; break;
+        }
+      }
+      if (!found) {
+        lineBoxes.push({ top: b.top, left: b.left, right: b.right,
+          bottom: b.bottom, height: b.height });
+      } else {
+        found.left = Math.min(found.left, b.left);
+        found.right = Math.max(found.right, b.right);
+        found.bottom = Math.max(found.bottom, b.bottom);
+        found.top = Math.min(found.top, b.top);
+      }
+    }
+    lineBoxes.sort(function (a, b) { return a.top - b.top; });
+    var len = data.length;
+    function prefixTop(off) {
+      if (off <= 0) return -Infinity;
+      range.setStart(node, 0);
+      range.setEnd(node, off);
+      var rs = range.getClientRects();
+      if (!rs.length) return -Infinity;
+      return rs[rs.length - 1].top;
+    }
+    var out = [];
+    for (var li = 0; li < lineBoxes.length; li++) {
+      var box = lineBoxes[li];
+      var tol = Math.max(1.5, box.height * 0.35);
+      // first offset whose prefix last-line top reaches this line
+      var lo = 1, hi = len, start = len;
+      while (lo <= hi) {
+        var mid = (lo + hi) >> 1;
+        if (prefixTop(mid) >= box.top - tol) { start = mid; hi = mid - 1; }
+        else lo = mid + 1;
+      }
+      if (start > len) start = len;
+      if (start > 0 && prefixTop(start) < box.top - tol) start = len;
+      // char index start-1 is first char on line; slice start should be start-1
+      var sliceStart = Math.max(0, start - 1);
+      var lo2 = 1, hi2 = len, after = len + 1;
+      while (lo2 <= hi2) {
+        var mid2 = (lo2 + hi2) >> 1;
+        if (prefixTop(mid2) > box.top + tol) { after = mid2; hi2 = mid2 - 1; }
+        else lo2 = mid2 + 1;
+      }
+      var sliceEnd = (after === len + 1) ? len : Math.max(0, after - 1);
+      if (sliceEnd <= sliceStart) continue;
+      while (sliceStart > 0 && fxIsLowSurrogate(data.charCodeAt(sliceStart)) &&
+          fxIsHighSurrogate(data.charCodeAt(sliceStart - 1))) sliceStart--;
+      while (sliceEnd < len && fxIsHighSurrogate(data.charCodeAt(sliceEnd - 1)) &&
+          fxIsLowSurrogate(data.charCodeAt(sliceEnd))) sliceEnd++;
+      var text = data.slice(sliceStart, sliceEnd);
+      if (!/\S/.test(text)) continue;
+      range.setStart(node, sliceStart);
+      range.setEnd(node, sliceEnd);
+      var segRects = Array.from(range.getClientRects()).filter(function (rb) {
+        return rb.width > 0 && rb.height > 0;
+      });
+      if (!segRects.length) continue;
+      var minLeft = Infinity, maxRight = -Infinity, minTop = Infinity, maxBottom = -Infinity;
+      for (var ri = 0; ri < segRects.length; ri++) {
+        minLeft = Math.min(minLeft, segRects[ri].left);
+        maxRight = Math.max(maxRight, segRects[ri].right);
+        minTop = Math.min(minTop, segRects[ri].top);
+        maxBottom = Math.max(maxBottom, segRects[ri].bottom);
+      }
+      out.push({ text: text, left: minLeft - er.left, top: minTop - er.top,
+        width: maxRight - minLeft, height: maxBottom - minTop });
+    }
+    return out;
+  }
+  function fxDrawTextNodes(ctx, el, er, doc) {
+    var drew = false;
+    var walk = null;
+    try {
+      var NF = (typeof NodeFilter !== 'undefined') ? NodeFilter :
+        (window.NodeFilter || { SHOW_TEXT: 4, FILTER_ACCEPT: 1, FILTER_REJECT: 2 });
+      walk = doc.createTreeWalker(el, NF.SHOW_TEXT, {
+        acceptNode: function (n) {
+          var p = n.parentElement;
+          if (!p || (p.closest && p.closest(FX_PRIVATE))) return NF.FILTER_REJECT;
+          return /\S/.test(n.data || '') ? NF.FILTER_ACCEPT : NF.FILTER_REJECT;
+        }
+      });
+    } catch (eW) { walk = null; }
+    if (!walk) return false;
+    for (var n = walk.nextNode(); n; n = walk.nextNode()) {
+      var parent = n.parentElement;
+      if (!parent) continue;
+      var cs = null;
+      try { cs = window.getComputedStyle(parent); } catch (eCs) { continue; }
+      if (!cs || cs.visibility !== 'visible' || Number(cs.opacity) === 0 ||
+          cs.display === 'none') continue;
+      if (parent.getAttribute && parent.getAttribute('data-fx-part') === 'line') continue;
+      var lines = fxMeasureNodeLines(n, er);
+      if (!lines.length) continue;
+      var fs = parseFloat(cs.fontSize || '12') || 12;
+      var weight = cs.fontWeight || '400';
+      var style = cs.fontStyle || 'normal';
+      var family = cs.fontFamily || 'system-ui, sans-serif';
+      var col = cs.webkitTextFillColor || cs.color || 'rgb(214, 222, 236)';
+      if (!fxVisibleColor(col)) col = cs.color || '';
+      if (!fxVisibleColor(col)) continue;
+      var op = parseFloat(cs.opacity);
+      if (!isFinite(op)) op = 1;
+      try {
+        ctx.save();
+        ctx.beginPath();
+        ctx.rect(0, 0, er.width, er.height);
+        ctx.clip();
+        ctx.globalAlpha = Math.max(0, Math.min(1, op));
+        ctx.font = style + ' ' + weight + ' ' + fs + 'px ' + family;
+        if ('letterSpacing' in ctx && cs.letterSpacing &&
+            cs.letterSpacing !== 'normal') {
+          try { ctx.letterSpacing = cs.letterSpacing; } catch (eLs) {}
+        }
+        ctx.textBaseline = 'top';
+        ctx.fillStyle = col;
+        for (var i = 0; i < lines.length; i++) {
+          var ln = lines[i];
+          var halfLead = Math.max(0, (ln.height - fs) / 2);
+          ctx.fillText(ln.text, ln.left, ln.top + halfLead);
+        }
+        ctx.restore();
+        drew = true;
+      } catch (eTxt) {}
+    }
+    return drew;
+  }
+
+  // Synchronous lightweight transparent raster: real glyph shapes via
+  // Range.getClientRects (no manual wrapping), real border/control geometry
+  // from computed style, never a full-page clone or synthetic bars.
+  Scene.prototype._captureScrollBlock = function (el, kindArg) {
     if (!el || !el.getBoundingClientRect) return null;
     var er = null;
     try { er = el.getBoundingClientRect(); } catch (e) { return null; }
     if (!er || er.width < 4 || er.height < 4) return null;
-    var scale = Math.min(1, 1100 / Math.max(1, er.width));
-    if (er.height * scale > 2200) scale = 2200 / Math.max(1, er.height);
+    var epoch = this.vendor.scrollEpoch || 0;
+    var blockGen = this._scrollBlockGeneration(el);
+    var scale = Math.min(1.5, window.devicePixelRatio || 1);
+    var maxPx = 1200000;
+    if (er.width * er.height * scale * scale > maxPx) {
+      scale = Math.sqrt(maxPx / Math.max(1, er.width * er.height));
+    }
+    if (!isFinite(scale) || scale <= 0) scale = 0.5;
     var cw = Math.max(4, Math.round(er.width * scale));
     var ch = Math.max(4, Math.round(er.height * scale));
     var snap = document.createElement('canvas');
@@ -2831,98 +3511,59 @@
     var ctx = snap.getContext('2d');
     if (!ctx) return null;
     ctx.setTransform(scale, 0, 0, scale, 0, 0);
-    // Transparent background: page background, card glass, borders, rounded
-    // corners and empty gaps stay native DOM and continuous.
-    function hiddenForScroll(node) {
-      try {
-        if (node.closest && (node.closest(SCROLL_EXCLUDE) ||
-            node.closest(SCROLL_HOLE_SELECTOR) ||
-            node.closest('.nc-ascii, .nc-ascii-recipe, .nc-ascii-spinner, neural-ascii'))) return true;
-        var ctrl = node.closest && node.closest('button, a[href]');
-        if (ctrl && ctrl !== el) return true;
-      } catch (e) {}
-      var tag = String((node && node.tagName) || '').toUpperCase();
-      if (tag === 'IMG' || tag === 'SVG' || tag === 'PICTURE' ||
-          tag === 'VIDEO' || tag === 'OBJECT' || tag === 'EMBED' ||
-          tag === 'IFRAME' || tag === 'CANVAS') return true;
-      return false;
-    }
-    var all = [];
-    try { all = el.querySelectorAll('*'); } catch (eAll) { all = []; }
-    var limit = Math.min(all.length, 650);
-    var textBudget = 520;
-    for (var i = 0; i < limit; i++) {
-      var node = all[i];
-      if (!node || !node.getBoundingClientRect) continue;
-      if (hiddenForScroll(node)) continue;
-      var r;
-      try { r = node.getBoundingClientRect(); } catch (eR) { continue; }
-      if (r.width < 1 || r.height < 1) continue;
-      if (r.bottom <= er.top || r.top >= er.bottom || r.right <= er.left || r.left >= er.right) continue;
-      var x = r.left - er.left;
-      var y = r.top - er.top;
-      var w = r.width;
-      var h = r.height;
-      var cs = null;
-      try { cs = window.getComputedStyle(node); } catch (eCs) {}
-      if (!cs) continue;
-      if (textBudget <= 0) continue;
-      // Own direct text (real glyph shapes, wrapped to the element box),
-      // not synthetic bars. Whitespace-only nodes are skipped.
-      var ownText = '';
-      if (node.childNodes) {
-        for (var cn = 0; cn < node.childNodes.length; cn++) {
-          var tn = node.childNodes[cn];
-          if (tn && tn.nodeType === 3 && /\S/.test(tn.nodeValue || '')) {
-            ownText += (ownText ? ' ' : '') + String(tn.nodeValue || '');
-          }
-        }
+    var cs = null;
+    try { cs = window.getComputedStyle(el); } catch (eCs) { cs = null; }
+    var attr = '';
+    try { attr = el.getAttribute ? (el.getAttribute('data-fx-part') || '') : ''; } catch (eA) {}
+    var kind = kindArg || (attr === 'line' ? 'line' : 'ink');
+    if (attr === 'line') kind = 'line';
+    var drew = false;
+    try {
+      if (kind === 'line') {
+        // Container boundaries: outline/border lines only, native background
+        // stays continuous. Leaf controls (attr ink) draw their small shape.
+        drew = fxDrawElementLines(ctx, el, er, cs) || drew;
+      } else {
+        if (fxDrawElementLines(ctx, el, er, cs)) drew = true;
+        var doc = el.ownerDocument || document;
+        if (fxDrawTextNodes(ctx, el, er, doc)) drew = true;
       }
-      ownText = ownText.replace(/\s+/g, ' ').trim();
-      if (!ownText) continue;
-      var fs = parseFloat(cs.fontSize || '12') || 12;
-      var weight = cs.fontWeight || '400';
-      var style = cs.fontStyle || 'normal';
-      var family = cs.fontFamily || 'system-ui, sans-serif';
-      var lh = parseFloat(cs.lineHeight || '0');
-      if (!isFinite(lh) || lh <= 2) lh = fs * 1.25;
-      var col = cs.color || 'rgb(214, 222, 236)';
-      try {
-        ctx.save();
-        ctx.beginPath();
-        ctx.rect(x, y, w, h);
-        ctx.clip();
-        ctx.font = style + ' ' + weight + ' ' + fs + 'px ' + family;
-        ctx.textBaseline = 'top';
-        ctx.fillStyle = col;
-        var words = ownText.split(' ');
-        var line = '';
-        var lines = [];
-        for (var wi = 0; wi < words.length; wi++) {
-          var test = line ? (line + ' ' + words[wi]) : words[wi];
-          if (line && ctx.measureText(test).width > Math.max(8, w)) {
-            lines.push(line);
-            line = words[wi];
-          } else {
-            line = test;
-          }
-        }
-        if (line) lines.push(line);
-        var maxLines = Math.max(1, Math.min(24, Math.ceil(h / Math.max(6, lh))));
-        for (var li = 0; li < lines.length && li < maxLines; li++) {
-          ctx.fillText(lines[li], x, y + li * lh);
-          textBudget--;
-          if (textBudget <= 0) break;
-        }
-        ctx.restore();
-      } catch (eTxt) {}
-    }
-    snap.__ncContentShape = 'fallback';
+    } catch (eDraw) {}
+    var ink = drew && fxCanvasHasInk(snap);
+    snap.__ncContentShape = kind === 'line' ? 'lines' : 'fast';
     snap.__ncCssW = er.width;
     snap.__ncCssH = er.height;
     snap.__ncCaptureScale = scale;
     snap.__ncCssYOffset = 0;
+    snap.__ncEpoch = epoch;
+    snap.__ncGen = blockGen;
+    snap.__ncInk = ink;
+    snap.__ncKind = kind;
     return snap;
+  };
+
+  Scene.prototype._fxEnsureFastRaster = function (record, el, r) {
+    if (!el || !r) return null;
+    var epoch = this.vendor.scrollEpoch || 0;
+    var gen = this._scrollBlockGeneration(el);
+    var existing = this._fxRuns && this._fxRuns.get(el);
+    if (existing && existing.width > 0 && existing.height > 0 &&
+        existing.__ncEpoch === epoch && existing.__ncGen === gen &&
+        Math.abs(existing.__ncCssW - r.width) <= 1 &&
+        Math.abs(existing.__ncCssH - r.height) <= 1) {
+      if (this._fxRunLru && this._fxRunLru.has(el)) {
+        this._fxRunLru.delete(el);
+        this._fxRunLru.set(el, existing);
+      }
+      return existing.__ncInk === true ? existing : null;
+    }
+    var snap = null;
+    try { snap = this._captureScrollBlock(el, record && record.kind); }
+    catch (eCap) { snap = null; }
+    if (!snap || !snap.width || !snap.height) return null;
+    if (snap.__ncEpoch !== epoch || snap.__ncGen !== gen) return null;
+    this._fxRunStore(el, snap);
+    return snap.__ncInk === true ? snap : null;
   };
 
   Scene.prototype._scrollBlockGeneration = function (el) {
@@ -2944,13 +3585,16 @@
   };
 
   // Bounded async safe snapshot (html2canvas via NeuralVendor) of one local
-  // block with sensitive/private/input/canvas holes punched. Never called
+  // target with sensitive/private/input/canvas holes punched. Never called
   // from the scroll handler/rAF: only prewarm while the scroller is settled.
   Scene.prototype._captureScrollBlockSnapshot = function (el) {
     if (!el || !el.getBoundingClientRect) return Promise.resolve(null);
     if (!window.NeuralVendor || typeof window.NeuralVendor.snapshot !== 'function' ||
         typeof window.NeuralVendor.hasCapture !== 'function' ||
         !window.NeuralVendor.hasCapture()) return Promise.resolve(null);
+    var attr = '';
+    try { attr = el.getAttribute ? (el.getAttribute('data-fx-part') || '') : ''; } catch (eA) {}
+    if (attr === 'line') return Promise.resolve(null);
     var er = null;
     try { er = el.getBoundingClientRect(); } catch (e) { er = null; }
     if (!er || er.width < 4 || er.height < 4) return Promise.resolve(null);
@@ -2961,26 +3605,66 @@
     }
     if (!isFinite(scale) || scale <= 0) scale = 0.5;
     var self = this;
-    var epoch = this.vendor.scrollEpoch;
+    var epoch = this.vendor.scrollEpoch || 0;
     var blockGen = this._scrollBlockGeneration(el);
     try {
       return window.NeuralVendor.snapshot(el, {
-        scale: scale, contentOnly: true
-      }).then(function(canvas) {
+        scale: scale, contentOnly: true, scrollParts: true
+      }).then(function (canvas) {
         if (!canvas || !canvas.width || !canvas.height) return null;
         if (epoch !== self.vendor.scrollEpoch || !el.isConnected) return null;
         if (blockGen !== self._scrollBlockGeneration(el)) return null;
+        var ink = fxCanvasHasInk(canvas);
+        if (!ink) return null;
         canvas.__ncContentShape = 'snapshot';
         canvas.__ncCssW = er.width;
         canvas.__ncCssH = er.height;
         canvas.__ncCaptureScale = scale;
-        // html2canvas rounds the text baseline by up to half a device pixel;
-        // compensate in CSS pixels so the assembled raster matches the live
-        // DOM glyph positions at the transition boundaries.
-        canvas.__ncCssYOffset = 1.0 / Math.max(0.25, scale);
+        // Exact content-only clone: no unconditional 1/scale baseline shift.
+        canvas.__ncCssYOffset = 0;
+        canvas.__ncEpoch = epoch;
+        canvas.__ncGen = blockGen;
+        canvas.__ncInk = true;
+        canvas.__ncKind = 'ink';
         return canvas;
       }).catch(function () { return null; });
     } catch (e) { return Promise.resolve(null); }
+  };
+
+  Scene.prototype._fxRecordFailure = function (el, gen) {
+    if (!this._scrollSnapshotFailed) {
+      this._scrollSnapshotFailed = typeof WeakSet === 'function' ? new WeakSet() : null;
+    }
+    if (this._scrollSnapshotFailed) this._scrollSnapshotFailed.add(el);
+    if (!this._fxFailures) {
+      this._fxFailures = typeof WeakMap === 'function' ? new WeakMap() : null;
+    }
+    if (this._fxFailures) {
+      var prev = this._fxFailures.get(el);
+      var attempts = (prev && prev.gen === gen) ? (prev.attempts || 0) + 1 : 1;
+      this._fxFailures.set(el, { gen: gen, attempts: attempts, at: nowMs() });
+    }
+  };
+
+  Scene.prototype._fxFailureReady = function (el) {
+    if (!this._scrollSnapshotFailed || !this._scrollSnapshotFailed.has(el)) return true;
+    var info = this._fxFailures && this._fxFailures.get(el);
+    if (!info) return true;
+    var gen = this._scrollBlockGeneration(el);
+    if (info.gen !== gen) {
+      this._scrollSnapshotFailed.delete(el);
+      if (this._fxFailures) this._fxFailures.delete(el);
+      return true;
+    }
+    var delay = Math.min(1500, 250 * Math.pow(2, Math.min(info.attempts || 0, 3)));
+    return (nowMs() - (info.at || 0)) >= delay;
+  };
+
+  Scene.prototype._fxClearFailure = function (el) {
+    if (this._scrollSnapshotFailed && this._scrollSnapshotFailed.delete) {
+      this._scrollSnapshotFailed.delete(el);
+    }
+    if (this._fxFailures && this._fxFailures.delete) this._fxFailures.delete(el);
   };
 
   Scene.prototype._prewarmScrollNext = function () {
@@ -2993,13 +3677,33 @@
     if (!window.NeuralVendor || typeof window.NeuralVendor.snapshot !== 'function' ||
         typeof window.NeuralVendor.hasCapture !== 'function' ||
         !window.NeuralVendor.hasCapture()) return;
-    if (this._scrollCache.size >= 14 || this._scrollCachePixels > 3600000) {
+    if (this._scrollCache.size >= 14 ||
+        ((this._scrollCachePixels || 0) + (this._fxRunPixels || 0)) > FX_CACHE_PIXELS) {
       this._evictScrollCache();
     }
     var queue = this._scrollCandidateBlocksForPrewarm();
     if (!queue.length) return;
-    var el = queue[0];
-    var epoch = this.vendor.scrollEpoch;
+    var el = null;
+    var hasWaitingFailure = false;
+    for (var qi = 0; qi < queue.length; qi++) {
+      var cand = queue[qi];
+      if (this._scrollCache && this._scrollCache.has(cand)) continue;
+      if (this._scrollSnapshotEls && this._scrollSnapshotEls.has(cand)) continue;
+      if (this._scrollSnapshotFailed && this._scrollSnapshotFailed.has(cand) &&
+          !this._fxFailureReady(cand)) {
+        hasWaitingFailure = true;
+        continue;
+      }
+      el = cand;
+      break;
+    }
+    if (!el) {
+      if (hasWaitingFailure && this._scrollSettling === true) {
+        this._scheduleScrollPrewarm(260);
+      }
+      return;
+    }
+    var epoch = this.vendor.scrollEpoch || 0;
     var blockGen = this._scrollBlockGeneration(el);
     var captureSeq = (this._scrollCaptureSeq || 0) + 1;
     this._scrollCaptureSeq = captureSeq;
@@ -3016,19 +3720,22 @@
         return;
       }
       var stopQueue = false;
-      if (snap && snap.width > 0 && snap.height > 0) {
+      if (snap && snap.width > 0 && snap.height > 0 && snap.__ncInk === true &&
+          snap.__ncEpoch === epoch && snap.__ncGen === blockGen) {
         if (self._scrollCacheStore(el, snap)) {
           if (self._scrollSnapshotEls) self._scrollSnapshotEls.add(el);
-        } else if (snap.width * snap.height > 3600000) {
-          if (self._scrollSnapshotFailed) self._scrollSnapshotFailed.add(el);
+          self._fxClearFailure(el);
+        } else if (snap.width * snap.height > FX_CACHE_PIXELS) {
+          self._fxRecordFailure(el, blockGen);
         } else {
-          // Rejected by the cache cap without evicting nearer rows: stop this
-          // idle prewarm pass instead of capturing/evicting in a loop.
+          // Rejected by the heavy cache cap without evicting nearer rows:
+          // stop this idle prewarm pass instead of capturing in a loop.
           stopQueue = true;
         }
-      } else if (self._scrollSnapshotFailed) {
-        self._scrollSnapshotFailed.add(el);
+      } else {
+        self._fxRecordFailure(el, blockGen);
       }
+      self._scrollSourceDirty = true;
       self._updateScrollSource(false);
       if (!stopQueue) self._scheduleScrollPrewarm(8);
     };
@@ -3070,22 +3777,52 @@
 
   Scene.prototype._invalidateScrollBlock = function (el) {
     if (!el) return;
+    var oldSnap = this._scrollCache ? this._scrollCache.get(el) : null;
     this._bumpScrollBlockGeneration(el);
     this._scrollUnmaskEl(el);
     this._scrollCacheRemove(el);
+    this._fxReleaseCanvas(oldSnap);
+    this._fxRunDelete(el);
+    this._fiPreparedInvalidateFor(el);
     this._scrollSourceDirty = true;
+  };
+
+  Scene.prototype._fiPreparedInvalidateFor = function (el) {
+    var pending = this._fxPreparedFrame;
+    if (!pending || !pending.masks || !pending.masks.length) return;
+    for (var i = 0; i < pending.masks.length; i++) {
+      if (pending.masks[i].el === el) {
+        pending.masks[i].stale = true;
+      }
+    }
+  };
+
+  Scene.prototype._fxClearHeavyCache = function () {
+    if (this._scrollCache) {
+      var self = this;
+      this._scrollCache.forEach(function (snap) {
+        self._fxReleaseCanvas(snap);
+      });
+      this._scrollCache.clear();
+    }
+    this._scrollCachePixels = 0;
   };
 
   Scene.prototype._invalidateScrollCache = function () {
     this._clearScrollMasks();
+    this._fxPreparedFrame = null;
     this.vendor.scrollEpoch = (this.vendor.scrollEpoch || 0) + 1;
+    this._fxClearHeavyCache();
     this._scrollCache = new Map();
-    this._scrollCachePixels = 0;
+    this._fxClearRuns();
     this._scrollSnapshotEls = typeof WeakSet === 'function' ? new WeakSet() : null;
     this._scrollSnapshotFailed = typeof WeakSet === 'function' ? new WeakSet() : null;
+    this._fxFailures = typeof WeakMap === 'function' ? new WeakMap() : null;
     this._scrollBlockGen = typeof WeakMap === 'function' ? new WeakMap() : null;
     this._scrollStyleCache = new WeakMap();
     this._scrollBlocks = [];
+    this._fxTargets = [];
+    this._fxIndex = new Map();
     this._scrollHeadings = [];
     this._scrollBlocksDirty = true;
     this._scrollSourceDirty = true;
@@ -3093,41 +3830,30 @@
     if (this._scrollMutationTimer) { clearTimeout(this._scrollMutationTimer); this._scrollMutationTimer = 0; }
   };
 
-  // A raster layer is only usable when it is the real safe content snapshot
-  // (or the content-shaped fallback when html2canvas is genuinely unavailable)
-  // and still matches the live element box. Cache misses keep the live DOM.
-  Scene.prototype._scrollSnapUsable = function (el, snap, rect) {
-    if (!el || !snap || !snap.width || !snap.height) return false;
-    var shape = snap.__ncContentShape;
-    if (shape === 'fallback') {
-      var hasCapture = !!(window.NeuralVendor &&
-        typeof window.NeuralVendor.hasCapture === 'function' &&
-        window.NeuralVendor.hasCapture());
-      if (hasCapture) return false;
-    } else if (shape !== 'snapshot') {
-      return false;
-    }
-    if (typeof snap.__ncCssW === 'number' && typeof snap.__ncCssH === 'number' && rect) {
-      if (Math.abs(rect.width - snap.__ncCssW) > 1.0 ||
-          Math.abs(rect.height - snap.__ncCssH) > 1.0) return false;
-    }
-    return true;
+  Scene.prototype._fxClearSourceCanvas = function () {
+    var src = this.vendor.scrollSource;
+    if (!src) return;
+    try {
+      var ctx = src.getContext('2d');
+      if (ctx && src.width && src.height) {
+        ctx.setTransform(1, 0, 0, 1, 0, 0);
+        ctx.clearRect(0, 0, src.width, src.height);
+      }
+    } catch (e) {}
   };
 
   Scene.prototype._updateScrollSource = function (force) {
     var out = this.vendor.scrollOutput;
     var src = this.vendor.scrollSource;
     var scroller = this.vendor.scrollHost;
-    if (!out || !src || !scroller || !this.vendor.scrollEngine) return;
-    if (this.reduced || this._mode() === 'off') return;
+    if (!out || !src || !scroller || !this.vendor.scrollEngine) return 0;
+    if (this.reduced || this._mode() === 'off') return 0;
+    if (!this._fxMetrics) this._fxMetrics = { hits: 0, misses: 0, exact: 0, fast: 0 };
     var now = nowMs();
     var topNow = Number(scroller.scrollTop) || 0;
-    // Read the live scroller box once per frame; fractional positions and
-    // height changes (Telegram/Mini App keyboard/viewport) re-layout before
-    // any snapshot/source coordinate is derived.
     var srNow = null;
     try { srNow = scroller.getBoundingClientRect(); } catch (eSr) { srNow = null; }
-    if (!srNow) return;
+    if (!srNow) return 0;
     var vpNow = this._scrollViewport;
     if (!vpNow || Math.abs(srNow.left - vpNow.rawLeft) > 0.01 ||
         Math.abs(srNow.top - vpNow.rawTop) > 0.01 ||
@@ -3138,17 +3864,27 @@
       vpNow = this._scrollViewport;
       this._scrollSourceDirty = true;
     }
+    // Geometry frame is refreshed before the dirty early-exit so rowTarget
+    // never reads layout and sees the exact scrollTop/zone for this frame.
+    if (vpNow && vpNow.height) {
+      var prevTop = this._fxFrame ? this._fxFrame.scrollTop : topNow;
+      this._fxFrame = { scrollTop: topNow,
+        z: scrollZones(Math.max(1, vpNow.height)) };
+      if (Math.abs(topNow - prevTop) > 0.001) {
+        this._fxScrollDir = topNow > prevTop ? 1 : -1;
+      }
+    }
     if (topNow !== this._scrollSourceTop) {
       this._scrollSourceTop = topNow;
       this._scrollSourceDirty = true;
     }
-    if (!force && !this._scrollSourceDirty && now - (this._scrollSourceAt || 0) < 16) return;
+    if (!force && !this._scrollSourceDirty && now - (this._scrollSourceAt || 0) < 16) {
+      return this._fxPreparedFrame ? this._fxPreparedFrame.id : 0;
+    }
     this._scrollSourceAt = now;
     this._scrollSourceDirty = false;
     var vp = this._scrollViewport;
-    if (!vp) return;
-    // Buffer scale is derived from the real output buffer and DPR for this
-    // frame; source pixels, mapping and canvas CSS share one coordinate set.
+    if (!vp) return 0;
     var dprScale = (out.width && vp.outWidth) ? out.width / vp.outWidth : (window.devicePixelRatio || 1);
     if (!isFinite(dprScale) || dprScale <= 0) dprScale = window.devicePixelRatio || 1;
     var budgetScale = this._budget.scroll >= 2 ? 0.55 : (this._budget.scroll >= 1 ? 0.75 : 1);
@@ -3169,22 +3905,19 @@
     var sx = sw / Math.max(1, vp.outWidth);
     var sy = sh / Math.max(1, vp.height);
     var sr = srNow;
-    var effectRect = this._scrollEffectRect || {
-      left: vp.left, top: vp.top, right: vp.left + vp.width,
-      bottom: vp.top + vp.height
-    };
+    var z = (this._fxFrame && this._fxFrame.z) ? this._fxFrame.z : scrollZones(Math.max(1, vp.height));
     var overlayVisible = !!this._scrollOverlayVisible;
     var selRange = null;
     try {
       var sel = window.getSelection ? window.getSelection() : null;
       if (sel && !sel.isCollapsed && sel.rangeCount) selRange = sel.getRangeAt(0);
     } catch (eSel) {}
+    var candidates = this._fxQueryTargets(topNow - z.pad - 8, topNow + z.h + z.pad + 8);
     var ops = [];
-    var blocks = this._scrollBlocks || [];
-    for (var i = 0; i < blocks.length; i++) {
-      var el = blocks[i].el;
+    for (var i = 0; i < candidates.length; i++) {
+      var record = candidates[i];
+      var el = record.el;
       if (!el || !el.isConnected) continue;
-      if (blocks[i].stripOnly) continue;
       if (selRange && typeof selRange.intersectsNode === 'function') {
         try { if (selRange.intersectsNode(el)) continue; } catch (eSelHit) {}
       }
@@ -3192,27 +3925,31 @@
       try { r = el.getBoundingClientRect(); } catch (eR) { r = null; }
       if (!r || r.width < 1 || r.height < 1) continue;
       if (r.bottom < sr.top - 4 || r.top > sr.bottom + 4) continue;
-      var snap = this._scrollCache ? this._scrollCache.get(el) : null;
-      if (snap && !this._scrollSnapUsable(el, snap, r)) {
-        if (snap.__ncContentShape === 'snapshot' &&
-            typeof snap.__ncCssW === 'number' && typeof snap.__ncCssH === 'number' &&
-            (Math.abs(r.width - snap.__ncCssW) > 1.0 ||
-             Math.abs(r.height - snap.__ncCssH) > 1.0)) {
-          // Structural size change invalidates this affected snapshot only
-          // (including any in-flight capture); live DOM stays visible until a
-          // fresh content layer arrives. When the scroller is settled, queue
-          // a fresh capture immediately so a stale size cannot linger.
-          this._invalidateScrollBlock(el);
-          if (this._scrollSettling === true) this._scheduleScrollPrewarm(30);
-        }
-        snap = null;
+      if (!touchesZone(r, sr.top, z)) continue;
+      var exact = this._scrollCache ? this._scrollCache.get(el) : null;
+      if (exact && exact.__ncContentShape === 'snapshot' &&
+          typeof exact.__ncCssW === 'number' && typeof exact.__ncCssH === 'number' &&
+          (Math.abs(r.width - exact.__ncCssW) > 1.0 ||
+           Math.abs(r.height - exact.__ncCssH) > 1.0)) {
+        this._invalidateScrollBlock(el);
+        if (this._scrollSettling === true) this._scheduleScrollPrewarm(30);
+        exact = null;
       }
-      if (!snap || !this._scrollSnapUsable(el, snap, r)) continue;
-      // Content-shaped effect applies only around the bounded transition band;
-      // independent blocks outside it remain untouched native DOM.
-      if (r.bottom < effectRect.top || r.top > effectRect.bottom ||
-          r.right < effectRect.left || r.left > effectRect.right) continue;
-      ops.push({ el: el, r: r, snap: snap });
+      var snap = chooseScrollRaster(this, el, r, exact);
+      if (!snap) {
+        snap = this._fxEnsureFastRaster(record, el, r);
+        if (!snap) {
+          this._fxMetrics.misses++;
+          continue;
+        }
+        this._fxMetrics.hits++;
+        this._fxMetrics.fast++;
+      } else {
+        this._fxMetrics.hits++;
+        if (snap === exact) this._fxMetrics.exact++;
+        else this._fxMetrics.fast++;
+      }
+      ops.push({ el: el, r: r, snap: snap, record: record });
     }
     var sens = [];
     var snodes = this._scrollSensitiveNodes || [];
@@ -3230,31 +3967,28 @@
       });
     }
     var reveals = (this.vendor.revealItems || []).map(function (it) {
-      var r = it.target && it.target.getBoundingClientRect ? it.target.getBoundingClientRect() : null;
-      if (!r) return null;
+      var rr = it.target && it.target.getBoundingClientRect ? it.target.getBoundingClientRect() : null;
+      if (!rr) return null;
       return {
-        x: (r.left - vp.outLeft) * sx - 1, y: (r.top - vp.top) * sy - 1,
-        w: r.width * sx + 2, h: r.height * sy + 2
+        x: (rr.left - vp.outLeft) * sx - 1, y: (rr.top - vp.top) * sy - 1,
+        w: rr.width * sx + 2, h: rr.height * sy + 2
       };
     }).filter(Boolean);
     var ctx = src.getContext('2d');
     if (!ctx) {
-      // No raster replacement possible: immediately return the live DOM.
       this._clearScrollMasks();
-      if (this._scrollOverlayVisible) this._hideScrollOverlay();
-      return;
+      this._hideScrollOverlay();
+      this._fxPreparedFrame = null;
+      return 0;
     }
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.globalCompositeOperation = 'source-over';
     ctx.globalAlpha = 1;
     ctx.clearRect(0, 0, sw, sh);
-    // Paint only content-shaped snapshots of blocks around the transition
-    // band, at live coordinates. No rectangular backing/scissor: transparent
-    // pixels leave the live background, glass, gaps and rounded corners
-    // continuous; missing snapshots simply leave the native DOM visible.
     var drawn = [];
-    for (var k = 0; k < ops.length; k++) {
-      var op = ops[k];
+    for (var di = 0; di < ops.length; di++) {
+      var op = ops[di];
+      if (!op.snap || op.snap.__ncInk !== true) continue;
       var capScale = op.snap.__ncCaptureScale;
       if (!isFinite(capScale) || capScale <= 0) capScale = 1;
       var yOff = (typeof op.snap.__ncCssYOffset === 'number') ? op.snap.__ncCssYOffset : 0;
@@ -3263,13 +3997,18 @@
       var dw = (op.snap.width / capScale) * sx;
       var dh = (op.snap.height / capScale) * sy;
       if (dw < 0.5 || dh < 0.5) continue;
+      var ix0 = Math.max(0, dx);
+      var iy0 = Math.max(0, dy);
+      var ix1 = Math.min(sw, dx + dw);
+      var iy1 = Math.min(sh, dy + dh);
+      if (ix1 - ix0 < 0.5 || iy1 - iy0 < 0.5) continue;
       var drawnOk = false;
       try {
         ctx.drawImage(op.snap, 0, 0, op.snap.width, op.snap.height,
           dx, dy, dw, dh);
         drawnOk = true;
       } catch (eDraw) {}
-      if (drawnOk) drawn.push(op.el);
+      if (drawnOk) drawn.push(op);
     }
     // Punch sensitive/interactive holes and active reveal regions: native DOM
     // remains visible, focused and interactive there.
@@ -3283,46 +4022,101 @@
       ctx.fillRect(reveals[p2].x, reveals[p2].y, reveals[p2].w, reveals[p2].h);
     }
     ctx.globalCompositeOperation = 'source-over';
-    // Suppress only the original glyph fill of blocks whose replacement raster
-    // was actually drawn in this frame while the overlay is visible. A failed
-    // draw or stale/missing boundary immediately restores the live DOM;
-    // backgrounds, glass, borders, media and private/ASCII controls stay native.
+    // Prepare the mask set for the render callback: masks are applied only
+    // after the engine confirms this exact frame was uploaded and drawn.
+    var maskList = [];
     if (overlayVisible) {
-      var nextMasked = [];
       for (var mi = 0; mi < drawn.length; mi++) {
-        var mel = drawn[mi];
-        if (!mel) continue;
-        try {
-          if (mel.getAttribute && mel.getAttribute('data-nc-scroll-mask') !== '1') {
-            mel.setAttribute('data-nc-scroll-mask', '1');
-          }
-        } catch (eMask) {}
-        nextMasked.push(mel);
-      }
-      var prev = this._scrollMaskedEls || [];
-      this._scrollMaskedEls = nextMasked;
-      for (var pi = 0; pi < prev.length; pi++) {
-        var pel = prev[pi];
-        if (!pel || nextMasked.indexOf(pel) >= 0) continue;
-        try { if (pel.removeAttribute) pel.removeAttribute('data-nc-scroll-mask'); } catch (eUnm) {}
+        var mop = drawn[mi];
+        var mel = mop.el;
+        if (!mel || !mel.isConnected) continue;
+        if (mop.snap.__ncInk !== true) continue;
+        maskList.push({
+          el: mel,
+          gen: this._scrollBlockGeneration(mel),
+          epoch: this.vendor.scrollEpoch || 0
+        });
       }
     } else if (this._scrollMaskedEls && this._scrollMaskedEls.length) {
       this._clearScrollMasks();
     }
+    this._fxFrameSeq = (this._fxFrameSeq || 0) + 1;
+    this._fxPreparedFrame = {
+      id: this._fxFrameSeq,
+      epoch: this.vendor.scrollEpoch || 0,
+      masks: maskList
+    };
     if (this.vendor.scrollEngine.invalidateSource) {
       try { this.vendor.scrollEngine.invalidateSource(); } catch (eInv) {}
     }
+    return this._fxPreparedFrame.id;
   };
 
-  Scene.prototype._scrollRowTarget = function (docRowY) {
-    if (this._scrollSettling) return 1;
-    var scroller = this.vendor.scrollHost;
-    if (!scroller) return 1;
-    var vh = Math.max(1, scroller.clientHeight || this.cssH);
-    var line = vh * this._scrollPoint();
-    var band = this._scrollBandHeight();
-    var vy = docRowY - (scroller.scrollTop || 0);
-    return clamp((line + band - vy) / band, 0, 1);
+  Scene.prototype._fxConfirmScrollFrame = function (frameId, info) {
+    if (info && info.ok === false) {
+      this._clearScrollMasks();
+      this._hideScrollOverlay();
+      this._fxPreparedFrame = null;
+      this._fxClearSourceCanvas();
+      return;
+    }
+    var pending = this._fxPreparedFrame;
+    if (!pending || pending.id !== frameId) return;
+    if (!this.vendor.scrollHost || !this._scrollOverlayVisible) {
+      this._clearScrollMasks();
+      return;
+    }
+    if (pending.epoch !== (this.vendor.scrollEpoch || 0)) {
+      this._clearScrollMasks();
+      return;
+    }
+    var next = [];
+    var seen = new Set();
+    var masks = pending.masks || [];
+    for (var i = 0; i < masks.length; i++) {
+      var m = masks[i];
+      if (!m || m.stale) continue;
+      var el = m.el;
+      if (!el || !el.isConnected) continue;
+      if (this._scrollBlockGeneration(el) !== m.gen) continue;
+      if (seen.has(el)) continue;
+      seen.add(el);
+      next.push(el);
+    }
+    var prev = this._scrollMaskedEls || [];
+    var nextSet = new Set(next);
+    for (var pi = 0; pi < prev.length; pi++) {
+      var pel = prev[pi];
+      if (!pel || nextSet.has(pel)) continue;
+      try { if (pel.removeAttribute) pel.removeAttribute('data-nc-scroll-mask'); } catch (eUnm) {}
+    }
+    for (var ni = 0; ni < next.length; ni++) {
+      var nel = next[ni];
+      try {
+        if (nel.getAttribute && nel.getAttribute('data-nc-scroll-mask') !== '1') {
+          nel.setAttribute('data-nc-scroll-mask', '1');
+        }
+      } catch (eMask) {}
+    }
+    this._scrollMaskedEls = next;
+    if (info && info.rowsAssembled && this._scrollSettling) {
+      this._fxFinishScrollSettle();
+    }
+  };
+
+  Scene.prototype._scrollRowTarget = function (docY) {
+    var f = this._fxFrame;
+    if (!f || !f.z || this.reduced) return 1;
+    if (this._scrollSettling) {
+      if (!this._fxSettleStart) return 1;
+      var st = Math.max(0, Math.min(1,
+        (nowMs() - this._fxSettleStart) / (this._fxSettleDur || 220)));
+      if (st >= 1) return 1;
+      var edge = scrollStrength(docY - f.scrollTop, f.z);
+      var e = st * st * (3 - 2 * st);
+      return edge + (1 - edge) * e;
+    }
+    return scrollStrength(docY - f.scrollTop, f.z);
   };
 
   Scene.prototype._scheduleScrollStyleInvalidation = function () {
@@ -3353,9 +4147,11 @@
       // Same scroller: refresh safe cache for new route/data, keep engine phase.
       this._invalidateScrollCache();
       this._scrollSettling = true;
+      this._fxSettleStart = 0;
       this._hideScrollOverlay();
       this._scrollSourceTop = null;
       this._scrollBuiltTop = null;
+      this._fxLastScrollTop = scroller.scrollTop || 0;
       this._layoutScrollViewport();
       this._buildScrollBlocks();
       this._scrollSourceDirty = true;
@@ -3372,6 +4168,7 @@
     this.vendor.scrollHost = scroller;
     this.vendor.scrollEpoch = (this.vendor.scrollEpoch || 0) + 1;
     this._lastScrollTop = scroller.scrollTop || 0;
+    this._fxLastScrollTop = scroller.scrollTop || 0;
     var out = document.createElement('canvas');
     out.className = 'nc-vendor-overlay nc-scroll-overlay';
     out.setAttribute('aria-hidden', 'true');
@@ -3383,6 +4180,15 @@
     this.vendor.scrollSource = src;
     this._scrollCache = new Map();
     this._scrollCachePixels = 0;
+    this._fxClearRuns();
+    this._fxFailures = typeof WeakMap === 'function' ? new WeakMap() : null;
+    this._fxPreparedFrame = null;
+    this._fxFrameSeq = 0;
+    this._fxSettleStart = 0;
+    this._fxMetrics = { hits: 0, misses: 0, exact: 0, fast: 0 };
+    this._fxTargets = [];
+    this._fxIndex = new Map();
+    this._fxTargetIds = typeof WeakMap === 'function' ? new WeakMap() : null;
     this._scrollSnapshotEls = typeof WeakSet === 'function' ? new WeakSet() : null;
     this._scrollSnapshotFailed = typeof WeakSet === 'function' ? new WeakSet() : null;
     this._scrollBlockGen = typeof WeakMap === 'function' ? new WeakMap() : null;
@@ -3395,8 +4201,6 @@
     this._scrollBuiltTop = null;
     this._layoutScrollViewport();
     this._buildScrollBlocks();
-    this._updateScrollSource(true);
-    var band = this._scrollBandHeight();
     try {
       this.vendor.scrollEngine = NeuralVendor.createParticleScroll({
         source: src, content: scroller, output: out, raster: true,
@@ -3411,15 +4215,19 @@
         rowTarget: function (y) { return self._scrollRowTarget(y); },
         beforeFrame: function () {
           if (self.vendor.scrollHost) self._updateScrollSource(false);
+          return self._fxPreparedFrame ? self._fxPreparedFrame.id : 0;
+        },
+        onFrameConfirmed: function (frameId, info) {
+          self._fxConfirmScrollFrame(frameId, info);
         }
       }, {
         // Content-shaped dust: tighter scatter keeps particles clustered to
         // their own text/card rows while they condense at the frontier;
         // brighter grains read over the dark theme but remain below overlays.
-        point: this._scrollPoint(), band: band, density: 2.0,
+        density: 2.0,
         size: 2.0, spread: 26, gravity: 0.08, drift: 0.35, swirl: 9,
         stagger: 0.22, fade: 1.0, settle: 0.5, smoothing: 0.34,
-        lagLimit: 48
+        lagLimit: 12
       });
     } catch (e) { this.vendor.scrollEngine = null; }
     if (!this.vendor.scrollEngine) {
@@ -3436,7 +4244,10 @@
     out.addEventListener('webglcontextlost', function (e) {
       e.preventDefault();
       selfCtx._scrollContextLost = true;
+      selfCtx._clearScrollMasks();
       selfCtx._hideScrollOverlay();
+      selfCtx._fxPreparedFrame = null;
+      selfCtx._fxClearSourceCanvas();
     }, false);
     out.addEventListener('webglcontextrestored', function () {
       selfCtx._scrollContextLost = false;
@@ -3510,10 +4321,29 @@
         var affected = [];
         var structural = false;
         var globalInvalidate = false;
+        var modalOpened = false;
         try {
           for (var mi = 0; mi < (muts ? muts.length : 0); mi++) {
             var mm = muts[mi];
             if (!mm) continue;
+            if (mm.type === 'childList' && mm.addedNodes && mm.addedNodes.length) {
+              for (var an = 0; an < mm.addedNodes.length; an++) {
+                var anode = mm.addedNodes[an];
+                if (!anode || anode.nodeType !== 1) continue;
+                try {
+                  if ((anode.matches && anode.matches(
+                      '.modal-backdrop,.palette-root,.model-task-drawer,.shop-modal,' +
+                      '.model-connection-modal,.speech-fullscreen,[role="dialog"]')) ||
+                      (anode.querySelector && anode.querySelector(
+                      '.modal-backdrop,.palette-root,.model-task-drawer,.shop-modal,' +
+                      '.model-connection-modal,.speech-fullscreen,[role="dialog"]'))) {
+                    modalOpened = true;
+                  }
+                } catch (eModalNode) {}
+              }
+            }
+            if (mm.type === 'attributes' && mm.attributeName &&
+                /^(data-fx-|data-nc-)/.test(mm.attributeName)) continue;
             var target0 = mm.target;
             var node0 = target0 && target0.nodeType === 1 ? target0 :
               (target0 && target0.parentElement ? target0.parentElement : null);
@@ -3561,6 +4391,9 @@
             }
           }
         } catch (eMut) { globalInvalidate = true; }
+        if (modalOpened) {
+          self._settleScrollImmediate('modal');
+        }
         // Immediate affected-block invalidation: stale percentages/labels
         // must not remain in an active raster layer; the live DOM shows the
         // new content until the affected snapshot is rebuilt.
@@ -3589,9 +4422,18 @@
           self._scrollStyleCache = new WeakMap();
           self._scrollBuiltTop = null;
           self._scrollSourceTop = null;
-          if (contentChanged) self._invalidateScrollCache();
-          self._scrollBlocksDirty = true;
-          self._buildScrollBlocks();
+          if (contentChanged) {
+            self._invalidateScrollCache();
+            self._scrollBlocksDirty = true;
+            self._buildScrollBlocks();
+          } else if (affected.length) {
+            for (var ari = 0; ari < affected.length; ari++) {
+              self._fxReindexSubtree(affected[ari]);
+            }
+          } else {
+            self._scrollBlocksDirty = true;
+            self._buildScrollBlocks();
+          }
           self._scrollSourceDirty = true;
           self._updateScrollSource(true);
           self._scheduleScrollPrewarm((affected.length || structural) ? 30 : 80);
@@ -3662,6 +4504,47 @@
         }
       }
     } catch (eScheme) {}
+    this._fxBlurHandler = function () {
+      if (self.vendor.scrollHost) self._settleScrollImmediate('blur');
+    };
+    window.addEventListener('blur', this._fxBlurHandler);
+    this._fxSelectionHandler = function () {
+      if (!self.vendor.scrollHost) return;
+      var sels = null;
+      try { sels = window.getSelection ? window.getSelection() : null; } catch (eSel0) {}
+      if (!sels || sels.isCollapsed) return;
+      if (self._scrollOverlayVisible ||
+          (self._scrollMaskedEls && self._scrollMaskedEls.length)) {
+        self._settleScrollImmediate('selection');
+      }
+    };
+    document.addEventListener('selectionchange', this._fxSelectionHandler);
+    if (typeof MutationObserver === 'function' && document.body) {
+      this._scrollBodyMo = new MutationObserver(function (muts) {
+        if (!self.vendor.scrollHost) return;
+        for (var bi0 = 0; bi0 < (muts ? muts.length : 0); bi0++) {
+          var mm0 = muts[bi0];
+          if (!mm0 || mm0.type !== 'childList' || !mm0.addedNodes) continue;
+          for (var bi1 = 0; bi1 < mm0.addedNodes.length; bi1++) {
+            var ad = mm0.addedNodes[bi1];
+            if (!ad || ad.nodeType !== 1) continue;
+            try {
+              if ((ad.matches && ad.matches(
+                  '.modal-backdrop,.palette-root,.model-task-drawer,.shop-modal,' +
+                  '.model-connection-modal,.speech-fullscreen,[role="dialog"]')) ||
+                  (ad.querySelector && ad.querySelector(
+                  '.modal-backdrop,.palette-root,.model-task-drawer,.shop-modal,' +
+                  '.model-connection-modal,.speech-fullscreen,[role="dialog"]'))) {
+                self._settleScrollImmediate('modal');
+                return;
+              }
+            } catch (eMod) {}
+          }
+        }
+      });
+      try { this._scrollBodyMo.observe(document.body, { childList: true }); }
+      catch (eBodyMo) { this._scrollBodyMo = null; }
+    }
     this._updateScrollSource(true);
     this._scheduleScrollPrewarm(0);
   };
@@ -3700,6 +4583,18 @@
     }
     this._scrollSchemeQuery = null;
     this._scrollSchemeHandler = null;
+    if (this._fxBlurHandler) {
+      window.removeEventListener('blur', this._fxBlurHandler);
+      this._fxBlurHandler = null;
+    }
+    if (this._fxSelectionHandler) {
+      document.removeEventListener('selectionchange', this._fxSelectionHandler);
+      this._fxSelectionHandler = null;
+    }
+    if (this._scrollBodyMo) {
+      try { this._scrollBodyMo.disconnect(); } catch (eBodyD) {}
+      this._scrollBodyMo = null;
+    }
     this._scrollBlocksDirty = true;
     if (this.vendor.scrollObserver) {
       try { this.vendor.scrollObserver.disconnect(); } catch (e) {}
@@ -3730,7 +4625,14 @@
     if (this.root && this.root.removeAttribute) {
       this.root.removeAttribute('data-scroll-effect');
     }
-    this._scrollEffectRect = null;
+    this._fxZoneRects = null;
+    this._fxFrame = null;
+    this._fxPreparedFrame = null;
+    this._fxSettleStart = 0;
+    this._fxLastScrollTop = null;
+    this._fxClearRuns();
+    this._fxTargets = [];
+    this._fxIndex = new Map();
     this.vendor.scrollEpoch = (this.vendor.scrollEpoch || 0) + 1;
     if (this.vendor.scrollEngine) {
       try { this.vendor.scrollEngine.destroy(); } catch (e2) {}
@@ -3748,10 +4650,12 @@
       this.vendor.scrollSource.height = 0;
       this.vendor.scrollSource = null;
     }
-    if (this._scrollCache && this._scrollCache.clear) this._scrollCache.clear();
+    this._fxClearHeavyCache();
+    this._scrollCache = new Map();
     this._scrollCachePixels = 0;
     this._scrollSnapshotEls = typeof WeakSet === 'function' ? new WeakSet() : null;
     this._scrollSnapshotFailed = typeof WeakSet === 'function' ? new WeakSet() : null;
+    this._fxFailures = typeof WeakMap === 'function' ? new WeakMap() : null;
     this._scrollBlockGen = typeof WeakMap === 'function' ? new WeakMap() : null;
     this._scrollCaptureSeq = (this._scrollCaptureSeq || 0) + 1;
     this._scrollCapturing = false;
@@ -3787,11 +4691,25 @@
     var out = this.vendor.scrollOutput;
     this._scrollOverlayVisible = false;
     this._clearScrollMasks();
+    this._fxPreparedFrame = null;
     if (this.root && this.root.removeAttribute) {
       this.root.removeAttribute('data-scroll-effect');
     }
     if (!out) return;
     out.style.visibility = 'hidden';
+  };
+
+  Scene.prototype._fxFinishScrollSettle = function () {
+    if (!this.vendor.scrollHost) return;
+    this._scrollSettling = true;
+    this._fxSettleStart = 0;
+    if (this._scrollSettleTimer) { clearTimeout(this._scrollSettleTimer); this._scrollSettleTimer = 0; }
+    if (this._scrollHideTimer) { clearTimeout(this._scrollHideTimer); this._scrollHideTimer = 0; }
+    // Output and masks leave together only once rows are assembled.
+    this._hideScrollOverlay();
+    if (this.vendor.scrollEngine && this.vendor.scrollEngine.poke) {
+      try { this.vendor.scrollEngine.poke(); } catch (e) {}
+    }
   };
 
   Scene.prototype._settleScrollNow = function () {
@@ -3800,32 +4718,42 @@
     if (!scroller) return;
     var settleTop = scroller.scrollTop || 0;
     this._scrollSettling = true;
+    this._fxSettleStart = nowMs();
+    this._fxSettleDur = 220;
     if (this._scrollSettleTimer) { clearTimeout(this._scrollSettleTimer); this._scrollSettleTimer = 0; }
-    if (this._scrollHideTimer) { clearTimeout(this._scrollHideTimer); this._scrollHideTimer = 0; }
+    if (!this._scrollHideTimer) {
+      var nowS = nowMs();
+      var deadline = (this._scrollLastInputAt || nowS) + 500;
+      var remain = Math.max(0, deadline - nowS);
+      this._scrollHideTimer = setTimeout(function () {
+        self._scrollHideTimer = 0;
+        if (!self.vendor.scrollHost || !self._scrollSettling) return;
+        if ((self.vendor.scrollHost.scrollTop || 0) !== settleTop) return;
+        self._fxFinishScrollSettle();
+      }, remain);
+    }
     this._scrollSourceDirty = true;
     this._updateScrollSource(true);
     if (this.vendor.scrollEngine && this.vendor.scrollEngine.poke) {
       try { this.vendor.scrollEngine.poke(); } catch (e) {}
     }
-    // Clean hand-off: rows settle to the assembled state with the original
-    // physics (~340ms), then the native DOM is revealed alone. A new scroll
-    // before then cancels this timer synchronously in _onScroll.
     this._scheduleScrollPrewarm(0);
-    this._scrollHideTimer = setTimeout(function () {
-      self._scrollHideTimer = 0;
-      if (!self.vendor.scrollHost || !self._scrollSettling) return;
-      if ((self.vendor.scrollHost.scrollTop || 0) !== settleTop) return;
-      self._updateScrollSource(true);
-      self._hideScrollOverlay();
-    }, 560);
   };
 
   Scene.prototype._settleScrollImmediate = function (reason) {
-    if (!this.vendor.scrollHost) return;
+    if (!this.vendor.scrollHost) {
+      this._clearScrollMasks();
+      this._fxPreparedFrame = null;
+      return;
+    }
     this._scrollSettling = true;
+    this._fxSettleStart = 0;
     if (this._scrollSettleTimer) { clearTimeout(this._scrollSettleTimer); this._scrollSettleTimer = 0; }
     if (this._scrollHideTimer) { clearTimeout(this._scrollHideTimer); this._scrollHideTimer = 0; }
+    this._fxLastScrollTop = Number(this.vendor.scrollHost.scrollTop) || 0;
+    this._fxPreparedFrame = null;
     this._hideScrollOverlay();
+    this._fxClearSourceCanvas();
     if (this.vendor.scrollEngine && this.vendor.scrollEngine.poke) {
       try { this.vendor.scrollEngine.poke(); } catch (e) {}
     }
@@ -3910,22 +4838,28 @@
     var scroller = this.vendor.scrollHost || this.scrollHost;
     if (!scroller || !this.vendor.scrollEngine) return;
     if (this._scrollContextLost) return;
+    var now = nowMs();
+    var topNow = Number(scroller.scrollTop) || 0;
     if (this._programmaticScrollResetMatches()) {
       // A synchronous/asynchronous scroll event caused by route scroll reset
       // or restore must not take ownership or cancel the new route's Decrypt
       // composition (the mask follows live geometry). Keep the frontier hidden.
-      // The matching reset event was consumed; shorten the fallback timer to
-      // one short handoff window (instead of 1.2s). A later user scroll still
-      // clears immediately by exact-target mismatch.
       this._shortenProgrammaticScrollReset();
       if (this._scrollRaf) { cancelAnimationFrame(this._scrollRaf); this._scrollRaf = 0; }
       if (this._scrollSettleTimer) { clearTimeout(this._scrollSettleTimer); this._scrollSettleTimer = 0; }
       if (this._scrollHideTimer) { clearTimeout(this._scrollHideTimer); this._scrollHideTimer = 0; }
       this._scrollSettling = true;
+      this._fxSettleStart = 0;
+      this._fxLastScrollTop = topNow;
       this._scrollSourceDirty = true;
       this._hideScrollOverlay();
       return;
     }
+    // Quiet/settle timing is based on the last actual scrollTop delta; a
+    // duplicate event without movement never extends the scattered state.
+    var lastTop = (this._fxLastScrollTop == null) ? topNow : this._fxLastScrollTop;
+    if (Math.abs(topNow - lastTop) < 0.001) return;
+    this._fxLastScrollTop = topNow;
     // Ownership: an active Decrypt composition cannot keep a stale fixed mask
     // over content the user is already scrolling. Scroll takes over at once:
     // all decrypt overlays/engines are cleaned synchronously (no simultaneous
@@ -3946,35 +4880,40 @@
       if (this._transitionOwner === 'decrypt') this._transitionOwner = null;
       this._scrollSourceDirty = true;
     }
-    // Cancel pending settle/hide/prewarm timers synchronously on any real
-    // scroll so a previously scheduled hand-off or html2canvas snapshot cannot
-    // overlap the active scroll.
+    // Cancel pending settle/hide/prewarm timers synchronously on a new delta
+    // so a scheduled hand-off or html2canvas snapshot cannot overlap motion.
     if (this._scrollSettleTimer) { clearTimeout(this._scrollSettleTimer); this._scrollSettleTimer = 0; }
     if (this._scrollHideTimer) { clearTimeout(this._scrollHideTimer); this._scrollHideTimer = 0; }
     this._cancelScrollPrewarm();
-    this._scrollLastInputAt = nowMs();
+    this._scrollLastInputAt = now;
     this._scrollSettling = false;
+    this._fxSettleStart = 0;
     this._showScrollOverlay();
     if (this.vendor.scrollEngine.poke) {
       try { this.vendor.scrollEngine.poke(); } catch (e) {}
     }
-    if (this._scrollRaf) return;
     var self = this;
-    this._scrollRaf = requestAnimationFrame(function () {
-      self._scrollRaf = 0;
+    if (!this._scrollRaf) {
+      this._scrollRaf = requestAnimationFrame(function () {
+        self._scrollRaf = 0;
+        if (!self.vendor.scrollHost || !self.vendor.scrollEngine) return;
+        self._ensureScrollBlocksForViewport();
+        self._scrollSourceDirty = true;
+      });
+    }
+    // 110-150ms quiet window, then targets ease to 1 over ~220ms; the hard
+    // cleanup deadline after the last actual input is 500ms.
+    this._scrollSettleTimer = setTimeout(function () {
+      self._scrollSettleTimer = 0;
       if (!self.vendor.scrollHost || !self.vendor.scrollEngine) return;
-      self._ensureScrollBlocksForViewport();
-      self._scrollSourceDirty = true;
-      if (self._scrollSettleTimer) clearTimeout(self._scrollSettleTimer);
-      if (self._scrollHideTimer) { clearTimeout(self._scrollHideTimer); self._scrollHideTimer = 0; }
-      // Keep the frontier alive through slow wheel pauses (previously 160ms
-      // hid the whole effect between notches); settle only after a genuinely
-      // quiet idle interval.
-      self._scrollSettleTimer = setTimeout(function () {
-        self._scrollSettleTimer = 0;
-        self._settleScrollNow();
-      }, 520);
-    });
+      self._settleScrollNow();
+    }, 130);
+    this._scrollHideTimer = setTimeout(function () {
+      self._scrollHideTimer = 0;
+      if (!self.vendor.scrollHost || !self._scrollSettling) return;
+      if ((self.vendor.scrollHost.scrollTop || 0) !== topNow) return;
+      self._fxFinishScrollSettle();
+    }, 500);
     if (this.vhs) this._wake();
   };
 
@@ -3984,6 +4923,8 @@
     this._stopRevealWatch();
     this._lastRevealSectionRoot = null;
     this._settleScrollImmediate('route');
+    this._fxClearRuns();
+    this._fxPreparedFrame = null;
     if (this._scrollHideTimer) { clearTimeout(this._scrollHideTimer); this._scrollHideTimer = 0; }
     this._scrollSourceTop = null;
     this._scrollBuiltTop = null;

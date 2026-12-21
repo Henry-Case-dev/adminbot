@@ -361,7 +361,8 @@ function pngRows(file) {
       /_prewarmScrollNext/.test(SCENE_SRC),
       'S01 Particle Scroll uses the real scroll viewport, prewarm cache and frontier rowTarget');
     const snapStart = vendor.indexOf('function snapshot(');
-    const snapBody = vendor.slice(snapStart, snapStart + 5000);
+    const snapEnd = vendor.indexOf('function drawSnapshotTo(');
+    const snapBody = vendor.slice(snapStart, snapEnd);
     assert.ok(snapBody.indexOf('onclone') >= 0 &&
       snapBody.indexOf('SENSITIVE_SELECTOR') >= 0 &&
       snapBody.indexOf('document.head.appendChild') < 0,

@@ -191,8 +191,15 @@ export interface ParticleScrollElements {
   /** Adminbot adapter: explicit local row progress (0 scattered .. 1 clean). */
   rowTarget?: (docRowY: number) => number;
   /** Adminbot adapter: synchronize the raster source with the current
-      scroll/layout before the frame uploads it (no async capture here). */
-  beforeFrame?: () => void;
+      scroll/layout before the frame uploads it (no async capture here).
+      May return a prepared frame identifier for onFrameConfirmed. */
+  beforeFrame?: () => unknown;
+  /** Adminbot adapter: called only after the frame layers were drawn.
+      `ok` is false on upload/context errors so the adapter restores native DOM. */
+  onFrameConfirmed?: (
+    frameId: unknown,
+    info: { ok: boolean; rowsAssembled?: boolean; reason?: string },
+  ) => void;
 }
 
 export interface ParticleScrollInstance {
@@ -279,16 +286,15 @@ void main () {
     // zero at both source-matched boundaries) and breaks up per document
     // cell/content shape; assembled coverage cross-fades smoothly with the
     // particle pass instead of snapping on a straight line.
-    vec2 c2 = floor(vec2(px.x, px.y) / uDensity) + vec2(0.0, uWinStart);
-    float d2 = hash(c2) * uStagger;
-    int row2 = int(clamp(c2.y - uWinStart, 0.0, uRowCount - 1.0));
-    float p2 = texelFetch(uRowTex, ivec2(row2, 0), 0).r;
+    vec2 c2 = cell;
+    float d2 = d;
+    float p2 = p;
     float rawP = 4.0 * p2 * (1.0 - p2);
     float h5 = hash(c2 + vec2(11.3, 4.7));
     float rawCell = clamp(rawP * (1.0 + 0.5 * h5), 0.0, 1.0);
     float disp = clamp((rawCell - d2) / max(1.0 - d2, 1e-3), 0.0, 1.0);
     float tShape = 1.0 - disp;
-    float solid = smoothstep(0.86, 0.995, tShape);
+    float solid = mix(0.18, 1.0, smoothstep(0.86, 0.995, tShape));
     outColor = vec4(tex.rgb, tex.a * solid * inBounds);
   } else {
     float vis = step(0.9995, t) * inBounds;
@@ -346,7 +352,7 @@ void main () {
     float rawCell = clamp(rawP * (1.0 + 0.5 * h5), 0.0, 1.0);
     float disp = clamp((rawCell - d) / max(1.0 - d, 1e-3), 0.0, 1.0);
     t = 1.0 - disp;
-    solid = smoothstep(0.86, 0.995, t);
+    solid = mix(0.18, 1.0, smoothstep(0.86, 0.995, t));
   }
   float e = 1.0 - pow(1.0 - t, 3.0);
   float vis = (1.0 - step(0.9995, t))
@@ -573,6 +579,11 @@ export function createParticleScroll(
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
   let rowProgress = new Float32Array(0);
   let rowWindow = new Float32Array(0);
+  // Adapter rowTarget mode: only the visible document row window (plus margin)
+  // is retained; progress follows absolute row numbers across window shifts.
+  let rowWinProgress = new Float32Array(0);
+  let rowWinStart = 0;
+  let rowWinDensity = 0;
   let rowsAnimating = false;
   let rowsAssembled = false;
 
@@ -637,21 +648,28 @@ export function createParticleScroll(
   syncCanvasSize();
   syncBgColor();
 
-  function uploadContent() {
-    if (!htmlInCanvas || !contentDirty) return;
-    contentDirty = false;
+  function uploadContent(): boolean {
+    if (!htmlInCanvas || !contentDirty) return true;
+    if (!gl || gl.isContextLost()) return false;
     introReady = true;
     syncBgColor();
-    gl!.bindTexture(gl!.TEXTURE_2D, contentTexture);
-    gl!.texImage2D(
-      gl!.TEXTURE_2D,
-      0,
-      gl!.RGBA,
-      gl!.RGBA,
-      gl!.UNSIGNED_BYTE,
-      source,
-    );
-    gl!.generateMipmap(gl!.TEXTURE_2D);
+    try {
+      gl.bindTexture(gl.TEXTURE_2D, contentTexture);
+      gl.texImage2D(
+        gl.TEXTURE_2D,
+        0,
+        gl.RGBA,
+        gl.RGBA,
+        gl.UNSIGNED_BYTE,
+        source,
+      );
+      gl.generateMipmap(gl.TEXTURE_2D);
+      contentDirty = false;
+      return true;
+    } catch {
+      contentDirty = true;
+      return false;
+    }
   }
 
   function rowTargetFor(docRowY: number) {
@@ -683,41 +701,115 @@ export function createParticleScroll(
     density: number,
     winStart: number,
     winLen: number,
+    scrollDelta: number,
   ) {
-    const docRows = Math.max(1, Math.ceil(metrics().scrollHeight / density));
-    if (rowProgress.length !== docRows) {
-      const next = new Float32Array(docRows);
-      for (let i = 0; i < docRows; i++) {
-        next[i] = rowTargetFor((i + 0.5) * density);
+    const explicitRowTarget = typeof elements.rowTarget === "function";
+    if (!explicitRowTarget) {
+      const docRows = Math.max(1, Math.ceil(metrics().scrollHeight / density));
+      if (rowProgress.length !== docRows) {
+        const next = new Float32Array(docRows);
+        for (let i = 0; i < docRows; i++) {
+          next[i] = rowTargetFor((i + 0.5) * density);
+        }
+        rowProgress = next;
       }
-      rowProgress = next;
+      if (rowWindow.length !== winLen) rowWindow = new Float32Array(winLen);
+      rowsAnimating = false;
+      let minP = 1;
+      const settle = Math.max(config.settle, 0.05);
+      for (let i = 0; i < docRows; i++) {
+        const target = rowTargetFor((i + 0.5) * density);
+        let p = rowProgress[i];
+        const inWin = i >= winStart - 4 && i < winStart + winLen + 4;
+        if (p !== target) {
+          if (reducedMotion || !inWin) {
+            p = target;
+          } else {
+            if (p < target) p = Math.min(p + dt / settle, target);
+            else p = Math.max(p - dt / (settle * 0.6), target);
+            if (p !== target) rowsAnimating = true;
+          }
+          rowProgress[i] = p;
+        }
+        if (inWin && p < minP) minP = p;
+      }
+      rowsAssembled = minP >= 0.9995;
+      rowWindow.fill(1);
+      const from = Math.min(Math.max(winStart, 0), docRows);
+      const to = Math.min(winStart + winLen, docRows);
+      if (to > from)
+        rowWindow.set(rowProgress.subarray(from, to), from - winStart);
+      gl!.bindTexture(gl!.TEXTURE_2D, rowTex);
+      gl!.texImage2D(
+        gl!.TEXTURE_2D,
+        0,
+        gl!.R32F,
+        winLen,
+        1,
+        0,
+        gl!.RED,
+        gl!.FLOAT,
+        rowWindow,
+      );
+      return;
+    }
+    // Explicit rowTarget window: retain only winStart..winStart+winLen with
+    // margin, map progress by absolute row number, and initialise incoming
+    // rows directly at their current target so a fast swipe cannot outrun
+    // the per-row physics. density changes rebuild the window completely.
+    const densityChanged = Math.abs(rowWinDensity - density) > 1e-4;
+    if (
+      densityChanged ||
+      rowWinStart !== winStart ||
+      rowWinProgress.length !== winLen
+    ) {
+      const next = new Float32Array(winLen);
+      next.fill(-1);
+      if (!densityChanged && rowWinProgress.length > 0) {
+        const fromAbs = Math.max(winStart, rowWinStart);
+        const toAbs = Math.min(
+          winStart + winLen,
+          rowWinStart + rowWinProgress.length,
+        );
+        for (let abs = fromAbs; abs < toAbs; abs++) {
+          next[abs - winStart] = rowWinProgress[abs - rowWinStart];
+        }
+      }
+      rowWinProgress = next;
+      rowWinStart = winStart;
+      rowWinDensity = density;
     }
     if (rowWindow.length !== winLen) rowWindow = new Float32Array(winLen);
     rowsAnimating = false;
     let minP = 1;
     const settle = Math.max(config.settle, 0.05);
-    for (let i = 0; i < docRows; i++) {
-      const target = rowTargetFor((i + 0.5) * density);
-      let p = rowProgress[i];
-      const inWin = i >= winStart - 4 && i < winStart + winLen + 4;
-      if (p !== target) {
-        if (reducedMotion || !inWin) {
+    const speed = Math.abs(scrollDelta) / Math.max(dt, 1e-3);
+    const catchScale = 1 + Math.min(speed / 900, 3);
+    const activeSettle = Math.min(settle, 0.22);
+    const upTime = Math.max(0.02, activeSettle / catchScale);
+    const downTime = Math.max(0.02, (activeSettle * 0.6) / catchScale);
+    for (let i = 0; i < winLen; i++) {
+      const absRow = winStart + i;
+      const target = rowTargetFor((absRow + 0.5) * density);
+      let p = rowWinProgress[i];
+      if (!(p >= 0)) {
+        p = target;
+      } else if (p !== target) {
+        if (reducedMotion) {
           p = target;
+        } else if (p < target) {
+          p = Math.min(p + dt / upTime, target);
         } else {
-          if (p < target) p = Math.min(p + dt / settle, target);
-          else p = Math.max(p - dt / (settle * 0.6), target);
-          if (p !== target) rowsAnimating = true;
+          p = Math.max(p - dt / downTime, target);
         }
-        rowProgress[i] = p;
+        if (p !== target) rowsAnimating = true;
       }
-      if (inWin && p < minP) minP = p;
+      rowWinProgress[i] = p;
+      if (p < minP) minP = p;
     }
     rowsAssembled = minP >= 0.9995;
     rowWindow.fill(1);
-    const from = Math.min(Math.max(winStart, 0), docRows);
-    const to = Math.min(winStart + winLen, docRows);
-    if (to > from)
-      rowWindow.set(rowProgress.subarray(from, to), from - winStart);
+    rowWindow.set(rowWinProgress, 0);
     gl!.bindTexture(gl!.TEXTURE_2D, rowTex);
     gl!.texImage2D(
       gl!.TEXTURE_2D,
@@ -732,11 +824,40 @@ export function createParticleScroll(
     );
   }
 
-  function render(dt: number) {
+  function confirmFrame(
+    frameId: unknown,
+    ok: boolean,
+    rows: boolean,
+    reason?: string,
+  ) {
+    if (typeof elements.onFrameConfirmed !== "function") return;
+    try {
+      elements.onFrameConfirmed(frameId, {
+        ok,
+        rowsAssembled: rows,
+        reason,
+      });
+    } catch {}
+  }
+
+  function render(dt: number, scrollDelta = 0) {
+    let preparedFrame: unknown;
     if (typeof elements.beforeFrame === "function") {
-      try { elements.beforeFrame(); } catch {}
+      try {
+        preparedFrame = elements.beforeFrame();
+      } catch {
+        confirmFrame(preparedFrame, false, false, "prepare");
+        return;
+      }
     }
-    uploadContent();
+    if (!gl || gl.isContextLost()) {
+      confirmFrame(preparedFrame, false, false, "context");
+      return;
+    }
+    if (!uploadContent()) {
+      confirmFrame(preparedFrame, false, false, "upload");
+      return;
+    }
     const w = Math.max(output.clientWidth, 1);
     const h = Math.max(output.clientHeight, 1);
     const dpr = output.width / w;
@@ -746,70 +867,90 @@ export function createParticleScroll(
     );
     const scrollTop = metrics().scrollTop;
     const gridX = Math.ceil(w / density);
-    const winStart = Math.floor(scrollTop / density);
-    const winLen = Math.ceil(h / density) + 2;
+    const explicitRowTarget = typeof elements.rowTarget === "function";
+    let winStart: number;
+    let winLen: number;
+    if (explicitRowTarget) {
+      // Source/window margin covers the lag and particle fallout around the
+      // visible rows so fast movement never reads past the prepared rows.
+      const baseStart = Math.floor(scrollTop / density);
+      const marginRows = Math.max(
+        4,
+        Math.ceil((Math.max(0, config.lagLimit) + 12) / density) + 2,
+      );
+      winStart = Math.max(0, baseStart - marginRows);
+      winLen =
+        Math.ceil(h / density) + (baseStart - winStart) + marginRows + 2;
+    } else {
+      winStart = Math.floor(scrollTop / density);
+      winLen = Math.ceil(h / density) + 2;
+    }
     const stagger = Math.min(Math.max(config.stagger, 0), 0.95);
-    updateRows(dt, density, winStart, winLen);
+    updateRows(dt, density, winStart, winLen, scrollDelta);
 
-    gl!.bindFramebuffer(gl!.FRAMEBUFFER, null);
-    gl!.viewport(0, 0, output.width, output.height);
-    gl!.activeTexture(gl!.TEXTURE1);
-    gl!.bindTexture(gl!.TEXTURE_2D, rowTex);
-    gl!.activeTexture(gl!.TEXTURE0);
-    gl!.bindTexture(gl!.TEXTURE_2D, contentTexture);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    gl.viewport(0, 0, output.width, output.height);
+    gl.activeTexture(gl.TEXTURE1);
+    gl.bindTexture(gl.TEXTURE_2D, rowTex);
+    gl.activeTexture(gl.TEXTURE0);
+    gl.bindTexture(gl.TEXTURE_2D, contentTexture);
 
-    gl!.disable(gl!.BLEND);
-    gl!.useProgram(base.program);
-    gl!.bindVertexArray(quadVao);
-    gl!.uniform1i(base.uniforms.uContent, 0);
-    gl!.uniform1i(base.uniforms.uRowTex, 1);
-    gl!.uniform2f(base.uniforms.uRes, w, h);
-    gl!.uniform1f(base.uniforms.uDensity, density);
-    gl!.uniform1f(base.uniforms.uRowCount, winLen);
-    gl!.uniform1f(base.uniforms.uStagger, stagger);
-    gl!.uniform1f(base.uniforms.uMaxX, contentMaxX);
-    gl!.uniform1f(base.uniforms.uCover, (nativeHtml || elements.coverAlpha) ? 1 : 0);
-    gl!.uniform1f(base.uniforms.uAlphaMask, elements.coverAlpha ? 1 : 0);
-    gl!.uniform1f(base.uniforms.uScroll, scrollTop);
-    gl!.uniform1f(base.uniforms.uWinStart, winStart);
-    gl!.uniform3f(base.uniforms.uBg, bg[0], bg[1], bg[2]);
-    gl!.drawArrays(gl!.TRIANGLE_STRIP, 0, 4);
+    gl.disable(gl.BLEND);
+    gl.useProgram(base.program);
+    gl.bindVertexArray(quadVao);
+    gl.uniform1i(base.uniforms.uContent, 0);
+    gl.uniform1i(base.uniforms.uRowTex, 1);
+    gl.uniform2f(base.uniforms.uRes, w, h);
+    gl.uniform1f(base.uniforms.uDensity, density);
+    gl.uniform1f(base.uniforms.uRowCount, winLen);
+    gl.uniform1f(base.uniforms.uStagger, stagger);
+    gl.uniform1f(base.uniforms.uMaxX, contentMaxX);
+    gl.uniform1f(base.uniforms.uCover, (nativeHtml || elements.coverAlpha) ? 1 : 0);
+    gl.uniform1f(base.uniforms.uAlphaMask, elements.coverAlpha ? 1 : 0);
+    gl.uniform1f(base.uniforms.uScroll, scrollTop);
+    gl.uniform1f(base.uniforms.uWinStart, winStart);
+    gl.uniform3f(base.uniforms.uBg, bg[0], bg[1], bg[2]);
+    gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
 
-    if (!htmlInCanvas || rowsAssembled) return;
-    gl!.enable(gl!.BLEND);
-    gl!.blendFuncSeparate(
-      gl!.SRC_ALPHA,
-      gl!.ONE_MINUS_SRC_ALPHA,
-      gl!.ONE,
-      gl!.ONE_MINUS_SRC_ALPHA,
+    if (!htmlInCanvas || rowsAssembled) {
+      confirmFrame(preparedFrame, true, rowsAssembled);
+      return;
+    }
+    gl.enable(gl.BLEND);
+    gl.blendFuncSeparate(
+      gl.SRC_ALPHA,
+      gl.ONE_MINUS_SRC_ALPHA,
+      gl.ONE,
+      gl.ONE_MINUS_SRC_ALPHA,
     );
-    gl!.useProgram(points.program);
-    gl!.bindVertexArray(pointVao);
-    gl!.uniform1i(points.uniforms.uRowTex, 1);
-    gl!.uniform2f(points.uniforms.uRes, w, h);
-    gl!.uniform2f(points.uniforms.uGrid, gridX, winLen);
-    gl!.uniform1f(points.uniforms.uDensity, density);
-    gl!.uniform1f(points.uniforms.uStagger, stagger);
-    gl!.uniform1f(points.uniforms.uSpread, Math.max(config.spread, 0));
-    gl!.uniform1f(
+    gl.useProgram(points.program);
+    gl.bindVertexArray(pointVao);
+    gl.uniform1i(points.uniforms.uRowTex, 1);
+    gl.uniform2f(points.uniforms.uRes, w, h);
+    gl.uniform2f(points.uniforms.uGrid, gridX, winLen);
+    gl.uniform1f(points.uniforms.uDensity, density);
+    gl.uniform1f(points.uniforms.uStagger, stagger);
+    gl.uniform1f(points.uniforms.uSpread, Math.max(config.spread, 0));
+    gl.uniform1f(
       points.uniforms.uGravity,
       Math.min(Math.max(config.gravity, -1), 1),
     );
-    gl!.uniform1f(points.uniforms.uDrift, Math.max(config.drift, 0));
-    gl!.uniform1f(points.uniforms.uSwirl, Math.max(config.swirl, 0));
-    gl!.uniform1f(points.uniforms.uTime, time);
-    gl!.uniform1f(points.uniforms.uFade, Math.min(Math.max(config.fade, 0), 1));
-    gl!.uniform1f(points.uniforms.uSize, Math.max(config.size, 0.5));
-    gl!.uniform1f(points.uniforms.uDpr, dpr);
-    gl!.uniform1f(points.uniforms.uMaxX, contentMaxX);
-    gl!.uniform1i(points.uniforms.uContent, 0);
-    gl!.uniform1f(points.uniforms.uLag, lag);
-    gl!.uniform1f(points.uniforms.uAlphaMask, elements.coverAlpha ? 1 : 0);
-    gl!.uniform1f(points.uniforms.uScroll, scrollTop);
-    gl!.uniform1f(points.uniforms.uWinStart, winStart);
-    gl!.drawArrays(gl!.POINTS, 0, gridX * winLen);
-    gl!.bindVertexArray(quadVao);
-    gl!.disable(gl!.BLEND);
+    gl.uniform1f(points.uniforms.uDrift, Math.max(config.drift, 0));
+    gl.uniform1f(points.uniforms.uSwirl, Math.max(config.swirl, 0));
+    gl.uniform1f(points.uniforms.uTime, time);
+    gl.uniform1f(points.uniforms.uFade, Math.min(Math.max(config.fade, 0), 1));
+    gl.uniform1f(points.uniforms.uSize, Math.max(config.size, 0.5));
+    gl.uniform1f(points.uniforms.uDpr, dpr);
+    gl.uniform1f(points.uniforms.uMaxX, contentMaxX);
+    gl.uniform1i(points.uniforms.uContent, 0);
+    gl.uniform1f(points.uniforms.uLag, lag);
+    gl.uniform1f(points.uniforms.uAlphaMask, elements.coverAlpha ? 1 : 0);
+    gl.uniform1f(points.uniforms.uScroll, scrollTop);
+    gl.uniform1f(points.uniforms.uWinStart, winStart);
+    gl.drawArrays(gl.POINTS, 0, gridX * winLen);
+    gl.bindVertexArray(quadVao);
+    gl.disable(gl.BLEND);
+    confirmFrame(preparedFrame, true, false);
   }
 
   let raf = 0;
@@ -842,7 +983,8 @@ export function createParticleScroll(
     lastTime = now;
     time += delta;
     const scrollTop = metrics().scrollTop;
-    lag += scrollTop - lastScrollTop;
+    const scrollDelta = scrollTop - lastScrollTop;
+    lag += scrollDelta;
     lastScrollTop = scrollTop;
     lag *= Math.exp(-delta / 0.22);
     const lagLimit = Math.max(0, config.lagLimit);
@@ -862,7 +1004,7 @@ export function createParticleScroll(
         : 1 - Math.exp(-delta / Math.max(tau, 1e-4));
     scrollSmooth += (scrollTop - scrollSmooth) * k;
     if (Math.abs(scrollTop - scrollSmooth) < 0.5) scrollSmooth = scrollTop;
-    render(delta);
+    render(delta, scrollDelta);
     if (
       !contentDirty &&
       scrollSmooth === scrollTop &&

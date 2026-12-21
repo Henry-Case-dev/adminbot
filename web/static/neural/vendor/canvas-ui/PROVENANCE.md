@@ -62,24 +62,51 @@ npx --no-install esbuild web/static/neural/vendor/canvas-ui/src/index.ts \
 
 Output: `web/static/neural/vendor/canvas-ui.js` (IIFE, global `CanvasUI`).
 
+## R05B-SCROLL adapter patch (release 2.58.375 lineage)
+
+- `src/ParticleScrollVanilla.ts`: `rowTarget` mode now keeps only the visible
+  document-row window (plus source margin for lag/fallout), maps progress by
+  absolute row number with incoming rows initialized at the current target,
+  speed-limits catch-up and rebuilds on density changes; the standard
+  no-`rowTarget` path is preserved unchanged. Base shader uses the already
+  computed document `cell`/`d`/`p` in the alpha-mask branch (no fractional
+  scroll remainder loss), both passes keep an 18% reference-shape floor
+  (`mix(0.18, 1.0, smoothstep(0.86, 0.995, ...))`), and render invokes the
+  optional `onFrameConfirmed(frameId, info)` adapter callback only after the
+  frame layers were drawn (with explicit upload/context error reports).
+- `web/static/neural/neural-scene.js`: R05B adds two-zone edge geometry
+  (`scrollZones/scrollStrength/touchesZone`), spatial final-target index
+  (`indexTextParts`, 128px segments), separate `_fxRuns` fast transparent
+  raster WeakMap + LRU, observed Range line rects in Canvas2D fast capture,
+  `scrollParts` content-only snapshots, confirmed masks with epoch/generation
+  checks, limited heavy-capture retry, and settle quiet/ease/hard deadlines
+  (130ms / 220ms / 500ms). No secrets or private text enter raster/diagnostics.
+- Rebuilt from `src/index.ts` with the documented reproducible esbuild command.
+- Built `web/static/neural/vendor/canvas-ui.js` SHA-256:
+  `dfb69b3dddacdb11d62fad66247c799414326b58c1156321cdbd1627ac6029bc` (repeat from clean `src/`: byte-identical `dfb69b3dddacdb11d62fad66247c799414326b58c1156321cdbd1627ac6029bc`).
+
 ## Data/geometry inputs at runtime
 
 - **VHS:** `neural-scene.js::_collectVhsGeometry` + `_drawVhsSignal` supply a
   low-resolution safe raster built from live viewport geometry of neutral
   panels/frames/headings/brain window and thread-like hatching. No DOM text,
   sensitive fields, logs, dialogs or full-page snapshot enters the shader.
-- **Particle Scroll:** real `main.scroll-area` scroller metrics + viewport-fixed
-  frontier; each visible/long-section block gets a bounded local **html2canvas
-  safe content snapshot via `NeuralVendor.snapshot`** (real DOM text/card/table
-  raster, per-block only, never a full-page/root capture; sensitive inputs,
-  secret/price fields, private logs/prompts/errors, dialogs and live inner
-  canvases are transparent/native holes). Until that async snapshot arrives a
-  lightweight live-DOM text-shape fallback paints real surfaces and actual
-  wrapped text glyphs, never synthetic skeleton bars. Prewarm runs only while
-  the scroller is settled (never inside the scroll handler/rAF); every cache
-  insert path enforces <=14 blocks and <=3,600,000 px. Memory lists, table/form
-  blocks and graph cards (card frame/header/text) participate; inner graph
-  canvases stay native.
+- **Particle Scroll (R05B):** real `main.scroll-area` scroller metrics with
+  two edge zones (`scrollZones/scrollStrength/touchesZone`) driven by explicit
+  `rowTarget`; final targets (labels, icons, real lines/control outlines) are
+  indexed in 128px document segments (`indexTextParts`, `_fxIndex`). Each
+  target gets a synchronous lightweight transparent Canvas2D raster built from
+  measured `Range.getClientRects` lines and computed border/control geometry
+  (`_fxRuns` WeakMap + LRU) and a bounded heavy **html2canvas `scrollParts`
+  content-only snapshot** via `NeuralVendor.snapshot` (per-target, never a
+  full-page/root capture; sensitive inputs, secret/price fields, private
+  logs/prompts/errors, dialogs and live inner canvases are transparent/native
+  holes). Native DOM glyph/line masks are applied only after the engine's
+  `onFrameConfirmed` callback and checked against epoch/generation. Prewarm
+  heavy snapshots runs only while the scroller is settled; every cache insert
+  path enforces the shared 3,600,000 px cap (heavy <=14 blocks). Memory lists,
+  table/form rows/cells and graph cards participate; inner graph canvases stay
+  native.
 - **Decrypt Reveal:** local semantic card/section/panel/table/form/service
   blocks composed with one shared clock/duration; tall tables/forms are
   accepted as visible-portion targets (viewport-clipped, no whole-block skip);

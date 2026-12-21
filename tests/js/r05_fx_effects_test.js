@@ -65,26 +65,26 @@ assert.ok(buildBlock.indexOf('if (!this._scrollBlocksDirty && (this._scrollBlock
 const candStart = SCENE.indexOf('Scene.prototype._scrollCandidateBlocksForPrewarm = function');
 const candEnd = SCENE.indexOf('Scene.prototype._cancelScrollPrewarm = function');
 const cand = SCENE.slice(candStart, candEnd);
-assert.ok(cand.indexOf('bandTop = sr.top + sr.height * this._scrollPoint()') >= 0 &&
-  cand.indexOf('bandBottom = bandTop + this._scrollBandHeight()') >= 0 &&
-  cand.indexOf('r.bottom < bandTop ? bandTop - r.bottom') >= 0 &&
-  cand.indexOf('r.top > bandBottom ? r.top - bandBottom : 0') >= 0 &&
-  cand.indexOf('edgeDist * 4 + centerDist') >= 0 &&
+assert.ok(cand.indexOf('fxCoreZoneRects') >= 0 &&
+  cand.indexOf('dTop') >= 0 && cand.indexOf('dBottom') >= 0 &&
+  cand.indexOf('inTop') >= 0 && cand.indexOf('inBottom') >= 0 &&
+  cand.indexOf('directional') >= 0 &&
   cand.indexOf('sr.top - ch * 1.7') >= 0 && cand.indexOf('sr.bottom + ch * 1.7') >= 0,
-  'FX-01 prewarm prioritizes nearest lines around the band in both directions');
+  'R05B prewarm prioritizes current two-zone intersections then next lines in movement direction');
 const evictStart = SCENE.indexOf('Scene.prototype._scrollCacheLayout = function');
 const evictEnd = SCENE.indexOf('Scene.prototype._scrollCacheStore = function');
 const evictSrc = SCENE.slice(evictStart, evictEnd);
 assert.ok(evictStart >= 0 && evictEnd > evictStart &&
   evictSrc.indexOf('inBand') >= 0 && evictSrc.indexOf('b.dist - a.dist') >= 0 &&
   SCENE.indexOf('cdist > evictable[0].dist') >= 0 &&
-  SCENE.indexOf('Rejected by the cache cap') >= 0,
+  SCENE.indexOf('Rejected by the heavy cache cap') >= 0,
   'FX-01 cache cap evicts farthest rows first and never evicts the active band for a farther candidate');
 assert.ok(SCENE.indexOf('this._scheduleScrollPrewarm(0);') >= 0 &&
-  /_scrollHideTimer = setTimeout\(function \(\) \{[\s\S]{0,500}\}, 560\);/.test(SCENE) &&
+  /_scrollSettleTimer = setTimeout\(function \(\) \{[\s\S]{0,200}\}, 130\)/.test(SCENE) &&
+  /_scrollHideTimer = setTimeout\(function \(\) \{[\s\S]{0,500}\}, 500\)/.test(SCENE) &&
   SCENE.indexOf('if (this._scrollSettling === false) return;') >= 0 &&
   SCENE.indexOf('_scheduleScrollPrewarm(8)') >= 0,
-  'FX-01 immediate start/settle handoff; prewarm still avoids active scroll frames');
+  'R05B quiet 130ms/hard 500ms settle handoff; prewarm still avoids active scroll frames');
 assert.ok(SCENE.indexOf('Scene.prototype._scheduleScrollStyleInvalidation = function') >= 0 &&
   SCENE.indexOf("document.fonts.addEventListener('loadingdone'") >= 0 &&
   SCENE.indexOf("document.fonts.ready") >= 0 &&
@@ -104,12 +104,14 @@ assert.ok(SCENE.indexOf('selRange.intersectsNode(el)') >= 0 &&
   SCENE.indexOf('window.getSelection()') >= 0 &&
   SCENE.indexOf('var drawn = [];') >= 0 &&
   SCENE.indexOf('var drawnOk = false;') >= 0 &&
-  SCENE.indexOf('for (var mi = 0; mi < drawn.length; mi++)') >= 0 &&
-  SCENE.indexOf('if (drawnOk) drawn.push(op.el);') >= 0 &&
-  /if \(!ctx\) \{\s*\/\/ No raster replacement possible: immediately return the live DOM\.\s*this\._clearScrollMasks\(\)/.test(SCENE),
-  'FX-01 selected text/secret/controls stay native; only actually drawn snapshots mask the same frame; ctx failure restores DOM immediately');
+  SCENE.indexOf('if (drawnOk) drawn.push(op);') >= 0 &&
+  SCENE.indexOf('_fxConfirmScrollFrame') >= 0 &&
+  SCENE.indexOf('if (!ctx) {') >= 0 &&
+  SCENE.indexOf('this._clearScrollMasks();') >= 0 &&
+  SCENE.indexOf('this._hideScrollOverlay();') >= 0,
+  'R05B selected text/secret/controls stay native; masks only after drawn frame confirmation; ctx failure restores DOM');
 assert.ok(/size: 2\.0/.test(SCENE) && /fade: 1\.0/.test(SCENE) &&
-  /settle: 0\.5/.test(SCENE) && /lagLimit: 48/.test(SCENE) &&
+  /settle: 0\.5/.test(SCENE) && /lagLimit: 12/.test(SCENE) &&
   /spread: 26/.test(SCENE) && /stagger: 0\.22/.test(SCENE),
   'FX-01 tuned original Canvas UI options preserve anchored scatter/lag mechanics');
 assert.ok(SCENE.indexOf("this.root.setAttribute('data-scroll-effect', '1')") >= 0 &&
@@ -129,10 +131,11 @@ assert.ok(SCROLL_SRC.indexOf('uniform float uAlphaMask') >= 0 &&
   const { Scene } = loadScene();
   const s = new Scene({});
   s.vendor.scrollHost = {};
-  s._scrollPoint = () => 0.76;
-  s._scrollBandHeight = () => 160;
   s._scrollSnapshotEls = new WeakSet();
   s._scrollSnapshotFailed = new WeakSet();
+  s._fxFailures = new WeakMap();
+  s._fxFrame = { scrollTop: 0, z: Scene.scrollZones(800) };
+  s._fxScrollDir = 0;
   const mk = (name, top, bottom) => ({ isConnected: true, getBoundingClientRect: () => ({
     top, bottom, left: 0, right: 100, width: 100, height: bottom - top }) });
   const elBelowFar = mk('below-far', 1300, 1400);
@@ -142,15 +145,16 @@ assert.ok(SCROLL_SRC.indexOf('uniform float uAlphaMask') >= 0 &&
   s.vendor.scrollHost.getBoundingClientRect = () => ({
     top: 0, bottom: 800, left: 0, right: 1000, width: 1000, height: 800 });
   s._scrollBlocks = [
-    { el: elBelowFar }, { el: elAboveNear }, { el: elBand }, { el: elBelowNear }
+    { el: elBelowFar, kind: 'ink' }, { el: elAboveNear, kind: 'ink' },
+    { el: elBand, kind: 'ink' }, { el: elBelowNear, kind: 'ink' }
   ];
   const order = s._scrollCandidateBlocksForPrewarm().map((e) =>
     e.getBoundingClientRect().top);
-  assert.strictEqual(order[0], 660, 'FX-01 block intersecting the band is prepared first');
+  assert.strictEqual(order[0], 660, 'R05B block intersecting the lower edge zone is prepared first');
   assert.ok(order.indexOf(900) < order.indexOf(1300),
-    'FX-01 next upcoming line below band is prepared before distant blocks');
+    'R05B next upcoming line below zone is prepared before distant blocks');
   assert.ok(order.indexOf(500) < order.indexOf(1300),
-    'FX-01 block just above band is also prepared for reverse scroll');
+    'R05B block near the opposite zone is also prepared for reverse scroll');
 }
 
 // ── FX-02: real opaque scope menu + passive surface-only particles ───────
