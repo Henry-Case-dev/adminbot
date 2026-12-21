@@ -2,11 +2,11 @@
 The event loop scope for asynchronous fixtures will default to the fixture scope. Future versions of pytest-asyncio will default the loop scope for asynchronous fixtures to "function" scope. Set the default fixture loop scope explicitly in order to avoid unexpected behavior in the future. Valid fixture loop scopes are: "function", "class", "module", "package", "session". Set it to "fixture-scope" to keep the current behavior.
 
   warnings.warn(PytestDeprecationWarning(_DEFAULT_FIXTURE_LOOP_SCOPE_UNSET))
-F.F.FFF.FF.FF...FFF.FF...FFF..FF...FF.....FF.FF...FFFFFFFFFF.FFFFF..     [100%]
+F.F.FFF.FF.FF...FFF.FF...FFF..FF...FF.....FF.FF...FFFFFFFFFF.FFFFFF..    [100%]
 =================================== FAILURES ===================================
 ______ TestR05Renderer.test_no_generic_insufficient_headline_all_formats _______
 
-self = <tests.test_r05_fc_factcheck.TestR05Renderer object at 0x74731a3d0140>
+self = <tests.test_r05_fc_factcheck.TestR05Renderer object at 0x7d7c4b7ff800>
 
     def test_no_generic_insufficient_headline_all_formats(self):
         v = _checked("Проверка показала: часть сведений не подтверждена.",
@@ -25,7 +25,7 @@ E           Текст проверки.
 tests/test_r05_fc_factcheck.py:400: AssertionError
 ____ TestR05Renderer.test_part_bindings_keep_same_prefix_different_numbers _____
 
-self = <tests.test_r05_fc_factcheck.TestR05Renderer object at 0x747319230200>
+self = <tests.test_r05_fc_factcheck.TestR05Renderer object at 0x7d7c475b8710>
 
     def test_part_bindings_keep_same_prefix_different_numbers(self):
         prefix = ("Очень длинное начало утверждения, которое совпадает у "
@@ -50,7 +50,7 @@ E        +  and   '<b>Подтверждается частично</b>\n\nПо 
 tests/test_r05_fc_factcheck.py:430: AssertionError
 _________ TestR05Renderer.test_media_caveat_repeated_once_across_parts _________
 
-self = <tests.test_r05_fc_factcheck.TestR05Renderer object at 0x7473192308f0>
+self = <tests.test_r05_fc_factcheck.TestR05Renderer object at 0x7d7c475b8a70>
 
     def test_media_caveat_repeated_once_across_parts(self):
         parts = (
@@ -66,13 +66,13 @@ self = <tests.test_r05_fc_factcheck.TestR05Renderer object at 0x7473192308f0>
             fr.render_factcheck(_presentation(text=""), v).text)
 >       assert text.count("фото не прочитано") <= 1
 E       AssertionError: assert 2 <= 1
-E        +  where 2 = <built-in method count of str object at 0x3afac070>('фото не прочитано')
-E        +    where <built-in method count of str object at 0x3afac070> = 'Недостаточно данных для проверки\n\nПо утверждениям:\n• На фото расписание. — данных недостаточно (фото не прочитано) (проверяемой ссылки нет)\n• На фото номер поезда. — данных недостаточно (фото не прочитано) (проверяемой ссылки нет)'.count
+E        +  where 2 = <built-in method count of str object at 0x2668abb0>('фото не прочитано')
+E        +    where <built-in method count of str object at 0x2668abb0> = 'Недостаточно данных для проверки\n\nПо утверждениям:\n• На фото расписание. — данных недостаточно (фото не прочитано) (проверяемой ссылки нет)\n• На фото номер поезда. — данных недостаточно (фото не прочитано) (проверяемой ссылки нет)'.count
 
 tests/test_r05_fc_factcheck.py:461: AssertionError
 _ TestR05Extraction.test_boundaries_heading_paragraphs_and_non_claim_wrappers __
 
-self = <tests.test_r05_fc_factcheck.TestR05Extraction object at 0x747319230ce0>
+self = <tests.test_r05_fc_factcheck.TestR05Extraction object at 0x7d7c475b8dd0>
 
     def test_boundaries_heading_paragraphs_and_non_claim_wrappers(self):
         units = _units(KAMCHATKA_POST)
@@ -84,12 +84,12 @@ self = <tests.test_r05_fc_factcheck.TestR05Extraction object at 0x747319230ce0>
 >       assert not any("оправдали мать" in t.lower()
                        and "44-летн" in t.lower() for t in texts)
 E       assert not True
-E        +  where True = any(<generator object TestR05Extraction.test_boundaries_heading_paragraphs_and_non_claim_wrappers.<locals>.<genexpr> at 0x7473166036b0>)
+E        +  where True = any(<generator object TestR05Extraction.test_boundaries_heading_paragraphs_and_non_claim_wrappers.<locals>.<genexpr> at 0x7d7c43d03100>)
 
 tests/test_r05_fc_factcheck.py:475: AssertionError
 ___ TestR05Extraction.test_acquittal_deduplicated_accusation_stays_separate ____
 
-self = <tests.test_r05_fc_factcheck.TestR05Extraction object at 0x747319230fb0>
+self = <tests.test_r05_fc_factcheck.TestR05Extraction object at 0x7d7c475b9070>
 
     def test_acquittal_deduplicated_accusation_stays_separate(self):
         units = _units(KAMCHATKA_POST)
@@ -101,7 +101,7 @@ E        +  where 2 = len([ClaimUnit(claim_id='c1', text='😡 На Камчат
 tests/test_r05_fc_factcheck.py:489: AssertionError
 _ TestR05Extraction.test_semantic_dedupe_preserves_negation_subject_modality_date _
 
-self = <tests.test_r05_fc_factcheck.TestR05Extraction object at 0x74731922ef60>
+self = <tests.test_r05_fc_factcheck.TestR05Extraction object at 0x7d7c475d6090>
 
     def test_semantic_dedupe_preserves_negation_subject_modality_date(self):
         for text in (
@@ -122,7 +122,7 @@ E        +  where 2 = len((ClaimUnit(claim_id='c1', text='Присяжные о�
 tests/test_r05_fc_factcheck.py:528: AssertionError
 _ TestR05Extraction.test_heading_paragraph_dedupe_checks_subjects_objects_polarity _
 
-self = <tests.test_r05_fc_factcheck.TestR05Extraction object at 0x74731922e8d0>
+self = <tests.test_r05_fc_factcheck.TestR05Extraction object at 0x7d7c47e1e180>
 
     def test_heading_paragraph_dedupe_checks_subjects_objects_polarity(self):
         """Заголовок + абзац не обходят проверку субъекта/объекта/полярности."""
@@ -143,7 +143,7 @@ self = <tests.test_r05_fc_factcheck.TestR05Extraction object at 0x74731922e8d0>
 tests/test_r05_fc_factcheck.py:562:
 _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
 
-.0 = <tuple_iterator object at 0x747317851210>
+.0 = <tuple_iterator object at 0x7d7c45145210>
 
 >   assert all(len(u.source_fragments) == 1 for u in units)
                    ^^^^^^^^^^^^^^^^^^
@@ -152,7 +152,7 @@ E   AttributeError: 'ClaimUnit' object has no attribute 'source_fragments'
 tests/test_r05_fc_factcheck.py:562: AttributeError
 _____ TestR05Extraction.test_media_caption_is_available_and_not_unverified _____
 
-self = <tests.test_r05_fc_factcheck.TestR05Extraction object at 0x747319230e90>
+self = <tests.test_r05_fc_factcheck.TestR05Extraction object at 0x7d7c475b8f80>
 
     def test_media_caption_is_available_and_not_unverified(self):
         caption = "Присяжные оправдали женщину."
@@ -168,10 +168,10 @@ self = <tests.test_r05_fc_factcheck.TestR05Extraction object at 0x747319230e90>
 >       assert caption not in segments
 E       AssertionError: assert 'Присяжные оправдали женщину.' not in ('Текст с изображения 1 (OCR, не слова автора):\nНа фото документ.', 'Присяжные оправдали женщину.')
 
-tests/test_r05_fc_factcheck.py:593: AssertionError
+tests/test_r05_fc_factcheck.py:617: AssertionError
 _ TestR05Extraction.test_unified_media_unverified_covers_terminal_flags[media_unchecked] _
 
-self = <tests.test_r05_fc_factcheck.TestR05Extraction object at 0x747319230b00>
+self = <tests.test_r05_fc_factcheck.TestR05Extraction object at 0x7d7c475b8b60>
 flag = 'media_unchecked'
 
     @pytest.mark.parametrize("flag", [
@@ -192,13 +192,13 @@ flag = 'media_unchecked'
             setattr(media, flag, True)
 >       assert orch._media_unverified(publication) is True
 E       assert False is True
-E        +  where False = <function _media_unverified at 0x747319df34c0>(namespace(media=namespace(image_unchecked=False, vision_failed=False, image_not_analyzed=False, truncated=False), media_unchecked=True, album_incomplete=False))
-E        +    where <function _media_unverified at 0x747319df34c0> = orch._media_unverified
+E        +  where False = <function _media_unverified at 0x7d7c473ff420>(namespace(media=namespace(image_unchecked=False, vision_failed=False, image_not_analyzed=False, truncated=False), media_unchecked=True, album_incomplete=False))
+E        +    where <function _media_unverified at 0x7d7c473ff420> = orch._media_unverified
 
-tests/test_r05_fc_factcheck.py:620: AssertionError
+tests/test_r05_fc_factcheck.py:644: AssertionError
 _ TestR05Extraction.test_unified_media_unverified_covers_terminal_flags[album_incomplete] _
 
-self = <tests.test_r05_fc_factcheck.TestR05Extraction object at 0x747319231670>
+self = <tests.test_r05_fc_factcheck.TestR05Extraction object at 0x7d7c475b9730>
 flag = 'album_incomplete'
 
     @pytest.mark.parametrize("flag", [
@@ -219,13 +219,13 @@ flag = 'album_incomplete'
             setattr(media, flag, True)
 >       assert orch._media_unverified(publication) is True
 E       assert False is True
-E        +  where False = <function _media_unverified at 0x747319df34c0>(namespace(media=namespace(image_unchecked=False, vision_failed=False, image_not_analyzed=False, truncated=False), media_unchecked=False, album_incomplete=True))
-E        +    where <function _media_unverified at 0x747319df34c0> = orch._media_unverified
+E        +  where False = <function _media_unverified at 0x7d7c473ff420>(namespace(media=namespace(image_unchecked=False, vision_failed=False, image_not_analyzed=False, truncated=False), media_unchecked=False, album_incomplete=True))
+E        +    where <function _media_unverified at 0x7d7c473ff420> = orch._media_unverified
 
-tests/test_r05_fc_factcheck.py:620: AssertionError
+tests/test_r05_fc_factcheck.py:644: AssertionError
 _______ TestR05Extraction.test_pending_media_is_not_terminal_unverified ________
 
-self = <tests.test_r05_fc_factcheck.TestR05Extraction object at 0x747319231910>
+self = <tests.test_r05_fc_factcheck.TestR05Extraction object at 0x7d7c475b9a00>
 
     def test_pending_media_is_not_terminal_unverified(self):
         publication = types.SimpleNamespace(
@@ -236,13 +236,13 @@ self = <tests.test_r05_fc_factcheck.TestR05Extraction object at 0x747319231910>
             media_ambiguous=False, has_image=True)
 >       assert orch._media_unverified(publication) is False
 E       assert True is False
-E        +  where True = <function _media_unverified at 0x747319df34c0>(namespace(media=namespace(image_unchecked=False, vision_failed=False, image_not_analyzed=True, truncated=False), media_unchecked=False, album_incomplete=False, media_ambiguous=False, has_image=True))
-E        +    where <function _media_unverified at 0x747319df34c0> = orch._media_unverified
+E        +  where True = <function _media_unverified at 0x7d7c473ff420>(namespace(media=namespace(image_unchecked=False, vision_failed=False, image_not_analyzed=True, truncated=False), media_unchecked=False, album_incomplete=False, media_ambiguous=False, has_image=True))
+E        +    where <function _media_unverified at 0x7d7c473ff420> = orch._media_unverified
 
-tests/test_r05_fc_factcheck.py:635: AssertionError
+tests/test_r05_fc_factcheck.py:659: AssertionError
 _ TestR05Retrieval.test_planner_queries_are_claim_derived_not_verdict_hardcoded _
 
-self = <tests.test_r05_fc_factcheck.TestR05Retrieval object at 0x747319231f40>
+self = <tests.test_r05_fc_factcheck.TestR05Retrieval object at 0x7d7c475ba000>
 
     def test_planner_queries_are_claim_derived_not_verdict_hardcoded(self):
         plan = _plan(KAMCHATKA_POST)
@@ -253,10 +253,10 @@ self = <tests.test_r05_fc_factcheck.TestR05Retrieval object at 0x747319231f40>
 E           AssertionError: ('лишал', 'камчатке присяжные оправдали мать заморившую девочку голодом 44 44 5 али мать, заморивш присяжные месяца из...жестокостью али материалы дела женщину оправдали камчатке присяжные оправдали мать заморившую девочку голодом 44 44 5')
 E           assert 'лишал' in 'камчатке присяжные оправдали мать заморившую девочку голодом 44 44 5 али мать, заморивш присяжные месяца изучали мате... жестокостью али материалы дела женщину оправдали камчатке присяжные оправдали мать заморившую девочку голодом 44 44 5'
 
-tests/test_r05_fc_factcheck.py:652: AssertionError
+tests/test_r05_fc_factcheck.py:676: AssertionError
 ___ TestR05Retrieval.test_long_period_queries_are_clean_and_do_not_leak_year ___
 
-self = <tests.test_r05_fc_factcheck.TestR05Retrieval object at 0x747319238350>
+self = <tests.test_r05_fc_factcheck.TestR05Retrieval object at 0x7d7c475a0410>
 
     def test_long_period_queries_are_clean_and_do_not_leak_year(self):
         claim = (
@@ -272,10 +272,10 @@ self = <tests.test_r05_fc_factcheck.TestR05Retrieval object at 0x747319238350>
 >       assert "с марта 2024 года по январь 2025 года" in joined
 E       AssertionError: assert 'с марта 2024 года по январь 2025 года' in '44 летнюю приемную мать обвиняли она марта 2024 вину она не признала 44 летнюю приемную мать обвиняли она марта 2024 44'
 
-tests/test_r05_fc_factcheck.py:691: AssertionError
+tests/test_r05_fc_factcheck.py:715: AssertionError
 ____ TestR05Retrieval.test_contradiction_requires_symmetric_strong_binding _____
 
-self = <tests.test_r05_fc_factcheck.TestR05Retrieval object at 0x747319238e90>
+self = <tests.test_r05_fc_factcheck.TestR05Retrieval object at 0x7d7c475a1100>
 
     def test_contradiction_requires_symmetric_strong_binding(self):
         unit = fsp.ClaimUnit(
@@ -289,13 +289,13 @@ self = <tests.test_r05_fc_factcheck.TestR05Retrieval object at 0x747319238e90>
         run.bound["x"] = (weak, sa.EVIDENCE_ROLE_CONTRADICTS, "")
 >       assert fsp._claim_settled(run) is False
 E       assert True is False
-E        +  where True = <function _claim_settled at 0x747319e2b380>(<services.factcheck_planner._ClaimRun object at 0x74731784ffb0>)
-E        +    where <function _claim_settled at 0x747319e2b380> = fsp._claim_settled
+E        +  where True = <function _claim_settled at 0x7d7c476072e0>(<services.factcheck_planner._ClaimRun object at 0x7d7c4514a330>)
+E        +    where <function _claim_settled at 0x7d7c476072e0> = fsp._claim_settled
 
-tests/test_r05_fc_factcheck.py:708: AssertionError
+tests/test_r05_fc_factcheck.py:732: AssertionError
 _ TestR05Retrieval.test_strong_conflict_triggers_retry_and_reports_discrepancy _
 
-self = <tests.test_r05_fc_factcheck.TestR05Retrieval object at 0x747319230c80>
+self = <tests.test_r05_fc_factcheck.TestR05Retrieval object at 0x7d7c475b9670>
 
     def test_strong_conflict_triggers_retry_and_reports_discrepancy(self):
         claim = ("Присяжные на Камчатке оправдали 44-летнюю опекуншу.")
@@ -312,15 +312,15 @@ self = <tests.test_r05_fc_factcheck.TestR05Retrieval object at 0x747319230c80>
 >       assert len(agg.calls) >= 2
 E       AssertionError: assert 1 >= 2
 E        +  where 1 = len(['присяжные камчатке оправдали 44 летнюю опекуншу'])
-E        +    where ['присяжные камчатке оправдали 44 летнюю опекуншу'] = <tests.test_r05_fc_factcheck.PackAgg object at 0x74731784d520>.calls
+E        +    where ['присяжные камчатке оправдали 44 летнюю опекуншу'] = <tests.test_r05_fc_factcheck.PackAgg object at 0x7d7c45147a70>.calls
 
-tests/test_r05_fc_factcheck.py:756: AssertionError
+tests/test_r05_fc_factcheck.py:780: AssertionError
 ------------------------------ Captured log call -------------------------------
-ERROR    services.mca_events:mca_events.py:734 mca_event=safe_fetch | ts=1797810377 | event_name=safe_fetch | outcome=failed | level=ERROR | component=safe_fetch | entity_id=a.example | duration_ms=4006 | stage=stream | reason_code=safe_fetch_timeout | error_json={"type": "SafeFetchError", "code": "safe_fetch_timeout", "stage": "stream", "retryable": true}
-ERROR    services.mca_events:mca_events.py:734 mca_event=safe_fetch | ts=1797810381 | event_name=safe_fetch | outcome=failed | level=ERROR | component=safe_fetch | entity_id=b.example | duration_ms=4004 | stage=stream | reason_code=safe_fetch_timeout | error_json={"type": "SafeFetchError", "code": "safe_fetch_timeout", "stage": "stream", "retryable": true}
+ERROR    services.mca_events:mca_events.py:734 mca_event=safe_fetch | ts=1797811367 | event_name=safe_fetch | outcome=failed | level=ERROR | component=safe_fetch | entity_id=a.example | duration_ms=4002 | stage=stream | reason_code=safe_fetch_timeout | error_json={"type": "SafeFetchError", "code": "safe_fetch_timeout", "stage": "stream", "retryable": true}
+ERROR    services.mca_events:mca_events.py:734 mca_event=safe_fetch | ts=1797811371 | event_name=safe_fetch | outcome=failed | level=ERROR | component=safe_fetch | entity_id=b.example | duration_ms=4003 | stage=stream | reason_code=safe_fetch_timeout | error_json={"type": "SafeFetchError", "code": "safe_fetch_timeout", "stage": "stream", "retryable": true}
 _ TestR05Retrieval.test_opened_article_passage_contains_attribution_and_context _
 
-self = <tests.test_r05_fc_factcheck.TestR05Retrieval object at 0x747319230980>
+self = <tests.test_r05_fc_factcheck.TestR05Retrieval object at 0x7d7c475a0f20>
 
     def test_opened_article_passage_contains_attribution_and_context(self):
         block = _pack(
@@ -340,13 +340,13 @@ self = <tests.test_r05_fc_factcheck.TestR05Retrieval object at 0x747319230980>
         support = " ".join(r.support for r in outcome.evidence_map.refs)
 >       assert "пресс-служба судов" in support.lower()
 E       AssertionError: assert 'пресс-служба судов' in 'присяжные заседатели на камчатке оправдали 44-летнюю женщину, исполнявшую обязанности опекуна пятилетней девочки, по делу о ее смерти от истощения.'
-E        +  where 'присяжные заседатели на камчатке оправдали 44-летнюю женщину, исполнявшую обязанности опекуна пятилетней девочки, по делу о ее смерти от истощения.' = <built-in method lower of str object at 0x74731738ead0>()
-E        +    where <built-in method lower of str object at 0x74731738ead0> = 'Присяжные заседатели на Камчатке оправдали 44-летнюю женщину, исполнявшую обязанности опекуна пятилетней девочки, по делу о ее смерти от истощения.'.lower
+E        +  where 'присяжные заседатели на камчатке оправдали 44-летнюю женщину, исполнявшую обязанности опекуна пятилетней девочки, по делу о ее смерти от истощения.' = <built-in method lower of str object at 0x7d7c43996970>()
+E        +    where <built-in method lower of str object at 0x7d7c43996970> = 'Присяжные заседатели на Камчатке оправдали 44-летнюю женщину, исполнявшую обязанности опекуна пятилетней девочки, по делу о ее смерти от истощения.'.lower
 
-tests/test_r05_fc_factcheck.py:777: AssertionError
+tests/test_r05_fc_factcheck.py:801: AssertionError
 ____ TestR05MergeCoverage.test_proven_part_clears_stale_no_relevant_sources ____
 
-self = <tests.test_r05_fc_factcheck.TestR05MergeCoverage object at 0x7473192380e0>
+self = <tests.test_r05_fc_factcheck.TestR05MergeCoverage object at 0x7d7c475a0440>
 
     def test_proven_part_clears_stale_no_relevant_sources(self):
         claim = _claim()
@@ -372,10 +372,10 @@ E       AssertionError: assert 'подходящих и...ов не нашлос
 E
 E         + подходящих источников не нашлось
 
-tests/test_r05_fc_factcheck.py:822: AssertionError
+tests/test_r05_fc_factcheck.py:846: AssertionError
 ___ TestR05InterfaxFixture.test_fixture_evidence_preserves_all_distinctions ____
 
-self = <tests.test_r05_fc_factcheck.TestR05InterfaxFixture object at 0x7473192396d0>
+self = <tests.test_r05_fc_factcheck.TestR05InterfaxFixture object at 0x7d7c475a1ac0>
 
     def test_fixture_evidence_preserves_all_distinctions(self):
         block = _pack(
@@ -397,10 +397,10 @@ self = <tests.test_r05_fc_factcheck.TestR05InterfaxFixture object at 0x747319239
 >       assert "три месяца" in low
 E       AssertionError: assert 'три месяца' in 'присяжные заседатели на камчатке оправдали 44-летнюю женщину, исполнявшую обязанности опекуна пятилетней девочки, по делу о ее смерти от истощения.'
 
-tests/test_r05_fc_factcheck.py:914: AssertionError
+tests/test_r05_fc_factcheck.py:938: AssertionError
 _ TestR05InterfaxFixture.test_default_excerpt_opens_full_paragraphs_for_each_claim _
 
-self = <tests.test_r05_fc_factcheck.TestR05InterfaxFixture object at 0x7473192399d0>
+self = <tests.test_r05_fc_factcheck.TestR05InterfaxFixture object at 0x7d7c475a1df0>
 
     def test_default_excerpt_opens_full_paragraphs_for_each_claim(self):
         block = _pack(
@@ -418,11 +418,11 @@ E       AssertionError: assert 5 == 3
 E        +  where 5 = len((ClaimCoverage(claim=ClaimUnit(claim_id='c1', text='😡 На Камчатке присяжные оправдали мать, заморившую девочку голодом...count=0, candidates=0, opened=0, provider_status=(), evidence=(), citation_ids=(), budget_exhausted=False, queries=())))
 E        +    where (ClaimCoverage(claim=ClaimUnit(claim_id='c1', text='😡 На Камчатке присяжные оправдали мать, заморившую девочку голодом...count=0, candidates=0, opened=0, provider_status=(), evidence=(), citation_ids=(), budget_exhausted=False, queries=())) = RetrievalOutcome(evidence_map=EvidenceMap(refs=(EvidenceRef(evidence_id='ev-1', url='https://www.interfax-russia.ru/fa...ext_truncated=False, provider_timeouts=0, rate_limits=0, cancelled=False, source_unreadable=0, source_extract_failed=0).claims
 
-tests/test_r05_fc_factcheck.py:933: AssertionError
+tests/test_r05_fc_factcheck.py:957: AssertionError
 _____ TestR05SentMessages.test_mixed_material_sent_starts_with_established _____
 
-self = <tests.test_r05_fc_factcheck.TestR05SentMessages object at 0x747319230bc0>
-monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x74731785b260>
+self = <tests.test_r05_fc_factcheck.TestR05SentMessages object at 0x7d7c475b8d10>
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7d7c44fe5a90>
 
     def test_mixed_material_sent_starts_with_established(self, monkeypatch):
         claim = ("Присяжные на Камчатке оправдали 44-летнюю опекуншу. "
@@ -465,14 +465,14 @@ monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x74731785b260>
 >       assert result.visible.index("оправдали") < \
             result.visible.index("снизил выбросы")
 E       AssertionError: assert 118 < 33
-E        +  where 118 = <built-in method index of str object at 0x74731739a310>('оправдали')
-E        +    where <built-in method index of str object at 0x74731739a310> = 'Подтверждается частично\n\nЭкоПром снизил выбросы на 10% в 2026 году — источник говорит обратное. Присяжные на Камчатке оправдали 44-летнюю опекуншу.\n\nИсточники:\n1. interfax-russia.ru — пересказ\n2. eco.example — пересказ'.index
-E        +      where 'Подтверждается частично\n\nЭкоПром снизил выбросы на 10% в 2026 году — источник говорит обратное. Присяжные на Камчатке оправдали 44-летнюю опекуншу.\n\nИсточники:\n1. interfax-russia.ru — пересказ\n2. eco.example — пересказ' = namespace(outcome='verdict', bot=<tests.test_r05_fc_factcheck.CaptureBot object at 0x7473178787a0>, db=<tests.test_r05... на Камчатке оправдали 44-летнюю опекуншу.\n\nИсточники:\n1. interfax-russia.ru — пересказ\n2. eco.example — пересказ').visible
-E        +  and   33 = <built-in method index of str object at 0x74731739a310>('снизил выбросы')
-E        +    where <built-in method index of str object at 0x74731739a310> = 'Подтверждается частично\n\nЭкоПром снизил выбросы на 10% в 2026 году — источник говорит обратное. Присяжные на Камчатке оправдали 44-летнюю опекуншу.\n\nИсточники:\n1. interfax-russia.ru — пересказ\n2. eco.example — пересказ'.index
-E        +      where 'Подтверждается частично\n\nЭкоПром снизил выбросы на 10% в 2026 году — источник говорит обратное. Присяжные на Камчатке оправдали 44-летнюю опекуншу.\n\nИсточники:\n1. interfax-russia.ru — пересказ\n2. eco.example — пересказ' = namespace(outcome='verdict', bot=<tests.test_r05_fc_factcheck.CaptureBot object at 0x7473178787a0>, db=<tests.test_r05... на Камчатке оправдали 44-летнюю опекуншу.\n\nИсточники:\n1. interfax-russia.ru — пересказ\n2. eco.example — пересказ').visible
+E        +  where 118 = <built-in method index of str object at 0x7d7c43992310>('оправдали')
+E        +    where <built-in method index of str object at 0x7d7c43992310> = 'Подтверждается частично\n\nЭкоПром снизил выбросы на 10% в 2026 году — источник говорит обратное. Присяжные на Камчатке оправдали 44-летнюю опекуншу.\n\nИсточники:\n1. interfax-russia.ru — пересказ\n2. eco.example — пересказ'.index
+E        +      where 'Подтверждается частично\n\nЭкоПром снизил выбросы на 10% в 2026 году — источник говорит обратное. Присяжные на Камчатке оправдали 44-летнюю опекуншу.\n\nИсточники:\n1. interfax-russia.ru — пересказ\n2. eco.example — пересказ' = namespace(outcome='verdict', bot=<tests.test_r05_fc_factcheck.CaptureBot object at 0x7d7c44fe70b0>, db=<tests.test_r05... на Камчатке оправдали 44-летнюю опекуншу.\n\nИсточники:\n1. interfax-russia.ru — пересказ\n2. eco.example — пересказ').visible
+E        +  and   33 = <built-in method index of str object at 0x7d7c43992310>('снизил выбросы')
+E        +    where <built-in method index of str object at 0x7d7c43992310> = 'Подтверждается частично\n\nЭкоПром снизил выбросы на 10% в 2026 году — источник говорит обратное. Присяжные на Камчатке оправдали 44-летнюю опекуншу.\n\nИсточники:\n1. interfax-russia.ru — пересказ\n2. eco.example — пересказ'.index
+E        +      where 'Подтверждается частично\n\nЭкоПром снизил выбросы на 10% в 2026 году — источник говорит обратное. Присяжные на Камчатке оправдали 44-летнюю опекуншу.\n\nИсточники:\n1. interfax-russia.ru — пересказ\n2. eco.example — пересказ' = namespace(outcome='verdict', bot=<tests.test_r05_fc_factcheck.CaptureBot object at 0x7d7c44fe70b0>, db=<tests.test_r05... на Камчатке оправдали 44-летнюю опекуншу.\n\nИсточники:\n1. interfax-russia.ru — пересказ\n2. eco.example — пересказ').visible
 
-tests/test_r05_fc_factcheck.py:1121: AssertionError
+tests/test_r05_fc_factcheck.py:1145: AssertionError
 ------------------------------ Captured log call -------------------------------
 WARNING  services.mca_vision:mca_vision.py:5302 [vision] render read failed | chat=-100777 tg=7700
 Traceback (most recent call last):
@@ -482,8 +482,8 @@ Traceback (most recent call last):
 AttributeError: 'FakeDb' object has no attribute 'get_media_assets_for_message'
 _ TestR05SentMessages.test_irrelevant_refutation_downgraded_not_sent_as_refuted _
 
-self = <tests.test_r05_fc_factcheck.TestR05SentMessages object at 0x747319233e60>
-monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x74731784ed80>
+self = <tests.test_r05_fc_factcheck.TestR05SentMessages object at 0x7d7c47ec6ba0>
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7d7c44fe4830>
 
     def test_irrelevant_refutation_downgraded_not_sent_as_refuted(
             self, monkeypatch):
@@ -511,7 +511,7 @@ E           Подтверждённых данных по делу нет.
 E
 E           Первоисточники открыть не удалось — вывод сделан по выдержкам без проверяемых ссылок.
 
-tests/test_r05_fc_factcheck.py:1140: AssertionError
+tests/test_r05_fc_factcheck.py:1164: AssertionError
 ------------------------------ Captured log call -------------------------------
 WARNING  services.mca_vision:mca_vision.py:5302 [vision] render read failed | chat=-100777 tg=7700
 Traceback (most recent call last):
@@ -521,7 +521,7 @@ Traceback (most recent call last):
 AttributeError: 'FakeDb' object has no attribute 'get_media_assets_for_message'
 ___ TestR05SentMessages.test_media_caption_not_treated_as_unverified_segment ___
 
-self = <tests.test_r05_fc_factcheck.TestR05SentMessages object at 0x747319238290>
+self = <tests.test_r05_fc_factcheck.TestR05SentMessages object at 0x7d7c475a2870>
 
     def test_media_caption_not_treated_as_unverified_segment(self):
         caption = "Присяжные оправдали женщину."
@@ -539,10 +539,10 @@ self = <tests.test_r05_fc_factcheck.TestR05SentMessages object at 0x747319238290
 >       assert caption not in segments
 E       AssertionError: assert 'Присяжные оправдали женщину.' not in ('Текст с изображения (OCR): документ', 'Присяжные оправдали женщину.', 'Присяжные оправдали женщину.')
 
-tests/test_r05_fc_factcheck.py:1295: AssertionError
+tests/test_r05_fc_factcheck.py:1319: AssertionError
 _ TestR05AdditionalAcceptance.test_sentence_year_and_relations_do_not_cross_boundaries _
 
-self = <tests.test_r05_fc_factcheck.TestR05AdditionalAcceptance object at 0x74731923a420>
+self = <tests.test_r05_fc_factcheck.TestR05AdditionalAcceptance object at 0x7d7c475a25d0>
 
     def test_sentence_year_and_relations_do_not_cross_boundaries(self):
         claim = ("Присяжные на Камчатке оправдали 44-летнюю опекуншу. "
@@ -562,10 +562,10 @@ self = <tests.test_r05_fc_factcheck.TestR05AdditionalAcceptance object at 0x7473
 E       AssertionError: assert 'time:year_conflict' not in ('number:44+unitless', 'time:year_conflict')
 E        +  where ('number:44+unitless', 'time:year_conflict') = ClaimRelevance(role='qualifies', score=7, word_hits=5, number_hits=1, entity_hit=False, opposite=False, number_mismatc...basis=('number:44+unitless', 'time:year_conflict'), topic_miss=False, anchor=True, quoted_hit=False, causal_link=False).basis
 
-tests/test_r05_fc_factcheck.py:1325: AssertionError
+tests/test_r05_fc_factcheck.py:1349: AssertionError
 _ TestR05AdditionalAcceptance.test_load_claim_media_tracks_caption_and_ocr_per_element _
 
-self = <tests.test_r05_fc_factcheck.TestR05AdditionalAcceptance object at 0x74731923b590>
+self = <tests.test_r05_fc_factcheck.TestR05AdditionalAcceptance object at 0x7d7c475a3980>
 
     def test_load_claim_media_tracks_caption_and_ocr_per_element(self):
         payloads = {
@@ -591,10 +591,10 @@ self = <tests.test_r05_fc_factcheck.TestR05AdditionalAcceptance object at 0x7473
                       ^^^^^^^^^^^^^^^^^^^^^^^
 E       AttributeError: 'ClaimMediaMaterial' object has no attribute 'element_states'. Did you mean: 'element_segments'?
 
-tests/test_r05_fc_factcheck.py:1379: AttributeError
+tests/test_r05_fc_factcheck.py:1403: AttributeError
 _ TestR05AdditionalAcceptance.test_album_incomplete_is_unverified_but_caption_available _
 
-self = <tests.test_r05_fc_factcheck.TestR05AdditionalAcceptance object at 0x74731963c3e0>
+self = <tests.test_r05_fc_factcheck.TestR05AdditionalAcceptance object at 0x7d7c475b9400>
 
     def test_album_incomplete_is_unverified_but_caption_available(self):
         from services import mca_vision
@@ -614,14 +614,14 @@ self = <tests.test_r05_fc_factcheck.TestR05AdditionalAcceptance object at 0x7473
         assert pub.album_incomplete is True
 >       assert orch._media_unverified(pub) is True
 E       AssertionError: assert False is True
-E        +  where False = <function _media_unverified at 0x747319df34c0>(ClaimPublication(text='На Камчатке присяжные оправдали 44-летнюю опекуншу.', caption_text='На Камчатке присяжные оправ...ge_id=None, forward_display_name='', author_identity_kind='chat_participant', author_user_id=1, hint_resolution='none'))
-E        +    where <function _media_unverified at 0x747319df34c0> = orch._media_unverified
+E        +  where False = <function _media_unverified at 0x7d7c473ff420>(ClaimPublication(text='На Камчатке присяжные оправдали 44-летнюю опекуншу.', caption_text='На Камчатке присяжные оправ...ge_id=None, forward_display_name='', author_identity_kind='chat_participant', author_user_id=1, hint_resolution='none'))
+E        +    where <function _media_unverified at 0x7d7c473ff420> = orch._media_unverified
 
-tests/test_r05_fc_factcheck.py:1419: AssertionError
+tests/test_r05_fc_factcheck.py:1443: AssertionError
 _ TestR05FinalWriterAndInterfaxAcceptance.test_interfax_full_post_sent_message_preserves_all_distinctions _
 
-self = <tests.test_r05_fc_factcheck.TestR05FinalWriterAndInterfaxAcceptance object at 0x74731923a6f0>
-monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x74731786e9c0>
+self = <tests.test_r05_fc_factcheck.TestR05FinalWriterAndInterfaxAcceptance object at 0x7d7c475a2840>
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7d7c44fe5a90>
 
     def test_interfax_full_post_sent_message_preserves_all_distinctions(
             self, monkeypatch):
@@ -658,7 +658,7 @@ E
 E         - verdict
 E         + error
 
-tests/test_r05_fc_factcheck.py:1527: AssertionError
+tests/test_r05_fc_factcheck.py:1551: AssertionError
 ------------------------------ Captured log call -------------------------------
 WARNING  services.mca_vision:mca_vision.py:5302 [vision] render read failed | chat=-100777 tg=7700
 Traceback (most recent call last):
@@ -680,14 +680,14 @@ Traceback (most recent call last):
   File "/tmp/opencode/r05-fc-base/tests/test_r05_fc_factcheck.py", line 269, in check_claim_envelope
     parts = parts(retrieval)
             ^^^^^^^^^^^^^^^^
-  File "/tmp/opencode/r05-fc-base/tests/test_r05_fc_factcheck.py", line 1006, in build
+  File "/tmp/opencode/r05-fc-base/tests/test_r05_fc_factcheck.py", line 1030, in build
     assert match is not None, f"нет фикстуры для тезиса: {text}"
 AssertionError: нет фикстуры для тезиса: ⚪ W — значит White.
 assert None is not None
 _ TestR05FinalWriterAndInterfaxAcceptance.test_snippet_only_without_opened_fact_not_sent_as_confirmed _
 
-self = <tests.test_r05_fc_factcheck.TestR05FinalWriterAndInterfaxAcceptance object at 0x74731923a3c0>
-monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7473176e84d0>
+self = <tests.test_r05_fc_factcheck.TestR05FinalWriterAndInterfaxAcceptance object at 0x7d7c475a13a0>
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7d7c451416a0>
 
     def test_snippet_only_without_opened_fact_not_sent_as_confirmed(
             self, monkeypatch):
@@ -721,7 +721,7 @@ E
 E           источники:
 E           1. interfax-russia.ru — пересказ
 
-tests/test_r05_fc_factcheck.py:1571: AssertionError
+tests/test_r05_fc_factcheck.py:1595: AssertionError
 ------------------------------ Captured log call -------------------------------
 WARNING  services.mca_vision:mca_vision.py:5302 [vision] render read failed | chat=-100777 tg=7700
 Traceback (most recent call last):
@@ -731,8 +731,8 @@ Traceback (most recent call last):
 AttributeError: 'FakeDb' object has no attribute 'get_media_assets_for_message'
 _ TestR05FinalWriterAndInterfaxAcceptance.test_writer_speculation_removed_and_link_adjacent_sent _
 
-self = <tests.test_r05_fc_factcheck.TestR05FinalWriterAndInterfaxAcceptance object at 0x7473192391c0>
-monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7473176fa390>
+self = <tests.test_r05_fc_factcheck.TestR05FinalWriterAndInterfaxAcceptance object at 0x7d7c475a1730>
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7d7c44fee120>
 
     def test_writer_speculation_removed_and_link_adjacent_sent(self,
                                                                monkeypatch):
@@ -775,7 +775,7 @@ E
 E               источники:
 E               1. interfax-russia.ru — пересказ
 
-tests/test_r05_fc_factcheck.py:1597: AssertionError
+tests/test_r05_fc_factcheck.py:1621: AssertionError
 ------------------------------ Captured log call -------------------------------
 WARNING  services.mca_vision:mca_vision.py:5302 [vision] render read failed | chat=-100777 tg=7700
 Traceback (most recent call last):
@@ -785,8 +785,8 @@ Traceback (most recent call last):
 AttributeError: 'FakeDb' object has no attribute 'get_media_assets_for_message'
 _ TestR05FinalWriterAndInterfaxAcceptance.test_normal_writer_sent_with_inline_link_no_bottom_duplicate _
 
-self = <tests.test_r05_fc_factcheck.TestR05FinalWriterAndInterfaxAcceptance object at 0x747319239970>
-monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7473176fdf70>
+self = <tests.test_r05_fc_factcheck.TestR05FinalWriterAndInterfaxAcceptance object at 0x7d7c475a2060>
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7d7c44fe59a0>
 
     def test_normal_writer_sent_with_inline_link_no_bottom_duplicate(
             self, monkeypatch):
@@ -812,7 +812,7 @@ monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7473176fdf70>
 >       assert claim_line and INTERFAX_URL in claim_line
 E       AssertionError: assert ('Присяжные действительно оправдали 44-летнюю опекуншу.' and 'https://www.interfax-russia.ru/far-east/news/prisyazhnye-na-kamchatke-opravdali-opekuna-po-delu-o-gibeli-ot-istoshcheniya-pyatiletney-podopechnoy' in 'Присяжные действительно оправдали 44-летнюю опекуншу.')
 
-tests/test_r05_fc_factcheck.py:1627: AssertionError
+tests/test_r05_fc_factcheck.py:1651: AssertionError
 ------------------------------ Captured log call -------------------------------
 WARNING  services.mca_vision:mca_vision.py:5302 [vision] render read failed | chat=-100777 tg=7700
 Traceback (most recent call last):
@@ -822,7 +822,7 @@ Traceback (most recent call last):
 AttributeError: 'FakeDb' object has no attribute 'get_media_assets_for_message'
 _ TestR05FinalWriterAndInterfaxAcceptance.test_partial_unknown_reordered_after_established_sent _
 
-self = <tests.test_r05_fc_factcheck.TestR05FinalWriterAndInterfaxAcceptance object at 0x747319239e50>
+self = <tests.test_r05_fc_factcheck.TestR05FinalWriterAndInterfaxAcceptance object at 0x7d7c475a2240>
 
     def test_partial_unknown_reordered_after_established_sent(self):
         from services import factcheck_renderer as frr
@@ -857,15 +857,15 @@ self = <tests.test_r05_fc_factcheck.TestR05FinalWriterAndInterfaxAcceptance obje
 >       assert visible.index("Женщину оправдали") < \
             visible.index("Мотив суда")
 E       AssertionError: assert 70 < 34
-E        +  where 70 = <built-in method index of str object at 0x7473163112f0>('Женщину оправдали')
-E        +    where <built-in method index of str object at 0x7473163112f0> = 'Недостаточно данных для проверки\n\nМотив суда остался неустановленным. Женщину оправдали.\n\nИсточники:\n1. interfax.ru — пересказ'.index
-E        +  and   34 = <built-in method index of str object at 0x7473163112f0>('Мотив суда')
-E        +    where <built-in method index of str object at 0x7473163112f0> = 'Недостаточно данных для проверки\n\nМотив суда остался неустановленным. Женщину оправдали.\n\nИсточники:\n1. interfax.ru — пересказ'.index
+E        +  where 70 = <built-in method index of str object at 0x7d7c429692f0>('Женщину оправдали')
+E        +    where <built-in method index of str object at 0x7d7c429692f0> = 'Недостаточно данных для проверки\n\nМотив суда остался неустановленным. Женщину оправдали.\n\nИсточники:\n1. interfax.ru — пересказ'.index
+E        +  and   34 = <built-in method index of str object at 0x7d7c429692f0>('Мотив суда')
+E        +    where <built-in method index of str object at 0x7d7c429692f0> = 'Недостаточно данных для проверки\n\nМотив суда остался неустановленным. Женщину оправдали.\n\nИсточники:\n1. interfax.ru — пересказ'.index
 
-tests/test_r05_fc_factcheck.py:1661: AssertionError
+tests/test_r05_fc_factcheck.py:1685: AssertionError
 _ TestR05FinalWriterAndInterfaxAcceptance.test_mixed_disputed_reordered_after_established_sent _
 
-self = <tests.test_r05_fc_factcheck.TestR05FinalWriterAndInterfaxAcceptance object at 0x74731923baa0>
+self = <tests.test_r05_fc_factcheck.TestR05FinalWriterAndInterfaxAcceptance object at 0x7d7c475a3e60>
 
     def test_mixed_disputed_reordered_after_established_sent(self):
         from services import factcheck_renderer as frr
@@ -901,16 +901,16 @@ self = <tests.test_r05_fc_factcheck.TestR05FinalWriterAndInterfaxAcceptance obje
 >       assert visible.index("Женщину оправдали") < \
             visible.index("снизил выбросы")
 E       AssertionError: assert 68 < 33
-E        +  where 68 = <built-in method index of str object at 0x747315180030>('Женщину оправдали')
-E        +    where <built-in method index of str object at 0x747315180030> = 'Подтверждается частично\n\nЭкоПром снизил выбросы на 10% в 2026 году. Женщину оправдали.\n\nИсточники:\n1. interfax.ru — пересказ\n2. eco.example — пересказ'.index
-E        +  and   33 = <built-in method index of str object at 0x747315180030>('снизил выбросы')
-E        +    where <built-in method index of str object at 0x747315180030> = 'Подтверждается частично\n\nЭкоПром снизил выбросы на 10% в 2026 году. Женщину оправдали.\n\nИсточники:\n1. interfax.ru — пересказ\n2. eco.example — пересказ'.index
+E        +  where 68 = <built-in method index of str object at 0x7d7c441bcbb0>('Женщину оправдали')
+E        +    where <built-in method index of str object at 0x7d7c441bcbb0> = 'Подтверждается частично\n\nЭкоПром снизил выбросы на 10% в 2026 году. Женщину оправдали.\n\nИсточники:\n1. interfax.ru — пересказ\n2. eco.example — пересказ'.index
+E        +  and   33 = <built-in method index of str object at 0x7d7c441bcbb0>('снизил выбросы')
+E        +    where <built-in method index of str object at 0x7d7c441bcbb0> = 'Подтверждается частично\n\nЭкоПром снизил выбросы на 10% в 2026 году. Женщину оправдали.\n\nИсточники:\n1. interfax.ru — пересказ\n2. eco.example — пересказ'.index
 
-tests/test_r05_fc_factcheck.py:1700: AssertionError
+tests/test_r05_fc_factcheck.py:1724: AssertionError
 _ TestR05FinalWriterAndInterfaxAcceptance.test_strong_conflict_disputed_sent_message_honest _
 
-self = <tests.test_r05_fc_factcheck.TestR05FinalWriterAndInterfaxAcceptance object at 0x74731923bd70>
-monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7473175021b0>
+self = <tests.test_r05_fc_factcheck.TestR05FinalWriterAndInterfaxAcceptance object at 0x7d7c475a8770>
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7d7c47ecd2b0>
 
     def test_strong_conflict_disputed_sent_message_honest(self, monkeypatch):
         claim = "Присяжные на Камчатке оправдали 44-летнюю опекуншу."
@@ -943,7 +943,7 @@ E           Источники:
 E           1. a.example — пересказ
 E           2. b.example — пересказ
 
-tests/test_r05_fc_factcheck.py:1727: AssertionError
+tests/test_r05_fc_factcheck.py:1751: AssertionError
 ------------------------------ Captured log call -------------------------------
 WARNING  services.mca_vision:mca_vision.py:5302 [vision] render read failed | chat=-100777 tg=7700
 Traceback (most recent call last):
@@ -953,8 +953,8 @@ Traceback (most recent call last):
 AttributeError: 'FakeDb' object has no attribute 'get_media_assets_for_message'
 _ TestR05FinalWriterAndInterfaxAcceptance.test_partial_run_factcheck_sent_starts_with_established _
 
-self = <tests.test_r05_fc_factcheck.TestR05FinalWriterAndInterfaxAcceptance object at 0x747319240620>
-monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x74731670eb10>
+self = <tests.test_r05_fc_factcheck.TestR05FinalWriterAndInterfaxAcceptance object at 0x7d7c475a8a40>
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7d7c47ce52e0>
 
     def test_partial_run_factcheck_sent_starts_with_established(self,
                                                                monkeypatch):
@@ -980,14 +980,14 @@ monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x74731670eb10>
 >       assert result.visible.index("оправдали") < \
             result.visible.index("Мотив суда")
 E       AssertionError: assert 92 < 34
-E        +  where 92 = <built-in method index of str object at 0x7473150e9160>('оправдали')
-E        +    where <built-in method index of str object at 0x7473150e9160> = 'Недостаточно данных для проверки\n\nМотив суда остался неустановленным. Присяжные на Камчатке оправдали 44-летнюю опекуншу.\n\nИсточники:\n1. interfax-russia.ru — пересказ'.index
-E        +      where 'Недостаточно данных для проверки\n\nМотив суда остался неустановленным. Присяжные на Камчатке оправдали 44-летнюю опекуншу.\n\nИсточники:\n1. interfax-russia.ru — пересказ' = namespace(outcome='verdict', bot=<tests.test_r05_fc_factcheck.CaptureBot object at 0x74731670d610>, db=<tests.test_r05... неустановленным. Присяжные на Камчатке оправдали 44-летнюю опекуншу.\n\nИсточники:\n1. interfax-russia.ru — пересказ').visible
-E        +  and   34 = <built-in method index of str object at 0x7473150e9160>('Мотив суда')
-E        +    where <built-in method index of str object at 0x7473150e9160> = 'Недостаточно данных для проверки\n\nМотив суда остался неустановленным. Присяжные на Камчатке оправдали 44-летнюю опекуншу.\n\nИсточники:\n1. interfax-russia.ru — пересказ'.index
-E        +      where 'Недостаточно данных для проверки\n\nМотив суда остался неустановленным. Присяжные на Камчатке оправдали 44-летнюю опекуншу.\n\nИсточники:\n1. interfax-russia.ru — пересказ' = namespace(outcome='verdict', bot=<tests.test_r05_fc_factcheck.CaptureBot object at 0x74731670d610>, db=<tests.test_r05... неустановленным. Присяжные на Камчатке оправдали 44-летнюю опекуншу.\n\nИсточники:\n1. interfax-russia.ru — пересказ').visible
+E        +  where 92 = <built-in method index of str object at 0x7d7c4290c1c0>('оправдали')
+E        +    where <built-in method index of str object at 0x7d7c4290c1c0> = 'Недостаточно данных для проверки\n\nМотив суда остался неустановленным. Присяжные на Камчатке оправдали 44-летнюю опекуншу.\n\nИсточники:\n1. interfax-russia.ru — пересказ'.index
+E        +      where 'Недостаточно данных для проверки\n\nМотив суда остался неустановленным. Присяжные на Камчатке оправдали 44-летнюю опекуншу.\n\nИсточники:\n1. interfax-russia.ru — пересказ' = namespace(outcome='verdict', bot=<tests.test_r05_fc_factcheck.CaptureBot object at 0x7d7c47ce5fa0>, db=<tests.test_r05... неустановленным. Присяжные на Камчатке оправдали 44-летнюю опекуншу.\n\nИсточники:\n1. interfax-russia.ru — пересказ').visible
+E        +  and   34 = <built-in method index of str object at 0x7d7c4290c1c0>('Мотив суда')
+E        +    where <built-in method index of str object at 0x7d7c4290c1c0> = 'Недостаточно данных для проверки\n\nМотив суда остался неустановленным. Присяжные на Камчатке оправдали 44-летнюю опекуншу.\n\nИсточники:\n1. interfax-russia.ru — пересказ'.index
+E        +      where 'Недостаточно данных для проверки\n\nМотив суда остался неустановленным. Присяжные на Камчатке оправдали 44-летнюю опекуншу.\n\nИсточники:\n1. interfax-russia.ru — пересказ' = namespace(outcome='verdict', bot=<tests.test_r05_fc_factcheck.CaptureBot object at 0x7d7c47ce5fa0>, db=<tests.test_r05... неустановленным. Присяжные на Камчатке оправдали 44-летнюю опекуншу.\n\nИсточники:\n1. interfax-russia.ru — пересказ').visible
 
-tests/test_r05_fc_factcheck.py:1754: AssertionError
+tests/test_r05_fc_factcheck.py:1778: AssertionError
 ------------------------------ Captured log call -------------------------------
 WARNING  services.mca_vision:mca_vision.py:5302 [vision] render read failed | chat=-100777 tg=7700
 Traceback (most recent call last):
@@ -997,8 +997,8 @@ Traceback (most recent call last):
 AttributeError: 'FakeDb' object has no attribute 'get_media_assets_for_message'
 _ TestR05FinalWriterAndInterfaxAcceptance.test_medical_inference_relation_not_sent_as_confirmed _
 
-self = <tests.test_r05_fc_factcheck.TestR05FinalWriterAndInterfaxAcceptance object at 0x7473192408c0>
-monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x74731670da90>
+self = <tests.test_r05_fc_factcheck.TestR05FinalWriterAndInterfaxAcceptance object at 0x7d7c475a8ce0>
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7d7c47ce6d80>
 
     def test_medical_inference_relation_not_sent_as_confirmed(self,
                                                               monkeypatch):
@@ -1028,7 +1028,7 @@ E
 E           источники:
 E           1. interfax-russia.ru — пересказ
 
-tests/test_r05_fc_factcheck.py:1774: AssertionError
+tests/test_r05_fc_factcheck.py:1798: AssertionError
 ------------------------------ Captured log call -------------------------------
 WARNING  services.mca_vision:mca_vision.py:5302 [vision] render read failed | chat=-100777 tg=7700
 Traceback (most recent call last):
@@ -1038,8 +1038,8 @@ Traceback (most recent call last):
 AttributeError: 'FakeDb' object has no attribute 'get_media_assets_for_message'
 _ TestR05FinalWriterAndInterfaxAcceptance.test_causal_medical_inference_variants_not_confirmed _
 
-self = <tests.test_r05_fc_factcheck.TestR05FinalWriterAndInterfaxAcceptance object at 0x74731923bda0>
-monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x74731670cbf0>
+self = <tests.test_r05_fc_factcheck.TestR05FinalWriterAndInterfaxAcceptance object at 0x7d7c475a2120>
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7d7c47ce6540>
 
     def test_causal_medical_inference_variants_not_confirmed(
             self, monkeypatch):
@@ -1083,7 +1083,7 @@ E
 E               источники:
 E               1. interfax-russia.ru — пересказ
 
-tests/test_r05_fc_factcheck.py:1805: AssertionError
+tests/test_r05_fc_factcheck.py:1829: AssertionError
 ------------------------------ Captured log call -------------------------------
 WARNING  services.mca_vision:mca_vision.py:5302 [vision] render read failed | chat=-100777 tg=7700
 Traceback (most recent call last):
@@ -1093,8 +1093,8 @@ Traceback (most recent call last):
 AttributeError: 'FakeDb' object has no attribute 'get_media_assets_for_message'
 _ TestR05FinalWriterAndInterfaxAcceptance.test_digit_start_sentence_split_preserves_adversarial_filtering _
 
-self = <tests.test_r05_fc_factcheck.TestR05FinalWriterAndInterfaxAcceptance object at 0x7473192399a0>
-monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x74731670ce00>
+self = <tests.test_r05_fc_factcheck.TestR05FinalWriterAndInterfaxAcceptance object at 0x7d7c475a1250>
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7d7c47ce7a40>
 
     def test_digit_start_sentence_split_preserves_adversarial_filtering(
             self, monkeypatch):
@@ -1105,11 +1105,11 @@ monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x74731670ce00>
             "44-летняя мать намеренно лишала девочку еды.")
 E       AttributeError: module 'services.factcheck_renderer' has no attribute '_split_sentences_preserve'
 
-tests/test_r05_fc_factcheck.py:1834: AttributeError
+tests/test_r05_fc_factcheck.py:1858: AttributeError
 _ TestR05FinalWriterAndInterfaxAcceptance.test_accusation_variants_not_sent_as_proven _
 
-self = <tests.test_r05_fc_factcheck.TestR05FinalWriterAndInterfaxAcceptance object at 0x74731923a330>
-monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x74731670ca70>
+self = <tests.test_r05_fc_factcheck.TestR05FinalWriterAndInterfaxAcceptance object at 0x7d7c475a2660>
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7d7c47daba40>
 
     def test_accusation_variants_not_sent_as_proven(self, monkeypatch):
         claim = "Присяжные на Камчатке оправдали 44-летнюю опекуншу."
@@ -1148,7 +1148,7 @@ E
 E               источники:
 E               1. interfax-russia.ru — пересказ
 
-tests/test_r05_fc_factcheck.py:1880: AssertionError
+tests/test_r05_fc_factcheck.py:1904: AssertionError
 ------------------------------ Captured log call -------------------------------
 WARNING  services.mca_vision:mca_vision.py:5302 [vision] render read failed | chat=-100777 tg=7700
 Traceback (most recent call last):
@@ -1158,8 +1158,8 @@ Traceback (most recent call last):
 AttributeError: 'FakeDb' object has no attribute 'get_media_assets_for_message'
 _ TestR05FinalWriterAndInterfaxAcceptance.test_accusation_not_proven_and_c2_gap_not_suppressed _
 
-self = <tests.test_r05_fc_factcheck.TestR05FinalWriterAndInterfaxAcceptance object at 0x74731923b3e0>
-monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7473176feab0>
+self = <tests.test_r05_fc_factcheck.TestR05FinalWriterAndInterfaxAcceptance object at 0x7d7c475a36e0>
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7d7c47da9040>
 
     def test_accusation_not_proven_and_c2_gap_not_suppressed(self,
                                                             monkeypatch):
@@ -1187,7 +1187,7 @@ E
 E         - verdict
 E         + error
 
-tests/test_r05_fc_factcheck.py:1905: AssertionError
+tests/test_r05_fc_factcheck.py:1929: AssertionError
 ------------------------------ Captured log call -------------------------------
 WARNING  services.mca_vision:mca_vision.py:5302 [vision] render read failed | chat=-100777 tg=7700
 Traceback (most recent call last):
@@ -1209,14 +1209,14 @@ Traceback (most recent call last):
   File "/tmp/opencode/r05-fc-base/tests/test_r05_fc_factcheck.py", line 269, in check_claim_envelope
     parts = parts(retrieval)
             ^^^^^^^^^^^^^^^^
-  File "/tmp/opencode/r05-fc-base/tests/test_r05_fc_factcheck.py", line 1006, in build
+  File "/tmp/opencode/r05-fc-base/tests/test_r05_fc_factcheck.py", line 1030, in build
     assert match is not None, f"нет фикстуры для тезиса: {text}"
 AssertionError: нет фикстуры для тезиса: ⚪ W — значит White.
 assert None is not None
 _ TestR05FinalWriterAndInterfaxAcceptance.test_benign_full_post_order_punctuation_preserved _
 
-self = <tests.test_r05_fc_factcheck.TestR05FinalWriterAndInterfaxAcceptance object at 0x747319231310>
-monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7473176fc200>
+self = <tests.test_r05_fc_factcheck.TestR05FinalWriterAndInterfaxAcceptance object at 0x7d7c475a39b0>
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7d7c47daa7b0>
 
     def test_benign_full_post_order_punctuation_preserved(self, monkeypatch):
         writer = (
@@ -1254,10 +1254,10 @@ monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7473176fc200>
                 "Приговор не вступил в законную силу; прокуратура сообщила "
                 "о намерении обжаловать."):
 >           assert chunk in visible, (chunk, visible)
-E           AssertionError: ('По сообщению пресс-службы судов, событие преступлений не установлено; дело рассматривали три месяца.', 'токенов на твою хуйню не хватило, сервер сдох')
-E           assert 'По сообщению пресс-службы судов, событие преступлений не установлено; дело рассматривали три месяца.' in 'токенов на твою хуйню не хватило, сервер сдох'
+E           AssertionError: ('По сообщению пресс-службы судов, событие преступлений не установлено; дело рассматривали три месяца.', 'база подавилась')
+E           assert 'По сообщению пресс-службы судов, событие преступлений не установлено; дело рассматривали три месяца.' in 'база подавилась'
 
-tests/test_r05_fc_factcheck.py:1952: AssertionError
+tests/test_r05_fc_factcheck.py:1976: AssertionError
 ------------------------------ Captured log call -------------------------------
 WARNING  services.mca_vision:mca_vision.py:5302 [vision] render read failed | chat=-100777 tg=7700
 Traceback (most recent call last):
@@ -1279,13 +1279,13 @@ Traceback (most recent call last):
   File "/tmp/opencode/r05-fc-base/tests/test_r05_fc_factcheck.py", line 269, in check_claim_envelope
     parts = parts(retrieval)
             ^^^^^^^^^^^^^^^^
-  File "/tmp/opencode/r05-fc-base/tests/test_r05_fc_factcheck.py", line 1006, in build
+  File "/tmp/opencode/r05-fc-base/tests/test_r05_fc_factcheck.py", line 1030, in build
     assert match is not None, f"нет фикстуры для тезиса: {text}"
 AssertionError: нет фикстуры для тезиса: ⚪ W — значит White.
 assert None is not None
 _ TestR05FinalWriterAndInterfaxAcceptance.test_timeframes_clean_for_independent_dates_and_names _
 
-self = <tests.test_r05_fc_factcheck.TestR05FinalWriterAndInterfaxAcceptance object at 0x74731922dc70>
+self = <tests.test_r05_fc_factcheck.TestR05FinalWriterAndInterfaxAcceptance object at 0x7d7c475b9880>
 
     def test_timeframes_clean_for_independent_dates_and_names(self):
         cases = (
@@ -1306,7 +1306,31 @@ self = <tests.test_r05_fc_factcheck.TestR05FinalWriterAndInterfaxAcceptance obje
 >           assert expected in joined
 E           AssertionError: assert 'в марте 2024 года' in 'марте 2024 года суд вынес решение марте 2024 года суд вынес решение 2024'
 
-tests/test_r05_fc_factcheck.py:1974: AssertionError
+tests/test_r05_fc_factcheck.py:1998: AssertionError
+_ TestR05FinalWriterAndInterfaxAcceptance.test_timeframes_english_months_word_boundaries_and_real_dates _
+
+self = <tests.test_r05_fc_factcheck.TestR05FinalWriterAndInterfaxAcceptance object at 0x7d7c475b9460>
+
+    def test_timeframes_english_months_word_boundaries_and_real_dates(self):
+        for text, expected, expected_query in (
+                ("The market grew in 2025.", "2025", "market grew 2025"),
+                ("Maybe it will rain tomorrow.", "",
+                 "maybe rain tomorrow"),
+                ("A marching band performed.", "",
+                 "marching band performed"),
+                ("The company may report results in 2026.", "2026",
+                 "company may report results 2026"),
+                ("The mayor opened the session.", "",
+                 "mayor opened session")):
+            units = _units(text)
+>           assert units[0].timeframe == expected, (text, units[0].timeframe)
+E           AssertionError: ('The market grew in 2025.', 'the market grew in')
+E           assert 'the market grew in' == '2025'
+E
+E             - 2025
+E             + the market grew in
+
+tests/test_r05_fc_factcheck.py:2038: AssertionError
 =============================== warnings summary ===============================
 ../../../home/node/.venvs/adminbot/lib/python3.12/site-packages/urllib3/contrib/socks.py:50
   /home/node/.venvs/adminbot/lib/python3.12/site-packages/urllib3/contrib/socks.py:50: DependencyWarning: SOCKS support in urllib3 requires the installation of optional dependencies: specifically, PySocks.  For more information, see https://urllib3.readthedocs.io/en/latest/advanced-usage.html#socks-proxies
@@ -1354,4 +1378,5 @@ FAILED tests/test_r05_fc_factcheck.py::TestR05FinalWriterAndInterfaxAcceptance::
 FAILED tests/test_r05_fc_factcheck.py::TestR05FinalWriterAndInterfaxAcceptance::test_accusation_not_proven_and_c2_gap_not_suppressed
 FAILED tests/test_r05_fc_factcheck.py::TestR05FinalWriterAndInterfaxAcceptance::test_benign_full_post_order_punctuation_preserved
 FAILED tests/test_r05_fc_factcheck.py::TestR05FinalWriterAndInterfaxAcceptance::test_timeframes_clean_for_independent_dates_and_names
-40 failed, 28 passed, 1 warning in 15.77s
+FAILED tests/test_r05_fc_factcheck.py::TestR05FinalWriterAndInterfaxAcceptance::test_timeframes_english_months_word_boundaries_and_real_dates
+41 failed, 28 passed, 1 warning in 17.24s
