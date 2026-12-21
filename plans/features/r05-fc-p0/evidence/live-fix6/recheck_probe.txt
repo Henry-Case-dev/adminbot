@@ -1,0 +1,13 @@
+/scratch/r05-venv312/lib/python3.12/site-packages/urllib3/contrib/socks.py:50: DependencyWarning: SOCKS support in urllib3 requires the installation of optional dependencies: specifically, PySocks.  For more information, see https://urllib3.readthedocs.io/en/latest/advanced-usage.html#socks-proxies
+  warnings.warn(
+factcheck numeric | chat=-100777 | code=factcheck_number_unvalidated | unverified=1 | action=writer_defect
+[factcheck] writer answer rejected by semantic verification | chat=-100777 | action=verified_only
+mca_event=temporal_verbalize | ts=1797873381 | event_name=temporal_verbalize | outcome=failed | level=WARN | component=turn_payload | stage=temporal_verbalize | trace_id=cid | chat_id=-100777 | usage_json={"status": "error", "finish_reason": "semantic_verification_rejected", "clock": {"clock_included": false, "skip_reason": "no_time_block"}, "decision": "writer=rejected;unverified_draft=blocked"}
+literal_negative_direct (False, ({'span': '-10', 'kind': 'numeric', 'detail': 'numeric binding value/unit mismatch with mention', 'claim_id': 'c1'},))
+signed_direct (True, ())
+signed_direct_absbinding (True, ())
+missing_claim_id (False, ({'span': '12', 'kind': 'numeric', 'detail': 'operand binding missing claim_id', 'claim_id': None},))
+missing_sign (False, ({'span': '12', 'kind': 'numeric', 'detail': 'operand binding missing sign', 'claim_id': 'c1'},))
+missing_operation (False, ({'span': '12', 'kind': 'numeric', 'detail': 'operand binding missing operation', 'claim_id': 'c1'},))
+active_literal_negative '' True ['temporal_verbalize', 'semantic_verify_writer', 'temporal_verbalize_repair']
+active_signed '5% плюс -10% равно -5%.' None ['temporal_verbalize', 'semantic_verify_writer']

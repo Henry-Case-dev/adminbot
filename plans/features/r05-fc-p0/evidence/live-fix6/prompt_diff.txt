@@ -1,0 +1,4 @@
+Technical verifier schema/rule update only in services/factcheck_semantics.py WRITER_VERIFY_SYSTEM (not a registered prompt block; no style/personality/user/settings prompt change):
+- numeric_bindings schema adds optional "operator": "+|-|null" (binary operator before an operand; null otherwise).
+- operand rule now requires claim_id, assertion_id, operand_index (0-based), value, unit, sign, operation; operator is "+" or "-" when a binary operator precedes the operand, else null; sign is the literal's own sign (negative literal "-"); server validates syntax/sign and operator/sign/operation consistency.
+- No sealed prompt changed: prompt_registry.py diff empty; seal_integrity()=={}; factory pin f2fcbcef6056 unchanged (prompt_pins_probe.txt).

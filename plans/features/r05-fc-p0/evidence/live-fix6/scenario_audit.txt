@@ -1,0 +1,8 @@
+== protected paths vs base a59b718d9
+== changed product/tests files vs base
+services/factcheck_semantics.py
+tests/test_p0_fc_live_fix6.py
+== hidden/P0 scenario terms audit in changed product/tests
+NONE
+== removed heuristic audit
+NONE
