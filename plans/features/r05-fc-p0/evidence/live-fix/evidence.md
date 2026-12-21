@@ -122,13 +122,15 @@
 
 ## Deterministic verification
 
-- `pytest_affected_final.txt`: stored affected run over its exact 60-file
+- `pytest_affected_final.txt`: stored affected run over its collected
   factcheck/fc/temporal/search/acceptance/W17/prompt-core set (excluding live):
   **1315 passed, 7 skipped** (only pre-existing opt-in live/process skips).
   Independent reviewer's 56-file suite (without prompt-pin modules tested
   separately) recorded **1313 passed, 7 skipped**; both runs are green, the
-  counts differ because file sets differ. Prompt-pin tests separately: **28
-  passed** (or 13 for the two pin modules).
+  counts differ because file sets differ. Prompt-pin modules separately: **13
+  passed** with W17 **15 passed** (28 combined). The follow-up live-fix2
+  verification uses a 59-file set and records **1320 passed, 7 skipped** in
+  `../live-fix2/evidence.md`.
 - `tests/test_p0_fc_live_fix.py`: **19 passed** at this candidate (numeric
   kind/source checks, temporal attestation, validator part preservation, JSON
   newline/tolerance/retry, provenance chains, opened provenance, human gaps,
