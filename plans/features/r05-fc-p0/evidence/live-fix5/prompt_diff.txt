@@ -1,0 +1,5 @@
+Technical verifier schema/rule update only in services/factcheck_semantics.py WRITER_VERIFY_SYSTEM (not a registered prompt block; no style/personality/user prompt change):
+- numeric_bindings kind enum: "assertion|measurement|period|source_number" -> "assertion|operand|measurement|period|source_number"
+- added schema field: "operand_index": 0
+- added rule: kind=operand = operand of calculation numeric_assertion; requires claim_id, assertion_id, operand_index (0-based), value/unit/sign/operation from the assertion; operand never replaces result; result always separate kind=assertion with assertion_id, operands, operation.
+- source_number rule: for calculation operands use kind=operand, not source_number.

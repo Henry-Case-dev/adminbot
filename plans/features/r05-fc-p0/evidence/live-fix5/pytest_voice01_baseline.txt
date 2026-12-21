@@ -1,0 +1,277 @@
+/scratch/r05-venv312/lib/python3.12/site-packages/pytest_asyncio/plugin.py:306: PytestDeprecationWarning: The configuration option "asyncio_default_fixture_loop_scope" is unset.
+The event loop scope for asynchronous fixtures will default to the fixture scope. Future versions of pytest-asyncio will default the loop scope for asynchronous fixtures to "function" scope. Set the default fixture loop scope explicitly in order to avoid unexpected behavior in the future. Valid fixture loop scopes are: "function", "class", "module", "package", "session". Set it to "fixture-scope" to keep the current behavior.
+
+  warnings.warn(PytestDeprecationWarning(_DEFAULT_FIXTURE_LOOP_SCOPE_UNSET))
+...........FF.FFF.....................F.                                 [100%]
+=================================== FAILURES ===================================
+______ TestSingleCompositionPoint.test_two_call_stage2_uses_single_point _______
+
+self = <tests.test_asap_fc_voice01_verbalizer.TestSingleCompositionPoint object at 0x7faac2120650>
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7faac1d07290>
+owner_layers = {'core': 'ЯДРО-МАРКЕР-VOICE01', 'expression': '<Expression_Settings>\nМАРКЕР-ВЫРАЖЕНИЯ-VOICE01\n</Expression_Settings>'}
+
+    @pytest.mark.asyncio
+    async def test_two_call_stage2_uses_single_point(self, monkeypatch,
+                                                     owner_layers):
+        service, cap = _two_call(monkeypatch, _analyst_json())
+        await service._check_claim_two_call(
+            "тезис", "USER", "", "RESULTS", CHAT_ID, 1000)
+        system = cap.messages[0]["content"]
+>       _assert_single_owner_layers(system)
+
+tests/test_asap_fc_voice01_verbalizer.py:332:
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+system = 'СИСТЕМНАЯ РОЛЬ:\nТы - публичный голос живого участника спора, а не составитель отчета. Ты получаешь проверенный разбо...ественно вписывается в разговор. Не добавляй ругательства специально и не делай их обязательной частью каждого ответа.'
+
+    def _assert_single_owner_layers(system: str) -> None:
+        """Ровно один Core/Expression и финальный контракт Expression последним."""
+>       assert system.count(CORE_MARKER) == 1, "Core продублирован"
+E       AssertionError: Core продублирован
+E       assert 0 == 1
+E        +  where 0 = <built-in method count of str object at 0x21184030>('ЯДРО-МАРКЕР-VOICE01')
+E        +    where <built-in method count of str object at 0x21184030> = 'СИСТЕМНАЯ РОЛЬ:\nТы - публичный голос живого участника спора, а не составитель отчета. Ты получаешь проверенный разбо...ественно вписывается в разговор. Не добавляй ругательства специально и не делай их обязательной частью каждого ответа.'.count
+
+tests/test_asap_fc_voice01_verbalizer.py:182: AssertionError
+____ TestSingleCompositionPoint.test_temporal_verbalizer_uses_single_point _____
+
+self = <tests.test_asap_fc_voice01_verbalizer.TestSingleCompositionPoint object at 0x7faac2121e80>
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7faac1d07830>
+owner_layers = {'core': 'ЯДРО-МАРКЕР-VOICE01', 'expression': '<Expression_Settings>\nМАРКЕР-ВЫРАЖЕНИЯ-VOICE01\n</Expression_Settings>'}
+
+    @pytest.mark.asyncio
+    async def test_temporal_verbalizer_uses_single_point(self, monkeypatch,
+                                                        owner_layers):
+        cap = _capture(monkeypatch)
+        service = fs.FactCheckService(None, None, None)
+        await service._temporal_verbalize(_env(), _temporal_verdict(), False,
+                                         None)
+        system = cap.messages[0]["content"]
+>       _assert_single_owner_layers(system)
+
+tests/test_asap_fc_voice01_verbalizer.py:348:
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+system = 'СИСТЕМНАЯ РОЛЬ:\nТы - публичный голос живого участника спора, а не составитель отчета. Ты получаешь проверенный разбо...ественно вписывается в разговор. Не добавляй ругательства специально и не делай их обязательной частью каждого ответа.'
+
+    def _assert_single_owner_layers(system: str) -> None:
+        """Ровно один Core/Expression и финальный контракт Expression последним."""
+>       assert system.count(CORE_MARKER) == 1, "Core продублирован"
+E       AssertionError: Core продублирован
+E       assert 0 == 1
+E        +  where 0 = <built-in method count of str object at 0x220478f0>('ЯДРО-МАРКЕР-VOICE01')
+E        +    where <built-in method count of str object at 0x220478f0> = 'СИСТЕМНАЯ РОЛЬ:\nТы - публичный голос живого участника спора, а не составитель отчета. Ты получаешь проверенный разбо...ественно вписывается в разговор. Не добавляй ругательства специально и не делай их обязательной частью каждого ответа.'.count
+
+tests/test_asap_fc_voice01_verbalizer.py:182: AssertionError
+------------------------------ Captured log call -------------------------------
+WARNING  services.factcheck_service:factcheck_service.py:5799 [factcheck] writer semantic verify failed
+Traceback (most recent call last):
+  File "/scratch/worktrees/b09e23f3a1543f6e/P0-FC-LIVE-FIX5-ca102a0ca859-3ae25d61/services/factcheck_service.py", line 5797, in _temporal_verbalize
+    vres = await verify_fn(**v_kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/scratch/worktrees/b09e23f3a1543f6e/P0-FC-LIVE-FIX5-ca102a0ca859-3ae25d61/services/factcheck_service.py", line 3768, in verify_factcheck_writer
+    return await sem.verify_writer_text(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/scratch/worktrees/b09e23f3a1543f6e/P0-FC-LIVE-FIX5-ca102a0ca859-3ae25d61/services/factcheck_semantics.py", line 3323, in verify_writer_text
+    payload = await _call_json(
+              ^^^^^^^^^^^^^^^^^
+  File "/scratch/worktrees/b09e23f3a1543f6e/P0-FC-LIVE-FIX5-ca102a0ca859-3ae25d61/services/factcheck_semantics.py", line 720, in _call_json
+    raise SemanticError("llm_unavailable")
+services.factcheck_semantics.SemanticError: llm_unavailable
+WARNING  services.factcheck_service:factcheck_service.py:5942 [factcheck] writer answer rejected by semantic verification | chat=-100900 | action=verified_only
+WARNING  services.mca_events:mca_events.py:736 mca_event=temporal_verbalize | ts=1797872282 | event_name=temporal_verbalize | outcome=failed | level=WARN | component=turn_payload | stage=temporal_verbalize | chat_id=-100900 | usage_json={"status": "error", "finish_reason": "semantic_verification_rejected", "clock": {"clock_included": false, "skip_reason": "no_time_block"}, "decision": "writer=rejected;unverified_draft=blocked"}
+_ TestSingleCompositionPoint.test_temporal_verbalizer_keeps_speech_base_layer __
+
+self = <tests.test_asap_fc_voice01_verbalizer.TestSingleCompositionPoint object at 0x7faac4e16e10>
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7faac1d447d0>
+owner_layers = {'core': 'ЯДРО-МАРКЕР-VOICE01', 'expression': '<Expression_Settings>\nМАРКЕР-ВЫРАЖЕНИЯ-VOICE01\n</Expression_Settings>'}
+
+    @pytest.mark.asyncio
+    async def test_temporal_verbalizer_keeps_speech_base_layer(self, monkeypatch,
+                                                               owner_layers):
+        """`<Speech_Base>` — отдельный слой манеры/длины/достоверности.
+
+        До правки его добавлял `speech_owner_block`; теперь — единая точка
+        сборки, но слой сохранён и присутствует ровно один раз.
+        """
+        cap = _capture(monkeypatch)
+        service = fs.FactCheckService(None, None, None)
+        await service._temporal_verbalize(_env(), _temporal_verdict(), False,
+                                         None)
+        system = cap.messages[0]["content"]
+>       _assert_single_owner_layers(system)
+
+tests/test_asap_fc_voice01_verbalizer.py:382:
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+system = 'СИСТЕМНАЯ РОЛЬ:\nТы - публичный голос живого участника спора, а не составитель отчета. Ты получаешь проверенный разбо...ественно вписывается в разговор. Не добавляй ругательства специально и не делай их обязательной частью каждого ответа.'
+
+    def _assert_single_owner_layers(system: str) -> None:
+        """Ровно один Core/Expression и финальный контракт Expression последним."""
+>       assert system.count(CORE_MARKER) == 1, "Core продублирован"
+E       AssertionError: Core продублирован
+E       assert 0 == 1
+E        +  where 0 = <built-in method count of str object at 0x2245e830>('ЯДРО-МАРКЕР-VOICE01')
+E        +    where <built-in method count of str object at 0x2245e830> = 'СИСТЕМНАЯ РОЛЬ:\nТы - публичный голос живого участника спора, а не составитель отчета. Ты получаешь проверенный разбо...ественно вписывается в разговор. Не добавляй ругательства специально и не делай их обязательной частью каждого ответа.'.count
+
+tests/test_asap_fc_voice01_verbalizer.py:182: AssertionError
+------------------------------ Captured log call -------------------------------
+WARNING  services.factcheck_service:factcheck_service.py:5799 [factcheck] writer semantic verify failed
+Traceback (most recent call last):
+  File "/scratch/worktrees/b09e23f3a1543f6e/P0-FC-LIVE-FIX5-ca102a0ca859-3ae25d61/services/factcheck_service.py", line 5797, in _temporal_verbalize
+    vres = await verify_fn(**v_kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/scratch/worktrees/b09e23f3a1543f6e/P0-FC-LIVE-FIX5-ca102a0ca859-3ae25d61/services/factcheck_service.py", line 3768, in verify_factcheck_writer
+    return await sem.verify_writer_text(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/scratch/worktrees/b09e23f3a1543f6e/P0-FC-LIVE-FIX5-ca102a0ca859-3ae25d61/services/factcheck_semantics.py", line 3323, in verify_writer_text
+    payload = await _call_json(
+              ^^^^^^^^^^^^^^^^^
+  File "/scratch/worktrees/b09e23f3a1543f6e/P0-FC-LIVE-FIX5-ca102a0ca859-3ae25d61/services/factcheck_semantics.py", line 720, in _call_json
+    raise SemanticError("llm_unavailable")
+services.factcheck_semantics.SemanticError: llm_unavailable
+WARNING  services.factcheck_service:factcheck_service.py:5942 [factcheck] writer answer rejected by semantic verification | chat=-100900 | action=verified_only
+WARNING  services.mca_events:mca_events.py:736 mca_event=temporal_verbalize | ts=1797872282 | event_name=temporal_verbalize | outcome=failed | level=WARN | component=turn_payload | stage=temporal_verbalize | chat_id=-100900 | usage_json={"status": "error", "finish_reason": "semantic_verification_rejected", "clock": {"clock_included": false, "skip_reason": "no_time_block"}, "decision": "writer=rejected;unverified_draft=blocked"}
+________ TestSingleCompositionPoint.test_single_route_uses_single_point ________
+
+self = <tests.test_asap_fc_voice01_verbalizer.TestSingleCompositionPoint object at 0x7faac211b860>
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7faac1d50500>
+owner_layers = {'core': 'ЯДРО-МАРКЕР-VOICE01', 'expression': '<Expression_Settings>\nМАРКЕР-ВЫРАЖЕНИЯ-VOICE01\n</Expression_Settings>'}
+
+    @pytest.mark.asyncio
+    async def test_single_route_uses_single_point(self, monkeypatch,
+                                                  owner_layers):
+        monkeypatch.setattr(Settings, "SYSTEM2_FACTCHECK_ENABLED", False)
+        llm = MagicMock()
+        llm.generate = AsyncMock(return_value="ответ")
+        service = fs.FactCheckService(MagicMock(), llm, None)
+>       await service._check_claim_pipeline("тезис", chat_id=CHAT_ID,
+                                           search_results="выдача")
+
+tests/test_asap_fc_voice01_verbalizer.py:393:
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = <services.factcheck_service.FactCheckService object at 0x7faac1d38a40>
+target_text = 'тезис', user_hint = None, forward_source = None
+chat_id = -100900, chat_context = None, search_results = 'выдача'
+retrieval = None
+
+    async def _check_claim_pipeline(
+        self,
+        target_text: str,
+        user_hint: str | None = None,
+        forward_source: str | None = None,
+        chat_id: int | None = None,
+        chat_context: str | None = None,
+        search_results: str | None = None,
+        retrieval=None,
+    ) -> str:
+        """Фактчек-пайплайн (10.22, ADR-1022-3): агрегатор → (System 2:
+        Аналитик JSON → Вербализатор) либо одиночный путь 10.21.
+
+        * ``SYSTEM2_FACTCHECK_ENABLED`` ON → два физических вызова; при
+          невалидном JSON/провале Stage-2/исчерпании validator-loop — fallback
+          на одиночный путь (пользователь ВСЕГДА получает ответ).
+        * OFF → байт-в-байт 10.21 (один вызов `self.llm.generate`/tool-loop).
+        * ``search_results`` (W6): готовая выдача единого retrieval-контура
+          v2 → агрегатор не вызывается; None → прежний поиск байт-в-байт.
+        Raises: AllSearchEnginesFailedException (поиск) / LLMError (LLM)."""
+        # F7 (ADR-1023-7 D4): один сквозной id на вердикт фактчека.
+        correlation_id = usage_events.new_correlation_id()
+        # T-619: лимит и промпт — горячие точки (ConfigCache с settings-фолбеком)
+        max_symbols = hot.get("limits.factcheck_max_symbols",
+                              settings.FACTCHECK_MAX_SYMBOLS)
+        # SOUL-1 (W1 fix-pass, BLOCKER-2): единый резолвер реестра —
+        # persisted-значение канона проходит провенанс/вычистку legacy-речи.
+        system_prompt = resolve_prompt("prompts.factcheck_system_prompt",
+                                       FACTCHECK_SYSTEM_PROMPT)
+        # P0-R05-FC: non-empty search_results alone is not proof of a fresh
+        # provider call.  Reuse in-run retrieval only when it carries an actual
+        # provider trace (or an explicit safe query block); otherwise search.
+        verified_reuse = False
+        if retrieval is not None:
+            provider_calls = tuple(getattr(retrieval, "provider_calls", ()) or ())
+            if provider_calls or bool(getattr(retrieval, "search_blocked", False)):
+                verified_reuse = True
+        if verified_reuse:
+            results = str(getattr(retrieval, "search_text", "") or "")
+        elif search_results is None or True:
+>           results = await self.aggregator.search(target_text, max_symbols)
+                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E           TypeError: object MagicMock can't be used in 'await' expression
+
+services/factcheck_service.py:4048: TypeError
+________ TestSingleCompositionPoint.test_short_reply_uses_single_point _________
+
+self = <tests.test_asap_fc_voice01_verbalizer.TestSingleCompositionPoint object at 0x7faac211be00>
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7faac1d529f0>
+owner_layers = {'core': 'ЯДРО-МАРКЕР-VOICE01', 'expression': '<Expression_Settings>\nМАРКЕР-ВЫРАЖЕНИЯ-VOICE01\n</Expression_Settings>'}
+
+    @pytest.mark.asyncio
+    async def test_short_reply_uses_single_point(self, monkeypatch,
+                                                 owner_layers):
+        service = MagicMock()
+        service.llm.generate = AsyncMock(return_value="какой именно тезис?")
+        await orch.persona_short_reply(
+            service, CHAT_ID,
+            instruction="ответь одной короткой репликой",
+            situation="два спора в контексте",
+            fallback_phrases=("уточни",))
+        system = service.llm.generate.await_args_list[0].args[0][0]["content"]
+>       _assert_single_owner_layers(system)
+
+tests/test_asap_fc_voice01_verbalizer.py:411:
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+system = 'ответь одной короткой репликой\n\n<Speech_Base>\nРазговаривай естественно, как обычный участник чата. Отвечай сразу п...ественно вписывается в разговор. Не добавляй ругательства специально и не делай их обязательной частью каждого ответа.'
+
+    def _assert_single_owner_layers(system: str) -> None:
+        """Ровно один Core/Expression и финальный контракт Expression последним."""
+>       assert system.count(CORE_MARKER) == 1, "Core продублирован"
+E       AssertionError: Core продублирован
+E       assert 0 == 1
+E        +  where 0 = <built-in method count of str object at 0x21842f90>('ЯДРО-МАРКЕР-VOICE01')
+E        +    where <built-in method count of str object at 0x21842f90> = 'ответь одной короткой репликой\n\n<Speech_Base>\nРазговаривай естественно, как обычный участник чата. Отвечай сразу п...ественно вписывается в разговор. Не добавляй ругательства специально и не делай их обязательной частью каждого ответа.'.count
+
+tests/test_asap_fc_voice01_verbalizer.py:182: AssertionError
+____ TestDirectNotRegressed.test_direct_and_factcheck_get_same_owner_bytes _____
+
+self = <tests.test_asap_fc_voice01_verbalizer.TestDirectNotRegressed object at 0x7faac211b9b0>
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7faac0db5b80>
+owner_layers = {'core': 'ЯДРО-МАРКЕР-VOICE01', 'expression': '<Expression_Settings>\nМАРКЕР-ВЫРАЖЕНИЯ-VOICE01\n</Expression_Settings>'}
+
+    @pytest.mark.asyncio
+    async def test_direct_and_factcheck_get_same_owner_bytes(self, monkeypatch,
+                                                             owner_layers):
+        fact, _m = await pc.compose_speech_system(
+            chat_id=CHAT_ID, writer="factcheck_verbalizer",
+            base_prompt=fp.FACTCHECK_VERBALIZER_SYSTEM_PROMPT,
+            base_source="code", include_mode_block=False,
+            identity_skipped="duplicate_of_persona",
+            plan_skip="no_l1_plan_in_genre",
+            humor_skip="genre_argued_analysis", include_speech_base=True)
+        direct, _m2 = await pc.compose_speech_system(
+            chat_id=CHAT_ID, writer="l2_writer", base_prompt="БАЗА DIRECT",
+            base_source="code")
+        for marker in (CORE_MARKER, EXPR_MARKER):
+            # байты слоя владельца идентичны, но каждое вхождение одно
+>           assert fact.count(marker) == 1
+E           AssertionError: assert 0 == 1
+E            +  where 0 = <built-in method count of str object at 0x213bc6a0>('ЯДРО-МАРКЕР-VOICE01')
+E            +    where <built-in method count of str object at 0x213bc6a0> = 'СИСТЕМНАЯ РОЛЬ:\nТы - публичный голос живого участника спора, а не составитель отчета. Ты получаешь проверенный разбо...ественно вписывается в разговор. Не добавляй ругательства специально и не делай их обязательной частью каждого ответа.'.count
+
+tests/test_asap_fc_voice01_verbalizer.py:729: AssertionError
+=============================== warnings summary ===============================
+../../../r05-venv312/lib/python3.12/site-packages/urllib3/contrib/socks.py:50
+  /scratch/r05-venv312/lib/python3.12/site-packages/urllib3/contrib/socks.py:50: DependencyWarning: SOCKS support in urllib3 requires the installation of optional dependencies: specifically, PySocks.  For more information, see https://urllib3.readthedocs.io/en/latest/advanced-usage.html#socks-proxies
+    warnings.warn(
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED tests/test_asap_fc_voice01_verbalizer.py::TestSingleCompositionPoint::test_two_call_stage2_uses_single_point
+FAILED tests/test_asap_fc_voice01_verbalizer.py::TestSingleCompositionPoint::test_temporal_verbalizer_uses_single_point
+FAILED tests/test_asap_fc_voice01_verbalizer.py::TestSingleCompositionPoint::test_temporal_verbalizer_keeps_speech_base_layer
+FAILED tests/test_asap_fc_voice01_verbalizer.py::TestSingleCompositionPoint::test_single_route_uses_single_point
+FAILED tests/test_asap_fc_voice01_verbalizer.py::TestSingleCompositionPoint::test_short_reply_uses_single_point
+FAILED tests/test_asap_fc_voice01_verbalizer.py::TestDirectNotRegressed::test_direct_and_factcheck_get_same_owner_bytes
+6 failed, 34 passed, 1 warning in 9.42s
