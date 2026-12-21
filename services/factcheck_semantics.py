@@ -154,7 +154,7 @@ def _canon_date_token(value) -> str:
     return f"{int(y):04d}-{int(mo):02d}-{int(d):02d}"
 
 
-def _consume_unit_suffix(s: str, start: int) -> list[str]:
+def _consume_unit_suffix_span(s: str, start: int) -> tuple[list[str], int]:
     """Consume one or more adjacent formal unit tokens (scale/currency/base)."""
     tokens: list[str] = []
     pos = int(start)
@@ -167,22 +167,61 @@ def _consume_unit_suffix(s: str, start: int) -> list[str]:
             break
         tokens.append(tok)
         pos = m.end()
-    return tokens
+    return tokens, pos
+
+
+def _consume_unit_suffix(s: str, start: int) -> list[str]:
+    return _consume_unit_suffix_span(s, start)[0]
+
+
+def _parse_gap_operator(gap: str) -> tuple[str, str]:
+    """Parse formal binary-operator/literal-sign tokens in a gap between
+    numeric mentions (only operator symbols/words + whitespace; no semantics).
+    Returns (binary_operator, literal_sign)."""
+    g = str(gap or "").strip().lower().replace("−", "-")
+    if not g:
+        return "", ""
+    op = ""
+    if g[0] in "+-":
+        op, g = g[0], g[1:].strip()
+    else:
+        for word, sym in (("плюс", "+"), ("plus", "+"),
+                          ("минус", "-"), ("minus", "-")):
+            if g.startswith(word):
+                op, g = sym, g[len(word):].strip()
+                break
+    lit = ""
+    if g in ("+", "-"):
+        lit, g = g, ""
+    elif g in ("плюс", "plus"):
+        lit, g = "+", ""
+    elif g in ("минус", "minus"):
+        lit, g = "-", ""
+    if g:
+        return "", ""
+    return op, lit
 
 
 def numeric_mentions(text: str) -> list[dict]:
-    """Formal numeric/date mentions with compositional unit parsing.
+    """Formal numeric/date mentions with compositional unit parsing and
+    formal arithmetic operator/literal-sign separation.
 
     Dates (DD.MM.YYYY and ISO YYYY-MM-DD) are formal date tokens, not numeric
-    quantities and never take units.  Signs accept ASCII +/-, Unicode minus
-    U+2212 and Russian word forms минус/плюс.  Units consume adjacent formal
-    tokens in any order (``$658 млрд``, ``658 млрд $``, ``658 млрд долларов``,
-    ``$658 billion``); unknown trailing words stay unparsed and cannot match
-    a non-empty unit.
+    quantities and never take units. Signs accept ASCII +/-, Unicode minus
+    U+2212 and Russian word forms минус/плюс. In an operand-operator-operand
+    expression (``12% минус 10%`` / ``5% плюс -10%``) the connecting operator
+    is stored in ``binary_operator`` and only the literal sign contributes to
+    ``value``/``explicit_sign``; connectors such as ``12% и -10%`` keep the
+    literal minus in ``value``/``explicit_sign``. Units consume adjacent
+    formal tokens in any order (``$658 млрд``, ``658 млрд $``,
+    ``658 млрд долларов``, ``$658 billion``); unknown trailing words stay
+    unparsed and cannot match a non-empty unit.
     """
     out: list[dict] = []
     s = str(text or "")
-    for m in _NUM_TOKEN_RE.finditer(s):
+    matches = list(_NUM_TOKEN_RE.finditer(s))
+    prev_full_end: int | None = None
+    for m in matches:
         raw = m.group(0).strip()
         if not raw:
             continue
@@ -196,21 +235,51 @@ def numeric_mentions(text: str) -> list[dict]:
                 "end": m.end(),
                 "is_date": True,
                 "explicit_sign": "",
+                "literal_sign": "",
+                "binary_operator": "",
             })
+            prev_full_end = m.end()
             continue
-        sign_token = str(m.group("signword") or
-                         m.group("signsym") or "").strip().lower()
-        explicit_sign = ""
-        if sign_token in ("-", "−", "минус"):
-            explicit_sign = "-"
-        elif sign_token in ("+", "плюс"):
-            explicit_sign = "+"
+        signword = str(m.group("signword") or "").strip().lower()
+        signsym = str(m.group("signsym") or "").strip().replace("−", "-")
+        word_op = "-" if signword == "минус" else (
+            "+" if signword in ("плюс", "plus") else "")
+        sym_sign = "-" if signsym == "-" else ("+" if signsym == "+" else "")
+        gap = s[prev_full_end:m.start()] if prev_full_end is not None else ""
+        gap_op, gap_lit = _parse_gap_operator(gap)
+        direct_adjacent = bool(prev_full_end is not None and not gap.strip())
+        binary_op = ""
+        literal_sign = ""
+        if word_op and sym_sign:
+            if direct_adjacent:
+                binary_op, literal_sign = word_op, sym_sign
+            elif gap_op or gap_lit:
+                binary_op = gap_op or gap_lit
+                literal_sign = sym_sign
+            else:
+                binary_op, literal_sign = "", sym_sign
+        elif word_op:
+            if direct_adjacent:
+                binary_op, literal_sign = word_op, (gap_lit or "")
+            elif gap_op or gap_lit:
+                binary_op, literal_sign = (gap_op or gap_lit), word_op
+            else:
+                binary_op, literal_sign = "", word_op
+        elif sym_sign:
+            if direct_adjacent and not gap_op and not gap_lit:
+                binary_op, literal_sign = sym_sign, ""
+            elif gap_op or gap_lit:
+                binary_op, literal_sign = (gap_op or gap_lit), sym_sign
+            else:
+                binary_op, literal_sign = "", sym_sign
+        else:
+            binary_op, literal_sign = (gap_op or ""), (gap_lit or "")
         num_raw = str(m.group("num") or "").strip()
-        value_raw = ("-" if explicit_sign == "-" else "") + num_raw
+        value_raw = ("-" if literal_sign == "-" else "") + num_raw
         before = s[max(0, m.start() - 12):m.start()]
         pm = _PREFIX_CURRENCY_RE.search(before)
         prefix = pm.group(0).strip().lower() if pm else ""
-        suffix_tokens = _consume_unit_suffix(s, m.end())
+        suffix_tokens, suffix_end = _consume_unit_suffix_span(s, m.end())
         parts: list[str] = []
         if prefix:
             parts.append(prefix)
@@ -221,10 +290,12 @@ def numeric_mentions(text: str) -> list[dict]:
             "unit": " ".join(parts).strip(),
             "start": m.start(),
             "end": m.end(),
-            "explicit_sign": explicit_sign,
+            "explicit_sign": literal_sign,
+            "literal_sign": literal_sign,
+            "binary_operator": binary_op,
         })
+        prev_full_end = suffix_end
     return out
-
 
 def _dec(value) -> Decimal:
     canon = _canon_num(value)
@@ -650,6 +721,7 @@ assertion_id), их вердикты и привязанные доказате�
    "kind": "assertion|operand|measurement|period|source_number",
    "claim_id": "c1 или null", "evidence_id": "ev-1 или null",
    "assertion_id": "c1:a0 или null", "operand_index": 0,
+   "operator": "+|-|null",
    "measurement_id": "cs:... или null",
    "object": "...", "metric": "...", "value": 10, "unit": "%",
    "sign": "+|-|=|±|positive|negative|zero|equal",
@@ -676,9 +748,13 @@ assertion_id), их вердикты и привязанные доказате�
   numeric_assertion (quantity/count/rate/change/calculation) также поля
   object/metric/value/unit/sign/period/base/operands/operation; kind=operand —
   операнд расчётной numeric_assertion: обязательны claim_id, assertion_id,
-  operand_index (0-based), value/unit/sign/operation этого операнда из
-  assertion; операнд не заменяет результат; результат всегда отдельной
-  записью kind=assertion с assertion_id, operands и operation; для kind
+  operand_index (0-based), value, unit, sign, operation; operator — "+" или
+  "-" для бинарного оператора перед операндом, иначе null; sign — знак
+  самого числового литерала (отрицательный литерал — "-"), operation —
+  операция assertion; сервер сверит синтаксис/знак и согласованность
+  operator/sign/operation; операнд не заменяет результат; результат
+  всегда отдельной записью kind=assertion с assertion_id, operands и
+  operation; для kind
   year/date достаточно assertion_id, value и claim_id (остальные поля не
   обязательны); kind=measurement — measurement_id, value, unit (и metric/
   scope, если даны); kind=period — value/unit и claim_id/evidence_id, если
@@ -1951,19 +2027,6 @@ def _unit_alias_in_context(text: str, mention: dict, unit_canon: str) -> bool:
     return False
 
 
-def _is_binary_operator_minus(text: str, mention: dict) -> bool:
-    """Whether mention starts with a binary minus operator after an operand."""
-    raw = str(mention.get("raw") or "").strip().lower()
-    if not (raw.startswith("минус") or raw.startswith("-")
-            or raw.startswith("−")):
-        return False
-    start = mention.get("start")
-    if start is None:
-        return False
-    before = str(text or "")[:int(start)]
-    return bool(re.search(r"\d[^.!?;:\n]*$", before))
-
-
 def _mention_matches_binding(mention: dict, binding: dict, *,
                              kind: str = "", text: str = "") -> bool:
     if not isinstance(binding, dict):
@@ -1995,10 +2058,6 @@ def _mention_matches_binding(mention: dict, binding: dict, *,
     except Exception:
         return False
     explicit = str(mention.get("explicit_sign") or "").lower()
-    if kind == "operand" and explicit == "-" and \
-            _is_binary_operator_minus(text, mention):
-        m_dec = abs(m_dec)
-        explicit = ""
 
     def _sign_ok(b_sign: str) -> bool:
         if explicit == "+" and b_sign == "-":
@@ -2042,13 +2101,14 @@ def _mention_matches_binding(mention: dict, binding: dict, *,
             )
             if not unit_ok:
                 return False
-            return (abs(m_dec) == abs(b_dec) if kind == "assertion"
+            return (abs(m_dec) == abs(b_dec)
+                    if kind in ("assertion", "operand")
                     else m_dec == b_dec)
-        if kind == "assertion":
+        if kind in ("assertion", "operand"):
             return _values_equal_with_units(
                 abs(m_dec), m_unit, abs(b_dec), b_unit)
         return _values_equal_with_units(m_dec, m_unit, b_dec, b_unit)
-    if kind == "assertion":
+    if kind in ("assertion", "operand"):
         return abs(m_dec) == abs(b_dec)
     return m_dec == b_dec
 
@@ -2544,6 +2604,25 @@ def _has_valid_computed_result_binding(
     return False
 
 
+def _canon_math_operation(value) -> str:
+    text = str(value or "").strip().lower()
+    if text in ("add", "sum", "+"):
+        return "add"
+    if text in ("subtract", "sub", "-"):
+        return "subtract"
+    if text in ("multiply", "mul", "*"):
+        return "multiply"
+    if text in ("divide", "div", "/"):
+        return "divide"
+    if text in ("percent_change", "percent_difference"):
+        return "percent_change"
+    if text == "percent_of":
+        return "percent_of"
+    if text == "round":
+        return "round"
+    return text
+
+
 def _operand_binding_problem(
         binding: dict, mention: dict, *, claims_by_id: dict,
         allowed_claims: set[str], by_mention: dict, known_mentions: dict,
@@ -2552,6 +2631,8 @@ def _operand_binding_problem(
     if not assertion_id:
         return "operand binding missing assertion_id"
     target_claim_id = str(binding.get("claim_id") or "").strip()
+    if not target_claim_id:
+        return "operand binding missing claim_id"
     assertion_index = None
     if ":" in assertion_id:
         left, right = assertion_id.rsplit(":", 1)
@@ -2603,9 +2684,22 @@ def _operand_binding_problem(
     b_unit = _unit_canon(binding.get("unit") or "")
     if expected_unit != b_unit:
         return "operand unit mismatch"
-    if _canon_num(op_val) != _canon_num(binding.get("value")):
+    raw_sign = str(binding.get("sign") or "").strip()
+    if not raw_sign:
+        return "operand binding missing sign"
+    b_sign = _sign_canon(raw_sign)
+    if b_sign not in ("+", "-", "±", "="):
+        return "operand binding invalid sign"
+    raw_op = str(binding.get("operation") or "").strip()
+    if not raw_op:
+        return "operand binding missing operation"
+    try:
+        op_dec = _dec(op_val)
+        b_dec = _dec(binding.get("value"))
+    except Exception:
+        return "operand value invalid"
+    if abs(b_dec) != abs(op_dec):
         return "operand value mismatch"
-    b_sign = _sign_canon(binding.get("sign"))
     op_sign_raw = (operand.get("sign") if isinstance(operand, dict)
                    else "")
     op_sign = _sign_canon(op_sign_raw or "")
@@ -2617,18 +2711,33 @@ def _operand_binding_problem(
         if op_sign not in ("+", "=", "-") and b_sign != op_sign:
             return "operand sign mismatch"
     else:
-        try:
-            op_dec = _dec(op_val)
-        except Exception:
-            return "operand value invalid"
         if op_dec < 0 and b_sign != "-":
             return "operand sign mismatch"
         if op_dec >= 0 and b_sign == "-":
             return "operand sign mismatch"
-    a_op = str(assertion.get("operation") or "").strip().lower()
-    b_op = str(binding.get("operation") or "").strip().lower()
-    if b_op and a_op and b_op != a_op:
+    a_op = _canon_math_operation(assertion.get("operation"))
+    b_op = _canon_math_operation(raw_op)
+    if a_op != b_op:
         return "operand operation mismatch"
+    m_op = str(mention.get("binary_operator") or "").strip().lower()
+    if m_op in ("+", "-"):
+        expected_syntax_op = "add" if m_op == "+" else "subtract"
+        if a_op != expected_syntax_op:
+            return "operand operator mismatch"
+    b_operator = str(binding.get("operator") or "").strip().lower().replace(
+        "−", "-")
+    if b_operator:
+        if b_operator in ("+", "плюс", "plus"):
+            b_operator = "+"
+        elif b_operator in ("-", "минус", "minus"):
+            b_operator = "-"
+        if m_op in ("+", "-"):
+            if b_operator != m_op:
+                return "operand operator mismatch"
+        else:
+            expected_from_op = {"add": "+", "subtract": "-"}.get(a_op, "")
+            if expected_from_op and b_operator != expected_from_op:
+                return "operand operator mismatch"
     for field in ("period", "base"):
         av = _norm_ws(assertion.get(field))
         bv = _norm_ws(binding.get(field))
@@ -2672,6 +2781,9 @@ def validate_writer_numeric_attestation(
             "value": str(mention.get("value") or ""),
             "unit": str(mention.get("unit") or ""),
             "explicit_sign": str(mention.get("explicit_sign") or ""),
+            "literal_sign": str(mention.get("literal_sign")
+                                or mention.get("explicit_sign") or ""),
+            "binary_operator": str(mention.get("binary_operator") or ""),
             "is_date": bool(mention.get("is_date")),
             "start": mention.get("start"),
             "end": mention.get("end"),
