@@ -588,3 +588,20 @@ def test_verifier_schema_defect_triggers_repair_not_blind_rejection():
     visible = fr.visible_text(_publish_fallback(_checked(run)))
     assert claim in visible
     assert "не прошла проверку по источникам" not in visible
+
+
+def test_writer_natural_language_date_mentions_verified_without_bindings():
+    claim = sem.SemanticClaim(
+        "c1", "Официальное открытие состоялось 20 октября 1973 года.",
+        numeric_assertions=({"kind": "date", "value": "1973-10-20"},))
+    evidence = ({"evidence_id": "ev-1",
+                 "support": "Официальное открытие состоялось 20 октября 1973 года.",
+                 "opened": True},)
+    ok, defects = sem.validate_writer_numeric_attestation(
+        "Официальное открытие состоялось 20 октября 1973 года.", [],
+        claims=(claim,), evidence_rows=evidence, require_all=True)
+    assert ok, defects
+    ok2, defects2 = sem.validate_writer_numeric_attestation(
+        "Официальное открытие состоялось 21 октября 1973 года.", [],
+        claims=(claim,), evidence_rows=evidence, require_all=True)
+    assert not ok2 and defects2

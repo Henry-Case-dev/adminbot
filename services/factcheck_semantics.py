@@ -1837,9 +1837,11 @@ def _claim_period_tokens(claim) -> set[str]:
             tval = _assertion_temporal_value(assertion, kind)
             if tval:
                 tokens.add(_canon_num(tval))
+                tokens |= _timestamp_date_tokens(tval)
                 canon_date = _canon_date_token(tval)
                 if canon_date:
                     tokens.add(canon_date)
+                    tokens |= _timestamp_date_tokens(canon_date)
     return tokens
 
 
@@ -2099,21 +2101,69 @@ def _temporal_mention_kind(mention: dict) -> str:
     return ""
 
 
-def _mention_verified_temporally(mention: dict, claims_by_id: dict,
-                                 evidence_by_id: dict) -> bool:
-    kind = _temporal_mention_kind(mention)
-    if not kind:
+def _mention_verified_without_binding(mention: dict, claims_by_id: dict,
+                                      evidence_by_id: dict) -> bool:
+    """Formal server verification for an unbound Writer number.
+
+    A number mention does not need an echoed model binding when its value and
+    unit already occur in a current-run claim assertion or opened evidence
+    source, or as a verified temporal component (year/day/month).  Invented
+    or altered numbers still fail and require an explicit binding.
+    """
+    if not isinstance(mention, dict):
         return False
+    val = _canon_num(mention.get("value"))
+    unit = mention.get("unit") or ""
     tokens: set[str] = set()
     for claim in claims_by_id.values():
         tokens |= _claim_period_tokens(claim)
+        for _idx, assertion in _valid_claim_assertions(claim):
+            kind = _numeric_assertion_kind(assertion)
+            if kind in ("year", "date"):
+                tval = _assertion_temporal_value(assertion, kind)
+                if tval:
+                    tokens.add(_canon_num(tval))
+                    tokens |= _timestamp_date_tokens(tval)
+                continue
+            try:
+                a_val = abs(Decimal(_canon_num(assertion.get("value"))))
+                m_val = abs(Decimal(val))
+                if _values_equal_with_units(
+                        m_val, unit, a_val, assertion.get("unit", "")):
+                    return True
+            except Exception:
+                pass
+        for src_val, src_unit in _formal_source_numbers(
+                str(_claim_get(claim, "text", "") or "")):
+            try:
+                m_val = abs(Decimal(val))
+                s_val = Decimal(src_val)
+                if _values_equal_with_units(m_val, unit, abs(s_val), src_unit):
+                    return True
+            except Exception:
+                pass
     for row in evidence_by_id.values():
         tokens |= _evidence_period_tokens(row)
-    val = _canon_num(mention.get("value"))
+        support = str(row.get("support_full") or row.get("support") or "")
+        for src_val, src_unit in _formal_source_numbers(support):
+            try:
+                m_val = abs(Decimal(val))
+                s_val = Decimal(src_val)
+                if _values_equal_with_units(m_val, unit, abs(s_val), src_unit):
+                    return True
+            except Exception:
+                pass
     canon_date = _canon_date_token(mention.get("raw") or mention.get("value"))
     if canon_date and canon_date in tokens:
         return True
-    return kind == "year" and val in tokens
+    kind = _temporal_mention_kind(mention)
+    if kind == "year" and val in tokens:
+        return True
+    # day/month components of verified dates are adequate for natural-language
+    # dates ("20 июля 1969") when the writer mention itself has no unit.
+    if not _unit_canon(unit) and val in tokens:
+        return True
+    return False
 
 
 def _binding_assertion_kind(binding: dict, claims_by_id: dict) -> str:
@@ -2221,7 +2271,7 @@ def validate_writer_numeric_attestation(
         mid = mention["mention_id"]
         rows = by_mention.get(mid, [])
         if not rows:
-            if enforce_all and not _mention_verified_temporally(
+            if enforce_all and not _mention_verified_without_binding(
                     mention, claims_by_id, evidence_by_id):
                 defects.append(_numeric_defect(
                     mention["raw"], "numeric mention has no verified binding"))
