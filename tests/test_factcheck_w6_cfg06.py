@@ -23,6 +23,7 @@ import pytest
 from config.settings import settings
 from services import factcheck_planner as fsp
 from services import factcheck_renderer as fr
+from services import factcheck_semantics as sem
 from services import factcheck_suitability as fsg
 from services import factcheck_orchestrator as orch
 from services import temporal_factcheck as tf
@@ -112,14 +113,29 @@ class FakeService:
         self.check_claim_calls = []
         self.envelope_calls = []
 
+    async def analyze_factcheck_scope(self, *, material_text, request_text="",
+                                      context="", attribution="",
+                                      source_type="text", private_chat=False,
+                                      material_date="", media_ranges=(),
+                                      correlation_id=None):
+        text = str(material_text or request_text or "утверждение").strip()
+        return sem.SemanticScope(
+            source_fragments=(),
+            claims=(sem.SemanticClaim("c1", text),),
+            exclusions=(),
+            queries=(sem.ScopeQuery(
+                "Килякет 120 мм осадков" if "120" in text or "Килякет" in text
+                else f"проверка {text[:60]}", "base", True, ("c1",)),))
+
     async def check_claim(self, target_text, user_hint, forward_source, *,
                           chat_id=None, chat_context=None,
-                          search_results=None):
+                          search_results=None, retrieval=None):
         self.check_claim_calls.append({
             "target_text": target_text, "search_results": search_results})
         return self.verdict
 
-    async def check_claim_envelope(self, envelope, *, chat_context=None):
+    async def check_claim_envelope(self, envelope, *, chat_context=None,
+                                   retrieval=None):
         self.envelope_calls.append(envelope)
         verdict = tf.TemporalVerdict(
             factual_verdict="refuted", temporal_status="current",
@@ -152,9 +168,15 @@ def _req(claim="в Килякете выпало 120 мм осадков за с
 
 class TestUnifiedRetrieval:
     @pytest.mark.asyncio
-    async def test_one_search_per_run_and_args_parity(self, v2_on):
+    async def test_one_search_per_run_and_args_parity(self, v2_on,
+                                                      monkeypatch):
         agg = FakeAggregator()
         svc = FakeService(aggregator=agg)
+        async def _fake_fetch(self, url, **kw):
+            return ("<html><body><p>В Килякете выпало 120 мм осадков "
+                    "за сутки.</p></body></html>")
+        monkeypatch.setattr(
+            "services.safe_fetch.SafeFetcher.fetch_text", _fake_fetch)
         await run_factcheck(_req(), service=svc, db=FakeDB(), bot=FakeBot(),
                             cache=FakeCache())
         # агрегатор звался ТОЛЬКО планировщиком; выдача ушла в сервис
@@ -163,20 +185,26 @@ class TestUnifiedRetrieval:
         assert call["search_results"], "плановая выдача идёт в сервис"
 
     @pytest.mark.asyncio
-    async def test_budget_deadline_honest_degradation(self, planner_on=True):
-        old = getattr(settings, "FACTCHECK_PIPELINE_V2_ENABLED", True)
-        object.__setattr__(settings, "FACTCHECK_PIPELINE_V2_ENABLED", True)
-        try:
-            plan = fsp.build_retrieval_plan(
-                _decision(), claim_text="в Килякете выпало 120 мм осадков")
-            slow = FakeAggregator(delay=1.0)
-            outcome = await fsp.run_retrieval(plan, aggregator=slow,
-                                              budget_seconds=0.1)
-            assert outcome.budget_exhausted is True
-            assert outcome.queries_attempted < len(plan.queries)
-        finally:
-            object.__setattr__(settings, "FACTCHECK_PIPELINE_V2_ENABLED",
-                               old)
+    async def test_budget_deadline_honest_degradation(self):
+        scope = sem.SemanticScope(
+            source_fragments=(),
+            claims=(sem.SemanticClaim(
+                "c1", "в Килякете выпало 120 мм осадков"),),
+            exclusions=(),
+            queries=(
+                sem.ScopeQuery("Килякете 120 мм осадков", "base", True),
+                sem.ScopeQuery("Килякете осадки опровержение",
+                               "refutation", True)))
+        plan = fsp.build_retrieval_plan(
+            _decision(), claim_text="в Килякете выпало 120 мм осадков",
+            semantic_scope=scope)
+        assert plan is not None and len(plan.queries) >= 2
+        slow = FakeAggregator(delay=0.2)
+        outcome = await fsp.run_retrieval(
+            plan, aggregator=slow, budget_seconds=0.05)
+        assert outcome.budget_exhausted is True
+        assert outcome.stop_reason == fsp.STOP_GLOBAL_DEADLINE
+        assert outcome.queries_attempted < len(plan.queries)
 
     @pytest.mark.asyncio
     async def test_metrics_in_run_digest(self, v2_on, caplog):
@@ -246,10 +274,16 @@ def _decision(claim="в Килякете выпало 120 мм осадков з
 
 class TestEndToEndEgress:
     @pytest.mark.asyncio
-    async def test_request_to_delivery_no_service_fields(self, v2_on):
+    async def test_request_to_delivery_no_service_fields(self, v2_on,
+                                                         monkeypatch):
         agg = FakeAggregator()
         svc = FakeService(aggregator=agg)
         bot = FakeBot()
+        async def _fake_fetch(self, url, **kw):
+            return ("<html><body><p>Метеостанция подтвердила 120 мм "
+                    "за сутки июля 2019.</p></body></html>")
+        monkeypatch.setattr(
+            "services.safe_fetch.SafeFetcher.fetch_text", _fake_fetch)
         await run_factcheck(_req(), service=svc, db=FakeDB(), bot=bot,
                             cache=FakeCache())
         assert bot.sent
@@ -286,5 +320,3 @@ class TestOffParity:
         src = io.open("handlers/factcheck.py", encoding="utf-8").read()
         assert "factcheck_renderer" not in src   # OFF-паритет доставки (W5)
         assert "factcheck_planner" not in src    # planner — только внутри v2
-# P0-OBSOLETE-LEGACY-TESTS: old retrieval/envelope fake protocol; structured semantic retrieval covered by test_p0_r05_fc_semantics.py
-pytestmark = pytest.mark.skip(reason="P0-R05-FC superseded legacy heuristic/old fake-protocol contract: old retrieval/envelope fake protocol; structured semantic retrieval covered by test_p0_r05_fc_semantics.py")

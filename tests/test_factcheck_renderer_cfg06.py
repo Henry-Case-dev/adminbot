@@ -20,6 +20,7 @@ TEST-LIFECYCLE: CONTRACT owner=CFG-06
     2.58.98 (handlers/factcheck.py) его не импортирует.
 """
 import json
+import types
 
 import pytest
 
@@ -104,10 +105,9 @@ class TestRenderStructure:
         for i in range(1, 8):
             assert f"Предложение номер {i}." in p.text
 
-    def test_part_bindings_are_fallback_only(self):
-        """ASAP-FC-VOICE-01 / A (§5): разбор утверждений со ссылками —
-        FALLBACK проверенных данных. При содержательном теле Writer'а список
-        не дублирует уже сказанное, а при пустом теле — выходит целиком."""
+    def test_part_bindings_render_verified_content_not_raw_draft(self):
+        """P0: при наличии проверенных частей renderer строит HTML и plain из
+        одних и тех же частей с серверными ID, а не из сырого черновика."""
         v = _verdict()
         v = orch.CheckedVerdict(
             verdict_text=v.verdict_text, route="envelope_temporal",
@@ -116,12 +116,17 @@ class TestRenderStructure:
             parts=({"part_id": "p1", "text": "Число линий не сходится",
                     "factual_verdict": "refuted",
                     "evidence_refs": ["ev-1"]},))
-        with_body = fr.render_factcheck(
-            _presentation(text="Вывод один.", links=()), v)
-        assert "По утверждениям:" not in with_body.text
-        # вырожденное (пустое) тело → проверенные данные публикуются
-        fallback = fr.render_factcheck(_presentation(text="  ", links=()), v)
-        assert "По утверждениям:" in fallback.text
+        p = _presentation(text="Вывод один.", links=())
+        html_out = fr.render_factcheck(p, v)
+        plain_out = fr.render_plain(p, v)
+        for out in (html_out.text, plain_out.text):
+            assert "Вывод один." not in out
+            assert "• Число линий не сходится — не подтверждается:" in out
+        assert 'href="https://example.org/a"' in html_out.text
+        assert "https://example.org/a" in plain_out.text
+        # пустое тело Writer'а не скрывает проверенные части
+        fallback = fr.render_factcheck(
+            _presentation(text="  ", links=()), v)
         assert "• Число линий не сходится — не подтверждается:" \
             in fallback.text
 
@@ -397,6 +402,13 @@ class TestStyleNoteLeakGone:
     async def test_payload_humanized_no_service_fields(self, monkeypatch):
         cap = _capture_verbalize(monkeypatch)
         svc = _make_service()
+        async def _verify_ok(**kw):
+            txt = kw["final_text"]
+            return types.SimpleNamespace(
+                ok=True, defects=(),
+                segments=({"text": txt, "claim_ids": (),
+                           "evidence_ids": (), "non_factual": True},))
+        monkeypatch.setattr(svc, "verify_factcheck_writer", _verify_ok)
         out = await svc._temporal_verbalize(
             _env(), _temporal_verdict(), False, None)
         assert out == "ок, вердикт"
@@ -440,7 +452,8 @@ class TestStyleNoteLeakGone:
             "claim": "в Килякете выпало 120 мм осадков за сутки",
             "numbers": {"checked": [], "note":
                         "числа из checked проверены по структурным данным "
-                        "этого прогона; остальные числа ответа не проверены"},
+                        "этого прогона с учётом контекста; остальные числа "
+                        "не проверены"},
         }
         assert user == "ВЕРДИКТ (JSON):\n" + json.dumps(
             expected_payload, ensure_ascii=False)
@@ -567,7 +580,8 @@ class FakeService:
     def __init__(self):
         self.envelope_calls = []
 
-    async def check_claim_envelope(self, envelope, *, chat_context=None):
+    async def check_claim_envelope(self, envelope, *, chat_context=None,
+                                   retrieval=None):
         self.envelope_calls.append(envelope)
         return TemporalRunResult(
             envelope=envelope,
@@ -676,5 +690,3 @@ class TestOffParity:
             _presentation(text="Вердикт легаси-ветки", links=()), None)
         assert "<b>" not in p.text and "• " not in p.text
         assert p.text == "Вердикт легаси-ветки"
-# P0-OBSOLETE-LEGACY-TESTS: old renderer fallback/word-filtering expectations removed; verified-block renderer/plain parity covered by test_p0_r05_fc_semantics.py
-pytestmark = pytest.mark.skip(reason="P0-R05-FC superseded legacy heuristic/old fake-protocol contract: old renderer fallback/word-filtering expectations removed; verified-block renderer/plain parity covered by test_p0_r05_fc_semantics.py")

@@ -25,6 +25,7 @@ import pytest
 from config.settings import settings
 from services import factcheck_orchestrator as orch
 from services import factcheck_planner as fsp
+from services import factcheck_semantics as sem
 from services import factcheck_suitability as fsg
 from services import smart_cache as sc
 from services.factcheck_orchestrator import FactcheckRequest, run_factcheck
@@ -102,10 +103,14 @@ class FakeAggregator:
         self.fail = fail
         self.calls = []
 
-    async def search(self, query, max_symbols):
+    async def search(self, query, max_symbols=None, trace=None, **kw):
         self.calls.append(query)
         if self.fail:
             raise RuntimeError("engines down")
+        if trace is not None:
+            trace["provider"] = "fake"
+            trace["attempts"] = [{"provider": "fake", "outcome": "ok",
+                                  "reason": "ok", "latency_ms": 1}]
         return self.default
 
 
@@ -129,9 +134,24 @@ class FakeService:
         self.fail_llm = fail_llm
         self.check_claim_calls = []
 
+    async def analyze_factcheck_scope(self, *, material_text, request_text="",
+                                      context="", attribution="",
+                                      source_type="text", private_chat=False,
+                                      material_date="", media_ranges=(),
+                                      correlation_id=None):
+        text = str(material_text or request_text or "утверждение").strip()
+        query = ("Килякете 120 мм осадков рекорд"
+                 if ("Килякет" in text or "120" in text)
+                 else f"проверка {text[:60]}")
+        return sem.SemanticScope(
+            source_fragments=(),
+            claims=(sem.SemanticClaim("c1", text),),
+            exclusions=(),
+            queries=(sem.ScopeQuery(query, "base", True, ("c1",)),))
+
     async def check_claim(self, target_text, user_hint, forward_source, *,
                           chat_id=None, chat_context=None,
-                          search_results=None):
+                          search_results=None, retrieval=None):
         self.check_claim_calls.append({
             "target_text": target_text, "search_results": search_results})
         if self.fail_llm:
@@ -221,16 +241,18 @@ async def _scenario(claim, *, rows=None, origin=None, aggregator=None,
 
     agg_search = res.aggregator.search
 
-    async def _search(q, m):
+    async def _search(q, max_symbols=None, **kw):
         res.order.append(("search", q))
-        return await agg_search(q, m)
+        return await agg_search(q, max_symbols, **kw)
 
     res.aggregator.search = _search
 
     orig_check = res.service.check_claim
 
-    async def _check(*a, **k):
+    async def _check(*a, retrieval=None, **k):
         res.order.append(("verdict", a[0]))
+        if retrieval is not None:
+            k["retrieval"] = retrieval
         return await orig_check(*a, **k)
 
     res.service.check_claim = _check
@@ -334,10 +356,17 @@ class TestCompositeCfg06B:
         class _DownService(FakeService):
             async def check_claim(self, target_text, user_hint,
                                   forward_source, *, chat_id=None,
-                                  chat_context=None, search_results=None):
-                # planner упал → search_results=None → внутренний поиск
-                # тоже упал → честная ошибка наверх (семантика 5.4b)
-                assert search_results is None
+                                  chat_context=None, search_results=None,
+                                  retrieval=None):
+                # P0: unified semantic retrieval уже выполнил реальные
+                # попытки и вернул провал провайдера; сервис не имитирует
+                # поиск и поднимает честную ошибку поиска.
+                assert not search_results
+                assert retrieval is not None
+                assert (retrieval.provider_failures >= 1
+                        or retrieval.search_status in (
+                            "provider_unavailable",
+                            "provider_trace_unavailable"))
                 raise AllSearchEnginesFailedException("all engines down")
 
         svc = _DownService(aggregator=agg)
@@ -520,5 +549,3 @@ def _dump_dispute_metrics(res: ScenarioResult, rows, decision, out_dir):
     path = os.path.join(str(out_dir), "w7-dispute-metrics.json")
     io.open(path, "w", encoding="utf-8").write(
         json.dumps(metrics, ensure_ascii=False, indent=1))
-# P0-OBSOLETE-LEGACY-TESTS: old envelope fake protocol; structured semantic acceptance covered by test_p0_r05_fc_semantics.py
-pytestmark = pytest.mark.skip(reason="P0-R05-FC superseded legacy heuristic/old fake-protocol contract: old envelope fake protocol; structured semantic acceptance covered by test_p0_r05_fc_semantics.py")

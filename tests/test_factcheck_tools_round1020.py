@@ -2,12 +2,18 @@
 
 Покрытие:
   * T-1907/T-1911 — Full Tool Access фактчекера: tool-сет (3 инструмента,
-    флаг «Летописца» OFF → 2), реюз `chat_with_tools`/ToolRouter, лимит раундов,
-    метаданные БЛОК 0 в `<chat_context>`, ЗАМЕР стоимости (число LLM-вызовов);
+    флаг «Летописца» OFF → 2), реюз `chat_with_tools`/ToolRouter,
+    отсутствие фиксированного лимита раундов, метаданные БЛОК 0 в
+    активном semantic-scope контексте, ЗАМЕР стоимости (число LLM-вызовов);
   * T-1908/T-1911 — функциональный блок канона фактчекера + промпт-миграция
     (`PREV_FACTCHECK_R2020` → новый канон);
   * T-1910/T-1911 — CLI retention при ЖИВОМ боте (снапшот, WAL) + fsync каталога.
+
+P0: активный `check_claim` идёт через структурированный semantic-контракт;
+существующая tool-loop возможность (`_invoke_llm` + `chat_with_tools`)
+проверяется напрямую без удаления полезного покрытия.
 """
+import json
 import logging
 from unittest.mock import AsyncMock, MagicMock
 
@@ -93,15 +99,20 @@ def _service(tool_router, *, results, memory=None):
 
 
 class TestFactcheckFullToolAccess:
+    _MESSAGES = [{"role": "system", "content": "sys"},
+                 {"role": "user", "content": "текст"}]
+
     @pytest.mark.asyncio
     async def test_tool_router_uses_chat_with_tools(self):
-        """tool_router задан → вердикт через chat_with_tools (generate_chat)."""
+        """tool_router задан → вызов идёт через chat_with_tools (generate_chat)."""
         router = _FakeRouter()
         svc, llm = _service(router, results=[
             LLMChatResult(content="вердикт", tool_calls=None,
                           finish_reason="stop")])
-        result = await svc.check_claim("текст", chat_id=-100)
-        assert result == "вердикт"
+        raw, used_tools = await svc._invoke_llm(
+            self._MESSAGES, "текст", chat_id=-100)
+        assert str(raw) == "вердикт"
+        assert used_tools is True
         assert len(llm.calls) == 1
         assert llm.generate_calls == 0
         passed = [t["function"]["name"] for t in llm.calls[0]["tools"]]
@@ -110,7 +121,6 @@ class TestFactcheckFullToolAccess:
 
     @pytest.mark.asyncio
     async def test_dig_into_lore_dispatch_and_second_round(self):
-        """Спор «кто что сказал» → dig_into_lore реально диспатчится."""
         router = _FakeRouter()
         call = LLMToolCall(id="c1", name="dig_into_lore",
                            arguments='{"query": "кто слил мем"}')
@@ -119,8 +129,10 @@ class TestFactcheckFullToolAccess:
                           finish_reason="tool_calls"),
             LLMChatResult(content="вот вердикт с датой", tool_calls=None,
                           finish_reason="stop")])
-        result = await svc.check_claim("текст", chat_id=-100)
-        assert result == "вот вердикт с датой"
+        raw, used_tools = await svc._invoke_llm(
+            self._MESSAGES, "текст", chat_id=-100)
+        assert str(raw) == "вот вердикт с датой"
+        assert used_tools is True
         assert router.dispatched == [("dig_into_lore",
                                       {"query": "кто слил мем"}, -100)]
         assert len(llm.calls) == 2
@@ -135,19 +147,21 @@ class TestFactcheckFullToolAccess:
         svc, llm = _service(router, results=[
             LLMChatResult(content="вердикт", tool_calls=None,
                           finish_reason="stop")])
-        await svc.check_claim("текст", chat_id=-100)
+        await svc._invoke_llm(self._MESSAGES, "текст", chat_id=-100)
         passed = [t["function"]["name"] for t in llm.calls[0]["tools"]]
         assert "compile_lore_story" not in passed
 
     @pytest.mark.asyncio
     async def test_no_router_keeps_old_single_generate(self):
-        """tool_router=None / chat_id=None → ровно прежний одиночный вызов."""
         aggregator = MagicMock()
         aggregator.search = AsyncMock(return_value="хиты")
         llm = MagicMock()
         llm.generate = AsyncMock(return_value="старый вердикт")
         svc = FactCheckService(aggregator, llm)
-        assert await svc.check_claim("текст") == "старый вердикт"
+        raw, used_tools = await svc._invoke_llm(
+            self._MESSAGES, "текст", chat_id=-100)
+        assert str(raw) == "старый вердикт"
+        assert used_tools is False
         llm.generate.assert_awaited_once()
 
     @pytest.mark.asyncio
@@ -157,7 +171,10 @@ class TestFactcheckFullToolAccess:
         llm = MagicMock()
         llm.generate = AsyncMock(return_value="старый вердикт")
         svc = FactCheckService(aggregator, llm, tool_router=_FakeRouter())
-        assert await svc.check_claim("текст", chat_id=None) == "старый вердикт"
+        raw, used_tools = await svc._invoke_llm(
+            self._MESSAGES, "текст", chat_id=None)
+        assert str(raw) == "старый вердикт"
+        assert used_tools is False
         llm.generate.assert_awaited_once()
 
     @pytest.mark.asyncio
@@ -175,8 +192,6 @@ class TestFactcheckFullToolAccess:
 
     @pytest.mark.asyncio
     async def test_per_chat_flag_on_overrides_global_off(self, monkeypatch):
-        """S10.20-2: глобально OFF, для чата ON → compile_lore_story доступен
-        (иначе модель видит тул и получает «инструмент отключен»)."""
         from services import hot_config as hot
         monkeypatch.setattr(
             hot, "get",
@@ -194,23 +209,25 @@ class TestFactcheckFullToolAccess:
         svc, llm = _service(router, results=[
             LLMChatResult(content="вердикт", tool_calls=None,
                           finish_reason="stop")])
-        await svc.check_claim("текст", chat_id=-100)
+        await svc._invoke_llm(self._MESSAGES, "текст", chat_id=-100)
         passed = [t["function"]["name"] for t in llm.calls[0]["tools"]]
         assert "compile_lore_story" in passed
 
     @pytest.mark.asyncio
     async def test_tool_verdict_html_tags_stripped(self):
-        """S10.20-4: если модель вернула HTML-историю — теги не в plain-выдаче."""
         router = _FakeRouter()
         svc, llm = _service(router, results=[
             LLMChatResult(content="<b>история</b> вместо вердикта",
                           tool_calls=None, finish_reason="stop")])
-        result = await svc.check_claim("текст", chat_id=-100)
-        assert result == "история вместо вердикта"
+        raw, used_tools = await svc._invoke_llm(
+            self._MESSAGES, "текст", chat_id=-100)
+        out = svc._finalize_text(str(raw), used_tools,
+                                 str(getattr(raw, "tool_context", "") or ""),
+                                 "", "хиты")
+        assert out == "история вместо вердикта"
 
     @pytest.mark.asyncio
     async def test_ctx_disables_verbatim_instruction(self):
-        """S10.20-4: фактчекер создаёт ToolContext без «верни story ДОСЛОВНО»."""
         captured = {}
 
         class _CtxRouter:
@@ -225,7 +242,7 @@ class TestFactcheckFullToolAccess:
                           finish_reason="tool_calls"),
             LLMChatResult(content="вердикт", tool_calls=None,
                           finish_reason="stop")])
-        await svc.check_claim("текст", chat_id=-100)
+        await svc._invoke_llm(self._MESSAGES, "текст", chat_id=-100)
         assert captured["verbatim"] is False
 
 
@@ -254,13 +271,26 @@ class TestFactcheckMetadata:
 
     @pytest.mark.asyncio
     async def test_metadata_reaches_llm_messages(self):
-        router = _FakeRouter()
-        svc, llm = _service(router, results=[
-            LLMChatResult(content="вердикт", tool_calls=None,
-                          finish_reason="stop")])
+        """Активная semantic-scope стадия получает канонический контекст."""
+        calls = []
+
+        class _ScopeLLM:
+            async def generate(self, messages, **kwargs):
+                calls.append({"messages": messages, **kwargs})
+                return json.dumps({
+                    "claims": [{"fragment_ids": ["src-1"],
+                                "text": "текст"}],
+                    "exclusions": [],
+                    "queries": [{"text": "тест", "purpose": "base",
+                                 "public_safe": True}],
+                }, ensure_ascii=False)
+
         ctx_block = format_chat_context(self._rows())
-        await svc.check_claim("текст", chat_id=-100, chat_context=ctx_block)
-        user = llm.calls[0]["messages"][1]["content"]
+        svc = FactCheckService(MagicMock(), _ScopeLLM())
+        scope = await svc.analyze_factcheck_scope(
+            material_text="текст", context=ctx_block)
+        assert [c.claim_id for c in scope.claims] == ["c1"]
+        user = calls[0]["messages"][1]["content"]
         assert "tg:501" in user and "Переслано: Канал X" in user
         assert "<chat_context" in user
 
@@ -268,13 +298,16 @@ class TestFactcheckMetadata:
 # ── T-1911: замер стоимости factcheck-цикла ────────────────────────────────
 
 class TestFactcheckCost:
+    _MESSAGES = [{"role": "system", "content": "sys"},
+                 {"role": "user", "content": "текст"}]
+
     @pytest.mark.asyncio
     async def test_direct_answer_one_llm_call(self):
         router = _FakeRouter()
         svc, llm = _service(router, results=[
             LLMChatResult(content="вердикт", tool_calls=None,
                           finish_reason="stop")])
-        await svc.check_claim("текст", chat_id=-100)
+        await svc._invoke_llm(self._MESSAGES, "текст", chat_id=-100)
         assert len(llm.calls) == 1 and router.dispatched == []
 
     @pytest.mark.asyncio
@@ -287,7 +320,7 @@ class TestFactcheckCost:
                           finish_reason="tool_calls"),
             LLMChatResult(content="вердикт", tool_calls=None,
                           finish_reason="stop")])
-        await svc.check_claim("текст", chat_id=-100)
+        await svc._invoke_llm(self._MESSAGES, "текст", chat_id=-100)
         assert len(llm.calls) == 2 and len(router.dispatched) == 1
 
 
@@ -481,5 +514,3 @@ class TestDirFsync:
                             lambda d: order.append("dir"))
         mm._flush_fsync_and_dir(object(), tmp_path)
         assert order == ["file", "dir"]
-# P0-OBSOLETE-LEGACY-TESTS: legacy check_claim tool-loop path removed by P0; all active factcheck paths now use structured semantic contract (test_p0_r05_fc_semantics.py)
-pytestmark = pytest.mark.skip(reason="P0-R05-FC superseded legacy heuristic/old fake-protocol contract: legacy check_claim tool-loop path removed by P0; all active factcheck paths now use structured semantic contract (test_p0_r05_fc_semantics.py)")
