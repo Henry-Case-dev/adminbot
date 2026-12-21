@@ -1,5 +1,89 @@
 # R05-FC — фактчек (FC-01..FC-05): evidence (fix round 7 / live 2.58.375)
 
+## Раунд 8 — устранение blocking B1 по независимой проверке `fc-envelope-verify`
+
+- Продуктовый кандидат: `b4f2239a2783449fccde44be940c5a587067e1df`
+  (предыдущий `8d7fd1a08016926b6c1803f3836baf32bfbbe4b1`, HEAD проверки
+  `f2e11e24494eeaf2d3a44bafed31cb4acc5d4133`).
+- Вход проверки:
+  `/workspace/adminbot/evidence/review-source-inputs-adminbot-r05/fc-envelope-verify/validation.md`
+  и `logs/verify_envelope.txt` (§5b/5c — воспроизведение B1).
+
+### Исправления
+
+- **B1 (blocking) `services/factcheck_renderer.py`:**
+  * удалена позиционная поблажка `grounded_lead_in` (`position != last_position`):
+    любой colon lead-in без реального пересечения с проверенным корпусом
+    отбрасывается в первой/средней/последней позиции;
+  * добавлен общий запрет полностью неподкреплённой prose-констатации
+    (`len(terms)>1 and not (terms & corpus)`), кроме авторской критики,
+    exact-part-support и согласованного verdict-voice; поэтому
+    `Итого: суть новости верная, заголовок жизнеспособный.` не отправляется
+    рядом с bullet `данных недостаточно` ни в одной формулировке/позиции;
+  * после reorder нормализуются пустые/хвостовые разделители предложений
+    (перенесённое последнее предложение с `sep=""` получает пробел перед
+    следующим), пунктуация/сокращения не переписываются: устранена склейка
+    `...по ст. 105 УК РФ.Итого: ...`.
+- **FC-02 (nonblocking) `services/factcheck_planner.py`:**
+  * самостоятельные хвостовые реакции (`\n\nНет слов.`) исключаются тем же
+    структурным tail-reaction правилом, что и вложенные последние предложения
+    (без словаря фраз); standalone-абзац более не становится тезисом;
+  * подпись без ведущей эмодзи-декорации (`W — значит White.`) распознаётся
+    структурно (короткая строка с тире + смешанные алфавиты/короткий латинский
+    маркер); явный вопрос о подписи по-прежнему её сохраняет.
+- **FC-03 (nonblocking) `services/factcheck_planner.py`:**
+  * открытый HTML-документ засчитывается как `opened`-доказательство только
+    при содержательном совпадении с тезисом (`_passage_matches_claim`):
+    ≥2 собственных содержательных термина части либо ≥2 собственных
+    структурных анкера (сущность/иноязычный термин/метрика, напр. Tesla + 12);
+    общий регион/контекст материала/короткие слова (`мать`, `год`, `почти`,
+    `5`) не превращают чужую статью сайта в `supports`. Англоязычный якорный
+    мост и обычные российские открытые статьи сохранены; API/тесты 1248/1395
+    это подтверждают.
+- **Тесты `tests/test_r05_fc_factcheck.py` (+7, всего 82):**
+  реальный `run_factcheck` с ungrounded lead-in в первой/средней/последней
+  позиции, grounded lead-in сохраняется, reorder без склейки, standalone
+  реакция/подпись без запроса о подписи и с запросом, посторонняя открытая
+  страница не становится opened-supports, live-фикстуры 1425/1430 уже
+  покрыты `TestR05EnvelopeLiveShape` (exact `LIVE_FCP01_TEXT`/`LIVE_FC02_CAPTION`).
+  На чистом `f2e11` новые тесты дают 5 failed / 2 passed
+  (`round8_new_tests_baseline_summary.txt`).
+- **Воспроизводимость смежных тестов:** сохранены точные списки файлов и
+  команды `round8_adjacent_A_files.txt`/`round8_adjacent_B_files.txt`;
+  сводка — `round8_adjacent_summary.txt`.
+
+### Проверки кандидата `b4f2239a`
+
+- `tests/test_r05_fc_factcheck.py`: **82 passed** (`round8_unit_candidate.txt`).
+- Сфокусированные контракты: **255 passed, 7 skipped**
+  (`round8_focused_contracts_candidate.txt`).
+- Adjacent A (точный список в `round8_adjacent_A_files.txt`, 52 файла):
+  **1248 passed, 9 skipped, 0 failed** (`round8_adjacent_A_candidate.txt`);
+  baseline `f2e11`: **1241 passed, 9 skipped** (+7 новых тестов).
+- Adjacent B (точный список `round8_adjacent_B_files.txt`, 62 файла):
+  **1395 passed, 12 failed, 9 skipped** (`round8_adjacent_summary.txt`);
+  baseline `f2e11`: **1388 passed, те же 12 failed, 9 skipped** — паритет,
+  новых падений нет.
+- `verify_envelope.py` (независимый скрипт проверяющего): **42 PASS, 0 FAIL,
+  OVERALL PASS** (`round8_verify_envelope.txt`), включая §5b/5c.
+- `ADMINBOT_R05_FC_LIVE_SEARCH=1`: **1 passed** (19.66 s,
+  `round8_live_search_candidate.txt`); `ADMINBOT_R05_FC_LIVE=1` модельный
+  тест — **1 skipped** (`no effective product LLM configuration`), обычный
+  запуск — 2 skipped. `git diff --check`, `compileall` — OK.
+
+### Остаточные ограничения
+
+- Production real-model live acceptance для `envelope_temporal` остаётся
+  **pending** до deploy `2.58.376` (в этой задаче deploy/version bump не
+  выполнялся; production 2.58.375 — старый `live-fc-375`).
+- Vision provider external server error в `live-fc-375` Case 3 не относится к
+  этому исправлению и остаётся внешним ограничением; caption-only путь
+  проверен детерминированно.
+- Промпты/личность/владельческие настройки не изменялись; gateway/root
+  evidence/production не затрагивались.
+
+---
+
 ## Раунд 7 — живой FC-дефект production 2.58.375 (`envelope_temporal`)
 
 - Продуктовый кандидат: `8d7fd1a08016926b6c1803f3836baf32bfbbe4b1`.

@@ -1,0 +1,157 @@
+/home/node/.venvs/adminbot/lib/python3.12/site-packages/urllib3/contrib/socks.py:50: DependencyWarning: SOCKS support in urllib3 requires the installation of optional dependencies: specifically, PySocks.  For more information, see https://urllib3.readthedocs.io/en/latest/advanced-usage.html#socks-proxies
+  warnings.warn(
+[vision] render read failed | chat=-100777 tg=7700
+Traceback (most recent call last):
+  File "/scratch/worktrees/b09e23f3a1543f6e/R05-FC-4b9dbec86ddc-6cb15e4b/services/mca_vision.py", line 5299, in render_media_context_async
+    assets = await db.get_media_assets_for_message(int(chat_id),
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AttributeError: 'FakeDb' object has no attribute 'get_media_assets_for_message'
+model_capacity: unknown model 'deepseek-v4-flash' — planning window=1000000 (CHAT_UNKNOWN_MODEL_WINDOW, estimated, НЕ provider-verified); точное окно даст каталог провайдера/реестр
+=== 1. Decompose live 1425 input ===
+[
+  "На Камчатке присяжные оправдали мать, заморившую девочку голодом",
+  "44-летняя приемная мать почти год намеренно лишала еды 5-летнего ребенка с врожденным заболеванием легких и игнорировала рекомендации врачей.",
+  "Присяжные три месяца изучали материалы дела об убийстве с особой жестокостью и решили, что преступления не было."
+]
+PASS decompose parts=3
+PASS no glued heading+paragraph
+PASS no signature/reaction claims
+PASS keeps paragraph facts
+
+=== 1b. Decompose independent boundaries ===
+[
+  "Заголовок без точки",
+  "Первый абзац содержит проверяемый факт о строительстве моста в 2026 году.",
+  "Второй абзац: подрядчик сообщил о завершении работ."
+]
+PASS independent boundaries not glued
+VARIANT: 'На Камчатке присяжные оправдали мать девочки.\n\nНет слов.' => ["На Камчатке присяжные оправдали мать девочки."]
+VARIANT: 'На Камчатке присяжные оправдали мать девочки.\n\nW — значит White.' => ["На Камчатке присяжные оправдали мать девочки."]
+VARIANT: 'На Камчатке присяжные оправдали мать девочки. Нет слов.' => ["На Камчатке присяжные оправдали мать девочки."]
+
+=== 2. Query plan generality (no hardcoded verdict/channel dict) ===
+[
+  "камчатке присяжные оправдали женщину убийстве особой жестокостью 44 летняя приемная 5 летнего ребенка",
+  "44 летняя приемная мать почти год намеренно лишала еды 5 летнего ребенка камчатке",
+  "присяжные месяца изучали материалы дела убийстве особой жестокостью решили преступления не камчатке"
+]
+PASS queries include material facets
+PASS queries do not inject verdict/press-service terms
+OTHER QUERIES: ["12 марта 2024 года прокурор казани сообщил суд присяжных рассмотрел дело главы с 12 марта 2024 года", "казани 12 марта 2024 года прокурор сообщил суд присяжных рассмотрел 2024"]
+PASS unrelated legal claim query has own terms
+PASS no Kamchatka constant in query for Kazan
+
+=== 3. Opened article extraction (trafilatura) and shared paragraphs ===
+MATCHED True LEN 1164
+PASSAGE>>> ПЕТРОПАВЛОВСК-КАМЧАТСКИЙ, 16 декабря. /ТАСС/. Присяжные заседатели на Камчатке оправдали 44-летнюю женщину, исполнявшую обязанности опекуна пятилетней девочки, по делу о ее смерти от истощения. Об этом сообщила объединенная пресс-служба судов Камчатского края. |  | По версии следствия и прокуратуры, с марта 2024 года по январь 2025 года женщина систематически недокармливала подопечную, намеренно лишала ее еды и не соблюдала рекомендации врачей. У девочки было врожденное заболевание; по данным медиков, у нее также развилось воспаление легких. Опекуну предъявили обвинение по пунктам «в», «д» части 2 статьи 105 УК РФ (убийство с особой жестокостью) и статье 156 УК РФ (неисполнение обязанностей по воспитанию несовершеннолетнего). |  | Процесс длился три месяца. Присяжные пришли к выводу о «неустановлении события преступлений». Как пояснила пресс-служба судов, это означает, что присяжные не установил ...
+PASS passage has all key facts
+PASS no script/nav/footer/scripts
+
+=== 4. Live-1425-defect writer through real run_factcheck ===
+OUTCOME verdict
+VISIBLE>>>
+Обвинение включало убийство с особой жестокостью по ст. 105 и ст. 156 УК РФ — interfax-russia.ru — пересказ. На Камчатке присяжные оправдали 44-летнюю опекуншу; дело длилось три месяца. По сообщению пресс-службы судов, присяжные не установили события преступлений. По версии прокуратуры, с марта 2024 года по январь 2025 года она систематически недокармливала девочку. Приговор не вступил в законную силу; прокуратура сообщила о намерении обжаловать.
+
+• На Камчатке присяжные оправдали мать, заморившую девочку голодом — подтверждается
+• 44-летняя приемная мать почти год намеренно лишала еды 5-летнего ребенка с врожденным заболеванием легких и игнорировала рекомендации врачей. — данных недостаточно (найдено только косвенное подтверждение — прямого источника по этому пункту нет)
+RAW_HTML>>>
+Обвинение включало убийство с особой жестокостью по ст. 105 и ст. 156 УК РФ — <a href="https://www.interfax-russia.ru/far-east/news/prisyazhnye-na-kamchatke-opravdali-opekuna-po-delu-o-gibeli-ot-istoshcheniya-pyatiletney-podopechnoy">interfax-russia.ru</a> — пересказ. На Камчатке присяжные оправдали 44-летнюю опекуншу; дело длилось три месяца. По сообщению пресс-службы судов, присяжные не установили события преступлений. По версии прокуратуры, с марта 2024 года по январь 2025 года она систематически недокармливала девочку. Приговор не вступил в законную силу; прокуратура сообщила о намерении обжаловать.
+
+• На Камчатке присяжные оправдали мать, заморившую девочку голодом — подтверждается
+• 44-летняя приемная мать почти год намеренно лишала еды 5-летнего ребенка с врожденным заболеванием легких и игнорировала рекомендации врачей. — данных недостаточно (найдено только косвенное подтверждение — прямого источника по этому пункту нет)
+PASS outcome verdict
+PASS no generic insufficient headline
+PASS no unsupported motive
+PASS no false medical/causal claim
+PASS no contradictory final verdict
+PASS no signature/reaction claims
+PASS URL once
+PASS domain/visible link once
+PASS facts present
+PASS no glued bullet
+PASS no duplicate acquittal bullet
+PASS acquittal not repeated inconsistently
+PASS bullet for insufficient claim visible
+PASS verbalizer got opened evidence excerpts[factcheck] media context read failed — caption only | chat=-100777 | tg=7700
+Traceback (most recent call last):
+  File "/scratch/worktrees/b09e23f3a1543f6e/R05-FC-4b9dbec86ddc-6cb15e4b/services/factcheck_service.py", line 980, in load_claim_media
+    media = await render_async(db, chat_id=int(chat_id),
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/adminbot/evidence/review-source-inputs-adminbot-r05/fc-envelope-verify/scripts/verify_envelope.py", line 348, in vision
+    raise RuntimeError("vision provider down")
+RuntimeError: vision provider down
+[vision] render read failed | chat=-100777 tg=7700
+Traceback (most recent call last):
+  File "/scratch/worktrees/b09e23f3a1543f6e/R05-FC-4b9dbec86ddc-6cb15e4b/services/mca_vision.py", line 5299, in render_media_context_async
+    assets = await db.get_media_assets_for_message(int(chat_id),
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AttributeError: 'FakeDb' object has no attribute 'get_media_assets_for_message'
+[vision] render read failed | chat=-100777 tg=7700
+Traceback (most recent call last):
+  File "/scratch/worktrees/b09e23f3a1543f6e/R05-FC-4b9dbec86ddc-6cb15e4b/services/mca_vision.py", line 5299, in render_media_context_async
+    assets = await db.get_media_assets_for_message(int(chat_id),
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AttributeError: 'FakeDb' object has no attribute 'get_media_assets_for_message'
+[vision] render read failed | chat=-100777 tg=7700
+Traceback (most recent call last):
+  File "/scratch/worktrees/b09e23f3a1543f6e/R05-FC-4b9dbec86ddc-6cb15e4b/services/mca_vision.py", line 5299, in render_media_context_async
+    assets = await db.get_media_assets_for_message(int(chat_id),
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AttributeError: 'FakeDb' object has no attribute 'get_media_assets_for_message'
+[vision] render read failed | chat=-100777 tg=7700
+Traceback (most recent call last):
+  File "/scratch/worktrees/b09e23f3a1543f6e/R05-FC-4b9dbec86ddc-6cb15e4b/services/mca_vision.py", line 5299, in render_media_context_async
+    assets = await db.get_media_assets_for_message(int(chat_id),
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AttributeError: 'FakeDb' object has no attribute 'get_media_assets_for_message'
+
+PASS verbalizer evidence has all facts
+
+=== 5. Live-1430 caption fixture through real run_factcheck ===
+OUTCOME verdict
+VISIBLE>>>
+Подтверждается
+
+Присяжные на Камчатке оправдали 44-летнюю опекуншу по делу о смерти пятилетней девочки — interfax-russia.ru — пересказ. Ей вменяли убийство с особой жестокостью по ст. 105 УК РФ. То есть обвинение по жестокой расправе - не выдумка.
+
+Изображение не удалось прочитать (технический сбой) — проверен только текст публикации.
+PASS caption no headline
+PASS caption no contradictory conclusion
+PASS caption confirmed facts
+PASS caption URL once
+PASS caption media caveat once
+PASS caption no repeated bare lenta.ru
+
+=== 5b. Contradictory lead-in NOT last (caption-only insufficient) ===
+VISIBLE>>>
+• На Камчатке присяжные оправдали 44-летнюю опекуншу. — данных недостаточно: interfax-russia.ru — пересказ
+RAW_HTML>>>
+• На Камчатке присяжные оправдали 44-летнюю опекуншу. — данных недостаточно: <a href="https://www.interfax-russia.ru/far-east/news/prisyazhnye-na-kamchatke-opravdali-opekuna-po-delu-o-gibeli-ot-istoshcheniya-pyatiletney-podopechnoy">interfax-russia.ru</a> — пересказ
+PASS non-final contradictory lead-in removed
+
+=== 5c. Sentence separator after reorder ===
+VISIBLE>>>
+Подтверждается
+
+Присяжные на Камчатке оправдали 44-летнюю опекуншу по делу о смерти пятилетней девочки — interfax-russia.ru — пересказ. Ей вменяли убийство с особой жестокостью по ст. 105 УК РФ.
+PASS no glued sentence after reorder
+
+=== 6. Prose vs insufficient bullet (caption-only insufficient) ===
+VISIBLE>>>
+• На Камчатке присяжные оправдали 44-летнюю опекуншу. — данных недостаточно: interfax-russia.ru — пересказ
+PASS prose not contradicting
+PASS insufficient bullet present
+PASS bullet first and only claim
+
+=== 7. Snippet-only (document not opened) ===
+VISIBLE>>>
+• На Камчатке присяжные оправдали 44-летнюю опекуншу. — данных недостаточно (не найдено проверяемое доказательство, связанное с этим пунктом): interfax-russia.ru — пересказ
+PASS snippet-only evidence marked
+PASS snippet-only not confirmed
+PASS snippet-only no generic headline
+
+=== 8. Other topic retrieval full path (non-court) ===
+NON-COURT COV: confirmed verified
+PASS non-court open article confirmed
+
+OVERALL: PASS

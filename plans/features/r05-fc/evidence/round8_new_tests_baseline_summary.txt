@@ -1,0 +1,6 @@
+New TestR05EnvelopeGuardAndBoundaries on clean prior f2e11 archive:
+FAILED tests/test_r05_fc_factcheck.py::TestR05EnvelopeGuardAndBoundaries::test_ungrounded_lead_in_removed_in_any_position[first]
+FAILED tests/test_r05_fc_factcheck.py::TestR05EnvelopeGuardAndBoundaries::test_ungrounded_lead_in_removed_in_any_position[middle]
+FAILED tests/test_r05_fc_factcheck.py::TestR05EnvelopeGuardAndBoundaries::test_reorder_normalizes_empty_separator_and_keeps_grounded_lead_in
+FAILED tests/test_r05_fc_factcheck.py::TestR05EnvelopeGuardAndBoundaries::test_standalone_reaction_and_plain_signature_not_claims
+4 failed, 3 passed, 1 warning in 2.60s

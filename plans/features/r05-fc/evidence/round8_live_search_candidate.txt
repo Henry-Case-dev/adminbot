@@ -1,0 +1,49 @@
+/home/node/.venvs/adminbot/lib/python3.12/site-packages/pytest_asyncio/plugin.py:306: PytestDeprecationWarning: The configuration option "asyncio_default_fixture_loop_scope" is unset.
+The event loop scope for asynchronous fixtures will default to the fixture scope. Future versions of pytest-asyncio will default the loop scope for asynchronous fixtures to "function" scope. Set the default fixture loop scope explicitly in order to avoid unexpected behavior in the future. Valid fixture loop scopes are: "function", "class", "module", "package", "session". Set it to "fixture-scope" to keep the current behavior.
+
+  warnings.warn(PytestDeprecationWarning(_DEFAULT_FIXTURE_LOOP_SCOPE_UNSET))
+.                                                                        [100%]
+=============================== warnings summary ===============================
+../../../../home/node/.venvs/adminbot/lib/python3.12/site-packages/urllib3/contrib/socks.py:50
+  /home/node/.venvs/adminbot/lib/python3.12/site-packages/urllib3/contrib/socks.py:50: DependencyWarning: SOCKS support in urllib3 requires the installation of optional dependencies: specifically, PySocks.  For more information, see https://urllib3.readthedocs.io/en/latest/advanced-usage.html#socks-proxies
+    warnings.warn(
+
+tests/test_r05_fc_live.py::test_live_search_and_open_are_separate
+tests/test_r05_fc_live.py::test_live_search_and_open_are_separate
+tests/test_r05_fc_live.py::test_live_search_and_open_are_separate
+  /scratch/worktrees/b09e23f3a1543f6e/R05-FC-4b9dbec86ddc-6cb15e4b/services/search_aggregator.py:1372: RuntimeWarning: This package (`duckduckgo_search`) has been renamed to `ddgs`! Use `pip install ddgs` instead.
+    with DDGS(timeout=int(max(1.0, timeout))) as ddgs:
+
+tests/test_r05_fc_live.py::test_live_search_and_open_are_separate
+  /home/node/.venvs/adminbot/lib/python3.12/site-packages/trafilatura/readability_lxml.py:214: ResourceWarning: unclosed <socket.socket fd=22, family=2, type=1, proto=6, laddr=('172.18.0.3', 45706), raddr=('185.121.82.25', 443)>
+    for elem in self.doc.findall(".//*"):
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+
+tests/test_r05_fc_live.py::test_live_search_and_open_are_separate
+tests/test_r05_fc_live.py::test_live_search_and_open_are_separate
+  /home/node/.local/share/uv/python/cpython-3.12.16-linux-x86_64-gnu/lib/python3.12/asyncio/selector_events.py:879: ResourceWarning: unclosed transport <_SelectorSocketTransport fd=22 read=idle write=<idle, bufsize=0>>
+    _warn(f"unclosed transport {self!r}", ResourceWarning, source=self)
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+
+tests/test_r05_fc_live.py::test_live_search_and_open_are_separate
+  /home/node/.local/share/uv/python/cpython-3.12.16-linux-x86_64-gnu/lib/python3.12/asyncio/selector_events.py:879: ResourceWarning: unclosed transport <_SelectorSocketTransport fd=21 read=idle write=<idle, bufsize=0>>
+    _warn(f"unclosed transport {self!r}", ResourceWarning, source=self)
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+
+tests/test_r05_fc_live.py::test_live_search_and_open_are_separate
+  /home/node/.local/share/uv/python/cpython-3.12.16-linux-x86_64-gnu/lib/python3.12/asyncio/selector_events.py:879: ResourceWarning: unclosed transport <_SelectorSocketTransport fd=23 read=idle write=<idle, bufsize=0>>
+    _warn(f"unclosed transport {self!r}", ResourceWarning, source=self)
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+
+tests/test_r05_fc_live.py::test_live_search_and_open_are_separate
+  /home/node/.venvs/adminbot/lib/python3.12/site-packages/trafilatura/main_extractor.py:788: ResourceWarning: unclosed <socket.socket fd=22, family=2, type=1, proto=6, laddr=('172.18.0.3', 42828), raddr=('46.21.255.168', 443)>
+    order = list(cleaned_tree.iter())
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+1 passed, 10 warnings in 19.66s

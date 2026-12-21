@@ -3,7 +3,29 @@
 - База: `090e3257dab72a0fbc6dc79f376340762538ed69` (`release/2.58.373-r04`).
 - Предыдущий кандидат: `dfbd5f913353cc972cd75ff1bb1fa7261d03df8f`.
 - Кандидат раунда 7 (live 2.58.375): `8d7fd1a08016926b6c1803f3836baf32bfbbe4b1`.
+- Кандидат раунда 8 (blocking B1 `fc-envelope-verify`):
+  `b4f2239a2783449fccde44be940c5a587067e1df`.
 - Ветка проверки: `feature/r05-fc-factcheck`.
+
+## Раунд 8 — B1 + nonblocking остатки
+
+- Renderer: удалён позиционный обход `grounded_lead_in`; любая полностью
+  неподкреплённая prose-констатация/lead-in отбрасывается во всех позициях;
+  reorder нормализует пустой/хвостовой разделитель без порчи пунктуации
+  (`...по ст. 105 УК РФ. Итого:` вместо склейки).
+- Planner: standalone-реакции (`Нет слов.`) и подписи без эмодзи
+  (`W — значит White.`) исключаются структурно (явный вопрос о подписи
+  сохраняет её); открытый HTML-документ принимается только при
+  содержательном совпадении с тезисом/собственными анкерами (чужой текст
+  сайта не становится `supports`).
+- Тесты: `test_r05_fc_factcheck.py` — **82 passed**; сфокусированные —
+  **255 passed/7 skipped**; adjacent A — **1248 passed/9 skipped** (baseline
+  `f2e11`: 1241), B — **1395 passed/12 failed/9 skipped** (baseline: 1388/те же
+  12); `verify_envelope.py` — **42 PASS/0 FAIL**; live search — **1 passed**;
+  live model — blocked (нет LLM конфигурации в контейнере). Exact file lists:
+  `evidence/round8_adjacent_{A,B}_files.txt`, `evidence/round8_adjacent_summary.txt`.
+- Production real-model live для 2.58.376 — pending deploy; Vision provider
+  external error остаётся внешним ограничением.
 
 ## Раунд 7 — live 2.58.375 `envelope_temporal`
 
