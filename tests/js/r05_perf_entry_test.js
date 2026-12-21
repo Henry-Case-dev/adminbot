@@ -473,19 +473,32 @@ const tick = function () { return new Promise(function (r) { setTimeout(r, 0); }
     assert.strictEqual((v._statusSecondaryQueue || []).length, 0,
       'queue does not accept work while another tab is active');
     v.activeTab = 'status';
-    // request token changed while idle callback awaits invalidates flush
+    // manual refresh during a pending idle callback must keep view work
     const oldIdle = global.requestIdleCallback;
     let idleCb = null;
     global.requestIdleCallback = function (fn) { idleCb = fn; return 1; };
     try {
       v._statusToken = 3;
-      methods._scheduleStatusSecondary.call(v, function () { ran++; });
+      const viewTask = function () { ran++; this._statusSecondaryViewRan = true; };
+      v._statusSecondaryViewTask = viewTask;
+      methods._scheduleStatusSecondary.call(v, viewTask);
       methods._flushStatusSecondary.call(v);
       await tick(); await tick();
       assert.ok(idleCb, 'idle callback captured');
-      v._statusToken = 4;
+      assert.strictEqual(v._statusSecondaryFlushing, true);
+      methods._abortStatusRequests.call(v, 'refresh');
+      assert.strictEqual(v._statusToken, 4, 'refresh increments data-fetch token');
+      assert.strictEqual(v._statusSecondaryViewTask, viewTask,
+        'refresh keeps view-initialization task');
+      assert.strictEqual(v._statusSecondaryFlushing, true,
+        'refresh does not discard pending idle flush');
       idleCb();
-      assert.strictEqual(ran, 0, 'token change aborts queued tasks');
+      assert.strictEqual(ran, 1, 'refresh during idle runs view task once');
+      assert.strictEqual(v._statusSecondaryViewRan, true);
+      assert.strictEqual(v._statusSecondaryFlushing, false);
+      methods._abortStatusRequests.call(v, 'refresh');
+      assert.strictEqual(ran, 1, 'refresh after effects does not rerun view task');
+      assert.strictEqual(v._statusSecondaryViewRan, true);
     } finally {
       if (oldIdle === undefined) delete global.requestIdleCallback;
       else global.requestIdleCallback = oldIdle;
@@ -583,7 +596,11 @@ const tick = function () { return new Promise(function (r) { setTimeout(r, 0); }
     'P-02 secondary queue cancels on leave/scope and is guarded by view/token');
   assert.ok(APP.indexOf("item.fn === self._statusSecondaryViewTask") >= 0 &&
     APP.indexOf("flush-invalid") >= 0 && APP.indexOf("flush-token") >= 0,
-    'P-02 each secondary task and flush checks current view/token');
+    'P-02 each secondary task and flush checks current view context');
+  assert.ok(APP.indexOf("var flushToken") < 0 &&
+    APP.indexOf("_statusToken || 0) !== flushToken") < 0 &&
+    APP.indexOf("_statusToken is the data-fetch generation") >= 0,
+    'P-02 data-fetch token never discards deferred view work');
   assert.ok(APP.indexOf("_keepStatusViewTask") >= 0 &&
     APP.indexOf("_statusSecondarySuspended") >= 0 &&
     APP.indexOf("if (!alive()) return;") >= 0,

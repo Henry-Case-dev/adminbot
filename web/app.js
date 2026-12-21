@@ -51539,7 +51539,10 @@
         var self = this;
         var gen = this._statusSecondaryGen || 0;
         var viewToken = this._statusViewToken || 0;
-        var flushToken = this._statusToken || 0;
+        // _statusToken is the data-fetch generation (stale summary/full
+        // responses are ignored inside loadStatus). Deferred view work is
+        // owned by the view context (gen/viewToken): a manual refresh must
+        // not discard the view-initialization task waiting for idle.
         var valid = queue.filter(function (item) {
           return self._statusSecondaryContextValid(item && item.ctx);
         });
@@ -51549,15 +51552,14 @@
         var run = function () {
           if ((self._statusSecondaryGen || 0) !== gen
               || (self._statusViewToken || 0) !== viewToken) return;
-          if (self.activeTab !== 'status' || self.authLocked
-              || (self._statusToken || 0) !== flushToken) {
+          if (self.activeTab !== 'status' || self.authLocked) {
             self._clearStatusSecondary('flush-invalid');
             return;
           }
           for (var i = 0; i < valid.length; i++) {
             var item = valid[i];
             if (!self._statusSecondaryContextValid(item.ctx)) continue;
-            if ((self._statusToken || 0) !== flushToken || self.activeTab !== 'status') {
+            if (self.activeTab !== 'status' || self.authLocked) {
               self._clearStatusSecondary('flush-token');
               return;
             }
@@ -62165,15 +62167,6 @@
           }
         } else {
           if (this.authLocked) return;
-          this.loadCognition();
-          if (typeof this.loadCognitionGraph === 'function') {
-            this.loadCognitionGraph();
-          }
-          this.startCognitionPolling();
-          this.startStatusPolling();
-          if (!this.statusData || this.statusError || this.statusPartial) {
-            this.loadStatus();
-          }
           var suspended = this._statusSecondarySuspended || [];
           this._statusSecondarySuspended = [];
           var hadView = false;
@@ -62181,12 +62174,26 @@
             if (suspended[_si] === this._statusSecondaryViewTask) hadView = true;
             this._scheduleStatusSecondary(suspended[_si]);
           }
-          if (this._statusSecondaryViewTask && !this._statusSecondaryViewRan
-              && !hadView
-              && !(this._statusSecondaryQueue || []).length
-              && !this._statusSecondaryFlushTimer && !this._statusSecondaryFlushing
-              && typeof this._scheduleStatusSecondary === 'function') {
+          // If the Status view-init task has not run yet (hidden before
+          // summary or during its deferred idle wait), restore it once and
+          // let it start cognition/graph/polling after the summary settles
+          // instead of also firing the direct loaders in parallel.
+          var needsView = !!(this._statusSecondaryViewTask
+            && !this._statusSecondaryViewRan);
+          if (needsView && !hadView) {
             this._scheduleStatusSecondary(this._statusSecondaryViewTask);
+            hadView = true;
+          }
+          if (!needsView) {
+            this.loadCognition();
+            if (typeof this.loadCognitionGraph === 'function') {
+              this.loadCognitionGraph();
+            }
+            this.startCognitionPolling();
+          }
+          this.startStatusPolling();
+          if (!this.statusData || this.statusError || this.statusPartial) {
+            this.loadStatus();
           }
         }
       },
