@@ -1101,7 +1101,7 @@ async def _apply_critique_section_setting(chat_id: int | None,
     рвёт).
     """
     try:
-        from services.factcheck_renderer import split_critique_section
+        from services.factcheck_renderer import strip_critique_block
         from services.factcheck_service import resolve_critique_section
         if resolved is not None:
             enabled, source = resolved
@@ -1111,7 +1111,7 @@ async def _apply_critique_section_setting(chat_id: int | None,
                     "source=%s", chat_id, enabled, source)
         if enabled:
             return verdict
-        body, critique = split_critique_section(verdict.verdict_text)
+        body, had_text_critique = strip_critique_block(verdict.verdict_text)
         uncertainty = (dict(verdict.uncertainty)
                        if isinstance(verdict.uncertainty, dict) else None)
         blocks_changed = False
@@ -1122,16 +1122,19 @@ async def _apply_critique_section_setting(chat_id: int | None,
                     new_blocks.append(block)
                     continue
                 text = str(block.get("text") or "")
-                block_body, block_critique = split_critique_section(text)
-                if block_critique:
+                block_body, block_had = strip_critique_block(text)
+                if block_had:
                     blocks_changed = True
+                    if not block_body.strip():
+                        # Pure-critique verified block is removed entirely.
+                        continue
                     block = {**block, "text": block_body.strip()}
                 new_blocks.append(block)
             uncertainty["verified_blocks"] = new_blocks
-        if not critique and not blocks_changed:
+        if not had_text_critique and not blocks_changed:
             return verdict
         replaced = dataclasses.replace(verdict, verdict_text=body) \
-            if critique else verdict
+            if had_text_critique else verdict
         if uncertainty is not None and blocks_changed:
             replaced = dataclasses.replace(replaced, uncertainty=uncertainty)
         return replaced

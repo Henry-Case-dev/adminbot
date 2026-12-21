@@ -99,15 +99,22 @@ def build_source_fragments(text: str, *,
 
 _NUM_TOKEN_RE = re.compile(
     r"(?<![\w])[-+]?\d[\d\s\u00a0\u202f'.,]*\d|(?<![\w])[-+]?\d")
+_DATE_TOKEN_FULL_RE = re.compile(
+    r"^(?:\d{1,2}[./-]\d{1,2}[./-]\d{2,4}|\d{4}-\d{2}-\d{2})$")
+_PREFIX_CURRENCY_RE = re.compile(
+    r"[$€₽£]\s*$|\b(?:USD|EUR|RUB|GBP)\s*$", re.IGNORECASE)
 _UNIT_HINT_RE = re.compile(
     r"(?:\s*)("
-    r"процент\w*|доллар\w*|долл\.?|руб\w*|евро|"
+    r"процентн\w*\s+пункт\w*|процентн\w*\s+п\.?\s*п\.?|"
+    r"percentage\s+points?|"
+    r"процент\w*|доллар\w*|долл\.?|руб\w*|евро|юан\w*|фунт\w*|"
     r"тыс\.?|млн|млрд|трлн|"
     r"тонн\w*|тонна|тонны|километр\w*|сантиметр\w*|миллиметр\w*|"
     r"метр\w*|килограмм\w*|грамм\w*|градус\w*|"
     r"человек|чел|год\w*|лет|дн\w*|час\w*|минут\w*|секунд\w*|"
     r"сообщени\w*|вхожден\w*|автор\w*|штук\w*|"
-    r"п\.?п\.?|сек|км|см|мм|кг|°|%|€|\$|м|г|т|ч|с"
+    r"п\.?\s*п\.?|USD|EUR|RUB|GBP|сек|км|см|мм|кг|°|%|€|\$|₽|£|"
+    r"м|г|т|ч|с"
     r")(?![a-zа-яё])",
     re.IGNORECASE)
 
@@ -126,20 +133,49 @@ def _canon_num(value) -> str:
     return norm or "0"
 
 
+def _is_date_token(raw: str) -> bool:
+    return bool(_DATE_TOKEN_FULL_RE.fullmatch(str(raw or "").strip()))
+
+
 def numeric_mentions(text: str) -> list[dict]:
-    """Formal numeric mentions with adjacent unit token (format parsing)."""
+    """Formal numeric mentions with adjacent unit/currency parsing.
+
+    Dates (DD.MM.YYYY / YYYY-MM-DD) are formal date tokens, not numeric
+    quantities: they never take a suffix unit.  Currency symbols/codes are
+    accepted both before and after the number; prefix+suffix combine (e.g.
+    ``$658 млрд`` -> ``$ млрд``).  Unknown trailing words stay unparsed;
+    attestation rejects a unitless mention against a non-empty unit.
+    """
     out: list[dict] = []
     s = str(text or "")
     for m in _NUM_TOKEN_RE.finditer(s):
         raw = m.group(0).strip()
         if not raw:
             continue
+        if _is_date_token(raw):
+            out.append({
+                "raw": raw,
+                "value": _canon_num(raw),
+                "unit": "",
+                "start": m.start(),
+                "end": m.end(),
+                "is_date": True,
+            })
+            continue
         tail = s[m.end():m.end() + 24]
         um = _UNIT_HINT_RE.match(tail)
+        suffix = um.group(1).strip().lower() if um else ""
+        before = s[max(0, m.start() - 12):m.start()]
+        pm = _PREFIX_CURRENCY_RE.search(before)
+        prefix = pm.group(0).strip().lower() if pm else ""
+        if prefix and suffix:
+            unit = f"{prefix} {suffix}"
+        else:
+            unit = prefix or suffix
         out.append({
             "raw": raw,
             "value": _canon_num(raw),
-            "unit": (um.group(1).strip().lower() if um else ""),
+            "unit": unit,
             "start": m.start(),
             "end": m.end(),
         })
@@ -1087,91 +1123,105 @@ _UNIT_FACTORS = {
     ("min", "s"): Decimal(60), ("s", "min"): Decimal(60) ** -1,
     ("h", "s"): Decimal(3600), ("s", "h"): Decimal(3600) ** -1,
 }
-_UNIT_ALIASES = {
-    "%": "%", "процент": "%", "процента": "%", "процентов": "%",
-    "percent": "%",
-    "руб": "rub", "рубль": "rub", "рубля": "rub", "рублей": "rub",
-    "₽": "rub", "rub": "rub", "ruble": "rub", "rouble": "rub",
-    "$": "usd", "доллар": "usd", "доллара": "usd", "долларов": "usd",
-    "долл": "usd", "долл.": "usd", "usd": "usd", "dollar": "usd",
-    "€": "eur", "евро": "eur", "eur": "eur", "euro": "eur",
-    "тыс": "thousand", "тысяч": "thousand", "тысячи": "thousand",
-    "thousand": "thousand",
-    "млн": "million", "миллион": "million", "миллиона": "million",
-    "миллионов": "million", "million": "million",
-    "млрд": "billion", "миллиард": "billion", "миллиарда": "billion",
-    "миллиардов": "billion", "billion": "billion",
-    "трлн": "trillion", "триллион": "trillion", "trillion": "trillion",
-    "км": "km", "километр": "km", "километры": "km", "километров": "km",
-    "kilometer": "km", "kilometre": "km",
-    "м": "m", "метр": "m", "метры": "m", "метров": "m",
-    "meter": "m", "metre": "m",
-    "см": "cm", "сантиметр": "cm", "сантиметры": "cm", "сантиметров": "cm",
-    "centimeter": "cm", "centimetre": "cm",
-    "мм": "mm", "миллиметр": "mm", "миллиметры": "mm", "миллиметров": "mm",
-    "millimeter": "mm", "millimetre": "mm",
-    "кг": "kg", "килограмм": "kg", "килограммы": "kg", "килограммов": "kg",
-    "kilogram": "kg",
-    "г": "g", "грамм": "g", "граммы": "g", "граммов": "g", "gram": "g",
-    "т": "ton", "тонна": "ton", "тонны": "ton", "тонн": "ton",
-    "ton": "ton", "tonne": "ton",
-    "ч": "h", "час": "h", "часа": "h", "часов": "h", "hour": "h",
-    "мин": "min", "минута": "min", "минуты": "min", "минут": "min",
-    "minute": "min",
-    "с": "s", "сек": "s", "секунда": "s", "секунды": "s", "секунд": "s",
-    "second": "s",
-    "год": "year", "года": "year", "году": "year", "годы": "year",
-    "годов": "year", "лет": "year", "year": "year",
-    "месяц": "month", "месяца": "month", "месяцев": "month",
-    "month": "month",
-    "день": "day", "дня": "day", "дней": "day", "сут": "day",
-    "суток": "day", "day": "day",
-    "сообщение": "messages", "сообщения": "messages",
-    "сообщений": "messages", "messages": "messages",
-    "вхождение": "occurrences", "вхождения": "occurrences",
-    "вхождений": "occurrences", "occurrences": "occurrences",
-    "автор": "authors", "автора": "authors", "авторов": "authors",
-    "authors": "authors",
-    "человек": "people", "чел": "people", "people": "people",
-    "штука": "count", "штуки": "count", "штук": "count", "count": "count",
-    "градус": "degree", "градуса": "degree", "градусов": "degree",
-    "°": "degree", "degree": "degree",
+_UNIT_FAMILIES = {
+    "%": ("процент", "процента", "проценту", "процентом", "проценте",
+          "проценты", "процентов", "процентам", "процентами", "процентах",
+          "percent", "percents"),
+    "rub": ("руб", "рубль", "рубля", "рублю", "рублем", "рубле",
+            "рубли", "рублей", "рублям", "рублями", "рублях",
+            "₽", "rub", "ruble", "rouble", "rubles", "roubles"),
+    "usd": ("$", "доллар", "доллара", "доллару", "долларом", "долларе",
+            "доллары", "долларов", "долларам", "долларами", "долларах",
+            "долл", "долл.", "usd", "dollar", "dollars"),
+    "eur": ("€", "евро", "eur", "euro", "euros"),
+    "gbp": ("£", "gbp", "pound", "pounds", "фунт", "фунта", "фунтов",
+            "фунты", "фунтам", "фунтами"),
+    "cny": ("юань", "юаня", "юаню", "юанем", "юане", "юани", "юаней",
+            "юаням", "юанями", "cny", "yuan"),
+    "thousand": ("тыс", "тыс.", "тысяча", "тысячи", "тысяч", "тысячу",
+                 "thousand", "thousands"),
+    "million": ("млн", "миллион", "миллиона", "миллионов", "миллиону",
+                "million", "millions"),
+    "billion": ("млрд", "миллиард", "миллиарда", "миллиардов",
+                "billion", "billions"),
+    "trillion": ("трлн", "триллион", "триллиона", "триллионов",
+                 "trillion", "trillions"),
+    "km": ("км", "километр", "километра", "километру", "километром",
+           "километре", "километры", "километров", "километрам",
+           "километрами", "километрах", "km", "kilometer", "kilometers",
+           "kilometre", "kilometres"),
+    "m": ("м", "метр", "метра", "метру", "метром", "метре", "метры",
+          "метров", "метрам", "метрами", "метрах", "m", "meter",
+          "meters", "metre", "metres"),
+    "cm": ("см", "сантиметр", "сантиметра", "сантиметру", "сантиметром",
+           "сантиметре", "сантиметры", "сантиметров", "сантиметрам",
+           "сантиметрами", "сантиметрах", "cm", "centimeter",
+           "centimeters", "centimetre", "centimetres"),
+    "mm": ("мм", "миллиметр", "миллиметра", "миллиметру", "миллиметром",
+           "миллиметре", "миллиметры", "миллиметров", "миллиметрам",
+           "миллиметрами", "миллиметрах", "mm", "millimeter",
+           "millimeters", "millimetre", "millimetres"),
+    "kg": ("кг", "килограмм", "килограмма", "килограмму", "килограммом",
+           "килограмме", "килограммы", "килограммов", "килограммам",
+           "килограммами", "килограммах", "kg", "kilogram", "kilograms"),
+    "g": ("г", "грамм", "грамма", "грамму", "граммом", "грамме",
+          "граммы", "граммов", "граммам", "граммами", "граммах",
+          "g", "gram", "grams"),
+    "ton": ("т", "тонна", "тонны", "тонн", "тонные", "тонну", "тонной",
+            "ton", "tons", "tonne", "tonnes"),
+    "h": ("ч", "час", "часа", "часу", "часом", "часе", "часы", "часов",
+          "часам", "часами", "часах", "h", "hour", "hours"),
+    "min": ("мин", "минута", "минуты", "минут", "минуту", "минутой",
+            "минутам", "минутами", "минутах", "min", "minute", "minutes"),
+    "s": ("с", "сек", "секунда", "секунды", "секунд", "секунду",
+          "секундой", "секундам", "секундами", "секундах", "s", "second",
+          "seconds"),
+    "year": ("год", "года", "году", "годом", "годе", "годы", "годов",
+             "годам", "годами", "годах", "лет", "year", "years"),
+    "month": ("месяц", "месяца", "месяцу", "месяцем", "месяце", "месяцы",
+              "месяцев", "месяцам", "месяцами", "месяцах", "month",
+              "months"),
+    "day": ("день", "дня", "дню", "днем", "дне", "дни", "дней", "дням",
+            "днями", "днях", "дн", "сут", "сутки", "суток", "day", "days"),
+    "messages": ("сообщение", "сообщения", "сообщению", "сообщением",
+                 "сообщении", "сообщений", "сообщениям", "сообщениями",
+                 "сообщениях", "messages", "message"),
+    "occurrences": ("вхождение", "вхождения", "вхождений", "вхождениям",
+                    "вхождениями", "вхождениях", "occurrences",
+                    "occurrence"),
+    "authors": ("автор", "автора", "автору", "автором", "авторе",
+                "авторы", "авторов", "авторам", "авторами", "авторах",
+                "authors", "author"),
+    "people": ("человек", "чел", "люди", "людей", "people"),
+    "count": ("штука", "штуки", "штук", "штуку", "штукой", "штукам",
+              "штуками", "count"),
+    "degree": ("градус", "градуса", "градусу", "градусом", "градусе",
+               "градусы", "градусов", "градусам", "градусами",
+               "градусах", "°", "degree", "degrees"),
 }
-_UNIT_PREFIXES = (
-    ("процент", "%"),
-    ("руб", "rub"), ("ruble", "rub"), ("rouble", "rub"),
-    ("доллар", "usd"), ("долл", "usd"), ("dollar", "usd"),
-    ("евро", "eur"), ("euro", "eur"),
-    ("тыс", "thousand"), ("миллион", "million"), ("миллиард", "billion"),
-    ("триллион", "trillion"),
-    ("километр", "km"), ("kilomet", "km"),
-    ("метр", "m"), ("meter", "m"), ("metre", "m"),
-    ("сантиметр", "cm"), ("centimet", "cm"),
-    ("миллиметр", "mm"), ("millimet", "mm"),
-    ("килограмм", "kg"), ("kilogram", "kg"),
-    ("грамм", "g"), ("gram", "g"),
-    ("тонн", "ton"), ("tonne", "ton"),
-    ("час", "h"), ("hour", "h"),
-    ("минут", "min"), ("minute", "min"),
-    ("секунд", "s"), ("second", "s"),
-    ("сообщени", "messages"), ("message", "messages"),
-    ("вхожден", "occurrences"), ("occurrence", "occurrences"),
-    ("автор", "authors"), ("author", "authors"),
-    ("человек", "people"),
-    ("штук", "count"),
-    ("градус", "degree"), ("degree", "degree"),
-)
+_UNIT_ALIASES = {
+    alias: canon
+    for canon, aliases in _UNIT_FAMILIES.items()
+    for alias in aliases
+}
+_UNIT_ALIASES.update({
+    "pp": "pp", "пп": "pp", "п.п": "pp", "п.п.": "pp",
+    "percentage point": "pp", "percentage points": "pp",
+})
+_PP_PHRASE_RE = re.compile(
+    r"^(?:процентн\w*\s+пункт\w*|процентн\w*\s+п\.?\s*п\.?|"
+    r"percentage\s+points?)$")
+_PP_SHORT_RE = re.compile(r"^п\.?\s*п\.?$")
 
 
 def _unit_canon(value) -> str:
     u = _norm_ws(value).replace("ё", "е").strip(" .,")
     if not u:
         return ""
+    if _PP_SHORT_RE.fullmatch(u) or _PP_PHRASE_RE.fullmatch(u):
+        return "pp"
     if u in _UNIT_ALIASES:
         return _UNIT_ALIASES[u]
-    for prefix, canon in _UNIT_PREFIXES:
-        if u.startswith(prefix):
-            return canon
     return u
 
 
@@ -1369,21 +1419,70 @@ def _formal_source_numbers(text: str) -> list[tuple[str, str]]:
     return pairs
 
 
-def _mention_matches_binding(mention: dict, binding: dict) -> bool:
+_TEMPORAL_UNITS = {"year", "month", "day", "date", ""}
+
+
+def _sign_value_conflict(entry: dict) -> bool:
+    try:
+        val = Decimal(_canon_num(entry.get("value")))
+    except Exception:
+        return False
+    sign = _sign_canon(entry.get("sign"))
+    if val < 0 and sign in ("+", "="):
+        return True
+    return False
+
+
+def _mention_matches_binding(mention: dict, binding: dict, *,
+                             kind: str = "") -> bool:
     if not isinstance(binding, dict):
         return False
     m_val = _canon_num(mention.get("value"))
-    m_unit = _unit_canon(mention.get("unit") or "")
     try:
         b_val = _canon_num(binding.get("value"))
     except Exception:
         return False
+    m_unit = _unit_canon(mention.get("unit") or "")
     b_unit = _unit_canon(binding.get("unit") or "")
-    if not m_unit:
-        return m_val == b_val
-    if not b_unit:
+    raw = str(mention.get("raw") or "")
+    is_date = bool(mention.get("is_date")) or _is_date_token(raw)
+    if kind in ("period", "date"):
+        if m_val != b_val:
+            return False
+        if m_unit and m_unit not in _TEMPORAL_UNITS:
+            return False
+        if b_unit and b_unit not in _TEMPORAL_UNITS:
+            return False
+        if m_unit and b_unit and m_unit != b_unit:
+            return False
+        return True
+    if is_date:
         return False
-    return _values_equal_with_units(m_val, m_unit, b_val, b_unit)
+    try:
+        m_dec = Decimal(m_val)
+        b_dec = Decimal(b_val)
+    except Exception:
+        return False
+    if m_unit != b_unit:
+        if not m_unit or not b_unit:
+            return False
+        if kind == "assertion":
+            if _sign_value_conflict(binding):
+                return False
+            b_sign = _sign_canon(binding.get("sign"))
+            if m_dec < 0 and b_sign != "-":
+                return False
+            return _values_equal_with_units(
+                abs(m_dec), m_unit, abs(b_dec), b_unit)
+        return _values_equal_with_units(m_dec, m_unit, b_dec, b_unit)
+    if kind == "assertion":
+        if _sign_value_conflict(binding):
+            return False
+        b_sign = _sign_canon(binding.get("sign"))
+        if m_dec < 0 and b_sign != "-":
+            return False
+        return abs(m_dec) == abs(b_dec)
+    return m_dec == b_dec
 
 
 def _source_number_matches(source_value, source_unit,
@@ -1410,18 +1509,24 @@ def _assertion_matches_binding(assertion: dict, binding: dict) -> list[str]:
     ok_assertion, assertion_problems = validate_numeric_assertion(assertion)
     if not ok_assertion:
         return ["invalid_assertion_reference"] + list(assertion_problems)
+    if _sign_value_conflict(assertion):
+        return ["numeric_sign_value_conflict"]
     ok_binding, binding_problems = validate_numeric_assertion(binding)
     if not ok_binding:
         problems.extend(["invalid_numeric_binding"] + list(binding_problems))
+    if _sign_value_conflict(binding):
+        problems.append("numeric_sign_value_conflict")
     for field in ("object", "metric", "period", "base"):
         if _norm_ws(binding.get(field)) != _norm_ws(assertion.get(field)):
             problems.append(f"numeric_{field}_mismatch")
     if _sign_canon(binding.get("sign")) != _sign_canon(assertion.get("sign")):
         problems.append("numeric_sign_mismatch")
     try:
+        b_abs = Decimal(_canon_num(binding.get("value")))
+        a_abs = Decimal(_canon_num(assertion.get("value")))
         values_equal = _values_equal_with_units(
-            binding.get("value"), binding.get("unit"),
-            assertion.get("value"), assertion.get("unit"))
+            abs(b_abs), binding.get("unit"),
+            abs(a_abs), assertion.get("unit"))
     except Exception:
         values_equal = False
     if not values_equal:
@@ -1588,12 +1693,12 @@ def validate_writer_numeric_attestation(
             continue
         binding = rows[0]
         span = mention["raw"]
-        if not _mention_matches_binding(mention, binding):
+        kind = str(binding.get("kind") or "").strip().lower()
+        if not _mention_matches_binding(mention, binding, kind=kind):
             defects.append(_numeric_defect(
                 span, "numeric binding value/unit mismatch with mention",
                 binding.get("claim_id")))
             continue
-        kind = str(binding.get("kind") or "").strip().lower()
         claim_id = str(binding.get("claim_id") or "").strip()
         evidence_id = str(binding.get("evidence_id") or "").strip()
         if claim_id and (claim_id not in allowed_claims
@@ -1606,14 +1711,20 @@ def validate_writer_numeric_attestation(
             defects.append(_numeric_defect(
                 span, f"foreign evidence_id {evidence_id}", claim_id or None))
             continue
-        if claim_id and evidence_id and link_map:
-            linked = link_map.get(claim_id)
-            if linked is not None and evidence_id not in linked:
-                # Evidence references are only valid for claims they are
-                # bound to in the current run.
+        if evidence_id and link_map:
+            if claim_id:
+                if evidence_id not in link_map.get(claim_id, set()):
+                    # Evidence references are only valid for claims they
+                    # are bound to in the current run.
+                    defects.append(_numeric_defect(
+                        span, f"evidence {evidence_id} is not linked to "
+                        f"claim {claim_id}", claim_id))
+                    continue
+            elif not any(evidence_id in linked
+                         for linked in link_map.values()):
                 defects.append(_numeric_defect(
-                    span, f"evidence {evidence_id} is not linked to claim "
-                    f"{claim_id}", claim_id))
+                    span, f"evidence {evidence_id} is not linked to any "
+                    "current claim", None))
                 continue
 
         if kind in ("period", "date"):
@@ -1651,11 +1762,17 @@ def validate_writer_numeric_attestation(
                     claim_id or None))
                 continue
             scope_key = str(binding.get("scope_key") or "").strip()
+            binding_metric = str(binding.get("metric") or "").strip()
             matched = False
             for ref in matching_refs:
                 if scope_key and ref["scope_key"] and \
                         scope_key != ref["scope_key"]:
                     continue
+                if binding_metric:
+                    ref_metric = str(ref.get("metric") or "").strip()
+                    if not ref_metric or _norm_ws(binding_metric) != _norm_ws(
+                            ref_metric):
+                        continue
                 if _values_equal_with_units(
                         binding.get("value"), binding.get("unit"),
                         ref["value"], ref["unit"]):
@@ -1663,8 +1780,8 @@ def validate_writer_numeric_attestation(
                     break
             if not matched:
                 defects.append(_numeric_defect(
-                    span, "measurement bindings mismatch value/unit/scope",
-                    claim_id or None))
+                    span, "measurement bindings mismatch value/unit/scope/"
+                    "metric", claim_id or None))
             continue
 
         if kind == "assertion":

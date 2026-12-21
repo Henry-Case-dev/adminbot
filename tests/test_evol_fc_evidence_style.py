@@ -1084,6 +1084,28 @@ async def test_provider_timeout_status_detail_not_masked_by_other_docs(
     assert "не ответил вовремя" in c1.gap_note
 
 
+@pytest.mark.asyncio
+async def test_provider_failure_not_masked_by_context_document(planner_on):
+    units = CLAIM_MARKETS[:2]
+    plan = _plan(*units)
+    agg = RoutedAggregator((("s&p", BLOCK_SP),), fail_needles=("мировые",))
+
+    def rule(cl, doc, part):
+        if cl.claim_id == "c1":
+            return {"relation": "context", "rationale": "фон без вердикта"}
+        return {"relation": "support", "quote": part["text"]}
+
+    outcome = await _retrieve(
+        plan, agg, fetch=_open_blocks(agg), assessor=_assessor(rule))
+    c1 = next(c for c in outcome.claims if c.claim.claim_id == "c1")
+    assert c1.search_status == fsp.CLAIM_SEARCH_PROVIDER_FAILED
+    assert c1.status_detail == fsp.CLAIM_STATUS_PROVIDER_ERROR
+    assert c1.outcome == fsp.CLAIM_OUTCOME_TECHNICAL
+    assert "технический сбой" in c1.gap_note
+    assert all(e.role == sa.EVIDENCE_ROLE_BACKGROUND
+               for e in c1.evidence)
+
+
 # ═══ 9. Полный пакет источников ════════════════════════════════════════════
 
 @pytest.mark.asyncio

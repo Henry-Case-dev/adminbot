@@ -647,6 +647,54 @@ async def test_case6_section_off_keeps_facts_sources_and_master_toggle(
     assert bool(getattr(settings, "FACTCHECK_ENABLED", True)) is True
 
 
+@pytest.mark.asyncio
+async def test_case6_pure_critique_blocks_removed_when_off():
+    parts = ({"part_id": "c1", "claim_id": "c1",
+              "text": "Тезис подтверждается.",
+              "factual_verdict": "supported",
+              "evidence_refs": ["ev-1"]},)
+    refs = (orch.EvidenceRef("ev-1", URL_PRIMARY, "подтверждает"),)
+    verdict = orch.CheckedVerdict(
+        verdict_text="Разбор по существу.\n\n" + HEADING + ": автор наврал.",
+        route="envelope_temporal", factual_verdict="mixed", parts=parts,
+        evidence=orch.EvidenceMap(refs=refs, allowlist=("ev-1",)),
+        evidence_refs=("ev-1",),
+        uncertainty={"verified_blocks": [
+            {"text": "Подтверждается: факт установлен.",
+             "claim_ids": ["c1"], "evidence_ids": ["ev-1"]},
+            {"text": HEADING + ": автор наврал.",
+             "claim_ids": ["c1"], "evidence_ids": ["ev-1"]},
+        ], "other_caveat": "keep"})
+    stripped = await orch._apply_critique_section_setting(
+        CHAT_ID, verdict, resolved=(False, "chat"))
+    blocks = (stripped.uncertainty or {}).get("verified_blocks") or []
+    assert [b["text"] for b in blocks] == ["Подтверждается: факт установлен."]
+    assert blocks[0]["claim_ids"] == ["c1"]
+    assert blocks[0]["evidence_ids"] == ["ev-1"]
+    assert (stripped.uncertainty or {}).get("other_caveat") == "keep"
+    markup = _publish(stripped)
+    visible = fr.visible_text(markup)
+    assert HEADING not in visible
+    assert "Подтверждается: факт установлен" in visible
+    assert "news.example.org" in visible
+    direct_visible = fr.visible_text(_publish(verdict, allow_critique=False))
+    assert HEADING not in direct_visible
+    assert "Подтверждается: факт установлен" in direct_visible
+    # Pure-critique-only block list is removed entirely too.
+    pure_only = dataclasses.replace(
+        verdict, uncertainty={"verified_blocks": [{
+            "text": HEADING + ": автор наврал.",
+            "claim_ids": ["c1"], "evidence_ids": ["ev-1"]}],
+            "other_caveat": "keep"})
+    stripped_only = await orch._apply_critique_section_setting(
+        CHAT_ID, pure_only, resolved=(False, "chat"))
+    assert (stripped_only.uncertainty or {}).get("verified_blocks") == []
+    assert HEADING not in fr.visible_text(_publish(stripped_only))
+    assert (stripped_only.uncertainty or {}).get("other_caveat") == "keep"
+    assert CRITIQUE_SECTION_KEY != "flags.factcheck_enabled"
+    assert bool(getattr(settings, "FACTCHECK_ENABLED", True)) is True
+
+
 # ═══ 7. render/HTML/чанкинг/цитаты ══════════════════════════════════════════
 
 @pytest.mark.asyncio

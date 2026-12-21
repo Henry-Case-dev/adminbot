@@ -46,6 +46,7 @@ TEST-LIFECYCLE: CONTRACT owner=ER-S25+ER-54 (EVOL W17/W17b)
 """
 from __future__ import annotations
 
+import asyncio
 import hashlib
 
 from services import chat_prompts as cp
@@ -53,6 +54,7 @@ from services import direct_l1 as l1
 from services import evidence_policy as ep
 from services import factcheck_planner as fp
 from services import factcheck_prompts as fcp
+from services import factcheck_semantics as sem
 from services import prompt_migrations as pm
 from services import prompt_registry as pr
 from services.prompt_style_blocks import resolve_prompt
@@ -454,54 +456,121 @@ def test_er54_phase_scope_is_not_a_general_licence():
 
 def test_er54_two_phase_statements_are_never_one_proposition():
     """Фразы о разных фазах не сводятся в одну проверяемую пропозицию."""
-    units = fp.build_claim_units(
-        [], "На prefill эта модель работает на 5 ГГц. "
-            "На decode эта же модель работает на 2.5 ГГц.")
+    claim_text = ("На prefill эта модель работает на 5 ГГц. "
+                  "На decode эта же модель работает на 2.5 ГГц.")
+    # Metrics are model-owned semantic fields (structured scope), not lexical
+    # extraction from free text.
+    scope = sem.SemanticScope(
+        source_fragments=(),
+        claims=(
+            sem.SemanticClaim(
+                "c1", "На prefill эта модель работает на 5 ГГц.",
+                metrics=("5 ГГц",), context="prefill"),
+            sem.SemanticClaim(
+                "c2", "На decode эта же модель работает на 2.5 ГГц.",
+                metrics=("2.5 ГГц",), context="decode"),
+        ),
+        exclusions=(),
+        queries=(sem.ScopeQuery(
+            "prefill decode модель частота", "base", True,
+            ("c1", "c2")),),
+    )
+    units = fp.build_claim_units([], claim_text, semantic_scope=scope)
     assert len(units) == 2
     prefill, decode = units
-    # Каждая часть несёт ТОЛЬКО свою метрику: числа фаз не смешаны, значит
-    # сравнение «декод против префилла» в пайплайне не выполняется вовсе.
-    assert prefill.metrics == ("5 Г",)
-    assert decode.metrics == ("2.5 Г",)
+    assert prefill.metrics == ("5 ГГц",)
+    assert decode.metrics == ("2.5 ГГц",)
     assert "2.5" not in prefill.text
-    # Число префилла не встречается в части декода (подстрока "2.5" не в счёт).
     assert " на 5 ГГц" not in decode.text
-    # Контрпример к «просто не сравнивать»: если бы фазы слили в одну часть,
-    # собственное число уже спорило бы с источником о ДРУГОЙ фазе. Проверяем,
-    # что такой слитой части в пайплайне не появляется.
     merged = [u for u in units
               if " на 5 ГГц" in u.text and " на 2.5 ГГц" in u.text]
     assert merged == []
+    # No-scope formal fallback no longer invents lexical metrics.
+    fallback = fp.build_claim_units([], claim_text)
+    assert all(unit.metrics == () for unit in fallback)
 
 
 def test_er54_same_phase_contradiction_is_still_flagged():
     """Настоящее противоречие внутри одной фазы по-прежнему ловится."""
-    claim = fp.build_claim_units(
-        [], "На decode эта модель работает на 5 ГГц.")[0]
-    run = fp._ClaimRun(claim)
-    run.attempts = 1
-    support = fp.EvidenceRef(
-        evidence_id="e1", url="https://a.test/1",
-        support="На decode эта модель работает на 5 ГГц.")
-    against = fp.EvidenceRef(
-        evidence_id="e2", url="https://b.test/2",
-        support="На decode эта модель работает на 2.5 ГГц.")
-    run.bound[run.key(support)] = (support, fp.EVIDENCE_ROLE_SUPPORTS, "")
-    run.bound[run.key(against)] = (
-        against, fp.EVIDENCE_ROLE_CONTRADICTS, "числа расходятся")
-    coverage = fp._finalize_claim(run)
+    claim_text = "На decode эта модель работает на 5 ГГц."
+    scope = sem.SemanticScope(
+        source_fragments=(),
+        claims=(sem.SemanticClaim("c1", claim_text,
+                                  metrics=("5 ГГц",)),),
+        exclusions=(),
+        queries=(sem.ScopeQuery("decode модель 5 ГГц", "base", True,
+                                ("c1",)),),
+    )
+    decision = type("D", (), {
+        "scope": "web", "claim_items": [],
+        "target_ref": {"chat_id": -1001, "target_tg_message_id": 1},
+    })()
+    plan = fp.build_retrieval_plan(
+        decision, claim_text=claim_text, semantic_scope=scope)
+    assert plan is not None
+    limits = fp.FactcheckLimits(
+        budgets_enabled=False, budget_source="test", budget_known=True,
+        base_seconds=None, max_seconds=None, refine_calls=None,
+        total_queries=None, search_text_chars=None, primary_fetches=None,
+        excerpt_chars=None)
+
+    class _Agg:
+        def __init__(self, blocks):
+            self.blocks = blocks
+
+        async def search(self, query, max_symbols=None, **kw):
+            trace = kw.get("trace")
+            if trace is not None:
+                trace["attempts"] = [{"provider": "fake", "outcome": "ok",
+                                      "reason": "ok"}]
+            return "\n\n".join(self.blocks)
+
+    async def run_case(blocks, rule):
+        async def fetch(url, **kw):
+            if "a.test" in url:
+                return ("<html><body><p>На decode эта модель работает "
+                        "на 5 ГГц.</p></body></html>")
+            return ("<html><body><p>На decode эта модель работает "
+                    "на 2.5 ГГц.</p></body></html>")
+
+        async def assess(*, claims, documents, **kw):
+            rows = []
+            for cl in claims:
+                for doc in documents:
+                    part = doc.parts[0] if doc.parts else {
+                        "part_id": "part-1", "text": doc.support}
+                    relation = rule(str(doc.url or ""))
+                    rows.append({
+                        "claim_id": cl.claim_id, "doc_id": doc.doc_id,
+                        "part_id": part["part_id"], "relation": relation,
+                        "rationale": "model semantic relation",
+                        "quote": (part["text"]
+                                  if relation in sem.EVIDENCE_RELATIONS
+                                  else ""),
+                    })
+            return sem.parse_assessment_payload(
+                {"assessments": rows, "documents": []},
+                claims=claims, documents=documents)
+
+        return await fp.run_retrieval(
+            plan, aggregator=_Agg(blocks), fetch_text=fetch,
+            semantic_assessor=assess, limits=limits)
+
+    conflict = asyncio.run(run_case(
+        ("A\nНа decode 5 ГГц\nhttps://a.test/1",
+         "B\nНа decode 2.5 ГГц\nhttps://b.test/2"),
+        lambda url: "support" if "a.test" in url else "refute"))
+    coverage = conflict.claims[0]
     assert coverage.outcome == fp.CLAIM_OUTCOME_CONFLICTING
     assert coverage.status_detail == fp.CLAIM_STATUS_CONFLICTING
     assert fp.CLAIM_OUTCOME_REASON[coverage.status_detail] == \
         "contradictory_evidence"
 
-    # Только противоречащее доказательство без поддержки — опровержение,
-    # а не «противоречие»: правило фаз не смягчает сам разбор.
-    refuted = fp._ClaimRun(claim)
-    refuted.attempts = 1
-    refuted.bound[refuted.key(against)] = (
-        against, fp.EVIDENCE_ROLE_CONTRADICTS, "числа расходятся")
-    outcome = fp._finalize_claim(refuted)
+    # Only refuting evidence without support is refuted, not mixed.
+    refuted = asyncio.run(run_case(
+        ("B\nНа decode 2.5 ГГц\nhttps://b.test/2",),
+        lambda url: "refute"))
+    outcome = refuted.claims[0]
     assert outcome.outcome == fp.CLAIM_OUTCOME_REFUTED
 
 

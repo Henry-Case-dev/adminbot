@@ -143,3 +143,12 @@ numeric association in the active Writer path.
    too, that is a separate approved-contract change.
 3. No deploy/finish performed; no production/root/other-worktree/gateway
    changes.
+
+## Post-review correction (round4 independent review)
+
+Later independent review found residual gaps in the active numeric/critique
+mechanisms not covered by these probes: prefix currency symbols (`$`, `€`),
+`₽`, percentage points, unknown units, dates followed by unit-like words,
+negative sign normalization, pure-critique verified blocks, and context-doc
+masking of provider failure. They are fixed in `feature/p0-fc-round6`
+(`evidence/round6/evidence.md`).

@@ -65,4 +65,10 @@
 
 - No deploy/finish performed; P0 §5 live real-model acceptance remains
   outside this container/mechanical round.
-- No known residual for the four listed defects.
+- Correction after independent round4 review: this evidence's "No known
+  residual for the four listed defects" claim was premature. Residual gaps
+  in B1–B4 (prefix/symbol currency, percentage points, unknown units,
+  formal dates/negative sign, pure-critique verified block, context masking
+  of provider failure) were found by Reviewer and fixed in
+  `feature/p0-fc-round6`; see `evidence/round6/evidence.md`. The round5
+  `unvalidated_numbers`/`_NumericLLM` tests covered only a subset.

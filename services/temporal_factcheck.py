@@ -98,11 +98,12 @@ _KNOWABLE_REQUEST_RE = re.compile(
     r"(мог\s+ли|знал\s+ли|было\s+ли\s+известно|можно\s+ли\s+было\s+знать|"
     r"что\s+(автор|он)\s+(знал|мог\s+знать))", re.IGNORECASE)
 
-# CFG-06 (live 2.58.91, finding 5): «бот, это правда?» / «проверь его слова» /
-# «не врёт?» — вопрос О replied-сообщении, а не собственный claim. Только
-# такие референтные формы разрешают взять claim из replied-сообщения (единый
-# пайплайн: дет. шаг и tool-вызов); собственный claim внутри вопроса
-# («правда ли, что …») подстановкой НЕ затирается.
+# Law 01 owner contract: plans/features/add-tr/source-add-tr-2026-10-19.md
+# §ADD-TR.3 item 2 (free requests «это правда?», «проверь его слова»,
+# «он не врёт?» -> unified CFG-06 Factcheck with correct claim/target), with
+# approved boundaries in plans/features/add-tr/review-tr-fix2.md §2
+# (short referential forms only; own claim «правда ли, что …» not overwritten;
+# non-referential questions return False). Scope: claim/target reply routing.
 _REFERENTIAL_CLAIM_RE = re.compile(
     r"(?:это\s+)?(?:правда|фейк|ложь|врань[её]|выдумк\w*|байк\w*)"
     r"|не\s+вр[её]т|вр[её]т\s+ли"

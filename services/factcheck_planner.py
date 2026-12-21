@@ -1021,21 +1021,20 @@ def _claim_units(items, claim: str, *, cap: int | None = None,
 _CLAIM_UNITS_PORTION = 32
 
 def _matching_item(items, unit_text):
-    """Детерминированный матч claim-item → часть (точное совпадение текста,
-    затем вложенность). Один и тот же порядок для полей ClaimUnit и для
-    анкоров: второй матчер не создаётся."""
-    text = str(unit_text or "").strip().lower()
-    by_text = {}
+    """Exact normalized match claim-item → unit in formal no-scope fallback.
+
+    No substring/containment heuristic: provenance must come from exact
+    server/model item identity, not from one phrase being contained in another.
+    """
+    text = " ".join(str(unit_text or "").split()).casefold()
+    if not text:
+        return None
     for item in items or ():
-        item_text = str(getattr(item, "text", "") or "").strip().lower()
-        if item_text:
-            by_text[item_text] = item
-    item = by_text.get(text)
-    if item is None:
-        for item_text, candidate in by_text.items():
-            if text and (text in item_text or item_text in text):
-                return candidate
-    return item
+        item_text = " ".join(
+            str(getattr(item, "text", "") or "").split()).casefold()
+        if item_text == text:
+            return item
+    return None
 
 
 
@@ -1371,33 +1370,16 @@ def _build_plan_inner(decision, *, claim_text, max_queries,
                 valid_from=claim_valid_from,
                 valid_to=claim_valid_to,
                 original_posted_at=original_posted_at),)
-        # Per-claim material/request provenance and anchors: in a mixed
-        # subject only the claim structurally attributable to the user request
-        # (server request_claims marker or exact request-part text that is not
-        # also material text) gets the request message/author anchor.  A
-        # material phrase sharing words with the request stays material-only.
-        req_low = " ".join(str(subject_request_text or "").split()).casefold()
-        mat_low = " ".join(str(subject_material_text or "").split()).casefold()
-
-        def _norm_claim_text(value) -> str:
-            return " ".join(str(value or "").split()).casefold()
-
+        # Per-claim material/request provenance and anchors: only the
+        # server/model-owned provenance marker ``source=user_request`` (from
+        # semantic scope request_claims) or an explicit request-origin
+        # subject determines the request anchor.  No lexical text/substring
+        # comparison decides attribution.
         def _is_request_unit(unit) -> bool:
             prov = dict(getattr(unit, "provenance", ()) or ())
             if str(prov.get("source", "") or "") == "user_request":
                 return True
-            if subject_origin == "request":
-                return True
-            if subject_origin != "mixed":
-                return False
-            low = _norm_claim_text(getattr(unit, "text", ""))
-            if not low:
-                return False
-            in_material = bool(mat_low and (
-                low in mat_low or mat_low in low))
-            from_request = bool(req_low and (
-                low in req_low or req_low in low))
-            return bool(from_request and not in_material)
+            return subject_origin == "request"
 
         def _anchor_row(u):
             request_side = _is_request_unit(u)
@@ -2314,9 +2296,6 @@ def _timestamp_confidence(source: str) -> str:
 #: FCT-023 (S4 U1): форма публикации влияет на ДОКАЗАТЕЛЬНУЮ силу. Пресс-релиз
 #: (не официальный первичный источник) и авторская интерпретация не дают прямой
 #: силы — на ЛЮБОМ пути привязки evidence (сниппет И открытая страница).
-_NON_DIRECT_NOTE = ("пресс-релиз/интерпретация — не прямое подтверждение "
-                    "факта")
-
 
 def _text_portions(text: str, size: int | None) -> tuple[str, ...]:
     """Разбить текст на порции БЕЗ потери: `"".join(portions) == text`."""
@@ -2952,20 +2931,17 @@ async def run_semantic_retrieval(plan: RetrievalPlan, *, aggregator,
             outcome = CLAIM_OUTCOME_INSUFFICIENT
             detail = (CLAIM_STATUS_NO_RELEVANT_SOURCES
                       if candidates else CLAIM_STATUS_NO_RELEVANT_SOURCES)
-        # technical / search failures distinction per claim (content status
-        # with actual evidence wins over unrelated technical attempts).  Model
-        # assessments with no evidence role (no_relation/unknown/numeric
-        # rejection) are not proof/evidence items: they must not mask a
-        # provider/timeout/deadline failure of this claim's search.
-        if not evidence_items:
-            if per_claim_cancelled.get(cid) or (cancelled and not evidence_items):
+        # technical / search failures distinction per claim.  Only actual
+        # proof relations (support/refute/partial, opened) count as evidence
+        # for this precedence; context/background documents and model
+        # assessments without proof role must not mask a provider/timeout/
+        # deadline failure of this claim's search.
+        has_proof_evidence = bool(
+            proofs_support or proofs_refute or proofs_partial)
+        if not has_proof_evidence:
+            if per_claim_cancelled.get(cid) or (
+                    cancelled and not has_proof_evidence):
                 outcome, detail = CLAIM_OUTCOME_TECHNICAL, CLAIM_STATUS_CANCELLED
-            elif (search_status in ("source_unreadable", "source_extract_failed")
-                    and documents and not any(d.opened for d in documents)):
-                outcome = CLAIM_OUTCOME_TECHNICAL
-                detail = (CLAIM_STATUS_SOURCE_EXTRACT
-                          if search_status == "source_extract_failed"
-                          else CLAIM_STATUS_SOURCE_UNREADABLE)
             elif per_claim_provider_failed.get(cid):
                 outcome, detail = CLAIM_OUTCOME_TECHNICAL, CLAIM_STATUS_PROVIDER_ERROR
             elif per_claim_rate_limit.get(cid):
@@ -2978,14 +2954,26 @@ async def run_semantic_retrieval(plan: RetrievalPlan, *, aggregator,
             elif per_claim_deadline.get(cid) or (
                     global_deadline_hit and per_claim_attempts.get(cid, 0) == 0):
                 outcome, detail = CLAIM_OUTCOME_TECHNICAL, CLAIM_STATUS_DEADLINE
-            elif not candidates:
-                if search_status == "provider_unavailable":
-                    outcome, detail = CLAIM_OUTCOME_TECHNICAL, CLAIM_STATUS_PROVIDER_ERROR
-                elif search_status == "empty_results":
-                    outcome, detail = CLAIM_OUTCOME_INSUFFICIENT, CLAIM_STATUS_NO_RELEVANT_SOURCES
-                elif search_status in ("source_unreadable",
-                                       "source_extract_failed"):
-                    outcome, detail = CLAIM_OUTCOME_TECHNICAL, CLAIM_STATUS_SOURCE_UNREADABLE
+            elif not cavs:
+                if (search_status in ("source_unreadable",
+                                      "source_extract_failed")
+                        and documents and not any(d.opened
+                                                  for d in documents)):
+                    outcome = CLAIM_OUTCOME_TECHNICAL
+                    detail = (CLAIM_STATUS_SOURCE_EXTRACT
+                              if search_status == "source_extract_failed"
+                              else CLAIM_STATUS_SOURCE_UNREADABLE)
+                elif not candidates:
+                    if search_status == "provider_unavailable":
+                        outcome, detail = (CLAIM_OUTCOME_TECHNICAL,
+                                           CLAIM_STATUS_PROVIDER_ERROR)
+                    elif search_status == "empty_results":
+                        outcome, detail = (CLAIM_OUTCOME_INSUFFICIENT,
+                                           CLAIM_STATUS_NO_RELEVANT_SOURCES)
+                    elif search_status in ("source_unreadable",
+                                           "source_extract_failed"):
+                        outcome, detail = (CLAIM_OUTCOME_TECHNICAL,
+                                           CLAIM_STATUS_SOURCE_UNREADABLE)
         # search_status per claim
         _claim_deadline = bool(
             per_claim_deadline.get(cid)
@@ -2993,7 +2981,17 @@ async def run_semantic_retrieval(plan: RetrievalPlan, *, aggregator,
         _claim_budget = bool(
             per_claim_budget.get(cid)
             or (resource_limit_hit and per_claim_attempts.get(cid, 0) == 0))
-        if any(e.opened for e in evidence_items):
+        _provider_technical = bool(
+            per_claim_provider_failed.get(cid)
+            or per_claim_rate_limit.get(cid)
+            or per_claim_timeout.get(cid))
+        if not has_proof_evidence and _claim_deadline:
+            c_search_status = CLAIM_SEARCH_DEADLINE
+        elif not has_proof_evidence and _claim_budget:
+            c_search_status = CLAIM_SEARCH_RESOURCE_LIMIT
+        elif not has_proof_evidence and _provider_technical:
+            c_search_status = CLAIM_SEARCH_PROVIDER_FAILED
+        elif any(e.opened for e in evidence_items):
             c_search_status = CLAIM_SEARCH_SOURCE_READ
         elif evidence_items:
             c_search_status = CLAIM_SEARCH_SEARCHED
@@ -3001,7 +2999,7 @@ async def run_semantic_retrieval(plan: RetrievalPlan, *, aggregator,
             c_search_status = CLAIM_SEARCH_DEADLINE
         elif _claim_budget:
             c_search_status = CLAIM_SEARCH_RESOURCE_LIMIT
-        elif per_claim_provider_failed.get(cid) or per_claim_rate_limit.get(cid) or per_claim_timeout.get(cid):
+        elif _provider_technical:
             c_search_status = CLAIM_SEARCH_PROVIDER_FAILED
         elif counters["unreadable"] or counters["extract_failed"]:
             c_search_status = CLAIM_SEARCH_SOURCE_FAILED

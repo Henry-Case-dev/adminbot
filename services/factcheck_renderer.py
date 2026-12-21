@@ -252,6 +252,26 @@ def _safe_links(links) -> tuple[str, ...]:
     return tuple(out)
 
 
+def strip_critique_block(text: str) -> tuple[str, bool]:
+    """Strip a critique section from one publication text/block.
+
+    Returns ``(text_without_section, had_critique)``.  A block consisting only
+    of the critique section yields ``("", True)`` so callers can drop it when
+    the setting is OFF; a heading without body is not treated as a section
+    (same as ``split_critique_section``).
+    """
+    body = str(text or "")
+    match = _CRITIQUE_HEADING_RE.search(body)
+    if match is None:
+        return body, False
+    prefix = match.group("prefix") or ""
+    head = (body[:match.start()] + prefix).strip()
+    tail = body[match.end():].strip()
+    if not tail:
+        return body, False
+    return head, True
+
+
 def split_critique_section(text: str) -> tuple[str, str]:
     """Разделить публичный текст Writer'а на ``(основной разбор, разнос)``.
 
@@ -689,11 +709,9 @@ def _serialize(presentation: FactcheckPresentation,
         headline = str(headline)
         blocks.append(f"<b>{esc(headline)}</b>" if html_mode else headline)
     body_text = str(body or "").strip()
-    legacy_section = ""
     if not allow_critique:
-        without_legacy, legacy_section = split_critique_section(body_text)
-        if legacy_section:
-            body_text = without_legacy.strip()
+        body_text, _had_critique = strip_critique_block(body_text)
+        body_text = body_text.strip()
     bindings_all = _part_bindings(verdict)
     pub_by_url = _publication_kind_by_url(verdict)
     refs_by_id = _refs_by_id(verdict or CheckedVerdict(verdict_text="", route=""))
@@ -711,11 +729,14 @@ def _serialize(presentation: FactcheckPresentation,
             if not isinstance(block, dict):
                 stripped_blocks.append(block)
                 continue
-            block_body, block_critique = split_critique_section(
+            block_body, block_had = strip_critique_block(
                 str(block.get("text") or ""))
-            stripped_blocks.append(
-                {**block, "text": block_body.strip()}
-                if block_critique else block)
+            if not block_had:
+                stripped_blocks.append(block)
+                continue
+            if not block_body.strip():
+                continue
+            stripped_blocks.append({**block, "text": block_body.strip()})
         verified = tuple(stripped_blocks)
     part_rows = [p for p in (verdict.parts or ()) if isinstance(p, dict)] \
         if verdict is not None else []

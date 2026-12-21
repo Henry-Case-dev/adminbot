@@ -158,9 +158,15 @@ def _decision(items, scope="web"):
         confidence=0.9, target_ref={})
 
 
-def _scope(*texts, queries=()):
-    claims = tuple(sem.SemanticClaim(f"c{i + 1}", t)
-                   for i, t in enumerate(texts) if str(t or "").strip())
+def _scope(*texts, queries=(), request_texts=()):
+    request_norms = {" ".join(str(x or "").split()).casefold()
+                     for x in request_texts if str(x or "").strip()}
+    claims = tuple(sem.SemanticClaim(
+        f"c{i + 1}", t,
+        provenance=((("source", "user_request"),)
+                    if " ".join(str(t or "").split()).casefold()
+                    in request_norms else ()))
+        for i, t in enumerate(texts) if str(t or "").strip())
     if not queries:
         queries = tuple(
             sem.ScopeQuery(f"поиск {c.text[:60]}", "base", True, (c.claim_id,))
@@ -427,7 +433,7 @@ class TestScenarioFExpansion:
             queries=[
                 _sq("традиция обрезание влияние", claim_ids=("c1",)),
                 _sq("Турция влияние традиция", claim_ids=("c2",)),
-            ])
+            ], request_texts=("Влияла ли Турция.",))
         plan = fsp.build_retrieval_plan(
             _decision([(material_part, "literal")], scope="web"),
             claim_text=subject.text, subject_origin=subject.origin,
@@ -517,7 +523,7 @@ class TestGluedRequestIntegrity:
                     claim_ids=("c1", "c2", "c3")),
                 _sq("страны без влияния Франции Великобритании Германии",
                     claim_ids=("c4",)),
-            ])
+            ], request_texts=(REQUEST_ONLY,))
         plan = fsp.build_retrieval_plan(
             _decision([(MATERIAL, "literal")], scope="web"),
             claim_text=subject, subject_origin="mixed",
@@ -992,6 +998,41 @@ class TestClaimUnits:
             semantic_scope=scope)
         assert request_only is not None
         assert request_only.claim_anchors[0]["source"] == "user_request"
+
+    def test_mixed_request_anchor_uses_structural_provenance_not_substring(
+            self, planner_on):
+        """Substring likeness of claim/request text is not provenance."""
+        claim = "Влияла ли Турция"
+        scope = _scope(claim, queries=[_sq("Турция влияние традиция")])
+        plan = fsp.build_retrieval_plan(
+            _decision([(claim, "literal")]),
+            claim_text=claim, subject_origin="mixed",
+            subject_anchor_tg_message_id=TRIGGER_TG,
+            subject_author="Аня",
+            subject_request_text="Влияла ли Турция на традицию",
+            subject_material_text="Традиция древняя",
+            semantic_scope=scope)
+        assert plan is not None
+        row = plan.claim_anchors[0]
+        assert row["anchor_tg_message_id"] is None
+        assert row["source"] != "user_request"
+        # With model/server provenance source=user_request it does anchor.
+        scope_marked = _scope(
+            claim, queries=[_sq("Турция влияние традиция")],
+            request_texts=(claim,))
+        marked = fsp.build_retrieval_plan(
+            _decision([(claim, "literal")]),
+            claim_text=claim, subject_origin="mixed",
+            subject_anchor_tg_message_id=TRIGGER_TG,
+            subject_author="Аня",
+            subject_request_text="Влияла ли Турция на традицию",
+            subject_material_text="Традиция древняя",
+            semantic_scope=scope_marked)
+        assert marked is not None
+        mrow = marked.claim_anchors[0]
+        assert mrow["anchor_tg_message_id"] == TRIGGER_TG
+        assert mrow["author"] == "Аня"
+        assert mrow["source"] == "user_request"
 
 
 # ── Cache identity: разные предметы не делят готовый результат ──────────────

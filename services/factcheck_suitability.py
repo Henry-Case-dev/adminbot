@@ -32,7 +32,9 @@ contextual_checkable | genuinely_uncheckable | insufficient_context``.
 готовой репликой (пул smartmodule_phrases, БЕЗ LLM); персона-озвученная
 короткая реплика через speech_owner_block — W3 (единый Writer).
 
-ASAP-FC-ADMISSION-01 (31.10.2026) — допуск при ЯВНОЙ команде фактчека:
+ASAP-FC-ADMISSION-01 (31.10.2026; owner input
+``plans/owner_inputs/2026-10-31-asap-fc-admission.md``) — допуск при ЯВНОЙ
+команде фактчека:
 
 * явный ``фактчек`` — сильный сигнал намерения: грубость/ирония/мнение/
   технический термин/пересылка/ссылка/отсутствие глагольных маркеров НЕ
@@ -199,10 +201,11 @@ class SuitabilityDecision:
 # ── Профилирование цели (stage 1, дешёвое; НИКОГДА не отказ) ────────────────
 
 # Law 01 exception (approved owner contract): CFG-06 build plan W2
-# (plans/features/cfg/cfg-06-build-plan.md:49-52) and ASAP-FC-ADMISSION-01
-# (module docstring) explicitly specify a deterministic no-LLM suitability
-# gate/recall core with structured predicate markers, while warnings about
-# nonsense/profanity not being regex blockers are part of that contract.
+# (plans/features/cfg/cfg-06-build-plan.md:49-52) and owner input
+# plans/owner_inputs/2026-10-31-asap-fc-admission.md (Требуемая политика;
+# Этапы B: ранний допуск) explicitly specify a deterministic no-LLM
+# suitability gate/recall core with structured predicate markers, while
+# warnings about nonsense/profanity not being regex blockers are part of it.
 # Scope: admission/context gate only, not factual verdict/claim meaning.
 
 # Числа/даты/единицы — структурные маркеры проверяемости.

@@ -414,6 +414,7 @@ def test_validator_measurement_requires_unit_metric_and_scope():
         ("43 сообщения", {**base_binding, "value": 43}),
         ("42 сообщения", {**base_binding, "measurement_id": "cs:other"}),
         ("42 сообщения", {**base_binding, "scope_key": "chat:1"}),
+        ("42 сообщения", {**base_binding, "metric": "курс доллара"}),
     ]:
         bad, defects_bad = sem.validate_writer_numeric_attestation(
             text, [binding], metric_results=(metric,), require_all=True)
@@ -458,6 +459,16 @@ def test_validator_source_number_from_full_evidence_and_period():
         claims=(claim,), evidence_rows=rows, allowed_claim_ids={"c1"},
         allowed_evidence_ids={"ev-1", "ev-2"}, require_all=True)
     assert not bad
+    unlinked, defects_unlinked = sem.validate_writer_numeric_attestation(
+        "500 штук",
+        [{"mention_id": "nm-1", "kind": "source_number",
+          "evidence_id": "ev-2", "object": "штуки",
+          "metric": "количество", "value": 500, "unit": "count"}],
+        claims=(claim,), evidence_rows=rows, allowed_claim_ids={"c1"},
+        allowed_evidence_ids={"ev-1", "ev-2"},
+        claim_evidence_map={"c1": {"ev-1"}}, require_all=True)
+    assert not unlinked and any(
+        "not linked" in d["detail"] for d in defects_unlinked)
 
 
 # ── B2: full verification payload includes remainder evidence tails ─────────
@@ -535,3 +546,156 @@ def test_active_verify_payload_includes_full_evidence_remainder_and_caveats():
     assert {r["evidence_id"] for r in ev_json} == {"ev-1", "ev-2"}
     assert any("SECOND_SUPPORT_TAIL" in r["support"] for r in ev_json)
     assert any("TAIL_ONE" in r["support"] for r in ev_json)
+
+
+def test_active_writer_rejects_currency_symbols_unknown_units_and_pp():
+    assertion = ASSERTION_10
+    for writer_text in (
+            "Компания снизила выбросы на $10.",
+            "Компания снизила выбросы на €10.",
+            "Компания снизила выбросы на 10 ₽.",
+            "Компания снизила выбросы на 10 футов.",
+            "Компания снизила выбросы на 10 процентных пунктов.",
+            "Компания снизила выбросы на 10 п.п.",
+    ):
+        text, llm, vout = _run_active(
+            writer_text,
+            "Компания снизила выбросы на 10% в 2024 году.",
+            assertion,
+            lambda mid, m: _assertion_binding(mid, assertion=assertion))
+        assert text == "", writer_text
+        assert "temporal_verbalize_repair" in [s for s, _ in llm.calls], (
+            writer_text)
+        assert vout.get("rejected") is True, writer_text
+
+
+def test_numeric_unit_mentions_parse_prefix_suffix_currency_and_pp():
+    assert sem.numeric_mentions("$10")[0]["unit"] == "$"
+    assert sem.numeric_mentions("€10")[0]["unit"] == "€"
+    assert sem.numeric_mentions("₽10")[0]["unit"] == "₽"
+    assert sem.numeric_mentions("10 ₽")[0]["unit"] == "₽"
+    assert sem._unit_canon("$") == "usd"
+    assert sem._unit_canon("€") == "eur"
+    assert sem._unit_canon("₽") == "rub"
+    assert sem._unit_canon("%") == "%"
+    assert sem._unit_canon("процентных пунктов") == "pp"
+    assert sem._unit_canon("процентных") != "%"
+    assert sem._unit_canon("п.п.") == "pp"
+    # dates are formal dates, never attached to a following unit-like word
+    for text in ("18.12.2026 доллар", "18.12.2026 года"):
+        mention = sem.numeric_mentions(text)[0]
+        assert mention["is_date"] is True and mention["unit"] == ""
+
+
+def test_validator_accepts_prefix_currency_and_pp_against_matching_assertion():
+    usd = {**ASSERTION_10, "unit": "usd"}
+    pp = {**ASSERTION_10, "unit": "pp"}
+    claim_usd = _claim("Компания снизила выбросы на $10.", assertion=usd)
+    claim_pp = _claim("Компания снизила выбросы на 10 п.п.", assertion=pp)
+    ok, defects = sem.validate_writer_numeric_attestation(
+        "Компания снизила выбросы на $10.",
+        [_assertion_binding("nm-1", assertion=usd)], claims=(claim_usd,))
+    assert ok, defects
+    ok2, defects2 = sem.validate_writer_numeric_attestation(
+        "Компания снизила выбросы на 10 процентных пунктов.",
+        [_assertion_binding("nm-1", assertion=pp)], claims=(claim_pp,))
+    assert ok2, defects2
+
+
+def _active_date_builder(mid, mention):
+    if mention["value"] == "83.2852":
+        return _assertion_binding(
+            mid, assertion={
+                "object": "Курс", "metric": "доллар", "value": 83.2852,
+                "unit": "rub", "sign": "=", "period": "18.12.2026",
+                "base": "18.12.2026"})
+    if mention["value"] == "18.12.2026":
+        return {"mention_id": mid, "kind": "period", "claim_id": "c1",
+                "value": "18.12.2026", "unit": ""}
+    return None
+
+
+@pytest.mark.parametrize("writer_text", [
+    "На 18.12.2026 доллар стоит 83,2852 рубля.",
+    "18.12.2026 года курс 83,2852 рубля.",
+    "18.12.2026: доллар стоит 83,2852 рубля.",
+])
+def test_active_writer_accepts_formal_dates_followed_by_unit_words(writer_text):
+    assertion = {"object": "Курс", "metric": "доллар", "value": 83.2852,
+                 "unit": "rub", "sign": "=", "period": "18.12.2026",
+                 "base": "18.12.2026"}
+    claim_text = "Курс доллара на 18.12.2026 — 83,2852 рубля."
+    text, llm, vout = _run_active(
+        writer_text, claim_text, assertion, _active_date_builder)
+    assert text == writer_text
+    assert [s for s, _ in llm.calls] == [
+        "temporal_verbalize", "semantic_verify_writer"]
+    assert not vout.get("rejected")
+
+
+def _active_sign_builder(assertion):
+    def build(mid, mention):
+        if mention["value"] in ("10", "-10"):
+            return _assertion_binding(mid, assertion=assertion)
+        if mention["value"] == "2024":
+            return {"mention_id": mid, "kind": "period", "claim_id": "c1",
+                    "value": 2024, "unit": "year"}
+        return None
+    return build
+
+
+@pytest.mark.parametrize("assertion,writer_text", [
+    ({**ASSERTION_10, "sign": "-"},
+     "Компания сократила выбросы на 10% в 2024 году."),
+    ({**ASSERTION_10, "sign": "-"},
+     "Компания сократила выбросы на -10% в 2024 году."),
+    ({**ASSERTION_10, "value": -10, "sign": "-"},
+     "Компания сократила выбросы на 10% в 2024 году."),
+    ({**ASSERTION_10, "value": -10, "sign": "-"},
+     "Компания сократила выбросы на -10% в 2024 году."),
+])
+def test_active_writer_normalizes_magnitude_sign_and_negative_literal(
+        assertion, writer_text):
+    claim_text = "Компания сократила выбросы на 10% в 2024 году."
+    text, llm, vout = _run_active(
+        writer_text, claim_text, assertion,
+        _active_sign_builder(assertion))
+    assert text == writer_text
+    assert [s for s, _ in llm.calls] == [
+        "temporal_verbalize", "semantic_verify_writer"]
+    assert not vout.get("rejected")
+
+
+def test_active_writer_rejects_negative_literal_under_positive_sign():
+    writer_text = "Компания увеличила выбросы на -10% в 2024 году."
+    text, llm, vout = _run_active(
+        writer_text,
+        "Компания увеличила выбросы на 10% в 2024 году.",
+        ASSERTION_10,
+        _active_sign_builder(ASSERTION_10))
+    assert text == ""
+    assert "temporal_verbalize_repair" in [s for s, _ in llm.calls]
+    assert vout.get("rejected") is True
+
+
+def test_active_writer_rejects_foreign_date_period():
+    assertion = {"object": "Курс", "metric": "доллар", "value": 83.2852,
+                 "unit": "rub", "sign": "=", "period": "18.12.2026",
+                 "base": "18.12.2026"}
+    writer_text = "На 19.12.2026 доллар стоит 83,2852 рубля."
+
+    def builder(mid, mention):
+        if mention["value"] == "83.2852":
+            return _assertion_binding(mid, assertion=assertion)
+        if mention["value"] == "19.12.2026":
+            return {"mention_id": mid, "kind": "period", "claim_id": "c1",
+                    "value": "19.12.2026", "unit": ""}
+        return None
+
+    text, llm, vout = _run_active(
+        writer_text,
+        "Курс доллара на 18.12.2026 — 83,2852 рубля.",
+        assertion, builder)
+    assert text == ""
+    assert "temporal_verbalize_repair" in [s for s, _ in llm.calls]
+    assert vout.get("rejected") is True

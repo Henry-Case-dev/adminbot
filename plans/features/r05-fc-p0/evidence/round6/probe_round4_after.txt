@@ -1,0 +1,92 @@
+/scratch/r05-venv312/lib/python3.12/site-packages/urllib3/contrib/socks.py:50: DependencyWarning: SOCKS support in urllib3 requires the installation of optional dependencies: specifically, PySocks.  For more information, see https://urllib3.readthedocs.io/en/latest/advanced-usage.html#socks-proxies
+  warnings.warn(
+factcheck numeric | chat=-100777 | code=factcheck_number_unvalidated | unverified=1 | action=writer_defect
+[factcheck] writer answer rejected by semantic verification | chat=-100777 | action=verified_only
+mca_event=temporal_verbalize | ts=1797844267 | event_name=temporal_verbalize | outcome=failed | level=WARN | component=turn_payload | stage=temporal_verbalize | trace_id=cid | chat_id=-100777 | usage_json={"status": "error", "finish_reason": "semantic_verification_rejected", "clock": {"clock_included": false, "skip_reason": "no_time_block"}, "decision": "writer=rejected;unverified_draft=blocked"}
+factcheck numeric | chat=-100777 | code=factcheck_number_unvalidated | unverified=1 | action=writer_defect
+[factcheck] writer answer rejected by semantic verification | chat=-100777 | action=verified_only
+mca_event=temporal_verbalize | ts=1797844267 | event_name=temporal_verbalize | outcome=failed | level=WARN | component=turn_payload | stage=temporal_verbalize | trace_id=cid | chat_id=-100777 | usage_json={"status": "error", "finish_reason": "semantic_verification_rejected", "clock": {"clock_included": false, "skip_reason": "no_time_block"}, "decision": "writer=rejected;unverified_draft=blocked"}
+factcheck numeric | chat=-100777 | code=factcheck_number_unvalidated | unverified=1 | action=writer_defect
+[factcheck] writer answer rejected by semantic verification | chat=-100777 | action=verified_only
+mca_event=temporal_verbalize | ts=1797844267 | event_name=temporal_verbalize | outcome=failed | level=WARN | component=turn_payload | stage=temporal_verbalize | trace_id=cid | chat_id=-100777 | usage_json={"status": "error", "finish_reason": "semantic_verification_rejected", "clock": {"clock_included": false, "skip_reason": "no_time_block"}, "decision": "writer=rejected;unverified_draft=blocked"}
+factcheck numeric | chat=-100777 | code=factcheck_number_unvalidated | unverified=1 | action=writer_defect
+[factcheck] writer answer rejected by semantic verification | chat=-100777 | action=verified_only
+mca_event=temporal_verbalize | ts=1797844267 | event_name=temporal_verbalize | outcome=failed | level=WARN | component=turn_payload | stage=temporal_verbalize | trace_id=cid | chat_id=-100777 | usage_json={"status": "error", "finish_reason": "semantic_verification_rejected", "clock": {"clock_included": false, "skip_reason": "no_time_block"}, "decision": "writer=rejected;unverified_draft=blocked"}
+factcheck numeric | chat=-100777 | code=factcheck_number_unvalidated | unverified=1 | action=writer_defect
+[factcheck] writer answer rejected by semantic verification | chat=-100777 | action=verified_only
+mca_event=temporal_verbalize | ts=1797844267 | event_name=temporal_verbalize | outcome=failed | level=WARN | component=turn_payload | stage=temporal_verbalize | trace_id=cid | chat_id=-100777 | usage_json={"status": "error", "finish_reason": "semantic_verification_rejected", "clock": {"clock_included": false, "skip_reason": "no_time_block"}, "decision": "writer=rejected;unverified_draft=blocked"}
+factcheck numeric | chat=-100777 | code=factcheck_number_unvalidated | unverified=1 | action=writer_defect
+[factcheck] writer answer rejected by semantic verification | chat=-100777 | action=verified_only
+mca_event=temporal_verbalize | ts=1797844267 | event_name=temporal_verbalize | outcome=failed | level=WARN | component=turn_payload | stage=temporal_verbalize | trace_id=cid | chat_id=-100777 | usage_json={"status": "error", "finish_reason": "semantic_verification_rejected", "clock": {"clock_included": false, "skip_reason": "no_time_block"}, "decision": "writer=rejected;unverified_draft=blocked"}
+factcheck numeric | chat=-100777 | code=factcheck_number_unvalidated | unverified=1 | action=writer_defect
+[factcheck] writer answer rejected by semantic verification | chat=-100777 | action=verified_only
+mca_event=temporal_verbalize | ts=1797844267 | event_name=temporal_verbalize | outcome=failed | level=WARN | component=turn_payload | stage=temporal_verbalize | trace_id=cid | chat_id=-100777 | usage_json={"status": "error", "finish_reason": "semantic_verification_rejected", "clock": {"clock_included": false, "skip_reason": "no_time_block"}, "decision": "writer=rejected;unverified_draft=blocked"}
+factcheck numeric | chat=-100777 | code=factcheck_number_unvalidated | unverified=1 | action=writer_defect
+[factcheck] writer answer rejected by semantic verification | chat=-100777 | action=verified_only
+mca_event=temporal_verbalize | ts=1797844267 | event_name=temporal_verbalize | outcome=failed | level=WARN | component=turn_payload | stage=temporal_verbalize | trace_id=cid | chat_id=-100777 | usage_json={"status": "error", "finish_reason": "semantic_verification_rejected", "clock": {"clock_included": false, "skip_reason": "no_time_block"}, "decision": "writer=rejected;unverified_draft=blocked"}
+factcheck numeric | chat=-100777 | code=factcheck_number_unvalidated | unverified=1 | action=writer_defect
+[factcheck] writer answer rejected by semantic verification | chat=-100777 | action=verified_only
+mca_event=temporal_verbalize | ts=1797844267 | event_name=temporal_verbalize | outcome=failed | level=WARN | component=turn_payload | stage=temporal_verbalize | trace_id=cid | chat_id=-100777 | usage_json={"status": "error", "finish_reason": "semantic_verification_rejected", "clock": {"clock_included": false, "skip_reason": "no_time_block"}, "decision": "writer=rejected;unverified_draft=blocked"}
+factcheck numeric | chat=-100777 | code=factcheck_number_unvalidated | unverified=1 | action=writer_defect
+[factcheck] writer answer rejected by semantic verification | chat=-100777 | action=verified_only
+mca_event=temporal_verbalize | ts=1797844267 | event_name=temporal_verbalize | outcome=failed | level=WARN | component=turn_payload | stage=temporal_verbalize | trace_id=cid | chat_id=-100777 | usage_json={"status": "error", "finish_reason": "semantic_verification_rejected", "clock": {"clock_included": false, "skip_reason": "no_time_block"}, "decision": "writer=rejected;unverified_draft=blocked"}
+factcheck numeric | chat=-100777 | code=factcheck_number_unvalidated | unverified=1 | action=writer_defect
+[factcheck] writer answer rejected by semantic verification | chat=-100777 | action=verified_only
+mca_event=temporal_verbalize | ts=1797844267 | event_name=temporal_verbalize | outcome=failed | level=WARN | component=turn_payload | stage=temporal_verbalize | trace_id=cid | chat_id=-100777 | usage_json={"status": "error", "finish_reason": "semantic_verification_rejected", "clock": {"clock_included": false, "skip_reason": "no_time_block"}, "decision": "writer=rejected;unverified_draft=blocked"}
+factcheck numeric | chat=-100777 | code=factcheck_number_unvalidated | unverified=1 | action=writer_defect
+[factcheck] writer answer rejected by semantic verification | chat=-100777 | action=verified_only
+mca_event=temporal_verbalize | ts=1797844267 | event_name=temporal_verbalize | outcome=failed | level=WARN | component=turn_payload | stage=temporal_verbalize | trace_id=cid | chat_id=-100777 | usage_json={"status": "error", "finish_reason": "semantic_verification_rejected", "clock": {"clock_included": false, "skip_reason": "no_time_block"}, "decision": "writer=rejected;unverified_draft=blocked"}
+factcheck numeric | chat=-100777 | code=factcheck_number_unvalidated | unverified=1 | action=writer_defect
+[factcheck] writer answer rejected by semantic verification | chat=-100777 | action=verified_only
+mca_event=temporal_verbalize | ts=1797844267 | event_name=temporal_verbalize | outcome=failed | level=WARN | component=turn_payload | stage=temporal_verbalize | trace_id=cid | chat_id=-100777 | usage_json={"status": "error", "finish_reason": "semantic_verification_rejected", "clock": {"clock_included": false, "skip_reason": "no_time_block"}, "decision": "writer=rejected;unverified_draft=blocked"}
+== 1. Active Writer numeric contract ==
+POS simple steps= ['temporal_verbalize', 'semantic_verify_writer'] text= 'Компания снизила выбросы на 10%.' rejected= False
+POS own_period steps= ['temporal_verbalize', 'semantic_verify_writer'] text= 'В 2024 году компания снизила выбросы на 10%.' rejected= False
+POS translation steps= ['temporal_verbalize', 'semantic_verify_writer'] text= 'The company cut emissions by 10%.' rejected= False
+POS paraphrase_object steps= ['temporal_verbalize', 'semantic_verify_writer'] text= 'Предприятие сократило выбросы на 10%.' rejected= False
+POS count_1000 steps= ['temporal_verbalize', 'semantic_verify_writer'] text= 'Компания снизила выбросы на 10%, выпустив 1000 автомобилей.' rejected= False
+POS count_1200 steps= ['temporal_verbalize', 'semantic_verify_writer'] text= 'В чате 1 200 сообщений.' rejected= False
+NEG wrong_dollars steps= ['temporal_verbalize', 'semantic_verify_writer', 'temporal_verbalize_repair'] text= '' rejected= True
+NEG wrong_prefix_dollar steps= ['temporal_verbalize', 'semantic_verify_writer', 'temporal_verbalize_repair'] text= '' rejected= True
+NEG wrong_prefix_euro steps= ['temporal_verbalize', 'semantic_verify_writer', 'temporal_verbalize_repair'] text= '' rejected= True
+NEG wrong_suffix_ruble steps= ['temporal_verbalize', 'semantic_verify_writer', 'temporal_verbalize_repair'] text= '' rejected= True
+NEG wrong_unknown_unit steps= ['temporal_verbalize', 'semantic_verify_writer', 'temporal_verbalize_repair'] text= '' rejected= True
+NEG wrong_pp steps= ['temporal_verbalize', 'semantic_verify_writer', 'temporal_verbalize_repair'] text= '' rejected= True
+NEG wrong_metric steps= ['temporal_verbalize', 'semantic_verify_writer', 'temporal_verbalize_repair'] text= '' rejected= True
+NEG wrong_object steps= ['temporal_verbalize', 'semantic_verify_writer', 'temporal_verbalize_repair'] text= '' rejected= True
+NEG wrong_sign steps= ['temporal_verbalize', 'semantic_verify_writer', 'temporal_verbalize_repair'] text= '' rejected= True
+NEG wrong_period steps= ['temporal_verbalize', 'semantic_verify_writer', 'temporal_verbalize_repair'] text= '' rejected= True
+NEG wrong_base steps= ['temporal_verbalize', 'semantic_verify_writer', 'temporal_verbalize_repair'] text= '' rejected= True
+NEG wrong_value steps= ['temporal_verbalize', 'semantic_verify_writer', 'temporal_verbalize_repair'] text= '' rejected= True
+NEG mm_vs_m steps= ['temporal_verbalize', 'semantic_verify_writer', 'temporal_verbalize_repair'] text= '' rejected= True
+NEGSIGN neg_assert_pos_text steps= ['temporal_verbalize', 'semantic_verify_writer'] text= 'Компания сократила выбросы на 10% в 2024 году.' rejected= False
+NEGSIGN neg_assert_minus_text steps= ['temporal_verbalize', 'semantic_verify_writer'] text= 'Компания сократила выбросы на -10% в 2024 году.' rejected= False
+DATE date_followed_by_dollar steps= ['temporal_verbalize', 'semantic_verify_writer'] text= 'На 18.12.2026 доллар стоит 83,2852 рубля.' rejected= False
+DATE date_punctuation steps= ['temporal_verbalize', 'semantic_verify_writer'] text= '18.12.2026: доллар стоит 83,2852 рубля.' rejected= False
+DATE date_followed_goda steps= ['temporal_verbalize', 'semantic_verify_writer'] text= '18.12.2026 года курс 83,2852 рубля.' rejected= False
+== 2. Validator structural checks ==
+prefix_$ accepted? False ['numeric binding value/unit mismatch with mention']
+suffix_₽ accepted? False ['numeric binding value/unit mismatch with mention']
+pp accepted? False ['numeric binding value/unit mismatch with mention']
+unknown_unit accepted? False ['numeric binding value/unit mismatch with mention']
+foreign_object rejected? False ['numeric assertion mismatch: numeric_object_mismatch']
+foreign_evidence rejected? False ['foreign evidence_id ev-999']
+foreign_claim rejected? False ['foreign claim_id c9']
+unlinked_evidence accepted? False ['evidence ev-9 is not linked to any current claim']
+m_ok True []
+m_wrong_unit False ['measurement bindings mismatch value/unit/scope/metric']
+m_wrong_metric False ['measurement bindings mismatch value/unit/scope/metric']
+m_wrong_scope False ['measurement bindings mismatch value/unit/scope/metric']
+m_foreign_id False ['foreign measurement_id cs:other']
+source_number evidence unlinked to any/current claim: False ['evidence ev-2 is not linked to any current claim']
+== 3. Active verify payload remainder/caveats/search boundary ==
+pack rows/all_rows: 1 2 remainder_ids= ('ev-2',)
+text= 'Ответ.' TAIL_ONE= True SECOND_SUPPORT_TAIL= True CAVEAT_BOUNDARY= True CAVEAT= True BOUNDARY= True evidence_ids= ['ev-1', 'ev-2']
+== 4. Critique OFF orchestrator+renderer ==
+single_block orch_text_has_heading= False orch_blocks_texts= ['Разбор по существу.'] orch_visible_has_heading= False direct_visible_has_heading= False other_caveat= keep links_preserved= [['ev-1']]
+split_pure_critique_block orch_text_has_heading= False orch_blocks_texts= ['Подтверждается: факт установлен.'] orch_visible_has_heading= False direct_visible_has_heading= False other_caveat= keep links_preserved= [['ev-1']]
+master toggle flag unchanged check (settings FACTCHECK_ENABLED): True
+== 5. Provider failure status with no_relation docs ==
+provider_failure c1: provider_failed provider_error not_checked_technical 'поисковый сервис недоступен — технический сбой'
+provider_timeout c1: provider_failed provider_timeout not_checked_technical 'поисковый сервис не ответил вовремя (таймаут)'
+DONE
