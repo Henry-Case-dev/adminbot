@@ -268,7 +268,7 @@ FACTORY_REVISION_LABELS: dict[str, str] = {
     "factcheck.critique.directive": "factcheck-critique-w5",
     # SMART-EXECUTION-RELIABILITY-01 §S13 (14.11.2026): служебная стадия
     # предмета фактчека (PG-ключ prompts.factcheck_subject_system_prompt).
-    "factcheck.subject": "factcheck-subject-s13",
+    "factcheck.subject": "factcheck-subject-s13-p0-live-fix",
     # ASAP W1 (P0-F «точечно», SOUL1-CLOSE-R1 04.3): identity-фраза снята
     # с активного вербализатора фактчека; жанровые правила сохранены.
     # ASAP-FC-VOICE-01 / A (02.11.2026, §1-2 владельца): восстановлен
@@ -399,8 +399,8 @@ FACTORY_REVISION_LABELS: dict[str, str] = {
     "internal.image_stage": "image-stage-w2a",
     # EVOL-018 (W2B, ревью F3): живые LLM-инструкции расширенного аудита.
     # FC-04 (corrective 05.11.2026): бамп меток ревизии (правило mixed/causality).
-    "temporal.analyst": "temporal-analyst-fct113-192-u1",
-    "temporal.validator": "temporal-validator-fc04-corrective",
+    "temporal.analyst": "temporal-analyst-fct113-192-u1-p0-live-fix",
+    "temporal.validator": "temporal-validator-fc04-corrective-p0-live-fix",
     "temporal.fallback": "temporal-fallback-fc08",
     "memory.fact_retry": "fact-retry-evol006",
     "memory.memorize_compress": "memorize-compress-w2b",
@@ -540,7 +540,7 @@ FACTORY_REVISION_SEALS: dict[str, tuple[str, str]] = {
     "factcheck.critique.directive": ("factcheck-critique-w5", "cfcd9009df17"),
     # SMART-EXECUTION-RELIABILITY-01 §S13 (14.11.2026): служебная стадия
     # предмета проверки; печать = sha12 код-канона S13.
-    "factcheck.subject": ("factcheck-subject-s13", "7df7e8752798"),
+    "factcheck.subject": ("factcheck-subject-s13-p0-live-fix", "ba33debd4c1e"),
     # ASAP-FC-VOICE-01 / A: канон голоса жанра (историческая манера, подача
     # без шаблона, честный входной контракт). Печать = sha12 новых байтов.
     "factcheck.base.verbalizer": ("factcheck-voice-historic-01",
@@ -665,8 +665,8 @@ FACTORY_REVISION_SEALS: dict[str, tuple[str, str]] = {
     # (приватные имена + скобочные конкатенации без тройных кавычек).
     # FC-04 (corrective 05.11.2026): правило mixed/causality в analyst и
     # validator переписано — бамп метки ревизии и печати sha12 (seal).
-    "temporal.analyst": ("temporal-analyst-fct113-192-u1", "3f7ecbff8509"),
-    "temporal.validator": ("temporal-validator-fc04-corrective", "e1c2038a835d"),
+    "temporal.analyst": ("temporal-analyst-fct113-192-u1-p0-live-fix", "dbaaf39a8e08"),
+    "temporal.validator": ("temporal-validator-fc04-corrective-p0-live-fix", "67f23f08705a"),
     "temporal.fallback": ("temporal-fallback-fc08", "c14641150137"),
     "memory.fact_retry": ("fact-retry-evol006", "e04f4b32ef63"),
     "memory.memorize_compress": ("memorize-compress-w2b", "fe2747b1f5cc"),

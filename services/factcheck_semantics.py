@@ -267,18 +267,105 @@ def recompute_operation(operands, operation: str):
         return None
 
 
-def validate_numeric_assertion(assertion: dict) -> tuple[bool, list[str]]:
-    """Validate a model-provided numeric contract structurally.
+_NUMERIC_ASSERTION_KINDS = (
+    "year", "date", "quantity", "count", "rate", "change", "calculation",
+)
+_NUMERIC_KIND_ALIASES = {
+    "year": "year", "date": "date", "quantity": "quantity",
+    "amount": "quantity", "count": "count", "rate": "rate",
+    "percentage": "rate", "change": "change",
+    "calculation": "calculation", "computed": "calculation",
+}
 
-    Required fields per approved factcheck numeric contract:
-    object, metric, value, unit, sign, period, base.  Computed results must
-    carry operands+operation and match server recomputation.
+
+def _numeric_assertion_kind(assertion) -> str:
+    """Model-owned kind with a formal legacy fallback.
+
+    Scope-stage assertions carry ``kind`` explicitly.  Older/scripted contracts
+    without ``kind`` remain quantitative; computed ones are detected by
+    operation/operands.
+    """
+    if not isinstance(assertion, dict):
+        return "quantity"
+    raw = str(assertion.get("kind") or "").strip().lower()
+    if raw:
+        return _NUMERIC_KIND_ALIASES.get(raw, "")
+    if str(assertion.get("operation") or "").strip() or assertion.get("operands"):
+        return "calculation"
+    return "quantity"
+
+
+def _assertion_temporal_value(assertion: dict, kind: str) -> str:
+    """Canonical value for an ordinary year/date assertion."""
+    if not isinstance(assertion, dict):
+        return ""
+    val = assertion.get("value")
+    if kind == "date":
+        for candidate in (val, assertion.get("date"),
+                          assertion.get("period")):
+            canon = _canon_date_token(candidate)
+            if canon:
+                return canon
+        return str(val or "").strip()
+    if kind == "year":
+        try:
+            d = _dec(val)
+            if d == d.to_integral_value():
+                return _canon_num(d)
+        except Exception:
+            pass
+        return _canon_num(val)
+    return _canon_num(val)
+
+
+def _validate_sign_enum(assertion: dict, problems: list[str]) -> None:
+    sign = assertion.get("sign")
+    if isinstance(sign, str) and sign.strip() and sign not in (
+            "+", "-", "±", "=", "positive", "negative", "zero", "equal"):
+        problems.append("invalid_sign")
+
+
+def validate_numeric_assertion(assertion: dict) -> tuple[bool, list[str]]:
+    """Validate model-provided numeric contract by its declared kind.
+
+    Model owns classification (year/date/quantity/count/rate/calculation).
+    Ordinary year/date assertions only need their value/date; quantitative
+    assertions keep strict value/unit/sign/subject validation and computed
+    results must carry operands+operation matching server recomputation.
+    Optional fields that are absent are not invented here.
     """
     problems: list[str] = []
     if not isinstance(assertion, dict):
         return False, ["assertion_not_object"]
-    for field in ("object", "metric", "value", "unit", "sign", "period",
-                  "base"):
+    raw_kind = str(assertion.get("kind") or "").strip().lower()
+    kind = _numeric_assertion_kind(assertion)
+    if not kind or (raw_kind and raw_kind not in _NUMERIC_KIND_ALIASES):
+        return False, ["invalid_kind"]
+    _validate_sign_enum(assertion, problems)
+    sign = assertion.get("sign")
+    if kind == "year":
+        if assertion.get("value") is None or str(assertion.get("value")).strip() == "":
+            problems.append("missing_value")
+        else:
+            try:
+                d = _dec(assertion.get("value"))
+                if d != d.to_integral_value():
+                    problems.append("invalid_year")
+            except Exception:
+                problems.append("non_numeric_value")
+        if isinstance(sign, str) and sign.strip() and _sign_value_conflict(assertion):
+            problems.append("numeric_sign_value_conflict")
+        return (len(problems) == 0), problems
+    if kind == "date":
+        if not _assertion_temporal_value(assertion, "date") or not _canon_date_token(
+                assertion.get("value") or assertion.get("date")
+                or assertion.get("period")):
+            problems.append("invalid_date")
+        return (len(problems) == 0), problems
+    required = ["object", "metric", "value", "unit"]
+    if kind in ("rate", "change", "calculation"):
+        required.append("sign")
+    for field in required:
         value = assertion.get(field)
         if value is None:
             problems.append(f"missing_{field}")
@@ -286,12 +373,12 @@ def validate_numeric_assertion(assertion: dict) -> tuple[bool, list[str]]:
             problems.append(f"invalid_{field}")
         elif field != "value" and not value.strip():
             problems.append(f"missing_{field}")
-    sign = assertion.get("sign")
-    if isinstance(sign, str) and sign.strip() and sign not in (
-            "+", "-", "±", "=", "positive", "negative", "zero", "equal"):
-        problems.append("invalid_sign")
+    if isinstance(sign, str) and sign.strip() and _sign_value_conflict(assertion):
+        problems.append("numeric_sign_value_conflict")
     op = assertion.get("operation")
     operands = assertion.get("operands")
+    if kind == "calculation" and not op:
+        problems.append("missing_operation")
     if op:
         if not operands:
             problems.append("missing_operands")
@@ -310,6 +397,8 @@ def validate_numeric_assertion(assertion: dict) -> tuple[bool, list[str]]:
         _dec(assertion.get("value"))
     except Exception:
         problems.append("non_numeric_value")
+    # Deduplicate while preserving deterministic order.
+    problems = list(dict.fromkeys(problems))
     return (len(problems) == 0), problems
 
 # ── Prompt contracts (service contracts; not personality/user prompts) ──────
@@ -343,8 +432,9 @@ SCOPE_ANALYSIS_SYSTEM = """Ты — служебный анализатор пр
    "subject": "субъект утверждения или пусто",
    "predicate": "действие/отношение или пусто",
    "object": "объект действия или пусто",
-   "numeric_assertions": [{"object":"...","metric":"...","value":0,
-       "unit":"...","sign":"+|-|±|=|positive|negative|zero","period":"...","base":"...",
+   "numeric_assertions": [{"kind":"year|date|quantity|count|rate|change|calculation",
+       "object":"...","metric":"...","value":0,"unit":"...",
+       "sign":"+|-|±|=|positive|negative|zero","period":"...","base":"...",
        "operands":[{"value":0}],"operation":"add|subtract|multiply|divide|percent_change|round"}],
    "context": "необходимый контекст утверждения"
  }],
@@ -363,6 +453,18 @@ SCOPE_ANALYSIS_SYSTEM = """Ты — служебный анализатор пр
   и рекламу ПО СМЫСЛУ и цели обращения. Подпись/реакция исключаются ТОЛЬКО
   если пользователь не спрашивает именно о них; каждое исключение имеет
   основание.
+- Просьбы проверить/посчитать/доказать/разнести/показать источники и служебные
+  слова команды — это задача и форма ответа, а НЕ проверяемые утверждения.
+  Не превращай их в claims/request_claims и не дописывай их к тексту тезиса.
+  Если пользователь прямо спрашивает о конкретной фразе/части материала,
+  проверяемым тезисом является именно она; прочие не затронутые части
+  материала оформляй exclusions с основанием, а не отдельными claims.
+- request_claims заполняй только для самостоятельного проверяемого
+  утверждения/вопроса пользователя, которого нет в материале; не дублируй в
+  нём уже имеющийся тезис материала и не пересказывай инструкцию.
+- Если материал — пересказ, отрицание или ответ на сообщение, а в <context>
+  есть исходная реплика: сохраняй автора, точные слова, отрицание и
+  модальность (возможность ≠ факт); не меняй смысл на противоположный.
 - Каждый исходный фрагмент должен быть покрыт: либо входит в claims, либо в
   exclusions с основанием.
 - Если фраза «ведомство сообщило, что X» — выдели отдельно факт
@@ -379,6 +481,18 @@ SCOPE_ANALYSIS_SYSTEM = """Ты — служебный анализатор пр
   имён, переписки и приватных данных; если безопасный запрос невозможен,
   поставь public_search_blocked=true и причину. public_safe=false допустим
   только для публичного материала и тогда явно объясни.
+- Если тезис касается официального события, статуса, решения, нормы или
+  официальных данных организации/ведомства — добавь запрос к первоисточнику:
+  укажи название ответственной организации/органа и слова «официальный сайт»,
+  «пресс-релиз», «документ» или точное название публикации; не ограничивайся
+  пересказами и справочниками.
+- numeric_assertions заполняй только для проверяемых чисел/дат/расчётов, не
+  для каждого случайного числа. Обязательно укажи kind: year (value — год),
+  date (value — дата ISO/DD.MM.YYYY), quantity/count/rate/change (объект,
+  показатель, value, unit, sign; period/base — когда относятся к делу),
+  calculation (object, metric, value, unit, sign, operands, operation и
+  проверяемый результат). Не требуемые для kind поля не выдумывай; для
+  year/date достаточно value/period.
 - Никогда не подменяй смысл догадкой по словарю; если не уверен, оставь
   соответствующее поле пустым/unknown.
 """
@@ -410,9 +524,9 @@ refute. Учитывай перефразирование, перевод, от�
    "modality": "fact|possibility|prediction|allegation|condition|negation|unknown",
    "attribution": "кто что сказал по источнику, или пусто",
    "period": "к какому периоду относится свидетельство, или пусто",
-   "numeric_contract": [{"object":"...","metric":"...","value":0,
-       "unit":"...","sign":"+/-","period":"...","base":"...",
-       "operands":[{"value":0}],"operation":"..."}],
+   "numeric_contract": [{"kind":"quantity|count|rate|change|calculation",
+       "object":"...","metric":"...","value":0,"unit":"...","sign":"+/-",
+       "period":"...","base":"...","operands":[{"value":0}],"operation":"..."}],
    "origin_chain": "первоисточник/цепочка перепечаток, если видна",
    "assertion_type": "report_fact|attributed_quote|opinion|causal_claim|statistic|legal_status|unknown"
  }],
@@ -426,11 +540,29 @@ refute. Учитывай перефразирование, перевод, от�
 - Используй ТОЛЬКО ID из реестра ниже. Чужие/выдуманные ID, URL или цитаты
   запрещены и будут отклонены сервером.
 - quote должен дословно встречаться в указанной части документа.
-- Если в тезисе есть число/единица/период/база/вычисление — заполни
-  numeric_contract с объектом, показателем, значением, единицей, знаком,
-  периодом, базой, операндами и операцией. Сервер пересчитает вычисление.
+- Сверяй именно утверждаемое отношение, а не совпадение слов/имён/годов:
+  совпадение второстепенного элемента (года, места, числа) при опровергнутом
+  главном субъекте/действии/событии — это refute, а не partial/support.
+  Подтверждение более слабой или иной формулировки (например, изменение
+  классификации/статуса вместо членства/состава, пересказ вместо точной
+  цитаты) не является подтверждением исходного тезиса.
+- Различай автора/источник речи, отрицание и модальность: возможность,
+  предположение или отрицание не равны утверждению факта. Учитывай, о каком
+  времени/дате идёт речь: дата публикации, дата пересылки/перепоста и дата
+  события — разные сущности; относительные слова «сегодня/вчера» относятся к
+  дате сообщения/публикации из контекста, а не к дате исторического события.
+- Для количественных numeric_assertions (kind quantity/count/rate/change/
+  calculation) заполни numeric_contract с теми же kind, объектом, показателем,
+  значением, единицей, знаком, периодом/базой и операндами/операцией из
+  тезиса; сервер сверит его с текстом источника и пересчитает вычисление.
+  Для kind year/date отдельный numeric_contract не обязателен.
 - Не путай место/организацию/роль, различай год, человека и событие.
-- Перепечатки одного сообщения укажи общей origin_chain.
+- Перепечатки одного сообщения укажи общей origin_chain или reprint_of_doc_id;
+  если несколько публикаций воспроизводят один пресс-релиз/сообщение, это
+  одна цепочка происхождения, а не независимые подтверждения.
+- Документы с source_kind=chat — локальная переписка: используй их только для
+  утверждений о сказанном/пересказе/авторстве в чате, не как внешнее
+  доказательство фактов.
 """
 
 WRITER_VERIFY_SYSTEM = """Ты — служебный контролёр готового ответа фактчека.
@@ -474,27 +606,31 @@ assertion_id), их вердикты и привязанные доказате�
  }]
 }
 Правила:
-- segments должны в сумме дословно воспроизводить весь текст ответа по
-  порядку (конкатенация text == исходный текст); каждый факт привязывай к
-  claim_ids и evidence_ids из проверенной записи. Сегмент без claim_ids
-  допустим ТОЛЬКО для чисто голосовой вставки/иронии без нового факта
-  (non_factual=true); у него не должно быть evidence_ids.
+- segments должны в сумме воспроизводить весь текст ответа по порядку и без
+  пропусков/перестановок (допускаются только различия пробелов/переносов);
+  проще всего скопировать текст ответа целиком в один сегмент или разбить по
+  предложениям дословно. Каждый факт привязывай к claim_ids и evidence_ids из
+  проверенной записи. Сегмент без claim_ids допустим ТОЛЬКО для чисто
+  голосовой вставки/связки/иронии без нового факта (non_factual=true); у него
+  не должно быть evidence_ids.
 - Для КАЖДОГО mention_id из number_mentions верни ровно одну запись
   numeric_bindings, если число подтверждено проверенной записью. Сопоставляй
   по смыслу (перевод/перефразирование/иной порядок слов), а в структурные
   поля возвращай канонические значения проверенной записи, к которой
-  относится число: kind=assertion — assertion_id и поля object/metric/value/
-  unit/sign/period/base/operands/operation той numeric_assertion; kind=
-  measurement — measurement_id, value, unit (и metric/scope, если даны);
-  kind=period — value/unit и claim_id/evidence_id, если число является годом
-  или датой проверенного периода/базы/публикации; kind=source_number — число
-  буквально из текста проверенного тезиса/источника (например количество),
-  с claim_id/evidence_id и его object/metric/sign/period/base. Если число не
-  подтверждено, единица/валюта/показатель/объект/знак/период/база/операция
-  подменены или цитата источника иная — НЕ подставляй чужую запись, а
-  поставь ok=false с дефектом kind="numeric" и точным span. Число из
-  собственного периода тезиса (например год в numeric_assertions.period)
-  допустимо как kind="period".
+  относится число: kind=assertion — assertion_id; для количественной
+  numeric_assertion (quantity/count/rate/change/calculation) также поля
+  object/metric/value/unit/sign/period/base/operands/operation; для kind
+  year/date достаточно assertion_id, value и claim_id (остальные поля не
+  обязательны); kind=measurement — measurement_id, value, unit (и metric/
+  scope, если даны); kind=period — value/unit и claim_id/evidence_id, если
+  число является годом, датой или иной частью проверенного периода/базы/
+  публикации; kind=source_number — число буквально из текста проверенного
+  тезиса/источника (например количество), с claim_id/evidence_id и его
+  object/metric/sign/period/base. Если число не подтверждено, единица/
+  валюта/показатель/объект/знак/период/база/операция подменены или цитата
+  источника иная — НЕ подставляй чужую запись, а поставь ok=false с
+  дефектом kind="numeric" и точным span. Год/дата из проверенного периода
+  тезиса допустимы как kind="period".
 - Если ok=false, всё равно верни segments (можно один сегмент).
 - Ирония без нового факта допустима. Не требуй вежливости/нейтральности.
 """
@@ -536,11 +672,28 @@ async def _call_json(llm, system: str, user: str, *, step: str,
             kwargs = {k: v for k, v in kwargs.items() if k in params}
     except (TypeError, ValueError):
         pass
-    try:
-        raw = await generate(messages, **kwargs)
-    except Exception as exc:
-        raise SemanticError(f"llm_call_failed:{type(exc).__name__}") from exc
-    return _parse_json_object(raw)
+    last_exc: SemanticError | None = None
+    for attempt in range(2):
+        try:
+            raw = await generate(messages, **kwargs)
+        except Exception as exc:
+            raise SemanticError(f"llm_call_failed:{type(exc).__name__}") from exc
+        try:
+            return _parse_json_object(raw)
+        except SemanticError as exc:
+            last_exc = exc
+            if attempt == 0:
+                # One technical correction turn for malformed JSON only; the
+                # schema and task instructions are not reinterpreted.
+                messages = list(messages) + [{
+                    "role": "user",
+                    "content": ("Предыдущий ответ не был корректным JSON-объектом. "
+                                "Верни строго один JSON-объект по заданной схеме, "
+                                "без пояснений и без markdown."),
+                }]
+                continue
+            raise
+    raise last_exc or SemanticError("model returned non-JSON")
 
 
 def _norm_ws(text) -> str:
@@ -646,6 +799,9 @@ async def analyze_scope(llm, *, material_text: str, request_text: str = "",
                         material_date: str = "",
                         media_ranges=(),
                         correlation_id: str | None = None) -> SemanticScope:
+    if request_text and material_text and _norm_ws(request_text) ==             _norm_ws(material_text):
+        # Command text repeating the material verbatim is not a second claim.
+        request_text = ""
     fragments = build_source_fragments(material_text,
                                        media_ranges=tuple(media_ranges or ()))
     if not fragments and str(request_text or "").strip():
@@ -750,13 +906,24 @@ def parse_scope_payload(payload: dict, *, fragments: tuple[dict, ...],
         exclusions.append(SemanticExclusion(tuple(fids), role, basis))
 
     claim_rows: list[tuple[dict, bool]] = []
+    seen_claim_texts: set[str] = set()
     for raw in payload.get("claims") or ():
         if isinstance(raw, dict):
             claim_rows.append((raw, False))
-    # request may itself be a claim/question that should be checked
+    # request may itself be a claim/question that should be checked; exact
+    # duplicate of an existing material claim is not duplicated.
     for raw in payload.get("request_claims") or ():
-        if isinstance(raw, dict):
-            claim_rows.append((raw, True))
+        if not isinstance(raw, dict):
+            continue
+        txt = _norm_ws(raw.get("text") or "")
+        if not txt:
+            fids = [str(x) for x in (raw.get("fragment_ids") or ())
+                    if str(x) in frag_by_id]
+            txt = _norm_ws(" ".join(source_text[f] for f in fids))
+        if txt and any(_norm_ws(x[0].get("text") or "") == txt
+                       for x in claim_rows if not x[1]):
+            continue
+        claim_rows.append((raw, True))
     claims: list[SemanticClaim] = []
     for raw, from_request in claim_rows:
         fids = [str(x) for x in (raw.get("fragment_ids") or ())
@@ -767,6 +934,12 @@ def parse_scope_payload(payload: dict, *, fragments: tuple[dict, ...],
             text = " ".join(source_text[f] for f in fids).strip()
         if not text:
             continue
+        norm_text = _norm_ws(text)
+        if norm_text in seen_claim_texts:
+            for f in fids:
+                used_fragment_ids.add(f)
+            continue
+        seen_claim_texts.add(norm_text)
         role = str(raw.get("role") or "fact")
         if role not in CLAIM_ROLES:
             role = "fact"
@@ -981,7 +1154,8 @@ def _claim_row(c):
 
 def _assessment_user_payload(*, claims, documents, temporal_context,
                              material_text: str = "",
-                             request_text: str = "") -> str:
+                             request_text: str = "",
+                             context: str = "") -> str:
     claim_rows = [_claim_row(c) for c in claims]
     doc_rows = []
     for d in documents:
@@ -1001,7 +1175,8 @@ def _assessment_user_payload(*, claims, documents, temporal_context,
         "<context>" + json.dumps(temporal_context or {}, ensure_ascii=False)
         + "</context>\n"
         "<material>" + str(material_text or "") + "</material>\n"
-        "<request>" + str(request_text or "") + "</request>"
+        "<request>" + str(request_text or "") + "</request>\n"
+        "<chat_context>" + str(context or "") + "</chat_context>"
     )
 
 
@@ -1137,6 +1312,7 @@ def parse_assessment_payload(payload: dict, *, claims, documents,
 
 async def assess_claims(llm, *, claims, documents, temporal_context=None,
                         material_text: str = "", request_text: str = "",
+                        context: str = "",
                         correlation_id: str | None = None
                         ) -> tuple[tuple[PassageAssessment, ...],
                                    dict[str, dict]]:
@@ -1147,7 +1323,8 @@ async def assess_claims(llm, *, claims, documents, temporal_context=None,
         _assessment_user_payload(
             claims=claims, documents=documents,
             temporal_context=temporal_context,
-            material_text=material_text, request_text=request_text),
+            material_text=material_text, request_text=request_text,
+            context=context),
         step="semantic_assess_evidence", correlation_id=correlation_id)
     return parse_assessment_payload(payload, claims=claims, documents=documents)
 
@@ -1339,83 +1516,212 @@ def _values_equal_with_units(v1, u1, v2, u2) -> bool:
     return abs(a * factor - b) <= Decimal("0.0001")
 
 
+def _source_number_mentions(text: str) -> list[dict]:
+    return list(numeric_mentions(str(text or "")))
+
+
+def _source_contains_temporal(assertion: dict, kind: str,
+                              mentions: list[dict], source_text: str) -> bool:
+    want = _assertion_temporal_value(assertion, kind)
+    if not want:
+        return False
+    if kind == "date":
+        for m in mentions:
+            if _canon_date_token(m.get("raw") or m.get("value")) == want:
+                return True
+        # Dates may be written with words around them; canonical formal token
+        # scan is still value-exact, not lexical semantics.
+        return bool(re.search(re.escape(want), _canon_source_text_dates(source_text)))
+    for m in mentions:
+        if _canon_num(m.get("value")) == want:
+            return True
+        if _is_date_token(m.get("raw")) and want in re.findall(r"\d{4}", str(m.get("raw"))):
+            return True
+    return False
+
+
+def _canon_source_text_dates(text: str) -> str:
+    out = str(text or "")
+    for raw in _DATE_PATTERN.findall(out):
+        canon = _canon_date_token(raw)
+        if canon:
+            out = out.replace(raw, canon, 1)
+    return out
+
+
+def _source_contains_quant(assertion: dict, kind: str,
+                           mentions: list[dict]) -> bool:
+    want_val = _canon_num(assertion.get("value"))
+    want_unit = assertion.get("unit", "")
+    op = str(assertion.get("operation") or "").strip().lower()
+    if op:
+        operand_vals = []
+        for opnd in assertion.get("operands") or ():
+            val = opnd.get("value") if isinstance(opnd, dict) else opnd
+            operand_vals.append(_canon_num(val))
+        found_vals = {_canon_num(m.get("value")) for m in mentions}
+        # Operands must all be present as numbers in the source; the computed
+        # result itself is verified by server recomputation above.
+        return bool(operand_vals) and all(
+            v in found_vals for v in operand_vals)
+    for m in mentions:
+        try:
+            mv = Decimal(_canon_num(m.get("value")))
+            av = Decimal(want_val)
+            if _values_equal_with_units(abs(mv), m.get("unit", ""),
+                                        abs(av), want_unit):
+                return True
+        except Exception:
+            continue
+    return False
+
+
+def _contract_matches_temporal(assertion: dict, kind: str,
+                               contract: dict) -> bool:
+    if not isinstance(contract, dict):
+        return False
+    ctemp = dict(contract)
+    if not str(ctemp.get("kind") or "").strip():
+        ctemp["kind"] = kind
+    ok, _ = validate_numeric_assertion(ctemp)
+    if not ok:
+        return False
+    return _assertion_temporal_value(assertion, kind) == _assertion_temporal_value(
+        ctemp, kind)
+
+
+def _effective_sign(entry: dict, kind: str) -> str:
+    sign = _sign_canon((entry or {}).get("sign"))
+    if sign:
+        return sign
+    return "=" if kind in ("quantity", "count") else ""
+
+
+def _contract_matches_quant(assertion: dict, kind: str,
+                            contract: dict) -> bool:
+    if not isinstance(contract, dict):
+        return False
+    ctemp = dict(contract)
+    if not str(ctemp.get("kind") or "").strip():
+        ctemp["kind"] = kind
+    ok, _ = validate_numeric_assertion(ctemp)
+    if not ok:
+        return False
+    # Required identity fields must match exactly by normalized value.
+    for field in ("object", "metric"):
+        if _norm_ws(assertion.get(field)) != _norm_ws(ctemp.get(field)):
+            return False
+    if _effective_sign(assertion, kind) != _effective_sign(ctemp, kind):
+        return False
+    for field in ("period", "base"):
+        a_val = _norm_ws(assertion.get(field))
+        c_val = _norm_ws(ctemp.get(field))
+        if a_val and c_val and a_val != c_val:
+            return False
+    try:
+        want_val = abs(Decimal(_canon_num(assertion.get("value"))))
+        got_val = abs(Decimal(_canon_num(ctemp.get("value"))))
+    except Exception:
+        return False
+    if not _values_equal_with_units(
+            want_val, assertion.get("unit", ""),
+            got_val, ctemp.get("unit", "")):
+        return False
+    a_op = str(assertion.get("operation") or "").strip().lower()
+    c_op = str(ctemp.get("operation") or "").strip().lower()
+    if a_op or c_op:
+        if a_op != c_op:
+            return False
+        try:
+            a_ops = [_canon_num(x.get("value") if isinstance(x, dict) else x)
+                     for x in (assertion.get("operands") or ())]
+            c_ops = [_canon_num(x.get("value") if isinstance(x, dict) else x)
+                     for x in (ctemp.get("operands") or ())]
+        except Exception:
+            return False
+        if a_ops != c_ops:
+            return False
+    return True
+
+
 def numeric_claim_problem(claim, assessment: PassageAssessment,
                           quote_text: str) -> str | None:
-    """Check structured numeric assertions in the SPECIFIC relation.
+    """Check structured numeric assertions in the specific relation.
 
-    Enforces the full approved numeric contract tuple
-    (object, metric, unit, sign, period, base, value, operands/operation),
-    server recomputation and exact token recurrence in the source quote.
+    Kind-aware contract: ordinary year/date assertions need no full
+    quantitative tuple and no echoed assessment contract; quantitative
+    assertions keep strict value/unit/sign/subject/period/operands checks and
+    server recomputation.  Support/partial evidence must contain the claimed
+    number (or operands); refute evidence may cite a conflicting number.
     """
     assertions = tuple(getattr(claim, "numeric_assertions", ()) or ())
     if not assertions:
         return None
     if assessment.relation not in EVIDENCE_RELATIONS:
         return None
-    contracts = list(assessment.numeric_contract or ())
-    if not contracts:
-        return "missing_numeric_contract"
-    quote_norm = _norm_ws(quote_text or assessment.quote or
-                          assessment.rationale)
-    source_numbers = {m["value"] for m in numeric_mentions(quote_norm)}
+    contracts = [c for c in list(assessment.numeric_contract or ())
+                 if isinstance(c, dict)]
+    source_text = str(quote_text or assessment.quote
+                      or assessment.rationale or "")
+    mentions = _source_number_mentions(source_text)
+    relation = str(assessment.relation)
+    results: list[str | None] = []
     for assertion in assertions:
         if not isinstance(assertion, dict):
             return "invalid_claim_numeric_contract"
-        if not assertion.get("valid", True):
+        if not assertion.get("valid", validate_numeric_assertion(assertion)[0]):
             return "invalid_claim_numeric_contract"
-        matched = False
-        for contract in contracts:
-            if not isinstance(contract, dict):
-                continue
-            if not contract.get("valid", True):
-                continue
-            try:
-                want_val = _canon_num(assertion.get("value"))
-                got_val = _canon_num(contract.get("value"))
-            except Exception:
-                continue
-            fields_ok = True
-            for field in ("object", "metric", "sign", "period", "base"):
-                a = _norm_ws(assertion.get(field, "") or "")
-                b = _norm_ws(contract.get(field, "") or "")
-                if not a or not b or a != b:
-                    fields_ok = False
-                    break
-            if not fields_ok:
-                continue
-            if not _values_equal_with_units(
-                    want_val, assertion.get("unit", ""),
-                    got_val, contract.get("unit", "")):
-                continue
-            op = assertion.get("operation")
-            operands = assertion.get("operands") or contract.get("operands")
-            if op:
-                expected = recompute_operation(operands, str(op))
-                if expected is None:
+        ok, _problems = validate_numeric_assertion(assertion)
+        if not ok:
+            return "invalid_claim_numeric_contract"
+        kind = _numeric_assertion_kind(assertion)
+        if kind in ("year", "date"):
+            if contracts and relation in ("support", "partial"):
+                if not any(_contract_matches_temporal(assertion, kind, c)
+                           for c in contracts):
+                    results.append("numeric_not_in_specific_source")
                     continue
-                try:
-                    if abs(_dec(assertion.get("value")) - expected) > Decimal("0.0001"):
+            if relation in ("support", "partial"):
+                if mentions or _canon_source_text_dates(source_text):
+                    if not _source_contains_temporal(
+                            assertion, kind, mentions, source_text):
+                        results.append("numeric_not_in_specific_source")
                         continue
-                except Exception:
+            results.append(None)
+            continue
+        # Quantitative/count/rate/change/calculation.
+        if contracts:
+            if relation == "refute":
+                valid_contracts = 0
+                for c in contracts:
+                    ctemp = dict(c)
+                    if not str(ctemp.get("kind") or "").strip():
+                        ctemp["kind"] = kind
+                    if validate_numeric_assertion(ctemp)[0]:
+                        valid_contracts += 1
+                if not valid_contracts:
+                    results.append("numeric_not_in_specific_source")
                     continue
-                operand_values = []
-                for opnd in (operands or ()):
-                    val = opnd.get("value") if isinstance(opnd, dict) else opnd
-                    try:
-                        operand_values.append(_canon_num(val))
-                    except Exception:
-                        pass
-                if not operand_values or not all(
-                        v in source_numbers for v in operand_values):
-                    continue
-            else:
-                if want_val not in source_numbers and got_val not in source_numbers:
-                    continue
-            matched = True
-            break
-        if not matched:
-            return "numeric_not_in_specific_source"
+                results.append(None)
+                continue
+            if not any(_contract_matches_quant(assertion, kind, c)
+                       for c in contracts):
+                results.append("numeric_not_in_specific_source")
+                continue
+        if relation in ("support", "partial"):
+            if not _source_contains_quant(assertion, kind, mentions):
+                results.append("numeric_not_in_specific_source")
+                continue
+        results.append(None)
+    if relation == "partial":
+        if any(r is None for r in results):
+            return None
+        return results[0] if results else None
+    for r in results:
+        if r:
+            return r
     return None
+
 
 # ── Writer final semantic verification ──────────────────────────────────────
 
@@ -1495,6 +1801,14 @@ def _claim_period_tokens(claim) -> set[str]:
             value = assertion.get(field)
             if value is not None and value != "":
                 tokens |= _timestamp_date_tokens(value)
+        kind = _numeric_assertion_kind(assertion)
+        if kind in ("year", "date"):
+            tval = _assertion_temporal_value(assertion, kind)
+            if tval:
+                tokens.add(_canon_num(tval))
+                canon_date = _canon_date_token(tval)
+                if canon_date:
+                    tokens.add(canon_date)
     return tokens
 
 
@@ -1611,8 +1925,8 @@ def _source_number_matches(source_value, source_unit,
 
 
 def _assertion_matches_binding(assertion: dict, binding: dict) -> list[str]:
-    """Strict structural comparison of a Writer numeric binding to a verified
-    claim numeric assertion.  Returns problem codes (empty = match)."""
+    """Kind-aware structural comparison of a Writer numeric binding to a
+    verified claim numeric assertion.  Returns problem codes (empty = match)."""
     if not isinstance(assertion, dict) or not isinstance(binding, dict):
         return ["invalid_assertion"]
     problems: list[str] = []
@@ -1621,22 +1935,45 @@ def _assertion_matches_binding(assertion: dict, binding: dict) -> list[str]:
         return ["invalid_assertion_reference"] + list(assertion_problems)
     if _sign_value_conflict(assertion):
         return ["numeric_sign_value_conflict"]
-    ok_binding, binding_problems = validate_numeric_assertion(binding)
+    kind = _numeric_assertion_kind(assertion)
+    if kind in ("year", "date"):
+        want = _assertion_temporal_value(assertion, kind)
+        got_raw = binding.get("value")
+        if kind == "date":
+            got = (_canon_date_token(got_raw)
+                   or _canon_date_token(binding.get("date"))
+                   or _canon_date_token(binding.get("period")))
+        else:
+            got = _canon_num(got_raw)
+        if not want or got != want:
+            problems.append("numeric_value_unit_mismatch")
+        return problems
+    if kind not in _NUMERIC_ASSERTION_KINDS:
+        return ["invalid_assertion"]
+    # Validate the binding as a quantitative contract of the same kind.
+    btemp = dict(binding)
+    btemp["kind"] = kind
+    ok_binding, binding_problems = validate_numeric_assertion(btemp)
     if not ok_binding:
         problems.extend(["invalid_numeric_binding"] + list(binding_problems))
     if _sign_value_conflict(binding):
         problems.append("numeric_sign_value_conflict")
-    for field in ("object", "metric", "period", "base"):
+    for field in ("object", "metric"):
         if _norm_ws(binding.get(field)) != _norm_ws(assertion.get(field)):
             problems.append(f"numeric_{field}_mismatch")
-    if _sign_canon(binding.get("sign")) != _sign_canon(assertion.get("sign")):
+    for field in ("period", "base"):
+        a_val = _norm_ws(assertion.get(field))
+        b_val = _norm_ws(binding.get(field))
+        if a_val and a_val != b_val:
+            problems.append(f"numeric_{field}_mismatch")
+    if _effective_sign(binding, kind) != _effective_sign(assertion, kind):
         problems.append("numeric_sign_mismatch")
     try:
-        b_abs = Decimal(_canon_num(binding.get("value")))
-        a_abs = Decimal(_canon_num(assertion.get("value")))
+        b_abs = abs(Decimal(_canon_num(binding.get("value"))))
+        a_abs = abs(Decimal(_canon_num(assertion.get("value"))))
         values_equal = _values_equal_with_units(
-            abs(b_abs), binding.get("unit"),
-            abs(a_abs), assertion.get("unit"))
+            b_abs, binding.get("unit"),
+            a_abs, assertion.get("unit"))
     except Exception:
         values_equal = False
     if not values_equal:
@@ -1718,6 +2055,64 @@ def _measurement_refs(metric_results) -> list[dict]:
     return refs
 
 
+def _temporal_mention_kind(mention: dict) -> str:
+    if not isinstance(mention, dict):
+        return ""
+    raw = str(mention.get("raw") or "")
+    if mention.get("is_date") or _is_date_token(raw):
+        return "date"
+    val = _canon_num(mention.get("value"))
+    unit = _unit_canon(mention.get("unit") or "")
+    if re.fullmatch(r"\d{4}", val) and unit in ("", "year"):
+        return "year"
+    return ""
+
+
+def _mention_verified_temporally(mention: dict, claims_by_id: dict,
+                                 evidence_by_id: dict) -> bool:
+    kind = _temporal_mention_kind(mention)
+    if not kind:
+        return False
+    tokens: set[str] = set()
+    for claim in claims_by_id.values():
+        tokens |= _claim_period_tokens(claim)
+    for row in evidence_by_id.values():
+        tokens |= _evidence_period_tokens(row)
+    val = _canon_num(mention.get("value"))
+    canon_date = _canon_date_token(mention.get("raw") or mention.get("value"))
+    if canon_date and canon_date in tokens:
+        return True
+    return kind == "year" and val in tokens
+
+
+def _binding_assertion_kind(binding: dict, claims_by_id: dict) -> str:
+    if str(binding.get("kind") or "").strip().lower() != "assertion":
+        return ""
+    assertion_id = str(binding.get("assertion_id") or "").strip()
+    cid = str(binding.get("claim_id") or "").strip()
+    idx = None
+    if assertion_id:
+        if ":" in assertion_id:
+            left, right = assertion_id.rsplit(":", 1)
+            if right.startswith("a") and right[1:].isdigit():
+                right = right[1:]
+            if right.isdigit():
+                idx = int(right)
+            if not cid:
+                cid = left
+    claim = claims_by_id.get(cid)
+    if claim is None:
+        return ""
+    rows = list(_claim_get(claim, "numeric_assertions", ()) or ())
+    if idx is not None and 0 <= idx < len(rows) and isinstance(rows[idx], dict):
+        return _numeric_assertion_kind(rows[idx])
+    valid = [a for _i, a in _valid_claim_assertions(claim)]
+    kinds = {_numeric_assertion_kind(a) for a in valid}
+    if len(kinds) == 1:
+        return next(iter(kinds))
+    return ""
+
+
 def validate_writer_numeric_attestation(
         final_text: str, numeric_bindings, *, claims=(),
         evidence_rows=(), assessments=(), metric_results=(),
@@ -1795,7 +2190,8 @@ def validate_writer_numeric_attestation(
         mid = mention["mention_id"]
         rows = by_mention.get(mid, [])
         if not rows:
-            if enforce_all:
+            if enforce_all and not _mention_verified_temporally(
+                    mention, claims_by_id, evidence_by_id):
                 defects.append(_numeric_defect(
                     mention["raw"], "numeric mention has no verified binding"))
             continue
@@ -1806,7 +2202,12 @@ def validate_writer_numeric_attestation(
         binding = rows[0]
         span = mention["raw"]
         kind = str(binding.get("kind") or "").strip().lower()
-        if not _mention_matches_binding(mention, binding, kind=kind):
+        mention_match_kind = kind
+        if kind == "assertion" and _binding_assertion_kind(
+                binding, claims_by_id) in ("year", "date"):
+            mention_match_kind = "period"
+        if not _mention_matches_binding(mention, binding,
+                                        kind=mention_match_kind):
             defects.append(_numeric_defect(
                 span, "numeric binding value/unit mismatch with mention",
                 binding.get("claim_id")))
@@ -2063,6 +2464,10 @@ def _build_verify_payload(*, final_text: str, claims, assessments,
             "relation": r.get("relation"),
             "published_at": r.get("published_at"),
             "source_kind": r.get("source_kind"),
+            "material_role": r.get("material_role", ""),
+            "publication_kind": r.get("publication_kind", ""),
+            "independence_group": r.get("independence_group", ""),
+            "independent": bool(r.get("independent", True)),
             "media_note": r.get("media_note"),
         })
     caveats = {}
@@ -2170,7 +2575,8 @@ def parse_verification_payload(
                          "evidence_ids": eids,
                          "non_factual": non_factual})
     concat = "".join(s["text"] for s in segments)
-    if segments and concat != final_text:
+    if segments and concat != final_text and " ".join(concat.split()) != \
+            " ".join(str(final_text or "").split()):
         defects.append({"span": "", "kind": "segments_mismatch",
                         "detail": "segments do not reconstruct the answer text",
                         "claim_id": None})

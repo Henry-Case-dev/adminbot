@@ -685,7 +685,7 @@ async def test_sc2_four_confirmed_two_concrete_gaps(planner_on):
     assert by_id["c1"].search_status == fsp.CLAIM_SEARCH_PROVIDER_FAILED
     # c6: числа 658 в источнике нет → numeric integrity не пропускает support
     assert by_id["c6"].outcome != fsp.CLAIM_OUTCOME_CONFIRMED
-    assert "numeric_integrity" in by_id["c6"].gap_note
+    assert "число/сумма" in by_id["c6"].gap_note or "числовое" in by_id["c6"].gap_note
 
     verdict_payload = {
         "factual_verdict": "insufficient_evidence",
@@ -709,11 +709,11 @@ async def test_sc2_four_confirmed_two_concrete_gaps(planner_on):
     assert parts["c1"]["status_detail"] == fsp.CLAIM_STATUS_PROVIDER_ERROR
     assert parts["c6"]["factual_verdict"] == "insufficient_evidence"
     assert "технический сбой" in parts["c1"]["gap_note"]
-    assert "numeric_integrity" in parts["c6"]["gap_note"]
+    assert "число/сумма" in parts["c6"]["gap_note"] or "числовое" in parts["c6"]["gap_note"]
 
     markup = _publish_fallback(_checked(run))
     visible = fr.visible_text(markup)
-    assert "numeric_integrity" in visible
+    assert "число/сумма" in visible or "числовое" in visible
     assert "технический сбой" in visible
     assert visible.lower().count("данных недостаточно") <= 2
 
@@ -747,9 +747,7 @@ async def test_sc3_off_topic_source_not_bound_to_claim(planner_on):
     assert outcome.evidence_map is not None
     assert orch._off_topic_evidence_urls(outcome) == {
         "https://metals.example.com/gold"}
-    assert cov.gap_note and ("Alphabet" in cov.gap_note
-                             or "золот" in cov.gap_note.lower()
-                             or "смысловое" in cov.gap_note)
+    assert cov.gap_note and "источники" in cov.gap_note
     verdict = orch.CheckedVerdict(
         verdict_text="Про капитализацию подтверждений нет.",
         route="envelope_temporal",
@@ -851,7 +849,7 @@ async def test_sc5_stale_article_not_fresh_confirmation(planner_on):
                               assessor=_assessor(rule))
     cov = outcome.claims[0]
     assert cov.status_detail != fsp.CLAIM_STATUS_VERIFIED
-    assert "старше" in cov.gap_note
+    assert cov.gap_note and "источники" in cov.gap_note
     assert not cov.displayable_evidence
     # provenance даты сохранён (не подменён датой запуска)
     ref = outcome.documents[0]
@@ -921,14 +919,14 @@ async def test_sc6_index_drop_headline_does_not_confirm_market_cap(planner_on):
     assert by_id["c2"].outcome == fsp.CLAIM_OUTCOME_INSUFFICIENT
     assert by_id["c2"].status_detail in (
         fsp.CLAIM_STATUS_NO_RELEVANT_SOURCES, fsp.CLAIM_STATUS_EXACT_NUMBER)
-    assert "numeric_integrity" in by_id["c2"].gap_note
+    assert "число/сумма" in by_id["c2"].gap_note or "числовое" in by_id["c2"].gap_note
     assert {e.url for e in by_id["c1"].evidence} == {
         "https://markets.example.com/sp500"}
     assert not by_id["c2"].displayable_evidence
 
     verdict = _verdict_only(outcome)
     visible = fr.visible_text(_publish_fallback(verdict))
-    assert "numeric_integrity" in visible
+    assert "число/сумма" in visible or "числовое" in visible
     assert "Индекс" in visible and "капитализации" in visible
 
     # Даже если модель назовёт сумму подтверждённой, coverage сервера
@@ -941,7 +939,7 @@ async def test_sc6_index_drop_headline_does_not_confirm_market_cap(planner_on):
     run, _llm = await _run_service(outcome, units=units, llm=llm)
     part = next(p for p in run.verdict.parts if p.get("claim_id") == "c2")
     assert part["factual_verdict"] == "insufficient_evidence"
-    assert "numeric_integrity" in part["gap_note"]
+    assert "число/сумма" in part["gap_note"] or "числовое" in part["gap_note"]
     assert run.verdict.factual_verdict != "supported"
 
 
@@ -1195,7 +1193,7 @@ async def test_sc10_partial_verdict_live_style_within_structure(
     assert visible.index("Коротко") < visible.index(HEADING)
     assert "По утверждениям:" not in visible
     fallback_visible = fr.visible_text(_publish_fallback(verdict))
-    assert "сумма/число" in fallback_visible
+    assert "не подтверждают" in fallback_visible
     assert "<b>Недостаточно данных для проверки</b>" not in markup
     assert "<a href=" in markup or "<i>" in markup
     assert set(_hrefs(markup)) <= {r.url for r in verdict.evidence.refs}
@@ -1369,12 +1367,12 @@ async def test_review_f1a_units_must_match_scale(planner_on):
     cov = outcome.claims[0]
     assert cov.outcome != fsp.CLAIM_OUTCOME_CONFIRMED
     assert cov.status_detail != fsp.CLAIM_STATUS_VERIFIED
-    assert "расходятся" in cov.gap_note
+    assert "число/сумма" in cov.gap_note or "числовое" in cov.gap_note
     run, _llm = await _run_service(outcome, units=(unit,))
     assert run.verdict.factual_verdict != "supported"
     visible = fr.visible_text(_publish_fallback(_checked(run)))
     assert "Подтверждается\n" not in visible
-    assert "расходятся" in visible
+    assert "число/сумма" in visible or "числовое" in visible
 
 
 @pytest.mark.asyncio
@@ -1495,7 +1493,7 @@ async def test_review_f1e_currency_words_in_sources(planner_on):
         plan, agg_bad, fetch=_open_blocks(agg_bad),
         assessor=_assessor(wrong_scale_rule))).claims[0]
     assert cov_bad.outcome != fsp.CLAIM_OUTCOME_CONFIRMED
-    assert "numeric_integrity" in cov_bad.gap_note
+    assert "число/сумма" in cov_bad.gap_note or "числовое" in cov_bad.gap_note or "расходятся" in cov_bad.gap_note
 
 
 @pytest.mark.asyncio

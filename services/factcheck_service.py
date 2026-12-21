@@ -543,6 +543,7 @@ def _evidence_delivery(retrieval, *, route: RouteCapacity | None,
     opened = _evidence_opening_index(retrieval)
     strength = {}
     relation = {}
+    provenance: dict[str, dict] = {}
     for claim in tuple(getattr(retrieval, "claims", ()) or ()):
         for item in tuple(getattr(claim, "evidence", ()) or ()):
             eid = str(getattr(item, "evidence_id", "") or "")
@@ -552,10 +553,23 @@ def _evidence_delivery(retrieval, *, route: RouteCapacity | None,
                 # FCT-S6 U1: роль evidence сохраняется в durable-записи
                 # (колонка `relation` v33 до этого оставалась NULL).
                 relation[eid] = str(item.role)
+            if eid and eid not in provenance:
+                provenance[eid] = {
+                    "material_role": str(getattr(item, "material_role", "")
+                                         or "unknown"),
+                    "publication_kind": str(getattr(item, "publication_kind", "")
+                                            or "unknown"),
+                    "publication_kind_basis": str(getattr(
+                        item, "publication_kind_basis", "") or ""),
+                    "independence_group": str(getattr(
+                        item, "independence_group", "") or ""),
+                    "independent": bool(getattr(item, "independent", True)),
+                }
     enriched = []
     for row in rows:
         eid = str(row.get("evidence_id") or "")
         support = full_support.get(eid) or str(row.get("support") or "")
+        prov = provenance.get(eid, {})
         enriched.append({
             **row,
             "support": support,
@@ -563,6 +577,15 @@ def _evidence_delivery(retrieval, *, route: RouteCapacity | None,
             "opened": bool(opened.get(eid, False)),
             "strength": strength.get(eid, ""),
             "relation": relation.get(eid) or row.get("relation"),
+            "material_role": prov.get("material_role",
+                                      row.get("material_role", "unknown")),
+            "publication_kind": prov.get("publication_kind",
+                                         row.get("publication_kind", "unknown")),
+            "publication_kind_basis": prov.get(
+                "publication_kind_basis",
+                row.get("publication_kind_basis", "")),
+            "independence_group": prov.get("independence_group", ""),
+            "independent": prov.get("independent", True),
         })
     return _pack_evidence(enriched, budget_chars=budget, route=route,
                           degrade_rows=_temporal_max_evidence())
@@ -2559,12 +2582,17 @@ def partial_inventory(verdict, evidence=(), *, search_boundary: str = "",
         "insufficient": [], "technical": [],
     }
     collected: list[dict] = []
+    seen_texts: set[str] = set()
     for part in tuple(getattr(verdict, "parts", ()) or ()):
         if not isinstance(part, dict):
             continue
         text = _part_text(part)
         if not text:
             continue
+        norm_key = " ".join(text.casefold().split())
+        if norm_key in seen_texts:
+            continue
+        seen_texts.add(norm_key)
         status = str(part.get("status_detail") or "")
         factual = str(part.get("factual_verdict") or "")
         if status in _PART_TECHNICAL_STATUSES:
@@ -2636,8 +2664,9 @@ def partial_inventory_lines(inventory: dict, *, search_boundary: str = ""
             continue
         if not rows:
             continue
-        lines.append(label + ": " + "; ".join(rows[:4])
-                     + ("; …" if len(rows) > 4 else ""))
+        lines.append(label + ": " + rows[0])
+        for row in rows[1:]:
+            lines.append(f"• {row}")
     collected = inventory.get("collected") or []
     if collected:
         rows = []
@@ -2912,13 +2941,12 @@ def merge_claim_coverage(verdict: tf.TemporalVerdict, coverage, evidence
         if claim_unresolved:
             unresolved = True
             part_verdict = "insufficient_evidence"
-        validator_suppressed = bool(base.get("validator_suppressed"))
-        if validator_suppressed:
-            # C1.9: validator downgrade wins over server coverage re-escalation.
-            part_verdict = str(base.get("factual_verdict")
-                               or "insufficient_evidence")
-            if part_verdict in _CLAIM_POSITIVE:
-                part_verdict = "insufficient_evidence"
+        validator_verdict = str(base.get("validator_verdict") or "").strip()
+        if validator_verdict in ("supported", "refuted", "mixed",
+                                 "insufficient_evidence"):
+            # Explicit per-part validator correction wins over coverage.
+            part_verdict = validator_verdict
+        validator_suppressed = False
         if preserve_analytical:
             # Model analytical/logical conclusion with explicit basis and no
             # external evidence: coverage supplies status/link metadata only.
@@ -3056,9 +3084,8 @@ def merge_claim_coverage(verdict: tf.TemporalVerdict, coverage, evidence
     # the explicit basis disclaimer visible.
     if basis_marked:
         factual = verdict.factual_verdict or factual
-    if any(bool(p.get("validator_suppressed")) for p in model_parts) \
-            and model_factual == "insufficient_evidence":
-        factual = "insufficient_evidence"
+    if getattr(verdict, "validator_corrected_top", ""):
+        factual = str(verdict.validator_corrected_top)
     if unresolved:
         factual = "insufficient_evidence"
         uncertainty.setdefault(
@@ -3642,15 +3669,18 @@ class FactCheckService:
 
     # ── P0-R05-FC: structured semantic contract (server IDs + LLM meaning) ──
     def _semantic_llm(self, *, chat_id: int | None, target_text: str = "",
-                      correlation_id: str | None = None):
+                      correlation_id: str | None = None,
+                      allow_tools: bool = False):
         """LLM boundary for active semantic stages.
 
-        When a tool_router and chat_id are available, route through the existing
-        `_invoke_llm`/`chat_with_tools` path so allowed factcheck tools are
-        actually dispatchable on the active path (no dead capability).
-        Otherwise use the plain LLM client unchanged.
+        Scope analysis may use the existing `_invoke_llm`/chat_with_tools
+        tool-loop so factcheck tools remain dispatchable on the active path.
+        Strict JSON data stages (assessment, analyst, validator, writer
+        verification) are data-only by contract (CA-20-12) and call the plain
+        client directly: tool calls there would inject unrequested external
+        material and corrupt the strict JSON reply.
         """
-        if self.tool_router is not None and chat_id is not None:
+        if allow_tools and self.tool_router is not None and chat_id is not None:
             return _ToolLoopLLMProxy(
                 self, chat_id=chat_id, target_text=target_text,
                 correlation_id=correlation_id)
@@ -3667,7 +3697,7 @@ class FactCheckService:
         from services import factcheck_semantics as sem
         llm = self._semantic_llm(
             chat_id=chat_id, target_text=str(material_text or ""),
-            correlation_id=correlation_id)
+            correlation_id=correlation_id, allow_tools=True)
         return await sem.analyze_scope(
             llm, material_text=material_text, request_text=request_text,
             context=context, attribution=attribution,
@@ -3678,17 +3708,19 @@ class FactCheckService:
     async def assess_factcheck_evidence(
         self, *, claims, documents, temporal_context=None,
         material_text: str = "", request_text: str = "",
+        context: str = "",
         correlation_id: str | None = None,
         chat_id: int | None = None,
     ):
         from services import factcheck_semantics as sem
         llm = self._semantic_llm(
             chat_id=chat_id, target_text=str(material_text or ""),
-            correlation_id=correlation_id)
+            correlation_id=correlation_id, allow_tools=False)
         return await sem.assess_claims(
             llm, claims=claims, documents=documents,
             temporal_context=temporal_context, material_text=material_text,
-            request_text=request_text, correlation_id=correlation_id)
+            request_text=request_text, context=context,
+            correlation_id=correlation_id)
 
     async def verify_factcheck_writer(
         self, *, final_text: str, claims, assessments=(),
@@ -3702,7 +3734,7 @@ class FactCheckService:
         from services import factcheck_semantics as sem
         llm = self._semantic_llm(
             chat_id=chat_id, target_text=str(final_text or ""),
-            correlation_id=correlation_id)
+            correlation_id=correlation_id, allow_tools=False)
         return await sem.verify_writer_text(
             llm, final_text=final_text, claims=claims,
             assessments=assessments, evidence_rows=evidence_rows,
@@ -4518,11 +4550,13 @@ class FactCheckService:
             if _units:
                 async def _direct_assessor(*, claims, documents,
                                            temporal_context=None,
-                                           material_text="", request_text=""):
+                                           material_text="", request_text="",
+                                           context=""):
                     return await self.assess_factcheck_evidence(
                         claims=claims, documents=documents,
                         temporal_context=temporal_context,
                         material_text=material_text, request_text=request_text,
+                        context=context or (chat_context or ""),
                         correlation_id=run_id, chat_id=env.chat_id)
                 _assessor = _direct_assessor
             try:
@@ -4538,6 +4572,7 @@ class FactCheckService:
                         "requested_mode": env.requested_mode},
                     material_text=env.claim_text,
                     request_text=str(getattr(env, "request_text", "") or ""),
+                    context=str(chat_context or ""),
                     correlation_id=run_id)
                 fresh_retrieval = retrieval is not None
             except Exception:
@@ -4920,7 +4955,8 @@ class FactCheckService:
             def _validator_payload(delivery_obj: EvidenceDelivery) -> str:
                 content = self._temporal_validator_payload(
                     env, verdict, delivery_obj.rows, delivery=delivery_obj,
-                    boundary_note=validator_boundary)
+                    boundary_note=validator_boundary,
+                    chat_context=str(chat_context or ""))
                 if _temporal_snap is not None:
                     content = _cclock.append_time_block(
                         content, _temporal_snap, phase=_cclock.PHASE_ANSWER)
@@ -5066,8 +5102,8 @@ class FactCheckService:
         elif verification_out.get("rejected"):
             _unc = dict(verdict.uncertainty or {})
             _unc["writer_verification_rejected"] = (
-                "ответ Writer не прошёл смысловую проверку — опубликованы "
-                "только проверенные утверждения")
+                "Часть ответа не прошла проверку по источникам — ниже "
+                "показаны только подтверждённые утверждения.")
             verdict = dataclasses.replace(verdict, uncertainty=_unc)
         trace.add("verbalize", "success" if verdict_text else "skipped",
                   reason=None if verdict_text else "temporal_fallback_mode")
@@ -5182,10 +5218,15 @@ class FactCheckService:
                     _fmt_evidence_date(r.get("published_at")),
                     (" (%s)" % r["published_at_source"])
                     if r.get("published_at_source") else "",
-                    (" source=%s;opened=%s;strength=%s" % (
+                    (" source=%s;opened=%s;strength=%s%s%s" % (
                         r.get("source_kind") or "unknown",
                         "yes" if r.get("opened") else "no",
-                        r.get("strength") or "none")),
+                        r.get("strength") or "none",
+                        (";publication=%s" % r["publication_kind"])
+                        if r.get("publication_kind") else "",
+                        (";independent=%s" % ("yes" if r.get("independent", True)
+                                              else "no"))
+                        if r.get("independence_group") else "")),
                     r["support"])
                 for r in evidence)) + "</evidence>")
         if delivery is not None:
@@ -5218,6 +5259,7 @@ class FactCheckService:
         evidence,
         delivery: EvidenceDelivery | None = None,
         boundary_note: str = "",
+        chat_context: str = "",
     ) -> str:
         """User-content validator-стадии (D11/TH-2, data-only): утверждение +
         серверный контекст + черновой вердикт + выдержки. Untrusted-evidence
@@ -5244,6 +5286,13 @@ class FactCheckService:
                 "temporal_status": verdict.temporal_status,
                 "evaluated_period": verdict.evaluated_period,
                 "assessment_mode": verdict.assessment_mode,
+                "parts": [
+                    {"part_id": p.get("part_id") or p.get("claim_id"),
+                     "claim_id": p.get("claim_id") or p.get("part_id"),
+                     "text": p.get("text", ""),
+                     "factual_verdict": p.get("factual_verdict", ""),
+                     "evidence_refs": p.get("evidence_refs", [])}
+                    for p in (verdict.parts or ()) if isinstance(p, dict)],
             }, ensure_ascii=False)) + "</verdict_draft>",
             "<evidence>" + escape_xml_text("\n\n".join(
                 "[%s] published: %s source=%s;opened=%s;strength=%s\n%s" % (
@@ -5273,6 +5322,8 @@ class FactCheckService:
             block = delivery.payload_block()
             if block:
                 sections.append(block)
+        if chat_context:
+            sections.append(chat_context)
         if boundary_note:
             sections.append(boundary_note)
         return "\n\n".join(sections)
@@ -5424,6 +5475,10 @@ class FactCheckService:
                 "relation": str(row.get("relation") or row.get("role") or ""),
                 "claim_part": row.get("claim_part"),
                 "published_at": row.get("published_at"),
+                "material_role": row.get("material_role", ""),
+                "publication_kind": row.get("publication_kind", ""),
+                "independence_group": row.get("independence_group", ""),
+                "independent": bool(row.get("independent", True)),
                 "support": support,
             })
         if source_rows:

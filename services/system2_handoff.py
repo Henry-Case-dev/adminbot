@@ -126,7 +126,14 @@ def parse_json_object(raw: str) -> dict | None:
         start = source.find("{")
         if start < 0:
             return None
-        data, _end = json.JSONDecoder().raw_decode(source[start:])
+        candidate = source[start:]
+        try:
+            data, _end = json.JSONDecoder().raw_decode(candidate)
+        except Exception:
+            # LLM JSON occasionally contains raw control characters (e.g.
+            # newlines inside string values).  strict=False accepts those
+            # characters while preserving normal JSON validation.
+            data, _end = json.JSONDecoder(strict=False).raw_decode(candidate)
         return data if isinstance(data, dict) else None
     except Exception:  # pragma: no cover - defensive
         return None

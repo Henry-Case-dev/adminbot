@@ -2320,6 +2320,7 @@ async def run_semantic_retrieval(plan: RetrievalPlan, *, aggregator,
                                   temporal_context=None,
                                   material_text: str = "",
                                   request_text: str = "",
+                                  context: str = "",
                                   correlation_id: str | None = None,
                                   ) -> RetrievalOutcome:
     """Retrieval for the P0 structured-semantic active path.
@@ -2695,10 +2696,20 @@ async def run_semantic_retrieval(plan: RetrievalPlan, *, aggregator,
     semantic_assessor_error = ""
     if semantic_assessor is not None and claims and documents:
         try:
-            result = semantic_assessor(
+            _assess_kwargs = dict(
                 claims=claims, documents=tuple(documents),
                 temporal_context=temporal_context or {},
                 material_text=material_text, request_text=request_text)
+            try:
+                import inspect as _inspect
+                _params = _inspect.signature(semantic_assessor).parameters
+                if "context" in _params or any(
+                        p.kind == _inspect.Parameter.VAR_KEYWORD
+                        for p in _params.values()):
+                    _assess_kwargs["context"] = context
+            except (TypeError, ValueError):
+                pass
+            result = semantic_assessor(**_assess_kwargs)
             if asyncio.iscoroutine(result):
                 result = await result
             assessments, assessment_docs = result
@@ -2808,13 +2819,42 @@ async def run_semantic_retrieval(plan: RetrievalPlan, *, aggregator,
     cov_rows: list[ClaimCoverage] = []
     # origin chain independence from model-provided doc meta
     chain_groups: dict[str, str] = {}
+    _doc_ids = [d.doc_id for d in documents]
+    _parent = {did: did for did in _doc_ids}
+
+    def _find(x):
+        while _parent[x] != x:
+            _parent[x] = _parent[_parent[x]]
+            x = _parent[x]
+        return x
+
+    def _union(a, b):
+        if a in _parent and b in _parent:
+            ra, rb = _find(a), _find(b)
+            if ra != rb:
+                _parent[rb] = ra
+
+    _first_chain_doc: dict[str, str] = {}
     for doc in documents:
         did = doc.doc_id
         meta = assessment_docs.get(did) if isinstance(assessment_docs, dict) else None
         chain = ""
+        rep = ""
         if isinstance(meta, dict):
-            chain = str(meta.get("origin_chain") or "")
-        chain_groups[did] = chain
+            chain = str(meta.get("origin_chain") or "").strip()
+            rep = str(meta.get("reprint_of_doc_id") or "").strip()
+        if rep and rep in _parent:
+            _union(rep, did)
+        if chain:
+            key = " ".join(chain.casefold().split())
+            if key in _first_chain_doc:
+                _union(_first_chain_doc[key], did)
+            else:
+                _first_chain_doc[key] = did
+    for did in _doc_ids:
+        root = _find(did)
+        chain_groups[did] = root if _parent[root] != root or any(
+            _find(other) == root and other != root for other in _doc_ids) else ""
     first_by_chain: dict[str, str] = {}
 
     for claim in claims:
@@ -3011,11 +3051,14 @@ async def run_semantic_retrieval(plan: RetrievalPlan, *, aggregator,
         gap_note = ""
         if outcome not in (CLAIM_OUTCOME_CONFIRMED, CLAIM_OUTCOME_REFUTED):
             if semantic_assessor_error:
-                gap_note = semantic_assessor_error
+                gap_note = ("не удалось сопоставить утверждения с источниками — "
+                            "проверка не завершена")
             elif outcome == CLAIM_OUTCOME_CONFLICTING:
-                gap_note = "; ".join(gaps[:3])
+                gap_note = "источники расходятся"
             elif outcome == CLAIM_OUTCOME_PARTIAL:
-                gap_note = "; ".join(gaps[:3])
+                gap_note = "источники расходятся: подтверждают только часть утверждения"
+            elif _numeric_defects.get(cid):
+                gap_note = "конкретное число/сумма не подтверждены"
             elif per_claim_rate_limit.get(cid):
                 gap_note = ("поисковый сервис ограничил частоту запросов "
                             "(429)")
@@ -3031,15 +3074,12 @@ async def run_semantic_retrieval(plan: RetrievalPlan, *, aggregator,
                 gap_note = "поисковые провайдеры недоступны"
             elif search_status == "empty_results":
                 gap_note = "поиск ответил пустой выдачей"
-            elif _numeric_defects.get(cid):
-                gap_note = "numeric_integrity:" + ";".join(
-                    sorted(set(_numeric_defects[cid])))
             elif search_status in ("source_unreadable", "source_extract_failed"):
                 gap_note = "источники не открылись/текст не извлечён"
             elif not documents:
                 gap_note = "проверяемые документы не получены"
             else:
-                gap_note = "; ".join(gaps[:3]) or "смысловое подтверждение моделью не установлено"
+                gap_note = "источники не подтверждают этот пункт"
         cov_rows.append(ClaimCoverage(
             claim=claim,
             search_status=c_search_status,
@@ -3149,6 +3189,7 @@ async def run_retrieval(plan: RetrievalPlan, *, aggregator,
                         temporal_context=None,
                         material_text: str = "",
                         request_text: str = "",
+                        context: str = "",
                         correlation_id: str | None = None,
                         ) -> RetrievalOutcome:
     """Single retrieval contour: real semantic queries -> provider -> opened
@@ -3161,4 +3202,5 @@ async def run_retrieval(plan: RetrievalPlan, *, aggregator,
         semantic_assessor=semantic_assessor,
         temporal_context=temporal_context,
         material_text=material_text, request_text=request_text,
+        context=context,
         correlation_id=correlation_id)

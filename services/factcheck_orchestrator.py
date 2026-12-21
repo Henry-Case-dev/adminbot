@@ -302,12 +302,17 @@ FACTCHECK_SUBJECT_SYSTEM_PROMPT = """\
 Правила смысла:
 - сомнение, эмоция или просьба проверить внимательнее не создают новый тезис:
   material_part — исходное утверждение (дословно), request_part пусто;
+- служебные глаголы и просьбы выполнить действие с проверкой («проверь»,
+  «посчитай», «сравни», «докажи», «разнеси», «покажи источники», «фактчек»)
+  — это задача/форма ответа, а НЕ новый тезис и НЕ часть предмета; расчёт
+  или сравнение чисел выполняется в ходе проверки исходного тезиса;
 - просьба о форме ответа не становится предметом проверки;
 - самостоятельный вопрос пользователя не требуется дословно искать в
   материале: он сам становится предметом, если пользователь просит установить
   факт, используя материал как контекст;
 - если пользователь просит проверить и исходный тезис, и дополнительный факт,
-  предмет включает оба;
+  предмет включает оба; не дублируй текст материала в request_part и не
+  превращай указание «проверь этот перепост/сообщение» в отдельный тезис;
 - не классифицируй запрос и не возвращай категории/типы — только предмет;
 - не отказывайся: если предмет — исходный материал, верни его же.
 
@@ -632,9 +637,11 @@ def _public_links_for_verdict(verdict: CheckedVerdict) -> tuple[str, ...]:
             if ref is not None and ref.url:
                 allowed.add(str(ref.url))
     if not allowed and not has_claim_evidence and not has_part_refs:
-        # Legacy/fake service path with no claim evidence metadata: the
-        # EvidenceMap was already filtered upstream (off-topic URLs removed).
-        return links
+        if str(getattr(verdict, "route", "") or "") != "envelope_temporal" \
+                or not claims:
+            # Legacy/fake service path with no claim evidence metadata: the
+            # EvidenceMap was already filtered upstream (off-topic removed).
+            return links
     return tuple(u for u in links if u in allowed)
 
 
@@ -2041,10 +2048,13 @@ async def _run_inner(req: FactcheckRequest, *, service, db, bot,
         assess_fn = getattr(service, "assess_factcheck_evidence", None)
         if assess_fn is not None and semantic_scope is not None:
             async def _assessor(*, claims, documents, temporal_context=None,
-                                material_text="", request_text=""):
+                                material_text="", request_text="",
+                                context=""):
                 _kw = {}
                 if _accepts_kwarg(assess_fn, "chat_id"):
                     _kw["chat_id"] = req.chat_id
+                if _accepts_kwarg(assess_fn, "context"):
+                    _kw["context"] = context or (feed or "")
                 return await assess_fn(
                     claims=claims, documents=documents,
                     temporal_context=temporal_context,
@@ -2067,6 +2077,7 @@ async def _run_inner(req: FactcheckRequest, *, service, db, bot,
                 },
                 material_text=str(claim_text or external_claim or ""),
                 request_text=str(req.user_hint or ""),
+                context=str(feed or ""),
                 correlation_id=pipeline_run_id)
         except Exception:
             logger.warning("[factcheck_v2] planner retrieval failed",
@@ -2535,8 +2546,7 @@ async def _run_envelope_branch(req: FactcheckRequest, service, db, bot,
     public_rows = [
         r for r in (run.evidence_rows or ())
         if (_row_claims(r)
-            or str(r.get("evidence_id") or "") in cited_public
-            or str(r.get("url") or "") not in off_topic_urls)]
+            or str(r.get("evidence_id") or "") in cited_public)]
     refs = tuple(
         EvidenceRef(evidence_id=str(r.get("evidence_id") or ""),
                     url=r.get("url"), support=str(r.get("support") or ""),

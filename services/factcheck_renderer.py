@@ -575,6 +575,7 @@ def _part_bindings(verdict: CheckedVerdict | None) -> list:
     refs = _refs_by_id(verdict)
     out = []
     seen_texts: set[str] = set()
+    text_index: dict[str, int] = {}
     for part in (verdict.parts or ()):
         if not isinstance(part, dict):
             continue
@@ -587,11 +588,26 @@ def _part_bindings(verdict: CheckedVerdict | None) -> list:
         # одинаковым началом и разными числами не склеивались.
         key = ("id:" + part_id) if part_id else (
             "txt:" + " ".join(text.lower().split()))
+        text_key = " ".join(text.casefold().split())
         if key in seen_texts:
             continue
         part_refs = [refs[str(r)] for r in (part.get("evidence_refs") or ())
                      if isinstance(r, str) and str(r) in refs]
         seen_texts.add(key)
+        if text_key in text_index:
+            # same claim text produced under another part id -> deduplicate;
+            # enrich the kept row with any newly linked references.
+            if part_refs:
+                idx = text_index[text_key]
+                prev = out[idx]
+                merged_refs = list(prev[2])
+                for r in part_refs:
+                    if all(r.evidence_id != x.evidence_id for x in merged_refs):
+                        merged_refs.append(r)
+                out[idx] = (prev[0], prev[1], merged_refs, prev[3], prev[4],
+                            prev[5], prev[6])
+            continue
+        text_index[text_key] = len(out)
         out.append((text, str(part.get("factual_verdict") or ""), part_refs,
                     str(part.get("gap_note") or ""),
                     str(part.get("status_detail") or ""),
@@ -664,7 +680,7 @@ def _binding_line(binding, pub_by_url, *, esc, esc_attr, html_mode: bool,
     trimmed = _trim(text, None)
     label_part = f" — {esc(label)}" if (label and html_mode) else \
         (f" — {label}" if label else "")
-    gap = _trim(gap_note, _PART_TEXT_MAX_CHARS) if gap_note else ""
+    gap = " ".join(str(gap_note or "").split())
     if status_detail in _TECHNICAL_PART_LABELS and gap:
         gap = ""
     gap_part = (f" ({esc(gap)})" if html_mode else f" ({gap})") \

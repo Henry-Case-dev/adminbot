@@ -542,8 +542,10 @@ class TestPerClaimVerdicts:
         assert corrected.factual_verdict == "insufficient_evidence"
         part1 = next(p for p in corrected.parts
                      if p.get("part_id") == "p1")
-        assert part1["factual_verdict"] == "insufficient_evidence"
-        assert "validator" in str(part1.get("gap_note") or "")
+        # validator corrects the top verdict without erasing the honest
+        # per-part conclusion/evidence or injecting an internal note.
+        assert part1["factual_verdict"] == "supported"
+        assert "validator" not in str(part1.get("gap_note") or "")
         assert part1.get("evidence_refs") == ["ev-1"]   # provenance жив
 
     def test_validator_downgrade_keeps_consistent_refutation(self):
@@ -580,7 +582,7 @@ class TestPerClaimVerdicts:
                                "insufficient_evidence", "note": "n"},
             env)
         assert fixed.factual_verdict == "insufficient_evidence"
-        assert all(p.get("factual_verdict") == "insufficient_evidence"
+        assert all(p.get("factual_verdict") == "refuted"
                    for p in fixed.parts)
 
     def test_parts_evidence_refs_respect_allowlist(self):

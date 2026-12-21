@@ -1335,7 +1335,7 @@ class TestR05SentMessages:
         assert res.outcome == orch.OUTCOME_VERDICT, res.text
         assert "90%" not in res.visible
         assert "10%" in res.visible
-        assert "не прошёл смысловую проверку" in res.visible
+        assert "не прошла проверку по источникам" in res.visible
 
     def test_acceptable_irony_preserved_without_new_fact(self, monkeypatch):
         claim = "Компания снизила выбросы на 10%."

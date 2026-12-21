@@ -287,6 +287,10 @@ class TemporalVerdict:
     #: payload вербализатора не появляется (пустые поля не передаются).
     inference_gap: str = ""
     counterpoint: str = ""
+    #: Explicit top-verdict correction from the independent validator.
+    #: Kept separate from per-part conclusions so parts remain honest while
+    #: coverage aggregation cannot silently re-escalate a corrected top.
+    validator_corrected_top: str = ""
 
 
 @dataclasses.dataclass(frozen=True)
@@ -886,58 +890,67 @@ def verdict_from_payload(payload: dict, envelope: TemporalClaimEnvelope, *,
         counterpoint=counterpoint_text)
 
 
-def _reconcile_validator_parts(top: str,
-                               parts: tuple) -> tuple[dict, ...]:
-    """FC-04.6/FC-04.7/C1.9 (corrective 05.11.2026): corrected-вердикт
-    validator'а применяется согласованно к ОБЕИМ сторонам. Части, статус
-    которых противоречит исправленному верхнему enum, понижаются до
-    insufficient_evidence с явной пометкой — старый статус из частей
-    агрегатором обратно не поднимается. Опровержение части согласуется с
-    недостаточностью целого и сохраняется, кроме случая, когда опровергнуты
-    ВСЕ части (иначе агрегат поднял бы refuted вопреки corrected)."""
-    if top == "mixed":
+def _reconcile_validator_parts(
+        top: str, parts: tuple, corrections=None) -> tuple[dict, ...]:
+    """Apply validator per-part corrections without erasing honest parts.
+
+    If validator supplied explicit per-part verdicts, only those part verdicts
+    are updated (evidence/text/provenance preserved).  Without explicit part
+    corrections all model parts stay intact; the corrected top remains a
+    separate verdict-level fact, not a reason to rewrite every part to
+    insufficient_evidence and never adds an internal note to user copy.
+    """
+    if top == "mixed" and not corrections:
         return tuple(parts)
-    stale_note = ("validator не подтвердил этот статус по выдержкам — "
-                  "понижен вместе с общим вердиктом")
-
-    def _demote(part: dict) -> dict:
-        fixed = {**part, "factual_verdict": "insufficient_evidence",
-                 # структурная метка для renderer'а: часть понизил validator,
-                 # это НЕ технический отказ проверки (FC-05.1)
-                 "validator_suppressed": True}
-        if not fixed.get("gap_note"):
-            fixed["gap_note"] = stale_note
-        return fixed
-
+    correction_map: dict[str, dict] = {}
+    raw = corrections
+    if isinstance(raw, list):
+        for item in raw:
+            if isinstance(item, dict):
+                pid = str(item.get("part_id") or item.get("claim_id") or "")
+                if pid:
+                    correction_map[pid] = dict(item)
+    elif isinstance(raw, dict):
+        if "part_id" in raw or "claim_id" in raw:
+            pid = str(raw.get("part_id") or raw.get("claim_id") or "")
+            if pid:
+                correction_map[pid] = dict(raw)
+        else:
+            for k, v in raw.items():
+                if isinstance(v, dict):
+                    correction_map[str(k)] = dict(v)
+                elif isinstance(v, str) and v in FACTUAL_VERDICTS:
+                    correction_map[str(k)] = {"factual_verdict": v}
     result: list[dict] = []
     for part in parts or ():
         if not isinstance(part, dict):
             result.append(part)
             continue
-        value = part.get("factual_verdict")
-        contradicts = (
-            (top == "insufficient_evidence"
-             and value in ("supported", "mixed"))
-            or (top == "supported" and value in ("refuted", "mixed"))
-            or (top == "refuted" and value in ("supported", "mixed")))
-        result.append(_demote(part) if contradicts else part)
-    if top == "insufficient_evidence" and result and all(
-            isinstance(p, dict) and p.get("factual_verdict") == "refuted"
-            for p in result):
-        result = [_demote(p) for p in result]
+        pid = str(part.get("part_id") or part.get("claim_id") or "")
+        corr = correction_map.get(pid)
+        if corr is None:
+            result.append(part)
+            continue
+        verdict = str(corr.get("factual_verdict")
+                      or corr.get("verdict") or "").strip()
+        if verdict not in FACTUAL_VERDICTS:
+            result.append(part)
+            continue
+        fixed = {**part, "factual_verdict": verdict,
+                 "validator_verdict": verdict}
+        # Validator explanation stays internal; user copy gets no internal
+        # validator note.
+        result.append(fixed)
     return tuple(result)
 
 
 def apply_validator(verdict: TemporalVerdict, payload: object,
                     envelope: TemporalClaimEnvelope,
                     ) -> tuple[TemporalVerdict, bool]:
-    """Validator-стадия (spec D11/TH-2, F-2 rework R1): результат
-    перепроверки evidence↔claim применяется К verдикту только через
-    серверный guard — тот же `verdict_from_payload` (enum-валидация +
-    misleading_reuse-guard), что и у аналитика (TH-2 не обходится через
-    corrected-поля). Согласие/мусор/невалидные corrected → вердикт
-    аналитика остаётся (без ложной деградации).
-    Возврат: (verdict', corrected_applied)."""
+    """Validator-стадия (spec D11/TH-2): corrected-решение применяется
+    серверным guard-ом; согласие/мусор/невалидные corrected → вердикт
+    аналитика остаётся. Per-part выводы сохраняются (validator может дать
+    явные corrected parts; иначе части не переписываются)."""
     if not isinstance(payload, dict):
         return verdict, False
     agree = payload.get("agree")
@@ -945,15 +958,14 @@ def apply_validator(verdict: TemporalVerdict, payload: object,
         return verdict, False
     cf = payload.get("corrected_factual_verdict")
     ct = payload.get("corrected_temporal_status")
-    if cf not in FACTUAL_VERDICTS and ct not in TEMPORAL_STATUSES:
-        # disagree без валидных corrected — вердикт аналитика стоит
-        # (сервер не понижает вердикт из-за мусорного ответа).
+    corrections = payload.get("corrected_parts") or payload.get("parts")
+    has_part_corr = isinstance(corrections, (list, dict)) and bool(corrections)
+    if cf not in FACTUAL_VERDICTS and ct not in TEMPORAL_STATUSES \
+            and not has_part_corr:
         return verdict, False
-    # FC-04.6/C1.9: corrected согласованно исправляет ОБЕ стороны —
-    # вердикт и разбор частей (иначе агрегат вернул бы старый статус).
     reconciled_parts = _reconcile_validator_parts(
         cf if cf in FACTUAL_VERDICTS else verdict.factual_verdict,
-        verdict.parts)
+        verdict.parts, corrections)
     merged = {
         "factual_verdict": cf if cf in FACTUAL_VERDICTS
         else verdict.factual_verdict,
@@ -964,14 +976,17 @@ def apply_validator(verdict: TemporalVerdict, payload: object,
         "parts": list(reconciled_parts),
         "evidence_refs": list(verdict.evidence_refs),
         "reason": verdict.reason,
-        # ASAP-FC-VOICE-01 / A §4: смысловые поля аналитика переживают
-        # перепроверку validator'ом (иначе коррекция вердикта стирала бы
-        # разбор, который к вердикту отношения не меняет).
         "inference_gap": verdict.inference_gap,
         "counterpoint": verdict.counterpoint,
     }
-    return verdict_from_payload(merged, envelope,
-                                fallback_reason=verdict.reason), True
+    updated = verdict_from_payload(merged, envelope,
+                                   fallback_reason=verdict.reason)
+    if cf in FACTUAL_VERDICTS:
+        updated = dataclasses.replace(
+            updated, factual_verdict=cf, validator_corrected_top=cf)
+    if ct in TEMPORAL_STATUSES:
+        updated = dataclasses.replace(updated, temporal_status=ct)
+    return updated, True
 
 
 def _default_evaluated_period(envelope: TemporalClaimEnvelope) -> dict:
@@ -1223,6 +1238,23 @@ TEMPORAL_ANALYST_SYSTEM = (
     "(15) evidence_quotes части — дословные фразы ИЗ выдержек, на которые "
     "опирается supported/refuted часть, в формате {\"ev-N\": \"фраза\"}: "
     "не пересказ и не цитата из другой выдержки.\n"
+    " (16) Различай дату сообщения, дату пересылки/перепоста, дату публикации "
+    "источника и дату события; относительные слова «сегодня/вчера» относятся к "
+    "дате сообщения/публикации из temporal_context/chat_context, а не к дате "
+    "исторического события или источника. Если перепост/подпись выдаёт старое "
+    "событие за текущее — оцени это отдельно от самого исторического факта.\n"
+    " (17) chat_context — локальная переписка, а не внешнее доказательство: "
+    "используй её для того, кто что сказал/пересказал/написал, точных слов, "
+    "отрицания и модальности (возможность ≠ факт). Не превращай реплики или "
+    "просьбы проверить/посчитать в отдельные проверяемые утверждения, если "
+    "они не входят в предмет; сохраняй автора и различай пересказ и оригинал.\n"
+    " (18) При расхождении смысла источника и тезиса (подмена классификации "
+    "членством, совпадение года при другом лице/событии, пересказ вместо "
+    "цитаты) не подтверждай тезис совпадением второстепенных слов; для "
+    "многочастного тезиса давай verdict КАЖДОЙ части по существу.\n"
+    " (19) Перепечатки/копии одного пресс-релиза или сообщения — одна цепочка "
+    "происхождения, а не независимые подтверждения; указывай это в uncertainty "
+    "и в разборе частей.\n"
     # §8 (FC-08): директива дополняет правила, не заменяя их; ровно один
     # носитель (см. комментарий у ANALYST_DIRECTIVE).
     "\n" + ANALYST_DIRECTIVE
@@ -1251,24 +1283,31 @@ TEMPORAL_VALIDATOR_SYSTEM = (
     '{"agree": true|false, "corrected_factual_verdict": '
     '"supported|refuted|mixed|insufficient_evidence|null", '
     '"corrected_temporal_status": "current|outdated|old_but_valid|'
-    'misleading_reuse|unknown|null", "note": "<короткое пояснение>"}\n'
-    "Правила: (1) выдержки не подтверждают утверждение ЦЕЛИКОМ → "
-    "corrected_factual_verdict=insufficient_evidence; mixed ставь ТОЛЬКО "
-    "когда подтверждение одной значимой части и независимое "
-    "опровержение/квалификация другой видны в выдержках; один "
-    "подтверждённый/опровергнутый элемент при непроверенных остальных — "
-    "не mixed; (2) возраст "
-    "публикации сам по себе не опровергает утверждение: старое, но верное "
-    "— old_but_valid; (3) misleading_reuse — только если утверждение "
-    "подаётся как свежее; (4) не выдумывай даты и факты, недостаток "
-    "данных — insufficient_evidence/unknown; (5) если черновой вердикт "
-    "согласуется с выдержками — agree=true и corrected поля null; "
-    "(6) ассоциация/корреляция в выдержках не доказывает причинный тезис — "
-    "для причинной части без прямого исследования ставь "
-    "insufficient_evidence. Твоя corrected-оценка применяется сервером "
-    "согласованно с разбором частей: положительные части без прямого "
-    "подтверждения понижаются вместе с ней, старые статусы обратно не "
-    "возвращаются."
+    'misleading_reuse|unknown|null", '
+    '"corrected_parts": [{"part_id": "p1", '
+    '"factual_verdict": "supported|refuted|mixed|insufficient_evidence", '
+    '"reason": "<краткое основание>"}], '
+    '"note": "<короткое пояснение>"}\n'
+    "Правила: (1) проверяй КАЖДУЮ часть по выдержкам и возвращай "
+    "corrected_parts только для частей, чей вывод реально не подтверждён/"
+    "опровергнут; непонижённые части сохраняют свой вывод. Если все части "
+    "подтверждены/опровергнуты или согласуются с черновиком — agree=true и "
+    "corrected поля null/null/[]; (2) mixed ставь только когда подтверждение "
+    "одной значимой части и независимое опровержение/квалификация другой "
+    "видны в выдержках; один подтверждённый элемент при непроверенных "
+    "остальных — не mixed; (3) возраст публикации сам по себе не опровергает "
+    "утверждение: старое, но верное — old_but_valid; (4) misleading_reuse — "
+    "только если утверждение подаётся как свежее; (5) не выдумывай даты и "
+    "факты, недостаток данных — insufficient_evidence/unknown; (6) "
+    "ассоциация/корреляция не доказывает причинный тезис — для причинной "
+    "части без прямого исследования ставь insufficient_evidence; (7) "
+    "сохраняй исходный смысл частей и их evidence_refs; не понижай "
+    "подтверждённую часть только потому, что другая часть не подтверждена; "
+    "(8) chat_context — локальные данные переписки: используй для авторства, "
+    "точных слов, отрицания/возможности и пересказа, но не как внешнее "
+    "доказательство публичных фактов; (9) различай дату сообщения/перепоста, "
+    "дату публикации источника и дату события; не подменяй историческую дату "
+    "текущей."
 )
 
 _URL_RE = re.compile(r"https?://[^\s)\]>\"']+")

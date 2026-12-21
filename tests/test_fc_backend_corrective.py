@@ -346,13 +346,14 @@ def test_fc04_validator_downgrade_not_reescalated():
     assert corrected.factual_verdict == "insufficient_evidence"
     part_statuses = {p.get("part_id"): p.get("factual_verdict")
                      for p in corrected.parts}
-    # supported-часть понижена вместе с вердиктом (старый статус не живёт);
-    # опровержение согласуется с недостаточностью целого и сохраняется
-    assert part_statuses["p1"] == "insufficient_evidence"
-    assert "supported" not in set(part_statuses.values())
+    # Per-part conclusions/evidence are preserved even when the validator
+    # corrects the top verdict; no internal note is injected into user copy.
+    assert part_statuses["p1"] == "supported"
+    assert part_statuses["p2"] == "refuted"
     p1 = next(p for p in corrected.parts if p.get("part_id") == "p1")
-    assert p1.get("validator_suppressed") is True
-    assert p1.get("evidence_refs") == ["ev-1"]    # provenance не стёрт
+    assert p1.get("evidence_refs") == ["ev-1"]
+    assert not p1.get("validator_suppressed")
+    assert "validator" not in str(p1.get("gap_note") or "")
 
 
 def test_fc04_parts_and_global_consistent():
