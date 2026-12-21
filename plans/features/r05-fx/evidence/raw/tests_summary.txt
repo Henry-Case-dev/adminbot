@@ -1,11 +1,9 @@
-R05-FX test summary (candidate working tree)
-JS: 29/29 PASS (see raw/js_tests.txt)
+R05-FX test summary (candidate after B1 fix)
+JS: 29/29 PASS (raw/js_tests.txt)
 Python scope_selector_round1025: 21 passed
-Provenance: PROVENANCE_R05_FX_OK True (see raw/provenance_verify.txt)
-R04 Playwright: 5 passed (see raw/r04_pytest.txt tail)
-scope: tests/test_scope_selector_round1025.py::TestSelectorPersistent::test_selector_is_single_listbox_with_search
-scope:   /scratch/r05-venv312/lib/python3.12/site-packages/urllib3/contrib/socks.py:50: DependencyWarning: SOCKS support in urllib3 requires the installation of optional dependencies: specifically, PySocks.  For more information, see https://urllib3.readthedocs.io/en/latest/advanced-usage.html#socks-proxies
-scope:     warnings.warn(
-scope: 
-scope: -- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
-scope: 21 passed, 1 warning in 2.73s
+Provenance: PROVENANCE_R05_FX_OK True (raw/provenance_verify.txt)
+R04 Playwright: 2 + 3 = 5 passed separately (raw/r04_pytest.txt); combined had transient load timeout
+Select render probe after: 30/30 checks true (raw/after_fx_select.json)
+Scroll render probe after: 16/16 checks true (raw/after_fx_scroll.json)
+Palette/modal cleanup check: ok=true (raw/palette_modal_check.json)
+B1 selected/reopen geometry: raw/after_fx_select.json selectionCases

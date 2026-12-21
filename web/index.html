@@ -320,7 +320,8 @@
             <div v-if="scopeOpen" id="scope-panel"
                  class="scope-panel card-solid glass-overlay" role="listbox"
                  aria-label="Выбор контекста" :style="scopePanelStyle"
-                 :data-scope-active-key="activeChatId == null ? 'global' : String(activeChatId)">
+                 :data-scope-active-key="activeChatId == null ? 'global' : String(activeChatId)"
+                 :data-scope-focus-key="scopeOptions[scopeFocus] ? scopeOptions[scopeFocus].key : ''">
               <!-- F3 (§5, reviewer Low): поиск в селекторе доступен ВСЕГДА,
                    а не только при >8 опциях (единый способ найти чат/ЛС). -->
               <input class="field text-xs mb-1"

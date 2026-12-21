@@ -979,6 +979,9 @@
       if (eff.panel && eff.onPanelPointerLeave) {
         try { eff.panel.removeEventListener('pointerleave', eff.onPanelPointerLeave); } catch (e3c) {}
       }
+      if (eff.panel && eff.onPanelKeyDown) {
+        try { eff.panel.removeEventListener('keydown', eff.onPanelKeyDown); } catch (e3k) {}
+      }
       if (eff.onAnyScroll) {
         try { document.removeEventListener('scroll', eff.onAnyScroll, true); } catch (e3d) {}
         try { window.removeEventListener('scroll', eff.onAnyScroll); } catch (e3e) {}
@@ -1023,6 +1026,9 @@
         }
         if (eff.onPanelPointerLeave) {
           try { eff.panel.removeEventListener('pointerleave', eff.onPanelPointerLeave); } catch (e3c) {}
+        }
+        if (eff.onPanelKeyDown) {
+          try { eff.panel.removeEventListener('keydown', eff.onPanelKeyDown); } catch (e3k) {}
         }
       }
       eff.panel = null;
@@ -1078,8 +1084,17 @@
           scheduleScopeSync(eff);
         }
       };
+      eff.onPanelKeyDown = function (ev) {
+        var k = ev && ev.key;
+        if ((k === 'ArrowDown' || k === 'ArrowUp' || k === 'Home' ||
+             k === 'End' || k === 'Enter') && eff.activeHoverKey != null) {
+          eff.activeHoverKey = null;
+          scheduleScopeSync(eff);
+        }
+      };
       try { panel.addEventListener('pointermove', eff.onPanelPointerMove, { passive: true }); } catch (ePm) {}
       try { panel.addEventListener('pointerleave', eff.onPanelPointerLeave, { passive: true }); } catch (ePl) {}
+      try { panel.addEventListener('keydown', eff.onPanelKeyDown, { passive: true }); } catch (eKd) {}
       if (typeof MutationObserver === 'function') {
         eff.mo = new MutationObserver(function () { scheduleScopeSync(eff); });
         try {
@@ -1201,6 +1216,7 @@
       var rect = panel.getBoundingClientRect();
       if (!(rect.width > 1 && rect.height > 1)) return null;
       var activeKey = panel.getAttribute('data-scope-active-key');
+      var focusKey = panel.getAttribute('data-scope-focus-key');
       if (activeKey == null) {
         var wrap = null;
         try { wrap = panel.closest ? panel.closest('.scope-wrap') : null; } catch (e0) {}
@@ -1241,6 +1257,7 @@
       return {
         rect: rect, rows: rows,
         activeKey: activeKey == null ? null : String(activeKey),
+        focusKey: focusKey == null ? null : String(focusKey),
         borderL: bL, borderT: bT, clientW: cW, clientH: cH,
         visibleRect: {
           left: rect.left + bL, top: rect.top + bT,
@@ -1343,13 +1360,43 @@
     function scopeActiveRow(snap, hoverKey) {
       var rows = snap.rows || [];
       var i;
+      function rowByKey(k) {
+        if (k == null) return null;
+        var key = String(k);
+        for (var j = 0; j < rows.length; j++) {
+          if (rows[j].value === key) return rows[j];
+        }
+        return null;
+      }
+      // Explicit pointer hover is the current interaction target.
       if (hoverKey != null) {
+        var hovered = rowByKey(hoverKey);
+        if (hovered) return hovered;
+      }
+      // Selected/aria-selected row resolved by stable key first. The initial
+      // keyboard focus on open equals the selected option, so a stale index 0
+      // .active class on the global row can never steal the selected chat.
+      var selected = null;
+      var byActiveKey = rowByKey(snap.activeKey);
+      if (byActiveKey && byActiveKey.el &&
+          byActiveKey.el.getAttribute('aria-selected') === 'true') {
+        selected = byActiveKey;
+      }
+      if (!selected) {
         for (i = 0; i < rows.length; i++) {
-          if (rows[i].value === hoverKey) return rows[i];
+          if (rows[i].el && rows[i].el.getAttribute('aria-selected') === 'true') {
+            selected = rows[i];
+            break;
+          }
         }
       }
-      // Keyboard scopeFocus adds .active to the focused row in addition to
-      // the selected row; follow the focused non-selected row first.
+      // Explicit keyboard focus (data-scope-focus-key differs from selected)
+      // moves particles to the focused row while preserving selection.
+      var focused = rowByKey(snap.focusKey);
+      if (focused && selected && focused.value !== selected.value) return focused;
+      if (selected) return selected;
+      if (focused) return focused;
+      // Fallbacks for older markup without focus/selected attributes.
       for (i = 0; i < rows.length; i++) {
         try {
           if (rows[i].el && rows[i].el.classList &&
@@ -1358,19 +1405,12 @@
         } catch (eA1) {}
       }
       for (i = 0; i < rows.length; i++) {
-        if (rows[i].el && rows[i].el.getAttribute('aria-selected') === 'true') return rows[i];
-      }
-      for (i = 0; i < rows.length; i++) {
         try {
           if (rows[i].el && rows[i].el.classList &&
               rows[i].el.classList.contains('active')) return rows[i];
         } catch (eA) {}
       }
-      if (snap.activeKey != null) {
-        for (i = 0; i < rows.length; i++) {
-          if (rows[i].value === snap.activeKey) return rows[i];
-        }
-      }
+      if (byActiveKey) return byActiveKey;
       return rows.length ? rows[0] : null;
     }
 
@@ -1418,6 +1458,10 @@
       copyScopePopupStyle(eff, panel);
       var activeRow = scopeActiveRow(snap, eff.activeHoverKey);
       var activeRowKey = activeRow ? activeRow.value : null;
+      try {
+        eff.root.setAttribute('data-scope-active-key',
+          activeRowKey == null ? '' : String(activeRowKey));
+      } catch (eAk) {}
       var focusRect = scopeRowFocusRect(snap, activeRow);
       var focusSig = focusRect
         ? [focusRect.x.toFixed(1), focusRect.y.toFixed(1),

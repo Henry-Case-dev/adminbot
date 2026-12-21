@@ -21478,6 +21478,9 @@
       },
       // ── MR-COMPLETE-03: arbitrary connection CRUD ──────────────────────
       openConnectionEditor: function (conn, ev) {
+        // Programmatic modal opening while scope is open must not leave the
+        // scope list/portal underneath the dialog.
+        if (this.scopeOpen) { this.scopeOpen = false; this.scopeFocus = -1; }
         var back = null;
         try {
           if (ev && ev.currentTarget
@@ -26567,6 +26570,9 @@
       // через `?focus=<токен>` — общий deep-link контракт для меню/карточек.
       // ═══════════════════════════════════════════════════════════════════
       openPalette: function (seed, invoker) {
+        // Never leave the scope list or its passive portal stacked under the
+        // command palette (e.g. keyboard Ctrl+K opens palette without pointer).
+        if (this.scopeOpen) this.closeScope();
         this.paletteOpen = true;
         this.paletteQuery = (typeof seed === 'string') ? seed : '';
         this.paletteCursorId = '';
@@ -35820,7 +35826,15 @@
         this.scopeOpen = !this.scopeOpen;
         if (this.scopeOpen) {
           this.scopeSearch = '';
-          this.scopeFocus = 0;
+          // Start keyboard focus on the actually selected scope, not on the
+          // first/global row: the selected chat must remain the active row on
+          // reopen and must not surrender .active styling to index 0.
+          var opts = this.scopeOptions || [];
+          var selIdx = -1;
+          for (var oi = 0; oi < opts.length; oi++) {
+            if (this.isScopeSelected(opts[oi])) { selIdx = oi; break; }
+          }
+          this.scopeFocus = selIdx >= 0 ? selIdx : 0;
           // ASAP 7 F5 (P7-C-6): re-fetch списка чатов при открытии селектора
           // — новый чат появляется без переоткрытия MiniApp; stale saved-id
           // чистится внутри loadAccessCtx (контракт C8 сохранён).
@@ -35952,9 +35966,18 @@
       // M2: стрелки/Enter по listbox (фокус-менеджмент).
       scopeMove: function (delta) {
         if (!this.scopeOpen) { this.toggleScope(); return; }
-        var n = this.scopeOptions.length;
+        var opts = this.scopeOptions || [];
+        var n = opts.length;
         if (!n) return;
-        this.scopeFocus = (this.scopeFocus + delta + n) % n;
+        var cur = this.scopeFocus;
+        if (!(cur >= 0 && cur < n)) {
+          cur = -1;
+          for (var i = 0; i < n; i++) {
+            if (this.isScopeSelected(opts[i])) { cur = i; break; }
+          }
+        }
+        if (cur < 0) this.scopeFocus = delta > 0 ? 0 : n - 1;
+        else this.scopeFocus = (cur + delta + n) % n;
       },
       scopePickFocused: function () {
         if (this.scopeOpen && this.scopeFocus >= 0) {

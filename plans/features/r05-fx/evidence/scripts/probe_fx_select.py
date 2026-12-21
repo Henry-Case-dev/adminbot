@@ -6,7 +6,7 @@ hover/selection following, scroll/resize/filter/keyboard/cleanup and Android
 sheet behavior. Use --root to compare base worktree vs candidate.
 """
 from __future__ import annotations
-import argparse, base64, json, pathlib, socket, subprocess, sys, time, urllib.request
+import argparse, base64, json, pathlib, socket, subprocess, sys, time, traceback, urllib.request
 from datetime import datetime, timezone
 from playwright.sync_api import sync_playwright
 
@@ -51,6 +51,7 @@ MEASURE_JS = r"""(opts) => {
   let maxRowDiff = 0;
   let maxTitleDiff = 0;
   let decRows = [];
+  let hoveredKey = null;
   if (eff) decRows = [...eff.querySelectorAll('.cui-ps-option')];
   if (panel) {
     const real = [...panel.querySelectorAll('.scope-option')];
@@ -66,10 +67,14 @@ MEASURE_JS = r"""(opts) => {
       const tcs = title ? getComputedStyle(title) : null;
       const scs = sub ? getComputedStyle(sub) : null;
       const inVp = r.bottom > 0 && r.top < innerHeight && r.right > 0 && r.left < innerWidth;
+      let isHover = false;
+      try { isHover = o.matches(':hover'); } catch (eHov) {}
+      if (isHover) hoveredKey = key;
       const row = {
         key: key, text: (title && title.textContent || '').trim().slice(0, 90),
         selected: o.getAttribute('aria-selected') === 'true',
         activeClass: o.classList && o.classList.contains('active'),
+        hovered: isHover,
         rect: rect(o), titleRect: rect(title),
         titleFill: tcs ? tcs.webkitTextFillColor : null,
         titleColor: tcs ? tcs.color : null,
@@ -80,13 +85,13 @@ MEASURE_JS = r"""(opts) => {
         badgeVisible: !!(badge && badge.getBoundingClientRect().width > 1),
         inViewport: inVp,
       };
-      // Match decorative row by stable key (or index fallback).
       const dec = decRows.find(d => d.getAttribute('data-scope-key') === key) || decRows[i];
       if (dec) {
         const dr = dec.getBoundingClientRect();
         const dt = dec.querySelector('.cui-ps-text');
         const dtr = dt ? dt.getBoundingClientRect() : dr;
         row.decRect = rect(dec);
+        row.decKey = dec.getAttribute('data-scope-key');
         row.decTitleRect = rect(dt);
         row.rowDiff = Math.max(Math.abs(dr.left - r.left), Math.abs(dr.top - r.top),
           Math.abs(dr.width - r.width), Math.abs(dr.height - r.height));
@@ -104,6 +109,21 @@ MEASURE_JS = r"""(opts) => {
     const el = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
     return el ? (el.tagName + '.' + String(el.className || '').split(' ').slice(0, 2).join('.')) : null;
   };
+  const selectedRow = rows.find(r => r.selected) || null;
+  const focusKey = panel ? panel.getAttribute('data-scope-focus-key') : null;
+  const focusedRow = focusKey ? rows.find(r => r.key === focusKey) || null : null;
+  let domActiveRow = null;
+  if (hoveredKey != null) domActiveRow = rows.find(r => r.key === hoveredKey) || null;
+  if (!domActiveRow && focusedRow && selectedRow && focusedRow.key !== selectedRow.key) domActiveRow = focusedRow;
+  if (!domActiveRow) domActiveRow = selectedRow;
+  if (!domActiveRow) domActiveRow = focusedRow;
+  if (!domActiveRow) domActiveRow = rows.find(r => r.activeClass && !r.selected) || null;
+  if (!domActiveRow) domActiveRow = rows.find(r => r.activeClass) || null;
+  if (!domActiveRow) domActiveRow = rows[0] || null;
+  const domActiveKey = domActiveRow ? domActiveRow.key : null;
+  const expectKey = opts.expectKey != null ? String(opts.expectKey)
+    : (opts.hoverKey != null ? String(opts.hoverKey) : domActiveKey);
+  const targetRow = expectKey != null ? rows.find(r => r.key === expectKey) || null : null;
   let pixels = null;
   if (cv && cv.width && cv.height && getComputedStyle(cv).display !== 'none') {
     try {
@@ -114,22 +134,14 @@ MEASURE_JS = r"""(opts) => {
       const d = x.getImageData(0, 0, c.width, c.height).data;
       const cr = cv.getBoundingClientRect();
       const sx = cr.width / c.width, sy = cr.height / c.height;
+      const panelRect = panel ? panel.getBoundingClientRect() : null;
+      const tr = targetRow ? targetRow.rect : null;
+      const tLeft = tr ? tr[0] : 0, tTop = tr ? tr[1] : 0;
+      const tRight = tr ? tr[0] + tr[2] : 0, tBottom = tr ? tr[1] + tr[3] : 0;
       let n = 0, minx = c.width, miny = c.height, maxx = -1, maxy = -1;
-      let lowerHalf = 0, panelRect = panel ? panel.getBoundingClientRect() : null;
-      const midY = panelRect ? (r) => ((panelRect.top + panelRect.height / 2) - cr.top) / Math.max(1, cr.height) * c.height : () => c.height / 2;
-      const mid = midY();
-      let selectedRow = null;
-      if (panel) selectedRow = rows.find(r => r.selected) || rows[0] || null;
-      let inActiveBand = 0, outsideRow = 0;
-      let rowBox = null;
-      if (selectedRow) {
-        const rr = panel.querySelector('.scope-option[data-scope-key="' + String(selectedRow.key).replace(/"/g, '\\"') + '"]');
-        if (opts.hoverKey != null) {
-          const ho = panel.querySelector('.scope-option[data-scope-key="' + String(opts.hoverKey).replace(/"/g, '\\"') + '"]');
-          if (ho) rowBox = ho.getBoundingClientRect();
-        }
-        if (!rowBox && rr) rowBox = rr.getBoundingClientRect();
-      }
+      let overlapTargetPx = 0, outsideTargetPx = 0, outsidePanelPx = 0;
+      let lowerHalf = 0;
+      const mid = c.height / 2;
       for (let y = 0; y < c.height; y++) {
         for (let xx = 0; xx < c.width; xx++) {
           const a = d[(y * c.width + xx) * 4 + 3];
@@ -138,24 +150,50 @@ MEASURE_JS = r"""(opts) => {
             if (xx < minx) minx = xx; if (xx > maxx) maxx = xx;
             if (y < miny) miny = y; if (y > maxy) maxy = y;
             if (y >= mid) lowerHalf++;
-            if (rowBox) {
-              const cssX = cr.left + xx * sx, cssY = cr.top + y * sy;
-              const mg = 34;
-              if (cssX >= rowBox.left - mg && cssX <= rowBox.right + mg &&
-                  cssY >= rowBox.top - mg && cssY <= rowBox.bottom + mg) inActiveBand++;
-              else outsideRow++;
+            const cssX = cr.left + xx * sx, cssY = cr.top + y * sy;
+            if (panelRect && (cssX < panelRect.left - 2 || cssX > panelRect.right + 2 ||
+                cssY < panelRect.top - 2 || cssY > panelRect.bottom + 2)) outsidePanelPx++;
+            if (targetRow) {
+              // Strict row bounds: no artificial 34px margin. Particles may
+              // drift a few px outside during the pulse, but the target match
+              // is also verified by the nearest-row and bottom-edge metrics.
+              if (cssX >= tLeft && cssX <= tRight && cssY >= tTop && cssY <= tBottom) overlapTargetPx++;
+              else outsideTargetPx++;
             }
           }
         }
       }
+      const bbox = n ? [+(cr.left + minx * sx).toFixed(2), +(cr.top + miny * sy).toFixed(2),
+        +(cr.left + (maxx + 1) * sx).toFixed(2), +(cr.top + (maxy + 1) * sy).toFixed(2)] : null;
+      const bboxCenterY = bbox ? +((bbox[1] + bbox[3]) / 2).toFixed(2) : null;
+      const bboxCenterX = bbox ? +((bbox[0] + bbox[2]) / 2).toFixed(2) : null;
+      let nearestRowKey = null, nearestRowGap = null;
+      if (bboxCenterY != null && rows.length) {
+        for (const r of rows) {
+          if (!r.rect || r.rect[3] <= 0) continue;
+          const rb = r.rect[1] + r.rect[3];
+          const gap = Math.abs(bboxCenterY - rb);
+          if (nearestRowGap == null || gap < nearestRowGap) {
+            nearestRowGap = gap; nearestRowKey = r.key;
+          }
+        }
+      }
+      const targetBottom = tr ? tBottom : null;
       pixels = {
         sampled: c.width * c.height, count: n,
-        bboxCss: n ? [+(cr.left + minx * sx).toFixed(2), +(cr.top + miny * sy).toFixed(2),
-          +(cr.left + (maxx + 1) * sx).toFixed(2), +(cr.top + (maxy + 1) * sy).toFixed(2)] : null,
-        lowerHalf, inActiveBand, outsideRow,
-        activeRowKey: rowBox ? (opts.hoverKey != null ? opts.hoverKey : (selectedRow && selectedRow.key)) : null,
-        activeRowRect: rowBox ? [+rowBox.left.toFixed(2), +rowBox.top.toFixed(2),
-          +(rowBox.left + rowBox.width).toFixed(2), +(rowBox.top + rowBox.height).toFixed(2)] : null,
+        bboxCss: bbox, bbox: bbox,
+        bboxCenterX: bboxCenterX, bboxCenterY: bboxCenterY,
+        lowerHalf, overlapTargetPx: overlapTargetPx,
+        outsideTargetPx: outsideTargetPx, outsidePanelPx: outsidePanelPx,
+        targetKey: expectKey,
+        targetRowRect: targetRow ? [tr[0], tr[1], tr[0] + tr[2], tr[1] + tr[3]] : null,
+        targetRowHeight: targetRow ? tr[3] : null,
+        targetBottomGapPx: (bboxCenterY != null && targetBottom != null)
+          ? +Math.abs(bboxCenterY - targetBottom).toFixed(2) : null,
+        nearestRowKey: nearestRowKey,
+        nearestRowGapPx: nearestRowGap != null ? +nearestRowGap.toFixed(2) : null,
+        activeRowKey: expectKey,
+        activeRowRect: targetRow ? [tr[0], tr[1], tr[0] + tr[2], tr[1] + tr[3]] : null,
       };
     } catch (e) { pixels = { error: String(e) }; }
   }
@@ -170,6 +208,15 @@ MEASURE_JS = r"""(opts) => {
     panelScroll: panel ? [panel.scrollTop, panel.scrollHeight, panel.clientHeight] : null,
     panelPlacement: panel ? panel.getAttribute('data-placement') : null,
     effect: er, effectStyle: vis(eff), panelEffectDiff,
+    effectActiveKey: eff ? eff.getAttribute('data-scope-active-key') : null,
+    focusKey: focusKey, hoveredKey: hoveredKey,
+    selectedKey: selectedRow ? selectedRow.key : null,
+    selectedRect: selectedRow ? selectedRow.rect : null,
+    selectedKeys: rows.filter(r => r.selected).map(r => r.key),
+    activeClassKeys: rows.filter(r => r.activeClass).map(r => r.key),
+    unselectedActiveKeys: rows.filter(r => r.activeClass && !r.selected).map(r => r.key),
+    domActiveKey: domActiveKey,
+    domActiveRect: domActiveRow ? domActiveRow.rect : null,
     hostTag: host ? host.tagName : null, hostStyle: vis(host),
     popupStyle: vis(pop), popupRect: rect(pop),
     canvas: rect(cv), canvasDisplay: cv ? getComputedStyle(cv).display : null,
@@ -182,11 +229,15 @@ MEASURE_JS = r"""(opts) => {
     scrollMasks: document.querySelectorAll('[data-nc-scroll-mask]').length,
     rowsCount: rows.length, rows,
     maxRowDiff: +maxRowDiff.toFixed(2), maxTitleDiff: +maxTitleDiff.toFixed(2),
+    decKeys: decRows.map(d => d.getAttribute('data-scope-key')).filter(k => k != null),
+    keySetsEqual: JSON.stringify([...new Set(decRows.map(d => d.getAttribute('data-scope-key')).filter(k => k != null))].sort()) ===
+      JSON.stringify([...new Set(rows.map(r => r.key))].sort()),
+    emptyVisible: !!(panel && rows.length === 0 && /Ничего не найдено/.test(panel.textContent || '')),
     input: panel ? { rect: rect(input), value: input ? input.value : null,
       focused: document.activeElement === input } : null,
     inputTopAt: hit(inpR),
     focus: document.activeElement ? document.activeElement.tagName + '.' + String(document.activeElement.className || '').slice(0, 30) : null,
-    activeVue: (() => { const vm = window.__adminbotVm || (window.__adminbotApp && window.__adminbotApp.__vue__) || null; return vm ? { chatId: vm.activeChatId == null ? null : String(vm.activeChatId), scopeOpen: !!vm.scopeOpen, scopeSearch: vm.scopeSearch } : null; })(),
+    activeVue: (() => { const vm = window.__adminbotVm || (window.__adminbotApp && window.__adminbotApp.__vue__) || null; return vm ? { chatId: vm.activeChatId == null ? null : String(vm.activeChatId), scopeOpen: !!vm.scopeOpen, scopeSearch: vm.scopeSearch, scopeFocus: vm.scopeFocus } : null; })(),
   };
 }"""
 
@@ -253,12 +304,14 @@ def post_json(base, path, body):
     with urllib.request.urlopen(req, timeout=10) as r:
         return json.loads(r.read().decode() or '{}')
 
-def boot(page, base, route='#/ai', flags=None):
+_BOOT_SEQ = [0]
+def boot(page, base, route='#/ai', flags=None, role='global'):
+    _BOOT_SEQ[0] += 1
     post_json(base, '/__test/reset', {})
     f = {'long_chats': True}
     if flags: f.update(flags)
     post_json(base, '/__test/fault', f)
-    page.goto(base + '/?fixture_role=global' + route, wait_until='domcontentloaded')
+    page.goto(base + '/?fixture_role=' + role + '&fxb=' + str(_BOOT_SEQ[0]) + route, wait_until='domcontentloaded')
     page.wait_for_function("() => document.body && document.body.classList.contains('app-ready')", timeout=30000)
     page.wait_for_timeout(700)
 
@@ -449,7 +502,7 @@ def run_label(root: pathlib.Path, label: str, port: int):
                     # keyboard ArrowDown from search -> focus remains + active row follows focus
                     # Park the pointer outside the panel first so a stale hover
                     # row cannot mask the keyboard-focused row.
-                    page.mouse.move(120, 500)
+                    page.mouse.move(2, 2)
                     page.wait_for_timeout(80)
                     page.evaluate("""() => { const p=document.querySelector('#scope-panel'); if (p) p.scrollTop = 0; }""")
                     page.wait_for_timeout(100)
@@ -470,7 +523,7 @@ def run_label(root: pathlib.Path, label: str, port: int):
                         pass
                     flow['after_escape'] = page.evaluate("""() => ({panel:!!document.querySelector('#scope-panel'), roots:document.querySelectorAll('.nc-scope-select-effect').length, canvases:document.querySelectorAll('.cui-ps-canvas').length, focus:document.activeElement?document.activeElement.className:null})""")
                     open_scope(page); page.wait_for_timeout(160)
-                    page.mouse.click(120, 500)
+                    page.mouse.click(2, 2)
                     try:
                         page.wait_for_function("() => !document.querySelector('#scope-panel') && !document.querySelector('.nc-scope-select-effect')", timeout=1200)
                     except Exception:
@@ -583,6 +636,181 @@ def run_label(root: pathlib.Path, label: str, port: int):
             close_scope(p4); ctx4.close()
             out['dpr2'] = {'open': m3, 'calm': m3c}
             out['zoom125'] = {'open': m4, 'calm': m4c}
+
+            # Deterministic selected/reopen/hover/keyboard/filter/empty/Android cases.
+            # Every particle check uses strict target-row overlap and nearest-row
+            # association derived from real DOM row bounds (no 34px margin, no
+            # self-fulfilling activeRowKey).
+            sel_cases = {}
+            def _brief(m):
+                pp = (m or {}).get('pixels') or {}
+                return {
+                    'selectedKey': (m or {}).get('selectedKey'),
+                    'selectedRect': (m or {}).get('selectedRect'),
+                    'activeClassKeys': (m or {}).get('activeClassKeys'),
+                    'unselectedActiveKeys': (m or {}).get('unselectedActiveKeys'),
+                    'focusKey': (m or {}).get('focusKey'),
+                    'hoveredKey': (m or {}).get('hoveredKey'),
+                    'domActiveKey': (m or {}).get('domActiveKey'),
+                    'domActiveRect': (m or {}).get('domActiveRect'),
+                    'effectActiveKey': (m or {}).get('effectActiveKey'),
+                    'rowsKeys': [r.get('key') for r in (m or {}).get('rows', [])],
+                    'keySetsEqual': (m or {}).get('keySetsEqual'),
+                    'rowsCount': (m or {}).get('rowsCount'),
+                    'emptyVisible': (m or {}).get('emptyVisible'),
+                    'panelBgAlpha': (m or {}).get('panelBgAlpha'),
+                    'panelEffectDiff': (m or {}).get('panelEffectDiff'),
+                    'maxRowDiff': (m or {}).get('maxRowDiff'),
+                    'maxTitleDiff': (m or {}).get('maxTitleDiff'),
+                    'canvasDisplay': (m or {}).get('canvasDisplay'),
+                    'roots': (m or {}).get('roots'),
+                    'placement': (m or {}).get('panelPlacement'),
+                    'pixels': pp,
+                    'vue': (m or {}).get('activeVue'),
+                }
+            def _pmatch(m, key, max_gap=10.0):
+                pp = (m or {}).get('pixels') or {}
+                try:
+                    return bool(
+                        (m or {}).get('effectActiveKey') == str(key) and
+                        pp.get('count', 0) > 0 and
+                        pp.get('overlapTargetPx', 0) > 0 and
+                        pp.get('nearestRowKey') == str(key) and
+                        pp.get('targetBottomGapPx') is not None and
+                        pp.get('targetBottomGapPx') <= max_gap and
+                        pp.get('outsidePanelPx', 0) == 0)
+                except Exception:
+                    return False
+            try:
+                # Desktop 1440 selected cases.
+                sctx = browser.new_context(viewport={'width': 1440, 'height': 900}, device_scale_factor=1)
+                sctx.add_init_script(INIT_HOOK)
+                sp = sctx.new_page(); serrs = []
+                sp.on('pageerror', lambda e: serrs.append(str(e)))
+                sp.on('console', lambda m: serrs.append('console:' + m.text[:160]) if m.type == 'error' else None)
+                boot(sp, base, '#/ai')
+                def _open_clean_select(page_obj, key, filt=None):
+                    close_scope(page_obj)
+                    open_scope(page_obj); wait_scope_ready(page_obj); wait_canvas_clear(page_obj, 4000)
+                    if filt:
+                        inp = page_obj.locator('#scope-panel input[type=search]')
+                        inp.fill(filt); page_obj.wait_for_timeout(180); wait_canvas_clear(page_obj, 4000)
+                    page_obj.locator(f'#scope-panel .scope-option[data-scope-key="{key}"]').click()
+                    page_obj.wait_for_timeout(480)
+                # 1) global select/reopen
+                _open_clean_select(sp, 'global')
+                sp.mouse.move(100, 500); sp.wait_for_timeout(60)
+                open_scope(sp); wait_scope_ready(sp); sp.wait_for_timeout(160)
+                mg = measure(sp, {'expectKey': 'global'})
+                sp.screenshot(path=str(EV / 'shots' / f'{label}_scope_reopen_global_1440.jpg'), type='jpeg', quality=78)
+                wait_canvas_clear(sp, 4000)
+                sel_cases['global_1440'] = _brief(mg)
+                # 2) Мастерская reopen + hover + leave + keyboard
+                _open_clean_select(sp, '-1001987654322')
+                sp.mouse.move(100, 500); sp.wait_for_timeout(60)
+                open_scope(sp); wait_scope_ready(sp); sp.wait_for_timeout(160)
+                mm = measure(sp, {'expectKey': '-1001987654322'})
+                sp.screenshot(path=str(EV / 'shots' / f'{label}_scope_reopen_master_1440.jpg'), type='jpeg', quality=78)
+                wait_canvas_clear(sp, 4000)
+                sel_cases['master_1440'] = _brief(mm)
+                # hover a different visible row while Master stays selected
+                hkey = '-1001987654321'
+                hb = sp.locator(f'#scope-panel .scope-option[data-scope-key="{hkey}"]').bounding_box()
+                if hb:
+                    sp.mouse.move(hb['x'] + hb['width'] * 0.5, hb['y'] + hb['height'] * 0.5)
+                    sp.wait_for_timeout(180)
+                mh = measure(sp, {'expectKey': hkey})
+                sel_cases['master_hover_1440'] = _brief(mh)
+                wait_canvas_clear(sp, 4000)
+                sp.mouse.move(100, 500); sp.wait_for_timeout(180)
+                mback = measure(sp, {'expectKey': '-1001987654322'})
+                sel_cases['master_leave_1440'] = _brief(mback)
+                wait_canvas_clear(sp, 4000)
+                # keyboard ArrowDown moves focus from selected to next row
+                sp.evaluate("""() => { const p=document.querySelector('#scope-panel'); if (p) p.scrollTop = 0; }""")
+                sp.wait_for_timeout(90)
+                sp.locator('#scope-panel input[type=search]').focus()
+                sp.keyboard.press('ArrowDown'); sp.wait_for_timeout(180)
+                kk = sp.evaluate("""() => { const p=document.querySelector('#scope-panel'); return p ? p.getAttribute('data-scope-focus-key') : null; }""")
+                mk = measure(sp, {'expectKey': kk})
+                sel_cases['master_keyboard_1440'] = _brief(mk)
+                sel_cases['master_keyboard_1440']['focusKeyExpected'] = kk
+                wait_canvas_clear(sp, 4000)
+                # 3) chat10 select via filter, reopen, then filter + selected particle
+                _open_clean_select(sp, '-1001987654410', filt='Рабочий чат 10')
+                sp.mouse.move(100, 500); sp.wait_for_timeout(60)
+                open_scope(sp); wait_scope_ready(sp); sp.wait_for_timeout(160)
+                mc = measure(sp, {'expectKey': '-1001987654410'})
+                sp.screenshot(path=str(EV / 'shots' / f'{label}_scope_reopen_chat10_1440.jpg'), type='jpeg', quality=78)
+                wait_canvas_clear(sp, 4000)
+                sel_cases['chat10_1440'] = _brief(mc)
+                # filter while chat10 selected
+                inp = sp.locator('#scope-panel input[type=search]')
+                inp.fill('Рабочий чат 10'); sp.wait_for_timeout(220); wait_canvas_clear(sp, 4000)
+                mf = measure(sp, {'expectKey': '-1001987654410'})
+                sel_cases['chat10_filter_1440'] = _brief(mf)
+                gb = sp.locator('#scope-panel .scope-option[data-scope-key="global"]').bounding_box()
+                if gb:
+                    sp.mouse.move(gb['x'] + gb['width'] * 0.5, gb['y'] + gb['height'] * 0.5)
+                    sp.wait_for_timeout(160)
+                fb = sp.locator('#scope-panel .scope-option[data-scope-key="-1001987654410"]').bounding_box()
+                if fb:
+                    sp.mouse.move(fb['x'] + fb['width'] * 0.5, fb['y'] + fb['height'] * 0.5)
+                    sp.wait_for_timeout(180)
+                mfh = measure(sp, {'expectKey': '-1001987654410'})
+                sel_cases['chat10_filter_hover_1440'] = _brief(mfh)
+                sp.screenshot(path=str(EV / 'shots' / f'{label}_scope_filter_selected_chat10_1440.jpg'), type='jpeg', quality=78)
+                wait_canvas_clear(sp, 4000)
+                inp.fill(''); sp.wait_for_timeout(180); wait_canvas_clear(sp, 4000)
+                sel_cases['errors'] = serrs[:10]
+                sctx.close()
+
+                # Android bottom sheet: select chat10 via filter, reopen selected row.
+                actx = browser.new_context(viewport={'width': 390, 'height': 844}, device_scale_factor=1,
+                                           has_touch=True, is_mobile=True)
+                actx.add_init_script(INIT_HOOK)
+                ap = actx.new_page(); aerrs = []
+                ap.on('pageerror', lambda e: aerrs.append(str(e)))
+                ap.on('console', lambda m: aerrs.append('console:' + m.text[:160]) if m.type == 'error' else None)
+                boot(ap, base, '#/ai')
+                _open_clean_select(ap, '-1001987654410', filt='Рабочий чат 10')
+                ap.mouse.move(2, 2); ap.wait_for_timeout(60)
+                open_scope(ap); wait_scope_ready(ap); ap.wait_for_timeout(160)
+                ma = measure(ap, {'expectKey': '-1001987654410'})
+                ap.screenshot(path=str(EV / 'shots' / f'{label}_scope_reopen_chat10_android_390.jpg'), type='jpeg', quality=78)
+                wait_canvas_clear(ap, 4000)
+                sel_cases['chat10_android_390'] = _brief(ma)
+                sel_cases['chat10_android_390']['errors'] = aerrs[:5]
+                actx.close()
+
+                # Limited role: empty search has zero rows, opaque real panel, no particles.
+                ectx = browser.new_context(viewport={'width': 1440, 'height': 900}, device_scale_factor=1)
+                ectx.add_init_script(INIT_HOOK)
+                ep = ectx.new_page(); eerrs = []
+                ep.on('pageerror', lambda e: eerrs.append(str(e)))
+                ep.on('console', lambda m: eerrs.append('console:' + m.text[:160]) if m.type == 'error' else None)
+                boot(ep, base, '#/ai', role='limited')
+                ep.wait_for_function("() => !!document.querySelector('.scope-trigger')", timeout=15000)
+                open_scope(ep)
+                try:
+                    ep.wait_for_function("() => !!document.querySelector('#scope-panel')", timeout=6000)
+                except Exception:
+                    open_scope(ep)
+                    ep.wait_for_function("() => !!document.querySelector('#scope-panel')", timeout=6000)
+                wait_scope_ready(ep); wait_canvas_clear(ep, 4000)
+                ei = ep.locator('#scope-panel input[type=search]')
+                ei.fill('нет-такого-чата', timeout=8000); ep.wait_for_timeout(220); wait_canvas_clear(ep, 4000)
+                me = measure(ep)
+                ep.screenshot(path=str(EV / 'shots' / f'{label}_scope_limited_empty.jpg'), type='jpeg', quality=78)
+                ei.fill('', timeout=8000); ep.wait_for_timeout(240); wait_canvas_clear(ep, 4000)
+                mec = measure(ep)
+                sel_cases['limited_empty_1440'] = {'empty': _brief(me), 'restored': _brief(mec)}
+                sel_cases['limited_empty_1440']['errors'] = eerrs[:5]
+                ectx.close()
+            except Exception as eSelCases:
+                sel_cases['error'] = str(eSelCases)
+                sel_cases['traceback'] = traceback.format_exc()[-3000:]
+            out['selectionCases'] = sel_cases
             browser.close()
     finally:
         srv.terminate()
@@ -601,15 +829,86 @@ def run_label(root: pathlib.Path, label: str, port: int):
     ch['search_and_subtitle_readable'] = all(v['calm'].get('input', {}).get('rect') and v['calm']['input']['rect'][2] > 20 and any(r.get('subtitle') == 'Глобальные настройки' and (r.get('subtitleDisplay') != 'none') for r in v['calm'].get('rows', [])) for v in allw.values())
     ch['canvas_hidden_calm'] = all(v['calm'].get('canvasDisplay') in ('none', None) for v in allw.values())
     ch['frame_host_not_replica'] = all(f.get('hostTag') == 'DIV' for v in allw.values() for f in v['openingFrames'])
-    ch['frame_no_far_panel_fill'] = all((f.get('alpha', 0) == 0 or (f.get('bbox') and not (f['bbox'][3] > 400))) for v in allw.values() for f in v['openingFrames'][:3])
+    def frame_not_far_fill(f):
+        if not f or not f.get('alpha') or not f.get('bbox') or not f.get('panel'):
+            return True
+        b = f['bbox']; pan = f['panel']
+        bh = b[3] - b[1]; bw = b[2] - b[0]
+        return (bh <= 160 and bw <= pan[2] + 40 and
+                b[1] >= pan[1] - 20 and b[3] <= pan[1] + pan[3] + 20)
+    ch['frame_no_far_panel_fill'] = all(frame_not_far_fill(f) for v in allw.values() for f in v['openingFrames'][:3])
     def px(d):
         p = (d or {}).get('pixels') or {}
         return p if isinstance(p, dict) else {}
-    ch['hover_follows_row'] = any(px(v.get('hover')).get('inActiveBand', 0) > 0 and px(v.get('hover')).get('outsideRow', 0) == 0 for v in allw.values())
+    def particle_match(d, key, max_gap=10.0):
+        p = px(d)
+        if isinstance(d, dict) and key is not None:
+            eff_key = d.get('effectActiveKey')
+            # support brief dicts (no top-level effectActiveKey) and raw measures
+            if eff_key is None and 'pixels' in d:
+                eff_key = p.get('targetKey') if False else None
+        else:
+            eff_key = None
+        try:
+            return bool(
+                str(eff_key) == str(key) and
+                p.get('count', 0) > 0 and
+                p.get('overlapTargetPx', 0) > 0 and
+                p.get('nearestRowKey') == str(key) and
+                p.get('targetBottomGapPx') is not None and
+                p.get('targetBottomGapPx') <= max_gap and
+                p.get('outsidePanelPx', 0) == 0)
+        except Exception:
+            return False
+    def raw_match(m, key):
+        return isinstance(m, dict) and str(m.get('effectActiveKey')) == str(key) and particle_match_measure(m, key)
+    def particle_match_measure(m, key, max_gap=10.0):
+        p = px(m)
+        return bool(p.get('count', 0) > 0 and p.get('overlapTargetPx', 0) > 0 and
+                    p.get('nearestRowKey') == str(key) and
+                    p.get('targetBottomGapPx') is not None and
+                    p.get('targetBottomGapPx') <= max_gap and
+                    p.get('outsidePanelPx', 0) == 0)
+    def brief_match(b, key):
+        p = (b or {}).get('pixels') or {}
+        try:
+            return bool(str((b or {}).get('effectActiveKey')) == str(key) and
+                        p.get('count', 0) > 0 and p.get('overlapTargetPx', 0) > 0 and
+                        p.get('nearestRowKey') == str(key) and
+                        p.get('targetBottomGapPx') is not None and
+                        p.get('targetBottomGapPx') <= 10.0 and
+                        p.get('outsidePanelPx', 0) == 0)
+        except Exception:
+            return False
+    def rect_fit(r, cap=2.0):
+        if not r: return False
+        return max(abs(r[0]), abs(r[1]), abs(r[2]), abs(r[3])) <= cap
+    def geom_ok(b):
+        dr = (b or {}).get('domActiveRect')
+        sr = (b or {}).get('selectedRect')
+        diff = 99.0
+        if dr and sr:
+            diff = max(abs(dr[0]-sr[0]), abs(dr[1]-sr[1]), abs(dr[2]-sr[2]), abs(dr[3]-sr[3]))
+        return bool(b and b.get('panelEffectDiff') is not None and b['panelEffectDiff'] <= 2.0 and
+                    b.get('maxRowDiff', 99) <= 2.0 and b.get('maxTitleDiff', 99) <= 2.0 and
+                    diff <= 2.0 and b.get('keySetsEqual'))
+    hv = w1440.get('hover') or {}
+    hover_key = hv.get('hoveredKey') or px(hv).get('targetKey')
+    ch['hover_follows_row'] = bool(hv) and str(hv.get('effectActiveKey')) == str(hover_key) and particle_match_measure(hv, hover_key)
     ch['hover_no_chat_switch'] = all(((v.get('calm') or {}).get('activeVue') or {}).get('chatId') == ((v.get('hover') or {}).get('activeVue') or {}).get('chatId') for v in allw.values() if v.get('hover') and not v['hover'].get('error'))
-    ch['keyboard_follows_active'] = px((w1440.get('flow') or {}).get('keyboard_down')).get('inActiveBand', 0) > 0
+    kb = ((w1440.get('flow') or {}).get('keyboard_down') or {})
+    kb_key = kb.get('focusKey') or (w1440.get('flow') or {}).get('keyboard_down_key')
+    ch['keyboard_follows_active'] = bool(kb) and str(kb.get('effectActiveKey')) == str(kb_key) and particle_match_measure(kb, kb_key)
     sf = w1440.get('selectedFlow') or {}
-    ch['select_reopen_active_row'] = bool(sf) and not sf.get('error') and (sf.get('afterPick') or {}).get('chatId') == '-1001987654322' and not (sf.get('afterPick') or {}).get('panel') and px(sf.get('reopen')).get('inActiveBand', 0) > 0 and px(sf.get('reopen')).get('activeRowKey') == '-1001987654322' and (sf.get('calm') or {}).get('canvasDisplay') in ('none', None)
+    sf_reopen = sf.get('reopen') or {}
+    ch['select_reopen_active_row'] = (bool(sf) and not sf.get('error') and
+        (sf.get('afterPick') or {}).get('chatId') == '-1001987654322' and
+        not (sf.get('afterPick') or {}).get('panel') and
+        sf_reopen.get('selectedKey') == '-1001987654322' and
+        sf_reopen.get('activeClassKeys') == ['-1001987654322'] and
+        str(sf_reopen.get('effectActiveKey')) == '-1001987654322' and
+        particle_match_measure(sf_reopen, '-1001987654322') and
+        (sf.get('calm') or {}).get('canvasDisplay') in ('none', None))
     ch['escape_cleanup'] = (w1440.get('flow', {}).get('after_escape', {}).get('roots') == 0 and not w1440.get('flow', {}).get('after_escape', {}).get('panel'))
     ch['outside_cleanup'] = (w1440.get('flow', {}).get('after_outside_click', {}).get('roots') == 0 and not w1440.get('flow', {}).get('after_outside_click', {}).get('panel'))
     ch['route_cleanup'] = (w1440.get('flow', {}).get('after_route', {}).get('roots') == 0 and not w1440.get('flow', {}).get('after_route', {}).get('panel'))
@@ -618,8 +917,70 @@ def run_label(root: pathlib.Path, label: str, port: int):
     ch['android_sheet_aligned'] = (out.get('android_sheet', {}).get('calm', {}).get('panelEffectDiff', 99) <= 2.0 and out.get('android_sheet', {}).get('calm', {}).get('maxRowDiff', 99) <= 2.0)
     ch['dpr2_aligned'] = (out.get('dpr2', {}).get('calm', {}).get('panelEffectDiff', 99) <= 2.0)
     ch['zoom125_aligned'] = (out.get('zoom125', {}).get('calm', {}).get('panelEffectDiff', 99) <= 2.0)
-    ch['no_errors'] = not out['errors'] and not out.get('android_sheet', {}).get('errors')
-    out['schema'] = 1
+    sc = out.get('selectionCases') or {}
+    sc_err = sc.get('error') or (sc.get('errors') or []) or (sc.get('chat10_android_390') or {}).get('errors') or (sc.get('limited_empty_1440') or {}).get('errors')
+    ch['selected_global_reopen'] = (not sc.get('error') and
+        (sc.get('global_1440') or {}).get('selectedKey') == 'global' and
+        (sc.get('global_1440') or {}).get('activeClassKeys') == ['global'] and
+        not (sc.get('global_1440') or {}).get('unselectedActiveKeys') and
+        (sc.get('global_1440') or {}).get('focusKey') == 'global' and
+        str((sc.get('global_1440') or {}).get('effectActiveKey')) == 'global' and
+        brief_match(sc.get('global_1440'), 'global') and geom_ok(sc.get('global_1440')))
+    ch['selected_master_reopen'] = (not sc.get('error') and
+        (sc.get('master_1440') or {}).get('selectedKey') == '-1001987654322' and
+        (sc.get('master_1440') or {}).get('activeClassKeys') == ['-1001987654322'] and
+        not (sc.get('master_1440') or {}).get('unselectedActiveKeys') and
+        (sc.get('master_1440') or {}).get('focusKey') == '-1001987654322' and
+        str((sc.get('master_1440') or {}).get('effectActiveKey')) == '-1001987654322' and
+        brief_match(sc.get('master_1440'), '-1001987654322') and geom_ok(sc.get('master_1440')))
+    ch['selected_chat10_reopen'] = (not sc.get('error') and
+        (sc.get('chat10_1440') or {}).get('selectedKey') == '-1001987654410' and
+        (sc.get('chat10_1440') or {}).get('activeClassKeys') == ['-1001987654410'] and
+        not (sc.get('chat10_1440') or {}).get('unselectedActiveKeys') and
+        (sc.get('chat10_1440') or {}).get('focusKey') == '-1001987654410' and
+        str((sc.get('chat10_1440') or {}).get('effectActiveKey')) == '-1001987654410' and
+        brief_match(sc.get('chat10_1440'), '-1001987654410') and geom_ok(sc.get('chat10_1440')))
+    ch['selected_master_hover_leave'] = (not sc.get('error') and
+        (sc.get('master_hover_1440') or {}).get('selectedKey') == '-1001987654322' and
+        (sc.get('master_hover_1440') or {}).get('hoveredKey') == '-1001987654321' and
+        str((sc.get('master_hover_1440') or {}).get('effectActiveKey')) == '-1001987654321' and
+        brief_match(sc.get('master_hover_1440'), '-1001987654321') and
+        (sc.get('master_leave_1440') or {}).get('selectedKey') == '-1001987654322' and
+        str((sc.get('master_leave_1440') or {}).get('effectActiveKey')) == '-1001987654322' and
+        brief_match(sc.get('master_leave_1440'), '-1001987654322'))
+    ch['selected_master_keyboard'] = (not sc.get('error') and
+        (sc.get('master_keyboard_1440') or {}).get('selectedKey') == '-1001987654322' and
+        (sc.get('master_keyboard_1440') or {}).get('focusKey') == (sc.get('master_keyboard_1440') or {}).get('focusKeyExpected') and
+        (sc.get('master_keyboard_1440') or {}).get('focusKey') not in (None, '', '-1001987654322') and
+        str((sc.get('master_keyboard_1440') or {}).get('effectActiveKey')) == str((sc.get('master_keyboard_1440') or {}).get('focusKey')) and
+        brief_match(sc.get('master_keyboard_1440'), (sc.get('master_keyboard_1440') or {}).get('focusKey')))
+    cf = sc.get('chat10_filter_1440') or {}
+    cfh = sc.get('chat10_filter_hover_1440') or {}
+    ch['selected_chat10_filter'] = (not sc.get('error') and
+        cf.get('selectedKey') == '-1001987654410' and
+        cf.get('activeClassKeys') == ['-1001987654410'] and
+        cf.get('rowsKeys') == ['global', '-1001987654410'] and
+        cf.get('effectActiveKey') == '-1001987654410' and geom_ok(cf) and
+        brief_match(cfh, '-1001987654410'))
+    le = sc.get('limited_empty_1440') or {}
+    lem = le.get('empty') or {}
+    ler = le.get('restored') or {}
+    ch['limited_empty_search'] = (not sc.get('error') and
+        lem.get('rowsCount') == 0 and lem.get('emptyVisible') is True and
+        (lem.get('panelBgAlpha') or 0) >= 0.999 and lem.get('canvasDisplay') in ('none', None) and
+        lem.get('roots') == 1 and not ((lem.get('pixels') or {}).get('count', 0)) and
+        ler.get('rowsCount', 0) > 0 and (ler.get('panelBgAlpha') or 0) >= 0.999 and
+        ler.get('canvasDisplay') in ('none', None, 'block'))
+    aa = sc.get('chat10_android_390') or {}
+    ch['android_sheet_selected_reopen'] = (not sc.get('error') and
+        aa.get('placement') == 'sheet' and aa.get('selectedKey') == '-1001987654410' and
+        aa.get('activeClassKeys') == ['-1001987654410'] and
+        not aa.get('unselectedActiveKeys') and aa.get('focusKey') == '-1001987654410' and
+        str(aa.get('effectActiveKey')) == '-1001987654410' and
+        brief_match(aa, '-1001987654410') and geom_ok(aa))
+    ch['selection_cases_no_errors'] = not sc_err
+    ch['no_errors'] = not out['errors'] and not out.get('android_sheet', {}).get('errors') and not sc_err
+    out['schema'] = 2
     (EV / 'raw' / f'{label}_fx_select.json').write_text(json.dumps(out, ensure_ascii=False, indent=1))
     print(json.dumps({'label': label, 'checks': ch, 'errors': out['errors']}, ensure_ascii=False))
 

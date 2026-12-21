@@ -170,14 +170,62 @@ assert.ok(CONSOLE_SRC.indexOf("panel.addEventListener('pointermove'") >= 0 &&
   CONSOLE_SRC.indexOf('visualViewport.addEventListener') >= 0 &&
   CONSOLE_SRC.indexOf('orientationchange') >= 0 &&
   CONSOLE_SRC.indexOf('eff.instance.relayout()') >= 0 &&
-  /removeScopeWatchers[\s\S]{0,900}onPanelPointerMove/.test(CONSOLE_SRC) &&
-  /removeScopeWatchers[\s\S]{0,1100}onAnyScroll/.test(CONSOLE_SRC),
-  'FX-02 hover/scroll/resize/visualViewport continue after 800ms watcher window; cleanup removes all');
+  CONSOLE_SRC.indexOf("panel.addEventListener('keydown', eff.onPanelKeyDown") >= 0 &&
+  /removeScopeWatchers[\s\S]{0,1500}onPanelPointerMove/.test(CONSOLE_SRC) &&
+  /removeScopeWatchers[\s\S]{0,1700}onPanelKeyDown/.test(CONSOLE_SRC) &&
+  /removeScopeWatchers[\s\S]{0,1900}onAnyScroll/.test(CONSOLE_SRC),
+  'FX-02 hover/keyboard/scroll/resize/visualViewport continue after 800ms watcher window; cleanup removes all');
+assert.ok(APP.indexOf("this.scopeFocus = selIdx >= 0 ? selIdx : 0;") >= 0 &&
+  APP.indexOf("if (this.isScopeSelected(opts[oi])) { selIdx = oi; break; }") >= 0 &&
+  APP.indexOf("if (!(cur >= 0 && cur < n)) {") >= 0 &&
+  /data-scope-focus-key="scopeOptions\[scopeFocus\] \? scopeOptions\[scopeFocus\]\.key : ''"/.test(INDEX) &&
+  CONSOLE_SRC.indexOf("var focusKey = panel.getAttribute('data-scope-focus-key');") >= 0 &&
+  CONSOLE_SRC.indexOf("eff.root.setAttribute('data-scope-active-key',") >= 0,
+  'FX-02 selected scope starts keyboard focus/stable focus key on the chosen chat, not index 0');
+{
+  const arStart = CONSOLE_SRC.indexOf('    function scopeActiveRow(snap, hoverKey) {');
+  const arEnd = CONSOLE_SRC.indexOf('    function scopeRowFocusRect(snap, row) {', arStart);
+  assert.ok(arStart >= 0 && arEnd > arStart, 'scopeActiveRow is extractable');
+  const box = {};
+  vm.createContext(box);
+  vm.runInContext(CONSOLE_SRC.slice(arStart, arEnd) + '\nthis.__scopeActiveRow = scopeActiveRow;', box);
+  const mkRow = (key, selected, active) => ({
+    value: key,
+    el: {
+      getAttribute: (a) => a === 'aria-selected' ? String(!!selected) : null,
+      classList: { contains: (c) => c === 'active' && !!active }
+    },
+    rect: [0, 0, 10, 10]
+  });
+  const globalRow = mkRow('global', false, true);
+  const master = mkRow('-1001987654322', true, true);
+  const next = mkRow('-1001987654401', false, true);
+  const chat1 = mkRow('-1001987654321', false, false);
+  const baseSnap = {
+    rows: [globalRow, chat1, master, next],
+    activeKey: '-1001987654322', focusKey: '-1001987654322'
+  };
+  assert.strictEqual(box.__scopeActiveRow(baseSnap, null), master,
+    'selected aria-selected stable key beats stale .active non-selected global row');
+  assert.strictEqual(box.__scopeActiveRow({ ...baseSnap, focusKey: '-1001987654401' }, null), next,
+    'explicit keyboard focus key moves particles while selection stays stored');
+  assert.strictEqual(box.__scopeActiveRow(baseSnap, '-1001987654321'), chat1,
+    'explicit hover follows the hovered row');
+  assert.strictEqual(box.__scopeActiveRow({ ...baseSnap, rows: [master, globalRow, chat1, next], activeKey: '-1001987654322', focusKey: '-1001987654401' }, null), next,
+    'filtered/reordered rows resolve by stable key, not array index');
+  assert.strictEqual(box.__scopeActiveRow({ ...baseSnap, activeKey: null, focusKey: '' }, null), master,
+    'selected row without activeKey still resolves by aria-selected');
+  assert.strictEqual(box.__scopeActiveRow({ rows: [], activeKey: null, focusKey: '' }, null), null,
+    'empty filtered list has no active row');
+}
 assert.ok(CONSOLE_SRC.indexOf('copyScopePopupStyle') >= 0 &&
   CONSOLE_SRC.indexOf("pop.style.background = 'transparent'") >= 0 &&
   CONSOLE_SRC.indexOf("eff.styleKey = 'surface-only'") >= 0 &&
   CONSOLE_SRC.indexOf('pop.style.boxShadow = \'none\'') >= 0,
   'FX-02 decorative layer cannot copy a second frame/backdrop');
+assert.ok(/openPalette: function \(seed, invoker\) \{[\s\S]{0,260}if \(this\.scopeOpen\) this\.closeScope\(\);/.test(APP) &&
+  /openConnectionEditor: function \(conn, ev\) \{[\s\S]{0,160}if \(this\.scopeOpen\) \{ this\.scopeOpen = false; this\.scopeFocus = -1; \}/.test(APP),
+  'FX-02 palette/modal opening closes a scope portal instead of stacking under overlay');
 assert.ok(APP.indexOf('_onScopeOutside') >= 0 &&
   APP.indexOf("document.addEventListener('pointerdown', _onScopeOutside, true)") >= 0 &&
   APP.indexOf("document.removeEventListener('pointerdown', _onScopeOutside, true)") >= 0 &&
