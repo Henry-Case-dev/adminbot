@@ -50,6 +50,9 @@ def test_rendered_index_early_shell_and_deferred_assets():
         assert not re.search(r'<script[^>]+src="[^"]+' + re.escape(path[len("web/"):]),
                              index), path
     # Status state contracts: one stale line, local detail retry, total error only.
+    assert re.search(
+        r'<canvas data-neural-brain width="320" height="280" aria-hidden="true"></canvas>',
+        index)
     assert 'data-status-stale-retry' in index
     assert 'data-status-detail-error' in index
     assert 'Не удалось обновить модели' in index

@@ -85,6 +85,7 @@
         // loadStatus with the same timeout/404/error semantics as api().
         var _r05SumCtl = (typeof AbortController === 'function') ? new AbortController() : null;
         var _r05SumTimedOut = false;
+        var _r05SumStartedAt = Date.now();
         var _r05SumTimer = setTimeout(function () {
           _r05SumTimedOut = true;
           try { if (_r05SumCtl) _r05SumCtl.abort(); } catch (eAb) {}
@@ -96,13 +97,15 @@
         }).then(function (resp) {
           clearTimeout(_r05SumTimer);
           return resp.json().catch(function () { return null; }).then(function (data) {
-            return { ok: !!resp.ok, status: resp.status, data: data };
+            return { ok: !!resp.ok, status: resp.status, data: data,
+                     startedAt: _r05SumStartedAt, receivedAt: Date.now() };
           });
         }).catch(function (eErr) {
           clearTimeout(_r05SumTimer);
           return { ok: false, status: 0, error: eErr,
                    aborted: !!(_r05SumCtl && _r05SumCtl.signal.aborted),
-                   timeout: _r05SumTimedOut };
+                   timeout: _r05SumTimedOut,
+                   startedAt: _r05SumStartedAt, receivedAt: Date.now() };
         });
       }
     }
@@ -3428,10 +3431,21 @@
           && !window.__adminbotBootStylesSettled) {
         if (!window.__adminbotWaitStylesQueued) {
           window.__adminbotWaitStylesQueued = true;
-          Promise.resolve(window.__adminbotBootStylesReady).then(function () {
+          var _styleWaitDone = false;
+          var _styleWaitFinish = function () {
+            if (_styleWaitDone) return;
+            _styleWaitDone = true;
             window.__adminbotWaitStylesQueued = false;
+            window.__adminbotBootStylesSettled = true;
+            if (window.__adminbotWaitStylesTimer) {
+              clearTimeout(window.__adminbotWaitStylesTimer);
+              window.__adminbotWaitStylesTimer = null;
+            }
             _markAppReady();
-          });
+          };
+          window.__adminbotWaitStylesTimer = setTimeout(_styleWaitFinish, 4000);
+          Promise.resolve(window.__adminbotBootStylesReady).then(
+            _styleWaitFinish, _styleWaitFinish);
         }
         return;
       }
@@ -19366,6 +19380,7 @@
         // ответы, чистим relations/лор/гейты/локальных админов/модалки.
         this.scopeEpoch++;
         this._statusAbortReason = 'scope';
+        var _keepStatusViewTask = this._statusSecondaryViewTask;
         if (typeof this._abortStatusRequests === 'function') {
           this._abortStatusRequests('scope');
         }
@@ -19384,6 +19399,12 @@
                  && this._isRandomSettingsActive()))
             && typeof this.loadStatus === 'function') {
           this.loadStatus();
+          if (this.activeTab === 'status' && _keepStatusViewTask
+              && typeof this._scheduleStatusSecondary === 'function') {
+            this._statusSecondaryViewTask = _keepStatusViewTask;
+            this._statusSecondaryViewRan = false;
+            this._scheduleStatusSecondary(_keepStatusViewTask);
+          }
         }
         // M4B B1 (MAC-S15-03, F03): досье/«Новые факты» — один shared-снимок
         // выбранной области. Сброс выполняется при смене чата на ЛЮБОЙ
@@ -36322,6 +36343,7 @@
           }
         });
         if (id === 'status') {
+          this._statusSecondaryViewRan = false;
           this.loadStatus();
           // R05-PERF: graph/logs/analytics/experience are below the first
           // screen and must not compete with the fast summary. They run after
@@ -36339,6 +36361,10 @@
             // (один запрос на вход; обновление — кнопкой ленты).
             if (typeof this.loadExperienceLessons === 'function') {
               this.loadExperienceLessons(false);
+            }
+            if (this.isGlobalAdmin && typeof this.loadExperiencePipeline === 'function'
+                && !this.expPipelineBusy && !this.expPipelineIsCurrent()) {
+              this.loadExperiencePipeline();
             }
             // U04 (v6.3): viewer логов теперь ЖИВЁТ в конце «Статуса» —
             // лениво догружаем при входе (как раньше на входе в Аналитику;
@@ -36379,6 +36405,7 @@
               this._neuralStartGraphics();
             }
           };
+          this._statusSecondaryViewTask = statusSecondary;
           if (typeof this._scheduleStatusSecondary === 'function') {
             this._scheduleStatusSecondary(statusSecondary);
           } else {
@@ -51411,10 +51438,58 @@
       // R05-PERF: first-screen queue for secondary status loaders. The shell
       // and summary are visible before graph/logs/analytics/heavy diagnostics
       // start; one queue prevents parallel duplicate bursts.
+      _statusSecondaryViewContext: function () {
+        return {
+          tab: this.activeTab || '',
+          route: this.route || '',
+          scopeEpoch: this.scopeEpoch == null ? 0 : this.scopeEpoch,
+          chatId: this.activeChatId == null ? '' : String(this.activeChatId),
+          gen: this._statusSecondaryGen || 0,
+          viewToken: this._statusViewToken || 0,
+        };
+      },
+      _statusSecondaryContextValid: function (ctx) {
+        if (!ctx) return false;
+        if (this.activeTab !== 'status') return false;
+        if (this.authLocked) return false;
+        if (String(this.route || '') !== String(ctx.route || '')) return false;
+        if ((this.scopeEpoch || 0) !== (ctx.scopeEpoch || 0)) return false;
+        if (String(this.activeChatId == null ? '' : this.activeChatId)
+            !== String(ctx.chatId || '')) return false;
+        if ((this._statusSecondaryGen || 0) !== (ctx.gen || 0)) return false;
+        if ((this._statusViewToken || 0) !== (ctx.viewToken || 0)) return false;
+        return true;
+      },
+      _clearStatusSecondary: function (reason) {
+        if (reason === 'hidden') {
+          var pending = (this._statusSecondaryQueue || [])
+            .map(function (it) { return it && it.fn; })
+            .filter(function (fn) { return typeof fn === 'function'; });
+          if (pending.length) {
+            this._statusSecondarySuspended =
+              (this._statusSecondarySuspended || []).concat(pending);
+          }
+        } else {
+          this._statusSecondarySuspended = [];
+        }
+        this._statusSecondaryGen = (this._statusSecondaryGen || 0) + 1;
+        this._statusViewToken = (this._statusViewToken || 0) + 1;
+        this._statusSecondaryQueue = [];
+        if (this._statusSecondaryFlushTimer) {
+          clearTimeout(this._statusSecondaryFlushTimer);
+          this._statusSecondaryFlushTimer = null;
+        }
+        this._statusSecondaryFlushing = false;
+        this._statusSecondaryFlushingGen = 0;
+        this._statusSecondaryClearReason = reason || '';
+      },
       _scheduleStatusSecondary: function (fn) {
         if (typeof fn !== 'function') return;
+        // Only the visible Status view owns this queue.
+        if (this.activeTab !== 'status' || this.authLocked) return;
+        var ctx = this._statusSecondaryViewContext();
         this._statusSecondaryQueue = this._statusSecondaryQueue || [];
-        this._statusSecondaryQueue.push(fn);
+        this._statusSecondaryQueue.push({ fn: fn, ctx: ctx });
         if (this._statusSecondaryFlushTimer || this._statusSecondaryFlushing) return;
         if (this.statusData && this.statusSummaryAt) {
           this._flushStatusSecondarySoon(300);
@@ -51422,40 +51497,91 @@
           var self = this;
           this._statusSecondaryFlushTimer = setTimeout(function () {
             self._statusSecondaryFlushTimer = null;
+            if (!self._statusSecondaryContextValid(ctx)) {
+              self._clearStatusSecondary('stale-timer');
+              return;
+            }
             self._flushStatusSecondary();
           }, 7500);
         }
       },
       _flushStatusSecondarySoon: function (delay) {
         if (!(this._statusSecondaryQueue || []).length) return;
+        if (this.activeTab !== 'status' || this.authLocked) {
+          this._clearStatusSecondary('not-status');
+          return;
+        }
         if (this._statusSecondaryFlushing) return;
         if (this._statusSecondaryFlushTimer) {
           clearTimeout(this._statusSecondaryFlushTimer);
           this._statusSecondaryFlushTimer = null;
         }
         var self = this;
+        var ctx = this._statusSecondaryViewContext();
         this._statusSecondaryFlushTimer = setTimeout(function () {
           self._statusSecondaryFlushTimer = null;
+          if (!self._statusSecondaryContextValid(ctx)) {
+            self._clearStatusSecondary('stale-timer');
+            return;
+          }
           self._flushStatusSecondary();
         }, typeof delay === 'number' ? delay : 250);
       },
       _flushStatusSecondary: function () {
+        if (this.activeTab !== 'status' || this.authLocked) {
+          this._clearStatusSecondary('flush-not-status');
+          return;
+        }
         if (this._statusSecondaryFlushing) return;
         var queue = (this._statusSecondaryQueue || []).slice();
         this._statusSecondaryQueue = [];
         if (!queue.length) return;
-        this._statusSecondaryFlushing = true;
         var self = this;
+        var gen = this._statusSecondaryGen || 0;
+        var viewToken = this._statusViewToken || 0;
+        var flushToken = this._statusToken || 0;
+        var valid = queue.filter(function (item) {
+          return self._statusSecondaryContextValid(item && item.ctx);
+        });
+        if (!valid.length) return;
+        this._statusSecondaryFlushing = true;
+        this._statusSecondaryFlushingGen = gen;
         var run = function () {
-          for (var i = 0; i < queue.length; i++) {
-            try { queue[i].call(self); } catch (e) { /* deferred never breaks UI */ }
+          if ((self._statusSecondaryGen || 0) !== gen
+              || (self._statusViewToken || 0) !== viewToken) return;
+          if (self.activeTab !== 'status' || self.authLocked
+              || (self._statusToken || 0) !== flushToken) {
+            self._clearStatusSecondary('flush-invalid');
+            return;
           }
+          for (var i = 0; i < valid.length; i++) {
+            var item = valid[i];
+            if (!self._statusSecondaryContextValid(item.ctx)) continue;
+            if ((self._statusToken || 0) !== flushToken || self.activeTab !== 'status') {
+              self._clearStatusSecondary('flush-token');
+              return;
+            }
+            try {
+              item.fn.call(self);
+              if (item.fn === self._statusSecondaryViewTask) {
+                self._statusSecondaryViewRan = true;
+              }
+            } catch (e) { /* deferred never breaks UI */ }
+          }
+          if ((self._statusSecondaryGen || 0) !== gen) return;
           self._statusSecondaryFlushing = false;
+          self._statusSecondaryFlushingGen = 0;
           if ((self._statusSecondaryQueue || []).length) {
             self._flushStatusSecondarySoon(120);
           }
         };
         var start = function () {
+          if ((self._statusSecondaryGen || 0) !== gen
+              || (self._statusViewToken || 0) !== viewToken) return;
+          if (self.activeTab !== 'status' || self.authLocked) {
+            self._clearStatusSecondary('flush-leave');
+            return;
+          }
           if (typeof requestIdleCallback === 'function') {
             requestIdleCallback(run, { timeout: 600 });
           } else {
@@ -51499,7 +51625,19 @@
           (e.status ? 'HTTP ' + e.status : 'ошибка сети') + ').';
       },
       _abortStatusRequests: function (reason) {
-        this._statusAbortReason = reason || 'abort';
+        var abortReason = reason || 'abort';
+        this._statusAbortReason = abortReason;
+        // Leave/scope/auth/hidden/unmount cancel queued Status-only work too;
+        // refresh/mode keep the queue for the same visible Status view.
+        if (abortReason !== 'refresh' && abortReason !== 'mode') {
+          if (typeof this._clearStatusSecondary === 'function') {
+            this._clearStatusSecondary(abortReason);
+          }
+          if (abortReason !== 'hidden') {
+            this._statusSecondaryViewTask = null;
+            this._statusSecondaryViewRan = false;
+          }
+        }
         try { if (this._statusAbortSummary) this._statusAbortSummary.abort(); } catch (e) {}
         try { if (this._statusAbortFull) this._statusAbortFull.abort(); } catch (e2) {}
         if (this._statusDelayTimer) {
@@ -51759,6 +51897,7 @@
         this._statusPromise = (async function () {
           var summarySt = null;
           var degradedDetailNote = '';
+          var preOut = null;
           try {
             // P03: fast summary first (cheap projection, separate from heavy
             // diagnostics/probes); old servers without it fall back to /api/status.
@@ -51790,7 +51929,10 @@
                     }, { once: true });
                   }
                 }
-                var preOut = await preSummary;
+                preOut = await preSummary;
+                if (preOut && preOut.startedAt) {
+                  self.statusSummaryAttemptAt = preOut.startedAt;
+                }
                 if (preOut && preOut.ok && preOut.data != null) {
                   summarySt = preOut.data;
                 } else {
@@ -51835,7 +51977,10 @@
             var summaryIsFull = !!(summarySt && !isSummary && summarySt.bot);
             if (isSummary) {
               self._applyStatusData(summarySt, true);
-              self.statusSummaryAt = Date.now();
+              var summaryReceivedAt = (preOut && preOut.receivedAt)
+                ? preOut.receivedAt : Date.now();
+              self.statusSummaryAt = summaryReceivedAt;
+              self.statusLastOkAt = Math.floor(summaryReceivedAt / 1000);
               self.statusSummaryResult = 'ok';
               settleSummary();
               if (!randomOnly) {
@@ -51847,7 +51992,10 @@
               }
             } else if (summaryIsFull) {
               self._applyStatusData(summarySt, false);
-              self.statusSummaryAt = Date.now();
+              var summaryReceivedAtFull = (preOut && preOut.receivedAt)
+                ? preOut.receivedAt : Date.now();
+              self.statusSummaryAt = summaryReceivedAtFull;
+              self.statusLastOkAt = Math.floor(summaryReceivedAtFull / 1000);
               self.statusSummaryResult = 'ok';
               self.statusDetailAttemptAt = Date.now();
               self.statusDetailResult = 'ok';
@@ -56834,27 +56982,45 @@
       },
       loadCognition: async function () {
         if (!this.isGlobalAdmin) return;
+        var self = this;
+        var epoch = this.scopeEpoch;
+        var route = this.route || '';
+        var tab = this.activeTab || '';
+        var viewToken = this._statusViewToken || 0;
+        var alive = function () {
+          if (typeof self._scopeGuard === 'function' && !self._scopeGuard(epoch)) return false;
+          if ((self.route || '') !== route) return false;
+          if ((self.activeTab || '') !== tab) return false;
+          if ((self._statusViewToken || 0) !== viewToken) return false;
+          return true;
+        };
         this.cognitionBusy = true;
         try {
           var q = this._cidQuery(true);
           this.cognition = await this.api(
             '/api/memory/cognition/status' + q);
+          if (!alive()) return;
           this.cognitionStats = await this.api('/api/memory/stats' + q);
+          if (!alive()) return;
           this.cognitionTimeline = await this.api(
             '/api/memory/timeline' + (q ? q + '&limit=20' : '?limit=20'));
+          if (!alive()) return;
           // S10.13-5: ленты beliefs/paradigms тоже скоупятся выбранным чатом
           // (иначе остальные блоки чатовые, а ленты — глобальные).
           var cq = this._cidQuery(false);
           var beliefs = await this.api(
             '/api/memory/dream/beliefs?kind=belief&limit=30' + cq);
+          if (!alive()) return;
           this.cognitionBeliefs = Array.isArray(beliefs) ? beliefs : [];
           var paradigms = await this.api(
             '/api/memory/dream/beliefs?kind=paradigm&limit=30' + cq);
+          if (!alive()) return;
           this.cognitionParadigms = Array.isArray(paradigms) ? paradigms : [];
           // F8 (ADR-1024-5 D3): статус/причина парадигм для Empty State.
           // Fail-open: ошибка → причина неизвестна (лента покажет текст).
           try {
             var deep = await this.api('/api/memory/deep-sleep' + q);
+            if (!alive()) return;
             this.cognitionParadigmsStatus =
               (deep && deep.paradigms_status) || null;
             this.cognitionParadigmsReason =
@@ -56877,6 +57043,7 @@
             this.cognitionNextAutoAttemptAt =
               (deep && deep.next_auto_attempt_at) || null;
           } catch (de) {
+            if (!alive()) return;
             this.cognitionParadigmsStatus = null;
             this.cognitionParadigmsReason = null;
             this.cognitionParadigmsDetail = null;
@@ -56889,6 +57056,7 @@
           // Fail-open: ошибка → пустой пул (заглушка).
           try {
             var persona = await this.api('/api/persona' + q);
+            if (!alive()) return;
             this.cognitionTraits = this._traitsAdapter(
               persona && persona.dynamic_traits);
             // F11 (§13/D2): имя бота для Hero — из того же ответа persona
@@ -56904,8 +57072,10 @@
               (persona && persona.self_facts_count != null)
                 ? persona.self_facts_count : null;
           } catch (pe) {
+            if (!alive()) return;
             this.cognitionTraits = [];
           }
+          if (!alive()) return;
           // F4/UPD п.4: метрики Личности (для «Сводки»), fail-open внутри.
           this.loadPersonaHealth();
           // F7 (D-6): метрики здоровья памяти (просрочено/не подтверждено/
@@ -56920,6 +57090,7 @@
           this.loadInitiativeVitality();
           this.loadExperienceWindows();
         } catch (e) {
+          if (!alive()) return;
           if (e.status !== 401 && e.status !== 403 && e.status !== 503) {
             this.toast('Осмысление: ' + e.message, 'err');
           }
@@ -62002,6 +62173,20 @@
           this.startStatusPolling();
           if (!this.statusData || this.statusError || this.statusPartial) {
             this.loadStatus();
+          }
+          var suspended = this._statusSecondarySuspended || [];
+          this._statusSecondarySuspended = [];
+          var hadView = false;
+          for (var _si = 0; _si < suspended.length; _si++) {
+            if (suspended[_si] === this._statusSecondaryViewTask) hadView = true;
+            this._scheduleStatusSecondary(suspended[_si]);
+          }
+          if (this._statusSecondaryViewTask && !this._statusSecondaryViewRan
+              && !hadView
+              && !(this._statusSecondaryQueue || []).length
+              && !this._statusSecondaryFlushTimer && !this._statusSecondaryFlushing
+              && typeof this._scheduleStatusSecondary === 'function') {
+            this._scheduleStatusSecondary(this._statusSecondaryViewTask);
           }
         }
       },

@@ -167,6 +167,16 @@ const tick = function () { return new Promise(function (r) { setTimeout(r, 0); }
   assert.ok(INDEX.indexOf('class="nc-brain__poster"') >= 0 &&
     INDEX.indexOf('fetchpriority="high"') >= 0,
     'P-01 early brain poster preserved');
+  assert.ok(/<canvas data-neural-brain width="320" height="280"/.test(INDEX),
+    'P-01 brain canvas reserves intrinsic 320x280 box before scene init');
+  const NEURAL_CSS = fs.readFileSync(path.join(ROOT, 'web', 'static', 'neural', 'neural.css'), 'utf8');
+  assert.ok(/\.nc-brain img\.nc-brain__poster,\s*html\[data-neural-ui\] \.nc-brain canvas\[data-neural-brain\][\s\S]{0,220}aspect-ratio:\s*320 \/ 280/.test(NEURAL_CSS),
+    'P-01 poster and canvas share reserved 320/280 aspect ratio');
+  assert.ok(/\.nc-brain img\.nc-brain__poster,\s*html\[data-neural-ui\] \.nc-brain canvas\[data-neural-brain\][\s\S]{0,220}width:\s*min\(100%,\s*430px\)/.test(NEURAL_CSS) &&
+    /\.nc-brain img\.nc-brain__poster \{[\s\S]{0,260}left:\s*50%;\s*top:\s*50%;[\s\S]{0,220}width:\s*min\(calc\(100% - 8px\),\s*430px\);[\s\S]{0,160}max-height:\s*none/.test(NEURAL_CSS) &&
+    /\.nc-brain img\.nc-brain__poster \{ width:\s*min\(calc\(100% - 8px\),\s*340px\); \}/.test(NEURAL_CSS) &&
+    /\.nc-brain canvas\[data-neural-brain\] \{ width:\s*min\(100%,\s*340px\); \}/.test(NEURAL_CSS),
+    'P-01 poster uses the same intrinsic-ratio box as the canvas (no size jump)');
 
   // ── P-02: status UI state contracts ───────────────────────────────────
   assert.ok(INDEX.indexOf('data-status-stale') >= 0 &&
@@ -208,6 +218,35 @@ const tick = function () { return new Promise(function (r) { setTimeout(r, 0); }
     vm.statusData = null;
     assert.strictEqual(vm.statusStaleLine, '', 'no stale line without data');
     assert.strictEqual(vm.statusSummaryState, 'error', 'no data summary error stays error');
+  }
+
+  // preflight summary keeps actual attempt/receipt time when consumed later
+  {
+    const v = makeVm(captured);
+    const receivedAt = Date.now() - 50000;
+    const startedAt = receivedAt - 120;
+    global.window.__adminbotBootSummary = Promise.resolve({
+      ok: true, status: 200, startedAt: startedAt, receivedAt: receivedAt,
+      data: { projection: 'summary', bot: { state: 'polling', version: '2.58.373' },
+        server: {}, llm: [], uptime: { buckets: [], generated_at: new Date().toISOString() },
+        context: {}, permsoc: { pending: true, modules: {} } }
+    });
+    global.window.__adminbotBootSummaryAbort = null;
+    v.activeChatId = null;
+    v.api = function (url) {
+      if (url === '/api/status') {
+        return Promise.reject(Object.assign(new Error('detail unavailable'), { status: 503 }));
+      }
+      return Promise.resolve({});
+    };
+    await methods.loadStatus.call(v);
+    assert.strictEqual(v.statusSummaryAttemptAt, startedAt,
+      'preflight attempt keeps its original request start');
+    assert.strictEqual(v.statusSummaryAt, receivedAt,
+      'preflight summary keeps actual receipt timestamp on delayed consume');
+    assert.strictEqual(v.statusLastOkAt, Math.floor(receivedAt / 1000),
+      'preflight last-ok timestamp matches receipt, not consume time');
+    if (v._statusSecondaryFlushTimer) clearTimeout(v._statusSecondaryFlushTimer);
   }
 
   // summary success + full failure local only
@@ -377,6 +416,135 @@ const tick = function () { return new Promise(function (r) { setTimeout(r, 0); }
     if (v._statusSecondaryFlushTimer) clearTimeout(v._statusSecondaryFlushTimer);
   }
 
+  // B1: leave before summary cancels queued Status work/timers and guards flush
+  {
+    const v = makeVm(captured);
+    let ran = 0, pollStarted = 0, neuralStarted = 0;
+    v.statusData = null; v.statusSummaryAt = 0;
+    v.startCognitionPolling = function () { pollStarted++; };
+    v._neuralStartGraphics = function () { neuralStarted++; };
+    methods._scheduleStatusSecondary.call(v, function () {
+      ran++; this.startCognitionPolling(); this._neuralStartGraphics();
+    });
+    assert.strictEqual((v._statusSecondaryQueue || []).length, 1);
+    assert.ok(v._statusSecondaryFlushTimer, 'fallback timer scheduled while summary pending');
+    // Simulate setTab non-status: activeTab changes first, then abort('leave').
+    v.activeTab = 'modules';
+    methods._abortStatusRequests.call(v, 'leave');
+    assert.strictEqual((v._statusSecondaryQueue || []).length, 0, 'queue cleared on leave');
+    assert.strictEqual(v._statusSecondaryFlushTimer, null, 'queue timer cleared on leave');
+    assert.strictEqual(v._statusSecondaryFlushing, false);
+    assert.strictEqual(v._statusSecondaryViewTask, null);
+    methods._flushStatusSecondary.call(v);
+    await new Promise(function (r) { setTimeout(r, 100); });
+    assert.strictEqual(ran, 0, 'stale queue does not run outside Status');
+    assert.strictEqual(pollStarted, 0, 'cognition polling not restarted on Modules');
+    assert.strictEqual(neuralStarted, 0, 'NeuralScene not started on Modules');
+  }
+
+  // B1: active tab/route/scope/chat/generation guards on flush and each task
+  {
+    const v = makeVm(captured);
+    let ran = 0;
+    v.route = '#/';
+    methods._scheduleStatusSecondary.call(v, function () { ran++; });
+    v.route = '#/modules';
+    v.activeTab = 'status';
+    methods._flushStatusSecondary.call(v);
+    await new Promise(function (r) { setTimeout(r, 80); });
+    assert.strictEqual(ran, 0, 'route change invalidates queued task');
+    // scope + chat mismatch
+    v.route = '#/';
+    methods._scheduleStatusSecondary.call(v, function () { ran++; });
+    v.scopeEpoch = 7;
+    methods._flushStatusSecondary.call(v);
+    await new Promise(function (r) { setTimeout(r, 80); });
+    assert.strictEqual(ran, 0, 'scope generation invalidates queued task');
+    v.scopeEpoch = 0;
+    methods._scheduleStatusSecondary.call(v, function () { ran++; });
+    v.activeChatId = -1001;
+    methods._flushStatusSecondary.call(v);
+    await new Promise(function (r) { setTimeout(r, 80); });
+    assert.strictEqual(ran, 0, 'chat/scope mismatch invalidates queued task');
+    v.activeChatId = null;
+    // non-status tab never queues
+    v.activeTab = 'modules';
+    methods._scheduleStatusSecondary.call(v, function () { ran++; });
+    assert.strictEqual((v._statusSecondaryQueue || []).length, 0,
+      'queue does not accept work while another tab is active');
+    v.activeTab = 'status';
+    // request token changed while idle callback awaits invalidates flush
+    const oldIdle = global.requestIdleCallback;
+    let idleCb = null;
+    global.requestIdleCallback = function (fn) { idleCb = fn; return 1; };
+    try {
+      v._statusToken = 3;
+      methods._scheduleStatusSecondary.call(v, function () { ran++; });
+      methods._flushStatusSecondary.call(v);
+      await tick(); await tick();
+      assert.ok(idleCb, 'idle callback captured');
+      v._statusToken = 4;
+      idleCb();
+      assert.strictEqual(ran, 0, 'token change aborts queued tasks');
+    } finally {
+      if (oldIdle === undefined) delete global.requestIdleCallback;
+      else global.requestIdleCallback = oldIdle;
+    }
+  }
+
+  // B1: in-flight loadCognition chain stops after leaving the view
+  {
+    const v = makeVm(captured);
+    v.loadCognition = methods.loadCognition;
+    v._cidQuery = function () { return ''; };
+    v._traitsAdapter = function (x) { return x || []; };
+    v.route = '#/';
+    v.activeTab = 'status';
+    v._statusViewToken = 0;
+    const calls = [];
+    let releaseFirst = null;
+    v.api = function (url) {
+      calls.push(url);
+      if (calls.length === 1) {
+        return new Promise(function (resolve) { releaseFirst = function () { resolve({ ok: true }); }; });
+      }
+      return Promise.resolve({});
+    };
+    const pending = methods.loadCognition.call(v);
+    await tick();
+    v.activeTab = 'modules';
+    releaseFirst();
+    await pending;
+    assert.deepStrictEqual(calls, ['/api/memory/cognition/status'],
+      'loadCognition does not launch follow-up requests after leaving the view');
+    assert.strictEqual(v.cognitionBusy, false, 'cognition busy flag is released');
+  }
+
+  // B1: re-entry into Status queues a fresh view task and runs once
+  {
+    const v = makeVm(captured);
+    let ran = 0;
+    v.route = '#/';
+    v.activeTab = 'modules';
+    methods._abortStatusRequests.call(v, 'leave');
+    v.activeTab = 'status';
+    v._statusSecondaryViewRan = false;
+    const viewTask = function () { ran++; this._statusSecondaryViewRan = true; };
+    v._statusSecondaryViewTask = viewTask;
+    methods._scheduleStatusSecondary.call(v, viewTask);
+    methods._flushStatusSecondary.call(v);
+    await new Promise(function (r) { setTimeout(r, 100); });
+    assert.strictEqual(ran, 1, 're-entry runs fresh secondary task');
+    assert.strictEqual(v._statusSecondaryViewRan, true);
+    // a stale queued copy from an old view cannot run after generation bump
+    v._clearStatusSecondary('scope');
+    methods._scheduleStatusSecondary.call(v, function () { ran += 100; });
+    v.scopeEpoch = 5;
+    methods._flushStatusSecondary.call(v);
+    await new Promise(function (r) { setTimeout(r, 80); });
+    assert.strictEqual(ran, 1, 'old view/secondary generation dropped');
+  }
+
   // _syncExperiencePipelineScope queues on Status instead of immediate duplicate
   {
     const v = makeVm(captured);
@@ -407,6 +575,27 @@ const tick = function () { return new Promise(function (r) { setTimeout(r, 0); }
     'P-02 cancel is distinguished from timeout and old full is aborted on refresh');
   assert.ok(APP.indexOf("if (self._statusPromise && self._statusPhase === 'summary') return;") >= 0,
     'P-02 polling skips only while summary is in flight, not slow full');
+  assert.ok(APP.indexOf("_clearStatusSecondary") >= 0 &&
+    APP.indexOf("_statusSecondaryContextValid") >= 0 &&
+    APP.indexOf("abortReason !== 'refresh' && abortReason !== 'mode'") >= 0 &&
+    APP.indexOf("_statusSecondaryViewRan") >= 0 &&
+    APP.indexOf("_statusViewToken") >= 0,
+    'P-02 secondary queue cancels on leave/scope and is guarded by view/token');
+  assert.ok(APP.indexOf("item.fn === self._statusSecondaryViewTask") >= 0 &&
+    APP.indexOf("flush-invalid") >= 0 && APP.indexOf("flush-token") >= 0,
+    'P-02 each secondary task and flush checks current view/token');
+  assert.ok(APP.indexOf("_keepStatusViewTask") >= 0 &&
+    APP.indexOf("_statusSecondarySuspended") >= 0 &&
+    APP.indexOf("if (!alive()) return;") >= 0,
+    'P-02 scope/hidden/visible transitions re-arm fresh view work and stop late chains');
+  assert.ok(APP.indexOf("startedAt: _r05SumStartedAt") >= 0 &&
+    APP.indexOf("receivedAt: Date.now()") >= 0 &&
+    APP.indexOf("preOut && preOut.receivedAt") >= 0,
+    'P-02 preflight keeps actual attempt/receipt timestamps');
+  assert.ok(APP.indexOf("__adminbotWaitStylesTimer") >= 0 &&
+    APP.indexOf("_styleWaitFinish") >= 0 &&
+    APP.indexOf("window.__adminbotBootStylesSettled = true;") >= 0,
+    'P-01 CSS wait has bounded fallback before boot watchdog');
 
   console.log('R05-PERF-ENTRY-OK');
 })().catch(function (e) {
