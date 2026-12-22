@@ -93,18 +93,23 @@ def genre_base_prompt(genre: str, legacy_canon: str) -> str:
     return f"{rules}\n\n{canon}"
 
 
-async def _legacy_authorial_with_temporary(
+async def authorial_legacy_fallback(
         *, chat_id: int, genre: str, legacy_canon: str,
-        core_canon: str | None = None) -> str:
+        core_canon: str | None = None,
+        core=None, run_id: str | None = None) -> str:
     """Composer-off/error fallback that still honors a paid temporary Core.
 
     Without an active paid temporary personality this returns ``legacy_canon``
     byte-for-byte (existing OFF parity).  With one active it keeps the
     genre/functional canon and the purchased Core, so a fallback prompt cannot
-    silently revert to the old character.
+    silently revert to the old character.  If ``core`` is supplied it is the
+    already-pinned snapshot of this response (same revision until the end).
     """
     try:
-        core = await pc.resolve_core_ref(int(chat_id))
+        if core is None:
+            snapshot = await pc.turn_snapshot(
+                int(chat_id), run_id or pc.new_response_id("authorial"))
+            core = snapshot.core
         if not pc.core_is_temporary(core):
             return str(legacy_canon or "")
         base_canon = (core_canon if str(core_canon or "").strip()
@@ -114,6 +119,15 @@ async def _legacy_authorial_with_temporary(
         return "\n\n".join(part for part in parts if str(part or "").strip())
     except Exception:      # pragma: no cover — fallback must not throw
         return str(legacy_canon or "")
+
+
+async def _legacy_authorial_with_temporary(
+        *, chat_id: int, genre: str, legacy_canon: str,
+        core_canon: str | None = None, core=None,
+        run_id: str | None = None) -> str:
+    return await authorial_legacy_fallback(
+        chat_id=chat_id, genre=genre, legacy_canon=legacy_canon,
+        core_canon=core_canon, core=core, run_id=run_id)
 
 
 async def authorial_system(*args, **kwargs):
@@ -131,27 +145,35 @@ async def authorial_system(*args, **kwargs):
 async def _authorial_system_impl(*, chat_id: int, writer: str, genre: str,
                            legacy_canon: str, core_canon: str | None = None,
                            channel: str = "plain",
-                           html_safe: bool = False) -> tuple[str, object]:
+                           html_safe: bool = False,
+                           run_id: str | None = None,
+                           speaker_user_id: int | None = None) -> tuple[str, object]:
     """System-строка авторского текста: композер ON → Core + жанр, OFF → канон.
 
     Возврат ``(system_text, manifest|None)``. Никогда не бросает: сбой сборки
-    → прежний канон (честная деградация, беседа не блокируется).
-
-    ``core_canon`` (P0-followup §2, 18.10.2026): функциональная база для
-    режима с Core — задаётся вызывающим, когда legacy-канон содержит
-    тонально-личностные утверждения, конкурирующие с Core (SOUL-1). При
-    ``None`` (по умолчанию) ON-путь сохраняет прежнее поведение
-    (``genre_base_prompt`` с legacy-каноном); OFF-путь всегда отдаёт
-    `legacy_canon` байт-в-байт (паритет W2)."""
+    → прежний канон (честная деградация, беседа не блокируется).  The
+    effective personality is pinned once at the start of this authorial
+    response and reused by every branch/fallback of the same call.
+    """
     if not str(genre_rules(genre)).strip():
         return str(legacy_canon or ""), None
+    snapshot = None
+    try:
+        snapshot = await pc.turn_snapshot(
+            int(chat_id), run_id or pc.new_response_id("authorial"),
+            speaker_user_id=speaker_user_id)
+        core = getattr(snapshot, "core", None)
+    except Exception:          # pragma: no cover — snapshot fail-open
+        logger.warning("[authorial] core snapshot failed | chat=%s | "
+                       "writer=%s", chat_id, writer, exc_info=True)
+        core = None
     try:
         gates = await pc.resolve_gates(int(chat_id))
         if not pc.composer_enabled_now(gates):
-            return await _legacy_authorial_with_temporary(
+            return await authorial_legacy_fallback(
                 chat_id=int(chat_id), genre=genre, legacy_canon=legacy_canon,
-                core_canon=core_canon), None
-        snapshot = await pc.turn_snapshot(int(chat_id), None)
+                core_canon=core_canon, core=core,
+                run_id=run_id), None
         base_canon = (core_canon if str(core_canon or "").strip()
                       else legacy_canon)
         # ADD-EXP (wiring): жанровые авторские тексты получают слой
@@ -169,11 +191,13 @@ async def _authorial_system_impl(*, chat_id: int, writer: str, genre: str,
             profile=pc.PROFILE_SPEECH_PLAIN, writer=str(writer),
             chat_id=int(chat_id), channel=str(channel),
             html_safe=bool(html_safe),
+            run_id=run_id,
             base_prompt=genre_base_prompt(genre, base_canon),
             base_source="default",
             include_mode_block=False,
-            core=snapshot.core,
-            style_policy=snapshot.style_policy,
+            core=core,
+            style_policy=(getattr(snapshot, "style_policy", None)
+                          if snapshot is not None else None),
             expression=expression_ref,
             gates=gates)
         manifest = pc.compose_prompt(plan)
@@ -195,6 +219,6 @@ async def _authorial_system_impl(*, chat_id: int, writer: str, genre: str,
     except Exception:
         logger.warning("[authorial] composer build failed — прежний канон "
                        "| writer=%s | genre=%s", writer, genre, exc_info=True)
-        return await _legacy_authorial_with_temporary(
+        return await authorial_legacy_fallback(
             chat_id=int(chat_id), genre=genre, legacy_canon=legacy_canon,
-            core_canon=core_canon), None
+            core_canon=core_canon, core=core, run_id=run_id), None

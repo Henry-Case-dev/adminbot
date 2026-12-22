@@ -73,6 +73,21 @@ _SEARCH_QUERY_RE = re.compile(
 )
 
 
+async def _speak_template(chat_id: int, template: str, *,
+                          instruction: str, situation: str = "") -> str:
+    """Role-voice a short authorial status phrase under a temporary role."""
+    try:
+        from services import prompt_composer as _pc
+        llm = getattr(_service, "llm", None)
+        if llm is None:
+            return template
+        return await _pc.authorial_template(
+            chat_id=int(chat_id), llm=llm, template=template,
+            instruction=instruction, situation=situation)
+    except Exception:
+        return template
+
+
 def setup_search(service, db=None) -> None:
     """DI: SearchService. Вызывается из bot.py on_startup (42.8).
     Epic 60 (63.1): db + THROTTLE_PERSISTENT_ENABLED → персистентный кулдаун
@@ -158,7 +173,11 @@ async def smartsearch_handler(message: types.Message, bot: Bot = None) -> None:
         return
     await cooldown_touch(_cooldown, message.chat.id, user_id)
     if not query:                              # 5.2 → БЕЗ обращения к поисковикам
-        await _reply(bot, message.chat.id, random.choice(SEARCH_EMPTY_QUERY_PHRASES),
+        _empty_text = await _speak_template(
+            message.chat.id, random.choice(SEARCH_EMPTY_QUERY_PHRASES),
+            instruction=("Коротко попроси в действующей роли уточнить, что "
+                         "именно нужно найти. Не выдумывай запрос."))
+        await _reply(bot, message.chat.id, _empty_text,
                      message.message_id)
         return
     # EVOL-031 (30.10.2026): Exact Match Cache готовых ответов удалён —
@@ -191,7 +210,13 @@ async def smartsearch_handler(message: types.Message, bot: Bot = None) -> None:
         await react_moai(bot, message.chat.id, message.message_id)
     except AllSearchEnginesFailedException:
         logger.exception("[smartsearch] search failed | chat=%s", message.chat.id)
-        await _reply(bot, message.chat.id, random.choice(SEARCH_ERROR_PHRASES),     # 5.4a
+        _search_err = await _speak_template(
+            message.chat.id, random.choice(SEARCH_ERROR_PHRASES),
+            instruction=("Коротко сообщи в действующей роли, что поиск "
+                         "сейчас недоступен и найти ничего не удалось. Не "
+                         "выдумывай результат поиска."),
+            situation="Поисковые сервисы недоступны.")
+        await _reply(bot, message.chat.id, _search_err,     # 5.4a
                      message.message_id)
     except LLMError as exc:
         logger.warning("[smartsearch] LLM failed | chat=%s | error=%s",   # Epic 47 (D190): WARNING без traceback

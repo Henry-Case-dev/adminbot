@@ -1975,7 +1975,8 @@ class SummaryGenerator:
         # UNIFIED-CORE (P0, 20.10.2026): одиночный/иерархический legacy-путь —
         # тоже пользовательская речь → Core + Expression после жанрового
         # канона (пустой конфиг-слой → байт-паритет прежней сборки).
-        owner_block = await speech_owner_block(chat_id)
+        owner_block = await speech_owner_block(
+            chat_id, run_id=correlation_id)
         if owner_block:
             system = f"{system}\n\n{owner_block}"
         payload = [
@@ -4258,7 +4259,8 @@ class SummaryGenerator:
         # UNIFIED-CORE (P0, 20.10.2026): Рассказчик — пользовательская речь
         # → ТЕ ЖЕ Core + Expression (GLOBAL/per-chat, hot-apply); жанровые
         # исключения сняты, достоверность/структура выжимки остаются в каноне.
-        owner_block = await speech_owner_block(chat_id)
+        owner_block = await speech_owner_block(
+            chat_id, run_id=correlation_id)
         # F6: канал Stage-2 = rich, только если Article реально возможен
         # (обложка будет запрошена). Иначе — прежний plain-канал.
         rich_eligible = bool(

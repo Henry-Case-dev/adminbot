@@ -265,7 +265,9 @@ async def _factcheck_temporal(message: types.Message, bot: Bot,
                     return "pending"
                 await send_chunked_reply(
                     bot, chat_id,
-                    _gate_refusal_text(publication, FACTCHECK_NO_CLAIM_PHRASES),
+                    await _gate_refusal_speaking(
+                        publication, FACTCHECK_NO_CLAIM_PHRASES,
+                        chat_id=chat_id),
                     delivery_reply_to)
                 return "no_claim"
             if gate_decision is not None \
@@ -280,7 +282,9 @@ async def _factcheck_temporal(message: types.Message, bot: Bot,
                     return "pending"
                 await send_chunked_reply(
                     bot, chat_id,
-                    _gate_refusal_text(publication, FACTCHECK_CLARIFY_PHRASES),
+                    await _gate_refusal_speaking(
+                        publication, FACTCHECK_CLARIFY_PHRASES,
+                        chat_id=chat_id),
                     delivery_reply_to)
                 return "ambiguous"
             run_id = None
@@ -345,7 +349,13 @@ async def _factcheck_temporal(message: types.Message, bot: Bot,
     except AllSearchEnginesFailedException:
         logger.exception("[factcheck] temporal search failed | chat=%s",
                          chat_id)
-        await _reply(bot, chat_id, random.choice(FACTCHECK_ERROR_PHRASES),
+        _search_err = await _speak_template(
+            chat_id, random.choice(FACTCHECK_ERROR_PHRASES),
+            instruction=("Коротко сообщи в действующей роли, что поиск "
+                         "недоступен и проверить факт не удалось. Не "
+                         "выдумывай вердикт."),
+            situation="Поисковые сервисы недоступны.")
+        await _reply(bot, chat_id, _search_err,
                      delivery_reply_to)
         return "error"
     except LLMError as exc:
@@ -1055,6 +1065,38 @@ def _media_unverified(publication) -> bool:
     return bool(_canon(publication))
 
 
+async def _speak_template(chat_id: int, template: str, *,
+                          instruction: str, situation: str = "",
+                          run_id: str | None = None) -> str:
+    try:
+        from services import prompt_composer as _pc
+        llm = getattr(_service, "llm", None)
+        if llm is None:
+            return template
+        return await _pc.authorial_template(
+            chat_id=int(chat_id), llm=llm, template=template,
+            instruction=instruction, situation=situation, run_id=run_id)
+    except Exception:
+        return template
+
+
+async def _gate_refusal_speaking(publication, phrases, *, chat_id: int,
+                                 run_id: str | None = None) -> str:
+    """Gate refusal first line in the active role (O keeps exact pool phrase)."""
+    if _media_unverified(publication):
+        base = random.choice(FACTCHECK_MEDIA_ERROR_PHRASES)
+        instruction = ("Коротко сообщи в действующей роли, что содержимое "
+                       "изображения не удалось распознать или проверить. "
+                       "Не выдумывай вердикт.")
+    else:
+        base = random.choice(tuple(phrases))
+        instruction = ("Коротко сообщи в действующей роли этот отказ без "
+                       "выдуманного вердикта, сохранив его смысл.")
+    spoken = await _speak_template(
+        chat_id, base, instruction=instruction, situation=base, run_id=run_id)
+    return _with_publication_notice(spoken, publication)
+
+
 def _gate_refusal_text(publication, phrases) -> str:
     """Ранний отказ гейта с честной причиной и оговоркой о медиа.
 
@@ -1147,7 +1189,13 @@ async def _pending_refusal(message, target, user_hint,
         return None
     deferred = await _defer_pending_factcheck(message, target, user_hint,
                                               publication)
-    return _pending_phrase(deferred)
+    base = _pending_phrase(deferred)
+    return await _speak_template(
+        message.chat.id, base,
+        instruction=("Коротко сообщи в действующей роли, что изображение "
+                     "ещё обрабатывается. Сохрани факт: если запрос сохранён, "
+                     "продолжу сам; иначе — стоит повторить позже."),
+        situation=base)
 
 
 # ── Epic 72 (74.C.3, D275): фактчек на расшифровку ───────────────────
@@ -1511,7 +1559,9 @@ async def _factcheck_handler_impl(message: types.Message,
                     return
                 await send_chunked_reply(
                     bot, message.chat.id,
-                    _gate_refusal_text(publication, FACTCHECK_NO_CLAIM_PHRASES),
+                    await _gate_refusal_speaking(
+                        publication, FACTCHECK_NO_CLAIM_PHRASES,
+                        chat_id=message.chat.id),
                     delivery_reply_to)
                 await _settle_cooldown(message.chat.id, user_id, "no_claim")
                 return
@@ -1528,7 +1578,9 @@ async def _factcheck_handler_impl(message: types.Message,
                     return
                 await send_chunked_reply(
                     bot, message.chat.id,
-                    _gate_refusal_text(publication, FACTCHECK_CLARIFY_PHRASES),
+                    await _gate_refusal_speaking(
+                        publication, FACTCHECK_CLARIFY_PHRASES,
+                        chat_id=message.chat.id),
                     delivery_reply_to)
                 await _settle_cooldown(message.chat.id, user_id, "ambiguous")
                 return
@@ -1568,7 +1620,13 @@ async def _factcheck_handler_impl(message: types.Message,
         await _settle_cooldown(message.chat.id, user_id, "error")
     except AllSearchEnginesFailedException:
         logger.exception("[factcheck] search failed | chat=%s", message.chat.id)
-        await _reply(bot, message.chat.id, random.choice(FACTCHECK_ERROR_PHRASES),  # 5.4b → ЦЕЛЕВОЕ
+        _search_err = await _speak_template(
+            message.chat.id, random.choice(FACTCHECK_ERROR_PHRASES),
+            instruction=("Коротко сообщи в действующей роли, что поиск "
+                         "недоступен и проверить факт не удалось. Не "
+                         "выдумывай вердикт."),
+            situation="Поисковые сервисы недоступны.")
+        await _reply(bot, message.chat.id, _search_err,  # 5.4b → ЦЕЛЕВОЕ
                      delivery_reply_to)
         await _settle_cooldown(message.chat.id, user_id, "error")
     except LLMError as exc:

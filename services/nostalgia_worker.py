@@ -2771,7 +2771,14 @@ class NostalgiaWorker:
             logger.warning("[nostalgia] authorial system build failed — "
                            "прежний канон | chat_id=%s", chat_id,
                            exc_info=True)
-            system_text = NOSTALGIA_PROMPT
+            try:
+                from services import mca_authorial_speech as _authorial_fb
+                system_text = await _authorial_fb.authorial_legacy_fallback(
+                    chat_id=int(chat_id), genre="nostalgia",
+                    legacy_canon=NOSTALGIA_PROMPT,
+                    core_canon=NOSTALGIA_CORE_CANON)
+            except Exception:
+                system_text = NOSTALGIA_PROMPT
         messages = [
             {"role": "system", "content": system_text},
             {"role": "user", "content": user_text},

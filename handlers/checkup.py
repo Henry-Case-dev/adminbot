@@ -96,6 +96,21 @@ def _is_checkup_trigger(text: str) -> bool:
     return command_registry.matches_group("checkup", body)
 
 
+async def _speak_template(chat_id: int, template: str, *,
+                          instruction: str, situation: str = "") -> str:
+    """Role-voice a short status phrase while a temporary personality is active."""
+    try:
+        from services import prompt_composer as _pc
+        llm = getattr(_service, "llm", None)
+        if llm is None:
+            return template
+        return await _pc.authorial_template(
+            chat_id=int(chat_id), llm=llm, template=template,
+            instruction=instruction, situation=situation)
+    except Exception:
+        return template
+
+
 def setup_checkup(service, fetcher, db=None, diagnostics=None) -> None:
     """DI: CheckupService + CheckupLogsFetcher. Вызывается из bot.py
     on_startup (51.9). Epic 60 (63.1): db + THROTTLE_PERSISTENT_ENABLED →
@@ -669,7 +684,13 @@ async def checkup_handler(message: types.Message, bot: Bot = None) -> None:
         # Epic 49 (D199): WARNING без traceback (ожидаемая ветка, D190-стиль)
         logger.warning("[checkup] all log sources failed | chat=%s | error=%s",
                        message.chat.id, exc)
-        await _reply(bot, message.chat.id, random.choice(CHECKUP_DEAD_PHRASES),
+        _dead = await _speak_template(
+            message.chat.id, random.choice(CHECKUP_DEAD_PHRASES),
+            instruction=("Коротко сообщи в действующей роли, что журналы и "
+                         "внутренний буфер недоступны и диагностику снять не "
+                         "удалось. Не выдумывай результаты проверки."),
+            situation="Логи и внутренний буфер недоступны.")
+        await _reply(bot, message.chat.id, _dead,
                      message.message_id)
         emit_checkup_event(outcome="failed", chat_id=message.chat.id,
                            status="logs_unavailable",
@@ -677,7 +698,14 @@ async def checkup_handler(message: types.Message, bot: Bot = None) -> None:
         return
     if used_fallback:                          # R42-2: фолбек-фраза ДО LLM (юзер ждёт)
         logger.warning("[checkup] fallback phrase sent | chat=%s", message.chat.id)
-        await _reply(bot, message.chat.id, random.choice(CHECKUP_FALLBACK_PHRASES),
+        _fb_phrase = await _speak_template(
+            message.chat.id, random.choice(CHECKUP_FALLBACK_PHRASES),
+            instruction=("Коротко сообщи в действующей роли, что системный "
+                         "журнал не прочитался и проверка идёт по "
+                         "внутреннему буферу процесса."),
+            situation="Основной журнал недоступен, используется внутренний "
+                      "буфер процесса.")
+        await _reply(bot, message.chat.id, _fb_phrase,
                      message.message_id)
     # Раунд N (T-841): слот пула per-chat перед LLM-вызовом checkup
     # (fetch логов выше — сетевой шаг, в пул не входит). Таймаут → busy-фраза.

@@ -529,9 +529,12 @@ async def test_participant_overlay_resolves_per_speaker(monkeypatch):
     previous = chat_params.get_chat_params_cache()
     chat_params.set_chat_params_cache(cache)
     try:
+        # R06 rev2 P04: while the shared paid chat personality is active it
+        # is authoritative regardless of the addressed participant; a
+        # participant overlay neither replaces nor appends a second persona.
         addressed = await pc.resolve_core_ref(CHAT, speaker_user_id=TARGET)
         other = await pc.resolve_core_ref(CHAT, speaker_user_id=USER)
-        assert addressed.text == "только этому"
+        assert addressed.text == "всему чату"
         assert other.text == "всему чату"
     finally:
         chat_params.set_chat_params_cache(previous)

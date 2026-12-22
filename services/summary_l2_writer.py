@@ -1710,6 +1710,27 @@ async def run_l2(llm=None, package=None, *, service=None, correlation_id=None,
     anchor_mode = anchor_evidence_enabled(anchor_map)
     if anchor_mode:
         system = system + "\n\n" + SUMMARY_L2_WRITER_ANCHORS_BLOCK
+    # R06: L2 is the public authorial prose writer in every hybrid/direct
+    # route.  Attach the active chat personality (temporary or ordinary)
+    # through the single existing speech composer; the genre/JSON/anchor
+    # contract stays the base prompt and is not rewritten.
+    if chat_id is not None:
+        try:
+            from services import prompt_composer as _pc
+            system, _role_manifest = await _pc.compose_speech_system(
+                chat_id=int(chat_id), writer="summary_l2_writer",
+                run_id=correlation_id, base_prompt=system,
+                base_source=prompt_source, profile=_pc.PROFILE_SPEECH_PLAIN,
+                channel="plain", html_safe=False,
+                include_mode_block=False, identity_text="",
+                identity_skipped="duplicate_of_persona",
+                plan_skip="no_l1_plan_in_genre",
+                humor_skip="genre_argued_analysis",
+                include_speech_base=True)
+        except Exception:
+            logger.warning("summary_l2_writer: speech compose failed — "
+                           "base prompt kept | chat=%s", chat_id,
+                           exc_info=True)
     _log_start(correlation_id=correlation_id, chat_id=chat_id,
                paragraphs_hint=int(length["target_paragraphs"]),
                model=model, base_url=base_url,

@@ -127,6 +127,20 @@ from SmartModule.service import (
 
 logger = logging.getLogger(__name__)
 
+async def _speak_template(chat_id: int, template: str, *,
+                          instruction: str, situation: str = "") -> str:
+    try:
+        from services import prompt_composer as _pc
+        llm = getattr(_service, "llm", None)
+        if llm is None:
+            return template
+        return await _pc.authorial_template(
+            chat_id=int(chat_id), llm=llm, template=template,
+            instruction=instruction, situation=situation)
+    except Exception:
+        return template
+
+
 youtube_router = Router(name="youtube")
 
 _service = None                                   # YoutubeSummarizerService (DI)
@@ -1037,8 +1051,11 @@ async def _summarize_and_send(bot, chat_id: int, transcript: str,
     if len(str(transcript or "").strip()) < _summary_min_chars():
         logger.info("[youtube] video-file speech too short — honest phrase | "
                     "chat=%s chars=%d", chat_id, len(str(transcript or "").strip()))
-        await _reply(bot, chat_id, random.choice(VIDEO_NO_SPEECH_PHRASES),
-                     target_message_id)
+        _no_speech = await _speak_template(
+            chat_id, random.choice(VIDEO_NO_SPEECH_PHRASES),
+            instruction=("Коротко сообщи в действующей роли, что в ролике "
+                         "почти нет речи и пересказывать нечего."))
+        await _reply(bot, chat_id, _no_speech, target_message_id)
         return False
     try:
         text_out = await _service.summarize_transcript(
@@ -1648,7 +1665,13 @@ async def _process_youtube_summary(bot, message: types.Message,
                          "| reason=%s", message.chat.id, video_id, reason)  # R41-5
         _emit_summary(correlation_id, "failed", message, target,
                       reason_code=str(reason))
-        await _reply(bot, message.chat.id, random.choice(phrases),  # 5.6/5.6-age
+        _yt_err = await _speak_template(
+            message.chat.id, random.choice(phrases),
+            instruction=("Коротко сообщи в действующей роли, что текст "
+                         "ролика недоступен по указанной причине. Не "
+                         "выдумывай содержание видео."),
+            situation=f"Причина недоступности субтитров: {reason}")
+        await _reply(bot, message.chat.id, _yt_err,  # 5.6/5.6-age
                      target.message_id)
     except LLMError as exc:
         logger.warning("[youtube] LLM failed | chat=%s video_id=%r | error=%s",  # Epic 47 (D190): WARNING

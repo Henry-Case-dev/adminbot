@@ -41,6 +41,11 @@ def personality_user_key(user_id: int) -> str:
 STATUS_ACTIVE = "active"
 STATUS_CLEARED = "cleared"
 
+
+def _now() -> float:
+    """Current epoch seconds; tests/simulators may pin this seam."""
+    return time.time()
+
 #: Provenance carried into the prompt manifest for a paid temporary Core.
 SOURCE_TEMPORARY = "temporary"
 ORIGIN_SHOP_PURCHASE = "shop_purchase"
@@ -153,12 +158,55 @@ def active_personality(raw: Any, *, now: float | int | None = None
     if expires_at is None:
         return None
     try:
-        moment = time.time() if now is None else float(now)
+        moment = _now() if now is None else float(now)
     except (TypeError, ValueError, OverflowError):
         return None
     if not math.isfinite(moment) or moment >= expires_at:
         return None
     return doc
+
+
+def personality_state(raw: Any, *, now: float | int | None = None) -> str:
+    """Read-time state of an overlay document (no prompt text).
+
+    Distinguishes real absence/invalid state from an expired/cleared term so
+    readers and diagnostics never report an expired or unreadable paid session
+    as successfully applied.  Never raises.
+    """
+    if raw is None:
+        return "absent"
+    doc = _as_document(raw)
+    if doc is None:
+        return "invalid"
+    if str(doc.get("status") or STATUS_ACTIVE) != STATUS_ACTIVE:
+        return "cleared"
+    if not bool(doc.get("enabled", True)):
+        return "disabled"
+    try:
+        moment = _now() if now is None else float(now)
+    except (TypeError, ValueError, OverflowError):
+        return "invalid"
+    if not math.isfinite(moment):
+        return "invalid"
+    holders = doc.get("holders")
+    if isinstance(holders, (list, tuple)) and holders:
+        live = overlay_holders(doc, now=moment)
+        expires = []
+        for holder in live:
+            try:
+                expires.append(float(holder.get("expires_at")))
+            except (TypeError, ValueError):
+                continue
+        if not live or not expires:
+            # Determine whether any holder exists but is no longer live.
+            return "expired" if any(
+                isinstance(item, Mapping) and core_text_of(item)
+                for item in holders) else "invalid"
+        return "active" if moment < max(expires) else "expired"
+    expires_at = _finite_expiry(doc.get("expires_at"))
+    if expires_at is None or not core_text_of(doc):
+        return "invalid"
+    return "active" if moment < expires_at else "expired"
 
 
 def _holder_from_document(doc: Mapping) -> dict:
@@ -183,7 +231,7 @@ def overlay_holders(raw: Any, *, now: float | int | None = None) -> list[dict]:
     doc = _as_document(raw)
     if doc is None or str(doc.get("status") or STATUS_ACTIVE) != STATUS_ACTIVE:
         return []
-    moment = time.time() if now is None else float(now)
+    moment = _now() if now is None else float(now)
     raw_holders = doc.get("holders")
     if isinstance(raw_holders, (list, tuple)):
         holders = [dict(item) for item in raw_holders
@@ -220,7 +268,7 @@ def compose_overlay(holders: list[dict], *, now: float | int | None = None,
     live = [dict(h) for h in holders if core_text_of(h)]
     if not live:
         return None
-    moment = time.time() if now is None else float(now)
+    moment = _now() if now is None else float(now)
     kept: list[dict] = []
     for holder in live:
         try:
@@ -356,6 +404,7 @@ __all__ = [
     "SOURCE_TEMPORARY",
     "ORIGIN_SHOP_PURCHASE",
     "active_personality",
+    "personality_state",
     "build_override",
     "compose_overlay",
     "core_text_of",

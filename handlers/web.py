@@ -53,6 +53,20 @@ _service = None                                   # WebSummarizerService (DI)
 _cooldown = CooldownTracker(settings.WEBPAGE_COOLDOWN_SECONDS)
 
 
+async def _speak_template(chat_id: int, template: str, *,
+                          instruction: str, situation: str = "") -> str:
+    try:
+        from services import prompt_composer as _pc
+        llm = getattr(_service, "llm", None)
+        if llm is None:
+            return template
+        return await _pc.authorial_template(
+            chat_id=int(chat_id), llm=llm, template=template,
+            instruction=instruction, situation=situation)
+    except Exception:
+        return template
+
+
 def setup_web(service, db=None) -> None:
     """DI: WebSummarizerService. Вызывается из bot.py on_startup (46.10).
     Epic 60 (63.1): db + THROTTLE_PERSISTENT_ENABLED → персистентный кулдаун
@@ -155,8 +169,11 @@ async def web_handler(message: types.Message, bot: Bot = None) -> None:
     if target is None:
         # Триггер есть, цели (URL) нет → консьюм нейтральной фразой
         # (НЕ уходит в LLM обычного ответа, spec §5).
-        await _reply(bot, message.chat.id,
-                     random.choice(COMMAND_NO_TARGET_PHRASES),
+        _no_target = await _speak_template(
+            message.chat.id, random.choice(COMMAND_NO_TARGET_PHRASES),
+            instruction=("Коротко попроси в действующей роли прислать "
+                         "ссылку на страницу. Не выдумывай адрес."))
+        await _reply(bot, message.chat.id, _no_target,
                      message.message_id)
         return
     user_id = message.from_user.id if message.from_user else 0
@@ -199,7 +216,13 @@ async def web_handler(message: types.Message, bot: Bot = None) -> None:
         await react_moai(bot, message.chat.id, target.message_id)
     except WebContentExtractionFailedException:
         logger.exception("[web] extractor failed | chat=%s", message.chat.id)
-        await _reply(bot, message.chat.id, random.choice(WEB_ERROR_PHRASES),      # 5.7 → ЦЕЛЕВОЕ
+        _web_err = await _speak_template(
+            message.chat.id, random.choice(WEB_ERROR_PHRASES),
+            instruction=("Коротко сообщи в действующей роли, что страницу "
+                         "не удалось открыть или прочитать. Не выдумывай "
+                         "её содержимое."),
+            situation="Не удалось получить текст веб-страницы.")
+        await _reply(bot, message.chat.id, _web_err,      # 5.7 → ЦЕЛЕВОЕ
                      target.message_id)
     except LLMError as exc:
         logger.warning("[web] LLM failed | chat=%s | error=%s",          # Epic 47 (D190): WARNING без traceback

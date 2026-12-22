@@ -345,6 +345,23 @@ DISALLOWED_REQUEST_PHRASE = (
     "Это действие я не выполняю. Ничего не запущено и не списано.")
 
 
+async def _authorial_or_template(*, chat_id: int, llm, template: str,
+                               instruction: str, situation: str = "",
+                               run_id: str | None = None) -> str:
+    """Short authorial template in the active temporary role when possible.
+
+    While a paid temporary personality is active and a model is available the
+    existing short-reply authorial speech path voices the factual message in
+    that role.  Ordinary personality or no model keeps the exact existing
+    template/pool fallback byte-for-byte.  Never raises.
+    """
+    if not chat_id or llm is None:
+        return template
+    return await _pcomp.authorial_template(
+        chat_id=int(chat_id), llm=llm, template=template,
+        instruction=instruction, situation=situation, run_id=run_id)
+
+
 def _ignore_autonomous_service_plan(plan, chat_id: int):
     """Contract F10: an initiative plan never starts a shop/admin path.
 
@@ -8104,7 +8121,14 @@ class DirectChatService:
                     if not _req_model_decided:
                         # A service/admin category that did not come from the
                         # model plan cannot authorize anything at all.
-                        await _reply(bot, chat_id, _req_refusal,
+                        _req_refusal_display = await _authorial_or_template(
+                            chat_id=chat_id, llm=getattr(self, "llm", None),
+                            template=_req_refusal,
+                            instruction=("Коротко сообщи в действующей роли "
+                                         "этот отказ, не меняя факты: ничего "
+                                         "не исполнено и не списано."),
+                            run_id=correlation_id)
+                        await _reply(bot, chat_id, _req_refusal_display,
                                      message.message_id)
                         self._mark_turn_text_replied(chat_id)
                         _ttrace.note_stop(
@@ -8124,7 +8148,14 @@ class DirectChatService:
                     if _l1_action != "reply":
                         # Nothing is executed; the Writer must not narrate an
                         # effect that never happened.
-                        await _reply(bot, chat_id, _req_refusal,
+                        _req_refusal_display = await _authorial_or_template(
+                            chat_id=chat_id, llm=getattr(self, "llm", None),
+                            template=_req_refusal,
+                            instruction=("Коротко сообщи в действующей роли "
+                                         "этот отказ, не меняя факты: ничего "
+                                         "не исполнено и не списано."),
+                            run_id=correlation_id)
+                        await _reply(bot, chat_id, _req_refusal_display,
                                      message.message_id)
                         self._mark_turn_text_replied(chat_id)
                         _ttrace.note_stop(correlation_id, "refuse",
@@ -8202,7 +8233,14 @@ class DirectChatService:
                                 if not (_free_part_done and _req_kind
                                         == _l1.REQUEST_KIND_ADMIN_ACTION)
                                 else ADMIN_ACTION_PARTIAL_FREE_PHRASE)
-                    await _reply(bot, chat_id, _refusal,
+                    _refusal_display = await _authorial_or_template(
+                        chat_id=chat_id, llm=getattr(self, "llm", None),
+                        template=_refusal,
+                        instruction=("Коротко сообщи в действующей роли "
+                                     "этот отказ, сохранив указанные факты "
+                                     "о том, что выполнено и что не исполнено."),
+                        run_id=correlation_id)
+                    await _reply(bot, chat_id, _refusal_display,
                                  message.message_id)
                     self._mark_turn_text_replied(chat_id)
                     _ttrace.note_stop(correlation_id, "refuse",
@@ -8212,7 +8250,15 @@ class DirectChatService:
                     # Contract B.2: nothing is executed for `disallowed`; do
                     # not let the Writer narrate an effect that never happened,
                     # whichever action the plan chose (reply/silent/react).
-                    await _reply(bot, chat_id, DISALLOWED_REQUEST_PHRASE,
+                    _disallowed_display = await _authorial_or_template(
+                        chat_id=chat_id, llm=getattr(self, "llm", None),
+                        template=DISALLOWED_REQUEST_PHRASE,
+                        instruction=("Коротко сообщи в действующей роли этот "
+                                     "отказ, сохранив смысл: действие не "
+                                     "выполняется, ничего не запущено и не "
+                                     "списано."),
+                        run_id=correlation_id)
+                    await _reply(bot, chat_id, _disallowed_display,
                                  message.message_id)
                     self._mark_turn_text_replied(chat_id)
                     _ttrace.note_stop(correlation_id, "refuse", "disallowed")
@@ -8224,8 +8270,15 @@ class DirectChatService:
                     # question. No charge, no managed start, no silent free
                     # answer by the Writer.
                     l1_meta["request_kind_degraded"] = "1"
-                    await _reply(bot, chat_id,
-                                 SERVICE_REQUEST_CLARIFY_PHRASE,
+                    _clarify_req = await _authorial_or_template(
+                        chat_id=chat_id, llm=getattr(self, "llm", None),
+                        template=SERVICE_REQUEST_CLARIFY_PHRASE,
+                        instruction=("Задай этот короткий уточняющий вопрос "
+                                     "своими словами в действующей роли, "
+                                     "сохранив смысл: без понятной категории "
+                                     "ничего не запускается и не списывается."),
+                        run_id=correlation_id)
+                    await _reply(bot, chat_id, _clarify_req,
                                  message.message_id)
                     self._mark_turn_text_replied(chat_id)
                     _ttrace.note_stop(correlation_id, "clarify",
@@ -8873,7 +8926,14 @@ class DirectChatService:
                     logger.info(
                         "[direct] clarify | chat=%s | kind=%s", chat_id,
                         response_plan.task_kind)
-                    await send_chunked_reply(bot, chat_id, _clarify,
+                    _clarify_text = await _authorial_or_template(
+                        chat_id=chat_id, llm=getattr(self, "llm", None),
+                        template=_clarify,
+                        instruction=("Задай этот короткий уточняющий вопрос "
+                                     "своими словами в действующей роли, не "
+                                     "меняя запрашиваемые данные."),
+                        situation=_clarify, run_id=correlation_id)
+                    await send_chunked_reply(bot, chat_id, _clarify_text,
                                              message.message_id)
                     return
             # ASAP-EVIDENCE-ROUTING-01 v3 (§2.1): решение политики этого хода
@@ -9559,8 +9619,18 @@ class DirectChatService:
                                     "[direct] l1 clarify fallback | "
                                     "chat=%s | kind=%s", chat_id,
                                     getattr(response_plan, "task_kind", ""))
+                                _fixed_display = await _authorial_or_template(
+                                    chat_id=chat_id,
+                                    llm=getattr(self, "llm", None),
+                                    template=_fixed,
+                                    instruction=("Задай этот короткий "
+                                                 "уточняющий вопрос своими "
+                                                 "словами в действующей роли, "
+                                                 "не меняя данные."),
+                                    situation=_fixed,
+                                    run_id=correlation_id)
                                 await send_chunked_reply(
-                                    bot, chat_id, _fixed,
+                                    bot, chat_id, _fixed_display,
                                     message.message_id)
                                 return
                         raw = ""
@@ -18874,6 +18944,13 @@ class DirectChatService:
             # (выключено/нет ключа/провайдер/квота), в голосе бота, из
             # редактируемого Factory Default-шаблона.
             text, block_id, _src = _capreg.status_message(state)
+            text = await _authorial_or_template(
+                chat_id=chat_id, llm=getattr(self, "llm", None),
+                template=text,
+                instruction=("Коротко и честно сообщи в действующей роли, что "
+                             "запрошенное действие сейчас невозможно. Не "
+                             "меняй причину и не обещай выполнить действие."),
+                situation=f"Фактическое состояние инструмента: {text}")
             await _reply(bot, chat_id, text, message.message_id)
             self._mark_turn_text_replied(chat_id)
             logger.info(
@@ -23004,6 +23081,10 @@ class DirectChatService:
         plan-блок от L1-решения. Пустой результат → '' (вызывающий решает
         writer_failed). Никогда не бросает."""
         await self._refresh_turn_aliases(chat_id)
+        # R06: one independent snapshot key for this authorial response,
+        # even if the background caller did not supply a run id.
+        _speech_run_id = (correlation_id
+                          or _pcomp.new_response_id("initiative"))
         # UR-C-CLOCK (UR-26.3): инициатива — тот же ChatClock: план-снапшот
         # для tool-фазы, answer-снапшот для Writer (один на стадию ответа).
         _init_snap = await _cclock.snapshot(chat_id)
@@ -23024,9 +23105,12 @@ class DirectChatService:
                 ) if _v is not None and int(_v) > 0), None)
         except (TypeError, ValueError):
             _init_speaker_uid = None
+        _persona_kwargs = _supported_kwargs(
+            self._initiative_persona_block,
+            {"run_id": _speech_run_id,
+             "speaker_user_id": _init_speaker_uid})
         persona_block = await self._initiative_persona_block(
-            chat_id, run_id=correlation_id,
-            speaker_user_id=_init_speaker_uid)
+            chat_id, **_persona_kwargs)
         row = intent_row or {}
         goal = str(row.get("goal") or "").strip()
         kind = str(row.get("kind") or "")
@@ -23512,7 +23596,7 @@ class DirectChatService:
                 if _init_primary_budget else None)
             result = await self._l2_write_answer(
                 chat_id, _goal_query, temperature=temperature,
-                correlation_id=correlation_id,
+                correlation_id=_speech_run_id,
                 speaker_user_id=_init_speaker_uid,
                 character_block=persona_block, response_plan=response_plan,
                 plan_block=plan_block, user_blocks=_initiative_blocks,
@@ -23867,7 +23951,8 @@ async def build_initiative_situation(db, chat_id: int, intent_row: dict
         intent_id=str(row.get("intent_id") or "") or None)
 
 
-async def _style_initiative_text(text: str, chat_id: int, l1_plan=None
+async def _style_initiative_text(text: str, chat_id: int, l1_plan=None,
+                                 *, run_id: str | None = None
                                  ) -> tuple[str, object]:
     """Единый проход формы для инициативных текстов (SOUL-AMD.3.5).
 
@@ -23898,7 +23983,7 @@ async def _style_initiative_text(text: str, chat_id: int, l1_plan=None
             context="initiative", emit_events=True,
             stage="initiative_pre_send",
             temporary_personality=await _pcomp.temporary_personality_active(
-                int(chat_id), speaker_user_id=_target_uid))
+                int(chat_id), speaker_user_id=_target_uid, run_id=run_id))
     except Exception:      # pragma: no cover - проход не роняет отправку
         logger.warning("[mca09] initiative style pass failed | chat=%s",
                        chat_id, exc_info=True)
@@ -24476,7 +24561,8 @@ async def handle_initiative(*, bot, chat_id: int, situation, candidates,        
             # (переоценка §18D может перегенерировать текст → проход заново).
             if str(prepared_text or "") != styled_text:
                 prepared_text, style_outcome = await _style_initiative_text(
-                    str(prepared_text or ""), chat_id, l1_plan)
+                    str(prepared_text or ""), chat_id, l1_plan,
+                    run_id=correlation_id)
                 styled_text = str(prepared_text or "")
             plan = _mca_intents.plan_logical_send(
                 decision, recheck=_mca_intents.SendRecheck(),

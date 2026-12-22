@@ -1091,6 +1091,27 @@ async def _call_llm(llm, slot: L2Slot, messages, *, correlation_id,
 
 # ── Bounded loop (§50.24/§50.25; ADR D3/D5) ────────────────────────────────
 
+async def _with_active_role(system: str, *, chat_id, run_id) -> str:
+    """Attach the same active chat personality to a prose revision call."""
+    if chat_id is None:
+        return system
+    try:
+        from services import prompt_composer as _pc
+        composed, _manifest = await _pc.compose_speech_system(
+            chat_id=int(chat_id), writer="summary_l2_reviser",
+            run_id=run_id, base_prompt=system, base_source="code",
+            profile=_pc.PROFILE_SPEECH_PLAIN, channel="plain",
+            html_safe=False, include_mode_block=False, identity_text="",
+            identity_skipped="duplicate_of_persona",
+            plan_skip="no_l1_plan_in_genre",
+            humor_skip="genre_argued_analysis", include_speech_base=True)
+        return composed or system
+    except Exception:
+        logger.warning("summary_l2_review: role compose failed — base kept | "
+                       "chat=%s", chat_id, exc_info=True)
+        return system
+
+
 async def run_l2_with_review(llm, package, *, service=None,
                              correlation_id=None, chat_id=None,
                              slot=None, reviewer_slot=None,
@@ -1139,13 +1160,21 @@ async def run_l2_with_review(llm, package, *, service=None,
       * writer-фейл (не usable) возвращается как есть — прежняя семантика.
     """
     started = time.perf_counter()
+    if correlation_id is None:
+        try:
+            from services import prompt_composer as _pc
+            _speech_run_id = _pc.new_response_id("summary_l2")
+        except Exception:
+            _speech_run_id = correlation_id
+    else:
+        _speech_run_id = correlation_id
 
     def _elapsed() -> float:
         return (time.perf_counter() - started) * 1000.0
 
     # 1. Writer (вызов #1) — прежний контракт без изменений.
     draft = await _writer_call(llm, package, service=service,
-                               correlation_id=correlation_id, chat_id=chat_id,
+                               correlation_id=_speech_run_id, chat_id=chat_id,
                                slot=slot, llm_call=llm_call,
                                source_input=writer_source_input,
                                length=writer_length,
@@ -1477,8 +1506,10 @@ async def run_l2_with_review(llm, package, *, service=None,
             try:
                 rev_messages = [
                     {"role": "system",
-                     "content": SUMMARY_L2_REVISER_SYSTEM_PROMPT + "\n\n"
-                     + SUMMARY_L2_TARGETED_REVISION_ANCHORS_BLOCK},
+                     "content": await _with_active_role(
+                         SUMMARY_L2_REVISER_SYSTEM_PROMPT + "\n\n"
+                         + SUMMARY_L2_TARGETED_REVISION_ANCHORS_BLOCK,
+                         chat_id=chat_id, run_id=_speech_run_id)},
                     {"role": "user",
                      "content": build_targeted_revision_batch_content(
                          entries=entries,
@@ -1523,8 +1554,10 @@ async def run_l2_with_review(llm, package, *, service=None,
             try:
                 rev_messages = [
                     {"role": "system",
-                     "content": SUMMARY_L2_REVISER_SYSTEM_PROMPT + "\n\n"
-                     + SUMMARY_L2_TARGETED_REVISION_ANCHORS_BLOCK},
+                     "content": await _with_active_role(
+                         SUMMARY_L2_REVISER_SYSTEM_PROMPT + "\n\n"
+                         + SUMMARY_L2_TARGETED_REVISION_ANCHORS_BLOCK,
+                         chat_id=chat_id, run_id=_speech_run_id)},
                     {"role": "user",
                      "content": build_targeted_revision_content(
                          paragraph=para, paragraph_id=para_id,
@@ -1560,7 +1593,9 @@ async def run_l2_with_review(llm, package, *, service=None,
             try:
                 rev_messages = [
                     {"role": "system",
-                     "content": SUMMARY_L2_REVISER_SYSTEM_PROMPT},
+                     "content": await _with_active_role(
+                         SUMMARY_L2_REVISER_SYSTEM_PROMPT,
+                         chat_id=chat_id, run_id=_speech_run_id)},
                     {"role": "user",
                      "content": build_revision_content(
                          package, current_doc, verdict.findings,

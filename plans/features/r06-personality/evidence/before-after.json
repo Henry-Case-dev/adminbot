@@ -1,0 +1,114 @@
+{
+  "base": "08a7af46d6b45f15c4cd11cda49784a2917b62df",
+  "probes": {
+    "participant_under_chat_temp": {
+      "before_base": false,
+      "after_candidate": true,
+      "fixed": true,
+      "before_detail": {
+        "ok": false,
+        "core_has_A": false,
+        "core_has_B": true,
+        "actual": "ROLE_B_UNIQUE_TEXT"
+      },
+      "after_detail": {
+        "ok": true,
+        "core_has_A": true,
+        "core_has_B": false,
+        "actual": "ROLE_A_UNIQUE_TEXT"
+      }
+    },
+    "cache_failure_fresh_fallback": {
+      "before_base": false,
+      "after_candidate": true,
+      "fixed": true,
+      "before_detail": {
+        "ok": false,
+        "source": "global",
+        "has_A": false,
+        "fresh_used": false
+      },
+      "after_detail": {
+        "ok": true,
+        "source": "temporary",
+        "has_A": true,
+        "fresh_used": true
+      }
+    },
+    "cache_unavailable_truthful": {
+      "before_base": false,
+      "after_candidate": true,
+      "fixed": true,
+      "before_detail": {
+        "ok": false,
+        "degraded": false,
+        "resolution_state": "",
+        "source": "global"
+      },
+      "after_detail": {
+        "ok": true,
+        "degraded": true,
+        "resolution_state": "unavailable",
+        "source": "global"
+      }
+    },
+    "summary_l2_active_role": {
+      "before_base": false,
+      "after_candidate": true,
+      "fixed": true,
+      "before_detail": {
+        "ok": false,
+        "count_A": 0,
+        "count_B": 0
+      },
+      "after_detail": {
+        "ok": true,
+        "count_A": 1,
+        "count_B": 0
+      }
+    },
+    "summary_review_revision_role": {
+      "before_base": false,
+      "after_candidate": true,
+      "fixed": true,
+      "before_detail": {
+        "ok": false,
+        "reason": "no_revision_role_layer"
+      },
+      "after_detail": {
+        "ok": true,
+        "count_A": 1
+      }
+    },
+    "metadata_dedup": {
+      "before_base": false,
+      "after_candidate": true,
+      "fixed": true,
+      "before_detail": {
+        "ok": false,
+        "reason": "not_supported"
+      },
+      "after_detail": {
+        "ok": true,
+        "count_A": 1
+      }
+    },
+    "authorial_fallback_pinned_role": {
+      "before_base": false,
+      "after_candidate": true,
+      "fixed": true,
+      "before_detail": {
+        "ok": false,
+        "has_B": false,
+        "has_A": true
+      },
+      "after_detail": {
+        "ok": true,
+        "has_B": true,
+        "has_A": false
+      }
+    }
+  },
+  "baseline_failures_fixed": 7,
+  "candidate_failures": 0
+}

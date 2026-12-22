@@ -143,7 +143,7 @@ async def _critique_section_block(chat_id: int | None, policy: str) -> str:
 
 
 async def _compose_genre_speech(chat_id: int | None, *, writer: str,
-                                base_prompt: str):
+                                base_prompt: str, run_id: str | None = None):
     """ЕДИНАЯ сборка речевого system публичного жанра фактчека.
 
     ASAP-FC-VOICE-01 / A (§3 контракта): все точки сборки фактчека
@@ -164,7 +164,8 @@ async def _compose_genre_speech(chat_id: int | None, *, writer: str,
     владельца (``compose_speech_system`` возвращает базу и ``None``).
     """
     system, _manifest = await compose_speech_system(
-        chat_id=chat_id, writer=writer, base_prompt=base_prompt,
+        chat_id=chat_id, writer=writer, run_id=run_id,
+        base_prompt=base_prompt,
         base_source="code", profile="speech_plain", channel="plain",
         html_safe=False, include_mode_block=False,
         identity_text="", identity_skipped="duplicate_of_persona",
@@ -4335,7 +4336,8 @@ class FactCheckService:
                 has_evidence=bool(str(results or "").strip())))
         genre_canon = _with_critique_block(genre_canon, critique_block)
         system = await _compose_genre_speech(
-            chat_id, writer="factcheck_single", base_prompt=genre_canon)
+            chat_id, writer="factcheck_single", base_prompt=genre_canon,
+            run_id=correlation_id)
         messages = [
             {"role": "system", "content": system},
             {"role": "user", "content": user},
@@ -4450,7 +4452,7 @@ class FactCheckService:
         # удалена: иначе owner-слои попадали бы в payload дважды.
         verbalizer_system = await _compose_genre_speech(
             chat_id, writer="factcheck_verbalizer",
-            base_prompt=verbalizer_base)
+            base_prompt=verbalizer_base, run_id=correlation_id)
         # RLR R-03.4/R-06/§3.4: проверенный набор чисел строится из
         # СТРУКТУРНЫХ данных (Stage-1 facts + MetricResult этого хода) и
         # отдаётся Writer'у ЯВНО — до генерации, а не правкой после неё.
@@ -5843,7 +5845,8 @@ class FactCheckService:
                 has_evidence=bool(verdict.parts or ())))
         base = _with_critique_block(base, critique_block)
         system = await _compose_genre_speech(
-            _chat, writer="factcheck_temporal_verbalizer", base_prompt=base)
+            _chat, writer="factcheck_temporal_verbalizer", base_prompt=base,
+            run_id=correlation_id)
         messages = [
             {"role": "system", "content": system},
             {"role": "user", "content": "ВЕРДИКТ (JSON):\n" + json.dumps(

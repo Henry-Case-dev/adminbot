@@ -907,6 +907,31 @@ def _ambiguous_candidates(decision, ctx) -> list[str]:
     return lines
 
 
+async def _speak_template(service, chat_id: int, template: str, *,
+                          instruction: str, situation: str = "",
+                          run_id: str | None = None) -> str:
+    """Role-voice a short factual/status phrase while a temporary personality
+    is active; otherwise keep the exact legacy template."""
+    base = str(template or "")
+    try:
+        from services import prompt_composer as _pc
+        if not await _pc.temporary_personality_active(int(chat_id),
+                                                      run_id=run_id):
+            return base
+    except Exception:
+        return base
+    try:
+        llm = getattr(service, "llm", None)
+    except Exception:
+        return base
+    try:
+        return await _pc.authorial_template(
+            chat_id=int(chat_id), llm=llm, template=base,
+            instruction=instruction, situation=situation, run_id=run_id)
+    except Exception:
+        return base
+
+
 def _ambiguous_situation(req, decision, ctx) -> str:
     """Ситуация единственного ``persona_short_reply`` (RCI-04).
 
@@ -929,7 +954,8 @@ def _ambiguous_situation(req, decision, ctx) -> str:
 
 async def persona_short_reply(service, chat_id: int, *, instruction: str,
                               situation: str,
-                              fallback_phrases: tuple[str, ...]) -> str:
+                              fallback_phrases: tuple[str, ...],
+                              run_id: str | None = None) -> str:
     """Короткий ответ в образе: канон-инструкция + слои владельца.
 
     ASAP-FC-VOICE-01 / A (§3 контракта): это четвёртая точка сборки речевого
@@ -946,6 +972,7 @@ async def persona_short_reply(service, chat_id: int, *, instruction: str,
     try:
         composed, _manifest = await compose_speech_system(
             chat_id=chat_id, writer="factcheck_short_reply",
+            run_id=run_id,
             base_prompt=base, base_source="code", profile="speech_plain",
             channel="plain", html_safe=False, include_mode_block=False,
             identity_text="", identity_skipped="duplicate_of_persona",
@@ -1423,8 +1450,16 @@ async def run_factcheck(req: FactcheckRequest, *, service, db, bot,
         return OUTCOME_ERROR
     except AllSearchEnginesFailedException:
         logger.exception("[factcheck_v2] search failed | chat=%s", chat_id)
+        _err_text = random.choice(FACTCHECK_ERROR_PHRASES)
+        _err_text = await _speak_template(
+            service, chat_id, _err_text,
+            instruction=("Коротко сообщи в действующей роли, что поиск "
+                         "сейчас недоступен и проверить факт не удалось. "
+                         "Не выдумывай вердикт и не называй тезис ложным."),
+            situation=f"Техническая причина: поисковые сервисы недоступны. "
+                      f"Смысл сообщения: {_err_text}")
         await _reply(bot, chat_id,
-                     _guard_outbound(random.choice(FACTCHECK_ERROR_PHRASES),
+                     _guard_outbound(_err_text,
                                      where="search_error", chat_id=chat_id),
                      req.target_tg_message_id)
         return OUTCOME_ERROR
@@ -1721,9 +1756,18 @@ async def _run_inner(req: FactcheckRequest, *, service, db, bot,
         # «продолжу сам», не зарегистрировано — прежнее «повтори через минуту».
         deferred = await defer_factcheck_until_media_ready(
             db, req, publication=publication)
+        media_pending_raw = random.choice(
+            FACTCHECK_IMAGE_PENDING_AUTO_PHRASES if deferred
+            else FACTCHECK_IMAGE_PENDING_PHRASES)
+        media_pending_raw = await _speak_template(
+            service, req.chat_id, media_pending_raw,
+            instruction=("Коротко сообщи в действующей роли, что изображение "
+                         "ещё обрабатывается. Сохрани факт: запрос сохранён "
+                         "и продолжится сам, если так сказано, иначе стоит "
+                         "повторить позже."),
+            situation=media_pending_raw, run_id=pipeline_run_id)
         media_pending_text = _guard_outbound(
-            random.choice(FACTCHECK_IMAGE_PENDING_AUTO_PHRASES if deferred
-                          else FACTCHECK_IMAGE_PENDING_PHRASES),
+            media_pending_raw,
             where="media_pending", chat_id=req.chat_id)
         await send_chunked_reply(bot, req.chat_id, media_pending_text,
                                  delivery_reply_to)
@@ -1752,8 +1796,15 @@ async def _run_inner(req: FactcheckRequest, *, service, db, bot,
     #     частом случае (цель С текстом, анализ упал / не прочитался).
     if _media_unverified(publication) and (
             decision is None or decision.decision != fsg.DECISION_CHECKABLE):
+        media_unchecked_raw = await _speak_template(
+            service, req.chat_id, random.choice(FACTCHECK_MEDIA_ERROR_PHRASES),
+            instruction=("Коротко сообщи в действующей роли, что содержимое "
+                         "изображения не удалось распознать или проверить. "
+                         "Не делай вид, что факт проверен."),
+            situation=str(publication.notice() or ""),
+            run_id=pipeline_run_id)
         media_unchecked_text = _guard_outbound(
-            random.choice(FACTCHECK_MEDIA_ERROR_PHRASES),
+            media_unchecked_raw,
             where="media_unchecked", chat_id=req.chat_id)
         notice = publication.notice()
         if notice:
@@ -1777,13 +1828,28 @@ async def _run_inner(req: FactcheckRequest, *, service, db, bot,
         # Review-fix2 (B1, страховка): если картинка непроверена, отказ не
         # выдаётся без честной оговорки о её содержимом.
         if _media_unverified(publication):
-            text = _guard_outbound(random.choice(FACTCHECK_MEDIA_ERROR_PHRASES),
+            _no_claim_raw = await _speak_template(
+                service, req.chat_id,
+                random.choice(FACTCHECK_MEDIA_ERROR_PHRASES),
+                instruction=("Коротко сообщи в действующей роли, что по "
+                             "непроверенному изображению нельзя честно "
+                             "проверить тезис. Не придумывай вердикт."),
+                situation=str(publication.notice() or ""),
+                run_id=pipeline_run_id)
+            text = _guard_outbound(_no_claim_raw,
                                    where="no_claim_media", chat_id=req.chat_id)
             notice = publication.notice()
             if notice:
                 text = f"{text}\n\n{notice}"
         else:
-            text = _guard_outbound(random.choice(FACTCHECK_NO_CLAIM_PHRASES),
+            _no_claim_raw = await _speak_template(
+                service, req.chat_id,
+                random.choice(FACTCHECK_NO_CLAIM_PHRASES),
+                instruction=("Коротко сообщи в действующей роли, что в "
+                             "сообщении нет проверяемого утверждения. Не "
+                             "выдумывай вердикт."),
+                run_id=pipeline_run_id)
+            text = _guard_outbound(_no_claim_raw,
                                    where="no_claim", chat_id=req.chat_id)
         await send_chunked_reply(bot, req.chat_id, text,
                                  delivery_reply_to)
@@ -1832,8 +1898,15 @@ async def _run_inner(req: FactcheckRequest, *, service, db, bot,
         # ASAP-FC-ADMISSION-01 §2.4/§2.6: цель пуста/недоступна — честный
         # ответ о недоступной цели БЕЗ выдуманного вердикта и без платного
         # поиска (раньше здесь проваливалось в Writer с пустым тезисом).
-        text = _guard_outbound(
+        _target_raw = await _speak_template(
+            service, req.chat_id,
             random.choice(FACTCHECK_TARGET_UNAVAILABLE_PHRASES),
+            instruction=("Коротко сообщи в действующей роли, что материал "
+                         "для проверки недоступен или не найден. Не "
+                         "выдумывай вердикт."),
+            run_id=pipeline_run_id)
+        text = _guard_outbound(
+            _target_raw,
             where="target_unavailable", chat_id=req.chat_id)
         await send_chunked_reply(bot, req.chat_id, text,
                                  delivery_reply_to)
@@ -1864,10 +1937,17 @@ async def _run_inner(req: FactcheckRequest, *, service, db, bot,
             if attribution_match is None:
                 logger.info("[factcheck_v2] attribution miss | chat=%s",
                             req.chat_id)
+                _attr_raw = await _speak_template(
+                    service, req.chat_id,
+                    random.choice(FACTCHECK_ATTRIBUTION_MISS_PHRASES),
+                    instruction=("Коротко сообщи в действующей роли, что "
+                                 "указанная реплика участника в чате не "
+                                 "найдена. Не приписывай её никому."),
+                    run_id=pipeline_run_id)
                 await send_chunked_reply(
                     bot, req.chat_id,
                     _guard_outbound(
-                        random.choice(FACTCHECK_ATTRIBUTION_MISS_PHRASES),
+                        _attr_raw,
                         where="attribution_miss", chat_id=req.chat_id),
                     delivery_reply_to)
                 tf.stage_event("deliver", "skipped",

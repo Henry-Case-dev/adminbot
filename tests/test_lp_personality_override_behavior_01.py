@@ -560,10 +560,13 @@ async def test_chat_temporary_personality_not_shadowed_by_participant_behavior(
     monkeypatch.setattr(bot_persona, "reset_turn_frame", lambda: None)
     monkeypatch.setattr(mca_gates, "self_model_enabled_for_chat", _off)
 
+    # R06 rev2 P04: an active shared paid chat personality is authoritative
+    # for the whole chat; a participant overlay cannot replace it or append a
+    # second personality for the addressed participant.
     ref7 = await pc.resolve_core_ref(CHAT, speaker_user_id=7)
     assert pc.core_is_temporary(ref7)
     assert "ОБЩАЯ ВРЕМЕННАЯ ЛИЧНОСТЬ" in ref7.text
-    assert "ПАРТНЁРСКОЕ ПОВЕДЕНИЕ" in ref7.text
+    assert "ПАРТНЁРСКОЕ ПОВЕДЕНИЕ" not in ref7.text
 
     ref8 = await pc.resolve_core_ref(CHAT, speaker_user_id=8)
     assert pc.core_is_temporary(ref8)
@@ -585,7 +588,7 @@ async def test_chat_temporary_personality_not_shadowed_by_participant_behavior(
             smart_verbalizer_modes_enabled=True, response_plan_enabled=True))
     assert manifest is not None
     assert system.count("ОБЩАЯ ВРЕМЕННАЯ ЛИЧНОСТЬ") == 1
-    assert "ПАРТНЁРСКОЕ ПОВЕДЕНИЕ" in system
+    assert "ПАРТНЁРСКОЕ ПОВЕДЕНИЕ" not in system
     assert OLD_CHARACTER not in system
 
     # Participant partial expiry leaves the chat-wide temp effective.

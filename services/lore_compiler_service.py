@@ -236,7 +236,12 @@ class LoreCompilerService:
         except Exception:
             logger.warning("[lore] authorial system build failed — прежний "
                            "канон | chat=%s", chat_id, exc_info=True)
-            system = canon
+            try:
+                from services import mca_authorial_speech as _authorial_fb
+                system = await _authorial_fb.authorial_legacy_fallback(
+                    chat_id=int(chat_id), genre="lore", legacy_canon=canon)
+            except Exception:
+                system = canon
 
         started = time.monotonic()
         from services.model_slots import task_call_kwargs
