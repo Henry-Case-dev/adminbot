@@ -1,0 +1,35 @@
+Code candidate: a0d4a05e1ea052026dc3276ef2e57524bac37070
+Base: 40c462bab0e4989e4dfb1824bde1ec899540e042
+Previous candidate: f484925fd18d79b68115255b67a922a6eb829dbf
+git diff --check previous_candidate..code_candidate:
+exit=0
+git diff --check base..code_candidate:
+exit=0
+changed vs previous candidate:
+plans/features/r05-fc-p0/evidence/final-release/compileall.txt
+plans/features/r05-fc-p0/evidence/final-release/compileall_review2.txt
+plans/features/r05-fc-p0/evidence/final-release/context_transmission_check.md
+plans/features/r05-fc-p0/evidence/final-release/diff_check.txt
+plans/features/r05-fc-p0/evidence/final-release/evidence.md
+plans/features/r05-fc-p0/evidence/final-release/prompt_diff_check.txt
+plans/features/r05-fc-p0/evidence/final-release/prompt_diff_check_review2.txt
+plans/features/r05-fc-p0/evidence/final-release/prompt_pins_probe.txt
+plans/features/r05-fc-p0/evidence/final-release/prompt_pins_probe_review2.txt
+plans/features/r05-fc-p0/evidence/final-release/pytest_factcheck_related.txt
+plans/features/r05-fc-p0/evidence/final-release/pytest_review2_targeted.txt
+plans/features/r05-fc-p0/evidence/final-release/pytest_targeted.txt
+plans/features/r05-fc-p0/evidence/final-release/review2_probes_recheck.txt
+plans/features/r05-fc-p0/evidence/final-release/safe_fetch_audit.txt
+plans/features/r05-fc-p0/evidence/final-release/scenario_audit.txt
+plans/features/r05-fc-p0/evidence/final-release/scenario_audit_review2.txt
+services/factcheck_orchestrator.py
+services/factcheck_semantics.py
+services/factcheck_service.py
+services/temporal_factcheck.py
+tests/test_factcheck_post_release_w1.py
+tests/test_fc_backend_corrective.py
+tests/test_fc_trust_acceptance.py
+tests/test_fc_trust_fct221_corrective.py
+tests/test_fc_trust_verdict.py
+tests/test_p0_fc_live_fix.py
+tests/test_p0_fc_release_contract.py
