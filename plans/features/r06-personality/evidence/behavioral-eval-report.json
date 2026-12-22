@@ -29,6 +29,8 @@
     "first_sentence_omitted_analysis": true,
     "long_answer_threshold_in_overall_passed": true,
     "collects_all_delivered_parts_including_edits": true,
+    "excludes_quotes_statuses_sources_links_buttons_and_callbacks": true,
+    "judge_input_only_authorial_speech": true,
     "independent_pair_review": true,
     "judge_model": "separate configured judge when provided; otherwise diagnostic-only shared-product-model residual, never an independent PASS"
   },

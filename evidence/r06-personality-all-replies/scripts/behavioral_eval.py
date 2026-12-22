@@ -139,13 +139,13 @@ def _delivery_snapshot(world) -> tuple[int, int, int]:
             len(sess.rich_messages))
 
 
-def _collect_delivered_parts(world, before) -> list[str]:
-    """Collect all delivered parts of one reply in true delivery order.
+def _collect_raw_delivered_parts(world, before) -> list[str]:
+    """Collect every raw delivered part in true delivery order.
 
     Includes plain messages, rich-message representations and later edits
-    (an edit replaces the text at that message's position).  Quotes are the
-    participant input and never appear in bot delivery lists; callback
-    answers and button labels are not message prose and are excluded here.
+    (an edit replaces the text at that message's position).  Callback answers
+    and reply-markup button labels live in separate session collections and
+    are never part of message prose.
     """
     sess = world.stack.session
     start_m, start_e, start_r = before
@@ -178,9 +178,146 @@ def _collect_delivered_parts(world, before) -> list[str]:
         if mid not in seen_ids and text:
             entries.append([mid, text])
             seen_ids.add(mid)
-    parts = [str(text or "").strip() for _, text in entries
-             if str(text or "").strip()]
-    return parts
+    return [str(text or "").strip() for _, text in entries
+            if str(text or "").strip()]
+
+
+_QUOTE_PAIR_RE = re.compile(
+    r"«[^«»\n]+»|„[^„“\n]+“|“[^“”\n]+”|‘[^‘’\n]+’|\"[^\"\n]+\""
+    r"|(?<!\w)'[^'\n]+'(?!\w)")
+_BLOCKQUOTE_RE = re.compile(r"<blockquote\b[^>]*>.*?</blockquote>",
+                            re.IGNORECASE | re.DOTALL)
+_LINK_TAG_RE = re.compile(r"<a\b[^>]*>.*?</a>", re.IGNORECASE | re.DOTALL)
+_ANY_TAG_RE = re.compile(r"<[^>]+>")
+_URL_RE = re.compile(r"https?://[^\s<>\x22\x27]+")
+#: Structural component labels used by delivery envelopes to separate a
+#: quote/status/source/notice fragment from the bot's own authorial prose.
+_COMPONENT_LABELS = frozenset({
+    "цитата", "quote", "blockquote",
+    "статус", "status",
+    "источник", "источники", "source", "sources",
+    "примечание", "notice",
+})
+
+
+def _deterministic_markers() -> tuple[set[str], set[str]]:
+    """Exact deterministic status/notice strings from product renderers."""
+    exact: set[str] = set()
+    prefixes: set[str] = set()
+    try:
+        from services import factcheck_renderer as fr
+        for table in ("_VERDICT_HEADLINE", "_TECHNICAL_HEADLINE"):
+            for value in (getattr(fr, table, {}) or {}).values():
+                if str(value or "").strip():
+                    exact.add(str(value).strip())
+        for table in ("_TECHNICAL_NOTICE",):
+            for value in (getattr(fr, table, {}) or {}).values():
+                if str(value or "").strip():
+                    exact.add(str(value).strip())
+        if getattr(fr, "_NO_LINKS_NOTICE", ""):
+            exact.add(str(fr._NO_LINKS_NOTICE).strip())
+        if getattr(fr, "SOURCES_HEADING", ""):
+            prefixes.add(str(fr.SOURCES_HEADING).strip().lower())
+    except Exception:
+        pass
+    try:
+        from services import tool_loop as tl
+        prefix = str(getattr(tl, "RESEARCH_NOTE_PREFIX", "") or "").strip()
+        if prefix:
+            prefixes.add(prefix.lower())
+    except Exception:
+        pass
+    return exact, prefixes
+
+
+def _strip_labeled_components(block: str) -> str:
+    """Drop structural quote/status/source/notice components from prose."""
+    kept_lines: list[str] = []
+    for line in str(block or "").splitlines():
+        segments = re.split(r"\s+и\s+", line)
+        kept_segments: list[str] = []
+        for seg in segments:
+            low = seg.strip().lstrip("-•*0123456789.) ").lower()
+            head = re.match(r"([a-zа-яё]+)", low)
+            if head and head.group(1) in _COMPONENT_LABELS:
+                continue
+            if seg.strip():
+                kept_segments.append(seg.strip())
+        if kept_segments:
+            kept_lines.append(" и ".join(kept_segments))
+    return "\n".join(kept_lines)
+
+
+def _extract_authorial_parts(raw_parts: list[str]) -> list[str]:
+    """Structurally separate authorial voice prose from delivered envelopes.
+
+    Excludes quoted fragments, deterministic status/verdict/notice lines,
+    renderer source/link blocks, HTML anchors/URLs and structural
+    quote/status/notice components.  Returns only the bot's own authorial
+    text, preserving delivered part order.
+    """
+    import html as _html
+    exact_markers, marker_prefixes = _deterministic_markers()
+    authorial: list[str] = []
+    for raw in raw_parts or ():
+        text = str(raw or "")
+        if not text.strip():
+            continue
+        # HTML quote blocks are quoted material, not authorial speech.
+        text = _BLOCKQUOTE_RE.sub("\n\n", text)
+        # Split into structural blocks (renderer joins blocks by blank lines).
+        blocks = [b.strip() for b in re.split(r"\n\s*\n", text) if b.strip()]
+        kept_blocks: list[str] = []
+        for block in blocks:
+            visible = _html.unescape(_ANY_TAG_RE.sub(" ", block))
+            visible_plain = " ".join(visible.split()).strip()
+            if not visible_plain:
+                continue
+            low = visible_plain.lower()
+            if any(low == m.lower() for m in exact_markers):
+                continue
+            if any(low.startswith(p) for p in marker_prefixes if p):
+                continue
+            if low.startswith("источники:"):
+                continue
+            # Source rows/links are not authorial prose even without a heading.
+            if _LINK_TAG_RE.search(block) and not _LINK_TAG_RE.sub("", block).strip(" \n\t•-0123456789."):
+                continue
+            cleaned = _strip_labeled_components(block)
+            cleaned = _LINK_TAG_RE.sub(" ", cleaned)
+            cleaned = _URL_RE.sub(" ", cleaned)
+            cleaned = _QUOTE_PAIR_RE.sub(" ", cleaned)
+            cleaned = _html.unescape(cleaned)
+            cleaned = re.sub(r"[ \t]+", " ", cleaned)
+            cleaned = re.sub(r"\s*\n\s*", "\n", cleaned).strip()
+            if not cleaned:
+                continue
+            # A residual paragraph made only of punctuation/labels is not
+            # authorial speech.
+            visible_check = _ANY_TAG_RE.sub(" ", cleaned)
+            if not re.search(r"[A-Za-zА-Яа-яЁё]", visible_check):
+                continue
+            kept_blocks.append(cleaned)
+        if kept_blocks:
+            authorial.append("\n\n".join(kept_blocks))
+    return authorial
+
+
+def _collect_delivered_parts(world, before) -> list[str]:
+    """Collect the delivered authorial parts of one reply in order.
+
+    Raw delivery (messages, rich representation, edits) is collected first,
+    then structurally filtered so judge input contains only the bot's own
+    authorial speech: quotes, deterministic statuses/notices, source/link
+    blocks, buttons and callback answers are excluded.
+    """
+    raw = _collect_raw_delivered_parts(world, before)
+    return _extract_authorial_parts(raw)
+
+
+def _collect_delivery(world, before) -> tuple[list[str], list[str]]:
+    raw = _collect_raw_delivered_parts(world, before)
+    return raw, _extract_authorial_parts(raw)
 
 
 def _long_segments(parts: list[str], text: str) -> dict:
@@ -209,10 +346,11 @@ async def _generate_sample(world, llm, sample: dict) -> dict:
     before = _delivery_snapshot(world)
 
     def _finish(status: str, fallback_text: str = "", **extra) -> dict:
-        parts = _collect_delivered_parts(world, before)
+        raw_parts, parts = _collect_delivery(world, before)
         text = "\n\n".join(parts) if parts else str(fallback_text or "")
         out = {"status": status, "response": text,
-               "delivered_parts": parts}
+               "delivered_parts": parts,
+               "raw_delivered_parts": raw_parts}
         out.update(extra)
         return out
 
@@ -696,6 +834,8 @@ async def main() -> int:
             "first_sentence_omitted_analysis": True,
             "long_answer_threshold_in_overall_passed": True,
             "collects_all_delivered_parts_including_edits": True,
+            "excludes_quotes_statuses_sources_links_buttons_and_callbacks": True,
+            "judge_input_only_authorial_speech": True,
             "independent_pair_review": True,
             "judge_model": ("separate configured judge when provided; "
                             "otherwise diagnostic-only shared-product-model "
@@ -723,8 +863,10 @@ async def main() -> int:
         "- Samples are blinded (`blind_id`) and mixed deterministically.",
         "- Threshold: at least 5 of 6 blinded role identifications correct "
         "per control ID.",
-        "- Collects all delivered parts of one reply in order (including "
-        "edits/rich representation) and excludes quotes, statuses and buttons.",
+        "- Collects delivered parts of one reply in order (including edits/rich "
+        "representation) and structurally excludes quoted fragments, "
+        "deterministic status/notice and source/link text, buttons and "
+        "callback answers from judge input (authorial speech only).",
         "- Long answers expose start/middle/end and a separate judgement with "
         "the first sentence omitted; the 5-of-6 long threshold is part of "
         "overall `passed`; empty continuation/missing evaluation/duplicate "

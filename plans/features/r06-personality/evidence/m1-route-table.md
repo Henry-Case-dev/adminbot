@@ -151,6 +151,31 @@ existing R04/R05/R05B/P0 regressions.
   `blocked_no_product_llm` in this container. Shop personal-window/privacy/copy
   implementation is separate and not duplicated in R06.
 
+## F. Round-4 review corrective notes
+
+- **Exact deterministic records.** `prompt_composer._validate_protected_output`
+  accepts no prose around fully protected deterministic templates (only
+  whitespace; any prepended/appended/changed/case/punctuation variant) and
+  returns the exact server template; mixed behavior requires the explicit
+  structured contract (`ProtectedText` partial protected spans or
+  `allow_commentary=True`). ASCII single quotes are part of quote parsing and
+  signatures (apostrophes inside words are not quotes); invented/changed/
+  reordered/duplicated protected tokens/URLs/commands/numbers and restored
+  removed notes are rejected independent of punctuation/case/final period.
+- **Routes.** Shop stop/cancel replies (including `/paysupport`), summary/free
+  task cancellation records, video disabled callback and other machine
+  statuses keep the exact record; shop cancel also overrides partial caller
+  protection to protect the whole record. Conversational role-voiced phrase
+  pools (search/web/youtube/checkup/factcheck/direct refusal/video/voice) use
+  the explicit mixed opt-in so legitimate authorial speech remains.
+- **Behavioral collection.** Delivered judge input is separated structurally:
+  quote/blockquote, deterministic verdict/status/notice blocks, renderer
+  source/link blocks, links/URLs, buttons and callback answers are excluded;
+  ordered authorial parts (including edits/rich) are kept. Long-answer
+  start/middle/end/omitted-first-sentence use authorial text only. Probe
+  covers quote/status mix, real F01/F03 and a negative role-only-in-status/
+  quote control.
+
 ## C. Owner-excluded PERMsoc plugin (out of R06 scope)
 
 Per the permanent owner exception in `AGENTS.md` (Law 01), PERMsoc is an intentionally isolated specialized plugin. Its owner-approved hardcode, personal reactions, template replies, triggers, probabilities and individual logic are excluded from general Law 01 requirements and from temporary-personality unification R06. R06 does **not** apply temporary personality to PERMsoc's own reactions, does **not** replace its templates with model generation, and does **not** change its triggers/probabilities/behavior. Ordinary bot replies in PERMsoc chats that are not plugin-owned remain under general rules.

@@ -359,7 +359,8 @@ async def _authorial_or_template(*, chat_id: int, llm, template: str,
         return template
     return await _pcomp.authorial_template(
         chat_id=int(chat_id), llm=llm, template=template,
-        instruction=instruction, situation=situation, run_id=run_id)
+        instruction=instruction, situation=situation, run_id=run_id,
+        allow_commentary=True)
 
 
 def _ignore_autonomous_service_plan(plan, chat_id: int):

@@ -53,11 +53,23 @@ async def _run(root: Path) -> dict:
         invented = await pc.authorial_template(
             chat_id=CHAT_X, llm=w.llm, template=base,
             instruction="передай", situation=str(base))
+        w.llm.responder = lambda messages, kwargs: (
+            _echo(messages, kwargs) + " и выдумка 'Фейк'")
+        w.llm.reset()
+        invented_single = await pc.authorial_template(
+            chat_id=CHAT_X, llm=w.llm, template=base,
+            instruction="передай", situation=str(base))
         status_base = "Сервис услуг сейчас недоступен. Лимит 50 мб."
         w.llm.responder = lambda messages, kwargs: (
             _echo(messages, kwargs) + " Сервис услуг сейчас доступен.")
         w.llm.reset()
         flipped = await pc.authorial_template(
+            chat_id=CHAT_X, llm=w.llm, template=status_base,
+            instruction="статус", situation=status_base)
+        w.llm.responder = lambda messages, kwargs: (
+            _echo(messages, kwargs) + " теперь доступен")
+        w.llm.reset()
+        flipped_nopunct = await pc.authorial_template(
             chat_id=CHAT_X, llm=w.llm, template=status_base,
             instruction="статус", situation=status_base)
         w.llm.responder = _echo
@@ -68,11 +80,18 @@ async def _run(root: Path) -> dict:
         out["quotes_status"] = {
             "invented_ascii_quote_rejected": invented == str(base)
             and "Фейк" not in invented,
+            "invented_ascii_single_quote_rejected": (
+                invented_single == str(base) and "Фейк" not in invented_single),
             "status_inversion_rejected": flipped == status_base,
+            "status_inversion_nopunct_rejected": (
+                flipped_nopunct == status_base),
             "status_echo_preserves_exact": status_base in valid,
             "quote_signature_ascii_guillemet_equal": (
                 pc._quote_signature("«Цена»")
                 == pc._quote_signature('"Цена"')),
+            "quote_signature_ascii_single_equal": (
+                pc._quote_signature("«Цена»")
+                == pc._quote_signature("'Цена'")),
         }
 
         # 2. Base Core switch disabled does not drop purchased role
@@ -302,7 +321,107 @@ async def _run(root: Path) -> dict:
             and shared_judge.get("diagnostic_formula_passed") is True),
     }
 
-    # 9. Real delivered-part collection keeps order + edits.
+    # 9. Round-4 delivered-part collection / judge input excludes quotes,
+    # statuses, source/link text, buttons and callback answers while keeping
+    # ordered authorial parts (including edits/rich).
+    class _FakeSession:
+        def __init__(self):
+            self.messages = [
+                {"message_id": 11, "text": "Первый чанк", "reply_markup": {
+                    "inline_keyboard": [[{"text": "Кнопка"}]]}},
+                {"message_id": 12,
+                 "text": "Цитата «Цена» и статус включено"},
+                {"message_id": 13,
+                 "text": ("Авторская реплика. «Цитата с РОЛЬ_A»\n\n"
+                          "Источники:\n1. <a href=\"https://example.com\">"
+                          "example.com</a> — пересказ\n\n"
+                          "Примечание: инструментальное исследование "
+                          "не выполнялось.")},
+            ]
+            self.edited_messages = [
+                {"message_id": 11, "text": "Первый чанк (edited)"}]
+            self.rich_messages = [
+                {"message_id": 14, "html": "<h1>Rich</h1>"}]
+            self.callback_answers = [{"text": "callback toast РОЛЬ_A"}]
+
+    fake_world = SimpleNamespace(stack=SimpleNamespace(session=_FakeSession()))
+    collected = mod._collect_delivered_parts(fake_world, (0, 0, 0))
+    collected_joined = "\n".join(collected)
+    out["behavioral_collection"] = {
+        "parts": collected,
+        "edit_replaces": "Первый чанк (edited)" in collected
+        and all(p != "Первый чанк" for p in collected),
+        "rich_included": "<h1>Rich</h1>" in collected,
+        "quote_excluded": "«Цена»" not in collected_joined
+        and "«Цитата" not in collected_joined,
+        "status_excluded": "статус" not in collected_joined.lower(),
+        "sources_links_notice_excluded": all(
+            x not in collected_joined
+            for x in ("Источники", "https://", "Примечание")),
+        "buttons_callback_excluded": all(
+            x not in collected_joined
+            for x in ("Кнопка", "callback toast")),
+        "authorial_preserved": "Авторская реплика." in collected,
+    }
+
+    # Real F01/F03 samples: raw delivery contains deterministic source/status
+    # text, while judge input (response/delivered_parts) contains only the
+    # authorial body.
+    from tests.support.r06_real_world import RealR06World
+    real_samples = mod._build_samples()
+    route_checks = {}
+    async with RealR06World() as real_world:
+        for sid in ("F01", "F03"):
+            sample = next(x for x in real_samples
+                          if x["id"] == sid and x["true_role"] == "A")
+            res = await mod._generate_sample(real_world, real_world.llm,
+                                             sample)
+            raw_parts = res.get("raw_delivered_parts") or []
+            parts = res.get("delivered_parts") or []
+            joined = "\n".join(parts)
+            route_checks[sid] = {
+                "status": res.get("status"),
+                "raw_has_sources_or_links": any(
+                    ("Источники" in p or "https://" in p or "<a " in p)
+                    for p in raw_parts),
+                "judge_input_has_sources_or_links": any(
+                    ("Источники" in p or "https://" in p or "<a " in p)
+                    for p in parts),
+                "judge_input_has_status_notice": any(
+                    ("Примечание" in p or "Подтверждается" in p)
+                    for p in parts),
+                "judge_input_nonempty_authorial": bool(joined.strip()),
+            }
+
+    # Negative control: a role marker present only inside a quote/status/
+    # source block never reaches judge input and cannot pass evaluation.
+    only_det_marker = mod._extract_authorial_parts([
+        "«РОЛЬ_A»", "Статус: РОЛЬ_A",
+        "Источники:\n1. https://example.com/a",
+        "<blockquote>РОЛЬ_A</blockquote>",
+        "Примечание: РОЛЬ_A",
+    ])
+    neg_samples = mod._build_samples()
+    for sample in neg_samples:
+        role_marker = f"РОЛЬ_{sample['true_role']}"
+        raw = (f"«{role_marker}»\n\nСтатус: {role_marker}\n\n"
+               "Источники:\n1. https://example.com/a")
+        extracted = mod._extract_authorial_parts([raw])
+        sample.update({"status": "generated",
+                       "response": "\n\n".join(extracted),
+                       "delivered_parts": extracted})
+    neg_eval = await mod._score_samples(
+        neg_samples, _Judge(), judge_independent=True)
+    out["behavioral_judge_input"] = {
+        "routes": route_checks,
+        "negative_role_only_in_status_or_quote": {
+            "extracted_parts": only_det_marker,
+            "role_marker_removed": "РОЛЬ_" not in "".join(only_det_marker),
+            "evaluation_passed": neg_eval.get("passed"),
+        },
+    }
+
+    # 10. Real delivered-part collection keeps order + edits.
     from services.prompt_composer import ProtectedText  # noqa: F401
     out["probe_scope"] = "R06 role/acceptance §7; shop privacy/copy separate"
     return out

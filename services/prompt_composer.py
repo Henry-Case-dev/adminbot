@@ -1336,18 +1336,21 @@ _FACT_NUM_RE = re.compile(
     r"дн(?:я|ей)?|xtr|₽|руб(?:[.я]|лей)?|лет|год(?:а|ов)?|месяц(?:а|ев)?))?"
     r"(?![\w])", re.IGNORECASE)
 # All supported quoted-text forms: guillemets, low/high curly quotes, high
-# curly pair, curly single quotes and ASCII double quotes. Matched before other
-# lexical facts so a quoted phrase is one protected value (any number/url in
-# it is not double-counted).
+# curly pair, curly single quotes, ASCII double quotes and ASCII single
+# quotes. Matched before other lexical facts so a quoted phrase is one
+# protected value (any number/url in it is not double-counted). An ASCII
+# apostrophe inside a word (can't) is not an opening/closing quote.
 _FACT_QUOTE_RE = re.compile(
-    r"«[^«»\n]+»|„[^„“\n]+“|“[^“”\n]+”|‘[^‘’\n]+’|\"[^\"\n]+\"")
-_QUOTE_CHARS = frozenset("«»„“”‘’\"")
+    r"«[^«»\n]+»|„[^„“\n]+“|“[^“”\n]+”|‘[^‘’\n]+’|\"[^\"\n]+\""
+    r"|(?<!\w)'[^'\n]+'(?!\w)")
+_QUOTE_CHARS = frozenset("«»„“”‘’\"'")
 
 
 def _quote_signature(value: str) -> str:
     """Canonical quoted-value identity independent of quote typography."""
     raw = str(value or "")
-    if len(raw) >= 2 and raw[0] in "«„“”‘’\"" and raw[-1] in "»“”‘’\"":
+    if len(raw) >= 2 and raw[0] in "«„“”‘’\"'" \
+            and raw[-1] in "»“”‘’\"'":
         raw = raw[1:-1]
     return "quote:" + " ".join(raw.strip().lower().split())
 
@@ -1436,7 +1439,15 @@ def _fact_signature(text: str) -> list[str]:
 def _stray_quote_mark(text: str) -> bool:
     """True if any quote-pair character remains outside recognized pairs."""
     remaining = _FACT_QUOTE_RE.sub("", str(text or ""))
-    return any(ch in _QUOTE_CHARS for ch in remaining)
+    for idx, ch in enumerate(remaining):
+        if ch not in _QUOTE_CHARS:
+            continue
+        if ch == "'" and 0 < idx < len(remaining) - 1 \
+                and remaining[idx - 1].isalnum() \
+                and remaining[idx + 1].isalnum():
+            continue          # apostrophe inside a word, not a quote mark
+        return True
+    return False
 
 
 def _fully_covered(base: str, spans: Sequence[tuple[int, int]]) -> bool:
@@ -1470,11 +1481,12 @@ def _validate_protected_output(generated: Any, base: str,
             return None
         pos = first + len(token)
     if full_covered and not allow_commentary:
-        # A fully deterministic template token must not gain another sentence:
-        # a model may add a short role interjection, but not a second status
-        # claim that could contradict the exact protected text.
+        # A fully deterministic template is one exact server record.  Even an
+        # unpunctuated/prepended/appended clause can invert its status or
+        # restore a removed note, so no model prose at all is accepted around
+        # the protected token(s); any deviation falls back to the exact base.
         outside = re.sub(r"\{\{F\d+\}\}", "", out)
-        if re.search(r"[.!?…]", outside):
+        if outside.strip():
             return None
     rendered = out
     for idx, value in enumerate(tokens, 1):
@@ -1489,6 +1501,32 @@ def _validate_protected_output(generated: Any, base: str,
     for token_value, count in found.items():
         if count > allowed.get(token_value, 0):
             return None
+    # Protected token values themselves (including non-lexical status/title
+    # spans) must not be duplicated or reintroduced in altered case/final
+    # punctuation outside their structured token occurrence.
+    def _norm(v: str) -> str:
+        return " ".join(str(v or "").strip().lower().split()).strip(" .!?…")
+
+    base_text = str(base or "")
+    rendered_text = rendered
+    for value in tokens:
+        needle = str(value or "")
+        if not needle:
+            continue
+        base_count = base_text.lower().count(needle.lower())
+        rendered_count = rendered_text.lower().count(needle.lower())
+        if rendered_count > max(1, base_count):
+            # Allow normalized case/final-period variants only up to the
+            # exact number of protected occurrences in the base template.
+            norm = _norm(needle)
+            if norm:
+                base_norm = base_text.lower().count(norm)
+                rendered_norm = rendered_text.lower().count(norm)
+                if rendered_norm > max(1, base_norm):
+                    return None
+            return None
+    if full_covered and not allow_commentary:
+        return str(base).strip() or None
     return rendered.strip() or None
 
 

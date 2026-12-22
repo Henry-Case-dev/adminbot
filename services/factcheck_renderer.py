@@ -58,6 +58,10 @@ logger = logging.getLogger(__name__)
 
 FACTCHECK_PARSE_MODE = "HTML"
 
+#: Structural heading of the deterministic source/link block produced by the
+#: renderer (never authorial prose).
+SOURCES_HEADING = "Источники:"
+
 #: Человеческие фразы вердикта по enum FACTUAL_VERDICTS (temporal_factcheck).
 #: Без маркеров/emoji/тех-скобок; неизвестный enum → заголовка НЕТ
 #: (renderer не выдумывает вердикт, которого нет в CheckedVerdict).
@@ -966,7 +970,7 @@ def _serialize(presentation: FactcheckPresentation,
                          esc=esc, esc_attr=esc_attr, html_mode=html_mode,
                          pub_by_url=pub_by_url)
     if rows:
-        blocks.append("Источники:\n" + "\n".join(rows))
+        blocks.append(SOURCES_HEADING + "\n" + "\n".join(rows))
     if verdict is not None and isinstance(verdict.uncertainty, dict) \
             and verdict.uncertainty.get("writer_verification_rejected"):
         limit_line = str(verdict.uncertainty["writer_verification_rejected"])

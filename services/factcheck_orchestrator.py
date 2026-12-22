@@ -927,7 +927,8 @@ async def _speak_template(service, chat_id: int, template: str, *,
     try:
         return await _pc.authorial_template(
             chat_id=int(chat_id), llm=llm, template=base,
-            instruction=instruction, situation=situation, run_id=run_id)
+            instruction=instruction, situation=situation, run_id=run_id,
+            allow_commentary=True)
     except Exception:
         return base
 

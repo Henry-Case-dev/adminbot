@@ -1,9 +1,12 @@
 {
   "quotes_status": {
     "invented_ascii_quote_rejected": true,
+    "invented_ascii_single_quote_rejected": true,
     "status_inversion_rejected": true,
+    "status_inversion_nopunct_rejected": true,
     "status_echo_preserves_exact": true,
-    "quote_signature_ascii_guillemet_equal": true
+    "quote_signature_ascii_guillemet_equal": true,
+    "quote_signature_ascii_single_equal": true
   },
   "core_flag": {
     "main_role_once": true,
@@ -48,6 +51,43 @@
     "first_sentence_only_long_threshold": false,
     "shared_judge_overall_passed": false,
     "shared_judge_diagnostic_only": true
+  },
+  "behavioral_collection": {
+    "parts": [
+      "Первый чанк (edited)",
+      "Авторская реплика.",
+      "<h1>Rich</h1>"
+    ],
+    "edit_replaces": true,
+    "rich_included": true,
+    "quote_excluded": true,
+    "status_excluded": true,
+    "sources_links_notice_excluded": true,
+    "buttons_callback_excluded": true,
+    "authorial_preserved": true
+  },
+  "behavioral_judge_input": {
+    "routes": {
+      "F01": {
+        "status": "generated",
+        "raw_has_sources_or_links": true,
+        "judge_input_has_sources_or_links": false,
+        "judge_input_has_status_notice": false,
+        "judge_input_nonempty_authorial": true
+      },
+      "F03": {
+        "status": "generated",
+        "raw_has_sources_or_links": true,
+        "judge_input_has_sources_or_links": false,
+        "judge_input_has_status_notice": false,
+        "judge_input_nonempty_authorial": true
+      }
+    },
+    "negative_role_only_in_status_or_quote": {
+      "extracted_parts": [],
+      "role_marker_removed": true,
+      "evaluation_passed": false
+    }
   },
   "probe_scope": "R06 role/acceptance §7; shop privacy/copy separate"
 }

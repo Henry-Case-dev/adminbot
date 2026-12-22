@@ -200,25 +200,36 @@ async def test_templates_exact_outside_temporary_and_voiced_inside():
         w.reset_state()
         text_o = await pc.authorial_template(
             chat_id=CHAT_X, llm=llm, template=template,
-            instruction="уточни", situation=template)
+            instruction="уточни", situation=template,
+            allow_commentary=True)
         assert text_o == template and not llm.calls
-        # A: role-voiced via existing short-reply path; the whole
-        # deterministic template is a protected token, so model speech can
-        # frame it but cannot alter it.
+        # A: role-voiced via the explicit structured mixed contract (exact
+        # protected template + free authorial commentary), so model speech can
+        # frame it but cannot alter the protected phrase.
         w.activate("A", chat_id=CHAT_X, buyer=BUYERS["igor"])
         text_a = await pc.authorial_template(
             chat_id=CHAT_X, llm=llm, template=template,
-            instruction="уточни", situation=template)
+            instruction="уточни", situation=template,
+            allow_commentary=True)
         assert text_a == "В роли: Уточни, что именно нужно."
         assert llm.calls
         system = llm.calls[-1]["messages"][0]["content"]
         assert system.count(ROLES["A"]) == 1
+        # Default deterministic contract: no extra model speech at all,
+        # punctuated or unpunctuated; any deviation keeps exact legacy.
+        llm.responder = "В роли: {{F1}}"
+        llm.reset()
+        deterministic = await pc.authorial_template(
+            chat_id=CHAT_X, llm=llm, template=template,
+            instruction="уточни", situation=template)
+        assert deterministic == template
         # Model ignoring the mandatory token falls back to exact legacy text.
         llm.responder = "В роли: уточни по-своему"
         llm.reset()
         bad = await pc.authorial_template(
             chat_id=CHAT_X, llm=llm, template=template,
-            instruction="уточни", situation=template)
+            instruction="уточни", situation=template,
+            allow_commentary=True)
         assert bad == template and llm.calls
 
 
@@ -608,8 +619,11 @@ async def test_video_download_missed_routes_voiced_with_exact_values():
             await vd.cb_pick_quality(_Cb("vd:1080"),
                                      bot=SimpleNamespace(id=42))
             disabled_text = str(answers[-1]["text"])
-            assert disabled_text.startswith("В роли: ")
-            assert "Скачивание отключено" in disabled_text
+            # Disabled callback is a deterministic server record: any extra
+            # model speech (even a role frame or unpunctuated clause) falls
+            # back to the exact status, while the role call still happens.
+            assert disabled_text == "Скачивание отключено"
+            assert answers[-1]["kwargs"].get("show_alert") is True
             assert w.llm.calls
             assert _recording_system(w.llm.calls[-1]).count(ROLES["A"]) == 1
             # Liar/bad model output that inverts the disabled status is
@@ -620,8 +634,15 @@ async def test_video_download_missed_routes_voiced_with_exact_values():
             await vd.cb_pick_quality(_Cb("vd:1080"),
                                      bot=SimpleNamespace(id=42))
             liar_text = str(answers[-1]["text"])
-            assert "Скачивание отключено" in liar_text
+            assert liar_text == "Скачивание отключено"
             assert "включено" not in liar_text
+            # Unpunctuated appended contradiction is rejected too.
+            w.llm.responder = lambda messages, kwargs: (
+                "В роли: {{F1}} теперь включено")
+            w.llm.reset(); answers.clear()
+            await vd.cb_pick_quality(_Cb("vd:1080"),
+                                     bot=SimpleNamespace(id=42))
+            assert str(answers[-1]["text"]) == "Скачивание отключено"
             w.llm.responder = _echo_tokens
 
             vd.media_download.module_enabled = _enabled
@@ -1222,3 +1243,190 @@ async def test_behavioral_eval_negative_formula_controls():
         judge_independent=True)
     assert result5["missing_evaluations"]
     assert result5["passed"] is False
+
+
+@pytest.mark.asyncio
+async def test_round4_deterministic_exact_and_valid_mixed_text():
+    """Round 4 B1/B2: no extra/prepended/appended text around deterministic
+    records; ASCII single quotes validated; explicit mixed templates keep
+    legitimate free authorial speech around exact protected facts."""
+    import re
+
+    with R06World() as w:
+        w.activate("A", chat_id=CHAT_X, buyer=BUYERS["igor"])
+        plain = "Сервис услуг сейчас недоступен. Лимит 50 мб."
+
+        def _toks(messages, kwargs):
+            user = "\n".join(str(m.get("content") or "") for m in messages
+                             if m.get("role") == "user")
+            return list(dict.fromkeys(re.findall(r"\{\{F\d+\}\}", user)))
+
+        for suffix in (" теперь доступен", ". теперь доступен",
+                       " ТЕПЕРЬ ДОСТУПЕН", " теперь доступен.",
+                       " сервис работает"):
+            w.llm.responder = (
+                lambda messages, kwargs, _s=suffix:
+                "В роли: " + " ".join(_toks(messages, kwargs)) + _s)
+            w.llm.reset()
+            got = await pc.authorial_template(
+                chat_id=CHAT_X, llm=w.llm, template=plain,
+                instruction="статус", situation=plain)
+            assert got == plain, suffix
+
+        # Prepended extra claim is rejected too.
+        w.llm.responder = (
+            lambda messages, kwargs:
+            "В роли: теперь доступен "
+            + " ".join(_toks(messages, kwargs)))
+        w.llm.reset()
+        assert await pc.authorial_template(
+            chat_id=CHAT_X, llm=w.llm, template=plain,
+            instruction="статус", situation=plain) == plain
+
+        # Actual shop cancel routes, including partial ProtectedText with
+        # /paysupport, preserve the exact server record.
+        from handlers import shop_service_cancel as sc
+        from services import free_tasks as ft
+
+        class _Msg:
+            chat = SimpleNamespace(id=CHAT_X)
+            def __init__(self):
+                self.answers = []
+            async def answer(self, text, **kwargs):
+                self.answers.append(str(text))
+
+        partial = pc.ProtectedText(
+            "Действие остановлено, но заказ не удалось обновить. "
+            "Напиши /paysupport.",
+            protected=("Действие остановлено, но заказ не удалось обновить.",
+                       "/paysupport"))
+        for suffix in (" заказ обновлён", ". Заказ обновлён",
+                       " ЗАКАЗ ОБНОВЛЁН."):
+            w.llm.responder = (
+                lambda messages, kwargs, _s=suffix:
+                "В роли: " + " ".join(_toks(messages, kwargs)) + _s)
+            msg = _Msg()
+            await sc._reply(msg, partial)
+            assert msg.answers[-1] == str(partial), suffix
+        msg = _Msg()
+        w.llm.responder = lambda messages, kwargs: (
+            "В роли: " + " ".join(_toks(messages, kwargs)) + " теперь доступен")
+        await sc._reply(msg, "Сервис услуг сейчас недоступен.")
+        assert msg.answers[-1] == "Сервис услуг сейчас недоступен."
+
+        # Free-task cancel cannot restore the removed Stars note in any
+        # punctuation/case/final-period variant.
+        for note in (" Звёзды пока не списаны",
+                     " звёзды пока не списаны.",
+                     ". Звёзды пока не списаны."):
+            w.llm.responder = (
+                lambda messages, kwargs, _s=note:
+                "В роли: " + " ".join(_toks(messages, kwargs)) + _s)
+            msg = _Msg()
+            await ft._reply(msg, ft.CANCEL_DONE_TEXT)
+            assert msg.answers[-1] == str(ft.CANCEL_DONE_TEXT), note
+            assert "Звёзды" not in msg.answers[-1]
+
+        # ASCII single quotes are real quoted facts: invented one rejected.
+        mixed = pc.ProtectedText(
+            "Проверено: «Цена» и 'Бета', лимит 50 мб, "
+            "ссылка https://example.com/a, /paysupport.",
+            protected=("«Цена»",))
+        w.llm.responder = lambda messages, kwargs: (
+            "В роли: " + " ".join(_toks(messages, kwargs)) + " 'Фейк'")
+        w.llm.reset()
+        assert await pc.authorial_template(
+            chat_id=CHAT_X, llm=w.llm, template=mixed,
+            instruction="передай", situation=str(mixed)) == str(mixed)
+
+        # Valid mixed template keeps free authorial speech and every quote /
+        # number / URL / command unchanged.
+        w.llm.responder = lambda messages, kwargs: (
+            "В роли: слушай, " + " / ".join(_toks(messages, kwargs)))
+        w.llm.reset()
+        voiced = await pc.authorial_template(
+            chat_id=CHAT_X, llm=w.llm, template=mixed,
+            instruction="передай", situation=str(mixed))
+        assert voiced != str(mixed) and voiced.startswith("В роли:")
+        for fact in ("«Цена»", "'Бета'", "50 мб",
+                     "https://example.com/a", "/paysupport"):
+            assert fact in voiced, (fact, voiced)
+
+        # An explicit structured mixed contract (allow_commentary) accepts
+        # role commentary around a deterministic token.
+        w.llm.responder = lambda messages, kwargs: (
+            "В роли: " + " ".join(_toks(messages, kwargs)))
+        w.llm.reset()
+        chatty = await pc.authorial_template(
+            chat_id=CHAT_X, llm=w.llm, template="Уточни, что именно нужно.",
+            instruction="уточни", situation="уточни",
+            allow_commentary=True)
+        assert chatty == "В роли: Уточни, что именно нужно."
+
+
+@pytest.mark.asyncio
+async def test_behavioral_collection_only_authorial_content():
+    """Round 4 B4: judge input keeps authorial parts in order (edits/rich)
+    and excludes quote/status/source/link/notice/button/callback material."""
+    import importlib.util
+    import sys as _sys
+    script = (Path(__file__).resolve().parents[1] /
+              "evidence/r06-personality-all-replies/scripts/"
+              "behavioral_eval.py")
+    spec = importlib.util.spec_from_file_location("r06_beh_collect", script)
+    mod = importlib.util.module_from_spec(spec)
+    _sys.modules["r06_beh_collect"] = mod
+    spec.loader.exec_module(mod)
+
+    class _Session:
+        def __init__(self):
+            self.messages = [
+                {"message_id": 11, "text": "Первый чанк",
+                 "reply_markup": SimpleNamespace(
+                     inline_keyboard=[[SimpleNamespace(text="Кнопка")]])},
+                {"message_id": 12,
+                 "text": "Цитата «Цена» и статус включено"},
+                {"message_id": 13,
+                 "text": ("Авторская реплика. «Цитата с РОЛЬ_A»\n\n"
+                          "Источники:\n1. <a href=\"https://example.com\">"
+                          "example.com</a> — пересказ\n\n"
+                          "Примечание: инструментальное исследование "
+                          "не выполнялось.")},
+            ]
+            self.edited_messages = [
+                {"message_id": 11, "text": "Первый чанк (edited)"}]
+            self.rich_messages = [
+                {"message_id": 14, "html": "<h1>Rich</h1>"}]
+            self.callback_answers = [{"text": "callback toast РОЛЬ_A"}]
+
+    class _World:
+        def __init__(self):
+            self.stack = SimpleNamespace(session=_Session())
+
+    parts = mod._collect_delivered_parts(_World(), (0, 0, 0))
+    assert parts == [
+        "Первый чанк (edited)",
+        "Авторская реплика.",
+        "<h1>Rich</h1>",
+    ], parts
+    joined = "\n".join(parts)
+    for leaked in ("«Цена»", "статус", "Источники", "https://", "Примечание",
+                   "callback", "Кнопка", "РОЛЬ_A"):
+        assert leaked not in joined, leaked
+
+    # Negative control: role marker only inside status/quote/source/callback
+    # material is removed from judge input.
+    only_deterministic = mod._extract_authorial_parts([
+        "«РОЛЬ_A»",
+        "Статус: РОЛЬ_A",
+        "Источники:\n1. https://example.com/a",
+        "<blockquote>РОЛЬ_A</blockquote>",
+        "Примечание: РОЛЬ_A",
+    ])
+    assert only_deterministic == []
+    assert "РОЛЬ_" not in "".join(only_deterministic)
+
+    # Authorial text around a quote survives while the quote is excluded.
+    around_quote = mod._extract_authorial_parts(
+        ["Он сказал «секрет» и ушёл домой."])
+    assert around_quote == ["Он сказал и ушёл домой."]

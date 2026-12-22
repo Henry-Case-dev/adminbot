@@ -166,7 +166,10 @@ async def _reply(message, text: str) -> None:
         try:
             from services import prompt_composer as _pc
             protected = tuple(getattr(text, "protected", ()) or ())
-            if not protected and "/paysupport" in str(text):
+            if "/paysupport" in str(text):
+                # Server outcome plus the support command is one exact
+                # deterministic record, even when a caller passed only
+                # partial ProtectedText spans.
                 protected = (str(text),)
             text = await _pc.authorial_template(
                 chat_id=getattr(getattr(message, "chat", None), "id", None),
@@ -255,11 +258,11 @@ async def cancel_active_service(plan, message) -> bool:
         return True
     if not await _record_stop(service, order):
         from services.prompt_composer import ProtectedText
-        await _reply(message, ProtectedText(
+        _update_failed = (
             "Действие остановлено, но заказ не удалось обновить. "
-            "Напиши /paysupport.",
-            protected=("Действие остановлено, но заказ не удалось обновить.",
-                       "/paysupport")))
+            "Напиши /paysupport.")
+        await _reply(message, ProtectedText(
+            _update_failed, protected=(_update_failed,)))
         return True
     logger.info("[shop-cancel] stopped | user=%s | product=%s | order=%s",
                 user_id, product.value, getattr(order, "order_id", "?"))

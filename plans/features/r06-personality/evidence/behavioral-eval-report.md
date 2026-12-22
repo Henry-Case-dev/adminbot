@@ -6,7 +6,7 @@ Status: **blocked_no_product_llm**
 - Generation routes: real Direct Dispatcher, initiative handle_initiative+sender, nostalgia scheduled tick, factcheck Dispatcher handler/renderer, summary Dispatcher handler+generator, checkup Dispatcher handler+report sender; real product prompts and delivered user-visible output.
 - Samples are blinded (`blind_id`) and mixed deterministically.
 - Threshold: at least 5 of 6 blinded role identifications correct per control ID.
-- Collects all delivered parts of one reply in order (including edits/rich representation) and excludes quotes, statuses and buttons.
+- Collects delivered parts of one reply in order (including edits/rich representation) and structurally excludes quoted fragments, deterministic status/notice and source/link text, buttons and callback answers from judge input (authorial speech only).
 - Long answers expose start/middle/end and a separate judgement with the first sentence omitted; the 5-of-6 long threshold is part of overall `passed`; empty continuation/missing evaluation/duplicate pair/judge error never counts as an independent pass.
 - Shared product-model judge fallback is diagnostic only, never an independent PASS; a separate configured judge is required for PASS.
 - Independent blinded A/B pair review is recorded per control ID (3 randomized pairs per ID, unique).

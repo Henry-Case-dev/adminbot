@@ -1,14 +1,51 @@
 # R06 rev2 · unified temporary personality across all visible replies
 
-Base deployed release SHA: `08a7af46d6b45f15c4cd11cda49784a2917b62df`
-(2.58.377). Candidate: branch `feature/r06-personality-all-replies`:
+Comparison base SHA: `08a7af46d6b45f15c4cd11cda49784a2917b62df`
+(2.58.377-final comparison base; the owner audit records deployed 2.58.377
+as `605893148`). Candidate: branch `feature/r06-personality-all-replies`:
 feature commit `13d7cf60f`, PERMsoc owner-exception documentation commit
 `7a7ee4180`, revision-2 fixes commit `739440c26`, docs checkpoint
-`6f511003b`, round-2 corrective commit `2a6e4912e` (B1/B2/B3/B4/R1), and
-round-3 + owner audit §7 corrective commit `ff153d561` (this evidence commit
-is a docs checkpoint on the same candidate).
+`6f511003b`, round-2 corrective commit `2a6e4912e` (B1/B2/B3/B4/R1),
+round-3 + owner audit §7 corrective commit `ff153d561`, docs checkpoint
+`026d1fd34`, and this round-4 corrective commit (evidence checkpoint on the
+same candidate).
 
-## Round-3 review + owner audit §7 corrective (this candidate)
+## Round-4 review corrective (this candidate)
+
+The remaining round-4 blockers are fixed without weakening earlier fixes:
+
+- **B1/B2 deterministic exactness.** `_validate_protected_output` now accepts
+  no model prose at all around a fully protected deterministic template
+  (whitespace only; prepended, appended, changed, unpunctuated, case/period
+  variants all fall back to the exact server record). Structured mixed
+  contracts remain valid: explicit partial `ProtectedText` spans and the
+  explicit `allow_commentary=True` opt-in used by conversational phrase pools
+  and V04 due-time commentary preserve free authorial speech around exact
+  protected facts. ASCII single quotes `'...'` are matched/signatured too
+  (apostrophes inside words are not quotes); invented/changed/reordered/
+  duplicated protected tokens/URLs/commands/numbers and restored removed
+  notes are rejected regardless punctuation/case/final period.
+- **Affected routes.** Shop stop/cancel `_reply` (including partial
+  `ProtectedText` with `/paysupport`), summary/free-task cancel records,
+  video disabled callback and similar machine statuses always preserve the
+  exact server record or fall back to the exact deterministic template on
+  invalid/extra output. Actual-route regressions cover these blockers plus
+  valid mixed authorial text.
+- **B4 / §7.1 collection.** `behavioral_eval.py` now separates structured
+  delivery envelopes from judge input: quotes/blockquotes, deterministic
+  status/verdict/notice blocks, renderer source/link blocks, HTML anchors,
+  URLs, buttons and callback answers are excluded; ordered authorial parts
+  including edits/rich representation are retained. Long-answer
+  start/middle/end and omitted-first-sentence scoring use that authorial
+  text only. Owner probe includes quote/status mix collection, real F01/F03
+  route checks (raw delivery has sources/links, judge input only authorial
+  prose) and a negative control where the role marker exists only in a
+  status/quote block and cannot reach the judge or pass.
+- **Evidence.** `owner-audit-probe.json`, `behavioral-eval-report.{json,md}`,
+  `scenario-results.json` and invariance evidence were regenerated; the
+  behavioral harness remains honestly `blocked_no_product_llm`.
+
+## Round-3 review + owner audit §7 corrective (previous candidate)
 
 The round-3 independent blockers (B1/B2/B3) and the owner audit §7 R06 items
 are addressed in this candidate while preserving the round-2 fixes:
@@ -221,6 +258,17 @@ recorded.
   changes. `plans/features/r06-personality/evidence/{scenario-results,
   behavioral-eval-report,prompt-initiative-invariance,owner-audit-probe}.{json,md}`
   regenerated.
+- Round-4 corrections: `services/prompt_composer.py` strict exact validation
+  for fully protected deterministic templates plus structured mixed opt-in and
+  ASCII single-quote parsing; `handlers/shop_service_cancel.py`,
+  `handlers/video_download.py` and conversational phrase-pool helpers
+  (`handlers/{search,web,youtube,checkup,factcheck,summary}.py`,
+  `handlers/voice_transcription.py`, `services/factcheck_orchestrator.py`,
+  `services/direct_chat_service.py`) use the appropriate exact or explicit
+  mixed contract; `services/factcheck_renderer.py` / `services/tool_loop.py`
+  expose structural source/notice constants; `evidence/.../behavioral_eval.py`
+  separates authorial judge input structurally and `owner_audit_probe.py`
+  carries round-4 real-route/negative checks.
 - Tests: `tests/test_r06_personality_all_replies.py`,
   `tests/support/r06_real_world.py` (real-route virtual world),
   `tests/support/r06_personality_sim.py`,
@@ -234,21 +282,26 @@ recorded.
 
 ## Verification
 
-- `tests/test_r06_personality_all_replies.py`: **22 passed** (all 231
+- `tests/test_r06_personality_all_replies.py`: **24 passed** (all 231
   real-route matrix runs + real shop purchase/payment/worker/cancel/idempotency
   + cache timeout/whole-read diagnostics + manifest-driven metadata reuse and
   missing-layer restore + authorial fallback + protected quote/status facts +
   video missed/disabled/callback status preservation + quote-style/status
-  inversion tests + pinned active both truths + compound finite expiry +
-  short-reply failure/removed-note tests + P03 negative validator controls +
-  behavioral formula negative controls + R1 factcheck reply target).
+  inversion tests + round-4 exact deterministic/mixed-valid/ASCII-single-quote
+  route regressions + behavioral authorial-collection/negative controls +
+  pinned active both truths + compound finite expiry + short-reply
+  failure/removed-note tests + P03 negative validator controls + behavioral
+  formula negative controls + R1 factcheck reply target).
 - `evidence/r06-personality-all-replies/scripts/run_r06_sim.py`: **73 IDs /
   231 runs / 231 PASS**; `collect_invariance.py`: all owner prompt files and
   initiative decision files unchanged, modified prompt-constant paths empty
   (ProtectedText unwrapping); `baseline_compare.py`: 7/7 baseline failures
   fixed, 0 candidate failures; `behavioral_eval.py`: honest
   `blocked_no_product_llm` with 72 blinded samples; `owner_audit_probe.py`:
-  all negative/contract probe booleans true (see
+  all negative/contract probe booleans true, including round-4 ASCII single
+  quote rejection, unpunctuated status rejection, quote/status collection
+  exclusion, real F01/F03 judge-input authorial-only checks and negative
+  role-in-status/quote control (see
   `plans/features/r06-personality/evidence/owner-audit-probe.json`).
 - Focused affected regressions: **533 passed** in the main focused batch
   (personality/shop/soul, free-task, shop cancel/owner-free/acceptance,

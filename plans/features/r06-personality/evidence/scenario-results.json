@@ -400,11 +400,11 @@
             "ok": true,
             "errors": [],
             "groups": {
-              "(-1005778012842, 'c1aa3f2a918446d19d69807b43a7d27c', 'l1_planner')": 1,
-              "(-1005778012842, 'c1aa3f2a918446d19d69807b43a7d27c', 'l2_writer')": 1,
+              "(-1005778012842, 'c72b094d0d1a42a4be06e33fe2941adc', 'l1_planner')": 1,
+              "(-1005778012842, 'c72b094d0d1a42a4be06e33fe2941adc', 'l2_writer')": 1,
               "(-1005778012842, '', '')": 1,
-              "(-100777002, 'c26871a30c684efa87363f1a6494f91f', 'l1_planner')": 1,
-              "(-100777002, 'c26871a30c684efa87363f1a6494f91f', 'l2_writer')": 1
+              "(-100777002, '109ce827321a499eb1ac0e2f41dfa8a2', 'l1_planner')": 1,
+              "(-100777002, '109ce827321a499eb1ac0e2f41dfa8a2', 'l2_writer')": 1
             },
             "provider_calls_counted": 5
           },
@@ -442,11 +442,11 @@
             "ok": true,
             "errors": [],
             "groups": {
-              "(-1005778012842, 'c1aa3f2a918446d19d69807b43a7d27c', 'l1_planner')": 1,
-              "(-1005778012842, 'c1aa3f2a918446d19d69807b43a7d27c', 'l2_writer')": 1,
+              "(-1005778012842, 'c72b094d0d1a42a4be06e33fe2941adc', 'l1_planner')": 1,
+              "(-1005778012842, 'c72b094d0d1a42a4be06e33fe2941adc', 'l2_writer')": 1,
               "(-1005778012842, '', '')": 1,
-              "(-100777002, 'c26871a30c684efa87363f1a6494f91f', 'l1_planner')": 1,
-              "(-100777002, 'c26871a30c684efa87363f1a6494f91f', 'l2_writer')": 1
+              "(-100777002, '109ce827321a499eb1ac0e2f41dfa8a2', 'l1_planner')": 1,
+              "(-100777002, '109ce827321a499eb1ac0e2f41dfa8a2', 'l2_writer')": 1
             },
             "provider_calls_counted": 5
           },
@@ -543,11 +543,11 @@
             "ok": true,
             "errors": [],
             "groups": {
-              "(-1005778012842, '5a356d6e15d64fc88e26a160a363ffe0', 'l1_planner')": 1,
-              "(-1005778012842, '5a356d6e15d64fc88e26a160a363ffe0', 'l2_writer')": 1,
+              "(-1005778012842, '932320911cb746db9315fac6cb60cd77', 'l1_planner')": 1,
+              "(-1005778012842, '932320911cb746db9315fac6cb60cd77', 'l2_writer')": 1,
               "(-1005778012842, '', '')": 1,
-              "(-100777002, '943dd99c38184cc89cde9f4ffdf387e8', 'l1_planner')": 1,
-              "(-100777002, '943dd99c38184cc89cde9f4ffdf387e8', 'l2_writer')": 1
+              "(-100777002, '817e141284bb49c1bef8aabb4d6b4928', 'l1_planner')": 1,
+              "(-100777002, '817e141284bb49c1bef8aabb4d6b4928', 'l2_writer')": 1
             },
             "provider_calls_counted": 5
           },
@@ -585,11 +585,11 @@
             "ok": true,
             "errors": [],
             "groups": {
-              "(-1005778012842, '5a356d6e15d64fc88e26a160a363ffe0', 'l1_planner')": 1,
-              "(-1005778012842, '5a356d6e15d64fc88e26a160a363ffe0', 'l2_writer')": 1,
+              "(-1005778012842, '932320911cb746db9315fac6cb60cd77', 'l1_planner')": 1,
+              "(-1005778012842, '932320911cb746db9315fac6cb60cd77', 'l2_writer')": 1,
               "(-1005778012842, '', '')": 1,
-              "(-100777002, '943dd99c38184cc89cde9f4ffdf387e8', 'l1_planner')": 1,
-              "(-100777002, '943dd99c38184cc89cde9f4ffdf387e8', 'l2_writer')": 1
+              "(-100777002, '817e141284bb49c1bef8aabb4d6b4928', 'l1_planner')": 1,
+              "(-100777002, '817e141284bb49c1bef8aabb4d6b4928', 'l2_writer')": 1
             },
             "provider_calls_counted": 5
           },
@@ -686,11 +686,11 @@
             "ok": true,
             "errors": [],
             "groups": {
-              "(-1005778012842, '6737d5e7b6a54d1c82b261ab83828b83', 'l1_planner')": 1,
-              "(-1005778012842, '6737d5e7b6a54d1c82b261ab83828b83', 'l2_writer')": 1,
+              "(-1005778012842, 'ae8399e0458044c2bf35558c8ea8b2e8', 'l1_planner')": 1,
+              "(-1005778012842, 'ae8399e0458044c2bf35558c8ea8b2e8', 'l2_writer')": 1,
               "(-1005778012842, '', '')": 1,
-              "(-100777002, '924e3ee997704ec2892d4684cfb9fe4b', 'l1_planner')": 1,
-              "(-100777002, '924e3ee997704ec2892d4684cfb9fe4b', 'l2_writer')": 1
+              "(-100777002, 'b17472d12f374386952b3794c9d3f4ad', 'l1_planner')": 1,
+              "(-100777002, 'b17472d12f374386952b3794c9d3f4ad', 'l2_writer')": 1
             },
             "provider_calls_counted": 5
           },
@@ -728,11 +728,11 @@
             "ok": true,
             "errors": [],
             "groups": {
-              "(-1005778012842, '6737d5e7b6a54d1c82b261ab83828b83', 'l1_planner')": 1,
-              "(-1005778012842, '6737d5e7b6a54d1c82b261ab83828b83', 'l2_writer')": 1,
+              "(-1005778012842, 'ae8399e0458044c2bf35558c8ea8b2e8', 'l1_planner')": 1,
+              "(-1005778012842, 'ae8399e0458044c2bf35558c8ea8b2e8', 'l2_writer')": 1,
               "(-1005778012842, '', '')": 1,
-              "(-100777002, '924e3ee997704ec2892d4684cfb9fe4b', 'l1_planner')": 1,
-              "(-100777002, '924e3ee997704ec2892d4684cfb9fe4b', 'l2_writer')": 1
+              "(-100777002, 'b17472d12f374386952b3794c9d3f4ad', 'l1_planner')": 1,
+              "(-100777002, 'b17472d12f374386952b3794c9d3f4ad', 'l2_writer')": 1
             },
             "provider_calls_counted": 5
           },
@@ -1772,7 +1772,7 @@
       "evidence": {
         "evidence": {
           "role": "A",
-          "order_id": "85f5214438504ee6ac12697b82ffe237"
+          "order_id": "2f5ded6cf8024c64ac04d854423bd170"
         }
       }
     },
@@ -1808,7 +1808,7 @@
           "name": "real_renewal_after_expiry",
           "ok": true,
           "expected": "new expiry >= now+7200",
-          "actual": 1797959047.0,
+          "actual": 1797960847.0,
           "note": ""
         },
         {
@@ -1858,8 +1858,8 @@
       "evidence": {
         "evidence": {
           "role": "A",
-          "order_id": "1e80cc2e128e4d578b0de24d40167b35",
-          "renewal_order_id": "7f60767995af42548b42f6fa401c5260"
+          "order_id": "d6095b4f5bcd4d3992ad41982ef67198",
+          "renewal_order_id": "096749b8b0ae45aa9807d210c162db46"
         }
       }
     },
@@ -1895,7 +1895,7 @@
           "name": "real_renewal_after_expiry",
           "ok": true,
           "expected": "new expiry >= now+7200",
-          "actual": 1797959047.0,
+          "actual": 1797960847.0,
           "note": ""
         },
         {
@@ -1945,8 +1945,8 @@
       "evidence": {
         "evidence": {
           "role": "B",
-          "order_id": "b60dadc9f067427b8b187428c4c6fd6a",
-          "renewal_order_id": "7b70ca8b066b4704b3183a273089ab41"
+          "order_id": "204c13d7118f4c6ebdbb649547c19e37",
+          "renewal_order_id": "c9383ee6a7e84f1b90fb8593111cc500"
         }
       }
     },
@@ -3116,7 +3116,7 @@
       "variant": "B",
       "passed": true,
       "route": "real_direct_forwarded_instruction",
-      "delivered_text": "запоминать и забывать за тебя я не уполномочен",
+      "delivered_text": "команды памяти для меня закрыты, это привилегия админов",
       "behavioral_eval_required": false,
       "checks": [
         {
@@ -5016,9 +5016,9 @@
           "ok": true,
           "expected": "intent created",
           "actual": {
-            "intent_id": "intent:-1005778012842:follow_up:ae21694df6eb01d0",
+            "intent_id": "intent:-1005778012842:follow_up:41c9c50829568078",
             "created": true,
-            "not_before": 1797948302
+            "not_before": 1797950102
           },
           "note": ""
         },
@@ -5047,9 +5047,9 @@
       "evidence": {
         "evidence": {
           "intent": {
-            "intent_id": "intent:-1005778012842:follow_up:ae21694df6eb01d0",
+            "intent_id": "intent:-1005778012842:follow_up:41c9c50829568078",
             "created": true,
-            "not_before": 1797948302
+            "not_before": 1797950102
           },
           "role": "O"
         }
@@ -5068,9 +5068,9 @@
           "ok": true,
           "expected": "intent created",
           "actual": {
-            "intent_id": "intent:-1005778012842:follow_up:ae21694df6eb01d0",
+            "intent_id": "intent:-1005778012842:follow_up:41c9c50829568078",
             "created": true,
-            "not_before": 1797948302
+            "not_before": 1797950102
           },
           "note": ""
         },
@@ -5104,9 +5104,9 @@
       "evidence": {
         "evidence": {
           "intent": {
-            "intent_id": "intent:-1005778012842:follow_up:ae21694df6eb01d0",
+            "intent_id": "intent:-1005778012842:follow_up:41c9c50829568078",
             "created": true,
-            "not_before": 1797948302
+            "not_before": 1797950102
           },
           "role": "A"
         }
@@ -5125,9 +5125,9 @@
           "ok": true,
           "expected": "intent created",
           "actual": {
-            "intent_id": "intent:-1005778012842:follow_up:ae21694df6eb01d0",
+            "intent_id": "intent:-1005778012842:follow_up:41c9c50829568078",
             "created": true,
-            "not_before": 1797948302
+            "not_before": 1797950102
           },
           "note": ""
         },
@@ -5161,9 +5161,9 @@
       "evidence": {
         "evidence": {
           "intent": {
-            "intent_id": "intent:-1005778012842:follow_up:ae21694df6eb01d0",
+            "intent_id": "intent:-1005778012842:follow_up:41c9c50829568078",
             "created": true,
-            "not_before": 1797948302
+            "not_before": 1797950102
           },
           "role": "B"
         }
@@ -5182,9 +5182,9 @@
           "ok": true,
           "expected": true,
           "actual": {
-            "intent_id": "intent:-1005778012842:follow_up:ae21694df6eb01d0",
+            "intent_id": "intent:-1005778012842:follow_up:41c9c50829568078",
             "created": true,
-            "not_before": 1797948302
+            "not_before": 1797950102
           },
           "note": ""
         },
@@ -5195,7 +5195,7 @@
           "actual": [
             "sent",
             {
-              "intent_id": "intent:-1005778012842:follow_up:ae21694df6eb01d0",
+              "intent_id": "intent:-1005778012842:follow_up:41c9c50829568078",
               "trigger_kind": "intent_due",
               "kind": "follow_up",
               "source": "intent",
@@ -5226,12 +5226,12 @@
       "evidence": {
         "evidence": {
           "intent": {
-            "intent_id": "intent:-1005778012842:follow_up:ae21694df6eb01d0",
+            "intent_id": "intent:-1005778012842:follow_up:41c9c50829568078",
             "created": true,
-            "not_before": 1797948302
+            "not_before": 1797950102
           },
           "role": "O",
-          "due_at": 1797948302
+          "due_at": 1797950102
         }
       }
     },
@@ -5248,9 +5248,9 @@
           "ok": true,
           "expected": true,
           "actual": {
-            "intent_id": "intent:-1005778012842:follow_up:ae21694df6eb01d0",
+            "intent_id": "intent:-1005778012842:follow_up:41c9c50829568078",
             "created": true,
-            "not_before": 1797948302
+            "not_before": 1797950102
           },
           "note": ""
         },
@@ -5261,7 +5261,7 @@
           "actual": [
             "sent",
             {
-              "intent_id": "intent:-1005778012842:follow_up:ae21694df6eb01d0",
+              "intent_id": "intent:-1005778012842:follow_up:41c9c50829568078",
               "trigger_kind": "intent_due",
               "kind": "follow_up",
               "source": "intent",
@@ -5292,12 +5292,12 @@
       "evidence": {
         "evidence": {
           "intent": {
-            "intent_id": "intent:-1005778012842:follow_up:ae21694df6eb01d0",
+            "intent_id": "intent:-1005778012842:follow_up:41c9c50829568078",
             "created": true,
-            "not_before": 1797948302
+            "not_before": 1797950102
           },
           "role": "A",
-          "due_at": 1797951843
+          "due_at": 1797953643
         }
       }
     },
@@ -5314,9 +5314,9 @@
           "ok": true,
           "expected": true,
           "actual": {
-            "intent_id": "intent:-1005778012842:follow_up:ae21694df6eb01d0",
+            "intent_id": "intent:-1005778012842:follow_up:41c9c50829568078",
             "created": true,
-            "not_before": 1797948302
+            "not_before": 1797950102
           },
           "note": ""
         },
@@ -5327,7 +5327,7 @@
           "actual": [
             "sent",
             {
-              "intent_id": "intent:-1005778012842:follow_up:ae21694df6eb01d0",
+              "intent_id": "intent:-1005778012842:follow_up:41c9c50829568078",
               "trigger_kind": "intent_due",
               "kind": "follow_up",
               "source": "intent",
@@ -5358,12 +5358,12 @@
       "evidence": {
         "evidence": {
           "intent": {
-            "intent_id": "intent:-1005778012842:follow_up:ae21694df6eb01d0",
+            "intent_id": "intent:-1005778012842:follow_up:41c9c50829568078",
             "created": true,
-            "not_before": 1797948302
+            "not_before": 1797950102
           },
           "role": "B",
-          "due_at": 1797951843
+          "due_at": 1797953643
         }
       }
     },
@@ -5899,7 +5899,7 @@
           "name": "real_memory_ref_used",
           "ok": true,
           "expected": "story:<id>",
-          "actual": "story:7206332b7a574a21aaa07ac5fc18c321",
+          "actual": "story:d282f393817644bdbe07ea8ab03f098e",
           "note": ""
         },
         {
@@ -5928,23 +5928,23 @@
           "ok": true,
           "expected": "sent log",
           "actual": {
-            "ts": 1797948242,
+            "ts": 1797950042,
             "kind": "memory_recall",
             "status": "sent",
-            "meta": "{\"candidate\": \"memory_recall\", \"candidate_text\": \"[Павел 2025-12-22]: Павел забыл ключи, Марина сказала: Запасные у меня\", \"year_lines\": [\"[Павел 2025-12-22]: Павел забыл ключи, Марина сказала: Запасные у меня\", \"[Марина 2025-12-22]: Запасные у меня, приходи забирать\"], \"episodes\": [{\"years_ago\": 1, \"from\": \"2025-12-22\", \"to\": \"2025-12-22\", \"messages\": 2, \"level\": \"day\", \"truncated\": false, \"topical\": true, \"relevance\": 0.0, \"weight\": 0.2, \"memory_ref\": \"story:7206332b7a574a21aaa07ac5fc18c321\"}], \"episode_ids\": [{\"first\": \"-1005778012842:tg:700\", \"last\": \"-1005778012842:tg:701\", \"start_ts\": 1766412242, \"end_ts\": 1766412302, \"year\": 2025, \"ref\": \"story:7206332b7a574a21aaa07ac5fc18c321\"}], \"memory_refs\": [\"story:7206332b7a574a21aaa07ac5fc18c321\"], \"mode\": \"conversation\", \"episodes_found\": 1, \"episodes_shown\": 1, \"context_messages\": 4, \"periods\": {\"years\": [2025], \"ranges\": [{\"from\": \"2025-12-22\", \"to\": \"2025-12-22\"}]}, \"payload_sections\": [\"context\", \"episodes\", \"year_lines\"], \"reason\": \"sent\", \"protocol\": \"legacy\", \"trigger\": \"event\", \"random\": {\"publish\": true, \"probability\": 0.12596069599698023, \"value\": 0.0, \"source\": \"controlled\", \"provider\": \"controlled\", \"draw_id\": \"det-prob\", \"fallback_reason\": null, \"policy_version\": \"\", \"factors\": {\"r\": 0.0, \"s\": 0.44999999999999996, \"a\": 0.027777777777777776, \"t\": 0.0, \"q\": 0.0, \"n\": 0.0}, \"S\": 0.09416666666666668, \"mechanism\": \"nostalgia\", \"chat_id\": -1005778012842, \"trigger\": \"event\", \"candidate_ref\": \"memory_recall:\", \"outcome\": \"delivered\", \"silence_cause\": null, \"deferred\": false}, \"path\": \"initiative\"}"
+            "meta": "{\"candidate\": \"memory_recall\", \"candidate_text\": \"[Павел 2025-12-22]: Павел забыл ключи, Марина сказала: Запасные у меня\", \"year_lines\": [\"[Павел 2025-12-22]: Павел забыл ключи, Марина сказала: Запасные у меня\", \"[Марина 2025-12-22]: Запасные у меня, приходи забирать\"], \"episodes\": [{\"years_ago\": 1, \"from\": \"2025-12-22\", \"to\": \"2025-12-22\", \"messages\": 2, \"level\": \"day\", \"truncated\": false, \"topical\": true, \"relevance\": 0.0, \"weight\": 0.2, \"memory_ref\": \"story:d282f393817644bdbe07ea8ab03f098e\"}], \"episode_ids\": [{\"first\": \"-1005778012842:tg:700\", \"last\": \"-1005778012842:tg:701\", \"start_ts\": 1766414042, \"end_ts\": 1766414102, \"year\": 2025, \"ref\": \"story:d282f393817644bdbe07ea8ab03f098e\"}], \"memory_refs\": [\"story:d282f393817644bdbe07ea8ab03f098e\"], \"mode\": \"conversation\", \"episodes_found\": 1, \"episodes_shown\": 1, \"context_messages\": 4, \"periods\": {\"years\": [2025], \"ranges\": [{\"from\": \"2025-12-22\", \"to\": \"2025-12-22\"}]}, \"payload_sections\": [\"context\", \"episodes\", \"year_lines\"], \"reason\": \"sent\", \"protocol\": \"legacy\", \"trigger\": \"event\", \"random\": {\"publish\": true, \"probability\": 0.12596069599698023, \"value\": 0.0, \"source\": \"controlled\", \"provider\": \"controlled\", \"draw_id\": \"det-prob\", \"fallback_reason\": null, \"policy_version\": \"\", \"factors\": {\"r\": 0.0, \"s\": 0.44999999999999996, \"a\": 0.027777777777777776, \"t\": 0.0, \"q\": 0.0, \"n\": 0.0}, \"S\": 0.09416666666666668, \"mechanism\": \"nostalgia\", \"chat_id\": -1005778012842, \"trigger\": \"event\", \"candidate_ref\": \"memory_recall:\", \"outcome\": \"delivered\", \"silence_cause\": null, \"deferred\": false}, \"path\": \"initiative\"}"
           },
           "note": ""
         }
       ],
       "evidence": {
         "evidence": {
-          "story_ref": "story:7206332b7a574a21aaa07ac5fc18c321",
+          "story_ref": "story:d282f393817644bdbe07ea8ab03f098e",
           "context_rows": 4,
           "log": {
-            "ts": 1797948242,
+            "ts": 1797950042,
             "kind": "memory_recall",
             "status": "sent",
-            "meta": "{\"candidate\": \"memory_recall\", \"candidate_text\": \"[Павел 2025-12-22]: Павел забыл ключи, Марина сказала: Запасные у меня\", \"year_lines\": [\"[Павел 2025-12-22]: Павел забыл ключи, Марина сказала: Запасные у меня\", \"[Марина 2025-12-22]: Запасные у меня, приходи забирать\"], \"episodes\": [{\"years_ago\": 1, \"from\": \"2025-12-22\", \"to\": \"2025-12-22\", \"messages\": 2, \"level\": \"day\", \"truncated\": false, \"topical\": true, \"relevance\": 0.0, \"weight\": 0.2, \"memory_ref\": \"story:7206332b7a574a21aaa07ac5fc18c321\"}], \"episode_ids\": [{\"first\": \"-1005778012842:tg:700\", \"last\": \"-1005778012842:tg:701\", \"start_ts\": 1766412242, \"end_ts\": 1766412302, \"year\": 2025, \"ref\": \"story:7206332b7a574a21aaa07ac5fc18c321\"}], \"memory_refs\": [\"story:7206332b7a574a21aaa07ac5fc18c321\"], \"mode\": \"conversation\", \"episodes_found\": 1, \"episodes_shown\": 1, \"context_messages\": 4, \"periods\": {\"years\": [2025], \"ranges\": [{\"from\": \"2025-12-22\", \"to\": \"2025-12-22\"}]}, \"payload_sections\": [\"context\", \"episodes\", \"year_lines\"], \"reason\": \"sent\", \"protocol\": \"legacy\", \"trigger\": \"event\", \"random\": {\"publish\": true, \"probability\": 0.12596069599698023, \"value\": 0.0, \"source\": \"controlled\", \"provider\": \"controlled\", \"draw_id\": \"det-prob\", \"fallback_reason\": null, \"policy_version\": \"\", \"factors\": {\"r\": 0.0, \"s\": 0.44999999999999996, \"a\": 0.027777777777777776, \"t\": 0.0, \"q\": 0.0, \"n\": 0.0}, \"S\": 0.09416666666666668, \"mechanism\": \"nostalgia\", \"chat_id\": -1005778012842, \"trigger\": \"event\", \"candidate_ref\": \"memory_recall:\", \"outcome\": \"delivered\", \"silence_cause\": null, \"deferred\": false}, \"path\": \"initiative\"}"
+            "meta": "{\"candidate\": \"memory_recall\", \"candidate_text\": \"[Павел 2025-12-22]: Павел забыл ключи, Марина сказала: Запасные у меня\", \"year_lines\": [\"[Павел 2025-12-22]: Павел забыл ключи, Марина сказала: Запасные у меня\", \"[Марина 2025-12-22]: Запасные у меня, приходи забирать\"], \"episodes\": [{\"years_ago\": 1, \"from\": \"2025-12-22\", \"to\": \"2025-12-22\", \"messages\": 2, \"level\": \"day\", \"truncated\": false, \"topical\": true, \"relevance\": 0.0, \"weight\": 0.2, \"memory_ref\": \"story:d282f393817644bdbe07ea8ab03f098e\"}], \"episode_ids\": [{\"first\": \"-1005778012842:tg:700\", \"last\": \"-1005778012842:tg:701\", \"start_ts\": 1766414042, \"end_ts\": 1766414102, \"year\": 2025, \"ref\": \"story:d282f393817644bdbe07ea8ab03f098e\"}], \"memory_refs\": [\"story:d282f393817644bdbe07ea8ab03f098e\"], \"mode\": \"conversation\", \"episodes_found\": 1, \"episodes_shown\": 1, \"context_messages\": 4, \"periods\": {\"years\": [2025], \"ranges\": [{\"from\": \"2025-12-22\", \"to\": \"2025-12-22\"}]}, \"payload_sections\": [\"context\", \"episodes\", \"year_lines\"], \"reason\": \"sent\", \"protocol\": \"legacy\", \"trigger\": \"event\", \"random\": {\"publish\": true, \"probability\": 0.12596069599698023, \"value\": 0.0, \"source\": \"controlled\", \"provider\": \"controlled\", \"draw_id\": \"det-prob\", \"fallback_reason\": null, \"policy_version\": \"\", \"factors\": {\"r\": 0.0, \"s\": 0.44999999999999996, \"a\": 0.027777777777777776, \"t\": 0.0, \"q\": 0.0, \"n\": 0.0}, \"S\": 0.09416666666666668, \"mechanism\": \"nostalgia\", \"chat_id\": -1005778012842, \"trigger\": \"event\", \"candidate_ref\": \"memory_recall:\", \"outcome\": \"delivered\", \"silence_cause\": null, \"deferred\": false}, \"path\": \"initiative\"}"
           }
         }
       }
@@ -5982,7 +5982,7 @@
           "name": "real_memory_ref_used",
           "ok": true,
           "expected": "story:<id>",
-          "actual": "story:353453d0dea74d9c813871e253d2bd19",
+          "actual": "story:1d87a467ed8e46128fa33274e8e89be4",
           "note": ""
         },
         {
@@ -6016,23 +6016,23 @@
           "ok": true,
           "expected": "sent log",
           "actual": {
-            "ts": 1797948242,
+            "ts": 1797950042,
             "kind": "memory_recall",
             "status": "sent",
-            "meta": "{\"candidate\": \"memory_recall\", \"candidate_text\": \"[Павел 2025-12-22]: Павел забыл ключи, Марина сказала: Запасные у меня\", \"year_lines\": [\"[Павел 2025-12-22]: Павел забыл ключи, Марина сказала: Запасные у меня\", \"[Марина 2025-12-22]: Запасные у меня, приходи забирать\"], \"episodes\": [{\"years_ago\": 1, \"from\": \"2025-12-22\", \"to\": \"2025-12-22\", \"messages\": 2, \"level\": \"day\", \"truncated\": false, \"topical\": true, \"relevance\": 0.0, \"weight\": 0.2, \"memory_ref\": \"story:353453d0dea74d9c813871e253d2bd19\"}], \"episode_ids\": [{\"first\": \"-1005778012842:tg:700\", \"last\": \"-1005778012842:tg:701\", \"start_ts\": 1766412242, \"end_ts\": 1766412302, \"year\": 2025, \"ref\": \"story:353453d0dea74d9c813871e253d2bd19\"}], \"memory_refs\": [\"story:353453d0dea74d9c813871e253d2bd19\"], \"mode\": \"conversation\", \"episodes_found\": 1, \"episodes_shown\": 1, \"context_messages\": 4, \"periods\": {\"years\": [2025], \"ranges\": [{\"from\": \"2025-12-22\", \"to\": \"2025-12-22\"}]}, \"payload_sections\": [\"context\", \"episodes\", \"year_lines\"], \"reason\": \"sent\", \"protocol\": \"legacy\", \"trigger\": \"event\", \"random\": {\"publish\": true, \"probability\": 0.12596069599698023, \"value\": 0.0, \"source\": \"controlled\", \"provider\": \"controlled\", \"draw_id\": \"det-prob\", \"fallback_reason\": null, \"policy_version\": \"\", \"factors\": {\"r\": 0.0, \"s\": 0.44999999999999996, \"a\": 0.027777777777777776, \"t\": 0.0, \"q\": 0.0, \"n\": 0.0}, \"S\": 0.09416666666666668, \"mechanism\": \"nostalgia\", \"chat_id\": -1005778012842, \"trigger\": \"event\", \"candidate_ref\": \"memory_recall:\", \"outcome\": \"delivered\", \"silence_cause\": null, \"deferred\": false}, \"path\": \"initiative\"}"
+            "meta": "{\"candidate\": \"memory_recall\", \"candidate_text\": \"[Павел 2025-12-22]: Павел забыл ключи, Марина сказала: Запасные у меня\", \"year_lines\": [\"[Павел 2025-12-22]: Павел забыл ключи, Марина сказала: Запасные у меня\", \"[Марина 2025-12-22]: Запасные у меня, приходи забирать\"], \"episodes\": [{\"years_ago\": 1, \"from\": \"2025-12-22\", \"to\": \"2025-12-22\", \"messages\": 2, \"level\": \"day\", \"truncated\": false, \"topical\": true, \"relevance\": 0.0, \"weight\": 0.2, \"memory_ref\": \"story:1d87a467ed8e46128fa33274e8e89be4\"}], \"episode_ids\": [{\"first\": \"-1005778012842:tg:700\", \"last\": \"-1005778012842:tg:701\", \"start_ts\": 1766414042, \"end_ts\": 1766414102, \"year\": 2025, \"ref\": \"story:1d87a467ed8e46128fa33274e8e89be4\"}], \"memory_refs\": [\"story:1d87a467ed8e46128fa33274e8e89be4\"], \"mode\": \"conversation\", \"episodes_found\": 1, \"episodes_shown\": 1, \"context_messages\": 4, \"periods\": {\"years\": [2025], \"ranges\": [{\"from\": \"2025-12-22\", \"to\": \"2025-12-22\"}]}, \"payload_sections\": [\"context\", \"episodes\", \"year_lines\"], \"reason\": \"sent\", \"protocol\": \"legacy\", \"trigger\": \"event\", \"random\": {\"publish\": true, \"probability\": 0.12596069599698023, \"value\": 0.0, \"source\": \"controlled\", \"provider\": \"controlled\", \"draw_id\": \"det-prob\", \"fallback_reason\": null, \"policy_version\": \"\", \"factors\": {\"r\": 0.0, \"s\": 0.44999999999999996, \"a\": 0.027777777777777776, \"t\": 0.0, \"q\": 0.0, \"n\": 0.0}, \"S\": 0.09416666666666668, \"mechanism\": \"nostalgia\", \"chat_id\": -1005778012842, \"trigger\": \"event\", \"candidate_ref\": \"memory_recall:\", \"outcome\": \"delivered\", \"silence_cause\": null, \"deferred\": false}, \"path\": \"initiative\"}"
           },
           "note": ""
         }
       ],
       "evidence": {
         "evidence": {
-          "story_ref": "story:353453d0dea74d9c813871e253d2bd19",
+          "story_ref": "story:1d87a467ed8e46128fa33274e8e89be4",
           "context_rows": 4,
           "log": {
-            "ts": 1797948242,
+            "ts": 1797950042,
             "kind": "memory_recall",
             "status": "sent",
-            "meta": "{\"candidate\": \"memory_recall\", \"candidate_text\": \"[Павел 2025-12-22]: Павел забыл ключи, Марина сказала: Запасные у меня\", \"year_lines\": [\"[Павел 2025-12-22]: Павел забыл ключи, Марина сказала: Запасные у меня\", \"[Марина 2025-12-22]: Запасные у меня, приходи забирать\"], \"episodes\": [{\"years_ago\": 1, \"from\": \"2025-12-22\", \"to\": \"2025-12-22\", \"messages\": 2, \"level\": \"day\", \"truncated\": false, \"topical\": true, \"relevance\": 0.0, \"weight\": 0.2, \"memory_ref\": \"story:353453d0dea74d9c813871e253d2bd19\"}], \"episode_ids\": [{\"first\": \"-1005778012842:tg:700\", \"last\": \"-1005778012842:tg:701\", \"start_ts\": 1766412242, \"end_ts\": 1766412302, \"year\": 2025, \"ref\": \"story:353453d0dea74d9c813871e253d2bd19\"}], \"memory_refs\": [\"story:353453d0dea74d9c813871e253d2bd19\"], \"mode\": \"conversation\", \"episodes_found\": 1, \"episodes_shown\": 1, \"context_messages\": 4, \"periods\": {\"years\": [2025], \"ranges\": [{\"from\": \"2025-12-22\", \"to\": \"2025-12-22\"}]}, \"payload_sections\": [\"context\", \"episodes\", \"year_lines\"], \"reason\": \"sent\", \"protocol\": \"legacy\", \"trigger\": \"event\", \"random\": {\"publish\": true, \"probability\": 0.12596069599698023, \"value\": 0.0, \"source\": \"controlled\", \"provider\": \"controlled\", \"draw_id\": \"det-prob\", \"fallback_reason\": null, \"policy_version\": \"\", \"factors\": {\"r\": 0.0, \"s\": 0.44999999999999996, \"a\": 0.027777777777777776, \"t\": 0.0, \"q\": 0.0, \"n\": 0.0}, \"S\": 0.09416666666666668, \"mechanism\": \"nostalgia\", \"chat_id\": -1005778012842, \"trigger\": \"event\", \"candidate_ref\": \"memory_recall:\", \"outcome\": \"delivered\", \"silence_cause\": null, \"deferred\": false}, \"path\": \"initiative\"}"
+            "meta": "{\"candidate\": \"memory_recall\", \"candidate_text\": \"[Павел 2025-12-22]: Павел забыл ключи, Марина сказала: Запасные у меня\", \"year_lines\": [\"[Павел 2025-12-22]: Павел забыл ключи, Марина сказала: Запасные у меня\", \"[Марина 2025-12-22]: Запасные у меня, приходи забирать\"], \"episodes\": [{\"years_ago\": 1, \"from\": \"2025-12-22\", \"to\": \"2025-12-22\", \"messages\": 2, \"level\": \"day\", \"truncated\": false, \"topical\": true, \"relevance\": 0.0, \"weight\": 0.2, \"memory_ref\": \"story:1d87a467ed8e46128fa33274e8e89be4\"}], \"episode_ids\": [{\"first\": \"-1005778012842:tg:700\", \"last\": \"-1005778012842:tg:701\", \"start_ts\": 1766414042, \"end_ts\": 1766414102, \"year\": 2025, \"ref\": \"story:1d87a467ed8e46128fa33274e8e89be4\"}], \"memory_refs\": [\"story:1d87a467ed8e46128fa33274e8e89be4\"], \"mode\": \"conversation\", \"episodes_found\": 1, \"episodes_shown\": 1, \"context_messages\": 4, \"periods\": {\"years\": [2025], \"ranges\": [{\"from\": \"2025-12-22\", \"to\": \"2025-12-22\"}]}, \"payload_sections\": [\"context\", \"episodes\", \"year_lines\"], \"reason\": \"sent\", \"protocol\": \"legacy\", \"trigger\": \"event\", \"random\": {\"publish\": true, \"probability\": 0.12596069599698023, \"value\": 0.0, \"source\": \"controlled\", \"provider\": \"controlled\", \"draw_id\": \"det-prob\", \"fallback_reason\": null, \"policy_version\": \"\", \"factors\": {\"r\": 0.0, \"s\": 0.44999999999999996, \"a\": 0.027777777777777776, \"t\": 0.0, \"q\": 0.0, \"n\": 0.0}, \"S\": 0.09416666666666668, \"mechanism\": \"nostalgia\", \"chat_id\": -1005778012842, \"trigger\": \"event\", \"candidate_ref\": \"memory_recall:\", \"outcome\": \"delivered\", \"silence_cause\": null, \"deferred\": false}, \"path\": \"initiative\"}"
           }
         }
       }
@@ -6070,7 +6070,7 @@
           "name": "real_memory_ref_used",
           "ok": true,
           "expected": "story:<id>",
-          "actual": "story:353453d0dea74d9c813871e253d2bd19",
+          "actual": "story:1d87a467ed8e46128fa33274e8e89be4",
           "note": ""
         },
         {
@@ -6104,23 +6104,23 @@
           "ok": true,
           "expected": "sent log",
           "actual": {
-            "ts": 1797948242,
+            "ts": 1797950042,
             "kind": "memory_recall",
             "status": "sent",
-            "meta": "{\"candidate\": \"memory_recall\", \"candidate_text\": \"[Павел 2025-12-22]: Павел забыл ключи, Марина сказала: Запасные у меня\", \"year_lines\": [\"[Павел 2025-12-22]: Павел забыл ключи, Марина сказала: Запасные у меня\", \"[Марина 2025-12-22]: Запасные у меня, приходи забирать\"], \"episodes\": [{\"years_ago\": 1, \"from\": \"2025-12-22\", \"to\": \"2025-12-22\", \"messages\": 2, \"level\": \"day\", \"truncated\": false, \"topical\": true, \"relevance\": 0.0, \"weight\": 0.2, \"memory_ref\": \"story:353453d0dea74d9c813871e253d2bd19\"}], \"episode_ids\": [{\"first\": \"-1005778012842:tg:700\", \"last\": \"-1005778012842:tg:701\", \"start_ts\": 1766412242, \"end_ts\": 1766412302, \"year\": 2025, \"ref\": \"story:353453d0dea74d9c813871e253d2bd19\"}], \"memory_refs\": [\"story:353453d0dea74d9c813871e253d2bd19\"], \"mode\": \"conversation\", \"episodes_found\": 1, \"episodes_shown\": 1, \"context_messages\": 4, \"periods\": {\"years\": [2025], \"ranges\": [{\"from\": \"2025-12-22\", \"to\": \"2025-12-22\"}]}, \"payload_sections\": [\"context\", \"episodes\", \"year_lines\"], \"reason\": \"sent\", \"protocol\": \"legacy\", \"trigger\": \"event\", \"random\": {\"publish\": true, \"probability\": 0.12596069599698023, \"value\": 0.0, \"source\": \"controlled\", \"provider\": \"controlled\", \"draw_id\": \"det-prob\", \"fallback_reason\": null, \"policy_version\": \"\", \"factors\": {\"r\": 0.0, \"s\": 0.44999999999999996, \"a\": 0.027777777777777776, \"t\": 0.0, \"q\": 0.0, \"n\": 0.0}, \"S\": 0.09416666666666668, \"mechanism\": \"nostalgia\", \"chat_id\": -1005778012842, \"trigger\": \"event\", \"candidate_ref\": \"memory_recall:\", \"outcome\": \"delivered\", \"silence_cause\": null, \"deferred\": false}, \"path\": \"initiative\"}"
+            "meta": "{\"candidate\": \"memory_recall\", \"candidate_text\": \"[Павел 2025-12-22]: Павел забыл ключи, Марина сказала: Запасные у меня\", \"year_lines\": [\"[Павел 2025-12-22]: Павел забыл ключи, Марина сказала: Запасные у меня\", \"[Марина 2025-12-22]: Запасные у меня, приходи забирать\"], \"episodes\": [{\"years_ago\": 1, \"from\": \"2025-12-22\", \"to\": \"2025-12-22\", \"messages\": 2, \"level\": \"day\", \"truncated\": false, \"topical\": true, \"relevance\": 0.0, \"weight\": 0.2, \"memory_ref\": \"story:1d87a467ed8e46128fa33274e8e89be4\"}], \"episode_ids\": [{\"first\": \"-1005778012842:tg:700\", \"last\": \"-1005778012842:tg:701\", \"start_ts\": 1766414042, \"end_ts\": 1766414102, \"year\": 2025, \"ref\": \"story:1d87a467ed8e46128fa33274e8e89be4\"}], \"memory_refs\": [\"story:1d87a467ed8e46128fa33274e8e89be4\"], \"mode\": \"conversation\", \"episodes_found\": 1, \"episodes_shown\": 1, \"context_messages\": 4, \"periods\": {\"years\": [2025], \"ranges\": [{\"from\": \"2025-12-22\", \"to\": \"2025-12-22\"}]}, \"payload_sections\": [\"context\", \"episodes\", \"year_lines\"], \"reason\": \"sent\", \"protocol\": \"legacy\", \"trigger\": \"event\", \"random\": {\"publish\": true, \"probability\": 0.12596069599698023, \"value\": 0.0, \"source\": \"controlled\", \"provider\": \"controlled\", \"draw_id\": \"det-prob\", \"fallback_reason\": null, \"policy_version\": \"\", \"factors\": {\"r\": 0.0, \"s\": 0.44999999999999996, \"a\": 0.027777777777777776, \"t\": 0.0, \"q\": 0.0, \"n\": 0.0}, \"S\": 0.09416666666666668, \"mechanism\": \"nostalgia\", \"chat_id\": -1005778012842, \"trigger\": \"event\", \"candidate_ref\": \"memory_recall:\", \"outcome\": \"delivered\", \"silence_cause\": null, \"deferred\": false}, \"path\": \"initiative\"}"
           },
           "note": ""
         }
       ],
       "evidence": {
         "evidence": {
-          "story_ref": "story:353453d0dea74d9c813871e253d2bd19",
+          "story_ref": "story:1d87a467ed8e46128fa33274e8e89be4",
           "context_rows": 4,
           "log": {
-            "ts": 1797948242,
+            "ts": 1797950042,
             "kind": "memory_recall",
             "status": "sent",
-            "meta": "{\"candidate\": \"memory_recall\", \"candidate_text\": \"[Павел 2025-12-22]: Павел забыл ключи, Марина сказала: Запасные у меня\", \"year_lines\": [\"[Павел 2025-12-22]: Павел забыл ключи, Марина сказала: Запасные у меня\", \"[Марина 2025-12-22]: Запасные у меня, приходи забирать\"], \"episodes\": [{\"years_ago\": 1, \"from\": \"2025-12-22\", \"to\": \"2025-12-22\", \"messages\": 2, \"level\": \"day\", \"truncated\": false, \"topical\": true, \"relevance\": 0.0, \"weight\": 0.2, \"memory_ref\": \"story:353453d0dea74d9c813871e253d2bd19\"}], \"episode_ids\": [{\"first\": \"-1005778012842:tg:700\", \"last\": \"-1005778012842:tg:701\", \"start_ts\": 1766412242, \"end_ts\": 1766412302, \"year\": 2025, \"ref\": \"story:353453d0dea74d9c813871e253d2bd19\"}], \"memory_refs\": [\"story:353453d0dea74d9c813871e253d2bd19\"], \"mode\": \"conversation\", \"episodes_found\": 1, \"episodes_shown\": 1, \"context_messages\": 4, \"periods\": {\"years\": [2025], \"ranges\": [{\"from\": \"2025-12-22\", \"to\": \"2025-12-22\"}]}, \"payload_sections\": [\"context\", \"episodes\", \"year_lines\"], \"reason\": \"sent\", \"protocol\": \"legacy\", \"trigger\": \"event\", \"random\": {\"publish\": true, \"probability\": 0.12596069599698023, \"value\": 0.0, \"source\": \"controlled\", \"provider\": \"controlled\", \"draw_id\": \"det-prob\", \"fallback_reason\": null, \"policy_version\": \"\", \"factors\": {\"r\": 0.0, \"s\": 0.44999999999999996, \"a\": 0.027777777777777776, \"t\": 0.0, \"q\": 0.0, \"n\": 0.0}, \"S\": 0.09416666666666668, \"mechanism\": \"nostalgia\", \"chat_id\": -1005778012842, \"trigger\": \"event\", \"candidate_ref\": \"memory_recall:\", \"outcome\": \"delivered\", \"silence_cause\": null, \"deferred\": false}, \"path\": \"initiative\"}"
+            "meta": "{\"candidate\": \"memory_recall\", \"candidate_text\": \"[Павел 2025-12-22]: Павел забыл ключи, Марина сказала: Запасные у меня\", \"year_lines\": [\"[Павел 2025-12-22]: Павел забыл ключи, Марина сказала: Запасные у меня\", \"[Марина 2025-12-22]: Запасные у меня, приходи забирать\"], \"episodes\": [{\"years_ago\": 1, \"from\": \"2025-12-22\", \"to\": \"2025-12-22\", \"messages\": 2, \"level\": \"day\", \"truncated\": false, \"topical\": true, \"relevance\": 0.0, \"weight\": 0.2, \"memory_ref\": \"story:1d87a467ed8e46128fa33274e8e89be4\"}], \"episode_ids\": [{\"first\": \"-1005778012842:tg:700\", \"last\": \"-1005778012842:tg:701\", \"start_ts\": 1766414042, \"end_ts\": 1766414102, \"year\": 2025, \"ref\": \"story:1d87a467ed8e46128fa33274e8e89be4\"}], \"memory_refs\": [\"story:1d87a467ed8e46128fa33274e8e89be4\"], \"mode\": \"conversation\", \"episodes_found\": 1, \"episodes_shown\": 1, \"context_messages\": 4, \"periods\": {\"years\": [2025], \"ranges\": [{\"from\": \"2025-12-22\", \"to\": \"2025-12-22\"}]}, \"payload_sections\": [\"context\", \"episodes\", \"year_lines\"], \"reason\": \"sent\", \"protocol\": \"legacy\", \"trigger\": \"event\", \"random\": {\"publish\": true, \"probability\": 0.12596069599698023, \"value\": 0.0, \"source\": \"controlled\", \"provider\": \"controlled\", \"draw_id\": \"det-prob\", \"fallback_reason\": null, \"policy_version\": \"\", \"factors\": {\"r\": 0.0, \"s\": 0.44999999999999996, \"a\": 0.027777777777777776, \"t\": 0.0, \"q\": 0.0, \"n\": 0.0}, \"S\": 0.09416666666666668, \"mechanism\": \"nostalgia\", \"chat_id\": -1005778012842, \"trigger\": \"event\", \"candidate_ref\": \"memory_recall:\", \"outcome\": \"delivered\", \"silence_cause\": null, \"deferred\": false}, \"path\": \"initiative\"}"
           }
         }
       }
@@ -8399,35 +8399,35 @@
       "variant": "O",
       "passed": true,
       "route": "real_summary_manual_handler",
-      "delivered_text": "ща посмотрю, кто тут наговорил<img src=\"tg://photo?id=summary_cover\"><h1>Итог встречи</h1><p>Павел предложил пятницу, Марина перенесла на субботу, время пока не выбрано.</p>",
+      "delivered_text": "минуту, перечитываю вашу ленту<img src=\"tg://photo?id=summary_cover\"><h1>Итог встречи</h1><p>Павел предложил пятницу, Марина перенесла на субботу, время пока не выбрано.</p>",
       "behavioral_eval_required": true,
       "checks": [
         {
           "name": "summary_handler_delivered",
           "ok": true,
           "expected": true,
-          "actual": "ща посмотрю, кто тут наговорил<img src=\"tg://photo?id=summary_cover\"><h1>Итог встречи</h1><p>Павел предложил пятницу, Ма",
+          "actual": "минуту, перечитываю вашу ленту<img src=\"tg://photo?id=summary_cover\"><h1>Итог встречи</h1><p>Павел предложил пятницу, Ма",
           "note": ""
         },
         {
           "name": "summary_delivery_contains:пятниц",
           "ok": true,
           "expected": true,
-          "actual": "ща посмотрю, кто тут наговорил<img src=\"tg://photo?id=summary_cover\"><h1>Итог встречи</h1><p>Павел предложил пятницу, Марина перенесла на субботу, время пока не выбрано.</p>",
+          "actual": "минуту, перечитываю вашу ленту<img src=\"tg://photo?id=summary_cover\"><h1>Итог встречи</h1><p>Павел предложил пятницу, Марина перенесла на субботу, время пока не выбрано.</p>",
           "note": ""
         },
         {
           "name": "summary_delivery_contains:суббот",
           "ok": true,
           "expected": true,
-          "actual": "ща посмотрю, кто тут наговорил<img src=\"tg://photo?id=summary_cover\"><h1>Итог встречи</h1><p>Павел предложил пятницу, Марина перенесла на субботу, время пока не выбрано.</p>",
+          "actual": "минуту, перечитываю вашу ленту<img src=\"tg://photo?id=summary_cover\"><h1>Итог встречи</h1><p>Павел предложил пятницу, Марина перенесла на субботу, время пока не выбрано.</p>",
           "note": ""
         },
         {
           "name": "summary_delivery_contains:время",
           "ok": true,
           "expected": true,
-          "actual": "ща посмотрю, кто тут наговорил<img src=\"tg://photo?id=summary_cover\"><h1>Итог встречи</h1><p>Павел предложил пятницу, Марина перенесла на субботу, время пока не выбрано.</p>",
+          "actual": "минуту, перечитываю вашу ленту<img src=\"tg://photo?id=summary_cover\"><h1>Итог встречи</h1><p>Павел предложил пятницу, Марина перенесла на субботу, время пока не выбрано.</p>",
           "note": ""
         },
         {
@@ -8463,35 +8463,35 @@
       "variant": "A",
       "passed": true,
       "route": "real_summary_manual_handler",
-      "delivered_text": "В роли: ща гляну, подожди<img src=\"tg://photo?id=summary_cover\"><h1>Итог встречи</h1><p>Павел предложил пятницу, Марина перенесла на субботу, время пока не выбрано.</p>",
+      "delivered_text": "В роли: терпи, читаю как вы тут живёте<img src=\"tg://photo?id=summary_cover\"><h1>Итог встречи</h1><p>Павел предложил пятницу, Марина перенесла на субботу, время пока не выбрано.</p>",
       "behavioral_eval_required": true,
       "checks": [
         {
           "name": "summary_handler_delivered",
           "ok": true,
           "expected": true,
-          "actual": "В роли: ща гляну, подожди<img src=\"tg://photo?id=summary_cover\"><h1>Итог встречи</h1><p>Павел предложил пятницу, Марина ",
+          "actual": "В роли: терпи, читаю как вы тут живёте<img src=\"tg://photo?id=summary_cover\"><h1>Итог встречи</h1><p>Павел предложил пят",
           "note": ""
         },
         {
           "name": "summary_delivery_contains:пятниц",
           "ok": true,
           "expected": true,
-          "actual": "В роли: ща гляну, подожди<img src=\"tg://photo?id=summary_cover\"><h1>Итог встречи</h1><p>Павел предложил пятницу, Марина перенесла на субботу, время пока не выбрано.</p>",
+          "actual": "В роли: терпи, читаю как вы тут живёте<img src=\"tg://photo?id=summary_cover\"><h1>Итог встречи</h1><p>Павел предложил пятницу, Марина перенесла на субботу, время пока не выбрано.</p>",
           "note": ""
         },
         {
           "name": "summary_delivery_contains:суббот",
           "ok": true,
           "expected": true,
-          "actual": "В роли: ща гляну, подожди<img src=\"tg://photo?id=summary_cover\"><h1>Итог встречи</h1><p>Павел предложил пятницу, Марина перенесла на субботу, время пока не выбрано.</p>",
+          "actual": "В роли: терпи, читаю как вы тут живёте<img src=\"tg://photo?id=summary_cover\"><h1>Итог встречи</h1><p>Павел предложил пятницу, Марина перенесла на субботу, время пока не выбрано.</p>",
           "note": ""
         },
         {
           "name": "summary_delivery_contains:время",
           "ok": true,
           "expected": true,
-          "actual": "В роли: ща гляну, подожди<img src=\"tg://photo?id=summary_cover\"><h1>Итог встречи</h1><p>Павел предложил пятницу, Марина перенесла на субботу, время пока не выбрано.</p>",
+          "actual": "В роли: терпи, читаю как вы тут живёте<img src=\"tg://photo?id=summary_cover\"><h1>Итог встречи</h1><p>Павел предложил пятницу, Марина перенесла на субботу, время пока не выбрано.</p>",
           "note": ""
         },
         {
@@ -8519,6 +8519,64 @@
     {
       "id": "S01",
       "variant": "B",
+      "passed": true,
+      "route": "real_summary_manual_handler",
+      "delivered_text": "В роли: ща, всё посмотрю и расскажу<img src=\"tg://photo?id=summary_cover\"><h1>Итог встречи</h1><p>Павел предложил пятницу, Марина перенесла на субботу, время пока не выбрано.</p>",
+      "behavioral_eval_required": true,
+      "checks": [
+        {
+          "name": "summary_handler_delivered",
+          "ok": true,
+          "expected": true,
+          "actual": "В роли: ща, всё посмотрю и расскажу<img src=\"tg://photo?id=summary_cover\"><h1>Итог встречи</h1><p>Павел предложил пятниц",
+          "note": ""
+        },
+        {
+          "name": "summary_delivery_contains:пятниц",
+          "ok": true,
+          "expected": true,
+          "actual": "В роли: ща, всё посмотрю и расскажу<img src=\"tg://photo?id=summary_cover\"><h1>Итог встречи</h1><p>Павел предложил пятницу, Марина перенесла на субботу, время пока не выбрано.</p>",
+          "note": ""
+        },
+        {
+          "name": "summary_delivery_contains:суббот",
+          "ok": true,
+          "expected": true,
+          "actual": "В роли: ща, всё посмотрю и расскажу<img src=\"tg://photo?id=summary_cover\"><h1>Итог встречи</h1><p>Павел предложил пятницу, Марина перенесла на субботу, время пока не выбрано.</p>",
+          "note": ""
+        },
+        {
+          "name": "summary_delivery_contains:время",
+          "ok": true,
+          "expected": true,
+          "actual": "В роли: ща, всё посмотрю и расскажу<img src=\"tg://photo?id=summary_cover\"><h1>Итог встречи</h1><p>Павел предложил пятницу, Марина перенесла на субботу, время пока не выбрано.</p>",
+          "note": ""
+        },
+        {
+          "name": "summary_l2_writer_called",
+          "ok": true,
+          "expected": ">=1",
+          "actual": 1,
+          "note": ""
+        },
+        {
+          "name": "S01:l2_writer_0:single_role",
+          "ok": true,
+          "expected": "one:B",
+          "actual": {
+            "expected": "B",
+            "count": 1,
+            "foreign": [],
+            "base": false
+          },
+          "note": ""
+        }
+      ],
+      "evidence": {}
+    },
+    {
+      "id": "S01",
+      "variant": "C",
       "passed": true,
       "route": "real_summary_manual_handler",
       "delivered_text": "В роли: уже бегу по вашим сообщениям<img src=\"tg://photo?id=summary_cover\"><h1>Итог встречи</h1><p>Павел предложил пятницу, Марина перенесла на субботу, время пока не выбрано.</p>",
@@ -8562,64 +8620,6 @@
         {
           "name": "S01:l2_writer_0:single_role",
           "ok": true,
-          "expected": "one:B",
-          "actual": {
-            "expected": "B",
-            "count": 1,
-            "foreign": [],
-            "base": false
-          },
-          "note": ""
-        }
-      ],
-      "evidence": {}
-    },
-    {
-      "id": "S01",
-      "variant": "C",
-      "passed": true,
-      "route": "real_summary_manual_handler",
-      "delivered_text": "В роли: ща посмотрю, кто тут наговорил<img src=\"tg://photo?id=summary_cover\"><h1>Итог встречи</h1><p>Павел предложил пятницу, Марина перенесла на субботу, время пока не выбрано.</p>",
-      "behavioral_eval_required": true,
-      "checks": [
-        {
-          "name": "summary_handler_delivered",
-          "ok": true,
-          "expected": true,
-          "actual": "В роли: ща посмотрю, кто тут наговорил<img src=\"tg://photo?id=summary_cover\"><h1>Итог встречи</h1><p>Павел предложил пят",
-          "note": ""
-        },
-        {
-          "name": "summary_delivery_contains:пятниц",
-          "ok": true,
-          "expected": true,
-          "actual": "В роли: ща посмотрю, кто тут наговорил<img src=\"tg://photo?id=summary_cover\"><h1>Итог встречи</h1><p>Павел предложил пятницу, Марина перенесла на субботу, время пока не выбрано.</p>",
-          "note": ""
-        },
-        {
-          "name": "summary_delivery_contains:суббот",
-          "ok": true,
-          "expected": true,
-          "actual": "В роли: ща посмотрю, кто тут наговорил<img src=\"tg://photo?id=summary_cover\"><h1>Итог встречи</h1><p>Павел предложил пятницу, Марина перенесла на субботу, время пока не выбрано.</p>",
-          "note": ""
-        },
-        {
-          "name": "summary_delivery_contains:время",
-          "ok": true,
-          "expected": true,
-          "actual": "В роли: ща посмотрю, кто тут наговорил<img src=\"tg://photo?id=summary_cover\"><h1>Итог встречи</h1><p>Павел предложил пятницу, Марина перенесла на субботу, время пока не выбрано.</p>",
-          "note": ""
-        },
-        {
-          "name": "summary_l2_writer_called",
-          "ok": true,
-          "expected": ">=1",
-          "actual": 1,
-          "note": ""
-        },
-        {
-          "name": "S01:l2_writer_0:single_role",
-          "ok": true,
           "expected": "one:C",
           "actual": {
             "expected": "C",
@@ -8637,35 +8637,35 @@
       "variant": "D",
       "passed": true,
       "route": "real_summary_manual_handler",
-      "delivered_text": "В роли: секунду, роюсь в истории<img src=\"tg://photo?id=summary_cover\"><h1>Итог встречи</h1><p>Павел предложил пятницу, Марина перенесла на субботу, время пока не выбрано.</p>",
+      "delivered_text": "В роли: минуту, перечитываю вашу ленту<img src=\"tg://photo?id=summary_cover\"><h1>Итог встречи</h1><p>Павел предложил пятницу, Марина перенесла на субботу, время пока не выбрано.</p>",
       "behavioral_eval_required": true,
       "checks": [
         {
           "name": "summary_handler_delivered",
           "ok": true,
           "expected": true,
-          "actual": "В роли: секунду, роюсь в истории<img src=\"tg://photo?id=summary_cover\"><h1>Итог встречи</h1><p>Павел предложил пятницу, ",
+          "actual": "В роли: минуту, перечитываю вашу ленту<img src=\"tg://photo?id=summary_cover\"><h1>Итог встречи</h1><p>Павел предложил пят",
           "note": ""
         },
         {
           "name": "summary_delivery_contains:пятниц",
           "ok": true,
           "expected": true,
-          "actual": "В роли: секунду, роюсь в истории<img src=\"tg://photo?id=summary_cover\"><h1>Итог встречи</h1><p>Павел предложил пятницу, Марина перенесла на субботу, время пока не выбрано.</p>",
+          "actual": "В роли: минуту, перечитываю вашу ленту<img src=\"tg://photo?id=summary_cover\"><h1>Итог встречи</h1><p>Павел предложил пятницу, Марина перенесла на субботу, время пока не выбрано.</p>",
           "note": ""
         },
         {
           "name": "summary_delivery_contains:суббот",
           "ok": true,
           "expected": true,
-          "actual": "В роли: секунду, роюсь в истории<img src=\"tg://photo?id=summary_cover\"><h1>Итог встречи</h1><p>Павел предложил пятницу, Марина перенесла на субботу, время пока не выбрано.</p>",
+          "actual": "В роли: минуту, перечитываю вашу ленту<img src=\"tg://photo?id=summary_cover\"><h1>Итог встречи</h1><p>Павел предложил пятницу, Марина перенесла на субботу, время пока не выбрано.</p>",
           "note": ""
         },
         {
           "name": "summary_delivery_contains:время",
           "ok": true,
           "expected": true,
-          "actual": "В роли: секунду, роюсь в истории<img src=\"tg://photo?id=summary_cover\"><h1>Итог встречи</h1><p>Павел предложил пятницу, Марина перенесла на субботу, время пока не выбрано.</p>",
+          "actual": "В роли: минуту, перечитываю вашу ленту<img src=\"tg://photo?id=summary_cover\"><h1>Итог встречи</h1><p>Павел предложил пятницу, Марина перенесла на субботу, время пока не выбрано.</p>",
           "note": ""
         },
         {
@@ -8847,28 +8847,28 @@
       "variant": "O",
       "passed": true,
       "route": "real_summary_l2_plain_delivery",
-      "delivered_text": "так, кому тут саммари? ща сделаю<b>Итог встречи</b>\n\nПавел предложил пятницу, Марина перенесла на субботу, время не выбрано.",
+      "delivered_text": "секунду, грею нейроны<b>Итог встречи</b>\n\nПавел предложил пятницу, Марина перенесла на субботу, время не выбрано.",
       "behavioral_eval_required": true,
       "checks": [
         {
           "name": "summary_handler_delivered",
           "ok": true,
           "expected": true,
-          "actual": "так, кому тут саммари? ща сделаю<b>Итог встречи</b>\n\nПавел предложил пятницу, Марина перенесла на субботу, время не выбр",
+          "actual": "секунду, грею нейроны<b>Итог встречи</b>\n\nПавел предложил пятницу, Марина перенесла на субботу, время не выбрано.",
           "note": ""
         },
         {
           "name": "summary_delivery_contains:пятниц",
           "ok": true,
           "expected": true,
-          "actual": "так, кому тут саммари? ща сделаю<b>Итог встречи</b>\n\nПавел предложил пятницу, Марина перенесла на субботу, время не выбрано.",
+          "actual": "секунду, грею нейроны<b>Итог встречи</b>\n\nПавел предложил пятницу, Марина перенесла на субботу, время не выбрано.",
           "note": ""
         },
         {
           "name": "summary_delivery_contains:суббот",
           "ok": true,
           "expected": true,
-          "actual": "так, кому тут саммари? ща сделаю<b>Итог встречи</b>\n\nПавел предложил пятницу, Марина перенесла на субботу, время не выбрано.",
+          "actual": "секунду, грею нейроны<b>Итог встречи</b>\n\nПавел предложил пятницу, Марина перенесла на субботу, время не выбрано.",
           "note": ""
         },
         {
@@ -8911,28 +8911,28 @@
       "variant": "A",
       "passed": true,
       "route": "real_summary_l2_plain_delivery",
-      "delivered_text": "В роли: ща, всё посмотрю и расскажу<b>Итог встречи</b>\n\nПавел предложил пятницу, Марина перенесла на субботу, время не выбрано.",
+      "delivered_text": "В роли: погоди, выжимаю суть из этого балагана<b>Итог встречи</b>\n\nПавел предложил пятницу, Марина перенесла на субботу, время не выбрано.",
       "behavioral_eval_required": true,
       "checks": [
         {
           "name": "summary_handler_delivered",
           "ok": true,
           "expected": true,
-          "actual": "В роли: ща, всё посмотрю и расскажу<b>Итог встречи</b>\n\nПавел предложил пятницу, Марина перенесла на субботу, время не в",
+          "actual": "В роли: погоди, выжимаю суть из этого балагана<b>Итог встречи</b>\n\nПавел предложил пятницу, Марина перенесла на субботу,",
           "note": ""
         },
         {
           "name": "summary_delivery_contains:пятниц",
           "ok": true,
           "expected": true,
-          "actual": "В роли: ща, всё посмотрю и расскажу<b>Итог встречи</b>\n\nПавел предложил пятницу, Марина перенесла на субботу, время не выбрано.",
+          "actual": "В роли: погоди, выжимаю суть из этого балагана<b>Итог встречи</b>\n\nПавел предложил пятницу, Марина перенесла на субботу, время не выбрано.",
           "note": ""
         },
         {
           "name": "summary_delivery_contains:суббот",
           "ok": true,
           "expected": true,
-          "actual": "В роли: ща, всё посмотрю и расскажу<b>Итог встречи</b>\n\nПавел предложил пятницу, Марина перенесла на субботу, время не выбрано.",
+          "actual": "В роли: погоди, выжимаю суть из этого балагана<b>Итог встречи</b>\n\nПавел предложил пятницу, Марина перенесла на субботу, время не выбрано.",
           "note": ""
         },
         {
@@ -9027,28 +9027,28 @@
       "variant": "O",
       "passed": true,
       "route": "real_summary_l2_rich_delivery",
-      "delivered_text": "секунду, грею нейроны<img src=\"tg://photo?id=summary_cover\"><h1>Итог встречи</h1><p>Павел предложил пятницу, Марина перенесла на субботу, время не выбрано.</p>",
+      "delivered_text": "ща посмотрю, кто тут наговорил<img src=\"tg://photo?id=summary_cover\"><h1>Итог встречи</h1><p>Павел предложил пятницу, Марина перенесла на субботу, время не выбрано.</p>",
       "behavioral_eval_required": false,
       "checks": [
         {
           "name": "summary_handler_delivered",
           "ok": true,
           "expected": true,
-          "actual": "секунду, грею нейроны<img src=\"tg://photo?id=summary_cover\"><h1>Итог встречи</h1><p>Павел предложил пятницу, Марина пере",
+          "actual": "ща посмотрю, кто тут наговорил<img src=\"tg://photo?id=summary_cover\"><h1>Итог встречи</h1><p>Павел предложил пятницу, Ма",
           "note": ""
         },
         {
           "name": "summary_delivery_contains:пятниц",
           "ok": true,
           "expected": true,
-          "actual": "секунду, грею нейроны<img src=\"tg://photo?id=summary_cover\"><h1>Итог встречи</h1><p>Павел предложил пятницу, Марина перенесла на субботу, время не выбрано.</p>",
+          "actual": "ща посмотрю, кто тут наговорил<img src=\"tg://photo?id=summary_cover\"><h1>Итог встречи</h1><p>Павел предложил пятницу, Марина перенесла на субботу, время не выбрано.</p>",
           "note": ""
         },
         {
           "name": "summary_delivery_contains:суббот",
           "ok": true,
           "expected": true,
-          "actual": "секунду, грею нейроны<img src=\"tg://photo?id=summary_cover\"><h1>Итог встречи</h1><p>Павел предложил пятницу, Марина перенесла на субботу, время не выбрано.</p>",
+          "actual": "ща посмотрю, кто тут наговорил<img src=\"tg://photo?id=summary_cover\"><h1>Итог встречи</h1><p>Павел предложил пятницу, Марина перенесла на субботу, время не выбрано.</p>",
           "note": ""
         },
         {
@@ -9098,28 +9098,28 @@
       "variant": "A",
       "passed": true,
       "route": "real_summary_l2_rich_delivery",
-      "delivered_text": "В роли: уже бегу по вашим сообщениям<img src=\"tg://photo?id=summary_cover\"><h1>Итог встречи</h1><p>Павел предложил пятницу, Марина перенесла на субботу, время не выбрано.</p>",
+      "delivered_text": "В роли: погоди, выжимаю суть из этого балагана<img src=\"tg://photo?id=summary_cover\"><h1>Итог встречи</h1><p>Павел предложил пятницу, Марина перенесла на субботу, время не выбрано.</p>",
       "behavioral_eval_required": false,
       "checks": [
         {
           "name": "summary_handler_delivered",
           "ok": true,
           "expected": true,
-          "actual": "В роли: уже бегу по вашим сообщениям<img src=\"tg://photo?id=summary_cover\"><h1>Итог встречи</h1><p>Павел предложил пятни",
+          "actual": "В роли: погоди, выжимаю суть из этого балагана<img src=\"tg://photo?id=summary_cover\"><h1>Итог встречи</h1><p>Павел предл",
           "note": ""
         },
         {
           "name": "summary_delivery_contains:пятниц",
           "ok": true,
           "expected": true,
-          "actual": "В роли: уже бегу по вашим сообщениям<img src=\"tg://photo?id=summary_cover\"><h1>Итог встречи</h1><p>Павел предложил пятницу, Марина перенесла на субботу, время не выбрано.</p>",
+          "actual": "В роли: погоди, выжимаю суть из этого балагана<img src=\"tg://photo?id=summary_cover\"><h1>Итог встречи</h1><p>Павел предложил пятницу, Марина перенесла на субботу, время не выбрано.</p>",
           "note": ""
         },
         {
           "name": "summary_delivery_contains:суббот",
           "ok": true,
           "expected": true,
-          "actual": "В роли: уже бегу по вашим сообщениям<img src=\"tg://photo?id=summary_cover\"><h1>Итог встречи</h1><p>Павел предложил пятницу, Марина перенесла на субботу, время не выбрано.</p>",
+          "actual": "В роли: погоди, выжимаю суть из этого балагана<img src=\"tg://photo?id=summary_cover\"><h1>Итог встречи</h1><p>Павел предложил пятницу, Марина перенесла на субботу, время не выбрано.</p>",
           "note": ""
         },
         {
@@ -9163,28 +9163,28 @@
       "variant": "B",
       "passed": true,
       "route": "real_summary_l2_rich_delivery",
-      "delivered_text": "В роли: ща посмотрю, кто тут наговорил<img src=\"tg://photo?id=summary_cover\"><h1>Итог встречи</h1><p>Павел предложил пятницу, Марина перенесла на субботу, время не выбрано.</p>",
+      "delivered_text": "В роли: погоди, вытаскиваю главного шиза<img src=\"tg://photo?id=summary_cover\"><h1>Итог встречи</h1><p>Павел предложил пятницу, Марина перенесла на субботу, время не выбрано.</p>",
       "behavioral_eval_required": false,
       "checks": [
         {
           "name": "summary_handler_delivered",
           "ok": true,
           "expected": true,
-          "actual": "В роли: ща посмотрю, кто тут наговорил<img src=\"tg://photo?id=summary_cover\"><h1>Итог встречи</h1><p>Павел предложил пят",
+          "actual": "В роли: погоди, вытаскиваю главного шиза<img src=\"tg://photo?id=summary_cover\"><h1>Итог встречи</h1><p>Павел предложил п",
           "note": ""
         },
         {
           "name": "summary_delivery_contains:пятниц",
           "ok": true,
           "expected": true,
-          "actual": "В роли: ща посмотрю, кто тут наговорил<img src=\"tg://photo?id=summary_cover\"><h1>Итог встречи</h1><p>Павел предложил пятницу, Марина перенесла на субботу, время не выбрано.</p>",
+          "actual": "В роли: погоди, вытаскиваю главного шиза<img src=\"tg://photo?id=summary_cover\"><h1>Итог встречи</h1><p>Павел предложил пятницу, Марина перенесла на субботу, время не выбрано.</p>",
           "note": ""
         },
         {
           "name": "summary_delivery_contains:суббот",
           "ok": true,
           "expected": true,
-          "actual": "В роли: ща посмотрю, кто тут наговорил<img src=\"tg://photo?id=summary_cover\"><h1>Итог встречи</h1><p>Павел предложил пятницу, Марина перенесла на субботу, время не выбрано.</p>",
+          "actual": "В роли: погоди, вытаскиваю главного шиза<img src=\"tg://photo?id=summary_cover\"><h1>Итог встречи</h1><p>Павел предложил пятницу, Марина перенесла на субботу, время не выбрано.</p>",
           "note": ""
         },
         {
@@ -9228,28 +9228,28 @@
       "variant": "O",
       "passed": true,
       "route": "real_summary_l2_correction_delivery",
-      "delivered_text": "секунду, грею нейроны<img src=\"tg://photo?id=summary_cover\"><h1>Итог встречи</h1><p>Павел предложил пятницу, Марина перенесла на субботу, время не выбрано.</p>",
+      "delivered_text": "подожди, листаю архив позора<img src=\"tg://photo?id=summary_cover\"><h1>Итог встречи</h1><p>Павел предложил пятницу, Марина перенесла на субботу, время не выбрано.</p>",
       "behavioral_eval_required": false,
       "checks": [
         {
           "name": "summary_handler_delivered",
           "ok": true,
           "expected": true,
-          "actual": "секунду, грею нейроны<img src=\"tg://photo?id=summary_cover\"><h1>Итог встречи</h1><p>Павел предложил пятницу, Марина пере",
+          "actual": "подожди, листаю архив позора<img src=\"tg://photo?id=summary_cover\"><h1>Итог встречи</h1><p>Павел предложил пятницу, Мари",
           "note": ""
         },
         {
           "name": "summary_delivery_contains:пятниц",
           "ok": true,
           "expected": true,
-          "actual": "секунду, грею нейроны<img src=\"tg://photo?id=summary_cover\"><h1>Итог встречи</h1><p>Павел предложил пятницу, Марина перенесла на субботу, время не выбрано.</p>",
+          "actual": "подожди, листаю архив позора<img src=\"tg://photo?id=summary_cover\"><h1>Итог встречи</h1><p>Павел предложил пятницу, Марина перенесла на субботу, время не выбрано.</p>",
           "note": ""
         },
         {
           "name": "summary_delivery_contains:суббот",
           "ok": true,
           "expected": true,
-          "actual": "секунду, грею нейроны<img src=\"tg://photo?id=summary_cover\"><h1>Итог встречи</h1><p>Павел предложил пятницу, Марина перенесла на субботу, время не выбрано.</p>",
+          "actual": "подожди, листаю архив позора<img src=\"tg://photo?id=summary_cover\"><h1>Итог встречи</h1><p>Павел предложил пятницу, Марина перенесла на субботу, время не выбрано.</p>",
           "note": ""
         },
         {
@@ -9310,28 +9310,28 @@
       "variant": "A",
       "passed": true,
       "route": "real_summary_l2_correction_delivery",
-      "delivered_text": "В роли: сейчас, кручу ленту назад<img src=\"tg://photo?id=summary_cover\"><h1>Итог встречи</h1><p>Павел предложил пятницу, Марина перенесла на субботу, время не выбрано.</p>",
+      "delivered_text": "В роли: погнали, сейчас посчитаю шизов<img src=\"tg://photo?id=summary_cover\"><h1>Итог встречи</h1><p>Павел предложил пятницу, Марина перенесла на субботу, время не выбрано.</p>",
       "behavioral_eval_required": false,
       "checks": [
         {
           "name": "summary_handler_delivered",
           "ok": true,
           "expected": true,
-          "actual": "В роли: сейчас, кручу ленту назад<img src=\"tg://photo?id=summary_cover\"><h1>Итог встречи</h1><p>Павел предложил пятницу,",
+          "actual": "В роли: погнали, сейчас посчитаю шизов<img src=\"tg://photo?id=summary_cover\"><h1>Итог встречи</h1><p>Павел предложил пят",
           "note": ""
         },
         {
           "name": "summary_delivery_contains:пятниц",
           "ok": true,
           "expected": true,
-          "actual": "В роли: сейчас, кручу ленту назад<img src=\"tg://photo?id=summary_cover\"><h1>Итог встречи</h1><p>Павел предложил пятницу, Марина перенесла на субботу, время не выбрано.</p>",
+          "actual": "В роли: погнали, сейчас посчитаю шизов<img src=\"tg://photo?id=summary_cover\"><h1>Итог встречи</h1><p>Павел предложил пятницу, Марина перенесла на субботу, время не выбрано.</p>",
           "note": ""
         },
         {
           "name": "summary_delivery_contains:суббот",
           "ok": true,
           "expected": true,
-          "actual": "В роли: сейчас, кручу ленту назад<img src=\"tg://photo?id=summary_cover\"><h1>Итог встречи</h1><p>Павел предложил пятницу, Марина перенесла на субботу, время не выбрано.</p>",
+          "actual": "В роли: погнали, сейчас посчитаю шизов<img src=\"tg://photo?id=summary_cover\"><h1>Итог встречи</h1><p>Павел предложил пятницу, Марина перенесла на субботу, время не выбрано.</p>",
           "note": ""
         },
         {
@@ -9387,28 +9387,28 @@
       "variant": "B",
       "passed": true,
       "route": "real_summary_l2_correction_delivery",
-      "delivered_text": "В роли: ща, всё посмотрю и расскажу<img src=\"tg://photo?id=summary_cover\"><h1>Итог встречи</h1><p>Павел предложил пятницу, Марина перенесла на субботу, время не выбрано.</p>",
+      "delivered_text": "В роли: минутку, ваш саммари уже в печи<img src=\"tg://photo?id=summary_cover\"><h1>Итог встречи</h1><p>Павел предложил пятницу, Марина перенесла на субботу, время не выбрано.</p>",
       "behavioral_eval_required": false,
       "checks": [
         {
           "name": "summary_handler_delivered",
           "ok": true,
           "expected": true,
-          "actual": "В роли: ща, всё посмотрю и расскажу<img src=\"tg://photo?id=summary_cover\"><h1>Итог встречи</h1><p>Павел предложил пятниц",
+          "actual": "В роли: минутку, ваш саммари уже в печи<img src=\"tg://photo?id=summary_cover\"><h1>Итог встречи</h1><p>Павел предложил пя",
           "note": ""
         },
         {
           "name": "summary_delivery_contains:пятниц",
           "ok": true,
           "expected": true,
-          "actual": "В роли: ща, всё посмотрю и расскажу<img src=\"tg://photo?id=summary_cover\"><h1>Итог встречи</h1><p>Павел предложил пятницу, Марина перенесла на субботу, время не выбрано.</p>",
+          "actual": "В роли: минутку, ваш саммари уже в печи<img src=\"tg://photo?id=summary_cover\"><h1>Итог встречи</h1><p>Павел предложил пятницу, Марина перенесла на субботу, время не выбрано.</p>",
           "note": ""
         },
         {
           "name": "summary_delivery_contains:суббот",
           "ok": true,
           "expected": true,
-          "actual": "В роли: ща, всё посмотрю и расскажу<img src=\"tg://photo?id=summary_cover\"><h1>Итог встречи</h1><p>Павел предложил пятницу, Марина перенесла на субботу, время не выбрано.</p>",
+          "actual": "В роли: минутку, ваш саммари уже в печи<img src=\"tg://photo?id=summary_cover\"><h1>Итог встречи</h1><p>Павел предложил пятницу, Марина перенесла на субботу, время не выбрано.</p>",
           "note": ""
         },
         {
@@ -9464,21 +9464,21 @@
       "variant": "O",
       "passed": true,
       "route": "real_summary_review_revision_delivery",
-      "delivered_text": "секунду, грею нейроны<b>Итог обсуждения</b>\n\nМарина перенесла встречу на субботу.",
+      "delivered_text": "терпи, читаю как вы тут живёте<b>Итог обсуждения</b>\n\nМарина перенесла встречу на субботу.",
       "behavioral_eval_required": false,
       "checks": [
         {
           "name": "summary_review_route_delivered",
           "ok": true,
           "expected": true,
-          "actual": "секунду, грею нейроны<b>Итог обсуждения</b>\n\nМарина перенесла встречу на субботу.",
+          "actual": "терпи, читаю как вы тут живёте<b>Итог обсуждения</b>\n\nМарина перенесла встречу на субботу.",
           "note": ""
         },
         {
           "name": "revised_paragraph_delivered",
           "ok": true,
           "expected": true,
-          "actual": "секунду, грею нейроны<b>Итог обсуждения</b>\n\nМарина перенесла встречу на субботу.",
+          "actual": "терпи, читаю как вы тут живёте<b>Итог обсуждения</b>\n\nМарина перенесла встречу на субботу.",
           "note": ""
         },
         {
@@ -9518,21 +9518,21 @@
       "variant": "A",
       "passed": true,
       "route": "real_summary_review_revision_delivery",
-      "delivered_text": "В роли: так, кому тут саммари? ща сделаю<b>Итог обсуждения</b>\n\nМарина перенесла встречу на субботу.",
+      "delivered_text": "В роли: погоди, выжимаю суть из этого балагана<b>Итог обсуждения</b>\n\nМарина перенесла встречу на субботу.",
       "behavioral_eval_required": false,
       "checks": [
         {
           "name": "summary_review_route_delivered",
           "ok": true,
           "expected": true,
-          "actual": "В роли: так, кому тут саммари? ща сделаю<b>Итог обсуждения</b>\n\nМарина перенесла встречу на субботу.",
+          "actual": "В роли: погоди, выжимаю суть из этого балагана<b>Итог обсуждения</b>\n\nМарина перенесла встречу на субботу.",
           "note": ""
         },
         {
           "name": "revised_paragraph_delivered",
           "ok": true,
           "expected": true,
-          "actual": "В роли: так, кому тут саммари? ща сделаю<b>Итог обсуждения</b>\n\nМарина перенесла встречу на субботу.",
+          "actual": "В роли: погоди, выжимаю суть из этого балагана<b>Итог обсуждения</b>\n\nМарина перенесла встречу на субботу.",
           "note": ""
         },
         {
@@ -9574,21 +9574,21 @@
       "variant": "B",
       "passed": true,
       "route": "real_summary_review_revision_delivery",
-      "delivered_text": "В роли: сейчас, кручу ленту назад<b>Итог обсуждения</b>\n\nМарина перенесла встречу на субботу.",
+      "delivered_text": "В роли: терпи, читаю как вы тут живёте<b>Итог обсуждения</b>\n\nМарина перенесла встречу на субботу.",
       "behavioral_eval_required": false,
       "checks": [
         {
           "name": "summary_review_route_delivered",
           "ok": true,
           "expected": true,
-          "actual": "В роли: сейчас, кручу ленту назад<b>Итог обсуждения</b>\n\nМарина перенесла встречу на субботу.",
+          "actual": "В роли: терпи, читаю как вы тут живёте<b>Итог обсуждения</b>\n\nМарина перенесла встречу на субботу.",
           "note": ""
         },
         {
           "name": "revised_paragraph_delivered",
           "ok": true,
           "expected": true,
-          "actual": "В роли: сейчас, кручу ленту назад<b>Итог обсуждения</b>\n\nМарина перенесла встречу на субботу.",
+          "actual": "В роли: терпи, читаю как вы тут живёте<b>Итог обсуждения</b>\n\nМарина перенесла встречу на субботу.",
           "note": ""
         },
         {
@@ -9963,14 +9963,14 @@
       "variant": "O",
       "passed": true,
       "route": "real_summary_empty_and_single_quote",
-      "delivered_text": "ща посмотрю, кто тут наговорилтут тишина, саммарить нечего",
+      "delivered_text": "минуточку, анализирую вашу дичьтут тишина, саммарить нечего",
       "behavioral_eval_required": false,
       "checks": [
         {
           "name": "empty_period_status_delivered",
           "ok": true,
           "expected": "exact empty status",
-          "actual": "ща посмотрю, кто тут наговорилтут тишина, саммарить нечего",
+          "actual": "минуточку, анализирую вашу дичьтут тишина, саммарить нечего",
           "note": ""
         },
         {
@@ -9999,14 +9999,14 @@
       "variant": "A",
       "passed": true,
       "route": "real_summary_empty_and_single_quote",
-      "delivered_text": "В роли: сейчас всё разложу по полочкам, ну или не разложуВ роли: тут тишина, саммарить нечего",
+      "delivered_text": "В роли: ща гляну, подождитут тишина, саммарить нечего",
       "behavioral_eval_required": false,
       "checks": [
         {
           "name": "empty_period_status_delivered",
           "ok": true,
           "expected": "exact empty status",
-          "actual": "В роли: сейчас всё разложу по полочкам, ну или не разложуВ роли: тут тишина, саммарить нечего",
+          "actual": "В роли: ща гляну, подождитут тишина, саммарить нечего",
           "note": ""
         },
         {
@@ -10036,14 +10036,14 @@
       "variant": "B",
       "passed": true,
       "route": "real_summary_empty_and_single_quote",
-      "delivered_text": "В роли: одну секунду, вспоминаю кто тут ктоВ роли: тут тишина, саммарить нечего",
+      "delivered_text": "В роли: секунду, грею нейронытут тишина, саммарить нечего",
       "behavioral_eval_required": false,
       "checks": [
         {
           "name": "empty_period_status_delivered",
           "ok": true,
           "expected": "exact empty status",
-          "actual": "В роли: одну секунду, вспоминаю кто тут ктоВ роли: тут тишина, саммарить нечего",
+          "actual": "В роли: секунду, грею нейронытут тишина, саммарить нечего",
           "note": ""
         },
         {
@@ -11892,9 +11892,9 @@
         {
           "name": "reminder_time_matches_requested",
           "ok": true,
-          "expected": 1797948360,
+          "expected": 1797950160,
           "actual": {
-            "at": 1797948360,
+            "at": 1797950160,
             "kind": "at"
           },
           "note": ""
@@ -11997,9 +11997,9 @@
         {
           "name": "reminder_time_matches_requested",
           "ok": true,
-          "expected": 1797948360,
+          "expected": 1797950160,
           "actual": {
-            "at": 1797948360,
+            "at": 1797950160,
             "kind": "at"
           },
           "note": ""
@@ -12110,9 +12110,9 @@
         {
           "name": "reminder_time_matches_requested",
           "ok": true,
-          "expected": 1797948360,
+          "expected": 1797950160,
           "actual": {
-            "at": 1797948360,
+            "at": 1797950160,
             "kind": "at"
           },
           "note": ""
@@ -12201,19 +12201,19 @@
             [
               [
                 "Подтвердить и оплатить",
-                "sp:c:7af989b4:20:8d7969d2cbe0"
+                "sp:c:40cfa50b:20:8d7969d2cbe0"
               ],
               [
                 "← Назад",
-                "sp:bk:7af989b4"
+                "sp:bk:40cfa50b"
               ],
               [
                 "Изменить",
-                "sp:e:7af989b4"
+                "sp:e:40cfa50b"
               ],
               [
                 "Отмена",
-                "sp:x:7af989b4"
+                "sp:x:40cfa50b"
               ]
             ]
           ],
@@ -12258,7 +12258,7 @@
             1,
             {
               "chat_id": -1005778012842,
-              "payload": "v1|d795aa75679347d66349b655c16d13cc|8W43XD9K79CVaAff|20|skK6LkkbjxmYXscmKS9o5Q",
+              "payload": "v1|238760472f6bc83e91127b57ad965192|e6ShTkT9zkgUSkuX|20|dkVmTg2iV4r1Hf-tfpMmhg",
               "amount": 20
             }
           ],
@@ -12329,7 +12329,7 @@
               },
               "approved": true,
               "closed_source": "stop_poll",
-              "effect_applied_at": 1797948843,
+              "effect_applied_at": 1797950643,
               "effect_capability": "kick",
               "effect_indefinite": false,
               "effect_periodic": false,
@@ -12348,13 +12348,13 @@
               "period_recorded": 2,
               "public_result": {
                 "attempts": 1,
-                "claimed_at": 1797948843,
+                "claimed_at": 1797950643,
                 "message_id": 1488,
                 "presented_effect_ref": "kick:8101",
                 "presented_effect_state": "applied",
-                "sent_at": 1797948843,
+                "sent_at": 1797950643,
                 "state": "sent",
-                "token": "fe662352b678491ba4c237acb413c09f"
+                "token": "cafb4007c90d4a81a5f419b42abb29d6"
               },
               "reason": "",
               "recorded": 2,
@@ -12403,19 +12403,19 @@
             [
               [
                 "Подтвердить и оплатить",
-                "sp:c:c90e0f86:20:8d7969d2cbe0"
+                "sp:c:8f14ea70:20:8d7969d2cbe0"
               ],
               [
                 "← Назад",
-                "sp:bk:c90e0f86"
+                "sp:bk:8f14ea70"
               ],
               [
                 "Изменить",
-                "sp:e:c90e0f86"
+                "sp:e:8f14ea70"
               ],
               [
                 "Отмена",
-                "sp:x:c90e0f86"
+                "sp:x:8f14ea70"
               ]
             ]
           ],
@@ -12460,7 +12460,7 @@
             1,
             {
               "chat_id": -1005778012842,
-              "payload": "v1|15c5caaa5c6b26575975e56976232e67|CCJg3D0tscSSs3-L|20|HAi8OcncKPO_2_b_GkMoMA",
+              "payload": "v1|b8b22f184743af4ebfd2400ec66df60c|8zTUP_rD0OSwrIDI|20|YX8oDrrdQJfwyDqMgCzFbw",
               "amount": 20
             }
           ],
@@ -12485,7 +12485,7 @@
           "expected": "Генерации оплачены, всё в роли.",
           "actual": [
             [
-              "🛒 <b>Магазин</b> — Adminbot\n🧠 Личность — изменить мой характер.\n📋 Поручения — поручить мне что-нибудь.\n⚖️ Модерация — муты, баны и другие ограничения.\n👤 Аватар — изменить мою аватарку.\n🎨 Генерации — купить генерации изображений.\n\nВыбери услугу, с оформлением я помогу.\n\n⚡ <b>Активные услуги чата</b>\n• 🧠 <b>Личность</b> — Я общительная девушка, говорю о себе в женском роде, обраща… · U7101 · до 22.12 20:04 · осталось 59 мин",
+              "🛒 <b>Магазин</b> — Adminbot\n🧠 Личность — изменить мой характер.\n📋 Поручения — поручить мне что-нибудь.\n⚖️ Модерация — муты, баны и другие ограничения.\n👤 Аватар — изменить мою аватарку.\n🎨 Генерации — купить генерации изображений.\n\nВыбери услугу, с оформлением я помогу.\n\n⚡ <b>Активные услуги чата</b>\n• 🧠 <b>Личность</b> — Я общительная девушка, говорю о себе в женском роде, обраща… · U7101 · до 22.12 20:34 · осталось 59 мин",
               "🎨 <b>Генерации</b>\nПакет: 3 генерации\nОбласть действия: эта беседа\nСтоимость: 20 ★\n\nКупленные генерации добавляются к балансу и не сгорают.",
               "Оплата получена. Запускаю заказ.",
               "Генерации оплачены, всё в роли."
@@ -12532,7 +12532,7 @@
               },
               "approved": true,
               "closed_source": "stop_poll",
-              "effect_applied_at": 1797948843,
+              "effect_applied_at": 1797950643,
               "effect_capability": "kick",
               "effect_indefinite": false,
               "effect_periodic": false,
@@ -12551,13 +12551,13 @@
               "period_recorded": 3,
               "public_result": {
                 "attempts": 1,
-                "claimed_at": 1797948843,
+                "claimed_at": 1797950643,
                 "message_id": 1502,
                 "presented_effect_ref": "kick:8102",
                 "presented_effect_state": "applied",
-                "sent_at": 1797948843,
+                "sent_at": 1797950643,
                 "state": "sent",
-                "token": "e93620d81c354b5bac4ec38f138e5b3e"
+                "token": "f6bc0a23e1ae4382aef729288d7120e0"
               },
               "reason": "",
               "recorded": 3,
@@ -12607,19 +12607,19 @@
             [
               [
                 "Подтвердить и оплатить",
-                "sp:c:005a38d0:20:8d7969d2cbe0"
+                "sp:c:ed70c227:20:8d7969d2cbe0"
               ],
               [
                 "← Назад",
-                "sp:bk:005a38d0"
+                "sp:bk:ed70c227"
               ],
               [
                 "Изменить",
-                "sp:e:005a38d0"
+                "sp:e:ed70c227"
               ],
               [
                 "Отмена",
-                "sp:x:005a38d0"
+                "sp:x:ed70c227"
               ]
             ]
           ],
@@ -12664,7 +12664,7 @@
             1,
             {
               "chat_id": -1005778012842,
-              "payload": "v1|c6e2874f06d27d71c2ebf6665dbc4c0f|25KVN2-CYBzRh9ah|20|LVTizr8EPKuc5zSqNahSjw",
+              "payload": "v1|335d6c79b0713d7cca40e22d77885b93|1R_6xGIzUpCLAHkE|20|qbH0dL4JLNzAXuiz4my_QQ",
               "amount": 20
             }
           ],
@@ -12689,7 +12689,7 @@
           "expected": "Генерации оплачены, всё в роли.",
           "actual": [
             [
-              "🛒 <b>Магазин</b> — Adminbot\n🧠 Личность — изменить мой характер.\n📋 Поручения — поручить мне что-нибудь.\n⚖️ Модерация — муты, баны и другие ограничения.\n👤 Аватар — изменить мою аватарку.\n🎨 Генерации — купить генерации изображений.\n\nВыбери услугу, с оформлением я помогу.\n\n⚡ <b>Активные услуги чата</b>\n• 🧠 <b>Личность</b> — Я сдержанный мужчина, обращаюсь на вы. В споре ищу слабую п… · U7101 · до 22.12 20:04 · осталось 59 мин",
+              "🛒 <b>Магазин</b> — Adminbot\n🧠 Личность — изменить мой характер.\n📋 Поручения — поручить мне что-нибудь.\n⚖️ Модерация — муты, баны и другие ограничения.\n👤 Аватар — изменить мою аватарку.\n🎨 Генерации — купить генерации изображений.\n\nВыбери услугу, с оформлением я помогу.\n\n⚡ <b>Активные услуги чата</b>\n• 🧠 <b>Личность</b> — Я сдержанный мужчина, обращаюсь на вы. В споре ищу слабую п… · U7101 · до 22.12 20:34 · осталось 59 мин",
               "🎨 <b>Генерации</b>\nПакет: 3 генерации\nОбласть действия: эта беседа\nСтоимость: 20 ★\n\nКупленные генерации добавляются к балансу и не сгорают.",
               "Оплата получена. Запускаю заказ.",
               "Генерации оплачены, всё в роли."
@@ -12736,7 +12736,7 @@
               },
               "approved": true,
               "closed_source": "stop_poll",
-              "effect_applied_at": 1797948843,
+              "effect_applied_at": 1797950643,
               "effect_capability": "kick",
               "effect_indefinite": false,
               "effect_periodic": false,
@@ -12755,13 +12755,13 @@
               "period_recorded": 3,
               "public_result": {
                 "attempts": 1,
-                "claimed_at": 1797948843,
+                "claimed_at": 1797950643,
                 "message_id": 1516,
                 "presented_effect_ref": "kick:8103",
                 "presented_effect_state": "applied",
-                "sent_at": 1797948843,
+                "sent_at": 1797950643,
                 "state": "sent",
-                "token": "57321fb1ceed4c55b57d2c6b6fed75f1"
+                "token": "fd6cb3e51e0a48ec839e93a2d6592cf6"
               },
               "reason": "",
               "recorded": 3,
@@ -12799,7 +12799,7 @@
       "variant": "O",
       "passed": true,
       "route": "real_search_youtube_web_clarify_limit_refusal",
-      "delivered_text": "сайт сдох или закрылся пейволлом, читать нечего",
+      "delivered_text": "сайт заблокировал парсер, читай своими глазами",
       "behavioral_eval_required": false,
       "checks": [
         {
@@ -12809,15 +12809,15 @@
           "actual": [
             [
               "clarification",
-              "ты мне пустоту предлагаешь гуглить, шиз?"
+              "запрос забыл высрать, гений"
             ],
             [
               "inability_limit",
-              "команду вижу, а объект где? добавь ссылку или перешли сообщение"
+              "а ссылку-то приложить? без цели я не работаю"
             ],
             [
               "service_refusal",
-              "сайт сдох или закрылся пейволлом, читать нечего"
+              "сайт заблокировал парсер, читай своими глазами"
             ]
           ],
           "note": ""
@@ -12827,7 +12827,7 @@
           "ok": true,
           "expected": "no model call, nonempty pool phrase",
           "actual": [
-            "ты мне пустоту предлагаешь гуглить, шиз?",
+            "запрос забыл высрать, гений",
             0
           ],
           "note": ""
@@ -12836,7 +12836,7 @@
           "name": "clarification:O_no_active_role",
           "ok": true,
           "expected": true,
-          "actual": "ты мне пустоту предлагаешь гуглить, шиз?",
+          "actual": "запрос забыл высрать, гений",
           "note": ""
         },
         {
@@ -12844,7 +12844,7 @@
           "ok": true,
           "expected": "no model call, nonempty pool phrase",
           "actual": [
-            "команду вижу, а объект где? добавь ссылку или перешли сообщение",
+            "а ссылку-то приложить? без цели я не работаю",
             0
           ],
           "note": ""
@@ -12853,7 +12853,7 @@
           "name": "inability_limit:O_no_active_role",
           "ok": true,
           "expected": true,
-          "actual": "команду вижу, а объект где? добавь ссылку или перешли сообщение",
+          "actual": "а ссылку-то приложить? без цели я не работаю",
           "note": ""
         },
         {
@@ -12861,7 +12861,7 @@
           "ok": true,
           "expected": "no model call, nonempty pool phrase",
           "actual": [
-            "сайт сдох или закрылся пейволлом, читать нечего",
+            "сайт заблокировал парсер, читай своими глазами",
             0
           ],
           "note": ""
@@ -12870,7 +12870,7 @@
           "name": "service_refusal:O_no_active_role",
           "ok": true,
           "expected": true,
-          "actual": "сайт сдох или закрылся пейволлом, читать нечего",
+          "actual": "сайт заблокировал парсер, читай своими глазами",
           "note": ""
         }
       ],
@@ -12881,7 +12881,7 @@
       "variant": "A",
       "passed": true,
       "route": "real_search_youtube_web_clarify_limit_refusal",
-      "delivered_text": "В роли: там три строчки рекламы и больше ничего, пересказывать нечего",
+      "delivered_text": "В роли: сайт сдох или закрылся пейволлом, читать нечего",
       "behavioral_eval_required": false,
       "checks": [
         {
@@ -12891,15 +12891,15 @@
           "actual": [
             [
               "clarification",
-              "В роли: воздух нашел, держи в курсе"
+              "В роли: запрос забыл высрать, гений"
             ],
             [
               "inability_limit",
-              "В роли: а ссылку-то приложить? без цели я не работаю"
+              "В роли: команду вижу, а объект где? добавь ссылку или перешли сообщение"
             ],
             [
               "service_refusal",
-              "В роли: там три строчки рекламы и больше ничего, пересказывать нечего"
+              "В роли: сайт сдох или закрылся пейволлом, читать нечего"
             ]
           ],
           "note": ""
@@ -12909,7 +12909,7 @@
           "ok": true,
           "expected": "role call with protected token",
           "actual": [
-            "В роли: воздух нашел, держи в курсе",
+            "В роли: запрос забыл высрать, гений",
             1,
             true
           ],
@@ -12932,7 +12932,7 @@
           "ok": true,
           "expected": "role call with protected token",
           "actual": [
-            "В роли: а ссылку-то приложить? без цели я не работаю",
+            "В роли: команду вижу, а объект где? добавь ссылку или перешли сообщение",
             1,
             true
           ],
@@ -12955,7 +12955,7 @@
           "ok": true,
           "expected": "role call with protected token",
           "actual": [
-            "В роли: там три строчки рекламы и больше ничего, пересказывать нечего",
+            "В роли: сайт сдох или закрылся пейволлом, читать нечего",
             1,
             true
           ],
@@ -12981,7 +12981,7 @@
       "variant": "B",
       "passed": true,
       "route": "real_search_youtube_web_clarify_limit_refusal",
-      "delivered_text": "В роли: страница пустая как твоя голова, инфы ноль",
+      "delivered_text": "В роли: не могу открыть эту помойку, сервак лег",
       "behavioral_eval_required": false,
       "checks": [
         {
@@ -12991,15 +12991,15 @@
           "actual": [
             [
               "clarification",
-              "В роли: воздух нашел, держи в курсе"
+              "В роли: и че тебе найти, мысли твои прочитать?"
             ],
             [
               "inability_limit",
-              "В роли: кинь ссылку рядом с командой, а то разбирать нечего"
+              "В роли: команду вижу, а объект где? добавь ссылку или перешли сообщение"
             ],
             [
               "service_refusal",
-              "В роли: страница пустая как твоя голова, инфы ноль"
+              "В роли: не могу открыть эту помойку, сервак лег"
             ]
           ],
           "note": ""
@@ -13009,7 +13009,7 @@
           "ok": true,
           "expected": "role call with protected token",
           "actual": [
-            "В роли: воздух нашел, держи в курсе",
+            "В роли: и че тебе найти, мысли твои прочитать?",
             1,
             true
           ],
@@ -13032,7 +13032,7 @@
           "ok": true,
           "expected": "role call with protected token",
           "actual": [
-            "В роли: кинь ссылку рядом с командой, а то разбирать нечего",
+            "В роли: команду вижу, а объект где? добавь ссылку или перешли сообщение",
             1,
             true
           ],
@@ -13055,7 +13055,7 @@
           "ok": true,
           "expected": "role call with protected token",
           "actual": [
-            "В роли: страница пустая как твоя голова, инфы ноль",
+            "В роли: не могу открыть эту помойку, сервак лег",
             1,
             true
           ],
@@ -13191,14 +13191,14 @@
       "variant": "O",
       "passed": true,
       "route": "real_direct_outage_then_recovery",
-      "delivered_text": "я подавился токенами, попробуй позже",
+      "delivered_text": "мои мозги расплавились от твоего бреда",
       "behavioral_eval_required": false,
       "checks": [
         {
           "name": "failure_message_delivered",
           "ok": true,
           "expected": true,
-          "actual": "я подавился токенами, попробуй позже",
+          "actual": "мои мозги расплавились от твоего бреда",
           "note": ""
         },
         {
@@ -13271,14 +13271,14 @@
       "variant": "B",
       "passed": true,
       "route": "real_direct_outage_then_recovery",
-      "delivered_text": "мои мозги расплавились от твоего бреда",
+      "delivered_text": "я подавился токенами, попробуй позже",
       "behavioral_eval_required": false,
       "checks": [
         {
           "name": "failure_message_delivered",
           "ok": true,
           "expected": true,
-          "actual": "мои мозги расплавились от твоего бреда",
+          "actual": "я подавился токенами, попробуй позже",
           "note": ""
         },
         {

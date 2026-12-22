@@ -906,6 +906,12 @@ def _continuation_directive(state) -> str:
     return "\n".join(lines)
 
 
+#: Structural prefix of deterministic research notices appended to an
+#: authorial answer (kept as one constant so evaluators can separate the
+#: server notice from the bot's own prose).
+RESEARCH_NOTE_PREFIX = "Примечание:"
+
+
 def research_partial_note(state) -> str:
     """Готовая честная пометка к частичному результату ('' — не нужна).
 
@@ -915,7 +921,7 @@ def research_partial_note(state) -> str:
             or str(state.get("status") or "") == RESEARCH_COMPLETE:
         return ""
     gaps = state.get("gaps") or ()
-    lines = ["Примечание: это частичный результат — "
+    lines = [RESEARCH_NOTE_PREFIX + " это частичный результат — "
              f"{research_cause_text(state.get('cause'))}."]
     if gaps:
         shown = "; ".join(_gap_line(gap) for gap in gaps[:3])
@@ -931,7 +937,8 @@ def research_not_executed_note(cause: str) -> str:
     Отличается от ``research_partial_note``: это не частичный результат
     исследования, а его отсутствие (runtime не собран/непригоден). Причина —
     нейтральный машинный код, без ложного «провайдер не принял tools»."""
-    return ("\n\nПримечание: инструментальное исследование не выполнялось — "
+    return ("\n\n" + RESEARCH_NOTE_PREFIX +
+            " инструментальное исследование не выполнялось — "
             f"{research_cause_text(cause)}.")
 
 

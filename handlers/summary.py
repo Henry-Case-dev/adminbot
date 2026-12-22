@@ -671,15 +671,15 @@ async def _safe_send(bot: Bot | None, chat_id: int, text: str) -> None:
     try:
         try:
             from services import prompt_composer as _pc
-            protected = (
-                (str(text),) if str(text) == str(_UX_NOT_READY)
-                or str(text) not in _UX_ACK_VARIANTS else ()
-            )
+            protected = ((str(text),)
+                         if str(text) == str(_UX_NOT_READY)
+                         or str(text) not in _UX_ACK_VARIANTS else ())
             text = await _pc.authorial_template(
                 chat_id=chat_id, template=text,
                 instruction=("Передай короткую реплику о саммари в "
                              "действующей роли, сохранив смысл."),
-                situation=str(text), protected=protected)
+                situation=str(text), protected=protected,
+                allow_commentary=bool(not protected))
         except Exception:
             pass
         await bot.send_message(chat_id, text)
