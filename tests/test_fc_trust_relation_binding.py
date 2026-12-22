@@ -122,7 +122,8 @@ class TestSemanticRelationBinding:
         claim = sem.SemanticClaim("c1", CLAIM_2025)
         doc = _doc("doc-1", PASSAGE_2025)
         base = {"claim_id": "c1", "doc_id": "doc-1", "part_id": "part-1",
-                "relation": "support", "quote": PASSAGE_2025}
+                "relation": "support", "quote": PASSAGE_2025,
+                "rationale": "совпадает с источником"}
         assert len(sem.parse_assessment_payload(
             {"assessments": [base]}, claims=(claim,),
             documents=(doc,))[0]) == 1

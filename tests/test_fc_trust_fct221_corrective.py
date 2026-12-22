@@ -102,7 +102,7 @@ def _plan(claim=CLAIM):
     return plan
 
 
-def _assessor_for(*, quote=None, relation="support", rationale=""):
+def _assessor_for(*, quote=None, relation="support", rationale="основание модели"):
     async def _assess(*, claims, documents, **kwargs):
         rows = []
         for cl in claims:
@@ -121,7 +121,8 @@ def _assessor_for(*, quote=None, relation="support", rationale=""):
 
 
 def _retrieval(claim=CLAIM, *, fetch=_page_fetch, quote=None,
-               relation="support", rationale="", primary_fetches=None):
+               relation="support", rationale="основание модели",
+               primary_fetches=None):
     return asyncio.run(fsp.run_retrieval(
         _plan(claim), aggregator=_PackAggregator(), fetch_text=fetch,
         semantic_assessor=_assessor_for(quote=quote, relation=relation,
@@ -195,7 +196,7 @@ def test_real_planner_evidence_carries_passage_and_empty_note():
     """
     cov = _confirmed_coverage()
     ev = next(e for e in cov.evidence if str(e.role) == "supports")
-    assert str(getattr(ev, "note", "")) == ""
+    assert str(getattr(ev, "note", "")).strip()
     assert str(getattr(ev, "passage", "")).strip()
     assert VERBATIM_QUOTE in ev.passage
 

@@ -1715,12 +1715,6 @@ def _excerpt_from_html(html_text: str, *, limit: int | None = _EXCERPT_MAX_CHARS
 _PRIMARY_FETCH_MAX_BYTES = 1_000_000
 _PRIMARY_FETCH_TIMEOUT = 8.0
 
-def _looks_like_unusable_page(text: str) -> bool:
-    """Shared formal page-availability guard (challenge/HTTP error/empty shell)."""
-    from services.safe_fetch import looks_like_unusable_page
-    return looks_like_unusable_page(text)
-
-
 async def fetch_primary_evidence(url: str, *, fetch_text=None,
                                  max_bytes: int = _PRIMARY_FETCH_MAX_BYTES,
                                  timeout: float = _PRIMARY_FETCH_TIMEOUT,
@@ -1782,11 +1776,9 @@ async def fetch_primary_evidence(url: str, *, fetch_text=None,
     if not failure:
         full_text = extract_full_document_text(html_text)
         passage, matched = full_text, True
-        if not passage or len(passage) < 1:
+        if not passage.strip():
             failure = "extract"
-        elif _looks_like_unusable_page(passage):
-            failure = "extract"
-            failure_code = "page_unavailable_or_challenge"
+            failure_code = "no_extracted_content"
             passage = ""
     cloud_used = ""
     cloud_published_at = ""
@@ -1819,7 +1811,7 @@ async def fetch_primary_evidence(url: str, *, fetch_text=None,
                 finally:
                     await extractor.close()
                 cloud_text = str(cloud_doc.text or "").strip()
-                if cloud_text and not _looks_like_unusable_page(cloud_text):
+                if cloud_text:
                     passage = cloud_text
                     matched = True
                     failure = ""
@@ -2444,143 +2436,6 @@ def _text_portions(text: str, size: int | None) -> tuple[str, ...]:
                  for start in range(0, len(value), step))
 
 
-_URL_DATE_TOKEN_RE = re.compile(
-    r"(?<!\d)(?:(?P<day>\d{1,2})\.(?P<mon>\d{1,2})\.(?P<year>\d{4})"
-    r"|(?P<iy>\d{4})-(?P<im>\d{2})-(?P<id>\d{2})"
-    r"|(?P<sy>\d{4})/(?P<sm>\d{1,2})/(?P<sd>\d{1,2}))(?!\d)")
-
-
-def _variant_target_dates(claims, plan, material_text: str,
-                          request_text: str) -> set[str]:
-    """Formal dates present in the checked material/request (ISO strings)."""
-    try:
-        from services import factcheck_semantics as _sem
-    except Exception:
-        return set()
-    texts = [str(getattr(plan, "claim_text", "") or ""),
-             str(material_text or ""), str(request_text or "")]
-    for c in claims or ():
-        texts.append(str(getattr(c, "text", "") or ""))
-    out: set[str] = set()
-    for text in texts:
-        if not text:
-            continue
-        try:
-            out.update(_sem._formal_dates_in_text(text))
-        except Exception:
-            continue
-    return out
-
-
-def _official_hosts_for_plan(plan) -> set[str]:
-    """Model-provided official hosts from explicit site:<host> queries or
-    ScopeQuery.official_domain. No built-in domains."""
-    hosts: set[str] = set()
-    for q in (getattr(plan, "queries", ()) or ()):
-        txt = str(getattr(q, "text", "") or "")
-        for m in re.finditer(r"(?i)\bsite:([a-z0-9.-]+)", txt):
-            h = m.group(1).strip().strip(".,;:!?)]}").lower().rstrip(".")
-            if h:
-                hosts.add(h.removeprefix("www."))
-    scope = getattr(plan, "semantic_scope", None)
-    for q in (getattr(scope, "queries", ()) or ()) if scope is not None else ():
-        h = str(getattr(q, "official_domain", "") or "").strip().lower()
-        if h:
-            hosts.add(h.removeprefix("www.").rstrip("."))
-    return hosts
-
-
-def _date_variant_url(url: str, target_iso: str) -> str:
-    """Replace formal date tokens in an already-discovered URL with target
-    date, preserving the token's format. Formal string operation only; no
-    host/path heuristics and no new domain generation."""
-    parts = target_iso.split("-")
-    if len(parts) != 3:
-        return ""
-    try:
-        import datetime as _dt
-        y, m, d = (int(x) for x in parts)
-        _dt.date(y, m, d)
-    except Exception:
-        return ""
-    changed = {"v": False}
-
-    def _repl(match):
-        if match.group("day"):
-            od, om, oy = match.group("day"), match.group("mon"), match.group("year")
-            dd = f"{d:02d}" if len(od) == 2 else str(d)
-            mm = f"{m:02d}" if len(om) == 2 else str(m)
-            changed["v"] = True
-            return f"{dd}.{mm}.{y:04d}"
-        if match.group("iy"):
-            changed["v"] = True
-            return f"{y:04d}-{m:02d}-{d:02d}"
-        if match.group("sy"):
-            sd, sm, sy = match.group("sd"), match.group("sm"), match.group("sy")
-            dd = f"{d:02d}" if len(sd) == 2 else str(d)
-            mm = f"{m:02d}" if len(sm) == 2 else str(m)
-            changed["v"] = True
-            return f"{y:04d}/{mm}/{dd}"
-        return match.group(0)
-
-    new_url = _URL_DATE_TOKEN_RE.sub(_repl, str(url or ""))
-    return new_url if changed["v"] and new_url != url else ""
-
-
-def _expand_date_variant_candidates(candidates: dict, candidate_order: list,
-                                    *, claims, plan, material_text: str,
-                                    request_text: str) -> list[str]:
-    """Add target-date variants of already discovered URL templates.
-
-    If a search hit points to an official/primary table URL carrying another
-    formal date (adjacent day/month/year), the same URL with the claim's date
-    is tried immediately after it (generic date-addressable coverage, no
-    domain/path hardcoding). Variants are only made for dates actually present
-    in the checked material/request; SafeFetcher policy still validates them.
-    """
-    target_dates = _variant_target_dates(
-        claims, plan, material_text, request_text)
-    if not target_dates or not candidate_order:
-        return list(candidate_order)
-    official_hosts = _official_hosts_for_plan(plan)
-    if not official_hosts:
-        # Date-sibling URL generation is restricted to model-derived official
-        # hosts; arbitrary discovered secondary hosts are never expanded.
-        return list(candidate_order)
-    from urllib.parse import urlsplit
-    expanded: list[str] = []
-    seen: set[str] = set()
-    for url in candidate_order:
-        if url in seen:
-            continue
-        seen.add(url)
-        expanded.append(url)
-        cand = candidates.get(url)
-        if cand is None:
-            continue
-        host = ""
-        try:
-            host = str(urlsplit(str(url)).hostname or "").lower()
-        except Exception:
-            host = ""
-        if host.removeprefix("www.") not in official_hosts:
-            continue
-        for target in sorted(target_dates):
-            variant = _date_variant_url(str(url), target)
-            if not variant or variant in seen:
-                continue
-            if variant not in candidates:
-                candidates[variant] = dataclasses.replace(
-                    cand, url=variant,
-                    provider=(f"{cand.provider}+date_variant"
-                              if str(getattr(cand, "provider", "") or "")
-                              else "date_variant"))
-            seen.add(variant)
-            expanded.append(variant)
-    expanded.extend(u for u in candidate_order if u not in seen)
-    return expanded
-
-
 async def run_semantic_retrieval(plan: RetrievalPlan, *, aggregator,
                                   fetch_text=None,
                                   max_rows_per_query: int | None = None,
@@ -2875,13 +2730,6 @@ async def run_semantic_retrieval(plan: RetrievalPlan, *, aggregator,
                 for cid in claim_ids:
                     per_claim_deadline[cid] = True
 
-    # Generic date-addressable URL coverage for discovered official/primary
-    # table templates (e.g. adjacent-date archive URLs).
-    if candidates and candidate_order:
-        candidate_order[:] = _expand_date_variant_candidates(
-            candidates, candidate_order, claims=claims, plan=plan,
-            material_text=material_text, request_text=request_text)
-
     # Document fetch: all unique candidate URLs (full page, no claim preselect)
     documents: list = []
     doc_by_url: dict[str, object] = {}
@@ -3152,12 +3000,13 @@ async def run_semantic_retrieval(plan: RetrievalPlan, *, aggregator,
             chain_groups[did] = root
         else:
             chain_groups[did] = ""
-    first_by_chain: dict[str, str] = {}
-
     for claim in claims:
         cid = claim.claim_id
         cavs = assessments_by_claim.get(cid, [])
         evidence_items: list[ClaimEvidence] = []
+        # Independence is accounted separately for each claim; shared origin
+        # groups never let the first processed claim consume another's credit.
+        first_by_chain: dict[str, str] = {}
         proofs_support = False
         proofs_refute = False
         proofs_partial = False
@@ -3194,9 +3043,17 @@ async def run_semantic_retrieval(plan: RetrievalPlan, *, aggregator,
                 proofs_partial = True
             if role is None:
                 continue
+            origin_label = (chain_labels.get(did)
+                            or str(getattr(a, "origin_chain", "") or "").strip())
             chain = chain_groups.get(did, "")
-            group = ("c:" + hashlib.sha1(chain.encode("utf-8")).hexdigest()[:12]
-                     if chain else "")
+            if chain:
+                group = "c:" + hashlib.sha1(
+                    chain.encode("utf-8")).hexdigest()[:12]
+            elif origin_label:
+                group = "c:" + hashlib.sha1(
+                    origin_label.casefold().encode("utf-8")).hexdigest()[:12]
+            else:
+                group = ""
             if group:
                 if group in first_by_chain:
                     independent = False
@@ -3204,7 +3061,8 @@ async def run_semantic_retrieval(plan: RetrievalPlan, *, aggregator,
                     first_by_chain[group] = did
                     independent = True
             else:
-                independent = True
+                # Missing origin markup cannot establish confirmed independence.
+                independent = False
             note = str(a.rationale or "")
             if problem:
                 note = f"numeric_integrity:{problem}; " + note
@@ -3231,8 +3089,7 @@ async def run_semantic_retrieval(plan: RetrievalPlan, *, aggregator,
                 material_role=str(getattr(a, "material_role", "")
                                   or MATERIAL_ROLE_UNKNOWN),
                 role_basis=f"model:{relation}", independence_group=group,
-                origin_chain=(chain_labels.get(did) or
-                              str(getattr(a, "origin_chain", "") or "")),
+                origin_chain=origin_label,
                 publication_kind=str(getattr(a, "publication_kind", "")
                                      or PUBLICATION_KIND_UNKNOWN),
                 publication_kind_basis=("model" if getattr(

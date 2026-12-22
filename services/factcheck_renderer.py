@@ -393,25 +393,10 @@ def _content(presentation: FactcheckPresentation,
             technical = _technical_headline_from_parts(verdict)
     # R05-FC: для `insufficient_evidence` без технического сбоя шапка не
     # ставится автоматически; конкретика остаётся в разборе/оговорке.
+    # Renderer formats the single accepted verdict; semantic aggregation and
+    # per-claim resolution happen upstream in merge_claim_coverage.
     headline_factual = (str(getattr(verdict, "factual_verdict", "") or "")
                         if verdict is not None else "")
-    if verdict is not None and verdict.parts and headline_factual in (
-            "supported", "refuted"):
-        # Defense-in-depth at egress: a positive/partial headline must agree
-        # with the verified parts. Never show a stronger top than parts
-        # support (e.g. supported top beside insufficient/unsupported parts).
-        try:
-            from services import temporal_factcheck as _tf
-            _parts = tuple(p for p in (verdict.parts or ())
-                           if isinstance(p, dict))
-            basis_marked = any(
-                str(k).startswith("basis")
-                for k in (verdict.uncertainty or {})
-                if isinstance(verdict.uncertainty, dict))
-            headline_factual = _tf._aggregate_factual_verdict(
-                headline_factual, _parts, basis_marked=basis_marked)
-        except Exception:
-            pass
     headline = technical or (_VERDICT_HEADLINE.get(headline_factual)
                              if verdict is not None else None)
     links = _safe_links(presentation.links)

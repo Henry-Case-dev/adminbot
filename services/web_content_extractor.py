@@ -45,11 +45,8 @@ _USER_AGENT = (
 )
 _FETCH_TIMEOUT = 10.0   # trafilatura: скачивание HTML (ТЗ)
 _API_TIMEOUT = 15.0     # Tavily / Exa (ТЗ)
-#: ASAP-EVIDENCE-ROUTING-01 v3 (P0-b, `limits-audit.md` №6): порог «короткого
-#: контента» решает ТОЛЬКО вопрос «пробовать ли следующий уровень каскада».
-#: Это не отказ уровня: короткий официальный changelog/release-notes
-#: (120 символов) — валидная страница со статусом ok + `short_content=true`,
-#: а не ложный «источник недоступен».
+#: Informational metadata only: marks a short (but valid) extracted document.
+#: It never rejects content or decides whether to try another cascade level.
 _MIN_CONTENT_CHARS = 150
 
 #: Ссылки первоисточника — только структурой (не в тексте), ограниченно и
@@ -131,7 +128,7 @@ class ExtractedDocument:
     Reader больше не режет текст до 8000: он отдаёт документ до технического
     ceiling'а (класс C, `auto_budget.article_extract_ceiling`), а ограничение
     доставки делает вызывающий (`fetch_article` → section selection).
-    ``short_content`` — страница короче `_MIN_CONTENT_CHARS`, но валидная."""
+    ``short_content`` — информационная пометка короткой, но валидной страницы."""
 
     url: str = ""
     text: str = ""
@@ -481,8 +478,9 @@ class WebContentExtractor:
         Отличия от legacy ``extract`` (P0, `limits-audit.md` №4/№5/№6):
           * срез доставки убран (есть только технический ``ceiling`` из
             `auto_budget.article_extract_ceiling`), срез помечается честно;
-          * короткая валидная страница (≤150 симв.) — не отказ уровня, а
-            ``short_content=True`` (фолбэк всё равно пробуется);
+          * любое непустое извлечённое содержимое принимается как документ;
+            короткий текст лишь помечается ``short_content=True``, без
+            отбраковки и без порога длины;
           * ``include_links`` честен: ссылки отдаются отдельным списком
             (`links_source="html"`), а не исчезают;
           * ``published_at`` (метаданные страницы) отделён от ``retrieved_at``.
@@ -502,7 +500,6 @@ class WebContentExtractor:
             ("exa", self._extract_exa, self._exa_api_key),
         ]
         last_safe_error = None
-        best_short: tuple[str, str, tuple, str, str] | None = None
         tried: list[str] = []
         for name, fn, key in levels:
             if key is not None and not key.strip():
@@ -524,22 +521,8 @@ class WebContentExtractor:
                 tried.append(f"{name}:ok")
                 latency_ms = (time.monotonic() - started) * 1000.0
                 stripped = str(text or "").strip()
-                if safe_fetch.looks_like_unusable_page(stripped):
-                    raise ValueError(
-                        f"{name}: challenge/HTTP error/empty shell content")
-                short = len(stripped) <= _MIN_CONTENT_CHARS
-                if short:
-                    # Порог — решение «пробовать ли следующий уровень», НЕ
-                    # отказ: короткий официальный текст может быть полным.
-                    logger.info(
-                        "[web_extractor] level short_content | provider=%s | "
-                        "chars=%d | (fallback продолжается)", name, len(stripped))
-                    if stripped and (best_short is None
-                                     or len(stripped) > len(best_short[0])):
-                        best_short = (stripped, name, tuple(links or ()),
-                                      str(published_at or ""),
-                                      str(published_source or ""))
-                    continue
+                if not stripped:
+                    raise ValueError(f"{name}: no extracted content")
                 logger.info(
                     "[web_extractor] level ok | provider=%s | latency_ms=%.0f | chars=%d",
                     name, latency_ms, len(text),
@@ -547,7 +530,7 @@ class WebContentExtractor:
                 return self._finalize_document(
                     target_url, str(text), name, links,
                     published_at, published_source, ceiling, tuple(tried),
-                    short_content=False)
+                    short_content=len(stripped) <= _MIN_CONTENT_CHARS)
             except safe_fetch.SafeFetchError as exc:
                 last_safe_error = exc
                 if exc.code in _POLICY_BLOCK_CODES:
@@ -569,14 +552,6 @@ class WebContentExtractor:
                     "[web_extractor] level failed → fallback | provider=%s | error=%s",
                     name, exc,
                 )
-        if best_short is not None:
-            # Ни один уровень не дал длинный текст, но короткая валидная
-            # страница есть → отдаём её (не ложный «источник недоступен»).
-            stripped, name, links, published_at, published_source = best_short
-            return self._finalize_document(
-                target_url, stripped, name, links,
-                published_at, published_source, ceiling,
-                tuple(tried), short_content=True)
         logger.error("[web_extractor] all levels failed | url=%s",
                      safe_fetch.mask_url(target_url))
         raise WebContentExtractionFailedException(
@@ -628,10 +603,8 @@ class WebContentExtractor:
                     text, links, published_at, published_source = (
                         payload, (), "", "")
                 stripped = str(text or "").strip()
-                if not stripped or safe_fetch.looks_like_unusable_page(
-                        stripped):
-                    raise ValueError(
-                        "cloud content empty/challenge/HTTP error shell")
+                if not stripped:
+                    raise ValueError("cloud content empty")
                 tried.append(f"{name}:ok")
                 logger.info(
                     "[web_extractor] cloud level ok | provider=%s | "

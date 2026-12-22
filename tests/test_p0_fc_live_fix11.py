@@ -53,37 +53,19 @@ def _merge(claim, *, outcome, model_part, ev=None):
     return fsvc.merge_claim_coverage(model, (cov,), ())
 
 
-def test_guard_rejects_5xx_and_trailing_service_unavailable_shells():
-    for text in (
-        "500 Internal Server Error",
-        "501 Not Implemented",
-        "502 Bad Gateway",
-        "503 Service Unavailable",
-        "504 Gateway Timeout",
-        "505 HTTP Version Not Supported",
-        "505 HTTP Version Not Supported. Try later.",
-        "HTTP Version Not Supported",
-        "Service Unavailable. Try later.",
-        "Service Unavailable - Try again.",
-        "Internal Server Error. Please retry.",
-        "503 Service Unavailable. Try later.",
-    ):
-        assert safe_fetch.looks_like_unusable_page(text), repr(text)
+def test_nonempty_http_200_error_text_passes_to_content_contract(monkeypatch):
+    async def fake_fetch(url, **kw):
+        return safe_fetch.SafeFetchText("505 HTTP Version Not Supported",
+                                        status_code=200)
+
+    meta = {}
+    ref = asyncio.run(fsp.fetch_primary_evidence(
+        "https://official.example/doc", fetch_text=fake_fetch, meta=meta))
+    assert ref is not None and "505" in ref.support
+    assert meta.get("failure") == ""
 
 
-def test_guard_preserves_legitimate_prose_containing_error_words():
-    for text in (
-        "Официальная таблица: значение 12.",
-        "Our article discusses access denied errors in web servers and how "
-        "to fix them in production environments.",
-        "Service Unavailable is a common HTTP status code described in this "
-        "guide for backend engineers.",
-        "The guide explains why server error pages should be monitored.",
-    ):
-        assert not safe_fetch.looks_like_unusable_page(text), repr(text)
-
-
-def test_cloud_extractor_and_planner_reject_505_and_trailing_shell(
+def test_cloud_extractor_and_planner_accept_nonempty_text_and_fallback_empty(
         monkeypatch):
     from services import web_content_extractor as wce
     extractor = wce.WebContentExtractor(tavily_api_key="k", exa_api_key="k")
@@ -105,29 +87,24 @@ def test_cloud_extractor_and_planner_reject_505_and_trailing_shell(
         monkeypatch.setattr(extractor, "_extract_tavily", bad)
         doc = asyncio.run(
             extractor.extract_cloud("https://official.example/doc"))
-        assert doc.provider == "exa"
-        assert "12" in doc.text
+        assert doc.provider == "tavily" and shell in doc.text
+
+    async def empty(url):
+        return ("", (), "", "")
+    monkeypatch.setattr(extractor, "_extract_tavily", empty)
+    doc = asyncio.run(extractor.extract_cloud("https://official.example/doc"))
+    assert doc.provider == "exa" and "12" in doc.text
 
     shell = "505 HTTP Version Not Supported"
 
     async def fake_fetch(self, url, **kw):
         return safe_fetch.SafeFetchText(shell, status_code=200)
 
-    class FakeExtractor:
-        async def extract_cloud(self, url, **kw):
-            return type("Doc", (), {"text": shell, "provider": "tavily",
-                                    "total_chars": len(shell)})()
-
-        async def close(self):
-            pass
-
     monkeypatch.setattr(safe_fetch.SafeFetcher, "fetch_text", fake_fetch)
-    monkeypatch.setattr(wce, "WebContentExtractor", FakeExtractor)
     meta = {}
     ref = asyncio.run(fsp.fetch_primary_evidence(
         "https://official.example/doc", meta=meta))
-    assert ref is None
-    assert meta.get("failure_code") == "page_unavailable_or_challenge"
+    assert ref is not None and shell in ref.support
 
 
 def test_bound_cautious_part_preserved_over_conflicting_without_summary():

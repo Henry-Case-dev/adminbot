@@ -284,11 +284,6 @@ def test_renderer_attaches_publication_role_and_skips_covered_residual():
 
 
 def test_cloud_extraction_fallback_opens_challenge_page(monkeypatch):
-    from services import factcheck_planner as planner_mod
-    assert planner_mod._looks_like_unusable_page(
-        "Пожалуйста, подтвердите, что вы не робот")
-    assert planner_mod._looks_like_unusable_page(
-        "Доступ запрещён. Ошибка 403")
     from services import web_content_extractor as wce
     from services import safe_fetch
     from services.factcheck_orchestrator import EvidenceRef
@@ -316,7 +311,7 @@ def test_cloud_extraction_fallback_opens_challenge_page(monkeypatch):
     monkeypatch.setattr(safe_fetch.SafeFetcher, "fetch_text", fail_fetch)
     monkeypatch.setattr(wce, "WebContentExtractor", FakeExtractor)
     meta = {}
-    ref = asyncio.run(planner_mod.fetch_primary_evidence(
+    ref = asyncio.run(fsp.fetch_primary_evidence(
         "https://official.example/doc", meta=meta))
     assert ref is not None and ref.support.startswith("Официальная таблица")
     assert calls.get("url") == "https://official.example/doc"
@@ -817,7 +812,7 @@ def test_cloud_policy_rejection_blocks_cloud_fallback_before_provider(
             raise safe_fetch.SafeFetchError(code, "resolve", "policy")
         monkeypatch.setattr(safe_fetch.SafeFetcher, "fetch_text", fail_fetch)
         meta = {}
-        ref = asyncio.run(planner_mod.fetch_primary_evidence(url, meta=meta))
+        ref = asyncio.run(fsp.fetch_primary_evidence(url, meta=meta))
         assert ref is None
         assert meta.get("failure_code") == code
     assert calls == []
@@ -845,11 +840,17 @@ def test_extract_cloud_blocks_dangerous_urls_before_any_provider(monkeypatch):
     assert calls == []
 
 
-def test_challenge_marker_does_not_drop_legitimate_short_content():
-    from services import factcheck_planner as planner_mod
-    legitimate = (
-        "В инструкции сказано, что доступ запрещён для гостей, а страница "
-        "не найдена только при неверном адресе.")
-    assert not planner_mod._looks_like_unusable_page(legitimate)
-    assert not planner_mod._looks_like_unusable_page(
-        "Сервис недоступен — типичная фраза в статусе примера.")
+def test_challenge_marker_does_not_drop_legitimate_short_content(monkeypatch):
+    import asyncio
+    from services import web_content_extractor as wce
+    extractor = wce.WebContentExtractor(tavily_api_key="k", exa_api_key="k")
+    for legitimate in (
+            "В инструкции сказано, что доступ запрещён для гостей, а страница "
+            "не найдена только при неверном адресе.",
+            "Сервис недоступен — типичная фраза в статусе примера."):
+        async def ok(url, value=legitimate):
+            return (value, (), "", "")
+        monkeypatch.setattr(extractor, "_extract_trafilatura", ok)
+        doc = asyncio.run(extractor.extract_document(
+            "https://example.test/page"))
+        assert doc.text == legitimate

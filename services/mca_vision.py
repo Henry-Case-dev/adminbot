@@ -2021,6 +2021,10 @@ async def fetch_external_image(url: str, *, fetcher=None) -> DownloadedImage:
         fetcher = SafeFetcher()
     response = await fetcher.fetch(
         url, profile="image", max_bytes=mca_gates.vision_max_bytes())
+    status = getattr(response, "status_code", None)
+    if isinstance(status, int) and not isinstance(status, bool) \
+            and not (200 <= status < 300):
+        raise VisionError("vision_unreadable", f"http status {status}")
     return await validate_or_normalize(
         bytes(response.body),
         declared_mime=str(response.headers.get("content-type", "")))

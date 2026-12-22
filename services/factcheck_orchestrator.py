@@ -2306,9 +2306,22 @@ def derive_execution_state(*, retrieval, claims=(), parts=(),
         detail = str(detail or "")
         return detail if detail in cause_rank else ""
 
-    proof_basis = ("logical" if any(str(k).startswith("basis")
-                                    for k in (uncertainty or {}))
-                   else "evidence")
+    basis_marked = False
+    if isinstance(uncertainty, dict):
+        for key, value in uncertainty.items():
+            if not str(key).startswith("basis"):
+                continue
+            if isinstance(value, str) and any(
+                    ch.isalnum() for ch in value.strip()):
+                basis_marked = True
+            elif isinstance(value, (dict, list, tuple)) and value:
+                basis_marked = True
+            elif isinstance(value, (int, float)) and not isinstance(value, bool) \
+                    and value:
+                basis_marked = True
+            if basis_marked:
+                break
+    proof_basis = "logical" if basis_marked else "evidence"
 
     cov = tuple(claims or ())
     if not cov and retrieval is not None:

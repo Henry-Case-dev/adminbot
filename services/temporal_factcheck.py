@@ -631,6 +631,24 @@ def _new_claim_id() -> str:
 
 # ── Валидация вердикта (D10/D11): честные дефолты, guard misleading_reuse ───
 
+def _basis_marked(uncertainty) -> bool:
+    """Explicit formal basis marker (non-empty value, not key presence alone)."""
+    if not isinstance(uncertainty, dict):
+        return False
+    for key, value in uncertainty.items():
+        if not str(key).startswith("basis"):
+            continue
+        if isinstance(value, str) and any(
+                ch.isalnum() for ch in value.strip()):
+            return True
+        if isinstance(value, (dict, list, tuple)) and value:
+            return True
+        if isinstance(value, (int, float)) and not isinstance(value, bool) \
+                and value:
+            return True
+    return False
+
+
 def _aggregate_factual_verdict(top: str, parts: tuple, *,
                                basis_marked: bool = False) -> str:
     """FC-PERCLAIM (§3.5) + FC-04 (corrective 05.11.2026): финальный enum
@@ -874,8 +892,7 @@ def verdict_from_payload(payload: dict, envelope: TemporalClaimEnvelope, *,
     # старых частей не поднимаются. basis* (формальный вывод) не понижается.
     factual = _aggregate_factual_verdict(
         factual, parts_tuple,
-        basis_marked=any(str(k).startswith("basis")
-                         for k in (uncertainty or {})))
+        basis_marked=_basis_marked(uncertainty))
     return TemporalVerdict(
         factual_verdict=factual,
         temporal_status=temporal,
@@ -1475,6 +1492,10 @@ async def enrich_evidence_dates(evidence, *, fetch_text=None,
         async def _one(row):
             try:
                 html = await fetch_text(row["url"])
+                status = getattr(html, "status_code", None)
+                if isinstance(status, int) and not isinstance(status, bool) \
+                        and status >= 400:
+                    return row, None, None
             except Exception:
                 return row, None, None
             return (row,) + parse_publication_date(html, row.get("url"))

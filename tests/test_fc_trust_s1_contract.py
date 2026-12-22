@@ -301,7 +301,9 @@ class TestFCT113PropagationToAnalystAndVerdict:
              "factual_verdict": "refuted", "evidence_refs": []}])
         merged = fsvc.merge_claim_coverage(verdict, (cov,), ())
         assert [p["claim_id"] for p in merged.parts] == ["c1"]
-        assert merged.parts[0]["factual_verdict"] == "supported"
+        # c999 verdict is not transferred; the c1 conflict with coverage is
+        # limited instead of publishing a positive claim.
+        assert merged.parts[0]["factual_verdict"] == "insufficient_evidence"
         assert merged.parts[0]["assertion_kind"] == \
             fsp.ASSERTION_DECISION_STATUS
         assert merged.parts[0]["evidence_refs"] == ["ev-1"]

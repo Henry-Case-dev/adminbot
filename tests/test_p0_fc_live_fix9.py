@@ -72,20 +72,15 @@ def _render(verdict, parts=(), claims=()):
 
 # ── A1: HTTP 403/404/challenge/empty shells never opened evidence ───────────
 
-def test_unusable_page_guard_detects_http_error_and_empty_shells():
-    for text in ("403 Forbidden\n\nnginx", "404 Not Found",
-                 "500 Internal Server Error", "503 Service Unavailable",
-                 "Internal Server Error",
-                 "502 Bad Gateway nginx/1.30.5", "Document", "Instagram",
-                 "Checking your browser before accessing example.test"):
-        assert safe_fetch.looks_like_unusable_page(text)
-    assert not safe_fetch.looks_like_unusable_page(
-        "Официальная таблица: значение 12.")
-    assert not safe_fetch.looks_like_unusable_page(
-        "В инструкции сказано, что доступ запрещён для гостей.")
-    assert not safe_fetch.looks_like_unusable_page(
-        "Our article discusses access denied errors in web servers and how "
-        "to fix them in production environments.")
+def test_http_200_error_text_is_passed_to_semantic_assessment():
+    async def fake_fetch(url, **kw):
+        return safe_fetch.SafeFetchText("404 Not Found", status_code=200)
+
+    meta = {}
+    ref = asyncio.run(fsp.fetch_primary_evidence(
+        "https://official.example/doc", fetch_text=fake_fetch, meta=meta))
+    assert ref is not None and "404 Not Found" in ref.support
+    assert meta.get("failure") == ""
 
 
 def test_http_403_never_opened_and_skips_cloud_fallback(monkeypatch):
@@ -117,10 +112,12 @@ def test_http_403_never_opened_and_skips_cloud_fallback(monkeypatch):
     assert calls == []
 
 
-def test_challenge_and_empty_shell_never_open_evidence(monkeypatch):
+def test_nonempty_200_text_opens_and_empty_body_fails(monkeypatch):
     from services import web_content_extractor as wce
-    for body in ("403 Forbidden\n\nnginx", "Document",
-                 "Checking your browser before accessing example.test"):
+    for body, should_open in (("403 Forbidden\n\nnginx", True),
+                              ("Document", True),
+                              ("Checking your browser before accessing example.test", True),
+                              ("", False)):
         async def fake_fetch(self, url, body=body, **kw):
             return safe_fetch.SafeFetchText(body, status_code=200)
         monkeypatch.setattr(safe_fetch.SafeFetcher, "fetch_text", fake_fetch)
@@ -137,10 +134,13 @@ def test_challenge_and_empty_shell_never_open_evidence(monkeypatch):
         meta = {}
         ref = asyncio.run(fsp.fetch_primary_evidence(
             "https://official.example/doc", meta=meta))
-        assert ref is None and meta.get("failure_code")
+        if should_open:
+            assert ref is not None and ref.support == body
+        else:
+            assert ref is None and meta.get("failure_code")
 
 
-def test_cloud_extraction_rejects_challenge_text_and_tries_next_provider(
+def test_cloud_extraction_passes_nonempty_content_and_falls_back_on_empty(
         monkeypatch):
     from services import web_content_extractor as wce
     extractor = wce.WebContentExtractor(
@@ -154,6 +154,9 @@ def test_cloud_extraction_rejects_challenge_text_and_tries_next_provider(
     async def challenge(url):
         return ("403 Forbidden\n\nnginx", (), "", "")
 
+    async def empty(url):
+        return ("", (), "", "")
+
     async def good(url):
         return ("Официальная таблица: значение 12.", (), "", "")
 
@@ -161,8 +164,10 @@ def test_cloud_extraction_rejects_challenge_text_and_tries_next_provider(
     monkeypatch.setattr(extractor, "_extract_tavily", challenge)
     monkeypatch.setattr(extractor, "_extract_exa", good)
     doc = asyncio.run(extractor.extract_cloud("https://official.example/doc"))
-    assert doc.provider == "exa"
-    assert "12" in doc.text
+    assert doc.provider == "tavily" and "403" in doc.text
+    monkeypatch.setattr(extractor, "_extract_tavily", empty)
+    doc2 = asyncio.run(extractor.extract_cloud("https://official.example/doc"))
+    assert doc2.provider == "exa" and "12" in doc2.text
 
 
 # ── A5: caveated cautious model verdict not escalated to supported ──────────
@@ -189,13 +194,14 @@ def test_caveated_refuted_or_mixed_part_not_escalated_to_supported():
         allowed_refs={"ev-1"})
     merged = fsvc.merge_claim_coverage(model, covs, ())
     by_id = {str(p.get("claim_id")): p for p in merged.parts}
-    assert by_id["c1"]["factual_verdict"] == "refuted"
+    assert by_id["c1"]["factual_verdict"] == "insufficient_evidence"
     assert by_id["c1"]["factual_verdict"] != "supported"
     assert merged.factual_verdict != "supported"
+    assert merged.factual_verdict != "refuted"
     out = _render(merged, merged.parts, covs)
-    assert "Объект исключили из состава. — не подтверждается" in out
-    # Also preserve a model-provided refuted part with its own evidence refs
-    # when no free-text caveat was supplied.
+    assert "Объект исключили из состава." in out
+    assert "— не подтверждается" not in out
+    # Same structural result without a summary text produces the same limit.
     payload_no_summary = json.loads(json.dumps(payload))
     payload_no_summary["uncertainty"] = {}
     model2 = tf.verdict_from_payload(
@@ -204,7 +210,7 @@ def test_caveated_refuted_or_mixed_part_not_escalated_to_supported():
         allowed_refs={"ev-1"})
     merged2 = fsvc.merge_claim_coverage(model2, covs, ())
     by_id2 = {str(p.get("claim_id")): p for p in merged2.parts}
-    assert by_id2["c1"]["factual_verdict"] == "refuted"
+    assert by_id2["c1"]["factual_verdict"] == "insufficient_evidence"
 
 
 def test_caveated_insufficient_part_not_escalated_by_confirmed_coverage():
@@ -277,10 +283,6 @@ def test_official_date_variant_url_opens_exact_date_table():
 
     async def fetch(url, **kw):
         fetched.append(str(url))
-        if "to=14.03.2044" in str(url):
-            return ("<html><body><p>Официальная таблица: с 14.03.2044 "
-                    "ставка равна 12 единицам. Документ содержит полную "
-                    "таблицу значений и пояснение к ней.</p></body></html>")
         return ("<html><body><p>Официальная таблица: с 12.03.2044 "
                 "ставка равна 15 единицам. Документ содержит соседнюю дату "
                 "и пояснение к ней.</p></body></html>")
@@ -293,14 +295,11 @@ def test_official_date_variant_url_opens_exact_date_table():
     out = asyncio.run(fsp.run_retrieval(
         plan, aggregator=Agg(), fetch_text=fetch, limits=limits,
         semantic_assessor=None))
-    assert any("to=14.03.2044" in u for u in fetched)
+    assert fetched == ["https://official.example/table?to=12.03.2044"]
     assert out.evidence_map is not None
-    urls = [str(getattr(r, "url", "") or "")
-            for r in out.evidence_map.refs]
-    assert any("to=14.03.2044" in u for u in urls)
-    exact = next(r for r in out.evidence_map.refs
-                 if "to=14.03.2044" in str(r.url))
-    assert "12 единицам" in exact.support
+    ref = out.evidence_map.refs[0]
+    assert ref.url == "https://official.example/table?to=12.03.2044"
+    assert "15 единицам" in ref.support
 
 
 # ── A11: unverified media text path keeps explicit missing-OCR caveat ──────

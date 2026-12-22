@@ -14,7 +14,16 @@ import json
 import logging
 import re
 import unicodedata
-from decimal import Decimal, InvalidOperation
+from decimal import (
+    ROUND_CEILING,
+    ROUND_DOWN,
+    ROUND_FLOOR,
+    ROUND_HALF_EVEN,
+    ROUND_HALF_UP,
+    ROUND_UP,
+    Decimal,
+    InvalidOperation,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -305,11 +314,86 @@ def _dec(value) -> Decimal:
         raise ValueError(f"bad number: {value!r}") from exc
 
 
-def recompute_operation(operands, operation: str):
+_ROUNDING_MODES = {
+    "half_up": ROUND_HALF_UP,
+    "half_even": ROUND_HALF_EVEN,
+    "down": ROUND_DOWN,
+    "up": ROUND_UP,
+    "floor": ROUND_FLOOR,
+    "ceiling": ROUND_CEILING,
+}
+
+
+def _rounding_step(value, *, digits_default: bool = True) -> Decimal | None:
+    """Formal precision/step parser for explicit rounding rules."""
+    if value is None or isinstance(value, bool):
+        return None
+    if isinstance(value, int):
+        return (Decimal(1).scaleb(-value) if digits_default
+                else Decimal(value)) if (digits_default or value > 0) else None
+    text = str(value).strip().replace(",", ".")
+    if not text or text.lower() in ("unknown", "none", "null"):
+        return None
+    if digits_default and re.fullmatch(r"\d+", text):
+        return Decimal(1).scaleb(-int(text))
+    try:
+        step = Decimal(text)
+    except (InvalidOperation, ValueError):
+        return None
+    return step if step > 0 else None
+
+
+def _rounding_rule(contract) -> tuple[Decimal, str] | None:
+    """Extract an explicit rounding rule from a structured numeric contract.
+
+    No implicit tolerance: without a known precision/rule comparison is exact.
+    """
+    if not isinstance(contract, dict):
+        return None
+    step = None
+    mode = ROUND_HALF_UP
+    raw = contract.get("rounding")
+    if isinstance(raw, dict):
+        raw_mode = raw.get("mode") or raw.get("rule") or raw.get("mode_name")
+        if isinstance(raw_mode, str) and raw_mode.strip().lower() in _ROUNDING_MODES:
+            mode = _ROUNDING_MODES[raw_mode.strip().lower()]
+        if "step" in raw:
+            step = _rounding_step(raw.get("step"), digits_default=False)
+        for key in ("places", "precision", "decimals", "decimal_places"):
+            if step is None and key in raw:
+                step = _rounding_step(raw.get(key), digits_default=True)
+    elif raw is not None and str(raw).strip().lower() not in (
+            "", "none", "null", "unknown"):
+        if isinstance(raw, str) and re.fullmatch(r"\d+", raw.strip()):
+            step = _rounding_step(raw, digits_default=True)
+        else:
+            step = _rounding_step(raw, digits_default=False)
+    for key in ("rounding_mode", "rounding_rule"):
+        raw_mode = contract.get(key)
+        if isinstance(raw_mode, str) and raw_mode.strip().lower() in _ROUNDING_MODES:
+            mode = _ROUNDING_MODES[raw_mode.strip().lower()]
+    if step is None:
+        for key in ("round_to", "rounded_to", "rounding_step"):
+            if key in contract:
+                step = _rounding_step(contract.get(key), digits_default=False)
+                if step is not None:
+                    break
+    if step is None:
+        for key in ("precision", "decimal_places"):
+            if key in contract:
+                step = _rounding_step(contract.get(key), digits_default=True)
+                if step is not None:
+                    break
+    return (step, mode) if step is not None and step > 0 else None
+
+
+def recompute_operation(operands, operation: str, *,
+                        precision=None, step=None, rounding=None):
     """Recompute a structured computed numeric value (server-side).
 
     Supported operations: add, subtract, multiply, divide, percent_change,
     percent_of, round.  Returns None when operation is unknown/invalid.
+    Rounding is applied only when an explicit precision/step rule is given.
     """
     try:
         nums = [_dec(x.get("value", x) if isinstance(x, dict) else x)
@@ -333,10 +417,53 @@ def recompute_operation(operands, operation: str):
         if op in ("percent_of",) and len(nums) >= 2:
             return nums[0] * nums[1] / Decimal(100)
         if op == "round" and nums:
-            return nums[0].quantize(Decimal("1"))
+            quant = step
+            if quant is None and precision is not None:
+                quant = _rounding_step(precision, digits_default=True)
+            if quant is None and len(nums) >= 2 and \
+                    nums[1] == nums[1].to_integral_value() and nums[1] >= 0:
+                quant = _rounding_step(int(nums[1]), digits_default=True)
+            if quant is None or quant <= 0:
+                quant = Decimal("1")
+            mode = _ROUNDING_MODES.get(str(rounding or "").strip().lower(),
+                                       ROUND_HALF_UP)
+            return nums[0].quantize(quant, rounding=mode)
         return None
     except Exception:
         return None
+
+
+def _contract_recompute(operands, operation: str, contract) -> Decimal | None:
+    rule = _rounding_rule(contract)
+    step, mode = rule if rule is not None else (None, None)
+    raw_precision = None
+    if isinstance(contract, dict):
+        raw = contract.get("rounding")
+        if isinstance(raw, dict):
+            raw_precision = (raw.get("precision") or raw.get("places")
+                             or raw.get("decimals"))
+        if raw_precision is None:
+            raw_precision = (contract.get("precision")
+                             or contract.get("decimal_places"))
+    return recompute_operation(
+        operands, operation,
+        precision=raw_precision,
+        step=step if str(operation or "").strip().lower() == "round" else None,
+        rounding=mode)
+
+
+def _computed_result_matches(got: Decimal, expected: Decimal, contract) -> bool:
+    """Exact equality, or equality after an explicitly known rounding rule."""
+    if got == expected:
+        return True
+    rule = _rounding_rule(contract)
+    if rule is None:
+        return False
+    step, mode = rule
+    try:
+        return got == expected.quantize(step, rounding=mode)
+    except Exception:
+        return False
 
 
 _NUMERIC_ASSERTION_KINDS = (
@@ -462,13 +589,13 @@ def validate_numeric_assertion(assertion: dict) -> tuple[bool, list[str]]:
         if not operands:
             problems.append("missing_operands")
         else:
-            expected = recompute_operation(operands, str(op))
+            expected = _contract_recompute(operands, str(op), assertion)
             if expected is None:
                 problems.append("invalid_operation")
             else:
                 try:
                     got = _dec(assertion.get("value"))
-                    if abs(got - expected) > Decimal("0.0001"):
+                    if not _computed_result_matches(got, expected, assertion):
                         problems.append("computed_value_mismatch")
                 except Exception:
                     problems.append("invalid_value")
@@ -516,7 +643,7 @@ SCOPE_ANALYSIS_SYSTEM = """Ты — служебный анализатор пр
        "sign":"+|-|±|=|positive|negative|zero","period":"...","base":"...",
        "operands":[{"value":0}],"operation":"add|subtract|multiply|divide|percent_change|round"}],
    "requires_independent_sources": true|false,
-   "required_independent_sources": 2,
+   "required_independent_sources": null,
    "context": "необходимый контекст утверждения"
  }],
  "exclusions": [{"fragment_ids": ["src-2"], "role": "signature|reaction|promo|instruction|other",
@@ -600,9 +727,10 @@ SCOPE_ANALYSIS_SYSTEM = """Ты — служебный анализатор пр
   ограничивайся пересказами, новостями, блогами и справочниками.
 - requires_independent_sources ставь true, если сам тезис утверждает наличие
   нескольких независимых подтверждений/источников/публикаций (независимость —
-  часть смысла тезиса); required_independent_sources — заявленное число
-  независимых цепочек/источников (если число не названо — 2). Иначе false и
-  null. Определяй это по смыслу тезиса, а не по словарю.
+  часть смысла тезиса); required_independent_sources — только заявленное в
+  тезисе число независимых цепочек/источников; если конкретное число не
+  названо, оставь null и не придумывай его. Иначе false и null. Определяй это
+  по смыслу тезиса, а не по словарю.
 - numeric_assertions заполняй только для проверяемых чисел/дат/расчётов, не
   для каждого случайного числа. Обязательно укажи kind: year (value — год),
   date (value — дата ISO/DD.MM.YYYY), quantity/count/rate/change (объект,
@@ -1129,8 +1257,6 @@ def _model_independence_contract(raw) -> tuple[bool, int | None]:
             count = val
             if not (isinstance(raw_flag, bool) and raw_flag is False):
                 flag = True
-    if flag and count is None:
-        count = 2
     return flag, (count if flag else None)
 
 
@@ -1544,8 +1670,17 @@ def parse_assessment_payload(payload: dict, *, claims, documents,
         if relation not in RELATIONS:
             relation = "unknown"
         quote = str(raw.get("quote") or "").strip()
+        rationale = str(raw.get("rationale") or "").strip()
+        if not doc.opened and relation in EVIDENCE_RELATIONS:
+            # snippet is not proof of a fact; keep as context only
+            relation = "context"
+            quote = ""
         if source_quote_required and relation in EVIDENCE_RELATIONS:
-            # quote must be verbatim in the specified document part
+            # A concrete conclusion needs a substantive basis and a quote
+            # that is verifiable in this opened document.
+            if not rationale:
+                logger.warning("[factcheck_semantics] empty rationale rejected")
+                continue
             if not quote or not _span_in_text(quote, part_text):
                 # quote may come from elsewhere in same opened document
                 if doc.opened and quote and any(
@@ -1556,10 +1691,6 @@ def parse_assessment_payload(payload: dict, *, claims, documents,
                 else:
                     logger.warning("[factcheck_semantics] absent quote rejected")
                     continue
-        if not doc.opened and relation in EVIDENCE_RELATIONS:
-            # snippet is not proof of a fact; keep as context only
-            relation = "context"
-            quote = ""
         key = (cid, did, pid)
         if key in accepted:
             # keep strongest/continued? deterministic: first valid relation
@@ -1579,7 +1710,7 @@ def parse_assessment_payload(payload: dict, *, claims, documents,
             _a_type = "unknown"
         out.append(PassageAssessment(
             claim_id=cid, doc_id=did, part_id=pid, relation=relation,
-            rationale=str(raw.get("rationale") or "").strip(),
+            rationale=rationale,
             quote=quote,
             source_dates=str(raw.get("source_dates") or ""),
             numeric_contract=tuple(contracts),
@@ -1796,11 +1927,11 @@ def _values_equal_with_units(v1, u1, v2, u2) -> bool:
         return False
     cu1, cu2 = _unit_canon(u1), _unit_canon(u2)
     if cu1 == cu2:
-        return abs(a - b) <= Decimal("0.0001")
+        return a == b
     factor = _UNIT_FACTORS.get((cu1, cu2))
     if factor is None:
         return False
-    return abs(a * factor - b) <= Decimal("0.0001")
+    return a * factor == b
 
 
 def _source_number_mentions(text: str) -> list[dict]:
@@ -2378,11 +2509,14 @@ def _assertion_matches_binding(assertion: dict, binding: dict) -> list[str]:
         if assertion_operands != binding_operands:
             problems.append("numeric_operands_mismatch")
         if assertion_op:
-            expected = recompute_operation(
-                assertion.get("operands") or (), assertion_op)
+            expected = _contract_recompute(
+                assertion.get("operands") or (), assertion_op, assertion)
             try:
                 got = _dec(binding.get("value"))
-                if expected is None or abs(got - expected) > Decimal("0.0001"):
+                matched = (expected is not None and (
+                    _computed_result_matches(got, expected, assertion)
+                    or _computed_result_matches(got, expected, binding)))
+                if not matched:
                     problems.append("numeric_operation_result_mismatch")
             except Exception:
                 problems.append("numeric_operation_result_mismatch")
@@ -2969,14 +3103,14 @@ def _calculation_binding_problem(
     operands = binding.get("operands")
     if not raw_op or not isinstance(operands, (list, tuple)) or not operands:
         return "calculation binding missing operands/operation"
-    expected = recompute_operation(operands, raw_op)
+    expected = _contract_recompute(operands, raw_op, binding)
     if expected is None:
         return "calculation binding invalid operation"
     try:
         got = _dec(binding.get("value"))
     except Exception:
         return "calculation binding invalid value"
-    if abs(got - expected) > Decimal("0.0001"):
+    if not _computed_result_matches(got, expected, binding):
         return "calculation binding result mismatch"
     calc_claims = []
     if claim_id:
@@ -3725,6 +3859,24 @@ def _verification_truthy(value) -> bool:
     return False
 
 
+def is_formatting_separator(text: str) -> bool:
+    """Pure punctuation/whitespace/separator formatting (any script).
+
+    Letters/digits of any alphabet are content, never auto-classified as
+    non-factual here; the model owns the role of free-text segments.
+    """
+    value = str(text or "")
+    if not value:
+        return False
+    for ch in value:
+        if ch.isspace():
+            continue
+        if unicodedata.category(ch).startswith(("P", "Z")):
+            continue
+        return False
+    return True
+
+
 def _segment_support_quotes(raw_quotes, *, fallback_evidence_ids=()) -> list[tuple[str, str]]:
     items = raw_quotes
     if isinstance(items, dict):
@@ -3809,16 +3961,20 @@ def parse_verification_payload(
                     seg_defects.append({
                         "span": seg, "kind": "url",
                         "detail": f"foreign evidence_id {e}", "claim_id": None})
-        punctuation_only = not re.search(r"[0-9A-Za-zА-Яа-яЁё]", seg)
-        voice_only = (not cids and not eids
-                      and (raw_non_factual or punctuation_only))
-        # A segment with claim_ids is factual even if the model set
-        # non_factual=true; quotes remain mandatory for it.
-        non_factual = bool(voice_only)
         raw_quotes = (raw.get("quotes") if raw.get("quotes") is not None
                       else raw.get("support_quotes"))
         quotes = _segment_support_quotes(raw_quotes,
                                          fallback_evidence_ids=eids)
+        if raw_non_factual and quotes:
+            seg_defects.append({
+                "span": seg, "kind": "attribution",
+                "detail": "non_factual segment cannot carry evidence quotes",
+                "claim_id": None})
+        # Model owns the role of free-text/voice segments; pure punctuation
+        # separators are formatting. Never infer non-factual from the absence
+        # of letters of particular alphabets.
+        non_factual = bool(not cids and not eids and (
+            raw_non_factual or is_formatting_separator(seg)))
         if require_support_quotes and support_by_id and not non_factual:
             required_eids = set(eids)
             if not required_eids and link_map is not None:

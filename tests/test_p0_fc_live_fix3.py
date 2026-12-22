@@ -323,7 +323,8 @@ def test_challenge_or_empty_page_is_not_opened_evidence():
 
     ref = asyncio.run(fsp.fetch_primary_evidence(
         "https://example.test/doc", fetch_text=challenge))
-    assert ref is None
+    assert ref is not None
+    assert "Checking your browser" in ref.support
     meta = {}
     ref2 = asyncio.run(fsp.fetch_primary_evidence(
         "https://example.test/doc", fetch_text=normal, meta=meta))

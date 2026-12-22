@@ -53,6 +53,7 @@ class TestActiveSemanticGrounding:
             {"assessments": [{
                 "claim_id": "c1", "doc_id": "doc-1",
                 "part_id": "part-1", "relation": "support",
+                "rationale": "совпадает с отрывком",
                 "quote": "Компания снизила выбросы на 10%."}]},
             claims=claims, documents=(doc,))
         assert len(ok) == 1 and ok[0].relation == "support"

@@ -143,7 +143,7 @@ def _make_assessor(relation_fn=None):
                     res = relation_fn(cl, doc, part)
                 if res is None:
                     res = {"relation": "support",
-                           "rationale": "",
+                           "rationale": "основание модели",
                            "quote": str(part.get("text") or "")}
                 rows.append({
                     "claim_id": cl.claim_id, "doc_id": doc.doc_id,

@@ -76,18 +76,24 @@ def _render(verdict, parts=(), claims=()):
 
 # ── B1: 5xx/generic error shells rejected; English marker narrowed ─────────
 
-def test_guard_rejects_5xx_and_generic_error_shells_but_keeps_prose():
-    for text in ("500 Internal Server Error", "Internal Server Error",
-                 "503 Service Unavailable", "504 Gateway Timeout",
-                 "500 Internal Server Error\n\nnginx",
-                 "Bad Gateway", "Access Denied"):
-        assert safe_fetch.looks_like_unusable_page(text), repr(text)
-    assert not safe_fetch.looks_like_unusable_page(
-        "Our article discusses access denied errors in web servers and how "
-        "to fix them in production environments.")
+def test_http_200_generic_error_text_is_content_while_403_is_rejected():
+    async def ok_fetch(url, **kw):
+        return safe_fetch.SafeFetchText("503 Service Unavailable",
+                                        status_code=200)
+    meta = {}
+    ref = asyncio.run(fsp.fetch_primary_evidence(
+        "https://official.example/doc", fetch_text=ok_fetch, meta=meta))
+    assert ref is not None and "503" in ref.support
+    async def err_fetch(url, **kw):
+        return safe_fetch.SafeFetchText("403 Forbidden", status_code=403)
+    meta2 = {}
+    assert asyncio.run(fsp.fetch_primary_evidence(
+        "https://official.example/doc", fetch_text=err_fetch,
+        meta=meta2)) is None
+    assert meta2.get("failure_code") == "http_403"
 
 
-def test_cloud_extractor_and_planner_reject_500_shell(monkeypatch):
+def test_cloud_extractor_and_planner_keep_nonempty_500_text(monkeypatch):
     from services import web_content_extractor as wce
     extractor = wce.WebContentExtractor(tavily_api_key="k", exa_api_key="k")
 
@@ -99,6 +105,9 @@ def test_cloud_extractor_and_planner_reject_500_shell(monkeypatch):
     async def server_error(url):
         return ("500 Internal Server Error", (), "", "")
 
+    async def empty(url):
+        return ("", (), "", "")
+
     async def good(url):
         return ("Официальная таблица: значение 12.", (), "", "")
 
@@ -106,29 +115,21 @@ def test_cloud_extractor_and_planner_reject_500_shell(monkeypatch):
     monkeypatch.setattr(extractor, "_extract_tavily", server_error)
     monkeypatch.setattr(extractor, "_extract_exa", good)
     doc = asyncio.run(extractor.extract_cloud("https://official.example/doc"))
-    assert doc.provider == "exa"
-    assert "12" in doc.text
+    assert doc.provider == "tavily" and "500" in doc.text
+    monkeypatch.setattr(extractor, "_extract_tavily", empty)
+    doc2 = asyncio.run(extractor.extract_cloud("https://official.example/doc"))
+    assert doc2.provider == "exa" and "12" in doc2.text
 
     async def fake_fetch(self, url, **kw):
         return safe_fetch.SafeFetchText("500 Internal Server Error",
                                         status_code=200)
 
-    class FakeExtractor:
-        async def extract_cloud(self, url, **kw):
-            return type("Doc", (), {"text": "500 Internal Server Error",
-                                    "provider": "tavily",
-                                    "total_chars": 25})()
-
-        async def close(self):
-            pass
-
     monkeypatch.setattr(safe_fetch.SafeFetcher, "fetch_text", fake_fetch)
-    monkeypatch.setattr(wce, "WebContentExtractor", FakeExtractor)
     meta = {}
     ref = asyncio.run(fsp.fetch_primary_evidence(
         "https://official.example/doc", meta=meta))
-    assert ref is None
-    assert meta.get("failure_code") == "page_unavailable_or_challenge"
+    assert ref is not None and "500" in ref.support
+    assert meta.get("failure") == ""
 
 
 # ── B2: uncovered user_request claim remains disclosed ─────────────────────
@@ -363,64 +364,6 @@ def test_independence_claim_multiple_independent_groups_confirmed():
 
 # ── B6: date variants only on model-derived official hosts ─────────────────
 
-def test_date_variant_requires_model_official_host():
-    claim = sem.SemanticClaim(
-        "c1", "Официальная ставка на 14 марта 2044 года равна 12 единицам.")
-    scope = sem.SemanticScope(
-        (), (claim,), (),
-        (sem.ScopeQuery("официальная ставка 14.03.2044", "base", True,
-                        ("c1",), ""),))
-    class D:
-        scope = "web"
-        claim_items = []
-        target_ref = {"chat_id": -100777, "target_tg_message_id": 1}
-        items = []
-        evidence_budget_chars = None
-        max_queries = None
-        budgets_enabled = False
-    plan = fsp.build_retrieval_plan(D(), claim_text=claim.text,
-                                    semantic_scope=scope)
-    url = "https://other.example/table?to=12.03.2044"
-    cand = fsp.Candidate(
-        url=url, title="Таблица", snippet="Ставка 15.", provider="test")
-    candidates = {url: cand}
-    order = [url]
-    expanded = fsp._expand_date_variant_candidates(
-        candidates, order, claims=tuple(plan.claims), plan=plan,
-        material_text=claim.text, request_text="")
-    assert expanded == [url]
-    assert list(candidates) == [url]
-    assert fsp._date_variant_url(url, "2044-03-14") == \
-        "https://other.example/table?to=14.03.2044"
-
-
-def test_date_variant_still_expands_only_matching_official_host():
-    claim = sem.SemanticClaim(
-        "c1", "Официальная ставка на 14 марта 2044 года равна 12 единицам.")
-    scope = sem.SemanticScope(
-        (), (claim,), (),
-        (sem.ScopeQuery("официальная ставка 14.03.2044", "base", True,
-                        ("c1",), "official.example"),))
-    class D:
-        scope = "web"
-        claim_items = []
-        target_ref = {"chat_id": -100777, "target_tg_message_id": 1}
-        items = []
-        evidence_budget_chars = None
-        max_queries = None
-        budgets_enabled = False
-    plan = fsp.build_retrieval_plan(D(), claim_text=claim.text,
-                                    semantic_scope=scope)
-    other = "https://other.example/table?to=12.03.2044"
-    official = "https://official.example/table?to=12.03.2044"
-    cand_o = fsp.Candidate(
-        url=other, title="Таблица", snippet="Ставка 15.", provider="test")
-    cand_f = fsp.Candidate(
-        url=official, title="Таблица", snippet="Ставка 15.", provider="test")
-    candidates = {other: cand_o, official: cand_f}
-    expanded = fsp._expand_date_variant_candidates(
-        candidates, [other, official], claims=tuple(plan.claims), plan=plan,
-        material_text=claim.text, request_text="")
-    assert "https://official.example/table?to=14.03.2044" in expanded
-    assert "https://other.example/table?to=14.03.2044" not in expanded
-    assert "https://other.example/table?to=14.03.2044" not in candidates
+def test_no_mass_date_url_variant_generation():
+    assert not hasattr(fsp, "_expand_date_variant_candidates")
+    assert not hasattr(fsp, "_date_variant_url")

@@ -158,15 +158,15 @@ class TestTrafilaturaFallbacks:
         }
 
     @pytest.mark.asyncio
-    async def test_trafilatura_short_content_falls_back_to_tavily(self, monkeypatch):
-        """#4: текст ≤150 → фолбек Tavily (порог в общем цикле extract())."""
+    async def test_trafilatura_short_content_is_kept_without_fallback(self, monkeypatch):
+        """Non-empty short document reaches semantic assessment as-is."""
         handler = _json_handler({"results": [{"raw_content": TAVILY_TEXT}]})
         extractor, requests, _, _ = _make_extractor(
             handler, monkeypatch, trafilatura_result="коротко"
         )
         result = await extractor.extract(TARGET, 4000)
-        assert result == TAVILY_TEXT
-        assert [url for url, _, _ in requests] == [TARGET, TAVILY_EXTRACT_URL]
+        assert result == "коротко"
+        assert [url for url, _, _ in requests] == [TARGET]
 
     @pytest.mark.asyncio
     async def test_trafilatura_http_403_falls_back_to_tavily(self, monkeypatch):
@@ -329,22 +329,18 @@ class TestAllLevelsFailed:
         assert len(requests) == 3
 
     @pytest.mark.asyncio
-    @pytest.mark.parametrize("length,expected_provider", [(150, "tavily"), (151, None)])
-    async def test_threshold_150_fail_151_success(
-        self, monkeypatch, length, expected_provider
+    @pytest.mark.parametrize("length", [150, 151])
+    async def test_any_nonempty_length_kept_without_fallback(
+        self, monkeypatch, length
     ):
-        """#11: ровно 150 → фейл уровня → Tavily; 151 → успех trafilatura."""
+        """No length threshold rejects a non-empty document."""
         handler = _json_handler({"results": [{"raw_content": TAVILY_TEXT}]})
         extractor, requests, _, _ = _make_extractor(
             handler, monkeypatch, trafilatura_result="x" * length
         )
         result = await extractor.extract(TARGET, 4000)
-        if length == 150:
-            assert result == TAVILY_TEXT
-            assert [url for url, _, _ in requests] == [TARGET, TAVILY_EXTRACT_URL]
-        else:
-            assert result == "x" * 151
-            assert len(requests) == 1
+        assert result == "x" * length
+        assert len(requests) == 1
 
 
 class TestEmptyKeys:

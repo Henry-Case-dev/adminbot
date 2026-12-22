@@ -2913,12 +2913,11 @@ def _independent_support_chain_count(evidence) -> int:
             continue
         if not bool(getattr(ev, "independent", True)):
             continue
+        # Independence is counted only from model-declared origin groups;
+        # different URLs or missing provenance markup do not establish it.
         group = str(getattr(ev, "independence_group", "") or "").strip()
-        key = (group
-               or str(getattr(ev, "url", "") or "").strip()
-               or str(getattr(ev, "evidence_id", "") or "").strip())
-        if key:
-            chains.add(key)
+        if group:
+            chains.add(group)
     return len(chains)
 
 
@@ -2944,7 +2943,26 @@ def _claim_independence_requirement(claim) -> int | None:
         if isinstance(val, (int, float)) and not isinstance(val, bool) \
                 and int(val) > 0:
             return int(val)
-    return 2
+    # No concrete number asserted by the model -> no imposed threshold.
+    return None
+
+
+def _basis_marked(uncertainty) -> bool:
+    """Explicit formal basis marker (non-empty value, not key presence alone)."""
+    if not isinstance(uncertainty, dict):
+        return False
+    for key, value in uncertainty.items():
+        if not str(key).startswith("basis"):
+            continue
+        if isinstance(value, str) and any(
+                ch.isalnum() for ch in value.strip()):
+            return True
+        if isinstance(value, (dict, list, tuple)) and value:
+            return True
+        if isinstance(value, (int, float)) and not isinstance(value, bool) \
+                and value:
+            return True
+    return False
 
 
 def merge_claim_coverage(verdict: tf.TemporalVerdict, coverage, evidence
@@ -2972,12 +2990,7 @@ def merge_claim_coverage(verdict: tf.TemporalVerdict, coverage, evidence
     if not cov_list:
         return verdict
     uncertainty = dict(verdict.uncertainty or {})
-    basis_marked = any(str(k).startswith("basis")
-                       for k in uncertainty)
-    model_has_caveat = bool(
-        str(uncertainty.get("summary") or "").strip()
-        or str(getattr(verdict, "inference_gap", "") or "").strip()
-        or str(getattr(verdict, "counterpoint", "") or "").strip())
+    basis_marked = _basis_marked(uncertainty)
     model_factual = str(verdict.factual_verdict or "")
     model_parts = [dict(p) for p in (verdict.parts or ())
                    if isinstance(p, dict)]
@@ -3037,44 +3050,57 @@ def merge_claim_coverage(verdict: tf.TemporalVerdict, coverage, evidence
             elif validator_verdict in ("supported", "refuted", "mixed") \
                     and coverage_verdict in ("supported", "refuted", "mixed") \
                     and bound:
-                part_verdict = validator_verdict
+                if {validator_verdict, coverage_verdict} == {
+                        "supported", "refuted"}:
+                    part_verdict = "insufficient_evidence"
+                else:
+                    part_verdict = validator_verdict
         _model_part_verdict = str(base.get("factual_verdict") or "")
         model_preserved = False
-        # Preserve the model's cautious/contrary part verdict when the model
-        # explicitly supplied a caveat (or bound its own evidence refs) and
-        # coverage would escalate it to a definite conclusion. The model owns
-        # meaning; coverage supplies evidence/status metadata and must not turn
-        # a cautious refuted/mixed/insufficient part into false supported (or
-        # insufficient into refuted).
+        conflict_gap = ""
+        # Resolve per claim from structural coverage + bound evidence +
+        # per-claim validator correction only. Free-text caveats/notes never
+        # change the verdict; cautious conclusions are never auto-upgraded and
+        # confirmation is not replaced by refutation because a field was filled.
         model_has_bound_inputs = bool(
             base.get("evidence_refs") or base.get("evidence_quotes"))
-        if (model_has_caveat or model_has_bound_inputs) and not validator_verdict \
-                and not (preserve_analytical and has_contrary_coverage):
-            if coverage_verdict == "supported" and _model_part_verdict in (
-                    "refuted", "mixed", "insufficient_evidence"):
-                part_verdict = _model_part_verdict
-                model_preserved = part_verdict != coverage_verdict
-            elif coverage_verdict == "refuted" and _model_part_verdict in (
-                    "mixed", "insufficient_evidence"):
-                part_verdict = _model_part_verdict
-                model_preserved = part_verdict != coverage_verdict
-            elif ((model_has_caveat or model_has_bound_inputs)
-                  and coverage_verdict == "mixed"
-                  and _model_part_verdict == "insufficient_evidence"):
-                # Conflicting server evidence must not strengthen a cautious
-                # model refusal into a mixed conclusion.
-                part_verdict = "insufficient_evidence"
-                model_preserved = True
-            elif ((model_has_caveat
-                   or (model_has_bound_inputs
-                       and _coverage_has_direct_support(cov)))
-                  and coverage_verdict == "insufficient_evidence"
-                  and _model_part_verdict == "mixed"):
-                # Partial coverage must not erase a bound/caveated model
-                # two-sided mixed finding into bare insufficiency. Indirect/
-                # qualifies-only evidence still follows FC-04.7 downgrade.
-                part_verdict = "mixed"
-                model_preserved = True
+        if (not validator_verdict and _model_part_verdict in (
+                "supported", "refuted", "mixed", "insufficient_evidence")
+                and not (preserve_analytical and has_contrary_coverage)):
+            if coverage_verdict == "supported":
+                if _model_part_verdict == "insufficient_evidence":
+                    part_verdict = "insufficient_evidence"
+                    model_preserved = True
+                elif _model_part_verdict == "mixed":
+                    part_verdict = "mixed"
+                    model_preserved = True
+                elif _model_part_verdict == "refuted":
+                    # Confirmation vs contrary analyst conclusion: unresolved
+                    # conflict limits the disputed claim, never turns support
+                    # into refutation via a filled caveat/evidence field.
+                    part_verdict = "insufficient_evidence"
+                    model_preserved = True
+                    conflict_gap = ("подтверждение и опровержение расходятся — "
+                                    "вывод по тезису ограничен")
+            elif coverage_verdict == "refuted":
+                if _model_part_verdict == "insufficient_evidence":
+                    part_verdict = "insufficient_evidence"
+                    model_preserved = True
+                elif _model_part_verdict == "mixed":
+                    part_verdict = "mixed"
+                    model_preserved = True
+            elif coverage_verdict == "mixed":
+                if _model_part_verdict == "insufficient_evidence":
+                    part_verdict = "insufficient_evidence"
+                    model_preserved = True
+            elif coverage_verdict == "insufficient_evidence":
+                if (_model_part_verdict == "mixed"
+                        and model_has_bound_inputs
+                        and _coverage_has_direct_support(cov)):
+                    # Partial coverage must not erase a bound structural mixed
+                    # finding; indirect/qualifies-only still follows FC-04.7.
+                    part_verdict = "mixed"
+                    model_preserved = True
         # A positive part without any bound/current-run evidence cannot be
         # published (e.g. validator/model manufactured confirmation over
         # failed assessments). Keep honest insufficient with its gap.
@@ -3098,7 +3124,6 @@ def merge_claim_coverage(verdict: tf.TemporalVerdict, coverage, evidence
                 independence_gap = (
                     f"недостаточно независимых подтверждений: "
                     f"{independence_count} из {independence_required}")
-        validator_suppressed = False
         _positive_override_conflict = (
             _model_part_verdict in ("supported", "mixed")
             and not no_server_evidence
@@ -3219,23 +3244,22 @@ def merge_claim_coverage(verdict: tf.TemporalVerdict, coverage, evidence
         }
         explanation = str(
             base.get("note") or base.get("gap_note") or "").strip()
-        if not explanation and model_preserved and \
-                part_verdict != "supported":
-            explanation = str(uncertainty.get("summary") or "").strip()
-        if independence_forced:
+        if conflict_gap:
+            explanation = " ".join(
+                x for x in (explanation, conflict_gap)
+                if str(x or "").strip())
+        if independence_forced and independence_gap.strip() not in explanation:
             explanation = " ".join(
                 x for x in (explanation, independence_gap)
                 if str(x or "").strip())
         if part_verdict in ("supported", "refuted"):
-            part["gap_note"] = (
-                explanation if (validator_suppressed or model_preserved)
-                else "")
+            part["gap_note"] = explanation if model_preserved else ""
         else:
+            gap_text = gap if gap.strip() not in explanation else ""
             part["gap_note"] = (
                 " ".join(
-                    x for x in (explanation, gap) if str(x or "").strip())
-                if (validator_suppressed or model_preserved
-                    or independence_forced) else gap)
+                    x for x in (explanation, gap_text) if str(x or "").strip())
+                if (model_preserved or independence_forced) else gap)
         if claim_unresolved:
             part["gap_note"] = (
                 "тип утверждения не установлен (атрибуция не подтверждена "
@@ -5971,8 +5995,6 @@ class FactCheckService:
                     eids = [str(e) for e in (seg.get("evidence_ids") or ())
                             if str(e) in allowed_ev_ids]
                     raw_non_factual = seg.get("non_factual") is True
-                    punctuation_only = not re.search(
-                        r"[0-9A-Za-zА-Яа-яЁё]", seg_text)
                     if raw_non_factual and (cids or eids):
                         foreign.append({"span": seg_text,
                                         "kind": "attribution",
@@ -5980,8 +6002,10 @@ class FactCheckService:
                                                    "cannot carry claim_ids "
                                                    "or evidence_ids"),
                                         "claim_id": cids[0] if cids else None})
-                    non_factual = bool(not cids and not eids
-                                       and (raw_non_factual or punctuation_only))
+                    non_factual = bool(
+                        not cids and not eids and (
+                            raw_non_factual
+                            or _sem.is_formatting_separator(seg_text)))
                     if len(cids) != len(seg.get("claim_ids") or ()) or \
                             len(eids) != len(seg.get("evidence_ids") or ()):
                         foreign.append({"span": seg_text,

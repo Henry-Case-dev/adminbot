@@ -387,17 +387,23 @@ def _assessor_for(assessment_fn=None, doc_meta_fn=None):
                     if assessment_fn is not None:
                         res = assessment_fn(cl, doc, part)
                     if res is None:
-                        res = {"relation": "support", "rationale": "",
+                        res = {"relation": "support",
+                               "rationale": "основание модели",
                                "quote": str(part.get("text") or "")}
                     if isinstance(res, str):
                         res = {"relation": res,
+                               "rationale": "основание модели",
                                "quote": str(part.get("text") or "")}
+                    rationale = str(res.get("rationale") or "").strip()
+                    if not rationale and res.get("relation", "support") in (
+                            "support", "refute", "partial"):
+                        rationale = "основание модели"
                     rows.append({
                         "claim_id": cl.claim_id,
                         "doc_id": doc.doc_id,
                         "part_id": res.get("part_id", part["part_id"]),
                         "relation": res.get("relation", "support"),
-                        "rationale": res.get("rationale", ""),
+                        "rationale": rationale,
                         "quote": res.get("quote", ""),
                         "origin_chain": res.get("origin_chain", ""),
                     })
