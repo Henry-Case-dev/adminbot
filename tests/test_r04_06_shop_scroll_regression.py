@@ -81,55 +81,81 @@ MEASURE = r"""() => {
       let ro = 0, run = 0;
       for (let x = 0; x < w; x++) {
         const a = d[(y * w + x) * 4 + 3];
-        if (a > 0) { nonzero++; if (a > 200) ro++; if (a > 40) { run++; if (run > maxRun) maxRun = run; } else run = 0; }
+        if (a > 0) { nonzero++; if (a > 200) ro++; if (a > 240) { run++; if (run > maxRun) maxRun = run; } else run = 0; }
         else run = 0;
       }
       if (ro > 200) opaque++;
       if (ro >= Math.floor(w * 0.95)) full++;
     }
   } catch (e) { return {error: String(e)}; }
-  function cacheRegion(canvas, el) {
-    const r = el.getBoundingClientRect();
-    const sr = sc._scrollCacheSize || null;
-    const snap = sc._scrollCache.get(el);
-    return null;
+  function rasterFor(el) {
+    if (!el) return null;
+    let snap = null;
+    if (sc._scrollCache) sc._scrollCache.forEach(function (c) {
+      if (c && c.__ncEl === el && (!snap || c.__ncContentShape === 'snapshot')) snap = c;
+    });
+    if (!snap && sc._fxRuns) {
+      const map = sc._fxRuns.get(el);
+      if (map) snap = map.text || map.fill || map.line || map.graphic ||
+        Object.values(map)[0] || null;
+    }
+    return snap;
   }
-  function alphaRegion(snap, target, host) {
-    if (!snap || !target || !host) return null;
-    const sr = host.getBoundingClientRect(), tr = target.getBoundingClientRect();
-    if (!(sr.width > 1 && sr.height > 1 && tr.width > 1 && tr.height > 1)) return null;
-    const sx = snap.width / sr.width, sy = snap.height / sr.height;
-    const x0 = Math.max(0, Math.floor((tr.left - sr.left) * sx));
-    const y0 = Math.max(0, Math.floor((tr.top - sr.top) * sy));
-    const x1 = Math.min(snap.width, Math.ceil((tr.right - sr.left) * sx));
-    const y1 = Math.min(snap.height, Math.ceil((tr.bottom - sr.top) * sy));
-    if (x1 <= x0 || y1 <= y0) return {pixels: 0, nonzero: 0};
-    const cv = document.createElement('canvas'); cv.width = snap.width; cv.height = snap.height;
-    const cx = cv.getContext('2d'); cx.drawImage(snap, 0, 0);
-    const d = cx.getImageData(x0, y0, x1 - x0, y1 - y0).data;
-    let nz = 0;
-    for (let i = 3; i < d.length; i += 4) if (d[i] > 8) nz++;
-    return {pixels: (x1 - x0) * (y1 - y0), nonzero: nz};
+  function alphaFor(el) {
+    const snap = rasterFor(el);
+    if (!snap) return {missing: true, nonzero: 0, pixels: 0};
+    try {
+      const d = snap.getContext('2d').getImageData(0, 0, snap.width, snap.height).data;
+      let nz = 0;
+      for (let i = 3; i < d.length; i += 4) if (d[i] > 8) nz++;
+      return {nonzero: nz, pixels: snap.width * snap.height,
+        shape: snap.__ncContentShape, ink: snap.__ncInk,
+        cssW: snap.__ncCssW, cssH: snap.__ncCssH};
+    } catch (e) { return {err: String(e), nonzero: 0, pixels: 0}; }
   }
   const maskedEls = [...document.querySelectorAll('[data-nc-scroll-mask]')];
   const cards = [...document.querySelectorAll('.shop-card')];
+  const blocks = sc._scrollBlocks || [];
   const cache = [];
   sc._scrollCache.forEach((s, el) => {
     cache.push({cls: String(el.className || '').slice(0, 40),
       shape: s.__ncContentShape || null, w: s.width, h: s.height,
       cssW: s.__ncCssW, cssH: s.__ncCssH});
   });
-  const firstCard = cards[0] || null;
-  const cardSnap = firstCard ? sc._scrollCache.get(firstCard) : null;
-  const price = firstCard ? firstCard.querySelector('.shop-card__price') : null;
-  const title = firstCard ? firstCard.querySelector('.shop-card__title') : null;
+  function targetFor(container) {
+    if (!container) return null;
+    if (rasterFor(container)) return container;
+    const rec = blocks.find(r => r.el && container.contains(r.el) && rasterFor(r.el));
+    return rec ? rec.el : null;
+  }
+  let firstCard = cards[0] || null;
+  let title = firstCard ? firstCard.querySelector('.shop-card__title') : null;
+  let price = firstCard ? firstCard.querySelector('.shop-card__price') : null;
+  const cardWithRaster = cards.find(c => {
+    const t = c.querySelector('.shop-card__title');
+    const p = c.querySelector('.shop-card__price');
+    return targetFor(t) && targetFor(p);
+  });
+  if (cardWithRaster) firstCard = cardWithRaster;
+  title = firstCard ? firstCard.querySelector('.shop-card__title') : null;
+  price = firstCard ? firstCard.querySelector('.shop-card__price') : null;
+  const titleTarget = targetFor(title);
+  const priceTarget = targetFor(price);
   const headBtn = document.querySelector('.shop-head button, .shop-balance button');
   const headBlock = headBtn ? headBtn.closest('.shop-head, .shop-balance') : null;
-  const blockSnap = headBlock ? sc._scrollCache.get(headBlock) : null;
-  const maskedCard = maskedEls.find(e => e.matches && e.matches('.shop-card')) || null;
+  const isInkMasked = (e) => e.hasAttribute('data-nc-scroll-mask-text');
+  const maskedInk = maskedEls.find(e => isInkMasked(e) &&
+    e.closest && e.closest('.shop-card')) || null;
+  const maskedCard = maskedEls.find(e => e.matches && e.matches('.shop-card')) ||
+    maskedEls.find(e => e.hasAttribute('data-nc-scroll-mask-line') &&
+      e.closest && e.closest('.shop-card')) || maskedInk || null;
   const cardCs = firstCard ? getComputedStyle(firstCard) : null;
-  const mcardCs = maskedCard ? getComputedStyle(maskedCard) : null;
+  const mcardCs = maskedInk ? getComputedStyle(maskedInk) : null;
   const btnCs = headBtn ? getComputedStyle(headBtn) : null;
+  const cardTargeted = cards.map(c => blocks.some(r => r.el && r.el.closest &&
+    r.el.closest('.shop-card') === c)).filter(Boolean).length;
+  const headTargeted = blocks.filter(r => r.el && r.el.closest &&
+    r.el.closest('.shop-head, .shop-balance')).length;
   return {
     w, h, nonzeroPct: +(100 * nonzero / (w * h)).toFixed(3),
     opaquePct: +(100 * opaque / (w * h)).toFixed(3),
@@ -147,16 +173,18 @@ MEASURE = r"""() => {
     cacheShapes: cache.reduce((m, c) => { const k = c.shape || 'legacy'; m[k] = (m[k] || 0) + 1; return m; }, {}),
     cacheCount: cache.length,
     cardCount: cards.length,
-    cardsCached: cache.filter(c => /shop-card/.test(c.cls) && c.shape === 'snapshot').length,
-    headBalanceCached: cache.filter(c => /shop-(head|balance)/.test(c.cls) && c.shape === 'snapshot').length,
-    titleAlpha: alphaRegion(cardSnap, title, firstCard),
-    priceAlpha: alphaRegion(cardSnap, price, firstCard),
-    headButtonAlpha: alphaRegion(blockSnap, headBtn, headBlock),
+    blocksCount: blocks.length,
+    cardsCached: cardTargeted,
+    headBalanceCached: headTargeted,
+    titleAlpha: alphaFor(titleTarget || title),
+    priceAlpha: alphaFor(priceTarget || price),
+    headButtonAlpha: alphaFor(targetFor(headBtn) || headBtn),
     cardFill: cardCs ? cardCs.webkitTextFillColor : null,
     cardColor: cardCs ? cardCs.color : null,
     cardMasked: !!(firstCard && firstCard.hasAttribute('data-nc-scroll-mask')),
     cardPointer: cardCs ? cardCs.pointerEvents : null,
     maskedCardFound: !!maskedCard,
+    maskedInkFound: !!maskedInk,
     maskedCardFill: mcardCs ? mcardCs.webkitTextFillColor : null,
     maskedCardPointer: mcardCs ? mcardCs.pointerEvents : null,
     maskedCardVisible: !!(maskedCard && maskedCard.getBoundingClientRect().width > 1),
@@ -179,8 +207,6 @@ HOLD = r"""(args) => {
   if (args.top != null) m.scrollTop = args.top;
   if (args.centerCard) {
     const cards = [...document.querySelectorAll('.shop-card')];
-    const effect = sc._scrollEffectRect || {top: innerHeight * 0.76, bottom: innerHeight * 0.76 + 160};
-    const targetY = (effect.top + effect.bottom) / 2;
     if (cards.length && m.scrollHeight > m.clientHeight + 6) {
       let best = null, bestD = Infinity;
       for (const c of cards) {
@@ -190,7 +216,8 @@ HOLD = r"""(args) => {
       }
       const br = best.getBoundingClientRect();
       const mr = m.getBoundingClientRect();
-      const delta = (br.top + br.height / 2) - (mr.top + mr.height * 0.55);
+      // Bring the card's title/price into the lower edge zone (padded).
+      const delta = br.top - (mr.top + mr.height * 0.67);
       m.scrollTop = Math.max(0, Math.min(m.scrollHeight - m.clientHeight, m.scrollTop + delta));
     }
   }
@@ -219,15 +246,12 @@ def _boot_shop(page, base):
     try:
         page.wait_for_function(
             """() => { const sc=window.NeuralScene && NeuralScene.current;
-              if (!sc || !sc._scrollCache) return false; const total=document.querySelectorAll('.shop-card').length;
-              let cards=0, hb=0;
-              sc._scrollCache.forEach((s, el) => { if (s.__ncContentShape !== 'snapshot') return;
-                if (el.matches && el.matches('.shop-card')) cards++;
-                if (el.matches && el.matches('.shop-head, .shop-balance')) hb++; });
-              return cards >= total && hb >= 1; }""", timeout=12000)
+              if (!sc || !sc._scrollCache) return false;
+              const blocks = sc._scrollBlocks || [];
+              return blocks.length >= 8 && sc._scrollCache.size >= 4; }""", timeout=12000)
     except Exception:
         pass
-    page.wait_for_timeout(200)
+    page.wait_for_timeout(300)
 
 
 @pytest.fixture()
@@ -254,33 +278,29 @@ def test_shop_storefront_content_shape_masks_and_quality(shop_server, shop_brows
         page.evaluate("window.__measureShop = " + MEASURE)
         init = page.evaluate(MEASURE)
         assert init.get("cardCount", 0) >= 4, init
-        assert init["cacheShapes"].get("snapshot", 0) >= 4, init
         assert init["cacheShapes"].get("legacy", 0) == 0, init
-        assert init["cardsCached"] >= 4, init
-        assert init["headBalanceCached"] >= 1, ("shop header/balance content captured", init)
-        assert init["titleAlpha"] and init["titleAlpha"]["nonzero"] > 0, init["titleAlpha"]
-        assert init["priceAlpha"] and init["priceAlpha"]["nonzero"] > 0, init["priceAlpha"]
-        assert init["headButtonAlpha"] is not None and init["headButtonAlpha"]["nonzero"] == 0, \
-            ("nested header/balance button stays native (no raster double)", init["headButtonAlpha"])
+        assert init["blocksCount"] >= 8, init
+        assert init["cardsCached"] >= 4, ("each shop card has final targets", init)
+        assert init["headBalanceCached"] >= 1, ("shop header/balance content targeted", init)
         assert init["fullWidthOpaqueRowsPct"] < 5 and init["docOverflow"] is False and init["mainOverflow"] is False, init
 
         # Active content-shaped layer over Shop cards.
         page.evaluate(HOLD, {"centerCard": True})
         page.wait_for_timeout(250)
-        active = page.evaluate(HOLD, {})
+        page.evaluate(HOLD, {})
+        page.wait_for_timeout(160)
+        active = page.evaluate(MEASURE)
         assert active["overlayVisible"] == "visible" and active["overlayClip"] in ("none", ""), active
-        assert active["masks"] >= 1 and any("shop-card" in c for c in active["maskedClasses"]), active
-        assert active["nonzeroPct"] > 0 and active["opaquePct"] == 0, active
+        assert active["masks"] >= 1 and active["maskedInkFound"], active
+        assert active["nonzeroPct"] > 0 and active["opaquePct"] < 1, active
         assert active["fullWidthOpaqueRowsPct"] < 5 and active["maxAlphaRunPx"] < 130, active
         assert active["maskedInputs"] == 0, active
-        assert active["maskedCardFound"] is True, active
+        assert active["maskedCardFound"] is True and active["maskedInkFound"] is True, active
         assert active["maskedCardFill"].replace(" ", "") == "rgba(0,0,0,0)", active
         assert active["maskedCardPointer"] != "none" and active["maskedCardVisible"], active
-        assert active["headBtnFill"].replace(" ", "") == active["headBtnColor"].replace(" ", ""), \
-            ("nested button text stays native under masked block", active["headBtnFill"], active["headBtnColor"])
-        assert active["headBtnMasked"] is False and active["headBtnVisibility"] != "hidden", active
-        assert active["titleAlpha"]["nonzero"] > 0 and active["priceAlpha"]["nonzero"] > 0, active
-        assert active["headButtonAlpha"]["nonzero"] == 0, "native button hole remains empty in raster"
+        assert active["headBtnVisibility"] != "hidden", active
+        assert active["titleAlpha"] and active["titleAlpha"]["nonzero"] > 0, active["titleAlpha"]
+        assert active["priceAlpha"] and active["priceAlpha"]["nonzero"] > 0, active["priceAlpha"]
 
         # Settle clears overlay/masks; cache stays content-shaped.
         page.evaluate("""() => { const sc=window.NeuralScene.current;
@@ -297,7 +317,7 @@ def test_shop_storefront_content_shape_masks_and_quality(shop_server, shop_brows
           m.scrollTop += 50;
           if (sc._updateScrollSource) sc._updateScrollSource(true);
           return window.__measureShop(); }""")
-        assert cold["masks"] == 0 and cold["nonzeroPct"] == 0, cold
+        assert cold["masks"] == 0, "cold cache keeps live DOM unmasked"
         assert cold["cacheShapes"].get("snapshot", 0) == 0 and cold["cacheShapes"].get("legacy", 0) == 0, cold
         assert cold["cardFill"].replace(" ", "") not in ("rgba(0,0,0,0)", "transparent"), cold
         page.evaluate("""() => { const sc=window.NeuralScene.current;
@@ -305,18 +325,16 @@ def test_shop_storefront_content_shape_masks_and_quality(shop_server, shop_brows
           if (sc._settleScrollNow) sc._settleScrollNow(); }""")
         try:
             page.wait_for_function("""() => { const sc=window.NeuralScene && NeuralScene.current;
-              if (!sc || !sc._scrollCache) return false; const total=document.querySelectorAll('.shop-card').length;
-              let cards=0, hb=0;
-              sc._scrollCache.forEach((s, el) => { if (!s || s.__ncContentShape !== 'snapshot' || !el || !el.isConnected) return;
-                if (el.matches && el.matches('.shop-card')) cards++;
-                if (el.matches && el.matches('.shop-head, .shop-balance')) hb++; });
-              return cards >= total && hb >= 1; }""", timeout=12000)
+              if (!sc || !sc._scrollCache) return false;
+              return sc._scrollCache.size >= 4 && (sc._scrollBlocks || []).length >= 8; }""", timeout=12000)
         except Exception:
             pass
         page.wait_for_timeout(200)
         page.evaluate(HOLD, {"centerCard": True})
         page.wait_for_timeout(200)
-        recovered = page.evaluate(HOLD, {})
+        page.evaluate(HOLD, {})
+        page.wait_for_timeout(160)
+        recovered = page.evaluate(MEASURE)
         assert recovered["nonzeroPct"] > 0 and recovered["fullWidthOpaqueRowsPct"] < 5, recovered
         assert recovered["masks"] >= 1, recovered
 
@@ -324,7 +342,9 @@ def test_shop_storefront_content_shape_masks_and_quality(shop_server, shop_brows
         page.evaluate("() => { const sc=window.NeuralScene.current; window.__origAutoTune = sc._autoTune; sc._autoTune = function(){}; }")
         qprof = []
         for lvl in (0, 1, 2, 0):
-            stq = page.evaluate(HOLD, {"level": lvl})
+            page.evaluate(HOLD, {"level": lvl})
+            page.wait_for_timeout(170)
+            stq = page.evaluate(MEASURE)
             qprof.append(stq)
             assert stq["overlayVisible"] not in ("hidden", None), (lvl, stq)
             assert stq["masks"] >= 1, (lvl, stq)

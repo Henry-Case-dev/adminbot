@@ -3792,31 +3792,54 @@ html[data-neural-ui] .app-shell[data-reduced="1"] .nc-vhs-output { display: none
 html[data-neural-ui] .app-shell > .main-header { z-index: 45; }
 html[data-neural-ui] .app-shell > .nc-statusbar { z-index: 45; }
 html[data-neural-ui] .nc-scroll-overlay { z-index: 31 !important; }
-/* R04-01 Particle Scroll: only the glyph fill of blocks represented by the
-   content-shaped raster layer is suppressed while that layer is visible.
-   Backgrounds, card glass, borders, rounded corners, media, inputs/secrets,
-   live canvases, ASCII widgets and dialogs stay native and continuous. */
-html[data-neural-ui] [data-nc-scroll-mask] {
+/* R05B Particle Scroll: split masks per reproduced layer. A node can own
+   text, contour, fill and graphic layers independently; only the layer whose
+   pixels were actually drawn after clipping/holes is hidden in DOM. Focus
+   outlines, selection, hit areas, ARIA, cursor, private fields and native
+   backgrounds without a reproduced layer stay intact. */
+html[data-neural-ui] body [data-nc-scroll-mask-text="1"][data-nc-scroll-mask][data-nc-scroll-mask-text="1"],
+html[data-neural-ui] body [data-nc-scroll-mask-text="all"][data-nc-scroll-mask][data-nc-scroll-mask-text="all"] {
   -webkit-text-fill-color: transparent !important;
   text-decoration-color: transparent !important;
   text-shadow: none !important;
+  transition: none !important;
 }
-html[data-neural-ui] [data-nc-scroll-mask] :is(
-  input, textarea, select, option, [contenteditable="true"],
-  [data-secret], [data-sensitive], .secret-field, .secret-field__input,
-  .shop-price, [data-price], .price, [data-status-logs], .status-logs,
-  .log-panel, .log-row, [role="alert"], .nc-problem, [data-status-error],
-  .field-error, .cui-ps-popup, .cui-ps-canvas, .cui-ps-stage, .cui-ps-host,
-  .palette-root, .modal-backdrop, [role="dialog"], canvas, .app-drawer,
-  .shop-modal, .model-task-drawer, .speech-fullscreen, .prompt-body,
-  .prompt-editor, .kv-editor, .shop-checkout, .payment, .speech-editor,
-  .nc-ascii, .nc-ascii-recipe, .nc-ascii-spinner, neural-ascii,
-  button:not([data-nc-scroll-mask]), a[href]:not([data-nc-scroll-mask]),
-  button:not([data-nc-scroll-mask]) *, a[href]:not([data-nc-scroll-mask]) *
-) {
+html[data-neural-ui] body [data-nc-scroll-mask-text="1"][data-nc-scroll-mask][data-nc-scroll-mask-text="1"] *:not([data-nc-scroll-mask-text]) {
   -webkit-text-fill-color: currentColor !important;
   text-decoration-color: currentColor !important;
   text-shadow: initial !important;
+}
+html[data-neural-ui] body [data-nc-scroll-mask-line="1"][data-nc-scroll-mask][data-nc-scroll-mask-line="1"] {
+  border-color: transparent !important;
+  transition: none !important;
+}
+html[data-neural-ui] body [data-nc-scroll-mask-fill="1"][data-nc-scroll-mask][data-nc-scroll-mask-fill="1"] {
+  background: transparent !important;
+  background-color: transparent !important;
+  background-image: none !important;
+  box-shadow: none !important;
+  transition: none !important;
+}
+html[data-neural-ui] body [data-nc-scroll-mask-fill="1"][data-nc-scroll-mask][data-nc-scroll-mask-fill="1"]::before,
+html[data-neural-ui] body [data-nc-scroll-mask-fill="1"][data-nc-scroll-mask][data-nc-scroll-mask-fill="1"]::after {
+  background: transparent !important;
+  background-color: transparent !important;
+  background-image: none !important;
+  box-shadow: none !important;
+  border-color: transparent !important;
+}
+html[data-neural-ui] body [data-nc-scroll-mask-graphic="1"][data-nc-scroll-mask][data-nc-scroll-mask-graphic="1"] {
+  opacity: 0 !important;
+  transition: none !important;
+}
+html[data-neural-ui] svg [data-nc-scroll-mask-fill="1"][data-nc-scroll-mask] {
+  fill: transparent !important;
+}
+html[data-neural-ui] svg [data-nc-scroll-mask-line="1"][data-nc-scroll-mask] {
+  stroke: transparent !important;
+}
+html[data-neural-ui] body [data-nc-scroll-mask-idle][data-nc-scroll-mask-idle] {
+  transition: none !important;
 }
 html[data-neural-ui] .nc-decrypt-overlay { z-index: 32 !important; }
 html[data-neural-ui] .nc-decrypt-overlay.nc-decrypt-overlay--top { z-index: 20000 !important; }

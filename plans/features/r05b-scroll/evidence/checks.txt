@@ -1,0 +1,41 @@
+product commit: c27cfa4f28e1a203903ee2ebf68ad56466095c45
+base: 5d97fe2082bb327985b518dfdc71a491b6fec9f8
+branch: feature/r05b-scroll
+bundle: 486b79ba0b5f9bafbe3198c5d58a66313e671101da49ba5de43d43007c4c4d9c
+
+node tests/js/r05b_scroll_test.js                          PASS: R05B-SCROLL-OK
+node tests/js/r05_fx_effects_test.js                       PASS: R05-FX-EFFECTS-OK
+node tests/js/r05_ux_screens_test.js                       PASS: R05-UX-SCREENS-OK
+node tests/js/r05_route_ui_test.js                         PASS: R05-ROUTE-UI-OK
+node tests/js/r05_perf_entry_test.js                       PASS: R05-PERF-ENTRY-OK
+node tests/js/admin_ui_r2_corrective_test.js               PASS: ADMIN-UI-R2-CORRECTIVE-OK
+node tests/js/admin_ui_r2_corrective_03_test.js            PASS: ADMIN-UI-R2-CORRECTIVE-03-OK
+node tests/js/admin_ui_r2_corrective_04_test.js            PASS: ADMIN-UI-R2-CORRECTIVE-04-OK
+node tests/js/admin_ui_r2_effect_fidelity_test.js          PASS: ADMIN-UI-R2-EFFECT-FIDELITY-OK
+node tests/js/admin_ui_r2_round2_regressions_test.js       PASS: ADMIN-UI-R2-ROUND2-REGRESSIONS-OK
+node tests/js/admin_ui_r2_corrective_04_r0403_test.js      PASS: ADMIN-UI-R2-CORRECTIVE-04-R0403-OK
+
+--- pytest python contract ---
+/scratch/r05-venv312/bin/pytest -q tests/test_r05b_scroll_contract.py
+4 passed
+
+--- pytest playwright (R04-01 + R04-06 shop + R05B addendum S1-S5/real routes) ---
+PLAYWRIGHT_BROWSERS_PATH=/tmp/opencode/pw-browsers /scratch/r05-venv312/bin/pytest -q \
+  tests/test_r04_01_scroll_regression.py \
+  tests/test_r04_06_shop_scroll_regression.py \
+  tests/test_r05b_scroll_addendum.py
+12 passed
+
+--- S6 mutation self-check ---
+PLAYWRIGHT_BROWSERS_PATH=/tmp/opencode/pw-browsers /scratch/r05-venv312/bin/python \
+  plans/features/r05b-scroll/evidence/scripts/check_scroll_mutations.py \
+  --json-out plans/features/r05b-scroll/evidence/mutations.json
+PASS: product_s2=true product_s1=true no_graphics_fails_s2=true stale_frame_fails_s1=true
+R05B-SCROLL-MUTATIONS-OK
+
+--- syntax / whitespace ---
+python -m py_compile tests/test_r05b_scroll_addendum.py tests/test_r05b_scroll_contract.py \
+  plans/features/r05b-scroll/evidence/scripts/check_scroll_mutations.py  PASS
+node --check web/static/neural/neural-scene.js                              PASS
+node --check web/static/neural/neural-vendor.js                             PASS
+git diff --check                                                           PASS

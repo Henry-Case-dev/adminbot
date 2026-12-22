@@ -175,16 +175,15 @@ void main () {
     // zero at both source-matched boundaries) and breaks up per document
     // cell/content shape; assembled coverage cross-fades smoothly with the
     // particle pass instead of snapping on a straight line.
-    vec2 c2 = floor(vec2(px.x, px.y) / uDensity) + vec2(0.0, uWinStart);
-    float d2 = hash(c2) * uStagger;
-    int row2 = int(clamp(c2.y - uWinStart, 0.0, uRowCount - 1.0));
-    float p2 = texelFetch(uRowTex, ivec2(row2, 0), 0).r;
+    vec2 c2 = cell;
+    float d2 = d;
+    float p2 = p;
     float rawP = 4.0 * p2 * (1.0 - p2);
     float h5 = hash(c2 + vec2(11.3, 4.7));
     float rawCell = clamp(rawP * (1.0 + 0.5 * h5), 0.0, 1.0);
     float disp = clamp((rawCell - d2) / max(1.0 - d2, 1e-3), 0.0, 1.0);
     float tShape = 1.0 - disp;
-    float solid = smoothstep(0.86, 0.995, tShape);
+    float solid = mix(0.18, 1.0, smoothstep(0.86, 0.995, tShape));
     outColor = vec4(tex.rgb, tex.a * solid * inBounds);
   } else {
     float vis = step(0.9995, t) * inBounds;
@@ -241,7 +240,7 @@ void main () {
     float rawCell = clamp(rawP * (1.0 + 0.5 * h5), 0.0, 1.0);
     float disp = clamp((rawCell - d) / max(1.0 - d, 1e-3), 0.0, 1.0);
     t = 1.0 - disp;
-    solid = smoothstep(0.86, 0.995, t);
+    solid = mix(0.18, 1.0, smoothstep(0.86, 0.995, t));
   }
   float e = 1.0 - pow(1.0 - t, 3.0);
   float vis = (1.0 - step(0.9995, t))
@@ -434,6 +433,9 @@ void main () {
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
     let rowProgress = new Float32Array(0);
     let rowWindow = new Float32Array(0);
+    let rowWinProgress = new Float32Array(0);
+    let rowWinStart = 0;
+    let rowWinDensity = 0;
     let rowsAnimating = false;
     let rowsAssembled = false;
     let bg = [0, 0, 0];
@@ -459,17 +461,55 @@ void main () {
       }
       bg = [0, 0, 0];
     }
-    function syncCanvasSize() {
+    function fallbackPreparedFrame() {
+      const m = metrics();
+      const w = Math.max(1, output.clientWidth);
+      const h = Math.max(1, output.clientHeight);
       const dpr = getCanvasPixelRatio(output, gl);
-      const width = Math.max(1, Math.round(output.clientWidth * dpr));
-      const height = Math.max(1, Math.round(output.clientHeight * dpr));
+      return {
+        id: null,
+        top: m.scrollTop,
+        left: 0,
+        width: w,
+        height: h,
+        dpr,
+        surfaceWidth: w,
+        surfaceHeight: h,
+        surfaceDocTop: m.scrollTop,
+        scrollHeight: m.scrollHeight,
+        clientHeight: m.clientHeight,
+        scrollTop: m.scrollTop
+      };
+    }
+    function prepareFrame() {
+      let prepared = null;
+      if (typeof elements.beforeFrame === "function") {
+        try {
+          prepared = elements.beforeFrame() || null;
+        } catch {
+          prepared = null;
+        }
+      } else {
+        prepared = fallbackPreparedFrame();
+      }
+      if (!prepared) return null;
+      if (!isFinite(prepared.surfaceWidth) || prepared.surfaceWidth <= 0 || !isFinite(prepared.surfaceHeight) || prepared.surfaceHeight <= 0 || !isFinite(prepared.dpr) || prepared.dpr <= 0 || !isFinite(prepared.top)) {
+        return null;
+      }
+      return prepared;
+    }
+    function syncCanvasSize(prepared) {
+      const frame2 = prepared || fallbackPreparedFrame();
+      const dpr = Math.max(0.1, Number(frame2.dpr) || 1);
+      const width = Math.max(1, Math.round(frame2.surfaceWidth * dpr));
+      const height = Math.max(1, Math.round(frame2.surfaceHeight * dpr));
       if (output.width !== width || output.height !== height) {
         output.width = width;
         output.height = height;
       }
       contentMaxX = Math.min(
         1,
-        Math.max(0.05, Math.max(content.clientWidth, output.clientWidth) / Math.max(output.clientWidth, 1))
+        Math.max(0.05, Number(frame2.maxX) || 1)
       );
       if (nativeHtml) {
         const sourceWidth = Math.max(1, Math.round(source.clientWidth * dpr));
@@ -493,32 +533,46 @@ void main () {
     syncCanvasSize();
     syncBgColor();
     function uploadContent() {
-      if (!htmlInCanvas || !contentDirty) return;
-      contentDirty = false;
+      if (!htmlInCanvas || !contentDirty) return true;
+      if (!gl || gl.isContextLost()) return false;
       introReady = true;
       syncBgColor();
-      gl.bindTexture(gl.TEXTURE_2D, contentTexture);
-      gl.texImage2D(
-        gl.TEXTURE_2D,
-        0,
-        gl.RGBA,
-        gl.RGBA,
-        gl.UNSIGNED_BYTE,
-        source
-      );
-      gl.generateMipmap(gl.TEXTURE_2D);
+      try {
+        gl.bindTexture(gl.TEXTURE_2D, contentTexture);
+        gl.texImage2D(
+          gl.TEXTURE_2D,
+          0,
+          gl.RGBA,
+          gl.RGBA,
+          gl.UNSIGNED_BYTE,
+          source
+        );
+        gl.generateMipmap(gl.TEXTURE_2D);
+        contentDirty = false;
+        return true;
+      } catch {
+        contentDirty = true;
+        return false;
+      }
     }
-    function rowTargetFor(docRowY) {
+    function rowTargetFor(docRowY, prepared) {
       if (typeof elements.rowTarget === "function") {
         try {
-          return Math.min(Math.max(Number(elements.rowTarget(docRowY)) || 0, 0), 1);
+          return Math.min(
+            Math.max(Number(elements.rowTarget(docRowY, prepared)) || 0, 0),
+            1
+          );
         } catch {
           return 1;
         }
       }
       if (reducedMotion || !introDone) return 1;
-      const m = metrics();
-      const h = Math.max(output.clientHeight, 1);
+      const m = prepared ? {
+        scrollTop: Number(prepared.scrollTop ?? prepared.top) || 0,
+        scrollHeight: Math.max(1, Number(prepared.scrollHeight) || 1),
+        clientHeight: Math.max(1, Number(prepared.clientHeight) || 1)
+      } : metrics();
+      const h = Math.max(Number(prepared?.height) || output.clientHeight, 1);
       const band = Math.max(config.band, 1);
       const max = m.scrollHeight - m.clientHeight;
       let line = Math.min(Math.max(config.point, 0), 1) * h;
@@ -534,41 +588,106 @@ void main () {
       const vy = docRowY - scrollSmooth;
       return Math.min(Math.max((line + band - vy) / band, 0), 1);
     }
-    function updateRows(dt, density, winStart, winLen) {
-      const docRows = Math.max(1, Math.ceil(metrics().scrollHeight / density));
-      if (rowProgress.length !== docRows) {
-        const next = new Float32Array(docRows);
-        for (let i = 0; i < docRows; i++) {
-          next[i] = rowTargetFor((i + 0.5) * density);
+    function updateRows(dt, density, winStart, winLen, scrollDelta, prepared) {
+      const explicitRowTarget = typeof elements.rowTarget === "function";
+      if (!explicitRowTarget) {
+        const docRows = Math.max(1, Math.ceil(metrics().scrollHeight / density));
+        if (rowProgress.length !== docRows) {
+          const next = new Float32Array(docRows);
+          for (let i = 0; i < docRows; i++) {
+            next[i] = rowTargetFor((i + 0.5) * density, prepared);
+          }
+          rowProgress = next;
         }
-        rowProgress = next;
+        if (rowWindow.length !== winLen) rowWindow = new Float32Array(winLen);
+        rowsAnimating = false;
+        let minP2 = 1;
+        const settle2 = Math.max(config.settle, 0.05);
+        for (let i = 0; i < docRows; i++) {
+          const target = rowTargetFor((i + 0.5) * density, prepared);
+          let p = rowProgress[i];
+          const inWin = i >= winStart - 4 && i < winStart + winLen + 4;
+          if (p !== target) {
+            if (reducedMotion || !inWin) {
+              p = target;
+            } else {
+              if (p < target) p = Math.min(p + dt / settle2, target);
+              else p = Math.max(p - dt / (settle2 * 0.6), target);
+              if (p !== target) rowsAnimating = true;
+            }
+            rowProgress[i] = p;
+          }
+          if (inWin && p < minP2) minP2 = p;
+        }
+        rowsAssembled = minP2 >= 0.9995;
+        rowWindow.fill(1);
+        const from = Math.min(Math.max(winStart, 0), docRows);
+        const to = Math.min(winStart + winLen, docRows);
+        if (to > from)
+          rowWindow.set(rowProgress.subarray(from, to), from - winStart);
+        gl.bindTexture(gl.TEXTURE_2D, rowTex);
+        gl.texImage2D(
+          gl.TEXTURE_2D,
+          0,
+          gl.R32F,
+          winLen,
+          1,
+          0,
+          gl.RED,
+          gl.FLOAT,
+          rowWindow
+        );
+        return;
+      }
+      const densityChanged = Math.abs(rowWinDensity - density) > 1e-4;
+      if (densityChanged || rowWinStart !== winStart || rowWinProgress.length !== winLen) {
+        const next = new Float32Array(winLen);
+        next.fill(-1);
+        if (!densityChanged && rowWinProgress.length > 0) {
+          const fromAbs = Math.max(winStart, rowWinStart);
+          const toAbs = Math.min(
+            winStart + winLen,
+            rowWinStart + rowWinProgress.length
+          );
+          for (let abs = fromAbs; abs < toAbs; abs++) {
+            next[abs - winStart] = rowWinProgress[abs - rowWinStart];
+          }
+        }
+        rowWinProgress = next;
+        rowWinStart = winStart;
+        rowWinDensity = density;
       }
       if (rowWindow.length !== winLen) rowWindow = new Float32Array(winLen);
       rowsAnimating = false;
       let minP = 1;
       const settle = Math.max(config.settle, 0.05);
-      for (let i = 0; i < docRows; i++) {
-        const target = rowTargetFor((i + 0.5) * density);
-        let p = rowProgress[i];
-        const inWin = i >= winStart - 4 && i < winStart + winLen + 4;
-        if (p !== target) {
-          if (reducedMotion || !inWin) {
+      const speed = Math.abs(scrollDelta) / Math.max(dt, 1e-3);
+      const catchScale = 1 + Math.min(speed / 900, 3);
+      const activeSettle = Math.min(settle, 0.22);
+      const upTime = Math.max(0.02, activeSettle / catchScale);
+      const downTime = Math.max(0.02, activeSettle * 0.6 / catchScale);
+      for (let i = 0; i < winLen; i++) {
+        const absRow = winStart + i;
+        const target = rowTargetFor((absRow + 0.5) * density, prepared);
+        let p = rowWinProgress[i];
+        if (!(p >= 0)) {
+          p = target;
+        } else if (p !== target) {
+          if (reducedMotion) {
             p = target;
+          } else if (p < target) {
+            p = Math.min(p + dt / upTime, target);
           } else {
-            if (p < target) p = Math.min(p + dt / settle, target);
-            else p = Math.max(p - dt / (settle * 0.6), target);
-            if (p !== target) rowsAnimating = true;
+            p = Math.max(p - dt / downTime, target);
           }
-          rowProgress[i] = p;
+          if (p !== target) rowsAnimating = true;
         }
-        if (inWin && p < minP) minP = p;
+        rowWinProgress[i] = p;
+        if (p < minP) minP = p;
       }
       rowsAssembled = minP >= 0.9995;
       rowWindow.fill(1);
-      const from = Math.min(Math.max(winStart, 0), docRows);
-      const to = Math.min(winStart + winLen, docRows);
-      if (to > from)
-        rowWindow.set(rowProgress.subarray(from, to), from - winStart);
+      rowWindow.set(rowWinProgress, 0);
       gl.bindTexture(gl.TEXTURE_2D, rowTex);
       gl.texImage2D(
         gl.TEXTURE_2D,
@@ -582,27 +701,64 @@ void main () {
         rowWindow
       );
     }
-    function render(dt) {
-      if (typeof elements.beforeFrame === "function") {
-        try {
-          elements.beforeFrame();
-        } catch {
-        }
+    function confirmFrame(frameId, ok, rows, reason) {
+      if (typeof elements.onFrameConfirmed !== "function") return;
+      try {
+        elements.onFrameConfirmed(frameId, {
+          ok,
+          rowsAssembled: rows,
+          reason
+        });
+      } catch {
       }
-      uploadContent();
-      const w = Math.max(output.clientWidth, 1);
-      const h = Math.max(output.clientHeight, 1);
-      const dpr = output.width / w;
+    }
+    function render(dt, scrollDelta, prepared) {
+      if (!prepared) return false;
+      syncCanvasSize(prepared);
+      if (!gl || gl.isContextLost()) {
+        confirmFrame(
+          prepared.id ?? null,
+          false,
+          false,
+          "context"
+        );
+        return false;
+      }
+      if (!uploadContent()) {
+        confirmFrame(
+          prepared.id ?? null,
+          false,
+          false,
+          "upload"
+        );
+        return false;
+      }
+      const w = Math.max(1, Number(prepared.surfaceWidth) || 1);
+      const h = Math.max(1, Number(prepared.surfaceHeight) || 1);
+      const dpr = Math.max(0.1, Number(prepared.dpr) || output.width / w);
       const density = Math.max(
         Math.max(config.density, 1),
         Math.sqrt(w * h / 8e5)
       );
-      const scrollTop = metrics().scrollTop;
+      const docTop = Number(prepared.surfaceDocTop) || 0;
       const gridX = Math.ceil(w / density);
-      const winStart = Math.floor(scrollTop / density);
-      const winLen = Math.ceil(h / density) + 2;
+      const explicitRowTarget = typeof elements.rowTarget === "function";
+      let winStart;
+      let winLen;
+      if (explicitRowTarget) {
+        const baseStart = Math.floor(docTop / density);
+        const marginRows = Math.max(
+          4,
+          Math.ceil((Math.max(0, config.lagLimit) + 12) / density) + 2
+        );
+        winStart = Math.max(0, baseStart - marginRows);
+        winLen = Math.ceil(h / density) + (baseStart - winStart) + marginRows + 2;
+      } else {
+        winStart = Math.floor(docTop / density);
+        winLen = Math.ceil(h / density) + 2;
+      }
       const stagger = Math.min(Math.max(config.stagger, 0), 0.95);
-      updateRows(dt, density, winStart, winLen);
+      updateRows(dt, density, winStart, winLen, scrollDelta, prepared);
       gl.bindFramebuffer(gl.FRAMEBUFFER, null);
       gl.viewport(0, 0, output.width, output.height);
       gl.activeTexture(gl.TEXTURE1);
@@ -621,11 +777,14 @@ void main () {
       gl.uniform1f(base.uniforms.uMaxX, contentMaxX);
       gl.uniform1f(base.uniforms.uCover, nativeHtml || elements.coverAlpha ? 1 : 0);
       gl.uniform1f(base.uniforms.uAlphaMask, elements.coverAlpha ? 1 : 0);
-      gl.uniform1f(base.uniforms.uScroll, scrollTop);
+      gl.uniform1f(base.uniforms.uScroll, docTop);
       gl.uniform1f(base.uniforms.uWinStart, winStart);
       gl.uniform3f(base.uniforms.uBg, bg[0], bg[1], bg[2]);
       gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
-      if (!htmlInCanvas || rowsAssembled) return;
+      if (!htmlInCanvas || rowsAssembled) {
+        confirmFrame(prepared.id ?? null, true, rowsAssembled);
+        return true;
+      }
       gl.enable(gl.BLEND);
       gl.blendFuncSeparate(
         gl.SRC_ALPHA,
@@ -655,11 +814,13 @@ void main () {
       gl.uniform1i(points.uniforms.uContent, 0);
       gl.uniform1f(points.uniforms.uLag, lag);
       gl.uniform1f(points.uniforms.uAlphaMask, elements.coverAlpha ? 1 : 0);
-      gl.uniform1f(points.uniforms.uScroll, scrollTop);
+      gl.uniform1f(points.uniforms.uScroll, docTop);
       gl.uniform1f(points.uniforms.uWinStart, winStart);
       gl.drawArrays(gl.POINTS, 0, gridX * winLen);
       gl.bindVertexArray(quadVao);
       gl.disable(gl.BLEND);
+      confirmFrame(prepared.id ?? null, true, false);
+      return true;
     }
     let raf = 0;
     let lastTime = performance.now();
@@ -686,8 +847,15 @@ void main () {
       const delta = Math.min((now - lastTime) / 1e3, 1 / 30);
       lastTime = now;
       time += delta;
-      const scrollTop = metrics().scrollTop;
-      lag += scrollTop - lastScrollTop;
+      const prepared = prepareFrame();
+      if (!prepared) {
+        confirmFrame(null, false, false, "no-frame");
+        running = false;
+        return;
+      }
+      const scrollTop = Number(prepared.top) || 0;
+      const scrollDelta = scrollTop - lastScrollTop;
+      lag += scrollDelta;
       lastScrollTop = scrollTop;
       lag *= Math.exp(-delta / 0.22);
       const lagLimit = Math.max(0, config.lagLimit);
@@ -704,7 +872,11 @@ void main () {
       const k = reducedMotion || tau <= 0 ? 1 : 1 - Math.exp(-delta / Math.max(tau, 1e-4));
       scrollSmooth += (scrollTop - scrollSmooth) * k;
       if (Math.abs(scrollTop - scrollSmooth) < 0.5) scrollSmooth = scrollTop;
-      render(delta);
+      const rendered = render(delta, scrollDelta, prepared);
+      if (!rendered) {
+        running = false;
+        return;
+      }
       if (!contentDirty && scrollSmooth === scrollTop && !rowsAnimating && rowsAssembled && introDone && lag === 0) {
         running = false;
         return;
@@ -751,7 +923,7 @@ void main () {
       syncVisibility();
     });
     document.addEventListener("visibilitychange", syncVisibility);
-    intersection.observe(output);
+    intersection.observe(content);
     return {
       setOptions(next) {
         next = resolveOptions(DEFAULTS, next);

@@ -162,9 +162,11 @@ assert.ok(SCENE.indexOf("data[o] = data[o + 1] = data[o + 2] = data[o + 3] = 0")
   s2._applyBudgetLevel('scroll', 2, 'test');
   assert.strictEqual(invalidated, 0, 'A-Q02 scroll budget shift preserves prewarmed cache');
   assert.strictEqual(s2._scrollCache.get('k'), snap);
-  assert.ok(SCENE.indexOf('surfaceOnly: true') >= 0 && SCENE.indexOf('walkStrips') >= 0 &&
-    SCENE.indexOf('No safe child strips: capture the long block itself') >= 0,
-    'A-S01/S02 stripOnly long parents split into real child strips');
+  assert.ok(SCENE.indexOf('FX_LINE_CONTAINER_SELECTOR') >= 0 &&
+    SCENE.indexOf('FX_SPATIAL_STEP = 128') >= 0 &&
+    SCENE.indexOf('function indexTextParts(root, scroller, put)') >= 0 &&
+    SCENE.indexOf('fxElementHasChildText') >= 0,
+    'R05B long content split into row/line targets with 128px spatial index');
 }
 
 // ── 3. Decrypt: opaque structured cipher, input-safe dialogs, snapshot timing
@@ -394,8 +396,10 @@ assert.ok(PROV_CANVAS.indexOf('unchanged upstream Vanilla engine') < 0 &&
     SCENE.indexOf('isInputCardEl(cand)') >= 0 &&
     SCENE.indexOf('inputSafe: opts.inputSafe === true || !!(') >= 0,
     'Decrypt targets avoid masking search/filter cards and keep any input hole native');
-  assert.ok(SCENE.indexOf('_scrollCache.size >= 14 || this._scrollCachePixels > 3600000') >= 0,
-    'Particle Scroll snapshot cache cap documented/bounded (14 blocks / 3.6M px)');
+  assert.ok(SCENE.indexOf('this._scrollCache.size >= 14') >= 0 &&
+    SCENE.indexOf('FX_CACHE_PIXELS = 3600000') >= 0 &&
+    SCENE.indexOf('afterTotal + pix > FX_CACHE_PIXELS') >= 0,
+    'Particle Scroll shared cache cap documented/bounded (14 heavy blocks / 3.6M px)');
 }
 
 (async function runtimeCogTests() {

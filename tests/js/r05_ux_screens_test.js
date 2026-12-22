@@ -300,7 +300,7 @@ function near(a, b, eps) { assert.ok(Math.abs(a - b) <= (eps || 1e-9), a + ' != 
     'group scope/time once and card enabled/work separated');
   assert.ok(APP.indexOf("if (this.moduleSearch) return 'Ничего не найдено.';") >= 0,
     'empty search copy does not duplicate the clear button');
-  assert.ok(INDEX.indexOf('<span class="module-control-row__label sr-only">Весь бот</span>') >= 0,
+  assert.ok(/<span class="module-control-row__label sr-only"[^>]*>Весь бот<\/span>/.test(INDEX),
     'repeated global scope label removed from cards');
   assert.ok(/grid-template-columns:\s*repeat\(auto-fit,\s*minmax\(min\(100%,\s*300px\),\s*1fr\)\)\s*!important/.test(CSS_NEURAL),
     'module grid adapts by readable 300px minimum');

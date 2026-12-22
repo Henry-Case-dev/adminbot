@@ -1,0 +1,9 @@
+Documented command (web/static/neural/vendor/canvas-ui/PROVENANCE.md):
+  npx --no-install esbuild web/static/neural/vendor/canvas-ui/src/index.ts \
+    --bundle --format=iife --legal-comments=none \
+    --outfile=web/static/neural/vendor/canvas-ui.js
+Clean rebuilds (bundle removed before each run):
+  before:  486b79ba0b5f9bafbe3198c5d58a66313e671101da49ba5de43d43007c4c4d9c
+  rebuild1:486b79ba0b5f9bafbe3198c5d58a66313e671101da49ba5de43d43007c4c4d9c
+  rebuild2:486b79ba0b5f9bafbe3198c5d58a66313e671101da49ba5de43d43007c4c4d9c
+  cmp before/rebuild2: byte-identical

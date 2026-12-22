@@ -126,39 +126,56 @@ def test_masked_controls_visible_and_clone_alignment(fixture_page):
         btnAlpha: alphaIn(src, br),
         secretAlpha: alphaIn(src, ir),
         afterAlpha: alphaIn(src, ar),
+        btnMasked: btn.hasAttribute('data-nc-scroll-mask'),
+        btnLayerAttrs: [...btn.attributes].filter(a => a.name.indexOf('mask') >= 0)
+          .map(a => a.name + '=' + a.value),
+        btnClicks: window.__btnClicks || 0,
       };
     }""")
-    assert st["maskedCount"] >= 1 and st["maskedCard"], st
-    # descendant button/link controls stay native visible (not suppressed by the mask)
+    assert st["maskedCount"] >= 1, st
+    # R05B: public action labels participate as terminal ink targets, while
+    # the button stays a real interactive native element (click works once).
     assert st["btnText"] == "Нажать"
-    assert st["btnFill"].replace(" ", "") == st["btnColor"].replace(" ", ""), st
+    assert st["btnMasked"] and any("data-nc-scroll-mask-" in a for a in st["btnLayerAttrs"]), st
+    assert st["btnFill"].replace(" ", "") in ("rgba(0,0,0,0)", "transparent"), st
+    assert st["btnAlpha"]["nonzero"] > 0, "action label participates in source raster"
+    page.locator("[data-test-btn]").click()
+    assert page.evaluate("() => window.__btnClicks") == 1, "masked button remains clickable"
     assert st["secretFill"].replace(" ", "") == "rgb(233,235,239)", st
-    assert st["btnAlpha"]["nonzero"] == 0, "descendant control stays native (no raster double)"
     assert st["secretAlpha"]["nonzero"] == 0, "secret input hole remains transparent in content raster"
-    # sibling after the ignored input/control must be captured at its live rect (no layout shift)
+    assert not page.evaluate("() => document.querySelector('[data-secret]').hasAttribute('data-nc-scroll-mask')")
+    # sibling after the ignored input must be captured at its live rect (no layout shift)
     assert st["afterAlpha"]["nonzero"] > 0, st
     assert st["afterFill"].replace(" ", "") == "rgba(0,0,0,0)", st
-    # the content after ignored sibling must align with its live box, not an earlier hole
+    # the content after ignored input must align with its live box, not an earlier hole
     align = page.evaluate("""() => {
-      const card = document.querySelector('[data-card="4"]');
       const after = document.querySelector('[data-after]');
-      const snap = window.__r04.scene._scrollCache.get(card);
+      const sc = window.__r04.scene;
+      let snap = null;
+      if (sc._scrollCache) sc._scrollCache.forEach(function (c) {
+        if (c && c.__ncEl === after && (!snap || c.__ncContentShape === 'snapshot')) snap = c;
+      });
+      if (!snap && sc._fxRuns) {
+        const map = sc._fxRuns.get(after);
+        snap = map && (map.text || Object.values(map)[0]);
+      }
       if (!snap) return null;
       const ar = after.getBoundingClientRect();
-      const cr = card.getBoundingClientRect();
-      const sc = window.__r04.scene;
-      const sx = snap.width / cr.width, sy = snap.height / cr.height;
-      const x0 = Math.max(0, Math.floor((ar.left - cr.left) * sx));
-      const y0 = Math.max(0, Math.floor((ar.top - cr.top) * sy));
-      const x1 = Math.min(snap.width, Math.ceil((ar.right - cr.left) * sx));
-      const y1 = Math.min(snap.height, Math.ceil((ar.bottom - cr.top) * sy));
-      const d = snap.getContext('2d').getImageData(x0, y0, x1 - x0, y1 - y0).data;
+      const sx = snap.width / ar.width, sy = snap.height / ar.height;
+      const d = snap.getContext('2d').getImageData(0, 0, snap.width, snap.height).data;
       let nz = 0;
       for (let i = 3; i < d.length; i += 4) if (d[i] > 8) nz++;
-      return {nz, boxPixels: (x1 - x0) * (y1 - y0), shape: snap.__ncContentShape,
-              btnLiveFill: getComputedStyle(document.querySelector('[data-test-btn]')).webkitTextFillColor};
+      return {nz, w: snap.width, h: snap.height,
+        cssW: snap.__ncCssW, cssH: snap.__ncCssH, ink: snap.__ncInk,
+        epochOk: snap.__ncEpoch === sc.vendor.scrollEpoch,
+        genOk: snap.__ncGen === sc._scrollBlockGeneration(after),
+        shape: snap.__ncContentShape,
+        btnLiveFill: getComputedStyle(document.querySelector('[data-test-btn]')).webkitTextFillColor};
     }""")
-    assert align and align["shape"] == "snapshot" and align["nz"] > 0, align
+    assert align and align["nz"] > 0 and align["ink"] is True, align
+    assert align["epochOk"] and align["genOk"], align
+    assert abs(align["cssW"] - page.evaluate("() => document.querySelector('[data-after]').getBoundingClientRect().width")) <= 1.5, align
+    assert abs(align["cssH"] - page.evaluate("() => document.querySelector('[data-after]').getBoundingClientRect().height")) <= 1.5, align
     assert errors == []
 
 
@@ -166,45 +183,46 @@ def test_in_flight_stale_snapshot_discarded_and_recaptured(fixture_page):
     page, errors = fixture_page
     page.evaluate("""() => {
       const sc = window.__r04.scene;
-      const card = document.querySelector('[data-card="4"]');
-      window.__race = {card, calls: 0, pending: false, oldRef: null, newRef: null,
-        oldText: card.querySelector('.test-big').textContent};
+      const target = document.querySelector('[data-card="0"] [data-cpu="0"]');
+      window.__race = {target, calls: 0, pending: false, oldRef: null, newRef: null,
+        oldText: target.textContent};
       const orig = window.NeuralVendor.snapshot;
       window.NeuralVendor.snapshot = function(el, opts) {
-        if (el === card && window.__race.calls === 0) {
+        if (el === target && window.__race.calls === 0) {
           window.__race.calls++;
           return orig.call(this, el, opts).then(function(c) {
             window.__race.pending = true;
             window.__race.oldRef = c;
             return new Promise(function(res) {
               window.__race.resolve = function() {
-                card.querySelector('.test-big').textContent = 'CPU 99.9%';
+                target.textContent = 'CPU 99.9%';
                 window.__race.mutated = true;
                 setTimeout(function() { res(c); }, 120);
               };
             });
           });
         }
-        if (el === card) window.__race.calls++;
+        if (el === target) window.__race.calls++;
         const p = orig.apply(this, arguments);
-        if (el === card) p.then(function(c) { window.__race.newRef = c; });
+        if (el === target) p.then(function(c) { window.__race.newRef = c; });
         return p;
       };
       sc._scrollSettling = true;
-      sc._invalidateScrollBlock(card);
-      window.__race.genInvalidated = sc._scrollBlockGeneration(card);
+      sc._invalidateScrollBlock(target);
+      window.__race.genInvalidated = sc._scrollBlockGeneration(target);
       sc._scheduleScrollPrewarm(0);
     }""")
     page.wait_for_function("() => window.__race && window.__race.pending", timeout=20000)
     page.evaluate("() => window.__race.resolve()")
     page.wait_for_timeout(200)
     mid = page.evaluate("""() => {
-      const sc = window.__r04.scene, card = window.__race.card;
-      const cached = sc._scrollCache.get(card);
-      return {liveText: card.querySelector('.test-big').textContent,
+      const sc = window.__r04.scene, target = window.__race.target;
+      const key = sc._fxKeyEntry(target, 'text').key;
+      const cached = sc._scrollCache.get(key);
+      return {liveText: target.textContent,
         cacheIsOldRef: cached === window.__race.oldRef,
-        inSnapshotEls: !!(sc._scrollSnapshotEls && sc._scrollSnapshotEls.has(card)),
-        gen: sc._scrollBlockGeneration(card)};
+        inSnapshotEls: !!(sc._scrollSnapshotEls && sc._scrollSnapshotEls.has(key)),
+        gen: sc._scrollBlockGeneration(target)};
     }""")
     assert mid["liveText"] == "CPU 99.9%"
     assert mid["cacheIsOldRef"] is False, "stale in-flight canvas must not be stored"
@@ -212,20 +230,22 @@ def test_in_flight_stale_snapshot_discarded_and_recaptured(fixture_page):
     assert mid["gen"] > 0
     try:
         page.wait_for_function("""() => {
-          const sc = window.__r04.scene, card = window.__race.card;
-          const cached = sc._scrollCache.get(card);
+          const sc = window.__r04.scene, target = window.__race.target;
+          const key = sc._fxKeyEntry(target, 'text').key;
+      const cached = sc._scrollCache.get(key);
           return !!(cached && cached.__ncContentShape === 'snapshot' && cached === window.__race.newRef);
         }""", timeout=12000)
     except Exception:
         pass
     after = page.evaluate("""() => {
-      const sc = window.__r04.scene, card = window.__race.card;
-      const cached = sc._scrollCache.get(card);
-      return {liveText: card.querySelector('.test-big').textContent,
+      const sc = window.__r04.scene, target = window.__race.target;
+      const key = sc._fxKeyEntry(target, 'text').key;
+      const cached = sc._scrollCache.get(key);
+      return {liveText: target.textContent,
         cacheShape: cached && cached.__ncContentShape,
         cacheIsOldRef: cached === window.__race.oldRef,
         cacheIsNewRef: cached === window.__race.newRef,
-        inSnapshotEls: !!(sc._scrollSnapshotEls && sc._scrollSnapshotEls.has(card))};
+        inSnapshotEls: !!(sc._scrollSnapshotEls && sc._scrollSnapshotEls.has(key))};
     }""")
     assert after["liveText"] == "CPU 99.9%"
     assert after["cacheIsOldRef"] is False
