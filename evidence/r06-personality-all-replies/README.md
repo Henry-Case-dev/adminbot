@@ -4,9 +4,9 @@ Base deployed release SHA: `08a7af46d6b45f15c4cd11cda49784a2917b62df`
 (2.58.377). Candidate: branch `feature/r06-personality-all-replies`:
 feature commit `13d7cf60f`, PERMsoc owner-exception documentation commit
 `7a7ee4180`, revision-2 fixes commit `739440c26`, docs checkpoint
-`6f511003b`, and the round-2 corrective commit following `6f511003b`
-(blockers B1/B2/B3/B4/R1; this evidence README is part of that corrective
-candidate).
+`6f511003b`, round-2 corrective commit `2a6e4912e` (B1/B2/B3/B4/R1), and
+round-3 + owner audit §7 corrective commit `ff153d561` (this evidence commit
+is a docs checkpoint on the same candidate).
 
 ## Round-3 review + owner audit §7 corrective (this candidate)
 
