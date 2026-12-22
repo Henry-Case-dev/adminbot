@@ -910,6 +910,10 @@ def _continuation_directive(state) -> str:
 #: authorial answer (kept as one constant so evaluators can separate the
 #: server notice from the bot's own prose).
 RESEARCH_NOTE_PREFIX = "Примечание:"
+RESEARCH_PARTIAL_NOTE_HEADING = RESEARCH_NOTE_PREFIX + \
+    " это частичный результат — "
+RESEARCH_NOT_EXECUTED_NOTE_HEADING = RESEARCH_NOTE_PREFIX + \
+    " инструментальное исследование не выполнялось — "
 
 
 def research_partial_note(state) -> str:
@@ -921,7 +925,7 @@ def research_partial_note(state) -> str:
             or str(state.get("status") or "") == RESEARCH_COMPLETE:
         return ""
     gaps = state.get("gaps") or ()
-    lines = [RESEARCH_NOTE_PREFIX + " это частичный результат — "
+    lines = [RESEARCH_PARTIAL_NOTE_HEADING +
              f"{research_cause_text(state.get('cause'))}."]
     if gaps:
         shown = "; ".join(_gap_line(gap) for gap in gaps[:3])
@@ -937,8 +941,7 @@ def research_not_executed_note(cause: str) -> str:
     Отличается от ``research_partial_note``: это не частичный результат
     исследования, а его отсутствие (runtime не собран/непригоден). Причина —
     нейтральный машинный код, без ложного «провайдер не принял tools»."""
-    return ("\n\n" + RESEARCH_NOTE_PREFIX +
-            " инструментальное исследование не выполнялось — "
+    return ("\n\n" + RESEARCH_NOT_EXECUTED_NOTE_HEADING +
             f"{research_cause_text(cause)}.")
 
 

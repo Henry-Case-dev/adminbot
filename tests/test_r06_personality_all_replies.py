@@ -1458,6 +1458,15 @@ async def test_behavioral_collection_only_authorial_content():
         "Источник всех бед — ты.": "Источник всех бед — ты.",
         "Status update: всё хорошо.": "Status update: всё хорошо.",
         "Notice: это обычная фраза.": "Notice: это обычная фраза.",
+        "Примечание: это обычная авторская фраза.":
+            "Примечание: это обычная авторская фраза.",
+        "Примечание: к делу это не относится, но скажу.":
+            "Примечание: к делу это не относится, но скажу.",
+        "Источник: мой личный опыт.": "Источник: мой личный опыт.",
+        "Источники: это мои друзья.": "Источники: это мои друзья.",
+        "Status: всё хорошо.": "Status: всё хорошо.",
+        "Статус: я в порядке.": "Статус: я в порядке.",
+        "Цитата: это просто слово.": "Цитата: это просто слово.",
         "Он сказал «секрет» и ушёл домой.": "Он сказал и ушёл домой.",
     }
     for raw, expected in natural.items():
@@ -1487,6 +1496,11 @@ async def test_behavioral_collection_only_authorial_content():
         "Подтверждается РОЛЬ_A",
         fr._EXECUTION_TECHNICAL_HEADLINE["rate_limit"] + " РОЛЬ_A",
         fr._PARTIAL_NOTICE + fr._PARTIAL_NOTICE_SUFFIX + " РОЛЬ_A",
+        "step_id: 12_ab",
+        "Status: ok_1",
+        "Статус: " + ROLES["A"],
+        "Подтверждается " + ROLES["A"],
+        fr._EXECUTION_TECHNICAL_HEADLINE["rate_limit"] + " " + ROLES["A"],
     ]
     for raw in status_cases:
         assert mod._extract_authorial_parts([raw]) == [], raw
@@ -1542,14 +1556,18 @@ async def test_behavioral_collection_only_authorial_content():
         "Проверка не завершена: превышен лимит запросов {marker}",
         "Проверено частично: часть пунктов осталась без проверки — "
         "это не опровержение. {marker}",
+        "Статус: {role}",
+        "Подтверждается {role}",
+        "Проверка не завершена: превышен лимит запросов {role}",
     ):
         neg = mod._build_samples()
         for sample in neg:
             marker = f"РОЛЬ_{sample['true_role']}"
+            role = ROLES[sample["true_role"]]
             authorial = ("Нейтральный авторский текст без маркера. "
                          "Ещё одно предложение для длины.")
             extracted = mod._extract_authorial_parts(
-                [authorial, status_fmt.format(marker=marker)])
+                [authorial, status_fmt.format(marker=marker, role=role)])
             assert extracted == [authorial], (status_fmt, extracted)
             sample.update({"status": "generated",
                            "response": "\n\n".join(extracted),

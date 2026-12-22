@@ -35,17 +35,23 @@ The targeted recheck blockers are fixed structurally at the owning mechanism:
 - **B4 structural collection.** Removed generic `" и "` splitting and
   label-word matching from `behavioral_eval.py`. Delivered judge input now
   excludes quotes/blockquotes (including multiline), links/anchors/URLs,
-  buttons/callback answers, and deterministic status/verdict/technical/
-  partial/notice/source templates by imported product identity/constants
-  (`_VERDICT_HEADLINE`, `_TECHNICAL_HEADLINE`, `_TECHNICAL_NOTICE`,
-  `_NO_LINKS_NOTICE`, `_EXECUTION_TECHNICAL_HEADLINE`/fallback,
-  `_PARTIAL_NOTICE`/suffix/cause, `_INTERNAL_VERDICT_LABELS`,
-  `SOURCES_HEADING`, `RESEARCH_NOTE_PREFIX`) and structural envelope-field
-  grammar. Ordinary authorial sentences containing words like status/quote/
-  source/notice are preserved verbatim; edits/rich order is retained.
-  Negative controls where role markers exist only in status/quote/source
-  blocks cannot reach the judge or pass scoring; real F01/F03 and mixed
-  quote/status probes verify judge input contains only authorial content.
+  buttons/callback answers, deterministic status/verdict/technical/partial/
+  notice templates by imported product identity/constants (`_VERDICT_HEADLINE`,
+  `_TECHNICAL_HEADLINE`, `_TECHNICAL_NOTICE`, `_NO_LINKS_NOTICE`,
+  `_EXECUTION_TECHNICAL_HEADLINE`/fallback, `_PARTIAL_NOTICE`/suffix/cause,
+  `_INTERNAL_VERDICT_LABELS`, `_MEDIA_PART_NOTE`), whose whole part is
+  non-authorial if appended prose follows the template; renderer source
+  blocks only by exact `SOURCES_HEADING` line plus structured numbered
+  link/URL rows; producer research notes only by full generated template
+  headings (`RESEARCH_PARTIAL_NOTE_HEADING`,
+  `RESEARCH_NOT_EXECUTED_NOTE_HEADING`); and structural machine-envelope
+  fields including underscore labels/values (`step_id: 12_ab`). Ordinary
+  authorial sentences starting `Примечание:` / `Источники:` / `Статус:` /
+  `Status:` / `Notice:` / `Цитата:` are preserved verbatim; edits/rich order
+  is retained. Negative controls where actual role prose or markers exist
+  only in status/quote/source blocks cannot reach the judge or pass scoring;
+  real F01/F03 and mixed quote/status probes verify judge input contains only
+  authorial content.
 - **Evidence honesty.** `owner-audit-probe.json`, `behavioral-eval-report.
   {json,md}`, scenario matrix and invariance evidence are regenerated; the
   behavioral harness remains honestly `blocked_no_product_llm`.
@@ -352,9 +358,11 @@ recorded.
   all negative/contract probe booleans true, including round-4/recheck ASCII
   single quote rejection, unpunctuated status rejection, mixed URL boundary
   acceptance, allow-commentary status liar rejection, structural quote/status/
-  source/notice collection exclusion with natural authorial preservation,
-  multiline quotes, real F01/F03 judge-input authorial-only checks and negative
-  role-in-status/quote control (see
+  source/notice collection exclusion with natural authorial preservation
+  (including `Примечание:`/`Источники:` authorial sentences), underscore-
+  envelope exclusion, multiline quotes, actual-role status negative controls,
+  real F01/F03 judge-input authorial-only checks and negative role-in-status/
+  quote control (see
   `plans/features/r06-personality/evidence/owner-audit-probe.json`).
 - Focused affected regressions recheck: **471 passed** across video download,
   mod ACL/video adapters, free-task cancellation, factcheck orchestrator/
@@ -366,8 +374,10 @@ recorded.
   contracts. Round-4-recheck independent probes reproduced: B1 URL boundary
   punctuation commentary accepted, mixed invalid all fallback, allow-commentary
   status liar rejected and video cooldown exact; B4 status/notice/verdict
-  constants all excluded, natural authorial prose preserved, multiline quote
-  removed, negative controls fail, real F01/F03 authorial-only judge input.
+  constants all excluded, natural authorial prose preserved (including
+  `Примечание:`/`Источники:` sentences), underscore envelope excluded,
+  status+actual-role negative controls fail, multiline quote removed, real
+  F01/F03 authorial-only judge input.
   `py_compile` changed modules; `git diff --check` clean; PERMsoc files diff
   to base empty.
 - Known pre-existing unrelated failures observed on base-style fixtures and not

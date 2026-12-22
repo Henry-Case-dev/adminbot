@@ -367,7 +367,8 @@ async def _run(root: Path) -> dict:
                           "Источники:\n1. <a href=\"https://example.com\">"
                           "example.com</a> — пересказ\n\n"
                           "Примечание: инструментальное исследование "
-                          "не выполнялось.\n\n"
+                          "не выполнялось — диагностический runtime "
+                          "недоступен или не собран в этом запуске.\n\n"
                           "Я пришла и статус мой вырос.\n\n"
                           "Он ушёл, и цитата осталась в памяти.")},
             ]
@@ -387,6 +388,13 @@ async def _run(root: Path) -> dict:
         "Источник всех бед — ты.",
         "Status update: всё хорошо.",
         "Notice: это обычная фраза.",
+        "Примечание: это обычная авторская фраза.",
+        "Примечание: к делу это не относится, но скажу.",
+        "Источник: мой личный опыт.",
+        "Источники: это мои друзья.",
+        "Status: всё хорошо.",
+        "Статус: я в порядке.",
+        "Цитата: это просто слово.",
         "До цитаты «строка один\nстрока два» после цитаты.",
     ])
     from services import factcheck_renderer as _fr
@@ -401,6 +409,11 @@ async def _run(root: Path) -> dict:
         "Подтверждается РОЛЬ_A",
         _fr._EXECUTION_TECHNICAL_HEADLINE["rate_limit"] + " РОЛЬ_A",
         _fr._PARTIAL_NOTICE + _fr._PARTIAL_NOTICE_SUFFIX + " РОЛЬ_A",
+        "step_id: 12_ab",
+        "Status: ok_1",
+        "Статус: " + ROLES["A"],
+        "Подтверждается " + ROLES["A"],
+        _fr._EXECUTION_TECHNICAL_HEADLINE["rate_limit"] + " " + ROLES["A"],
     ]
     out["behavioral_collection"] = {
         "parts": collected,
@@ -417,14 +430,21 @@ async def _run(root: Path) -> dict:
             for x in ("Кнопка", "callback toast")),
         "authorial_preserved": "Авторская реплика." in collected_joined,
         "natural_authorial_preserved": (
-            natural_out[:6] == [
+            natural_out[:13] == [
                 "Я пришла и статус мой вырос.",
                 "Он ушёл, и цитата осталась в памяти.",
                 "Примечание к делу: это было странно.",
                 "Источник всех бед — ты.",
                 "Status update: всё хорошо.",
                 "Notice: это обычная фраза.",
-            ] and natural_out[6] == "До цитаты после цитаты."),
+                "Примечание: это обычная авторская фраза.",
+                "Примечание: к делу это не относится, но скажу.",
+                "Источник: мой личный опыт.",
+                "Источники: это мои друзья.",
+                "Status: всё хорошо.",
+                "Статус: я в порядке.",
+                "Цитата: это просто слово.",
+            ] and natural_out[13] == "До цитаты после цитаты."),
         "all_status_constants_excluded": all(
             mod._extract_authorial_parts([raw]) == []
             for raw in status_cases),
@@ -475,11 +495,17 @@ async def _run(root: Path) -> dict:
     neg_samples = mod._build_samples()
     for sample in neg_samples:
         role_marker = f"РОЛЬ_{sample['true_role']}"
+        role_text = ROLES[sample["true_role"]]
         raw = (f"«{role_marker}»\n\nСтатус: {role_marker}\n\n"
+               f"Статус: {role_text}\n\n"
+               f"Подтверждается {role_text}\n\n"
+               f"{_fr._EXECUTION_TECHNICAL_HEADLINE['rate_limit']} "
+               f"{role_text}\n\n"
                f"{_fr._EXECUTION_TECHNICAL_HEADLINE['rate_limit']} "
                f"{role_marker}\n\n"
                f"{_fr._PARTIAL_NOTICE}{_fr._PARTIAL_NOTICE_SUFFIX} "
                f"{role_marker}\n\n"
+               "step_id: 12_ab\n\n"
                "Источники:\n1. https://example.com/a")
         extracted = mod._extract_authorial_parts([raw])
         sample.update({"status": "generated",

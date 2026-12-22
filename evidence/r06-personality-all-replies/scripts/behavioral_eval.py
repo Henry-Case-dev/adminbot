@@ -194,9 +194,15 @@ _URL_RE = re.compile(r"https?://[^\s<>\x22\x27]+")
 #: machine-identifier value (contains underscore/digit), never ordinary
 #: free prose with spaces or sentence punctuation.
 _ENVELOPE_FIELD_RE = re.compile(
-    r"(^|[\n]|[.!?…])(\s*)([A-Za-zА-Яа-яЁё]+)(\s*:\s*|\s+)"
+    r"(^|[\n]|[.!?…])(\s*)([A-Za-zА-Яа-яЁё][A-Za-zА-Яа-яЁё0-9_]*)"
+    r"(\s*:\s*|\s+)"
     r"([A-Za-zА-Яа-яЁё0-9-]*_[A-Za-zА-Яа-яЁё0-9_-]*)"
     r"(?=$|[\n.!?…])")
+_COLON_FIELD_RE = re.compile(
+    r"^\s*([A-Za-zА-Яа-яЁё][A-Za-zА-Яа-яЁё0-9_]*)\s*:\s*(.+?)\s*$",
+    re.DOTALL)
+_SOURCE_ROW_RE = re.compile(
+    r"^\d+\.\s+(?:<a\b[^>]*>.*?</a>|https?://\S+)", re.IGNORECASE)
 
 
 def _deterministic_markers() -> tuple[set[str], set[str]]:
@@ -226,16 +232,16 @@ def _deterministic_markers() -> tuple[set[str], set[str]]:
             getattr(fr, "_PARTIAL_CAUSE_NOTICE", {}) or {}).values()]
         for cause in causes:
             _add(partial + (f" ({cause})" if cause else "") + suffix_raw)
-        heading = str(getattr(fr, "SOURCES_HEADING", "") or "").strip()
-        if heading:
-            prefixes.add(heading.lower())
     except Exception:
         pass
     try:
         from services import tool_loop as tl
-        prefix = str(getattr(tl, "RESEARCH_NOTE_PREFIX", "") or "").strip()
-        if prefix:
-            prefixes.add(prefix.lower())
+        # Only the full producer note templates, never the bare heading word.
+        for name in ("RESEARCH_PARTIAL_NOTE_HEADING",
+                     "RESEARCH_NOT_EXECUTED_NOTE_HEADING"):
+            prefix = str(getattr(tl, name, "") or "").strip()
+            if prefix:
+                prefixes.add(prefix.lower())
     except Exception:
         pass
     return exact, prefixes
@@ -270,10 +276,64 @@ def _is_deterministic_status(visible: str, exact: set[str],
         if low == ml:
             return True
         if low.startswith(ml):
-            rest = text[len(m):].strip().lstrip(".!?…:—–- ").strip()
-            if rest and _is_machine_token(rest):
+            # Any appended model prose after an exact deterministic status
+            # template makes the whole delivered part non-authorial.
+            rest = text[len(m):]
+            if rest[:1].isspace() or rest[:1] in ":.!?…—–-":
                 return True
     return False
+
+
+def _sources_heading() -> str:
+    try:
+        from services import factcheck_renderer as fr
+        return str(getattr(fr, "SOURCES_HEADING", "") or "").strip()
+    except Exception:
+        return ""
+
+
+def _research_note_prefix() -> str:
+    try:
+        from services import tool_loop as tl
+        return str(getattr(tl, "RESEARCH_NOTE_PREFIX", "") or "").strip()
+    except Exception:
+        return ""
+
+
+def _is_sources_block(block: str, heading: str) -> bool:
+    """Renderer-produced source block: exact heading line plus numbered
+    link/URL rows; ordinary prose starting with the word is not matched."""
+    if not heading:
+        return False
+    lines = str(block or "").strip().splitlines()
+    if len(lines) < 2:
+        return False
+    first = " ".join(_ANY_TAG_RE.sub(" ", lines[0]).split()).strip()
+    if first != heading:
+        return False
+    rows = 0
+    for line in lines[1:]:
+        stripped = line.strip()
+        if not stripped:
+            continue
+        if not _SOURCE_ROW_RE.match(stripped):
+            return False
+        rows += 1
+    return rows > 0
+
+
+def _is_labeled_status_prose(visible: str) -> bool:
+    """A one-word field label followed by multi-sentence appended prose
+    (status template plus model prose).  Short ordinary colon sentences such
+    as "Статус: я в порядке." do not match."""
+    text = str(visible or "").strip()
+    if "\n" in text:
+        return False
+    match = _COLON_FIELD_RE.match(text)
+    if not match:
+        return False
+    value = match.group(2).strip()
+    return bool(re.search(r"[.!?…]\s+\S", value))
 
 
 def _remove_quoted_fragments(text: str) -> str:
@@ -314,6 +374,8 @@ def _extract_authorial_parts(raw_parts: list[str]) -> list[str]:
     """
     import html as _html
     exact_markers, marker_prefixes = _deterministic_markers()
+    sources_heading = _sources_heading()
+    research_prefix = _research_note_prefix()
     authorial: list[str] = []
     for raw in raw_parts or ():
         text = str(raw or "")
@@ -330,6 +392,17 @@ def _extract_authorial_parts(raw_parts: list[str]) -> list[str]:
                 continue
             if _is_deterministic_status(visible_plain, exact_markers,
                                         marker_prefixes):
+                continue
+            if _is_sources_block(block, sources_heading):
+                continue
+            low_visible = visible_plain.lower()
+            authorial_heading = (
+                (sources_heading and low_visible.startswith(
+                    sources_heading.lower()))
+                or (research_prefix and low_visible.startswith(
+                    research_prefix.lower())))
+            if not authorial_heading and _is_labeled_status_prose(
+                    visible_plain):
                 continue
             if _LINK_TAG_RE.search(block):
                 remainder = _ANY_TAG_RE.sub(
@@ -890,6 +963,7 @@ async def main() -> int:
             "collects_all_delivered_parts_including_edits": True,
             "excludes_quotes_statuses_sources_links_buttons_and_callbacks": True,
             "status_notice_filtering_by_product_template_identity": True,
+            "prefix_sentences_preserved": True,
             "quote_blockquote_link_filtering_structural": True,
             "preserves_ordinary_authorial_prose": True,
             "judge_input_only_authorial_speech": True,
@@ -923,9 +997,12 @@ async def main() -> int:
         "- Collects delivered parts of one reply in order (including edits/rich "
         "representation) and structurally excludes quotes/blockquotes, "
         "deterministic status/verdict/technical/partial/notice templates by "
-        "exact product template identity, source/link blocks, envelope fields, "
-        "buttons and callback answers; ordinary authorial prose is preserved "
-        "verbatim for judge input.",
+        "exact product template identity (including whole parts carrying "
+        "appended prose), renderer source blocks (exact heading line + numbered "
+        "link rows), producer research-note templates, machine-envelope fields "
+        "(including underscore labels/values), buttons and callback answers; "
+        "ordinary authorial prose including sentences starting Примечание:/"
+        "Источники: is preserved verbatim for judge input.",
         "- Long answers expose start/middle/end and a separate judgement with "
         "the first sentence omitted; the 5-of-6 long threshold is part of "
         "overall `passed`; empty continuation/missing evaluation/duplicate "

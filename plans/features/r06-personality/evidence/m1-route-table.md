@@ -191,12 +191,16 @@ existing R04/R05/R05B/P0 regressions.
   role model call; liar/unpunctuated/extra state claims fall back. Genuine
   mixed/authorial contracts remain explicit.
 - **Behavioral collection.** Structural product-identity filtering of
-  verdict/technical/execution/partial/internal/notice/source templates and
-  structural quote (incl. multiline)/blockquote/link/URL/envelope-field
-  removal; no `" и "` splitting or word/label dictionaries. All ordinary
-  authorial prose including label-like words is preserved; edits/rich order
-  kept; negative role-in-status/quote controls fail; real F01/F03 authorial
-  only judge input verified.
+  verdict/technical/execution/partial/internal/notice templates (whole part
+  non-authorial if appended prose follows the template), renderer source
+  blocks (exact heading line + numbered link rows), full producer research
+  note templates, structural quote (incl. multiline)/blockquote/link/URL and
+  machine-envelope fields (including underscore labels/values like
+  `step_id: 12_ab`); no `" и "` splitting or word/label dictionaries. All
+  ordinary authorial prose including sentences starting `Примечание:` /
+  `Источники:` / `Статус:` / `Status:` / `Notice:` is preserved; edits/rich
+  order kept; actual-role status/quote negative controls fail; real F01/F03
+  authorial-only judge input verified.
 
 ## C. Owner-excluded PERMsoc plugin (out of R06 scope)
 
