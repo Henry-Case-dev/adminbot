@@ -1,0 +1,10 @@
+Base: 40c462bab0e4989e4dfb1824bde1ec899540e042
+Protected prompt/personality/settings paths changed vs base:
+  config/settings.py: unchanged
+  services/factcheck_prompts.py: unchanged
+  services/prompt_registry.py: unchanged
+  personality/Style/Core/Expression source files: unchanged
+Technical service-contract change in services/factcheck_semantics.py:
+  SCOPE_ANALYSIS_SYSTEM only: required_independent_sources schema example
+  changed 2 -> null; rule says do not invent a number when not stated.
+  No user/personality/Style prompt changes; registered prompt seals unchanged.

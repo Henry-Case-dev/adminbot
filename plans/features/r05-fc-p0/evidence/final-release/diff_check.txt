@@ -1,0 +1,30 @@
+Code candidate: f484925fd18d79b68115255b67a922a6eb829dbf
+Base: 40c462bab0e4989e4dfb1824bde1ec899540e042
+git diff --check base..code_candidate:
+exit=0
+changed files:
+AGENTS.md
+plans/ADMINBOT-P0-FACTCHECK-RELEASE-AND-AGENT-CONTEXT.md
+services/factcheck_orchestrator.py
+services/factcheck_planner.py
+services/factcheck_renderer.py
+services/factcheck_semantics.py
+services/factcheck_service.py
+services/mca_vision.py
+services/safe_fetch.py
+services/temporal_factcheck.py
+services/web_content_extractor.py
+tests/test_factcheck_tool_grounding_round1021.py
+tests/test_fc_backend_corrective.py
+tests/test_fc_trust_acceptance.py
+tests/test_fc_trust_fct221_corrective.py
+tests/test_fc_trust_relation_binding.py
+tests/test_fc_trust_s1_contract.py
+tests/test_p0_fc_live_fix10.py
+tests/test_p0_fc_live_fix11.py
+tests/test_p0_fc_live_fix3.py
+tests/test_p0_fc_live_fix7.py
+tests/test_p0_fc_live_fix9.py
+tests/test_p0_fc_release_contract.py
+tests/test_r05_fc_factcheck.py
+tests/test_web_content_extractor.py

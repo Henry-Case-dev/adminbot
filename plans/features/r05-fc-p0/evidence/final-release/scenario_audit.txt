@@ -1,0 +1,17 @@
+Changed product/tests files vs base 40c462bab:
+  AGENTS.md
+  services/factcheck_orchestrator.py
+  services/factcheck_planner.py
+  services/factcheck_renderer.py
+  services/factcheck_semantics.py
+  services/factcheck_service.py
+  services/mca_vision.py
+  services/safe_fetch.py
+  services/temporal_factcheck.py
+  services/web_content_extractor.py
+  tests/test_p0_fc_release_contract.py (new)
+  plus migrated/superseded P0 factcheck regression tests
+Added-line hidden/run4 scenario term scan (Gagarin/Artemis/Pluto/Tokyo/
+Tower/Liquid Glass/Kamchatka/A7 rates/1969/2100/4200/90000/658/366):
+  hits= 0
+Protected prompt/personality/settings path diff vs base: 0

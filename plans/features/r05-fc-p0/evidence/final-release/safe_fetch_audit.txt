@@ -1,0 +1,17 @@
+SafeFetcher use audit beyond factcheck (owner §3.1)
+===================================================
+- `services/source_reader.py`: checks response.status_code via
+  `_classify_http_status` before parsing JSON/files; preserves errors.
+- `services/universal_capabilities.py`: download path verifies HTTP 2xx.
+- `services/image_generation.py`: checks `resp.status_code != 200`.
+- `services/temporal_factcheck.py::enrich_evidence_dates`: now ignores
+  response bodies with status_code >= 400 (added), so an error page cannot
+  become a publication-date source.
+- `services/mca_vision.py::fetch_external_image`: now rejects non-2xx
+  responses before image sniffing/validation (added).
+- `services/web_content_extractor.py`: HTTP status >=400 raises in
+  trafilatura level; cloud levels only reject empty content (no text
+  heuristics); nonempty content is passed to semantic assessment.
+- No remaining `looks_like_unusable_page` or equivalent length/word/dot/
+  dictionary error-line rejection in `services/safe_fetch.py`,
+  `services/web_content_extractor.py` or `services/factcheck_planner.py`.
