@@ -46,6 +46,10 @@ Raw checks: `checks/release_checks.txt`, `checks/pytest_targeted.txt`, `PROVENAN
 - Rollback target: production 2.58.375 product `4e6dc4b044b57688e4c73b7897501679a401f419` / release ref `5d97fe2082bb327985b518dfdc71a491b6fec9f8`; code-only rollback after writer quiesce, schema unchanged 65/56/55, no DB restore. Earlier rollback: 2.58.374 `96797a6dc46364b21508398b10d932fd54c3ee6c`.
 - Final deployment record: `DEPLOY_FINAL.md`.
 
+## Final deployment
+
+Deployed 2026-12-22 05:44:05–22 UTC at exact pushed release commit `c9d4e8de6870d04990ebcfa8bb2dfa395e22947e` (tree `ad5e9662c21ada775e65a3fcc6d2eff432574e0f`), version `2.58.376`, verified health/identity/schema/preserved owner prompts/settings, rollback to `4e6dc4b04` / `5d97fe208` ready. Details: `DEPLOY_FINAL.md`.
+
 ## Honest residual
 
 - External live LLM/Vision functionality remains unverified: provider balance/quota unavailable; full 17-case live matrix was not re-run per owner release decision. Release is authorized by owner decision; residual stays open separately with exact resume condition. No fake live PASS is claimed.

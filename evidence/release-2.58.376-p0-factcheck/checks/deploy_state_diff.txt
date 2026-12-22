@@ -1,0 +1,21 @@
+pre->post state comparison (read-only snapshots)
+sqlite: {"counts": {"action_directives": 67, "obligation_effects": 32, "schema_migrations": 54, "shop_orders": 88, "shop_vote_ballots": 98, "shop_vote_events": 303, "shop_votes": 47, "tg_chat_membership": 90}, "tables": 170, "user_version": 65} -> {"counts": {"action_directives": 67, "obligation_effects": 32, "schema_migrations": 54, "shop_orders": 88, "shop_vote_ballots": 98, "shop_vote_events": 303, "shop_votes": 47, "tg_chat_membership": 90}, "tables": 170, "user_version": 65}
+schema_consts: {"SHOP_SCHEMA_VERSION": 56, "SHOP_VOTES_SCHEMA_VERSION": 55} -> {"SHOP_SCHEMA_VERSION": 56, "SHOP_VOTES_SCHEMA_VERSION": 55}
+prompt_pins: 1ade908a92cc -> f2fcbcef6056; seal {} -> {}
+pg.bot_admins: count 4 -> 4; sha256 same
+pg.bot_roles: count 4 -> 4; sha256 same
+pg.bot_settings: count 589 -> 589; sha256 35de13edd2020382f108a08f4f5628b42f3eab4f0487e4c6f8e1f2f32fa340c9 -> a5e9812f0dcefa568ccd872bc3edef6bb0ec86a708f3fa52ba465ad29f8946ba
+pg.chat_admins: count 1 -> 1; sha256 same
+pg.chat_links: count 1 -> 1; sha256 same
+pg.chat_profiles: count 4 -> 4; sha256 same
+pg.personas: count 2 -> 2; sha256 same
+pg.prompt_activations: count 248 -> 251; sha256 6586b97697a2056e0b37f85cb87916c2fdc48a9e0b38baeca9caaf28d2f6ef99 -> 18ff57f125aced24a32ec2100709b30b3f0c64d4bb50af6e7e14646242234241
+pg.prompt_revisions: count 246 -> 249; sha256 56ecd58b1ecd66fc96639d86be36e4501548777119da7c6bed0c2d5a3240ee57 -> ede34c11e7215015c108058b9ae795670d685c8ef222dd5eb0ddc5288dd25950
+detail.bot_settings: added=0 removed=0 changed=1
+  changed=["prompts.factcheck_subject_system_prompt"]
+detail.personas: added=0 removed=0 changed=0
+detail.prompt_revisions: added=3 removed=0 changed=0
+  added=["rev:0c87843cac20", "rev:b801b50db488", "rev:d5ad5bf7507f"]
+detail.prompt_activations: added=3 removed=0 changed=0
+  added=["3005", "3006", "3007"]
+conclusion: only technical factcheck service prompt factory activation changed (prompts.factcheck_subject_system_prompt + 3 factory revisions/activations); 588 other bot_settings, personas, 246 prior prompt_revisions and 248 prior prompt_activations preserved unchanged; sqlite schema/counts unchanged.

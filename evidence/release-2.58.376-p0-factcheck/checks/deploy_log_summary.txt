@@ -1,0 +1,7 @@
+Restart window: 2026-12-22T05:44:05Z..05:44:22Z UTC; old PID 2682383; new PID 3239326.
+Old PID shutdown: polling stop graceful=True, summary drain finalized, workers stopped, runtime sqlite closed, bye elapsed_ms=10202, systemd Deactivated successfully.
+New PID journal since 2026-12-22 05:44:22 UTC at final check (05:45:28 UTC): 300 lines.
+Error/traceback lines: 3 = known pre-existing IBM QRNG permission_denied task at 05:44:31 (2 Traceback lines + TASK_FAILED ... IbmError). No new non-IBM errors.
+Factcheck lines: 5 startup lines only (technical prompt factory activation factcheck.subject and factcheck_context/wide_context migration no-op); no factcheck request/message path exercised live.
+Warnings: embedding FTS fallback (superseded, pre-existing), IBM token loading/permission_denied (pre-existing). No new-path errors.
+Raw journal was inspected locally and not committed (contains pre-existing technical identifiers/chat-adjacent logs).

@@ -1,0 +1,21 @@
+TIME=2026-12-22T05:45:28Z
+HEAD=c9d4e8de6870d04990ebcfa8bb2dfa395e22947e
+TREE=ad5e9662c21ada775e65a3fcc6d2eff432574e0f
+BRANCH=release/2.58.376-p0
+TRACKED_DIRTY=0
+UNTRACKED_ALL=606
+UNTRACKED_LIST_SHA=29de65df82ae64a02620f0965807103d26e320bdd6abca1f1ab18cb9f999c4c0
+HEALTH_LOCAL={"status":"ok","version":"2.58.376"}
+HEALTH_PUBLIC={"status":"ok","version":"2.58.376"}
+MainPID=3239326
+NRestarts=0
+ExecMainStartTimestamp=Tue 2026-12-22 05:44:22 UTC
+ExecMainStatus=0
+ActiveState=active
+SubState=running
+---JOURNAL_SINCE_START---
+TOTAL_LINES=300
+ERROR_LINES:
+2026-12-22T05:44:31+00:00 vps159032-gqg python[3239326]: Traceback (most recent call last):
+2026-12-22T05:44:31+00:00 vps159032-gqg python[3239326]: Traceback (most recent call last):
+2026-12-22T05:44:31+00:00 vps159032-gqg python[3239326]: 2026-12-22 05:44:31,164 - services.mca_events - ERROR - mca_event=TASK_FAILED | ts=1797918271 | event_name=TASK_FAILED | outcome=failed | level
