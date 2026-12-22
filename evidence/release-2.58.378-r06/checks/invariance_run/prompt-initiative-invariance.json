@@ -1,0 +1,118 @@
+{
+  "base": "08a7af46d6b45f15c4cd11cda49784a2917b62df",
+  "prompt_files": [
+    {
+      "path": "services/chat_prompts.py",
+      "base_sha256": "fee558c6436092d7b5adb6f25827a7b017c9cc37758a3de70bb2aee98641c71e",
+      "candidate_sha256": "fee558c6436092d7b5adb6f25827a7b017c9cc37758a3de70bb2aee98641c71e",
+      "unchanged": true
+    },
+    {
+      "path": "services/checkup_prompts.py",
+      "base_sha256": "445364c4a6a07c3774b14c3ca1293d2115551ace78162018b0e5f160d0d10289",
+      "candidate_sha256": "445364c4a6a07c3774b14c3ca1293d2115551ace78162018b0e5f160d0d10289",
+      "unchanged": true
+    },
+    {
+      "path": "services/dream_prompts.py",
+      "base_sha256": "42dc9d7938c538bc0cd17b6b7a7378b2cd58d291944761090f49f5fd3d51cd6a",
+      "candidate_sha256": "42dc9d7938c538bc0cd17b6b7a7378b2cd58d291944761090f49f5fd3d51cd6a",
+      "unchanged": true
+    },
+    {
+      "path": "services/factcheck_prompts.py",
+      "base_sha256": "4cd1e893d8c5fed8566ed242af1b1c54d90da91d71bd6dd7b782f1415dde1bb4",
+      "candidate_sha256": "4cd1e893d8c5fed8566ed242af1b1c54d90da91d71bd6dd7b782f1415dde1bb4",
+      "unchanged": true
+    },
+    {
+      "path": "services/lore_prompts.py",
+      "base_sha256": "843a8cf5f3be67f2b59320b1d724ddc6dfb22bbbc454deca0eaf675704d00745",
+      "candidate_sha256": "843a8cf5f3be67f2b59320b1d724ddc6dfb22bbbc454deca0eaf675704d00745",
+      "unchanged": true
+    },
+    {
+      "path": "services/mca_expression.py",
+      "base_sha256": "8322fa7a97893d0a802414ef106fa1c9bf396125db47ff57c6139426cc83b3f5",
+      "candidate_sha256": "8322fa7a97893d0a802414ef106fa1c9bf396125db47ff57c6139426cc83b3f5",
+      "unchanged": true
+    },
+    {
+      "path": "services/nostalgia_prompts.py",
+      "base_sha256": "06ea4705e13d42f2601eff33c2142007410d74443dc43af343f17a7b5353eb4e",
+      "candidate_sha256": "06ea4705e13d42f2601eff33c2142007410d74443dc43af343f17a7b5353eb4e",
+      "unchanged": true
+    },
+    {
+      "path": "services/prompt_registry.py",
+      "base_sha256": "3986a8a4b33103bb0e9fa7141cb29f534d4febdd1761db6be62afcb9c3df6f8c",
+      "candidate_sha256": "3986a8a4b33103bb0e9fa7141cb29f534d4febdd1761db6be62afcb9c3df6f8c",
+      "unchanged": true
+    },
+    {
+      "path": "services/prompt_style_blocks.py",
+      "base_sha256": "62e083690f42bcbf79818c13d12559661810fb2c08a87b209085fc3f3ac80f63",
+      "candidate_sha256": "62e083690f42bcbf79818c13d12559661810fb2c08a87b209085fc3f3ac80f63",
+      "unchanged": true
+    },
+    {
+      "path": "services/summary_prompts.py",
+      "base_sha256": "2b3ad419d2b5c232f884aea07fc84994dd6ad788f6e85b3047427076b2413da5",
+      "candidate_sha256": "2b3ad419d2b5c232f884aea07fc84994dd6ad788f6e85b3047427076b2413da5",
+      "unchanged": true
+    },
+    {
+      "path": "services/youtube_prompts.py",
+      "base_sha256": "288da5f05788bea8f5242bf90c115d1314219d214e8d858a5712ddac4181cef0",
+      "candidate_sha256": "288da5f05788bea8f5242bf90c115d1314219d214e8d858a5712ddac4181cef0",
+      "unchanged": true
+    }
+  ],
+  "all_prompt_files_unchanged": true,
+  "modified_code_prompt_constants_changed": {},
+  "owner_speech_style_genre_prompt_changes": 0,
+  "service_instruction_changes": [
+    "functional short-reply instruction text only in new helper authorial_template / authorial_short_reply and role composition; no owner speech/style/genre/factory prompt text changed"
+  ],
+  "initiative": {
+    "unchanged_files": [
+      {
+        "path": "services/initiative_observer.py",
+        "base_sha256": "cbbef49165a9a3fa98ea949247dd9a01d0822921300a3388c224f0b2fb8a5524",
+        "candidate_sha256": "cbbef49165a9a3fa98ea949247dd9a01d0822921300a3388c224f0b2fb8a5524"
+      },
+      {
+        "path": "services/mca_intents.py",
+        "base_sha256": "6aa86c1db64a2b8dfaebe43f1f01350a4a1907680cfda5ad97b4d5cc94bb2a03",
+        "candidate_sha256": "6aa86c1db64a2b8dfaebe43f1f01350a4a1907680cfda5ad97b4d5cc94bb2a03"
+      },
+      {
+        "path": "services/direct_l1.py",
+        "base_sha256": "9432ca577443f4ac189effdd2ed117757374e34d71e507a1768b7014edf73289",
+        "candidate_sha256": "9432ca577443f4ac189effdd2ed117757374e34d71e507a1768b7014edf73289"
+      },
+      {
+        "path": "services/publication_coordination.py",
+        "base_sha256": "663d124f06e4aad0978efc666a926e84d63becb2f6636d9b7e4fa3eb80c80957",
+        "candidate_sha256": "663d124f06e4aad0978efc666a926e84d63becb2f6636d9b7e4fa3eb80c80957"
+      }
+    ],
+    "changed_files": []
+  },
+  "initiative_direct_chat_functions": {
+    "plan_initiative_decision": {
+      "identical": true,
+      "changed_lines": []
+    },
+    "handle_initiative": {
+      "identical": false,
+      "changed_lines": [
+        "+        if not correlation_id:",
+        "+            correlation_id = f'initiative:{uuid.uuid4().hex}'",
+        "-                prepared_text, style_outcome = await _style_initiative_text(str(prepared_text or ''), chat_id, l1_plan)",
+        "+                prepared_text, style_outcome = await _style_initiative_text(str(prepared_text or ''), chat_id, l1_plan, run_id=correlation_id)"
+      ]
+    }
+  },
+  "candidate_changed_files": []
+}

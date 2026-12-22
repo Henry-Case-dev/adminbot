@@ -1,0 +1,145 @@
+HEAD=8c5356223a5235b8db193ba0aea85105dcbe0f74
+TREE=117aeb2049d896de3174a333cd6580cd46951566
+BRANCH=release/2.58.378-r06
+REVIEWED_CANDIDATE=566b41423ed027fc07d9b4f9f3617045c308d815
+REVIEWED_PRODUCT_CODE=8bd5c8da73d7a66bf1eb27870f9cc730c577e080
+PROD_BASE=60589314862a6b55cf62f9d89d8f7e37e69168e0
+PROD_TREE=3cda1c6f621a486d214fa2e26b2648ec1e3d3404
+PROD_RELEASE_REF=08a7af46d6b45f15c4cd11cda49784a2917b62df
+ANCESTRY_BASE=OK
+ANCESTRY_PROD=OK
+ANCESTRY_REVIEWED=OK
+PROD_ANCESTOR_OF_RELEASE_REF=OK
+RELEASE_REF_ANCESTOR_OF_PROD=NO (evidence child of prod)
+STATUS_ENTRIES=0
+GIT_DIFF_CHECK_PRODUCT_METADATA_VS_BASE=OK
+GIT_DIFF_CHECK_PRODUCT_METADATA_VS_PROD=OK
+GIT_DIFF_CHECK_FULL_VS_BASE_NOTES:
+  evidence/release-2.58.378-r06/independent-review/round4/raw_pytest_focused.txt:29: trailing whitespace.
+  +    
+  evidence/release-2.58.378-r06/independent-review/round4/raw_pytest_focused.txt:39: trailing whitespace.
+  +E         
+  evidence/release-2.58.378-r06/independent-review/round4/raw_pytest_focused.txt:59: trailing whitespace.
+  +    
+  evidence/release-2.58.378-r06/independent-review/round4/raw_pytest_summary_recheck.txt:20: trailing whitespace.
+  +    
+  evidence/release-2.58.378-r06/independent-review/round4/raw_pytest_summary_recheck.txt:30: trailing whitespace.
+  +E         
+  evidence/release-2.58.378-r06/independent-review/round4/raw_pytest_summary_recheck.txt:50: trailing whitespace.
+  +    
+CHANGED_VS_REVIEWED_CANDIDATE:
+M	CHANGELOG.md
+M	README.md
+M	config/settings.py
+A	evidence/release-2.58.378-r06/independent-review/INDEX.md
+A	evidence/release-2.58.378-r06/independent-review/round4-recheck5/REVIEW.md
+A	evidence/release-2.58.378-r06/independent-review/round4-recheck5/behavioral_check/behavioral-eval-report.json
+A	evidence/release-2.58.378-r06/independent-review/round4-recheck5/behavioral_check/behavioral-eval-report.md
+A	evidence/release-2.58.378-r06/independent-review/round4-recheck5/raw_extra5.json
+A	evidence/release-2.58.378-r06/independent-review/round4-recheck5/raw_factcheck_fallback.json
+A	evidence/release-2.58.378-r06/independent-review/round4-recheck5/raw_fallback5.json
+A	evidence/release-2.58.378-r06/independent-review/round4-recheck5/raw_probe4.json
+A	evidence/release-2.58.378-r06/independent-review/round4-recheck5/raw_pytest_r06.txt
+A	evidence/release-2.58.378-r06/independent-review/round4-recheck5/sim_check/scenario-results.json
+A	evidence/release-2.58.378-r06/independent-review/round4-recheck5/sim_check/scenario-results.md
+A	evidence/release-2.58.378-r06/independent-review/round4/REVIEW.md
+A	evidence/release-2.58.378-r06/independent-review/round4/probe_round4_b1_routes.py
+A	evidence/release-2.58.378-r06/independent-review/round4/probe_round4_behavioral.py
+A	evidence/release-2.58.378-r06/independent-review/round4/probe_round4_pinned.py
+A	evidence/release-2.58.378-r06/independent-review/round4/raw_b1_routes.json
+A	evidence/release-2.58.378-r06/independent-review/round4/raw_baseline_after.json
+A	evidence/release-2.58.378-r06/independent-review/round4/raw_baseline_before.json
+A	evidence/release-2.58.378-r06/independent-review/round4/raw_behavioral_probe.json
+A	evidence/release-2.58.378-r06/independent-review/round4/raw_mechanisms.json
+A	evidence/release-2.58.378-r06/independent-review/round4/raw_pinned.json
+A	evidence/release-2.58.378-r06/independent-review/round4/raw_pytest_focused.txt
+A	evidence/release-2.58.378-r06/independent-review/round4/raw_pytest_r06.txt
+A	evidence/release-2.58.378-r06/independent-review/round4/raw_pytest_summary_recheck.txt
+A	evidence/release-2.58.378-r06/independent-review/round4/raw_release_checks.txt
+A	evidence/release-2.58.378-r06/independent-review/round4/raw_scenarios_probe.json
+A	evidence/release-2.58.378-r06/independent-review/round4/raw_unavailable.json
+A	evidence/release-2.58.378-r06/independent-review/round4/run_release_checks.sh
+M	plans/docs/param-registry-round1025.meta.md
+A	plans/owner_inputs/2026-12-23-shop-personal-windows-r06-audit.md
+M	tests/js/admin_ui_r2_corrective_04_cogmap_test.js
+M	tests/js/admin_ui_r2_full_migration_test.js
+M	tests/js/r04_04_random_ui_test.js
+M	tests/js/r05_perf_entry_test.js
+M	tests/test_r04_04_qrng_matrix.py
+CHANGED_RUNTIME_VS_REVIEWED_CANDIDATE:
+CONFIG_SETTINGS_SEMANTIC_CHECK:
+OK config/settings.py diff is APP_VERSION 2.58.378 prefix + preserved Prior history only
+CHANGED_FILES_VS_PROD=103
+CHANGED_RUNTIME_PRODUCT_VS_PROD:
+config/settings.py
+handlers/checkup.py
+handlers/factcheck.py
+handlers/search.py
+handlers/shop_service_cancel.py
+handlers/summary.py
+handlers/video_download.py
+handlers/voice_transcription.py
+handlers/web.py
+handlers/youtube.py
+services/checkup_service.py
+services/direct_chat_service.py
+services/factcheck_orchestrator.py
+services/factcheck_renderer.py
+services/factcheck_service.py
+services/free_tasks.py
+services/llm_client.py
+services/lore_compiler_service.py
+services/managed_directives.py
+services/mca_authorial_speech.py
+services/nostalgia_worker.py
+services/prompt_composer.py
+services/shop_personality_session.py
+services/smartmodule_utils.py
+services/summary_generator.py
+services/summary_l2_review.py
+services/summary_l2_writer.py
+services/summary_throttling.py
+services/telegram_send.py
+services/tool_loop.py
+PERMSOC_CHANGED_VS_PROD=0
+PROMPT_FILES_CHANGED_VS_PROD=0
+INITIATIVE_DECISION_FILES_CHANGED_VS_PROD=0
+SHOP_PRIVATE_WINDOW_OR_ADDRESSEE_CHANGED_VS_PROD=0
+SCHEMA_FILES_CHANGED_VS_PROD:
+(none)
+AGENTS_DIFF_VS_PROD:
+--- a/AGENTS.md
++++ b/AGENTS.md
++**Исключение владельца — PERMsoc.** PERMsoc — намеренно обособленный специализированный плагин. Его утве
++
+VERSION_CONTRACT:
+OK APP_VERSION=2.58.378
+OK README.md: 2.58.378
+OK CHANGELOG.md: ## 2.58.378 —
+OK plans/docs/param-registry-round1025.meta.md: `2.58.378`
+OK tests/test_r04_04_qrng_matrix.py: "config_version": "2.58.378"
+OK tests/js/admin_ui_r2_corrective_04_cogmap_test.js: version: '2.58.378'
+OK tests/js/admin_ui_r2_full_migration_test.js: version: '2.58.378'
+OK tests/js/r04_04_random_ui_test.js: version: '2.58.378'
+OK tests/js/r05_perf_entry_test.js: version: '2.58.378'
+STALE_ACTIVE_VERSION_LITERALS=none
+PARAM_REGISTRY_CHECK:
+CHECK OK: реестр 768 == REGISTRY, карта полна, R17-чисто, TSV/map идемпотентны.
+COMPILEALL:
+OK (python -m compileall -q -f services config handlers web tests, exit 0)
+NODE_CHECK:
+OK web/app.js
+OK web/static/neural/neural-scene.js
+OK web/static/neural/neural-vendor.js
+OK web/static/neural/neural-console.js
+OK web/static/neural/vendor/canvas-ui.js
+PROMPTS_PINS:
+FACTORY_SET_SHA256_12 f2fcbcef6056
+factory_set_fingerprint f2fcbcef6056
+seal_integrity {}
+factcheck.subject factcheck-subject-s13-p0-live-fix ('factcheck-subject-s13-p0-live-fix', 'ba33debd4c1e')
+temporal.analyst temporal-analyst-fct113-192-u1-p0-live-fix3 ('temporal-analyst-fct113-192-u1-p0-live-fix3', '46dabfbfaa50')
+temporal.validator temporal-validator-fc04-corrective-p0-live-fix3 ('temporal-validator-fc04-corrective-p0-live-fix3', '518956ab14f7')
+SCHEMA_CONSTANTS:
+services/shop_store.py:92:SHOP_SCHEMA_VERSION = 56
+services/shop_votes.py:82:SHOP_VOTES_SCHEMA_VERSION = 55

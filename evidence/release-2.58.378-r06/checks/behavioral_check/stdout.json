@@ -1,0 +1,1 @@
+{"status": "blocked_no_product_llm", "samples": 72, "blocker": "No configured product LLM in container: ADMINBOT_SEMANTIC_ENV_FILE unset and no product base_url/api_key/model from settings/hot config."}

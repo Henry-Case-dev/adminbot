@@ -1,0 +1,335 @@
+/scratch/r05-venv312/lib/python3.12/site-packages/pytest_asyncio/plugin.py:306: PytestDeprecationWarning: The configuration option "asyncio_default_fixture_loop_scope" is unset.
+The event loop scope for asynchronous fixtures will default to the fixture scope. Future versions of pytest-asyncio will default the loop scope for asynchronous fixtures to "function" scope. Set the default fixture loop scope explicitly in order to avoid unexpected behavior in the future. Valid fixture loop scopes are: "function", "class", "module", "package", "session". Set it to "fixture-scope" to keep the current behavior.
+
+  warnings.warn(PytestDeprecationWarning(_DEFAULT_FIXTURE_LOOP_SCOPE_UNSET))
+........................................................................ [ 20%]
+............................................................ss.......... [ 41%]
+........................................................................ [ 62%]
+........................................................................ [ 83%]
+...............................................EEEEEEE....               [100%]
+WARNING: closed 1 leaked aiosqlite connection(s)
+
+==================================== ERRORS ====================================
+_________ ERROR at setup of test_s1_anchored_surface_and_rapid_reverse _________
+
+    @pytest.fixture()
+    def r04_page():
+        srv, url = _start_server(R0401_SERVER, "/test_page.html")
+        try:
+            with sync_playwright() as pw:
+>               browser = pw.chromium.launch(args=ARGS)
+                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_r05b_scroll_addendum.py:74: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+/scratch/r05-venv312/lib/python3.12/site-packages/playwright/sync_api/_generated.py:4193: in launch
+    self._sync(
+/scratch/r05-venv312/lib/python3.12/site-packages/playwright/_impl/channel_owner.py:394: in finish
+    raise e from None
+/scratch/r05-venv312/lib/python3.12/site-packages/playwright/_impl/channel_owner.py:353: in finish
+    result = await zone.run_async(lambda: awaitable)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/scratch/r05-venv312/lib/python3.12/site-packages/playwright/_impl/utils/zones.py:58: in run_async
+    return await func()
+           ^^^^^^^^^^^^
+/scratch/r05-venv312/lib/python3.12/site-packages/playwright/_impl/browser_type.py:166: in launch
+    await self._channel.launch(
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+awaitable = <Future finished exception=Error("Executable doesn't exist at /scratch/cache/xdg/ms-playwright/chromium_headless_shell...right Team                                         ║\n╚════════════════════════════════════════════════════════════╝")>
+mapper = <function BrowserTypeChannel.launch.<locals>.<lambda> at 0x709522a7c860>
+
+    async def _mapped(awaitable: Awaitable[Any], mapper: Callable[[Any], Any]) -> Any:
+        # Python: the result of a channel call, mapped by the generated channel method.
+>       return mapper(await awaitable)
+                      ^^^^^^^^^^^^^^^
+E       playwright._impl._errors.Error: BrowserType.launch: Executable doesn't exist at /scratch/cache/xdg/ms-playwright/chromium_headless_shell-1260/chrome-headless-shell-linux64/chrome-headless-shell
+E       ╔════════════════════════════════════════════════════════════╗
+E       ║ Looks like Playwright was just installed or updated.       ║
+E       ║ Please run the following command to download new browsers: ║
+E       ║                                                            ║
+E       ║     playwright install                                     ║
+E       ║                                                            ║
+E       ║ <3 Playwright Team                                         ║
+E       ╚════════════════════════════════════════════════════════════╝
+
+/scratch/r05-venv312/lib/python3.12/site-packages/playwright/_impl/channel_owner.py:410: Error
+________ ERROR at setup of test_s2_no_letters_graphics_both_zones[top] _________
+
+    @pytest.fixture()
+    def r04_page():
+        srv, url = _start_server(R0401_SERVER, "/test_page.html")
+        try:
+            with sync_playwright() as pw:
+>               browser = pw.chromium.launch(args=ARGS)
+                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_r05b_scroll_addendum.py:74: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+/scratch/r05-venv312/lib/python3.12/site-packages/playwright/sync_api/_generated.py:4193: in launch
+    self._sync(
+/scratch/r05-venv312/lib/python3.12/site-packages/playwright/_impl/channel_owner.py:394: in finish
+    raise e from None
+/scratch/r05-venv312/lib/python3.12/site-packages/playwright/_impl/channel_owner.py:353: in finish
+    result = await zone.run_async(lambda: awaitable)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/scratch/r05-venv312/lib/python3.12/site-packages/playwright/_impl/utils/zones.py:58: in run_async
+    return await func()
+           ^^^^^^^^^^^^
+/scratch/r05-venv312/lib/python3.12/site-packages/playwright/_impl/browser_type.py:166: in launch
+    await self._channel.launch(
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+awaitable = <Future finished exception=Error("Executable doesn't exist at /scratch/cache/xdg/ms-playwright/chromium_headless_shell...right Team                                         ║\n╚════════════════════════════════════════════════════════════╝")>
+mapper = <function BrowserTypeChannel.launch.<locals>.<lambda> at 0x709522d78040>
+
+    async def _mapped(awaitable: Awaitable[Any], mapper: Callable[[Any], Any]) -> Any:
+        # Python: the result of a channel call, mapped by the generated channel method.
+>       return mapper(await awaitable)
+                      ^^^^^^^^^^^^^^^
+E       playwright._impl._errors.Error: BrowserType.launch: Executable doesn't exist at /scratch/cache/xdg/ms-playwright/chromium_headless_shell-1260/chrome-headless-shell-linux64/chrome-headless-shell
+E       ╔════════════════════════════════════════════════════════════╗
+E       ║ Looks like Playwright was just installed or updated.       ║
+E       ║ Please run the following command to download new browsers: ║
+E       ║                                                            ║
+E       ║     playwright install                                     ║
+E       ║                                                            ║
+E       ║ <3 Playwright Team                                         ║
+E       ╚════════════════════════════════════════════════════════════╝
+
+/scratch/r05-venv312/lib/python3.12/site-packages/playwright/_impl/channel_owner.py:410: Error
+_______ ERROR at setup of test_s2_no_letters_graphics_both_zones[bottom] _______
+
+    @pytest.fixture()
+    def r04_page():
+        srv, url = _start_server(R0401_SERVER, "/test_page.html")
+        try:
+            with sync_playwright() as pw:
+>               browser = pw.chromium.launch(args=ARGS)
+                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_r05b_scroll_addendum.py:74: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+/scratch/r05-venv312/lib/python3.12/site-packages/playwright/sync_api/_generated.py:4193: in launch
+    self._sync(
+/scratch/r05-venv312/lib/python3.12/site-packages/playwright/_impl/channel_owner.py:394: in finish
+    raise e from None
+/scratch/r05-venv312/lib/python3.12/site-packages/playwright/_impl/channel_owner.py:353: in finish
+    result = await zone.run_async(lambda: awaitable)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/scratch/r05-venv312/lib/python3.12/site-packages/playwright/_impl/utils/zones.py:58: in run_async
+    return await func()
+           ^^^^^^^^^^^^
+/scratch/r05-venv312/lib/python3.12/site-packages/playwright/_impl/browser_type.py:166: in launch
+    await self._channel.launch(
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+awaitable = <Future finished exception=Error("Executable doesn't exist at /scratch/cache/xdg/ms-playwright/chromium_headless_shell...right Team                                         ║\n╚════════════════════════════════════════════════════════════╝")>
+mapper = <function BrowserTypeChannel.launch.<locals>.<lambda> at 0x709522d79a80>
+
+    async def _mapped(awaitable: Awaitable[Any], mapper: Callable[[Any], Any]) -> Any:
+        # Python: the result of a channel call, mapped by the generated channel method.
+>       return mapper(await awaitable)
+                      ^^^^^^^^^^^^^^^
+E       playwright._impl._errors.Error: BrowserType.launch: Executable doesn't exist at /scratch/cache/xdg/ms-playwright/chromium_headless_shell-1260/chrome-headless-shell-linux64/chrome-headless-shell
+E       ╔════════════════════════════════════════════════════════════╗
+E       ║ Looks like Playwright was just installed or updated.       ║
+E       ║ Please run the following command to download new browsers: ║
+E       ║                                                            ║
+E       ║     playwright install                                     ║
+E       ║                                                            ║
+E       ║ <3 Playwright Team                                         ║
+E       ╚════════════════════════════════════════════════════════════╝
+
+/scratch/r05-venv312/lib/python3.12/site-packages/playwright/_impl/channel_owner.py:410: Error
+__ ERROR at setup of test_s3_cold_delay_reverse_section_switch_and_clean_dom ___
+
+    @pytest.fixture()
+    def r04_page():
+        srv, url = _start_server(R0401_SERVER, "/test_page.html")
+        try:
+            with sync_playwright() as pw:
+>               browser = pw.chromium.launch(args=ARGS)
+                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_r05b_scroll_addendum.py:74: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+/scratch/r05-venv312/lib/python3.12/site-packages/playwright/sync_api/_generated.py:4193: in launch
+    self._sync(
+/scratch/r05-venv312/lib/python3.12/site-packages/playwright/_impl/channel_owner.py:394: in finish
+    raise e from None
+/scratch/r05-venv312/lib/python3.12/site-packages/playwright/_impl/channel_owner.py:353: in finish
+    result = await zone.run_async(lambda: awaitable)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/scratch/r05-venv312/lib/python3.12/site-packages/playwright/_impl/utils/zones.py:58: in run_async
+    return await func()
+           ^^^^^^^^^^^^
+/scratch/r05-venv312/lib/python3.12/site-packages/playwright/_impl/browser_type.py:166: in launch
+    await self._channel.launch(
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+awaitable = <Future finished exception=Error("Executable doesn't exist at /scratch/cache/xdg/ms-playwright/chromium_headless_shell...right Team                                         ║\n╚════════════════════════════════════════════════════════════╝")>
+mapper = <function BrowserTypeChannel.launch.<locals>.<lambda> at 0x709522d78040>
+
+    async def _mapped(awaitable: Awaitable[Any], mapper: Callable[[Any], Any]) -> Any:
+        # Python: the result of a channel call, mapped by the generated channel method.
+>       return mapper(await awaitable)
+                      ^^^^^^^^^^^^^^^
+E       playwright._impl._errors.Error: BrowserType.launch: Executable doesn't exist at /scratch/cache/xdg/ms-playwright/chromium_headless_shell-1260/chrome-headless-shell-linux64/chrome-headless-shell
+E       ╔════════════════════════════════════════════════════════════╗
+E       ║ Looks like Playwright was just installed or updated.       ║
+E       ║ Please run the following command to download new browsers: ║
+E       ║                                                            ║
+E       ║     playwright install                                     ║
+E       ║                                                            ║
+E       ║ <3 Playwright Team                                         ║
+E       ╚════════════════════════════════════════════════════════════╝
+
+/scratch/r05-venv312/lib/python3.12/site-packages/playwright/_impl/channel_owner.py:410: Error
+___________ ERROR at setup of test_s4_live_data_resize_font_and_dpr ____________
+
+    @pytest.fixture()
+    def r04_page():
+        srv, url = _start_server(R0401_SERVER, "/test_page.html")
+        try:
+            with sync_playwright() as pw:
+>               browser = pw.chromium.launch(args=ARGS)
+                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_r05b_scroll_addendum.py:74: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+/scratch/r05-venv312/lib/python3.12/site-packages/playwright/sync_api/_generated.py:4193: in launch
+    self._sync(
+/scratch/r05-venv312/lib/python3.12/site-packages/playwright/_impl/channel_owner.py:394: in finish
+    raise e from None
+/scratch/r05-venv312/lib/python3.12/site-packages/playwright/_impl/channel_owner.py:353: in finish
+    result = await zone.run_async(lambda: awaitable)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/scratch/r05-venv312/lib/python3.12/site-packages/playwright/_impl/utils/zones.py:58: in run_async
+    return await func()
+           ^^^^^^^^^^^^
+/scratch/r05-venv312/lib/python3.12/site-packages/playwright/_impl/browser_type.py:166: in launch
+    await self._channel.launch(
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+awaitable = <Future finished exception=Error("Executable doesn't exist at /scratch/cache/xdg/ms-playwright/chromium_headless_shell...right Team                                         ║\n╚════════════════════════════════════════════════════════════╝")>
+mapper = <function BrowserTypeChannel.launch.<locals>.<lambda> at 0x709522ca4040>
+
+    async def _mapped(awaitable: Awaitable[Any], mapper: Callable[[Any], Any]) -> Any:
+        # Python: the result of a channel call, mapped by the generated channel method.
+>       return mapper(await awaitable)
+                      ^^^^^^^^^^^^^^^
+E       playwright._impl._errors.Error: BrowserType.launch: Executable doesn't exist at /scratch/cache/xdg/ms-playwright/chromium_headless_shell-1260/chrome-headless-shell-linux64/chrome-headless-shell
+E       ╔════════════════════════════════════════════════════════════╗
+E       ║ Looks like Playwright was just installed or updated.       ║
+E       ║ Please run the following command to download new browsers: ║
+E       ║                                                            ║
+E       ║     playwright install                                     ║
+E       ║                                                            ║
+E       ║ <3 Playwright Team                                         ║
+E       ╚════════════════════════════════════════════════════════════╝
+
+/scratch/r05-venv312/lib/python3.12/site-packages/playwright/_impl/channel_owner.py:410: Error
+___ ERROR at setup of test_s5_errors_privacy_focus_selection_reduced_motion ____
+
+    @pytest.fixture()
+    def r04_page():
+        srv, url = _start_server(R0401_SERVER, "/test_page.html")
+        try:
+            with sync_playwright() as pw:
+>               browser = pw.chromium.launch(args=ARGS)
+                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_r05b_scroll_addendum.py:74: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+/scratch/r05-venv312/lib/python3.12/site-packages/playwright/sync_api/_generated.py:4193: in launch
+    self._sync(
+/scratch/r05-venv312/lib/python3.12/site-packages/playwright/_impl/channel_owner.py:394: in finish
+    raise e from None
+/scratch/r05-venv312/lib/python3.12/site-packages/playwright/_impl/channel_owner.py:353: in finish
+    result = await zone.run_async(lambda: awaitable)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/scratch/r05-venv312/lib/python3.12/site-packages/playwright/_impl/utils/zones.py:58: in run_async
+    return await func()
+           ^^^^^^^^^^^^
+/scratch/r05-venv312/lib/python3.12/site-packages/playwright/_impl/browser_type.py:166: in launch
+    await self._channel.launch(
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+awaitable = <Future finished exception=Error("Executable doesn't exist at /scratch/cache/xdg/ms-playwright/chromium_headless_shell...right Team                                         ║\n╚════════════════════════════════════════════════════════════╝")>
+mapper = <function BrowserTypeChannel.launch.<locals>.<lambda> at 0x709522ca60c0>
+
+    async def _mapped(awaitable: Awaitable[Any], mapper: Callable[[Any], Any]) -> Any:
+        # Python: the result of a channel call, mapped by the generated channel method.
+>       return mapper(await awaitable)
+                      ^^^^^^^^^^^^^^^
+E       playwright._impl._errors.Error: BrowserType.launch: Executable doesn't exist at /scratch/cache/xdg/ms-playwright/chromium_headless_shell-1260/chrome-headless-shell-linux64/chrome-headless-shell
+E       ╔════════════════════════════════════════════════════════════╗
+E       ║ Looks like Playwright was just installed or updated.       ║
+E       ║ Please run the following command to download new browsers: ║
+E       ║                                                            ║
+E       ║     playwright install                                     ║
+E       ║                                                            ║
+E       ║ <3 Playwright Team                                         ║
+E       ╚════════════════════════════════════════════════════════════╝
+
+/scratch/r05-venv312/lib/python3.12/site-packages/playwright/_impl/channel_owner.py:410: Error
+__ ERROR at setup of test_real_status_modules_analytics_graphics_and_reverse ___
+
+    @pytest.fixture()
+    def app_page():
+        srv, url = _start_server(R0406_SERVER, "/web/?fixture_role=global")
+        try:
+            with sync_playwright() as pw:
+>               browser = pw.chromium.launch(args=ARGS)
+                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_r05b_scroll_addendum.py:98: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+/scratch/r05-venv312/lib/python3.12/site-packages/playwright/sync_api/_generated.py:4193: in launch
+    self._sync(
+/scratch/r05-venv312/lib/python3.12/site-packages/playwright/_impl/channel_owner.py:394: in finish
+    raise e from None
+/scratch/r05-venv312/lib/python3.12/site-packages/playwright/_impl/channel_owner.py:353: in finish
+    result = await zone.run_async(lambda: awaitable)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/scratch/r05-venv312/lib/python3.12/site-packages/playwright/_impl/utils/zones.py:58: in run_async
+    return await func()
+           ^^^^^^^^^^^^
+/scratch/r05-venv312/lib/python3.12/site-packages/playwright/_impl/browser_type.py:166: in launch
+    await self._channel.launch(
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+awaitable = <Future finished exception=Error("Executable doesn't exist at /scratch/cache/xdg/ms-playwright/chromium_headless_shell...right Team                                         ║\n╚════════════════════════════════════════════════════════════╝")>
+mapper = <function BrowserTypeChannel.launch.<locals>.<lambda> at 0x709522ca5940>
+
+    async def _mapped(awaitable: Awaitable[Any], mapper: Callable[[Any], Any]) -> Any:
+        # Python: the result of a channel call, mapped by the generated channel method.
+>       return mapper(await awaitable)
+                      ^^^^^^^^^^^^^^^
+E       playwright._impl._errors.Error: BrowserType.launch: Executable doesn't exist at /scratch/cache/xdg/ms-playwright/chromium_headless_shell-1260/chrome-headless-shell-linux64/chrome-headless-shell
+E       ╔════════════════════════════════════════════════════════════╗
+E       ║ Looks like Playwright was just installed or updated.       ║
+E       ║ Please run the following command to download new browsers: ║
+E       ║                                                            ║
+E       ║     playwright install                                     ║
+E       ║                                                            ║
+E       ║ <3 Playwright Team                                         ║
+E       ╚════════════════════════════════════════════════════════════╝
+
+/scratch/r05-venv312/lib/python3.12/site-packages/playwright/_impl/channel_owner.py:410: Error
+=============================== warnings summary ===============================
+../../../r05-venv312/lib/python3.12/site-packages/urllib3/contrib/socks.py:50
+  /scratch/r05-venv312/lib/python3.12/site-packages/urllib3/contrib/socks.py:50: DependencyWarning: SOCKS support in urllib3 requires the installation of optional dependencies: specifically, PySocks.  For more information, see https://urllib3.readthedocs.io/en/latest/advanced-usage.html#socks-proxies
+    warnings.warn(
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+ERROR tests/test_r05b_scroll_addendum.py::test_s1_anchored_surface_and_rapid_reverse
+ERROR tests/test_r05b_scroll_addendum.py::test_s2_no_letters_graphics_both_zones[top]
+ERROR tests/test_r05b_scroll_addendum.py::test_s2_no_letters_graphics_both_zones[bottom]
+ERROR tests/test_r05b_scroll_addendum.py::test_s3_cold_delay_reverse_section_switch_and_clean_dom
+ERROR tests/test_r05b_scroll_addendum.py::test_s4_live_data_resize_font_and_dpr
+ERROR tests/test_r05b_scroll_addendum.py::test_s5_errors_privacy_focus_selection_reduced_motion
+ERROR tests/test_r05b_scroll_addendum.py::test_real_status_modules_analytics_graphics_and_reverse
+337 passed, 2 skipped, 1 warning, 7 errors in 101.16s (0:01:41)

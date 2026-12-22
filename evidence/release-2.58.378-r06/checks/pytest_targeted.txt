@@ -1,0 +1,127 @@
+/scratch/r05-venv312/lib/python3.12/site-packages/pytest_asyncio/plugin.py:306: PytestDeprecationWarning: The configuration option "asyncio_default_fixture_loop_scope" is unset.
+The event loop scope for asynchronous fixtures will default to the fixture scope. Future versions of pytest-asyncio will default the loop scope for asynchronous fixtures to "function" scope. Set the default fixture loop scope explicitly in order to avoid unexpected behavior in the future. Valid fixture loop scopes are: "function", "class", "module", "package", "session". Set it to "fixture-scope" to keep the current behavior.
+
+  warnings.warn(PytestDeprecationWarning(_DEFAULT_FIXTURE_LOOP_SCOPE_UNSET))
+........................................................................ [  8%]
+........................................................................ [ 16%]
+........................................................................ [ 25%]
+........................................................................ [ 33%]
+........................................................................ [ 41%]
+........................................................................ [ 50%]
+........................................................................ [ 58%]
+........................................................................ [ 67%]
+........................................................................ [ 75%]
+........................................................................ [ 83%]
+........................................................................ [ 92%]
+..................F..F.........................................F..       [100%]
+WARNING: closed 1 leaked aiosqlite connection(s)
+
+=================================== FAILURES ===================================
+_____________ TestEpic60RunningSummary.test_below_ratio_no_trigger _____________
+
+self = <tests.test_summary_generator.TestEpic60RunningSummary object at 0x7b62bfd72390>
+mem_db = <services.database.DatabaseService object at 0x7b62b41015b0>
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7b62b409fe00>
+
+    @pytest.mark.asyncio
+    async def test_below_ratio_no_trigger(self, mem_db, monkeypatch):
+        from services.summary_memory import MemoryManager
+        import time
+    
+        tasks = self._collect_fire_forget(monkeypatch)
+        now = int(time.time())
+        for i in range(100):
+            await mem_db.save_smart_message(
+                1, -100, f"сообщение {i}", None, now - 3600 + i, "text", "вася")
+        memory = MemoryManager(mem_db, _SummaryLLM())
+        await memory.get_window_messages(-100)
+>       assert tasks == []
+E       AssertionError: assert [(<coroutine ...ing_summary')] == []
+E         
+E         Left contains one more item: (<coroutine object MemoryManager._schedule_running_summary.<locals>._run at 0x7b62bc4a9840>, 'running_summary')
+E         Use -v to get more diff
+
+tests/test_summary_generator.py:990: AssertionError
+_ TestEpic60RunningSummary.test_expired_summary_stays_then_retriggers_on_new_messages _
+
+self = <tests.test_summary_generator.TestEpic60RunningSummary object at 0x7b62bfda1550>
+mem_db = <services.database.DatabaseService object at 0x7b62b41019d0>
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7b62b4103860>
+
+    @pytest.mark.asyncio
+    async def test_expired_summary_stays_then_retriggers_on_new_messages(
+            self, mem_db, monkeypatch):
+        """Раунд 8 (E4/T-806, spec §3.E4): истёкший по TTL конспект при ЧТЕНИИ
+        не «умирает» (get_running_summary без lazy-DELETE) — тихий чат держит
+        его в Global_Context; пересборка идёт по ЗАПОЛНЕНИЮ окна новыми
+        сообщениями (window_end_ts < last_ts), а не по TTL."""
+        from services.summary_memory import MemoryManager
+        import time
+    
+        tasks = self._collect_fire_forget(monkeypatch)
+        now = int(time.time())
+        for i in range(400):
+            await mem_db.save_smart_message(
+                1, -100, f"сообщение {i}", None, now - 3600 + i, "text", "вася")
+        await mem_db.upsert_running_summary(
+            -100, "протухший конспект", now - 3600, now - 3600 + 399, 400,
+            time.time() - 7200, time.time() - 3600)   # expires_at в прошлом
+        memory = MemoryManager(mem_db, _SummaryLLM())
+        # тихий чат: тех же сообщений — пересборки нет, строка на месте
+        await memory.get_window_messages(-100)
+        assert tasks == []
+        cursor = await mem_db.db.execute(
+            "SELECT summary FROM chat_running_summary WHERE chat_id = ?", (-100,))
+        row = await cursor.fetchone()
+        assert row is not None
+        assert row["summary"] == "протухший конспект"
+        # новое сообщение заполнило окно → пересборка по заполнению
+        await mem_db.save_smart_message(
+            1, -100, "свежее сообщение", None, now, "text", "вася")
+        await memory.get_window_messages(-100)
+>       assert len(tasks) == 1
+E       assert 0 == 1
+E        +  where 0 = len([])
+
+tests/test_summary_generator.py:1063: AssertionError
+___________________ TestCanon.test_catalog_delta_sanctioned ____________________
+
+self = <tests.test_summary_l2_writer.TestCanon object at 0x7b62bfd81700>
+
+    def test_catalog_delta_sanctioned(self):
+        # ASAP-2.1 (ADR-1028-1 D1, контракт i): санкционированная
+        # ОТРИЦАТЕЛЬНАЯ Δ каталога — -8/-2; env-слой Settings -8.
+        # ASAP-4 волна D: kill-switches зоны D (SUMMARY_L2_REVIEW_ENABLED/
+        # SUMMARY_REVISION_PATCH_ENABLED, spec §8.2) — ClassVar (как все
+        # env-рубильники ASAP-4) → dataclass-fields не растут (426);
+        # Δ каталога = 0 (env-only, F8).
+        assert len(pc.REGISTRY) == pc.EXPECTED_REGISTRY_SIZE
+        # MCA-19 Wave 1 (ADR-1028-19 §8.2): +9 vision-ключей → Settings 450
+        # (evidence-pin Wave 1; fixture-бампы см. tools/_mca19_reissue_f8.py).
+        # EVOL-031 (30.10.2026): −5 EMC/dedup-ключей → 581/465/556/119/117/22
+        # (Settings-поля сохранены no-op; дрейф 466→465 — внешний, EVOL-016/012).
+        # MENU-01 (f8f11a01): +3 MINI_APP_* (deep-link mode/registration
+        # confirmed/short name, env-only) -> 471. VMQ-MEM-TIME (10.11.2026):
+        # +5 полей истории памяти (GRAPH_HIST_*/GRAPH_MMR_FETCH_K_HISTORICAL)
+        # -> 472.
+>       assert len({f.name for f in dataclasses.fields(settings.__class__)}) \
+            == 478
+E       AssertionError: assert 479 == 478
+E        +  where 479 = len({'ADMIN_USER_ID', 'ALAN_GREETING_COOLDOWN', 'ALAN_GREETING_DIR', 'ALAN_MIMIC_ENABLED', 'ALAN_REPLIES_ENABLED', 'ALAN_REPLY_INTERVAL', ...})
+
+tests/test_summary_l2_writer.py:594: AssertionError
+=============================== warnings summary ===============================
+../../../r05-venv312/lib/python3.12/site-packages/urllib3/contrib/socks.py:50
+  /scratch/r05-venv312/lib/python3.12/site-packages/urllib3/contrib/socks.py:50: DependencyWarning: SOCKS support in urllib3 requires the installation of optional dependencies: specifically, PySocks.  For more information, see https://urllib3.readthedocs.io/en/latest/advanced-usage.html#socks-proxies
+    warnings.warn(
+
+../../../r05-venv312/lib/python3.12/site-packages/fastapi/testclient.py:1
+  /scratch/r05-venv312/lib/python3.12/site-packages/fastapi/testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED tests/test_summary_generator.py::TestEpic60RunningSummary::test_below_ratio_no_trigger
+FAILED tests/test_summary_generator.py::TestEpic60RunningSummary::test_expired_summary_stays_then_retriggers_on_new_messages
+FAILED tests/test_summary_l2_writer.py::TestCanon::test_catalog_delta_sanctioned
+3 failed, 855 passed, 2 warnings in 111.69s (0:01:51)

@@ -1,0 +1,45 @@
+/scratch/r05-venv312/lib/python3.12/site-packages/pytest_asyncio/plugin.py:306: PytestDeprecationWarning: The configuration option "asyncio_default_fixture_loop_scope" is unset.
+The event loop scope for asynchronous fixtures will default to the fixture scope. Future versions of pytest-asyncio will default the loop scope for asynchronous fixtures to "function" scope. Set the default fixture loop scope explicitly in order to avoid unexpected behavior in the future. Valid fixture loop scopes are: "function", "class", "module", "package", "session". Set it to "fixture-scope" to keep the current behavior.
+
+  warnings.warn(PytestDeprecationWarning(_DEFAULT_FIXTURE_LOOP_SCOPE_UNSET))
+........................................................................ [ 30%]
+.......F................................................................ [ 61%]
+........................................................................ [ 92%]
+.................                                                        [100%]
+=================================== FAILURES ===================================
+_______ TestLocalSnapshotProvider.test_missing_root_or_commit_is_honest ________
+
+self = <tests.test_deploy_identity_d4b.TestLocalSnapshotProvider object at 0x7d6673c6c0b0>
+tmp_path = PosixPath('/scratch/temp/intelligence/adminbot-3c68d624037f/tmp/pytest-of-node/pytest-800/test_missing_root_or_commit_is0')
+
+    @pytest.mark.asyncio
+    async def test_missing_root_or_commit_is_honest(self, tmp_path):
+        provider = _local(tmp_path, root=tmp_path / "missing")
+        assert await provider.resolve_repo(*REPO.split("/")) is None
+        assert await provider.resolve_commit(REPO, "main") is None
+        assert await provider.list_tree(REPO, SHA) is None
+        with pytest.raises(sr.SourceFetchError) as excinfo:
+            await provider.read_file(REPO, SHA, "services/source_reader.py")
+        assert excinfo.value.detail == "root_missing"
+        reader = sr.SourceReader(provider=_StubGitHub(),
+                                 local_provider=provider)
+        payload = await reader.run(operation=sr.OPERATION_READ, repo=REPO,
+                                   ref="main",
+                                   path="services/source_reader.py")
+        assert payload["status"] == sr.STATUS_ERROR
+>       assert payload["error"] == sr.ERR_SOURCE_MISSING
+E       AssertionError: assert 'provider_unavailable' == 'source_missing'
+E         
+E         - source_missing
+E         + provider_unavailable
+
+tests/test_deploy_identity_d4b.py:309: AssertionError
+=============================== warnings summary ===============================
+../../../r05-venv312/lib/python3.12/site-packages/urllib3/contrib/socks.py:50
+  /scratch/r05-venv312/lib/python3.12/site-packages/urllib3/contrib/socks.py:50: DependencyWarning: SOCKS support in urllib3 requires the installation of optional dependencies: specifically, PySocks.  For more information, see https://urllib3.readthedocs.io/en/latest/advanced-usage.html#socks-proxies
+    warnings.warn(
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED tests/test_deploy_identity_d4b.py::TestLocalSnapshotProvider::test_missing_root_or_commit_is_honest
+1 failed, 232 passed, 1 warning in 86.51s (0:01:26)
