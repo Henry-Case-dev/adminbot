@@ -2,7 +2,7 @@ patch_body_equals_trimmed_diff: PASS sha=0bea29d57d38a9b9475d83efae2d0c743e7198c
 upstream_original_unchanged: PASS 20535090c8df9446308da64faac67fb5715c9a2cbfff0925f6d035021440e682
 patch_fwd_ok: PASS rc=0
 patch_rev_ok: PASS rc=0
-bundle_build_ok: PASS 
+bundle_build_ok: PASS
   ../../../../tmp/r05b-prov-myn2s5fi/canvas-ui.js  191.3kb
 
 ⚡ Done in 13ms

@@ -1,0 +1,44 @@
+Candidate tested: dfbabd2513e6d676508453b43f7cf6a6e3711891 (merged R05B candidate; subsequent 50654b152 only removes two blank lines in neural-scene.js selector arrays, updates a stale test literal, and edits PROVENANCE note).
+All commands run with node v22.24.0 from repo root; all rc=0.
+
+R05B contract JS:
+tests/js/r05b_scroll_test.js -> R05B-SCROLL-OK
+tests/js/r05b_bg_test.js -> R05B-BG-OK
+tests/js/r05b_layout_test.js -> R05B-LAYOUT-OK
+tests/r05b/select_registry_test.js -> R05B-SELECT-REGISTRY-OK
+tests/r05b/select-landing.mjs -> R05B-SELECT-LANDING-OK (count 8051, bands 5, mae 0 both sides)
+
+R04/R05 existing UI/motion contracts:
+tests/js/r05_fx_effects_test.js -> R05-FX-EFFECTS-OK
+tests/js/r05_ux_screens_test.js -> R05-UX-SCREENS-OK
+tests/js/r05_route_ui_test.js -> R05-ROUTE-UI-OK
+tests/js/r05_perf_entry_test.js -> R05-PERF-ENTRY-OK
+tests/js/admin_ui_r2_corrective_test.js -> ADMIN-UI-R2-CORRECTIVE-OK
+tests/js/admin_ui_r2_corrective_03_test.js -> ADMIN-UI-R2-CORRECTIVE-03-OK
+tests/js/admin_ui_r2_corrective_04_test.js -> ADMIN-UI-R2-CORRECTIVE-04-OK
+tests/js/admin_ui_r2_effect_fidelity_test.js -> ADMIN-UI-R2-EFFECT-FIDELITY-OK
+tests/js/admin_ui_r2_round2_regressions_test.js -> ADMIN-UI-R2-ROUND2-REGRESSIONS-OK
+tests/js/admin_ui_r2_full_migration_test.js -> ADMIN-UI-R2-FULL-MIGRATION-OK
+tests/js/admin_ui_r2_corrective_04_r0403_test.js -> ADMIN-UI-R2-CORRECTIVE-04-R0403-OK
+tests/js/admin_ui_r2_corrective_04_heartbeat_test.js -> ADMIN-UI-R2-CORRECTIVE-04-HEARTBEAT-OK
+tests/js/admin_ui_r2_live_fix_03_test.js -> ADMIN-UI-R2-LIVE-FIX-03-OK
+tests/js/round1025_f11_status_grid_test.js -> F11-STATUS-GRID-OK / F11-HEARTBEAT-OK
+tests/js/round1025_f4_catalog_ui_test.js -> MODULE-CATALOG-OK
+tests/js/round1025_hotfix6_lens_heartbeat_shell_test.js -> HOTFIX6-LENS-HEARTBEAT-SHELL-OK
+tests/js/mod_acl_ux_m4a_w2a_tabs_freshness_test.js -> MOD-ACL-UX-M4A-W2A-TABS-FRESHNESS-OK (142 checks)
+tests/js/mod_acl_ux_m4_catalog_test.js -> MOD-ACL-UX-01 M4A CATALOG OK (207 checks)
+tests/js/mod_acl_ux_m5c_corrective_test.js -> MODACL-CORRECTIVE-UNIT-OK (54 checks)
+tests/js/round1025_scope_selector_test.js -> SCOPE-SELECTOR-OK
+tests/js/evol_glass_seam_test.js -> EVOL-GLASS-SEAM-OK
+
+QRNG UI/motion contracts:
+tests/js/r04_04_random_ui_test.js -> R04-04-UI-OK
+tests/js/qrng_ui_state_test.js -> QRNG-UI06-OK
+tests/js/qrng_ui08_main_screen_test.js -> QRNG-UI08-10-OK
+tests/js/qrng_p4_random_ui_test.js -> QRNG-P4-UI-OK
+tests/js/qrng_p5b_ibm_fields_test.js -> QRNG-P5B-OK
+tests/js/qrng_ui07_provider_block_test.js -> QRNG-UI07-OK
+tests/js/round1037_random_source_test.js -> MCA10A-RANDOM-OK
+tests/js/m4b3_experience_feed_test.js -> MOD-ACL-UX-M4B3-EXPERIENCE-OK
+tests/js/asap6_wave2_ux_tabs_test.js -> WAVE2-UX-TABS-OK
+tests/js/round1025_f5_workspace_route_test.js -> MODULE-WORKSPACE-OK

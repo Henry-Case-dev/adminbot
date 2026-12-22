@@ -1,0 +1,17 @@
+Base: c9d4e8de6870d04990ebcfa8bb2dfa395e22947e (2.58.376 P0)
+Branch: release/2.58.377-r05b
+esbuild: 0.28.2 (npx --no-install esbuild --version)
+Command:
+  npx --no-install esbuild web/static/neural/vendor/canvas-ui/src/index.ts \
+    --bundle --format=iife --legal-comments=none \
+    --outfile=web/static/neural/vendor/canvas-ui.js
+Rebuild check (from merged src/ to /tmp/opencode/canvas-ui.verify.js, 2 runs):
+  7e0ffe79154439323acd7fa6180a81c05b166b770f9c237d8912df889fe01003  web/static/neural/vendor/canvas-ui.js
+  7e0ffe79154439323acd7fa6180a81c05b166b770f9c237d8912df889fe01003  /tmp/opencode/canvas-ui.verify.js
+  cmp -> BYTE_IDENTICAL
+Merged sources were never hand-merged into the bundle:
+  ParticleScrollVanilla.ts fb2c413625b0396f7d30394d272f4f7eb4526f9745ca0e29ef8ac35b267b74c2 (R05B-SCROLL)
+  ParticleSelectVanilla.ts fff2da7d41f3b8b679bbf6cc9f7dc5b0cf274dc9fe5db1b3a8d01171dfe4cc7a (R05B-SELECT)
+  VHSVanilla.ts            e8e7d15745eac0ffe4e4b45cd0b845b5d3c78ead542cda2cbceddc395df97c23
+  DecryptRevealVanilla.ts  987f1d69d605cb96c4a8ebb78c17a19e6c6293cfd1eff89a63aaade49262ce47
+PROVENANCE.md updated with combined R05B integration SHA-256 section.

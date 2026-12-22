@@ -1,0 +1,31 @@
+Python: /scratch/r05-venv312/bin/python (3.12.16)
+Candidate tested: dfbabd2513e6d676508453b43f7cf6a6e3711891 for combined runs; final targeted run after 50654b152 fix.
+
+1) Combined R05B scroll/layout/bg/qrng contracts (8 files):
+  pytest -q tests/test_r05b_scroll_contract.py tests/test_r05b_layout.py \
+    tests/test_r05b_qrng_consumers.py tests/r05b/test_bg_measurement.py \
+    tests/test_r04_04_qrng_matrix.py tests/test_r04_04_qrng_api.py \
+    tests/test_qrng_p3_selector.py tests/test_qrng_p5_ibm_adapter.py
+  -> 189 passed, 2 warnings
+
+2) Extended layout/QRNG/registry/consumers contracts (11 files):
+  pytest -q tests/test_r05b_layout.py tests/test_r05b_qrng_consumers.py \
+    tests/test_qrng_p3_selector.py tests/test_qrng_p5_ibm_adapter.py \
+    tests/test_qrng_p5b_ibm_admin.py tests/test_qrng_f01_activation_batch_scope.py \
+    tests/test_qnd_metrics.py tests/test_qnd_schedule.py tests/test_param_catalog.py \
+    tests/test_round1025_f8_registry.py tests/test_mca10a_random_source_block_b_round1037.py
+  -> 272 passed, 2 warnings
+
+3) Select adapters:
+  TMPDIR=/tmp /scratch/r05-venv312/bin/python tests/r05b/select_adapters_test.py
+  -> R05B-SELECT-ADAPTERS-OK
+
+4) R05 UX/PERF/release manifest/P0 FC release contract (final candidate 50654b152):
+  pytest -q tests/test_r05_ux_screens.py tests/test_r05_perf_entry.py \
+    tests/test_release_manifest.py tests/test_p0_fc_release_contract.py
+  -> 55 passed, 1 warning
+
+Integration regression found and fixed:
+  tests/test_r05_ux_screens.py expected exact '<span class="module-control-row__label sr-only">Весь бот</span>',
+  while R05B-SCROLL added data-fx-part="ink" to that span in web/index.html.
+  Updated assertion to the actual marker-preserving markup; 13 passed after fix.

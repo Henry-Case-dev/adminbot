@@ -1,5 +1,5 @@
 E         ╚════════════════════════════════════════════════════════════╝
-E         
+E
 E       assert 1 == 0
 E        +  where 1 = CompletedProcess(args=['/scratch/r05-venv312/bin/python', '/scratch/worktrees/b09e23f3a1543f6e/R05B-SELECT-2a7d75e25d4...ight Team                                         ║\n╚════════════════════════════════════════════════════════════╝\n').returncode
 

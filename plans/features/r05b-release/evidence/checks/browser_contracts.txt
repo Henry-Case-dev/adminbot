@@ -1,0 +1,25 @@
+Browser: Playwright + headless Chromium/SwiftShader, isolated loopback fixtures only.
+Candidate tested: dfbabd2513e6d676508453b43f7cf6a6e3711891 (same product semantics as 50654b152; later scene edit whitespace only).
+Temporary --browsers-path mapping used for chromium-1260 -> cached chromium-1259 (external /tmp, disposable).
+
+1) R05B background browser measurements:
+  PLAYWRIGHT_BROWSERS_PATH=/scratch/cache/xdg/ms-playwright TMPDIR=/tmp \
+    pytest -q tests/r05b/test_bg_browser.py
+  -> 4 passed (plus bg measurement unit tests in python_contracts run) in 10.19s
+
+2) R04-01 + R04-06 scroll regressions:
+  PLAYWRIGHT_BROWSERS_PATH=/tmp/opencode/pw-browsers TMPDIR=/tmp \
+    pytest -q tests/test_r04_01_scroll_regression.py \
+      tests/test_r04_06_shop_scroll_regression.py
+  -> 5 passed in 56.96s
+
+3) R05B scroll addendum S1-S5 + real Status/Modules/Analytics:
+  PLAYWRIGHT_BROWSERS_PATH=/tmp/opencode/pw-browsers TMPDIR=/tmp \
+    pytest -q tests/test_r05b_scroll_addendum.py
+  -> 7 passed in 68.83s
+
+4) R05B layout rendered probe:
+  PLAYWRIGHT_BROWSERS_PATH=/tmp/opencode/pw-browsers TMPDIR=/tmp \
+    python plans/features/r05b-layout/evidence/scripts/probe_layout.py \
+      --out /tmp/opencode/probe_layout_merged.json
+  -> rc=0; errors=[]; pageerrors=[]; Status transitions 5 independent targets one group (duration 520), coversHeroFull=false.

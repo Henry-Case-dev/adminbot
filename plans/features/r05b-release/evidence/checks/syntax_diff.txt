@@ -1,0 +1,11 @@
+Candidate: 50654b1520bef4449b2b789325ff0ba53aa4a0db
+node --check web/app.js -> OK
+node --check web/static/neural/neural-scene.js -> OK
+node --check web/static/neural/neural-vendor.js -> OK
+node --check web/static/neural/neural-console.js -> OK
+python -m compileall -q services/mca_random_source.py services/qnd_diagnostics.py \
+  services/status_service.py services/param_catalog.py tests/r05b \
+  tests/test_r05b_scroll_contract.py tests/test_r05b_scroll_addendum.py \
+  tests/test_r05b_layout.py tests/test_r05b_qrng_consumers.py -> OK
+python tools/gen_param_registry_round1025.py --check -> CHECK OK (768 == REGISTRY)
+git diff --check c9d4e8de..HEAD -> clean after stripping trailing whitespace in two imported select raw evidence logs
