@@ -1,10 +1,23 @@
 Code candidate: f484925fd18d79b68115255b67a922a6eb829dbf
 Base: 40c462bab0e4989e4dfb1824bde1ec899540e042
+Branch HEAD before evidence finalize: fc8fc5c2597e5886546e2289a1b4022868dd27fb
 git diff --check base..code_candidate:
+exit=0
+git diff --check base..evidence_head:
 exit=0
 changed files:
 AGENTS.md
 plans/ADMINBOT-P0-FACTCHECK-RELEASE-AND-AGENT-CONTEXT.md
+plans/features/r05-fc-p0/evidence/final-release/compileall.txt
+plans/features/r05-fc-p0/evidence/final-release/context_transmission_check.md
+plans/features/r05-fc-p0/evidence/final-release/diff_check.txt
+plans/features/r05-fc-p0/evidence/final-release/evidence.md
+plans/features/r05-fc-p0/evidence/final-release/prompt_diff_check.txt
+plans/features/r05-fc-p0/evidence/final-release/prompt_pins_probe.txt
+plans/features/r05-fc-p0/evidence/final-release/pytest_factcheck_related.txt
+plans/features/r05-fc-p0/evidence/final-release/pytest_targeted.txt
+plans/features/r05-fc-p0/evidence/final-release/safe_fetch_audit.txt
+plans/features/r05-fc-p0/evidence/final-release/scenario_audit.txt
 services/factcheck_orchestrator.py
 services/factcheck_planner.py
 services/factcheck_renderer.py
