@@ -2305,14 +2305,15 @@
     '.main-header', '.nc-statusbar', '.app-sidebar', '.app-drawer',
     '.speech-fullscreen', 'input', 'textarea', 'select',
     '[contenteditable="true"]', '[role="dialog"]', '.modal-card',
-    '.nc-scroll-overlay', '.nc-decrypt-overlay'
+    '.nc-scroll-overlay', '.nc-decrypt-overlay', '.hb-tip'
+
   ].join(',');
   var REVEAL_EXCLUDE = [
     '.module-toolbar', '[data-status-logs]', '.status-logs', '#status-logs',
     '.logs-panel', '.log-panel', '.log-row',
     '.palette-root', '.cui-ps-popup', '.nc-scope-select-effect',
     '#scope-panel', '.scope-panel', 'input', 'textarea', 'select',
-    '[contenteditable="true"]'
+    '[contenteditable="true"]', '.hb-tip'
   ].join(',');
   // Sensitive/interactive holes for the scroll raster fallback and source
   // punch-out: inputs/secrets/private logs/prompts/errors and live canvases
@@ -2330,7 +2331,8 @@
     '.modal-backdrop', '[role="dialog"]', '.app-drawer',
     '.shop-modal', '.model-task-drawer', '.speech-fullscreen',
     '.prompt-body', '.prompt-editor', '.kv-editor', '.shop-checkout',
-    '.payment', '.speech-editor', 'iframe', 'object', 'video'
+    '.payment', '.speech-editor', '.hb-tip', 'iframe', 'object', 'video'
+
   ].join(',');
   // Search/filter cards containing live inputs: prefer a neutral local block
   // for Decrypt targets, and keep any focused/typed input hole native.
@@ -6374,16 +6376,20 @@
     var lastTop = (this._fxLastScrollTop == null) ? topNow : this._fxLastScrollTop;
     if (Math.abs(topNow - lastTop) < 0.001) return;
     this._fxLastScrollTop = topNow;
-    // Ownership: an active Decrypt composition cannot keep a stale fixed mask
-    // over content the user is already scrolling. Scroll takes over at once:
-    // all decrypt overlays/engines are cleaned synchronously (no simultaneous
-    // Decrypt+Scroll DOM), the pending route watcher stops, then the frontier
-    // overlay appears alone and scroll keeps working.
-    if (this.vendor.revealItems && this.vendor.revealItems.length) {
+    // Ownership: an active Decrypt composition (or accepted but not yet
+    // displayed pending reveal) cannot keep a stale fixed mask over content
+    // the user is already scrolling. Scroll takes over at once: all decrypt
+    // overlays/engines/pending items are cleaned synchronously (no
+    // simultaneous Decrypt+Scroll DOM), the pending watcher stops, then the
+    // frontier overlay appears alone and scroll keeps working.
+    var staleReveals = (this.vendor.revealItems || []).slice();
+    var hasRevealPending = !!(this.vendor.revealPending && this.vendor.revealPending.length);
+    if (staleReveals.length || hasRevealPending) {
       this._stopRevealWatch();
-      var staleReveals = this.vendor.revealItems.slice();
-      for (var srvi = 0; srvi < staleReveals.length; srvi++) {
-        this._clearRevealItem(staleReveals[srvi]);
+      if (staleReveals.length) {
+        for (var srvi = 0; srvi < staleReveals.length; srvi++) {
+          this._clearRevealItem(staleReveals[srvi]);
+        }
       }
       if (this.vendor.revealPending) {
         for (var rpi = 0; rpi < this.vendor.revealPending.length; rpi++) {
@@ -6687,13 +6693,13 @@
     var sx = sw / Math.max(1, rect.width), sy = sh / Math.max(1, rect.height);
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.globalCompositeOperation = 'source-over';
-    // Opaque cold base: the encrypted cipher field must sit over the page and
-    // never leak legible native text through translucent card backgrounds.
-    ctx.fillStyle = '#08090b';
-    ctx.fillRect(0, 0, sw, sh);
     var targets = (target && target.__compositionTargets) ? target.__compositionTargets : [target];
     var isComp = targets.length > 1 || !!(target && target.__compositionTargets);
     if (!isComp) {
+      // Opaque cold base: the encrypted cipher field must sit over the page and
+      // never leak legible native text through translucent card backgrounds.
+      ctx.fillStyle = '#08090b';
+      ctx.fillRect(0, 0, sw, sh);
       var info0 = this._styleForScroll(target);
       var bg0 = info0.bg && info0.bg !== 'rgba(0, 0, 0, 0)' && info0.bg !== 'transparent'
         ? info0.bg : 'rgba(18, 22, 32, 0.92)';
@@ -6713,8 +6719,9 @@
         ctx.strokeRect(0.5, 0.5, sw - 1, sh - 1);
       }
     } else {
-      ctx.fillStyle = 'rgba(18, 24, 36, 0.18)';
-      ctx.fillRect(0, 0, sw, sh);
+      // Transparent gaps stay visibly empty background; each target area is
+      // opaque so native text never shows through the cipher glyphs.
+      ctx.clearRect(0, 0, sw, sh);
       for (var ti = 0; ti < targets.length; ti++) {
         var tel = targets[ti];
         if (!tel || !tel.getBoundingClientRect) continue;
@@ -6729,6 +6736,8 @@
         var tinfo = this._styleForScroll(tel);
         var tbg = tinfo.bg && tinfo.bg !== 'rgba(0, 0, 0, 0)' && tinfo.bg !== 'transparent'
           ? tinfo.bg : 'rgba(18, 22, 32, 0.92)';
+        ctx.fillStyle = '#08090b';
+        ctx.fillRect(tx, ty, tw, th);
         ctx.fillStyle = tbg;
         ctx.fillRect(tx, ty, tw, th);
         ctx.fillStyle = 'rgba(34, 46, 68, 0.26)';
@@ -6955,6 +6964,12 @@
       if (!el || !el.getBoundingClientRect) return false;
       if (excludeSet && excludeSet.has(el)) return false;
       if (root !== el && el.contains && el.contains(root)) return false;
+      // The Status hero is a layout wrapper around independent summary,
+      // links, brain and model-table targets; masking the wrapper itself
+      // paints one rectangle across empty gaps.
+      try {
+        if (el.matches && el.matches('.nc-home-hero')) return false;
+      } catch (eHero) {}
       var isToolbar = false;
       try { isToolbar = !!(el.matches && el.matches('.module-toolbar')); } catch (eT) {}
       try {
@@ -7112,15 +7127,34 @@
         }
       });
     } catch (eP) { proxy.isConnected = true; }
-    var merged = Object.assign({}, baseOpts || {}, opts || {}, {
-      _resolvedTarget: true,
-      _noDedupe: true,
-      _engineContent: root || null,
-      section: false,
-      from: (opts && opts.from) || 'top'
-    });
-    this._revealOne(proxy, merged);
-    return proxy;
+    var now0 = nowMs();
+    var group = {
+      id: ++this._revealGroupSeq,
+      targets: targets.slice(),
+      __compositionTargets: targets.slice(),
+      __compositionRoot: root || null,
+      root: root || null,
+      bounds: proxy,
+      startedAt: null,
+      duration: clamp(320 + Math.sqrt(unionRect.width * unionRect.height) * 0.36, 360, 520)
+    };
+    for (var gi = 0; gi < targets.length; gi++) {
+      var target = targets[gi];
+      if (!target || !target.getBoundingClientRect) continue;
+      // Each independent target gets its own overlay/engine (content-shaped
+      // geometry, no union rectangle across empty gaps) while sharing one
+      // phase clock/duration through _group.
+      var merged = Object.assign({}, baseOpts || {}, opts || {}, {
+        _resolvedTarget: true,
+        _noDedupe: true,
+        _group: group,
+        _engineContent: target,
+        section: false,
+        from: (opts && opts.from) || 'top'
+      });
+      this._revealOne(target, merged);
+    }
+    return group;
   };
 
   Scene.prototype._revealSection = function (root, opts) {
@@ -7191,9 +7225,10 @@
             if (ix * iy > smaller * 0.35) return true;
           }
         }
-        // Already beneath an active mask: the frontier will reveal exact DOM
-        // together with its composition; do not start a competing overlay.
-        var live = self.vendor.revealItems || [];
+        // Already beneath an active mask (or accepted pending reveal): the
+        // frontier will reveal exact DOM together with its composition; do
+        // not start a competing overlay.
+        var live = (self.vendor.revealItems || []).concat(self.vendor.revealPending || []);
         for (var j = 0; j < live.length; j++) {
           var lr = live[j] && live[j].rect;
           if (!lr || !tr) continue;
@@ -7314,7 +7349,9 @@
     var items = this.vendor.revealItems.slice();
     for (var i = 0; i < items.length; i++) {
       if (group && items[i].group === group) continue;
-      if (items[i].target === target || rectsIntersect(items[i].rect || rectOf(items[i].target), newRect)) {
+      var staleTarget = items[i].target && items[i].target.isConnected === false;
+      if (staleTarget || items[i].target === target ||
+          rectsIntersect(items[i].rect || rectOf(items[i].target), newRect)) {
         this._clearRevealItem(items[i]);
       }
     }

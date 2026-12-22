@@ -38,7 +38,9 @@ def test_status_layout_and_quick_links_order():
     assert "Расходы и лимиты по чатам" in INDEX
     assert "Сводка ключей/гейтов/бюджетов по всем чатам" not in INDEX
     assert "data-analytics-denied" in INDEX and "Доступ закрыт" in INDEX
-    assert "grid-template-areas" in CSS and '"summary links"' in CSS
+    assert "grid-template-areas" in CSS
+    assert '"summary brain"' in CSS and '"links brain"' in CSS
+    assert '@media (min-width: 861px)' in CSS
     assert '"summary" "links" "brain" "models"' in CSS
 
 

@@ -2941,6 +2941,8 @@ html[data-neural-ui] .module-toolbar {
   grid-template-columns: minmax(0, 1fr) auto;
   gap: 8px 12px;
   align-items: center;
+  width: 100%;
+  max-width: 1440px;
   padding: 10px 12px;
   border: 1px solid var(--ui-border);
   background: rgba(16, 18, 22, 0.86);
@@ -2955,7 +2957,7 @@ html[data-neural-ui] .module-filter-btn {
   min-height: 34px; padding: 4px 10px; font-size: 12px;
   border-radius: 0 !important;
 }
-html[data-neural-ui] .module-catalog { max-width: none; container-type: inline-size; }
+html[data-neural-ui] .module-catalog { width: 100%; max-width: 1440px; container-type: inline-size; }
 html[data-neural-ui] .module-group .module-list {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 200px), 1fr));
@@ -3931,7 +3933,7 @@ html[data-neural-ui] .module-group .module-list {
   justify-content: start;
   gap: 12px;
 }
-html[data-neural-ui] .module-card { min-width: 0; max-width: 420px; width: 100%; }
+html[data-neural-ui] .module-card { min-width: 0; max-width: none; width: 100%; }
 html[data-neural-ui] .module-card .module-title { font-size: 14px; line-height: 1.28; }
 html[data-neural-ui] .module-card .module-sub { font-size: 12px; line-height: 1.3; }
 html[data-neural-ui] .module-card-checked { font-size: 12px !important; }
@@ -4105,6 +4107,7 @@ html[data-neural-ui] .nc-scroll-overlay { z-index: 31 !important; }
 html[data-neural-ui] .nc-decrypt-overlay { z-index: 32 !important; }
 html[data-neural-ui] .nc-decrypt-overlay.nc-decrypt-overlay--top { z-index: 20000 !important; }
 html[data-neural-ui] .hb-wrap--ascii .hb-tip { z-index: 55; }
+html[data-neural-ui] .hb-tip--portal { z-index: 55; }
 
 html[data-neural-ui] .nc-home-summary {
   background: rgba(14, 16, 20, 0.94) !important;
@@ -4205,33 +4208,43 @@ html[data-neural-ui] .nc-home-hero {
   grid-template-columns: minmax(0, 1.45fr) minmax(280px, 0.75fr);
   grid-template-areas:
     "summary brain"
-    "summary links"
+    "links brain"
     "models models";
+  grid-template-rows: auto 1fr auto;
   gap: 14px;
   align-items: start;
 }
 html[data-neural-ui] .nc-home-summary { grid-area: summary; align-self: start; }
 html[data-neural-ui] .nc-home-brain-frame {
   grid-area: brain;
-  align-self: start;
+  align-self: stretch;
   min-width: 0;
   display: flex;
   flex-direction: column;
   padding: 28px 14px 20px;
 }
-html[data-neural-ui] .nc-home-hero .nc-home-brain-frame { padding: 28px 14px 20px; align-self: start; }
+html[data-neural-ui] .nc-home-hero .nc-home-brain-frame { padding: 28px 14px 20px; align-self: stretch; }
 html[data-neural-ui] .nc-home-brain-frame > .nc-frame__content {
-  flex: 0 0 auto;
+  flex: 1 1 auto;
   display: flex;
   min-height: 0;
   width: 100%;
 }
 html[data-neural-ui] .nc-home-brain-frame .nc-brain {
-  flex: 0 0 auto;
+  flex: 1 1 auto;
   min-height: 250px;
   width: 100%;
 }
 html[data-neural-ui] .nc-home-hero .nc-brain { min-height: 250px; }
+@media (min-width: 861px) {
+  html[data-neural-ui] .nc-home-hero {
+    grid-template-areas: "summary brain" "links brain" "models models";
+    grid-template-rows: auto 1fr auto;
+  }
+  html[data-neural-ui] .nc-home-hero .nc-home-brain-frame { align-self: stretch; }
+  html[data-neural-ui] .nc-home-hero .nc-home-brain-frame > .nc-frame__content { flex: 1 1 auto; }
+  html[data-neural-ui] .nc-home-hero .nc-home-brain-frame .nc-brain { flex: 1 1 auto; min-height: 250px; }
+}
 html[data-neural-ui] .nc-quick-links {
   grid-area: links;
   align-self: start;
@@ -4308,6 +4321,7 @@ html[data-neural-ui] .nc-llm-row__state[data-ok="1"] { color: var(--ui-success);
   html[data-neural-ui] .nc-home-hero {
     grid-template-columns: minmax(0, 1fr);
     grid-template-areas: "summary" "links" "brain" "models";
+    grid-template-rows: none;
   }
   html[data-neural-ui] .nc-home-hero .nc-brain { order: 0 !important; min-height: 210px; }
   html[data-neural-ui] .nc-home-brain-frame .nc-brain { min-height: 210px; }
@@ -4548,10 +4562,28 @@ html[data-neural-ui] .model-center__tab:focus-visible {
   html[data-neural-ui] .prov-block [data-role-editor-close] { min-height: 44px; }
 }
 /* Modules catalog: readable adaptive grid, no semantic truncation */
+html[data-neural-ui] .module-toolbar,
+html[data-neural-ui] .module-catalog,
+html[data-neural-ui] .nc-page-frame > .nc-frame__content > .module-toolbar,
+html[data-neural-ui] .nc-page-frame > .nc-frame__content > .module-catalog {
+  width: 100%;
+  max-width: 1440px;
+  min-width: 0;
+}
+html[data-neural-ui] .module-group { container-type: inline-size; }
 html[data-neural-ui] .module-catalog .module-list {
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)) !important;
   gap: 14px;
   align-items: stretch;
+  width: 100%;
+  max-width: 100%;
+}
+/* Пять карточек: 5 колонок при фактической ширине >= 1556px (5×300 + 4×14),
+   иначе 3+2, затем 2+2+1/1 — без одинокой пятой карточки и сжатия подписей. */
+@container (min-width: 1242px) and (max-width: 1555px) {
+  html[data-neural-ui] .module-catalog .module-list[data-count="5"] {
+    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+  }
 }
 html[data-neural-ui] .module-catalog .module-card {
   padding: 14px !important;

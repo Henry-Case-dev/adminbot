@@ -83,8 +83,8 @@ function near(a, b, eps) { assert.ok(Math.abs(a - b) <= (eps || 1e-9), a + ' != 
 
 // ── 2. Status layout: top alignment, links under brain, models below ───────
 {
-  assert.ok(/grid-template-areas:\s*\n?\s*"summary brain"\s*\n?\s*"summary links"\s*\n?\s*"models models"/.test(CSS_NEURAL),
-    'wide desktop grid places quick links under brain and models below');
+  assert.ok(/grid-template-areas:\s*\n?\s*"summary brain"\s*\n?\s*"links brain"\s*\n?\s*"models models"/.test(CSS_NEURAL),
+    'wide desktop grid places quick links under summary, brain aligned right, models below');
   assert.ok(/grid-template-areas:\s*"summary" "links" "brain" "models"/.test(CSS_NEURAL),
     'mobile puts status/problems/links before brain');
   const hero = INDEX.slice(INDEX.indexOf('class="nc-home-hero'), INDEX.indexOf('status-grid'));
@@ -276,7 +276,9 @@ function near(a, b, eps) { assert.ok(Math.abs(a - b) <= (eps || 1e-9), a + ' != 
   const mOff = mod('off', { desired: false, effective_runtime: false });
   assert.strictEqual(methods.moduleCardWork.call(ctx, mWork).text, 'Работает');
   assert.strictEqual(methods.moduleCardWork.call(ctx, mNoRuns).text, 'Пока нет запусков');
-  assert.strictEqual(methods.moduleCardWork.call(ctx, mUnknown).text, 'Измерение не подтверждено');
+  assert.strictEqual(methods.moduleCardWork.call(ctx, mUnknown).text, 'Нет данных о работе');
+  assert.ok(methods.moduleCardWork.call(ctx, mUnknown).title.length > 0,
+    'absent check discloses a human reason');
   assert.strictEqual(methods.moduleCardWork.call(ctx, mErr).text, 'Не удалось проверить');
   assert.strictEqual(methods.moduleCardWork.call(ctx, mErr).title, 'нет провайдера');
   assert.strictEqual(methods.moduleCardWork.call(ctx, mOff).text, 'Не выполняется');
