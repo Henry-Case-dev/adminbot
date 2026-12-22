@@ -1,0 +1,17 @@
+/scratch/r05-venv312/lib/python3.12/site-packages/urllib3/contrib/socks.py:50: DependencyWarning: SOCKS support in urllib3 requires the installation of optional dependencies: specifically, PySocks.  For more information, see https://urllib3.readthedocs.io/en/latest/advanced-usage.html#socks-proxies
+  warnings.warn(
+[web_extractor] cloud level failed | provider=tavily | error=cloud content empty/challenge/HTTP error shell
+unusable 500 Internal Server Error: True
+unusable Internal Server Error: True
+unusable access denied: True
+prose access denied kept: True
+cloud_500_fallback_provider: exa 'Официальная таблица: значение 12.'
+uncovered_request_c2_preserved: True
+conflicting_insufficient => top insufficient_evidence part insufficient_evidence
+partial_mixed => top mixed part mixed
+validator_top mixed => top mixed part supported
+validator_top refuted => top refuted part supported
+validator_top insufficient_evidence => top insufficient_evidence part supported
+same_chain_no_caveat => top insufficient_evidence part insufficient_evidence
+multi_group => top supported part supported
+no_official_host_variants: ['https://other.example/table?to=12.03.2044']

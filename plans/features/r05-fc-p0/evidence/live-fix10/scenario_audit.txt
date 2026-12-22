@@ -1,0 +1,14 @@
+Changed product/tests files vs base bd938a9f65de70a4388128c921ac0bd8711d1490:
+  services/factcheck_planner.py
+  services/factcheck_renderer.py
+  services/factcheck_semantics.py
+  services/factcheck_service.py
+  services/safe_fetch.py
+  tests/test_p0_fc_live_fix10.py
+  tests/test_p0_fc_live_fix9.py
+
+Added-line forbidden hidden/run4 scenario term scan: hits= 0
+Prompt-registry/personality protected path diffs vs base: 0
+factcheck_semantics.py technical schema diff:
+   services/factcheck_semantics.py | 63 +++++++++++++++++++++++++++++++++++++++++
+   1 file changed, 63 insertions(+)

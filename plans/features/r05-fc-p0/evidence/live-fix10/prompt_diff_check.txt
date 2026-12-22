@@ -1,0 +1,6 @@
+live-fix10 prompt-file changes vs base: services/factcheck_semantics.py
+note: services/factcheck_semantics.py change is minimal technical SCOPE_ANALYSIS_SYSTEM schema fields requires_independent_sources/required_independent_sources + rule; no personality/user prompt change.
+SCOPE_ANALYSIS_SYSTEM sha256= bb0c24816350b86e chars= 8116
+PASSAGE_ASSESSMENT_SYSTEM sha256= 8ad3c4a925c03bf0 chars= 6917
+WRITER_VERIFY_SYSTEM sha256= 7862a4b9f1dd70cb chars= 7828
+previous live-fix9 hashes: SCOPE 2a02443a506a2888 PASSAGE 8ad3c4a925c03bf0 WRITER 7862a4b9f1dd70cb
