@@ -220,6 +220,8 @@
     this._autoMode = 'full';
     this._autoCooldownUntil = 0;
     this._vhsSourceAt = 0;
+    this._vhsResizePending = false;
+    this._vhsResizeTimer = 0;
     this._vhsFieldCanvas = null;
     this._vhsFieldCtx = null;
     this._vhsFieldAt = 0;
@@ -248,6 +250,7 @@
     this._scrollViewport = null;
     this._scrollClipTop = 0;
     this._scrollOverlayVisible = false;
+    this._fxOutStyleKey = null;
     this._scrollMaskedEls = [];
     this._scrollRo = null;
     this._scrollVisualViewportHandler = null;
@@ -261,6 +264,7 @@
     this._fxZoneRects = null;
     this._fxPreparedFrame = null;
     this._fxConfirmedFrame = null;
+    this._fxConfirmedRowsAssembled = false;
     this._fxFrameSeq = 0;
     this._fxScrollDir = 0;
     this.layoutRevision = 0;
@@ -525,7 +529,7 @@
         this._resizeTargets();
       }
     }
-    this._resizeVhs();
+    this._resizeVhs(true);
     this._vhsFieldAt = 0;
     this._layoutScrollViewport();
   };
@@ -1829,6 +1833,8 @@
       if (this._atlasTimer) { clearTimeout(this._atlasTimer); this._atlasTimer = 0; }
       if (this._scrollSettleTimer) { clearTimeout(this._scrollSettleTimer); this._scrollSettleTimer = 0; }
       if (this._scrollHideTimer) { clearTimeout(this._scrollHideTimer); this._scrollHideTimer = 0; }
+      if (this._vhsResizeTimer) { clearTimeout(this._vhsResizeTimer); this._vhsResizeTimer = 0; }
+      this._vhsResizePending = false;
       this._clearProgrammaticScrollReset();
       window.removeEventListener('resize', this._onResize);
       window.removeEventListener('orientationchange', this._onResize);
@@ -2045,9 +2051,45 @@
     return Math.max(0.2, resScale);
   };
 
-  Scene.prototype._resizeVhs = function () {
+  Scene.prototype._scrollInteractionActive = function () {
+    if (!this.vendor || !this.vendor.scrollHost) return false;
+    if (this._scrollOverlayVisible || this._scrollSettling === false) return true;
+    var last = this._scrollLastInputAt || 0;
+    return !!(last && (nowMs() - last) < 700);
+  };
+
+  Scene.prototype._schedulePendingVhsResize = function () {
+    if (this._vhsResizeTimer) return;
+    var self = this;
+    this._vhsResizeTimer = setTimeout(function () {
+      self._vhsResizeTimer = 0;
+      if (!self.vendor || !self.vendor.vhs) {
+        self._vhsResizePending = false;
+        return;
+      }
+      if (self._scrollInteractionActive()) {
+        self._schedulePendingVhsResize();
+        return;
+      }
+      self._resizeVhs(true);
+    }, 220);
+  };
+
+  Scene.prototype._resizeVhs = function (force) {
     var out = this.vendor.vhsOutput;
     if (!out) return;
+    // Resizing the WebGL VHS canvas reallocates its backing store; defer
+    // adaptive budget changes while scroll motion/input is active.
+    if (!force && this._scrollInteractionActive()) {
+      this._vhsResizePending = true;
+      this._schedulePendingVhsResize();
+      return;
+    }
+    if (this._vhsResizeTimer) {
+      clearTimeout(this._vhsResizeTimer);
+      this._vhsResizeTimer = 0;
+    }
+    this._vhsResizePending = false;
     var resScale = this._vhsResolutionScale();
     if (this.vendor.vhs) {
       try {
@@ -2252,7 +2294,7 @@
     if (!window.NeuralVendor || !window.NeuralVendor.hasCanvasUI ||
         !window.NeuralVendor.hasCanvasUI()) return;
     if (!this._ensureVhsOutput()) return;
-    this._resizeVhs();
+    this._resizeVhs(true);
     var out = this.vendor.vhsOutput;
     var src = this.vendor.vhsSource;
     if (!src) {
@@ -3013,6 +3055,30 @@
     return out;
   };
 
+  Scene.prototype._fxRefreshIndexPositions = function (scroller, sr, dy) {
+    // A partial subtree rebuild can change layout height above unrelated
+    // blocks; refresh every record's document-space bounds so the spatial
+    // index never serves stale positions for subsequent scroll frames.
+    if (!scroller || !this._scrollBlocks) return;
+    if (!sr) {
+      try { sr = scroller.getBoundingClientRect(); } catch (eSrR) { sr = null; }
+    }
+    if (!sr) return;
+    var topOffset = sr.top + (scroller.clientTop || 0);
+    var topNow = scroller.scrollTop || 0;
+    this._fxIndex = new Map();
+    for (var i = 0; i < this._scrollBlocks.length; i++) {
+      var rec = this._scrollBlocks[i];
+      if (!rec || !rec.el || !rec.el.isConnected) continue;
+      var r = fxRecordRect(rec);
+      if (!r) continue;
+      rec.y0 = r.top - topOffset + topNow;
+      rec.y1 = r.bottom - topOffset + topNow;
+      this._fxSegmentIndex(rec, false);
+    }
+    this._scrollBuiltTop = topNow;
+  };
+
   Scene.prototype._buildScrollBlocks = function (partialRoot) {
     var scroller = this.vendor.scrollHost;
     if (!scroller || !scroller.querySelectorAll) return;
@@ -3032,12 +3098,14 @@
       this._fxIndex = new Map();
     }
     var fresh = [];
-    var root = (partialRoot && scroller.contains(partialRoot)) ? partialRoot : scroller;
+    var partial = !!(partialRoot && partialRoot !== scroller && scroller.contains(partialRoot));
+    var root = partial ? partialRoot : scroller;
     this._fxCollectTargets(root, scroller, sr, dy, fresh);
     for (var fi = 0; fi < fresh.length; fi++) {
       this._scrollBlocks.push(fresh[fi]);
       this._fxSegmentIndex(fresh[fi], false);
     }
+    if (partial) this._fxRefreshIndexPositions(scroller, sr, dy);
     this._scrollBlocks.sort(function (a, b) {
       return (a.domOrder - b.domOrder) ||
         (a.layerOrder - b.layerOrder) ||
@@ -3153,17 +3221,30 @@
     }
   };
 
+  var FX_PREWARM_BURST = 4;
+  var FX_PREWARM_QUIET_MS = 1200;
   Scene.prototype._scheduleScrollPrewarm = function (delay) {
     var self = this;
+    var keepBurst = this._scrollPrewarmKeepBurst === true;
+    this._scrollPrewarmKeepBurst = false;
+    if (!keepBurst) this._scrollPrewarmBurst = 0;
     this._cancelScrollPrewarm();
     this._scrollCaptureTimer = setTimeout(function () {
       self._scrollCaptureTimer = 0;
       if (self._scrollSettling !== true) return;
+      var lastIn = self._scrollLastInputAt || 0;
+      if (lastIn && (nowMs() - lastIn) < FX_PREWARM_QUIET_MS) {
+        self._scrollPrewarmKeepBurst = true;
+        self._scheduleScrollPrewarm(Math.max(40, FX_PREWARM_QUIET_MS - (nowMs() - lastIn)));
+        return;
+      }
       if (typeof window !== 'undefined'
           && typeof window.requestIdleCallback === 'function') {
         self._scrollIdleHandle = window.requestIdleCallback(function () {
           self._scrollIdleHandle = 0;
           if (!self.vendor.scrollHost || self._scrollSettling !== true) return;
+          var lastIn2 = self._scrollLastInputAt || 0;
+          if (lastIn2 && (nowMs() - lastIn2) < FX_PREWARM_QUIET_MS) return;
           self._prewarmScrollNext();
         }, { timeout: 220 });
         return;
@@ -3248,6 +3329,38 @@
     this._fxRunPixels = 0;
   };
 
+  Scene.prototype._fxTrimRuns = function (needPixels) {
+    var need = Math.max(0, Number(needPixels) || 0);
+    if (!need || !this._fxRunLru || !this._fxRunLru.size) return 0;
+    var scroller = this.vendor && this.vendor.scrollHost;
+    var sr = null;
+    try { sr = scroller && scroller.getBoundingClientRect ? scroller.getBoundingClientRect() : null; } catch (eSrT) { sr = null; }
+    var z = (sr && sr.height) ? scrollZones(sr.height) : null;
+    var keys = Array.from(this._fxRunLru.keys());
+    var removedPix = 0;
+    function active(item) {
+      if (!sr || !z || !item || !item.el || !item.el.isConnected) return false;
+      var r = null;
+      try { r = item.el.getBoundingClientRect(); } catch (eRT) { r = null; }
+      return !!(r && touchesZone(r, sr.top, z));
+    }
+    // First evict out-of-zone fast rasters, then oldest active ones: fast
+    // capture is cheap while heavy snapshots are expensive and must survive.
+    for (var pass = 0; pass < 2 && removedPix < need; pass++) {
+      for (var i = 0; i < keys.length && removedPix < need; i++) {
+        var k = keys[i];
+        var item = this._fxRunLru && this._fxRunLru.get(k);
+        if (!item || !item.el || !item.role) continue;
+        if (pass === 0 && active(item)) continue;
+        var snap = item.snap;
+        var pix = (snap && snap.width && snap.height) ? snap.width * snap.height : 0;
+        this._fxRunDelete(item.el, item.role);
+        removedPix += pix;
+      }
+    }
+    return removedPix;
+  };
+
   Scene.prototype._fxRunStore = function (el, role, snap, key) {
     if (!el || !role || !snap || !snap.width || !snap.height) return false;
     if (!this._fxRuns) this._fxRuns = new WeakMap();
@@ -3258,43 +3371,27 @@
     if (this._fxRunLru.has(key)) this._fxRunDelete(el, role);
     var total = (this._scrollCachePixels || 0) + (this._fxRunPixels || 0);
     if (total + pix > FX_CACHE_PIXELS) {
+      this._fxTrimRuns(total + pix - FX_CACHE_PIXELS);
+      total = (this._scrollCachePixels || 0) + (this._fxRunPixels || 0);
+    }
+    if (total + pix > FX_CACHE_PIXELS) {
+      // Fast rasters are required for visible layer masks on every frame;
+      // reclaim out-of-band/oldest heavy DOM snapshots instead of failing.
       var info = this._scrollCacheLayout();
       var pool = [];
-      for (var i = 0; i < info.entries.length; i++) {
-        var e = info.entries[i];
-        if (!e.inBand && this._scrollCache.has(e.key)) pool.push(e);
+      for (var hi = 0; hi < info.entries.length; hi++) {
+        var he = info.entries[hi];
+        if (!he.inBand && this._scrollCache.has(he.key)) pool.push(he);
       }
       pool.sort(function (a, b) { return (b.dist - a.dist) || (a.order - b.order); });
       for (var pi = 0; pi < pool.length && total + pix > FX_CACHE_PIXELS; pi++) {
-        var pkey = pool[pi].key;
-        var sp = this._scrollCache.get(pkey);
-        this._scrollCacheRemove(pool[pi].el, pool[pi].role);
+        var pentry = pool[pi];
+        var sp = this._scrollCache.get(pentry.key);
+        this._scrollCacheRemove(pentry.el, pentry.role);
         this._fxReleaseCanvas(sp);
         total = (this._scrollCachePixels || 0) + (this._fxRunPixels || 0);
       }
     }
-    if (total + pix > FX_CACHE_PIXELS) {
-      var keys = Array.from(this._fxRunLru.keys());
-      for (var ki = 0; ki < keys.length && total + pix > FX_CACHE_PIXELS; ki++) {
-        var k0 = keys[ki];
-        if (k0 === key) continue;
-        var item0 = this._fxRunLru.get(k0);
-        if (!item0) continue;
-        var r = null;
-        try { r = item0.el && item0.el.isConnected ? item0.el.getBoundingClientRect() : null; } catch (eR) { r = null; }
-        var scroller = this.vendor.scrollHost;
-        var sr = scroller ? scroller.getBoundingClientRect() : null;
-        var active = false;
-        if (r && sr) {
-          var z = (this._fxFrame && this._fxFrame.z) ? this._fxFrame.z : scrollZones(sr.height || 1);
-          active = touchesZone(r, sr.top, z);
-        }
-        if (active) continue;
-        this._fxRunDelete(item0.el, item0.role);
-        total = (this._scrollCachePixels || 0) + (this._fxRunPixels || 0);
-      }
-    }
-    total = (this._scrollCachePixels || 0) + (this._fxRunPixels || 0);
     if (total + pix > FX_CACHE_PIXELS) return false;
     var map = this._fxRuns.get(el);
     if (!map) { map = {}; this._fxRuns.set(el, map); }
@@ -3451,6 +3548,11 @@
     var curSize = this._scrollCache.size - (existing ? 1 : 0);
     var combinedPix = Math.max(0, ((this._scrollCachePixels || 0) +
       (this._fxRunPixels || 0)) - existingPix);
+    if (combinedPix + pix > FX_CACHE_PIXELS) {
+      this._fxTrimRuns(combinedPix + pix - FX_CACHE_PIXELS);
+      combinedPix = Math.max(0, ((this._scrollCachePixels || 0) +
+        (this._fxRunPixels || 0)) - existingPix);
+    }
     for (var pi = 0; pi < preInfo.entries.length; pi++) {
       var pe = preInfo.entries[pi];
       if (pe.key === key || !this._scrollCache.has(pe.key)) continue;
@@ -4184,6 +4286,13 @@
     } catch (eCvDraw) { return false; }
   }
   function fxRasterCoverage(canvas, cssW, cssH) {
+    // Fast raster captures already know whether their draw calls emitted ink;
+    // avoid a per-capture getImageData GPU sync/readback on the scroll path.
+    if (canvas && canvas.__ncAnalyticCoverage) {
+      var inkKnown = canvas.__ncInkHint === true;
+      return { ink: inkKnown,
+        cells: inkKnown ? [{ x: 0, y: 0, w: Math.max(0.1, cssW), h: Math.max(0.1, cssH) }] : [] };
+    }
     try {
       var ctx = canvas.getContext('2d');
       if (!ctx || typeof ctx.getImageData !== 'function') {
@@ -4582,7 +4691,7 @@
     var ch = Math.max(1, Math.round(er.height * scale));
     var snap = document.createElement('canvas');
     snap.width = cw; snap.height = ch;
-    var ctx = snap.getContext('2d');
+    var ctx = snap.getContext('2d', { willReadFrequently: true });
     if (!ctx) return null;
     ctx.setTransform(scale, 0, 0, scale, 0, 0);
     var clip = null;
@@ -4642,6 +4751,8 @@
         ctx.restore();
       } catch (eDraw) {}
     });
+    snap.__ncAnalyticCoverage = true;
+    snap.__ncInkHint = !!drew;
     var cov = fxRasterCoverage(snap, er.width, er.height);
     snap.__ncContentShape = role === 'text' ? 'fast' : 'fast-' + role;
     snap.__ncCssW = er.width;
@@ -4765,7 +4876,7 @@
     var tmp = document.createElement('canvas');
     tmp.width = canvas.width;
     tmp.height = canvas.height;
-    var tctx = tmp.getContext('2d');
+    var tctx = tmp.getContext('2d', { willReadFrequently: true });
     if (!tctx) return canvas;
     tctx.clearRect(0, 0, tmp.width, tmp.height);
     try {
@@ -4891,6 +5002,13 @@
     if (this.reduced || this._mode() === 'off') return;
     if (!this.vendor.scrollEngine) return;
     if (this._scrollSettling === false) return;
+    // Heavy DOM snapshots wait for a genuine quiet window after the last
+    // scroll input, so repeated gestures/settle animations never absorb them.
+    if (this._scrollLastInputAt &&
+        (nowMs() - this._scrollLastInputAt) < FX_PREWARM_QUIET_MS) return;
+    // Bound one idle/settle prewarm burst: heavy HTML snapshot capture is
+    // expensive and must never chain endlessly across active interaction.
+    if ((this._scrollPrewarmBurst || 0) >= FX_PREWARM_BURST) return;
     if (!window.NeuralVendor || typeof window.NeuralVendor.snapshot !== 'function' ||
         typeof window.NeuralVendor.hasCapture !== 'function' ||
         !window.NeuralVendor.hasCapture()) return;
@@ -4916,7 +5034,9 @@
       break;
     }
     if (!rec) {
-      if (hasWaitingFailure && this._scrollSettling === true) {
+      if (hasWaitingFailure && this._scrollSettling === true &&
+          (this._scrollPrewarmBurst || 0) < FX_PREWARM_BURST) {
+        this._scrollPrewarmKeepBurst = true;
         this._scheduleScrollPrewarm(260);
       }
       return;
@@ -4932,9 +5052,14 @@
       if (captureSeq !== self._scrollCaptureSeq) return;
       self._scrollCapturing = false;
       if (epoch !== self.vendor.scrollEpoch || !el.isConnected || !self.vendor.scrollHost) return;
+      self._scrollPrewarmBurst = (self._scrollPrewarmBurst || 0) + 1;
       if (blockGen !== self._scrollBlockGeneration(el)) {
         self._scrollSourceDirty = true;
-        if (self._scrollSettling === true) self._scheduleScrollPrewarm(40);
+        if (self._scrollSettling === true &&
+            (self._scrollPrewarmBurst || 0) < FX_PREWARM_BURST) {
+          self._scrollPrewarmKeepBurst = true;
+          self._scheduleScrollPrewarm(40);
+        }
         return;
       }
       var stopQueue = false;
@@ -4956,7 +5081,10 @@
       }
       self._scrollSourceDirty = true;
       self._updateScrollSource(false);
-      if (!stopQueue) self._scheduleScrollPrewarm(8);
+      if (!stopQueue && (self._scrollPrewarmBurst || 0) < FX_PREWARM_BURST) {
+        self._scrollPrewarmKeepBurst = true;
+        self._scheduleScrollPrewarm(8);
+      }
     };
     try {
       this._captureScrollBlockSnapshot(rec).then(done, function () { done(null); });
@@ -5231,6 +5359,7 @@
     var out = this.vendor.scrollOutput;
     if (out && out.style) out.style.visibility = 'hidden';
     this._fxConfirmedFrame = null;
+    this._fxConfirmedRowsAssembled = false;
   };
   Scene.prototype._fxRequestScrollFrame = function () {
     this._scrollSourceDirty = true;
@@ -5303,7 +5432,7 @@
     this._scrollSourceAt = now;
     this._scrollSourceDirty = false;
     var scrollHeight = Math.max(1, Number(scroller.scrollHeight) || heightNow);
-    var margin = Math.max(1, heightNow);
+    var margin = Math.max(1, Math.round(heightNow * 0.5));
     var desiredH = heightNow + 2 * margin;
     var surfaceHeight = Math.max(1, Math.min(scrollHeight, desiredH));
     if (surfaceHeight < 1) surfaceHeight = Math.max(1, Math.min(scrollHeight, heightNow));
@@ -5314,13 +5443,6 @@
     var surfClientLeft = Number(srNow.left) + (Number(scroller.clientLeft) || 0) - leftNow;
     var surfClientTop = Number(srNow.top) + (Number(scroller.clientTop) || 0) +
       surfDocTop - topNow;
-    out.style.position = 'absolute';
-    out.style.left = '0px';
-    out.style.top = surfDocTop + 'px';
-    out.style.width = surfaceWidth + 'px';
-    out.style.height = surfaceHeight + 'px';
-    out.style.zIndex = '31';
-    out.style.clipPath = 'none';
     var budgetScale = this._budget.scroll >= 2 ? 0.55 : (this._budget.scroll >= 1 ? 0.75 : 1);
     var maxSourcePx = 2400000;
     var maxSourceW = 1920;
@@ -5479,6 +5601,23 @@
     } else if (this._scrollMaskedEls && this._scrollMaskedEls.length) {
       this._clearScrollMasks();
     }
+    // Write overlay geometry only after all rectangle reads in this frame:
+    // mutating inline style before measurement forces a fresh layout on every
+    // scroll frame. Size/position changes are coalesced and top updates only
+    // when the anchored document offset actually changes.
+    var styleKey = surfaceWidth + 'x' + surfaceHeight;
+    if (this._fxOutStyleKey !== styleKey) {
+      this._fxOutStyleKey = styleKey;
+      out.style.position = 'absolute';
+      out.style.left = '0px';
+      out.style.width = surfaceWidth + 'px';
+      out.style.height = surfaceHeight + 'px';
+      out.style.zIndex = '31';
+      out.style.clipPath = 'none';
+    }
+    if (out.style.top !== surfDocTop + 'px') {
+      out.style.top = surfDocTop + 'px';
+    }
     this._fxFrameSeq = (this._fxFrameSeq || 0) + 1;
     var prepared = {
       id: this._fxFrameSeq,
@@ -5537,6 +5676,7 @@
       this._hideScrollOverlay();
       this._fxPreparedFrame = null;
       this._fxConfirmedFrame = null;
+      this._fxConfirmedRowsAssembled = false;
       this._fxClearSourceCanvas();
       this._fxRequestScrollFrame();
       return;
@@ -5575,7 +5715,8 @@
       this.root.setAttribute('data-scroll-effect', '1');
     }
     this._fxConfirmedFrame = pending;
-    if (info && info.rowsAssembled && this._scrollSettling) {
+    this._fxConfirmedRowsAssembled = !!(info && info.rowsAssembled);
+    if (this._fxConfirmedRowsAssembled && this._scrollSettling) {
       this._fxFinishScrollSettle();
     }
   };
@@ -5654,6 +5795,7 @@
     try { scroller.appendChild(out); } catch (eOut) { this.root.appendChild(out); }
     this.overlays.push(out);
     this.vendor.scrollOutput = out;
+    this._fxOutStyleKey = null;
     var src = document.createElement('canvas');
     this.vendor.scrollSource = src;
     this._scrollCache = new Map();
@@ -5817,10 +5959,15 @@
             var mm = muts[mi];
             if (!mm) continue;
             var mt = mm.target;
-            var mel0 = mt && mt.nodeType === 1 ? mt : (mt && mt.parentElement ? mt.parentElement : null);
+            var node0 = mt && mt.nodeType === 1 ? mt : (mt && mt.parentElement ? mt.parentElement : null);
+            // Own overlays, decorative ASCII heartbeat/pulse widgets and the
+            // heartbeat tooltip are native raster holes/excluded layers. Their
+            // 25fps text/class/style updates must never invalidate blocks or
+            // reset the rebuild timer; ignore them before marking relevance.
             try {
-              if (mel0 && mel0.closest && mel0.closest(
-                  '.nc-scroll-overlay, .nc-decrypt-overlay')) continue;
+              if (node0 && node0.closest && node0.closest(
+                  '.nc-scroll-overlay, .nc-decrypt-overlay, .nc-ascii, .nc-ascii-recipe, ' +
+                  '.nc-ascii-spinner, neural-ascii, .hb-wrap--ascii, .hb-tip')) continue;
             } catch (eOwnMut) {}
             if (mm.type === 'attributes' && mm.attributeName &&
                 /^(data-fx-|data-nc-)/.test(mm.attributeName)) continue;
@@ -5835,6 +5982,18 @@
                 }
               }
               if (onlyOverlay) continue;
+            }
+            var target0 = mm.target;
+            if (mm.type === 'attributes' && target0) {
+              // html2canvas temporarily touches caret-color on form controls in
+              // the live document while cloning; those are excluded holes and
+              // must never invalidate the surrounding content snapshot.
+              var ttag0 = String((target0.tagName || '')).toUpperCase();
+              if (ttag0 === 'INPUT' || ttag0 === 'TEXTAREA' || ttag0 === 'SELECT' ||
+                  ttag0 === 'OPTION' || target0.isContentEditable) continue;
+              try {
+                if (target0.closest && target0.closest(SCROLL_HOLE_SELECTOR)) continue;
+              } catch (eSkip0) {}
             }
             sawRelevant = true;
             if (mm.type === 'childList' && mm.addedNodes && mm.addedNodes.length) {
@@ -5853,29 +6012,13 @@
                 } catch (eModalNode) {}
               }
             }
-            if (mm.type === 'attributes' && mm.attributeName &&
-                /^(data-fx-|data-nc-)/.test(mm.attributeName)) continue;
-            var target0 = mm.target;
-            var node0 = target0 && target0.nodeType === 1 ? target0 :
-              (target0 && target0.parentElement ? target0.parentElement : null);
-            // Decorative ASCII widgets (heartbeat/pulse etc.) are native raster
-            // holes excluded from content snapshots; their 25fps text updates
-            // must never invalidate scroll blocks or reset the rebuild timer.
-            try {
-              if (node0 && node0.closest && node0.closest(
-                  '.nc-ascii, .nc-ascii-recipe, .nc-ascii-spinner, neural-ascii')) {
-                continue;
-              }
-            } catch (eAsciiMut) {}
             if (mm.type === 'childList' || mm.type === 'characterData' ||
                 mm.type === 'attributes') {
               structural = true;
             }
             var target = mm.target;
             if (mm.type === 'attributes' && target) {
-              // html2canvas temporarily touches caret-color on form controls in
-              // the live document while cloning; those are excluded holes and
-              // must never invalidate the surrounding content snapshot.
+              // Keep the same hole check for any remaining attribute target.
               var ttag = String((target.tagName || '')).toUpperCase();
               if (ttag === 'INPUT' || ttag === 'TEXTAREA' || ttag === 'SELECT' ||
                   ttag === 'OPTION' || target.isContentEditable) continue;
@@ -6206,6 +6349,7 @@
     this._clearScrollMasks();
     this._fxPreparedFrame = null;
     this._fxConfirmedFrame = null;
+    this._fxConfirmedRowsAssembled = false;
     if (this.root && this.root.removeAttribute) {
       this.root.removeAttribute('data-scroll-effect');
     }
@@ -6224,6 +6368,7 @@
     if (this.vendor.scrollEngine && this.vendor.scrollEngine.poke) {
       try { this.vendor.scrollEngine.poke(); } catch (e) {}
     }
+    this._scheduleScrollPrewarm(0);
   };
 
   Scene.prototype._settleScrollNow = function () {
@@ -6243,6 +6388,9 @@
         self._scrollHideTimer = 0;
         if (!self.vendor.scrollHost || !self._scrollSettling) return;
         if ((self.vendor.scrollHost.scrollTop || 0) !== settleTop) return;
+        var cf = self._fxConfirmedFrame;
+        if (!cf || Math.abs(cf.top - settleTop) > 0.75 ||
+            !self._fxConfirmedRowsAssembled) return;
         self._fxFinishScrollSettle();
       }, remain);
     }
@@ -6251,7 +6399,8 @@
     if (this.vendor.scrollEngine && this.vendor.scrollEngine.poke) {
       try { this.vendor.scrollEngine.poke(); } catch (e) {}
     }
-    this._scheduleScrollPrewarm(0);
+    // Heavy DOM snapshots start only after the settle animation finishes
+    // (see _fxFinishScrollSettle), never during moving frames/input latency.
   };
 
   Scene.prototype._settleScrollImmediate = function (reason) {
@@ -6430,6 +6579,9 @@
       self._scrollHideTimer = 0;
       if (!self.vendor.scrollHost || !self._scrollSettling) return;
       if ((self.vendor.scrollHost.scrollTop || 0) !== topNow) return;
+      var cf = self._fxConfirmedFrame;
+      if (!cf || Math.abs(cf.top - topNow) > 0.75 ||
+          !self._fxConfirmedRowsAssembled) return;
       self._fxFinishScrollSettle();
     }, 500);
     if (this.vhs) this._wake();

@@ -1430,10 +1430,23 @@ function makeCtx(st, configItems, extra) {
     }));
     assert.strictEqual(rview.reserveTotal, 2076);
     assert.strictEqual(rview.reserveReachable, 1053);
+    // Status source/activity share the canonical providers contract with server rows.
+    assert.strictEqual(rview.providersList, undefined,
+      'providersList alias must not diverge from canonical randomSource.providers');
+    assert(Array.isArray(rview.providers) && rview.providers.length === 3,
+      'randomSource exposes per-provider rows from server status.random.providers');
+    assert.deepStrictEqual(rview.providers.map(p => [p.id, p.reserve]),
+      [['ibm_quantum', 0], ['anu', 1053], ['lfdr', 1023]]);
     const av = computed.randomActivityView.call({ randomSource: rview });
     assert.strictEqual(av.reserveTotalText, '2076');
     assert.strictEqual(av.reserveReachableText, '1053');
     assert(av.reserveText.indexOf('2076') >= 0);
+    assert.deepStrictEqual(av.providers.map(p => [p.id, p.reserve]),
+      rview.providers.map(p => [p.id, p.reserve]));
+    assert(INDEX.indexOf('data-random-status-provider-reserves') >= 0 &&
+      INDEX.indexOf('v-for="p in randomSource.providers"') >= 0 &&
+      INDEX.indexOf('randomSource.providers && randomSource.providers.length') >= 0,
+      'Status renders separate per-provider reserves from randomSource.providers');
     assert(INDEX.indexOf('data-random-reserve-breakdown') >= 0);
     assert(INDEX.indexOf('data-random-status-reserve-breakdown') >= 0);
     assert(INDEX.indexOf('data-random-provider-summary-limit') >= 0);

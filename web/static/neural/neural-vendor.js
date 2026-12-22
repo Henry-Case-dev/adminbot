@@ -387,6 +387,22 @@
       opts.windowHeight = Math.max(root.innerHeight || 0,
         Math.ceil(elRect.bottom + scrollY + 16));
     } catch (eWin) {}
+    // Scroll layer snapshots are later compared/sampled for vertical text
+    // alignment and coverage. Give html2canvas an explicitly CPU-backed 2D
+    // canvas so readback does not force a GPU pipeline sync on the scroll path.
+    if (scrollParts) {
+      try {
+        var ownerDoc = el.ownerDocument || root.document;
+        var cpuCanvas = ownerDoc.createElement('canvas');
+        var cpuCtx = cpuCanvas.getContext('2d', { willReadFrequently: true });
+        if (cpuCtx) {
+          var cpuScale = Number(opts.scale) > 0 ? Number(opts.scale) : 1;
+          cpuCanvas.width = Math.max(1, Math.floor(opts.width * cpuScale));
+          cpuCanvas.height = Math.max(1, Math.floor(opts.height * cpuScale));
+          opts.canvas = cpuCanvas;
+        }
+      } catch (eCpuCanvas) {}
+    }
     var capturePromise;
     var releaseMetricStyle = holdSnapshotMetricStyle();
     try {

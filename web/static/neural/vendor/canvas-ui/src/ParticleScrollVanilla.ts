@@ -575,7 +575,7 @@ export function createParticleScroll(
   gl.texParameteri(
     gl.TEXTURE_2D,
     gl.TEXTURE_MIN_FILTER,
-    gl.LINEAR_MIPMAP_LINEAR,
+    gl.LINEAR,
   );
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
@@ -591,7 +591,6 @@ export function createParticleScroll(
     gl.UNSIGNED_BYTE,
     new Uint8Array([0, 0, 0, 0]),
   );
-  gl.generateMipmap(gl.TEXTURE_2D);
 
   let contentMaxX = 1;
 
@@ -732,7 +731,6 @@ export function createParticleScroll(
         gl.UNSIGNED_BYTE,
         source,
       );
-      gl.generateMipmap(gl.TEXTURE_2D);
       contentDirty = false;
       return true;
     } catch {

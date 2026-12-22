@@ -257,6 +257,14 @@ the combined hash below is the canonical release 2.58.377 build output.
 
 | File | SHA-256 |
 |---|---|
-| `web/static/neural/vendor/canvas-ui/src/ParticleScrollVanilla.ts` (R05B-SCROLL) | `fb2c413625b0396f7d30394d272f4f7eb4526f9745ca0e29ef8ac35b267b74c2` |
+| `web/static/neural/vendor/canvas-ui/src/ParticleScrollVanilla.ts` (R05B-SCROLL) | `5d0fcf10a53cbe7a9c95180788f9e4438845b3f85df9081887670b91388129f1` |
 | `web/static/neural/vendor/canvas-ui/src/ParticleSelectVanilla.ts` (R05B-SELECT) | `fff2da7d41f3b8b679bbf6cc9f7dc5b0cf274dc9fe5db1b3a8d01171dfe4cc7a` |
-| `web/static/neural/vendor/canvas-ui.js` (combined R04-01+R04-03+R05+R05B build output) | `7e0ffe79154439323acd7fa6180a81c05b166b770f9c237d8912df889fe01003` |
+| `web/static/neural/vendor/canvas-ui.js` (combined R04-01+R04-03+R05+R05B build output) | `0d1bca4b4fc7586e8d9893bb047abf391c199fd336a2e4fb278aafb95cc2f545` |
+
+Release 2.58.377 round-2 scroll performance fix: the raster content texture
+uses `LINEAR` minification and no longer calls `generateMipmap` on every source
+upload/initial 1x1 setup; the adapter raster surface is sampled at its native
+size and the shader/particle behavior is unchanged. Rebuilt from `src/` with
+the documented esbuild 0.28.2 command (repeat byte-identical). The previous
+combined hash `7e0ffe79154439323acd7fa6180a81c05b166b770f9c237d8912df889fe01003`
+is superseded for the current release candidate.
