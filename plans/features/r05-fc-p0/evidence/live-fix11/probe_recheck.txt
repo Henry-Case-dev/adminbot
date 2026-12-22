@@ -1,0 +1,21 @@
+/scratch/r05-venv312/lib/python3.12/site-packages/urllib3/contrib/socks.py:50: DependencyWarning: SOCKS support in urllib3 requires the installation of optional dependencies: specifically, PySocks.  For more information, see https://urllib3.readthedocs.io/en/latest/advanced-usage.html#socks-proxies
+  warnings.warn(
+[web_extractor] cloud level failed | provider=tavily | error=cloud content empty/challenge/HTTP error shell
+guard '500 Internal Server Error' True
+guard '501 Not Implemented' True
+guard '502 Bad Gateway' True
+guard '503 Service Unavailable' True
+guard '504 Gateway Timeout' True
+guard '505 HTTP Version Not Supported' True
+guard '505 HTTP Version Not Supported. Try later.' True
+guard 'Service Unavailable. Try later.' True
+guard 'Internal Server Error. Please retry.' True
+prose 'Официальная таблица: значение ' False
+prose 'Our article discusses access d' False
+prose 'Service Unavailable is a commo' False
+cloud_505_fallback_provider exa 'Официальная таблица: значение 12.'
+planner_505_shell_ref None {'passage_matched': False, 'full_text_available': False, 'published_at_source': '', 'date_status': 'unknown', 'failure': 'extract', 'failure_code': 'page_unavailable_or_challenge', 'http_status': 200}
+model_caveat_empty True model_bound True
+conflicting_insufficient => top insufficient_evidence part insufficient_evidence
+model_caveat_empty True model_bound True
+partial_mixed => top mixed part mixed

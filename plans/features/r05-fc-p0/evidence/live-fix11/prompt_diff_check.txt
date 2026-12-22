@@ -1,0 +1,4 @@
+live-fix11 prompt changes vs base: (none)
+SCOPE_ANALYSIS_SYSTEM sha256= bb0c24816350b86e chars= 8116
+PASSAGE_ASSESSMENT_SYSTEM sha256= 8ad3c4a925c03bf0 chars= 6917
+WRITER_VERIFY_SYSTEM sha256= 7862a4b9f1dd70cb chars= 7828

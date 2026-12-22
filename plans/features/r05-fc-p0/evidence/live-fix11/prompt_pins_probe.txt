@@ -1,0 +1,9 @@
+/scratch/r05-venv312/lib/python3.12/site-packages/urllib3/contrib/socks.py:50: DependencyWarning: SOCKS support in urllib3 requires the installation of optional dependencies: specifically, PySocks.  For more information, see https://urllib3.readthedocs.io/en/latest/advanced-usage.html#socks-proxies
+  warnings.warn(
+seal_integrity {}
+factory_set_fingerprint f2fcbcef6056
+FACTORY_SET_SHA256_12 f2fcbcef6056
+factcheck.subject fac:ba33debd4c1e(factcheck-subject-s13-p0-live-fix) sha12 ba33debd4c1e chars 2559
+temporal.analyst fac:46dabfbfaa50(temporal-analyst-fct113-192-u1-p0-live-fix3) sha12 46dabfbfaa50 chars 7110
+temporal.validator fac:518956ab14f7(temporal-validator-fc04-corrective-p0-live-fix3) sha12 518956ab14f7 chars 2571
+temporal.fallback fac:c14641150137(temporal-fallback-fc08) sha12 c14641150137 chars 373
