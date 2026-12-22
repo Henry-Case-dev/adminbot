@@ -1,0 +1,11 @@
+candidate=026d1fd34e503db8c8ed2e0ab054adcf0ddc6b5d
+base=08a7af46d6b45f15c4cd11cda49784a2917b62df
+base_ancestor=yes
+status=0 changed_entries
+diff_check=clean
+changed_files=50
+permsoc_changed=0
+prompt_files_changed=0
+initiative_files_changed=0
+shop_private_window_files=0
+python_compiled=38 errors=[]

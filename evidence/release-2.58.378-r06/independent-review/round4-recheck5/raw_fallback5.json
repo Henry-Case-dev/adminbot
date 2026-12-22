@@ -1,0 +1,205 @@
+{
+  "single": {
+    "rendered": "<b>Подтверждается</b>\n\nАвторский ответ по существу.\n\nИсточники:\n1. <a href=\"https://role-a.example/ROLE_A\">role-a.example</a> — пересказ",
+    "delivered": [
+      "Подтверждается\n\nАвторский ответ по существу.\n\nИсточники:\n1. role-a.example — пересказ"
+    ],
+    "expected_visible": "Подтверждается\n\nАвторский ответ по существу.\n\nИсточники:\n1. role-a.example — пересказ",
+    "exact_text_ok": true,
+    "meta": {
+      "segments": [
+        {
+          "kind": "verdict",
+          "start": 0,
+          "end": 14
+        },
+        {
+          "kind": "authorial",
+          "start": 16,
+          "end": 44
+        },
+        {
+          "kind": "source",
+          "start": 46,
+          "end": 85
+        }
+      ]
+    },
+    "segments": [
+      {
+        "kind": "verdict",
+        "text": "Подтверждается",
+        "start": 0,
+        "end": 14
+      },
+      {
+        "kind": "authorial",
+        "text": "Авторский ответ по существу.",
+        "start": 16,
+        "end": 44
+      },
+      {
+        "kind": "source",
+        "text": "Источники:\n1. role-a.example — пересказ",
+        "start": 46,
+        "end": 85
+      }
+    ],
+    "bounds_ok": true,
+    "parts": [
+      "Авторский ответ по существу."
+    ],
+    "role_like_source_visible_in_text": true,
+    "source_excluded": true
+  },
+  "multi_source_notice": {
+    "rendered": "<b>Подтверждается</b>\n\nАвторский ответ по существу.\n\nИсточники:\n1. <a href=\"https://role-a.example/ROLE_A\">role-a.example</a> — пересказ\n2. <a href=\"https://second.example/b\">second.example</a> — пересказ\n3. <a href=\"https://third.example/c\">third.example</a> — пересказ\n\n<i>Оговорка: частичное покрытие.</i>",
+    "delivered": [
+      "Подтверждается\n\nАвторский ответ по существу.\n\nИсточники:\n1. role-a.example — пересказ\n2. second.example — пересказ\n3. third.example — пересказ\n\nОговорка: частичное покрытие."
+    ],
+    "meta": {
+      "segments": [
+        {
+          "kind": "verdict",
+          "start": 0,
+          "end": 14
+        },
+        {
+          "kind": "authorial",
+          "start": 16,
+          "end": 44
+        },
+        {
+          "kind": "source",
+          "start": 46,
+          "end": 142
+        },
+        {
+          "kind": "deterministic_notice",
+          "start": 144,
+          "end": 173
+        }
+      ]
+    },
+    "segments": [
+      {
+        "kind": "verdict",
+        "text": "Подтверждается",
+        "start": 0,
+        "end": 14
+      },
+      {
+        "kind": "authorial",
+        "text": "Авторский ответ по существу.",
+        "start": 16,
+        "end": 44
+      },
+      {
+        "kind": "source",
+        "text": "Источники:\n1. role-a.example — пересказ\n2. second.example — пересказ\n3. third.example — пересказ",
+        "start": 46,
+        "end": 142
+      },
+      {
+        "kind": "deterministic_notice",
+        "text": "Оговорка: частичное покрытие.",
+        "start": 144,
+        "end": 173
+      }
+    ],
+    "all_rows_visible": true,
+    "parts": [
+      "Авторский ответ по существу."
+    ],
+    "excluded": true
+  },
+  "entities": {
+    "rendered": "<b>Подтверждается</b>\n\nАвторский &lt;b&gt;жирный&lt;/b&gt; &amp;amp; текст с &lt;i&gt;тегами&lt;/i&gt; и &amp;lt;углами&amp;gt;.\n\nВторой абзац.\n\nИсточники:\n1. <a href=\"https://example.com/doc\">example.com</a> — пересказ",
+    "delivered": "Подтверждается\n\nАвторский <b>жирный</b> &amp; текст с <i>тегами</i> и &lt;углами&gt;.\n\nВторой абзац.\n\nИсточники:\n1. example.com — пересказ",
+    "meta": {
+      "segments": [
+        {
+          "kind": "verdict",
+          "start": 0,
+          "end": 14
+        },
+        {
+          "kind": "authorial",
+          "start": 16,
+          "end": 100
+        },
+        {
+          "kind": "source",
+          "start": 102,
+          "end": 138
+        }
+      ]
+    },
+    "segments": [
+      {
+        "kind": "verdict",
+        "text": "Подтверждается",
+        "start": 0,
+        "end": 14
+      },
+      {
+        "kind": "authorial",
+        "text": "Авторский <b>жирный</b> &amp; текст с <i>тегами</i> и &lt;углами&gt;.\n\nВторой абзац.",
+        "start": 16,
+        "end": 100
+      },
+      {
+        "kind": "source",
+        "text": "Источники:\n1. example.com — пересказ",
+        "start": 102,
+        "end": 138
+      }
+    ],
+    "parts": [
+      "Авторский <b>жирный</b> & текст с <i>тегами</i> и <углами>.\n\nВторой абзац."
+    ]
+  },
+  "long_chunks": {
+    "expected_chunks": 17,
+    "delivered": 17,
+    "all_meta": true,
+    "all_bounds": true,
+    "text_exact": true,
+    "parts_count": 17,
+    "first_last_authorial": true,
+    "no_leak": true,
+    "meta_kinds_sample": [
+      [
+        "authorial",
+        "verdict"
+      ],
+      [
+        "authorial"
+      ],
+      [
+        "authorial"
+      ],
+      [
+        "authorial"
+      ]
+    ],
+    "meta_kinds_last": [
+      "authorial",
+      "source"
+    ]
+  },
+  "mixed_fail_success": {
+    "delivered": 17,
+    "all_meta": true,
+    "text_exact": true,
+    "parts_count": 17,
+    "first_last": true,
+    "no_leak": true
+  },
+  "collector_source_heuristic": {
+    "raw_untagged_degraded_row": [
+      "Источники:\n1. example.com — пересказ"
+    ],
+    "structured_source_kind": []
+  }
+}

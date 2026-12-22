@@ -1,0 +1,124 @@
+{
+  "rendered": "<b>Подтверждается</b>\n\nАвторский ответ по существу.\n\nИсточники:\n1. <a href=\"https://example.com/ROLE_A\">example.com</a> — пересказ",
+  "meta0": {
+    "segments": [
+      {
+        "kind": "verdict",
+        "start": 0,
+        "end": 21
+      },
+      {
+        "kind": "authorial",
+        "start": 23,
+        "end": 51
+      },
+      {
+        "kind": "source",
+        "start": 53,
+        "end": 130
+      }
+    ]
+  },
+  "attempts": [
+    {
+      "text": "<b>Подтверждается</b>\n\nАвторский ответ по существу.\n\nИсточники:\n1. <a href=\"https://example.com/ROLE_A\">example.com</a> — пересказ",
+      "meta": {
+        "segments": [
+          {
+            "kind": "verdict",
+            "start": 0,
+            "end": 21
+          },
+          {
+            "kind": "authorial",
+            "start": 23,
+            "end": 51
+          },
+          {
+            "kind": "source",
+            "start": 53,
+            "end": 130
+          }
+        ]
+      },
+      "parse_mode": "HTML"
+    },
+    {
+      "text": "Подтверждается\n\nАвторский ответ по существу.\n\nИсточники:\n1. example.com — пересказ",
+      "meta": {
+        "segments": [
+          {
+            "kind": "verdict",
+            "start": 0,
+            "end": 14
+          },
+          {
+            "kind": "authorial",
+            "start": 16,
+            "end": 44
+          },
+          {
+            "kind": "source",
+            "start": 46,
+            "end": 82
+          }
+        ]
+      },
+      "parse_mode": null
+    }
+  ],
+  "delivered": [
+    {
+      "text": "Подтверждается\n\nАвторский ответ по существу.\n\nИсточники:\n1. example.com — пересказ",
+      "meta": {
+        "segments": [
+          {
+            "kind": "verdict",
+            "start": 0,
+            "end": 14
+          },
+          {
+            "kind": "authorial",
+            "start": 16,
+            "end": 44
+          },
+          {
+            "kind": "source",
+            "start": 46,
+            "end": 82
+          }
+        ]
+      },
+      "parse_mode": null
+    }
+  ],
+  "records": [
+    {
+      "text": "Подтверждается\n\nАвторский ответ по существу.\n\nИсточники:\n1. example.com — пересказ",
+      "delivery": {
+        "segments": [
+          {
+            "kind": "verdict",
+            "start": 0,
+            "end": 14
+          },
+          {
+            "kind": "authorial",
+            "start": 16,
+            "end": 44
+          },
+          {
+            "kind": "source",
+            "start": 46,
+            "end": 82
+          }
+        ]
+      }
+    }
+  ],
+  "authorial_parts": [
+    "Авторский ответ по существу."
+  ],
+  "leaked_source": false,
+  "exact_visible_text": true
+}

@@ -1,0 +1,109 @@
+{
+  "multi_panel": {
+    "rendered": "<b>Не подтверждается</b>\n\n• Число линий не сходится — не подтверждается: <a href=\"https://role-a.example/ROLE_A\">role-a.example</a> — пересказ\n• Нет проверяемой ссылки — данных недостаточно (проверяемой ссылки нет)\n\n<i>Проверка ограничена.</i>",
+    "meta0": {
+      "segments": [
+        {
+          "kind": "verdict",
+          "start": 0,
+          "end": 24
+        },
+        {
+          "kind": "deterministic_status",
+          "start": 26,
+          "end": 214
+        },
+        {
+          "kind": "deterministic_notice",
+          "start": 216,
+          "end": 243
+        }
+      ]
+    },
+    "delivered": [
+      {
+        "text": "Не подтверждается\n\n• Число линий не сходится — не подтверждается: role-a.example — пересказ\n• Нет проверяемой ссылки — данных недостаточно (проверяемой ссылки нет)\n\nПроверка ограничена.",
+        "meta": {
+          "segments": [
+            {
+              "kind": "verdict",
+              "start": 0,
+              "end": 17
+            },
+            {
+              "kind": "deterministic_status",
+              "start": 19,
+              "end": 163
+            },
+            {
+              "kind": "deterministic_notice",
+              "start": 165,
+              "end": 185
+            }
+          ]
+        },
+        "parse_mode": null
+      }
+    ],
+    "segments": [
+      {
+        "kind": "verdict",
+        "text": "Не подтверждается"
+      },
+      {
+        "kind": "deterministic_status",
+        "text": "• Число линий не сходится — не подтверждается: role-a.example — пересказ\n• Нет проверяемой ссылки — данных недостаточно (проверяемой ссылки нет)"
+      },
+      {
+        "kind": "deterministic_notice",
+        "text": "Проверка ограничена."
+      }
+    ],
+    "parts": [],
+    "kinds": [
+      "deterministic_notice",
+      "deterministic_status",
+      "verdict"
+    ]
+  },
+  "mixed_chunks": {
+    "expected_chunks": 17,
+    "delivered": 17,
+    "text_exact": true,
+    "all_meta": true,
+    "parts": 17,
+    "no_leak": true,
+    "first_last": true
+  },
+  "fallback_exact": {
+    "delivered": [
+      {
+        "text": "Подтверждается\n\nАвторский ответ по существу.\n\nИсточники:\n1. example.com — пересказ",
+        "meta": {
+          "segments": [
+            {
+              "kind": "verdict",
+              "start": 0,
+              "end": 14
+            },
+            {
+              "kind": "authorial",
+              "start": 16,
+              "end": 44
+            },
+            {
+              "kind": "source",
+              "start": 46,
+              "end": 82
+            }
+          ]
+        },
+        "parse_mode": null
+      }
+    ],
+    "parts": [
+      "Авторский ответ по существу."
+    ],
+    "leaked_source": false
+  }
+}

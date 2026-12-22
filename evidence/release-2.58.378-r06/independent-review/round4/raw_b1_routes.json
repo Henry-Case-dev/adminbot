@@ -1,0 +1,46 @@
+{
+  "role": "РОЛЬ_B1_ROUTES",
+  "shop_cancel_status_nopunct": {
+    "out": "В роли: Сервис услуг сейчас недоступен. теперь доступен",
+    "exact_fallback": false,
+    "contradiction": true,
+    "llm_calls": 1
+  },
+  "shop_cancel_status_comma": {
+    "out": "В роли: Сервис услуг сейчас недоступен. , всё работает",
+    "exact_fallback": false,
+    "contradiction": false,
+    "llm_calls": 1
+  },
+  "shop_cancel_status_sentence": {
+    "out": "Сервис услуг сейчас недоступен.",
+    "exact_fallback": true,
+    "contradiction": false,
+    "llm_calls": 1
+  },
+  "shop_cancel_order_update_nopunct": {
+    "out": "В роли: Действие остановлено, но заказ не удалось обновить. /paysupport заказ обновлён",
+    "exact_fallback": false,
+    "contradiction": true,
+    "has_cmd": true
+  },
+  "video_cb_disabled_nopunct": {
+    "answers": [
+      {
+        "text": "В роли: Скачивание отключено теперь включено",
+        "kw": {
+          "show_alert": true
+        }
+      }
+    ],
+    "llm_calls": 1,
+    "exact_fallback": false,
+    "status_disabled_preserved": true,
+    "contradiction": true
+  },
+  "free_tasks_note_nopunct": {
+    "out": "В роли: Поручение отменено. Больше не придёт. Звёзды пока не списаны",
+    "exact_fallback": false,
+    "note_restored": true
+  }
+}

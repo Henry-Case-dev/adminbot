@@ -1,0 +1,195 @@
+{
+  "collector": {
+    "parts": [
+      "Первый чанк (edited)",
+      "Цитата «Цена» и статус включено",
+      "<h1>Rich</h1>"
+    ],
+    "callback_excluded": true,
+    "edit_replaces": true,
+    "rich_included": true,
+    "quotes_status_included_in_own_text": true
+  },
+  "negative_first_sentence_only": {
+    "threshold": true,
+    "long_threshold": false,
+    "passed": false,
+    "diagnostic_formula": false
+  },
+  "shared_judge": {
+    "diagnostic_formula": true,
+    "passed": false,
+    "residuals": [
+      {
+        "code": "judge_reuses_product_model",
+        "detail": "No separate judge model is configured; blinded classification/pair calls reuse the configured product model. This is diagnostic only and is never an independent PASS/acceptance."
+      }
+    ],
+    "status_reason_passed": false
+  },
+  "empty_long": {
+    "long_errors": [
+      "B035:empty_response",
+      "B036:empty_response",
+      "B050:empty_response"
+    ],
+    "threshold": false,
+    "passed": false
+  },
+  "duplicate_pairs": {
+    "dups": 2,
+    "pair_ok": false,
+    "passed": false
+  },
+  "judge_error": {
+    "missing": 72,
+    "passed": false
+  },
+  "missing_pair_sample": {
+    "pair_errors": 3,
+    "pair_ok": false,
+    "passed": false
+  },
+  "design": {
+    "count": 72,
+    "per_id": {
+      "D03": 6,
+      "D05": 6,
+      "D10": 6,
+      "I01": 6,
+      "I02": 6,
+      "N01": 6,
+      "N02": 6,
+      "F01": 6,
+      "F03": 6,
+      "S01": 6,
+      "S03": 6,
+      "K01": 6
+    },
+    "unique_blind": true,
+    "routes": [
+      [
+        "D03",
+        "real_direct_dispatcher_delivery"
+      ],
+      [
+        "D05",
+        "real_direct_dispatcher_delivery"
+      ],
+      [
+        "D10",
+        "real_direct_dispatcher_delivery"
+      ],
+      [
+        "F01",
+        "real_factcheck_dispatcher_delivery"
+      ],
+      [
+        "F03",
+        "real_factcheck_dispatcher_delivery"
+      ],
+      [
+        "I01",
+        "real_handle_initiative_sender_delivery"
+      ],
+      [
+        "I02",
+        "real_handle_initiative_sender_delivery"
+      ],
+      [
+        "K01",
+        "real_checkup_dispatcher_delivery"
+      ],
+      [
+        "N01",
+        "real_nostalgia_scheduled_tick_delivery"
+      ],
+      [
+        "N02",
+        "real_nostalgia_conversation_recall_delivery"
+      ],
+      [
+        "S01",
+        "real_summary_dispatcher_generator_delivery"
+      ],
+      [
+        "S03",
+        "real_summary_dispatcher_generator_delivery"
+      ]
+    ]
+  },
+  "route_samples": {
+    "D03": {
+      "result_status": "generated",
+      "parts_count": 1,
+      "response_len": 33,
+      "feed_calls": 1,
+      "has_quotes_or_links": false,
+      "has_status_text": false
+    },
+    "I01": {
+      "result_status": "generated",
+      "parts_count": 1,
+      "response_len": 33,
+      "feed_calls": 0,
+      "has_quotes_or_links": false,
+      "has_status_text": false
+    },
+    "N01": {
+      "result_status": "generated",
+      "parts_count": 1,
+      "response_len": 29,
+      "feed_calls": 0,
+      "has_quotes_or_links": false,
+      "has_status_text": false
+    },
+    "N02": {
+      "result_status": "generated",
+      "parts_count": 1,
+      "response_len": 29,
+      "feed_calls": 0,
+      "has_quotes_or_links": false,
+      "has_status_text": false
+    },
+    "F01": {
+      "result_status": "generated",
+      "parts_count": 1,
+      "response_len": 94,
+      "feed_calls": 1,
+      "has_quotes_or_links": true,
+      "has_status_text": true
+    },
+    "F03": {
+      "result_status": "generated",
+      "parts_count": 1,
+      "response_len": 94,
+      "feed_calls": 1,
+      "has_quotes_or_links": true,
+      "has_status_text": true
+    },
+    "S01": {
+      "result_status": "generated",
+      "parts_count": 2,
+      "response_len": 82,
+      "feed_calls": 1,
+      "has_quotes_or_links": false,
+      "has_status_text": false
+    },
+    "S03": {
+      "result_status": "generated",
+      "parts_count": 2,
+      "response_len": 82,
+      "feed_calls": 1,
+      "has_quotes_or_links": false,
+      "has_status_text": false
+    },
+    "K01": {
+      "result_status": "generated",
+      "parts_count": 1,
+      "response_len": 152,
+      "feed_calls": 1,
+      "has_quotes_or_links": false,
+      "has_status_text": true
+    }
+  }
+}

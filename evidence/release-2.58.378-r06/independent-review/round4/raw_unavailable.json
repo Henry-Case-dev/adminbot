@@ -1,0 +1,46 @@
+{
+  "ok": {
+    "state": "absent",
+    "degraded": false,
+    "degradation": "",
+    "source": "global",
+    "calls": [
+      "checked",
+      "read"
+    ],
+    "has_temp": false
+  },
+  "down": {
+    "state": "unavailable",
+    "degraded": true,
+    "degradation": "fresh_error",
+    "source": "global",
+    "calls": [
+      "checked",
+      "fresh",
+      "read"
+    ],
+    "has_temp": false
+  },
+  "false": {
+    "state": "absent",
+    "degraded": false,
+    "degradation": "",
+    "source": "global",
+    "calls": [
+      "checked",
+      "read"
+    ],
+    "has_temp": false
+  },
+  "timeout": {
+    "state": "unavailable",
+    "degraded": true,
+    "degradation": "timeout",
+    "elapsed": 0.052,
+    "calls": [
+      "checked_hang",
+      "read"
+    ]
+  }
+}

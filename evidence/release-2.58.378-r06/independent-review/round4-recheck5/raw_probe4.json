@@ -1,0 +1,568 @@
+{
+  "sender_meta": {
+    "send_text_meta": [
+      {
+        "kind": "authorial",
+        "start": 0,
+        "end": 16
+      },
+      {
+        "kind": "source",
+        "start": 18,
+        "end": 58
+      }
+    ],
+    "rich_meta": {
+      "kind": "authorial"
+    },
+    "edit_meta": {
+      "kind": "authorial"
+    },
+    "plain_meta": null,
+    "context_after_none": null
+  },
+  "chunked_meta": {
+    "chunks": 2,
+    "items": [
+      {
+        "len": 4089,
+        "meta": {
+          "segments": [
+            {
+              "kind": "authorial",
+              "start": 0,
+              "end": 4089
+            }
+          ]
+        },
+        "has_status": false
+      },
+      {
+        "len": 2063,
+        "meta": {
+          "segments": [
+            {
+              "kind": "authorial",
+              "start": 0,
+              "end": 2029
+            },
+            {
+              "kind": "deterministic_status",
+              "start": 2031,
+              "end": 2063
+            }
+          ]
+        },
+        "has_status": true
+      }
+    ],
+    "context_after": null
+  },
+  "collector_records": {
+    "raw": [
+      {
+        "message_id": 1,
+        "text": "Исправлено после статуса",
+        "delivery": {
+          "kind": "authorial"
+        }
+      },
+      {
+        "message_id": 2,
+        "text": "Первая авторская часть.",
+        "delivery": {
+          "kind": "authorial"
+        }
+      },
+      {
+        "message_id": 3,
+        "text": "Авторская мысль (edited).\n\nИсточники:\n1. https://example.com/a",
+        "delivery": {
+          "segments": [
+            {
+              "kind": "authorial",
+              "start": 0,
+              "end": 25
+            },
+            {
+              "kind": "source",
+              "start": 27,
+              "end": 61
+            }
+          ]
+        }
+      },
+      {
+        "message_id": 4,
+        "text": "<p>Rich authorial</p>",
+        "delivery": {
+          "kind": "authorial"
+        }
+      },
+      {
+        "message_id": 5,
+        "text": "<p>Rich status РОЛЬ_A</p>",
+        "delivery": {
+          "kind": "deterministic_status"
+        }
+      }
+    ],
+    "parts": [
+      "Исправлено после статуса",
+      "Первая авторская часть.",
+      "Авторская мысль (edited).",
+      "<p>Rich authorial</p>"
+    ],
+    "raw_parts": [
+      "Исправлено после статуса",
+      "Первая авторская часть.",
+      "Авторская мысль (edited).\n\nИсточники:\n1. https://example.com/a",
+      "<p>Rich authorial</p>",
+      "<p>Rich status РОЛЬ_A</p>"
+    ]
+  },
+  "edit_without_meta": {
+    "records": [
+      {
+        "message_id": 1,
+        "text": "Правка без метаданных",
+        "delivery": {
+          "kind": "deterministic_status"
+        }
+      },
+      {
+        "message_id": 2,
+        "text": "Первая авторская часть.",
+        "delivery": {
+          "kind": "authorial"
+        }
+      },
+      {
+        "message_id": 3,
+        "text": "Авторская мысль.\n\nИсточники:\n1. https://example.com/a",
+        "delivery": {
+          "segments": [
+            {
+              "kind": "authorial",
+              "start": 0,
+              "end": 15
+            },
+            {
+              "kind": "source",
+              "start": 17,
+              "end": 51
+            }
+          ]
+        }
+      },
+      {
+        "message_id": 4,
+        "text": "<p>Rich authorial</p>",
+        "delivery": {
+          "kind": "authorial"
+        }
+      },
+      {
+        "message_id": 5,
+        "text": "<p>Rich status РОЛЬ_A</p>",
+        "delivery": {
+          "kind": "deterministic_status"
+        }
+      }
+    ],
+    "parts": [
+      "Первая авторская часть.",
+      "Авторская мысль",
+      "<p>Rich authorial</p>"
+    ]
+  },
+  "untagged_natural": {
+    "Статус: я в порядке. Всё хорошо.": [
+      "Статус: я в порядке. Всё хорошо."
+    ],
+    "Status: всё хорошо. Спасибо.": [
+      "Status: всё хорошо. Спасибо."
+    ],
+    "Заметка: это моя мысль. И ещё одна.": [
+      "Заметка: это моя мысль. И ещё одна."
+    ],
+    "Совет: возьми зонт. Будет дождь.": [
+      "Совет: возьми зонт. Будет дождь."
+    ],
+    "Цитата: это просто слово. И ещё одно.": [
+      "Цитата: это просто слово. И ещё одно."
+    ],
+    "Источник: мой личный опыт. Он важен.": [
+      "Источник: мой личный опыт. Он важен."
+    ],
+    "Notice: это обычная фраза. И ещё одна.": [
+      "Notice: это обычная фраза. И ещё одна."
+    ],
+    "Подтверждается успех.": [
+      "Подтверждается успех."
+    ],
+    "Не подтверждается версия.": [
+      "Не подтверждается версия."
+    ],
+    "Примечание: это частичный результат — моих усилий.": [
+      "Примечание: это частичный результат — моих усилий."
+    ],
+    "Примечание: инструментальное исследование не выполнялось — по моим наблюдениям.": [
+      "Примечание: инструментальное исследование не выполнялось — по моим наблюдениям."
+    ],
+    "Источники: это мои друзья. Они помогли.": [
+      "Источники: это мои друзья. Они помогли."
+    ],
+    "step-id: 12": [
+      "step-id: 12"
+    ],
+    "Status:ok": [
+      "Status:ok"
+    ],
+    "step_id: not a machine token": [
+      "step_id: not a machine token"
+    ],
+    "user_id: это моя личная заметка. Вторая фраза.": [
+      "user_id: это моя личная заметка. Вторая фраза."
+    ],
+    "Он сказал «строка один\nстрока два» и ушёл.": [
+      "Он сказал и ушёл."
+    ],
+    "До цитаты «строка один\nстрока два» после цитаты.": [
+      "До цитаты после цитаты."
+    ],
+    "<blockquote>РОЛЬ_A\nстрока 2</blockquote>\n\nАвторский текст.": [
+      "Авторский текст."
+    ]
+  },
+  "untagged_envelopes": {
+    "chat_id_numeric": [],
+    "user_id_numeric": [],
+    "request_hyphen": [],
+    "step_id": [],
+    "status_ok": [],
+    "k1": [],
+    "envelope_in_prose": [
+      "До поля.. После поля."
+    ],
+    "step_id_prose": [
+      "step_id: not a machine token"
+    ],
+    "status_no_space": [
+      "Status:ok"
+    ]
+  },
+  "structured_non_authorial": {
+    "full|deterministic_status": [
+      "Авторская реплика."
+    ],
+    "full|verdict": [
+      "Авторская реплика."
+    ],
+    "full|deterministic_notice": [
+      "Авторская реплика."
+    ],
+    "full|source": [
+      "Авторская реплика."
+    ],
+    "full|quote": [
+      "Авторская реплика."
+    ],
+    "full|button": [
+      "Авторская реплика."
+    ],
+    "full|callback": [
+      "Авторская реплика."
+    ],
+    "short|deterministic_status": [
+      "Авторская реплика."
+    ],
+    "short|verdict": [
+      "Авторская реплика."
+    ],
+    "short|deterministic_notice": [
+      "Авторская реплика."
+    ],
+    "short|source": [
+      "Авторская реплика."
+    ],
+    "short|quote": [
+      "Авторская реплика."
+    ],
+    "short|button": [
+      "Авторская реплика."
+    ],
+    "short|callback": [
+      "Авторская реплика."
+    ],
+    "semi|deterministic_status": [
+      "Авторская реплика."
+    ],
+    "semi|verdict": [
+      "Авторская реплика."
+    ],
+    "semi|deterministic_notice": [
+      "Авторская реплика."
+    ],
+    "semi|source": [
+      "Авторская реплика."
+    ],
+    "semi|quote": [
+      "Авторская реплика."
+    ],
+    "semi|button": [
+      "Авторская реплика."
+    ],
+    "semi|callback": [
+      "Авторская реплика."
+    ],
+    "comma|deterministic_status": [
+      "Авторская реплика."
+    ],
+    "comma|verdict": [
+      "Авторская реплика."
+    ],
+    "comma|deterministic_notice": [
+      "Авторская реплика."
+    ],
+    "comma|source": [
+      "Авторская реплика."
+    ],
+    "comma|quote": [
+      "Авторская реплика."
+    ],
+    "comma|button": [
+      "Авторская реплика."
+    ],
+    "comma|callback": [
+      "Авторская реплика."
+    ],
+    "newline|deterministic_status": [
+      "Авторская реплика."
+    ],
+    "newline|verdict": [
+      "Авторская реплика."
+    ],
+    "newline|deterministic_notice": [
+      "Авторская реплика."
+    ],
+    "newline|source": [
+      "Авторская реплика."
+    ],
+    "newline|quote": [
+      "Авторская реплика."
+    ],
+    "newline|button": [
+      "Авторская реплика."
+    ],
+    "newline|callback": [
+      "Авторская реплика."
+    ]
+  },
+  "structured_neg_marker": {
+    "status": [
+      "Авторская реплика."
+    ],
+    "verdict": [
+      "Авторская реплика."
+    ]
+  },
+  "structured_segments": [
+    "Авторская мысль",
+    "Ещё авторская."
+  ],
+  "structured_negatives": {
+    "status": {
+      "parts": [
+        "Нейтральный авторский текст без роли. Ещё одно предложение для длины."
+      ],
+      "passed": false,
+      "formula": false,
+      "threshold": false,
+      "long": false,
+      "pair": false
+    },
+    "verdict": {
+      "parts": [
+        "Нейтральный авторский текст без роли. Ещё одно предложение для длины."
+      ],
+      "passed": false,
+      "formula": false,
+      "threshold": false,
+      "long": false,
+      "pair": false
+    },
+    "exec": {
+      "parts": [
+        "Нейтральный авторский текст без роли. Ещё одно предложение для длины."
+      ],
+      "passed": false,
+      "formula": false,
+      "threshold": false,
+      "long": false,
+      "pair": false
+    },
+    "notice": {
+      "parts": [
+        "Нейтральный авторский текст без роли. Ещё одно предложение для длины."
+      ],
+      "passed": false,
+      "formula": false,
+      "threshold": false,
+      "long": false,
+      "pair": false
+    },
+    "source": {
+      "parts": [
+        "Нейтральный авторский текст без роли. Ещё одно предложение для длины."
+      ],
+      "passed": false,
+      "formula": false,
+      "threshold": false,
+      "long": false,
+      "pair": false
+    },
+    "quote": {
+      "parts": [
+        "Нейтральный авторский текст без роли. Ещё одно предложение для длины."
+      ],
+      "passed": false,
+      "formula": false,
+      "threshold": false,
+      "long": false,
+      "pair": false
+    },
+    "button": {
+      "parts": [
+        "Нейтральный авторский текст без роли. Ещё одно предложение для длины."
+      ],
+      "passed": false,
+      "formula": false,
+      "threshold": false,
+      "long": false,
+      "pair": false
+    },
+    "callback": {
+      "parts": [
+        "Нейтральный авторский текст без роли. Ещё одно предложение для длины."
+      ],
+      "passed": false,
+      "formula": false,
+      "threshold": false,
+      "long": false,
+      "pair": false
+    }
+  },
+  "actual": {
+    "F01": {
+      "records": [
+        {
+          "message_id": 1002,
+          "text": "Проверенный ответ.\n\nИсточники:\n1. <a href=\"https://example.com/doc\">example.com</a> — пересказ",
+          "delivery": {
+            "segments": [
+              {
+                "kind": "authorial",
+                "start": 0,
+                "end": 18
+              },
+              {
+                "kind": "source",
+                "start": 20,
+                "end": 94
+              }
+            ]
+          }
+        }
+      ],
+      "raw_parts": [
+        "Проверенный ответ.\n\nИсточники:\n1. <a href=\"https://example.com/doc\">example.com</a> — пересказ"
+      ],
+      "authorial_parts": [
+        "Проверенный ответ."
+      ]
+    },
+    "F03": {
+      "records": [
+        {
+          "message_id": 1004,
+          "text": "Проверенный ответ.\n\nИсточники:\n1. <a href=\"https://example.com/doc\">example.com</a> — пересказ",
+          "delivery": {
+            "segments": [
+              {
+                "kind": "authorial",
+                "start": 0,
+                "end": 18
+              },
+              {
+                "kind": "source",
+                "start": 20,
+                "end": 94
+              }
+            ]
+          }
+        }
+      ],
+      "raw_parts": [
+        "Проверенный ответ.\n\nИсточники:\n1. <a href=\"https://example.com/doc\">example.com</a> — пересказ"
+      ],
+      "authorial_parts": [
+        "Проверенный ответ."
+      ]
+    },
+    "K01": {
+      "records": [
+        {
+          "message_id": 1006,
+          "text": "Отчёт чекапа: два таймаута.\n\nПримечание: инструментальное исследование не выполнялось — диагностический runtime недоступен или не собран в этом запуске.",
+          "delivery": {
+            "segments": [
+              {
+                "kind": "authorial",
+                "start": 0,
+                "end": 27
+              },
+              {
+                "kind": "deterministic_notice",
+                "start": 29,
+                "end": 152
+              }
+            ]
+          }
+        }
+      ],
+      "raw_parts": [
+        "Отчёт чекапа: два таймаута.\n\nПримечание: инструментальное исследование не выполнялось — диагностический runtime недоступен или не собран в этом запуске."
+      ],
+      "authorial_parts": [
+        "Отчёт чекапа: два таймаута."
+      ]
+    }
+  },
+  "renderer": {
+    "type": "DeliveryText",
+    "meta": {
+      "segments": [
+        {
+          "kind": "verdict",
+          "start": 0,
+          "end": 21
+        },
+        {
+          "kind": "authorial",
+          "start": 23,
+          "end": 51
+        },
+        {
+          "kind": "source",
+          "start": 53,
+          "end": 116
+        }
+      ]
+    },
+    "text": "<b>Подтверждается</b>\n\nАвторский ответ по существу.\n\nИсточники:\n1. <a href=\"https://example.com/doc\">example.com</a>",
+    "parts": [
+      "Авторский ответ по существу."
+    ]
+  }
+}

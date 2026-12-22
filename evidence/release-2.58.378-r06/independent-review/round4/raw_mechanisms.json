@@ -1,0 +1,72 @@
+{
+  "core_flag_off": {
+    "main_role_count": 1,
+    "main_base_present": false,
+    "main_core_rendered": true,
+    "fallback_role_count": 1,
+    "fallback_core_rendered": true,
+    "O_role_absent": true
+  },
+  "core_flag_off_direct": {
+    "delivered": "Ответ с оплаченной ролью при выключенном базовом Core.",
+    "role_count": 1,
+    "role_system_present": true,
+    "base_absent": true
+  },
+  "pinned_truths": {
+    "O_before_false": true,
+    "O_after_buy_pinned_false": false,
+    "new_after_buy_true": true,
+    "authorial_pinned_O_exact_fallback": false,
+    "authorial_new_A_voiced": true,
+    "A_pinned_true_after_cancel": false,
+    "new_after_cancel_false": true,
+    "A2_pinned_A_after_B_replace": false,
+    "new_after_replace_B_true": true,
+    "expired_pinned_A_true": true,
+    "new_expired_false": true
+  },
+  "settings_budget": {
+    "pinned_active": false,
+    "pinned_elapsed": 0.0,
+    "pinned_cache_calls": null,
+    "checked_hang_elapsed": 0.052,
+    "timeout_degraded": true,
+    "absent_state": "absent",
+    "absent_degraded": false
+  },
+  "compound_holders": {
+    "live_ids": [
+      "liveB"
+    ],
+    "active_text": "РОЛЬ_MECH_B",
+    "state": "active",
+    "nan_active": true,
+    "nan_state": "invalid",
+    "inf_active": true,
+    "inf_state": "invalid",
+    "ninf_state": "invalid",
+    "str_state": "invalid",
+    "zero_state": "invalid",
+    "neg_state": "invalid",
+    "expired_state": "expired",
+    "live_state": "active",
+    "expired_active": true,
+    "live_active": "РОЛЬ_MECH_B",
+    "state_text_consistent": true,
+    "now_nan_active": true,
+    "now_nan_state": "invalid",
+    "remove_nan_hit": false,
+    "remove_nan_keeps_liveB": true
+  },
+  "reuse_manifest": {
+    "full_equal": true,
+    "full_role_count": 1,
+    "full_identity_count": 1,
+    "summary_no_identity_reintroduced": true,
+    "summary_role_count": 1,
+    "missing_restored_role_count": 1,
+    "missing_restored_identity_count": 1,
+    "intentional_skip_unchanged": true
+  }
+}

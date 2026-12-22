@@ -1,0 +1,50 @@
+{
+  "pinned": {
+    "O_before_false": true,
+    "O_pinned_after_buy_false": true,
+    "new_after_buy_true": true,
+    "pinned_authorial_exact_fallback": true,
+    "new_authorial_role_voiced": true,
+    "A_pinned_true_after_cancel": true,
+    "new_after_cancel_false": true,
+    "A2_pinned_true_after_B_replace": true,
+    "A2_snapshot_core_is_A": true,
+    "B_snapshot_core_is_B": true,
+    "new_after_replace_true": true,
+    "expired_pinned_A_true": true,
+    "new_expired_false": true,
+    "expired_pinned_compose_roleA_once": true,
+    "expired_pinned_manifest_core": {
+      "chat_id": -100777555,
+      "order_id": "oA2",
+      "directive_id": "d-oA2",
+      "expires_at": 1800003600.0,
+      "revision": 1,
+      "source": "temporary",
+      "origin": "shop_purchase"
+    },
+    "new_expired_compose_no_role": true
+  },
+  "settings": {
+    "timeout_elapsed": 0.052,
+    "timeout_state": "unavailable",
+    "timeout_degraded": true,
+    "timeout_degradation": "timeout",
+    "unavail_state": "absent",
+    "unavail_degraded": false,
+    "unavail_degradation": "",
+    "absent_state": "absent",
+    "absent_degraded": false,
+    "pinned_active": true,
+    "pinned_cache_calls": []
+  },
+  "compound": {
+    "live_ids": [
+      "good"
+    ],
+    "active_text": "РОЛЬ_PIN_B",
+    "state": "active",
+    "compose_keeps_good": true,
+    "compose_bad_none": true
+  }
+}

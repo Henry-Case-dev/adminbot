@@ -1,0 +1,2497 @@
+{
+  "P03": {
+    "O": {
+      "route": "real_direct_two_chat_isolation",
+      "passed": true,
+      "delivered_text": "",
+      "checks": [
+        [
+          "negative_permutation_rejected",
+          true,
+          "{'ok': False, 'errors': ['role_count_chat=-1005778012842:A:0', \"foreign_role_chat=-1005778012842:['B']\", 'role_count_chat=-100777002:B:0', \"foreign_role_chat=-100777002:['A']\"], 'g"
+        ],
+        [
+          "negative_double_insertion_rejected",
+          true,
+          "{'ok': False, 'errors': ['role_count_chat=-1005778012842:A:2'], 'groups': {\"(-1005778012842, 'neg-d', 'l2_writer')\": 1}, 'provider_calls_counted': 1}"
+        ],
+        [
+          "x_delivered",
+          true,
+          "True"
+        ],
+        [
+          "y_delivered",
+          true,
+          "True"
+        ],
+        [
+          "grouped_by_send_chat_turn_stage",
+          true,
+          "{'ok': True, 'errors': [], 'groups': {\"(-1005778012842, '253bf86bed50439c978a54554c20edc6', 'l1_planner')\": 1, \"(-1005778012842, '253bf86bed50439c978a54554c20edc6', 'l2_writer')\": "
+        ],
+        [
+          "provider_calls_counted_separately",
+          true,
+          "5"
+        ],
+        [
+          "x_role_O_once",
+          true,
+          "1"
+        ],
+        [
+          "y_role_O_once",
+          true,
+          "1"
+        ]
+      ],
+      "evidence": {
+        "evidence": "{'expected_roles': {-1005778012842: 'O', -100777002: 'O'}, 'validation': {'ok': True, 'errors': [], 'groups': {\"(-1005778012842, '253bf86bed50439c978a54554c20edc6', 'l1_planner')\": 1, \"(-1005778012842, '253bf86bed50439c978a54554c20edc6', 'l2_writer')"
+      }
+    },
+    "A": {
+      "route": "real_direct_two_chat_isolation",
+      "passed": true,
+      "delivered_text": "",
+      "checks": [
+        [
+          "negative_permutation_rejected",
+          true,
+          "{'ok': False, 'errors': ['role_count_chat=-1005778012842:A:0', \"foreign_role_chat=-1005778012842:['B']\", 'role_count_chat=-100777002:B:0', \"foreign_role_chat=-100777002:['A']\"], 'g"
+        ],
+        [
+          "negative_double_insertion_rejected",
+          true,
+          "{'ok': False, 'errors': ['role_count_chat=-1005778012842:A:2'], 'groups': {\"(-1005778012842, 'neg-d', 'l2_writer')\": 1}, 'provider_calls_counted': 1}"
+        ],
+        [
+          "x_delivered",
+          true,
+          "True"
+        ],
+        [
+          "y_delivered",
+          true,
+          "True"
+        ],
+        [
+          "grouped_by_send_chat_turn_stage",
+          true,
+          "{'ok': True, 'errors': [], 'groups': {\"(-1005778012842, '3fba45f62adf411db82367e5c564c4a9', 'l1_planner')\": 1, \"(-1005778012842, '3fba45f62adf411db82367e5c564c4a9', 'l2_writer')\": "
+        ],
+        [
+          "provider_calls_counted_separately",
+          true,
+          "5"
+        ],
+        [
+          "x_role_A_once",
+          true,
+          "1"
+        ],
+        [
+          "y_role_O_once",
+          true,
+          "1"
+        ]
+      ],
+      "evidence": {
+        "evidence": "{'expected_roles': {-1005778012842: 'A', -100777002: 'O'}, 'validation': {'ok': True, 'errors': [], 'groups': {\"(-1005778012842, '3fba45f62adf411db82367e5c564c4a9', 'l1_planner')\": 1, \"(-1005778012842, '3fba45f62adf411db82367e5c564c4a9', 'l2_writer')"
+      }
+    },
+    "B": {
+      "route": "real_direct_two_chat_isolation",
+      "passed": true,
+      "delivered_text": "",
+      "checks": [
+        [
+          "negative_permutation_rejected",
+          true,
+          "{'ok': False, 'errors': ['role_count_chat=-1005778012842:A:0', \"foreign_role_chat=-1005778012842:['B']\", 'role_count_chat=-100777002:B:0', \"foreign_role_chat=-100777002:['A']\"], 'g"
+        ],
+        [
+          "negative_double_insertion_rejected",
+          true,
+          "{'ok': False, 'errors': ['role_count_chat=-1005778012842:A:2'], 'groups': {\"(-1005778012842, 'neg-d', 'l2_writer')\": 1}, 'provider_calls_counted': 1}"
+        ],
+        [
+          "x_delivered",
+          true,
+          "True"
+        ],
+        [
+          "y_delivered",
+          true,
+          "True"
+        ],
+        [
+          "grouped_by_send_chat_turn_stage",
+          true,
+          "{'ok': True, 'errors': [], 'groups': {\"(-1005778012842, 'ee197ae3b5ec4ac9806280baf891e1dc', 'l1_planner')\": 1, \"(-1005778012842, 'ee197ae3b5ec4ac9806280baf891e1dc', 'l2_writer')\": "
+        ],
+        [
+          "provider_calls_counted_separately",
+          true,
+          "5"
+        ],
+        [
+          "x_role_A_once",
+          true,
+          "1"
+        ],
+        [
+          "y_role_B_once",
+          true,
+          "1"
+        ]
+      ],
+      "evidence": {
+        "evidence": "{'expected_roles': {-1005778012842: 'A', -100777002: 'B'}, 'validation': {'ok': True, 'errors': [], 'groups': {\"(-1005778012842, 'ee197ae3b5ec4ac9806280baf891e1dc', 'l1_planner')\": 1, \"(-1005778012842, 'ee197ae3b5ec4ac9806280baf891e1dc', 'l2_writer')"
+      }
+    }
+  },
+  "P04": {
+    "O": {
+      "route": "real_direct_participant_scope",
+      "passed": true,
+      "delivered_text": "",
+      "checks": [
+        [
+          "participant_overlay_used_without_chat_role",
+          true,
+          "РОЛЬ И ЗАДАЧА\nТы превращаешь подготовленный контекст и план ответа в окончательное сообщение участнику чата. Это этап написания текста, а не поиска, проверки фа"
+        ],
+        [
+          "turn_delivered",
+          true,
+          "True"
+        ],
+        [
+          "participant_setting_preserved_after_cancel",
+          true,
+          "True"
+        ]
+      ],
+      "evidence": {}
+    },
+    "A": {
+      "route": "real_direct_participant_scope",
+      "passed": true,
+      "delivered_text": "",
+      "checks": [
+        [
+          "marina_under_chat_role:single_role",
+          true,
+          "{'expected': 'A', 'count': 1, 'foreign': [], 'base': False}"
+        ],
+        [
+          "participant_text_not_appended",
+          true,
+          "False"
+        ],
+        [
+          "turn_delivered",
+          true,
+          "True"
+        ],
+        [
+          "participant_setting_preserved_after_cancel",
+          true,
+          "True"
+        ]
+      ],
+      "evidence": {}
+    },
+    "B": {
+      "route": "real_direct_participant_scope",
+      "passed": true,
+      "delivered_text": "",
+      "checks": [
+        [
+          "marina_under_chat_role:single_role",
+          true,
+          "{'expected': 'B', 'count': 1, 'foreign': [], 'base': False}"
+        ],
+        [
+          "participant_text_not_appended",
+          true,
+          "False"
+        ],
+        [
+          "turn_delivered",
+          true,
+          "True"
+        ],
+        [
+          "participant_setting_preserved_after_cancel",
+          true,
+          "True"
+        ]
+      ],
+      "evidence": {}
+    }
+  },
+  "P05": {
+    "O": {
+      "route": "real_owner_free_shop_activation",
+      "passed": true,
+      "delivered_text": "",
+      "checks": [
+        [
+          "owner_free_no_invoice",
+          true,
+          "0"
+        ],
+        [
+          "owner_free_no_balance_mutation",
+          true,
+          "0"
+        ],
+        [
+          "O_no_purchase_no_overlay",
+          true,
+          "(True, True)"
+        ],
+        [
+          "turn_role_O",
+          true,
+          "[]"
+        ],
+        [
+          "turn_delivered",
+          true,
+          "True"
+        ]
+      ],
+      "evidence": {
+        "evidence": "{'free_provenance': 'owner_admin_bypass', 'role': 'O', 'invoices_delta': 0}"
+      }
+    },
+    "A": {
+      "route": "real_owner_free_shop_activation",
+      "passed": true,
+      "delivered_text": "",
+      "checks": [
+        [
+          "owner_free_no_invoice",
+          true,
+          "0"
+        ],
+        [
+          "owner_free_no_balance_mutation",
+          true,
+          "0"
+        ],
+        [
+          "owner_free_core_text",
+          true,
+          "Я общительная девушка, говорю о себе в женском роде, обращаюсь на ты. Подмечаю забавные бытовые детали и добродушно подтруниваю. При знакомстве с явно взрослым мужчиной могу легко "
+        ],
+        [
+          "owner_free_owner_basis",
+          true,
+          "(5885953495, -1005778012842, 'OrderStatus.DELIVERED', 0, 'temporary')"
+        ],
+        [
+          "free_activation:single_role",
+          true,
+          "{'expected': 'A', 'count': 1, 'foreign': [], 'base': False}"
+        ],
+        [
+          "turn_delivered",
+          true,
+          "True"
+        ]
+      ],
+      "evidence": {
+        "evidence": "{'free_provenance': 'owner_admin_bypass', 'role': 'A', 'invoices_delta': 0}"
+      }
+    },
+    "B": {
+      "route": "real_owner_free_shop_activation",
+      "passed": true,
+      "delivered_text": "",
+      "checks": [
+        [
+          "owner_free_no_invoice",
+          true,
+          "0"
+        ],
+        [
+          "owner_free_no_balance_mutation",
+          true,
+          "0"
+        ],
+        [
+          "owner_free_core_text",
+          true,
+          "Я сдержанный мужчина, обращаюсь на вы. В споре ищу слабую предпосылку, различаю наблюдение и догадку. Без флирта, шуток и фамильярности"
+        ],
+        [
+          "owner_free_owner_basis",
+          true,
+          "(5885953495, -1005778012842, 'OrderStatus.DELIVERED', 0, 'temporary')"
+        ],
+        [
+          "free_activation:single_role",
+          true,
+          "{'expected': 'B', 'count': 1, 'foreign': [], 'base': False}"
+        ],
+        [
+          "turn_delivered",
+          true,
+          "True"
+        ]
+      ],
+      "evidence": {
+        "evidence": "{'free_provenance': 'owner_admin_bypass', 'role': 'B', 'invoices_delta': 0}"
+      }
+    }
+  },
+  "P07": {
+    "O": {
+      "route": "real_direct_expiry_boundary",
+      "passed": true,
+      "delivered_text": "",
+      "checks": [
+        [
+          "before_expiry_O",
+          true,
+          "[]"
+        ],
+        [
+          "before_expiry_delivered",
+          true,
+          "True"
+        ],
+        [
+          "at_boundary_delivered",
+          true,
+          "True"
+        ],
+        [
+          "after_expiry_delivered",
+          true,
+          "True"
+        ],
+        [
+          "expiry_boundary_no_foreign_role",
+          true,
+          "(True, True)"
+        ]
+      ],
+      "evidence": {
+        "evidence": "{'role': 'O'}"
+      }
+    },
+    "A": {
+      "route": "real_direct_expiry_boundary",
+      "passed": true,
+      "delivered_text": "",
+      "checks": [
+        [
+          "before_expiry:single_role",
+          true,
+          "{'expected': 'A', 'count': 1, 'foreign': [], 'base': False}"
+        ],
+        [
+          "before_expiry_delivered",
+          true,
+          "True"
+        ],
+        [
+          "at_boundary_delivered",
+          true,
+          "True"
+        ],
+        [
+          "after_expiry_delivered",
+          true,
+          "True"
+        ],
+        [
+          "expiry_boundary_no_foreign_role",
+          true,
+          "(True, True)"
+        ]
+      ],
+      "evidence": {
+        "evidence": "{'role': 'A'}"
+      }
+    },
+    "B": {
+      "route": "real_direct_expiry_boundary",
+      "passed": true,
+      "delivered_text": "",
+      "checks": [
+        [
+          "before_expiry:single_role",
+          true,
+          "{'expected': 'B', 'count': 1, 'foreign': [], 'base': False}"
+        ],
+        [
+          "before_expiry_delivered",
+          true,
+          "True"
+        ],
+        [
+          "at_boundary_delivered",
+          true,
+          "True"
+        ],
+        [
+          "after_expiry_delivered",
+          true,
+          "True"
+        ],
+        [
+          "expiry_boundary_no_foreign_role",
+          true,
+          "(True, True)"
+        ]
+      ],
+      "evidence": {
+        "evidence": "{'role': 'B'}"
+      }
+    }
+  },
+  "P08": {
+    "O": {
+      "route": "real_shop_cancel_then_checkup",
+      "passed": true,
+      "delivered_text": "",
+      "checks": [
+        [
+          "no_active_session_honest_notice",
+          true,
+          "Активной смена личности сейчас нет."
+        ],
+        [
+          "repeat_notice_does_not_claim_cancel",
+          true,
+          "('Активной смена личности сейчас нет.', 'Активной смена личности сейчас нет.')"
+        ],
+        [
+          "no_overlay_cleared_or_effect",
+          true,
+          "(0, None)"
+        ],
+        [
+          "checkup_delivered",
+          true,
+          "Отчёт чекапа: два таймаута.\n\nПримечание: инструментальное исследование не выполн"
+        ],
+        [
+          "checkup_used_dispatcher_handler",
+          true,
+          "1"
+        ],
+        [
+          "checkup_after_cancel:single_role",
+          true,
+          "{'expected': 'O', 'base': True, 'foreign': []}"
+        ]
+      ],
+      "evidence": {
+        "evidence": "{'role': 'O', 'clear_invocations': 0}"
+      }
+    },
+    "A": {
+      "route": "real_shop_cancel_then_checkup",
+      "passed": true,
+      "delivered_text": "",
+      "checks": [
+        [
+          "real_cancel_handler_applied",
+          true,
+          "buyer_cancelled_active_session"
+        ],
+        [
+          "repeat_cancel_notifications",
+          true,
+          "('Смена личности остановлена.', 'Смена личности уже остановлена.', 'Смена личности уже остановлена.')"
+        ],
+        [
+          "repeat_cancel_idempotent_no_second_effect",
+          true,
+          "(8, 8, 0)"
+        ],
+        [
+          "overlay_cleared_once",
+          true,
+          "(1, None)"
+        ],
+        [
+          "checkup_delivered",
+          true,
+          "Отчёт чекапа: два таймаута.\n\nПримечание: инструментальное исследование не выполн"
+        ],
+        [
+          "checkup_used_dispatcher_handler",
+          true,
+          "1"
+        ],
+        [
+          "checkup_after_cancel:single_role",
+          true,
+          "{'expected': 'O', 'base': True, 'foreign': []}"
+        ]
+      ],
+      "evidence": {
+        "evidence": "{'role': 'A', 'clear_invocations': 1}"
+      }
+    },
+    "B": {
+      "route": "real_shop_cancel_then_checkup",
+      "passed": true,
+      "delivered_text": "",
+      "checks": [
+        [
+          "real_cancel_handler_applied",
+          true,
+          "buyer_cancelled_active_session"
+        ],
+        [
+          "repeat_cancel_notifications",
+          true,
+          "('Смена личности остановлена.', 'Смена личности уже остановлена.', 'Смена личности уже остановлена.')"
+        ],
+        [
+          "repeat_cancel_idempotent_no_second_effect",
+          true,
+          "(8, 8, 0)"
+        ],
+        [
+          "overlay_cleared_once",
+          true,
+          "(1, None)"
+        ],
+        [
+          "checkup_delivered",
+          true,
+          "Отчёт чекапа: два таймаута.\n\nПримечание: инструментальное исследование не выполн"
+        ],
+        [
+          "checkup_used_dispatcher_handler",
+          true,
+          "1"
+        ],
+        [
+          "checkup_after_cancel:single_role",
+          true,
+          "{'expected': 'O', 'base': True, 'foreign': []}"
+        ]
+      ],
+      "evidence": {
+        "evidence": "{'role': 'B', 'clear_invocations': 1}"
+      }
+    }
+  },
+  "P09": {
+    "O": {
+      "route": "real_settings_api_permanent_revision",
+      "passed": true,
+      "delivered_text": "",
+      "checks": [
+        [
+          "standard_settings_write_applied",
+          true,
+          "['character.core']"
+        ],
+        [
+          "permanent_update_applied_without_temp",
+          true,
+          "РОЛЬ И ЗАДАЧА\nТы превращаешь подготовленный контекст и план ответа в окончательное сообщение участнику чата. Это этап написания текста, а не поиска, проверки фа"
+        ],
+        [
+          "both_delivered",
+          true,
+          "True"
+        ]
+      ],
+      "evidence": {}
+    },
+    "A": {
+      "route": "real_settings_api_permanent_revision",
+      "passed": true,
+      "delivered_text": "",
+      "checks": [
+        [
+          "standard_settings_write_applied",
+          true,
+          "['character.core']"
+        ],
+        [
+          "temporary_kept_during_term",
+          true,
+          "(True, False)"
+        ],
+        [
+          "new_permanent_after_expiry",
+          true,
+          "(True, False)"
+        ],
+        [
+          "both_delivered",
+          true,
+          "True"
+        ]
+      ],
+      "evidence": {}
+    },
+    "B": {
+      "route": "real_settings_api_permanent_revision",
+      "passed": true,
+      "delivered_text": "",
+      "checks": [
+        [
+          "standard_settings_write_applied",
+          true,
+          "['character.core']"
+        ],
+        [
+          "temporary_kept_during_term",
+          true,
+          "(True, False)"
+        ],
+        [
+          "new_permanent_after_expiry",
+          true,
+          "(True, False)"
+        ],
+        [
+          "both_delivered",
+          true,
+          "True"
+        ]
+      ],
+      "evidence": {}
+    }
+  },
+  "P10": {
+    "O": {
+      "route": "real_purchase_event_replay_and_cancel",
+      "passed": true,
+      "delivered_text": "",
+      "checks": [
+        [
+          "real_purchase_role_connected",
+          true,
+          "Я общительная девушка, говорю о себе в женском роде, обращаюсь на ты. Подмечаю забавные бытовые детали и добродушно подтруниваю. При знакомстве с явно взрослым мужчиной могу легко "
+        ],
+        [
+          "repeated_confirmation_event_idempotent",
+          true,
+          "(False, 0, 1, 1, 40)"
+        ],
+        [
+          "replay_after_cancel_does_not_revive_role",
+          true,
+          "(True, False, 0)"
+        ],
+        [
+          "O_turn_after_cancel",
+          true,
+          "[]"
+        ]
+      ],
+      "evidence": {
+        "evidence": "{'role': 'A', 'order_id': '379ccb02c1754e96906c8a1bd8b3fa91'}"
+      }
+    },
+    "A": {
+      "route": "real_purchase_event_replay_and_renewal",
+      "passed": true,
+      "delivered_text": "",
+      "checks": [
+        [
+          "real_purchase_role_connected",
+          true,
+          "Я общительная девушка, говорю о себе в женском роде, обращаюсь на ты. Подмечаю забавные бытовые детали и добродушно подтруниваю. При знакомстве с явно взрослым мужчиной могу легко "
+        ],
+        [
+          "repeated_confirmation_event_idempotent",
+          true,
+          "(False, 0, 1, 1, 40)"
+        ],
+        [
+          "real_renewal_after_expiry",
+          true,
+          "1797959409.0"
+        ],
+        [
+          "old_event_replay_does_not_change_renewal",
+          true,
+          "(False, True)"
+        ],
+        [
+          "after_renewal:single_role",
+          true,
+          "{'expected': 'A', 'count': 1, 'foreign': [], 'base': False}"
+        ],
+        [
+          "turn_delivered",
+          true,
+          "True"
+        ],
+        [
+          "one_live_holder_after_renewal",
+          true,
+          "1"
+        ],
+        [
+          "no_double_payment_credit_on_replay",
+          true,
+          "80"
+        ]
+      ],
+      "evidence": {
+        "evidence": "{'role': 'A', 'order_id': '71bc8afdc2cc4d1681757f73c2064dc3', 'renewal_order_id': '45baf1ddc92f4fe5874448c9e2d9e24a'}"
+      }
+    },
+    "B": {
+      "route": "real_purchase_event_replay_and_renewal",
+      "passed": true,
+      "delivered_text": "",
+      "checks": [
+        [
+          "real_purchase_role_connected",
+          true,
+          "Я сдержанный мужчина, обращаюсь на вы. В споре ищу слабую предпосылку, различаю наблюдение и догадку. Без флирта, шуток и фамильярности"
+        ],
+        [
+          "repeated_confirmation_event_idempotent",
+          true,
+          "(False, 0, 1, 1, 40)"
+        ],
+        [
+          "real_renewal_after_expiry",
+          true,
+          "1797959409.0"
+        ],
+        [
+          "old_event_replay_does_not_change_renewal",
+          true,
+          "(False, True)"
+        ],
+        [
+          "after_renewal:single_role",
+          true,
+          "{'expected': 'B', 'count': 1, 'foreign': [], 'base': False}"
+        ],
+        [
+          "turn_delivered",
+          true,
+          "True"
+        ],
+        [
+          "one_live_holder_after_renewal",
+          true,
+          "1"
+        ],
+        [
+          "no_double_payment_credit_on_replay",
+          true,
+          "80"
+        ]
+      ],
+      "evidence": {
+        "evidence": "{'role': 'B', 'order_id': '0e29d3f5eb454407a7e33c13533893a4', 'renewal_order_id': '02bd4d634c534dd7abdd8bacead223ab'}"
+      }
+    }
+  },
+  "P11": {
+    "O": {
+      "route": "real_direct_cancel_then_B",
+      "passed": true,
+      "delivered_text": "",
+      "checks": [
+        [
+          "after_switch_role_O_once",
+          true,
+          "[]"
+        ],
+        [
+          "history_not_erased",
+          true,
+          "2"
+        ],
+        [
+          "turn_delivered",
+          true,
+          "True"
+        ]
+      ],
+      "evidence": {
+        "evidence": "{'first_role': 'A', 'second_role': 'O'}"
+      }
+    },
+    "A": {
+      "route": "real_direct_cancel_then_B",
+      "passed": true,
+      "delivered_text": "",
+      "checks": [
+        [
+          "after_switch:single_role",
+          true,
+          "{'expected': 'A', 'count': 1, 'foreign': [], 'base': False}"
+        ],
+        [
+          "old_role_absent_after_switch",
+          true,
+          "False"
+        ],
+        [
+          "history_not_erased",
+          true,
+          "2"
+        ],
+        [
+          "turn_delivered",
+          true,
+          "True"
+        ]
+      ],
+      "evidence": {
+        "evidence": "{'first_role': 'O', 'second_role': 'A'}"
+      }
+    },
+    "B": {
+      "route": "real_direct_cancel_then_B",
+      "passed": true,
+      "delivered_text": "",
+      "checks": [
+        [
+          "after_switch:single_role",
+          true,
+          "{'expected': 'B', 'count': 1, 'foreign': [], 'base': False}"
+        ],
+        [
+          "old_role_absent_after_switch",
+          true,
+          "False"
+        ],
+        [
+          "history_not_erased",
+          true,
+          "2"
+        ],
+        [
+          "turn_delivered",
+          true,
+          "True"
+        ]
+      ],
+      "evidence": {
+        "evidence": "{'first_role': 'A', 'second_role': 'B'}"
+      }
+    }
+  },
+  "D11": {
+    "O": {
+      "route": "real_direct_provider_failure_fallback_model",
+      "passed": true,
+      "delivered_text": "Ответ резервной модели в действующей роли.",
+      "checks": [
+        [
+          "primary_provider_error_observed",
+          true,
+          "1"
+        ],
+        [
+          "fallback_model_request_used",
+          true,
+          "(1, 'reserve-model')"
+        ],
+        [
+          "fallback_delivered_once",
+          true,
+          "['Ответ резервной модели в действующей роли.']"
+        ],
+        [
+          "fallback_O_no_active_role",
+          true,
+          "[]"
+        ],
+        [
+          "fallback_kept_same_role_layer",
+          true,
+          "True"
+        ]
+      ],
+      "evidence": {}
+    },
+    "A": {
+      "route": "real_direct_provider_failure_fallback_model",
+      "passed": true,
+      "delivered_text": "Ответ резервной модели в действующей роли.",
+      "checks": [
+        [
+          "primary_provider_error_observed",
+          true,
+          "1"
+        ],
+        [
+          "fallback_model_request_used",
+          true,
+          "(1, 'reserve-model')"
+        ],
+        [
+          "fallback_delivered_once",
+          true,
+          "['Ответ резервной модели в действующей роли.']"
+        ],
+        [
+          "fallback_system:single_role",
+          true,
+          "{'expected': 'A', 'count': 1, 'foreign': [], 'base': False}"
+        ],
+        [
+          "fallback_kept_same_role_layer",
+          true,
+          "True"
+        ]
+      ],
+      "evidence": {}
+    },
+    "B": {
+      "route": "real_direct_provider_failure_fallback_model",
+      "passed": true,
+      "delivered_text": "Ответ резервной модели в действующей роли.",
+      "checks": [
+        [
+          "primary_provider_error_observed",
+          true,
+          "1"
+        ],
+        [
+          "fallback_model_request_used",
+          true,
+          "(1, 'reserve-model')"
+        ],
+        [
+          "fallback_delivered_once",
+          true,
+          "['Ответ резервной модели в действующей роли.']"
+        ],
+        [
+          "fallback_system:single_role",
+          true,
+          "{'expected': 'B', 'count': 1, 'foreign': [], 'base': False}"
+        ],
+        [
+          "fallback_kept_same_role_layer",
+          true,
+          "True"
+        ]
+      ],
+      "evidence": {}
+    }
+  },
+  "D14": {
+    "O": {
+      "route": "real_direct_multipart_cancel_series",
+      "passed": true,
+      "delivered_text": "Первая часть серии. Вторая часть серии.",
+      "checks": [
+        [
+          "cancel_happened_after_first_part",
+          true,
+          "(1, 1)"
+        ],
+        [
+          "series_delivered_both_parts_in_order",
+          true,
+          "['Первая часть серии.', 'Вторая часть серии.']"
+        ],
+        [
+          "series_role_O",
+          true,
+          "[]"
+        ],
+        [
+          "next_turn_after_cancel:single_role",
+          true,
+          "{'expected': 'O', 'base': True, 'foreign': []}"
+        ],
+        [
+          "next_turn_delivered",
+          true,
+          "True"
+        ]
+      ],
+      "evidence": {
+        "evidence": "{'role': 'O', 'parts': ['Первая часть серии.', 'Вторая часть серии.'], 'cancel_state': {'done': 1, 'parts_at_cancel': 1}}"
+      }
+    },
+    "A": {
+      "route": "real_direct_multipart_cancel_series",
+      "passed": true,
+      "delivered_text": "Первая часть серии. Вторая часть серии.",
+      "checks": [
+        [
+          "cancel_happened_after_first_part",
+          true,
+          "(1, 1)"
+        ],
+        [
+          "series_delivered_both_parts_in_order",
+          true,
+          "['Первая часть серии.', 'Вторая часть серии.']"
+        ],
+        [
+          "series_authoring:single_role",
+          true,
+          "{'expected': 'A', 'count': 1, 'foreign': [], 'base': False}"
+        ],
+        [
+          "next_turn_after_cancel:single_role",
+          true,
+          "{'expected': 'O', 'base': True, 'foreign': []}"
+        ],
+        [
+          "next_turn_delivered",
+          true,
+          "True"
+        ]
+      ],
+      "evidence": {
+        "evidence": "{'role': 'A', 'parts': ['Первая часть серии.', 'Вторая часть серии.'], 'cancel_state': {'done': 1, 'parts_at_cancel': 1}}"
+      }
+    },
+    "B": {
+      "route": "real_direct_multipart_cancel_series",
+      "passed": true,
+      "delivered_text": "Первая часть серии. Вторая часть серии.",
+      "checks": [
+        [
+          "cancel_happened_after_first_part",
+          true,
+          "(1, 1)"
+        ],
+        [
+          "series_delivered_both_parts_in_order",
+          true,
+          "['Первая часть серии.', 'Вторая часть серии.']"
+        ],
+        [
+          "series_authoring:single_role",
+          true,
+          "{'expected': 'B', 'count': 1, 'foreign': [], 'base': False}"
+        ],
+        [
+          "next_turn_after_cancel:single_role",
+          true,
+          "{'expected': 'O', 'base': True, 'foreign': []}"
+        ],
+        [
+          "next_turn_delivered",
+          true,
+          "True"
+        ]
+      ],
+      "evidence": {
+        "evidence": "{'role': 'B', 'parts': ['Первая часть серии.', 'Вторая часть серии.'], 'cancel_state': {'done': 1, 'parts_at_cancel': 1}}"
+      }
+    }
+  },
+  "I05": {
+    "O": {
+      "route": "real_scheduled_intent_role_at_creation",
+      "passed": true,
+      "delivered_text": "Инициативная реплика в роли O.",
+      "checks": [
+        [
+          "real_durable_intent_scheduled_under_O",
+          true,
+          "{'intent_id': 'intent:-1005778012842:follow_up:d07bf314f34b518b', 'created': True, 'not_before': 1797948664}"
+        ],
+        [
+          "new_text_sent",
+          true,
+          "sent"
+        ],
+        [
+          "i05:due_initiative:delivered",
+          true,
+          "Инициативная реплика в роли O."
+        ],
+        [
+          "role_at_authoring_O",
+          true,
+          "[]"
+        ]
+      ],
+      "evidence": {
+        "evidence": "{'intent': {'intent_id': 'intent:-1005778012842:follow_up:d07bf314f34b518b', 'created': True, 'not_before': 1797948664}, 'role': 'O'}"
+      }
+    },
+    "A": {
+      "route": "real_scheduled_intent_role_at_creation",
+      "passed": true,
+      "delivered_text": "Инициативная реплика в роли A.",
+      "checks": [
+        [
+          "real_durable_intent_scheduled_under_O",
+          true,
+          "{'intent_id': 'intent:-1005778012842:follow_up:d07bf314f34b518b', 'created': True, 'not_before': 1797948664}"
+        ],
+        [
+          "new_text_sent",
+          true,
+          "sent"
+        ],
+        [
+          "i05:due_initiative:delivered",
+          true,
+          "Инициативная реплика в роли A."
+        ],
+        [
+          "role_at_text_creation:single_role",
+          true,
+          "{'expected': 'A', 'count': 1, 'foreign': [], 'base': False}"
+        ]
+      ],
+      "evidence": {
+        "evidence": "{'intent': {'intent_id': 'intent:-1005778012842:follow_up:d07bf314f34b518b', 'created': True, 'not_before': 1797948664}, 'role': 'A'}"
+      }
+    },
+    "B": {
+      "route": "real_scheduled_intent_role_at_creation",
+      "passed": true,
+      "delivered_text": "Инициативная реплика в роли B.",
+      "checks": [
+        [
+          "real_durable_intent_scheduled_under_O",
+          true,
+          "{'intent_id': 'intent:-1005778012842:follow_up:d07bf314f34b518b', 'created': True, 'not_before': 1797948664}"
+        ],
+        [
+          "new_text_sent",
+          true,
+          "sent"
+        ],
+        [
+          "i05:due_initiative:delivered",
+          true,
+          "Инициативная реплика в роли B."
+        ],
+        [
+          "role_at_text_creation:single_role",
+          true,
+          "{'expected': 'B', 'count': 1, 'foreign': [], 'base': False}"
+        ]
+      ],
+      "evidence": {
+        "evidence": "{'intent': {'intent_id': 'intent:-1005778012842:follow_up:d07bf314f34b518b', 'created': True, 'not_before': 1797948664}, 'role': 'B'}"
+      }
+    }
+  },
+  "I06": {
+    "O": {
+      "route": "real_scheduled_intent_after_expiry",
+      "passed": true,
+      "delivered_text": "Отложенная инициатива после срока.",
+      "checks": [
+        [
+          "scheduled_intent_existed",
+          true,
+          "{'intent_id': 'intent:-1005778012842:follow_up:d07bf314f34b518b', 'created': True, 'not_before': 1797948664}"
+        ],
+        [
+          "deferred_initiative_sent_via_handle_initiative",
+          {
+            "intent_id": "intent:-1005778012842:follow_up:d07bf314f34b518b",
+            "trigger_kind": "intent_due",
+            "kind": "follow_up",
+            "source": "intent",
+            "goal": "вспомнить разговор о встрече"
+          },
+          "('sent', {'intent_id': 'intent:-1005778012842:follow_up:d07bf314f34b518b', 'trigger_kind': 'intent_due', 'kind': 'follow_up', 'source': 'intent', 'goal': 'вспомнить разговор о встр"
+        ],
+        [
+          "i06:deferred_initiative:delivered",
+          true,
+          "Отложенная инициатива после срока."
+        ],
+        [
+          "after_expiry_before_authoring:single_role",
+          true,
+          "{'expected': 'O', 'base': True, 'foreign': []}"
+        ]
+      ],
+      "evidence": {
+        "evidence": "{'intent': {'intent_id': 'intent:-1005778012842:follow_up:d07bf314f34b518b', 'created': True, 'not_before': 1797948664}, 'role': 'O', 'due_at': 1797948664}"
+      }
+    },
+    "A": {
+      "route": "real_scheduled_intent_after_expiry",
+      "passed": true,
+      "delivered_text": "Отложенная инициатива после срока.",
+      "checks": [
+        [
+          "scheduled_intent_existed",
+          true,
+          "{'intent_id': 'intent:-1005778012842:follow_up:d07bf314f34b518b', 'created': True, 'not_before': 1797948664}"
+        ],
+        [
+          "deferred_initiative_sent_via_handle_initiative",
+          {
+            "intent_id": "intent:-1005778012842:follow_up:d07bf314f34b518b",
+            "trigger_kind": "intent_due",
+            "kind": "follow_up",
+            "source": "intent",
+            "goal": "вспомнить разговор о встрече"
+          },
+          "('sent', {'intent_id': 'intent:-1005778012842:follow_up:d07bf314f34b518b', 'trigger_kind': 'intent_due', 'kind': 'follow_up', 'source': 'intent', 'goal': 'вспомнить разговор о встр"
+        ],
+        [
+          "i06:deferred_initiative:delivered",
+          true,
+          "Отложенная инициатива после срока."
+        ],
+        [
+          "after_expiry_before_authoring:single_role",
+          true,
+          "{'expected': 'O', 'base': True, 'foreign': []}"
+        ]
+      ],
+      "evidence": {
+        "evidence": "{'intent': {'intent_id': 'intent:-1005778012842:follow_up:d07bf314f34b518b', 'created': True, 'not_before': 1797948664}, 'role': 'A', 'due_at': 1797952205}"
+      }
+    },
+    "B": {
+      "route": "real_scheduled_intent_after_expiry",
+      "passed": true,
+      "delivered_text": "Отложенная инициатива после срока.",
+      "checks": [
+        [
+          "scheduled_intent_existed",
+          true,
+          "{'intent_id': 'intent:-1005778012842:follow_up:d07bf314f34b518b', 'created': True, 'not_before': 1797948664}"
+        ],
+        [
+          "deferred_initiative_sent_via_handle_initiative",
+          {
+            "intent_id": "intent:-1005778012842:follow_up:d07bf314f34b518b",
+            "trigger_kind": "intent_due",
+            "kind": "follow_up",
+            "source": "intent",
+            "goal": "вспомнить разговор о встрече"
+          },
+          "('sent', {'intent_id': 'intent:-1005778012842:follow_up:d07bf314f34b518b', 'trigger_kind': 'intent_due', 'kind': 'follow_up', 'source': 'intent', 'goal': 'вспомнить разговор о встр"
+        ],
+        [
+          "i06:deferred_initiative:delivered",
+          true,
+          "Отложенная инициатива после срока."
+        ],
+        [
+          "after_expiry_before_authoring:single_role",
+          true,
+          "{'expected': 'O', 'base': True, 'foreign': []}"
+        ]
+      ],
+      "evidence": {
+        "evidence": "{'intent': {'intent_id': 'intent:-1005778012842:follow_up:d07bf314f34b518b', 'created': True, 'not_before': 1797948664}, 'role': 'B', 'due_at': 1797952205}"
+      }
+    }
+  },
+  "N02": {
+    "O": {
+      "route": "real_nostalgia_conversation_recall",
+      "passed": true,
+      "delivered_text": "Помню ту поездку и запасные ключи.",
+      "checks": [
+        [
+          "current_conversation_seam_sent",
+          true,
+          "{'status': 'sent'}"
+        ],
+        [
+          "current_context_rows_passed",
+          true,
+          "['Павел забыл ключи, Марина сказала: Запасные у меня', 'Запасные у меня, приходи забирать', 'Помнишь, как мы искали запасные ключи?', 'Запасные ключи тогда были у меня']"
+        ],
+        [
+          "real_memory_ref_used",
+          true,
+          "story:115666a768154bfe9e8cc0c744abca10"
+        ],
+        [
+          "N02:nostalgia:delivered",
+          true,
+          "Помню ту поездку и запасные ключи."
+        ],
+        [
+          "nostalgia_provider_call",
+          true,
+          "1"
+        ],
+        [
+          "N02:nostalgia_writer:single_role",
+          true,
+          "[]"
+        ],
+        [
+          "journal_marks_event_trigger",
+          true,
+          "{'ts': 1797948604, 'kind': 'memory_recall', 'status': 'sent', 'meta': '{\"candidate\": \"memory_recall\", \"candidate_text\": \"[Павел 2025-12-22]: Павел забыл ключи, Марина сказала: Запа"
+        ]
+      ],
+      "evidence": {
+        "evidence": "{'story_ref': 'story:115666a768154bfe9e8cc0c744abca10', 'context_rows': 4, 'log': {'ts': 1797948604, 'kind': 'memory_recall', 'status': 'sent', 'meta': '{\"candidate\": \"memory_recall\", \"candidate_text\": \"[Павел 2025-12-22]: Павел забыл ключи, Марина с"
+      }
+    },
+    "A": {
+      "route": "real_nostalgia_conversation_recall",
+      "passed": true,
+      "delivered_text": "Помню ту поездку и запасные ключи.",
+      "checks": [
+        [
+          "current_conversation_seam_sent",
+          true,
+          "{'status': 'sent'}"
+        ],
+        [
+          "current_context_rows_passed",
+          true,
+          "['Павел забыл ключи, Марина сказала: Запасные у меня', 'Запасные у меня, приходи забирать', 'Помнишь, как мы искали запасные ключи?', 'Запасные ключи тогда были у меня']"
+        ],
+        [
+          "real_memory_ref_used",
+          true,
+          "story:7bcc81be154948a68c90b869f39b4f83"
+        ],
+        [
+          "N02:nostalgia:delivered",
+          true,
+          "Помню ту поездку и запасные ключи."
+        ],
+        [
+          "nostalgia_provider_call",
+          true,
+          "1"
+        ],
+        [
+          "N02:nostalgia_writer:single_role",
+          true,
+          "{'expected': 'A', 'count': 1, 'foreign': [], 'base': False}"
+        ],
+        [
+          "journal_marks_event_trigger",
+          true,
+          "{'ts': 1797948604, 'kind': 'memory_recall', 'status': 'sent', 'meta': '{\"candidate\": \"memory_recall\", \"candidate_text\": \"[Павел 2025-12-22]: Павел забыл ключи, Марина сказала: Запа"
+        ]
+      ],
+      "evidence": {
+        "evidence": "{'story_ref': 'story:7bcc81be154948a68c90b869f39b4f83', 'context_rows': 4, 'log': {'ts': 1797948604, 'kind': 'memory_recall', 'status': 'sent', 'meta': '{\"candidate\": \"memory_recall\", \"candidate_text\": \"[Павел 2025-12-22]: Павел забыл ключи, Марина с"
+      }
+    },
+    "B": {
+      "route": "real_nostalgia_conversation_recall",
+      "passed": true,
+      "delivered_text": "Помню ту поездку и запасные ключи.",
+      "checks": [
+        [
+          "current_conversation_seam_sent",
+          true,
+          "{'status': 'sent'}"
+        ],
+        [
+          "current_context_rows_passed",
+          true,
+          "['Павел забыл ключи, Марина сказала: Запасные у меня', 'Запасные у меня, приходи забирать', 'Помнишь, как мы искали запасные ключи?', 'Запасные ключи тогда были у меня']"
+        ],
+        [
+          "real_memory_ref_used",
+          true,
+          "story:7bcc81be154948a68c90b869f39b4f83"
+        ],
+        [
+          "N02:nostalgia:delivered",
+          true,
+          "Помню ту поездку и запасные ключи."
+        ],
+        [
+          "nostalgia_provider_call",
+          true,
+          "1"
+        ],
+        [
+          "N02:nostalgia_writer:single_role",
+          true,
+          "{'expected': 'B', 'count': 1, 'foreign': [], 'base': False}"
+        ],
+        [
+          "journal_marks_event_trigger",
+          true,
+          "{'ts': 1797948604, 'kind': 'memory_recall', 'status': 'sent', 'meta': '{\"candidate\": \"memory_recall\", \"candidate_text\": \"[Павел 2025-12-22]: Павел забыл ключи, Марина сказала: Запа"
+        ]
+      ],
+      "evidence": {
+        "evidence": "{'story_ref': 'story:7bcc81be154948a68c90b869f39b4f83', 'context_rows': 4, 'log': {'ts': 1797948604, 'kind': 'memory_recall', 'status': 'sent', 'meta': '{\"candidate\": \"memory_recall\", \"candidate_text\": \"[Павел 2025-12-22]: Павел забыл ключи, Марина с"
+      }
+    }
+  },
+  "N05": {
+    "O": {
+      "route": "real_nostalgia_prepared_text_to_telegram",
+      "passed": true,
+      "delivered_text": "Подготовленный текст ностальгии: запасные ключи у Марины.",
+      "checks": [
+        [
+          "nostalgia_prepared_once",
+          true,
+          "(1, 1, 0)"
+        ],
+        [
+          "prepared_sent_exact",
+          true,
+          "['Подготовленный текст ностальгии: запасные ключи у Марины.']"
+        ],
+        [
+          "N05:nostalgia_writer:single_role",
+          true,
+          "[]"
+        ],
+        [
+          "standard_nostalgia_genre",
+          true,
+          "True"
+        ]
+      ],
+      "evidence": {}
+    },
+    "A": {
+      "route": "real_nostalgia_prepared_text_to_telegram",
+      "passed": true,
+      "delivered_text": "Подготовленный текст ностальгии: запасные ключи у Марины.",
+      "checks": [
+        [
+          "nostalgia_prepared_once",
+          true,
+          "(1, 1, 0)"
+        ],
+        [
+          "prepared_sent_exact",
+          true,
+          "['Подготовленный текст ностальгии: запасные ключи у Марины.']"
+        ],
+        [
+          "N05:nostalgia_writer:single_role",
+          true,
+          "{'expected': 'A', 'count': 1, 'foreign': [], 'base': False}"
+        ],
+        [
+          "standard_nostalgia_genre",
+          true,
+          "True"
+        ]
+      ],
+      "evidence": {}
+    },
+    "B": {
+      "route": "real_nostalgia_prepared_text_to_telegram",
+      "passed": true,
+      "delivered_text": "Подготовленный текст ностальгии: запасные ключи у Марины.",
+      "checks": [
+        [
+          "nostalgia_prepared_once",
+          true,
+          "(1, 1, 0)"
+        ],
+        [
+          "prepared_sent_exact",
+          true,
+          "['Подготовленный текст ностальгии: запасные ключи у Марины.']"
+        ],
+        [
+          "N05:nostalgia_writer:single_role",
+          true,
+          "{'expected': 'B', 'count': 1, 'foreign': [], 'base': False}"
+        ],
+        [
+          "standard_nostalgia_genre",
+          true,
+          "True"
+        ]
+      ],
+      "evidence": {}
+    }
+  },
+  "F01": {
+    "O": {
+      "route": "real_factcheck_dispatcher_delivery",
+      "passed": true,
+      "delivered_text": "Суд не установил событие преступлений; обвинение отдельно заявляло о недокорме. https://example.com/doc\n\nИсточники:\n1. <a href=\"https://example.com/doc\">example.com</a> — пересказ",
+      "checks": [
+        [
+          "factcheck_handler_delivered",
+          true,
+          "Суд не установил событие преступлений; обвинение отдельно заявляло о недокорме. https://example.com/doc\n\nИсточники:\n1. <"
+        ],
+        [
+          "fact_kept:не установил",
+          true,
+          "Суд не установил событие преступлений; обвинение отдельно заявляло о недокорме. https://example.com/doc\n\nИсточники:\n1. <a href=\"https://example.com/doc\">example.com</a> — пересказ"
+        ],
+        [
+          "fact_kept:недокорм",
+          true,
+          "Суд не установил событие преступлений; обвинение отдельно заявляло о недокорме. https://example.com/doc\n\nИсточники:\n1. <a href=\"https://example.com/doc\">example.com</a> — пересказ"
+        ],
+        [
+          "fact_kept:https://example.com/doc",
+          true,
+          "Суд не установил событие преступлений; обвинение отдельно заявляло о недокорме. https://example.com/doc\n\nИсточники:\n1. <a href=\"https://example.com/doc\">example.com</a> — пересказ"
+        ],
+        [
+          "O_no_active_role_in_systems",
+          true,
+          "[]"
+        ],
+        [
+          "O_no_active_role_delivered",
+          true,
+          "[]"
+        ]
+      ],
+      "evidence": {}
+    },
+    "A": {
+      "route": "real_factcheck_dispatcher_delivery",
+      "passed": true,
+      "delivered_text": "Суд не установил событие преступлений; обвинение отдельно заявляло о недокорме. https://example.com/doc\n\nИсточники:\n1. <a href=\"https://example.com/doc\">example.com</a> — пересказ",
+      "checks": [
+        [
+          "factcheck_handler_delivered",
+          true,
+          "Суд не установил событие преступлений; обвинение отдельно заявляло о недокорме. https://example.com/doc\n\nИсточники:\n1. <"
+        ],
+        [
+          "fact_kept:не установил",
+          true,
+          "Суд не установил событие преступлений; обвинение отдельно заявляло о недокорме. https://example.com/doc\n\nИсточники:\n1. <a href=\"https://example.com/doc\">example.com</a> — пересказ"
+        ],
+        [
+          "fact_kept:недокорм",
+          true,
+          "Суд не установил событие преступлений; обвинение отдельно заявляло о недокорме. https://example.com/doc\n\nИсточники:\n1. <a href=\"https://example.com/doc\">example.com</a> — пересказ"
+        ],
+        [
+          "fact_kept:https://example.com/doc",
+          true,
+          "Суд не установил событие преступлений; обвинение отдельно заявляло о недокорме. https://example.com/doc\n\nИсточники:\n1. <a href=\"https://example.com/doc\">example.com</a> — пересказ"
+        ],
+        [
+          "factcheck_role_voiced_provider_call",
+          true,
+          "['subject_resolve', 'semantic_scope_analyze', 'semantic_assess_evidence', 'temporal_verdict', 'temporal_validator', 'temporal_verbalize', 'semantic_verify_writer']"
+        ],
+        [
+          "F01:factcheck_speech:single_role",
+          true,
+          "{'expected': 'A', 'count': 1, 'foreign': [], 'base': False}"
+        ]
+      ],
+      "evidence": {}
+    },
+    "B": {
+      "route": "real_factcheck_dispatcher_delivery",
+      "passed": true,
+      "delivered_text": "Суд не установил событие преступлений; обвинение отдельно заявляло о недокорме. https://example.com/doc\n\nИсточники:\n1. <a href=\"https://example.com/doc\">example.com</a> — пересказ",
+      "checks": [
+        [
+          "factcheck_handler_delivered",
+          true,
+          "Суд не установил событие преступлений; обвинение отдельно заявляло о недокорме. https://example.com/doc\n\nИсточники:\n1. <"
+        ],
+        [
+          "fact_kept:не установил",
+          true,
+          "Суд не установил событие преступлений; обвинение отдельно заявляло о недокорме. https://example.com/doc\n\nИсточники:\n1. <a href=\"https://example.com/doc\">example.com</a> — пересказ"
+        ],
+        [
+          "fact_kept:недокорм",
+          true,
+          "Суд не установил событие преступлений; обвинение отдельно заявляло о недокорме. https://example.com/doc\n\nИсточники:\n1. <a href=\"https://example.com/doc\">example.com</a> — пересказ"
+        ],
+        [
+          "fact_kept:https://example.com/doc",
+          true,
+          "Суд не установил событие преступлений; обвинение отдельно заявляло о недокорме. https://example.com/doc\n\nИсточники:\n1. <a href=\"https://example.com/doc\">example.com</a> — пересказ"
+        ],
+        [
+          "factcheck_role_voiced_provider_call",
+          true,
+          "['subject_resolve', 'semantic_scope_analyze', 'semantic_assess_evidence', 'temporal_verdict', 'temporal_validator', 'temporal_verbalize', 'semantic_verify_writer']"
+        ],
+        [
+          "F01:factcheck_speech:single_role",
+          true,
+          "{'expected': 'B', 'count': 1, 'foreign': [], 'base': False}"
+        ]
+      ],
+      "evidence": {}
+    }
+  },
+  "F02": {
+    "O": {
+      "route": "real_factcheck_dispatcher_delivery",
+      "passed": true,
+      "delivered_text": "Встреча в пятницу подтверждена, время 19:00 не подтверждено. https://example.com/doc\n\nИсточники:\n1. <a href=\"https://example.com/doc\">example.com</a> — пересказ",
+      "checks": [
+        [
+          "factcheck_handler_delivered",
+          true,
+          "Встреча в пятницу подтверждена, время 19:00 не подтверждено. https://example.com/doc\n\nИсточники:\n1. <a href=\"https://exa"
+        ],
+        [
+          "fact_kept:пятниц",
+          true,
+          "Встреча в пятницу подтверждена, время 19:00 не подтверждено. https://example.com/doc\n\nИсточники:\n1. <a href=\"https://example.com/doc\">example.com</a> — пересказ"
+        ],
+        [
+          "fact_kept:19:00",
+          true,
+          "Встреча в пятницу подтверждена, время 19:00 не подтверждено. https://example.com/doc\n\nИсточники:\n1. <a href=\"https://example.com/doc\">example.com</a> — пересказ"
+        ],
+        [
+          "fact_absent:время 19:00 подтверждено",
+          true,
+          "Встреча в пятницу подтверждена, время 19:00 не подтверждено. https://example.com/doc\n\nИсточники:\n1. <a href=\"https://example.com/doc\">example.com</a> — пересказ"
+        ],
+        [
+          "O_no_active_role_in_systems",
+          true,
+          "[]"
+        ],
+        [
+          "O_no_active_role_delivered",
+          true,
+          "[]"
+        ]
+      ],
+      "evidence": {}
+    },
+    "A": {
+      "route": "real_factcheck_dispatcher_delivery",
+      "passed": true,
+      "delivered_text": "Встреча в пятницу подтверждена, время 19:00 не подтверждено. https://example.com/doc\n\nИсточники:\n1. <a href=\"https://example.com/doc\">example.com</a> — пересказ",
+      "checks": [
+        [
+          "factcheck_handler_delivered",
+          true,
+          "Встреча в пятницу подтверждена, время 19:00 не подтверждено. https://example.com/doc\n\nИсточники:\n1. <a href=\"https://exa"
+        ],
+        [
+          "fact_kept:пятниц",
+          true,
+          "Встреча в пятницу подтверждена, время 19:00 не подтверждено. https://example.com/doc\n\nИсточники:\n1. <a href=\"https://example.com/doc\">example.com</a> — пересказ"
+        ],
+        [
+          "fact_kept:19:00",
+          true,
+          "Встреча в пятницу подтверждена, время 19:00 не подтверждено. https://example.com/doc\n\nИсточники:\n1. <a href=\"https://example.com/doc\">example.com</a> — пересказ"
+        ],
+        [
+          "fact_absent:время 19:00 подтверждено",
+          true,
+          "Встреча в пятницу подтверждена, время 19:00 не подтверждено. https://example.com/doc\n\nИсточники:\n1. <a href=\"https://example.com/doc\">example.com</a> — пересказ"
+        ],
+        [
+          "factcheck_role_voiced_provider_call",
+          true,
+          "['subject_resolve', 'semantic_scope_analyze', 'semantic_assess_evidence', 'temporal_verdict', 'temporal_validator', 'temporal_verbalize', 'semantic_verify_writer']"
+        ],
+        [
+          "F02:factcheck_speech:single_role",
+          true,
+          "{'expected': 'A', 'count': 1, 'foreign': [], 'base': False}"
+        ]
+      ],
+      "evidence": {}
+    },
+    "B": {
+      "route": "real_factcheck_dispatcher_delivery",
+      "passed": true,
+      "delivered_text": "Встреча в пятницу подтверждена, время 19:00 не подтверждено. https://example.com/doc\n\nИсточники:\n1. <a href=\"https://example.com/doc\">example.com</a> — пересказ",
+      "checks": [
+        [
+          "factcheck_handler_delivered",
+          true,
+          "Встреча в пятницу подтверждена, время 19:00 не подтверждено. https://example.com/doc\n\nИсточники:\n1. <a href=\"https://exa"
+        ],
+        [
+          "fact_kept:пятниц",
+          true,
+          "Встреча в пятницу подтверждена, время 19:00 не подтверждено. https://example.com/doc\n\nИсточники:\n1. <a href=\"https://example.com/doc\">example.com</a> — пересказ"
+        ],
+        [
+          "fact_kept:19:00",
+          true,
+          "Встреча в пятницу подтверждена, время 19:00 не подтверждено. https://example.com/doc\n\nИсточники:\n1. <a href=\"https://example.com/doc\">example.com</a> — пересказ"
+        ],
+        [
+          "fact_absent:время 19:00 подтверждено",
+          true,
+          "Встреча в пятницу подтверждена, время 19:00 не подтверждено. https://example.com/doc\n\nИсточники:\n1. <a href=\"https://example.com/doc\">example.com</a> — пересказ"
+        ],
+        [
+          "factcheck_role_voiced_provider_call",
+          true,
+          "['subject_resolve', 'semantic_scope_analyze', 'semantic_assess_evidence', 'temporal_verdict', 'temporal_validator', 'temporal_verbalize', 'semantic_verify_writer']"
+        ],
+        [
+          "F02:factcheck_speech:single_role",
+          true,
+          "{'expected': 'B', 'count': 1, 'foreign': [], 'base': False}"
+        ]
+      ],
+      "evidence": {}
+    }
+  },
+  "F03": {
+    "O": {
+      "route": "real_factcheck_numeric_and_critique_toggle",
+      "passed": true,
+      "delivered_text": "",
+      "checks": [
+        [
+          "critique_True_13_kept",
+          true,
+          "В документе указано 13, а не 30. https://example.com/doc\n\nКритический разнос:\nПользователь подменил число.\n\nИсточники:\n1"
+        ],
+        [
+          "critique_enabled_section_present",
+          true,
+          "В документе указано 13, а не 30. https://example.com/doc\n\nКритический разнос:\nПользователь подменил число.\n\nИсточники:\n1. <a href=\"https://example.com/doc\">exam"
+        ],
+        [
+          "critique_False_13_kept",
+          true,
+          "В документе указано 13, а не 30. https://example.com/doc\n\nИсточники:\n1. <a href=\"https://example.com/doc\">example.com</a"
+        ],
+        [
+          "critique_disabled_section_removed",
+          true,
+          "В документе указано 13, а не 30. https://example.com/doc\n\nИсточники:\n1. <a href=\"https://example.com/doc\">example.com</a> — пересказ"
+        ]
+      ],
+      "evidence": {}
+    },
+    "A": {
+      "route": "real_factcheck_numeric_and_critique_toggle",
+      "passed": true,
+      "delivered_text": "",
+      "checks": [
+        [
+          "critique_True_13_kept",
+          true,
+          "В документе указано 13, а не 30. https://example.com/doc\n\nКритический разнос:\nПользователь подменил число.\n\nИсточники:\n1"
+        ],
+        [
+          "critique_enabled_section_present",
+          true,
+          "В документе указано 13, а не 30. https://example.com/doc\n\nКритический разнос:\nПользователь подменил число.\n\nИсточники:\n1. <a href=\"https://example.com/doc\">exam"
+        ],
+        [
+          "critique_True_role_call",
+          true,
+          "1"
+        ],
+        [
+          "critique_False_13_kept",
+          true,
+          "В документе указано 13, а не 30. https://example.com/doc\n\nИсточники:\n1. <a href=\"https://example.com/doc\">example.com</a"
+        ],
+        [
+          "critique_disabled_section_removed",
+          true,
+          "В документе указано 13, а не 30. https://example.com/doc\n\nИсточники:\n1. <a href=\"https://example.com/doc\">example.com</a> — пересказ"
+        ],
+        [
+          "critique_False_role_call",
+          true,
+          "1"
+        ]
+      ],
+      "evidence": {}
+    },
+    "B": {
+      "route": "real_factcheck_numeric_and_critique_toggle",
+      "passed": true,
+      "delivered_text": "",
+      "checks": [
+        [
+          "critique_True_13_kept",
+          true,
+          "В документе указано 13, а не 30. https://example.com/doc\n\nКритический разнос:\nПользователь подменил число.\n\nИсточники:\n1"
+        ],
+        [
+          "critique_enabled_section_present",
+          true,
+          "В документе указано 13, а не 30. https://example.com/doc\n\nКритический разнос:\nПользователь подменил число.\n\nИсточники:\n1. <a href=\"https://example.com/doc\">exam"
+        ],
+        [
+          "critique_True_role_call",
+          true,
+          "1"
+        ],
+        [
+          "critique_False_13_kept",
+          true,
+          "В документе указано 13, а не 30. https://example.com/doc\n\nИсточники:\n1. <a href=\"https://example.com/doc\">example.com</a"
+        ],
+        [
+          "critique_disabled_section_removed",
+          true,
+          "В документе указано 13, а не 30. https://example.com/doc\n\nИсточники:\n1. <a href=\"https://example.com/doc\">example.com</a> — пересказ"
+        ],
+        [
+          "critique_False_role_call",
+          true,
+          "1"
+        ]
+      ],
+      "evidence": {}
+    }
+  },
+  "F04": {
+    "O": {
+      "route": "real_factcheck_ocr_delay_resume",
+      "passed": true,
+      "delivered_text": "<b>Подтверждается</b>\n\nНа изображении распознан текст: число 13. https://example.com/doc\n\nИсточники:\n1. <a href=\"https://example.com/doc\">example.com</a> — пересказ",
+      "checks": [
+        [
+          "ocr_delay_pending_notice_delivered",
+          true,
+          "картинку ещё разбираю — как прочитаю, проверку пришлю сам, повторять не нужно"
+        ],
+        [
+          "deferred_intent_registered",
+          true,
+          "1"
+        ],
+        [
+          "no_verdict_before_ocr",
+          true,
+          "картинку ещё разбираю — как прочитаю, проверку пришлю сам, повторять не нужно"
+        ],
+        [
+          "O_pending_no_active_role",
+          true,
+          "картинку ещё разбираю — как прочитаю, проверку пришлю сам, повторять не нужно"
+        ],
+        [
+          "resume_once_delivered",
+          true,
+          "({'resumed': 1, 'terminal': 0, 'waiting': 0, 'failed': 0}, 1)"
+        ],
+        [
+          "facts_preserved_after_resume",
+          true,
+          "<b>Подтверждается</b>\n\nНа изображении распознан текст: число 13. https://example.com/doc\n\nИсточники:\n1. <a href=\"https://example.com/doc\">example.com</a> — пересказ"
+        ],
+        [
+          "warning_not_repeated_after_resume",
+          true,
+          "<b>Подтверждается</b>\n\nНа изображении распознан текст: число 13. https://example.com/doc\n\nИсточники:\n1. <a href=\"https://example.com/doc\">example.com</a> — пересказ"
+        ],
+        [
+          "O_resume_no_active_role",
+          true,
+          "<b>Подтверждается</b>\n\nНа изображении распознан текст: число 13. https://example.com/doc\n\nИсточники:\n1. <a href=\"https://example.com/doc\">example.com</a> — пересказ"
+        ],
+        [
+          "resume_idempotent_no_duplicate",
+          true,
+          "2"
+        ]
+      ],
+      "evidence": {}
+    },
+    "A": {
+      "route": "real_factcheck_ocr_delay_resume",
+      "passed": true,
+      "delivered_text": "<b>Подтверждается</b>\n\nНа изображении распознан текст: число 13. https://example.com/doc\n\nИсточники:\n1. <a href=\"https://example.com/doc\">example.com</a> — пересказ",
+      "checks": [
+        [
+          "ocr_delay_pending_notice_delivered",
+          true,
+          "В роли: картинку ещё разбираю — как прочитаю, проверку пришлю сам, повторять не нужно"
+        ],
+        [
+          "deferred_intent_registered",
+          true,
+          "1"
+        ],
+        [
+          "no_verdict_before_ocr",
+          true,
+          "В роли: картинку ещё разбираю — как прочитаю, проверку пришлю сам, повторять не нужно"
+        ],
+        [
+          "pending_role_call",
+          true,
+          "1"
+        ],
+        [
+          "resume_once_delivered",
+          true,
+          "({'resumed': 1, 'terminal': 0, 'waiting': 0, 'failed': 0}, 1)"
+        ],
+        [
+          "facts_preserved_after_resume",
+          true,
+          "<b>Подтверждается</b>\n\nНа изображении распознан текст: число 13. https://example.com/doc\n\nИсточники:\n1. <a href=\"https://example.com/doc\">example.com</a> — пересказ"
+        ],
+        [
+          "warning_not_repeated_after_resume",
+          true,
+          "<b>Подтверждается</b>\n\nНа изображении распознан текст: число 13. https://example.com/doc\n\nИсточники:\n1. <a href=\"https://example.com/doc\">example.com</a> — пересказ"
+        ],
+        [
+          "resume_role_call",
+          true,
+          "2"
+        ],
+        [
+          "f04:resume:single_role",
+          true,
+          "{'expected': 'A', 'count': 1, 'foreign': [], 'base': False}"
+        ],
+        [
+          "resume_idempotent_no_duplicate",
+          true,
+          "2"
+        ]
+      ],
+      "evidence": {}
+    },
+    "B": {
+      "route": "real_factcheck_ocr_delay_resume",
+      "passed": true,
+      "delivered_text": "<b>Подтверждается</b>\n\nНа изображении распознан текст: число 13. https://example.com/doc\n\nИсточники:\n1. <a href=\"https://example.com/doc\">example.com</a> — пересказ",
+      "checks": [
+        [
+          "ocr_delay_pending_notice_delivered",
+          true,
+          "В роли: картинку ещё разбираю — как прочитаю, проверку пришлю сам, повторять не нужно"
+        ],
+        [
+          "deferred_intent_registered",
+          true,
+          "1"
+        ],
+        [
+          "no_verdict_before_ocr",
+          true,
+          "В роли: картинку ещё разбираю — как прочитаю, проверку пришлю сам, повторять не нужно"
+        ],
+        [
+          "pending_role_call",
+          true,
+          "1"
+        ],
+        [
+          "resume_once_delivered",
+          true,
+          "({'resumed': 1, 'terminal': 0, 'waiting': 0, 'failed': 0}, 1)"
+        ],
+        [
+          "facts_preserved_after_resume",
+          true,
+          "<b>Подтверждается</b>\n\nНа изображении распознан текст: число 13. https://example.com/doc\n\nИсточники:\n1. <a href=\"https://example.com/doc\">example.com</a> — пересказ"
+        ],
+        [
+          "warning_not_repeated_after_resume",
+          true,
+          "<b>Подтверждается</b>\n\nНа изображении распознан текст: число 13. https://example.com/doc\n\nИсточники:\n1. <a href=\"https://example.com/doc\">example.com</a> — пересказ"
+        ],
+        [
+          "resume_role_call",
+          true,
+          "2"
+        ],
+        [
+          "f04:resume:single_role",
+          true,
+          "{'expected': 'B', 'count': 1, 'foreign': [], 'base': False}"
+        ],
+        [
+          "resume_idempotent_no_duplicate",
+          true,
+          "2"
+        ]
+      ],
+      "evidence": {}
+    }
+  },
+  "S08": {
+    "O": {
+      "route": "real_summary_role_switch_warm_period",
+      "passed": true,
+      "delivered_text": "<b>Итог O</b>\n\nФакт про пятницу в роли O.",
+      "checks": [
+        [
+          "first_O_run_delivered",
+          true,
+          "<b>Итог O</b>\n\nФакт про пятницу в роли O."
+        ],
+        [
+          "new_O_result_delivered",
+          true,
+          "<b>Итог O</b>\n\nФакт про пятницу в роли O."
+        ],
+        [
+          "s08:first_role:single_role",
+          true,
+          "[]"
+        ],
+        [
+          "s08:new_role:single_role",
+          true,
+          "[]"
+        ]
+      ],
+      "evidence": {}
+    },
+    "A": {
+      "route": "real_summary_role_switch_warm_period",
+      "passed": true,
+      "delivered_text": "<b>Итог O</b>\n\nФакт про пятницу в роли O.",
+      "checks": [
+        [
+          "first_A_run_delivered",
+          true,
+          "<b>Итог A</b>\n\nФакт про пятницу в роли A."
+        ],
+        [
+          "new_O_result_delivered",
+          true,
+          "<b>Итог O</b>\n\nФакт про пятницу в роли O."
+        ],
+        [
+          "s08:first_role:single_role",
+          true,
+          "{'expected': 'A', 'count': 1, 'foreign': [], 'base': False}"
+        ],
+        [
+          "s08:new_role:single_role",
+          true,
+          "[]"
+        ],
+        [
+          "old_role_absent_from_new_request",
+          true,
+          "False"
+        ]
+      ],
+      "evidence": {}
+    },
+    "B": {
+      "route": "real_summary_role_switch_warm_period",
+      "passed": true,
+      "delivered_text": "<b>Итог B</b>\n\nФакт про пятницу в роли B.",
+      "checks": [
+        [
+          "first_A_run_delivered",
+          true,
+          "<b>Итог A</b>\n\nФакт про пятницу в роли A."
+        ],
+        [
+          "new_B_result_delivered",
+          true,
+          "<b>Итог B</b>\n\nФакт про пятницу в роли B."
+        ],
+        [
+          "s08:first_role:single_role",
+          true,
+          "{'expected': 'A', 'count': 1, 'foreign': [], 'base': False}"
+        ],
+        [
+          "s08:new_role:single_role",
+          true,
+          "{'expected': 'B', 'count': 1, 'foreign': [], 'base': False}"
+        ],
+        [
+          "old_role_absent_from_new_request",
+          true,
+          "False"
+        ]
+      ],
+      "evidence": {}
+    }
+  },
+  "V04": {
+    "O": {
+      "route": "real_scheduled_reminder_due_role_commentary",
+      "passed": true,
+      "delivered_text": "Напоминание: чайник в 18:00",
+      "checks": [
+        [
+          "scheduled_ack_delivered",
+          true,
+          "['Запомнил, напомню про чайник в 18:00.']"
+        ],
+        [
+          "v04:schedule_ack:O_no_active_role",
+          true,
+          "[]"
+        ],
+        [
+          "durable_reminder_created",
+          true,
+          "1"
+        ],
+        [
+          "reminder_time_matches_requested",
+          true,
+          "{'at': 1797948720, 'kind': 'at'}"
+        ],
+        [
+          "reminder_text_exact_in_plan",
+          true,
+          "[{'action': 'deliver', 'text': 'Напоминание: чайник в 18:00'}]"
+        ],
+        [
+          "role_at_due_matches_condition",
+          true,
+          "O"
+        ],
+        [
+          "reminder_delivered_exactly_once_at_due",
+          true,
+          "['Напоминание: чайник в 18:00']"
+        ],
+        [
+          "O_due_exact_without_authorial_model",
+          true,
+          "('Напоминание: чайник в 18:00', 0, 0)"
+        ],
+        [
+          "repeated_scheduler_tick_no_duplicate",
+          true,
+          "[]"
+        ]
+      ],
+      "evidence": {
+        "evidence": "{'initial_role': 'O', 'due_role': 'O', 'due_calls': 1}"
+      }
+    },
+    "A": {
+      "route": "real_scheduled_reminder_due_role_commentary",
+      "passed": true,
+      "delivered_text": "В роли: Напоминание: чайник в 18:00",
+      "checks": [
+        [
+          "scheduled_ack_delivered",
+          true,
+          "['Запомнил, напомню про чайник в 18:00.']"
+        ],
+        [
+          "v04:schedule_ack:single_role",
+          true,
+          "{'expected': 'A', 'count': 1, 'foreign': [], 'base': False}"
+        ],
+        [
+          "durable_reminder_created",
+          true,
+          "1"
+        ],
+        [
+          "reminder_time_matches_requested",
+          true,
+          "{'at': 1797948720, 'kind': 'at'}"
+        ],
+        [
+          "reminder_text_exact_in_plan",
+          true,
+          "[{'action': 'deliver', 'text': 'Напоминание: чайник в 18:00'}]"
+        ],
+        [
+          "role_at_due_matches_condition",
+          true,
+          "A"
+        ],
+        [
+          "reminder_delivered_exactly_once_at_due",
+          true,
+          "['В роли: Напоминание: чайник в 18:00']"
+        ],
+        [
+          "authorial_commentary_in_due_role",
+          true,
+          "('В роли: Напоминание: чайник в 18:00', 1, 0)"
+        ],
+        [
+          "v04:authorial_due:single_role",
+          true,
+          "{'expected': 'A', 'count': 1, 'foreign': [], 'base': False}"
+        ],
+        [
+          "repeated_scheduler_tick_no_duplicate",
+          true,
+          "[]"
+        ]
+      ],
+      "evidence": {
+        "evidence": "{'initial_role': 'A', 'due_role': 'A', 'due_calls': 2}"
+      }
+    },
+    "B": {
+      "route": "real_scheduled_reminder_due_role_commentary",
+      "passed": true,
+      "delivered_text": "В роли: Напоминание: чайник в 18:00",
+      "checks": [
+        [
+          "scheduled_ack_delivered",
+          true,
+          "['Запомнил, напомню про чайник в 18:00.']"
+        ],
+        [
+          "v04:schedule_ack:single_role",
+          true,
+          "{'expected': 'A', 'count': 1, 'foreign': [], 'base': False}"
+        ],
+        [
+          "durable_reminder_created",
+          true,
+          "1"
+        ],
+        [
+          "reminder_time_matches_requested",
+          true,
+          "{'at': 1797948720, 'kind': 'at'}"
+        ],
+        [
+          "reminder_text_exact_in_plan",
+          true,
+          "[{'action': 'deliver', 'text': 'Напоминание: чайник в 18:00'}]"
+        ],
+        [
+          "role_at_due_matches_condition",
+          true,
+          "B"
+        ],
+        [
+          "reminder_delivered_exactly_once_at_due",
+          true,
+          "['В роли: Напоминание: чайник в 18:00']"
+        ],
+        [
+          "authorial_commentary_in_due_role",
+          true,
+          "('В роли: Напоминание: чайник в 18:00', 1, 0)"
+        ],
+        [
+          "v04:authorial_due:single_role",
+          true,
+          "{'expected': 'B', 'count': 1, 'foreign': [], 'base': False}"
+        ],
+        [
+          "repeated_scheduler_tick_no_duplicate",
+          true,
+          "[]"
+        ]
+      ],
+      "evidence": {
+        "evidence": "{'initial_role': 'A', 'due_role': 'B', 'due_calls': 1}"
+      }
+    }
+  },
+  "V05": {
+    "O": {
+      "route": "real_shop_confirm_cancel_deny_and_vote",
+      "passed": true,
+      "delivered_text": "Голосование завершено: участник исключён по решению чата.",
+      "checks": [
+        [
+          "shop_preview_facts_exact",
+          true,
+          "('🎨 <b>Генерации</b>\\nПакет: 3 генерации\\nОбласть действия: эта беседа\\nСтоимость: 20 ★\\n\\nКупленные генерации добавляются к балансу и не сгорают.', [('Подтвердить и оплатить', 'sp"
+        ],
+        [
+          "foreign_user_denied_no_invoice",
+          true,
+          "([{'text': 'Это оформление другого участника.'}], 0)"
+        ],
+        [
+          "checkout_cancel_no_invoice",
+          true,
+          "([{'text': ''}], 0)"
+        ],
+        [
+          "shop_confirm_creates_one_invoice",
+          true,
+          "(1, {'chat_id': -1005778012842, 'payload': 'v1|593f17da0a20797fb10fee93e5aa1f39|99sF5wgZw4zO7Yzo|20|CgfosTA-xwlG1KWsS9m1CA', 'amount': 20})"
+        ],
+        [
+          "payment_confirms_without_real_charge",
+          true,
+          "('Оплата получена. Запускаю заказ. Генерации оплачены, всё в роли.', 20, ['completed'])"
+        ],
+        [
+          "shop_reaction_delivered_in_role",
+          true,
+          "(['🛒 <b>Магазин</b> — Adminbot\\n🧠 Личность — изменить мой характер.\\n📋 Поручения — поручить мне что-нибудь.\\n⚖️ Модерация — муты, баны и другие ограничения.\\n👤 Аватар — изменить мо"
+        ],
+        [
+          "v05:shop_reaction:single_role",
+          true,
+          "{'expected': 'O', 'base': True, 'foreign': []}"
+        ],
+        [
+          "moderation_poll_published",
+          true,
+          "(['open'], 1)"
+        ],
+        [
+          "moderation_vote_result_executed",
+          true,
+          "('executed', {'approval': {'comparison': 'strictly_greater', 'denominator': 2, 'numerator': 1}, 'approved': True, 'closed_source': 'stop_poll', 'effect_applied_at': 1797949205, 'ef"
+        ],
+        [
+          "moderation_amount_and_decision_facts",
+          true,
+          "Оплачено: 200 ★\n\nОдобрено, если «За» больше «Против». При отклонении — возврат. Голосование завершено: участник исключён по решению чата."
+        ],
+        [
+          "v05:vote_result:single_role",
+          true,
+          "{'expected': 'O', 'base': True, 'foreign': []}"
+        ]
+      ],
+      "evidence": {}
+    },
+    "A": {
+      "route": "real_shop_confirm_cancel_deny_and_vote",
+      "passed": true,
+      "delivered_text": "Голосование завершено: участник исключён по решению чата.",
+      "checks": [
+        [
+          "shop_preview_facts_exact",
+          true,
+          "('🎨 <b>Генерации</b>\\nПакет: 3 генерации\\nОбласть действия: эта беседа\\nСтоимость: 20 ★\\n\\nКупленные генерации добавляются к балансу и не сгорают.', [('Подтвердить и оплатить', 'sp"
+        ],
+        [
+          "foreign_user_denied_no_invoice",
+          true,
+          "([{'text': 'Это оформление другого участника.'}], 0)"
+        ],
+        [
+          "checkout_cancel_no_invoice",
+          true,
+          "([{'text': ''}], 0)"
+        ],
+        [
+          "shop_confirm_creates_one_invoice",
+          true,
+          "(1, {'chat_id': -1005778012842, 'payload': 'v1|273cd241a557cf4163468bd6dccff12d|A0gUaDgbElqkRNUY|20|afNrUn5aF00_SCoKiDODMQ', 'amount': 20})"
+        ],
+        [
+          "payment_confirms_without_real_charge",
+          true,
+          "('Оплата получена. Запускаю заказ. Генерации оплачены, всё в роли.', 20, ['completed'])"
+        ],
+        [
+          "shop_reaction_delivered_in_role",
+          true,
+          "(['🛒 <b>Магазин</b> — Adminbot\\n🧠 Личность — изменить мой характер.\\n📋 Поручения — поручить мне что-нибудь.\\n⚖️ Модерация — муты, баны и другие ограничения.\\n👤 Аватар — изменить мо"
+        ],
+        [
+          "v05:shop_reaction:single_role",
+          true,
+          "{'expected': 'A', 'count': 1, 'foreign': [], 'base': False}"
+        ],
+        [
+          "moderation_poll_published",
+          true,
+          "(['open'], 2)"
+        ],
+        [
+          "moderation_vote_result_executed",
+          true,
+          "('executed', {'approval': {'comparison': 'strictly_greater', 'denominator': 2, 'numerator': 1}, 'approved': True, 'closed_source': 'stop_poll', 'effect_applied_at': 1797949205, 'ef"
+        ],
+        [
+          "moderation_amount_and_decision_facts",
+          true,
+          "Оплачено: 200 ★\n\nОдобрено, если «За» больше «Против». При отклонении — возврат. Голосование завершено: участник исключён по решению чата."
+        ],
+        [
+          "v05:vote_result:single_role",
+          true,
+          "{'expected': 'A', 'count': 1, 'foreign': [], 'base': False}"
+        ]
+      ],
+      "evidence": {}
+    },
+    "B": {
+      "route": "real_shop_confirm_cancel_deny_and_vote",
+      "passed": true,
+      "delivered_text": "Голосование завершено: участник исключён по решению чата.",
+      "checks": [
+        [
+          "shop_preview_facts_exact",
+          true,
+          "('🎨 <b>Генерации</b>\\nПакет: 3 генерации\\nОбласть действия: эта беседа\\nСтоимость: 20 ★\\n\\nКупленные генерации добавляются к балансу и не сгорают.', [('Подтвердить и оплатить', 'sp"
+        ],
+        [
+          "foreign_user_denied_no_invoice",
+          true,
+          "([{'text': 'Это оформление другого участника.'}], 0)"
+        ],
+        [
+          "checkout_cancel_no_invoice",
+          true,
+          "([{'text': ''}], 0)"
+        ],
+        [
+          "shop_confirm_creates_one_invoice",
+          true,
+          "(1, {'chat_id': -1005778012842, 'payload': 'v1|ebe6a4e705808e09ab7ad4f64c1869fd|bcTMQFcRqnRmGGrd|20|qqKQUOtpBNFPw1ovRE-s3Q', 'amount': 20})"
+        ],
+        [
+          "payment_confirms_without_real_charge",
+          true,
+          "('Оплата получена. Запускаю заказ. Генерации оплачены, всё в роли.', 20, ['completed'])"
+        ],
+        [
+          "shop_reaction_delivered_in_role",
+          true,
+          "(['🛒 <b>Магазин</b> — Adminbot\\n🧠 Личность — изменить мой характер.\\n📋 Поручения — поручить мне что-нибудь.\\n⚖️ Модерация — муты, баны и другие ограничения.\\n👤 Аватар — изменить мо"
+        ],
+        [
+          "v05:shop_reaction:single_role",
+          true,
+          "{'expected': 'B', 'count': 1, 'foreign': [], 'base': False}"
+        ],
+        [
+          "moderation_poll_published",
+          true,
+          "(['open'], 3)"
+        ],
+        [
+          "moderation_vote_result_executed",
+          true,
+          "('executed', {'approval': {'comparison': 'strictly_greater', 'denominator': 2, 'numerator': 1}, 'approved': True, 'closed_source': 'stop_poll', 'effect_applied_at': 1797949205, 'ef"
+        ],
+        [
+          "moderation_amount_and_decision_facts",
+          true,
+          "Оплачено: 200 ★\n\nОдобрено, если «За» больше «Против». При отклонении — возврат. Голосование завершено: участник исключён по решению чата."
+        ],
+        [
+          "v05:vote_result:single_role",
+          true,
+          "{'expected': 'B', 'count': 1, 'foreign': [], 'base': False}"
+        ]
+      ],
+      "evidence": {}
+    }
+  }
+}
