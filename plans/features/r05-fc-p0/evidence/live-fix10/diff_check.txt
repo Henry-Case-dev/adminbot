@@ -1,1 +1,2 @@
 live-fix10 code/tests git diff --check vs base bd938a9f65de70a4388128c921ac0bd8711d1490: exit 0.
+live-fix10 full-range git diff --check bd938a9f65de70a4388128c921ac0bd8711d1490..c0500942fe4d after evidence commit: exit 0.
