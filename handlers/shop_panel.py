@@ -147,6 +147,55 @@ def _is_callback_like(target) -> bool:
     return isinstance(getattr(target, "data", None), str)
 
 
+def _unique_owner_private_delivery(user_id: int):
+    """The owner's unambiguous active private checkout/main delivery."""
+    getter = getattr(_sessions, "active_owner_private_deliveries", None)
+    if not callable(getter):
+        return None
+    try:
+        rows = getter(int(user_id))
+    except Exception:      # noqa: BLE001 — unreadable store = no binding
+        return None
+    now = _store_now()
+    rows = [row for row in rows
+            if row.purpose == "owner_interactive"
+            and str(row.logical_window).startswith(
+                ("panel:", "main:", "private:"))
+            and (row.expires_at is None or row.expires_at > now)]
+    panel_rows = [row for row in rows
+                  if str(row.logical_window).startswith("panel:")]
+    if len(panel_rows) == 1:
+        return panel_rows[0]
+    if not panel_rows and len(rows) == 1:
+        return rows[0]
+    return None
+
+
+def _private_dm_delivery(target):
+    """Resolve an own private-chat message to its active source delivery."""
+    message = (getattr(target, "message", None)
+               if _is_callback_like(target) else target)
+    if message is None:
+        return None
+    chat = getattr(message, "chat", None)
+    if chat is None or str(getattr(chat, "type", "")) == "supergroup":
+        return None
+    try:
+        chat_id = int(getattr(chat, "id", 0) or 0)
+    except (TypeError, ValueError):
+        return None
+    user = getattr(target, "from_user", None) or getattr(
+        message, "from_user", None)
+    uid = int(getattr(user, "id", 0) or 0) if user is not None else 0
+    if chat_id <= 0 or (uid and chat_id != uid):
+        return None
+    if uid <= 0:
+        return None
+    if str(getattr(message, "text", "") or "").lstrip().startswith("/"):
+        return None
+    return _unique_owner_private_delivery(uid)
+
+
 def _source_chat_id(target) -> int:
     override = getattr(target, "_shop_source_chat_id", _MISSING_ATTR)
     if isinstance(override, (int, str)) and not isinstance(override, bool):
@@ -160,9 +209,57 @@ def _source_chat_id(target) -> int:
     chat = getattr(message, "chat", None)
     raw = getattr(chat, "id", 0)
     try:
-        return int(raw or 0)
+        current = int(raw or 0)
     except (TypeError, ValueError):
-        return 0
+        current = 0
+    if current > 0:
+        delivery = _private_dm_delivery(target)
+        if delivery is not None:
+            try:
+                for holder in (target, message):
+                    if holder is None:
+                        continue
+                    holder._shop_source_chat_id = int(delivery.source_chat_id)
+                    holder._shop_source_thread_id = delivery.source_thread_id
+                    holder._shop_delivery = delivery
+                    holder._shop_delivery_fallback = True
+                return int(delivery.source_chat_id)
+            except Exception:      # noqa: BLE001 — keep raw DM scope
+                pass
+    return current
+
+
+def _session_live_for_text(session) -> bool:
+    """Server-side liveness/revocation gate for text continuations."""
+    if session is None:
+        return False
+    if getattr(session, "superseded", False):
+        return False
+    if str(getattr(session, "stage", "") or "") in _TERMINAL_DRAFT_STAGES:
+        return False
+    deadline = getattr(session, "expires_at", None)
+    if deadline is None:
+        deadline = _session_deadline(session, now=getattr(
+            session, "updated_at", None))
+    if deadline is not None and deadline <= _store_now():
+        return False
+    if getattr(session, "window_revoked", False):
+        if _owner_delivery_for(_session_logical(session)) is None:
+            return False
+    return True
+
+
+def _resolve_dm_context_scope(chat_id, user_id, thread_id):
+    try:
+        cid = int(chat_id)
+        uid = int(user_id)
+    except (TypeError, ValueError):
+        return chat_id, thread_id
+    if cid > 0 and cid == uid:
+        delivery = _unique_owner_private_delivery(uid)
+        if delivery is not None and int(delivery.source_chat_id) != cid:
+            return int(delivery.source_chat_id), delivery.source_thread_id
+    return cid, thread_id
 
 
 def _source_event(target):
@@ -363,6 +460,27 @@ async def close_legacy_public_windows(*, now=None) -> dict[str, int]:
                         thread_id=entry.get("thread_id"))
                 except Exception:      # noqa: BLE001
                     pass
+                # An old main-window token (for example a resumed draft
+                # button) must not stay usable after the public window closes.
+                try:
+                    session = _sessions.get(
+                        chat_id, int(entry.get("user_id", 0)))
+                    if session is not None and _session_thread_scope_ok(
+                            entry.get("thread_id"), session):
+                        try:
+                            has_delivery = bool(_sessions.logical_deliveries(
+                                _session_logical(session)))
+                        except Exception:      # noqa: BLE001
+                            has_delivery = False
+                        if not has_delivery:
+                            clear = getattr(
+                                _sessions, "clear_session_window", None)
+                            if callable(clear):
+                                await asyncio.to_thread(
+                                    clear, session.token, None,
+                                    clear_panel_anchor=True, revoked=True)
+                except Exception:      # noqa: BLE001
+                    pass
                 counts["closed"] += 1
             continue
         if kind == "draft":
@@ -388,7 +506,8 @@ async def close_legacy_public_windows(*, now=None) -> dict[str, int]:
                 if callable(cleared):
                     try:
                         await asyncio.to_thread(
-                            cleared, token, int(session_message_id))
+                            cleared, token, int(session_message_id),
+                            revoked=True)
                     except Exception:      # noqa: BLE001
                         pass
                 handled = True
@@ -407,6 +526,17 @@ async def close_legacy_public_windows(*, now=None) -> dict[str, int]:
                     try:
                         await asyncio.to_thread(
                             clearer, token, int(panel_message_id))
+                    except Exception:      # noqa: BLE001
+                        pass
+                # Revoke the session's legacy token even when only the panel
+                # anchor existed (no separate session id): an old public
+                # button must never create/confirm an order after closure.
+                revoke_clear = getattr(_sessions, "clear_session_window", None)
+                if callable(revoke_clear):
+                    try:
+                        await asyncio.to_thread(
+                            revoke_clear, token, None,
+                            clear_panel_anchor=True, revoked=True)
                     except Exception:      # noqa: BLE001
                         pass
                 handled = True
@@ -1682,7 +1812,7 @@ async def _save_pending_transition(
                  "tariff_deadline_epoch", "clarify_guard", "preview_text",
                  "reply_target", "task_plan_state", "media_refs",
                  "task_addressee_user_id", "observer_text", "window_lost",
-                 "tier_wait"):
+                 "window_revoked", "tier_wait"):
         if hasattr(session, name):
             setattr(fresh, name, getattr(session, name))
     return await _sessions.run_async(
@@ -2327,6 +2457,41 @@ async def _foreign_binding_delivery(callback, user_id: int):
     return None
 
 
+def _history_rejection_message(history, user_id: int) -> str:
+    if not history:
+        return ""
+    if any(row.recipient_role != "buyer" for row in history):
+        return "Это копия для администратора."
+    if any(int(row.owner_user_id) != int(user_id) for row in history):
+        return "Это окно другого участника."
+    return "Кнопка устарела. Открой /shop заново."
+
+
+async def callback_delivery_rejection(callback, user_id: int) -> str:
+    """Universal server-side delivery/deadline/revocation guard.
+
+    Independent of whether an active delivery row still exists: active rows
+    are checked for role/owner/deadline, and historical rows (deleted, revoked,
+    cleaned-up) reject stale buttons for every store.
+    """
+    delivery = await _bind_event_delivery(callback)
+    if delivery is not None:
+        if delivery.recipient_role != "buyer":
+            return "Это копия для администратора."
+        if int(delivery.owner_user_id) != int(user_id):
+            return "Это окно другого участника."
+        if (delivery.expires_at is not None
+                and delivery.expires_at <= _store_now()):
+            return "Время окна истекло. Открой /shop заново."
+        return ""
+    try:
+        history = await window_delivery.lookup_event_deliveries(
+            _sessions, callback)
+    except Exception:      # noqa: BLE001 — unreadable history stays unknown
+        history = ()
+    return _history_rejection_message(history, int(user_id))
+
+
 # ---------------------------------------------------------------------------
 # callbacks
 # ---------------------------------------------------------------------------
@@ -2347,6 +2512,11 @@ async def shop_panel_callback(callback: types.CallbackQuery) -> None:
                     if _foreign_row.recipient_role != "buyer"
                     else "Это окно другого участника.")
             await _answer(callback, _msg, alert=True)
+            return
+        rejected = await callback_delivery_rejection(
+            callback, int(_early_uid))
+        if rejected:
+            await _answer(callback, rejected, alert=True)
             return
     if raw_data.startswith(panel.PANEL_CALLBACK_PREFIX + ":ir"):
         # MODERATION-INDEPENDENT-REQUEST-01: the explicit edit-vs-new choice
@@ -2453,6 +2623,11 @@ async def shop_panel_callback(callback: types.CallbackQuery) -> None:
             if _session_deadline_at is not None \
                     and _session_deadline_at <= _store_now():
                 await _answer(callback, "Время окна истекло. Открой /shop "
+                                        "заново.", alert=True)
+                return
+            if getattr(session, "window_revoked", False) \
+                    and event_delivery is None:
+                await _answer(callback, "Кнопка устарела. Открой /shop "
                                         "заново.", alert=True)
                 return
             if (session.stage == "cancelled"
@@ -2890,6 +3065,14 @@ async def _shop_panel_pending_input(message: types.Message) -> bool:
             and delivery.expires_at is not None
             and delivery.expires_at <= _store_now()):
         return False
+    if delivery is None:
+        try:
+            history = await window_delivery.lookup_event_deliveries(
+                _sessions, message)
+        except Exception:      # noqa: BLE001
+            history = ()
+        if history:
+            return False
     user = getattr(message, "from_user", None)
     chat = getattr(message, "chat", None)
     if user is None or chat is None:
@@ -2897,7 +3080,7 @@ async def _shop_panel_pending_input(message: types.Message) -> bool:
     user_id = int(user.id)
     chat_id = _source_chat_id(message)
     session = _active_session_for_message(message)
-    if session is None:
+    if session is None or not _session_live_for_text(session):
         return False
     if not _pending_session_accepts_text(message, session):
         # An open checkout is not a global text mode: a non-reply message is a
@@ -3215,7 +3398,8 @@ def pending_input_trigger(message, text: str | None = None):
         if body.startswith("/"):
             return None
         session = _active_session_for_message(message)
-        if session is None or session.stage not in _CONTINUABLE_STAGES:
+        if session is None or session.stage not in _CONTINUABLE_STAGES \
+                or not _session_live_for_text(session):
             return None
         if _session_awaits_media(session) \
                 and _extract_image_file_id(message) is not None:
@@ -3423,6 +3607,8 @@ async def try_pending_session(bot, message, text: str) -> bool:
         return False
     body = _message_body_text(message) or str(text or "").strip()
     session = _active_session_for_message(message)
+    if session is not None and not _session_live_for_text(session):
+        session = None
     if session is None or session.stage not in _CONTINUABLE_STAGES:
         card = _foreign_moderation_card(message, user_id=int(user.id))
         if card is not None and await _continue_foreign_moderation_card(
@@ -3466,10 +3652,13 @@ def pending_input_context(chat_id, user_id, thread_id=None, *, snapshot=False):
     input in this forum topic, so ordinary turns get no extra context bytes.
     """
     try:
-        session = _sessions.peek(int(chat_id), int(user_id))
-        if session is None or session.stage not in _CONTINUABLE_STAGES:
+        peek_chat, scope_thread = _resolve_dm_context_scope(
+            chat_id, user_id, thread_id)
+        session = _sessions.peek(int(peek_chat), int(user_id))
+        if session is None or session.stage not in _CONTINUABLE_STAGES \
+                or not _session_live_for_text(session):
             return ""
-        if not _session_thread_scope_ok(thread_id, session):
+        if not _session_thread_scope_ok(scope_thread, session):
             return ""
         product = getattr(session.product_key, "value", session.product_key)
         canonical = _checkout_canonical_question(session.stage, product)
@@ -8371,6 +8560,23 @@ async def _notify_resume(target) -> None:
                           "Открой /shop, чтобы продолжить.", alert=True)
 
 
+async def _preserve_old_surface_after_failed_replacement(bot, delivery
+                                                          ) -> None:
+    """Keep the old surface readable but buttonless when replacement failed."""
+    if delivery is None:
+        return
+    disabled = await window_delivery.disable_delivery_keyboard(
+        _sessions, bot, delivery)
+    if not disabled:
+        try:
+            await asyncio.to_thread(
+                _sessions.update_delivery, delivery.id,
+                cleanup_state="unavailable", sweep_not_before=None,
+                sweep_lease_until=None)
+        except Exception:      # noqa: BLE001
+            pass
+
+
 async def _edit_session_message(target, session: panel.PanelSession,
                                 view: panel.PanelView) -> bool:
     bot = _bot_of(target)
@@ -8444,9 +8650,13 @@ async def _edit_session_message(target, session: panel.PanelSession,
                     _sessions, bot, delivery)
                 await _notify_resume(target)
                 return False
-            # Non-terminal: replace this delivery binding.
+            # Non-terminal: prepare a replacement binding without deleting the
+            # current surface until the replacement is actually delivered.  The
+            # old row is hidden from active delivery selection while the new
+            # message is sent; on success it is retired, on failure its
+            # keyboard is disabled and the draft stays resumable via /shop.
             await window_delivery.retire_delivery(
-                _sessions, bot, delivery, delete_now=True)
+                _sessions, bot, delivery, delete_now=False)
         else:
             # A legacy public group window is closed by its registered id and
             # never receives personal content again.
@@ -8461,6 +8671,9 @@ async def _edit_session_message(target, session: panel.PanelSession,
         outcome = await _send_session_message(source, session, view,
                                               mention=False)
         if outcome.ok:
+            if had_delivery:
+                await window_delivery.delete_delivery_row(
+                    _sessions, bot, delivery, deactivate_first=True)
             if session.stage == "done":
                 for row in _sessions.active_deliveries(_session_logical(session)):
                     try:
@@ -8472,10 +8685,16 @@ async def _edit_session_message(target, session: panel.PanelSession,
             _schedule_window_wake(deadline)
             return True
         if outcome.reason == "superseded":
+            if had_delivery:
+                await _preserve_old_surface_after_failed_replacement(
+                    bot, delivery)
             if not had_delivery and int(session.session_message_id or 0) > 0:
                 await _deactivate_message(
                     bot, session.chat_id, session.session_message_id)
             return False
+        if had_delivery:
+            await _preserve_old_surface_after_failed_replacement(
+                bot, delivery)
         if not had_delivery and int(session.session_message_id or 0) > 0:
             await _deactivate_message(
                 bot, session.chat_id, session.session_message_id)
@@ -8952,7 +9171,31 @@ def _schedule_next_window_wake() -> None:
             _schedule_window_wake(nxt)
 
 
+_SWEEP_RUN_LOCK: asyncio.Lock | None = None
+_SWEEP_RUN_LOCK_LOOP = None
+
+
+def _sweep_run_lock() -> asyncio.Lock:
+    global _SWEEP_RUN_LOCK, _SWEEP_RUN_LOCK_LOOP
+    loop = asyncio.get_running_loop()
+    if _SWEEP_RUN_LOCK is None or _SWEEP_RUN_LOCK_LOOP is not loop:
+        _SWEEP_RUN_LOCK = asyncio.Lock()
+        _SWEEP_RUN_LOCK_LOOP = loop
+    return _SWEEP_RUN_LOCK
+
+
 async def sweep_shop_windows(*, now=None) -> dict[str, int]:
+    """Serialize maintenance sweeps on the running event loop.
+
+    A startup/deadline wake can overlap an explicit maintenance pass.  Two
+    concurrent sweeps would observe/clear the same rows in different orders;
+    the single lock makes the second pass a no-op after the first completed.
+    """
+    async with _sweep_run_lock():
+        return await _sweep_shop_windows_impl(now=now)
+
+
+async def _sweep_shop_windows_impl(*, now=None) -> dict[str, int]:
     """Clean idle shop interface windows on the existing maintenance cycle.
 
     Only transport messages are removed; durable drafts keep their 24h

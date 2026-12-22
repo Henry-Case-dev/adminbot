@@ -8320,11 +8320,20 @@
   // never a second independently calculated price.
   function shopModerationSharedTiers(product) {
     if (!product || product.key !== 'moderation') return null;
-    var rows = product.moderation && product.moderation.shared_tiers;
-    // Presence of the canonical array is authoritative even when empty: an
-    // absent/empty grid is not a FREE product and must not fall back to a
-    // different (legacy) price surface.
-    return Array.isArray(rows) ? rows : null;
+    var moderation = product.moderation || {};
+    if (moderation.has_shared_tier_grid === false) return null;
+    var rows = moderation.shared_tiers;
+    if (!Array.isArray(rows)) return null;
+    if (!rows.length
+        && (product.pricing_mode === 'fixed'
+            || product.pricing_mode === 'free')) {
+      // A fixed/free product has no tier grid; an empty array in legacy
+      // payloads must not force tier selection instead of the fixed price.
+      return null;
+    }
+    // Presence of the canonical array is authoritative even when empty for
+    // a tiered product: an absent/empty grid is not a FREE product.
+    return rows;
   }
 
   function shopTiersOf(product) {

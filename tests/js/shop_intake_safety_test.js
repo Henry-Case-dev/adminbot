@@ -106,3 +106,63 @@ clar.api = async function (url, opts) {
   });
   console.log('SHOP-INTAKE-SAFETY-OK');
 })().catch(function (err) { console.error(err); process.exit(1); });
+
+// Fixed-price moderation has no tier grid: empty moderation.shared_tiers must
+// not force tier selection or block checkout. A real tier grid still works.
+(function fixedAndTieredModeration() {
+  const fixed = {
+    key: 'moderation', title: 'Модерация',
+    pricing_mode: 'fixed', price_state: 'configured', price_xtr: 75,
+    has_tiers: false, tiers: [], tiers_raw_present: false,
+    moderation: { shared_tiers: [], has_shared_tier_grid: false,
+                  display_actions: [] },
+    availability: { state: 'available' },
+  };
+  const ctx = function (p) {
+    return {
+      shopCatalog: { checkout: { state: 'open', paid: true, free: true } },
+      shopCheckoutProduct: p, shopCheckoutTier: null,
+      shopIntake: null, shopIntakeBusy: false,
+      shopOwnerFreeApplies: function () { return false; },
+      shopIsFree: function () { return false; },
+      shopOwnerFreeDurationRequired: function () { return false; },
+      shopFreeDurationRequired: function () { return false; },
+      shopPackSize: function () { return null; },
+      shopProductAvailabilityOf: function () { return { blocking: false }; },
+      shopSelectedTier: function () { return this.shopCheckoutTier || null; },
+      shopPriceLabel: m.shopPriceLabel,
+    };
+  };
+  const c = ctx(fixed);
+  assert.strictEqual(m.shopPriceLabel.call(c, fixed), '75 ★');
+  assert.strictEqual(m.shopProductPriceLabel.call(c, fixed), '75 ★');
+  assert.strictEqual(m.shopCheckoutBlocked.call(c, fixed), '');
+  const tiered = Object.assign({}, fixed, {
+    pricing_mode: 'tiers', price_xtr: null, has_tiers: true,
+    tiers: [{ id: 'h1', name: 'Час', duration_seconds: 3600,
+              price_xtr: 10, effective_price_xtr: 10,
+              enabled: true, available: true }],
+    moderation: {
+      has_shared_tier_grid: true,
+      shared_tiers: [{ tier_id: 'h1', name: 'Час', duration_seconds: 3600,
+                       price_xtr: 10, effective_price_xtr: 10,
+                       enabled: true, available: true }],
+      display_actions: [],
+    },
+  });
+  const tc = ctx(tiered);
+  assert.strictEqual(m.shopPriceLabel.call(tc, tiered), '10 ★');
+  assert.strictEqual(m.shopProductPriceLabel.call(tc, tiered), 'Выберите тариф');
+  tc.shopCheckoutTier = { id: 'h1', name: 'Час', duration_seconds: 3600,
+                          price_xtr: 10, effective_price_xtr: 10,
+                          enabled: true, available: true };
+  assert.strictEqual(m.shopProductPriceLabel.call(tc, tiered), '10 ★');
+  // Legacy fixed payload without the new flag still resolves its fixed price.
+  const legacyFixed = Object.assign({}, fixed, {
+    moderation: { shared_tiers: [] },
+  });
+  assert.strictEqual(m.shopProductPriceLabel.call(ctx(legacyFixed), legacyFixed),
+                     '75 ★');
+  assert.strictEqual(m.shopCheckoutBlocked.call(ctx(legacyFixed), legacyFixed),
+                     '');
+})();

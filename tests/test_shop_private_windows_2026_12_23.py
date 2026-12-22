@@ -1521,6 +1521,32 @@ class _DirectoryDb:
                 return dict(row)
         return None
 
+    async def find_tg_identities_by_username(self, username):
+        token = str(username or "").lstrip("@").casefold()
+        return [dict(row) for row in self.rows
+                if str(row.get("username") or "").casefold() == token
+                and token]
+
+    async def find_tg_chat_identities_by_name(self, chat_id, name):
+        token = " ".join(str(name or "").split()).casefold()
+        out = []
+        for row in self.rows:
+            full = " ".join(
+                (str(row.get("first_name") or "") + " "
+                 + str(row.get("last_name") or "")).split())
+            if full.casefold() == token:
+                out.append(dict(row))
+        return out
+
+    async def find_tg_identities_by_username_history(self, username):
+        return []
+
+    async def upsert_tg_identity(self, *args, **kwargs):
+        return None
+
+    async def upsert_tg_membership(self, *args, **kwargs):
+        return True
+
 
 def _dir_rows(*items):
     out = []
@@ -2114,3 +2140,305 @@ def test_delivery_without_deadline_is_absent_never_epoch_zero(tmp_path):
         assert store.next_delivery_deadline(NOW) is None
     finally:
         store.close()
+
+
+# ---------------------------------------------------------------------------
+# Round-3 corrections: B1/B2/B3/B4 recheck blockers
+# ---------------------------------------------------------------------------
+@pytest.mark.asyncio
+async def test_typed_explicit_handle_authoritative_and_unknown_not_substituted():
+    stack = _stack()
+    rows = _dir_rows((9411, "Первый", "", "first_user"),
+                     (9412, "Второй", "", "second_user"))
+    stack.bot.usernames.update({9411: "first_user",
+                                9412: "second_user"})
+    stack.bot.names.update({9411: "Первый", 9412: "Второй"})
+    db = _DirectoryDb(rows)
+    base_payload = {
+        "capability": "mute", "duration_seconds": 3 * 86400,
+        "target_ref": "p1", "needs_clarification": False,
+        "action_named": True}
+
+    # Unknown typed @handle must not be replaced by the model's real ref.
+    intake = make_intake(stack, payload=json.dumps(base_payload))
+    intake._db = db
+    out = await intake.describe(
+        user_id=BUYER, chat_id=CHAT, product_key="moderation",
+        text="Бот, ограничь @ghost_9911 на три дня", reply=None)
+    assert out.status == STATUS_CLARIFICATION, out
+    assert any(str(item).startswith("target")
+               for item in (out.missing or ())), out.missing
+    assert not (out.preview or {}).get("intent")
+    assert stack.store.list_by_user(BUYER) == []
+    assert stack.bot.invoices == []
+
+    # Valid typed @second_user conflicting with model ref p1 asks rather than
+    # silently moderating Первый.
+    for extra in ({}, {"target_mention": "Первый"},
+                  {"target_username": None}):
+        payload = {**base_payload, **extra}
+        intake2 = make_intake(stack, payload=json.dumps(payload))
+        intake2._db = db
+        out2 = await intake2.describe(
+            user_id=BUYER, chat_id=CHAT, product_key="moderation",
+            text="Бот, ограничь @second_user на три дня", reply=None)
+        assert out2.status == STATUS_CLARIFICATION, out2
+        assert not (out2.preview or {}).get("intent")
+        assert stack.store.list_by_user(BUYER) == []
+        assert stack.bot.invoices == []
+        assert not (out2.preview or {}).get("target_options")
+
+    # Same explicit handle as the model target resolves to the real member.
+    intake3 = make_intake(stack, payload=json.dumps({
+        **base_payload, "target_ref": "p2"}))
+    intake3._db = db
+    same = await intake3.describe(
+        user_id=BUYER, chat_id=CHAT, product_key="moderation",
+        text="Бот, ограничь @second_user на три дня", reply=None)
+    assert same.status == STATUS_PREVIEW, same
+    assert same.preview["intent"]["target_user_id"] == 9412
+    assert stack.store.list_by_user(BUYER) == []
+    assert stack.bot.invoices == []
+
+    # A stated reason must not disable the typed-handle constraint.
+    for label, expected_status in (("second_user", STATUS_CLARIFICATION),
+                                   ("ghost_9911", STATUS_CLARIFICATION)):
+        intake_r = make_intake(stack, payload=json.dumps({
+            **base_payload, "target_ref": "p1", "reason": "спам"}))
+        intake_r._db = db
+        out_r = await intake_r.describe(
+            user_id=BUYER, chat_id=CHAT, product_key="moderation",
+            text=f"Бот, ограничь @{label} на три дня за спам", reply=None)
+        assert out_r.status == expected_status, (label, out_r)
+        assert not (out_r.preview or {}).get("intent")
+        assert stack.store.list_by_user(BUYER) == []
+        assert stack.bot.invoices == []
+
+    # A model that omits the target entirely still resolves the verified
+    # explicit handle, and an unknown handle still asks instead of guessing.
+    omitted_payload = {k: v for k, v in base_payload.items()
+                       if k != "target_ref"}
+    intake_o = make_intake(stack, payload=json.dumps(omitted_payload))
+    intake_o._db = db
+    omitted = await intake_o.describe(
+        user_id=BUYER, chat_id=CHAT, product_key="moderation",
+        text="Бот, ограничь @second_user на три дня", reply=None)
+    assert omitted.status == STATUS_PREVIEW, omitted
+    assert omitted.preview["intent"]["target_user_id"] == 9412
+    intake_u = make_intake(stack, payload=json.dumps(omitted_payload))
+    intake_u._db = db
+    omitted_unknown = await intake_u.describe(
+        user_id=BUYER, chat_id=CHAT, product_key="moderation",
+        text="Бот, ограничь @ghost_9911 на три дня", reply=None)
+    assert omitted_unknown.status == STATUS_CLARIFICATION, omitted_unknown
+    assert not (omitted_unknown.preview or {}).get("intent")
+    assert stack.store.list_by_user(BUYER) == []
+    assert stack.bot.invoices == []
+
+    # Independent arbitrary names/usernames: the same mechanism, no name list.
+    arb_rows = _dir_rows((9501, "Кварц", "", "amber_flux"),
+                         (9502, "Аметист", "", "violet_gate"))
+    stack.bot.usernames.update({9501: "amber_flux", 9502: "violet_gate"})
+    stack.bot.names.update({9501: "Кварц", 9502: "Аметист"})
+    arb_db = _DirectoryDb(arb_rows)
+    arb_conflict = make_intake(stack, payload=json.dumps({
+        **base_payload, "target_ref": "p1"}))
+    arb_conflict._db = arb_db
+    arb_out = await arb_conflict.describe(
+        user_id=BUYER, chat_id=CHAT, product_key="moderation",
+        text="Бот, ограничь @violet_gate на три дня", reply=None)
+    assert arb_out.status == STATUS_CLARIFICATION, arb_out
+    assert not (arb_out.preview or {}).get("intent")
+    arb_valid = make_intake(stack, payload=json.dumps({
+        **base_payload, "target_ref": "p2"}))
+    arb_valid._db = arb_db
+    arb_same = await arb_valid.describe(
+        user_id=BUYER, chat_id=CHAT, product_key="moderation",
+        text="Бот, ограничь @violet_gate на три дня", reply=None)
+    assert arb_same.status == STATUS_PREVIEW, arb_same
+    assert arb_same.preview["intent"]["target_user_id"] == 9502
+    assert stack.store.list_by_user(BUYER) == []
+    assert stack.bot.invoices == []
+
+
+@pytest.mark.asyncio
+async def test_absent_or_mismatched_sync_state_never_proves_unique_name():
+    stack = _stack()
+    rows = _dir_rows((9431, "Златослава", "", "zlat_user"))
+    stack.bot.usernames[9431] = "zlat_user"
+    stack.bot.names[9431] = "Златослава"
+    payload = json.dumps({
+        "capability": "mute", "duration_seconds": 3 * 86400,
+        "target_ref": "p1", "target_mention": "Златославе",
+        "needs_clarification": False, "action_named": True})
+
+    class _NoSyncDb(_DirectoryDb):
+        get_tg_chat_sync_state = None
+
+    class _CountMismatchDb(_DirectoryDb):
+        async def get_tg_chat_sync_state(self, chat_id):
+            return {"completeness": "full", "known_count": 1,
+                    "telegram_count": 2}
+
+    for db in (_NoSyncDb(rows), _CountMismatchDb(rows)):
+        intake = make_intake(stack, payload=payload)
+        intake._db = db
+        out = await intake.describe(
+            user_id=BUYER, chat_id=CHAT, product_key="moderation",
+            text="Бот, ограничь Златославе на три дня", reply=None)
+        assert out.status == STATUS_CLARIFICATION, (type(db).__name__, out)
+        assert "target_ambiguous" in (out.missing or ())
+        assert "@username" in (out.question or "")
+        stored = stack.intake_store.session(out.session_id)
+        assert stored is not None
+        assert int(stored.intent.get("duration_seconds") or 0) == 3 * 86400
+        assert not stored.preview.get("intent") if stored.preview else True
+        assert stack.store.list_by_user(BUYER) == []
+        assert stack.bot.invoices == []
+
+
+@pytest.mark.asyncio
+async def test_legacy_shopmod_stale_callback_after_cleanup_is_rejected(tmp_path):
+    from handlers import shop_votes as svh
+    from services import shop_moderation_intake as intake_mod
+    clock = [NOW]
+    bot = RecordingAdminBot()
+    stack = _stack(bot=bot)
+    store = SQLitePanelDraftStore(str(tmp_path / "legacy-stale.db"),
+                                  now_fn=lambda: clock[0])
+    panel_handler.setup_shop_panel(stack.service, store=store)
+    payload = json.dumps({
+        "capability": "mute", "duration_seconds": 86400,
+        "target_ref": "reply", "needs_clarification": False,
+        "action_named": True})
+    intake = make_intake(stack, payload=payload)
+    intake._db = _DirectoryDb(_dir_rows((9441, "Алина", "", "alina_legacy")))
+    bot.usernames[9441] = "alina_legacy"
+    bot.names[9441] = "Алина"
+    try:
+        outcome = await intake.describe(
+            user_id=BUYER, chat_id=CHAT, product_key="moderation",
+            text="Бот, замуть Алину на день", reply=None)
+        # If the parser needed a target, resolve it explicitly via the real
+        # session store contract; the test's subject is the stale callback.
+        if outcome.status == STATUS_CLARIFICATION:
+            options = (outcome.preview or {}).get("target_options") or []
+            if options:
+                outcome = await intake.select_target(
+                    user_id=BUYER, chat_id=CHAT,
+                    session_id=outcome.session_id,
+                    target_user_id=int(options[0]["id"]))
+            else:
+                target = intake_mod.moderation.ReplyTarget(
+                    user_id=9441, username="alina_legacy", name="Алина",
+                    message_id=301, is_bot=False)
+                outcome = await stack.intake.describe(
+                    user_id=BUYER, chat_id=CHAT, product_key="moderation",
+                    text="Бот, замуть @alina_legacy на день", reply=target)
+        assert outcome.status == STATUS_PREVIEW, outcome
+        message = FakeMessage("Бот, замуть Алину на день", bot=bot,
+                              user_id=BUYER, chat_id=CHAT, message_id=900)
+        await svh._send_outcome(message, outcome)
+        rows = stack.service.bot.sent if hasattr(
+            stack.service.bot, "sent") else bot.sent
+        delivery_row = next(
+            row for row in panel_handler._sessions.logical_deliveries(
+                f"legacy:{CHAT}:{BUYER}:moderation:{outcome.session_id}"))
+        row = panel_handler._sessions.get_delivery(delivery_row.id)
+        assert row is not None and row.expires_at is not None
+        clock[0] = row.expires_at + timedelta(seconds=2)
+        counts = await delivery.cleanup_due_deliveries(
+            store, bot, now=clock[0])
+        assert counts["deleted"] >= 1
+        assert store.get_delivery(row.id).cleanup_state == "deleted"
+        sid = outcome.session_id
+        fp = str((outcome.preview or {}).get("fingerprint") or "")
+        data = f"shopmod:ok:{sid}" + (f":{fp}" if fp else "")
+        old_msg = EphemeralMessage(
+            "", bot=bot, user_id=BUYER, chat_id=CHAT, message_id=0,
+            ephemeral_message_id=row.ephemeral_message_id)
+        callback = FakeCallback(data, bot=bot, user_id=BUYER, chat_id=CHAT,
+                                message=old_msg, register=False)
+        await svh.shopmod_callback(callback)
+        assert stack.store.list_by_user(BUYER) == []
+        assert bot.invoices == []
+        assert callback.answers and callback.answers[-1]["show_alert"] is True
+        doc = stack.intake_store.session(sid)
+        assert doc is not None and doc.state != "purchased"
+    finally:
+        store.close()
+
+
+@pytest.mark.asyncio
+async def test_old_public_window_closed_by_migration_rejects_old_button(
+        tmp_path):
+    clock = [NOW]
+    bot = RecordingAdminBot()
+    stack = _stack(bot=bot)
+    store = SQLitePanelDraftStore(str(tmp_path / "legacy-public.db"),
+                                  now_fn=lambda: clock[0])
+    panel_handler.setup_shop_panel(stack.service, store=store)
+    try:
+        store.register_window(CHAT, BUYER, 777, kind="main")
+        session = store.create(
+            chat_id=CHAT, user_id=BUYER,
+            product_key=ProductKey.PERSONALITY, duration_seconds=3600,
+            stage="preview", panel_message_id=701)
+        session.content_required = False
+        session.content_confirmed = True
+        session.description = "Будь строгим"
+        session.session_message_id = 778
+        store.save(session)
+        closed = await panel_handler.close_legacy_public_windows()
+        assert closed["closed"] >= 1
+        kept = store.by_token_any(session.token)
+        assert kept is not None and kept.stage == "preview"
+        assert kept.window_revoked is True
+        old = FakeCallback(f"sp:c:{session.token}:3600:fp",
+                           bot=bot, user_id=BUYER, chat_id=CHAT,
+                           message=FakeMessage("", bot=bot, user_id=BUYER,
+                                               chat_id=CHAT, message_id=777),
+                           register=False)
+        await panel_handler.shop_panel_callback(old)
+        assert stack.store.list_by_user(BUYER) == []
+        assert bot.invoices == []
+        assert old.answers and old.answers[-1]["show_alert"] is True
+    finally:
+        store.close()
+
+
+@pytest.mark.asyncio
+async def test_in_memory_store_stale_callback_after_cleanup_rejected(tmp_path):
+    clock = [NOW]
+    bot = RecordingAdminBot()
+    stack = _stack(bot=bot)
+    store = panel.SessionStore(now_fn=lambda: clock[0])
+    panel_handler._sessions = store
+    session = store.create(
+        chat_id=CHAT, user_id=BUYER,
+        product_key=ProductKey.PERSONALITY, duration_seconds=3600,
+        stage="preview", panel_message_id=701)
+    session.content_required = False
+    session.content_confirmed = True
+    session.description = "Будь строгим"
+    store.save(session)
+    view, _offer, _err = await panel.preview_for_session(
+        stack.service, session)
+    assert await panel_handler._edit_session_message(
+        FakeMessage("", bot=bot, user_id=BUYER, chat_id=CHAT,
+                    message_id=701), session, view)
+    row = _owner_delivery(panel_handler._session_logical(session))
+    assert row is not None
+    clock[0] = row.expires_at + timedelta(seconds=2)
+    counts = await delivery.cleanup_due_deliveries(store, bot, now=clock[0])
+    assert counts["deleted"] >= 1
+    assert store.get_delivery(row.id).cleanup_state == "deleted"
+    confirm = next(button.data for button_row in view.rows
+                   for button in button_row
+                   if button.data and button.data.startswith("sp:c:"))
+    callback = _callback_on_delivery(
+        bot, row, confirm, user_id=BUYER, chat_id=CHAT, cid="mem-stale")
+    await panel_handler.shop_panel_callback(callback)
+    assert stack.store.list_by_user(BUYER) == []
+    assert bot.invoices == []
+    assert callback.answers and callback.answers[-1]["show_alert"] is True

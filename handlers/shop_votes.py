@@ -341,7 +341,16 @@ async def shopmod_callback(callback: types.CallbackQuery) -> None:
     fingerprint = parts[3] if len(parts) == 4 and action not in (
         selection_actions - {"refresh"}) else ""
     actor = callback.from_user
-    from handlers.shop_panel import _bind_event_delivery, _source_chat_id
+    from handlers.shop_panel import (
+        _bind_event_delivery, _source_chat_id, callback_delivery_rejection,
+    )
+    if actor is None:
+        await callback.answer("Не удалось определить пользователя.")
+        return
+    rejected = await callback_delivery_rejection(callback, int(actor.id))
+    if rejected:
+        await callback.answer(rejected, show_alert=True)
+        return
     event_delivery = await _bind_event_delivery(callback)
     if event_delivery is not None and event_delivery.recipient_role != "buyer":
         await callback.answer("Это копия для администратора.", show_alert=True)
@@ -349,9 +358,6 @@ async def shopmod_callback(callback: types.CallbackQuery) -> None:
     chat_id = _source_chat_id(callback)
     intake = _intake
     lifecycle = _lifecycle
-    if actor is None:
-        await callback.answer("Не удалось определить пользователя.")
-        return
     if action in ("tgt", "mode", "act", "dur", "refresh"):
         if intake is None:
             await callback.answer("Магазин временно недоступен.")

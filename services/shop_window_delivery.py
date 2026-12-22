@@ -399,7 +399,7 @@ async def lookup_event_deliveries(store, event) -> tuple[WindowDelivery, ...]:
                 delivery_chat_id=chat_id,
                 ephemeral_message_id=info["ephemeral_message_id"],
                 recipient_user_id=recipient))
-        if chat_id > 0 and info["message_id"]:
+        if info["message_id"] and not info["ephemeral_message_id"]:
             calls.append(dict(
                 delivery_chat_id=chat_id,
                 telegram_message_id=info["message_id"],

@@ -3648,3 +3648,51 @@ def test_paid_checkout_retry_reopens_same_order_invoice_and_orders_link(
     foreign = harness.get("/api/shop/orders",
                           headers=headers(OTHER_ID)).json()["orders"]
     assert foreign == []
+    # The global admin journal may inspect the order but never receives the
+    # buyer's payable invoice URL.
+    admin_rows = harness.get("/api/shop/admin/orders",
+                             headers=headers(ADMIN_ID)).json()["orders"]
+    admin_row = next(row for row in admin_rows
+                     if row["order_id"] == first["order_id"])
+    assert admin_row["invoice_link"] is None
+    assert admin_row["invoice_reopenable"] is False
+    admin_detail = harness.get(
+        f"/api/shop/admin/orders/{first['order_id']}",
+        headers=headers(ADMIN_ID)).json()
+    assert admin_detail["order"]["invoice_link"] is None
+    assert admin_detail["order"]["invoice_reopenable"] is False
+
+
+def test_fixed_price_moderation_catalog_has_no_tier_grid_flag(monkeypatch):
+    from services.shop_catalog import MappingSettings, ShopCatalog
+    catalog = ShopCatalog(settings=MappingSettings({
+        "shop.products.moderation.enabled": True,
+        "shop.products.moderation.pricing_mode": "fixed",
+        "shop.products.moderation.price_xtr": 75,
+    }))
+    h = _Harness(catalog=catalog)
+    with _client_for(monkeypatch, h) as client:
+        data = _catalog_of(client)
+    product = next(item for item in data["products"]
+                   if item["key"] == "moderation")
+    assert product["pricing_mode"] == "fixed", product
+    assert product["price_xtr"] == 75, product
+    assert product["price_label"].startswith("75"), product["price_label"]
+    assert product["moderation"]["has_shared_tier_grid"] is False
+    assert product["moderation"]["shared_tiers"] == []
+
+
+def test_tiered_moderation_catalog_exposes_real_shared_grid_flag(monkeypatch):
+    from services.shop_catalog import MappingSettings, ShopCatalog
+    values = _dynamic_catalog_values()
+    values["shop.products.moderation.enabled"] = True
+    catalog = ShopCatalog(settings=MappingSettings(values))
+    h = _Harness(catalog=catalog, provider=_VoteProvider(True))
+    with _client_for(monkeypatch, h) as client:
+        data = _catalog_of(client)
+    product = next(item for item in data["products"]
+                   if item["key"] == "moderation")
+    moderation = product["moderation"]
+    assert moderation["has_shared_tier_grid"] is True, moderation
+    assert moderation["shared_tiers"], moderation
+    assert moderation["shared_tiers"][0]["price_xtr"] == 250

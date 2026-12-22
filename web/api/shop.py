@@ -1011,10 +1011,15 @@ def _moderation_storefront_block(catalog: Any, spec: Any,
         actions.append(_action_payload(
             effective, action_key, chat_id, vote_ready=vote_ready,
             updated_at=updated_at, owner_privilege=owner_privilege))
+    grid_tiers = (_tier_payloads(
+        reference, owner_privilege=owner_privilege)
+        if reference is not None and bool(
+            getattr(reference, "has_tiers", False)) else [])
     return {
-        "shared_tiers": (_tier_payloads(
-            reference, owner_privilege=owner_privilege)
-                         if reference is not None else []),
+        "shared_tiers": grid_tiers,
+        # A fixed-price product has no tier grid even when moderation metadata
+        # is present; the frontend must not treat [] as an active empty grid.
+        "has_shared_tier_grid": bool(grid_tiers),
         "long_actions": [row for row in actions
                          if row.get("kind") == "duration"],
         "one_shot_actions": [row for row in actions
@@ -1825,6 +1830,10 @@ async def _order_payload(service: Any, order: Order,
         and int(order.payment.payer_user_id) == int(viewer_id))
     can_view_amount = bool(
         viewer_is_buyer or viewer_is_payer or viewer_is_admin)
+    # The payable invoice URL belongs only to the buyer or confirmed payer.
+    # A global admin may inspect order amounts/history, but not reopen the
+    # buyer's Stars invoice from the admin journal.
+    can_view_invoice = bool(viewer_is_buyer or viewer_is_payer)
     amount_out = amount if can_view_amount else None
     price_display = order_price_display(order)
     detail = ""
@@ -1982,12 +1991,12 @@ async def _order_payload(service: Any, order: Order,
         },
         "invoice_link": (
             order.invoice_link
-            if (can_view_amount
+            if (can_view_invoice
                 and order.status is OrderStatus.AWAITING_PAYMENT
                 and order.payment is None and order.invoice_link)
             else None),
         "invoice_reopenable": bool(
-            can_view_amount
+            can_view_invoice
             and order.status is OrderStatus.AWAITING_PAYMENT
             and order.payment is None and order.invoice_link),
         "support": {
@@ -4201,8 +4210,13 @@ async def _admin_overview(request: Request, user,
             reference = getattr(catalog, "moderation_reference", None)
             grid_eff = (reference() if callable(reference) else None) \
                 or product_eff
+            admin_grid_tiers = (
+                _tier_payloads(grid_eff)
+                if grid_eff is not None
+                and bool(getattr(grid_eff, "has_tiers", False)) else [])
             payload["moderation"] = {
-                "shared_tiers": _tier_payloads(grid_eff),
+                "shared_tiers": admin_grid_tiers,
+                "has_shared_tier_grid": bool(admin_grid_tiers),
                 "long_actions": [
                     row for row in payload["actions"]
                     if row.get("kind") == "duration"],

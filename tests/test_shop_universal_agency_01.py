@@ -697,6 +697,10 @@ async def test_participants_resolution_aliases_and_ambiguity():
                  "membership_status": "member", "is_bot": 0},
             ]
 
+        async def get_tg_chat_sync_state(self, chat_id):
+            return {"completeness": "full", "known_count": 3,
+                    "telegram_count": 3}
+
     class _Cache:
         pg_available = True
         pg = None
@@ -1023,3 +1027,124 @@ async def test_no_artificial_limit_over_many_useful_steps():
     assert len(out.tool_results) == 10
     assert all(r["status"] == "ok" for r in out.tool_results)
     assert out.degraded is False
+
+
+@pytest.mark.asyncio
+async def test_resolve_participants_sync_completeness_and_strict_handle():
+    import types as _types
+
+    class _Bot:
+        async def get_chat_member(self, *, chat_id, user_id):
+            uid = int(user_id)
+            names = {9421: ("Златослава", ""), 9422: ("Ghost", "realghost")}
+            first, username = names.get(uid, (f"U{uid}", f"u{uid}"))
+            return _types.SimpleNamespace(
+                status="member", is_member=True,
+                user=_types.SimpleNamespace(
+                    id=uid, is_bot=False, username=username,
+                    first_name=first, last_name=""))
+
+    rows = [
+        {"user_id": 9421, "username": "", "first_name": "Златослава",
+         "last_name": "", "membership_status": "member", "is_bot": 0},
+        {"user_id": 9422, "username": "realghost", "first_name": "Ghost",
+         "last_name": "", "membership_status": "member", "is_bot": 0},
+    ]
+
+    class _BaseDb:
+        sync_mode = "full"
+
+        async def list_tg_identity_chat_rows(self, chat_id, limit=None):
+            return [dict(row) for row in rows]
+
+        async def get_users_meta(self, chat_id, user_ids=None, limit=None):
+            return []
+
+        async def get_tg_chat_sync_state(self, chat_id):
+            if self.sync_mode == "partial":
+                return {"completeness": "partial", "known_count": 2,
+                        "telegram_count": 2}
+            if self.sync_mode == "unknown":
+                return {"completeness": "unknown", "known_count": 2,
+                        "telegram_count": 2}
+            if self.sync_mode == "count_mismatch":
+                return {"completeness": "full", "known_count": 1,
+                        "telegram_count": 2}
+            return {"completeness": "full", "known_count": 2,
+                    "telegram_count": 2}
+
+        async def find_tg_identities_by_username(self, username):
+            token = str(username or "").lstrip("@").casefold()
+            return [dict(row) for row in rows
+                    if str(row.get("username") or "").casefold() == token
+                    and token]
+
+        async def find_tg_chat_identities_by_name(self, chat_id, name):
+            token = " ".join(str(name or "").split()).casefold()
+            return [dict(row) for row in rows
+                    if " ".join((str(row.get("first_name") or "") + " "
+                                 + str(row.get("last_name") or "")
+                                 ).split()).casefold() == token]
+
+        async def find_tg_identities_by_username_history(self, username):
+            return []
+
+        async def upsert_tg_identity(self, *args, **kwargs):
+            return None
+
+        async def upsert_tg_membership(self, *args, **kwargs):
+            return True
+
+    class _NoSyncDb(_BaseDb):
+        get_tg_chat_sync_state = None
+
+    class _Cache:
+        pg_available = True
+        pg = None
+
+        def __init__(self):
+            self.values = {"limits.summary_aliases": "{}"}
+
+        def get(self, key, default=None):
+            return self.values.get(key, default)
+
+    old_cache = hot.get_config_cache()
+    hot.set_config_cache(_Cache())
+    try:
+        full_db = _BaseDb()
+        router = _router(db=full_db)
+        ctx = _ctx(bot=_Bot())
+        full = json.loads(await router.dispatch(
+            "resolve_participants", {"query": "Златослава"}, ctx))
+        assert full["status"] == "resolved", full
+        assert full["candidate"]["user_id"] == 9421
+        valid = json.loads(await router.dispatch(
+            "resolve_participants", {"query": "@realghost"}, ctx))
+        assert valid["status"] == "resolved", valid
+        assert valid["candidate"]["user_id"] == 9422
+        # An explicit @ghost must never be substituted by display-name Ghost.
+        ghost = json.loads(await router.dispatch(
+            "resolve_participants", {"query": "@ghost"}, ctx))
+        assert ghost["status"] != "resolved", ghost
+        assert "candidate" not in ghost
+
+        for label, db in (
+                ("partial", _BaseDb()),
+                ("unknown", _BaseDb()),
+                ("count_mismatch", _BaseDb()),
+                ("no_method", _NoSyncDb())):
+            if label in ("partial", "unknown", "count_mismatch"):
+                db.sync_mode = label
+            result = json.loads(await _router(db=db).dispatch(
+                "resolve_participants", {"query": "Златослава"}, ctx))
+            assert result["status"] != "resolved", (label, result)
+            assert "candidate" not in result, (label, result)
+            assert result.get("reason") == "identity_incomplete", (label, result)
+            assert "@username" in str(result.get("hint") or "")
+            # Unknown explicit handle is never replaced by a similar name.
+            ghost2 = json.loads(await _router(db=db).dispatch(
+                "resolve_participants", {"query": "@ghost"}, ctx))
+            assert ghost2["status"] != "resolved", (label, ghost2)
+            assert "candidate" not in ghost2, (label, ghost2)
+    finally:
+        hot.set_config_cache(old_cache)

@@ -1343,6 +1343,207 @@ def _name_mention_candidates(value: str, roster, *,
         roster, value, include_inactive=include_inactive))
 
 
+async def _apply_typed_handle_constraint(
+        parsed: ParsedIntent, *, roster, chat_id: int | None,
+        db=None, bot=None, mtproto=None, text: str = "",
+        allow_banned: bool = False, allow_absent: bool = False,
+        ref_candidate=None, username: str = "", mention: str = "",
+        ref: str = ""
+) -> ParsedIntent | None:
+    """Enforce an explicit @username the user actually typed as identity key.
+
+    A user-typed ``@username`` is a formal account key in the source chat.  A
+    model ref/mention may not silently replace it with a different person, an
+    unknown handle must never fall back to a display-name match, and a
+    conflicting model target asks for clarification.
+
+    A handle that the model attributed to the reason/complaint clause (for
+    example «за оскорбления @u6003» after the user already named another
+    target before the reason) is not the action target.  This is structural
+    positioning against the model's reason field, not a name/phrase list.
+    """
+    raw_text = str(text or "")
+    if not raw_text:
+        return None
+    reason = " ".join(str(parsed.reason or "").split())
+    reason_start = reason_end = -1
+    if reason:
+        words = [re.escape(part) for part in reason.split() if part]
+        if words:
+            match = re.search(r"\s+".join(words), raw_text, re.IGNORECASE)
+            if match is not None:
+                reason_start, reason_end = match.start(), match.end()
+    reason_tokens = {token.casefold()
+                     for token in _text_usernames(reason, bot=bot)}
+
+    model_candidates: list = []
+    seen_model: set[int] = set()
+
+    def _add_model(candidate) -> None:
+        uid = getattr(candidate, "user_id", None)
+        if uid is None or bool(getattr(candidate, "is_bot", False)):
+            return
+        if int(uid) in seen_model:
+            return
+        seen_model.add(int(uid))
+        model_candidates.append(candidate)
+
+    if ref_candidate is not None:
+        _add_model(ref_candidate)
+    if username and roster is not None:
+        for item in roster.find_username(username):
+            _add_model(item)
+    if mention and roster is not None:
+        for item in addressees.roster_matches_mention(
+                roster, mention, include_bots=False, include_inactive=True):
+            _add_model(item)
+
+    # Display-name grounding is checked on the message with @tokens removed,
+    # so a handle's Latin token cannot look like a different person's name.
+    # An exact @username match on the raw message still grounds its owner.
+    grounding_text = _TEXT_USERNAME_RE.sub(" ", raw_text)
+
+    def _grounded_model(item) -> bool:
+        handle = str(getattr(item, "username", "") or "").strip().lstrip("@")
+        if handle and identity_named_in_text("@" + handle, raw_text, bot=bot):
+            return True
+        return candidate_named_in_text(item, grounding_text, bot=bot)
+
+    if any(_grounded_model(item) for item in model_candidates):
+        # The model target itself is the user's named person/handle (for
+        # example «Замуть Сергея ... за оскорбление @u6003»); the existing
+        # competition logic owns competing names and incidental handles.
+        return None
+    named_roster_candidates = [
+        item for item in (roster.persons() if roster is not None else ())
+        if getattr(item, "user_id", None) is not None
+        and not bool(getattr(item, "is_bot", False))
+        and candidate_named_in_text(item, grounding_text, bot=bot)]
+    if not model_candidates and (
+            bool(str(parsed.target_ref or "").strip())
+            or bool(str(parsed.target_username or "").strip())
+            or bool(str(parsed.target_mention or "").strip())
+            or parsed.target_user_id is not None):
+        # The model returned a structured target (possibly an unsupported or
+        # unknown ref/name).  Leave it to the existing resolution ladder; the
+        # typed-handle override only fills a completely omitted target here.
+        return None
+
+    prefix_text = (grounding_text[:reason_start]
+                   if reason_start >= 0 else grounding_text)
+    independent_target = bool(
+        ref == "reply"
+        or any(candidate_named_in_text(item, prefix_text, bot=bot)
+               for item in named_roster_candidates))
+
+    bot_username, _bot_id, _bot_name = _bot_identity(bot)
+    handles: list[str] = []
+    seen_handles: set[str] = set()
+    for match in _TEXT_USERNAME_RE.finditer(raw_text):
+        token = match.group(1)
+        key = token.casefold()
+        if bot_username and key == bot_username:
+            continue
+        if key in seen_handles:
+            continue
+        if key in reason_tokens:
+            continue
+        if reason_start >= 0:
+            start, end = match.start(1), match.end(1)
+            if start >= reason_start and end <= reason_end:
+                continue
+            if start >= reason_end and independent_target:
+                # The handle follows the reason clause while the user already
+                # named/selected another target before it.
+                continue
+        seen_handles.add(key)
+        handles.append(token)
+    if not handles:
+        return None
+
+    resolved: list = []
+    statuses: list[str] = []
+    seen_resolved: set[int] = set()
+    for handle in handles:
+        matches: tuple = ()
+        status = ""
+        if chat_id is not None and (db is not None or bot is not None
+                                    or mtproto is not None):
+            matches, status = await addressees.resolve_explicit_matches(
+                handle, "username", chat_id=int(chat_id), db=db, bot=bot,
+                mtproto=mtproto, allow_banned=allow_banned,
+                allow_absent=allow_absent, strict_username=True)
+        elif roster is not None:
+            exact = tuple(
+                item for item in roster.persons()
+                if str(getattr(item, "username", "") or "").lstrip("@")
+                .casefold() == handle.casefold())
+            matches = exact
+            status = ("resolved" if len(exact) == 1
+                      else ("ambiguous" if len(exact) > 1 else "unknown_user"))
+        else:
+            status = "source_unavailable"
+        statuses.append(str(status or "unknown_user"))
+        if status == "resolved" and matches:
+            item = matches[0]
+            uid = getattr(item, "user_id", None)
+            if uid is not None and int(uid) not in seen_resolved:
+                seen_resolved.add(int(uid))
+                resolved.append(item)
+        elif status == "ambiguous" and matches:
+            for item in matches:
+                uid = getattr(item, "user_id", None)
+                if uid is not None and int(uid) not in seen_resolved:
+                    seen_resolved.add(int(uid))
+                    resolved.append(item)
+    if len(handles) > 1 and len(resolved) == 1 and any(
+            status not in ("resolved", "ambiguous") for status in statuses):
+        # One explicit handle is verified and another typed handle could not
+        # be verified: never silently pick one as the target.
+        return replace(
+            parsed, target_ref="", target_user_id=None,
+            target_username=handles[0], target_mention="",
+            target_resolution="ambiguous",
+            target_candidates=(_candidate_option(resolved[0]),))
+    if len(resolved) > 1:
+        options = tuple(_candidate_option(item) for item in resolved)
+        return replace(
+            parsed, target_ref="", target_user_id=None,
+            target_username=handles[0], target_mention="",
+            target_resolution="ambiguous", target_candidates=options)
+    if not resolved:
+        status = statuses[0] if statuses else "unknown_user"
+        if "ambiguous" in statuses:
+            status = "ambiguous"
+        return replace(
+            parsed, target_ref="", target_user_id=None,
+            target_username=handles[0], target_mention="",
+            target_resolution=status)
+    typed_candidate = resolved[0]
+    typed_uid = int(typed_candidate.user_id)
+    conflicting: list = []
+    seen_conflict: set[int] = set()
+    for item in list(model_candidates) + list(named_roster_candidates):
+        uid = getattr(item, "user_id", None)
+        if uid is None or int(uid) == typed_uid:
+            continue
+        if int(uid) in seen_conflict:
+            continue
+        seen_conflict.add(int(uid))
+        conflicting.append(item)
+    if conflicting:
+        return replace(
+            parsed, target_ref="", target_user_id=None,
+            target_username=str(typed_candidate.username or handles[0]),
+            target_mention="", target_resolution="ambiguous",
+            target_candidates=())
+    return replace(
+        parsed, target_ref="", target_user_id=typed_uid,
+        target_username=str(typed_candidate.username or handles[0]),
+        target_mention="", target_resolution="resolved",
+        target_candidates=())
+
+
 async def _materialize_target(parsed: ParsedIntent, *, roster,
                               lookup_member=None, chat_id: int | None = None,
                               db=None, bot=None,
@@ -1433,6 +1634,13 @@ async def _materialize_target(parsed: ParsedIntent, *, roster,
     live_ref = (ref_candidate is not None and ref_candidate.user_id is not None
                 and not ref_candidate.is_bot
                 and ref_candidate.membership_status not in ("left", "kicked"))
+    handled_typed = await _apply_typed_handle_constraint(
+        parsed, roster=roster, chat_id=chat_id, db=db, bot=bot,
+        mtproto=mtproto, text=text, allow_banned=allow_banned,
+        allow_absent=allow_absent, ref_candidate=ref_candidate,
+        username=username, mention=mention, ref=ref)
+    if handled_typed is not None:
+        return handled_typed
     if username and roster is not None:
         username_matches = roster.find_username(username)
         if len(username_matches) > 1:

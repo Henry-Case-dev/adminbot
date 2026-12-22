@@ -321,6 +321,10 @@ _PANEL_ANCHOR_KEY = "_panel_anchor_provenance"
 #: idle cleanup, or explicit close).  /shop must offer resume from this state
 #: even if a stale message id was not cleared for some reason.
 _WINDOW_LOST_KEY = "_window_lost"
+#: The session's old public window was closed by the startup/migration pass.
+#: Its legacy token callbacks must stay stale even when no delivery row for
+#: that public message ever existed.
+_WINDOW_REVOKED_KEY = "_window_revoked"
 #: Reserved keys for the durable low-volume window sweep (R-312-03).  A failed
 #: Telegram attempt keeps ``session_message_id``; the row is skipped until the
 #: delay elapsed (``_sweep_not_before``) and a crashed attempt is retried after
@@ -354,6 +358,8 @@ class PanelSession:
     panel_anchor_provenance: str = ""
     #: The visual checkout window is gone (edit+resend failed / idle cleanup).
     window_lost: bool = False
+    #: The old public window was explicitly revoked by migration/startup.
+    window_revoked: bool = False
     description: str = ""
     image_file_id: str | None = None
     order_id: str | None = None
@@ -538,6 +544,10 @@ def _session_reply_blob(session: PanelSession) -> dict:
         data[_WINDOW_LOST_KEY] = True
     else:
         data.pop(_WINDOW_LOST_KEY, None)
+    if getattr(session, "window_revoked", False):
+        data[_WINDOW_REVOKED_KEY] = True
+    else:
+        data.pop(_WINDOW_REVOKED_KEY, None)
     if session.sweep_not_before is not None:
         data[_SWEEP_NOT_BEFORE_KEY] = _epoch(session.sweep_not_before)
     else:
@@ -1281,7 +1291,8 @@ class SessionStore:
 
     def clear_session_window(self, token: str,
                              message_id: int | None = None, *,
-                             clear_panel_anchor: bool = False) -> None:
+                             clear_panel_anchor: bool = False,
+                             revoked: bool = False) -> None:
         """Detach a deleted/deactivated checkout message; keep the draft.
 
         With ``message_id`` the detach happens only while that exact message is
@@ -1304,6 +1315,8 @@ class SessionStore:
                 session.panel_message_from_bot = False
                 session.panel_anchor_provenance = ""
             session.window_lost = True
+            if revoked:
+                session.window_revoked = True
             session.revision = int(session.revision or 0) + 1
 
     def claim_draft_window(self, token: str, message_id: int,
@@ -2001,6 +2014,36 @@ class SessionStore:
                 return None
             return matches[0] if len(matches) == 1 else None
 
+    def event_deliveries(self, *, delivery_chat_id: int,
+                         telegram_message_id: int | None = None,
+                         ephemeral_message_id: int | None = None,
+                         recipient_user_id: int | None = None
+                         ) -> tuple[WindowDelivery, ...]:
+        """All historical bindings for one Telegram message surface."""
+        with self._lock:
+            matches: list[WindowDelivery] = []
+            for row in self._deliveries.values():
+                if int(row.delivery_chat_id) != int(delivery_chat_id):
+                    continue
+                if recipient_user_id is not None and int(
+                        row.recipient_user_id) != int(recipient_user_id):
+                    continue
+                if row.transport == "ephemeral":
+                    if (ephemeral_message_id is None
+                            or not row.ephemeral_message_id
+                            or int(row.ephemeral_message_id) != int(
+                                ephemeral_message_id)):
+                        continue
+                else:
+                    if (telegram_message_id is None
+                            or not row.telegram_message_id
+                            or int(row.telegram_message_id) != int(
+                                telegram_message_id)):
+                        continue
+                matches.append(WindowDelivery(**row.__dict__))
+            matches.sort(key=lambda item: int(item.id or 0), reverse=True)
+            return tuple(matches)
+
     def revoke_deliveries(self, logical_window: str, *,
                           keep_generation: int | None = None,
                           now: datetime | None = None) -> tuple[WindowDelivery, ...]:
@@ -2177,6 +2220,7 @@ class SQLitePanelDraftStore(SessionStore):
         media_refs = None
         panel_from_bot = False
         window_lost = False
+        window_revoked = False
         sweep_not_before = None
         sweep_lease_until = None
         tier_id = None
@@ -2213,6 +2257,8 @@ class SQLitePanelDraftStore(SessionStore):
             if anchor_provenance not in ("bot", "user"):
                 anchor_provenance = ""
             window_lost = bool(reply_target.pop(_WINDOW_LOST_KEY, False))
+            window_revoked = bool(
+                reply_target.pop(_WINDOW_REVOKED_KEY, False))
             sweep_not_before = _moment(
                 reply_target.pop(_SWEEP_NOT_BEFORE_KEY, None))
             sweep_lease_until = _moment(
@@ -2258,6 +2304,7 @@ class SQLitePanelDraftStore(SessionStore):
             panel_message_from_bot=panel_from_bot,
             panel_anchor_provenance=anchor_provenance,
             window_lost=window_lost,
+            window_revoked=window_revoked,
             session_message_id=(int(row["session_message_id"])
                                 if row["session_message_id"] is not None
                                 else None),
@@ -2940,7 +2987,8 @@ class SQLitePanelDraftStore(SessionStore):
 
     def clear_session_window(self, token: str,
                              message_id: int | None = None, *,
-                             clear_panel_anchor: bool = False) -> None:
+                             clear_panel_anchor: bool = False,
+                             revoked: bool = False) -> None:
         with self.atomic():
             session = self._fetch(str(token))
             if session is None:
@@ -2955,6 +3003,8 @@ class SQLitePanelDraftStore(SessionStore):
                 session.panel_message_from_bot = False
                 session.panel_anchor_provenance = ""
             session.window_lost = True
+            if revoked:
+                session.window_revoked = True
             if clear_panel_anchor:
                 self._conn.execute(
                     f"UPDATE {SHOP_PANEL_DRAFTS_TABLE} "

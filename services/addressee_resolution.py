@@ -767,6 +767,12 @@ async def build_roster(*, chat_id: int, db=None, bot=None, reply=None,
                                         and known_count < telegram_count):
                                     identity_complete = False
                                     identity_reason = "sync_count_mismatch"
+                else:
+                    # No authoritative sync-state reader is available: a full
+                    # list alone is not proof that the participant roster is
+                    # complete (owner §2.4 / B2).
+                    identity_complete = False
+                    identity_reason = "sync_state_method_missing"
         else:
             identity_complete = False
             identity_reason = "directory_missing"
