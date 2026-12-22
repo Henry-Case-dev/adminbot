@@ -6,7 +6,9 @@
     "status_inversion_nopunct_rejected": true,
     "status_echo_preserves_exact": true,
     "quote_signature_ascii_guillemet_equal": true,
-    "quote_signature_ascii_single_equal": true
+    "quote_signature_ascii_single_equal": true,
+    "mixed_url_boundary_accepted": true,
+    "allow_commentary_status_liar_rejected": true
   },
   "core_flag": {
     "main_role_once": true,
@@ -55,16 +57,18 @@
   "behavioral_collection": {
     "parts": [
       "Первый чанк (edited)",
-      "Авторская реплика.",
+      "Авторская реплика.\n\nЯ пришла и статус мой вырос.\n\nОн ушёл, и цитата осталась в памяти.",
       "<h1>Rich</h1>"
     ],
     "edit_replaces": true,
     "rich_included": true,
     "quote_excluded": true,
-    "status_excluded": true,
+    "status_label_excluded": true,
     "sources_links_notice_excluded": true,
     "buttons_callback_excluded": true,
-    "authorial_preserved": true
+    "authorial_preserved": true,
+    "natural_authorial_preserved": true,
+    "all_status_constants_excluded": true
   },
   "behavioral_judge_input": {
     "routes": {

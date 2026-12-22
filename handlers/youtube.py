@@ -149,7 +149,7 @@ async def _reply(bot, chat_id: int, text: str,
             chat_id=chat_id, llm=llm, template=text,
             instruction=("Передай короткую реплику в действующей роли, "
                          "сохранив смысл, факты, размеры и причину сообщения."),
-            situation=str(text), allow_commentary=True)
+            situation=str(text))
     except Exception:
         pass
     return await _reply_raw(bot, chat_id, text, reply_to_message_id)

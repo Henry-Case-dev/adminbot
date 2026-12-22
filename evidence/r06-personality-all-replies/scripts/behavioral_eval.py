@@ -183,41 +183,52 @@ def _collect_raw_delivered_parts(world, before) -> list[str]:
 
 
 _QUOTE_PAIR_RE = re.compile(
-    r"«[^«»\n]+»|„[^„“\n]+“|“[^“”\n]+”|‘[^‘’\n]+’|\"[^\"\n]+\""
-    r"|(?<!\w)'[^'\n]+'(?!\w)")
+    r"«[^«»]+»|„[^„“]+“|“[^“”]+”|‘[^‘’]+’|\"[^\"]+\""
+    r"|(?<!\w)'[^']+'(?!\w)", re.DOTALL)
 _BLOCKQUOTE_RE = re.compile(r"<blockquote\b[^>]*>.*?</blockquote>",
                             re.IGNORECASE | re.DOTALL)
 _LINK_TAG_RE = re.compile(r"<a\b[^>]*>.*?</a>", re.IGNORECASE | re.DOTALL)
 _ANY_TAG_RE = re.compile(r"<[^>]+>")
 _URL_RE = re.compile(r"https?://[^\s<>\x22\x27]+")
-#: Structural component labels used by delivery envelopes to separate a
-#: quote/status/source/notice fragment from the bot's own authorial prose.
-_COMPONENT_LABELS = frozenset({
-    "цитата", "quote", "blockquote",
-    "статус", "status",
-    "источник", "источники", "source", "sources",
-    "примечание", "notice",
-})
+#: Structural envelope field line/component: one-word field name plus a
+#: machine-identifier value (contains underscore/digit), never ordinary
+#: free prose with spaces or sentence punctuation.
+_ENVELOPE_FIELD_RE = re.compile(
+    r"(^|[\n]|[.!?…])(\s*)([A-Za-zА-Яа-яЁё]+)(\s*:\s*|\s+)"
+    r"([A-Za-zА-Яа-яЁё0-9-]*_[A-Za-zА-Яа-яЁё0-9_-]*)"
+    r"(?=$|[\n.!?…])")
 
 
 def _deterministic_markers() -> tuple[set[str], set[str]]:
-    """Exact deterministic status/notice strings from product renderers."""
+    """Exact deterministic status/notice templates and structural prefixes
+    imported from their owning product renderers (identity, not word lists)."""
     exact: set[str] = set()
     prefixes: set[str] = set()
+
+    def _add(value) -> None:
+        text = str(value or "").strip()
+        if text:
+            exact.add(text)
+
     try:
         from services import factcheck_renderer as fr
-        for table in ("_VERDICT_HEADLINE", "_TECHNICAL_HEADLINE"):
+        for table in ("_VERDICT_HEADLINE", "_TECHNICAL_HEADLINE",
+                      "_TECHNICAL_NOTICE", "_EXECUTION_TECHNICAL_HEADLINE",
+                      "_INTERNAL_VERDICT_LABELS"):
             for value in (getattr(fr, table, {}) or {}).values():
-                if str(value or "").strip():
-                    exact.add(str(value).strip())
-        for table in ("_TECHNICAL_NOTICE",):
-            for value in (getattr(fr, table, {}) or {}).values():
-                if str(value or "").strip():
-                    exact.add(str(value).strip())
-        if getattr(fr, "_NO_LINKS_NOTICE", ""):
-            exact.add(str(fr._NO_LINKS_NOTICE).strip())
-        if getattr(fr, "SOURCES_HEADING", ""):
-            prefixes.add(str(fr.SOURCES_HEADING).strip().lower())
+                _add(value)
+        for name in ("_NO_LINKS_NOTICE", "_EXECUTION_TECHNICAL_FALLBACK",
+                     "_MEDIA_PART_NOTE"):
+            _add(getattr(fr, name, ""))
+        partial = str(getattr(fr, "_PARTIAL_NOTICE", "") or "").strip()
+        suffix_raw = str(getattr(fr, "_PARTIAL_NOTICE_SUFFIX", "") or "")
+        causes = [""] + [str(v).strip() for v in (
+            getattr(fr, "_PARTIAL_CAUSE_NOTICE", {}) or {}).values()]
+        for cause in causes:
+            _add(partial + (f" ({cause})" if cause else "") + suffix_raw)
+        heading = str(getattr(fr, "SOURCES_HEADING", "") or "").strip()
+        if heading:
+            prefixes.add(heading.lower())
     except Exception:
         pass
     try:
@@ -230,31 +241,76 @@ def _deterministic_markers() -> tuple[set[str], set[str]]:
     return exact, prefixes
 
 
-def _strip_labeled_components(block: str) -> str:
-    """Drop structural quote/status/source/notice components from prose."""
-    kept_lines: list[str] = []
-    for line in str(block or "").splitlines():
-        segments = re.split(r"\s+и\s+", line)
-        kept_segments: list[str] = []
-        for seg in segments:
-            low = seg.strip().lstrip("-•*0123456789.) ").lower()
-            head = re.match(r"([a-zа-яё]+)", low)
-            if head and head.group(1) in _COMPONENT_LABELS:
-                continue
-            if seg.strip():
-                kept_segments.append(seg.strip())
-        if kept_segments:
-            kept_lines.append(" и ".join(kept_segments))
-    return "\n".join(kept_lines)
+def _is_machine_token(value: str) -> bool:
+    token = str(value or "").strip()
+    if not token or re.search(r"[\s.,;:!?…]", token):
+        return False
+    # Structural envelope identifiers use an underscore, or mix letters and
+    # digits; plain prose words and simple sentence numbers do not qualify.
+    if "_" in token:
+        return True
+    return bool(re.search(r"[A-Za-zА-Яа-яЁё]", token)
+                and re.search(r"[0-9]", token))
+
+
+def _is_deterministic_status(visible: str, exact: set[str],
+                             prefixes: set[str]) -> bool:
+    text = " ".join(str(visible or "").split()).strip()
+    if not text:
+        return True
+    low = text.lower()
+    for prefix in prefixes:
+        if prefix and low.startswith(prefix):
+            return True
+    for marker in sorted(exact, key=len, reverse=True):
+        m = " ".join(marker.split()).strip()
+        if not m:
+            continue
+        ml = m.lower()
+        if low == ml:
+            return True
+        if low.startswith(ml):
+            rest = text[len(m):].strip().lstrip(".!?…:—–- ").strip()
+            if rest and _is_machine_token(rest):
+                return True
+    return False
+
+
+def _remove_quoted_fragments(text: str) -> str:
+    """Remove quoted material structurally, including multiline quotes."""
+    raw = str(text or "")
+    out: list[str] = []
+    pos = 0
+    for match in _QUOTE_PAIR_RE.finditer(raw):
+        out.append(raw[pos:match.start()])
+        end = match.end()
+        if end < len(raw) and raw[end] in ".!?…" and (
+                end + 1 >= len(raw) or raw[end + 1].isspace()
+                or raw[end + 1] == "<"):
+            end += 1
+        out.append(" ")
+        pos = end
+    out.append(raw[pos:])
+    return "".join(out)
+
+
+def _strip_envelope_fields(text: str) -> str:
+    raw = str(text or "")
+    while True:
+        new = _ENVELOPE_FIELD_RE.sub(lambda m: m.group(1), raw)
+        if new == raw:
+            return new
+        raw = new
 
 
 def _extract_authorial_parts(raw_parts: list[str]) -> list[str]:
     """Structurally separate authorial voice prose from delivered envelopes.
 
-    Excludes quoted fragments, deterministic status/verdict/notice lines,
-    renderer source/link blocks, HTML anchors/URLs and structural
-    quote/status/notice components.  Returns only the bot's own authorial
-    text, preserving delivered part order.
+    Deterministic status/verdict/notice/source templates are matched by
+    imported product identity; quoted material and blockquotes are removed
+    structurally (including multiline spans); links/URLs, buttons and
+    callback answers are excluded at the delivery/provenance boundary.
+    Ordinary prose is never filtered by words/labels.
     """
     import html as _html
     exact_markers, marker_prefixes = _deterministic_markers()
@@ -264,36 +320,34 @@ def _extract_authorial_parts(raw_parts: list[str]) -> list[str]:
         if not text.strip():
             continue
         # HTML quote blocks are quoted material, not authorial speech.
-        text = _BLOCKQUOTE_RE.sub("\n\n", text)
-        # Split into structural blocks (renderer joins blocks by blank lines).
+        text = _BLOCKQUOTE_RE.sub(" ", text)
         blocks = [b.strip() for b in re.split(r"\n\s*\n", text) if b.strip()]
         kept_blocks: list[str] = []
         for block in blocks:
-            visible = _html.unescape(_ANY_TAG_RE.sub(" ", block))
-            visible_plain = " ".join(visible.split()).strip()
+            visible_raw = _html.unescape(_ANY_TAG_RE.sub(" ", block))
+            visible_plain = " ".join(visible_raw.split()).strip()
             if not visible_plain:
                 continue
-            low = visible_plain.lower()
-            if any(low == m.lower() for m in exact_markers):
+            if _is_deterministic_status(visible_plain, exact_markers,
+                                        marker_prefixes):
                 continue
-            if any(low.startswith(p) for p in marker_prefixes if p):
-                continue
-            if low.startswith("источники:"):
-                continue
-            # Source rows/links are not authorial prose even without a heading.
-            if _LINK_TAG_RE.search(block) and not _LINK_TAG_RE.sub("", block).strip(" \n\t•-0123456789."):
-                continue
-            cleaned = _strip_labeled_components(block)
-            cleaned = _LINK_TAG_RE.sub(" ", cleaned)
+            if _LINK_TAG_RE.search(block):
+                remainder = _ANY_TAG_RE.sub(
+                    " ", _LINK_TAG_RE.sub(" ", block)).strip(
+                    " \n\t•-0123456789.)")
+                if not remainder:
+                    continue
+            cleaned = _LINK_TAG_RE.sub(" ", block)
             cleaned = _URL_RE.sub(" ", cleaned)
-            cleaned = _QUOTE_PAIR_RE.sub(" ", cleaned)
+            cleaned = _remove_quoted_fragments(cleaned)
+            cleaned = _strip_envelope_fields(cleaned)
             cleaned = _html.unescape(cleaned)
             cleaned = re.sub(r"[ \t]+", " ", cleaned)
-            cleaned = re.sub(r"\s*\n\s*", "\n", cleaned).strip()
+            cleaned = re.sub(r" *\n *", "\n", cleaned)
+            cleaned = re.sub(r"\s+([.,;:!?…])", r"\1", cleaned)
+            cleaned = cleaned.strip()
             if not cleaned:
                 continue
-            # A residual paragraph made only of punctuation/labels is not
-            # authorial speech.
             visible_check = _ANY_TAG_RE.sub(" ", cleaned)
             if not re.search(r"[A-Za-zА-Яа-яЁё]", visible_check):
                 continue
@@ -835,6 +889,9 @@ async def main() -> int:
             "long_answer_threshold_in_overall_passed": True,
             "collects_all_delivered_parts_including_edits": True,
             "excludes_quotes_statuses_sources_links_buttons_and_callbacks": True,
+            "status_notice_filtering_by_product_template_identity": True,
+            "quote_blockquote_link_filtering_structural": True,
+            "preserves_ordinary_authorial_prose": True,
             "judge_input_only_authorial_speech": True,
             "independent_pair_review": True,
             "judge_model": ("separate configured judge when provided; "
@@ -864,9 +921,11 @@ async def main() -> int:
         "- Threshold: at least 5 of 6 blinded role identifications correct "
         "per control ID.",
         "- Collects delivered parts of one reply in order (including edits/rich "
-        "representation) and structurally excludes quoted fragments, "
-        "deterministic status/notice and source/link text, buttons and "
-        "callback answers from judge input (authorial speech only).",
+        "representation) and structurally excludes quotes/blockquotes, "
+        "deterministic status/verdict/technical/partial/notice templates by "
+        "exact product template identity, source/link blocks, envelope fields, "
+        "buttons and callback answers; ordinary authorial prose is preserved "
+        "verbatim for judge input.",
         "- Long answers expose start/middle/end and a separate judgement with "
         "the first sentence omitted; the 5-of-6 long threshold is part of "
         "overall `passed`; empty continuation/missing evaluation/duplicate "

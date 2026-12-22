@@ -6416,7 +6416,7 @@ def build_tool_executor(tool_router, bot, *, sender=None, db=None, llm=None,
                     spoken_texts: list[str] = []
                     for part in texts:
                         template = _pc.ProtectedText(
-                            part, protected=(part,))
+                            part, protected=(part,), authorial=True)
                         spoken = await _pc.authorial_template(
                             chat_id=int(ctx.chat_id), llm=llm,
                             template=template,

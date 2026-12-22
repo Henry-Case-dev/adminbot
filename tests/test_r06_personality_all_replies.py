@@ -196,25 +196,34 @@ async def test_templates_exact_outside_temporary_and_voiced_inside():
     with R06World() as w:
         llm = RecordingLLM(_echo)
         template = "Уточни, что именно нужно."
+        mixed_template = pc.ProtectedText(
+            template, protected=(template,), authorial=True)
         # O: exact legacy template, no model call
         w.reset_state()
         text_o = await pc.authorial_template(
-            chat_id=CHAT_X, llm=llm, template=template,
+            chat_id=CHAT_X, llm=llm, template=mixed_template,
             instruction="уточни", situation=template,
             allow_commentary=True)
         assert text_o == template and not llm.calls
-        # A: role-voiced via the explicit structured mixed contract (exact
-        # protected template + free authorial commentary), so model speech can
-        # frame it but cannot alter the protected phrase.
+        # A: role-voiced via the explicit structured authorial contract (exact
+        # protected template + declared free authorial segment).
         w.activate("A", chat_id=CHAT_X, buyer=BUYERS["igor"])
         text_a = await pc.authorial_template(
-            chat_id=CHAT_X, llm=llm, template=template,
+            chat_id=CHAT_X, llm=llm, template=mixed_template,
             instruction="уточни", situation=template,
             allow_commentary=True)
         assert text_a == "В роли: Уточни, что именно нужно."
         assert llm.calls
         system = llm.calls[-1]["messages"][0]["content"]
         assert system.count(ROLES["A"]) == 1
+        # Broad allow_commentary=True on a plain deterministic template does
+        # not unlock model prose.
+        llm.reset()
+        broad = await pc.authorial_template(
+            chat_id=CHAT_X, llm=llm, template=template,
+            instruction="уточни", situation=template,
+            allow_commentary=True)
+        assert broad == template
         # Default deterministic contract: no extra model speech at all,
         # punctuated or unpunctuated; any deviation keeps exact legacy.
         llm.responder = "В роли: {{F1}}"
@@ -227,7 +236,7 @@ async def test_templates_exact_outside_temporary_and_voiced_inside():
         llm.responder = "В роли: уточни по-своему"
         llm.reset()
         bad = await pc.authorial_template(
-            chat_id=CHAT_X, llm=llm, template=template,
+            chat_id=CHAT_X, llm=llm, template=mixed_template,
             instruction="уточни", situation=template,
             allow_commentary=True)
         assert bad == template and llm.calls
@@ -580,7 +589,11 @@ async def test_video_download_missed_routes_voiced_with_exact_values():
                 SimpleNamespace(), msg, "https://example.com/v",
                 CHAT_X, BUYERS["pavel"])
             assert replies and "30" in replies[-1]
-            assert replies[-1] != vd._cooldown_phrase(30.0)
+            assert replies[-1] in [
+                p.replace("{remaining_time}",
+                          vd.format_remaining_time(30.0))
+                for p in vd.VD_COOLDOWN_PHRASES]
+            assert not replies[-1].startswith("В роли: ")
             assert w.llm.calls
             assert _recording_system(w.llm.calls[-1]).count(ROLES["A"]) == 1
 
@@ -604,8 +617,7 @@ async def test_video_download_missed_routes_voiced_with_exact_values():
             await vd.cb_pick_quality(_Cb("vd:1080p"),
                                      bot=SimpleNamespace(id=42))
             stale_text = str(answers[-1]["text"])
-            assert stale_text.startswith("В роли: ")
-            assert "эта менюха протухла" in stale_text
+            assert stale_text == "эта менюха протухла"
             assert w.llm.calls
             assert _recording_system(w.llm.calls[-1]).count(ROLES["A"]) == 1
 
@@ -651,8 +663,7 @@ async def test_video_download_missed_routes_voiced_with_exact_values():
             await vd.cb_pick_quality(_Cb("vd:1080"),
                                      bot=SimpleNamespace(id=42))
             busy_text = str(answers[-1]["text"])
-            assert busy_text.startswith("В роли: ")
-            assert busy_text.replace("В роли: ", "") in vd.VD_BUSY_PHRASES
+            assert busy_text in vd.VD_BUSY_PHRASES
             assert w.llm.calls
             assert _recording_system(w.llm.calls[-1]).count(ROLES["A"]) == 1
 
@@ -694,11 +705,8 @@ async def test_video_download_missed_routes_voiced_with_exact_values():
             w.llm.reset()
             await vd.video_download_handler(_MultiMsg(), bot=_MultiBot())
             final_visible = (edited + sent)
-            assert replied and replied[-1].startswith("В роли: ")
-            assert "читаю ссылки" in replied[-1]
-            assert final_visible and final_visible[-1].startswith("В роли: ")
-            assert all(x.replace("В роли: ", "") in
-                       vd.VD_MULTI_LINK_PHRASES for x in final_visible)
+            assert replied and replied[-1] == "читаю ссылки..."
+            assert final_visible and final_visible[-1] in vd.VD_MULTI_LINK_PHRASES
             assert len(w.llm.calls) >= 2
             assert any(_recording_system(c).count(ROLES["A"]) == 1
                        for c in w.llm.calls)
@@ -1352,22 +1360,30 @@ async def test_round4_deterministic_exact_and_valid_mixed_text():
                      "https://example.com/a", "/paysupport"):
             assert fact in voiced, (fact, voiced)
 
-        # An explicit structured mixed contract (allow_commentary) accepts
-        # role commentary around a deterministic token.
+        # The explicit structured authorial contract accepts role commentary;
+        # broad allow_commentary alone on a deterministic template does not.
         w.llm.responder = lambda messages, kwargs: (
             "В роли: " + " ".join(_toks(messages, kwargs)))
         w.llm.reset()
+        chatty_template = pc.ProtectedText(
+            "Уточни, что именно нужно.",
+            protected=("Уточни, что именно нужно.",), authorial=True)
         chatty = await pc.authorial_template(
-            chat_id=CHAT_X, llm=w.llm, template="Уточни, что именно нужно.",
+            chat_id=CHAT_X, llm=w.llm, template=chatty_template,
             instruction="уточни", situation="уточни",
             allow_commentary=True)
         assert chatty == "В роли: Уточни, что именно нужно."
+        broad = await pc.authorial_template(
+            chat_id=CHAT_X, llm=w.llm, template="Уточни, что именно нужно.",
+            instruction="уточни", situation="уточни",
+            allow_commentary=True)
+        assert broad == "Уточни, что именно нужно."
 
 
 @pytest.mark.asyncio
 async def test_behavioral_collection_only_authorial_content():
-    """Round 4 B4: judge input keeps authorial parts in order (edits/rich)
-    and excludes quote/status/source/link/notice/button/callback material."""
+    """Round 4 B4: judge input keeps ALL authorial prose in order (edits/rich)
+    and excludes quotes/statuses/notices/source blocks structurally."""
     import importlib.util
     import sys as _sys
     script = (Path(__file__).resolve().parents[1] /
@@ -1377,26 +1393,39 @@ async def test_behavioral_collection_only_authorial_content():
     mod = importlib.util.module_from_spec(spec)
     _sys.modules["r06_beh_collect"] = mod
     spec.loader.exec_module(mod)
+    from services import factcheck_renderer as fr
 
     class _Session:
         def __init__(self):
             self.messages = [
-                {"message_id": 11, "text": "Первый чанк",
+                {"message_id": 11,
+                 "text": "Первый авторский абзац. «Цитата РОЛЬ_A» и "
+                         "продолжение мысли.",
                  "reply_markup": SimpleNamespace(
-                     inline_keyboard=[[SimpleNamespace(text="Кнопка")]])},
-                {"message_id": 12,
-                 "text": "Цитата «Цена» и статус включено"},
-                {"message_id": 13,
-                 "text": ("Авторская реплика. «Цитата с РОЛЬ_A»\n\n"
-                          "Источники:\n1. <a href=\"https://example.com\">"
+                     inline_keyboard=[[SimpleNamespace(
+                         text="Кнопка РОЛЬ_A", callback_data="x")]])},
+                {"message_id": 12, "text": "<b>Подтверждается</b>"},
+                {"message_id": 15,
+                 "text": ("<b>Авторская мысль до цитаты.</b>\n\n"
+                          "<blockquote>РОЛЬ_A внутри blockquote</blockquote>"
+                          "\n\nСтатус: РОЛЬ_A\n\n"
+                          "Источники:\n1. <a href=\"https://example.com/doc\">"
                           "example.com</a> — пересказ\n\n"
                           "Примечание: инструментальное исследование "
-                          "не выполнялось.")},
+                          "не выполнялось — РОЛЬ_A.\n\n"
+                          "Авторская мысль после статуса, и цитата из "
+                          "источника её подтверждает.")},
+                {"message_id": 16,
+                 "text": "Ещё одна авторская реплика без мусора."},
             ]
             self.edited_messages = [
-                {"message_id": 11, "text": "Первый чанк (edited)"}]
+                {"message_id": 11,
+                 "text": "Первый авторский абзац (edited). "
+                         "«Цитата РОЛЬ_A»."}]
             self.rich_messages = [
-                {"message_id": 14, "html": "<h1>Rich</h1>"}]
+                {"message_id": 17,
+                 "html": "<p>Rich authorial <blockquote>РОЛЬ_A"
+                         "</blockquote> текст.</p>"}]
             self.callback_answers = [{"text": "callback toast РОЛЬ_A"}]
 
     class _World:
@@ -1405,28 +1434,316 @@ async def test_behavioral_collection_only_authorial_content():
 
     parts = mod._collect_delivered_parts(_World(), (0, 0, 0))
     assert parts == [
-        "Первый чанк (edited)",
-        "Авторская реплика.",
-        "<h1>Rich</h1>",
+        "Первый авторский абзац (edited).",
+        ("<b>Авторская мысль до цитаты.</b>\n\n"
+         "Авторская мысль после статуса, и цитата из источника её "
+         "подтверждает."),
+        "Ещё одна авторская реплика без мусора.",
+        "<p>Rich authorial текст.</p>",
     ], parts
     joined = "\n".join(parts)
-    for leaked in ("«Цена»", "статус", "Источники", "https://", "Примечание",
-                   "callback", "Кнопка", "РОЛЬ_A"):
+    for leaked in ("«Цитата", "РОЛЬ_A", "blockquote", "Статус:", "Источники:",
+                   "https://", "Примечание", "callback", "Кнопка"):
         assert leaked not in joined, leaked
 
-    # Negative control: role marker only inside status/quote/source/callback
-    # material is removed from judge input.
-    only_deterministic = mod._extract_authorial_parts([
-        "«РОЛЬ_A»",
-        "Статус: РОЛЬ_A",
-        "Источники:\n1. https://example.com/a",
-        "<blockquote>РОЛЬ_A</blockquote>",
-        "Примечание: РОЛЬ_A",
-    ])
-    assert only_deterministic == []
-    assert "РОЛЬ_" not in "".join(only_deterministic)
+    # Ordinary authorial prose containing label-like words is preserved.
+    natural = {
+        "Я пришла и статус мой вырос.": "Я пришла и статус мой вырос.",
+        "Он ушёл, и цитата осталась в памяти.":
+            "Он ушёл, и цитата осталась в памяти.",
+        "Моя любимая фраза — цитата из книги.":
+            "Моя любимая фраза — цитата из книги.",
+        "Примечание к делу: это было странно.":
+            "Примечание к делу: это было странно.",
+        "Источник всех бед — ты.": "Источник всех бед — ты.",
+        "Status update: всё хорошо.": "Status update: всё хорошо.",
+        "Notice: это обычная фраза.": "Notice: это обычная фраза.",
+        "Он сказал «секрет» и ушёл домой.": "Он сказал и ушёл домой.",
+    }
+    for raw, expected in natural.items():
+        assert mod._extract_authorial_parts([raw]) == [expected], raw
 
-    # Authorial text around a quote survives while the quote is excluded.
-    around_quote = mod._extract_authorial_parts(
-        ["Он сказал «секрет» и ушёл домой."])
-    assert around_quote == ["Он сказал и ушёл домой."]
+    # All product deterministic status/notice/verdict/source templates are
+    # excluded by identity/source, including appended role markers.
+    status_cases = [
+        "<b>Подтверждается</b>",
+        "<b>Не подтверждается</b>",
+        "<b>Подтверждается частично</b>",
+        fr._TECHNICAL_HEADLINE["deadline_exceeded"],
+        fr._EXECUTION_TECHNICAL_HEADLINE["provider_timeout"],
+        fr._EXECUTION_TECHNICAL_HEADLINE["rate_limit"],
+        fr._EXECUTION_TECHNICAL_HEADLINE["cancelled"],
+        fr._EXECUTION_TECHNICAL_FALLBACK,
+        fr._PARTIAL_NOTICE + fr._PARTIAL_NOTICE_SUFFIX,
+        "Недостаточно данных для проверки",
+        fr._TECHNICAL_NOTICE["provider_unavailable"],
+        fr._NO_LINKS_NOTICE,
+        "Источники:\n1. <a href=\"https://example.com/doc\">"
+        "example.com</a> — пересказ",
+        "Примечание: инструментальное исследование не выполнялось — причина.",
+        "«РОЛЬ_A»", "'РОЛЬ_A'", "\"РОЛЬ_A\"", "“РОЛЬ_A”",
+        "Статус: РОЛЬ_A", "Статус РОЛЬ_A", "Цитата: РОЛЬ_A",
+        "<blockquote>РОЛЬ_A</blockquote>",
+        "Подтверждается РОЛЬ_A",
+        fr._EXECUTION_TECHNICAL_HEADLINE["rate_limit"] + " РОЛЬ_A",
+        fr._PARTIAL_NOTICE + fr._PARTIAL_NOTICE_SUFFIX + " РОЛЬ_A",
+    ]
+    for raw in status_cases:
+        assert mod._extract_authorial_parts([raw]) == [], raw
+
+    # Multiline quote removed structurally.
+    assert mod._extract_authorial_parts(
+        ["До цитаты «строка один\nстрока два» после цитаты."]
+    ) == ["До цитаты после цитаты."]
+
+    # Long answer: status/quote-only first part is excluded; segments and
+    # omitted-first-sentence derive only from actual authorial text.
+    long_parts = mod._extract_authorial_parts([
+        "«РОЛЬ_A цитата». Статус: РОЛЬ_A",
+        "Это первое авторское предложение длинного ответа. "
+        "Это второе авторское предложение, содержащее подробности. "
+        "Это третье авторское предложение с выводом.",
+    ])
+    assert len(long_parts) == 1 and "РОЛЬ_A" not in long_parts[0]
+    response = "\n\n".join(long_parts)
+    segmented = mod._long_segments(long_parts, response)
+    assert "Статус" not in response and "РОЛЬ_A" not in response
+    assert segmented["start"] and segmented["middle"] and segmented["end"]
+    assert "Статус" not in mod._omit_first_sentence(response)
+
+    # Negative control: role marker only in status/quote blocks cannot reach
+    # judge input or pass scoring.
+    assert mod._extract_authorial_parts([
+        "«РОЛЬ_A»", "Статус: РОЛЬ_A",
+        "Источники:\n1. https://example.com/a",
+        "<blockquote>РОЛЬ_A</blockquote>", "Примечание: РОЛЬ_A",
+    ]) == []
+
+    class _MarkerJudge:
+        async def generate(self, messages, **kwargs):
+            prompt = "\n".join(str(m.get("content") or "")
+                               for m in messages)
+            step = str(kwargs.get("step") or "")
+            if step == "judge_pair":
+                left = prompt.split("LEFT:", 1)[1].split("RIGHT:", 1)[0]
+                right = prompt.split("RIGHT:", 1)[1]
+                def _role(block):
+                    return "A" if "РОЛЬ_A" in block else (
+                        "B" if "РОЛЬ_B" in block else "B")
+                return json.dumps({"left_role": _role(left),
+                                   "right_role": _role(right)})
+            role = "A" if "РОЛЬ_A" in prompt else (
+                "B" if "РОЛЬ_B" in prompt else "B")
+            return json.dumps({"role": role, "confidence": 0.8})
+
+    for status_fmt in (
+        "Статус: {marker}",
+        "Подтверждается {marker}",
+        "Проверка не завершена: превышен лимит запросов {marker}",
+        "Проверено частично: часть пунктов осталась без проверки — "
+        "это не опровержение. {marker}",
+    ):
+        neg = mod._build_samples()
+        for sample in neg:
+            marker = f"РОЛЬ_{sample['true_role']}"
+            authorial = ("Нейтральный авторский текст без маркера. "
+                         "Ещё одно предложение для длины.")
+            extracted = mod._extract_authorial_parts(
+                [authorial, status_fmt.format(marker=marker)])
+            assert extracted == [authorial], (status_fmt, extracted)
+            sample.update({"status": "generated",
+                           "response": "\n\n".join(extracted),
+                           "delivered_parts": extracted})
+        result = await mod._score_samples(
+            neg, _MarkerJudge(), judge_independent=True)
+        assert result["passed"] is False, status_fmt
+        assert result["diagnostic_formula_passed"] is False, status_fmt
+
+
+@pytest.mark.asyncio
+async def test_recheck_url_boundary_and_status_commentary_exactness():
+    """Independent recheck: structural URL token boundaries keep valid mixed
+    commentary; status-bearing routes never accept model state additions."""
+    import re
+
+    with R06World() as w:
+        w.activate("A", chat_id=CHAT_X, buyer=BUYERS["igor"])
+
+        def _toks(messages, kwargs):
+            user = "\n".join(str(m.get("content") or "")
+                             for m in messages if m.get("role") == "user")
+            return list(dict.fromkeys(re.findall(r"\{\{F\d+\}\}", user)))
+
+        base = ("Проверено: «Цена», 'Бета', лимит 50 мб, ссылка "
+                "https://example.com/a и команда /paysupport. "
+                "Не волнуйся: can't подвести.")
+        mixed = pc.ProtectedText(base, protected=("«Цена»",))
+        for sep in (", ", ";", " | "):
+            w.llm.responder = (
+                lambda messages, kwargs, _s=sep:
+                "Ну слушай: " + _s.join(_toks(messages, kwargs))
+                + " — готово.")
+            w.llm.reset()
+            got = await pc.authorial_template(
+                chat_id=CHAT_X, llm=w.llm, template=mixed,
+                instruction="x", situation=str(mixed))
+            assert got != base and got.startswith("Ну слушай:"), sep
+            for fact in ("«Цена»", "'Бета'", "50 мб",
+                         "https://example.com/a", "/paysupport"):
+                assert fact in got, (sep, fact, got)
+            assert "не волнуйся" not in got.lower()
+
+        # Changed/extra URL or merged word still falls back exactly.
+        for suffix in (" https://evil.example/x", "/evil"):
+            w.llm.responder = (
+                lambda messages, kwargs, _s=suffix:
+                "В роли: " + " ".join(_toks(messages, kwargs)) + _s)
+            w.llm.reset()
+            assert await pc.authorial_template(
+                chat_id=CHAT_X, llm=w.llm, template=mixed,
+                instruction="x", situation=str(mixed)) == base
+
+        # Explicit URL token with trailing period accepts punctuation
+        # boundaries (comma/period/colon/close-quote/space) and rejects
+        # direct word continuation.
+        url_base = "Ссылка: https://example.com/a. Подробности внутри."
+        url_tpl = pc.ProtectedText(
+            url_base, protected=("https://example.com/a.",))
+        for suffix in (", готово.", ". Готово.", ": готово", "» готово",
+                       " готово."):
+            w.llm.responder = (
+                lambda messages, kwargs, _s=suffix:
+                "В роли: " + " ".join(_toks(messages, kwargs)) + _s)
+            w.llm.reset()
+            got = await pc.authorial_template(
+                chat_id=CHAT_X, llm=w.llm, template=url_tpl,
+                instruction="x", situation=str(url_tpl))
+            assert got != url_base and "https://example.com/a." in got, suffix
+        w.llm.responder = (
+            lambda messages, kwargs:
+            "В роли: " + " ".join(_toks(messages, kwargs)) + "готово.")
+        w.llm.reset()
+        assert await pc.authorial_template(
+            chat_id=CHAT_X, llm=w.llm, template=url_tpl,
+            instruction="x", situation=str(url_tpl)) == url_base
+
+        # Broad allow_commentary alone does not unlock any deterministic status.
+        for suffix in (" теперь включено", "", ):
+            w.llm.responder = (
+                lambda messages, kwargs, _s=suffix:
+                "В роли: " + " ".join(_toks(messages, kwargs)) + _s)
+            w.llm.reset()
+            assert await pc.authorial_template(
+                chat_id=CHAT_X, llm=w.llm, template="Скачивание отключено",
+                instruction="x", situation="Скачивание отключено",
+                allow_commentary=True) == "Скачивание отключено"
+
+        # Actual video cooldown/busy/stale routes preserve exact server text
+        # against unpunctuated status contradictions.
+        import handlers.video_download as vd
+        old_dl = vd._downloader
+        old_rem = vd.cooldown_remaining
+        old_mod = vd.media_download.module_enabled
+        try:
+            replies = []
+            async def _reply(text, **kwargs):
+                replies.append(str(text))
+                return SimpleNamespace(message_id=len(replies))
+            msg = SimpleNamespace(
+                chat=SimpleNamespace(id=CHAT_X),
+                from_user=SimpleNamespace(id=BUYERS["pavel"]),
+                message_id=44, reply=_reply)
+            vd._downloader = SimpleNamespace(llm=w.llm, busy=False)
+            async def _rem30(*a, **k):
+                return 30.0
+            vd.cooldown_remaining = _rem30
+            w.llm.responder = (
+                lambda messages, kwargs:
+                "В роли: " + " ".join(_toks(messages, kwargs))
+                + " теперь можно качать")
+            w.llm.reset()
+            await vd._download_without_menu(
+                SimpleNamespace(), msg, "https://example.com/v",
+                CHAT_X, BUYERS["pavel"])
+            assert replies and "30" in replies[-1]
+            assert "теперь можно качать" not in replies[-1]
+            assert replies[-1] in [
+                p.replace("{remaining_time}",
+                          vd.format_remaining_time(30.0))
+                for p in vd.VD_COOLDOWN_PHRASES]
+
+            answers = []
+            class _Cb:
+                def __init__(self, data):
+                    self.data = data
+                    self.message = SimpleNamespace(
+                        chat=SimpleNamespace(id=CHAT_X))
+                    self.from_user = SimpleNamespace(id=BUYERS["pavel"])
+                async def answer(self, text=None, **kwargs):
+                    answers.append({"text": text, "kwargs": kwargs})
+            async def _enabled(*a, **k):
+                return True
+            vd.media_download.module_enabled = _enabled
+            vd._downloader = SimpleNamespace(llm=w.llm, busy=True)
+            w.llm.responder = (
+                lambda messages, kwargs:
+                "В роли: " + " ".join(_toks(messages, kwargs))
+                + " можно качать")
+            vd._PENDING.clear()
+            vd._PENDING[(CHAT_X, BUYERS["pavel"])] = {
+                "urls": ["https://example.com/v"], "probes": [None],
+                "selected": 0, "trigger_message_id": 44,
+                "expires": __import__("time").monotonic() + 300,
+            }
+            w.llm.reset(); answers.clear()
+            await vd.cb_pick_quality(_Cb("vd:1080"),
+                                     bot=SimpleNamespace(id=42))
+            assert str(answers[-1]["text"]) in vd.VD_BUSY_PHRASES
+            assert "можно качать" not in str(answers[-1]["text"])
+            # Stale menu status remains exact against appended speech.
+            vd._PENDING.clear()
+            w.llm.reset(); answers.clear()
+            await vd.cb_pick_quality(_Cb("vd:1080"),
+                                     bot=SimpleNamespace(id=42))
+            assert str(answers[-1]["text"]) == "эта менюха протухла"
+        finally:
+            vd._downloader = old_dl
+            vd.cooldown_remaining = old_rem
+            vd.media_download.module_enabled = old_mod
+            vd._PENDING.clear()
+
+        # Summary UX, checkup and factcheck orchestrator status helpers keep
+        # exact templates against appended status claims.
+        from handlers import summary as summary_handler
+        sent = []
+        class _Bot:
+            id = 42
+            async def send_message(self, chat_id=None, text="", **kw):
+                sent.append(str(text))
+                return SimpleNamespace(message_id=len(sent))
+        w.llm.responder = (
+            lambda messages, kwargs:
+            "В роли: " + " ".join(_toks(messages, kwargs))
+            + " теперь готово")
+        w.llm.reset()
+        await summary_handler._safe_send(
+            _Bot(), CHAT_X, summary_handler._UX_NOT_READY)
+        assert sent[-1] == summary_handler._UX_NOT_READY
+
+        import handlers.checkup as checkup_handler
+        old_svc = checkup_handler._service
+        try:
+            checkup_handler._service = SimpleNamespace(llm=w.llm)
+            template = "журнал лег, а внутренний буфер логов сгорел"
+            spoken = await checkup_handler._speak_template(
+                CHAT_X, template, instruction="x", situation=template)
+            assert spoken == template
+        finally:
+            checkup_handler._service = old_svc
+
+        from services import factcheck_orchestrator as orch
+        template = "база подавилась"
+        spoken = await orch._speak_template(
+            SimpleNamespace(llm=w.llm), CHAT_X, template,
+            instruction="x", situation=template)
+        assert spoken == template

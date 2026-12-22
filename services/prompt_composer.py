@@ -1318,17 +1318,28 @@ class ProtectedText(str):
     not a post-generation string repair: the composer renders each protected
     span as a structured token, the model must keep every token exactly once
     in order, and the code renders the token to the original span.
+
+    ``authorial=True`` is the explicit structured contract for a template
+    that has a genuine separate free authorial segment in addition to its
+    deterministic token (used by due-time reminder commentary).  Plain
+    deterministic templates never get free model prose through a boolean
+    flag alone.
     """
 
     protected: tuple[str, ...]
+    authorial: bool
 
-    def __new__(cls, value: str, *, protected: Iterable[str] = ()):
+    def __new__(cls, value: str, *, protected: Iterable[str] = (),
+                authorial: bool = False):
         obj = super().__new__(cls, str(value))
         obj.protected = tuple(str(item) for item in protected if str(item))
+        obj.authorial = bool(authorial)
         return obj
 
 
 _FACT_URL_RE = re.compile(r"https?://[^\s)\]>]+")
+_URL_TRAILING_PUNCT = frozenset(".,;:!?…»”’\"'")
+_URL_BOUNDARY_PUNCT = frozenset(".,;:!?…)]}>»”’\"'–—-")
 _FACT_CMD_RE = re.compile(r"(?<![\w/])/[A-Za-z][A-Za-z0-9_]*")
 _FACT_NUM_RE = re.compile(
     r"(?<![\w])[+-]?\d+(?:[.,]\d+)?"
@@ -1341,8 +1352,8 @@ _FACT_NUM_RE = re.compile(
 # protected value (any number/url in it is not double-counted). An ASCII
 # apostrophe inside a word (can't) is not an opening/closing quote.
 _FACT_QUOTE_RE = re.compile(
-    r"«[^«»\n]+»|„[^„“\n]+“|“[^“”\n]+”|‘[^‘’\n]+’|\"[^\"\n]+\""
-    r"|(?<!\w)'[^'\n]+'(?!\w)")
+    r"«[^«»]+»|„[^„“]+“|“[^“”]+”|‘[^‘’]+’|\"[^\"]+\""
+    r"|(?<!\w)'[^']+'(?!\w)")
 _QUOTE_CHARS = frozenset("«»„“”‘’\"'")
 
 
@@ -1367,6 +1378,19 @@ def _merge_spans(spans: Sequence[tuple[int, int]]) -> list[tuple[int, int]]:
     return merged
 
 
+def _iter_url_spans(base: str) -> list[tuple[int, int, str]]:
+    """Structural URL spans: delimiter punctuation is not part of the URL
+    token unless it is required inside the URL (scheme/path/query)."""
+    out: list[tuple[int, int, str]] = []
+    for match in _FACT_URL_RE.finditer(base):
+        start, end = match.start(), match.end()
+        while end > start and base[end - 1] in _URL_TRAILING_PUNCT:
+            end -= 1
+        if end > start and "://" in base[start:end]:
+            out.append((start, end, base[start:end]))
+    return out
+
+
 def _fact_spans(text: str, *, explicit: Iterable[str] = ()
                 ) -> tuple[list[tuple[int, int]], list[str]]:
     """Locate deterministic spans structurally (explicit + formal lexical
@@ -1386,8 +1410,9 @@ def _fact_spans(text: str, *, explicit: Iterable[str] = ()
                 break
             spans.append((idx, idx + len(needle)))
             start = idx + len(needle)
-    for pattern in (_FACT_URL_RE, _FACT_CMD_RE, _FACT_QUOTE_RE,
-                    _FACT_NUM_RE):
+    for start, end, _value in _iter_url_spans(base):
+        spans.append((start, end))
+    for pattern in (_FACT_CMD_RE, _FACT_QUOTE_RE, _FACT_NUM_RE):
         for m in pattern.finditer(base):
             spans.append((m.start(), m.end()))
     merged = _merge_spans(spans)
@@ -1418,7 +1443,9 @@ def _tokenized_template(text: str, values: Sequence[str]) -> str:
 def _fact_signature(text: str) -> list[str]:
     base = str(text or "")
     spans: list[tuple[int, int, str]] = []
-    for pattern in (_FACT_URL_RE, _FACT_CMD_RE, _FACT_NUM_RE):
+    for start, end, value in _iter_url_spans(base):
+        spans.append((start, end, value.strip().lower()))
+    for pattern in (_FACT_CMD_RE, _FACT_NUM_RE):
         for m in pattern.finditer(base):
             spans.append((m.start(), m.end(),
                           m.group(0).strip().lower()))
@@ -1461,6 +1488,46 @@ def _fully_covered(base: str, spans: Sequence[tuple[int, int]]) -> bool:
                for idx, ch in enumerate(base))
 
 
+def _token_boundary_ok(value: str, before: str, after: str) -> bool:
+    """A rendered token preserves its lexical identity only at a structural
+    boundary; punctuation/whitespace delimiters are allowed, direct word or
+    URL/command continuation is not."""
+    raw = str(value or "")
+    if re.match(r"(?i)^https?://", raw):
+        kind = "url"
+    elif _FACT_CMD_RE.fullmatch(raw):
+        kind = "cmd"
+    elif _FACT_NUM_RE.fullmatch(raw):
+        kind = "num"
+    elif raw and (raw[0] in "«„“”‘’\"'"
+                  and raw[-1] in "»„“”‘’\"'"):
+        kind = "quote"
+    else:
+        kind = "word"
+    if before:
+        if kind == "quote":
+            pass
+        elif kind in ("url", "cmd"):
+            if before.isalnum() or before in "_/":
+                return False
+        elif kind == "num":
+            if before.isalnum() or before in "_+-":
+                return False
+        elif before.isalnum() or before == "_":
+            return False
+    if not after or after.isspace():
+        return True
+    if kind == "quote":
+        return True
+    if kind == "url":
+        return after in _URL_BOUNDARY_PUNCT
+    if kind == "cmd":
+        return not (after.isalnum() or after in "_/")
+    if kind == "num":
+        return not (after.isalnum() or after in "_%")
+    return not (after.isalnum() or after == "_")
+
+
 def _validate_protected_output(generated: Any, base: str,
                                tokens: Sequence[str], *,
                                full_covered: bool = False,
@@ -1471,6 +1538,7 @@ def _validate_protected_output(generated: Any, base: str,
     out = str(generated).strip()
     if not out:
         return None
+    positions: list[tuple[int, int]] = []
     pos = 0
     for idx, _value in enumerate(tokens, 1):
         token = "{{F%d}}" % idx
@@ -1479,6 +1547,7 @@ def _validate_protected_output(generated: Any, base: str,
             return None
         if first < pos:
             return None
+        positions.append((first, first + len(token)))
         pos = first + len(token)
     if full_covered and not allow_commentary:
         # A fully deterministic template is one exact server record.  Even an
@@ -1488,45 +1557,71 @@ def _validate_protected_output(generated: Any, base: str,
         outside = re.sub(r"\{\{F\d+\}\}", "", out)
         if outside.strip():
             return None
+        return str(base).strip() or None
+    # Split model output into structured token / outside-commentary segments.
+    segments: list[str] = []
+    cursor = 0
+    for start, end in positions:
+        segments.append(out[cursor:start])
+        cursor = end
+    segments.append(out[cursor:])
+    def _commentary_segment(index: int, seg: str) -> str:
+        value = str(seg or "")
+        if index > 0:
+            while value and value[0] in _QUOTE_CHARS:
+                value = value[1:]
+        if index < len(tokens):
+            while value and value[-1] in _QUOTE_CHARS:
+                value = value[:-1]
+        return value
+
+    checked_segments: list[str] = []
+    for idx, seg in enumerate(segments):
+        checked = _commentary_segment(idx, seg)
+        checked_segments.append(checked)
+        if not checked.strip():
+            continue
+        if _stray_quote_mark(checked) or _fact_signature(checked):
+            return None
+    # Validate token boundaries against adjacent rendered characters (not
+    # placeholder braces), including adjacent tokens without a separator.
+    def _prev_char(index: int, seg_before: str) -> str:
+        if seg_before:
+            return seg_before[-1]
+        if index == 0:
+            return ""
+        return str(tokens[index - 1] or "")[-1:]
+
+    def _next_char(index: int, seg_after: str) -> str:
+        if seg_after:
+            return seg_after[0]
+        if index + 1 >= len(tokens):
+            return ""
+        return str(tokens[index + 1] or "")[:1]
+
+    for idx, value in enumerate(tokens):
+        before = _prev_char(idx, segments[idx])
+        after = _next_char(idx, segments[idx + 1])
+        if not _token_boundary_ok(str(value or ""), before, after):
+            return None
+    # Protected token values must not be duplicated/reintroduced in free
+    # commentary (case/final punctuation normalized).
+    def _norm(v: str) -> str:
+        return " ".join(str(v or "").strip().lower().split()).strip(" .!?…")
+
+    normalized_tokens = [_norm(v) for v in tokens]
+    for seg in checked_segments:
+        if not seg.strip():
+            continue
+        seg_low = " ".join(str(seg).lower().split())
+        for norm in normalized_tokens:
+            if norm and len(norm) >= 2 and norm in seg_low:
+                return None
     rendered = out
     for idx, value in enumerate(tokens, 1):
         rendered = rendered.replace("{{F%d}}" % idx, value)
     if "{{F" in rendered:
         return None
-    if _stray_quote_mark(rendered):
-        return None
-    from collections import Counter
-    allowed = Counter(_fact_signature(base))
-    found = Counter(_fact_signature(rendered))
-    for token_value, count in found.items():
-        if count > allowed.get(token_value, 0):
-            return None
-    # Protected token values themselves (including non-lexical status/title
-    # spans) must not be duplicated or reintroduced in altered case/final
-    # punctuation outside their structured token occurrence.
-    def _norm(v: str) -> str:
-        return " ".join(str(v or "").strip().lower().split()).strip(" .!?…")
-
-    base_text = str(base or "")
-    rendered_text = rendered
-    for value in tokens:
-        needle = str(value or "")
-        if not needle:
-            continue
-        base_count = base_text.lower().count(needle.lower())
-        rendered_count = rendered_text.lower().count(needle.lower())
-        if rendered_count > max(1, base_count):
-            # Allow normalized case/final-period variants only up to the
-            # exact number of protected occurrences in the base template.
-            norm = _norm(needle)
-            if norm:
-                base_norm = base_text.lower().count(norm)
-                rendered_norm = rendered_text.lower().count(norm)
-                if rendered_norm > max(1, base_norm):
-                    return None
-            return None
-    if full_covered and not allow_commentary:
-        return str(base).strip() or None
     return rendered.strip() or None
 
 
@@ -1597,17 +1692,21 @@ async def authorial_template(*, chat_id: int | None, llm: Any = None,
     if deterministic or not base:
         return base
     explicit = list(protected or ())
+    structured_authorial = bool(getattr(template, "authorial", False))
     if isinstance(template, ProtectedText):
         explicit = list(template.protected) + explicit
     if explicit or freeform:
         spans, tokens = _fact_spans(base, explicit=explicit)
     else:
         # No caller-declared protection and no free-speech opt-in: the whole
-        # template is deterministic status/UI text. Protect it as one exact
-        # token so role voicing can add speech without altering/inverting it.
+        # template is deterministic status/UI text and one exact token.
         spans, tokens = ([(0, len(base))], [base]) if base.strip() else ([], [])
     tokenized = _tokenized_spans(base, spans) if tokens else base
     full_covered = _fully_covered(base, spans) if spans else False
+    # Broad allow_commentary=True alone never unlocks a deterministic status
+    # template.  Commentary requires the explicit structured authorial
+    # contract (ProtectedText(..., authorial=True)) or freeform mode.
+    permit_commentary = bool(freeform or (allow_commentary and structured_authorial))
     prompt_instruction = str(instruction or "")
     if tokens:
         prompt_instruction = (
@@ -1641,7 +1740,7 @@ async def authorial_template(*, chat_id: int | None, llm: Any = None,
     try:
         rendered = _validate_protected_output(
             generated, base, tokens, full_covered=full_covered,
-            allow_commentary=allow_commentary)
+            allow_commentary=permit_commentary)
     except Exception:          # pragma: no cover — deterministic fallback
         rendered = None
     if rendered is None:

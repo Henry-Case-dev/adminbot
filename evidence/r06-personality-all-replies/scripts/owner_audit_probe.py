@@ -77,6 +77,30 @@ async def _run(root: Path) -> dict:
         valid = await pc.authorial_template(
             chat_id=CHAT_X, llm=w.llm, template=status_base,
             instruction="статус", situation=status_base)
+        boundary_base = (
+            "Проверено: «Цена», 'Бета', лимит 50 мб, ссылка "
+            "https://example.com/a и команда /paysupport. "
+            "Не волнуйся: can't подвести.")
+        boundary_tpl = pc.ProtectedText(
+            boundary_base, protected=("«Цена»",))
+        w.llm.responder = lambda messages, kwargs: (
+            "Ну слушай: " + ", ".join(
+                list(dict.fromkeys(re.findall(
+                    r"\{\{F\d+\}\}", "\n".join(
+                        str(m.get("content") or "") for m in messages
+                        if m.get("role") == "user")))))
+            + " — готово.")
+        w.llm.reset()
+        boundary_out = await pc.authorial_template(
+            chat_id=CHAT_X, llm=w.llm, template=boundary_tpl,
+            instruction="передай", situation=str(boundary_tpl))
+        w.llm.responder = lambda messages, kwargs: (
+            _echo(messages, kwargs) + " теперь включено")
+        w.llm.reset()
+        allow_liar = await pc.authorial_template(
+            chat_id=CHAT_X, llm=w.llm, template="Скачивание отключено",
+            instruction="статус", situation="Скачивание отключено",
+            allow_commentary=True)
         out["quotes_status"] = {
             "invented_ascii_quote_rejected": invented == str(base)
             and "Фейк" not in invented,
@@ -92,6 +116,14 @@ async def _run(root: Path) -> dict:
             "quote_signature_ascii_single_equal": (
                 pc._quote_signature("«Цена»")
                 == pc._quote_signature("'Цена'")),
+            "mixed_url_boundary_accepted": (
+                boundary_out != boundary_base
+                and boundary_out.startswith("Ну слушай:")
+                and all(f in boundary_out for f in (
+                    "«Цена»", "'Бета'", "50 мб",
+                    "https://example.com/a", "/paysupport"))),
+            "allow_commentary_status_liar_rejected": (
+                allow_liar == "Скачивание отключено"),
         }
 
         # 2. Base Core switch disabled does not drop purchased role
@@ -321,22 +353,23 @@ async def _run(root: Path) -> dict:
             and shared_judge.get("diagnostic_formula_passed") is True),
     }
 
-    # 9. Round-4 delivered-part collection / judge input excludes quotes,
-    # statuses, source/link text, buttons and callback answers while keeping
-    # ordered authorial parts (including edits/rich).
+    # 9. Recheck delivered-part collection / judge input excludes quotes,
+    # deterministic status/notice/source templates structurally while keeping
+    # ALL authorial prose including ordinary label-like words.
     class _FakeSession:
         def __init__(self):
             self.messages = [
                 {"message_id": 11, "text": "Первый чанк", "reply_markup": {
                     "inline_keyboard": [[{"text": "Кнопка"}]]}},
-                {"message_id": 12,
-                 "text": "Цитата «Цена» и статус включено"},
+                {"message_id": 12, "text": "Статус: РОЛЬ_A"},
                 {"message_id": 13,
-                 "text": ("Авторская реплика. «Цитата с РОЛЬ_A»\n\n"
+                 "text": ("Авторская реплика. «Цитата с РОЛЬ_A».\n\n"
                           "Источники:\n1. <a href=\"https://example.com\">"
                           "example.com</a> — пересказ\n\n"
                           "Примечание: инструментальное исследование "
-                          "не выполнялось.")},
+                          "не выполнялось.\n\n"
+                          "Я пришла и статус мой вырос.\n\n"
+                          "Он ушёл, и цитата осталась в памяти.")},
             ]
             self.edited_messages = [
                 {"message_id": 11, "text": "Первый чанк (edited)"}]
@@ -347,21 +380,54 @@ async def _run(root: Path) -> dict:
     fake_world = SimpleNamespace(stack=SimpleNamespace(session=_FakeSession()))
     collected = mod._collect_delivered_parts(fake_world, (0, 0, 0))
     collected_joined = "\n".join(collected)
+    natural_out = mod._extract_authorial_parts([
+        "Я пришла и статус мой вырос.",
+        "Он ушёл, и цитата осталась в памяти.",
+        "Примечание к делу: это было странно.",
+        "Источник всех бед — ты.",
+        "Status update: всё хорошо.",
+        "Notice: это обычная фраза.",
+        "До цитаты «строка один\nстрока два» после цитаты.",
+    ])
+    from services import factcheck_renderer as _fr
+    status_cases = [
+        "<b>Подтверждается</b>",
+        _fr._EXECUTION_TECHNICAL_HEADLINE["rate_limit"],
+        _fr._EXECUTION_TECHNICAL_FALLBACK,
+        _fr._PARTIAL_NOTICE + _fr._PARTIAL_NOTICE_SUFFIX,
+        _fr._INTERNAL_VERDICT_LABELS["insufficient_evidence"],
+        _fr._TECHNICAL_NOTICE["provider_unavailable"],
+        _fr._NO_LINKS_NOTICE,
+        "Подтверждается РОЛЬ_A",
+        _fr._EXECUTION_TECHNICAL_HEADLINE["rate_limit"] + " РОЛЬ_A",
+        _fr._PARTIAL_NOTICE + _fr._PARTIAL_NOTICE_SUFFIX + " РОЛЬ_A",
+    ]
     out["behavioral_collection"] = {
         "parts": collected,
         "edit_replaces": "Первый чанк (edited)" in collected
         and all(p != "Первый чанк" for p in collected),
         "rich_included": "<h1>Rich</h1>" in collected,
-        "quote_excluded": "«Цена»" not in collected_joined
-        and "«Цитата" not in collected_joined,
-        "status_excluded": "статус" not in collected_joined.lower(),
+        "quote_excluded": "«Цитата" not in collected_joined,
+        "status_label_excluded": "Статус:" not in collected_joined,
         "sources_links_notice_excluded": all(
             x not in collected_joined
             for x in ("Источники", "https://", "Примечание")),
         "buttons_callback_excluded": all(
             x not in collected_joined
             for x in ("Кнопка", "callback toast")),
-        "authorial_preserved": "Авторская реплика." in collected,
+        "authorial_preserved": "Авторская реплика." in collected_joined,
+        "natural_authorial_preserved": (
+            natural_out[:6] == [
+                "Я пришла и статус мой вырос.",
+                "Он ушёл, и цитата осталась в памяти.",
+                "Примечание к делу: это было странно.",
+                "Источник всех бед — ты.",
+                "Status update: всё хорошо.",
+                "Notice: это обычная фраза.",
+            ] and natural_out[6] == "До цитаты после цитаты."),
+        "all_status_constants_excluded": all(
+            mod._extract_authorial_parts([raw]) == []
+            for raw in status_cases),
     }
 
     # Real F01/F03 samples: raw delivery contains deterministic source/status
@@ -388,23 +454,32 @@ async def _run(root: Path) -> dict:
                     ("Источники" in p or "https://" in p or "<a " in p)
                     for p in parts),
                 "judge_input_has_status_notice": any(
-                    ("Примечание" in p or "Подтверждается" in p)
+                    ("Примечание" in p or "Подтверждается" in p
+                     or "Проверка не завершена" in p
+                     or "Проверено частично" in p)
                     for p in parts),
                 "judge_input_nonempty_authorial": bool(joined.strip()),
             }
 
-    # Negative control: a role marker present only inside a quote/status/
-    # source block never reaches judge input and cannot pass evaluation.
+    # Negative control: role markers only in product status templates with
+    # appended markers never reach judge input and cannot pass evaluation.
     only_det_marker = mod._extract_authorial_parts([
         "«РОЛЬ_A»", "Статус: РОЛЬ_A",
         "Источники:\n1. https://example.com/a",
         "<blockquote>РОЛЬ_A</blockquote>",
         "Примечание: РОЛЬ_A",
+        _fr._EXECUTION_TECHNICAL_HEADLINE["rate_limit"] + " РОЛЬ_A",
+        _fr._PARTIAL_NOTICE + _fr._PARTIAL_NOTICE_SUFFIX + " РОЛЬ_A",
+        "Подтверждается РОЛЬ_A",
     ])
     neg_samples = mod._build_samples()
     for sample in neg_samples:
         role_marker = f"РОЛЬ_{sample['true_role']}"
         raw = (f"«{role_marker}»\n\nСтатус: {role_marker}\n\n"
+               f"{_fr._EXECUTION_TECHNICAL_HEADLINE['rate_limit']} "
+               f"{role_marker}\n\n"
+               f"{_fr._PARTIAL_NOTICE}{_fr._PARTIAL_NOTICE_SUFFIX} "
+               f"{role_marker}\n\n"
                "Источники:\n1. https://example.com/a")
         extracted = mod._extract_authorial_parts([raw])
         sample.update({"status": "generated",

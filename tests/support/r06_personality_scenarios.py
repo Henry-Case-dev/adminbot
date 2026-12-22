@@ -3446,18 +3446,19 @@ async def _scenario_v06(w, v):
                                     for r_ in ACTIVE_ROLE_IDS),
                                 expected=True, actual=text[:100]))
         else:
-            # The route must use the real speech model in the active role and
-            # keep the deterministic pool phrase as a protected token.
+            # Status-bearing pool phrases are deterministic server records:
+            # the route calls the model in the active role, but only the exact
+            # deterministic pool phrase is delivered (no free status rewrite).
             user_text = "".join(
                 str(m.get("content") or "")
                 for m in (short_calls[-1]["messages"]
                           if short_calls else ())
                 if m.get("role") == "user")
-            checks.append(Check(f"{label}:temporary_role_voiced",
+            checks.append(Check(f"{label}:temporary_role_call_exact_record",
                                 bool(text) and len(short_calls) == 1
                                 and "{{F1}}" in user_text
-                                and text.startswith("В роли: "),
-                                expected="role call with protected token",
+                                and not text.startswith("В роли: "),
+                                expected="one role call, exact deterministic record",
                                 actual=(text[:100], len(short_calls),
                                         "{{F1}}" in user_text)))
             if short_calls:

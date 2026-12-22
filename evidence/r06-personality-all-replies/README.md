@@ -10,7 +10,46 @@ round-3 + owner audit §7 corrective commit `ff153d561`, docs checkpoint
 `026d1fd34`, and round-4 corrective candidate `f6d5d53ed` (this docs
 checkpoint records that SHA on the same branch).
 
-## Round-4 review corrective (this candidate)
+## Round-4 targeted recheck corrective (this candidate)
+
+The targeted recheck blockers are fixed structurally at the owning mechanism:
+
+- **URL/token boundaries.** URL spans now stop at prose delimiter punctuation
+  (comma/period/colon/close-quote/closing bracket/space) unless punctuation is
+  explicitly protected; valid mixed `ProtectedText` commentary after a URL or
+  command token (`{{URL}}, готово`, compact separators, boundary punctuation)
+  is preserved. Token validation scans only outside token segments (tokens are
+  never rescanned together with adjacent commentary punctuation); direct
+  word/URL/command continuation and changed/invented facts still fall back to
+  the exact base.
+- **No broad status commentary.** `allow_commentary=True` alone no longer
+  unlocks deterministic status templates. Video (cooldown/disabled/busy/
+  stale/multi-link/error), shop cancel/`/paysupport`, free-task cancel,
+  summary/checkup/factcheck/voice/search/web/youtube/direct status pools keep
+  the exact deterministic server template even under a liar/unpunctuated model;
+  the role model call may still occur, but its rewrite is rejected. Genuine
+  mixed behavior remains through explicit partial `ProtectedText` spans,
+  `freeform`, and the explicit `ProtectedText(..., authorial=True)` structured
+  contract used for due-time reminder commentary.
+- **B4 structural collection.** Removed generic `" и "` splitting and
+  label-word matching from `behavioral_eval.py`. Delivered judge input now
+  excludes quotes/blockquotes (including multiline), links/anchors/URLs,
+  buttons/callback answers, and deterministic status/verdict/technical/
+  partial/notice/source templates by imported product identity/constants
+  (`_VERDICT_HEADLINE`, `_TECHNICAL_HEADLINE`, `_TECHNICAL_NOTICE`,
+  `_NO_LINKS_NOTICE`, `_EXECUTION_TECHNICAL_HEADLINE`/fallback,
+  `_PARTIAL_NOTICE`/suffix/cause, `_INTERNAL_VERDICT_LABELS`,
+  `SOURCES_HEADING`, `RESEARCH_NOTE_PREFIX`) and structural envelope-field
+  grammar. Ordinary authorial sentences containing words like status/quote/
+  source/notice are preserved verbatim; edits/rich order is retained.
+  Negative controls where role markers exist only in status/quote/source
+  blocks cannot reach the judge or pass scoring; real F01/F03 and mixed
+  quote/status probes verify judge input contains only authorial content.
+- **Evidence honesty.** `owner-audit-probe.json`, `behavioral-eval-report.
+  {json,md}`, scenario matrix and invariance evidence are regenerated; the
+  behavioral harness remains honestly `blocked_no_product_llm`.
+
+## Round-4 review corrective (previous check)
 
 The remaining round-4 blockers are fixed without weakening earlier fixes:
 
@@ -18,10 +57,11 @@ The remaining round-4 blockers are fixed without weakening earlier fixes:
   no model prose at all around a fully protected deterministic template
   (whitespace only; prepended, appended, changed, unpunctuated, case/period
   variants all fall back to the exact server record). Structured mixed
-  contracts remain valid: explicit partial `ProtectedText` spans and the
-  explicit `allow_commentary=True` opt-in used by conversational phrase pools
-  and V04 due-time commentary preserve free authorial speech around exact
-  protected facts. ASCII single quotes `'...'` are matched/signatured too
+  contracts remain valid: explicit partial `ProtectedText` spans, `freeform`,
+  and the explicit `ProtectedText(..., authorial=True)` structured contract
+  preserve genuine free authorial segments around exact protected facts (broad
+  `allow_commentary` on deterministic status pools is not used). ASCII single
+  quotes `'...'` are matched/signatured too
   (apostrophes inside words are not quotes); invented/changed/reordered/
   duplicated protected tokens/URLs/commands/numbers and restored removed
   notes are rejected regardless punctuation/case/final period.
@@ -269,6 +309,15 @@ recorded.
   expose structural source/notice constants; `evidence/.../behavioral_eval.py`
   separates authorial judge input structurally and `owner_audit_probe.py`
   carries round-4 real-route/negative checks.
+- Round-4 targeted recheck corrections: `services/prompt_composer.py`
+  structural URL span trimming/token boundary validation/outside-segment fact
+  checks and explicit `ProtectedText(authorial=True)` contract (no broad
+  status commentary); removed broad allow_commentary opt-ins from status-route
+  helpers; `evidence/.../behavioral_eval.py` structural product-identity
+  status/notice filtering, multiline quote/blockquote removal, envelope-field
+  parsing and authorial preservation; `owner_audit_probe.py` recheck probes;
+  tests/scenarios updated for exact deterministic status pools; README/M1
+  claims aligned with actual code behavior.
 - Tests: `tests/test_r06_personality_all_replies.py`,
   `tests/support/r06_real_world.py` (real-route virtual world),
   `tests/support/r06_personality_sim.py`,
@@ -282,13 +331,14 @@ recorded.
 
 ## Verification
 
-- `tests/test_r06_personality_all_replies.py`: **24 passed** (all 231
+- `tests/test_r06_personality_all_replies.py`: **25 passed** (all 231
   real-route matrix runs + real shop purchase/payment/worker/cancel/idempotency
   + cache timeout/whole-read diagnostics + manifest-driven metadata reuse and
   missing-layer restore + authorial fallback + protected quote/status facts +
   video missed/disabled/callback status preservation + quote-style/status
   inversion tests + round-4 exact deterministic/mixed-valid/ASCII-single-quote
-  route regressions + behavioral authorial-collection/negative controls +
+  route regressions + recheck URL-boundary/status-route exactness + structural
+  behavioral authorial-collection/negative controls +
   pinned active both truths + compound finite expiry + short-reply
   failure/removed-note tests + P03 negative validator controls + behavioral
   formula negative controls + R1 factcheck reply target).
@@ -298,22 +348,25 @@ recorded.
   (ProtectedText unwrapping); `baseline_compare.py`: 7/7 baseline failures
   fixed, 0 candidate failures; `behavioral_eval.py`: honest
   `blocked_no_product_llm` with 72 blinded samples; `owner_audit_probe.py`:
-  all negative/contract probe booleans true, including round-4 ASCII single
-  quote rejection, unpunctuated status rejection, quote/status collection
-  exclusion, real F01/F03 judge-input authorial-only checks and negative
+  all negative/contract probe booleans true, including round-4/recheck ASCII
+  single quote rejection, unpunctuated status rejection, mixed URL boundary
+  acceptance, allow-commentary status liar rejection, structural quote/status/
+  source/notice collection exclusion with natural authorial preservation,
+  multiline quotes, real F01/F03 judge-input authorial-only checks and negative
   role-in-status/quote control (see
   `plans/features/r06-personality/evidence/owner-audit-probe.json`).
-- Focused affected regressions: **533 passed** in the main focused batch
-  (personality/shop/soul, free-task, shop cancel/owner-free/acceptance,
-  video download, voice transcription, checkup handlers/service, factcheck
-  orchestrator, summary L2) and **96 passed** in
-  `tests/test_shop_personality_task_effects.py`; known pre-existing unrelated
+- Focused affected regressions recheck: **471 passed** across video download,
+  mod ACL/video adapters, free-task cancellation, factcheck orchestrator/
+  renderer, search/SmartModule phrases, shop cancel, summary throttling,
+  checkup handlers and direct speech suites; known pre-existing unrelated
   failures observed on base-style fixtures (checkup contract fake LLM `role`
   kwarg, `test_summary_l2_writer` settings field count, and
   `test_p0_checkup_core_contract` migration fixture) are outside changed R06
-  contracts. Round-3 probes re-run: B1 invented quotes/status inversion all
-  rejected/fallback, B2 disabled liar callback delivers exact
-  `Скачивание отключено`, B3 real Dispatcher delivery deltas present.
+  contracts. Round-4-recheck independent probes reproduced: B1 URL boundary
+  punctuation commentary accepted, mixed invalid all fallback, allow-commentary
+  status liar rejected and video cooldown exact; B4 status/notice/verdict
+  constants all excluded, natural authorial prose preserved, multiline quote
+  removed, negative controls fail, real F01/F03 authorial-only judge input.
   `py_compile` changed modules; `git diff --check` clean; PERMsoc files diff
   to base empty.
 - Known pre-existing unrelated failures observed on base-style fixtures and not

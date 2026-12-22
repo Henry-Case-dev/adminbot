@@ -122,15 +122,13 @@ def setup_video_download(downloader: VideoDownloader, db=None) -> None:
 
 
 async def _speak_text(chat_id: int | None, template: str, *,
-                     instruction: str, situation: str = "",
-                     allow_commentary: bool = True) -> str:
+                     instruction: str, situation: str = "") -> str:
     try:
         from services import prompt_composer as _pc
         llm = getattr(_downloader, "llm", None) if _downloader is not None else None
         return await _pc.authorial_template(
             chat_id=int(chat_id), llm=llm, template=template,
-            instruction=instruction, situation=situation,
-            allow_commentary=allow_commentary)
+            instruction=instruction, situation=situation)
     except Exception:
         return template
 
@@ -609,11 +607,9 @@ async def _safe_probe(url: str) -> ProbeResult | None:
 
 
 async def _callback_text(chat_id: int, template: str, *,
-                         instruction: str,
-                         allow_commentary: bool = True) -> str:
+                         instruction: str) -> str:
     return await _speak_text(chat_id, template, instruction=instruction,
-                             situation=template,
-                             allow_commentary=allow_commentary)
+                             situation=template)
 
 
 @video_download_router.callback_query(F.data.startswith("vdv:"))
@@ -662,8 +658,7 @@ async def cb_pick_quality(callback: types.CallbackQuery, bot: Bot = None):
         await callback.answer(await _callback_text(
             chat_id, "Скачивание отключено",
             instruction=("Коротко сообщи в действующей роли, что "
-                         "скачивание отключено в этом чате."),
-            allow_commentary=False),
+                         "скачивание отключено в этом чате.")),
             show_alert=True)
         return
     # Лок занят → BUSY без ожидания (answer, не спамим чат — Section 70.8 #3).
@@ -794,8 +789,7 @@ async def cb_tool_quality(callback: types.CallbackQuery, bot: Bot = None):
         await callback.answer(await _callback_text(
             chat_id, "Скачивание отключено",
             instruction=("Коротко сообщи в действующей роли, что "
-                         "скачивание отключено в этом чате."),
-            allow_commentary=False),
+                         "скачивание отключено в этом чате.")),
             show_alert=True)
         return
     # Лок занят → BUSY без ожидания (как cb_pick_quality). Pending НЕ забираем:

@@ -678,8 +678,7 @@ async def _safe_send(bot: Bot | None, chat_id: int, text: str) -> None:
                 chat_id=chat_id, template=text,
                 instruction=("Передай короткую реплику о саммари в "
                              "действующей роли, сохранив смысл."),
-                situation=str(text), protected=protected,
-                allow_commentary=bool(not protected))
+                situation=str(text), protected=protected)
         except Exception:
             pass
         await bot.send_message(chat_id, text)

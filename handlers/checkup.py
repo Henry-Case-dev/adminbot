@@ -104,8 +104,7 @@ async def _speak_template(chat_id: int, template: str, *,
         llm = getattr(_service, "llm", None) if _service is not None else None
         return await _pc.authorial_template(
             chat_id=int(chat_id), llm=llm, template=template,
-            instruction=instruction, situation=situation,
-            allow_commentary=True)
+            instruction=instruction, situation=situation)
     except Exception:
         return template
 

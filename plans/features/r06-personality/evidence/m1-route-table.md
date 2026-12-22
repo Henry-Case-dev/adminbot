@@ -165,9 +165,11 @@ existing R04/R05/R05B/P0 regressions.
 - **Routes.** Shop stop/cancel replies (including `/paysupport`), summary/free
   task cancellation records, video disabled callback and other machine
   statuses keep the exact record; shop cancel also overrides partial caller
-  protection to protect the whole record. Conversational role-voiced phrase
-  pools (search/web/youtube/checkup/factcheck/direct refusal/video/voice) use
-  the explicit mixed opt-in so legitimate authorial speech remains.
+  protection to protect the whole record. Broad `allow_commentary` is not used
+  on status-bearing phrase pools (video cooldown/disabled/busy/stale, voice,
+  search/web/youtube/checkup/factcheck/direct/summary); genuine mixed
+  commentary uses explicit partial `ProtectedText` spans, `freeform`, or
+  `ProtectedText(authorial=True)` (due-time reminder commentary).
 - **Behavioral collection.** Delivered judge input is separated structurally:
   quote/blockquote, deterministic verdict/status/notice blocks, renderer
   source/link blocks, links/URLs, buttons and callback answers are excluded;
@@ -175,6 +177,26 @@ existing R04/R05/R05B/P0 regressions.
   start/middle/end/omitted-first-sentence use authorial text only. Probe
   covers quote/status mix, real F01/F03 and a negative role-only-in-status/
   quote control.
+
+## G. Round-4 targeted recheck notes
+
+- **URL/token boundaries.** URL spans trim terminal prose delimiter
+  punctuation structurally (unless explicitly protected); validation checks
+  facts/quotes only in outside token segments and validates rendered token
+  boundaries (comma/period/colon/close-quote/space allowed; direct word/URL/
+  command continuation and changed/invented facts rejected). Mixed boundary
+  commentary after URL/command tokens is valid and preserves exact tokens.
+- **Status exactness.** `allow_commentary=True` alone cannot unlock a
+  deterministic template. Status pools keep exact server templates even with
+  role model call; liar/unpunctuated/extra state claims fall back. Genuine
+  mixed/authorial contracts remain explicit.
+- **Behavioral collection.** Structural product-identity filtering of
+  verdict/technical/execution/partial/internal/notice/source templates and
+  structural quote (incl. multiline)/blockquote/link/URL/envelope-field
+  removal; no `" и "` splitting or word/label dictionaries. All ordinary
+  authorial prose including label-like words is preserved; edits/rich order
+  kept; negative role-in-status/quote controls fail; real F01/F03 authorial
+  only judge input verified.
 
 ## C. Owner-excluded PERMsoc plugin (out of R06 scope)
 
