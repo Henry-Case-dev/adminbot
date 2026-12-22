@@ -193,15 +193,19 @@ async def test_matrix3_falls_to_lfdr_and_names_it(tmp_path, cfg, mem):
         await db.close()
 
 
-# ── 4. Явно пустой резерв, локальный откат включён ─────────────────────────
+# ── 4. Явный OFF авторезерва: только основной, чужие пулы целы ─────────────
+# R05B §3.2/§4: прежний сценарий «сохранённый [] = только основной» перенесён
+# на явный `random.fallback_enabled=false`; пустой сохранённый список при
+# включённом резерве теперь означает автоматический порядок (Q1).
 @pytest.mark.asyncio
-async def test_matrix4_explicit_empty_reserve_uses_local_without_other_pools(
+async def test_matrix4_explicit_fallback_off_uses_local_without_other_pools(
         tmp_path, cfg, mem):
     db = await fresh_db(tmp_path / "m4.db")
     try:
         ibm_ready(cfg)
         anu_fp = anu_ready(cfg)
-        cfg[ORDER] = []
+        cfg[FB] = False
+        cfg[ORDER] = ["anu", "lfdr"]
         mem[mrs.SETTING_FALLBACK] = True
         await insert(db, mrs.PROVIDER_ID_ANU, [4, 5, 6], fp=anu_fp)
         await insert(db, mrs.PROVIDER_ID_LFDR, [7, 8, 9])
@@ -215,6 +219,10 @@ async def test_matrix4_explicit_empty_reserve_uses_local_without_other_pools(
         assert snap["selected_source"] == "quantum"
         assert snap["effective_source"] == "pseudorandom"
         assert snap["effective_order"] == [mrs.PROVIDER_ID_IBM]
+        assert snap["fallback_order_mode"] == "primary_only"
+        # Сохранённый ручной порядок не потерян при OFF.
+        assert snap["fallback_order_raw"] == ["anu", "lfdr"]
+        assert snap["fallback_order_state"] == "set"
         assert snap["provider_reserve"][mrs.PROVIDER_ID_ANU] == 3
         assert snap["provider_reserve"][mrs.PROVIDER_ID_LFDR] == 3
         assert snap["provider_reserve"][mrs.PROVIDER_ID_IBM] == 0
@@ -836,6 +844,423 @@ async def test_last_check_events_query_uses_component_index(tmp_path):
         events = await mrs.RandomStore(db).last_check_events()
         assert events["lfdr"]["healthy"] is True
         assert events["lfdr"]["latency_ms"] == 5
+    finally:
+        await db.close()
+
+
+# ── R05B Q1–Q9: новый fallback-контракт, IBM-диагностика, резервы ──────────
+@pytest.mark.asyncio
+async def test_q1_legacy_saved_empty_with_fallback_on_uses_anu_automatically(
+        tmp_path, cfg, mem):
+    db = await fresh_db(tmp_path / "q1.db")
+    try:
+        ibm_ready(cfg)
+        anu_fp = anu_ready(cfg)
+        cfg[ORDER] = []          # унаследованная старая пустая запись
+        cfg[mrs.SETTING_PROVIDER_FALLBACK_ENABLED] = True
+        await insert(db, mrs.PROVIDER_ID_ANU, [4, 5, 6], fp=anu_fp)
+        await insert(db, mrs.PROVIDER_ID_LFDR, [7, 8, 9])
+        svc = make_service(db, cfg)
+        draw = await svc.draw_index(2, chat_id=1, purpose="q1")
+        assert draw.source == "quantum"
+        assert draw.provider_id == mrs.PROVIDER_ID_ANU
+        assert draw.fallback_reason == "reserve_empty"
+        rows = await svc.recent_draws(limit=5)
+        assert rows and rows[-1]["source"] == "quantum"
+        assert rows[-1]["provider"] == "anu"
+        assert rows[-1]["fallback_reason"] == "reserve_empty"
+        snap = await svc.status_snapshot(1)
+        assert snap["fallback_order_mode"] == "automatic"
+        assert snap["fallback_order"] == ["anu", "lfdr"]
+        assert snap["effective_order"] == ["ibm_quantum", "anu", "lfdr"]
+        assert snap["provider_reserve"]["anu"] == 2
+        assert snap["provider_reserve"]["lfdr"] == 3, "LfDR не расходуется"
+        assert snap["reserve_total"] == 5
+        assert snap["reserve_reachable"] == 5
+        assert snap["forecast"]["order_mode"] == "automatic"
+        last_use = await svc.last_use()
+        assert last_use is None or last_use["provider_id"] == "anu"
+    finally:
+        await db.close()
+
+
+@pytest.mark.asyncio
+async def test_q2_absent_order_auto_uses_lfdr_when_ibm_and_anu_empty(
+        tmp_path, cfg, mem):
+    db = await fresh_db(tmp_path / "q2.db")
+    try:
+        ibm_ready(cfg)
+        cfg[mrs.SETTING_PRIMARY_PROVIDER] = "ibm_quantum"
+        # строки random.fallback_order нет (как после сброса к наследованию)
+        assert ORDER not in cfg
+        await insert(db, mrs.PROVIDER_ID_LFDR, [7, 8, 9])
+        svc = make_service(db, cfg)
+        snap = await svc.status_snapshot(1)
+        assert snap["fallback_order_mode"] == "automatic"
+        assert snap["effective_order"] == ["ibm_quantum", "anu", "lfdr"]
+        draw = await svc.draw_index(2, chat_id=1, purpose="q2")
+        assert draw.source == "quantum"
+        assert draw.provider_id == mrs.PROVIDER_ID_LFDR
+        rows = await svc.recent_draws(limit=5)
+        assert rows[-1]["provider"] == "lfdr"
+        assert rows[-1]["source"] == "quantum"
+    finally:
+        await db.close()
+
+
+@pytest.mark.asyncio
+async def test_q3_manual_order_respected_without_attracting_excluded(
+        tmp_path, cfg, mem):
+    db = await fresh_db(tmp_path / "q3.db")
+    try:
+        ibm_ready(cfg)
+        anu_fp = anu_ready(cfg)
+        cfg[ORDER] = ["lfdr", "anu"]
+        await insert(db, mrs.PROVIDER_ID_LFDR, [7, 8, 9])
+        await insert(db, mrs.PROVIDER_ID_ANU, [4, 5, 6], fp=anu_fp)
+        svc = make_service(db, cfg)
+        first = await svc.draw_index(2, chat_id=1, purpose="q3a")
+        assert first.provider_id == mrs.PROVIDER_ID_LFDR
+        assert (await svc.provider_reserve())["lfdr"] == 2
+        # Меняем ручной непустой порядок: остаётся только ANU; LfDR исключён.
+        cfg[ORDER] = ["anu"]
+        second = await svc.draw_index(2, chat_id=1, purpose="q3b")
+        assert second.provider_id == mrs.PROVIDER_ID_ANU
+        row = await db.db.execute(
+            "SELECT provider FROM mca_random_draws WHERE purpose='q3b'")
+        assert (await row.fetchone())["provider"] == "anu"
+        assert (await svc.provider_reserve())["lfdr"] == 2, (
+            "исключённый LfDR не привлечён и не израсходован")
+    finally:
+        await db.close()
+
+
+@pytest.mark.asyncio
+async def test_q4_explicit_off_primary_only_local_or_deferred_pools_intact(
+        tmp_path, cfg, mem):
+    db = await fresh_db(tmp_path / "q4.db")
+    try:
+        ibm_ready(cfg)
+        anu_fp = anu_ready(cfg)
+        cfg[mrs.SETTING_PROVIDER_FALLBACK_ENABLED] = False
+        cfg[ORDER] = []
+        await insert(db, mrs.PROVIDER_ID_ANU, [4, 5, 6], fp=anu_fp)
+        await insert(db, mrs.PROVIDER_ID_LFDR, [7, 8, 9])
+        mem[mrs.SETTING_FALLBACK] = True
+        svc = make_service(db, cfg)
+        draw = await svc.draw_index(2, chat_id=1, purpose="q4")
+        assert draw.source == "pseudorandom"
+        assert draw.provider == mrs.PROVIDER_PRNG
+        assert (await svc.provider_reserve()) == {
+            mrs.PROVIDER_ID_ANU: 3, mrs.PROVIDER_ID_LFDR: 3}
+        mem[mrs.SETTING_FALLBACK] = False
+        again = await svc.draw_index(2, chat_id=1, purpose="q4b")
+        assert again.deferred is True and again.index is None
+        assert again.reason in ("provider_unconfigured", "reserve_empty",
+                                "provider_unavailable")
+        assert (await svc.provider_reserve()) == {
+            mrs.PROVIDER_ID_ANU: 3, mrs.PROVIDER_ID_LFDR: 3}
+    finally:
+        await db.close()
+
+
+@pytest.mark.asyncio
+async def test_q5_all_empty_refill_fail_then_success_auto_quantum(
+        tmp_path, cfg, mem):
+    db = await fresh_db(tmp_path / "q5.db")
+    try:
+        cfg[mrs.SETTING_PRIMARY_PROVIDER] = "lfdr"
+        cfg[ORDER] = []
+        cfg[mrs.SETTING_BATCH_LENGTH] = 4
+        cfg[mrs.SETTING_PROVIDER_FALLBACK_ENABLED] = True
+        cfg[mrs.SETTING_KEY] = ""
+        mem[mrs.SETTING_FALLBACK] = True
+        lfdr_batch = json.dumps({
+            "length": 4, "qrn": "5e5e5e5e"})
+        calls = []
+        clock = FakeClock()
+        responses = [(500, {}, '{"error":"boom"}'), (200, {}, lfdr_batch)]
+        svc = make_service(db, cfg, clock=clock)
+        svc.set_lfdr_client(mrs.LfdrClient(
+            http_get=_lfdr_http(responses, calls), min_interval=0.0,
+            circuit_fails=10, circuit_cooldown=1.0, clock=clock))
+        failed = await svc.refill_if_needed(force=True)
+        assert failed["status"] == "failed"
+        before = await svc.draw_index(4, chat_id=1, purpose="q5a")
+        assert before.deferred is True or before.source == "pseudorandom"
+        clock.advance(10.0)
+        # Последующий успех без рестарта → автоматический квантовый расход.
+        ok = await svc.refill_if_needed(force=True)
+        assert ok["status"] == "completed", ok
+        assert ok["provider"] == "lfdr"
+        draw = await svc.draw_index(4, chat_id=1, purpose="q5b")
+        assert draw.source == "quantum"
+        assert draw.provider_id == mrs.PROVIDER_ID_LFDR
+        assert (await svc.provider_reserve())["lfdr"] == 3
+    finally:
+        await db.close()
+
+
+class _FakeIbmFull:
+    def __init__(self, *, check_result=None, fetch_error=None,
+                 check_delay=None, started=None, release=None):
+        self.calls = []
+        self.fetch_calls = []
+        self.result = check_result or {
+            "provider": "ibm_quantum", "healthy": True, "blocker": None,
+            "stage": None, "reason": "", "checked_at": int(time.time()),
+            "selected_backend": "ibm_hw", "plan": "Open", "usage": {},
+            "instance": "open-instance", "region": "us-east",
+        }
+        self.fetch_error = fetch_error
+        self.check_delay = check_delay
+        self.started = started
+        self.release = release
+
+    async def check_access(self, **kwargs):
+        self.calls.append(dict(kwargs))
+        if self.started is not None:
+            self.started.set()
+        if self.release is not None:
+            await self.release.wait()
+        if self.check_delay:
+            await asyncio.sleep(self.check_delay)
+        return dict(self.result)
+
+    async def fetch(self, **kwargs):
+        self.fetch_calls.append(dict(kwargs))
+        if self.fetch_error is not None:
+            raise self.fetch_error
+        batch = mrs.AnuBatch(
+            values=[11, 12, 13], data_type="uint16", length=3,
+            provider=mrs.PROVIDER_ID_IBM,
+            provenance={"job_id": "Q6-JOB", "backend": "ibm_hw",
+                        "usage_seconds": 0.5})
+        deposit = kwargs.get("deposit")
+        if deposit is not None:
+            batch.provenance["batch_id"] = await deposit(batch)
+        return batch
+
+    def status(self):
+        return {"fails": 0, "circuit_open_until": 0.0}
+
+    def available(self):
+        return True
+
+
+@pytest.mark.asyncio
+async def test_q6_ibm_access_clears_blocker_refill_then_draw_without_anu_spend(
+        tmp_path, cfg, mem):
+    db = await fresh_db(tmp_path / "q6.db")
+    try:
+        ibm_ready(cfg)
+        anu_fp = anu_ready(cfg)
+        cfg[ORDER] = ["anu", "lfdr"]
+        cfg[mrs.SETTING_IBM_MAX_JOBS_PER_DAY] = 10
+        await insert(db, mrs.PROVIDER_ID_ANU, [4, 5, 6], fp=anu_fp)
+        svc = make_service(db, cfg)
+        fake = _FakeIbmFull()
+        svc.set_ibm_client(fake)
+        svc._note_ibm_failure("permission_denied", stage="permission")
+        assert await svc._ibm_skip_reason() == "permission_denied"
+        before_batches = await (await db.db.execute(
+            "SELECT COUNT(*) FROM mca_random_batches")).fetchone()
+        # 1) Успешная проверка доступа (ключ тот же) снимает блокер,
+        # НЕ создаёт партию и НЕ списывает ANU.
+        checked = await svc.ibm_check_access()
+        assert checked["healthy"] is True
+        assert checked["persisted"] is True
+        assert checked["config_matches"] is True
+        assert checked["deposited"] is False
+        assert await svc._ibm_skip_reason() is None
+        assert svc._ibm_health["last_error"] is None
+        after_check = await (await db.db.execute(
+            "SELECT COUNT(*) FROM mca_random_batches")).fetchone()
+        assert after_check[0] == before_batches[0]
+        assert (await svc.provider_reserve())["anu"] == 3
+        # 2) Фактическое пополнение IBM (durable job/батч) — отдельный факт.
+        refilled = await svc.refill_if_needed(force=True)
+        assert refilled["status"] == "completed", refilled
+        assert refilled["provider"] == "ibm_quantum"
+        assert (await svc.provider_reserve())["anu"] == 3, "ANU не списан заранее"
+        assert (await svc.provider_reserve())["ibm_quantum"] == 3
+        # 3) Следующий расход снова идёт к основному IBM; ANU цел.
+        draw = await svc.draw_index(2, chat_id=1, purpose="q6")
+        assert draw.source == "quantum"
+        assert draw.provider_id == mrs.PROVIDER_ID_IBM
+        assert (await svc.provider_reserve())["anu"] == 3
+    finally:
+        await db.close()
+
+
+@pytest.mark.asyncio
+async def test_q7_stale_during_check_draft_and_corrupt_order_no_foreign_spend(
+        tmp_path, cfg, mem):
+    db = await fresh_db(tmp_path / "q7.db")
+    try:
+        ibm_ready(cfg)
+        anu_fp = anu_ready(cfg)
+        started = asyncio.Event()
+        release = asyncio.Event()
+        fake = _FakeIbmFull(started=started, release=release)
+        svc = make_service(db, cfg)
+        svc.set_ibm_client(fake)
+        task = asyncio.create_task(svc.ibm_check_access())
+        await asyncio.wait_for(started.wait(), timeout=1.0)
+        cfg[mrs.SETTING_IBM_KEY] = "new-ibm-key-0123456789abcdef"
+        release.set()
+        stale = await task
+        assert stale["stale"] is True
+        assert stale["persisted"] is False
+        assert stale["config_matches"] is False
+        assert svc._ibm_health["last_error"] is None
+        assert "ibm_quantum" not in svc._last_checks
+        # Черновой ответ не меняет сохранённый статус.
+        draft = await svc.ibm_check_access(draft_key="draft-key-other")
+        assert draft["persisted"] is False
+        assert svc._ibm_health["last_error"] is None
+        # Повреждённый JSON порядка не превращается в allow-all.
+        cfg[mrs.SETTING_IBM_KEY] = "ibm-test-key-0123456789abcdef"
+        cfg[ORDER] = "not-json"
+        cfg[mrs.SETTING_PROVIDER_FALLBACK_ENABLED] = True
+        await insert(db, mrs.PROVIDER_ID_ANU, [4, 5, 6], fp=anu_fp)
+        await insert(db, mrs.PROVIDER_ID_LFDR, [7, 8, 9])
+        mem[mrs.SETTING_FALLBACK] = True
+        svc2 = make_service(db, cfg)
+        snap = await svc2.status_snapshot(1)
+        assert snap["fallback_order_state"] == "requires_resolution"
+        assert snap["fallback_order_raw"] == "not-json"
+        assert snap["fallback_order_mode"] == "invalid_normalized"
+        assert snap["effective_order"] == ["ibm_quantum"]
+        draw = await svc2.draw_index(2, chat_id=1, purpose="q7")
+        assert draw.source in ("pseudorandom", "deferred")
+        assert (await svc2.provider_reserve()) == {
+            mrs.PROVIDER_ID_ANU: 3, mrs.PROVIDER_ID_LFDR: 3}
+        # Частично повреждённый список: защитная нормализация оставляет
+        # только валидный остаток, не подключая выбывший/лишний провайдер.
+        cfg[ORDER] = ["anu", "lizaonair", "anu"]
+        svc3 = make_service(db, cfg)
+        snap3 = await svc3.status_snapshot(1)
+        assert snap3["fallback_order_state"] == "requires_resolution"
+        assert snap3["effective_order"] == ["ibm_quantum", "anu"]
+        assert (await svc3.provider_reserve())["lfdr"] == 3
+    finally:
+        await db.close()
+
+
+@pytest.mark.asyncio
+async def test_q8_concurrent_last_primary_value_unique_and_refill_single_job(
+        tmp_path, cfg, mem):
+    db = await fresh_db(tmp_path / "q8.db")
+    try:
+        ibm_ready(cfg)
+        anu_fp = anu_ready(cfg)
+        cfg[ORDER] = ["anu"]
+        ibm_fp = mrs.key_fingerprint("|".join((
+            cfg[mrs.SETTING_IBM_KEY], cfg[mrs.SETTING_IBM_CRN],
+            mrs.IBM_INSTANCE_DEFAULT, mrs.IBM_REGION_DEFAULT,
+            mrs.IBM_CHANNEL)))
+        await insert(db, mrs.PROVIDER_ID_IBM, [7], fp=ibm_fp)
+        await insert(db, mrs.PROVIDER_ID_ANU, [1, 2, 3], fp=anu_fp)
+        svc = make_service(db, cfg)
+        a, b = await asyncio.gather(
+            svc.draw_index(2, chat_id=1, purpose="q8a"),
+            svc.draw_index(2, chat_id=1, purpose="q8b"))
+        assert sorted([a.provider_id, b.provider_id]) == ["anu", "ibm_quantum"]
+        assert a.source == b.source == "quantum"
+        rows = await svc.recent_draws(limit=10)
+        assert len(rows) == 2
+        assert len({r["draw_id"] for r in rows}) == 2
+        res = await svc.provider_reserve()
+        assert res.get("ibm_quantum", 0) == 0
+        assert res["anu"] == 2
+    finally:
+        await db.close()
+    # Повторное пополнение не создаёт дубликат задания (singleflight).
+    from services.task_supervisor import reset_task_supervisor
+    reset_task_supervisor()
+    db2 = await fresh_db(tmp_path / "q8refill.db")
+    try:
+        cfg2 = {}
+        vals = {mrs.SETTING_PRIMARY_PROVIDER: "lfdr",
+                mrs.SETTING_BATCH_LENGTH: 4}
+        orig_hot = mrs._hot_setting
+        mrs._hot_setting = lambda key, default: vals.get(key, default)
+        try:
+            started = asyncio.Event()
+            calls = []
+
+            async def slow_http(url, headers, params, timeout):
+                calls.append(1)
+                started.set()
+                await asyncio.sleep(0.05)
+                return mrs._HttpResponse(
+                    200, {},
+                    json.dumps({"length": 4, "qrn": "5e5e5e5e"}))
+
+            svc2 = mrs.RandomSourceService(db2, auto_refill=False)
+            svc2.set_lfdr_client(mrs.LfdrClient(
+                http_get=slow_http, min_interval=0.0))
+            first = asyncio.create_task(svc2.refill_if_needed(force=True))
+            await asyncio.wait_for(started.wait(), timeout=1.0)
+            second = await svc2.refill_if_needed(force=True)
+            await first
+            assert len(calls) == 1, "singleflight: один запрос на два вызова"
+            cur = await db2.db.execute(
+                "SELECT COUNT(*) FROM task_jobs WHERE kind = 'refill'")
+            assert int((await cur.fetchone())[0]) == 1
+            assert second["status"] in ("completed", "running", "deferred")
+        finally:
+            mrs._hot_setting = orig_hot
+    finally:
+        reset_task_supervisor()
+        await db2.close()
+
+
+@pytest.mark.asyncio
+async def test_q9_foreign_large_pool_does_not_suppress_refill_and_status_split(
+        tmp_path, cfg, mem):
+    db = await fresh_db(tmp_path / "q9.db")
+    try:
+        ibm_ready(cfg)
+        anu_fp = anu_ready(cfg)
+        cfg[mrs.SETTING_PRIMARY_PROVIDER] = "anu"
+        cfg[ORDER] = ["ibm_quantum"]
+        cfg[mrs.SETTING_PROVIDER_FALLBACK_ENABLED] = True
+        await insert(db, mrs.PROVIDER_ID_ANU, list(range(10)), fp=anu_fp)
+        await insert(db, mrs.PROVIDER_ID_LFDR, list(range(1500)))
+        svc = make_service(db, cfg, auto_refill=True)
+        snap = await svc.resolve_selection(1)
+        assert snap.effective_order == ("anu", "ibm_quantum")
+        assert snap.provider_reserve[mrs.PROVIDER_ID_ANU] == 10
+        assert snap.provider_reserve[mrs.PROVIDER_ID_LFDR] == 1500
+        assert snap.reserve_total == 1510
+        assert snap.reserve_reachable == 10
+        calls = []
+        svc._schedule_refill = lambda *a, **k: calls.append(a)
+        svc._maybe_schedule_refill(snap)
+        assert calls, "большой запас исключённого LfDR не подавляет refill ANU"
+        st = await svc.status_snapshot(1)
+        assert st["reserve_total"] == 1510
+        assert st["reserve_reachable"] == 10
+        assert st["reserve_remaining"] == 1510
+        assert st["provider_reserve"]["anu"] == 10
+        assert st["provider_reserve"]["lfdr"] == 1500
+        assert st["forecast"]["reserve_reachable"] == 10
+        # StatusService передаёт те же раздельные поля в /api/status.
+        from services.status_service import StatusService
+        orig = mrs.get_service
+        mrs.get_service = lambda db=None: svc
+        try:
+            block = await StatusService().random_source_snapshot(
+                chat_id=1, chat_scope_allowed=True)
+        finally:
+            mrs.get_service = orig
+        assert block["reserve_total"] == 1510
+        assert block["reserve_reachable"] == 10
+        assert block["fallback_order_mode"] == "manual"
+        assert block["provider_reserve"]["anu"] == 10
+        assert "ibm_diagnosis" in block
     finally:
         await db.close()
 

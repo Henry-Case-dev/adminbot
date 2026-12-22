@@ -111,6 +111,41 @@ async def collect_quantum(db, *, chat_id: int | None = None,
     return out
 
 
+async def _schedule_enabled(db, mechanism: str, chat_id) -> bool:
+    """Включено ли расписание механизма (для честного состояния витрины).
+
+    Chat-scope использует тот же канонический гейт, что воркер; global —
+    глобальный слой. Ошибка чтения не превращается в «выключено»."""
+    try:
+        if chat_id is not None:
+            if mechanism == "nostalgia":
+                from services.feature_gates import gates_enabled
+                return bool(await gates_enabled(int(chat_id), "nostalgia"))
+            from services import initiative_observer as observer
+            return bool(await observer.chat_observer_enabled(int(chat_id)))
+        from services import hot_config as hot
+        from config.settings import settings
+        if mechanism == "nostalgia":
+            value = hot.get("memory.nostalgia_enabled", None)
+            if value is None:
+                value = getattr(settings, "NOSTALGIA_ENABLED", False)
+            return bool(value)
+        try:
+            from services import mca_gates
+            if not mca_gates.intents_env_enabled():
+                return False
+        except Exception:
+            pass
+        value = hot.get("flags.initiative_enabled", None)
+        if value is None:
+            value = getattr(settings, "INITIATIVE_ENABLED", True)
+        return bool(value)
+    except Exception:
+        logger.warning("[qnd] schedule gate read failed — assume enabled",
+                       exc_info=True)
+        return True
+
+
 async def _mechanism_block(db, mechanism: str, *, chat_id, since: int,
                            now: int) -> dict:
     from services import semantic_schedule as sched
@@ -195,9 +230,38 @@ async def _mechanism_block(db, mechanism: str, *, chat_id, since: int,
     last_draw = draws[0] if draws else {}
     last_check = max((_int(r.get("last_check_ts")) for r in schedule_rows),
                      default=0)
-    next_due_values = [_int(r.get("next_due_ts")) for r in schedule_rows
-                       if _int(r.get("next_due_ts")) > 0]
-    next_due = min(next_due_values) if next_due_values else 0
+    schedule_enabled = await _schedule_enabled(db, mechanism, chat_id)
+    due_rows = [r for r in schedule_rows
+                if _int(r.get("next_due_ts")) > 0]
+    now_sum = int(now)
+    overdue_rows = [r for r in due_rows
+                    if _int(r.get("next_due_ts")) <= now_sum
+                    or r.get("scan_requested_at") is not None]
+    future_rows = [r for r in due_rows
+                   if _int(r.get("next_due_ts")) > now_sum
+                   and r.get("scan_requested_at") is None]
+    if not schedule_enabled:
+        next_due_state = "disabled"
+    elif not due_rows and not overdue_rows:
+        next_due_state = "no_data"
+    elif overdue_rows:
+        next_due_state = "overdue"
+    else:
+        next_due_state = "scheduled"
+    overdue_row = (min(overdue_rows,
+                       key=lambda r: _int(r.get("next_due_ts")))
+                   if overdue_rows else None)
+    future_row = (min(future_rows,
+                      key=lambda r: _int(r.get("next_due_ts")))
+                  if future_rows else None)
+    next_due = (_int(future_row.get("next_due_ts"))
+                if (next_due_state == "scheduled" and future_row) else 0)
+    raw_due = (_int(overdue_row.get("next_due_ts")) if overdue_row
+               else next_due)
+    overdue_seconds = (max(0, now_sum - raw_due)
+                       if next_due_state == "overdue" and raw_due else None)
+    next_due_chat = (int((overdue_row or future_row).get("chat_id"))
+                     if (overdue_row or future_row) else None)
 
     if draws_quantum > 0:
         allowed = True
@@ -214,8 +278,18 @@ async def _mechanism_block(db, mechanism: str, *, chat_id, since: int,
         "mechanism": mechanism,
         "chats": len(schedule_rows),
         "last_check_ts": last_check or None,
+        # R05B §3.3: просроченный срок не выдаётся за будущее событие;
+        # различаем overdue / disabled / no_data / scheduled.
+        "next_due_state": next_due_state,
+        "schedule_enabled": bool(schedule_enabled),
         "next_due_ts": next_due or None,
-        "next_due_in_seconds": (max(0, next_due - now) if next_due else None),
+        "next_due_raw_ts": raw_due or None,
+        "next_due_overdue_seconds": overdue_seconds,
+        "next_due_chat_id": next_due_chat,
+        "next_due_overdue_chats": len(overdue_rows),
+        "next_due_in_seconds": (
+            max(0, next_due - now_sum)
+            if next_due_state == "scheduled" and next_due else None),
         "last_draw": {
             "ts": _int(last_draw.get("ts") or 0) or None,
             "source": str(last_draw.get("source") or ""),

@@ -478,10 +478,11 @@ class TestResolveMatrix:
             await db.close()
 
     @pytest.mark.asyncio
-    async def test_inherited_primary_explicit_empty_reserve_has_no_fallback(
+    async def test_inherited_primary_saved_empty_uses_automatic_order(
             self, tmp_path, cfg, mem):
-        """UI-08..10 R1/F-01: явный пустой резерв при наследуемом primary —
-        это решение «без резерва», а не заводская цепочка."""
+        """R05B §3.2: сохранённый корректный пустой список при включённом
+        резерве — автоматический порядок от primary (IBM→ANU→LfDR), а не
+        «без резерва» и не allow-all сверх реестра."""
         db = await _fresh_db(tmp_path)
         try:
             svc, _ = make_service(db, cfg, anu_key="anu-key-A")
@@ -489,9 +490,12 @@ class TestResolveMatrix:
             await _insert_batch(db, "lfdr", [1, 2, 3])
             res = await svc.resolve_selection(1)
             assert res.primary_setting_state == "absent"
-            assert res.effective_order == ("ibm_quantum",)
-            assert res.fallback_order == ()
-            assert res.effective_provider is None
+            assert res.effective_order == ("ibm_quantum", "anu", "lfdr")
+            assert res.fallback_order == ("anu", "lfdr")
+            assert res.fallback_order_mode == "automatic"
+            assert res.effective_provider == "lfdr"
+            assert res.fallback_order_raw == []
+            assert res.fallback_order_state == "set"
         finally:
             await db.close()
 
@@ -607,7 +611,11 @@ class TestResolveMatrix:
             mem[mrs.SETTING_FALLBACK] = False
             res = await svc.resolve_selection(1)
             assert res.mode == "deferred"      # ни quantum, ни PRNG
-            assert res.blocker == "provider_unconfigured"
+            # R05B §3.2: пустой сохранённый список при включённом резерве
+            # даёт цепочку ANU→LfDR; LfDR настроен (публичный), но без
+            # запаса, поэтому причина — provider_unavailable у LfDR.
+            assert res.effective_order == ("anu", "lfdr")
+            assert res.blocker == "provider_unavailable"
             draw = await svc.draw_probability(chat_id=1, purpose="p")
             assert draw.deferred is True and draw.value is None
             assert await svc.recent_draws(limit=5) == []

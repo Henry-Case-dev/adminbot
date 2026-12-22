@@ -475,24 +475,36 @@ def fallback_order_state(raw) -> str:
 
 
 def build_effective_order(primary: str | None, order,
-                          fallback_enabled: bool) -> tuple[str, ...]:
-    """Действующий порядок провайдеров (D5): primary → fallback_order.
+                          fallback_enabled: bool, *,
+                          order_state: str = PRIMARY_SETTING_ABSENT
+                          ) -> tuple[str, ...]:
+    """Действующий порядок провайдеров (D5; R05B §3.2): primary → order.
 
-    `primary is None` — primary НЕ сохранён (наследование заводского IBM).
-    Сохранённый `fallback_order` при этом действует: голова — заводской
-    primary, хвост — явный пользовательский порядок (в т.ч. пустой = «без
-    резерва»). Это требование owner §5: явное решение не подменяется
-    заводской цепочкой. Отсутствие строки (`order is None`) означает
-    наследование заводского хвоста ANU→LfDR. Недействительное сохранённое
-    primary (`requires_resolution`) передаётся вызывающим как `None` +
-    заводской хвост: сохранённый порядок под снятое значение не применяется
-    (arch P3/EXC-03). Дубли и сам primary из хвоста исключаются; при
-    выключенном fallback остаётся только primary."""
-    tail = list(DEFAULT_FALLBACK_ORDER if order is None else order)
+    Единая семантика для всех вызовов:
+      * выключенный fallback → только primary; сохранённый порядок не
+        теряется (он остаётся в БД/диагностике до повторного включения);
+      * `order is None` (строки нет) → заводской хвост ANU→LfDR;
+      * `order == []` при `order_state == "set"` (сохранённая корректная
+        пустая строка) при включённом fallback → автоматический заводской
+        порядок от primary (IBM → ANU → LfDR). Прежний договор «пусто =
+        без резерва» отменён владельцем; явное отключение резерва —
+        только переключателем `random.fallback_enabled=false`;
+      * повреждённая строка (`order_state == "requires_resolution"`) НЕ
+        превращается в автоматический allow-all: используется только
+        защитно нормализованный остаток (пусто → только primary);
+      * дубли и сам primary из хвоста исключаются, исключённые провайдеры
+        не добавляются. Недействительное сохранённое primary передаётся
+        вызывающим как `None` + заводской хвост (arch P3/EXC-03)."""
     if primary is None:
         primary = DEFAULT_PRIMARY_PROVIDER
     if not fallback_enabled:
         return (primary,)
+    if order is None:
+        tail = list(DEFAULT_FALLBACK_ORDER)
+    elif not list(order) and order_state == PRIMARY_SETTING_SET:
+        tail = list(DEFAULT_FALLBACK_ORDER)
+    else:
+        tail = list(order)
     head = [primary]
     for pid in tail:
         if pid != primary and pid not in head:
@@ -1260,9 +1272,14 @@ class IbmError(AnuError):
 
     def __init__(self, code: str, reason: str = "", *, stage: str = "",
                  job_state: str | None = None, retryable: bool = False,
-                 sent: bool = False, retry_after: int | None = None) -> None:
+                 sent: bool = False, retry_after: int | None = None,
+                 http_status: int | None = None, sdk_code: str | None = None,
+                 exception_type: str | None = None) -> None:
         self.stage = str(stage or "")[:48]
         self.job_state = job_state
+        self.http_status = http_status
+        self.sdk_code = sdk_code
+        self.exception_type = exception_type
         super().__init__(code, reason, retryable=retryable, sent=sent,
                          retry_after=retry_after)
 
@@ -1415,20 +1432,77 @@ def _ibm_backend_public(backend) -> dict:
     }
 
 
+def _ibm_http_status(exc: BaseException) -> int | None:
+    """Безопасный HTTP status из SDK-исключения (только целое 100..599)."""
+    for attr in ("status_code", "status", "http_status", "code"):
+        raw = _ibm_attr(exc, attr, None)
+        value = None
+        if isinstance(raw, int) and not isinstance(raw, bool):
+            value = raw
+        elif isinstance(raw, str) and raw.strip().isdigit():
+            value = int(raw.strip())
+        if value is not None and 100 <= value <= 599:
+            return value
+    return None
+
+
+_IBM_SAFE_CODE_CHARS = frozenset(
+    "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_.-:")
+
+
+def _ibm_safe_code(exc: BaseException) -> str | None:
+    """Безопасный машинный код SDK (без тела/заголовков/секретов)."""
+    if isinstance(exc, AnuError):
+        return str(exc.code)[:80] or None
+    for attr in ("error_code", "sdk_code", "reason_code", "code"):
+        try:
+            raw = getattr(exc, attr, None)
+        except Exception:
+            raw = None
+        if raw is None or isinstance(raw, bool):
+            continue
+        if isinstance(raw, int):
+            return str(raw)
+        text = str(raw).strip()
+        if (0 < len(text) <= 80
+                and all(ch in _IBM_SAFE_CODE_CHARS for ch in text)):
+            # Коды вида `502`, `instance_not_found`, `E123` — безопасны;
+            # произвольные строки/тела не переносим.
+            return text
+    return None
+
+
+def _ibm_exception_meta(exc: BaseException) -> dict:
+    """R05B §3.4: безопасные поля диагноза ошибки IBM (без reason/body)."""
+    if isinstance(exc, IbmError):
+        return {
+            "http_status": exc.http_status,
+            "sdk_code": exc.sdk_code,
+            "exception_type": exc.exception_type,
+        }
+    return {
+        "http_status": _ibm_http_status(exc),
+        "sdk_code": _ibm_safe_code(exc),
+        "exception_type": type(exc).__name__[:80],
+    }
+
+
+def _ibm_retry_fields(exc: BaseException) -> dict:
+    if isinstance(exc, AnuError):
+        return {"retryable": bool(exc.retryable), "sent": bool(exc.sent)}
+    return {}
+
+
+def _ibm_result_meta(exc: BaseException) -> dict:
+    return {**_ibm_exception_meta(exc), **_ibm_retry_fields(exc)}
+
+
 def _ibm_error_code(exc: BaseException,
                     default: str = "provider_unavailable") -> str:
     """Свести официальную ошибку IBM/qiskit к действующим reason-кодам."""
     if isinstance(exc, AnuError):
         return str(exc.code)
-    status = None
-    for attr in ("status_code", "status", "http_status", "code"):
-        raw = _ibm_attr(exc, attr, None)
-        if isinstance(raw, int):
-            status = raw
-            break
-        if isinstance(raw, str) and raw.strip().isdigit():
-            status = int(raw.strip())
-            break
+    status = _ibm_http_status(exc)
     if status in (401,):
         return "auth_failed"
     if status in (403,):
@@ -1474,6 +1548,49 @@ def _ibm_stage_for_code(code: str) -> str:
         "no_backend": "no_backend",
         "quota_exhausted": "permission",
     }.get(str(code), "request")
+
+
+def classify_ibm_diagnosis(*, code: str | None = None,
+                           stage: str | None = None,
+                           http_status: int | None = None,
+                           exception_type: str | None = None) -> str | None:
+    """R05B §3.4: категория причины отказа IBM без домысливания.
+
+    `auth` — не принят ключ/IAM; `resource` — ключ не имеет доступа к
+    конкретному instance/CRN; `instance` — экземпляр/CRN не найден;
+    `quota` — исчерпана квота/лимит; `unavailable` — устройство/сервис
+    недоступен; `network` — сетевой сбой/таймаут; `unknown` — исходных
+    безопасных данных недостаточно. `None` —нет события отказа."""
+    value = str(code or "").strip()
+    if not value and http_status is None and not exception_type:
+        return None
+    if value in ("auth_failed", "invalid_key_shape") or http_status == 401:
+        return "auth"
+    if value in ("permission_denied", "instance_access_denied") \
+            or http_status == 403:
+        return "resource"
+    if value in ("invalid_instance", "invalid_crn_shape") \
+            or http_status == 404:
+        return "instance"
+    if value in ("quota_exhausted", "daily_job_limit", "daily_usage_limit",
+                 "rate_limit") or http_status == 429:
+        return "quota"
+    if value in ("timeout",) or http_status in (408, 504):
+        return "network"
+    exc_name = str(exception_type or "").lower()
+    if any(token in exc_name for token in (
+            "timeout", "connection", "network", "dns", "ssl", "socket")):
+        return "network"
+    if value in ("no_backend", "provider_unavailable", "circuit_open",
+                 "dependency_missing", "invalid_region", "invalid_channel",
+                 "job_in_progress") or stage in ("no_backend", "circuit"):
+        return "unavailable"
+    if isinstance(http_status, int) and 500 <= http_status <= 599:
+        return "unavailable"
+    if str(stage or "") in ("key", "permission", "instance", "region",
+                            "channel"):
+        return "unknown"
+    return "unknown"
 
 
 def ibm_key_shape_error(value) -> str | None:
@@ -1715,11 +1832,21 @@ def _ibm_error_result(*, code: str, stage: str, reason: str = "",
                       usage: dict | None = None,
                       backends: list | None = None,
                       selected_backend: str | None = None,
-                      checked_at: int | None = None) -> dict:
+                      checked_at: int | None = None,
+                      http_status: int | None = None,
+                      sdk_code: str | None = None,
+                      exception_type: str | None = None,
+                      retryable: bool | None = None,
+                      sent: bool | None = None) -> dict:
     return {
         "provider": PROVIDER_ID_IBM, "healthy": False, "blocker": str(code),
         "stage": str(stage), "reason": str(reason or "")[:160],
         "job_state": job_state,
+        "http_status": http_status,
+        "sdk_code": sdk_code,
+        "exception_type": exception_type,
+        "retryable": retryable,
+        "sent": sent,
         "key_present": bool(key_present), "crn_present": bool(crn_present),
         "instance": str(instance or "")[:120],
         "region": str(region or "")[:40],
@@ -2101,7 +2228,8 @@ class IbmQuantumRuntimeClient:
         except Exception as exc:
             code = _ibm_error_code(exc, "auth_failed")
             raise IbmError(code, _clean_error_text(str(exc), api_key, crn),
-                           stage=_ibm_stage_for_code(code), sent=False)
+                           stage=_ibm_stage_for_code(code), sent=False,
+                           **_ibm_exception_meta(exc))
 
     async def _instances(self, service) -> list:
         getter = _ibm_attr(service, "instances", None)
@@ -2184,7 +2312,7 @@ class IbmQuantumRuntimeClient:
                 key_present=bool(str(api_key or "").strip()),
                 crn_present=crn_present, instance=str(instance or ""),
                 region=str(region or ""), channel=str(channel or ""),
-                checked_at=checked_at)
+                checked_at=checked_at, **_ibm_result_meta(exc))
         now = self._clock()
         try:
             self._assert_available(now)
@@ -2193,7 +2321,8 @@ class IbmQuantumRuntimeClient:
                 code=exc.code, stage=exc.stage, reason=exc.reason,
                 key_present=True, crn_present=crn_present,
                 instance=instance_text, region=region_text,
-                channel=channel_text, checked_at=checked_at)
+                channel=channel_text, checked_at=checked_at,
+                **_ibm_result_meta(exc))
         try:
             service = await self._service(
                 api_key=key, crn=crn_text, instance=instance_text,
@@ -2259,7 +2388,8 @@ class IbmQuantumRuntimeClient:
                 code=exc.code, stage=exc.stage, reason=exc.reason,
                 key_present=True, crn_present=crn_present,
                 instance=instance_text, region=region_text,
-                channel=channel_text, checked_at=checked_at)
+                channel=channel_text, checked_at=checked_at,
+                **_ibm_result_meta(exc))
         except Exception as exc:
             code = _ibm_error_code(exc)
             self._note_failure(now, code)
@@ -2268,7 +2398,8 @@ class IbmQuantumRuntimeClient:
                 reason=_clean_error_text(str(exc), key, str(crn or "")),
                 key_present=True, crn_present=crn_present,
                 instance=instance_text, region=region_text,
-                channel=channel_text, checked_at=checked_at)
+                channel=channel_text, checked_at=checked_at,
+                **_ibm_result_meta(exc))
 
     async def hardware_smoke(self, *, api_key: str, crn: str = "",
                              instance: str = IBM_INSTANCE_DEFAULT,
@@ -2360,7 +2491,8 @@ class IbmQuantumRuntimeClient:
                 code=exc.code, stage=exc.stage, reason=exc.reason,
                 key_present=True, crn_present=crn_present,
                 instance=instance_text, region=region_text,
-                channel=channel_text, checked_at=checked_at)
+                channel=channel_text, checked_at=checked_at,
+                **_ibm_result_meta(exc))
         except Exception as exc:
             code = _ibm_error_code(exc)
             self._note_failure(now, code)
@@ -2369,7 +2501,8 @@ class IbmQuantumRuntimeClient:
                 reason=_clean_error_text(str(exc), key, str(crn or "")),
                 key_present=True, crn_present=crn_present,
                 instance=instance_text, region=region_text,
-                channel=channel_text, checked_at=checked_at)
+                channel=channel_text, checked_at=checked_at,
+                **_ibm_result_meta(exc))
 
     # ── партия настоящих measurement bits ──────────────────────────────────
     async def fetch(self, *, api_key: str, crn: str = "",
@@ -2729,7 +2862,8 @@ class IbmQuantumRuntimeClient:
                     code = _ibm_error_code(exc)
                     raise IbmError(code, _clean_error_text(str(exc), crn=crn),
                                    stage="result", sent=True,
-                                   job_state=state)
+                                   job_state=state,
+                                   **_ibm_exception_meta(exc))
                 actual_backend = _ibm_attr(job, "backend", None)
                 if callable(actual_backend):
                     try:
@@ -2975,7 +3109,8 @@ class IbmQuantumRuntimeClient:
         except Exception as exc:
             code = _ibm_error_code(exc)
             raise IbmError(code, _clean_error_text(str(exc), api_key, crn),
-                           stage="submit", retryable=True, sent=True)
+                           stage="submit", retryable=True, sent=True,
+                           **_ibm_exception_meta(exc))
         job_id = str(getattr(job, "job_id", lambda: "")() or "").strip()
         if not job_id:
             raise IbmError("delivery_unknown", "job id missing",
@@ -3035,7 +3170,8 @@ class IbmQuantumRuntimeClient:
         except Exception as exc:
             code = _ibm_error_code(exc)
             raise IbmError(code, _clean_error_text(str(exc), key, crn_text),
-                           stage="tag", retryable=True, sent=False)
+                           stage="tag", retryable=True, sent=False,
+                           **_ibm_exception_meta(exc))
         for job in jobs or ():
             try:
                 job_id = str(getattr(job, "job_id", lambda: "")() or "").strip()
@@ -3072,7 +3208,8 @@ class IbmQuantumRuntimeClient:
         except Exception as exc:
             code = _ibm_error_code(exc)
             raise IbmError(code, _clean_error_text(str(exc), key, crn_text),
-                           stage="attach", sent=True, job_state="unknown")
+                           stage="attach", sent=True, job_state="unknown",
+                           **_ibm_exception_meta(exc))
         backend = _ibm_attr(job, "backend", None)
         if callable(backend):
             try:
@@ -3484,6 +3621,88 @@ class RandomStore:
                 "persisted": True,
                 "deposited": bool(details.get("deposited")),
                 "config_fp": str(details.get("config_fp") or ""),
+                "http_status": details.get("http_status"),
+                "sdk_code": details.get("sdk_code"),
+                "exception_type": details.get("exception_type"),
+                "retryable": details.get("retryable"),
+                "retry_state": details.get("retry_state"),
+                "cached_response": bool(details.get("cached_response")),
+            }
+        return out
+
+    async def last_refill_events(self, *, provider: str | None = None,
+                                 limit: int = 20) -> dict[str, dict]:
+        """Последнее durable-событие пополнения по провайдеру (R05B §3.4).
+
+        Bounded-выборка через существующий индекс `(chat_id, component)`;
+        возвращает только безопасные поля (`error_json` — type/code/retry/
+        sent/stage/http_status/sdk_code/exception_type/config_fp), без
+        секретов/тел исключений. `provider=None` — последнее по каждому
+        каноническому провайдеру."""
+        sql = (
+            "SELECT ts, provider, event_name, outcome, reason_code, stage, "
+            "error_json, entity_ids FROM mca_events "
+            "WHERE chat_id IS NULL AND component = 'random' "
+            "AND event_name = 'random_batch'")
+        params: list = []
+        if provider:
+            sql += " AND provider = ?"
+            params.append(str(provider))
+        sql += " ORDER BY ts DESC, id DESC LIMIT ?"
+        params.append(max(1, int(limit)))
+        try:
+            cursor = await self._db.db.execute(sql, tuple(params))
+            rows = await cursor.fetchall()
+        except Exception:
+            return {}
+        out: dict[str, dict] = {}
+        for row in rows:
+            d = dict(row)
+            pid = canonical_provider_id(d.get("provider"))
+            if not pid or pid in out:
+                continue
+            details: dict = {}
+            raw = d.get("error_json")
+            if raw:
+                try:
+                    parsed = json.loads(raw) if isinstance(raw, str) else raw
+                    if isinstance(parsed, dict):
+                        details = parsed
+                except Exception:
+                    details = {}
+            entity: dict = {}
+            raw_entity = d.get("entity_ids")
+            if raw_entity:
+                try:
+                    parsed = json.loads(raw_entity) if isinstance(
+                        raw_entity, str) else raw_entity
+                    if isinstance(parsed, dict):
+                        entity = parsed
+                except Exception:
+                    entity = {}
+            ts = int(d.get("ts") or 0) or None
+            code = d.get("reason_code") or details.get("code")
+            outcome = str(d.get("outcome") or "")
+            out[pid] = {
+                "ts": ts,
+                "kind": "refill",
+                "outcome": outcome or ("success" if code is None else "failed"),
+                "code": code,
+                "stage": d.get("stage") or details.get("stage"),
+                "exception_type": details.get("exception_type"),
+                "http_status": details.get("http_status"),
+                "sdk_code": details.get("sdk_code"),
+                "retryable": details.get("retryable"),
+                "sent": details.get("sent"),
+                "retry_state": (
+                    "retryable" if details.get("retryable")
+                    else ("non_retryable"
+                          if details.get("retryable") is not None else None)),
+                "cached_response": False,
+                "config_fp": (details.get("config_fp")
+                              or entity.get("config_fp")),
+                "length": entity.get("length"),
+                "batch_id": entity.get("batch_id"),
             }
         return out
 
@@ -4158,7 +4377,15 @@ class ProviderResolution:
     blocker: str | None
     fallback_order_raw: Any = None
     fallback_order_state: str = PRIMARY_SETTING_ABSENT
+    # Режим выбора порядка (R05B §3.2): automatic | manual | primary_only |
+    # invalid_normalized (повреждённая строка не становится allow-all).
+    fallback_order_mode: str = "automatic"
+    # Общий расходуемый запас всех действующих конфигураций и запас только
+    # по действующей цепочке (R05B §3.3) — раздельно, не одно число.
     reserve_remaining: int = 0
+    reserve_total: int = 0
+    reserve_reachable: int = 0
+    provider_reserve: dict[str, int] = field(default_factory=dict)
     # Причины пропуска провайдеров до фактически выбранного (для журнала
     # draw и честной диагностики; без сети и секретов).
     skip_reasons: tuple[dict, ...] = ()
@@ -4233,6 +4460,9 @@ class RandomSourceService:
         self._ibm_access_key: str | None = None
         self._ibm_access_recent: dict[str, tuple[float, dict]] = {}
         self._last_checks: dict[str, dict] = {}
+        # R05B §3.4: безопасное последнее событие пополнения IBM (in-memory;
+        # durable копия — существующие mca_events `random_batch`).
+        self._ibm_last_refill_evidence: dict[str, Any] = {}
 
     # ── DI/жизненный цикл ──────────────────────────────────────────────────
     def bind_db(self, db) -> None:
@@ -4562,6 +4792,130 @@ class RandomSourceService:
             "config_fp": self._ibm_config_fingerprint(),
         }
 
+    def _note_ibm_refill_evidence(
+            self, *, outcome: str, code: str | None = None,
+            stage: str | None = None, exc: BaseException | None = None,
+            retryable: bool | None = None, sent: bool | None = None,
+            config_fp: str | None = None, cached_response: bool = False,
+            length: int | None = None, batch_id: str | None = None) -> None:
+        """R05B §3.4: зафиксировать безопасное последнее событие пополнения.
+
+        Никаких токенов/заголовков/полного CRN/тел исключений: только время,
+        этап, машинные коды, тип исключения, совпадение конфигурации и
+        состояние повтора."""
+        fp = (str(config_fp) if config_fp is not None
+              else self._ibm_config_fingerprint())
+        meta = _ibm_exception_meta(exc) if exc is not None else {
+            "http_status": None, "sdk_code": None, "exception_type": None}
+        if exc is not None and retryable is None:
+            retryable = bool(getattr(exc, "retryable", False))
+        if exc is not None and sent is None:
+            sent = bool(getattr(exc, "sent", False))
+        ts = int(time.time())
+        self._ibm_last_refill_evidence = {
+            "ts": ts,
+            "kind": "refill",
+            "outcome": str(outcome or ""),
+            "code": str(code)[:80] if code else None,
+            "stage": str(stage or _ibm_stage_for_code(str(code or "")))[:48],
+            "http_status": meta.get("http_status"),
+            "sdk_code": meta.get("sdk_code"),
+            "exception_type": meta.get("exception_type"),
+            "retryable": (None if retryable is None else bool(retryable)),
+            "sent": (None if sent is None else bool(sent)),
+            "retry_state": (
+                "retryable" if retryable else
+                ("non_retryable" if retryable is not None else None)),
+            "cached_response": bool(cached_response),
+            "config_fp": fp,
+            "length": length,
+            "batch_id": batch_id,
+            "reason_code": (
+                str(code)[:80] if code else None),
+        }
+
+    def _ibm_refill_evidence_public(self,
+                                    durable: dict | None = None) -> dict | None:
+        """Безопасная публичная проекция события пополнения IBM.
+
+        Свежее in-memory событие приоритетнее durable; `config_fp` наружу не
+        отдаётся — только `config_matches` относительно текущей конфигурации.
+        Старое событие чужой конфигурации остаётся в истории с
+        `config_matches=False` и не становится текущим состоянием."""
+        current_fp = self._ibm_config_fingerprint()
+        candidates = []
+        if self._ibm_last_refill_evidence:
+            candidates.append(dict(self._ibm_last_refill_evidence))
+        if durable:
+            candidates.append(dict(durable))
+        if not candidates:
+            return None
+        event = max(candidates, key=lambda e: int(e.get("ts") or 0))
+        fp = str(event.get("config_fp") or "").strip()
+        matches = bool(fp and current_fp and fp == current_fp)
+        if not fp:
+            matches = None
+        cleared_at = event.get("cleared_by_access_check_at")
+        out = {
+            "ts": event.get("ts"),
+            "kind": "refill",
+            "outcome": event.get("outcome"),
+            "cleared_by_access_check_at": cleared_at,
+            "current_blocker": (
+                bool(event.get("current_blocker"))
+                if "current_blocker" in event else None),
+            "code": event.get("code") or event.get("reason_code"),
+            "stage": event.get("stage"),
+            "http_status": event.get("http_status"),
+            "sdk_code": event.get("sdk_code"),
+            "exception_type": event.get("exception_type"),
+            "retryable": event.get("retryable"),
+            "sent": event.get("sent"),
+            "retry_state": event.get("retry_state"),
+            "cached_response": bool(event.get("cached_response")),
+            "config_matches": matches,
+            "length": event.get("length"),
+            "batch_id": event.get("batch_id"),
+        }
+        out["classification"] = classify_ibm_diagnosis(
+            code=out.get("code"), stage=out.get("stage"),
+            http_status=out.get("http_status"),
+            exception_type=out.get("exception_type"))
+        return out
+
+    def _ibm_access_evidence_public(self, check: dict | None) -> dict | None:
+        if not check:
+            return None
+        out = {
+            "ts": check.get("checked_at"),
+            "kind": "access",
+            "healthy": check.get("healthy"),
+            "blocker": check.get("blocker"),
+            "stage": check.get("stage"),
+            # Свободный текст ошибки IBM в диагностику не публикуется.
+            "reason": None,
+            "http_status": check.get("http_status"),
+            "sdk_code": check.get("sdk_code"),
+            "exception_type": check.get("exception_type"),
+            "latency_ms": check.get("latency_ms"),
+            "length": check.get("length"),
+            "persisted": check.get("persisted"),
+            "deposited": bool(check.get("deposited")),
+            "retryable": check.get("retryable"),
+            "retry_state": check.get("retry_state"),
+            "cached_response": bool(check.get("cached_response")),
+            "config_matches": (
+                bool(str(check.get("config_fp") or "") ==
+                     self._ibm_config_fingerprint())
+                if check.get("config_fp") else None),
+            "config_stale": bool(check.get("stale")),
+        }
+        out["classification"] = classify_ibm_diagnosis(
+            code=out.get("blocker") or out.get("reason"),
+            stage=out.get("stage"), http_status=out.get("http_status"),
+            exception_type=out.get("exception_type"))
+        return out
+
     async def exploration_probability(self, purpose: str,
                                       chat_id=None) -> float:
         key = EXPLORATION_PROBABILITY_KEYS.get(str(purpose or ""),
@@ -4756,22 +5110,48 @@ class RandomSourceService:
         # и сохранённый fallback_order под недействительную настройку не
         # применяется (arch P3/EXC-03).
         primary_canonical = canonical_provider_id(raw) or None
-        order_source = saved_order
+        order_mode = "automatic"
         if state == PRIMARY_SETTING_REQUIRES_RESOLUTION:
             primary_canonical = None
             # Снятое значение: действует заводской хвост, а сохранённый
             # порядок под недействительную настройку не применяется.
-            order_source = list(DEFAULT_FALLBACK_ORDER)
+            order_arg = None
+            order_arg_state = PRIMARY_SETTING_ABSENT
+            order_mode = "automatic"
+        elif not fallback_on:
+            # Явно выключенный авторезерв: только primary; сохранённый
+            # порядок остаётся в БД и в диагностике до повторного включения.
+            order_arg = saved_order
+            order_arg_state = order_state
+            order_mode = "primary_only"
         elif raw_order is None:
-            # Строки нет — действует заводской хвост (ANU→LfDR после IBM).
-            order_source = list(DEFAULT_FALLBACK_ORDER)
-        effective = build_effective_order(primary_canonical, order_source,
-                                          fallback_on)
+            order_arg = None
+            order_arg_state = PRIMARY_SETTING_ABSENT
+            order_mode = "automatic"
+        elif order_state == PRIMARY_SETTING_SET and not saved_order:
+            # R05B §3.2: сохранённый корректный пустой список при включённом
+            # резерве = автоматический порядок от primary (IBM→ANU→LfDR).
+            order_arg = []
+            order_arg_state = PRIMARY_SETTING_SET
+            order_mode = "automatic"
+        else:
+            # Ручной непустой порядок сохраняется; повреждённая строка
+            # защитно нормализуется (без allow-all) и не переписывается.
+            order_arg = saved_order
+            order_arg_state = order_state
+            order_mode = ("manual" if order_state == PRIMARY_SETTING_SET
+                          else "invalid_normalized")
+        effective = build_effective_order(
+            primary_canonical, order_arg, fallback_on,
+            order_state=order_arg_state)
         primary_head = effective[0] if effective else None
         resolved: str | None = None
         effective_provider: str | None = None
         blocker: str | None = None
         reserve_remaining = 0
+        reserve_total = 0
+        reserve_reachable = 0
+        provider_reserve: dict[str, int] = {}
         skip_reasons: list[dict] = []
         fallback_reason: str | None = None
         if selected == MODE_PSEUDORANDOM:
@@ -4781,7 +5161,12 @@ class RandomSourceService:
             blocker = "disabled"
         else:
             reserve = await self._provider_reserve_map(store=store)
-            reserve_remaining = sum(int(v or 0) for v in reserve.values())
+            provider_reserve = {pid: int(reserve.get(pid, 0) or 0)
+                                for pid in PROVIDER_IDS}
+            reserve_total = sum(int(v or 0) for v in reserve.values())
+            reserve_reachable = sum(
+                int(reserve.get(pid, 0) or 0) for pid in effective)
+            reserve_remaining = reserve_total
             for pid in effective:
                 configured = self.provider_configured(pid)
                 has_reserve = int(reserve.get(pid, 0) or 0) > 0
@@ -4815,7 +5200,11 @@ class RandomSourceService:
             fallback_order=tuple(effective[1:]),
             effective_order=tuple(effective), blocker=blocker,
             fallback_order_raw=raw_order, fallback_order_state=order_state,
+            fallback_order_mode=order_mode,
             reserve_remaining=reserve_remaining,
+            reserve_total=reserve_total,
+            reserve_reachable=reserve_reachable,
+            provider_reserve=provider_reserve,
             skip_reasons=tuple(skip_reasons),
             fallback_reason=fallback_reason)
 
@@ -5469,7 +5858,10 @@ class RandomSourceService:
         blocker = result.get("blocker")
         stage = result.get("stage")
         reason = result.get("reason")
-        reason_text = (str(reason)[:200] if reason else None)
+        # R05B §3.4: для IBM в артефактах/событиях храним только безопасные
+        # машинные коды/тип исключения/этап/HTTP, не свободный текст ошибки.
+        reason_text = (None if pid == PROVIDER_ID_IBM
+                       else (str(reason)[:200] if reason else None))
         fp_text = (str(config_fp) if config_fp is not None
                    else self._provider_fingerprint(pid))
         info = {
@@ -5484,6 +5876,17 @@ class RandomSourceService:
             "persisted": bool(persisted),
             "deposited": bool(result.get("deposited")),
             "config_fp": fp_text,
+            "http_status": result.get("http_status"),
+            "sdk_code": result.get("sdk_code"),
+            "exception_type": result.get("exception_type"),
+            "retryable": result.get("retryable"),
+            "sent": result.get("sent"),
+            "retry_state": (
+                "retryable" if result.get("retryable")
+                else ("non_retryable"
+                      if result.get("retryable") is not None else None)),
+            "cached_response": bool(result.get("cached_response")),
+            "stale": bool(result.get("stale")),
         }
         if persisted:
             self._last_checks[pid] = dict(info)
@@ -5505,6 +5908,12 @@ class RandomSourceService:
                 "latency_ms": info["latency_ms"],
                 "reason": reason_text,
                 "config_fp": fp_text,
+                "http_status": info["http_status"],
+                "sdk_code": info["sdk_code"],
+                "exception_type": info["exception_type"],
+                "retryable": info["retryable"],
+                "retry_state": info["retry_state"],
+                "cached_response": info["cached_response"],
             })
 
     def _apply_lfdr_check_health(self, result: dict) -> None:
@@ -5751,31 +6160,63 @@ class RandomSourceService:
             api_key=key, crn=crn, instance=self._ibm_instance(),
             region=self._ibm_region(), channel=self._ibm_channel())
         result = dict(result)
-        result.setdefault("persisted", persisted)
+        result["cached_response"] = False
+        captured_fp = key_fingerprint(fp_material) if fp_material else ""
+        live_fp = self._ibm_config_fingerprint()
+        # R05B §3.4: повторная сверка конфигурации после ожидания. Старый
+        # (сменившийся во время проверки) ответ не меняет текущий статус и
+        # не приписывается новой конфигурации; черновик — тоже.
+        still_current = bool(
+            persisted and captured_fp and live_fp
+            and captured_fp == live_fp)
+        result["config_matches"] = still_current if persisted else None
+        result["stale"] = bool(persisted and not still_current)
+        result["persisted"] = bool(still_current)
+        result["requested_persisted"] = bool(persisted)
         result.setdefault("deposited", False)
-        if persisted:
+        if still_current:
             if result.get("healthy"):
-                # Снять старую текущую ошибку после подтверждённого доступа;
-                # история остаётся в mca_events/task_jobs.
+                # Снять старую текущую ошибку после подтверждённого доступа
+                # для ТЕКУЩЕЙ конфигурации (без замены ключа); история
+                # остаётся в mca_events/task_jobs.
                 self._note_ibm_success(
                     job={"backend": result.get("selected_backend"),
                          "state": "access_checked"},
                     plan=result.get("plan"), usage=result.get("usage"))
+                self._ibm_refill_evidence_clear_current_blocker()
             else:
                 self._note_ibm_failure(
                     str(result.get("blocker") or "provider_unavailable"),
                     stage=result.get("stage"),
                     reason=result.get("reason"))
         try:
-            fp = key_fingerprint(fp_material) if persisted else \
-                self._ibm_config_fingerprint()
-            self._record_check_result(PROVIDER_ID_IBM, result,
-                                      persisted=persisted,
-                                      config_fp=fp)
+            fp = (captured_fp or key_fingerprint("|".join((
+                key, crn, self._ibm_instance(), self._ibm_region(),
+                self._ibm_channel())))
+                if still_current else (captured_fp or live_fp))
+            self._record_check_result(
+                PROVIDER_ID_IBM, result,
+                persisted=bool(still_current), config_fp=fp)
         except Exception:
             logger.debug("[random_source] ibm check record failed",
                          exc_info=True)
         return result
+
+    def _ibm_refill_evidence_clear_current_blocker(self) -> None:
+        """Успех проверки доступа снимает старый блокер текущей конфигурации.
+
+        `_note_ibm_success` уже очищает `_ibm_health`; in-memory evidence
+        пополнения сохраняет историю, но помечает её закрытой успешной
+        проверкой, чтобы диагностика не выдавала снятый блокер за текущий."""
+        ev = self._ibm_last_refill_evidence
+        if not ev:
+            return
+        fp = str(ev.get("config_fp") or "")
+        current = self._ibm_config_fingerprint()
+        if fp and current and fp == current:
+            ev["cleared_by_access_check_at"] = int(time.time())
+            ev["outcome"] = str(ev.get("outcome") or "")
+            ev["current_blocker"] = False
 
     async def ibm_check_access(self, *, draft_key: str | None = None,
                                draft_crn: str | None = None) -> dict:
@@ -5802,6 +6243,7 @@ class RandomSourceService:
             if 0 <= age < cooldown:
                 result = dict(cached[1])
                 result["cooldown"] = True
+                result["cached_response"] = True
                 result["retry_after_seconds"] = self._check_retry_after(
                     age, cooldown)
                 return result
@@ -5827,9 +6269,12 @@ class RandomSourceService:
                 reason=_clean_error_text(str(exc), key, str(crn or "")),
                 key_present=bool(key), crn_present=bool(crn),
                 instance=self._ibm_instance(), region=self._ibm_region(),
-                channel=self._ibm_channel(), checked_at=int(time.time()))
-            result["persisted"] = persisted
+                channel=self._ibm_channel(), checked_at=int(time.time()),
+                **_ibm_result_meta(exc))
+            result["persisted"] = False
+            result["requested_persisted"] = bool(persisted)
             result["deposited"] = False
+            result["cached_response"] = False
         finally:
             if task.done() and self._ibm_access_task is task:
                 self._ibm_access_task = None
@@ -5837,6 +6282,7 @@ class RandomSourceService:
         result.setdefault("persisted", persisted)
         result.setdefault("deposited", False)
         result.setdefault("cooldown", False)
+        result.setdefault("cached_response", False)
         result["retry_after_seconds"] = 0
         if fingerprint and cooldown > 0:
             self._ibm_access_recent[fingerprint] = (
@@ -6120,21 +6566,25 @@ class RandomSourceService:
         supervisor = get_task_supervisor()
         job_store = TaskJobStore(self.db)
         reserve = await self._provider_reserve_map()
+        skipped_attempts: list[dict] = []
         for target in queue:
             remaining = int(reserve.get(target, 0) or 0)
             if not force:
+                skip_reason = None
                 if remaining >= limit_max:
-                    return {"status": "skipped", "reason": "buffer_full",
-                            "provider": target, "remaining": remaining,
-                            "attempts": attempts}
-                if remaining >= self._low_watermark():
-                    return {"status": "skipped", "reason": "watermark_ok",
-                            "provider": target, "remaining": remaining,
-                            "attempts": attempts}
-                if remaining > 0 and remaining + self._batch_length() > limit_max:
-                    return {"status": "skipped", "reason": "buffer_full",
-                            "provider": target, "remaining": remaining,
-                            "attempts": attempts}
+                    skip_reason = "buffer_full"
+                elif remaining >= self._low_watermark():
+                    skip_reason = "watermark_ok"
+                elif remaining > 0 and remaining + self._batch_length() > limit_max:
+                    skip_reason = "buffer_full"
+                if skip_reason:
+                    # R05B §3.3: полный/достаточный один источник не должен
+                    # блокировать пополнение другого доступного источника.
+                    entry = {"provider": target, "status": "skipped",
+                             "reason": skip_reason, "remaining": remaining}
+                    skipped_attempts.append(entry)
+                    attempts.append(entry)
+                    continue
             coalesce = f"random.refill:{self._account_key()}:{target}"
             outcome: dict = {}
 
@@ -6179,6 +6629,12 @@ class RandomSourceService:
             attempts.append({"provider": target, "status": "failed",
                              "reason": result.get("reason")})
             self._last_refill_reason = result.get("reason")
+        if skipped_attempts and len(skipped_attempts) == len(queue):
+            first = skipped_attempts[0]
+            return {"status": "skipped", "reason": first.get("reason"),
+                    "provider": first.get("provider"),
+                    "remaining": first.get("remaining"),
+                    "attempts": attempts}
         last = attempts[-1] if attempts else {"provider": None,
                                                "reason": "provider_unavailable"}
         return {"status": "failed", "reason": last.get("reason"),
@@ -6273,14 +6729,22 @@ class RandomSourceService:
         `completed` в `task_jobs` означает реально записанную партию; поздний
         результат после рестарта зачисляется recovery-путём без дубля."""
         if not self._ibm_configured():
+            self._note_ibm_refill_evidence(
+                outcome="skipped", code="provider_unconfigured", stage="key")
             return {"ok": False, "reason": "provider_unconfigured"}
         if not self._ibm_dependency_available():
+            self._note_ibm_refill_evidence(
+                outcome="skipped", code="dependency_missing",
+                stage="dependency")
             return {"ok": False, "reason": "dependency_missing"}
         # Fence: unresolved IBM job/recovery запрещает новый платный submit.
         blocker = await self._ibm_skip_reason()
         if blocker in {"job_in_progress", "dependency_missing",
                        "circuit_open", "daily_job_limit",
                        "daily_usage_limit"}:
+            self._note_ibm_refill_evidence(
+                outcome="skipped", code=blocker,
+                stage=_ibm_stage_for_code(blocker))
             return {"ok": False, "reason": blocker}
         fingerprint = self._ibm_config_fingerprint()
 
@@ -6292,8 +6756,14 @@ class RandomSourceService:
                 "", manual=False, provider=PROVIDER_ID_IBM,
                 deposit=_deposit)
         except AnuError as exc:
-            self._note_ibm_failure(exc.code, stage=getattr(exc, "stage", None),
+            meta = _ibm_exception_meta(exc)
+            stage = getattr(exc, "stage", None)
+            self._note_ibm_failure(exc.code, stage=stage,
                                    reason=getattr(exc, "reason", None))
+            self._note_ibm_refill_evidence(
+                outcome="failed", code=exc.code, stage=stage, exc=exc,
+                retryable=exc.retryable, sent=exc.sent,
+                config_fp=fingerprint)
             self._last_refill_reason = exc.code
             self._emit("random_batch", outcome=mca_events.OUTCOME_FAILED,
                        level=mca_events.LEVEL_WARN, reason_code=exc.code,
@@ -6301,7 +6771,12 @@ class RandomSourceService:
                        error_json={"type": "IbmError", "code": exc.code,
                                    "retryable": exc.retryable,
                                    "sent": exc.sent,
-                                   "stage": getattr(exc, "stage", None)})
+                                   "stage": stage,
+                                   "http_status": meta.get("http_status"),
+                                   "sdk_code": meta.get("sdk_code"),
+                                   "exception_type": meta.get(
+                                       "exception_type"),
+                                   "config_fp": fingerprint})
             return {"ok": False, "reason": exc.code}
         provenance = dict(batch.provenance or {})
         self._last_refill_reason = None
@@ -6315,10 +6790,16 @@ class RandomSourceService:
             if provenance.get("usage_seconds") is not None else None)
         self._note_quantum_success()
         batch_id = provenance.get("batch_id")
+        self._note_ibm_refill_evidence(
+            outcome="success", code=None, stage="receive",
+            config_fp=fingerprint, length=len(batch.values),
+            batch_id=batch_id)
         self._emit("random_batch", outcome=mca_events.OUTCOME_SUCCESS,
                    reason_code=None, stage="receive",
                    provider=PROVIDER_ID_IBM,
-                   entity_ids={"batch_id": batch_id},
+                   entity_ids={"batch_id": batch_id,
+                               "length": len(batch.values),
+                               "config_fp": fingerprint},
                    duration_ms=batch.latency_ms)
         await self._prune_bounded()
         return {"ok": True, "batch_id": batch_id,
@@ -7147,6 +7628,7 @@ class RandomSourceService:
         stock: dict = {}
         last_refills: dict = {}
         check_events: dict = {}
+        refill_events: dict = {}
         if st is not None:
             try:
                 last_batch_raw = await st.last_batch_info()
@@ -7167,6 +7649,11 @@ class RandomSourceService:
                 check_events = await st.last_check_events()
             except Exception:
                 check_events = {}
+            try:
+                refill_events = await st.last_refill_events(
+                    provider=PROVIDER_ID_IBM)
+            except Exception:
+                refill_events = {}
         last_batch = None
         if last_batch_raw is not None:
             public_fields = (
@@ -7222,6 +7709,9 @@ class RandomSourceService:
             if ev_check and (not check or int(ev_check.get("checked_at") or 0)
                              > int(check.get("checked_at") or 0)):
                 check = ev_check
+            if pid == PROVIDER_ID_IBM and check:
+                check = dict(check)
+                check.pop("reason", None)
             refill = last_refills.get(pid) or {}
             extra.update({
                 "last_check": check,
@@ -7254,11 +7744,39 @@ class RandomSourceService:
                 health_fp = str(
                     self._ibm_health.get("config_fp") or "")
                 fp_ok = (not health_fp) or health_fp == current_fp
+                refill_ev = self._ibm_refill_evidence_public(
+                    refill_events.get(pid))
+                access_ev = self._ibm_access_evidence_public(check)
+                diagnosis_code = None
+                diagnosis_stage = None
+                diagnosis_http = None
+                diagnosis_exc = None
+                refill_ts = int((refill_ev or {}).get("ts") or 0)
+                access_ts = int((access_ev or {}).get("ts") or 0)
+                if fp_ok and self._ibm_health.get("last_error"):
+                    diagnosis_code = self._ibm_health.get("last_error")
+                    diagnosis_stage = self._ibm_health.get("last_stage")
+                elif (access_ev and access_ts >= refill_ts):
+                    if access_ev.get("healthy") is not True:
+                        diagnosis_code = access_ev.get("blocker")
+                        diagnosis_stage = access_ev.get("stage")
+                        diagnosis_http = access_ev.get("http_status")
+                        diagnosis_exc = access_ev.get("exception_type")
+                elif refill_ev and refill_ev.get("config_matches") is not False:
+                    diagnosis_code = refill_ev.get("code")
+                    diagnosis_stage = refill_ev.get("stage")
+                    diagnosis_http = refill_ev.get("http_status")
+                    diagnosis_exc = refill_ev.get("exception_type")
+                classification = None
+                if diagnosis_code or diagnosis_http or diagnosis_exc:
+                    classification = classify_ibm_diagnosis(
+                        code=diagnosis_code, stage=diagnosis_stage,
+                        http_status=diagnosis_http,
+                        exception_type=diagnosis_exc)
                 extra.update({
                     "last_error": (self._ibm_health.get("last_error")
                                    if fp_ok else None),
-                    "last_reason": (self._ibm_health.get("last_reason")
-                                    if fp_ok else None),
+                    "last_reason": None,
                     "last_stage": (self._ibm_health.get("last_stage")
                                    if fp_ok else None),
                     "last_success_at": self._ibm_health.get(
@@ -7277,6 +7795,19 @@ class RandomSourceService:
                     "max_jobs_per_day": self._ibm_max_jobs_per_day(),
                     "max_qpu_seconds_per_day":
                         self._ibm_max_qpu_seconds_per_day(),
+                    # R05B §3.4: безопасные события отдельно от health.
+                    "last_refill_event": refill_ev,
+                    "last_access_event": access_ev,
+                    "diagnosis": {
+                        "classification": classification,
+                        "healthy": (access_ev or {}).get("healthy")
+                        if access_ev else None,
+                        "config_matches": (
+                            fp_ok if (health_fp or refill_ev or check)
+                            else None),
+                        "last_refill": refill_ev,
+                        "last_access": access_ev,
+                    },
                 })
             # Свежая (совпадающая с текущим fingerprint) ручная проверка
             # доступа даёт согласованное состояние провайдера после reload;
@@ -7317,13 +7848,32 @@ class RandomSourceService:
             current_blocker = selection.fallback_reason
         fallback_provider = (selection.skip_reasons[0]["provider"]
                              if selection.skip_reasons else None)
+        reserve_total = sum(reserve_by_provider.values())
+        reserve_reachable = sum(
+            int(reserve_by_provider.get(pid, 0) or 0)
+            for pid in selection.effective_order)
+        ibm_provider = next((p for p in providers
+                             if p.get("id") == PROVIDER_ID_IBM), None) or {}
+        ibm_diagnosis = dict(ibm_provider.get("diagnosis") or {})
+        if ibm_diagnosis:
+            ibm_diagnosis["events"] = {
+                "last_refill": ibm_provider.get("last_refill_event"),
+                "last_access": ibm_provider.get("last_access_event"),
+            }
         forecast = {
             "mode": selection.mode,
             "selected_source": selection.selected_mode,
             "primary_provider": selection.primary_provider,
+            "primary_setting_state": selection.primary_setting_state,
             "resolved_primary": selection.resolved_primary,
             "effective_provider": selection.effective_provider,
             "order": list(selection.effective_order),
+            "order_mode": selection.fallback_order_mode,
+            "fallback_enabled": selection.fallback_enabled,
+            "fallback_order_raw": selection.fallback_order_raw,
+            "fallback_order_state": selection.fallback_order_state,
+            "reserve_total": reserve_total,
+            "reserve_reachable": reserve_reachable,
             "skipped": list(selection.skip_reasons),
             "blocker": current_blocker,
             "fallback_provider": fallback_provider,
@@ -7356,6 +7906,7 @@ class RandomSourceService:
             "fallback_order": list(selection.fallback_order),
             "fallback_order_raw": selection.fallback_order_raw,
             "fallback_order_state": selection.fallback_order_state,
+            "fallback_order_mode": selection.fallback_order_mode,
             "effective_order": list(selection.effective_order),
             "provider": selection.effective_provider,
             "entropy_class": (ENTROPY_CLASS_HARDWARE if quantum else None),
@@ -7373,11 +7924,15 @@ class RandomSourceService:
             "ibm_key_present": bool(self._ibm_api_key()),
             "ibm_crn_present": bool(self._ibm_crn()),
             "ibm_dependency": self._ibm_dependency_available(),
+            "ibm_diagnosis": ibm_diagnosis,
             "key_present": key_present,
             "key_fingerprint": state.get("key_fingerprint"),
-            # Суммарный расходуемый запас (все провайдеры действующей
-            # конфигурации) — одно число «сколько квантовых значений есть».
-            "reserve_remaining": sum(reserve_by_provider.values()),
+            # R05B §3.3: общий запас всех действующих конфигураций,
+            # доступный по действующей цепочке и отдельно per-provider.
+            # `reserve_remaining` сохранён для совместимости (= общий запас).
+            "reserve_total": reserve_total,
+            "reserve_reachable": reserve_reachable,
+            "reserve_remaining": reserve_total,
             "buffer_max": self._buffer_max(),
             "low_watermark": self._low_watermark(),
             "last_batch": last_batch,
@@ -7606,26 +8161,37 @@ class RandomSourceService:
         return None
 
     def _maybe_schedule_refill(self, selection) -> None:
-        """P5B: неблокирующий refill при пустом/низком запасе IBM.
+        """R05B §3.3: неблокирующий refill по порогу КАЖДОГО источника.
 
-        Триггер только при РЕАЛЬНО сконфигурированном IBM (key+instance/CRN):
-        иначе прежнее поведение (startup/activate/dream) не меняется. Порог —
-        существующий `low_watermark`; ниже него запас должен пополняться
-        фоном, а не ждать рестарта. Само задание выполняет существующий
-        `TaskSupervisor`/`task_jobs`; draw не ждёт QPU."""
+        Прежний триггер смотрел только на IBM и СУММАРНЫЙ запас: большой
+        чужой резерв подавлял пополнение доступного источника. Теперь
+        решение согласуется с `_refill_plan` (фоновый проверяющий шаг) и
+        действующим `low_watermark` конкретного доступного источника; draw
+        не ждёт QPU, singleflight/throttle/recovery/квоты сохранены."""
         if not self._auto_refill:
             return
         if self.db is None or self._store is None:
             return
-        if not self._ibm_configured():
-            return
-        remaining = int(getattr(selection, "reserve_remaining", 0) or 0)
-        if (str(getattr(selection, "mode", "")) == MODE_QUANTUM
-                and remaining >= self._low_watermark()):
-            return
-        self._schedule_refill()
+        reserves = getattr(selection, "provider_reserve", None)
+        order = tuple(getattr(selection, "effective_order", ()) or ())
+        low = self._low_watermark()
+        if isinstance(reserves, dict) and order:
+            needed = any(
+                self._provider_can_fetch(pid)
+                and int(reserves.get(pid, 0) or 0) < low
+                for pid in order)
+            if not needed:
+                return
+        else:
+            remaining = getattr(selection, "reserve_reachable", None)
+            if remaining is None:
+                remaining = getattr(selection, "reserve_remaining", 0)
+            if (str(getattr(selection, "mode", "")) == MODE_QUANTUM
+                    and int(remaining or 0) >= low):
+                return
+        self._schedule_refill(selection)
 
-    def _schedule_refill(self) -> None:
+    def _schedule_refill(self, selection=None) -> None:
         if not (mca_gates.random_source_enabled()
                 and mca_gates.random_quantum_enabled()
                 and mca_gates.random_refill_enabled()):
@@ -7647,6 +8213,15 @@ class RandomSourceService:
         # запрашиваемого провайдера → честный blocked, без сети.
         async def _runner():
             try:
+                if selection is not None:
+                    queue, _skipped = await self._refill_plan()
+                    if not queue:
+                        return
+                    reserves = await self._provider_reserve_map()
+                    low = self._low_watermark()
+                    if not any(int(reserves.get(pid, 0) or 0) < low
+                               for pid in queue):
+                        return
                 await self.refill_if_needed()
             except Exception:
                 logger.warning("[random_source] background refill failed",
