@@ -2306,7 +2306,6 @@
     '.speech-fullscreen', 'input', 'textarea', 'select',
     '[contenteditable="true"]', '[role="dialog"]', '.modal-card',
     '.nc-scroll-overlay', '.nc-decrypt-overlay', '.hb-tip'
-
   ].join(',');
   var REVEAL_EXCLUDE = [
     '.module-toolbar', '[data-status-logs]', '.status-logs', '#status-logs',
@@ -2332,7 +2331,6 @@
     '.shop-modal', '.model-task-drawer', '.speech-fullscreen',
     '.prompt-body', '.prompt-editor', '.kv-editor', '.shop-checkout',
     '.payment', '.speech-editor', '.hb-tip', 'iframe', 'object', 'video'
-
   ].join(',');
   // Search/filter cards containing live inputs: prefer a neutral local block
   // for Decrypt targets, and keep any focused/typed input hole native.

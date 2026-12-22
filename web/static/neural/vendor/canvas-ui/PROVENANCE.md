@@ -252,7 +252,8 @@ Rebuild command: `npx --no-install esbuild web/static/neural/vendor/canvas-ui/sr
 The R05B-SCROLL and R05B-SELECT source adapters were merged together and
 `canvas-ui.js` was rebuilt from the merged `src/` with the documented esbuild
 0.28.2 command (never hand-merged or hand-edited); a repeat rebuild is
-byte-identical.
+byte-identical. The R05B-SELECT hash above is the branch-only build record;
+the combined hash below is the canonical release 2.58.377 build output.
 
 | File | SHA-256 |
 |---|---|

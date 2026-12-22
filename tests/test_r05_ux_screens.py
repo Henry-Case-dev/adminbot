@@ -141,7 +141,7 @@ def test_modules_catalog_scope_time_states_and_layout():
     assert "data-module-group-scope" in INDEX
     assert "data-module-group-checked" in INDEX
     assert "data-module-enabled" in INDEX and "data-module-work" in INDEX
-    assert '<span class="module-control-row__label sr-only">Весь бот</span>' in INDEX
+    assert '<span class="module-control-row__label sr-only" data-fx-part="ink">Весь бот</span>' in INDEX
     assert "Пока нет запусков" in APP
     assert "Не удалось проверить" in APP
     assert "if (this.moduleSearch) return 'Ничего не найдено.';" in APP
