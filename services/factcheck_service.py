@@ -2915,6 +2915,10 @@ def merge_claim_coverage(verdict: tf.TemporalVerdict, coverage, evidence
     uncertainty = dict(verdict.uncertainty or {})
     basis_marked = any(str(k).startswith("basis")
                        for k in uncertainty)
+    model_has_caveat = bool(
+        str(uncertainty.get("summary") or "").strip()
+        or str(getattr(verdict, "inference_gap", "") or "").strip()
+        or str(getattr(verdict, "counterpoint", "") or "").strip())
     model_factual = str(verdict.factual_verdict or "")
     model_parts = [dict(p) for p in (verdict.parts or ())
                    if isinstance(p, dict)]
@@ -2961,13 +2965,47 @@ def merge_claim_coverage(verdict: tf.TemporalVerdict, coverage, evidence
         if claim_unresolved:
             unresolved = True
             part_verdict = "insufficient_evidence"
+        coverage_verdict = part_verdict
         validator_verdict = str(base.get("validator_verdict") or "").strip()
         if validator_verdict in ("supported", "refuted", "mixed",
                                  "insufficient_evidence"):
-            # Explicit per-part validator correction wins over coverage.
-            part_verdict = validator_verdict
-        validator_suppressed = False
+            # Validator may downgrade or agree with coverage; a positive
+            # correction requires an already-positive coverage verdict and a
+            # bound evidence link (no manufactured support).
+            if validator_verdict == "insufficient_evidence" or \
+                    validator_verdict == coverage_verdict:
+                part_verdict = validator_verdict
+            elif validator_verdict in ("supported", "refuted", "mixed") \
+                    and coverage_verdict in ("supported", "refuted", "mixed") \
+                    and bound:
+                part_verdict = validator_verdict
         _model_part_verdict = str(base.get("factual_verdict") or "")
+        model_preserved = False
+        # Preserve the model's cautious/contrary part verdict when the model
+        # explicitly supplied a caveat (or bound its own evidence refs) and
+        # coverage would escalate it to a definite conclusion. The model owns
+        # meaning; coverage supplies evidence/status metadata and must not turn
+        # a cautious refuted/mixed/insufficient part into false supported (or
+        # insufficient into refuted).
+        model_has_bound_inputs = bool(
+            base.get("evidence_refs") or base.get("evidence_quotes"))
+        if (model_has_caveat or model_has_bound_inputs) and not validator_verdict \
+                and not (preserve_analytical and has_contrary_coverage):
+            if coverage_verdict == "supported" and _model_part_verdict in (
+                    "refuted", "mixed", "insufficient_evidence"):
+                part_verdict = _model_part_verdict
+                model_preserved = part_verdict != coverage_verdict
+            elif coverage_verdict == "refuted" and _model_part_verdict in (
+                    "mixed", "insufficient_evidence"):
+                part_verdict = _model_part_verdict
+                model_preserved = part_verdict != coverage_verdict
+        # A positive part without any bound/current-run evidence cannot be
+        # published (e.g. validator/model manufactured confirmation over
+        # failed assessments). Keep honest insufficient with its gap.
+        if part_verdict in ("supported", "refuted", "mixed") and \
+                not bound and not base.get("evidence_quotes"):
+            part_verdict = "insufficient_evidence"
+        validator_suppressed = False
         _positive_override_conflict = (
             _model_part_verdict in ("supported", "mixed")
             and not no_server_evidence
@@ -3085,14 +3123,20 @@ def merge_claim_coverage(verdict: tf.TemporalVerdict, coverage, evidence
             "claim_reason": str(getattr(cov, "reason_code", "") or ""),
             "relation_binding": "model_assessment",
         }
+        explanation = str(
+            base.get("note") or base.get("gap_note") or "").strip()
+        if not explanation and model_preserved and \
+                part_verdict != "supported":
+            explanation = str(uncertainty.get("summary") or "").strip()
         if part_verdict in ("supported", "refuted"):
             part["gap_note"] = (
-                str(base.get("gap_note") or "")
-                if validator_suppressed else "")
+                explanation if (validator_suppressed or model_preserved)
+                else "")
         else:
             part["gap_note"] = (
-                str(base.get("gap_note") or "") or gap
-                if validator_suppressed else gap)
+                " ".join(
+                    x for x in (explanation, gap) if str(x or "").strip())
+                if (validator_suppressed or model_preserved) else gap)
         if claim_unresolved:
             part["gap_note"] = (
                 "тип утверждения не установлен (атрибуция не подтверждена "
@@ -3114,8 +3158,14 @@ def merge_claim_coverage(verdict: tf.TemporalVerdict, coverage, evidence
             model_factual in ("supported", "mixed")
             and has_contrary_coverage):
         factual = verdict.factual_verdict or factual
-    if getattr(verdict, "validator_corrected_top", ""):
-        factual = str(verdict.validator_corrected_top)
+    validator_top = str(getattr(verdict, "validator_corrected_top", "") or "")
+    if validator_top:
+        # Validator may lower the top verdict, but cannot publish a top
+        # conclusion stronger than the merged verified parts (e.g. supported
+        # top with insufficient/unsupported parts). Equal/honest downgrade
+        # corrections are preserved.
+        if validator_top == "insufficient_evidence" or validator_top == factual:
+            factual = validator_top
     if unresolved:
         factual = "insufficient_evidence"
         uncertainty.setdefault(

@@ -635,6 +635,80 @@ class SafeFetchResponse:
             return self.content.decode("utf-8", errors="replace")
 
 
+class SafeFetchText(str):
+    """Text payload carrying the SafeFetchResponse status metadata.
+
+    A str subclass keeps every existing caller/equality path intact while
+    letting policy-aware consumers (factcheck primary opening) distinguish
+    HTTP 403/404 bodies from a real opened document without a second request.
+    """
+
+    status_code: int
+    final_url: str
+
+    def __new__(cls, text: str, *, status_code: int = 0,
+                final_url: str = ""):
+        obj = super().__new__(cls, str(text or ""))
+        obj.status_code = int(status_code or 0)
+        obj.final_url = str(final_url or "")
+        return obj
+
+
+#: Generic page-availability markers (formal HTML/challenge/error shells; no
+#: subject or domain semantics): short browser/JS/403/error placeholders are
+#: not document content. Anchored Russian generic error forms avoid matching
+#: legitimate prose that quotes those phrases.
+_PAGE_UNAVAILABLE_RE = re.compile(
+    r"(checking your browser\s+before accessing|"
+    r"enable javascript(?:\s+and\s+cookies)?\s+to\s+continue|"
+    r"please confirm\s+that\s+you\s+are\s+not\s+a\s+robot|"
+    r"access\s+denied|request\s+blocked|request\s+could\s+not\s+be\s+satisfied|"
+    r"404\s+not\s+found|page\s+not\s+found|403\s+ERROR|"
+    r"payment_required|we're working on getting this fixed|"
+    r"please enable javascript|javascript\s+is\s+disabled|"
+    r"security\s+service\s+to\s+protect\s+itself\s+from\s+online\s+attacks|"
+    r"access\s+from\s+this\s+ip\s+region\s+is\s+restricted|"
+    r"пожалуйста,?\s+подтвердите,?\s+что\s+вы\s+не\s+робот|"
+    r"включите\s+javascript(?:\s+и\s+cookies)?(?:\s+для\s+продолжения)?|"
+    r"^загрузка\s+проверки(?:\.{0,3}|…)?$|"
+    r"^доступ\s+запрещ[её]н\.?\s+ошибка\s+403(?:\.|$)|"
+    r"такой\s+страницы\s+не\s+нашлось|"
+    r"выполняется\s+перенаправление)",
+    re.IGNORECASE)
+_HTTP_ERROR_SHELL_RE = re.compile(
+    r"^\s*(?:400|401|403|404|405|408|410|429|500|502|503|504)\s+"
+    r"(?:error|forbidden|not\s+found|bad\s+gateway|service\s+unavailable|"
+    r"gateway\s+timeout|too\s+many\s+requests|unauthorized|access\s+denied)\b",
+    re.IGNORECASE)
+_SHELL_LINE_RE = re.compile(
+    r"^(?:такой\s+страницы\s+не\s+нашлось|страница\s+не\s+найдена|"
+    r"сервис\s+недоступен|слишком\s+много\s+запросов|"
+    r"выполняется\s+перенаправление\.{0,3}|please\s+wait\b.*|"
+    r"redirecting\.{0,3})$",
+    re.IGNORECASE)
+
+
+def looks_like_unusable_page(text: str) -> bool:
+    """True for empty/challenge/HTTP-error/login-shell pages that are not
+    document content. Formal availability check only; never classifies
+    meaning."""
+    raw = str(text or "")
+    body = " ".join(raw.split())
+    if not body:
+        return True
+    if len(body) < 3500:
+        if (_PAGE_UNAVAILABLE_RE.search(body)
+                or _HTTP_ERROR_SHELL_RE.search(body)):
+            return True
+        lines = [ln.strip() for ln in raw.splitlines() if ln.strip()]
+        if any(_SHELL_LINE_RE.match(ln) for ln in lines):
+            return True
+    if len(body) < 64 and len(body.split()) <= 3 and not re.search(
+            r"[.!?…:]", body):
+        return True
+    return False
+
+
 class SafeFetcher:
     """Общий безопасный fetch-контур (единственный; второй запрещён)."""
 
@@ -852,7 +926,8 @@ class SafeFetcher:
         resp = await self.fetch(url, profile=profile, client=client,
                                 headers=headers, max_bytes=max_bytes,
                                 timeout=timeout, trusted=trusted)
-        return resp.text()
+        return SafeFetchText(resp.text(), status_code=resp.status_code,
+                             final_url=resp.url)
 
     async def fetch_json(self, url: str, *, method: str = "GET",
                          json_body: Any = None, headers: dict | None = None,

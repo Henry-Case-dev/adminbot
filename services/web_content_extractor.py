@@ -524,6 +524,9 @@ class WebContentExtractor:
                 tried.append(f"{name}:ok")
                 latency_ms = (time.monotonic() - started) * 1000.0
                 stripped = str(text or "").strip()
+                if safe_fetch.looks_like_unusable_page(stripped):
+                    raise ValueError(
+                        f"{name}: challenge/HTTP error/empty shell content")
                 short = len(stripped) <= _MIN_CONTENT_CHARS
                 if short:
                     # Порог — решение «пробовать ли следующий уровень», НЕ
@@ -625,8 +628,10 @@ class WebContentExtractor:
                     text, links, published_at, published_source = (
                         payload, (), "", "")
                 stripped = str(text or "").strip()
-                if not stripped:
-                    raise ValueError("empty cloud content")
+                if not stripped or safe_fetch.looks_like_unusable_page(
+                        stripped):
+                    raise ValueError(
+                        "cloud content empty/challenge/HTTP error shell")
                 tried.append(f"{name}:ok")
                 logger.info(
                     "[web_extractor] cloud level ok | provider=%s | "

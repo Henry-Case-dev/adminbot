@@ -1693,33 +1693,10 @@ def _excerpt_from_html(html_text: str, *, limit: int | None = _EXCERPT_MAX_CHARS
 _PRIMARY_FETCH_MAX_BYTES = 1_000_000
 _PRIMARY_FETCH_TIMEOUT = 8.0
 
-#: Generic extraction-quality guard: short browser/JS challenge, access-denied
-#: or error placeholders are not readable document content (no claim/domain
-#: semantics; only page availability markers).
-_PAGE_UNAVAILABLE_RE = re.compile(
-    r"(checking your browser\s+before accessing|"
-    r"enable javascript(?:\s+and\s+cookies)?\s+to\s+continue|"
-    r"please confirm\s+that\s+you\s+are\s+not\s+a\s+robot|"
-    r"access\s+denied|request\s+blocked|request\s+could\s+not\s+be\s+satisfied|"
-    r"404\s+not\s+found|page\s+not\s+found|403\s+ERROR|"
-    r"payment_required|we're working on getting this fixed|"
-    r"please enable javascript|javascript\s+is\s+disabled|"
-    r"security\s+service\s+to\s+protect\s+itself\s+from\s+online\s+attacks|"
-    r"access\s+from\s+this\s+ip\s+region\s+is\s+restricted|"
-    r"пожалуйста,?\s+подтвердите,?\s+что\s+вы\s+не\s+робот|"
-    r"включите\s+javascript(?:\s+и\s+cookies)?(?:\s+для\s+продолжения)?|"
-    r"^загрузка\s+проверки(?:\.{0,3}|…)?$|"
-    r"^доступ\s+запрещ[её]н\.?\s+ошибка\s+403(?:\.|$))",
-    re.IGNORECASE)
-
-
 def _looks_like_unusable_page(text: str) -> bool:
-    body = " ".join(str(text or "").split())
-    if not body:
-        return True
-    if len(body) < 3500 and _PAGE_UNAVAILABLE_RE.search(body):
-        return True
-    return False
+    """Shared formal page-availability guard (challenge/HTTP error/empty shell)."""
+    from services.safe_fetch import looks_like_unusable_page
+    return looks_like_unusable_page(text)
 
 
 async def fetch_primary_evidence(url: str, *, fetch_text=None,
@@ -1759,17 +1736,27 @@ async def fetch_primary_evidence(url: str, *, fetch_text=None,
     html_text = ""
     failure = ""
     failure_code = ""
+    http_status = None
     try:
         if fetch_text is None:
             from services.safe_fetch import SafeFetcher
             fetch_text = SafeFetcher().fetch_text
         html_text = await fetch_text(str(url), max_bytes=max_bytes,
                                      timeout=timeout)
+        raw_status = getattr(html_text, "status_code", None)
+        if isinstance(raw_status, int) and not isinstance(raw_status, bool):
+            http_status = raw_status
     except Exception as exc:
         logger.info("[factcheck_planner] primary fetch failed | url=%s",
                     url, exc_info=True)
         failure = "unreadable"
         failure_code = str(getattr(exc, "code", "") or "")
+    if not failure and http_status is not None and http_status >= 400:
+        # SafeFetcher returned an HTTP error response body (403/404/5xx):
+        # never treat that shell as opened evidence or a primary citation.
+        failure = "extract"
+        failure_code = f"http_{http_status}"
+        passage = ""
     if not failure:
         full_text = extract_full_document_text(html_text)
         passage, matched = full_text, True
@@ -1791,11 +1778,13 @@ async def fetch_primary_evidence(url: str, *, fetch_text=None,
                 POLICY_BLOCK_CODES, WebContentExtractor,
                 validate_cloud_target_url,
             )
-            if failure_code in POLICY_BLOCK_CODES:
-                # SafeFetcher rejected the destination (SSRF/credentials/etc):
-                # never forward it to a third-party cloud provider.
+            if failure_code in POLICY_BLOCK_CODES or \
+                    failure_code.startswith("http_"):
+                # SafeFetcher rejected the destination or returned an HTTP
+                # error status (403/404/5xx): never forward that URL to a
+                # third-party cloud provider or promote the error shell.
                 logger.info("[factcheck_planner] cloud extraction skipped | "
-                            "policy_block_code=%s | url=%s",
+                            "failure_code=%s | url=%s",
                             failure_code, url)
             else:
                 # Re-validate URL policy before constructing/calling any cloud
@@ -1829,6 +1818,8 @@ async def fetch_primary_evidence(url: str, *, fetch_text=None,
         if meta is not None:
             meta["failure"] = failure
             meta["failure_code"] = failure_code
+            if http_status is not None:
+                meta["http_status"] = int(http_status)
         return None
     if cloud_used:
         published_at = None
@@ -1863,6 +1854,8 @@ async def fetch_primary_evidence(url: str, *, fetch_text=None,
             meta["full_text_available"] = full_length > len(passage)
         meta["published_at_source"] = source_tag
         meta["date_status"] = "known" if published_at else "unknown"
+        if http_status is not None:
+            meta["http_status"] = int(http_status)
         # FCT-501 (S4 U1): момент фактического получения документа — отдельная
         # ось от published_at; НЕ подставляется как дата публикации.
         meta["retrieved_at"] = int(time.time())
@@ -2429,6 +2422,139 @@ def _text_portions(text: str, size: int | None) -> tuple[str, ...]:
                  for start in range(0, len(value), step))
 
 
+_URL_DATE_TOKEN_RE = re.compile(
+    r"(?<!\d)(?:(?P<day>\d{1,2})\.(?P<mon>\d{1,2})\.(?P<year>\d{4})"
+    r"|(?P<iy>\d{4})-(?P<im>\d{2})-(?P<id>\d{2})"
+    r"|(?P<sy>\d{4})/(?P<sm>\d{1,2})/(?P<sd>\d{1,2}))(?!\d)")
+
+
+def _variant_target_dates(claims, plan, material_text: str,
+                          request_text: str) -> set[str]:
+    """Formal dates present in the checked material/request (ISO strings)."""
+    try:
+        from services import factcheck_semantics as _sem
+    except Exception:
+        return set()
+    texts = [str(getattr(plan, "claim_text", "") or ""),
+             str(material_text or ""), str(request_text or "")]
+    for c in claims or ():
+        texts.append(str(getattr(c, "text", "") or ""))
+    out: set[str] = set()
+    for text in texts:
+        if not text:
+            continue
+        try:
+            out.update(_sem._formal_dates_in_text(text))
+        except Exception:
+            continue
+    return out
+
+
+def _official_hosts_for_plan(plan) -> set[str]:
+    """Model-provided official hosts from explicit site:<host> queries or
+    ScopeQuery.official_domain. No built-in domains."""
+    hosts: set[str] = set()
+    for q in (getattr(plan, "queries", ()) or ()):
+        txt = str(getattr(q, "text", "") or "")
+        for m in re.finditer(r"(?i)\bsite:([a-z0-9.-]+)", txt):
+            h = m.group(1).strip().strip(".,;:!?)]}").lower().rstrip(".")
+            if h:
+                hosts.add(h.removeprefix("www."))
+    scope = getattr(plan, "semantic_scope", None)
+    for q in (getattr(scope, "queries", ()) or ()) if scope is not None else ():
+        h = str(getattr(q, "official_domain", "") or "").strip().lower()
+        if h:
+            hosts.add(h.removeprefix("www.").rstrip("."))
+    return hosts
+
+
+def _date_variant_url(url: str, target_iso: str) -> str:
+    """Replace formal date tokens in an already-discovered URL with target
+    date, preserving the token's format. Formal string operation only; no
+    host/path heuristics and no new domain generation."""
+    parts = target_iso.split("-")
+    if len(parts) != 3:
+        return ""
+    try:
+        import datetime as _dt
+        y, m, d = (int(x) for x in parts)
+        _dt.date(y, m, d)
+    except Exception:
+        return ""
+    changed = {"v": False}
+
+    def _repl(match):
+        if match.group("day"):
+            od, om, oy = match.group("day"), match.group("mon"), match.group("year")
+            dd = f"{d:02d}" if len(od) == 2 else str(d)
+            mm = f"{m:02d}" if len(om) == 2 else str(m)
+            changed["v"] = True
+            return f"{dd}.{mm}.{y:04d}"
+        if match.group("iy"):
+            changed["v"] = True
+            return f"{y:04d}-{m:02d}-{d:02d}"
+        if match.group("sy"):
+            sd, sm, sy = match.group("sd"), match.group("sm"), match.group("sy")
+            dd = f"{d:02d}" if len(sd) == 2 else str(d)
+            mm = f"{m:02d}" if len(sm) == 2 else str(m)
+            changed["v"] = True
+            return f"{y:04d}/{mm}/{dd}"
+        return match.group(0)
+
+    new_url = _URL_DATE_TOKEN_RE.sub(_repl, str(url or ""))
+    return new_url if changed["v"] and new_url != url else ""
+
+
+def _expand_date_variant_candidates(candidates: dict, candidate_order: list,
+                                    *, claims, plan, material_text: str,
+                                    request_text: str) -> list[str]:
+    """Add target-date variants of already discovered URL templates.
+
+    If a search hit points to an official/primary table URL carrying another
+    formal date (adjacent day/month/year), the same URL with the claim's date
+    is tried immediately after it (generic date-addressable coverage, no
+    domain/path hardcoding). Variants are only made for dates actually present
+    in the checked material/request; SafeFetcher policy still validates them.
+    """
+    target_dates = _variant_target_dates(
+        claims, plan, material_text, request_text)
+    if not target_dates or not candidate_order:
+        return list(candidate_order)
+    official_hosts = _official_hosts_for_plan(plan)
+    from urllib.parse import urlsplit
+    expanded: list[str] = []
+    seen: set[str] = set()
+    for url in candidate_order:
+        if url in seen:
+            continue
+        seen.add(url)
+        expanded.append(url)
+        cand = candidates.get(url)
+        if cand is None:
+            continue
+        host = ""
+        try:
+            host = str(urlsplit(str(url)).hostname or "").lower()
+        except Exception:
+            host = ""
+        if official_hosts and host.removeprefix("www.") not in official_hosts:
+            continue
+        for target in sorted(target_dates):
+            variant = _date_variant_url(str(url), target)
+            if not variant or variant in seen:
+                continue
+            if variant not in candidates:
+                candidates[variant] = dataclasses.replace(
+                    cand, url=variant,
+                    provider=(f"{cand.provider}+date_variant"
+                              if str(getattr(cand, "provider", "") or "")
+                              else "date_variant"))
+            seen.add(variant)
+            expanded.append(variant)
+    expanded.extend(u for u in candidate_order if u not in seen)
+    return expanded
+
+
 async def run_semantic_retrieval(plan: RetrievalPlan, *, aggregator,
                                   fetch_text=None,
                                   max_rows_per_query: int | None = None,
@@ -2722,6 +2848,13 @@ async def run_semantic_retrieval(plan: RetrievalPlan, *, aggregator,
                 global_deadline_hit = True
                 for cid in claim_ids:
                     per_claim_deadline[cid] = True
+
+    # Generic date-addressable URL coverage for discovered official/primary
+    # table templates (e.g. adjacent-date archive URLs).
+    if candidates and candidate_order:
+        candidate_order[:] = _expand_date_variant_candidates(
+            candidates, candidate_order, claims=claims, plan=plan,
+            material_text=material_text, request_text=request_text)
 
     # Document fetch: all unique candidate URLs (full page, no claim preselect)
     documents: list = []
