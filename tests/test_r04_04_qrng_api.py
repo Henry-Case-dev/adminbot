@@ -258,6 +258,41 @@ def test_reset_requires_permission_and_secrets_not_exposed(api_env):
         assert item["value"].get("configured") is True
 
 
+def test_q10_fallback_empty_semantics_off_preservation_and_permissions(
+        api_env):
+    """R05B §3.2/Q10: пустой сохранённый список принимается как автоматический
+    порядок при включённом резерве; явный OFF сохраняет порядок; ручной
+    невалидный ввод отклоняется; права на изменение сохранены."""
+    c = api_env.cache
+    # Сервер принимает [] (это не «без резерва», а автоматический порядок).
+    resp = api_env.post("/api/config", headers=_hdr(),
+                        json={"items": [{"key": ORDER, "value": []}]})
+    assert resp.status_code == 200, resp.text
+    assert c.get(ORDER, None) == []
+    # OFF + ручной порядок пишутся одним батчем; порядок не теряется.
+    resp = api_env.post(
+        "/api/config", headers=_hdr(),
+        json={"items": [
+            {"key": FB, "value": False},
+            {"key": ORDER, "value": ["lfdr", "anu"]},
+        ]})
+    assert resp.status_code == 200, resp.text
+    assert c.get(FB, None) is False
+    assert c.get(ORDER, None) == ["lfdr", "anu"]
+    # Повреждённые/недопустимые списки отклоняются без изменения сохранённого.
+    for bad in (["anu", "anu"], ["lizaonair"], "not-json"):
+        resp = api_env.post("/api/config", headers=_hdr(),
+                            json={"items": [{"key": ORDER, "value": bad}]})
+        assert resp.status_code == 422, (bad, resp.text)
+    assert c.get(ORDER, None) == ["lfdr", "anu"]
+    # Сброс к наследованию — только глобальный администратор.
+    resp = api_env.post("/api/config", headers=_hdr(MODERATOR_ID),
+                        json={"items": [{"key": ORDER, "value": None,
+                                         "mode": "inherit"}]})
+    assert resp.status_code in (403, 422)
+    assert c.get(ORDER, None) == ["lfdr", "anu"]
+
+
 def test_status_summary_includes_random_without_heavy_snapshots(api_env):
     """Random settings cold-start path: /api/status/summary carries the
     lightweight random snapshot; heavy snapshots/probes are skipped."""

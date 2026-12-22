@@ -219,6 +219,11 @@
     anu: 'ANU Quantum Numbers',
     lfdr: 'LfDR QRNG',
   };
+  var QRNG_PROVIDER_SHORT = {
+    ibm_quantum: 'IBM',
+    anu: 'ANU',
+    lfdr: 'LfDR',
+  };
   var QRNG_PROVIDER_TYPES = {
     ibm_quantum: 'аппаратный QPU',
     anu: 'квантовые числа',
@@ -334,6 +339,14 @@
       return QRNG_PROVIDERS.indexOf(id) >= 0;
     }) : [];
     return list.length ? list.map(qrngProviderLabel).join(' → ') : '—';
+  }
+  function qrngOrderShortText(ids) {
+    var list = Array.isArray(ids) ? ids.filter(function (id) {
+      return QRNG_PROVIDERS.indexOf(id) >= 0;
+    }) : [];
+    return list.length ? list.map(function (id) {
+      return QRNG_PROVIDER_SHORT[id] || qrngProviderLabel(id);
+    }).join(' → ') : '—';
   }
   // UI-07: provider id в draw/last_batch может быть каноническим или
   // человекочитаемым (ANU Quantum Numbers / ibm_quantum). Приводим только
@@ -9665,6 +9678,8 @@
         // который уходит в POST лишь по явной кнопке «Сохранить».
         randomFallbackDraft: null,
         randomFallbackSaveBusy: false,
+        randomPrimaryDraft: null,
+        randomPrimarySaveBusy: false,
         // ── Раунд 10.46 (MCA-12, ADR-1028-21 D3/D4): блок «Истории чата» ──
         // Витрина на «Статусе» + таблица/карточка в «Памяти» (read поверх
         // /api/stories/*). enabled/manage_enabled учатся с сервера (K1/K2 —
@@ -15400,6 +15415,8 @@
                    statusNotice: notice,
                    effectiveLabel: '—', primaryLabel: '—',
                    primaryRaw: '', primaryState: '', reserveText: '—',
+                   reserveTotal: null, reserveReachable: null,
+                   reserveTotalText: '—', reserveReachableText: '—',
                    bufferMax: null, watermark: null,
                    effectiveProvider: null, entropyClass: null,
                    providers: [], lastBatch: null, draws: null,
@@ -15408,7 +15425,9 @@
                    fallbackReasonLabel: null,
                    fallbackEnabled: null, fallbackOrder: [],
                    fallbackOrderRaw: null, fallbackOrderState: '',
-                   effectiveOrder: [], selectedSource: null,
+                   fallbackOrderMode: '',
+                   effectiveOrder: [], ibmDiagnosis: null,
+                   selectedSource: null,
                    effectiveSource: null, explicitLocal: false,
                    lastUse: null, lastEventAt: null, lastEventKind: null,
                    forecast: null,
@@ -15465,8 +15484,10 @@
           fallbackOrderRaw: (v.fallbackOrderRaw === undefined)
             ? null : v.fallbackOrderRaw,
           fallbackOrderState: v.fallbackOrderState || '',
+          fallbackOrderMode: v.fallbackOrderMode || '',
           effectiveOrder: Array.isArray(v.effectiveOrder)
             ? v.effectiveOrder.slice() : [],
+          ibmDiagnosis: v.ibmDiagnosis || null,
           skipReasons: Array.isArray(v.skipReasons)
             ? v.skipReasons.slice() : [],
           fallbackProvider: v.fallbackProvider || null,
@@ -15483,6 +15504,13 @@
           entropyClass: v.entropyClass || null,
           reserve: v.reserve,
           reserveText: (v.reserve == null) ? '—' : String(v.reserve),
+          reserveTotal: (v.reserveTotal == null) ? null : v.reserveTotal,
+          reserveReachable: (v.reserveReachable == null)
+            ? null : v.reserveReachable,
+          reserveTotalText: (v.reserveTotal == null)
+            ? '—' : String(v.reserveTotal),
+          reserveReachableText: (v.reserveReachable == null)
+            ? '—' : String(v.reserveReachable),
           bufferMax: v.bufferMax,
           watermark: v.watermark,
           reserveQuarantined: v.reserveQuarantined || 0,
@@ -20819,16 +20847,70 @@
             causes.push({ label: causeRu[key] || key,
                           count: pubs.silence_by_cause[key] });
           });
-          mechs.push({
+          var fmtTs = function (ts) {
+            if (!ts) return '—';
+            try {
+              return (typeof self.fmtTs === 'function')
+                ? self.fmtTs(ts) : String(ts);
+            } catch (e) { return String(ts); }
+          };
+          var fmtDur = function (sec) {
+            if (sec == null) return '—';
+            try {
+              return (typeof self.fmtDuration === 'function')
+                ? self.fmtDuration(sec) : (String(sec) + ' с');
+            } catch (e) { return String(sec) + ' с'; }
+          };
+          var nextState = m.next_due_state || '';
+          if (!nextState) {
+            if (!m.next_due_ts) nextState = 'no_data';
+            else if (m.next_due_ts * 1000 < Date.now()
+                     || (m.next_due_in_seconds === 0
+                         && m.next_due_raw_ts)) nextState = 'overdue';
+            else nextState = 'scheduled';
+          }
+          var nextTs = (nextState === 'overdue' || nextState === 'due_now')
+            ? (m.next_due_raw_ts || m.next_due_ts) : m.next_due_ts;
+          var nextDue = nextTs ? fmtTs(nextTs) : '—';
+          var nextIn;
+          if (nextState === 'scheduled') {
+            nextIn = (m.next_due_in_seconds == null)
+              ? '—' : fmtDur(m.next_due_in_seconds);
+          } else if (nextState === 'overdue') {
+            nextIn = (m.next_due_overdue_seconds == null)
+              ? '—' : fmtDur(m.next_due_overdue_seconds);
+          } else {
+            nextIn = '—';
+          }
+          var nextDueText;
+          if (nextState === 'disabled') {
+            nextDueText = 'расписание отключено';
+          } else if (nextState === 'overdue') {
+            nextDueText = 'проверка просрочена: ' + nextDue
+              + (nextIn !== '—' ? (' (' + nextIn + ' назад)') : '');
+          } else if (nextState === 'due_now') {
+            nextDueText = 'проверка ожидает выполнения сейчас';
+          } else if (nextState === 'scheduled') {
+            nextDueText = 'следующая: ' + nextDue
+              + (nextIn !== '—' ? (' (через ' + nextIn + ')') : '');
+          } else {
+            nextDueText = 'следующая проверка не назначена';
+          }
+          var lastDrawTs = (m.last_draw && m.last_draw.ts)
+            ? m.last_draw.ts : null;
+          var lastDrawTime = lastDrawTs ? fmtTs(lastDrawTs) : '—';
+          mechs.push({ /* R05B Q11 fields below */
             id: id,
             title: mechRu[id] || id,
             allowed: !!honesty.status_word_allowed,
             headline: honesty.headline || 'нет данных',
-            lastCheck: m.last_check_ts ? self.fmtTs(m.last_check_ts) : '—',
-            nextDue: m.next_due_ts ? self.fmtTs(m.next_due_ts) : '—',
-            nextIn: (m.next_due_in_seconds == null)
-              ? '—' : self.fmtDuration(m.next_due_in_seconds),
+            lastCheck: fmtTs(m.last_check_ts),
+            nextState: nextState,
+            nextDue: nextDue,
+            nextIn: nextIn,
+            nextDueText: nextDueText,
             source: sourceText,
+            lastDrawTime: lastDrawTime,
             quantumDraws: m.draws_quantum || 0,
             published: pubs.published || 0,
             silent: pubs.silent || 0,
@@ -20916,11 +20998,14 @@
                          primaryState: '', resolvedPrimary: null,
                          fallbackEnabled: null, fallbackOrder: [],
                          fallbackOrderRaw: null, fallbackOrderState: '',
-                         effectiveOrder: [], selectedSource: null,
+                         effectiveOrder: [], fallbackOrderMode: '',
+                         selectedSource: null,
                          effectiveSource: null, selectedLabel: '—',
                          effectiveLabel: '—', explicitLocal: false,
                          lastUse: null, lastEventAt: null,
                          lastEventKind: null, forecast: null,
+                         reserveTotal: null, reserveReachable: null,
+                         ibmDiagnosis: null,
                          entropyClass: null, prngActive: false };
         if (!r.enabled) {
           return { ready: true, enabled: false, available: false,
@@ -20939,7 +21024,9 @@
                    primaryProvider: null, primaryRaw: '', primaryState: '',
                    resolvedPrimary: null, fallbackEnabled: null,
                    fallbackOrder: [], fallbackOrderRaw: null,
-                   fallbackOrderState: '', effectiveOrder: [],
+                   fallbackOrderState: '', fallbackOrderMode: '',
+                   effectiveOrder: [], reserveTotal: null,
+                   reserveReachable: null, ibmDiagnosis: null,
                    entropyClass: null,
                    prngActive: false, prngSetting: null,
                    fallbackReason: null, skipReasons: [],
@@ -21027,7 +21114,16 @@
           lastEventAt: r.last_event_at || null,
           lastEventKind: r.last_event_kind || null,
           forecast: r.forecast || null,
-          reserve: (r.reserve_remaining == null) ? null : r.reserve_remaining,
+          // R05B §3.3: общий запас, доступный по цепочке и per-provider
+          // остатки раздельны; лимит источника не применяется к сумме.
+          reserve: (r.reserve_total == null)
+            ? ((r.reserve_remaining == null) ? null : r.reserve_remaining)
+            : r.reserve_total,
+          reserveTotal: (r.reserve_total == null)
+            ? ((r.reserve_remaining == null) ? null : r.reserve_remaining)
+            : r.reserve_total,
+          reserveReachable: (r.reserve_reachable == null)
+            ? null : r.reserve_reachable,
           bufferMax: r.buffer_max || null,
           watermark: r.low_watermark || null,
           lastBatch: r.last_batch || null,
@@ -21052,8 +21148,10 @@
             ? r.fallback_order.slice() : [],
           fallbackOrderRaw: r.fallback_order_raw,
           fallbackOrderState: r.fallback_order_state || '',
+          fallbackOrderMode: r.fallback_order_mode || '',
           effectiveOrder: Array.isArray(r.effective_order)
             ? r.effective_order.slice() : [],
+          ibmDiagnosis: r.ibm_diagnosis || null,
           entropyClass: quantum ? (r.entropy_class || null) : null,
           prngActive: !!r.prng_active,
           prngSetting: (r.prng_setting === undefined)
@@ -31439,7 +31537,9 @@
           chips.push({
             id: 'random_reserve', icon: 'trending_up',
             label: 'Квантовый запас',
-            text: act && act.reserveText ? act.reserveText : '—',
+            text: act ? ('всего ' + (act.reserveTotalText || '—')
+              + ' · по цепочке ' + (act.reserveReachableText || '—'))
+              : '—',
             cls: 'badge-muted',
           });
         }
@@ -47590,6 +47690,124 @@
         var act = this.randomActivityView || {};
         return act.primaryProvider || QRNG_FACTORY_PRIMARY;
       },
+      // R05B §3.2/B3: смена основного источника — черновик с явным
+      // предпросмотром итоговой цепочки до записи; Cancel ничего не пишет.
+      randomPrimaryEditing: function () {
+        return typeof this.randomPrimaryDraft === 'string'
+          && QRNG_PROVIDERS.indexOf(this.randomPrimaryDraft) >= 0;
+      },
+      randomPrimarySelectValue: function () {
+        return this.randomPrimaryEditing()
+          ? this.randomPrimaryDraft : this.randomPrimaryValue();
+      },
+      randomPrimaryBeginChange: function (id) {
+        if (QRNG_PROVIDERS.indexOf(id) < 0) return false;
+        if (id === this.randomPrimaryValue()) {
+          this.randomPrimaryDraft = null;
+          return true;
+        }
+        this.randomPrimaryDraft = id;
+        return true;
+      },
+      randomPrimaryCancelDraft: function () {
+        this.randomPrimaryDraft = null;
+        return true;
+      },
+      randomPrimaryPreviewView: function () {
+        var proposed = this.randomPrimaryEditing()
+          ? this.randomPrimaryDraft : this.randomPrimaryValue();
+        var savedState = this.randomFallbackOrderState();
+        var primarySetting = this.randomPrimarySettingView();
+        var fallbackOn = this.randomFallbackOn();
+        var saved = savedState.state === 'set'
+          ? this.randomSavedFallbackValue() : [];
+        var orderAfter = saved.slice();
+        var removesPrimaryFromManual = saved.indexOf(proposed) >= 0;
+        if (removesPrimaryFromManual) {
+          orderAfter = orderAfter.filter(function (id) { return id !== proposed; });
+        }
+        var chain = [proposed];
+        var manualCleared = false;
+        if (fallbackOn) {
+          var tail = null;
+          if (savedState.state === 'requires_resolution') {
+            // Защитная нормализация повреждённой строки: только валидный
+            // нормализованный остаток (без расширения до allow-all).
+            tail = qrngParseOrder(savedState.raw);
+          } else if (savedState.state === 'set') {
+            if (orderAfter.length) {
+              tail = orderAfter;
+            } else {
+              // Пустой сохранённый список (включая очистку primary из
+              // единственного ручного элемента) = автоматический порядок.
+              manualCleared = true;
+              tail = this.randomFactoryFallbackValue().filter(function (id) {
+                return id !== proposed;
+              });
+            }
+          } else {
+            // Строки нет — заводской автоматический хвост от нового primary.
+            tail = this.randomFactoryFallbackValue().filter(function (id) {
+              return id !== proposed;
+            });
+          }
+          (Array.isArray(tail) ? tail : []).forEach(function (id) {
+            if (QRNG_PROVIDERS.indexOf(id) >= 0 && id !== proposed
+                && chain.indexOf(id) < 0) {
+              chain.push(id);
+            }
+          });
+        }
+        var notes = [];
+        if (!fallbackOn) {
+          notes.push('Автоматическое резервирование выключено: действовать '
+            + 'будет только основной источник.');
+        }
+        if (removesPrimaryFromManual && fallbackOn) {
+          notes.push(manualCleared
+            ? 'Основной входит в ручной резерв: он будет исключён, ручной '
+              + 'порядок очистится — включится автоматический порядок.'
+            : 'Основной будет исключён из ручного резерва.');
+        }
+        if (primarySetting.invalid) {
+          notes.push('Текущее сохранённое значение основного требует '
+            + 'разрешения и будет заменено выбранным.');
+        }
+        if (savedState.state === 'requires_resolution') {
+          notes.push('Сохранённый порядок резерва требует разрешения: '
+            + 'показана защитная нормализация без лишних источников.');
+        }
+        var modeItem = this.randomCfg('memory.random_source');
+        var mode = modeItem && modeItem.value != null
+          ? String(modeItem.value) : 'quantum';
+        if (mode === 'pseudorandom') {
+          notes.push('Сейчас выбран локальный режим; цепочка применяется '
+            + 'при квантовом режиме.');
+        }
+        return {
+          proposed: proposed,
+          chain: chain,
+          chainLabel: qrngOrderText(chain),
+          text: 'Будет: ' + qrngOrderText(chain),
+          note: notes.join(' '),
+          removesPrimaryFromManual: removesPrimaryFromManual,
+          manualCleared: manualCleared,
+          fallbackOn: fallbackOn,
+        };
+      },
+      randomPrimaryApplyDraft: async function () {
+        if (!this.isGlobalAdmin) return false;
+        if (!this.randomPrimaryEditing()) return false;
+        if (this.randomPrimarySaveBusy) return false;
+        this.randomPrimarySaveBusy = true;
+        try {
+          var ok = await this.saveRandomPrimary(this.randomPrimaryDraft);
+          if (ok) this.randomPrimaryDraft = null;
+          return ok;
+        } finally {
+          this.randomPrimarySaveBusy = false;
+        }
+      },
       randomFallbackEnabledItem: function () {
         return this.randomCfg('random.fallback_enabled');
       },
@@ -47673,6 +47891,15 @@
       randomFactoryFallbackValue: function () {
         return QRNG_FACTORY_FALLBACK.slice();
       },
+      // R05B §3.2: автоматический порядок от primary (IBM → ANU → LfDR).
+      randomAutomaticFallbackValue: function () {
+        var primary = this.randomPrimaryValue();
+        var out = [];
+        this.randomFactoryFallbackValue().forEach(function (id) {
+          if (id !== primary && out.indexOf(id) < 0) out.push(id);
+        });
+        return out;
+      },
       randomEffectiveOrderValue: function () {
         var act = this.randomActivityView || {};
         var order = Array.isArray(act.effectiveOrder)
@@ -47720,27 +47947,32 @@
         var st = this.randomFallbackOrderState();
         var primary = this.randomPrimaryValue();
         var base;
+        var effective = this.randomEffectiveFallbackValue();
         if (setting.invalid) {
-          base = this.randomEffectiveFallbackValue();
-          if (!base.length) base = this.randomFactoryFallbackValue();
+          base = effective.length ? effective
+            : this.randomFactoryFallbackValue();
         } else if (st.state === 'set') {
-          // Явная сохранённая строка — включая пустую — это решение
-          // пользователя; она не подменяется effective/заводской цепочкой.
-          base = this.randomSavedFallbackValue();
+          var saved = this.randomSavedFallbackValue();
+          if (saved.length) {
+            // Ручной непустой порядок сохраняется как есть.
+            base = saved;
+          } else {
+            // R05B §3.2: сохранённый пустой список — автоматический порядок
+            // от основного источника (при OFF он сохраняется до включения).
+            base = effective.length ? effective
+              : this.randomAutomaticFallbackValue();
+          }
         } else if (st.state === 'requires_resolution') {
-          base = this.randomEffectiveFallbackValue();
-          if (!base.length) base = this.randomFactoryFallbackValue();
+          // Повреждённая строка не превращается в allow-all: показываем
+          // только защитно нормализованный серверный остаток.
+          base = effective;
         } else {
-          var effective = this.randomEffectiveFallbackValue();
           base = (this.randomFallbackOn() && effective.length)
             ? effective : this.randomFactoryFallbackValue();
         }
-        // Провайдер, входящий в effective chain, не может быть «не в
-        // резерве» из-за расхождения с сохранённой строкой. Для явной
-        // сохранённой строки (в т.ч. пустой) состав контрола — ровно
-        // сохранённое решение; runtime-цепочка остаётся в диагностике.
+        // Провайдеры действующей цепочки не должны выглядеть «не в резерве».
         if (st.state !== 'set') {
-          this.randomEffectiveFallbackValue().forEach(function (id) {
+          effective.forEach(function (id) {
             if (id !== primary && base.indexOf(id) < 0) base.push(id);
           });
         }
@@ -47808,10 +48040,21 @@
         var factory = this.randomFactoryFallbackValue();
         var effective = this.randomEffectiveFallbackValue();
         var effectiveChain = this.randomEffectiveOrderValue();
+        var fallbackOn = this.randomFallbackOn();
         var savedLabel;
         if (st.state === 'set') {
-          savedLabel = saved.length ? qrngOrderText(saved)
-            : 'пусто (резерв не выбран)';
+          if (saved.length) {
+            savedLabel = qrngOrderText(saved);
+          } else if (fallbackOn) {
+            var autoTail = effective.length ? effective
+              : this.randomAutomaticFallbackValue();
+            savedLabel = 'Автоматически · ' + qrngOrderShortText(autoTail);
+          } else {
+            var autoOff = effective.length ? effective
+              : this.randomAutomaticFallbackValue();
+            savedLabel = 'Автоматически при включении · '
+              + qrngOrderShortText(autoOff);
+          }
         } else if (st.state === 'requires_resolution') {
           var rawText;
           try { rawText = JSON.stringify(st.raw); } catch (e) {
@@ -47822,10 +48065,12 @@
           savedLabel = qrngOrderText(factory);
         }
         var effectiveLabel;
-        if (effective.length) {
-          effectiveLabel = qrngOrderText(effective);
-        } else if (!this.randomFallbackOn()) {
+        if (!fallbackOn) {
           effectiveLabel = 'автоматический резерв выключен';
+        } else if (effective.length) {
+          effectiveLabel = qrngOrderText(effective);
+        } else if (st.state === 'requires_resolution') {
+          effectiveLabel = 'защитная нормализация: резерв не применяется';
         } else {
           effectiveLabel = '—';
         }
@@ -47837,7 +48082,8 @@
           effectiveLabel: effectiveLabel,
           effectiveChainLabel: qrngOrderText(effectiveChain),
           primaryInvalid: setting.invalid,
-          fallbackEnabled: this.randomFallbackOn(),
+          fallbackEnabled: fallbackOn,
+          mode: (this.randomActivityView || {}).fallbackOrderMode || '',
         };
       },
       // QRNG UI-08..10 R3: ОДИН канонический нормализатор для обеих сторон.
@@ -47857,14 +48103,18 @@
       },
       randomFallbackComparison: function () {
         var st = this.randomFallbackOrderState();
+        var primary = this.randomPrimaryValue();
         var rawSelection = null;
         if (st.state === 'set') {
           rawSelection = this.randomSavedFallbackValue();
+          if (!rawSelection.length && this.randomFallbackOn()) {
+            // R05B §3.2: пустая сохранённая строка — автоматический порядок.
+            rawSelection = this.randomAutomaticFallbackValue();
+          }
         } else if (st.state === 'absent') {
           rawSelection = this.randomFactoryFallbackValue();
         }
         var rawEffective = this.randomEffectiveFallbackValue();
-        var primary = this.randomPrimaryValue();
         var selection = this.randomFallbackCanonical(rawSelection, primary);
         var effective = this.randomFallbackCanonical(rawEffective, primary);
         var mismatch = false;
@@ -47919,7 +48169,7 @@
             return { label: 'сохранено, не применяется', cls: 'badge-warn' };
           }
           if (!this.randomSavedFallbackValue().length) {
-            return { label: 'сохранено пустым', cls: 'badge-warn' };
+            return { label: 'автоматический порядок', cls: 'badge-info' };
           }
           return { label: 'сохранено вручную', cls: 'badge-info' };
         }
@@ -47939,8 +48189,9 @@
             + 'источника переключения не будет.';
         }
         if (setting.invalid || st.state === 'requires_resolution') {
-          return 'Резерв не применяется, пока основной источник требует '
-            + 'разрешения; показан действующий порядок.';
+          return 'Сохранённый порядок не применяется как ручной; действует '
+            + 'только защитная нормализация без подключения лишних источников. '
+            + 'Исправьте сохранённое значение или сбросьте к наследованию.';
         }
         if (st.state === 'absent') {
           if (cmp.mismatch) {
@@ -47960,7 +48211,11 @@
             + 'в «Диагностике».';
         }
         if (st.state === 'set' && !this.randomSavedFallbackValue().length) {
-          return 'Сохранён пустой резерв: переключений не будет.';
+          var autoIds = this.randomAutomaticFallbackValue();
+          return 'Сохранённый пустой список теперь означает автоматический '
+            + 'порядок от основного источника: '
+            + (autoIds.length ? qrngOrderText(autoIds) : '—')
+            + '. Отключение резерва — отдельным переключателем.';
         }
         return 'Сохранён ваш порядок резерва.';
       },
@@ -48111,16 +48366,33 @@
           line1 = 'Выбран ' + primaryLabel + '.';
           if (!fbOn) {
             line1 += ' Автоматическое резервирование выключено.';
+          } else if (orderState.state === 'requires_resolution') {
+            var normTail = this.randomEffectiveFallbackValue();
+            line1 += ' Сохранённый порядок повреждён: '
+              + (normTail.length
+                ? ('применяется только защитная нормализация — '
+                   + qrngOrderText(normTail) + '.')
+                : 'резервных переключений нет.');
           } else {
+            // R05B §3.2: фронтенд показывает серверную действующую цепочку;
+            // пустой сохранённый список при включённом резерве — авто-порядок.
             var saved = this.randomSavedFallbackValue();
-            var tail = (orderState.state === 'set')
-              ? saved : this.randomFactoryFallbackValue().filter(function (id) {
-                return id !== primaryId;
-              });
+            var tail = this.randomEffectiveFallbackValue();
+            if (!tail.length && orderState.state === 'set') {
+              tail = this.randomAutomaticFallbackValue();
+            }
+            if (!tail.length) {
+              tail = (orderState.state === 'set') ? []
+                : this.randomFactoryFallbackValue().filter(function (id) {
+                  return id !== primaryId;
+                });
+            }
             if (!tail.length) {
               line1 += ' Резервные источники не выбраны.';
             } else {
-              line1 += ' Резерв: ' + qrngOrderText(tail) + '.';
+              var autoSuffix = (orderState.state === 'set' && !saved.length)
+                ? ' (автоматически)' : '';
+              line1 += ' Резерв: ' + qrngOrderText(tail) + autoSuffix + '.';
             }
           }
         }
@@ -48239,13 +48511,26 @@
       randomFallbackEmptyWarning: function () {
         if (!this.randomFallbackOn()) return '';
         var primary = this.randomPrimaryValue();
-        var base = this.randomFallbackEditing()
-          ? this.randomFallbackCanonical(this.randomFallbackDraft || [], primary)
-          : this.randomFallbackBaseValue();
-        if (base && base.length) return '';
-        return 'Автоматическое резервирование включено, но резервные '
-          + 'источники не выбраны — при недоступности основного источника '
-          + 'переключения не будет.';
+        var autoText = this.randomAutomaticFallbackValue().length
+          ? qrngOrderText(this.randomAutomaticFallbackValue()) : '—';
+        if (this.randomFallbackEditing()) {
+          var draft = this.randomFallbackCanonical(
+            this.randomFallbackDraft || [], primary);
+          if (draft.length) return '';
+          return 'Все ручные резервные источники сняты — после сохранения '
+            + 'вернётся автоматический порядок от основного источника: '
+            + autoText + '. Чтобы отключить резерв полностью, выключите '
+            + 'переключатель автоматического резервирования.';
+        }
+        var st = this.randomFallbackOrderState();
+        if (st.state === 'requires_resolution') {
+          var base = this.randomFallbackBaseValue();
+          if (base && base.length) return '';
+          return 'Сохранённый порядок повреждён и не подключает лишние '
+            + 'источники: резервных переключений нет. Исправьте значение '
+            + 'или сбросьте к наследованию.';
+        }
+        return '';
       },
       randomLocalFallbackAllowed: function () {
         var act = this.randomActivityView || {};
@@ -48267,9 +48552,23 @@
         var primary = this.randomPrimaryValue();
         var parts = [qrngProviderLabel(primary)];
         if (this.randomFallbackOn()) {
-          var draft = Array.isArray(this.randomFallbackDraft)
-            ? this.randomFallbackDraft : this.randomFallbackBaseValue();
-          this.randomFallbackCanonical(draft, primary).forEach(function (id) {
+          var tail;
+          if (this.randomFallbackEditing()) {
+            tail = this.randomFallbackCanonical(
+              this.randomFallbackDraft || [], primary);
+            if (!tail.length) {
+              // R05B §3.2: снятие последней ручной галочки + сохранение
+              // возвращает автоматический порядок (а не «без резерва»).
+              tail = this.randomAutomaticFallbackValue();
+            }
+          } else {
+            tail = this.randomEffectiveFallbackValue();
+            if (!tail.length
+                && this.randomFallbackOrderState().state === 'set') {
+              tail = this.randomAutomaticFallbackValue();
+            }
+          }
+          this.randomFallbackCanonical(tail, primary).forEach(function (id) {
             parts.push(qrngProviderLabel(id));
           });
         }
@@ -48302,7 +48601,10 @@
           key: item.key, value: null, mode: 'inherit',
           per_chat: item.per_chat,
         }]);
-        if (res) this.toast('Основной источник сброшен к наследованию', 'ok');
+        if (res) {
+          this.randomPrimaryDraft = null;
+          this.toast('Основной источник сброшен к наследованию', 'ok');
+        }
         return !!res;
       },
       resetRandomFallbackOrder: async function () {
@@ -48473,6 +48775,8 @@
         var editing = this.randomFallbackEditing();
         var setting = this.randomFallbackSettingView();
         var st = this.randomFallbackOrderState();
+        var savedEmpty = st.state === 'set'
+          && !this.randomSavedFallbackValue().length;
         var effective = this.randomEffectiveFallbackValue();
         var included = this.randomFallbackBaseValue().filter(function (id) {
           return id !== primary;
@@ -48515,6 +48819,9 @@
             statusCls = 'badge-info';
           } else if (st.state === 'absent') {
             statusLabel = 'по умолчанию';
+            statusCls = 'badge-info';
+          } else if (savedEmpty) {
+            statusLabel = 'автоматически';
             statusCls = 'badge-info';
           } else if (row.effective) {
             statusLabel = 'действует';
@@ -48782,6 +49089,15 @@
           usageSeconds: r.usage_seconds == null ? null : r.usage_seconds,
           persisted: (r.persisted === undefined) ? null : !!r.persisted,
           checkedAt: r.checked_at || null,
+          httpStatus: (r.http_status == null) ? null : r.http_status,
+          sdkCode: r.sdk_code || '',
+          exceptionType: r.exception_type || '',
+          cachedResponse: !!r.cached_response,
+          cooldown: !!r.cooldown,
+          retryAfterSeconds: r.retry_after_seconds || 0,
+          stale: !!r.stale,
+          configMatches: (r.config_matches === undefined)
+            ? null : r.config_matches,
         };
       },
       randomIbmCheckView: function () {
@@ -48866,6 +49182,111 @@
         }
         return 'API key/CRN сохранены, но проверка не выполнялась. Наличие '
           + 'ключа не считается проверкой.';
+      },
+      // R05B §3.4: безопасная диагностика доступа/пополнения IBM. Показывает
+      // время, этап, машинные коды, тип исключения, совпадение конфигурации,
+      // повтор и кэш; никогда не показывает токен/заголовки/CRN/тело ошибки.
+      randomIbmDiagnosisView: function () {
+        var act = this.randomActivityView || {};
+        var entry = null;
+        try {
+          entry = (typeof this.randomProviderEntry === 'function')
+            ? this.randomProviderEntry('ibm_quantum') : null;
+        } catch (e) { entry = null; }
+        var d = act.ibmDiagnosis || (entry && entry.diagnosis) || null;
+        if (!d) return { available: false, hasCurrentFailure: false,
+                         classification: null,
+                         label: 'Нет данных о причине', lines: [], action: '' };
+        var refill = d.last_refill || (entry && entry.last_refill_event) || null;
+        var access = d.last_access || (entry && entry.last_access_event) || null;
+        // B1: текущую причину определяет ТОЛЬКО серверное top-level
+        // classification. Классификация отдельного старого события не может
+        // перекрыть успешную проверку или событие чужой конфигурации.
+        var cls = d.classification || null;
+        var labels = {
+          auth: 'авторизация не пройдена',
+          resource: 'нет доступа к экземпляру',
+          instance: 'экземпляр не найден',
+          quota: 'квота или лимит',
+          unavailable: 'сервис или QPU недоступен',
+          network: 'сетевая ошибка или таймаут',
+          unknown: 'причина не установлена',
+        };
+        var actions = {
+          auth: 'Проверьте API key в IBM Cloud и права учётной записи.',
+          resource: 'Проверьте, что учётная запись ключа имеет доступ к '
+            + 'экземпляру CRN (или обновите ключ/CRN), затем нажмите '
+            + '«Проверить доступ».',
+          instance: 'Проверьте CRN и имя экземпляра в IBM Quantum Platform.',
+          quota: 'Проверьте квоту и дневные лимиты IBM.',
+          unavailable: 'Повторите позже; разрешённый резерв продолжает работать.',
+          network: 'Повторите позже; сетевой сбой не меняет права ключа.',
+          unknown: 'Безопасных данных недостаточно для вывода — смотрите '
+            + 'этап и код.',
+        };
+        function fmtTime(ts) {
+          if (!ts) return '—';
+          try {
+            return (typeof this.fmtTs === 'function')
+              ? this.fmtTs(ts) : String(ts);
+          } catch (e) { return String(ts); }
+        }
+        var lines = [];
+        if (refill) {
+          var bits = ['Пополнение: ' + fmtTime.call(this, refill.ts)];
+          if (refill.stage) bits.push('этап ' + this.randomIbmStageLabel(refill.stage));
+          if (refill.code) bits.push('код ' + (QRNG_SWITCH_REASON_RU[refill.code] || refill.code));
+          if (refill.http_status != null) bits.push('HTTP ' + refill.http_status);
+          if (refill.sdk_code) bits.push('SDK ' + refill.sdk_code);
+          if (refill.exception_type) bits.push('исключение ' + refill.exception_type);
+          if (refill.config_matches === true) bits.push('конфигурация совпадает');
+          else if (refill.config_matches === false) bits.push('другая конфигурация');
+          else bits.push('совпадение конфигурации неизвестно');
+          if (refill.retry_state) bits.push('повтор: ' + refill.retry_state);
+          if (refill.cached_response) bits.push('кэшированный ответ');
+          if (refill.cleared_by_access_check_at) {
+            bits.push('снято проверкой доступа '
+              + fmtTime.call(this, refill.cleared_by_access_check_at));
+          }
+          if (refill.length != null) bits.push(refill.length + ' значений');
+          lines.push(bits.join(' · '));
+        }
+        if (access) {
+          var abits = ['Проверка доступа: ' + fmtTime.call(this, access.ts)
+            + ' · ' + (access.healthy ? 'успешно' : 'ошибка')];
+          if (access.stage) abits.push('этап ' + this.randomIbmStageLabel(access.stage));
+          if (access.blocker) abits.push('код ' + (QRNG_SWITCH_REASON_RU[access.blocker] || access.blocker));
+          if (access.http_status != null) abits.push('HTTP ' + access.http_status);
+          if (access.sdk_code) abits.push('SDK ' + access.sdk_code);
+          if (access.exception_type) abits.push('исключение ' + access.exception_type);
+          if (access.config_matches === false) abits.push('устаревшая конфигурация');
+          if (access.retry_state) abits.push('повтор: ' + access.retry_state);
+          if (access.cached_response) abits.push('кэшированный ответ');
+          lines.push(abits.join(' · '));
+        }
+        var currentHealthy = !!(access && access.healthy === true
+          && access.config_matches !== false);
+        var hasCurrentFailure = !!cls;
+        var label;
+        if (hasCurrentFailure) {
+          label = labels[cls] || 'причина не установлена';
+        } else if (currentHealthy) {
+          label = 'Доступ подтверждён, текущих проблем нет';
+        } else if (lines.length) {
+          label = 'Активной проблемы доступа нет';
+        } else {
+          label = 'Нет данных о текущей причине';
+        }
+        return {
+          available: !!(hasCurrentFailure || lines.length || currentHealthy),
+          hasCurrentFailure: hasCurrentFailure,
+          classification: cls,
+          label: label,
+          lines: lines,
+          action: hasCurrentFailure ? (actions[cls] || '') : '',
+          refill: refill,
+          access: access,
+        };
       },
       saveRandomIbmSecrets: async function () {
         if (!this.isGlobalAdmin) return false;
@@ -53266,8 +53687,8 @@
             glyph: r.quantum ? '●' : '▲',
             cls: r.quantum ? 'badge-ok' : 'badge-warn',
             text: (r.quantum ? 'квантовый' : 'псевдослучайный')
-              + ' · запас ' + (r.reserve == null ? '—' : r.reserve)
-              + '/' + (r.bufferMax || '—'),
+              + ' · запас всего ' + (r.reserveTotal == null ? '—' : r.reserveTotal)
+              + ' · по цепочке ' + (r.reserveReachable == null ? '—' : r.reserveReachable),
           });
         }
         return rows;

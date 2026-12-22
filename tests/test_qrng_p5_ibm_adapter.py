@@ -712,15 +712,34 @@ class TestP5BAdminHardening:
             cfg(monkeypatch, {mrs.SETTING_IBM_KEY: "ibm-key",
                               mrs.SETTING_IBM_INSTANCE: "open-instance"})
             svc = mrs.RandomSourceService(db, auto_refill=True)
-            calls: list[int] = []
-            svc._schedule_refill = lambda: calls.append(1)
+            calls: list = []
+            svc._schedule_refill = lambda *a, **k: calls.append(a)
             low = svc._low_watermark()
+            # Все доступные источники на/выше порога — фоновый refill не нужен.
             svc._maybe_schedule_refill(SimpleNamespace(
-                mode=mrs.MODE_QUANTUM, reserve_remaining=low))
+                mode=mrs.MODE_QUANTUM,
+                effective_order=("ibm_quantum", "anu", "lfdr"),
+                provider_reserve={"ibm_quantum": low, "anu": low,
+                                  "lfdr": low},
+                reserve_total=low * 3, reserve_reachable=low * 3))
             assert calls == [], "на/выше floor фоновый refill не запускается"
+            # R05B §3.3/Q9: суммарный большой запас (чужой/резервный)
+            # больше не подавляет порог доступного источника.
             svc._maybe_schedule_refill(SimpleNamespace(
-                mode=mrs.MODE_QUANTUM, reserve_remaining=max(0, low - 1)))
-            assert calls == [1]
+                mode=mrs.MODE_QUANTUM,
+                effective_order=("ibm_quantum", "lfdr"),
+                provider_reserve={"ibm_quantum": max(0, low - 1),
+                                  "anu": 0, "lfdr": 5000},
+                reserve_total=5000, reserve_reachable=5000 + max(0, low - 1)))
+            assert len(calls) == 1, "низкий IBM пополняется при большом LfDR"
+            # Тот же порог по каждому источнику: IBM на пороге, LfDR большой.
+            svc._maybe_schedule_refill(SimpleNamespace(
+                mode=mrs.MODE_QUANTUM,
+                effective_order=("ibm_quantum", "lfdr"),
+                provider_reserve={"ibm_quantum": low, "lfdr": 5000},
+                reserve_total=5000 + low, reserve_reachable=5000 + low))
+            assert len(calls) == 1
+            # Совместимый минимальный объект selection без карты источников.
             svc._maybe_schedule_refill(SimpleNamespace(
                 mode=mrs.MODE_PSEUDORANDOM, reserve_remaining=0))
             assert len(calls) == 2
@@ -746,18 +765,25 @@ class TestP5BAdminHardening:
 
             svc.fallback_enabled = _fallback_on
             calls: list[int] = []
-            svc._schedule_refill = lambda: calls.append(1)
+            svc._schedule_refill = lambda *a, **k: calls.append(1)
             result = await svc.draw_index(4)
             assert result.index is not None
             assert calls == [1]
-            # Без сконфигурированного IBM триггер не меняет прежний путь.
+            # Явный OFF + несвязанная цепочка: IBM не настроен, других
+            # разрешённых источников нет → фоновый refill не запускается.
             values = {mrs.SETTING_IBM_KEY: "",
-                      mrs.SETTING_FALLBACK: True}
+                      mrs.SETTING_FALLBACK: True,
+                      mrs.SETTING_PROVIDER_FALLBACK_ENABLED: False}
             cfg(monkeypatch, values)
             calls.clear()
-            result2 = await svc.draw_index(4)
-            assert result2.index is not None
+            await svc.draw_index(4)
             assert calls == []
+            # При включённом резерве LfDR (публичный) — доступный источник:
+            # пустой запас снова ставит фоновое пополнение.
+            values[mrs.SETTING_PROVIDER_FALLBACK_ENABLED] = True
+            calls.clear()
+            await svc.draw_index(4)
+            assert calls == [1]
         finally:
             await db.close()
 
@@ -2752,6 +2778,229 @@ class TestStatusAndIsolation:
             assert snap["ibm_crn_present"] is True
             assert "ibm_state" in snap
             assert "ibm_jobs" in snap
+        finally:
+            await db.close()
+
+
+class TestR05BIbmAccessDiagnosis:
+    @pytest.mark.asyncio
+    async def test_safe_refill_and_access_evidence_no_secrets(self, tmp_path,
+                                                               monkeypatch):
+        db = await _fresh_db(tmp_path, name="qrng_r05b_diag.db")
+        try:
+            secret_key = "secret-ibm-key-XYZ987"
+            secret_crn = ("crn:v1:bluemix:public:quantum-computing:us-east:"
+                          "a/private-account:private-instance::")
+            cfg(monkeypatch, {mrs.SETTING_IBM_KEY: secret_key,
+                              mrs.SETTING_IBM_CRN: secret_crn,
+                              mrs.SETTING_IBM_INSTANCE: "open-instance",
+                              mrs.SETTING_IBM_MAX_JOBS_PER_DAY: 10,
+                              mrs.SETTING_PROVIDER_FALLBACK_ENABLED: False})
+
+            class FakeDiagClient:
+                def __init__(self):
+                    self.check_calls = 0
+                    self.fetch_calls = 0
+
+                async def check_access(self, **kwargs):
+                    self.check_calls += 1
+                    return {
+                        "provider": "ibm_quantum", "healthy": False,
+                        "blocker": "permission_denied", "stage": "permission",
+                        "reason": "account does not have access to instance",
+                        "checked_at": int(time.time()),
+                        "http_status": 403,
+                        "sdk_code": "instance_access_denied",
+                        "exception_type": "RuntimeError",
+                        "key_present": True, "crn_present": True,
+                        "instance": "open-instance", "region": "us-east",
+                        "channel": "ibm_quantum_platform",
+                    }
+
+                async def fetch(self, **kwargs):
+                    self.fetch_calls += 1
+                    raise mrs.IbmError(
+                        "permission_denied",
+                        "account does not have access to instance",
+                        stage="permission", retryable=False, sent=True,
+                        http_status=403, sdk_code="instance_access_denied",
+                        exception_type="RuntimeError")
+
+                def status(self):
+                    return {"fails": 0, "circuit_open_until": 0.0}
+
+                def available(self):
+                    return True
+
+            fake = FakeDiagClient()
+            svc = mrs.RandomSourceService(db, auto_refill=False)
+            svc.set_ibm_client(fake)
+            # Сначала отдельное событие пополнения (ошибка доступа на fetch).
+            refill = await svc.refill_if_needed(force=True)
+            assert refill["status"] == "failed", refill
+            assert refill["reason"] == "permission_denied"
+            assert fake.fetch_calls == 1
+            # Затем отдельная read-only проверка доступа.
+            access = await svc.ibm_check_access()
+            assert access["healthy"] is False
+            assert access["http_status"] == 403
+            assert access["sdk_code"] == "instance_access_denied"
+            assert access["exception_type"] == "RuntimeError"
+            assert access["config_matches"] is True
+            assert access["cached_response"] is False
+            # Повтор в cooldown помечается кэшированным ответом и не шлёт запрос.
+            cached = await svc.ibm_check_access()
+            assert cached["cooldown"] is True
+            assert cached["cached_response"] is True
+            assert fake.check_calls == 1
+            snap = await svc.status_snapshot()
+            ibm = [p for p in snap["providers"]
+                   if p["id"] == mrs.PROVIDER_ID_IBM][0]
+            assert ibm["last_access_event"]["config_matches"] is True
+            assert ibm["diagnosis"]["classification"] == "resource"
+            ev = snap["ibm_diagnosis"]
+            assert ev["classification"] == "resource"
+            assert ev["last_refill"]["http_status"] == 403
+            assert ev["last_refill"]["sdk_code"] == "instance_access_denied"
+            assert ev["last_refill"]["exception_type"] == "RuntimeError"
+            assert ev["last_refill"]["stage"] == "permission"
+            assert ev["last_refill"]["retry_state"] == "non_retryable"
+            assert ev["last_refill"]["cached_response"] is False
+            assert ev["last_refill"]["config_matches"] is True
+            text = json.dumps(snap, ensure_ascii=False)
+            assert secret_key not in text
+            assert secret_crn not in text
+            assert "private-account" not in text
+            assert "private-instance" not in text
+            assert "account does not have access" not in text
+        finally:
+            await db.close()
+
+    @pytest.mark.asyncio
+    async def test_classification_categories_and_unknown(self):
+        cls = mrs.classify_ibm_diagnosis
+        assert cls(code="auth_failed", http_status=401) == "auth"
+        assert cls(code="permission_denied", http_status=403) == "resource"
+        assert cls(code="invalid_instance", http_status=404) == "instance"
+        assert cls(code="quota_exhausted", http_status=429) == "quota"
+        assert cls(code="no_backend", stage="no_backend") == "unavailable"
+        assert cls(code="timeout", exception_type="ConnectTimeout") == "network"
+        assert cls(code="provider_unavailable",
+                   exception_type="RuntimeError") == "unavailable"
+        assert cls(code="weird_custom", stage="request",
+                   exception_type="RuntimeError") == "unknown"
+        assert cls() is None
+
+    @pytest.mark.asyncio
+    async def test_success_clears_current_blocker_and_foreign_refill_stays_stale(
+            self, tmp_path, monkeypatch):
+        db = await _fresh_db(tmp_path, name="qrng_r05b_clear.db")
+        try:
+            values = {mrs.SETTING_IBM_KEY: "ibm-key-A",
+                      mrs.SETTING_IBM_INSTANCE: "open-instance",
+                      mrs.SETTING_PROVIDER_FALLBACK_ENABLED: False}
+            cfg(monkeypatch, values)
+
+            class HealthyClient:
+                async def check_access(self, **kwargs):
+                    return {"provider": "ibm_quantum", "healthy": True,
+                            "blocker": None, "stage": None, "reason": "",
+                            "checked_at": int(time.time()),
+                            "selected_backend": "ibm_hw", "plan": "Open",
+                            "usage": {}, "instance": "open-instance",
+                            "region": "us-east"}
+
+                def status(self):
+                    return {"fails": 0, "circuit_open_until": 0.0}
+
+                def available(self):
+                    return True
+
+            svc = mrs.RandomSourceService(db, auto_refill=False)
+            svc.set_ibm_client(HealthyClient())
+            svc._note_ibm_failure("permission_denied", stage="permission")
+            svc._note_ibm_refill_evidence(
+                outcome="failed", code="permission_denied", stage="permission",
+                config_fp=svc._ibm_config_fingerprint())
+            checked = await svc.ibm_check_access()
+            assert checked["healthy"] is True and checked["persisted"] is True
+            snap = await svc.status_snapshot()
+            diag = snap["ibm_diagnosis"]
+            assert diag["classification"] is None
+            assert diag["healthy"] is True
+            assert diag["last_access"]["healthy"] is True
+            assert diag["last_refill"]["classification"] == "resource"
+            assert diag["last_refill"]["cleared_by_access_check_at"]
+            assert diag["last_refill"]["current_blocker"] is False
+            ibm = [p for p in snap["providers"]
+                   if p["id"] == mrs.PROVIDER_ID_IBM][0]
+            assert ibm["diagnosis"]["classification"] is None
+            # Старое событие другой конфигурации не становится текущей
+            # причиной и не даёт config_matches=true (N2).
+            old_fp = svc._ibm_config_fingerprint()
+            values[mrs.SETTING_IBM_KEY] = "ibm-key-B"
+            svc._note_ibm_refill_evidence(
+                outcome="failed", code="permission_denied", stage="permission",
+                config_fp=old_fp)
+            snap2 = await svc.status_snapshot()
+            diag2 = snap2["ibm_diagnosis"]
+            assert diag2["classification"] is None
+            assert diag2["config_matches"] is False
+            assert diag2["last_refill"]["config_matches"] is False
+            ibm2 = [p for p in snap2["providers"]
+                    if p["id"] == mrs.PROVIDER_ID_IBM][0]
+            assert ibm2["diagnosis"]["config_matches"] is False
+            assert ibm2["last_access_event"] is None
+        finally:
+            await db.close()
+
+    @pytest.mark.asyncio
+    async def test_config_change_during_check_is_stale_and_does_not_apply(
+            self, tmp_path, monkeypatch):
+        db = await _fresh_db(tmp_path, name="qrng_r05b_stale.db")
+        try:
+            values = {mrs.SETTING_IBM_KEY: "key-A",
+                      mrs.SETTING_IBM_INSTANCE: "open-instance"}
+            cfg(monkeypatch, values)
+            started = asyncio.Event()
+            release = asyncio.Event()
+
+            class SlowClient:
+                async def check_access(self, **kwargs):
+                    started.set()
+                    await release.wait()
+                    return {"provider": "ibm_quantum", "healthy": True,
+                            "blocker": None, "stage": None, "reason": "",
+                            "checked_at": int(time.time()),
+                            "selected_backend": "ibm_hw"}
+
+                def status(self):
+                    return {"fails": 0, "circuit_open_until": 0.0}
+
+                def available(self):
+                    return True
+
+            svc = mrs.RandomSourceService(db, auto_refill=False)
+            svc.set_ibm_client(SlowClient())
+            svc._note_ibm_failure("permission_denied", stage="permission")
+            old_error = svc._ibm_health["last_error"]
+            task = asyncio.create_task(svc.ibm_check_access())
+            await asyncio.wait_for(started.wait(), timeout=1.0)
+            values[mrs.SETTING_IBM_KEY] = "key-B"
+            release.set()
+            res = await task
+            assert res["stale"] is True
+            assert res["persisted"] is False
+            assert res["config_matches"] is False
+            assert svc._ibm_health["last_error"] == old_error
+            assert "ibm_quantum" not in svc._last_checks
+            # Новая конфигурация не получила ложный «доступ подтверждён».
+            snap = await svc.status_snapshot()
+            ibm = [p for p in snap["providers"]
+                   if p["id"] == mrs.PROVIDER_ID_IBM][0]
+            assert ibm["last_check"] is None
+            assert ibm["last_access_event"] is None
+            assert ibm["state"] == "unverified"
         finally:
             await db.close()
 

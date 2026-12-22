@@ -902,6 +902,12 @@ class StatusService:
                 "provider_quarantined": snap.get("provider_quarantined") or {},
                 "reserve_quarantined": snap.get("reserve_quarantined"),
                 "fallback_setting_label": snap.get("fallback_setting_label"),
+                # R05B §3.3: общий запас / запас по действующей цепочке /
+                # per-provider остаток — раздельно; reserve_remaining сохранён
+                # как совместимый общий итог.
+                "reserve_total": snap.get(
+                    "reserve_total", snap.get("reserve_remaining")),
+                "reserve_reachable": snap.get("reserve_reachable"),
                 "reserve_remaining": snap.get("reserve_remaining"),
                 "forecast": snap.get("forecast"),
                 "skip_reasons": snap.get("skip_reasons") or [],
@@ -933,6 +939,7 @@ class StatusService:
                 "fallback_order": snap.get("fallback_order") or [],
                 "fallback_order_raw": snap.get("fallback_order_raw"),
                 "fallback_order_state": snap.get("fallback_order_state"),
+                "fallback_order_mode": snap.get("fallback_order_mode"),
                 "effective_order": snap.get("effective_order") or [],
                 "prng_active": snap.get("prng_active"),
                 "prng_setting": snap.get("prng_setting"),
@@ -955,6 +962,9 @@ class StatusService:
                 "ibm_key_present": bool(snap.get("ibm_key_present")),
                 "ibm_crn_present": bool(snap.get("ibm_crn_present")),
                 "ibm_dependency": snap.get("ibm_dependency"),
+                # R05B §3.4: безопасный диагноз доступа/пополнения (без
+                # токена/заголовков/полного CRN/тел исключений).
+                "ibm_diagnosis": snap.get("ibm_diagnosis") or {},
                 "plan": snap.get("plan"),
                 "policy_version": snap.get("policy_version"),
                 "recent_draws": [self._public_draw(r) for r in recent],

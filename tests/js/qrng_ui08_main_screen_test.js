@@ -332,11 +332,12 @@ function label(id) {
 
   const inheritedEmpty = makeCtx(status({
     primary_setting_raw: '', primary_setting_state: 'absent',
-    fallback_order: [],
+    fallback_order: ['anu', 'lfdr'],
     fallback_order_raw: [], fallback_order_state: 'set',
-    effective_order: ['ibm_quantum'],
-    effective_provider: null,
-    resolved_primary: 'anu',
+    fallback_order_mode: 'automatic',
+    effective_order: ['ibm_quantum', 'anu', 'lfdr'],
+    effective_provider: 'lfdr',
+    resolved_primary: 'lfdr',
     blocker: null,
   }), [
     cfg('random.primary_provider', '', 'default'),
@@ -344,45 +345,46 @@ function label(id) {
     cfg('random.fallback_enabled', true, 'default'),
   ]);
   assert.strictEqual(methods.randomFallbackStateChip.call(inheritedEmpty).label,
-    'сохранено пустым');
+    'автоматический порядок');
   assert(methods.randomFallbackNote.call(inheritedEmpty)
-    .indexOf('переключений не будет') >= 0);
+    .indexOf('автоматический порядок') >= 0);
   assert(methods.randomFallbackNote.call(inheritedEmpty)
-    .indexOf('заводская цепочка') < 0,
-    'явный пустой резерв больше не подменяется заводской цепочкой');
+    .indexOf('Отключение резерва') >= 0);
   assert.deepStrictEqual(methods.randomFallbackBaseValue.call(inheritedEmpty),
-    [], 'контрол показывает явное пустое решение');
+    ['anu', 'lfdr'], 'контрол показывает автоматический порядок от IBM');
   const emptyRows = methods.randomFallbackRows.call(inheritedEmpty);
-  assert.strictEqual(byId(emptyRows, 'anu').enabled, false,
-    'ANU не выглядит выбранным при сохранённом пустом резерве');
-  assert.strictEqual(byId(emptyRows, 'lfdr').enabled, false);
-  assert.strictEqual(byId(emptyRows, 'anu').statusLabel, 'не в резерве');
+  assert.strictEqual(byId(emptyRows, 'anu').enabled, true,
+    'ANU входит в автоматический порядок');
+  assert.strictEqual(byId(emptyRows, 'lfdr').enabled, true);
+  assert.strictEqual(byId(emptyRows, 'anu').statusLabel, 'автоматически');
 
   const explicitEmpty = makeCtx(status({
+    fallback_order: ['anu', 'lfdr'],
     fallback_order_raw: [], fallback_order_state: 'set',
-    effective_order: ['ibm_quantum'],
+    fallback_order_mode: 'automatic',
+    effective_order: ['ibm_quantum', 'anu', 'lfdr'],
   }), [
     cfg('random.primary_provider', 'ibm_quantum', 'global'),
     cfg('random.fallback_order', [], 'global'),
     cfg('random.fallback_enabled', true, 'global'),
   ]);
+  const explicitView = methods.randomFallbackOrderView.call(explicitEmpty);
+  assert.strictEqual(explicitView.savedLabel, 'Автоматически · ANU → LfDR');
   assert.strictEqual(methods.randomFallbackStateChip.call(explicitEmpty).label,
-    'сохранено пустым');
+    'автоматический порядок');
   assert(methods.randomFallbackNote.call(explicitEmpty)
-    .indexOf('переключений не будет') >= 0,
-    'явный пустой резерв при явном primary не подменяется заводской цепочкой');
+    .indexOf('автоматический порядок') >= 0,
+    'пустой сохранённый список теперь автоматический порядок');
   assert(methods.randomFallbackNote.call(explicitEmpty)
     .indexOf('ещё не действует') < 0);
   assert.strictEqual(
     methods.randomFallbackEffectiveMismatch.call(explicitEmpty), false);
-  assert(methods.randomFallbackNote.call(explicitEmpty)
-    .indexOf('заводская цепочка') < 0);
   assert.deepStrictEqual(methods.randomFallbackBaseValue.call(explicitEmpty),
-    [], 'сохранённое пустое решение — это и есть значение контрола');
+    ['anu', 'lfdr'], 'значение контрола — авто-порядок');
   const explicitRows = methods.randomFallbackRows.call(explicitEmpty);
-  assert.strictEqual(byId(explicitRows, 'anu').enabled, false);
-  assert.strictEqual(byId(explicitRows, 'lfdr').enabled, false);
-  assert.strictEqual(byId(explicitRows, 'anu').statusLabel, 'не в резерве');
+  assert.strictEqual(byId(explicitRows, 'anu').enabled, true);
+  assert.strictEqual(byId(explicitRows, 'lfdr').enabled, true);
+  assert.strictEqual(byId(explicitRows, 'anu').statusLabel, 'автоматически');
 
   const invalid = makeCtx(status({
     primary_setting_raw: 'retired_provider',
@@ -661,12 +663,13 @@ function label(id) {
     methods.randomFallbackEffectiveMismatch.call(primaryInSaved), false,
     'primary внутри сохранённого/effective не создаёт расхождение');
 
-  // R2-01: пустой сохранённый выбор против непустого effective — это тоже
-  // расхождение, а не «переключений не будет».
+  // R05B §3.2: сохранённый [] при включённом резерве соответствует
+  // автоматическому effective-порядку — это не расхождение.
   const emptyVsEffective = makeCtx(status({
     fallback_order: ['anu', 'lfdr'],
     fallback_order_raw: [],
     fallback_order_state: 'set',
+    fallback_order_mode: 'automatic',
     effective_order: ['ibm_quantum', 'anu', 'lfdr'],
   }), [
     cfg('random.primary_provider', 'ibm_quantum', 'global'),
@@ -674,16 +677,13 @@ function label(id) {
     cfg('random.fallback_enabled', true, 'global'),
   ]);
   assert.strictEqual(
-    methods.randomFallbackEffectiveMismatch.call(emptyVsEffective), true,
-    'saved=[] против effective != [] — расхождение');
+    methods.randomFallbackEffectiveMismatch.call(emptyVsEffective), false,
+    'saved=[] при ON — автоматический порядок, совпадает с effective');
   assert.strictEqual(
     methods.randomFallbackStateChip.call(emptyVsEffective).label,
-    'сохранено, не применяется');
+    'автоматический порядок');
   assert(methods.randomFallbackNote.call(emptyVsEffective)
-    .indexOf('ещё не действует') >= 0);
-  assert(methods.randomFallbackNote.call(emptyVsEffective)
-    .indexOf('переключений не будет') < 0,
-    'нельзя утверждать «переключений не будет» при непустом effective');
+    .indexOf('автоматический порядок') >= 0);
 
   // R2-01: непустой сохранённый выбор против пустого effective.
   const effectiveVsEmpty = makeCtx(status({
@@ -704,10 +704,11 @@ function label(id) {
   assert(methods.randomFallbackNote.call(effectiveVsEmpty)
     .indexOf('Сохранён ваш порядок') < 0);
 
-  // R2-01: старый/смешанный DTO без effective_order — сравнение идёт по
-  // фактическому fallback_order, а не молчит.
+  // R2-01/R05B: старый/смешанный DTO без effective_order — сравнение идёт
+  // по фактическому fallback_order; при расхождении с авто-порядком mismatch
+  // остаётся видимым.
   const mixedDto = makeCtx(status({
-    fallback_order: ['anu', 'lfdr'],
+    fallback_order: ['lfdr'],
     fallback_order_raw: [],
     fallback_order_state: 'set',
     effective_order: [],
@@ -717,9 +718,9 @@ function label(id) {
     cfg('random.fallback_enabled', true, 'global'),
   ]);
   assert.strictEqual(methods.randomFallbackEffectiveMismatch.call(mixedDto),
-    true, 'old/mixed DTO с непустым fallback_order не считается пустым');
+    true, 'авто-порядок [] против фактического [lfdr] — расхождение');
   assert(methods.randomFallbackNote.call(mixedDto)
-    .indexOf('переключений не будет') < 0);
+    .indexOf('ещё не действует') >= 0);
 })();
 
 // ── (g) причина переключения — человеческая; неизвестный код без raw ──────

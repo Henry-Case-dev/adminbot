@@ -210,16 +210,17 @@ function count(text, needle) {
     'только реально исключённый получает badge');
 }
 
-// ── (a2) live raw = [] при наследуемом primary: явное «без резерва» ───────
+// ── (a2) R05B: live raw = [] при включённом резерве = авто-порядок ────────
 {
   const ctx = makeCtx(status({
     primary_provider: 'ibm_quantum',
     primary_setting_raw: '',
     primary_setting_state: 'absent',
-    fallback_order: [],
+    fallback_order: ['anu', 'lfdr'],
     fallback_order_raw: [],
     fallback_order_state: 'set',
-    effective_order: ['ibm_quantum'],
+    fallback_order_mode: 'automatic',
+    effective_order: ['ibm_quantum', 'anu', 'lfdr'],
   }), [
     cfg('random.primary_provider', '', 'default'),
     cfg('random.fallback_order', [], 'global'),
@@ -227,29 +228,52 @@ function count(text, needle) {
   ]);
   const ov = methods.randomFallbackOrderView.call(ctx);
   assert.strictEqual(ov.state, 'set');
-  assert.strictEqual(ov.savedLabel, 'пусто (резерв не выбран)',
-    'сохранённая пустая строка показана как есть');
-  assert.strictEqual(ov.effectiveLabel, '—');
+  assert.strictEqual(ov.savedLabel, 'Автоматически · ANU → LfDR',
+    'пустой сохранённый список при включённом резерве — авто-порядок');
+  assert.strictEqual(ov.effectiveLabel,
+    label('anu') + ' → ' + label('lfdr'));
+  assert.strictEqual(ov.mode, 'automatic');
   assert.strictEqual(methods.randomFallbackStateChip.call(ctx).label,
-    'сохранено пустым', 'явное пустое решение видно на основном экране');
+    'автоматический порядок');
   assert(methods.randomFallbackNote.call(ctx)
-    .indexOf('переключений не будет') >= 0,
-    'явный пустой резерв означает отсутствие переключений');
+    .indexOf('автоматический порядок') >= 0,
+    'интерфейс явно сообщает об изменении прежней семантики []');
   assert(methods.randomFallbackNote.call(ctx)
-    .indexOf('заводская цепочка') < 0,
-    'явный пустой резерв не подменяется заводской цепочкой');
-  assert.deepStrictEqual(methods.randomFallbackBaseValue.call(ctx), [],
-    'контрол показывает явное пустое решение');
+    .indexOf('Отключение резерва') >= 0);
+  assert.deepStrictEqual(methods.randomFallbackBaseValue.call(ctx),
+    ['anu', 'lfdr'], 'контрол показывает автоматический порядок');
   const rows = methods.randomFallbackRows.call(ctx);
-  assert.strictEqual(row(rows, 'anu').enabled, false,
-    'ANU не выглядит выбранным пользователем');
-  assert.strictEqual(row(rows, 'lfdr').enabled, false,
-    'LfDR не выглядит выбранным пользователем');
-  assert.strictEqual(row(rows, 'anu').effective, false);
-  assert.strictEqual(row(rows, 'anu').statusLabel, 'не в резерве');
-  methods.randomFallbackToggleDraft.call(ctx, 'anu', true);
-  assert.deepStrictEqual(ctx.randomFallbackDraft, ['anu'],
-    'включение ANU из явного пустого решения не выдумывает LfDR');
+  assert.strictEqual(row(rows, 'anu').enabled, true);
+  assert.strictEqual(row(rows, 'lfdr').enabled, true);
+  assert.strictEqual(row(rows, 'anu').statusLabel, 'автоматически');
+  assert.strictEqual(row(rows, 'lfdr').statusLabel, 'автоматически');
+  // Снятие последней галочки в черновике объясняет возврат к авто-порядку.
+  methods.randomFallbackToggleDraft.call(ctx, 'anu', false);
+  methods.randomFallbackToggleDraft.call(ctx, 'lfdr', false);
+  assert.deepStrictEqual(ctx.randomFallbackDraft, []);
+  assert(methods.randomFallbackEmptyWarning.call(ctx)
+    .indexOf('вернётся автоматический порядок') >= 0);
+  // Явный OFF: сохранённый [] сохраняет авто-порядок до включения, но не действует.
+  const off = makeCtx(status({
+    fallback_enabled: false, fallback_order: [],
+    fallback_order_raw: [], fallback_order_state: 'set',
+    fallback_order_mode: 'primary_only',
+    effective_order: ['ibm_quantum'],
+  }), [
+    cfg('random.primary_provider', '', 'default'),
+    cfg('random.fallback_order', [], 'global'),
+    cfg('random.fallback_enabled', false, 'global'),
+  ]);
+  const offView = methods.randomFallbackOrderView.call(off);
+  assert.strictEqual(offView.savedLabel,
+    'Автоматически при включении · ANU → LfDR');
+  assert.strictEqual(offView.effectiveLabel,
+    'автоматический резерв выключен');
+  assert.strictEqual(methods.randomFallbackStateChip.call(off).label,
+    'резерв отключён');
+  const offRows = methods.randomFallbackRows.call(off);
+  assert.strictEqual(row(offRows, 'anu').statusLabel, 'резерв выключен');
+  assert.strictEqual(row(offRows, 'anu').enabled, true);
 }
 
 // ── (b) опасный toggle из «пустого» состояния: LfDR не выбрасывается ──────

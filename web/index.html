@@ -8862,11 +8862,11 @@
                     <div class="min-w-0" data-random-controls>
                       <label class="text-xs text-gray-400" for="random-primary-select">Основной источник</label>
                       <select id="random-primary-select" class="field mt-1"
-                              :value="randomPrimaryValue()"
-                              :disabled="!isGlobalAdmin"
+                              :value="randomPrimarySelectValue()"
+                              :disabled="!isGlobalAdmin || randomPrimarySaveBusy"
                               data-random-primary
                               data-cfg-key="random.primary_provider"
-                              @change="saveRandomPrimary($event.target.value)">
+                              @change="randomPrimaryBeginChange($event.target.value)">
                         <option v-for="opt in randomPrimaryOptions" :key="opt.id"
                                 :value="opt.id">{{ opt.label }}</option>
                       </select>
@@ -8880,6 +8880,30 @@
                                 type="button" class="btn-ghost text-xs px-2"
                                 data-random-reset-primary
                                 @click="resetRandomPrimary()">Сбросить к наследованию</button>
+                      </div>
+                      <div v-if="randomPrimaryEditing()"
+                           class="rounded-lg bg-white/5 px-2 py-2 mt-2 min-w-0"
+                           data-primary-draft-bar>
+                        <div class="flex items-center gap-2 flex-wrap">
+                          <span class="text-xs text-amber-300 mr-auto">Черновик не сохранён.</span>
+                          <button type="button" class="btn-ghost text-xs px-2"
+                                  :disabled="!isGlobalAdmin || randomPrimarySaveBusy"
+                                  data-primary-draft-save
+                                  @click="randomPrimaryApplyDraft()">Сохранить</button>
+                          <button type="button" class="btn-ghost text-xs px-2"
+                                  :disabled="randomPrimarySaveBusy"
+                                  data-primary-draft-cancel
+                                  @click="randomPrimaryCancelDraft()">Отмена</button>
+                        </div>
+                        <div class="text-xs text-gray-300 mt-1 min-w-0 break-words"
+                             data-primary-preview>
+                          {{ randomPrimaryPreviewView().text }}
+                        </div>
+                        <div v-if="randomPrimaryPreviewView().note"
+                             class="text-xs text-amber-300 mt-1 min-w-0 break-words"
+                             data-primary-preview-note>
+                          {{ randomPrimaryPreviewView().note }}
+                        </div>
                       </div>
 
                       <div class="flex items-center gap-2 flex-wrap mt-4">
@@ -9003,6 +9027,9 @@
                           <div class="random-provider-row__reserve text-xs text-gray-500 min-w-0"
                                data-random-provider-summary-reserve>
                             запас: <b>{{ p.reserveText }}</b>
+                            <span v-if="p.reserve != null && randomActivityView.bufferMax"
+                                  data-random-provider-summary-limit>
+                              из лимита источника {{ randomActivityView.bufferMax }}</span>
                           </div>
                         </div>
                       </div>
@@ -9050,6 +9077,22 @@
                       </div>
                       <div class="text-xs text-gray-500" data-random-ibm-last-refill>
                         Последнее пополнение: {{ randomProviderCard('ibm_quantum').lastRefill }}
+                      </div>
+                      <div v-if="randomIbmDiagnosisView().available"
+                           class="text-xs mt-1" data-random-ibm-diagnosis>
+                        <div :class="randomIbmDiagnosisView().hasCurrentFailure
+                                ? 'text-amber-300' : 'text-gray-400'"
+                             data-random-ibm-diagnosis-headline>
+                          <template v-if="randomIbmDiagnosisView().hasCurrentFailure">Причина: </template>
+                          <b>{{ randomIbmDiagnosisView().label }}</b>
+                        </div>
+                        <div v-for="(line, idx) in randomIbmDiagnosisView().lines"
+                             :key="'ibm-diag-' + idx" class="text-gray-500"
+                             data-random-ibm-diagnosis-line>{{ line }}</div>
+                        <div v-if="randomIbmDiagnosisView().hasCurrentFailure && randomIbmDiagnosisView().action"
+                             class="text-amber-300" data-random-ibm-diagnosis-action>
+                          {{ randomIbmDiagnosisView().action }}
+                        </div>
                       </div>
                       <template v-if="isGlobalAdmin">
                         <div class="text-xs text-gray-500 mt-1" data-random-ibm-steps>
@@ -9129,6 +9172,14 @@
                           </template>
                           <div v-if="randomIbmCheckView().persisted === false" class="text-amber-300">
                             Черновой ключ/CRN не сохранён — нажмите «Сохранить ключ/CRN».
+                          </div>
+                          <div v-if="randomIbmCheckView().stale" class="text-amber-300">
+                            Ответ устарел: конфигурация изменилась во время проверки,
+                            статус не изменён — проверьте доступ заново.
+                          </div>
+                          <div v-if="randomIbmCheckView().cachedResponse || randomIbmCheckView().cooldown"
+                               class="text-gray-500">
+                            Ответ из кэша cooldown (повторный запрос не отправлялся).
                           </div>
                         </div>
                         <div v-if="randomIbmSmokeView()" class="text-xs mt-1"
@@ -9385,8 +9436,10 @@
                           <b>{{ randomActivityView.prngActive ? 'активен' : 'не активен' }}</b>
                           · настройка: <b>{{ randomActivityView.prngSetting ? 'разрешён' : 'запрещён' }}</b>
                         </div>
-                        <div>
-                          Запас: <b>{{ randomActivityView.reserveText }}</b>/{{ randomActivityView.bufferMax || '—' }}
+                        <div data-random-reserve-breakdown>
+                          Запас всего: <b>{{ randomActivityView.reserveTotalText }}</b>
+                          · по действующей цепочке: <b>{{ randomActivityView.reserveReachableText }}</b>
+                          · лимит одного источника: {{ randomActivityView.bufferMax || '—' }}
                           · порог: {{ randomActivityView.watermark || '—' }}
                           · карантин: {{ randomActivityView.reserveQuarantined || 0 }}
                         </div>
@@ -22803,7 +22856,8 @@
                 <span v-if="randomSource.ready && randomSource.enabled"
                       class="text-xs text-gray-500">
                   выбранный режим: {{ randomSource.selectedLabel }} · фактически: {{ randomSource.effectiveLabel }}
-                  · запас: {{ randomSource.reserve == null ? '—' : randomSource.reserve }}/{{ randomSource.bufferMax || '—' }}
+                  · запас всего: {{ randomSource.reserveTotal == null ? '—' : randomSource.reserveTotal }}
+                  · по цепочке: {{ randomSource.reserveReachable == null ? '—' : randomSource.reserveReachable }}
                 </span>
                 <!-- M4B B3 (MAC-S6-REST-01): «последний успех» — реальный
                      квантовый батч; при одном лишь откате подпись честная
@@ -22843,10 +22897,18 @@
                     Ключ ANU: <b>{{ randomSource.keyPresent ? 'настроен' : 'не настроен' }}</b>
                     <span v-if="randomSource.plan"> · тариф: {{ randomSource.plan }}</span>
                   </div>
-                  <div>
-                    Запас: <b>{{ randomSource.reserve == null ? '—' : randomSource.reserve }}</b>
-                    из {{ randomSource.bufferMax || '—' }}
-                    <span class="text-gray-500">(порог пополнения {{ randomSource.watermark || '—' }})</span>
+                  <div data-random-status-reserve-breakdown>
+                    Запас всего: <b>{{ randomSource.reserveTotal == null ? '—' : randomSource.reserveTotal }}</b>
+                    · по действующей цепочке:
+                    <b>{{ randomSource.reserveReachable == null ? '—' : randomSource.reserveReachable }}</b>
+                    <span class="text-gray-500">(лимит одного источника {{ randomSource.bufferMax || '—' }},
+                      порог пополнения {{ randomSource.watermark || '—' }})</span>
+                  </div>
+                  <div v-if="randomSource.providers && randomSource.providers.length"
+                       class="text-xs text-gray-500" data-random-status-provider-reserves>
+                    <span v-for="p in randomSource.providers" :key="'rsv-' + p.id" class="mr-2">
+                      {{ randomProviderLabel(p.id) }}: {{ p.reserve == null ? '—' : p.reserve }}
+                    </span>
                   </div>
                   <div v-if="randomSource.lastBatch">
                     Последнее пополнение (историческое): {{ randomSource.lastBatch.length }} чисел ·
@@ -22858,6 +22920,17 @@
                     {{ randomDrawSourceLabel(randomSource.lastUse) }}
                     <span v-if="randomSource.lastUse.fallback_reason">
                       · {{ randomSwitchReasonLabel(randomSource.lastUse.fallback_reason) }}</span>
+                  </div>
+                  <div v-if="randomIbmDiagnosisView().available"
+                       data-random-status-ibm-diagnosis>
+                    IBM: <b>{{ randomIbmDiagnosisView().label }}</b>
+                    <span v-for="(line, idx) in randomIbmDiagnosisView().lines"
+                          :key="'st-ibm-diag-' + idx" class="text-gray-500">
+                      · {{ line }}</span>
+                    <div v-if="randomIbmDiagnosisView().hasCurrentFailure && randomIbmDiagnosisView().action"
+                         class="text-amber-300">
+                      {{ randomIbmDiagnosisView().action }}
+                    </div>
                   </div>
                   <div>
                     Решений на случайности: квантовых
@@ -23010,13 +23083,15 @@
                     <span class="badge" :class="m.allowed ? 'badge-ok' : 'badge-muted'">{{ m.headline }}</span>
                     <span class="text-gray-500">чатов: {{ m.chats }}</span>
                   </div>
-                  <div class="mt-1">
+                  <div class="mt-1" :data-quantum-next-state="m.nextState">
                     Последняя проверка: <b>{{ m.lastCheck }}</b> ·
-                    следующая: <b>{{ m.nextDue }}</b>
-                    <span class="text-gray-500">(через {{ m.nextIn }})</span>
+                    <span :class="m.nextState === 'overdue' ? 'text-amber-300' : ''">
+                      <b>{{ m.nextDueText }}</b>
+                    </span>
                   </div>
                   <div class="mt-1">
                     Источник последнего розыгрыша: <b>{{ m.source }}</b>
+                    <span class="text-gray-500">· время: {{ m.lastDrawTime }}</span>
                     <span class="text-gray-500">· квантовых значений: {{ m.quantumDraws }}</span>
                   </div>
                   <div class="mt-1">

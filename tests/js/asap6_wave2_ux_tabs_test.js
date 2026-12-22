@@ -288,7 +288,7 @@ assert.strictEqual(anchorCalls, 0,
       provider: 'p2', model: 'm2' },
   ] };
   vm6.randomSource = { ready: true, enabled: true, quantum: false,
-    reserve: 5, bufferMax: 10 };
+    reserve: 5, reserveTotal: 5, reserveReachable: 5, bufferMax: 10 };
   const rows6 = methods.statusKeyStripRows.call(vm6);
   assert.strictEqual(rows6[0].glyph, '●');
   assert.ok(rows6[0].text.indexOf('1 из 1 OK') >= 0);
@@ -297,7 +297,8 @@ assert.strictEqual(anchorCalls, 0,
   assert.ok(rows6[1].text.indexOf('p2') >= 0, 'провайдер деград-строки виден');
   assert.strictEqual(rows6[2].glyph, '▲', 'PRNG — не зелёный');
   assert.ok(rows6[2].text.indexOf('псевдослучайный') >= 0);
-  assert.ok(rows6[2].text.indexOf('запас 5/10') >= 0);
+  assert.ok(rows6[2].text.indexOf('запас всего 5') >= 0);
+  assert.ok(rows6[2].text.indexOf('по цепочке 5') >= 0);
 }
 {
   const vm7 = Object.create(methods);
