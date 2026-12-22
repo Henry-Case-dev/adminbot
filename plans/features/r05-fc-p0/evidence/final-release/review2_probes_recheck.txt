@@ -1,0 +1,33 @@
+/scratch/r05-venv312/lib/python3.12/site-packages/urllib3/contrib/socks.py:50: DependencyWarning: SOCKS support in urllib3 requires the installation of optional dependencies: specifically, PySocks.  For more information, see https://urllib3.readthedocs.io/en/latest/advanced-usage.html#socks-proxies
+  warnings.warn(
+[factcheck_semantics] empty rationale rejected
+[factcheck_semantics] absent quote rejected
+[factcheck_semantics] absent quote rejected
+model_capacity: unknown model 'unit-model' — planning window=1000000 (CHAT_UNKNOWN_MODEL_WINDOW, estimated, НЕ provider-verified); точное окно даст каталог провайдера/реестр
+model_capacity: unknown model 'deepseek-v4-flash' — planning window=1000000 (CHAT_UNKNOWN_MODEL_WINDOW, estimated, НЕ provider-verified); точное окно даст каталог провайдера/реестр
+[factcheck] writer answer rejected by semantic verification | chat=-100777 | action=verified_only
+mca_event=temporal_verbalize | ts=1797917314 | event_name=temporal_verbalize | outcome=failed | level=WARN | component=turn_payload | stage=temporal_verbalize | trace_id=61d15f381b2e411086599b89707962aa | chat_id=-100777 | model=unit-model | provider=unit.example | usage_json={"status": "error", "finish_reason": "semantic_verification_rejected", "clock": {"clock_included": false, "skip_reason": "no_time_block"}, "decision": "writer=rejected;unverified_draft=blocked"}
+PASS source.short_announcement :: short nonempty docs pass; no heuristic rejection
+PASS source.article_error_vs_http :: HTTP200 error discussion reaches model; real 403/404/503 rejected, no cloud
+PASS source.empty_stub_alt :: empty extraction uses alternative provider
+PASS source.assessment_basis_quote :: rationale+verbatim quote required; unopened snippet is context only
+PASS source.safe_fetch_general_audit :: date enrichment/mca vision reject non-2xx
+PASS verdict.note_order_invariance :: per-ID verdict/refs invariant to note text and part order
+PASS verdict.confirmed_not_flipped_no_basis :: confirmed coverage + contrary part limited to insufficient when basis absent/blank
+PASS verdict.basis_placeholder_invariance :: basis placeholder text does not alter per-ID/top verdict
+PASS verdict.validator_conflict_reversal :: validator conflict limited; reversed evidence changes outcome
+PASS verdict.renderer_single_parity :: renderer uses accepted verdict and HTML/plain content parity
+PASS numbers.exact_units_rounding :: exact comparison/conversion, rounding rules, % vs pp & field checks
+PASS language.verification_contract :: role/coverage/IDs/bindings enforced across scripts; punctuation/irony/conflict
+PASS language.service_cleanup_nonlatin :: non-Latin/Cyrillic content preserved after service-token cleanup
+PASS dates.period_boundaries :: two period boundaries preserved; opened page owns date/support
+PASS dates.reprints_independence_reorder :: reprints share one chain; per-claim credit invariant on reorder; no meta != independent
+PASS dates.independence_count_rules :: no forced count; explicit 3 rejects 1/3; two groups satisfy 2
+PASS userpath.mixed_publication :: search -> open -> assess -> Writer -> link -> delivered message, DB evidence
+PASS userpath.writer_rejection :: rejected Writer draft not delivered; verified fallback shown
+PASS userpath.other_script :: Georgian publication reaches same planner/service/writer/delivery path
+PASS userpath.provider_refusal :: provider refusal recorded honestly as technical outcome, real attempt
+PASS userpath.script_cleanup_nonlatin :: active Writer cleanup keeps Georgian content
+PASS userpath.nonlatin_service_token :: Georgian Writer answer delivered when cleanup strips stray service token
+
+SUMMARY: 22 passed, 0 failed

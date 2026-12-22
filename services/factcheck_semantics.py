@@ -3877,6 +3877,52 @@ def is_formatting_separator(text: str) -> bool:
     return True
 
 
+_FORMAL_BASIS_KINDS = frozenset({
+    "calculation", "logic", "principle", "contradiction", "formal",
+})
+
+
+def structured_basis_claim_ids(uncertainty, *, known_claim_ids=None
+                               ) -> frozenset[str]:
+    """Validated structural formal-basis field (never free-text notes).
+
+    `uncertainty["basis"]` is authoritative only as a structured object:
+    {"kind": "<closed formal kind>", "claim_ids": ["c1", ...]}. Plain strings,
+    placeholders, labels or arbitrary notes are descriptive only and never
+    change a verdict. When known_claim_ids is given, every listed claim must
+    exist in that structural scope.
+    """
+    if not isinstance(uncertainty, dict):
+        return frozenset()
+    raw = uncertainty.get("basis")
+    if not isinstance(raw, dict):
+        return frozenset()
+    kind = raw.get("kind")
+    if not isinstance(kind, str) or kind.strip().lower() not in _FORMAL_BASIS_KINDS:
+        return frozenset()
+    ids_raw = raw.get("claim_ids")
+    if not isinstance(ids_raw, (list, tuple)) or not ids_raw:
+        return frozenset()
+    ids: list[str] = []
+    for item in ids_raw:
+        if not isinstance(item, str) or not item.strip():
+            return frozenset()
+        token = item.strip()
+        if token in ids:
+            return frozenset()
+        ids.append(token)
+    if known_claim_ids is not None:
+        known = {str(x) for x in known_claim_ids if str(x)}
+        if not set(ids) <= known:
+            return frozenset()
+    return frozenset(ids)
+
+
+def structured_basis_marked(uncertainty, *, known_claim_ids=None) -> bool:
+    return bool(structured_basis_claim_ids(
+        uncertainty, known_claim_ids=known_claim_ids))
+
+
 def _segment_support_quotes(raw_quotes, *, fallback_evidence_ids=()) -> list[tuple[str, str]]:
     items = raw_quotes
     if isinstance(items, dict):

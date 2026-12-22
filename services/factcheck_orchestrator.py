@@ -2306,21 +2306,21 @@ def derive_execution_state(*, retrieval, claims=(), parts=(),
         detail = str(detail or "")
         return detail if detail in cause_rank else ""
 
-    basis_marked = False
-    if isinstance(uncertainty, dict):
-        for key, value in uncertainty.items():
-            if not str(key).startswith("basis"):
-                continue
-            if isinstance(value, str) and any(
-                    ch.isalnum() for ch in value.strip()):
-                basis_marked = True
-            elif isinstance(value, (dict, list, tuple)) and value:
-                basis_marked = True
-            elif isinstance(value, (int, float)) and not isinstance(value, bool) \
-                    and value:
-                basis_marked = True
-            if basis_marked:
-                break
+    known_basis_ids = set()
+    for _cov in (claims or ()):
+        _cl = getattr(_cov, "claim", None) or _cov
+        _cid = str(getattr(_cl, "claim_id", "") or "")
+        if _cid:
+            known_basis_ids.add(_cid)
+    for _p in (parts or ()):
+        if isinstance(_p, dict):
+            for _k in ("part_id", "claim_id"):
+                _val = str(_p.get(_k) or "").strip()
+                if _val:
+                    known_basis_ids.add(_val)
+    from services.factcheck_semantics import structured_basis_marked
+    basis_marked = structured_basis_marked(
+        uncertainty, known_claim_ids=(known_basis_ids or None))
     proof_basis = "logical" if basis_marked else "evidence"
 
     cov = tuple(claims or ())

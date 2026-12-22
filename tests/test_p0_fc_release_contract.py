@@ -955,3 +955,252 @@ def test_provider_unavailable_boundary_replayed_honestly():
     assert cov.outcome == fsp.CLAIM_OUTCOME_TECHNICAL
     assert cov.status_detail == fsp.CLAIM_STATUS_PROVIDER_ERROR
     assert agg.calls, "provider failure must come from a real attempt"
+
+# ── 7. Review recheck: structured basis and any-script cleanup ─────────────
+
+def test_basis_note_and_placeholder_invariance_with_confirmed_coverage():
+    c1 = fsp.ClaimUnit(claim_id="c1", text="Тезис подтверждён.")
+    ev = fsp.ClaimEvidence(
+        claim_id="c1", evidence_id="ev-1", url="https://verify.example/a",
+        role="supports", strength="direct", opened=True,
+        passage="Тезис подтверждён.", basis=("model:support",),
+        snippet_only=False, independent=True, independence_group="c:g")
+    cov = _claim_cov(c1, outcome=fsp.CLAIM_OUTCOME_CONFIRMED, ev=(ev,))
+    variants = (
+        "", "-", "—", "none", "N/A", "unknown", "null", "0", "x",
+        "внутренний расчёт",
+        {"kind": "none", "claim_ids": ["c1"]},
+        {"kind": "logic", "claim_ids": ["missing"]},
+        {"kind": "logic", "claim_ids": []},
+    )
+    results = []
+    for value in variants:
+        model = tf.verdict_from_payload({
+            "factual_verdict": "mixed", "temporal_status": "current",
+            "evaluated_period": {},
+            "uncertainty": {"basis": value},
+            "parts": [{"part_id": "c1", "factual_verdict": "refuted",
+                       "evidence_refs": ["ev-1"]}],
+        }, _env(c1.text), allowed_refs={"ev-1"})
+        merged = fsvc.merge_claim_coverage(model, (cov,), ())
+        results.append((value, (
+            merged.parts[0]["factual_verdict"], merged.factual_verdict,
+            merged.parts[0].get("gap_note"))))
+    baseline = dict((repr(k), v) for k, v in results)["'—'"]
+    assert baseline[0] == baseline[1] == "insufficient_evidence"
+    assert "расходятся" in (baseline[2] or "")
+    for value, result in results:
+        assert result[:2] == baseline[:2], (value, result, baseline)
+    # Even valid structured basis cannot override confirming external coverage.
+    structured = {"kind": "logic", "claim_ids": ["c1"]}
+    model = tf.verdict_from_payload({
+        "factual_verdict": "mixed", "temporal_status": "current",
+        "evaluated_period": {},
+        "uncertainty": {"basis": structured},
+        "parts": [{"part_id": "c1", "factual_verdict": "refuted",
+                   "evidence_refs": ["ev-1"]}],
+    }, _env(c1.text), allowed_refs={"ev-1"})
+    merged = fsvc.merge_claim_coverage(model, (cov,), ())
+    assert merged.parts[0]["factual_verdict"] == "insufficient_evidence"
+    assert merged.factual_verdict == "insufficient_evidence"
+
+
+def test_structured_basis_works_only_without_external_evidence():
+    c1 = fsp.ClaimUnit(claim_id="c1", text="Семнадцать умножить на три — 51.")
+    cov = fsp.ClaimCoverage(
+        claim=c1, search_status=fsp.CLAIM_SEARCH_SEARCHED,
+        status_detail=fsp.CLAIM_STATUS_NO_RELEVANT_SOURCES,
+        outcome=fsp.CLAIM_OUTCOME_INSUFFICIENT,
+        evidence=(), citation_ids=(), gap_note="источников нет")
+    for basis, expected in (
+            ({"kind": "calculation", "claim_ids": ["c1"]}, "supported"),
+            ({"kind": "none", "claim_ids": ["c1"]}, "insufficient_evidence"),
+            ("внутренний расчёт", "insufficient_evidence"),
+            ({"kind": "calculation", "claim_ids": ["c9"]},
+             "insufficient_evidence"),
+    ):
+        payload = {
+            "factual_verdict": "supported", "temporal_status": "current",
+            "evaluated_period": {},
+            "uncertainty": {"basis": basis},
+            "parts": [{"part_id": "c1", "factual_verdict": "supported",
+                       "evidence_refs": []}],
+        }
+        model = tf.verdict_from_payload(payload, _env(c1.text))
+        merged = fsvc.merge_claim_coverage(model, (cov,), ())
+        assert merged.parts[0]["factual_verdict"] == expected, basis
+        assert merged.factual_verdict == expected, basis
+    # Free-text basis is descriptive only; structured form keeps proof_basis.
+    _, _, basis_freetext = orch.derive_execution_state(
+        retrieval=None, claims=(cov,),
+        parts=({"part_id": "c1", "factual_verdict": "supported"},),
+        uncertainty={"basis": "внутренняя проверка"})
+    _, _, basis_structured = orch.derive_execution_state(
+        retrieval=None, claims=(cov,),
+        parts=({"part_id": "c1", "factual_verdict": "supported"},),
+        uncertainty={"basis": {"kind": "logic", "claim_ids": ["c1"]}})
+    assert basis_freetext == "evidence"
+    assert basis_structured == "logical"
+
+
+def test_service_cleanup_preserves_any_script_and_only_strips_service_markers():
+    assert fsvc.strip_service_tokens(
+        "ქალაქმა ბიბლიოთეკა გახსნა. ev-1").strip() ==         "ქალაქმა ბიბლიოთეკა გახსნა."
+    quoted = ("ქალაქმა ბიბლიოთეკა გახსნა; "
+              "სიტყვა claim მოჰყავს წყაროს.")
+    assert fsvc.strip_service_tokens(quoted).strip() == quoted
+    assert fsvc.strip_service_tokens(
+        "城市开设了图书馆。 ev-1").strip() == "城市开设了图书馆。"
+    assert fsvc.strip_service_tokens(
+        "المدينة فتحت المكتبة. c1").strip() == "المدينة فتحت المكتبة."
+    assert fsvc.strip_service_tokens(
+        "Η πόλη άνοιξε βιβλιοθήκη. <ocr>raw</ocr>").strip() ==         "Η πόλη άνοιξε βιβλιοθήκη."
+    assert fsvc.strip_service_tokens(
+        "Η πόλη άνοιξε βιβλιοθήκη. OCR").strip() ==         "Η πόλη άνοιξε βιβλιοθήκη."
+    assert fsvc.strip_service_tokens(".") == "."
+    assert fsvc.strip_service_tokens("—") == "—"
+    assert fsvc.strip_service_tokens("Ответ. claim c1") == "Ответ."
+    # A pure service dump still yields no publishable content.
+    assert fsvc.strip_service_tokens(
+        "factual_verdict=insufficient_evidence; ev-1; claim c1; "
+        "reason_code=source_missing") == ""
+    assert fsvc.strip_service_tokens(
+        "<chat_context>raw OCR</chat_context>") == ""
+    assert fsvc.strip_service_tokens("ev-1") == ""
+
+
+class _GeorgianBoundaryLLM(_BoundaryLLM):
+    _chat_model = "unit-model"
+    _base_url = "https://unit.example/v1"
+
+    async def generate(self, messages, **kw):
+        step = str(kw.get("step") or "")
+        self.steps.append(step)
+        msg = str((messages or [{}])[-1].get("content") or "")
+        if step == "semantic_scope_analyze":
+            return json.dumps({
+                "claims": [
+                    {"fragment_ids": ["src-1"],
+                     "text": "საცხობი ივნისში გაიხსნა.",
+                     "role": "fact"},
+                    {"fragment_ids": ["src-2"],
+                     "text": "საცხობი საათში 90 პურს აცხობს.",
+                     "role": "fact"},
+                ],
+                "exclusions": [],
+                "queries": [{
+                    "text": "საცხობი ივნისი გახსნა სიმძლავრე",
+                    "purpose": "base", "public_safe": True}],
+            }, ensure_ascii=False)
+        if step == "semantic_assess_evidence":
+            cm = re.search(r"<claims>(.*?)</claims>", msg, re.S)
+            dm = re.search(r"<documents>(.*?)</documents>", msg, re.S)
+            claims = json.loads(cm.group(1)) if cm else []
+            docs = json.loads(dm.group(1)) if dm else []
+            rows = []
+            for cl in claims:
+                for doc in docs:
+                    part = (doc.get("parts") or
+                            [{"part_id": "part-1", "text": ""}])[0]
+                    rel = "support" if "90" not in cl.get("text", "") else "refute"
+                    quote = ("საცხობი ივნისში გაიხსნა."
+                             if rel == "support" else
+                             "სიმძლავრე — 60 პური საათში.")
+                    rows.append({
+                        "claim_id": cl["claim_id"], "doc_id": doc["doc_id"],
+                        "part_id": part["part_id"], "relation": rel,
+                        "rationale": "сверено с открытым текстом",
+                        "quote": quote})
+            return json.dumps({"assessments": rows, "documents": [
+                {"doc_id": d["doc_id"], "origin_chain": "factory-release",
+                 "source_kind": "primary"} for d in docs]},
+                ensure_ascii=False)
+        if step in ("temporal_verdict", "temporal_fallback"):
+            return json.dumps({
+                "factual_verdict": "mixed", "temporal_status": "current",
+                "evaluated_period": {},
+                "parts": [
+                    {"part_id": "c1", "factual_verdict": "supported",
+                     "evidence_refs": ["ev-1"]},
+                    {"part_id": "c2", "factual_verdict": "refuted",
+                     "evidence_refs": ["ev-1"]},
+                ]}, ensure_ascii=False)
+        if step == "temporal_validator":
+            return json.dumps({"agree": True}, ensure_ascii=False)
+        if step in ("temporal_verbalize", "temporal_verbalize_repair"):
+            return self.writer_text
+        if step == "semantic_verify_writer":
+            am = re.search(r"<answer_text>(.*?)</answer_text>", msg, re.S)
+            answer = am.group(1) if am else ""
+            segs = []
+            for chunk in re.findall(r"[^.!?]+[.!?]?\s*", answer):
+                if not chunk.strip():
+                    continue
+                if "90" in chunk or "60" in chunk:
+                    segs.append({
+                        "text": chunk, "claim_ids": ["c2"],
+                        "evidence_ids": ["ev-1"],
+                        "quotes": [{
+                            "evidence_id": "ev-1",
+                            "quote": "სიმძლავრე — 60 პური საათში."}],
+                        "non_factual": False})
+                elif "ივნის" in chunk:
+                    segs.append({
+                        "text": chunk, "claim_ids": ["c1"],
+                        "evidence_ids": ["ev-1"],
+                        "quotes": [{
+                            "evidence_id": "ev-1",
+                            "quote": "საცხობი ივნისში გაიხსნა."}],
+                        "non_factual": False})
+                else:
+                    segs.append({"text": chunk, "claim_ids": [],
+                                 "evidence_ids": [], "non_factual": True})
+            return json.dumps({"ok": True, "defects": [], "segments": segs},
+                              ensure_ascii=False)
+        return "{}"
+
+
+def test_georgian_writer_path_keeps_accepted_answer_with_service_token(
+        monkeypatch):
+    claim = ("საცხობი ივნისში გაიხსნა.\n\n"
+             "საცხობი საათში 90 პურს აცხობს.")
+    page = ("<html><body><p>საცხობი ივნისში გაიხსნა. "
+            "სიმძლავრე — 60 პური საათში.</p></body></html>")
+    url = "https://news.example/bakery-ka"
+    writer = ("საცხობი ივნისში გაიხსნა. "
+              "სიმძლავრე 90 კი არა, 60 პურია საათში. ev-1")
+    agg = _Agg("საცხობი ივნისი\nსიმძლავრე\n" + url)
+    llm = _GeorgianBoundaryLLM(writer_text=writer)
+    _patch_orchestrator(monkeypatch, pages={url: page}, agg=agg)
+
+    async def build_env(db, ref, **kw):
+        env = tf.TemporalClaimEnvelope(
+            claim_id="c1", chat_id=CHAT, target_tg_message_id=TARGET_TG,
+            target_revision=None, target_content_hash=None,
+            trigger_tg_message_id=TRIGGER_TG, claim_text=claim,
+            claim_span=None, source_type="text", attribution={},
+            origin_type=None, origin_sender_user_id=None, origin_chat_id=None,
+            origin_display_name=None, repost_received_at=None,
+            original_published_at=None, original_published_precision=None,
+            claim_period_from=None, claim_period_to=None,
+            claim_period_precision=None, date_source="unknown",
+            date_precision="unknown", date_timezone=None, date_uncertainty={},
+            requested_mode="contextual", analysis_as_of=1795851866)
+        return env, None
+    monkeypatch.setattr(tf, "build_envelope", build_env)
+    svc = fsvc.FactCheckService(agg, llm)
+    db = _FakeDB(claim)
+    bot = _Bot()
+    req = orch.FactcheckRequest(
+        chat_id=CHAT, trigger_tg_message_id=TRIGGER_TG,
+        target_tg_message_id=TARGET_TG, target_text=claim, kind="reply")
+    outcome = asyncio.run(orch.run_factcheck(
+        req, service=svc, db=db, bot=bot, cache=_Cache()))
+    visible = "\n\n".join(fr.visible_text(x) for x in bot.sent)
+    assert outcome == orch.OUTCOME_VERDICT
+    assert agg.calls
+    assert "ივნის" in visible
+    assert "60" in visible and "90" in visible
+    assert "news.example" in visible
+    assert "ev-1" not in visible
+    assert "საცხობი" in visible

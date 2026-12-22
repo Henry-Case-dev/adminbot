@@ -2713,11 +2713,11 @@ _SERVICE_ENUM_RE = re.compile(
     r"no_relevant_sources|source_missing|not_run)\b")
 _SERVICE_ID_RE = re.compile(r"\b(?:ev-\d+|claim[_-][A-Za-z0-9_-]+|"
                             r"part[_-]p?\d+|p\d+|c\d+)\b")
-#: Латинские служебные слова схемы прогона, которые не являются
-#: пользовательской речью в русском канале (остатки дампов). Список намеренно
-#: узкий: общие технические слова (`json`, `schema` и т.п.) могут быть частью
-#: проверяемого утверждения и не трогаются.
-_SERVICE_WORD_RE = re.compile(r"\b(?:claim|claims|part|parts)\b")
+#: Service labels are removed only together with an adjacent service ID
+#: ("claim c1", "part p2"); standalone words like "claim" may be real content.
+_SERVICE_LABEL_ID_RE = re.compile(
+    r"\b(?:claim|claims|part|parts)\s+(?:ev-\d+|claim[_-][A-Za-z0-9_-]+|"
+    r"part[_-]p?\d+|p\d+|c\d+)\b", re.IGNORECASE)
 _SERVICE_OCR_RE = re.compile(r"\bOCR\b", re.IGNORECASE)
 
 #: Единый список служебных/сырых контейнеров. Имена — внутренние блоки
@@ -2780,8 +2780,8 @@ def strip_service_tokens(text: str) -> str:
     cleaned = _SERVICE_TAG_RE.sub(" ", cleaned)
     cleaned = _SERVICE_FIELD_RE.sub(" ", cleaned)
     cleaned = _SERVICE_ENUM_RE.sub(" ", cleaned)
+    cleaned = _SERVICE_LABEL_ID_RE.sub(" ", cleaned)
     cleaned = _SERVICE_ID_RE.sub(" ", cleaned)
-    cleaned = _SERVICE_WORD_RE.sub(" ", cleaned)
     cleaned = _SERVICE_OCR_RE.sub(" ", cleaned)
     if cleaned == out:
         return out
@@ -2794,9 +2794,12 @@ def strip_service_tokens(text: str) -> str:
     cleaned = re.sub(r"[\s;,]+$", "", cleaned)
     normalized_in = " ".join(out.split())
     cleaned_norm = " ".join(cleaned.split())
-    if normalized_in and not re.search(r"[A-Za-zА-Яа-яЁё]", cleaned_norm):
-        # От ответа остались только разделители — служебный дамп не публикуется:
-        # вызывающий берёт честный частичный результат/деградацию.
+    from services.factcheck_semantics import is_formatting_separator
+    if normalized_in and (not cleaned_norm
+                          or is_formatting_separator(cleaned_norm)):
+        # После удаления служебных меток не осталось содержимого (только
+        # разделители/пусто) — служебный дамп не публикуется. Алфавит текста
+        # не проверяется: любой реальный язык/письменность сохраняются.
         logger.info("[factcheck] service-only answer rejected | chars=%d",
                     len(normalized_in))
         return ""
@@ -2947,22 +2950,11 @@ def _claim_independence_requirement(claim) -> int | None:
     return None
 
 
-def _basis_marked(uncertainty) -> bool:
-    """Explicit formal basis marker (non-empty value, not key presence alone)."""
-    if not isinstance(uncertainty, dict):
-        return False
-    for key, value in uncertainty.items():
-        if not str(key).startswith("basis"):
-            continue
-        if isinstance(value, str) and any(
-                ch.isalnum() for ch in value.strip()):
-            return True
-        if isinstance(value, (dict, list, tuple)) and value:
-            return True
-        if isinstance(value, (int, float)) and not isinstance(value, bool) \
-                and value:
-            return True
-    return False
+def _basis_marked(uncertainty, known_claim_ids=None) -> bool:
+    """Validated structured formal-basis marker (free-text basis ignored)."""
+    from services.factcheck_semantics import structured_basis_marked
+    return structured_basis_marked(
+        uncertainty, known_claim_ids=known_claim_ids)
 
 
 def merge_claim_coverage(verdict: tf.TemporalVerdict, coverage, evidence
@@ -2990,7 +2982,6 @@ def merge_claim_coverage(verdict: tf.TemporalVerdict, coverage, evidence
     if not cov_list:
         return verdict
     uncertainty = dict(verdict.uncertainty or {})
-    basis_marked = _basis_marked(uncertainty)
     model_factual = str(verdict.factual_verdict or "")
     model_parts = [dict(p) for p in (verdict.parts or ())
                    if isinstance(p, dict)]
@@ -3002,16 +2993,60 @@ def merge_claim_coverage(verdict: tf.TemporalVerdict, coverage, evidence
         pid = str(part.get("claim_id") or part.get("part_id") or "")
         if pid and pid not in existing:
             existing[pid] = part
+    cov_claim_ids = {
+        str(getattr(getattr(cov, "claim", None), "claim_id", "") or "")
+        for cov in cov_list}
+    cov_claim_ids.discard("")
+    from services.factcheck_semantics import structured_basis_claim_ids
+    basis_ids = structured_basis_claim_ids(
+        uncertainty, known_claim_ids=(cov_claim_ids | set(existing)) or None)
+    extra_evidence = tuple(evidence or ())
     no_server_evidence = (
         not any(getattr(cov, "evidence", ()) for cov in cov_list)
-        and not tuple(evidence or ()))
-    preserve_analytical = bool(basis_marked)
+        and not extra_evidence)
     has_contrary_coverage = any(
         str(getattr(cov, "outcome", "") or "") in (
             CLAIM_OUTCOME_REFUTED, CLAIM_OUTCOME_CONFLICTING)
         for cov in cov_list)
     unresolved = False
     merged_parts: list[dict] = []
+    basis_external: dict[str, bool] = {}
+
+    def _row_linked_to_claim(row, cid: str) -> bool:
+        if not isinstance(row, dict):
+            return False
+        raw_ids = row.get("claim_ids")
+        if isinstance(raw_ids, (list, tuple)) and cid in {
+                str(x) for x in raw_ids}:
+            return True
+        raw_part = row.get("claim_part")
+        if isinstance(raw_part, str) and raw_part:
+            if raw_part.startswith("["):
+                try:
+                    parsed = json.loads(raw_part)
+                    if isinstance(parsed, list) and cid in {
+                            str(x) for x in parsed}:
+                        return True
+                except Exception:
+                    pass
+            elif raw_part == cid:
+                return True
+        return False
+
+    def _has_external_evidence(cov, base_part: dict, bound_ids) -> bool:
+        if getattr(cov, "evidence", ()) or bound_ids:
+            return True
+        if base_part.get("evidence_refs") or base_part.get("evidence_quotes"):
+            return True
+        if str(getattr(cov, "outcome", "") or "") in (
+                CLAIM_OUTCOME_CONFIRMED, CLAIM_OUTCOME_REFUTED,
+                CLAIM_OUTCOME_CONFLICTING, CLAIM_OUTCOME_PARTIAL):
+            return True
+        cid = str(getattr(getattr(cov, "claim", None), "claim_id", "") or "")
+        if any(_row_linked_to_claim(row, cid) for row in extra_evidence):
+            return True
+        return False
+
     for cov in cov_list:
         claim = getattr(cov, "claim", None)
         if claim is None:
@@ -3033,6 +3068,9 @@ def merge_claim_coverage(verdict: tf.TemporalVerdict, coverage, evidence
         detail = str(getattr(cov, "status_detail", "") or "")
         gap = str(getattr(cov, "gap_note", "") or "")
         base = existing.get(cid, {})
+        _claim_external = _has_external_evidence(cov, base, bound)
+        basis_external[cid] = _claim_external
+        preserve_claim = cid in basis_ids and not _claim_external
         claim_unresolved = _claim_assertion_unresolved(claim)
         if claim_unresolved:
             unresolved = True
@@ -3066,7 +3104,7 @@ def merge_claim_coverage(verdict: tf.TemporalVerdict, coverage, evidence
             base.get("evidence_refs") or base.get("evidence_quotes"))
         if (not validator_verdict and _model_part_verdict in (
                 "supported", "refuted", "mixed", "insufficient_evidence")
-                and not (preserve_analytical and has_contrary_coverage)):
+                and not preserve_claim):
             if coverage_verdict == "supported":
                 if _model_part_verdict == "insufficient_evidence":
                     part_verdict = "insufficient_evidence"
@@ -3086,9 +3124,8 @@ def merge_claim_coverage(verdict: tf.TemporalVerdict, coverage, evidence
                 if _model_part_verdict == "insufficient_evidence":
                     part_verdict = "insufficient_evidence"
                     model_preserved = True
-                elif _model_part_verdict == "mixed":
-                    part_verdict = "mixed"
-                    model_preserved = True
+                # A mixed analyst part does not override structural refuting
+                # coverage; only the cautious insufficient limit is preserved.
             elif coverage_verdict == "mixed":
                 if _model_part_verdict == "insufficient_evidence":
                     part_verdict = "insufficient_evidence"
@@ -3124,13 +3161,7 @@ def merge_claim_coverage(verdict: tf.TemporalVerdict, coverage, evidence
                 independence_gap = (
                     f"недостаточно независимых подтверждений: "
                     f"{independence_count} из {independence_required}")
-        _positive_override_conflict = (
-            _model_part_verdict in ("supported", "mixed")
-            and not no_server_evidence
-            and outcome in (CLAIM_OUTCOME_REFUTED,
-                            CLAIM_OUTCOME_CONFLICTING))
-        if preserve_analytical and not _positive_override_conflict \
-                and not independence_forced:
+        if preserve_claim and not independence_forced:
             # Model analytical/logical conclusion with explicit basis and no
             # external evidence: coverage supplies status/link metadata only.
             # A model-positive part cannot override server refuting/
@@ -3267,9 +3298,12 @@ def merge_claim_coverage(verdict: tf.TemporalVerdict, coverage, evidence
         if part_verdict == "insufficient_evidence" and not part.get("gap_note"):
             part["gap_note"] = "смысловое подтверждение моделью не установлено"
         merged_parts.append(part)
+    basis_top_ok = bool(basis_ids) and bool(cov_claim_ids) \
+        and cov_claim_ids <= basis_ids \
+        and not any(basis_external.get(cid, True) for cid in cov_claim_ids)
     factual = tf._aggregate_factual_verdict(
         "insufficient_evidence", tuple(merged_parts),
-        basis_marked=basis_marked)
+        basis_marked=basis_top_ok)
     # Explicit formal-basis conclusion (uncertainty basis*) is authoritative
     # per owner FC-04.7 / F8/F9 (e.g. internal arithmetic/logic proof).  A
     # model-supplied top/part disagreement with basis is intentionally
@@ -3277,7 +3311,7 @@ def merge_claim_coverage(verdict: tf.TemporalVerdict, coverage, evidence
     # analytical conclusion and its part verdicts; coverage still contributes
     # IDs/status metadata.  Renderer exposes both; a later response may keep
     # the explicit basis disclaimer visible.
-    if basis_marked and not (
+    if basis_top_ok and not (
             model_factual in ("supported", "mixed")
             and has_contrary_coverage):
         factual = verdict.factual_verdict or factual
@@ -3382,7 +3416,15 @@ def _downgrade_unbacked_positive(verdict: tf.TemporalVerdict,
             "supported", "refuted", "mixed"):
         return verdict
     uncertainty = dict(verdict.uncertainty or {})
-    if any(str(k).startswith("basis") for k in uncertainty):
+    from services.factcheck_semantics import structured_basis_claim_ids
+    part_ids = set()
+    for p in (verdict.parts or ()):
+        if isinstance(p, dict):
+            for k in ("part_id", "claim_id"):
+                if str(p.get(k) or "").strip():
+                    part_ids.add(str(p.get(k)).strip())
+    if structured_basis_claim_ids(
+            uncertainty, known_claim_ids=(part_ids if part_ids else None)):
         return verdict
     uncertainty["unbacked_positive"] = (
         "внешние доказательства в этом прогоне отсутствуют, основание "

@@ -1,0 +1,7 @@
+Review2 fix scope: services/factcheck_orchestrator.py,
+services/factcheck_semantics.py, services/factcheck_service.py,
+services/temporal_factcheck.py and tests only.
+No prompt/personality/Style/settings files or prompt strings changed in this
+recheck (no changes vs f484925fd in config/settings.py,
+services/factcheck_prompts.py, services/prompt_registry.py or personality).
+seal_integrity() == {}; fingerprint f2fcbcef6056.

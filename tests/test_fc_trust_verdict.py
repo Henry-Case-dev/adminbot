@@ -242,7 +242,8 @@ class TestExecutionStatus:
         status, cause, basis = orch.derive_execution_state(
             retrieval=_retrieval(),
             claims=(_coverage(_claim(), outcome=fsp.CLAIM_OUTCOME_CONFIRMED),),
-            uncertainty={"basis_calculation": "5%"})
+            uncertainty={"basis": {"kind": "calculation",
+                                   "claim_ids": ["c1"]}})
         assert basis == "logical"
         assert status == orch.EXECUTION_COMPLETE
 

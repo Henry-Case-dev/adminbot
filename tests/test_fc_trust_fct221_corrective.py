@@ -418,8 +418,8 @@ def test_fc04_marker_survives_aggregate_downgrade():
     assert part["factual_verdict"] == "insufficient_evidence"
     assert part["gap_note"]
     assert part.get("claim_outcome") == fsp.CLAIM_OUTCOME_PARTIAL
-    # явное формальное основание (basis*) сохраняет верхний вывод модели
+    # Free-text/structured basis must not override external coverage.
     with_basis = dataclasses.replace(
         verdict, uncertainty={"basis": "внутренняя проверка: логика"})
     kept = fsvc.merge_claim_coverage(with_basis, (coverage,), ())
-    assert kept.factual_verdict == "supported"
+    assert kept.factual_verdict == "insufficient_evidence"

@@ -436,13 +436,12 @@ def test_fc04_positive_verdict_without_direct_support_downgraded():
                        if str(p.get("part_id")) == "c1")
     assert merged_part["factual_verdict"] == "insufficient_evidence"
     assert merged_part["gap_note"]
-    # с явным формальным основанием (basis*) верхний вывод модели не
-    # принудительно понижается
+    # Free-text basis cannot override external coverage; the weak-coverage
+    # downgrade stays.
     with_basis = dataclasses.replace(
         verdict, uncertainty={"basis": "внутренняя проверка: расчёт"})
     kept = fsvc.merge_claim_coverage(with_basis, coverage, evidence=())
-    assert kept.factual_verdict == verdict.factual_verdict
-    assert kept.factual_verdict != "insufficient_evidence"
+    assert kept.factual_verdict == "insufficient_evidence"
 
 
 def test_fc04_correlational_role_is_indirect_strength():

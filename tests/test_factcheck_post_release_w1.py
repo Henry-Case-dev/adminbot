@@ -551,14 +551,10 @@ class TestEmptyEvidenceAnalysisContinues:
         интернета; происхождение вывода остаётся в uncertainty."""
         llm = RoutedLLM(verdict={
             "factual_verdict": "refuted", "temporal_status": "current",
-            "parts": [{"part_id": "p1",
-                       "text": "40 + 56 = 96 — арифметика сходится, но 96 "
-                               "заявлено «у устройства»: линия чипсета и "
-                               "линия CPU не складываются в доступные "
-                               "устройству",
-                       "factual_verdict": "refuted"}],
-            "uncertainty": {"basis": "внутренняя проверка: арифметика "
-                                     "заданных чисел"},
+            "parts": [{"part_id": "c1", "factual_verdict": "refuted"},
+                      {"part_id": "c2", "factual_verdict": "refuted"}],
+            "uncertainty": {"basis": {
+                "kind": "calculation", "claim_ids": ["c1", "c2"]}},
         })
         run = await _service(llm, DownAggregator()).check_claim_envelope(
             await _envelope())
@@ -608,9 +604,11 @@ class TestEmptyEvidenceAnalysisContinues:
             "factual_verdict": "mixed",
             "parts": [{"part_id": "c1", "claim_id": "c1",
                        "text": "итог 96 противоречит условию",
-                       "factual_verdict": "refuted"}],
-            "uncertainty": {"basis": "внутренняя проверка: противоречие "
-                                     "частей утверждения"},
+                       "factual_verdict": "refuted"},
+                      {"part_id": "c2", "claim_id": "c2",
+                       "factual_verdict": "insufficient_evidence"}],
+            "uncertainty": {"basis": {
+                "kind": "contradiction", "claim_ids": ["c1", "c2"]}},
         })
         run = await _service(llm, DownAggregator()).check_claim_envelope(
             await _envelope())
@@ -636,8 +634,8 @@ class TestEmptyEvidenceAnalysisContinues:
                  "note": "конкретная спецификация устройства неизвестна "
                          "без внешних источников"},
             ],
-            "uncertainty": {"basis": "внутренняя проверка: логика групп "
-                                     "линий"},
+            "uncertainty": {"basis": {
+                "kind": "logic", "claim_ids": ["c1", "c2"]}},
         })
         run = await _service(llm, DownAggregator()).check_claim_envelope(
             await _envelope())
@@ -690,9 +688,11 @@ class TestEmptyEvidenceAnalysisContinues:
         outcome = _outcome(queries_attempted=2, provider_failures=2)
         llm = RoutedLLM(verdict={
             "factual_verdict": "mixed",
-            "parts": [{"part_id": "p1", "text": "арифметика не сходится",
-                       "factual_verdict": "refuted"}],
-            "uncertainty": {"basis": "внутренняя проверка: расчёт"},
+            "parts": [
+                {"part_id": "c1", "factual_verdict": "refuted"},
+                {"part_id": "c2", "factual_verdict": "insufficient_evidence"}],
+            "uncertainty": {"basis": {
+                "kind": "calculation", "claim_ids": ["c1", "c2"]}},
         })
         run = await _service(llm).check_claim_envelope(await _envelope(),
                                                        retrieval=outcome)
@@ -760,10 +760,12 @@ class TestVerbalization:
         части, оговорки, вердикт; универсального лимита нет."""
         llm = RoutedLLM(verdict={
             "factual_verdict": "mixed",
-            "parts": [{"part_id": "p1", "text": "арифметика не сходится",
-                       "factual_verdict": "refuted"}],
-            "uncertainty": {"basis": "внутренняя проверка: расчёт",
-                            "note": "поиск не удался — проверено без веб"},
+            "parts": [
+                {"part_id": "c1", "factual_verdict": "refuted"},
+                {"part_id": "c2", "factual_verdict": "insufficient_evidence"}],
+            "uncertainty": {
+                "basis": {"kind": "calculation", "claim_ids": ["c1", "c2"]},
+                "note": "поиск не удался — проверено без веб"},
         })
         await _service(llm, DownAggregator()).check_claim_envelope(
             await _envelope())

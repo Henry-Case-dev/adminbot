@@ -526,8 +526,10 @@ def test_basis_analytical_part_survives_coverage_partial():
         date_precision="unknown", date_timezone=None, date_uncertainty={},
         requested_mode="contextual", analysis_as_of=1))
     merged = fsvc.merge_claim_coverage(model, coverage, ())
-    assert merged.factual_verdict == "refuted"
-    assert merged.parts[0]["factual_verdict"] == "refuted"
+    # Free-text basis cannot override external coverage; analytical basis is
+    # restricted to claims without external evidence.
+    assert merged.factual_verdict == "insufficient_evidence"
+    assert merged.parts[0]["factual_verdict"] == "insufficient_evidence"
 
 
 def test_verifier_schema_defect_triggers_repair_not_blind_rejection():

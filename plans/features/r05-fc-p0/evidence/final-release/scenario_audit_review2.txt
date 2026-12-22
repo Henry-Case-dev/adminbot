@@ -1,0 +1,2 @@
+added lines scanned: 444
+hidden/run4 scenario term hits: 0

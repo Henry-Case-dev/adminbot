@@ -1594,7 +1594,7 @@ def test_s7_09_refinement_cascade_technical_dates_logic(monkeypatch):
 
     # FCT-170: логическое утверждение без фиктивной ссылки.
     logical_claim = "Семнадцать умножить на три равно пятидесяти одному."
-    basis = {"basis_calculation": "17 * 3 = 51"}
+    basis = {"basis": {"kind": "calculation", "claim_ids": ["c1"]}}
     logical = _stage_chain(
         logical_claim, aggregator=PackAgg(empty=True), page=_no_network(),
         uncertainty=basis, allow_no_plan=True)
@@ -1888,7 +1888,8 @@ def test_s7_09_logical_basis_part_status_product_defect():
     logical_claim = "Семнадцать умножить на три равно пятидесяти одному."
     logical = _stage_chain(
         logical_claim, aggregator=PackAgg(empty=True), page=_no_network(),
-        uncertainty={"basis_calculation": "17 * 3 = 51"}, allow_no_plan=True)
+        uncertainty={"basis": {"kind": "calculation",
+                               "claim_ids": ["c1"]}}, allow_no_plan=True)
     assert logical.merged.factual_verdict == "supported"
     assert logical.merged.parts[0]["factual_verdict"] == "supported"
 

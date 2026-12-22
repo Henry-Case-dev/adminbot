@@ -631,22 +631,11 @@ def _new_claim_id() -> str:
 
 # ── Валидация вердикта (D10/D11): честные дефолты, guard misleading_reuse ───
 
-def _basis_marked(uncertainty) -> bool:
-    """Explicit formal basis marker (non-empty value, not key presence alone)."""
-    if not isinstance(uncertainty, dict):
-        return False
-    for key, value in uncertainty.items():
-        if not str(key).startswith("basis"):
-            continue
-        if isinstance(value, str) and any(
-                ch.isalnum() for ch in value.strip()):
-            return True
-        if isinstance(value, (dict, list, tuple)) and value:
-            return True
-        if isinstance(value, (int, float)) and not isinstance(value, bool) \
-                and value:
-            return True
-    return False
+def _basis_marked(uncertainty, known_claim_ids=None) -> bool:
+    """Validated structured formal-basis marker (free-text basis ignored)."""
+    from services.factcheck_semantics import structured_basis_marked
+    return structured_basis_marked(
+        uncertainty, known_claim_ids=known_claim_ids)
 
 
 def _aggregate_factual_verdict(top: str, parts: tuple, *,
@@ -890,9 +879,17 @@ def verdict_from_payload(payload: dict, envelope: TemporalClaimEnvelope, *,
     # §3.5 (owner 21.10.2026) + FC-04 (05.11.2026): глобальный enum согласован
     # с частями; mixed — только при двухстороннем содержании; статусы из
     # старых частей не поднимаются. basis* (формальный вывод) не понижается.
+    part_claim_ids = set()
+    for _p in parts_tuple:
+        if isinstance(_p, dict):
+            for _k in ("part_id", "claim_id"):
+                if str(_p.get(_k) or "").strip():
+                    part_claim_ids.add(str(_p.get(_k)).strip())
     factual = _aggregate_factual_verdict(
         factual, parts_tuple,
-        basis_marked=_basis_marked(uncertainty))
+        basis_marked=_basis_marked(
+            uncertainty,
+            known_claim_ids=(part_claim_ids if parts_tuple else None)))
     return TemporalVerdict(
         factual_verdict=factual,
         temporal_status=temporal,
