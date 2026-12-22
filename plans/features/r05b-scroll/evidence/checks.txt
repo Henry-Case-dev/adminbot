@@ -1,7 +1,8 @@
-BASE 5d97fe2082bb327985b518dfdc71a491b6fec9f8
-DEV 5d97fe2082bb327985b518dfdc71a491b6fec9f8
-branch feature/r05b-scroll
-bundle dfb69b3dddacdb11d62fad66247c799414326b58c1156321cdbd1627ac6029bc
+product commit: c27cfa4f28e1a203903ee2ebf68ad56466095c45
+base: 5d97fe2082bb327985b518dfdc71a491b6fec9f8
+branch: feature/r05b-scroll
+bundle: 486b79ba0b5f9bafbe3198c5d58a66313e671101da49ba5de43d43007c4c4d9c
+
 node tests/js/r05b_scroll_test.js                          PASS: R05B-SCROLL-OK
 node tests/js/r05_fx_effects_test.js                       PASS: R05-FX-EFFECTS-OK
 node tests/js/r05_ux_screens_test.js                       PASS: R05-UX-SCREENS-OK
@@ -13,20 +14,28 @@ node tests/js/admin_ui_r2_corrective_04_test.js            PASS: ADMIN-UI-R2-COR
 node tests/js/admin_ui_r2_effect_fidelity_test.js          PASS: ADMIN-UI-R2-EFFECT-FIDELITY-OK
 node tests/js/admin_ui_r2_round2_regressions_test.js       PASS: ADMIN-UI-R2-ROUND2-REGRESSIONS-OK
 node tests/js/admin_ui_r2_corrective_04_r0403_test.js      PASS: ADMIN-UI-R2-CORRECTIVE-04-R0403-OK
---- pytest python ---
-  /scratch/r05-venv312/lib/python3.12/site-packages/urllib3/contrib/socks.py:50: DependencyWarning: SOCKS support in urllib3 requires the installation of optional dependencies: specifically, PySocks.  For more information, see https://urllib3.readthedocs.io/en/latest/advanced-usage.html#socks-proxies
-    warnings.warn(
 
--- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
-4 passed, 1 warning in 2.55s
---- pytest playwright (venv + browser 1259 shim) ---
-.....                                                                    [100%]
-=============================== warnings summary ===============================
-tests/test_r04_01_scroll_regression.py::test_masked_controls_visible_and_clone_alignment
-  /scratch/r05-venv312/lib/python3.12/site-packages/urllib3/contrib/socks.py:50: DependencyWarning: SOCKS support in urllib3 requires the installation of optional dependencies: specifically, PySocks.  For more information, see https://urllib3.readthedocs.io/en/latest/advanced-usage.html#socks-proxies
-    warnings.warn(
+--- pytest python contract ---
+/scratch/r05-venv312/bin/pytest -q tests/test_r05b_scroll_contract.py
+4 passed
 
--- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
-5 passed, 1 warning in 44.67s
---- git diff check ---
-git diff --check OK
+--- pytest playwright (R04-01 + R04-06 shop + R05B addendum S1-S5/real routes) ---
+PLAYWRIGHT_BROWSERS_PATH=/tmp/opencode/pw-browsers /scratch/r05-venv312/bin/pytest -q \
+  tests/test_r04_01_scroll_regression.py \
+  tests/test_r04_06_shop_scroll_regression.py \
+  tests/test_r05b_scroll_addendum.py
+12 passed
+
+--- S6 mutation self-check ---
+PLAYWRIGHT_BROWSERS_PATH=/tmp/opencode/pw-browsers /scratch/r05-venv312/bin/python \
+  plans/features/r05b-scroll/evidence/scripts/check_scroll_mutations.py \
+  --json-out plans/features/r05b-scroll/evidence/mutations.json
+PASS: product_s2=true product_s1=true no_graphics_fails_s2=true stale_frame_fails_s1=true
+R05B-SCROLL-MUTATIONS-OK
+
+--- syntax / whitespace ---
+python -m py_compile tests/test_r05b_scroll_addendum.py tests/test_r05b_scroll_contract.py \
+  plans/features/r05b-scroll/evidence/scripts/check_scroll_mutations.py  PASS
+node --check web/static/neural/neural-scene.js                              PASS
+node --check web/static/neural/neural-vendor.js                             PASS
+git diff --check                                                           PASS

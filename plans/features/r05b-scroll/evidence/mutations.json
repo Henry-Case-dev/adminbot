@@ -1,0 +1,78 @@
+{
+  "product": {
+    "label": "product",
+    "s2": {
+      "roles": [
+        "fill",
+        "line",
+        "text"
+      ],
+      "attrs": [
+        "data-nc-scroll-mask-fill",
+        "data-nc-scroll-mask-line",
+        "data-nc-scroll-mask"
+      ],
+      "nz": 1988,
+      "overlay": "visible",
+      "ok": true
+    },
+    "s1": {
+      "top": 250,
+      "prepTop": 250,
+      "overlayDelta": -250,
+      "expectedDelta": -250,
+      "ok": true
+    },
+    "errors": []
+  },
+  "mutants": [
+    {
+      "label": "no_graphics",
+      "s2": {
+        "roles": [
+          "text"
+        ],
+        "attrs": [],
+        "nz": 0,
+        "overlay": "visible",
+        "ok": false
+      },
+      "s1": {
+        "top": 250,
+        "prepTop": 250,
+        "overlayDelta": -250,
+        "expectedDelta": -250,
+        "ok": true
+      },
+      "errors": []
+    },
+    {
+      "label": "stale_frame",
+      "s2": {
+        "roles": [
+          "fill",
+          "line",
+          "text"
+        ],
+        "attrs": [],
+        "nz": 0,
+        "overlay": "visible",
+        "ok": false
+      },
+      "s1": {
+        "top": 250,
+        "prepTop": 0,
+        "overlayDelta": -250,
+        "expectedDelta": -250,
+        "ok": false
+      },
+      "errors": []
+    }
+  ],
+  "verdict": {
+    "product_s2": true,
+    "product_s1": true,
+    "no_graphics_fails_s2": true,
+    "stale_frame_fails_s1": true
+  }
+}

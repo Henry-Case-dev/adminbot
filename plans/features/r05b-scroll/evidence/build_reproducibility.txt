@@ -3,7 +3,7 @@ Documented command (web/static/neural/vendor/canvas-ui/PROVENANCE.md):
     --bundle --format=iife --legal-comments=none \
     --outfile=web/static/neural/vendor/canvas-ui.js
 Clean rebuilds (bundle removed before each run):
-  before:  dfb69b3dddacdb11d62fad66247c799414326b58c1156321cdbd1627ac6029bc
-  rebuild1: dfb69b3dddacdb11d62fad66247c799414326b58c1156321cdbd1627ac6029bc
-  rebuild2: dfb69b3dddacdb11d62fad66247c799414326b58c1156321cdbd1627ac6029bc
+  before:  486b79ba0b5f9bafbe3198c5d58a66313e671101da49ba5de43d43007c4c4d9c
+  rebuild1:486b79ba0b5f9bafbe3198c5d58a66313e671101da49ba5de43d43007c4c4d9c
+  rebuild2:486b79ba0b5f9bafbe3198c5d58a66313e671101da49ba5de43d43007c4c4d9c
   cmp before/rebuild2: byte-identical
