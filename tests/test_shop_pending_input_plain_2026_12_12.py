@@ -115,16 +115,20 @@ async def _feed(stack, message, update_id):
 
 def _callback(data, user_id, message_id, *, chat_id=DEFAULT_CHAT,
               thread_id=None) -> CallbackQuery:
+    ephemeral = int(message_id) >= 50000
+    msg_kwargs = {"message_id": 0 if ephemeral else int(message_id)}
+    if ephemeral:
+        msg_kwargs["ephemeral_message_id"] = int(message_id)
     return CallbackQuery(
         id=f"cb-{user_id}-{message_id}-{data}"[:60],
         from_user=User(id=int(user_id), is_bot=False, first_name="U"),
         chat_instance="shop-pending",
         data=data,
         message=Message(
-            message_id=int(message_id), date=NOW,
+            date=NOW,
             chat=Chat(id=int(chat_id), type="supergroup", title="Тестовая"),
             from_user=User(id=int(user_id), is_bot=False, first_name="U"),
-            message_thread_id=thread_id, text="panel"))
+            message_thread_id=thread_id, text="panel", **msg_kwargs))
 
 
 async def _feed_callback(stack, callback, update_id):

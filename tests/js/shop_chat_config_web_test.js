@@ -2325,7 +2325,7 @@ const pP0CheckoutCas = (async function checkoutCas() {
   assert.ok(/настройки товара изменились/i.test(reasonedConflict.notice.text),
     reasonedConflict.notice.text);
   assert.ok(/Оплата не начата/.test(reasonedConflict.notice.text)
-    && /Звёзды не списывались/.test(reasonedConflict.notice.text),
+    && !/Звёзды не списывались|не списан/i.test(reasonedConflict.notice.text),
   reasonedConflict.notice.text);
   assert.ok(!/config_revision_conflict|current_config_revision/.test(
     reasonedConflict.notice.text), 'technical conflict code stays hidden');
@@ -2367,7 +2367,8 @@ const pP0CheckoutCas = (async function checkoutCas() {
     await pending;
     await methods.shopConfirmCheckout.call(card);
     assert.strictEqual(card.apiCalls, 1);
-    assert.ok(/Звёзды не списывались/.test(card.notice.text));
+    assert.ok(/Оплата не начата/.test(card.notice.text)
+      && !/Звёзды не списывались|не списан/i.test(card.notice.text));
   }
 })();
 

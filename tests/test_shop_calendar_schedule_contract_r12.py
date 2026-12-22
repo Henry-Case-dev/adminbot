@@ -246,7 +246,7 @@ async def test_service_refuses_unreachable_plan_before_any_invoice():
     assert stack.store.get("schedule-unreachable") is None
     assert stack.store.list_by_user(BUYER) == []
     message = panel.checkout_error_text(info.value)
-    assert "2 из 3" in message and "звёзды не списаны" in message.lower()
+    assert "2 из 3" in message and "не списан" not in message.lower()
 
 
 @pytest.mark.asyncio

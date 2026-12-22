@@ -55,20 +55,48 @@ def _confirm_keyboard(preview: AvatarPreview) -> InlineKeyboardMarkup:
 
 
 async def send_avatar_preview(message: types.Message,
-                              preview: AvatarPreview) -> None:
-    caption = preview.caption()
-    keyboard = _confirm_keyboard(preview)
-    try:
-        await message.answer_photo(
-            photo=BufferedInputFile(preview.source_content,
-                                    filename=_source_filename(preview)),
-            caption=caption, reply_markup=keyboard)
-    except Exception:      # noqa: BLE001 — text preview is the fallback
-        logger.warning("[avatar] preview photo send failed", exc_info=False)
-        try:
-            await message.answer(caption, reply_markup=keyboard)
-        except Exception:      # noqa: BLE001
-            logger.warning("[avatar] preview text send failed", exc_info=True)
+                              preview: AvatarPreview) -> bool:
+    """Deliver the preview to the buyer's personal window, never publicly."""
+    from handlers import shop_panel as panel_handler
+    from services import shop_window_delivery as delivery
+    from services import shop_panel as panel
+    from services.shop_panel_store import resolve_panel_window_ttl
+    bot = getattr(message, "bot", None)
+    user = getattr(message, "from_user", None)
+    chat = getattr(message, "chat", None)
+    if bot is None or user is None or chat is None:
+        return False
+    owner_user_id = int(user.id)
+    source_chat_id = int(chat.id)
+    thread_id = panel_handler._thread_id_of(message)
+    store = panel_handler._sessions
+    logical = f"avatar:{preview.order_id}"
+    deadline = panel_handler._store_now() + resolve_panel_window_ttl(
+        source_chat_id)
+    outcome = await delivery.deliver_owner_photo(
+        store, bot, logical_window=logical,
+        source_chat_id=source_chat_id, source_thread_id=thread_id,
+        owner_user_id=owner_user_id,
+        photo=BufferedInputFile(preview.source_content,
+                                filename=_source_filename(preview)),
+        caption=preview.caption(), reply_markup=_confirm_keyboard(preview),
+        event=message, deadline=deadline, purpose="avatar_preview")
+    if not outcome.ok:
+        logger.warning("[avatar] preview private delivery failed | reason=%s",
+                       outcome.reason)
+        return False
+    if source_chat_id < 0:
+        initiator = panel_handler._display_name_of(message) or \
+            f"Участник {owner_user_id}"
+        await delivery.sync_observers(
+            store, bot, logical_window=logical, generation=1, state_version=1,
+            source_chat_id=source_chat_id, source_thread_id=thread_id,
+            owner_user_id=owner_user_id,
+            owner_view=panel.PanelView(preview.caption(), ()),
+            initiator_name=initiator, deadline=deadline, event=message,
+            allow_new=True)
+    panel_handler._schedule_window_wake(deadline)
+    return True
 
 
 @avatar_router.callback_query(F.data.startswith("avatar:"))
@@ -116,15 +144,38 @@ async def avatar_callback(query: types.CallbackQuery) -> None:
         await query.answer(short)
     except Exception:      # noqa: BLE001
         pass
-    if query.message is not None:
-        try:
-            await query.message.edit_reply_markup(reply_markup=None)
-        except Exception:      # noqa: BLE001
-            pass
-        try:
-            await query.message.answer(result.text)
-        except Exception:      # noqa: BLE001
-            logger.warning("[avatar] status reply failed", exc_info=True)
+    try:
+        from handlers import shop_panel as panel_handler
+        from services import shop_window_delivery as delivery
+        from services.shop_panel_store import resolve_panel_window_ttl
+        store = panel_handler._sessions
+        bot = getattr(query, "bot", None) or getattr(query.message, "bot", None)
+        chat = getattr(getattr(query, "message", None), "chat", None)
+        source_chat = int(getattr(chat, "id", 0) or 0)
+        if source_chat > 0 and query.from_user is not None \
+                and int(source_chat) == int(query.from_user.id):
+            # A private-chat preview keeps the DM as its source scope.
+            source_chat = int(chat.id)
+        logical = f"avatar:{order_id}"
+        await delivery.revoke_logical_window(
+            store, bot, logical, delete_now=True)
+        if bot is not None and query.from_user is not None:
+            deadline = panel_handler._store_now() + resolve_panel_window_ttl(
+                source_chat or int(query.from_user.id))
+            status_outcome = await delivery.deliver_owner(
+                store, bot, logical_window=f"{logical}:status",
+                generation=2, state_version=2,
+                source_chat_id=(source_chat or int(query.from_user.id)),
+                source_thread_id=panel_handler._thread_id_of(query),
+                owner_user_id=int(query.from_user.id), text=result.text,
+                reply_markup=None, parse_mode=None, event=query,
+                deadline=deadline, purpose="avatar_status",
+                force_private=(source_chat >= 0),
+                allow_private_fallback=True, create_link_on_failure=False)
+            if status_outcome.ok:
+                panel_handler._schedule_window_wake(deadline)
+    except Exception:      # noqa: BLE001 — status is best effort
+        logger.warning("[avatar] status reply failed", exc_info=True)
 
 
 __all__ = [

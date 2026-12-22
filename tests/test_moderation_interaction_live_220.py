@@ -244,13 +244,23 @@ async def test_real_dispatcher_valid_target_still_edits_panel():
 
     await _dispatcher().feed_update(bot, Update(update_id=3, message=reply))
 
-    # The valid target was resolved and the same panel was edited; Direct did
-    # not produce a second conversational answer.
-    assert bot.edited, "valid target did not update the panel"
+    # The valid target was resolved: the legacy public card is retired and the
+    # preview is delivered as a personal ephemeral window; Direct did not
+    # produce a second conversational answer.
+    assert (CHAT, 877) in bot.deleted, "legacy public card was not retired"
+    ephemeral = [item for item in bot.sent
+                 if item.get("ephemeral_message_parameters") is not None]
+    assert len(ephemeral) == 1, "valid target did not render a personal panel"
+    assert ephemeral[0]["ephemeral_message_parameters"].receiver_user_id \
+        == BUYER
+    assert "Замутить" in ephemeral[0]["text"]
+    assert "10 ★" in ephemeral[0]["text"]
+    assert all(item.get("ephemeral_message_parameters") is not None
+               for item in bot.sent), "personal panel leaked publicly"
+    assert not bot.edited
     still = panel_handler._sessions.get(CHAT, BUYER)
     assert still is not None and still.token == session.token
     assert still.stage == "intake_preview"
-    assert not bot.sent, "valid clarification must not also send a Direct reply"
 
 
 @pytest.mark.asyncio

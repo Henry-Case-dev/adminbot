@@ -363,11 +363,14 @@ async def test_b_paid_kick_through_shop_panel(tmp_path, monkeypatch):
         return await original_edit(*args, **kwargs)
 
     stack.bot.edit_message_text = _record_edit
+    from tests.test_shop_acceptance_virtual_e2e import _last_edit, _last_sent
     try:
-        # Real user entry: /shop → Модерация.
+        # Real user entry: /shop → Модерация.  The shop window is personal
+        # (ephemeral in the group), so the simulator is the independent view.
         shop_message = FakeMessage("/shop", user_id=BUYER, bot=stack.bot)
         await panel_handler.shop_panel_command(shop_message)
-        shop_text, shop_kwargs = shop_message.answers[-1]
+        shop_kwargs = _last_sent(stack, BUYER)
+        shop_text = str(shop_kwargs.get("text") or "")
         assert "Магазин" in shop_text
         moderation_button = next(
             button for button in _markup_buttons(shop_kwargs)
@@ -375,14 +378,14 @@ async def test_b_paid_kick_through_shop_panel(tmp_path, monkeypatch):
         assert "Модерация" in moderation_button.text
         product = FakeCallback(moderation_button.callback_data, bot=stack.bot)
         await panel_handler.shop_panel_callback(product)
-        product_text = product.message.edited[-1][0]
+        product_shown = _last_edit(stack, BUYER)
+        product_text = str(product_shown.get("text") or "")
         assert "Модерация" in product_text
         assert "Предложи замутить, кикнуть или забанить участника" in product_text
         assert "Тарифы:" in product_text
         assert "★" in product_text
         start_buttons = [
-            button for button in _markup_buttons(
-                product.message.edited[-1][1])
+            button for button in _markup_buttons(product_shown)
             if button.text == "Предложить модерацию"
             and str(button.callback_data or "").startswith(
                 "sp:start:moderation:")]
@@ -414,9 +417,11 @@ async def test_b_paid_kick_through_shop_panel(tmp_path, monkeypatch):
         assert stored.preview["price_xtr"] == KICK_PRICE
         confirm_label = [b["label"] for b in stored.preview["buttons"]][0]
         assert confirm_label == f"Оплатить {KICK_PRICE} ★"
-        confirm_data = _panel_confirm_data(edits)
+        confirm_shown = _last_edit(stack, BUYER)
+        confirm_data = _panel_confirm_data(
+            list(stack.session.edited_messages) + edits)
         confirm_button = next(
-            button for button in _markup_buttons(edits[-1])
+            button for button in _markup_buttons(confirm_shown)
             if str(button.callback_data or "") == confirm_data)
         assert confirm_button.text == f"Оплатить {KICK_PRICE} ★"
 
@@ -719,7 +724,8 @@ async def test_g_price_change_before_confirm_needs_a_fresh_agreement(
         refused = await _confirm(stack, intake, preview)
         assert refused.status == STATUS_UNAVAILABLE, refused.text
         assert refused.reason == "price_changed"
-        assert "звёзды не списаны" in refused.text.lower()
+        assert "цена изменилась" in refused.text.lower()
+        assert "звёзды не списаны" not in refused.text.lower()
         assert stack.orders.store.list_by_user(BUYER) == []
         assert stack.session.invoices == []
 

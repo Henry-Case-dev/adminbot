@@ -459,7 +459,7 @@ def test_checkout_without_provider_is_closed_and_never_invoices(monkeypatch):
     assert body["reason"] == "context_provider_missing"
     # A paid checkout that failed before any invoice still states the real
     # no-debit fact.
-    assert "Stars не списывались" in body["message"]
+    assert "не спис" not in body["message"].lower()
     assert h.bot.invoices == []
     assert h.store.list_by_user(USER_ID) == []
 
@@ -498,7 +498,8 @@ def test_service_unavailable_messages_paid_and_owner_free(monkeypatch):
     paid_body = paid.json()
     owner_body = owner.json()
     assert paid_body["status"] == "unavailable"
-    assert "Stars не списывались" in paid_body["message"]
+    assert "Магазин временно недоступен" in paid_body["message"]
+    assert "не спис" not in paid_body["message"].lower()
     assert owner_body["status"] == "unavailable"
     assert "Stars" not in owner_body["message"]
     assert "звёзд" not in owner_body["message"].lower()
@@ -736,7 +737,7 @@ def test_admin_bypass_moves_no_stars(harness):
     assert body["amount_xtr"] is None
     assert body["authorization_source"] == "admin_bypass"
     assert body["message"] == (
-        "Административный запуск подтверждён. Stars не списываются.")
+        "Административный запуск подтверждён: для вас бесплатно.")
     assert harness.harness.bot.invoices == []
 
     orders = harness.get("/api/shop/orders", headers=headers(ADMIN_ID)).json()
@@ -1073,7 +1074,7 @@ def test_admin_bypass_missing_price_is_free_admin_run(harness):
     assert body["amount_xtr"] is None
     assert body["authorization_source"] == "admin_bypass"
     assert body["message"] == (
-        "Административный запуск подтверждён. Stars не списываются.")
+        "Административный запуск подтверждён: для вас бесплатно.")
     assert harness.harness.bot.invoices == []
     orders = harness.harness.service.orders.store.list_by_user(ADMIN_ID)
     assert orders and orders[-1].quote.authorization_source.value == "admin_bypass"
@@ -3334,7 +3335,7 @@ def test_web_paid_checkout_refuses_an_unreachable_schedule_before_any_invoice(
         message = body["message"]
         assert "успевает 1 из 3" in message, message
         assert "Подтверди обновлённое расписание" in message, message
-        assert "не списаны" in message, message
+        assert "не списаны" not in message.lower()
         # No invoice was created and nothing was marked as sent.
         assert h.bot.invoices == []
         order = h.store.get(body["order_id"])

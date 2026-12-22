@@ -110,9 +110,21 @@ class _FakePaymentMessage:
 
     def __init__(self, *, user_id: int, chat_id: int, currency: str,
                  amount: int, payload: str, charge: str, date) -> None:
-        self.bot = None
         self.from_user = SimpleNamespace(id=int(user_id))
         self.chat = SimpleNamespace(id=int(chat_id))
+        message = self
+
+        class _Bot:
+            id = 4242
+
+            async def get_chat_member(self, chat_id, user_id):
+                return SimpleNamespace(status="member", is_member=True)
+
+            async def send_message(self, **kwargs):
+                message.replies.append(str(kwargs.get("text") or ""))
+                return SimpleNamespace(message_id=len(message.replies))
+
+        self.bot = _Bot()
         self.date = date
         self.successful_payment = SimpleNamespace(
             currency=currency,

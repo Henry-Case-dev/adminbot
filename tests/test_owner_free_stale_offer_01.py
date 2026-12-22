@@ -376,7 +376,8 @@ async def test_member_paid_price_change_needs_a_fresh_confirmation(tmp_path):
         assert refused.status == STATUS_UNAVAILABLE
         assert refused.reason == "price_changed"
         assert "Изменилось: стоимость" in refused.text
-        assert "звёзды не списаны" in refused.text.lower()
+        assert "Обнови карточку" in refused.text
+        assert "звёзды не списаны" not in refused.text.lower()
         assert _orders(stack, MEMBER_ID) == []
         assert stack.bot.invoices == []
     finally:
@@ -571,10 +572,13 @@ def test_panel_free_strings_omit_payment_and_keep_paid_ones(tmp_path):
         paid_view = panel.preview_view(session, paid_offer,
                                        viewer_user_id=MEMBER_ID)
         assert "возврат" in paid_view.text.lower()
-        assert "Звёзды не списаны" in panel.checkout_error_text(
-            RuntimeError("boom"))
-        assert "Звёзды не списаны" not in panel.checkout_error_text(
+        paid_error = panel.checkout_error_text(RuntimeError("boom"))
+        free_error = panel.checkout_error_text(
             RuntimeError("boom"), free=True)
+        assert "Попробуй" in paid_error
+        assert "Попробуй" in free_error
+        assert "звёзды" not in paid_error.lower()
+        assert "звёзды" not in free_error.lower()
     finally:
         _close(stack)
 
@@ -708,7 +712,8 @@ def test_free_task_errors_and_clarification_are_payment_free():
     free_text = panel.checkout_error_text(task_exc, free=True)
     paid_text = panel.checkout_error_text(task_exc, free=False)
     _assert_no_payment_words(free_text)
-    assert "Звёзды не списаны" in paid_text
+    assert "Измени формулировку" in paid_text
+    assert "звёзды" not in paid_text.lower()
 
     free_stale = panel.stale_material_text(True)
     paid_stale = panel.stale_material_text(False)
@@ -721,15 +726,18 @@ def test_free_task_errors_and_clarification_are_payment_free():
     session = _session()
     assert "Звёзды пока не списаны" not in panel.clarification_view(
         session, free_offer, "Уточните срок.").text
-    assert "Звёзды пока не списаны" in panel.clarification_view(
+    assert "Звёзды пока не списаны" not in panel.clarification_view(
         session, paid_offer, "Уточните срок.").text
+    assert "не списан" not in panel.clarification_view(
+        session, paid_offer, "Уточните срок.").text.lower()
 
 
 @pytest.mark.asyncio
 async def test_avatar_free_status_and_failure_text(tmp_path):
     """F3: free avatar status/fallback never mention Stars."""
     assert avatar_failure_text(True) == "Не получилось."
-    assert "Звёзды не списаны" in avatar_failure_text(False)
+    assert avatar_failure_text(False) == "Не получилось."
+    assert "звёзды" not in avatar_failure_text(False).lower()
 
     stack = await make_avatar_stack(tmp_path, price=15, admin=True)
     try:
@@ -956,7 +964,7 @@ async def test_legacy_shop_buy_free_error_texts(tmp_path, monkeypatch):
     from handlers import shop as shop_handler
     from services.shop_catalog import OfferUnavailable, UnavailableReason
     from services.shop_service import NoInvoiceRequired, PaymentConfigError
-    from tests.test_shop_panel import FakeMessage
+    from tests.test_shop_panel import FakeBot, FakeMessage
 
     class _Catalog:
         def __init__(self, price):
@@ -990,6 +998,9 @@ async def test_legacy_shop_buy_free_error_texts(tmp_path, monkeypatch):
         _Svc(PaymentConfigError("x"), free=False, price=10))
     paid = FakeMessage("/shop buy personality 1", user_id=MEMBER_ID,
                        chat_id=CHAT_A)
+    bot = FakeBot()
+    paid.bot = bot
+    bot.register_surface(paid)
     await shop_handler.shop_command(paid)
     assert "плат" in paid.answers[-1][0].lower()
 
@@ -997,7 +1008,7 @@ async def test_legacy_shop_buy_free_error_texts(tmp_path, monkeypatch):
         shop_handler, "_shop_service",
         _Svc(PaymentConfigError("x"), free=True, price=10))
     free = FakeMessage("/shop buy personality 1", user_id=OWNER_ID,
-                       chat_id=CHAT_A)
+                       chat_id=CHAT_A, bot=bot)
     await shop_handler.shop_command(free)
     _assert_no_payment_words(free.answers[-1][0])
 
@@ -1005,7 +1016,7 @@ async def test_legacy_shop_buy_free_error_texts(tmp_path, monkeypatch):
         shop_handler, "_shop_service",
         _Svc(NoInvoiceRequired("free"), free=True, price=0))
     invoice = FakeMessage("/shop buy personality 1", user_id=OWNER_ID,
-                          chat_id=CHAT_A)
+                          chat_id=CHAT_A, bot=bot)
     await shop_handler.shop_command(invoice)
     _assert_no_payment_words(invoice.answers[-1][0])
 

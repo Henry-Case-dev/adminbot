@@ -433,7 +433,9 @@ FACTORY_REVISION_LABELS: dict[str, str] = {
     # rule has its own canonical server resource instead of being dropped.
     # SHOP-SCHEDULE-CALENDAR-01: the plan may mark a truly open-ended
     # interval/calendar task with ``indefinite`` (no fabricated far date).
-    "shop.task_plan": "shop-task-plan-10",
+    # SHOP-PRIVATE-WINDOWS-2026-12-23: targets.addressed_mention and
+    # universal duplicate-name clarification contract.
+    "shop.task_plan": "shop-task-plan-11",
     # SHOP-AGENTIC-EXECUTION-01 R8: semantic event meaning check.
     "shop.task_event.semantic": "shop-task-event-semantic-01",
     # LP-VOTING-POLICY-01's ``shop.vote_policy`` block was removed by the
@@ -451,7 +453,9 @@ FACTORY_REVISION_LABELS: dict[str, str] = {
     # canonical owner/Writer prompts stay byte-identical.
     # MODERATION-MEDIA-SCOPE-01: media_restrict may carry a formal subset of
     # media kinds in match_media (no widening to all media).
-    "shop.moderation.intent": "shop-moderation-intent-10",
+    # SHOP-PRIVATE-WINDOWS-2026-12-23: target_refs all matching real
+    # candidates for ambiguous names/inflections.
+    "shop.moderation.intent": "shop-moderation-intent-11",
     # Editable pre-confirmation: one-field correction of the shown proposal.
     "shop.moderation.edit_intent": "shop-moderation-edit-intent-06",
     # LP-REQUEST-KIND-01 (05.12.2026): ``shop.natural_purchase.intent``
@@ -687,12 +691,12 @@ FACTORY_REVISION_SEALS: dict[str, tuple[str, str]] = {
     # ADDRESSEE-RESOLUTION-01: roster refs / explicit target fields in the
     # moderation intent → its own label/seal pair.
     # EDITABLE-PRECONFIRM: one-field correction prompt → its own pair.
-    "shop.task_plan": ("shop-task-plan-10", "bc00a956469a"),
+    "shop.task_plan": ("shop-task-plan-11", "52b2ce71af3d"),
     "shop.task_event.semantic": ("shop-task-event-semantic-01",
                                  "832ba84cd286"),
     # ``shop.vote_policy`` seal was removed with the inactive planner prompt
     # (owner contract 2026-12-08).
-    "shop.moderation.intent": ("shop-moderation-intent-10", "6191ccca6d9b"),
+    "shop.moderation.intent": ("shop-moderation-intent-11", "6509c2130b5d"),
     "shop.moderation.edit_intent": ("shop-moderation-edit-intent-06",
                                     "200455ab1dd4"),
     # LP-REQUEST-KIND-01 (05.12.2026): legacy ``shop.natural_purchase.intent``
@@ -3445,7 +3449,9 @@ def factory_set_fingerprint() -> str:
 #: every other canon stays byte-identical -> set pin recomputed.
 #: LP-RESIDUAL-LIMITS-CYCLE-01 (15.12.2026): active L1 planner functional
 #: schema removes artificial goal-length wording -> set pin recomputed.
-FACTORY_SET_SHA256_12 = "f2fcbcef6056"
+#: SHOP-PRIVATE-WINDOWS-2026-12-23: task plan/moderation intent ambiguity
+#: schema fields (intent-11/task-plan-11) -> set pin recomputed.
+FACTORY_SET_SHA256_12 = "0926fa66c65f"
 
 
 

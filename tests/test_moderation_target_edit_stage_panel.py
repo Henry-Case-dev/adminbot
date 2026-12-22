@@ -140,13 +140,28 @@ def _wire_name_started(stack, *, initial_mention, edit_mention,
     return intake
 
 
-def _bot_question_card(message_id):
+def _bot_question_card(message_id_or_session):
     from types import SimpleNamespace
-    return SimpleNamespace(
-        message_id=int(message_id),
+    ephemeral_id = None
+    if hasattr(message_id_or_session, "token"):
+        session = message_id_or_session
+        owner = panel_handler._owner_delivery_for(
+            panel_handler._session_logical(session))
+        if owner is not None and owner.transport == "ephemeral" \
+                and owner.ephemeral_message_id:
+            ephemeral_id = int(owner.ephemeral_message_id)
+        message_id = int(session.session_message_id
+                         or session.panel_message_id or 0)
+    else:
+        message_id = int(message_id_or_session)
+    card = SimpleNamespace(
+        message_id=message_id,
         from_user=SimpleNamespace(id=int(BOT_ID), username="adminbot",
                                   first_name="Adminbot", last_name="",
                                   is_bot=True))
+    if ephemeral_id:
+        card.ephemeral_message_id = ephemeral_id
+    return card
 
 
 def _last_card(stack):
@@ -181,8 +196,7 @@ async def _start_name_checkout(stack, *, text="замуть Петю на час
 
 
 async def _answer_replying_to_bot_card(stack, session, text):
-    card = _bot_question_card(
-        session.session_message_id or session.panel_message_id)
+    card = _bot_question_card(session)
     message = FakeMessage(text, bot=stack.bot, message_id=740,
                           reply_to_message=card)
     await panel_handler.shop_panel_pending_input(message)
@@ -395,8 +409,11 @@ async def test_ordinary_own_bot_reply_without_human_target_is_refused():
     session = await _start_name_checkout(stack)
     assert session.reply_target is None
     ordinary = _ordinary_own_bot_message()
-    card_id = int(session.session_message_id)
-    assert int(ordinary.message_id) != card_id
+    logical = panel_handler._session_logical(session)
+    owner = panel_handler._owner_delivery_for(logical)
+    assert owner is not None and owner.transport == "ephemeral"
+    ephemeral_id = int(owner.ephemeral_message_id or 0)
+    assert ephemeral_id and int(ordinary.message_id) != ephemeral_id
 
     message = await _l1_edit(stack, session, "не его",
                              reply_to_message=ordinary)
@@ -408,10 +425,13 @@ async def test_ordinary_own_bot_reply_without_human_target_is_refused():
     # edited card for a draft that no longer exists.
     assert message.answers, "no visible refusal was sent"
     assert "бот" in str(message.answers[-1][0]).lower()
-    # The stale interactive card is retired and detached from the session.
+    # The stale interactive personal card is retired and detached from the
+    # session (never deleted as an ordinary public message).
     assert session.stage == "cancelled"
     assert session.session_message_id is None
-    assert card_id in [int(mid) for _chat, mid in stack.bot.deleted]
+    assert not panel_handler._sessions.active_deliveries(logical)
+    assert any(int(item.get("ephemeral_message_id") or 0) == ephemeral_id
+               for item in stack.bot.deleted_ephemeral)
     _assert_no_financial_effect(stack)
 
 
@@ -444,7 +464,7 @@ async def test_reply_to_exact_current_card_still_asks():
     _wire_name_started(stack, initial_mention="LightWorker", edit_mention="",
                        db=db)
     session = await _start_name_checkout(stack)
-    card = _bot_question_card(session.session_message_id)
+    card = _bot_question_card(session)
     message = FakeMessage("не его", bot=stack.bot, message_id=740,
                           reply_to_message=card)
 
@@ -580,7 +600,7 @@ async def test_current_card_target_edit_with_saved_human_clarifies():
     assert session.stage == "awaiting_edit_target", session.stage
     assert session.reply_target and int(session.reply_target["user_id"]) == 5005
 
-    card = _bot_question_card(session.session_message_id)
+    card = _bot_question_card(session)
     await panel_handler.shop_panel_pending_input(
         FakeMessage("не его", bot=stack.bot, message_id=740,
                     reply_to_message=card))
@@ -649,7 +669,7 @@ async def test_describe_continuation_current_card_keeps_actual_established_targe
     stack = _stack()
     _wire(stack, edit_mention="", db=db)
     session = await _open_target_editor(stack)
-    card = _bot_question_card(session.session_message_id)
+    card = _bot_question_card(session)
 
     await _l1_continue(stack, session, "на час", reply_to_message=card)
 
@@ -735,7 +755,7 @@ async def test_rejected_target_does_not_revive_on_later_continue():
     stack = _stack()
     _wire(stack, edit_mention="", db=db)
     session = await _open_target_editor(stack)
-    card = _bot_question_card(session.session_message_id)
+    card = _bot_question_card(session)
     await panel_handler.shop_panel_pending_input(
         FakeMessage("не его", bot=stack.bot, message_id=741,
                     reply_to_message=card))
@@ -743,8 +763,7 @@ async def test_rejected_target_does_not_revive_on_later_continue():
     assert session.stage == "awaiting_edit_target", session.stage
 
     await _l1_continue(stack, session, "на час",
-                       reply_to_message=_bot_question_card(
-                           session.session_message_id))
+                       reply_to_message=_bot_question_card(session))
 
     stored = _stored_session(stack, session)
     intent = (stored.preview or {}).get("intent") or {}
@@ -800,7 +819,7 @@ async def test_typed_target_clarification_clears_panel_pointer_and_does_not_revi
     _wire(stack, edit_mention="Несуществующий", db=db)
     session = await _open_target_editor(stack)
     assert session.reply_target and int(session.reply_target["user_id"]) == 5005
-    card = _bot_question_card(session.session_message_id)
+    card = _bot_question_card(session)
 
     await _l1_edit(stack, session, "нет, Несуществующий",
                    reply_to_message=card)

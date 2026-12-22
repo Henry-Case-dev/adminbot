@@ -111,7 +111,7 @@ def _target_of(stored) -> int:
 async def _reject_target(stack, session):
     await panel_handler.shop_panel_pending_input(FakeMessage(
         "не его", bot=stack.bot, message_id=801,
-        reply_to_message=_bot_question_card(session.session_message_id)))
+        reply_to_message=_bot_question_card(session)))
     assert session.stage == "awaiting_edit_target"
     stored = _stored_session(stack, session)
     # A reject leaves no established target at all: the identity is dropped
@@ -131,7 +131,7 @@ async def test_rejected_A_must_not_resurrect_on_term_continue(reply_current):
     await _reject_target(stack, session)
 
     reply = (
-        _bot_question_card(session.session_message_id)
+        _bot_question_card(session)
         if reply_current else None)
     term = FakeMessage("тогда на два часа", bot=stack.bot, message_id=802,
                        reply_to_message=reply)
@@ -356,7 +356,7 @@ async def test_restart_both_stores_rejects_stale_duration_callback(tmp_path):
         assert session is not None and session.stage == "awaiting_edit_target"
         await panel_handler.shop_panel_pending_input(FakeMessage(
             "не его", bot=stack.bot, message_id=801,
-            reply_to_message=_bot_question_card(session.session_message_id)))
+            reply_to_message=_bot_question_card(session)))
         session = first_panel.get(CHAT, BUYER)
         assert session is not None and session.stage == "awaiting_edit_target"
         assert not session.reply_target

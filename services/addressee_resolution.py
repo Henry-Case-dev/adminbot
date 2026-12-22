@@ -215,6 +215,156 @@ class AddresseeRoster:
         return "\n".join(lines)
 
 
+
+
+#: Word-form grouping for ordinary Russian case endings.  This is a formal
+#: lexical normalizer (not a name list or semantic classifier): it only says
+#: whether two written word forms can belong to the same name/nickname.
+_IDENTITY_WORD_RE = re.compile(r"[^\W_]+(?:-[^\W_]+)*", re.UNICODE)
+_NAME_ENDINGS = (
+    "иями", "ями", "ами", "ого", "его", "ому", "ему", "ыми", "ими", "ией",
+    "ей", "ой", "ий", "ый", "ая", "яя", "ое", "ее", "ие", "ые", "ам", "ям",
+    "ах", "ях", "ом", "ем", "ую", "юю", "ия", "ию", "ии", "а", "я", "о",
+    "е", "ы", "и", "у", "ю", "ь", "й",
+)
+
+
+def name_form_words(value: Any) -> tuple[str, ...]:
+    """Lower-cased name/word tokens, including short personal names."""
+    return tuple(
+        word.casefold()
+        for word in _IDENTITY_WORD_RE.findall(
+            " ".join(str(value or "").split()))
+        if len(word) >= 2
+    )
+
+
+def name_form_keys(word: str) -> frozenset[str]:
+    low = str(word or "").casefold()
+    if len(low) < 3:
+        return frozenset({low}) if low else frozenset()
+    minimum = 2 if len(low) == 3 else 3
+    keys = {low}
+    for ending in _NAME_ENDINGS:
+        if low.endswith(ending) and len(low) - len(ending) >= minimum:
+            keys.add(low[: len(low) - len(ending)])
+    return frozenset(keys)
+
+
+def name_forms_match(left: str, right: str) -> bool:
+    """True when two word forms can be ordinary forms of the same name."""
+    a = str(left or "").casefold()
+    b = str(right or "").casefold()
+    if not a or not b:
+        return False
+    if a == b:
+        return True
+    return bool(name_form_keys(a) & name_form_keys(b))
+
+
+def _mention_words_fit(mention_words: tuple[str, ...],
+                       label_words: tuple[str, ...]) -> bool:
+    if not mention_words or not label_words:
+        return False
+    if len(mention_words) > len(label_words):
+        return False
+    unused = list(label_words)
+    for word in mention_words:
+        index = next((i for i, candidate in enumerate(unused)
+                      if name_forms_match(word, candidate)), None)
+        if index is None:
+            return False
+        unused.pop(index)
+    return True
+
+
+def candidate_identity_labels(candidate) -> tuple[str, ...]:
+    labels: list[str] = []
+    name = _text(getattr(candidate, "name", ""))
+    if name:
+        labels.append(name)
+    for alias in (getattr(candidate, "aliases", ()) or ()):
+        alias_text = _text(alias)
+        if alias_text and alias_text not in labels:
+            labels.append(alias_text)
+    username = _text(getattr(candidate, "username", "")).lstrip("@")
+    if username and username not in labels:
+        labels.append(username)
+    return tuple(labels)
+
+
+def candidate_matches_mention(candidate, mention: Any) -> bool:
+    """True when ``mention`` is a written form of this candidate's identity.
+
+    An explicit ``@username`` is a formal token and only matches the account's
+    username.  Display names, nicknames/aliases accept ordinary inflected word
+    forms and any leading subset of a multi-word name.
+    """
+    if candidate is None:
+        return False
+    raw = " ".join(str(mention or "").split())
+    if not raw:
+        return False
+    explicit_handle = raw.startswith("@")
+    mention_words = name_form_words(raw.lstrip("@"))
+    if not mention_words:
+        return False
+    username = _text(getattr(candidate, "username", "")).lstrip("@")
+    if explicit_handle:
+        return bool(username) and raw.lstrip("@").casefold() ==             username.casefold()
+    for index, label in enumerate(candidate_identity_labels(candidate)):
+        is_username_label = bool(username) and index == len(
+            candidate_identity_labels(candidate)) - 1 and label == username
+        label_words = name_form_words(label)
+        if is_username_label:
+            if len(mention_words) == 1 and mention_words[0] == label.casefold():
+                return True
+            continue
+        if _mention_words_fit(mention_words, label_words):
+            return True
+    return False
+
+
+def roster_matches_mention(roster, mention: Any, *,
+                           include_bots: bool = False,
+                           include_inactive: bool = False) -> tuple:
+    """All real roster candidates whose identity matches one mention."""
+    if roster is None or not str(mention or "").strip():
+        return ()
+    found: list = []
+    seen: set[int] = set()
+    for item in roster.persons():
+        if item.user_id is None:
+            continue
+        if bool(getattr(item, "is_bot", False)) and not include_bots:
+            continue
+        status = str(getattr(item, "membership_status", "") or "").lower()
+        if status in ("left", "kicked", "banned") and not include_inactive:
+            continue
+        if candidate_matches_mention(item, mention):
+            uid = int(item.user_id)
+            if uid not in seen:
+                seen.add(uid)
+                found.append(item)
+    return tuple(found)
+
+
+def label_named_in_text(label: Any, text: Any) -> bool:
+    """True when any identity word of ``label`` occurs in ``text`` in a form."""
+    label_words = name_form_words(label)
+    text_words = name_form_words(text)
+    if not label_words or not text_words:
+        return False
+    return any(name_forms_match(label_word, text_word)
+               for label_word in label_words
+               for text_word in text_words)
+
+
+def ambiguous_candidates_for_label(roster, label: Any) -> tuple:
+    """All real roster people whose identity matches this mention label."""
+    return roster_matches_mention(roster, label)
+
+
 def _participant_window(now_ts: int) -> tuple[int, int]:
     """(since_ts, cap) from the existing chat-map settings (no new limit)."""
     hours = 24
@@ -332,7 +482,8 @@ async def build_roster(*, chat_id: int, db=None, bot=None, reply=None,
                        aliases: Mapping[str, str] | None = None,
                        text: str = "", known_users: Mapping | None = None,
                        now_ts: int | None = None,
-                       identity_limit: int | None = None) -> AddresseeRoster:
+                       identity_limit: int | None = None,
+                       full_identity: bool = False) -> AddresseeRoster:
     """Build the candidate set from real chat data.
 
     ``reply`` is a ``ReplyTarget``-like object (user_id/username/name/
@@ -349,6 +500,7 @@ async def build_roster(*, chat_id: int, db=None, bot=None, reply=None,
     now = int(now_ts if now_ts is not None else time.time())
     since, cap = _participant_window(now)
     compact_limit = max(1, int(identity_limit)) if identity_limit else cap
+    directory_limit = None if full_identity else compact_limit
     persons: dict[int, dict] = {}
     messages: list[dict] = []
 
@@ -371,7 +523,7 @@ async def build_roster(*, chat_id: int, db=None, bot=None, reply=None,
             lister = getattr(db, "list_tg_identity_members", None)
         if callable(lister):
             try:
-                rows = await lister(int(chat_id), limit=compact_limit)
+                rows = await lister(int(chat_id), limit=directory_limit)
             except Exception:      # noqa: BLE001 — registry unavailable
                 logger.info("[addressee] identity directory unavailable | "
                             "chat=%s", chat_id, exc_info=True)
@@ -402,7 +554,7 @@ async def build_roster(*, chat_id: int, db=None, bot=None, reply=None,
         if callable(meta_getter):
             try:
                 meta_rows = await meta_getter(
-                    int(chat_id), limit=compact_limit)
+                    int(chat_id), limit=directory_limit)
             except Exception:      # noqa: BLE001
                 meta_rows = []
             for row in meta_rows or ():
@@ -645,11 +797,11 @@ async def resolve_username(
     return None, False
 
 
-async def resolve_explicit_identity(
+async def resolve_explicit_matches(
         value: str, kind: str, *, chat_id: int, db=None, bot=None,
         mtproto=None, allow_banned: bool = False,
-        allow_absent: bool = False
-) -> tuple[AddresseeCandidate | None, str]:
+        allow_absent: bool = False, strict_username: bool = False
+) -> tuple[tuple[AddresseeCandidate, ...], str]:
     """Resolve a model-named username/display name with a typed status.
 
     ``kind`` is ``"username"`` or ``"name"`` (formal selector).  The returned
@@ -663,16 +815,43 @@ async def resolve_explicit_identity(
     )
     result = await resolve_explicit(
         value, kind, chat_id=int(chat_id), db=db, bot=bot, mtproto=mtproto,
-        allow_banned=allow_banned, allow_absent=allow_absent)
+        allow_banned=allow_banned, allow_absent=allow_absent,
+        strict_username=strict_username)
     if result.status == RESOLVED and result.match is not None:
         match = result.match
-        return AddresseeCandidate(
+        return (AddresseeCandidate(
             ref=f"u{match.user_id}", user_id=int(match.user_id),
             name=_text(match.name),
             username=_text(match.username).lstrip("@"),
             is_bot=bool(match.is_bot),
-            sources=(match.source or "реестр",)), RESOLVED
-    return None, (AMBIGUOUS if result.status == AMBIGUOUS else result.status)
+            sources=(match.source or "реестр",)),), RESOLVED
+    if result.status == AMBIGUOUS:
+        matches = tuple(
+            AddresseeCandidate(
+                ref=f"u{int(match.user_id)}", user_id=int(match.user_id),
+                name=_text(match.name),
+                username=_text(match.username).lstrip("@"),
+                is_bot=bool(match.is_bot),
+                sources=("реестр",),
+                membership_status=_text(match.membership_status))
+            for match in (result.matches or ()) if match.user_id)
+        return matches, AMBIGUOUS
+    return (), result.status
+
+
+async def resolve_explicit_identity(
+        value: str, kind: str, *, chat_id: int, db=None, bot=None,
+        mtproto=None, allow_banned: bool = False,
+        allow_absent: bool = False, strict_username: bool = False
+) -> tuple[AddresseeCandidate | None, str]:
+    """Resolve one candidate; ambiguity returns (None, "ambiguous")."""
+    matches, status = await resolve_explicit_matches(
+        value, kind, chat_id=int(chat_id), db=db, bot=bot, mtproto=mtproto,
+        allow_banned=allow_banned, allow_absent=allow_absent,
+        strict_username=strict_username)
+    if status == "resolved" and matches:
+        return matches[0], status
+    return None, status
 
 
 async def _verified_member(lookup_member, user_id: int) -> bool | None:

@@ -1322,7 +1322,7 @@ async def on_startup():
             except ImportError:
                 return None
             return await _build_addressee_roster(
-                chat_id=int(chat_id), db=db, bot=bot)
+                chat_id=int(chat_id), db=db, bot=bot, full_identity=True)
 
         # Durable order state is the independent compensation signal: even
         # when the checkpoint rollback cannot persist its marker, a failed

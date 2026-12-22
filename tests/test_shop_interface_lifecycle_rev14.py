@@ -127,24 +127,32 @@ async def test_idle_sweep_preserves_warning_until_wait_ends(
             _plan(duration_seconds=3600), message)
         session = store.get(CHAT, BUYER)
         assert session is not None and session.stage == PANEL_TIER_WAIT_STAGE
-        message_id = session.session_message_id
-        assert message_id is not None
+        owner = panel_handler._owner_delivery_for(
+            panel_handler._session_logical(session))
+        assert owner is not None and owner.ephemeral_message_id
+        message_id = int(owner.ephemeral_message_id)
+
+        def _deleted():
+            return any(
+                int(item.get("receiver_user_id") or 0) == BUYER
+                and int(item.get("ephemeral_message_id") or 0) == message_id
+                for item in stack.bot.deleted_ephemeral)
 
         clock[0] = NOW + timedelta(seconds=61)
         first = await panel_handler.sweep_shop_windows(now=clock[0])
-        assert (CHAT, message_id) not in stack.bot.deleted
+        assert not _deleted()
         assert store.get(CHAT, BUYER).stage == PANEL_TIER_WAIT_STAGE
 
         clock[0] = NOW + timedelta(seconds=301)
         second = await panel_handler.sweep_shop_windows(now=clock[0])
         assert second["tiers"] == 1
-        assert (CHAT, message_id) not in stack.bot.deleted
+        assert not _deleted()
         assert store.get(CHAT, BUYER).stage == "preview"
 
         # After the wait is over, ordinary idle cleanup resumes.
         clock[0] = NOW + timedelta(seconds=301 + 61)
         await panel_handler.sweep_shop_windows(now=clock[0])
-        assert (CHAT, message_id) in stack.bot.deleted
+        assert _deleted()
     finally:
         store.close()
 
@@ -316,19 +324,24 @@ async def test_forum_topics_keep_independent_live_windows(tmp_path):
         second.chat.is_forum = True
         await panel_handler.open_shop_panel(first)
         await panel_handler.open_shop_panel(second)
-        assert durable.window(CHAT, BUYER, thread_id=11).message_id == 501
-        assert durable.window(CHAT, BUYER, thread_id=22).message_id == 502
-        # Re-opening topic 11 replaces only that topic's window.
+
+        def _owner(thread_id):
+            rows = panel_handler._sessions.active_deliveries(
+                panel_handler._main_logical(CHAT, BUYER, thread_id),
+                purpose="owner_interactive", recipient_role="buyer")
+            return rows[-1] if rows else None
+
+        own11, own22 = _owner(11), _owner(22)
+        assert own11 is not None and own22 is not None
+        assert own11.ephemeral_message_id != own22.ephemeral_message_id
+        # Re-opening topic 11 edits only that topic's personal window.
         third = FakeMessage("/shop", bot=stack.bot, message_id=503)
         third.message_thread_id = 11
         third.is_topic_message = True
         third.chat.is_forum = True
         await panel_handler.open_shop_panel(third)
-        # Re-opening topic 11 floats a new window there and retires the old
-        # one; topic 22 is untouched.
-        assert durable.window(CHAT, BUYER, thread_id=11).message_id == 503
-        assert (CHAT, 501) in stack.bot.deleted
-        assert durable.window(CHAT, BUYER, thread_id=22).message_id == 502
+        assert _owner(11).ephemeral_message_id == own11.ephemeral_message_id
+        assert _owner(22).ephemeral_message_id == own22.ephemeral_message_id
     finally:
         durable.close()
 

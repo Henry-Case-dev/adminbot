@@ -314,22 +314,21 @@ logger = logging.getLogger(__name__)
 #: never guesses the category from the text.
 SERVICE_REQUEST_CLARIFY_PHRASE = (
     "Уточни, пожалуйста: это обычное поручение или управляемая услуга "
-    "магазина? Без понятной категории я ничего не запускаю и не списываю.")
+    "магазина? Без понятной категории я ничего не запускаю.")
 
 #: LP-REQUEST-KIND-01 / contract B.2: a paid/managed request that cannot be
 #: started must end in a server refusal, never in a free Writer answer that
 #: pretends the action happened.
 SERVICE_REQUEST_UNAVAILABLE_PHRASE = (
-    "Сейчас не могу запустить это оформление. Ничего не исполнено и не "
-    "списано — попробуй ещё раз чуть позже.")
+    "Сейчас не могу запустить это оформление. Попробуй ещё раз чуть "
+    "позже.")
 
 #: Contract B.2: `admin_action` exists only over the existing moderation
 #: vote/grant lifecycle (`shop_votes`/`action_grants`). The plan text is not an
 #: authority; if that server path cannot start, the turn is refused here.
 ADMIN_ACTION_UNAVAILABLE_PHRASE = (
     "Административное действие исполняется только существующим голосованием "
-    "и грантом модерации. Сейчас запустить его не удалось — ничего не "
-    "исполнено и не списано.")
+    "и грантом модерации. Сейчас запустить его не удалось.")
 
 #: Composite free + protected turn: the free part may already be durable, so
 #: the refusal must not claim that nothing happened. The protected part is
@@ -337,12 +336,12 @@ ADMIN_ACTION_UNAVAILABLE_PHRASE = (
 ADMIN_ACTION_PARTIAL_FREE_PHRASE = (
     "Свободная часть выполнена. Административное действие исполняется только "
     "существующим голосованием и грантом модерации; сейчас запустить его не "
-    "удалось — оно не исполнено и не списано.")
+    "удалось.")
 
 #: Contract B.2: `disallowed` means the server executes nothing. A fixed
 #: protocol refusal keeps the Writer from narrating a non-existent effect.
 DISALLOWED_REQUEST_PHRASE = (
-    "Это действие я не выполняю. Ничего не запущено и не списано.")
+    "Это действие я не выполняю. Ничего не запущено.")
 
 
 def _ignore_autonomous_service_plan(plan, chat_id: int):

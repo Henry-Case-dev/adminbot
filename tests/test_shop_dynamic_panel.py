@@ -69,8 +69,10 @@ class NamedBot(FakeBot):
 
     async def get_chat_member(self, chat_id, user_id):
         member = await super().get_chat_member(chat_id, user_id)
-        member.user.first_name = self.NAMES.get(int(user_id), "Участник")
-        member.user.last_name = ""
+        user = getattr(member, "user", None)
+        if user is not None:
+            user.first_name = self.NAMES.get(int(user_id), "Участник")
+            user.last_name = ""
         return member
 
 

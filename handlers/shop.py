@@ -532,8 +532,8 @@ def _payment_user_text(result: PaymentHandlingResult) -> str:
         return ("Оплата получена, но подтверждение не удалось сохранить. "
                 "Напиши /paysupport — платёж нужно проверить вручную.")
     if outcome == "duplicate_replay":
-        return ("Этот платёж уже привязан к другому заказу; повторно деньги "
-                "не списывались. Напиши /paysupport с ID заказа.")
+        return ("Этот платёж уже привязан к другому заказу. Напиши "
+                "/paysupport с ID заказа.")
     if outcome == "payment_unrecorded":
         return ("Оплата получена, но подтверждение не удалось сохранить. "
                 "Напиши /paysupport — платёж нужно проверить вручную.")
@@ -558,7 +558,8 @@ def _free_user_text(result: PaymentHandlingResult) -> str:
 
 async def _reply(message: types.Message, text: str) -> None:
     try:
-        await message.answer(text)
+        from handlers.shop_panel import _reply as _personal_reply
+        await _personal_reply(message, text)
     except Exception:      # noqa: BLE001
         logger.warning("[shop] reply failed", exc_info=True)
 

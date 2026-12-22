@@ -274,10 +274,30 @@ def fake_message(text, *, user_id=BUYER, chat_id=CHAT):
         answers.append(value)
         answer_kwargs.append(kwargs)
 
+    class _Bot:
+        id = 4242
+
+        async def get_chat_member(self, chat, uid):
+            return SimpleNamespace(status="member", is_member=True)
+
+        async def send_message(self, **kwargs):
+            answers.append(kwargs.get("text", ""))
+            answer_kwargs.append(kwargs)
+            return SimpleNamespace(message_id=len(answers))
+
+        async def edit_message_text(self, **kwargs):
+            return True
+
+        async def me(self):
+            return SimpleNamespace(id=self.id, username="test_bot",
+                                   first_name="Бот")
+
     return SimpleNamespace(
         text=text,
         from_user=SimpleNamespace(id=user_id),
         chat=SimpleNamespace(id=chat_id),
+        message_id=700,
+        bot=_Bot(),
         answers=answers,
         answer_kwargs=answer_kwargs,
         answer=answer,

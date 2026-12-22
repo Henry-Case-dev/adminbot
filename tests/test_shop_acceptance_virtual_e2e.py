@@ -244,18 +244,61 @@ async def _send_command(dispatcher, stack, text: str, user_id: int,
 
 async def _click(dispatcher, stack, data: str, user_id: int,
                  message_id: int) -> None:
+    eph = next((item for item in reversed(stack.session.ephemeral_messages)
+                if int(item.get("ephemeral_message_id") or 0)
+                == int(message_id)
+                and int(item.get("receiver_user_id") or 0) == int(user_id)),
+               None)
+    if eph is not None:
+        callback = CallbackQuery(
+            id=f"cb-{user_id}-{message_id}-{data}"[:60],
+            from_user=User(id=int(user_id), is_bot=False, first_name="U"),
+            chat_instance="shop-acceptance", data=data,
+            message=Message(
+                message_id=0, ephemeral_message_id=int(message_id), date=NOW,
+                chat=Chat(id=DEFAULT_CHAT, type="supergroup"),
+                from_user=User(id=int(user_id), is_bot=False, first_name="U"),
+                text="panel"))
+    else:
+        callback = _callback(data, user_id, message_id)
     await dispatcher.feed_update(
         stack.bot,
-        Update(update_id=message_id + 50_000,
-               callback_query=_callback(data, user_id, message_id)))
+        Update(update_id=message_id + 50_000, callback_query=callback))
 
 
-def _last_sent(stack) -> dict:
+def _ephemeral_for(stack, user_id: int = DEFAULT_BUYER) -> list[dict]:
+    return [item for item in stack.session.ephemeral_messages
+            if int(item.get("receiver_user_id") or 0) == int(user_id)]
+
+
+def _last_sent(stack, user_id: int = DEFAULT_BUYER) -> dict:
+    candidates = []
+    for item in _ephemeral_for(stack, user_id):
+        copy = dict(item)
+        copy["message_id"] = int(copy.get("ephemeral_message_id") or 0)
+        candidates.append(copy)
+    for item in stack.session.messages:
+        if int(item.get("chat_id") or 0) in (int(DEFAULT_CHAT), int(user_id)):
+            candidates.append(dict(item))
+    if candidates:
+        return max(candidates, key=lambda item: int(item.get("seq") or 0))
     assert stack.session.messages, "panel sent no message"
     return stack.session.messages[-1]
 
 
-def _last_edit(stack) -> dict:
+def _last_edit(stack, user_id: int = DEFAULT_BUYER) -> dict:
+    candidates = []
+    for item in stack.session.edited_messages:
+        if int(item.get("ephemeral_message_id") or 0):
+            if int(item.get("receiver_user_id") or 0) != int(user_id):
+                continue
+            copy = dict(item)
+            copy["message_id"] = int(copy.get("ephemeral_message_id") or 0)
+            candidates.append(copy)
+        else:
+            candidates.append(dict(item))
+    if candidates:
+        return max(candidates, key=lambda item: int(item.get("seq") or 0))
     assert stack.session.edited_messages, "panel edited no message"
     return stack.session.edited_messages[-1]
 
@@ -308,20 +351,21 @@ async def test_shop_and_addressed_command_open_one_panel_via_dispatcher(tmp_path
         assert edit["message_id"] == sent["message_id"]
         assert edit["chat_id"] == DEFAULT_CHAT
         assert "Магазин" in edit["text"]
-        assert len(stack.session.messages) == 1
+        assert len(_ephemeral_for(stack, DEFAULT_BUYER)) == 1
+        assert stack.session.messages == []
 
         # A foreign bot mention is not this bot's command: no panel/no charge.
-        before_sent = len(stack.session.messages)
+        before_sent = len(stack.session.ephemeral_messages)
         before_edits = len(stack.session.edited_messages)
         await _send_command(dispatcher, stack, "/shop@otherbot", DEFAULT_BUYER, 3)
-        assert len(stack.session.messages) == before_sent
+        assert len(stack.session.ephemeral_messages) == before_sent
         assert len(stack.session.edited_messages) == before_edits
         assert stack.session.invoices == []
 
         # A different participant opening the addressed form gets an own window.
         await _send_command(dispatcher, stack, "/shop@adminbot", BUYER2, 4)
-        assert len(stack.session.messages) == before_sent + 1
-        own = _last_sent(stack)
+        assert len(_ephemeral_for(stack, BUYER2)) == 1
+        own = _last_sent(stack, BUYER2)
         assert own["message_id"] != sent["message_id"]
         assert "Магазин" in own["text"]
         assert stack.orders.store.list_by_user(BUYER2) == []
@@ -423,10 +467,10 @@ async def test_start_button_collects_the_required_parameter(tmp_path, product):
     user_id = 8101 + list(ProductKey).index(product)
     try:
         await _send_command(dispatcher, stack, "/shop", user_id, 1)
-        window_id = _last_sent(stack)["message_id"]
+        window_id = _last_sent(stack, user_id)["message_id"]
         await _click(dispatcher, stack, f"sp:p:{product.value}", user_id,
                      window_id)
-        card = _last_edit(stack)
+        card = _last_edit(stack, user_id)
         start_data = next(
             item for item in _data(card)
             if item.startswith(f"sp:start:{product.value}:"))
@@ -436,7 +480,7 @@ async def test_start_button_collects_the_required_parameter(tmp_path, product):
         session = panel_handler._sessions.get(DEFAULT_CHAT, user_id)
         assert session is not None and session.product_key is product
         assert session.stage == stage, (product, session.stage)
-        sent = _last_sent(stack)
+        sent = _last_sent(stack, user_id)
         assert phrase.lower() in sent["text"].lower(), sent["text"]
         assert stack.orders.store.list_by_user(user_id) == []
         assert stack.session.invoices == []

@@ -18,6 +18,7 @@ import re
 from collections.abc import Mapping
 from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
+from types import SimpleNamespace
 from typing import Any
 
 from aiogram import F, Router, types
@@ -40,6 +41,7 @@ from services import command_prefix
 from services import shop_catalog
 from services import shop_checkout_claim as checkout_claim
 from services import shop_panel as panel
+from services import shop_window_delivery as window_delivery
 from services.shop_panel import (
     preview_free_state as _preview_free_state,
     tier_wait_displayed_terms_match as _tier_wait_displayed_terms_match,
@@ -128,6 +130,216 @@ PERSONALITY_PRODUCTS = frozenset({ProductKey.PERSONALITY,
 shop_panel_router = Router(name="shop_panel")
 _panel_service: ShopPaymentService | None = None
 _sessions = panel.SessionStore()
+
+_MISSING_ATTR = object()
+
+
+def _main_logical(chat_id: int, user_id: int, thread_id: int | None) -> str:
+    topic = int(thread_id) if thread_id is not None else 0
+    return f"main:{int(chat_id)}:{int(user_id)}:{topic}"
+
+
+def _session_logical(session) -> str:
+    return f"panel:{getattr(session, 'token', '')}"
+
+
+def _is_callback_like(target) -> bool:
+    return isinstance(getattr(target, "data", None), str)
+
+
+def _source_chat_id(target) -> int:
+    override = getattr(target, "_shop_source_chat_id", _MISSING_ATTR)
+    if isinstance(override, (int, str)) and not isinstance(override, bool):
+        try:
+            return int(override)
+        except (TypeError, ValueError):
+            pass
+    message = target
+    if _is_callback_like(target):
+        message = getattr(target, "message", None) or target
+    chat = getattr(message, "chat", None)
+    raw = getattr(chat, "id", 0)
+    try:
+        return int(raw or 0)
+    except (TypeError, ValueError):
+        return 0
+
+
+def _source_event(target):
+    if target is None:
+        return None
+    if _is_callback_like(target):
+        return target
+    if getattr(target, "chat", None) is not None \
+            and getattr(target, "from_user", None) is not None:
+        return target
+    original = getattr(target, "_original", None)
+    if original is not None:
+        return original
+    return None
+
+
+def _force_private_event(event) -> bool:
+    if event is None:
+        return False
+    if bool(getattr(event, "_shop_force_private", False)):
+        return True
+    message = (getattr(event, "message", None)
+               if _is_callback_like(event) else event)
+    return bool(getattr(message, "_shop_force_private", False))
+
+
+def _display_name_of(user_or_event) -> str:
+    if user_or_event is None:
+        return ""
+    user = user_or_event
+    if getattr(user_or_event, "from_user", None) is not None:
+        user = user_or_event.from_user
+    username = str(getattr(user, "username", "") or "").strip().lstrip("@")
+    first = str(getattr(user, "first_name", "") or "").strip()
+    last = str(getattr(user, "last_name", "") or "").strip()
+    name = " ".join(part for part in (first, last) if part).strip()
+    if name and username:
+        return f"{name} (@{username})"
+    if name:
+        return name
+    if username:
+        return f"@{username}"
+    uid = getattr(user, "id", None)
+    return f"Участник {uid}" if uid is not None else ""
+
+
+async def _bind_event_delivery(event):
+    """Resolve delivery binding and attach source-chat/topic overrides."""
+    if event is None:
+        return None
+    existing = getattr(event, "_shop_delivery", None)
+    if existing is not None:
+        return existing
+    try:
+        delivery = await window_delivery.lookup_event_delivery(
+            _sessions, event)
+    except Exception:      # noqa: BLE001 — unresolved event stays unbound
+        delivery = None
+    if delivery is None:
+        # Private-chat plain continuation (e.g. after /start in DM): bind to
+        # the single active private buyer window of this user when unambiguous.
+        message = event
+        chat = getattr(message, "chat", None)
+        user = getattr(message, "from_user", None)
+        text = str(getattr(message, "text", "") or "")
+        if (chat is not None and int(getattr(chat, "id", 0) or 0) > 0
+                and user is not None and not text.startswith("/")):
+            rows = _sessions.active_owner_private_deliveries(int(user.id))
+            rows = [row for row in rows
+                    if row.purpose == "owner_interactive"
+                    and str(row.logical_window).startswith(
+                        ("panel:", "main:", "private:"))]
+            if len(rows) == 1:
+                delivery = rows[0]
+    if delivery is None:
+        return None
+    try:
+        event._shop_delivery = delivery
+        event._shop_source_chat_id = int(delivery.source_chat_id)
+        event._shop_source_thread_id = delivery.source_thread_id
+        message = (getattr(event, "message", None)
+                   if _is_callback_like(event) else event)
+        if message is not None and message is not event:
+            message._shop_delivery = delivery
+            message._shop_source_chat_id = int(delivery.source_chat_id)
+            message._shop_source_thread_id = delivery.source_thread_id
+    except Exception:      # noqa: BLE001
+        pass
+    return delivery
+
+
+def _session_deadline(session, *, now: datetime | None = None) -> datetime:
+    current = _store_now()
+    base = now or getattr(session, "updated_at", None) or current
+    try:
+        base = base if base.tzinfo is not None else base.replace(
+            tzinfo=timezone.utc)
+    except Exception:      # noqa: BLE001
+        base = now or current
+    deadline = base + resolve_panel_window_ttl(session.chat_id)
+    stage = str(getattr(session, "stage", "") or "")
+    if stage in (PANEL_TIER_WAIT_STAGE, PANEL_TIER_RESOLVING_STAGE):
+        try:
+            wait_seconds = int(resolve_panel_tier_wait_seconds(session.chat_id))
+        except Exception:      # noqa: BLE001
+            wait_seconds = 30
+        deadline = max(deadline, current + timedelta(
+            seconds=max(1, wait_seconds) + 5))
+    elif stage == "submitting":
+        deadline = max(deadline, current + timedelta(minutes=10))
+    return deadline
+
+
+def _delivery_message_id(delivery) -> int:
+    if delivery is None:
+        return 0
+    value = (delivery.telegram_message_id
+             if delivery.transport == "private"
+             else delivery.ephemeral_message_id)
+    return int(value or 0)
+
+
+def _owns_this_chat_event(delivery, user_id: int) -> bool:
+    return bool(delivery is not None
+                and delivery.recipient_role == "buyer"
+                and int(delivery.owner_user_id) == int(user_id))
+
+
+async def _retire_old_message(bot, chat_id: int,
+                              message_id: int | None) -> None:
+    """Close a legacy/public bot card by its registered id, never id 0."""
+    if message_id is None or int(message_id) <= 0:
+        return
+    await _retire_message(bot, int(chat_id), int(message_id))
+
+
+async def _revoke_session_deliveries(bot, session, *,
+                                     keep_generation: int | None = None
+                                     ) -> dict[str, int]:
+    return await window_delivery.revoke_logical_window(
+        _sessions, bot, _session_logical(session), keep_generation=keep_generation,
+        delete_now=True)
+
+
+async def _retire_one_delivery(store, bot, delivery) -> None:
+    if delivery is None:
+        return
+    await window_delivery.delete_delivery_row(
+        store, bot, delivery, deactivate_first=True)
+
+async def _close_session_surface(bot, session, *, clear_panel: bool = False
+                                 ) -> None:
+    """Revoke/delete the checkout window and all observer copies."""
+    if session is None:
+        return
+    logical = _session_logical(session)
+    before = _sessions.active_deliveries(logical)
+    await window_delivery.revoke_logical_window(
+        _sessions, bot, logical, delete_now=True)
+    legacy_id = getattr(session, "session_message_id", None)
+    if (not before and legacy_id is not None and int(legacy_id) > 0
+            and not _protected_user_anchor(session, legacy_id)):
+        await _retire_old_message(bot, session.chat_id, legacy_id)
+    await _detach_session_window_async(
+        session, legacy_id, clear_panel_anchor=clear_panel)
+
+
+async def _close_main_surface(bot, chat_id: int, user_id: int,
+                              thread_id: int | None,
+                              legacy_message_id: int | None = None) -> None:
+    logical = _main_logical(chat_id, user_id, thread_id)
+    before = _sessions.active_deliveries(logical)
+    await window_delivery.revoke_logical_window(
+        _sessions, bot, logical, delete_now=True)
+    if not before and legacy_message_id is not None \
+            and int(legacy_message_id) > 0:
+        await _retire_old_message(bot, chat_id, legacy_message_id)
 #: Optional LLM for the shop outcome-reaction contour (LP-SHOP-REACTION-01).
 #: The model's L1 plan classifies requests; this client is only the
 #: in-character line next to a confirmed shop outcome and never authorizes.
@@ -339,8 +551,7 @@ def _is_store_busy(exc: BaseException) -> bool:
 
 def _intake_failure_text(exc: BaseException) -> str:
     if _is_store_busy(exc):
-        return ("Сейчас не получается сохранить оформление. Ничего не "
-                "списано — попробуй ещё раз.")
+        return "Сейчас не получается сохранить оформление. Попробуй ещё раз."
     return ("Не удалось подготовить оформление. Параметры сохранены — "
             "попробуй ещё раз.")
 
@@ -413,6 +624,15 @@ def setup_shop_panel(service: ShopPaymentService,
                         datetime.fromtimestamp(int(epoch), timezone.utc))
         except Exception:      # noqa: BLE001 — startup stays usable
             logger.info("[shop-panel] tier wait re-arm skipped", exc_info=True)
+    _schedule_next_window_wake()
+    try:
+        loop = asyncio.get_running_loop()
+        reader = getattr(_sessions, "next_delivery_deadline", None)
+        nxt = reader(_store_now()) if callable(reader) else None
+        if nxt is not None and nxt <= _store_now():
+            loop.create_task(sweep_shop_windows(now=_store_now()))
+    except Exception:      # noqa: BLE001 — startup stays usable
+        pass
 
 
 def get_shop_panel_service() -> ShopPaymentService | None:
@@ -430,6 +650,7 @@ def reset_shop_panel_state() -> None:
     """Тестовый/сервисный сброс короткоживущих сессий и поверхностей."""
     global _natural_llm
     _cancel_all_tier_wait_wakes()
+    _cancel_window_sweep_wake()
     _sessions.clear()
     _ACTIVE_SURFACES.clear()
     _CHAT_LAST_MESSAGE.clear()
@@ -945,7 +1166,7 @@ async def _present_checkout_choice(message, session, *,
     if session is None:
         try:
             session = await _sessions.run_async(
-                "create", chat_id=int(message.chat.id),
+                "create", chat_id=_source_chat_id(message),
                 user_id=int(message.from_user.id), product_key=product,
                 duration_seconds=raw_seconds,
                 stage=_CHECKOUT_CHOICE_STAGE,
@@ -999,7 +1220,7 @@ async def _handle_checkout_choice(callback, raw: str) -> None:
                       alert=True)
         return
     user_id = int(user.id)
-    chat_id = int(chat.id)
+    chat_id = _source_chat_id(callback)
     session = _sessions.by_token(token, chat_id, user_id)
     current = _sessions.get(chat_id, user_id)
     # Owner/chat is checked by by_token; stage, superseded, active-token and
@@ -1228,6 +1449,14 @@ async def _touch_session_activity(session: panel.PanelSession | None) -> bool:
     if expires is None:
         return False
     session.expires_at = expires
+    try:
+        deadline = _store_now() + resolve_panel_window_ttl(session.chat_id)
+        await window_delivery.refresh_delivery_deadline(
+            _sessions, _session_logical(session), deadline)
+        _schedule_window_wake(deadline)
+    except Exception:      # noqa: BLE001 — UI deadline refresh is best effort
+        logger.info("[shop-panel] delivery deadline refresh failed",
+                    exc_info=True)
     return True
 
 
@@ -1260,8 +1489,8 @@ async def _note_clarify_failure(message, session: panel.PanelSession
             session, user_id=int(session.user_id),
             chat_id=int(session.chat_id))
         if status == "cancelled":
-            text = ("Не удалось разобрать ответы. Оформление отменено — "
-                    "ничего не списано и не запущено. Начать заново: /shop.")
+            text = ("Не удалось разобрать ответы. Оформление отменено. "
+                    "Начать заново: /shop.")
             await _discard_session_window(
                 _bot_of(message), payload, panel.PanelView(text))
             await _reply(message, text)
@@ -1395,9 +1624,7 @@ async def _show_superseded(callback, session) -> None:
                                    panel.superseded_view(session),
                                    allow_resend=False)
     if not rendered:
-        await _retire_message(_bot_of(callback), session.chat_id,
-                              getattr(getattr(callback, "message", None),
-                                      "message_id", None))
+        await _close_session_surface(_bot_of(callback), session)
         await _answer(callback, "Оформление устарело. Открой /shop заново.",
                       alert=True)
         return
@@ -1408,14 +1635,12 @@ async def _show_expired(callback, session) -> None:
     rendered = await _edit_message(callback.message, panel.expired_view(session),
                                    allow_resend=False)
     if not rendered:
-        await _retire_message(_bot_of(callback), session.chat_id,
-                              getattr(getattr(callback, "message", None),
-                                      "message_id", None))
+        await _close_session_surface(_bot_of(callback), session)
         await _answer(callback, "Оформление отменено: не было ответа. "
                                 "Открой /shop заново.", alert=True)
         return
     await _answer(callback, "Оформление отменено: не было ответа. "
-                            "Ничего не списано. Открой /shop заново.")
+                            "Открой /shop заново.")
 
 
 async def _show_cancelled(callback) -> None:
@@ -1423,8 +1648,7 @@ async def _show_cancelled(callback) -> None:
                                    panel.cancelled_session_view(),
                                    allow_resend=False)
     if not rendered:
-        await _answer(callback, "Оформление устарело. Открой /shop заново.",
-                      alert=True)
+        await _answer(callback, "Оформление уже отменено.", alert=True)
         return
     await _answer(callback, "Оформление уже отменено.")
 
@@ -1632,7 +1856,7 @@ def _source_chat_info(source) -> tuple[int | None, str]:
     if chat is None:
         return None, ""
     try:
-        chat_id = int(chat.id)
+        chat_id = _source_chat_id(source) or None
     except (AttributeError, TypeError, ValueError):
         chat_id = None
     title = _target_chat_label(source) or ""
@@ -1736,25 +1960,177 @@ async def _load_live(service, views, bot, user_id: int,
 # ---------------------------------------------------------------------------
 # command
 # ---------------------------------------------------------------------------
+def _start_shop_payload(message) -> str | None:
+    text = str(getattr(message, "text", "") or "").strip()
+    if not text.startswith("/"):
+        return None
+    parts = text.split(maxsplit=1)
+    head = parts[0].split("@", 1)[0].lower()
+    if head != "/start":
+        return None
+    return parts[1].strip() if len(parts) > 1 else ""
+
+
+def _is_shop_start(message) -> bool:
+    chat = getattr(message, "chat", None)
+    if chat is None or str(getattr(chat, "type", "")) != "private":
+        return False
+    payload = _start_shop_payload(message)
+    if payload is None:
+        return False
+    return payload.lower() == "shop" or payload.lower().startswith("shop_")
+
+
+async def _private_neutral(message, text: str) -> None:
+    bot = _bot_of(message)
+    user = getattr(message, "from_user", None)
+    if bot is None or user is None:
+        return
+    try:
+        await bot.send_message(chat_id=int(user.id), text=text)
+    except Exception:      # noqa: BLE001
+        pass
+
+
+async def _resume_session_in_private(message, session) -> bool:
+    service = get_shop_panel_service()
+    if service is None:
+        await _private_neutral(message, "Магазин временно недоступен.")
+        return False
+    if session.stage == "preview":
+        return bool(await _render_session_preview_outcome(
+            message, session, mention=False))
+    if session.stage == "awaiting_duration":
+        return bool(await _send_duration_choice_outcome(message, session))
+    if session.stage == "awaiting_content_confirm":
+        return bool(await _edit_session_message(
+            message, session, panel.content_confirm_view(session)))
+    intake = _get_intake()
+    if (session.product_key in INTAKE_PRODUCTS
+            and session.intake_session_id and intake is not None):
+        try:
+            outcome = intake.session_view(
+                user_id=session.user_id, chat_id=session.chat_id,
+                session_id=session.intake_session_id)
+        except Exception:      # noqa: BLE001
+            outcome = None
+        if outcome is not None:
+            return bool(await _edit_session_message(
+                message, session, panel.intake_view(session, outcome)))
+    return bool(await _edit_session_message(
+        message, session, panel.prompt_view(session)))
+
+
+@shop_panel_router.message(Command("start"), _is_shop_start)
+async def shop_start_command(message: types.Message) -> None:
+    """Redeem an opaque private continuation link after /start."""
+    user = getattr(message, "from_user", None)
+    chat = getattr(message, "chat", None)
+    if user is None or chat is None or int(getattr(chat, "id", 0) or 0) <= 0:
+        return
+    user_id = int(user.id)
+    payload = str(_start_shop_payload(message) or "").strip()
+    token = payload[len("shop_"):] if payload.lower().startswith("shop_") \
+        else ""
+    link = None
+    if token:
+        link = await window_delivery.lookup_link(_sessions, token)
+        if (link is None or int(link.owner_user_id) != int(user_id)
+                or link.consumed_at is not None
+                or (link.expires_at is not None
+                    and link.expires_at <= _store_now())):
+            # Foreign/invalid/expired key: no content, no consumption.
+            await _private_neutral(
+                message, "Ссылка недействительна или истекла. Открой /shop "
+                         "в личке со мной.")
+            return
+        consumed = await window_delivery.consume_link(
+            _sessions, token, owner_user_id=int(user_id))
+        if consumed is None:
+            await _private_neutral(
+                message, "Ссылка недействительна или истекла.")
+            return
+        link = consumed
+    else:
+        latest = getattr(_sessions, "latest_active_link", None)
+        if callable(latest):
+            try:
+                link = await asyncio.to_thread(
+                    latest, int(user_id), _store_now())
+            except Exception:      # noqa: BLE001
+                link = None
+        if link is not None:
+            consumed = await window_delivery.consume_link(
+                _sessions, link.token, owner_user_id=int(user_id))
+            if consumed is not None:
+                link = consumed
+            else:
+                link = None
+    if link is not None and link.session_token:
+        session = await _sessions_call(
+            "by_token_any", str(link.session_token))
+        if (session is None
+                or int(session.user_id) != int(user_id)
+                or int(session.chat_id) != int(link.source_chat_id)
+                or _thread_id_or_none(session.thread_id)
+                != _thread_id_or_none(link.source_thread_id)
+                or session.stage in ("done", "cancelled", "expired")
+                or (session.expires_at is not None
+                    and session.expires_at <= _store_now())):
+            await _private_neutral(
+                message, "Оформление уже недоступно. Открой /shop заново.")
+            return
+        try:
+            message._shop_source_chat_id = int(session.chat_id)
+            message._shop_source_thread_id = session.thread_id
+            message._shop_force_private = True
+        except Exception:      # noqa: BLE001
+            pass
+        # One working owner window: retire the previous owner binding but keep
+        # observer copies; the fresh private delivery updates them in place.
+        existing = _owner_delivery_for(_session_logical(session))
+        if existing is not None and existing.transport != "private":
+            await window_delivery.retire_delivery(
+                _sessions, _bot_of(message), existing, delete_now=True)
+        ok = await _resume_session_in_private(message, session)
+        if not ok:
+            await _private_neutral(
+                message, "Не удалось открыть оформление. Открой /shop заново.")
+        return
+    # Generic shop entry: open a personal main window in the private chat
+    # (or for the source chat stored on a link with no active draft).
+    if link is not None and link.source_chat_id:
+        try:
+            message._shop_source_chat_id = int(link.source_chat_id)
+            message._shop_source_thread_id = link.source_thread_id
+            message._shop_force_private = True
+        except Exception:      # noqa: BLE001
+            pass
+    await open_shop_panel(message)
+
+
+def _thread_id_or_none(value):
+    try:
+        return int(value) if value is not None else None
+    except (TypeError, ValueError):
+        return None
+
+
 @shop_panel_router.message(Command("shop"), _is_bare_shop)
 async def shop_panel_command(message: types.Message) -> None:
     await open_shop_panel(message)
 
 
 async def open_shop_panel(message: types.Message) -> None:
-    """Открыть/обновить единственное окно магазина пользователя в чате.
-
-    The shop is one interactive surface: a repeated ``/shop`` edits the
-    registered window instead of posting another message.  Only when the old
-    message cannot be edited/deleted is a replacement sent and registered.
-    """
+    """Открыть/обновить единственное личное окно магазина пользователя."""
+    await _bind_event_delivery(message)
     user = getattr(message, "from_user", None)
     chat = getattr(message, "chat", None)
     if user is None or chat is None:
         await _reply(message, "Не удалось определить чат магазина.")
         return
     user_id = int(user.id)
-    chat_id = int(chat.id)
+    chat_id = _source_chat_id(message)
     thread_id = _thread_id_of(message)
     async with _OWNER_GATE.hold(chat_id, user_id, thread_id):
         # The /shop command is itself the newest message: the menu belongs
@@ -1779,17 +2155,53 @@ async def open_shop_panel(message: types.Message) -> None:
         draft = _sessions.get(chat_id, user_id)
         if draft is not None and draft.stage != "expired" \
                 and draft.stage not in ("done", "cancelled") \
-                and (draft.session_message_id is None
-                     or draft.window_lost):
+                and not _draft_has_visible_window(draft):
             view = panel.with_resume(view, draft.token)
         bot = _bot_of(message) or getattr(message, "bot", None)
         window = _main_window(chat_id, user_id, thread_id)
+        delivered_id = None
         if window is not None:
-            new_id = await _render_main_window(
+            delivered_id = await _render_main_window(
                 message, bot, chat_id, user_id, window.message_id, view)
-            if new_id is not None:
+            if delivered_id is not None:
                 return
-        await _send_main_panel(message, bot, chat_id, user_id, view)
+        sent_id, _prev = await _send_main_panel(
+            message, bot, chat_id, user_id, view)
+        if sent_id is None:
+            await _send_neutral_shop_entry(message)
+
+
+async def _foreign_binding_delivery(callback, user_id: int):
+    """Detect a callback pointing at another user's real delivery binding."""
+    message = getattr(callback, "message", None)
+    if message is None:
+        return None
+    chat = getattr(message, "chat", None)
+    chat_id = int(getattr(chat, "id", 0) or 0)
+    eph = int(getattr(message, "ephemeral_message_id", 0) or 0)
+    mid = int(getattr(message, "message_id", 0) or 0)
+    lookup = getattr(_sessions, "delivery_by_event", None)
+    if not callable(lookup):
+        return None
+    try:
+        if eph:
+            row = await asyncio.to_thread(
+                lookup, delivery_chat_id=chat_id, ephemeral_message_id=eph,
+                recipient_user_id=None)
+        elif chat_id > 0 and mid:
+            row = await asyncio.to_thread(
+                lookup, delivery_chat_id=chat_id, telegram_message_id=mid,
+                recipient_user_id=None)
+        else:
+            row = None
+    except Exception:      # noqa: BLE001
+        return None
+    if row is None:
+        return None
+    if (row.recipient_role != "buyer"
+            or int(row.owner_user_id) != int(user_id)):
+        return row
+    return None
 
 
 # ---------------------------------------------------------------------------
@@ -1799,6 +2211,20 @@ async def open_shop_panel(message: types.Message) -> None:
     F.data.startswith(panel.PANEL_CALLBACK_PREFIX + ":"))
 async def shop_panel_callback(callback: types.CallbackQuery) -> None:
     raw_data = str(getattr(callback, "data", None) or "")
+    early_delivery = await _bind_event_delivery(callback)
+    if early_delivery is not None and early_delivery.recipient_role != "buyer":
+        await _answer(callback, "Это копия для администратора.", alert=True)
+        return
+    _early_uid = getattr(getattr(callback, "from_user", None), "id", None)
+    if _early_uid is not None:
+        _foreign_row = await _foreign_binding_delivery(
+            callback, int(_early_uid))
+        if _foreign_row is not None:
+            _msg = ("Это копия для администратора."
+                    if _foreign_row.recipient_role != "buyer"
+                    else "Это окно другого участника.")
+            await _answer(callback, _msg, alert=True)
+            return
     if raw_data.startswith(panel.PANEL_CALLBACK_PREFIX + ":ir"):
         # MODERATION-INDEPENDENT-REQUEST-01: the explicit edit-vs-new choice
         # for an ambiguous restored/current preview.  It is handled before the
@@ -1818,7 +2244,30 @@ async def shop_panel_callback(callback: types.CallbackQuery) -> None:
         await _answer(callback, "Магазин временно недоступен.", alert=True)
         return
     user_id = int(user.id)
-    chat_id = int(chat.id)
+    _foreign_uid = user_id
+    event_delivery = await _bind_event_delivery(callback)
+    if event_delivery is not None:
+        if event_delivery.recipient_role == "observer":
+            await _answer(callback, "Это копия для администратора.",
+                          alert=True)
+            return
+        if not _owns_this_chat_event(event_delivery, user_id):
+            await _answer(callback, "Это окно другого участника.",
+                          alert=True)
+            return
+        if (event_delivery.expires_at is not None
+                and event_delivery.expires_at <= _store_now()):
+            await _answer(callback, "Время окна истекло. Открой /shop "
+                                    "заново.", alert=True)
+            return
+    elif _foreign_uid is not None:
+        foreign_row = await _foreign_binding_delivery(
+            callback, int(_foreign_uid))
+        if foreign_row is not None:
+            await _answer(callback, "Это окно другого участника.",
+                          alert=True)
+            return
+    chat_id = _source_chat_id(callback)
     if action.kind in _MAIN_WINDOW_ACTIONS:
         ownership = _window_ownership(callback, chat_id, user_id)
         if ownership == "foreign":
@@ -1929,6 +2378,13 @@ async def shop_panel_callback(callback: types.CallbackQuery) -> None:
         elif action.kind == "intake_edit_action":
             await _handle_intake_edit_action(
                 callback, user_id, chat_id, action.token, action.capability)
+        elif action.kind == "intake_select_target":
+            await _handle_intake_select_target(
+                callback, user_id, chat_id, action.token,
+                action.target_user_id)
+        elif action.kind == "intake_term_mode":
+            await _handle_intake_term_mode(
+                callback, user_id, chat_id, action.token, action.term_mode)
         elif action.kind == "intake_cancel":
             await _handle_intake_cancel(callback, user_id, chat_id,
                                         action.token)
@@ -1976,7 +2432,7 @@ async def _handle_home(callback, service, user_id: int, chat_id: int) -> None:
     draft = _sessions.get(chat_id, user_id)
     if draft is not None and draft.stage != "expired" \
             and draft.stage not in ("done", "cancelled") \
-            and (draft.session_message_id is None or draft.window_lost):
+            and not _draft_has_visible_window(draft):
         view = panel.with_resume(view, draft.token)
     await _show_main_panel(callback, chat_id, user_id, view)
     await _answer(callback)
@@ -2070,7 +2526,9 @@ async def _handle_history(callback, service, user_id: int, chat_id: int,
     view = panel.history_view(items, page=index, pages=pages,
                               names=names, viewer_user_id=None,
                               now=moment)
-    await _show_main_panel(callback, chat_id, user_id, view)
+    await _show_main_panel(
+        callback, chat_id, user_id, view,
+        observer_override="Открыт раздел «История».")
     await _answer(callback)
 
 
@@ -2157,7 +2615,7 @@ async def _handle_start(callback, service, user_id: int, chat_id: int,
                 and existing.duration_seconds == int(duration_seconds or 0)
                 and (not tier_id or existing.tier_id == tier_id)
                 and existing.stage != "done"):
-            if existing.session_message_id is None or existing.window_lost:
+            if not _draft_has_visible_window(existing):
                 # The visual window was cleaned as idle; resume the same
                 # durable draft through the current panel instead of pointing
                 # at a deleted message.
@@ -2194,12 +2652,10 @@ async def _handle_start(callback, service, user_id: int, chat_id: int,
             # awaiting_description/image/duration/clarification stages with no
             # typed data yet.  The durable row is superseded by create(); its
             # visual window must not survive as a second interactive checkout.
-            await _retire_message(callback.bot, existing.chat_id,
-                                  existing.session_message_id)
+            await _close_session_surface(callback.bot, existing)
         if stale_existing is not None \
                 and stale_existing.session_message_id is not None:
-            await _retire_message(callback.bot, stale_existing.chat_id,
-                                  stale_existing.session_message_id)
+            await _close_session_surface(callback.bot, stale_existing)
         # A checkout is the user's single interactive surface: the main menu
         # card this callback was clicked on is replaced, not kept alongside it.
         old_surface = getattr(callback.message, "message_id", None)
@@ -2243,9 +2699,10 @@ async def _handle_start(callback, service, user_id: int, chat_id: int,
         current = _sessions.get(chat_id, user_id)
         new_surface = (current.session_message_id if current is not None
                        and current.token == session.token else None)
-        if (old_surface is not None and new_surface is not None
-                and int(old_surface) != int(new_surface)):
-            await _retire_message(callback.bot, chat_id, old_surface)
+        await _close_main_surface(
+            callback.bot, chat_id, user_id, thread_id,
+            old_surface if (old_surface is not None
+                            and int(old_surface) > 0) else None)
         await _answer(
             callback,
             ("Предыдущее оформление заменено новым. Его данные сохранены; "
@@ -2271,12 +2728,17 @@ async def shop_panel_pending_input(message: types.Message) -> None:
 
 
 async def _shop_panel_pending_input(message: types.Message) -> bool:
+    delivery = await _bind_event_delivery(message)
+    if (delivery is not None and delivery.recipient_role == "buyer"
+            and delivery.expires_at is not None
+            and delivery.expires_at <= _store_now()):
+        return False
     user = getattr(message, "from_user", None)
     chat = getattr(message, "chat", None)
     if user is None or chat is None:
         return False
     user_id = int(user.id)
-    chat_id = int(chat.id)
+    chat_id = _source_chat_id(message)
     session = _active_session_for_message(message)
     if session is None:
         return False
@@ -2388,23 +2850,38 @@ def _extract_image_file_id(message: types.Message) -> str | None:
 # post-L1 `managed_service` executor. No semantic classification lives here.
 # ---------------------------------------------------------------------------
 def _is_reply_to_session(message, session: panel.PanelSession) -> bool:
-    """True only when the message replies to the *live* checkout surface.
-
-    The anchor (``panel_message_id``) may be the user's original message that
-    started the checkout; replying to it is not an answer to the shop's current
-    question.  The live window (``session_message_id``) is the checkout card
-    that actually asked the question.
-    """
+    """True only when the message replies to the *live* checkout surface."""
+    delivery = getattr(message, "_shop_delivery", None)
+    if delivery is not None:
+        return (delivery.recipient_role == "buyer"
+                and delivery.logical_window == _session_logical(session))
     reply = getattr(message, "reply_to_message", None)
-    reply_id = int(getattr(reply, "message_id", 0) or 0) if reply else 0
+    if reply is None:
+        return False
+    ephemeral_id = getattr(reply, "ephemeral_message_id", None)
+    if ephemeral_id:
+        # Zero ordinary ids cannot prove a session; bind by concrete delivery.
+        try:
+            bound = _sessions.delivery_by_event(
+                delivery_chat_id=_source_chat_id(message),
+                ephemeral_message_id=int(ephemeral_id),
+                recipient_user_id=int(session.user_id))
+        except Exception:      # noqa: BLE001
+            bound = None
+        return (bound is not None
+                and bound.logical_window == _session_logical(session))
+    reply_id = int(getattr(reply, "message_id", 0) or 0)
     if not reply_id:
         return False
     ids: set[int] = set()
-    if session.session_message_id is not None:
+    if session.session_message_id is not None \
+            and int(session.session_message_id) > 0:
         ids.add(int(session.session_message_id))
+    delivery_row = _owner_delivery_for(_session_logical(session))
+    if (delivery_row is not None and delivery_row.transport == "private"
+            and delivery_row.telegram_message_id):
+        ids.add(int(delivery_row.telegram_message_id))
     elif session.panel_message_from_bot and session.panel_message_id is not None:
-        # Before the first render, only a bot-owned panel anchor can be the
-        # current question; a user anchor is the initiating message.
         ids.add(int(session.panel_message_id))
     return reply_id in ids
 
@@ -2498,7 +2975,7 @@ def _active_session_for_message(message):
     chat = getattr(message, "chat", None)
     if user is None or chat is None:
         return None
-    session = _sessions.peek(int(chat.id), int(user.id))
+    session = _sessions.peek(_source_chat_id(message), int(user.id))
     if session is None:
         return None
     if not _session_thread_scope_ok(_thread_id_of(message), session):
@@ -2647,7 +3124,7 @@ async def _continue_foreign_moderation_card(message, card, body: str) -> bool:
     if user is None or chat is None:
         return False
     user_id = int(user.id)
-    chat_id = int(chat.id)
+    chat_id = _source_chat_id(message)
     action = ""
     snapshot = None
     if card.intake_session_id:
@@ -2778,6 +3255,7 @@ async def try_pending_session(bot, message, text: str) -> bool:
     service = get_shop_panel_service()
     if service is None:
         return False
+    await _bind_event_delivery(message)
     user = getattr(message, "from_user", None)
     chat = getattr(message, "chat", None)
     if user is None or chat is None:
@@ -3017,12 +3495,13 @@ async def execute_service_request(plan, message) -> bool:
     service = get_shop_panel_service()
     if service is None:
         return False
+    await _bind_event_delivery(message)
     user = getattr(message, "from_user", None)
     chat = getattr(message, "chat", None)
     if user is None or chat is None:
         return False
     user_id = int(user.id)
-    chat_id = int(chat.id)
+    chat_id = _source_chat_id(message)
     if str(getattr(plan, "request_kind", "") or "") == \
             REQUEST_KIND_ADMIN_ACTION:
         # Contract B.2: the only implemented admin effect is the existing
@@ -3401,7 +3880,7 @@ async def execute_service_request(plan, message) -> bool:
                     text = ("Сейчас не получается сохранить оформление. ")
                 else:
                     text = "Не удалось открыть оформление. "
-                text += ("Ничего не исполнено и не списано — "
+                text += ("Запрос не исполнен — "
                          + ("запрос сохранён, повтори, чтобы продолжить."
                             if persisted else
                             "повтори просьбу."))
@@ -3410,8 +3889,7 @@ async def execute_service_request(plan, message) -> bool:
             if recovered_intake_id:
                 session.intake_session_id = recovered_intake_id
             if previous is not None:
-                await _retire_message(_bot_of(message), previous.chat_id,
-                                      previous.session_message_id)
+                await _close_session_surface(_bot_of(message), previous)
         else:
             # Continue the same durable intake so its session id and stored
             # parameters are not thrown away; new values from this turn still
@@ -3440,8 +3918,8 @@ async def execute_service_request(plan, message) -> bool:
             logger.warning("[shop-panel] intake start failed", exc_info=True)
             await _reply(
                 message,
-                ("Сейчас не получается сохранить оформление. Ничего не "
-                 "исполнено и не списано — повтори попытку."
+                ("Сейчас не получается сохранить оформление. "
+                 "Повтори попытку."
                  if _is_store_busy(exc) else
                  "Не удалось подготовить оформление. Параметры сохранены — "
                  "попробуй ещё раз."))
@@ -3515,8 +3993,7 @@ async def execute_service_request(plan, message) -> bool:
         panel_message_id=getattr(message, "message_id", None),
         thread_id=_thread_id_of(message))
     if previous is not None:
-        await _retire_message(_bot_of(message), previous.chat_id,
-                              previous.session_message_id)
+        await _close_session_surface(_bot_of(message), previous)
     session.description = description.strip() if description else ""
     if product is ProductKey.TASK and _pending_task_media:
         _merge_session_media_refs(session, _pending_task_media)
@@ -3936,9 +4413,8 @@ async def _recompile_clarified_task(target, session: panel.PanelSession,
         else:
             free = panel.is_free_offer(_offer)
             view = panel.with_notice(
-                view, "Не удалось проверить поручение."
-                      + ("" if free else " Звёзды не списаны;")
-                      + " попробуй подтвердить ещё раз.")
+                view, "Не удалось проверить поручение. "
+                      "Попробуй подтвердить ещё раз.")
         await _edit_session_message(target, session, view)
         return True
     if isinstance(plan, Mapping) and plan:
@@ -3964,13 +4440,15 @@ async def open_task_clarification(target, *, text: str,
     durable panel session instead of replying with a dead-end error.
     """
     service = get_shop_panel_service()
+    await _bind_event_delivery(target)
     user = getattr(target, "from_user", None)
     chat = getattr(target, "chat", None)
     if service is None or user is None or chat is None:
         return False
-    previous = _sessions.get(int(chat.id), int(user.id))
+    source_chat = _source_chat_id(target)
+    previous = _sessions.get(source_chat, int(user.id))
     session = await _sessions.run_async("create",
-        chat_id=int(chat.id), user_id=int(user.id),
+        chat_id=source_chat, user_id=int(user.id),
         product_key=ProductKey.TASK,
         duration_seconds=(int(duration_seconds)
                           if duration_seconds is not None else 0),
@@ -3978,8 +4456,7 @@ async def open_task_clarification(target, *, text: str,
         panel_message_id=getattr(target, "message_id", None),
         thread_id=_thread_id_of(target))
     if previous is not None:
-        await _retire_message(_bot_of(target), previous.chat_id,
-                              previous.session_message_id)
+        await _close_session_surface(_bot_of(target), previous)
     session.description = str(text or "").strip()
     if parameter:
         panel.set_session_task_plan_error(
@@ -4198,12 +4675,11 @@ async def _handle_intake_describe(message, session: panel.PanelSession,
             # an obsolete terminal refusal.  Durable intake state and UI now
             # disagree only if we proceed.
             return SendOutcome(False, "superseded")
-        await _retire_message(_bot_of(message), session.chat_id,
-                              session.session_message_id)
+        await _close_session_surface(_bot_of(message), session)
         session.session_message_id = None
         await _reply(message, outcome.text or
                      "Это действие относится к самому боту: так нельзя. "
-                     "Ничего не исполнено и не списано.")
+                     "Ничего не исполнено.")
         return SendOutcome(True, "own_bot_refused")
     after = None
     if outcome.session_id:
@@ -4291,6 +4767,13 @@ async def _handle_intake_describe(message, session: panel.PanelSession,
                 wait.get("chosen_duration_seconds") or 0) or None
             session.tier_id = (str(wait.get("chosen_tier_id") or "")
                                or session.tier_id)
+        elif "long_term_mode" in set(outcome.missing or ()):
+            session.stage = "awaiting_description"
+        elif (outcome.preview or {}).get("target_options"):
+            session.stage = "awaiting_description"
+        elif (outcome.preview or {}).get("action_options") or (
+                "capability" in set(outcome.missing or ())):
+            session.stage = "awaiting_edit_action"
         elif ("duration" in set(outcome.missing or ())
               and (outcome.preview or {}).get("duration_options")):
             session.stage = "awaiting_edit_duration"
@@ -4460,9 +4943,7 @@ async def _handle_intake_confirm(callback, service, user_id: int,
                     preview.get("price_xtr") or 1) <= 0
             except Exception:      # noqa: BLE001 — unknown stays paid wording
                 free = False
-            await _answer(callback,
-                          "Не удалось создать покупку." if free else
-                          "Не удалось создать покупку. Звёзды не списаны.",
+            await _answer(callback, "Не удалось создать покупку.",
                           alert=True)
             return
         if (outcome.status == INTAKE_UNAVAILABLE
@@ -4746,6 +5227,72 @@ async def _handle_intake_edit_action(callback, user_id: int, chat_id: int,
     await _answer(callback)
 
 
+async def _handle_intake_select_target(callback, user_id: int, chat_id: int,
+                                       token: str | None,
+                                       target_user_id: int | None) -> None:
+    session = _sessions.by_token(token or "", chat_id, user_id)
+    if session is None:
+        await _answer(callback, _foreign_session_text(
+            token, chat_id, user_id, default=(
+                "Оформление устарело. Открой /shop заново.")), alert=True)
+        return
+    if target_user_id is None:
+        await _answer(callback, "Участник не выбран.", alert=True)
+        return
+    intake = _get_intake()
+    if intake is None or not session.intake_session_id:
+        await _answer(callback, "Сервис предложений недоступен.", alert=True)
+        return
+    selector = getattr(intake, "select_target", None)
+    if not callable(selector):
+        await _answer(callback, "Выбор участника сейчас недоступен.",
+                      alert=True)
+        return
+    try:
+        outcome = await selector(
+            user_id=user_id, chat_id=chat_id,
+            session_id=session.intake_session_id,
+            target_user_id=int(target_user_id))
+    except Exception:      # noqa: BLE001
+        logger.warning("[shop-panel] intake target select failed",
+                       exc_info=True)
+        await _answer(callback, "Не удалось выбрать участника. Попробуй ещё "
+                                "раз.", alert=True)
+        return
+    await _apply_intake_edit(callback, session, outcome)
+    await _answer(callback)
+
+
+async def _handle_intake_term_mode(callback, user_id: int, chat_id: int,
+                                   token: str | None,
+                                   mode: str | None) -> None:
+    session = _sessions.by_token(token or "", chat_id, user_id)
+    if session is None:
+        await _answer(callback, _foreign_session_text(
+            token, chat_id, user_id, default=(
+                "Оформление устарело. Открой /shop заново.")), alert=True)
+        return
+    intake = _get_intake()
+    if intake is None or not session.intake_session_id:
+        await _answer(callback, "Сервис предложений недоступен.", alert=True)
+        return
+    selector = getattr(intake, "select_term_mode", None)
+    if not callable(selector):
+        await _answer(callback, "Выбор срока сейчас недоступен.", alert=True)
+        return
+    try:
+        outcome = await selector(
+            user_id=user_id, chat_id=chat_id,
+            session_id=session.intake_session_id, mode=str(mode or ""))
+    except Exception:      # noqa: BLE001
+        logger.warning("[shop-panel] intake term mode failed", exc_info=True)
+        await _answer(callback, "Не удалось выбрать срок. Попробуй ещё раз.",
+                      alert=True)
+        return
+    await _apply_intake_edit(callback, session, outcome)
+    await _answer(callback)
+
+
 async def _handle_intake_edit_text(message, session: panel.PanelSession,
                                    text: str) -> bool:
     """Natural-language correction of exactly one chosen field.
@@ -4827,12 +5374,11 @@ async def _handle_intake_edit_text(message, session: panel.PanelSession,
         session.stage = "cancelled"
         session.tier_wait = None
         await _sessions.run_async("save", session)
-        await _retire_message(_bot_of(message), session.chat_id,
-                              session.session_message_id)
+        await _close_session_surface(_bot_of(message), session)
         session.session_message_id = None
         await _reply(message, outcome.text or
                      "Это действие относится к самому боту: так нельзя. "
-                     "Ничего не исполнено и не списано.")
+                     "Ничего не исполнено.")
         return True
     return await _apply_intake_edit(message, session, outcome)
 
@@ -4883,11 +5429,16 @@ async def _apply_intake_edit(target, session: panel.PanelSession,
             # turn; a typed pending candidate stays in the durable intent and
             # is re-read from there when the buyer answers the target card.
             session.reply_target = None
+        preview = dict(getattr(outcome, "preview", None) or {})
         if target_scope or reason == "reply_required":
             session.stage = "awaiting_edit_target"
+        elif "long_term_mode" in missing:
+            session.stage = "awaiting_description"
         elif ("duration" in missing
                 or reason.startswith("duration_")):
             session.stage = "awaiting_edit_duration"
+        elif preview.get("action_options") or "capability" in missing:
+            session.stage = "awaiting_edit_action"
         else:
             session.stage = "awaiting_edit_action"
     elif status == INTAKE_PURCHASED:
@@ -4935,27 +5486,24 @@ def _protected_user_anchor(session: panel.PanelSession,
 
 async def _discard_session_window(bot, session: panel.PanelSession,
                                   view: panel.PanelView) -> bool:
-    """End a cancelled checkout and remove its temporary interface window.
-
-    The user's messages/replies are never touched; only the shop-owned checkout
-    card is retired (identical lifecycle in test and working chats).  The
-    terminal draft row remains durable and resumable/cancelled as evidence.
-    A repeated cancel on an already detached card is a no-op.
-    """
+    """End a cancelled checkout and remove its window plus observer copies."""
+    del view
+    logical = _session_logical(session)
+    before = _sessions.active_deliveries(logical)
     message_id = session.session_message_id
-    if session.stage == "cancelled" and message_id is None:
-        return True
-    delivered = bool(await _edit_session_message(bot, session, view))
-    if message_id is not None:
+    counts = await window_delivery.revoke_logical_window(
+        _sessions, bot, logical, delete_now=True)
+    if not before and message_id is not None and int(message_id) > 0:
         if _protected_user_anchor(session, message_id):
-            # Defense in depth: never delete a user's own message.
             logger.warning("[shop-panel] refused to delete user anchor | "
                            "token=%s | message=%s", session.token, message_id)
         else:
-            await _retire_message(bot, session.chat_id, message_id)
+            await _retire_old_message(bot, session.chat_id, message_id)
     await _detach_session_window_async(
         session, message_id, clear_panel_anchor=True)
-    return delivered
+    return bool(counts.get("revoked") or counts.get("deleted")
+                or counts.get("already_gone") or counts.get("keyboard_removed")
+                or (message_id is None and not before))
 
 
 async def _cancel_checkout_session(
@@ -5343,7 +5891,6 @@ async def _handle_confirm(callback, service, user_id: int, chat_id: int,
             await _answer(callback, "Услуга временно недоступна.", alert=True)
         return
     free = panel.is_free_offer(offer)
-    no_charge = "" if free else " Звёзды не списаны."
     # SHOP-PREVIEW-TERM-01: a long-open preview may outlive its plan's absolute
     # bound. Never charge a schedule the buyer did not see; re-render it first.
     cached_plan = panel.session_task_plan(session)
@@ -5356,7 +5903,7 @@ async def _handle_confirm(callback, service, user_id: int, chat_id: int,
         await _render_session_preview(callback.bot, session, mention=False)
         await _answer(callback,
                       "Условия поручения обновились. Проверь новую карточку "
-                      f"и подтверди ещё раз.{no_charge}",
+                      "и подтверди ещё раз.",
                       alert=True)
         return
     # Editable-preconfirmation: the clicked card is only valid for the exact
@@ -5367,7 +5914,7 @@ async def _handle_confirm(callback, service, user_id: int, chat_id: int,
         await _edit_session_message(callback.bot, session, view)
         await _answer(callback,
                       "Условия изменились. Проверь новую карточку и "
-                      f"подтверди ещё раз.{no_charge}",
+                      "подтверди ещё раз.",
                       alert=True)
         return
     # SHOP-AUCTION-01: the card the user clicked may be older than live state.
@@ -5377,8 +5924,7 @@ async def _handle_confirm(callback, service, user_id: int, chat_id: int,
     if price_xtr is not None and current_price != price_xtr:
         await _edit_session_message(callback.bot, session, view)
         await _answer(callback,
-                      "Цена изменилась. Проверь новую стоимость и "
-                      f"подтверди ещё раз.{no_charge}",
+                      "Цена изменилась. Проверь новые условия.",
                       alert=True)
         return
     # SHOP-PREPAY-CLARIFY-01: compile the real plan *before* claiming the
@@ -5405,8 +5951,7 @@ async def _handle_confirm(callback, service, user_id: int, chat_id: int,
             await _ask_task_clarification(callback.bot, session, offer, exc)
             hint = "Нужно уточнить одну деталь. " + \
                 _clarification_answer_hint(session)
-            await _answer(callback, hint if free else
-                          hint[:-1] + " — звёзды не списаны.")
+            await _answer(callback, hint)
             return
         if task_plan is None:
             try:
@@ -5419,8 +5964,7 @@ async def _handle_confirm(callback, service, user_id: int, chat_id: int,
                 await _ask_task_clarification(callback.bot, session, offer, exc)
                 hint = "Нужно уточнить одну деталь. " + \
                     _clarification_answer_hint(session)
-                await _answer(callback, hint if free else
-                              hint[:-1] + " — звёзды не списаны.")
+                await _answer(callback, hint)
                 return
             except Exception as exc:  # noqa: BLE001 — honest pre-claim refusal
                 message = panel.checkout_error_text(exc, free=free)
@@ -5448,7 +5992,7 @@ async def _handle_confirm(callback, service, user_id: int, chat_id: int,
                 callback.bot, session, mention=False)
             await _answer(callback,
                           "Условия поручения обновились. Проверь новую "
-                          "карточку и подтверди ещё раз. Звёзды не списаны.",
+                          "карточку и подтверди ещё раз.",
                           alert=True)
             return
     # A release of the previous generation (failed attempt with no invoice and
@@ -5582,8 +6126,7 @@ async def _handle_confirm(callback, service, user_id: int, chat_id: int,
             await _ask_task_clarification(callback.bot, fresh, offer, exc)
             hint = "Нужно уточнить одну деталь. " + \
                 _clarification_answer_hint(fresh)
-            await _answer(callback, hint if free else
-                          hint[:-1] + " — звёзды не списаны.")
+            await _answer(callback, hint)
             return
         except StaleCheckoutMaterial:
             # The frozen quote belongs to different material (an interrupted
@@ -6112,10 +6655,16 @@ async def _handle_recover(callback, service, user_id: int, chat_id: int,
         intake = _get_intake()
         outcome = None
         if intake is not None:
+            refresher = getattr(intake, "refresh_preview", None)
             try:
-                outcome = intake.session_view(
-                    user_id=user_id, chat_id=chat_id,
-                    session_id=session.intake_session_id)
+                if callable(refresher):
+                    outcome = await refresher(
+                        user_id=user_id, chat_id=chat_id,
+                        session_id=session.intake_session_id)
+                if outcome is None:
+                    outcome = intake.session_view(
+                        user_id=user_id, chat_id=chat_id,
+                        session_id=session.intake_session_id)
             except Exception:      # noqa: BLE001 — fall back to prompt
                 outcome = None
         if outcome is not None and outcome.status == INTAKE_PREVIEW:
@@ -6203,12 +6752,15 @@ async def _handle_order_refresh(callback, service, user_id: int, chat_id: int,
         await _answer(callback, "Заказ не найден.", alert=True)
         return
     replaced = _replaced_orders(service, [order]).get(order.order_id)
-    await _edit_message(
-        callback.message,
-        panel.order_card_view(
-            order, late_refund_state=_late_refund_state(service, order),
-            replaced_at=replaced, chat_id=_order_chat_id(order, chat_id),
-            now=_now()))
+    view = panel.order_card_view(
+        order, late_refund_state=_late_refund_state(service, order),
+        replaced_at=replaced, chat_id=_order_chat_id(order, chat_id),
+        now=_now())
+    rendered = await _edit_message(callback.message, view)
+    if not rendered:
+        # A legacy/unbound old card must never be edited publicly; refresh the
+        # buyer's personal window instead.
+        await _show_main_panel(callback, chat_id, user_id, view)
     await _answer(callback)
 
 
@@ -6321,9 +6873,7 @@ def _remember_active_surface(user_id: int, chat_id: int,
 async def _handle_active(callback, service, user_id: int,
                          chat_id: int | None = None) -> None:
     if chat_id is None:
-        message = getattr(callback, "message", None)
-        chat = getattr(message, "chat", None) if message is not None else None
-        chat_id = int(chat.id) if chat is not None else int(user_id)
+        chat_id = _source_chat_id(callback) or int(user_id)
     try:
         orders = service.orders.list_by_user(int(user_id))
     except Exception:      # noqa: BLE001
@@ -6444,12 +6994,13 @@ async def _handle_close(callback) -> None:
     chat = getattr(message, "chat", None)
     user = getattr(callback, "from_user", None)
     message_id = getattr(message, "message_id", None)
-    if chat is None or user is None or message_id is None:
+    if chat is None or user is None:
         await _answer(callback, "Кнопка устарела. Открой /shop заново.",
                       alert=True)
         return
-    chat_id = int(chat.id)
+    chat_id = _source_chat_id(callback)
     user_id = int(user.id)
+    message_id = getattr(message, "message_id", None)
     thread_id = _thread_id_of(callback)
     ownership = _window_ownership(callback, chat_id, user_id)
     if ownership == "foreign":
@@ -6466,28 +7017,32 @@ async def _handle_close(callback) -> None:
     async with _OWNER_GATE.hold(chat_id, user_id, thread_id):
         window = _main_window(chat_id, user_id, thread_id)
         session = _sessions.get(chat_id, user_id)
-        is_main = (window is not None
-                   and int(window.message_id) == int(message_id))
-        is_checkout = (session is not None
-                       and session.session_message_id is not None
-                       and int(session.session_message_id) == int(message_id))
+        delivery = getattr(callback, "_shop_delivery", None)
+        is_main = bool(
+            (window is not None and int(window.message_id) == int(message_id or 0)
+             and int(message_id or 0) > 0)
+            or (delivery is not None
+                and str(delivery.logical_window).startswith("main:")))
+        is_checkout = bool(
+            (session is not None
+             and session.session_message_id is not None
+             and int(message_id or 0) > 0
+             and int(session.session_message_id) == int(message_id))
+            or (delivery is not None
+                and str(delivery.logical_window).startswith("panel:")))
         bot = _bot_of(callback)
         if is_main:
             await asyncio.to_thread(
                 _forget_main_window, chat_id, user_id, thread_id)
-            await _retire_message(bot, chat_id, message_id)
-            # Closing the UI also removes this user's temporary checkout
-            # surface; the durable draft stays resumable from /shop and no
-            # financial/operational obligation is cancelled here.
-            if (session is not None
-                    and session.session_message_id is not None
-                    and int(session.session_message_id) != int(message_id)):
-                session_id = session.session_message_id
-                await _retire_message(bot, chat_id, session_id)
-                await _detach_session_window_async(session, session_id)
+            await _close_main_surface(bot, chat_id, user_id, thread_id,
+                                      message_id)
+            if session is not None and session.session_message_id is not None \
+                    and not (delivery is not None
+                             and str(delivery.logical_window).startswith(
+                                 "panel:")):
+                await _close_session_surface(bot, session)
         elif is_checkout:
-            await _retire_message(bot, chat_id, message_id)
-            await _detach_session_window_async(session, message_id)
+            await _close_session_surface(bot, session)
         else:
             await _answer(callback, "Кнопка устарела. Открой /shop заново.",
                           alert=True)
@@ -6630,6 +7185,12 @@ def thread_scope_of(source) -> int | None:
     """
     if source is None:
         return None
+    override = getattr(source, "_shop_source_thread_id", _MISSING_ATTR)
+    if override is not _MISSING_ATTR:
+        try:
+            return int(override) if override is not None else None
+        except (TypeError, ValueError):
+            return None
     if getattr(source, "_thread_scope_normalized", False):
         value = getattr(source, "message_thread_id", None)
         try:
@@ -6741,15 +7302,28 @@ def _window_ownership(callback, chat_id: int, user_id: int) -> str:
     thread_id = _thread_id_of(callback)
     message = getattr(callback, "message", None)
     message_id = getattr(message, "message_id", None)
+    delivery = getattr(callback, "_shop_delivery", None)
+    if delivery is not None:
+        if delivery.recipient_role != "buyer":
+            return "foreign"
+        if int(delivery.owner_user_id) == int(user_id) \
+                and int(delivery.source_chat_id) == int(chat_id):
+            if str(delivery.logical_window).startswith("main:"):
+                return "own"
+            if str(delivery.logical_window).startswith("panel:"):
+                return "own"
     window = _main_window(chat_id, user_id, thread_id)
     if window is not None and message_id is not None \
-            and int(window.message_id) == int(message_id):
+            and int(message_id) > 0 \
+            and int(window.message_id) == int(message_id) > 0:
         return "own"
-    if _session_owns_message(chat_id, user_id, message_id):
+    if message_id is not None and int(message_id) > 0 \
+            and _session_owns_message(chat_id, user_id, message_id):
         return "own"
-    owner = _window_owner(chat_id, thread_id, message_id)
-    if owner is not None and int(owner) != int(user_id):
-        return "foreign"
+    if message_id is not None and int(message_id) > 0:
+        owner = _window_owner(chat_id, thread_id, message_id)
+        if owner is not None and int(owner) != int(user_id):
+            return "foreign"
     return "legacy"
 
 
@@ -6762,13 +7336,21 @@ class _CallbackSource:
     """Message-like send source for a callback-driven fresh window."""
 
     def __init__(self, callback):
+        self._original = callback
         self.bot = _bot_of(callback)
         self.from_user = getattr(callback, "from_user", None)
         message = getattr(callback, "message", None)
         self.chat = getattr(message, "chat", None)
         self.message_thread_id = _thread_id_of(callback)
         self._thread_scope_normalized = True
-        self._chat_id = getattr(self.chat, "id", None)
+        self._shop_source_chat_id = getattr(
+            callback, "_shop_source_chat_id", None)
+        self._shop_source_thread_id = getattr(
+            callback, "_shop_source_thread_id", None)
+        if self._shop_source_chat_id is not None:
+            self._chat_id = int(self._shop_source_chat_id)
+        else:
+            self._chat_id = getattr(self.chat, "id", None)
 
     async def answer(self, text: str, **kwargs):
         return await self.bot.send_message(chat_id=int(self._chat_id),
@@ -6845,7 +7427,7 @@ async def _disable_keyboard(bot, chat_id: int,
                             message_id: int | None
                             ) -> tuple[str, float | None]:
     """Remove an inline keyboard and classify the outcome."""
-    if bot is None or message_id is None:
+    if bot is None or message_id is None or int(message_id) <= 0:
         return _RETIRE_PERMANENT, None
     deactivator = getattr(bot, "edit_message_reply_markup", None)
     if not callable(deactivator):
@@ -6866,7 +7448,7 @@ async def _delete_message_outcome(bot, chat_id: int,
                                   message_id: int | None
                                   ) -> tuple[str, float | None]:
     """Delete a shop window and classify the outcome."""
-    if bot is None or message_id is None:
+    if bot is None or message_id is None or int(message_id) <= 0:
         return _RETIRE_PERMANENT, None
     try:
         await bot.delete_message(chat_id=int(chat_id),
@@ -6890,7 +7472,7 @@ async def _retire_message_outcome(bot, chat_id: int, message_id: int | None, *,
     (``message is not modified``) counts as success, so a crash between the
     Telegram call and the durable id cleanup is safely repeatable.
     """
-    if message_id is None:
+    if message_id is None or int(message_id) <= 0:
         return _RETIRE_PERMANENT, None
     keyboard_gone = False
     if deactivate_first and bot is not None:
@@ -6936,7 +7518,7 @@ async def _retire_message(bot, chat_id: int, message_id: int | None, *,
     when the message was deleted or its interactive keyboard was successfully
     removed; False only means Telegram rejected both actions.
     """
-    if message_id is None:
+    if message_id is None or int(message_id) <= 0:
         return False
     deactivated = False
     if deactivate_first and bot is not None:
@@ -6959,139 +7541,167 @@ async def _retire_message(bot, chat_id: int, message_id: int | None, *,
     return deactivated or await _deactivate_message(bot, chat_id, message_id)
 
 
-async def _send_message_view(source, bot, chat_id: int,
-                             view: panel.PanelView) -> int | None:
-    """Send one formatted view; registration is the caller's concern."""
-    kwargs: dict[str, Any] = {"parse_mode": "HTML"}
-    keyboard = _keyboard(view)
-    if keyboard is not None:
-        kwargs["reply_markup"] = keyboard
+def _registry_message_id(delivery) -> int:
+    """Registry holds only a real ordinary message id, never an ephemeral id."""
+    if delivery is None:
+        return 0
+    if delivery.transport == "private":
+        return int(delivery.telegram_message_id or 0)
+    return 0
+
+
+async def _sync_main_observers(event, bot, *, chat_id: int, user_id: int,
+                               thread_id: int | None, view: panel.PanelView,
+                               delivery=None, deadline: datetime | None = None,
+                               observer_override: str | None = None) -> None:
+    if chat_id >= 0 or bot is None:
+        return
+    initiator = _display_name_of(event)
+    if not initiator:
+        initiator = f"Участник {user_id}"
+    await window_delivery.sync_observers(
+        _sessions, bot, logical_window=_main_logical(chat_id, user_id, thread_id),
+        generation=int(getattr(delivery, "generation", 1) or 1),
+        state_version=int(getattr(delivery, "state_version", 1) or 1),
+        source_chat_id=int(chat_id), source_thread_id=thread_id,
+        owner_user_id=int(user_id), owner_view=view,
+        initiator_name=initiator, observer_override=observer_override,
+        deadline=deadline, event=event, allow_new=True)
+
+
+async def _deliver_main_view(source, bot, chat_id: int, user_id: int,
+                             view: panel.PanelView, *,
+                             event=None, deadline: datetime | None = None,
+                             observer_override: str | None = None,
+                             allow_new_observers: bool = True
+                             ) -> tuple[int | None, object | None, object | None]:
+    """Create/edit the buyer's private main window; return (id, prev, delivery)."""
     thread_id = _thread_id_of(source)
-    # aiogram's Message.answer automatically fills message_thread_id from the
-    # source message; passing it again raises "multiple values for keyword".
-    # Non-Message sources (_CallbackSource/_SimpleSource/test doubles) do not
-    # auto-fill it and need the explicit topic scope.
-    if thread_id is not None and not isinstance(source, types.Message):
-        kwargs["message_thread_id"] = thread_id
-    sent = None
-    answer = getattr(source, "answer", None)
-    try:
-        if callable(answer):
-            sent = await answer(view.text, **kwargs)
-        elif bot is not None:
-            if thread_id is not None \
-                    and "message_thread_id" not in kwargs:
-                kwargs["message_thread_id"] = thread_id
-            sent = await bot.send_message(chat_id=int(chat_id), text=view.text,
-                                          **kwargs)
-    except Exception:      # noqa: BLE001
-        logger.warning("[shop-panel] panel send failed", exc_info=True)
-        return None
-    message_id = getattr(sent, "message_id", None)
-    _note_chat_message(chat_id, thread_id, message_id)
-    return message_id
+    logical = _main_logical(chat_id, user_id, thread_id)
+    deadline = deadline or (_store_now() + resolve_panel_window_ttl(chat_id))
+    event = event if event is not None else _source_event(source)
+    active = _sessions.active_deliveries(
+        logical, purpose="owner_interactive", recipient_role="buyer")
+    owner_row = next((row for row in active
+                      if int(row.recipient_user_id) == int(user_id)
+                      and row.transport in ("ephemeral", "private")), None)
+    delivery = None
+    if owner_row is not None:
+        outcome = await window_delivery.edit_delivery(
+            _sessions, bot, owner_row, text=view.text,
+            reply_markup=_keyboard(view), parse_mode="HTML",
+            state_version=int(owner_row.state_version or 1) + 1,
+            deadline=deadline)
+        if outcome.ok:
+            delivery = outcome.delivery or owner_row
+        else:
+            # The old binding is gone/revoked: deliver a replacement and let
+            # the delivery layer keep the same recipient/privacy.
+            owner_row = None
+    if delivery is None:
+        force_private = bool(
+            _force_private_event(event)
+            or (owner_row is not None and owner_row.transport == "private")
+            or (event is not None
+                and int(getattr(getattr(
+                    getattr(event, "message", None) if getattr(event, "data", None)
+                    is not None else event, "chat", None), "id", 0) or 0) > 0
+                and int(chat_id) < 0))
+        outcome = await window_delivery.deliver_owner(
+            _sessions, bot, logical_window=logical,
+            generation=1, state_version=1, source_chat_id=int(chat_id),
+            source_thread_id=thread_id, owner_user_id=int(user_id),
+            text=view.text, reply_markup=_keyboard(view), parse_mode="HTML",
+            event=event, deadline=deadline, purpose="owner_interactive",
+            force_private=force_private, create_link_on_failure=True)
+        if not outcome.ok:
+            logger.info("[shop-panel] main window delivery failed | reason=%s",
+                        outcome.reason)
+            return None, None, None
+        delivery = outcome.delivery
+        # New/resumed window may be a fresh delivery binding.
+    new_id = _registry_message_id(delivery)
+    if new_id:
+        _note_chat_message(chat_id, thread_id, new_id)
+    previous = await asyncio.to_thread(
+        _register_main_window, chat_id, user_id, new_id, thread_id)
+    await asyncio.to_thread(_touch_main_window, chat_id, user_id, new_id,
+                            thread_id)
+    await _sync_main_observers(
+        event, bot, chat_id=chat_id, user_id=user_id, thread_id=thread_id,
+        view=view, delivery=delivery, deadline=deadline,
+        observer_override=observer_override)
+    _schedule_window_wake(deadline)
+    return new_id, previous, delivery
 
 
 async def _send_main_panel(source, bot, chat_id: int, user_id: int,
-                           view: panel.PanelView
+                           view: panel.PanelView, *,
+                           observer_override: str | None = None
                            ) -> tuple[int | None, int | None]:
-    """Send and register the main window; retire the displaced one.
-
-    The previous registration returned by ``register_window`` is the only
-    message this call may remove: a concurrent/late losing window is deleted
-    here, and the old window is removed only after the new send is confirmed.
-    """
+    """Send and register the personal main window; retire a displaced one."""
     thread_id = _thread_id_of(source)
     async with _OWNER_GATE.hold(chat_id, user_id, thread_id):
-        message_id = await _send_message_view(source, bot, chat_id, view)
-        previous = await asyncio.to_thread(
-            _register_main_window, chat_id, user_id, message_id, thread_id)
+        message_id, previous, _delivery = await _deliver_main_view(
+            source, bot, chat_id, user_id, view,
+            observer_override=observer_override)
+        if message_id is None:
+            return None, None
         previous_id = (getattr(previous, "message_id", None)
                        if previous is not None else None)
-        if (message_id is not None and previous_id is not None
+        if (previous_id is not None and int(previous_id) > 0
                 and int(previous_id) != int(message_id)):
-            await _retire_message(bot, chat_id, previous_id)
+            await _retire_old_message(bot, chat_id, previous_id)
         return message_id, previous_id
 
 
 async def _render_main_window(source, bot, chat_id: int, user_id: int,
                               message_id: int | None,
                               view: panel.PanelView, *,
-                              retire_on_failure: bool = True) -> int | None:
-    """Edit the window in place only while it is still the chat bottom.
-
-    Telegram edits never change a message's position.  If newer messages exist
-    after the window (or it can no longer be edited), a replacement is sent at
-    the bottom, registered, and the previous interface message is deleted only
-    after the new send was confirmed.
-    """
+                              retire_on_failure: bool = True,
+                              observer_override: str | None = None
+                              ) -> int | None:
+    """Edit the personal window in place; replace only its own binding."""
     thread_id = _thread_id_of(source)
     async with _OWNER_GATE.hold(chat_id, user_id, thread_id):
-        if message_id is not None and bot is not None \
-                and _window_at_bottom(chat_id, user_id, thread_id, message_id):
-            kwargs: dict[str, Any] = {
-                "chat_id": int(chat_id), "message_id": int(message_id),
-                "text": view.text, "parse_mode": "HTML",
-            }
-            kwargs["reply_markup"] = _keyboard(view)
-            try:
-                await bot.edit_message_text(**kwargs)
-                await asyncio.to_thread(
-                    _touch_main_window, chat_id, user_id, message_id,
-                    thread_id)
-                return int(message_id)
-            except Exception as exc:      # noqa: BLE001
-                if "message is not modified" in str(exc).lower():
-                    await asyncio.to_thread(
-                        _touch_main_window, chat_id, user_id, message_id,
-                        thread_id)
-                    return int(message_id)
-                logger.info("[shop-panel] window edit failed; replacing | "
-                            "message=%s", message_id, exc_info=True)
-                # Fall through: deliver the replacement first, then remove the
-                # old interface message (never the other way around).
-        new_id, previous_id = await _send_main_panel(
-            source, bot, chat_id, user_id, view)
-        if new_id is None:
-            # No confirmed replacement: the old window (if any) stays usable.
+        new_id, previous, delivery = await _deliver_main_view(
+            source, bot, chat_id, user_id, view,
+            observer_override=observer_override)
+        if new_id is None and delivery is None:
             return None
-        if (retire_on_failure and message_id is not None
-                and int(message_id) != int(new_id)
-                and (previous_id is None
-                     or int(previous_id) != int(message_id))):
-            await _retire_message(bot, chat_id, message_id)
-        return new_id
+        # A legacy public old window registered before the private delivery
+        # migration is closed after the new private window is delivered; it
+        # never receives personal content again.
+        previous_id = (getattr(previous, "message_id", None)
+                       if previous is not None else None)
+        if (retire_on_failure and previous_id is not None
+                and int(previous_id) > 0
+                and int(previous_id) != int(new_id or 0)):
+            await _retire_old_message(bot, chat_id, previous_id)
+        return new_id if new_id is not None else 0
 
 
 async def _show_main_panel(callback, chat_id: int, user_id: int,
-                           view: panel.PanelView) -> bool:
-    """Render a main-panel callback target, floating it to the chat bottom."""
+                           view: panel.PanelView, *,
+                           observer_override: str | None = None) -> bool:
+    """Render a personal main-panel callback target in the buyer window."""
     message = getattr(callback, "message", None)
     if message is None:
         return False
     thread_id = _thread_id_of(callback)
     message_id = getattr(message, "message_id", None)
     async with _OWNER_GATE.hold(chat_id, user_id, thread_id):
-        new_id: int | None = None
-        if message_id is not None \
-                and _window_at_bottom(chat_id, user_id, thread_id, message_id):
-            new_id = await _edit_message(message, view, allow_resend=False)
-            if new_id is not None:
-                await asyncio.to_thread(
-                    _register_main_window, chat_id, user_id, new_id, thread_id)
-                await asyncio.to_thread(
-                    _touch_main_window, chat_id, user_id, new_id, thread_id)
-        if new_id is None:
-            # Messages appeared after the card (or it could not be edited):
-            # send the same view at the true bottom and drop the old interface.
-            new_id, previous_id = await _send_main_panel(
-                message, _bot_of(callback), chat_id, user_id, view)
-            if new_id is None:
-                return False
-            if (message_id is not None and int(message_id) != int(new_id)
-                    and (previous_id is None
-                         or int(previous_id) != int(message_id))):
-                await _retire_message(_bot_of(callback), chat_id, message_id)
+        _new_id, previous, delivery = await _deliver_main_view(
+            callback, _bot_of(callback), chat_id, user_id, view,
+            event=callback, observer_override=observer_override)
+        if delivery is None:
+            return False
+        previous_id = (getattr(previous, "message_id", None)
+                       if previous is not None else None)
+        if (previous_id is not None and int(previous_id) > 0
+                and int(previous_id) != int(_registry_message_id(delivery))):
+            await _retire_old_message(_bot_of(callback), chat_id, previous_id)
+        new_id = _registry_message_id(delivery)
         await _release_checkout_surface(chat_id, user_id, new_id, message_id)
         return True
 
@@ -7099,30 +7709,64 @@ async def _show_main_panel(callback, chat_id: int, user_id: int,
 async def _release_checkout_surface(chat_id: int, user_id: int,
                                     new_id: int | None,
                                     old_id: int | None) -> None:
-    """Detach a checkout pointer once its message became the main surface.
-
-    The draft row is untouched (still resumable from /shop); this only stops
-    the idle-window sweep from treating the now-main message as disposable
-    checkout UI.
-    """
+    """Detach a checkout pointer once its message became the main surface."""
     session = await _sessions_call("get", chat_id, user_id)
     if session is None or session.session_message_id is None:
         return
     sid = session.session_message_id
-    if (new_id is not None and int(sid) == int(new_id)) or (
-            old_id is not None and int(sid) == int(old_id)):
+    if sid is not None and int(sid) > 0 and (
+            (new_id is not None and int(new_id) > 0
+             and int(sid) == int(new_id))
+            or (old_id is not None and int(old_id) > 0
+                and int(sid) == int(old_id))):
         await _detach_session_window_async(session, sid)
 
 
 async def _edit_message(message, view: panel.PanelView, *,
                         allow_resend: bool = True) -> int | None:
-    """Edit a message in place; replace it only when Telegram cannot edit.
-
-    Returns the message id that now carries the view (the same id on a normal
-    edit, a new id when the old message had to be deleted and re-sent), or
-    None when no live message could carry it.
-    """
+    """Edit a bound personal window; never append personal text to old group UI."""
     if message is None:
+        return None
+    delivery = getattr(message, "_shop_delivery", None)
+    if delivery is None:
+        try:
+            delivery = await window_delivery.lookup_event_delivery(
+                _sessions, message)
+        except Exception:      # noqa: BLE001
+            delivery = None
+    if delivery is not None:
+        if delivery.recipient_role != "buyer":
+            return None
+        bot = _bot_of(message) or None
+        if bot is None:
+            try:
+                bot = _bot_of(message.reply_to_message)
+            except Exception:      # noqa: BLE001
+                bot = None
+        if bot is None:
+            return None
+        outcome = await window_delivery.edit_delivery(
+            _sessions, bot, delivery, text=view.text,
+            reply_markup=_keyboard(view), parse_mode="HTML",
+            state_version=int(getattr(delivery, "state_version", 1) or 1) + 1)
+        if not outcome.ok:
+            return None
+        await window_delivery.sync_observers(
+            _sessions, bot, logical_window=delivery.logical_window,
+            generation=int(delivery.generation or 1),
+            state_version=int((outcome.delivery or delivery).state_version or 1),
+            source_chat_id=int(delivery.source_chat_id),
+            source_thread_id=delivery.source_thread_id,
+            owner_user_id=int(delivery.owner_user_id),
+            owner_view=view,
+            initiator_name="Участник",
+            heading="", event=None, allow_new=False)
+        _schedule_window_wake((outcome.delivery or delivery).expires_at)
+        return (_registry_message_id(outcome.delivery or delivery) or True)
+    # Legacy unbound message: never edit a public group card with personal UI.
+    chat = getattr(message, "chat", None)
+    chat_id = int(getattr(chat, "id", 0) or 0)
+    if chat_id < 0:
         return None
     message_id = getattr(message, "message_id", None)
     try:
@@ -7135,17 +7779,12 @@ async def _edit_message(message, view: panel.PanelView, *,
         logger.warning("[shop-panel] panel edit failed", exc_info=True)
     if not allow_resend:
         return None
-    await _retire_message(_bot_of(message) or getattr(message, "bot", None),
-                          int(getattr(getattr(message, "chat", None),
-                                      "id", 0) or 0),
-                          message_id, message=message)
     try:
-        return await _send_message_view(
-            message, _bot_of(message) or getattr(message, "bot", None),
-            int(getattr(getattr(message, "chat", None), "id", 0) or 0),
-            view)
+        sent = await (_bot_of(message) or getattr(message, "bot", None)).send_message(
+            chat_id=chat_id, text=view.text, parse_mode="HTML",
+            reply_markup=_keyboard(view))
+        return getattr(sent, "message_id", None)
     except Exception:      # noqa: BLE001
-        logger.warning("[shop-panel] panel resend failed", exc_info=True)
         return None
 
 
@@ -7217,6 +7856,68 @@ async def _character_name(target) -> str | None:
     return None
 
 
+async def _sync_session_observers(target, session, view: panel.PanelView,
+                                   *, deadline: datetime | None = None,
+                                   event=None,
+                                   observer_override: str | None = None
+                                   ) -> None:
+    if int(getattr(session, "chat_id", 0) or 0) >= 0:
+        return
+    bot = _bot_of(target)
+    if bot is None:
+        return
+    initiator = _display_name_of(event or target)
+    if not initiator:
+        initiator = f"Участник {session.user_id}"
+    await window_delivery.sync_observers(
+        _sessions, bot, logical_window=_session_logical(session),
+        generation=1, state_version=int(getattr(session, "revision", 1) or 1),
+        source_chat_id=int(session.chat_id),
+        source_thread_id=getattr(session, "thread_id", None),
+        owner_user_id=int(session.user_id), owner_view=view,
+        initiator_name=initiator, observer_override=observer_override,
+        deadline=deadline or _session_deadline(session),
+        event=event if _source_event(event or target) is not None
+        else _source_event(target), allow_new=True)
+
+
+def _session_delivery_marker(delivery) -> int:
+    """Non-null legacy presence marker; ephemeral id is not stored here."""
+    if delivery is None:
+        return 0
+    if delivery.transport == "private":
+        return int(delivery.telegram_message_id or 0)
+    return 0
+
+
+def _owner_delivery_for(logical_window: str):
+    rows = _sessions.active_deliveries(
+        logical_window, purpose="owner_interactive", recipient_role="buyer")
+    for row in reversed(rows):
+        if row.transport in ("ephemeral", "private"):
+            return row
+    return None
+
+
+def _draft_has_visible_window(session) -> bool:
+    """True while this draft owns a live personal window.
+
+    A private/ephemeral delivery is the transport authority; the legacy
+    public ``session_message_id`` is only a fallback for pre-delivery drafts.
+    The ephemeral marker is ``0`` (never a real Telegram id), so checking the
+    marker alone would hide the resume path after idle cleanup.
+    """
+    if session is None or getattr(session, "window_lost", False):
+        return False
+    if _owner_delivery_for(_session_logical(session)) is not None:
+        return True
+    legacy = getattr(session, "session_message_id", None)
+    try:
+        return legacy is not None and int(legacy) > 0
+    except (TypeError, ValueError):
+        return False
+
+
 async def _send_session_message(callback, session: panel.PanelSession,
                                 view: panel.PanelView, *,
                                 mention: bool) -> SendOutcome:
@@ -7249,38 +7950,38 @@ async def _send_session_message_locked(callback, session: panel.PanelSession,
     session.superseded = bool(fresh.superseded)
     text = (_mention(getattr(callback, "from_user", None)) + view.text
             if mention else view.text)
-    kwargs: dict[str, Any] = {
-        "chat_id": session.chat_id, "text": text, "parse_mode": "HTML",
-    }
-    keyboard = _keyboard(view)
-    if keyboard is not None:
-        kwargs["reply_markup"] = keyboard
-    thread_id = _thread_id_of(callback)
-    if thread_id is not None:
-        kwargs["message_thread_id"] = thread_id
-    if session.panel_message_id:
-        kwargs["reply_to_message_id"] = session.panel_message_id
-    try:
-        sent = await bot.send_message(**kwargs)
-    except Exception:      # noqa: BLE001 — reply мог устареть
-        kwargs.pop("reply_to_message_id", None)
-        try:
-            sent = await bot.send_message(**kwargs)
-        except Exception:      # noqa: BLE001
-            logger.warning("[shop-panel] checkout message failed",
-                           exc_info=True)
-            return SendOutcome(False, "transport_error")
-    sent_id = getattr(sent, "message_id", None)
-    _note_chat_message(session.chat_id, thread_id, sent_id)
+    thread_id = (session.thread_id if session.thread_id is not None
+                 else _thread_id_of(callback))
+    deadline = _session_deadline(session)
+    event = _source_event(callback)
+    logical = _session_logical(session)
+    force_private = bool(
+        _force_private_event(event)
+        or (event is not None
+            and _source_chat_id(event) == int(session.chat_id)
+            and int(getattr(getattr(event, "chat", None), "id", 0) or 0) > 0
+            and int(session.chat_id) < 0))
+    outcome = await window_delivery.deliver_owner(
+        _sessions, bot, logical_window=logical, generation=1,
+        state_version=int(session.revision or 1),
+        source_chat_id=int(session.chat_id), source_thread_id=thread_id,
+        owner_user_id=int(session.user_id), text=text,
+        reply_markup=_keyboard(view), parse_mode="HTML", event=event,
+        deadline=deadline, purpose="owner_interactive",
+        force_private=force_private, create_link_on_failure=True,
+        session_token=session.token)
+    if not outcome.ok:
+        logger.info("[shop-panel] checkout message failed | reason=%s",
+                    outcome.reason)
+        return SendOutcome(False, "transport_error")
+    delivery = outcome.delivery
+    sent_id = _session_delivery_marker(delivery)
+    _note_chat_message(session.chat_id, thread_id, sent_id or None)
     session.session_message_id = sent_id
     session.window_lost = False
-    # A new window never inherits an old sweep backoff (e.g. after resume).
     session.sweep_not_before = None
     session.sweep_lease_until = None
     if await _sessions.run_async("save", session) is None:
-        # Another start/save won the CAS while the message was in flight.
-        # Never leave a second interactive checkout behind.  Distinguish a
-        # real supersede from a legitimate concurrent save of this same draft.
         current = await _sessions_call("by_token_any", session.token)
         active_after = await _sessions_call(
             "get", session.chat_id, session.user_id)
@@ -7289,12 +7990,20 @@ async def _send_session_message_locked(callback, session: panel.PanelSession,
             or (current is not None and current.superseded)
             or (active_after is not None
                 and active_after.token != session.token))
-        await _retire_message(bot, session.chat_id, sent_id)
+        if delivery is not None:
+            await window_delivery.retire_delivery(
+                _sessions, bot, delivery, delete_now=True)
         session.session_message_id = None
         reason = "superseded" if superseded else "revision_conflict"
         logger.info("[shop-panel] late session send retired | token=%s | "
                     "reason=%s", session.token, reason)
         return SendOutcome(False, reason)
+    await _sync_session_observers(
+        callback, session, view, deadline=deadline, event=event,
+        observer_override=("Оформление завершено."
+                           if session.stage in _TERMINAL_DRAFT_STAGES
+                           else None))
+    _schedule_window_wake(deadline)
     return SendOutcome(True, "sent")
 
 
@@ -7318,16 +8027,11 @@ async def _edit_session_message(target, session: panel.PanelSession,
     thread_id = (session.thread_id if session.thread_id is not None
                  else _thread_id_of(target))
     async with _OWNER_GATE.hold(session.chat_id, session.user_id, thread_id):
-        # A late render for a superseded draft must never recreate or overwrite
-        # the newer checkout window.  Terminal states still render their final
-        # view once (done/cancelled).
         fresh = await _sessions_call("by_token_any", session.token)
         if fresh is None:
             return False
         active = await _sessions_call("get", session.chat_id, session.user_id)
         if active is not None and active.token != session.token:
-            # Another draft owns the current window: a late result for this old
-            # draft may be recorded durably but must not render over it.
             logger.info("[shop-panel] superseded session render ignored | "
                         "token=%s", session.token)
             return False
@@ -7339,76 +8043,92 @@ async def _edit_session_message(target, session: panel.PanelSession,
             session.session_message_id = fresh.session_message_id
         if fresh.stage in _TERMINAL_DRAFT_STAGES:
             session.stage = fresh.stage
-        if session.session_message_id is None:
-            fake = _SimpleSource(bot, session.chat_id, thread_id)
-            return bool(await _send_session_message(
-                fake, session, view, mention=False))
-        old_id = session.session_message_id
+        logical = _session_logical(session)
+        delivery = _owner_delivery_for(logical)
+        had_delivery = delivery is not None
         terminal = (fresh.stage in _TERMINAL_DRAFT_STAGES
                     or session.stage in _TERMINAL_DRAFT_STAGES)
-        # Terminal result/confirmation cards never float: they are standalone
-        # outcomes, not an interactive control surface.  A live checkout does
-        # float down when newer messages already follow it.
-        if terminal or _window_at_bottom(session.chat_id, session.user_id,
-                                         thread_id, old_id):
-            kwargs: dict[str, Any] = {
-                "chat_id": session.chat_id, "message_id": old_id,
-                "text": view.text, "parse_mode": "HTML",
-            }
-            kwargs["reply_markup"] = _keyboard(view)
-            try:
-                await bot.edit_message_text(**kwargs)
-                current = await _sessions_call(
-                    "by_token_any", session.token)
+        event = _source_event(target)
+        deadline = _session_deadline(session)
+        if delivery is not None:
+            outcome = await window_delivery.edit_delivery(
+                _sessions, bot, delivery, text=view.text,
+                reply_markup=_keyboard(view), parse_mode="HTML",
+                state_version=int(fresh.revision or 1), deadline=deadline)
+            if outcome.ok:
+                current = await _sessions_call("by_token_any", session.token)
                 active_after = await _sessions_call(
                     "get", session.chat_id, session.user_id)
                 stage_after = (current.stage if current is not None
                                else session.stage)
-                # Terminal cards (done/purchase/refund confirmation) are never
-                # retired by this guard, even if a new checkout started during
-                # the edit: §6 requires keeping them.  Only a stale
-                # non-terminal checkout window is removed.
                 if stage_after not in _TERMINAL_DRAFT_STAGES and (
                         (current is not None and current.superseded)
                         or (active_after is not None
                             and active_after.token != session.token)):
-                    await _retire_message(bot, session.chat_id, old_id)
+                    await _revoke_session_deliveries(bot, session)
                     return False
+                if stage_after == "done":
+                    # Paid/result confirmations are durable evidence; keep
+                    # text and let the done-window pass only strip keyboard.
+                    try:
+                        await asyncio.to_thread(
+                            _sessions.update_delivery, delivery.id,
+                            expires_at=None, delete_due_at=None)
+                    except Exception:      # noqa: BLE001
+                        pass
+                await _sync_session_observers(
+                    target, session, view,
+                    deadline=(None if stage_after == "done" else deadline),
+                    event=event,
+                    observer_override=("Оформление завершено."
+                                       if stage_after in _TERMINAL_DRAFT_STAGES
+                                       else None))
+                _schedule_window_wake(deadline)
                 return True
-            except Exception as exc:      # noqa: BLE001
-                if "message is not modified" in str(exc).lower():
-                    return True
-                logger.warning("[shop-panel] checkout edit failed", exc_info=True)
-                if session.superseded:
-                    return False
-                if terminal:
-                    # §6: never delete a payment/result confirmation.  Keep the
-                    # old card, at most remove its buttons, tell the user.
-                    await _deactivate_message(bot, session.chat_id, old_id)
-                    await _notify_resume(target)
-                    return False
-                # Non-terminal: fall through to deliver a replacement below.
-
-        # Deliver the replacement first; only then remove the previous
-        # interface message.  A failed send leaves the old window usable and
-        # the durable id intact.
-        fake = _SimpleSource(bot, session.chat_id, thread_id)
-        outcome = await _send_session_message(
-            fake, session, view, mention=False)
+            if session.superseded:
+                return False
+            if terminal:
+                await window_delivery.disable_delivery_keyboard(
+                    _sessions, bot, delivery)
+                await _notify_resume(target)
+                return False
+            # Non-terminal: replace this delivery binding.
+            await window_delivery.retire_delivery(
+                _sessions, bot, delivery, delete_now=True)
+        else:
+            # A legacy public group window is closed by its registered id and
+            # never receives personal content again.
+            old_legacy = session.session_message_id
+            if old_legacy is not None and int(old_legacy) > 0:
+                if int(session.chat_id) < 0:
+                    await _retire_old_message(bot, session.chat_id,
+                                              old_legacy)
+                session.session_message_id = None
+        source = target if _source_event(target) is not None else \
+            _SimpleSource(bot, session.chat_id, thread_id)
+        outcome = await _send_session_message(source, session, view,
+                                              mention=False)
         if outcome.ok:
-            new_id = session.session_message_id
-            if new_id is not None and int(new_id) != int(old_id):
-                await _retire_message(bot, session.chat_id, old_id)
+            if session.stage == "done":
+                for row in _sessions.active_deliveries(_session_logical(session)):
+                    try:
+                        await asyncio.to_thread(
+                            _sessions.update_delivery, row.id,
+                            expires_at=None, delete_due_at=None)
+                    except Exception:      # noqa: BLE001
+                        pass
+            _schedule_window_wake(deadline)
             return True
         if outcome.reason == "superseded":
-            await _deactivate_message(bot, session.chat_id, old_id)
+            if not had_delivery and int(session.session_message_id or 0) > 0:
+                await _deactivate_message(
+                    bot, session.chat_id, session.session_message_id)
             return False
-
-        # transport_error / revision_conflict: keep the old message, remove
-        # its keyboard, and detach the durable id with revision+1 so /shop
-        # offers the saved draft again.
-        await _deactivate_message(bot, session.chat_id, old_id)
-        await _detach_session_window_async(session, old_id)
+        if not had_delivery and int(session.session_message_id or 0) > 0:
+            await _deactivate_message(
+                bot, session.chat_id, session.session_message_id)
+        await _detach_session_window_async(
+            session, session.session_message_id)
         session.session_message_id = None
         session.window_lost = True
         await _notify_resume(target)
@@ -7537,22 +8257,90 @@ async def _render_session_preview(target, session: panel.PanelSession, *,
 
 
 async def _send_private(callback, view: panel.PanelView):
-    """Отправить персональную поверхность; вернуть message или None."""
+    """Отправить персональную поверхность только в личный чат."""
     bot = _bot_of(callback)
     user = getattr(callback, "from_user", None)
     if bot is None or user is None:
         return None
-    kwargs: dict[str, Any] = {
-        "chat_id": int(user.id), "text": view.text, "parse_mode": "HTML",
-    }
-    keyboard = _keyboard(view)
-    if keyboard is not None:
-        kwargs["reply_markup"] = keyboard
-    try:
-        return await bot.send_message(**kwargs)
-    except Exception:      # noqa: BLE001 — ЛС не открыта/бот заблокирован
+    deadline = _store_now() + resolve_panel_window_ttl(int(user.id))
+    outcome = await window_delivery.deliver_owner(
+        _sessions, bot, logical_window=f"private:{int(user.id)}",
+        generation=1, state_version=1, source_chat_id=int(user.id),
+        source_thread_id=None, owner_user_id=int(user.id), text=view.text,
+        reply_markup=_keyboard(view), parse_mode="HTML", event=callback,
+        deadline=deadline, purpose="owner_interactive", force_private=True,
+        create_link_on_failure=False)
+    if not outcome.ok or outcome.delivery is None:
         logger.info("[shop-panel] private surface unavailable")
         return None
+    return SimpleNamespace(message_id=outcome.delivery.telegram_message_id or 0)
+
+
+async def send_personal_message(target, text: str, *,
+                                 reply_markup=None,
+                                 logical_suffix: str = ""):
+    """Send one personal shop message/keyboard via the shared private delivery."""
+    delivery_bind = await _bind_event_delivery(target)
+    bot = _bot_of(target)
+    user = getattr(target, "from_user", None)
+    if bot is None or user is None:
+        return None
+    chat_id = _source_chat_id(target) or int(user.id)
+    event = _source_event(target)
+    deadline = _store_now() + resolve_panel_window_ttl(
+        int(chat_id) if int(chat_id) < 0 else int(user.id))
+    suffix = str(logical_suffix or id(target))
+    logical = f"legacy:{int(chat_id)}:{int(user.id)}:{suffix}"
+    outcome = await window_delivery.deliver_owner(
+        _sessions, bot, logical_window=logical, generation=1,
+        state_version=1, source_chat_id=int(chat_id), source_thread_id=(
+            delivery_bind.source_thread_id if delivery_bind is not None
+            else _thread_id_of(target)),
+        owner_user_id=int(user.id), text=str(text),
+        reply_markup=reply_markup, parse_mode="HTML", event=event,
+        deadline=deadline, purpose="owner_interactive",
+        create_link_on_failure=True)
+    if not outcome.ok or outcome.delivery is None:
+        return None
+    _schedule_window_wake(deadline)
+    return SimpleNamespace(
+        message_id=int(outcome.delivery.telegram_message_id or 0),
+        ephemeral_message_id=int(outcome.delivery.ephemeral_message_id or 0))
+
+
+async def clear_personal_buttons(target) -> None:
+    delivery = getattr(target, "_shop_delivery", None)
+    if delivery is None:
+        delivery = await _bind_event_delivery(target)
+    bot = _bot_of(target)
+    if delivery is not None:
+        if bot is None or delivery.recipient_role != "buyer":
+            return
+        await window_delivery.disable_delivery_keyboard(
+            _sessions, bot, delivery)
+        return
+    # Legacy unbound public card: only strip its stale keyboard, never edit
+    # it with personal content.  This is a neutral cleanup, not a delivery.
+    holder = getattr(target, "message", None) or target
+    marker = getattr(holder, "edit_reply_markup", None)
+    if callable(marker):
+        try:
+            await marker(reply_markup=None)
+        except Exception:      # noqa: BLE001 — message may be gone
+            pass
+        return
+    if bot is None:
+        return
+    message_id = getattr(holder, "message_id", None)
+    chat = getattr(holder, "chat", None)
+    chat_id = int(getattr(chat, "id", 0) or 0)
+    if not chat_id or not message_id:
+        return
+    try:
+        await bot.edit_message_reply_markup(
+            chat_id=chat_id, message_id=int(message_id), reply_markup=None)
+    except Exception:      # noqa: BLE001
+        pass
 
 
 async def _answer(callback, text: str | None = None, *,
@@ -7566,11 +8354,61 @@ async def _answer(callback, text: str | None = None, *,
         logger.warning("[shop-panel] callback answer failed", exc_info=True)
 
 
-async def _reply(message: types.Message, text: str) -> None:
+async def _send_neutral_shop_entry(target) -> None:
+    """Public neutral entry point when no private transport is available.
+
+    Carries no name, target, request text, amount or personal token.
+    """
+    bot = _bot_of(target)
+    if bot is None:
+        return
+    chat_id = _source_chat_id(target)
+    if int(chat_id or 0) >= 0:
+        return
     try:
-        await message.answer(text)
+        url = await window_delivery.deep_link(bot, "")
     except Exception:      # noqa: BLE001
-        logger.warning("[shop-panel] reply failed", exc_info=True)
+        url = ""
+    keyboard = None
+    if url:
+        try:
+            keyboard = InlineKeyboardMarkup(inline_keyboard=[[
+                InlineKeyboardButton(text="Открыть магазин", url=url)]])
+        except Exception:      # noqa: BLE001
+            keyboard = None
+    kwargs = {"chat_id": int(chat_id),
+              "text": "Открой магазин в личных сообщениях."}
+    if keyboard is not None:
+        kwargs["reply_markup"] = keyboard
+    try:
+        await bot.send_message(**kwargs)
+    except Exception:      # noqa: BLE001 — entry hint is best effort
+        pass
+
+
+async def _reply(message: types.Message, text: str) -> None:
+    """Short personal reply through the same private delivery mechanism."""
+    bot = _bot_of(message)
+    user = getattr(message, "from_user", None)
+    if bot is None or user is None:
+        return
+    source_event = _source_event(message)
+    chat_id = _source_chat_id(message) or int(getattr(user, "id", 0) or 0)
+    logical = f"notice:{int(chat_id)}:{int(user.id)}:{id(message)}"
+    deadline = _store_now() + resolve_panel_window_ttl(
+        int(chat_id) if int(chat_id) < 0 else int(user.id))
+    outcome = await window_delivery.deliver_owner(
+        _sessions, bot, logical_window=logical, generation=1,
+        state_version=1, source_chat_id=int(chat_id), source_thread_id=None,
+        owner_user_id=int(user.id), text=str(text), reply_markup=None,
+        parse_mode=None, event=source_event, deadline=deadline,
+        purpose="notice", create_link_on_failure=False)
+    if outcome.ok:
+        _schedule_window_wake(deadline)
+    if not outcome.ok:
+        logger.info("[shop-panel] reply delivery failed | reason=%s",
+                    outcome.reason)
+        await _send_neutral_shop_entry(message)
 
 
 def _showcase_url() -> str | None:
@@ -7674,6 +8512,74 @@ def _schedule_tier_wait_wake(token: str | None,
         logger.info("[shop-panel] tier wait wake skipped", exc_info=True)
 
 
+_WINDOW_SWEEP_WAKE_HANDLE: asyncio.TimerHandle | None = None
+_WINDOW_SWEEP_WAKE_AT: datetime | None = None
+
+
+def _cancel_window_sweep_wake() -> None:
+    global _WINDOW_SWEEP_WAKE_HANDLE, _WINDOW_SWEEP_WAKE_AT
+    handle = _WINDOW_SWEEP_WAKE_HANDLE
+    _WINDOW_SWEEP_WAKE_HANDLE = None
+    _WINDOW_SWEEP_WAKE_AT = None
+    if handle is not None and not handle.cancelled():
+        handle.cancel()
+
+
+def _schedule_window_wake(deadline: datetime | None) -> None:
+    """One retained wake for the nearest delivery/window deadline.
+
+    Rescheduling moves the single handle only to an earlier/current deadline;
+    later deadlines do not push out an already armed earlier wake.  This is a
+    one-shot on the existing loop (not a per-message task).
+    """
+    global _WINDOW_SWEEP_WAKE_HANDLE, _WINDOW_SWEEP_WAKE_AT
+    if deadline is None:
+        return
+    moment = deadline if deadline.tzinfo is not None else deadline.replace(
+        tzinfo=timezone.utc)
+    if _WINDOW_SWEEP_WAKE_HANDLE is not None \
+            and not _WINDOW_SWEEP_WAKE_HANDLE.cancelled() \
+            and _WINDOW_SWEEP_WAKE_AT is not None \
+            and _WINDOW_SWEEP_WAKE_AT <= moment:
+        return
+    try:
+        loop = asyncio.get_running_loop()
+    except RuntimeError:
+        return
+    _cancel_window_sweep_wake()
+    delay = max(0.0, (moment - _store_now()).total_seconds())
+    handle: asyncio.TimerHandle | None = None
+
+    def _fire() -> None:
+        global _WINDOW_SWEEP_WAKE_HANDLE, _WINDOW_SWEEP_WAKE_AT
+        if _WINDOW_SWEEP_WAKE_HANDLE is not handle:
+            return
+        _WINDOW_SWEEP_WAKE_HANDLE = None
+        _WINDOW_SWEEP_WAKE_AT = None
+        try:
+            loop.create_task(sweep_shop_windows(now=_store_now()))
+        except Exception:      # noqa: BLE001 — maintenance stays alive
+            logger.info("[shop-panel] window wake failed", exc_info=True)
+
+    try:
+        handle = loop.call_later(delay, _fire)
+        _WINDOW_SWEEP_WAKE_HANDLE = handle
+        _WINDOW_SWEEP_WAKE_AT = moment
+    except Exception:      # noqa: BLE001
+        logger.info("[shop-panel] window wake schedule skipped", exc_info=True)
+
+
+def _schedule_next_window_wake() -> None:
+    reader = getattr(_sessions, "next_delivery_deadline", None)
+    if callable(reader):
+        try:
+            nxt = reader(_store_now())
+        except Exception:      # noqa: BLE001
+            nxt = None
+        if nxt is not None:
+            _schedule_window_wake(nxt)
+
+
 async def sweep_shop_windows(*, now=None) -> dict[str, int]:
     """Clean idle shop interface windows on the existing maintenance cycle.
 
@@ -7683,11 +8589,32 @@ async def sweep_shop_windows(*, now=None) -> dict[str, int]:
     moment = now if now is not None else _now()
     result = {"windows": 0, "drafts": 0, "stale": 0, "panels": 0,
               "done": 0, "tiers": 0, "retired": 0, "deferred": 0,
-              "retried": 0, "expired": 0, "timed_out": 0}
+              "retried": 0, "expired": 0, "timed_out": 0,
+              "deliveries": 0, "already_gone": 0, "keyboard_removed": 0,
+              "unavailable": 0}
     service = get_shop_panel_service()
     bot = getattr(service, "bot", None)
     if bot is None or not _supports_windows(_sessions):
         return result
+    delivery_counts = await window_delivery.cleanup_due_deliveries(
+        _sessions, bot, moment)
+    result["deliveries"] = int(delivery_counts.get("due", 0))
+    result["already_gone"] = int(delivery_counts.get("already_gone", 0))
+    result["keyboard_removed"] = int(
+        delivery_counts.get("keyboard_removed", 0))
+    result["unavailable"] = int(delivery_counts.get("unavailable", 0))
+    result["retired"] += (int(delivery_counts.get("deleted", 0))
+                          + result["already_gone"]
+                          + result["keyboard_removed"])
+
+    def _has_session_delivery(session) -> bool:
+        reader = getattr(_sessions, "logical_deliveries", None)
+        if not callable(reader):
+            return False
+        try:
+            return bool(reader(_session_logical(session)))
+        except Exception:      # noqa: BLE001
+            return False
     # Abandoned checkout clarification timeout: terminal expiry, never a
     # delayed model/action cancellation while a real operation is in flight.
     skip_tokens = await asyncio.to_thread(_active_checkout_processing, moment)
@@ -7738,7 +8665,9 @@ async def sweep_shop_windows(*, now=None) -> dict[str, int]:
                     logger.info("[shop-panel] intake cancel on timeout failed",
                                 exc_info=True)
             message_id = expired.session_message_id
-            if message_id is not None:
+            if _has_session_delivery(expired):
+                await _close_session_surface(bot, expired, clear_panel=True)
+            elif message_id is not None:
                 source = _SimpleSource(bot, expired.chat_id,
                                        expired.thread_id)
                 await _edit_session_message(source, expired,
@@ -7808,7 +8737,9 @@ async def sweep_shop_windows(*, now=None) -> dict[str, int]:
                     except Exception:      # noqa: BLE001 — expiry stays honest
                         logger.info("[shop-panel] intake cancel on tariff "
                                     "expiry failed", exc_info=True)
-            if old_id is not None:
+            if _has_session_delivery(expired):
+                await _close_session_surface(bot, expired, clear_panel=True)
+            elif old_id is not None:
                 await _retire_message(bot, expired.chat_id, old_id)
             result["expired"] += 1
     panel_reader = getattr(_sessions, "stale_main_panels_due", None)
@@ -7821,6 +8752,8 @@ async def sweep_shop_windows(*, now=None) -> dict[str, int]:
                         exc_info=True)
             panels = ()
         for session in panels:
+            if _has_session_delivery(session):
+                continue
             message_id = session.panel_message_id
             if not await asyncio.to_thread(
                     claim_panel, session.token, message_id, moment):
@@ -7857,6 +8790,27 @@ async def sweep_shop_windows(*, now=None) -> dict[str, int]:
                     window.message_id, moment,
                     thread_id=window.thread_id)
             if claimed is None:
+                continue
+            main_logical = _main_logical(
+                claimed.chat_id, claimed.user_id, claimed.thread_id)
+            logical_rows = getattr(_sessions, "logical_deliveries", None)
+            has_main_delivery = False
+            if callable(logical_rows):
+                try:
+                    has_main_delivery = bool(logical_rows(main_logical))
+                except Exception:      # noqa: BLE001
+                    has_main_delivery = False
+            if has_main_delivery:
+                counts = await window_delivery.revoke_logical_window(
+                    _sessions, bot, main_logical, delete_now=True)
+                if callable(finish_window):
+                    await asyncio.to_thread(
+                        finish_window, claimed.chat_id, claimed.user_id,
+                        claimed.message_id, thread_id=claimed.thread_id)
+                result["windows"] += 1
+                if counts.get("deleted") or counts.get("already_gone") \
+                        or counts.get("keyboard_removed"):
+                    result["retired"] += 1
                 continue
             outcome, retry_after = await _retire_message_outcome(
                 bot, claimed.chat_id, claimed.message_id,
@@ -7907,6 +8861,19 @@ async def sweep_shop_windows(*, now=None) -> dict[str, int]:
             drafts = ()
         for index, session in enumerate(drafts):
             message_id = session.session_message_id
+            if _has_session_delivery(session):
+                await window_delivery.revoke_logical_window(
+                    _sessions, bot, _session_logical(session),
+                    delete_now=True)
+                if callable(finish_draft):
+                    await asyncio.to_thread(
+                        finish_draft, session.token, message_id)
+                elif callable(clearer):
+                    await asyncio.to_thread(
+                        clearer, session.token, message_id)
+                session.window_lost = True
+                result["drafts"] += 1
+                continue
             if callable(claim_draft):
                 if not await asyncio.to_thread(
                         claim_draft, session.token, message_id, moment):
@@ -7966,6 +8933,21 @@ async def sweep_shop_windows(*, now=None) -> dict[str, int]:
             stale = ()
         for index, session in enumerate(stale):
             message_id = session.session_message_id
+            if _has_session_delivery(session):
+                counts = await window_delivery.revoke_logical_window(
+                    _sessions, bot, _session_logical(session),
+                    delete_now=True)
+                if callable(finish_stale):
+                    await asyncio.to_thread(
+                        finish_stale, session.token, message_id)
+                elif callable(clearer):
+                    await asyncio.to_thread(
+                        clearer, session.token, message_id)
+                result["stale"] += 1
+                if counts.get("deleted") or counts.get("already_gone") \
+                        or counts.get("keyboard_removed"):
+                    result["retired"] += 1
+                continue
             if not await asyncio.to_thread(
                     claim_stale, session.token, message_id, moment):
                 continue
@@ -8012,6 +8994,20 @@ async def sweep_shop_windows(*, now=None) -> dict[str, int]:
             done = ()
         for index, session in enumerate(done):
             message_id = session.session_message_id
+            if _has_session_delivery(session):
+                logical = _session_logical(session)
+                rows = _sessions.active_deliveries(logical)
+                for row in rows:
+                    await window_delivery.disable_delivery_keyboard(
+                        _sessions, bot, row)
+                if callable(finish_done):
+                    await asyncio.to_thread(
+                        finish_done, session.token, message_id)
+                elif callable(clearer):
+                    await asyncio.to_thread(
+                        clearer, session.token, message_id)
+                result["done"] += 1
+                continue
             if not await asyncio.to_thread(
                     claim_done, session.token, message_id, moment):
                 continue
@@ -8039,6 +9035,7 @@ async def sweep_shop_windows(*, now=None) -> dict[str, int]:
             elif callable(clearer):
                 await asyncio.to_thread(clearer, session.token, message_id)
             result["done"] += 1
+    _schedule_next_window_wake()
     return result
 
 
@@ -8050,6 +9047,9 @@ __all__ = [
     "reset_shop_panel_state",
     "setup_shop_panel",
     "shop_panel_router",
+    "shop_start_command",
+    "send_personal_message",
+    "clear_personal_buttons",
     "sweep_shop_windows",
     "thread_scope_of",
     "try_pending_session",

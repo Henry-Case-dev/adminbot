@@ -97,16 +97,15 @@ def test_paid_task_preview_does_not_promise_stars_are_never_taken():
         now=datetime.fromtimestamp(BASE, tz=timezone.utc))
     text = view.text
     assert "Оплата звёздами Telegram" in text
-    assert "Звёзды спишутся при оплате счёта" in text
-    # The pre-payment case is still stated honestly.
-    assert "отмените оформление до неё" in text
-    assert "списания не будет" in text
     # The post-payment partial/failed case has a real next action.
     assert "/paysupport" in text
-    assert "оплату проверим" in text.lower()
-    # The old blanket promise is gone; both spellings are rejected.
-    assert "При ошибке или отмене" not in text
-    assert "не списываются" not in text
+    # Service-side no-debit/charge promises are not part of the card.
+    for phrase in ("Звёзды спишутся при оплате счёта",
+                   "отмените оформление до неё",
+                   "списания не будет", "оплату проверим",
+                   "При ошибке или отмене", "не списываются"):
+        assert phrase.lower() not in text.lower()
+    assert "не списан" not in text.lower()
     # No internal state/code leaks into the buyer card.
     for token in ("refund_attention", "failed", "max_runs", "trigger",
                   "directive", "order_id"):

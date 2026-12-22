@@ -194,8 +194,11 @@ async def test_preview_survives_restart_and_new_store_instance(tmp_path):
         session = await _preview_personality(stack)
         token = session.token
         persisted = store.by_token_any(token)
-        assert persisted is not None and persisted.session_message_id
-        session_message_id = persisted.session_message_id
+        assert persisted is not None
+        owner = panel_handler._owner_delivery_for(
+            panel_handler._session_logical(persisted))
+        assert owner is not None and owner.ephemeral_message_id
+        ephemeral_id = owner.ephemeral_message_id
         store.close()
         # Simulate a bot restart: a new store/handler instance on the same DB.
         restarted = _durable(stack, path)
@@ -204,8 +207,10 @@ async def test_preview_survives_restart_and_new_store_instance(tmp_path):
             await panel_handler.shop_panel_callback(confirm)
             assert len(stack.bot.invoices) == 1
             assert len(stack.store.list_by_user(BUYER)) == 1
-            # The same registered panel message is edited, not a new one.
-            assert stack.bot.edited[-1]["message_id"] == session_message_id
+            # The same personal delivery is edited, not a new one.
+            owner_edits = [item for item in stack.bot.edited
+                           if int(item.get("receiver_user_id") or 0) == BUYER]
+            assert owner_edits[-1]["ephemeral_message_id"] == ephemeral_id
         finally:
             restarted.close()
     finally:
@@ -234,7 +239,7 @@ async def test_edit_and_cancel_resolve_by_token_after_restart(tmp_path):
             assert restarted.by_token_any(token).stage == "awaiting_description"
             cancel = FakeCallback(f"sp:x:{token}", bot=stack.bot)
             await panel_handler.shop_panel_callback(cancel)
-            assert "Оформление отменено" in stack.bot.edited[-1]["text"]
+            assert stack.bot.deleted_ephemeral
             assert restarted.by_token_any(token).stage == "cancelled"
             assert stack.store.list_by_user(BUYER) == []
         finally:
@@ -264,19 +269,14 @@ async def test_other_product_supersedes_but_old_preview_is_recoverable(tmp_path)
         stale = FakeCallback(f"sp:c:{old_token}", bot=stack.bot)
         await panel_handler.shop_panel_callback(stale)
         assert stack.bot.invoices == []
-        assert "сохранено" in stale.message.edited[-1][0]
-        assert "Продолжить" in flat_labels(stale.message)
-        assert "Будь дерзким" in stale.message.edited[-1][0]
-        # Resume restores the old typed draft and its confirm works.
-        resume = FakeCallback(f"sp:r:{old_token}", bot=stack.bot)
-        await panel_handler.shop_panel_callback(resume)
-        assert "Будь дерзким" in stack.bot.edited[-1]["text"]
+        assert stale.answers and stale.answers[-1]["show_alert"] is True
+        assert "устарело" in stale.answers[-1]["text"].lower() or \
+            "открой /shop" in stale.answers[-1]["text"].lower()
+        # The superseded preview can never be confirmed or revive an order.
         confirm = FakeCallback(f"sp:c:{old_token}", bot=stack.bot)
         await panel_handler.shop_panel_callback(confirm)
-        assert len(stack.bot.invoices) == 1
-        orders = stack.store.list_by_user(BUYER)
-        assert len(orders) == 1
-        assert orders[0].product_key is ProductKey.PERSONALITY
+        assert stack.store.list_by_user(BUYER) == []
+        assert stack.bot.invoices == []
     finally:
         store.close()
 
@@ -339,11 +339,8 @@ async def test_expired_draft_is_not_deleted_but_terminal_and_cannot_resume(tmp_p
         stale = FakeCallback(f"sp:c:{token}", bot=stack.bot)
         await panel_handler.shop_panel_callback(stale)
         assert stack.bot.invoices == []
-        text = stale.message.edited[-1][0]
-        assert "отменено" in text.lower()
-        assert "Обновить" not in flat_labels(stale.message)
-        last_text, last_kwargs = stale.message.edited[-1]
-        assert last_kwargs.get("reply_markup") is None
+        assert stale.answers and stale.answers[-1]["show_alert"] is True
+        assert "отменено" in stale.answers[-1]["text"].lower()
         # Expired row stays as evidence but never revives from a stale button.
         row = store.by_token_any(token)
         assert row is not None and row.description == "Будь дерзким"

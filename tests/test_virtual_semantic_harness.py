@@ -161,7 +161,7 @@ async def test_scripted_semantic_scenario_reaches_real_product_state(tmp_path):
                    for line in (replay_dir / "events.jsonl")
                    .read_text(encoding="utf-8").splitlines() if line}
     assert "user_message" in event_types
-    assert "message_sent" in event_types
+    assert "ephemeral_message_sent" in event_types
 
 
 @pytest.mark.asyncio

@@ -1890,9 +1890,10 @@ class ShopPaymentService:
             kwargs = dict(title=label, description=text, payload=payload,
                           provider_token="", currency="XTR", prices=prices)
             if send:
+                # sendInvoice has no ephemeral/observer transport: it is only
+                # ever sent to the buyer's private chat, never to the group.
                 invoice = await self.bot.send_invoice(
-                    chat_id=(order.chat_id or order.origin_chat_id
-                             or order.buyer_user_id), **kwargs)
+                    chat_id=int(order.buyer_user_id), **kwargs)
             else:
                 invoice = await self.bot.create_invoice_link(**kwargs)
             if not _invoice_is_deliverable(invoice):
@@ -2754,7 +2755,7 @@ class ShopPaymentService:
                               requesting_user_id: int | None = None) -> str:
         if not order_id:
             return ("Поддержка магазина: оплата Stars подтверждается только "
-                    "серверным successful_payment. Если списание прошло, а "
+                    "серверным successful_payment. Если оплата прошла, а "
                     "заказ не начался, пришлите ID заказа — проверим факт "
                     "оплаты и вернём Stars за недоставленную услугу.")
         try:
@@ -2814,7 +2815,7 @@ class ShopPaymentService:
                 and order.payment is None and late_amount is None):
             text += " Оплата ещё не подтверждена; счёт можно оплатить по ссылке."
         if order.is_free_authorization:
-            text += " Это бесплатный запуск: Stars не списывались."
+            text += " Это бесплатный запуск."
         if confirmed_refund:
             text += " Возврат звёзд подтверждён."
         elif (refund_attention

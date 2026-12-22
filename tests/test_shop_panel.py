@@ -82,6 +82,12 @@ class FakeBot:
         self.usernames: dict[int, str] = {}
         self.avatar_source = PNG_BYTES
         self._next = 9000
+        self._next_ephemeral = 50000
+        self._surfaces = {}
+        self._callbacks = {}
+        self._ephemeral = {}
+        self._last_ephemeral = {}
+        self.deleted_ephemeral = []
 
     async def download(self, file_id, destination=None):
         import io
@@ -104,14 +110,82 @@ class FakeBot:
         self.invoices.append({"mode": "link", **kwargs})
         return "https://t.me/invoice/test"
 
+    @staticmethod
+    def _eph_field(params, name):
+        if params is None:
+            return None
+        if isinstance(params, dict):
+            return params.get(name)
+        return getattr(params, name, None)
+
+    def register_surface(self, message):
+        chat = getattr(message, "chat", None)
+        user = getattr(message, "from_user", None)
+        if chat is None or user is None:
+            return
+        self._surfaces[(int(chat.id), int(user.id))] = message
+
+    def _surface_for(self, chat_id, receiver):
+        return self._surfaces.get((int(chat_id or 0), int(receiver or 0)))
+
     async def send_message(self, **kwargs):
-        if self.fail_private and int(kwargs.get("chat_id", 0)) >= 0:
+        if self.fail_private and int(kwargs.get("chat_id", 0)) >= 0 \
+                and kwargs.get("ephemeral_message_parameters") is None:
             raise RuntimeError("bot cannot initiate private chat")
         self.sent.append(dict(kwargs))
+        eph = kwargs.get("ephemeral_message_parameters")
+        if eph is not None:
+            self._next_ephemeral += 1
+            eph_id = self._next_ephemeral
+            receiver = self._eph_field(eph, "receiver_user_id")
+            callback_id = self._eph_field(eph, "callback_query_id")
+            chat_id = int(kwargs.get("chat_id", 0) or 0)
+            target = (self._callbacks.get(str(callback_id))
+                      if callback_id else None)
+            if target is None:
+                target = self._surface_for(chat_id, receiver)
+            self._ephemeral[eph_id] = target
+            self._last_ephemeral[(chat_id, int(receiver or 0))] = eph_id
+            if target is not None:
+                entry = (kwargs.get("text", ""), dict(kwargs))
+                target.edited.append(entry)
+                if not callback_id and not getattr(
+                        target, "_from_callback", False):
+                    target.answers.append(entry)
+            return SimpleNamespace(message_id=0,
+                                   ephemeral_message_id=eph_id)
         return SimpleNamespace(message_id=self._message_id())
 
     async def edit_message_text(self, **kwargs):
         self.edited.append(dict(kwargs))
+        return True
+
+    async def edit_ephemeral_message_text(self, **kwargs):
+        self.edited.append(dict(kwargs))
+        eph_id = int(kwargs.get("ephemeral_message_id", 0) or 0)
+        target = self._surface_for(kwargs.get("chat_id"),
+                                   kwargs.get("receiver_user_id"))
+        if target is None:
+            target = self._ephemeral.get(eph_id)
+        if target is not None:
+            target.edited.append((kwargs.get("text", ""), dict(kwargs)))
+        return True
+
+    async def edit_ephemeral_message_reply_markup(self, **kwargs):
+        eph_id = int(kwargs.get("ephemeral_message_id", 0) or 0)
+        target = self._ephemeral.get(eph_id)
+        if target is None:
+            target = self._surface_for(kwargs.get("chat_id"),
+                                       kwargs.get("receiver_user_id"))
+        if target is not None:
+            target.edited.append(("", dict(kwargs)))
+        return True
+
+    async def edit_message_reply_markup(self, **kwargs):
+        return True
+
+    async def delete_ephemeral_message(self, **kwargs):
+        self.deleted_ephemeral.append(dict(kwargs))
         return True
 
     async def answer_pre_checkout_query(self, query_id, **kwargs):
@@ -123,6 +197,9 @@ class FakeBot:
 
     async def get_chat(self, chat_id):
         return SimpleNamespace(id=int(chat_id), type="supergroup")
+
+    async def get_chat_administrators(self, chat_id):
+        return []
 
     async def get_chat_member_count(self, chat_id):
         # Verified normal chat fact for the deterministic microgroup choice.
@@ -339,6 +416,9 @@ class FakeMessage:
         self.edited = []
         self.answers = []
         self.deleted = False
+        register = getattr(bot, "register_surface", None)
+        if callable(register):
+            register(self)
 
     async def edit_text(self, text, **kwargs):
         self.edited.append((text, kwargs))
@@ -354,15 +434,23 @@ class FakeMessage:
 
 
 class FakeCallback:
+    _counter = 0
+
     def __init__(self, data, *, user_id=BUYER, chat_id=CHAT, bot=None,
                  message=None, register=True):
+        type(self)._counter += 1
+        self.id = f"cb{type(self)._counter}"
         self.data = data
         self.from_user = SimpleNamespace(
             id=int(user_id), username=f"user{user_id}", first_name="User")
         self.bot = bot
-        self.message = message or FakeMessage(
-            chat_id=chat_id, bot=bot, message_id=500)
+        if message is None:
+            message = FakeMessage(chat_id=chat_id, bot=bot, message_id=500)
+        self.message = message
+        self.message._from_callback = True
         self.answers = []
+        if bot is not None and hasattr(bot, "_callbacks"):
+            bot._callbacks[self.id] = self.message
         if register:
             # Model a real callback: a main-menu button is always clicked on
             # the participant's current main window.  Session/token buttons
@@ -392,13 +480,27 @@ def pending_answer(text, *, bot, message_id=700, photo=None, user_id=BUYER):
     message = FakeMessage(text, user_id=user_id, bot=bot,
                           message_id=message_id, photo=photo)
     anchor = None
+    eph_anchor = None
+    private_anchor = None
     if session is not None:
-        anchor = session.session_message_id or session.panel_message_id
-    if anchor is not None:
+        try:
+            owner = panel_handler._owner_delivery_for(
+                panel_handler._session_logical(session))
+        except Exception:
+            owner = None
+        if owner is not None and owner.transport == "ephemeral":
+            eph_anchor = owner.ephemeral_message_id
+        elif owner is not None and owner.transport == "private":
+            private_anchor = owner.telegram_message_id
+        else:
+            anchor = (session.session_message_id
+                      or session.panel_message_id)
+    if eph_anchor or private_anchor or anchor is not None:
         # A real Telegram reply to the bot's prompt carries the bot author and
         # the bot flag; that is what keeps the original target untouched.
         message.reply_to_message = SimpleNamespace(
-            message_id=anchor,
+            message_id=int(private_anchor or anchor or 0),
+            ephemeral_message_id=int(eph_anchor or 0) or None,
             from_user=SimpleNamespace(
                 id=int(getattr(bot, "id", 0) or 0), username="adminbot",
                 first_name="Adminbot", last_name="", is_bot=True))
@@ -613,7 +715,7 @@ async def test_personality_checkout_collects_description_and_creates_invoice():
     prompt = stack.bot.sent[0]
     assert "каким я должен стать" in prompt["text"]
     assert prompt["chat_id"] == CHAT
-    assert prompt.get("reply_to_message_id") == start.message.message_id
+    assert prompt.get("ephemeral_message_parameters") is not None
     session = panel_handler._sessions.get(CHAT, BUYER)
     assert session is not None and session.stage == "awaiting_description"
 
@@ -1041,7 +1143,7 @@ async def test_session_cancel_clears_session_without_order():
     cancel = FakeCallback(f"sp:x:{session.token}", bot=stack.bot)
     await panel_handler.shop_panel_callback(cancel)
     assert panel_handler._sessions.get(CHAT, BUYER) is None
-    assert "Оформление отменено" in stack.bot.edited[-1]["text"]
+    assert stack.bot.deleted_ephemeral, "cancelled private window is removed"
     assert stack.bot.invoices == []
     assert stack.store.list_by_user(BUYER) == []
 
@@ -1205,8 +1307,7 @@ def test_status_texts_follow_contract_wording():
     assert panel.status_text(dataclasses.replace(
         quoted, status=OrderStatus.REFUNDED), now=NOW) == "Звёзды возвращены"
     assert panel.status_text(dataclasses.replace(
-        quoted, status=OrderStatus.FAILED), now=NOW) == (
-        "Не получилось. Звёзды не списаны")
+        quoted, status=OrderStatus.FAILED), now=NOW) == "Не получилось."
     payment = PaymentRecord(
         charge_id="charge", amount_xtr=10, currency="XTR",
         payer_user_id=BUYER, payload_nonce=quoted.quote.nonce, paid_at=NOW)

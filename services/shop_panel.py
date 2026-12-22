@@ -250,6 +250,10 @@ class PanelAction:
     #: SHOP-DYNAMIC-CATALOG-CORE-01: canonical tier id (stable across rename/
     #: reorder/price edit; required to buy an indefinite tier).
     tier_id: str | None = None
+    #: Ambiguous-target button choice (verified Telegram user id).
+    target_user_id: int | None = None
+    #: Long-term (>366d) mode button choice: exact/indefinite/edit.
+    term_mode: str | None = None
 
 
 # ---------------------------------------------------------------------------
@@ -1137,7 +1141,7 @@ def order_detail(order: Order) -> str:
                      or payload.get("target_label") or "").strip().lstrip("@")
         if target:
             # Avoid inventing a declension for an arbitrary display name
-            # («мут для Лёха»): the dash keeps the exact name grammatical for
+            # (name after a preposition): the dash keeps the name grammatical for
             # every Russian/custom name while preserving the action identity.
             detail = f"{title} — {target}" if title else f"цель — {target}"
         else:
@@ -3030,15 +3034,13 @@ def preview_view(session: PanelSession, offer: Offer, *,
     elif key is ProductKey.TASK:
         lines += [
             "",
-            "Оплата звёздами Telegram. Звёзды спишутся при оплате счёта. "
-            "Если оплата не пройдёт или вы отмените оформление до неё, "
-            "списания не будет. Если поручение выполнится не полностью, "
-            "напишите /paysupport. Оплату проверим.",
+            "Оплата звёздами Telegram. Если поручение выполнится не "
+            "полностью, напишите /paysupport.",
         ]
     else:
         lines += [
             "",
-            "Оплата звёздами Telegram. Звёзды спишутся после подтверждения.",
+            "Оплата звёздами Telegram.",
         ]
 
     conflict = getattr(offer, "conflict", None)
@@ -3090,9 +3092,6 @@ def clarification_view(session: PanelSession, offer: Offer | None,
         "Уточни недостающую деталь поручения.")
     if free is None and offer is not None:
         free = is_free_offer(offer)
-    # Payment reassurance only when the operation is actually paid; an
-    # unknown price is not turned into a Stars promise.
-    charge_note = "" if free is not False else " Звёзды пока не списаны."
     media_answer = (session.product_key is ProductKey.TASK
                     and clarification_parameter(session) == "media")
     if media_answer:
@@ -3104,7 +3103,7 @@ def clarification_view(session: PanelSession, offer: Offer | None,
                             viewer_user_id=session.user_id,
                             notice=prompt, allow_confirm=False,
                             task_plan=session_task_plan(session))
-        text = f"{view.text}\n\n{hint}{charge_note}"
+        text = f"{view.text}\n\n{hint}"
         return PanelView(text, view.rows)
     emoji, label, _, _ = PRODUCT_UI.get(session.product_key,
                                         ("🛒", "Товар", "", ""))
@@ -3118,7 +3117,7 @@ def clarification_view(session: PanelSession, offer: Offer | None,
         "",
         f"❓ {escape(prompt)}",
         "",
-        f"{hint}{charge_note}",
+        f"{hint}",
     ]
     return PanelView("\n".join(lines), ((
         PanelButton("← Назад", f"{PANEL_CALLBACK_PREFIX}:bk:{session.token}"),
@@ -3403,17 +3402,31 @@ def _option_price_label(item: Mapping) -> str:
     return "Недоступно"
 
 
-def _preview_is_free(preview) -> bool:
+def preview_conditions(preview) -> tuple[bool, bool, int | None]:
+    """Server conditions as (known, free, payable price).
+
+    Missing, non-numeric, negative or contradictory price facts are unknown:
+    the product cannot be presented as free or payable until recalculated.
+    """
     data = preview if isinstance(preview, Mapping) else {}
-    if data.get("free") is True:
-        return True
-    if data.get("free") is False:
-        return False
-    try:
-        raw = data.get("price_xtr")
-        return raw is not None and int(raw) <= 0
-    except (TypeError, ValueError):
-        return False
+    raw = data.get("price_xtr")
+    price = None
+    if raw is not None and not isinstance(raw, bool):
+        try:
+            price = int(raw)
+        except (TypeError, ValueError):
+            price = None
+    declared_free = data.get("free")
+    if declared_free is True:
+        return True, True, price
+    if price is None or price < 0:
+        return False, False, None
+    if declared_free is False:
+        # paid fact with zero/non-positive price is contradictory
+        if price <= 0:
+            return False, False, None
+        return True, False, price
+    return True, price <= 0, price
 
 
 def intake_view(session: PanelSession, outcome: IntakeOutcome) -> PanelView:
@@ -3424,19 +3437,22 @@ def intake_view(session: PanelSession, outcome: IntakeOutcome) -> PanelView:
     text = text.replace("\u2b50\ufe0f", "★").replace("\u2b50", "★")
     status = outcome.status
     if status == INTAKE_PREVIEW:
-        price = 0
-        try:
-            price = int((outcome.preview or {}).get("price_xtr") or 0)
-        except (TypeError, ValueError):
-            price = 0
-        free = bool((outcome.preview or {}).get("free"))
-        if not free:
-            free = price <= 0
+        preview = outcome.preview or {}
+        known, free, price = preview_conditions(preview)
+        if not known:
+            # No reliable server price yet: never offer a free start or a
+            # payment button; ask the server to recalculate the same draft.
+            text += "\n\nПроверяю условия. Обнови предложение."
+            return PanelView(text, (
+                (PanelButton("Обновить",
+                             f"{PANEL_CALLBACK_PREFIX}:rf:{session.token}"),),
+                (PanelButton("Отмена",
+                             f"{PANEL_CALLBACK_PREFIX}:ix:{session.token}"),),
+            ))
         # The next real action of a free proposal is starting the vote, not
         # "receiving" a product; the paid label states the exact charge.
         confirm = ("Начать голосование" if free
-                   else f"Оплатить {price} ★")
-        preview = outcome.preview or {}
+                   else f"Оплатить {int(price)} ★")
         fingerprint = str(preview.get("fingerprint") or "")
         confirm_data = f"{PANEL_CALLBACK_PREFIX}:ic:{session.token}"
         if fingerprint:
@@ -3460,6 +3476,70 @@ def intake_view(session: PanelSession, outcome: IntakeOutcome) -> PanelView:
         return PanelView(text, tuple(rows))
     if status == INTAKE_CLARIFICATION:
         preview = outcome.preview or {}
+        target_options = [item for item in (preview.get("target_options") or ())
+                          if isinstance(item, Mapping) and item.get("id")]
+        if target_options:
+            rows: list[tuple[PanelButton, ...]] = []
+            row: list[PanelButton] = []
+            for item in target_options:
+                row.append(PanelButton(
+                    str(item.get("label") or "Участник"),
+                    f"{PANEL_CALLBACK_PREFIX}:ift:{session.token}:"
+                    f"{item['id']}"))
+                if len(row) == 2:
+                    rows.append(tuple(row))
+                    row = []
+            if row:
+                rows.append(tuple(row))
+            rows.append((
+                PanelButton("← Назад",
+                            f"{PANEL_CALLBACK_PREFIX}:bk:{session.token}"),
+                PanelButton("Отмена",
+                            f"{PANEL_CALLBACK_PREFIX}:ix:{session.token}"),
+            ))
+            return PanelView(text, tuple(rows))
+        mode_options = [item for item in
+                        (preview.get("duration_mode_options") or ())
+                        if isinstance(item, Mapping) and item.get("id")]
+        if mode_options:
+            rows = []
+            row = []
+            for item in mode_options:
+                mode_id = str(item.get("id") or "")
+                if mode_id == "cancel":
+                    data = f"{PANEL_CALLBACK_PREFIX}:ix:{session.token}"
+                else:
+                    data = (f"{PANEL_CALLBACK_PREFIX}:itm:{session.token}:"
+                            f"{mode_id}")
+                row.append(PanelButton(
+                    str(item.get("label") or mode_id), data))
+                if len(row) == 2:
+                    rows.append(tuple(row))
+                    row = []
+            if row:
+                rows.append(tuple(row))
+            return PanelView(text, tuple(rows))
+        action_options = [item for item in (preview.get("action_options") or ())
+                          if isinstance(item, Mapping) and item.get("id")]
+        if action_options:
+            rows: list[tuple[PanelButton, ...]] = []
+            row: list[PanelButton] = []
+            for item in action_options:
+                row.append(PanelButton(
+                    str(item.get("label") or item["id"]),
+                    f"{PANEL_CALLBACK_PREFIX}:ifa:{session.token}:{item['id']}"))
+                if len(row) == 2:
+                    rows.append(tuple(row))
+                    row = []
+            if row:
+                rows.append(tuple(row))
+            rows.append((
+                PanelButton("← Назад",
+                            f"{PANEL_CALLBACK_PREFIX}:bk:{session.token}"),
+                PanelButton("Отмена",
+                            f"{PANEL_CALLBACK_PREFIX}:ix:{session.token}"),
+            ))
+            return PanelView(text, tuple(rows))
         options = [item for item in (preview.get("duration_options") or ())
                    if isinstance(item, Mapping)
                    and (item.get("seconds") or item.get("indefinite"))]
@@ -3469,7 +3549,7 @@ def intake_view(session: PanelSession, outcome: IntakeOutcome) -> PanelView:
             # The callback is the existing `intake_edit_duration` path, so a
             # chosen term is re-priced on the server and keeps the action,
             # target and goal of the open order.
-            lines = [text, "", "Выбери срок кнопкой или напиши его сообщением."]
+            lines = [text, "", "Выбери срок кнопкой." ]
             rows: list[tuple[PanelButton, ...]] = []
             row: list[PanelButton] = []
             for item in options:
@@ -3497,10 +3577,7 @@ def intake_view(session: PanelSession, outcome: IntakeOutcome) -> PanelView:
                             f"{PANEL_CALLBACK_PREFIX}:ix:{session.token}"),
             ))
             return PanelView("\n".join(lines), tuple(rows))
-        paid = not _preview_is_free(preview)
         text += "\n\nОтветь обычным сообщением."
-        if paid:
-            text += " Звёзды пока не списаны."
         return PanelView(text, ((
             PanelButton("← Назад", f"{PANEL_CALLBACK_PREFIX}:bk:{session.token}"),
             PanelButton("Отмена", f"{PANEL_CALLBACK_PREFIX}:ix:{session.token}"),
@@ -3961,8 +4038,7 @@ def status_text(order: Order, *, now: datetime | None = None,
     if order.status is OrderStatus.FAILED:
         if order.has_payment_fact:
             return "Проверяю состояние платежа"
-        return ("Не получилось." if is_free_order(order)
-                else "Не получилось. Звёзды не списаны")
+        return "Не получилось."
     if order.status is OrderStatus.DELIVERED:
         if active_session_cancelled(order):
             return "Отменено"
@@ -4627,8 +4703,8 @@ def purchase_view(result: PurchaseResult, *,
     if result.invoice is not None:
         lines += [
             "Ожидаю оплату.",
-            "Счёт отправлен в чат — оплати его звёздами Telegram. "
-            "После оплаты заказ запустится автоматически.",
+            "Оплата звёздами Telegram. После оплаты заказ запустится "
+            "автоматически.",
         ]
     elif result.free_result is not None:
         if result.free_result.enqueued:
@@ -4638,12 +4714,8 @@ def purchase_view(result: PurchaseResult, *,
             lines.append(escape(status_text(
                 result.order, late_refund_state=late_refund_state)))
         else:
-            # A free authorization has no charge to reassure about.
             lines.append("Не получилось запустить исполнение. "
-                         "Попробуй ещё раз."
-                         if is_free_order(result.order) else
-                         "Не получилось запустить исполнение. "
-                         "Звёзды не списаны.")
+                         "Попробуй ещё раз.")
     else:
         lines.append("Проверяю состояние платежа.")
     rows = (
@@ -4723,8 +4795,7 @@ def expired_view(session: PanelSession) -> PanelView:
     heading = PRODUCT_HEADINGS.get(
         session.product_key, f"{emoji} <b>{escape(label)}</b>")
     text = (f"{heading}\n\n"
-            "Оформление отменено: не было ответа. Ничего не списано "
-            "и не запущено. Начни заново через /shop.")
+            "Оформление отменено: не было ответа. Начни заново через /shop.")
     return PanelView(text)
 
 
@@ -4756,7 +4827,7 @@ def task_failure_notice_text(*, paid: bool, attention: bool,
     so it is not described as never executed.
     """
     if not paid:
-        tail = " Звёзды не списаны."
+        tail = ""
     elif attention:
         tail = (" Оплата проверяется — если нужен возврат, "
                 "напиши /paysupport.")
@@ -4785,51 +4856,46 @@ def _checkout_error_text_impl(exc: Exception, *, free: bool = False) -> str:
     if isinstance(exc, shop_catalog.OfferUnavailable):
         reasons = set(exc.reasons)
         if UnavailableReason.EXECUTOR_UNAVAILABLE in reasons:
-            return "Сейчас не удаётся выполнить действие. Звёзды не списаны."
+            return "Сейчас не удаётся выполнить действие. Попробуй позже."
         if UnavailableReason.NOT_PERMITTED in reasons:
             return "Оформление доступно только участникам этого чата."
         if UnavailableReason.SLOT_OCCUPIED in reasons:
             if free:
                 return ("Сейчас уже идёт другая сессия по этому товару. "
                         "Попробуй позже.")
-            return ("Сейчас уже идёт другая платная сессия. Попробуй "
-                    "позже. Звёзды не списаны.")
+            return "Сейчас уже идёт другая платная сессия. Попробуй позже."
         if UnavailableReason.VOTE_UNAVAILABLE in reasons:
             text = _reasons_text((UnavailableReason.VOTE_UNAVAILABLE,))
-            return _sentence(text or "Голосование недоступно") + (
-                " Звёзды не списаны.")
+            return _sentence(text or "Голосование недоступно")
         if UnavailableReason.TARGET_UNAVAILABLE in reasons:
             return ("Не хватает описания. Вернись и опиши действие "
-                    "обычным сообщением. Звёзды не списаны.")
+                    "обычным сообщением.")
         if reasons & {UnavailableReason.INVALID_TIER,
                       UnavailableReason.TIER_DISABLED,
                       UnavailableReason.INVALID_DURATION}:
             return "Этот тариф больше недоступен. Открой карточку заново."
         if UnavailableReason.ACTION_PRICE_MISSING in reasons:
-            return ("Не настроена цена разового действия. Звёзды не "
-                    "списаны.")
+            return "Не настроена цена разового действия."
         if UnavailableReason.INVALID_PRICE in reasons:
-            return "Цена настроена некорректно. Звёзды не списаны."
-        return ("Услуга временно недоступна. Попробуй позже. "
-                "Звёзды не списаны.")
+            return "Цена настроена некорректно."
+        return "Услуга временно недоступна. Попробуй позже."
     if isinstance(exc, TaskScheduleUnreachable):
         return ("Срок расписания уже не совпадает с планом: успевает "
                 f"{int(exc.available)} из {int(exc.promised)} запусков. "
-                "Подтверди обновлённое расписание — звёзды не списаны.")
+                "Подтверди обновлённое расписание.")
     if isinstance(exc, (PriceChangedError, QuoteStaleError)) \
             or isinstance(exc, shop_catalog.OfferChanged):
         if free:
             return ("Условия изменились. Проверь обновлённые условия и "
                     "попробуй снова.")
-        return ("Условия изменились. Проверь новую цену и попробуй "
-                "снова. Звёзды не списаны.")
+        return "Цена изменилась. Проверь новые условия и попробуй снова."
     if isinstance(exc, PaymentConfigError):
         if free:
             return "Сейчас не удаётся открыть оформление. Попробуй позже."
-        return "Оплата сейчас недоступна. Звёзды не списаны."
+        return "Оплата сейчас недоступна. Попробуй позже."
     if isinstance(exc, TaskPlanUnavailable):
         return ("Не удалось собрать поручение по описанию. Измени "
-                "формулировку и попробуй снова. Звёзды не списаны.")
+                "формулировку и попробуй снова.")
     if isinstance(exc, AdminRequired):
         return "Бесплатный запуск доступен администратору."
     if isinstance(exc, NoInvoiceRequired):
@@ -4846,7 +4912,7 @@ def _checkout_error_text_impl(exc: Exception, *, free: bool = False) -> str:
                 "/paysupport — проверим возврат.")
     if isinstance(exc, (IllegalTransition, OrderVersionConflict)):
         return "Заказ уже изменился. Открой «Мои покупки»."
-    return "Не получилось. Звёзды не списаны."
+    return "Не получилось. Попробуй ещё раз."
 
 
 def stale_material_text(free: bool) -> str:
@@ -4861,17 +4927,8 @@ def stale_material_text(free: bool) -> str:
 
 
 def checkout_error_text(exc: Exception, *, free: bool = False) -> str:
-    """User-facing refusal; a free operation never mentions a charge.
-
-    ``free`` is the actual price of the offer the user was confirming, so a
-    zero/owner-free checkout does not promise anything about Stars.
-    """
-    text = _checkout_error_text_impl(exc, free=free)
-    if free:
-        text = text.replace(" Звёзды не списаны.", "")
-        text = text.replace(" Звёзды не списаны;", ";")
-        text = text.replace("Звёзды не списаны; ", "")
-    return text
+    """Standalone user-facing refusal text (no repeated no-debit suffix)."""
+    return _checkout_error_text_impl(exc, free=free)
 
 
 # ---------------------------------------------------------------------------
@@ -5004,6 +5061,21 @@ def parse_callback(data: str | None) -> PanelAction | None:
                 return None
         return PanelAction("intake_edit_duration", token=token,
                            duration_seconds=seconds, tier_id=tier_id)
+    if kind == "ift" and len(parts) == 4:
+        token, raw_uid = parts[2], parts[3]
+        if not re.fullmatch(r"[0-9a-f]{8,32}", token):
+            return None
+        if not re.fullmatch(r"[0-9]{1,20}", raw_uid):
+            return None
+        return PanelAction("intake_select_target", token=token,
+                           target_user_id=int(raw_uid))
+    if kind == "itm" and len(parts) == 4:
+        token, mode = parts[2], parts[3]
+        if not re.fullmatch(r"[0-9a-f]{8,32}", token):
+            return None
+        if mode not in ("exact", "indefinite", "edit"):
+            return None
+        return PanelAction("intake_term_mode", token=token, term_mode=mode)
     if kind == "ifa" and len(parts) == 4:
         token, capability = parts[2], parts[3]
         if not re.fullmatch(r"[0-9a-f]{8,32}", token):
@@ -5135,6 +5207,7 @@ __all__ = [
     "plain_text",
     "preview_for_session",
     "preview_free_state",
+    "preview_conditions",
     "preview_view",
     "price_label",
     "product_emoji",

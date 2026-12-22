@@ -230,7 +230,7 @@ def test_factory_fingerprint_and_labels_after_p0_changes():
     # SHOP-AGENTIC-EXECUTION-01 R8: the event grammar distinguishes a semantic
     # meaning condition from a literal substring (plan-10); the meaning-check
     # instruction is now a registered factory block too -> pin recomputed.
-    assert pr.FACTORY_SET_SHA256_12 == "f2fcbcef6056"
+    assert pr.FACTORY_SET_SHA256_12 == "0926fa66c65f"
     # Пин — литерал (сторожевая функция): он обязан совпадать с фактической
     # печатью набора, иначе будущая неучтённая правка канона пройдёт молча.
     assert pr.FACTORY_SET_SHA256_12 == pr.factory_set_fingerprint()

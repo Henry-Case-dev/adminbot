@@ -434,11 +434,11 @@ async def test_visual_cancel_leaves_no_charge(tmp_path):
         preview = _last_edit(stack)
         await _press(run, dispatcher, stack, preview, f"sp:x:{token}",
                      DEFAULT_BUYER, home_id)
-        texts = [message.get("text", "")
-                 for message in (*stack.session.messages,
-                                 *stack.session.edited_messages)]
+        # Cancellation may remove the personal window immediately; no
+        # lingering interactive draft/window is the terminal fact.
         run.check("cancel_terminal_text", expected=True,
-                  actual=any("Оформление отменено" in text for text in texts))
+                  actual=(panel_handler._sessions.get(
+                      DEFAULT_CHAT, DEFAULT_BUYER) is None))
         run.check("cancel_no_invoice", expected=True,
                   actual=not stack.session.invoices)
         run.check("cancel_no_order", expected=True,

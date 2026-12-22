@@ -1,7 +1,7 @@
 """EPIC-LIVING-PERSONALITY §7.1-§7.3 — семантический checkout модерации.
 
-Пользователь описывает действие обычными словами («Заткнуть Лёху на день»,
-«Удаляй каждое третье сообщение Алины два часа», «Удали это»), а не выбирает
+Пользователь описывает действие обычными словами («Ограничить участника на
+день», «Удалять новые сообщения два часа», «Удали это»), а не выбирает
 технический тип действия и не вводит Telegram user/message id.
 
 Поток:
@@ -131,7 +131,7 @@ _REASON_TEXT: dict[str, str] = {
         "пришлось бы снимать на весь срок повторений."),
     "target_own_bot": (
         "Это действие относится к самому боту: так нельзя. Ничего не "
-        "исполнено и не списано."),
+        "исполнено."),
     "target_self": "Нельзя применить действие к самому себе.",
     "target_not_a_user": (
         "Это не участник-человек (бот или канал), поэтому действие к нему "
@@ -387,6 +387,8 @@ _ESTABLISHED_KEYS = (
     "target_mention",
     "target_label",
     "target_resolution",
+    "long_term_mode",
+    "requested_duration_seconds",
 )
 
 
@@ -428,6 +430,9 @@ def _params_from_intent(intent) -> dict[str, Any]:
         "schedule": getattr(intent, "schedule", None),
         "effect_duration_seconds": getattr(
             intent, "effect_duration_seconds", None),
+        "long_term_mode": getattr(intent, "long_term_mode", ""),
+        "requested_duration_seconds": getattr(
+            intent, "requested_duration_seconds", None),
     }
     return {key: value for key, value in values.items()
             if _meaningful(value)}
@@ -655,6 +660,12 @@ def _apply_established(parsed, params: Mapping | None, *, reply=None,
                         else None)),
         effect_duration_seconds=(current_effect if current_effect is not None
                                  else effect),
+        long_term_mode=(str(getattr(parsed, "long_term_mode", "") or "")
+                        or str(params.get("long_term_mode") or "")),
+        requested_duration_seconds=(
+            getattr(parsed, "requested_duration_seconds", None)
+            or conditions.int_or_none(
+                params.get("requested_duration_seconds"))),
     )
     # A typed "identity source unavailable" answer survives a clarification
     # until the new turn supplies resolver-verified identity (canonical
@@ -814,10 +825,20 @@ def _human(seconds: int | None) -> str:
 
 
 def _duration_label(seconds: int | None) -> str:
-    """Compact term for a user-facing range ("30 с", "1 мин", "366 дн.")."""
+    """Compact term for a user-facing range ("30 с", "1 мин", "366 дней")."""
     value = int(seconds or 0)
     if value and value % 86400 == 0:
-        return f"{value // 86400} дн."
+        days = value // 86400
+        tail = days % 10
+        if 11 <= days % 100 <= 14:
+            word = "дней"
+        elif tail == 1:
+            word = "день"
+        elif 2 <= tail <= 4:
+            word = "дня"
+        else:
+            word = "дней"
+        return f"{days} {word}"
     if value and value % 3600 == 0:
         return f"{value // 3600} ч"
     if value and value % 60 == 0:
@@ -953,20 +974,17 @@ def _offer_is_free(offer) -> bool:
         return False
 
 
-def _charge_suffix(free: bool) -> str:
-    """Payment reassurance only when a real charge could have happened."""
-    return "" if free else " — звёзды не списаны."
-
-
 def _cancelled_text(free: bool) -> str:
-    return "Отменено." if free else "Отменено. Звёзды не списаны."
+    del free
+    return "Отменено."
 
 
 def _stale_text(free: bool, *, price: bool = False) -> str:
+    del free
     head = ("Цена изменилась. Обнови карточку и подтверди заново"
             if price else
             "Условия изменились. Проверь карточку и подтверди ещё раз")
-    return head + ("." if free else _charge_suffix(free))
+    return head + "."
 
 
 def _conflict_material(offer) -> dict | None:
@@ -1398,6 +1416,78 @@ def _canonical_duration_selection(
     return (str(selected.get("tier_id") or "") or None, seconds, False)
 
 
+def _target_label_text(target: moderation.ReplyTarget | None) -> str:
+    if target is None:
+        return ""
+    return moderation.sanitize_target_label(target.name or target.username)
+
+
+def _target_options_payload(candidates) -> list[dict[str, str]]:
+    items: list[dict[str, str]] = []
+    seen_ids: set[int] = set()
+    for record in candidates or ():
+        try:
+            uid, name, username = record
+            uid = int(uid)
+        except (TypeError, ValueError):
+            continue
+        if uid <= 0 or uid in seen_ids:
+            continue
+        seen_ids.add(uid)
+        name = str(name or "").strip()
+        username = str(username or "").strip().lstrip("@")
+        if username and name and username.casefold() not in name.casefold():
+            label = f"{name} (@{username})"
+        elif username:
+            label = f"@{username}"
+        else:
+            label = name
+        if not label:
+            continue
+        items.append({"id": str(uid), "label": label})
+    counts: dict[str, int] = {}
+    for item in items:
+        counts[item["label"].casefold()] = counts.get(
+            item["label"].casefold(), 0) + 1
+    return [item for item in items
+            if counts.get(item["label"].casefold(), 0) == 1]
+
+
+def _long_term_mode_question(capability: str, seconds: int, *,
+                             exact_available: bool = True,
+                             indefinite_available: bool = True
+                             ) -> tuple[str, list[dict[str, str]]]:
+    meta = moderation.MODERATION_CAPABILITIES.get(capability)
+    noun = (str(getattr(meta, "title", "") or capability)).lower()
+    verb = moderation.capability_action_text(capability)
+    label = _duration_label(int(seconds or 0))
+    options: list[dict[str, str]] = []
+    if exact_available and indefinite_available:
+        question = (
+            f"Telegram считает {noun} дольше 366 дней бессрочным. "
+            f"Оставить ровно {label} с автопродлением или "
+            f"{verb} навсегда?")
+        options.append({"id": "exact", "label": f"Ровно {label}"})
+        options.append({"id": "indefinite", "label": "Бессрочно"})
+    elif exact_available:
+        question = (
+            f"Telegram считает {noun} дольше 366 дней бессрочным. "
+            f"Бессрочный вариант сейчас недоступен — оставить ровно "
+            f"{label} с автопродлением?")
+        options.append({"id": "exact", "label": f"Ровно {label}"})
+    elif indefinite_available:
+        question = (
+            f"Точный срок {label} сейчас недоступен. "
+            f"{verb.capitalize()} навсегда?")
+        options.append({"id": "indefinite", "label": "Бессрочно"})
+    else:
+        question = (
+            f"Точный срок {label} и бессрочный вариант сейчас недоступны.")
+    options.append({"id": "edit", "label": "Изменить срок"})
+    options.append({"id": "cancel", "label": "Отмена"})
+    return question, options
+
+
 class ShopModerationIntake:
     """Durable семантический сеанс покупки модерации/решения конфы."""
 
@@ -1604,7 +1694,8 @@ class ShopModerationIntake:
         return await addressees.build_roster(
             chat_id=int(chat_id), db=self._db,
             bot=getattr(self._service, "bot", None), reply=reply, text=text,
-            aliases=await self._alias_map(chat_id), now_ts=int(self._now()))
+            aliases=await self._alias_map(chat_id), now_ts=int(self._now()),
+            full_identity=True)
 
     @staticmethod
     def _stored_addressee(session) -> moderation.ReplyTarget | None:
@@ -2188,9 +2279,23 @@ class ShopModerationIntake:
                         or l1_conflicting_name
                         or (l1_resolution.target_resolution == "ambiguous"
                             and has_parse_target)):
+                    ambiguity_options: dict[int, tuple[int, str, str]] = {}
+                    for record in tuple(
+                            getattr(parsed, "target_candidates", ()) or ()) + \
+                            tuple(getattr(l1_resolution, "target_candidates",
+                                          ()) or ()):
+                        try:
+                            uid = int(record[0])
+                        except (TypeError, ValueError, IndexError):
+                            continue
+                        if uid > 0:
+                            ambiguity_options[uid] = (
+                                uid, str(record[1] or ""),
+                                str(record[2] or "").lstrip("@"))
                     parsed = replace(
                         parsed, target_ref="", target_user_id=None,
-                        target_resolution="ambiguous")
+                        target_resolution="ambiguous",
+                        target_candidates=tuple(ambiguity_options.values()))
                 elif (l1_resolution.target_user_id is not None
                         or l1_resolution.target_resolution == "ambiguous"
                         or not has_parse_target):
@@ -2200,7 +2305,10 @@ class ShopModerationIntake:
                         target_username=l1_resolution.target_username,
                         target_mention=l1_resolution.target_mention,
                         target_user_id=l1_resolution.target_user_id,
-                        target_resolution=l1_resolution.target_resolution)
+                        target_resolution=l1_resolution.target_resolution,
+                        target_candidates=tuple(
+                            getattr(l1_resolution, "target_candidates", ())
+                            or getattr(parsed, "target_candidates", ()) or ()))
         parsed = _apply_established(
             parsed, carried, reply=reply, roster=roster,
             identity_expected=self._identity_expected(existing))
@@ -2246,175 +2354,184 @@ class ShopModerationIntake:
             proposal_text = (str(user_text or "").strip()
                              or body or proposal_text)
         keep_params = _params_from_parsed(parsed)
-        meta = moderation.MODERATION_CAPABILITIES.get(parsed.capability)
-        ask_target = parsed.clarify_target
-        if ask_target and l1_current_target:
-            # The specialized parse may ask for a participant because its
-            # prompt lost the identity, while the first semantic read (L1) of
-            # THIS turn already carries a resolver-verified target.  Asking
-            # again would discard a valid target (live final-accept S5: L1
-            # returned u6003/6003, the specialized parse said clarify_target,
-            # and the reverse checkout never appeared).  A merely carried or
-            # echoed target is not current evidence and must still ask.
-            ask_target = False
-        if (ask_target is None and existing is not None and meta
-                and parsed.needs_clarification and not has_parse_target):
-            # Older responses carry only a general question flag. A complete
-            # structured turn can supply both fields missing from a paraphrase.
+        # Canonical known-field decision. The semantic parser's question text
+        # is never merged/reused by keyword matching.
+        carried_action = moderation.canonical_checkout_action(
+            str(carried.get("capability") or carried.get("action") or ""))
+        if carried_action not in moderation.MODERATION_CAPABILITIES:
+            carried_action = ""
+        effective_capability = moderation.canonical_checkout_action(
+            str(parsed.capability or carried_action or context_action or ""))
+        if effective_capability not in moderation.MODERATION_CAPABILITIES:
+            effective_capability = ""
+        capability_missing = not effective_capability
+        if (effective_capability and parsed.needs_clarification
+                and parsed.action_named is False
+                and not carried_action and not context_action):
+            # The model defaulted an action while explicitly saying the user
+            # did not name one: never impose the first capability.
+            capability_missing = True
+        if capability_missing:
+            parsed = replace(parsed, capability="")
+        else:
+            parsed = replace(parsed, capability=effective_capability)
+        # Persist only the confirmed action; duration/media/target already
+        # entered this turn survive even while capability is still open.
+        keep_params = _params_from_parsed(parsed)
+        clarify_target = parsed.clarify_target
+        if clarify_target and l1_current_target:
+            clarify_target = False
+        if (clarify_target is None and existing is not None
+                and effective_capability and not has_parse_target
+                and parsed.needs_clarification):
+            meta_guess = moderation.MODERATION_CAPABILITIES.get(
+                effective_capability)
             term_supplied = established_params and (
-                established_params.get("duration_seconds") or established_params.get("indefinite"))
-            ask_target = (not meta.needs_duration or parsed.duration_seconds or parsed.indefinite) \
-                and not (term_supplied and parsed.target_user_id is not None)
-        if ask_target and meta and meta.needs_target_user:
-            # A participant question invalidates the old card, including any
-            # session identity echoed by the panel as established parameters.
-            return await self._clarify(
-                session_id=session_id, user_id=user_id, chat_id=chat_id,
-                product=product, proposal_text=proposal_text,
-                question=_target_question(parsed.capability),
-                missing=("target",),
-                params=keep_params, expected_state=expected_state,
-                expected_revision=expected_revision, thread_id=thread_id)
-        if parsed.needs_clarification and not parsed.capability:
-            return await self._clarify(
-                session_id=session_id, user_id=user_id, chat_id=chat_id,
-                product=product, proposal_text=proposal_text,
-                question=parsed.question or _REASON_TEXT["capability_required"],
-                missing=("capability",), established=established,
-                params=keep_params,
-                expected_state=expected_state,
-                expected_revision=expected_revision,
-                thread_id=thread_id)
-        # Resolve once so a target established before a clarification is kept
-        # (no re-asking), while every new message can still change it.
+                established_params.get("duration_seconds")
+                or established_params.get("indefinite"))
+            clarify_target = (
+                (not meta_guess or not meta_guess.needs_duration
+                 or parsed.duration_seconds or parsed.indefinite)
+                and not (term_supplied
+                         and parsed.target_user_id is not None))
         resolved, target_reason = moderation.resolve_target(
             parsed, reply=reply, buyer_user_id=int(user_id), roster=roster,
             established=established, bot=bot)
-        # Keep a target across a clarification only when it is still valid or
-        # when just the message reference is missing.  A failed new name must
-        # not silently fall back to the previously established participant.
-        keep = (resolved if not target_reason
-                or target_reason == "message_required" else None)
-        intent, reason, missing = moderation.build_intent(
-            parsed, reply=reply, buyer_user_id=int(user_id),
-            fallback_seconds=None,
-            max_seconds=int(spec.max_duration_seconds or 0),
-            proposal_text=proposal_text, roster=roster,
-            established=established, bot=bot)
-        if intent is None and reason == "target_own_bot":
-            # A confirmed intent to moderate the bot itself is not an unknown
-            # or ambiguous identity.  It is a real server prohibition: close
-            # the checkout (no order/invoice/vote) and return one honest
-            # reason.  The panel layer finishes the draft and removes the
-            # window; independent orders are untouched.
+        if (not target_reason and reply is not None
+                and not bool(getattr(reply, "is_bot", False))
+                and resolved.user_id is not None
+                and reply.user_id is not None
+                and int(resolved.user_id) != int(reply.user_id)
+                and (str(parsed.target_username or "").strip()
+                     or parsed.target_user_id is not None)):
+            # A human reply and a different explicit account identifier are
+            # conflicting identity evidence: ask instead of silently choosing.
+            target_reason = "target_ambiguous"
+            parsed = replace(
+                parsed,
+                target_candidates=(
+                    (int(resolved.user_id),
+                     str(resolved.name or resolved.username
+                         or parsed.target_mention or ""),
+                     str(resolved.username or "").lstrip("@")),
+                    (int(reply.user_id), str(reply.name or ""),
+                     str(reply.username or "").lstrip("@")),
+                ))
+        if clarify_target and not target_reason:
+            target_reason = "target_required"
+        if (parsed.target_resolution == "ambiguous"
+                or target_reason == "target_ambiguous"):
+            target_reason = "target_ambiguous"
+        if target_reason == "target_own_bot":
             text = ("Это действие относится к самому боту: так нельзя. "
-                    "Ничего не исполнено и не списано.")
+                    "Ничего не исполнено.")
             return await self._refuse_own_bot(
-                session_id=session_id, user_id=user_id, chat_id=chat_id,
-                product=product, proposal_text=proposal_text,
-                question=text, params=keep_params,
-                expected_state=expected_state,
+                session_id=session_id, user_id=int(user_id),
+                chat_id=int(chat_id), product=product,
+                proposal_text=proposal_text, question=text,
+                params=keep_params, expected_state=expected_state,
                 expected_revision=expected_revision)
-        if intent is None:
-            question = parsed.question if parsed.needs_clarification else ""
-            target_reasons = {
-                "target", "target_required", "target_unresolved",
-                "target_unresolved_reply", "target_ambiguous",
-                "target_source_unavailable", "target_unavailable",
-                "target_not_member", "target_not_a_user",
-                "target_identity_changed"}
-            missing_set = set(missing or ())
-            if "target" in missing_set or reason in target_reasons:
-                # Use the typed reason, not just the parsed status: a later
-                # clarification step must not turn "source unavailable" into
-                # "participant not found".
-                question = _unresolved_target_text(
-                    parsed, reason=reason, carried=carried,
-                    capability=parsed.capability, action_specific=True)
-            # Ask only for what is really missing.  ``missing_parameters`` is
-            # the shared reason for *any* absent field, so the typed reason
-            # alone does not tell whether the term is the gap: a target-only
-            # miss (live «замуть на час») must not re-ask the term the user
-            # already gave.
-            if ("duration" in missing_set
-                    or reason == "duration_required"):
-                duration_text = _duration_question(parsed.capability)
-                if question and duration_text not in question:
-                    question = f"{question} {duration_text}"
-                elif not question:
-                    question = duration_text
-            if not question:
-                question = duration_bounds_text(spec, reason)
-            clarify_preview = None
-            if ("duration" in missing_set and parsed.capability in (
-                    moderation.CAP_MUTE, moderation.CAP_BAN,
-                    moderation.CAP_DELETE_NEW,
-                    moderation.CAP_MEDIA_RESTRICT)):
-                # Action and target are already established; ask only for the
-                # term and show the real, server-priced tariffs as buttons.
-                provisional: dict[str, Any] = {
-                    "capability": parsed.capability,
-                    "chat_id": int(chat_id),
-                    "proposal_ref": session_id,
-                }
-                if resolved is not None and resolved.user_id is not None:
-                    provisional["target_user_id"] = int(resolved.user_id)
-                if resolved is not None and resolved.username:
-                    provisional["target_username"] = str(
-                        resolved.username).lstrip("@")
-                try:
-                    duration_options = await self._duration_options(
-                        product=product, user_id=int(user_id),
-                        chat_id=int(chat_id), target=provisional, current=None)
-                except Exception:      # noqa: BLE001 — no options = text ask
-                    logger.warning("[shop-intake] duration options failed | "
-                                   "chat=%s", chat_id, exc_info=True)
-                    duration_options = []
-                if duration_options:
-                    clarify_preview = {"duration_options": duration_options}
-            return await self._clarify(
-                session_id=session_id, user_id=user_id, chat_id=chat_id,
-                product=product, proposal_text=proposal_text,
-                question=question, missing=missing or (reason,),
-                established=keep, params=keep_params,
-                preview=clarify_preview,
-                expected_state=expected_state,
-                expected_revision=expected_revision,
-                thread_id=thread_id)
-        if intent.schedule:
-            resolved_schedule = await moderation.resolve_schedule(
-                int(chat_id), intent.schedule)
-            if resolved_schedule is None:
+        keep_target = (resolved if target_reason in ("", "message_required")
+                       and (resolved.user_id is not None
+                            or resolved.message_id is not None) else None)
+        target_reasons = {
+            "target", "target_required", "target_unresolved",
+            "target_unresolved_reply", "target_ambiguous",
+            "target_source_unavailable", "target_unavailable",
+            "target_not_member", "target_not_a_user",
+            "target_identity_changed", "target_protected",
+            "message_required", "target_self",
+        }
+        if target_reason in target_reasons or (
+                target_reason and target_reason.startswith("target")):
+            if target_reason == "target_self":
+                return await self._clarify(
+                    session_id=session_id, user_id=int(user_id),
+                    chat_id=int(chat_id), product=product,
+                    proposal_text=proposal_text,
+                    question=_REASON_TEXT["target_self"],
+                    missing=("target_self",), params=keep_params,
+                    expected_state=expected_state,
+                    expected_revision=expected_revision)
+            meta_now = moderation.MODERATION_CAPABILITIES.get(
+                effective_capability)
+            who = _target_label_text(resolved) or _target_label_text(
+                established) or str(parsed.target_mention or "").strip()
+            if target_reason == "target_ambiguous" or (
+                    parsed.target_resolution == "ambiguous"):
+                options = _target_options_payload(parsed.target_candidates)
+                question = (
+                    "Под это имя подходят несколько участников. Кого именно "
+                    "ты имеешь в виду? Выбери из списка или напиши "
+                    "@username.")
+                if not options:
+                    question = (
+                        "Под это имя подходят несколько участников. Кого "
+                        "именно ты имеешь в виду? Ответь на сообщение "
+                        "участника или напиши @username.")
+                if who:
+                    question = f"{question}\n\nИмя: {who}."
+                preview = {"target_options": options} if options else None
                 return await self._clarify(
                     session_id=session_id, user_id=user_id, chat_id=chat_id,
                     product=product, proposal_text=proposal_text,
-                    question="Не удалось определить часовой пояс чата для "
-                             "расписания. Укажи расписание иначе.",
-                    missing=("schedule",), established=keep,
-                    params=keep_params,
+                    question=question, missing=("target_ambiguous",),
+                    params=keep_params, preview=preview,
                     expected_state=expected_state,
-                    expected_revision=expected_revision,
-                    thread_id=thread_id)
-            intent = replace(intent, schedule=resolved_schedule)
-        if (intent.duration_seconds is not None
-                and intent.duration_seconds < spec.min_duration_seconds):
-            # build_intent still knows Telegram's absolute 30 s floor, while
-            # the catalog now requires 60 s for a safe permanent-vs-timed
-            # outcome. Reject the unsafe band here with the configured range.
+                    expected_revision=expected_revision, thread_id=thread_id)
+            question = _unresolved_target_text(
+                parsed, reason=target_reason, carried=carried,
+                capability=effective_capability, action_specific=bool(
+                    effective_capability))
+            missing_target = (
+                ("target",)
+                if target_reason in ("target_required", "message_required")
+                else (target_reason,))
+            duration_gap = bool(
+                meta_now and meta_now.needs_duration
+                and not parsed.indefinite
+                and parsed.duration_seconds is None)
+            preview = None
+            if (target_reason in ("target_required", "message_required")
+                    and duration_gap and effective_capability
+                    and not capability_missing):
+                question = (f"{question} "
+                            f"{_duration_question(effective_capability)}")
+                preview = await self._duration_clarify_preview(
+                    product=product, user_id=int(user_id),
+                    chat_id=int(chat_id), session_id=session_id,
+                    capability=effective_capability, target=None)
+                preview = preview or None
+                missing_target = ("target", "duration")
             return await self._clarify(
                 session_id=session_id, user_id=user_id, chat_id=chat_id,
                 product=product, proposal_text=proposal_text,
-                question=duration_bounds_text(spec, "duration_too_short"),
-                missing=("duration",), established=keep,
-                params=keep_params,
+                question=question, missing=missing_target,
+                params=keep_params, preview=preview,
                 expected_state=expected_state,
-                expected_revision=expected_revision,
-                thread_id=thread_id)
-        return await self._finalize_moderation(
+                expected_revision=expected_revision, thread_id=thread_id)
+        # Target resolution succeeded (or no target needed yet).
+        established_resolved = keep_target or resolved
+        if capability_missing:
+            options = await self._action_options(
+                chat_id=int(chat_id), product=product)
+            who = _target_label_text(keep_target) or "этого участника"
+            question = f"Что ограничить для {who}?"
+            return await self._clarify(
+                session_id=session_id, user_id=user_id, chat_id=chat_id,
+                product=product, proposal_text=proposal_text,
+                question=question, missing=("capability",),
+                established=keep_target, params=keep_params,
+                preview=({"action_options": options} if options else None),
+                expected_state=expected_state,
+                expected_revision=expected_revision, thread_id=thread_id)
+        return await self._finish_moderation_fields(
             session_id=session_id, user_id=user_id, chat_id=chat_id,
-            product=product, proposal_text=proposal_text, intent=intent,
-            expected_state=expected_state,
-            expected_revision=expected_revision, thread_id=thread_id)
+            product=product, proposal_text=proposal_text,
+            parsed=parsed, existing=existing, target=established_resolved,
+            params=keep_params, expected_state=expected_state,
+            expected_revision=expected_revision, thread_id=thread_id,
+            capability_missing=False)
 
     async def _reverse_absent_obligation(
             self, *, chat_id: int, target_user_id, capability: str) -> bool:
@@ -3296,8 +3413,7 @@ class ShopModerationIntake:
             if not reason_text:
                 reason_text = _UNAVAILABLE_TEXT.get(
                     plan_reason,
-                    "Не удалось согласовать условия голосования."
-                    + ("" if free else "; звёзды не списаны."))
+                    "Не удалось согласовать условия голосования.")
             if plan_reason in _VOTE_REASON_TRANSIENT:
                 # A source/model outage can clear on its own.  Keep the typed
                 # intent and every established parameter in the durable session
@@ -3897,6 +4013,576 @@ class ShopModerationIntake:
                 "голосов — отклонено. Одного голоса «За» при отсутствии "
                 "«Против» достаточно.")
 
+    async def _action_options(self, *, chat_id: int,
+                              product: ProductKey) -> list[dict[str, str]]:
+        """Available moderation action choices from the live scoped catalog."""
+        if product is not ProductKey.MODERATION:
+            return []
+        try:
+            catalog = await self._scoped_catalog(int(chat_id))
+            from services.shop_commercial_display import (
+                moderation_action_views,
+            )
+            rows = moderation_action_views(catalog)
+        except Exception:      # noqa: BLE001 — no catalog = no invented options
+            logger.info("[shop-intake] action options unavailable | chat=%s",
+                        chat_id, exc_info=True)
+            return []
+        out: list[dict[str, str]] = []
+        seen: set[str] = set()
+        for row in rows or ():
+            if not isinstance(row, Mapping):
+                continue
+            cap = moderation.canonical_checkout_action(row.get("key"))
+            meta = moderation.MODERATION_CAPABILITIES.get(cap)
+            if (meta is None or not meta.needs_target_user or cap in seen
+                    or moderation.is_reverse_capability(cap)):
+                continue
+            seen.add(cap)
+            out.append({"id": cap,
+                        "label": moderation.capability_choice_label(cap)})
+        return out
+
+    async def _term_offer_available(
+            self, *, product: ProductKey, user_id: int, chat_id: int,
+            session_id: str, capability: str, params: Mapping[str, Any] | None,
+            target: moderation.ReplyTarget | None,
+            duration_seconds: int | None,
+            indefinite: bool) -> bool:
+        """Whether the real catalogue can sell this exact/indefinite term."""
+        provisional = dict(params or {})
+        provisional["capability"] = capability
+        provisional["action"] = capability
+        provisional["chat_id"] = int(chat_id)
+        provisional["proposal_ref"] = session_id
+        if target is not None:
+            if target.user_id is not None:
+                provisional["target_user_id"] = int(target.user_id)
+            if target.username:
+                provisional["target_username"] = str(
+                    target.username).lstrip("@")
+            if target.name:
+                provisional["target_label"] = str(target.name)
+            if target.message_id is not None:
+                provisional["message_id"] = int(target.message_id)
+            if target.ref:
+                provisional["target_ref"] = str(target.ref)
+        offer, _reason = await self._offer(
+            product_key=product.value, user_id=int(user_id),
+            chat_id=int(chat_id),
+            duration_seconds=(None if indefinite
+                              else (int(duration_seconds)
+                                    if duration_seconds is not None else None)),
+            target=provisional, indefinite=bool(indefinite))
+        return offer is not None
+
+    @staticmethod
+    def _duration_question_text(capability: str, target_label: str) -> str:
+        question = _duration_question(capability)
+        if target_label:
+            return f"{question}\n\nКому: {target_label}."
+        return question
+
+    async def _duration_clarify_preview(
+            self, *, product: ProductKey, user_id: int, chat_id: int,
+            session_id: str, capability: str,
+            target: moderation.ReplyTarget | None) -> dict[str, Any]:
+        provisional: dict[str, Any] = {
+            "capability": capability, "chat_id": int(chat_id),
+            "proposal_ref": session_id,
+        }
+        if target is not None and target.user_id is not None:
+            provisional["target_user_id"] = int(target.user_id)
+        if target is not None and target.username:
+            provisional["target_username"] = str(
+                target.username).lstrip("@")
+        try:
+            options = await self._duration_options(
+                product=product, user_id=int(user_id),
+                chat_id=int(chat_id), target=provisional, current=None)
+        except Exception:      # noqa: BLE001 — text question still valid
+            logger.warning("[shop-intake] duration options failed | chat=%s",
+                           chat_id, exc_info=True)
+            options = []
+        return {"duration_options": options} if options else {}
+
+    async def _finish_moderation_fields(
+            self, *, session_id: str, user_id: int, chat_id: int,
+            product: ProductKey, proposal_text: str,
+            parsed, existing, target: moderation.ReplyTarget | None,
+            params: Mapping[str, Any] | None,
+            expected_state: str | None, expected_revision: int | None,
+            thread_id: int | None,
+            capability_missing: bool = False) -> IntakeOutcome:
+        """Single canonical question builder / confirmation boundary."""
+        spec = self._catalog.get_spec(product)
+        base_params = dict(params or {})
+        who = _target_label_text(target) or "этого участника"
+        target = target if (target is not None and (
+            target.user_id is not None or target.message_id is not None)) else None
+        capability = "" if capability_missing else \
+            moderation.canonical_checkout_action(
+                str(getattr(parsed, "capability", "") or ""))
+        meta = moderation.MODERATION_CAPABILITIES.get(capability)
+        if meta is None:
+            options = await self._action_options(
+                chat_id=int(chat_id), product=product)
+            question = f"Что ограничить для {who}?"
+            return await self._clarify(
+                session_id=session_id, user_id=user_id, chat_id=chat_id,
+                product=product, proposal_text=proposal_text,
+                question=question, missing=("capability",),
+                established=target, params=base_params,
+                preview=({"action_options": options} if options else None),
+                expected_state=expected_state,
+                expected_revision=expected_revision, thread_id=thread_id)
+        parsed = replace(parsed, capability=capability)
+        needs_duration = bool(meta.needs_duration)
+        indefinite = bool(getattr(parsed, "indefinite", False))
+        duration = conditions.int_or_none(
+            getattr(parsed, "duration_seconds", None))
+        if needs_duration and not indefinite and duration is None:
+            question = self._duration_question_text(capability, who)
+            preview = await self._duration_clarify_preview(
+                product=product, user_id=int(user_id), chat_id=int(chat_id),
+                session_id=session_id, capability=capability, target=target)
+            return await self._clarify(
+                session_id=session_id, user_id=int(user_id),
+                chat_id=int(chat_id), product=product,
+                proposal_text=proposal_text, question=question,
+                missing=("duration",), established=target,
+                params=base_params, preview=preview,
+                expected_state=expected_state,
+                expected_revision=expected_revision, thread_id=thread_id)
+        from services import moderation_interaction as interaction
+        native_limit = int(moderation.MAX_RESTRICTION_SECONDS)
+        long_cap = capability in interaction.FINITE_ACTIONS
+        if (needs_duration and not indefinite and duration is not None
+                and long_cap and int(duration) > native_limit):
+            mode = str(getattr(parsed, "long_term_mode", "") or "")
+            if mode == "indefinite" and not indefinite:
+                mode = ""
+            existing_missing = tuple(getattr(existing, "missing", ()) or ())
+            pending_mode = "long_term_mode" in existing_missing
+            prior_requested = None
+            if existing is not None and isinstance(
+                    getattr(existing, "intent", None), Mapping):
+                prior_requested = conditions.int_or_none(
+                    (existing.intent or {}).get("requested_duration_seconds"))
+            requested = (conditions.int_or_none(
+                getattr(parsed, "requested_duration_seconds", None))
+                or prior_requested or int(duration))
+            if not mode:
+                if (pending_mode
+                        and getattr(parsed, "action_named", None) is False
+                        and int(duration) == int(requested)):
+                    mode = "exact"
+                else:
+                    from services.shop_catalog import (
+                        duration_is_representable,
+                    )
+                    max_term = (spec.max_term_seconds
+                                if spec.max_term_seconds is not None
+                                else spec.max_duration_seconds)
+                    exact_ok = bool(
+                        duration_is_representable(int(duration))
+                        and (max_term is None
+                             or int(duration) <= int(max_term)))
+                    if exact_ok:
+                        exact_ok = await self._term_offer_available(
+                            product=product, user_id=int(user_id),
+                            chat_id=int(chat_id), session_id=session_id,
+                            capability=capability, params=base_params,
+                            target=target, duration_seconds=int(duration),
+                            indefinite=False)
+                    indefinite_ok = bool(meta.allows_indefinite)
+                    if indefinite_ok:
+                        indefinite_ok = await self._term_offer_available(
+                            product=product, user_id=int(user_id),
+                            chat_id=int(chat_id), session_id=session_id,
+                            capability=capability, params=base_params,
+                            target=target, duration_seconds=None,
+                            indefinite=True)
+                    question, options = _long_term_mode_question(
+                        capability, int(duration),
+                        exact_available=exact_ok,
+                        indefinite_available=indefinite_ok)
+                    if not exact_ok and not indefinite_ok:
+                        return IntakeOutcome(
+                            STATUS_UNAVAILABLE, session_id=session_id,
+                            text=question,
+                            reason="duration_mode_unavailable")
+                    req_params = dict(base_params)
+                    req_params["requested_duration_seconds"] = int(duration)
+                    req_params["long_term_mode"] = ""
+                    return await self._clarify(
+                        session_id=session_id, user_id=int(user_id),
+                        chat_id=int(chat_id), product=product,
+                        proposal_text=proposal_text, question=question,
+                        missing=("long_term_mode",), established=target,
+                        params=req_params,
+                        preview={"duration_mode_options": options,
+                                 "requested_duration_seconds": int(duration)},
+                        expected_state=expected_state,
+                        expected_revision=expected_revision,
+                        thread_id=thread_id)
+            if mode == "indefinite":
+                parsed = replace(
+                    parsed, indefinite=True, duration_seconds=None,
+                    long_term_mode="indefinite",
+                    requested_duration_seconds=int(requested))
+                base_params["indefinite"] = True
+                base_params.pop("duration_seconds", None)
+                base_params["long_term_mode"] = "indefinite"
+                base_params["requested_duration_seconds"] = int(requested)
+                indefinite = True
+            elif mode == "exact":
+                parsed = replace(
+                    parsed, indefinite=False, duration_seconds=int(requested),
+                    long_term_mode="exact",
+                    requested_duration_seconds=int(requested))
+                base_params["indefinite"] = False
+                base_params["duration_seconds"] = int(requested)
+                base_params["long_term_mode"] = "exact"
+                base_params["requested_duration_seconds"] = int(requested)
+        if indefinite:
+            parsed = replace(parsed, duration_seconds=None)
+            base_params.pop("duration_seconds", None)
+            base_params["indefinite"] = True
+        if getattr(parsed, "schedule", None):
+            resolved_schedule = await moderation.resolve_schedule(
+                int(chat_id), parsed.schedule)
+            if resolved_schedule is None:
+                return await self._clarify(
+                    session_id=session_id, user_id=int(user_id),
+                    chat_id=int(chat_id), product=product,
+                    proposal_text=proposal_text,
+                    question="Не удалось определить часовой пояс чата для "
+                             "расписания. Укажи расписание иначе.",
+                    missing=("schedule",), established=target,
+                    params=base_params, expected_state=expected_state,
+                    expected_revision=expected_revision, thread_id=thread_id)
+            parsed = replace(parsed, schedule=resolved_schedule)
+            base_params["schedule"] = dict(resolved_schedule)
+        if target is not None:
+            parsed = replace(
+                parsed,
+                target_user_id=(int(target.user_id)
+                                if target.user_id is not None else None),
+                target_username=str(target.username or "").lstrip("@"),
+                target_mention=str(target.name or target.username or ""),
+                target_resolution="resolved")
+        intent, reason, missing = moderation.build_intent(
+            parsed, reply=None, buyer_user_id=int(user_id),
+            fallback_seconds=None,
+            max_seconds=int(spec.max_term_seconds
+                            or spec.max_duration_seconds or 0),
+            proposal_text=proposal_text, roster=None,
+            established=target, target=target,
+            bot=getattr(self._service, "bot", None))
+        if intent is None and reason == "target_own_bot":
+            text = ("Это действие относится к самому боту: так нельзя. "
+                    "Ничего не исполнено.")
+            return await self._refuse_own_bot(
+                session_id=session_id, user_id=int(user_id),
+                chat_id=int(chat_id), product=product,
+                proposal_text=proposal_text, question=text,
+                params=base_params, expected_state=expected_state,
+                expected_revision=expected_revision)
+        if intent is None:
+            missing_set = set(missing or ())
+            target_reasons = {
+                "target", "target_required", "target_unresolved",
+                "target_unresolved_reply", "target_ambiguous",
+                "target_source_unavailable", "target_unavailable",
+                "target_not_member", "target_not_a_user",
+                "target_identity_changed",
+            }
+            if "target" in missing_set or reason in target_reasons:
+                base = _unresolved_target_text(
+                    parsed, reason=reason, carried=base_params,
+                    capability=capability, action_specific=bool(capability))
+                if ("duration" in missing_set
+                        or reason == "duration_required"):
+                    base = f"{base} {_duration_question(capability)}"
+                question = base
+            elif reason in ("duration_required", "duration_too_short",
+                            "duration_too_long"):
+                question = (duration_bounds_text(spec, reason)
+                            if reason != "duration_required"
+                            else self._duration_question_text(capability, who))
+            elif "schedule" in missing_set or reason == "schedule_required":
+                question = "Укажи, как часто повторять действие."
+            elif "effect_duration" in missing_set or reason == \
+                    "effect_duration_required":
+                question = ("На сколько времени ограничивать при каждом "
+                            "запуске?")
+            elif reason == "capability_required" or "capability" in missing_set:
+                question = f"Что ограничить для {who}?"
+            else:
+                question = _REASON_TEXT.get(
+                    reason, "Уточни действие.") if reason else "Уточни действие."
+            preview = None
+            if "duration" in missing_set or reason in (
+                    "duration_required", "duration_too_short",
+                    "duration_too_long"):
+                q = await self._duration_clarify_preview(
+                    product=product, user_id=int(user_id),
+                    chat_id=int(chat_id), session_id=session_id,
+                    capability=capability, target=target)
+                preview = q or None
+                if reason in ("duration_too_short", "duration_too_long"):
+                    question = duration_bounds_text(spec, reason)
+            return await self._clarify(
+                session_id=session_id, user_id=int(user_id),
+                chat_id=int(chat_id), product=product,
+                proposal_text=proposal_text, question=question,
+                missing=tuple(missing or (reason,)), established=target,
+                params=base_params, preview=preview,
+                expected_state=expected_state,
+                expected_revision=expected_revision, thread_id=thread_id)
+        return await self._finalize_moderation(
+            session_id=session_id, user_id=int(user_id), chat_id=int(chat_id),
+            product=product, proposal_text=proposal_text, intent=intent,
+            expected_state=expected_state,
+            expected_revision=expected_revision, thread_id=thread_id)
+
+    async def select_target(self, *, user_id: int, chat_id: int,
+                            session_id: str, target_user_id: int
+                            ) -> IntakeOutcome:
+        """Apply an explicit choice from the ambiguous-target buttons."""
+        session = self._load_session(session_id, user_id=user_id,
+                                     chat_id=chat_id)
+        if session is None:
+            return IntakeOutcome(STATUS_NOT_OWNER, session_id=session_id,
+                                 text="Оформление не найдено.")
+        if session.state in (votes.SESSION_PURCHASED, votes.SESSION_PURCHASING):
+            return self._late_state(session, session_id)
+        if session.state not in (votes.SESSION_COLLECTING,
+                                 votes.SESSION_PREVIEW):
+            return IntakeOutcome(STATUS_ERROR, session_id=session_id,
+                                 text="Предложение уже нельзя изменить.")
+        expired = await self._expired_outcome(session, session_id)
+        if expired is not None:
+            return expired
+        stored = dict(session.intent or {})
+        params = dict(stored.get("params") or {})
+        capability = moderation.canonical_checkout_action(
+            str(stored.get("capability") or params.get("capability")
+                or params.get("action") or ""))
+        if capability not in moderation.MODERATION_CAPABILITIES:
+            capability = ""
+        reverse = bool(capability
+                       and moderation.is_reverse_capability(capability))
+        candidate, status = await addressees.resolve_explicit_identity(
+            str(int(target_user_id)), "user_id", chat_id=int(chat_id),
+            db=self._db, bot=getattr(self._service, "bot", None),
+            mtproto=getattr(participant_directory.get_runtime(),
+                            "mtproto", None),
+            allow_banned=reverse, allow_absent=reverse)
+        if candidate is None or candidate.user_id is None:
+            reason = moderation.resolution_reason(status)
+            question = _REASON_TEXT.get(reason,
+                                        "Не удалось подтвердить участника.")
+            return await self._clarify(
+                session_id=session_id, user_id=user_id, chat_id=chat_id,
+                product=ProductKey(session.product_key),
+                proposal_text=session.proposal_text, question=question,
+                missing=(reason,), params=params,
+                expected_state=session.state,
+                expected_revision=session.revision,
+                thread_id=session.thread_id)
+        target = moderation.ReplyTarget(
+            user_id=int(candidate.user_id),
+            username=str(candidate.username or "").lstrip("@"),
+            name=str(candidate.name or ""),
+            ref=str(candidate.ref or f"u{int(candidate.user_id)}"),
+            source="реестр")
+        duration = conditions.int_or_none(params.get("duration_seconds"))
+        parsed = moderation.ParsedIntent(
+            capability=capability,
+            duration_seconds=duration,
+            indefinite=bool(params.get("indefinite")),
+            cadence=conditions.int_or_none(params.get("cadence")),
+            match_media=str(params.get("match_media") or ""),
+            schedule=(dict(params["schedule"])
+                      if isinstance(params.get("schedule"), Mapping)
+                      else None),
+            effect_duration_seconds=conditions.int_or_none(
+                params.get("effect_duration_seconds")),
+            target_user_id=int(candidate.user_id),
+            target_username=str(candidate.username or "").lstrip("@"),
+            target_mention=str(candidate.name or ""),
+            target_resolution="resolved",
+            needs_clarification=False,
+            action_named=True if capability else None,
+            long_term_mode=str(stored.get("long_term_mode")
+                               or params.get("long_term_mode") or ""),
+            requested_duration_seconds=conditions.int_or_none(
+                stored.get("requested_duration_seconds")
+                or params.get("requested_duration_seconds")))
+        return await self._finish_moderation_fields(
+            session_id=session_id, user_id=user_id, chat_id=chat_id,
+            product=ProductKey(session.product_key),
+            proposal_text=session.proposal_text, parsed=parsed,
+            existing=session, target=target, params=params,
+            capability_missing=not capability,
+            expected_state=session.state,
+            expected_revision=session.revision,
+            thread_id=session.thread_id)
+
+    async def select_term_mode(self, *, user_id: int, chat_id: int,
+                               session_id: str, mode: str) -> IntakeOutcome:
+        """Apply explicit exact/indefinite/edit choice for a >366d term."""
+        session = self._load_session(session_id, user_id=user_id,
+                                     chat_id=chat_id)
+        if session is None:
+            return IntakeOutcome(STATUS_NOT_OWNER, session_id=session_id,
+                                 text="Оформление не найдено.")
+        if session.state not in (votes.SESSION_COLLECTING,
+                                 votes.SESSION_PREVIEW):
+            return self._late_state(session, session_id)
+        expired = await self._expired_outcome(session, session_id)
+        if expired is not None:
+            return expired
+        mode_norm = str(mode or "").strip().lower()
+        if mode_norm not in ("exact", "indefinite", "edit"):
+            return IntakeOutcome(STATUS_ERROR, session_id=session_id,
+                                 text="Неизвестный выбор срока.")
+        stored = dict(session.intent or {})
+        params = dict(stored.get("params") or {})
+        capability = moderation.canonical_checkout_action(
+            str(stored.get("capability") or params.get("capability")
+                or params.get("action") or ""))
+        if capability not in moderation.MODERATION_CAPABILITIES:
+            return IntakeOutcome(STATUS_ERROR, session_id=session_id,
+                                 text="Предложение повреждено. Опиши действие "
+                                      "заново.")
+        meta = moderation.MODERATION_CAPABILITIES[capability]
+        target = self._stored_addressee(session)
+        if target is None:
+            target_map = stored.get("addressee")
+            target = moderation.ReplyTarget.from_mapping(target_map) \
+                if isinstance(target_map, Mapping) else None
+        stored_duration = conditions.int_or_none(
+            stored.get("duration_seconds")
+            or params.get("duration_seconds"))
+        requested = (conditions.int_or_none(
+            stored.get("requested_duration_seconds")
+            or params.get("requested_duration_seconds"))
+            or stored_duration)
+        product = ProductKey(session.product_key)
+        spec = self._catalog.get_spec(product)
+        if mode_norm == "edit":
+            params_edit = dict(params)
+            for key in ("duration_seconds", "indefinite", "long_term_mode",
+                        "requested_duration_seconds"):
+                params_edit.pop(key, None)
+            parsed = moderation.ParsedIntent(
+                capability=capability,
+                cadence=conditions.int_or_none(params.get("cadence")),
+                match_media=str(params.get("match_media") or ""),
+                schedule=(dict(params["schedule"])
+                          if isinstance(params.get("schedule"), Mapping)
+                          else None),
+                effect_duration_seconds=conditions.int_or_none(
+                    params.get("effect_duration_seconds")),
+                needs_clarification=False, action_named=True)
+            return await self._finish_moderation_fields(
+                session_id=session_id, user_id=user_id, chat_id=chat_id,
+                product=product, proposal_text=session.proposal_text,
+                parsed=parsed, existing=session, target=target,
+                params=params_edit, expected_state=session.state,
+                expected_revision=session.revision,
+                thread_id=session.thread_id)
+        if mode_norm == "indefinite":
+            available_indefinite = bool(meta.allows_indefinite)
+            if available_indefinite:
+                available_indefinite = await self._term_offer_available(
+                    product=product, user_id=int(user_id),
+                    chat_id=int(chat_id), session_id=session_id,
+                    capability=capability, params=params, target=target,
+                    duration_seconds=None, indefinite=True)
+            if not available_indefinite:
+                return IntakeOutcome(
+                    STATUS_UNAVAILABLE, session_id=session_id,
+                    text="Бессрочный вариант для этого действия недоступен.",
+                    reason="indefinite_not_available")
+            parsed = moderation.ParsedIntent(
+                capability=capability, duration_seconds=None, indefinite=True,
+                cadence=conditions.int_or_none(params.get("cadence")),
+                match_media=str(params.get("match_media") or ""),
+                schedule=(dict(params["schedule"])
+                          if isinstance(params.get("schedule"), Mapping)
+                          else None),
+                effect_duration_seconds=conditions.int_or_none(
+                    params.get("effect_duration_seconds")),
+                needs_clarification=False, action_named=True,
+                long_term_mode="indefinite",
+                requested_duration_seconds=requested)
+            params_new = dict(params)
+            params_new.pop("duration_seconds", None)
+            params_new["indefinite"] = True
+            params_new["long_term_mode"] = "indefinite"
+            if requested:
+                params_new["requested_duration_seconds"] = int(requested)
+            return await self._finish_moderation_fields(
+                session_id=session_id, user_id=user_id, chat_id=chat_id,
+                product=product, proposal_text=session.proposal_text,
+                parsed=parsed, existing=session, target=target,
+                params=params_new, expected_state=session.state,
+                expected_revision=session.revision,
+                thread_id=session.thread_id)
+        from services.shop_catalog import duration_is_representable
+        if not requested or not duration_is_representable(int(requested)):
+            return IntakeOutcome(
+                STATUS_UNAVAILABLE, session_id=session_id,
+                text="Точный срок сейчас недоступен. Измени срок.",
+                reason="duration_unavailable")
+        max_term = (spec.max_term_seconds
+                    if spec.max_term_seconds is not None
+                    else spec.max_duration_seconds)
+        if max_term is not None and int(requested) > int(max_term):
+            return IntakeOutcome(
+                STATUS_UNAVAILABLE, session_id=session_id,
+                text=("Такой точный срок недоступен. Выбери допустимый срок "
+                      "или бессрочный вариант."),
+                reason="duration_too_long")
+        if not await self._term_offer_available(
+                product=product, user_id=int(user_id), chat_id=int(chat_id),
+                session_id=session_id, capability=capability, params=params,
+                target=target, duration_seconds=int(requested),
+                indefinite=False):
+            return IntakeOutcome(
+                STATUS_UNAVAILABLE, session_id=session_id,
+                text="Точный срок сейчас недоступен. Измени срок.",
+                reason="duration_unavailable")
+        parsed = moderation.ParsedIntent(
+            capability=capability, duration_seconds=int(requested),
+            indefinite=False,
+            cadence=conditions.int_or_none(params.get("cadence")),
+            match_media=str(params.get("match_media") or ""),
+            schedule=(dict(params["schedule"])
+                      if isinstance(params.get("schedule"), Mapping)
+                      else None),
+            effect_duration_seconds=conditions.int_or_none(
+                params.get("effect_duration_seconds")),
+            needs_clarification=False, action_named=True,
+            long_term_mode="exact",
+            requested_duration_seconds=int(requested))
+        params_new = dict(params)
+        params_new["duration_seconds"] = int(requested)
+        params_new["indefinite"] = False
+        params_new["long_term_mode"] = "exact"
+        params_new["requested_duration_seconds"] = int(requested)
+        return await self._finish_moderation_fields(
+            session_id=session_id, user_id=user_id, chat_id=chat_id,
+            product=product, proposal_text=session.proposal_text,
+            parsed=parsed, existing=session, target=target,
+            params=params_new, expected_state=session.state,
+            expected_revision=session.revision,
+            thread_id=session.thread_id)
+
     # ── per-field edit (editable pre-confirmation) ─────────────────────
     @staticmethod
     def _int_or_none(value: Any) -> int | None:
@@ -4092,7 +4778,7 @@ class ShopModerationIntake:
         current_cap = str(stored.get("capability")
                           or params.get("capability") or "")
         meta = moderation.MODERATION_CAPABILITIES.get(current_cap)
-        if meta is None:
+        if meta is None and current_cap:
             return IntakeOutcome(STATUS_ERROR, session_id=session_id,
                                  text="Предложение повреждено. Опиши действие заново.")
         current_duration = stored.get("duration_seconds")
@@ -4125,7 +4811,8 @@ class ShopModerationIntake:
             "cadence": cadence,
             "target": moderation.sanitize_target_label(
                 stored.get("target_label")),
-            "action": moderation.capability_action_text(current_cap),
+            "action": (moderation.capability_action_text(current_cap)
+                       if current_cap else ""),
         }
 
         if field == EDIT_FIELD_TARGET:
@@ -4327,6 +5014,20 @@ class ShopModerationIntake:
             # A different action/tariff grid must not inherit an unrelated
             # stable tier id from the previous preview.
             new_tier_id = None
+        if new_cap != current_cap:
+            pending_mode = ""
+            pending_requested = None
+        else:
+            pending_mode = str(stored.get("long_term_mode")
+                               or params.get("long_term_mode") or "")
+            pending_requested = conditions.int_or_none(
+                stored.get("requested_duration_seconds")
+                or params.get("requested_duration_seconds"))
+        if field == EDIT_FIELD_DURATION and (
+                duration_seconds is not None or indefinite or text):
+            # explicit new term must be re-checked for the >366d mode choice
+            pending_mode = ""
+            pending_requested = None
 
         # Keep the field the user just changed, whether the next step is a
         # preview or another clarification.  This pending durable shape is the
@@ -4360,6 +5061,19 @@ class ShopModerationIntake:
             pending_params["indefinite"] = True
         else:
             pending_params.pop("indefinite", None)
+        if pending_mode and new_meta is not None and new_meta.needs_duration:
+            pending["long_term_mode"] = pending_mode
+            pending_params["long_term_mode"] = pending_mode
+            if pending_requested:
+                pending["requested_duration_seconds"] = int(pending_requested)
+                pending_params["requested_duration_seconds"] = int(
+                    pending_requested)
+        else:
+            pending.pop("long_term_mode", None)
+            pending_params.pop("long_term_mode", None)
+            if field == EDIT_FIELD_DURATION:
+                pending.pop("requested_duration_seconds", None)
+                pending_params.pop("requested_duration_seconds", None)
         if current_reply is not None and new_meta is not None:
             if (new_meta.needs_target_user
                     and current_reply.user_id is not None):
@@ -4473,6 +5187,83 @@ class ShopModerationIntake:
                               "на его сообщение."),
                     missing=("target",), expected_state=session.state,
                     expected_revision=session.revision)
+        # Long logical terms (> one native Telegram window) require an
+        # explicit exact-vs-indefinite choice before any calculation/vote.
+        from services import moderation_interaction as interaction
+        native_limit = int(moderation.MAX_RESTRICTION_SECONDS)
+        mode_pending = "long_term_mode" in tuple(
+            getattr(session, "missing", ()) or ())
+        if (new_cap in interaction.FINITE_ACTIONS
+                and not new_indefinite and new_duration is not None
+                and int(new_duration) > native_limit):
+            if not pending_mode and mode_pending and pending_requested \
+                    and int(new_duration) == int(pending_requested):
+                pending_mode = "exact"
+                pending_requested = int(new_duration)
+            if not pending_mode:
+                from services.shop_catalog import duration_is_representable
+                max_term = (spec.max_term_seconds
+                            if spec.max_term_seconds is not None
+                            else spec.max_duration_seconds)
+                exact_ok = bool(
+                    duration_is_representable(int(new_duration))
+                    and (max_term is None
+                         or int(new_duration) <= int(max_term)))
+                new_meta_now = moderation.MODERATION_CAPABILITIES.get(new_cap)
+                indefinite_ok = bool(
+                    new_meta_now is not None
+                    and new_meta_now.allows_indefinite)
+                question, options = _long_term_mode_question(
+                    new_cap, int(new_duration),
+                    exact_available=exact_ok,
+                    indefinite_available=indefinite_ok)
+                if not exact_ok and not indefinite_ok:
+                    return IntakeOutcome(
+                        STATUS_UNAVAILABLE, session_id=session_id,
+                        text=question, reason="duration_mode_unavailable")
+                pending["requested_duration_seconds"] = int(new_duration)
+                pending["long_term_mode"] = ""
+                pending_params["requested_duration_seconds"] = int(
+                    new_duration)
+                pending_params["long_term_mode"] = ""
+                pending_params["duration_seconds"] = int(new_duration)
+                pending["params"] = pending_params
+                target_for_opts = (explicit_target
+                                   or self._stored_addressee(session)
+                                   or current_reply)
+                return await self._clarify(
+                    session_id=session_id, user_id=user_id, chat_id=chat_id,
+                    product=product, proposal_text=session.proposal_text,
+                    question=question, missing=("long_term_mode",),
+                    intent=pending, preview={
+                        "duration_mode_options": options,
+                        "requested_duration_seconds": int(new_duration)},
+                    established=(target_for_opts
+                                 if field != EDIT_FIELD_TARGET else None),
+                    params=pending_params, expected_state=session.state,
+                    expected_revision=session.revision)
+            if pending_mode == "indefinite":
+                new_indefinite = True
+                new_duration = None
+                pending["indefinite"] = True
+                pending["duration_seconds"] = None
+                pending["long_term_mode"] = "indefinite"
+                pending_params["indefinite"] = True
+                pending_params.pop("duration_seconds", None)
+                pending_params["long_term_mode"] = "indefinite"
+            elif pending_mode == "exact":
+                new_indefinite = False
+                new_duration = int(pending_requested or new_duration)
+                pending["indefinite"] = False
+                pending["duration_seconds"] = int(new_duration)
+                pending["long_term_mode"] = "exact"
+                pending["requested_duration_seconds"] = int(new_duration)
+                pending_params["indefinite"] = False
+                pending_params["duration_seconds"] = int(new_duration)
+                pending_params["long_term_mode"] = "exact"
+                pending_params["requested_duration_seconds"] = int(
+                    new_duration)
+            pending["params"] = pending_params
         parsed_intent = moderation.ParsedIntent(
             capability=new_cap,
             duration_seconds=(int(new_duration)
@@ -4486,17 +5277,24 @@ class ShopModerationIntake:
                             if explicit_target is not None else None),
             target_username=(explicit_target.username
                              if explicit_target is not None else ""),
-            needs_clarification=False)
+            needs_clarification=False,
+            long_term_mode=str(pending.get("long_term_mode") or ""),
+            requested_duration_seconds=conditions.int_or_none(
+                pending.get("requested_duration_seconds")))
         # A target edit asks for a new addressee; the previously stored person
         # is not a confirmation of it.  Other field edits legitimately retain
         # the established human.
         established_target = (
             None if field == EDIT_FIELD_TARGET
             else self._stored_addressee(session))
+        # When current preview had no action (ambiguous action flow), pass
+        # capability explicitly through parsed_intent; build_intent returns
+        # a canonical duration question below.
         intent, reason, missing = moderation.build_intent(
             parsed_intent, reply=current_reply, buyer_user_id=int(user_id),
             fallback_seconds=None,
-            max_seconds=int(spec.max_duration_seconds or 0),
+            max_seconds=int(spec.max_term_seconds
+                            or spec.max_duration_seconds or 0),
             proposal_text=session.proposal_text, roster=roster,
             established=established_target)
         if intent is not None and intent.schedule:
@@ -4513,14 +5311,54 @@ class ShopModerationIntake:
                     expected_revision=session.revision)
             intent = replace(intent, schedule=resolved_schedule)
         if intent is None:
-            question = (self._missing_question(missing, new_cap) if missing
-                        else _REASON_TEXT.get(reason, "Уточни действие."))
+            missing_set = set(missing or ())
+            target_reasons = {
+                "target", "target_required", "target_unresolved",
+                "target_unresolved_reply", "target_ambiguous",
+                "target_source_unavailable", "target_unavailable",
+                "target_not_member", "target_not_a_user",
+                "target_identity_changed",
+            }
+            preview = None
+            if reason in target_reasons or "target" in missing_set:
+                question = _unresolved_target_text(
+                    parsed_intent, reason=reason, carried=pending_params,
+                    capability=new_cap if new_meta else "",
+                    action_specific=bool(new_meta))
+                if "duration" in missing_set:
+                    question = f"{question} {_duration_question(new_cap)}"
+            elif ("duration" in missing_set
+                  or reason in ("duration_required", "duration_too_short",
+                                "duration_too_long")):
+                target_for_opts = (explicit_target or established_target
+                                   or current_reply)
+                who = _target_label_text(target_for_opts)
+                if reason in ("duration_too_short", "duration_too_long"):
+                    question = duration_bounds_text(spec, reason)
+                else:
+                    question = self._duration_question_text(new_cap, who)
+                preview = await self._duration_clarify_preview(
+                    product=product, user_id=int(user_id),
+                    chat_id=int(chat_id), session_id=session_id,
+                    capability=new_cap, target=target_for_opts)
+                preview = preview or None
+            elif new_cap == moderation.CAP_MEDIA_RESTRICT or "match_media" in missing_set:
+                question = _REASON_TEXT.get(
+                    reason, "Уточни условие действия.")
+            else:
+                question = (self._missing_question(missing, new_cap)
+                            if missing
+                            else _REASON_TEXT.get(reason, "Уточни действие."))
             return await self._clarify(
                 session_id=session_id, user_id=user_id, chat_id=chat_id,
                 product=product, proposal_text=session.proposal_text,
                 question=question, missing=missing or (reason,),
-                intent=pending, expected_state=session.state,
-                        expected_revision=session.revision)
+                intent=pending, preview=preview,
+                established=explicit_target or (
+                    established_target if field != EDIT_FIELD_TARGET else None),
+                params=pending_params,
+                expected_state=session.state,
+                expected_revision=session.revision)
         return await self._finalize_moderation(
             session_id=session_id, user_id=user_id, chat_id=chat_id,
             product=product, proposal_text=session.proposal_text,
@@ -4823,9 +5661,8 @@ class ShopModerationIntake:
             # confirmed commercial conditions, not just the amount.
             return IntakeOutcome(
                 STATUS_UNAVAILABLE, session_id=session_id,
-                text=("Условия изменились. Проверь карточку и подтверди ещё раз" +
-                      ("" if free_now else " — звёзды не списаны.") +
-                      change_tail),
+                text=("Условия изменились. Проверь карточку и подтверди "
+                      "ещё раз." + change_tail),
                 reason="price_changed")
         # The clicked card is only valid for the exact material state it
         # showed (addressee/action/term/price/conflict holder). An edit
@@ -4859,8 +5696,7 @@ class ShopModerationIntake:
             elif submitted_fp and stored_fp \
                     and submitted_fp != stored_fp:
                 text = ("Условия изменились — карточка обновлена. Проверь "
-                        "новые условия и подтверди ещё раз" +
-                        ("" if free_now else " — звёзды не списаны."))
+                        "новые условия и подтверди ещё раз.")
             else:
                 text = _stale_text(free_now) + change_tail
             return IntakeOutcome(
@@ -5069,8 +5905,7 @@ class ShopModerationIntake:
                 expected_revision=claim_revision)
             return IntakeOutcome(
                 STATUS_UNAVAILABLE, session_id=session_id,
-                text=("Не удалось создать покупку." if free_now else
-                      "Не удалось создать покупку. Звёзды не списаны."),
+                text="Не удалось создать покупку.",
                 reason=exc.__class__.__name__)
         order = result.order
         purchased = await self._store.run_async("update_session",
@@ -5444,7 +6279,7 @@ def _order_status_text(order, vote=None) -> str:
         quote = getattr(order, "quote", None)
         free = (quote is not None
                 and int(getattr(quote, "actual_price_xtr", 1) or 0) == 0)
-        return "Не получилось." if free else "Не получилось. Звёзды не списаны."
+        return "Не получилось."
     return "Проверяю состояние."
 
 

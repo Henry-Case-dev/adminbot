@@ -7634,7 +7634,7 @@
 
     return freeFallback === true
       ? reason + ' Обновите витрину и выберите товар заново.'
-      : reason + ' Оплата не начата. Звёзды не списывались. ' +
+      : reason + ' Оплата не начата. ' +
         'Обновите витрину и выберите тариф заново.';
   }
 
@@ -38802,7 +38802,7 @@
         // empty preview. Re-run describe for the same durable session/text so
         // the user sees current server conditions instead of re-typing the
         // whole request. The concrete refusal from the failed confirm (for
-        // example «Изменилось: стоимость... звёзды не списаны») is kept while
+        // example «Изменилось: стоимость...») is kept while
         // the refreshed card is shown; describe itself carries no reason.
         var product = this.shopCheckoutProduct;
         if (!product) {
@@ -38858,8 +38858,8 @@
         }
         var epoch = shopOfferNextEpoch(this);
         var scopeChat = this.activeChatId;
-        // A free/owner intake start must not echo the transport no-debit text
-        // from _UNAVAILABLE; a paid session keeps it.
+        // A free/owner intake start maps transport wording to a neutral
+        // message using the resolved free flag.
         var freeIntake = this.shopIsFree(product)
           || shopOwnerFreeApplies(product, this);
         this.shopIntakeBusy = true;
@@ -38971,7 +38971,7 @@
             // Real server response on a stale fingerprint: unavailable with
             // an empty preview. Refresh the same durable session through
             // describe; never force the user to re-describe unchanged text.
-            // Keep the concrete reason/no-debit from the failed confirm.
+            // Keep the concrete reason from the failed confirm.
             await this.shopRefreshIntakePreview(resp.message || '');
             return;
           }
@@ -38989,7 +38989,7 @@
                 this.shopCheckoutProduct), 'ok');
             } else if (resp.invoice_sent) {
               this.shopSetNotice(resp.message
-                || 'Ожидаю оплату. Счёт отправлен в чат.', 'info');
+                || 'Ожидаю оплату.', 'info');
             } else {
               this.shopSetNotice(resp.message || 'Заказ создан.', 'ok');
             }
@@ -39012,7 +39012,7 @@
             this.shopIntakeError = 'Не удалось подтвердить. Попробуйте ещё раз.';
           } else {
             this.shopIntakeError = (e && e.detail) ? String(e.detail)
-              : 'Не удалось подтвердить. Звёзды не списаны.';
+              : 'Не удалось подтвердить. Попробуйте ещё раз.';
           }
         } finally {
           // The orders refresh above is a second await.  A new card opened
@@ -39231,7 +39231,7 @@
         if (this.shopCheckoutKind === 'admin'
             || shopOwnerFreeApplies(this.shopCheckoutProduct, this)) {
           return 'Действующая услуга завершится при запуске новой. '
-            + 'Административное замещение не списывает Stars.';
+            + 'Административное замещение выполняется бесплатно.';
         }
         return 'Действующая услуга завершится при запуске новой. '
           + 'Если она была оплачена Stars, предыдущему покупателю вернутся '
@@ -44756,11 +44756,11 @@
         }
         if (c.state === 'unavailable') {
           return freeRun ? 'Запуск временно недоступен.'
-            : 'Оплата временно недоступна. Звёзды не списываются.';
+            : 'Оплата временно недоступна.';
         }
         if (c.state === 'closed') {
           return freeRun ? 'Оформление временно закрыто.'
-            : 'Оформление временно закрыто. Звёзды не списываются.';
+            : 'Оформление временно закрыто.';
         }
         if (res.state === 'select') return 'Выберите тариф.';
         if (res.state === 'invalid') {
@@ -44779,7 +44779,7 @@
           return 'Оформление временно закрыто.';
         }
         if (!isFree && c.paid === false) {
-          return 'Оплата звёздами временно недоступна. Звёзды не списываются.';
+          return 'Оплата звёздами временно недоступна.';
         }
         return '';
       },
@@ -45098,7 +45098,7 @@
           this.shopIntakeError = (e && e.status === 404)
             ? 'Серверный выбор тарифа пока не подключён.'
             : ((e && e.detail) ? String(e.detail)
-              : 'Не удалось выбрать тариф. Звёзды не списаны.');
+              : 'Не удалось выбрать тариф. Обновите карточку.');
         } finally {
           if (shopOfferEpochIsCurrent(this, epoch)) this.shopIntakeBusy = false;
         }
@@ -45252,12 +45252,12 @@
               ? 'Покупка не начата. Попробуйте ещё раз.'
               : (resp.message
                  ? String(resp.message).replace(/\u2b50\ufe0f?/g, '★')
-                 : 'Покупка не начата. Stars не списывались.'),
+                 : 'Покупка не начата.'),
               'warn');
           } else {
             var generic = (this.shopIsFree(product)
               || shopOwnerFreeApplies(product, this))
-              ? 'Покупка не начата.' : 'Покупка не начата. Stars не списывались.';
+              ? 'Покупка не начата.' : 'Покупка не начата.';
             this.shopSetNotice((resp && resp.message)
               ? String(resp.message).replace(/\u2b50\ufe0f?/g, '★')
               : generic, 'warn');
@@ -45278,7 +45278,7 @@
           } else {
             this.shopSetNotice(detail
               ? ('Покупка не начата: ' + detail)
-              : 'Покупка не начата. Stars не списывались.', 'err');
+              : 'Покупка не начата.', 'err');
           }
           return null;
         } finally {
@@ -45316,10 +45316,10 @@
                 + 'подтверждения сервера.', 'info');
               vm.loadShopOrders();
             } else if (result === 'cancelled') {
-              vm.shopSetNotice('Оплата отменена. Stars не списаны.', 'warn');
+              vm.shopSetNotice('Оплата отменена.', 'warn');
               vm.loadShopOrders();
             } else if (result === 'failed') {
-              vm.shopSetNotice('Оплата не прошла. Stars не списаны.', 'err');
+              vm.shopSetNotice('Оплата не прошла.', 'err');
               vm.loadShopOrders();
             }
           });

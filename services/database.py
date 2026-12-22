@@ -1981,6 +1981,9 @@ _SCHEMA_VERSION_OBLIGATION_EFFECTS = 63
 #: step adds the column to existing and fresh databases alike. Old rows keep
 #: ``{}`` and old code never reads the column (cold revert safe).
 _SCHEMA_VERSION_DIRECTIVE_EVENT_CONTENT = 64
+#: SHOP-PRIVATE-WINDOWS-2026-12-23: v66 — additive per-recipient delivery
+#: records and opaque private-continuation links.
+_SCHEMA_VERSION_SHOP_WINDOW_DELIVERIES = 66
 
 #: SYS-WATCHDOG-INCIDENT-RECONCILE-01: v65 — additive incident job-evidence
 #: (``mca_incidents.job_evidence_json``). Retention prunes terminal task_jobs
@@ -3616,6 +3619,12 @@ class DatabaseService:
                 _SCHEMA_VERSION_INCIDENT_JOB_EVIDENCE,
                 "incident_job_evidence_v65",
                 lambda svc: svc._migrate_incident_job_evidence_v65()),
+            # SHOP-PRIVATE-WINDOWS-2026-12-23: v66 - additive per-recipient
+            # delivery records and opaque private-continuation links.
+            MigrationStep(
+                _SCHEMA_VERSION_SHOP_WINDOW_DELIVERIES,
+                shop_panel_store.SHOP_WINDOW_DELIVERIES_MIGRATION_STEP_NAME,
+                lambda svc: svc._migrate_shop_window_deliveries_v66()),
         ]
 
     async def _guard_shop_requires_grants(self, current: int) -> None:
@@ -4620,6 +4629,17 @@ class DatabaseService:
         logger.info("[database] migration v61: shop window registry ready")
         await self.db.execute(
             f"PRAGMA user_version = {_SCHEMA_VERSION_SHOP_PANEL_WINDOWS}")
+        await self.db.commit()
+
+    async def _migrate_shop_window_deliveries_v66(self) -> None:
+        """v66: additive per-recipient shop delivery + private-link tables."""
+        from services import shop_panel_store
+        for statement in shop_panel_store.SHOP_WINDOW_DELIVERIES_DDL:
+            await self.db.execute(statement)
+        await self.db.commit()
+        logger.info("[database] migration v66: shop window deliveries ready")
+        await self.db.execute(
+            f"PRAGMA user_version = {_SCHEMA_VERSION_SHOP_WINDOW_DELIVERIES}")
         await self.db.commit()
 
     async def _migrate_obligations_v62(self) -> None:

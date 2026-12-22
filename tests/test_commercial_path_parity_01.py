@@ -547,7 +547,8 @@ async def test_material_change_at_the_boundary_represents_the_offer(
             expected_fingerprint=preview.preview["fingerprint"])
         assert outcome.status == STATUS_UNAVAILABLE
         assert outcome.reason == "price_changed"
-        assert "звёзды не списаны" in outcome.text.lower()
+        assert "цена изменилась" in outcome.text.lower()
+        assert "звёзды не списаны" not in outcome.text.lower()
         # The actual current offer is re-presented for a fresh confirmation.
         assert outcome.preview.get("fingerprint")
         assert outcome.preview.get("price_xtr") == KICK_PRICE

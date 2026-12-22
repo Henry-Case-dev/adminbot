@@ -190,7 +190,8 @@ async def test_expired_awaiting_duration_refresh_asks_terms_not_silent_default(
         resumed = store.by_token(token, CHAT, BUYER)
         assert resumed is not None and resumed.stage == "expired"
         assert stack.bot.invoices == []
-        assert "отменено" in refresh.message.edited[-1][0].lower()
+        assert refresh.answers and refresh.answers[-1]["show_alert"] is True
+        assert "отменено" in refresh.answers[-1]["text"].lower()
 
         stale_choose = FakeCallback(f"sp:nd:{token}:21600", bot=stack.bot)
         await panel_handler.shop_panel_callback(stale_choose)
@@ -247,7 +248,8 @@ async def test_expired_intake_draft_with_tiers_resumes_intake_preview(tmp_path):
         await panel_handler.shop_panel_callback(refresh)
         restored = store.by_token(token, CHAT, BUYER)
         assert restored is not None and restored.stage == "expired"
-        assert "отменено" in refresh.message.edited[-1][0].lower()
+        assert refresh.answers and refresh.answers[-1]["show_alert"] is True
+        assert "отменено" in refresh.answers[-1]["text"].lower()
         assert stack.bot.invoices == []
         assert stack.store.list_by_user(BUYER) == []
         fingerprint = str((stack.intake_store.session(
@@ -291,7 +293,8 @@ async def test_expired_intake_draft_without_live_session_asks_to_redescribe(
         await panel_handler.shop_panel_callback(refresh)
         restored = store.by_token(session.token, CHAT, BUYER)
         assert restored is not None and restored.stage == "expired"
-        assert "отменено" in refresh.message.edited[-1][0].lower()
+        assert refresh.answers and refresh.answers[-1]["show_alert"] is True
+        assert "отменено" in refresh.answers[-1]["text"].lower()
         assert stack.bot.invoices == []
     finally:
         store.close()

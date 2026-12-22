@@ -368,7 +368,7 @@ async def test_cancel_after_edits_creates_no_order_or_invoice():
     assert session.stage == "cancelled"
     assert stack.bot.invoices == []
     assert stack.store.list_by_user(BUYER) == []
-    assert "отменено" in stack.bot.edited[-1]["text"].lower()
+    assert stack.bot.deleted_ephemeral, "cancelled private window is removed"
 
 
 @pytest.mark.asyncio

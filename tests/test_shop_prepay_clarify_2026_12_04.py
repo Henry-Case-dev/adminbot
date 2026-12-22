@@ -7,8 +7,7 @@ planner output and Telegram transport are controlled):
   creates no draft/order/invoice;
 * the user's answer is merged into the proposal and recompiled through the
   *same* planner, then the normal preview/confirm proceeds;
-* cancel while a question is pending creates no order and replaces the card
-  (no dangling question);
+* cancel while a question is pending creates no order and closes the window;
 * an honestly impossible plan fails closed before payment, and a paid task
   whose plan still fails after payment keeps the reviewed refund safety net;
 * the free-task path still authorizes without an invoice;
@@ -172,7 +171,7 @@ async def test_each_needs_kind_asks_before_order_then_answer_charges(
         assert fresh is not None and fresh.stage == "awaiting_clarification"
         card = _last_card(stack)
         assert f"Нужен параметр {parameter}?" in card["text"]
-        assert "Звёзды пока не списаны" in card["text"]
+        assert "списан" not in card["text"].lower()
         assert all("Подтвердить" not in label and "Оплатить" not in label
                    for label in _buttons(card))
         # The whole proposal survived the question.
@@ -222,9 +221,7 @@ async def test_cancel_mid_question_creates_no_order_and_replaces_card():
             FakeCallback(f"sp:x:{token}", bot=stack.bot))
         assert _orders(stack) == []
         assert stack.bot.invoices == []
-        card = _last_card(stack)
-        assert "На когда напомнить?" not in card["text"]
-        assert "отменено" in card["text"].lower()
+        assert stack.bot.deleted_ephemeral, "cancelled window is removed"
         cancelled = panel_handler._sessions.by_token(token, CHAT, BUYER)
         assert cancelled is not None and cancelled.stage == "cancelled"
 

@@ -166,11 +166,9 @@ async def test_cancel_keeps_preview_and_user_replies(tmp_path):
         # The temporary card is gone and its anchor is detached so no later
         # sweep can mistake the kept user replies for disposable shop UI.
         assert row.panel_message_id is None
-        terminal = [item for item in stack.bot.edited
-                    if item["message_id"] == PREVIEW_ID]
-        assert terminal, "cancelled status was not shown before removal"
-        assert "Оформление отменено" in terminal[-1]["text"]
-        assert terminal[-1]["reply_markup"] is None
+        # The old public card is retired, never edited with personal content.
+        assert not [item for item in stack.bot.edited
+                    if int(item.get("message_id") or 0) == PREVIEW_ID]
 
         # A later maintenance/TTL tick must not erase the kept history.
         clock[0] = NOW + timedelta(minutes=31)
@@ -215,10 +213,8 @@ async def test_cancel_deletes_the_temporary_preview_card(tmp_path):
         await panel_handler.shop_panel_callback(cancel)
         _assert_protected(stack.bot)
         assert (CHAT, PREVIEW_ID) in stack.bot.deleted
-        terminal = [item for item in stack.bot.edited
-                    if item["message_id"] == PREVIEW_ID]
-        assert terminal and "Оформление отменено" in terminal[-1]["text"]
-        assert terminal[-1]["reply_markup"] is None
+        assert not [item for item in stack.bot.edited
+                    if int(item.get("message_id") or 0) == PREVIEW_ID]
     finally:
         store.close()
 
@@ -325,12 +321,18 @@ async def test_idle_temporary_window_is_still_cleaned(tmp_path):
         assert store.save(draft) is not None
         clock[0] = NOW + timedelta(minutes=31)
         result = await panel_handler.sweep_shop_windows(now=clock[0])
-        assert (CHAT, 501) not in stack.bot.deleted
         assert result["timed_out"] == 1
+        # The legacy public card is retired instead of being edited with
+        # personal checkout content; the expired view goes to a personal
+        # delivery only.
+        assert (CHAT, 501) in stack.bot.deleted
         edits = [item for item in stack.bot.edited
                  if int(item.get("message_id") or 0) == 501]
-        assert len(edits) == 1
-        assert edits[0].get("reply_markup") is None
+        assert edits == []
+        assert any(
+            int(item.get("chat_id") or 0) == CHAT
+            and item.get("ephemeral_message_parameters") is not None
+            for item in stack.bot.sent)
         fresh = store.by_token_any(draft.token)
         assert fresh is not None and fresh.stage == "expired"
         assert fresh.session_message_id is None

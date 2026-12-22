@@ -608,11 +608,21 @@ async def test_live_empty_action_reverse_starts_independent_media_allow(
 # ---------------------------------------------------------------------------
 def _card_reply(stack, session) -> SimpleNamespace:
     """A real reply *to the live checkout card* (the bot's question)."""
-    return SimpleNamespace(
-        message_id=int(session.session_message_id),
+    owner = panel_handler._owner_delivery_for(
+        panel_handler._session_logical(session))
+    ephemeral = (int(owner.ephemeral_message_id or 0)
+                 if owner is not None and owner.transport == "ephemeral"
+                 else 0)
+    telegram = (int(owner.telegram_message_id or 0)
+                if owner is not None and owner.transport == "private" else 0)
+    reply = SimpleNamespace(
+        message_id=0 if ephemeral else telegram,
         from_user=SimpleNamespace(
             id=int(stack.bot.id), username="permsoc_bot",
             first_name="Базовичок", last_name="", is_bot=True))
+    if ephemeral:
+        reply.ephemeral_message_id = ephemeral
+    return reply
 
 
 @pytest.mark.asyncio

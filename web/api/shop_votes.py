@@ -30,11 +30,9 @@ shop_votes_router = APIRouter(prefix="/shop", tags=["shop"])
 
 _UNAVAILABLE = {
     "status": "unavailable",
-    # Base no-debit contract for the intake transport. The web client keeps
-    # this text for a paid session and maps a free session to a neutral error
-    # using the preview's free flag (the server has no session/price context
-    # in this transport-unavailable branch).
-    "message": "Магазин временно недоступен. Звёзды не списаны.",
+    # Transport-unavailable reason; no repeated no-debit suffix is added.
+    # The server has no session/price context in this branch.
+    "message": "Магазин временно недоступен.",
 }
 
 #: Reasons that mean the confirmed card no longer matches the live material

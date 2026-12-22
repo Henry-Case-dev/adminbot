@@ -1005,10 +1005,7 @@ class AvatarPurchaseService:
                 pass
             return AvatarConfirmResult(
                 kind="denied", order=order, session=session,
-                text=("Аватар уже изменился. Оформление отменено."
-                      if _free_avatar_order(order) else
-                      "Аватар уже изменился. Оформление отменено, звёзды "
-                      "не списаны."))
+                text="Аватар уже изменился. Оформление отменено.")
 
         quote = order.quote
         context = await self._context(
@@ -1039,9 +1036,7 @@ class AvatarPurchaseService:
                 order.order_id, reason="checkout_failed", now=moment)
             raise AvatarPurchaseError(
                 "checkout_failed",
-                message=("Не удалось начать оформление."
-                         if _free_avatar_order(order) else
-                         "Не удалось начать оформление. Звёзды не списаны.")) \
+                message="Не удалось начать оформление.") \
                 from exc
         session = await self._mark(
             session, status=AvatarSessionStatus.CHECKOUT,
@@ -1067,7 +1062,7 @@ class AvatarPurchaseService:
                     order.order_id, reason="invoice_failed", now=moment)
                 raise AvatarPurchaseError(
                     "invoice_failed",
-                    message="Не удалось выставить счёт. Звёзды не списаны.") \
+                    message="Не удалось выставить счёт.") \
                     from exc
             if getattr(invoice, "invoice", None) is None:
                 # The chat answer itself promises «Ожидаю оплату»: never do
@@ -1076,7 +1071,7 @@ class AvatarPurchaseService:
                     order.order_id, reason="invoice_failed", now=moment)
                 raise AvatarPurchaseError(
                     "invoice_failed",
-                    message="Не удалось выставить счёт. Звёзды не списаны.")
+                    message="Не удалось выставить счёт.")
             return AvatarConfirmResult(
                 kind="invoice", order=invoice.order, session=session,
                 invoice=invoice,
@@ -1163,8 +1158,7 @@ class AvatarPurchaseService:
         await self._cleanup_assets(session)
         return AvatarConfirmResult(
             kind="cancelled", order=order, session=session,
-            text=("Отменено." if _free_avatar_order(order) else
-                  "Отменено. Звёзды не списаны."))
+            text="Отменено.")
 
     async def status(self, order_id: str, *, user_id: int | None = None,
                      now: datetime | None = None) -> str:

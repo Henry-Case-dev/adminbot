@@ -291,4 +291,8 @@ async def test_successful_edit_router_path_stays_handled():
         message) is True
     session = panel_handler._sessions.get(CHAT, BUYER)
     assert session is not None and session.stage == "intake_preview"
-    assert stack.bot.edited, "successful edit must render the same card"
+    ephemeral = [item for item in stack.bot.sent
+                 if item.get("ephemeral_message_parameters") is not None]
+    assert ephemeral, "successful edit must render the personal card"
+    assert all(item.get("ephemeral_message_parameters") is not None
+               for item in stack.bot.sent), "personal card leaked publicly"

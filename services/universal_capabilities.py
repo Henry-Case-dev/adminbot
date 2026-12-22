@@ -1354,7 +1354,8 @@ async def resolve_participants(router, arguments: dict, ctx) -> str:
     try:
         roster = await addrs.build_roster(
             chat_id=chat_id, db=db, bot=getattr(ctx, "bot", None),
-            aliases=alias_map, text=str(args.get("query") or ""))
+            aliases=alias_map, text=str(args.get("query") or ""),
+            full_identity=True)
     except Exception:
         roster = addrs.AddresseeRoster()
     merged: dict[int, Any] = {}
@@ -1450,6 +1451,14 @@ async def resolve_participants(router, arguments: dict, ctx) -> str:
             cand = merged.get(uid)
             if cand is not None and cand not in exact_matches:
                 exact_matches.append(cand)
+        # Resolve every real roster identity matching the typed query in any
+        # ordinary name/case/alias form; one model choice cannot override a
+        # collision.  Directory lookup below still covers known people outside
+        # the roster sample.
+        form_matches: list[Any] = []
+        for cand in merged.values():
+            if addrs.candidate_matches_mention(cand, query):
+                form_matches.append(cand)
         kind = ("username" if (query.startswith("@")
                                or pd.USERNAME_RE.match(token)) else "name")
         try:
@@ -1458,6 +1467,33 @@ async def resolve_participants(router, arguments: dict, ctx) -> str:
                 bot=getattr(ctx, "bot", None))
         except Exception:
             result = pd.ResolutionResult(pd.SOURCE_UNAVAILABLE)
+        if result.status == pd.AMBIGUOUS and result.matches:
+            by_uid = {int(c.user_id): c for c in exact_matches
+                      if getattr(c, "user_id", None) is not None}
+            by_uid.update({int(c.user_id): c for c in form_matches
+                           if getattr(c, "user_id", None) is not None})
+            for match in result.matches:
+                by_uid.setdefault(int(match.user_id), match)
+            return _json({
+                "status": "ambiguous",
+                "candidates": [_candidate_dict(c, alias_map)
+                               for c in by_uid.values()],
+                "actual_username": result.actual_username,
+                "reason": "multiple_identities",
+            })
+        all_matches: dict[int, Any] = {}
+        for cand in list(exact_matches) + list(form_matches):
+            uid = getattr(cand, "user_id", None)
+            if uid is not None:
+                all_matches[int(uid)] = cand
+        if len(all_matches) > 1:
+            return _json({
+                "status": "ambiguous",
+                "candidates": [_candidate_dict(c, alias_map)
+                               for c in all_matches.values()],
+                "actual_username": result.actual_username,
+                "reason": "multiple_identities",
+            })
         if result.status == pd.RESOLVED and result.match is not None:
             match = result.match
             candidate = {

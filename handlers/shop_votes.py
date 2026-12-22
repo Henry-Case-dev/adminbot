@@ -143,18 +143,28 @@ async def handle_shop_command(message: types.Message,
     if product is None:
         return False
     text = " ".join(rest[1:]).strip()
+    from handlers.shop_panel import _bind_event_delivery, _source_chat_id
+    await _bind_event_delivery(message)
     actor = message.from_user
     if actor is None:
-        await message.reply("Не удалось определить покупателя.")
+        await _personal_send(message, "Не удалось определить покупателя.")
         return True
     outcome = await intake.describe(
-        user_id=int(actor.id), chat_id=int(message.chat.id),
+        user_id=int(actor.id), chat_id=_source_chat_id(message),
         product_key=product, text=text, reply=_reply_target(message))
     await _send_outcome(message, outcome)
     return True
 
 
+async def _personal_send(message, text, *, reply_markup=None,
+                         suffix: str = ""):
+    from handlers.shop_panel import send_personal_message
+    return await send_personal_message(
+        message, text, reply_markup=reply_markup, logical_suffix=suffix)
+
+
 async def _send_outcome(message: types.Message, outcome) -> None:
+    intake = _intake
     if outcome.status == STATUS_PREVIEW:
         preview = outcome.preview or {}
         if "free" in preview:
@@ -170,28 +180,33 @@ async def _send_outcome(message: types.Message, outcome) -> None:
             shown_price = int(preview.get("price_xtr") or 0)
         except (TypeError, ValueError):
             shown_price = 0
-        await message.reply(
-            outcome.text,
+        sent = await _personal_send(
+            message, outcome.text,
             reply_markup=_preview_keyboard(
                 outcome.session_id,
                 fingerprint=str(preview.get("fingerprint") or ""),
-                free=is_free, price=shown_price))
+                free=is_free, price=shown_price),
+            suffix=f"preview:{outcome.session_id}")
+        if sent is not None and outcome.session_id:
+            await intake.set_prompt_message(outcome.session_id,
+                                            int(sent.message_id))
         return
     if outcome.status == STATUS_CLARIFICATION:
-        sent = await message.reply(outcome.question or outcome.text)
-        intake = _intake
-        if intake is not None and outcome.session_id:
+        sent = await _personal_send(
+            message, outcome.question or outcome.text,
+            suffix=f"clarify:{outcome.session_id}")
+        if sent is not None and intake is not None and outcome.session_id:
             await intake.set_prompt_message(outcome.session_id,
                                             int(sent.message_id))
         return
     if outcome.status in (STATUS_UNAVAILABLE, STATUS_EXPIRED,
                           STATUS_NOT_OWNER):
-        await message.reply(outcome.text or "Сейчас недоступно.")
+        await _personal_send(message, outcome.text or "Сейчас недоступно.")
         return
     if outcome.status == STATUS_PURCHASED:
-        await message.reply(outcome.text or "Заказ создан.")
+        await _personal_send(message, outcome.text or "Заказ создан.")
         return
-    await message.reply("Опиши действие иначе.")
+    await _personal_send(message, "Опиши действие иначе.")
 
 
 @shop_votes_router.callback_query(F.data.startswith("shopmod:"))
@@ -203,7 +218,12 @@ async def shopmod_callback(callback: types.CallbackQuery) -> None:
     action, target_id = parts[1], parts[2]
     fingerprint = parts[3] if len(parts) == 4 else ""
     actor = callback.from_user
-    chat_id = int(callback.message.chat.id) if callback.message else 0
+    from handlers.shop_panel import _bind_event_delivery, _source_chat_id
+    event_delivery = await _bind_event_delivery(callback)
+    if event_delivery is not None and event_delivery.recipient_role != "buyer":
+        await callback.answer("Это копия для администратора.", show_alert=True)
+        return
+    chat_id = _source_chat_id(callback)
     intake = _intake
     lifecycle = _lifecycle
     if actor is None:
@@ -321,9 +341,12 @@ async def shopmod_callback(callback: types.CallbackQuery) -> None:
             await callback.answer("Это предложение принадлежит другому "
                                   "покупателю.", show_alert=True)
             return
-        sent = await callback.message.reply(
-            "Опиши действие заново одним сообщением ответом на это.")
-        await intake.set_prompt_message(target_id, int(sent.message_id))
+        from handlers.shop_panel import send_personal_message
+        sent = await send_personal_message(
+            callback, "Опиши действие заново одним сообщением ответом на это.",
+            logical_suffix=str(target_id))
+        if sent is not None:
+            await intake.set_prompt_message(target_id, int(sent.message_id))
         await callback.answer("Опиши действие заново.")
         return
     await callback.answer("Неизвестное действие.")
@@ -331,7 +354,8 @@ async def shopmod_callback(callback: types.CallbackQuery) -> None:
 
 async def _strip_buttons(callback: types.CallbackQuery) -> None:
     try:
-        await callback.message.edit_reply_markup(reply_markup=None)
+        from handlers.shop_panel import clear_personal_buttons
+        await clear_personal_buttons(callback)
     except Exception:      # noqa: BLE001 — сообщение могло быть удалено
         pass
 
