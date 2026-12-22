@@ -3,7 +3,8 @@
 Base deployed release SHA: `08a7af46d6b45f15c4cd11cda49784a2917b62df`
 (2.58.377). Candidate: branch `feature/r06-personality-all-replies`:
 feature commit `13d7cf60f`, PERMsoc owner-exception documentation commit
-`7a7ee4180`, and the revision-2 fixes commit recorded below.
+`7a7ee4180`, and revision-2 fixes commit `739440c26` (followed by this
+evidence-README SHA update).
 
 ## Owner scope correction (PERMsoc)
 
