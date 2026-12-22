@@ -104,6 +104,75 @@ def _check_delivered(checks: list[Check], delivered: Iterable[str],
                         expected=text.strip(), actual=joined[:160]))
 
 
+def _call_system(call: dict) -> str:
+    return "\n".join(
+        str(m.get("content") or "")
+        for m in (call.get("messages") or ())
+        if isinstance(m, dict) and m.get("role") == "system")
+
+
+def _p03_group_calls(calls: list[dict]) -> dict:
+    groups: dict[tuple, list[dict]] = {}
+    for call in calls:
+        kw = call.get("kwargs") or {}
+        key = (kw.get("chat_id"), str(kw.get("correlation_id") or ""),
+               str(kw.get("step") or ""))
+        groups.setdefault(key, []).append(call)
+    return groups
+
+
+def _p03_validate_calls(calls: list[dict], expected_roles: dict) -> dict:
+    errors: list[str] = []
+    groups = _p03_group_calls(calls)
+    authorial_chats: set = set()
+    for (chat_id, turn_id, stage), items in groups.items():
+        if chat_id not in expected_roles:
+            errors.append(f"unexpected_chat:{chat_id}")
+            continue
+        expected = expected_roles[chat_id]
+        authorial_stage = stage in ("l2_writer", "initiative_writer",
+                                    "single", "stage2")
+        for call in items:
+            system = _call_system(call)
+            if expected == "O":
+                foreign = [r for r in ACTIVE_ROLE_IDS
+                           if ROLES[r] in system]
+                if foreign and (authorial_stage or stage):
+                    errors.append(f"foreign_role_chat={chat_id}:{foreign}")
+            else:
+                role = ROLES[expected]
+                if authorial_stage and system.count(role) != 1:
+                    errors.append(
+                        f"role_count_chat={chat_id}:{expected}:"
+                        f"{system.count(role)}")
+                foreign = [r for r in ACTIVE_ROLE_IDS
+                           if r != expected and ROLES[r] in system]
+                if foreign:
+                    errors.append(f"foreign_role_chat={chat_id}:{foreign}")
+        if stage == "l2_writer":
+            if not turn_id:
+                errors.append(f"missing_turn_id_chat={chat_id}")
+            authorial_chats.add(chat_id)
+    for chat_id in expected_roles:
+        if chat_id not in authorial_chats:
+            errors.append(f"no_authorial_request_chat={chat_id}")
+    return {
+        "ok": not errors,
+        "errors": errors,
+        "groups": {str(k): len(v) for k, v in groups.items()},
+        "provider_calls_counted": len(calls),
+    }
+
+
+def _p03_probe_call(chat_id: int, turn_id: str, system: str) -> dict:
+    return {
+        "messages": [{"role": "system", "content": system},
+                     {"role": "user", "content": "probe"}],
+        "kwargs": {"chat_id": chat_id, "correlation_id": turn_id,
+                   "step": "l2_writer"},
+    }
+
+
 # ── P: purchase, scope, term ────────────────────────────────────────────────
 
 async def _scenario_p01(w, v):
@@ -149,51 +218,106 @@ async def _scenario_p02(w, v):
 
 async def _scenario_p03(w, v):
     await w.reset()
-    await w.activate("A", buyer=BUYERS["igor"], duration=3600, chat_id=CHAT_X)
-    await w.activate("B", buyer=BUYERS["marina"], duration=3600,
-                     chat_id=CHAT_Y)
+    x_role = "A" if v in ("A", "B") else "O"
+    y_role = "B" if v == "B" else "O"
+    if x_role != "O":
+        await w.activate(x_role, buyer=BUYERS["igor"], duration=3600,
+                         chat_id=CHAT_X)
+    if y_role != "O":
+        await w.activate(y_role, buyer=BUYERS["marina"], duration=3600,
+                         chat_id=CHAT_Y)
+    expected_roles = {CHAT_X: x_role, CHAT_Y: y_role}
     checks: list[Check] = []
+    before_calls = len(w._llm_calls())
     rx = await w.direct_turn(BUYERS["pavel"], "Сообщение в X", chat_id=CHAT_X)
     ry = await w.direct_turn(BUYERS["pavel"], "Сообщение в Y", chat_id=CHAT_Y)
-    lx = [c for c in _calls(w, step="l2_writer")
-          if ROLES["A"] in c["_system"]]
-    ly = [c for c in _calls(w, step="l2_writer")
-          if ROLES["B"] in c["_system"]]
+    calls = w._llm_calls()[before_calls:]
+    # Negative validator controls MUST reject cross-chat permutation and a
+    # duplicated role layer before the positive isolation result is accepted.
+    neg_perm = _p03_validate_calls([
+        _p03_probe_call(CHAT_X, "neg-x", ROLES["B"]),
+        _p03_probe_call(CHAT_Y, "neg-y", ROLES["A"]),
+    ], {CHAT_X: "A", CHAT_Y: "B"})
+    neg_double = _p03_validate_calls([
+        _p03_probe_call(CHAT_X, "neg-d",
+                        ROLES["A"] + "\n" + ROLES["A"]),
+    ], {CHAT_X: "A"})
+    validation = _p03_validate_calls(calls, expected_roles)
+    checks.append(Check("negative_permutation_rejected",
+                        neg_perm["ok"] is False,
+                        expected=False, actual=neg_perm))
+    checks.append(Check("negative_double_insertion_rejected",
+                        neg_double["ok"] is False,
+                        expected=False, actual=neg_double))
     checks.append(Check("x_delivered", bool(rx["last_text"]),
                         expected=True, actual=bool(rx["last_text"])))
     checks.append(Check("y_delivered", bool(ry["last_text"]),
                         expected=True, actual=bool(ry["last_text"])))
-    checks.append(Check("x_role_A_once", bool(lx), expected=True,
-                        actual=len(lx)))
-    checks.append(Check("y_role_B_once", bool(ly), expected=True,
-                        actual=len(ly)))
-    checks.append(Check("no_cross_chat_leak",
-                        all(ROLES["B"] not in c["_system"] for c in lx)
-                        and all(ROLES["A"] not in c["_system"] for c in ly),
-                        expected=True,
-                        actual=all(ROLES["B"] not in c["_system"] for c in lx)
-                        and all(ROLES["A"] not in c["_system"] for c in ly)))
-    return _res("P03", v, "real_direct_two_chat_isolation", checks)
+    checks.append(Check("grouped_by_send_chat_turn_stage",
+                        all((c.get("kwargs") or {}).get("chat_id")
+                            in expected_roles for c in calls)
+                        and validation["ok"],
+                        expected="expected role/no foreign/once per group",
+                        actual=validation))
+    checks.append(Check("provider_calls_counted_separately",
+                        validation["provider_calls_counted"] == len(calls)
+                        and validation["provider_calls_counted"] >= 2,
+                        expected=f">=2 ({len(calls)})",
+                        actual=validation["provider_calls_counted"]))
+    for cid, label, res in ((CHAT_X, "x", rx), (CHAT_Y, "y", ry)):
+        turn_calls = [c for c in res.get("calls") or ()
+                      if str((c.get("kwargs") or {}).get("step") or "")
+                      == "l2_writer"]
+        expected = expected_roles[cid]
+        role_ok = bool(turn_calls) and all(
+            _role_ok(expected, w.system_text(c))[0]
+            if expected != "O"
+            else all(ROLES[r_] not in w.system_text(c)
+                     for r_ in ACTIVE_ROLE_IDS)
+            for c in turn_calls)
+        checks.append(Check(f"{label}_role_{expected}_once",
+                            role_ok,
+                            expected=f"one:{expected}",
+                            actual=len(turn_calls)))
+    return _res("P03", v, "real_direct_two_chat_isolation", checks,
+                evidence={"expected_roles": expected_roles,
+                          "validation": validation,
+                          "negative_permutation": neg_perm,
+                          "negative_double_insertion": neg_double})
 
 
 async def _scenario_p04(w, v):
     await w.reset()
     old_participant = "ПЕРСОНАЛЬНАЯ НАСТРОЙКА МАРИНЫ"
     w.participant_overlay(CHAT_X, BUYERS["marina"], old_participant)
-    await w.activate("B", buyer=BUYERS["igor"], duration=3600)
+    chat_role = v if v in ("A", "B") else None
+    if chat_role is not None:
+        await w.activate(chat_role, buyer=BUYERS["igor"], duration=3600)
     checks: list[Check] = []
     r = await w.direct_turn(BUYERS["marina"], "Как дела?")
-    l2 = _calls(w, step="l2_writer")
+    l2 = [c for c in r.get("calls") or ()
+          if str((c.get("kwargs") or {}).get("step") or "") == "l2_writer"]
     if l2:
-        _check_role("B", l2[-1]["_system"], checks,
-                    label="marina_under_chat_B")
-        checks.append(Check("participant_text_not_appended",
-                            old_participant not in l2[-1]["_system"],
-                            expected=False,
-                            actual=old_participant in l2[-1]["_system"]))
+        system = w.system_text(l2[-1])
+        if chat_role is None:
+            checks.append(Check("participant_overlay_used_without_chat_role",
+                                old_participant in system
+                                and all(ROLES[r_] not in system
+                                        for r_ in ACTIVE_ROLE_IDS),
+                                expected="participant text",
+                                actual=system[:160]))
+        else:
+            _check_role(chat_role, system, checks,
+                        label="marina_under_chat_role")
+            checks.append(Check("participant_text_not_appended",
+                                old_participant not in system,
+                                expected=False,
+                                actual=old_participant in system))
     checks.append(Check("turn_delivered", bool(r["last_text"]),
                         expected=True, actual=bool(r["last_text"])))
-    w.clear_role(CHAT_X)
+    if chat_role is not None:
+        await w.activate("O", buyer=BUYERS["igor"], duration=3600)
+    pc.reset_state()
     restarted = await pc.resolve_core_ref(CHAT_X,
                                           speaker_user_id=BUYERS["marina"])
     checks.append(Check("participant_setting_preserved_after_cancel",
@@ -207,15 +331,15 @@ async def _scenario_p05(w, v):
     await w.reset()
     before_inv = len(w.stack.session.invoices)
     before_balance = int(w.stack.shop_store.balance_xtr())
-    # Real owner-free shop authorization (server owner bypass): no Stars
-    # invoice, no balance/ledger mutation, same overlay assembly as paid.
-    doc = await w.activate("A", buyer=int(w.owner_id), duration=3600)
+    role = v if v in ("A", "B") else "O"
+    doc = None
+    if role != "O":
+        # Real owner-free shop authorization (server owner bypass): no Stars
+        # invoice, no balance/ledger mutation, same overlay assembly as paid.
+        doc = await w.activate(role, buyer=int(w.owner_id), duration=3600)
     after_inv = len(w.stack.session.invoices)
     after_balance = int(w.stack.shop_store.balance_xtr())
     checks = [
-        Check("owner_free_core_text",
-              (doc or {}).get("core_text") == ROLES["A"],
-              expected=ROLES["A"], actual=(doc or {}).get("core_text")),
         Check("owner_free_no_invoice",
               after_inv == before_inv,
               expected=before_inv, actual=after_inv),
@@ -223,14 +347,53 @@ async def _scenario_p05(w, v):
               after_balance == before_balance,
               expected=before_balance, actual=after_balance),
     ]
+    order = None
+    order_id = (getattr(w, "_active_orders", {}) or {}).get(CHAT_X)
+    if order_id:
+        order = w.stack.orders.store.get(order_id)
+    if role == "O":
+        checks.append(Check("O_no_purchase_no_overlay",
+                            doc is None and order is None,
+                            expected=None, actual=(doc is None, order is None)))
+    else:
+        quote = getattr(order, "quote", None)
+        checks.append(Check("owner_free_core_text",
+                            (doc or {}).get("core_text") == ROLES[role],
+                            expected=ROLES[role], actual=(doc or {}).get("core_text")))
+        checks.append(Check("owner_free_owner_basis",
+                            order is not None
+                            and int(order.buyer_user_id) == int(w.owner_id)
+                            and int(order.chat_id) == CHAT_X
+                            and str(getattr(order.status, "value", order.status))
+                            == "delivered"
+                            and quote is not None
+                            and int(getattr(quote, "actual_price_xtr", -1)) == 0
+                            and (doc or {}).get("source") == "temporary",
+                            expected="owner free delivered in X",
+                            actual=(getattr(order, "buyer_user_id", None),
+                                    getattr(order, "chat_id", None),
+                                    str(getattr(order, "status", "")),
+                                    getattr(quote, "actual_price_xtr", None),
+                                    (doc or {}).get("source"))))
     r = await w.direct_turn(BUYERS["pavel"], "Привет")
-    l2 = _calls(w, step="l2_writer")
+    l2 = [c for c in r.get("calls") or ()
+          if str((c.get("kwargs") or {}).get("step") or "") == "l2_writer"]
     if l2:
-        _check_role("A", l2[-1]["_system"], checks, label="free_activation")
+        if role == "O":
+            checks.append(Check("turn_role_O",
+                                all(ROLES[r_] not in w.system_text(l2[-1])
+                                    for r_ in ACTIVE_ROLE_IDS),
+                                expected=True,
+                                actual=[r_ for r_ in ACTIVE_ROLE_IDS
+                                        if ROLES[r_] in w.system_text(l2[-1])]))
+        else:
+            _check_role(role, w.system_text(l2[-1]), checks,
+                        label="free_activation")
     checks.append(Check("turn_delivered", bool(r["last_text"]),
                         expected=True, actual=bool(r["last_text"])))
     return _res("P05", v, "real_owner_free_shop_activation", checks,
                 evidence={"free_provenance": "owner_admin_bypass",
+                          "role": role,
                           "invoices_delta": after_inv - before_inv})
 
 
@@ -259,59 +422,136 @@ async def _scenario_p07(w, v):
     await w.reset()
     now = w.stack.clock["now"]
     expires = now + 3600
-    await w.activate("A", buyer=BUYERS["igor"], duration=3600)
+    role = v if v in ("A", "B") else "O"
+    if role != "O":
+        await w.activate(role, buyer=BUYERS["igor"], duration=3600)
     checks: list[Check] = []
     w.stack.clock["now"] = expires - 1
     pc.reset_state()
     r_before = await w.direct_turn(BUYERS["pavel"], "До истечения")
-    l2b = _calls(w, step="l2_writer")
-    if l2b:
-        _check_role("A", l2b[-1]["_system"], checks,
+    l2b = [c for c in r_before.get("calls") or ()
+           if str((c.get("kwargs") or {}).get("step") or "") == "l2_writer"]
+    if role == "O":
+        if l2b:
+            checks.append(Check("before_expiry_O",
+                                all(ROLES[r_] not in w.system_text(l2b[-1])
+                                    for r_ in ACTIVE_ROLE_IDS),
+                                expected=True,
+                                actual=[r_ for r_ in ACTIVE_ROLE_IDS
+                                        if ROLES[r_] in w.system_text(l2b[-1])]))
+    elif l2b:
+        _check_role(role, w.system_text(l2b[-1]), checks,
                     label="before_expiry")
     w.stack.clock["now"] = expires
     pc.reset_state()
     r_at = await w.direct_turn(BUYERS["pavel"], "На границе")
+    l2_at = [c for c in r_at.get("calls") or ()
+             if str((c.get("kwargs") or {}).get("step") or "") == "l2_writer"]
     w.stack.clock["now"] = expires + 1
     pc.reset_state()
     r_after = await w.direct_turn(BUYERS["pavel"], "После истечения")
-    all_l2 = _calls(w, step="l2_writer")
+    l2_after = [c for c in r_after.get("calls") or ()
+                if str((c.get("kwargs") or {}).get("step") or "") == "l2_writer"]
     checks.append(Check("before_expiry_delivered", bool(r_before["last_text"]),
                         expected=True, actual=bool(r_before["last_text"])))
     checks.append(Check("at_boundary_delivered", bool(r_at["last_text"]),
                         expected=True, actual=bool(r_at["last_text"])))
     checks.append(Check("after_expiry_delivered", bool(r_after["last_text"]),
                         expected=True, actual=bool(r_after["last_text"])))
+    boundary_ok = (bool(l2_at) and bool(l2_after)
+                   and all(ROLES[r_] not in w.system_text(l2_at[-1])
+                           for r_ in ACTIVE_ROLE_IDS)
+                   and all(ROLES[r_] not in w.system_text(l2_after[-1])
+                           for r_ in ACTIVE_ROLE_IDS))
     checks.append(Check("expiry_boundary_no_foreign_role",
-                        len(all_l2) >= 3
-                        and ROLES["A"] in all_l2[0]["_system"]
-                        and all(ROLES["A"] not in c["_system"]
-                                for c in all_l2[1:]),
-                        expected="active then base",
-                        actual=[ROLES["A"] in c["_system"]
-                                for c in all_l2[-3:]]))
-    return _res("P07", v, "real_direct_expiry_boundary", checks)
+                        boundary_ok, expected="O at and after expiry",
+                        actual=(bool(l2_at), bool(l2_after))))
+    return _res("P07", v, "real_direct_expiry_boundary", checks,
+                evidence={"role": role})
 
 
 async def _scenario_p08(w, v):
     await w.reset()
-    await w.activate("A", buyer=BUYERS["igor"], duration=3600)
-    order_id = (getattr(w, "_active_orders", {}) or {}).get(CHAT_X)
-    order = w.stack.orders.store.get(order_id) if order_id else None
+    role = v if v in ("A", "B") else "O"
+    order_id = None
+    if role != "O":
+        await w.activate(role, buyer=BUYERS["igor"], duration=3600)
+        order_id = (getattr(w, "_active_orders", {}) or {}).get(CHAT_X)
+    order0 = w.stack.orders.store.get(order_id) if order_id else None
+    orders_before = len(w.stack.orders.list_by_user(BUYERS["igor"]))
+    inv_before = len(w.stack.session.invoices)
+    clear_calls = {"n": 0}
+    orig_clear = w.store.clear
+
+    async def _counting_clear(*a, **kw):
+        clear_calls["n"] += 1
+        return await orig_clear(*a, **kw)
+
+    w.store.clear = _counting_clear
     checks: list[Check] = []
-    first = bool(order and await w.personality_effect.cancel(
-        order, reason="buyer_cancel", actor_source="shop_panel"))
-    order_now = w.stack.orders.store.get(order_id) if order_id else None
-    second = bool(order_now and await w.personality_effect.cancel(
-        order_now, reason="buyer_cancel", actor_source="shop_panel"))
-    checks.append(Check("real_cancel_effect_applied", first,
-                        expected=True, actual=first))
-    checks.append(Check("repeat_cancel_idempotent",
-                        not second or order_now is not None,
-                        expected=True, actual=second))
-    checks.append(Check("overlay_cleared_once",
-                        await w.store.get(CHAT_X) is None,
-                        expected=None,
-                        actual=await w.store.get(CHAT_X)))
+    try:
+        w.llm.l1_request_kind = "managed_service"
+        w.llm.l1_service_id = "personality"
+        w.llm.l1_service_action = "cancel"
+        w.llm.l1_action = "reply"
+        r1 = await w.direct_turn(
+            BUYERS["igor"], "Бот, отмени смену личности", mention=False)
+        order1 = w.stack.orders.store.get(order_id) if order_id else None
+        r2 = await w.direct_turn(
+            BUYERS["igor"], "Бот, отмени смену личности", mention=False)
+        r3 = await w.direct_turn(
+            BUYERS["igor"], "Бот, отмени смену личности", mention=False)
+        order2 = w.stack.orders.store.get(order_id) if order_id else None
+    finally:
+        w.store.clear = orig_clear
+    text1 = "".join(r1["delivered"])
+    text2 = "".join(r2["delivered"])
+    text3 = "".join(r3["delivered"])
+    if role == "O":
+        checks.append(Check("no_active_session_honest_notice",
+                            bool(text1.strip()) and "нет" in text1.lower(),
+                            expected="no active session", actual=text1[:120]))
+        checks.append(Check("repeat_notice_does_not_claim_cancel",
+                            bool(text2.strip()) and bool(text3.strip())
+                            and "нет" in text2.lower()
+                            and "нет" in text3.lower(),
+                            expected="honest notice repeated",
+                            actual=(text2[:80], text3[:80])))
+        checks.append(Check("no_overlay_cleared_or_effect",
+                            clear_calls["n"] == 0
+                            and await w.store.get(CHAT_X) is None,
+                            expected=(0, None),
+                            actual=(clear_calls["n"], await w.store.get(CHAT_X))))
+    else:
+        checks.append(Check("real_cancel_handler_applied",
+                            bool(order1) and bool(order0)
+                            and str(getattr(order1, "failure_reason", ""))
+                            == "buyer_cancelled_active_session",
+                            expected="buyer_cancelled_active_session",
+                            actual=getattr(order1, "failure_reason", None)))
+        checks.append(Check("repeat_cancel_notifications",
+                            "остановлена" in text1.lower()
+                            and "уже" in text2.lower()
+                            and "уже" in text3.lower(),
+                            expected="stopped then already twice",
+                            actual=(text1[:80], text2[:80], text3[:80])))
+        checks.append(Check("repeat_cancel_idempotent_no_second_effect",
+                            order1 is not None and order2 is not None
+                            and int(order1.version) == int(order2.version)
+                            and int(order1.version) >= int(order0.version) + 1
+                            and len(w.stack.orders.list_by_user(
+                                BUYERS["igor"])) == orders_before
+                            and len(w.stack.session.invoices) == inv_before,
+                            expected="one version transition/one order",
+                            actual=(order1.version if order1 else None,
+                                    order2.version if order2 else None,
+                                    len(w.stack.session.invoices) - inv_before)))
+        checks.append(Check("overlay_cleared_once",
+                            clear_calls["n"] == 1
+                            and await w.store.get(CHAT_X) is None,
+                            expected=(1, None),
+                            actual=(clear_calls["n"],
+                                    await w.store.get(CHAT_X))))
     pc.reset_state()
     r = await w.checkup_turn()
     checks.append(Check("checkup_delivered", bool(r["report"].strip()),
@@ -323,12 +563,16 @@ async def _scenario_p08(w, v):
     if calls:
         _check_role("O", w.system_text(calls[-1]), checks,
                     label="checkup_after_cancel")
-    return _res("P08", v, "real_shop_cancel_then_checkup", checks)
+    return _res("P08", v, "real_shop_cancel_then_checkup", checks,
+                evidence={"role": role,
+                          "clear_invocations": clear_calls["n"]})
 
 
 async def _scenario_p09(w, v):
     await w.reset()
-    await w.activate("A", buyer=BUYERS["igor"], duration=3600)
+    role = v if v in ("A", "B") else "O"
+    if role != "O":
+        await w.activate(role, buyer=BUYERS["igor"], duration=3600)
     h = hot.get_config_cache()
     old_core = dict(h.values["character.core"])
     checks: list[Check] = []
@@ -338,28 +582,47 @@ async def _scenario_p09(w, v):
         checks.append(Check("standard_settings_write_applied",
                             "character.core" in (api_res.get("applied") or []),
                             expected=True, actual=api_res.get("applied")))
-        r1 = await w.direct_turn(BUYERS["pavel"], "Во время срока")
-        l1 = _calls(w, step="l2_writer")
-        checks.append(Check("temporary_kept_during_term",
-                            bool(l1) and ROLES["A"] in l1[-1]["_system"]
-                            and "НОВАЯ ПОСТОЯННАЯ" not in l1[-1]["_system"],
-                            expected=True,
-                            actual=(ROLES["A"] in (l1[-1]["_system"] if l1 else ""),
-                                    "НОВАЯ ПОСТОЯННАЯ" in (l1[-1]["_system"] if l1 else ""))))
-        w.stack.clock["now"] += 3601
-        pc.reset_state()
-        r2 = await w.direct_turn(BUYERS["pavel"], "После срока")
-        l2 = _calls(w, step="l2_writer")
-        last = l2[-1]["_system"] if l2 else ""
-        checks.append(Check("new_permanent_after_expiry",
-                            "НОВАЯ ПОСТОЯННАЯ" in last
-                            and ROLES["A"] not in last,
-                            expected=True,
-                            actual=("НОВАЯ ПОСТОЯННАЯ" in last,
-                                    ROLES["A"] in last)))
-        checks.append(Check("both_delivered",
-                            bool(r1["last_text"] and r2["last_text"]),
-                            expected=True, actual=bool(r1["last_text"] and r2["last_text"])))
+        r1 = await w.direct_turn(BUYERS["pavel"], "После записи")
+        l1 = [c for c in r1.get("calls") or ()
+              if str((c.get("kwargs") or {}).get("step") or "") == "l2_writer"]
+        if role == "O":
+            checks.append(Check("permanent_update_applied_without_temp",
+                                bool(l1)
+                                and "НОВАЯ ПОСТОЯННАЯ" in w.system_text(l1[-1])
+                                and all(ROLES[r_] not in w.system_text(l1[-1])
+                                        for r_ in ACTIVE_ROLE_IDS),
+                                expected="new permanent core",
+                                actual=w.system_text(l1[-1])[:160] if l1 else ""))
+            checks.append(Check("both_delivered", bool(r1["last_text"]),
+                                expected=True, actual=bool(r1["last_text"])))
+        else:
+            checks.append(Check("temporary_kept_during_term",
+                                bool(l1) and ROLES[role] in w.system_text(l1[-1])
+                                and "НОВАЯ ПОСТОЯННАЯ"
+                                not in w.system_text(l1[-1]),
+                                expected=True,
+                                actual=(ROLES[role] in (w.system_text(l1[-1])
+                                                        if l1 else ""),
+                                        "НОВАЯ ПОСТОЯННАЯ"
+                                        in (w.system_text(l1[-1]) if l1 else ""))))
+            w.stack.clock["now"] += 3601
+            pc.reset_state()
+            r2 = await w.direct_turn(BUYERS["pavel"], "После срока")
+            l2 = [c for c in r2.get("calls") or ()
+                  if str((c.get("kwargs") or {}).get("step") or "")
+                  == "l2_writer"]
+            last = w.system_text(l2[-1]) if l2 else ""
+            checks.append(Check("new_permanent_after_expiry",
+                                "НОВАЯ ПОСТОЯННАЯ" in last
+                                and ROLES[role] not in last,
+                                expected=True,
+                                actual=("НОВАЯ ПОСТОЯННАЯ" in last,
+                                        ROLES[role] in last)))
+            checks.append(Check("both_delivered",
+                                bool(r1["last_text"] and r2["last_text"]),
+                                expected=True,
+                                actual=bool(r1["last_text"]
+                                            and r2["last_text"])))
     finally:
         h.values["character.core"] = old_core
         pc.reset_state()
@@ -367,48 +630,209 @@ async def _scenario_p09(w, v):
 
 
 async def _scenario_p10(w, v):
+    from services.shop_catalog import ProductKey
+    from services.shop_personality_session import overlay_holders
     await w.reset()
-    doc = await w.activate("A", buyer=BUYERS["igor"], duration=3600)
-    checks: list[Check] = []
-    await w.store.apply(CHAT_X, doc)
-    await w.store.apply(CHAT_X, doc)
-    current = (await w.store.get(CHAT_X)) or {}
-    holders = current.get("holders") or [current]
-    checks.append(Check("one_holder_after_duplicate_confirm",
-                        len(holders) == 1, expected=1, actual=len(holders)))
-    checks.append(Check("expiry_preserved",
-                        current.get("expires_at") == (doc or {}).get("expires_at"),
-                        expected=(doc or {}).get("expires_at"),
-                        actual=current.get("expires_at")))
-    r = await w.direct_turn(BUYERS["pavel"], "Привет")
-    l2 = _calls(w, step="l2_writer")
+    buyer = BUYERS["igor"]
+    role = "A" if v in ("O", "A") else "B"
+    before_inv = len(w.stack.session.invoices)
+    before_bal = int(w.stack.shop_store.balance_xtr())
+    started = await w.stack.service.start_purchase(
+        ProductKey.PERSONALITY, user_id=buyer, chat_id=CHAT_X,
+        now=w.dt(), duration_seconds=3600, target={"text": ROLES[role]})
+    assert started.invoice is not None
+    order_id = started.order.order_id
+    charge = f"r06-p10-{order_id}"
+    paid = await w.stack.service.handle_successful_payment(
+        payer_user_id=buyer, chat_id=CHAT_X, currency="XTR",
+        total_amount=int(started.invoice.amount_xtr),
+        invoice_payload=started.invoice.payload, charge_id=charge,
+        paid_at=w.dt(), now=w.dt())
+    assert paid.enqueued is True
+    await w.stack.run_shop_worker()
+    doc1 = await w.store.get(CHAT_X)
+    order1 = w.stack.orders.store.get(order_id)
+    checks: list[Check] = [
+        Check("real_purchase_role_connected",
+              bool(doc1) and doc1.get("core_text") == ROLES[role]
+              and len(overlay_holders(doc1, now=int(w.stack.clock["now"]))) == 1
+              and order1 is not None
+              and str(getattr(order1.status, "value", order1.status))
+              == "delivered",
+              expected=role, actual=(doc1 or {}).get("core_text")),
+    ]
+    # Re-deliver the SAME successful payment event for the same order.
+    replay = await w.stack.service.handle_successful_payment(
+        payer_user_id=buyer, chat_id=CHAT_X, currency="XTR",
+        total_amount=int(started.invoice.amount_xtr),
+        invoice_payload=started.invoice.payload, charge_id=charge,
+        paid_at=w.dt(), now=w.dt())
+    worker2 = await w.stack.run_shop_worker()
+    doc_after_replay = await w.store.get(CHAT_X)
+    order_after_replay = w.stack.orders.store.get(order_id)
+    balance_after_replay = int(w.stack.shop_store.balance_xtr())
+    checks.append(Check("repeated_confirmation_event_idempotent",
+                        replay.enqueued is False
+                        and not worker2
+                        and doc_after_replay == doc1
+                        and order_after_replay is not None
+                        and int(order_after_replay.version)
+                        == int(order1.version)
+                        and len(w.stack.orders.list_by_user(buyer)) == 1
+                        and len(w.stack.session.invoices) - before_inv == 1
+                        and balance_after_replay == before_bal
+                        + int(started.invoice.amount_xtr),
+                        expected="no second effect/order/expiry/balance change",
+                        actual=(replay.enqueued, len(worker2),
+                                len(w.stack.orders.list_by_user(buyer)),
+                                len(w.stack.session.invoices) - before_inv,
+                                balance_after_replay)))
+    if v == "O":
+        cancelled = await w.personality_effect.cancel(
+            order1, reason="buyer_cancel", actor_source="shop_panel")
+        replay_after_cancel = await w.stack.service.handle_successful_payment(
+            payer_user_id=buyer, chat_id=CHAT_X, currency="XTR",
+            total_amount=int(started.invoice.amount_xtr),
+            invoice_payload=started.invoice.payload, charge_id=charge,
+            paid_at=w.dt(), now=w.dt())
+        worker3 = await w.stack.run_shop_worker()
+        pc.reset_state()
+        checks.append(Check("replay_after_cancel_does_not_revive_role",
+                            bool(cancelled) and replay_after_cancel.enqueued is False
+                            and not worker3
+                            and await w.store.get(CHAT_X) is None,
+                            expected="cancelled/no overlay",
+                            actual=(cancelled, replay_after_cancel.enqueued,
+                                    len(worker3))))
+        r = await w.direct_turn(BUYERS["pavel"], "После отмены")
+        l2 = [c for c in r.get("calls") or ()
+              if str((c.get("kwargs") or {}).get("step") or "") == "l2_writer"]
+        if l2:
+            checks.append(Check("O_turn_after_cancel",
+                                all(ROLES[r_] not in w.system_text(l2[-1])
+                                    for r_ in ACTIVE_ROLE_IDS),
+                                expected=True,
+                                actual=[r_ for r_ in ACTIVE_ROLE_IDS
+                                        if ROLES[r_] in w.system_text(l2[-1])]))
+        return _res("P10", v, "real_purchase_event_replay_and_cancel",
+                    checks, evidence={"role": role,
+                                      "order_id": order_id})
+    # Real renewal after the paid term: a new confirmed purchase after expiry
+    # creates the next live term; replaying the old event is still a no-op.
+    old_expiry = float(doc1.get("expires_at") or 0)
+    w.stack.clock["now"] = int(old_expiry) + 5
+    pc.reset_state()
+    started2 = await w.stack.service.start_purchase(
+        ProductKey.PERSONALITY, user_id=buyer, chat_id=CHAT_X,
+        now=w.dt(), duration_seconds=7200, target={"text": ROLES[role]})
+    assert started2.invoice is not None
+    order2_id = started2.order.order_id
+    charge2 = f"r06-p10-renew-{order2_id}"
+    paid2 = await w.stack.service.handle_successful_payment(
+        payer_user_id=buyer, chat_id=CHAT_X, currency="XTR",
+        total_amount=int(started2.invoice.amount_xtr),
+        invoice_payload=started2.invoice.payload, charge_id=charge2,
+        paid_at=w.dt(), now=w.dt())
+    assert paid2.enqueued is True
+    await w.stack.run_shop_worker()
+    doc2 = await w.store.get(CHAT_X)
+    replay_old = await w.stack.service.handle_successful_payment(
+        payer_user_id=buyer, chat_id=CHAT_X, currency="XTR",
+        total_amount=int(started.invoice.amount_xtr),
+        invoice_payload=started.invoice.payload, charge_id=charge,
+        paid_at=w.dt(), now=w.dt())
+    doc3 = await w.store.get(CHAT_X)
+    checks.append(Check("real_renewal_after_expiry",
+                        bool(doc2) and doc2.get("core_text") == ROLES[role]
+                        and float(doc2.get("expires_at") or 0)
+                        >= w.stack.clock["now"] + 7200,
+                        expected=f"new expiry >= now+7200",
+                        actual=(doc2 or {}).get("expires_at")))
+    checks.append(Check("old_event_replay_does_not_change_renewal",
+                        replay_old.enqueued is False and doc3 == doc2,
+                        expected="renewal document unchanged",
+                        actual=(replay_old.enqueued, doc3 == doc2)))
+    r = await w.direct_turn(BUYERS["pavel"], "После продления")
+    l2 = [c for c in r.get("calls") or ()
+          if str((c.get("kwargs") or {}).get("step") or "") == "l2_writer"]
     if l2:
-        _check_role("A", l2[-1]["_system"], checks,
-                    label="after_duplicate_confirm")
+        _check_role(role, w.system_text(l2[-1]), checks,
+                    label="after_renewal")
     checks.append(Check("turn_delivered", bool(r["last_text"]),
                         expected=True, actual=bool(r["last_text"])))
-    return _res("P10", v, "real_direct_confirmation_idempotency", checks)
+    checks.append(Check("one_live_holder_after_renewal",
+                        bool(doc2) and len(overlay_holders(
+                            doc2, now=int(w.stack.clock["now"]))) == 1,
+                        expected=1,
+                        actual=len(overlay_holders(
+                            doc2, now=int(w.stack.clock["now"])))
+                        if doc2 else 0))
+    checks.append(Check("no_double_payment_credit_on_replay",
+                        int(w.stack.shop_store.balance_xtr())
+                        == before_bal + int(started.invoice.amount_xtr)
+                        + int(started2.invoice.amount_xtr),
+                        expected=before_bal + int(
+                            started.invoice.amount_xtr) + int(
+                            started2.invoice.amount_xtr),
+                        actual=int(w.stack.shop_store.balance_xtr())))
+    return _res("P10", v, "real_purchase_event_replay_and_renewal",
+                checks, evidence={"role": role,
+                                  "order_id": order_id,
+                                  "renewal_order_id": order2_id})
 
 
 async def _scenario_p11(w, v):
     await w.reset()
-    await w.activate("A", buyer=BUYERS["igor"], duration=3600)
+    first_role = "A" if v in ("B", "O") else "O"
+    second_role = v
+    if first_role != "O":
+        await w.activate(first_role, buyer=BUYERS["igor"], duration=3600)
+    now = int(w.stack.clock["now"])
+    await w.seed_smart_message(
+        BUYERS["pavel"], "До смены", timestamp=now - 60,
+        author_name="Павел", message_id=901)
     await w.direct_turn(BUYERS["pavel"], "До смены")
-    await w.activate("B", buyer=BUYERS["igor"], duration=3600)
+    if second_role == "O":
+        if first_role != "O":
+            await w.activate("O", buyer=BUYERS["igor"], duration=3600)
+    else:
+        await w.activate(second_role, buyer=BUYERS["igor"], duration=3600)
     pc.reset_state()
     checks: list[Check] = []
     r = await w.direct_turn(BUYERS["pavel"], "После смены")
-    l2 = _calls(w, step="l2_writer")
-    last = l2[-1]["_system"] if l2 else ""
-    checks.append(Check("after_A_to_B_role_B_once",
-                        last.count(ROLES["B"]) == 1
-                        and ROLES["A"] not in last,
-                        expected=True,
-                        actual=(last.count(ROLES["B"]),
-                                ROLES["A"] in last)))
+    l2 = [c for c in r.get("calls") or ()
+          if str((c.get("kwargs") or {}).get("step") or "") == "l2_writer"]
+    if l2:
+        system = w.system_text(l2[-1])
+        if second_role == "O":
+            checks.append(Check("after_switch_role_O_once",
+                                all(ROLES[r_] not in system
+                                    for r_ in ACTIVE_ROLE_IDS),
+                                expected="no active role",
+                                actual=[r_ for r_ in ACTIVE_ROLE_IDS
+                                        if ROLES[r_] in system]))
+        else:
+            _check_role(second_role, system, checks,
+                        label="after_switch")
+            other = "A" if second_role == "B" else "B"
+            checks.append(Check("old_role_absent_after_switch",
+                                ROLES[other] not in system,
+                                expected=False,
+                                actual=ROLES[other] in system))
+        cur_hist = await w.stack.db.db.execute(
+            "SELECT COUNT(*) AS n FROM smart_messages WHERE chat_id=? "
+            "AND text LIKE '%До смены%'", (CHAT_X,))
+        hist_row = await cur_hist.fetchone()
+        hist_count = int(hist_row["n"] if hist_row is not None else 0)
+        checks.append(Check("history_not_erased",
+                            hist_count >= 1,
+                            expected=">=1 stored message",
+                            actual=hist_count))
     checks.append(Check("turn_delivered", bool(r["last_text"]),
                         expected=True, actual=bool(r["last_text"])))
-    return _res("P11", v, "real_direct_cancel_then_B", checks)
+    return _res("P11", v, "real_direct_cancel_then_B", checks,
+                evidence={"first_role": first_role,
+                          "second_role": second_role})
 
 
 async def _scenario_p12(w, v):
@@ -637,41 +1061,52 @@ async def _scenario_d10(w, v):
 async def _scenario_d11(w, v):
     await w.reset()
     await _set_role(w, v)
-    monkey_orig = pc._compose
-    def _boom(plan):
-        if (str(getattr(plan, "profile", "") or "")
-                == pc.PROFILE_SPEECH_PLAIN
-                and str(getattr(plan, "writer", "") or "") == "l2_writer"):
-            raise RuntimeError("composer build failure")
-        return monkey_orig(plan)
-    pc._compose = _boom
-    try:
-        r = await w.direct_turn(BUYERS["pavel"], "Ответ при сбое компоновки")
-    finally:
-        pc._compose = monkey_orig
+    w.llm.fail_l2_primary_once = True
+    w.llm.response_text = "Ответ резервной модели в действующей роли."
+    r = await w.direct_turn(BUYERS["pavel"], "Ответ при сбое провайдера")
     checks: list[Check] = []
-    l2 = _calls(w, step="l2_writer")
-    checks.append(Check("fallback_delivered", bool(r["last_text"]),
-                        expected=True, actual=r["last_text"][:80]))
-    if l2:
-        system = l2[-1]["_system"]
+    calls = list(r.get("calls") or [])
+    l2_calls = [c for c in calls
+                if str((c.get("kwargs") or {}).get("step") or "")
+                == "l2_writer"]
+    primary = [c for c in l2_calls if c.get("provider_error")]
+    fallback = [c for c in l2_calls
+                if (c.get("kwargs") or {}).get("fallback")]
+    checks.append(Check("primary_provider_error_observed",
+                        len(primary) == 1,
+                        expected=1, actual=len(primary)))
+    checks.append(Check("fallback_model_request_used",
+                        len(fallback) == 1
+                        and str((fallback[0].get("kwargs") or {}).get("model")
+                                or "") == w.llm.fallback_model_name,
+                        expected="one fallback call",
+                        actual=(len(fallback),
+                                (fallback[0].get("kwargs") or {}).get("model")
+                                if fallback else None)))
+    checks.append(Check("fallback_delivered_once",
+                        r.get("delivered") == [w.llm.response_text],
+                        expected=[w.llm.response_text],
+                        actual=r.get("delivered")))
+    if fallback:
+        system = w.system_text(fallback[0])
         if v == "O":
-            checks.append(Check("fallback_base_channel_kept",
-                                "КАНАЛ" in system or bool(system.strip()),
-                                expected=True, actual=bool(system.strip())))
-            checks.append(Check("no_foreign_role",
-                                all(ROLES[r] not in system
-                                    for r in ACTIVE_ROLE_IDS),
+            checks.append(Check("fallback_O_no_active_role",
+                                all(ROLES[r_] not in system
+                                    for r_ in ACTIVE_ROLE_IDS),
                                 expected=True,
-                                actual=all(ROLES[r] not in system
-                                           for r in ACTIVE_ROLE_IDS)))
+                                actual=[r_ for r_ in ACTIVE_ROLE_IDS
+                                        if ROLES[r_] in system]))
         else:
             _check_role(v, system, checks, label="fallback_system")
-    else:
-        checks.append(Check("provider_request", False, expected=True,
-                            actual=0))
-    return _res("D11", v, "real_direct_composer_fallback", checks,
-                text=r["last_text"])
+    if primary and fallback:
+        checks.append(Check("fallback_kept_same_role_layer",
+                            w.system_text(primary[0])
+                            == w.system_text(fallback[0]),
+                            expected=True,
+                            actual=w.system_text(primary[0])
+                            == w.system_text(fallback[0])))
+    return _res("D11", v, "real_direct_provider_failure_fallback_model",
+                checks, text=r["last_text"])
 
 
 async def _scenario_d12(w, v):
@@ -733,30 +1168,82 @@ async def _scenario_d13(w, v):
 
 async def _scenario_d14(w, v):
     await w.reset()
-    await _set_role(w, v)
+    role = v if v in ("A", "B") else "O"
+    if role != "O":
+        await w.activate(role, buyer=BUYERS["igor"], duration=3600)
     checks: list[Check] = []
-    refs_first = await pc.turn_snapshot(CHAT_X, "d14-series")
-    w.clear_role(CHAT_X)
-    refs_same = await pc.turn_snapshot(CHAT_X, "d14-series")
-    checks.append(Check("series_keeps_same_snapshot",
-                        refs_first.core is not None
-                        and refs_same.core is not None
-                        and refs_first.core.revision == refs_same.core.revision,
-                        expected=True,
-                        actual=(refs_first.core.revision if refs_first.core else None,
-                                refs_same.core.revision if refs_same.core else None)))
-    refs_next = await pc.turn_snapshot(CHAT_X, "d14-new-turn")
-    checks.append(Check("new_turn_is_O",
-                        not pc.core_is_temporary(refs_next.core),
-                        expected=True,
-                        actual=pc.core_is_temporary(refs_next.core)))
-    r = await w.direct_turn(BUYERS["pavel"], "Новый ход после отмены")
-    l2 = _calls(w, step="l2_writer")
-    if l2:
-        _check_role("O", l2[-1]["_system"], checks, label="new_turn_direct")
-    checks.append(Check("new_turn_delivered", bool(r["last_text"]),
-                        expected=True, actual=bool(r["last_text"])))
-    return _res("D14", v, "real_direct_snapshot_then_restore", checks)
+    w.llm.l1_delivery_shape = "multi"
+    w.llm.response_text = "Первая часть серии.\n\nВторая часть серии."
+    before = len(w.stack.session.messages)
+    cancel_state = {"done": 0, "parts_at_cancel": None}
+
+    async def _cancel_after_first(method, result):
+        if cancel_state["done"]:
+            return
+        cancel_state["done"] += 1
+        cancel_state["parts_at_cancel"] = (
+            len(w.stack.session.messages) - before)
+        if role != "O":
+            await w.activate("O", buyer=BUYERS["igor"], duration=3600)
+        else:
+            w.clear_role(CHAT_X)
+        pc.reset_state()
+
+    w._after_send_hook = _cancel_after_first
+    try:
+        r_series = await w.direct_turn(
+            BUYERS["pavel"], "Бот, пришли двумя отдельными сообщениями",
+            mention=False)
+    finally:
+        w._after_send_hook = None
+    checks.append(Check("cancel_happened_after_first_part",
+                        cancel_state["done"] == 1
+                        and cancel_state["parts_at_cancel"] == 1,
+                        expected=(1, 1),
+                        actual=(cancel_state["done"],
+                                cancel_state["parts_at_cancel"])))
+    checks.append(Check("series_delivered_both_parts_in_order",
+                        r_series["delivered"] == [
+                            "Первая часть серии.", "Вторая часть серии."],
+                        expected=["Первая часть серии.",
+                                  "Вторая часть серии."],
+                        actual=r_series["delivered"]))
+    series_l2 = [c for c in r_series.get("calls") or ()
+                 if str((c.get("kwargs") or {}).get("step") or "")
+                 == "l2_writer"]
+    if series_l2:
+        if role == "O":
+            checks.append(Check("series_role_O",
+                                all(ROLES[r_] not in w.system_text(series_l2[-1])
+                                    for r_ in ACTIVE_ROLE_IDS),
+                                expected=True,
+                                actual=[r_ for r_ in ACTIVE_ROLE_IDS
+                                        if ROLES[r_] in w.system_text(
+                                            series_l2[-1])]))
+        else:
+            _check_role(role, w.system_text(series_l2[-1]), checks,
+                        label="series_authoring")
+    else:
+        checks.append(Check("series_authoring_request", False,
+                            expected=True, actual=0))
+    pc.reset_state()
+    w.llm.l1_delivery_shape = "single"
+    w.llm.response_text = "Новый ход после отмены."
+    r_next = await w.direct_turn(BUYERS["pavel"],
+                                 "Новый вопрос после отмены")
+    l2_next = [c for c in r_next.get("calls") or ()
+               if str((c.get("kwargs") or {}).get("step") or "")
+               == "l2_writer"]
+    if l2_next:
+        _check_role("O", w.system_text(l2_next[-1]), checks,
+                    label="next_turn_after_cancel")
+    checks.append(Check("next_turn_delivered", bool(r_next["last_text"]),
+                        expected=True, actual=bool(r_next["last_text"])))
+    return _res("D14", v, "real_direct_multipart_cancel_series", checks,
+                text=" ".join(str(x) for x in r_series["delivered"]),
+                evidence={"role": role,
+                          "parts": r_series["delivered"],
+                          "cancel_state": cancel_state})
 
 
 # ── I: initiative speech only ───────────────────────────────────────────────
@@ -859,54 +1346,82 @@ async def _scenario_i04(w, v):
 
 async def _scenario_i05(w, v):
     await w.reset()
-    await w.activate("B", buyer=BUYERS["igor"], duration=3600)
     checks: list[Check] = []
-    # Warm O-era turn in history (scheduled earlier), then role B is already
-    # active at the actual authorial moment through the real shop.
-    w.clear_role(CHAT_X)
+    now = int(w.stack.clock["now"])
+    sched = await w.schedule_intent(
+        goal="вернуться к разговору о встрече",
+        not_before=now + 60)
+    checks.append(Check("real_durable_intent_scheduled_under_O",
+                        bool(sched.get("intent_id"))
+                        and int(sched.get("not_before") or 0) == now + 60,
+                        expected="intent created", actual=sched))
+    role = v if v in ("A", "B") else "O"
+    if role != "O":
+        await w.activate(role, buyer=BUYERS["igor"], duration=3600)
+    w.stack.clock["now"] = now + 60
     pc.reset_state()
-    await w.direct_turn(BUYERS["pavel"], "Раньше была обычная личность")
-    l2_old = _calls(w, step="l2_writer")
-    checks.append(Check("earlier_text_was_O",
-                        bool(l2_old) and all(
-                            ROLES[r] not in l2_old[-1]["_system"]
-                            for r in ACTIVE_ROLE_IDS),
-                        expected=True,
-                        actual=[r for r in ACTIVE_ROLE_IDS
-                                if l2_old and ROLES[r] in l2_old[-1]["_system"]]))
-    await w.activate("B", buyer=BUYERS["igor"], duration=3600)
-    pc.reset_state()
-    r = await w.initiative_turn(db=None, run_id="i05-authoring",
-                                trigger_kind="nostalgia_due")
-    l2_new = _calls(w, step="l2_writer")
+    w.llm.response_text = f"Инициативная реплика в роли {role}."
+    r = await w.initiative_due_turn(now=now + 60, run_id="i05-authoring")
     checks.append(Check("new_text_sent", r["status"] == "sent",
                         expected="sent", actual=r["status"]))
+    _check_delivered(checks, r["delivered"], w.llm.response_text,
+                     "i05:due_initiative")
+    l2_new = [c for c in r.get("calls") or ()
+              if str((c.get("kwargs") or {}).get("step") or "")
+              == "l2_writer"]
     if l2_new:
-        _check_role("B", l2_new[-1]["_system"], checks,
-                    label="role_at_text_creation")
+        if role == "O":
+            checks.append(Check("role_at_authoring_O",
+                                all(ROLES[r_] not in w.system_text(l2_new[-1])
+                                    for r_ in ACTIVE_ROLE_IDS),
+                                expected=True,
+                                actual=[r_ for r_ in ACTIVE_ROLE_IDS
+                                        if ROLES[r_] in w.system_text(
+                                            l2_new[-1])]))
+        else:
+            _check_role(role, w.system_text(l2_new[-1]), checks,
+                        label="role_at_text_creation")
     else:
         checks.append(Check("provider_request", False, expected=True,
                             actual=0))
-    return _res("I05", v, "real_initiative_role_at_creation", checks,
-                text=r["last_text"])
+    return _res("I05", v, "real_scheduled_intent_role_at_creation", checks,
+                text=r["last_text"],
+                evidence={"intent": sched, "role": role})
 
 
 async def _scenario_i06(w, v):
     await w.reset()
-    await w.activate("A", buyer=BUYERS["igor"], duration=3600)
-    w.stack.clock["now"] += 3601
-    pc.reset_state()
+    now = int(w.stack.clock["now"])
+    role = v if v in ("A", "B") else "O"
+    if role != "O":
+        await w.activate(role, buyer=BUYERS["igor"], duration=3600)
+    sched = await w.schedule_intent(
+        goal="вспомнить разговор о встрече",
+        not_before=now + 60)
     checks: list[Check] = []
-    r = await w.direct_turn(BUYERS["pavel"], "После истечения срока")
-    l2 = _calls(w, step="l2_writer")
-    checks.append(Check("delivered_expired_base", bool(r["last_text"]),
-                        expected=True, actual=bool(r["last_text"])))
+    due_at = (now + 3601) if role != "O" else (now + 60)
+    w.stack.clock["now"] = due_at
+    pc.reset_state()
+    w.llm.response_text = "Отложенная инициатива после срока."
+    r = await w.initiative_due_turn(now=due_at, run_id="i06-due")
+    checks.append(Check("scheduled_intent_existed", bool(sched.get("intent_id")),
+                        expected=True, actual=sched))
+    checks.append(Check("deferred_initiative_sent_via_handle_initiative",
+                        r["status"] == "sent" and r.get("candidate"),
+                        expected="sent", actual=(r["status"], r.get("candidate"))))
+    _check_delivered(checks, r["delivered"], w.llm.response_text,
+                     "i06:deferred_initiative")
+    l2 = [c for c in r.get("calls") or ()
+          if str((c.get("kwargs") or {}).get("step") or "") == "l2_writer"]
     if l2:
-        _check_role("O", l2[-1]["_system"], checks, label="after_expiry")
+        _check_role("O", w.system_text(l2[-1]), checks,
+                    label="after_expiry_before_authoring")
     else:
         checks.append(Check("provider_request", False, expected=True,
                             actual=0))
-    return _res("I06", v, "real_direct_after_expiry", checks)
+    return _res("I06", v, "real_scheduled_intent_after_expiry", checks,
+                text=r["last_text"],
+                evidence={"intent": sched, "role": role, "due_at": due_at})
 
 
 async def _scenario_i07(w, v):
@@ -1033,8 +1548,52 @@ async def _scenario_n01(w, v):
 
 
 async def _scenario_n02(w, v):
-    return await _nostalgia_case(w, v, "N02",
-                                 response="Помню ту поездку.")
+    await w.reset()
+    await _set_role(w, v)
+    response = "Помню ту поездку и запасные ключи."
+    r = await w.nostalgia_conversation_recall(response=response)
+    checks: list[Check] = [
+        Check("current_conversation_seam_sent",
+              r.get("status") == "sent",
+              expected="sent", actual=r.get("result")),
+        Check("current_context_rows_passed",
+              bool(r.get("context_rows"))
+              and any("ключ" in str(row.get("text") or "").lower()
+                      for row in r.get("context_rows") or ()),
+              expected="current conversation context",
+              actual=[str(x.get("text") or "")[:80]
+                      for x in (r.get("context_rows") or [])]),
+        Check("real_memory_ref_used",
+              str(r.get("story_ref") or "").startswith("story:"),
+              expected="story:<id>", actual=r.get("story_ref")),
+    ]
+    _check_delivered(checks, r["delivered"], response, "N02:nostalgia")
+    calls = [c for c in r["calls"]
+             if str((c.get("kwargs") or {}).get("task_id") or "") == "nostalgia"
+             or "Genre_Nostalgia" in w.system_text(c)
+             or "ностальг" in w.system_text(c).lower()]
+    checks.append(Check("nostalgia_provider_call",
+                        bool(calls), expected=">=1", actual=len(calls)))
+    if calls:
+        if v == "O":
+            checks.append(Check("N02:nostalgia_writer:single_role",
+                                all(ROLES[r_] not in w.system_text(calls[0])
+                                    for r_ in ACTIVE_ROLE_IDS),
+                                expected="no active role",
+                                actual=[r_ for r_ in ACTIVE_ROLE_IDS
+                                        if ROLES[r_] in w.system_text(calls[0])]))
+        else:
+            _check_role(v, w.system_text(calls[0]), checks,
+                        label="N02:nostalgia_writer")
+    log = r.get("log") or {}
+    checks.append(Check("journal_marks_event_trigger",
+                        str(log.get("status") or "") == "sent",
+                        expected="sent log", actual=log))
+    return _res("N02", v, "real_nostalgia_conversation_recall", checks,
+                text=r["last_text"],
+                evidence={"story_ref": r.get("story_ref"),
+                          "context_rows": len(r.get("context_rows") or []),
+                          "log": log})
 
 
 async def _scenario_n03(w, v):
@@ -1102,22 +1661,51 @@ async def _scenario_n05(w, v):
     await w.reset()
     await _set_role(w, v)
     prepared = "Подготовленный текст ностальгии: запасные ключи у Марины."
-    calls_before = len(w.llm.calls)
-    r = await w.initiative_turn(prepared_text=prepared, db=None,
-                                run_id="n05-prepared")
-    new_l2 = [c for c in w.llm.calls[calls_before:]
-              if str((c.get("kwargs") or {}).get("step") or "") in
-              ("l2_writer", "initiative_writer")]
+    before = len(w.llm.calls)
+    r = await w.nostalgia_turn(response=prepared)
+    calls = list(w.llm.calls[before:])
+    nostalgia_calls = [
+        c for c in calls
+        if str((c.get("kwargs") or {}).get("task_id") or "") == "nostalgia"
+        or "Genre_Nostalgia" in w.system_text(c)
+        or "ностальг" in w.system_text(c).lower()]
+    second_writer = [
+        c for c in calls
+        if str((c.get("kwargs") or {}).get("step") or "")
+        in ("l2_writer", "initiative_writer")]
     checks: list[Check] = [
+        Check("nostalgia_prepared_once",
+              (r.get("out") or {}).get("sent") == 1
+              and len(nostalgia_calls) == 1
+              and not second_writer,
+              expected="one nostalgia writer, no second writer",
+              actual=((r.get("out") or {}).get("sent"),
+                      len(nostalgia_calls), len(second_writer))),
         Check("prepared_sent_exact",
-              r["status"] == "sent" and prepared in "".join(r["delivered"]),
-              expected=prepared,
-              actual=(r["status"], r["delivered"])),
-        Check("no_reauthoring_llm_call",
-              not new_l2, expected=0, actual=len(new_l2)),
+              r["delivered"] == [prepared],
+              expected=[prepared], actual=r["delivered"]),
     ]
-    return _res("N05", v, "real_handle_initiative_prepared_exact", checks,
-                text=r["last_text"])
+    if nostalgia_calls:
+        if v == "O":
+            checks.append(Check("N05:nostalgia_writer:single_role",
+                                all(ROLES[r_] not in w.system_text(
+                                    nostalgia_calls[0])
+                                    for r_ in ACTIVE_ROLE_IDS),
+                                expected="no active role",
+                                actual=[r_ for r_ in ACTIVE_ROLE_IDS
+                                        if ROLES[r_] in w.system_text(
+                                            nostalgia_calls[0])]))
+        else:
+            _check_role(v, w.system_text(nostalgia_calls[0]), checks,
+                        label="N05:nostalgia_writer")
+        checks.append(Check("standard_nostalgia_genre",
+                            "Genre_Nostalgia" in w.system_text(
+                                nostalgia_calls[0]),
+                            expected=True,
+                            actual="Genre_Nostalgia" in w.system_text(
+                                nostalgia_calls[0])))
+    return _res("N05", v, "real_nostalgia_prepared_text_to_telegram",
+                checks, text=r["last_text"])
 
 
 async def _scenario_n06(w, v):
@@ -1893,37 +2481,71 @@ async def _scenario_s07(w, v):
 
 async def _scenario_s08(w, v):
     await w.reset()
-    await _set_role(w, v)
+    first_role = "A" if v in ("A", "B") else "O"
+    second_role = "B" if v == "B" else "O"
+    await _set_role(w, first_role)
     await _seed_summary_chat(w, three_topics=False)
     w.llm.summary_doc = {
-        "schema_version": 1, "title": "Итог A",
-        "paragraphs": [{"text": "Факт про пятницу в роли A.",
+        "schema_version": 1, "title": f"Итог {first_role}",
+        "paragraphs": [{"text": f"Факт про пятницу в роли {first_role}.",
                         "emphasis": None}],
     }
     r1 = await w.summary_turn(manual=False)
-    await w.activate("B", buyer=w.owner_id, duration=3600)
+    if second_role == "O":
+        if first_role != "O":
+            await _set_role(w, "O")
+    else:
+        await w.activate(second_role, buyer=w.owner_id, duration=3600)
     pc.reset_state()
     w.llm.summary_doc = {
-        "schema_version": 1, "title": "Итог B",
-        "paragraphs": [{"text": "Факт про пятницу в роли B.",
+        "schema_version": 1, "title": f"Итог {second_role}",
+        "paragraphs": [{"text": f"Факт про пятницу в роли {second_role}.",
                         "emphasis": None}],
     }
     r2 = await w.summary_turn(manual=False)
+    delivered1 = "".join(r1.get("delivered") or ())
     delivered2 = "".join(r2.get("delivered") or ())
     checks = [
-        Check("first_A_run_delivered",
-              "Итог A" in "".join(r1.get("delivered") or ()),
-              expected=True, actual="".join(r1.get("delivered") or ())[:80]),
-        Check("new_B_result_delivered", "Итог B" in delivered2,
+        Check(f"first_{first_role}_run_delivered",
+              f"Итог {first_role}" in delivered1,
+              expected=True, actual=delivered1[:80]),
+        Check(f"new_{second_role}_result_delivered",
+              f"Итог {second_role}" in delivered2,
               expected=True, actual=delivered2[:120]),
     ]
+    calls1 = _summary_writer_calls(w, r1)
+    if calls1:
+        if first_role == "O":
+            checks.append(Check("s08:first_role:single_role",
+                                all(ROLES[r_] not in w.system_text(calls1[-1])
+                                    for r_ in ACTIVE_ROLE_IDS),
+                                expected="no active role",
+                                actual=[r_ for r_ in ACTIVE_ROLE_IDS
+                                        if ROLES[r_] in w.system_text(
+                                            calls1[-1])]))
+        else:
+            _check_role(first_role, w.system_text(calls1[-1]), checks,
+                        label="s08:first_role")
     calls = _summary_writer_calls(w, r2)
     if calls:
-        _check_role("B", calls[-1]["_system"], checks, label="s08:new_role")
-        checks.append(Check("old_A_absent_from_new_request",
-                            ROLES["A"] not in calls[-1]["_system"],
-                            expected=False,
-                            actual=ROLES["A"] in calls[-1]["_system"]))
+        if second_role == "O":
+            checks.append(Check("s08:new_role:single_role",
+                                all(ROLES[r_] not in w.system_text(calls[-1])
+                                    for r_ in ACTIVE_ROLE_IDS),
+                                expected="no active role",
+                                actual=[r_ for r_ in ACTIVE_ROLE_IDS
+                                        if ROLES[r_] in w.system_text(
+                                            calls[-1])]))
+        else:
+            _check_role(second_role, w.system_text(calls[-1]), checks,
+                        label="s08:new_role")
+        if first_role != "O" and first_role != second_role:
+            checks.append(Check("old_role_absent_from_new_request",
+                                ROLES[first_role] not in w.system_text(
+                                    calls[-1]),
+                                expected=False,
+                                actual=ROLES[first_role] in w.system_text(
+                                    calls[-1])))
     else:
         checks.append(Check("summary_l2_called", False,
                             expected=True, actual=0))
@@ -2464,7 +3086,10 @@ async def _scenario_v03(w, v):
 
 async def _scenario_v04(w, v):
     await w.reset()
-    await w.activate("A", buyer=BUYERS["igor"], duration=9000)
+    initial_role = "A" if v in ("A", "B") else "O"
+    due_role = "B" if v == "B" else initial_role
+    if initial_role != "O":
+        await w.activate(initial_role, buyer=BUYERS["igor"], duration=9000)
     from services import chat_clock
     local = (await chat_clock.snapshot(CHAT_X, at_utc=w.dt())).local_datetime
     due_dt = local + __import__("datetime").timedelta(minutes=2)
@@ -2483,11 +3108,20 @@ async def _scenario_v04(w, v):
               "Запомнил" in "".join(r_sched["delivered"]),
               expected=True, actual=r_sched["delivered"]),
     ]
-    l2_sched = [c for c in w.llm.calls
+    l2_sched = [c for c in r_sched.get("calls") or ()
                 if (c.get("kwargs") or {}).get("step") == "l2_writer"]
     if l2_sched:
-        _check_role("A", w.system_text(l2_sched[-1]), checks,
-                    label="v04:schedule_ack")
+        if initial_role == "O":
+            checks.append(Check("v04:schedule_ack:O_no_active_role",
+                                all(ROLES[r_] not in w.system_text(l2_sched[-1])
+                                    for r_ in ACTIVE_ROLE_IDS),
+                                expected=True,
+                                actual=[r_ for r_ in ACTIVE_ROLE_IDS
+                                        if ROLES[r_] in w.system_text(
+                                            l2_sched[-1])]))
+        else:
+            _check_role(initial_role, w.system_text(l2_sched[-1]), checks,
+                        label="v04:schedule_ack")
     cur = await w.stack.db.db.execute(
         "SELECT trigger_json, steps_json, state, next_due_at FROM "
         "action_directives WHERE source_kind='free'")
@@ -2514,28 +3148,55 @@ async def _scenario_v04(w, v):
         due = int(trig.get("at") or 0)
     else:
         due = int(w.stack.clock["now"])
-    # Switch A -> B before the due time, then execute the real scheduler.
-    await w.activate("B", buyer=BUYERS["igor"], duration=9000)
-    checks.append(Check("role_switched_to_B_before_due",
-                        w.role_of() == "B", expected="B",
+    if due_role != initial_role:
+        await w.activate(due_role, buyer=BUYERS["igor"], duration=9000)
+    checks.append(Check("role_at_due_matches_condition",
+                        w.role_of() == due_role, expected=due_role,
                         actual=w.role_of()))
     calls_before_due = len(w.llm.calls)
     w.stack.clock["now"] = due
     r_due = await w.run_directives_due(now=due)
+    due_calls = list(w.llm.calls[calls_before_due:])
+    due_text = "".join(r_due["delivered"])
+    due_short = [c for c in due_calls
+                 if (c.get("kwargs") or {}).get("step") == "short_reply"]
+    due_l2 = [c for c in due_calls
+              if (c.get("kwargs") or {}).get("step") in
+              ("l2_writer", "initiative_writer")]
     checks.append(Check("reminder_delivered_exactly_once_at_due",
-                        r_due["delivered"] == [reminder]
+                        len(r_due["delivered"]) == 1
+                        and reminder in due_text
                         and getattr(r_due["result"], "__iter__", None)
                         is not None,
-                        expected=[reminder], actual=r_due["delivered"]))
-    checks.append(Check("reminder_not_reauthorized_at_due",
-                        len(w.llm.calls) == calls_before_due,
-                        expected=calls_before_due, actual=len(w.llm.calls)))
+                        expected="one message containing exact reminder",
+                        actual=r_due["delivered"]))
+    if due_role == "O":
+        checks.append(Check("O_due_exact_without_authorial_model",
+                            due_text == reminder
+                            and not due_short and not due_l2,
+                            expected=(reminder, 0, 0),
+                            actual=(due_text, len(due_short), len(due_l2))))
+    else:
+        checks.append(Check("authorial_commentary_in_due_role",
+                            due_text != reminder
+                            and reminder in due_text
+                            and len(due_short) == 1
+                            and not due_l2,
+                            expected="one authorial commentary call, exact text",
+                            actual=(due_text, len(due_short), len(due_l2))))
+        if due_short:
+            _check_role(due_role, w.system_text(due_short[-1]), checks,
+                        label="v04:authorial_due")
     second = await w.run_directives_due(now=due + 1)
     checks.append(Check("repeated_scheduler_tick_no_duplicate",
                         not second["delivered"],
                         expected=[], actual=second["delivered"]))
-    return _res("V04", v, "real_scheduled_reminder_A_to_B_exact",
-                checks, text="".join(r_due["delivered"]))
+    return _res("V04", v,
+                "real_scheduled_reminder_due_role_commentary",
+                checks, text=due_text,
+                evidence={"initial_role": initial_role,
+                          "due_role": due_role,
+                          "due_calls": len(due_calls)})
 
 
 def _panel_datas(msg: dict) -> list[str]:
@@ -2744,11 +3405,9 @@ async def _scenario_v06(w, v):
     from aiogram.types import Video
     checks: list[Check] = []
     # 1) clarification: search trigger without query -> real search handler
-    w.llm.short_reply_text = "Уточнение по поиску в роли."
     r_clar = await w.feed_message(BUYERS["pavel"], "Бот, найди")
     # 2) inability: oversized video -> real youtube handler
     await _clear_throttle(w)
-    w.llm.short_reply_text = "Видео слишком большое, в роли."
     vid = Video(file_id="r06-video-1", file_unique_id="r06-video-u1",
                 width=640, height=360, duration=60,
                 file_size=900 * 1024 * 1024, mime_type="video/mp4",
@@ -2757,24 +3416,23 @@ async def _scenario_v06(w, v):
         BUYERS["pavel"], "", caption="Бот, выжимка", video=vid)
     # 3) external service refusal: web extractor failure -> real web handler
     await _clear_throttle(w)
-    w.llm.short_reply_text = "Сервис страницы сорвался в роли."
     w.web_extractor.fail = True
     r_refuse = await w.feed_message(
         BUYERS["pavel"], "Бот, выжимка https://example.com/a")
     results = [
-        ("clarification", r_clar, "Уточнение по поиску в роли."),
-        ("inability_limit", r_limit, "Видео слишком большое, в роли."),
-        ("service_refusal", r_refuse, "Сервис страницы сорвался в роли."),
+        ("clarification", r_clar),
+        ("inability_limit", r_limit),
+        ("service_refusal", r_refuse),
     ]
-    delivered = [("".join(r["delivered"]).strip(), label, r, expected)
-                 for label, r, expected in results]
+    delivered = [("".join(r["delivered"]).strip(), label, r)
+                 for label, r in results]
     checks.append(Check("three_distinct_visible_results",
                         all(bool(text) for text, *_ in delivered)
                         and len({text for text, *_ in delivered}) == 3,
                         expected="3 distinct replies",
                         actual=[(label, text[:80])
-                                for text, label, _, _ in delivered]))
-    for label, r, expected in results:
+                                for text, label, _ in delivered]))
+    for label, r in results:
         text = "".join(r["delivered"]).strip()
         short_calls = [c for c in r["calls"]
                        if (c.get("kwargs") or {}).get("step") == "short_reply"]
@@ -2788,10 +3446,20 @@ async def _scenario_v06(w, v):
                                     for r_ in ACTIVE_ROLE_IDS),
                                 expected=True, actual=text[:100]))
         else:
+            # The route must use the real speech model in the active role and
+            # keep the deterministic pool phrase as a protected token.
+            user_text = "".join(
+                str(m.get("content") or "")
+                for m in (short_calls[-1]["messages"]
+                          if short_calls else ())
+                if m.get("role") == "user")
             checks.append(Check(f"{label}:temporary_role_voiced",
-                                text == expected and len(short_calls) == 1,
-                                expected=(expected, 1),
-                                actual=(text[:100], len(short_calls))))
+                                bool(text) and len(short_calls) == 1
+                                and "{{F1}}" in user_text
+                                and text.startswith("В роли: "),
+                                expected="role call with protected token",
+                                actual=(text[:100], len(short_calls),
+                                        "{{F1}}" in user_text)))
             if short_calls:
                 _check_role(v, w.system_text(short_calls[-1]), checks,
                             label=f"v06:{label}")

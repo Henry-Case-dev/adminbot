@@ -6406,6 +6406,29 @@ def build_tool_executor(tool_router, bot, *, sender=None, db=None, llm=None,
             if ctx.chat_id is None:
                 return {"ok": False,
                         "reason": REASON_DIRECTIVE_DELIVERY_UNAVAILABLE}
+            if bool(getattr(ctx, "free_task", False)) and llm is not None:
+                # R06: a scheduled free delivery is visible authorial speech.
+                # Keep every deterministic reminder/message part as a
+                # protected token so the active role can add commentary at
+                # execution time without changing its content or time.
+                try:
+                    from services import prompt_composer as _pc
+                    spoken_texts: list[str] = []
+                    for part in texts:
+                        template = _pc.ProtectedText(
+                            part, protected=(part,))
+                        spoken = await _pc.authorial_template(
+                            chat_id=int(ctx.chat_id), llm=llm,
+                            template=template,
+                            instruction=("Коротко добавь авторский комментарий "
+                                         "в действующей роли к этому "
+                                         "напоминанию, сохранив его точный "
+                                         "текст и время."),
+                            situation=part, allow_commentary=True)
+                        spoken_texts.append(str(spoken or part))
+                    texts = spoken_texts
+                except Exception:      # pragma: no cover - exact text fallback
+                    pass
             if reply_to is None:
                 # The plan's confirmed reply target is the fallback; an
                 # addressed participant is not silently dropped.

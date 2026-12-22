@@ -77,6 +77,20 @@ def _sha(text: str) -> str:
     return hashlib.sha256(text.encode("utf-8")).hexdigest()
 
 
+def _unwrap_protected(node: ast.AST) -> ast.AST:
+    """Unwrap ``ProtectedText("literal", protected=...)`` to its literal."""
+    if isinstance(node, ast.Call):
+        func = node.func
+        name = ""
+        if isinstance(func, ast.Name):
+            name = func.id
+        elif isinstance(func, ast.Attribute):
+            name = func.attr
+        if name.lower().endswith("protectedtext") and node.args:
+            return _unwrap_protected(node.args[0])
+    return node
+
+
 def _module_prompt_constants(text: str) -> dict[str, str]:
     tree = ast.parse(text)
     out: dict[str, str] = {}
@@ -97,7 +111,7 @@ def _module_prompt_constants(text: str) -> dict[str, str]:
                 "DEFAULT", "TEMPLATE", "TEXT", "BLOCK", "CORE_")):
             continue
         try:
-            val = ast.literal_eval(value)
+            val = ast.literal_eval(_unwrap_protected(value))
         except Exception:
             continue
         if isinstance(val, str):

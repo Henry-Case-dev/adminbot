@@ -8,6 +8,52 @@ feature commit `13d7cf60f`, PERMsoc owner-exception documentation commit
 (blockers B1/B2/B3/B4/R1; this evidence README is part of that corrective
 candidate).
 
+## Round-3 review + owner audit §7 corrective (this candidate)
+
+The round-3 independent blockers (B1/B2/B3) and the owner audit §7 R06 items
+are addressed in this candidate while preserving the round-2 fixes:
+
+- **B1/B2 deterministic text.** `authorial_template` protects all quote-pair
+  typographies (guillemets, curly, ASCII), rejects invented/changed quotes,
+  protects whole unprotected templates as exact tokens, and enforces exact
+  server status/commands/time/limits even on a liar, failing or bad model.
+  Video callback stale/disabled/busy branches retain exact status facts.
+- **§7.2 composer/runtime.** Main and failure-fallback composition apply an
+  already-purchased temporary role even when the base Core switch
+  `flags.character_core_enabled=False`; pinned `temporary_personality_active`
+  returns the pinned truth for both outcomes; settings read timeout covers the
+  whole read (including first checked access) and distinguishes absent vs
+  unavailable; finite-expiry validation applies to every compound holder while
+  preserving valid parallel purchases; `reuse_composed_speech_system` derives
+  core/identity presence from the actual request manifest (complete request
+  unchanged, genuinely missing layers restored once, intentional skips kept);
+  short replies keep exact server status/support command and cannot restore a
+  removed note.
+- **§7.1 acceptance honesty.** `behavioral_eval.py` collects all delivered
+  parts per reply in order (including edits/rich representation), includes the
+  long-answer omitted-first-sentence 5-of-6 threshold in overall `passed`,
+  rejects missing/error/empty-long/duplicate-pair contributions, and keeps a
+  shared product-model judge diagnostic-only (never independent PASS). P03
+  groups provider calls by send-time `chat_id`, turn id and stage with
+  negative permutation/double-insertion controls that must fail first.
+- **§7.3 scenarios.** Variant O/A/B conditions are genuinely distinct for
+  P03–P05, P07–P11, I05/I06, S08, V04. P08 uses the real cancel handler with
+  repeated cancellation notices, idempotency and clear-once + ordinary
+  checkup; P10 uses a real purchase, repeated confirmation event replay,
+  renewal after expiry and no double payment/effect; D11 uses a real provider
+  failure → fallback model with the same role; D14 cancels after the first
+  delivered multipart piece and checks the current series and next turn;
+  I05/I06 drive real durable due intents; V04 delivers through the real
+  free-task scheduler with due-time B-role commentary and unchanged exact
+  reminder/time; N02 uses `recall_in_conversation`; N05 uses the real
+  nostalgia writer → `prepared_text` → `handle_initiative` → Telegram path.
+- **Evidence accuracy.** `collect_invariance.py` unwraps `ProtectedText(...)`
+  AST nodes; `owner-audit-probe.json` carries independent negative/contract
+  probes for quote/status, core-flag, pinned active, timeout, compound
+  holders, short replies, P03 negative controls and behavioral formula
+  controls. No PERMsoc file is changed; shop personal-window/privacy/copy work
+  remains on its separate branch.
+
 ## Owner scope correction (PERMsoc)
 
 Per the permanent owner decision recorded in `AGENTS.md` (Law 01), PERMsoc is
@@ -94,6 +140,7 @@ recorded.
   - `PYTHONPATH=. python evidence/r06-personality-all-replies/scripts/baseline_compare.py`
   - `PYTHONPATH=. python evidence/r06-personality-all-replies/scripts/collect_invariance.py`
   - `PYTHONPATH=. python evidence/r06-personality-all-replies/scripts/behavioral_eval.py`
+  - `PYTHONPATH=. python evidence/r06-personality-all-replies/scripts/owner_audit_probe.py "$PWD" --out plans/features/r06-personality/evidence/owner-audit-probe.json`
   (use the shared venv, e.g. `/scratch/r05-venv312/bin/python`).
 
 ## Code changes (routes)
@@ -160,6 +207,20 @@ recorded.
   P/S/F/K/N/V checks; B4 behavioral harness real routes/delivery and
   explicit shared-judge residual; R1 factcheck v2 error replies restored to
   `req.target_tg_message_id` (all three branches tested).
+- Round-3 + owner audit §7 corrections: `services/prompt_composer.py`
+  quote-style/protected-template validation, whole-read timeout, pinned
+  active truth, main/fallback purchased-role independence from base Core
+  switch, manifest-driven reused-request layers; `services/shop_personality_session.py`
+  finite-expiry holders and truthful composite status; `services/free_tasks.py`
+  / `handlers/shop_service_cancel.py` exact protected status/commands;
+  `services/managed_directives.py` due-time authorial commentary for free-task
+  reminder delivery; `tests/support/r06_real_world.py` real clock alignment,
+  due-intent/invitation/archive/nostalgia recall helpers, provider fallback
+  model simulation and stable scenario isolation; scenario content rewrites
+  and negative controls; behavioral harness honesty/collection/long-threshold
+  changes. `plans/features/r06-personality/evidence/{scenario-results,
+  behavioral-eval-report,prompt-initiative-invariance,owner-audit-probe}.{json,md}`
+  regenerated.
 - Tests: `tests/test_r06_personality_all_replies.py`,
   `tests/support/r06_real_world.py` (real-route virtual world),
   `tests/support/r06_personality_sim.py`,
@@ -173,27 +234,35 @@ recorded.
 
 ## Verification
 
-- `tests/test_r06_personality_all_replies.py`: 13 passed (includes all 231
+- `tests/test_r06_personality_all_replies.py`: **22 passed** (all 231
   real-route matrix runs + real shop purchase/payment/worker/cancel/idempotency
-  + cache timeout degradation + metadata dedup + authorial fallback + template
-  parity + B4 overlay states/diagnostics + B5 production metadata reuse +
-  B6 nostalgia/initiative snapshot propagation + B1 protected-token facts +
-  B2 video download missed routes + R1 factcheck v2 error reply targets).
-- `evidence/r06-personality-all-replies/scripts/run_r06_sim.py`: 231/231
-  scenario variant runs PASS; `collect_invariance.py` owner prompt files
-  unchanged, initiative decision files unchanged; baseline before/after
-  comparison retained (see below); `behavioral_eval.py` remains honest
-  `blocked_no_product_llm` with 72 blinded samples.
-- Focused affected regressions: 457 passed in one run (personality/shop/
-  soul, summary hybrid/review/closure/source, factcheck orchestrator/service,
-  checkup prompts/handlers, video download, voice transcription, free-task
-  execution/cancel, plus R06 suite separately 13 passed). Round-2 probes:
-  B1 protected facts/commands/numbers/links preserved on every audited route
-  with role call; B2 video cooldown/multi-link/callback branches have model
-  calls and token-preserving output; R1 search/LLM/unexpected errors all reply
-  to target message id 222 (not trigger 111); B3 gap probe reports
-  Dispatcher/delivery deltas on real routes. `py_compile` all changed modules;
-  `git diff --check` clean; PERMsoc files diff to base empty.
+  + cache timeout/whole-read diagnostics + manifest-driven metadata reuse and
+  missing-layer restore + authorial fallback + protected quote/status facts +
+  video missed/disabled/callback status preservation + quote-style/status
+  inversion tests + pinned active both truths + compound finite expiry +
+  short-reply failure/removed-note tests + P03 negative validator controls +
+  behavioral formula negative controls + R1 factcheck reply target).
+- `evidence/r06-personality-all-replies/scripts/run_r06_sim.py`: **73 IDs /
+  231 runs / 231 PASS**; `collect_invariance.py`: all owner prompt files and
+  initiative decision files unchanged, modified prompt-constant paths empty
+  (ProtectedText unwrapping); `baseline_compare.py`: 7/7 baseline failures
+  fixed, 0 candidate failures; `behavioral_eval.py`: honest
+  `blocked_no_product_llm` with 72 blinded samples; `owner_audit_probe.py`:
+  all negative/contract probe booleans true (see
+  `plans/features/r06-personality/evidence/owner-audit-probe.json`).
+- Focused affected regressions: **533 passed** in the main focused batch
+  (personality/shop/soul, free-task, shop cancel/owner-free/acceptance,
+  video download, voice transcription, checkup handlers/service, factcheck
+  orchestrator, summary L2) and **96 passed** in
+  `tests/test_shop_personality_task_effects.py`; known pre-existing unrelated
+  failures observed on base-style fixtures (checkup contract fake LLM `role`
+  kwarg, `test_summary_l2_writer` settings field count, and
+  `test_p0_checkup_core_contract` migration fixture) are outside changed R06
+  contracts. Round-3 probes re-run: B1 invented quotes/status inversion all
+  rejected/fallback, B2 disabled liar callback delivers exact
+  `Скачивание отключено`, B3 real Dispatcher delivery deltas present.
+  `py_compile` changed modules; `git diff --check` clean; PERMsoc files diff
+  to base empty.
 - Known pre-existing unrelated failures observed on base-style fixtures and not
   touched by R06: `test_add_exp_expression` web JS `'allowed'` assertion;
   `test_summary_l2_writer` settings field count; checkup contract fake LLM
@@ -217,10 +286,11 @@ Product LLM (`base_url/api_key/model`) is not configured in this container
 - Generated images carry no model caption (bytes only); accompanying text is
   Direct Writer prose or structured error data handled by the active role.
 - V04 scheduled reminder uses the real free-task `DirectiveRunner`: scheduling
-  acknowledgment is in A, B is active before the due point, due delivery is
-  exact reminder content/time once with no duplicate on repeated tick; the
-  fixed `deliver` step has no authorial LLM re-generation at due time (product
-  contract preserved).
+  acknowledgment is in the source role, the due role is checked at execution,
+  and due delivery makes one short-reply authorial call in the active due role
+  with the exact reminder/time protected (variant O/A/B exercise distinct
+  role/time conditions; O/no-model keeps exact reminder without a model call);
+  repeated scheduler ticks produce no duplicate.
 - Dream/story authorial genre helpers have no public Telegram send handler in
   this tree; N08 verifies their role composition and non-delivery while the
   implemented public lore story path is delivered through real Direct/tool

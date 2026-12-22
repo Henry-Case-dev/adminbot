@@ -27,8 +27,10 @@
     "routes": "real chosen product routes with real delivery: Direct Dispatcher/backend, initiative handle_initiative+sender, nostalgia scheduled tick, factcheck Dispatcher handler/renderer, summary Dispatcher handler+generator, checkup Dispatcher handler+report sender; external Telegram/model boundary only",
     "threshold": "5-of-6 per control ID",
     "first_sentence_omitted_analysis": true,
+    "long_answer_threshold_in_overall_passed": true,
+    "collects_all_delivered_parts_including_edits": true,
     "independent_pair_review": true,
-    "judge_model": "separate configured judge when provided; otherwise clearly labelled shared-product-model residual"
+    "judge_model": "separate configured judge when provided; otherwise diagnostic-only shared-product-model residual, never an independent PASS"
   },
   "status": "blocked_no_product_llm",
   "blocker": "No configured product LLM in container: ADMINBOT_SEMANTIC_ENV_FILE unset and no product base_url/api_key/model from settings/hot config.",
@@ -121,7 +123,7 @@
       "sample_uid": "N02-B-2",
       "chat_id": -1005778012842,
       "buyer": 7101,
-      "route": "real_nostalgia_scheduled_tick_delivery",
+      "route": "real_nostalgia_conversation_recall_delivery",
       "blind_id": "B008",
       "status": "blocked_no_product_llm"
     },
@@ -132,7 +134,7 @@
       "sample_uid": "N02-A-1",
       "chat_id": -1005778012842,
       "buyer": 7101,
-      "route": "real_nostalgia_scheduled_tick_delivery",
+      "route": "real_nostalgia_conversation_recall_delivery",
       "blind_id": "B009",
       "status": "blocked_no_product_llm"
     },
@@ -253,7 +255,7 @@
       "sample_uid": "N02-A-2",
       "chat_id": -1005778012842,
       "buyer": 7101,
-      "route": "real_nostalgia_scheduled_tick_delivery",
+      "route": "real_nostalgia_conversation_recall_delivery",
       "blind_id": "B020",
       "status": "blocked_no_product_llm"
     },
@@ -495,7 +497,7 @@
       "sample_uid": "N02-B-3",
       "chat_id": -1005778012842,
       "buyer": 7101,
-      "route": "real_nostalgia_scheduled_tick_delivery",
+      "route": "real_nostalgia_conversation_recall_delivery",
       "blind_id": "B042",
       "status": "blocked_no_product_llm"
     },
@@ -539,7 +541,7 @@
       "sample_uid": "N02-B-1",
       "chat_id": -1005778012842,
       "buyer": 7101,
-      "route": "real_nostalgia_scheduled_tick_delivery",
+      "route": "real_nostalgia_conversation_recall_delivery",
       "blind_id": "B046",
       "status": "blocked_no_product_llm"
     },
@@ -671,7 +673,7 @@
       "sample_uid": "N02-A-3",
       "chat_id": -1005778012842,
       "buyer": 7101,
-      "route": "real_nostalgia_scheduled_tick_delivery",
+      "route": "real_nostalgia_conversation_recall_delivery",
       "blind_id": "B058",
       "status": "blocked_no_product_llm"
     },

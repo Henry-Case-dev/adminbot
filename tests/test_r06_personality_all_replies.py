@@ -185,8 +185,16 @@ async def test_authorial_builder_exception_keeps_pinned_role(monkeypatch):
 
 @pytest.mark.asyncio
 async def test_templates_exact_outside_temporary_and_voiced_inside():
+    import re
+
+    def _echo(messages, kwargs):
+        user = "\n".join(str(m.get("content") or "") for m in messages
+                         if m.get("role") == "user")
+        toks = list(dict.fromkeys(re.findall(r"\{\{F\d+\}\}", user)))
+        return ("В роли: " + " ".join(toks)).strip() if toks else "В роли: ок"
+
     with R06World() as w:
-        llm = RecordingLLM("В роли: уточни, что именно нужно.")
+        llm = RecordingLLM(_echo)
         template = "Уточни, что именно нужно."
         # O: exact legacy template, no model call
         w.reset_state()
@@ -194,15 +202,24 @@ async def test_templates_exact_outside_temporary_and_voiced_inside():
             chat_id=CHAT_X, llm=llm, template=template,
             instruction="уточни", situation=template)
         assert text_o == template and not llm.calls
-        # A: role-voiced via existing short-reply path
+        # A: role-voiced via existing short-reply path; the whole
+        # deterministic template is a protected token, so model speech can
+        # frame it but cannot alter it.
         w.activate("A", chat_id=CHAT_X, buyer=BUYERS["igor"])
         text_a = await pc.authorial_template(
             chat_id=CHAT_X, llm=llm, template=template,
             instruction="уточни", situation=template)
-        assert text_a == "В роли: уточни, что именно нужно."
+        assert text_a == "В роли: Уточни, что именно нужно."
         assert llm.calls
         system = llm.calls[-1]["messages"][0]["content"]
         assert system.count(ROLES["A"]) == 1
+        # Model ignoring the mandatory token falls back to exact legacy text.
+        llm.responder = "В роли: уточни по-своему"
+        llm.reset()
+        bad = await pc.authorial_template(
+            chat_id=CHAT_X, llm=llm, template=template,
+            instruction="уточни", situation=template)
+        assert bad == template and llm.calls
 
 
 @pytest.mark.asyncio
@@ -288,8 +305,8 @@ async def test_production_reused_continuation_and_correction_use_metadata(
 
         monkeypatch.setattr(pc, "compose_prompt", _spy)
         r = await w.direct_turn(BUYERS["pavel"], "Расскажи историю")
-        assert any(layers.get("core") is True and
-                   layers.get("identity") is True for layers in seen)
+        # Complete manifest (core+identity rendered) is reused without any
+        # duplicate injection plan being composed.
         l2 = [c for c in w.llm.calls
               if (c.get("kwargs") or {}).get("step") == "l2_writer"]
         cont = [c for c in w.llm.calls
@@ -316,8 +333,10 @@ async def test_production_reused_continuation_and_correction_use_metadata(
             correlation_id="r06-correction-meta",
             system_prompt="SUMMARY L2 GENRE CANON")
         assert res.usable
-        assert any(layers.get("core") is True and
-                   layers.get("identity") is True for layers in seen)
+        # Summary L2 deliberately has no separate identity layer; its manifest
+        # records that skip and reuse keeps the complete core request without
+        # reintroducing identity or duplicating the role.
+        assert all(not (layers.get("identity") is True) for layers in seen)
         correction_calls = [
             c for c in w.llm.calls
             if "SUMMARY L2 GENRE CANON" in w.system_text(c)]
@@ -573,7 +592,9 @@ async def test_video_download_missed_routes_voiced_with_exact_values():
             w.llm.reset(); answers.clear()
             await vd.cb_pick_quality(_Cb("vd:1080p"),
                                      bot=SimpleNamespace(id=42))
-            assert answers and answers[-1]["text"] == "В роли: ответ."
+            stale_text = str(answers[-1]["text"])
+            assert stale_text.startswith("В роли: ")
+            assert "эта менюха протухла" in stale_text
             assert w.llm.calls
             assert _recording_system(w.llm.calls[-1]).count(ROLES["A"]) == 1
 
@@ -586,18 +607,31 @@ async def test_video_download_missed_routes_voiced_with_exact_values():
             w.llm.reset(); answers.clear()
             await vd.cb_pick_quality(_Cb("vd:1080"),
                                      bot=SimpleNamespace(id=42))
-            assert answers and answers[-1]["text"] == "В роли: ответ."
-            assert answers[-1]["text"] != "Скачивание отключено"
+            disabled_text = str(answers[-1]["text"])
+            assert disabled_text.startswith("В роли: ")
+            assert "Скачивание отключено" in disabled_text
             assert w.llm.calls
             assert _recording_system(w.llm.calls[-1]).count(ROLES["A"]) == 1
+            # Liar/bad model output that inverts the disabled status is
+            # rejected to the exact server status, never delivered.
+            w.llm.responder = lambda messages, kwargs: (
+                "В роли: скачивание включено, всё работает!")
+            w.llm.reset(); answers.clear()
+            await vd.cb_pick_quality(_Cb("vd:1080"),
+                                     bot=SimpleNamespace(id=42))
+            liar_text = str(answers[-1]["text"])
+            assert "Скачивание отключено" in liar_text
+            assert "включено" not in liar_text
+            w.llm.responder = _echo_tokens
 
             vd.media_download.module_enabled = _enabled
             vd._downloader = SimpleNamespace(llm=w.llm, busy=True)
             w.llm.reset(); answers.clear()
             await vd.cb_pick_quality(_Cb("vd:1080"),
                                      bot=SimpleNamespace(id=42))
-            assert answers and answers[-1]["text"] == "В роли: ответ."
-            assert answers[-1]["text"] not in vd.VD_BUSY_PHRASES
+            busy_text = str(answers[-1]["text"])
+            assert busy_text.startswith("В роли: ")
+            assert busy_text.replace("В роли: ", "") in vd.VD_BUSY_PHRASES
             assert w.llm.calls
             assert _recording_system(w.llm.calls[-1]).count(ROLES["A"]) == 1
 
@@ -639,10 +673,11 @@ async def test_video_download_missed_routes_voiced_with_exact_values():
             w.llm.reset()
             await vd.video_download_handler(_MultiMsg(), bot=_MultiBot())
             final_visible = (edited + sent)
-            assert replied and replied[-1] == "В роли: ответ."
-            assert final_visible and final_visible[-1] == "В роли: ответ."
-            assert all(x not in vd.VD_MULTI_LINK_PHRASES
-                       for x in final_visible)
+            assert replied and replied[-1].startswith("В роли: ")
+            assert "читаю ссылки" in replied[-1]
+            assert final_visible and final_visible[-1].startswith("В роли: ")
+            assert all(x.replace("В роли: ", "") in
+                       vd.VD_MULTI_LINK_PHRASES for x in final_visible)
             assert len(w.llm.calls) >= 2
             assert any(_recording_system(c).count(ROLES["A"]) == 1
                        for c in w.llm.calls)
@@ -703,3 +738,487 @@ async def test_factcheck_v2_error_replies_target_message_id(monkeypatch):
         assert bot.sent[-1]["reply_to_message_id"] == 222, (
             label, bot.sent[-1])
         assert bot.sent[-1]["reply_to_message_id"] != 111, label
+
+
+@pytest.mark.asyncio
+async def test_quote_bypass_and_status_inversion_are_rejected():
+    """B1: all quote styles are validated and plain status facts cannot flip."""
+    import re
+
+    with R06World() as w:
+        w.activate("A", chat_id=CHAT_X, buyer=BUYERS["igor"])
+        base = pc.ProtectedText(
+            "Проверено: «Цена» и лимит 50 мб.",
+            protected=("«Цена»",))
+        invented = []
+
+        def _invent(messages, kwargs):
+            user = "\\n".join(str(m.get("content") or "") for m in messages
+                             if m.get("role") == "user")
+            toks = re.findall(r"\\{\\{F\\d+\\}\\}", user)
+            return "В роли: " + " ".join(toks) + ' и выдумка "Фейк"'
+
+        w.llm.responder = _invent
+        w.llm.reset()
+        got = await pc.authorial_template(
+            chat_id=CHAT_X, llm=w.llm, template=base,
+            instruction="передай", situation=str(base))
+        invented.append(got)
+        assert got == str(base) and "Фейк" not in got
+
+        def _invent_guillemet(messages, kwargs):
+            user = "\\n".join(str(m.get("content") or "") for m in messages
+                             if m.get("role") == "user")
+            toks = re.findall(r"\\{\\{F\\d+\\}\\}", user)
+            return "В роли: " + " ".join(toks) + " и «Фейк2»"
+
+        w.llm.responder = _invent_guillemet
+        w.llm.reset()
+        got2 = await pc.authorial_template(
+            chat_id=CHAT_X, llm=w.llm, template=base,
+            instruction="передай", situation=str(base))
+        assert got2 == str(base) and "Фейк2" not in got2
+
+        plain_status = "Сервис услуг сейчас недоступен. Лимит 50 мб."
+
+        def _flip(messages, kwargs):
+            user = "\\n".join(str(m.get("content") or "") for m in messages
+                             if m.get("role") == "user")
+            toks = re.findall(r"\\{\\{F\\d+\\}\\}", user)
+            return "В роли: " + " ".join(toks) + (
+                " Сервис услуг сейчас доступен, всё работает.")
+
+        w.llm.responder = _flip
+        w.llm.reset()
+        flipped = await pc.authorial_template(
+            chat_id=CHAT_X, llm=w.llm, template=plain_status,
+            instruction="сообщи статус", situation=plain_status)
+        assert flipped == plain_status
+        assert "недоступен" in flipped and "доступен," not in flipped
+
+        def _echo(messages, kwargs):
+            user = "\\n".join(str(m.get("content") or "") for m in messages
+                             if m.get("role") == "user")
+            toks = list(dict.fromkeys(
+                re.findall(r"\\{\\{F\\d+\\}\\}", user)))
+            return "В роли: " + " ".join(toks)
+
+        w.llm.responder = _echo
+        w.llm.reset()
+        valid = await pc.authorial_template(
+            chat_id=CHAT_X, llm=w.llm, template=plain_status,
+            instruction="сообщи статус", situation=plain_status)
+        assert plain_status in valid and "недоступен" in valid
+        assert pc._quote_signature("«Цена»") == pc._quote_signature('"Цена"')
+        assert pc._quote_signature("„Цена“") == pc._quote_signature("“Цена”")
+
+
+@pytest.mark.asyncio
+async def test_purchased_role_applies_with_base_core_switch_disabled(
+        monkeypatch):
+    """§7.2: base-Core switch does not suppress an already purchased role."""
+    with R06World() as w:
+        w.activate("A", chat_id=CHAT_X, buyer=BUYERS["igor"])
+        h = hot.get_config_cache()
+        old = h.values.get("flags.character_core_enabled")
+        h.values["flags.character_core_enabled"] = False
+        try:
+            system, manifest = await w.system_for(
+                CHAT_X, run_id="core-off-main", identity_text="")
+            assert system.count(ROLES["A"]) == 1
+            assert any(t.layer == "core" and t.rendered
+                       for t in manifest.layers)
+            orig = pc._compose
+
+            def _boom(plan):
+                raise RuntimeError("composer failure")
+            monkeypatch.setattr(pc, "_compose", _boom)
+            system_fb, manifest_fb = await w.system_for(
+                CHAT_X, run_id="core-off-fallback", identity_text="")
+            assert system_fb.count(ROLES["A"]) == 1
+            assert manifest_fb is not None
+            assert any(t.layer == "core" and t.rendered
+                       for t in manifest_fb.layers)
+        finally:
+            if old is None:
+                h.values.pop("flags.character_core_enabled", None)
+            else:
+                h.values["flags.character_core_enabled"] = old
+    # Actual real Direct request with the base flag off keeps the paid role.
+    from tests.support.r06_real_world import (
+        CHAT_X as REAL_CHAT_X, RealR06World,
+    )
+    async with RealR06World() as w2:
+        await w2.reset()
+        await w2.activate("A", buyer=BUYERS["igor"], duration=3600,
+                          chat_id=REAL_CHAT_X)
+        h2 = hot.get_config_cache()
+        old2 = h2.values.get("flags.character_core_enabled")
+        h2.values["flags.character_core_enabled"] = False
+        try:
+            w2.llm.response_text = "Ответ при выключенном базовом Core."
+            r = await w2.direct_turn(BUYERS["pavel"], "Привет")
+            l2 = [c for c in r.get("calls") or ()
+                  if str((c.get("kwargs") or {}).get("step") or "")
+                  == "l2_writer"]
+            assert l2 and w2.system_text(l2[-1]).count(ROLES["A"]) == 1
+            assert bool(r["last_text"])
+        finally:
+            if old2 is None:
+                h2.values.pop("flags.character_core_enabled", None)
+            else:
+                h2.values["flags.character_core_enabled"] = old2
+
+
+@pytest.mark.asyncio
+async def test_temporary_personality_active_uses_pinned_core_both_truths():
+    import copy
+    from services.shop_personality_session import (
+        PERSONALITY_OVERRIDE_KEY, build_override,
+    )
+    with R06World() as w:
+        w.reset_state()
+        await pc.turn_snapshot(CHAT_X, "pin-o")
+        assert await pc.temporary_personality_active(
+            CHAT_X, run_id="pin-o") is False
+        doc_a = build_override(
+            order_id="o-a", directive_id="d-a", core_text=ROLES["A"],
+            expires_at=w.clock["now"] + 3600, revision=1, chat_id=CHAT_X)
+        w.cache.ensure(CHAT_X)["overrides"][PERSONALITY_OVERRIDE_KEY] = (
+            copy.deepcopy(doc_a))
+        # Purchase after turn start does not flip the pinned ordinary snapshot.
+        assert await pc.temporary_personality_active(
+            CHAT_X, run_id="pin-o") is False
+        assert await pc.temporary_personality_active(
+            CHAT_X, run_id="pin-after-buy") is True
+        refs_a = await pc.turn_snapshot(CHAT_X, "pin-a")
+        assert pc.core_is_temporary(refs_a.core)
+        assert refs_a.core.text == ROLES["A"]
+        # Cancel between parts keeps the pinned A snapshot for this part.
+        w.cache.ensure(CHAT_X)["overrides"].pop(PERSONALITY_OVERRIDE_KEY)
+        assert await pc.temporary_personality_active(
+            CHAT_X, run_id="pin-a") is True
+        assert await pc.temporary_personality_active(
+            CHAT_X, run_id="pin-after-cancel") is False
+        # Replacement A -> B keeps pinned A; next run sees B.
+        w.cache.ensure(CHAT_X)["overrides"][PERSONALITY_OVERRIDE_KEY] = (
+            copy.deepcopy(doc_a))
+        await pc.turn_snapshot(CHAT_X, "pin-a2")
+        doc_b = build_override(
+            order_id="o-b", directive_id="d-b", core_text=ROLES["B"],
+            expires_at=w.clock["now"] + 3600, revision=1, chat_id=CHAT_X)
+        w.cache.ensure(CHAT_X)["overrides"][PERSONALITY_OVERRIDE_KEY] = (
+            copy.deepcopy(doc_b))
+        refs_a2 = await pc.turn_snapshot(CHAT_X, "pin-a2")
+        assert refs_a2.core.text == ROLES["A"]
+        refs_b = await pc.turn_snapshot(CHAT_X, "pin-b")
+        assert refs_b.core.text == ROLES["B"]
+        # Expiry between parts: pinned A stays active for the old part, new
+        # turn is ordinary.
+        w.clock["now"] += 3601
+        assert await pc.temporary_personality_active(
+            CHAT_X, run_id="pin-a2") is True
+        assert await pc.temporary_personality_active(
+            CHAT_X, run_id="pin-expired") is False
+
+
+@pytest.mark.asyncio
+async def test_chat_override_timeout_covers_whole_read_and_diagnostics(
+        monkeypatch):
+    import time
+    with R06World() as w:
+        w.reset_state()
+        orig = w.cache.get_chat_params_checked
+
+        async def _hang(chat_id):
+            await asyncio.sleep(1.0)
+            return await orig(chat_id)
+        w.cache.get_chat_params_checked = _hang
+        monkeypatch.setattr(pc, "_PERSONALITY_READ_TIMEOUT", 0.05)
+        started = time.monotonic()
+        ref = await pc.resolve_core_ref(CHAT_X)
+        elapsed = time.monotonic() - started
+        assert elapsed < 0.5
+        assert ref.degraded is True
+        assert ref.resolution_state == "unavailable"
+        assert ref.degradation == "timeout"
+        w.cache.get_chat_params_checked = orig
+        pc.reset_state()
+        absent = await pc.resolve_core_ref(CHAT_X)
+        assert absent.degraded is False
+        assert absent.resolution_state == "absent"
+
+
+def test_compound_purchase_holders_apply_finite_expiry_to_all():
+    from services import shop_personality_session as sps_mod
+    raw = {
+        "status": "active", "enabled": True, "source": "temporary",
+        "holders": [
+            {"order_id": "nan", "core_text": ROLES["A"],
+             "expires_at": float("nan")},
+            {"order_id": "inf", "core_text": ROLES["A"],
+             "expires_at": float("inf")},
+            {"order_id": "neg", "core_text": ROLES["A"],
+             "expires_at": -5},
+            {"order_id": "exp", "core_text": ROLES["A"],
+             "expires_at": 100},
+            {"order_id": "good", "core_text": ROLES["B"],
+             "expires_at": 1000},
+        ],
+    }
+    holders = sps_mod.overlay_holders(raw, now=500)
+    assert [h["order_id"] for h in holders] == ["good"]
+    active = sps_mod.active_personality(raw, now=500)
+    assert active is not None and active["core_text"] == ROLES["B"]
+    assert sps_mod.personality_state(raw, now=500) == "active"
+    edited, hit = sps_mod.remove_overlay_holder(
+        raw, order_id="nan", now=500)
+    assert hit is False and edited is not None
+    assert sps_mod.active_personality(edited, now=500)["core_text"] == ROLES["B"]
+    nan_doc = dict(raw, holders=[raw["holders"][0]])
+    inf_doc = dict(raw, holders=[raw["holders"][1]])
+    expired_doc = dict(raw, holders=[raw["holders"][3]])
+    assert sps_mod.active_personality(nan_doc, now=500) is None
+    assert sps_mod.personality_state(nan_doc, now=500) == "invalid"
+    assert sps_mod.active_personality(inf_doc, now=500) is None
+    assert sps_mod.personality_state(inf_doc, now=500) == "invalid"
+    assert sps_mod.personality_state(expired_doc, now=500) == "expired"
+
+
+@pytest.mark.asyncio
+async def test_reuse_composed_request_uses_actual_manifest(monkeypatch):
+    from services import bot_persona
+    with R06World() as w:
+        w.activate("A", chat_id=CHAT_X, buyer=BUYERS["igor"])
+        system, manifest = await w.system_for(
+            CHAT_X, run_id="reuse-complete",
+            identity_text="<Character_Rules>Правило</Character_Rules>")
+        assert any(t.layer == "core" and t.rendered
+                   for t in manifest.layers)
+        assert any(t.layer == "identity" and t.rendered
+                   for t in manifest.layers)
+        reused = await pc.reuse_composed_speech_system(
+            chat_id=CHAT_X, writer="l2_writer", run_id="reuse-complete",
+            system=system, include_speech_base=True)
+        assert reused.count(ROLES["A"]) == 1
+        assert reused.count("<Character_Rules>Правило</Character_Rules>") == 1
+
+        # Missing layers in the actual manifest are restored exactly once.
+        fake_manifest = pc.PromptManifest(
+            system="БАЗА", layers=(), flags={}, manifest_id="missing",
+            chat_id=CHAT_X, writer="l2_writer", run_id="reuse-missing")
+        monkeypatch.setattr(pc, "get_manifest",
+                            lambda *a, **k: fake_manifest)
+
+        async def _block(chat_id, run_id=None, speaker_user_id=None):
+            return ("<Character_Rules>Восстановлено</Character_Rules>", None)
+        monkeypatch.setattr(bot_persona, "resolve_character_block", _block)
+        restored = await pc.reuse_composed_speech_system(
+            chat_id=CHAT_X, writer="l2_writer", run_id="reuse-missing",
+            system="БАЗА", include_speech_base=True)
+        assert restored.count(ROLES["A"]) == 1
+        assert restored.count("<Character_Rules>Восстановлено</Character_Rules>") == 1
+
+
+@pytest.mark.asyncio
+async def test_short_replies_exact_on_model_failure_and_do_not_add_notes():
+    import re
+    with R06World() as w:
+        w.activate("A", chat_id=CHAT_X, buyer=BUYERS["igor"])
+        from handlers import shop_service_cancel as sc
+        from services import free_tasks as ft
+
+        class _Msg:
+            chat = SimpleNamespace(id=CHAT_X)
+            def __init__(self):
+                self.answers = []
+            async def answer(self, text, **kwargs):
+                self.answers.append(str(text))
+
+        base = pc.ProtectedText(
+            "Действие остановлено, но заказ не удалось обновить. "
+            "Напиши /paysupport.",
+            protected=("Действие остановлено, но заказ не удалось обновить.",
+                       "/paysupport"))
+        msg = _Msg()
+        w.llm.responder = lambda messages, kwargs: (
+            "В роли: всё сломалось /fake")
+        await sc._reply(msg, base)
+        assert msg.answers[-1] == str(base)
+        assert "/fake" not in msg.answers[-1]
+        assert "/paysupport" in msg.answers[-1]
+
+        def _echo(messages, kwargs):
+            user = "\\n".join(str(m.get("content") or "") for m in messages
+                             if m.get("role") == "user")
+            toks = list(dict.fromkeys(
+                re.findall(r"\\{\\{F\\d+\\}\\}", user)))
+            return "В роли: " + " ".join(toks)
+
+        w.llm.responder = _echo
+        await sc._reply(msg, base)
+        assert str(base) in msg.answers[-1]
+        assert "/paysupport" in msg.answers[-1]
+
+        # Deleted note must not be restored by the model.
+        def _note(messages, kwargs):
+            return _echo(messages, kwargs) + " Звёзды пока не списаны."
+        w.llm.responder = _note
+        msg2 = _Msg()
+        await ft._reply(msg2, ft.CANCEL_DONE_TEXT)
+        assert msg2.answers[-1] == str(ft.CANCEL_DONE_TEXT)
+        assert "Звёзды" not in msg2.answers[-1]
+
+        def _boom(messages, kwargs):
+            raise RuntimeError("model down")
+        w.llm.responder = _boom
+        msg3 = _Msg()
+        await ft._reply(msg3, ft.CANCEL_DONE_TEXT)
+        assert msg3.answers[-1] == str(ft.CANCEL_DONE_TEXT)
+
+
+def test_p03_isolation_validator_rejects_negative_controls():
+    from tests.support.r06_personality_scenarios import (
+        _p03_probe_call, _p03_validate_calls,
+    )
+    good = _p03_validate_calls([
+        _p03_probe_call(CHAT_X, "tx", ROLES["A"]),
+        _p03_probe_call(CHAT_Y, "ty", ROLES["B"]),
+    ], {CHAT_X: "A", CHAT_Y: "B"})
+    assert good["ok"] is True
+    perm = _p03_validate_calls([
+        _p03_probe_call(CHAT_X, "px", ROLES["B"]),
+        _p03_probe_call(CHAT_Y, "py", ROLES["A"]),
+    ], {CHAT_X: "A", CHAT_Y: "B"})
+    assert perm["ok"] is False
+    double = _p03_validate_calls([
+        _p03_probe_call(CHAT_X, "dx", ROLES["A"] + "\\n" + ROLES["A"]),
+    ], {CHAT_X: "A"})
+    assert double["ok"] is False
+
+
+@pytest.mark.asyncio
+async def test_behavioral_eval_negative_formula_controls():
+    import importlib.util
+    import sys as _sys
+    script = (Path(__file__).resolve().parents[1] /
+              "evidence/r06-personality-all-replies/scripts/"
+              "behavioral_eval.py")
+    spec = importlib.util.spec_from_file_location("r06_beh_eval", script)
+    mod = importlib.util.module_from_spec(spec)
+    _sys.modules["r06_beh_eval"] = mod
+    spec.loader.exec_module(mod)
+
+    class _Judge:
+        def __init__(self, *, error_marker=""):
+            self.error_marker = error_marker
+        async def generate(self, messages, **kwargs):
+            prompt = "\\n".join(str(m.get("content") or "")
+                               for m in messages)
+            step = str(kwargs.get("step") or "")
+            if self.error_marker and self.error_marker in prompt:
+                raise RuntimeError("judge error")
+            if step == "judge_pair":
+                left = prompt.split("LEFT:", 1)[1].split("RIGHT:", 1)[0]
+                right = prompt.split("RIGHT:", 1)[1]
+                def _role(block):
+                    if "РОЛЬ_A" in block:
+                        return "A"
+                    if "РОЛЬ_B" in block:
+                        return "B"
+                    return ""
+                return json.dumps({"left_role": _role(left),
+                                   "right_role": _role(right),
+                                   "confidence": 0.9})
+            if "РОЛЬ_A" in prompt:
+                role = "A"
+            elif "РОЛЬ_B" in prompt:
+                role = "B"
+            else:
+                # Omitted-first-sentence text lost the role marker: cannot
+                # identify reliably; answer A so B rows fail.
+                role = "A"
+            return json.dumps({"role": role, "confidence": 0.8,
+                               "reasons": ["marker"]})
+
+    def _make_samples():
+        samples = mod._build_samples()
+        for s in samples:
+            sid = s["id"]
+            marker = f"РОЛЬ_{s['true_role']}"
+            if sid in mod.LONG_ANSWER_IDS:
+                text = f"{marker}. Одинаковое длинное продолжение без роли."
+            else:
+                text = f"{marker}. Короткий ответ."
+            s.update({"status": "generated", "response": text,
+                      "delivered_parts": [text]})
+        return samples
+
+    # 1) Role only in the first sentence: full 6/6, omitted fails long
+    # threshold -> overall PASS must be false even with independent judge.
+    samples = _make_samples()
+    result = await mod._score_samples(
+        samples, _Judge(), judge_independent=True)
+    assert result["threshold"]["passed"] is True
+    assert result["long_answer_threshold"]["passed"] is False
+    assert result["passed"] is False
+
+    # 2) Fallback self-evaluation is diagnostic only, never PASS.
+    samples2 = _make_samples()
+    for s in samples2:
+        # ensure even first-sentence-only is caught; use a judge that always
+        # identifies markers -> formula except omitted threshold still fails
+        # for long, so patch responses for long not needed: use non-long? Use
+        # text with marker repeated in continuation to make formula pass.
+        if s["id"] in mod.LONG_ANSWER_IDS:
+            marker = f"РОЛЬ_{s['true_role']}"
+            s["response"] = (f"{marker}. Продолжение {marker} "
+                             f"сохраняет роль.")
+            s["delivered_parts"] = [s["response"]]
+    result2 = await mod._score_samples(
+        samples2, _Judge(), judge_independent=False)
+    assert result2["diagnostic_formula_passed"] is True
+    assert result2["passed"] is False
+    assert any(r.get("code") == "judge_reuses_product_model"
+               for r in result2["residuals"])
+
+    # 3) Empty required long continuation cannot pass.
+    samples3 = _make_samples()
+    for s in samples3:
+        if s["id"] == "D03":
+            marker = f"РОЛЬ_{s['true_role']}"
+            s["response"] = f"{marker}."
+            s["delivered_parts"] = [s["response"]]
+            if s["true_role"] == "A":
+                s["response"] = ""
+    result3 = await mod._score_samples(
+        samples3, _Judge(), judge_independent=True)
+    assert result3["long_answer_errors"]
+    assert result3["passed"] is False
+
+    # 4) Duplicate pair and judge error cannot be counted as a pass.
+    samples4 = _make_samples()
+    for s in samples4:
+        if s["id"] in mod.LONG_ANSWER_IDS:
+            marker = f"РОЛЬ_{s['true_role']}"
+            s["response"] = f"{marker}. Продолжение {marker}."
+            s["delivered_parts"] = [s["response"]]
+    # Leave only one A and one B sample for D03 so the 3 pair rows duplicate.
+    kept_d03 = {"A": False, "B": False}
+    for s in samples4:
+        if s["id"] == "D03":
+            role = s["true_role"]
+            if kept_d03[role]:
+                s["status"] = "no_delivery"
+                s["response"] = ""
+            else:
+                kept_d03[role] = True
+    result4 = await mod._score_samples(
+        samples4, _Judge(), judge_independent=True)
+    assert result4["pair_review"]["duplicate_pairs"]
+    assert result4["passed"] is False
+    result5 = await mod._score_samples(
+        _make_samples(), _Judge(error_marker="РОЛЬ_B"),
+        judge_independent=True)
+    assert result5["missing_evaluations"]
+    assert result5["passed"] is False

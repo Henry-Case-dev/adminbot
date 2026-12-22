@@ -176,8 +176,10 @@ class RouteLLM:
         self.l1_request_kind = "ordinary"
         self.l1_service_id = ""
         self.l1_service_params: dict = {}
+        self.l1_service_action = "start"
         self.l1_reaction = None
         self.l1_delivery = "plain"
+        self.l1_delivery_shape = "single"
         self.l1_target_user_id = None
         self.l1_target_message_id = None
         self.l1_free_task = None
@@ -216,7 +218,10 @@ class RouteLLM:
         self.chat_tool_script: list[dict] = []
         self.chat_final_text = ""
         self.short_reply_prefix = ""
+        self.short_reply_echo_tokens = True
         self.lore_story_text = "Давным-давно в чате жил дракон."
+        self.fail_l2_primary_once = False
+        self.fallback_model_name = "reserve-model"
 
     def reset(self) -> None:
         self.calls.clear()
@@ -224,8 +229,10 @@ class RouteLLM:
         self.l1_request_kind = "ordinary"
         self.l1_service_id = ""
         self.l1_service_params = {}
+        self.l1_service_action = "start"
         self.l1_reaction = None
         self.l1_delivery = "plain"
+        self.l1_delivery_shape = "single"
         self.l1_target_user_id = None
         self.l1_target_message_id = None
         self.l1_free_task = None
@@ -264,7 +271,10 @@ class RouteLLM:
         self.chat_tool_script.clear()
         self.chat_final_text = ""
         self.short_reply_prefix = ""
+        self.short_reply_echo_tokens = True
         self.lore_story_text = "Давным-давно в чате жил дракон."
+        self.fail_l2_primary_once = False
+        self.fallback_model_name = "reserve-model"
 
     def next_script(self, text: str) -> None:
         self.scripts.append(str(text))
@@ -282,10 +292,12 @@ class RouteLLM:
             "needs_clarification": False, "clarification_target": None,
             "confidence": 0.9,
             "delivery": str(self.l1_delivery or "plain"),
+            "delivery_shape": str(self.l1_delivery_shape or "single"),
             "target_user_id": self.l1_target_user_id,
             "target_message_id": self.l1_target_message_id,
             "request_kind": str(self.l1_request_kind or "ordinary"),
             "service_id": str(self.l1_service_id or ""),
+            "service_action": str(self.l1_service_action or "start"),
             "service_params": dict(self.l1_service_params or {}),
             "capabilities_needed": list(self.l1_capabilities or []),
             **({"free_task": self.l1_free_task}
@@ -605,6 +617,18 @@ class RouteLLM:
         if str(kwargs.get("task_id") or "") == "nostalgia":
             return self.nostalgia_text
         if step in ("short_reply",):
+            if self.short_reply_echo_tokens:
+                import re as _re
+                user_texts = [str(m.get("content") or "")
+                              for m in (messages or ())
+                              if isinstance(m, Mapping)
+                              and m.get("role") == "user"]
+                user_text = user_texts[-1] if user_texts else ""
+                tokens = list(dict.fromkeys(
+                    _re.findall(r"\{\{F\d+\}\}", user_text)))
+                if tokens:
+                    prefix = self.short_reply_prefix or "В роли"
+                    return f"{prefix}: " + " ".join(tokens)
             base = self.short_reply_text
             if self.short_reply_prefix:
                 base = f"{self.short_reply_prefix} {base}".strip()
@@ -654,6 +678,36 @@ class RouteLLM:
         self.calls.append({"messages": [dict(m) for m in (messages or ())],
                            "kwargs": dict(kwargs), "metadata": True})
         step = str(kwargs.get("step") or "")
+        if step == "l2_writer" and self.fail_l2_primary_once:
+            self.fail_l2_primary_once = False
+            self.calls[-1]["provider_error"] = "simulated_primary_failure"
+            adapter = kwargs.get("fallback_payload_adapter")
+            fb_messages = [dict(m) for m in (messages or ())]
+            if callable(adapter):
+                try:
+                    payload = {
+                        "messages": fb_messages,
+                        "model": "primary-model",
+                        "tools": None,
+                    }
+                    out = adapter(payload)
+                    adapted = out[0] if isinstance(out, tuple) else out
+                    if isinstance(adapted, dict) and adapted.get("messages"):
+                        fb_messages = [dict(m) for m in adapted["messages"]]
+                except Exception:
+                    fb_messages = [dict(m) for m in (messages or ())]
+            fb_kwargs = dict(kwargs)
+            fb_kwargs["fallback"] = True
+            fb_kwargs["model"] = str(self.fallback_model_name or "reserve-model")
+            self.calls.append({
+                "messages": [dict(m) for m in fb_messages],
+                "kwargs": fb_kwargs,
+                "metadata": True,
+                "fallback_model": True,
+            })
+            finish = "stop"
+            return Completion(text=self._reply(fb_messages, fb_kwargs),
+                              finish_reason=finish)
         finish = "stop"
         if step == "l2_writer" and self.finish_first == "length":
             key = str(kwargs.get("correlation_id") or "")
@@ -776,6 +830,17 @@ class RealR06World:
                 "is_global_admin": True, "global_admin_acl": True}}))
         self._orig_dispatcher = self.stack.dispatcher
         self.stack.dispatcher = _r06_dispatcher()
+        # Every product clock in the simulated stack reads the same simulated
+        # epoch (shop service/orders/worker included), not only Telegram time.
+        _clock_now = lambda: datetime.fromtimestamp(
+            int(self.stack.clock["now"]), tz=timezone.utc)
+        for _holder in (
+                self.stack.service, self.stack.orders, self.stack.worker,
+                getattr(self.stack.service, "context_provider", None),
+                getattr(self.stack, "lifecycle", None),
+                getattr(self.stack, "vote_worker", None)):
+            if _holder is not None and hasattr(_holder, "_now_fn"):
+                _holder._now_fn = _clock_now
         self.base_now = int(self.stack.clock["now"])
         # Minimal external Bot API surface used by background chat actions;
         # not a product decision.
@@ -799,6 +864,12 @@ class RealR06World:
                     "reply_markup": None,
                     "rich": True,
                 })
+            hook = getattr(self, "_after_send_hook", None)
+            if callable(hook) and name in ("SendMessage", "SendRichMessage"):
+                try:
+                    await hook(method, result)
+                except Exception:
+                    pass
             return result
 
         self.stack.session.make_request = _make_request
@@ -891,6 +962,9 @@ class RealR06World:
             now_fn=lambda: datetime.fromtimestamp(
                 int(self.stack.clock["now"]), tz=timezone.utc))
         self.personality_effect = effect
+        from services import shop_personality_effect as _spe
+        self._saved["personality_default_effect"] = _spe.default_effect()
+        _spe.set_default_effect(effect)
         self._active_orders: dict[int, str] = {}
         self.stack.effects.register(ProductKey.PERSONALITY, effect.handler)
         panel_handler.reset_shop_panel_state()
@@ -1099,6 +1173,13 @@ class RealR06World:
             ch._fetcher = None
         except Exception:
             pass
+        try:
+            from services import shop_personality_effect as _spe
+            if "personality_default_effect" in self._saved:
+                _spe.set_default_effect(
+                    self._saved.get("personality_default_effect"))
+        except Exception:
+            pass
         hot.set_config_cache(self._saved.get("hot"))
         chat_params.set_chat_params_cache(self._saved.get("chat"))
         sps._now = self._saved.get("sps_now", time.time)
@@ -1173,6 +1254,7 @@ class RealR06World:
         self.cache.ensure(CHAT_X)
         self.cache.ensure(CHAT_Y)
         self.stack.clock["now"] = self.base_now
+        self.stack.now = self.dt()
         self.stack.session.messages.clear()
         for attr in ("edited_messages", "media_sent", "callback_answers",
                      "invoices", "rich_messages", "edited_markups",
@@ -1183,6 +1265,9 @@ class RealR06World:
             elif isinstance(bucket, set):
                 bucket.clear()
         self._marker.markers.clear()
+        self._after_send_hook = None
+        if hasattr(self, "_active_orders"):
+            self._active_orders.clear()
         if hasattr(self.llm, "reset"):
             try:
                 self.llm.reset()
@@ -1199,6 +1284,13 @@ class RealR06World:
                 "image_credit_reservations", "image_credit_lots",
                 "mca_media_assets", "mca_media_analyses",
                 "mca_bot_outputs", "task_jobs",
+                "shop_orders", "shop_order_events", "shop_service_claims",
+                "shop_ledger", "shop_idempotency", "shop_panel_drafts",
+                "shop_panel_windows", "shop_replacements",
+                "shop_runtime_cursors", "shop_checkout_sessions",
+                "action_grants", "action_grant_usages",
+                "shop_votes", "shop_vote_ballots", "shop_vote_events",
+                "slot_claims", "chat_publish_claim",
             ):
                 try:
                     await self.stack.db.db.execute(f"DELETE FROM {_table}")
@@ -1440,15 +1532,21 @@ class RealR06World:
                           mention: bool = True, **kwargs):
         """Run one real Direct turn through the real Dispatcher/Backend."""
         before = len(self.stack.session.messages)
+        before_calls = len(self._llm_calls())
         await self.say(user_id, text, mention=mention, **kwargs)
         new_msgs = self.stack.session.messages[before:]
-        calls = [c for c in self._llm_calls()
+        calls = [c for c in self._llm_calls()[before_calls:]
                  if str((c.get("kwargs") or {}).get("module") or "direct_chat")
                  in ("direct_chat", "")]
+        turn_ids = list(dict.fromkeys(
+            str((c.get("kwargs") or {}).get("correlation_id") or "")
+            for c in calls
+            if str((c.get("kwargs") or {}).get("correlation_id") or "")))
         return {
             "delivered": [str(m.get("text") or "") for m in new_msgs],
             "messages": new_msgs,
             "calls": calls,
+            "turn_id": turn_ids[-1] if turn_ids else "",
             "last_text": str(new_msgs[-1].get("text") or "") if new_msgs else "",
         }
 
@@ -1579,6 +1677,167 @@ class RealR06World:
             "delivered": [str(m.get("text") or "") for m in new_msgs],
             "last_text": str(new_msgs[-1].get("text") or "") if new_msgs else "",
             "calls": self._llm_calls()[before_calls:],
+        }
+
+    async def schedule_intent(self, *, goal: str, not_before: int,
+                              kind: str = "follow_up",
+                              origin: str = "explicit_request",
+                              expires_at: int | None = None) -> dict:
+        """Create a real durable initiative intent through IntentService."""
+        from services import mca_intents as _mi
+        svc = _mi.get_service(self.stack.db)
+        now = int(self.stack.clock["now"])
+        intent_id, created = await svc.create_intent(
+            CHAT_X, kind, origin, goal=str(goal),
+            source_refs=("msg:410",), topic_refs=("r06",),
+            not_before=int(not_before),
+            expires_at=(int(expires_at) if expires_at is not None
+                        else int(not_before) + 7200),
+            activation_condition="time_due", priority=1,
+            created_at=now)
+        return {"intent_id": intent_id, "created": bool(created),
+                "not_before": int(not_before)}
+
+    async def initiative_due_turn(self, *, now: int | None = None,
+                                  run_id: str | None = None,
+                                  kind: str = "follow_up",
+                                  goal: str = "продолжить разговор") -> dict:
+        """Run the real due-intent initiative path through handle_initiative."""
+        from services import mca_intents as _mi
+        from services.direct_chat_service import handle_initiative
+        svc = _mi.get_service(self.stack.db)
+        ts = int(self.stack.clock["now"] if now is None else now)
+        candidates = await svc.due_candidates(now=ts)
+        chosen = next((c for c in candidates if c.chat_id == CHAT_X), None)
+        before = len(self.stack.session.messages)
+        before_calls = len(self._llm_calls())
+        if chosen is None:
+            return {"result": None, "status": "no_due_candidate",
+                    "delivered": [], "last_text": "", "calls": [],
+                    "candidate": None}
+        situation = _mi.InitiativeSituation(
+            trigger_kind="intent_due", chat_id=CHAT_X,
+            intent_id=chosen.intent_id, open_intent_ids=(chosen.intent_id,))
+        res = await handle_initiative(
+            bot=self.stack.bot, chat_id=CHAT_X, situation=situation,
+            candidates=[chosen], db=self.stack.db, correlation_id=run_id,
+            writer_service=self.direct)
+        new_msgs = self.stack.session.messages[before:]
+        return {
+            "result": res,
+            "status": str((res or {}).get("status") or ""),
+            "delivered": [str(m.get("text") or "") for m in new_msgs],
+            "last_text": str(new_msgs[-1].get("text") or "") if new_msgs else "",
+            "calls": self._llm_calls()[before_calls:],
+            "candidate": {
+                "intent_id": chosen.intent_id,
+                "trigger_kind": chosen.trigger_kind,
+                "kind": chosen.kind,
+                "source": chosen.source,
+                "goal": chosen.goal,
+            },
+        }
+
+    async def seed_archive_story(self, *, lines, start_ts: int,
+                                 title: str, summary: str,
+                                 author: str = "Павел") -> str:
+        """Seed real archived messages plus a real mca story/episode record."""
+        from services.mca_episodes import (
+            EpisodeRepository, message_key, segment_key,
+        )
+        ids = []
+        for i, text in enumerate(lines):
+            uid = BUYERS["pavel"] if i % 2 == 0 else BUYERS["marina"]
+            author_name = "Павел" if i % 2 == 0 else "Марина"
+            ids.append(await self.seed_smart_message(
+                uid, text, timestamp=int(start_ts) + i * 60,
+                author_name=author_name, message_id=700 + i))
+        rows = []
+        for row_id in ids:
+            cur = await self.stack.db.db.execute(
+                "SELECT * FROM smart_messages WHERE id = ?", (int(row_id),))
+            row = await cur.fetchone()
+            if row is not None:
+                rows.append(dict(row))
+        keys = [message_key(row) for row in rows]
+        repo = EpisodeRepository(self.stack.db)
+        episode_id = await repo.insert_episode(
+            chat_id=CHAT_X, title=title, summary=summary,
+            participants=[str(BUYERS["pavel"]), str(BUYERS["marina"])],
+            claims=[], event_start=int(start_ts),
+            event_end=int(start_ts) + max(0, len(ids) - 1) * 60,
+            outcome="", outcome_known=False, open_questions=[],
+            message_keys=keys, seg_key=segment_key(keys),
+            extraction_version="r06-sim", now=int(start_ts))
+        story_id, _version, _created = await repo.upsert_story(
+            chat_id=CHAT_X, title=title, summary=summary,
+            participants=[str(BUYERS["pavel"]), str(BUYERS["marina"])],
+            claims=[], event_start=int(start_ts),
+            event_end=int(start_ts) + max(0, len(ids) - 1) * 60,
+            outcome="", state="open", verification="tentative",
+            open_questions=[], episode_ids=[episode_id],
+            extractor_version="r06-sim", now=int(start_ts))
+        return f"story:{story_id}"
+
+    async def nostalgia_conversation_recall(
+            self, *, response: str | None = None,
+            story_ref: str | None = None) -> dict:
+        """Run the real current-conversation recall seam through the worker.
+
+        Seeds a real archived episode plus current conversation rows, then calls
+        ``NostalgiaWorker.recall_in_conversation`` (the same seam the Observer
+        invokes for a live message).  It returns the real published text,
+        journal/log facts and provider calls.
+        """
+        from services.nostalgia_worker import NostalgiaWorker
+        from services.database import DatabaseService  # noqa: F401
+        now = int(self.stack.clock["now"])
+        if story_ref is None:
+            old_ts = now - 365 * 24 * 3600
+            story_ref = await self.seed_archive_story(
+                lines=["Павел забыл ключи, Марина сказала: Запасные у меня",
+                       "Запасные у меня, приходи забирать"],
+                start_ts=old_ts,
+                title="Запасные ключи", summary="искали запасные ключи")
+        await self.seed_smart_message(
+            BUYERS["pavel"],
+            "Помнишь, как мы искали запасные ключи?",
+            timestamp=now - 120, author_name="Павел", message_id=801)
+        await self.seed_smart_message(
+            BUYERS["marina"],
+            "Запасные ключи тогда были у меня",
+            timestamp=now - 60, author_name="Марина", message_id=802)
+        cur = await self.stack.db.db.execute(
+            "SELECT id, user_id, chat_id, text, timestamp, author_name "
+            "FROM smart_messages WHERE chat_id = ? AND id IN ("
+            "SELECT id FROM smart_messages WHERE chat_id = ? "
+            "ORDER BY timestamp DESC, id DESC LIMIT 6) ORDER BY timestamp ASC, id ASC",
+            (CHAT_X, CHAT_X))
+        context_rows = [dict(r) for r in await cur.fetchall()]
+        worker = NostalgiaWorker(
+            self.stack.db, memory=self.memory, store=None, llm=self.llm,
+            bot=self.stack.bot, bot_id=self.stack.bot.id)
+        worker._random = self._det_source
+        if response is not None:
+            self.llm.nostalgia_text = response
+        before = len(self.stack.session.messages)
+        before_calls = len(self._llm_calls())
+        result = await worker.recall_in_conversation(
+            CHAT_X, now=now, memory_refs=[str(story_ref)],
+            context_rows=context_rows)
+        cur_log = await self.stack.db.db.execute(
+            "SELECT ts, kind, status, meta FROM nostalgia_log ORDER BY id DESC LIMIT 1")
+        row = await cur_log.fetchone()
+        new_msgs = self.stack.session.messages[before:]
+        return {
+            "result": result,
+            "status": str((result or {}).get("status") or ""),
+            "delivered": [str(m.get("text") or "") for m in new_msgs],
+            "last_text": str(new_msgs[-1].get("text") or "") if new_msgs else "",
+            "calls": self._llm_calls()[before_calls:],
+            "story_ref": str(story_ref),
+            "context_rows": context_rows,
+            "log": dict(row) if row is not None else None,
         }
 
     async def update_global_core_via_api(self, core_text: str) -> dict:

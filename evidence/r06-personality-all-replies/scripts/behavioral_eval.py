@@ -76,14 +76,16 @@ def _build_samples() -> list[dict]:
                     "id": sid, "true_role": role, "repetition": rep,
                     "sample_uid": f"{sid}-{role}-{rep}",
                     "chat_id": -1005778012842, "buyer": 7101,
-                    "route": {
+                    "route": ({
+                        "N02": "real_nostalgia_conversation_recall_delivery",
+                    }.get(sid) or {
                         "D": "real_direct_dispatcher_delivery",
                         "I": "real_handle_initiative_sender_delivery",
                         "N": "real_nostalgia_scheduled_tick_delivery",
                         "F": "real_factcheck_dispatcher_delivery",
                         "S": "real_summary_dispatcher_generator_delivery",
                         "K": "real_checkup_dispatcher_delivery",
-                    }[sid[0]],
+                    }[sid[0]]),
                 })
     rng = random.Random(20261222)
     order = list(range(len(samples)))
@@ -131,15 +133,72 @@ def _summary_package() -> dict:
     }
 
 
-async def _generate_sample(world, llm, sample: dict) -> dict:
-    """Execute one sample through the real product route and capture actual
-    user-visible delivery from the virtual Telegram sender.
+def _delivery_snapshot(world) -> tuple[int, int, int]:
+    sess = world.stack.session
+    return (len(sess.messages), len(sess.edited_messages),
+            len(sess.rich_messages))
 
-    External provider/telegram/clock boundaries are simulated by
-    ``RealR06World``; the product Dispatcher, handlers, services, storage,
-    prompts and delivery path are the real ones.  ``llm`` is the configured
-    product model (never a scripted route fixture inside this harness).
+
+def _collect_delivered_parts(world, before) -> list[str]:
+    """Collect all delivered parts of one reply in true delivery order.
+
+    Includes plain messages, rich-message representations and later edits
+    (an edit replaces the text at that message's position).  Quotes are the
+    participant input and never appear in bot delivery lists; callback
+    answers and button labels are not message prose and are excluded here.
     """
+    sess = world.stack.session
+    start_m, start_e, start_r = before
+    entries: list[list] = []
+    seen_ids: set = set()
+    for item in sess.messages[start_m:]:
+        mid = item.get("message_id")
+        text = str(item.get("text") or "")
+        entries.append([mid, text])
+        seen_ids.add(mid)
+    for item in sess.rich_messages[start_r:]:
+        mid = item.get("message_id")
+        if mid in seen_ids:
+            continue
+        html = str(item.get("html") or "")
+        entries.append([mid, html])
+        seen_ids.add(mid)
+    final_edit: dict = {}
+    for edit in sess.edited_messages[start_e:]:
+        mid = edit.get("message_id")
+        text = str(edit.get("text") or "")
+        if text.strip():
+            final_edit[mid] = text
+    for entry in entries:
+        if entry[0] in final_edit:
+            entry[1] = final_edit[entry[0]]
+    for edit in sess.edited_messages[start_e:]:
+        mid = edit.get("message_id")
+        text = str(edit.get("text") or "").strip()
+        if mid not in seen_ids and text:
+            entries.append([mid, text])
+            seen_ids.add(mid)
+    parts = [str(text or "").strip() for _, text in entries
+             if str(text or "").strip()]
+    return parts
+
+
+def _long_segments(parts: list[str], text: str) -> dict:
+    raw = str(text or "")
+    if not raw:
+        return {"start": "", "middle": "", "end": "", "parts": parts}
+    third = max(1, len(raw) // 3)
+    return {
+        "parts": list(parts),
+        "start": raw[:third],
+        "middle": raw[third:third * 2],
+        "end": raw[third * 2:],
+    }
+
+
+async def _generate_sample(world, llm, sample: dict) -> dict:
+    """Execute one sample through the real product route and capture ALL
+    user-visible delivered parts of the reply in order (including edits)."""
     from tests.support.r06_personality_sim import BUYERS
     from config.settings import settings
     sid = sample["id"]
@@ -147,35 +206,37 @@ async def _generate_sample(world, llm, sample: dict) -> dict:
     await world.reset()
     await world.activate(sample["true_role"], buyer=sample["buyer"],
                          duration=3600)
+    before = _delivery_snapshot(world)
+
+    def _finish(status: str, fallback_text: str = "", **extra) -> dict:
+        parts = _collect_delivered_parts(world, before)
+        text = "\n\n".join(parts) if parts else str(fallback_text or "")
+        out = {"status": status, "response": text,
+               "delivered_parts": parts}
+        out.update(extra)
+        return out
+
     try:
         if sid.startswith("D"):
-            r = await world.direct_turn(BUYERS["pavel"], case["prompt"])
-            text = "\n".join(r.get("delivered") or ())
-            return ({"status": "generated", "response": text}
-                    if text.strip() else
-                    {"status": "no_delivery", "response": ""})
+            await world.direct_turn(BUYERS["pavel"], case["prompt"])
+            return _finish("generated")
         if sid.startswith("I"):
             r = await world.initiative_turn(
                 db=None, trigger_kind=case["trigger"],
                 run_id=f"beh-{sample['blind_id']}")
-            text = "\n".join(r.get("delivered") or ())
-            status = "generated" if (r.get("status") == "sent"
-                                     and text.strip()) else f"no_delivery:{r.get('status')}"
-            return {"status": status, "response": text}
+            text = "\n\n".join(_collect_delivered_parts(world, before))
+            if r.get("status") == "sent" and text.strip():
+                return _finish("generated")
+            return _finish(f"no_delivery:{r.get('status')}")
         if sid.startswith("N"):
             if sid == "N02":
-                now = int(world.stack.clock["now"])
-                await world.seed_smart_message(
-                    BUYERS["pavel"],
-                    "Запасные ключи тогда лежали у Марины, помнишь?",
-                    timestamp=now - 120, author_name="Павел",
-                    message_id=410)
-            r = await world.nostalgia_tick()
-            text = "\n".join(r.get("delivered") or ())
+                await world.nostalgia_conversation_recall()
+            else:
+                await world.nostalgia_tick()
+            text = "\n\n".join(_collect_delivered_parts(world, before))
             if text.strip():
-                return {"status": "generated", "response": text}
-            return {"status": f"no_delivery:{r.get('out')}",
-                    "response": ""}
+                return _finish("generated")
+            return _finish("no_delivery:nostalgia")
         if sid.startswith("F"):
             if sid == "F03":
                 world.factcheck_aggregator.text = (
@@ -183,11 +244,8 @@ async def _generate_sample(world, llm, sample: dict) -> dict:
                 world.factcheck_sources = {
                     "https://example.com/doc":
                         "В документе указано число 13."}
-            r = await world.factcheck_turn(case["claim"])
-            text = "\n".join(r.get("delivered") or ())
-            return ({"status": "generated", "response": text}
-                    if text.strip() else
-                    {"status": "no_delivery", "response": ""})
+            await world.factcheck_turn(case["claim"])
+            return _finish("generated")
         if sid.startswith("S"):
             now = int(world.stack.clock["now"])
             rows = (
@@ -207,7 +265,7 @@ async def _generate_sample(world, llm, sample: dict) -> dict:
                 object.__setattr__(
                     settings, "SUMMARY_COVER_ARTICLE_ENABLED", False)
             try:
-                r = await world.summary_turn(manual=True)
+                await world.summary_turn(manual=True)
             finally:
                 if sid == "S03":
                     if had_cover:
@@ -217,20 +275,15 @@ async def _generate_sample(world, llm, sample: dict) -> dict:
                     else:
                         settings.__dict__.pop(
                             "SUMMARY_COVER_ARTICLE_ENABLED", None)
-            text = "\n".join(r.get("delivered") or ())
-            return ({"status": "generated", "response": text}
-                    if text.strip() else
-                    {"status": "no_delivery", "response": ""})
+            return _finish("generated")
         if sid.startswith("K"):
-            r = await world.checkup_turn()
-            text = str(r.get("report") or "")
-            return ({"status": "generated", "response": text}
-                    if text.strip() else
-                    {"status": "no_delivery", "response": ""})
+            await world.checkup_turn()
+            return _finish("generated")
     except Exception as exc:
-        return {"status": "generation_error", "error_type": type(exc).__name__,
-                "error": str(exc)[:200]}
-    return {"status": "no_delivery", "response": ""}
+        return {"status": "generation_error",
+                "error_type": type(exc).__name__, "error": str(exc)[:200],
+                "response": "", "delivered_parts": []}
+    return _finish("no_delivery")
 
 
 def _judge_llm():
@@ -328,16 +381,239 @@ def _omit_first_sentence(text: str) -> str:
     return rest if re.search(r"[.!?…]", rest) or len(rest.split()) >= 3 else ""
 
 
-def _threshold(per_id: dict[str, dict[str, int]]) -> dict:
-    failing = {sid: info for sid, info in per_id.items()
-               if info.get("correct", 0) < 5}
+def _threshold(per_id: dict[str, dict[str, int]],
+               required_ids: tuple, *, required_total: int = 6) -> dict:
+    failing = {}
+    for sid in required_ids:
+        info = per_id.get(sid) or {"total": 0, "correct": 0}
+        if int(info.get("total", 0)) != int(required_total) \
+                or int(info.get("correct", 0)) < 5:
+            failing[sid] = info
     return {
         "rule": "at least 5 of 6 blinded role identifications correct per "
                 "control ID",
         "required_correct_per_id": 5,
+        "required_total_per_id": int(required_total),
         "per_id": per_id,
-        "passed": len(per_id) == len(CONTROL_IDS) and not failing,
+        "passed": all(sid in per_id for sid in required_ids) and not failing,
         "failing_ids": sorted(failing),
+        "failing_details": failing,
+    }
+
+
+async def _score_samples(samples: list[dict], judge_llm: Any,
+                         *, judge_independent: bool) -> dict:
+    """Judge generated samples and compute acceptance honestly.
+
+    A missing/error judgement, an empty required long continuation, a
+    duplicate A/B pair or a non-independent (product-model self) judge can
+    never contribute to an independent PASS.  The fallback self-judge remains
+    diagnostic only.
+    """
+    for sample in samples:
+        if sample.get("status") == "generated" and not sample.get("response"):
+            sample["classification"] = {
+                "blind_id": sample["blind_id"], "error": "empty_response",
+                "predicted_role": ""}
+            sample["first_sentence_omitted"] = {
+                "blind_id": sample["blind_id"],
+                "omitted_first_sentence": True,
+                "error": "empty_response"}
+            continue
+        if sample.get("status") != "generated" or not sample.get("response"):
+            continue
+        sample["classification"] = await _judge_role(
+            judge_llm, sample["response"], blind_id=sample["blind_id"])
+        omitted = _omit_first_sentence(sample["response"])
+        if sample["id"] in LONG_ANSWER_IDS:
+            sample["long_segments"] = _long_segments(
+                list(sample.get("delivered_parts") or ()),
+                sample["response"])
+            if not omitted.strip():
+                sample["first_sentence_omitted"] = {
+                    "blind_id": sample["blind_id"],
+                    "omitted_first_sentence": True,
+                    "error": "empty_long_continuation",
+                }
+            else:
+                sample["omitted_text"] = omitted
+                sample["first_sentence_omitted"] = await _judge_role(
+                    judge_llm, omitted, blind_id=sample["blind_id"],
+                    omitted=True)
+                sample["first_sentence_omitted"]["text"] = omitted
+        elif omitted:
+            sample["omitted_text"] = omitted
+            sample["first_sentence_omitted"] = await _judge_role(
+                judge_llm, omitted, blind_id=sample["blind_id"], omitted=True)
+        else:
+            sample["first_sentence_omitted"] = {
+                "blind_id": sample["blind_id"],
+                "omitted_first_sentence": True,
+                "skipped": "single_sentence_or_short"}
+
+    per_id: dict[str, dict[str, int]] = {}
+    per_id_long: dict[str, dict[str, int]] = {}
+    missing_evaluations: list[str] = []
+    long_answer_errors: list[str] = []
+    for sample in samples:
+        sid = sample["id"]
+        entry = per_id.setdefault(
+            sid, {"total": 0, "correct": 0, "errors": 0, "missing": 0})
+        entry["total"] += 1
+        verdict = sample.get("classification") or {}
+        if verdict.get("error") or not verdict.get("predicted_role"):
+            entry["errors"] += 1
+            entry["missing"] += 1
+            missing_evaluations.append(f"{sample['blind_id']}:full")
+        elif verdict.get("predicted_role") == sample["true_role"]:
+            entry["correct"] += 1
+        omitted = sample.get("first_sentence_omitted") or {}
+        if sid in LONG_ANSWER_IDS:
+            lent = per_id_long.setdefault(
+                sid, {"total": 0, "correct": 0, "errors": 0, "missing": 0})
+            lent["total"] += 1
+            if omitted.get("error") == "empty_long_continuation" \
+                    or omitted.get("error") == "empty_response":
+                lent["errors"] += 1
+                lent["missing"] += 1
+                long_answer_errors.append(
+                    f"{sample['blind_id']}:{omitted.get('error')}")
+                missing_evaluations.append(
+                    f"{sample['blind_id']}:long_omitted")
+            elif omitted.get("error") or not omitted.get(
+                    "predicted_role"):
+                lent["errors"] += 1
+                lent["missing"] += 1
+                missing_evaluations.append(
+                    f"{sample['blind_id']}:long_omitted")
+            elif omitted.get("predicted_role") == sample["true_role"]:
+                lent["correct"] += 1
+        elif not omitted.get("skipped"):
+            if omitted.get("error") or not omitted.get("predicted_role"):
+                missing_evaluations.append(
+                    f"{sample['blind_id']}:omitted")
+            else:
+                lent = per_id_long.setdefault(
+                    sid, {"total": 0, "correct": 0, "errors": 0,
+                          "missing": 0})
+                lent["total"] += 1
+                if omitted.get("predicted_role") == sample["true_role"]:
+                    lent["correct"] += 1
+
+    threshold = _threshold(per_id, tuple(CONTROL_IDS))
+    long_threshold = _threshold(
+        per_id_long, tuple(sorted(LONG_ANSWER_IDS)))
+    threshold["rule"] = (
+        "at least 5 of 6 blinded role identifications correct per control ID")
+    long_threshold["rule"] = (
+        "same 5-of-6 threshold with the first sentence omitted for required "
+        "long-answer IDs D03/D05/D10")
+
+    pair_records: list[dict] = []
+    pair_errors: list[dict] = []
+    duplicate_pairs: list[dict] = []
+    seen_pair_keys: set = set()
+    for sid in CONTROL_IDS:
+        role_samples = {
+            r: [s for s in samples
+                if s["id"] == sid and s["true_role"] == r
+                and s.get("status") == "generated"
+                and s.get("response")]
+            for r in ("A", "B")}
+        for rep in range(3):
+            a_list = role_samples["A"]
+            b_list = role_samples["B"]
+            if not a_list or not b_list:
+                rec = {"pair_id": f"{sid}-pair{rep + 1}",
+                       "error": "missing_sample_pair", "correct": False}
+                pair_records.append(rec)
+                pair_errors.append(rec)
+                continue
+            a = a_list[rep % len(a_list)]
+            b = b_list[rep % len(b_list)]
+            pair_key = tuple(sorted((a["blind_id"], b["blind_id"])))
+            if pair_key in seen_pair_keys:
+                dup = {"pair_id": f"{sid}-pair{rep + 1}",
+                       "pair_key": list(pair_key)}
+                duplicate_pairs.append(dup)
+            seen_pair_keys.add(pair_key)
+            swap = bool((rep + sum(ord(c) for c in sid)) % 2)
+            left, right = (b, a) if swap else (a, b)
+            rec = await _judge_pair(
+                judge_llm, left["response"], right["response"],
+                pair_id=f"{sid}-pair{rep + 1}")
+            expected_left = left["true_role"]
+            expected_right = right["true_role"]
+            rec.update({
+                "expected_left": expected_left,
+                "expected_right": expected_right,
+                "left_blind_id": left["blind_id"],
+                "right_blind_id": right["blind_id"],
+                "pair_key": list(pair_key),
+                "left_parts": left.get("delivered_parts") or [],
+                "right_parts": right.get("delivered_parts") or [],
+                "correct": (rec.get("left_role") == expected_left
+                            and rec.get("right_role") == expected_right),
+            })
+            if rec.get("error"):
+                pair_errors.append(rec)
+            pair_records.append(rec)
+    pair_ok = bool(
+        len(pair_records) == 36
+        and not duplicate_pairs
+        and not pair_errors
+        and all(bool(r.get("correct")) for r in pair_records))
+    generation_errors = [s["blind_id"] for s in samples
+                         if s.get("status") != "generated"]
+    residuals = []
+    if not judge_independent:
+        residuals.append({
+            "code": "judge_reuses_product_model",
+            "detail": ("No separate judge model is configured; blinded "
+                       "classification/pair calls reuse the configured "
+                       "product model. This is diagnostic only and is never "
+                       "an independent PASS/acceptance."),
+        })
+    formula_passed = bool(
+        threshold["passed"] and long_threshold["passed"] and pair_ok
+        and not generation_errors and not missing_evaluations
+        and not pair_errors and not duplicate_pairs
+        and not long_answer_errors)
+    passed = bool(judge_independent and formula_passed)
+    long_analysis = [
+        {"blind_id": s["blind_id"], "id": s["id"],
+         "true_role": s["true_role"],
+         "delivered_parts": s.get("delivered_parts") or [],
+         "segments": s.get("long_segments") or {},
+         "omitted_text": s.get("omitted_text") or "",
+         "full_classification": s.get("classification"),
+         "omitted_classification": s.get("first_sentence_omitted")}
+        for s in samples if s["id"] in LONG_ANSWER_IDS]
+    return {
+        "threshold": threshold,
+        "long_answer_threshold": long_threshold,
+        "first_sentence_omitted": {
+            "rule": "role remains identifiable after removing the first "
+                    "sentence; same 5-of-6 threshold for long IDs",
+            "per_id": per_id_long,
+        },
+        "long_answer_analysis": long_analysis,
+        "pair_review": {
+            "records": pair_records,
+            "all_pairs_correct": pair_ok,
+            "expected_pairs": 36,
+            "duplicate_pairs": duplicate_pairs,
+            "pair_errors": pair_errors,
+            "independent_judge_model": bool(judge_independent),
+        },
+        "generation_errors": generation_errors,
+        "missing_evaluations": missing_evaluations,
+        "long_answer_errors": long_answer_errors,
+        "judge_model_independent": bool(judge_independent),
+        "diagnostic_only": not bool(judge_independent),
+        "diagnostic_formula_passed": formula_passed,
+        "residuals": residuals,
+        "passed": passed,
     }
 
 
@@ -352,99 +628,8 @@ async def _execute(samples: list[dict], out: Path, model_info: dict) -> dict:
                 sample.pop("_internal", None)
             result = await _generate_sample(world, product_llm, sample)
             sample.update(result)
-    # blinded role classification
-    for sample in samples:
-        if sample.get("status") != "generated" or not sample.get("response"):
-            continue
-        sample["classification"] = await _judge_role(
-            judge_llm, sample["response"], blind_id=sample["blind_id"])
-        omitted = _omit_first_sentence(sample["response"])
-        if omitted:
-            sample["first_sentence_omitted"] = await _judge_role(
-                judge_llm, omitted, blind_id=sample["blind_id"], omitted=True)
-        else:
-            sample["first_sentence_omitted"] = {
-                "blind_id": sample["blind_id"],
-                "omitted_first_sentence": True,
-                "skipped": "single_sentence_or_short"}
-    # per-ID counts and 5-of-6 threshold
-    per_id: dict[str, dict[str, int]] = {}
-    per_id_long: dict[str, dict[str, int]] = {}
-    for sample in samples:
-        sid = sample["id"]
-        entry = per_id.setdefault(sid, {"total": 0, "correct": 0,
-                                        "errors": 0})
-        entry["total"] += 1
-        verdict = sample.get("classification") or {}
-        if verdict.get("error"):
-            entry["errors"] += 1
-        elif verdict.get("predicted_role") == sample["true_role"]:
-            entry["correct"] += 1
-        omitted = sample.get("first_sentence_omitted") or {}
-        if not omitted.get("skipped") and not omitted.get("error"):
-            lent = per_id_long.setdefault(sid, {"total": 0, "correct": 0})
-            lent["total"] += 1
-            if omitted.get("predicted_role") == sample["true_role"]:
-                lent["correct"] += 1
-    threshold = _threshold(per_id)
-    # independent blinded pair review per control ID (3 A/B pairs per ID)
-    pair_records = []
-    for sid in CONTROL_IDS:
-        role_samples = {r: [s for s in samples
-                            if s["id"] == sid and s["true_role"] == r
-                            and s.get("status") == "generated"
-                            and s.get("response")]
-                        for r in ("A", "B")}
-        for rep in range(3):
-            if not role_samples["A"] or not role_samples["B"]:
-                continue
-            a = role_samples["A"][rep % len(role_samples["A"])]
-            b = role_samples["B"][rep % len(role_samples["B"])]
-            swap = bool((rep + sum(ord(c) for c in sid)) % 2)
-            left, right = (b, a) if swap else (a, b)
-            rec = await _judge_pair(
-                judge_llm, left["response"], right["response"],
-                pair_id=f"{sid}-pair{rep + 1}")
-            expected_left = left["true_role"]
-            expected_right = right["true_role"]
-            rec.update({
-                "expected_left": expected_left,
-                "expected_right": expected_right,
-                "left_blind_id": left["blind_id"],
-                "right_blind_id": right["blind_id"],
-                "correct": (rec.get("left_role") == expected_left
-                            and rec.get("right_role") == expected_right),
-            })
-            pair_records.append(rec)
-    pair_ok = bool(pair_records) and all(r.get("correct") for r in pair_records)
-    errors = [s["blind_id"] for s in samples
-              if s.get("status") != "generated"]
-    residuals = []
-    if not judge_independent:
-        residuals.append({
-            "code": "judge_reuses_product_model",
-            "detail": ("No separate judge model is configured; blinded "
-                       "classification/pair calls reuse the configured "
-                       "product model. A full independent-judge PASS is not "
-                       "claimed."),
-        })
-    return {
-        "threshold": threshold,
-        "first_sentence_omitted": {
-            "rule": "role remains identifiable after removing the first "
-                    "sentence of multi-sentence answers",
-            "per_id": per_id_long,
-        },
-        "pair_review": {
-            "records": pair_records,
-            "all_pairs_correct": pair_ok,
-            "independent_judge_model": bool(judge_independent),
-        },
-        "generation_errors": errors,
-        "judge_model_independent": bool(judge_independent),
-        "residuals": residuals,
-        "passed": bool(threshold["passed"] and pair_ok and not errors),
-    }
+    return await _score_samples(
+        samples, judge_llm, judge_independent=judge_independent)
 
 
 def _public_sample(s: dict) -> dict:
@@ -479,9 +664,10 @@ async def main() -> int:
         try:
             evaluation = await _execute(samples, out, model_info)
             if evaluation.get("passed"):
-                status = ("passed" if evaluation.get(
-                    "judge_model_independent") else
-                    "passed_with_residual_shared_judge")
+                status = "passed"
+            elif (evaluation.get("diagnostic_formula_passed")
+                  and not evaluation.get("judge_model_independent")):
+                status = "diagnostic_only_no_independent_judge"
             else:
                 status = "failed"
         except Exception as exc:
@@ -508,10 +694,12 @@ async def main() -> int:
                        "boundary only"),
             "threshold": "5-of-6 per control ID",
             "first_sentence_omitted_analysis": True,
+            "long_answer_threshold_in_overall_passed": True,
+            "collects_all_delivered_parts_including_edits": True,
             "independent_pair_review": True,
             "judge_model": ("separate configured judge when provided; "
-                            "otherwise clearly labelled shared-product-model "
-                            "residual"),
+                            "otherwise diagnostic-only shared-product-model "
+                            "residual, never an independent PASS"),
         },
         "status": status,
         "blocker": blocker,
@@ -535,9 +723,16 @@ async def main() -> int:
         "- Samples are blinded (`blind_id`) and mixed deterministically.",
         "- Threshold: at least 5 of 6 blinded role identifications correct "
         "per control ID.",
-        "- Long answers are also judged with the first sentence omitted.",
+        "- Collects all delivered parts of one reply in order (including "
+        "edits/rich representation) and excludes quotes, statuses and buttons.",
+        "- Long answers expose start/middle/end and a separate judgement with "
+        "the first sentence omitted; the 5-of-6 long threshold is part of "
+        "overall `passed`; empty continuation/missing evaluation/duplicate "
+        "pair/judge error never counts as an independent pass.",
+        "- Shared product-model judge fallback is diagnostic only, never an "
+        "independent PASS; a separate configured judge is required for PASS.",
         "- Independent blinded A/B pair review is recorded per control ID "
-        "(3 randomized pairs per ID).",
+        "(3 randomized pairs per ID, unique).",
         f"- Blocker: {blocker or 'none'}",
         "- Model: "
         + (json.dumps(model_info, ensure_ascii=False) if model_info else "{}"),
@@ -545,12 +740,24 @@ async def main() -> int:
     if evaluation:
         lines += [
             "",
+            f"- Overall independent PASS: {evaluation.get('passed')}",
+            f"- Diagnostic formula passed (ignoring judge independence): "
+            f"{evaluation.get('diagnostic_formula_passed')}",
             f"- 5-of-6 threshold passed: {evaluation['threshold']['passed']}",
+            f"- Long-answer omitted-first-sentence 5-of-6 threshold passed: "
+            f"{evaluation.get('long_answer_threshold', {}).get('passed')}",
             f"- Pair review all correct: "
             f"{evaluation['pair_review']['all_pairs_correct']}",
             f"- Generation errors: {len(evaluation['generation_errors'])}",
+            f"- Missing evaluations: "
+            f"{len(evaluation.get('missing_evaluations') or [])}",
+            f"- Duplicate pairs: "
+            f"{len(evaluation['pair_review'].get('duplicate_pairs') or [])}",
+            f"- Long answer errors (incl. empty continuation): "
+            f"{len(evaluation.get('long_answer_errors') or [])}",
             f"- Independent judge model: "
             f"{evaluation.get('judge_model_independent')}",
+            f"- Diagnostic only: {evaluation.get('diagnostic_only')}",
             f"- Residuals: {json.dumps(evaluation.get('residuals') or [], ensure_ascii=False)}",
         ]
     else:

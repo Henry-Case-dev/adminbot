@@ -826,40 +826,53 @@ async def _chat_override_state(chat_id: int, key: str) -> tuple[Any, bool, str]:
     except Exception:
         return None, False, "cache_error"
     if cache is None:
-        # No cache configured: same observable state as before (no chat layer).
-        return None, True, "cache_absent"
-    root = None
-    available = False
-    reason = ""
-    try:
-        checked = getattr(cache, "get_chat_params_checked", None)
-        if callable(checked):
-            root, ok = await checked(int(chat_id))
-            available = bool(ok)
-        else:
-            root = await cache.get_chat_params(int(chat_id))
-            available = isinstance(root, Mapping)
-    except Exception:
-        available = False
-        reason = "read_error"
-    if available and isinstance(root, Mapping):
-        return (root.get("overrides") or {}).get(key), True, ""
-    fresh = getattr(cache, "get_chat_params_fresh", None)
-    if callable(fresh):
+        # No cache configured: preserve the existing ``_chat_override`` seam
+        # (used by focused tests/alternate callers); without it this is the
+        # same observable empty chat layer as before.
         try:
-            fresh_result = await asyncio.wait_for(
-                fresh(int(chat_id)), timeout=_PERSONALITY_READ_TIMEOUT)
-            if isinstance(fresh_result, tuple) and len(fresh_result) >= 3:
-                root2, ok2 = fresh_result[0], fresh_result[2]
-            else:
-                root2, ok2 = fresh_result, isinstance(fresh_result, Mapping)
-            if ok2 and isinstance(root2, Mapping):
-                return (root2.get("overrides") or {}).get(key), True, "fresh_fallback"
-        except asyncio.TimeoutError:
-            reason = "timeout"
+            value = await _chat_override(int(chat_id), key)
         except Exception:
-            reason = reason or "fresh_error"
-    return None, False, reason or "unavailable"
+            return None, False, "read_error"
+        return value, True, "cache_absent"
+    async def _read_once():
+        root = None
+        available = False
+        reason = ""
+        try:
+            checked = getattr(cache, "get_chat_params_checked", None)
+            if callable(checked):
+                root, ok = await checked(int(chat_id))
+                available = bool(ok)
+            else:
+                root = await cache.get_chat_params(int(chat_id))
+                available = isinstance(root, Mapping)
+        except Exception:
+            available = False
+            reason = "read_error"
+        if available and isinstance(root, Mapping):
+            return (root.get("overrides") or {}).get(key), True, ""
+        fresh = getattr(cache, "get_chat_params_fresh", None)
+        if callable(fresh):
+            try:
+                fresh_result = await fresh(int(chat_id))
+                if isinstance(fresh_result, tuple) and len(fresh_result) >= 3:
+                    root2, ok2 = fresh_result[0], fresh_result[2]
+                else:
+                    root2, ok2 = fresh_result, isinstance(fresh_result, Mapping)
+                if ok2 and isinstance(root2, Mapping):
+                    return ((root2.get("overrides") or {}).get(key), True,
+                            "fresh_fallback")
+            except Exception:
+                reason = reason or "fresh_error"
+        return None, False, reason or "unavailable"
+
+    try:
+        return await asyncio.wait_for(
+            _read_once(), timeout=_PERSONALITY_READ_TIMEOUT)
+    except asyncio.TimeoutError:
+        return None, False, "timeout"
+    except Exception:
+        return None, False, "read_error"
 
 
 async def _chat_override(chat_id: int, key: str) -> Any:
@@ -1132,9 +1145,14 @@ async def temporary_personality_active(
     try:
         if run_id:
             refs = recall_turn_refs(cid, run_id)
+            if refs is None or refs.core is None:
+                refs = await turn_snapshot(
+                    cid, run_id, speaker_user_id=speaker_user_id)
             if refs is not None and refs.core is not None:
-                if core_is_temporary(refs.core):
-                    return True
+                # A pinned turn snapshot is authoritative for both outcomes:
+                # a paid role bought/cancelled after this turn starts applies
+                # on the next turn, never in the middle of the current one.
+                return core_is_temporary(refs.core)
         # A chat-wide temporary personality is independent of the addressee:
         # check it without speaker segmentation before participant fallback.
         chat_core = await resolve_core_ref(cid)
@@ -1317,25 +1335,43 @@ _FACT_NUM_RE = re.compile(
     r"(?:\s*(?:%|мб|гб|кб|тб|б|сек(?:унд[аы]?)?|с|мин(?:ут[аы]?)?|ч(?:ас(?:а|ов)?)?|"
     r"дн(?:я|ей)?|xtr|₽|руб(?:[.я]|лей)?|лет|год(?:а|ов)?|месяц(?:а|ев)?))?"
     r"(?![\w])", re.IGNORECASE)
-_FACT_QUOTE_RE = re.compile(r"«[^«»]+»")
+# All supported quoted-text forms: guillemets, low/high curly quotes, high
+# curly pair, curly single quotes and ASCII double quotes. Matched before other
+# lexical facts so a quoted phrase is one protected value (any number/url in
+# it is not double-counted).
+_FACT_QUOTE_RE = re.compile(
+    r"«[^«»\n]+»|„[^„“\n]+“|“[^“”\n]+”|‘[^‘’\n]+’|\"[^\"\n]+\"")
+_QUOTE_CHARS = frozenset("«»„“”‘’\"")
+
+
+def _quote_signature(value: str) -> str:
+    """Canonical quoted-value identity independent of quote typography."""
+    raw = str(value or "")
+    if len(raw) >= 2 and raw[0] in "«„“”‘’\"" and raw[-1] in "»“”‘’\"":
+        raw = raw[1:-1]
+    return "quote:" + " ".join(raw.strip().lower().split())
+
+
+def _merge_spans(spans: Sequence[tuple[int, int]]) -> list[tuple[int, int]]:
+    ordered = sorted((int(a), int(b)) for a, b in spans if b > a and a >= 0)
+    merged: list[tuple[int, int]] = []
+    for a, b in ordered:
+        if merged and a < merged[-1][1]:
+            if b > merged[-1][1]:
+                merged[-1] = (merged[-1][0], b)
+        else:
+            merged.append((a, b))
+    return merged
 
 
 def _fact_spans(text: str, *, explicit: Iterable[str] = ()
                 ) -> tuple[list[tuple[int, int]], list[str]]:
-    """Locate deterministic spans structurally (explicit first, then formal
-    lexical forms: URLs, commands, numbers/units, quoted titles)."""
+    """Locate deterministic spans structurally (explicit + formal lexical
+    forms + all supported quote-pair styles). Overlapping spans merge into
+    one exact value so a protected title inside quotes keeps its quote marks.
+    """
     base = str(text or "")
-    occupied: list[tuple[int, int]] = []
     spans: list[tuple[int, int]] = []
-
-    def _add(start: int, end: int) -> None:
-        if end <= start:
-            return
-        if any(start < e and s < end for s, e in occupied):
-            return
-        occupied.append((start, end))
-        spans.append((start, end))
-
     for value in explicit:
         needle = str(value or "")
         if not needle:
@@ -1345,15 +1381,15 @@ def _fact_spans(text: str, *, explicit: Iterable[str] = ()
             idx = base.find(needle, start)
             if idx < 0:
                 break
-            _add(idx, idx + len(needle))
+            spans.append((idx, idx + len(needle)))
             start = idx + len(needle)
     for pattern in (_FACT_URL_RE, _FACT_CMD_RE, _FACT_QUOTE_RE,
                     _FACT_NUM_RE):
         for m in pattern.finditer(base):
-            _add(m.start(), m.end())
-    spans.sort()
-    values = [base[a:b] for a, b in spans]
-    return spans, values
+            spans.append((m.start(), m.end()))
+    merged = _merge_spans(spans)
+    values = [base[a:b] for a, b in merged]
+    return merged, values
 
 
 def _tokenized_spans(text: str, spans: Sequence[tuple[int, int]]) -> str:
@@ -1379,11 +1415,12 @@ def _tokenized_template(text: str, values: Sequence[str]) -> str:
 def _fact_signature(text: str) -> list[str]:
     base = str(text or "")
     spans: list[tuple[int, int, str]] = []
-    for pattern in (_FACT_URL_RE, _FACT_CMD_RE, _FACT_QUOTE_RE,
-                    _FACT_NUM_RE):
+    for pattern in (_FACT_URL_RE, _FACT_CMD_RE, _FACT_NUM_RE):
         for m in pattern.finditer(base):
             spans.append((m.start(), m.end(),
                           m.group(0).strip().lower()))
+    for m in _FACT_QUOTE_RE.finditer(base):
+        spans.append((m.start(), m.end(), _quote_signature(m.group(0))))
     spans.sort()
     result: list[str] = []
     occupied_end = -1
@@ -1396,9 +1433,28 @@ def _fact_signature(text: str) -> list[str]:
     return result
 
 
+def _stray_quote_mark(text: str) -> bool:
+    """True if any quote-pair character remains outside recognized pairs."""
+    remaining = _FACT_QUOTE_RE.sub("", str(text or ""))
+    return any(ch in _QUOTE_CHARS for ch in remaining)
+
+
+def _fully_covered(base: str, spans: Sequence[tuple[int, int]]) -> bool:
+    if not spans:
+        return False
+    covered = [False] * len(base)
+    for a, b in spans:
+        for idx in range(max(0, a), min(len(base), b)):
+            covered[idx] = True
+    return all(ch.isspace() or covered[idx]
+               for idx, ch in enumerate(base))
+
+
 def _validate_protected_output(generated: Any, base: str,
-                               tokens: Sequence[str]) -> str | None:
-    """Validate token preservation/fact fidelity; ``None`` → exact legacy."""
+                               tokens: Sequence[str], *,
+                               full_covered: bool = False,
+                               allow_commentary: bool = False) -> str | None:
+    """Validate token preservation/fact/quote fidelity; ``None`` -> exact legacy."""
     if generated is None:
         return None
     out = str(generated).strip()
@@ -1413,10 +1469,19 @@ def _validate_protected_output(generated: Any, base: str,
         if first < pos:
             return None
         pos = first + len(token)
+    if full_covered and not allow_commentary:
+        # A fully deterministic template token must not gain another sentence:
+        # a model may add a short role interjection, but not a second status
+        # claim that could contradict the exact protected text.
+        outside = re.sub(r"\{\{F\d+\}\}", "", out)
+        if re.search(r"[.!?…]", outside):
+            return None
     rendered = out
     for idx, value in enumerate(tokens, 1):
         rendered = rendered.replace("{{F%d}}" % idx, value)
     if "{{F" in rendered:
+        return None
+    if _stray_quote_mark(rendered):
         return None
     from collections import Counter
     allowed = Counter(_fact_signature(base))
@@ -1476,7 +1541,9 @@ async def authorial_template(*, chat_id: int | None, llm: Any = None,
                             situation: str = "",
                             run_id: str | None = None,
                             protected: Iterable[str] = (),
-                            deterministic: bool = False) -> str:
+                            deterministic: bool = False,
+                            freeform: bool = False,
+                            allow_commentary: bool = False) -> str:
     """Speak a short template in the active role with exact protected facts.
 
     Deterministic spans (explicit ``protected`` values, inherited from
@@ -1494,8 +1561,15 @@ async def authorial_template(*, chat_id: int | None, llm: Any = None,
     explicit = list(protected or ())
     if isinstance(template, ProtectedText):
         explicit = list(template.protected) + explicit
-    spans, tokens = _fact_spans(base, explicit=explicit)
+    if explicit or freeform:
+        spans, tokens = _fact_spans(base, explicit=explicit)
+    else:
+        # No caller-declared protection and no free-speech opt-in: the whole
+        # template is deterministic status/UI text. Protect it as one exact
+        # token so role voicing can add speech without altering/inverting it.
+        spans, tokens = ([(0, len(base))], [base]) if base.strip() else ([], [])
     tokenized = _tokenized_spans(base, spans) if tokens else base
+    full_covered = _fully_covered(base, spans) if spans else False
     prompt_instruction = str(instruction or "")
     if tokens:
         prompt_instruction = (
@@ -1506,8 +1580,18 @@ async def authorial_template(*, chat_id: int | None, llm: Any = None,
             "названия или статусы."
         )
     raw_situation = str(situation or "").strip() or base.strip()
-    safe_situation = (_tokenized_template(raw_situation, tokens)
-                      if tokens else raw_situation)
+    if tokens:
+        safe_situation = _tokenized_template(raw_situation, tokens)
+        tokenized_template = _tokenized_spans(base, spans)
+        # The model must see every mandatory token in the user material.
+        # Some callers pass a descriptive situation that does not repeat the
+        # template text; include the tokenized template in that case.
+        if not any("{{F%d}}" % (i + 1) in safe_situation
+                   for i in range(len(tokens))):
+            safe_situation = (safe_situation + "\n\n"
+                              + tokenized_template).strip()
+    else:
+        safe_situation = raw_situation
     try:
         generated = await authorial_short_reply(
             chat_id=chat_id, llm=llm, instruction=prompt_instruction,
@@ -1517,7 +1601,9 @@ async def authorial_template(*, chat_id: int | None, llm: Any = None,
     if generated is None:
         return base
     try:
-        rendered = _validate_protected_output(generated, base, tokens)
+        rendered = _validate_protected_output(
+            generated, base, tokens, full_covered=full_covered,
+            allow_commentary=allow_commentary)
     except Exception:          # pragma: no cover — deterministic fallback
         rendered = None
     if rendered is None:
@@ -1732,44 +1818,89 @@ async def _compose_speech_system_impl(*, chat_id: int, writer: str,
         return fallback, None
 
 
+def _manifest_layer_rendered(manifest: Any, layer: str) -> bool:
+    try:
+        for tr in (getattr(manifest, "layers", ()) or ()):
+            if (str(getattr(tr, "layer", "") or "") == layer
+                    and bool(getattr(tr, "rendered", False))):
+                return True
+    except Exception:
+        return False
+    return False
+
+
+def _manifest_layer_was_skipped(manifest: Any, layer: str) -> bool:
+    try:
+        for tr in (getattr(manifest, "layers", ()) or ()):
+            if str(getattr(tr, "layer", "") or "") == layer:
+                return bool(str(getattr(tr, "skip_reason", "") or "").strip())
+    except Exception:
+        return False
+    return False
+
+
 async def reuse_composed_speech_system(
         *, chat_id: int, writer: str, run_id: str | None, system: str,
         profile: str = PROFILE_SPEECH_PLAIN, channel: str = "plain",
         html_safe: bool = False,
         include_speech_base: bool = True) -> str:
-    """Safely re-compose an already composed system for a reused request.
+    """Re-compose an already composed system using the actual request manifest.
 
-    Used by continuation/correction/retry routes that carry a pre-composed
-    system (the same answer's continuation or correction).  While a paid
-    temporary personality is active, the core layer is already present in
-    ``system``; the formal layer metadata tells the composer not to inject it
-    a second time.  Under the ordinary personality (O) the existing system is
-    returned unchanged so its legacy behavior stays byte-identical.  Never
-    raises.
+    The presence of the ``core`` and ``identity`` layers is derived from the
+    manifest of the request whose system is being reused, never from
+    unconditional flags.  A complete request therefore keeps one copy of each
+    layer; a layer that is actually missing from that request is restored
+    exactly once.  A deliberately skipped identity (genre/profile/persona
+    disabled/temporary replacement) is not reintroduced.  Never raises.
     """
     base = str(system or "")
     if not base.strip():
         return base
     try:
+        manifest = get_manifest(int(chat_id), run_id=run_id, writer=writer)
+        if manifest is None and run_id:
+            manifest = get_manifest(int(chat_id), run_id=run_id)
+        if manifest is None:
+            return base
         snapshot = await turn_snapshot(
             int(chat_id), run_id or new_response_id(
                 str(writer or "reused_request")))
         core = getattr(snapshot, "core", None)
         if not core_is_temporary(core):
+            # Ordinary personality keeps the existing reused system unchanged.
             return base
-    except Exception:
-        return base
-    try:
+        has_core = _manifest_layer_rendered(manifest, LAYER_CORE)
+        has_identity = _manifest_layer_rendered(manifest, LAYER_IDENTITY)
+        if has_core and (has_identity
+                         or _manifest_layer_was_skipped(
+                             manifest, LAYER_IDENTITY)):
+            return base
+        identity_text = ""
+        identity_skipped = "duplicate_of_persona"
+        if not has_identity and not _manifest_layer_was_skipped(
+                manifest, LAYER_IDENTITY):
+            try:
+                from services import bot_persona as _bp
+                identity_text, _ctx = await _bp.resolve_character_block(
+                    int(chat_id), run_id=run_id)
+                if str(identity_text or "").strip():
+                    identity_skipped = ""
+            except Exception:
+                identity_text = ""
         composed, _manifest = await compose_speech_system(
             chat_id=int(chat_id), writer=str(writer or "reused_request"),
             run_id=run_id, base_prompt=base, base_source="code",
             profile=profile, channel=channel, html_safe=html_safe,
             include_mode_block=False,
             include_speech_base=include_speech_base,
-            identity_skipped="duplicate_of_persona",
+            identity_text=identity_text,
+            identity_skipped=identity_skipped,
             plan_skip="no_l1_plan_in_genre",
             humor_skip="genre_argued_analysis",
-            pre_rendered_layers={LAYER_CORE: True, LAYER_IDENTITY: True})
+            pre_rendered_layers={
+                LAYER_CORE: bool(has_core),
+                LAYER_IDENTITY: bool(has_identity),
+            })
         return str(composed or base)
     except Exception:
         logger.warning("[composer] reuse composed speech failed — base kept",
@@ -2311,7 +2442,11 @@ def _compose(plan: PromptPlan) -> PromptManifest:
             LAYER_CORE, block_id="core", owner="core",
             revision=(core_ref.revision if core_ref is not None else ""),
             skip_reason=profile_reason, detail=core_detail))
-    elif not gates.character_core_enabled:
+    elif (not gates.character_core_enabled
+          and not core_is_temporary(core_ref)):
+        # The feature switch enables the ordinary/base Core.  A purchased
+        # temporary personality is already-authorized session state and must
+        # be applied even when the base Core switch is off.
         traces.append(_trace(
             LAYER_CORE, block_id="core", owner="core",
             revision=(core_ref.revision if core_ref is not None else ""),
@@ -3027,7 +3162,7 @@ def _fallback_manifest(plan: PromptPlan) -> PromptManifest:
         gates = plan.gates if isinstance(plan.gates, GateState) \
             else gates_from_config()
         core = plan.core
-        if (plan.profile in _CORE_PROFILES and gates.character_core_enabled
+        if (plan.profile in _CORE_PROFILES
                 and core_is_temporary(core)
                 and not (plan.pre_rendered_layers or {}).get(LAYER_CORE)):
             core_text = simplify_core_for_prompt(str(core.text or ""))

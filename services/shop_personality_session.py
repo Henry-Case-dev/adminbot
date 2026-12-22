@@ -144,11 +144,10 @@ def active_personality(raw: Any, *, now: float | int | None = None
         derived = dict(doc)
         derived["holders"] = holders
         derived["core_text"] = _compose_texts(holders)
-        try:
-            derived["expires_at"] = max(float(h.get("expires_at"))
-                                        for h in holders)
-        except (TypeError, ValueError):
+        expiries = [_finite_expiry(h.get("expires_at")) for h in holders]
+        if any(value is None for value in expiries):
             return None
+        derived["expires_at"] = max(expiries)
         return derived
     if not core_text_of(doc):
         return None
@@ -190,19 +189,28 @@ def personality_state(raw: Any, *, now: float | int | None = None) -> str:
         return "invalid"
     holders = doc.get("holders")
     if isinstance(holders, (list, tuple)) and holders:
-        live = overlay_holders(doc, now=moment)
-        expires = []
-        for holder in live:
-            try:
-                expires.append(float(holder.get("expires_at")))
-            except (TypeError, ValueError):
+        valid_holders = [dict(item) for item in holders
+                         if isinstance(item, Mapping)
+                         and core_text_of(item)]
+        if not valid_holders:
+            return "invalid"
+        finite = []
+        expired = False
+        invalid = False
+        for holder in valid_holders:
+            expiry = _finite_expiry(holder.get("expires_at"))
+            if expiry is None:
+                invalid = True
                 continue
-        if not live or not expires:
-            # Determine whether any holder exists but is no longer live.
-            return "expired" if any(
-                isinstance(item, Mapping) and core_text_of(item)
-                for item in holders) else "invalid"
-        return "active" if moment < max(expires) else "expired"
+            finite.append(expiry)
+            if moment >= expiry:
+                expired = True
+        if not finite:
+            return "invalid"
+        if any(moment < expiry for expiry in finite):
+            return "active"
+        return "expired" if expired and not invalid else (
+            "invalid" if invalid else "expired")
     expires_at = _finite_expiry(doc.get("expires_at"))
     if expires_at is None or not core_text_of(doc):
         return "invalid"
@@ -231,7 +239,12 @@ def overlay_holders(raw: Any, *, now: float | int | None = None) -> list[dict]:
     doc = _as_document(raw)
     if doc is None or str(doc.get("status") or STATUS_ACTIVE) != STATUS_ACTIVE:
         return []
-    moment = _now() if now is None else float(now)
+    try:
+        moment = _now() if now is None else float(now)
+    except (TypeError, ValueError, OverflowError):
+        return []
+    if not math.isfinite(moment):
+        return []
     raw_holders = doc.get("holders")
     if isinstance(raw_holders, (list, tuple)):
         holders = [dict(item) for item in raw_holders
@@ -241,11 +254,8 @@ def overlay_holders(raw: Any, *, now: float | int | None = None) -> list[dict]:
         holders = [holder] if holder["core_text"] else []
     live: list[dict] = []
     for holder in holders:
-        expires_at = holder.get("expires_at")
-        try:
-            if expires_at is None or moment >= float(expires_at):
-                continue
-        except (TypeError, ValueError):
+        expiry = _finite_expiry(holder.get("expires_at"))
+        if expiry is None or moment >= expiry:
             continue
         holder.setdefault("order_id", "")
         holder.setdefault("directive_id", "")
@@ -268,29 +278,29 @@ def compose_overlay(holders: list[dict], *, now: float | int | None = None,
     live = [dict(h) for h in holders if core_text_of(h)]
     if not live:
         return None
-    moment = _now() if now is None else float(now)
+    try:
+        moment = _now() if now is None else float(now)
+    except (TypeError, ValueError, OverflowError):
+        return None
+    if not math.isfinite(moment):
+        return None
     kept: list[dict] = []
+    expires: list[float] = []
     for holder in live:
-        try:
-            if now is not None and float(holder.get("expires_at")) <= moment:
-                continue
-        except (TypeError, ValueError):
+        expiry = _finite_expiry(holder.get("expires_at"))
+        if expiry is None or expiry <= moment:
             continue
+        holder["expires_at"] = expiry
         kept.append(holder)
+        expires.append(expiry)
     if not kept:
         return None
     representative = kept[0]
-    expires = []
-    for holder in kept:
-        try:
-            expires.append(float(holder.get("expires_at")))
-        except (TypeError, ValueError):
-            continue
     document = build_override(
         order_id=str(representative.get("order_id") or ""),
         directive_id=str(representative.get("directive_id") or ""),
         core_text=core_text_of(representative),
-        expires_at=(max(expires) if expires else 0),
+        expires_at=max(expires),
         revision=int(representative.get("revision") or 1),
         chat_id=chat_id)
     if source is not None:

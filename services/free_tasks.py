@@ -213,7 +213,7 @@ async def _reply(message, text: str) -> None:
                     r"^Готово: настройка («[^»]+») (.+) в этом чате\.$",
                     str(text))
                 if m:
-                    protected = (m.group(1), m.group(2))
+                    protected = (str(text),)
             text = await _pc.authorial_template(
                 chat_id=getattr(getattr(message, "chat", None), "id", None),
                 template=text,
@@ -391,9 +391,8 @@ async def _cancel_done_text(target, *, chat_id: int) -> str:
         else:
             state = "вернулась к прежнему значению"
         from services.prompt_composer import ProtectedText
-        return ProtectedText(
-            f"Готово: настройка «{title}» {state} в этом чате.",
-            protected=(f"«{title}»", state))
+        text = f"Готово: настройка «{title}» {state} в этом чате."
+        return ProtectedText(text, protected=(text,))
     except Exception:      # noqa: BLE001 — cancellation is already durable
         return CANCEL_DONE_TEXT
 

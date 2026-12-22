@@ -13,7 +13,7 @@ existing R04/R05/R05B/P0 regressions.
 | # | Route path → function | Visible fragment | Role source | Assembly | Failure/fallback | Final sender | Test ID |
 |---|---|---|---|---|---|---|---|
 | 1 | `handlers/direct_chat.py` → `DirectChatService.handle` → `_plan_direct_l1` (decision profile only) → `_l2_write_answer_impl` (`writer=l2_writer`) | first reply, continuation, correction, long answer | chat snapshot (`turn_snapshot`, run_id=correlation_id), chat-wide paid overlay wins over participant | `prompt_composer.compose_speech_system` (`core` layer once; identity/self-model/expression/humor/style suppressed under temp) or legacy `compose_verbalizer_system(character_block)` when composer OFF | composer exception → base+temp core (`compose_speech_system`); L2 `/` provider fallback reuses the same system; truncation via `l2_continuation` keeps same system; `_fallback_manifest` keeps temp core | `_send_direct_answer` → `send_chunked_reply` / `telegram_send.send_text` | D01–D14, P01–P12, V01/V07/V09 |
-| 2 | `direct_chat_service._l2_write_answer_impl` → `l2_continuation.complete_truncated_answer` → `prompt_composer.reuse_composed_speech_system` | continued tail after provider `length` | same pinned turn snapshot | continuation messages reuse original system and assistant prefix; reused system re-composed through composer with `pre_rendered_layers={core,identity}` metadata so active role is never injected twice (recomposition equals original system) | incomplete continuation → honest `None` (no truncated success) | same as #1 | D10, R06 metadata test |
+| 2 | `direct_chat_service._l2_write_answer_impl` → `l2_continuation.complete_truncated_answer` → `prompt_composer.reuse_composed_speech_system` | continued tail after provider `length` | same pinned turn snapshot | continuation messages reuse original system and assistant prefix; layer presence is derived from the actual request manifest (complete core/identity reused byte-identically; a genuinely missing layer restored once; intentionally skipped identity not reintroduced) | incomplete continuation → honest `None` (no truncated success) | same as #1 | D10, R06 metadata/missing-layer tests |
 | 3 | `direct_chat_service` tool-phase system (`writer=tool_phase`) + `_l1_tool_phase`/`chat_with_tools` | intermediate/tool answer, evidence-based reply | same pinned turn snapshot | `compose_speech_system` (composer ON) / legacy system prompt + persona block (OFF); fallback adapter keeps system, rebuilds only user content | provider fallback adapter rebuilds user part only; tool degradation visible to Writer | `_l2_write_answer_impl` → #1 | V01, D14 |
 | 4 | `direct_chat_service.generate_initiative_reply` (`writer=initiative_writer`) | initiative reply (SAY decision already made), vote outcome prose | chat snapshot pinned with response key `correlation_id` (or generated `initiative:<uuid>` in speech layer), independent of `target_user_id` | `_initiative_persona_block`/`_l2_write_answer_impl` → `compose_speech_system`; no new role input into decision | writer empty → `writer_failed`; no second writer; recheck regeneration uses same `correlation_id` snapshot | `handle_initiative` → `telegram_send.send_text` | I01–I08, V04 |
 | 5 | `direct_chat_service._style_initiative_text` → `style_policy.apply_style_policy` | form pass over prepared initiative/nostalgia text | chat snapshot keyed by the same stable `correlation_id` as authorial generation (nostalgia candidate `_speech_run_id` passed by `_delegate_initiative`; `handle_initiative` generates a stable `initiative:<uuid>` when caller supplied none) | single pass, no LLM rewrite of style; role snapshot pinned at text creation survives expiry/change | fail-open to source text | `handle_initiative` sender | I04, N05, I07, R06 snapshot test |
@@ -21,7 +21,7 @@ existing R04/R05/R05B/P0 regressions.
 | 7 | `services/mca_authorial_speech.authorial_system` → `nostalgia_worker` `_generate_text` → `nostalgia_writer` | nostalgia reply, UNCHANGED refusal protocol | pinned authorial snapshot (`turn_snapshot` with generated response id) | `compose_prompt` with core snapshot; genre canon `GENRE_NOSTALGIA_RULES`/`NOSTALGIA_CORE_CANON` kept | builder exception → `authorial_legacy_fallback` keeps same `core` snapshot + genre/functional canon; config off → legacy canon byte-for-byte when O | `handle_initiative` (#6) | N01–N07 |
 | 8 | `lore_compiler_service.compile` → `authorial_system(genre=lore)` → `tool_router.compile_lore_story` → Direct `lore_story_override` | lore story delivered as Direct answer | same authorial composer snapshot | `authorial_system` genre `lore`; canonical HTML/lore facts untouched; direct override delivers prepared text | build failure → `authorial_legacy_fallback` (role kept if temp); tool error string is data/status | Direct `_send_direct_answer` or tool result→L2 | N08 |
 | 9 | `authorial_system` for `dream`/`story` registered paths | genre texts if invoked | composer snapshot | `compose_prompt` genre rules; dream distillation worker is internal (not a message) | fallback canonical | consumer path | N08 |
-| 10 | `summary_generator.generate_and_send` → `_run_hybrid_l2` → `summary_l2_writer.run_l2` | summary title/paragraphs/finale (manual, scheduled, paged, direct L2) | pinned snapshot `run_id=correlation_id`; no user_id required | base L2 genre/JSON/anchor canon + `compose_speech_system(writer=summary_l2_writer)`; JSON/anchors/links/cover/numbers untouched | correction (`_correction_messages`) reuses same messages and calls `reuse_composed_speech_system` with `pre_rendered_layers={core,identity}` metadata; invalid → legacy path; empty/no package → no generation | `_deliver_l2_plain` / `_publish_plain_document` / `_deliver_l2_rich` / `_publish_rich_document` | S01–S05, S08–S10, R06 metadata test |
+| 10 | `summary_generator.generate_and_send` → `_run_hybrid_l2` → `summary_l2_writer.run_l2` | summary title/paragraphs/finale (manual, scheduled, paged, direct L2) | pinned snapshot `run_id=correlation_id`; no user_id required | base L2 genre/JSON/anchor canon + `compose_speech_system(writer=summary_l2_writer)`; JSON/anchors/links/cover/numbers untouched | correction (`_correction_messages`) reuses same messages through `reuse_composed_speech_system`, deriving rendered/skipped layers from the actual request manifest (summary identity intentionally skipped; core reused once); invalid → legacy path; empty/no package → no generation | `_deliver_l2_plain` / `_publish_plain_document` / `_deliver_l2_rich` / `_publish_rich_document` | S01–S05, S08–S10, R06 metadata/missing-layer tests |
 | 11 | `summary_l2_review.run_l2_with_review` revision branches (targeted batch/single, full-doc/patch) | revised prose paragraphs/title | same writer snapshot `run_id` | revision system via `compose_speech_system(writer=summary_l2_reviser)`; reviewer JSON stage stays data-only (no speech role) | reviewer outage → degraded/legacy per existing contract; no role rewrites verdict | summary delivery (#10) | S06 |
 | 12 | `summary_generator._run_legacy_pipeline` / `_generate_two_call` narrator & editor | legacy summary / Stage-2 narrator | `speech_owner_block(chat_id, run_id=correlation_id)` | genre base + `speech_owner_block` once (or `compose_verbalizer_system(character_block=owner_block)`) | LLM failure → evidence fallback phrase/status; no second author | summary `_send_*` wrappers | S07, S09 |
 | 13 | `youtube_summarizer_service.summarize/summarize_transcript/summarize_media_url`, `web_summarizer_service.summarize`, `search_service.research` | video/page/search summaries | `speech_owner_block(chat_id)` pinned role | genre prompt + owner block once; transcript/page/results as user data; timestamps preserved | service error → handler phrases (role-voiced under temp via `authorial_template`, exact pool O/no-model) | handler `send_chunked_reply`/`_reply` | S10, F05, V03 |
@@ -56,9 +56,10 @@ existing R04/R05/R05B/P0 regressions.
 | 37 | TTS / voice output | no TTS module exists in repository | n/a | n/a | n/a | n/a | V03 note |
 | 38 | `handlers/factcheck.py` / `factcheck_orchestrator` gate pools (no-claim/pending/media/busy) | short conversational status | exact pool O/no-model; `authorial_template` under temp+model | role voicing via existing short-reply path | exact pool | `send_chunked_reply`/`_reply` | F04, F05, V06 |
 | 39 | `services/managed_directives.py._execute_loop` (durable task/directive loop final text) | final loop answer delivered by `_finish_loop_delivery` | chat snapshot built at execution/text-creation time (not scheduling time) | `compose_speech_system(writer=directive_loop)` adds role system message ahead of durable goal/data/confirmation rules; goal/clock/confirmation facts stay user data | compose failure → durable base instruction only; empty loop stays refusal; no post-rewrite | `_deliver_parts`/directive sender | R06 route table; existing managed-directive loop delivery tests (I05 is initiative, not loop) |
-| 40 | `handlers/summary.py` manual ack/not-ready, `services/summary_throttling.py` throttle phrase, `services/summary_generator.py` fixed UX phrases | short conversational status phrases | `authorial_template` under temp+model; exact approved phrase O/no-model | existing short-reply path; remaining time/cause preserved | exact template fallback; no role on model outage | `_safe_send` / middleware `event.reply` / `_send_ux` | probe summary routes |
-| 41 | `handlers/shop_service_cancel.py` direct stop/cancel responses; `services/free_tasks.py` cancel replies; `handlers/video_download.py` download status/error pools; `handlers/voice_transcription.py` STT error/silence pools | short conversational status/cancel/error phrases (never transcript bytes or command UI) | `authorial_template` under temp+model; exact pool O/no-model | existing short-reply path; factual state/labels/time preserved | exact template fallback | `_reply`/`_answer`/existing senders | probe additional routes, V03 |
-| 42 | `services/prompt_composer.py` reused-request metadata path (`reuse_composed_speech_system` + `pre_rendered_layers={core,identity}`) | reused continuation/correction system | same pinned chat snapshot as original request | composer skips already-rendered core/identity layers by metadata, never by text search; temp/O policy preserved | exception → original composed system retained | Direct continuation / summary correction senders | D10, S05, R06 metadata test |
+| 40 | `handlers/summary.py` manual ack/not-ready, `services/summary_throttling.py` throttle phrase, `services/summary_generator.py` fixed UX phrases | short conversational status phrases | `authorial_template` under temp+model; exact approved phrase O/no-model | existing short-reply path with whole deterministic template as protected token; remaining time/cause preserved | exact template fallback; no role on model outage | `_safe_send` / middleware `event.reply` / `_send_ux` | probe summary routes |
+| 41 | `handlers/shop_service_cancel.py` direct stop/cancel responses; `services/free_tasks.py` cancel replies; `handlers/video_download.py` download status/error pools; `handlers/voice_transcription.py` STT error/silence pools | short conversational status/cancel/error phrases (never transcript bytes or command UI) | `authorial_template` under temp+model; exact pool O/no-model | existing short-reply path; whole deterministic template is a protected token (quote/ASCII/curly aware), factual state/labels/time/commands preserved; bad/invented output falls back exact | exact template fallback | `_reply`/`_answer`/existing senders | probe additional routes, V03, round3 probes |
+| 42 | `services/prompt_composer.py` reused-request path (`reuse_composed_speech_system` manifest-driven) | reused continuation/correction system | same pinned chat snapshot as original request | presence of core/identity is read from the actual request manifest, not unconditional flags: complete request unchanged/no duplicate; missing layer restored exactly once from existing resolution seam; intentionally skipped identity stays skipped | exception → original composed system retained | Direct continuation / summary correction senders | D10, S05, R06 metadata/missing-layer tests |
+| 43 | `handlers/checkup.py` diagnostic policy denial messages (`diagnostic_policy.denial_message` via direct `_reply`) | fixed machine/legal denial status (diagnostic gate, publication block) | none (deterministic server policy text) | exact denial message; no role rewrite, no invented capability; admin diagnostic surface only | deterministic policy/status text | `_reply` | route-map (fixed); M1 completeness note |
 
 ## D. Revision-2 corrective notes (round-2 review)
 
@@ -105,6 +106,50 @@ existing R04/R05/R05B/P0 regressions.
 - **R1 factcheck reply target.** `services/factcheck_orchestrator.py` search
   error, `LLMError` and unexpected-error branches all reply to
   `req.target_tg_message_id` (regression test covers all three).
+
+## E. Round-3 + owner audit §7 R06 corrective notes
+
+- **B1 quotes/status.** Quote validation matches guillemets, low/high curly
+  quotes, curly single quotes and ASCII double quotes; signatures normalize
+  quote typography while rejecting invented/changed quoted text or stray
+  quote marks. Unprotected templates are protected as a deterministic token
+  by default; explicit `freeform`/`ProtectedText` callers keep partial
+  protection. Model output cannot add/replace deterministic status/UI clauses;
+  invalid output falls back to exact server text.
+- **B2 video callback status.** `vdv:`/`vd:`/`tdq:` disabled, busy and stale
+  callback answers preserve exact status (`Скачивание отключено`, busy/stale
+  pool phrase); a liar model cannot invert the disabled fact.
+- **§7.2 composer.** Purchased temporary role renders even when
+  `flags.character_core_enabled=False` in main compose and failure fallback;
+  `temporary_personality_active` returns the pinned core truth (buy/cancel/
+  expiry/replacement between parts affect only the next turn); whole settings
+  read is bounded including the first checked access and diagnostics
+  distinguish absent vs unavailable; compound holders apply finite-expiry
+  validation to every holder while preserving a valid parallel purchase;
+  reuse derives layer presence from the actual manifest; short replies keep
+  exact server status/commands and do not regain removed notes.
+- **§7.1 behavioral acceptance.** The harness collects all delivered parts per
+  reply in order including edits/rich representation, excludes quotes/buttons/
+  callback answers, requires the long-answer 5-of-6 omitted-first-sentence
+  threshold in overall `passed`, rejects missing/error/empty-long/duplicate
+  pair evaluations, and keeps a shared product-model judge diagnostic-only
+  (never independent PASS). P03 groups calls by recorded `chat_id`, turn id
+  and stage with negative permutation/double-insertion validator controls.
+- **§7.3 scenarios.** Variants O/A/B exercise distinct conditions for
+  P03–P05, P07–P11, I05/I06, S08, V04; P08 uses the real cancel handler with
+  repeated notices/idempotency/clear-once + checkup; P10 uses a real purchase,
+  repeated confirmation event replay, renewal after expiry and no double
+  payment/effect; D11 exercises provider failure → fallback model with same
+  role; D14 cancels after the first delivered multipart piece and checks the
+  current series vs next turn; I05/I06 drive real durable due intents;
+  V04 delivers the reminder through the real directive runner with due-time
+  authorial commentary and exact content/time; N02 uses
+  `recall_in_conversation`; N05 uses real nostalgia writer → `prepared_text`
+  → `handle_initiative` → Telegram.
+- **Evidence.** `owner-audit-probe.json` records the independent negative and
+  contract probes; `behavioral-eval-report.json/md` remains honest
+  `blocked_no_product_llm` in this container. Shop personal-window/privacy/copy
+  implementation is separate and not duplicated in R06.
 
 ## C. Owner-excluded PERMsoc plugin (out of R06 scope)
 
