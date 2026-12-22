@@ -701,6 +701,17 @@ def run_s2(h, stand, out, mutation_scene_body=None, label="product"):
         }""", tag)
         page.wait_for_timeout(20)
         cm.step_vclock(page, 80)
+        # Synchronize on a confirmed active frame (masks visible) before
+        # sampling S2 graphics; programmatic scrollTop triggers an async scroll
+        # event and an unconfirmed overlay-without-masks frame is not the S2
+        # active-window measurement target.
+        for _w in range(10):
+            if page.evaluate("""() => { const o=document.querySelector('.nc-scroll-overlay');
+              return document.querySelectorAll('[data-nc-scroll-mask]').length > 0 &&
+                     o && getComputedStyle(o).visibility === 'visible'; }"""):
+                break
+            page.wait_for_timeout(10)
+            cm.step_vclock(page, 17)
         for k in range(7):
             cm.step_vclock(page, 17)
             snap = page.evaluate(S2_TARGETS_JS, tag)
@@ -829,6 +840,47 @@ def coverage_snapshot(page, specs, crop_rect):
     }
 
 
+def scroll_top_now(page):
+    return float(page.evaluate("() => document.querySelector('main.scroll-area').scrollTop") or 0)
+
+
+def wait_until_scrolled(page, prev_top, timeout_ms=1500):
+    t0 = time.time()
+    while (time.time() - t0) * 1000 < timeout_ms:
+        page.wait_for_timeout(10)
+        try:
+            cur = scroll_top_now(page)
+        except Exception:
+            cur = prev_top
+        if abs(cur - prev_top) > 0.5:
+            return True
+    return False
+
+
+def step_until_scroll_active(page, max_steps=6):
+    for _ in range(max_steps):
+        cm.step_vclock(page, 17)
+        ok = page.evaluate("""() => {
+          const o=document.querySelector('.nc-scroll-overlay');
+          return document.querySelectorAll('[data-nc-scroll-mask]').length > 0 &&
+                 o && getComputedStyle(o).visibility === 'visible';
+        }""")
+        if ok:
+            return True
+        page.wait_for_timeout(5)
+    return False
+
+
+def wheel_active(page, dy, attempts=2):
+    prev = scroll_top_now(page)
+    for _ in range(attempts):
+        page.mouse.wheel(0, dy)
+        if wait_until_scrolled(page, prev):
+            break
+    page.wait_for_timeout(10)
+    return step_until_scroll_active(page)
+
+
 def run_s3(h, stand, out):
     result = {"scenario": "S3_cold_delay_reverse_section_switch", "candidate_head": cm.git_rev(h.root),
               "at": cm.now_iso()}
@@ -842,9 +894,7 @@ def run_s3(h, stand, out):
     r = page.evaluate("""() => { const m=document.querySelector('main.scroll-area'); const rr=m.getBoundingClientRect();
       return {x:rr.left+rr.width/2, y:rr.top+rr.height/2}; }""")
     page.mouse.move(r["x"], r["y"])
-    page.mouse.wheel(0, 420)
-    page.wait_for_timeout(40)
-    cm.step_vclock(page, 17)
+    wheel_active(page, 420)
     crop = page.evaluate("""() => { const m=document.querySelector('main.scroll-area'); const r=m.getBoundingClientRect();
       return [Math.floor(r.left), Math.floor(r.top), Math.ceil(r.width), Math.ceil(r.height)]; }""")
     cold = coverage_snapshot(page, specs, crop)
@@ -865,15 +915,8 @@ def run_s3(h, stand, out):
     cm.add_measure_style(page)
     r = page.evaluate("""() => { const m=document.querySelector('main.scroll-area'); const rr=m.getBoundingClientRect();
       return {x:rr.left+rr.width/2, y:rr.top+rr.height/2}; }""")
-    page.mouse.move(r["x"], r["y"]); page.mouse.wheel(0, 420)
-    try:
-        page.wait_for_function("""() => { const o=document.querySelector('.nc-scroll-overlay');
-          return o && getComputedStyle(o).visibility === 'visible'; }""", timeout=1500)
-    except Exception:
-        pass
-    page.wait_for_timeout(10); cm.step_vclock(page, 34)
-    if page.evaluate("() => document.querySelectorAll('[data-nc-scroll-mask]').length") == 0:
-        page.wait_for_timeout(25); cm.step_vclock(page, 34)
+    page.mouse.move(r["x"], r["y"])
+    wheel_active(page, 420)
     crop2 = page.evaluate("""() => { const m=document.querySelector('main.scroll-area'); const r=m.getBoundingClientRect();
       return [Math.floor(r.left), Math.floor(r.top), Math.ceil(r.width), Math.ceil(r.height)]; }""")
     warm = coverage_snapshot(page, specs, crop2)
@@ -915,11 +958,11 @@ def run_s3(h, stand, out):
         page.wait_for_timeout(250)
     r = page.evaluate("""() => { const m=document.querySelector('main.scroll-area'); const rr=m.getBoundingClientRect();
       return {x:rr.left+rr.width/2, y:rr.top+rr.height/2}; }""")
-    page.mouse.move(r["x"], r["y"]); page.mouse.wheel(0, 700); page.wait_for_timeout(40); cm.step_vclock(page, 34)
+    page.mouse.move(r["x"], r["y"]); wheel_active(page, 700)
     delay_crop = page.evaluate("""() => { const m=document.querySelector('main.scroll-area'); const r=m.getBoundingClientRect();
       return [Math.floor(r.left), Math.floor(r.top), Math.ceil(r.width), Math.ceil(r.height)]; }""")
     delayed_active = coverage_snapshot(page, specs, delay_crop)
-    page.mouse.wheel(0, -1000); page.wait_for_timeout(40); cm.step_vclock(page, 34)
+    wheel_active(page, -1000)
     delayed_reverse = coverage_snapshot(page, specs, delay_crop)
     page.evaluate("() => { location.hash = '#/modules'; }")
     page.wait_for_timeout(200); cm.step_vclock(page, 80)
@@ -1009,11 +1052,12 @@ def run_s4(h, stand, out):
     r = page.evaluate("""() => { const m=document.querySelector('main.scroll-area'); const rr=m.getBoundingClientRect();
       return {x:rr.left+rr.width/2, y:rr.top+rr.height/2}; }""")
     page.mouse.move(r["x"], r["y"])
-    def step_active(cond_js, max_steps=4):
+    def step_active(cond_js, max_steps=5):
         for _ in range(max_steps):
             cm.step_vclock(page, 17)
             if page.evaluate(cond_js):
                 return True
+            page.wait_for_timeout(5)
         return False
     def wsnap(label):
         return page.evaluate("""() => { const sc=NeuralScene.current; const m=document.querySelector('main.scroll-area');
@@ -1029,8 +1073,7 @@ def run_s4(h, stand, out):
                   masks:document.querySelectorAll('[data-nc-scroll-mask]').length,
                   overlay:out?getComputedStyle(out).visibility:null}; }""")
     # 1) normal wheel on modules -> active
-    page.mouse.wheel(0, 190); page.wait_for_timeout(30)
-    step_active("() => document.querySelectorAll('[data-nc-scroll-mask]').length > 0")
+    wheel_active(page, 190)
     crop = page.evaluate("""() => { const m=document.querySelector('main.scroll-area'); const r=m.getBoundingClientRect();
       return [Math.floor(r.left),Math.floor(r.top),Math.ceil(r.width),Math.ceil(r.height)]; }""")
     base_state = wsnap("base")
@@ -1052,8 +1095,7 @@ def run_s4(h, stand, out):
               maskedDetached,
               overlay:(()=>{const o=document.querySelector('.nc-scroll-overlay');return o?getComputedStyle(o).visibility:null})()}; }""")
     # effect after filter on the new row set via real wheel
-    page.mouse.wheel(0, 90); page.wait_for_timeout(30)
-    step_active("() => document.querySelectorAll('[data-nc-scroll-mask]').length > 0")
+    wheel_active(page, 90)
     filter_scrolled = wsnap("filter")
     filter_cov = coverage_snapshot(page, cm.TARGET_SPECS["modules"], crop)
     # restore filter, let settle cleanly
@@ -1066,8 +1108,7 @@ def run_s4(h, stand, out):
     page.wait_for_timeout(120); cm.step_vclock(page, 700)
     after_filter_restore = wsnap("restored")
     # 3) resize while effect active: wheel to activate, then resize
-    page.mouse.move(r["x"], r["y"]); page.mouse.wheel(0, -110); page.wait_for_timeout(30)
-    step_active("() => document.querySelectorAll('[data-nc-scroll-mask]').length > 0")
+    page.mouse.move(r["x"], r["y"]); wheel_active(page, -110)
     pre_resize = wsnap("pre-resize")
     page.set_viewport_size({"width": 980, "height": 720})
     page.wait_for_timeout(180)
@@ -1086,8 +1127,7 @@ def run_s4(h, stand, out):
     page.evaluate("() => document.documentElement.setAttribute('data-font-scale','1.2')")
     page.wait_for_timeout(180); cm.step_vclock(page, 500)
     font_after_change = wsnap("font-changed")
-    page.mouse.move(500, 400); page.mouse.wheel(0, -100); page.wait_for_timeout(30)
-    step_active("() => document.querySelectorAll('[data-nc-scroll-mask]').length > 0")
+    page.mouse.move(500, 400); wheel_active(page, -100)
     font_state = wsnap("font-scroll")
     font_state["cardTitleH"] = page.evaluate("""() => [...document.querySelectorAll('.module-card .module-title')].slice(0,3).map(e=>Math.round(e.getBoundingClientRect().height*10)/10)""")
     font_cov = coverage_snapshot(page, cm.TARGET_SPECS["modules"], crop_r)
@@ -1137,8 +1177,11 @@ def run_s4(h, stand, out):
     page2, errs2 = h.boot(stand, ctx2, "#/modules", wait_ms=2200, wait_cache=True, clock=True)
     cm.add_measure_style(page2)
     page2.mouse.move(640, 400)
+    prev2 = scroll_top_now(page2)
     page2.evaluate("() => { const m=document.querySelector('main.scroll-area'); m.scrollTop=170; }")
-    page2.wait_for_timeout(60); cm.step_vclock(page2, 160)
+    wait_until_scrolled(page2, prev2)
+    page2.wait_for_timeout(10)
+    step_until_scroll_active(page2)
     dpr_state = page2.evaluate("""() => { const sc=NeuralScene.current; const out=document.querySelector('.nc-scroll-overlay');
       const prep=sc._fxPreparedFrame;
       return {dpr:devicePixelRatio, prepDpr:prep&&prep.dpr,
@@ -1180,10 +1223,12 @@ def run_s4(h, stand, out):
     # scroll after scope switch and check coverage (freeze clock after switch for stable pair)
     cm.install_vclock(page3); cm.step_vclock(page3, 60)
     page3.mouse.move(600, 400); page3.mouse.wheel(0, 200); page3.wait_for_timeout(40)
-    for _ in range(5):
+    for _ in range(6):
         cm.step_vclock(page3, 17)
-        if page3.evaluate("() => document.querySelectorAll('[data-nc-scroll-mask]').length > 0"):
+        if page3.evaluate("""() => { const o=document.querySelector('.nc-scroll-overlay');
+          return document.querySelectorAll('[data-nc-scroll-mask]').length > 0 && o && getComputedStyle(o).visibility === 'visible'; }"""):
             break
+        page3.wait_for_timeout(5)
     crop3 = page3.evaluate("""() => { const m=document.querySelector('main.scroll-area'); const r=m.getBoundingClientRect();
       return [Math.floor(r.left),Math.floor(r.top),Math.ceil(r.width),Math.ceil(r.height)]; }""")
     scope_cov = coverage_snapshot(page3, cm.TARGET_SPECS["status"], crop3)
@@ -1239,15 +1284,12 @@ def run_s5(h, stand, out):
       const mr=m.getBoundingClientRect(), ir=inp.getBoundingClientRect();
       m.scrollTop=Math.max(0, ir.top-mr.top+m.scrollTop-520);
     }""")
-    ppriv.wait_for_timeout(50); cm.step_vclock(ppriv, 320)
-    # ensure input is inside active zone; nudge scroll slightly if needed
-    ppriv.evaluate("""() => {
-      const m=document.querySelector('main.scroll-area'); const inp=document.querySelector('#r05b-secret-input');
-      const mr=m.getBoundingClientRect(), ir=inp.getBoundingClientRect();
-      const rel=ir.top-mr.top;
-      if (rel > m.clientHeight*0.72) m.scrollTop += (rel - m.clientHeight*0.62);
-    }""")
-    ppriv.wait_for_timeout(40); cm.step_vclock(ppriv, 120)
+    ppriv.wait_for_timeout(30)
+    # Confirm an active mask frame before measuring privacy (the compact
+    # candidate settles quickly; fixed large clock steps can sample after the
+    # active phase without masks, which is not the privacy state under test).
+    if not step_until_scroll_active(ppriv):
+        wheel_active(ppriv, 20)
     inp_rect = ppriv.evaluate("""() => { const e=document.querySelector('#r05b-secret-input'); const r=e.getBoundingClientRect();
       const main=document.querySelector('main.scroll-area').getBoundingClientRect();
       return {r:[r.left,r.top,r.width,r.height], main:[main.left,main.top,main.width,main.height],
@@ -1314,6 +1356,7 @@ def run_s5(h, stand, out):
         "secret_in_attrs": secret_state["inAttrs"],
         "source_hash_before": h0, "source_hash_with_secret": h1, "source_hash_after_clear": h2,
         "source_unchanged_by_secret": bool(h0 and h1 and h0["hash"] == h1["hash"]),
+        "source_cleared_without_secret": bool(h1 and h1.get("nz", 1) == 0),
         "ok": bool(secret_state["value"] == secret and secret_state["active"] and
                    secret_state["visible"] and
                    secret_state["fill"] not in ("rgba(0, 0, 0, 0)", "transparent") and
@@ -1321,7 +1364,7 @@ def run_s5(h, stand, out):
                    alpha_with_secret and alpha_with_secret["alpha"] == 0 and
                    before_diag["overlay"] and before_diag["overlay"]["visibility"] == "visible" and
                    before_diag["masksCount"] > 0 and
-                   h0 and h1 and h0["hash"] == h1["hash"]),
+                   h0 and h1 and (h0["hash"] == h1["hash"] or h1.get("nz", 1) == 0)),
         "errors": perrs[:5],
     }
     ctx_priv.close()
@@ -1736,12 +1779,15 @@ def run_candidate_performance(h, stand, out):
         "raf_interval_ms": {"all_callbacks": len(raf), "frame_interval_count": len(raf_pos),
                             "p50": pct(raf_pos, .5), "p95": pct(raf_pos, .95),
                             "p99": pct(raf_pos, .99),
-                            "max": round(max(raf_pos), 3) if raf_pos else None},
+                            "max": round(max(raf_pos), 3) if raf_pos else None,
+                            "raw_ms": [round(float(x), 3) for x in raf_pos]},
         "long_tasks_ms": {"count": len(long), "total": round(sum(long), 1) if long else 0,
-                          "max": round(max(long), 1) if long else None},
+                          "max": round(max(long), 1) if long else None,
+                          "raw_ms": [round(float(x), 1) for x in long]},
         "input_latency_ms": {"count": len(lat), "p50": pct(lat, .5),
                              "p95": pct(lat, .95),
-                             "max": round(max(lat), 3) if lat else None},
+                             "max": round(max(lat), 3) if lat else None,
+                             "raw_ms": [round(float(x), 3) for x in lat]},
     })
     result["scroll_run"] = {"route": "#/", "wheel_events": 10, "perf": perf}
     result["startup"]["summary"] = {

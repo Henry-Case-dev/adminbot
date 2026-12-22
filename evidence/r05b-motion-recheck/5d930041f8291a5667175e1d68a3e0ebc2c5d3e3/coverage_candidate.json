@@ -1,0 +1,5396 @@
+{
+ "candidate_head": "5d930041f8291a5667175e1d68a3e0ebc2c5d3e3",
+ "at": "2026-12-22T09:44:36.723092+00:00",
+ "scroll_status": {
+  "scenario": "candidate_scroll_status",
+  "route": "#/",
+  "candidate_head": "5d930041f8291a5667175e1d68a3e0ebc2c5d3e3",
+  "at": "2026-12-22T09:42:52.029464+00:00",
+  "viewport": {
+   "width": 1366,
+   "height": 768
+  },
+  "dpr": 1,
+  "frames": 32,
+  "duration_s": 28.2,
+  "roi_gate_all_ok": true,
+  "roi_report": {
+   "summary:0": {
+    "hit": 27,
+    "eligible": 28,
+    "peak": 0.3592,
+    "run": 14,
+    "ok": true,
+    "text": "Состояние Обновить Данные на 12:42 · Обновить ВЕРСИЯ 2.58.374 за",
+    "role": "summary",
+    "sel": ".nc-home-summary",
+    "tag": "DIV"
+   },
+   "quicklink:0": {
+    "hit": 19,
+    "eligible": 20,
+    "peak": 0.1232,
+    "run": 16,
+    "ok": true,
+    "text": " Аналитика Расходы и лимиты по чатам",
+    "role": "action",
+    "sel": ".nc-quick-links .hub-card",
+    "tag": "DIV"
+   },
+   "quicklink:1": {
+    "hit": 19,
+    "eligible": 20,
+    "peak": 0.1636,
+    "run": 16,
+    "ok": true,
+    "text": " Магазин Товары за Telegram Stars, тарифы, статус покупок и воз",
+    "role": "action",
+    "sel": ".nc-quick-links .hub-card",
+    "tag": "DIV"
+   },
+   "models.row:0": {
+    "hit": 17,
+    "eligible": 20,
+    "peak": 0.0506,
+    "run": 6,
+    "ok": true,
+    "text": "Основной диалог openai gpt-4.1 Копировать OK —",
+    "role": "row",
+    "sel": ".nc-llm-row:not(.nc-llm-row--head)",
+    "tag": "DIV"
+   },
+   "models.row:1": {
+    "hit": 14,
+    "eligible": 20,
+    "peak": 0.0936,
+    "run": 7,
+    "ok": true,
+    "text": "Writer anthropic claude-sonnet-4 Копировать OK —",
+    "role": "row",
+    "sel": ".nc-llm-row:not(.nc-llm-row--head)",
+    "tag": "DIV"
+   },
+   "models.row:2": {
+    "hit": 14,
+    "eligible": 18,
+    "peak": 0.1035,
+    "run": 7,
+    "ok": true,
+    "text": "Эмбеддинги openai text-embedding-3-large Копировать OK —",
+    "role": "row",
+    "sel": ".nc-llm-row:not(.nc-llm-row--head)",
+    "tag": "DIV"
+   },
+   "cell.role:0": {
+    "hit": 15,
+    "eligible": 16,
+    "peak": 0.1526,
+    "run": 6,
+    "ok": true,
+    "text": "Основной диалог",
+    "role": "cell",
+    "sel": ".nc-llm-row:not(.nc-llm-row--head) .nc-llm-row__role",
+    "tag": "SPAN"
+   },
+   "cell.role:1": {
+    "hit": 14,
+    "eligible": 14,
+    "peak": 0.0598,
+    "run": 7,
+    "ok": true,
+    "text": "Writer",
+    "role": "cell",
+    "sel": ".nc-llm-row:not(.nc-llm-row--head) .nc-llm-row__role",
+    "tag": "SPAN"
+   },
+   "cell.role:2": {
+    "hit": 14,
+    "eligible": 14,
+    "peak": 0.1011,
+    "run": 7,
+    "ok": true,
+    "text": "Эмбеддинги",
+    "role": "cell",
+    "sel": ".nc-llm-row:not(.nc-llm-row--head) .nc-llm-row__role",
+    "tag": "SPAN"
+   },
+   "cell.provider:0": {
+    "hit": 15,
+    "eligible": 16,
+    "peak": 0.0466,
+    "run": 6,
+    "ok": true,
+    "text": "openai",
+    "role": "cell",
+    "sel": ".nc-llm-row:not(.nc-llm-row--head) .nc-llm-row__provider",
+    "tag": "SPAN"
+   },
+   "cell.provider:1": {
+    "hit": 14,
+    "eligible": 14,
+    "peak": 0.0626,
+    "run": 7,
+    "ok": true,
+    "text": "anthropic",
+    "role": "cell",
+    "sel": ".nc-llm-row:not(.nc-llm-row--head) .nc-llm-row__provider",
+    "tag": "SPAN"
+   },
+   "cell.provider:2": {
+    "hit": 12,
+    "eligible": 14,
+    "peak": 0.0394,
+    "run": 6,
+    "ok": true,
+    "text": "openai",
+    "role": "cell",
+    "sel": ".nc-llm-row:not(.nc-llm-row--head) .nc-llm-row__provider",
+    "tag": "SPAN"
+   },
+   "cell.model:0": {
+    "hit": 17,
+    "eligible": 18,
+    "peak": 0.0892,
+    "run": 6,
+    "ok": true,
+    "text": "gpt-4.1 Копировать",
+    "role": "cell",
+    "sel": ".nc-llm-row:not(.nc-llm-row--head) .nc-llm-row__model",
+    "tag": "SPAN"
+   },
+   "cell.model:1": {
+    "hit": 14,
+    "eligible": 14,
+    "peak": 0.1324,
+    "run": 7,
+    "ok": true,
+    "text": "claude-sonnet-4 Копировать",
+    "role": "cell",
+    "sel": ".nc-llm-row:not(.nc-llm-row--head) .nc-llm-row__model",
+    "tag": "SPAN"
+   },
+   "cell.model:2": {
+    "hit": 16,
+    "eligible": 16,
+    "peak": 0.1409,
+    "run": 8,
+    "ok": true,
+    "text": "text-embedding-3-large Копировать",
+    "role": "cell",
+    "sel": ".nc-llm-row:not(.nc-llm-row--head) .nc-llm-row__model",
+    "tag": "SPAN"
+   },
+   "cell.state:0": {
+    "hit": 17,
+    "eligible": 20,
+    "peak": 0.0779,
+    "run": 6,
+    "ok": true,
+    "text": "OK —",
+    "role": "cell",
+    "sel": ".nc-llm-row:not(.nc-llm-row--head) .nc-llm-row__state-cell",
+    "tag": "SPAN"
+   },
+   "cell.state:1": {
+    "hit": 16,
+    "eligible": 16,
+    "peak": 0.0771,
+    "run": 8,
+    "ok": true,
+    "text": "OK —",
+    "role": "cell",
+    "sel": ".nc-llm-row:not(.nc-llm-row--head) .nc-llm-row__state-cell",
+    "tag": "SPAN"
+   },
+   "cell.state:2": {
+    "hit": 16,
+    "eligible": 18,
+    "peak": 0.0983,
+    "run": 8,
+    "ok": true,
+    "text": "OK —",
+    "role": "cell",
+    "sel": ".nc-llm-row:not(.nc-llm-row--head) .nc-llm-row__state-cell",
+    "tag": "SPAN"
+   },
+   "action.copy:0": {
+    "hit": 17,
+    "eligible": 18,
+    "peak": 0.2949,
+    "run": 6,
+    "ok": true,
+    "text": "Копировать",
+    "role": "action",
+    "sel": ".nc-llm-row .nc-copy-btn",
+    "tag": "BUTTON"
+   },
+   "action.copy:1": {
+    "hit": 14,
+    "eligible": 14,
+    "peak": 0.2982,
+    "run": 7,
+    "ok": true,
+    "text": "Копировать",
+    "role": "action",
+    "sel": ".nc-llm-row .nc-copy-btn",
+    "tag": "BUTTON"
+   },
+   "action.copy:2": {
+    "hit": 16,
+    "eligible": 16,
+    "peak": 0.2862,
+    "run": 8,
+    "ok": true,
+    "text": "Копировать",
+    "role": "action",
+    "sel": ".nc-llm-row .nc-copy-btn",
+    "tag": "BUTTON"
+   }
+  },
+  "coverage_all": {
+   "summary:0": {
+    "ok": true,
+    "hit": 27,
+    "eligible": 28,
+    "peak": 0.3592,
+    "run": 14,
+    "role": "summary",
+    "text": "Состояние Обновить Данные на 12:42 · Обновить ВЕРСИЯ 2.58.374 за",
+    "sel": ".nc-home-summary"
+   },
+   "quicklink:0": {
+    "ok": true,
+    "hit": 19,
+    "eligible": 20,
+    "peak": 0.1232,
+    "run": 16,
+    "role": "action",
+    "text": " Аналитика Расходы и лимиты по чатам",
+    "sel": ".nc-quick-links .hub-card"
+   },
+   "quicklink:1": {
+    "ok": true,
+    "hit": 19,
+    "eligible": 20,
+    "peak": 0.1636,
+    "run": 16,
+    "role": "action",
+    "text": " Магазин Товары за Telegram Stars, тарифы, статус покупок и воз",
+    "sel": ".nc-quick-links .hub-card"
+   },
+   "models.row:0": {
+    "ok": true,
+    "hit": 17,
+    "eligible": 20,
+    "peak": 0.0506,
+    "run": 6,
+    "role": "row",
+    "text": "Основной диалог openai gpt-4.1 Копировать OK —",
+    "sel": ".nc-llm-row:not(.nc-llm-row--head)"
+   },
+   "models.row:1": {
+    "ok": true,
+    "hit": 14,
+    "eligible": 20,
+    "peak": 0.0936,
+    "run": 7,
+    "role": "row",
+    "text": "Writer anthropic claude-sonnet-4 Копировать OK —",
+    "sel": ".nc-llm-row:not(.nc-llm-row--head)"
+   },
+   "models.row:2": {
+    "ok": true,
+    "hit": 14,
+    "eligible": 18,
+    "peak": 0.1035,
+    "run": 7,
+    "role": "row",
+    "text": "Эмбеддинги openai text-embedding-3-large Копировать OK —",
+    "sel": ".nc-llm-row:not(.nc-llm-row--head)"
+   },
+   "cell.role:0": {
+    "ok": true,
+    "hit": 15,
+    "eligible": 16,
+    "peak": 0.1526,
+    "run": 6,
+    "role": "cell",
+    "text": "Основной диалог",
+    "sel": ".nc-llm-row:not(.nc-llm-row--head) .nc-llm-row__role"
+   },
+   "cell.role:1": {
+    "ok": true,
+    "hit": 14,
+    "eligible": 14,
+    "peak": 0.0598,
+    "run": 7,
+    "role": "cell",
+    "text": "Writer",
+    "sel": ".nc-llm-row:not(.nc-llm-row--head) .nc-llm-row__role"
+   },
+   "cell.role:2": {
+    "ok": true,
+    "hit": 14,
+    "eligible": 14,
+    "peak": 0.1011,
+    "run": 7,
+    "role": "cell",
+    "text": "Эмбеддинги",
+    "sel": ".nc-llm-row:not(.nc-llm-row--head) .nc-llm-row__role"
+   },
+   "cell.provider:0": {
+    "ok": true,
+    "hit": 15,
+    "eligible": 16,
+    "peak": 0.0466,
+    "run": 6,
+    "role": "cell",
+    "text": "openai",
+    "sel": ".nc-llm-row:not(.nc-llm-row--head) .nc-llm-row__provider"
+   },
+   "cell.provider:1": {
+    "ok": true,
+    "hit": 14,
+    "eligible": 14,
+    "peak": 0.0626,
+    "run": 7,
+    "role": "cell",
+    "text": "anthropic",
+    "sel": ".nc-llm-row:not(.nc-llm-row--head) .nc-llm-row__provider"
+   },
+   "cell.provider:2": {
+    "ok": true,
+    "hit": 12,
+    "eligible": 14,
+    "peak": 0.0394,
+    "run": 6,
+    "role": "cell",
+    "text": "openai",
+    "sel": ".nc-llm-row:not(.nc-llm-row--head) .nc-llm-row__provider"
+   },
+   "cell.model:0": {
+    "ok": true,
+    "hit": 17,
+    "eligible": 18,
+    "peak": 0.0892,
+    "run": 6,
+    "role": "cell",
+    "text": "gpt-4.1 Копировать",
+    "sel": ".nc-llm-row:not(.nc-llm-row--head) .nc-llm-row__model"
+   },
+   "cell.model:1": {
+    "ok": true,
+    "hit": 14,
+    "eligible": 14,
+    "peak": 0.1324,
+    "run": 7,
+    "role": "cell",
+    "text": "claude-sonnet-4 Копировать",
+    "sel": ".nc-llm-row:not(.nc-llm-row--head) .nc-llm-row__model"
+   },
+   "cell.model:2": {
+    "ok": true,
+    "hit": 16,
+    "eligible": 16,
+    "peak": 0.1409,
+    "run": 8,
+    "role": "cell",
+    "text": "text-embedding-3-large Копировать",
+    "sel": ".nc-llm-row:not(.nc-llm-row--head) .nc-llm-row__model"
+   },
+   "cell.state:0": {
+    "ok": true,
+    "hit": 17,
+    "eligible": 20,
+    "peak": 0.0779,
+    "run": 6,
+    "role": "cell",
+    "text": "OK —",
+    "sel": ".nc-llm-row:not(.nc-llm-row--head) .nc-llm-row__state-cell"
+   },
+   "cell.state:1": {
+    "ok": true,
+    "hit": 16,
+    "eligible": 16,
+    "peak": 0.0771,
+    "run": 8,
+    "role": "cell",
+    "text": "OK —",
+    "sel": ".nc-llm-row:not(.nc-llm-row--head) .nc-llm-row__state-cell"
+   },
+   "cell.state:2": {
+    "ok": true,
+    "hit": 16,
+    "eligible": 18,
+    "peak": 0.0983,
+    "run": 8,
+    "role": "cell",
+    "text": "OK —",
+    "sel": ".nc-llm-row:not(.nc-llm-row--head) .nc-llm-row__state-cell"
+   },
+   "action.copy:0": {
+    "ok": true,
+    "hit": 17,
+    "eligible": 18,
+    "peak": 0.2949,
+    "run": 6,
+    "role": "action",
+    "text": "Копировать",
+    "sel": ".nc-llm-row .nc-copy-btn"
+   },
+   "action.copy:1": {
+    "ok": true,
+    "hit": 14,
+    "eligible": 14,
+    "peak": 0.2982,
+    "run": 7,
+    "role": "action",
+    "text": "Копировать",
+    "sel": ".nc-llm-row .nc-copy-btn"
+   },
+   "action.copy:2": {
+    "ok": true,
+    "hit": 16,
+    "eligible": 16,
+    "peak": 0.2862,
+    "run": 8,
+    "role": "action",
+    "text": "Копировать",
+    "sel": ".nc-llm-row .nc-copy-btn"
+   }
+  },
+  "protected_controls": {},
+  "insufficient": [],
+  "diagnostics": {
+   "frames": [
+    {
+     "scrollTop": 0,
+     "masks": 0,
+     "overlay": "hidden",
+     "prepared_top": 0,
+     "confirmed_top": null,
+     "layoutRevision": 9,
+     "epoch": 6,
+     "blockCount": 597,
+     "cacheSize": 4,
+     "source": {
+      "w": 1142,
+      "h": 820
+     },
+     "sourceAlpha": {
+      "sampleNonZero": 0.094,
+      "sampleOpaque": 0.0009
+     },
+     "fxMetrics": {
+      "hits": 352,
+      "misses": 0,
+      "exact": 10,
+      "fast": 342
+     }
+    },
+    {
+     "scrollTop": 32,
+     "masks": 42,
+     "overlay": "visible",
+     "prepared_top": 32,
+     "confirmed_top": 32,
+     "layoutRevision": 9,
+     "epoch": 6,
+     "blockCount": 597,
+     "cacheSize": 4,
+     "source": {
+      "w": 1142,
+      "h": 820
+     },
+     "sourceAlpha": {
+      "sampleNonZero": 0.0905,
+      "sampleOpaque": 0.0004
+     },
+     "fxMetrics": {
+      "hits": 401,
+      "misses": 0,
+      "exact": 14,
+      "fast": 387
+     }
+    },
+    {
+     "scrollTop": 64,
+     "masks": 41,
+     "overlay": "visible",
+     "prepared_top": 64,
+     "confirmed_top": 64,
+     "layoutRevision": 9,
+     "epoch": 6,
+     "blockCount": 597,
+     "cacheSize": 4,
+     "source": {
+      "w": 1142,
+      "h": 820
+     },
+     "sourceAlpha": {
+      "sampleNonZero": 0.0621,
+      "sampleOpaque": 0.0004
+     },
+     "fxMetrics": {
+      "hits": 449,
+      "misses": 0,
+      "exact": 17,
+      "fast": 432
+     }
+    },
+    {
+     "scrollTop": 96,
+     "masks": 45,
+     "overlay": "visible",
+     "prepared_top": 96,
+     "confirmed_top": 96,
+     "layoutRevision": 9,
+     "epoch": 6,
+     "blockCount": 597,
+     "cacheSize": 4,
+     "source": {
+      "w": 1142,
+      "h": 820
+     },
+     "sourceAlpha": {
+      "sampleNonZero": 0.0774,
+      "sampleOpaque": 0.0006
+     },
+     "fxMetrics": {
+      "hits": 504,
+      "misses": 0,
+      "exact": 19,
+      "fast": 485
+     }
+    },
+    {
+     "scrollTop": 128,
+     "masks": 40,
+     "overlay": "visible",
+     "prepared_top": 128,
+     "confirmed_top": 128,
+     "layoutRevision": 9,
+     "epoch": 6,
+     "blockCount": 597,
+     "cacheSize": 4,
+     "source": {
+      "w": 1142,
+      "h": 820
+     },
+     "sourceAlpha": {
+      "sampleNonZero": 0.0731,
+      "sampleOpaque": 0.0008
+     },
+     "fxMetrics": {
+      "hits": 554,
+      "misses": 0,
+      "exact": 20,
+      "fast": 534
+     }
+    },
+    {
+     "scrollTop": 160,
+     "masks": 41,
+     "overlay": "visible",
+     "prepared_top": 160,
+     "confirmed_top": 160,
+     "layoutRevision": 9,
+     "epoch": 6,
+     "blockCount": 597,
+     "cacheSize": 4,
+     "source": {
+      "w": 1142,
+      "h": 820
+     },
+     "sourceAlpha": {
+      "sampleNonZero": 0.055,
+      "sampleOpaque": 0.004
+     },
+     "fxMetrics": {
+      "hits": 605,
+      "misses": 0,
+      "exact": 21,
+      "fast": 584
+     }
+    },
+    {
+     "scrollTop": 192,
+     "masks": 39,
+     "overlay": "visible",
+     "prepared_top": 192,
+     "confirmed_top": 192,
+     "layoutRevision": 9,
+     "epoch": 6,
+     "blockCount": 597,
+     "cacheSize": 4,
+     "source": {
+      "w": 1142,
+      "h": 820
+     },
+     "sourceAlpha": {
+      "sampleNonZero": 0.0512,
+      "sampleOpaque": 0.002
+     },
+     "fxMetrics": {
+      "hits": 650,
+      "misses": 0,
+      "exact": 22,
+      "fast": 628
+     }
+    },
+    {
+     "scrollTop": 224,
+     "masks": 43,
+     "overlay": "visible",
+     "prepared_top": 224,
+     "confirmed_top": 224,
+     "layoutRevision": 9,
+     "epoch": 6,
+     "blockCount": 597,
+     "cacheSize": 4,
+     "source": {
+      "w": 1142,
+      "h": 820
+     },
+     "sourceAlpha": {
+      "sampleNonZero": 0.0832,
+      "sampleOpaque": 0.0214
+     },
+     "fxMetrics": {
+      "hits": 705,
+      "misses": 0,
+      "exact": 23,
+      "fast": 682
+     }
+    },
+    {
+     "scrollTop": 256,
+     "masks": 45,
+     "overlay": "visible",
+     "prepared_top": 256,
+     "confirmed_top": 256,
+     "layoutRevision": 9,
+     "epoch": 6,
+     "blockCount": 597,
+     "cacheSize": 4,
+     "source": {
+      "w": 1142,
+      "h": 820
+     },
+     "sourceAlpha": {
+      "sampleNonZero": 0.1006,
+      "sampleOpaque": 0.0215
+     },
+     "fxMetrics": {
+      "hits": 760,
+      "misses": 0,
+      "exact": 24,
+      "fast": 736
+     }
+    },
+    {
+     "scrollTop": 288,
+     "masks": 47,
+     "overlay": "visible",
+     "prepared_top": 288,
+     "confirmed_top": 288,
+     "layoutRevision": 9,
+     "epoch": 6,
+     "blockCount": 597,
+     "cacheSize": 4,
+     "source": {
+      "w": 1142,
+      "h": 820
+     },
+     "sourceAlpha": {
+      "sampleNonZero": 0.0905,
+      "sampleOpaque": 0.0217
+     },
+     "fxMetrics": {
+      "hits": 818,
+      "misses": 1,
+      "exact": 25,
+      "fast": 793
+     }
+    },
+    {
+     "scrollTop": 320,
+     "masks": 44,
+     "overlay": "visible",
+     "prepared_top": 320,
+     "confirmed_top": 320,
+     "layoutRevision": 9,
+     "epoch": 6,
+     "blockCount": 597,
+     "cacheSize": 4,
+     "source": {
+      "w": 1142,
+      "h": 820
+     },
+     "sourceAlpha": {
+      "sampleNonZero": 0.0867,
+      "sampleOpaque": 0.017
+     },
+     "fxMetrics": {
+      "hits": 875,
+      "misses": 2,
+      "exact": 26,
+      "fast": 849
+     }
+    },
+    {
+     "scrollTop": 352,
+     "masks": 46,
+     "overlay": "visible",
+     "prepared_top": 352,
+     "confirmed_top": 352,
+     "layoutRevision": 9,
+     "epoch": 6,
+     "blockCount": 597,
+     "cacheSize": 4,
+     "source": {
+      "w": 1142,
+      "h": 820
+     },
+     "sourceAlpha": {
+      "sampleNonZero": 0.0811,
+      "sampleOpaque": 0.0227
+     },
+     "fxMetrics": {
+      "hits": 931,
+      "misses": 3,
+      "exact": 28,
+      "fast": 903
+     }
+    },
+    {
+     "scrollTop": 384,
+     "masks": 46,
+     "overlay": "visible",
+     "prepared_top": 384,
+     "confirmed_top": 384,
+     "layoutRevision": 9,
+     "epoch": 6,
+     "blockCount": 597,
+     "cacheSize": 4,
+     "source": {
+      "w": 1142,
+      "h": 820
+     },
+     "sourceAlpha": {
+      "sampleNonZero": 0.0928,
+      "sampleOpaque": 0.0211
+     },
+     "fxMetrics": {
+      "hits": 987,
+      "misses": 4,
+      "exact": 30,
+      "fast": 957
+     }
+    },
+    {
+     "scrollTop": 416,
+     "masks": 54,
+     "overlay": "visible",
+     "prepared_top": 416,
+     "confirmed_top": 416,
+     "layoutRevision": 9,
+     "epoch": 6,
+     "blockCount": 597,
+     "cacheSize": 4,
+     "source": {
+      "w": 1142,
+      "h": 820
+     },
+     "sourceAlpha": {
+      "sampleNonZero": 0.1161,
+      "sampleOpaque": 0.021
+     },
+     "fxMetrics": {
+      "hits": 1054,
+      "misses": 5,
+      "exact": 32,
+      "fast": 1022
+     }
+    },
+    {
+     "scrollTop": 448,
+     "masks": 49,
+     "overlay": "visible",
+     "prepared_top": 448,
+     "confirmed_top": 448,
+     "layoutRevision": 9,
+     "epoch": 6,
+     "blockCount": 597,
+     "cacheSize": 4,
+     "source": {
+      "w": 1142,
+      "h": 820
+     },
+     "sourceAlpha": {
+      "sampleNonZero": 0.092,
+      "sampleOpaque": 0.0209
+     },
+     "fxMetrics": {
+      "hits": 1116,
+      "misses": 6,
+      "exact": 33,
+      "fast": 1083
+     }
+    },
+    {
+     "scrollTop": 480,
+     "masks": 47,
+     "overlay": "visible",
+     "prepared_top": 480,
+     "confirmed_top": 480,
+     "layoutRevision": 9,
+     "epoch": 6,
+     "blockCount": 597,
+     "cacheSize": 4,
+     "source": {
+      "w": 1142,
+      "h": 820
+     },
+     "sourceAlpha": {
+      "sampleNonZero": 0.0889,
+      "sampleOpaque": 0.0068
+     },
+     "fxMetrics": {
+      "hits": 1294,
+      "misses": 9,
+      "exact": 36,
+      "fast": 1258
+     }
+    },
+    {
+     "scrollTop": 480,
+     "masks": 47,
+     "overlay": "visible",
+     "prepared_top": 480,
+     "confirmed_top": 480,
+     "layoutRevision": 9,
+     "epoch": 6,
+     "blockCount": 597,
+     "cacheSize": 4,
+     "source": {
+      "w": 1142,
+      "h": 820
+     },
+     "sourceAlpha": {
+      "sampleNonZero": 0.0889,
+      "sampleOpaque": 0.0068
+     },
+     "fxMetrics": {
+      "hits": 1350,
+      "misses": 10,
+      "exact": 37,
+      "fast": 1313
+     }
+    },
+    {
+     "scrollTop": 448,
+     "masks": 48,
+     "overlay": "visible",
+     "prepared_top": 448,
+     "confirmed_top": 448,
+     "layoutRevision": 9,
+     "epoch": 6,
+     "blockCount": 597,
+     "cacheSize": 4,
+     "source": {
+      "w": 1142,
+      "h": 820
+     },
+     "sourceAlpha": {
+      "sampleNonZero": 0.0982,
+      "sampleOpaque": 0.0209
+     },
+     "fxMetrics": {
+      "hits": 1411,
+      "misses": 11,
+      "exact": 38,
+      "fast": 1373
+     }
+    },
+    {
+     "scrollTop": 416,
+     "masks": 51,
+     "overlay": "visible",
+     "prepared_top": 416,
+     "confirmed_top": 416,
+     "layoutRevision": 9,
+     "epoch": 6,
+     "blockCount": 597,
+     "cacheSize": 4,
+     "source": {
+      "w": 1142,
+      "h": 820
+     },
+     "sourceAlpha": {
+      "sampleNonZero": 0.115,
+      "sampleOpaque": 0.0208
+     },
+     "fxMetrics": {
+      "hits": 1475,
+      "misses": 12,
+      "exact": 40,
+      "fast": 1435
+     }
+    },
+    {
+     "scrollTop": 384,
+     "masks": 45,
+     "overlay": "visible",
+     "prepared_top": 384,
+     "confirmed_top": 384,
+     "layoutRevision": 9,
+     "epoch": 6,
+     "blockCount": 597,
+     "cacheSize": 4,
+     "source": {
+      "w": 1142,
+      "h": 820
+     },
+     "sourceAlpha": {
+      "sampleNonZero": 0.0974,
+      "sampleOpaque": 0.0211
+     },
+     "fxMetrics": {
+      "hits": 1530,
+      "misses": 13,
+      "exact": 42,
+      "fast": 1488
+     }
+    },
+    {
+     "scrollTop": 352,
+     "masks": 42,
+     "overlay": "visible",
+     "prepared_top": 352,
+     "confirmed_top": 352,
+     "layoutRevision": 9,
+     "epoch": 6,
+     "blockCount": 597,
+     "cacheSize": 4,
+     "source": {
+      "w": 1142,
+      "h": 820
+     },
+     "sourceAlpha": {
+      "sampleNonZero": 0.0849,
+      "sampleOpaque": 0.0217
+     },
+     "fxMetrics": {
+      "hits": 1582,
+      "misses": 14,
+      "exact": 44,
+      "fast": 1538
+     }
+    },
+    {
+     "scrollTop": 320,
+     "masks": 39,
+     "overlay": "visible",
+     "prepared_top": 320,
+     "confirmed_top": 320,
+     "layoutRevision": 9,
+     "epoch": 6,
+     "blockCount": 597,
+     "cacheSize": 4,
+     "source": {
+      "w": 1142,
+      "h": 820
+     },
+     "sourceAlpha": {
+      "sampleNonZero": 0.0889,
+      "sampleOpaque": 0.017
+     },
+     "fxMetrics": {
+      "hits": 1892,
+      "misses": 20,
+      "exact": 55,
+      "fast": 1837
+     }
+    },
+    {
+     "scrollTop": 288,
+     "masks": 42,
+     "overlay": "visible",
+     "prepared_top": 288,
+     "confirmed_top": 288,
+     "layoutRevision": 9,
+     "epoch": 6,
+     "blockCount": 597,
+     "cacheSize": 4,
+     "source": {
+      "w": 1142,
+      "h": 820
+     },
+     "sourceAlpha": {
+      "sampleNonZero": 0.0939,
+      "sampleOpaque": 0.0217
+     },
+     "fxMetrics": {
+      "hits": 1943,
+      "misses": 20,
+      "exact": 56,
+      "fast": 1887
+     }
+    },
+    {
+     "scrollTop": 256,
+     "masks": 45,
+     "overlay": "visible",
+     "prepared_top": 256,
+     "confirmed_top": 256,
+     "layoutRevision": 9,
+     "epoch": 6,
+     "blockCount": 597,
+     "cacheSize": 4,
+     "source": {
+      "w": 1142,
+      "h": 820
+     },
+     "sourceAlpha": {
+      "sampleNonZero": 0.1087,
+      "sampleOpaque": 0.0215
+     },
+     "fxMetrics": {
+      "hits": 1998,
+      "misses": 20,
+      "exact": 57,
+      "fast": 1941
+     }
+    },
+    {
+     "scrollTop": 224,
+     "masks": 43,
+     "overlay": "visible",
+     "prepared_top": 224,
+     "confirmed_top": 224,
+     "layoutRevision": 9,
+     "epoch": 6,
+     "blockCount": 597,
+     "cacheSize": 4,
+     "source": {
+      "w": 1142,
+      "h": 820
+     },
+     "sourceAlpha": {
+      "sampleNonZero": 0.0916,
+      "sampleOpaque": 0.0214
+     },
+     "fxMetrics": {
+      "hits": 2053,
+      "misses": 20,
+      "exact": 58,
+      "fast": 1995
+     }
+    },
+    {
+     "scrollTop": 192,
+     "masks": 39,
+     "overlay": "visible",
+     "prepared_top": 192,
+     "confirmed_top": 192,
+     "layoutRevision": 9,
+     "epoch": 6,
+     "blockCount": 597,
+     "cacheSize": 4,
+     "source": {
+      "w": 1142,
+      "h": 820
+     },
+     "sourceAlpha": {
+      "sampleNonZero": 0.0596,
+      "sampleOpaque": 0.002
+     },
+     "fxMetrics": {
+      "hits": 2098,
+      "misses": 20,
+      "exact": 59,
+      "fast": 2039
+     }
+    },
+    {
+     "scrollTop": 160,
+     "masks": 41,
+     "overlay": "visible",
+     "prepared_top": 160,
+     "confirmed_top": 160,
+     "layoutRevision": 9,
+     "epoch": 6,
+     "blockCount": 597,
+     "cacheSize": 4,
+     "source": {
+      "w": 1142,
+      "h": 820
+     },
+     "sourceAlpha": {
+      "sampleNonZero": 0.0633,
+      "sampleOpaque": 0.004
+     },
+     "fxMetrics": {
+      "hits": 2149,
+      "misses": 20,
+      "exact": 60,
+      "fast": 2089
+     }
+    },
+    {
+     "scrollTop": 128,
+     "masks": 40,
+     "overlay": "visible",
+     "prepared_top": 128,
+     "confirmed_top": 128,
+     "layoutRevision": 9,
+     "epoch": 6,
+     "blockCount": 597,
+     "cacheSize": 4,
+     "source": {
+      "w": 1142,
+      "h": 820
+     },
+     "sourceAlpha": {
+      "sampleNonZero": 0.0815,
+      "sampleOpaque": 0.0008
+     },
+     "fxMetrics": {
+      "hits": 2199,
+      "misses": 20,
+      "exact": 61,
+      "fast": 2138
+     }
+    },
+    {
+     "scrollTop": 96,
+     "masks": 45,
+     "overlay": "visible",
+     "prepared_top": 96,
+     "confirmed_top": 96,
+     "layoutRevision": 9,
+     "epoch": 6,
+     "blockCount": 597,
+     "cacheSize": 4,
+     "source": {
+      "w": 1142,
+      "h": 820
+     },
+     "sourceAlpha": {
+      "sampleNonZero": 0.0855,
+      "sampleOpaque": 0.0006
+     },
+     "fxMetrics": {
+      "hits": 2254,
+      "misses": 20,
+      "exact": 63,
+      "fast": 2191
+     }
+    },
+    {
+     "scrollTop": 64,
+     "masks": 41,
+     "overlay": "visible",
+     "prepared_top": 64,
+     "confirmed_top": 64,
+     "layoutRevision": 10,
+     "epoch": 6,
+     "blockCount": 596,
+     "cacheSize": 4,
+     "source": {
+      "w": 1142,
+      "h": 820
+     },
+     "sourceAlpha": {
+      "sampleNonZero": 0.0699,
+      "sampleOpaque": 0.0004
+     },
+     "fxMetrics": {
+      "hits": 2302,
+      "misses": 20,
+      "exact": 66,
+      "fast": 2236
+     }
+    },
+    {
+     "scrollTop": 32,
+     "masks": 42,
+     "overlay": "visible",
+     "prepared_top": 32,
+     "confirmed_top": 32,
+     "layoutRevision": 10,
+     "epoch": 6,
+     "blockCount": 596,
+     "cacheSize": 4,
+     "source": {
+      "w": 1142,
+      "h": 820
+     },
+     "sourceAlpha": {
+      "sampleNonZero": 0.0983,
+      "sampleOpaque": 0.0004
+     },
+     "fxMetrics": {
+      "hits": 2351,
+      "misses": 20,
+      "exact": 70,
+      "fast": 2281
+     }
+    },
+    {
+     "scrollTop": 0,
+     "masks": 40,
+     "overlay": "visible",
+     "prepared_top": 0,
+     "confirmed_top": 0,
+     "layoutRevision": 10,
+     "epoch": 6,
+     "blockCount": 596,
+     "cacheSize": 4,
+     "source": {
+      "w": 1142,
+      "h": 820
+     },
+     "sourceAlpha": {
+      "sampleNonZero": 0.0941,
+      "sampleOpaque": 0.0009
+     },
+     "fxMetrics": {
+      "hits": 2395,
+      "misses": 20,
+      "exact": 74,
+      "fast": 2321
+     }
+    }
+   ],
+   "stale_mask_frames": 0,
+   "errors": []
+  },
+  "note": "Independent explicit DOM targets before masks; A normal, B overlay hidden + all data-nc-scroll-mask* attrs removed (same DOM/position)."
+ },
+ "scroll_modules": {
+  "scenario": "candidate_scroll_modules",
+  "route": "#/modules",
+  "candidate_head": "5d930041f8291a5667175e1d68a3e0ebc2c5d3e3",
+  "at": "2026-12-22T09:43:45.924048+00:00",
+  "viewport": {
+   "width": 1366,
+   "height": 768
+  },
+  "dpr": 1,
+  "frames": 40,
+  "duration_s": 50.2,
+  "roi_gate_all_ok": true,
+  "roi_report": {
+   "toolbar.filter:0": {
+    "hit": 15,
+    "eligible": 16,
+    "peak": 0.3014,
+    "run": 8,
+    "ok": true,
+    "text": "Все",
+    "role": "action",
+    "sel": ".module-toolbar .module-filter-btn",
+    "tag": "BUTTON"
+   },
+   "toolbar.filter:1": {
+    "hit": 15,
+    "eligible": 16,
+    "peak": 0.2296,
+    "run": 8,
+    "ok": true,
+    "text": "Включены",
+    "role": "action",
+    "sel": ".module-toolbar .module-filter-btn",
+    "tag": "BUTTON"
+   },
+   "toolbar.filter:2": {
+    "hit": 15,
+    "eligible": 16,
+    "peak": 0.2462,
+    "run": 8,
+    "ok": true,
+    "text": "Выключены",
+    "role": "action",
+    "sel": ".module-toolbar .module-filter-btn",
+    "tag": "BUTTON"
+   },
+   "toolbar.filter:3": {
+    "hit": 15,
+    "eligible": 16,
+    "peak": 0.2506,
+    "run": 8,
+    "ok": true,
+    "text": "Требуют внимания",
+    "role": "action",
+    "sel": ".module-toolbar .module-filter-btn",
+    "tag": "BUTTON"
+   },
+   "group:communication": {
+    "hit": 39,
+    "eligible": 40,
+    "peak": 0.0368,
+    "run": 39,
+    "ok": true,
+    "text": "ОБЩЕНИЕ 5 Весь бот проверено 18.12 · 20:05  Саммаризация Кратки",
+    "role": "group",
+    "sel": ".module-group",
+    "tag": "SECTION"
+   },
+   "group:memory": {
+    "hit": 39,
+    "eligible": 40,
+    "peak": 0.059,
+    "run": 39,
+    "ok": true,
+    "text": "ПАМЯТЬ 2 Весь бот  Время Часовой пояс и расписание Без тумблера",
+    "role": "group",
+    "sel": ".module-group",
+    "tag": "SECTION"
+   },
+   "group.title:0": {
+    "hit": 25,
+    "eligible": 26,
+    "peak": 0.1044,
+    "run": 13,
+    "ok": true,
+    "text": "ОБЩЕНИЕ 5 Весь бот проверено 18.12 · 20:05",
+    "role": "heading",
+    "sel": ".module-group-title",
+    "tag": "H2"
+   },
+   "group.title:1": {
+    "hit": 29,
+    "eligible": 30,
+    "peak": 0.0515,
+    "run": 15,
+    "ok": true,
+    "text": "ПАМЯТЬ 2 Весь бот",
+    "role": "heading",
+    "sel": ".module-group-title",
+    "tag": "H2"
+   },
+   "card:mod_summary": {
+    "hit": 39,
+    "eligible": 40,
+    "peak": 0.0796,
+    "run": 39,
+    "ok": true,
+    "text": " Саммаризация Краткие сводки переписки чата Весь бот Состояние ",
+    "role": "card",
+    "sel": ".module-card",
+    "tag": "ARTICLE"
+   },
+   "card:mod_random": {
+    "hit": 39,
+    "eligible": 40,
+    "peak": 0.083,
+    "run": 39,
+    "ok": true,
+    "text": "Случайность Источник случайности для игр и инициативы Весь бот С",
+    "role": "card",
+    "sel": ".module-card",
+    "tag": "ARTICLE"
+   },
+   "card:mod_images": {
+    "hit": 39,
+    "eligible": 40,
+    "peak": 0.0862,
+    "run": 39,
+    "ok": true,
+    "text": " Генерация изображений Настройки генерации изображений Весь бот",
+    "role": "card",
+    "sel": ".module-card",
+    "tag": "ARTICLE"
+   },
+   "card:mod_vision": {
+    "hit": 17,
+    "eligible": 32,
+    "peak": 0.0546,
+    "run": 8,
+    "ok": true,
+    "text": " Распознавание изображений Распознавание картинок Весь бот Сост",
+    "role": "card",
+    "sel": ".module-card",
+    "tag": "ARTICLE"
+   },
+   "card:mod_reminders": {
+    "hit": 17,
+    "eligible": 32,
+    "peak": 0.0521,
+    "run": 8,
+    "ok": true,
+    "text": " Напоминания Планирование напоминаний и контроль сроков Без тум",
+    "role": "card",
+    "sel": ".module-card",
+    "tag": "ARTICLE"
+   },
+   "card:mod_time": {
+    "hit": 38,
+    "eligible": 38,
+    "peak": 0.096,
+    "run": 38,
+    "ok": true,
+    "text": " Время Часовой пояс и расписание Без тумблера Без тумблера Нет ",
+    "role": "card",
+    "sel": ".module-card",
+    "tag": "ARTICLE"
+   },
+   "card:mod_budgets": {
+    "hit": 38,
+    "eligible": 38,
+    "peak": 0.0954,
+    "run": 38,
+    "ok": true,
+    "text": " Бюджеты Суточные квоты и контекст чата Без тумблера Общий серв",
+    "role": "card",
+    "sel": ".module-card",
+    "tag": "ARTICLE"
+   },
+   "card:mod_summary|card.title:0": {
+    "hit": 34,
+    "eligible": 36,
+    "peak": 0.1133,
+    "run": 18,
+    "ok": true,
+    "text": "Саммаризация",
+    "role": "text",
+    "sel": ".module-card .module-title",
+    "tag": "DIV"
+   },
+   "card:mod_random|card.title:1": {
+    "hit": 34,
+    "eligible": 36,
+    "peak": 0.0866,
+    "run": 18,
+    "ok": true,
+    "text": "Случайность",
+    "role": "text",
+    "sel": ".module-card .module-title",
+    "tag": "DIV"
+   },
+   "card:mod_images|card.title:2": {
+    "hit": 35,
+    "eligible": 36,
+    "peak": 0.1842,
+    "run": 18,
+    "ok": true,
+    "text": "Генерация изображений",
+    "role": "text",
+    "sel": ".module-card .module-title",
+    "tag": "DIV"
+   },
+   "card:mod_vision|card.title:3": {
+    "hit": 6,
+    "eligible": 6,
+    "peak": 0.0804,
+    "run": 6,
+    "ok": true,
+    "text": "Распознавание изображений",
+    "role": "text",
+    "sel": ".module-card .module-title",
+    "tag": "DIV"
+   },
+   "card:mod_reminders|card.title:4": {
+    "hit": 6,
+    "eligible": 6,
+    "peak": 0.0211,
+    "run": 6,
+    "ok": true,
+    "text": "Напоминания",
+    "role": "text",
+    "sel": ".module-card .module-title",
+    "tag": "DIV"
+   },
+   "card:mod_time|card.title:5": {
+    "hit": 34,
+    "eligible": 34,
+    "peak": 0.0495,
+    "run": 17,
+    "ok": true,
+    "text": "Время",
+    "role": "text",
+    "sel": ".module-card .module-title",
+    "tag": "DIV"
+   },
+   "card:mod_budgets|card.title:6": {
+    "hit": 34,
+    "eligible": 34,
+    "peak": 0.0723,
+    "run": 17,
+    "ok": true,
+    "text": "Бюджеты",
+    "role": "text",
+    "sel": ".module-card .module-title",
+    "tag": "DIV"
+   },
+   "card:mod_summary|card.desc:0": {
+    "hit": 25,
+    "eligible": 34,
+    "peak": 0.1034,
+    "run": 13,
+    "ok": true,
+    "text": "Краткие сводки переписки чата",
+    "role": "text",
+    "sel": ".module-card .module-sub",
+    "tag": "DIV"
+   },
+   "card:mod_random|card.desc:1": {
+    "hit": 22,
+    "eligible": 34,
+    "peak": 0.1296,
+    "run": 11,
+    "ok": true,
+    "text": "Источник случайности для игр и инициативы",
+    "role": "text",
+    "sel": ".module-card .module-sub",
+    "tag": "DIV"
+   },
+   "card:mod_images|card.desc:2": {
+    "hit": 33,
+    "eligible": 34,
+    "peak": 0.1233,
+    "run": 17,
+    "ok": true,
+    "text": "Настройки генерации изображений",
+    "role": "text",
+    "sel": ".module-card .module-sub",
+    "tag": "DIV"
+   },
+   "card:mod_vision|card.desc:3": {
+    "hit": 7,
+    "eligible": 8,
+    "peak": 0.053,
+    "run": 3,
+    "ok": true,
+    "text": "Распознавание картинок",
+    "role": "text",
+    "sel": ".module-card .module-sub",
+    "tag": "DIV"
+   },
+   "card:mod_reminders|card.desc:4": {
+    "hit": 7,
+    "eligible": 8,
+    "peak": 0.0864,
+    "run": 3,
+    "ok": true,
+    "text": "Планирование напоминаний и контроль сроков",
+    "role": "text",
+    "sel": ".module-card .module-sub",
+    "tag": "DIV"
+   },
+   "card:mod_time|card.desc:5": {
+    "hit": 31,
+    "eligible": 32,
+    "peak": 0.0951,
+    "run": 31,
+    "ok": true,
+    "text": "Часовой пояс и расписание",
+    "role": "text",
+    "sel": ".module-card .module-sub",
+    "tag": "DIV"
+   },
+   "card:mod_budgets|card.desc:6": {
+    "hit": 31,
+    "eligible": 32,
+    "peak": 0.1053,
+    "run": 31,
+    "ok": true,
+    "text": "Суточные квоты и контекст чата",
+    "role": "text",
+    "sel": ".module-card .module-sub",
+    "tag": "DIV"
+   },
+   "card:mod_summary|card.state:0": {
+    "hit": 22,
+    "eligible": 22,
+    "peak": 0.1672,
+    "run": 22,
+    "ok": true,
+    "text": "Состояние неизвестно Нет данных о работе",
+    "role": "state",
+    "sel": ".module-card [data-module-state]",
+    "tag": "DIV"
+   },
+   "card:mod_random|card.state:1": {
+    "hit": 22,
+    "eligible": 22,
+    "peak": 0.1717,
+    "run": 22,
+    "ok": true,
+    "text": "Состояние неизвестно Нет данных о работе",
+    "role": "state",
+    "sel": ".module-card [data-module-state]",
+    "tag": "DIV"
+   },
+   "card:mod_images|card.state:2": {
+    "hit": 22,
+    "eligible": 22,
+    "peak": 0.1683,
+    "run": 22,
+    "ok": true,
+    "text": "Состояние неизвестно Нет данных о работе",
+    "role": "state",
+    "sel": ".module-card [data-module-state]",
+    "tag": "DIV"
+   },
+   "card:mod_vision|card.state:3": {
+    "hit": 15,
+    "eligible": 18,
+    "peak": 0.1682,
+    "run": 8,
+    "ok": true,
+    "text": "Состояние неизвестно Нет данных о работе",
+    "role": "state",
+    "sel": ".module-card [data-module-state]",
+    "tag": "DIV"
+   },
+   "card:mod_reminders|card.state:4": {
+    "hit": 15,
+    "eligible": 18,
+    "peak": 0.1524,
+    "run": 8,
+    "ok": true,
+    "text": "Общий сервис Не удалось проверить",
+    "role": "state",
+    "sel": ".module-card [data-module-state]",
+    "tag": "DIV"
+   },
+   "card:mod_time|card.state:5": {
+    "hit": 19,
+    "eligible": 20,
+    "peak": 0.0982,
+    "run": 19,
+    "ok": true,
+    "text": "Без тумблера Нет данных о работе",
+    "role": "state",
+    "sel": ".module-card [data-module-state]",
+    "tag": "DIV"
+   },
+   "card:mod_budgets|card.state:6": {
+    "hit": 19,
+    "eligible": 20,
+    "peak": 0.1022,
+    "run": 19,
+    "ok": true,
+    "text": "Общий сервис Нет данных о работе",
+    "role": "state",
+    "sel": ".module-card [data-module-state]",
+    "tag": "DIV"
+   },
+   "card:mod_summary|card.action:0": {
+    "hit": 16,
+    "eligible": 16,
+    "peak": 0.2945,
+    "run": 16,
+    "ok": true,
+    "text": "Открыть",
+    "role": "action",
+    "sel": ".module-card [data-module-open]",
+    "tag": "BUTTON"
+   },
+   "card:mod_random|card.action:1": {
+    "hit": 16,
+    "eligible": 16,
+    "peak": 0.298,
+    "run": 16,
+    "ok": true,
+    "text": "Открыть",
+    "role": "action",
+    "sel": ".module-card [data-module-open]",
+    "tag": "BUTTON"
+   },
+   "card:mod_images|card.action:2": {
+    "hit": 16,
+    "eligible": 16,
+    "peak": 0.3078,
+    "run": 16,
+    "ok": true,
+    "text": "Открыть",
+    "role": "action",
+    "sel": ".module-card [data-module-open]",
+    "tag": "BUTTON"
+   },
+   "card:mod_vision|card.action:3": {
+    "hit": 21,
+    "eligible": 22,
+    "peak": 0.3861,
+    "run": 11,
+    "ok": true,
+    "text": "Открыть",
+    "role": "action",
+    "sel": ".module-card [data-module-open]",
+    "tag": "BUTTON"
+   },
+   "card:mod_reminders|card.action:4": {
+    "hit": 21,
+    "eligible": 22,
+    "peak": 0.3919,
+    "run": 11,
+    "ok": true,
+    "text": "Открыть",
+    "role": "action",
+    "sel": ".module-card [data-module-open]",
+    "tag": "BUTTON"
+   },
+   "card:mod_time|card.action:5": {
+    "hit": 12,
+    "eligible": 12,
+    "peak": 0.3509,
+    "run": 12,
+    "ok": true,
+    "text": "Открыть",
+    "role": "action",
+    "sel": ".module-card [data-module-open]",
+    "tag": "BUTTON"
+   },
+   "card:mod_budgets|card.action:6": {
+    "hit": 12,
+    "eligible": 12,
+    "peak": 0.3106,
+    "run": 12,
+    "ok": true,
+    "text": "Открыть",
+    "role": "action",
+    "sel": ".module-card [data-module-open]",
+    "tag": "BUTTON"
+   },
+   "card:mod_summary|card.button:0": {
+    "hit": 16,
+    "eligible": 16,
+    "peak": 0.2945,
+    "run": 16,
+    "ok": true,
+    "text": "Открыть",
+    "role": "action",
+    "sel": ".module-card button",
+    "tag": "BUTTON"
+   },
+   "card:mod_random|card.button:1": {
+    "hit": 16,
+    "eligible": 16,
+    "peak": 0.298,
+    "run": 16,
+    "ok": true,
+    "text": "Открыть",
+    "role": "action",
+    "sel": ".module-card button",
+    "tag": "BUTTON"
+   },
+   "card:mod_images|card.button:2": {
+    "hit": 16,
+    "eligible": 16,
+    "peak": 0.3078,
+    "run": 16,
+    "ok": true,
+    "text": "Открыть",
+    "role": "action",
+    "sel": ".module-card button",
+    "tag": "BUTTON"
+   },
+   "card:mod_vision|card.button:3": {
+    "hit": 21,
+    "eligible": 22,
+    "peak": 0.3861,
+    "run": 11,
+    "ok": true,
+    "text": "Открыть",
+    "role": "action",
+    "sel": ".module-card button",
+    "tag": "BUTTON"
+   },
+   "card:mod_reminders|card.button:4": {
+    "hit": 21,
+    "eligible": 22,
+    "peak": 0.3919,
+    "run": 11,
+    "ok": true,
+    "text": "Открыть",
+    "role": "action",
+    "sel": ".module-card button",
+    "tag": "BUTTON"
+   },
+   "card:mod_time|card.button:5": {
+    "hit": 12,
+    "eligible": 12,
+    "peak": 0.3509,
+    "run": 12,
+    "ok": true,
+    "text": "Открыть",
+    "role": "action",
+    "sel": ".module-card button",
+    "tag": "BUTTON"
+   },
+   "card:mod_budgets|card.button:6": {
+    "hit": 12,
+    "eligible": 12,
+    "peak": 0.3106,
+    "run": 12,
+    "ok": true,
+    "text": "Открыть",
+    "role": "action",
+    "sel": ".module-card button",
+    "tag": "BUTTON"
+   }
+  },
+  "coverage_all": {
+   "toolbar.filter:0": {
+    "ok": true,
+    "hit": 15,
+    "eligible": 16,
+    "peak": 0.3014,
+    "run": 8,
+    "role": "action",
+    "text": "Все",
+    "sel": ".module-toolbar .module-filter-btn"
+   },
+   "toolbar.filter:1": {
+    "ok": true,
+    "hit": 15,
+    "eligible": 16,
+    "peak": 0.2296,
+    "run": 8,
+    "role": "action",
+    "text": "Включены",
+    "sel": ".module-toolbar .module-filter-btn"
+   },
+   "toolbar.filter:2": {
+    "ok": true,
+    "hit": 15,
+    "eligible": 16,
+    "peak": 0.2462,
+    "run": 8,
+    "role": "action",
+    "text": "Выключены",
+    "sel": ".module-toolbar .module-filter-btn"
+   },
+   "toolbar.filter:3": {
+    "ok": true,
+    "hit": 15,
+    "eligible": 16,
+    "peak": 0.2506,
+    "run": 8,
+    "role": "action",
+    "text": "Требуют внимания",
+    "sel": ".module-toolbar .module-filter-btn"
+   },
+   "group:communication": {
+    "ok": true,
+    "hit": 39,
+    "eligible": 40,
+    "peak": 0.0368,
+    "run": 39,
+    "role": "group",
+    "text": "ОБЩЕНИЕ 5 Весь бот проверено 18.12 · 20:05  Саммаризация Кратки",
+    "sel": ".module-group"
+   },
+   "group:memory": {
+    "ok": true,
+    "hit": 39,
+    "eligible": 40,
+    "peak": 0.059,
+    "run": 39,
+    "role": "group",
+    "text": "ПАМЯТЬ 2 Весь бот  Время Часовой пояс и расписание Без тумблера",
+    "sel": ".module-group"
+   },
+   "group.title:0": {
+    "ok": true,
+    "hit": 25,
+    "eligible": 26,
+    "peak": 0.1044,
+    "run": 13,
+    "role": "heading",
+    "text": "ОБЩЕНИЕ 5 Весь бот проверено 18.12 · 20:05",
+    "sel": ".module-group-title"
+   },
+   "group.title:1": {
+    "ok": true,
+    "hit": 29,
+    "eligible": 30,
+    "peak": 0.0515,
+    "run": 15,
+    "role": "heading",
+    "text": "ПАМЯТЬ 2 Весь бот",
+    "sel": ".module-group-title"
+   },
+   "card:mod_summary": {
+    "ok": true,
+    "hit": 39,
+    "eligible": 40,
+    "peak": 0.0796,
+    "run": 39,
+    "role": "card",
+    "text": " Саммаризация Краткие сводки переписки чата Весь бот Состояние ",
+    "sel": ".module-card"
+   },
+   "card:mod_random": {
+    "ok": true,
+    "hit": 39,
+    "eligible": 40,
+    "peak": 0.083,
+    "run": 39,
+    "role": "card",
+    "text": "Случайность Источник случайности для игр и инициативы Весь бот С",
+    "sel": ".module-card"
+   },
+   "card:mod_images": {
+    "ok": true,
+    "hit": 39,
+    "eligible": 40,
+    "peak": 0.0862,
+    "run": 39,
+    "role": "card",
+    "text": " Генерация изображений Настройки генерации изображений Весь бот",
+    "sel": ".module-card"
+   },
+   "card:mod_vision": {
+    "ok": true,
+    "hit": 17,
+    "eligible": 32,
+    "peak": 0.0546,
+    "run": 8,
+    "role": "card",
+    "text": " Распознавание изображений Распознавание картинок Весь бот Сост",
+    "sel": ".module-card"
+   },
+   "card:mod_reminders": {
+    "ok": true,
+    "hit": 17,
+    "eligible": 32,
+    "peak": 0.0521,
+    "run": 8,
+    "role": "card",
+    "text": " Напоминания Планирование напоминаний и контроль сроков Без тум",
+    "sel": ".module-card"
+   },
+   "card:mod_time": {
+    "ok": true,
+    "hit": 38,
+    "eligible": 38,
+    "peak": 0.096,
+    "run": 38,
+    "role": "card",
+    "text": " Время Часовой пояс и расписание Без тумблера Без тумблера Нет ",
+    "sel": ".module-card"
+   },
+   "card:mod_budgets": {
+    "ok": true,
+    "hit": 38,
+    "eligible": 38,
+    "peak": 0.0954,
+    "run": 38,
+    "role": "card",
+    "text": " Бюджеты Суточные квоты и контекст чата Без тумблера Общий серв",
+    "sel": ".module-card"
+   },
+   "card:mod_summary|card.title:0": {
+    "ok": true,
+    "hit": 34,
+    "eligible": 36,
+    "peak": 0.1133,
+    "run": 18,
+    "role": "text",
+    "text": "Саммаризация",
+    "sel": ".module-card .module-title"
+   },
+   "card:mod_random|card.title:1": {
+    "ok": true,
+    "hit": 34,
+    "eligible": 36,
+    "peak": 0.0866,
+    "run": 18,
+    "role": "text",
+    "text": "Случайность",
+    "sel": ".module-card .module-title"
+   },
+   "card:mod_images|card.title:2": {
+    "ok": true,
+    "hit": 35,
+    "eligible": 36,
+    "peak": 0.1842,
+    "run": 18,
+    "role": "text",
+    "text": "Генерация изображений",
+    "sel": ".module-card .module-title"
+   },
+   "card:mod_vision|card.title:3": {
+    "ok": true,
+    "hit": 6,
+    "eligible": 6,
+    "peak": 0.0804,
+    "run": 6,
+    "role": "text",
+    "text": "Распознавание изображений",
+    "sel": ".module-card .module-title"
+   },
+   "card:mod_reminders|card.title:4": {
+    "ok": true,
+    "hit": 6,
+    "eligible": 6,
+    "peak": 0.0211,
+    "run": 6,
+    "role": "text",
+    "text": "Напоминания",
+    "sel": ".module-card .module-title"
+   },
+   "card:mod_time|card.title:5": {
+    "ok": true,
+    "hit": 34,
+    "eligible": 34,
+    "peak": 0.0495,
+    "run": 17,
+    "role": "text",
+    "text": "Время",
+    "sel": ".module-card .module-title"
+   },
+   "card:mod_budgets|card.title:6": {
+    "ok": true,
+    "hit": 34,
+    "eligible": 34,
+    "peak": 0.0723,
+    "run": 17,
+    "role": "text",
+    "text": "Бюджеты",
+    "sel": ".module-card .module-title"
+   },
+   "card:mod_summary|card.desc:0": {
+    "ok": true,
+    "hit": 25,
+    "eligible": 34,
+    "peak": 0.1034,
+    "run": 13,
+    "role": "text",
+    "text": "Краткие сводки переписки чата",
+    "sel": ".module-card .module-sub"
+   },
+   "card:mod_random|card.desc:1": {
+    "ok": true,
+    "hit": 22,
+    "eligible": 34,
+    "peak": 0.1296,
+    "run": 11,
+    "role": "text",
+    "text": "Источник случайности для игр и инициативы",
+    "sel": ".module-card .module-sub"
+   },
+   "card:mod_images|card.desc:2": {
+    "ok": true,
+    "hit": 33,
+    "eligible": 34,
+    "peak": 0.1233,
+    "run": 17,
+    "role": "text",
+    "text": "Настройки генерации изображений",
+    "sel": ".module-card .module-sub"
+   },
+   "card:mod_vision|card.desc:3": {
+    "ok": true,
+    "hit": 7,
+    "eligible": 8,
+    "peak": 0.053,
+    "run": 3,
+    "role": "text",
+    "text": "Распознавание картинок",
+    "sel": ".module-card .module-sub"
+   },
+   "card:mod_reminders|card.desc:4": {
+    "ok": true,
+    "hit": 7,
+    "eligible": 8,
+    "peak": 0.0864,
+    "run": 3,
+    "role": "text",
+    "text": "Планирование напоминаний и контроль сроков",
+    "sel": ".module-card .module-sub"
+   },
+   "card:mod_time|card.desc:5": {
+    "ok": true,
+    "hit": 31,
+    "eligible": 32,
+    "peak": 0.0951,
+    "run": 31,
+    "role": "text",
+    "text": "Часовой пояс и расписание",
+    "sel": ".module-card .module-sub"
+   },
+   "card:mod_budgets|card.desc:6": {
+    "ok": true,
+    "hit": 31,
+    "eligible": 32,
+    "peak": 0.1053,
+    "run": 31,
+    "role": "text",
+    "text": "Суточные квоты и контекст чата",
+    "sel": ".module-card .module-sub"
+   },
+   "card:mod_summary|card.state:0": {
+    "ok": true,
+    "hit": 22,
+    "eligible": 22,
+    "peak": 0.1672,
+    "run": 22,
+    "role": "state",
+    "text": "Состояние неизвестно Нет данных о работе",
+    "sel": ".module-card [data-module-state]"
+   },
+   "card:mod_random|card.state:1": {
+    "ok": true,
+    "hit": 22,
+    "eligible": 22,
+    "peak": 0.1717,
+    "run": 22,
+    "role": "state",
+    "text": "Состояние неизвестно Нет данных о работе",
+    "sel": ".module-card [data-module-state]"
+   },
+   "card:mod_images|card.state:2": {
+    "ok": true,
+    "hit": 22,
+    "eligible": 22,
+    "peak": 0.1683,
+    "run": 22,
+    "role": "state",
+    "text": "Состояние неизвестно Нет данных о работе",
+    "sel": ".module-card [data-module-state]"
+   },
+   "card:mod_vision|card.state:3": {
+    "ok": true,
+    "hit": 15,
+    "eligible": 18,
+    "peak": 0.1682,
+    "run": 8,
+    "role": "state",
+    "text": "Состояние неизвестно Нет данных о работе",
+    "sel": ".module-card [data-module-state]"
+   },
+   "card:mod_reminders|card.state:4": {
+    "ok": true,
+    "hit": 15,
+    "eligible": 18,
+    "peak": 0.1524,
+    "run": 8,
+    "role": "state",
+    "text": "Общий сервис Не удалось проверить",
+    "sel": ".module-card [data-module-state]"
+   },
+   "card:mod_time|card.state:5": {
+    "ok": true,
+    "hit": 19,
+    "eligible": 20,
+    "peak": 0.0982,
+    "run": 19,
+    "role": "state",
+    "text": "Без тумблера Нет данных о работе",
+    "sel": ".module-card [data-module-state]"
+   },
+   "card:mod_budgets|card.state:6": {
+    "ok": true,
+    "hit": 19,
+    "eligible": 20,
+    "peak": 0.1022,
+    "run": 19,
+    "role": "state",
+    "text": "Общий сервис Нет данных о работе",
+    "sel": ".module-card [data-module-state]"
+   },
+   "card:mod_summary|card.action:0": {
+    "ok": true,
+    "hit": 16,
+    "eligible": 16,
+    "peak": 0.2945,
+    "run": 16,
+    "role": "action",
+    "text": "Открыть",
+    "sel": ".module-card [data-module-open]"
+   },
+   "card:mod_random|card.action:1": {
+    "ok": true,
+    "hit": 16,
+    "eligible": 16,
+    "peak": 0.298,
+    "run": 16,
+    "role": "action",
+    "text": "Открыть",
+    "sel": ".module-card [data-module-open]"
+   },
+   "card:mod_images|card.action:2": {
+    "ok": true,
+    "hit": 16,
+    "eligible": 16,
+    "peak": 0.3078,
+    "run": 16,
+    "role": "action",
+    "text": "Открыть",
+    "sel": ".module-card [data-module-open]"
+   },
+   "card:mod_vision|card.action:3": {
+    "ok": true,
+    "hit": 21,
+    "eligible": 22,
+    "peak": 0.3861,
+    "run": 11,
+    "role": "action",
+    "text": "Открыть",
+    "sel": ".module-card [data-module-open]"
+   },
+   "card:mod_reminders|card.action:4": {
+    "ok": true,
+    "hit": 21,
+    "eligible": 22,
+    "peak": 0.3919,
+    "run": 11,
+    "role": "action",
+    "text": "Открыть",
+    "sel": ".module-card [data-module-open]"
+   },
+   "card:mod_time|card.action:5": {
+    "ok": true,
+    "hit": 12,
+    "eligible": 12,
+    "peak": 0.3509,
+    "run": 12,
+    "role": "action",
+    "text": "Открыть",
+    "sel": ".module-card [data-module-open]"
+   },
+   "card:mod_budgets|card.action:6": {
+    "ok": true,
+    "hit": 12,
+    "eligible": 12,
+    "peak": 0.3106,
+    "run": 12,
+    "role": "action",
+    "text": "Открыть",
+    "sel": ".module-card [data-module-open]"
+   },
+   "card:mod_summary|card.button:0": {
+    "ok": true,
+    "hit": 16,
+    "eligible": 16,
+    "peak": 0.2945,
+    "run": 16,
+    "role": "action",
+    "text": "Открыть",
+    "sel": ".module-card button"
+   },
+   "card:mod_random|card.button:1": {
+    "ok": true,
+    "hit": 16,
+    "eligible": 16,
+    "peak": 0.298,
+    "run": 16,
+    "role": "action",
+    "text": "Открыть",
+    "sel": ".module-card button"
+   },
+   "card:mod_images|card.button:2": {
+    "ok": true,
+    "hit": 16,
+    "eligible": 16,
+    "peak": 0.3078,
+    "run": 16,
+    "role": "action",
+    "text": "Открыть",
+    "sel": ".module-card button"
+   },
+   "card:mod_vision|card.button:3": {
+    "ok": true,
+    "hit": 21,
+    "eligible": 22,
+    "peak": 0.3861,
+    "run": 11,
+    "role": "action",
+    "text": "Открыть",
+    "sel": ".module-card button"
+   },
+   "card:mod_reminders|card.button:4": {
+    "ok": true,
+    "hit": 21,
+    "eligible": 22,
+    "peak": 0.3919,
+    "run": 11,
+    "role": "action",
+    "text": "Открыть",
+    "sel": ".module-card button"
+   },
+   "card:mod_time|card.button:5": {
+    "ok": true,
+    "hit": 12,
+    "eligible": 12,
+    "peak": 0.3509,
+    "run": 12,
+    "role": "action",
+    "text": "Открыть",
+    "sel": ".module-card button"
+   },
+   "card:mod_budgets|card.button:6": {
+    "ok": true,
+    "hit": 12,
+    "eligible": 12,
+    "peak": 0.3106,
+    "run": 12,
+    "role": "action",
+    "text": "Открыть",
+    "sel": ".module-card button"
+   }
+  },
+  "protected_controls": {
+   "toolbar.search:0": {
+    "text": "Найти модуль",
+    "sel": ".module-toolbar .module-search",
+    "peak_diff_ratio": 0.0126,
+    "ok_no_effect_residue": true
+   }
+  },
+  "insufficient": [],
+  "diagnostics": {
+   "frames": [
+    {
+     "scrollTop": 0,
+     "masks": 0,
+     "overlay": "hidden",
+     "prepared_top": 0,
+     "confirmed_top": null,
+     "layoutRevision": 5,
+     "epoch": 4,
+     "blockCount": 106,
+     "cacheSize": 4,
+     "source": {
+      "w": 1142,
+      "h": 820
+     },
+     "sourceAlpha": {
+      "sampleNonZero": 0.0811,
+      "sampleOpaque": 0.006
+     },
+     "fxMetrics": {
+      "hits": 318,
+      "misses": 0,
+      "exact": 11,
+      "fast": 307
+     }
+    },
+    {
+     "scrollTop": 14,
+     "masks": 40,
+     "overlay": "visible",
+     "prepared_top": 14,
+     "confirmed_top": 14,
+     "layoutRevision": 5,
+     "epoch": 4,
+     "blockCount": 106,
+     "cacheSize": 4,
+     "source": {
+      "w": 1142,
+      "h": 820
+     },
+     "sourceAlpha": {
+      "sampleNonZero": 0.0822,
+      "sampleOpaque": 0.006
+     },
+     "fxMetrics": {
+      "hits": 371,
+      "misses": 0,
+      "exact": 15,
+      "fast": 356
+     }
+    },
+    {
+     "scrollTop": 28,
+     "masks": 42,
+     "overlay": "visible",
+     "prepared_top": 28,
+     "confirmed_top": 28,
+     "layoutRevision": 5,
+     "epoch": 4,
+     "blockCount": 106,
+     "cacheSize": 4,
+     "source": {
+      "w": 1142,
+      "h": 820
+     },
+     "sourceAlpha": {
+      "sampleNonZero": 0.0826,
+      "sampleOpaque": 0.006
+     },
+     "fxMetrics": {
+      "hits": 426,
+      "misses": 0,
+      "exact": 19,
+      "fast": 407
+     }
+    },
+    {
+     "scrollTop": 42,
+     "masks": 43,
+     "overlay": "visible",
+     "prepared_top": 42,
+     "confirmed_top": 42,
+     "layoutRevision": 5,
+     "epoch": 4,
+     "blockCount": 106,
+     "cacheSize": 4,
+     "source": {
+      "w": 1142,
+      "h": 820
+     },
+     "sourceAlpha": {
+      "sampleNonZero": 0.0862,
+      "sampleOpaque": 0.0059
+     },
+     "fxMetrics": {
+      "hits": 482,
+      "misses": 0,
+      "exact": 22,
+      "fast": 460
+     }
+    },
+    {
+     "scrollTop": 56,
+     "masks": 44,
+     "overlay": "visible",
+     "prepared_top": 56,
+     "confirmed_top": 56,
+     "layoutRevision": 5,
+     "epoch": 4,
+     "blockCount": 106,
+     "cacheSize": 4,
+     "source": {
+      "w": 1142,
+      "h": 820
+     },
+     "sourceAlpha": {
+      "sampleNonZero": 0.0887,
+      "sampleOpaque": 0.0059
+     },
+     "fxMetrics": {
+      "hits": 539,
+      "misses": 0,
+      "exact": 25,
+      "fast": 514
+     }
+    },
+    {
+     "scrollTop": 70,
+     "masks": 41,
+     "overlay": "visible",
+     "prepared_top": 70,
+     "confirmed_top": 70,
+     "layoutRevision": 5,
+     "epoch": 4,
+     "blockCount": 106,
+     "cacheSize": 4,
+     "source": {
+      "w": 1142,
+      "h": 820
+     },
+     "sourceAlpha": {
+      "sampleNonZero": 0.053,
+      "sampleOpaque": 0.0053
+     },
+     "fxMetrics": {
+      "hits": 592,
+      "misses": 0,
+      "exact": 28,
+      "fast": 564
+     }
+    },
+    {
+     "scrollTop": 84,
+     "masks": 50,
+     "overlay": "visible",
+     "prepared_top": 84,
+     "confirmed_top": 84,
+     "layoutRevision": 5,
+     "epoch": 4,
+     "blockCount": 106,
+     "cacheSize": 4,
+     "source": {
+      "w": 1142,
+      "h": 820
+     },
+     "sourceAlpha": {
+      "sampleNonZero": 0.0573,
+      "sampleOpaque": 0.008
+     },
+     "fxMetrics": {
+      "hits": 657,
+      "misses": 0,
+      "exact": 31,
+      "fast": 626
+     }
+    },
+    {
+     "scrollTop": 98,
+     "masks": 52,
+     "overlay": "visible",
+     "prepared_top": 98,
+     "confirmed_top": 98,
+     "layoutRevision": 5,
+     "epoch": 4,
+     "blockCount": 106,
+     "cacheSize": 4,
+     "source": {
+      "w": 1142,
+      "h": 820
+     },
+     "sourceAlpha": {
+      "sampleNonZero": 0.0815,
+      "sampleOpaque": 0.0076
+     },
+     "fxMetrics": {
+      "hits": 724,
+      "misses": 0,
+      "exact": 34,
+      "fast": 690
+     }
+    },
+    {
+     "scrollTop": 112,
+     "masks": 44,
+     "overlay": "visible",
+     "prepared_top": 112,
+     "confirmed_top": 112,
+     "layoutRevision": 5,
+     "epoch": 4,
+     "blockCount": 106,
+     "cacheSize": 4,
+     "source": {
+      "w": 1142,
+      "h": 820
+     },
+     "sourceAlpha": {
+      "sampleNonZero": 0.0373,
+      "sampleOpaque": 0.0095
+     },
+     "fxMetrics": {
+      "hits": 775,
+      "misses": 0,
+      "exact": 34,
+      "fast": 741
+     }
+    },
+    {
+     "scrollTop": 126,
+     "masks": 50,
+     "overlay": "visible",
+     "prepared_top": 126,
+     "confirmed_top": 126,
+     "layoutRevision": 5,
+     "epoch": 4,
+     "blockCount": 106,
+     "cacheSize": 4,
+     "source": {
+      "w": 1142,
+      "h": 820
+     },
+     "sourceAlpha": {
+      "sampleNonZero": 0.0508,
+      "sampleOpaque": 0.0068
+     },
+     "fxMetrics": {
+      "hits": 832,
+      "misses": 0,
+      "exact": 34,
+      "fast": 798
+     }
+    },
+    {
+     "scrollTop": 140,
+     "masks": 54,
+     "overlay": "visible",
+     "prepared_top": 140,
+     "confirmed_top": 140,
+     "layoutRevision": 5,
+     "epoch": 4,
+     "blockCount": 106,
+     "cacheSize": 4,
+     "source": {
+      "w": 1142,
+      "h": 820
+     },
+     "sourceAlpha": {
+      "sampleNonZero": 0.0429,
+      "sampleOpaque": 0.0061
+     },
+     "fxMetrics": {
+      "hits": 893,
+      "misses": 0,
+      "exact": 34,
+      "fast": 859
+     }
+    },
+    {
+     "scrollTop": 153,
+     "masks": 50,
+     "overlay": "visible",
+     "prepared_top": 153,
+     "confirmed_top": 153,
+     "layoutRevision": 5,
+     "epoch": 4,
+     "blockCount": 106,
+     "cacheSize": 4,
+     "source": {
+      "w": 1142,
+      "h": 820
+     },
+     "sourceAlpha": {
+      "sampleNonZero": 0.043,
+      "sampleOpaque": 0.0051
+     },
+     "fxMetrics": {
+      "hits": 946,
+      "misses": 0,
+      "exact": 34,
+      "fast": 912
+     }
+    },
+    {
+     "scrollTop": 167,
+     "masks": 51,
+     "overlay": "visible",
+     "prepared_top": 167,
+     "confirmed_top": 167,
+     "layoutRevision": 5,
+     "epoch": 4,
+     "blockCount": 106,
+     "cacheSize": 4,
+     "source": {
+      "w": 1142,
+      "h": 820
+     },
+     "sourceAlpha": {
+      "sampleNonZero": 0.0614,
+      "sampleOpaque": 0.0104
+     },
+     "fxMetrics": {
+      "hits": 1006,
+      "misses": 0,
+      "exact": 34,
+      "fast": 972
+     }
+    },
+    {
+     "scrollTop": 181,
+     "masks": 53,
+     "overlay": "visible",
+     "prepared_top": 181,
+     "confirmed_top": 181,
+     "layoutRevision": 5,
+     "epoch": 4,
+     "blockCount": 106,
+     "cacheSize": 4,
+     "source": {
+      "w": 1142,
+      "h": 820
+     },
+     "sourceAlpha": {
+      "sampleNonZero": 0.0601,
+      "sampleOpaque": 0.0105
+     },
+     "fxMetrics": {
+      "hits": 1072,
+      "misses": 0,
+      "exact": 34,
+      "fast": 1038
+     }
+    },
+    {
+     "scrollTop": 195,
+     "masks": 49,
+     "overlay": "visible",
+     "prepared_top": 195,
+     "confirmed_top": 195,
+     "layoutRevision": 5,
+     "epoch": 4,
+     "blockCount": 106,
+     "cacheSize": 4,
+     "source": {
+      "w": 1142,
+      "h": 820
+     },
+     "sourceAlpha": {
+      "sampleNonZero": 0.0539,
+      "sampleOpaque": 0.0126
+     },
+     "fxMetrics": {
+      "hits": 1134,
+      "misses": 0,
+      "exact": 34,
+      "fast": 1100
+     }
+    },
+    {
+     "scrollTop": 209,
+     "masks": 46,
+     "overlay": "visible",
+     "prepared_top": 209,
+     "confirmed_top": 209,
+     "layoutRevision": 5,
+     "epoch": 4,
+     "blockCount": 106,
+     "cacheSize": 4,
+     "source": {
+      "w": 1142,
+      "h": 820
+     },
+     "sourceAlpha": {
+      "sampleNonZero": 0.0633,
+      "sampleOpaque": 0.0131
+     },
+     "fxMetrics": {
+      "hits": 1193,
+      "misses": 0,
+      "exact": 34,
+      "fast": 1159
+     }
+    },
+    {
+     "scrollTop": 223,
+     "masks": 48,
+     "overlay": "visible",
+     "prepared_top": 223,
+     "confirmed_top": 223,
+     "layoutRevision": 5,
+     "epoch": 4,
+     "blockCount": 106,
+     "cacheSize": 4,
+     "source": {
+      "w": 1142,
+      "h": 820
+     },
+     "sourceAlpha": {
+      "sampleNonZero": 0.0707,
+      "sampleOpaque": 0.0105
+     },
+     "fxMetrics": {
+      "hits": 1254,
+      "misses": 0,
+      "exact": 34,
+      "fast": 1220
+     }
+    },
+    {
+     "scrollTop": 237,
+     "masks": 51,
+     "overlay": "visible",
+     "prepared_top": 237,
+     "confirmed_top": 237,
+     "layoutRevision": 5,
+     "epoch": 4,
+     "blockCount": 106,
+     "cacheSize": 4,
+     "source": {
+      "w": 1142,
+      "h": 820
+     },
+     "sourceAlpha": {
+      "sampleNonZero": 0.0982,
+      "sampleOpaque": 0.0116
+     },
+     "fxMetrics": {
+      "hits": 1318,
+      "misses": 0,
+      "exact": 34,
+      "fast": 1284
+     }
+    },
+    {
+     "scrollTop": 251,
+     "masks": 48,
+     "overlay": "visible",
+     "prepared_top": 251,
+     "confirmed_top": 251,
+     "layoutRevision": 5,
+     "epoch": 4,
+     "blockCount": 106,
+     "cacheSize": 4,
+     "source": {
+      "w": 1142,
+      "h": 820
+     },
+     "sourceAlpha": {
+      "sampleNonZero": 0.0954,
+      "sampleOpaque": 0.0115
+     },
+     "fxMetrics": {
+      "hits": 1379,
+      "misses": 0,
+      "exact": 34,
+      "fast": 1345
+     }
+    },
+    {
+     "scrollTop": 265,
+     "masks": 48,
+     "overlay": "visible",
+     "prepared_top": 265,
+     "confirmed_top": 265,
+     "layoutRevision": 5,
+     "epoch": 4,
+     "blockCount": 106,
+     "cacheSize": 4,
+     "source": {
+      "w": 1142,
+      "h": 820
+     },
+     "sourceAlpha": {
+      "sampleNonZero": 0.0949,
+      "sampleOpaque": 0.0114
+     },
+     "fxMetrics": {
+      "hits": 1440,
+      "misses": 0,
+      "exact": 34,
+      "fast": 1406
+     }
+    },
+    {
+     "scrollTop": 265,
+     "masks": 48,
+     "overlay": "visible",
+     "prepared_top": 265,
+     "confirmed_top": 265,
+     "layoutRevision": 5,
+     "epoch": 4,
+     "blockCount": 106,
+     "cacheSize": 4,
+     "source": {
+      "w": 1142,
+      "h": 820
+     },
+     "sourceAlpha": {
+      "sampleNonZero": 0.0949,
+      "sampleOpaque": 0.0114
+     },
+     "fxMetrics": {
+      "hits": 1501,
+      "misses": 0,
+      "exact": 34,
+      "fast": 1467
+     }
+    },
+    {
+     "scrollTop": 251,
+     "masks": 48,
+     "overlay": "visible",
+     "prepared_top": 251,
+     "confirmed_top": 251,
+     "layoutRevision": 5,
+     "epoch": 4,
+     "blockCount": 106,
+     "cacheSize": 4,
+     "source": {
+      "w": 1142,
+      "h": 820
+     },
+     "sourceAlpha": {
+      "sampleNonZero": 0.0954,
+      "sampleOpaque": 0.0115
+     },
+     "fxMetrics": {
+      "hits": 1562,
+      "misses": 0,
+      "exact": 34,
+      "fast": 1528
+     }
+    },
+    {
+     "scrollTop": 237,
+     "masks": 51,
+     "overlay": "visible",
+     "prepared_top": 237,
+     "confirmed_top": 237,
+     "layoutRevision": 5,
+     "epoch": 4,
+     "blockCount": 106,
+     "cacheSize": 4,
+     "source": {
+      "w": 1142,
+      "h": 820
+     },
+     "sourceAlpha": {
+      "sampleNonZero": 0.0982,
+      "sampleOpaque": 0.0116
+     },
+     "fxMetrics": {
+      "hits": 1626,
+      "misses": 0,
+      "exact": 34,
+      "fast": 1592
+     }
+    },
+    {
+     "scrollTop": 223,
+     "masks": 48,
+     "overlay": "visible",
+     "prepared_top": 223,
+     "confirmed_top": 223,
+     "layoutRevision": 5,
+     "epoch": 4,
+     "blockCount": 106,
+     "cacheSize": 4,
+     "source": {
+      "w": 1142,
+      "h": 820
+     },
+     "sourceAlpha": {
+      "sampleNonZero": 0.0707,
+      "sampleOpaque": 0.0105
+     },
+     "fxMetrics": {
+      "hits": 1687,
+      "misses": 0,
+      "exact": 34,
+      "fast": 1653
+     }
+    },
+    {
+     "scrollTop": 209,
+     "masks": 46,
+     "overlay": "visible",
+     "prepared_top": 209,
+     "confirmed_top": 209,
+     "layoutRevision": 5,
+     "epoch": 4,
+     "blockCount": 106,
+     "cacheSize": 4,
+     "source": {
+      "w": 1142,
+      "h": 820
+     },
+     "sourceAlpha": {
+      "sampleNonZero": 0.0633,
+      "sampleOpaque": 0.0131
+     },
+     "fxMetrics": {
+      "hits": 1746,
+      "misses": 0,
+      "exact": 34,
+      "fast": 1712
+     }
+    },
+    {
+     "scrollTop": 195,
+     "masks": 49,
+     "overlay": "visible",
+     "prepared_top": 195,
+     "confirmed_top": 195,
+     "layoutRevision": 5,
+     "epoch": 4,
+     "blockCount": 106,
+     "cacheSize": 4,
+     "source": {
+      "w": 1142,
+      "h": 820
+     },
+     "sourceAlpha": {
+      "sampleNonZero": 0.0539,
+      "sampleOpaque": 0.0126
+     },
+     "fxMetrics": {
+      "hits": 1808,
+      "misses": 0,
+      "exact": 34,
+      "fast": 1774
+     }
+    },
+    {
+     "scrollTop": 181,
+     "masks": 53,
+     "overlay": "visible",
+     "prepared_top": 181,
+     "confirmed_top": 181,
+     "layoutRevision": 5,
+     "epoch": 4,
+     "blockCount": 106,
+     "cacheSize": 4,
+     "source": {
+      "w": 1142,
+      "h": 820
+     },
+     "sourceAlpha": {
+      "sampleNonZero": 0.0601,
+      "sampleOpaque": 0.0105
+     },
+     "fxMetrics": {
+      "hits": 1874,
+      "misses": 0,
+      "exact": 34,
+      "fast": 1840
+     }
+    },
+    {
+     "scrollTop": 167,
+     "masks": 51,
+     "overlay": "visible",
+     "prepared_top": 167,
+     "confirmed_top": 167,
+     "layoutRevision": 5,
+     "epoch": 4,
+     "blockCount": 106,
+     "cacheSize": 4,
+     "source": {
+      "w": 1142,
+      "h": 820
+     },
+     "sourceAlpha": {
+      "sampleNonZero": 0.0614,
+      "sampleOpaque": 0.0104
+     },
+     "fxMetrics": {
+      "hits": 1934,
+      "misses": 0,
+      "exact": 34,
+      "fast": 1900
+     }
+    },
+    {
+     "scrollTop": 153,
+     "masks": 50,
+     "overlay": "visible",
+     "prepared_top": 153,
+     "confirmed_top": 153,
+     "layoutRevision": 5,
+     "epoch": 4,
+     "blockCount": 106,
+     "cacheSize": 4,
+     "source": {
+      "w": 1142,
+      "h": 820
+     },
+     "sourceAlpha": {
+      "sampleNonZero": 0.043,
+      "sampleOpaque": 0.0051
+     },
+     "fxMetrics": {
+      "hits": 1987,
+      "misses": 0,
+      "exact": 34,
+      "fast": 1953
+     }
+    },
+    {
+     "scrollTop": 140,
+     "masks": 54,
+     "overlay": "visible",
+     "prepared_top": 140,
+     "confirmed_top": 140,
+     "layoutRevision": 5,
+     "epoch": 4,
+     "blockCount": 106,
+     "cacheSize": 4,
+     "source": {
+      "w": 1142,
+      "h": 820
+     },
+     "sourceAlpha": {
+      "sampleNonZero": 0.0429,
+      "sampleOpaque": 0.0061
+     },
+     "fxMetrics": {
+      "hits": 2048,
+      "misses": 0,
+      "exact": 34,
+      "fast": 2014
+     }
+    },
+    {
+     "scrollTop": 126,
+     "masks": 50,
+     "overlay": "visible",
+     "prepared_top": 126,
+     "confirmed_top": 126,
+     "layoutRevision": 5,
+     "epoch": 4,
+     "blockCount": 106,
+     "cacheSize": 4,
+     "source": {
+      "w": 1142,
+      "h": 820
+     },
+     "sourceAlpha": {
+      "sampleNonZero": 0.0508,
+      "sampleOpaque": 0.0068
+     },
+     "fxMetrics": {
+      "hits": 2105,
+      "misses": 0,
+      "exact": 34,
+      "fast": 2071
+     }
+    },
+    {
+     "scrollTop": 112,
+     "masks": 44,
+     "overlay": "visible",
+     "prepared_top": 112,
+     "confirmed_top": 112,
+     "layoutRevision": 5,
+     "epoch": 4,
+     "blockCount": 106,
+     "cacheSize": 4,
+     "source": {
+      "w": 1142,
+      "h": 820
+     },
+     "sourceAlpha": {
+      "sampleNonZero": 0.0373,
+      "sampleOpaque": 0.0095
+     },
+     "fxMetrics": {
+      "hits": 2156,
+      "misses": 0,
+      "exact": 34,
+      "fast": 2122
+     }
+    },
+    {
+     "scrollTop": 98,
+     "masks": 52,
+     "overlay": "visible",
+     "prepared_top": 98,
+     "confirmed_top": 98,
+     "layoutRevision": 5,
+     "epoch": 4,
+     "blockCount": 106,
+     "cacheSize": 4,
+     "source": {
+      "w": 1142,
+      "h": 820
+     },
+     "sourceAlpha": {
+      "sampleNonZero": 0.0815,
+      "sampleOpaque": 0.0076
+     },
+     "fxMetrics": {
+      "hits": 2223,
+      "misses": 0,
+      "exact": 37,
+      "fast": 2186
+     }
+    },
+    {
+     "scrollTop": 84,
+     "masks": 50,
+     "overlay": "visible",
+     "prepared_top": 84,
+     "confirmed_top": 84,
+     "layoutRevision": 5,
+     "epoch": 4,
+     "blockCount": 106,
+     "cacheSize": 4,
+     "source": {
+      "w": 1142,
+      "h": 820
+     },
+     "sourceAlpha": {
+      "sampleNonZero": 0.0573,
+      "sampleOpaque": 0.008
+     },
+     "fxMetrics": {
+      "hits": 2288,
+      "misses": 0,
+      "exact": 40,
+      "fast": 2248
+     }
+    },
+    {
+     "scrollTop": 70,
+     "masks": 41,
+     "overlay": "visible",
+     "prepared_top": 70,
+     "confirmed_top": 70,
+     "layoutRevision": 5,
+     "epoch": 4,
+     "blockCount": 106,
+     "cacheSize": 4,
+     "source": {
+      "w": 1142,
+      "h": 820
+     },
+     "sourceAlpha": {
+      "sampleNonZero": 0.053,
+      "sampleOpaque": 0.0053
+     },
+     "fxMetrics": {
+      "hits": 2341,
+      "misses": 0,
+      "exact": 43,
+      "fast": 2298
+     }
+    },
+    {
+     "scrollTop": 56,
+     "masks": 44,
+     "overlay": "visible",
+     "prepared_top": 56,
+     "confirmed_top": 56,
+     "layoutRevision": 5,
+     "epoch": 4,
+     "blockCount": 106,
+     "cacheSize": 4,
+     "source": {
+      "w": 1142,
+      "h": 820
+     },
+     "sourceAlpha": {
+      "sampleNonZero": 0.0887,
+      "sampleOpaque": 0.0059
+     },
+     "fxMetrics": {
+      "hits": 2398,
+      "misses": 0,
+      "exact": 46,
+      "fast": 2352
+     }
+    },
+    {
+     "scrollTop": 42,
+     "masks": 43,
+     "overlay": "visible",
+     "prepared_top": 42,
+     "confirmed_top": 42,
+     "layoutRevision": 5,
+     "epoch": 4,
+     "blockCount": 106,
+     "cacheSize": 4,
+     "source": {
+      "w": 1142,
+      "h": 820
+     },
+     "sourceAlpha": {
+      "sampleNonZero": 0.0862,
+      "sampleOpaque": 0.0059
+     },
+     "fxMetrics": {
+      "hits": 2454,
+      "misses": 0,
+      "exact": 49,
+      "fast": 2405
+     }
+    },
+    {
+     "scrollTop": 28,
+     "masks": 42,
+     "overlay": "visible",
+     "prepared_top": 28,
+     "confirmed_top": 28,
+     "layoutRevision": 5,
+     "epoch": 4,
+     "blockCount": 106,
+     "cacheSize": 4,
+     "source": {
+      "w": 1142,
+      "h": 820
+     },
+     "sourceAlpha": {
+      "sampleNonZero": 0.0826,
+      "sampleOpaque": 0.006
+     },
+     "fxMetrics": {
+      "hits": 2509,
+      "misses": 0,
+      "exact": 53,
+      "fast": 2456
+     }
+    },
+    {
+     "scrollTop": 14,
+     "masks": 40,
+     "overlay": "visible",
+     "prepared_top": 14,
+     "confirmed_top": 14,
+     "layoutRevision": 5,
+     "epoch": 4,
+     "blockCount": 106,
+     "cacheSize": 4,
+     "source": {
+      "w": 1142,
+      "h": 820
+     },
+     "sourceAlpha": {
+      "sampleNonZero": 0.0822,
+      "sampleOpaque": 0.006
+     },
+     "fxMetrics": {
+      "hits": 2562,
+      "misses": 0,
+      "exact": 57,
+      "fast": 2505
+     }
+    },
+    {
+     "scrollTop": 0,
+     "masks": 40,
+     "overlay": "visible",
+     "prepared_top": 0,
+     "confirmed_top": 0,
+     "layoutRevision": 5,
+     "epoch": 4,
+     "blockCount": 106,
+     "cacheSize": 4,
+     "source": {
+      "w": 1142,
+      "h": 820
+     },
+     "sourceAlpha": {
+      "sampleNonZero": 0.0811,
+      "sampleOpaque": 0.006
+     },
+     "fxMetrics": {
+      "hits": 2615,
+      "misses": 0,
+      "exact": 61,
+      "fast": 2554
+     }
+    }
+   ],
+   "stale_mask_frames": 0,
+   "errors": []
+  },
+  "note": "Independent explicit DOM targets before masks; A normal, B overlay hidden + all data-nc-scroll-mask* attrs removed (same DOM/position)."
+ },
+ "scroll_ai_llm": {
+  "scenario": "candidate_scroll_ai_llm",
+  "route": "#/ai/llm",
+  "candidate_head": "5d930041f8291a5667175e1d68a3e0ebc2c5d3e3",
+  "at": "2026-12-22T09:44:36.652334+00:00",
+  "viewport": {
+   "width": 1366,
+   "height": 768
+  },
+  "dpr": 1,
+  "frames": 36,
+  "duration_s": 47.0,
+  "roi_gate_all_ok": true,
+  "roi_report": {
+   "task.group:0": {
+    "hit": 11,
+    "eligible": 12,
+    "peak": 0.0546,
+    "run": 6,
+    "ok": true,
+    "text": "ВНУТРЕННИЕ ЗАДАЧИ",
+    "role": "heading",
+    "sel": ".model-task-group__title",
+    "tag": "DIV"
+   },
+   "task.group:1": {
+    "hit": 23,
+    "eligible": 24,
+    "peak": 0.0569,
+    "run": 12,
+    "ok": true,
+    "text": "ПРОВЕРКА ФАКТОВ",
+    "role": "heading",
+    "sel": ".model-task-group__title",
+    "tag": "DIV"
+   },
+   "task.group:2": {
+    "hit": 12,
+    "eligible": 12,
+    "peak": 0.049,
+    "run": 6,
+    "ok": true,
+    "text": "МЕДИА И ПАМЯТЬ",
+    "role": "heading",
+    "sel": ".model-task-group__title",
+    "tag": "DIV"
+   },
+   "task.row:intel.background": {
+    "hit": 14,
+    "eligible": 14,
+    "peak": 0.0914,
+    "run": 7,
+    "ok": true,
+    "text": "Фоновая разведка Краткий обзор фона Техническое название gpt-4.1",
+    "role": "row",
+    "sel": ".model-task-row",
+    "tag": "DIV"
+   },
+   "task.row:fixture.task04": {
+    "hit": 13,
+    "eligible": 18,
+    "peak": 0.1072,
+    "run": 6,
+    "ok": true,
+    "text": "Задача 04 Синтетическая задача для проверки списка настроек. Тех",
+    "role": "row",
+    "sel": ".model-task-row",
+    "tag": "DIV"
+   },
+   "task.row:fixture.task07": {
+    "hit": 19,
+    "eligible": 22,
+    "peak": 0.0916,
+    "run": 6,
+    "ok": true,
+    "text": "Задача 07 Синтетическая задача для проверки списка настроек. Тех",
+    "role": "row",
+    "sel": ".model-task-row",
+    "tag": "DIV"
+   },
+   "task.row:fixture.task10": {
+    "hit": 25,
+    "eligible": 26,
+    "peak": 0.0979,
+    "run": 7,
+    "ok": true,
+    "text": "Задача 10 Синтетическая задача для проверки списка настроек. Тех",
+    "role": "row",
+    "sel": ".model-task-row",
+    "tag": "DIV"
+   },
+   "task.row:factcheck.analysis": {
+    "hit": 22,
+    "eligible": 24,
+    "peak": 0.0838,
+    "run": 8,
+    "ok": true,
+    "text": "Фактчек Проверка утверждений Техническое название gpt-4.1-mini g",
+    "role": "row",
+    "sel": ".model-task-row",
+    "tag": "DIV"
+   },
+   "task.row:fixture.task05": {
+    "hit": 20,
+    "eligible": 20,
+    "peak": 0.0939,
+    "run": 7,
+    "ok": true,
+    "text": "Задача 05 Синтетическая задача для проверки списка настроек. Тех",
+    "role": "row",
+    "sel": ".model-task-row",
+    "tag": "DIV"
+   },
+   "task.row:fixture.task08": {
+    "hit": 12,
+    "eligible": 16,
+    "peak": 0.0938,
+    "run": 6,
+    "ok": true,
+    "text": "Задача 08 Синтетическая задача для проверки списка настроек. Тех",
+    "role": "row",
+    "sel": ".model-task-row",
+    "tag": "DIV"
+   },
+   "task.row:fixture.task03": {
+    "hit": 14,
+    "eligible": 14,
+    "peak": 0.0875,
+    "run": 7,
+    "ok": true,
+    "text": "Задача 03 Синтетическая задача для проверки списка настроек. Тех",
+    "role": "row",
+    "sel": ".model-task-row",
+    "tag": "DIV"
+   },
+   "task.row:fixture.task06": {
+    "hit": 14,
+    "eligible": 14,
+    "peak": 0.101,
+    "run": 14,
+    "ok": true,
+    "text": "Задача 06 Синтетическая задача для проверки списка настроек. Тех",
+    "role": "row",
+    "sel": ".model-task-row",
+    "tag": "DIV"
+   },
+   "task.row:fixture.task09": {
+    "hit": 10,
+    "eligible": 10,
+    "peak": 0.0944,
+    "run": 10,
+    "ok": true,
+    "text": "Задача 09 Синтетическая задача для проверки списка настроек. Тех",
+    "role": "row",
+    "sel": ".model-task-row",
+    "tag": "DIV"
+   },
+   "task:intel.background|task.name:0": {
+    "hit": 13,
+    "eligible": 14,
+    "peak": 0.1004,
+    "run": 7,
+    "ok": true,
+    "text": "Фоновая разведка Краткий обзор фона Техническое название",
+    "role": "cell",
+    "sel": ".model-task-row .model-task-row__name",
+    "tag": "DIV"
+   },
+   "task:fixture.task04|task.name:1": {
+    "hit": 15,
+    "eligible": 18,
+    "peak": 0.1205,
+    "run": 6,
+    "ok": true,
+    "text": "Задача 04 Синтетическая задача для проверки списка настроек. Тех",
+    "role": "cell",
+    "sel": ".model-task-row .model-task-row__name",
+    "tag": "DIV"
+   },
+   "task:fixture.task07|task.name:2": {
+    "hit": 21,
+    "eligible": 22,
+    "peak": 0.1163,
+    "run": 7,
+    "ok": true,
+    "text": "Задача 07 Синтетическая задача для проверки списка настроек. Тех",
+    "role": "cell",
+    "sel": ".model-task-row .model-task-row__name",
+    "tag": "DIV"
+   },
+   "task:fixture.task10|task.name:3": {
+    "hit": 23,
+    "eligible": 26,
+    "peak": 0.1167,
+    "run": 7,
+    "ok": true,
+    "text": "Задача 10 Синтетическая задача для проверки списка настроек. Тех",
+    "role": "cell",
+    "sel": ".model-task-row .model-task-row__name",
+    "tag": "DIV"
+   },
+   "task:factcheck.analysis|task.name:4": {
+    "hit": 22,
+    "eligible": 24,
+    "peak": 0.0727,
+    "run": 8,
+    "ok": true,
+    "text": "Фактчек Проверка утверждений Техническое название",
+    "role": "cell",
+    "sel": ".model-task-row .model-task-row__name",
+    "tag": "DIV"
+   },
+   "task:fixture.task05|task.name:5": {
+    "hit": 18,
+    "eligible": 20,
+    "peak": 0.1098,
+    "run": 6,
+    "ok": true,
+    "text": "Задача 05 Синтетическая задача для проверки списка настроек. Тех",
+    "role": "cell",
+    "sel": ".model-task-row .model-task-row__name",
+    "tag": "DIV"
+   },
+   "task:fixture.task08|task.name:6": {
+    "hit": 14,
+    "eligible": 16,
+    "peak": 0.1112,
+    "run": 7,
+    "ok": true,
+    "text": "Задача 08 Синтетическая задача для проверки списка настроек. Тех",
+    "role": "cell",
+    "sel": ".model-task-row .model-task-row__name",
+    "tag": "DIV"
+   },
+   "task:fixture.task03|task.name:7": {
+    "hit": 14,
+    "eligible": 14,
+    "peak": 0.1108,
+    "run": 7,
+    "ok": true,
+    "text": "Задача 03 Синтетическая задача для проверки списка настроек. Тех",
+    "role": "cell",
+    "sel": ".model-task-row .model-task-row__name",
+    "tag": "DIV"
+   },
+   "task:fixture.task06|task.name:8": {
+    "hit": 12,
+    "eligible": 14,
+    "peak": 0.1145,
+    "run": 6,
+    "ok": true,
+    "text": "Задача 06 Синтетическая задача для проверки списка настроек. Тех",
+    "role": "cell",
+    "sel": ".model-task-row .model-task-row__name",
+    "tag": "DIV"
+   },
+   "task:fixture.task09|task.name:9": {
+    "hit": 10,
+    "eligible": 10,
+    "peak": 0.1203,
+    "run": 10,
+    "ok": true,
+    "text": "Задача 09 Синтетическая задача для проверки списка настроек. Тех",
+    "role": "cell",
+    "sel": ".model-task-row .model-task-row__name",
+    "tag": "DIV"
+   },
+   "task:intel.background|task.model:0": {
+    "hit": 10,
+    "eligible": 10,
+    "peak": 0.07,
+    "run": 5,
+    "ok": true,
+    "text": "gpt-4.1-mini gpt-4.1-mini",
+    "role": "cell",
+    "sel": ".model-task-row .model-task-row__model",
+    "tag": "DIV"
+   },
+   "task:fixture.task04|task.model:1": {
+    "hit": 9,
+    "eligible": 14,
+    "peak": 0.0633,
+    "run": 4,
+    "ok": true,
+    "text": "gpt-4.1-mini gpt-4.1-mini",
+    "role": "cell",
+    "sel": ".model-task-row .model-task-row__model",
+    "tag": "DIV"
+   },
+   "task:fixture.task07|task.model:2": {
+    "hit": 15,
+    "eligible": 18,
+    "peak": 0.0419,
+    "run": 5,
+    "ok": true,
+    "text": "gpt-4.1 gpt-4.1",
+    "role": "cell",
+    "sel": ".model-task-row .model-task-row__model",
+    "tag": "DIV"
+   },
+   "task:fixture.task10|task.model:3": {
+    "hit": 20,
+    "eligible": 22,
+    "peak": 0.0672,
+    "run": 6,
+    "ok": true,
+    "text": "gpt-4.1-mini gpt-4.1-mini",
+    "role": "cell",
+    "sel": ".model-task-row .model-task-row__model",
+    "tag": "DIV"
+   },
+   "task:factcheck.analysis|task.model:4": {
+    "hit": 20,
+    "eligible": 20,
+    "peak": 0.0682,
+    "run": 8,
+    "ok": true,
+    "text": "gpt-4.1-mini gpt-4.1-mini",
+    "role": "cell",
+    "sel": ".model-task-row .model-task-row__model",
+    "tag": "DIV"
+   },
+   "task:fixture.task05|task.model:5": {
+    "hit": 16,
+    "eligible": 16,
+    "peak": 0.0652,
+    "run": 6,
+    "ok": true,
+    "text": "gpt-4.1-mini gpt-4.1-mini",
+    "role": "cell",
+    "sel": ".model-task-row .model-task-row__model",
+    "tag": "DIV"
+   },
+   "task:fixture.task08|task.model:6": {
+    "hit": 11,
+    "eligible": 12,
+    "peak": 0.061,
+    "run": 6,
+    "ok": true,
+    "text": "gpt-4.1-mini gpt-4.1-mini",
+    "role": "cell",
+    "sel": ".model-task-row .model-task-row__model",
+    "tag": "DIV"
+   },
+   "task:fixture.task03|task.model:7": {
+    "hit": 12,
+    "eligible": 12,
+    "peak": 0.0402,
+    "run": 6,
+    "ok": true,
+    "text": "gpt-4.1 gpt-4.1",
+    "role": "cell",
+    "sel": ".model-task-row .model-task-row__model",
+    "tag": "DIV"
+   },
+   "task:fixture.task06|task.model:8": {
+    "hit": 11,
+    "eligible": 12,
+    "peak": 0.0662,
+    "run": 6,
+    "ok": true,
+    "text": "gpt-4.1-mini gpt-4.1-mini",
+    "role": "cell",
+    "sel": ".model-task-row .model-task-row__model",
+    "tag": "DIV"
+   },
+   "task:fixture.task09|task.model:9": {
+    "hit": 8,
+    "eligible": 10,
+    "peak": 0.0375,
+    "run": 8,
+    "ok": true,
+    "text": "gpt-4.1 gpt-4.1",
+    "role": "cell",
+    "sel": ".model-task-row .model-task-row__model",
+    "tag": "DIV"
+   },
+   "task:intel.background|task.source:0": {
+    "hit": 10,
+    "eligible": 10,
+    "peak": 0.3035,
+    "run": 5,
+    "ok": true,
+    "text": "Наследует служебную",
+    "role": "cell",
+    "sel": ".model-task-row .model-task-row__source",
+    "tag": "DIV"
+   },
+   "task:fixture.task04|task.source:1": {
+    "hit": 11,
+    "eligible": 12,
+    "peak": 0.2905,
+    "run": 5,
+    "ok": true,
+    "text": "Наследует служебную",
+    "role": "cell",
+    "sel": ".model-task-row .model-task-row__source",
+    "tag": "DIV"
+   },
+   "task:fixture.task07|task.source:2": {
+    "hit": 15,
+    "eligible": 16,
+    "peak": 0.2937,
+    "run": 5,
+    "ok": true,
+    "text": "Наследует основную",
+    "role": "cell",
+    "sel": ".model-task-row .model-task-row__source",
+    "tag": "DIV"
+   },
+   "task:fixture.task10|task.source:3": {
+    "hit": 19,
+    "eligible": 20,
+    "peak": 0.316,
+    "run": 5,
+    "ok": true,
+    "text": "Наследует служебную",
+    "role": "cell",
+    "sel": ".model-task-row .model-task-row__source",
+    "tag": "DIV"
+   },
+   "task:factcheck.analysis|task.source:4": {
+    "hit": 18,
+    "eligible": 18,
+    "peak": 0.3368,
+    "run": 8,
+    "ok": true,
+    "text": "Своя модель",
+    "role": "cell",
+    "sel": ".model-task-row .model-task-row__source",
+    "tag": "DIV"
+   },
+   "task:fixture.task05|task.source:5": {
+    "hit": 14,
+    "eligible": 14,
+    "peak": 0.397,
+    "run": 5,
+    "ok": true,
+    "text": "Своя модель",
+    "role": "cell",
+    "sel": ".model-task-row .model-task-row__source",
+    "tag": "DIV"
+   },
+   "task:fixture.task08|task.source:6": {
+    "hit": 10,
+    "eligible": 10,
+    "peak": 0.3493,
+    "run": 5,
+    "ok": true,
+    "text": "Своя модель",
+    "role": "cell",
+    "sel": ".model-task-row .model-task-row__source",
+    "tag": "DIV"
+   },
+   "task:fixture.task03|task.source:7": {
+    "hit": 10,
+    "eligible": 10,
+    "peak": 0.2776,
+    "run": 5,
+    "ok": true,
+    "text": "Наследует основную",
+    "role": "cell",
+    "sel": ".model-task-row .model-task-row__source",
+    "tag": "DIV"
+   },
+   "task:fixture.task06|task.source:8": {
+    "hit": 10,
+    "eligible": 10,
+    "peak": 0.2905,
+    "run": 5,
+    "ok": true,
+    "text": "Наследует служебную",
+    "role": "cell",
+    "sel": ".model-task-row .model-task-row__source",
+    "tag": "DIV"
+   },
+   "task:fixture.task09|task.source:9": {
+    "hit": 8,
+    "eligible": 8,
+    "peak": 0.2703,
+    "run": 8,
+    "ok": true,
+    "text": "Наследует основную",
+    "role": "cell",
+    "sel": ".model-task-row .model-task-row__source",
+    "tag": "DIV"
+   },
+   "task:intel.background|task.action:0": {
+    "hit": 10,
+    "eligible": 10,
+    "peak": 0.2154,
+    "run": 5,
+    "ok": true,
+    "text": "Настроить",
+    "role": "action",
+    "sel": ".model-task-row [data-model-task-edit]",
+    "tag": "BUTTON"
+   },
+   "task:fixture.task04|task.action:1": {
+    "hit": 13,
+    "eligible": 14,
+    "peak": 0.5347,
+    "run": 6,
+    "ok": true,
+    "text": "Настроить",
+    "role": "action",
+    "sel": ".model-task-row [data-model-task-edit]",
+    "tag": "BUTTON"
+   },
+   "task:fixture.task07|task.action:2": {
+    "hit": 17,
+    "eligible": 18,
+    "peak": 0.3047,
+    "run": 6,
+    "ok": true,
+    "text": "Настроить",
+    "role": "action",
+    "sel": ".model-task-row [data-model-task-edit]",
+    "tag": "BUTTON"
+   },
+   "task:fixture.task10|task.action:3": {
+    "hit": 21,
+    "eligible": 22,
+    "peak": 0.275,
+    "run": 6,
+    "ok": true,
+    "text": "Настроить",
+    "role": "action",
+    "sel": ".model-task-row [data-model-task-edit]",
+    "tag": "BUTTON"
+   },
+   "task:factcheck.analysis|task.action:4": {
+    "hit": 20,
+    "eligible": 20,
+    "peak": 0.2175,
+    "run": 8,
+    "ok": true,
+    "text": "Настроить",
+    "role": "action",
+    "sel": ".model-task-row [data-model-task-edit]",
+    "tag": "BUTTON"
+   },
+   "task:fixture.task05|task.action:5": {
+    "hit": 16,
+    "eligible": 16,
+    "peak": 0.2545,
+    "run": 6,
+    "ok": true,
+    "text": "Настроить",
+    "role": "action",
+    "sel": ".model-task-row [data-model-task-edit]",
+    "tag": "BUTTON"
+   },
+   "task:fixture.task08|task.action:6": {
+    "hit": 12,
+    "eligible": 12,
+    "peak": 0.2375,
+    "run": 6,
+    "ok": true,
+    "text": "Настроить",
+    "role": "action",
+    "sel": ".model-task-row [data-model-task-edit]",
+    "tag": "BUTTON"
+   },
+   "task:fixture.task03|task.action:7": {
+    "hit": 12,
+    "eligible": 12,
+    "peak": 0.2251,
+    "run": 6,
+    "ok": true,
+    "text": "Настроить",
+    "role": "action",
+    "sel": ".model-task-row [data-model-task-edit]",
+    "tag": "BUTTON"
+   },
+   "task:fixture.task06|task.action:8": {
+    "hit": 12,
+    "eligible": 12,
+    "peak": 0.25,
+    "run": 6,
+    "ok": true,
+    "text": "Настроить",
+    "role": "action",
+    "sel": ".model-task-row [data-model-task-edit]",
+    "tag": "BUTTON"
+   },
+   "task:fixture.task09|task.action:9": {
+    "hit": 10,
+    "eligible": 10,
+    "peak": 0.2604,
+    "run": 10,
+    "ok": true,
+    "text": "Настроить",
+    "role": "action",
+    "sel": ".model-task-row [data-model-task-edit]",
+    "tag": "BUTTON"
+   }
+  },
+  "coverage_all": {
+   "task.group:0": {
+    "ok": true,
+    "hit": 11,
+    "eligible": 12,
+    "peak": 0.0546,
+    "run": 6,
+    "role": "heading",
+    "text": "ВНУТРЕННИЕ ЗАДАЧИ",
+    "sel": ".model-task-group__title"
+   },
+   "task.group:1": {
+    "ok": true,
+    "hit": 23,
+    "eligible": 24,
+    "peak": 0.0569,
+    "run": 12,
+    "role": "heading",
+    "text": "ПРОВЕРКА ФАКТОВ",
+    "sel": ".model-task-group__title"
+   },
+   "task.group:2": {
+    "ok": true,
+    "hit": 12,
+    "eligible": 12,
+    "peak": 0.049,
+    "run": 6,
+    "role": "heading",
+    "text": "МЕДИА И ПАМЯТЬ",
+    "sel": ".model-task-group__title"
+   },
+   "task.row:intel.background": {
+    "ok": true,
+    "hit": 14,
+    "eligible": 14,
+    "peak": 0.0914,
+    "run": 7,
+    "role": "row",
+    "text": "Фоновая разведка Краткий обзор фона Техническое название gpt-4.1",
+    "sel": ".model-task-row"
+   },
+   "task.row:fixture.task04": {
+    "ok": true,
+    "hit": 13,
+    "eligible": 18,
+    "peak": 0.1072,
+    "run": 6,
+    "role": "row",
+    "text": "Задача 04 Синтетическая задача для проверки списка настроек. Тех",
+    "sel": ".model-task-row"
+   },
+   "task.row:fixture.task07": {
+    "ok": true,
+    "hit": 19,
+    "eligible": 22,
+    "peak": 0.0916,
+    "run": 6,
+    "role": "row",
+    "text": "Задача 07 Синтетическая задача для проверки списка настроек. Тех",
+    "sel": ".model-task-row"
+   },
+   "task.row:fixture.task10": {
+    "ok": true,
+    "hit": 25,
+    "eligible": 26,
+    "peak": 0.0979,
+    "run": 7,
+    "role": "row",
+    "text": "Задача 10 Синтетическая задача для проверки списка настроек. Тех",
+    "sel": ".model-task-row"
+   },
+   "task.row:factcheck.analysis": {
+    "ok": true,
+    "hit": 22,
+    "eligible": 24,
+    "peak": 0.0838,
+    "run": 8,
+    "role": "row",
+    "text": "Фактчек Проверка утверждений Техническое название gpt-4.1-mini g",
+    "sel": ".model-task-row"
+   },
+   "task.row:fixture.task05": {
+    "ok": true,
+    "hit": 20,
+    "eligible": 20,
+    "peak": 0.0939,
+    "run": 7,
+    "role": "row",
+    "text": "Задача 05 Синтетическая задача для проверки списка настроек. Тех",
+    "sel": ".model-task-row"
+   },
+   "task.row:fixture.task08": {
+    "ok": true,
+    "hit": 12,
+    "eligible": 16,
+    "peak": 0.0938,
+    "run": 6,
+    "role": "row",
+    "text": "Задача 08 Синтетическая задача для проверки списка настроек. Тех",
+    "sel": ".model-task-row"
+   },
+   "task.row:fixture.task03": {
+    "ok": true,
+    "hit": 14,
+    "eligible": 14,
+    "peak": 0.0875,
+    "run": 7,
+    "role": "row",
+    "text": "Задача 03 Синтетическая задача для проверки списка настроек. Тех",
+    "sel": ".model-task-row"
+   },
+   "task.row:fixture.task06": {
+    "ok": true,
+    "hit": 14,
+    "eligible": 14,
+    "peak": 0.101,
+    "run": 14,
+    "role": "row",
+    "text": "Задача 06 Синтетическая задача для проверки списка настроек. Тех",
+    "sel": ".model-task-row"
+   },
+   "task.row:fixture.task09": {
+    "ok": true,
+    "hit": 10,
+    "eligible": 10,
+    "peak": 0.0944,
+    "run": 10,
+    "role": "row",
+    "text": "Задача 09 Синтетическая задача для проверки списка настроек. Тех",
+    "sel": ".model-task-row"
+   },
+   "task:intel.background|task.name:0": {
+    "ok": true,
+    "hit": 13,
+    "eligible": 14,
+    "peak": 0.1004,
+    "run": 7,
+    "role": "cell",
+    "text": "Фоновая разведка Краткий обзор фона Техническое название",
+    "sel": ".model-task-row .model-task-row__name"
+   },
+   "task:fixture.task04|task.name:1": {
+    "ok": true,
+    "hit": 15,
+    "eligible": 18,
+    "peak": 0.1205,
+    "run": 6,
+    "role": "cell",
+    "text": "Задача 04 Синтетическая задача для проверки списка настроек. Тех",
+    "sel": ".model-task-row .model-task-row__name"
+   },
+   "task:fixture.task07|task.name:2": {
+    "ok": true,
+    "hit": 21,
+    "eligible": 22,
+    "peak": 0.1163,
+    "run": 7,
+    "role": "cell",
+    "text": "Задача 07 Синтетическая задача для проверки списка настроек. Тех",
+    "sel": ".model-task-row .model-task-row__name"
+   },
+   "task:fixture.task10|task.name:3": {
+    "ok": true,
+    "hit": 23,
+    "eligible": 26,
+    "peak": 0.1167,
+    "run": 7,
+    "role": "cell",
+    "text": "Задача 10 Синтетическая задача для проверки списка настроек. Тех",
+    "sel": ".model-task-row .model-task-row__name"
+   },
+   "task:factcheck.analysis|task.name:4": {
+    "ok": true,
+    "hit": 22,
+    "eligible": 24,
+    "peak": 0.0727,
+    "run": 8,
+    "role": "cell",
+    "text": "Фактчек Проверка утверждений Техническое название",
+    "sel": ".model-task-row .model-task-row__name"
+   },
+   "task:fixture.task05|task.name:5": {
+    "ok": true,
+    "hit": 18,
+    "eligible": 20,
+    "peak": 0.1098,
+    "run": 6,
+    "role": "cell",
+    "text": "Задача 05 Синтетическая задача для проверки списка настроек. Тех",
+    "sel": ".model-task-row .model-task-row__name"
+   },
+   "task:fixture.task08|task.name:6": {
+    "ok": true,
+    "hit": 14,
+    "eligible": 16,
+    "peak": 0.1112,
+    "run": 7,
+    "role": "cell",
+    "text": "Задача 08 Синтетическая задача для проверки списка настроек. Тех",
+    "sel": ".model-task-row .model-task-row__name"
+   },
+   "task:fixture.task03|task.name:7": {
+    "ok": true,
+    "hit": 14,
+    "eligible": 14,
+    "peak": 0.1108,
+    "run": 7,
+    "role": "cell",
+    "text": "Задача 03 Синтетическая задача для проверки списка настроек. Тех",
+    "sel": ".model-task-row .model-task-row__name"
+   },
+   "task:fixture.task06|task.name:8": {
+    "ok": true,
+    "hit": 12,
+    "eligible": 14,
+    "peak": 0.1145,
+    "run": 6,
+    "role": "cell",
+    "text": "Задача 06 Синтетическая задача для проверки списка настроек. Тех",
+    "sel": ".model-task-row .model-task-row__name"
+   },
+   "task:fixture.task09|task.name:9": {
+    "ok": true,
+    "hit": 10,
+    "eligible": 10,
+    "peak": 0.1203,
+    "run": 10,
+    "role": "cell",
+    "text": "Задача 09 Синтетическая задача для проверки списка настроек. Тех",
+    "sel": ".model-task-row .model-task-row__name"
+   },
+   "task:intel.background|task.model:0": {
+    "ok": true,
+    "hit": 10,
+    "eligible": 10,
+    "peak": 0.07,
+    "run": 5,
+    "role": "cell",
+    "text": "gpt-4.1-mini gpt-4.1-mini",
+    "sel": ".model-task-row .model-task-row__model"
+   },
+   "task:fixture.task04|task.model:1": {
+    "ok": true,
+    "hit": 9,
+    "eligible": 14,
+    "peak": 0.0633,
+    "run": 4,
+    "role": "cell",
+    "text": "gpt-4.1-mini gpt-4.1-mini",
+    "sel": ".model-task-row .model-task-row__model"
+   },
+   "task:fixture.task07|task.model:2": {
+    "ok": true,
+    "hit": 15,
+    "eligible": 18,
+    "peak": 0.0419,
+    "run": 5,
+    "role": "cell",
+    "text": "gpt-4.1 gpt-4.1",
+    "sel": ".model-task-row .model-task-row__model"
+   },
+   "task:fixture.task10|task.model:3": {
+    "ok": true,
+    "hit": 20,
+    "eligible": 22,
+    "peak": 0.0672,
+    "run": 6,
+    "role": "cell",
+    "text": "gpt-4.1-mini gpt-4.1-mini",
+    "sel": ".model-task-row .model-task-row__model"
+   },
+   "task:factcheck.analysis|task.model:4": {
+    "ok": true,
+    "hit": 20,
+    "eligible": 20,
+    "peak": 0.0682,
+    "run": 8,
+    "role": "cell",
+    "text": "gpt-4.1-mini gpt-4.1-mini",
+    "sel": ".model-task-row .model-task-row__model"
+   },
+   "task:fixture.task05|task.model:5": {
+    "ok": true,
+    "hit": 16,
+    "eligible": 16,
+    "peak": 0.0652,
+    "run": 6,
+    "role": "cell",
+    "text": "gpt-4.1-mini gpt-4.1-mini",
+    "sel": ".model-task-row .model-task-row__model"
+   },
+   "task:fixture.task08|task.model:6": {
+    "ok": true,
+    "hit": 11,
+    "eligible": 12,
+    "peak": 0.061,
+    "run": 6,
+    "role": "cell",
+    "text": "gpt-4.1-mini gpt-4.1-mini",
+    "sel": ".model-task-row .model-task-row__model"
+   },
+   "task:fixture.task03|task.model:7": {
+    "ok": true,
+    "hit": 12,
+    "eligible": 12,
+    "peak": 0.0402,
+    "run": 6,
+    "role": "cell",
+    "text": "gpt-4.1 gpt-4.1",
+    "sel": ".model-task-row .model-task-row__model"
+   },
+   "task:fixture.task06|task.model:8": {
+    "ok": true,
+    "hit": 11,
+    "eligible": 12,
+    "peak": 0.0662,
+    "run": 6,
+    "role": "cell",
+    "text": "gpt-4.1-mini gpt-4.1-mini",
+    "sel": ".model-task-row .model-task-row__model"
+   },
+   "task:fixture.task09|task.model:9": {
+    "ok": true,
+    "hit": 8,
+    "eligible": 10,
+    "peak": 0.0375,
+    "run": 8,
+    "role": "cell",
+    "text": "gpt-4.1 gpt-4.1",
+    "sel": ".model-task-row .model-task-row__model"
+   },
+   "task:intel.background|task.source:0": {
+    "ok": true,
+    "hit": 10,
+    "eligible": 10,
+    "peak": 0.3035,
+    "run": 5,
+    "role": "cell",
+    "text": "Наследует служебную",
+    "sel": ".model-task-row .model-task-row__source"
+   },
+   "task:fixture.task04|task.source:1": {
+    "ok": true,
+    "hit": 11,
+    "eligible": 12,
+    "peak": 0.2905,
+    "run": 5,
+    "role": "cell",
+    "text": "Наследует служебную",
+    "sel": ".model-task-row .model-task-row__source"
+   },
+   "task:fixture.task07|task.source:2": {
+    "ok": true,
+    "hit": 15,
+    "eligible": 16,
+    "peak": 0.2937,
+    "run": 5,
+    "role": "cell",
+    "text": "Наследует основную",
+    "sel": ".model-task-row .model-task-row__source"
+   },
+   "task:fixture.task10|task.source:3": {
+    "ok": true,
+    "hit": 19,
+    "eligible": 20,
+    "peak": 0.316,
+    "run": 5,
+    "role": "cell",
+    "text": "Наследует служебную",
+    "sel": ".model-task-row .model-task-row__source"
+   },
+   "task:factcheck.analysis|task.source:4": {
+    "ok": true,
+    "hit": 18,
+    "eligible": 18,
+    "peak": 0.3368,
+    "run": 8,
+    "role": "cell",
+    "text": "Своя модель",
+    "sel": ".model-task-row .model-task-row__source"
+   },
+   "task:fixture.task05|task.source:5": {
+    "ok": true,
+    "hit": 14,
+    "eligible": 14,
+    "peak": 0.397,
+    "run": 5,
+    "role": "cell",
+    "text": "Своя модель",
+    "sel": ".model-task-row .model-task-row__source"
+   },
+   "task:fixture.task08|task.source:6": {
+    "ok": true,
+    "hit": 10,
+    "eligible": 10,
+    "peak": 0.3493,
+    "run": 5,
+    "role": "cell",
+    "text": "Своя модель",
+    "sel": ".model-task-row .model-task-row__source"
+   },
+   "task:fixture.task03|task.source:7": {
+    "ok": true,
+    "hit": 10,
+    "eligible": 10,
+    "peak": 0.2776,
+    "run": 5,
+    "role": "cell",
+    "text": "Наследует основную",
+    "sel": ".model-task-row .model-task-row__source"
+   },
+   "task:fixture.task06|task.source:8": {
+    "ok": true,
+    "hit": 10,
+    "eligible": 10,
+    "peak": 0.2905,
+    "run": 5,
+    "role": "cell",
+    "text": "Наследует служебную",
+    "sel": ".model-task-row .model-task-row__source"
+   },
+   "task:fixture.task09|task.source:9": {
+    "ok": true,
+    "hit": 8,
+    "eligible": 8,
+    "peak": 0.2703,
+    "run": 8,
+    "role": "cell",
+    "text": "Наследует основную",
+    "sel": ".model-task-row .model-task-row__source"
+   },
+   "task:intel.background|task.action:0": {
+    "ok": true,
+    "hit": 10,
+    "eligible": 10,
+    "peak": 0.2154,
+    "run": 5,
+    "role": "action",
+    "text": "Настроить",
+    "sel": ".model-task-row [data-model-task-edit]"
+   },
+   "task:fixture.task04|task.action:1": {
+    "ok": true,
+    "hit": 13,
+    "eligible": 14,
+    "peak": 0.5347,
+    "run": 6,
+    "role": "action",
+    "text": "Настроить",
+    "sel": ".model-task-row [data-model-task-edit]"
+   },
+   "task:fixture.task07|task.action:2": {
+    "ok": true,
+    "hit": 17,
+    "eligible": 18,
+    "peak": 0.3047,
+    "run": 6,
+    "role": "action",
+    "text": "Настроить",
+    "sel": ".model-task-row [data-model-task-edit]"
+   },
+   "task:fixture.task10|task.action:3": {
+    "ok": true,
+    "hit": 21,
+    "eligible": 22,
+    "peak": 0.275,
+    "run": 6,
+    "role": "action",
+    "text": "Настроить",
+    "sel": ".model-task-row [data-model-task-edit]"
+   },
+   "task:factcheck.analysis|task.action:4": {
+    "ok": true,
+    "hit": 20,
+    "eligible": 20,
+    "peak": 0.2175,
+    "run": 8,
+    "role": "action",
+    "text": "Настроить",
+    "sel": ".model-task-row [data-model-task-edit]"
+   },
+   "task:fixture.task05|task.action:5": {
+    "ok": true,
+    "hit": 16,
+    "eligible": 16,
+    "peak": 0.2545,
+    "run": 6,
+    "role": "action",
+    "text": "Настроить",
+    "sel": ".model-task-row [data-model-task-edit]"
+   },
+   "task:fixture.task08|task.action:6": {
+    "ok": true,
+    "hit": 12,
+    "eligible": 12,
+    "peak": 0.2375,
+    "run": 6,
+    "role": "action",
+    "text": "Настроить",
+    "sel": ".model-task-row [data-model-task-edit]"
+   },
+   "task:fixture.task03|task.action:7": {
+    "ok": true,
+    "hit": 12,
+    "eligible": 12,
+    "peak": 0.2251,
+    "run": 6,
+    "role": "action",
+    "text": "Настроить",
+    "sel": ".model-task-row [data-model-task-edit]"
+   },
+   "task:fixture.task06|task.action:8": {
+    "ok": true,
+    "hit": 12,
+    "eligible": 12,
+    "peak": 0.25,
+    "run": 6,
+    "role": "action",
+    "text": "Настроить",
+    "sel": ".model-task-row [data-model-task-edit]"
+   },
+   "task:fixture.task09|task.action:9": {
+    "ok": true,
+    "hit": 10,
+    "eligible": 10,
+    "peak": 0.2604,
+    "run": 10,
+    "role": "action",
+    "text": "Настроить",
+    "sel": ".model-task-row [data-model-task-edit]"
+   }
+  },
+  "protected_controls": {},
+  "insufficient": [],
+  "diagnostics": {
+   "frames": [
+    {
+     "scrollTop": 620,
+     "masks": 0,
+     "overlay": "hidden",
+     "prepared_top": 0,
+     "confirmed_top": null,
+     "layoutRevision": 5,
+     "epoch": 5,
+     "blockCount": 274,
+     "cacheSize": 4,
+     "source": {
+      "w": 1142,
+      "h": 820
+     },
+     "sourceAlpha": {
+      "sampleNonZero": 0.212,
+      "sampleOpaque": 0.0401
+     },
+     "fxMetrics": {
+      "hits": 342,
+      "misses": 0,
+      "exact": 12,
+      "fast": 330
+     }
+    },
+    {
+     "scrollTop": 662,
+     "masks": 43,
+     "overlay": "visible",
+     "prepared_top": 662,
+     "confirmed_top": 662,
+     "layoutRevision": 5,
+     "epoch": 5,
+     "blockCount": 274,
+     "cacheSize": 4,
+     "source": {
+      "w": 1142,
+      "h": 820
+     },
+     "sourceAlpha": {
+      "sampleNonZero": 0.0695,
+      "sampleOpaque": 0.0214
+     },
+     "fxMetrics": {
+      "hits": 404,
+      "misses": 0,
+      "exact": 12,
+      "fast": 392
+     }
+    },
+    {
+     "scrollTop": 704,
+     "masks": 47,
+     "overlay": "visible",
+     "prepared_top": 704,
+     "confirmed_top": 704,
+     "layoutRevision": 5,
+     "epoch": 5,
+     "blockCount": 274,
+     "cacheSize": 4,
+     "source": {
+      "w": 1142,
+      "h": 820
+     },
+     "sourceAlpha": {
+      "sampleNonZero": 0.0938,
+      "sampleOpaque": 0.0252
+     },
+     "fxMetrics": {
+      "hits": 474,
+      "misses": 0,
+      "exact": 12,
+      "fast": 462
+     }
+    },
+    {
+     "scrollTop": 746,
+     "masks": 41,
+     "overlay": "visible",
+     "prepared_top": 746,
+     "confirmed_top": 746,
+     "layoutRevision": 5,
+     "epoch": 5,
+     "blockCount": 274,
+     "cacheSize": 4,
+     "source": {
+      "w": 1142,
+      "h": 820
+     },
+     "sourceAlpha": {
+      "sampleNonZero": 0.0889,
+      "sampleOpaque": 0.0208
+     },
+     "fxMetrics": {
+      "hits": 535,
+      "misses": 0,
+      "exact": 12,
+      "fast": 523
+     }
+    },
+    {
+     "scrollTop": 788,
+     "masks": 34,
+     "overlay": "visible",
+     "prepared_top": 788,
+     "confirmed_top": 788,
+     "layoutRevision": 5,
+     "epoch": 5,
+     "blockCount": 274,
+     "cacheSize": 4,
+     "source": {
+      "w": 1142,
+      "h": 820
+     },
+     "sourceAlpha": {
+      "sampleNonZero": 0.0941,
+      "sampleOpaque": 0.0218
+     },
+     "fxMetrics": {
+      "hits": 590,
+      "misses": 0,
+      "exact": 12,
+      "fast": 578
+     }
+    },
+    {
+     "scrollTop": 830,
+     "masks": 40,
+     "overlay": "visible",
+     "prepared_top": 830,
+     "confirmed_top": 830,
+     "layoutRevision": 5,
+     "epoch": 5,
+     "blockCount": 274,
+     "cacheSize": 4,
+     "source": {
+      "w": 1142,
+      "h": 820
+     },
+     "sourceAlpha": {
+      "sampleNonZero": 0.0892,
+      "sampleOpaque": 0.0214
+     },
+     "fxMetrics": {
+      "hits": 647,
+      "misses": 0,
+      "exact": 12,
+      "fast": 635
+     }
+    },
+    {
+     "scrollTop": 872,
+     "masks": 42,
+     "overlay": "visible",
+     "prepared_top": 872,
+     "confirmed_top": 872,
+     "layoutRevision": 5,
+     "epoch": 5,
+     "blockCount": 274,
+     "cacheSize": 4,
+     "source": {
+      "w": 1142,
+      "h": 820
+     },
+     "sourceAlpha": {
+      "sampleNonZero": 0.0802,
+      "sampleOpaque": 0.0254
+     },
+     "fxMetrics": {
+      "hits": 709,
+      "misses": 0,
+      "exact": 12,
+      "fast": 697
+     }
+    },
+    {
+     "scrollTop": 914,
+     "masks": 49,
+     "overlay": "visible",
+     "prepared_top": 914,
+     "confirmed_top": 914,
+     "layoutRevision": 5,
+     "epoch": 5,
+     "blockCount": 274,
+     "cacheSize": 4,
+     "source": {
+      "w": 1142,
+      "h": 820
+     },
+     "sourceAlpha": {
+      "sampleNonZero": 0.1022,
+      "sampleOpaque": 0.0298
+     },
+     "fxMetrics": {
+      "hits": 782,
+      "misses": 0,
+      "exact": 12,
+      "fast": 770
+     }
+    },
+    {
+     "scrollTop": 956,
+     "masks": 45,
+     "overlay": "visible",
+     "prepared_top": 956,
+     "confirmed_top": 956,
+     "layoutRevision": 5,
+     "epoch": 5,
+     "blockCount": 274,
+     "cacheSize": 4,
+     "source": {
+      "w": 1142,
+      "h": 820
+     },
+     "sourceAlpha": {
+      "sampleNonZero": 0.0921,
+      "sampleOpaque": 0.0177
+     },
+     "fxMetrics": {
+      "hits": 843,
+      "misses": 0,
+      "exact": 12,
+      "fast": 831
+     }
+    },
+    {
+     "scrollTop": 998,
+     "masks": 53,
+     "overlay": "visible",
+     "prepared_top": 998,
+     "confirmed_top": 998,
+     "layoutRevision": 5,
+     "epoch": 5,
+     "blockCount": 274,
+     "cacheSize": 4,
+     "source": {
+      "w": 1142,
+      "h": 820
+     },
+     "sourceAlpha": {
+      "sampleNonZero": 0.1201,
+      "sampleOpaque": 0.0226
+     },
+     "fxMetrics": {
+      "hits": 920,
+      "misses": 0,
+      "exact": 12,
+      "fast": 908
+     }
+    },
+    {
+     "scrollTop": 1040,
+     "masks": 49,
+     "overlay": "visible",
+     "prepared_top": 1040,
+     "confirmed_top": 1040,
+     "layoutRevision": 5,
+     "epoch": 5,
+     "blockCount": 274,
+     "cacheSize": 4,
+     "source": {
+      "w": 1142,
+      "h": 820
+     },
+     "sourceAlpha": {
+      "sampleNonZero": 0.101,
+      "sampleOpaque": 0.0185
+     },
+     "fxMetrics": {
+      "hits": 987,
+      "misses": 0,
+      "exact": 12,
+      "fast": 975
+     }
+    },
+    {
+     "scrollTop": 1082,
+     "masks": 52,
+     "overlay": "visible",
+     "prepared_top": 1082,
+     "confirmed_top": 1082,
+     "layoutRevision": 5,
+     "epoch": 5,
+     "blockCount": 274,
+     "cacheSize": 4,
+     "source": {
+      "w": 1142,
+      "h": 820
+     },
+     "sourceAlpha": {
+      "sampleNonZero": 0.1173,
+      "sampleOpaque": 0.0256
+     },
+     "fxMetrics": {
+      "hits": 1063,
+      "misses": 0,
+      "exact": 12,
+      "fast": 1051
+     }
+    },
+    {
+     "scrollTop": 1124,
+     "masks": 47,
+     "overlay": "visible",
+     "prepared_top": 1124,
+     "confirmed_top": 1124,
+     "layoutRevision": 5,
+     "epoch": 5,
+     "blockCount": 274,
+     "cacheSize": 4,
+     "source": {
+      "w": 1142,
+      "h": 820
+     },
+     "sourceAlpha": {
+      "sampleNonZero": 0.1056,
+      "sampleOpaque": 0.0209
+     },
+     "fxMetrics": {
+      "hits": 1128,
+      "misses": 0,
+      "exact": 12,
+      "fast": 1116
+     }
+    },
+    {
+     "scrollTop": 1166,
+     "masks": 47,
+     "overlay": "visible",
+     "prepared_top": 1166,
+     "confirmed_top": 1166,
+     "layoutRevision": 5,
+     "epoch": 5,
+     "blockCount": 274,
+     "cacheSize": 4,
+     "source": {
+      "w": 1142,
+      "h": 820
+     },
+     "sourceAlpha": {
+      "sampleNonZero": 0.0818,
+      "sampleOpaque": 0.0193
+     },
+     "fxMetrics": {
+      "hits": 1195,
+      "misses": 0,
+      "exact": 12,
+      "fast": 1183
+     }
+    },
+    {
+     "scrollTop": 1208,
+     "masks": 51,
+     "overlay": "visible",
+     "prepared_top": 1208,
+     "confirmed_top": 1208,
+     "layoutRevision": 5,
+     "epoch": 5,
+     "blockCount": 274,
+     "cacheSize": 4,
+     "source": {
+      "w": 1142,
+      "h": 820
+     },
+     "sourceAlpha": {
+      "sampleNonZero": 0.0973,
+      "sampleOpaque": 0.0235
+     },
+     "fxMetrics": {
+      "hits": 1268,
+      "misses": 0,
+      "exact": 12,
+      "fast": 1256
+     }
+    },
+    {
+     "scrollTop": 1250,
+     "masks": 44,
+     "overlay": "visible",
+     "prepared_top": 1250,
+     "confirmed_top": 1250,
+     "layoutRevision": 5,
+     "epoch": 5,
+     "blockCount": 274,
+     "cacheSize": 4,
+     "source": {
+      "w": 1142,
+      "h": 820
+     },
+     "sourceAlpha": {
+      "sampleNonZero": 0.0956,
+      "sampleOpaque": 0.0178
+     },
+     "fxMetrics": {
+      "hits": 1328,
+      "misses": 0,
+      "exact": 12,
+      "fast": 1316
+     }
+    },
+    {
+     "scrollTop": 1292,
+     "masks": 46,
+     "overlay": "visible",
+     "prepared_top": 1292,
+     "confirmed_top": 1292,
+     "layoutRevision": 5,
+     "epoch": 5,
+     "blockCount": 274,
+     "cacheSize": 4,
+     "source": {
+      "w": 1142,
+      "h": 820
+     },
+     "sourceAlpha": {
+      "sampleNonZero": 0.115,
+      "sampleOpaque": 0.0197
+     },
+     "fxMetrics": {
+      "hits": 1394,
+      "misses": 0,
+      "exact": 12,
+      "fast": 1382
+     }
+    },
+    {
+     "scrollTop": 1334,
+     "masks": 38,
+     "overlay": "visible",
+     "prepared_top": 1334,
+     "confirmed_top": 1334,
+     "layoutRevision": 5,
+     "epoch": 5,
+     "blockCount": 274,
+     "cacheSize": 4,
+     "source": {
+      "w": 1142,
+      "h": 820
+     },
+     "sourceAlpha": {
+      "sampleNonZero": 0.0732,
+      "sampleOpaque": 0.011
+     },
+     "fxMetrics": {
+      "hits": 1444,
+      "misses": 0,
+      "exact": 12,
+      "fast": 1432
+     }
+    },
+    {
+     "scrollTop": 1334,
+     "masks": 38,
+     "overlay": "visible",
+     "prepared_top": 1334,
+     "confirmed_top": 1334,
+     "layoutRevision": 5,
+     "epoch": 5,
+     "blockCount": 274,
+     "cacheSize": 4,
+     "source": {
+      "w": 1142,
+      "h": 820
+     },
+     "sourceAlpha": {
+      "sampleNonZero": 0.0732,
+      "sampleOpaque": 0.011
+     },
+     "fxMetrics": {
+      "hits": 1494,
+      "misses": 0,
+      "exact": 12,
+      "fast": 1482
+     }
+    },
+    {
+     "scrollTop": 1292,
+     "masks": 46,
+     "overlay": "visible",
+     "prepared_top": 1292,
+     "confirmed_top": 1292,
+     "layoutRevision": 5,
+     "epoch": 5,
+     "blockCount": 274,
+     "cacheSize": 4,
+     "source": {
+      "w": 1142,
+      "h": 820
+     },
+     "sourceAlpha": {
+      "sampleNonZero": 0.115,
+      "sampleOpaque": 0.0197
+     },
+     "fxMetrics": {
+      "hits": 1560,
+      "misses": 0,
+      "exact": 12,
+      "fast": 1548
+     }
+    },
+    {
+     "scrollTop": 1250,
+     "masks": 44,
+     "overlay": "visible",
+     "prepared_top": 1250,
+     "confirmed_top": 1250,
+     "layoutRevision": 5,
+     "epoch": 5,
+     "blockCount": 274,
+     "cacheSize": 4,
+     "source": {
+      "w": 1142,
+      "h": 820
+     },
+     "sourceAlpha": {
+      "sampleNonZero": 0.0956,
+      "sampleOpaque": 0.0178
+     },
+     "fxMetrics": {
+      "hits": 1620,
+      "misses": 0,
+      "exact": 12,
+      "fast": 1608
+     }
+    },
+    {
+     "scrollTop": 1208,
+     "masks": 51,
+     "overlay": "visible",
+     "prepared_top": 1208,
+     "confirmed_top": 1208,
+     "layoutRevision": 5,
+     "epoch": 5,
+     "blockCount": 274,
+     "cacheSize": 4,
+     "source": {
+      "w": 1142,
+      "h": 820
+     },
+     "sourceAlpha": {
+      "sampleNonZero": 0.0973,
+      "sampleOpaque": 0.0235
+     },
+     "fxMetrics": {
+      "hits": 1693,
+      "misses": 0,
+      "exact": 12,
+      "fast": 1681
+     }
+    },
+    {
+     "scrollTop": 1166,
+     "masks": 47,
+     "overlay": "visible",
+     "prepared_top": 1166,
+     "confirmed_top": 1166,
+     "layoutRevision": 5,
+     "epoch": 5,
+     "blockCount": 274,
+     "cacheSize": 4,
+     "source": {
+      "w": 1142,
+      "h": 820
+     },
+     "sourceAlpha": {
+      "sampleNonZero": 0.0818,
+      "sampleOpaque": 0.0193
+     },
+     "fxMetrics": {
+      "hits": 1760,
+      "misses": 0,
+      "exact": 12,
+      "fast": 1748
+     }
+    },
+    {
+     "scrollTop": 1124,
+     "masks": 47,
+     "overlay": "visible",
+     "prepared_top": 1124,
+     "confirmed_top": 1124,
+     "layoutRevision": 5,
+     "epoch": 5,
+     "blockCount": 274,
+     "cacheSize": 4,
+     "source": {
+      "w": 1142,
+      "h": 820
+     },
+     "sourceAlpha": {
+      "sampleNonZero": 0.1056,
+      "sampleOpaque": 0.0209
+     },
+     "fxMetrics": {
+      "hits": 1825,
+      "misses": 0,
+      "exact": 12,
+      "fast": 1813
+     }
+    },
+    {
+     "scrollTop": 1082,
+     "masks": 52,
+     "overlay": "visible",
+     "prepared_top": 1082,
+     "confirmed_top": 1082,
+     "layoutRevision": 5,
+     "epoch": 5,
+     "blockCount": 274,
+     "cacheSize": 4,
+     "source": {
+      "w": 1142,
+      "h": 820
+     },
+     "sourceAlpha": {
+      "sampleNonZero": 0.1173,
+      "sampleOpaque": 0.0256
+     },
+     "fxMetrics": {
+      "hits": 1901,
+      "misses": 0,
+      "exact": 12,
+      "fast": 1889
+     }
+    },
+    {
+     "scrollTop": 1040,
+     "masks": 49,
+     "overlay": "visible",
+     "prepared_top": 1040,
+     "confirmed_top": 1040,
+     "layoutRevision": 5,
+     "epoch": 5,
+     "blockCount": 274,
+     "cacheSize": 4,
+     "source": {
+      "w": 1142,
+      "h": 820
+     },
+     "sourceAlpha": {
+      "sampleNonZero": 0.101,
+      "sampleOpaque": 0.0185
+     },
+     "fxMetrics": {
+      "hits": 1968,
+      "misses": 0,
+      "exact": 12,
+      "fast": 1956
+     }
+    },
+    {
+     "scrollTop": 998,
+     "masks": 53,
+     "overlay": "visible",
+     "prepared_top": 998,
+     "confirmed_top": 998,
+     "layoutRevision": 5,
+     "epoch": 5,
+     "blockCount": 274,
+     "cacheSize": 4,
+     "source": {
+      "w": 1142,
+      "h": 820
+     },
+     "sourceAlpha": {
+      "sampleNonZero": 0.1201,
+      "sampleOpaque": 0.0226
+     },
+     "fxMetrics": {
+      "hits": 2045,
+      "misses": 0,
+      "exact": 12,
+      "fast": 2033
+     }
+    },
+    {
+     "scrollTop": 956,
+     "masks": 45,
+     "overlay": "visible",
+     "prepared_top": 956,
+     "confirmed_top": 956,
+     "layoutRevision": 5,
+     "epoch": 5,
+     "blockCount": 274,
+     "cacheSize": 4,
+     "source": {
+      "w": 1142,
+      "h": 820
+     },
+     "sourceAlpha": {
+      "sampleNonZero": 0.0921,
+      "sampleOpaque": 0.0177
+     },
+     "fxMetrics": {
+      "hits": 2106,
+      "misses": 0,
+      "exact": 12,
+      "fast": 2094
+     }
+    },
+    {
+     "scrollTop": 914,
+     "masks": 49,
+     "overlay": "visible",
+     "prepared_top": 914,
+     "confirmed_top": 914,
+     "layoutRevision": 5,
+     "epoch": 5,
+     "blockCount": 274,
+     "cacheSize": 4,
+     "source": {
+      "w": 1142,
+      "h": 820
+     },
+     "sourceAlpha": {
+      "sampleNonZero": 0.1022,
+      "sampleOpaque": 0.0298
+     },
+     "fxMetrics": {
+      "hits": 2179,
+      "misses": 0,
+      "exact": 12,
+      "fast": 2167
+     }
+    },
+    {
+     "scrollTop": 872,
+     "masks": 42,
+     "overlay": "visible",
+     "prepared_top": 872,
+     "confirmed_top": 872,
+     "layoutRevision": 5,
+     "epoch": 5,
+     "blockCount": 274,
+     "cacheSize": 4,
+     "source": {
+      "w": 1142,
+      "h": 820
+     },
+     "sourceAlpha": {
+      "sampleNonZero": 0.0802,
+      "sampleOpaque": 0.0254
+     },
+     "fxMetrics": {
+      "hits": 2241,
+      "misses": 0,
+      "exact": 12,
+      "fast": 2229
+     }
+    },
+    {
+     "scrollTop": 830,
+     "masks": 40,
+     "overlay": "visible",
+     "prepared_top": 830,
+     "confirmed_top": 830,
+     "layoutRevision": 5,
+     "epoch": 5,
+     "blockCount": 274,
+     "cacheSize": 4,
+     "source": {
+      "w": 1142,
+      "h": 820
+     },
+     "sourceAlpha": {
+      "sampleNonZero": 0.0892,
+      "sampleOpaque": 0.0214
+     },
+     "fxMetrics": {
+      "hits": 2298,
+      "misses": 0,
+      "exact": 12,
+      "fast": 2286
+     }
+    },
+    {
+     "scrollTop": 788,
+     "masks": 36,
+     "overlay": "visible",
+     "prepared_top": 788,
+     "confirmed_top": 788,
+     "layoutRevision": 5,
+     "epoch": 5,
+     "blockCount": 274,
+     "cacheSize": 4,
+     "source": {
+      "w": 1142,
+      "h": 820
+     },
+     "sourceAlpha": {
+      "sampleNonZero": 0.0938,
+      "sampleOpaque": 0.0218
+     },
+     "fxMetrics": {
+      "hits": 2353,
+      "misses": 0,
+      "exact": 12,
+      "fast": 2341
+     }
+    },
+    {
+     "scrollTop": 746,
+     "masks": 37,
+     "overlay": "visible",
+     "prepared_top": 746,
+     "confirmed_top": 746,
+     "layoutRevision": 5,
+     "epoch": 5,
+     "blockCount": 274,
+     "cacheSize": 4,
+     "source": {
+      "w": 1142,
+      "h": 820
+     },
+     "sourceAlpha": {
+      "sampleNonZero": 0.0603,
+      "sampleOpaque": 0.0136
+     },
+     "fxMetrics": {
+      "hits": 2414,
+      "misses": 0,
+      "exact": 12,
+      "fast": 2402
+     }
+    },
+    {
+     "scrollTop": 704,
+     "masks": 47,
+     "overlay": "visible",
+     "prepared_top": 704,
+     "confirmed_top": 704,
+     "layoutRevision": 5,
+     "epoch": 5,
+     "blockCount": 274,
+     "cacheSize": 4,
+     "source": {
+      "w": 1142,
+      "h": 820
+     },
+     "sourceAlpha": {
+      "sampleNonZero": 0.0938,
+      "sampleOpaque": 0.0252
+     },
+     "fxMetrics": {
+      "hits": 2484,
+      "misses": 0,
+      "exact": 12,
+      "fast": 2472
+     }
+    },
+    {
+     "scrollTop": 662,
+     "masks": 43,
+     "overlay": "visible",
+     "prepared_top": 662,
+     "confirmed_top": 662,
+     "layoutRevision": 5,
+     "epoch": 5,
+     "blockCount": 274,
+     "cacheSize": 4,
+     "source": {
+      "w": 1142,
+      "h": 820
+     },
+     "sourceAlpha": {
+      "sampleNonZero": 0.0778,
+      "sampleOpaque": 0.0214
+     },
+     "fxMetrics": {
+      "hits": 2546,
+      "misses": 0,
+      "exact": 12,
+      "fast": 2534
+     }
+    },
+    {
+     "scrollTop": 620,
+     "masks": 51,
+     "overlay": "visible",
+     "prepared_top": 620,
+     "confirmed_top": 620,
+     "layoutRevision": 5,
+     "epoch": 5,
+     "blockCount": 274,
+     "cacheSize": 4,
+     "source": {
+      "w": 1142,
+      "h": 820
+     },
+     "sourceAlpha": {
+      "sampleNonZero": 0.0841,
+      "sampleOpaque": 0.0245
+     },
+     "fxMetrics": {
+      "hits": 2622,
+      "misses": 0,
+      "exact": 12,
+      "fast": 2610
+     }
+    }
+   ],
+   "stale_mask_frames": 0,
+   "errors": []
+  },
+  "note": "Independent explicit DOM targets before masks; A normal, B overlay hidden + all data-nc-scroll-mask* attrs removed (same DOM/position)."
+ }
+}

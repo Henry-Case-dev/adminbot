@@ -1,0 +1,290 @@
+{
+ "candidate_head": "329817593af706f619691999f48d86e5fe765004",
+ "at": "2026-12-22T09:36:47.613495+00:00",
+ "environment": "headless Chromium/SwiftShader, 1366x768 DPR1; not Android",
+ "startup": {
+  "cold": [
+   {
+    "wall_app_ready_ms": 635.4,
+    "wall_engine_cache_ms": 2960.9,
+    "dom": {
+     "nav": {
+      "domContentLoaded": 475,
+      "load": 537
+     },
+     "paints": {
+      "first-paint": 312,
+      "first-contentful-paint": 312
+     },
+     "resources": {
+      "telegram-web-app.js": 20,
+      "app.js": 38,
+      "app.css": 8,
+      "neural.css": 8,
+      "neural-scene.js": 6,
+      "canvas-ui.js": 3,
+      "html2canvas.min.js": 3
+     },
+     "now": 2973,
+     "hasVendor": true,
+     "hasCapture": true
+    },
+    "perf": {
+     "raf": [],
+     "long": [
+      353,
+      75,
+      52,
+      336,
+      325,
+      358,
+      103,
+      205
+     ],
+     "tracking": false,
+     "lastRaf": 2965.4,
+     "contexts": {
+      "webgl2": 7,
+      "webgl": 0,
+      "2d": 75
+     },
+     "contextCalls": 82,
+     "wheelAt": null,
+     "scrollLatency": []
+    }
+   },
+   {
+    "wall_app_ready_ms": 635.4,
+    "wall_engine_cache_ms": 2725.2,
+    "dom": {
+     "nav": {
+      "domContentLoaded": 468,
+      "load": 520
+     },
+     "paints": {
+      "first-paint": 72,
+      "first-contentful-paint": 72
+     },
+     "resources": {
+      "telegram-web-app.js": 19,
+      "app.js": 41,
+      "app.css": 5,
+      "neural.css": 5,
+      "neural-scene.js": 4,
+      "canvas-ui.js": 2,
+      "html2canvas.min.js": 3
+     },
+     "now": 2725,
+     "hasVendor": true,
+     "hasCapture": true
+    },
+    "perf": {
+     "raf": [],
+     "long": [
+      347,
+      223,
+      121,
+      207,
+      212,
+      191
+     ],
+     "tracking": false,
+     "lastRaf": 2721.5,
+     "contexts": {
+      "webgl2": 7,
+      "webgl": 0,
+      "2d": 69
+     },
+     "contextCalls": 76,
+     "wheelAt": null,
+     "scrollLatency": []
+    }
+   },
+   {
+    "wall_app_ready_ms": 664.5,
+    "wall_engine_cache_ms": 2739.0,
+    "dom": {
+     "nav": {
+      "domContentLoaded": 497,
+      "load": 551
+     },
+     "paints": {
+      "first-paint": 76,
+      "first-contentful-paint": 76
+     },
+     "resources": {
+      "telegram-web-app.js": 20,
+      "app.js": 33,
+      "app.css": 6,
+      "neural.css": 5,
+      "neural-scene.js": 5,
+      "canvas-ui.js": 3,
+      "html2canvas.min.js": 3
+     },
+     "now": 2739,
+     "hasVendor": true,
+     "hasCapture": true
+    },
+    "perf": {
+     "raf": [],
+     "long": [
+      374,
+      50,
+      175,
+      104,
+      238,
+      226,
+      175
+     ],
+     "tracking": false,
+     "lastRaf": 2736.3,
+     "contexts": {
+      "webgl2": 7,
+      "webgl": 0,
+      "2d": 73
+     },
+     "contextCalls": 80,
+     "wheelAt": null,
+     "scrollLatency": []
+    }
+   }
+  ],
+  "warm": [
+   {
+    "wall_app_ready_ms": 653.5,
+    "wall_engine_cache_ms": 2436.1,
+    "perf": {
+     "raf": [],
+     "long": [
+      166,
+      174,
+      262,
+      256,
+      109,
+      248
+     ],
+     "tracking": false,
+     "lastRaf": 2225.4,
+     "contexts": {
+      "webgl2": 7,
+      "webgl": 0,
+      "2d": 76
+     },
+     "contextCalls": 83,
+     "wheelAt": null,
+     "scrollLatency": []
+    }
+   },
+   {
+    "wall_app_ready_ms": 604.0,
+    "wall_engine_cache_ms": 2510.5,
+    "perf": {
+     "raf": [],
+     "long": [
+      184,
+      87,
+      94,
+      71,
+      257,
+      218
+     ],
+     "tracking": false,
+     "lastRaf": 2366.5,
+     "contexts": {
+      "webgl2": 7,
+      "webgl": 0,
+      "2d": 69
+     },
+     "contextCalls": 76,
+     "wheelAt": null,
+     "scrollLatency": []
+    }
+   },
+   {
+    "wall_app_ready_ms": 702.6,
+    "wall_engine_cache_ms": 2569.3,
+    "perf": {
+     "raf": [],
+     "long": [
+      179,
+      109,
+      120,
+      259,
+      186,
+      173
+     ],
+     "tracking": false,
+     "lastRaf": 2388.2,
+     "contexts": {
+      "webgl2": 7,
+      "webgl": 0,
+      "2d": 65
+     },
+     "contextCalls": 72,
+     "wheelAt": null,
+     "scrollLatency": []
+    }
+   }
+  ],
+  "summary": {
+   "cold_app_ready_ms_median": 635.4,
+   "warm_app_ready_ms_median": 653.5
+  }
+ },
+ "scroll_run": {
+  "route": "#/",
+  "wheel_events": 10,
+  "perf": {
+   "contexts": {
+    "webgl2": 7,
+    "webgl": 0,
+    "2d": 131
+   },
+   "contextCalls": 138,
+   "fxMetrics": {
+    "hits": 0,
+    "misses": 0,
+    "exact": 0,
+    "fast": 0
+   },
+   "scrollBlocks": 19,
+   "cacheSize": 2,
+   "cacheShapes": {
+    "snapshot": 2
+   },
+   "masks": 1,
+   "overlay": "visible",
+   "scrollTop": 1100,
+   "heapBefore": 63705217,
+   "heapAfter": 35679663,
+   "domNodes": 1071,
+   "canvases": 9,
+   "portals": 4,
+   "scene": {
+    "threadOk": true,
+    "glLost": false,
+    "mode": "full",
+    "vhs": true
+   },
+   "raf_interval_ms": {
+    "all_callbacks": 215,
+    "frame_interval_count": 33,
+    "p50": 66.7,
+    "p95": 199.9,
+    "p99": 200.0,
+    "max": 200
+   },
+   "long_tasks_ms": {
+    "count": 1,
+    "total": 192,
+    "max": 192
+   },
+   "input_latency_ms": {
+    "count": 10,
+    "p50": 15.0,
+    "p95": 24.6,
+    "max": 24.6
+   }
+  }
+ }
+}

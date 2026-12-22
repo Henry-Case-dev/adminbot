@@ -1,0 +1,55 @@
+/scratch/r05-venv312/lib/python3.12/site-packages/pytest_asyncio/plugin.py:306: PytestDeprecationWarning: The configuration option "asyncio_default_fixture_loop_scope" is unset.
+The event loop scope for asynchronous fixtures will default to the fixture scope. Future versions of pytest-asyncio will default the loop scope for asynchronous fixtures to "function" scope. Set the default fixture loop scope explicitly in order to avoid unexpected behavior in the future. Valid fixture loop scopes are: "function", "class", "module", "package", "session". Set it to "fixture-scope" to keep the current behavior.
+
+  warnings.warn(PytestDeprecationWarning(_DEFAULT_FIXTURE_LOOP_SCOPE_UNSET))
+F                                                                        [100%]
+=================================== FAILURES ===================================
+____________________ test_s4_live_data_resize_font_and_dpr _____________________
+
+r04_page = (<Page url='http://127.0.0.1:48395/test_page.html'>, [])
+
+    def test_s4_live_data_resize_font_and_dpr(r04_page):
+        page, errors = r04_page
+        page.evaluate("() => window.__r04.init()")
+        page.wait_for_timeout(350)
+        page.evaluate("(t) => window.__r04.holdPhase(t)", 100)
+        page.wait_for_timeout(250)
+        base = page.evaluate("""() => {
+          const sc = window.__r04.scene;
+          const el = document.querySelector('[data-cpu="0"]');
+          return {rev: sc.layoutRevision, masked: el.hasAttribute('data-nc-scroll-mask-text'),
+                  blocks: (sc._scrollBlocks || []).length};
+        }""")
+        assert base["masked"] and base["blocks"] > 0, base
+        # Live data mutation: affected block unmasks immediately, then rebuilds.
+        page.evaluate("() => window.__r04.setCpu(0, 'CPU 99.9%')")
+        page.wait_for_timeout(120)
+        mid = page.evaluate("""() => {
+          const sc = window.__r04.scene;
+          const el = document.querySelector('[data-cpu="0"]');
+          return {text: el.textContent, masked: el.hasAttribute('data-nc-scroll-mask-text'),
+                  overlay: document.querySelector('.nc-scroll-overlay').style.visibility};
+        }""")
+        assert mid["text"] == "CPU 99.9%" and mid["masked"] is False, mid
+        page.wait_for_timeout(350)
+        after_data = page.evaluate("""() => {
+          const sc = window.__r04.scene;
+          const el = document.querySelector('[data-cpu="0"]');
+          const rec = (sc._scrollBlocks || []).find(r => r.el === el && r.role === 'text');
+          return {rev: sc.layoutRevision, masked: el.hasAttribute('data-nc-scroll-mask-text'),
+                  hasRec: !!rec, fast: !!(sc._fxRunGet && sc._fxRunGet(el, 'text'))};
+        }""")
+>       assert after_data["rev"] > base["rev"] and after_data["masked"] and after_data["hasRec"], after_data
+E       AssertionError: {'rev': 3, 'masked': False, 'hasRec': True, 'fast': True}
+E       assert (3 > 3)
+
+tests/test_r05b_scroll_addendum.py:485: AssertionError
+=============================== warnings summary ===============================
+tests/test_r05b_scroll_addendum.py::test_s4_live_data_resize_font_and_dpr
+  /scratch/r05-venv312/lib/python3.12/site-packages/urllib3/contrib/socks.py:50: DependencyWarning: SOCKS support in urllib3 requires the installation of optional dependencies: specifically, PySocks.  For more information, see https://urllib3.readthedocs.io/en/latest/advanced-usage.html#socks-proxies
+    warnings.warn(
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED tests/test_r05b_scroll_addendum.py::test_s4_live_data_resize_font_and_dpr
+1 failed, 1 warning in 3.36s

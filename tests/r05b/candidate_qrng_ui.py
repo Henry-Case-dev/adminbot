@@ -355,12 +355,45 @@ def run_qrng_ui(h, candidate, out):
         page.wait_for_timeout(200)
         st_details = page.evaluate("""() => {
           const t=sel=>{const e=document.querySelector(sel);return e?(e.innerText||e.textContent||'').replace(/\\s+/g,' ').trim():'';};
+          const blk=document.querySelector('[data-random-status-provider-reserves]');
+          const br=blk?blk.getBoundingClientRect():null;
           return {reserveBreakdown:t('[data-random-status-reserve-breakdown]'),
                   providerReserves:t('[data-random-status-provider-reserves]'),
+                  providerReserveRows:[...document.querySelectorAll('[data-random-status-provider-reserves] span')].map(e=>({
+                    text:(e.innerText||e.textContent||'').replace(/\\s+/g,' ').trim(),
+                    rect:(()=>{const r=e.getBoundingClientRect();return [r.left,r.top,r.width,r.height];})()})),
+                  providerBlockPresent:!!blk,
+                  providerBlockVisible:!!(blk && br && br.width>0 && br.height>0 &&
+                    getComputedStyle(blk).display!=='none' && getComputedStyle(blk).visibility!=='hidden'),
                   lastUse:t('[data-random-last-use]'),
                   ibmDiag:t('[data-random-status-ibm-diagnosis]')};
         }""")
         page.screenshot(path=str(out / "qrng_q11_scheduled_status.png"), full_page=False)
+        # Scroll the real Status technical-details provider block into view and
+        # capture the rendered values (visual proof of the split-reserve UI).
+        try:
+            page.locator('[data-random-status-provider-reserves]').scroll_into_view_if_needed()
+            page.wait_for_timeout(150)
+        except Exception:
+            pass
+        prov_visual = page.evaluate("""() => {
+          const blk=document.querySelector('[data-random-status-provider-reserves]');
+          if(!blk) return {present:false};
+          const r=blk.getBoundingClientRect();
+          const vp={w:window.innerWidth,h:window.innerHeight};
+          const rows=[...blk.querySelectorAll('span')].map(e=>{
+            const er=e.getBoundingClientRect();
+            return {text:(e.innerText||'').replace(/\\s+/g,' ').trim(),
+                    visible:er.width>0&&er.height>0&&er.top>=0&&er.left>=0&&er.bottom<=vp.h&&er.right<=vp.w};
+          });
+          return {present:true, rect:[r.left,r.top,r.width,r.height],
+                  blockInViewport:r.top>=0&&r.bottom<=vp.h&&r.width>0&&r.height>0,
+                  rows, viewport:vp};
+        }""")
+        try:
+            page.locator('[data-random-status-provider-reserves]').screenshot(path=str(out / "qrng_status_provider_reserves.png"))
+        except Exception:
+            pass
         q11_ok = bool(
             "квантовый" in st_sched["badge"] and
             "фактически: ANU Quantum Numbers" in st_sched["randomBlock"] and
@@ -377,17 +410,73 @@ def run_qrng_ui(h, candidate, out):
             "details": st_details, "errors": errs[:5]}
         # Separate server-contract sync check: Status technical details must show
         # per-provider reserves (addendum §3.3 item 4).
+        expected_provider_rows = ["IBM Quantum: 0", "ANU Quantum Numbers: 2", "LfDR QRNG: 3"]
+        status_row_texts = [r["text"] for r in st_details["providerReserveRows"]]
+        status_reserves_ok = bool(
+            st_details["providerBlockPresent"] and st_details["providerBlockVisible"] and
+            len(status_row_texts) == 3 and
+            all(x in status_row_texts for x in expected_provider_rows))
+        visual_rows = [r["text"] for r in prov_visual.get("rows", [])]
+        visual_ok = bool(prov_visual.get("present") and prov_visual.get("blockInViewport") and
+                         len(visual_rows) == 3 and all(x in visual_rows for x in expected_provider_rows) and
+                         all(r.get("visible") for r in prov_visual.get("rows", [])))
         res["checks"]["Status_per_provider_reserves_ui"] = {
-            "ok": bool("ANU Quantum Numbers: 2" in st_details["providerReserves"] and
-                       "LfDR QRNG: 3" in st_details["providerReserves"]),
+            "ok": bool(status_reserves_ok and visual_ok),
             "route": "#/",
             "selector": "[data-random-status-provider-reserves]",
             "observed": st_details["providerReserves"],
-            "expected_contains": ["ANU Quantum Numbers: 2", "LfDR QRNG: 3"],
-            "note": "Template web/index.html:22907 checks randomSource.providers, "
-                    "but _randomSourceView exposes providersList only; block is absent.",
+            "observed_rows": st_details["providerReserveRows"],
+            "expected_contains": expected_provider_rows,
+            "provider_block_visible": st_details["providerBlockVisible"],
+            "visual": prov_visual,
+            "screenshot": "qrng_status_provider_reserves.png",
+            "note": "Status renders canonical randomSource.providers from server rows.",
         }
         ctx.close()
+        # Same scenario on Modules→Random and Status technical details must agree.
+        ctx, page, errs_m = boot(h, fx, "#/modules/random")
+        mod_provider_state = page.evaluate("""() => {
+          const rows=[...document.querySelectorAll('[data-random-provider-summary]')].map(e=>({
+            id:e.getAttribute('data-random-provider-summary'),
+            text:(e.innerText||e.textContent||'').replace(/\\s+/g,' ').trim()}));
+          return {rows, body:(document.body.innerText||'')};
+        }""")
+        ctx.close()
+        mod_by_id = {r["id"]: r["text"] for r in mod_provider_state["rows"]}
+        mod_expected = [("ibm_quantum", "запас: 0"), ("anu", "запас: 2"), ("lfdr", "запас: 3")]
+        mod_ok = bool(len(mod_provider_state["rows"]) == 3 and all(
+            pid in mod_by_id and frag in mod_by_id[pid] for pid, frag in mod_expected))
+        labels = {"IBM Quantum": "ibm_quantum", "ANU Quantum Numbers": "anu", "LfDR QRNG": "lfdr"}
+        status_by_id = {}
+        for row in st_details["providerReserveRows"]:
+            txt = row["text"]
+            if ": " not in txt:
+                continue
+            label, val = txt.rsplit(": ", 1)
+            pid = labels.get(label.strip())
+            if pid and val.strip().isdigit():
+                status_by_id[pid] = int(val.strip())
+        mod_reserves = {}
+        import re as _re
+        for pid, txt in mod_by_id.items():
+            m = _re.search(r"запас:\s*(\d+)", txt)
+            if m:
+                mod_reserves[pid] = int(m.group(1))
+        expected_map = {"ibm_quantum": 0, "anu": 2, "lfdr": 3}
+        totals_ok = bool("Запас всего: 5" in st_details["reserveBreakdown"] and
+                         "по действующей цепочке: 5" in st_details["reserveBreakdown"] and
+                         sum(status_by_id.values()) == 5 and sum(mod_reserves.values()) == 5)
+        res["checks"]["Providers_modules_status_consistency"] = {
+            "ok": bool(status_reserves_ok and mod_ok and totals_ok and
+                       status_by_id == expected_map and mod_reserves == expected_map),
+            "status_rows": st_details["providerReserveRows"],
+            "status_map": status_by_id,
+            "modules_rows": mod_provider_state["rows"],
+            "modules_map": mod_reserves,
+            "reserve_breakdown": st_details["reserveBreakdown"],
+            "expected_map": expected_map,
+            "errors": errs_m[:5],
+        }
         # Click "Проверить IBM" on Modules→Random -> server-confirmed success
         # clears current failure label; no QPU/refill claim.
         fx.scenario("Q1_auto")

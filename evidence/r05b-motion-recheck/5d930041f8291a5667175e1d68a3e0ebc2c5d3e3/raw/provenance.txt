@@ -1,0 +1,26 @@
+candidate_head=5d930041f8291a5667175e1d68a3e0ebc2c5d3e3
+candidate_status_short_begin
+candidate_status_short_end
+sha256sum_check:
+web/static/neural/vendor/canvas-ui.js: OK
+web/static/neural/vendor/canvas-ui/src/ParticleScrollVanilla.ts: OK
+web/static/neural/vendor/canvas-ui/src/ParticleSelectVanilla.ts: OK
+web/static/neural/vendor/canvas-ui/src/VHSVanilla.ts: OK
+web/static/neural/vendor/canvas-ui/src/DecryptRevealVanilla.ts: OK
+web/static/neural/vendor/canvas-ui/PROVENANCE.md: OK
+web/static/neural/neural-scene.js: OK
+web/static/neural/neural-vendor.js: OK
+web/static/neural/neural-console.js: OK
+web/static/neural/neural.css: OK
+web/app.js: OK
+web/index.html: OK
+services/mca_random_source.py: OK
+services/qnd_diagnostics.py: OK
+services/status_service.py: OK
+services/param_catalog.py: OK
+esbuild_version=0.28.2
+0d1bca4b4fc7586e8d9893bb047abf391c199fd336a2e4fb278aafb95cc2f545  web/static/neural/vendor/canvas-ui.js
+0d1bca4b4fc7586e8d9893bb047abf391c199fd336a2e4fb278aafb95cc2f545  /tmp/opencode/canvas-ui.recheck1.js
+0d1bca4b4fc7586e8d9893bb047abf391c199fd336a2e4fb278aafb95cc2f545  /tmp/opencode/canvas-ui.recheck2.js
+cmp_bundle_vs_rebuild1=BYTE_IDENTICAL
+cmp_rebuild1_vs_rebuild2=BYTE_IDENTICAL

@@ -1,0 +1,959 @@
+/scratch/r05-venv312/lib/python3.12/site-packages/pytest_asyncio/plugin.py:306: PytestDeprecationWarning: The configuration option "asyncio_default_fixture_loop_scope" is unset.
+The event loop scope for asynchronous fixtures will default to the fixture scope. Future versions of pytest-asyncio will default the loop scope for asynchronous fixtures to "function" scope. Set the default fixture loop scope explicitly in order to avoid unexpected behavior in the future. Valid fixture loop scopes are: "function", "class", "module", "package", "session". Set it to "fixture-scope" to keep the current behavior.
+
+  warnings.warn(PytestDeprecationWarning(_DEFAULT_FIXTURE_LOOP_SCOPE_UNSET))
+FFFFFFFFF.......                                                         [100%]
+=================================== FAILURES ===================================
+__________________ test_s1_anchored_surface_and_rapid_reverse __________________
+
+r04_page = (<Page url='http://127.0.0.1:33751/test_page.html'>, ['Failed to load resource: the server responded with a status of 404 (Not Found)'])
+
+    def test_s1_anchored_surface_and_rapid_reverse(r04_page):
+        page, errors = r04_page
+        pre = page.evaluate("""() => {
+          const m = document.querySelector('main.scroll-area');
+          return {scrollH: m.scrollHeight, clientH: m.clientHeight};
+        }""")
+        init = page.evaluate("() => window.__r04.init()")
+        assert init["hasEngine"] and init["hasCapture"]
+        page.wait_for_timeout(500)
+        # Adding the anchored surface must not change the scroll height.
+        post = page.evaluate("""() => {
+          const m = document.querySelector('main.scroll-area');
+          const out = document.querySelector('.nc-scroll-overlay');
+          return {scrollH: m.scrollHeight, clientH: m.clientHeight,
+                  position: getComputedStyle(out).position};
+        }""")
+        assert post["scrollH"] == pre["scrollH"], (pre, post)
+        assert post["position"] == "absolute"
+        # Synchronous native anchoring: the overlay and a card must move together
+        # even before the next animation frame (the fixed-canvas defect).
+        native = page.evaluate("""() => {
+          const m = document.querySelector('main.scroll-area');
+          const out = document.querySelector('.nc-scroll-overlay');
+          const card = document.querySelector('[data-card="4"]');
+          const o1 = out.getBoundingClientRect(), c1 = card.getBoundingClientRect();
+          m.scrollTop = 700;
+          const o2 = out.getBoundingClientRect(), c2 = card.getBoundingClientRect();
+          return {dOut: o2.top - o1.top, dCard: c2.top - c1.top, top: m.scrollTop};
+        }""")
+        assert abs(native["dOut"] - native["dCard"]) <= 0.5, native
+        # Rapid scroll reversal with real scroll events + frames (S1).
+        frames = page.evaluate("""async () => {
+          const m = document.querySelector('main.scroll-area');
+          const sc = window.__r04.scene;
+          const out = document.querySelector('.nc-scroll-overlay');
+          const samples = [];
+          const seq = [350, 900, 1350, 700, 260, 820, 1240, 540, 180, 760];
+          for (const pos of seq) {
+            m.scrollTop = pos;
+            m.dispatchEvent(new Event('scroll'));
+            await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
+            const prep = sc._fxPreparedFrame;
+            const conf = sc._fxConfirmedFrame;
+            const mr = m.getBoundingClientRect();
+            samples.push({
+              pos: m.scrollTop,
+              prepTop: prep && prep.top,
+              prepLeft: prep && prep.left,
+              prepEpoch: prep && prep.epoch,
+              prepLayout: prep && prep.layoutRevision,
+              layout: sc.layoutRevision,
+              prepSurfTop: prep && prep.surfaceDocTop,
+              overlayTopDelta: prep ? (out.getBoundingClientRect().top - mr.top) : null,
+              expectedOverlayDelta: prep ? (prep.surfaceDocTop - m.scrollTop) : null,
+              masks: document.querySelectorAll('[data-nc-scroll-mask]').length,
+              headerMask: document.querySelector('.test-header').hasAttribute('data-nc-scroll-mask'),
+              footerMask: document.querySelector('.test-footer').hasAttribute('data-nc-scroll-mask'),
+              visible: out.style.visibility,
+              confOk: !conf || Math.abs(conf.top - m.scrollTop) <= 0.75
+            });
+          }
+          return samples;
+        }""")
+        for fr in frames:
+            assert fr["prepTop"] is not None
+            assert abs(fr["prepTop"] - fr["pos"]) <= 0.75, fr
+            assert fr["prepEpoch"] is not None and fr["prepLayout"] == fr["layout"], fr
+            assert abs(fr["overlayTopDelta"] - fr["expectedOverlayDelta"]) <= 1.0, fr
+            assert fr["visible"] == "visible" or fr["masks"] == 0, fr
+            assert fr["headerMask"] is False and fr["footerMask"] is False, fr
+            assert fr["confOk"], fr
+        # Source raster must be non-empty and opaque-card-free in active frames.
+        active = page.evaluate("""() => {
+          const sc = window.__r04.scene;
+          const src = sc.vendor.scrollSource;
+          const d = src.getContext('2d').getImageData(0, 0, src.width, src.height).data;
+          let nz = 0, opaque = 0, total = 0;
+          for (let i = 3; i < d.length; i += 4) { total++; if (d[i] > 8) nz++; if (d[i] > 250) opaque++; }
+          return {nz, opaque, total, overlay: document.querySelector('.nc-scroll-overlay').style.visibility,
+                  masks: document.querySelectorAll('[data-nc-scroll-mask]').length,
+                  misses: sc._fxMetrics.misses};
+        }""")
+        assert active["nz"] > 0 and active["masks"] > 0, active
+        assert active["opaque"] < active["total"] * 0.5, active
+        # Idle settle returns to clean native DOM.
+        page.wait_for_timeout(800)
+        settled = page.evaluate("""() => ({
+          overlay: document.querySelector('.nc-scroll-overlay').style.visibility,
+          masks: document.querySelectorAll('[data-nc-scroll-mask]').length,
+          effect: document.querySelector('.app-shell').hasAttribute('data-scroll-effect')
+        })""")
+        assert settled["overlay"] == "hidden" and settled["masks"] == 0, settled
+>       assert errors == []
+E       AssertionError: assert ['Failed to l... (Not Found)'] == []
+E         
+E         Left contains one more item: 'Failed to load resource: the server responded with a status of 404 (Not Found)'
+E         Use -v to get more diff
+
+tests/test_r05b_scroll_addendum.py:237: AssertionError
+_________________ test_s2_no_letters_graphics_both_zones[top] __________________
+
+r04_page = (<Page url='http://127.0.0.1:51099/test_page.html'>, ['Failed to load resource: the server responded with a status of 404 (Not Found)'])
+zone = 'top'
+
+    @pytest.mark.parametrize("zone", ["top", "bottom"])
+    def test_s2_no_letters_graphics_both_zones(r04_page, zone):
+        page, errors = r04_page
+        page.evaluate("() => window.__r04.init()")
+        page.wait_for_timeout(350)
+        page.evaluate(S2_INJECT)
+        page.wait_for_timeout(250)
+        target_top = page.evaluate("""({tag}) => {
+          const sc = window.__r04.scene;
+          const m = document.querySelector('main.scroll-area');
+          const group = document.querySelector('[data-s2-group="' + tag + '"]');
+          const mr = m.getBoundingClientRect();
+          const gr = group.getBoundingClientRect();
+          const band = Math.min(m.clientHeight * 0.32, Math.max(88, Math.min(196, m.clientHeight * 0.23)));
+          const relTop = gr.top - mr.top;
+          const desired = tag === 'top' ? 28 : (m.clientHeight - band + 14);
+          m.scrollTop += relTop - desired;
+          return m.scrollTop;
+        }""", {"tag": zone})
+        page.evaluate("(t) => window.__r04.holdPhase(t)", target_top)
+        page.wait_for_timeout(300)
+        res = page.evaluate(S2_INSPECT, {"tag": zone})
+        assert res["overlay"] == "visible", res
+        for name, expected_roles in {
+            "line": {"line"}, "fill": {"fill"}, "grad": {"fill"}, "radial": {"fill"},
+            "toggle": {"fill", "line"}, "cell": {"fill"}, "btn": {"fill", "line"},
+            "canvas": {"graphic"},
+        }.items():
+            item = res["items"][name]
+            assert expected_roles.issubset(set(item["roles"])), (zone, name, item)
+            assert item["alpha"] > 0, (zone, name, item)
+            if "fill" in expected_roles:
+                assert ("data-nc-scroll-mask-fill=1" in item["attrs"]) or ("data-nc-scroll-mask-fill=all" in item["attrs"]), (zone, name, item)
+            if "line" in expected_roles:
+                assert "data-nc-scroll-mask-line=1" in item["attrs"], (zone, name, item)
+            if "graphic" in expected_roles:
+                assert "data-nc-scroll-mask-graphic=1" in item["attrs"], (zone, name, item)
+        # Hidden letters: no ink and no text mask.
+        hidden = res["items"]["hiddentext"]
+        assert hidden["alpha"] == 0 and not any("mask-text" in a for a in hidden["attrs"]), hidden
+        # Arbitrary canvas is never read/captured.
+        priv = res["items"]["privcanvas"]
+        assert priv["roles"] == [] and priv["alpha"] == 0 and priv["attrs"] == [], priv
+        # SVG circle fill + path stroke are independent layers.
+        assert any(s["tag"].lower() == "circle" and "fill" in s["roles"] and "data-nc-scroll-mask-fill=1" in s["attrs"] for s in res["svgShapes"]), res
+        assert any(s["tag"].lower() == "path" and "line" in s["roles"] and "data-nc-scroll-mask-line=1" in s["attrs"] for s in res["svgShapes"]), res
+        # Fixed header/footer are outside the effect.
+        fixed = page.evaluate("""() => ({
+          header: document.querySelector('.test-header').hasAttribute('data-nc-scroll-mask'),
+          footer: document.querySelector('.test-footer').hasAttribute('data-nc-scroll-mask')
+        })""")
+        assert fixed == {"header": False, "footer": False}
+>       assert errors == []
+E       AssertionError: assert ['Failed to l... (Not Found)'] == []
+E         
+E         Left contains one more item: 'Failed to load resource: the server responded with a status of 404 (Not Found)'
+E         Use -v to get more diff
+
+tests/test_r05b_scroll_addendum.py:375: AssertionError
+________________ test_s2_no_letters_graphics_both_zones[bottom] ________________
+
+r04_page = (<Page url='http://127.0.0.1:49209/test_page.html'>, ['Failed to load resource: the server responded with a status of 404 (Not Found)'])
+zone = 'bottom'
+
+    @pytest.mark.parametrize("zone", ["top", "bottom"])
+    def test_s2_no_letters_graphics_both_zones(r04_page, zone):
+        page, errors = r04_page
+        page.evaluate("() => window.__r04.init()")
+        page.wait_for_timeout(350)
+        page.evaluate(S2_INJECT)
+        page.wait_for_timeout(250)
+        target_top = page.evaluate("""({tag}) => {
+          const sc = window.__r04.scene;
+          const m = document.querySelector('main.scroll-area');
+          const group = document.querySelector('[data-s2-group="' + tag + '"]');
+          const mr = m.getBoundingClientRect();
+          const gr = group.getBoundingClientRect();
+          const band = Math.min(m.clientHeight * 0.32, Math.max(88, Math.min(196, m.clientHeight * 0.23)));
+          const relTop = gr.top - mr.top;
+          const desired = tag === 'top' ? 28 : (m.clientHeight - band + 14);
+          m.scrollTop += relTop - desired;
+          return m.scrollTop;
+        }""", {"tag": zone})
+        page.evaluate("(t) => window.__r04.holdPhase(t)", target_top)
+        page.wait_for_timeout(300)
+        res = page.evaluate(S2_INSPECT, {"tag": zone})
+        assert res["overlay"] == "visible", res
+        for name, expected_roles in {
+            "line": {"line"}, "fill": {"fill"}, "grad": {"fill"}, "radial": {"fill"},
+            "toggle": {"fill", "line"}, "cell": {"fill"}, "btn": {"fill", "line"},
+            "canvas": {"graphic"},
+        }.items():
+            item = res["items"][name]
+            assert expected_roles.issubset(set(item["roles"])), (zone, name, item)
+            assert item["alpha"] > 0, (zone, name, item)
+            if "fill" in expected_roles:
+                assert ("data-nc-scroll-mask-fill=1" in item["attrs"]) or ("data-nc-scroll-mask-fill=all" in item["attrs"]), (zone, name, item)
+            if "line" in expected_roles:
+                assert "data-nc-scroll-mask-line=1" in item["attrs"], (zone, name, item)
+            if "graphic" in expected_roles:
+                assert "data-nc-scroll-mask-graphic=1" in item["attrs"], (zone, name, item)
+        # Hidden letters: no ink and no text mask.
+        hidden = res["items"]["hiddentext"]
+        assert hidden["alpha"] == 0 and not any("mask-text" in a for a in hidden["attrs"]), hidden
+        # Arbitrary canvas is never read/captured.
+        priv = res["items"]["privcanvas"]
+        assert priv["roles"] == [] and priv["alpha"] == 0 and priv["attrs"] == [], priv
+        # SVG circle fill + path stroke are independent layers.
+        assert any(s["tag"].lower() == "circle" and "fill" in s["roles"] and "data-nc-scroll-mask-fill=1" in s["attrs"] for s in res["svgShapes"]), res
+        assert any(s["tag"].lower() == "path" and "line" in s["roles"] and "data-nc-scroll-mask-line=1" in s["attrs"] for s in res["svgShapes"]), res
+        # Fixed header/footer are outside the effect.
+        fixed = page.evaluate("""() => ({
+          header: document.querySelector('.test-header').hasAttribute('data-nc-scroll-mask'),
+          footer: document.querySelector('.test-footer').hasAttribute('data-nc-scroll-mask')
+        })""")
+        assert fixed == {"header": False, "footer": False}
+>       assert errors == []
+E       AssertionError: assert ['Failed to l... (Not Found)'] == []
+E         
+E         Left contains one more item: 'Failed to load resource: the server responded with a status of 404 (Not Found)'
+E         Use -v to get more diff
+
+tests/test_r05b_scroll_addendum.py:375: AssertionError
+___________ test_s3_cold_delay_reverse_section_switch_and_clean_dom ____________
+
+r04_page = (<Page url='http://127.0.0.1:41167/test_page.html'>, ['Failed to load resource: the server responded with a status of 404 (Not Found)'])
+
+    def test_s3_cold_delay_reverse_section_switch_and_clean_dom(r04_page):
+        page, errors = r04_page
+        page.evaluate("() => window.__r04.init()")
+        page.evaluate("""() => {
+          const sc = window.__r04.scene;
+          const orig = window.NeuralVendor.snapshot;
+          window.__s3 = {released: false, oldCanvas: null, calls: 0};
+          window.NeuralVendor.snapshot = function(el, opts) {
+            const p = orig.call(this, el, opts);
+            window.__s3.calls++;
+            window.__s3.target = el;
+            return p.then(canvas => new Promise(resolve => {
+              window.__s3.oldCanvas = canvas;
+              window.__s3.resolve = () => resolve(canvas);
+            }));
+          };
+          const target = document.querySelector('[data-card="0"] [data-cpu="0"]');
+          sc._scrollSettling = true;
+          sc._scheduleScrollPrewarm(0);
+          window.__s3.target = target;
+        }""")
+        page.wait_for_function("() => window.__s3 && window.__s3.resolve", timeout=15000)
+        # Cold scroll immediately while heavy capture is still pending; reverse.
+        cold = page.evaluate("""async () => {
+          const m = document.querySelector('main.scroll-area');
+          const sc = window.__r04.scene;
+          const samples = [];
+          for (const pos of [700, 250, 950]) {
+            m.scrollTop = pos;
+            m.dispatchEvent(new Event('scroll'));
+            await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
+            const out = document.querySelector('.nc-scroll-overlay');
+            const src = sc.vendor.scrollSource;
+            let nz = 0;
+            const d = src.getContext('2d').getImageData(0, 0, src.width, src.height).data;
+            for (let i = 3; i < d.length; i += 4) if (d[i] > 8) { nz++; if (nz > 50) break; }
+            samples.push({pos: m.scrollTop, nz, masks: document.querySelectorAll('[data-nc-scroll-mask]').length,
+              prep: sc._fxPreparedFrame && sc._fxPreparedFrame.top,
+              overlay: out.style.visibility, fast: sc._fxMetrics.fast, misses: sc._fxMetrics.misses});
+          }
+          return samples;
+        }""")
+        for s in cold:
+            assert s["nz"] > 50, s
+            assert s["prep"] is not None and abs(s["prep"] - s["pos"]) <= 0.75, s
+        # Section switch before the old snapshot resolves: attachScroll resets epoch.
+        switched = page.evaluate("""() => {
+          const sc = window.__r04.scene;
+          const m = document.querySelector('main.scroll-area');
+          sc.attachScroll();
+          return {epoch: sc.vendor.scrollEpoch, blocks: (sc._scrollBlocks || []).length, top: m.scrollTop};
+        }""")
+        assert switched["blocks"] > 0
+        # Resolve the stale old capture; it must be ignored.
+        page.evaluate("() => window.__s3.resolve()")
+        page.wait_for_timeout(250)
+        stale = page.evaluate("""() => {
+          const sc = window.__r04.scene;
+          let hasOld = false;
+          sc._scrollCache.forEach(c => { if (c === window.__s3.oldCanvas) hasOld = true; });
+          return {hasOld, cache: sc._scrollCache.size, failed: sc._scrollSnapshotFailed.size};
+        }""")
+        assert stale["hasOld"] is False, stale
+        # Settle -> clean native DOM (restore real settle path if holdPhase was used).
+        page.evaluate("() => { const sc=window.__r04.scene; sc._settleScrollNow = function(){}; }")
+        page.evaluate("() => { const sc=window.__r04.scene; if (sc._scrollSettleTimer) { clearTimeout(sc._scrollSettleTimer); sc._scrollSettleTimer=0; } if (sc._scrollHideTimer) { clearTimeout(sc._scrollHideTimer); sc._scrollHideTimer=0; } sc._scrollSettling = true; sc._settleScrollNow(); }")
+        page.wait_for_timeout(800)
+        clean = page.evaluate("""() => ({
+          overlay: document.querySelector('.nc-scroll-overlay').style.visibility,
+          masks: document.querySelectorAll('[data-nc-scroll-mask]').length,
+          effect: document.querySelector('.app-shell').hasAttribute('data-scroll-effect')
+        })""")
+        assert clean["overlay"] == "hidden" and clean["masks"] == 0, clean
+>       assert errors == []
+E       AssertionError: assert ['Failed to l... (Not Found)'] == []
+E         
+E         Left contains one more item: 'Failed to load resource: the server responded with a status of 404 (Not Found)'
+E         Use -v to get more diff
+
+tests/test_r05b_scroll_addendum.py:451: AssertionError
+____________________ test_s4_live_data_resize_font_and_dpr _____________________
+
+r04_page = (<Page url='http://127.0.0.1:54983/test_page.html'>, ['Failed to load resource: the server responded with a status of 404 (Not Found)'])
+
+    def test_s4_live_data_resize_font_and_dpr(r04_page):
+        page, errors = r04_page
+        page.evaluate("() => window.__r04.init()")
+        page.wait_for_timeout(350)
+        page.evaluate("(t) => window.__r04.holdPhase(t)", 100)
+        page.wait_for_timeout(250)
+        base = page.evaluate("""() => {
+          const sc = window.__r04.scene;
+          const el = document.querySelector('[data-cpu="0"]');
+          return {rev: sc.layoutRevision, masked: el.hasAttribute('data-nc-scroll-mask-text'),
+                  blocks: (sc._scrollBlocks || []).length};
+        }""")
+        assert base["masked"] and base["blocks"] > 0, base
+        # Live data mutation: affected block unmasks immediately, then rebuilds.
+        page.evaluate("() => window.__r04.setCpu(0, 'CPU 99.9%')")
+        page.wait_for_timeout(120)
+        mid = page.evaluate("""() => {
+          const sc = window.__r04.scene;
+          const el = document.querySelector('[data-cpu="0"]');
+          return {text: el.textContent, masked: el.hasAttribute('data-nc-scroll-mask-text'),
+                  overlay: document.querySelector('.nc-scroll-overlay').style.visibility};
+        }""")
+        assert mid["text"] == "CPU 99.9%" and mid["masked"] is False, mid
+        page.wait_for_timeout(350)
+        after_data = page.evaluate("""() => {
+          const sc = window.__r04.scene;
+          const el = document.querySelector('[data-cpu="0"]');
+          const rec = (sc._scrollBlocks || []).find(r => r.el === el && r.role === 'text');
+          return {rev: sc.layoutRevision, masked: el.hasAttribute('data-nc-scroll-mask-text'),
+                  hasRec: !!rec, fast: !!(sc._fxRunGet && sc._fxRunGet(el, 'text'))};
+        }""")
+        assert after_data["rev"] > base["rev"] and after_data["masked"] and after_data["hasRec"], after_data
+        # Wrapped label + font-size change.
+        wrap = page.evaluate("""() => {
+          const sc = window.__r04.scene;
+          const el = document.createElement('div');
+          el.className = 'test-line'; el.setAttribute('data-wrap', 'live');
+          el.style.cssText = 'width:220px;font:15px/21px system-ui,sans-serif;color:#e9ebef';
+          el.textContent = 'Очень длинная подпись с переносами для проверки базовой линии и переноса строк';
+          document.querySelector('[data-card="0"] .test-inner').appendChild(el);
+          sc._invalidateScrollCache(); sc._layoutScrollViewport(); sc._buildScrollBlocks();
+          const rec = (sc._scrollBlocks || []).find(r => r.el === el && r.role === 'text');
+          const s1 = rec && sc._captureScrollBlock(el, rec);
+          el.style.font = '19px/25px system-ui,sans-serif';
+          sc._invalidateScrollBlock(el);
+          const rec2 = (sc._scrollBlocks || []).find(r => r.el === el && r.role === 'text');
+          const s2 = rec2 && sc._captureScrollBlock(el, rec2);
+          return {h1: s1 && s1.height, h2: s2 && s2.height, w: s1 && s1.width,
+                  recParts: rec && rec.textParts.length, rec2Parts: rec2 && rec2.textParts.length};
+        }""")
+        assert wrap["recParts"] >= 1 and wrap["rec2Parts"] >= 1, wrap
+        assert wrap["h2"] and wrap["h1"] and wrap["h2"] > wrap["h1"], wrap
+        # Viewport resize updates layoutRevision, surface width/height, blocks and masks.
+        page.set_viewport_size({"width": 900, "height": 700})
+        page.wait_for_timeout(500)
+        resized = page.evaluate("""() => {
+          const sc = window.__r04.scene;
+          const m = document.querySelector('main.scroll-area');
+          const out = document.querySelector('.nc-scroll-overlay');
+          const r = out.getBoundingClientRect();
+          const prep = sc._fxPreparedFrame;
+          return {rev: sc.layoutRevision, blocks: (sc._scrollBlocks || []).length,
+                  client: [m.clientWidth, m.clientHeight], outW: Math.round(r.width),
+                  outH: Math.round(r.height), srcW: sc.vendor.scrollSource.width,
+                  prepW: prep && prep.width, prepH: prep && prep.height,
+                  surfH: prep && prep.surfaceHeight, scrollH: m.scrollHeight,
+                  masks: document.querySelectorAll('[data-nc-scroll-mask]').length,
+                  overlay: out.style.visibility, outPos: getComputedStyle(out).position};
+        }""")
+        assert resized["rev"] > after_data["rev"] and resized["blocks"] > 0, resized
+        assert resized["outW"] == resized["client"][0] or abs(resized["outW"] - resized["client"][0]) <= 1, resized
+        assert resized["prepW"] == resized["client"][0], resized
+        assert resized["outPos"] == "absolute" and resized["scrollH"] >= resized["surfH"], resized
+        # Theme/font attribute invalidation bumps layoutRevision and rebuilds cache.
+        pre_rev = resized["rev"]
+        page.evaluate("() => document.documentElement.setAttribute('data-font-scale', '1.2')")
+        page.wait_for_timeout(450)
+        font = page.evaluate("""() => {
+          const sc = window.__r04.scene;
+          return {rev: sc.layoutRevision, blocks: (sc._scrollBlocks || []).length,
+                  cache: sc._scrollCache.size, overlay: document.querySelector('.nc-scroll-overlay').style.visibility};
+        }""")
+        assert font["rev"] > pre_rev and font["blocks"] > 0, font
+>       assert errors == []
+E       AssertionError: assert ['Failed to l... (Not Found)'] == []
+E         
+E         Left contains one more item: 'Failed to load resource: the server responded with a status of 404 (Not Found)'
+E         Use -v to get more diff
+
+tests/test_r05b_scroll_addendum.py:537: AssertionError
+____________ test_s5_errors_privacy_focus_selection_reduced_motion _____________
+
+r04_page = (<Page url='http://127.0.0.1:33397/test_page.html'>, ['Failed to load resource: the server responded with a status of 404 (Not Found)'])
+
+    def test_s5_errors_privacy_focus_selection_reduced_motion(r04_page):
+        page, errors = r04_page
+        page.evaluate("() => window.__r04.init()")
+        page.wait_for_timeout(500)
+        page.evaluate("(t) => window.__r04.holdPhase(t)", 700)
+        page.wait_for_timeout(300)
+        # Mask only public layers; secret input/log/fixed chrome stay native holes.
+        active = page.evaluate("""() => {
+          const sc = window.__r04.scene;
+          const inp = document.querySelector('[data-secret]');
+          const log = document.querySelector('[data-log]');
+          const card4 = document.querySelector('[data-card="4"]');
+          const out = document.querySelector('.nc-scroll-overlay');
+          const src = sc.vendor.scrollSource;
+          const or = out.getBoundingClientRect();
+          const sx = src.width / Math.max(1, or.width), sy = src.height / Math.max(1, or.height);
+          function alphaAt(el) {
+            const r = el.getBoundingClientRect();
+            const x0 = Math.max(0, Math.floor((r.left - or.left) * sx));
+            const y0 = Math.max(0, Math.floor((r.top - or.top) * sy));
+            const x1 = Math.min(src.width, Math.ceil((r.right - or.left) * sx));
+            const y1 = Math.min(src.height, Math.ceil((r.bottom - or.top) * sy));
+            if (x1 <= x0 || y1 <= y0) return 0;
+            const d = src.getContext('2d').getImageData(x0, y0, x1 - x0, y1 - y0).data;
+            let nz = 0; for (let i = 3; i < d.length; i += 4) if (d[i] > 8) nz++;
+            return nz;
+          }
+          return {
+            overlay: out.style.visibility,
+            inpMask: inp.hasAttribute('data-nc-scroll-mask'),
+            inpAlpha: alphaAt(inp),
+            logMask: log.hasAttribute('data-nc-scroll-mask'),
+            logAlpha: alphaAt(log),
+            cardMask: card4.hasAttribute('data-nc-scroll-mask'),
+            secretValue: inp.value,
+            masks: document.querySelectorAll('[data-nc-scroll-mask]').length
+          };
+        }""")
+        assert active["overlay"] == "visible" and active["masks"] > 0, active
+        assert active["inpMask"] is False and active["inpAlpha"] == 0, active
+        assert active["logMask"] is False and active["logAlpha"] == 0, active
+        assert active["secretValue"] == "секретное поле", active
+        # Cached heavy card snapshot must not contain the secret input pixels.
+        cache_secret = page.evaluate("""() => {
+          const sc = window.__r04.scene;
+          const card = document.querySelector('[data-card="4"]');
+          const inp = document.querySelector('[data-secret]');
+          const line = (sc._scrollBlocks || []).find(r => r.el === card && r.role === 'line');
+          if (!line) return {missing: true};
+          const snap = sc._captureScrollBlock(card, line);
+          if (!snap) return {noSnap: true};
+          const cr = card.getBoundingClientRect(), ir = inp.getBoundingClientRect();
+          const sx = snap.width / Math.max(1, cr.width), sy = snap.height / Math.max(1, cr.height);
+          const x0 = Math.max(0, Math.floor((ir.left - cr.left) * sx));
+          const y0 = Math.max(0, Math.floor((ir.top - cr.top) * sy));
+          const x1 = Math.min(snap.width, Math.ceil((ir.right - cr.left) * sx));
+          const y1 = Math.min(snap.height, Math.ceil((ir.bottom - cr.top) * sy));
+          if (x1 <= x0 || y1 <= y0) return {empty: true};
+          const d = snap.getContext('2d').getImageData(x0, y0, x1 - x0, y1 - y0).data;
+          let nz = 0; for (let i = 3; i < d.length; i += 4) if (d[i] > 8) nz++;
+          return {nz, w: snap.width, h: snap.height};
+        }""")
+        assert cache_secret.get("nz", 0) == 0, cache_secret
+        # Click and focus/typing still work; input focus remains native.
+        page.locator("[data-test-btn]").click()
+        assert page.evaluate("() => window.__btnClicks") == 1
+        page.locator("[data-secret]").click()
+        page.keyboard.type("XYZ")
+        page.wait_for_timeout(100)
+        typed = page.evaluate("""() => {
+          const inp = document.querySelector('[data-secret]');
+          return {val: inp.value, focused: document.activeElement === inp,
+                  overlay: document.querySelector('.nc-scroll-overlay').style.visibility,
+                  masks: document.querySelectorAll('[data-nc-scroll-mask]').length};
+        }""")
+        assert typed["val"] == "секретное полеXYZ" and typed["focused"], typed
+        # Selection restores native DOM immediately.
+        page.evaluate("""() => {
+          const el = document.querySelector('[data-line="4"]');
+          const r = document.createRange(); r.selectNodeContents(el);
+          const s = getSelection(); s.removeAllRanges(); s.addRange(r);
+          document.dispatchEvent(new Event('selectionchange'));
+        }""")
+        page.wait_for_timeout(120)
+        selected = page.evaluate("""() => ({
+          overlay: document.querySelector('.nc-scroll-overlay').style.visibility,
+          masks: document.querySelectorAll('[data-nc-scroll-mask]').length
+        })""")
+        assert selected == {"overlay": "hidden", "masks": 0}, selected
+        page.evaluate("() => getSelection().removeAllRanges()")
+        # Snapshot rejection leaves the fast path working and exposes no errors.
+        page.evaluate("(t) => window.__r04.holdPhase(t)", 700)
+        page.wait_for_timeout(200)
+        page.evaluate("""() => {
+          const sc = window.__r04.scene;
+          window.__origSnapshot = NeuralVendor.snapshot;
+          NeuralVendor.snapshot = function() { return Promise.reject(new Error('simulated reject')); };
+          sc._scrollSettling = true;
+          sc._scheduleScrollPrewarm(0);
+        }""")
+        page.evaluate("(t) => window.__r04.holdPhase(t)", 760)
+        page.wait_for_timeout(350)
+        rejected = page.evaluate("""() => {
+          const sc = window.__r04.scene;
+          const out = document.querySelector('.nc-scroll-overlay');
+          return {overlay: out.style.visibility, masks: document.querySelectorAll('[data-nc-scroll-mask]').length,
+                  fails: sc._scrollSnapshotFailed.size, blocks: (sc._scrollBlocks || []).length};
+        }""")
+        assert rejected["blocks"] > 0 and rejected["masks"] > 0, rejected
+        page.evaluate("() => { NeuralVendor.snapshot = window.__origSnapshot; }")
+        # WebGL context loss clears masks/hides stale output.
+        lost = page.evaluate("""() => {
+          const sc = window.__r04.scene;
+          const out = document.querySelector('.nc-scroll-overlay');
+          const gl = out.getContext('webgl2');
+          const ext = gl && gl.getExtension('WEBGL_lose_context');
+          if (ext) ext.loseContext();
+          return {ext: !!ext};
+        }""")
+        assert lost["ext"]
+        page.wait_for_timeout(180)
+        loss_state = page.evaluate("""() => ({
+          overlay: document.querySelector('.nc-scroll-overlay').style.visibility,
+          masks: document.querySelectorAll('[data-nc-scroll-mask]').length,
+          lost: !!window.__r04.scene._scrollContextLost
+        })""")
+        assert loss_state["overlay"] == "hidden" and loss_state["masks"] == 0 and loss_state["lost"], loss_state
+>       assert errors == []
+E       AssertionError: assert ['Failed to l... (Not Found)'] == []
+E         
+E         Left contains one more item: 'Failed to load resource: the server responded with a status of 404 (Not Found)'
+E         Use -v to get more diff
+
+tests/test_r05b_scroll_addendum.py:697: AssertionError
+___________ test_real_status_modules_analytics_graphics_and_reverse ____________
+
+app_page = (<Page url='http://127.0.0.1:52323/web/?fixture_role=global#/oversight?tab=models'>, [], 'http://127.0.0.1:52323/web/?fixture_role=global')
+
+    def test_real_status_modules_analytics_graphics_and_reverse(app_page):
+        page, errors, url = app_page
+        page.goto(url + "#/status", wait_until="domcontentloaded")
+        page.wait_for_function("() => document.body && document.body.classList.contains('app-ready')",
+                               timeout=30000)
+        page.wait_for_function(
+            "() => window.NeuralScene && NeuralScene.current && (NeuralScene.current._scrollBlocks || []).length > 100",
+            timeout=20000)
+        page.wait_for_timeout(1200)
+        status = page.evaluate("""() => {
+          const sc = NeuralScene.current;
+          const heat = [...document.querySelectorAll('[data-viz-heatmap] button[data-viz-cell]')];
+          const legend = document.querySelector('[data-viz-heatmap] .viz-heat__legend-cell');
+          const ascii = [...document.querySelectorAll('.nc-ascii.nc-progress')].find(e => /Фон|Сон|Контекст/.test(e.textContent || ''));
+          const canvas = document.querySelector('.cognition-graph canvas:not(.cog-fx), [data-cog-map] canvas:not(.cog-fx)');
+          const geom = document.querySelector('.nc-geometry');
+          const roles = (sc._scrollBlocks || []).reduce((m, r) => { m[r.role] = (m[r.role] || 0) + 1; return m; }, {});
+          return {
+            roles, heatCount: heat.length,
+            heatRecs: heat[0] ? sc._scrollBlocks.filter(r => r.el === heat[0]).map(r => r.role) : [],
+            legendRecs: legend ? sc._scrollBlocks.filter(r => r.el === legend).map(r => r.role) : [],
+            asciiRecs: ascii ? sc._scrollBlocks.filter(r => r.el === ascii).map(r => r.role) : [],
+            canvasRecs: canvas ? sc._scrollBlocks.filter(r => r.el === canvas).map(r => r.role) : [],
+            geomShapeRecs: (sc._scrollBlocks || []).filter(r => r.svgShape && geom && geom.contains(r.el)).length,
+            scrollH: document.querySelector('main.scroll-area').scrollHeight,
+            clientH: document.querySelector('main.scroll-area').clientHeight
+          };
+        }""")
+        assert status["heatCount"] >= 300, status
+        assert "fill" in status["heatRecs"] and "fill" in status["legendRecs"], status
+        assert "text" in status["asciiRecs"], status
+        assert "graphic" in status["canvasRecs"], status
+        assert status["geomShapeRecs"] >= 1, status
+        assert set(status["roles"]).issuperset({"text", "line", "fill", "graphic"}), status
+        # Keep this route check on the fast path: heavy snapshot prewarm is
+        # exercised separately (R04-01 race/delay) and would compete for the
+        # software-GL main thread during the rapid reverse samples.
+        page.evaluate("""() => {
+          const sc = NeuralScene.current;
+          sc._cancelScrollPrewarm();
+          sc._scheduleScrollPrewarm = function() {};
+        }""")
+        page.wait_for_timeout(150)
+        # Scroll heatmap into a zone and check layer masks + raster alpha.
+        page.evaluate("""() => {
+          const m = document.querySelector('main.scroll-area');
+          const el = document.querySelector('[data-viz-heatmap] button[data-viz-cell]');
+          m.scrollTop += el.getBoundingClientRect().top - m.getBoundingClientRect().top - 90;
+          m.dispatchEvent(new Event('scroll'));
+        }""")
+        page.wait_for_timeout(150)
+        page.evaluate("""() => {
+          const m = document.querySelector('main.scroll-area');
+          m.scrollTop += 25;
+          m.dispatchEvent(new Event('scroll'));
+        }""")
+        page.wait_for_timeout(160)
+        heat = page.evaluate("""() => {
+          const sc = NeuralScene.current;
+          const el = document.querySelector('[data-viz-heatmap] button[data-viz-cell]');
+          const out = document.querySelector('.nc-scroll-overlay');
+          const src = sc.vendor.scrollSource;
+          const or = out.getBoundingClientRect(), r = el.getBoundingClientRect();
+          const sx = src.width / or.width, sy = src.height / or.height;
+          const x0 = Math.max(0, Math.floor((r.left - or.left) * sx));
+          const y0 = Math.max(0, Math.floor((r.top - or.top) * sy));
+          const x1 = Math.min(src.width, Math.ceil((r.right - or.left) * sx));
+          const y1 = Math.min(src.height, Math.ceil((r.bottom - or.top) * sy));
+          let nz = 0;
+          if (x1 > x0 && y1 > y0) {
+            const d = src.getContext('2d').getImageData(x0, y0, x1 - x0, y1 - y0).data;
+            for (let i = 3; i < d.length; i += 4) if (d[i] > 8) nz++;
+          }
+          return {nz, attrs: [...el.attributes].filter(a => a.name.indexOf('mask') >= 0).map(a => a.name),
+                  bg: getComputedStyle(el).backgroundColor, headerMask: document.querySelector('.main-header').hasAttribute('data-nc-scroll-mask')};
+        }""")
+        assert heat["nz"] > 0 and "data-nc-scroll-mask-fill" in heat["attrs"], heat
+        assert heat["headerMask"] is False, heat
+        # Fast reverse on Status: rendered geometry stays with the scroller/cards.
+        rev = page.evaluate("""async () => {
+          const m = document.querySelector('main.scroll-area');
+          const sc = NeuralScene.current;
+          const out = document.querySelector('.nc-scroll-overlay');
+          const base = m.scrollTop;
+          const seq = [base + 500, base - 900, base + 1400, base - 300];
+          const samples = [];
+          for (const pos of seq) {
+            m.scrollTop = Math.max(0, pos);
+            m.dispatchEvent(new Event('scroll'));
+            await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
+            const prep = sc._fxPreparedFrame;
+            const mr = m.getBoundingClientRect();
+            samples.push({top: m.scrollTop, prepTop: prep && prep.top,
+              overlayDelta: prep ? out.getBoundingClientRect().top - mr.top : null,
+              expectedDelta: prep ? prep.surfaceDocTop - m.scrollTop : null,
+              masks: document.querySelectorAll('[data-nc-scroll-mask]').length,
+              visible: out.style.visibility});
+          }
+          return samples;
+        }""")
+        for s in rev:
+            assert s["prepTop"] is not None and abs(s["prepTop"] - s["top"]) <= 0.75, s
+            assert abs(s["overlayDelta"] - s["expectedDelta"]) <= 1.0, s
+        # Modules: toggle track/thumb and border layers on real controls.
+        page.evaluate("() => location.hash = '#/modules'")
+        page.wait_for_function("() => document.querySelector('.module-card')", timeout=20000)
+        page.wait_for_timeout(1000)
+        modules = page.evaluate("""() => {
+          const sc = NeuralScene.current;
+          const card = document.querySelector('.module-card');
+          const track = document.querySelector('.ctl-toggle__track');
+          const thumb = document.querySelector('.ctl-toggle__thumb');
+          const recs = (el) => sc._scrollBlocks.filter(r => r.el === el).map(r => r.role);
+          const m = document.querySelector('main.scroll-area');
+          // put the toggle near the top edge zone
+          m.scrollTop += track.getBoundingClientRect().top - m.getBoundingClientRect().top - 160;
+          m.dispatchEvent(new Event('scroll'));
+          return {card: recs(card), track: recs(track), thumb: recs(thumb)};
+        }""")
+        assert "line" in modules["card"] and set(modules["track"]) >= {"fill", "line"} and "fill" in modules["thumb"], modules
+        page.wait_for_timeout(150)
+        page.evaluate("""() => { const m=document.querySelector('main.scroll-area'); m.scrollTop += 25; m.dispatchEvent(new Event('scroll')); }""")
+        page.wait_for_timeout(160)
+        toggle = page.evaluate("""() => {
+          const sc = NeuralScene.current;
+          const t = document.querySelector('.ctl-toggle__track');
+          const out = document.querySelector('.nc-scroll-overlay');
+          const src = sc.vendor.scrollSource;
+          const or = out.getBoundingClientRect(), r = t.getBoundingClientRect();
+          const sx = src.width / or.width, sy = src.height / or.height;
+          const x0 = Math.max(0, Math.floor((r.left - or.left) * sx));
+          const y0 = Math.max(0, Math.floor((r.top - or.top) * sy));
+          const x1 = Math.min(src.width, Math.ceil((r.right - or.left) * sx));
+          const y1 = Math.min(src.height, Math.ceil((r.bottom - or.top) * sy));
+          let nz = 0;
+          if (x1 > x0 && y1 > y0) {
+            const d = src.getContext('2d').getImageData(x0, y0, x1 - x0, y1 - y0).data;
+            for (let i = 3; i < d.length; i += 4) if (d[i] > 8) nz++;
+          }
+          return {nz, attrs: [...t.attributes].filter(a => a.name.indexOf('mask') >= 0).map(a => a.name),
+                  bg: getComputedStyle(t).backgroundColor, border: getComputedStyle(t).borderTopColor};
+        }""")
+        assert toggle["nz"] > 0 and "data-nc-scroll-mask-fill" in toggle["attrs"] and "data-nc-scroll-mask-line" in toggle["attrs"], toggle
+        assert toggle["bg"].replace(" ", "") in ("rgba(0,0,0,0)", "transparent"), toggle
+        assert toggle["border"].replace(" ", "") in ("rgba(0,0,0,0)", "transparent"), toggle
+        # Analytics -> Модели и расходы: safe key history canvas chart is captured/masked.
+        page.evaluate("() => location.hash = '#/oversight'")
+        page.wait_for_function("() => document.querySelector('.oversight-tab')", timeout=20000)
+        page.wait_for_timeout(700)
+        page.evaluate("""() => {
+          const b = [...document.querySelectorAll('.oversight-tab')].find(b => /Модели и расходы/.test(b.textContent || ''));
+          if (b) b.click();
+        }""")
+        page.wait_for_function("() => document.querySelector('[data-key-history]')", timeout=20000)
+        # Status may have loaded keyHistory before the tab canvas existed; use the
+        # ordinary refresh button so Chart.js renders into the mounted canvas.
+        page.evaluate("""() => {
+          const btn = document.querySelector('[data-key-history] button');
+          if (btn) btn.click();
+        }""")
+        page.wait_for_function(
+            "() => { const c = document.querySelector('canvas[data-fx-safe-canvas]'); return c && c.width > 500; }",
+            timeout=12000)
+        page.wait_for_timeout(500)
+        chart = page.evaluate("""() => {
+          const sc = NeuralScene.current;
+          const m = document.querySelector('main.scroll-area');
+          const c = document.querySelector('canvas[data-fx-safe-canvas]');
+          m.scrollTop += c.getBoundingClientRect().top - m.getBoundingClientRect().top - 180;
+          m.dispatchEvent(new Event('scroll'));
+          return {recs: sc._scrollBlocks.filter(r => r.el === c).map(r => r.role), own: [c.width, c.height]};
+        }""")
+        assert "graphic" in chart["recs"], chart
+        page.wait_for_timeout(150)
+        page.evaluate("""() => { const m=document.querySelector('main.scroll-area'); m.scrollTop += 25; m.dispatchEvent(new Event('scroll')); }""")
+        page.wait_for_timeout(160)
+        chart_active = page.evaluate("""() => {
+          const sc = NeuralScene.current;
+          const c = document.querySelector('canvas[data-fx-safe-canvas]');
+          const out = document.querySelector('.nc-scroll-overlay');
+          const src = sc.vendor.scrollSource;
+          const or = out.getBoundingClientRect(), r = c.getBoundingClientRect();
+          const sx = src.width / or.width, sy = src.height / or.height;
+          const x0 = Math.max(0, Math.floor((r.left - or.left) * sx));
+          const y0 = Math.max(0, Math.floor((r.top - or.top) * sy));
+          const x1 = Math.min(src.width, Math.ceil((r.right - or.left) * sx));
+          const y1 = Math.min(src.height, Math.ceil((r.bottom - or.top) * sy));
+          let nz = 0;
+          if (x1 > x0 && y1 > y0) {
+            const d = src.getContext('2d').getImageData(x0, y0, x1 - x0, y1 - y0).data;
+            for (let i = 3; i < d.length; i += 4) if (d[i] > 8) nz++;
+          }
+          return {nz, attrs: [...c.attributes].filter(a => a.name.indexOf('mask') >= 0).map(a => a.name),
+                  opacity: getComputedStyle(c).opacity};
+        }""")
+>       assert chart_active["nz"] > 0 and "data-nc-scroll-mask-graphic" in chart_active["attrs"], chart_active
+E       AssertionError: {'nz': 0, 'attrs': ['data-nc-scroll-mask-graphic', 'data-nc-scroll-mask'], 'opacity': '0'}
+E       assert (0 > 0)
+
+tests/test_r05b_scroll_addendum.py:918: AssertionError
+_______________ test_masked_controls_visible_and_clone_alignment _______________
+
+fixture_page = (<Page url='http://127.0.0.1:48765/test_page.html'>, ['Failed to load resource: the server responded with a status of 404 (Not Found)'])
+
+    def test_masked_controls_visible_and_clone_alignment(fixture_page):
+        page, errors = fixture_page
+        page.evaluate("(t) => window.__r04.holdPhase(t)", 585.4275)
+        page.wait_for_timeout(350)
+        st = page.evaluate("""() => {
+          const sc = window.__r04.scene;
+          const card = document.querySelector('[data-card="4"]');
+          const btn = document.querySelector('[data-test-btn]');
+          const inp = document.querySelector('[data-secret]');
+          const after = document.querySelector('[data-after]');
+          const out = document.querySelector('.nc-scroll-overlay');
+          const br = btn.getBoundingClientRect(), ir = inp.getBoundingClientRect(), ar = after.getBoundingClientRect();
+          const or = out.getBoundingClientRect();
+          function alphaIn(canvas, rect) {
+            const ctx = canvas.getContext('2d');
+            const sx = canvas.width / or.width, sy = canvas.height / or.height;
+            const x0 = Math.max(0, Math.floor((rect.left - or.left) * sx));
+            const y0 = Math.max(0, Math.floor((rect.top - or.top) * sy));
+            const x1 = Math.min(canvas.width, Math.ceil((rect.right - or.left) * sx));
+            const y1 = Math.min(canvas.height, Math.ceil((rect.bottom - or.top) * sy));
+            if (x1 <= x0 || y1 <= y0) return {pixels: 0, nonzero: 0};
+            const d = ctx.getImageData(x0, y0, x1 - x0, y1 - y0).data;
+            let nz = 0;
+            for (let i = 3; i < d.length; i += 4) if (d[i] > 8) nz++;
+            return {pixels: (x1 - x0) * (y1 - y0), nonzero: nz};
+          }
+          const src = sc.vendor.scrollSource;
+          return {
+            maskedCard: card.hasAttribute('data-nc-scroll-mask') || card.hasAttribute('data-nc-scroll-mask'),
+            maskedCount: document.querySelectorAll('[data-nc-scroll-mask]').length,
+            btnFill: getComputedStyle(btn).webkitTextFillColor,
+            btnColor: getComputedStyle(btn).color,
+            btnText: btn.textContent.trim(),
+            secretFill: getComputedStyle(inp).webkitTextFillColor,
+            afterFill: getComputedStyle(after).webkitTextFillColor,
+            btnRect: [br.left, br.top, br.right, br.bottom],
+            secretRect: [ir.left, ir.top, ir.right, ir.bottom],
+            afterRect: [ar.left, ar.top, ar.right, ar.bottom],
+            btnAlpha: alphaIn(src, br),
+            secretAlpha: alphaIn(src, ir),
+            afterAlpha: alphaIn(src, ar),
+            btnMasked: btn.hasAttribute('data-nc-scroll-mask'),
+            btnLayerAttrs: [...btn.attributes].filter(a => a.name.indexOf('mask') >= 0)
+              .map(a => a.name + '=' + a.value),
+            btnClicks: window.__btnClicks || 0,
+          };
+        }""")
+        assert st["maskedCount"] >= 1, st
+        # R05B: public action labels participate as terminal ink targets, while
+        # the button stays a real interactive native element (click works once).
+        assert st["btnText"] == "Нажать"
+        assert st["btnMasked"] and any("data-nc-scroll-mask-" in a for a in st["btnLayerAttrs"]), st
+        assert st["btnFill"].replace(" ", "") in ("rgba(0,0,0,0)", "transparent"), st
+        assert st["btnAlpha"]["nonzero"] > 0, "action label participates in source raster"
+        page.locator("[data-test-btn]").click()
+        assert page.evaluate("() => window.__btnClicks") == 1, "masked button remains clickable"
+        assert st["secretFill"].replace(" ", "") == "rgb(233,235,239)", st
+        assert st["secretAlpha"]["nonzero"] == 0, "secret input hole remains transparent in content raster"
+        assert not page.evaluate("() => document.querySelector('[data-secret]').hasAttribute('data-nc-scroll-mask')")
+        # sibling after the ignored input must be captured at its live rect (no layout shift)
+        assert st["afterAlpha"]["nonzero"] > 0, st
+        assert st["afterFill"].replace(" ", "") == "rgba(0,0,0,0)", st
+        # the content after ignored input must align with its live box, not an earlier hole
+        align = page.evaluate("""() => {
+          const after = document.querySelector('[data-after]');
+          const sc = window.__r04.scene;
+          let snap = null;
+          if (sc._scrollCache) sc._scrollCache.forEach(function (c) {
+            if (c && c.__ncEl === after && (!snap || c.__ncContentShape === 'snapshot')) snap = c;
+          });
+          if (!snap && sc._fxRuns) {
+            const map = sc._fxRuns.get(after);
+            snap = map && (map.text || Object.values(map)[0]);
+          }
+          if (!snap) return null;
+          const ar = after.getBoundingClientRect();
+          const sx = snap.width / ar.width, sy = snap.height / ar.height;
+          const d = snap.getContext('2d').getImageData(0, 0, snap.width, snap.height).data;
+          let nz = 0;
+          for (let i = 3; i < d.length; i += 4) if (d[i] > 8) nz++;
+          return {nz, w: snap.width, h: snap.height,
+            cssW: snap.__ncCssW, cssH: snap.__ncCssH, ink: snap.__ncInk,
+            epochOk: snap.__ncEpoch === sc.vendor.scrollEpoch,
+            genOk: snap.__ncGen === sc._scrollBlockGeneration(after),
+            shape: snap.__ncContentShape,
+            btnLiveFill: getComputedStyle(document.querySelector('[data-test-btn]')).webkitTextFillColor};
+        }""")
+        assert align and align["nz"] > 0 and align["ink"] is True, align
+        assert align["epochOk"] and align["genOk"], align
+        assert abs(align["cssW"] - page.evaluate("() => document.querySelector('[data-after]').getBoundingClientRect().width")) <= 1.5, align
+        assert abs(align["cssH"] - page.evaluate("() => document.querySelector('[data-after]').getBoundingClientRect().height")) <= 1.5, align
+>       assert errors == []
+E       AssertionError: assert ['Failed to l... (Not Found)'] == []
+E         
+E         Left contains one more item: 'Failed to load resource: the server responded with a status of 404 (Not Found)'
+E         Use -v to get more diff
+
+tests/test_r04_01_scroll_regression.py:179: AssertionError
+____________ test_in_flight_stale_snapshot_discarded_and_recaptured ____________
+
+fixture_page = (<Page url='http://127.0.0.1:60513/test_page.html'>, ['Failed to load resource: the server responded with a status of 404 (Not Found)'])
+
+    def test_in_flight_stale_snapshot_discarded_and_recaptured(fixture_page):
+        page, errors = fixture_page
+        page.evaluate("""() => {
+          const sc = window.__r04.scene;
+          const target = document.querySelector('[data-card="0"] [data-cpu="0"]');
+          window.__race = {target, calls: 0, pending: false, oldRef: null, newRef: null,
+            oldText: target.textContent};
+          const orig = window.NeuralVendor.snapshot;
+          window.NeuralVendor.snapshot = function(el, opts) {
+            if (el === target && window.__race.calls === 0) {
+              window.__race.calls++;
+              return orig.call(this, el, opts).then(function(c) {
+                window.__race.pending = true;
+                window.__race.oldRef = c;
+                return new Promise(function(res) {
+                  window.__race.resolve = function() {
+                    target.textContent = 'CPU 99.9%';
+                    window.__race.mutated = true;
+                    setTimeout(function() { res(c); }, 120);
+                  };
+                });
+              });
+            }
+            if (el === target) window.__race.calls++;
+            const p = orig.apply(this, arguments);
+            if (el === target) p.then(function(c) { window.__race.newRef = c; });
+            return p;
+          };
+          sc._scrollSettling = true;
+          sc._invalidateScrollBlock(target);
+          window.__race.genInvalidated = sc._scrollBlockGeneration(target);
+          sc._scheduleScrollPrewarm(0);
+        }""")
+        page.wait_for_function("() => window.__race && window.__race.pending", timeout=20000)
+        page.evaluate("() => window.__race.resolve()")
+        page.wait_for_timeout(200)
+        mid = page.evaluate("""() => {
+          const sc = window.__r04.scene, target = window.__race.target;
+          const key = sc._fxKeyEntry(target, 'text').key;
+          const cached = sc._scrollCache.get(key);
+          return {liveText: target.textContent,
+            cacheIsOldRef: cached === window.__race.oldRef,
+            inSnapshotEls: !!(sc._scrollSnapshotEls && sc._scrollSnapshotEls.has(key)),
+            gen: sc._scrollBlockGeneration(target)};
+        }""")
+        assert mid["liveText"] == "CPU 99.9%"
+        assert mid["cacheIsOldRef"] is False, "stale in-flight canvas must not be stored"
+        assert mid["inSnapshotEls"] is False, "stale in-flight canvas must not be marked captured"
+        assert mid["gen"] > 0
+        try:
+            page.wait_for_function("""() => {
+              const sc = window.__r04.scene, target = window.__race.target;
+              const key = sc._fxKeyEntry(target, 'text').key;
+          const cached = sc._scrollCache.get(key);
+              return !!(cached && cached.__ncContentShape === 'snapshot' && cached === window.__race.newRef);
+            }""", timeout=12000)
+        except Exception:
+            pass
+        after = page.evaluate("""() => {
+          const sc = window.__r04.scene, target = window.__race.target;
+          const key = sc._fxKeyEntry(target, 'text').key;
+          const cached = sc._scrollCache.get(key);
+          return {liveText: target.textContent,
+            cacheShape: cached && cached.__ncContentShape,
+            cacheIsOldRef: cached === window.__race.oldRef,
+            cacheIsNewRef: cached === window.__race.newRef,
+            inSnapshotEls: !!(sc._scrollSnapshotEls && sc._scrollSnapshotEls.has(key))};
+        }""")
+        assert after["liveText"] == "CPU 99.9%"
+        assert after["cacheIsOldRef"] is False
+        assert after["cacheShape"] == "snapshot" and after["cacheIsNewRef"] is True, after
+        assert after["inSnapshotEls"] is True
+>       assert errors == []
+E       AssertionError: assert ['Failed to l... (Not Found)'] == []
+E         
+E         Left contains one more item: 'Failed to load resource: the server responded with a status of 404 (Not Found)'
+E         Use -v to get more diff
+
+tests/test_r04_01_scroll_regression.py:254: AssertionError
+=============================== warnings summary ===============================
+tests/test_r05b_scroll_addendum.py::test_s1_anchored_surface_and_rapid_reverse
+  /scratch/r05-venv312/lib/python3.12/site-packages/urllib3/contrib/socks.py:50: DependencyWarning: SOCKS support in urllib3 requires the installation of optional dependencies: specifically, PySocks.  For more information, see https://urllib3.readthedocs.io/en/latest/advanced-usage.html#socks-proxies
+    warnings.warn(
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED tests/test_r05b_scroll_addendum.py::test_s1_anchored_surface_and_rapid_reverse
+FAILED tests/test_r05b_scroll_addendum.py::test_s2_no_letters_graphics_both_zones[top]
+FAILED tests/test_r05b_scroll_addendum.py::test_s2_no_letters_graphics_both_zones[bottom]
+FAILED tests/test_r05b_scroll_addendum.py::test_s3_cold_delay_reverse_section_switch_and_clean_dom
+FAILED tests/test_r05b_scroll_addendum.py::test_s4_live_data_resize_font_and_dpr
+FAILED tests/test_r05b_scroll_addendum.py::test_s5_errors_privacy_focus_selection_reduced_motion
+FAILED tests/test_r05b_scroll_addendum.py::test_real_status_modules_analytics_graphics_and_reverse
+FAILED tests/test_r04_01_scroll_regression.py::test_masked_controls_visible_and_clone_alignment
+FAILED tests/test_r04_01_scroll_regression.py::test_in_flight_stale_snapshot_discarded_and_recaptured
+9 failed, 7 passed, 1 warning in 64.70s (0:01:04)

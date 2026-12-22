@@ -1,0 +1,355 @@
+{
+ "candidate_head": "329817593af706f619691999f48d86e5fe765004",
+ "at": "2026-12-22T09:40:41.424639+00:00",
+ "environment": "headless Chromium/SwiftShader, 1366x768 DPR1; not Android",
+ "startup": {
+  "cold": [
+   {
+    "wall_app_ready_ms": 673.9,
+    "wall_engine_cache_ms": 2843.8,
+    "dom": {
+     "nav": {
+      "domContentLoaded": 511,
+      "load": 588
+     },
+     "paints": {
+      "first-paint": 292,
+      "first-contentful-paint": 292
+     },
+     "resources": {
+      "telegram-web-app.js": 23,
+      "app.js": 43,
+      "app.css": 7,
+      "neural.css": 6,
+      "neural-scene.js": 5,
+      "canvas-ui.js": 3,
+      "html2canvas.min.js": 2
+     },
+     "now": 2853,
+     "hasVendor": true,
+     "hasCapture": true
+    },
+    "perf": {
+     "raf": [],
+     "long": [
+      385,
+      65,
+      129,
+      222,
+      326,
+      196
+     ],
+     "tracking": false,
+     "lastRaf": 2846.7,
+     "contexts": {
+      "webgl2": 7,
+      "webgl": 0,
+      "2d": 74
+     },
+     "contextCalls": 81,
+     "wheelAt": null,
+     "scrollLatency": []
+    }
+   },
+   {
+    "wall_app_ready_ms": 662.0,
+    "wall_engine_cache_ms": 2380.8,
+    "dom": {
+     "nav": {
+      "domContentLoaded": 491,
+      "load": 566
+     },
+     "paints": {
+      "first-paint": 84,
+      "first-contentful-paint": 84
+     },
+     "resources": {
+      "telegram-web-app.js": 19,
+      "app.js": 39,
+      "app.css": 6,
+      "neural.css": 6,
+      "neural-scene.js": 5,
+      "canvas-ui.js": 3,
+      "html2canvas.min.js": 3
+     },
+     "now": 2381,
+     "hasVendor": true,
+     "hasCapture": true
+    },
+    "perf": {
+     "raf": [],
+     "long": [
+      367,
+      56,
+      196,
+      108,
+      317,
+      124,
+      211
+     ],
+     "tracking": false,
+     "lastRaf": 2372.4,
+     "contexts": {
+      "webgl2": 7,
+      "webgl": 0,
+      "2d": 63
+     },
+     "contextCalls": 70,
+     "wheelAt": null,
+     "scrollLatency": []
+    }
+   },
+   {
+    "wall_app_ready_ms": 655.0,
+    "wall_engine_cache_ms": 2147.8,
+    "dom": {
+     "nav": {
+      "domContentLoaded": 499,
+      "load": 554
+     },
+     "paints": {
+      "first-paint": 76,
+      "first-contentful-paint": 76
+     },
+     "resources": {
+      "telegram-web-app.js": 20,
+      "app.js": 40,
+      "app.css": 4,
+      "neural.css": 6,
+      "neural-scene.js": 4,
+      "canvas-ui.js": 3,
+      "html2canvas.min.js": 3
+     },
+     "now": 2155,
+     "hasVendor": true,
+     "hasCapture": true
+    },
+    "perf": {
+     "raf": [],
+     "long": [
+      370,
+      53,
+      141,
+      108,
+      316,
+      54,
+      213
+     ],
+     "tracking": false,
+     "lastRaf": 2156.3,
+     "contexts": {
+      "webgl2": 7,
+      "webgl": 0,
+      "2d": 62
+     },
+     "contextCalls": 69,
+     "wheelAt": null,
+     "scrollLatency": []
+    }
+   }
+  ],
+  "warm": [
+   {
+    "wall_app_ready_ms": 708.4,
+    "wall_engine_cache_ms": 2707.2,
+    "perf": {
+     "raf": [],
+     "long": [
+      186,
+      141,
+      99,
+      85,
+      234,
+      217
+     ],
+     "tracking": false,
+     "lastRaf": 2533.6,
+     "contexts": {
+      "webgl2": 7,
+      "webgl": 0,
+      "2d": 65
+     },
+     "contextCalls": 72,
+     "wheelAt": null,
+     "scrollLatency": []
+    }
+   },
+   {
+    "wall_app_ready_ms": 606.5,
+    "wall_engine_cache_ms": 2438.0,
+    "perf": {
+     "raf": [],
+     "long": [
+      171,
+      87,
+      73,
+      210,
+      211,
+      220
+     ],
+     "tracking": false,
+     "lastRaf": 2300.3,
+     "contexts": {
+      "webgl2": 7,
+      "webgl": 0,
+      "2d": 67
+     },
+     "contextCalls": 74,
+     "wheelAt": null,
+     "scrollLatency": []
+    }
+   },
+   {
+    "wall_app_ready_ms": 641.8,
+    "wall_engine_cache_ms": 2463.3,
+    "perf": {
+     "raf": [],
+     "long": [
+      175,
+      164,
+      314,
+      244,
+      99,
+      237
+     ],
+     "tracking": false,
+     "lastRaf": 2450.9,
+     "contexts": {
+      "webgl2": 7,
+      "webgl": 0,
+      "2d": 70
+     },
+     "contextCalls": 77,
+     "wheelAt": null,
+     "scrollLatency": []
+    }
+   }
+  ],
+  "summary": {
+   "cold_app_ready_ms_median": 662.0,
+   "warm_app_ready_ms_median": 641.8
+  }
+ },
+ "scroll_run": {
+  "route": "#/",
+  "wheel_events": 10,
+  "perf": {
+   "contexts": {
+    "webgl2": 7,
+    "webgl": 0,
+    "2d": 146
+   },
+   "contextCalls": 153,
+   "fxMetrics": {
+    "hits": 0,
+    "misses": 0,
+    "exact": 0,
+    "fast": 0
+   },
+   "scrollBlocks": 19,
+   "cacheSize": 2,
+   "cacheShapes": {
+    "snapshot": 2
+   },
+   "masks": 1,
+   "overlay": "visible",
+   "scrollTop": 1100,
+   "heapBefore": 60647613,
+   "heapAfter": 41380249,
+   "domNodes": 1071,
+   "canvases": 9,
+   "portals": 4,
+   "scene": {
+    "threadOk": true,
+    "glLost": false,
+    "mode": "full",
+    "vhs": true
+   },
+   "raf_interval_ms": {
+    "all_callbacks": 279,
+    "frame_interval_count": 44,
+    "p50": 66.7,
+    "p95": 199.9,
+    "p99": 266.6,
+    "max": 266.6,
+    "raw_ms": [
+     49.9,
+     66.7,
+     66.7,
+     50.0,
+     83.3,
+     50.0,
+     83.4,
+     99.9,
+     100.0,
+     100.0,
+     116.7,
+     100.0,
+     83.3,
+     100.0,
+     233.4,
+     16.6,
+     16.6,
+     16.7,
+     100.0,
+     33.4,
+     199.9,
+     66.7,
+     66.7,
+     16.7,
+     33.3,
+     66.6,
+     66.7,
+     50.0,
+     66.6,
+     66.8,
+     49.9,
+     83.3,
+     66.7,
+     50.0,
+     66.7,
+     66.7,
+     66.6,
+     50.0,
+     266.6,
+     16.8,
+     33.2,
+     33.4,
+     33.3,
+     33.3
+    ]
+   },
+   "long_tasks_ms": {
+    "count": 6,
+    "total": 921,
+    "max": 274,
+    "raw_ms": [
+     105.0,
+     211.0,
+     212.0,
+     61.0,
+     58.0,
+     274.0
+    ]
+   },
+   "input_latency_ms": {
+    "count": 10,
+    "p50": 15.7,
+    "p95": 230.0,
+    "max": 230,
+    "raw_ms": [
+     15.7,
+     19.8,
+     10.7,
+     11.4,
+     230.0,
+     11.2,
+     16.9,
+     16.3,
+     15.9,
+     10.7
+    ]
+   }
+  }
+ }
+}

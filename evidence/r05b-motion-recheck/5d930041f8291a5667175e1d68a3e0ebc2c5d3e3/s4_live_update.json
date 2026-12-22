@@ -1,0 +1,1064 @@
+{
+ "scenario": "S4_live_resize_zoom_data_font_wrap",
+ "candidate_head": "5d930041f8291a5667175e1d68a3e0ebc2c5d3e3",
+ "at": "2026-12-22T09:50:22.692416+00:00",
+ "modules_live": {
+  "base": {
+   "rev": 5,
+   "blocks": 106,
+   "cards": 7,
+   "scrollTop": 190,
+   "prepTop": 190,
+   "prepRev": 5,
+   "prepW": 1142,
+   "prepH": 684,
+   "client": [
+    1142,
+    684
+   ],
+   "outW": 1142,
+   "outBuf": [
+    1142,
+    820
+   ],
+   "overflowX": false,
+   "masks": 49,
+   "overlay": "visible"
+  },
+  "base_coverage": {
+   "scrollTop": 190,
+   "masks": 49,
+   "overlay": "visible",
+   "scrollEffect": "1",
+   "sourceAlpha": {
+    "sampleNonZero": 0.0649,
+    "sampleOpaque": 0.0108
+   },
+   "blockCount": 106,
+   "cacheSize": 4,
+   "fxMetrics": {
+    "hits": 327,
+    "misses": 0,
+    "exact": 10,
+    "fast": 317
+   },
+   "targets": [
+    {
+     "id": "group:communication",
+     "role": "group",
+     "text": "ОБЩЕНИЕ 5 Весь бот проверено 18.",
+     "ratio": 0.0342,
+     "hit": true
+    },
+    {
+     "id": "group:memory",
+     "role": "group",
+     "text": "ПАМЯТЬ 2 Весь бот  Время Часово",
+     "ratio": 0.0423,
+     "hit": true
+    },
+    {
+     "id": "group.title:1",
+     "role": "heading",
+     "text": "ПАМЯТЬ 2 Весь бот",
+     "ratio": 0.0386,
+     "hit": true
+    },
+    {
+     "id": "card:mod_summary",
+     "role": "card",
+     "text": " Саммаризация Краткие сводки пе",
+     "ratio": 0.0699,
+     "hit": true
+    },
+    {
+     "id": "card:mod_random",
+     "role": "card",
+     "text": "Случайность Источник случайности",
+     "ratio": 0.0655,
+     "hit": true
+    },
+    {
+     "id": "card:mod_images",
+     "role": "card",
+     "text": " Генерация изображений Настройк",
+     "ratio": 0.082,
+     "hit": true
+    },
+    {
+     "id": "card:mod_time",
+     "role": "card",
+     "text": " Время Часовой пояс и расписани",
+     "ratio": 0.0435,
+     "hit": true
+    },
+    {
+     "id": "card:mod_budgets",
+     "role": "card",
+     "text": " Бюджеты Суточные квоты и конте",
+     "ratio": 0.046,
+     "hit": true
+    },
+    {
+     "id": "card:mod_summary|card.title:0",
+     "role": "text",
+     "text": "Саммаризация",
+     "ratio": 0.0995,
+     "hit": true
+    },
+    {
+     "id": "card:mod_random|card.title:1",
+     "role": "text",
+     "text": "Случайность",
+     "ratio": 0.0759,
+     "hit": true
+    },
+    {
+     "id": "card:mod_images|card.title:2",
+     "role": "text",
+     "text": "Генерация изображений",
+     "ratio": 0.1629,
+     "hit": true
+    },
+    {
+     "id": "card:mod_time|card.title:5",
+     "role": "text",
+     "text": "Время",
+     "ratio": 0.0195,
+     "hit": true
+    },
+    {
+     "id": "card:mod_budgets|card.title:6",
+     "role": "text",
+     "text": "Бюджеты",
+     "ratio": 0.0261,
+     "hit": true
+    },
+    {
+     "id": "card:mod_summary|card.desc:0",
+     "role": "text",
+     "text": "Краткие сводки переписки чата",
+     "ratio": 0.1021,
+     "hit": true
+    },
+    {
+     "id": "card:mod_random|card.desc:1",
+     "role": "text",
+     "text": "Источник случайности для игр и и",
+     "ratio": 0.1275,
+     "hit": true
+    },
+    {
+     "id": "card:mod_images|card.desc:2",
+     "role": "text",
+     "text": "Настройки генерации изображений",
+     "ratio": 0.1193,
+     "hit": true
+    },
+    {
+     "id": "card:mod_time|card.desc:5",
+     "role": "text",
+     "text": "Часовой пояс и расписание",
+     "ratio": 0.0319,
+     "hit": true
+    },
+    {
+     "id": "card:mod_budgets|card.desc:6",
+     "role": "text",
+     "text": "Суточные квоты и контекст чата",
+     "ratio": 0.0373,
+     "hit": true
+    },
+    {
+     "id": "card:mod_summary|card.state:0",
+     "role": "state",
+     "text": "Состояние неизвестно Нет данных ",
+     "ratio": 0.0977,
+     "hit": true
+    },
+    {
+     "id": "card:mod_random|card.state:1",
+     "role": "state",
+     "text": "Состояние неизвестно Нет данных ",
+     "ratio": 0.0757,
+     "hit": true
+    },
+    {
+     "id": "card:mod_images|card.state:2",
+     "role": "state",
+     "text": "Состояние неизвестно Нет данных ",
+     "ratio": 0.0979,
+     "hit": true
+    },
+    {
+     "id": "card:mod_time|card.state:5",
+     "role": "state",
+     "text": "Без тумблера Нет данных о работе",
+     "ratio": 0.0826,
+     "hit": true
+    },
+    {
+     "id": "card:mod_budgets|card.state:6",
+     "role": "state",
+     "text": "Общий сервис Нет данных о работе",
+     "ratio": 0.0861,
+     "hit": true
+    },
+    {
+     "id": "card:mod_summary|card.action:0",
+     "role": "action",
+     "text": "Открыть",
+     "ratio": 0.1988,
+     "hit": true
+    },
+    {
+     "id": "card:mod_random|card.action:1",
+     "role": "action",
+     "text": "Открыть",
+     "ratio": 0.2,
+     "hit": true
+    },
+    {
+     "id": "card:mod_images|card.action:2",
+     "role": "action",
+     "text": "Открыть",
+     "ratio": 0.1994,
+     "hit": true
+    },
+    {
+     "id": "card:mod_time|card.action:5",
+     "role": "action",
+     "text": "Открыть",
+     "ratio": 0.1852,
+     "hit": true
+    },
+    {
+     "id": "card:mod_budgets|card.action:6",
+     "role": "action",
+     "text": "Открыть",
+     "ratio": 0.182,
+     "hit": true
+    },
+    {
+     "id": "card:mod_summary|card.button:0",
+     "role": "action",
+     "text": "Открыть",
+     "ratio": 0.1988,
+     "hit": true
+    },
+    {
+     "id": "card:mod_random|card.button:1",
+     "role": "action",
+     "text": "Открыть",
+     "ratio": 0.2,
+     "hit": true
+    },
+    {
+     "id": "card:mod_images|card.button:2",
+     "role": "action",
+     "text": "Открыть",
+     "ratio": 0.1994,
+     "hit": true
+    },
+    {
+     "id": "card:mod_time|card.button:5",
+     "role": "action",
+     "text": "Открыть",
+     "ratio": 0.1852,
+     "hit": true
+    },
+    {
+     "id": "card:mod_budgets|card.button:6",
+     "role": "action",
+     "text": "Открыть",
+     "ratio": 0.182,
+     "hit": true
+    }
+   ],
+   "hits": 33,
+   "eligible": 33,
+   "max_ratio": 0.2
+  },
+  "filtered": {
+   "rev": 8,
+   "cards": 1,
+   "mods": [
+    "mod_random"
+   ],
+   "blocks": 33,
+   "masks": 10,
+   "maskedDetached": 0,
+   "overlay": "visible"
+  },
+  "filtered_scrolled": {
+   "rev": 8,
+   "blocks": 33,
+   "cards": 1,
+   "scrollTop": 279,
+   "prepTop": 279,
+   "prepRev": 8,
+   "prepW": 1142,
+   "prepH": 684,
+   "client": [
+    1142,
+    684
+   ],
+   "outW": 1142,
+   "outBuf": [
+    1142,
+    820
+   ],
+   "overflowX": false,
+   "masks": 9,
+   "overlay": "visible"
+  },
+  "filtered_coverage": {
+   "scrollTop": 279,
+   "masks": 9,
+   "overlay": "visible",
+   "scrollEffect": "1",
+   "sourceAlpha": {
+    "sampleNonZero": 0.0193,
+    "sampleOpaque": 0.0023
+   },
+   "blockCount": 33,
+   "cacheSize": 0,
+   "fxMetrics": {
+    "hits": 352,
+    "misses": 0,
+    "exact": 10,
+    "fast": 342
+   },
+   "targets": [
+    {
+     "id": "group:communication",
+     "role": "group",
+     "text": "ОБЩЕНИЕ 1 Весь бот Случайность И",
+     "ratio": 0.0322,
+     "hit": true
+    },
+    {
+     "id": "card:mod_random",
+     "role": "card",
+     "text": "Случайность Источник случайности",
+     "ratio": 0.0322,
+     "hit": true
+    },
+    {
+     "id": "card:mod_random|card.state:0",
+     "role": "state",
+     "text": "Состояние неизвестно Нет данных ",
+     "ratio": 0.0484,
+     "hit": true
+    },
+    {
+     "id": "card:mod_random|card.action:0",
+     "role": "action",
+     "text": "Открыть",
+     "ratio": 0.3096,
+     "hit": true
+    },
+    {
+     "id": "card:mod_random|card.button:0",
+     "role": "action",
+     "text": "Открыть",
+     "ratio": 0.3096,
+     "hit": true
+    }
+   ],
+   "hits": 5,
+   "eligible": 5,
+   "max_ratio": 0.3096
+  },
+  "after_filter_restore": {
+   "rev": 11,
+   "blocks": 106,
+   "cards": 7,
+   "scrollTop": 279,
+   "prepTop": 279,
+   "prepRev": 11,
+   "prepW": 1142,
+   "prepH": 684,
+   "client": [
+    1142,
+    684
+   ],
+   "outW": 1142,
+   "outBuf": [
+    1142,
+    820
+   ],
+   "overflowX": false,
+   "masks": 0,
+   "overlay": "hidden"
+  },
+  "pre_resize": {
+   "rev": 11,
+   "blocks": 106,
+   "cards": 7,
+   "scrollTop": 169,
+   "prepTop": 169,
+   "prepRev": 11,
+   "prepW": 1142,
+   "prepH": 684,
+   "client": [
+    1142,
+    684
+   ],
+   "outW": 1142,
+   "outBuf": [
+    1142,
+    820
+   ],
+   "overflowX": false,
+   "masks": 51,
+   "overlay": "visible"
+  },
+  "resize_immediate_after_wheel": {
+   "rev": 17,
+   "blocks": 106,
+   "cards": 7,
+   "scrollTop": 169,
+   "prepTop": 169,
+   "prepRev": 17,
+   "prepW": 980,
+   "prepH": 590,
+   "client": [
+    980,
+    590
+   ],
+   "outW": 980,
+   "outBuf": [
+    980,
+    708
+   ],
+   "overflowX": false,
+   "masks": 35,
+   "overlay": "visible"
+  },
+  "resize_coverage": {
+   "scrollTop": 169,
+   "masks": 35,
+   "overlay": "visible",
+   "scrollEffect": "1",
+   "sourceAlpha": {
+    "sampleNonZero": 0.07,
+    "sampleOpaque": 0.0092
+   },
+   "blockCount": 106,
+   "cacheSize": 0,
+   "fxMetrics": {
+    "hits": 612,
+    "misses": 0,
+    "exact": 10,
+    "fast": 602
+   },
+   "targets": [
+    {
+     "id": "group:communication",
+     "role": "group",
+     "text": "ОБЩЕНИЕ 5 Весь бот проверено 18.",
+     "ratio": 0.0358,
+     "hit": true
+    },
+    {
+     "id": "group.title:0",
+     "role": "heading",
+     "text": "ОБЩЕНИЕ 5 Весь бот проверено 18.",
+     "ratio": 0.1171,
+     "hit": true
+    },
+    {
+     "id": "card:mod_summary",
+     "role": "card",
+     "text": " Саммаризация Краткие сводки пе",
+     "ratio": 0.04,
+     "hit": true
+    },
+    {
+     "id": "card:mod_random",
+     "role": "card",
+     "text": "Случайность Источник случайности",
+     "ratio": 0.0399,
+     "hit": true
+    },
+    {
+     "id": "card:mod_images",
+     "role": "card",
+     "text": " Генерация изображений Настройк",
+     "ratio": 0.0299,
+     "hit": true
+    },
+    {
+     "id": "card:mod_vision",
+     "role": "card",
+     "text": " Распознавание изображений Расп",
+     "ratio": 0.0297,
+     "hit": true
+    },
+    {
+     "id": "card:mod_reminders",
+     "role": "card",
+     "text": " Напоминания Планирование напом",
+     "ratio": 0.0879,
+     "hit": true
+    },
+    {
+     "id": "card:mod_summary|card.title:0",
+     "role": "text",
+     "text": "Саммаризация",
+     "ratio": 0.0677,
+     "hit": true
+    },
+    {
+     "id": "card:mod_random|card.title:1",
+     "role": "text",
+     "text": "Случайность",
+     "ratio": 0.0546,
+     "hit": true
+    },
+    {
+     "id": "card:mod_reminders|card.title:4",
+     "role": "text",
+     "text": "Напоминания",
+     "ratio": 0.0625,
+     "hit": true
+    },
+    {
+     "id": "card:mod_summary|card.desc:0",
+     "role": "text",
+     "text": "Краткие сводки переписки чата",
+     "ratio": 0.0667,
+     "hit": true
+    },
+    {
+     "id": "card:mod_random|card.desc:1",
+     "role": "text",
+     "text": "Источник случайности для игр и и",
+     "ratio": 0.0894,
+     "hit": true
+    },
+    {
+     "id": "card:mod_reminders|card.desc:4",
+     "role": "text",
+     "text": "Планирование напоминаний и контр",
+     "ratio": 0.1115,
+     "hit": true
+    },
+    {
+     "id": "card:mod_summary|card.state:0",
+     "role": "state",
+     "text": "Состояние неизвестно Нет данных ",
+     "ratio": 0.0306,
+     "hit": true
+    },
+    {
+     "id": "card:mod_random|card.state:1",
+     "role": "state",
+     "text": "Состояние неизвестно Нет данных ",
+     "ratio": 0.0304,
+     "hit": true
+    },
+    {
+     "id": "card:mod_images|card.state:2",
+     "role": "state",
+     "text": "Состояние неизвестно Нет данных ",
+     "ratio": 0.1007,
+     "hit": true
+    },
+    {
+     "id": "card:mod_vision|card.state:3",
+     "role": "state",
+     "text": "Состояние неизвестно Нет данных ",
+     "ratio": 0.099,
+     "hit": true
+    },
+    {
+     "id": "card:mod_images|card.action:2",
+     "role": "action",
+     "text": "Открыть",
+     "ratio": 0.3884,
+     "hit": true
+    },
+    {
+     "id": "card:mod_vision|card.action:3",
+     "role": "action",
+     "text": "Открыть",
+     "ratio": 0.3884,
+     "hit": true
+    },
+    {
+     "id": "card:mod_images|card.button:2",
+     "role": "action",
+     "text": "Открыть",
+     "ratio": 0.3884,
+     "hit": true
+    },
+    {
+     "id": "card:mod_vision|card.button:3",
+     "role": "action",
+     "text": "Открыть",
+     "ratio": 0.3884,
+     "hit": true
+    }
+   ],
+   "hits": 21,
+   "eligible": 21,
+   "max_ratio": 0.3884
+  },
+  "resize_settled": {
+   "rev": 19,
+   "blocks": 106,
+   "cards": 7,
+   "scrollTop": 169,
+   "prepTop": 169,
+   "prepRev": 19,
+   "prepW": 980,
+   "prepH": 590,
+   "client": [
+    980,
+    590
+   ],
+   "outW": 980,
+   "outBuf": [
+    980,
+    708
+   ],
+   "overflowX": false,
+   "masks": 0,
+   "overlay": "hidden"
+  },
+  "pre_font": {
+   "rev": 19,
+   "blocks": 106,
+   "cards": 7,
+   "scrollTop": 169,
+   "prepTop": 169,
+   "prepRev": 19,
+   "prepW": 980,
+   "prepH": 590,
+   "client": [
+    980,
+    590
+   ],
+   "outW": 980,
+   "outBuf": [
+    980,
+    708
+   ],
+   "overflowX": false,
+   "masks": 0,
+   "overlay": "hidden"
+  },
+  "font_after_change": {
+   "rev": 21,
+   "blocks": 106,
+   "cards": 7,
+   "scrollTop": 169,
+   "prepTop": 169,
+   "prepRev": 21,
+   "prepW": 980,
+   "prepH": 590,
+   "client": [
+    980,
+    590
+   ],
+   "outW": 980,
+   "outBuf": [
+    980,
+    708
+   ],
+   "overflowX": false,
+   "masks": 0,
+   "overlay": "hidden"
+  },
+  "font_scale": {
+   "rev": 21,
+   "blocks": 106,
+   "cards": 7,
+   "scrollTop": 69,
+   "prepTop": 69,
+   "prepRev": 21,
+   "prepW": 980,
+   "prepH": 590,
+   "client": [
+    980,
+    590
+   ],
+   "outW": 980,
+   "outBuf": [
+    980,
+    708
+   ],
+   "overflowX": false,
+   "masks": 39,
+   "overlay": "visible",
+   "cardTitleH": [
+    36.4,
+    36.4,
+    36.4
+   ]
+  },
+  "font_coverage": {
+   "scrollTop": 69,
+   "masks": 39,
+   "overlay": "visible",
+   "scrollEffect": "1",
+   "sourceAlpha": {
+    "sampleNonZero": 0.0856,
+    "sampleOpaque": 0.0099
+   },
+   "blockCount": 106,
+   "cacheSize": 0,
+   "fxMetrics": {
+    "hits": 829,
+    "misses": 0,
+    "exact": 10,
+    "fast": 819
+   },
+   "targets": [
+    {
+     "id": "toolbar.filter:0",
+     "role": "action",
+     "text": "Все",
+     "ratio": 0.2523,
+     "hit": true
+    },
+    {
+     "id": "toolbar.filter:1",
+     "role": "action",
+     "text": "Включены",
+     "ratio": 0.2114,
+     "hit": true
+    },
+    {
+     "id": "toolbar.filter:2",
+     "role": "action",
+     "text": "Выключены",
+     "ratio": 0.1962,
+     "hit": true
+    },
+    {
+     "id": "toolbar.filter:3",
+     "role": "action",
+     "text": "Требуют внимания",
+     "ratio": 0.2139,
+     "hit": true
+    },
+    {
+     "id": "group:communication",
+     "role": "group",
+     "text": "ОБЩЕНИЕ 5 Весь бот проверено 18.",
+     "ratio": 0.0413,
+     "hit": true
+    },
+    {
+     "id": "group.title:0",
+     "role": "heading",
+     "text": "ОБЩЕНИЕ 5 Весь бот проверено 18.",
+     "ratio": 0.1089,
+     "hit": true
+    },
+    {
+     "id": "card:mod_summary",
+     "role": "card",
+     "text": " Саммаризация Краткие сводки пе",
+     "ratio": 0.0195,
+     "hit": true
+    },
+    {
+     "id": "card:mod_random",
+     "role": "card",
+     "text": "Случайность Источник случайности",
+     "ratio": 0.0185,
+     "hit": true
+    },
+    {
+     "id": "card:mod_images",
+     "role": "card",
+     "text": " Генерация изображений Настройк",
+     "ratio": 0.0586,
+     "hit": true
+    },
+    {
+     "id": "card:mod_vision",
+     "role": "card",
+     "text": " Распознавание изображений Расп",
+     "ratio": 0.0616,
+     "hit": true
+    },
+    {
+     "id": "card:mod_reminders",
+     "role": "card",
+     "text": " Напоминания Планирование напом",
+     "ratio": 0.153,
+     "hit": true
+    },
+    {
+     "id": "card:mod_summary|card.title:0",
+     "role": "text",
+     "text": "Саммаризация",
+     "ratio": 0.0511,
+     "hit": true
+    },
+    {
+     "id": "card:mod_random|card.title:1",
+     "role": "text",
+     "text": "Случайность",
+     "ratio": 0.0322,
+     "hit": true
+    },
+    {
+     "id": "card:mod_images|card.title:2",
+     "role": "text",
+     "text": "Генерация изображений",
+     "ratio": 0.0613,
+     "hit": true
+    },
+    {
+     "id": "card:mod_vision|card.title:3",
+     "role": "text",
+     "text": "Распознавание изображений",
+     "ratio": 0.0502,
+     "hit": true
+    },
+    {
+     "id": "card:mod_summary|card.desc:0",
+     "role": "text",
+     "text": "Краткие сводки переписки чата",
+     "ratio": 0.0065,
+     "hit": false
+    },
+    {
+     "id": "card:mod_random|card.desc:1",
+     "role": "text",
+     "text": "Источник случайности для игр и и",
+     "ratio": 0.0002,
+     "hit": false
+    },
+    {
+     "id": "card:mod_images|card.desc:2",
+     "role": "text",
+     "text": "Настройки генерации изображений",
+     "ratio": 0.0628,
+     "hit": true
+    },
+    {
+     "id": "card:mod_vision|card.desc:3",
+     "role": "text",
+     "text": "Распознавание картинок",
+     "ratio": 0.0424,
+     "hit": true
+    },
+    {
+     "id": "card:mod_images|card.state:2",
+     "role": "state",
+     "text": "Состояние неизвестно Нет данных ",
+     "ratio": 0.1392,
+     "hit": true
+    },
+    {
+     "id": "card:mod_vision|card.state:3",
+     "role": "state",
+     "text": "Состояние неизвестно Нет данных ",
+     "ratio": 0.1371,
+     "hit": true
+    },
+    {
+     "id": "card:mod_images|card.action:2",
+     "role": "action",
+     "text": "Открыть",
+     "ratio": 0.3461,
+     "hit": true
+    },
+    {
+     "id": "card:mod_vision|card.action:3",
+     "role": "action",
+     "text": "Открыть",
+     "ratio": 0.3525,
+     "hit": true
+    },
+    {
+     "id": "card:mod_images|card.button:2",
+     "role": "action",
+     "text": "Открыть",
+     "ratio": 0.3461,
+     "hit": true
+    },
+    {
+     "id": "card:mod_vision|card.button:3",
+     "role": "action",
+     "text": "Открыть",
+     "ratio": 0.3525,
+     "hit": true
+    }
+   ],
+   "hits": 23,
+   "eligible": 25,
+   "max_ratio": 0.3525
+  },
+  "ok": true,
+  "errors": []
+ },
+ "dpr2": {
+  "state": {
+   "dpr": 2,
+   "prepDpr": 2,
+   "prepW": 1056,
+   "outBufW": 2112,
+   "outCssW": 1056,
+   "masks": 53,
+   "overlay": "visible"
+  },
+  "ok": true,
+  "errors": []
+ },
+ "scope_change_status": {
+  "clicked": true,
+  "trigger_contains_test": true,
+  "state": {
+   "hash": "#/",
+   "trigger": "Т Тестовая ЧАТ ▾",
+   "badge": "ЧАТ",
+   "masks": 0,
+   "overlay": "hidden",
+   "effect": false,
+   "rev": 25,
+   "summary": "Состояние\nОбновить\nДанные на 12:50\n·\nОбновить\nВЕРСИЯ\n2.58.374\nзапуск 28.12.2025, 20:00:00\nАПТАЙМ\n3д 7ч\n0 ошибок с запуска\nПоследнее действие\nопубликовано\nКонтек"
+  },
+  "coverage": {
+   "scrollTop": 200,
+   "masks": 38,
+   "overlay": "visible",
+   "scrollEffect": "1",
+   "sourceAlpha": {
+    "sampleNonZero": 0.0765,
+    "sampleOpaque": 0.0027
+   },
+   "blockCount": 674,
+   "cacheSize": 1,
+   "fxMetrics": {
+    "hits": 575,
+    "misses": 0,
+    "exact": 17,
+    "fast": 558
+   },
+   "targets": [
+    {
+     "id": "summary:0",
+     "role": "summary",
+     "text": "Состояние Обновить Данные на 12:",
+     "ratio": 0.0978,
+     "hit": true
+    },
+    {
+     "id": "models.row:0",
+     "role": "row",
+     "text": "Основной диалог openai gpt-4.1 К",
+     "ratio": 0.0031,
+     "hit": false
+    },
+    {
+     "id": "models.row:1",
+     "role": "row",
+     "text": "Writer anthropic claude-sonnet-4",
+     "ratio": 0.0349,
+     "hit": true
+    },
+    {
+     "id": "models.row:2",
+     "role": "row",
+     "text": "Эмбеддинги openai text-embedding",
+     "ratio": 0.0413,
+     "hit": true
+    },
+    {
+     "id": "cell.role:1",
+     "role": "cell",
+     "text": "Writer",
+     "ratio": 0.0406,
+     "hit": true
+    },
+    {
+     "id": "cell.role:2",
+     "role": "cell",
+     "text": "Эмбеддинги",
+     "ratio": 0.1042,
+     "hit": true
+    },
+    {
+     "id": "cell.provider:1",
+     "role": "cell",
+     "text": "anthropic",
+     "ratio": 0.0533,
+     "hit": true
+    },
+    {
+     "id": "cell.provider:2",
+     "role": "cell",
+     "text": "openai",
+     "ratio": 0.0415,
+     "hit": true
+    },
+    {
+     "id": "cell.model:1",
+     "role": "cell",
+     "text": "claude-sonnet-4 Копировать",
+     "ratio": 0.0917,
+     "hit": true
+    },
+    {
+     "id": "cell.model:2",
+     "role": "cell",
+     "text": "text-embedding-3-large Копироват",
+     "ratio": 0.1448,
+     "hit": true
+    },
+    {
+     "id": "cell.state:0",
+     "role": "cell",
+     "text": "OK —",
+     "ratio": 0.0033,
+     "hit": false
+    },
+    {
+     "id": "cell.state:1",
+     "role": "cell",
+     "text": "OK —",
+     "ratio": 0.0773,
+     "hit": true
+    },
+    {
+     "id": "cell.state:2",
+     "role": "cell",
+     "text": "OK —",
+     "ratio": 0.0565,
+     "hit": true
+    },
+    {
+     "id": "action.copy:1",
+     "role": "action",
+     "text": "Копировать",
+     "ratio": 0.1889,
+     "hit": true
+    },
+    {
+     "id": "action.copy:2",
+     "role": "action",
+     "text": "Копировать",
+     "ratio": 0.283,
+     "hit": true
+    }
+   ],
+   "hits": 13,
+   "eligible": 15,
+   "max_ratio": 0.283
+  },
+  "settled": {
+   "masks": 0,
+   "overlay": "hidden"
+  },
+  "ok": true,
+  "errors": []
+ }
+}

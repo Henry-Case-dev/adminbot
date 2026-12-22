@@ -1,0 +1,653 @@
+{
+ "scenario": "S2_no_letters_graphics_both_zones",
+ "label": "mutant_no_graphics",
+ "candidate_head": "5d930041f8291a5667175e1d68a3e0ebc2c5d3e3",
+ "at": "2026-12-22T09:51:46.679591+00:00",
+ "passed": false,
+ "graphics_fail": [
+  "top.line",
+  "top.fill",
+  "top.grad",
+  "top.radial",
+  "top.toggle",
+  "top.cell",
+  "top.svg_circle",
+  "top.svg_path",
+  "top.canvas",
+  "bottom.line",
+  "bottom.fill",
+  "bottom.grad",
+  "bottom.radial",
+  "bottom.toggle",
+  "bottom.cell",
+  "bottom.svg_circle",
+  "bottom.svg_path",
+  "bottom.canvas"
+ ],
+ "text_or_private_control_fail": [],
+ "insufficient": [],
+ "coverage": {
+  "top.line": {
+   "ok": false,
+   "hit": 0,
+   "eligible": 7,
+   "peak": 0.0,
+   "run": 0,
+   "group": "top",
+   "name": "line"
+  },
+  "top.fill": {
+   "ok": false,
+   "hit": 0,
+   "eligible": 7,
+   "peak": 0.0,
+   "run": 0,
+   "group": "top",
+   "name": "fill"
+  },
+  "top.grad": {
+   "ok": false,
+   "hit": 0,
+   "eligible": 7,
+   "peak": 0.0,
+   "run": 0,
+   "group": "top",
+   "name": "grad"
+  },
+  "top.radial": {
+   "ok": false,
+   "hit": 0,
+   "eligible": 7,
+   "peak": 0.0,
+   "run": 0,
+   "group": "top",
+   "name": "radial"
+  },
+  "top.toggle": {
+   "ok": false,
+   "hit": 0,
+   "eligible": 7,
+   "peak": 0.0,
+   "run": 0,
+   "group": "top",
+   "name": "toggle"
+  },
+  "top.cell": {
+   "ok": false,
+   "hit": 0,
+   "eligible": 7,
+   "peak": 0.0,
+   "run": 0,
+   "group": "top",
+   "name": "cell"
+  },
+  "top.svg_circle": {
+   "ok": false,
+   "hit": 0,
+   "eligible": 7,
+   "peak": 0.0,
+   "run": 0,
+   "group": "top",
+   "name": "svg_circle"
+  },
+  "top.svg_path": {
+   "ok": false,
+   "hit": 0,
+   "eligible": 7,
+   "peak": 0.0,
+   "run": 0,
+   "group": "top",
+   "name": "svg_path"
+  },
+  "top.canvas": {
+   "ok": false,
+   "hit": 0,
+   "eligible": 7,
+   "peak": 0.0,
+   "run": 0,
+   "group": "top",
+   "name": "canvas"
+  },
+  "top.privcanvas": {
+   "ok": false,
+   "hit": 0,
+   "eligible": 7,
+   "peak": 0.0,
+   "run": 0,
+   "group": "top",
+   "name": "privcanvas"
+  },
+  "top.text": {
+   "ok": false,
+   "hit": 0,
+   "eligible": 7,
+   "peak": 0.0,
+   "run": 0,
+   "group": "top",
+   "name": "text"
+  },
+  "bottom.line": {
+   "ok": false,
+   "hit": 0,
+   "eligible": 7,
+   "peak": 0.0,
+   "run": 0,
+   "group": "bottom",
+   "name": "line"
+  },
+  "bottom.fill": {
+   "ok": false,
+   "hit": 0,
+   "eligible": 7,
+   "peak": 0.0,
+   "run": 0,
+   "group": "bottom",
+   "name": "fill"
+  },
+  "bottom.grad": {
+   "ok": false,
+   "hit": 0,
+   "eligible": 7,
+   "peak": 0.0,
+   "run": 0,
+   "group": "bottom",
+   "name": "grad"
+  },
+  "bottom.radial": {
+   "ok": false,
+   "hit": 0,
+   "eligible": 7,
+   "peak": 0.0,
+   "run": 0,
+   "group": "bottom",
+   "name": "radial"
+  },
+  "bottom.toggle": {
+   "ok": false,
+   "hit": 0,
+   "eligible": 7,
+   "peak": 0.0,
+   "run": 0,
+   "group": "bottom",
+   "name": "toggle"
+  },
+  "bottom.cell": {
+   "ok": false,
+   "hit": 0,
+   "eligible": 7,
+   "peak": 0.0,
+   "run": 0,
+   "group": "bottom",
+   "name": "cell"
+  },
+  "bottom.svg_circle": {
+   "ok": false,
+   "hit": 0,
+   "eligible": 7,
+   "peak": 0.0,
+   "run": 0,
+   "group": "bottom",
+   "name": "svg_circle"
+  },
+  "bottom.svg_path": {
+   "ok": false,
+   "hit": 0,
+   "eligible": 7,
+   "peak": 0.0,
+   "run": 0,
+   "group": "bottom",
+   "name": "svg_path"
+  },
+  "bottom.canvas": {
+   "ok": false,
+   "hit": 0,
+   "eligible": 7,
+   "peak": 0.0,
+   "run": 0,
+   "group": "bottom",
+   "name": "canvas"
+  },
+  "bottom.privcanvas": {
+   "ok": false,
+   "hit": 0,
+   "eligible": 7,
+   "peak": 0.0,
+   "run": 0,
+   "group": "bottom",
+   "name": "privcanvas"
+  },
+  "bottom.text": {
+   "ok": false,
+   "hit": 0,
+   "eligible": 7,
+   "peak": 0.0,
+   "run": 0,
+   "group": "bottom",
+   "name": "text"
+  }
+ },
+ "roi_report": {
+  "top.line": {
+   "hit": 0,
+   "eligible": 7,
+   "peak": 0.0,
+   "run": 0,
+   "ok": false
+  },
+  "top.fill": {
+   "hit": 0,
+   "eligible": 7,
+   "peak": 0.0,
+   "run": 0,
+   "ok": false
+  },
+  "top.grad": {
+   "hit": 0,
+   "eligible": 7,
+   "peak": 0.0,
+   "run": 0,
+   "ok": false
+  },
+  "top.radial": {
+   "hit": 0,
+   "eligible": 7,
+   "peak": 0.0,
+   "run": 0,
+   "ok": false
+  },
+  "top.toggle": {
+   "hit": 0,
+   "eligible": 7,
+   "peak": 0.0,
+   "run": 0,
+   "ok": false
+  },
+  "top.cell": {
+   "hit": 0,
+   "eligible": 7,
+   "peak": 0.0,
+   "run": 0,
+   "ok": false
+  },
+  "top.svg_circle": {
+   "hit": 0,
+   "eligible": 7,
+   "peak": 0.0,
+   "run": 0,
+   "ok": false
+  },
+  "top.svg_path": {
+   "hit": 0,
+   "eligible": 7,
+   "peak": 0.0,
+   "run": 0,
+   "ok": false
+  },
+  "top.canvas": {
+   "hit": 0,
+   "eligible": 7,
+   "peak": 0.0,
+   "run": 0,
+   "ok": false
+  },
+  "top.privcanvas": {
+   "hit": 0,
+   "eligible": 7,
+   "peak": 0.0,
+   "run": 0,
+   "ok": false
+  },
+  "top.text": {
+   "hit": 0,
+   "eligible": 7,
+   "peak": 0.0,
+   "run": 0,
+   "ok": false
+  },
+  "bottom.line": {
+   "hit": 0,
+   "eligible": 7,
+   "peak": 0.0,
+   "run": 0,
+   "ok": false
+  },
+  "bottom.fill": {
+   "hit": 0,
+   "eligible": 7,
+   "peak": 0.0,
+   "run": 0,
+   "ok": false
+  },
+  "bottom.grad": {
+   "hit": 0,
+   "eligible": 7,
+   "peak": 0.0,
+   "run": 0,
+   "ok": false
+  },
+  "bottom.radial": {
+   "hit": 0,
+   "eligible": 7,
+   "peak": 0.0,
+   "run": 0,
+   "ok": false
+  },
+  "bottom.toggle": {
+   "hit": 0,
+   "eligible": 7,
+   "peak": 0.0,
+   "run": 0,
+   "ok": false
+  },
+  "bottom.cell": {
+   "hit": 0,
+   "eligible": 7,
+   "peak": 0.0,
+   "run": 0,
+   "ok": false
+  },
+  "bottom.svg_circle": {
+   "hit": 0,
+   "eligible": 7,
+   "peak": 0.0,
+   "run": 0,
+   "ok": false
+  },
+  "bottom.svg_path": {
+   "hit": 0,
+   "eligible": 7,
+   "peak": 0.0,
+   "run": 0,
+   "ok": false
+  },
+  "bottom.canvas": {
+   "hit": 0,
+   "eligible": 7,
+   "peak": 0.0,
+   "run": 0,
+   "ok": false
+  },
+  "bottom.privcanvas": {
+   "hit": 0,
+   "eligible": 7,
+   "peak": 0.0,
+   "run": 0,
+   "ok": false
+  },
+  "bottom.text": {
+   "hit": 0,
+   "eligible": 7,
+   "peak": 0.0,
+   "run": 0,
+   "ok": false
+  }
+ },
+ "dom_mask_attr_fail": [
+  "top.line",
+  "top.fill",
+  "top.toggle.fill",
+  "top.toggle.line",
+  "top.svg_circle",
+  "top.svg_path",
+  "top.canvas",
+  "bottom.line",
+  "bottom.fill",
+  "bottom.toggle.fill",
+  "bottom.toggle.line",
+  "bottom.svg_circle",
+  "bottom.svg_path",
+  "bottom.canvas"
+ ],
+ "dom_mask_attrs": {
+  "top": {
+   "line": {
+    "attrs": [],
+    "tag": "DIV"
+   },
+   "fill": {
+    "attrs": [],
+    "tag": "DIV"
+   },
+   "grad": {
+    "attrs": [],
+    "tag": "DIV"
+   },
+   "radial": {
+    "attrs": [],
+    "tag": "DIV"
+   },
+   "toggle": {
+    "attrs": [],
+    "tag": "SPAN"
+   },
+   "cell": {
+    "attrs": [],
+    "tag": "DIV"
+   },
+   "svg_circle": {
+    "attrs": [],
+    "tag": "circle"
+   },
+   "svg_path": {
+    "attrs": [],
+    "tag": "path"
+   },
+   "canvas": {
+    "attrs": [],
+    "tag": "CANVAS"
+   },
+   "text": {
+    "attrs": [],
+    "tag": "DIV"
+   },
+   "privcanvas": {
+    "attrs": [],
+    "tag": "CANVAS"
+   }
+  },
+  "bottom": {
+   "line": {
+    "attrs": [],
+    "tag": "DIV"
+   },
+   "fill": {
+    "attrs": [],
+    "tag": "DIV"
+   },
+   "grad": {
+    "attrs": [],
+    "tag": "DIV"
+   },
+   "radial": {
+    "attrs": [],
+    "tag": "DIV"
+   },
+   "toggle": {
+    "attrs": [],
+    "tag": "SPAN"
+   },
+   "cell": {
+    "attrs": [],
+    "tag": "DIV"
+   },
+   "svg_circle": {
+    "attrs": [],
+    "tag": "circle"
+   },
+   "svg_path": {
+    "attrs": [],
+    "tag": "path"
+   },
+   "canvas": {
+    "attrs": [],
+    "tag": "CANVAS"
+   },
+   "text": {
+    "attrs": [],
+    "tag": "DIV"
+   },
+   "privcanvas": {
+    "attrs": [],
+    "tag": "CANVAS"
+   }
+  }
+ },
+ "frames_meta": [
+  {
+   "group": "top",
+   "k": 0,
+   "scrollTop": 148,
+   "overlay": "visible",
+   "masks": 11,
+   "sourceAlpha": {
+    "sampleNonZero": 0.0057,
+    "sampleOpaque": 0
+   }
+  },
+  {
+   "group": "top",
+   "k": 1,
+   "scrollTop": 148,
+   "overlay": "visible",
+   "masks": 11,
+   "sourceAlpha": {
+    "sampleNonZero": 0.0057,
+    "sampleOpaque": 0
+   }
+  },
+  {
+   "group": "top",
+   "k": 2,
+   "scrollTop": 148,
+   "overlay": "visible",
+   "masks": 11,
+   "sourceAlpha": {
+    "sampleNonZero": 0.0057,
+    "sampleOpaque": 0
+   }
+  },
+  {
+   "group": "top",
+   "k": 3,
+   "scrollTop": 148,
+   "overlay": "visible",
+   "masks": 11,
+   "sourceAlpha": {
+    "sampleNonZero": 0.0057,
+    "sampleOpaque": 0
+   }
+  },
+  {
+   "group": "top",
+   "k": 4,
+   "scrollTop": 148,
+   "overlay": "visible",
+   "masks": 11,
+   "sourceAlpha": {
+    "sampleNonZero": 0.0057,
+    "sampleOpaque": 0
+   }
+  },
+  {
+   "group": "top",
+   "k": 5,
+   "scrollTop": 148,
+   "overlay": "visible",
+   "masks": 11,
+   "sourceAlpha": {
+    "sampleNonZero": 0.0057,
+    "sampleOpaque": 0
+   }
+  },
+  {
+   "group": "top",
+   "k": 6,
+   "scrollTop": 148,
+   "overlay": "visible",
+   "masks": 11,
+   "sourceAlpha": {
+    "sampleNonZero": 0.0057,
+    "sampleOpaque": 0
+   }
+  },
+  {
+   "group": "bottom",
+   "k": 0,
+   "scrollTop": 415,
+   "overlay": "visible",
+   "masks": 9,
+   "sourceAlpha": {
+    "sampleNonZero": 0.0065,
+    "sampleOpaque": 0
+   }
+  },
+  {
+   "group": "bottom",
+   "k": 1,
+   "scrollTop": 415,
+   "overlay": "visible",
+   "masks": 9,
+   "sourceAlpha": {
+    "sampleNonZero": 0.0065,
+    "sampleOpaque": 0
+   }
+  },
+  {
+   "group": "bottom",
+   "k": 2,
+   "scrollTop": 415,
+   "overlay": "visible",
+   "masks": 9,
+   "sourceAlpha": {
+    "sampleNonZero": 0.0065,
+    "sampleOpaque": 0
+   }
+  },
+  {
+   "group": "bottom",
+   "k": 3,
+   "scrollTop": 415,
+   "overlay": "visible",
+   "masks": 9,
+   "sourceAlpha": {
+    "sampleNonZero": 0.0065,
+    "sampleOpaque": 0
+   }
+  },
+  {
+   "group": "bottom",
+   "k": 4,
+   "scrollTop": 415,
+   "overlay": "visible",
+   "masks": 9,
+   "sourceAlpha": {
+    "sampleNonZero": 0.0065,
+    "sampleOpaque": 0
+   }
+  },
+  {
+   "group": "bottom",
+   "k": 5,
+   "scrollTop": 415,
+   "overlay": "visible",
+   "masks": 9,
+   "sourceAlpha": {
+    "sampleNonZero": 0.0065,
+    "sampleOpaque": 0
+   }
+  },
+  {
+   "group": "bottom",
+   "k": 6,
+   "scrollTop": 415,
+   "overlay": "visible",
+   "masks": 9,
+   "sourceAlpha": {
+    "sampleNonZero": 0.0065,
+    "sampleOpaque": 0
+   }
+  }
+ ],
+ "errors": [],
+ "note": "Letters hidden via test-only CSS (icons .msr kept); real candidate engine must move lines/fills/toggles/heat cell/SVG/safe canvas in both zones. Hidden text and arbitrary private canvas must not be captured."
+}

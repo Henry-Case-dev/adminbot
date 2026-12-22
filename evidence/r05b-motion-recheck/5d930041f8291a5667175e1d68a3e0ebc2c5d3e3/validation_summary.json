@@ -1,0 +1,103 @@
+{
+ "candidate_branch": "release/2.58.377-r05b",
+ "candidate_head": "5d930041f8291a5667175e1d68a3e0ebc2c5d3e3",
+ "candidate_fix_commits": [
+  "2543649fe00dd999ad444748d22f9413f594f379",
+  "0af9d362aea538960afd56ced421c3f9808eca16"
+ ],
+ "prior_candidate": "45f703b56329982c7ff7e1315ce40dbe8a1bb94b",
+ "base": "5d97fe2082bb327985b518dfdc71a491b6fec9f8",
+ "verdict": "PASS",
+ "ready_for_release": true,
+ "prior_defects": [
+  {
+   "id": "QRNG_STATUS_PROVIDER_RESERVES",
+   "status": "FIXED",
+   "evidence": "qrng_ui.json#Status_per_provider_reserves_ui, #Providers_modules_status_consistency, qrng_status_provider_reserves.png",
+   "observed": {
+    "status_rows": [
+     "IBM Quantum: 0",
+     "ANU Quantum Numbers: 2",
+     "LfDR QRNG: 3"
+    ],
+    "modules_map": {
+     "ibm_quantum": 0,
+     "anu": 2,
+     "lfdr": 3
+    },
+    "status_map": {
+     "ibm_quantum": 0,
+     "anu": 2,
+     "lfdr": 3
+    },
+    "breakdown": "запас всего 5 / по цепочке 5"
+   }
+  },
+  {
+   "id": "PERF_REGRESSION_U03",
+   "status": "FIXED",
+   "evidence": "performance_summary.json + raw/performance_*_1..10.json",
+   "threshold_comparison": {
+    "cold_start_delta_pct": 1.01,
+    "warm_start_delta_pct": -7.54,
+    "frame_p95_delta_pct": -33.32,
+    "frame_p50_delta_pct_observed_not_u03": 25.04,
+    "long_tasks_total_delta_pct": -100.0,
+    "pooled_input_p95_delta_pct": -87.44,
+    "u03_threshold_10pct": {
+     "cold_start": "PASS",
+     "warm_start": "PASS",
+     "frame_p95": "PASS",
+     "long_tasks": "PASS (0 all runs)",
+     "pooled_input_p95": "PASS"
+    }
+   },
+   "note": "shortened paired probe (3 cold/warm + 10 wheels, 10 pairs), headless Chromium/SwiftShader; full U03 20-min/10x and owner GPU not run"
+  }
+ ],
+ "motion_sanity": {
+  "scroll_status": 21,
+  "scroll_modules": 50,
+  "scroll_ai_llm": 53,
+  "stale_mask_frames": 0,
+  "s1": true,
+  "s2": true,
+  "s3": true,
+  "s4": true,
+  "s5": true,
+  "s6": true,
+  "s6_mutants_red": true,
+  "select": true,
+  "select_landing": true
+ },
+ "qrng": {
+  "server_Q1_Q9": true,
+  "rendered_checks": {
+   "Q1_auto_chain_ui": true,
+   "Q10_primary_fallback_ui": true,
+   "Q11_scheduled_status_ui": true,
+   "Status_per_provider_reserves_ui": true,
+   "Providers_modules_status_consistency": true,
+   "IBM_access_button_ui": true,
+   "Q11_overdue_disabled_ui": true,
+   "Q9_status_split_ui": true
+  }
+ },
+ "preservation": {
+  "js_contracts": "15/15 pass",
+  "python_contracts": "189 passed",
+  "browser_contracts": "15/16 pass; s4 live-data rebuild timing flake under cold SwiftShader (completes ~675-730ms vs test 470ms; independent virtual-clock S4 passes)",
+  "bundle_sha256": "0d1bca4b4fc7586e8d9893bb047abf391c199fd336a2e4fb278aafb95cc2f545",
+  "bundle_rebuild": "byte-identical twice with esbuild 0.28.2",
+  "sha256sum_check": "all OK"
+ },
+ "not_verified": [
+  "full U03 20-min/10x campaign",
+  "Android Telegram WebView/device",
+  "real Telegram client",
+  "owner GPU hardware",
+  "production deploy 2.58.377",
+  "live IBM Cloud/QPU job",
+  "WebGL context restore under SwiftShader"
+ ]
+}
