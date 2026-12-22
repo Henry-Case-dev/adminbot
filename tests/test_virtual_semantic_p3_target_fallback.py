@@ -693,7 +693,8 @@ async def test_valid_ref_and_unrelated_username_in_reason_keep_ref(tmp_path):
     db = LightWorkerDb(_rows())
     bot = _bot()
     roster = await addressees.build_roster(
-        chat_id=CHAT, db=db, bot=bot, now_ts=1_800_000_000)
+        chat_id=CHAT, db=db, bot=bot, now_ts=1_800_000_000,
+        full_identity=True)
     ref = next(item for item in roster.candidates if item.user_id == TARGET)
     parsed = mi.ParsedIntent(
         capability='mute', duration_seconds=3600, target_ref=ref.ref,
@@ -998,6 +999,11 @@ async def _seed_panel_directory(db) -> None:
     await db.upsert_tg_membership(
         CHAT, LEFT_USER, status="left", is_member=False,
         source="mtproto_full_sync")
+    await db.upsert_tg_chat_sync_state(
+        CHAT, telegram_count=len(members) + 1,
+        known_count=len(members) + 1, completeness="full",
+        source="mtproto_full_sync", last_sync_at=1800000000,
+        now=1800000000)
 
 
 async def _apply_panel_media_restriction(stack, db) -> None:

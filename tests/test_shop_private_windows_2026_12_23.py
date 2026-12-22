@@ -1032,12 +1032,33 @@ async def test_aiogram_ephemeral_requests_serialize_supported_fields():
     assert delete["receiver_user_id"] == BUYER
     assert delete["ephemeral_message_id"] == 901
 
-    from aiogram.types import BotCommand
+    from aiogram.types import BotCommand, Update
     from services import bot_commands as commands
     shop = next(c for c in commands._COMMANDS if c.command == "shop")
     assert isinstance(shop, BotCommand)
     assert getattr(shop, "is_ephemeral", False) is True
     assert "is_ephemeral" in shop.model_dump(exclude_none=True)
+
+    # Outbound ephemeral reply parameters serialize the reply target id.
+    from aiogram.types import ReplyParameters
+    reply_params = ReplyParameters(ephemeral_message_id=901)
+    assert reply_params.model_dump(exclude_none=True)[
+        "ephemeral_message_id"] == 901
+    # Inbound Update/Message with ephemeral id and ephemeral reply round-trip.
+    inbound = Message.model_validate({
+        "message_id": 0, "ephemeral_message_id": 902, "date": NOW,
+        "chat": {"id": CHAT, "type": "supergroup"},
+        "from": {"id": BUYER, "is_bot": False, "first_name": "User"},
+        "text": "продолжение",
+        "reply_to_message": {
+            "message_id": 0, "ephemeral_message_id": 901, "date": NOW,
+            "chat": {"id": CHAT, "type": "supergroup"},
+            "text": "персональное окно"},
+    })
+    update = Update.model_validate(
+        {"update_id": 77, "message": inbound.model_dump(mode="json")})
+    assert update.message.ephemeral_message_id == 902
+    assert update.message.reply_to_message.ephemeral_message_id == 901
 
 
 # ---------------------------------------------------------------------------
@@ -1455,3 +1476,641 @@ async def test_expired_private_link_is_not_consumed_or_opened():
     assert still is not None and still.consumed_at is None
     assert not any("Напомни" in str(item.get("text", ""))
                    for item in bot.sent)
+
+
+# ---------------------------------------------------------------------------
+# Round-2 corrections: B1-B12 owner audit blockers
+# ---------------------------------------------------------------------------
+class _DirectoryDb:
+    def __init__(self, rows, *, complete="full", fail_directory=False):
+        self.rows = [dict(row) for row in rows]
+        self.complete = complete
+        self.fail_directory = fail_directory
+
+    async def get_active_participants(self, chat_id, since_ts, cap):
+        return [dict(row) for row in self.rows]
+
+    async def list_tg_identity_chat_rows(self, chat_id, limit=None):
+        if self.fail_directory:
+            raise RuntimeError("directory unread")
+        return [dict(row) for row in self.rows]
+
+    async def get_users_meta(self, chat_id, user_ids=None, limit=None):
+        if self.fail_directory:
+            raise RuntimeError("directory unread")
+        return []
+
+    async def get_tg_chat_sync_state(self, chat_id):
+        return {"completeness": self.complete,
+                "known_count": len(self.rows),
+                "telegram_count": len(self.rows)}
+
+    async def get_tg_membership(self, chat_id, user_id):
+        for row in self.rows:
+            if int(row["user_id"]) == int(user_id):
+                status = str(row.get("membership_status") or "member")
+                return {"chat_id": int(chat_id), "user_id": int(user_id),
+                        "status": status,
+                        "is_member": status not in ("left", "kicked"),
+                        "source": "test", "generation": 0, "updated_at": 0}
+        return None
+
+    async def get_tg_identity(self, user_id):
+        for row in self.rows:
+            if int(row["user_id"]) == int(user_id):
+                return dict(row)
+        return None
+
+
+def _dir_rows(*items):
+    out = []
+    for uid, first, last, username in items:
+        out.append({"user_id": uid, "first_name": first, "last_name": last,
+                    "author_name": " ".join(filter(None, [first, last])),
+                    "username": username, "membership_status": "member",
+                    "is_bot": False})
+    return out
+
+
+@pytest.mark.asyncio
+async def test_p0_model_canonical_full_name_and_yo_forms_never_choose_person():
+    stack = _stack()
+    db = _DirectoryDb(_dir_rows((8101, "Алина", "", ""),
+                                (8102, "Алина", "Смирнова", "")))
+    payload = json.dumps({
+        "capability": "mute", "duration_seconds": 3 * 86400,
+        "target_ref": "p2", "target_mention": "Алина Смирнова",
+        "needs_clarification": False, "action_named": True})
+    intake = make_intake(stack, payload=payload)
+    intake._db = db
+    out = await intake.describe(
+        user_id=BUYER, chat_id=CHAT, product_key="moderation",
+        text="Бот, ограничь Алине на три дня", reply=None)
+    assert out.status == STATUS_CLARIFICATION
+    assert "target_ambiguous" in out.missing
+    options = out.preview.get("target_options") or []
+    assert {item["id"] for item in options} == {"8101", "8102"}
+    assert stack.store.list_by_user(BUYER) == []
+
+    yo_db = _DirectoryDb(_dir_rows((8201, "Пётр", "Верес", ""),
+                                   (8202, "Пётр", "Кром", "")))
+    for mention in ("Петру", "Пётр Верес"):
+        payload2 = json.dumps({
+            "capability": "mute", "duration_seconds": 3 * 86400,
+            "target_ref": "p1", "target_mention": mention,
+            "needs_clarification": False, "action_named": True})
+        intake2 = make_intake(stack, payload=payload2)
+        intake2._db = yo_db
+        out2 = await intake2.describe(
+            user_id=BUYER, chat_id=CHAT, product_key="moderation",
+            text="Бот, ограничь Петру на три дня", reply=None)
+        assert out2.status == STATUS_CLARIFICATION, out2
+        assert {item["id"] for item in
+                (out2.preview.get("target_options") or [])} == {"8201", "8202"}
+
+
+@pytest.mark.asyncio
+async def test_incomplete_or_unread_directory_never_proves_unique_name():
+    stack = _stack()
+    payload = json.dumps({
+        "capability": "mute", "duration_seconds": 3 * 86400,
+        "target_ref": "p1", "target_mention": "Златославе",
+        "needs_clarification": False, "action_named": True})
+
+    unread = _DirectoryDb(_dir_rows((8301, "Златослава", "", "")),
+                          fail_directory=True)
+    intake = make_intake(stack, payload=payload)
+    intake._db = unread
+    out = await intake.describe(
+        user_id=BUYER, chat_id=CHAT, product_key="moderation",
+        text="Бот, ограничь Златославе на три дня", reply=None)
+    assert out.status == STATUS_CLARIFICATION
+    assert "target_ambiguous" in out.missing
+    assert (out.preview.get("target_options") or [])[0]["id"] == "8301"
+    assert stack.store.list_by_user(BUYER) == []
+
+    partial = _DirectoryDb(_dir_rows((8301, "Златослава", "", "")),
+                           complete="partial")
+    intake2 = make_intake(stack, payload=payload)
+    intake2._db = partial
+    out2 = await intake2.describe(
+        user_id=BUYER, chat_id=CHAT, product_key="moderation",
+        text="Бот, ограничь Златославе на три дня", reply=None)
+    assert out2.status == STATUS_CLARIFICATION
+
+
+@pytest.mark.asyncio
+async def test_legacy_public_cards_replaced_neutrally_and_observer_revalidated(
+        tmp_path):
+    from aiogram.exceptions import TelegramBadRequest
+    from aiogram.methods import DeleteMessage
+    from services.shop_panel_store import WindowDelivery
+
+    class DeleteFailsBot(RecordingAdminBot):
+        async def delete_message(self, *, chat_id, message_id):
+            raise TelegramBadRequest(
+                DeleteMessage(chat_id=chat_id, message_id=message_id),
+                "Bad Request: message can't be deleted")
+
+    bot = DeleteFailsBot()
+    stack = _stack(bot=bot)
+    outcome, _ra = await panel_handler._retire_message_outcome(
+        bot, CHAT, 501, deactivate_first=True)
+    assert outcome == panel_handler._RETIRE_KEYBOARD_REMOVED
+    assert any(item["message_id"] == 501
+               and item.get("text") == "Окно магазина закрыто."
+               for item in bot.edited)
+
+    # Demoted administrator loses an already delivered copy during cleanup.
+    store = panel_handler._sessions
+    row = store.register_delivery(WindowDelivery(
+        logical_window="panel:observer-check", generation=1, state_version=1,
+        purpose="observer", source_chat_id=CHAT, source_thread_id=None,
+        owner_user_id=BUYER, recipient_user_id=ADMIN,
+        recipient_role="observer", transport="ephemeral",
+        delivery_chat_id=CHAT, ephemeral_message_id=901,
+        expires_at=NOW + timedelta(hours=1),
+        delete_due_at=NOW + timedelta(hours=1), cleanup_state="active"))
+    bot.admin_ids = []
+    counts = await delivery.revalidate_observers(store, bot)
+    assert counts["revoked"] == 1
+    assert store.get_delivery(row.id).cleanup_state != "active"
+
+    # Startup legacy pass closes registered public group windows and detaches
+    # draft pointers while preserving the draft itself.
+    store2 = panel.SessionStore()
+    panel_handler._sessions = store2
+    store2.register_window(CHAT, BUYER, 777, kind="main")
+    draft = await store2.run_async(
+        "create", chat_id=CHAT, user_id=BUYER,
+        product_key=ProductKey.PERSONALITY, duration_seconds=3600,
+        stage="preview", panel_message_id=701)
+    draft.session_message_id = 778
+    draft.description = "Будь строгим"
+    await store2.run_async("save", draft)
+    closed = await panel_handler.close_legacy_public_windows()
+    assert closed["closed"] >= 2
+    assert any(item.get("message_id") == 777 and
+               item.get("text") == "Окно магазина закрыто."
+               for item in bot.edited)
+    kept = store2.by_token_any(draft.token)
+    assert kept is not None and kept.stage == "preview"
+    assert kept.session_message_id is None
+    assert kept.description == "Будь строгим"
+
+
+@pytest.mark.asyncio
+async def test_stale_callback_after_cleanup_cannot_confirm_or_invoice(tmp_path):
+    clock = [NOW]
+    bot = RecordingAdminBot()
+    stack = _stack(bot=bot)
+    store = SQLitePanelDraftStore(str(tmp_path / "deadline.db"),
+                                  now_fn=lambda: clock[0])
+    panel_handler.setup_shop_panel(stack.service, store=store)
+    try:
+        session = store.create(
+            chat_id=CHAT, user_id=BUYER,
+            product_key=ProductKey.PERSONALITY, duration_seconds=3600,
+            stage="preview", panel_message_id=701)
+        session.content_required = False
+        session.content_confirmed = True
+        session.description = "Будь строгим"
+        store.save(session)
+        view, _offer, _err = await panel.preview_for_session(
+            stack.service, session)
+        await panel_handler._edit_session_message(
+            FakeMessage("", bot=bot, user_id=BUYER, chat_id=CHAT,
+                        message_id=701), session, view)
+        row = _owner_delivery(panel_handler._session_logical(session))
+        assert row is not None
+        clock[0] = row.expires_at + timedelta(seconds=2)
+        counts = await delivery.cleanup_due_deliveries(
+            store, bot, now=clock[0])
+        assert counts["deleted"] >= 1
+        assert store.get_delivery(row.id).cleanup_state == "deleted"
+        confirm = next(
+            button.data for button_row in view.rows for button in button_row
+            if button.data and button.data.startswith("sp:c:"))
+        cb = _callback_on_delivery(
+            bot, row, confirm, user_id=BUYER, chat_id=CHAT, cid="late")
+        await panel_handler.shop_panel_callback(cb)
+        assert stack.store.list_by_user(BUYER) == []
+        assert bot.invoices == []
+        assert cb.answers and cb.answers[-1]["show_alert"] is True
+        assert store.by_token_any(session.token).stage == "preview"
+    finally:
+        store.close()
+
+
+@pytest.mark.asyncio
+async def test_plain_dm_continuation_with_two_private_windows_reaches_draft():
+    bot = RecordingAdminBot(bot_admin=False, fail_private=False)
+    stack = _stack(bot=bot)
+    session = await panel_handler._sessions.run_async(
+        "create", chat_id=CHAT, user_id=BUYER,
+        product_key=ProductKey.PERSONALITY, duration_seconds=3600,
+        stage="awaiting_description", panel_message_id=701)
+    await panel_handler._sessions.run_async("save", session)
+    deadline = panel_handler._store_now() + timedelta(minutes=30)
+    await delivery.deliver_owner(
+        panel_handler._sessions, bot,
+        logical_window=panel_handler._session_logical(session),
+        generation=1, state_version=1, source_chat_id=CHAT,
+        source_thread_id=None, owner_user_id=BUYER, text="Опиши",
+        reply_markup=None, parse_mode=None, force_private=True,
+        deadline=deadline, create_link_on_failure=False,
+        session_token=session.token)
+    await delivery.deliver_owner(
+        panel_handler._sessions, bot, logical_window=f"private:{BUYER}",
+        generation=1, state_version=1, source_chat_id=BUYER,
+        source_thread_id=None, owner_user_id=BUYER, text="Мои покупки",
+        reply_markup=None, parse_mode=None, force_private=True,
+        deadline=deadline)
+    message = FakeMessage("Будь строгим", bot=bot, user_id=BUYER,
+                          chat_id=BUYER, chat_type="private", message_id=778)
+    bound = await panel_handler._bind_event_delivery(message)
+    assert bound is not None
+    assert bound.logical_window == panel_handler._session_logical(session)
+    assert panel_handler._source_chat_id(message) == CHAT
+    # Plain text is not swallowed pre-L1; the bound source chat reaches the
+    # ordinary semantic pending-input path with this draft's goal as context.
+    fresh = panel_handler._sessions.by_token_any(session.token)
+    assert panel_handler._pending_session_accepts_text(message, fresh) is False
+    assert panel_handler.pending_input_trigger(message, "Будь строгим") == \
+        "pending_input"
+    context = panel_handler.pending_input_context(CHAT, BUYER)
+    assert "услуга: personality" in context
+
+
+@pytest.mark.asyncio
+async def test_observer_copy_never_contains_private_task_or_draft_text():
+    bot = RecordingAdminBot()
+    stack = _stack(bot=bot)
+    session = await panel_handler._sessions.run_async(
+        "create", chat_id=CHAT, user_id=BUYER,
+        product_key=ProductKey.TASK, duration_seconds=3600,
+        stage="awaiting_clarification", panel_message_id=701)
+    session.description = "СЕКРЕТНЫЙ ТЕКСТ ИЗ ЛИЧКИ"
+    await panel_handler._sessions.run_async("save", session)
+    secret_view = panel.PanelView(
+        "Поручение: СЕКРЕТНЫЙ ТЕКСТ ИЗ ЛИЧКИ\n\nЦена: 50 ★", ())
+    await panel_handler._sync_session_observers(
+        FakeMessage("", bot=bot, user_id=BUYER, chat_id=CHAT,
+                    message_id=10), session, secret_view)
+    observer = [item for item in bot.sent
+                if _ephemeral_receiver(item) == ADMIN]
+    assert observer
+    text = str(observer[-1].get("text") or "")
+    assert "СЕКРЕТНЫЙ ТЕКСТ" not in text
+    assert "Поручение:" not in text
+    assert observer[-1].get("reply_markup") is None
+
+
+@pytest.mark.asyncio
+async def test_legacy_votes_truthful_buttons_choices_and_observer_copy():
+    from handlers import shop_votes as svh
+    bot = RecordingAdminBot()
+    stack = _stack(bot=bot)
+    calls = []
+
+    async def _noop(*args, **kwargs):
+        calls.append(args)
+        return None
+
+    svh.setup_shop_votes(
+        intake=SimpleNamespace(set_prompt_message=_noop), lifecycle=None)
+    for index, (preview, expected) in enumerate((
+            ({}, {"Обновить", "Отмена"}),
+            ({"free": False, "price_xtr": 0}, {"Обновить", "Отмена"}),
+            ({"price_xtr": "abc"}, {"Обновить", "Отмена"}),
+            ({"free": True, "price_xtr": 0},
+             {"Начать голосование", "Изменить", "Отмена"}),
+            ({"free": False, "price_xtr": 15},
+             {"Оплатить 15 ★", "Изменить", "Отмена"}))):
+        message = FakeMessage("/shop buy moderation x", bot=bot,
+                              user_id=BUYER, chat_id=CHAT, message_id=900)
+        outcome = SimpleNamespace(
+            status="preview", text="Проверь условия", question="",
+            session_id=f"s1_{index}", preview=preview)
+        await svh._send_outcome(message, outcome)
+        owner_messages = [item for item in bot.sent
+                          if _ephemeral_receiver(item) == BUYER]
+        markup = owner_messages[-1].get("reply_markup")
+        labels = {button.text for row in markup.inline_keyboard
+                  for button in row}
+        assert labels == expected
+        assert all("Оплатить 0" not in label for label in labels)
+        observer = [item for item in bot.sent
+                    if _ephemeral_receiver(item) == ADMIN]
+        assert observer and observer[-1].get("reply_markup") is None
+        assert "Оплатить" not in str(observer[-1].get("text") or "")
+
+    for index, (preview, callback_prefix) in enumerate((
+            ({"target_options": [{"id": "1", "label": "Алина (@a)"},
+                                 {"id": "2", "label": "Алина (@b)"}]},
+             "shopmod:tgt:s2_0:1"),
+            ({"duration_mode_options": [
+                {"id": "exact", "label": "Ровно 400 дней"},
+                {"id": "indefinite", "label": "Бессрочно"}]},
+             "shopmod:mode:s2_1:exact"),
+            ({"action_options": [{"id": "mute", "label": "Мут"}]},
+             "shopmod:act:s2_2:mute"),
+            ({"duration_options": [
+                {"seconds": 86400, "label": "1 день",
+                 "price_text": "75 ★"}]},
+             "shopmod:dur:s2_3:86400"))):
+        bot.sent.clear()
+        message = FakeMessage("/shop buy moderation x", bot=bot,
+                              user_id=BUYER, chat_id=CHAT, message_id=901)
+        session_id = f"s2_{index}"
+        outcome = SimpleNamespace(
+            status="clarification", text="Уточни", question="Кого?",
+            session_id=session_id, preview=preview, missing=())
+        await svh._send_outcome(message, outcome)
+        owner = [item for item in bot.sent
+                 if _ephemeral_receiver(item) == BUYER][-1]
+        markup = owner.get("reply_markup")
+        callbacks = [button.callback_data for row in markup.inline_keyboard
+                     for button in row]
+        assert callback_prefix in callbacks
+        assert f"shopmod:no:{session_id}" in callbacks
+
+
+@pytest.mark.asyncio
+async def test_avatar_callback_resolves_source_chat_from_private_delivery():
+    from handlers import shop_avatar
+    from services.shop_panel_store import WindowDelivery
+    bot = RecordingAdminBot()
+    stack = _stack(bot=bot)
+    row = panel_handler._sessions.register_delivery(WindowDelivery(
+        logical_window="avatar:avatar-1", generation=1, state_version=1,
+        purpose="avatar_preview", source_chat_id=CHAT, source_thread_id=None,
+        owner_user_id=BUYER, recipient_user_id=BUYER,
+        recipient_role="buyer", transport="private",
+        delivery_chat_id=BUYER, telegram_message_id=555,
+        expires_at=panel_handler._store_now() + timedelta(minutes=10),
+        delete_due_at=panel_handler._store_now() + timedelta(minutes=10),
+        cleanup_state="active"))
+    seen = {}
+
+    class _AvatarStub:
+        async def confirm(self, order_id, *, user_id, chat_id=None, now=None):
+            seen.update(order_id=order_id, user_id=user_id, chat_id=chat_id)
+            return SimpleNamespace(kind="invoice", text="Ожидаю оплату")
+
+        async def cancel(self, order_id, *, user_id, chat_id=None, now=None):
+            seen.update(order_id=order_id, user_id=user_id, chat_id=chat_id)
+            return SimpleNamespace(kind="cancelled", text="Отменено")
+
+    shop_avatar.setup_avatar_shop(_AvatarStub())
+    try:
+        message = FakeMessage("", bot=bot, user_id=BUYER, chat_id=BUYER,
+                              chat_type="private", message_id=555)
+        query = FakeCallback("avatar:confirm:avatar-1", bot=bot,
+                             user_id=BUYER, chat_id=BUYER, message=message,
+                             register=False)
+        await shop_avatar.avatar_callback(query)
+        assert seen == {"order_id": "avatar-1", "user_id": BUYER,
+                        "chat_id": CHAT}
+        assert row.id
+    finally:
+        shop_avatar.setup_avatar_shop(None)
+
+
+@pytest.mark.asyncio
+async def test_long_logical_term_admin_and_edit_availability(tmp_path):
+    from web.api import shop as web_shop
+    from services.shop_catalog import MappingSettings, ShopCatalog
+    from tests.test_shop_moderation_intake import (
+        _close, _stack as intake_stack,
+    )
+    from tests.test_moderation_natural_target_resolution import (
+        LightWorkerDb, _member_row_with_username, MEMBER_ID,
+        _directory_bot,
+    )
+
+    catalog = ShopCatalog(settings=MappingSettings({}))
+    spec = catalog.get_spec(ProductKey.MODERATION)
+    assert web_shop._tier_row_issue(
+        spec, {"duration_seconds": 400 * 86400, "price_xtr": 75,
+               "label": "400 дней"}, action_key="mute") is None
+    payload = web_shop._product_payload(catalog.effective(ProductKey.MODERATION),
+                                        None)
+    assert payload.get("max_term_seconds") == spec.max_term_seconds
+    assert payload["max_duration_seconds"] == spec.max_duration_seconds
+
+    db = LightWorkerDb([_member_row_with_username("verifier_edit")])
+    stack = intake_stack(
+        tmp_path / "edit", db=db,
+        bot=_directory_bot(usernames={MEMBER_ID: "verifier_edit"}),
+        tiers=[{"duration_seconds": 30 * 86400, "price_xtr": 75,
+                "label": "30 дней"}],
+        llm_payload=json.dumps({
+            "capability": "mute", "duration_seconds": 30 * 86400,
+            "target_username": "verifier_edit",
+            "needs_clarification": False, "action_named": True}))
+    try:
+        preview = await stack.intake.describe(
+            user_id=BUYER, chat_id=CHAT, product_key="moderation",
+            text="Бот, замуть @verifier_edit на 30 дней", reply=None)
+        assert preview.status == STATUS_PREVIEW, preview
+        edited = await stack.intake.edit_field(
+            user_id=BUYER, chat_id=CHAT, session_id=preview.session_id,
+            field="duration", duration_seconds=400 * 86400)
+        assert edited.status == "unavailable"
+        assert edited.reason == "duration_mode_unavailable"
+        assert stack.orders.store.list_by_user(BUYER) == []
+    finally:
+        _close(stack)
+
+
+@pytest.mark.asyncio
+async def test_service_cancel_reply_is_personal_not_public():
+    from handlers import shop_service_cancel
+    bot = RecordingAdminBot()
+    stack = _stack(bot=bot)
+    message = FakeMessage("/cancel", bot=bot, user_id=BUYER, chat_id=CHAT,
+                          message_id=901)
+    await shop_service_cancel._reply(message, "Отменено.")
+    assert message.answers == []
+    delivered = [item for item in bot.sent
+                 if _ephemeral_receiver(item) == BUYER
+                 or int(item.get("chat_id", 0)) == BUYER]
+    assert delivered and all(
+        int(item.get("chat_id", 0)) >= 0
+        or item.get("ephemeral_message_parameters") is not None
+        for item in bot.sent)
+    assert not any("Счёт отправлен" in str(item.get("text", ""))
+                   for item in bot.sent)
+
+
+@pytest.mark.asyncio
+async def test_avatar_preview_delivery_failure_gives_neutral_personal_hint(
+        monkeypatch):
+    from handlers import shop as shop_handler
+    from handlers import shop_avatar
+
+    class _Stub:
+        async def prepare_from_message(self, message, *, user_id, chat_id,
+                                       duration_seconds=None, mode="user"):
+            return SimpleNamespace(order_id="a1")
+
+    async def _fail_preview(message, preview):
+        return False
+
+    bot = RecordingAdminBot()
+    stack = _stack(bot=bot)
+    shop_avatar.setup_avatar_shop(_Stub())
+    monkeypatch.setattr(shop_handler, "send_avatar_preview", _fail_preview)
+    try:
+        message = FakeMessage("/shop buy avatar", bot=bot, user_id=BUYER,
+                              chat_id=CHAT, message_id=651)
+        await shop_handler._avatar_checkout(message, hours=None, mode="user")
+        assert message.answers == []
+        delivered = [item for item in bot.sent
+                     if _ephemeral_receiver(item) == BUYER
+                     or int(item.get("chat_id", 0)) == BUYER]
+        assert delivered
+        assert all(int(item.get("chat_id", 0)) >= 0
+                   or item.get("ephemeral_message_parameters") is not None
+                   for item in bot.sent)
+        assert "Не удалось открыть предпросмотр" in str(
+            delivered[-1].get("text") or "")
+    finally:
+        shop_avatar.setup_avatar_shop(None)
+
+
+@pytest.mark.asyncio
+async def test_failed_personal_edit_replaces_binding_without_public_card():
+    from aiogram.exceptions import TelegramBadRequest
+    from aiogram.methods import EditMessageText
+
+    class EditFailsBot(RecordingAdminBot):
+        def __init__(self):
+            super().__init__()
+            self.fail_edit_ephemeral = False
+
+        async def edit_ephemeral_message_text(self, **kwargs):
+            if self.fail_edit_ephemeral:
+                raise TelegramBadRequest(
+                    EditMessageText(chat_id=kwargs["chat_id"],
+                                    message_id=0,
+                                    text=kwargs.get("text", "")),
+                    "Bad Request: message to edit not found")
+            return await super().edit_ephemeral_message_text(**kwargs)
+
+    bot = EditFailsBot()
+    stack = _stack(bot=bot)
+    session = await panel_handler._sessions.run_async(
+        "create", chat_id=CHAT, user_id=BUYER,
+        product_key=ProductKey.PERSONALITY, duration_seconds=3600,
+        stage="preview", panel_message_id=701)
+    session.description = "Будь дерзким"
+    session.content_required = False
+    session.content_confirmed = True
+    await panel_handler._sessions.run_async("save", session)
+    view, _offer, _err = await panel.preview_for_session(
+        stack.service, session)
+    assert await panel_handler._edit_session_message(
+        FakeMessage("", bot=bot, user_id=BUYER, chat_id=CHAT,
+                    message_id=701), session, view)
+    old_row = _owner_delivery(panel_handler._session_logical(session))
+    assert old_row is not None
+    bot.fail_edit_ephemeral = True
+    bot.sent.clear()
+    assert await panel_handler._edit_session_message(
+        FakeMessage("", bot=bot, user_id=BUYER, chat_id=CHAT,
+                    message_id=701), session, view)
+    rows = panel_handler._sessions.active_deliveries(
+        panel_handler._session_logical(session),
+        purpose="owner_interactive", recipient_role="buyer")
+    assert rows
+    assert rows[-1].ephemeral_message_id != old_row.ephemeral_message_id
+    assert any(_ephemeral_receiver(item) == BUYER for item in bot.sent)
+    assert all(int(item.get("chat_id", 0)) >= 0
+               or item.get("ephemeral_message_parameters") is not None
+               for item in bot.sent)
+    kept = panel_handler._sessions.by_token_any(session.token)
+    assert kept is not None and kept.description == "Будь дерзким"
+
+
+@pytest.mark.asyncio
+async def test_topic_scope_and_public_menu_keep_personal_data_private():
+    bot = RecordingAdminBot()
+    stack = _stack(bot=bot)
+    await stack.service.start_purchase(
+        "personality", user_id=BUYER, chat_id=CHAT, duration_seconds=3600)
+    other = FakeMessage("/shop", bot=bot, user_id=OTHER, chat_id=CHAT,
+                        message_id=501)
+    await panel_handler.open_shop_panel(other)
+    other_owner = [item for item in bot.sent
+                   if _ephemeral_receiver(item) == OTHER]
+    assert other_owner
+    other_text = str(other_owner[-1].get("text") or "")
+    assert "Ожидаю оплату" not in other_text
+    assert str(stack.service.orders.store.list_by_user(BUYER)[0].order_id) \
+        not in other_text
+
+    session = await panel_handler._sessions.run_async(
+        "create", chat_id=CHAT, user_id=BUYER,
+        product_key=ProductKey.PERSONALITY, duration_seconds=3600,
+        stage="awaiting_description", panel_message_id=701, thread_id=7)
+    await panel_handler._sessions.run_async("save", session)
+    wrong_topic = FakeMessage("не для этой темы", bot=bot, user_id=BUYER,
+                              chat_id=CHAT, message_id=779)
+    wrong_topic.message_thread_id = 8
+    wrong_topic.is_topic_message = True
+    wrong_topic.chat.is_forum = True
+    assert panel_handler._session_thread_scope_ok(
+        panel_handler._thread_id_of(wrong_topic),
+        panel_handler._sessions.by_token_any(session.token)) is False
+    assert await panel_handler._shop_panel_pending_input(wrong_topic) is False
+    fresh = panel_handler._sessions.by_token_any(session.token)
+    assert fresh is not None and fresh.description == ""
+
+
+@pytest.mark.asyncio
+async def test_task_addressee_clarification_renders_real_choices_and_callback():
+    stack = _stack()
+    session = await panel_handler._sessions.run_async(
+        "create", chat_id=CHAT, user_id=BUYER,
+        product_key=ProductKey.TASK, duration_seconds=3600,
+        stage="awaiting_clarification", panel_message_id=701)
+    session.description = "Передай Златославу отчёт"
+    panel.set_session_task_plan_error(
+        session, kind="clarification", parameter="addressee",
+        question="Кого именно ты имеешь в виду?",
+        options=({"id": "8401", "label": "Златослав Верес"},
+                 {"id": "8402", "label": "Златослав Кром"}))
+    await panel_handler._sessions.run_async("save", session)
+    view = panel.clarification_view(
+        session, None, "Кого именно ты имеешь в виду?")
+    callbacks = [button.data for row in view.rows for button in row]
+    assert f"sp:tst:{session.token}:8401" in callbacks
+    assert f"sp:tst:{session.token}:8402" in callbacks
+    action = panel.parse_callback(f"sp:tst:{session.token}:8402")
+    assert action is not None and action.kind == "task_select_target"
+    assert int(action.target_user_id) == 8402
+    assert action.token == session.token
+
+
+def test_delivery_without_deadline_is_absent_never_epoch_zero(tmp_path):
+    from services.shop_panel_store import SQLitePanelDraftStore, WindowDelivery
+
+    store = SQLitePanelDraftStore(str(tmp_path / "delivery.db"),
+                                  now_fn=lambda: NOW)
+    try:
+        row = store.register_delivery(WindowDelivery(
+            logical_window="panel:no-deadline", generation=1, state_version=1,
+            purpose="notice", source_chat_id=CHAT, source_thread_id=None,
+            owner_user_id=BUYER, recipient_user_id=BUYER,
+            recipient_role="buyer", transport="private",
+            delivery_chat_id=BUYER, telegram_message_id=1001,
+            ephemeral_message_id=None, delete_due_at=None, expires_at=None))
+        assert row.expires_at is None
+        assert row.delete_due_at is None
+        assert row.sweep_not_before is None
+        assert row.sweep_lease_until is None
+        assert store.next_delivery_deadline(NOW) is None
+    finally:
+        store.close()

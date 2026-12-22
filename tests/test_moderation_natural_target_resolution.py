@@ -70,6 +70,10 @@ class LightWorkerDb:
     async def get_users_meta(self, chat_id, user_ids=None, limit=None):
         return []
 
+    async def get_tg_chat_sync_state(self, chat_id):
+        return {"completeness": "full", "known_count": len(self.rows),
+                "telegram_count": len(self.rows)}
+
     async def find_tg_chat_identities_by_name(self, chat_id, name):
         if self.name_lookup_error is not None:
             raise self.name_lookup_error

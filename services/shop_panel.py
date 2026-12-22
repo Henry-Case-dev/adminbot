@@ -898,7 +898,8 @@ def set_session_task_plan(session: "PanelSession", plan: Mapping) -> None:
 
 def set_session_task_plan_error(session: "PanelSession", *, kind: str,
                                 parameter: str = "", question: str = "",
-                                reason: str = "") -> None:
+                                reason: str = "",
+                                options=()) -> None:
     error = {"kind": str(kind or "unavailable")}
     if parameter:
         error["parameter"] = str(parameter)
@@ -906,6 +907,13 @@ def set_session_task_plan_error(session: "PanelSession", *, kind: str,
         error["question"] = str(question)
     if reason:
         error["reason"] = str(reason)
+    option_list = [
+        {"id": str(item.get("id") or ""),
+         "label": str(item.get("label") or "")}
+        for item in (options or ())
+        if isinstance(item, Mapping) and item.get("id")]
+    if option_list:
+        error["options"] = option_list
     session.task_plan_state = {
         "key": session_task_plan_key(session),
         "error": error,
@@ -3098,13 +3106,39 @@ def clarification_view(session: PanelSession, offer: Offer | None,
         hint = "Пришли картинку или напиши, какое медиа нужно."
     else:
         hint = "Ответь обычным сообщением."
+    error = session_task_plan_error(session) or {}
+    task_options = [
+        item for item in (error.get("options") or ())
+        if isinstance(item, Mapping) and item.get("id")] \
+        if clarification_parameter(session) in ("addressee", "target") else []
+    task_rows: tuple[tuple[PanelButton, ...], ...] = ()
+    if task_options:
+        hint = "Выбери из списка или напиши @username."
+        rows: list[tuple[PanelButton, ...]] = []
+        row: list[PanelButton] = []
+        for item in task_options:
+            row.append(PanelButton(
+                str(item.get("label") or "Участник"),
+                f"{PANEL_CALLBACK_PREFIX}:tst:{session.token}:"
+                f"{str(item['id'])}"))
+            if len(row) == 2:
+                rows.append(tuple(row))
+                row = []
+        if row:
+            rows.append(tuple(row))
+        rows.append((
+            PanelButton("← Назад",
+                        f"{PANEL_CALLBACK_PREFIX}:bk:{session.token}"),
+            PanelButton("Отмена", f"{PANEL_CALLBACK_PREFIX}:x:{session.token}"),
+        ))
+        task_rows = tuple(rows)
     if offer is not None:
         view = preview_view(session, offer,
                             viewer_user_id=session.user_id,
                             notice=prompt, allow_confirm=False,
                             task_plan=session_task_plan(session))
         text = f"{view.text}\n\n{hint}"
-        return PanelView(text, view.rows)
+        return PanelView(text, task_rows or view.rows)
     emoji, label, _, _ = PRODUCT_UI.get(session.product_key,
                                         ("🛒", "Товар", "", ""))
     heading = PRODUCT_HEADINGS.get(
@@ -3119,7 +3153,7 @@ def clarification_view(session: PanelSession, offer: Offer | None,
         "",
         f"{hint}",
     ]
-    return PanelView("\n".join(lines), ((
+    return PanelView("\n".join(lines), task_rows or ((
         PanelButton("← Назад", f"{PANEL_CALLBACK_PREFIX}:bk:{session.token}"),
         PanelButton("Отмена", f"{PANEL_CALLBACK_PREFIX}:x:{session.token}"),
     ),))
@@ -3247,7 +3281,7 @@ def tier_wait_view(session: PanelSession, offers: Sequence[Offer], *,
             lines.append("Если не выбрать другой срок, голосование начнётся "
                          "автоматически.")
         else:
-            lines.append("Без подтверждения оплата не спишется.")
+            lines.append("Оплата произойдёт только после твоего подтверждения.")
     rows: list[tuple[PanelButton, ...]] = []
     row: list[PanelButton] = []
     for offer in usable:
@@ -5068,6 +5102,14 @@ def parse_callback(data: str | None) -> PanelAction | None:
         if not re.fullmatch(r"[0-9]{1,20}", raw_uid):
             return None
         return PanelAction("intake_select_target", token=token,
+                           target_user_id=int(raw_uid))
+    if kind == "tst" and len(parts) == 4:
+        token, raw_uid = parts[2], parts[3]
+        if not re.fullmatch(r"[0-9a-f]{8,32}", token):
+            return None
+        if not re.fullmatch(r"[0-9]{1,20}", raw_uid):
+            return None
+        return PanelAction("task_select_target", token=token,
                            target_user_id=int(raw_uid))
     if kind == "itm" and len(parts) == 4:
         token, mode = parts[2], parts[3]

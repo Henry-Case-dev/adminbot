@@ -3613,3 +3613,38 @@ def test_vote_active_until_uses_real_vote_closes_at(monkeypatch):
         # Not the role quote TTL (86400 s) from the order.
         assert row["duration_seconds"] == 86400
         assert row["active_until"] != order.quote.frozen_at.isoformat()
+
+
+def test_paid_checkout_retry_reopens_same_order_invoice_and_orders_link(
+        harness):
+    h = harness.harness
+    payload = {"product_key": "personality", "duration_seconds": 21600}
+    first = harness.post("/api/shop/checkout", headers=headers(USER_ID),
+                         json=payload).json()
+    assert first["status"] == "invoice_created", first
+    assert first["invoice_link"] == "https://t.me/$test-invoice"
+    assert len(h.bot.invoices) == 1
+    order = h.store.get(first["order_id"])
+    assert order is not None
+    assert order.invoice_link == "https://t.me/$test-invoice"
+    assert not invoice_sent(order)
+
+    second = harness.post("/api/shop/checkout", headers=headers(USER_ID),
+                          json=payload).json()
+    assert second["status"] == "invoice_created", second
+    assert second["order_id"] == first["order_id"]
+    assert second["invoice_link"] == first["invoice_link"]
+    assert len(h.store.list_by_user(USER_ID)) == 1
+    assert len(h.bot.invoices) == 1
+
+    orders = harness.get("/api/shop/orders",
+                         headers=headers(USER_ID)).json()["orders"]
+    assert orders and orders[0]["invoice_link"] == first["invoice_link"]
+    assert orders[0]["invoice_reopenable"] is True
+    detail = harness.get(f"/api/shop/orders/{first['order_id']}",
+                         headers=headers(USER_ID)).json()
+    assert detail["order"]["invoice_link"] == first["invoice_link"]
+    # Another participant cannot see or reopen the invoice link.
+    foreign = harness.get("/api/shop/orders",
+                          headers=headers(OTHER_ID)).json()["orders"]
+    assert foreign == []

@@ -572,7 +572,9 @@ async def test_present_alias_owner_still_creates_real_ambiguity(
             membership_status="member", aliases=("Леха",)),
     ))
     mention_ids = await moderation._mention_conflict_ids("Леха", roster)
-    assert mention_ids == {7002}
+    # «Лёха» and alias «Леха» are the same written name after ё→е folding,
+    # so both present accounts are competing identity evidence.
+    assert mention_ids == {5005, 7002}
 
     async def _alias_resolver(chat_id):
         return AliasResolver({str(7002): "Леха"})

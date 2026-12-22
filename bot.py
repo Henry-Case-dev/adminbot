@@ -67,6 +67,7 @@ from handlers.meme_command import meme_command_router, setup_meme_command
 from handlers.shop import shop_router, setup_shop
 from handlers.shop_avatar import avatar_router, setup_avatar_shop
 from handlers.shop_panel import (
+    close_legacy_public_windows as _close_legacy_public_windows,
     sweep_shop_windows as _sweep_shop_windows,
     try_pending_session as _try_pending_session,
 )
@@ -369,7 +370,20 @@ async def _shop_worker_loop(store, orders, refund_api, service) -> None:
     from services.shop_store import reconcile_refunds_async
 
     last_reconcile: float | None = None
+    legacy_windows_closed = False
     while True:
+        # Existing registered public windows are closed once at startup; new
+        # private/ephemeral deliveries are not touched.
+        if not legacy_windows_closed:
+            try:
+                closed = await _close_legacy_public_windows()
+                if closed.get("closed") or closed.get("keyboard_removed"):
+                    logger.info("[shop] legacy public windows closed | %s",
+                                closed)
+            except Exception:      # noqa: BLE001 — maintenance stays alive
+                logger.warning("[shop] legacy window close failed",
+                               exc_info=True)
+            legacy_windows_closed = True
         # ── SHOP-WINDOW-LIFECYCLE-02: idle visual windows are cleaned on the
         # existing maintenance cycle; durable drafts keep their own lifetime.
         try:

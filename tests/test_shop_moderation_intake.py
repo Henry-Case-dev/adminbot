@@ -608,6 +608,26 @@ class FakeParticipantsDb:
     async def get_active_participants(self, chat_id, since_ts, cap):
         return list(self.participants)
 
+    async def list_tg_identity_chat_rows(self, chat_id, limit=None):
+        rows = []
+        for row in self.participants:
+            item = dict(row)
+            if "display_name" not in item and "first_name" not in item:
+                name = str(item.get("author_name") or "").strip()
+                first, _, last = name.partition(" ")
+                item["first_name"] = first
+                item["last_name"] = last
+            item.setdefault("membership_status", "member")
+            rows.append(item)
+        return rows[:int(limit)] if limit is not None else rows
+
+    async def get_users_meta(self, chat_id, user_ids=None, limit=None):
+        return []
+
+    async def get_tg_chat_sync_state(self, chat_id):
+        return {"completeness": "full", "known_count": len(self.participants),
+                "telegram_count": len(self.participants)}
+
 
 class _FakeProfileService:
     """Deterministic electorate for legacy address-resolution fixtures.
@@ -2816,3 +2836,58 @@ async def test_message_only_target_keeps_user_label(tmp_path):
         assert "Удалить сообщение" in outcome.text
     finally:
         _close(stack)
+
+
+def test_web_clarification_choice_endpoints_forward_canonical_selection(web):
+    from tests.test_shop_moderation_intake import handlers_shop_votes
+    from services.shop_moderation_intake import IntakeOutcome
+
+    calls = []
+
+    def outcome(status="preview"):
+        return IntakeOutcome(
+            status=status, session_id="s1", text="ok", question="",
+            preview={"fingerprint": "fp-1"}, missing=())
+
+    class _Stub:
+        async def select_target(self, **kwargs):
+            calls.append(("target", kwargs))
+            return outcome()
+
+        async def select_term_mode(self, **kwargs):
+            calls.append(("mode", kwargs))
+            return outcome("clarification")
+
+        async def edit_field(self, **kwargs):
+            calls.append(("edit", kwargs))
+            return outcome()
+
+    handlers_shop_votes.setup_shop_votes(intake=_Stub(), lifecycle=None)
+    target = web.post("/api/shop/select-target", headers=_headers(BUYER),
+                      json={"session_id": "s1", "target_user_id": 5005})
+    assert target.status_code == 200, target.text
+    assert target.json()["status"] == "preview"
+    mode = web.post("/api/shop/select-term-mode", headers=_headers(BUYER),
+                    json={"session_id": "s1", "mode": "exact"})
+    assert mode.status_code == 200, mode.text
+    assert mode.json()["status"] == "clarification"
+    action = web.post("/api/shop/select-action", headers=_headers(BUYER),
+                      json={"session_id": "s1", "capability": "mute"})
+    assert action.status_code == 200, action.text
+    duration = web.post("/api/shop/select-duration", headers=_headers(BUYER),
+                        json={"session_id": "s1",
+                              "duration_seconds": 86400,
+                              "tier_id": "tier-1"})
+    assert duration.status_code == 200, duration.text
+    assert calls[0] == ("target", {
+        "user_id": BUYER, "chat_id": CHAT, "session_id": "s1",
+        "target_user_id": 5005})
+    assert calls[1] == ("mode", {
+        "user_id": BUYER, "chat_id": CHAT, "session_id": "s1",
+        "mode": "exact"})
+    assert calls[2][0] == "edit"
+    assert calls[2][1]["field"] == "action"
+    assert calls[2][1]["capability"] == "mute"
+    assert calls[3][1]["field"] == "duration"
+    assert calls[3][1]["duration_seconds"] == 86400
+    assert calls[3][1]["tier_id"] == "tier-1"

@@ -119,6 +119,7 @@ CREATE TABLE IF NOT EXISTS shop_orders (
     authorization_ref TEXT,
     execution_ref TEXT,
     failure_reason TEXT,
+    invoice_link TEXT,
     reservation_until TEXT,
     created_at TEXT NOT NULL,
     updated_at TEXT NOT NULL
@@ -284,6 +285,7 @@ def ensure_schema(conn) -> None:
     for statement in SHOP_DDL:
         conn.execute(statement)
     _ensure_ledger_columns(conn)
+    _ensure_order_columns(conn)
     _seed_moderation_reservation_contributions(conn)
     try:
         conn.commit()
@@ -325,6 +327,17 @@ def _ensure_ledger_columns(conn) -> None:
     columns = {str(row[1]) for row in rows}
     if "payer_user_id" not in columns:
         conn.execute("ALTER TABLE shop_ledger ADD COLUMN payer_user_id INTEGER")
+
+
+def _ensure_order_columns(conn) -> None:
+    """Additive invoice link column for existing shop_orders tables."""
+    try:
+        rows = conn.execute("PRAGMA table_info(shop_orders)").fetchall()
+    except Exception:      # pragma: no cover - fresh DB / driver difference
+        return
+    columns = {str(row[1]) for row in rows}
+    if columns and "invoice_link" not in columns:
+        conn.execute("ALTER TABLE shop_orders ADD COLUMN invoice_link TEXT")
 
 
 # ---------------------------------------------------------------------------
@@ -466,7 +479,7 @@ _ORDER_COLUMNS = (
     "order_id, product_key, buyer_user_id, chat_id, origin_chat_id, status, "
     "financial_state, draft_revision, version, quote_json, payment_json, "
     "payment_charge_id, refund_json, authorization_ref, execution_ref, "
-    "failure_reason, reservation_until, created_at, updated_at"
+    "failure_reason, invoice_link, reservation_until, created_at, updated_at"
 )
 
 
@@ -628,7 +641,7 @@ class SQLiteShopStore(OrderStore, PaymentLedger):
             try:
                 self._conn.execute(
                     f"INSERT INTO {SHOP_ORDERS_TABLE} ({_ORDER_COLUMNS}) "
-                    "VALUES (" + ",".join("?" * 19) + ")",
+                    "VALUES (" + ",".join("?" * 20) + ")",
                     self._order_values(order))
             except sqlite3.IntegrityError as exc:
                 raise OrderExists(order.order_id) from exc
@@ -1085,6 +1098,7 @@ class SQLiteShopStore(OrderStore, PaymentLedger):
             order.payment.charge_id if order.payment else None,
             refund_to_json(order.refund), order.authorization_ref,
             order.execution_ref, order.failure_reason,
+            order.invoice_link,
             _iso(order.reservation_until), _iso(order.created_at),
             _iso(order.updated_at),
         )
@@ -1187,6 +1201,7 @@ class SQLiteShopStore(OrderStore, PaymentLedger):
             authorization_ref=row["authorization_ref"],
             execution_ref=row["execution_ref"],
             failure_reason=row["failure_reason"],
+            invoice_link=row["invoice_link"],
             refund=refund_from_json(row["refund_json"]),
             idempotency_log=idempotency,
             history=events,

@@ -258,7 +258,8 @@ async def test_pending_task_cancel_in_buyer_chat_survives_restart(
                 order.order_id, expected_version=order.version,
                 execution_ref=ref, idempotency_key='pending'))
         here, elsewhere = orders
-        message = FakeMessage('Отмени поручение', user_id=BUYER, chat_id=CHAT)
+        message = FakeMessage('Отмени поручение', user_id=BUYER, chat_id=CHAT,
+                              bot=stack.bot)
         for target in ({'order_id': elsewhere.order_id}
                        if other_chat != CHAT else {},
                        {'order_id': here.order_id, 'obligation_id': elsewhere.execution_ref.split(':')[-1]},
@@ -275,7 +276,8 @@ async def test_pending_task_cancel_in_buyer_chat_survives_restart(
             _cancel_plan('task', cancel_target=target), message)
         cancelled, = await md.list_by_order(stack.db, here.order_id)
         assert cancelled.state == md.STATE_CANCELLED
-        assert message.answers[-1][0] == 'Поручение остановлено.'
+        assert stack.bot.sent[-1]["text"] == 'Поручение остановлено.'
+        assert int(stack.bot.sent[-1]["chat_id"]) == BUYER
         assert stack.store.get(elsewhere.order_id) == elsewhere
         _, _, worker = await _worker_stack(stack)
         try:

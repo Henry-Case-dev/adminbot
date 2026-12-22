@@ -95,19 +95,19 @@ def observer_plain_text(view, *, initiator_name: str = "",
     No reply_markup, callback data, action links, raw user HTML, payment links
     or personal privilege basis are passed to an observer.
     """
-    if override is not None:
-        text = str(override or "").strip()
-    else:
-        raw = str(getattr(view, "text", view) or "")
-        text = html.unescape(_TAG_RE.sub("", raw))
-        lines: list[str] = []
-        for line in text.splitlines():
-            if _URL_RE.search(line):
-                continue
-            if "для вас бесплатно" in line.casefold():
-                continue
-            lines.append(line.rstrip())
-        text = "\n".join(lines).strip()
+    # Observer copy is always built from a structured safe summary; the raw
+    # owner view is never used as a fallback (it may contain private input).
+    raw = (str(override) if override is not None
+           else "Оформление обновлено.")
+    text = html.unescape(_TAG_RE.sub("", raw))
+    lines: list[str] = []
+    for line in text.splitlines():
+        if _URL_RE.search(line):
+            continue
+        if "для вас бесплатно" in line.casefold():
+            continue
+        lines.append(line.rstrip())
+    text = "\n".join(lines).strip()
     if heading:
         text = f"{heading}\n{text}".strip()
     if initiator_name:
@@ -374,6 +374,54 @@ async def lookup_event_delivery(store, event) -> WindowDelivery | None:
     except Exception:      # noqa: BLE001 — ambiguity/unreadable = no match
         logger.info("[shop-delivery] event lookup failed", exc_info=True)
     return None
+
+
+async def lookup_event_deliveries(store, event) -> tuple[WindowDelivery, ...]:
+    """Every historical delivery binding for an incoming event surface.
+
+    A stale callback must stay recognizable even after its delivery row was
+    marked deleted/revoked or its deadline passed.
+    """
+    if store is None or event is None:
+        return ()
+    lookup = getattr(store, "event_deliveries", None)
+    if not callable(lookup):
+        return ()
+    info = _event_info(event)
+    recipient = getattr(getattr(event, "from_user", None), "id", None)
+    recipient = int(recipient) if recipient is not None else None
+    chat_id = info["chat_id"]
+    seen: dict[int, WindowDelivery] = {}
+    try:
+        calls = []
+        if info["ephemeral_message_id"]:
+            calls.append(dict(
+                delivery_chat_id=chat_id,
+                ephemeral_message_id=info["ephemeral_message_id"],
+                recipient_user_id=recipient))
+        if chat_id > 0 and info["message_id"]:
+            calls.append(dict(
+                delivery_chat_id=chat_id,
+                telegram_message_id=info["message_id"],
+                recipient_user_id=recipient))
+        if info.get("reply_ephemeral_message_id"):
+            calls.append(dict(
+                delivery_chat_id=chat_id,
+                ephemeral_message_id=info["reply_ephemeral_message_id"],
+                recipient_user_id=recipient))
+        if chat_id > 0 and info.get("reply_message_id"):
+            calls.append(dict(
+                delivery_chat_id=chat_id,
+                telegram_message_id=info["reply_message_id"],
+                recipient_user_id=recipient))
+        for args in calls:
+            for row in await asyncio.to_thread(lookup, **args) or ():
+                if row.id:
+                    seen[int(row.id)] = row
+    except Exception:      # noqa: BLE001 — unreadable history = no match
+        logger.info("[shop-delivery] historical event lookup failed",
+                    exc_info=True)
+    return tuple(seen.values())
 
 
 async def _send_private(bot, *, recipient_user_id: int, text: str,
@@ -913,6 +961,51 @@ async def sync_observers(store, bot, *, logical_window: str,
     return result
 
 
+async def revalidate_observers(store, bot) -> dict[str, int]:
+    """Re-check current administrator rights of every active observer copy.
+
+    A group administrator who lost rights must lose the already delivered copy
+    without waiting for another buyer action.
+    """
+    counts = {"checked": 0, "revoked": 0, "failed": 0}
+    if store is None or bot is None:
+        return counts
+    reader = getattr(store, "active_observer_deliveries", None)
+    if not callable(reader):
+        return counts
+    try:
+        rows = await asyncio.to_thread(reader)
+    except Exception:      # noqa: BLE001 — unreadable registry is not proof
+        return counts
+    by_chat: dict[int, list[WindowDelivery]] = {}
+    for row in rows or ():
+        by_chat.setdefault(int(row.source_chat_id), []).append(row)
+    for source_chat_id, chat_rows in by_chat.items():
+        admins = await group_admin_ids(bot, int(source_chat_id))
+        admin_set = set(admins) if admins is not None else None
+        for row in chat_rows:
+            counts["checked"] += 1
+            uid = int(row.recipient_user_id)
+            allowed = (uid in admin_set) if admin_set is not None else \
+                await verify_observer_role(bot, source_chat_id, uid)
+            if allowed:
+                continue
+            try:
+                await _update_delivery(
+                    store, row.id, cleanup_state=CLEANUP_DELETE_REQUESTED,
+                    delete_due_at=_store_now(store))
+                outcome, _ra = await delete_delivery_row(
+                    store, bot, row, deactivate_first=True)
+                counts["revoked"] += 1
+                if outcome == CLEANUP_RETRY:
+                    counts["failed"] += 1
+            except Exception:      # noqa: BLE001 — next sweep retries
+                counts["failed"] += 1
+                logger.info("[shop-delivery] observer revoke failed | id=%s",
+                            row.id, exc_info=True)
+    return counts
+
+
 async def refresh_delivery_deadline(store, logical_window: str,
                                     deadline: datetime | None,
                                     *, generation: int | None = None
@@ -1300,6 +1393,8 @@ __all__ = [
     "deliver_owner_photo",
     "disable_delivery_keyboard", "retire_delivery",
     "edit_delivery", "group_admin_ids", "lookup_event_delivery",
+    "lookup_event_deliveries",
     "lookup_link", "observer_plain_text", "refresh_delivery_deadline",
+    "revalidate_observers",
     "revoke_logical_window", "sync_observers", "verify_observer_role",
 ]

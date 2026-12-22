@@ -302,6 +302,12 @@ _TASK_PLAN_STATE_KEY = "_task_plan_state"
 #: Reserved key: durable model-visible media references attached to the
 #: checkout/task (opaque asset ids; no raw Telegram file ids).
 _TASK_MEDIA_REFS_KEY = "_media_refs"
+#: Reserved key: server-verified addressee chosen by the buyer for an open
+#: task-plan clarification (opaque numeric user id from the real roster).
+_TASK_ADDRESSEE_KEY = "_task_addressee_user_id"
+#: Reserved key: structured, privacy-safe observer copy of the current stage
+#: (service/target/selected conditions/question only; never private input).
+_OBSERVER_TEXT_KEY = "_observer_text"
 #: Reserved key: the checkout was started from a bot panel message (safe to
 #: retire on edit failure) rather than from a user's own message.
 _PANEL_FROM_BOT_KEY = "_panel_message_from_bot"
@@ -367,6 +373,10 @@ class PanelSession:
     #: asset_id/kind/mime/...) attached to this checkout/task. Persisted in the
     #: same reserved reply_target_json blob (no DDL).
     media_refs: list[dict] | None = None
+    #: Verified addressee chosen from a task-plan clarification button.
+    task_addressee_user_id: int | None = None
+    #: Privacy-safe observer summary for the current step.
+    observer_text: str = ""
     #: Retry state of the window sweep; ``None`` means "eligible now".
     sweep_not_before: datetime | None = None
     sweep_lease_until: datetime | None = None
@@ -473,7 +483,12 @@ def _moment(value: int | float | None) -> datetime | None:
     if value is None:
         return None
     try:
-        return datetime.fromtimestamp(int(value), tz=timezone.utc)
+        stamp = int(value)
+        if stamp <= 0:
+            # ``_epoch(None)`` stores 0 for nullable time columns; epoch 0 is
+            # "absent", never a 1970 deadline that would fire an immediate wake.
+            return None
+        return datetime.fromtimestamp(stamp, tz=timezone.utc)
     except (TypeError, ValueError, OSError):
         return None
 
@@ -500,6 +515,15 @@ def _session_reply_blob(session: PanelSession) -> dict:
                                       if isinstance(item, dict)]
     else:
         data.pop(_TASK_MEDIA_REFS_KEY, None)
+    if getattr(session, "task_addressee_user_id", None) is not None:
+        data[_TASK_ADDRESSEE_KEY] = int(session.task_addressee_user_id)
+    else:
+        data.pop(_TASK_ADDRESSEE_KEY, None)
+    observer_text = str(getattr(session, "observer_text", "") or "")
+    if observer_text:
+        data[_OBSERVER_TEXT_KEY] = observer_text
+    else:
+        data.pop(_OBSERVER_TEXT_KEY, None)
     if session.panel_message_from_bot:
         data[_PANEL_FROM_BOT_KEY] = True
     else:
@@ -1775,6 +1799,58 @@ class SessionStore:
             self._links.clear()
             self._delivery_seq = 0
 
+    def legacy_public_windows(self) -> tuple[dict, ...]:
+        """Registered public group windows from before private delivery."""
+        with self._lock:
+            out: list[dict] = []
+            for key, window in self._windows.items():
+                base_kind, thread_id = _split_window_kind(key[2])
+                if (base_kind == "main" and int(window.chat_id) < 0
+                        and int(window.message_id) > 0):
+                    out.append({
+                        "kind": "window", "chat_id": int(window.chat_id),
+                        "user_id": int(window.user_id),
+                        "thread_id": thread_id,
+                        "message_id": int(window.message_id), "token": ""})
+            for session in self._items.values():
+                if int(session.chat_id) >= 0:
+                    continue
+                panel_bot = bool(
+                    session.panel_message_from_bot
+                    or session.panel_anchor_provenance == "bot")
+                has_session = bool(session.session_message_id is not None
+                                   and int(session.session_message_id) > 0)
+                has_panel = bool(panel_bot and session.panel_message_id
+                                 is not None
+                                 and int(session.panel_message_id) > 0)
+                if not (has_session or has_panel):
+                    continue
+                out.append({
+                    "kind": "draft", "token": str(session.token),
+                    "chat_id": int(session.chat_id),
+                    "user_id": int(session.user_id),
+                    "thread_id": session.thread_id,
+                    "session_message_id": (
+                        int(session.session_message_id)
+                        if has_session else None),
+                    "panel_message_id": (
+                        int(session.panel_message_id)
+                        if has_panel else None),
+                    "message_id": 0})
+            return tuple(out)
+
+    def clear_legacy_panel_anchor(self, token: str, message_id: int) -> bool:
+        with self._lock:
+            session = self._items.get(str(token))
+            if session is None or session.panel_message_id is None \
+                    or int(session.panel_message_id) != int(message_id):
+                return False
+            session.panel_message_id = None
+            session.panel_message_from_bot = False
+            session.panel_anchor_provenance = ""
+            session.revision = int(session.revision or 0) + 1
+            return True
+
     # ── per-recipient window deliveries / private continuation links ────
     @staticmethod
     def _delivery_active_state(state: str) -> bool:
@@ -1827,6 +1903,15 @@ class SessionStore:
                     and (purpose is None or row.purpose == str(purpose))
                     and (recipient_role is None
                          or row.recipient_role == str(recipient_role))]
+            rows.sort(key=lambda item: item.id)
+            return tuple(WindowDelivery(**row.__dict__) for row in rows)
+
+    def active_observer_deliveries(self) -> tuple[WindowDelivery, ...]:
+        with self._lock:
+            rows = [row for row in self._deliveries.values()
+                    if self._delivery_active_state(row.cleanup_state)
+                    and row.purpose == "observer"
+                    and row.recipient_role == "observer"]
             rows.sort(key=lambda item: item.id)
             return tuple(WindowDelivery(**row.__dict__) for row in rows)
 
@@ -2096,6 +2181,8 @@ class SQLitePanelDraftStore(SessionStore):
         sweep_lease_until = None
         tier_id = None
         tier_wait = None
+        task_addressee_user_id = None
+        observer_text = ""
         thread_id = None
         content_required = False
         content_confirmed = False
@@ -2111,6 +2198,15 @@ class SQLitePanelDraftStore(SessionStore):
             if isinstance(stored_refs, list):
                 media_refs = [dict(item) for item in stored_refs
                               if isinstance(item, dict)]
+            raw_task_addr = reply_target.pop(_TASK_ADDRESSEE_KEY, None)
+            try:
+                task_addressee_user_id = (int(raw_task_addr)
+                                          if raw_task_addr is not None
+                                          else None)
+            except (TypeError, ValueError):
+                task_addressee_user_id = None
+            observer_text = str(
+                reply_target.pop(_OBSERVER_TEXT_KEY, "") or "")
             panel_from_bot = bool(reply_target.pop(_PANEL_FROM_BOT_KEY, False))
             anchor_provenance = str(
                 reply_target.pop(_PANEL_ANCHOR_KEY, "") or "")
@@ -2179,6 +2275,8 @@ class SQLitePanelDraftStore(SessionStore):
             preview_text=str(row["preview_text"] or ""),
             task_plan_state=task_plan_state,
             media_refs=media_refs,
+            task_addressee_user_id=task_addressee_user_id,
+            observer_text=observer_text,
             sweep_not_before=sweep_not_before,
             sweep_lease_until=sweep_lease_until,
             tier_id=tier_id,
@@ -2728,6 +2826,72 @@ class SQLitePanelDraftStore(SessionStore):
                 f"DELETE FROM {SHOP_PANEL_WINDOWS_TABLE} "
                 "WHERE chat_id=? AND user_id=? AND kind=? AND message_id=?",
                 (int(chat_id), int(user_id), stored_kind, int(message_id)))
+            self._conn.commit()
+            return int(cursor.rowcount or 0) > 0
+
+    def legacy_public_windows(self) -> tuple[dict, ...]:
+        """Registered public group windows from before private delivery."""
+        with self._lock:
+            out: list[dict] = []
+            rows = self._conn.execute(
+                f"SELECT * FROM {SHOP_PANEL_WINDOWS_TABLE} "
+                "WHERE chat_id < 0 AND message_id > 0").fetchall()
+            for row in rows:
+                window = self._row_to_window(row)
+                if window.kind != "main" or int(window.message_id) <= 0:
+                    continue
+                out.append({
+                    "kind": "window", "chat_id": int(window.chat_id),
+                    "user_id": int(window.user_id),
+                    "thread_id": window.thread_id,
+                    "message_id": int(window.message_id), "token": ""})
+            draft_rows = self._conn.execute(
+                f"SELECT * FROM {SHOP_PANEL_DRAFTS_TABLE} "
+                "WHERE chat_id < 0").fetchall()
+            for row in draft_rows:
+                session = self._row_to_session(row)
+                panel_bot = bool(
+                    session.panel_message_from_bot
+                    or session.panel_anchor_provenance == "bot")
+                has_session = bool(session.session_message_id is not None
+                                   and int(session.session_message_id) > 0)
+                has_panel = bool(panel_bot and session.panel_message_id
+                                 is not None
+                                 and int(session.panel_message_id) > 0)
+                if not (has_session or has_panel):
+                    continue
+                out.append({
+                    "kind": "draft", "token": str(session.token),
+                    "chat_id": int(session.chat_id),
+                    "user_id": int(session.user_id),
+                    "thread_id": session.thread_id,
+                    "session_message_id": (
+                        int(session.session_message_id)
+                        if has_session else None),
+                    "panel_message_id": (
+                        int(session.panel_message_id)
+                        if has_panel else None),
+                    "message_id": 0})
+            return tuple(out)
+
+    def clear_legacy_panel_anchor(self, token: str, message_id: int) -> bool:
+        with self.atomic():
+            session = self._fetch(str(token))
+            if session is None or session.panel_message_id is None \
+                    or int(session.panel_message_id) != int(message_id):
+                return False
+            session.panel_message_id = None
+            session.panel_message_from_bot = False
+            session.panel_anchor_provenance = ""
+            session.revision = int(session.revision or 0) + 1
+            blob = _session_reply_blob(session)
+            cursor = self._conn.execute(
+                f"UPDATE {SHOP_PANEL_DRAFTS_TABLE} "
+                "SET panel_message_id=NULL, reply_target_json=?, "
+                "revision=revision+1, updated_at=? "
+                "WHERE token=? AND panel_message_id=?",
+                (json.dumps(blob, ensure_ascii=False, separators=(",", ":")),
+                 _epoch(self._now()), str(token), int(message_id)))
             self._conn.commit()
             return int(cursor.rowcount or 0) > 0
 
@@ -3529,6 +3693,15 @@ class SQLitePanelDraftStore(SessionStore):
                     values.append(when)
             return min(values) if values else None
 
+    def active_observer_deliveries(self) -> tuple[WindowDelivery, ...]:
+        with self._lock:
+            rows = self._conn.execute(
+                f"SELECT * FROM {SHOP_WINDOW_DELIVERIES_TABLE} "
+                "WHERE purpose='observer' AND recipient_role='observer' "
+                "AND cleanup_state IN ('active','retry') ORDER BY id ASC"
+            ).fetchall()
+            return tuple(self._row_to_delivery(row) for row in rows)
+
     def active_owner_private_deliveries(self, recipient_user_id: int
                                         ) -> tuple[WindowDelivery, ...]:
         with self._lock:
@@ -3592,6 +3765,43 @@ class SQLitePanelDraftStore(SessionStore):
             if len(live) > 1:
                 return None
             return matches[0] if len(matches) == 1 else None
+
+    def event_deliveries(self, *, delivery_chat_id: int,
+                         telegram_message_id: int | None = None,
+                         ephemeral_message_id: int | None = None,
+                         recipient_user_id: int | None = None
+                         ) -> tuple[WindowDelivery, ...]:
+        """All historical bindings for one Telegram message surface.
+
+        Used only to answer a stale callback after cleanup: a deleted/revoked
+        delivery row must remain recognizable so an old button cannot become
+        usable again when the active lookup no longer returns it.
+        """
+        with self._lock:
+            rows = self._conn.execute(
+                f"SELECT * FROM {SHOP_WINDOW_DELIVERIES_TABLE} "
+                "WHERE delivery_chat_id=? ORDER BY id DESC",
+                (int(delivery_chat_id),)).fetchall()
+            matches: list[WindowDelivery] = []
+            for row in rows:
+                row_obj = self._row_to_delivery(row)
+                if recipient_user_id is not None and int(
+                        row_obj.recipient_user_id) != int(recipient_user_id):
+                    continue
+                if row_obj.transport == "ephemeral":
+                    if (ephemeral_message_id is None
+                            or not row_obj.ephemeral_message_id
+                            or int(row_obj.ephemeral_message_id) != int(
+                                ephemeral_message_id)):
+                        continue
+                else:
+                    if (telegram_message_id is None
+                            or not row_obj.telegram_message_id
+                            or int(row_obj.telegram_message_id) != int(
+                                telegram_message_id)):
+                        continue
+                matches.append(row_obj)
+            return tuple(matches)
 
     def revoke_deliveries(self, logical_window: str, *,
                           keep_generation: int | None = None,

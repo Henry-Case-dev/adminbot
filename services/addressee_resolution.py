@@ -123,9 +123,18 @@ class AddresseeCandidate:
 
 @dataclass(frozen=True)
 class AddresseeRoster:
-    """Immutable candidate set for one chat/request."""
+    """Immutable candidate set for one chat/request.
+
+    ``identity_complete`` is ``True`` only when the candidate set was read from
+    a complete chat directory (full identity read, no read/permission error,
+    sync state reports the full participant set).  An incomplete roster can
+    still offer real candidates, but a single matching name is never treated as
+    proof of uniqueness.
+    """
 
     candidates: tuple[AddresseeCandidate, ...] = ()
+    identity_complete: bool = True
+    identity_reason: str = ""
     _by_ref: Mapping[str, AddresseeCandidate] = field(
         default_factory=dict, repr=False, compare=False)
 
@@ -152,7 +161,10 @@ class AddresseeRoster:
         """
         if candidate is None or self.get(candidate.ref) is not None:
             return self
-        return AddresseeRoster(self.candidates + (candidate,))
+        return AddresseeRoster(
+            self.candidates + (candidate,),
+            identity_complete=self.identity_complete,
+            identity_reason=self.identity_reason)
 
     def find_username(self, username: str) -> tuple[AddresseeCandidate, ...]:
         token = _text(username).lstrip("@").casefold()
@@ -229,10 +241,15 @@ _NAME_ENDINGS = (
 )
 
 
+def _norm_word(value: Any) -> str:
+    """Lower-case and fold ё→е (a formal spelling equivalence, not a name)."""
+    return str(value or "").casefold().replace("ё", "е")
+
+
 def name_form_words(value: Any) -> tuple[str, ...]:
     """Lower-cased name/word tokens, including short personal names."""
     return tuple(
-        word.casefold()
+        _norm_word(word)
         for word in _IDENTITY_WORD_RE.findall(
             " ".join(str(value or "").split()))
         if len(word) >= 2
@@ -240,7 +257,7 @@ def name_form_words(value: Any) -> tuple[str, ...]:
 
 
 def name_form_keys(word: str) -> frozenset[str]:
-    low = str(word or "").casefold()
+    low = _norm_word(word)
     if len(low) < 3:
         return frozenset({low}) if low else frozenset()
     minimum = 2 if len(low) == 3 else 3
@@ -251,15 +268,30 @@ def name_form_keys(word: str) -> frozenset[str]:
     return frozenset(keys)
 
 
-def name_forms_match(left: str, right: str) -> bool:
-    """True when two word forms can be ordinary forms of the same name."""
-    a = str(left or "").casefold()
-    b = str(right or "").casefold()
+def _simple_word_match(left: str, right: str) -> bool:
+    a = _norm_word(left)
+    b = _norm_word(right)
     if not a or not b:
         return False
     if a == b:
         return True
     return bool(name_form_keys(a) & name_form_keys(b))
+
+
+def name_forms_match(left: str, right: str) -> bool:
+    """True when two word forms can be ordinary forms of the same name."""
+    a = _norm_word(left)
+    b = _norm_word(right)
+    if not a or not b:
+        return False
+    if "-" in a or "-" in b:
+        left_parts = a.split("-")
+        right_parts = b.split("-")
+        if len(left_parts) != len(right_parts):
+            return False
+        return all(_simple_word_match(x, y)
+                   for x, y in zip(left_parts, right_parts))
+    return _simple_word_match(a, b)
 
 
 def _mention_words_fit(mention_words: tuple[str, ...],
@@ -311,13 +343,15 @@ def candidate_matches_mention(candidate, mention: Any) -> bool:
         return False
     username = _text(getattr(candidate, "username", "")).lstrip("@")
     if explicit_handle:
-        return bool(username) and raw.lstrip("@").casefold() ==             username.casefold()
+        return bool(username) and (
+            _norm_word(raw.lstrip("@")) == _norm_word(username))
     for index, label in enumerate(candidate_identity_labels(candidate)):
         is_username_label = bool(username) and index == len(
             candidate_identity_labels(candidate)) - 1 and label == username
         label_words = name_form_words(label)
         if is_username_label:
-            if len(mention_words) == 1 and mention_words[0] == label.casefold():
+            if len(mention_words) == 1 \
+                    and mention_words[0] == _norm_word(label):
                 return True
             continue
         if _mention_words_fit(mention_words, label_words):
@@ -363,6 +397,146 @@ def label_named_in_text(label: Any, text: Any) -> bool:
 def ambiguous_candidates_for_label(roster, label: Any) -> tuple:
     """All real roster people whose identity matches this mention label."""
     return roster_matches_mention(roster, label)
+
+
+def identity_ambiguity_candidates(roster, *, mention: Any = "",
+                                  text: Any = "", candidate=None,
+                                  include_inactive: bool = True,
+                                  include_bots: bool = False) -> tuple:
+    """All real roster people the user's own naming could refer to.
+
+    The model may canonicalize an inflected short name into a full name
+    (``Алине`` → ``Алина Смирнова``) or omit the mention entirely.  Therefore
+    ambiguity is derived from the model mention *and* from the words the user
+    actually typed: every identity word of the mention/candidate that appears
+    (in any ordinary word form) in the user's text is queried against the whole
+    roster.  A single candidate is not returned as unique when the roster is
+    known to be incomplete; callers decide that separately from the returned
+    matches and ``roster.identity_complete``.
+    """
+    if roster is None:
+        return ()
+    raw_mention = " ".join(str(mention or "").split())
+    text_words = name_form_words(text)
+    found: dict[int, object] = {}
+
+    def _add(items) -> None:
+        for item in items:
+            uid = getattr(item, "user_id", None)
+            if uid is None:
+                continue
+            if not include_bots and bool(getattr(item, "is_bot", False)):
+                continue
+            found.setdefault(int(uid), item)
+
+    # Formal @username tokens are exact account keys, never name forms.
+    if raw_mention.startswith("@"):
+        _add(roster_matches_mention(
+            roster, raw_mention, include_bots=include_bots,
+            include_inactive=include_inactive))
+        return tuple(found.values())
+
+    anchors: list[tuple[int, str]] = []
+
+    def _anchors_for_label(label: str) -> None:
+        label_words = [word for word in name_form_words(label)
+                       if not word.isdigit()]
+        if not label_words or not text_words:
+            return
+        matched_words: list[str] = []
+        for label_word in label_words:
+            hit = next((text_word for text_word in text_words
+                        if name_forms_match(label_word, text_word)), None)
+            if hit is not None:
+                matched_words.append(hit)
+        if not matched_words:
+            return
+        # A fully matched multi-word identity is one phrase; a partial match is
+        # only the word(s) the user actually said.
+        if len(matched_words) == len(label_words) and len(label_words) >= 2:
+            anchors.append((len(label_words), " ".join(matched_words)))
+        else:
+            for word in matched_words:
+                anchors.append((1, word))
+
+    labels: list[str] = []
+    if raw_mention:
+        labels.append(raw_mention)
+    if candidate is not None:
+        username = _text(getattr(candidate, "username", "")).lstrip("@")
+        for label in candidate_identity_labels(candidate):
+            if username and label == username:
+                continue
+            if not any(label == existing for existing in labels):
+                labels.append(label)
+    for label in labels:
+        _anchors_for_label(label)
+
+    if anchors:
+        strongest = max(item[0] for item in anchors)
+        for strength, phrase in anchors:
+            if strength != strongest:
+                continue
+            _add(roster_matches_mention(
+                roster, phrase, include_bots=include_bots,
+                include_inactive=include_inactive))
+    elif raw_mention:
+        # The model named a person but the user's turn used no matching word
+        # (for example a pronoun).  The model's canonical mention still must
+        # not turn several real identity forms into one silent choice.
+        _add(roster_matches_mention(
+            roster, raw_mention, include_bots=include_bots,
+            include_inactive=include_inactive))
+    return tuple(found.values())
+
+
+def candidate_option_payload(candidates, *, max_label: int = 160
+                             ) -> tuple[dict[str, str], ...]:
+    """Opaque button options for real candidate records.
+
+    Accepts candidate objects or ``(user_id, name, username)`` tuples.  Labels
+    are deduplicated so two indistinguishable names without usernames do not
+    produce a misleading guess button (the user is asked for @username/reply).
+    """
+    items: list[dict[str, str]] = []
+    seen_ids: set[int] = set()
+    for record in candidates or ():
+        if isinstance(record, (tuple, list)):
+            try:
+                uid, name, username = record
+                uid = int(uid)
+            except (TypeError, ValueError):
+                continue
+            name = str(name or "").strip()
+            username = str(username or "").strip().lstrip("@")
+        else:
+            uid_raw = getattr(record, "user_id", None)
+            try:
+                uid = int(uid_raw)
+            except (TypeError, ValueError):
+                continue
+            name = str(getattr(record, "name", "") or "").strip()
+            username = str(
+                getattr(record, "username", "") or "").strip().lstrip("@")
+        if uid <= 0 or uid in seen_ids:
+            continue
+        seen_ids.add(uid)
+        if username and name and username.casefold() not in name.casefold():
+            label = f"{name} (@{username})"
+        elif username:
+            label = f"@{username}"
+        else:
+            label = name
+        label = _text(label)[:max_label]
+        if not label:
+            continue
+        items.append({"id": str(uid), "label": label})
+    counts: dict[str, int] = {}
+    for item in items:
+        key = item["label"].casefold()
+        counts[key] = counts.get(key, 0) + 1
+    return tuple(item for item in items
+                 if counts[item["label"].casefold()] == 1)
 
 
 def _participant_window(now_ts: int) -> tuple[int, int]:
@@ -503,6 +677,14 @@ async def build_roster(*, chat_id: int, db=None, bot=None, reply=None,
     directory_limit = None if full_identity else compact_limit
     persons: dict[int, dict] = {}
     messages: list[dict] = []
+    identity_complete = bool(full_identity and db is not None)
+    identity_reason = ""
+    if db is None:
+        identity_complete = False
+        identity_reason = "no_database"
+    elif not full_identity:
+        identity_complete = False
+        identity_reason = "compact_sample"
 
     reply_user_id = _as_int(getattr(reply, "user_id", None))
     reply_message_id = _as_int(getattr(reply, "message_id", None))
@@ -528,6 +710,8 @@ async def build_roster(*, chat_id: int, db=None, bot=None, reply=None,
                 logger.info("[addressee] identity directory unavailable | "
                             "chat=%s", chat_id, exc_info=True)
                 rows = []
+                identity_complete = False
+                identity_reason = "directory_read_error"
             for row in rows or ():
                 uid = _as_int(_row_get(row, "user_id"))
                 if uid is None:
@@ -544,6 +728,48 @@ async def build_roster(*, chat_id: int, db=None, bot=None, reply=None,
                     source="реестр",
                     is_bot=(True if _row_get(row, "is_bot") else None),
                     membership_status=status)
+            if identity_complete:
+                # Full identity read alone is not proof while the authoritative
+                # sync state says the participant list is partial/forbidden/
+                # unknown or counts contradict it.
+                state_getter = getattr(db, "get_tg_chat_sync_state", None)
+                if callable(state_getter):
+                    try:
+                        state = await state_getter(int(chat_id))
+                    except Exception:      # noqa: BLE001 — unknown = not proof
+                        state = None
+                        identity_complete = False
+                        identity_reason = "sync_state_unavailable"
+                    else:
+                        if not isinstance(state, Mapping):
+                            identity_complete = False
+                            identity_reason = "sync_state_missing"
+                        else:
+                            completeness = _text(
+                                state.get("completeness")).casefold()
+                            if completeness != "full":
+                                identity_complete = False
+                                identity_reason = "sync_incomplete"
+                            else:
+                                try:
+                                    known_count = int(
+                                        state.get("known_count")) \
+                                        if state.get("known_count") is not None \
+                                        else None
+                                    telegram_count = int(
+                                        state.get("telegram_count")) \
+                                        if state.get("telegram_count") is not None \
+                                        else None
+                                except (TypeError, ValueError):
+                                    known_count = telegram_count = None
+                                if (known_count is not None
+                                        and telegram_count is not None
+                                        and known_count < telegram_count):
+                                    identity_complete = False
+                                    identity_reason = "sync_count_mismatch"
+        else:
+            identity_complete = False
+            identity_reason = "directory_missing"
 
     if db is not None:
         # All historical participants known by the existing relationship store
@@ -557,6 +783,8 @@ async def build_roster(*, chat_id: int, db=None, bot=None, reply=None,
                     int(chat_id), limit=directory_limit)
             except Exception:      # noqa: BLE001
                 meta_rows = []
+                identity_complete = False
+                identity_reason = identity_reason or "history_read_error"
             for row in meta_rows or ():
                 uid = _as_int(_row_get(row, "user_id"))
                 if uid is None:
@@ -661,7 +889,9 @@ async def build_roster(*, chat_id: int, db=None, bot=None, reply=None,
             sources=tuple(entry.get("sources") or ()),
             membership_status=_text(entry.get("membership_status"))))
 
-    return AddresseeRoster(tuple(candidates))
+    return AddresseeRoster(
+        tuple(candidates), identity_complete=identity_complete,
+        identity_reason=identity_reason)
 
 
 async def known_participants(chat_id: int, *, db=None,
@@ -868,6 +1098,7 @@ async def _verified_member(lookup_member, user_id: int) -> bool | None:
 __all__ = [
     "AddresseeCandidate", "AddresseeRoster", "MESSAGE_LINK_RE",
     "USERNAME_RE", "NATURAL_TARGET_HELP", "build_roster",
+    "candidate_option_payload", "identity_ambiguity_candidates",
     "known_participants",
     "known_participants_roster", "resolve_explicit_identity",
     "resolve_username",

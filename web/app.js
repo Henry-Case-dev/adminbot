@@ -7654,6 +7654,34 @@
     return (preview && typeof preview === 'object') ? preview : null;
   }
 
+  function shopIntakeConditionsOf(preview) {
+    preview = preview || {};
+    var raw = preview.price_xtr;
+    var price = null;
+    if (raw != null && raw !== '' && typeof raw !== 'boolean') {
+      if (typeof raw === 'string' && !/^\d+$/.test(raw.trim())) {
+        price = null;
+      } else {
+        var parsed = Number(raw);
+        if (isFinite(parsed) && Math.floor(parsed) === parsed) {
+          price = parsed;
+        }
+      }
+    }
+    var declared = preview.free;
+    if (declared === true || preview.owner_privilege === true) {
+      return { known: true, free: true, price: price };
+    }
+    if (price == null || price < 0) {
+      return { known: false, free: false, price: null };
+    }
+    if (declared === false) {
+      if (price <= 0) return { known: false, free: false, price: null };
+      return { known: true, free: false, price: price };
+    }
+    return { known: true, free: price <= 0, price: price };
+  }
+
   // Partial test contexts may call a view-model method without the whole Vue
   // method table; these readers keep the generation contract usable there.
   function shopOfferNextEpoch(self) {
@@ -38499,10 +38527,13 @@
         var p = this.shopCheckoutProduct;
         if (!p) return 'После запуска';
         var preview = shopIntakePreviewOf(this, p);
-        // F4: when the current card exists, its authoritative free flag is
+        // F4: when the current card exists, its authoritative conditions are
         // the only source.  An old catalog-free snapshot must not make a now
-        // paid 75 preview say "После запуска".
-        var free = preview ? preview.free === true : this.shopIsFree(p);
+        // paid preview say "После запуска".
+        var previewConds = preview ? shopIntakeConditionsOf(preview) : null;
+        var free = previewConds
+          ? (previewConds.known && previewConds.free)
+          : this.shopIsFree(p);
         if (shopOwnerFreeApplies(p, this)
             || this.shopCheckoutKind === 'admin' || free) {
           return 'После запуска';
@@ -38515,11 +38546,17 @@
         if (this.shopCheckoutBlockedReason()) return '';
         if (p.key === 'avatar' && !this.shopAvatarImageReady(p)) return '';
         if (this.shopUsesIntake(p)) {
+          if (this.shopIntakeNeedsRefresh && this.shopIntakeNeedsRefresh()) {
+            return 'Условия ещё не подтверждены. Обновите предложение.';
+          }
+          if (this.shopIntakeHasChoices && this.shopIntakeHasChoices()) {
+            return 'Выберите один из вариантов выше.';
+          }
           if (this.shopIntakeCanConfirm()) {
             var intakeFree = this.shopIntakeIsFree();
             return 'Следующее нажатие создаст заказ. '
               + (intakeFree ? 'Оплата не потребуется.'
-                            : 'Счёт придёт в чат — оплатите его в Telegram Stars.');
+                            : 'Откроется счёт Telegram Stars.');
           }
           return 'Следующее нажатие проверит описание и покажет условия '
             + 'с финальной стоимостью; заказ ещё не создаётся.';
@@ -38546,7 +38583,9 @@
         // free flag is authoritative for intake products; the catalog
         // resolution is the fallback for products without a preview.
         var preview = shopIntakePreviewOf(this, p);
-        var free = preview ? preview.free === true : this.shopIsFree(p);
+        var intakeConds = preview ? shopIntakeConditionsOf(preview) : null;
+        var free = intakeConds ? (intakeConds.known && intakeConds.free)
+          : this.shopIsFree(p);
         if (this.shopCheckoutKind === 'admin') {
           return 'После запуска результат и статус появятся в разделе «Покупки».';
         }
@@ -38707,26 +38746,118 @@
           this.shopGlobalPaymentSaving = false;
         }
       },
+      shopIntakeConditions: function (preview) {
+        preview = preview || (this.shopIntake && this.shopIntake.preview) || {};
+        return shopIntakeConditionsOf(preview);
+      },
       shopIntakeIsFree: function () {
         var preview = this.shopIntake && this.shopIntake.preview;
-        if (!preview) return false;
-        if (preview.free === true || preview.owner_privilege === true) {
-          return true;
-        }
-        return preview.price_xtr != null && preview.price_xtr !== ''
-          && Number(preview.price_xtr) === 0;
+        if (preview == null) return false;
+        var c = shopIntakeConditionsOf(preview);
+        return !!(c && c.known && c.free);
       },
       shopIntakeNote: function () {
         if (!this.shopIntake || this.shopIntake.status !== 'preview') return '';
-        if (this.shopIntakeIsFree()) return 'Подтверждение создаёт заказ.';
-        var preview = this.shopIntake.preview || {};
-        var price = (preview.price_xtr == null || preview.price_xtr === '')
-          ? null : Number(preview.price_xtr);
-        if (price != null && isFinite(price) && price > 0) {
-          return 'Подтверждение создаёт заказ. Счёт придёт в чат — оплатите ' +
-            'его в Telegram Stars.';
+        var c = shopIntakeConditionsOf(this.shopIntake.preview || {});
+        if (!c.known) return 'Проверяю условия. Обновите предложение.';
+        if (c.free) return 'Подтверждение создаёт заказ.';
+        if (c.price != null && c.price > 0) {
+          return 'Подтверждение создаёт заказ. Откроется счёт Telegram Stars.';
         }
         return 'Подтверждение создаёт заказ.';
+      },
+      shopIntakeChoices: function () {
+        var intake = this.shopIntake || {};
+        var preview = (intake && intake.preview) || {};
+        var groups = [];
+        function addOptions(kind, title, raw, map) {
+          var list = Array.isArray(raw) ? raw : [];
+          var options = [];
+          for (var i = 0; i < list.length; i++) {
+            var item = list[i] || {};
+            var option = map(item);
+            if (option) options.push(option);
+          }
+          if (options.length) groups.push({ kind: kind, title: title, options: options });
+        }
+        addOptions('target', 'Кого выбрать', preview.target_options, function (item) {
+          if (!item || !item.id) return null;
+          return { kind: 'target', id: String(item.id),
+                   label: String(item.label || 'Участник') };
+        });
+        addOptions('mode', 'Выберите срок', preview.duration_mode_options, function (item) {
+          if (!item || !item.id) return null;
+          return { kind: 'mode', id: String(item.id),
+                   label: String(item.label || item.id) };
+        });
+        addOptions('action', 'Что ограничить', preview.action_options, function (item) {
+          if (!item || !item.id) return null;
+          return { kind: 'action', id: String(item.id),
+                   label: String(item.label || item.id) };
+        });
+        addOptions('duration', 'Выберите срок', preview.duration_options, function (item) {
+          if (!item || (!item.seconds && !item.indefinite)) return null;
+          var seconds = Number(item.seconds || 0);
+          var label = item.indefinite ? 'Бессрочно'
+            : (String(item.label || '') || (seconds + ' с'));
+          if (item.price_text && label.indexOf(String(item.price_text)) < 0) {
+            label = label + ' — ' + String(item.price_text);
+          }
+          return { kind: 'duration', id: String(seconds),
+                   label: label, seconds: seconds,
+                   tier_id: item.tier_id ? String(item.tier_id) : null,
+                   indefinite: item.indefinite === true };
+        });
+        return groups;
+      },
+      shopIntakeHasChoices: function () {
+        return this.shopIntakeChoices().length > 0;
+      },
+      shopIntakeSelectChoice: async function (kind, option) {
+        if (!option || this.shopIntakeBusy || this.shopCheckoutBusy) return;
+        var intake = this.shopIntake || {};
+        if (!intake.session_id) return;
+        var epoch = shopOfferNextEpoch(this);
+        this.shopIntakeBusy = true;
+        this.shopIntakeError = '';
+        try {
+          var endpoint = '';
+          var body = { session_id: intake.session_id };
+          if (kind === 'target') {
+            endpoint = '/api/shop/select-target';
+            body.target_user_id = Number(option.id);
+          } else if (kind === 'mode') {
+            endpoint = '/api/shop/select-term-mode';
+            body.mode = String(option.id);
+          } else if (kind === 'action') {
+            endpoint = '/api/shop/select-action';
+            body.capability = String(option.id);
+          } else if (kind === 'duration') {
+            endpoint = '/api/shop/select-duration';
+            body.duration_seconds = option.indefinite ? null : Number(option.seconds || 0);
+            body.indefinite = option.indefinite === true;
+            if (option.tier_id) body.tier_id = String(option.tier_id);
+          } else {
+            return;
+          }
+          var resp = await this.api(endpoint, {
+            method: 'POST', body: JSON.stringify(body),
+          });
+          if (!shopOfferEpochIsCurrent(this, epoch)) return;
+          this.shopIntake = resp || null;
+          if (resp && resp.message
+              && resp.status !== 'preview' && resp.status !== 'clarification') {
+            this.shopIntakeError = resp.message;
+          }
+        } catch (e) {
+          if (!shopOfferEpochIsCurrent(this, epoch)) return;
+          this.shopIntakeError = (e && e.status === 404)
+            ? 'Выбор варианта пока не подключён на сервере.'
+            : ((e && e.detail) ? String(e.detail)
+              : 'Не удалось применить выбор. Попробуйте ещё раз.');
+        } finally {
+          if (shopOfferEpochIsCurrent(this, epoch)) this.shopIntakeBusy = false;
+        }
       },
       shopIntakeStatusMessage: function (resp, wasFree) {
         if (!wasFree) return (resp && resp.message) || '';
@@ -38753,23 +38884,34 @@
       shopIntakeCtaLabel: function () {
         if (this.shopIntakeBusy) return 'Проверяем…';
         if (this.shopIntake && this.shopIntake.status === 'preview') {
-          var preview = this.shopIntake.preview || {};
+          var c = shopIntakeConditionsOf(this.shopIntake.preview || {});
+          if (!c.known) return 'Обновить';
           // The server states the commercial fact (free/paid and the exact
           // payable amount). The label names the action for this product;
           // it must not fall back to a generic "Получить/Подтвердить бесплатно".
-          var price = (preview.price_xtr == null || preview.price_xtr === '')
-            ? null : Number(preview.price_xtr);
           return shopActionLabel(this.shopCheckoutProduct || {}, {
-            free: this.shopIntakeIsFree(),
-            price: price,
+            free: c.free,
+            price: c.price,
             packSize: this.shopPackSize(),
           });
+        }
+        if (this.shopIntake && this.shopIntake.status === 'clarification'
+            && typeof this.shopIntakeHasChoices === 'function'
+            && this.shopIntakeHasChoices()) {
+          return 'Выберите вариант';
         }
         return 'Продолжить';
       },
       shopIntakeCanConfirm: function () {
+        if (!(this.shopIntake && this.shopIntake.status === 'preview'
+              && this.shopIntake.session_id)) return false;
+        return !!shopIntakeConditionsOf(
+          this.shopIntake.preview || {}).known;
+      },
+      shopIntakeNeedsRefresh: function () {
         return !!(this.shopIntake && this.shopIntake.status === 'preview'
-                  && this.shopIntake.session_id);
+                  && !shopIntakeConditionsOf(
+                    this.shopIntake.preview || {}).known);
       },
       shopIntakePreviewText: function () {
         var p = this.shopIntake && this.shopIntake.preview;
@@ -39347,6 +39489,11 @@
         if (this.shopCheckoutBlockedReason()) return true;
         if (this.shopUsesIntake(p)) {
           if (this.shopIntakeBusy) return true;
+          if (this.shopIntake && this.shopIntake.status === 'clarification'
+              && this.shopIntakeHasChoices
+              && this.shopIntakeHasChoices()) {
+            return true;
+          }
           if (this.shopIntake && this.shopIntake.status === 'preview') {
             return false;
           }
@@ -39371,6 +39518,11 @@
         var p = this.shopCheckoutProduct;
         if (!p || this.shopCheckoutDisabled()) return;
         if (this.shopUsesIntake(p)) {
+          if (this.shopIntakeNeedsRefresh
+              && this.shopIntakeNeedsRefresh()) {
+            await this.shopRefreshIntakePreview('');
+            return;
+          }
           if (this.shopIntakeCanConfirm()) {
             await this.shopConfirmIntake();
           } else {
@@ -41621,8 +41773,10 @@
           hasLocalPricingOverride: product.local_pricing_override === true,
           pricingSource: String(product.pricing_source || ''),
           minDuration: Number(product.min_duration_seconds || 0) || 0,
-          maxDuration: (product.max_duration_seconds == null)
-            ? null : Number(product.max_duration_seconds),
+          maxDuration: ((product.max_term_seconds != null
+            ? product.max_term_seconds : product.max_duration_seconds) == null)
+            ? null : Number(product.max_term_seconds != null
+              ? product.max_term_seconds : product.max_duration_seconds),
           pricingMode: pricingMode,
           paymentMode: paymentMode,
           effectivePaymentMode: String(product.payment_mode || '').toLowerCase(),
@@ -41863,8 +42017,10 @@
           globalPaymentMode: String(product.global_payment_mode || 'services'),
           modeChoice: product.key !== 'moderation' && tiersSupported,
           minDuration: Number(product.min_duration_seconds || 0) || 0,
-          maxDuration: (product.max_duration_seconds == null)
-            ? null : Number(product.max_duration_seconds),
+          maxDuration: ((product.max_term_seconds != null
+            ? product.max_term_seconds : product.max_duration_seconds) == null)
+            ? null : Number(product.max_term_seconds != null
+              ? product.max_term_seconds : product.max_duration_seconds),
           priceXtr: priceDraft,
           priceUnknown: priceUnknown,
           priceTouched: false,
@@ -45287,7 +45443,11 @@
       },
       shopOpenInvoice: function (link, orderId) {
         var wa = window.Telegram && window.Telegram.WebApp;
-        if (!wa) return;   // вне Telegram ссылка остаётся видимым fallback
+        if (!wa) {
+          this.shopSetNotice((link ? ('Счёт: ' + link)
+            : 'Не удалось открыть счёт. Откройте его в Telegram.'), 'info');
+          return;
+        }
         var supported = false;
         if (typeof wa.isVersionAtLeast === 'function') {
           try { supported = !!wa.isVersionAtLeast('6.1'); } catch (e) {
@@ -45342,6 +45502,15 @@
           return this.shopOrderStatusLabel(order);
         }
         return this.shopOrderStatusLabel(order);
+      },
+      shopOrderInvoiceLink: function (order) {
+        if (!order || !order.order_id) return '';
+        var link = order.invoice_link;
+        if (typeof link !== 'string') return '';
+        var trimmed = link.trim();
+        if (!trimmed || !/^https:\/\//i.test(trimmed)) return '';
+        if (order.invoice_reopenable === false) return '';
+        return trimmed;
       },
       shopOrderCanCancel: function (order) {
         return !!(order && order.can_cancel === true && order.order_id);

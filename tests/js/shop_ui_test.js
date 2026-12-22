@@ -1838,7 +1838,7 @@ assert.strictEqual(
 
 const refreshCtx = {
   shopIntake: { status: 'preview', session_id: 'sess-6',
-                preview: { fingerprint: 'fp-old',
+                preview: { fingerprint: 'fp-old', free: false, price_xtr: 4,
                            conditions: 'Старые условия' } },
   shopIntakeBusy: false,
   shopIntakeError: '',

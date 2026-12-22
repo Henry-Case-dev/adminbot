@@ -223,7 +223,8 @@ async def shop_command(message: types.Message) -> None:
         opened = await open_task_clarification(
             message, text=text,
             duration_seconds=(hours * 3600 if hours else 0),
-            question=exc.question, parameter=exc.parameter)
+            question=exc.question, parameter=exc.parameter,
+            options=getattr(exc, "options", ()) or ())
         if not opened:
             await _reply(
                 message, exc.question or
@@ -282,7 +283,10 @@ async def _avatar_checkout(message: types.Message, *, hours: int | None,
                     mode, exc.__class__.__name__)
         await _reply(message, _checkout_rejection_text(exc))
         return
-    await send_avatar_preview(message, preview)
+    delivered = await send_avatar_preview(message, preview)
+    if not delivered:
+        await _reply(message, "Не удалось открыть предпросмотр. "
+                              "Открой /shop, чтобы продолжить.")
 
 
 def _parse_shop_args(rest: list[str]) -> tuple[str, int | None, dict | None,

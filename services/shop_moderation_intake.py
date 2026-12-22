@@ -852,10 +852,13 @@ def duration_bounds_text(spec, code: str) -> str:
         return ("Слишком короткий срок. Минимум — "
                 f"{_duration_label(spec.min_duration_seconds)}.")
     if code == "duration_too_long":
-        if spec.max_duration_seconds is None:
+        maximum = (spec.max_term_seconds
+                   if getattr(spec, "max_term_seconds", None) is not None
+                   else spec.max_duration_seconds)
+        if maximum is None:
             return "Слишком длинный срок."
         return ("Слишком длинный срок. Максимум — "
-                f"{_duration_label(spec.max_duration_seconds)}.")
+                f"{_duration_label(maximum)}.")
     return _REASON_TEXT.get(code, "Опиши действие иначе.")
 
 
@@ -2464,6 +2467,11 @@ class ShopModerationIntake:
                     "Под это имя подходят несколько участников. Кого именно "
                     "ты имеешь в виду? Выбери из списка или напиши "
                     "@username.")
+                if len(options) == 1:
+                    question = (
+                        "Не удалось подтвердить, что в чате только один "
+                        "такой участник. Выбери найденного или напиши "
+                        "@username.")
                 if not options:
                     question = (
                         "Под это имя подходят несколько участников. Кого "
@@ -3861,7 +3869,7 @@ class ShopModerationIntake:
             lines.append("Если не выбрать другой срок, голосование начнётся "
                          "автоматически.")
         else:
-            lines.append("Без подтверждения оплата не спишется.")
+            lines.append("Оплата произойдёт только после твоего подтверждения.")
         now = int(self._now())
         raw_target_id = target.get("target_user_id") if isinstance(
             target, Mapping) else None
@@ -5112,6 +5120,7 @@ class ShopModerationIntake:
                 bot=getattr(self._service, "bot", None),
                 mtproto=getattr(participant_directory.get_runtime(),
                                 "mtproto", None),
+                text=str(text or ""),
                 allow_banned=moderation.is_reverse_capability(new_cap),
                 allow_absent=moderation.is_reverse_capability(new_cap))
             status = str(probed.target_resolution or "")
@@ -5130,8 +5139,27 @@ class ShopModerationIntake:
                     ref=f"u{int(probed.target_user_id)}", source="реестр")
             elif status:
                 reason_code = moderation.resolution_reason(status)
+                preview_payload = None
                 if status == "ambiguous":
                     question = _REASON_TEXT["target_ambiguous"]
+                    options = _target_options_payload(
+                        getattr(probed, "target_candidates", ()) or ())
+                    if options:
+                        question = (
+                            "Под это имя подходят несколько участников. Кого "
+                            "именно ты имеешь в виду? Выбери из списка или "
+                            "напиши @username.")
+                        if len(options) == 1:
+                            question = (
+                                "Не удалось подтвердить, что в чате только "
+                                "один такой участник. Выбери найденного или "
+                                "напиши @username.")
+                        preview_payload = {"target_options": options}
+                    else:
+                        question = (
+                            "Под это имя подходят несколько участников. Кого "
+                            "именно ты имеешь в виду? Ответь на сообщение "
+                            "участника или напиши @username.")
                 elif status in ("source_unavailable", "no_rights"):
                     reason_code = ("target_source_unavailable"
                                    if status == "source_unavailable"
@@ -5148,7 +5176,8 @@ class ShopModerationIntake:
                     session_id=session_id, user_id=user_id, chat_id=chat_id,
                     product=product, proposal_text=session.proposal_text,
                     question=question, missing=(reason_code,),
-                    intent=pending, expected_state=session.state,
+                    intent=pending, preview=preview_payload,
+                    expected_state=session.state,
                     expected_revision=session.revision)
             # No typed canonical status (no directory evidence to compare
             # against): the real replied message stays the server-verified
@@ -5213,6 +5242,24 @@ class ShopModerationIntake:
                 indefinite_ok = bool(
                     new_meta_now is not None
                     and new_meta_now.allows_indefinite)
+                target_for_check = (
+                    explicit_target if field == EDIT_FIELD_TARGET
+                    else (explicit_target or self._stored_addressee(session)
+                          or current_reply))
+                if exact_ok:
+                    exact_ok = await self._term_offer_available(
+                        product=product, user_id=int(user_id),
+                        chat_id=int(chat_id), session_id=session_id,
+                        capability=new_cap, params=pending_params,
+                        target=target_for_check,
+                        duration_seconds=int(new_duration), indefinite=False)
+                if indefinite_ok:
+                    indefinite_ok = await self._term_offer_available(
+                        product=product, user_id=int(user_id),
+                        chat_id=int(chat_id), session_id=session_id,
+                        capability=new_cap, params=pending_params,
+                        target=target_for_check, duration_seconds=None,
+                        indefinite=True)
                 question, options = _long_term_mode_question(
                     new_cap, int(new_duration),
                     exact_available=exact_ok,
@@ -5925,7 +5972,7 @@ class ShopModerationIntake:
             return IntakeOutcome(
                 STATUS_PURCHASED, session_id=session_id,
                 order_id=order.order_id, invoice_sent=True,
-                text="Ожидаю оплату. Счёт отправлен в чат.")
+                text="Ожидаю оплату в личном чате с ботом.")
         # Any new order publishes a single-rule poll. A stored preview created
         # before this change may still carry the retired
         # ``decision_mode=owner_confirmation``; it must never make the buyer

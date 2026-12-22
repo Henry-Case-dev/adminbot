@@ -107,6 +107,18 @@ def settings_values(*, personality=0, task=0) -> dict:
 
 
 class FakeBot:
+    id = 42
+
+    def __init__(self):
+        self.sent = []
+        self.next_message_id = 9000
+
+    async def send_message(self, **kwargs):
+        from types import SimpleNamespace
+        self.sent.append(dict(kwargs))
+        self.next_message_id += 1
+        return SimpleNamespace(message_id=self.next_message_id)
+
     async def create_invoice_link(self, **kwargs):
         return "https://t.me/invoice/test"
 

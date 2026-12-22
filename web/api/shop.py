@@ -39,6 +39,7 @@ from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_valida
 from handlers.shop import get_shop_service
 from services import action_grants as grants
 from services import chat_access
+from services import shop_checkout_claim as checkout_claim
 from services.param_catalog import CATEGORY_LIMITS
 from services.shop_commercial_display import (
     moderation_action_display_row,
@@ -916,6 +917,7 @@ def _product_payload(effective, chat_id: int | None, *,
         "directives": [d.value for d in spec.allowed_directives],
         "min_duration_seconds": spec.min_duration_seconds,
         "max_duration_seconds": spec.max_duration_seconds,
+        "max_term_seconds": getattr(spec, "max_term_seconds", None),
         "default_duration_seconds": spec.default_duration_seconds,
         "requires_vote": bool(spec.requires_vote),
         # Цель нужна sensitive-товарам (moderation/vote); prompt-поле
@@ -1343,6 +1345,7 @@ def _action_payload(action_eff: Any, action_key: str,
             and action_supports_indefinite(spec, action_key)),
         "min_duration_seconds": int(spec.min_duration_seconds or 0),
         "max_duration_seconds": spec.max_duration_seconds,
+        "max_term_seconds": getattr(spec, "max_term_seconds", None),
         "pricing_mode": mode,
         "mode": mode,
         "payment_mode": action_eff.payment_mode,
@@ -1977,6 +1980,16 @@ async def _order_payload(service: Any, order: Order,
                            if can_view_amount and order.refund is not None
                            else None),
         },
+        "invoice_link": (
+            order.invoice_link
+            if (can_view_amount
+                and order.status is OrderStatus.AWAITING_PAYMENT
+                and order.payment is None and order.invoice_link)
+            else None),
+        "invoice_reopenable": bool(
+            can_view_amount
+            and order.status is OrderStatus.AWAITING_PAYMENT
+            and order.payment is None and order.invoice_link),
         "support": {
             "command": f"/paysupport {order.order_id}",
             "text": support_text,
@@ -2239,6 +2252,7 @@ async def _create_order_quote(
     expected_bid: str | None = None,
     check_bid: bool = False,
     indefinite: bool = False,
+    order_id: str | None = None,
 ) -> tuple[Order | None, str | None, dict[str, Any] | None]:
     """Создать draft + замороженный quote.
 
@@ -2332,7 +2346,8 @@ async def _create_order_quote(
     try:
         draft = await asyncio.to_thread(
             orders.create_draft,
-            buyer_user_id=user_id, product_key=spec.key, chat_id=chat_id)
+            buyer_user_id=user_id, product_key=spec.key, chat_id=chat_id,
+            order_id=order_id)
     except Exception as exc:      # noqa: BLE001
         logger.info("[shop-web] draft rejected | %s", exc.__class__.__name__)
         return None, "order_rejected", None
@@ -2557,6 +2572,105 @@ async def _checkout_response(service: Any, order: Order,
     }
 
 
+def _web_invoice_response(order: Order) -> dict[str, Any]:
+    quote = order.quote
+    amount = (int(quote.actual_price_xtr)
+              if quote is not None and quote.actual_price_xtr is not None
+              else None)
+    link = str(getattr(order, "invoice_link", "") or "")
+    return {
+        "status": "invoice_created",
+        "order_id": order.order_id,
+        "amount_xtr": amount,
+        "currency": "XTR",
+        "invoice_link": link,
+        "message": ("Счёт уже создан на {amount} ★. Откройте его в Telegram "
+                    "и подтвердите оплату.").format(amount=amount or 0),
+        "reopened": True,
+    }
+
+
+def _attach_quote_fields(response: dict[str, Any], order: Order
+                         ) -> dict[str, Any]:
+    quote = order.quote
+    price = quote.actual_price_xtr if quote is not None else None
+    response["list_price_xtr"] = (quote.list_price_xtr
+                                  if quote is not None else None)
+    response["actual_price_xtr"] = price
+    response["tier_label"] = quote.tier_label if quote is not None else None
+    response["tier_id"] = (quote.terms.get("tier_id")
+                           if quote is not None
+                           and isinstance(quote.terms, Mapping) else None)
+    response["tier"] = ((quote.terms.get("pricing") or {}).get("tier")
+                        if quote is not None
+                        and isinstance(quote.terms, Mapping) else None)
+    response["duration_seconds"] = (quote.duration_seconds
+                                    if quote is not None else None)
+    return response
+
+
+async def _resume_existing_web_order(
+    service: Any, order: Order, *, body: CheckoutRequest,
+    user_id: int, chat_id: int | None, admin_bypass: bool, admin_flag: bool,
+    explicit_admin: bool,
+) -> dict[str, Any] | None:
+    """Return the same order/invoice for a repeated identical checkout.
+
+    ``None`` means the existing row was only an unquoted draft and should be
+    released for the next deterministic attempt.
+    """
+    if order.status is OrderStatus.AWAITING_PAYMENT:
+        if order.invoice_link:
+            return _attach_quote_fields(
+                _web_invoice_response(order), order)
+        return {
+            "status": "offer_unavailable",
+            "order_id": order.order_id,
+            "message": ("Счёт по этому заказу уже создан. Откройте его в "
+                        "Telegram."),
+            "reasons": [],
+        }
+    if order.status in (OrderStatus.AUTHORIZED_UNPAID, OrderStatus.PAID,
+                        OrderStatus.EXECUTING, OrderStatus.DELIVERED):
+        return {
+            "status": "authorized_unpaid",
+            "order_id": order.order_id,
+            "amount_xtr": None,
+            "currency": None,
+            "enqueued": False,
+            "message": "Запуск уже подтверждён.",
+            "reopened": True,
+        }
+    if order.status is OrderStatus.QUOTED:
+        context = await _provider_context(
+            service, order, duration_seconds=body.duration_seconds)
+        if context is None:
+            return {
+                "status": "closed",
+                "reason": "context_provider_missing",
+                "message": _CHECKOUT_CLOSED_MESSAGES[
+                    "context_provider_missing"],
+            }
+        context = replace(
+            context,
+            viewer=_viewer(user_id, admin_flag=admin_flag,
+                           admin_bypass=admin_bypass,
+                           explicit_admin=explicit_admin))
+        response = await _checkout_response(
+            service, order, context=context, admin_bypass=admin_bypass)
+        if isinstance(response, dict) and response.get("order_id"):
+            current = None
+            try:
+                current = service.orders.store.get(
+                    str(response.get("order_id")))
+            except Exception:      # noqa: BLE001
+                current = None
+            if current is not None:
+                return _attach_quote_fields(response, current)
+        return response
+    return None
+
+
 @shop_router.post("/checkout")
 async def shop_checkout(
     request: Request,
@@ -2621,6 +2735,49 @@ async def shop_checkout(
             return {"status": "closed", "reason": "secret_missing",
                     "message": _CHECKOUT_CLOSED_MESSAGES["secret_missing"]}
 
+    # Repeated identical web checkout (lost response, navigation away, retry)
+    # must reopen the same order/invoice instead of creating a duplicate.
+    material = json.dumps({
+        "product_key": body.product_key,
+        "duration_seconds": body.duration_seconds,
+        "tier_id": body.tier_id,
+        "indefinite": bool(body.indefinite),
+        "target": body.target,
+        "chat_id": chat_id,
+        "admin_bypass": bool(admin_bypass),
+    }, sort_keys=True, ensure_ascii=False, separators=(",", ":"), default=str)
+    web_order_id = checkout_claim.order_id_web(
+        f"u{int(user.id)}:{material}")
+    order_store = getattr(getattr(service, "orders", None), "store", None)
+    getter = getattr(order_store, "get", None)
+    existing = None
+    if callable(getter):
+        try:
+            existing = await asyncio.to_thread(getter, web_order_id)
+        except Exception:      # noqa: BLE001 — lookup failure means new attempt
+            existing = None
+    reusable_statuses = (OrderStatus.AWAITING_PAYMENT, OrderStatus.QUOTED,
+                         OrderStatus.DRAFT)
+    while existing is not None and existing.status not in reusable_statuses:
+        web_order_id = checkout_claim.retry_order_id(web_order_id)
+        try:
+            existing = await asyncio.to_thread(getter, web_order_id)
+        except Exception:      # noqa: BLE001
+            existing = None
+    if existing is not None and existing.status is OrderStatus.DRAFT:
+        await asyncio.to_thread(
+            _cancel_draft, service, existing, "web_retry_unquoted",
+            orders=service.orders)
+        web_order_id = checkout_claim.retry_order_id(web_order_id)
+        existing = None
+    if existing is not None:
+        resumed = await _resume_existing_web_order(
+            service, existing, body=body, user_id=int(user.id),
+            chat_id=chat_id, admin_bypass=admin_bypass,
+            admin_flag=admin_flag, explicit_admin=explicit_admin)
+        if resumed is not None:
+            return resumed
+
     task_plan, plan_error = await _prepare_task_plan(
         service,
         product_key=body.product_key,
@@ -2649,6 +2806,7 @@ async def shop_checkout(
         expected_bid=body.expected_bid,
         check_bid=True,
         indefinite=bool(body.indefinite),
+        order_id=web_order_id,
     )
     if error == "context_provider_missing":
         return {"status": "closed", "reason": "context_provider_missing",
@@ -2732,19 +2890,7 @@ async def shop_checkout(
                 "message": _CHECKOUT_CLOSED_MESSAGES["secret_missing"]}
     response = await _checkout_response(service, order, context=context,
                                         admin_bypass=admin_bypass)
-    response["list_price_xtr"] = (quote.list_price_xtr
-                                  if quote is not None else None)
-    response["actual_price_xtr"] = price
-    response["tier_label"] = quote.tier_label if quote is not None else None
-    response["tier_id"] = (quote.terms.get("tier_id")
-                           if quote is not None
-                           and isinstance(quote.terms, Mapping) else None)
-    response["tier"] = ((quote.terms.get("pricing") or {}).get("tier")
-                        if quote is not None
-                        and isinstance(quote.terms, Mapping) else None)
-    response["duration_seconds"] = (quote.duration_seconds
-                                    if quote is not None else None)
-    return response
+    return _attach_quote_fields(response, order)
 
 
 @shop_router.get("/orders")
@@ -5663,7 +5809,9 @@ def _tier_row_issue(spec: Any, row: Any, *, action_key: str | None
     if duration <= 0:
         return (tier_id, "duration", "Срок тарифа должен быть больше нуля.")
     minimum = int(getattr(spec, "min_duration_seconds", 0) or 0)
-    maximum = getattr(spec, "max_duration_seconds", None)
+    maximum = (getattr(spec, "max_term_seconds", None)
+               if getattr(spec, "max_term_seconds", None) is not None
+               else getattr(spec, "max_duration_seconds", None))
     if minimum and duration < minimum:
         return (tier_id, "duration",
                 f"Минимальный срок для этого товара — "
@@ -5710,7 +5858,9 @@ def _validate_tiers(spec: Any, tiers: list[dict[str, Any]], *,
     # Final safety pass on the canonical values (the row pre-check already
     # produced user-facing errors; this keeps the stored shape honest).
     minimum = int(getattr(spec, "min_duration_seconds", 0) or 0)
-    maximum = getattr(spec, "max_duration_seconds", None)
+    maximum = (getattr(spec, "max_term_seconds", None)
+               if getattr(spec, "max_term_seconds", None) is not None
+               else getattr(spec, "max_duration_seconds", None))
     for tier in canonical:
         if tier.indefinite:
             if not action_supports_indefinite(spec, action_key):

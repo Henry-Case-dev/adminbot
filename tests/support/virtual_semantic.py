@@ -430,9 +430,11 @@ async def seed_identity_directory(stack: vts.VoteSimStack,
     only the isolated temp SQLite DB, never production.
     """
     now = int(stack.clock["now"])
+    humans = 0
     for participant in participants:
         if participant.is_bot or participant.role == "bot":
             continue
+        humans += 1
         await stack.db.upsert_tg_identity(
             int(participant.user_id),
             username=participant.username,
@@ -444,6 +446,10 @@ async def seed_identity_directory(stack: vts.VoteSimStack,
             status=participant.status, is_member=_role_is_member(participant),
             authority=VIRTUAL_IDENTITY_AUTHORITY,
             source=VIRTUAL_IDENTITY_SOURCE, now=now)
+    await stack.db.upsert_tg_chat_sync_state(
+        int(chat_id), telegram_count=humans, known_count=humans,
+        completeness="full", last_sync_at=now,
+        source=VIRTUAL_IDENTITY_SOURCE, now=now)
 
 
 class _PersonalityOverrides:

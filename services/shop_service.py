@@ -60,6 +60,8 @@ from services.shop_orders import (
     RefundReason,
     RefundRecord,
     RefundScenario,
+    invoice_issued,
+    invoice_ready_key,
     invoice_sent,
     invoice_sent_key,
     order_outcome_text,
@@ -676,7 +678,8 @@ class ShopPaymentService:
             self, *, chat_id: int | None, text: str,
             duration_seconds: int | None = None,
             buyer_user_id: int | None = None,
-            media_refs=None) -> dict:
+            media_refs=None,
+            selected_addressee_user_id: int | None = None) -> dict:
         """Compile the typed plan before any order/invoice exists.
 
         It is the exact planner seam the paid effect uses; a missing user
@@ -697,7 +700,10 @@ class ShopPaymentService:
                            if buyer_user_id is not None else None),
             duration_seconds=duration_seconds,
             media_refs=tuple(dict(item) for item in (media_refs or ())
-                             if isinstance(item, MappingABC)))
+                             if isinstance(item, MappingABC)),
+            selected_addressee_user_id=(
+                int(selected_addressee_user_id)
+                if selected_addressee_user_id is not None else None))
         try:
             plan = await planner(order=request, text=text)
         except Exception as exc:      # noqa: BLE001 — typed outcomes pass on
@@ -1198,7 +1204,7 @@ class ShopPaymentService:
         if order is None:
             return False
         if order.status is OrderStatus.AWAITING_PAYMENT:
-            if not invoice_sent(order):
+            if not invoice_issued(order):
                 return False
         elif order.status not in (OrderStatus.AUTHORIZED_UNPAID,
                                   OrderStatus.PAID, OrderStatus.EXECUTING,
@@ -1768,7 +1774,7 @@ class ShopPaymentService:
             return
         if current is None:
             return
-        if current.payment is not None or invoice_sent(current):
+        if current.payment is not None or invoice_issued(current):
             return
         if current.status is OrderStatus.AWAITING_PAYMENT:
             pass
@@ -1915,11 +1921,18 @@ class ShopPaymentService:
             await self.abandon_checkout(order.order_id,
                                         reason="invoice_failed", now=now)
             raise
-        marked = await self._store_call(
-            self.orders, "record_invoice_sent",
-            order.order_id, expected_version=order.version,
-            idempotency_key=invoice_sent_key(order.order_id),
-            now=self._now(now))
+        if send:
+            marked = await self._store_call(
+                self.orders, "record_invoice_sent",
+                order.order_id, expected_version=order.version,
+                idempotency_key=invoice_sent_key(order.order_id),
+                now=self._now(now))
+        else:
+            marked = await self._store_call(
+                self.orders, "record_invoice_ready",
+                order.order_id, expected_version=order.version,
+                idempotency_key=invoice_ready_key(order.order_id),
+                invoice_link=str(invoice), now=self._now(now))
         return InvoiceCreationResult(order=marked, payload=payload,
                                      amount_xtr=quote.actual_price_xtr,
                                      invoice=invoice, sent=bool(send))

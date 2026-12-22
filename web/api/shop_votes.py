@@ -79,6 +79,24 @@ class DurationBody(SessionBody):
     indefinite: bool = False
 
 
+class TargetChoiceBody(SessionBody):
+    target_user_id: int = Field(gt=0)
+
+
+class TermModeBody(SessionBody):
+    mode: str = Field(min_length=1, max_length=32)
+
+
+class ActionChoiceBody(SessionBody):
+    capability: str = Field(min_length=1, max_length=64)
+
+
+class ClarificationDurationBody(SessionBody):
+    tier_id: str | None = Field(default=None, max_length=64)
+    duration_seconds: int | None = Field(default=None, ge=0)
+    indefinite: bool = False
+
+
 def _chat_id(raw: str | None) -> int | None:
     if raw is None:
         return None
@@ -230,6 +248,74 @@ async def shop_duration(
             payload["message"] = outcome.text or payload.get("message") or ""
             payload["refreshed"] = True
             return payload
+    return _payload(outcome)
+
+
+@shop_votes_router.post("/select-target")
+async def shop_select_target(
+    body: TargetChoiceBody,
+    user: Annotated[Any, Depends(get_tma_user)],
+    x_chat_id: Annotated[str | None, Header()] = None,
+) -> dict[str, Any]:
+    ready = _require(user, x_chat_id)
+    if isinstance(ready, dict):
+        return ready
+    intake, chat_id = ready
+    outcome = await intake.select_target(
+        user_id=int(user.id), chat_id=int(chat_id),
+        session_id=body.session_id,
+        target_user_id=int(body.target_user_id))
+    return _payload(outcome)
+
+
+@shop_votes_router.post("/select-term-mode")
+async def shop_select_term_mode(
+    body: TermModeBody,
+    user: Annotated[Any, Depends(get_tma_user)],
+    x_chat_id: Annotated[str | None, Header()] = None,
+) -> dict[str, Any]:
+    ready = _require(user, x_chat_id)
+    if isinstance(ready, dict):
+        return ready
+    intake, chat_id = ready
+    outcome = await intake.select_term_mode(
+        user_id=int(user.id), chat_id=int(chat_id),
+        session_id=body.session_id, mode=body.mode)
+    return _payload(outcome)
+
+
+@shop_votes_router.post("/select-action")
+async def shop_select_action(
+    body: ActionChoiceBody,
+    user: Annotated[Any, Depends(get_tma_user)],
+    x_chat_id: Annotated[str | None, Header()] = None,
+) -> dict[str, Any]:
+    ready = _require(user, x_chat_id)
+    if isinstance(ready, dict):
+        return ready
+    intake, chat_id = ready
+    outcome = await intake.edit_field(
+        user_id=int(user.id), chat_id=int(chat_id),
+        session_id=body.session_id, field="action",
+        capability=body.capability)
+    return _payload(outcome)
+
+
+@shop_votes_router.post("/select-duration")
+async def shop_select_duration(
+    body: ClarificationDurationBody,
+    user: Annotated[Any, Depends(get_tma_user)],
+    x_chat_id: Annotated[str | None, Header()] = None,
+) -> dict[str, Any]:
+    ready = _require(user, x_chat_id)
+    if isinstance(ready, dict):
+        return ready
+    intake, chat_id = ready
+    outcome = await intake.edit_field(
+        user_id=int(user.id), chat_id=int(chat_id),
+        session_id=body.session_id, field=EDIT_FIELD_DURATION,
+        duration_seconds=body.duration_seconds, tier_id=body.tier_id,
+        indefinite=bool(body.indefinite))
     return _payload(outcome)
 
 

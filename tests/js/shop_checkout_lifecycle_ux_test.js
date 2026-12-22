@@ -128,7 +128,7 @@ const intakeCtx = {
   shopIntakeIsFree: function () { return false; },
 };
 let note = methods.shopCheckoutNextStepNote.call(intakeCtx);
-assert.ok(note.includes('создаст заказ') && note.includes('Счёт придёт'));
+assert.ok(note.includes('создаст заказ') && note.includes('Откроется счёт Telegram Stars'));
 intakeCtx.shopIntakeCanConfirm = function () { return false; };
 note = methods.shopCheckoutNextStepNote.call(intakeCtx);
 assert.ok(note.includes('проверит описание') && note.includes('заказ ещё не создаётся'));

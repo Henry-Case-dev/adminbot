@@ -163,7 +163,8 @@ async def _record_stop(service, order) -> bool:
 
 async def _reply(message, text: str) -> None:
     try:
-        await message.answer(text)
+        from handlers.shop_panel import _reply as _personal_reply
+        await _personal_reply(message, text)
     except Exception:      # noqa: BLE001
         logger.warning("[shop-cancel] reply failed", exc_info=True)
 
