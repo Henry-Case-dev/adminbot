@@ -1,0 +1,8 @@
+Candidate: 0af9d362aea538960afd56ced421c3f9808eca16 (functional tree identical before trailing comments)
+Command:
+PYTHONDONTWRITEBYTECODE=1 /scratch/r05-venv312/bin/python -m pytest -q \
+  tests/test_r05b_scroll_contract.py tests/test_r05b_layout.py \
+  tests/test_r05b_qrng_consumers.py tests/r05b/test_bg_measurement.py \
+  tests/test_r04_04_qrng_matrix.py tests/test_r04_04_qrng_api.py \
+  tests/test_qrng_p3_selector.py tests/test_qrng_p5_ibm_adapter.py
+Result: 189 passed, 2 warnings in 44.82s

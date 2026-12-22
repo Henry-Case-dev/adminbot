@@ -1,0 +1,13 @@
+{
+ "candidate": "/scratch/worktrees/b09e23f3a1543f6e/R05B-RELEASE-cfa0faf2c4a3-c6bea84d",
+ "candidate_head": "0af9d362aea538960afd56ced421c3f9808eca16",
+ "section": "qrng",
+ "started": "2026-12-22T09:28:49.696089+00:00",
+ "results": {
+  "qrng": {
+   "ok": true,
+   "failed": []
+  }
+ },
+ "finished": "2026-12-22T09:29:37.950893+00:00"
+}

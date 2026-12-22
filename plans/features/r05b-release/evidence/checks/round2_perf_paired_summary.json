@@ -1,0 +1,92 @@
+{
+ "base_5d97": {
+  "candidate_head": "",
+  "at": "2026-12-22T09:27:56.492267+00:00",
+  "environment": "headless Chromium/SwiftShader, 1366x768 DPR1; not Android",
+  "startup": {
+   "cold_app_ready_ms_median": 623.4,
+   "warm_app_ready_ms_median": 603.6
+  },
+  "raf_interval_ms": {
+   "all_callbacks": 233,
+   "frame_interval_count": 36,
+   "p50": 66.7,
+   "p95": 199.9,
+   "p99": 199.9,
+   "max": 199.9
+  },
+  "long_tasks_ms": {
+   "count": 1,
+   "total": 190,
+   "max": 190
+  },
+  "input_latency_ms": {
+   "count": 10,
+   "p50": 15.0,
+   "p95": 20.7,
+   "max": 20.7
+  },
+  "fxMetrics": {
+   "hits": 0,
+   "misses": 0,
+   "exact": 0,
+   "fast": 0
+  },
+  "blocks": 19,
+  "masks": 1,
+  "cacheSize": 2,
+  "overlay": "visible",
+  "scrollTop": 1100,
+  "contexts": {
+   "webgl2": 7,
+   "webgl": 0,
+   "2d": 136
+  },
+  "contextCalls": 143
+ },
+ "candidate_0af9d36": {
+  "candidate_head": "0af9d362aea538960afd56ced421c3f9808eca16",
+  "at": "2026-12-22T09:28:19.800908+00:00",
+  "environment": "headless Chromium/SwiftShader, 1366x768 DPR1; not Android",
+  "startup": {
+   "cold_app_ready_ms_median": 626.4,
+   "warm_app_ready_ms_median": 590.6
+  },
+  "raf_interval_ms": {
+   "all_callbacks": 216,
+   "frame_interval_count": 33,
+   "p50": 83.4,
+   "p95": 133.4,
+   "p99": 216.6,
+   "max": 216.6
+  },
+  "long_tasks_ms": {
+   "count": 0,
+   "total": 0,
+   "max": null
+  },
+  "input_latency_ms": {
+   "count": 10,
+   "p50": 13.8,
+   "p95": 21.2,
+   "max": 21.2
+  },
+  "fxMetrics": {
+   "hits": 1629,
+   "misses": 33,
+   "exact": 15,
+   "fast": 1614
+  },
+  "blocks": 597,
+  "masks": 29,
+  "cacheSize": 4,
+  "overlay": "visible",
+  "scrollTop": 1100,
+  "contexts": {
+   "webgl2": 11,
+   "webgl": 0,
+   "2d": 520
+  },
+  "contextCalls": 531
+ }
+}

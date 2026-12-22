@@ -1,0 +1,16 @@
+{
+ "candidate_head": "0af9d362aea538960afd56ced421c3f9808eca16",
+ "ok": true,
+ "failed": [],
+ "Status_per_provider_reserves_ui": {
+  "ok": true,
+  "route": "#/",
+  "selector": "[data-random-status-provider-reserves]",
+  "observed": "IBM Quantum: 0ANU Quantum Numbers: 2LfDR QRNG: 3",
+  "expected_contains": [
+   "ANU Quantum Numbers: 2",
+   "LfDR QRNG: 3"
+  ],
+  "note": "Template web/index.html:22907 checks randomSource.providers, but _randomSourceView exposes providersList only; block is absent."
+ }
+}

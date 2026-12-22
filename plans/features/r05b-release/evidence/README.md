@@ -5,8 +5,9 @@
 - **Base (2.58.376 P0 deployed):** `c9d4e8de6870d04990ebcfa8bb2dfa395e22947e`
   (`release/2.58.376` P0 factcheck release).
 - **Branch:** `release/2.58.377-r05b`.
-- **Integrated candidate HEAD:** `50654b1520bef4449b2b789325ff0ba53aa4a0db`
-  (merge HEAD before evidence commit).
+- **Integrated candidate HEAD:** `0af9d362aea538960afd56ced421c3f9808eca16`
+  (round-2 acceptance fixes `2543649fe` + scroll surface/budget follow-up
+  `0af9d362a`; merge HEAD before round-2 commits was `45f703b56`).
 - **Scope:** merge verified R05B feature implementations onto P0 base only; no
   version bump, deploy, Telegram/gateway/production action, R06 merge or
   unrelated branch merge.
@@ -35,13 +36,16 @@ All listed branch tips are ancestors of candidate HEAD (`git merge-base
 - Generated bundle `web/static/neural/vendor/canvas-ui.js` was never
   hand-edited or hand-merged. Rebuilt from merged `src/index.ts` command in
   `web/static/neural/vendor/canvas-ui/PROVENANCE.md`.
-- Combined SHA-256:
-  `7e0ffe79154439323acd7fa6180a81c05b166b770f9c237d8912df889fe01003`.
+- Combined SHA-256 (round-2 build, after LINEAR texture filter/no per-upload
+  mipmap performance fix):
+  `0d1bca4b4fc7586e8d9893bb047abf391c199fd336a2e4fb278aafb95cc2f545`.
 - Repeat rebuild from merged `src/` is byte-identical
   (`provenance/build_reproducibility.txt`).
-- Merged source hashes: ParticleScroll `fb2c4136...` (R05B-SCROLL),
+- Merged source hashes: ParticleScroll `5d0fcf10...` (R05B-SCROLL),
   ParticleSelect `fff2da7d...` (R05B-SELECT); see
-  `provenance/SHA256SUMS.txt`.
+  `provenance/SHA256SUMS.txt`. Previous round combined hash
+  `7e0ffe79...` / ParticleScroll `fb2c4136...` is superseded by the
+  performance-fix rebuild.
 
 ## Verification summary (actual candidate)
 
@@ -69,3 +73,26 @@ See `checks/` for commands and results:
   intentionally not done in this task.
 - Full unrelated JS/Python baseline suites were not rerun; historical known
   baseline failures documented in branch evidence remain as recorded there.
+
+
+## Round 2 acceptance fixes (`0af9d362a`)
+
+See `round2-acceptance-fixes.md` and `checks/round2_*` for the full
+diagnosis/fix/verification record:
+
+- **QRNG Status per-provider reserves fixed:** canonical
+  `randomSource.providers` contract in `web/app.js`; `tests/js/r04_04_random_ui_test.js`
+  asserts server rows and Status template; rendered hook
+  `Status_per_provider_reserves_ui` passes.
+- **Paired headless performance within U03 threshold:** candidate
+  `0af9d362a` vs base `5d97fe2` frame p95 `133.4 ms` vs `199.9 ms`
+  (`-33.3%`), startup medians `626.4/590.6 ms` vs `623.4/603.6 ms`,
+  input p95 `21.2 ms` vs `20.7 ms`, long tasks `0` vs `1`; scroll masks `29`,
+  cache `4`, blocks `597`. Shortened paired headless probe only; full U03
+  campaign/owner hardware remain residual.
+- **Final verification:** 15 JS contracts rc=0 (includes new per-provider
+  regression), 189 focused Python passed, 16 browser tests passed
+  (S1–S5 + real Status/Modules/Analytics + R04 scroll + BG), rendered scroll
+  acceptance all 3 routes ok/stale 0, rendered QRNG acceptance ok, compileall/
+  node --check/git diff --check clean, bundle repeat rebuild byte-identical
+  (`0d1bca4b...`).

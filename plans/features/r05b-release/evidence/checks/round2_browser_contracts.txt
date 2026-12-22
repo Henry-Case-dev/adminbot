@@ -1,0 +1,11 @@
+Candidate: 0af9d362aea538960afd56ced421c3f9808eca16 (functional tree identical before trailing comments)
+Environment: Playwright headless Chromium/SwiftShader, loopback fixtures only,
+PLAYWRIGHT_BROWSERS_PATH=/tmp/opencode/pw-browsers (disposable symlink to cached 1259), TMPDIR=/tmp.
+Command:
+pytest -q tests/test_r05b_scroll_addendum.py \
+  tests/test_r04_01_scroll_regression.py \
+  tests/test_r04_06_shop_scroll_regression.py tests/r05b/test_bg_browser.py
+Result: 16 passed, 1 warning in 67.54s
+Includes S1 anchored surface/rapid reverse, S2 graphics/masks both zones,
+S3 cold/delay/route switch, S4 live data/resize/font/DPR2 and real
+Status/Modules/Analytics (short-route chart reach with preserved scroll tail).

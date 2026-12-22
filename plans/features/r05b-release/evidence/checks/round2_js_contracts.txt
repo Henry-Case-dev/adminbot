@@ -1,0 +1,17 @@
+Candidate: 0af9d362aea538960afd56ced421c3f9808eca16 (functional tree identical before trailing comments)
+Node: v22.24.0, repo root. All commands rc=0:
+tests/js/r05b_scroll_test.js -> R05B-SCROLL-OK
+tests/js/r05b_bg_test.js -> R05B-BG-OK
+tests/js/r05b_layout_test.js -> R05B-LAYOUT-OK
+tests/r05b/select_registry_test.js -> R05B-SELECT-REGISTRY-OK
+tests/js/r05_fx_effects_test.js -> R05-FX-EFFECTS-OK
+tests/js/r05_ux_screens_test.js -> R05-UX-SCREENS-OK
+tests/js/r04_04_random_ui_test.js -> R04-04-UI-OK
+tests/js/admin_ui_r2_corrective_test.js -> ADMIN-UI-R2-CORRECTIVE-OK
+tests/js/admin_ui_r2_corrective_03_test.js -> ADMIN-UI-R2-CORRECTIVE-03-OK
+tests/js/admin_ui_r2_corrective_04_test.js -> ADMIN-UI-R2-CORRECTIVE-04-OK
+tests/js/admin_ui_r2_effect_fidelity_test.js -> ADMIN-UI-R2-EFFECT-FIDELITY-OK
+tests/js/admin_ui_r2_round2_regressions_test.js -> ADMIN-UI-R2-ROUND2-REGRESSIONS-OK
+tests/js/admin_ui_r2_full_migration_test.js -> ADMIN-UI-R2-FULL-MIGRATION-OK
+tests/js/qrng_ui_state_test.js -> QRNG-UI06-OK
+tests/js/qrng_ui08_main_screen_test.js -> QRNG-UI08-10-OK
