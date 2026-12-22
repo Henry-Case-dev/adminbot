@@ -679,7 +679,8 @@ _HTTP_ERROR_SHELL_RE = re.compile(
     r"^\s*(?:400|401|403|404|405|408|410|429|500|501|502|503|504|505|507|508|511)"
     r"\s+(?:error|forbidden|not\s+found|internal\s+server\s+error|"
     r"bad\s+gateway|service\s+(?:temporarily\s+)?unavailable|"
-    r"gateway\s+timeout|too\s+many\s+requests|unauthorized|"
+    r"gateway\s+timeout|http\s+version\s+not\s+supported|"
+    r"too\s+many\s+requests|unauthorized|"
     r"access\s+denied|not\s+implemented|loop\s+detected|"
     r"insufficient\s+storage|bandwidth\s+limit\s+exceeded|"
     r"network\s+authentication\s+required)\b",
@@ -687,7 +688,9 @@ _HTTP_ERROR_SHELL_RE = re.compile(
 _GENERIC_ERROR_SHELL_RE = re.compile(
     r"^(?:internal\s+server\s+error|server\s+error|bad\s+gateway|"
     r"service\s+(?:temporarily\s+)?unavailable|gateway\s+timeout|"
-    r"access\s+denied)(?:\s+(?:nginx(?:/[\d.]+)?|cloudflare|openresty))*$",
+    r"http\s+version\s+not\s+supported|access\s+denied)"
+    r"(?:\s+(?:nginx(?:/[\d.]+)?|cloudflare|openresty))*"
+    r"(?:\s*[.!?…:;,\-—]\s*[^.!?…\n]{0,120}\.?)?$",
     re.IGNORECASE)
 _SHELL_LINE_RE = re.compile(
     r"^(?:такой\s+страницы\s+не\s+нашлось|страница\s+не\s+найдена|"

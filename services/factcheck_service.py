@@ -2888,6 +2888,18 @@ def claim_payload_rows(coverage) -> list[dict]:
     return rows
 
 
+def _coverage_has_direct_support(cov) -> bool:
+    """True when coverage contains an opened supporting role that is not
+    marked indirect. FC-04.7 still downgrades partial coverage with only
+    indirect/qualifies evidence even when the model supplied bound refs."""
+    for ev in getattr(cov, "evidence", ()) or ():
+        role = str(getattr(ev, "role", "") or "")
+        strength = str(getattr(ev, "strength", "") or "")
+        if role in ("supports", "qualifies") and strength != "indirect":
+            return True
+    return False
+
+
 def _independent_support_chain_count(evidence) -> int:
     """Count distinct independent chains/groups among supporting evidence.
 
@@ -3046,18 +3058,21 @@ def merge_claim_coverage(verdict: tf.TemporalVerdict, coverage, evidence
                     "mixed", "insufficient_evidence"):
                 part_verdict = _model_part_verdict
                 model_preserved = part_verdict != coverage_verdict
-            elif (model_has_caveat
+            elif ((model_has_caveat or model_has_bound_inputs)
                   and coverage_verdict == "mixed"
                   and _model_part_verdict == "insufficient_evidence"):
                 # Conflicting server evidence must not strengthen a cautious
                 # model refusal into a mixed conclusion.
                 part_verdict = "insufficient_evidence"
                 model_preserved = True
-            elif (model_has_caveat
+            elif ((model_has_caveat
+                   or (model_has_bound_inputs
+                       and _coverage_has_direct_support(cov)))
                   and coverage_verdict == "insufficient_evidence"
                   and _model_part_verdict == "mixed"):
-                # Partial coverage must not erase a caveated model two-sided
-                # mixed finding into bare insufficiency.
+                # Partial coverage must not erase a bound/caveated model
+                # two-sided mixed finding into bare insufficiency. Indirect/
+                # qualifies-only evidence still follows FC-04.7 downgrade.
                 part_verdict = "mixed"
                 model_preserved = True
         # A positive part without any bound/current-run evidence cannot be
