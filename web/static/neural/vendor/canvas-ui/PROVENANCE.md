@@ -99,10 +99,12 @@ Output: `web/static/neural/vendor/canvas-ui.js` (IIFE, global `CanvasUI`).
 
 ## Data/geometry inputs at runtime
 
-- **VHS:** `neural-scene.js::_collectVhsGeometry` + `_drawVhsSignal` supply a
-  low-resolution safe raster built from live viewport geometry of neutral
-  panels/frames/headings/brain window and thread-like hatching. No DOM text,
-  sensitive fields, logs, dialogs or full-page snapshot enters the shader.
+- **VHS:** `neural-scene.js::_prepareVhsField` + `_drawVhsSignal` supply a
+  low-resolution safe raster from the live Thread background canvas (copied
+  same-tick into an offscreen buffer at VHS cadence) plus thread-like hatching
+  and interference. No DOM walk/snapshot, text, sensitive fields, logs,
+  dialogs, private data or VHS canvas itself enters the shader; unavailable or
+  lost fields fall back to the safe procedural signal.
 - **Particle Scroll (R05B):** real `main.scroll-area` scroller metrics with
   two edge zones (`scrollZones/scrollStrength/touchesZone`) driven by explicit
   `rowTarget`; final targets (labels, icons, real lines/control outlines,

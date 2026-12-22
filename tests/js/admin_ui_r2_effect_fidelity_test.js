@@ -254,17 +254,24 @@ assert.ok(VHS_SRC.indexOf('export function createVHS') >= 0 &&
   BUNDLE.indexOf('invalidateSource') >= 0 &&
   BUNDLE.indexOf('resolutionScale') >= 0,
   'V01 original Canvas UI VHS shader with minimal transparent adapter hooks');
-assert.ok(SCENE.indexOf('_collectVhsGeometry') >= 0 &&
-  SCENE.indexOf('_paintVhsBrainPatch') >= 0 &&
+assert.ok(SCENE.indexOf('_prepareVhsField') >= 0 &&
+  SCENE.indexOf('_drawVhsSignal') >= 0 &&
   SCENE.indexOf('createVHS') >= 0 &&
   /wave:\s*0\.9/.test(SCENE) && /jitter:\s*0\.22/.test(SCENE) &&
   /crease:\s*0\.12/.test(SCENE) && /switching:\s*0\.05/.test(SCENE) &&
   /aberration:\s*1\.6/.test(SCENE) && /scanlines:\s*0\.08/.test(SCENE),
   'V01 shader params include wave/jitter/crease/switching/grain/chroma/scanlines');
-assert.ok(/if \(it\.bw > 0\)/.test(SCENE) &&
-  SCENE.indexOf('rgb(229, 231, 235)') >= 0 &&
-  SCENE.indexOf('borderless panels can inherit light text') >= 0,
-  'V01 borderless inherited light borders are not drawn as invented outlines');
+assert.ok(SCENE.indexOf('_collectVhsGeometry') < 0 &&
+  SCENE.indexOf('_paintVhsBrainPatch') < 0 &&
+  SCENE.indexOf('_vhsEls') < 0 &&
+  !/if \(it\.bw > 0\)/.test(SCENE) &&
+  !/rgb\(229, 231, 235\)/.test(SCENE),
+  'V01 VHS uses the live background field, never stale layout geometry or invented outlines');
+assert.ok(SCENE.indexOf('var field = (this._vhsFieldValid && this._vhsFieldCanvas)') >= 0 &&
+  SCENE.indexOf('ctx.drawImage(field, 0, 0, targetW, targetH)') >= 0 &&
+  SCENE.indexOf('this._prepareVhsField(ms, false)') >= 0 &&
+  SCENE.indexOf("this._vhsFieldValid = true") >= 0,
+  'V01 same-tick offscreen field copy feeds the VHS signal with safe fallback');
 assert.ok(SCENE.indexOf("this.vendor.vhs.invalidateSource()") >= 0 &&
   SCENE.indexOf("this.vendor.vhs.resize()") >= 0 &&
   /_vhsResolutionScale/.test(SCENE),
@@ -276,6 +283,11 @@ assert.ok(!/animation:\s*nc-(grain|tracking)/.test(CSS) &&
 assert.ok(/\.nc-vhs-output[\s\S]{0,220}opacity:\s*0\.30/.test(CSS) &&
   /\.nc-vhs\.has-engine::before[\s\S]{0,120}display:\s*none/.test(CSS),
   'V02 original shader output is the primary path; CSS fallback is static only');
+assert.ok(CSS.indexOf('vhs-grain.png') < 0 &&
+  CSS.indexOf('background-image: var(--nc-vhs-grain, none)') >= 0 &&
+  /background-size:\s*100% 100%/.test(CSS) && /background-repeat:\s*no-repeat/.test(CSS) &&
+  SCENE.indexOf('_syncVhsGrainFallback') >= 0,
+  'V02 fallback uses one generated full-screen static grain layer, no CSS tiling');
 
 // ── S01/S02: real scroller geometry, frontier + prewarm + original shader ─
 assert.ok(SCROLL_SRC.indexOf('coverAlpha?: boolean') >= 0 &&

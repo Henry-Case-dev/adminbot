@@ -1,0 +1,237 @@
+<!doctype html>
+<html lang="ru" data-neural-ui>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>R05B-BG isolated background fixture</title>
+<link rel="stylesheet" href="/static/neural/neural.css">
+<style>
+  html, body { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; background: #08090b; }
+  #shell { position: fixed; inset: 0; width: 100vw; height: 100vh; overflow: hidden; background: transparent; }
+  html[data-neural-ui] #shell.nc-bg-host { display: block; }
+  #shell .nc-bg { position: fixed; inset: 0; z-index: 0; }
+  #shell .nc-vhs { position: fixed; inset: 0; z-index: 30; }
+  #shell .fixture-card { position: absolute; left: 90px; top: 90px; width: 150px; height: 96px;
+    z-index: 40; border: 2px solid #fff; background: #000; color: #fff; font: 13px sans-serif; }
+</style>
+</head>
+<body>
+<div id="shell" class="app-shell" data-neural-root>
+  <div class="nc-bg" aria-hidden="true"><canvas data-neural-bg></canvas></div>
+  <div class="nc-vhs" aria-hidden="true"><span class="nc-vhs__track"></span></div>
+</div>
+<script src="/static/neural/vendor/canvas-ui.js"></script>
+<script src="/static/neural/neural-vendor.js"></script>
+<script src="/static/neural/neural-scene.js"></script>
+<script>
+(function () {
+  function b64(bytes) {
+    var s = '', chunk = 0x8000;
+    for (var i = 0; i < bytes.length; i += chunk) {
+      s += String.fromCharCode.apply(null, bytes.subarray(i, i + chunk));
+    }
+    return btoa(s);
+  }
+  var bg = window.__bg = {
+    scene: null,
+    shell: document.getElementById('shell'),
+    box: document.querySelector('.nc-vhs'),
+    init: function () {
+      if (bg.scene) { try { bg.scene.dispose(); } catch (e) {} }
+      bg.shell.removeAttribute('data-gl-lost');
+      bg.shell.removeAttribute('data-scroll-effect');
+      bg.scene = window.NeuralScene.create(bg.shell);
+      var sc = bg.scene;
+      try { sc._cancel(); } catch (e0) {}
+      return {
+        threadOk: !!sc.threadOk,
+        engine: !!(sc.vendor && sc.vendor.vhs),
+        hasEngineClass: bg.box.classList.contains('has-engine'),
+        backend: (sc.stats && sc.stats.backend) || null,
+        cssW: sc.cssW, cssH: sc.cssH,
+        bgW: sc.bgCanvas ? sc.bgCanvas.width : 0,
+        bgH: sc.bgCanvas ? sc.bgCanvas.height : 0,
+        dpr: window.devicePixelRatio || 1
+      };
+    },
+    captureGL: function (t) {
+      var sc = bg.scene;
+      try { sc._cancel(); } catch (e) {}
+      sc._renderGL(t);
+      var w = Math.max(1, Math.round(sc.cssW * (window.devicePixelRatio || 1)));
+      var h = Math.max(1, Math.round(sc.cssH * (window.devicePixelRatio || 1)));
+      var tmp = document.createElement('canvas');
+      tmp.width = w; tmp.height = h;
+      var c = tmp.getContext('2d');
+      c.drawImage(sc.bgCanvas, 0, 0, w, h);
+      return { w: w, h: h, data: b64(c.getImageData(0, 0, w, h).data) };
+    },
+    capture2D: function (t) {
+      var sc = bg.scene;
+      try { sc._cancel(); } catch (e) {}
+      if (sc.threadOk || sc.gl) {
+        try { sc._fallbackThread(true); } catch (e1) {}
+      }
+      sc._ensure2d();
+      var ctx = sc.bgCanvas.getContext('2d');
+      var origDraw = ctx.drawImage;
+      var records = [];
+      ctx.drawImage = function () {
+        records.push({ smooth: this.imageSmoothingEnabled,
+          quality: this.imageSmoothingQuality, args: arguments.length });
+        return origDraw.apply(this, arguments);
+      };
+      sc._render2d(t, false);
+      ctx.drawImage = origDraw;
+      var w = Math.max(1, Math.round(sc.cssW * (window.devicePixelRatio || 1)));
+      var h = Math.max(1, Math.round(sc.cssH * (window.devicePixelRatio || 1)));
+      var tmp = document.createElement('canvas');
+      tmp.width = w; tmp.height = h;
+      var c = tmp.getContext('2d');
+      c.drawImage(sc.bgCanvas, 0, 0, w, h);
+      return { w: w, h: h, data: b64(c.getImageData(0, 0, w, h).data),
+        draws: records, static2d: !!sc._2dStatic,
+        bufW: sc._buf ? sc._buf.width : 0, bufH: sc._buf ? sc._buf.height : 0 };
+    },
+    captureVhsSignal: function (t, noField) {
+      var sc = bg.scene;
+      try { sc._cancel(); } catch (e) {}
+      if (!sc.vendor.vhsSource) sc.vendor.vhsSource = document.createElement('canvas');
+      if (!sc.vendor.vhsOutput) sc.vendor.vhsOutput = document.createElement('canvas');
+      sc.vendor.vhsOutput.width = 640; sc.vendor.vhsOutput.height = 400;
+      sc.vendor.vhsOutput.clientWidth = 640; sc.vendor.vhsOutput.clientHeight = 400;
+      var prevGlLost = sc.glLost;
+      if (noField) {
+        sc.glLost = true;
+      } else {
+        if (sc.threadOk) sc._renderGL(t);
+        else if (sc._ctx2d) sc._render2d(t, false);
+        sc._prepareVhsField(t * 1000 + 17, true);
+      }
+      var fieldValid = !!sc._vhsFieldValid;
+      sc._drawVhsSignal(sc.vendor.vhsSource, 640, 400, t);
+      sc.glLost = prevGlLost;
+      var w = sc.vendor.vhsSource.width, h = sc.vendor.vhsSource.height;
+      var tmp = document.createElement('canvas');
+      tmp.width = w; tmp.height = h;
+      var c = tmp.getContext('2d');
+      c.drawImage(sc.vendor.vhsSource, 0, 0);
+      return { w: w, h: h, fieldValid: fieldValid,
+        data: b64(c.getImageData(0, 0, w, h).data) };
+    },
+    captureField: function (t) {
+      var sc = bg.scene;
+      try { sc._cancel(); } catch (e) {}
+      if (sc.threadOk) sc._renderGL(t);
+      else if (sc._ctx2d) sc._render2d(t, false);
+      sc._prepareVhsField(t * 1000 + 17, true);
+      var c0 = sc._vhsFieldCanvas;
+      if (!c0) return null;
+      var w = c0.width, h = c0.height;
+      var tmp = document.createElement('canvas');
+      tmp.width = w; tmp.height = h;
+      var c = tmp.getContext('2d');
+      c.drawImage(c0, 0, 0);
+      return { w: w, h: h, valid: !!sc._vhsFieldValid,
+        data: b64(c.getImageData(0, 0, w, h).data) };
+    },
+    captureVhsWithDom: function (t, addCard) {
+      var sc = bg.scene;
+      var existing = document.querySelector('.fixture-card');
+      if (existing) existing.remove();
+      if (addCard) {
+        var d = document.createElement('div');
+        d.className = 'fixture-card';
+        d.textContent = 'private card DOM only';
+        bg.shell.appendChild(d);
+      }
+      var r = bg.captureVhsSignal(t);
+      var ex = document.querySelector('.fixture-card');
+      if (ex) ex.remove();
+      return r;
+    },
+    grainFallback: function (w, h) {
+      var sc = bg.scene;
+      try { sc._cancel(); } catch (e) {}
+      sc.vhs = false;
+      try { if (sc._disposeVhs) sc._disposeVhs(); } catch (e1) {}
+      bg.box.classList.remove('has-engine');
+      sc._syncVhsGrainFallback();
+      var cs = getComputedStyle(bg.box, '::after');
+      var prop = bg.box.style.getPropertyValue('--nc-vhs-grain');
+      var raw = null, gw = 0, gh = 0;
+      var m = /url\("data:image\/png;base64,([^"]+)"\)/.exec(prop || '');
+      if (m) {
+        var img = new Image();
+        img.src = 'data:image/png;base64,' + m[1];
+        gw = img.naturalWidth; gh = img.naturalHeight;
+      }
+      return {
+        grainW: sc._vhsGrainW, grainH: sc._vhsGrainH,
+        propLen: (prop || '').length,
+        backgroundImage: cs.backgroundImage,
+        backgroundSize: cs.backgroundSize,
+        backgroundRepeat: cs.backgroundRepeat,
+        display: cs.display,
+        opacity: cs.opacity,
+        hasEngineClass: bg.box.classList.contains('has-engine'),
+        gw: gw, gh: gh
+      };
+    },
+    grainFallbackPixels: function () {
+      var sc = bg.scene;
+      var prop = bg.box.style.getPropertyValue('--nc-vhs-grain');
+      var m = /url\("data:image\/png;base64,([^"]+)"\)/.exec(prop || '');
+      if (!m) return Promise.resolve(null);
+      return new Promise(function (resolve) {
+        var img = new Image();
+        img.onload = function () {
+          var w = img.naturalWidth, h = img.naturalHeight;
+          var cv = document.createElement('canvas');
+          cv.width = w; cv.height = h;
+          var c = cv.getContext('2d');
+          c.drawImage(img, 0, 0);
+          resolve({ w: w, h: h, data: b64(c.getImageData(0, 0, w, h).data) });
+        };
+        img.onerror = function () { resolve(null); };
+        img.src = 'data:image/png;base64,' + m[1];
+      });
+    },
+    engineVisibility: function () {
+      var cs = getComputedStyle(bg.box, '::after');
+      var bs = getComputedStyle(bg.box, '::before');
+      return {
+        hasEngineClass: bg.box.classList.contains('has-engine'),
+        engine: !!(bg.scene && bg.scene.vendor && bg.scene.vendor.vhs),
+        display: cs.display,
+        beforeDisplay: bs.display,
+        backgroundImage: cs.backgroundImage,
+        cssVar: bg.box.style.getPropertyValue('--nc-vhs-grain')
+      };
+    },
+    scrollEffectStyles: function (on) {
+      if (on) bg.shell.setAttribute('data-scroll-effect', '1');
+      else bg.shell.removeAttribute('data-scroll-effect');
+      var bgcv = document.querySelector('canvas[data-neural-bg]');
+      var out = document.querySelector('.nc-vhs-output');
+      var cs = bgcv ? getComputedStyle(bgcv) : {};
+      var os = out ? getComputedStyle(out) : {};
+      return {
+        bgOpacity: cs.opacity || null,
+        bgFilter: cs.filter || null,
+        vhsOpacity: os.opacity || null,
+        attr: bg.shell.getAttribute('data-scroll-effect')
+      };
+    },
+    resizeGrain: function () {
+      var before = bg.scene._vhsGrainUrl;
+      var w = bg.scene._vhsGrainW, h = bg.scene._vhsGrainH;
+      bg.scene._syncVhsGrainFallback();
+      var same = bg.scene._vhsGrainUrl;
+      return { sameAfterNoResize: before === same, w: w, h: h };
+    }
+  };
+})();
+</script>
+</body>
+</html>
