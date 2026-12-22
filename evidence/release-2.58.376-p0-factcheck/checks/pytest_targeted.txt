@@ -41,8 +41,8 @@ owner_layers = {'core': 'ЯДРО-МАРКЕР-VOICE01', 'expression': '<Express
         system = cap.messages[0]["content"]
 >       _assert_single_owner_layers(system)
 
-tests/test_asap_fc_voice01_verbalizer.py:332: 
-_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/test_asap_fc_voice01_verbalizer.py:332:
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
 
 system = 'СИСТЕМНАЯ РОЛЬ:\nТы - публичный голос живого участника спора, а не составитель отчета. Ты получаешь проверенный разбо...ественно вписывается в разговор. Не добавляй ругательства специально и не делай их обязательной частью каждого ответа.'
 
@@ -71,8 +71,8 @@ owner_layers = {'core': 'ЯДРО-МАРКЕР-VOICE01', 'expression': '<Express
         system = cap.messages[0]["content"]
 >       _assert_single_owner_layers(system)
 
-tests/test_asap_fc_voice01_verbalizer.py:348: 
-_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/test_asap_fc_voice01_verbalizer.py:348:
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
 
 system = 'СИСТЕМНАЯ РОЛЬ:\nТы - публичный голос живого участника спора, а не составитель отчета. Ты получаешь проверенный разбо...ественно вписывается в разговор. Не добавляй ругательства специально и не делай их обязательной частью каждого ответа.'
 
@@ -112,7 +112,7 @@ owner_layers = {'core': 'ЯДРО-МАРКЕР-VOICE01', 'expression': '<Express
     async def test_temporal_verbalizer_keeps_speech_base_layer(self, monkeypatch,
                                                                owner_layers):
         """`<Speech_Base>` — отдельный слой манеры/длины/достоверности.
-    
+
         До правки его добавлял `speech_owner_block`; теперь — единая точка
         сборки, но слой сохранён и присутствует ровно один раз.
         """
@@ -123,8 +123,8 @@ owner_layers = {'core': 'ЯДРО-МАРКЕР-VOICE01', 'expression': '<Express
         system = cap.messages[0]["content"]
 >       _assert_single_owner_layers(system)
 
-tests/test_asap_fc_voice01_verbalizer.py:382: 
-_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/test_asap_fc_voice01_verbalizer.py:382:
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
 
 system = 'СИСТЕМНАЯ РОЛЬ:\nТы - публичный голос живого участника спора, а не составитель отчета. Ты получаешь проверенный разбо...ественно вписывается в разговор. Не добавляй ругательства специально и не делай их обязательной частью каждого ответа.'
 
@@ -170,8 +170,8 @@ owner_layers = {'core': 'ЯДРО-МАРКЕР-VOICE01', 'expression': '<Express
 >       await service._check_claim_pipeline("тезис", chat_id=CHAT_ID,
                                            search_results="выдача")
 
-tests/test_asap_fc_voice01_verbalizer.py:393: 
-_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/test_asap_fc_voice01_verbalizer.py:393:
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
 
 self = <services.factcheck_service.FactCheckService object at 0x7d5f542d31a0>
 target_text = 'тезис', user_hint = None, forward_source = None
@@ -190,7 +190,7 @@ retrieval = None
     ) -> str:
         """Фактчек-пайплайн (10.22, ADR-1022-3): агрегатор → (System 2:
         Аналитик JSON → Вербализатор) либо одиночный путь 10.21.
-    
+
         * ``SYSTEM2_FACTCHECK_ENABLED`` ON → два физических вызова; при
           невалидном JSON/провале Stage-2/исчерпании validator-loop — fallback
           на одиночный путь (пользователь ВСЕГДА получает ответ).
@@ -242,8 +242,8 @@ owner_layers = {'core': 'ЯДРО-МАРКЕР-VOICE01', 'expression': '<Express
         system = service.llm.generate.await_args_list[0].args[0][0]["content"]
 >       _assert_single_owner_layers(system)
 
-tests/test_asap_fc_voice01_verbalizer.py:411: 
-_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/test_asap_fc_voice01_verbalizer.py:411:
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
 
 system = 'ответь одной короткой репликой\n\n<Speech_Base>\nРазговаривай естественно, как обычный участник чата. Отвечай сразу п...ественно вписывается в разговор. Не добавляй ругательства специально и не делай их обязательной частью каждого ответа.'
 
@@ -305,7 +305,7 @@ tmp_path = PosixPath('/scratch/temp/intelligence/adminbot-3c68d624037f/tmp/pytes
         assert payload["status"] == sr.STATUS_ERROR
 >       assert payload["error"] == sr.ERR_SOURCE_MISSING
 E       AssertionError: assert 'provider_unavailable' == 'source_missing'
-E         
+E
 E         - source_missing
 E         + provider_unavailable
 
