@@ -1,0 +1,2 @@
+code_check_exit=0
+live-fix9 code/tests git diff --check vs base 3485270092b94ae7bd9acde07428072638632e8a: exit 0.

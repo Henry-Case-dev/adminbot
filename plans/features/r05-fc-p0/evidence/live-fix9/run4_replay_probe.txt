@@ -1,0 +1,9 @@
+== formal page-availability replay on run4 opened evidence ==
+A1: opened_rows=18 now_rejected_by_guard=11 ids=['ev-10', 'ev-11', 'ev-12', 'ev-13', 'ev-3', 'ev-4', 'ev-5', 'ev-6', 'ev-7', 'ev-8', 'ev-9']
+A2_recheck: opened_rows=21 now_rejected_by_guard=10 ids=['ev-10', 'ev-11', 'ev-12', 'ev-13', 'ev-4', 'ev-5', 'ev-6', 'ev-7', 'ev-8', 'ev-9']
+A3: opened_rows=21 now_rejected_by_guard=3 ids=['ev-13', 'ev-16', 'ev-20']
+A12: opened_rows=12 now_rejected_by_guard=6 ids=['ev-1', 'ev-11', 'ev-13', 'ev-2', 'ev-5', 'ev-9']
+H1_reverse: opened_rows=15 now_rejected_by_guard=1 ids=['ev-9']
+== formal date-token URL variant replay on run4 discovered templates ==
+A7: target_dates=['2024-01-01'] variants=[['https://cbr.ru/currency_base/daily?unidbquery.posted=True&unidbquery.to=01.01.2024']]
+A11: target_dates=['2026-12-18'] variants=[['https://www.cbr.ru/currency_base/daily?UniDbQuery.Posted=True&UniDbQuery.To=18.12.2026'], ['https://www.cbr.ru/currency_base/daily?UniDbQuery.Posted=True&UniDbQuery.To=18.12.2026']]

@@ -1,0 +1,10 @@
+Changed product/tests files vs base 3485270092b94ae7bd9acde07428072638632e8a:
+  services/factcheck_planner.py
+  services/factcheck_renderer.py
+  services/factcheck_service.py
+  services/safe_fetch.py
+  services/web_content_extractor.py
+  tests/test_p0_fc_live_fix9.py
+
+Added-line forbidden hidden/run4 scenario term scan: hits= 0
+Protected path diffs vs base: 0
