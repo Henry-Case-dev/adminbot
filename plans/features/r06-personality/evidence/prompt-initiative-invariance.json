@@ -118,12 +118,19 @@
     "evidence/r06-personality-all-replies/README.md",
     "evidence/r06-personality-all-replies/scripts/behavioral_eval.py",
     "evidence/r06-personality-all-replies/scripts/owner_audit_probe.py",
+    "handlers/checkup.py",
     "plans/features/r06-personality/evidence/behavioral-eval-report.json",
     "plans/features/r06-personality/evidence/behavioral-eval-report.md",
     "plans/features/r06-personality/evidence/m1-route-table.md",
     "plans/features/r06-personality/evidence/owner-audit-probe.json",
+    "plans/features/r06-personality/evidence/prompt-initiative-invariance.json",
     "plans/features/r06-personality/evidence/scenario-results.json",
-    "services/tool_loop.py",
+    "services/checkup_service.py",
+    "services/factcheck_renderer.py",
+    "services/smartmodule_utils.py",
+    "services/telegram_send.py",
+    "tests/support/r06_real_world.py",
+    "tests/support/vote_simulation.py",
     "tests/test_r06_personality_all_replies.py"
   ]
 }

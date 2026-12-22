@@ -139,47 +139,69 @@ def _delivery_snapshot(world) -> tuple[int, int, int]:
             len(sess.rich_messages))
 
 
-def _collect_raw_delivered_parts(world, before) -> list[str]:
-    """Collect every raw delivered part in true delivery order.
+def _collect_raw_delivery_records(world, before) -> list[dict]:
+    """Collect delivered parts with structured delivery provenance.
 
     Includes plain messages, rich-message representations and later edits
-    (an edit replaces the text at that message's position).  Callback answers
-    and reply-markup button labels live in separate session collections and
-    are never part of message prose.
+    (an edit replaces text/metadata at that message's position).  Callback
+    answers and reply-markup button labels live in separate session
+    collections and are excluded here.
     """
     sess = world.stack.session
     start_m, start_e, start_r = before
-    entries: list[list] = []
+    entries: list[dict] = []
     seen_ids: set = set()
     for item in sess.messages[start_m:]:
         mid = item.get("message_id")
-        text = str(item.get("text") or "")
-        entries.append([mid, text])
+        entry = {"message_id": mid,
+                 "text": str(item.get("text") or "")}
+        if item.get("delivery"):
+            entry["delivery"] = dict(item["delivery"])
+        entries.append(entry)
         seen_ids.add(mid)
     for item in sess.rich_messages[start_r:]:
         mid = item.get("message_id")
         if mid in seen_ids:
             continue
-        html = str(item.get("html") or "")
-        entries.append([mid, html])
+        entry = {"message_id": mid,
+                 "text": str(item.get("html") or "")}
+        if item.get("delivery"):
+            entry["delivery"] = dict(item["delivery"])
+        entries.append(entry)
         seen_ids.add(mid)
     final_edit: dict = {}
     for edit in sess.edited_messages[start_e:]:
         mid = edit.get("message_id")
         text = str(edit.get("text") or "")
         if text.strip():
-            final_edit[mid] = text
+            final_edit[mid] = {
+                "text": text,
+                "delivery": (dict(edit["delivery"])
+                             if edit.get("delivery") else None),
+            }
     for entry in entries:
-        if entry[0] in final_edit:
-            entry[1] = final_edit[entry[0]]
+        if entry["message_id"] in final_edit:
+            edit = final_edit[entry["message_id"]]
+            entry["text"] = edit["text"]
+            if edit["delivery"] is not None:
+                entry["delivery"] = edit["delivery"]
     for edit in sess.edited_messages[start_e:]:
         mid = edit.get("message_id")
         text = str(edit.get("text") or "").strip()
         if mid not in seen_ids and text:
-            entries.append([mid, text])
+            entry = {"message_id": mid,
+                     "text": str(edit.get("text") or "")}
+            if edit.get("delivery"):
+                entry["delivery"] = dict(edit["delivery"])
+            entries.append(entry)
             seen_ids.add(mid)
-    return [str(text or "").strip() for _, text in entries
-            if str(text or "").strip()]
+    return [entry for entry in entries
+            if str(entry.get("text") or "").strip()]
+
+
+def _collect_raw_delivered_parts(world, before) -> list[str]:
+    return [str(entry.get("text") or "").strip()
+            for entry in _collect_raw_delivery_records(world, before)]
 
 
 _QUOTE_PAIR_RE = re.compile(
@@ -190,26 +212,35 @@ _BLOCKQUOTE_RE = re.compile(r"<blockquote\b[^>]*>.*?</blockquote>",
 _LINK_TAG_RE = re.compile(r"<a\b[^>]*>.*?</a>", re.IGNORECASE | re.DOTALL)
 _ANY_TAG_RE = re.compile(r"<[^>]+>")
 _URL_RE = re.compile(r"https?://[^\s<>\x22\x27]+")
-#: Structural envelope field line/component: one-word field name plus a
-#: machine-identifier value (contains underscore/digit), never ordinary
-#: free prose with spaces or sentence punctuation.
+#: Structural machine-envelope component: colon + space + one machine token.
+#: Field names may contain underscore/hyphen/digits; values are single tokens
+#: (numeric or underscore/machine id).  Prose values with spaces or short
+#: human field lines such as "step-id: 12" stay authorial.
 _ENVELOPE_FIELD_RE = re.compile(
-    r"(^|[\n]|[.!?…])(\s*)([A-Za-zА-Яа-яЁё][A-Za-zА-Яа-яЁё0-9_]*)"
-    r"(\s*:\s*|\s+)"
-    r"([A-Za-zА-Яа-яЁё0-9-]*_[A-Za-zА-Яа-яЁё0-9_-]*)"
-    r"(?=$|[\n.!?…])")
-_COLON_FIELD_RE = re.compile(
-    r"^\s*([A-Za-zА-Яа-яЁё][A-Za-zА-Яа-яЁё0-9_]*)\s*:\s*(.+?)\s*$",
-    re.DOTALL)
+    r"(^|[\n]|[.!?…])(\s*)"
+    r"([A-Za-zА-Яа-яЁё][A-Za-zА-Яа-яЁё0-9_-]*)"
+    r":\s+([^\s]+)(?=$|[\n.!?…])")
 _SOURCE_ROW_RE = re.compile(
     r"^\d+\.\s+(?:<a\b[^>]*>.*?</a>|https?://\S+)", re.IGNORECASE)
 
 
-def _deterministic_markers() -> tuple[set[str], set[str]]:
-    """Exact deterministic status/notice templates and structural prefixes
-    imported from their owning product renderers (identity, not word lists)."""
+def delivery_part(kind: str, text: str) -> dict:
+    """Explicit structured delivery record (provenance kind + text)."""
+    return {"kind": str(kind or ""), "text": str(text or "")}
+
+
+def delivery_segments(*parts: tuple[str, str]) -> dict:
+    """Explicit ordered mixed-delivery record with per-segment kinds."""
+    return {"segments": [
+        {"kind": str(kind), "text": str(text)}
+        for kind, text in parts
+    ]}
+
+
+def _deterministic_markers() -> set[str]:
+    """Exact full deterministic status/notice templates imported from their
+    owning product renderers.  No prefix/word heuristics."""
     exact: set[str] = set()
-    prefixes: set[str] = set()
 
     def _add(value) -> None:
         text = str(value or "").strip()
@@ -236,66 +267,64 @@ def _deterministic_markers() -> tuple[set[str], set[str]]:
         pass
     try:
         from services import tool_loop as tl
-        # Only the full producer note templates, never the bare heading word.
-        for name in ("RESEARCH_PARTIAL_NOTE_HEADING",
-                     "RESEARCH_NOT_EXECUTED_NOTE_HEADING"):
-            prefix = str(getattr(tl, name, "") or "").strip()
-            if prefix:
-                prefixes.add(prefix.lower())
+        partial_head = str(getattr(
+            tl, "RESEARCH_PARTIAL_NOTE_HEADING", "") or "")
+        not_exec_head = str(getattr(
+            tl, "RESEARCH_NOT_EXECUTED_NOTE_HEADING", "") or "")
+        cause_map = getattr(tl, "_RESEARCH_CAUSE_TEXT", {}) or {}
+        causes = [""] + [str(k) for k in cause_map.keys()]
+        for cause in causes:
+            cause_text = str(tl.research_cause_text(cause) or "").strip()
+            if partial_head and cause_text:
+                _add(partial_head + cause_text + ".")
+            if not_exec_head and cause_text:
+                _add(not_exec_head + cause_text + ".")
     except Exception:
         pass
-    return exact, prefixes
+    return exact
 
 
-def _is_machine_token(value: str) -> bool:
+def _is_machine_value(field: str, value: str) -> bool:
     token = str(value or "").strip()
     if not token or re.search(r"[\s.,;:!?…]", token):
         return False
-    # Structural envelope identifiers use an underscore, or mix letters and
-    # digits; plain prose words and simple sentence numbers do not qualify.
-    if "_" in token:
-        return True
-    return bool(re.search(r"[A-Za-zА-Яа-яЁё]", token)
-                and re.search(r"[0-9]", token))
+    if "_" in field:
+        return bool(re.search(r"[_0-9]", token))
+    if "-" in field:
+        return "_" in token
+    return "_" in token
 
 
-def _is_deterministic_status(visible: str, exact: set[str],
-                             prefixes: set[str]) -> bool:
+def _strip_envelope_fields(text: str) -> str:
+    raw = str(text or "")
+
+    def _repl(match):
+        field = match.group(3)
+        value = match.group(4)
+        if _is_machine_value(field, value):
+            return match.group(1)
+        return match.group(0)
+
+    while True:
+        new = _ENVELOPE_FIELD_RE.sub(_repl, raw)
+        if new == raw:
+            return new
+        raw = new
+
+
+def _is_deterministic_status(visible: str, exact: set[str]) -> bool:
     text = " ".join(str(visible or "").split()).strip()
     if not text:
         return True
     low = text.lower()
-    for prefix in prefixes:
-        if prefix and low.startswith(prefix):
-            return True
-    for marker in sorted(exact, key=len, reverse=True):
-        m = " ".join(marker.split()).strip()
-        if not m:
-            continue
-        ml = m.lower()
-        if low == ml:
-            return True
-        if low.startswith(ml):
-            # Any appended model prose after an exact deterministic status
-            # template makes the whole delivered part non-authorial.
-            rest = text[len(m):]
-            if rest[:1].isspace() or rest[:1] in ":.!?…—–-":
-                return True
-    return False
+    return any(low == " ".join(marker.split()).strip().lower()
+               for marker in exact if marker)
 
 
 def _sources_heading() -> str:
     try:
         from services import factcheck_renderer as fr
         return str(getattr(fr, "SOURCES_HEADING", "") or "").strip()
-    except Exception:
-        return ""
-
-
-def _research_note_prefix() -> str:
-    try:
-        from services import tool_loop as tl
-        return str(getattr(tl, "RESEARCH_NOTE_PREFIX", "") or "").strip()
     except Exception:
         return ""
 
@@ -322,20 +351,6 @@ def _is_sources_block(block: str, heading: str) -> bool:
     return rows > 0
 
 
-def _is_labeled_status_prose(visible: str) -> bool:
-    """A one-word field label followed by multi-sentence appended prose
-    (status template plus model prose).  Short ordinary colon sentences such
-    as "Статус: я в порядке." do not match."""
-    text = str(visible or "").strip()
-    if "\n" in text:
-        return False
-    match = _COLON_FIELD_RE.match(text)
-    if not match:
-        return False
-    value = match.group(2).strip()
-    return bool(re.search(r"[.!?…]\s+\S", value))
-
-
 def _remove_quoted_fragments(text: str) -> str:
     """Remove quoted material structurally, including multiline quotes."""
     raw = str(text or "")
@@ -354,97 +369,133 @@ def _remove_quoted_fragments(text: str) -> str:
     return "".join(out)
 
 
-def _strip_envelope_fields(text: str) -> str:
-    raw = str(text or "")
-    while True:
-        new = _ENVELOPE_FIELD_RE.sub(lambda m: m.group(1), raw)
-        if new == raw:
-            return new
-        raw = new
-
-
-def _extract_authorial_parts(raw_parts: list[str]) -> list[str]:
-    """Structurally separate authorial voice prose from delivered envelopes.
-
-    Deterministic status/verdict/notice/source templates are matched by
-    imported product identity; quoted material and blockquotes are removed
-    structurally (including multiline spans); links/URLs, buttons and
-    callback answers are excluded at the delivery/provenance boundary.
-    Ordinary prose is never filtered by words/labels.
-    """
+def _clean_authorial_fragment(block: str, *, strip_envelope: bool) -> str:
     import html as _html
-    exact_markers, marker_prefixes = _deterministic_markers()
+    text = str(block or "")
+    text = _BLOCKQUOTE_RE.sub(" ", text)
+    if _LINK_TAG_RE.search(text):
+        remainder = _ANY_TAG_RE.sub(
+            " ", _LINK_TAG_RE.sub(" ", text)).strip(
+            " \n\t•-0123456789.)")
+        if not remainder:
+            return ""
+    cleaned = _LINK_TAG_RE.sub(" ", text)
+    cleaned = _URL_RE.sub(" ", cleaned)
+    cleaned = _remove_quoted_fragments(cleaned)
+    if strip_envelope:
+        cleaned = _strip_envelope_fields(cleaned)
+    cleaned = _html.unescape(cleaned)
+    cleaned = re.sub(r"[ \t]+", " ", cleaned)
+    cleaned = re.sub(r" *\n *", "\n", cleaned)
+    cleaned = re.sub(r"\s+([.,;:!?…])", r"\1", cleaned)
+    cleaned = cleaned.strip()
+    if not cleaned:
+        return ""
+    visible_check = _ANY_TAG_RE.sub(" ", cleaned)
+    if not re.search(r"[A-Za-zА-Яа-яЁё]", visible_check):
+        return ""
+    return cleaned
+
+
+def _extract_authorial_raw(text: str) -> list[str]:
+    import html as _html
+    exact_markers = _deterministic_markers()
     sources_heading = _sources_heading()
-    research_prefix = _research_note_prefix()
-    authorial: list[str] = []
-    for raw in raw_parts or ():
-        text = str(raw or "")
-        if not text.strip():
+    raw = str(text or "")
+    if not raw.strip():
+        return []
+    raw = _BLOCKQUOTE_RE.sub(" ", raw)
+    blocks = [b.strip() for b in re.split(r"\n\s*\n", raw) if b.strip()]
+    kept: list[str] = []
+    for block in blocks:
+        visible_raw = _html.unescape(_ANY_TAG_RE.sub(" ", block))
+        visible_plain = " ".join(visible_raw.split()).strip()
+        if not visible_plain:
             continue
-        # HTML quote blocks are quoted material, not authorial speech.
-        text = _BLOCKQUOTE_RE.sub(" ", text)
-        blocks = [b.strip() for b in re.split(r"\n\s*\n", text) if b.strip()]
-        kept_blocks: list[str] = []
-        for block in blocks:
-            visible_raw = _html.unescape(_ANY_TAG_RE.sub(" ", block))
-            visible_plain = " ".join(visible_raw.split()).strip()
-            if not visible_plain:
+        if _is_deterministic_status(visible_plain, exact_markers):
+            continue
+        if _is_sources_block(block, sources_heading):
+            continue
+        cleaned = _clean_authorial_fragment(block, strip_envelope=True)
+        if cleaned:
+            kept.append(cleaned)
+    return ["\n\n".join(kept)] if kept else []
+
+
+def _structured_meta_authorial(text: str, meta: dict) -> list[str]:
+    kind = str(meta.get("kind") or "")
+    segments = meta.get("segments")
+    if isinstance(segments, (list, tuple)):
+        out: list[str] = []
+        for seg in segments:
+            if not isinstance(seg, dict):
                 continue
-            if _is_deterministic_status(visible_plain, exact_markers,
-                                        marker_prefixes):
+            if str(seg.get("kind") or "") != "authorial":
                 continue
-            if _is_sources_block(block, sources_heading):
+            start, end = seg.get("start"), seg.get("end")
+            if isinstance(start, int) and isinstance(end, int):
+                piece = str(text)[max(0, start):max(0, end)]
+            else:
+                piece = str(seg.get("text") or "")
+            cleaned = _clean_authorial_fragment(
+                piece, strip_envelope=False)
+            if cleaned:
+                out.append(cleaned)
+        return out
+    if kind and kind != "authorial":
+        return []
+    if kind == "authorial":
+        cleaned = _clean_authorial_fragment(text, strip_envelope=False)
+        return [cleaned] if cleaned else []
+    return _extract_authorial_raw(text)
+
+
+def _extract_authorial_parts(records) -> list[str]:
+    """Collect authorial speech from structured delivery records or raw text.
+
+    Structured kinds (``authorial``/``deterministic_status``/``verdict``/
+    ``deterministic_notice``/``source``/``quote``/``button``/``callback``)
+    are authoritative: non-authorial parts are excluded whole, even when their
+    text contains role prose or corruption.  Untagged raw strings are treated
+    as authorial except exact full product deterministic templates, renderer
+    source blocks, structural quotes/blockquotes/links and machine envelopes.
+    """
+    authorial: list[str] = []
+    for item in records or ():
+        if isinstance(item, dict):
+            text = str(item.get("text") or "")
+            meta = item.get("delivery")
+            if meta is None and ("kind" in item or "segments" in item):
+                meta = item
+            if meta is not None:
+                authorial.extend(_structured_meta_authorial(text, meta))
                 continue
-            low_visible = visible_plain.lower()
-            authorial_heading = (
-                (sources_heading and low_visible.startswith(
-                    sources_heading.lower()))
-                or (research_prefix and low_visible.startswith(
-                    research_prefix.lower())))
-            if not authorial_heading and _is_labeled_status_prose(
-                    visible_plain):
-                continue
-            if _LINK_TAG_RE.search(block):
-                remainder = _ANY_TAG_RE.sub(
-                    " ", _LINK_TAG_RE.sub(" ", block)).strip(
-                    " \n\t•-0123456789.)")
-                if not remainder:
-                    continue
-            cleaned = _LINK_TAG_RE.sub(" ", block)
-            cleaned = _URL_RE.sub(" ", cleaned)
-            cleaned = _remove_quoted_fragments(cleaned)
-            cleaned = _strip_envelope_fields(cleaned)
-            cleaned = _html.unescape(cleaned)
-            cleaned = re.sub(r"[ \t]+", " ", cleaned)
-            cleaned = re.sub(r" *\n *", "\n", cleaned)
-            cleaned = re.sub(r"\s+([.,;:!?…])", r"\1", cleaned)
-            cleaned = cleaned.strip()
-            if not cleaned:
-                continue
-            visible_check = _ANY_TAG_RE.sub(" ", cleaned)
-            if not re.search(r"[A-Za-zА-Яа-яЁё]", visible_check):
-                continue
-            kept_blocks.append(cleaned)
-        if kept_blocks:
-            authorial.append("\n\n".join(kept_blocks))
+            if text.strip():
+                authorial.extend(_extract_authorial_raw(text))
+            continue
+        meta = getattr(item, "delivery_meta", None)
+        if meta:
+            authorial.extend(_structured_meta_authorial(str(item), meta))
+            continue
+        if str(item or "").strip():
+            authorial.extend(_extract_authorial_raw(str(item)))
     return authorial
 
 
 def _collect_delivered_parts(world, before) -> list[str]:
     """Collect the delivered authorial parts of one reply in order.
 
-    Raw delivery (messages, rich representation, edits) is collected first,
-    then structurally filtered so judge input contains only the bot's own
-    authorial speech: quotes, deterministic statuses/notices, source/link
-    blocks, buttons and callback answers are excluded.
+    Uses producer/delivery kind metadata when present; untagged raw parts are
+    authorial except exact full structural deterministic matches.
     """
-    raw = _collect_raw_delivered_parts(world, before)
-    return _extract_authorial_parts(raw)
+    records = _collect_raw_delivery_records(world, before)
+    return _extract_authorial_parts(records)
 
 
 def _collect_delivery(world, before) -> tuple[list[str], list[str]]:
-    raw = _collect_raw_delivered_parts(world, before)
-    return raw, _extract_authorial_parts(raw)
+    records = _collect_raw_delivery_records(world, before)
+    raw = [str(r.get("text") or "") for r in records]
+    return raw, _extract_authorial_parts(records)
 
 
 def _long_segments(parts: list[str], text: str) -> dict:
@@ -962,7 +1013,9 @@ async def main() -> int:
             "long_answer_threshold_in_overall_passed": True,
             "collects_all_delivered_parts_including_edits": True,
             "excludes_quotes_statuses_sources_links_buttons_and_callbacks": True,
-            "status_notice_filtering_by_product_template_identity": True,
+            "structured_delivery_kind_metadata": True,
+            "status_notice_filtering_by_provenance_and_exact_identity": True,
+            "untagged_raw_ambiguous_authorial": True,
             "prefix_sentences_preserved": True,
             "quote_blockquote_link_filtering_structural": True,
             "preserves_ordinary_authorial_prose": True,
@@ -995,14 +1048,15 @@ async def main() -> int:
         "- Threshold: at least 5 of 6 blinded role identifications correct "
         "per control ID.",
         "- Collects delivered parts of one reply in order (including edits/rich "
-        "representation) and structurally excludes quotes/blockquotes, "
-        "deterministic status/verdict/technical/partial/notice templates by "
-        "exact product template identity (including whole parts carrying "
-        "appended prose), renderer source blocks (exact heading line + numbered "
-        "link rows), producer research-note templates, machine-envelope fields "
-        "(including underscore labels/values), buttons and callback answers; "
-        "ordinary authorial prose including sentences starting Примечание:/"
-        "Источники: is preserved verbatim for judge input.",
+        "representation) using structured delivery provenance/kinds from the "
+        "producer/sender boundary (factcheck/checkup segments; deterministic "
+        "status/verdict/notice/source parts excluded whole even with appended "
+        "role prose). Untagged raw strings are authorial except exact full "
+        "product templates, renderer source blocks, structural quotes/"
+        "blockquotes/links and machine-envelope fields (underscore/hyphen "
+        "field names, numeric/machine values). Ordinary authorial prose "
+        "including multi-sentence status/notice/verdict-word sentences and "
+        "near-match headings is preserved verbatim for judge input.",
         "- Long answers expose start/middle/end and a separate judgement with "
         "the first sentence omitted; the 5-of-6 long threshold is part of "
         "overall `passed`; empty continuation/missing evaluation/duplicate "

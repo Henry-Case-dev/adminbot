@@ -32,26 +32,31 @@ The targeted recheck blockers are fixed structurally at the owning mechanism:
   mixed behavior remains through explicit partial `ProtectedText` spans,
   `freeform`, and the explicit `ProtectedText(..., authorial=True)` structured
   contract used for due-time reminder commentary.
-- **B4 structural collection.** Removed generic `" и "` splitting and
-  label-word matching from `behavioral_eval.py`. Delivered judge input now
-  excludes quotes/blockquotes (including multiline), links/anchors/URLs,
-  buttons/callback answers, deterministic status/verdict/technical/partial/
-  notice templates by imported product identity/constants (`_VERDICT_HEADLINE`,
-  `_TECHNICAL_HEADLINE`, `_TECHNICAL_NOTICE`, `_NO_LINKS_NOTICE`,
-  `_EXECUTION_TECHNICAL_HEADLINE`/fallback, `_PARTIAL_NOTICE`/suffix/cause,
-  `_INTERNAL_VERDICT_LABELS`, `_MEDIA_PART_NOTE`), whose whole part is
-  non-authorial if appended prose follows the template; renderer source
-  blocks only by exact `SOURCES_HEADING` line plus structured numbered
-  link/URL rows; producer research notes only by full generated template
-  headings (`RESEARCH_PARTIAL_NOTE_HEADING`,
-  `RESEARCH_NOT_EXECUTED_NOTE_HEADING`); and structural machine-envelope
-  fields including underscore labels/values (`step_id: 12_ab`). Ordinary
-  authorial sentences starting `Примечание:` / `Источники:` / `Статус:` /
-  `Status:` / `Notice:` / `Цитата:` are preserved verbatim; edits/rich order
-  is retained. Negative controls where actual role prose or markers exist
-  only in status/quote/source blocks cannot reach the judge or pass scoring;
-  real F01/F03 and mixed quote/status probes verify judge input contains only
-  authorial content.
+- **B4 structural collection.** Removed all raw-text label/length heuristics
+  from `behavioral_eval.py`. Delivery provenance/kinds now travel from the
+  producer/sender boundary: `services/telegram_send.py` defines structured
+  `DeliveryText`/context metadata (`kind`, ordered `segments` with kinds);
+  `send_text`, `send_rich_message`, `edit_text_safe` and `send_chunked_reply`
+  propagate it; the virtual Telegram session records it per message/rich/edit;
+  `factcheck_renderer` tags verdict/authorial/source/notice segments;
+  `checkup_service` tags authorial report vs deterministic research notice and
+  the handler preserves metadata. Collector treats structured non-authorial
+  kinds as authoritative and excludes the whole part even if it contains role
+  prose/corruption (`Статус:`, `Status:`, `Подтверждается`, execution/partial
+  notices with full/short/semicolon role variants); tagged authorial parts
+  stay in order (edits/rich preserved). Untagged raw strings are authorial
+  except exact full product deterministic templates/research note templates,
+  renderer source blocks (exact heading line + numbered link rows), structural
+  quotes/blockquotes/links and machine-envelope fields (underscore/hyphen
+  field names with numeric/machine values such as `chat_id: -1005778012842`,
+  `user_id: 42`, `request-id: abc_1`, `step_id: 12_ab`, `Status: ok_1`,
+  `K1: a_b`). All ordinary authorial prose—multi-sentence `Статус:`/`Status:`/
+  `Заметка:`/`Совет:`/`Цитата:`/`Источник:`/`Notice:` sentences, verdict-word
+  sentences (`Подтверждается успех.`), near-match producer headings,
+  `step-id: 12`, `Status:ok`, prose envelope values—is preserved verbatim.
+  Negative controls use structured status-kind delivery records/actual
+  producer statuses and fail formula/judge; real F01/F03/K01 judge input is
+  authorial-only.
 - **Evidence honesty.** `owner-audit-probe.json`, `behavioral-eval-report.
   {json,md}`, scenario matrix and invariance evidence are regenerated; the
   behavioral harness remains honestly `blocked_no_product_llm`.
@@ -325,6 +330,18 @@ recorded.
   parsing and authorial preservation; `owner_audit_probe.py` recheck probes;
   tests/scenarios updated for exact deterministic status pools; README/M1
   claims aligned with actual code behavior.
+- Round-4-recheck3 delivery-provenance corrections: `services/telegram_send.py`
+  adds `DeliveryText`/context delivery metadata (`kind`, ordered `segments`)
+  propagated through plain/rich/edit/chunk senders; virtual Telegram session
+  records it per delivered message/edit; `services/factcheck_renderer.py`
+  tags verdict/authorial/source/notice blocks; `services/checkup_service.py`
+  and `handlers/checkup.py` tag/preserve authorial report vs research notice;
+  `evidence/.../behavioral_eval.py` trusts structured kinds, treats ambiguous
+  untagged raw prose as authorial (only exact full product templates, source
+  blocks, quotes and machine envelopes match), removes heuristic label/length
+  inference, and extends machine-envelope grammar; `owner_audit_probe.py` and
+  R06 tests cover all natural/envelope/structured-negative cases, real
+  F01/F03/K01 authorial-only judge input.
 - Tests: `tests/test_r06_personality_all_replies.py`,
   `tests/support/r06_real_world.py` (real-route virtual world),
   `tests/support/r06_personality_sim.py`,
@@ -357,27 +374,29 @@ recorded.
   `blocked_no_product_llm` with 72 blinded samples; `owner_audit_probe.py`:
   all negative/contract probe booleans true, including round-4/recheck ASCII
   single quote rejection, unpunctuated status rejection, mixed URL boundary
-  acceptance, allow-commentary status liar rejection, structural quote/status/
-  source/notice collection exclusion with natural authorial preservation
-  (including `Примечание:`/`Источники:` authorial sentences), underscore-
-  envelope exclusion, multiline quotes, actual-role status negative controls,
-  real F01/F03 judge-input authorial-only checks and negative role-in-status/
-  quote control (see
+  acceptance, allow-commentary status liar rejection, structured delivery
+  kind/segments collection exclusion with natural authorial preservation
+  (multi-sentence status/notice/verdict-word prose and near-match headings),
+  machine-envelope exclusion (underscore/hyphen fields, numeric/machine
+  values), multiline quotes, actual-role structured status negative controls,
+  real F01/F03/K01 judge-input authorial-only checks and negative
+  role-in-status/quote control (see
   `plans/features/r06-personality/evidence/owner-audit-probe.json`).
-- Focused affected regressions recheck: **471 passed** across video download,
+- Focused affected regressions recheck: **534 passed** across video download,
   mod ACL/video adapters, free-task cancellation, factcheck orchestrator/
   renderer, search/SmartModule phrases, shop cancel, summary throttling,
-  checkup handlers and direct speech suites; known pre-existing unrelated
-  failures observed on base-style fixtures (checkup contract fake LLM `role`
-  kwarg, `test_summary_l2_writer` settings field count, and
-  `test_p0_checkup_core_contract` migration fixture) are outside changed R06
-  contracts. Round-4-recheck independent probes reproduced: B1 URL boundary
+  checkup handlers/service and direct speech suites; 3
+  `test_checkup_contract` fake-LLM `role`-kwarg failures are the same known
+  pre-existing unrelated fixture drift noted below (as are
+  `test_summary_l2_writer` settings field count and
+  `test_p0_checkup_core_contract` migration fixture). Round-4-recheck independent probes reproduced: B1 URL boundary
   punctuation commentary accepted, mixed invalid all fallback, allow-commentary
-  status liar rejected and video cooldown exact; B4 status/notice/verdict
-  constants all excluded, natural authorial prose preserved (including
-  `Примечание:`/`Источники:` sentences), underscore envelope excluded,
-  status+actual-role negative controls fail, multiline quote removed, real
-  F01/F03 authorial-only judge input.
+  status liar rejected and video cooldown exact; B4 exact product templates
+  and source/quote/envelope structures excluded, all multi-sentence natural
+  authorial prose and near-match headings preserved, machine envelopes with
+  underscore/hyphen fields excluded, structured status+actual-role negative
+  controls fail, multiline quotes removed, real F01/F03/K01 authorial-only
+  judge input.
   `py_compile` changed modules; `git diff --check` clean; PERMsoc files diff
   to base empty.
 - Known pre-existing unrelated failures observed on base-style fixtures and not

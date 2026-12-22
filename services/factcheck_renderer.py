@@ -764,9 +764,16 @@ def _serialize(presentation: FactcheckPresentation,
     esc = _esc if html_mode else (lambda s: s)
     esc_attr = _esc_attr if html_mode else (lambda s: s)
     blocks: list[str] = []
+    block_kinds: list[str] = []
+
+    def _add_block(kind: str, text: str) -> None:
+        blocks.append(text)
+        block_kinds.append(kind)
+
     if headline:
         headline = str(headline)
-        blocks.append(f"<b>{esc(headline)}</b>" if html_mode else headline)
+        _add_block("verdict",
+                   f"<b>{esc(headline)}</b>" if html_mode else headline)
     body_text = str(body or "").strip()
     if not allow_critique:
         body_text, _had_critique = strip_critique_block(body_text)
@@ -905,7 +912,7 @@ def _serialize(presentation: FactcheckPresentation,
                 rendered = raw_rendered
             rendered_segments.append(rendered)
         if rendered_segments:
-            blocks.append("".join(rendered_segments).strip())
+            _add_block("authorial", "".join(rendered_segments).strip())
         missing: list[str] = []
         media_notes: list[str] = []
         seen_media_notes: set[str] = set()
@@ -942,10 +949,10 @@ def _serialize(presentation: FactcheckPresentation,
                     bound_urls |= urls
                     attached_urls |= urls
         if media_notes:
-            blocks.append("\n".join(
+            _add_block("deterministic_notice", "\n".join(
                 esc(x) if html_mode else x for x in media_notes))
         if missing:
-            blocks.append("\n".join(missing))
+            _add_block("deterministic_status", "\n".join(missing))
     elif verdict is not None and bindings_all:
         # No Writer binding segments: render the server-verified claim parts
         # themselves (never the raw draft text).
@@ -961,26 +968,43 @@ def _serialize(presentation: FactcheckPresentation,
             bound_urls |= urls
             attached_urls |= urls
         if lines:
-            blocks.append("\n".join(lines))
+            _add_block("deterministic_status", "\n".join(lines))
     elif body_text:
         # No structured parts (technical/legacy accepted answer) — pass the
         # already accepted body as plain formatting.
-        blocks.append(esc(body_text))
+        _add_block("authorial", esc(body_text))
     rows = _sources_rows(verdict, links, bound_urls=bound_urls,
                          esc=esc, esc_attr=esc_attr, html_mode=html_mode,
                          pub_by_url=pub_by_url)
     if rows:
-        blocks.append(SOURCES_HEADING + "\n" + "\n".join(rows))
+        _add_block("source", SOURCES_HEADING + "\n" + "\n".join(rows))
     if verdict is not None and isinstance(verdict.uncertainty, dict) \
             and verdict.uncertainty.get("writer_verification_rejected"):
         limit_line = str(verdict.uncertainty["writer_verification_rejected"])
         if limit_line.casefold() not in body_text.casefold() and \
                 all(limit_line not in b for b in blocks):
-            blocks.append(f"<i>{esc(limit_line)}</i>" if html_mode
-                          else limit_line)
+            _add_block("deterministic_notice",
+                       f"<i>{esc(limit_line)}</i>" if html_mode
+                       else limit_line)
     if notice:
-        blocks.append(f"<i>{esc(notice)}</i>" if html_mode else notice)
-    return "\n\n".join(blocks) if blocks else ""
+        _add_block("deterministic_notice",
+                   f"<i>{esc(notice)}</i>" if html_mode else notice)
+    if not blocks:
+        return ""
+    segments = []
+    offset = 0
+    for kind, block in zip(block_kinds, blocks):
+        if segments:
+            offset += 2
+        segments.append({
+            "kind": kind,
+            "start": offset,
+            "end": offset + len(block),
+        })
+        offset += len(block)
+    full = "\n\n".join(blocks)
+    from services.telegram_send import DeliveryText
+    return DeliveryText(full, delivery_meta={"segments": segments})
 
 
 # ── Публичный API ────────────────────────────────────────────────────────────
@@ -1108,19 +1132,36 @@ async def deliver_factcheck(bot, chat_id: int,
     UR-23.4: возвращает message_id ПЕРВОЙ фактически доставленной части
     (или None — не доставлено ничего) — для durable ledger по реальному id.
     Сама доставка байт-в-байт прежняя."""
+    from services.telegram_send import (
+        DeliveryText, delivery_meta_of, slice_delivery_meta,
+    )
+    full_text = str(presentation.text or "")
+    full_meta = delivery_meta_of(presentation.text)
     if not presentation.parse_mode:
         return await send_chunked_reply(bot, chat_id, presentation.text,
                                         reply_to_message_id)
     rid = reply_to_message_id
     first_id: int | None = None
+    search_pos = 0
     for chunk in split_entity_safe(presentation.text, _CHUNK_LIMIT):
+        if full_meta:
+            found = full_text.find(chunk, search_pos)
+            if found < 0:
+                found = search_pos
+            chunk_meta = slice_delivery_meta(
+                full_meta, found, found + len(chunk))
+            search_pos = found + len(chunk)
+            payload = DeliveryText(chunk, delivery_meta=chunk_meta)
+        else:
+            payload = chunk
         try:
-            part_id = await send_chunked_reply(bot, chat_id, chunk, rid,
+            part_id = await send_chunked_reply(bot, chat_id, payload, rid,
                                                parse_mode=presentation.parse_mode)
         except TelegramBadRequest:
             logger.warning("[factcheck_v2] HTML chunk failed — plain "
                            "degradation | chat=%s", chat_id, exc_info=True)
-            part_id = await send_chunked_reply(bot, chat_id, visible_text(chunk), rid)
+            part_id = await send_chunked_reply(
+                bot, chat_id, visible_text(chunk), rid)
         if first_id is None:
             first_id = part_id
         rid = None

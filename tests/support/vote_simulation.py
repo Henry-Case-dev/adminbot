@@ -331,20 +331,26 @@ class FakeTelegramSession(BaseSession):
                            chat=Chat(id=int(method.chat_id),
                                      type=self.chat_type), caption=caption)
         if name == "SendMessage":
+            from services.telegram_send import current_delivery_meta
             message_id = self._next_id()
             text = str(getattr(method, "text", "") or "")
-            self.messages.append({"chat_id": int(method.chat_id),
-                                  "message_id": message_id, "text": text,
-                                  "reply_markup": getattr(
-                                      method, "reply_markup", None)})
+            entry = {"chat_id": int(method.chat_id),
+                     "message_id": message_id, "text": text,
+                     "reply_markup": getattr(
+                         method, "reply_markup", None)}
+            meta = current_delivery_meta()
+            if meta:
+                entry["delivery"] = meta
+            self.messages.append(entry)
             return Message(message_id=message_id, date=self._now_dt(),
                            chat=Chat(id=int(method.chat_id),
                                      type=self.chat_type), text=text)
         if name == "SendRichMessage":
+            from services.telegram_send import current_delivery_meta
             message_id = self._next_id()
             rich = getattr(method, "rich_message", None)
             html_text = str(getattr(rich, "html", "") or "")
-            self.rich_messages.append({
+            rich_entry = {
                 "chat_id": int(method.chat_id),
                 "message_id": message_id,
                 "html": html_text,
@@ -352,7 +358,11 @@ class FakeTelegramSession(BaseSession):
                     method, "disable_notification", False)),
                 "reply_parameters": getattr(method, "reply_parameters", None),
                 "message_thread_id": getattr(method, "message_thread_id", None),
-            })
+            }
+            meta = current_delivery_meta()
+            if meta:
+                rich_entry["delivery"] = meta
+            self.rich_messages.append(rich_entry)
             return Message(message_id=message_id, date=self._now_dt(),
                            chat=Chat(id=int(method.chat_id),
                                      type=self.chat_type))
@@ -492,12 +502,17 @@ class FakeTelegramSession(BaseSession):
                 getattr(method, "text", "") or "")})
             return True
         if name == "EditMessageText":
-            self.edited_messages.append({
+            from services.telegram_send import current_delivery_meta
+            edit_entry = {
                 "chat_id": getattr(method, "chat_id", None),
                 "message_id": getattr(method, "message_id", None),
                 "text": str(getattr(method, "text", "") or ""),
                 "reply_markup": getattr(method, "reply_markup", None),
-            })
+            }
+            meta = current_delivery_meta()
+            if meta:
+                edit_entry["delivery"] = meta
+            self.edited_messages.append(edit_entry)
             return True
         if name == "EditMessageReplyMarkup":
             self.edited_markups.append(

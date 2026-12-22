@@ -456,7 +456,7 @@ async def _send_checkup_report(bot, message: types.Message, report: str
 
     Возвращает ``(sent_id, sent_ids, delivery_channel)``.
     """
-    text = str(report or "")
+    text = report if isinstance(report, str) else str(report or "")
     sent_ids: list = []
     if len(text) > CHECKUP_RICH_MARKDOWN_MAX_CHARS:
         logger.warning(
@@ -763,6 +763,7 @@ async def checkup_handler(message: types.Message, bot: Bot = None) -> None:
                 payload, used_fallback, chat_id=message.chat.id,
                 telemetry=run_telemetry, tool_runtime=tool_runtime,
                 research_requested=True)
+        report_delivery_meta = getattr(report, "delivery_meta", None)
         # SELF-DIAG-01 D2: перепроверка прав ПЕРЕД публикацией (отзыв
         # действует на уже запущенную проверку) + удаление секретов.
         try:
@@ -792,6 +793,9 @@ async def checkup_handler(message: types.Message, bot: Bot = None) -> None:
         emit_checkup_validation_event(chat_id=message.chat.id,
                                       publication=publication)
         report = publication.text
+        if report_delivery_meta:
+            from services.telegram_send import DeliveryText
+            report = DeliveryText(report, delivery_meta=report_delivery_meta)
         # S6/S8: отчёт с лёгкой Markdown-разметкой идёт существующим rich-каналом;
         # недоступность/ошибка/предел — прежний plain-путь (без MarkdownV2).
         sent_id, sent_ids, delivery_channel = await _send_checkup_report(

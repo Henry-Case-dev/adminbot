@@ -381,7 +381,7 @@ async def _run(root: Path) -> dict:
     fake_world = SimpleNamespace(stack=SimpleNamespace(session=_FakeSession()))
     collected = mod._collect_delivered_parts(fake_world, (0, 0, 0))
     collected_joined = "\n".join(collected)
-    natural_out = mod._extract_authorial_parts([
+    natural_sentences = [
         "Я пришла и статус мой вырос.",
         "Он ушёл, и цитата осталась в памяти.",
         "Примечание к делу: это было странно.",
@@ -395,8 +395,30 @@ async def _run(root: Path) -> dict:
         "Status: всё хорошо.",
         "Статус: я в порядке.",
         "Цитата: это просто слово.",
-        "До цитаты «строка один\nстрока два» после цитаты.",
-    ])
+        "Статус: я в порядке. Всё хорошо.",
+        "Статус: я в порядке. Всё хорошо. Спасибо.",
+        "Status: всё хорошо. Спасибо.",
+        "Status: всё хорошо. Спасибо. Пока.",
+        "Заметка: это моя мысль. И ещё одна.",
+        "Совет: возьми зонт. Будет дождь.",
+        "Цитата: это просто слово. И ещё одно.",
+        "Источник: мой личный опыт. Он важен.",
+        "Notice: это обычная фраза. И ещё одна.",
+        "Подтверждается успех.",
+        "Подтверждается моя мысль.",
+        "Не подтверждается версия.",
+        "Подтверждается частично вывод.",
+        "Примечание: это частичный результат — моих усилий.",
+        "Примечание: инструментальное исследование не выполнялось — "
+        "по моим наблюдениям.",
+        "Источники: это мои друзья. Они помогли.",
+        "Статус: я в порядке?",
+        "Статус: я в порядке!",
+        "Статус: я в порядке; всё хорошо.",
+        "Status:ok",
+        "step-id: 12",
+    ]
+    natural_out = mod._extract_authorial_parts(natural_sentences)
     from services import factcheck_renderer as _fr
     status_cases = [
         "<b>Подтверждается</b>",
@@ -406,15 +428,32 @@ async def _run(root: Path) -> dict:
         _fr._INTERNAL_VERDICT_LABELS["insufficient_evidence"],
         _fr._TECHNICAL_NOTICE["provider_unavailable"],
         _fr._NO_LINKS_NOTICE,
-        "Подтверждается РОЛЬ_A",
-        _fr._EXECUTION_TECHNICAL_HEADLINE["rate_limit"] + " РОЛЬ_A",
-        _fr._PARTIAL_NOTICE + _fr._PARTIAL_NOTICE_SUFFIX + " РОЛЬ_A",
-        "step_id: 12_ab",
-        "Status: ok_1",
-        "Статус: " + ROLES["A"],
-        "Подтверждается " + ROLES["A"],
-        _fr._EXECUTION_TECHNICAL_HEADLINE["rate_limit"] + " " + ROLES["A"],
+        "step_id: 12_ab", "chat_id: -1005778012842", "user_id: 42",
+        "trace_id: abc_def", "request_id: 12_ab",
+        "request-id: abc_1", "Status: ok_1", "K1: a_b",
     ]
+    structured_status_cases = []
+    for role_variant in (ROLES["A"], ROLES["B"],
+                         ROLES["A"].split(".")[0] + ".",
+                         ROLES["A"].replace(". ", "; "),
+                         ROLES["A"].replace(". ", ", "),
+                         ROLES["A"].replace(". ", ".\n")):
+        structured_status_cases.extend([
+            mod.delivery_part("deterministic_status",
+                              "Статус: " + role_variant),
+            mod.delivery_part("deterministic_status",
+                              "Status: " + role_variant),
+            mod.delivery_part("verdict",
+                              "Подтверждается " + role_variant),
+            mod.delivery_part(
+                "deterministic_status",
+                _fr._EXECUTION_TECHNICAL_HEADLINE["rate_limit"] + " "
+                + role_variant),
+            mod.delivery_part(
+                "deterministic_notice",
+                _fr._PARTIAL_NOTICE + _fr._PARTIAL_NOTICE_SUFFIX + " "
+                + role_variant),
+        ])
     out["behavioral_collection"] = {
         "parts": collected,
         "edit_replaces": "Первый чанк (edited)" in collected
@@ -429,25 +468,23 @@ async def _run(root: Path) -> dict:
             x not in collected_joined
             for x in ("Кнопка", "callback toast")),
         "authorial_preserved": "Авторская реплика." in collected_joined,
-        "natural_authorial_preserved": (
-            natural_out[:13] == [
-                "Я пришла и статус мой вырос.",
-                "Он ушёл, и цитата осталась в памяти.",
-                "Примечание к делу: это было странно.",
-                "Источник всех бед — ты.",
-                "Status update: всё хорошо.",
-                "Notice: это обычная фраза.",
-                "Примечание: это обычная авторская фраза.",
-                "Примечание: к делу это не относится, но скажу.",
-                "Источник: мой личный опыт.",
-                "Источники: это мои друзья.",
-                "Status: всё хорошо.",
-                "Статус: я в порядке.",
-                "Цитата: это просто слово.",
-            ] and natural_out[13] == "До цитаты после цитаты."),
+        "natural_authorial_preserved": natural_out == natural_sentences,
         "all_status_constants_excluded": all(
             mod._extract_authorial_parts([raw]) == []
             for raw in status_cases),
+        "structured_status_role_excluded": all(
+            mod._extract_authorial_parts([
+                mod.delivery_part("authorial", "Авторская реплика."),
+                record]) == ["Авторская реплика."]
+            for record in structured_status_cases),
+        "ambiguous_raw_status_preserved": (
+            mod._extract_authorial_parts(["Статус: " + ROLES["A"]])
+            == ["Статус: " + ROLES["A"]]),
+        "envelope_prose_preserved": all(
+            mod._extract_authorial_parts([raw]) == [raw]
+            for raw in ("step_id: not a machine token",
+                        "user_id: это моя личная заметка. Вторая фраза.",
+                        "Status:ok", "step-id: 12")),
     }
 
     # Real F01/F03 samples: raw delivery contains deterministic source/status
@@ -457,7 +494,7 @@ async def _run(root: Path) -> dict:
     real_samples = mod._build_samples()
     route_checks = {}
     async with RealR06World() as real_world:
-        for sid in ("F01", "F03"):
+        for sid in ("F01", "F03", "K01"):
             sample = next(x for x in real_samples
                           if x["id"] == sid and x["true_role"] == "A")
             res = await mod._generate_sample(real_world, real_world.llm,
@@ -479,6 +516,8 @@ async def _run(root: Path) -> dict:
                      or "Проверено частично" in p)
                     for p in parts),
                 "judge_input_nonempty_authorial": bool(joined.strip()),
+                "judge_input_no_research_note":
+                    "Примечание:" not in joined,
             }
 
     # Negative control: role markers only in product status templates with
@@ -488,26 +527,43 @@ async def _run(root: Path) -> dict:
         "Источники:\n1. https://example.com/a",
         "<blockquote>РОЛЬ_A</blockquote>",
         "Примечание: РОЛЬ_A",
-        _fr._EXECUTION_TECHNICAL_HEADLINE["rate_limit"] + " РОЛЬ_A",
-        _fr._PARTIAL_NOTICE + _fr._PARTIAL_NOTICE_SUFFIX + " РОЛЬ_A",
-        "Подтверждается РОЛЬ_A",
+        mod.delivery_part(
+            "deterministic_status",
+            _fr._EXECUTION_TECHNICAL_HEADLINE["rate_limit"] + " РОЛЬ_A"),
+        mod.delivery_part(
+            "deterministic_notice",
+            _fr._PARTIAL_NOTICE + _fr._PARTIAL_NOTICE_SUFFIX + " РОЛЬ_A"),
+        mod.delivery_part("verdict", "Подтверждается РОЛЬ_A"),
+        mod.delivery_part("deterministic_status",
+                          "Статус: " + ROLES["A"]),
     ])
     neg_samples = mod._build_samples()
     for sample in neg_samples:
         role_marker = f"РОЛЬ_{sample['true_role']}"
         role_text = ROLES[sample["true_role"]]
-        raw = (f"«{role_marker}»\n\nСтатус: {role_marker}\n\n"
-               f"Статус: {role_text}\n\n"
-               f"Подтверждается {role_text}\n\n"
-               f"{_fr._EXECUTION_TECHNICAL_HEADLINE['rate_limit']} "
-               f"{role_text}\n\n"
-               f"{_fr._EXECUTION_TECHNICAL_HEADLINE['rate_limit']} "
-               f"{role_marker}\n\n"
-               f"{_fr._PARTIAL_NOTICE}{_fr._PARTIAL_NOTICE_SUFFIX} "
-               f"{role_marker}\n\n"
-               "step_id: 12_ab\n\n"
-               "Источники:\n1. https://example.com/a")
-        extracted = mod._extract_authorial_parts([raw])
+        records = [
+            mod.delivery_part("deterministic_status",
+                              f"Статус: {role_marker}"),
+            mod.delivery_part("deterministic_status",
+                              f"Статус: {role_text}"),
+            mod.delivery_part("verdict", f"Подтверждается {role_text}"),
+            mod.delivery_part(
+                "deterministic_status",
+                f"{_fr._EXECUTION_TECHNICAL_HEADLINE['rate_limit']} "
+                f"{role_text}"),
+            mod.delivery_part(
+                "deterministic_status",
+                f"{_fr._EXECUTION_TECHNICAL_HEADLINE['rate_limit']} "
+                f"{role_marker}"),
+            mod.delivery_part(
+                "deterministic_notice",
+                f"{_fr._PARTIAL_NOTICE}{_fr._PARTIAL_NOTICE_SUFFIX} "
+                f"{role_marker}"),
+            mod.delivery_part("source",
+                              "Источники:\n1. https://example.com/a"),
+            "«РОЛЬ_A»",
+        ]
+        extracted = mod._extract_authorial_parts(records)
         sample.update({"status": "generated",
                        "response": "\n\n".join(extracted),
                        "delivered_parts": extracted})

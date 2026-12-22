@@ -386,6 +386,12 @@ async def send_chunked_reply(
     if not chunks:
         logger.warning("SmartModule: empty final text | chat_id=%s", chat_id)
         return None
+    from services.telegram_send import (
+        DeliveryText, delivery_meta_of, slice_delivery_meta,
+    )
+    full_text = str(text or "")
+    delivery_meta = delivery_meta_of(text)
+    search_pos = 0
     sent_id = None
     for index, chunk in enumerate(chunks):
         if len(chunk) > _CHUNK_LIMIT:
@@ -394,9 +400,20 @@ async def send_chunked_reply(
                 index, _CHUNK_LIMIT, len(chunk), chat_id,
             )
         reply_id = reply_to_message_id if index == 0 else None
+        chunk_meta = None
+        if delivery_meta:
+            found = full_text.find(chunk, search_pos)
+            if found < 0:
+                found = search_pos
+            chunk_meta = slice_delivery_meta(
+                delivery_meta, found, found + len(chunk))
+            search_pos = found + len(chunk)
+            chunk_payload = DeliveryText(chunk, delivery_meta=chunk_meta)
+        else:
+            chunk_payload = chunk
         try:
-            sent = await _send_once(bot, chat_id, chunk, reply_id, parse_mode,
-                                    receipt=receipt)
+            sent = await _send_once(bot, chat_id, chunk_payload, reply_id,
+                                    parse_mode, receipt=receipt)
         except TelegramRetryAfter as exc:
             logger.warning("TelegramRetryAfter %.1fs — sleeping, one retry | chat_id=%s",
                            exc.retry_after, chat_id)
@@ -406,8 +423,8 @@ async def send_chunked_reply(
                 # raises to abort the retry (never send into a stopped task);
                 # what was already sent stays sent and is reported normally.
                 await retry_guard()
-            sent = await _send_once(bot, chat_id, chunk, reply_id, parse_mode,
-                                    receipt=receipt)   # повтор ТОЖЕ через _send_once
+            sent = await _send_once(bot, chat_id, chunk_payload, reply_id,
+                                    parse_mode, receipt=receipt)   # повтор ТОЖЕ через _send_once
         if sent is not None and getattr(sent, "message_id", None) is not None:
             if sent_ids is not None:
                 try:

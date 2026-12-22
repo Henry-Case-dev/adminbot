@@ -68,7 +68,10 @@
     "buttons_callback_excluded": true,
     "authorial_preserved": true,
     "natural_authorial_preserved": true,
-    "all_status_constants_excluded": true
+    "all_status_constants_excluded": true,
+    "structured_status_role_excluded": true,
+    "ambiguous_raw_status_preserved": true,
+    "envelope_prose_preserved": true
   },
   "behavioral_judge_input": {
     "routes": {
@@ -77,14 +80,24 @@
         "raw_has_sources_or_links": true,
         "judge_input_has_sources_or_links": false,
         "judge_input_has_status_notice": false,
-        "judge_input_nonempty_authorial": true
+        "judge_input_nonempty_authorial": true,
+        "judge_input_no_research_note": true
       },
       "F03": {
         "status": "generated",
         "raw_has_sources_or_links": true,
         "judge_input_has_sources_or_links": false,
         "judge_input_has_status_notice": false,
-        "judge_input_nonempty_authorial": true
+        "judge_input_nonempty_authorial": true,
+        "judge_input_no_research_note": true
+      },
+      "K01": {
+        "status": "generated",
+        "raw_has_sources_or_links": false,
+        "judge_input_has_sources_or_links": false,
+        "judge_input_has_status_notice": false,
+        "judge_input_nonempty_authorial": true,
+        "judge_input_no_research_note": true
       }
     },
     "negative_role_only_in_status_or_quote": {

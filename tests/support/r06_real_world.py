@@ -857,13 +857,18 @@ class RealR06World:
                 if not html_text:
                     md = str(getattr(rich, "markdown", "") or "")
                     html_text = md
-                self.stack.session.messages.append({
+                from services.telegram_send import current_delivery_meta
+                rich_msg = {
                     "chat_id": int(getattr(method, "chat_id", CHAT_X)),
                     "message_id": int(getattr(result, "message_id", 0) or 0),
                     "text": html_text,
                     "reply_markup": None,
                     "rich": True,
-                })
+                }
+                meta = current_delivery_meta()
+                if meta:
+                    rich_msg["delivery"] = meta
+                self.stack.session.messages.append(rich_msg)
             hook = getattr(self, "_after_send_hook", None)
             if callable(hook) and name in ("SendMessage", "SendRichMessage"):
                 try:

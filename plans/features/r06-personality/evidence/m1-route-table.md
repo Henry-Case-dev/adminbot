@@ -190,17 +190,19 @@ existing R04/R05/R05B/P0 regressions.
   deterministic template. Status pools keep exact server templates even with
   role model call; liar/unpunctuated/extra state claims fall back. Genuine
   mixed/authorial contracts remain explicit.
-- **Behavioral collection.** Structural product-identity filtering of
-  verdict/technical/execution/partial/internal/notice templates (whole part
-  non-authorial if appended prose follows the template), renderer source
-  blocks (exact heading line + numbered link rows), full producer research
-  note templates, structural quote (incl. multiline)/blockquote/link/URL and
-  machine-envelope fields (including underscore labels/values like
-  `step_id: 12_ab`); no `" и "` splitting or word/label dictionaries. All
-  ordinary authorial prose including sentences starting `Примечание:` /
-  `Источники:` / `Статус:` / `Status:` / `Notice:` is preserved; edits/rich
-  order kept; actual-role status/quote negative controls fail; real F01/F03
-  authorial-only judge input verified.
+- **Behavioral collection.** Delivery provenance/kinds are structured at the
+  producer/sender boundary (`DeliveryText`/context metadata in
+  `services/telegram_send.py`, propagated through plain/rich/edit/chunked
+  sends, recorded by the virtual session; factcheck/checkup producers tag
+  verdict/authorial/source/notice segments). Collector trusts structured
+  kinds: non-authorial parts excluded whole even with role prose; authorial
+  parts kept in order with edits/rich. Untagged raw strings are authorial
+  except exact full product deterministic/research templates, renderer source
+  blocks, structural quotes/blockquotes/links and machine-envelope fields
+  (underscore/hyphen names, numeric/machine values). No `" и "` splitting or
+  word/length/label heuristics; all multi-sentence status/notice/verdict-word
+  prose and near-match headings preserved; structured actual-role negatives
+  fail; real F01/F03/K01 authorial-only judge input verified.
 
 ## C. Owner-excluded PERMsoc plugin (out of R06 scope)
 

@@ -841,6 +841,20 @@ class CheckupService:
         # свой outbound-проход (без двойной обработки).
         if chat_id is not None:
             raw = await self._apply_outbound_style(raw, chat_id)
+        if research_note:
+            note_core = str(research_note).strip()
+            idx = raw.rfind(note_core) if note_core else -1
+            if idx >= 0:
+                authorial = raw[:idx].rstrip()
+                segments = []
+                if authorial:
+                    segments.append({"kind": "authorial",
+                                     "start": 0, "end": len(authorial)})
+                segments.append({"kind": "deterministic_notice",
+                                 "start": idx, "end": len(raw)})
+                from services.telegram_send import DeliveryText
+                return DeliveryText(
+                    raw, delivery_meta={"segments": segments})
         return raw
 
     @staticmethod

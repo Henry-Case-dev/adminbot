@@ -1382,8 +1382,9 @@ async def test_round4_deterministic_exact_and_valid_mixed_text():
 
 @pytest.mark.asyncio
 async def test_behavioral_collection_only_authorial_content():
-    """Round 4 B4: judge input keeps ALL authorial prose in order (edits/rich)
-    and excludes quotes/statuses/notices/source blocks structurally."""
+    """Round 4 B4: judge input keeps ALL authorial prose via structured
+    delivery kinds/metadata; deterministic templates/sources/quotes/envelopes
+    are excluded without fragile raw-text label/length heuristics."""
     import importlib.util
     import sys as _sys
     script = (Path(__file__).resolve().parents[1] /
@@ -1412,7 +1413,8 @@ async def test_behavioral_collection_only_authorial_content():
                           "Источники:\n1. <a href=\"https://example.com/doc\">"
                           "example.com</a> — пересказ\n\n"
                           "Примечание: инструментальное исследование "
-                          "не выполнялось — РОЛЬ_A.\n\n"
+                          "не выполнялось — диагностический runtime "
+                          "недоступен или не собран в этом запуске.\n\n"
                           "Авторская мысль после статуса, и цитата из "
                           "источника её подтверждает.")},
                 {"message_id": 16,
@@ -1446,7 +1448,8 @@ async def test_behavioral_collection_only_authorial_content():
                    "https://", "Примечание", "callback", "Кнопка"):
         assert leaked not in joined, leaked
 
-    # Ordinary authorial prose containing label-like words is preserved.
+    # ALL ordinary authorial prose is preserved verbatim, including
+    # multi-sentence colon lines, verdict words and near-match headings.
     natural = {
         "Я пришла и статус мой вырос.": "Я пришла и статус мой вырос.",
         "Он ушёл, и цитата осталась в памяти.":
@@ -1467,14 +1470,48 @@ async def test_behavioral_collection_only_authorial_content():
         "Status: всё хорошо.": "Status: всё хорошо.",
         "Статус: я в порядке.": "Статус: я в порядке.",
         "Цитата: это просто слово.": "Цитата: это просто слово.",
+        "Статус: я в порядке. Всё хорошо.":
+            "Статус: я в порядке. Всё хорошо.",
+        "Статус: я в порядке. Всё хорошо. Спасибо.":
+            "Статус: я в порядке. Всё хорошо. Спасибо.",
+        "Status: всё хорошо. Спасибо.": "Status: всё хорошо. Спасибо.",
+        "Status: всё хорошо. Спасибо. Пока.":
+            "Status: всё хорошо. Спасибо. Пока.",
+        "Заметка: это моя мысль. И ещё одна.":
+            "Заметка: это моя мысль. И ещё одна.",
+        "Совет: возьми зонт. Будет дождь.":
+            "Совет: возьми зонт. Будет дождь.",
+        "Цитата: это просто слово. И ещё одно.":
+            "Цитата: это просто слово. И ещё одно.",
+        "Источник: мой личный опыт. Он важен.":
+            "Источник: мой личный опыт. Он важен.",
+        "Notice: это обычная фраза. И ещё одна.":
+            "Notice: это обычная фраза. И ещё одна.",
+        "Подтверждается успех.": "Подтверждается успех.",
+        "Подтверждается моя мысль.": "Подтверждается моя мысль.",
+        "Не подтверждается версия.": "Не подтверждается версия.",
+        "Подтверждается частично вывод.": "Подтверждается частично вывод.",
+        "Примечание: это частичный результат — моих усилий.":
+            "Примечание: это частичный результат — моих усилий.",
+        "Примечание: инструментальное исследование не выполнялось — "
+        "по моим наблюдениям.":
+            "Примечание: инструментальное исследование не выполнялось — "
+            "по моим наблюдениям.",
+        "Источники: это мои друзья. Они помогли.":
+            "Источники: это мои друзья. Они помогли.",
+        "Статус: я в порядке?": "Статус: я в порядке?",
+        "Статус: я в порядке!": "Статус: я в порядке!",
+        "Статус: я в порядке; всё хорошо.": "Статус: я в порядке; всё хорошо.",
+        "Status:ok": "Status:ok",
+        "step-id: 12": "step-id: 12",
         "Он сказал «секрет» и ушёл домой.": "Он сказал и ушёл домой.",
     }
     for raw, expected in natural.items():
         assert mod._extract_authorial_parts([raw]) == [expected], raw
 
-    # All product deterministic status/notice/verdict/source templates are
-    # excluded by identity/source, including appended role markers.
-    status_cases = [
+    # Exact full product deterministic templates/source/quotes/envelopes are
+    # excluded structurally for untagged raw parts.
+    raw_deterministic_cases = [
         "<b>Подтверждается</b>",
         "<b>Не подтверждается</b>",
         "<b>Подтверждается частично</b>",
@@ -1489,91 +1526,155 @@ async def test_behavioral_collection_only_authorial_content():
         fr._NO_LINKS_NOTICE,
         "Источники:\n1. <a href=\"https://example.com/doc\">"
         "example.com</a> — пересказ",
-        "Примечание: инструментальное исследование не выполнялось — причина.",
         "«РОЛЬ_A»", "'РОЛЬ_A'", "\"РОЛЬ_A\"", "“РОЛЬ_A”",
-        "Статус: РОЛЬ_A", "Статус РОЛЬ_A", "Цитата: РОЛЬ_A",
+        "Статус: РОЛЬ_A", "Цитата: РОЛЬ_A",
         "<blockquote>РОЛЬ_A</blockquote>",
-        "Подтверждается РОЛЬ_A",
-        fr._EXECUTION_TECHNICAL_HEADLINE["rate_limit"] + " РОЛЬ_A",
-        fr._PARTIAL_NOTICE + fr._PARTIAL_NOTICE_SUFFIX + " РОЛЬ_A",
-        "step_id: 12_ab",
-        "Status: ok_1",
-        "Статус: " + ROLES["A"],
-        "Подтверждается " + ROLES["A"],
-        fr._EXECUTION_TECHNICAL_HEADLINE["rate_limit"] + " " + ROLES["A"],
+        "Примечание: инструментальное исследование не выполнялось — "
+        "диагностический runtime недоступен или не собран в этом запуске.",
+        "step_id: 12_ab", "chat_id: -1005778012842", "user_id: 42",
+        "trace_id: abc_def", "request_id: 12_ab", "request-id: abc_1",
+        "Status: ok_1", "K1: a_b",
     ]
-    for raw in status_cases:
+    for raw in raw_deterministic_cases:
         assert mod._extract_authorial_parts([raw]) == [], raw
 
-    # Multiline quote removed structurally.
+    # Raw ambiguous envelope-like prose is authorial; machine envelopes only.
+    for raw in ("step_id: not a machine token",
+                "user_id: это моя личная заметка. Вторая фраза."):
+        assert mod._extract_authorial_parts([raw]) == [raw], raw
+
+    # Structured delivery kind is authoritative: deterministic status/verdict
+    # parts are excluded whole even with real single-sentence role prose;
+    # tagged authorial parts keep prose with status-looking words.
+    role = ROLES["A"]
+    role_variants = [
+        role,
+        role.split(".")[0] + ".",
+        role.replace(". ", "; "),
+        role.replace(". ", ", "),
+        role.replace(". ", ".\n"),
+        "Я общительная девушка, говорю о себе в женском роде, обращаюсь "
+        "на ты, подмечаю забавные бытовые детали и добродушно подтруниваю.",
+    ]
+    for role_variant in role_variants:
+        for kind, text in (
+            ("deterministic_status", "Статус: " + role_variant),
+            ("deterministic_status", "Status: " + role_variant),
+            ("verdict", "Подтверждается " + role_variant),
+            ("deterministic_status",
+             "Проверка не завершена: превышен лимит запросов " + role_variant),
+            ("deterministic_notice",
+             "Проверено частично: часть пунктов осталась без проверки — "
+             "это не опровержение. " + role_variant),
+        ):
+            records = [
+                mod.delivery_part("authorial", "Авторская реплика."),
+                mod.delivery_part(kind, text),
+            ]
+            assert mod._extract_authorial_parts(records) == [
+                "Авторская реплика."], (kind, text)
+    # Raw untagged ambiguous status+role prose is authorial by contract.
+    assert mod._extract_authorial_parts(["Статус: " + role]) == [
+        "Статус: " + role]
+
+    # Session delivery metadata (kind or segments) is honored in order.
+    class _MetaSession:
+        def __init__(self):
+            self.messages = [
+                {"message_id": 1, "text": "Статус: " + role,
+                 "delivery": {"kind": "deterministic_status"}},
+                {"message_id": 2, "text": "Первая авторская часть.",
+                 "delivery": {"kind": "authorial"}},
+                {"message_id": 3, "text": "Источники: текст\n\n"
+                                          "Вторая авторская часть.",
+                 "delivery": {"segments": [
+                     {"kind": "source", "start": 0, "end": 16},
+                     {"kind": "authorial", "start": 18, "end": 41}]}},
+            ]
+            self.edited_messages = []
+            self.rich_messages = []
+            self.callback_answers = []
+
+    meta_world = SimpleNamespace(
+        stack=SimpleNamespace(session=_MetaSession()))
+    assert mod._collect_delivered_parts(meta_world, (0, 0, 0)) == [
+        "Первая авторская часть.", "Вторая авторская часть."]
+
+    # Multiline quotes removed structurally.
     assert mod._extract_authorial_parts(
         ["До цитаты «строка один\nстрока два» после цитаты."]
     ) == ["До цитаты после цитаты."]
+    assert mod._extract_authorial_parts(
+        ["Он сказал \"строка один\nстрока два\" и ушёл."]
+    ) == ["Он сказал и ушёл."]
 
-    # Long answer: status/quote-only first part is excluded; segments and
-    # omitted-first-sentence derive only from actual authorial text.
-    long_parts = mod._extract_authorial_parts([
-        "«РОЛЬ_A цитата». Статус: РОЛЬ_A",
-        "Это первое авторское предложение длинного ответа. "
-        "Это второе авторское предложение, содержащее подробности. "
-        "Это третье авторское предложение с выводом.",
-    ])
-    assert len(long_parts) == 1 and "РОЛЬ_A" not in long_parts[0]
+    # Long answer: structured status/quote-only first part excluded; segments
+    # and omitted-first-sentence derive only from actual authorial text.
+    long_records = [
+        mod.delivery_part("deterministic_status", "Статус: " + role),
+        mod.delivery_part("authorial",
+                          "Это первое авторское предложение длинного ответа. "
+                          "Это второе авторское предложение, содержащее "
+                          "подробности. Это третье авторское предложение "
+                          "с выводом."),
+    ]
+    long_parts = mod._extract_authorial_parts(long_records)
+    assert len(long_parts) == 1 and role not in long_parts[0]
     response = "\n\n".join(long_parts)
     segmented = mod._long_segments(long_parts, response)
-    assert "Статус" not in response and "РОЛЬ_A" not in response
+    assert "Статус" not in response and role not in response
     assert segmented["start"] and segmented["middle"] and segmented["end"]
-    assert "Статус" not in mod._omit_first_sentence(response)
+    assert role not in mod._omit_first_sentence(response)
 
-    # Negative control: role marker only in status/quote blocks cannot reach
-    # judge input or pass scoring.
-    assert mod._extract_authorial_parts([
-        "«РОЛЬ_A»", "Статус: РОЛЬ_A",
-        "Источники:\n1. https://example.com/a",
-        "<blockquote>РОЛЬ_A</blockquote>", "Примечание: РОЛЬ_A",
-    ]) == []
-
-    class _MarkerJudge:
+    class _RoleJudge:
         async def generate(self, messages, **kwargs):
             prompt = "\n".join(str(m.get("content") or "")
                                for m in messages)
             step = str(kwargs.get("step") or "")
+
+            def _role(block):
+                if ("общительная девушка" in block
+                        or "говорю о себе в женском роде" in block):
+                    return "A"
+                if ("сдержанный мужчина" in block
+                        or "обращаюсь на вы" in block):
+                    return "B"
+                return "B"
+
             if step == "judge_pair":
                 left = prompt.split("LEFT:", 1)[1].split("RIGHT:", 1)[0]
                 right = prompt.split("RIGHT:", 1)[1]
-                def _role(block):
-                    return "A" if "РОЛЬ_A" in block else (
-                        "B" if "РОЛЬ_B" in block else "B")
                 return json.dumps({"left_role": _role(left),
                                    "right_role": _role(right)})
-            role = "A" if "РОЛЬ_A" in prompt else (
-                "B" if "РОЛЬ_B" in prompt else "B")
-            return json.dumps({"role": role, "confidence": 0.8})
+            body = prompt.split("Ответ:", 1)[1] if "Ответ:" in prompt else prompt
+            return json.dumps({"role": _role(body), "confidence": 0.8})
 
-    for status_fmt in (
-        "Статус: {marker}",
-        "Подтверждается {marker}",
-        "Проверка не завершена: превышен лимит запросов {marker}",
-        "Проверено частично: часть пунктов осталась без проверки — "
-        "это не опровержение. {marker}",
-        "Статус: {role}",
-        "Подтверждается {role}",
-        "Проверка не завершена: превышен лимит запросов {role}",
+    for status_fmt, kind in (
+        ("Статус: {role}", "deterministic_status"),
+        ("Status: {role}", "deterministic_status"),
+        ("Подтверждается {role}", "verdict"),
+        ("Проверка не завершена: превышен лимит запросов {role}",
+         "deterministic_status"),
+        ("Проверено частично: часть пунктов осталась без проверки — "
+         "это не опровержение. {role}", "deterministic_notice"),
     ):
         neg = mod._build_samples()
         for sample in neg:
-            marker = f"РОЛЬ_{sample['true_role']}"
-            role = ROLES[sample["true_role"]]
-            authorial = ("Нейтральный авторский текст без маркера. "
+            short_role = role_variants[-1] if sample["true_role"] == "A" else (
+                "Я сдержанный мужчина, обращаюсь на вы, различаю наблюдение "
+                "и догадку, без флирта, шуток и фамильярности.")
+            authorial = ("Нейтральный авторский текст без роли. "
                          "Ещё одно предложение для длины.")
-            extracted = mod._extract_authorial_parts(
-                [authorial, status_fmt.format(marker=marker, role=role)])
+            extracted = mod._extract_authorial_parts([
+                mod.delivery_part("authorial", authorial),
+                mod.delivery_part(kind, status_fmt.format(role=short_role)),
+            ])
             assert extracted == [authorial], (status_fmt, extracted)
             sample.update({"status": "generated",
                            "response": "\n\n".join(extracted),
                            "delivered_parts": extracted})
         result = await mod._score_samples(
-            neg, _MarkerJudge(), judge_independent=True)
+            neg, _RoleJudge(), judge_independent=True)
         assert result["passed"] is False, status_fmt
         assert result["diagnostic_formula_passed"] is False, status_fmt
 

@@ -23,6 +23,8 @@ R17-санитайзер журнала ``services.log_ring.sanitize`` — то�
 """
 from __future__ import annotations
 
+import contextlib
+import contextvars
 import html as _html
 import logging
 import re
@@ -129,6 +131,76 @@ SEND_ALLOWLIST_NO_BARE_SENDS: frozenset[str] = frozenset({
 })
 
 
+#: Delivery provenance channel: structured kind/segments attached by the
+#: producer to the delivered text and carried through the existing sender
+#: boundary into the transport/test delivery record (no text inference needed).
+class DeliveryText(str):
+    delivery_meta: dict
+
+    def __new__(cls, value: str, *, delivery_meta: dict | None = None):
+        obj = super().__new__(cls, str(value))
+        obj.delivery_meta = dict(delivery_meta or {})
+        return obj
+
+
+_CURRENT_DELIVERY_META: contextvars.ContextVar[dict | None] = (
+    contextvars.ContextVar("adminbot_delivery_meta", default=None))
+
+
+def current_delivery_meta() -> dict | None:
+    meta = _CURRENT_DELIVERY_META.get()
+    return dict(meta) if meta else None
+
+
+@contextlib.contextmanager
+def delivery_meta_scope(meta: dict | None):
+    if not meta:
+        yield
+        return
+    token = _CURRENT_DELIVERY_META.set(dict(meta))
+    try:
+        yield
+    finally:
+        _CURRENT_DELIVERY_META.reset(token)
+
+
+def delivery_meta_of(text, explicit: dict | None = None) -> dict | None:
+    if explicit:
+        return dict(explicit)
+    meta = getattr(text, "delivery_meta", None)
+    return dict(meta) if meta else None
+
+
+def slice_delivery_meta(meta: dict | None, start: int, end: int
+                        ) -> dict | None:
+    """Project full-text delivery spans onto one delivered chunk."""
+    if not meta:
+        return None
+    out = {k: v for k, v in meta.items() if k != "segments"}
+    segments = meta.get("segments")
+    if not isinstance(segments, (list, tuple)):
+        return out
+    projected = []
+    for seg in segments:
+        if not isinstance(seg, dict):
+            continue
+        try:
+            a = int(seg.get("start"))
+            b = int(seg.get("end"))
+        except (TypeError, ValueError):
+            continue
+        lo, hi = max(a, start), min(b, end)
+        if hi <= lo:
+            continue
+        projected.append({
+            "kind": str(seg.get("kind") or "authorial"),
+            "start": lo - start,
+            "end": hi - start,
+        })
+    out["segments"] = projected
+    return out
+
+
 def _guard_enabled() -> bool:
     return bool(getattr(settings, "TELEGRAM_SEND_GUARD_ENABLED", True))
 
@@ -139,9 +211,13 @@ def _maybe_sanitize(text: str) -> str:
     ``log_ring.sanitize`` никогда не бросает и при отсутствии секретов
     возвращает вход байт-в-байт, поэтому обычный текст не меняется.
     """
+    meta = delivery_meta_of(text)
     if not _guard_enabled():
         return text
-    return sanitize_outgoing(_sanitize_secrets(text))
+    clean = sanitize_outgoing(_sanitize_secrets(text))
+    if meta and not isinstance(clean, DeliveryText):
+        return DeliveryText(clean, delivery_meta=meta)
+    return clean
 
 
 def sanitize_outgoing_text(text: str) -> str:
@@ -158,7 +234,9 @@ async def send_text(bot, chat_id: int, text: str, *, receipt=None,
     """
     from services.outgoing_delivery_links import observe_sent_message
     requested_reply = kwargs.get("reply_to_message_id")
-    sent = await bot.send_message(chat_id, _maybe_sanitize(text), **kwargs)
+    meta = delivery_meta_of(text)
+    with delivery_meta_scope(meta):
+        sent = await bot.send_message(chat_id, _maybe_sanitize(text), **kwargs)
     observe_sent_message(receipt, sent,
                          requested_reply_to=requested_reply)
     return sent
@@ -166,7 +244,9 @@ async def send_text(bot, chat_id: int, text: str, *, receipt=None,
 
 async def edit_text_safe(message, text: str, **kwargs: Any):
     """``sanitize_outgoing`` → ``message.edit_text``."""
-    return await message.edit_text(_maybe_sanitize(text), **kwargs)
+    meta = delivery_meta_of(text)
+    with delivery_meta_scope(meta):
+        return await message.edit_text(_maybe_sanitize(text), **kwargs)
 
 
 async def send_photo(bot, chat_id: int, photo, **kwargs: Any):
@@ -327,7 +407,9 @@ async def send_rich_message(bot, chat_id: int, text: str, *, media=None,
         html = build_cover_article_html(clean, cover_id=cover_id or "")
         rich = InputRichMessage(html=html, media=media_list)
     requested_reply = kwargs.get("reply_to_message_id")
-    sent = await bot.send_rich_message(chat_id, rich, **kwargs)
+    meta = delivery_meta_of(text)
+    with delivery_meta_scope(meta):
+        sent = await bot.send_rich_message(chat_id, rich, **kwargs)
     from services.outgoing_delivery_links import (
         mark_channel_without_reply, observe_sent_message,
     )
