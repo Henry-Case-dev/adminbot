@@ -1292,6 +1292,141 @@ async def speech_style_hint(chat_id: int | None, *,
     return str(ref.hint or "").strip()
 
 
+class ProtectedText(str):
+    """Structured template text carrying exact deterministic spans.
+
+    ``protected`` names fragments that must survive role voicing verbatim
+    (titles, states, status clauses).  It is data attached to the template,
+    not a post-generation string repair: the composer renders each protected
+    span as a structured token, the model must keep every token exactly once
+    in order, and the code renders the token to the original span.
+    """
+
+    protected: tuple[str, ...]
+
+    def __new__(cls, value: str, *, protected: Iterable[str] = ()):
+        obj = super().__new__(cls, str(value))
+        obj.protected = tuple(str(item) for item in protected if str(item))
+        return obj
+
+
+_FACT_URL_RE = re.compile(r"https?://[^\s)\]>]+")
+_FACT_CMD_RE = re.compile(r"(?<![\w/])/[A-Za-z][A-Za-z0-9_]*")
+_FACT_NUM_RE = re.compile(
+    r"(?<![\w])[+-]?\d+(?:[.,]\d+)?"
+    r"(?:\s*(?:%|мб|гб|кб|тб|б|сек(?:унд[аы]?)?|с|мин(?:ут[аы]?)?|ч(?:ас(?:а|ов)?)?|"
+    r"дн(?:я|ей)?|xtr|₽|руб(?:[.я]|лей)?|лет|год(?:а|ов)?|месяц(?:а|ев)?))?"
+    r"(?![\w])", re.IGNORECASE)
+_FACT_QUOTE_RE = re.compile(r"«[^«»]+»")
+
+
+def _fact_spans(text: str, *, explicit: Iterable[str] = ()
+                ) -> tuple[list[tuple[int, int]], list[str]]:
+    """Locate deterministic spans structurally (explicit first, then formal
+    lexical forms: URLs, commands, numbers/units, quoted titles)."""
+    base = str(text or "")
+    occupied: list[tuple[int, int]] = []
+    spans: list[tuple[int, int]] = []
+
+    def _add(start: int, end: int) -> None:
+        if end <= start:
+            return
+        if any(start < e and s < end for s, e in occupied):
+            return
+        occupied.append((start, end))
+        spans.append((start, end))
+
+    for value in explicit:
+        needle = str(value or "")
+        if not needle:
+            continue
+        start = 0
+        while True:
+            idx = base.find(needle, start)
+            if idx < 0:
+                break
+            _add(idx, idx + len(needle))
+            start = idx + len(needle)
+    for pattern in (_FACT_URL_RE, _FACT_CMD_RE, _FACT_QUOTE_RE,
+                    _FACT_NUM_RE):
+        for m in pattern.finditer(base):
+            _add(m.start(), m.end())
+    spans.sort()
+    values = [base[a:b] for a, b in spans]
+    return spans, values
+
+
+def _tokenized_spans(text: str, spans: Sequence[tuple[int, int]]) -> str:
+    """Replace structured spans in ``text`` with ``{{F1}}`` tokens."""
+    base = str(text or "")
+    parts: list[str] = []
+    pos = 0
+    for idx, (start, end) in enumerate(spans, 1):
+        parts.append(base[pos:start])
+        parts.append("{{F%d}}" % idx)
+        pos = end
+    parts.append(base[pos:])
+    return "".join(parts)
+
+
+def _tokenized_template(text: str, values: Sequence[str]) -> str:
+    out = str(text or "")
+    for idx, value in enumerate(values, 1):
+        out = out.replace(value, "{{F%d}}" % idx)
+    return out
+
+
+def _fact_signature(text: str) -> list[str]:
+    base = str(text or "")
+    spans: list[tuple[int, int, str]] = []
+    for pattern in (_FACT_URL_RE, _FACT_CMD_RE, _FACT_QUOTE_RE,
+                    _FACT_NUM_RE):
+        for m in pattern.finditer(base):
+            spans.append((m.start(), m.end(),
+                          m.group(0).strip().lower()))
+    spans.sort()
+    result: list[str] = []
+    occupied_end = -1
+    for start, end, value in spans:
+        if start < occupied_end:
+            continue
+        occupied_end = end
+        if value:
+            result.append(value)
+    return result
+
+
+def _validate_protected_output(generated: Any, base: str,
+                               tokens: Sequence[str]) -> str | None:
+    """Validate token preservation/fact fidelity; ``None`` → exact legacy."""
+    if generated is None:
+        return None
+    out = str(generated).strip()
+    if not out:
+        return None
+    pos = 0
+    for idx, _value in enumerate(tokens, 1):
+        token = "{{F%d}}" % idx
+        first = out.find(token)
+        if first < 0 or out.find(token, first + len(token)) >= 0:
+            return None
+        if first < pos:
+            return None
+        pos = first + len(token)
+    rendered = out
+    for idx, value in enumerate(tokens, 1):
+        rendered = rendered.replace("{{F%d}}" % idx, value)
+    if "{{F" in rendered:
+        return None
+    from collections import Counter
+    allowed = Counter(_fact_signature(base))
+    found = Counter(_fact_signature(rendered))
+    for token_value, count in found.items():
+        if count > allowed.get(token_value, 0):
+            return None
+    return rendered.strip() or None
+
+
 async def authorial_short_reply(*, chat_id: int | None, llm: Any = None,
                                  instruction: str, situation: str,
                                  run_id: str | None = None) -> str | None:
@@ -1339,22 +1474,58 @@ async def authorial_short_reply(*, chat_id: int | None, llm: Any = None,
 async def authorial_template(*, chat_id: int | None, llm: Any = None,
                             template: str, instruction: str,
                             situation: str = "",
-                            run_id: str | None = None) -> str:
-    """Speak a short conversational template in the active role when possible.
+                            run_id: str | None = None,
+                            protected: Iterable[str] = (),
+                            deterministic: bool = False) -> str:
+    """Speak a short template in the active role with exact protected facts.
 
-    Returns the generated role-voiced text only while a temporary personality
-    is active and the model call succeeds; otherwise returns the exact
-    legacy template (ordinary personality / unavailable model).  Never raises.
+    Deterministic spans (explicit ``protected`` values, inherited from
+    :class:`ProtectedText`, plus formal lexical forms: URLs, commands,
+    numbers/units, quoted titles) are replaced by structured tokens before
+    the model call.  The model must preserve every token exactly once in
+    order and must not introduce new numeric/URL/command/quoted facts; the
+    code renders the tokens back to their exact original values.  Invalid or
+    unavailable model output, or ``deterministic=True``, keeps the exact
+    legacy template.  Never raises.
     """
     base = str(template or "")
+    if deterministic or not base:
+        return base
+    explicit = list(protected or ())
+    if isinstance(template, ProtectedText):
+        explicit = list(template.protected) + explicit
+    spans, tokens = _fact_spans(base, explicit=explicit)
+    tokenized = _tokenized_spans(base, spans) if tokens else base
+    prompt_instruction = str(instruction or "")
+    if tokens:
+        prompt_instruction = (
+            prompt_instruction + " В тексте есть обязательные токены "
+            + ", ".join("{{F%d}}" % (i + 1) for i in range(len(tokens)))
+            + ". Сохрани каждый токен ровно один раз в исходном порядке, "
+            "не меняй его, не добавляй новые числа, ссылки, команды, "
+            "названия или статусы."
+        )
+    raw_situation = str(situation or "").strip() or base.strip()
+    safe_situation = (_tokenized_template(raw_situation, tokens)
+                      if tokens else raw_situation)
     try:
         generated = await authorial_short_reply(
-            chat_id=chat_id, llm=llm, instruction=instruction,
-            situation=(str(situation or "").strip() or base.strip()),
-            run_id=run_id)
+            chat_id=chat_id, llm=llm, instruction=prompt_instruction,
+            situation=safe_situation, run_id=run_id)
     except Exception:          # pragma: no cover — template fallback stays
         generated = None
-    return str(generated or base)
+    if generated is None:
+        return base
+    try:
+        rendered = _validate_protected_output(generated, base, tokens)
+    except Exception:          # pragma: no cover — deterministic fallback
+        rendered = None
+    if rendered is None:
+        logger.warning(
+            "[composer] authorial template rejected unprotected output — "
+            "exact legacy kept | chat=%s", chat_id)
+        return base
+    return rendered
 
 
 async def compose_speech_system(*args, **kwargs):

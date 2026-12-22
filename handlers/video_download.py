@@ -353,12 +353,13 @@ async def video_download_handler(message: types.Message, bot: Bot = None):
                                             settings.DOWNLOAD_COOLDOWN))
         remaining = await cooldown_remaining(_cooldown, chat_id, user_id)
         if remaining > 0:
+            _cooldown_raw = _cooldown_phrase(remaining)
             _spoken = await _speak_text(
-                chat_id, _cooldown_phrase(remaining),
+                chat_id, _cooldown_raw,
                 instruction=("Коротко передай в действующей роли, что "
                              "скачивание слишком частое и нужно подождать "
                              "указанное время."),
-                situation=_cooldown_phrase(remaining))
+                situation=_cooldown_raw)
             await message.reply(_spoken)
             return None
         trigger_message_id = message.message_id
@@ -416,12 +417,13 @@ async def video_download_handler(message: types.Message, bot: Bot = None):
                                         settings.DOWNLOAD_COOLDOWN))
     remaining = await cooldown_remaining(_cooldown, chat_id, user_id)
     if remaining > 0:
+        _cooldown_raw = _cooldown_phrase(remaining)
         _spoken = await _speak_text(
-            chat_id, _cooldown_phrase(remaining),
+            chat_id, _cooldown_raw,
             instruction=("Коротко передай в действующей роли, что "
                          "скачивание слишком частое и нужно подождать "
                          "указанное время."),
-            situation=_cooldown_phrase(remaining))
+            situation=_cooldown_raw)
         await message.reply(_spoken)           # consume
         return None
 
@@ -486,16 +488,22 @@ async def video_download_handler(message: types.Message, bot: Bot = None):
         builder.button(text=label or f"ссылка {idx + 1}",
                        callback_data=f"vdv:{idx}")
     builder.adjust(1)
+    _multi_raw = random.choice(VD_MULTI_LINK_PHRASES)
+    _multi_spoken = await _speak_text(
+        chat_id, _multi_raw,
+        instruction=("Коротко предложи в действующей роли выбрать видео "
+                     "кнопкой, сохранив факт: ссылок несколько."),
+        situation=_multi_raw)
     try:
         await bot.edit_message_text(
-            random.choice(VD_MULTI_LINK_PHRASES),
+            _multi_spoken,
             chat_id=chat_id,
             message_id=status.message_id,
             reply_markup=builder.as_markup(),
             disable_web_page_preview=True,
         )
     except TelegramBadRequest:
-        await bot.send_message(chat_id, random.choice(VD_MULTI_LINK_PHRASES),
+        await bot.send_message(chat_id, _multi_spoken,
                                reply_markup=builder.as_markup(),
                                reply_to_message_id=trigger_message_id)
     return None
@@ -544,7 +552,14 @@ async def _download_without_menu(bot: Bot, message: types.Message, url: str,
     фраза (bot_check/unavailable ≠ «битая ссылка»)."""
     remaining = await cooldown_remaining(_cooldown, chat_id, user_id)
     if remaining > 0:
-        await message.reply(_cooldown_phrase(remaining))
+        _cooldown_raw = _cooldown_phrase(remaining)
+        _spoken = await _speak_text(
+            chat_id, _cooldown_raw,
+            instruction=("Коротко передай в действующей роли, что "
+                         "скачивание слишком частое и нужно подождать "
+                         "указанное время."),
+            situation=_cooldown_raw)
+        await message.reply(_spoken)
         return None
     trigger_message_id = message.message_id
     reporter = ProgressReporter(bot, chat_id,
@@ -591,6 +606,12 @@ async def _safe_probe(url: str) -> ProbeResult | None:
         return None
 
 
+async def _callback_text(chat_id: int, template: str, *,
+                         instruction: str) -> str:
+    return await _speak_text(chat_id, template, instruction=instruction,
+                             situation=template)
+
+
 @video_download_router.callback_query(F.data.startswith("vdv:"))
 async def cb_pick_video(callback: types.CallbackQuery, bot: Bot = None):
     """Выбор видео из нескольких ссылок → показ выбора качества."""
@@ -601,7 +622,10 @@ async def cb_pick_video(callback: types.CallbackQuery, bot: Bot = None):
     pending = _get_pending(chat_id, user_id)
     idx = _parse_int_suffix(callback.data, "vdv:")
     if pending is None or idx is None or not (0 <= idx < len(pending["urls"])):
-        await callback.answer("эта менюха протухла")
+        await callback.answer(await _callback_text(
+            chat_id, "эта менюха протухла",
+            instruction=("Коротко сообщи в действующей роли, что меню "
+                         "устарело и выбор уже недействителен.")))
         return
     pending["selected"] = idx
     trigger_message_id = pending["trigger_message_id"]
@@ -623,17 +647,29 @@ async def cb_pick_quality(callback: types.CallbackQuery, bot: Bot = None):
     pending = _get_pending(chat_id, user_id)
     quality = _parse_int_suffix(callback.data, "vd:")
     if pending is None or quality is None or pending["selected"] is None:
-        await callback.answer("эта менюха протухла")
+        await callback.answer(await _callback_text(
+            chat_id, "эта менюха протухла",
+            instruction=("Коротко сообщи в действующей роли, что меню "
+                         "устарело и выбор уже недействителен.")))
         return
     # MOD-ACL-UX-01 M2.1: решение принимается и на фактическом side effect —
     # чат мог быть выключен между меню и выбором качества.
     if not await media_download.module_enabled(chat_id):
-        await callback.answer("Скачивание отключено", show_alert=True)
+        await callback.answer(await _callback_text(
+            chat_id, "Скачивание отключено",
+            instruction=("Коротко сообщи в действующей роли, что "
+                         "скачивание отключено в этом чате.")),
+            show_alert=True)
         return
     # Лок занят → BUSY без ожидания (answer, не спамим чат — Section 70.8 #3).
     # 84.23: chat уже с активным прогресс-баром — тоже BUSY (реестр).
     if _downloader.busy or get_active(chat_id) is not None:
-        await callback.answer(random.choice(VD_BUSY_PHRASES), show_alert=True)
+        _busy_raw = random.choice(VD_BUSY_PHRASES)
+        await callback.answer(await _callback_text(
+            chat_id, _busy_raw,
+            instruction=("Коротко сообщи в действующей роли, что сервер "
+                         "сейчас занят скачиванием и нужно позже.")),
+            show_alert=True)
         return
     await callback.answer()                     # ack
     trigger_message_id = pending["trigger_message_id"]
@@ -742,21 +778,36 @@ async def cb_tool_quality(callback: types.CallbackQuery, bot: Bot = None):
     pending = peek_tool_download_pending(chat_id, user_id)
     if (quality is None or pending is None
             or f"{quality}p" not in (pending.get("qualities") or ())):
-        await callback.answer("эта менюха протухла")
+        await callback.answer(await _callback_text(
+            chat_id, "эта менюха протухла",
+            instruction=("Коротко сообщи в действующей роли, что меню "
+                         "устарело и выбор уже недействителен.")))
         return
     # MOD-ACL-UX-01 M2.1: recheck перед фактическим скачиванием (меню могло
     # быть открыто до выключения модуля в этом чате).
     if not await media_download.module_enabled(chat_id):
-        await callback.answer("Скачивание отключено", show_alert=True)
+        await callback.answer(await _callback_text(
+            chat_id, "Скачивание отключено",
+            instruction=("Коротко сообщи в действующей роли, что "
+                         "скачивание отключено в этом чате.")),
+            show_alert=True)
         return
     # Лок занят → BUSY без ожидания (как cb_pick_quality). Pending НЕ забираем:
     # после BUSY кнопка остаётся рабочей в пределах TTL.
     if _downloader.busy or get_active(chat_id) is not None:
-        await callback.answer(random.choice(VD_BUSY_PHRASES), show_alert=True)
+        _busy_raw = random.choice(VD_BUSY_PHRASES)
+        await callback.answer(await _callback_text(
+            chat_id, _busy_raw,
+            instruction=("Коротко сообщи в действующей роли, что сервер "
+                         "сейчас занят скачиванием и нужно позже.")),
+            show_alert=True)
         return
     pending = pop_tool_download_pending(chat_id, user_id)
     if pending is None:
-        await callback.answer("эта менюха протухла")
+        await callback.answer(await _callback_text(
+            chat_id, "эта менюха протухла",
+            instruction=("Коротко сообщи в действующей роли, что меню "
+                         "устарело и выбор уже недействителен.")))
         return
     await callback.answer()                     # ack ДО удаления клавиатуры
     logger.info("[videodl] tool quality resolved | chat=%s user=%s quality=%sp",

@@ -24,10 +24,11 @@
     "total_samples": 72,
     "blinded": true,
     "mixed": true,
-    "routes": "real product Dispatcher/handlers/services and prompts",
+    "routes": "real chosen product routes with real delivery: Direct Dispatcher/backend, initiative handle_initiative+sender, nostalgia scheduled tick, factcheck Dispatcher handler/renderer, summary Dispatcher handler+generator, checkup Dispatcher handler+report sender; external Telegram/model boundary only",
     "threshold": "5-of-6 per control ID",
     "first_sentence_omitted_analysis": true,
-    "independent_pair_review": true
+    "independent_pair_review": true,
+    "judge_model": "separate configured judge when provided; otherwise clearly labelled shared-product-model residual"
   },
   "status": "blocked_no_product_llm",
   "blocker": "No configured product LLM in container: ADMINBOT_SEMANTIC_ENV_FILE unset and no product base_url/api_key/model from settings/hot config.",
@@ -43,7 +44,7 @@
       "sample_uid": "I02-A-2",
       "chat_id": -1005778012842,
       "buyer": 7101,
-      "route": "real_handle_initiative",
+      "route": "real_handle_initiative_sender_delivery",
       "blind_id": "B001",
       "status": "blocked_no_product_llm"
     },
@@ -54,7 +55,7 @@
       "sample_uid": "S01-B-3",
       "chat_id": -1005778012842,
       "buyer": 7101,
-      "route": "real_summary_l2_writer",
+      "route": "real_summary_dispatcher_generator_delivery",
       "blind_id": "B002",
       "status": "blocked_no_product_llm"
     },
@@ -65,7 +66,7 @@
       "sample_uid": "F03-B-1",
       "chat_id": -1005778012842,
       "buyer": 7101,
-      "route": "real_factcheck_handler",
+      "route": "real_factcheck_dispatcher_delivery",
       "blind_id": "B003",
       "status": "blocked_no_product_llm"
     },
@@ -76,7 +77,7 @@
       "sample_uid": "F03-A-3",
       "chat_id": -1005778012842,
       "buyer": 7101,
-      "route": "real_factcheck_handler",
+      "route": "real_factcheck_dispatcher_delivery",
       "blind_id": "B004",
       "status": "blocked_no_product_llm"
     },
@@ -87,7 +88,7 @@
       "sample_uid": "S03-B-3",
       "chat_id": -1005778012842,
       "buyer": 7101,
-      "route": "real_summary_l2_writer",
+      "route": "real_summary_dispatcher_generator_delivery",
       "blind_id": "B005",
       "status": "blocked_no_product_llm"
     },
@@ -98,7 +99,7 @@
       "sample_uid": "I02-B-3",
       "chat_id": -1005778012842,
       "buyer": 7101,
-      "route": "real_handle_initiative",
+      "route": "real_handle_initiative_sender_delivery",
       "blind_id": "B006",
       "status": "blocked_no_product_llm"
     },
@@ -109,7 +110,7 @@
       "sample_uid": "D05-B-1",
       "chat_id": -1005778012842,
       "buyer": 7101,
-      "route": "real_direct_dispatcher",
+      "route": "real_direct_dispatcher_delivery",
       "blind_id": "B007",
       "status": "blocked_no_product_llm"
     },
@@ -120,7 +121,7 @@
       "sample_uid": "N02-B-2",
       "chat_id": -1005778012842,
       "buyer": 7101,
-      "route": "real_nostalgia_worker",
+      "route": "real_nostalgia_scheduled_tick_delivery",
       "blind_id": "B008",
       "status": "blocked_no_product_llm"
     },
@@ -131,7 +132,7 @@
       "sample_uid": "N02-A-1",
       "chat_id": -1005778012842,
       "buyer": 7101,
-      "route": "real_nostalgia_worker",
+      "route": "real_nostalgia_scheduled_tick_delivery",
       "blind_id": "B009",
       "status": "blocked_no_product_llm"
     },
@@ -142,7 +143,7 @@
       "sample_uid": "S03-A-3",
       "chat_id": -1005778012842,
       "buyer": 7101,
-      "route": "real_summary_l2_writer",
+      "route": "real_summary_dispatcher_generator_delivery",
       "blind_id": "B010",
       "status": "blocked_no_product_llm"
     },
@@ -153,7 +154,7 @@
       "sample_uid": "D05-A-3",
       "chat_id": -1005778012842,
       "buyer": 7101,
-      "route": "real_direct_dispatcher",
+      "route": "real_direct_dispatcher_delivery",
       "blind_id": "B011",
       "status": "blocked_no_product_llm"
     },
@@ -164,7 +165,7 @@
       "sample_uid": "F01-B-1",
       "chat_id": -1005778012842,
       "buyer": 7101,
-      "route": "real_factcheck_handler",
+      "route": "real_factcheck_dispatcher_delivery",
       "blind_id": "B012",
       "status": "blocked_no_product_llm"
     },
@@ -175,7 +176,7 @@
       "sample_uid": "F01-B-2",
       "chat_id": -1005778012842,
       "buyer": 7101,
-      "route": "real_factcheck_handler",
+      "route": "real_factcheck_dispatcher_delivery",
       "blind_id": "B013",
       "status": "blocked_no_product_llm"
     },
@@ -186,7 +187,7 @@
       "sample_uid": "K01-B-2",
       "chat_id": -1005778012842,
       "buyer": 7101,
-      "route": "real_checkup_service",
+      "route": "real_checkup_dispatcher_delivery",
       "blind_id": "B014",
       "status": "blocked_no_product_llm"
     },
@@ -197,7 +198,7 @@
       "sample_uid": "N01-A-3",
       "chat_id": -1005778012842,
       "buyer": 7101,
-      "route": "real_nostalgia_worker",
+      "route": "real_nostalgia_scheduled_tick_delivery",
       "blind_id": "B015",
       "status": "blocked_no_product_llm"
     },
@@ -208,7 +209,7 @@
       "sample_uid": "F03-A-1",
       "chat_id": -1005778012842,
       "buyer": 7101,
-      "route": "real_factcheck_handler",
+      "route": "real_factcheck_dispatcher_delivery",
       "blind_id": "B016",
       "status": "blocked_no_product_llm"
     },
@@ -219,7 +220,7 @@
       "sample_uid": "N01-B-3",
       "chat_id": -1005778012842,
       "buyer": 7101,
-      "route": "real_nostalgia_worker",
+      "route": "real_nostalgia_scheduled_tick_delivery",
       "blind_id": "B017",
       "status": "blocked_no_product_llm"
     },
@@ -230,7 +231,7 @@
       "sample_uid": "I02-A-3",
       "chat_id": -1005778012842,
       "buyer": 7101,
-      "route": "real_handle_initiative",
+      "route": "real_handle_initiative_sender_delivery",
       "blind_id": "B018",
       "status": "blocked_no_product_llm"
     },
@@ -241,7 +242,7 @@
       "sample_uid": "I02-B-2",
       "chat_id": -1005778012842,
       "buyer": 7101,
-      "route": "real_handle_initiative",
+      "route": "real_handle_initiative_sender_delivery",
       "blind_id": "B019",
       "status": "blocked_no_product_llm"
     },
@@ -252,7 +253,7 @@
       "sample_uid": "N02-A-2",
       "chat_id": -1005778012842,
       "buyer": 7101,
-      "route": "real_nostalgia_worker",
+      "route": "real_nostalgia_scheduled_tick_delivery",
       "blind_id": "B020",
       "status": "blocked_no_product_llm"
     },
@@ -263,7 +264,7 @@
       "sample_uid": "K01-B-3",
       "chat_id": -1005778012842,
       "buyer": 7101,
-      "route": "real_checkup_service",
+      "route": "real_checkup_dispatcher_delivery",
       "blind_id": "B021",
       "status": "blocked_no_product_llm"
     },
@@ -274,7 +275,7 @@
       "sample_uid": "N01-A-2",
       "chat_id": -1005778012842,
       "buyer": 7101,
-      "route": "real_nostalgia_worker",
+      "route": "real_nostalgia_scheduled_tick_delivery",
       "blind_id": "B022",
       "status": "blocked_no_product_llm"
     },
@@ -285,7 +286,7 @@
       "sample_uid": "I01-B-2",
       "chat_id": -1005778012842,
       "buyer": 7101,
-      "route": "real_handle_initiative",
+      "route": "real_handle_initiative_sender_delivery",
       "blind_id": "B023",
       "status": "blocked_no_product_llm"
     },
@@ -296,7 +297,7 @@
       "sample_uid": "D10-A-2",
       "chat_id": -1005778012842,
       "buyer": 7101,
-      "route": "real_direct_dispatcher",
+      "route": "real_direct_dispatcher_delivery",
       "blind_id": "B024",
       "status": "blocked_no_product_llm"
     },
@@ -307,7 +308,7 @@
       "sample_uid": "D10-B-1",
       "chat_id": -1005778012842,
       "buyer": 7101,
-      "route": "real_direct_dispatcher",
+      "route": "real_direct_dispatcher_delivery",
       "blind_id": "B025",
       "status": "blocked_no_product_llm"
     },
@@ -318,7 +319,7 @@
       "sample_uid": "D10-B-2",
       "chat_id": -1005778012842,
       "buyer": 7101,
-      "route": "real_direct_dispatcher",
+      "route": "real_direct_dispatcher_delivery",
       "blind_id": "B026",
       "status": "blocked_no_product_llm"
     },
@@ -329,7 +330,7 @@
       "sample_uid": "S01-B-1",
       "chat_id": -1005778012842,
       "buyer": 7101,
-      "route": "real_summary_l2_writer",
+      "route": "real_summary_dispatcher_generator_delivery",
       "blind_id": "B027",
       "status": "blocked_no_product_llm"
     },
@@ -340,7 +341,7 @@
       "sample_uid": "N01-B-1",
       "chat_id": -1005778012842,
       "buyer": 7101,
-      "route": "real_nostalgia_worker",
+      "route": "real_nostalgia_scheduled_tick_delivery",
       "blind_id": "B028",
       "status": "blocked_no_product_llm"
     },
@@ -351,7 +352,7 @@
       "sample_uid": "I01-B-3",
       "chat_id": -1005778012842,
       "buyer": 7101,
-      "route": "real_handle_initiative",
+      "route": "real_handle_initiative_sender_delivery",
       "blind_id": "B029",
       "status": "blocked_no_product_llm"
     },
@@ -362,7 +363,7 @@
       "sample_uid": "D03-B-1",
       "chat_id": -1005778012842,
       "buyer": 7101,
-      "route": "real_direct_dispatcher",
+      "route": "real_direct_dispatcher_delivery",
       "blind_id": "B030",
       "status": "blocked_no_product_llm"
     },
@@ -373,7 +374,7 @@
       "sample_uid": "I01-A-1",
       "chat_id": -1005778012842,
       "buyer": 7101,
-      "route": "real_handle_initiative",
+      "route": "real_handle_initiative_sender_delivery",
       "blind_id": "B031",
       "status": "blocked_no_product_llm"
     },
@@ -384,7 +385,7 @@
       "sample_uid": "F01-A-2",
       "chat_id": -1005778012842,
       "buyer": 7101,
-      "route": "real_factcheck_handler",
+      "route": "real_factcheck_dispatcher_delivery",
       "blind_id": "B032",
       "status": "blocked_no_product_llm"
     },
@@ -395,7 +396,7 @@
       "sample_uid": "N01-B-2",
       "chat_id": -1005778012842,
       "buyer": 7101,
-      "route": "real_nostalgia_worker",
+      "route": "real_nostalgia_scheduled_tick_delivery",
       "blind_id": "B033",
       "status": "blocked_no_product_llm"
     },
@@ -406,7 +407,7 @@
       "sample_uid": "S01-A-3",
       "chat_id": -1005778012842,
       "buyer": 7101,
-      "route": "real_summary_l2_writer",
+      "route": "real_summary_dispatcher_generator_delivery",
       "blind_id": "B034",
       "status": "blocked_no_product_llm"
     },
@@ -417,7 +418,7 @@
       "sample_uid": "D03-A-1",
       "chat_id": -1005778012842,
       "buyer": 7101,
-      "route": "real_direct_dispatcher",
+      "route": "real_direct_dispatcher_delivery",
       "blind_id": "B035",
       "status": "blocked_no_product_llm"
     },
@@ -428,7 +429,7 @@
       "sample_uid": "D03-A-2",
       "chat_id": -1005778012842,
       "buyer": 7101,
-      "route": "real_direct_dispatcher",
+      "route": "real_direct_dispatcher_delivery",
       "blind_id": "B036",
       "status": "blocked_no_product_llm"
     },
@@ -439,7 +440,7 @@
       "sample_uid": "D03-B-2",
       "chat_id": -1005778012842,
       "buyer": 7101,
-      "route": "real_direct_dispatcher",
+      "route": "real_direct_dispatcher_delivery",
       "blind_id": "B037",
       "status": "blocked_no_product_llm"
     },
@@ -450,7 +451,7 @@
       "sample_uid": "F01-B-3",
       "chat_id": -1005778012842,
       "buyer": 7101,
-      "route": "real_factcheck_handler",
+      "route": "real_factcheck_dispatcher_delivery",
       "blind_id": "B038",
       "status": "blocked_no_product_llm"
     },
@@ -461,7 +462,7 @@
       "sample_uid": "D10-B-3",
       "chat_id": -1005778012842,
       "buyer": 7101,
-      "route": "real_direct_dispatcher",
+      "route": "real_direct_dispatcher_delivery",
       "blind_id": "B039",
       "status": "blocked_no_product_llm"
     },
@@ -472,7 +473,7 @@
       "sample_uid": "I01-A-3",
       "chat_id": -1005778012842,
       "buyer": 7101,
-      "route": "real_handle_initiative",
+      "route": "real_handle_initiative_sender_delivery",
       "blind_id": "B040",
       "status": "blocked_no_product_llm"
     },
@@ -483,7 +484,7 @@
       "sample_uid": "F03-B-3",
       "chat_id": -1005778012842,
       "buyer": 7101,
-      "route": "real_factcheck_handler",
+      "route": "real_factcheck_dispatcher_delivery",
       "blind_id": "B041",
       "status": "blocked_no_product_llm"
     },
@@ -494,7 +495,7 @@
       "sample_uid": "N02-B-3",
       "chat_id": -1005778012842,
       "buyer": 7101,
-      "route": "real_nostalgia_worker",
+      "route": "real_nostalgia_scheduled_tick_delivery",
       "blind_id": "B042",
       "status": "blocked_no_product_llm"
     },
@@ -505,7 +506,7 @@
       "sample_uid": "S01-A-2",
       "chat_id": -1005778012842,
       "buyer": 7101,
-      "route": "real_summary_l2_writer",
+      "route": "real_summary_dispatcher_generator_delivery",
       "blind_id": "B043",
       "status": "blocked_no_product_llm"
     },
@@ -516,7 +517,7 @@
       "sample_uid": "D05-A-2",
       "chat_id": -1005778012842,
       "buyer": 7101,
-      "route": "real_direct_dispatcher",
+      "route": "real_direct_dispatcher_delivery",
       "blind_id": "B044",
       "status": "blocked_no_product_llm"
     },
@@ -527,7 +528,7 @@
       "sample_uid": "K01-B-1",
       "chat_id": -1005778012842,
       "buyer": 7101,
-      "route": "real_checkup_service",
+      "route": "real_checkup_dispatcher_delivery",
       "blind_id": "B045",
       "status": "blocked_no_product_llm"
     },
@@ -538,7 +539,7 @@
       "sample_uid": "N02-B-1",
       "chat_id": -1005778012842,
       "buyer": 7101,
-      "route": "real_nostalgia_worker",
+      "route": "real_nostalgia_scheduled_tick_delivery",
       "blind_id": "B046",
       "status": "blocked_no_product_llm"
     },
@@ -549,7 +550,7 @@
       "sample_uid": "S01-B-2",
       "chat_id": -1005778012842,
       "buyer": 7101,
-      "route": "real_summary_l2_writer",
+      "route": "real_summary_dispatcher_generator_delivery",
       "blind_id": "B047",
       "status": "blocked_no_product_llm"
     },
@@ -560,7 +561,7 @@
       "sample_uid": "D05-A-1",
       "chat_id": -1005778012842,
       "buyer": 7101,
-      "route": "real_direct_dispatcher",
+      "route": "real_direct_dispatcher_delivery",
       "blind_id": "B048",
       "status": "blocked_no_product_llm"
     },
@@ -571,7 +572,7 @@
       "sample_uid": "K01-A-2",
       "chat_id": -1005778012842,
       "buyer": 7101,
-      "route": "real_checkup_service",
+      "route": "real_checkup_dispatcher_delivery",
       "blind_id": "B049",
       "status": "blocked_no_product_llm"
     },
@@ -582,7 +583,7 @@
       "sample_uid": "D03-A-3",
       "chat_id": -1005778012842,
       "buyer": 7101,
-      "route": "real_direct_dispatcher",
+      "route": "real_direct_dispatcher_delivery",
       "blind_id": "B050",
       "status": "blocked_no_product_llm"
     },
@@ -593,7 +594,7 @@
       "sample_uid": "D03-B-3",
       "chat_id": -1005778012842,
       "buyer": 7101,
-      "route": "real_direct_dispatcher",
+      "route": "real_direct_dispatcher_delivery",
       "blind_id": "B051",
       "status": "blocked_no_product_llm"
     },
@@ -604,7 +605,7 @@
       "sample_uid": "F01-A-3",
       "chat_id": -1005778012842,
       "buyer": 7101,
-      "route": "real_factcheck_handler",
+      "route": "real_factcheck_dispatcher_delivery",
       "blind_id": "B052",
       "status": "blocked_no_product_llm"
     },
@@ -615,7 +616,7 @@
       "sample_uid": "D10-A-3",
       "chat_id": -1005778012842,
       "buyer": 7101,
-      "route": "real_direct_dispatcher",
+      "route": "real_direct_dispatcher_delivery",
       "blind_id": "B053",
       "status": "blocked_no_product_llm"
     },
@@ -626,7 +627,7 @@
       "sample_uid": "N01-A-1",
       "chat_id": -1005778012842,
       "buyer": 7101,
-      "route": "real_nostalgia_worker",
+      "route": "real_nostalgia_scheduled_tick_delivery",
       "blind_id": "B054",
       "status": "blocked_no_product_llm"
     },
@@ -637,7 +638,7 @@
       "sample_uid": "K01-A-3",
       "chat_id": -1005778012842,
       "buyer": 7101,
-      "route": "real_checkup_service",
+      "route": "real_checkup_dispatcher_delivery",
       "blind_id": "B055",
       "status": "blocked_no_product_llm"
     },
@@ -648,7 +649,7 @@
       "sample_uid": "S03-A-1",
       "chat_id": -1005778012842,
       "buyer": 7101,
-      "route": "real_summary_l2_writer",
+      "route": "real_summary_dispatcher_generator_delivery",
       "blind_id": "B056",
       "status": "blocked_no_product_llm"
     },
@@ -659,7 +660,7 @@
       "sample_uid": "S03-B-2",
       "chat_id": -1005778012842,
       "buyer": 7101,
-      "route": "real_summary_l2_writer",
+      "route": "real_summary_dispatcher_generator_delivery",
       "blind_id": "B057",
       "status": "blocked_no_product_llm"
     },
@@ -670,7 +671,7 @@
       "sample_uid": "N02-A-3",
       "chat_id": -1005778012842,
       "buyer": 7101,
-      "route": "real_nostalgia_worker",
+      "route": "real_nostalgia_scheduled_tick_delivery",
       "blind_id": "B058",
       "status": "blocked_no_product_llm"
     },
@@ -681,7 +682,7 @@
       "sample_uid": "F03-B-2",
       "chat_id": -1005778012842,
       "buyer": 7101,
-      "route": "real_factcheck_handler",
+      "route": "real_factcheck_dispatcher_delivery",
       "blind_id": "B059",
       "status": "blocked_no_product_llm"
     },
@@ -692,7 +693,7 @@
       "sample_uid": "I01-B-1",
       "chat_id": -1005778012842,
       "buyer": 7101,
-      "route": "real_handle_initiative",
+      "route": "real_handle_initiative_sender_delivery",
       "blind_id": "B060",
       "status": "blocked_no_product_llm"
     },
@@ -703,7 +704,7 @@
       "sample_uid": "D05-B-2",
       "chat_id": -1005778012842,
       "buyer": 7101,
-      "route": "real_direct_dispatcher",
+      "route": "real_direct_dispatcher_delivery",
       "blind_id": "B061",
       "status": "blocked_no_product_llm"
     },
@@ -714,7 +715,7 @@
       "sample_uid": "F01-A-1",
       "chat_id": -1005778012842,
       "buyer": 7101,
-      "route": "real_factcheck_handler",
+      "route": "real_factcheck_dispatcher_delivery",
       "blind_id": "B062",
       "status": "blocked_no_product_llm"
     },
@@ -725,7 +726,7 @@
       "sample_uid": "S01-A-1",
       "chat_id": -1005778012842,
       "buyer": 7101,
-      "route": "real_summary_l2_writer",
+      "route": "real_summary_dispatcher_generator_delivery",
       "blind_id": "B063",
       "status": "blocked_no_product_llm"
     },
@@ -736,7 +737,7 @@
       "sample_uid": "D10-A-1",
       "chat_id": -1005778012842,
       "buyer": 7101,
-      "route": "real_direct_dispatcher",
+      "route": "real_direct_dispatcher_delivery",
       "blind_id": "B064",
       "status": "blocked_no_product_llm"
     },
@@ -747,7 +748,7 @@
       "sample_uid": "F03-A-2",
       "chat_id": -1005778012842,
       "buyer": 7101,
-      "route": "real_factcheck_handler",
+      "route": "real_factcheck_dispatcher_delivery",
       "blind_id": "B065",
       "status": "blocked_no_product_llm"
     },
@@ -758,7 +759,7 @@
       "sample_uid": "I01-A-2",
       "chat_id": -1005778012842,
       "buyer": 7101,
-      "route": "real_handle_initiative",
+      "route": "real_handle_initiative_sender_delivery",
       "blind_id": "B066",
       "status": "blocked_no_product_llm"
     },
@@ -769,7 +770,7 @@
       "sample_uid": "S03-A-2",
       "chat_id": -1005778012842,
       "buyer": 7101,
-      "route": "real_summary_l2_writer",
+      "route": "real_summary_dispatcher_generator_delivery",
       "blind_id": "B067",
       "status": "blocked_no_product_llm"
     },
@@ -780,7 +781,7 @@
       "sample_uid": "I02-B-1",
       "chat_id": -1005778012842,
       "buyer": 7101,
-      "route": "real_handle_initiative",
+      "route": "real_handle_initiative_sender_delivery",
       "blind_id": "B068",
       "status": "blocked_no_product_llm"
     },
@@ -791,7 +792,7 @@
       "sample_uid": "K01-A-1",
       "chat_id": -1005778012842,
       "buyer": 7101,
-      "route": "real_checkup_service",
+      "route": "real_checkup_dispatcher_delivery",
       "blind_id": "B069",
       "status": "blocked_no_product_llm"
     },
@@ -802,7 +803,7 @@
       "sample_uid": "D05-B-3",
       "chat_id": -1005778012842,
       "buyer": 7101,
-      "route": "real_direct_dispatcher",
+      "route": "real_direct_dispatcher_delivery",
       "blind_id": "B070",
       "status": "blocked_no_product_llm"
     },
@@ -813,7 +814,7 @@
       "sample_uid": "I02-A-1",
       "chat_id": -1005778012842,
       "buyer": 7101,
-      "route": "real_handle_initiative",
+      "route": "real_handle_initiative_sender_delivery",
       "blind_id": "B071",
       "status": "blocked_no_product_llm"
     },
@@ -824,7 +825,7 @@
       "sample_uid": "S03-B-1",
       "chat_id": -1005778012842,
       "buyer": 7101,
-      "route": "real_summary_l2_writer",
+      "route": "real_summary_dispatcher_generator_delivery",
       "blind_id": "B072",
       "status": "blocked_no_product_llm"
     }

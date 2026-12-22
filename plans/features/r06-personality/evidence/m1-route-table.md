@@ -55,10 +55,56 @@ existing R04/R05/R05B/P0 regressions.
 | 36 | `services/dream_worker.py` distillation/sleep pipeline | internal beliefs (not a sent message) | none (internal processing) | no public send | internal error telemetry | none | N08 |
 | 37 | TTS / voice output | no TTS module exists in repository | n/a | n/a | n/a | n/a | V03 note |
 | 38 | `handlers/factcheck.py` / `factcheck_orchestrator` gate pools (no-claim/pending/media/busy) | short conversational status | exact pool O/no-model; `authorial_template` under temp+model | role voicing via existing short-reply path | exact pool | `send_chunked_reply`/`_reply` | F04, F05, V06 |
-| 39 | `services/managed_directives.py._execute_loop` (durable task/directive loop final text) | final loop answer delivered by `_finish_loop_delivery` | chat snapshot built at execution/text-creation time (not scheduling time) | `compose_speech_system(writer=directive_loop)` adds role system message ahead of durable goal/data/confirmation rules; goal/clock/confirmation facts stay user data | compose failure → durable base instruction only; empty loop stays refusal; no post-rewrite | `_deliver_parts`/directive sender | I05 (role at creation), R06 route table |
+| 39 | `services/managed_directives.py._execute_loop` (durable task/directive loop final text) | final loop answer delivered by `_finish_loop_delivery` | chat snapshot built at execution/text-creation time (not scheduling time) | `compose_speech_system(writer=directive_loop)` adds role system message ahead of durable goal/data/confirmation rules; goal/clock/confirmation facts stay user data | compose failure → durable base instruction only; empty loop stays refusal; no post-rewrite | `_deliver_parts`/directive sender | R06 route table; existing managed-directive loop delivery tests (I05 is initiative, not loop) |
 | 40 | `handlers/summary.py` manual ack/not-ready, `services/summary_throttling.py` throttle phrase, `services/summary_generator.py` fixed UX phrases | short conversational status phrases | `authorial_template` under temp+model; exact approved phrase O/no-model | existing short-reply path; remaining time/cause preserved | exact template fallback; no role on model outage | `_safe_send` / middleware `event.reply` / `_send_ux` | probe summary routes |
 | 41 | `handlers/shop_service_cancel.py` direct stop/cancel responses; `services/free_tasks.py` cancel replies; `handlers/video_download.py` download status/error pools; `handlers/voice_transcription.py` STT error/silence pools | short conversational status/cancel/error phrases (never transcript bytes or command UI) | `authorial_template` under temp+model; exact pool O/no-model | existing short-reply path; factual state/labels/time preserved | exact template fallback | `_reply`/`_answer`/existing senders | probe additional routes, V03 |
 | 42 | `services/prompt_composer.py` reused-request metadata path (`reuse_composed_speech_system` + `pre_rendered_layers={core,identity}`) | reused continuation/correction system | same pinned chat snapshot as original request | composer skips already-rendered core/identity layers by metadata, never by text search; temp/O policy preserved | exception → original composed system retained | Direct continuation / summary correction senders | D10, S05, R06 metadata test |
+
+## D. Revision-2 corrective notes (round-2 review)
+
+- **B1 deterministic spans.** `services/prompt_composer.py:authorial_template`
+  accepts `ProtectedText`/explicit protected fragments, discovers formal URLs,
+  commands, quoted titles and number/unit spans, sends them to the model as
+  structured `{{Fn}}` tokens, validates every token once in order plus absence
+  of new numeric/URL/command/quoted facts, renders tokens back to exact
+  original values, and falls back byte-identically to the legacy template on
+  missing/invalid model output or deterministic-only mode. Callers in
+  `services/free_tasks.py`, `handlers/shop_service_cancel.py`,
+  `handlers/summary.py`, `services/summary_generator.py`, handlers for
+  youtube/factcheck/checkup/search/web/video/voice keep protected status,
+  titles, commands, links and numbers.
+- **B2 video download visible branches.** `handlers/video_download.py`
+  cooldown (probe-fallback), multi-link edited/sent menu and stale/disabled/
+  busy callback answers now use the same role path (`_speak_text` /
+  `_callback_text`) with one random pool phrase per event; O/no-model keeps
+  exact approved pool phrases. `handlers/voice_transcription.py` duplicate
+  random choice fixed to one phrase per event.
+- **B3 real-route simulation.** `RealR06World` now wires the real Dispatcher
+  routers (`summary`, `factcheck`, `checkup`, `search`, `youtube`, `web`,
+  `direct`, `voice_transcription`, `video_download`, `shop_panel`,
+  `shop_votes`, `shop`) and real `SummaryGenerator`, checkup/factcheck/
+  search/youtube/web services, shop panel/payment/worker/votes, nostalgia
+  scheduled tick, initiative sender, free-task `DirectiveRunner`, image
+  provider simulator and SQLite stores. Scenario IDs P05/P08/P09, S01–S10,
+  F01–F06 (incl. real deferred OCR resume F04), K01–K05 (incl. chat/global/
+  factory K02 and tool-error/style K04), N01–N08 (lore public delivery,
+  scheduled nostalgia, forwarded archive), V02/V04/V05/V06 exercise those
+  real routes and assert scenario-specific facts/anchors/quoted values,
+  delivery, callback answers, buttons/prices/term/rights and idempotency.
+- **B4 behavioral harness.** `evidence/r06-personality-all-replies/scripts/
+  behavioral_eval.py` executes the same 72-sample blinded/mixed 12×3×A/B
+  design (5-of-6 threshold, first-sentence-omitted long-answer analysis,
+  3 blinded randomized A/B pairs per ID) through real Direct Dispatcher,
+  initiative handle_initiative+sender, scheduled nostalgia tick, factcheck
+  Dispatcher handler/renderer, summary Dispatcher handler+generator delivery
+  and checkup Dispatcher handler+report sender; only the product-LLM absence
+  remains `blocked_no_product_llm` in this container. If a configured model
+  is present without a separate judge, the report sets the explicit
+  `judge_reuses_product_model` residual and never claims a full independent-
+  judge PASS.
+- **R1 factcheck reply target.** `services/factcheck_orchestrator.py` search
+  error, `LLMError` and unexpected-error branches all reply to
+  `req.target_tg_message_id` (regression test covers all three).
 
 ## C. Owner-excluded PERMsoc plugin (out of R06 scope)
 

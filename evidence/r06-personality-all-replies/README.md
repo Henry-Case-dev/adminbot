@@ -3,8 +3,10 @@
 Base deployed release SHA: `08a7af46d6b45f15c4cd11cda49784a2917b62df`
 (2.58.377). Candidate: branch `feature/r06-personality-all-replies`:
 feature commit `13d7cf60f`, PERMsoc owner-exception documentation commit
-`7a7ee4180`, and revision-2 fixes commit `739440c26` (followed by this
-evidence-README SHA update).
+`7a7ee4180`, revision-2 fixes commit `739440c26`, docs checkpoint
+`6f511003b`, and the round-2 corrective commit following `6f511003b`
+(blockers B1/B2/B3/B4/R1; this evidence README is part of that corrective
+candidate).
 
 ## Owner scope correction (PERMsoc)
 
@@ -43,13 +45,25 @@ recorded.
   test ID; fixed/deterministic fragments and reasons).
 - `plans/features/r06-personality/evidence/scenario-results.{json,md}` — 73
   scenario IDs, variants O/A/B + C/D extras for D03/I01/N01/F01/S01/K01 =
-  231 runs, all 231 PASS. Runs execute through `RealR06World`: real aiogram
-  Dispatcher + Direct handler, real shop purchase/payment/worker/cancel with
-  `PersonalityEffect`, real SQLite stores, real handlers/services
-  (summary L2/review/legacy, factcheck handler/service, checkup, nostalgia
-  worker/`handle_initiative`, YouTube/Web/Search, lore compiler) and the
-  virtual Telegram sender; only the external model boundary and clock are
-  simulated. No tautologies, no K02 monkeypatch, variant-aware P01/P12/D14.
+  231 runs, all 231 PASS. Runs execute through `RealR06World` with real
+  aiogram Dispatcher routes and virtual Telegram sender: Direct handler,
+  shop panel/callbacks/payment/worker/votes/PersonalityEffect, summary
+  `/summary` handler + real `SummaryGenerator` delivery, factcheck
+  Dispatcher handler/service/renderer (incl. deferred OCR resume), checkup
+  Dispatcher handler/report sender, Search/YouTube/Web handlers, nostalgia
+  scheduled tick, initiative `handle_initiative` + sender, lore public tool/
+  Direct delivery, free-task `DirectiveRunner`, image provider boundary and
+  real SQLite stores; only external Telegram/model boundaries and clock are
+  simulated. Scenario-specific checks cover facts/titles/numbers/links/
+  quotes, real callbacks/buttons/prices/term/rights, delivery and
+  idempotency (incl. K02 chat/global/factory, K04 tool error+style, V02
+  success/provider error, P05 owner-free, P08 real cancel+checkup, P09
+  settings API, S01–S10 topics/anchors/corrections/review/legacy,
+  F01–F06 fixed facts/missing time/numeric critique/OCR delay/long render,
+  N01–N08 archive/forwarding/scheduled/prepared/lore, V04 scheduled
+  reminder A→B, V05 shop confirm/cancel/denial + moderation vote, V06
+  search clarification/YouTube limit/Web refusal). No tautologies, no K02
+  monkeypatch, variant-aware P01/P12/D14.
 - `plans/features/r06-personality/evidence/before-after.{json,md}` — seven
   baseline bypasses fail on base and pass on candidate (participant overlay
   under chat role, cache failure fresh fallback, truthful unavailable
@@ -64,11 +78,17 @@ recorded.
   decision/recipient/schedule/SendRecheck changes.
 - `plans/features/r06-personality/evidence/behavioral-eval-report.{json,md}` —
   §8.1.5 harness: 12 control IDs x 3 generations x A/B = 72 samples,
-  generated through the real product routes/prompts, blinded/mixed,
-  5-of-6 threshold per ID, first-sentence-omitted analysis for long answers,
-  and 3 randomized blinded A/B pair reviews per ID. In this container product
-  LLM is not configured: status `blocked_no_product_llm`; no semantic PASS is
-  claimed.
+  generated through real product Dispatcher/delivery routes and prompts
+  (Direct, initiative handle_initiative+sender, scheduled nostalgia tick,
+  factcheck Dispatcher handler/renderer, summary Dispatcher
+  handler+generator delivery, checkup Dispatcher handler+report sender),
+  blinded/mixed, 5-of-6 threshold per ID, first-sentence-omitted analysis for
+  long answers, and 3 randomized blinded A/B pair reviews per ID. In this
+  container product LLM is not configured: status `blocked_no_product_llm`;
+  no semantic PASS is claimed. A separate configured judge is used when
+  provided; otherwise the report records the explicit
+  `judge_reuses_product_model` residual and does not label shared-judge
+  output as a full independent-judge PASS.
 - `evidence/r06-personality-all-replies/scripts/` — rerun commands:
   - `PYTHONPATH=. python evidence/r06-personality-all-replies/scripts/run_r06_sim.py`
   - `PYTHONPATH=. python evidence/r06-personality-all-replies/scripts/baseline_compare.py`
@@ -132,6 +152,14 @@ recorded.
   stop/cancel and free-task replies, video download and voice transcription
   status pools use `authorial_template` under temp+model with exact approved
   pools outside temp/no-model.
+- Round-2 corrections: B1 `ProtectedText`/structured protected tokens +
+  validation/fallback in `services/prompt_composer.py` and protected callers
+  (`free_tasks`, shop cancel, summary/throttle/UX, factcheck, checkup,
+  youtube, video/voice); B2 video cooldown/multi-link/callback role paths and
+  single random pool draw; B3 real-route `RealR06World` plus scenario-specific
+  P/S/F/K/N/V checks; B4 behavioral harness real routes/delivery and
+  explicit shared-judge residual; R1 factcheck v2 error replies restored to
+  `req.target_tg_message_id` (all three branches tested).
 - Tests: `tests/test_r06_personality_all_replies.py`,
   `tests/support/r06_real_world.py` (real-route virtual world),
   `tests/support/r06_personality_sim.py`,
@@ -145,20 +173,27 @@ recorded.
 
 ## Verification
 
-- `tests/test_r06_personality_all_replies.py`: 10 passed (includes all 231
+- `tests/test_r06_personality_all_replies.py`: 13 passed (includes all 231
   real-route matrix runs + real shop purchase/payment/worker/cancel/idempotency
   + cache timeout degradation + metadata dedup + authorial fallback + template
   parity + B4 overlay states/diagnostics + B5 production metadata reuse +
-  B6 nostalgia/initiative snapshot propagation).
-- Focused affected regressions: 269 passed in one run
-  (`test_lp_personality_override_behavior_01`, `test_shop_agentic_execution`,
-  `test_soul1_w4_authorial_genre`, `test_soul1_core_version_propagation`,
-  `test_summary_wave_d_asap4`, `test_summary_l2_review_multi_paragraph`,
-  `test_asap44_l2_review_closure`, `test_summary_reviewer_source_asap41`,
-  `test_factcheck_orchestrator_cfg06`, `test_factcheck_service`,
-  `test_checkup_prompts`, `test_checkup_handlers`, R06 suite). `py_compile`
-  all changed modules; `git diff --check` clean; PERMsoc files diff to base
-  empty.
+  B6 nostalgia/initiative snapshot propagation + B1 protected-token facts +
+  B2 video download missed routes + R1 factcheck v2 error reply targets).
+- `evidence/r06-personality-all-replies/scripts/run_r06_sim.py`: 231/231
+  scenario variant runs PASS; `collect_invariance.py` owner prompt files
+  unchanged, initiative decision files unchanged; baseline before/after
+  comparison retained (see below); `behavioral_eval.py` remains honest
+  `blocked_no_product_llm` with 72 blinded samples.
+- Focused affected regressions: 457 passed in one run (personality/shop/
+  soul, summary hybrid/review/closure/source, factcheck orchestrator/service,
+  checkup prompts/handlers, video download, voice transcription, free-task
+  execution/cancel, plus R06 suite separately 13 passed). Round-2 probes:
+  B1 protected facts/commands/numbers/links preserved on every audited route
+  with role call; B2 video cooldown/multi-link/callback branches have model
+  calls and token-preserving output; R1 search/LLM/unexpected errors all reply
+  to target message id 222 (not trigger 111); B3 gap probe reports
+  Dispatcher/delivery deltas on real routes. `py_compile` all changed modules;
+  `git diff --check` clean; PERMsoc files diff to base empty.
 - Known pre-existing unrelated failures observed on base-style fixtures and not
   touched by R06: `test_add_exp_expression` web JS `'allowed'` assertion;
   `test_summary_l2_writer` settings field count; checkup contract fake LLM
@@ -181,6 +216,15 @@ Product LLM (`base_url/api_key/model`) is not configured in this container
   preservation + Direct role; voice-output route is documented absent in M1.
 - Generated images carry no model caption (bytes only); accompanying text is
   Direct Writer prose or structured error data handled by the active role.
+- V04 scheduled reminder uses the real free-task `DirectiveRunner`: scheduling
+  acknowledgment is in A, B is active before the due point, due delivery is
+  exact reminder content/time once with no duplicate on repeated tick; the
+  fixed `deliver` step has no authorial LLM re-generation at due time (product
+  contract preserved).
+- Dream/story authorial genre helpers have no public Telegram send handler in
+  this tree; N08 verifies their role composition and non-delivery while the
+  implemented public lore story path is delivered through real Direct/tool
+  route. Internal dream/sleep processing is not a user-visible message.
 - Existing approved fixed phrase pools (`CHAT_ERROR_PHRASES`, etc.) remain
   exact under O/no-model and are not rewritten by postprocessors.
 - Prompt/style/genre/author prompts and decision logic remain owner-owned and

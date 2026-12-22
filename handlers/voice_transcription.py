@@ -329,12 +329,13 @@ async def transcribe_media_message(media_message, bot, *,
         # Edge case #4: файл НЕ качаем.
         await _mark_transcript_status(media_message, "unavailable",
                                       "duration_limit")
+        _too_long = random.choice(VT_TOO_LONG_PHRASES)
         _phrase = await _speak_template(
-            chat_id, random.choice(VT_TOO_LONG_PHRASES),
+            chat_id, _too_long,
             instruction=("Коротко сообщи в действующей роли, что голосовое "
                          "слишком длинное для расшифровки, сохранив "
                          "указанный предел."),
-            situation=str(random.choice(VT_TOO_LONG_PHRASES)))
+            situation=str(_too_long))
         await _reply_media(bot, media_message, reply_to_id, _phrase)
         return False
     # Epic 72 (74.B/D272): у форварда в bold — АВТОР источника; не-форвард —

@@ -77,12 +77,12 @@ def _build_samples() -> list[dict]:
                     "sample_uid": f"{sid}-{role}-{rep}",
                     "chat_id": -1005778012842, "buyer": 7101,
                     "route": {
-                        "D": "real_direct_dispatcher",
-                        "I": "real_handle_initiative",
-                        "N": "real_nostalgia_worker",
-                        "F": "real_factcheck_handler",
-                        "S": "real_summary_l2_writer",
-                        "K": "real_checkup_service",
+                        "D": "real_direct_dispatcher_delivery",
+                        "I": "real_handle_initiative_sender_delivery",
+                        "N": "real_nostalgia_scheduled_tick_delivery",
+                        "F": "real_factcheck_dispatcher_delivery",
+                        "S": "real_summary_dispatcher_generator_delivery",
+                        "K": "real_checkup_dispatcher_delivery",
                     }[sid[0]],
                 })
     rng = random.Random(20261222)
@@ -132,63 +132,104 @@ def _summary_package() -> dict:
 
 
 async def _generate_sample(world, llm, sample: dict) -> dict:
-    """Execute one sample through the real product route and capture output."""
+    """Execute one sample through the real product route and capture actual
+    user-visible delivery from the virtual Telegram sender.
+
+    External provider/telegram/clock boundaries are simulated by
+    ``RealR06World``; the product Dispatcher, handlers, services, storage,
+    prompts and delivery path are the real ones.  ``llm`` is the configured
+    product model (never a scripted route fixture inside this harness).
+    """
     from tests.support.r06_personality_sim import BUYERS
+    from config.settings import settings
     sid = sample["id"]
     case = CASES[sid]
     await world.reset()
     await world.activate(sample["true_role"], buyer=sample["buyer"],
                          duration=3600)
-    before = None
     try:
         if sid.startswith("D"):
             r = await world.direct_turn(BUYERS["pavel"], case["prompt"])
-            return {"status": "generated", "response": r["last_text"]}
+            text = "\n".join(r.get("delivered") or ())
+            return ({"status": "generated", "response": text}
+                    if text.strip() else
+                    {"status": "no_delivery", "response": ""})
         if sid.startswith("I"):
             r = await world.initiative_turn(
                 db=None, trigger_kind=case["trigger"],
                 run_id=f"beh-{sample['blind_id']}")
-            return {"status": "generated" if r["status"] == "sent"
-                    else f"no_delivery:{r['status']}",
-                    "response": r["last_text"]}
+            text = "\n".join(r.get("delivered") or ())
+            status = "generated" if (r.get("status") == "sent"
+                                     and text.strip()) else f"no_delivery:{r.get('status')}"
+            return {"status": status, "response": text}
         if sid.startswith("N"):
-            r = await world.nostalgia_turn(text=case["text"])
-            if r["last_text"]:
-                return {"status": "generated", "response": r["last_text"]}
-            return {"status": f"no_delivery:{r['out']}",
+            if sid == "N02":
+                now = int(world.stack.clock["now"])
+                await world.seed_smart_message(
+                    BUYERS["pavel"],
+                    "Запасные ключи тогда лежали у Марины, помнишь?",
+                    timestamp=now - 120, author_name="Павел",
+                    message_id=410)
+            r = await world.nostalgia_tick()
+            text = "\n".join(r.get("delivered") or ())
+            if text.strip():
+                return {"status": "generated", "response": text}
+            return {"status": f"no_delivery:{r.get('out')}",
                     "response": ""}
         if sid.startswith("F"):
+            if sid == "F03":
+                world.factcheck_aggregator.text = (
+                    "Документ: число 13.\nhttps://example.com/doc")
+                world.factcheck_sources = {
+                    "https://example.com/doc":
+                        "В документе указано число 13."}
             r = await world.factcheck_turn(case["claim"])
-            if r["last_text"]:
-                return {"status": "generated", "response": r["last_text"]}
-            return {"status": "no_delivery", "response": ""}
+            text = "\n".join(r.get("delivered") or ())
+            return ({"status": "generated", "response": text}
+                    if text.strip() else
+                    {"status": "no_delivery", "response": ""})
         if sid.startswith("S"):
-            from services.summary_l2_writer import run_l2
-            res = await run_l2(
-                llm, _summary_package(), chat_id=sample["chat_id"],
-                correlation_id=f"beh-{sample['blind_id']}",
-                system_prompt=None)
-            doc = res.document or {}
-            text = ""
-            if doc:
-                text = str(doc.get("title") or "")
-                paras = [str(p.get("text") or "")
-                         for p in (doc.get("paragraphs") or ())]
-                text = (text + "\n\n" + "\n\n".join(paras)).strip()
-            return {"status": "generated" if text else
-                    f"no_delivery:{res.invalid_reason or res.status}",
-                    "response": text}
+            now = int(world.stack.clock["now"])
+            rows = (
+                (BUYERS["pavel"], "Павел предлагает пятницу", "Павел", 101),
+                (BUYERS["marina"], "Марина переносит на субботу",
+                 "Марина", 102),
+                (BUYERS["pavel"], "Время встречи пока не выбрано",
+                 "Павел", 103),
+            )
+            for i, (uid, text, author, mid) in enumerate(rows):
+                await world.seed_smart_message(
+                    uid, text, timestamp=now - 300 + i * 30,
+                    author_name=author, message_id=mid)
+            had_cover = "SUMMARY_COVER_ARTICLE_ENABLED" in settings.__dict__
+            old_cover = settings.__dict__.get("SUMMARY_COVER_ARTICLE_ENABLED")
+            if sid == "S03":
+                object.__setattr__(
+                    settings, "SUMMARY_COVER_ARTICLE_ENABLED", False)
+            try:
+                r = await world.summary_turn(manual=True)
+            finally:
+                if sid == "S03":
+                    if had_cover:
+                        object.__setattr__(
+                            settings, "SUMMARY_COVER_ARTICLE_ENABLED",
+                            old_cover)
+                    else:
+                        settings.__dict__.pop(
+                            "SUMMARY_COVER_ARTICLE_ENABLED", None)
+            text = "\n".join(r.get("delivered") or ())
+            return ({"status": "generated", "response": text}
+                    if text.strip() else
+                    {"status": "no_delivery", "response": ""})
         if sid.startswith("K"):
-            from services.checkup_service import CheckupService
-            svc = CheckupService(llm, db=None, memory=None,
-                                 metrics_enabled=False)
-            report = await svc.checkup(
-                case["logs"], False, chat_id=sample["chat_id"],
-                tool_runtime=None)
-            return {"status": "generated" if str(report or "").strip()
-                    else "no_delivery", "response": str(report or "")}
+            r = await world.checkup_turn()
+            text = str(r.get("report") or "")
+            return ({"status": "generated", "response": text}
+                    if text.strip() else
+                    {"status": "no_delivery", "response": ""})
     except Exception as exc:
-        return {"status": "generation_error", "error_type": type(exc).__name__}
+        return {"status": "generation_error", "error_type": type(exc).__name__,
+                "error": str(exc)[:200]}
     return {"status": "no_delivery", "response": ""}
 
 
@@ -378,6 +419,15 @@ async def _execute(samples: list[dict], out: Path, model_info: dict) -> dict:
     pair_ok = bool(pair_records) and all(r.get("correct") for r in pair_records)
     errors = [s["blind_id"] for s in samples
               if s.get("status") != "generated"]
+    residuals = []
+    if not judge_independent:
+        residuals.append({
+            "code": "judge_reuses_product_model",
+            "detail": ("No separate judge model is configured; blinded "
+                       "classification/pair calls reuse the configured "
+                       "product model. A full independent-judge PASS is not "
+                       "claimed."),
+        })
     return {
         "threshold": threshold,
         "first_sentence_omitted": {
@@ -391,6 +441,8 @@ async def _execute(samples: list[dict], out: Path, model_info: dict) -> dict:
             "independent_judge_model": bool(judge_independent),
         },
         "generation_errors": errors,
+        "judge_model_independent": bool(judge_independent),
+        "residuals": residuals,
         "passed": bool(threshold["passed"] and pair_ok and not errors),
     }
 
@@ -426,7 +478,12 @@ async def main() -> int:
         }
         try:
             evaluation = await _execute(samples, out, model_info)
-            status = "passed" if evaluation.get("passed") else "failed"
+            if evaluation.get("passed"):
+                status = ("passed" if evaluation.get(
+                    "judge_model_independent") else
+                    "passed_with_residual_shared_judge")
+            else:
+                status = "failed"
         except Exception as exc:
             status = "execution_error"
             blocker = f"{type(exc).__name__}: {exc}"
@@ -442,10 +499,19 @@ async def main() -> int:
         "design": {
             "ids": 12, "roles": ["A", "B"], "samples_per_cell": 3,
             "total_samples": len(samples), "blinded": True, "mixed": True,
-            "routes": "real product Dispatcher/handlers/services and prompts",
+            "routes": ("real chosen product routes with real delivery: "
+                       "Direct Dispatcher/backend, initiative "
+                       "handle_initiative+sender, nostalgia scheduled tick, "
+                       "factcheck Dispatcher handler/renderer, summary "
+                       "Dispatcher handler+generator, checkup Dispatcher "
+                       "handler+report sender; external Telegram/model "
+                       "boundary only"),
             "threshold": "5-of-6 per control ID",
             "first_sentence_omitted_analysis": True,
             "independent_pair_review": True,
+            "judge_model": ("separate configured judge when provided; "
+                            "otherwise clearly labelled shared-product-model "
+                            "residual"),
         },
         "status": status,
         "blocker": blocker,
@@ -461,8 +527,11 @@ async def main() -> int:
         f"Status: **{status}**",
         "",
         f"- Design: 12 control IDs x 3 repetitions x A/B = {len(samples)} samples",
-        "- Generation routes: real Direct/initiative/nostalgia/factcheck/"
-        "summary L2/checkup product routes and real product prompts.",
+        "- Generation routes: real Direct Dispatcher, initiative "
+        "handle_initiative+sender, nostalgia scheduled tick, factcheck "
+        "Dispatcher handler/renderer, summary Dispatcher handler+generator, "
+        "checkup Dispatcher handler+report sender; real product prompts and "
+        "delivered user-visible output.",
         "- Samples are blinded (`blind_id`) and mixed deterministically.",
         "- Threshold: at least 5 of 6 blinded role identifications correct "
         "per control ID.",
@@ -480,6 +549,9 @@ async def main() -> int:
             f"- Pair review all correct: "
             f"{evaluation['pair_review']['all_pairs_correct']}",
             f"- Generation errors: {len(evaluation['generation_errors'])}",
+            f"- Independent judge model: "
+            f"{evaluation.get('judge_model_independent')}",
+            f"- Residuals: {json.dumps(evaluation.get('residuals') or [], ensure_ascii=False)}",
         ]
     else:
         lines += [

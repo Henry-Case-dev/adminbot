@@ -170,6 +170,7 @@ class FakeTelegramSession(BaseSession):
         self.edited_messages: list[dict[str, Any]] = []
         self.edited_markups: list[dict[str, Any]] = []
         self.invoices: list[dict[str, Any]] = []
+        self.photos: list[dict[str, Any]] = []
         self.fail_membership_for: set[int] = set()
         self.restricted_nonmembers: set[int] = set()
         self.bot_admins: set[int] = set()
@@ -310,6 +311,25 @@ class FakeTelegramSession(BaseSession):
             if poll_id is None:
                 raise RuntimeError("poll not found")
             return self.make_poll(poll_id, closed=True)
+        if name == "SendPhoto":
+            message_id = self._next_id()
+            caption = str(getattr(method, "caption", "") or "")
+            photo = getattr(method, "photo", None)
+            raw = getattr(photo, "data", None)
+            if raw is None and isinstance(photo, (tuple, list)) and len(photo) > 1:
+                raw = photo[1]
+            marker = (b"TEST/SIMULATED" in raw) if isinstance(raw, (bytes, bytearray)) else False
+            self.photos.append({
+                "chat_id": int(method.chat_id),
+                "message_id": message_id,
+                "caption": caption,
+                "photo_bytes": len(raw) if isinstance(raw, (bytes, bytearray)) else None,
+                "simulated_marker": marker,
+                "reply_to_message_id": getattr(method, "reply_to_message_id", None),
+            })
+            return Message(message_id=message_id, date=self._now_dt(),
+                           chat=Chat(id=int(method.chat_id),
+                                     type=self.chat_type), caption=caption)
         if name == "SendMessage":
             message_id = self._next_id()
             text = str(getattr(method, "text", "") or "")

@@ -420,3 +420,286 @@ async def test_handle_initiative_stable_key_and_recheck_snapshot(
         assert sys1.count(ROLES["A"]) == 1
         assert sys2.count(ROLES["A"]) == 1
         assert all(ROLES[r] not in sys3 for r in ("A", "B", "C", "D"))
+
+
+def _recording_system(call: dict) -> str:
+    return "\n".join(
+        str(m.get("content") or "") for m in (call.get("messages") or ())
+        if m.get("role") == "system")
+
+
+@pytest.mark.asyncio
+async def test_authorial_template_protected_tokens_preserve_facts():
+    """B1: deterministic spans survive role voicing via structured tokens."""
+    import re
+
+    with R06World() as w:
+        w.activate("A", chat_id=CHAT_X, buyer=BUYERS["igor"])
+        template = pc.ProtectedText(
+            "Готово: настройка «Цена» включена. "
+            "Лимит 50 мб, /paysupport, https://example.com/doc",
+            protected=("«Цена»", "включена"))
+
+        def _echo_tokens(messages, kwargs):
+            user_texts = [str(m.get("content") or "")
+                          for m in (messages or ())
+                          if m.get("role") == "user"]
+            user_text = user_texts[-1] if user_texts else ""
+            tokens = list(dict.fromkeys(
+                re.findall(r"\{\{F\d+\}\}", user_text)))
+            return ("В роли: " + " ".join(tokens)).strip()
+
+        w.llm.responder = _echo_tokens
+        voiced = await pc.authorial_template(
+            chat_id=CHAT_X, llm=w.llm, template=template,
+            instruction="передай статус", situation=str(template))
+        assert voiced != str(template) and "В роли:" in voiced
+        for fact in ("«Цена»", "включена", "50 мб", "/paysupport",
+                     "https://example.com/doc"):
+            assert fact in voiced, (fact, voiced)
+        assert w.llm.calls
+        assert _recording_system(w.llm.calls[-1]).count(ROLES["A"]) == 1
+
+        # Outside the paid window the exact legacy template is kept, with no
+        # model call.
+        w.cache.ensure(CHAT_X)["overrides"].pop("shop.personality", None)
+        pc.reset_state()
+        w.llm.reset()
+        exact = await pc.authorial_template(
+            chat_id=CHAT_X, llm=w.llm, template=template,
+            instruction="передай статус", situation=str(template))
+        assert exact == str(template)
+        assert not w.llm.calls
+
+        # Model output that drops tokens is rejected -> exact legacy template,
+        # despite the model call having happened.
+        w.activate("A", chat_id=CHAT_X, buyer=BUYERS["igor"])
+        pc.reset_state()
+        w.llm.responder = lambda messages, kwargs: "В роли: ок"
+        w.llm.reset()
+        dropped = await pc.authorial_template(
+            chat_id=CHAT_X, llm=w.llm, template=template,
+            instruction="передай статус", situation=str(template))
+        assert dropped == str(template)
+        assert w.llm.calls
+
+        # Invented numeric facts are rejected too.
+        def _invent(messages, kwargs):
+            payload = _echo_tokens(messages, kwargs)
+            return payload + " 999"
+        w.llm.responder = _invent
+        w.llm.reset()
+        invented = await pc.authorial_template(
+            chat_id=CHAT_X, llm=w.llm, template=template,
+            instruction="передай статус", situation=str(template))
+        assert invented == str(template)
+        assert "999" not in invented
+        assert w.llm.calls
+
+        # deterministic=True keeps the exact legacy text even under temp role.
+        w.llm.responder = _echo_tokens
+        w.llm.reset()
+        det = await pc.authorial_template(
+            chat_id=CHAT_X, llm=w.llm, template=template,
+            instruction="передай статус", situation=str(template),
+            deterministic=True)
+        assert det == str(template) and not w.llm.calls
+
+
+@pytest.mark.asyncio
+async def test_video_download_missed_routes_voiced_with_exact_values():
+    """B2: cooldown/multi-link/callback fixed phrases use the role path."""
+    import re
+    import time
+
+    with R06World() as w:
+        w.activate("A", chat_id=CHAT_X, buyer=BUYERS["igor"])
+
+        def _echo_tokens(messages, kwargs):
+            user_texts = [str(m.get("content") or "")
+                          for m in (messages or ())
+                          if m.get("role") == "user"]
+            user_text = user_texts[-1] if user_texts else ""
+            tokens = list(dict.fromkeys(
+                re.findall(r"\{\{F\d+\}\}", user_text)))
+            return ("В роли: " + " ".join(tokens)).strip() if tokens \
+                else "В роли: ответ."
+
+        w.llm.responder = _echo_tokens
+        import handlers.video_download as vd
+        from tools.video_downloader import DownloadError
+        old_dl = vd._downloader
+        old_rem = vd.cooldown_remaining
+        old_mod = vd.media_download.module_enabled
+        try:
+            # 1) probe-fallback cooldown branch: exact remaining time preserved
+            replies = []
+            async def _reply(text, **kwargs):
+                replies.append(str(text))
+                return SimpleNamespace(message_id=len(replies))
+            msg = SimpleNamespace(
+                chat=SimpleNamespace(id=CHAT_X),
+                from_user=SimpleNamespace(id=BUYERS["pavel"]),
+                message_id=44, reply=_reply)
+            vd._downloader = SimpleNamespace(llm=w.llm, busy=False)
+            async def _rem30(*a, **k):
+                return 30.0
+            vd.cooldown_remaining = _rem30
+            w.llm.reset()
+            await vd._download_without_menu(
+                SimpleNamespace(), msg, "https://example.com/v",
+                CHAT_X, BUYERS["pavel"])
+            assert replies and "30" in replies[-1]
+            assert replies[-1] != vd._cooldown_phrase(30.0)
+            assert w.llm.calls
+            assert _recording_system(w.llm.calls[-1]).count(ROLES["A"]) == 1
+
+            # 2) callback stale / disabled / busy alerts
+            answers = []
+            class _Cb:
+                def __init__(self, data):
+                    self.data = data
+                    self.message = SimpleNamespace(chat=SimpleNamespace(id=CHAT_X))
+                    self.from_user = SimpleNamespace(id=BUYERS["pavel"])
+                async def answer(self, text=None, **kwargs):
+                    answers.append({"text": text, "kwargs": kwargs})
+            async def _enabled(*a, **k):
+                return True
+            async def _disabled(*a, **k):
+                return False
+            vd.media_download.module_enabled = _enabled
+            vd._downloader = SimpleNamespace(llm=w.llm, busy=False)
+            vd._PENDING.clear()
+            w.llm.reset(); answers.clear()
+            await vd.cb_pick_quality(_Cb("vd:1080p"),
+                                     bot=SimpleNamespace(id=42))
+            assert answers and answers[-1]["text"] == "В роли: ответ."
+            assert w.llm.calls
+            assert _recording_system(w.llm.calls[-1]).count(ROLES["A"]) == 1
+
+            vd._PENDING[(CHAT_X, BUYERS["pavel"])] = {
+                "urls": ["https://example.com/v"], "probes": [None],
+                "selected": 0, "trigger_message_id": 44,
+                "expires": time.monotonic() + 300,
+            }
+            vd.media_download.module_enabled = _disabled
+            w.llm.reset(); answers.clear()
+            await vd.cb_pick_quality(_Cb("vd:1080"),
+                                     bot=SimpleNamespace(id=42))
+            assert answers and answers[-1]["text"] == "В роли: ответ."
+            assert answers[-1]["text"] != "Скачивание отключено"
+            assert w.llm.calls
+            assert _recording_system(w.llm.calls[-1]).count(ROLES["A"]) == 1
+
+            vd.media_download.module_enabled = _enabled
+            vd._downloader = SimpleNamespace(llm=w.llm, busy=True)
+            w.llm.reset(); answers.clear()
+            await vd.cb_pick_quality(_Cb("vd:1080"),
+                                     bot=SimpleNamespace(id=42))
+            assert answers and answers[-1]["text"] == "В роли: ответ."
+            assert answers[-1]["text"] not in vd.VD_BUSY_PHRASES
+            assert w.llm.calls
+            assert _recording_system(w.llm.calls[-1]).count(ROLES["A"]) == 1
+
+            # 3) multi-link: preliminary reply and edited final menu both voiced
+            vd._PENDING.clear()
+            replied = []
+            edited = []
+            sent = []
+            class _StMsg:
+                message_id = 900
+            class _MultiMsg:
+                chat = SimpleNamespace(id=CHAT_X)
+                from_user = SimpleNamespace(id=BUYERS["pavel"])
+                message_id = 45
+                text = ("Бот, скачай https://example.com/a "
+                        "https://example.com/b")
+                caption = None
+                reply_to_message = None
+                video = None
+                document = None
+                async def reply(self, text, **kwargs):
+                    replied.append(str(text))
+                    return _StMsg()
+            class _MultiBot:
+                id = 42
+                async def send_message(self, chat_id=None, text="", **kwargs):
+                    sent.append(str(text))
+                    return _StMsg()
+                async def edit_message_text(self, text, **kwargs):
+                    edited.append(str(text))
+                    return _StMsg()
+            async def _probe_fail(url):
+                raise DownloadError("probe_failed")
+            vd._downloader = SimpleNamespace(
+                llm=w.llm, busy=False, probe=_probe_fail)
+            async def _rem0(*a, **k):
+                return 0.0
+            vd.cooldown_remaining = _rem0
+            w.llm.reset()
+            await vd.video_download_handler(_MultiMsg(), bot=_MultiBot())
+            final_visible = (edited + sent)
+            assert replied and replied[-1] == "В роли: ответ."
+            assert final_visible and final_visible[-1] == "В роли: ответ."
+            assert all(x not in vd.VD_MULTI_LINK_PHRASES
+                       for x in final_visible)
+            assert len(w.llm.calls) >= 2
+            assert any(_recording_system(c).count(ROLES["A"]) == 1
+                       for c in w.llm.calls)
+        finally:
+            vd._downloader = old_dl
+            vd.cooldown_remaining = old_rem
+            vd.media_download.module_enabled = old_mod
+            vd._PENDING.clear()
+            pc.reset_state()
+
+
+@pytest.mark.asyncio
+async def test_factcheck_v2_error_replies_target_message_id(monkeypatch):
+    """R1: search/LLM/unexpected v2 error replies target the checked message."""
+    from services import factcheck_orchestrator as orch
+    from services.llm_client import LLMError
+    from services.search_aggregator import AllSearchEnginesFailedException
+
+    class _Bot:
+        id = 42
+        def __init__(self):
+            self.sent = []
+        async def send_message(self, chat_id, text, **kwargs):
+            self.sent.append({
+                "chat_id": int(chat_id), "text": str(text),
+                "reply_to_message_id": kwargs.get("reply_to_message_id"),
+            })
+            return SimpleNamespace(message_id=len(self.sent))
+        async def send_chat_action(self, *args, **kwargs):
+            return True
+
+    req = orch.FactcheckRequest(
+        chat_id=CHAT_X, trigger_tg_message_id=111,
+        target_tg_message_id=222, target_text="проверяемый тезис",
+        user_hint="проверяемый тезис", kind="reply")
+
+    async def _identity_speech(service, chat_id, template, **kwargs):
+        return template
+    monkeypatch.setattr(orch, "_speak_template", _identity_speech)
+
+    cases = (
+        ("search_error", AllSearchEnginesFailedException("search down")),
+        ("llm_error", LLMError("model down")),
+        ("unexpected_error", RuntimeError("unexpected")),
+    )
+    for label, exc in cases:
+        async def _raise(*args, _exc=exc, **kwargs):
+            raise _exc
+        monkeypatch.setattr(orch, "_run_inner", _raise)
+        bot = _Bot()
+        service = SimpleNamespace(llm=None)
+        outcome = await orch.run_factcheck(
+            req, service=service, db=None, bot=bot,
+            cache=SimpleNamespace(get_update_marker=None,
+                                  set_update_marker=None))
+        assert outcome == orch.OUTCOME_ERROR, label
+        assert bot.sent, label
+        assert bot.sent[-1]["reply_to_message_id"] == 222, (
+            label, bot.sent[-1])
+        assert bot.sent[-1]["reply_to_message_id"] != 111, label

@@ -463,17 +463,30 @@ def _strip_safe_html(text: str) -> str:
         return text
 
 
-_UX_LLM_FAILED = "не смог сделать саммари потому что упал апи"
-_UX_DB_FAILED = "база данных подавилась"
-_UX_GENERIC_FAILED = "не смог сделать саммари"
-_UX_EMPTY = "тут тишина, саммарить нечего"        # B4: пустое окно L1, только manual
+from services.prompt_composer import ProtectedText as _ProtectedText
+_UX_LLM_FAILED = _ProtectedText(
+    "не смог сделать саммари потому что упал апи",
+    protected=("не смог сделать саммари потому что упал апи",))
+_UX_DB_FAILED = _ProtectedText(
+    "база данных подавилась", protected=("база данных подавилась",))
+_UX_GENERIC_FAILED = _ProtectedText(
+    "не смог сделать саммари", protected=("не смог сделать саммари",))
+_UX_EMPTY = _ProtectedText(
+    "тут тишина, саммарить нечего",
+    protected=("тут тишина, саммарить нечего",))  # B4: пустое окно L1, только manual
 _UX_BUSY = "уже делаю саммари, подожди"          # B5: lock занят, только manual
 # B06.1: честный UX при per-chat gate OFF (только manual — крон молчит).
-_UX_SUMMARY_OFF_CHAT = "саммари для этого чата выключены"
-_UX_SUMMARY_OFF_EMERGENCY = "саммари временно отключены полностью"
+_UX_SUMMARY_OFF_CHAT = _ProtectedText(
+    "саммари для этого чата выключены",
+    protected=("саммари для этого чата выключены",))
+_UX_SUMMARY_OFF_EMERGENCY = _ProtectedText(
+    "саммари временно отключены полностью",
+    protected=("саммари временно отключены полностью",))
 # INC-SUMMARY-01: слот чата не освободился за отведённое время (только manual;
 # крон молчит) — честно, вместо бесконечного ожидания в тишине.
-_UX_BUSY_TIMEOUT = "саммари занято, попробуй позже"
+_UX_BUSY_TIMEOUT = _ProtectedText(
+    "саммари занято, попробуй позже",
+    protected=("саммари занято, попробуй позже",))
 
 # ── INC-SUMMARY-01 (17.10.2026): живые владельцы run_id ЭТОГО процесса ─────
 # Пермит-пул допускает до N параллельных прогонов одного чата, поэтому
@@ -4741,12 +4754,15 @@ class SummaryGenerator:
         try:
             try:
                 from services import prompt_composer as _pc
+                protected = tuple(getattr(text, "protected", ()) or ())
+                if not protected and str(text) != str(_UX_BUSY):
+                    protected = (str(text),)
                 text = await _pc.authorial_template(
-                    chat_id=chat_id, template=str(text),
+                    chat_id=chat_id, template=text,
                     instruction=("Передай короткую реплику о состоянии "
                                  "саммари в действующей роли, сохранив "
                                  "смысл сообщения."),
-                    situation=str(text))
+                    situation=str(text), protected=protected)
             except Exception:
                 pass
             await send_text(self.bot, chat_id, text)

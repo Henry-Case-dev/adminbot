@@ -146,7 +146,7 @@ async def _reply(bot, chat_id: int, text: str,
         from services import prompt_composer as _pc
         llm = getattr(_service, "llm", None) if _service is not None else None
         text = await _pc.authorial_template(
-            chat_id=chat_id, llm=llm, template=str(text),
+            chat_id=chat_id, llm=llm, template=text,
             instruction=("Передай короткую реплику в действующей роли, "
                          "сохранив смысл, факты, размеры и причину сообщения."),
             situation=str(text))

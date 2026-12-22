@@ -1483,7 +1483,7 @@ async def run_factcheck(req: FactcheckRequest, *, service, db, bot,
         await _reply(bot, chat_id,
                      _guard_outbound(_err_spoken,
                                      where="llm_error", chat_id=chat_id),
-                     req.trigger_tg_message_id)
+                     req.target_tg_message_id)
         return OUTCOME_ERROR
     except Exception:
         logger.exception("[factcheck_v2] unexpected error | chat=%s", chat_id)
@@ -1498,7 +1498,7 @@ async def run_factcheck(req: FactcheckRequest, *, service, db, bot,
                      _guard_outbound(_err_spoken,
                                      where="unexpected_error",
                                      chat_id=chat_id),
-                     req.trigger_tg_message_id)
+                     req.target_tg_message_id)
         return OUTCOME_ERROR
     finally:
         permit.release()

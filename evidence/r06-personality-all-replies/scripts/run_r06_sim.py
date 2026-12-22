@@ -45,17 +45,21 @@ async def main() -> int:
         "results": [r.as_dict() for r in results],
     }
     (out_dir / "scenario-results.json").write_text(
-        json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8")
+        json.dumps(payload, ensure_ascii=False, indent=2, default=str),
+        encoding="utf-8")
     lines = [
         "# R06 rev2 scenario results (real product-route simulation)",
         "",
         f"- IDs: {payload['total_ids']}",
         f"- Variant runs (O/A/B + C/D extras): {payload['actual_runs']}",
         f"- Passed: {payload['passed']} / Failed: {payload['failed']}",
-        "- Execution: RealR06World runs the real aiogram Dispatcher/Direct",
-        "  handler, real shop service/payment/worker/PersonalityEffect, real",
-        "  handlers/services, virtual Telegram sender and real SQLite stores;",
-        "  only the external model boundary and clock are simulated.",
+        "- Execution: RealR06World runs real aiogram Dispatcher/routes and",
+        "  virtual Telegram sender: Direct, shop panel/payment/worker/vote,",
+        "  summary `/summary` handler+real generator, checkup/factcheck/",
+        "  search/youtube/web handlers, nostalgia scheduled tick, initiative",
+        "  `handle_initiative`, lore/public tool-delivery, free-task",
+        "  `DirectiveRunner`, image provider boundary and real SQLite stores;",
+        "  only external Telegram/model boundaries and clock are simulated.",
         "- External product LLM: not configured in this container; semantic",
         "  behavioral evaluation is a separate blocked harness, not claimed PASS.",
         "",

@@ -46,16 +46,30 @@ REASON = "reason"
 # Deterministic outcome answers for the structured cancel intent. These are
 # replies about execution state, not a semantic phrase table: the model has
 # already decided "cancel" and the code reports what actually happened.
-CANCEL_DONE_TEXT = "Поручение отменено. Больше не придёт."
-CANCEL_ALREADY_TEXT = "Это поручение уже отменено."
-CANCEL_NONE_TEXT = "Активных отложенных поручений сейчас нет."
-CANCEL_COMPLETED_TEXT = "Это поручение уже выполнено, отменять нечего."
-CANCEL_INACTIVE_TEXT = "Это поручение уже не активно."
-CANCEL_FAILED_TEXT = "Не удалось отменить поручение. Попробуйте ещё раз."
+from services.prompt_composer import ProtectedText as _ProtectedText
+CANCEL_DONE_TEXT = _ProtectedText(
+    "Поручение отменено. Больше не придёт.",
+    protected=("Поручение отменено. Больше не придёт.",))
+CANCEL_ALREADY_TEXT = _ProtectedText(
+    "Это поручение уже отменено.",
+    protected=("Это поручение уже отменено.",))
+CANCEL_NONE_TEXT = _ProtectedText(
+    "Активных отложенных поручений сейчас нет.",
+    protected=("Активных отложенных поручений сейчас нет.",))
+CANCEL_COMPLETED_TEXT = _ProtectedText(
+    "Это поручение уже выполнено, отменять нечего.",
+    protected=("Это поручение уже выполнено, отменять нечего.",))
+CANCEL_INACTIVE_TEXT = _ProtectedText(
+    "Это поручение уже не активно.",
+    protected=("Это поручение уже не активно.",))
+CANCEL_FAILED_TEXT = _ProtectedText(
+    "Не удалось отменить поручение. Попробуйте ещё раз.",
+    protected=("Не удалось отменить поручение. Попробуйте ещё раз.",))
 CANCEL_AMBIGUOUS_TEXT = ("Уточните, что именно отменить: активных поручений "
                          "сейчас несколько.")
-CANCEL_TARGET_MISSING_TEXT = ("Не нашёл это активное поручение. Уточните, "
-                              "что именно отменить.")
+CANCEL_TARGET_MISSING_TEXT = _ProtectedText(
+    "Не нашёл это активное поручение. Уточните, что именно отменить.",
+    protected=("Не нашёл это активное поручение. Уточните, что именно отменить.",))
 #: The plan named a target whose explicit kind contradicts the resolved row
 #: (e.g. ``kind=shop_order`` with the obligation id of a free task). A formal
 #: contradiction is refused without touching any obligation, never resolved by
@@ -192,13 +206,21 @@ async def _reply(message, text: str) -> None:
     try:
         try:
             from services import prompt_composer as _pc
+            protected = tuple(getattr(text, "protected", ()) or ())
+            if not protected and str(text).startswith("Готово: настройка «"):
+                import re as _re
+                m = _re.match(
+                    r"^Готово: настройка («[^»]+») (.+) в этом чате\.$",
+                    str(text))
+                if m:
+                    protected = (m.group(1), m.group(2))
             text = await _pc.authorial_template(
                 chat_id=getattr(getattr(message, "chat", None), "id", None),
-                template=str(text),
+                template=text,
                 instruction=("Передай короткую реплику о состоянии поручения "
                              "в действующей роли, сохранив факты о том, что "
                              "произошло с поручением."),
-                situation=str(text))
+                situation=str(text), protected=protected)
         except Exception:
             pass
         await answer(text)
@@ -368,7 +390,10 @@ async def _cancel_done_text(target, *, chat_id: int) -> str:
             state = "снова выключена"
         else:
             state = "вернулась к прежнему значению"
-        return f"Готово: настройка «{title}» {state} в этом чате."
+        from services.prompt_composer import ProtectedText
+        return ProtectedText(
+            f"Готово: настройка «{title}» {state} в этом чате.",
+            protected=(f"«{title}»", state))
     except Exception:      # noqa: BLE001 — cancellation is already durable
         return CANCEL_DONE_TEXT
 

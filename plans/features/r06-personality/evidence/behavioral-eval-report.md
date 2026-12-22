@@ -3,7 +3,7 @@
 Status: **blocked_no_product_llm**
 
 - Design: 12 control IDs x 3 repetitions x A/B = 72 samples
-- Generation routes: real Direct/initiative/nostalgia/factcheck/summary L2/checkup product routes and real product prompts.
+- Generation routes: real Direct Dispatcher, initiative handle_initiative+sender, nostalgia scheduled tick, factcheck Dispatcher handler/renderer, summary Dispatcher handler+generator, checkup Dispatcher handler+report sender; real product prompts and delivered user-visible output.
 - Samples are blinded (`blind_id`) and mixed deterministically.
 - Threshold: at least 5 of 6 blinded role identifications correct per control ID.
 - Long answers are also judged with the first sentence omitted.
