@@ -1,0 +1,66 @@
+HEAD=a07c4c2db2e8c67c6bbcab11079aa653e28081d9
+TREE=18b73f44541134f85721e3270a59c1f7c28bf4ed
+BRANCH=release/2.58.376-p0
+REVIEWED_CANDIDATE=ea31c7d453f0fcb15524418794315728327a2c30
+PRODUCT_CANDIDATE=a0d4a05e1ea052026dc3276ef2e57524bac37070
+PROD_BASE=4e6dc4b044b57688e4c73b7897501679a401f419
+PROD_RELEASE_REF=5d97fe2082bb327985b518dfdc71a491b6fec9f8
+ANCESTRY_375_PRODUCT=OK
+ANCESTRY_375_RELEASE_REF=OK
+ANCESTRY_REVIEWED_CANDIDATE=OK
+VERSION_CONTRACT:
+OK APP_VERSION=2.58.376
+PARAM_REGISTRY_CHECK:
+CHECK OK: реестр 768 == REGISTRY, карта полна, R17-чисто, TSV/map идемпотентны.
+COMPILEALL: OK (python -m compileall -q -f services config handlers web tests, exit 0)
+GIT_DIFF_CHECK: OK
+CHANGED_VS_REVIEWED_CANDIDATE:
+M	CHANGELOG.md
+M	README.md
+M	config/settings.py
+M	plans/docs/param-registry-round1025.meta.md
+M	tests/js/admin_ui_r2_corrective_04_cogmap_test.js
+M	tests/js/admin_ui_r2_full_migration_test.js
+M	tests/js/r04_04_random_ui_test.js
+M	tests/js/r05_perf_entry_test.js
+M	tests/test_r04_04_qrng_matrix.py
+CHANGED_RUNTIME_SERVICES_VS_PROD:
+M	AGENTS.md
+M	CHANGELOG.md
+M	README.md
+M	config/settings.py
+M	services/factcheck_attribution.py
+M	services/factcheck_orchestrator.py
+M	services/factcheck_planner.py
+M	services/factcheck_renderer.py
+A	services/factcheck_semantics.py
+M	services/factcheck_service.py
+M	services/factcheck_suitability.py
+M	services/mca_vision.py
+M	services/prompt_registry.py
+M	services/safe_fetch.py
+M	services/search_aggregator.py
+M	services/system2_handoff.py
+M	services/temporal_factcheck.py
+M	services/web_content_extractor.py
+WEB_DIFF_VS_PROD: none (web identical to 2.58.375)
+R05B_PRODUCT_PATHS_VS_PROD:
+none
+CONFIG_SETTINGS_ONLY_VERSION_VS_CANDIDATE:
+OK only APP_VERSION line changed vs reviewed candidate
+PROTECTED_USER_PROMPT_PERSONALITY_STYLE_CONFIG_VS_PROD:
+CHANGED services/prompt_registry.py
+PROMPT_REGISTRY_VS_CANDIDATE: unchanged
+PROMPTS_PINS:
+/scratch/r05-venv312/lib/python3.12/site-packages/urllib3/contrib/socks.py:50: DependencyWarning: SOCKS support in urllib3 requires the installation of optional dependencies: specifically, PySocks.  For more information, see https://urllib3.readthedocs.io/en/latest/advanced-usage.html#socks-proxies
+  warnings.warn(
+FACTORY_SET_SHA256_12 f2fcbcef6056
+factory_set_fingerprint f2fcbcef6056
+seal_integrity {}
+factcheck.subject factcheck-subject-s13-p0-live-fix ('factcheck-subject-s13-p0-live-fix', 'ba33debd4c1e')
+temporal.analyst temporal-analyst-fct113-192-u1-p0-live-fix3 ('temporal-analyst-fct113-192-u1-p0-live-fix3', '46dabfbfaa50')
+temporal.validator temporal-validator-fc04-corrective-p0-live-fix3 ('temporal-validator-fc04-corrective-p0-live-fix3', '518956ab14f7')
+SCHEMA_CONSTANTS:
+services/shop_store.py:92:SHOP_SCHEMA_VERSION = 56
+services/shop_votes.py:82:SHOP_VOTES_SCHEMA_VERSION = 55
+SCHEMA_FILES_DIFF_VS_PROD:
