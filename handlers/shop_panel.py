@@ -414,7 +414,10 @@ async def close_legacy_public_windows(*, now=None) -> dict[str, int]:
     """Startup/migration pass: close registered old public bot windows.
 
     Drafts, orders and terms stay untouched; only registered public message
-    bindings are closed.  New private/ephemeral deliveries are left alone.
+    bindings are closed.  New private/ephemeral deliveries are left alone and
+    keep their personal window usable, but the old public clone/token is
+    always retired/revoked — the mere existence of a private delivery never
+    skips closing an old public window.
     """
     counts = {"closed": 0, "keyboard_removed": 0, "deferred": 0,
               "skipped": 0}
@@ -428,21 +431,64 @@ async def close_legacy_public_windows(*, now=None) -> dict[str, int]:
     except Exception:      # noqa: BLE001 — unreadable registry = no action
         logger.info("[shop-panel] legacy window read failed", exc_info=True)
         return counts
+
+    def _has_active_delivery(logical_window: str) -> bool:
+        try:
+            return bool(_sessions.active_deliveries(str(logical_window)))
+        except Exception:      # noqa: BLE001 — unknown = no active proof
+            return False
+
+    async def _revoke_old_public_token(token: str, *, has_live: bool) -> None:
+        revoke = getattr(_sessions, "mark_window_revoked", None)
+        if not callable(revoke):
+            return
+        try:
+            await asyncio.to_thread(revoke, token, mark_lost=not has_live)
+        except Exception:      # noqa: BLE001
+            logger.info("[shop-panel] legacy token revoke failed",
+                        exc_info=True)
+
+    async def _clear_legacy_links(token: str, message_id: int | None, *,
+                                  clear_panel_anchor: bool,
+                                  has_live: bool) -> None:
+        clear = getattr(_sessions, "clear_session_window", None)
+        if not callable(clear):
+            return
+        try:
+            await asyncio.to_thread(
+                clear, token, message_id,
+                clear_panel_anchor=clear_panel_anchor,
+                revoked=True, mark_lost=not has_live)
+        except TypeError:
+            try:
+                await asyncio.to_thread(
+                    clear, token, message_id,
+                    clear_panel_anchor=clear_panel_anchor, revoked=True)
+            except Exception:      # noqa: BLE001
+                pass
+        except Exception:      # noqa: BLE001
+            logger.info("[shop-panel] legacy link clear failed", exc_info=True)
+
     for entry in entries or ():
         kind = str(entry.get("kind") or "")
         chat_id = int(entry.get("chat_id", 0) or 0)
         if chat_id >= 0:
             continue
         if kind == "window":
-            logical = _main_logical(
-                chat_id, int(entry.get("user_id", 0)),
-                entry.get("thread_id"))
+            user_id = int(entry.get("user_id", 0) or 0)
+            logical = _main_logical(chat_id, user_id, entry.get("thread_id"))
+            has_live = _has_active_delivery(logical)
+            session = None
             try:
-                if _sessions.logical_deliveries(logical):
-                    counts["skipped"] += 1
-                    continue
+                session = _sessions.get(chat_id, user_id)
+                if session is not None and not _session_thread_scope_ok(
+                        entry.get("thread_id"), session):
+                    session = None
             except Exception:      # noqa: BLE001
-                pass
+                session = None
+            if session is not None:
+                await _revoke_old_public_token(
+                    session.token, has_live=has_live)
             message_id = int(entry.get("message_id", 0) or 0)
             outcome, _ra = await _retire_message_outcome(
                 bot, chat_id, message_id, deactivate_first=True)
@@ -455,42 +501,25 @@ async def close_legacy_public_windows(*, now=None) -> dict[str, int]:
                            _RETIRE_PERMANENT):
                 try:
                     await asyncio.to_thread(
-                        _sessions.close_window, chat_id,
-                        int(entry.get("user_id", 0)), kind="main",
-                        thread_id=entry.get("thread_id"))
+                        _sessions.close_window, chat_id, user_id,
+                        kind="main", thread_id=entry.get("thread_id"))
                 except Exception:      # noqa: BLE001
                     pass
-                # An old main-window token (for example a resumed draft
-                # button) must not stay usable after the public window closes.
-                try:
-                    session = _sessions.get(
-                        chat_id, int(entry.get("user_id", 0)))
-                    if session is not None and _session_thread_scope_ok(
-                            entry.get("thread_id"), session):
-                        try:
-                            has_delivery = bool(_sessions.logical_deliveries(
-                                _session_logical(session)))
-                        except Exception:      # noqa: BLE001
-                            has_delivery = False
-                        if not has_delivery:
-                            clear = getattr(
-                                _sessions, "clear_session_window", None)
-                            if callable(clear):
-                                await asyncio.to_thread(
-                                    clear, session.token, None,
-                                    clear_panel_anchor=True, revoked=True)
-                except Exception:      # noqa: BLE001
-                    pass
+                if session is not None:
+                    await _clear_legacy_links(
+                        session.token, None, clear_panel_anchor=True,
+                        has_live=has_live)
                 counts["closed"] += 1
             continue
         if kind == "draft":
             token = str(entry.get("token") or "")
-            try:
-                if _sessions.logical_deliveries(_session_logical_for(token)):
-                    counts["skipped"] += 1
-                    continue
-            except Exception:      # noqa: BLE001
-                pass
+            if not token:
+                continue
+            logical = _session_logical_for(token)
+            has_live = _has_active_delivery(logical)
+            # Revoke the old public token before any Telegram cleanup attempt:
+            # a retryable delete failure must not leave its button usable.
+            await _revoke_old_public_token(token, has_live=has_live)
             handled = False
             session_message_id = entry.get("session_message_id")
             if session_message_id:
@@ -502,14 +531,9 @@ async def close_legacy_public_windows(*, now=None) -> dict[str, int]:
                     continue
                 if outcome == _RETIRE_KEYBOARD_REMOVED:
                     counts["keyboard_removed"] += 1
-                cleared = getattr(_sessions, "clear_session_window", None)
-                if callable(cleared):
-                    try:
-                        await asyncio.to_thread(
-                            cleared, token, int(session_message_id),
-                            revoked=True)
-                    except Exception:      # noqa: BLE001
-                        pass
+                await _clear_legacy_links(
+                    token, int(session_message_id), clear_panel_anchor=False,
+                    has_live=has_live)
                 handled = True
             panel_message_id = entry.get("panel_message_id")
             if panel_message_id:
@@ -531,19 +555,12 @@ async def close_legacy_public_windows(*, now=None) -> dict[str, int]:
                 # Revoke the session's legacy token even when only the panel
                 # anchor existed (no separate session id): an old public
                 # button must never create/confirm an order after closure.
-                revoke_clear = getattr(_sessions, "clear_session_window", None)
-                if callable(revoke_clear):
-                    try:
-                        await asyncio.to_thread(
-                            revoke_clear, token, None,
-                            clear_panel_anchor=True, revoked=True)
-                    except Exception:      # noqa: BLE001
-                        pass
+                await _clear_legacy_links(
+                    token, None, clear_panel_anchor=True, has_live=has_live)
                 handled = True
             if handled:
                 counts["closed"] += 1
     return counts
-
 
 def _session_logical_for(token: str) -> str:
     return f"panel:{str(token or '')}"

@@ -2235,6 +2235,32 @@ async def test_typed_explicit_handle_authoritative_and_unknown_not_substituted()
     assert stack.store.list_by_user(BUYER) == []
     assert stack.bot.invoices == []
 
+    # A model-grounded display name never bypasses an explicit typed handle.
+    for text, expected in (
+            ("Бот, ограничь @ghost_9911 Первого на три дня",
+             STATUS_CLARIFICATION),
+            ("Бот, ограничь @second_user Первого на три дня",
+             STATUS_CLARIFICATION),
+            ("Бот, ограничь @second_user Второго на три дня",
+             STATUS_PREVIEW)):
+        edge = make_intake(stack, payload=json.dumps({
+            **base_payload, "target_ref": "p2" if "Второго" in text else "p1",
+            "target_mention": "Второго" if "Второго" in text else "Первый"}))
+        edge._db = db
+        edge_out = await edge.describe(
+            user_id=BUYER, chat_id=CHAT, product_key="moderation",
+            text=text, reply=None)
+        assert edge_out.status == expected, (text, edge_out)
+        if expected == STATUS_PREVIEW:
+            assert edge_out.preview["intent"]["target_user_id"] == 9412
+        else:
+            assert not (edge_out.preview or {}).get("intent")
+        edge_stored = stack.intake_store.session(edge_out.session_id)
+        assert int(edge_stored.intent.get("duration_seconds") or 0) == \
+            3 * 86400
+        assert stack.store.list_by_user(BUYER) == []
+        assert stack.bot.invoices == []
+
     # Independent arbitrary names/usernames: the same mechanism, no name list.
     arb_rows = _dir_rows((9501, "Кварц", "", "amber_flux"),
                          (9502, "Аметист", "", "violet_gate"))
@@ -2259,6 +2285,30 @@ async def test_typed_explicit_handle_authoritative_and_unknown_not_substituted()
     assert arb_same.preview["intent"]["target_user_id"] == 9502
     assert stack.store.list_by_user(BUYER) == []
     assert stack.bot.invoices == []
+    for text, expected, target_id in (
+            ("Бот, ограничь @zephyr_q7 Кварца на три дня",
+             STATUS_CLARIFICATION, None),
+            ("Бот, ограничь @violet_gate Кварца на три дня",
+             STATUS_CLARIFICATION, None),
+            ("Бот, ограничь @violet_gate Аметиста на три дня",
+             STATUS_PREVIEW, 9502)):
+        edge_arb = make_intake(stack, payload=json.dumps({
+            **base_payload,
+            "target_ref": "p2" if target_id == 9502 else "p1",
+            "target_mention": ("Аметиста" if target_id == 9502
+                               else "Кварц")}))
+        edge_arb._db = arb_db
+        edge_arb_out = await edge_arb.describe(
+            user_id=BUYER, chat_id=CHAT, product_key="moderation",
+            text=text, reply=None)
+        assert edge_arb_out.status == expected, (text, edge_arb_out)
+        if expected == STATUS_PREVIEW:
+            assert edge_arb_out.preview["intent"]["target_user_id"] == \
+                target_id
+        else:
+            assert not (edge_arb_out.preview or {}).get("intent")
+        assert stack.store.list_by_user(BUYER) == []
+        assert stack.bot.invoices == []
 
 
 @pytest.mark.asyncio
@@ -2442,3 +2492,132 @@ async def test_in_memory_store_stale_callback_after_cleanup_rejected(tmp_path):
     assert stack.store.list_by_user(BUYER) == []
     assert bot.invoices == []
     assert callback.answers and callback.answers[-1]["show_alert"] is True
+
+
+@pytest.mark.asyncio
+async def test_old_public_draft_with_active_private_window_is_revoked_not_skipped(
+        tmp_path):
+    """Migration closes old public cards even when the private delivery exists.
+
+    The live personal window keeps working, but the old public panel anchor
+    and its confirm token are retired/revoked so the old button can never
+    create an order or invoice.
+    """
+    clock = [NOW]
+    bot = RecordingAdminBot()
+    stack = _stack(bot=bot)
+    store = SQLitePanelDraftStore(str(tmp_path / "old-public-live.db"),
+                                  now_fn=lambda: clock[0])
+    panel_handler.setup_shop_panel(stack.service, store=store)
+    try:
+        session = store.create(
+            chat_id=CHAT, user_id=BUYER,
+            product_key=ProductKey.PERSONALITY, duration_seconds=3600,
+            stage="preview", panel_message_id=777)
+        session.content_required = False
+        session.content_confirmed = True
+        session.description = "Будь строгим"
+        session.panel_message_from_bot = True
+        session.panel_anchor_provenance = "bot"
+        store.save(session)
+        view, _offer, _err = await panel.preview_for_session(
+            stack.service, session)
+        assert await panel_handler._edit_session_message(
+            FakeMessage("", bot=bot, user_id=BUYER, chat_id=CHAT,
+                        message_id=777), session, view)
+        owner = _owner_delivery(panel_handler._session_logical(session))
+        assert owner is not None and owner.cleanup_state == "active"
+
+        # A second old public draft without a delivery is also closed.
+        other = store.create(
+            chat_id=CHAT, user_id=OTHER,
+            product_key=ProductKey.PERSONALITY, duration_seconds=3600,
+            stage="preview", panel_message_id=778)
+        other.content_required = False
+        other.content_confirmed = True
+        other.description = "Другой"
+        other.panel_message_from_bot = True
+        other.panel_anchor_provenance = "bot"
+        store.save(other)
+
+        entries = store.legacy_public_windows()
+        assert any(
+            item["kind"] == "draft" and item["token"] == session.token
+            and item["panel_message_id"] == 777 for item in entries)
+        counts = await panel_handler.close_legacy_public_windows()
+        assert counts["skipped"] == 0, counts
+        assert counts["closed"] >= 2, counts
+
+        kept = store.by_token_any(session.token)
+        assert kept is not None and kept.window_revoked is True
+        assert kept.window_lost is False
+        assert kept.stage == "preview"
+        assert store.by_token_any(other.token).window_revoked is True
+        retired_ids = {
+            int(item.get("message_id", 0) or 0)
+            for item in list(bot.deleted) + list(bot.deactivated)}
+        assert {777, 778}.issubset(retired_ids)
+        live_row = store.get_delivery(owner.id)
+        assert live_row is not None and live_row.cleanup_state == "active"
+
+        confirm_data = next(
+            button.data for button_row in view.rows for button in button_row
+            if button.data and button.data.startswith("sp:c:"))
+        old = FakeCallback(
+            confirm_data, bot=bot, user_id=BUYER, chat_id=CHAT,
+            message=FakeMessage("", bot=bot, user_id=BUYER, chat_id=CHAT,
+                                message_id=777),
+            register=False)
+        await panel_handler.shop_panel_callback(old)
+        assert stack.store.list_by_user(BUYER) == []
+        assert bot.invoices == []
+        assert old.answers and old.answers[-1]["show_alert"] is True
+        assert store.by_token_any(session.token).stage == "preview"
+
+        # The live private delivery button remains valid.
+        live = _callback_on_delivery(
+            bot, live_row, confirm_data, user_id=BUYER, chat_id=CHAT,
+            cid="live-after-legacy-close")
+        await panel_handler.shop_panel_callback(live)
+        assert len(bot.invoices) == 1
+        assert int(bot.invoices[0]["chat_id"]) == BUYER
+    finally:
+        store.close()
+
+
+@pytest.mark.asyncio
+async def test_old_public_main_window_with_active_private_delivery_not_skipped(
+        tmp_path):
+    clock = [NOW]
+    bot = RecordingAdminBot()
+    stack = _stack(bot=bot)
+    store = SQLitePanelDraftStore(str(tmp_path / "old-main-live.db"),
+                                  now_fn=lambda: clock[0])
+    panel_handler.setup_shop_panel(stack.service, store=store)
+    try:
+        store.register_window(CHAT, BUYER, 777, kind="main")
+        logical = panel_handler._main_logical(CHAT, BUYER, None)
+        outcome = await delivery.deliver_owner(
+            store, bot, logical_window=logical, generation=1,
+            state_version=1, source_chat_id=CHAT, source_thread_id=None,
+            owner_user_id=BUYER, text="Меню", reply_markup=None,
+            parse_mode=None, force_private=True,
+            deadline=NOW + timedelta(minutes=30))
+        assert outcome.ok and outcome.delivery is not None
+        active = outcome.delivery
+        entries = store.legacy_public_windows()
+        assert any(item["kind"] == "window" and item["message_id"] == 777
+                   for item in entries)
+        counts = await panel_handler.close_legacy_public_windows()
+        assert counts["skipped"] == 0, counts
+        assert counts["closed"] >= 1, counts
+        assert not any(item["kind"] == "window" and item["message_id"] == 777
+                       for item in store.legacy_public_windows())
+        retired_ids = {
+            int(item.get("message_id", 0) or 0)
+            for item in list(bot.deleted) + list(bot.deactivated)}
+        assert 777 in retired_ids
+        live_row = store.get_delivery(active.id)
+        assert live_row is not None and live_row.cleanup_state == "active"
+    finally:
+        store.close()

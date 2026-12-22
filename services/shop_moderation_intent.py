@@ -1348,7 +1348,7 @@ async def _apply_typed_handle_constraint(
         db=None, bot=None, mtproto=None, text: str = "",
         allow_banned: bool = False, allow_absent: bool = False,
         ref_candidate=None, username: str = "", mention: str = "",
-        ref: str = ""
+        ref: str = "", mention_ids: set[int] | frozenset[int] = frozenset()
 ) -> ParsedIntent | None:
     """Enforce an explicit @username the user actually typed as identity key.
 
@@ -1400,30 +1400,18 @@ async def _apply_typed_handle_constraint(
 
     # Display-name grounding is checked on the message with @tokens removed,
     # so a handle's Latin token cannot look like a different person's name.
-    # An exact @username match on the raw message still grounds its owner.
     grounding_text = _TEXT_USERNAME_RE.sub(" ", raw_text)
-
-    def _grounded_model(item) -> bool:
-        handle = str(getattr(item, "username", "") or "").strip().lstrip("@")
-        if handle and identity_named_in_text("@" + handle, raw_text, bot=bot):
-            return True
-        return candidate_named_in_text(item, grounding_text, bot=bot)
-
-    if any(_grounded_model(item) for item in model_candidates):
-        # The model target itself is the user's named person/handle (for
-        # example «Замуть Сергея ... за оскорбление @u6003»); the existing
-        # competition logic owns competing names and incidental handles.
-        return None
     named_roster_candidates = [
         item for item in (roster.persons() if roster is not None else ())
         if getattr(item, "user_id", None) is not None
         and not bool(getattr(item, "is_bot", False))
         and candidate_named_in_text(item, grounding_text, bot=bot)]
-    if not model_candidates and (
-            bool(str(parsed.target_ref or "").strip())
-            or bool(str(parsed.target_username or "").strip())
-            or bool(str(parsed.target_mention or "").strip())
-            or parsed.target_user_id is not None):
+    model_has_selection = bool(
+        str(parsed.target_ref or "").strip()
+        or str(parsed.target_username or "").strip()
+        or str(parsed.target_mention or "").strip()
+        or parsed.target_user_id is not None)
+    if not model_candidates and model_has_selection:
         # The model returned a structured target (possibly an unsupported or
         # unknown ref/name).  Leave it to the existing resolution ladder; the
         # typed-handle override only fills a completely omitted target here.
@@ -1521,17 +1509,80 @@ async def _apply_typed_handle_constraint(
             target_resolution=status)
     typed_candidate = resolved[0]
     typed_uid = int(typed_candidate.user_id)
+    def _inactive(item) -> bool:
+        return str(getattr(item, "membership_status", "") or "").lower() in (
+            "left", "kicked", "banned")
+
     conflicting: list = []
     seen_conflict: set[int] = set()
-    for item in list(model_candidates) + list(named_roster_candidates):
+
+    username_uids: set[int] = set()
+    if username and roster is not None:
+        for item in roster.find_username(username):
+            uid = getattr(item, "user_id", None)
+            if uid is not None:
+                username_uids.add(int(uid))
+
+    def _add_conflict(item, *, from_model: bool = False) -> None:
         uid = getattr(item, "user_id", None)
         if uid is None or int(uid) == typed_uid:
-            continue
+            return
+        if from_model:
+            if _inactive(item):
+                return
+            from_ref = bool(
+                ref_candidate is not None
+                and getattr(ref_candidate, "user_id", None) is not None
+                and int(ref_candidate.user_id) == int(uid))
+            if not (from_ref or int(uid) in username_uids
+                    or int(uid) in mention_ids):
+                # A global alias/nonmember mention is not a current competing
+                # identity for an explicit @username.
+                return
         if int(uid) in seen_conflict:
-            continue
+            return
         seen_conflict.add(int(uid))
         conflicting.append(item)
-    if conflicting:
+
+    # A former/absent participant named only by a model ref is not a current
+    # competing handle; a display name found in the user's own text still is.
+    for item in model_candidates:
+        _add_conflict(item, from_model=True)
+    for item in named_roster_candidates:
+        _add_conflict(item)
+    # A model-supplied structured target that names a different/unverified
+    # identity is also a competing identifier: the user-typed handle never
+    # silently overrides or is overridden by a conflicting model parsing.
+    structured_conflict = False
+    ref_norm = str(ref or "").strip()
+    if ref_norm:
+        if ref_norm == "reply":
+            if ref_candidate is not None and (
+                    ref_candidate.user_id is None
+                    or int(ref_candidate.user_id) != typed_uid):
+                structured_conflict = True
+        elif (ref_candidate is None
+              or ref_candidate.user_id is None
+              or (int(ref_candidate.user_id) != typed_uid
+                  and not _inactive(ref_candidate))):
+            structured_conflict = True
+    if username:
+        model_username = str(username).strip().lstrip("@").casefold()
+        typed_username = str(
+            getattr(typed_candidate, "username", "") or ""
+        ).strip().lstrip("@").casefold()
+        if not typed_username or model_username != typed_username:
+            structured_conflict = True
+    if mention:
+        if not target_label_matches_candidate(typed_candidate, mention):
+            structured_conflict = True
+    if parsed.target_user_id is not None:
+        try:
+            if int(parsed.target_user_id) != typed_uid:
+                structured_conflict = True
+        except (TypeError, ValueError):
+            structured_conflict = True
+    if conflicting or structured_conflict:
         return replace(
             parsed, target_ref="", target_user_id=None,
             target_username=str(typed_candidate.username or handles[0]),
@@ -1638,7 +1689,8 @@ async def _materialize_target(parsed: ParsedIntent, *, roster,
         parsed, roster=roster, chat_id=chat_id, db=db, bot=bot,
         mtproto=mtproto, text=text, allow_banned=allow_banned,
         allow_absent=allow_absent, ref_candidate=ref_candidate,
-        username=username, mention=mention, ref=ref)
+        username=username, mention=mention, ref=ref,
+        mention_ids=mention_ids)
     if handled_typed is not None:
         return handled_typed
     if username and roster is not None:

@@ -22,26 +22,31 @@
 В `services/shop_moderation_intent.py` добавлена проверка
 `_apply_typed_handle_constraint` в `_materialize_target`:
 
-- формальный токен `@username` из текста пользователя проверяется в
-  каноническом справочнике исходного чата, когда модель не выбрала уже
-  названного пользователем участника, и имеет приоритет над модельным
-  `target_ref`/`target_mention`/`target_username`;
+- формальный токен `@username` из текста пользователя всегда проверяется в
+  каноническом справочнике исходного чата и не отключается совпавшим с
+  текстом display-name модели;
 - неизвестный/неразрешимый явный handle никогда не заменяется похожим
-  именем или валидным ref модели;
-- валидный явный handle, конфликтующий с другим выбранным моделью
-  участником, переводит разрешение в `clarification` (без preview/заказа/счёта),
-  а не выбирает молча модель;
-- если модель уже выбрала участника, названного самим пользователем, или
-  отдельный reason/clause содержит handle, сохраняется прежний контракт
-  инцидентных упоминаний (включая `test_incidental_username_keeps_selected_target`,
-  `test_unrelated_username_cannot_override_live_target_ref`,
-  `test_named_target_is_not_replaced_by_username_in_the_message`).
+  именем, display-name или валидным ref/mention модели: возвращается
+  уточнение без preview/заказа/счёта;
+- валидный явный handle разрешается только в проверенного участника; при
+  конфликте с другим модельным ref/mention/display-name (включая случай
+  `@second_user Первого`) возвращается `clarification` с сохранением
+  действия и срока, без preview/заказа/счёта;
+- handle внутри reason-clause, а также модель, уже выбравшая владельца
+  набранного handle, сохраняют прежний контракт; для повторного разрешения
+  L1 передаётся reason этого хода (`test_incidental_username_keeps_selected_target`);
+- два старых P3-ожидания, где display-name/ref должен был молча победить
+  набранный `@username`, обновлены под правило конфликта идентификаторов:
+  `test_unrelated_username_cannot_override_live_target_ref` и
+  `test_named_target_is_not_replaced_by_username_in_the_message` теперь
+  требуют clarification и отсутствие заказа/счёта.
 
 Проверки: `test_shop_private_windows_2026_12_23.py::test_typed_explicit_handle_authoritative_and_unknown_not_substituted`
-(неизвестный/другой/валидный/конфликт, наличие reason, полностью пропущенная
-моделью цель и независимый произвольный набор имён/username) и прежние
-P3-тесты на инцидентные handle. Дополнительно helper исправляет прежний
-baseline-провал `test_unknown_typed_username_still_asks_and_creates_nothing`.
+(неизвестный/другой/валидный/конфликт, оба exact edge-случая с
+model-grounded display-name, наличие reason, полностью пропущенная моделью
+цель и независимый произвольный набор unseen имён/username). Дополнительно
+helper исправляет прежний baseline-провал
+`test_unknown_typed_username_still_asks_and_creates_nothing`.
 
 ### B2 — полнота справочника и строгий username в universal tool
 
@@ -66,9 +71,12 @@ baseline-провал `test_unknown_typed_username_still_asks_and_creates_nothin
   действие, вопрос предлагает `@username`);
   фикстура полного справочника в `test_shop_universal_agency_01.py` обновлена.
 
-### B3 — stale/expired callbacks на всех активных путях и хранилищах
+### B3 — stale/expired callbacks на активных путях и хранилищах
 
-Серверная проверка стала общей и не зависит от наличия строки доставки:
+Серверная проверка не зависит от наличия строки активной доставки; покрытие
+включает main/in-memory SQLite, legacy `/shop buy moderation`, старые
+публичные draft/window и migration/startup, а сохранение активной private
+доставки не считается основанием пропускать закрытие старого публичного окна:
 
 - `services/shop_panel_store.py::SessionStore` реализует
   `event_deliveries`/исторический поиск; `lookup_event_deliveries` учитывает
@@ -80,9 +88,11 @@ baseline-провал `test_unknown_typed_username_still_asks_and_creates_nothin
 - `handlers/shop_votes.py` legacy `/shop buy moderation` использует тот же
   guard до `intake.confirm`: callback после cleanup старой доставки не
   создаёт заказ/счёт.
-- `close_legacy_public_windows` помечает закрытые публичные сессии
-  `window_revoked`; старый `sp:c:...` после запуска migration/startup
-  отклоняется даже без delivery-строки (исторической для старого публичного окна).
+- `close_legacy_public_windows` не пропускает старые публичные draft/window
+  при наличии активной private-доставки: регистрация/карточка ретируется,
+  сессия получает `window_revoked` (без `window_lost`, если активное личное
+  окно живо), старый `sp:c:...` отклоняется до подтверждения/заказа/счёта,
+  а активная private-доставка остаётся рабочей.
 - `_session_live_for_text` и pending-input проверки не продолжают
   superseded/expired/revoked текст; исчезновение поверхности само по себе
   активный черновик не отменяет (владелец восстанавливает его проверенным
@@ -96,6 +106,10 @@ baseline-провал `test_unknown_typed_username_still_asks_and_creates_nothin
 `test_expired_delivery_rejects_action_and_cleanup_reports_outcomes`,
 `test_legacy_shopmod_stale_callback_after_cleanup_is_rejected`,
 `test_old_public_window_closed_by_migration_rejects_old_button`,
+`test_old_public_draft_with_active_private_window_is_revoked_not_skipped`
+(`skipped=0`, старый `sp:c` не создаёт заказ/счёт, активная private-кнопка
+работает),
+`test_old_public_main_window_with_active_private_delivery_not_skipped`,
 `test_in_memory_store_stale_callback_after_cleanup_rejected`,
 `test_cleanup_distinguishes_retry_denied_missing_and_removed_keyboard`.
 
@@ -198,8 +212,8 @@ Payable `invoice_link`/`invoice_reopenable` теперь отдаются тол
 
 | Проверка | Результат |
 |---|---|
-| `pytest -q tests/test_shop*.py` (весь магазинный набор) | **2434 passed, 2 failed**; оба падения исторические и воспроизводятся на базе — `test_shop_live_corrective_01::test_moderation_tier_plan_writes_shared_grid_and_rejects_indefinite_only` и `test_shop_pending_input_plain_2026_12_12::test_edit_stage_plain_correction_keeps_the_same_checkout` |
-| `pytest -q tests/test_shop_private_windows_2026_12_23.py` | **51 passed** (M01–M22, P0 §2.4/§2.5, round-2/3 B1–B4/B13, aiogram/ephemeral, cleanup/retry) |
+| `pytest -q tests/test_shop*.py` (весь магазинный набор) | **2436 passed, 2 failed**; оба падения исторические и воспроизводятся на базе — `test_shop_live_corrective_01::test_moderation_tier_plan_writes_shared_grid_and_rejects_indefinite_only` и `test_shop_pending_input_plain_2026_12_12::test_edit_stage_plain_correction_keeps_the_same_checkout` |
+| `pytest -q tests/test_shop_private_windows_2026_12_23.py` | **53 passed** (M01–M22, P0 §2.4/§2.5, round-2/3/4 B1–B4/B13, aiogram/ephemeral, cleanup/retry, старый публичный draft/window с активной private-доставкой) |
 | `pytest -q tests/test_shop_window_float_acceptance_01.py` | **10 passed** (личные окна + адаптированные stateful-кейсы) |
 | `pytest -q tests/test_shop_window_lifecycle_02.py` | **21 passed** (SQLite lifecycle + адаптированные personal failure/done кейсы) |
 | `pytest -q tests/test_shop_universal_agency_01.py tests/test_shop_universal_agency_01_followup.py` | **passed** (B2: sync completeness, strict `@username`, параметры/универсальные контракты) |

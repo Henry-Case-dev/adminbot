@@ -2185,7 +2185,8 @@ class ShopModerationIntake:
                         target_username=str(
                             getattr(l1_target, "username", "") or ""),
                         target_mention=str(
-                            getattr(l1_target, "name", "") or "")),
+                            getattr(l1_target, "name", "") or ""),
+                        reason=str(getattr(parsed, "reason", "") or "")),
                     roster=roster,
                     lookup_member=lambda uid: self._lookup_member(chat_id, uid),
                     chat_id=int(chat_id), db=self._db, bot=bot,

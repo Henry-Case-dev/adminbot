@@ -593,6 +593,11 @@ async def test_stale_roster_cannot_charge_incidental_account(tmp_path):
 
 @pytest.mark.asyncio
 async def test_unrelated_username_cannot_override_live_target_ref(tmp_path):
+    """The user's explicit @handle and the model's named target compete.
+
+    Neither an explicit handle nor a display name silently overrides the other:
+    the conflicting identifiers ask the buyer to choose and create nothing.
+    """
     rows = _rows()
     rows[0].update(first_name='Марк', last_name='', username='u800001')
     bot = _bot()
@@ -604,10 +609,14 @@ async def test_unrelated_username_cannot_override_live_target_ref(tmp_path):
         result = await stack.intake.describe(
             user_id=BUYER, chat_id=CHAT, product_key='moderation', reply=None,
             text='Замуть Сергея на час, Марк написал @u800001')
-        assert result.status == 'preview', result
-        assert result.preview['intent']['target_user_id'] == TARGET
+        assert result.status == 'clarification', result
+        assert result.question
+        assert 'target' in tuple(result.missing or ())
+        assert not (result.preview or {}).get('intent')
         assert stack.orders.store.list_by_user(BUYER) == []
         assert stack.bot.invoices == []
+        stored = stack.vote_store.session(result.session_id)
+        assert stored is not None and stored.intent['duration_seconds'] == 3600
     finally:
         _close(stack)
 
@@ -710,6 +719,7 @@ async def test_valid_ref_and_unrelated_username_in_reason_keep_ref(tmp_path):
 
 @pytest.mark.asyncio
 async def test_named_target_is_not_replaced_by_username_in_the_message(tmp_path):
+    """A typed @username is not bypassed by a display-name model target."""
     rows = _rows()
     rows[0].update(first_name='Марк', last_name='', username='u800001')
     payload = json.dumps({
@@ -720,10 +730,14 @@ async def test_named_target_is_not_replaced_by_username_in_the_message(tmp_path)
         result = await stack.intake.describe(
             user_id=BUYER, chat_id=CHAT, product_key='moderation', reply=None,
             text='Замуть Марка на час, он ответил @u6003')
-        assert result.status == 'preview', result
-        assert result.preview['intent']['target_user_id'] == 800001
+        assert result.status == 'clarification', result
+        assert result.question
+        assert 'target' in tuple(result.missing or ())
+        assert not (result.preview or {}).get('intent')
         assert stack.orders.store.list_by_user(BUYER) == []
         assert stack.bot.invoices == []
+        stored = stack.vote_store.session(result.session_id)
+        assert stored is not None and stored.intent['duration_seconds'] == 3600
     finally:
         _close(stack)
 

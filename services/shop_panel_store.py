@@ -1292,14 +1292,17 @@ class SessionStore:
     def clear_session_window(self, token: str,
                              message_id: int | None = None, *,
                              clear_panel_anchor: bool = False,
-                             revoked: bool = False) -> None:
+                             revoked: bool = False,
+                             mark_lost: bool = True) -> None:
         """Detach a deleted/deactivated checkout message; keep the draft.
 
         With ``message_id`` the detach happens only while that exact message is
         still the registered one, so a concurrent resume is never clobbered.
         ``clear_panel_anchor`` is for a terminal card that is kept in chat: it
         also drops the anchor pointer so the orphan-panel sweep cannot later
-        mistake the preserved card for disposable shop UI.
+        mistake the preserved card for disposable shop UI.  ``mark_lost=False``
+        revokes only the old public token/links while a live private delivery
+        keeps the draft window usable.
         """
         with self._lock:
             session = self._items.get(str(token))
@@ -1314,10 +1317,24 @@ class SessionStore:
                 session.panel_message_id = None
                 session.panel_message_from_bot = False
                 session.panel_anchor_provenance = ""
-            session.window_lost = True
+            if mark_lost:
+                session.window_lost = True
             if revoked:
                 session.window_revoked = True
             session.revision = int(session.revision or 0) + 1
+
+    def mark_window_revoked(self, token: str, *,
+                            mark_lost: bool = True) -> bool:
+        """Revoke an old public window token without dropping a live delivery."""
+        with self._lock:
+            session = self._items.get(str(token))
+            if session is None:
+                return False
+            session.window_revoked = True
+            if mark_lost:
+                session.window_lost = True
+            session.revision = int(session.revision or 0) + 1
+            return True
 
     def claim_draft_window(self, token: str, message_id: int,
                            now: datetime | None = None, *,
@@ -2988,7 +3005,8 @@ class SQLitePanelDraftStore(SessionStore):
     def clear_session_window(self, token: str,
                              message_id: int | None = None, *,
                              clear_panel_anchor: bool = False,
-                             revoked: bool = False) -> None:
+                             revoked: bool = False,
+                             mark_lost: bool = True) -> None:
         with self.atomic():
             session = self._fetch(str(token))
             if session is None:
@@ -3002,7 +3020,8 @@ class SQLitePanelDraftStore(SessionStore):
                 session.panel_message_id = None
                 session.panel_message_from_bot = False
                 session.panel_anchor_provenance = ""
-            session.window_lost = True
+            if mark_lost:
+                session.window_lost = True
             if revoked:
                 session.window_revoked = True
             if clear_panel_anchor:
@@ -3020,6 +3039,24 @@ class SQLitePanelDraftStore(SessionStore):
                     (json.dumps(_session_reply_blob(session),
                                 ensure_ascii=False), str(token)))
             self._conn.commit()
+
+    def mark_window_revoked(self, token: str, *,
+                            mark_lost: bool = True) -> bool:
+        """Revoke an old public window token without dropping a live delivery."""
+        with self.atomic():
+            session = self._fetch(str(token))
+            if session is None:
+                return False
+            session.window_revoked = True
+            if mark_lost:
+                session.window_lost = True
+            self._conn.execute(
+                f"UPDATE {SHOP_PANEL_DRAFTS_TABLE} "
+                "SET reply_target_json=?, revision=revision+1 WHERE token=?",
+                (json.dumps(_session_reply_blob(session), ensure_ascii=False),
+                 str(token)))
+            self._conn.commit()
+            return True
 
     def claim_draft_window(self, token: str, message_id: int,
                            now: datetime | None = None, *,
