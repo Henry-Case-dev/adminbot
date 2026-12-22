@@ -7,8 +7,8 @@ feature commit `13d7cf60f`, PERMsoc owner-exception documentation commit
 `7a7ee4180`, revision-2 fixes commit `739440c26`, docs checkpoint
 `6f511003b`, round-2 corrective commit `2a6e4912e` (B1/B2/B3/B4/R1),
 round-3 + owner audit §7 corrective commit `ff153d561`, docs checkpoint
-`026d1fd34`, and this round-4 corrective commit (evidence checkpoint on the
-same candidate).
+`026d1fd34`, and round-4 corrective candidate `f6d5d53ed` (this docs
+checkpoint records that SHA on the same branch).
 
 ## Round-4 review corrective (this candidate)
 
