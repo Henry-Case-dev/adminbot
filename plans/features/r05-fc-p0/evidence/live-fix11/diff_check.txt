@@ -1,1 +1,2 @@
 live-fix11 code/tests git diff --check vs base 72716d6d70f5998273f548e04bea526f6972b767: exit 0.
+live-fix11 full-range git diff --check 72716d6d70f5998273f548e04bea526f6972b767..9f933f1de4c7 after evidence commit: exit 0.
