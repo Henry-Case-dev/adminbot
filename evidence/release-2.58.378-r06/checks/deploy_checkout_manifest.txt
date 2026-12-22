@@ -1,0 +1,42 @@
+=== FETCH ===
+From https://github.com/Henry-Case-dev/adminbot
+ * [new branch]          feature/r06-personality-all-replies -> origin/feature/r06-personality-all-replies
+ * [new branch]          feature/shop-private-windows-2026-12-23 -> origin/feature/shop-private-windows-2026-12-23
+   605893148..08a7af46d  release/2.58.377-final -> origin/release/2.58.377-final
+   605893148..08a7af46d  release/2.58.377-r05b  -> origin/release/2.58.377-r05b
+ * [new branch]          release/2.58.378-r06   -> origin/release/2.58.378-r06
+FETCH_OK
+=== REMOTE_REFS ===
+origin/release/2.58.378-r06=a793ed63f68785b340c278657f6b29dae2489d4b
+origin/feature/r06-personality-all-replies=566b41423ed027fc07d9b4f9f3617045c308d815
+origin/release/2.58.377-r05b=08a7af46d6b45f15c4cd11cda49784a2917b62df
+=== ANCESTRY ===
+ANCESTOR_258377_PRODUCT_OK
+ANCESTOR_258377_RELEASE_REF_OK
+ANCESTOR_REVIEWED_CANDIDATE_OK
+=== CHECKOUT ===
+CHECKOUT_OK
+HEAD=a793ed63f68785b340c278657f6b29dae2489d4b
+TREE=efd402e9066aebd9b68f79d1f96944f412ef33ff
+BRANCH=release/2.58.378-r06
+TRACKED_DIRTY=0
+Switched to a new branch 'release/2.58.378-r06'
+UNTRACKED_ALL=606
+UNTRACKED_LIST_SHA=29de65df82ae64a02620f0965807103d26e320bdd6abca1f1ab18cb9f999c4c0
+=== ROLLBACK_REFS ===
+ok 60589314862a6b55cf62f9d89d8f7e37e69168e0
+ok 08a7af46d6b45f15c4cd11cda49784a2917b62df
+ok c9d4e8de6870d04990ebcfa8bb2dfa395e22947e
+ok e0fbb84d57e9724f4c50f54284c9ee0f66b19fad
+ok 4e6dc4b044b57688e4c73b7897501679a401f419
+=== OLD_MANIFEST ===
+{"deployed_at": "2026-12-22T10:24:17.916635Z", "deployed_sha": "60589314862a6b55cf62f9d89d8f7e37e69168e0", "dirty_tracked": false, "effect": "deploy", "previous_sha": "c9d4e8de6870d04990ebcfa8bb2dfa395e22947e", "previous_version": "2.58.376", "release_branch": "release/2.58.377-r05b", "schema": 1, "version": "2.58.377"}
+
+=== WRITE_MANIFEST ===
+[release-manifest] wrote .deploy/release.json | sha=a793ed63f68785b340c278657f6b29dae2489d4b version=2.58.378 effect=deploy deployed_at=2026-12-22T16:13:53.822933Z
+NEW_MANIFEST:
+{"deployed_at": "2026-12-22T16:13:53.822933Z", "deployed_sha": "a793ed63f68785b340c278657f6b29dae2489d4b", "dirty_tracked": false, "effect": "deploy", "previous_sha": "60589314862a6b55cf62f9d89d8f7e37e69168e0", "previous_version": "2.58.377", "release_branch": "release/2.58.378-r06", "schema": 1, "version": "2.58.378"}
+
+APP_VERSION=2.58.378
+=== BACKUP_ENSURE ===
+{"adopted": false, "compression": "zstd", "created": false, "decision": {"classification": "code-only", "may_create_new_snapshot": false, "reason": "code_only_with_proven_schema_compatibility_reuse_existing_no_new_backup", "requires_existing_verified_backup": true, "requires_fresh_snapshot": false, "reuse_existing_only": true}, "filename": "local_database_current.db.zst", "format": "sqlite-zstd", "reason": "code_only_release_reused_verified_snapshot", "reused": true, "size_bytes": 2674920061, "uncompressed_bytes": 15088254976}

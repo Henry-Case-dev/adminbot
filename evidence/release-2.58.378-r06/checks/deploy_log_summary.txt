@@ -1,0 +1,18 @@
+JOURNAL_SINCE=2026-12-22 16:14:20
+JOURNAL_UTC_NOW=2026-12-22T16:16:06Z
+JOURNAL_TOTAL_LINES=329
+JOURNAL_TRACEBACK_LINES=3
+JOURNAL_TASK_FAILED_LINES=1
+JOURNAL_ERROR_LINES=10
+JOURNAL_IBM_PERMISSION_DENIED=2
+JOURNAL_NEW_PATH_ERRORS=0
+=== KNOWN PRE-EXISTING STARTUP EVENTS (sanitized; not from R06 changed paths) ===
+- services.summary_memory WARNING: SmartModule embedding generation not serviceable | index=smart_archive | status=superseded | gen_fp=7f6d610cc4ed new_fp=7f6d610cc4ed — FTS-only | build pending — source empty (nothing to vectorize)
+- qiskit_runtime_service WARNING: Loading account with the given token (configured IBM provider startup)
+- services.task_supervisor WARNING: task failed | owner=random.source | kind=random.ibm_job | error=IbmError
+- services.mca_random_source.IbmError code=permission_denied (known pre-existing IBM QRNG account/instance access restriction; token/account not authorized for configured instance <redacted>)
+- services.mca_events ERROR/WARNING: TASK_FAILED / random_batch reason_code=permission_denied provider=ibm_quantum (same known IBM task; 3 traceback headers + 1 TASK_FAILED line)
+- services.shop_vote_lifecycle WARNING: [shop-vote] tick slow | duration_ms=1538.03 (existing slow tick warning)
+=== FIRST/LAST LOG LINES ===
+First lines include previous service stop/deactivation; new service start 2026-12-22 16:14:21 UTC.
+Last observed job: VisionMediaWorker._tick executed successfully at 2026-12-22 16:16:04 UTC.

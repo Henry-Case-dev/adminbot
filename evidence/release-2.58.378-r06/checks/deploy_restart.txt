@@ -1,0 +1,14 @@
+RESTART_START=2026-12-22T16:14:13Z
+RESTART_RC=0
+RESTART_END=2026-12-22T16:14:21Z
+HEALTH_READY=1
+{"status":"ok","version":"2.58.378"}
+HEALTH_READY_FINAL=1
+MainPID=3436957
+NRestarts=0
+ExecMainStartTimestamp=Tue 2026-12-22 16:14:21 UTC
+ExecMainStatus=0
+WorkingDirectory=/var/www/admin_bot
+User=adminbot
+ActiveState=active
+SubState=running

@@ -1,0 +1,81 @@
+=== POST IDENTITY / HEALTH / UNIT ===
+UTC=2026-12-22T16:15:55Z
+HEAD=a793ed63f68785b340c278657f6b29dae2489d4b
+TREE=efd402e9066aebd9b68f79d1f96944f412ef33ff
+BRANCH=release/2.58.378-r06
+TRACKED_DIRTY=0
+UNTRACKED_ALL=606
+UNTRACKED_LIST_SHA=29de65df82ae64a02620f0965807103d26e320bdd6abca1f1ab18cb9f999c4c0
+MANIFEST={"deployed_at": "2026-12-22T16:13:53.822933Z", "deployed_sha": "a793ed63f68785b340c278657f6b29dae2489d4b", "dirty_tracked": false, "effect": "deploy", "previous_sha": "60589314862a6b55cf62f9d89d8f7e37e69168e0", "previous_version": "2.58.377", "release_branch": "release/2.58.378-r06", "schema": 1, "version": "2.58.378"}
+=== HEALTH_LOCAL ===
+HTTP/1.1 200 OK
+date: Tue, 22 Dec 2026 16:15:54 GMT
+server: uvicorn
+cache-control: no-store
+content-length: 36
+content-type: application/json
+{"status":"ok","version":"2.58.378"}
+=== HEALTH_PUBLIC ===
+HTTP/2 200 
+alt-svc: h3=":443"; ma=2592000
+cache-control: no-store
+content-type: application/json
+date: Tue, 22 Dec 2026 16:15:55 GMT
+server: uvicorn
+via: 1.1 Caddy
+content-length: 36
+{"status":"ok","version":"2.58.378"}
+DISK web/index.html bytes=1892207 sha256=510f171e70a52a15ec8c726578aa8fcc0c8e85d02ed2eac41ad3c6a48171480a
+DISK web/app.js bytes=3530338 sha256=a43085d6ed9e9018eae3d8eaadd6b4a95b8a16dee28701313c415fe6a7fa8a31
+DISK web/static/app.css bytes=599743 sha256=4ad7d2edfe7f2c0295969424e9aba1434503ababcce47981097f6396c94f2f8c
+DISK web/static/neural/neural-scene.js bytes=331244 sha256=893fa4922e6503d8ad9290ef4b022ef866351b92142f72efbbe593067fa9e50e
+DISK web/static/neural/neural-vendor.js bytes=20521 sha256=09abb59dba67662cda44fd521f823c6a4f327f3d1d5bfab32108b812911e582a
+DISK web/static/neural/neural-console.js bytes=133395 sha256=ca15439cc48c7d95f18fa3df5a3ec0de83530b06d709d263e3576b4232bfb407
+DISK web/static/neural/neural.css bytes=176779 sha256=3041213770b67a332813aca2b82605bd77eb6f97eeb52d9b3692320a5e3d9fb2
+DISK web/static/neural/vendor/canvas-ui.js bytes=201546 sha256=0d1bca4b4fc7586e8d9893bb047abf391c199fd336a2e4fb278aafb95cc2f545
+=== WEB_SHELL_LOCAL ===
+HTTP/1.1 200 OK
+cache-control: no-cache, no-store, must-revalidate
+content-security-policy: default-src 'self'; script-src 'self' 'unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self'; frame-ancestors https://web.telegram.org https://*.telegram.org; base-uri 'self'; object-src 'none'; form-action 'self'
+content-length: 1892376
+content-type: text/html; charset=utf-8
+BODY_BYTES=1892376 SHA256=7e4512167923fa6dea5c20fdede242da3d995af173437c51005249518d772f52
+=== WEB_SHELL_PUBLIC ===
+HTTP/2 200 
+cache-control: no-cache, no-store, must-revalidate
+content-security-policy: default-src 'self'; script-src 'self' 'unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self'; frame-ancestors https://web.telegram.org https://*.telegram.org; base-uri 'self'; object-src 'none'; form-action 'self'
+content-type: text/html; charset=utf-8
+content-length: 1892376
+BODY_BYTES=1892376 SHA256=7e4512167923fa6dea5c20fdede242da3d995af173437c51005249518d772f52
+SHELL_SHA_EQUAL_LOCAL_PUBLIC=True
+META_APP_VERSION=2.58.378
+HAS_APP_VERSION_PLACEHOLDER=False
+ASSET_URL web/app.js => /web/app.js?v=2.58.378&h=a43085d6ed9e
+ASSET_URL web/static/app.css => /static/app.css?v=2.58.378&h=298d4ecc1d5c
+ASSET_URL web/static/neural/neural-scene.js => /static/neural/neural-scene.js?v=2.58.378&h=893fa4922e65
+ASSET_URL web/static/neural/neural-console.js => /static/neural/neural-console.js?v=2.58.378&h=ca15439cc48c
+ASSET_URL web/static/neural/neural-vendor.js => /static/neural/neural-vendor.js?v=2.58.378&h=09abb59dba67
+ASSET_URL web/static/neural/neural.css => /static/neural/neural.css?v=2.58.378&h=3041213770b6
+web/app.js LOCAL: HTTP/1.1 200 OK | cache-control: public, max-age=31536000, immutable | sha256=a43085d6ed9e9018eae3d8eaadd6b4a95b8a16dee28701313c415fe6a7fa8a31 MATCH_DISK=True
+web/app.js PUBLIC: HTTP/2 200  | cache-control: public, max-age=31536000, immutable | sha256=a43085d6ed9e9018eae3d8eaadd6b4a95b8a16dee28701313c415fe6a7fa8a31 MATCH_DISK=True
+web/static/app.css LOCAL: HTTP/1.1 200 OK | cache-control: public, max-age=31536000, immutable | sha256=298d4ecc1d5c0a444f2e53e1e1ed3859400e4fcb0c52ff145b94367d57265be0 MATCH_DISK=False
+web/static/app.css PUBLIC: HTTP/2 200  | cache-control: public, max-age=31536000, immutable | sha256=298d4ecc1d5c0a444f2e53e1e1ed3859400e4fcb0c52ff145b94367d57265be0 MATCH_DISK=False
+web/static/neural/neural-scene.js LOCAL: HTTP/1.1 200 OK | cache-control: public, max-age=31536000, immutable | sha256=893fa4922e6503d8ad9290ef4b022ef866351b92142f72efbbe593067fa9e50e MATCH_DISK=True
+web/static/neural/neural-scene.js PUBLIC: HTTP/2 200  | cache-control: public, max-age=31536000, immutable | sha256=893fa4922e6503d8ad9290ef4b022ef866351b92142f72efbbe593067fa9e50e MATCH_DISK=True
+web/static/neural/neural-console.js LOCAL: HTTP/1.1 200 OK | cache-control: public, max-age=31536000, immutable | sha256=ca15439cc48c7d95f18fa3df5a3ec0de83530b06d709d263e3576b4232bfb407 MATCH_DISK=True
+web/static/neural/neural-console.js PUBLIC: HTTP/2 200  | cache-control: public, max-age=31536000, immutable | sha256=ca15439cc48c7d95f18fa3df5a3ec0de83530b06d709d263e3576b4232bfb407 MATCH_DISK=True
+web/static/neural/neural-vendor.js LOCAL: HTTP/1.1 200 OK | cache-control: public, max-age=31536000, immutable | sha256=09abb59dba67662cda44fd521f823c6a4f327f3d1d5bfab32108b812911e582a MATCH_DISK=True
+web/static/neural/neural-vendor.js PUBLIC: HTTP/2 200  | cache-control: public, max-age=31536000, immutable | sha256=09abb59dba67662cda44fd521f823c6a4f327f3d1d5bfab32108b812911e582a MATCH_DISK=True
+web/static/neural/neural.css LOCAL: HTTP/1.1 200 OK | cache-control: public, max-age=31536000, immutable | sha256=3041213770b67a332813aca2b82605bd77eb6f97eeb52d9b3692320a5e3d9fb2 MATCH_DISK=True
+web/static/neural/neural.css PUBLIC: HTTP/2 200  | cache-control: public, max-age=31536000, immutable | sha256=3041213770b67a332813aca2b82605bd77eb6f97eeb52d9b3692320a5e3d9fb2 MATCH_DISK=True
+CANVAS_UI_PLAIN LOCAL: HTTP/1.1 200 OK | cache-control: no-cache, no-store, must-revalidate | bytes=201546 sha256=0d1bca4b4fc7586e8d9893bb047abf391c199fd336a2e4fb278aafb95cc2f545 MATCH_DISK=True
+CANVAS_UI_PLAIN PUBLIC: HTTP/2 200  | cache-control: no-cache, no-store, must-revalidate | bytes=201546 sha256=0d1bca4b4fc7586e8d9893bb047abf391c199fd336a2e4fb278aafb95cc2f545 MATCH_DISK=True
+CANVAS_UI_VERSIONED LOCAL: HTTP/1.1 200 OK | cache-control: no-cache, no-store, must-revalidate | bytes=201546 sha256=0d1bca4b4fc7586e8d9893bb047abf391c199fd336a2e4fb278aafb95cc2f545 MATCH_DISK=True
+CANVAS_UI_VERSIONED PUBLIC: HTTP/2 200  | cache-control: no-cache, no-store, must-revalidate | bytes=201546 sha256=0d1bca4b4fc7586e8d9893bb047abf391c199fd336a2e4fb278aafb95cc2f545 MATCH_DISK=True
+=== API_UNAUTH_LOCAL_PUBLIC ===
+/api/status LOCAL: HTTP/1.1 401 Unauthorized | cache-control: no-store | bytes=30
+/api/status PUBLIC: HTTP/2 401  | cache-control: no-store | bytes=30
+/api/status/summary LOCAL: HTTP/1.1 401 Unauthorized | cache-control: no-store | bytes=30
+/api/status/summary PUBLIC: HTTP/2 401  | cache-control: no-store | bytes=30
+/api/shop/catalog LOCAL: HTTP/1.1 401 Unauthorized | cache-control: no-store | bytes=30
+/api/shop/catalog PUBLIC: HTTP/2 401  | cache-control: no-store | bytes=30

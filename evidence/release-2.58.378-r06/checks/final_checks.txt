@@ -1,0 +1,25 @@
+TIME=2026-12-22T16:16:52Z
+HEAD=a793ed63f68785b340c278657f6b29dae2489d4b
+TREE=efd402e9066aebd9b68f79d1f96944f412ef33ff
+BRANCH=release/2.58.378-r06
+TRACKED_DIRTY=0
+UNTRACKED_ALL=606
+UNTRACKED_LIST_SHA=29de65df82ae64a02620f0965807103d26e320bdd6abca1f1ab18cb9f999c4c0
+HEALTH_LOCAL={"status":"ok","version":"2.58.378"}
+HEALTH_PUBLIC={"status":"ok","version":"2.58.378"}
+MainPID=3436957
+NRestarts=0
+ExecMainStartTimestamp=Tue 2026-12-22 16:14:21 UTC
+ExecMainStatus=0
+ActiveState=active
+SubState=running
+MANIFEST={"deployed_at": "2026-12-22T16:13:53.822933Z", "deployed_sha": "a793ed63f68785b340c278657f6b29dae2489d4b", "dirty_tracked": false, "effect": "deploy", "previous_sha": "60589314862a6b55cf62f9d89d8f7e37e69168e0", "previous_version": "2.58.377", "release_branch": "release/2.58.378-r06", "schema": 1, "version": "2.58.378"}
+JOURNAL_TOTAL_LINES=381
+JOURNAL_TRACEBACK_LINES=3
+JOURNAL_TASK_FAILED_LINES=1
+JOURNAL_IBM_PERMISSION_DENIED=2
+JOURNAL_NEW_PATH_ERRORS=0
+JOURNAL_NEW_PATH_ERRORS_DETAIL=
+DISK_FREE_BYTES=60729815040
+BACKUP_VERIFY=backup status: dir=backups current=local_database_current.db.zst verified=True legacy_full_copies=0 free_bytes=60729802752|  format=sqlite-zstd compression=zstd size_bytes=2674920061 uncompressed_bytes=15088254976|  user_version=65 purposes=daily,deploy|
+DISK_FILESYSTEM=/dev/vda1        99G   37G   57G  40% /

@@ -1,0 +1,87 @@
+{
+  "app_version": "2.58.377",
+  "db_path": "local_database.db",
+  "pg": {
+    "configured": true,
+    "tables": {
+      "bot_admins": {
+        "count": 4,
+        "sha256": "9ebb4e0bc712780e043b49b0c2517e9b54618e4b37551db6818c1cc3036a9e7e"
+      },
+      "bot_roles": {
+        "count": 4,
+        "sha256": "347ecf915634c29619a6b08f8e1ceac03ee39cfcd832beb7693809a72cc7f998"
+      },
+      "bot_settings": {
+        "count": 589,
+        "sha256": "b83590f730aa5962d8bf0b93b9f592839d2f331450a79046d71d9f189c5ad2df"
+      },
+      "chat_admins": {
+        "count": 1,
+        "sha256": "d0c95129eb0398038c92ddeb77fb75ecb6f11e96274529a934bed3c1723f5e67"
+      },
+      "chat_links": {
+        "count": 1,
+        "sha256": "c5a552c6961ce3e80fba73d03a940d80f5e94a6dd38dddd744a583d8bea6e1dd"
+      },
+      "chat_profiles": {
+        "count": 4,
+        "sha256": "63fe0396b813705073e643ecd9c11ff8454d99ac3291ee59db6707db662880a8"
+      },
+      "personas": {
+        "count": 2,
+        "sha256": "16d7ae07b53c2998fad24c68c56dbab957c2973e23af5bfd064ec7f616669caf"
+      },
+      "prompt_activations": {
+        "count": 251,
+        "sha256": "26c1af4ba011d4757b85eb4c1522ea207d827babbd6979ab24ec5f2e83a63a34"
+      },
+      "prompt_revisions": {
+        "count": 249,
+        "sha256": "bf9099f79131c2812796b5b0b2bdc21a5e86aaf2d84256596aecc1d7c4517888"
+      }
+    }
+  },
+  "prompt": {
+    "FACTORY_SET_SHA256_12": "f2fcbcef6056",
+    "factory_set_fingerprint": "f2fcbcef6056",
+    "labels": {
+      "factcheck.subject": "factcheck-subject-s13-p0-live-fix",
+      "temporal.analyst": "temporal-analyst-fct113-192-u1-p0-live-fix3",
+      "temporal.validator": "temporal-validator-fc04-corrective-p0-live-fix3"
+    },
+    "seal_integrity": {},
+    "seals": {
+      "factcheck.subject": [
+        "factcheck-subject-s13-p0-live-fix",
+        "ba33debd4c1e"
+      ],
+      "temporal.analyst": [
+        "temporal-analyst-fct113-192-u1-p0-live-fix3",
+        "46dabfbfaa50"
+      ],
+      "temporal.validator": [
+        "temporal-validator-fc04-corrective-p0-live-fix3",
+        "518956ab14f7"
+      ]
+    }
+  },
+  "schema_consts": {
+    "SHOP_SCHEMA_VERSION": 56,
+    "SHOP_VOTES_SCHEMA_VERSION": 55
+  },
+  "sqlite": {
+    "counts": {
+      "action_directives": 69,
+      "obligation_effects": 32,
+      "schema_migrations": 54,
+      "shop_orders": 92,
+      "shop_vote_ballots": 117,
+      "shop_vote_events": 309,
+      "shop_votes": 49,
+      "tg_chat_membership": 90
+    },
+    "tables": 171,
+    "user_version": 65
+  }
+}
