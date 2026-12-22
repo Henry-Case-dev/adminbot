@@ -2888,6 +2888,53 @@ def claim_payload_rows(coverage) -> list[dict]:
     return rows
 
 
+def _independent_support_chain_count(evidence) -> int:
+    """Count distinct independent chains/groups among supporting evidence.
+
+    Same independence_group (or same URL/ID when grouped) is one chain; rows
+    marked independent=False never add a chain. Server-owned formal count, no
+    text/phrase heuristics.
+    """
+    chains: set[str] = set()
+    for ev in evidence or ():
+        if str(getattr(ev, "role", "") or "") != "supports":
+            continue
+        if not bool(getattr(ev, "independent", True)):
+            continue
+        group = str(getattr(ev, "independence_group", "") or "").strip()
+        key = (group
+               or str(getattr(ev, "url", "") or "").strip()
+               or str(getattr(ev, "evidence_id", "") or "").strip())
+        if key:
+            chains.add(key)
+    return len(chains)
+
+
+def _claim_independence_requirement(claim) -> int | None:
+    """Model-marked requirement: number of distinct independent chains needed.
+
+    Returns None when the claim does not assert independence. Model supplies
+    the flag/count structurally; server enforces it without phrase lists.
+    """
+    requires = False
+    for name in ("requires_independent_sources", "independence_claim"):
+        val = getattr(claim, name, False)
+        if isinstance(val, bool):
+            requires = requires or val
+        elif isinstance(val, (int, float)) and not isinstance(val, bool) \
+                and int(val) > 0:
+            requires = True
+    if not requires:
+        return None
+    for name in ("required_independent_sources",
+                 "independence_required_count"):
+        val = getattr(claim, name, None)
+        if isinstance(val, (int, float)) and not isinstance(val, bool) \
+                and int(val) > 0:
+            return int(val)
+    return 2
+
+
 def merge_claim_coverage(verdict: tf.TemporalVerdict, coverage, evidence
                          ) -> tf.TemporalVerdict:
     """Merge model verdict with server claim coverage strictly by IDs.
@@ -2999,19 +3046,51 @@ def merge_claim_coverage(verdict: tf.TemporalVerdict, coverage, evidence
                     "mixed", "insufficient_evidence"):
                 part_verdict = _model_part_verdict
                 model_preserved = part_verdict != coverage_verdict
+            elif (model_has_caveat
+                  and coverage_verdict == "mixed"
+                  and _model_part_verdict == "insufficient_evidence"):
+                # Conflicting server evidence must not strengthen a cautious
+                # model refusal into a mixed conclusion.
+                part_verdict = "insufficient_evidence"
+                model_preserved = True
+            elif (model_has_caveat
+                  and coverage_verdict == "insufficient_evidence"
+                  and _model_part_verdict == "mixed"):
+                # Partial coverage must not erase a caveated model two-sided
+                # mixed finding into bare insufficiency.
+                part_verdict = "mixed"
+                model_preserved = True
         # A positive part without any bound/current-run evidence cannot be
         # published (e.g. validator/model manufactured confirmation over
         # failed assessments). Keep honest insufficient with its gap.
         if part_verdict in ("supported", "refuted", "mixed") and \
                 not bound and not base.get("evidence_quotes"):
             part_verdict = "insufficient_evidence"
+        # A claim whose meaning asserts independent confirmations/sources can
+        # be supported only by the asserted number of distinct independent
+        # chains/groups; same-origin reprints cannot confirm independence.
+        independence_forced = False
+        independence_gap = ""
+        independence_required = _claim_independence_requirement(claim)
+        independence_count = 0
+        if independence_required is not None:
+            independence_count = _independent_support_chain_count(
+                getattr(cov, "evidence", ()) or ())
+            if part_verdict == "supported" and \
+                    independence_count < independence_required:
+                part_verdict = "insufficient_evidence"
+                independence_forced = True
+                independence_gap = (
+                    f"недостаточно независимых подтверждений: "
+                    f"{independence_count} из {independence_required}")
         validator_suppressed = False
         _positive_override_conflict = (
             _model_part_verdict in ("supported", "mixed")
             and not no_server_evidence
             and outcome in (CLAIM_OUTCOME_REFUTED,
                             CLAIM_OUTCOME_CONFLICTING))
-        if preserve_analytical and not _positive_override_conflict:
+        if preserve_analytical and not _positive_override_conflict \
+                and not independence_forced:
             # Model analytical/logical conclusion with explicit basis and no
             # external evidence: coverage supplies status/link metadata only.
             # A model-positive part cannot override server refuting/
@@ -3128,6 +3207,10 @@ def merge_claim_coverage(verdict: tf.TemporalVerdict, coverage, evidence
         if not explanation and model_preserved and \
                 part_verdict != "supported":
             explanation = str(uncertainty.get("summary") or "").strip()
+        if independence_forced:
+            explanation = " ".join(
+                x for x in (explanation, independence_gap)
+                if str(x or "").strip())
         if part_verdict in ("supported", "refuted"):
             part["gap_note"] = (
                 explanation if (validator_suppressed or model_preserved)
@@ -3136,7 +3219,8 @@ def merge_claim_coverage(verdict: tf.TemporalVerdict, coverage, evidence
             part["gap_note"] = (
                 " ".join(
                     x for x in (explanation, gap) if str(x or "").strip())
-                if (validator_suppressed or model_preserved) else gap)
+                if (validator_suppressed or model_preserved
+                    or independence_forced) else gap)
         if claim_unresolved:
             part["gap_note"] = (
                 "тип утверждения не установлен (атрибуция не подтверждена "
@@ -3160,11 +3244,14 @@ def merge_claim_coverage(verdict: tf.TemporalVerdict, coverage, evidence
         factual = verdict.factual_verdict or factual
     validator_top = str(getattr(verdict, "validator_corrected_top", "") or "")
     if validator_top:
-        # Validator may lower the top verdict, but cannot publish a top
-        # conclusion stronger than the merged verified parts (e.g. supported
-        # top with insufficient/unsupported parts). Equal/honest downgrade
-        # corrections are preserved.
-        if validator_top == "insufficient_evidence" or validator_top == factual:
+        # Validator may agree or set a weaker/cautious/contrary top (mixed,
+        # refuted, insufficient) over a positive aggregate; it cannot upgrade
+        # bare insufficient parts to supported/mixed/refuted. Equal corrections
+        # apply as well.
+        if validator_top == factual or validator_top == "insufficient_evidence":
+            factual = validator_top
+        elif validator_top in ("mixed", "refuted") and \
+                factual != "insufficient_evidence":
             factual = validator_top
     if unresolved:
         factual = "insufficient_evidence"

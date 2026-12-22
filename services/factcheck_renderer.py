@@ -810,23 +810,6 @@ def _serialize(presentation: FactcheckPresentation,
         verified = tuple(stripped_blocks)
     part_rows = [p for p in (verdict.parts or ()) if isinstance(p, dict)] \
         if verdict is not None else []
-    # Request-attribution claims (provenance source=user_request) are relay
-    # meta, not factual material claims. Track them by normalized text so a
-    # verified Writer answer does not get a contradictory "sources did not
-    # confirm the user request" residual bullet; substantive uncovered parts
-    # remain disclosed.
-    request_claim_texts: set[str] = set()
-    if verdict is not None:
-        for cov in (getattr(verdict, "claims", ()) or ()):
-            cl = getattr(cov, "claim", None)
-            prov = getattr(cl, "provenance", ()) or ()
-            if any(isinstance(x, (tuple, list)) and len(x) == 2
-                   and str(x[0]) == "source"
-                   and str(x[1]) == "user_request" for x in prov):
-                ctext = " ".join(str(getattr(cl, "text", "") or "")
-                                 .casefold().split())
-                if ctext:
-                    request_claim_texts.add(ctext)
     # Build citations purely from IDs: evidence_id -> EvidenceRef current run.
     def _cites_for_ids(eids, *, sentence=""):
         refs = []
@@ -957,23 +940,6 @@ def _serialize(presentation: FactcheckPresentation,
                             and media_key not in blocks_flat
                             and all(media_key not in x.lower()
                                     for x in media_notes)):
-                        media_notes.append(media_text)
-                        seen_media_notes.add(media_key)
-                continue
-            # Verified Writer blocks already carry the accepted answer.
-            # Do not append a contradictory residual "sources did not
-            # confirm" bullet for a request-attribution part beside it.
-            binding_text = " ".join(str(binding[0] or "").casefold().split())
-            if verified and idx not in covered \
-                    and part_verdict == "insufficient_evidence" \
-                    and str(binding[4] or "") == "no_relevant_sources" \
-                    and binding_text in request_claim_texts:
-                if binding[5]:
-                    media_text = (binding[6] or _MEDIA_PART_NOTE).strip()
-                    media_key = " ".join(media_text.lower().split())
-                    if (media_key and media_key not in seen_media_notes
-                            and media_key not in body_flat
-                            and media_key not in blocks_flat):
                         media_notes.append(media_text)
                         seen_media_notes.add(media_key)
                 continue

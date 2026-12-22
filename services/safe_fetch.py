@@ -662,7 +662,7 @@ _PAGE_UNAVAILABLE_RE = re.compile(
     r"(checking your browser\s+before accessing|"
     r"enable javascript(?:\s+and\s+cookies)?\s+to\s+continue|"
     r"please confirm\s+that\s+you\s+are\s+not\s+a\s+robot|"
-    r"access\s+denied|request\s+blocked|request\s+could\s+not\s+be\s+satisfied|"
+    r"request\s+blocked|request\s+could\s+not\s+be\s+satisfied|"
     r"404\s+not\s+found|page\s+not\s+found|403\s+ERROR|"
     r"payment_required|we're working on getting this fixed|"
     r"please enable javascript|javascript\s+is\s+disabled|"
@@ -676,15 +676,24 @@ _PAGE_UNAVAILABLE_RE = re.compile(
     r"выполняется\s+перенаправление)",
     re.IGNORECASE)
 _HTTP_ERROR_SHELL_RE = re.compile(
-    r"^\s*(?:400|401|403|404|405|408|410|429|500|502|503|504)\s+"
-    r"(?:error|forbidden|not\s+found|bad\s+gateway|service\s+unavailable|"
-    r"gateway\s+timeout|too\s+many\s+requests|unauthorized|access\s+denied)\b",
+    r"^\s*(?:400|401|403|404|405|408|410|429|500|501|502|503|504|505|507|508|511)"
+    r"\s+(?:error|forbidden|not\s+found|internal\s+server\s+error|"
+    r"bad\s+gateway|service\s+(?:temporarily\s+)?unavailable|"
+    r"gateway\s+timeout|too\s+many\s+requests|unauthorized|"
+    r"access\s+denied|not\s+implemented|loop\s+detected|"
+    r"insufficient\s+storage|bandwidth\s+limit\s+exceeded|"
+    r"network\s+authentication\s+required)\b",
+    re.IGNORECASE)
+_GENERIC_ERROR_SHELL_RE = re.compile(
+    r"^(?:internal\s+server\s+error|server\s+error|bad\s+gateway|"
+    r"service\s+(?:temporarily\s+)?unavailable|gateway\s+timeout|"
+    r"access\s+denied)(?:\s+(?:nginx(?:/[\d.]+)?|cloudflare|openresty))*$",
     re.IGNORECASE)
 _SHELL_LINE_RE = re.compile(
     r"^(?:такой\s+страницы\s+не\s+нашлось|страница\s+не\s+найдена|"
     r"сервис\s+недоступен|слишком\s+много\s+запросов|"
     r"выполняется\s+перенаправление\.{0,3}|please\s+wait\b.*|"
-    r"redirecting\.{0,3})$",
+    r"redirecting\.{0,3}|access\s+denied|internal\s+server\s+error)$",
     re.IGNORECASE)
 
 
@@ -698,7 +707,8 @@ def looks_like_unusable_page(text: str) -> bool:
         return True
     if len(body) < 3500:
         if (_PAGE_UNAVAILABLE_RE.search(body)
-                or _HTTP_ERROR_SHELL_RE.search(body)):
+                or _HTTP_ERROR_SHELL_RE.search(body)
+                or _GENERIC_ERROR_SHELL_RE.match(body)):
             return True
         lines = [ln.strip() for ln in raw.splitlines() if ln.strip()]
         if any(_SHELL_LINE_RE.match(ln) for ln in lines):

@@ -446,6 +446,11 @@ class ClaimUnit:
     modality: str = "fact"
     period_text: str = ""
     numeric_assertions: tuple[dict, ...] = ()
+    #: model-marked independence requirement (see SemanticClaim)
+    requires_independent_sources: bool = False
+    required_independent_sources: int | None = None
+    independence_claim: bool = False
+    independence_required_count: int | None = None
 
     def vocabulary(self) -> str:
         """Словарь привязки источника к ЭТОМУ claim (текст + латинские
@@ -503,6 +508,11 @@ class ClaimUnit:
             "modality": self.modality,
             "period_text": self.period_text,
             "numeric_assertions": list(self.numeric_assertions or ()),
+            "requires_independent_sources": bool(
+                self.requires_independent_sources or self.independence_claim),
+            "required_independent_sources": (
+                self.required_independent_sources
+                or self.independence_required_count),
         }
 
 
@@ -1142,6 +1152,18 @@ def claim_units_from_semantic_scope(scope, *,
             numeric_assertions=tuple(
                 dict(x) for x in (getattr(sc, "numeric_assertions", ()) or ())
                 if isinstance(x, dict)),
+            requires_independent_sources=bool(
+                getattr(sc, "requires_independent_sources", False)
+                or getattr(sc, "independence_claim", False)),
+            required_independent_sources=(
+                getattr(sc, "required_independent_sources", None)
+                or getattr(sc, "independence_required_count", None)),
+            independence_claim=bool(
+                getattr(sc, "requires_independent_sources", False)
+                or getattr(sc, "independence_claim", False)),
+            independence_required_count=(
+                getattr(sc, "required_independent_sources", None)
+                or getattr(sc, "independence_required_count", None)),
         ))
     return tuple(units)
 
@@ -2521,6 +2543,10 @@ def _expand_date_variant_candidates(candidates: dict, candidate_order: list,
     if not target_dates or not candidate_order:
         return list(candidate_order)
     official_hosts = _official_hosts_for_plan(plan)
+    if not official_hosts:
+        # Date-sibling URL generation is restricted to model-derived official
+        # hosts; arbitrary discovered secondary hosts are never expanded.
+        return list(candidate_order)
     from urllib.parse import urlsplit
     expanded: list[str] = []
     seen: set[str] = set()
@@ -2537,7 +2563,7 @@ def _expand_date_variant_candidates(candidates: dict, candidate_order: list,
             host = str(urlsplit(str(url)).hostname or "").lower()
         except Exception:
             host = ""
-        if official_hosts and host.removeprefix("www.") not in official_hosts:
+        if host.removeprefix("www.") not in official_hosts:
             continue
         for target in sorted(target_dates):
             variant = _date_variant_url(str(url), target)

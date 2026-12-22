@@ -74,6 +74,8 @@ def _render(verdict, parts=(), claims=()):
 
 def test_unusable_page_guard_detects_http_error_and_empty_shells():
     for text in ("403 Forbidden\n\nnginx", "404 Not Found",
+                 "500 Internal Server Error", "503 Service Unavailable",
+                 "Internal Server Error",
                  "502 Bad Gateway nginx/1.30.5", "Document", "Instagram",
                  "Checking your browser before accessing example.test"):
         assert safe_fetch.looks_like_unusable_page(text)
@@ -81,6 +83,9 @@ def test_unusable_page_guard_detects_http_error_and_empty_shells():
         "Официальная таблица: значение 12.")
     assert not safe_fetch.looks_like_unusable_page(
         "В инструкции сказано, что доступ запрещён для гостей.")
+    assert not safe_fetch.looks_like_unusable_page(
+        "Our article discusses access denied errors in web servers and how "
+        "to fix them in production environments.")
 
 
 def test_http_403_never_opened_and_skips_cloud_fallback(monkeypatch):
@@ -441,11 +446,12 @@ def test_verified_writer_block_suppresses_generic_residual_bullet():
                 "status_detail": fsp.CLAIM_STATUS_NO_RELEVANT_SOURCES,
                 "gap_note": "источники не подтверждают этот пункт"}),
         uncertainty={"verified_blocks": [{
-            "text": "Основной тезис подтверждён.", "claim_ids": ["c1"],
+            "text": "Основной тезис подтверждён.", "claim_ids": ["c1", "c2"],
             "evidence_ids": [], "non_factual": False}]})
     out = fr._serialize(
         orch.FactcheckPresentation(text="", links=()), vd, html_mode=False)
     assert "Основной тезис подтверждён." in out
+    # Both claims are covered by the verified block, so no residual bullet.
     assert "Контекстная атрибуция." not in out
 
 def test_unverified_media_caption_insufficient_keeps_missing_ocr_and_no_confirm():

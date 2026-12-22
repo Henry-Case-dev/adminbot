@@ -515,6 +515,8 @@ SCOPE_ANALYSIS_SYSTEM = """Ты — служебный анализатор пр
        "object":"...","metric":"...","value":0,"unit":"...",
        "sign":"+|-|±|=|positive|negative|zero","period":"...","base":"...",
        "operands":[{"value":0}],"operation":"add|subtract|multiply|divide|percent_change|round"}],
+   "requires_independent_sources": true|false,
+   "required_independent_sources": 2,
    "context": "необходимый контекст утверждения"
  }],
  "exclusions": [{"fragment_ids": ["src-2"], "role": "signature|reaction|promo|instruction|other",
@@ -596,6 +598,11 @@ SCOPE_ANALYSIS_SYSTEM = """Ты — служебный анализатор пр
   site:<домен> и укажи его в поле official_domain соответствующего запроса
   (сервер применит site:<домен>); не выдумывай домен при неуверенности и не
   ограничивайся пересказами, новостями, блогами и справочниками.
+- requires_independent_sources ставь true, если сам тезис утверждает наличие
+  нескольких независимых подтверждений/источников/публикаций (независимость —
+  часть смысла тезиса); required_independent_sources — заявленное число
+  независимых цепочек/источников (если число не названо — 2). Иначе false и
+  null. Определяй это по смыслу тезиса, а не по словарю.
 - numeric_assertions заполняй только для проверяемых чисел/дат/расчётов, не
   для каждого случайного числа. Обязательно укажи kind: year (value — год),
   date (value — дата ISO/DD.MM.YYYY), quantity/count/rate/change (объект,
@@ -957,6 +964,14 @@ class SemanticClaim:
     predicate: str = ""
     object: str = ""
     media_unverified: bool = False
+    #: model-owned technical flag: claim itself asserts independence of
+    #: several confirmations/sources/publications; server checks distinct
+    #: independence chains/groups on supporting evidence.
+    requires_independent_sources: bool = False
+    required_independent_sources: int | None = None
+    #: explicit aliases accepted from model payload for the same contract.
+    independence_claim: bool = False
+    independence_required_count: int | None = None
 
 
 @dataclasses.dataclass(frozen=True)
@@ -1077,6 +1092,48 @@ def _model_str_list(value) -> tuple[str, ...]:
     return tuple(out)
 
 
+def _model_independence_contract(raw) -> tuple[bool, int | None]:
+    """Formal parser for model-provided independence requirement fields.
+
+    No lexical/phrase classification: the model marks whether independence is
+    part of the claim meaning and supplies the asserted number of independent
+    chains/sources. Aliases are accepted to keep the technical schema compact.
+    """
+    if not isinstance(raw, dict):
+        return False, None
+    flag = False
+    count: int | None = None
+
+    def _pos_int(value) -> int | None:
+        if isinstance(value, bool):
+            return None
+        if isinstance(value, (int, float)) and int(value) > 0:
+            return int(value)
+        return None
+
+    raw_flag = raw.get("requires_independent_sources")
+    if isinstance(raw_flag, bool):
+        flag = raw_flag
+    elif _pos_int(raw_flag) is not None:
+        flag = True
+        count = _pos_int(raw_flag)
+    alias = raw.get("independence_claim")
+    if isinstance(alias, bool):
+        flag = flag or alias
+    elif _pos_int(alias) is not None:
+        flag = True
+        count = count or _pos_int(alias)
+    for key in ("required_independent_sources", "independence_required_count"):
+        val = _pos_int(raw.get(key))
+        if val is not None:
+            count = val
+            if not (isinstance(raw_flag, bool) and raw_flag is False):
+                flag = True
+    if flag and count is None:
+        count = 2
+    return flag, (count if flag else None)
+
+
 def _model_period_precision(raw, from_ts, to_ts) -> str | None:
     if isinstance(raw, str) and raw in _PRECISION_VALUES:
         return raw if raw != "unknown" else None
@@ -1157,6 +1214,8 @@ def parse_scope_payload(payload: dict, *, fragments: tuple[dict, ...],
             raw_claim_type = ("quote" if role == "quote"
                               else "forecast" if role == "forecast"
                               else "fact")
+        requires_independent, required_independent = (
+            _model_independence_contract(raw))
         p_from = _model_timestamp(raw.get("period_from"))
         p_to = _model_timestamp(raw.get("period_to"))
         p_prec = _model_period_precision(
@@ -1205,6 +1264,10 @@ def parse_scope_payload(payload: dict, *, fragments: tuple[dict, ...],
             predicate=str(raw.get("predicate") or ""),
             object=str(raw.get("object") or ""),
             media_unverified=media_unverified,
+            requires_independent_sources=requires_independent,
+            required_independent_sources=required_independent,
+            independence_claim=requires_independent,
+            independence_required_count=required_independent,
         ))
         used_fragment_ids.update(fids)
 
