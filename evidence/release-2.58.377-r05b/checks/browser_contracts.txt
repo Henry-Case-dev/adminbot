@@ -1,0 +1,56 @@
+HEAD=96b65a858a8287ff8ce02aff273db59c315de74c
+Command: /scratch/r05-venv312/bin/python -m pytest -q -p no:cacheprovider tests/test_r05b_scroll_addendum.py tests/test_r04_01_scroll_regression.py tests/test_r04_06_shop_scroll_regression.py tests/r05b/test_bg_browser.py
+                  overlay: document.querySelector('.nc-scroll-overlay').style.visibility};
+        }""")
+        assert mid["text"] == "CPU 99.9%" and mid["masked"] is False, mid
+        page.wait_for_timeout(350)
+        after_data = page.evaluate("""() => {
+          const sc = window.__r04.scene;
+          const el = document.querySelector('[data-cpu="0"]');
+          const rec = (sc._scrollBlocks || []).find(r => r.el === el && r.role === 'text');
+          return {rev: sc.layoutRevision, masked: el.hasAttribute('data-nc-scroll-mask-text'),
+                  hasRec: !!rec, fast: !!(sc._fxRunGet && sc._fxRunGet(el, 'text'))};
+        }""")
+>       assert after_data["rev"] > base["rev"] and after_data["masked"] and after_data["hasRec"], after_data
+E       AssertionError: {'rev': 3, 'masked': False, 'hasRec': True, 'fast': True}
+E       assert (3 > 3)
+
+tests/test_r05b_scroll_addendum.py:485: AssertionError
+=============================== warnings summary ===============================
+tests/test_r05b_scroll_addendum.py::test_s1_anchored_surface_and_rapid_reverse
+  /scratch/r05-venv312/lib/python3.12/site-packages/urllib3/contrib/socks.py:50: DependencyWarning: SOCKS support in urllib3 requires the installation of optional dependencies: specifically, PySocks.  For more information, see https://urllib3.readthedocs.io/en/latest/advanced-usage.html#socks-proxies
+    warnings.warn(
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED tests/test_r05b_scroll_addendum.py::test_s4_live_data_resize_font_and_dpr
+1 failed, 15 passed, 1 warning in 66.08s (0:01:06)
+=== select adapters ===
+R05B-SELECT-ADAPTERS-OK
+=== select landing ===
+1 { count: 8051, bands: 5, mae: 0 }
+-1 { count: 8051, bands: 5, mae: 0 }
+R05B-SELECT-LANDING-OK
+(node:358044) ExperimentalWarning: stripTypeScriptTypes is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+=== Targeted repeat (documented timing-sensitive S4 under cold SwiftShader) ===
+          const sc = window.__r04.scene;
+          const el = document.querySelector('[data-cpu="0"]');
+          const rec = (sc._scrollBlocks || []).find(r => r.el === el && r.role === 'text');
+          return {rev: sc.layoutRevision, masked: el.hasAttribute('data-nc-scroll-mask-text'),
+                  hasRec: !!rec, fast: !!(sc._fxRunGet && sc._fxRunGet(el, 'text'))};
+        }""")
+>       assert after_data["rev"] > base["rev"] and after_data["masked"] and after_data["hasRec"], after_data
+E       AssertionError: {'rev': 3, 'masked': False, 'hasRec': True, 'fast': True}
+E       assert (3 > 3)
+
+tests/test_r05b_scroll_addendum.py:485: AssertionError
+=============================== warnings summary ===============================
+tests/test_r05b_scroll_addendum.py::test_s4_live_data_resize_font_and_dpr
+  /scratch/r05-venv312/lib/python3.12/site-packages/urllib3/contrib/socks.py:50: DependencyWarning: SOCKS support in urllib3 requires the installation of optional dependencies: specifically, PySocks.  For more information, see https://urllib3.readthedocs.io/en/latest/advanced-usage.html#socks-proxies
+    warnings.warn(
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED tests/test_r05b_scroll_addendum.py::test_s4_live_data_resize_font_and_dpr
+1 failed, 1 warning in 3.39s

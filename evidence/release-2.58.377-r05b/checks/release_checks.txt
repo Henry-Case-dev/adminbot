@@ -1,0 +1,74 @@
+HEAD=96b65a858a8287ff8ce02aff273db59c315de74c
+TREE=816ee127d653b9ef78a3e72ac783f8571d9eda88
+BRANCH=release/2.58.377-final
+REVIEWED_CANDIDATE=5d930041f8291a5667175e1d68a3e0ebc2c5d3e3
+PRODUCT_CODE=0af9d362aea538960afd56ced421c3f9808eca16
+METADATA_COMMIT=96b65a858a8287ff8ce02aff273db59c315de74c
+PROD_BASE=c9d4e8de6870d04990ebcfa8bb2dfa395e22947e
+PROD_RELEASE_REF=e0fbb84d57e9724f4c50f54284c9ee0f66b19fad
+ANCESTRY_376_PRODUCT=OK
+ANCESTRY_376_RELEASE_REF=NOT_ANCESTOR_REASON=evidence_only_commit_e0fbb84d5_on_c9d4e8de6_parent
+ANCESTRY_REVIEWED_CANDIDATE=OK
+ANCESTRY_376_RELEASE_REF_BASE=OK (c9d4e8de6 is parent of e0fbb84d5 and ancestor of HEAD)
+VERSION_CONTRACT:
+OK APP_VERSION=2.58.377
+PARAM_REGISTRY_CHECK:
+CHECK OK: реестр 768 == REGISTRY, карта полна, R17-чисто, TSV/map идемпотентны.
+COMPILEALL:
+OK (python -m compileall -q -f services config handlers web tests, exit 0)
+NODE_CHECK:
+OK web/app.js
+OK web/static/neural/neural-scene.js
+OK web/static/neural/neural-vendor.js
+OK web/static/neural/neural-console.js
+OK web/static/neural/vendor/canvas-ui.js
+GIT_DIFF_CHECK:
+OK
+CHANGED_VS_REVIEWED_CANDIDATE:
+M	CHANGELOG.md
+M	README.md
+M	config/settings.py
+M	plans/docs/param-registry-round1025.meta.md
+M	tests/js/admin_ui_r2_corrective_04_cogmap_test.js
+M	tests/js/admin_ui_r2_full_migration_test.js
+M	tests/js/r04_04_random_ui_test.js
+M	tests/js/r05_perf_entry_test.js
+M	tests/test_r04_04_qrng_matrix.py
+CONFIG_SETTINGS_ONLY_VERSION_VS_CANDIDATE:
+-APP_VERSION = "2.58.376"   # (22.12.2026): 2.58.376 - P0 factcheck release on deployed production 2.58.375 (4e6dc4b04, release ref 5d97fe208): factual factcheck output from source availability and structured semantic co
++APP_VERSION = "2.58.377"   # (22.12.2026): 2.58.377 - R05B release on deployed production 2.58.376 (c9d4e8de6, release ref e0fbb84d5): continuous Particle Scroll whole-card/graphics coverage and anchored card-bound moti
+CHANGED_RUNTIME_SERVICES_VS_PROD:
+M	config/settings.py
+M	services/mca_random_source.py
+M	services/param_catalog.py
+M	services/qnd_diagnostics.py
+M	services/status_service.py
+M	web/app.js
+M	web/index.html
+M	web/static/app.css
+M	web/static/neural/neural-console.js
+M	web/static/neural/neural-scene.js
+M	web/static/neural/neural-vendor.js
+M	web/static/neural/neural.css
+M	web/static/neural/vendor/canvas-ui.js
+M	web/static/neural/vendor/canvas-ui/PROVENANCE.md
+M	web/static/neural/vendor/canvas-ui/src/ParticleScrollVanilla.ts
+M	web/static/neural/vendor/canvas-ui/src/ParticleSelectVanilla.ts
+PROTECTED_DIFF_VS_PROD:
+(end)
+R06_FILES_VS_BASE:
+none
+PROMPTS_PINS:
+/scratch/r05-venv312/lib/python3.12/site-packages/urllib3/contrib/socks.py:50: DependencyWarning: SOCKS support in urllib3 requires the installation of optional dependencies: specifically, PySocks.  For more information, see https://urllib3.readthedocs.io/en/latest/advanced-usage.html#socks-proxies
+  warnings.warn(
+FACTORY_SET_SHA256_12 f2fcbcef6056
+factory_set_fingerprint f2fcbcef6056
+seal_integrity {}
+factcheck.subject factcheck-subject-s13-p0-live-fix ('factcheck-subject-s13-p0-live-fix', 'ba33debd4c1e')
+temporal.analyst temporal-analyst-fct113-192-u1-p0-live-fix3 ('temporal-analyst-fct113-192-u1-p0-live-fix3', '46dabfbfaa50')
+temporal.validator temporal-validator-fc04-corrective-p0-live-fix3 ('temporal-validator-fc04-corrective-p0-live-fix3', '518956ab14f7')
+SCHEMA_CONSTANTS:
+services/shop_store.py:92:SHOP_SCHEMA_VERSION = 56
+services/shop_votes.py:82:SHOP_VOTES_SCHEMA_VERSION = 55
+SCHEMA_FILES_DIFF_VS_PROD:
+(end)

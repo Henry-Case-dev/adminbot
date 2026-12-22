@@ -1,0 +1,18 @@
+HEAD=96b65a858a8287ff8ce02aff273db59c315de74c
+Command: /scratch/r05-venv312/bin/python -m pytest -q -p no:cacheprovider tests/test_p0_fc_release_contract.py tests/test_factcheck_p0_fc.py tests/test_p0_fc_live_fix*.py tests/test_r05_fc_factcheck.py tests/test_r05_fc_live.py tests/test_p0_r05_fc_live.py tests/test_p0_r05_fc_round4_numeric.py tests/test_p0_r05_fc_semantics.py
+/scratch/r05-venv312/lib/python3.12/site-packages/pytest_asyncio/plugin.py:306: PytestDeprecationWarning: The configuration option "asyncio_default_fixture_loop_scope" is unset.
+The event loop scope for asynchronous fixtures will default to the fixture scope. Future versions of pytest-asyncio will default the loop scope for asynchronous fixtures to "function" scope. Set the default fixture loop scope explicitly in order to avoid unexpected behavior in the future. Valid fixture loop scopes are: "function", "class", "module", "package", "session". Set it to "fixture-scope" to keep the current behavior.
+
+  warnings.warn(PytestDeprecationWarning(_DEFAULT_FIXTURE_LOOP_SCOPE_UNSET))
+........................................................................ [ 23%]
+........................................................................ [ 46%]
+................................................................ssss.... [ 69%]
+........................................................................ [ 93%]
+.....................                                                    [100%]
+=============================== warnings summary ===============================
+../../../r05-venv312/lib/python3.12/site-packages/urllib3/contrib/socks.py:50
+  /scratch/r05-venv312/lib/python3.12/site-packages/urllib3/contrib/socks.py:50: DependencyWarning: SOCKS support in urllib3 requires the installation of optional dependencies: specifically, PySocks.  For more information, see https://urllib3.readthedocs.io/en/latest/advanced-usage.html#socks-proxies
+    warnings.warn(
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+305 passed, 4 skipped, 1 warning in 87.89s (0:01:27)

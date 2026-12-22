@@ -1,0 +1,37 @@
+HEAD=96b65a858a8287ff8ce02aff273db59c315de74c
+Provenance SHA256SUMS check (plans/features/r05b-release/evidence/provenance/SHA256SUMS.txt):
+web/static/neural/vendor/canvas-ui.js: OK
+web/static/neural/vendor/canvas-ui/src/ParticleScrollVanilla.ts: OK
+web/static/neural/vendor/canvas-ui/src/ParticleSelectVanilla.ts: OK
+web/static/neural/vendor/canvas-ui/src/VHSVanilla.ts: OK
+web/static/neural/vendor/canvas-ui/src/DecryptRevealVanilla.ts: OK
+web/static/neural/vendor/canvas-ui/PROVENANCE.md: OK
+web/static/neural/neural-scene.js: OK
+web/static/neural/neural-vendor.js: OK
+web/static/neural/neural-console.js: OK
+web/static/neural/neural.css: OK
+web/app.js: OK
+web/index.html: OK
+services/mca_random_source.py: OK
+services/qnd_diagnostics.py: OK
+services/status_service.py: OK
+services/param_catalog.py: OK
+Bundle rebuild (esbuild 0.28.2, x2):
+0d1bca4b4fc7586e8d9893bb047abf391c199fd336a2e4fb278aafb95cc2f545  web/static/neural/vendor/canvas-ui.js
+0d1bca4b4fc7586e8d9893bb047abf391c199fd336a2e4fb278aafb95cc2f545  /tmp/opencode/r05b-258377/canvas-ui.verify1.js
+0d1bca4b4fc7586e8d9893bb047abf391c199fd336a2e4fb278aafb95cc2f545  /tmp/opencode/r05b-258377/canvas-ui.verify2.js
+BUNDLE_BYTE_IDENTICAL
+Key hashes:
+510f171e70a52a15ec8c726578aa8fcc0c8e85d02ed2eac41ad3c6a48171480a  web/index.html
+a43085d6ed9e9018eae3d8eaadd6b4a95b8a16dee28701313c415fe6a7fa8a31  web/app.js
+0d1bca4b4fc7586e8d9893bb047abf391c199fd336a2e4fb278aafb95cc2f545  web/static/neural/vendor/canvas-ui.js
+893fa4922e6503d8ad9290ef4b022ef866351b92142f72efbbe593067fa9e50e  web/static/neural/neural-scene.js
+09abb59dba67662cda44fd521f823c6a4f327f3d1d5bfab32108b812911e582a  web/static/neural/neural-vendor.js
+ca15439cc48c7d95f18fa3df5a3ec0de83530b06d709d263e3576b4232bfb407  web/static/neural/neural-console.js
+3041213770b67a332813aca2b82605bd77eb6f97eeb52d9b3692320a5e3d9fb2  web/static/neural/neural.css
+5c79f5add9799365760a3893e92ff4de95fb8736e0cd40fe73862aebda817421  services/mca_random_source.py
+4e77062bc7343fea0f7f065d893809a897c0a0d08e8279d2a7461d2312ce3931  services/qnd_diagnostics.py
+e5b7f3a0d9d3294bdaf06e54c5ae304f3e0553a1cd3a834b73ddbbde687d730e  services/status_service.py
+1e57c8d12543b1e3940ef5f8e9ea51f9bf026f1e5f40abfa1391d06edcf19334  services/param_catalog.py
+fd1781a983e554573a14a7cdce95bafd5b143d153f7f82953176c4d45ab81abf  config/settings.py
+30f5673971e999b01cbf10eab1abb78199baadfcbfee0e01b2c130dd48de2a67  AGENTS.md
