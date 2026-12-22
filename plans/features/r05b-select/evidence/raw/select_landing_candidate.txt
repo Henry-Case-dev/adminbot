@@ -1,0 +1,6 @@
+1 { count: 8051, bands: 5, mae: 0 }
+-1 { count: 8051, bands: 5, mae: 0 }
+R05B-SELECT-LANDING-OK
+(node:1016852) ExperimentalWarning: stripTypeScriptTypes is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+exit=0

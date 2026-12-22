@@ -1,0 +1,5 @@
+0bea29d57d38a9b9475d83efae2d0c743e7198cfd14c556aae97c932f0b06caf  plans/features/r05b-select/evidence/provenance/canvas-ui-ParticleSelectVanilla.ts.r05b.patch
+fff2da7d41f3b8b679bbf6cc9f7dc5b0cf274dc9fe5db1b3a8d01171dfe4cc7a  web/static/neural/vendor/canvas-ui/src/ParticleSelectVanilla.ts
+fa6136abe80f6deec4e4db02e0acd419d473a6fed11db6c00d451d3adfecb547  web/static/neural/vendor/canvas-ui.js
+20535090c8df9446308da64faac67fb5715c9a2cbfff0925f6d035021440e682  web/static/neural/vendor/canvas-ui/original/ParticleSelectVanilla.ts
+2f081179b041a1bedf473e71e12882a26af7a00cc077da5cd45ed91850466dd1  web/static/neural/vendor/canvas-ui/PROVENANCE.md

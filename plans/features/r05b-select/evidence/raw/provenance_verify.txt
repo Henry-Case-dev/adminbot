@@ -1,0 +1,24 @@
+patch_body_equals_trimmed_diff: PASS sha=0bea29d57d38a9b9475d83efae2d0c743e7198cfd14c556aae97c932f0b06caf
+upstream_original_unchanged: PASS 20535090c8df9446308da64faac67fb5715c9a2cbfff0925f6d035021440e682
+patch_fwd_ok: PASS rc=0
+patch_rev_ok: PASS rc=0
+bundle_build_ok: PASS 
+  ../../../../tmp/r05b-prov-myn2s5fi/canvas-ui.js  191.3kb
+
+⚡ Done in 13ms
+bundle_byte_identical: PASS sha=fa6136abe80f6deec4e4db02e0acd419d473a6fed11db6c00d451d3adfecb547
+sum:plans/features/r05b-select/evidence/provenance/canvas-ui-ParticleSelectVanilla.ts.r05b.patch: PASS
+sum:web/static/neural/vendor/canvas-ui/src/ParticleSelectVanilla.ts: PASS
+sum:web/static/neural/vendor/canvas-ui.js: PASS
+sum:web/static/neural/vendor/canvas-ui/original/ParticleSelectVanilla.ts: PASS
+sum:web/static/neural/vendor/canvas-ui/PROVENANCE.md: PASS
+provenance_doc_r05b: PASS
+src_marker:side = config.side === "top" ? -1 : : PASS
+src_marker:if (surfaceOnly && focusRect) {: PASS
+src_marker:if (wasHome[i] && !surfaceOnly) {: PASS
+src_marker:onOpenComplete?: (() => void) | null: PASS
+src_marker:function notifyOpenComplete(): PASS
+src_marker:openCompletePending = false;: PASS
+src_marker:openStartT: PASS
+PROVENANCE_R05B_OK True
+exit=0

@@ -213,3 +213,47 @@ mirror:
 Rebuild command: `npx --no-install esbuild web/static/neural/vendor/canvas-ui/src/index.ts --bundle --format=iife --legal-comments=none --outfile=web/static/neural/vendor/canvas-ui.js` (esbuild 0.28.2; byte-identical verified by `plans/features/r05-fx/evidence/scripts/verify_provenance_r05.py`). Historical R04-01/R04-03 patch files remain as round records; the R05 patch is the current cumulative `original -> src` for ParticleSelect.
 
 Release 2.58.375 (R05-RELEASE) integrates the same cumulative R04-01 ParticleScroll + R04-03/R05 ParticleSelect adapter sources and the R04-02 ascii.rest heartbeat adapter; esbuild 0.28.2 rebuilds both `canvas-ui.js` and `ascii-rest.js` byte-identically (combined hashes above; ascii.rest hash in its own PROVENANCE.md). Upstream `original/` files and both licenses remain unchanged.
+
+## R05B-SELECT provenance (Particle Select opening/landing/geometry corrective)
+
+Cumulative `original -> src` adapter patch for `ParticleSelectVanilla.ts`
+preserves upstream behavior and prior R04-03/R05 adapters; R05B-SELECT adds
+the corrective geometry and lifecycle changes from spec §4:
+
+- `measure()` overlay branch honors `config.side` (top/bottom) for passive
+  open-side placement; `origin()` in `surfaceOnly` mode starts along the
+  requested edge of the visible area; `evaluate()` MODE_IN keeps the
+  upstream clamp only for the ordinary trigger path (surfaceOnly no longer
+  returns 70% vertically at trajectory completion);
+- optional technical `onOpenComplete` callback fires once on the
+  `opening -> open` transition (in `step`/`finishOpen`) and on no-motion open,
+  and is suppressed for `pulse()` local row reactions;
+- `closeMenu()` in `surfaceOnly` mode performs immediate tail-free cleanup
+  (cancel rAF, hide host/output, clear renderer) without delaying the actual
+  pick; `relayout()` preserves the opening phase/elapsed time when the
+  passive surface size changes;
+- passive starts distribute delays by distance to the target row and use a
+  reduced particle intensity; `setFocusRect()` during opening recalculates
+  instead of replaying the full opening from the beginning.
+
+| File | SHA-256 |
+|---|---|
+| `plans/features/r05b-select/evidence/provenance/canvas-ui-ParticleSelectVanilla.ts.r05b.patch` | 0bea29d57d38a9b9475d83efae2d0c743e7198cfd14c556aae97c932f0b06caf |
+| `web/static/neural/vendor/canvas-ui/src/ParticleSelectVanilla.ts` | fff2da7d41f3b8b679bbf6cc9f7dc5b0cf274dc9fe5db1b3a8d01171dfe4cc7a |
+| `web/static/neural/vendor/canvas-ui.js` (R05B rebuild, includes R04-01+R04-03+R05+R05B) | fa6136abe80f6deec4e4db02e0acd419d473a6fed11db6c00d451d3adfecb547 |
+| `web/static/neural/vendor/canvas-ui/original/ParticleSelectVanilla.ts` (upstream, unchanged) | 20535090c8df9446308da64faac67fb5715c9a2cbfff0925f6d035021440e682 |
+
+Rebuild command: `npx --no-install esbuild web/static/neural/vendor/canvas-ui/src/index.ts --bundle --format=iife --legal-comments=none --outfile=web/static/neural/vendor/canvas-ui.js` (esbuild 0.28.2; byte-identical verified by `plans/features/r05b-select/evidence/scripts/verify_provenance_r05b.py`). Earlier R05-FX provenance hashes above are historical records and are superseded for the current `src/` and bundle.
+
+## R05B integration provenance (release 2.58.377)
+
+The R05B-SCROLL and R05B-SELECT source adapters were merged together and
+`canvas-ui.js` was rebuilt from the merged `src/` with the documented esbuild
+0.28.2 command (never hand-merged or hand-edited); a repeat rebuild is
+byte-identical.
+
+| File | SHA-256 |
+|---|---|
+| `web/static/neural/vendor/canvas-ui/src/ParticleScrollVanilla.ts` (R05B-SCROLL) | `fb2c413625b0396f7d30394d272f4f7eb4526f9745ca0e29ef8ac35b267b74c2` |
+| `web/static/neural/vendor/canvas-ui/src/ParticleSelectVanilla.ts` (R05B-SELECT) | `fff2da7d41f3b8b679bbf6cc9f7dc5b0cf274dc9fe5db1b3a8d01171dfe4cc7a` |
+| `web/static/neural/vendor/canvas-ui.js` (combined R04-01+R04-03+R05+R05B build output) | `7e0ffe79154439323acd7fa6180a81c05b166b770f9c237d8912df889fe01003` |
