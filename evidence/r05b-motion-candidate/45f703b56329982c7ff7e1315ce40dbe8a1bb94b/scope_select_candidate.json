@@ -1,0 +1,176 @@
+{
+ "scenario": "SELECT_scope_open_and_real_selection",
+ "candidate_head": "45f703b56329982c7ff7e1315ce40dbe8a1bb94b",
+ "at": "2026-12-22T06:38:58.878815+00:00",
+ "opening": {
+  "panel": [
+   945.0625,
+   51,
+   260,
+   257.6875
+  ],
+  "rows": [
+   {
+    "id": "scope.row.0",
+    "key": "global",
+    "rect": [
+     952.453125,
+     96.390625,
+     245.21875,
+     51.78125
+    ],
+    "text": "В Весь бот Глобальные настройки"
+   },
+   {
+    "id": "scope.row.1",
+    "key": "-1001987654321",
+    "rect": [
+     952.453125,
+     148.171875,
+     245.21875,
+     33.78125
+    ],
+    "text": "Т Тестовая"
+   },
+   {
+    "id": "scope.row.2",
+    "key": "-1001987654322",
+    "rect": [
+     952.453125,
+     181.953125,
+     245.21875,
+     33.78125
+    ],
+    "text": "М Мастерская"
+   },
+   {
+    "id": "scope.row.3",
+    "key": "-1001987654323",
+    "rect": [
+     952.453125,
+     215.734375,
+     245.21875,
+     33.78125
+    ],
+    "text": "Р Редакция"
+   },
+   {
+    "id": "scope.row.4",
+    "key": "5885953495",
+    "rect": [
+     952.453125,
+     249.515625,
+     245.21875,
+     51.78125
+    ],
+    "text": "Л Личные сообщения Личные сообщения ЛС"
+   }
+  ],
+  "row_count": 5,
+  "effect_canvas": [
+   260,
+   258
+  ],
+  "effect_root": true,
+  "panel_z": "50",
+  "effect_z": "51",
+  "roi_report": {
+   "scope.row.0": {
+    "hit": 28,
+    "eligible": 30,
+    "peak": 0.8541,
+    "run": 28,
+    "ok": true,
+    "text": "В Весь бот Глобальные настройки",
+    "key": "global"
+   },
+   "scope.row.1": {
+    "hit": 24,
+    "eligible": 30,
+    "peak": 0.7692,
+    "run": 24,
+    "ok": true,
+    "text": "Т Тестовая",
+    "key": "-1001987654321"
+   },
+   "scope.row.2": {
+    "hit": 21,
+    "eligible": 30,
+    "peak": 0.7436,
+    "run": 21,
+    "ok": true,
+    "text": "М Мастерская",
+    "key": "-1001987654322"
+   },
+   "scope.row.3": {
+    "hit": 20,
+    "eligible": 30,
+    "peak": 0.7777,
+    "run": 20,
+    "ok": true,
+    "text": "Р Редакция",
+    "key": "-1001987654323"
+   },
+   "scope.row.4": {
+    "hit": 18,
+    "eligible": 30,
+    "peak": 0.7339,
+    "run": 18,
+    "ok": true,
+    "text": "Л Личные сообщения Личные сообщения ЛС",
+    "key": "5885953495"
+   }
+  },
+  "roi_gate_all_ok": true,
+  "search_control_max_diff": 0.001,
+  "samples": 30,
+  "mode": "A normal, B same open menu coords with .nc-scope-select-effect hidden"
+ },
+ "real_selection": {
+  "before_trigger": "Весь бот ▾",
+  "after_chat_select": {
+   "panel": false,
+   "trigger": "Т Тестовая ЧАТ ▾",
+   "badge": "ЧАТ",
+   "changes": [
+    "click-option"
+   ],
+   "scopeEffectRoots": 1,
+   "effectCanvas": [
+    260,
+    258
+   ]
+  },
+  "after_back_global": {
+   "trigger": "Весь бот ▾",
+   "panel": false,
+   "effectRoots": 1,
+   "masks": 0
+  },
+  "ok": true,
+  "errors": []
+ },
+ "native_single_select": {
+  "initial": {
+   "found": true,
+   "value": "14",
+   "hidden": true,
+   "root": "nc-native-select-root nc-select field viz-heat__select ml-auto",
+   "trigger": true
+  },
+  "pick": {
+   "picked": true
+  },
+  "after": {
+   "value": "30",
+   "events": [
+    "30"
+   ],
+   "hidden": true,
+   "roots": 2
+  },
+  "ok": true,
+  "errors": []
+ },
+ "ok": true
+}

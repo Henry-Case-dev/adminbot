@@ -1,0 +1,1694 @@
+{
+ "base": "45f703b56329982c7ff7e1315ce40dbe8a1bb94b",
+ "at": "2026-12-22T05:59:01.429527+00:00",
+ "sizes": {
+  "desktop_1600x1000": {
+   "modules": {
+    "groups": [
+     {
+      "id": "communication",
+      "titleText": "ОБЩЕНИЕ 5 Весь бот проверено 18.12 · 20:05",
+      "groupRect": [
+       262,
+       221.6,
+       1300,
+       476.8
+      ],
+      "titleRect": [
+       262,
+       221.6,
+       1300,
+       18
+      ],
+      "listRect": [
+       262,
+       247.6,
+       1300,
+       450.8
+      ],
+      "cardCount": 5,
+      "cards": [
+       {
+        "id": "mod_summary",
+        "rect": [
+         262,
+         247.6,
+         424,
+         218.4
+        ]
+       },
+       {
+        "id": "mod_random",
+        "rect": [
+         700,
+         247.6,
+         424,
+         218.4
+        ]
+       },
+       {
+        "id": "mod_images",
+        "rect": [
+         1138,
+         247.6,
+         424,
+         218.4
+        ]
+       },
+       {
+        "id": "mod_vision",
+        "rect": [
+         262,
+         480,
+         424,
+         218.4
+        ]
+       },
+       {
+        "id": "mod_reminders",
+        "rect": [
+         700,
+         480,
+         424,
+         218.4
+        ]
+       }
+      ],
+      "rowCounts": [
+       3,
+       2
+      ],
+      "rowTops": [
+       248,
+       480
+      ],
+      "header_vs_list_width_delta": 0,
+      "hasDataCount": true
+     },
+     {
+      "id": "memory",
+      "titleText": "ПАМЯТЬ 2 Весь бот",
+      "groupRect": [
+       262,
+       718.4,
+       1300,
+       244.4
+      ],
+      "titleRect": [
+       262,
+       718.4,
+       1300,
+       18
+      ],
+      "listRect": [
+       262,
+       744.4,
+       1300,
+       218.4
+      ],
+      "cardCount": 2,
+      "cards": [
+       {
+        "id": "mod_time",
+        "rect": [
+         262,
+         744.4,
+         643,
+         218.4
+        ]
+       },
+       {
+        "id": "mod_budgets",
+        "rect": [
+         919,
+         744.4,
+         643,
+         218.4
+        ]
+       }
+      ],
+      "rowCounts": [
+       2
+      ],
+      "rowTops": [
+       744
+      ],
+      "header_vs_list_width_delta": 0,
+      "hasDataCount": true
+     }
+    ],
+    "toolbarRect": [
+     262,
+     118,
+     1300,
+     87.6
+    ],
+    "searchRect": [
+     275,
+     129,
+     878.3,
+     39.6
+    ],
+    "filtersRect": [
+     1165.3,
+     131.8,
+     383.7,
+     34
+    ],
+    "toolbar_vs_list_width_delta": 0,
+    "states": [
+     {
+      "text": "Состояние неизвестно Нет данных о работе",
+      "mod": "mod_summary"
+     },
+     {
+      "text": "Состояние неизвестно Нет данных о работе",
+      "mod": "mod_random"
+     },
+     {
+      "text": "Состояние неизвестно Нет данных о работе",
+      "mod": "mod_images"
+     },
+     {
+      "text": "Состояние неизвестно Нет данных о работе",
+      "mod": "mod_vision"
+     },
+     {
+      "text": "Общий сервис Не удалось проверить",
+      "mod": "mod_reminders"
+     },
+     {
+      "text": "Без тумблера Нет данных о работе",
+      "mod": "mod_time"
+     },
+     {
+      "text": "Общий сервис Нет данных о работе",
+      "mod": "mod_budgets"
+     }
+    ],
+    "unconfirmed_text_count": 0,
+    "no_data_text_count": 6,
+    "checking_text_count": 0,
+    "overflowX": false,
+    "scrollWidth": 1600,
+    "innerWidth": 1600,
+    "viewport": [
+     1600,
+     1000
+    ]
+   },
+   "status": {
+    "rects": {
+     "summary": [
+      262,
+      118,
+      847.6,
+      310.7
+     ],
+     "brain": [
+      1123.6,
+      118,
+      438.4,
+      411.3
+     ],
+     "quickLinks": [
+      [
+       262,
+       442.7,
+       418.8,
+       86.6
+      ],
+      [
+       690.8,
+       442.7,
+       418.8,
+       86.6
+      ]
+     ],
+     "hero": [
+      262,
+      118,
+      1300,
+      748.5
+     ],
+     "models": [
+      262,
+      543.3,
+      1300,
+      323.2
+     ],
+     "firstModelHead": [
+      279,
+      584.3,
+      1266,
+      30.6
+     ],
+     "firstModelRow": [
+      279,
+      614.9,
+      1266,
+      79.2
+     ],
+     "heroChildren": [
+      {
+       "tag": "DIV",
+       "cls": "nc-home-summary",
+       "rect": [
+        262,
+        118,
+        847.6,
+        310.7
+       ],
+       "text": "Состояние Обновить Данные на 08:59 · Обновить ВЕРС"
+      },
+      {
+       "tag": "SECTION",
+       "cls": "nc-frame nc-home-brain-frame",
+       "rect": [
+        1123.6,
+        118,
+        438.4,
+        411.3
+       ],
+       "text": ""
+      },
+      {
+       "tag": "DIV",
+       "cls": "nc-quick-links",
+       "rect": [
+        262,
+        442.7,
+        847.6,
+        86.6
+       ],
+       "text": " Аналитика Расходы и лимиты по чатам  Магазин То"
+      },
+      {
+       "tag": "DIV",
+       "cls": "nc-models card",
+       "rect": [
+        262,
+        543.3,
+        1300,
+        323.2
+       ],
+       "text": "Модели Назначение · адрес провайдера · модель · со"
+      }
+     ],
+     "hero_grid_areas": "\"summary brain\" \"links brain\" \"models models\"",
+     "hero_grid_columns": "847.578px 438.422px"
+    },
+    "gaps": {
+     "summary_bottom_to_models_top": 114.6,
+     "summary_bottom_to_quicklinks_top": 14,
+     "brain_bottom_to_quicklinks_top": -86.6,
+     "hero_bottom_to_models_bottom": 0
+    },
+    "summary_height": 310.7,
+    "brain_height": 411.3,
+    "hero_height": 748.5,
+    "unconfirmed_text_count": 0,
+    "overflowX": false,
+    "scrollWidth": 1600,
+    "innerWidth": 1600,
+    "viewport": [
+     1600,
+     1000
+    ]
+   },
+   "heartbeat_tip": {
+    "scroll": {
+     "scrollTop": 355,
+     "hbRect": [
+      614.5,
+      1110.234375,
+      613.25,
+      203
+     ]
+    },
+    "tip": {
+     "present": true,
+     "rect": [
+      761.125,
+      522.609375,
+      320,
+      139.734375
+     ],
+     "hbRect": [
+      614.5,
+      666.34375,
+      613.25,
+      203
+     ],
+     "scrollerRect": [
+      224,
+      58,
+      1376,
+      916
+     ],
+     "viewport": [
+      1600,
+      1000
+     ],
+     "clips": [
+      {
+       "tag": "DIV",
+       "cls": "card p-4 status-block status-health sg-12",
+       "overflow": [
+        "hidden",
+        "hidden"
+       ],
+       "clipPath": "none",
+       "rect": [
+        262,
+        515.0625,
+        1300,
+        466.921875
+       ]
+      },
+      {
+       "tag": "MAIN",
+       "cls": "scroll-area nc-main grid gap-4 grid-cols-1",
+       "overflow": [
+        "hidden",
+        "auto"
+       ],
+       "clipPath": "none",
+       "rect": [
+        224,
+        58,
+        1376,
+        916
+       ]
+      },
+      {
+       "tag": "DIV",
+       "cls": "app-shell shell-desktop ia-v2 shell-flex-v3 shell-",
+       "overflow": [
+        "hidden",
+        "hidden"
+       ],
+       "clipPath": "none",
+       "rect": [
+        0,
+        0,
+        1600,
+        1000
+       ]
+      },
+      {
+       "tag": "BODY",
+       "cls": "app-ready",
+       "overflow": [
+        "hidden",
+        "hidden"
+       ],
+       "clipPath": "none",
+       "rect": [
+        0,
+        0,
+        1600,
+        1000
+       ]
+      }
+     ],
+     "clippedBy": "ancestor-overflow",
+     "fullyVisible": true,
+     "position": "absolute",
+     "overflowHiddenAncestor": true
+    }
+   },
+   "errors": []
+  },
+  "desktop_1366x768": {
+   "modules": {
+    "groups": [
+     {
+      "id": "communication",
+      "titleText": "ОБЩЕНИЕ 5 Весь бот проверено 18.12 · 20:05",
+      "groupRect": [
+       262,
+       221.6,
+       1066,
+       476.8
+      ],
+      "titleRect": [
+       262,
+       221.6,
+       1066,
+       18
+      ],
+      "listRect": [
+       262,
+       247.6,
+       1066,
+       450.8
+      ],
+      "cardCount": 5,
+      "cards": [
+       {
+        "id": "mod_summary",
+        "rect": [
+         262,
+         247.6,
+         346,
+         218.4
+        ]
+       },
+       {
+        "id": "mod_random",
+        "rect": [
+         622,
+         247.6,
+         346,
+         218.4
+        ]
+       },
+       {
+        "id": "mod_images",
+        "rect": [
+         982,
+         247.6,
+         346,
+         218.4
+        ]
+       },
+       {
+        "id": "mod_vision",
+        "rect": [
+         262,
+         480,
+         346,
+         218.4
+        ]
+       },
+       {
+        "id": "mod_reminders",
+        "rect": [
+         622,
+         480,
+         346,
+         218.4
+        ]
+       }
+      ],
+      "rowCounts": [
+       3,
+       2
+      ],
+      "rowTops": [
+       248,
+       480
+      ],
+      "header_vs_list_width_delta": 0,
+      "hasDataCount": true
+     },
+     {
+      "id": "memory",
+      "titleText": "ПАМЯТЬ 2 Весь бот",
+      "groupRect": [
+       262,
+       718.4,
+       1066,
+       244.4
+      ],
+      "titleRect": [
+       262,
+       718.4,
+       1066,
+       18
+      ],
+      "listRect": [
+       262,
+       744.4,
+       1066,
+       218.4
+      ],
+      "cardCount": 2,
+      "cards": [
+       {
+        "id": "mod_time",
+        "rect": [
+         262,
+         744.4,
+         526,
+         218.4
+        ]
+       },
+       {
+        "id": "mod_budgets",
+        "rect": [
+         802,
+         744.4,
+         526,
+         218.4
+        ]
+       }
+      ],
+      "rowCounts": [
+       2
+      ],
+      "rowTops": [
+       744
+      ],
+      "header_vs_list_width_delta": 0,
+      "hasDataCount": true
+     }
+    ],
+    "toolbarRect": [
+     262,
+     118,
+     1066,
+     87.6
+    ],
+    "searchRect": [
+     275,
+     129,
+     644.3,
+     39.6
+    ],
+    "filtersRect": [
+     931.3,
+     131.8,
+     383.7,
+     34
+    ],
+    "toolbar_vs_list_width_delta": 0,
+    "states": [
+     {
+      "text": "Состояние неизвестно Нет данных о работе",
+      "mod": "mod_summary"
+     },
+     {
+      "text": "Состояние неизвестно Нет данных о работе",
+      "mod": "mod_random"
+     },
+     {
+      "text": "Состояние неизвестно Нет данных о работе",
+      "mod": "mod_images"
+     },
+     {
+      "text": "Состояние неизвестно Нет данных о работе",
+      "mod": "mod_vision"
+     },
+     {
+      "text": "Общий сервис Не удалось проверить",
+      "mod": "mod_reminders"
+     },
+     {
+      "text": "Без тумблера Нет данных о работе",
+      "mod": "mod_time"
+     },
+     {
+      "text": "Общий сервис Нет данных о работе",
+      "mod": "mod_budgets"
+     }
+    ],
+    "unconfirmed_text_count": 0,
+    "no_data_text_count": 6,
+    "checking_text_count": 0,
+    "overflowX": false,
+    "scrollWidth": 1366,
+    "innerWidth": 1366,
+    "viewport": [
+     1366,
+     768
+    ]
+   },
+   "status": {
+    "rects": {
+     "summary": [
+      262,
+      118,
+      693.4,
+      310.7
+     ],
+     "brain": [
+      969.4,
+      118,
+      358.6,
+      411.3
+     ],
+     "quickLinks": [
+      [
+       262,
+       442.7,
+       341.7,
+       86.6
+      ],
+      [
+       613.7,
+       442.7,
+       341.7,
+       86.6
+      ]
+     ],
+     "hero": [
+      262,
+      118,
+      1066,
+      748.5
+     ],
+     "models": [
+      262,
+      543.3,
+      1066,
+      323.2
+     ],
+     "firstModelHead": [
+      279,
+      584.3,
+      1032,
+      30.6
+     ],
+     "firstModelRow": [
+      279,
+      614.9,
+      1032,
+      79.2
+     ],
+     "heroChildren": [
+      {
+       "tag": "DIV",
+       "cls": "nc-home-summary",
+       "rect": [
+        262,
+        118,
+        693.4,
+        310.7
+       ],
+       "text": "Состояние Обновить Данные на 08:59 · Обновить ВЕРС"
+      },
+      {
+       "tag": "SECTION",
+       "cls": "nc-frame nc-home-brain-frame",
+       "rect": [
+        969.4,
+        118,
+        358.6,
+        411.3
+       ],
+       "text": ""
+      },
+      {
+       "tag": "DIV",
+       "cls": "nc-quick-links",
+       "rect": [
+        262,
+        442.7,
+        693.4,
+        86.6
+       ],
+       "text": " Аналитика Расходы и лимиты по чатам  Магазин То"
+      },
+      {
+       "tag": "DIV",
+       "cls": "nc-models card",
+       "rect": [
+        262,
+        543.3,
+        1066,
+        323.2
+       ],
+       "text": "Модели Назначение · адрес провайдера · модель · со"
+      }
+     ],
+     "hero_grid_areas": "\"summary brain\" \"links brain\" \"models models\"",
+     "hero_grid_columns": "693.359px 358.641px"
+    },
+    "gaps": {
+     "summary_bottom_to_models_top": 114.6,
+     "summary_bottom_to_quicklinks_top": 14,
+     "brain_bottom_to_quicklinks_top": -86.6,
+     "hero_bottom_to_models_bottom": 0
+    },
+    "summary_height": 310.7,
+    "brain_height": 411.3,
+    "hero_height": 748.5,
+    "unconfirmed_text_count": 0,
+    "overflowX": false,
+    "scrollWidth": 1366,
+    "innerWidth": 1366,
+    "viewport": [
+     1366,
+     768
+    ]
+   },
+   "heartbeat_tip": {
+    "scroll": {
+     "scrollTop": 756,
+     "hbRect": [
+      548.140625,
+      1110.234375,
+      476.859375,
+      372
+     ]
+    },
+    "tip": {
+     "present": true,
+     "rect": [
+      626.5625,
+      146.5,
+      320,
+      139.734375
+     ],
+     "hbRect": [
+      548.140625,
+      290.234375,
+      476.859375,
+      372
+     ],
+     "scrollerRect": [
+      224,
+      58,
+      1142,
+      684
+     ],
+     "viewport": [
+      1366,
+      768
+     ],
+     "clips": [
+      {
+       "tag": "DIV",
+       "cls": "card p-4 status-block status-health sg-12",
+       "overflow": [
+        "hidden",
+        "hidden"
+       ],
+       "clipPath": "none",
+       "rect": [
+        262,
+        114.0625,
+        1066,
+        585.359375
+       ]
+      },
+      {
+       "tag": "MAIN",
+       "cls": "scroll-area nc-main grid gap-4 grid-cols-1",
+       "overflow": [
+        "hidden",
+        "auto"
+       ],
+       "clipPath": "none",
+       "rect": [
+        224,
+        58,
+        1142,
+        684
+       ]
+      },
+      {
+       "tag": "DIV",
+       "cls": "app-shell shell-desktop ia-v2 shell-flex-v3 shell-",
+       "overflow": [
+        "hidden",
+        "hidden"
+       ],
+       "clipPath": "none",
+       "rect": [
+        0,
+        0,
+        1366,
+        768
+       ]
+      },
+      {
+       "tag": "BODY",
+       "cls": "app-ready",
+       "overflow": [
+        "hidden",
+        "hidden"
+       ],
+       "clipPath": "none",
+       "rect": [
+        0,
+        0,
+        1366,
+        768
+       ]
+      }
+     ],
+     "clippedBy": "ancestor-overflow",
+     "fullyVisible": true,
+     "position": "absolute",
+     "overflowHiddenAncestor": true
+    }
+   },
+   "errors": []
+  },
+  "mobile_390x844": {
+   "modules": {
+    "groups": [
+     {
+      "id": "communication",
+      "titleText": "ОБЩЕНИЕ 5 Весь бот проверено 18.12 · 20:05",
+      "groupRect": [
+       24,
+       318.8,
+       342,
+       1337.9
+      ],
+      "titleRect": [
+       24,
+       318.8,
+       342,
+       42
+      ],
+      "listRect": [
+       24,
+       368.8,
+       342,
+       1287.9
+      ],
+      "cardCount": 5,
+      "cards": [
+       {
+        "id": "mod_summary",
+        "rect": [
+         24,
+         368.8,
+         342,
+         246.4
+        ]
+       },
+       {
+        "id": "mod_random",
+        "rect": [
+         24,
+         629.2,
+         342,
+         246.4
+        ]
+       },
+       {
+        "id": "mod_images",
+        "rect": [
+         24,
+         889.5,
+         342,
+         246.4
+        ]
+       },
+       {
+        "id": "mod_vision",
+        "rect": [
+         24,
+         1149.9,
+         342,
+         246.4
+        ]
+       },
+       {
+        "id": "mod_reminders",
+        "rect": [
+         24,
+         1410.3,
+         342,
+         246.4
+        ]
+       }
+      ],
+      "rowCounts": [
+       1,
+       1,
+       1,
+       1,
+       1
+      ],
+      "rowTops": [
+       369,
+       629,
+       890,
+       1150,
+       1410
+      ],
+      "header_vs_list_width_delta": 0,
+      "hasDataCount": true
+     },
+     {
+      "id": "memory",
+      "titleText": "ПАМЯТЬ 2 Весь бот",
+      "groupRect": [
+       24,
+       1676.7,
+       342,
+       556.8
+      ],
+      "titleRect": [
+       24,
+       1676.7,
+       342,
+       42
+      ],
+      "listRect": [
+       24,
+       1726.7,
+       342,
+       506.8
+      ],
+      "cardCount": 2,
+      "cards": [
+       {
+        "id": "mod_time",
+        "rect": [
+         24,
+         1726.7,
+         342,
+         246.4
+        ]
+       },
+       {
+        "id": "mod_budgets",
+        "rect": [
+         24,
+         1987,
+         342,
+         246.4
+        ]
+       }
+      ],
+      "rowCounts": [
+       1,
+       1
+      ],
+      "rowTops": [
+       1727,
+       1987
+      ],
+      "header_vs_list_width_delta": 0,
+      "hasDataCount": true
+     }
+    ],
+    "toolbarRect": [
+     24,
+     110.8,
+     342,
+     192
+    ],
+    "searchRect": [
+     37,
+     121.8,
+     316,
+     44
+    ],
+    "filtersRect": [
+     37,
+     173.8,
+     316,
+     92
+    ],
+    "toolbar_vs_list_width_delta": 0,
+    "states": [
+     {
+      "text": "Состояние неизвестно Нет данных о работе",
+      "mod": "mod_summary"
+     },
+     {
+      "text": "Состояние неизвестно Нет данных о работе",
+      "mod": "mod_random"
+     },
+     {
+      "text": "Состояние неизвестно Нет данных о работе",
+      "mod": "mod_images"
+     },
+     {
+      "text": "Состояние неизвестно Нет данных о работе",
+      "mod": "mod_vision"
+     },
+     {
+      "text": "Общий сервис Не удалось проверить",
+      "mod": "mod_reminders"
+     },
+     {
+      "text": "Без тумблера Нет данных о работе",
+      "mod": "mod_time"
+     },
+     {
+      "text": "Общий сервис Нет данных о работе",
+      "mod": "mod_budgets"
+     }
+    ],
+    "unconfirmed_text_count": 0,
+    "no_data_text_count": 6,
+    "checking_text_count": 0,
+    "overflowX": false,
+    "scrollWidth": 390,
+    "innerWidth": 390,
+    "viewport": [
+     390,
+     844
+    ]
+   },
+   "status": {
+    "rects": {
+     "summary": [
+      24,
+      110.8,
+      342,
+      403.2
+     ],
+     "brain": [
+      24,
+      708.4,
+      342,
+      323.8
+     ],
+     "quickLinks": [
+      [
+       24,
+       528,
+       342,
+       69.8
+      ],
+      [
+       24,
+       607.8,
+       342,
+       86.6
+      ]
+     ],
+     "hero": [
+      24,
+      110.8,
+      342,
+      1581
+     ],
+     "models": [
+      24,
+      1046.1,
+      342,
+      645.7
+     ],
+     "firstModelHead": [
+      0,
+      0,
+      0,
+      0
+     ],
+     "firstModelRow": [
+      41,
+      1128.7,
+      308,
+      169.6
+     ],
+     "heroChildren": [
+      {
+       "tag": "DIV",
+       "cls": "nc-home-summary",
+       "rect": [
+        24,
+        110.8,
+        342,
+        403.2
+       ],
+       "text": "Состояние Обновить Данные на 08:59 · Обновить ВЕРС"
+      },
+      {
+       "tag": "SECTION",
+       "cls": "nc-frame nc-home-brain-frame",
+       "rect": [
+        24,
+        708.4,
+        342,
+        323.8
+       ],
+       "text": ""
+      },
+      {
+       "tag": "DIV",
+       "cls": "nc-quick-links",
+       "rect": [
+        24,
+        528,
+        342,
+        166.4
+       ],
+       "text": " Аналитика Расходы и лимиты по чатам  Магазин То"
+      },
+      {
+       "tag": "DIV",
+       "cls": "nc-models card",
+       "rect": [
+        24,
+        1046.1,
+        342,
+        645.7
+       ],
+       "text": "Модели Назначение · адрес провайдера · модель · со"
+      }
+     ],
+     "hero_grid_areas": "\"summary\" \"links\" \"brain\" \"models\"",
+     "hero_grid_columns": "342px"
+    },
+    "gaps": {
+     "summary_bottom_to_models_top": 532.1,
+     "summary_bottom_to_quicklinks_top": 14,
+     "brain_bottom_to_quicklinks_top": -504.1,
+     "hero_bottom_to_models_bottom": 0
+    },
+    "summary_height": 403.2,
+    "brain_height": 323.8,
+    "hero_height": 1581,
+    "unconfirmed_text_count": 0,
+    "overflowX": false,
+    "scrollWidth": 390,
+    "innerWidth": 390,
+    "viewport": [
+     390,
+     844
+    ]
+   },
+   "heartbeat_tip": {
+    "scroll": {
+     "scrollTop": 1832,
+     "hbRect": [
+      41,
+      2262.171875,
+      308,
+      372
+     ]
+    },
+    "tip": {
+     "present": true,
+     "rect": [
+      41,
+      197.546875,
+      308,
+      139.734375
+     ],
+     "hbRect": [
+      41,
+      341.28125,
+      308,
+      372
+     ],
+     "scrollerRect": [
+      0,
+      58.78125,
+      390,
+      759.21875
+     ],
+     "viewport": [
+      390,
+      844
+     ],
+     "clips": [
+      {
+       "tag": "DIV",
+       "cls": "card p-4 status-block status-health sg-12",
+       "overflow": [
+        "hidden",
+        "hidden"
+       ],
+       "clipPath": "none",
+       "rect": [
+        24,
+        -188.21875,
+        342,
+        1362.515625
+       ]
+      },
+      {
+       "tag": "MAIN",
+       "cls": "scroll-area nc-main grid gap-4 grid-cols-1",
+       "overflow": [
+        "hidden",
+        "auto"
+       ],
+       "clipPath": "none",
+       "rect": [
+        0,
+        58.78125,
+        390,
+        759.21875
+       ]
+      },
+      {
+       "tag": "DIV",
+       "cls": "app-shell shell-mobile ia-v2 shell-flex-v3 shell-g",
+       "overflow": [
+        "hidden",
+        "hidden"
+       ],
+       "clipPath": "none",
+       "rect": [
+        0,
+        0,
+        390,
+        844
+       ]
+      },
+      {
+       "tag": "BODY",
+       "cls": "app-ready",
+       "overflow": [
+        "hidden",
+        "hidden"
+       ],
+       "clipPath": "none",
+       "rect": [
+        0,
+        0,
+        390,
+        844
+       ]
+      }
+     ],
+     "clippedBy": "ancestor-overflow",
+     "fullyVisible": true,
+     "position": "absolute",
+     "overflowHiddenAncestor": true
+    }
+   },
+   "errors": []
+  },
+  "mobile_360x800": {
+   "modules": {
+    "groups": [
+     {
+      "id": "communication",
+      "titleText": "ОБЩЕНИЕ 5 Весь бот проверено 18.12 · 20:05",
+      "groupRect": [
+       24,
+       318.8,
+       312,
+       1363.5
+      ],
+      "titleRect": [
+       24,
+       318.8,
+       312,
+       42
+      ],
+      "listRect": [
+       24,
+       368.8,
+       312,
+       1313.5
+      ],
+      "cardCount": 5,
+      "cards": [
+       {
+        "id": "mod_summary",
+        "rect": [
+         24,
+         368.8,
+         312,
+         252.8
+        ]
+       },
+       {
+        "id": "mod_random",
+        "rect": [
+         24,
+         635.6,
+         312,
+         252.8
+        ]
+       },
+       {
+        "id": "mod_images",
+        "rect": [
+         24,
+         902.3,
+         312,
+         252.8
+        ]
+       },
+       {
+        "id": "mod_vision",
+        "rect": [
+         24,
+         1169.1,
+         312,
+         252.8
+        ]
+       },
+       {
+        "id": "mod_reminders",
+        "rect": [
+         24,
+         1435.9,
+         312,
+         246.4
+        ]
+       }
+      ],
+      "rowCounts": [
+       1,
+       1,
+       1,
+       1,
+       1
+      ],
+      "rowTops": [
+       369,
+       636,
+       902,
+       1169,
+       1436
+      ],
+      "header_vs_list_width_delta": 0,
+      "hasDataCount": true
+     },
+     {
+      "id": "memory",
+      "titleText": "ПАМЯТЬ 2 Весь бот",
+      "groupRect": [
+       24,
+       1702.3,
+       312,
+       556.8
+      ],
+      "titleRect": [
+       24,
+       1702.3,
+       312,
+       42
+      ],
+      "listRect": [
+       24,
+       1752.3,
+       312,
+       506.8
+      ],
+      "cardCount": 2,
+      "cards": [
+       {
+        "id": "mod_time",
+        "rect": [
+         24,
+         1752.3,
+         312,
+         246.4
+        ]
+       },
+       {
+        "id": "mod_budgets",
+        "rect": [
+         24,
+         2012.7,
+         312,
+         246.4
+        ]
+       }
+      ],
+      "rowCounts": [
+       1,
+       1
+      ],
+      "rowTops": [
+       1752,
+       2013
+      ],
+      "header_vs_list_width_delta": 0,
+      "hasDataCount": true
+     }
+    ],
+    "toolbarRect": [
+     24,
+     110.8,
+     312,
+     192
+    ],
+    "searchRect": [
+     37,
+     121.8,
+     286,
+     44
+    ],
+    "filtersRect": [
+     37,
+     173.8,
+     286,
+     92
+    ],
+    "toolbar_vs_list_width_delta": 0,
+    "states": [
+     {
+      "text": "Состояние неизвестно Нет данных о работе",
+      "mod": "mod_summary"
+     },
+     {
+      "text": "Состояние неизвестно Нет данных о работе",
+      "mod": "mod_random"
+     },
+     {
+      "text": "Состояние неизвестно Нет данных о работе",
+      "mod": "mod_images"
+     },
+     {
+      "text": "Состояние неизвестно Нет данных о работе",
+      "mod": "mod_vision"
+     },
+     {
+      "text": "Общий сервис Не удалось проверить",
+      "mod": "mod_reminders"
+     },
+     {
+      "text": "Без тумблера Нет данных о работе",
+      "mod": "mod_time"
+     },
+     {
+      "text": "Общий сервис Нет данных о работе",
+      "mod": "mod_budgets"
+     }
+    ],
+    "unconfirmed_text_count": 0,
+    "no_data_text_count": 6,
+    "checking_text_count": 0,
+    "overflowX": false,
+    "scrollWidth": 360,
+    "innerWidth": 360,
+    "viewport": [
+     360,
+     800
+    ]
+   },
+   "status": {
+    "rects": {
+     "summary": [
+      24,
+      110.8,
+      312,
+      495.9
+     ],
+     "brain": [
+      24,
+      801.1,
+      312,
+      297.5
+     ],
+     "quickLinks": [
+      [
+       24,
+       620.7,
+       312,
+       69.8
+      ],
+      [
+       24,
+       700.5,
+       312,
+       86.6
+      ]
+     ],
+     "hero": [
+      24,
+      110.8,
+      312,
+      1647.4
+     ],
+     "models": [
+      24,
+      1112.6,
+      312,
+      645.7
+     ],
+     "firstModelHead": [
+      0,
+      0,
+      0,
+      0
+     ],
+     "firstModelRow": [
+      41,
+      1195.2,
+      278,
+      169.6
+     ],
+     "heroChildren": [
+      {
+       "tag": "DIV",
+       "cls": "nc-home-summary",
+       "rect": [
+        24,
+        110.8,
+        312,
+        495.9
+       ],
+       "text": "Состояние Обновить Данные на 08:59 · Обновить ВЕРС"
+      },
+      {
+       "tag": "SECTION",
+       "cls": "nc-frame nc-home-brain-frame",
+       "rect": [
+        24,
+        801.1,
+        312,
+        297.5
+       ],
+       "text": ""
+      },
+      {
+       "tag": "DIV",
+       "cls": "nc-quick-links",
+       "rect": [
+        24,
+        620.7,
+        312,
+        166.4
+       ],
+       "text": " Аналитика Расходы и лимиты по чатам  Магазин То"
+      },
+      {
+       "tag": "DIV",
+       "cls": "nc-models card",
+       "rect": [
+        24,
+        1112.6,
+        312,
+        645.7
+       ],
+       "text": "Модели Назначение · адрес провайдера · модель · со"
+      }
+     ],
+     "hero_grid_areas": "\"summary\" \"links\" \"brain\" \"models\"",
+     "hero_grid_columns": "312px"
+    },
+    "gaps": {
+     "summary_bottom_to_models_top": 505.9,
+     "summary_bottom_to_quicklinks_top": 14,
+     "brain_bottom_to_quicklinks_top": -477.9,
+     "hero_bottom_to_models_bottom": 0
+    },
+    "summary_height": 495.9,
+    "brain_height": 297.5,
+    "hero_height": 1647.4,
+    "unconfirmed_text_count": 0,
+    "overflowX": false,
+    "scrollWidth": 360,
+    "innerWidth": 360,
+    "viewport": [
+     360,
+     800
+    ]
+   },
+   "heartbeat_tip": {
+    "scroll": {
+     "scrollTop": 1959,
+     "hbRect": [
+      41,
+      2344.609375,
+      278,
+      372
+     ]
+    },
+    "tip": {
+     "present": true,
+     "rect": [
+      41,
+      152.984375,
+      278,
+      139.734375
+     ],
+     "hbRect": [
+      41,
+      296.71875,
+      278,
+      372
+     ],
+     "scrollerRect": [
+      0,
+      58.78125,
+      360,
+      715.21875
+     ],
+     "viewport": [
+      360,
+      800
+     ],
+     "clips": [
+      {
+       "tag": "DIV",
+       "cls": "card p-4 status-block status-health sg-12",
+       "overflow": [
+        "hidden",
+        "hidden"
+       ],
+       "clipPath": "none",
+       "rect": [
+        24,
+        -248.78125,
+        312,
+        1378.515625
+       ]
+      },
+      {
+       "tag": "MAIN",
+       "cls": "scroll-area nc-main grid gap-4 grid-cols-1",
+       "overflow": [
+        "hidden",
+        "auto"
+       ],
+       "clipPath": "none",
+       "rect": [
+        0,
+        58.78125,
+        360,
+        715.21875
+       ]
+      },
+      {
+       "tag": "DIV",
+       "cls": "app-shell shell-mobile ia-v2 shell-flex-v3 shell-g",
+       "overflow": [
+        "hidden",
+        "hidden"
+       ],
+       "clipPath": "none",
+       "rect": [
+        0,
+        0,
+        360,
+        800
+       ]
+      },
+      {
+       "tag": "BODY",
+       "cls": "app-ready",
+       "overflow": [
+        "hidden",
+        "hidden"
+       ],
+       "clipPath": "none",
+       "rect": [
+        0,
+        0,
+        360,
+        800
+       ]
+      }
+     ],
+     "clippedBy": "ancestor-overflow",
+     "fullyVisible": true,
+     "position": "absolute",
+     "overflowHiddenAncestor": true
+    }
+   },
+   "errors": []
+  }
+ }
+}

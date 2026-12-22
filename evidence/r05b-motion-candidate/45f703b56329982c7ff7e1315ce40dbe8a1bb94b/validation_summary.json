@@ -1,0 +1,78 @@
+{
+ "candidate_branch": "release/2.58.377-r05b",
+ "candidate_head": "45f703b56329982c7ff7e1315ce40dbe8a1bb94b",
+ "product_candidate": "50654b1520bef4449b2b789325ff0ba53aa4a0db",
+ "base": "5d97fe2082bb327985b518dfdc71a491b6fec9f8",
+ "verdict": "FAIL",
+ "findings": [
+  {
+   "id": "QRNG_STATUS_PROVIDER_RESERVES",
+   "severity": "blocking-ui-contract",
+   "route": "#/ (Status -> random technical details)",
+   "selector": "[data-random-status-provider-reserves]",
+   "observed": "",
+   "expected": [
+    "ANU Quantum Numbers: 2",
+    "LfDR QRNG: 3"
+   ],
+   "evidence": "qrng_ui.json#checks.Status_per_provider_reserves_ui",
+   "root_cause": "web/app.js _randomSourceView returns providersList but web/index.html Status reads randomSource.providers; randomActivityView maps providersList only for Modules.",
+   "minimal_fix": "Expose providers on randomSource (or update Status template to providersList) and add a rendered regression check for Status technical details."
+  },
+  {
+   "id": "PERF_REGRESSION_U03",
+   "severity": "blocking-perf",
+   "environment": "headless Chromium/SwiftShader 1366x768 DPR1",
+   "frame_p50_ms": {
+    "old": 66.7,
+    "candidate": 166.6
+   },
+   "frame_p95_ms": {
+    "old": 200.0,
+    "candidate": 333.3
+   },
+   "long_tasks": {
+    "old": {
+     "count": 1,
+     "total_ms": 195
+    },
+    "candidate": {
+     "count": 20,
+     "total_ms": 3463
+    }
+   },
+   "input_p95_ms": {
+    "old": 190.4,
+    "candidate": 380.0
+   },
+   "evidence": "performance_candidate.json + raw/performance_old_paired.json",
+   "note": "Shortened paired probe: 3 cold/3 warm starts, 10 wheels x110px, headless Chromium/SwiftShader 1366x768 DPR1; full U03 10x/20-minute campaign and owner hardware not run."
+  }
+ ],
+ "passing": [
+  "select_landing",
+  "scroll_coverage_status/modules/ai",
+  "S1",
+  "S2",
+  "S3",
+  "S4",
+  "S5 (context restore NOT_VERIFIED)",
+  "S6",
+  "scope_open_and_real_selection",
+  "native_select",
+  "background",
+  "layout",
+  "selectors",
+  "QRNG Q1-Q9 server",
+  "QRNG Q1/Q10/Q11/IBM/Q9 core rendered UI",
+  "QRNG Q10/Q11/IBM focused pytest 8 passed"
+ ],
+ "live_not_verified": [
+  "Android Telegram WebView/device",
+  "real Telegram client",
+  "production 2.58.377 delivery",
+  "live IBM Cloud/QPU",
+  "WebGL restore under SwiftShader",
+  "owner hardware performance and full U03 20-min/10x campaign"
+ ]
+}

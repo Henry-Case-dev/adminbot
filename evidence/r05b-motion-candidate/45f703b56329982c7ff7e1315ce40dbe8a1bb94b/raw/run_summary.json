@@ -1,0 +1,3098 @@
+{
+ "root": "/scratch/worktrees/b09e23f3a1543f6e/R05B-RELEASE-cfa0faf2c4a3-c6bea84d",
+ "base": "45f703b56329982c7ff7e1315ce40dbe8a1bb94b",
+ "out": "/scratch/worktrees/b09e23f3a1543f6e/R05B-MOTION-3b820e2abba3-98f53c67/evidence/r05b-motion-candidate/45f703b56329982c7ff7e1315ce40dbe8a1bb94b",
+ "suite": "selectors",
+ "started": "2026-12-22T06:52:03.272169+00:00",
+ "sections": {
+  "selectors": {
+   "base": "45f703b56329982c7ff7e1315ce40dbe8a1bb94b",
+   "at": "2026-12-22T06:52:26.498520+00:00",
+   "template_count": 110,
+   "template": [
+    {
+     "line": 365,
+     "attrs": {},
+     "id": null,
+     "class": null,
+     "v_model": null,
+     "v_if_near": null,
+     "multiple": false,
+     "size": null,
+     "disabled": null,
+     "spec_focus_line": false
+    },
+    {
+     "line": 1083,
+     "attrs": {
+      "class": "field",
+      "v-model": "diagMatrixScope",
+      "data-self-diag-scope": ""
+     },
+     "id": null,
+     "class": "field",
+     "v_model": "diagMatrixScope",
+     "v_if_near": "diagPanelOpen",
+     "multiple": false,
+     "size": null,
+     "disabled": null,
+     "spec_focus_line": true
+    },
+    {
+     "line": 1834,
+     "attrs": {
+      "id": "module-history-filter",
+      "class": "input text-xs",
+      "v-model": "historyFilter"
+     },
+     "id": "module-history-filter",
+     "class": "input text-xs",
+     "v_model": "historyFilter",
+     "v_if_near": "historyRowsFor(workspaceModule).length",
+     "multiple": false,
+     "size": null,
+     "disabled": null,
+     "spec_focus_line": false
+    },
+    {
+     "line": 4110,
+     "attrs": {
+      "class": "field",
+      ":value": "iniPub.filters.days",
+      "data-ini-filter": "days",
+      "@change": "initiativePubSetFilter('days', $event.target.value)"
+     },
+     "id": null,
+     "class": "field",
+     "v_model": "iniPub.filters.days",
+     "v_if_near": null,
+     "multiple": false,
+     "size": null,
+     "disabled": null,
+     "spec_focus_line": false
+    },
+    {
+     "line": 4121,
+     "attrs": {
+      "class": "field",
+      ":value": "iniPub.filters.kind",
+      "data-ini-filter": "kind",
+      "@change": "initiativePubSetFilter('kind', $event.target.value)"
+     },
+     "id": null,
+     "class": "field",
+     "v_model": "iniPub.filters.kind",
+     "v_if_near": null,
+     "multiple": false,
+     "size": null,
+     "disabled": null,
+     "spec_focus_line": false
+    },
+    {
+     "line": 4131,
+     "attrs": {
+      "class": "field",
+      ":value": "iniPub.filters.mode",
+      "data-ini-filter": "mode",
+      "@change": "initiativePubSetFilter('mode', $event.target.value)"
+     },
+     "id": null,
+     "class": "field",
+     "v_model": "iniPub.filters.mode",
+     "v_if_near": null,
+     "multiple": false,
+     "size": null,
+     "disabled": null,
+     "spec_focus_line": false
+    },
+    {
+     "line": 4141,
+     "attrs": {
+      "class": "field",
+      ":value": "iniPub.filters.outcome",
+      "data-ini-filter": "outcome",
+      "@change": "initiativePubSetFilter('outcome', $event.target.value)"
+     },
+     "id": null,
+     "class": "field",
+     "v_model": "iniPub.filters.outcome",
+     "v_if_near": null,
+     "multiple": false,
+     "size": null,
+     "disabled": null,
+     "spec_focus_line": false
+    },
+    {
+     "line": 4808,
+     "attrs": {
+      "id": "cover-style-select",
+      "class": "field max-w-xs",
+      "v-model": "coverStyles.selectedStyleId",
+      ":disabled": "!coverStyles.enabled",
+      "data-cover-style-select": ""
+     },
+     "id": "cover-style-select",
+     "class": "field max-w-xs",
+     "v_model": "coverStyles.selectedStyleId",
+     "v_if_near": "coverStyles.error",
+     "multiple": false,
+     "size": null,
+     "disabled": "!coverStyles.enabled",
+     "spec_focus_line": false
+    },
+    {
+     "line": 4961,
+     "attrs": {
+      "class": "field",
+      "v-model": "coverStyles.current.pipeline_mode",
+      "@change": "coverStyles.editorDirty = true"
+     },
+     "id": null,
+     "class": "field",
+     "v_model": "coverStyles.current.pipeline_mode",
+     "v_if_near": null,
+     "multiple": false,
+     "size": null,
+     "disabled": null,
+     "spec_focus_line": false
+    },
+    {
+     "line": 5020,
+     "attrs": {
+      "class": "field max-w-[12rem]",
+      "v-model": "coverStyles.limitMode",
+      "data-cover-limit-mode": ""
+     },
+     "id": null,
+     "class": "field max-w-[12rem]",
+     "v_model": "coverStyles.limitMode",
+     "v_if_near": "coverBudgetUnknownText()",
+     "multiple": false,
+     "size": null,
+     "disabled": null,
+     "spec_focus_line": true
+    },
+    {
+     "line": 5026,
+     "attrs": {
+      "class": "field w-28",
+      "v-model": "coverStyles.limitUnit",
+      "data-cover-limit-unit": ""
+     },
+     "id": null,
+     "class": "field w-28",
+     "v_model": "coverStyles.limitUnit",
+     "v_if_near": "coverStyles.limitMode === 'manual'",
+     "multiple": false,
+     "size": null,
+     "disabled": null,
+     "spec_focus_line": false
+    },
+    {
+     "line": 5116,
+     "attrs": {
+      "class": "field max-w-xs",
+      "v-model.number": "coverStyles.compileChatId",
+      "data-cover-compile-chat": ""
+     },
+     "id": null,
+     "class": "field max-w-xs",
+     "v_model": null,
+     "v_if_near": "coverStyles.isAdmin",
+     "multiple": false,
+     "size": null,
+     "disabled": null,
+     "spec_focus_line": false
+    },
+    {
+     "line": 5411,
+     "attrs": {
+      "class": "field max-w-xs",
+      "v-model": "coverStyles.current.model_mode",
+      "@change": "coverStyles.editorDirty = true"
+     },
+     "id": null,
+     "class": "field max-w-xs",
+     "v_model": "coverStyles.current.model_mode",
+     "v_if_near": null,
+     "multiple": false,
+     "size": null,
+     "disabled": null,
+     "spec_focus_line": false
+    },
+    {
+     "line": 5417,
+     "attrs": {
+      "class": "field max-w-xs",
+      "v-model": "coverStyles.current.connection_id",
+      "@change": "coverStyles.editorDirty = true",
+      "data-cover-connection-select": ""
+     },
+     "id": null,
+     "class": "field max-w-xs",
+     "v_model": "coverStyles.current.connection_id",
+     "v_if_near": "coverStyles.current.model_mode === 'custom'",
+     "multiple": false,
+     "size": null,
+     "disabled": null,
+     "spec_focus_line": false
+    },
+    {
+     "line": 5513,
+     "attrs": {
+      "class": "field",
+      "v-model.number": "summaryTest.chatId",
+      "data-summary-test-chat": ""
+     },
+     "id": null,
+     "class": "field",
+     "v_model": null,
+     "v_if_near": "summaryTestVisible",
+     "multiple": false,
+     "size": null,
+     "disabled": null,
+     "spec_focus_line": false
+    },
+    {
+     "line": 5523,
+     "attrs": {
+      "class": "field",
+      "v-model.number": "summaryTest.hours",
+      "data-summary-test-window": ""
+     },
+     "id": null,
+     "class": "field",
+     "v_model": null,
+     "v_if_near": null,
+     "multiple": false,
+     "size": null,
+     "disabled": null,
+     "spec_focus_line": false
+    },
+    {
+     "line": 6726,
+     "attrs": {
+      "class": "field model-connection-purpose",
+      "data-model-connection-purpose": "",
+      "v-model": "connectionDraft.purpose",
+      "@change": "connectionError = ''"
+     },
+     "id": null,
+     "class": "field model-connection-purpose",
+     "v_model": "connectionDraft.purpose",
+     "v_if_near": null,
+     "multiple": false,
+     "size": null,
+     "disabled": null,
+     "spec_focus_line": false
+    },
+    {
+     "line": 6920,
+     "attrs": {
+      "class": "field",
+      "v-model": "modelTaskDraft.primary",
+      "data-model-task-primary": "",
+      "@change": "modelTaskDraftChanged()"
+     },
+     "id": null,
+     "class": "field",
+     "v_model": "modelTaskDraft.primary",
+     "v_if_near": "modelTaskEditorTask.legacy.secret_inherited",
+     "multiple": false,
+     "size": null,
+     "disabled": null,
+     "spec_focus_line": false
+    },
+    {
+     "line": 6936,
+     "attrs": {
+      "class": "field",
+      "v-model": "modelTaskDraft.reserve",
+      "data-model-task-reserve": "",
+      "@change": "modelTaskDraftChanged()"
+     },
+     "id": null,
+     "class": "field",
+     "v_model": "modelTaskDraft.reserve",
+     "v_if_near": "modelTaskEditorTask.supports_reserve",
+     "multiple": false,
+     "size": null,
+     "disabled": null,
+     "spec_focus_line": false
+    },
+    {
+     "line": 7154,
+     "attrs": {
+      "class": "field",
+      "style": "max-width:18rem",
+      "v-model": "promptDefaultModeItem().value",
+      ":disabled": "!canEditConfig(promptDefaultModeItem().key)",
+      "@change": "savePromptFallbackMode()"
+     },
+     "id": null,
+     "class": "field",
+     "v_model": "promptDefaultModeItem().value",
+     "v_if_near": "uiFlag('PROMPTS_UI_V2_ENABLED') && promptDefaultModeItem()",
+     "multiple": false,
+     "size": null,
+     "disabled": "!canEditConfig(promptDefaultModeItem().key)",
+     "spec_focus_line": false
+    },
+    {
+     "line": 7213,
+     "attrs": {
+      "class": "field",
+      "v-model": "promptDefaultModeItem().value",
+      ":disabled": "!canEditConfig(promptDefaultModeItem().key)",
+      "@change": "selectPromptMode($event.target.value)"
+     },
+     "id": null,
+     "class": "field",
+     "v_model": "promptDefaultModeItem().value",
+     "v_if_near": "promptDefaultModeItem()",
+     "multiple": false,
+     "size": null,
+     "disabled": "!canEditConfig(promptDefaultModeItem().key)",
+     "spec_focus_line": false
+    },
+    {
+     "line": 7323,
+     "attrs": {
+      "class": "field max-w-xs",
+      "v-model.number": "promptStylePreview.chatId",
+      "data-prompt-style-chat": ""
+     },
+     "id": null,
+     "class": "field max-w-xs",
+     "v_model": null,
+     "v_if_near": null,
+     "multiple": false,
+     "size": null,
+     "disabled": null,
+     "spec_focus_line": false
+    },
+    {
+     "line": 8286,
+     "attrs": {
+      "class": "field w-28",
+      "v-model": "storiesFilters.state"
+     },
+     "id": null,
+     "class": "field w-28",
+     "v_model": "storiesFilters.state",
+     "v_if_near": null,
+     "multiple": false,
+     "size": null,
+     "disabled": null,
+     "spec_focus_line": false
+    },
+    {
+     "line": 8294,
+     "attrs": {
+      "class": "field w-36",
+      "v-model": "storiesFilters.verification"
+     },
+     "id": null,
+     "class": "field w-36",
+     "v_model": "storiesFilters.verification",
+     "v_if_near": null,
+     "multiple": false,
+     "size": null,
+     "disabled": null,
+     "spec_focus_line": false
+    },
+    {
+     "line": 8548,
+     "attrs": {
+      "class": "field w-36",
+      "v-model": "storiesDraft.state"
+     },
+     "id": null,
+     "class": "field w-36",
+     "v_model": "storiesDraft.state",
+     "v_if_near": "storiesManageEnabled",
+     "multiple": false,
+     "size": null,
+     "disabled": null,
+     "spec_focus_line": false
+    },
+    {
+     "line": 8864,
+     "attrs": {
+      "id": "random-primary-select",
+      "class": "field mt-1",
+      ":value": "randomPrimarySelectValue()",
+      ":disabled": "!isGlobalAdmin || randomPrimarySaveBusy",
+      "data-random-primary": "",
+      "data-cfg-key": "random.primary_provider",
+      "@change": "randomPrimaryBeginChange($event.target.value)"
+     },
+     "id": "random-primary-select",
+     "class": "field mt-1",
+     "v_model": "randomPrimarySelectValue()",
+     "v_if_near": "randomStatusNotice() && randomStatusNotice().kind === 'error'",
+     "multiple": false,
+     "size": null,
+     "disabled": "!isGlobalAdmin || randomPrimarySaveBusy",
+     "spec_focus_line": false
+    },
+    {
+     "line": 9541,
+     "attrs": {
+      "class": "field",
+      ":value": "randomPrngMode()",
+      ":disabled": "!canEditConfig('memory.random_source')",
+      "data-random-prng-mode": "",
+      "data-cfg-key": "memory.random_source",
+      "@change": "setRandomPrngMode($event.target.value)"
+     },
+     "id": null,
+     "class": "field",
+     "v_model": "randomPrngMode()",
+     "v_if_near": "randomPrngModeItem()",
+     "multiple": false,
+     "size": null,
+     "disabled": "!canEditConfig('memory.random_source')",
+     "spec_focus_line": false
+    },
+    {
+     "line": 9756,
+     "attrs": {
+      "class": "field",
+      ":data-cfg-key": "item.key",
+      "v-model": "item.value",
+      ":disabled": "!canEditConfig(item.key)",
+      "@change": "saveConfigItem(item)"
+     },
+     "id": null,
+     "class": "field",
+     "v_model": "item.value",
+     "v_if_near": "item.widget === 'select'",
+     "multiple": false,
+     "size": null,
+     "disabled": "!canEditConfig(item.key)",
+     "spec_focus_line": false
+    },
+    {
+     "line": 10090,
+     "attrs": {
+      "class": "field",
+      ":data-cfg-key": "item.key",
+      "v-model": "item.value",
+      ":disabled": "!canEditConfig(item.key)",
+      "@change": "saveConfigItem(item)"
+     },
+     "id": null,
+     "class": "field",
+     "v_model": "item.value",
+     "v_if_near": "item.widget === 'select'",
+     "multiple": false,
+     "size": null,
+     "disabled": "!canEditConfig(item.key)",
+     "spec_focus_line": false
+    },
+    {
+     "line": 10499,
+     "attrs": {
+      "class": "field mt-1",
+      ":data-cfg-key": "item.key",
+      "v-model": "item.value",
+      ":disabled": "!canEditConfig(item.key)",
+      "@change": "saveConfigItem(item)"
+     },
+     "id": null,
+     "class": "field mt-1",
+     "v_model": "item.value",
+     "v_if_near": "item.widget === 'select'",
+     "multiple": false,
+     "size": null,
+     "disabled": "!canEditConfig(item.key)",
+     "spec_focus_line": false
+    },
+    {
+     "line": 11058,
+     "attrs": {
+      "class": "field w-36",
+      "v-model": "oversightSort",
+      "aria-label": "Сортировка списка чатов"
+     },
+     "id": null,
+     "class": "field w-36",
+     "v_model": "oversightSort",
+     "v_if_near": null,
+     "multiple": false,
+     "size": null,
+     "disabled": null,
+     "spec_focus_line": false
+    },
+    {
+     "line": 11676,
+     "attrs": {
+      "class": "field w-40 text-xs",
+      "v-model": "mca17cProcessStatus"
+     },
+     "id": null,
+     "class": "field w-40 text-xs",
+     "v_model": "mca17cProcessStatus",
+     "v_if_near": "oversightView === 'processes'",
+     "multiple": false,
+     "size": null,
+     "disabled": null,
+     "spec_focus_line": false
+    },
+    {
+     "line": 11872,
+     "attrs": {
+      "class": "field w-24 text-xs",
+      "v-model": "mca17cRunF.days",
+      "aria-label": "Фильтр: период",
+      "@change": "oversightApplyRunFilters()"
+     },
+     "id": null,
+     "class": "field w-24 text-xs",
+     "v_model": "mca17cRunF.days",
+     "v_if_near": null,
+     "multiple": false,
+     "size": null,
+     "disabled": null,
+     "spec_focus_line": false
+    },
+    {
+     "line": 12065,
+     "attrs": {
+      "class": "field w-24 text-xs ml-auto",
+      ":value": "mca17cFunnelDays",
+      "@change": "oversightSetFunnelDays($event.target.value)"
+     },
+     "id": null,
+     "class": "field w-24 text-xs ml-auto",
+     "v_model": "mca17cFunnelDays",
+     "v_if_near": null,
+     "multiple": false,
+     "size": null,
+     "disabled": null,
+     "spec_focus_line": false
+    },
+    {
+     "line": 12292,
+     "attrs": {
+      "class": "field w-36",
+      "v-model": "execFilterModule"
+     },
+     "id": null,
+     "class": "field w-36",
+     "v_model": "execFilterModule",
+     "v_if_near": "tokenFlowTree.startedAt",
+     "multiple": false,
+     "size": null,
+     "disabled": null,
+     "spec_focus_line": false
+    },
+    {
+     "line": 12296,
+     "attrs": {
+      "class": "field w-36",
+      "v-model": "execFilterModel"
+     },
+     "id": null,
+     "class": "field w-36",
+     "v_model": "execFilterModel",
+     "v_if_near": null,
+     "multiple": false,
+     "size": null,
+     "disabled": null,
+     "spec_focus_line": false
+    },
+    {
+     "line": 12300,
+     "attrs": {
+      "class": "field w-36",
+      "v-model": "execFilterStage"
+     },
+     "id": null,
+     "class": "field w-36",
+     "v_model": "execFilterStage",
+     "v_if_near": null,
+     "multiple": false,
+     "size": null,
+     "disabled": null,
+     "spec_focus_line": false
+    },
+    {
+     "line": 12304,
+     "attrs": {
+      "class": "field w-36",
+      "v-model": "execFilterStatus"
+     },
+     "id": null,
+     "class": "field w-36",
+     "v_model": "execFilterStatus",
+     "v_if_near": null,
+     "multiple": false,
+     "size": null,
+     "disabled": null,
+     "spec_focus_line": false
+    },
+    {
+     "line": 13410,
+     "attrs": {
+      "class": "field w-24",
+      "v-model": "newAdminRole"
+     },
+     "id": null,
+     "class": "field w-24",
+     "v_model": "newAdminRole",
+     "v_if_near": "isGlobalAdmin",
+     "multiple": false,
+     "size": null,
+     "disabled": null,
+     "spec_focus_line": false
+    },
+    {
+     "line": 13519,
+     "attrs": {
+      "id": "roles-mobile-select",
+      "class": "field flex-1 min-w-0",
+      ":value": "roleEditor.roleName",
+      "@change": "onRoleSelectChange($event)"
+     },
+     "id": "roles-mobile-select",
+     "class": "field flex-1 min-w-0",
+     "v_model": "roleEditor.roleName",
+     "v_if_near": null,
+     "multiple": false,
+     "size": null,
+     "disabled": null,
+     "spec_focus_line": false
+    },
+    {
+     "line": 13730,
+     "attrs": {
+      "class": "field text-xs w-48",
+      "v-model": "accessAudit.entity",
+      "data-access-audit-entity": "",
+      "@change": "loadAccessAudit(true)"
+     },
+     "id": null,
+     "class": "field text-xs w-48",
+     "v_model": "accessAudit.entity",
+     "v_if_near": "accessAudit.open",
+     "multiple": false,
+     "size": null,
+     "disabled": null,
+     "spec_focus_line": false
+    },
+    {
+     "line": 13946,
+     "attrs": {
+      "class": "field w-full",
+      "data-preview-actor": "",
+      "v-model": "preview.actorValue",
+      ":disabled": "preview.noActor",
+      "@change": "previewOnActorChange()"
+     },
+     "id": null,
+     "class": "field w-full",
+     "v_model": "preview.actorValue",
+     "v_if_near": null,
+     "multiple": false,
+     "size": null,
+     "disabled": "preview.noActor",
+     "spec_focus_line": false
+    },
+    {
+     "line": 13964,
+     "attrs": {
+      "class": "field w-full",
+      "data-preview-scope": "",
+      "v-model": "preview.scopeValue",
+      "@change": "previewOnScopeChange()"
+     },
+     "id": null,
+     "class": "field w-full",
+     "v_model": "preview.scopeValue",
+     "v_if_near": null,
+     "multiple": false,
+     "size": null,
+     "disabled": null,
+     "spec_focus_line": false
+    },
+    {
+     "line": 13986,
+     "attrs": {
+      "class": "field w-full",
+      "data-preview-op": "",
+      "v-model": "preview.operation",
+      "@change": "previewOnActorChange()"
+     },
+     "id": null,
+     "class": "field w-full",
+     "v_model": "preview.operation",
+     "v_if_near": null,
+     "multiple": false,
+     "size": null,
+     "disabled": null,
+     "spec_focus_line": false
+    },
+    {
+     "line": 14175,
+     "attrs": {
+      "class": "field w-40",
+      "v-model": "newLocalAdminRole",
+      ":disabled": "!isGlobalAdmin"
+     },
+     "id": null,
+     "class": "field w-40",
+     "v_model": "newLocalAdminRole",
+     "v_if_near": "chatLocalAdmins.length === 0",
+     "multiple": false,
+     "size": null,
+     "disabled": "!isGlobalAdmin",
+     "spec_focus_line": false
+    },
+    {
+     "line": 14396,
+     "attrs": {
+      "class": "field w-32 text-xs",
+      "v-model": "u.draft_stage",
+      ":disabled": "relationsBusy"
+     },
+     "id": null,
+     "class": "field w-32 text-xs",
+     "v_model": "u.draft_stage",
+     "v_if_near": "u.last_seen",
+     "multiple": false,
+     "size": null,
+     "disabled": "relationsBusy",
+     "spec_focus_line": false
+    },
+    {
+     "line": 15042,
+     "attrs": {
+      "class": "field w-full",
+      ":value": "speechScopeFor('core')",
+      "aria-label": "Куда сохранить правку характера",
+      "@change": "setSpeechScope('core', $event.target.value)"
+     },
+     "id": null,
+     "class": "field w-full",
+     "v_model": "speechScopeFor('core')",
+     "v_if_near": "!speechCore.can_edit",
+     "multiple": false,
+     "size": null,
+     "disabled": null,
+     "spec_focus_line": false
+    },
+    {
+     "line": 15260,
+     "attrs": {
+      "class": "field w-full",
+      "aria-label": "Редакция по умолчанию",
+      ":value": "speechCore.document.detail_level",
+      "@change": "saveSpeechCoreLevel($event.target.value)"
+     },
+     "id": null,
+     "class": "field w-full",
+     "v_model": "speechCore.document.detail_level",
+     "v_if_near": null,
+     "multiple": false,
+     "size": null,
+     "disabled": null,
+     "spec_focus_line": false
+    },
+    {
+     "line": 15628,
+     "attrs": {
+      "class": "field speech-select",
+      ":value": "r.scope",
+      ":aria-label": "'Область правила ' + r.id",
+      "@change": "setStyleRuleScope(idx, $event.target.value)"
+     },
+     "id": null,
+     "class": "field speech-select",
+     "v_model": "r.scope",
+     "v_if_near": "r.reason",
+     "multiple": false,
+     "size": null,
+     "disabled": null,
+     "spec_focus_line": false
+    },
+    {
+     "line": 15811,
+     "attrs": {
+      "class": "field speech-select",
+      ":value": "speechScopeFor('style')",
+      "aria-label": "Куда сохранить правку стиля",
+      "@change": "setSpeechScope('style', $event.target.value)"
+     },
+     "id": null,
+     "class": "field speech-select",
+     "v_model": "speechScopeFor('style')",
+     "v_if_near": null,
+     "multiple": false,
+     "size": null,
+     "disabled": null,
+     "spec_focus_line": false
+    },
+    {
+     "line": 15958,
+     "attrs": {
+      "class": "field w-full",
+      ":aria-label": "c.label",
+      ":value": "speechExpressionDraft[c.id]",
+      "@change": "setExpressionValue(c.id, $event.target.value)"
+     },
+     "id": null,
+     "class": "field w-full",
+     "v_model": "speechExpressionDraft[c.id]",
+     "v_if_near": "speechExpression.runtime_wired === false",
+     "multiple": false,
+     "size": null,
+     "disabled": null,
+     "spec_focus_line": false
+    },
+    {
+     "line": 16052,
+     "attrs": {
+      "class": "field speech-select",
+      ":value": "speechScopeFor('expression')",
+      "aria-label": "Куда сохранить настройки выражения",
+      "@change": "setSpeechScope('expression', $event.target.value)"
+     },
+     "id": null,
+     "class": "field speech-select",
+     "v_model": "speechScopeFor('expression')",
+     "v_if_near": null,
+     "multiple": false,
+     "size": null,
+     "disabled": null,
+     "spec_focus_line": false
+    },
+    {
+     "line": 16114,
+     "attrs": {
+      "class": "field w-full",
+      ":aria-label": "c.label",
+      "data-speech-profanity-select": "",
+      ":value": "speechExpressionDraft[c.id]",
+      "@change": "setExpressionValue(c.id, $event.target.value)"
+     },
+     "id": null,
+     "class": "field w-full",
+     "v_model": "speechExpressionDraft[c.id]",
+     "v_if_near": "speechExpression.runtime_wired === false",
+     "multiple": false,
+     "size": null,
+     "disabled": null,
+     "spec_focus_line": false
+    },
+    {
+     "line": 16142,
+     "attrs": {
+      "class": "field speech-select",
+      ":value": "speechScopeFor('expression')",
+      "aria-label": "Куда сохранить настройку мата",
+      "@change": "setSpeechScope('expression', $event.target.value)"
+     },
+     "id": null,
+     "class": "field speech-select",
+     "v_model": "speechScopeFor('expression')",
+     "v_if_near": null,
+     "multiple": false,
+     "size": null,
+     "disabled": null,
+     "spec_focus_line": false
+    },
+    {
+     "line": 16187,
+     "attrs": {
+      "class": "field speech-select",
+      ":value": "speechScopeFor('humor')",
+      "aria-label": "Куда сохранять настройку ремесла",
+      "@change": "setSpeechScope('humor', $event.target.value)"
+     },
+     "id": null,
+     "class": "field speech-select",
+     "v_model": "speechScopeFor('humor')",
+     "v_if_near": "speechHumor.craft",
+     "multiple": false,
+     "size": null,
+     "disabled": null,
+     "spec_focus_line": false
+    },
+    {
+     "line": 16204,
+     "attrs": {
+      "class": "field speech-select",
+      "v-model": "speechHumorTechnique",
+      "aria-label": "Фильтр по приёму"
+     },
+     "id": null,
+     "class": "field speech-select",
+     "v_model": "speechHumorTechnique",
+     "v_if_near": null,
+     "multiple": false,
+     "size": null,
+     "disabled": null,
+     "spec_focus_line": false
+    },
+    {
+     "line": 16287,
+     "attrs": {
+      "class": "field speech-select w-full",
+      "data-speech-editor-category": "",
+      "v-model": "speechSampleDraft.category",
+      "aria-label": "Категория примера",
+      "@change": "speechSampleDirty = true"
+     },
+     "id": null,
+     "class": "field speech-select w-full",
+     "v_model": "speechSampleDraft.category",
+     "v_if_near": "!speechSampleFactoryOriginal.in_code",
+     "multiple": false,
+     "size": null,
+     "disabled": null,
+     "spec_focus_line": false
+    },
+    {
+     "line": 16298,
+     "attrs": {
+      "class": "field speech-select w-full",
+      "v-model": "speechSampleDraft.expression_mode",
+      "aria-label": "Режим мата",
+      "@change": "speechSampleDirty = true"
+     },
+     "id": null,
+     "class": "field speech-select w-full",
+     "v_model": "speechSampleDraft.expression_mode",
+     "v_if_near": "speechSampleDraft.category === 'mat'",
+     "multiple": false,
+     "size": null,
+     "disabled": null,
+     "spec_focus_line": false
+    },
+    {
+     "line": 16309,
+     "attrs": {
+      "class": "field speech-select w-full",
+      "v-model": "speechSampleDraft.technique",
+      "aria-label": "Приём юмора",
+      "@change": "speechSampleDirty = true"
+     },
+     "id": null,
+     "class": "field speech-select w-full",
+     "v_model": "speechSampleDraft.technique",
+     "v_if_near": "speechSampleDraft.category === 'humor'",
+     "multiple": false,
+     "size": null,
+     "disabled": null,
+     "spec_focus_line": false
+    },
+    {
+     "line": 16341,
+     "attrs": {
+      "class": "field speech-select w-full",
+      "v-model": "speechSampleDraft.scope",
+      "aria-label": "Область действия",
+      ":disabled": "!speechChatId && speechSampleEditing",
+      "@change": "speechSampleDirty = true"
+     },
+     "id": null,
+     "class": "field speech-select w-full",
+     "v_model": "speechSampleDraft.scope",
+     "v_if_near": null,
+     "multiple": false,
+     "size": null,
+     "disabled": "!speechChatId && speechSampleEditing",
+     "spec_focus_line": false
+    },
+    {
+     "line": 16355,
+     "attrs": {
+      "class": "field speech-select w-full",
+      "v-model": "speechSampleDraft.approval_state",
+      "aria-label": "Статус примера",
+      "@change": "speechSampleDirty = true"
+     },
+     "id": null,
+     "class": "field speech-select w-full",
+     "v_model": "speechSampleDraft.approval_state",
+     "v_if_near": null,
+     "multiple": false,
+     "size": null,
+     "disabled": null,
+     "spec_focus_line": false
+    },
+    {
+     "line": 16478,
+     "attrs": {
+      "class": "field speech-select",
+      "style": "min-height:44px",
+      "aria-label": "Фильтр статуса",
+      "v-model": "speechSampleFilters.status"
+     },
+     "id": null,
+     "class": "field speech-select",
+     "v_model": "speechSampleFilters.status",
+     "v_if_near": null,
+     "multiple": false,
+     "size": null,
+     "disabled": null,
+     "spec_focus_line": false
+    },
+    {
+     "line": 16517,
+     "attrs": {
+      "class": "field speech-select",
+      "v-model": "speechSampleFilters.technique",
+      "aria-label": "Фильтр по приёму"
+     },
+     "id": null,
+     "class": "field speech-select",
+     "v_model": "speechSampleFilters.technique",
+     "v_if_near": "speechSampleTab === 'humor'",
+     "multiple": false,
+     "size": null,
+     "disabled": null,
+     "spec_focus_line": false
+    },
+    {
+     "line": 16678,
+     "attrs": {
+      "class": "field speech-select",
+      ":value": "speechScopeFor('examples')",
+      "aria-label": "Куда сохранить политику отбора",
+      "@change": "setSpeechScope('examples', $event.target.value)"
+     },
+     "id": null,
+     "class": "field speech-select",
+     "v_model": "speechScopeFor('examples')",
+     "v_if_near": null,
+     "multiple": false,
+     "size": null,
+     "disabled": null,
+     "spec_focus_line": false
+    },
+    {
+     "line": 16713,
+     "attrs": {
+      "class": "field w-full",
+      "v-model": "speechTryDraft.profile",
+      "aria-label": "Профиль"
+     },
+     "id": null,
+     "class": "field w-full",
+     "v_model": "speechTryDraft.profile",
+     "v_if_near": null,
+     "multiple": false,
+     "size": null,
+     "disabled": null,
+     "spec_focus_line": false
+    },
+    {
+     "line": 16930,
+     "attrs": {
+      "class": "field speech-select",
+      "v-model": "speechFamily",
+      "aria-label": "Семейство"
+     },
+     "id": null,
+     "class": "field speech-select",
+     "v_model": "speechFamily",
+     "v_if_near": null,
+     "multiple": false,
+     "size": null,
+     "disabled": null,
+     "spec_focus_line": false
+    },
+    {
+     "line": 17024,
+     "attrs": {
+      "class": "field speech-select",
+      ":value": "speechScopeFor('all')",
+      "aria-label": "Куда сохранить правку блока",
+      "@change": "setSpeechScope('all', $event.target.value)"
+     },
+     "id": null,
+     "class": "field speech-select",
+     "v_model": "speechScopeFor('all')",
+     "v_if_near": null,
+     "multiple": false,
+     "size": null,
+     "disabled": null,
+     "spec_focus_line": false
+    },
+    {
+     "line": 18003,
+     "attrs": {
+      "v-if": "activeChatId == null",
+      "class": "field text-xs",
+      "aria-label": "Фильтр по чату",
+      "v-model": "shopHistory.filters.chat_id",
+      "@change": "shopHistoryApplyFilters()",
+      "data-shop-history-chat": ""
+     },
+     "id": null,
+     "class": "field text-xs",
+     "v_model": "shopHistory.filters.chat_id",
+     "v_if_near": null,
+     "multiple": false,
+     "size": null,
+     "disabled": null,
+     "spec_focus_line": false
+    },
+    {
+     "line": 18019,
+     "attrs": {
+      "class": "field text-xs",
+      "aria-label": "Фильтр по действию",
+      "v-model": "shopHistory.filters.action",
+      "@change": "shopHistoryApplyFilters()",
+      "data-shop-history-action": ""
+     },
+     "id": null,
+     "class": "field text-xs",
+     "v_model": "shopHistory.filters.action",
+     "v_if_near": null,
+     "multiple": false,
+     "size": null,
+     "disabled": null,
+     "spec_focus_line": false
+    },
+    {
+     "line": 18028,
+     "attrs": {
+      "class": "field text-xs",
+      "aria-label": "Фильтр по состоянию",
+      "v-model": "shopHistory.filters.state",
+      "@change": "shopHistoryApplyFilters()",
+      "data-shop-history-state": ""
+     },
+     "id": null,
+     "class": "field text-xs",
+     "v_model": "shopHistory.filters.state",
+     "v_if_near": null,
+     "multiple": false,
+     "size": null,
+     "disabled": null,
+     "spec_focus_line": false
+    },
+    {
+     "line": 18037,
+     "attrs": {
+      "class": "field text-xs",
+      "aria-label": "Период",
+      "v-model": "shopHistory.filters.period",
+      "@change": "shopHistoryApplyFilters()",
+      "data-shop-history-period": ""
+     },
+     "id": null,
+     "class": "field text-xs",
+     "v_model": "shopHistory.filters.period",
+     "v_if_near": null,
+     "multiple": false,
+     "size": null,
+     "disabled": null,
+     "spec_focus_line": false
+    },
+    {
+     "line": 18141,
+     "attrs": {
+      "class": "field text-xs",
+      "aria-label": "Фильтр по статусу",
+      "v-model": "shopAdminOrderFilters.status",
+      "@change": "shopAdminOrderFiltersChanged()"
+     },
+     "id": null,
+     "class": "field text-xs",
+     "v_model": "shopAdminOrderFilters.status",
+     "v_if_near": "shopAdminTab === 'orders'",
+     "multiple": false,
+     "size": null,
+     "disabled": null,
+     "spec_focus_line": false
+    },
+    {
+     "line": 18154,
+     "attrs": {
+      "class": "field text-xs",
+      "aria-label": "Фильтр по товару",
+      "v-model": "shopAdminOrderFilters.product",
+      "@change": "shopAdminOrderFiltersChanged()"
+     },
+     "id": null,
+     "class": "field text-xs",
+     "v_model": "shopAdminOrderFilters.product",
+     "v_if_near": null,
+     "multiple": false,
+     "size": null,
+     "disabled": null,
+     "spec_focus_line": false
+    },
+    {
+     "line": 18161,
+     "attrs": {
+      "class": "field text-xs",
+      "aria-label": "Фильтр по области",
+      "v-model": "shopAdminOrderFilters.scope",
+      "@change": "shopAdminOrderFiltersChanged()"
+     },
+     "id": null,
+     "class": "field text-xs",
+     "v_model": "shopAdminOrderFilters.scope",
+     "v_if_near": null,
+     "multiple": false,
+     "size": null,
+     "disabled": null,
+     "spec_focus_line": false
+    },
+    {
+     "line": 18168,
+     "attrs": {
+      "class": "field text-xs",
+      "aria-label": "Фильтр по периоду",
+      "v-model": "shopAdminOrderFilters.period",
+      "@change": "shopAdminOrderFiltersChanged()"
+     },
+     "id": null,
+     "class": "field text-xs",
+     "v_model": "shopAdminOrderFilters.period",
+     "v_if_near": null,
+     "multiple": false,
+     "size": null,
+     "disabled": null,
+     "spec_focus_line": false
+    },
+    {
+     "line": 18657,
+     "attrs": {
+      "class": "field text-xs",
+      ":aria-label": "'Единица срока, строка ' + (index + 1)",
+      "v-model": "row.boundUnit"
+     },
+     "id": null,
+     "class": "field text-xs",
+     "v_model": "row.boundUnit",
+     "v_if_near": "!row.tail",
+     "multiple": false,
+     "size": null,
+     "disabled": null,
+     "spec_focus_line": false
+    },
+    {
+     "line": 18682,
+     "attrs": {
+      "class": "field text-xs",
+      ":aria-label": "'Единица таймера, строка ' + (index + 1)",
+      "v-model": "row.voteUnit"
+     },
+     "id": null,
+     "class": "field text-xs",
+     "v_model": "row.voteUnit",
+     "v_if_near": null,
+     "multiple": false,
+     "size": null,
+     "disabled": null,
+     "spec_focus_line": false
+    },
+    {
+     "line": 18730,
+     "attrs": {
+      "class": "field text-xs",
+      "aria-label": "Единица таймера для бессрочного эффекта",
+      "v-model": "shopTimersSelectedLong().indefiniteUnit"
+     },
+     "id": null,
+     "class": "field text-xs",
+     "v_model": "shopTimersSelectedLong().indefiniteUnit",
+     "v_if_near": null,
+     "multiple": false,
+     "size": null,
+     "disabled": null,
+     "spec_focus_line": false
+    },
+    {
+     "line": 18782,
+     "attrs": {
+      "class": "field text-xs",
+      ":aria-label": "'Единица таймера: ' + row.label",
+      "v-model": "row.unit"
+     },
+     "id": null,
+     "class": "field text-xs",
+     "v_model": "row.unit",
+     "v_if_near": null,
+     "multiple": false,
+     "size": null,
+     "disabled": null,
+     "spec_focus_line": false
+    },
+    {
+     "line": 18837,
+     "attrs": {
+      "class": "field text-xs",
+      "aria-label": "Действие для проверки",
+      "v-model": "shopTimersPreviewAction",
+      "@change": "shopTimersPreviewInvalidate()",
+      "data-shop-preview-action": ""
+     },
+     "id": null,
+     "class": "field text-xs",
+     "v_model": "shopTimersPreviewAction",
+     "v_if_near": null,
+     "multiple": false,
+     "size": null,
+     "disabled": null,
+     "spec_focus_line": false
+    },
+    {
+     "line": 18858,
+     "attrs": {
+      "class": "field text-xs",
+      "aria-label": "Единица срока",
+      "v-model": "shopTimersPreviewEffectUnit"
+     },
+     "id": null,
+     "class": "field text-xs",
+     "v_model": "shopTimersPreviewEffectUnit",
+     "v_if_near": "!shopTimersPreviewIndefinite",
+     "multiple": false,
+     "size": null,
+     "disabled": null,
+     "spec_focus_line": false
+    },
+    {
+     "line": 19006,
+     "attrs": {
+      "class": "field shop-tier-unit",
+      "aria-label": "Единица срока",
+      "data-shop-free-duration-unit": "",
+      ":disabled": "shopFreeDurationIndefinite",
+      "v-model": "shopFreeDurationUnit"
+     },
+     "id": null,
+     "class": "field shop-tier-unit",
+     "v_model": "shopFreeDurationUnit",
+     "v_if_near": "shopFreeDurationRequired(shopCheckoutProduct)",
+     "multiple": false,
+     "size": null,
+     "disabled": "shopFreeDurationIndefinite",
+     "spec_focus_line": false
+    },
+    {
+     "line": 19341,
+     "attrs": {
+      "class": "field shop-long-select",
+      ":id": "'shop-la-mode-' + a.key",
+      ":value": "a.mode",
+      ":aria-label": "'Режим цены: ' + a.title",
+      ":data-shop-admin-long-mode": "a.key",
+      "@change": "shopAdminSetLongActionMode(a.key, $event.target.value)"
+     },
+     "id": null,
+     "class": "field shop-long-select",
+     "v_model": "a.mode",
+     "v_if_near": null,
+     "multiple": false,
+     "size": null,
+     "disabled": null,
+     "spec_focus_line": false
+    },
+    {
+     "line": 19363,
+     "attrs": {
+      "class": "field shop-tier-unit",
+      ":aria-label": "'Единица бесплатного срока: ' + a.title",
+      "v-model": "a.free_upto_unit"
+     },
+     "id": null,
+     "class": "field shop-tier-unit",
+     "v_model": "a.free_upto_unit",
+     "v_if_near": "a.mode === 'free_upto'",
+     "multiple": false,
+     "size": null,
+     "disabled": null,
+     "spec_focus_line": false
+    },
+    {
+     "line": 19546,
+     "attrs": {
+      "class": "field shop-tier-duration-mode",
+      "aria-label": "Тип срока тарифа",
+      "data-shop-tier-duration-mode": "",
+      ":value": "shopAdminTierDurationMode(t)",
+      "@change": "shopAdminSetTierDurationMode(t, $event.target.value)"
+     },
+     "id": null,
+     "class": "field shop-tier-duration-mode",
+     "v_model": "shopAdminTierDurationMode(t)",
+     "v_if_near": "shopAdminTierError(t.id, 'name')",
+     "multiple": false,
+     "size": null,
+     "disabled": null,
+     "spec_focus_line": false
+    },
+    {
+     "line": 19566,
+     "attrs": {
+      "class": "field shop-tier-unit",
+      "aria-label": "Единица срока",
+      "data-shop-tier-duration-unit": "",
+      "v-model": "t.duration_unit",
+      "@change": "shopAdminMarkPricingIntent()"
+     },
+     "id": null,
+     "class": "field shop-tier-unit",
+     "v_model": "t.duration_unit",
+     "v_if_near": null,
+     "multiple": false,
+     "size": null,
+     "disabled": null,
+     "spec_focus_line": false
+    },
+    {
+     "line": 19683,
+     "attrs": {
+      "id": "shop-admin-permission-chat",
+      "class": "field",
+      "v-model": "shopAdminPermissionChatId",
+      "data-shop-admin-permission-chat": ""
+     },
+     "id": "shop-admin-permission-chat",
+     "class": "field",
+     "v_model": "shopAdminPermissionChatId",
+     "v_if_near": "shopAdminChatChoices().length",
+     "multiple": false,
+     "size": null,
+     "disabled": null,
+     "spec_focus_line": false
+    },
+    {
+     "line": 20058,
+     "attrs": {
+      "id": "shop-task-scope-read-gate",
+      "class": "field",
+      "data-shop-task-scope-gate": "read",
+      ":value": "shopAdminDraft.taskScope.gates.read",
+      "@change": "shopAdminTaskScopeSetGate(shopAdminDraft, 'read', $event.target.value)"
+     },
+     "id": "shop-task-scope-read-gate",
+     "class": "field",
+     "v_model": "shopAdminDraft.taskScope.gates.read",
+     "v_if_near": null,
+     "multiple": false,
+     "size": null,
+     "disabled": null,
+     "spec_focus_line": false
+    },
+    {
+     "line": 20071,
+     "attrs": {
+      "id": "shop-task-scope-write-gate",
+      "class": "field",
+      "data-shop-task-scope-gate": "write",
+      ":value": "shopAdminDraft.taskScope.gates.write",
+      "@change": "shopAdminTaskScopeSetGate(shopAdminDraft, 'write', $event.target.value)"
+     },
+     "id": "shop-task-scope-write-gate",
+     "class": "field",
+     "v_model": "shopAdminDraft.taskScope.gates.write",
+     "v_if_near": null,
+     "multiple": false,
+     "size": null,
+     "disabled": null,
+     "spec_focus_line": false
+    },
+    {
+     "line": 20126,
+     "attrs": {
+      "class": "field",
+      ":aria-label": "'Группа инструментов: ' + g.title",
+      "data-shop-task-scope-tool-group-state": "",
+      ":value": "shopAdminTaskScopeMapValue(shopAdminDraft, 'tool_groups', g.id)",
+      "@change": "shopAdminTaskScopeSet(shopAdminDraft, 'tool_groups', g.id, $event.target.value)"
+     },
+     "id": null,
+     "class": "field",
+     "v_model": "shopAdminTaskScopeMapValue(shopAdminDraft, 'tool_groups', g.id)",
+     "v_if_near": null,
+     "multiple": false,
+     "size": null,
+     "disabled": null,
+     "spec_focus_line": false
+    },
+    {
+     "line": 20146,
+     "attrs": {
+      "class": "field",
+      ":aria-label": "'Инструмент: ' + t.title",
+      "data-shop-task-scope-tool-state": "",
+      ":value": "shopAdminTaskScopeMapValue(shopAdminDraft, 'tools', t.name)",
+      "@change": "shopAdminTaskScopeSet(shopAdminDraft, 'tools', t.name, $event.target.value)"
+     },
+     "id": null,
+     "class": "field",
+     "v_model": "shopAdminTaskScopeMapValue(shopAdminDraft, 'tools', t.name)",
+     "v_if_near": "t.requires_admin",
+     "multiple": false,
+     "size": null,
+     "disabled": null,
+     "spec_focus_line": false
+    },
+    {
+     "line": 20182,
+     "attrs": {
+      "class": "field",
+      ":aria-label": "'Чтение параметра: ' + p.title",
+      ":disabled": "!p.available_read",
+      ":title": "shopAdminTaskScopeParamScopeNote(shopAdminDraft, p) || null",
+      "data-shop-task-scope-param-read": "",
+      ":value": "shopAdminTaskScopeMapValue(shopAdminDraft, 'params_read', p.key)",
+      "@change": "shopAdminTaskScopeSet(shopAdminDraft, 'params_read', p.key, $event.target.value)"
+     },
+     "id": null,
+     "class": "field",
+     "v_model": "shopAdminTaskScopeMapValue(shopAdminDraft, 'params_read', p.key)",
+     "v_if_near": "shopAdminTaskScopeParamScopeNote(shopAdminDraft, p)",
+     "multiple": false,
+     "size": null,
+     "disabled": "!p.available_read",
+     "spec_focus_line": false
+    },
+    {
+     "line": 20193,
+     "attrs": {
+      "class": "field",
+      ":aria-label": "'Изменение параметра: ' + p.title",
+      ":disabled": "!p.available_write || (shopAdminDraft.chatId != null && (!p.per_chat || p.global_only))",
+      ":title": "shopAdminTaskScopeParamScopeNote(shopAdminDraft, p) || null",
+      ":aria-describedby": "shopAdminTaskScopeParamScopeNote(shopAdminDraft, p) ? ('shop-task-scope-param-note-' + p.key) : null",
+      "data-shop-task-scope-param-write": "",
+      ":value": "shopAdminTaskScopeMapValue(shopAdminDraft, 'params_write', p.key)",
+      "@change": "shopAdminTaskScopeSet(shopAdminDraft, 'params_write', p.key, $event.target.value)"
+     },
+     "id": null,
+     "class": "field",
+     "v_model": "shopAdminTaskScopeMapValue(shopAdminDraft, 'params_write', p.key)",
+     "v_if_near": null,
+     "multiple": false,
+     "size": null,
+     "disabled": "!p.available_write || (shopAdminDraft.chatId != null && (!p.per_chat || p.global_only))",
+     "spec_focus_line": false
+    },
+    {
+     "line": 20229,
+     "attrs": {
+      "class": "field",
+      ":aria-label": "'Чтение группы параметров: ' + g.title",
+      ":disabled": "!g.available_read",
+      "data-shop-task-scope-param-group-read": "",
+      ":value": "shopAdminTaskScopeMapValue(shopAdminDraft, 'param_groups_read', g.id)",
+      "@change": "shopAdminTaskScopeSet(shopAdminDraft, 'param_groups_read', g.id, $event.target.value)"
+     },
+     "id": null,
+     "class": "field",
+     "v_model": "shopAdminTaskScopeMapValue(shopAdminDraft, 'param_groups_read', g.id)",
+     "v_if_near": "shopAdminTaskScopeGroupWriteNote(shopAdminDraft, g)",
+     "multiple": false,
+     "size": null,
+     "disabled": "!g.available_read",
+     "spec_focus_line": false
+    },
+    {
+     "line": 20239,
+     "attrs": {
+      "class": "field",
+      ":aria-label": "'Изменение группы параметров: ' + g.title",
+      ":disabled": "!shopAdminTaskScopeGroupWriteAvailable(shopAdminDraft, g)",
+      ":title": "shopAdminTaskScopeGroupWriteNote(shopAdminDraft, g) || null",
+      "data-shop-task-scope-param-group-write": "",
+      ":value": "shopAdminTaskScopeGroupWriteValue(shopAdminDraft, g)",
+      "@change": "shopAdminTaskScopeSet(shopAdminDraft, 'param_groups_write', g.id, $event.target.value)"
+     },
+     "id": null,
+     "class": "field",
+     "v_model": "shopAdminTaskScopeGroupWriteValue(shopAdminDraft, g)",
+     "v_if_near": null,
+     "multiple": false,
+     "size": null,
+     "disabled": "!shopAdminTaskScopeGroupWriteAvailable(shopAdminDraft, g)",
+     "spec_focus_line": false
+    },
+    {
+     "line": 20268,
+     "attrs": {
+      "class": "field",
+      ":aria-label": "'Чтение параметра: ' + p.title",
+      ":disabled": "!p.available_read",
+      ":title": "shopAdminTaskScopeParamScopeNote(shopAdminDraft, p) || null",
+      "data-shop-task-scope-param-read": "",
+      ":value": "shopAdminTaskScopeMapValue(shopAdminDraft, 'params_read', p.key)",
+      "@change": "shopAdminTaskScopeSet(shopAdminDraft, 'params_read', p.key, $event.target.value)"
+     },
+     "id": null,
+     "class": "field",
+     "v_model": "shopAdminTaskScopeMapValue(shopAdminDraft, 'params_read', p.key)",
+     "v_if_near": "shopAdminTaskScopeParamScopeNote(shopAdminDraft, p)",
+     "multiple": false,
+     "size": null,
+     "disabled": "!p.available_read",
+     "spec_focus_line": false
+    },
+    {
+     "line": 20279,
+     "attrs": {
+      "class": "field",
+      ":aria-label": "'Изменение параметра: ' + p.title",
+      ":disabled": "!p.available_write || (shopAdminDraft.chatId != null && (!p.per_chat || p.global_only))",
+      ":title": "shopAdminTaskScopeParamScopeNote(shopAdminDraft, p) || null",
+      ":aria-describedby": "shopAdminTaskScopeParamScopeNote(shopAdminDraft, p) ? ('shop-task-scope-param-note-' + p.key) : null",
+      "data-shop-task-scope-param-write": "",
+      ":value": "shopAdminTaskScopeMapValue(shopAdminDraft, 'params_write', p.key)",
+      "@change": "shopAdminTaskScopeSet(shopAdminDraft, 'params_write', p.key, $event.target.value)"
+     },
+     "id": null,
+     "class": "field",
+     "v_model": "shopAdminTaskScopeMapValue(shopAdminDraft, 'params_write', p.key)",
+     "v_if_near": null,
+     "multiple": false,
+     "size": null,
+     "disabled": "!p.available_write || (shopAdminDraft.chatId != null && (!p.per_chat || p.global_only))",
+     "spec_focus_line": false
+    },
+    {
+     "line": 20312,
+     "attrs": {
+      "class": "field",
+      ":aria-label": "'Чтение области: ' + a.title",
+      ":disabled": "!a.available_read",
+      "data-shop-task-scope-module-area-read": "",
+      ":value": "shopAdminTaskScopeMapValue(shopAdminDraft, 'module_areas_read', a.id)",
+      "@change": "shopAdminTaskScopeSet(shopAdminDraft, 'module_areas_read', a.id, $event.target.value)"
+     },
+     "id": null,
+     "class": "field",
+     "v_model": "shopAdminTaskScopeMapValue(shopAdminDraft, 'module_areas_read', a.id)",
+     "v_if_near": null,
+     "multiple": false,
+     "size": null,
+     "disabled": "!a.available_read",
+     "spec_focus_line": false
+    },
+    {
+     "line": 20322,
+     "attrs": {
+      "class": "field",
+      ":aria-label": "'Изменение области: ' + a.title",
+      ":disabled": "!a.available_write",
+      "data-shop-task-scope-module-area-write": "",
+      ":value": "shopAdminTaskScopeMapValue(shopAdminDraft, 'module_areas_write', a.id)",
+      "@change": "shopAdminTaskScopeSet(shopAdminDraft, 'module_areas_write', a.id, $event.target.value)"
+     },
+     "id": null,
+     "class": "field",
+     "v_model": "shopAdminTaskScopeMapValue(shopAdminDraft, 'module_areas_write', a.id)",
+     "v_if_near": null,
+     "multiple": false,
+     "size": null,
+     "disabled": "!a.available_write",
+     "spec_focus_line": false
+    },
+    {
+     "line": 20343,
+     "attrs": {
+      "class": "field",
+      ":aria-label": "'Чтение модуля: ' + m.title",
+      ":disabled": "!m.available_read",
+      "data-shop-task-scope-module-read": "",
+      ":value": "shopAdminTaskScopeMapValue(shopAdminDraft, 'modules_read', m.id)",
+      "@change": "shopAdminTaskScopeSet(shopAdminDraft, 'modules_read', m.id, $event.target.value)"
+     },
+     "id": null,
+     "class": "field",
+     "v_model": "shopAdminTaskScopeMapValue(shopAdminDraft, 'modules_read', m.id)",
+     "v_if_near": "m.critical",
+     "multiple": false,
+     "size": null,
+     "disabled": "!m.available_read",
+     "spec_focus_line": false
+    },
+    {
+     "line": 20353,
+     "attrs": {
+      "class": "field",
+      ":aria-label": "'Изменение модуля: ' + m.title",
+      ":disabled": "!m.available_write",
+      "data-shop-task-scope-module-write": "",
+      ":value": "shopAdminTaskScopeMapValue(shopAdminDraft, 'modules_write', m.id)",
+      "@change": "shopAdminTaskScopeSet(shopAdminDraft, 'modules_write', m.id, $event.target.value)"
+     },
+     "id": null,
+     "class": "field",
+     "v_model": "shopAdminTaskScopeMapValue(shopAdminDraft, 'modules_write', m.id)",
+     "v_if_near": null,
+     "multiple": false,
+     "size": null,
+     "disabled": "!m.available_write",
+     "spec_focus_line": false
+    },
+    {
+     "line": 20441,
+     "attrs": {
+      "class": "field shop-tier-duration-mode",
+      "aria-label": "Тип срока тарифа",
+      "data-shop-tier-duration-mode": "",
+      ":value": "shopAdminTierDurationMode(t)",
+      "@change": "shopAdminSetTierDurationMode(t, $event.target.value)"
+     },
+     "id": null,
+     "class": "field shop-tier-duration-mode",
+     "v_model": "shopAdminTierDurationMode(t)",
+     "v_if_near": "shopAdminTierError(t.id, 'name')",
+     "multiple": false,
+     "size": null,
+     "disabled": null,
+     "spec_focus_line": false
+    },
+    {
+     "line": 20461,
+     "attrs": {
+      "class": "field shop-tier-unit",
+      "aria-label": "Единица срока",
+      "data-shop-tier-duration-unit": "",
+      "v-model": "t.duration_unit",
+      "@change": "shopAdminMarkPricingIntent()"
+     },
+     "id": null,
+     "class": "field shop-tier-unit",
+     "v_model": "t.duration_unit",
+     "v_if_near": null,
+     "multiple": false,
+     "size": null,
+     "disabled": null,
+     "spec_focus_line": false
+    },
+    {
+     "line": 21241,
+     "attrs": {
+      "class": "field text-xs w-28 shrink-0",
+      "aria-label": "Фильтр по типу узла",
+      "v-model": "graphFilterGroup",
+      "@change": "applyGraphFilter()"
+     },
+     "id": null,
+     "class": "field text-xs w-28 shrink-0",
+     "v_model": "graphFilterGroup",
+     "v_if_near": null,
+     "multiple": false,
+     "size": null,
+     "disabled": null,
+     "spec_focus_line": false
+    },
+    {
+     "line": 21247,
+     "attrs": {
+      "class": "field text-xs w-36 shrink-0",
+      "aria-label": "Фильтр по кластеру",
+      "v-model": "cognitionMapCluster",
+      "@change": "applyGraphFilter()",
+      "data-cog-cluster": ""
+     },
+     "id": null,
+     "class": "field text-xs w-36 shrink-0",
+     "v_model": "cognitionMapCluster",
+     "v_if_near": null,
+     "multiple": false,
+     "size": null,
+     "disabled": null,
+     "spec_focus_line": false
+    },
+    {
+     "line": 22659,
+     "attrs": {
+      "class": "field viz-heat__select ml-auto",
+      "v-model.number": "vizActivityDays",
+      "@change": "vizLoadActivity(true)",
+      "aria-label": "Окно активности по часам"
+     },
+     "id": null,
+     "class": "field viz-heat__select ml-auto",
+     "v_model": null,
+     "v_if_near": "isGlobalAdmin",
+     "multiple": false,
+     "size": null,
+     "disabled": null,
+     "spec_focus_line": false
+    },
+    {
+     "line": 23391,
+     "attrs": {
+      "class": "field w-32 shrink-0",
+      "v-model": "logLevel",
+      "aria-label": "Уровень логов"
+     },
+     "id": null,
+     "class": "field w-32 shrink-0",
+     "v_model": "logLevel",
+     "v_if_near": null,
+     "multiple": false,
+     "size": null,
+     "disabled": null,
+     "spec_focus_line": false
+    },
+    {
+     "line": 23525,
+     "attrs": {
+      "class": "field text-xs w-28 shrink-0",
+      "aria-label": "Фильтр по типу узла",
+      "v-model": "graphFilterGroup",
+      "@change": "applyGraphFilter()"
+     },
+     "id": null,
+     "class": "field text-xs w-28 shrink-0",
+     "v_model": "graphFilterGroup",
+     "v_if_near": null,
+     "multiple": false,
+     "size": null,
+     "disabled": null,
+     "spec_focus_line": false
+    },
+    {
+     "line": 23531,
+     "attrs": {
+      "class": "field text-xs w-36 shrink-0",
+      "aria-label": "Фильтр по кластеру",
+      "v-model": "cognitionMapCluster",
+      "@change": "applyGraphFilter()",
+      "data-cog-cluster": ""
+     },
+     "id": null,
+     "class": "field text-xs w-36 shrink-0",
+     "v_model": "cognitionMapCluster",
+     "v_if_near": null,
+     "multiple": false,
+     "size": null,
+     "disabled": null,
+     "spec_focus_line": false
+    },
+    {
+     "line": 24522,
+     "attrs": {
+      "class": "field",
+      "v-model": "dossierRebuildPeriod",
+      ":disabled": "dossierRebuildBusy || dossierRebuildIsActive(dossierRebuildJob)"
+     },
+     "id": null,
+     "class": "field",
+     "v_model": "dossierRebuildPeriod",
+     "v_if_near": "dossierRebuildJob.status === 'done'",
+     "multiple": false,
+     "size": null,
+     "disabled": "dossierRebuildBusy || dossierRebuildIsActive(dossierRebuildJob)",
+     "spec_focus_line": false
+    }
+   ],
+   "template_summary": {
+    "total": 110,
+    "multiple_tags": 0,
+    "with_id": 7,
+    "with_v_model_or_value": 104,
+    "spec_focus_lines": [
+     {
+      "line": 1083,
+      "attrs": {
+       "class": "field",
+       "v-model": "diagMatrixScope",
+       "data-self-diag-scope": ""
+      },
+      "id": null,
+      "class": "field",
+      "v_model": "diagMatrixScope",
+      "v_if_near": "diagPanelOpen",
+      "multiple": false,
+      "size": null,
+      "disabled": null,
+      "spec_focus_line": true
+     },
+     {
+      "line": 5020,
+      "attrs": {
+       "class": "field max-w-[12rem]",
+       "v-model": "coverStyles.limitMode",
+       "data-cover-limit-mode": ""
+      },
+      "id": null,
+      "class": "field max-w-[12rem]",
+      "v_model": "coverStyles.limitMode",
+      "v_if_near": "coverBudgetUnknownText()",
+      "multiple": false,
+      "size": null,
+      "disabled": null,
+      "spec_focus_line": true
+     }
+    ],
+    "by_id": [
+     {
+      "line": 1834,
+      "id": "module-history-filter",
+      "v_model": "historyFilter",
+      "v_if_near": "historyRowsFor(workspaceModule).length"
+     },
+     {
+      "line": 4808,
+      "id": "cover-style-select",
+      "v_model": "coverStyles.selectedStyleId",
+      "v_if_near": "coverStyles.error"
+     },
+     {
+      "line": 8864,
+      "id": "random-primary-select",
+      "v_model": "randomPrimarySelectValue()",
+      "v_if_near": "randomStatusNotice() && randomStatusNotice().kind === 'error'"
+     },
+     {
+      "line": 13519,
+      "id": "roles-mobile-select",
+      "v_model": "roleEditor.roleName",
+      "v_if_near": null
+     },
+     {
+      "line": 19683,
+      "id": "shop-admin-permission-chat",
+      "v_model": "shopAdminPermissionChatId",
+      "v_if_near": "shopAdminChatChoices().length"
+     },
+     {
+      "line": 20058,
+      "id": "shop-task-scope-read-gate",
+      "v_model": "shopAdminDraft.taskScope.gates.read",
+      "v_if_near": null
+     },
+     {
+      "line": 20071,
+      "id": "shop-task-scope-write-gate",
+      "v_model": "shopAdminDraft.taskScope.gates.write",
+      "v_if_near": null
+     }
+    ]
+   },
+   "mounted_routes": [
+    {
+     "route": "status",
+     "hash": "#/",
+     "scan": {
+      "selects": [
+       {
+        "tag": "select",
+        "id": null,
+        "name": null,
+        "cls": "field viz-heat__select ml-auto nc-native-select-hidden",
+        "data": {
+         "neuralSelectEnhanced": "1"
+        },
+        "multiple": false,
+        "size": 1,
+        "disabled": false,
+        "options": 3,
+        "optgroups": 0,
+        "value": "14",
+        "hiddenClass": true,
+        "rect": [
+         279,
+         4572,
+         88,
+         1
+        ],
+        "display": "block",
+        "visibility": "visible",
+        "wrapper": "nc-native-select-root nc-select field viz-heat__select ml-auto",
+        "effect": true
+       },
+       {
+        "tag": "select",
+        "id": null,
+        "name": null,
+        "cls": "field w-32 shrink-0 nc-native-select-hidden",
+        "data": {
+         "neuralSelectEnhanced": "1"
+        },
+        "multiple": false,
+        "size": 1,
+        "disabled": false,
+        "options": 7,
+        "optgroups": 0,
+        "value": "ERROR+WARNING",
+        "hiddenClass": true,
+        "rect": [
+         279,
+         6229,
+         1,
+         1
+        ],
+        "display": "block",
+        "visibility": "visible",
+        "wrapper": "nc-native-select-root nc-select field w-32 shrink-0",
+        "effect": true
+       }
+      ],
+      "choices": [
+       {
+        "tag": "BUTTON",
+        "role": null,
+        "cls": "scope-trigger field text-xs",
+        "id": null,
+        "ariaHasPopup": "listbox",
+        "ariaControls": "scope-panel",
+        "text": "Весь бот ▾",
+        "visible": true,
+        "fxChoice": false,
+        "effect": false
+       },
+       {
+        "tag": "INPUT",
+        "role": "combobox",
+        "cls": "graph-search__input cog-omni__input",
+        "id": "cog-omni-inline",
+        "ariaHasPopup": null,
+        "ariaControls": "cog-omni-inline-list",
+        "text": "Найти в памяти",
+        "visible": true,
+        "fxChoice": false,
+        "effect": false
+       },
+       {
+        "tag": "DIV",
+        "role": "tablist",
+        "cls": "intel-tabs",
+        "id": null,
+        "ariaHasPopup": null,
+        "ariaControls": null,
+        "text": "ФактыУбежденияПарадигмыЭволюцияДосье",
+        "visible": false,
+        "fxChoice": false,
+        "effect": false
+       },
+       {
+        "tag": "SELECT",
+        "role": null,
+        "cls": "field viz-heat__select ml-auto nc-native-select-hidden",
+        "id": null,
+        "ariaHasPopup": null,
+        "ariaControls": null,
+        "text": "7 дн 14 дн 30 дн",
+        "visible": false,
+        "fxChoice": false,
+        "effect": false
+       },
+       {
+        "tag": "DIV",
+        "role": "tablist",
+        "cls": "exp-feed__tabs",
+        "id": null,
+        "ariaHasPopup": null,
+        "ariaControls": null,
+        "text": "Всё · 1 Опыт · 0 Уроки · 1",
+        "visible": true,
+        "fxChoice": false,
+        "effect": false
+       },
+       {
+        "tag": "SELECT",
+        "role": null,
+        "cls": "field w-32 shrink-0 nc-native-select-hidden",
+        "id": null,
+        "ariaHasPopup": null,
+        "ariaControls": null,
+        "text": "ERROR+WARNING ERROR WARNING INFO DEBUG CRITICAL ",
+        "visible": false,
+        "fxChoice": false,
+        "effect": false
+       }
+      ],
+      "skipped": [],
+      "scope": {
+       "panel": false,
+       "trigger": true,
+       "effectRoot": false,
+       "rows": 0
+      },
+      "effectRoots": 2,
+      "nativeVisible": 0,
+      "scope_open": {
+       "panel": true,
+       "trigger": true,
+       "effectRoot": true,
+       "rows": 5
+      }
+     }
+    },
+    {
+     "route": "modules",
+     "hash": "#/modules",
+     "scan": {
+      "selects": [],
+      "choices": [
+       {
+        "tag": "BUTTON",
+        "role": null,
+        "cls": "scope-trigger field text-xs",
+        "id": null,
+        "ariaHasPopup": "listbox",
+        "ariaControls": "scope-panel",
+        "text": "Весь бот ▾",
+        "visible": true,
+        "fxChoice": false,
+        "effect": false
+       },
+       {
+        "tag": "DIV",
+        "role": "group",
+        "cls": "module-filters",
+        "id": null,
+        "ariaHasPopup": null,
+        "ariaControls": null,
+        "text": "Все Включены Выключены Требуют внимания",
+        "visible": true,
+        "fxChoice": false,
+        "effect": false
+       }
+      ],
+      "skipped": [],
+      "scope": {
+       "panel": false,
+       "trigger": true,
+       "effectRoot": false,
+       "rows": 0
+      },
+      "effectRoots": 0,
+      "nativeVisible": 0
+     }
+    },
+    {
+     "route": "ai_hub",
+     "hash": "#/ai",
+     "scan": {
+      "selects": [],
+      "choices": [
+       {
+        "tag": "BUTTON",
+        "role": null,
+        "cls": "scope-trigger field text-xs",
+        "id": null,
+        "ariaHasPopup": "listbox",
+        "ariaControls": "scope-panel",
+        "text": "Весь бот ▾",
+        "visible": true,
+        "fxChoice": false,
+        "effect": false
+       }
+      ],
+      "skipped": [],
+      "scope": {
+       "panel": false,
+       "trigger": true,
+       "effectRoot": false,
+       "rows": 0
+      },
+      "effectRoots": 0,
+      "nativeVisible": 0
+     }
+    },
+    {
+     "route": "ai_llm",
+     "hash": "#/ai/llm",
+     "scan": {
+      "selects": [],
+      "choices": [
+       {
+        "tag": "BUTTON",
+        "role": null,
+        "cls": "scope-trigger field text-xs",
+        "id": null,
+        "ariaHasPopup": "listbox",
+        "ariaControls": "scope-panel",
+        "text": "Весь бот ▾",
+        "visible": true,
+        "fxChoice": false,
+        "effect": false
+       },
+       {
+        "tag": "NAV",
+        "role": "tablist",
+        "cls": "model-center__tabs",
+        "id": null,
+        "ariaHasPopup": null,
+        "ariaControls": null,
+        "text": "Ответы Основная модель, внутренние задачи и отде",
+        "visible": true,
+        "fxChoice": false,
+        "effect": false
+       },
+       {
+        "tag": "DIV",
+        "role": "group",
+        "cls": "model-tasks__filter",
+        "id": null,
+        "ariaHasPopup": null,
+        "ariaControls": null,
+        "text": "Все Только свои модели",
+        "visible": true,
+        "fxChoice": false,
+        "effect": false
+       }
+      ],
+      "skipped": [],
+      "scope": {
+       "panel": false,
+       "trigger": true,
+       "effectRoot": false,
+       "rows": 0
+      },
+      "effectRoots": 0,
+      "nativeVisible": 0,
+      "drawer": {
+       "selects": [],
+       "choices": [
+        {
+         "tag": "BUTTON",
+         "role": null,
+         "cls": "scope-trigger field text-xs",
+         "id": null,
+         "ariaHasPopup": "listbox",
+         "ariaControls": "scope-panel",
+         "text": "Весь бот ▾",
+         "visible": true,
+         "fxChoice": false,
+         "effect": false
+        },
+        {
+         "tag": "NAV",
+         "role": "tablist",
+         "cls": "model-center__tabs",
+         "id": null,
+         "ariaHasPopup": null,
+         "ariaControls": null,
+         "text": "Ответы Основная модель, внутренние задачи и отде",
+         "visible": true,
+         "fxChoice": false,
+         "effect": false
+        },
+        {
+         "tag": "DIV",
+         "role": "group",
+         "cls": "model-tasks__filter",
+         "id": null,
+         "ariaHasPopup": null,
+         "ariaControls": null,
+         "text": "Все Только свои модели",
+         "visible": true,
+         "fxChoice": false,
+         "effect": false
+        }
+       ],
+       "skipped": [],
+       "scope": {
+        "panel": false,
+        "trigger": true,
+        "effectRoot": false,
+        "rows": 0
+       },
+       "effectRoots": 0,
+       "nativeVisible": 0
+      }
+     }
+    },
+    {
+     "route": "ai_prompts",
+     "hash": "#/ai/prompts",
+     "scan": {
+      "selects": [],
+      "choices": [
+       {
+        "tag": "BUTTON",
+        "role": null,
+        "cls": "scope-trigger field text-xs",
+        "id": null,
+        "ariaHasPopup": "listbox",
+        "ariaControls": "scope-panel",
+        "text": "Весь бот ▾",
+        "visible": true,
+        "fxChoice": false,
+        "effect": false
+       }
+      ],
+      "skipped": [],
+      "scope": {
+       "panel": false,
+       "trigger": true,
+       "effectRoot": false,
+       "rows": 0
+      },
+      "effectRoots": 0,
+      "nativeVisible": 0
+     }
+    },
+    {
+     "route": "ai_speech",
+     "hash": "#/ai/speech",
+     "scan": {
+      "selects": [
+       {
+        "tag": "select",
+        "id": null,
+        "name": null,
+        "cls": "field w-full nc-native-select-hidden",
+        "data": {
+         "neuralSelectEnhanced": "1"
+        },
+        "multiple": false,
+        "size": 1,
+        "disabled": false,
+        "options": 2,
+        "optgroups": 0,
+        "value": "global",
+        "hiddenClass": true,
+        "rect": [
+         388,
+         884,
+         1,
+         44
+        ],
+        "display": "block",
+        "visibility": "visible",
+        "wrapper": "nc-native-select-root nc-select field w-full",
+        "effect": true
+       },
+       {
+        "tag": "select",
+        "id": null,
+        "name": null,
+        "cls": "field w-full nc-native-select-hidden",
+        "data": {
+         "neuralSelectEnhanced": "1"
+        },
+        "multiple": false,
+        "size": 1,
+        "disabled": false,
+        "options": 2,
+        "optgroups": 0,
+        "value": "",
+        "hiddenClass": true,
+        "rect": [
+         615,
+         2015,
+         1,
+         44
+        ],
+        "display": "block",
+        "visibility": "visible",
+        "wrapper": "nc-native-select-root nc-select field w-full",
+        "effect": true
+       }
+      ],
+      "choices": [
+       {
+        "tag": "BUTTON",
+        "role": null,
+        "cls": "scope-trigger field text-xs",
+        "id": null,
+        "ariaHasPopup": "listbox",
+        "ariaControls": "scope-panel",
+        "text": "Весь бот ▾",
+        "visible": true,
+        "fxChoice": false,
+        "effect": false
+       },
+       {
+        "tag": "SELECT",
+        "role": null,
+        "cls": "field w-full nc-native-select-hidden",
+        "id": null,
+        "ariaHasPopup": null,
+        "ariaControls": null,
+        "text": "Глобально (все чаты) Только этот чат",
+        "visible": false,
+        "fxChoice": false,
+        "effect": false
+       },
+       {
+        "tag": "DIV",
+        "role": "tablist",
+        "cls": "speech-tabs",
+        "id": null,
+        "ariaHasPopup": null,
+        "ariaControls": null,
+        "text": "",
+        "visible": true,
+        "fxChoice": false,
+        "effect": false
+       },
+       {
+        "tag": "SELECT",
+        "role": null,
+        "cls": "field w-full nc-native-select-hidden",
+        "id": null,
+        "ariaHasPopup": null,
+        "ariaControls": null,
+        "text": "Редакция по умолчанию",
+        "visible": false,
+        "fxChoice": false,
+        "effect": false
+       }
+      ],
+      "skipped": [],
+      "scope": {
+       "panel": false,
+       "trigger": true,
+       "effectRoot": false,
+       "rows": 0
+      },
+      "effectRoots": 2,
+      "nativeVisible": 0
+     }
+    },
+    {
+     "route": "oversight",
+     "hash": "#/oversight",
+     "scan": {
+      "selects": [
+       {
+        "tag": "select",
+        "id": null,
+        "name": null,
+        "cls": "field w-36 nc-native-select-hidden",
+        "data": {
+         "neuralSelectEnhanced": "1"
+        },
+        "multiple": false,
+        "size": 1,
+        "disabled": false,
+        "options": 5,
+        "optgroups": 0,
+        "value": "chat_id",
+        "hiddenClass": true,
+        "rect": [
+         1034,
+         328,
+         144,
+         1
+        ],
+        "display": "block",
+        "visibility": "visible",
+        "wrapper": "nc-native-select-root nc-select field w-36",
+        "effect": true
+       }
+      ],
+      "choices": [
+       {
+        "tag": "BUTTON",
+        "role": null,
+        "cls": "scope-trigger field text-xs",
+        "id": null,
+        "ariaHasPopup": "listbox",
+        "ariaControls": "scope-panel",
+        "text": "Весь бот ▾",
+        "visible": true,
+        "fxChoice": false,
+        "effect": false
+       },
+       {
+        "tag": "BUTTON",
+        "role": null,
+        "cls": "oversight-mobile-trigger",
+        "id": null,
+        "ariaHasPopup": "listbox",
+        "ariaControls": "oversight-mobile-panel",
+        "text": "Раздел:Обзор▾",
+        "visible": false,
+        "fxChoice": false,
+        "effect": false
+       },
+       {
+        "tag": "DIV",
+        "role": "tablist",
+        "cls": "oversight-tabs__row",
+        "id": null,
+        "ariaHasPopup": null,
+        "ariaControls": null,
+        "text": "Обзор Процессы Запуски Инциденты Память и интелл",
+        "visible": true,
+        "fxChoice": false,
+        "effect": false
+       },
+       {
+        "tag": "SELECT",
+        "role": null,
+        "cls": "field w-36 nc-native-select-hidden",
+        "id": null,
+        "ariaHasPopup": null,
+        "ariaControls": null,
+        "text": "по ID чата активность Opt-In ключ админы",
+        "visible": false,
+        "fxChoice": false,
+        "effect": false
+       }
+      ],
+      "skipped": [],
+      "scope": {
+       "panel": false,
+       "trigger": true,
+       "effectRoot": false,
+       "rows": 0
+      },
+      "effectRoots": 1,
+      "nativeVisible": 0
+     }
+    },
+    {
+     "route": "memory",
+     "hash": "#/memory",
+     "scan": {
+      "selects": [],
+      "choices": [
+       {
+        "tag": "BUTTON",
+        "role": null,
+        "cls": "scope-trigger field text-xs",
+        "id": null,
+        "ariaHasPopup": "listbox",
+        "ariaControls": "scope-panel",
+        "text": "Весь бот ▾",
+        "visible": true,
+        "fxChoice": false,
+        "effect": false
+       },
+       {
+        "tag": "DIV",
+        "role": "group",
+        "cls": "mem-types mt-2",
+        "id": null,
+        "ariaHasPopup": null,
+        "ariaControls": null,
+        "text": "Тип знаний ▣ Всё 12 ▢ Факты 8 ▢ Люди 0 ▢ Связи 4",
+        "visible": true,
+        "fxChoice": true,
+        "effect": false
+       }
+      ],
+      "skipped": [],
+      "scope": {
+       "panel": false,
+       "trigger": true,
+       "effectRoot": false,
+       "rows": 0
+      },
+      "effectRoots": 0,
+      "nativeVisible": 0
+     }
+    },
+    {
+     "route": "memory_rag",
+     "hash": "#/memory/rag",
+     "scan": {
+      "selects": [
+       {
+        "tag": "select",
+        "id": null,
+        "name": null,
+        "cls": "field w-28 nc-native-select-hidden",
+        "data": {
+         "neuralSelectEnhanced": "1"
+        },
+        "multiple": false,
+        "size": 1,
+        "disabled": false,
+        "options": 4,
+        "optgroups": 0,
+        "value": "",
+        "hiddenClass": true,
+        "rect": [
+         1067,
+         1126,
+         1,
+         1
+        ],
+        "display": "block",
+        "visibility": "visible",
+        "wrapper": "nc-native-select-root nc-select field w-28",
+        "effect": true
+       },
+       {
+        "tag": "select",
+        "id": null,
+        "name": null,
+        "cls": "field w-36 nc-native-select-hidden",
+        "data": {
+         "neuralSelectEnhanced": "1"
+        },
+        "multiple": false,
+        "size": 1,
+        "disabled": false,
+        "options": 4,
+        "optgroups": 0,
+        "value": "",
+        "hiddenClass": true,
+        "rect": [
+         1181,
+         1126,
+         1,
+         1
+        ],
+        "display": "block",
+        "visibility": "visible",
+        "wrapper": "nc-native-select-root nc-select field w-36",
+        "effect": true
+       },
+       {
+        "tag": "select",
+        "id": null,
+        "name": null,
+        "cls": "field nc-native-select-hidden",
+        "data": {
+         "cfgKey": "memory.random_source",
+         "neuralSelectEnhanced": "1"
+        },
+        "multiple": false,
+        "size": 1,
+        "disabled": true,
+        "options": 2,
+        "optgroups": 0,
+        "value": "quantum",
+        "hiddenClass": true,
+        "rect": [
+         818,
+         1275,
+         1,
+         1
+        ],
+        "display": "block",
+        "visibility": "visible",
+        "wrapper": "nc-native-select-root nc-select field",
+        "effect": true
+       }
+      ],
+      "choices": [
+       {
+        "tag": "BUTTON",
+        "role": null,
+        "cls": "scope-trigger field text-xs",
+        "id": null,
+        "ariaHasPopup": "listbox",
+        "ariaControls": "scope-panel",
+        "text": "Весь бот ▾",
+        "visible": true,
+        "fxChoice": false,
+        "effect": false
+       },
+       {
+        "tag": "SELECT",
+        "role": null,
+        "cls": "field w-28 nc-native-select-hidden",
+        "id": null,
+        "ariaHasPopup": null,
+        "ariaControls": null,
+        "text": "",
+        "visible": false,
+        "fxChoice": false,
+        "effect": false
+       },
+       {
+        "tag": "SELECT",
+        "role": null,
+        "cls": "field w-36 nc-native-select-hidden",
+        "id": null,
+        "ariaHasPopup": null,
+        "ariaControls": null,
+        "text": "",
+        "visible": false,
+        "fxChoice": false,
+        "effect": false
+       },
+       {
+        "tag": "SELECT",
+        "role": null,
+        "cls": "field nc-native-select-hidden",
+        "id": null,
+        "ariaHasPopup": null,
+        "ariaControls": null,
+        "text": "квантовый псевдослучайный (локальный)",
+        "visible": false,
+        "fxChoice": false,
+        "effect": false
+       }
+      ],
+      "skipped": [],
+      "scope": {
+       "panel": false,
+       "trigger": true,
+       "effectRoot": false,
+       "rows": 0
+      },
+      "effectRoots": 3,
+      "nativeVisible": 0
+     }
+    },
+    {
+     "route": "access",
+     "hash": "#/access",
+     "scan": {
+      "selects": [],
+      "choices": [
+       {
+        "tag": "BUTTON",
+        "role": null,
+        "cls": "scope-trigger field text-xs",
+        "id": null,
+        "ariaHasPopup": "listbox",
+        "ariaControls": "scope-panel",
+        "text": "Весь бот ▾",
+        "visible": true,
+        "fxChoice": false,
+        "effect": false
+       }
+      ],
+      "skipped": [],
+      "scope": {
+       "panel": false,
+       "trigger": true,
+       "effectRoot": false,
+       "rows": 0
+      },
+      "effectRoots": 0,
+      "nativeVisible": 0
+     }
+    },
+    {
+     "route": "access_roles",
+     "hash": "#/access/roles",
+     "scan": {
+      "selects": [
+       {
+        "tag": "select",
+        "id": "roles-mobile-select",
+        "name": null,
+        "cls": "field flex-1 min-w-0",
+        "data": {},
+        "multiple": false,
+        "size": 1,
+        "disabled": false,
+        "options": 2,
+        "optgroups": 0,
+        "value": "admin",
+        "hiddenClass": false,
+        "rect": [
+         0,
+         0,
+         0,
+         0
+        ],
+        "display": "inline-block",
+        "visibility": "visible",
+        "wrapper": null,
+        "effect": false
+       },
+       {
+        "tag": "select",
+        "id": null,
+        "name": null,
+        "cls": "field w-full",
+        "data": {
+         "previewActor": ""
+        },
+        "multiple": false,
+        "size": 1,
+        "disabled": false,
+        "options": 3,
+        "optgroups": 0,
+        "value": "self",
+        "hiddenClass": false,
+        "rect": [
+         0,
+         0,
+         0,
+         0
+        ],
+        "display": "block",
+        "visibility": "visible",
+        "wrapper": null,
+        "effect": false
+       },
+       {
+        "tag": "select",
+        "id": null,
+        "name": null,
+        "cls": "field w-full",
+        "data": {
+         "previewScope": ""
+        },
+        "multiple": false,
+        "size": 1,
+        "disabled": false,
+        "options": 4,
+        "optgroups": 0,
+        "value": "global",
+        "hiddenClass": false,
+        "rect": [
+         0,
+         0,
+         0,
+         0
+        ],
+        "display": "block",
+        "visibility": "visible",
+        "wrapper": null,
+        "effect": false
+       },
+       {
+        "tag": "select",
+        "id": null,
+        "name": null,
+        "cls": "field w-full",
+        "data": {
+         "previewOp": ""
+        },
+        "multiple": false,
+        "size": 1,
+        "disabled": false,
+        "options": 2,
+        "optgroups": 0,
+        "value": "view",
+        "hiddenClass": false,
+        "rect": [
+         0,
+         0,
+         0,
+         0
+        ],
+        "display": "block",
+        "visibility": "visible",
+        "wrapper": null,
+        "effect": false
+       }
+      ],
+      "choices": [
+       {
+        "tag": "BUTTON",
+        "role": null,
+        "cls": "scope-trigger field text-xs",
+        "id": null,
+        "ariaHasPopup": "listbox",
+        "ariaControls": "scope-panel",
+        "text": "Весь бот ▾",
+        "visible": true,
+        "fxChoice": false,
+        "effect": false
+       },
+       {
+        "tag": "DIV",
+        "role": "listbox",
+        "cls": "roles-page__list",
+        "id": null,
+        "ariaHasPopup": null,
+        "ariaControls": null,
+        "text": "admin wildcard built-in назначено: 1 user built-",
+        "visible": true,
+        "fxChoice": false,
+        "effect": false
+       },
+       {
+        "tag": "SELECT",
+        "role": null,
+        "cls": "field flex-1 min-w-0",
+        "id": "roles-mobile-select",
+        "ariaHasPopup": null,
+        "ariaControls": null,
+        "text": "adminuser",
+        "visible": false,
+        "fxChoice": false,
+        "effect": false
+       },
+       {
+        "tag": "DIV",
+        "role": "tablist",
+        "cls": "roles-page__tabs",
+        "id": null,
+        "ariaHasPopup": null,
+        "ariaControls": null,
+        "text": "Права роли Доступ к параметрам Фактические гейты",
+        "visible": true,
+        "fxChoice": false,
+        "effect": false
+       },
+       {
+        "tag": "SELECT",
+        "role": null,
+        "cls": "field w-full",
+        "id": null,
+        "ariaHasPopup": null,
+        "ariaControls": null,
+        "text": "Яid 5885953495Telegram ID…",
+        "visible": false,
+        "fxChoice": false,
+        "effect": false
+       },
+       {
+        "tag": "SELECT",
+        "role": null,
+        "cls": "field w-full",
+        "id": null,
+        "ariaHasPopup": null,
+        "ariaControls": null,
+        "text": "Весь ботТестоваяМастерскаяРедакция",
+        "visible": false,
+        "fxChoice": false,
+        "effect": false
+       },
+       {
+        "tag": "SELECT",
+        "role": null,
+        "cls": "field w-full",
+        "id": null,
+        "ariaHasPopup": null,
+        "ariaControls": null,
+        "text": "ПросмотрЗапись",
+        "visible": false,
+        "fxChoice": false,
+        "effect": false
+       }
+      ],
+      "skipped": [],
+      "scope": {
+       "panel": false,
+       "trigger": true,
+       "effectRoot": false,
+       "rows": 0
+      },
+      "effectRoots": 0,
+      "nativeVisible": 0
+     }
+    },
+    {
+     "route": "how",
+     "hash": "#/how",
+     "scan": {
+      "selects": [],
+      "choices": [
+       {
+        "tag": "BUTTON",
+        "role": null,
+        "cls": "scope-trigger field text-xs",
+        "id": null,
+        "ariaHasPopup": "listbox",
+        "ariaControls": "scope-panel",
+        "text": "Весь бот ▾",
+        "visible": true,
+        "fxChoice": false,
+        "effect": false
+       }
+      ],
+      "skipped": [],
+      "scope": {
+       "panel": false,
+       "trigger": true,
+       "effectRoot": false,
+       "rows": 0
+      },
+      "effectRoots": 0,
+      "nativeVisible": 0
+     }
+    },
+    {
+     "route": "permsoc",
+     "hash": "#/permsoc",
+     "scan": {
+      "selects": [],
+      "choices": [
+       {
+        "tag": "BUTTON",
+        "role": null,
+        "cls": "scope-trigger field text-xs",
+        "id": null,
+        "ariaHasPopup": "listbox",
+        "ariaControls": "scope-panel",
+        "text": "Весь бот ▾",
+        "visible": true,
+        "fxChoice": false,
+        "effect": false
+       }
+      ],
+      "skipped": [],
+      "scope": {
+       "panel": false,
+       "trigger": true,
+       "effectRoot": false,
+       "rows": 0
+      },
+      "effectRoots": 0,
+      "nativeVisible": 0
+     }
+    },
+    {
+     "route": "module_summary",
+     "hash": "#/modules/summary",
+     "scan": {
+      "selects": [],
+      "choices": [
+       {
+        "tag": "BUTTON",
+        "role": null,
+        "cls": "scope-trigger field text-xs",
+        "id": null,
+        "ariaHasPopup": "listbox",
+        "ariaControls": "scope-panel",
+        "text": "Весь бот ▾",
+        "visible": true,
+        "fxChoice": false,
+        "effect": false
+       },
+       {
+        "tag": "DIV",
+        "role": "tablist",
+        "cls": "flex gap-2 flex-wrap mt-3 workspace-tabs workspace-tabs--scroll",
+        "id": null,
+        "ariaHasPopup": null,
+        "ariaControls": null,
+        "text": "Обзор Основные настройки Кластеризатор Писатель ",
+        "visible": true,
+        "fxChoice": false,
+        "effect": false
+       }
+      ],
+      "skipped": [],
+      "scope": {
+       "panel": false,
+       "trigger": true,
+       "effectRoot": false,
+       "rows": 0
+      },
+      "effectRoots": 0,
+      "nativeVisible": 0
+     }
+    }
+   ],
+   "mounted_summary": {
+    "choice_registry_present": true,
+    "choice_registry_covered_custom_groups": 25,
+    "enhanced_selects_with_effect_marker": 8,
+    "non_enhanced_zero_size_hidden_selects": 4,
+    "routes": 14,
+    "select_instances_seen": 12,
+    "distinct_select_ids": [
+     "roles-mobile-select"
+    ],
+    "visible_custom_choice_groups": 25,
+    "selects_with_effect_marker": 8
+   },
+   "known_gaps": [
+    {
+     "kind": "multiple_and_size_gt1_not_mounted_in_fixture",
+     "note": "Need route/modal fixture that mounts multiple/size>1 selects;"
+    }
+   ],
+   "errors": []
+  }
+ },
+ "finished": "2026-12-22T06:52:26.576581+00:00",
+ "duration_s": 23.3,
+ "errors_count": 0
+}

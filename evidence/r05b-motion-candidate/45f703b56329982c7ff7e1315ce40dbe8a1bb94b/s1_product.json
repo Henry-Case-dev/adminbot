@@ -1,0 +1,1852 @@
+{
+ "scenario": "S1_rapid_reverse_status_adjacent_cards",
+ "label": "product",
+ "candidate_head": "45f703b56329982c7ff7e1315ce40dbe8a1bb94b",
+ "at": "2026-12-22T06:43:04.027337+00:00",
+ "positions": [
+  4350,
+  4382,
+  4414,
+  4446,
+  4478,
+  4510,
+  4542,
+  4574,
+  4606,
+  4638,
+  4670,
+  4702,
+  4734,
+  4766,
+  4798,
+  4830,
+  4862,
+  4894,
+  4926,
+  4958,
+  4990,
+  5022,
+  5054,
+  5086,
+  5118,
+  5150,
+  5182,
+  5214,
+  5246,
+  300,
+  5000,
+  4500,
+  5060
+ ],
+ "anchoring": {
+  "dOverlayViewport": 600,
+  "dCardViewport": 600,
+  "dOverlayRelScroller": 600,
+  "position": "absolute",
+  "childOfScroller": true,
+  "scrollHeightBefore": 6405,
+  "clientHeight": 684,
+  "ok": true
+ },
+ "roi_gate_all_ok": true,
+ "coverage_all_ok": true,
+ "failed_targets": [],
+ "insufficient": [],
+ "coverage": {
+  "line:activity:0": {
+   "ok": true,
+   "hit": 7,
+   "eligible": 7,
+   "peak": 0.4071,
+   "run": 6,
+   "text": "Активность по часам"
+  },
+  "line:activity:1": {
+   "ok": true,
+   "hit": 7,
+   "eligible": 7,
+   "peak": 0.3805,
+   "run": 6,
+   "text": "события телеметрии · 14 дней · время сервера"
+  },
+  "line:activity:2": {
+   "ok": true,
+   "hit": 7,
+   "eligible": 7,
+   "peak": 0.1416,
+   "run": 6,
+   "text": "14 дн"
+  },
+  "line:activity:3": {
+   "ok": true,
+   "hit": 7,
+   "eligible": 7,
+   "peak": 0.1785,
+   "run": 6,
+   "text": "⟳"
+  },
+  "line:activity:4": {
+   "ok": true,
+   "hit": 5,
+   "eligible": 8,
+   "peak": 0.0839,
+   "run": 4,
+   "text": "0"
+  },
+  "line:activity:5": {
+   "ok": true,
+   "hit": 8,
+   "eligible": 8,
+   "peak": 0.0946,
+   "run": 7,
+   "text": "6"
+  },
+  "line:activity:6": {
+   "ok": true,
+   "hit": 6,
+   "eligible": 8,
+   "peak": 0.1339,
+   "run": 5,
+   "text": "12"
+  },
+  "line:activity:7": {
+   "ok": true,
+   "hit": 8,
+   "eligible": 8,
+   "peak": 0.1518,
+   "run": 7,
+   "text": "18"
+  },
+  "line:activity:8": {
+   "ok": true,
+   "hit": 8,
+   "eligible": 8,
+   "peak": 0.2894,
+   "run": 7,
+   "text": "меньше"
+  },
+  "line:activity:9": {
+   "ok": true,
+   "hit": 8,
+   "eligible": 8,
+   "peak": 0.3277,
+   "run": 7,
+   "text": "больше"
+  },
+  "line:activity:10": {
+   "ok": true,
+   "hit": 8,
+   "eligible": 8,
+   "peak": 0.2879,
+   "run": 7,
+   "text": "точка — были ошибки"
+  },
+  "line:activity:11": {
+   "ok": true,
+   "hit": 8,
+   "eligible": 8,
+   "peak": 0.0383,
+   "run": 7,
+   "text": "всего событий:"
+  },
+  "line:keys:0": {
+   "ok": true,
+   "hit": 10,
+   "eligible": 10,
+   "peak": 0.3088,
+   "run": 9,
+   "text": " Доступность ключей"
+  },
+  "line:keys:1": {
+   "ok": true,
+   "hit": 9,
+   "eligible": 9,
+   "peak": 0.3264,
+   "run": 8,
+   "text": ""
+  },
+  "line:keys:2": {
+   "ok": true,
+   "hit": 10,
+   "eligible": 10,
+   "peak": 0.6722,
+   "run": 9,
+   "text": "⟳"
+  },
+  "line:keys:3": {
+   "ok": true,
+   "hit": 10,
+   "eligible": 10,
+   "peak": 0.3701,
+   "run": 8,
+   "text": "Основная LLM"
+  },
+  "line:keys:4": {
+   "ok": true,
+   "hit": 10,
+   "eligible": 10,
+   "peak": 0.4541,
+   "run": 8,
+   "text": "—нет данных"
+  },
+  "line:keys:5": {
+   "ok": true,
+   "hit": 10,
+   "eligible": 10,
+   "peak": 0.2667,
+   "run": 8,
+   "text": "—"
+  },
+  "line:keys:6": {
+   "ok": true,
+   "hit": 11,
+   "eligible": 11,
+   "peak": 0.4078,
+   "run": 8,
+   "text": "Embeddings"
+  },
+  "line:keys:7": {
+   "ok": true,
+   "hit": 11,
+   "eligible": 11,
+   "peak": 0.4919,
+   "run": 8,
+   "text": "—нет данных"
+  },
+  "line:keys:8": {
+   "ok": true,
+   "hit": 11,
+   "eligible": 11,
+   "peak": 0.3,
+   "run": 8,
+   "text": "—"
+  },
+  "line:keys:9": {
+   "ok": true,
+   "hit": 11,
+   "eligible": 11,
+   "peak": 0.3509,
+   "run": 7,
+   "text": "Quantum"
+  },
+  "line:keys:10": {
+   "ok": true,
+   "hit": 12,
+   "eligible": 12,
+   "peak": 0.3283,
+   "run": 7,
+   "text": "▲псевдослучайный · запас всего — · по цепочке —"
+  },
+  "line:keys:11": {
+   "ok": true,
+   "hit": 11,
+   "eligible": 11,
+   "peak": 0.4432,
+   "run": 7,
+   "text": "▲"
+  },
+  "line:keys:12": {
+   "ok": true,
+   "hit": 14,
+   "eligible": 14,
+   "peak": 0.3653,
+   "run": 7,
+   "text": "Подробнее в Аналитике →"
+  },
+  "line:random:0": {
+   "ok": true,
+   "hit": 17,
+   "eligible": 17,
+   "peak": 0.2375,
+   "run": 7,
+   "text": " Источник случайности"
+  },
+  "line:random:1": {
+   "ok": true,
+   "hit": 17,
+   "eligible": 17,
+   "peak": 0.26,
+   "run": 7,
+   "text": ""
+  },
+  "line:random:2": {
+   "ok": true,
+   "hit": 17,
+   "eligible": 17,
+   "peak": 0.2959,
+   "run": 7,
+   "text": "псевдослучайный"
+  },
+  "line:random:3": {
+   "ok": true,
+   "hit": 17,
+   "eligible": 17,
+   "peak": 0.3286,
+   "run": 7,
+   "text": "выбранный режим: — · фактически: — · запас всего: — · по"
+  },
+  "line:random:4": {
+   "ok": true,
+   "hit": 17,
+   "eligible": 17,
+   "peak": 0.328,
+   "run": 7,
+   "text": "· последний успех: —"
+  },
+  "line:random:5": {
+   "ok": true,
+   "hit": 17,
+   "eligible": 17,
+   "peak": 0.1949,
+   "run": 7,
+   "text": "—"
+  },
+  "line:random:6": {
+   "ok": true,
+   "hit": 17,
+   "eligible": 17,
+   "peak": 0.3047,
+   "run": 7,
+   "text": "Детали в «Случайности» →"
+  },
+  "line:random:7": {
+   "ok": true,
+   "hit": 16,
+   "eligible": 17,
+   "peak": 0.0402,
+   "run": 7,
+   "text": "Технические детали"
+  },
+  "line:random:8": {
+   "ok": true,
+   "hit": 17,
+   "eligible": 17,
+   "peak": 0.1039,
+   "run": 7,
+   "text": ""
+  },
+  "line:random:9": {
+   "ok": true,
+   "hit": 17,
+   "eligible": 17,
+   "peak": 0.2788,
+   "run": 7,
+   "text": ""
+  },
+  "line:random:10": {
+   "ok": true,
+   "hit": 18,
+   "eligible": 18,
+   "peak": 0.1143,
+   "run": 8,
+   "text": ""
+  },
+  "line:random:11": {
+   "ok": true,
+   "hit": 17,
+   "eligible": 17,
+   "peak": 0.4031,
+   "run": 7,
+   "text": ""
+  },
+  "line:random:12": {
+   "ok": true,
+   "hit": 17,
+   "eligible": 17,
+   "peak": 0.26,
+   "run": 8,
+   "text": ""
+  },
+  "line:random:13": {
+   "ok": true,
+   "hit": 17,
+   "eligible": 17,
+   "peak": 0.502,
+   "run": 8,
+   "text": ""
+  },
+  "line:random:14": {
+   "ok": true,
+   "hit": 17,
+   "eligible": 17,
+   "peak": 0.4627,
+   "run": 8,
+   "text": ""
+  },
+  "line:random:15": {
+   "ok": true,
+   "hit": 17,
+   "eligible": 17,
+   "peak": 0.4399,
+   "run": 8,
+   "text": ""
+  },
+  "line:random:16": {
+   "ok": true,
+   "hit": 16,
+   "eligible": 16,
+   "peak": 0.1877,
+   "run": 8,
+   "text": ""
+  },
+  "line:random:17": {
+   "ok": true,
+   "hit": 17,
+   "eligible": 17,
+   "peak": 0.9656,
+   "run": 9,
+   "text": ""
+  },
+  "line:random:18": {
+   "ok": true,
+   "hit": 14,
+   "eligible": 14,
+   "peak": 0.8994,
+   "run": 8,
+   "text": ""
+  },
+  "line:qnd:0": {
+   "ok": true,
+   "hit": 18,
+   "eligible": 18,
+   "peak": 0.3224,
+   "run": 9,
+   "text": " Квантовая недетерминистика"
+  },
+  "line:qnd:1": {
+   "ok": true,
+   "hit": 17,
+   "eligible": 17,
+   "peak": 0.432,
+   "run": 8,
+   "text": ""
+  },
+  "line:qnd:2": {
+   "ok": true,
+   "hit": 16,
+   "eligible": 16,
+   "peak": 0.4671,
+   "run": 7,
+   "text": "расписание смысловых проверок и вероятность публикации"
+  },
+  "line:qnd:3": {
+   "ok": true,
+   "hit": 15,
+   "eligible": 15,
+   "peak": 0.223,
+   "run": 7,
+   "text": "Данных нет — расписание ещё не создавалось."
+  }
+ },
+ "foreign_template_check": [
+  {
+   "frame": 0,
+   "keys_leaf": " Доступность ключей",
+   "ink_px": 1833,
+   "own_corr": 0.0,
+   "foreign_change_corr": 0.126,
+   "threshold": 0.45
+  },
+  {
+   "frame": 4,
+   "keys_leaf": " Доступность ключей",
+   "ink_px": 1807,
+   "own_corr": 0.0,
+   "foreign_change_corr": 0.14,
+   "threshold": 0.45
+  },
+  {
+   "frame": 8,
+   "keys_leaf": " Доступность ключей",
+   "ink_px": 1503,
+   "own_corr": 0.0,
+   "foreign_change_corr": 0.157,
+   "threshold": 0.45
+  },
+  {
+   "frame": 12,
+   "keys_leaf": " Доступность ключей",
+   "ink_px": 1552,
+   "own_corr": 0.0,
+   "foreign_change_corr": 0.203,
+   "threshold": 0.45
+  },
+  {
+   "frame": 20,
+   "keys_leaf": "Подробнее в Аналитике →",
+   "ink_px": 679,
+   "own_corr": 0.0,
+   "foreign_change_corr": 0.271,
+   "threshold": 0.45
+  },
+  {
+   "frame": 31,
+   "keys_leaf": " Доступность ключей",
+   "ink_px": 1628,
+   "own_corr": 0.0,
+   "foreign_change_corr": 0.154,
+   "threshold": 0.45
+  }
+ ],
+ "foreign_ok": true,
+ "stale_mask_frames": 0,
+ "geometry_mismatch": [],
+ "geometry_ok": true,
+ "ok": true,
+ "diagnostics": [
+  {
+   "fi": 0,
+   "scrollTop": 4350,
+   "overlay": {
+    "visibility": "visible",
+    "display": "block",
+    "rect": [
+     224,
+     -626,
+     1142,
+     2052
+    ],
+    "position": "absolute",
+    "styleTop": "3666px",
+    "w": 1142,
+    "h": 2052
+   },
+   "masks": 31,
+   "prepared": {
+    "top": 4350,
+    "surfaceDocTop": 3666,
+    "surfaceWidth": 1142,
+    "surfaceHeight": 2052,
+    "width": 1142,
+    "height": 684,
+    "dpr": 1,
+    "layoutRevision": 14,
+    "epoch": 11
+   },
+   "confirmed": {
+    "top": 4350,
+    "surfaceDocTop": 3666,
+    "layoutRevision": 14,
+    "epoch": 11
+   },
+   "layoutRevision": 14,
+   "sourceAlpha": {
+    "sampleNonZero": 0.0239,
+    "sampleOpaque": 0.0049
+   }
+  },
+  {
+   "fi": 1,
+   "scrollTop": 4382,
+   "overlay": {
+    "visibility": "visible",
+    "display": "block",
+    "rect": [
+     224,
+     -626,
+     1142,
+     2052
+    ],
+    "position": "absolute",
+    "styleTop": "3698px",
+    "w": 1142,
+    "h": 2052
+   },
+   "masks": 42,
+   "prepared": {
+    "top": 4382,
+    "surfaceDocTop": 3698,
+    "surfaceWidth": 1142,
+    "surfaceHeight": 2052,
+    "width": 1142,
+    "height": 684,
+    "dpr": 1,
+    "layoutRevision": 14,
+    "epoch": 11
+   },
+   "confirmed": {
+    "top": 4382,
+    "surfaceDocTop": 3698,
+    "layoutRevision": 14,
+    "epoch": 11
+   },
+   "layoutRevision": 14,
+   "sourceAlpha": {
+    "sampleNonZero": 0.0294,
+    "sampleOpaque": 0.0031
+   }
+  },
+  {
+   "fi": 2,
+   "scrollTop": 4414,
+   "overlay": {
+    "visibility": "visible",
+    "display": "block",
+    "rect": [
+     224,
+     -626,
+     1142,
+     2052
+    ],
+    "position": "absolute",
+    "styleTop": "3730px",
+    "w": 1142,
+    "h": 2052
+   },
+   "masks": 38,
+   "prepared": {
+    "top": 4414,
+    "surfaceDocTop": 3730,
+    "surfaceWidth": 1142,
+    "surfaceHeight": 2052,
+    "width": 1142,
+    "height": 684,
+    "dpr": 1,
+    "layoutRevision": 14,
+    "epoch": 11
+   },
+   "confirmed": {
+    "top": 4414,
+    "surfaceDocTop": 3730,
+    "layoutRevision": 14,
+    "epoch": 11
+   },
+   "layoutRevision": 14,
+   "sourceAlpha": {
+    "sampleNonZero": 0.0641,
+    "sampleOpaque": 0.0025
+   }
+  },
+  {
+   "fi": 3,
+   "scrollTop": 4446,
+   "overlay": {
+    "visibility": "visible",
+    "display": "block",
+    "rect": [
+     224,
+     -626,
+     1142,
+     2052
+    ],
+    "position": "absolute",
+    "styleTop": "3762px",
+    "w": 1142,
+    "h": 2052
+   },
+   "masks": 43,
+   "prepared": {
+    "top": 4446,
+    "surfaceDocTop": 3762,
+    "surfaceWidth": 1142,
+    "surfaceHeight": 2052,
+    "width": 1142,
+    "height": 684,
+    "dpr": 1,
+    "layoutRevision": 14,
+    "epoch": 11
+   },
+   "confirmed": {
+    "top": 4446,
+    "surfaceDocTop": 3762,
+    "layoutRevision": 14,
+    "epoch": 11
+   },
+   "layoutRevision": 14,
+   "sourceAlpha": {
+    "sampleNonZero": 0.0458,
+    "sampleOpaque": 0.0037
+   }
+  },
+  {
+   "fi": 4,
+   "scrollTop": 4478,
+   "overlay": {
+    "visibility": "visible",
+    "display": "block",
+    "rect": [
+     224,
+     -626,
+     1142,
+     2052
+    ],
+    "position": "absolute",
+    "styleTop": "3794px",
+    "w": 1142,
+    "h": 2052
+   },
+   "masks": 45,
+   "prepared": {
+    "top": 4478,
+    "surfaceDocTop": 3794,
+    "surfaceWidth": 1142,
+    "surfaceHeight": 2052,
+    "width": 1142,
+    "height": 684,
+    "dpr": 1,
+    "layoutRevision": 14,
+    "epoch": 11
+   },
+   "confirmed": {
+    "top": 4478,
+    "surfaceDocTop": 3794,
+    "layoutRevision": 14,
+    "epoch": 11
+   },
+   "layoutRevision": 14,
+   "sourceAlpha": {
+    "sampleNonZero": 0.0346,
+    "sampleOpaque": 0.0073
+   }
+  },
+  {
+   "fi": 5,
+   "scrollTop": 4510,
+   "overlay": {
+    "visibility": "visible",
+    "display": "block",
+    "rect": [
+     224,
+     -626,
+     1142,
+     2052
+    ],
+    "position": "absolute",
+    "styleTop": "3826px",
+    "w": 1142,
+    "h": 2052
+   },
+   "masks": 48,
+   "prepared": {
+    "top": 4510,
+    "surfaceDocTop": 3826,
+    "surfaceWidth": 1142,
+    "surfaceHeight": 2052,
+    "width": 1142,
+    "height": 684,
+    "dpr": 1,
+    "layoutRevision": 14,
+    "epoch": 11
+   },
+   "confirmed": {
+    "top": 4510,
+    "surfaceDocTop": 3826,
+    "layoutRevision": 14,
+    "epoch": 11
+   },
+   "layoutRevision": 14,
+   "sourceAlpha": {
+    "sampleNonZero": 0.0369,
+    "sampleOpaque": 0.0075
+   }
+  },
+  {
+   "fi": 6,
+   "scrollTop": 4542,
+   "overlay": {
+    "visibility": "visible",
+    "display": "block",
+    "rect": [
+     224,
+     -626,
+     1142,
+     2052
+    ],
+    "position": "absolute",
+    "styleTop": "3858px",
+    "w": 1142,
+    "h": 2052
+   },
+   "masks": 45,
+   "prepared": {
+    "top": 4542,
+    "surfaceDocTop": 3858,
+    "surfaceWidth": 1142,
+    "surfaceHeight": 2052,
+    "width": 1142,
+    "height": 684,
+    "dpr": 1,
+    "layoutRevision": 14,
+    "epoch": 11
+   },
+   "confirmed": {
+    "top": 4542,
+    "surfaceDocTop": 3858,
+    "layoutRevision": 14,
+    "epoch": 11
+   },
+   "layoutRevision": 14,
+   "sourceAlpha": {
+    "sampleNonZero": 0.0557,
+    "sampleOpaque": 0.0064
+   }
+  },
+  {
+   "fi": 7,
+   "scrollTop": 4574,
+   "overlay": {
+    "visibility": "visible",
+    "display": "block",
+    "rect": [
+     224,
+     -626,
+     1142,
+     2052
+    ],
+    "position": "absolute",
+    "styleTop": "3890px",
+    "w": 1142,
+    "h": 2052
+   },
+   "masks": 43,
+   "prepared": {
+    "top": 4574,
+    "surfaceDocTop": 3890,
+    "surfaceWidth": 1142,
+    "surfaceHeight": 2052,
+    "width": 1142,
+    "height": 684,
+    "dpr": 1,
+    "layoutRevision": 14,
+    "epoch": 11
+   },
+   "confirmed": {
+    "top": 4574,
+    "surfaceDocTop": 3890,
+    "layoutRevision": 14,
+    "epoch": 11
+   },
+   "layoutRevision": 14,
+   "sourceAlpha": {
+    "sampleNonZero": 0.0449,
+    "sampleOpaque": 0.0035
+   }
+  },
+  {
+   "fi": 8,
+   "scrollTop": 4606,
+   "overlay": {
+    "visibility": "visible",
+    "display": "block",
+    "rect": [
+     224,
+     -626,
+     1142,
+     2052
+    ],
+    "position": "absolute",
+    "styleTop": "3922px",
+    "w": 1142,
+    "h": 2052
+   },
+   "masks": 36,
+   "prepared": {
+    "top": 4606,
+    "surfaceDocTop": 3922,
+    "surfaceWidth": 1142,
+    "surfaceHeight": 2052,
+    "width": 1142,
+    "height": 684,
+    "dpr": 1,
+    "layoutRevision": 14,
+    "epoch": 11
+   },
+   "confirmed": {
+    "top": 4606,
+    "surfaceDocTop": 3922,
+    "layoutRevision": 14,
+    "epoch": 11
+   },
+   "layoutRevision": 14,
+   "sourceAlpha": {
+    "sampleNonZero": 0.051,
+    "sampleOpaque": 0.0086
+   }
+  },
+  {
+   "fi": 9,
+   "scrollTop": 4638,
+   "overlay": {
+    "visibility": "visible",
+    "display": "block",
+    "rect": [
+     224,
+     -626,
+     1142,
+     2052
+    ],
+    "position": "absolute",
+    "styleTop": "3954px",
+    "w": 1142,
+    "h": 2052
+   },
+   "masks": 33,
+   "prepared": {
+    "top": 4638,
+    "surfaceDocTop": 3954,
+    "surfaceWidth": 1142,
+    "surfaceHeight": 2052,
+    "width": 1142,
+    "height": 684,
+    "dpr": 1,
+    "layoutRevision": 14,
+    "epoch": 11
+   },
+   "confirmed": {
+    "top": 4638,
+    "surfaceDocTop": 3954,
+    "layoutRevision": 14,
+    "epoch": 11
+   },
+   "layoutRevision": 14,
+   "sourceAlpha": {
+    "sampleNonZero": 0.0339,
+    "sampleOpaque": 0.0103
+   }
+  },
+  {
+   "fi": 10,
+   "scrollTop": 4670,
+   "overlay": {
+    "visibility": "visible",
+    "display": "block",
+    "rect": [
+     224,
+     -626,
+     1142,
+     2052
+    ],
+    "position": "absolute",
+    "styleTop": "3986px",
+    "w": 1142,
+    "h": 2052
+   },
+   "masks": 37,
+   "prepared": {
+    "top": 4670,
+    "surfaceDocTop": 3986,
+    "surfaceWidth": 1142,
+    "surfaceHeight": 2052,
+    "width": 1142,
+    "height": 684,
+    "dpr": 1,
+    "layoutRevision": 14,
+    "epoch": 11
+   },
+   "confirmed": {
+    "top": 4670,
+    "surfaceDocTop": 3986,
+    "layoutRevision": 14,
+    "epoch": 11
+   },
+   "layoutRevision": 14,
+   "sourceAlpha": {
+    "sampleNonZero": 0.0397,
+    "sampleOpaque": 0.0077
+   }
+  },
+  {
+   "fi": 11,
+   "scrollTop": 4702,
+   "overlay": {
+    "visibility": "visible",
+    "display": "block",
+    "rect": [
+     224,
+     -626,
+     1142,
+     2052
+    ],
+    "position": "absolute",
+    "styleTop": "4018px",
+    "w": 1142,
+    "h": 2052
+   },
+   "masks": 36,
+   "prepared": {
+    "top": 4702,
+    "surfaceDocTop": 4018,
+    "surfaceWidth": 1142,
+    "surfaceHeight": 2052,
+    "width": 1142,
+    "height": 684,
+    "dpr": 1,
+    "layoutRevision": 14,
+    "epoch": 11
+   },
+   "confirmed": {
+    "top": 4702,
+    "surfaceDocTop": 4018,
+    "layoutRevision": 14,
+    "epoch": 11
+   },
+   "layoutRevision": 14,
+   "sourceAlpha": {
+    "sampleNonZero": 0.0378,
+    "sampleOpaque": 0.0032
+   }
+  },
+  {
+   "fi": 12,
+   "scrollTop": 4734,
+   "overlay": {
+    "visibility": "visible",
+    "display": "block",
+    "rect": [
+     224,
+     -626,
+     1142,
+     2052
+    ],
+    "position": "absolute",
+    "styleTop": "4050px",
+    "w": 1142,
+    "h": 2052
+   },
+   "masks": 42,
+   "prepared": {
+    "top": 4734,
+    "surfaceDocTop": 4050,
+    "surfaceWidth": 1142,
+    "surfaceHeight": 2052,
+    "width": 1142,
+    "height": 684,
+    "dpr": 1,
+    "layoutRevision": 14,
+    "epoch": 11
+   },
+   "confirmed": {
+    "top": 4734,
+    "surfaceDocTop": 4050,
+    "layoutRevision": 14,
+    "epoch": 11
+   },
+   "layoutRevision": 14,
+   "sourceAlpha": {
+    "sampleNonZero": 0.0495,
+    "sampleOpaque": 0.0049
+   }
+  },
+  {
+   "fi": 13,
+   "scrollTop": 4766,
+   "overlay": {
+    "visibility": "visible",
+    "display": "block",
+    "rect": [
+     224,
+     -626,
+     1142,
+     2052
+    ],
+    "position": "absolute",
+    "styleTop": "4082px",
+    "w": 1142,
+    "h": 2052
+   },
+   "masks": 40,
+   "prepared": {
+    "top": 4766,
+    "surfaceDocTop": 4082,
+    "surfaceWidth": 1142,
+    "surfaceHeight": 2052,
+    "width": 1142,
+    "height": 684,
+    "dpr": 1,
+    "layoutRevision": 14,
+    "epoch": 11
+   },
+   "confirmed": {
+    "top": 4766,
+    "surfaceDocTop": 4082,
+    "layoutRevision": 14,
+    "epoch": 11
+   },
+   "layoutRevision": 14,
+   "sourceAlpha": {
+    "sampleNonZero": 0.0719,
+    "sampleOpaque": 0.0065
+   }
+  },
+  {
+   "fi": 14,
+   "scrollTop": 4798,
+   "overlay": {
+    "visibility": "visible",
+    "display": "block",
+    "rect": [
+     224,
+     -626,
+     1142,
+     2052
+    ],
+    "position": "absolute",
+    "styleTop": "4114px",
+    "w": 1142,
+    "h": 2052
+   },
+   "masks": 46,
+   "prepared": {
+    "top": 4798,
+    "surfaceDocTop": 4114,
+    "surfaceWidth": 1142,
+    "surfaceHeight": 2052,
+    "width": 1142,
+    "height": 684,
+    "dpr": 1,
+    "layoutRevision": 14,
+    "epoch": 11
+   },
+   "confirmed": {
+    "top": 4798,
+    "surfaceDocTop": 4114,
+    "layoutRevision": 14,
+    "epoch": 11
+   },
+   "layoutRevision": 14,
+   "sourceAlpha": {
+    "sampleNonZero": 0.0477,
+    "sampleOpaque": 0.0145
+   }
+  },
+  {
+   "fi": 15,
+   "scrollTop": 4830,
+   "overlay": {
+    "visibility": "visible",
+    "display": "block",
+    "rect": [
+     224,
+     -626,
+     1142,
+     2052
+    ],
+    "position": "absolute",
+    "styleTop": "4146px",
+    "w": 1142,
+    "h": 2052
+   },
+   "masks": 50,
+   "prepared": {
+    "top": 4830,
+    "surfaceDocTop": 4146,
+    "surfaceWidth": 1142,
+    "surfaceHeight": 2052,
+    "width": 1142,
+    "height": 684,
+    "dpr": 1,
+    "layoutRevision": 14,
+    "epoch": 11
+   },
+   "confirmed": {
+    "top": 4830,
+    "surfaceDocTop": 4146,
+    "layoutRevision": 14,
+    "epoch": 11
+   },
+   "layoutRevision": 14,
+   "sourceAlpha": {
+    "sampleNonZero": 0.0318,
+    "sampleOpaque": 0.0054
+   }
+  },
+  {
+   "fi": 16,
+   "scrollTop": 4862,
+   "overlay": {
+    "visibility": "visible",
+    "display": "block",
+    "rect": [
+     224,
+     -626,
+     1142,
+     2052
+    ],
+    "position": "absolute",
+    "styleTop": "4178px",
+    "w": 1142,
+    "h": 2052
+   },
+   "masks": 59,
+   "prepared": {
+    "top": 4862,
+    "surfaceDocTop": 4178,
+    "surfaceWidth": 1142,
+    "surfaceHeight": 2052,
+    "width": 1142,
+    "height": 684,
+    "dpr": 1,
+    "layoutRevision": 14,
+    "epoch": 11
+   },
+   "confirmed": {
+    "top": 4862,
+    "surfaceDocTop": 4178,
+    "layoutRevision": 14,
+    "epoch": 11
+   },
+   "layoutRevision": 14,
+   "sourceAlpha": {
+    "sampleNonZero": 0.0537,
+    "sampleOpaque": 0.0085
+   }
+  },
+  {
+   "fi": 17,
+   "scrollTop": 4894,
+   "overlay": {
+    "visibility": "visible",
+    "display": "block",
+    "rect": [
+     224,
+     -626,
+     1142,
+     2052
+    ],
+    "position": "absolute",
+    "styleTop": "4210px",
+    "w": 1142,
+    "h": 2052
+   },
+   "masks": 56,
+   "prepared": {
+    "top": 4894,
+    "surfaceDocTop": 4210,
+    "surfaceWidth": 1142,
+    "surfaceHeight": 2052,
+    "width": 1142,
+    "height": 684,
+    "dpr": 1,
+    "layoutRevision": 14,
+    "epoch": 11
+   },
+   "confirmed": {
+    "top": 4894,
+    "surfaceDocTop": 4210,
+    "layoutRevision": 14,
+    "epoch": 11
+   },
+   "layoutRevision": 14,
+   "sourceAlpha": {
+    "sampleNonZero": 0.075,
+    "sampleOpaque": 0.0001
+   }
+  },
+  {
+   "fi": 18,
+   "scrollTop": 4926,
+   "overlay": {
+    "visibility": "visible",
+    "display": "block",
+    "rect": [
+     224,
+     -626,
+     1142,
+     2052
+    ],
+    "position": "absolute",
+    "styleTop": "4242px",
+    "w": 1142,
+    "h": 2052
+   },
+   "masks": 56,
+   "prepared": {
+    "top": 4926,
+    "surfaceDocTop": 4242,
+    "surfaceWidth": 1142,
+    "surfaceHeight": 2052,
+    "width": 1142,
+    "height": 684,
+    "dpr": 1,
+    "layoutRevision": 14,
+    "epoch": 11
+   },
+   "confirmed": {
+    "top": 4926,
+    "surfaceDocTop": 4242,
+    "layoutRevision": 14,
+    "epoch": 11
+   },
+   "layoutRevision": 14,
+   "sourceAlpha": {
+    "sampleNonZero": 0.0578,
+    "sampleOpaque": 0.0128
+   }
+  },
+  {
+   "fi": 19,
+   "scrollTop": 4958,
+   "overlay": {
+    "visibility": "visible",
+    "display": "block",
+    "rect": [
+     224,
+     -626,
+     1142,
+     2052
+    ],
+    "position": "absolute",
+    "styleTop": "4274px",
+    "w": 1142,
+    "h": 2052
+   },
+   "masks": 53,
+   "prepared": {
+    "top": 4958,
+    "surfaceDocTop": 4274,
+    "surfaceWidth": 1142,
+    "surfaceHeight": 2052,
+    "width": 1142,
+    "height": 684,
+    "dpr": 1,
+    "layoutRevision": 14,
+    "epoch": 11
+   },
+   "confirmed": {
+    "top": 4958,
+    "surfaceDocTop": 4274,
+    "layoutRevision": 14,
+    "epoch": 11
+   },
+   "layoutRevision": 14,
+   "sourceAlpha": {
+    "sampleNonZero": 0.0286,
+    "sampleOpaque": 0.0047
+   }
+  },
+  {
+   "fi": 20,
+   "scrollTop": 4990,
+   "overlay": {
+    "visibility": "visible",
+    "display": "block",
+    "rect": [
+     224,
+     -626,
+     1142,
+     2052
+    ],
+    "position": "absolute",
+    "styleTop": "4306px",
+    "w": 1142,
+    "h": 2052
+   },
+   "masks": 45,
+   "prepared": {
+    "top": 4990,
+    "surfaceDocTop": 4306,
+    "surfaceWidth": 1142,
+    "surfaceHeight": 2052,
+    "width": 1142,
+    "height": 684,
+    "dpr": 1,
+    "layoutRevision": 14,
+    "epoch": 11
+   },
+   "confirmed": {
+    "top": 4990,
+    "surfaceDocTop": 4306,
+    "layoutRevision": 14,
+    "epoch": 11
+   },
+   "layoutRevision": 14,
+   "sourceAlpha": {
+    "sampleNonZero": 0.0495,
+    "sampleOpaque": 0.008
+   }
+  },
+  {
+   "fi": 21,
+   "scrollTop": 5022,
+   "overlay": {
+    "visibility": "visible",
+    "display": "block",
+    "rect": [
+     224,
+     -626,
+     1142,
+     2052
+    ],
+    "position": "absolute",
+    "styleTop": "4338px",
+    "w": 1142,
+    "h": 2052
+   },
+   "masks": 41,
+   "prepared": {
+    "top": 5022,
+    "surfaceDocTop": 4338,
+    "surfaceWidth": 1142,
+    "surfaceHeight": 2052,
+    "width": 1142,
+    "height": 684,
+    "dpr": 1,
+    "layoutRevision": 14,
+    "epoch": 11
+   },
+   "confirmed": {
+    "top": 5022,
+    "surfaceDocTop": 4338,
+    "layoutRevision": 14,
+    "epoch": 11
+   },
+   "layoutRevision": 14,
+   "sourceAlpha": {
+    "sampleNonZero": 0.0554,
+    "sampleOpaque": 0.0011
+   }
+  },
+  {
+   "fi": 22,
+   "scrollTop": 5054,
+   "overlay": {
+    "visibility": "visible",
+    "display": "block",
+    "rect": [
+     224,
+     -626,
+     1142,
+     2052
+    ],
+    "position": "absolute",
+    "styleTop": "4370px",
+    "w": 1142,
+    "h": 2052
+   },
+   "masks": 35,
+   "prepared": {
+    "top": 5054,
+    "surfaceDocTop": 4370,
+    "surfaceWidth": 1142,
+    "surfaceHeight": 2052,
+    "width": 1142,
+    "height": 684,
+    "dpr": 1,
+    "layoutRevision": 14,
+    "epoch": 11
+   },
+   "confirmed": {
+    "top": 5054,
+    "surfaceDocTop": 4370,
+    "layoutRevision": 14,
+    "epoch": 11
+   },
+   "layoutRevision": 14,
+   "sourceAlpha": {
+    "sampleNonZero": 0.0739,
+    "sampleOpaque": 0.0058
+   }
+  },
+  {
+   "fi": 23,
+   "scrollTop": 5086,
+   "overlay": {
+    "visibility": "visible",
+    "display": "block",
+    "rect": [
+     224,
+     -650,
+     1142,
+     2052
+    ],
+    "position": "absolute",
+    "styleTop": "4378px",
+    "w": 1142,
+    "h": 2052
+   },
+   "masks": 38,
+   "prepared": {
+    "top": 5086,
+    "surfaceDocTop": 4378,
+    "surfaceWidth": 1142,
+    "surfaceHeight": 2052,
+    "width": 1142,
+    "height": 684,
+    "dpr": 1,
+    "layoutRevision": 14,
+    "epoch": 11
+   },
+   "confirmed": {
+    "top": 5086,
+    "surfaceDocTop": 4378,
+    "layoutRevision": 14,
+    "epoch": 11
+   },
+   "layoutRevision": 14,
+   "sourceAlpha": {
+    "sampleNonZero": 0.0186,
+    "sampleOpaque": 0.0045
+   }
+  },
+  {
+   "fi": 24,
+   "scrollTop": 5118,
+   "overlay": {
+    "visibility": "visible",
+    "display": "block",
+    "rect": [
+     224,
+     -682,
+     1142,
+     2052
+    ],
+    "position": "absolute",
+    "styleTop": "4378px",
+    "w": 1142,
+    "h": 2052
+   },
+   "masks": 42,
+   "prepared": {
+    "top": 5118,
+    "surfaceDocTop": 4378,
+    "surfaceWidth": 1142,
+    "surfaceHeight": 2052,
+    "width": 1142,
+    "height": 684,
+    "dpr": 1,
+    "layoutRevision": 14,
+    "epoch": 11
+   },
+   "confirmed": {
+    "top": 5118,
+    "surfaceDocTop": 4378,
+    "layoutRevision": 14,
+    "epoch": 11
+   },
+   "layoutRevision": 14,
+   "sourceAlpha": {
+    "sampleNonZero": 0.0179,
+    "sampleOpaque": 0.0045
+   }
+  },
+  {
+   "fi": 25,
+   "scrollTop": 5150,
+   "overlay": {
+    "visibility": "visible",
+    "display": "block",
+    "rect": [
+     224,
+     -714,
+     1142,
+     2052
+    ],
+    "position": "absolute",
+    "styleTop": "4378px",
+    "w": 1142,
+    "h": 2052
+   },
+   "masks": 43,
+   "prepared": {
+    "top": 5150,
+    "surfaceDocTop": 4378,
+    "surfaceWidth": 1142,
+    "surfaceHeight": 2052,
+    "width": 1142,
+    "height": 684,
+    "dpr": 1,
+    "layoutRevision": 14,
+    "epoch": 11
+   },
+   "confirmed": {
+    "top": 5150,
+    "surfaceDocTop": 4378,
+    "layoutRevision": 14,
+    "epoch": 11
+   },
+   "layoutRevision": 14,
+   "sourceAlpha": {
+    "sampleNonZero": 0.0169,
+    "sampleOpaque": 0.0045
+   }
+  },
+  {
+   "fi": 26,
+   "scrollTop": 5182,
+   "overlay": {
+    "visibility": "visible",
+    "display": "block",
+    "rect": [
+     224,
+     -746,
+     1142,
+     2052
+    ],
+    "position": "absolute",
+    "styleTop": "4378px",
+    "w": 1142,
+    "h": 2052
+   },
+   "masks": 44,
+   "prepared": {
+    "top": 5182,
+    "surfaceDocTop": 4378,
+    "surfaceWidth": 1142,
+    "surfaceHeight": 2052,
+    "width": 1142,
+    "height": 684,
+    "dpr": 1,
+    "layoutRevision": 14,
+    "epoch": 11
+   },
+   "confirmed": {
+    "top": 5182,
+    "surfaceDocTop": 4378,
+    "layoutRevision": 14,
+    "epoch": 11
+   },
+   "layoutRevision": 14,
+   "sourceAlpha": {
+    "sampleNonZero": 0.0266,
+    "sampleOpaque": 0.0036
+   }
+  },
+  {
+   "fi": 27,
+   "scrollTop": 5214,
+   "overlay": {
+    "visibility": "visible",
+    "display": "block",
+    "rect": [
+     224,
+     -778,
+     1142,
+     2052
+    ],
+    "position": "absolute",
+    "styleTop": "4378px",
+    "w": 1142,
+    "h": 2052
+   },
+   "masks": 53,
+   "prepared": {
+    "top": 5214,
+    "surfaceDocTop": 4378,
+    "surfaceWidth": 1142,
+    "surfaceHeight": 2052,
+    "width": 1142,
+    "height": 684,
+    "dpr": 1,
+    "layoutRevision": 14,
+    "epoch": 11
+   },
+   "confirmed": {
+    "top": 5214,
+    "surfaceDocTop": 4378,
+    "layoutRevision": 14,
+    "epoch": 11
+   },
+   "layoutRevision": 14,
+   "sourceAlpha": {
+    "sampleNonZero": 0.0325,
+    "sampleOpaque": 0.0078
+   }
+  },
+  {
+   "fi": 28,
+   "scrollTop": 5246,
+   "overlay": {
+    "visibility": "visible",
+    "display": "block",
+    "rect": [
+     224,
+     -810,
+     1142,
+     2052
+    ],
+    "position": "absolute",
+    "styleTop": "4378px",
+    "w": 1142,
+    "h": 2052
+   },
+   "masks": 57,
+   "prepared": {
+    "top": 5246,
+    "surfaceDocTop": 4378,
+    "surfaceWidth": 1142,
+    "surfaceHeight": 2052,
+    "width": 1142,
+    "height": 684,
+    "dpr": 1,
+    "layoutRevision": 14,
+    "epoch": 11
+   },
+   "confirmed": {
+    "top": 5246,
+    "surfaceDocTop": 4378,
+    "layoutRevision": 14,
+    "epoch": 11
+   },
+   "layoutRevision": 14,
+   "sourceAlpha": {
+    "sampleNonZero": 0.0325,
+    "sampleOpaque": 0.0078
+   }
+  },
+  {
+   "fi": 29,
+   "scrollTop": 300,
+   "overlay": {
+    "visibility": "visible",
+    "display": "block",
+    "rect": [
+     224,
+     -242,
+     1142,
+     2052
+    ],
+    "position": "absolute",
+    "styleTop": "0px",
+    "w": 1142,
+    "h": 2052
+   },
+   "masks": 40,
+   "prepared": {
+    "top": 300,
+    "surfaceDocTop": 0,
+    "surfaceWidth": 1142,
+    "surfaceHeight": 2052,
+    "width": 1142,
+    "height": 684,
+    "dpr": 1,
+    "layoutRevision": 14,
+    "epoch": 11
+   },
+   "confirmed": {
+    "top": 300,
+    "surfaceDocTop": 0,
+    "layoutRevision": 14,
+    "epoch": 11
+   },
+   "layoutRevision": 14,
+   "sourceAlpha": {
+    "sampleNonZero": 0.0442,
+    "sampleOpaque": 0.0067
+   }
+  },
+  {
+   "fi": 30,
+   "scrollTop": 5000,
+   "overlay": {
+    "visibility": "visible",
+    "display": "block",
+    "rect": [
+     224,
+     -626,
+     1142,
+     2052
+    ],
+    "position": "absolute",
+    "styleTop": "4316px",
+    "w": 1142,
+    "h": 2052
+   },
+   "masks": 45,
+   "prepared": {
+    "top": 5000,
+    "surfaceDocTop": 4316,
+    "surfaceWidth": 1142,
+    "surfaceHeight": 2052,
+    "width": 1142,
+    "height": 684,
+    "dpr": 1,
+    "layoutRevision": 14,
+    "epoch": 11
+   },
+   "confirmed": {
+    "top": 5000,
+    "surfaceDocTop": 4316,
+    "layoutRevision": 14,
+    "epoch": 11
+   },
+   "layoutRevision": 14,
+   "sourceAlpha": {
+    "sampleNonZero": 0.0733,
+    "sampleOpaque": 0.003
+   }
+  },
+  {
+   "fi": 31,
+   "scrollTop": 4500,
+   "overlay": {
+    "visibility": "visible",
+    "display": "block",
+    "rect": [
+     224,
+     -626,
+     1142,
+     2052
+    ],
+    "position": "absolute",
+    "styleTop": "3816px",
+    "w": 1142,
+    "h": 2052
+   },
+   "masks": 44,
+   "prepared": {
+    "top": 4500,
+    "surfaceDocTop": 3816,
+    "surfaceWidth": 1142,
+    "surfaceHeight": 2052,
+    "width": 1142,
+    "height": 684,
+    "dpr": 1,
+    "layoutRevision": 14,
+    "epoch": 11
+   },
+   "confirmed": {
+    "top": 4500,
+    "surfaceDocTop": 3816,
+    "layoutRevision": 14,
+    "epoch": 11
+   },
+   "layoutRevision": 14,
+   "sourceAlpha": {
+    "sampleNonZero": 0.0295,
+    "sampleOpaque": 0.0059
+   }
+  },
+  {
+   "fi": 32,
+   "scrollTop": 5060,
+   "overlay": {
+    "visibility": "visible",
+    "display": "block",
+    "rect": [
+     224,
+     -626,
+     1142,
+     2052
+    ],
+    "position": "absolute",
+    "styleTop": "4376px",
+    "w": 1142,
+    "h": 2052
+   },
+   "masks": 37,
+   "prepared": {
+    "top": 5060,
+    "surfaceDocTop": 4376,
+    "surfaceWidth": 1142,
+    "surfaceHeight": 2052,
+    "width": 1142,
+    "height": 684,
+    "dpr": 1,
+    "layoutRevision": 14,
+    "epoch": 11
+   },
+   "confirmed": {
+    "top": 5060,
+    "surfaceDocTop": 4376,
+    "layoutRevision": 14,
+    "epoch": 11
+   },
+   "layoutRevision": 14,
+   "sourceAlpha": {
+    "sampleNonZero": 0.0172,
+    "sampleOpaque": 0.0033
+   }
+  }
+ ],
+ "errors": []
+}

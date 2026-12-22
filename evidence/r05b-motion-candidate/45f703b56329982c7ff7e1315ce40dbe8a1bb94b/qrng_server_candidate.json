@@ -1,0 +1,251 @@
+{
+ "candidate_head": "45f703b56329982c7ff7e1315ce40dbe8a1bb94b",
+ "checks": {
+  "Q1": {
+   "ok": true,
+   "draw": {
+    "source": "quantum",
+    "provider_id": "anu",
+    "fallback_reason": "reserve_empty"
+   },
+   "journal": [
+    {
+     "draw_id": "c57394a4e79945c490892d6dd32f626a",
+     "purpose": "r05b-q1",
+     "source": "quantum",
+     "provider": "anu",
+     "fallback_reason": "reserve_empty"
+    }
+   ],
+   "status": {
+    "fallback_order_state": "set",
+    "fallback_order_raw": [],
+    "fallback_order_mode": "automatic",
+    "effective_order": [
+     "ibm_quantum",
+     "anu",
+     "lfdr"
+    ],
+    "fallback_order": [
+     "anu",
+     "lfdr"
+    ],
+    "provider_reserve": {
+     "ibm_quantum": 0,
+     "anu": 2,
+     "lfdr": 3
+    },
+    "reserve_total": 5,
+    "reserve_reachable": 5
+   }
+  },
+  "Q2": {
+   "ok": true,
+   "draw": {
+    "source": "quantum",
+    "provider_id": "lfdr"
+   },
+   "status": {
+    "fallback_order_state": "absent",
+    "fallback_order_mode": "automatic",
+    "effective_order": [
+     "ibm_quantum",
+     "anu",
+     "lfdr"
+    ]
+   }
+  },
+  "Q3": {
+   "ok": true,
+   "first": {
+    "provider": "lfdr",
+    "reserves": {
+     "anu": 3,
+     "lfdr": 2
+    }
+   },
+   "second": {
+    "provider": "anu",
+    "reserves": {
+     "anu": 2,
+     "lfdr": 2
+    },
+    "effective_order": [
+     "ibm_quantum",
+     "anu"
+    ]
+   }
+  },
+  "Q4": {
+   "ok": true,
+   "prng_allowed": {
+    "source": "pseudorandom",
+    "provider": "python-random",
+    "reserves": {
+     "anu": 3,
+     "lfdr": 3
+    }
+   },
+   "prng_forbidden": {
+    "deferred": true,
+    "reason": "provider_unavailable",
+    "index": null,
+    "reserves": {
+     "anu": 3,
+     "lfdr": 3
+    }
+   },
+   "status": {
+    "fallback_order_mode": "primary_only",
+    "effective_order": [
+     "ibm_quantum"
+    ],
+    "fallback_order_raw": []
+   }
+  },
+  "Q5": {
+   "ok": true,
+   "failed": {
+    "status": "failed",
+    "reason": "provider_unavailable",
+    "provider": "lfdr",
+    "attempts": [
+     {
+      "provider": "lfdr",
+      "status": "failed",
+      "reason": "provider_unavailable"
+     }
+    ]
+   },
+   "before": {
+    "source": "pseudorandom",
+    "deferred": false
+   },
+   "refill": {
+    "status": "completed",
+    "job_id": "b62e0a7bf7b2408c8a260a5b55a27906",
+    "task_id": "30f3bc8cb515444eb20642a1753ee05a",
+    "reason": null,
+    "provider": "lfdr",
+    "batch_id": "c4d7b90cde2d4b0ba2435fbca2b864bd",
+    "length": 4,
+    "attempts": []
+   },
+   "after": {
+    "source": "quantum",
+    "provider": "lfdr"
+   },
+   "reserve": {
+    "lfdr": 3
+   }
+  },
+  "Q6": {
+   "ok": true,
+   "check": {
+    "healthy": true,
+    "persisted": true,
+    "config_matches": true,
+    "deposited": false
+   },
+   "refill": {
+    "status": "completed",
+    "provider": "ibm_quantum"
+   },
+   "draw": {
+    "source": "quantum",
+    "provider": "ibm_quantum"
+   },
+   "reserves": {
+    "check": {
+     "anu": 3
+    },
+    "refill": {
+     "ibm_quantum": 3,
+     "anu": 3
+    },
+    "draw": {
+     "ibm_quantum": 2,
+     "anu": 3
+    }
+   }
+  },
+  "Q7": {
+   "ok": true,
+   "stale": {
+    "stale": true,
+    "persisted": false,
+    "config_matches": false
+   },
+   "draft_persisted": false,
+   "corrupt": {
+    "fallback_order_state": "requires_resolution",
+    "fallback_order_raw": "not-json",
+    "fallback_order_mode": "invalid_normalized",
+    "effective_order": [
+     "ibm_quantum"
+    ]
+   },
+   "draw": {
+    "source": "pseudorandom",
+    "deferred": false
+   },
+   "reserves": {
+    "anu": 3,
+    "lfdr": 3
+   },
+   "reserves_partial": {
+    "anu": 3,
+    "lfdr": 3
+   },
+   "partial_effective_order": [
+    "ibm_quantum",
+    "anu"
+   ]
+  },
+  "Q8": {
+   "ok": true,
+   "providers": [
+    "anu",
+    "ibm_quantum"
+   ],
+   "draw_rows": 2,
+   "unique_draw_ids": 2,
+   "reserves": {
+    "anu": 2
+   }
+  },
+  "Q9": {
+   "ok": true,
+   "selection": {
+    "effective_order": [
+     "anu",
+     "ibm_quantum"
+    ],
+    "reserve_total": 1510,
+    "reserve_reachable": 10,
+    "provider_reserve": {
+     "ibm_quantum": 0,
+     "anu": 10,
+     "lfdr": 1500
+    }
+   },
+   "refill_scheduled_by_low_primary": true,
+   "status": {
+    "reserve_total": 1510,
+    "reserve_reachable": 10,
+    "reserve_remaining": 1510,
+    "provider_reserve": {
+     "ibm_quantum": 0,
+     "anu": 10,
+     "lfdr": 1500
+    }
+   },
+   "status_service": {
+    "reserve_total": 1510,
+    "reserve_reachable": 10,
+    "fallback_order_mode": "manual"
+   }
+  }
+ },
+ "ok": true
+}

@@ -1,0 +1,473 @@
+{
+ "scenario": "S3_cold_delay_reverse_section_switch",
+ "candidate_head": "45f703b56329982c7ff7e1315ce40dbe8a1bb94b",
+ "at": "2026-12-22T06:50:32.088156+00:00",
+ "cold_first_wheel": {
+  "coverage": {
+   "scrollTop": 420,
+   "masks": 53,
+   "overlay": "visible",
+   "scrollEffect": "1",
+   "sourceAlpha": {
+    "sampleNonZero": 0.0481,
+    "sampleOpaque": 0.0057
+   },
+   "blockCount": 665,
+   "cacheSize": 0,
+   "fxMetrics": {
+    "hits": 154,
+    "misses": 0,
+    "exact": 0,
+    "fast": 154
+   },
+   "targets": [
+    {
+     "id": "summary:0",
+     "role": "summary",
+     "text": "Состояние Обновить Данные на 09:",
+     "ratio": 0.3718,
+     "hit": true
+    },
+    {
+     "id": "quicklink:0",
+     "role": "action",
+     "text": " Аналитика Расходы и лимиты по ",
+     "ratio": 0.1109,
+     "hit": true
+    },
+    {
+     "id": "quicklink:1",
+     "role": "action",
+     "text": " Магазин Товары за Telegram Sta",
+     "ratio": 0.136,
+     "hit": true
+    },
+    {
+     "id": "models.row:0",
+     "role": "row",
+     "text": "Основной диалог openai gpt-4.1 К",
+     "ratio": 0.0304,
+     "hit": true
+    },
+    {
+     "id": "cell.role:0",
+     "role": "cell",
+     "text": "Основной диалог",
+     "ratio": 0.1138,
+     "hit": true
+    },
+    {
+     "id": "cell.provider:0",
+     "role": "cell",
+     "text": "openai",
+     "ratio": 0.0442,
+     "hit": true
+    },
+    {
+     "id": "cell.model:0",
+     "role": "cell",
+     "text": "gpt-4.1 Копировать",
+     "ratio": 0.085,
+     "hit": true
+    },
+    {
+     "id": "cell.state:0",
+     "role": "cell",
+     "text": "OK —",
+     "ratio": 0.0749,
+     "hit": true
+    },
+    {
+     "id": "action.copy:0",
+     "role": "action",
+     "text": "Копировать",
+     "ratio": 0.2786,
+     "hit": true
+    }
+   ],
+   "hits": 9,
+   "eligible": 9,
+   "max_ratio": 0.3718
+  },
+  "settled_after_virtual_900ms": {
+   "masks": 0,
+   "overlay": "hidden",
+   "effect": false
+  },
+  "ok": true
+ },
+ "warm_wheel": {
+  "coverage": {
+   "scrollTop": 420,
+   "masks": 55,
+   "overlay": "visible",
+   "scrollEffect": "1",
+   "sourceAlpha": {
+    "sampleNonZero": 0.0509,
+    "sampleOpaque": 0.0057
+   },
+   "blockCount": 661,
+   "cacheSize": 3,
+   "fxMetrics": {
+    "hits": 532,
+    "misses": 0,
+    "exact": 12,
+    "fast": 520
+   },
+   "targets": [
+    {
+     "id": "summary:0",
+     "role": "summary",
+     "text": "Состояние Обновить Данные на 09:",
+     "ratio": 0.3766,
+     "hit": true
+    },
+    {
+     "id": "quicklink:0",
+     "role": "action",
+     "text": " Аналитика Расходы и лимиты по ",
+     "ratio": 0.1104,
+     "hit": true
+    },
+    {
+     "id": "quicklink:1",
+     "role": "action",
+     "text": " Магазин Товары за Telegram Sta",
+     "ratio": 0.1366,
+     "hit": true
+    },
+    {
+     "id": "models.row:0",
+     "role": "row",
+     "text": "Основной диалог openai gpt-4.1 К",
+     "ratio": 0.0294,
+     "hit": true
+    },
+    {
+     "id": "cell.role:0",
+     "role": "cell",
+     "text": "Основной диалог",
+     "ratio": 0.1136,
+     "hit": true
+    },
+    {
+     "id": "cell.provider:0",
+     "role": "cell",
+     "text": "openai",
+     "ratio": 0.044,
+     "hit": true
+    },
+    {
+     "id": "cell.model:0",
+     "role": "cell",
+     "text": "gpt-4.1 Копировать",
+     "ratio": 0.085,
+     "hit": true
+    },
+    {
+     "id": "cell.state:0",
+     "role": "cell",
+     "text": "OK —",
+     "ratio": 0.0749,
+     "hit": true
+    },
+    {
+     "id": "action.copy:0",
+     "role": "action",
+     "text": "Копировать",
+     "ratio": 0.2782,
+     "hit": true
+    }
+   ],
+   "hits": 9,
+   "eligible": 9,
+   "max_ratio": 0.3766
+  },
+  "settled_after_virtual_900ms": {
+   "masks": 0,
+   "overlay": "hidden"
+  },
+  "ok": true
+ },
+ "delayed_snapshot_reverse_switch": {
+  "delayed_active": {
+   "scrollTop": 700,
+   "masks": 40,
+   "overlay": "visible",
+   "scrollEffect": "1",
+   "sourceAlpha": {
+    "sampleNonZero": 0.0439,
+    "sampleOpaque": 0.0128
+   },
+   "blockCount": 665,
+   "cacheSize": 2,
+   "fxMetrics": {
+    "hits": 416,
+    "misses": 0,
+    "exact": 5,
+    "fast": 411
+   },
+   "targets": [
+    {
+     "id": "models.row:1",
+     "role": "row",
+     "text": "Writer anthropic claude-sonnet-4",
+     "ratio": 0.0419,
+     "hit": true
+    },
+    {
+     "id": "models.row:2",
+     "role": "row",
+     "text": "Эмбеддинги openai text-embedding",
+     "ratio": 0.0438,
+     "hit": true
+    },
+    {
+     "id": "cell.role:1",
+     "role": "cell",
+     "text": "Writer",
+     "ratio": 0.0661,
+     "hit": true
+    },
+    {
+     "id": "cell.role:2",
+     "role": "cell",
+     "text": "Эмбеддинги",
+     "ratio": 0.0929,
+     "hit": true
+    },
+    {
+     "id": "cell.provider:1",
+     "role": "cell",
+     "text": "anthropic",
+     "ratio": 0.0723,
+     "hit": true
+    },
+    {
+     "id": "cell.provider:2",
+     "role": "cell",
+     "text": "openai",
+     "ratio": 0.0381,
+     "hit": true
+    },
+    {
+     "id": "cell.model:1",
+     "role": "cell",
+     "text": "claude-sonnet-4 Копировать",
+     "ratio": 0.1193,
+     "hit": true
+    },
+    {
+     "id": "cell.model:2",
+     "role": "cell",
+     "text": "text-embedding-3-large Копироват",
+     "ratio": 0.1411,
+     "hit": true
+    },
+    {
+     "id": "cell.state:1",
+     "role": "cell",
+     "text": "OK —",
+     "ratio": 0.0486,
+     "hit": true
+    },
+    {
+     "id": "cell.state:2",
+     "role": "cell",
+     "text": "OK —",
+     "ratio": 0.0599,
+     "hit": true
+    },
+    {
+     "id": "action.copy:1",
+     "role": "action",
+     "text": "Копировать",
+     "ratio": 0.2936,
+     "hit": true
+    },
+    {
+     "id": "action.copy:2",
+     "role": "action",
+     "text": "Копировать",
+     "ratio": 0.2929,
+     "hit": true
+    }
+   ],
+   "hits": 12,
+   "eligible": 12,
+   "max_ratio": 0.2936
+  },
+  "delayed_reverse": {
+   "scrollTop": 0,
+   "masks": 40,
+   "overlay": "visible",
+   "scrollEffect": "1",
+   "sourceAlpha": {
+    "sampleNonZero": 0.0425,
+    "sampleOpaque": 0.0003
+   },
+   "blockCount": 665,
+   "cacheSize": 2,
+   "fxMetrics": {
+    "hits": 548,
+    "misses": 0,
+    "exact": 11,
+    "fast": 537
+   },
+   "targets": [
+    {
+     "id": "summary:0",
+     "role": "summary",
+     "text": "Состояние Обновить Данные на 09:",
+     "ratio": 0.0307,
+     "hit": true
+    },
+    {
+     "id": "quicklink:0",
+     "role": "action",
+     "text": " Аналитика Расходы и лимиты по ",
+     "ratio": 0.1084,
+     "hit": true
+    },
+    {
+     "id": "quicklink:1",
+     "role": "action",
+     "text": " Магазин Товары за Telegram Sta",
+     "ratio": 0.1478,
+     "hit": true
+    },
+    {
+     "id": "models.row:0",
+     "role": "row",
+     "text": "Основной диалог openai gpt-4.1 К",
+     "ratio": 0.0396,
+     "hit": true
+    },
+    {
+     "id": "cell.role:0",
+     "role": "cell",
+     "text": "Основной диалог",
+     "ratio": 0.1379,
+     "hit": true
+    },
+    {
+     "id": "cell.provider:0",
+     "role": "cell",
+     "text": "openai",
+     "ratio": 0.043,
+     "hit": true
+    },
+    {
+     "id": "cell.model:0",
+     "role": "cell",
+     "text": "gpt-4.1 Копировать",
+     "ratio": 0.0874,
+     "hit": true
+    },
+    {
+     "id": "cell.state:0",
+     "role": "cell",
+     "text": "OK —",
+     "ratio": 0.0568,
+     "hit": true
+    },
+    {
+     "id": "action.copy:0",
+     "role": "action",
+     "text": "Копировать",
+     "ratio": 0.2941,
+     "hit": true
+    }
+   ],
+   "hits": 9,
+   "eligible": 9,
+   "max_ratio": 0.2941
+  },
+  "after_section_switch": {
+   "hash": "#/modules",
+   "oldInCache": false,
+   "oldCount": 0,
+   "masks": 0,
+   "overlay": "hidden",
+   "effect": false,
+   "blocks": 106,
+   "cacheSize": 0,
+   "delay": {
+    "calls": 2,
+    "released": 1
+   }
+  },
+  "new_route_settled": {
+   "masks": 0,
+   "overlay": "hidden",
+   "effect": false
+  },
+  "ok": true
+ },
+ "touch_swipe_mobile": {
+  "coverage": {
+   "scrollTop": 335,
+   "masks": 21,
+   "overlay": "visible",
+   "scrollEffect": "1",
+   "sourceAlpha": {
+    "sampleNonZero": 0.0669,
+    "sampleOpaque": 0.0015
+   },
+   "blockCount": 619,
+   "cacheSize": 5,
+   "fxMetrics": {
+    "hits": 282,
+    "misses": 0,
+    "exact": 22,
+    "fast": 260
+   },
+   "targets": [
+    {
+     "id": "summary:0",
+     "role": "summary",
+     "text": "Состояние Обновить Данные на 09:",
+     "ratio": 0.154,
+     "hit": true
+    },
+    {
+     "id": "quicklink:0",
+     "role": "action",
+     "text": " Аналитика Расходы и лимиты по ",
+     "ratio": 0.1547,
+     "hit": true
+    },
+    {
+     "id": "quicklink:1",
+     "role": "action",
+     "text": " Магазин Товары за Telegram Sta",
+     "ratio": 0.0198,
+     "hit": true
+    },
+    {
+     "id": "models.row:0",
+     "role": "row",
+     "text": "Основной диалог openai gpt-4.1 К",
+     "ratio": 0.1065,
+     "hit": true
+    },
+    {
+     "id": "cell.role:0",
+     "role": "cell",
+     "text": "Основной диалог",
+     "ratio": 0.1771,
+     "hit": true
+    }
+   ],
+   "hits": 5,
+   "eligible": 5,
+   "max_ratio": 0.1771
+  },
+  "settled": {
+   "scrollTop": 335,
+   "masks": 0,
+   "overlay": "hidden"
+  },
+  "ok": true
+ }
+}

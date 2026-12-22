@@ -1,0 +1,42 @@
+{
+ "scenario": "S6_reviewer_mutation_checks",
+ "candidate_head": "45f703b56329982c7ff7e1315ce40dbe8a1bb94b",
+ "at": "2026-12-22T06:45:43.300759+00:00",
+ "mutants": {
+  "no_graphics": {
+   "patch": "patched ensureRecord: role !== 'text' returns null",
+   "s2_passed": false,
+   "graphics_fail_count": 18,
+   "graphics_fail": [
+    "top.line",
+    "top.fill",
+    "top.grad",
+    "top.radial",
+    "top.toggle",
+    "top.cell",
+    "top.svg_circle",
+    "top.svg_path",
+    "top.canvas",
+    "bottom.line",
+    "bottom.fill",
+    "bottom.grad",
+    "bottom.radial",
+    "bottom.toggle",
+    "bottom.cell",
+    "bottom.svg_circle",
+    "bottom.svg_path",
+    "bottom.canvas"
+   ],
+   "failed_as_expected": true
+  },
+  "stale_frame": {
+   "patch": "patched _updateScrollSource & sameScrollFrame",
+   "s1_ok": false,
+   "failed_targets": 48,
+   "geometry_mismatch_frames": 64,
+   "stale_mask_frames": 0,
+   "failed_as_expected": true
+  }
+ },
+ "ok": true
+}

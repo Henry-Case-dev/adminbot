@@ -1,0 +1,421 @@
+{
+ "scenario": "S5_errors_privacy_focus_selection_reduced",
+ "candidate_head": "45f703b56329982c7ff7e1315ce40dbe8a1bb94b",
+ "at": "2026-12-22T06:29:27.225525+00:00",
+ "privacy_focus_input": {
+  "input_rect": {
+   "r": [
+    279,
+    482.0625,
+    220,
+    32
+   ],
+   "main": [
+    224,
+    58,
+    1142,
+    684
+   ],
+   "visible": true,
+   "scrollTop": 475
+  },
+  "overlay_before": "visible",
+  "masks_before": 55,
+  "alpha_before": {
+   "alpha": 0,
+   "n": 7260
+  },
+  "secret_in_input": true,
+  "input_focused": true,
+  "input_native_visible": true,
+  "input_masked_ancestor_attr_present": true,
+  "input_computed_fill": "rgb(233, 235, 239)",
+  "input_computed_color": "rgb(233, 235, 239)",
+  "source_alpha_in_input_rect": {
+   "alpha": 0,
+   "n": 7260
+  },
+  "overlay_after_clear": "visible",
+  "masks_after_clear": 55,
+  "secret_in_dom_text": 0,
+  "secret_in_attrs": 0,
+  "source_hash_before": {
+   "hash": 4212371210,
+   "w": 1142,
+   "h": 2052,
+   "nz": 2007
+  },
+  "source_hash_with_secret": {
+   "hash": 4212371210,
+   "w": 1142,
+   "h": 2052,
+   "nz": 2007
+  },
+  "source_hash_after_clear": {
+   "hash": 2463828092,
+   "w": 1142,
+   "h": 2052,
+   "nz": 2624
+  },
+  "source_unchanged_by_secret": true,
+  "ok": true,
+  "errors": []
+ },
+ "focus_typing_click": {
+  "state": {
+   "focused": true,
+   "val": "Случайность",
+   "btn": true
+  },
+  "ok": true
+ },
+ "selector_while_active": {
+  "before": {
+   "masks": 0,
+   "overlay": "hidden"
+  },
+  "popup": {
+   "open": true,
+   "panel": [
+    945.0625,
+    51,
+    260,
+    257.6875
+   ],
+   "rows": 5,
+   "topmostInPanelOrEffect": true,
+   "topmostTag": "SPAN",
+   "effectRoot": true,
+   "effectCanvas": true,
+   "scrollOverlay": "visible"
+  },
+  "search": {
+   "value": "Тест",
+   "focused": true,
+   "rows": [
+    "В Весь бот Глобальные настройки",
+    "Т Тестовая"
+   ],
+   "rowCount": 2,
+   "effectCanvas": true
+  },
+  "search_nomatch": {
+   "value": "zzz-no-such-chat",
+   "focused": true,
+   "rows": [
+    "В Весь бот Глобальные настройки"
+   ],
+   "rowCount": 1,
+   "effectTextHasQuery": false,
+   "effectCanvas": true
+  },
+  "after_close": {
+   "panel": false,
+   "overlay": "hidden",
+   "masks": 0
+  },
+  "ok": true
+ },
+ "selection_active": {
+  "state": {
+   "text": "ОБЩЕНИЕ\n5\nВесь бот\nпроверено 18.12 · 20:0",
+   "collapsed": false,
+   "fill": "rgb(146, 154, 165)",
+   "color": "rgb(146, 154, 165)",
+   "maskedAncestor": false,
+   "overlay": "hidden",
+   "masks": 0
+  },
+  "ok": true,
+  "click_error": null
+ },
+ "snapshot_reject": {
+  "coverage": {
+   "scrollTop": 279,
+   "masks": 43,
+   "overlay": "visible",
+   "scrollEffect": "1",
+   "sourceAlpha": {
+    "sampleNonZero": 0.0669,
+    "sampleOpaque": 0.0103
+   },
+   "blockCount": 106,
+   "cacheSize": 8,
+   "fxMetrics": {
+    "hits": 636,
+    "misses": 18,
+    "exact": 29,
+    "fast": 607
+   },
+   "targets": [
+    {
+     "id": "group:communication",
+     "role": "group",
+     "text": "ОБЩЕНИЕ 5 Весь бот проверено 18.",
+     "ratio": 0.0355,
+     "hit": true
+    },
+    {
+     "id": "group:memory",
+     "role": "group",
+     "text": "ПАМЯТЬ 2 Весь бот  Время Часово",
+     "ratio": 0.0332,
+     "hit": true
+    },
+    {
+     "id": "card:mod_summary",
+     "role": "card",
+     "text": " Саммаризация Краткие сводки пе",
+     "ratio": 0.0792,
+     "hit": true
+    },
+    {
+     "id": "card:mod_random",
+     "role": "card",
+     "text": "Случайность Источник случайности",
+     "ratio": 0.0808,
+     "hit": true
+    },
+    {
+     "id": "card:mod_images",
+     "role": "card",
+     "text": " Генерация изображений Настройк",
+     "ratio": 0.079,
+     "hit": true
+    },
+    {
+     "id": "card:mod_vision",
+     "role": "card",
+     "text": " Распознавание изображений Расп",
+     "ratio": 0.0233,
+     "hit": true
+    },
+    {
+     "id": "card:mod_reminders",
+     "role": "card",
+     "text": " Напоминания Планирование напом",
+     "ratio": 0.0167,
+     "hit": true
+    },
+    {
+     "id": "card:mod_time",
+     "role": "card",
+     "text": " Время Часовой пояс и расписани",
+     "ratio": 0.0367,
+     "hit": true
+    },
+    {
+     "id": "card:mod_budgets",
+     "role": "card",
+     "text": " Бюджеты Суточные квоты и конте",
+     "ratio": 0.0385,
+     "hit": true
+    },
+    {
+     "id": "card:mod_vision|card.title:3",
+     "role": "text",
+     "text": "Распознавание изображений",
+     "ratio": 0.0929,
+     "hit": true
+    },
+    {
+     "id": "card:mod_reminders|card.title:4",
+     "role": "text",
+     "text": "Напоминания",
+     "ratio": 0.0203,
+     "hit": true
+    },
+    {
+     "id": "card:mod_vision|card.desc:3",
+     "role": "text",
+     "text": "Распознавание картинок",
+     "ratio": 0.0527,
+     "hit": true
+    },
+    {
+     "id": "card:mod_reminders|card.desc:4",
+     "role": "text",
+     "text": "Планирование напоминаний и контр",
+     "ratio": 0.0829,
+     "hit": true
+    },
+    {
+     "id": "card:mod_time|card.desc:5",
+     "role": "text",
+     "text": "Часовой пояс и расписание",
+     "ratio": 0.0292,
+     "hit": true
+    },
+    {
+     "id": "card:mod_budgets|card.desc:6",
+     "role": "text",
+     "text": "Суточные квоты и контекст чата",
+     "ratio": 0.0318,
+     "hit": true
+    },
+    {
+     "id": "card:mod_summary|card.state:0",
+     "role": "state",
+     "text": "Состояние неизвестно Нет данных ",
+     "ratio": 0.1477,
+     "hit": true
+    },
+    {
+     "id": "card:mod_random|card.state:1",
+     "role": "state",
+     "text": "Состояние неизвестно Нет данных ",
+     "ratio": 0.1513,
+     "hit": true
+    },
+    {
+     "id": "card:mod_images|card.state:2",
+     "role": "state",
+     "text": "Состояние неизвестно Нет данных ",
+     "ratio": 0.1489,
+     "hit": true
+    },
+    {
+     "id": "card:mod_time|card.state:5",
+     "role": "state",
+     "text": "Без тумблера Нет данных о работе",
+     "ratio": 0.0614,
+     "hit": true
+    },
+    {
+     "id": "card:mod_budgets|card.state:6",
+     "role": "state",
+     "text": "Общий сервис Нет данных о работе",
+     "ratio": 0.0726,
+     "hit": true
+    },
+    {
+     "id": "card:mod_summary|card.action:0",
+     "role": "action",
+     "text": "Открыть",
+     "ratio": 0.309,
+     "hit": true
+    },
+    {
+     "id": "card:mod_random|card.action:1",
+     "role": "action",
+     "text": "Открыть",
+     "ratio": 0.3171,
+     "hit": true
+    },
+    {
+     "id": "card:mod_images|card.action:2",
+     "role": "action",
+     "text": "Открыть",
+     "ratio": 0.3171,
+     "hit": true
+    },
+    {
+     "id": "card:mod_time|card.action:5",
+     "role": "action",
+     "text": "Открыть",
+     "ratio": 0.3177,
+     "hit": true
+    },
+    {
+     "id": "card:mod_budgets|card.action:6",
+     "role": "action",
+     "text": "Открыть",
+     "ratio": 0.3142,
+     "hit": true
+    },
+    {
+     "id": "card:mod_summary|card.button:0",
+     "role": "action",
+     "text": "Открыть",
+     "ratio": 0.309,
+     "hit": true
+    },
+    {
+     "id": "card:mod_random|card.button:1",
+     "role": "action",
+     "text": "Открыть",
+     "ratio": 0.3171,
+     "hit": true
+    },
+    {
+     "id": "card:mod_images|card.button:2",
+     "role": "action",
+     "text": "Открыть",
+     "ratio": 0.3171,
+     "hit": true
+    },
+    {
+     "id": "card:mod_time|card.button:5",
+     "role": "action",
+     "text": "Открыть",
+     "ratio": 0.3177,
+     "hit": true
+    },
+    {
+     "id": "card:mod_budgets|card.button:6",
+     "role": "action",
+     "text": "Открыть",
+     "ratio": 0.3142,
+     "hit": true
+    }
+   ],
+   "hits": 30,
+   "eligible": 30,
+   "max_ratio": 0.3177
+  },
+  "state": {
+   "calls": 1,
+   "masks": 0,
+   "overlay": "hidden",
+   "effect": false
+  },
+  "ok": true
+ },
+ "context_loss": {
+  "before": {
+   "masks": 0,
+   "overlay": "hidden",
+   "focused": true,
+   "value": "x"
+  },
+  "loss": {
+   "lost": true
+  },
+  "after": {
+   "masks": 0,
+   "overlay": "hidden",
+   "lostFlag": true,
+   "focused": true,
+   "value": "x",
+   "clickable": true
+  },
+  "restore": {
+   "attempted": true,
+   "restored": false,
+   "note": "",
+   "lostFlag": true,
+   "overlay": "hidden",
+   "engine": true
+  },
+  "ok": true,
+  "note": "Loss must clear masks/hide overlay and keep DOM controls usable; restore path recorded separately (SwiftShader may not fire restore)."
+ },
+ "reduced_motion": {
+  "state": {
+   "reduced": true,
+   "masks": 0,
+   "overlay": null,
+   "hasOverlay": false,
+   "cards": 7,
+   "readable": "Саммаризация",
+   "inputVisible": true,
+   "engine": false
+  },
+  "scope_interaction": {
+   "scopePanel": true,
+   "rows": 5
+  },
+  "ok": true,
+  "errors": []
+ }
+}

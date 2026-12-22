@@ -1,0 +1,14 @@
+{
+ "candidate": "/scratch/worktrees/b09e23f3a1543f6e/R05B-RELEASE-cfa0faf2c4a3-c6bea84d",
+ "candidate_head": "45f703b56329982c7ff7e1315ce40dbe8a1bb94b",
+ "section": "s4",
+ "started": "2026-12-22T06:59:04.732539+00:00",
+ "results": {
+  "s4": {
+   "modules_live": true,
+   "dpr2": true,
+   "scope_change": true
+  }
+ },
+ "finished": "2026-12-22T06:59:36.011334+00:00"
+}

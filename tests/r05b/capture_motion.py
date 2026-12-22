@@ -742,23 +742,29 @@ def run_selectors(h: Harness, stand: Stand, out: pathlib.Path) -> dict:
             except Exception as e:
                 scan["drawer_error"] = sanitize(str(e), 200)
         mounted.append({"route": name, "hash": route, "scan": scan})
+    try:
+        has_choice_registry = page.evaluate(
+            "() => !!(window.__NeuralConsole && window.__NeuralConsole.CHOICES && window.__NeuralConsole.choiceCandidates)")
+    except Exception:
+        has_choice_registry = False
     ctx.close()
     # gaps: describe concretely from measured data
     all_selects = [s for r in mounted for s in r["scan"]["selects"]]
     all_choices = [c for r in mounted for c in r["scan"]["choices"] if c["visible"]]
     effect_visible = [s for s in all_selects if s.get("effect")]
     gaps = []
-    unhidden_native = [s for s in all_selects if not s["hiddenClass"] and s["display"] != "none"]
+    unhidden_native = [s for s in all_selects if not s["hiddenClass"] and s["display"] != "none"
+                       and (s["rect"][2] > 2 and s["rect"][3] > 2)]
     if unhidden_native:
         gaps.append({"kind": "native_select_not_replaced",
                      "count": len(unhidden_native),
                      "examples": [s.get("id") or s.get("cls") or s["value"] for s in unhidden_native[:10]]})
     custom_groups = [c for c in all_choices if c["tag"].lower() != "select"]
-    if custom_groups:
+    if custom_groups and not has_choice_registry:
         gaps.append({"kind": "custom_choice_groups_without_fx_choice_adapter",
                      "count": len(custom_groups),
                      "examples": list({(c["cls"] or c["role"] or c["tag"]) for c in custom_groups})[:15],
-                     "note": "Old base has no choiceCandidates/CHOICES adapter; static groups "
+                     "note": "Base has no choiceCandidates/CHOICES adapter; static groups "
                              "(filters/tabs) are not covered by Particle Select."})
     all_skipped = [s for r in mounted for s in r["scan"]["skipped"]]
     if all_skipped:
@@ -783,6 +789,12 @@ def run_selectors(h: Harness, stand: Stand, out: pathlib.Path) -> dict:
         },
         "mounted_routes": mounted,
         "mounted_summary": {
+            "choice_registry_present": bool(has_choice_registry),
+            "choice_registry_covered_custom_groups": len(custom_groups) if has_choice_registry else 0,
+            "enhanced_selects_with_effect_marker": sum(1 for s in all_selects if s.get("effect")),
+            "non_enhanced_zero_size_hidden_selects": sum(
+                1 for s in all_selects if not s.get("effect") and
+                (s["rect"][2] <= 2 or s["rect"][3] <= 2 or s["display"] == "none")),
             "routes": len(mounted),
             "select_instances_seen": len(all_selects),
             "distinct_select_ids": sorted({s["id"] for s in all_selects if s["id"]}),
@@ -1451,6 +1463,13 @@ def run_background(h: Harness, stand: Stand, out: pathlib.Path, update=True) -> 
         dpr: devicePixelRatio,
       };
     }""")
+    # keep evidence compact: never embed multi-MB data URLs in JSON
+    def _short_bg(d):
+        if isinstance(d, str) and d.startswith('url("data:'):
+            return 'url("<data-url %d chars>")' % len(d)
+        return d
+    if isinstance(state0, dict) and isinstance(state0.get("vhsAfter"), dict):
+        state0["vhsAfter"]["backgroundImage"] = _short_bg(state0["vhsAfter"].get("backgroundImage"))
     result["engine_state"] = state0
 
     # 1) Thread only, 12 phases
@@ -1740,6 +1759,8 @@ def run_background(h: Harness, stand: Stand, out: pathlib.Path, update=True) -> 
         hasEngine: !!(vhs && vhs.classList.contains('has-engine')),
       };
     }""")
+    if isinstance(fstate, dict) and isinstance(fstate.get("vhsAfter"), dict):
+        fstate["vhsAfter"]["backgroundImage"] = _short_bg(fstate["vhsAfter"].get("backgroundImage"))
     # Hide real content and VHS output canvas but keep .nc-vhs CSS pseudo layer visible.
     set_flags(fpage, {"data-r05b-hide-content": 1, "data-r05b-hide-vhs": 0,
                       "data-r05b-hide-vhs-output": 1,

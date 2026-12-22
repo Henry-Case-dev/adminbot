@@ -1,0 +1,322 @@
+{
+ "base": "45f703b56329982c7ff7e1315ce40dbe8a1bb94b",
+ "at": "2026-12-22T06:47:20.755588+00:00",
+ "environment": "headless Chromium/SwiftShader via existing fixture stand",
+ "procedure": [
+  "Thread only (content/header/sidebar/VHS/overlays hidden)",
+  "Thread + injected empty glass card (test-only div)",
+  "Thread + VHS layer (content hidden)",
+  "Real content (all layers normal)",
+  "Active Scroll layer (real scrollTop step, fixed clock)",
+  "Decrypt transition attempt (route change, fixed clock)",
+  "Brightness: background-only with/without data-scroll-effect",
+  "WebGL vs Canvas2D fallback + injected 128px tile + empty background controls"
+ ],
+ "engine_state": {
+  "threadOk": true,
+  "glLost": false,
+  "threadBackend": "webgl2",
+  "vhsExists": true,
+  "vhsClass": "nc-vhs has-engine",
+  "bgCanvas": [
+   984,
+   553
+  ],
+  "dpr": 1
+ },
+ "thread_only": {
+  "saved": [
+   "thread_only_p00.png",
+   "thread_only_p05.png",
+   "thread_only_p11.png"
+  ],
+  "luma_min": 11.543,
+  "luma_max": 11.614,
+  "luma_motion": 0.071,
+  "frame_diff_mean": 0.0946,
+  "period_report": {
+   "phases": 12,
+   "candidate_periods": [
+    96,
+    128
+   ],
+   "axes": {
+    "rows": {
+     "focus": {
+      "96": {
+       "phases_over": 0,
+       "ratio_median": 1.171,
+       "ratio_max": 1.177
+      },
+      "128": {
+       "phases_over": 0,
+       "ratio_median": 0.993,
+       "ratio_max": 1.01
+      }
+     },
+     "unknown_flagged": []
+    },
+    "cols": {
+     "focus": {
+      "96": {
+       "phases_over": 0,
+       "ratio_median": 0.913,
+       "ratio_max": 0.924
+      },
+      "128": {
+       "phases_over": 0,
+       "ratio_median": 0.987,
+       "ratio_max": 1.003
+      }
+     },
+     "unknown_flagged": []
+    }
+   },
+   "flagged": []
+  }
+ },
+ "thread_empty_glass": {
+  "saved": "thread_empty_glass.png"
+ },
+ "thread_vhs": {
+  "saved": "thread_vhs.png",
+  "luma_mean": 11.533,
+  "long_edges": {
+   "long_horizontal": 4,
+   "long_vertical": 0
+  }
+ },
+ "real_content": {
+  "saved": "real_content.png"
+ },
+ "scroll_active": {
+  "saved": "scroll_active.png",
+  "state": {
+   "scrollEffect": "1",
+   "overlay": "visible",
+   "masks": 51,
+   "blocks": 106,
+   "cache": 8
+  }
+ },
+ "decrypt_transition": {
+  "observed": true,
+  "saved": [
+   "decrypt_active.png"
+  ],
+  "note": "fixed clock route change #/modules -> #/ attempt; if not observed in baseline it is not claimed as verified."
+ },
+ "scroll_effect_brightness_jump": {
+  "luma_no_scroll_effect": 11.754,
+  "luma_with_scroll_effect": 11.754,
+  "delta_luma": 0.0,
+  "relative_pct": 0.0,
+  "computed_style_before": {
+   "bgOpacity": "0.68",
+   "bgFilter": "contrast(1.06)",
+   "vhsOpacity": "0.24"
+  },
+  "computed_style_after": {
+   "bgOpacity": "0.68",
+   "bgFilter": "contrast(1.06)",
+   "vhsOpacity": "0.24"
+  },
+  "saved": [
+   "brightness_bg_no_scroll_effect.png",
+   "brightness_bg_with_scroll_effect.png"
+  ]
+ },
+ "vhs_geometry": {
+  "items_total": 0,
+  "by_kind": {},
+  "with_border_stroke": 0,
+  "module_groups_and_cards_redrawn": false,
+  "sample_items": [],
+  "stale_geometry_before_scroll": [],
+  "stale_geometry_after_scroll_without_draw": [],
+  "live_cards_after_scroll": [
+   [
+    262,
+    68,
+    346,
+    218
+   ],
+   [
+    622,
+    68,
+    346,
+    218
+   ],
+   [
+    982,
+    68,
+    346,
+    218
+   ],
+   [
+    262,
+    300,
+    346,
+    218
+   ],
+   [
+    622,
+    300,
+    346,
+    218
+   ],
+   [
+    262,
+    564,
+    526,
+    218
+   ],
+   [
+    802,
+    564,
+    526,
+    218
+   ]
+  ],
+  "note": "_drawVhsSignal section 2 redraws panel boxes/heading bars/strokeRect from _vhsEls; updated at VHS cadence/dirty, not in the scroll frame."
+ },
+ "analyzer_controls": {
+  "tile128_flagged": true,
+  "tile128_report": {
+   "phases": 12,
+   "candidate_periods": [
+    96,
+    128
+   ],
+   "axes": {
+    "rows": {
+     "focus": {
+      "96": {
+       "phases_over": 0,
+       "ratio_median": 1.037,
+       "ratio_max": 1.037
+      },
+      "128": {
+       "phases_over": 12,
+       "ratio_median": 35.973,
+       "ratio_max": 35.973
+      }
+     },
+     "unknown_flagged": []
+    },
+    "cols": {
+     "focus": {
+      "96": {
+       "phases_over": 0,
+       "ratio_median": 1.312,
+       "ratio_max": 1.312
+      },
+      "128": {
+       "phases_over": 12,
+       "ratio_median": 265.795,
+       "ratio_max": 265.795
+      }
+     },
+     "unknown_flagged": [
+      "256"
+     ]
+    }
+   },
+   "flagged": [
+    {
+     "axis": "rows",
+     "period": 128,
+     "phases": 12
+    },
+    {
+     "axis": "cols",
+     "period": 256,
+     "phases": 12
+    },
+    {
+     "axis": "cols",
+     "period": 128,
+     "phases": 12
+    }
+   ]
+  },
+  "empty_flagged": [],
+  "empty_luma_motion": 0.0,
+  "empty_frame_diff_mean": 0.0,
+  "empty_luma_std": 0.0,
+  "empty_fails_motion_and_contrast": true
+ },
+ "webgl_unavailable_fallback": {
+  "state": {
+   "threadOk": false,
+   "glLost": false,
+   "threadBackend": "canvas2d",
+   "vhsExists": false,
+   "vhsClass": "nc-vhs",
+   "bgCanvas": [
+    984,
+    553
+   ],
+   "vhsAfter": {
+    "display": "block",
+    "backgroundImage": "url(\"<data-url 1463325 chars>\")",
+    "backgroundSize": "100% 100%",
+    "opacity": "0.12"
+   },
+   "vhsBefore": {
+    "display": "block",
+    "backgroundImage": "repeating-linear-gradient(rgba(255, 255, 255, 0.024) 0px, rgba(255, 255, 255, 0.024) 1px, rgba(0, 0, 0, 0) 1px, rgba(0, 0, 0, 0) 4px)"
+   },
+   "hasEngine": false
+  },
+  "saved": [
+   "fallback_canvas2d_p00.png",
+   "fallback_canvas2d_p05.png",
+   "fallback_canvas2d_p11.png"
+  ],
+  "luma_min": 37.076,
+  "luma_max": 37.176,
+  "luma_motion": 0.1,
+  "frame_diff_mean": 0.1459,
+  "period_report": {
+   "phases": 12,
+   "candidate_periods": [
+    96,
+    128
+   ],
+   "axes": {
+    "rows": {
+     "focus": {
+      "96": {
+       "phases_over": 0,
+       "ratio_median": 1.1,
+       "ratio_max": 1.117
+      },
+      "128": {
+       "phases_over": 0,
+       "ratio_median": 1.209,
+       "ratio_max": 1.231
+      }
+     },
+     "unknown_flagged": []
+    },
+    "cols": {
+     "focus": {
+      "96": {
+       "phases_over": 0,
+       "ratio_median": 1.091,
+       "ratio_max": 1.097
+      },
+      "128": {
+       "phases_over": 0,
+       "ratio_median": 1.074,
+       "ratio_max": 1.084
+      }
+     },
+     "unknown_flagged": []
+    }
+   },
+   "flagged": []
+  }
+ }
+}
