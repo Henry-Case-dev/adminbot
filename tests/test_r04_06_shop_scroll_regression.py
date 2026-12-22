@@ -90,8 +90,16 @@ MEASURE = r"""() => {
   } catch (e) { return {error: String(e)}; }
   function rasterFor(el) {
     if (!el) return null;
-    return (sc._scrollCache && sc._scrollCache.get(el)) ||
-      (sc._fxRuns && sc._fxRuns.get(el)) || null;
+    let snap = null;
+    if (sc._scrollCache) sc._scrollCache.forEach(function (c) {
+      if (c && c.__ncEl === el && (!snap || c.__ncContentShape === 'snapshot')) snap = c;
+    });
+    if (!snap && sc._fxRuns) {
+      const map = sc._fxRuns.get(el);
+      if (map) snap = map.text || map.fill || map.line || map.graphic ||
+        Object.values(map)[0] || null;
+    }
+    return snap;
   }
   function alphaFor(el) {
     const snap = rasterFor(el);
@@ -135,10 +143,11 @@ MEASURE = r"""() => {
   const priceTarget = targetFor(price);
   const headBtn = document.querySelector('.shop-head button, .shop-balance button');
   const headBlock = headBtn ? headBtn.closest('.shop-head, .shop-balance') : null;
-  const maskedInk = maskedEls.find(e => e.getAttribute('data-fx-part') === 'ink' &&
+  const isInkMasked = (e) => e.hasAttribute('data-nc-scroll-mask-text');
+  const maskedInk = maskedEls.find(e => isInkMasked(e) &&
     e.closest && e.closest('.shop-card')) || null;
   const maskedCard = maskedEls.find(e => e.matches && e.matches('.shop-card')) ||
-    maskedEls.find(e => e.getAttribute('data-fx-part') === 'line' &&
+    maskedEls.find(e => e.hasAttribute('data-nc-scroll-mask-line') &&
       e.closest && e.closest('.shop-card')) || maskedInk || null;
   const cardCs = firstCard ? getComputedStyle(firstCard) : null;
   const mcardCs = maskedInk ? getComputedStyle(maskedInk) : null;
@@ -278,7 +287,9 @@ def test_shop_storefront_content_shape_masks_and_quality(shop_server, shop_brows
         # Active content-shaped layer over Shop cards.
         page.evaluate(HOLD, {"centerCard": True})
         page.wait_for_timeout(250)
-        active = page.evaluate(HOLD, {})
+        page.evaluate(HOLD, {})
+        page.wait_for_timeout(160)
+        active = page.evaluate(MEASURE)
         assert active["overlayVisible"] == "visible" and active["overlayClip"] in ("none", ""), active
         assert active["masks"] >= 1 and active["maskedInkFound"], active
         assert active["nonzeroPct"] > 0 and active["opaquePct"] < 1, active
@@ -321,7 +332,9 @@ def test_shop_storefront_content_shape_masks_and_quality(shop_server, shop_brows
         page.wait_for_timeout(200)
         page.evaluate(HOLD, {"centerCard": True})
         page.wait_for_timeout(200)
-        recovered = page.evaluate(HOLD, {})
+        page.evaluate(HOLD, {})
+        page.wait_for_timeout(160)
+        recovered = page.evaluate(MEASURE)
         assert recovered["nonzeroPct"] > 0 and recovered["fullWidthOpaqueRowsPct"] < 5, recovered
         assert recovered["masks"] >= 1, recovered
 
@@ -330,8 +343,8 @@ def test_shop_storefront_content_shape_masks_and_quality(shop_server, shop_brows
         qprof = []
         for lvl in (0, 1, 2, 0):
             page.evaluate(HOLD, {"level": lvl})
-            page.wait_for_timeout(140)
-            stq = page.evaluate(HOLD, {"level": lvl})
+            page.wait_for_timeout(170)
+            stq = page.evaluate(MEASURE)
             qprof.append(stq)
             assert stq["overlayVisible"] not in ("hidden", None), (lvl, stq)
             assert stq["masks"] >= 1, (lvl, stq)

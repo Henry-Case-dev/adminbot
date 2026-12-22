@@ -201,7 +201,7 @@ function loadAscii() {
 
 // ── R03-03 Particle Scroll: continuous frontier/geometry/cache/settle ────
 {
-  assert.ok(SCROLL_SRC.indexOf('beforeFrame?: () => unknown') >= 0 &&
+  assert.ok(SCROLL_SRC.indexOf('beforeFrame?: () => ParticleScrollPreparedFrame | null') >= 0 &&
     SCROLL_SRC.indexOf('elements.beforeFrame()') >= 0 &&
     CANVAS_BUNDLE.indexOf('beforeFrame') >= 0,
     'R03-03 engine syncs raster source with scroll frame before upload');
@@ -355,22 +355,23 @@ function loadAscii() {
     SCENE.indexOf('_captureScrollBlockSnapshot') >= 0 &&
     SCENE.indexOf('_scrollCacheStore') >= 0 &&
     SCENE.indexOf('pix > FX_CACHE_PIXELS') >= 0 &&
-    SCENE.indexOf('_scrollCacheStore(el, snap)') >= 0,
+    SCENE.indexOf('_scrollCacheStore(rec, snap)') >= 0,
     'R03-03 safe content snapshots stored through the capped cache path');
   assert.ok(SCENE.indexOf("var SCROLL_EXCLUDE = [") >= 0 &&
     !/\.mem-list/.test(SCENE.slice(SCENE.indexOf('var SCROLL_EXCLUDE = ['), SCENE.indexOf('var SCROLL_HOLE_SELECTOR'))) &&
     !/\.status-graph/.test(SCENE.slice(SCENE.indexOf('var SCROLL_EXCLUDE = ['), SCENE.indexOf('var SCROLL_HOLE_SELECTOR'))) &&
     !/\.cognition-graph/.test(SCENE.slice(SCENE.indexOf('var SCROLL_EXCLUDE = ['), SCENE.indexOf('var SCROLL_HOLE_SELECTOR'))) &&
-    /'canvas'/.test(SCENE.slice(SCENE.indexOf('var SCROLL_HOLE_SELECTOR'), SCENE.indexOf('var SCROLL_HOLE_SELECTOR') + 1200)),
-    'R03-03 memory/list/graph cards participate while only live canvas/sensitive holes excluded');
+    SCENE.indexOf('FX_SAFE_CANVAS_SELECTOR') >= 0 &&
+    !/'canvas'/.test(SCENE.slice(SCENE.indexOf('var SCROLL_HOLE_SELECTOR'), SCENE.indexOf('var SCROLL_HOLE_SELECTOR') + 1400)),
+    'R03-03 memory/list/graph cards participate; only safe canvas selector allowed, no arbitrary canvas hole blanket');
   assert.ok(SCENE.indexOf('ctx.fillRect(bx, y + rr * rowStep') < 0 &&
     SCENE.indexOf('var barH = Math.max(1.4') < 0,
     'R03-03 synthetic skeleton bars removed from scroll capture');
   assert.ok(/if \(this\._scrollSettling === false\) return;/.test(SCENE),
     'R03-03 html2canvas prewarm never runs inside active scroll');
-  assert.ok(/_scrollCacheRemove = function[\s\S]{0,900}_scrollSnapshotEls\.delete\(el\)[\s\S]{0,200}_scrollSnapshotFailed\.delete\(el\)/
+  assert.ok(/_scrollCacheRemove = function[\s\S]{0,1800}_scrollSnapshotEls\.delete\(key\)[\s\S]{0,200}_scrollSnapshotFailed\.delete\(key\)/
     .test(SCENE),
-    'R03-03 cache eviction clears snapshot/failed marks so evicted blocks fallback/reprewarm');
+    'R03-03 cache eviction clears per-layer snapshot/failed marks so evicted blocks fallback/reprewarm');
   assert.ok(/moveListener2 = function[\s\S]{0,320}finish\(\);[\s\S]{0,320}finish\(\);/
     .test(SCENE),
     'R03-04 scroll move listener uses wrapped cleanup (no listener residue on cancel)');

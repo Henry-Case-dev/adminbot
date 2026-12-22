@@ -58,10 +58,12 @@ function loadScene() {
     VENDOR.indexOf("background-image', 'none', 'important'") >= 0 &&
     VENDOR.indexOf("border-color', 'transparent', 'important'") >= 0 &&
     VENDOR.indexOf('scrollParts') >= 0 &&
+    VENDOR.indexOf('fxLayer') >= 0 &&
+    VENDOR.indexOf('fxTextAll') >= 0 &&
     VENDOR.indexOf('isContentOnlyIgnoredNode') >= 0 &&
     VENDOR.indexOf("tagC === 'IMG'") >= 0 &&
-    VENDOR.indexOf('.nc-ascii, .nc-ascii-recipe, .nc-ascii-spinner') >= 0,
-    'R05B content-only clone strips Decrypt surfaces/borders, keeps media/ASCII and Scroll scrollParts lines');
+    VENDOR.indexOf('.nc-ascii, .nc-ascii-recipe, .nc-ascii-spinner') < 0,
+    'R05B content-only clone strips Decrypt surfaces/borders and supports per-layer Scroll scrollParts (ASCII kept)');
   assert.ok(VENDOR.indexOf('data-nc-snap-target') >= 0 &&
     VENDOR.indexOf('data-nc-scroll-mask') >= 0 &&
     VENDOR.indexOf('clearMarker()') >= 0,
@@ -70,17 +72,21 @@ function loadScene() {
   const capEnd = SCENE.indexOf('Scene.prototype._scrollBlockGeneration = function');
   const cap = SCENE.slice(capStart, capEnd);
   assert.ok(cap.indexOf('#0e1014') < 0 && cap.indexOf('fillText') >= 0 &&
-    cap.indexOf('fxDrawTextNodes') >= 0 &&
-    cap.indexOf("snap.__ncContentShape = kind === 'line' ? 'lines' : 'fast'") >= 0,
-    'R05B fast raster paints measured real text/line geometry, never a backing fill');
-  assert.ok(SCENE.indexOf('contentOnly: true, scrollParts: true') >= 0 &&
+    cap.indexOf('fxDrawTextParts') >= 0 &&
+    cap.indexOf('fxDrawElementFill') >= 0 &&
+    cap.indexOf('fxDrawSvgShape') >= 0 &&
+    cap.indexOf('fxDrawAsciiElement') >= 0 &&
+    cap.indexOf("snap.__ncContentShape = role === 'text' ? 'fast' : 'fast-' + role") >= 0,
+    'R05B fast raster paints measured text/shape/vector/ascii geometry, never a backing fill');
+  assert.ok(SCENE.indexOf('contentOnly: true, scrollParts: true,') >= 0 &&
     SCENE.indexOf("canvas.__ncContentShape = 'snapshot'") >= 0 &&
-    SCENE.indexOf('canvas.__ncCaptureScale = scale') >= 0 &&
+    SCENE.indexOf('canvas.__ncCaptureScale = capScale') >= 0 &&
     SCENE.indexOf('canvas.__ncCssYOffset = 0') >= 0 &&
     SCENE.indexOf('canvas.__ncEpoch = epoch') >= 0 &&
     SCENE.indexOf('canvas.__ncGen = blockGen') >= 0 &&
-    SCENE.indexOf('canvas.__ncInk = true') >= 0,
-    'R05B cached snapshots use content-only capture with scale/epoch/gen/ink metadata and no baseline shift');
+    SCENE.indexOf('canvas.__ncInk = true') >= 0 &&
+    SCENE.indexOf('canvas.__ncCoverage = cov') >= 0,
+    'R05B cached snapshots use per-layer content-only capture with scale/epoch/gen/ink/coverage metadata');
   assert.ok(SCENE.indexOf('#0e1014') < 0,
     'R05B both scroll capture paths never fill the #0e1014 matte rectangle');
 }
@@ -102,7 +108,7 @@ function loadScene() {
     upd.indexOf("exact.__ncContentShape === 'snapshot'") >= 0 &&
     upd.indexOf('_invalidateScrollBlock(el)') >= 0,
     'R05B stale/fallback cache layers are rejected and affected snapshots invalidated');
-  assert.ok(SCENE.indexOf('function chooseScrollRaster(scene, el, rect, exact)') >= 0 &&
+  assert.ok(SCENE.indexOf('function chooseScrollRaster(scene, el, rect, exact, role)') >= 0 &&
     SCENE.indexOf('s.__ncEpoch === scene.vendor.scrollEpoch') >= 0 &&
     SCENE.indexOf('s.__ncGen === scene._scrollBlockGeneration(el)') >= 0 &&
     SCENE.indexOf('s.__ncInk === true') >= 0 &&
@@ -113,13 +119,14 @@ function loadScene() {
     !/out\.style\.clipPath = 'inset\(/.test(SCENE) &&
     SCENE.indexOf('var z = scrollZones(height);') >= 0,
     'R05B removes the viewport-wide frontier clip line while using two-zone math');
-  assert.ok(SCENE.indexOf('_scrollSpreadMargin') >= 0 &&
-    SCENE.indexOf('outLeft: outLeft, outWidth: outWidth, margin: margin') >= 0 &&
-    upd.indexOf('(op.r.left - vp.outLeft)') >= 0 &&
-    upd.indexOf('op.r.top - vp.top - yOff') >= 0,
-    'R04-01 lateral dust margin and snapshot-coordinate mapping share the frame viewport');
+  assert.ok(SCENE.indexOf('surfClientLeft') >= 0 &&
+    SCENE.indexOf('surfClientTop') >= 0 &&
+    upd.indexOf('(op.r.left - surfClientLeft)') >= 0 &&
+    upd.indexOf('(op.r.top - surfClientTop - yOff)') >= 0 &&
+    upd.indexOf('out.style.top = surfDocTop') >= 0,
+    'R05B absolute content surface origin is subtracted once with fractional coordinates');
   assert.ok(SCENE.indexOf('_fxZoneRects') >= 0 &&
-    SCENE.indexOf('touchesZone(r, sr.top, z)') >= 0 &&
+    SCENE.indexOf('touchesZone(r, viewTop, z)') >= 0 &&
     SCENE.indexOf('effectRect.top') < 0 && SCENE.indexOf('effectRect.bottom') < 0,
     'R05B effects are limited to both bounded scroller edge zones');
 }
@@ -141,7 +148,7 @@ function loadScene() {
     SCROLL_SRC.indexOf('solid = mix(0.18, 1.0, smoothstep(0.86, 0.995, t));') >= 0,
     'R05B particle pass cross-fades under assembled coverage with 18% floor and legacy path');
   assert.ok(SCROLL_SRC.indexOf('docCell') < 0 &&
-    SCROLL_SRC.indexOf('beforeFrame?: () => unknown') >= 0 &&
+    SCROLL_SRC.indexOf('beforeFrame?: () => ParticleScrollPreparedFrame | null') >= 0 &&
     SCROLL_SRC.indexOf('elements.beforeFrame()') >= 0 &&
     SCROLL_BUNDLE.indexOf('uAlphaMask > 0.5') >= 0 &&
     SCROLL_BUNDLE.indexOf('vSolid') >= 0,
@@ -155,21 +162,22 @@ function loadScene() {
 
 // ── DOM suppression: real glyph fill only; backgrounds/controls stay native
 {
-  assert.ok(/html\[data-neural-ui\] \[data-fx-part="ink"\]\[data-nc-scroll-mask="1"\]\s*\{[\s\S]{0,400}-webkit-text-fill-color:\s*transparent !important;/.test(CSS) &&
-    CSS.indexOf('html[data-neural-ui] [data-fx-part="line"][data-nc-scroll-mask="1"]') >= 0 &&
-    !/html\[data-neural-ui\] \[data-nc-scroll-mask\]\s*\{/.test(CSS) &&
-    !/html\[data-neural-ui\] \[data-nc-scroll-mask\][^{]*\{[^}]*opacity:\s*0/.test(CSS),
-    'R05B suppression is narrowed to terminal ink/line parts, not containers/backgrounds');
-  const cssBlock = CSS.slice(CSS.indexOf('html[data-neural-ui] [data-fx-part="ink"][data-nc-scroll-mask="1"]'));
+  assert.ok(CSS.indexOf('[data-nc-scroll-mask-text="1"]') >= 0 &&
+    CSS.indexOf('[data-nc-scroll-mask-line="1"]') >= 0 &&
+    CSS.indexOf('[data-nc-scroll-mask-fill="1"]') >= 0 &&
+    CSS.indexOf('[data-nc-scroll-mask-graphic="1"]') >= 0 &&
+    CSS.indexOf('svg [data-nc-scroll-mask-fill="1"]') >= 0 &&
+    CSS.indexOf('svg [data-nc-scroll-mask-line="1"]') >= 0 &&
+    !/html\[data-neural-ui\] \[data-nc-scroll-mask\]\s*\{/.test(CSS),
+    'R05B suppression is split per reproduced layer (text/line/fill/graphic/svg), not container-wide');
   for (const sel of ['input', 'textarea', 'select', '.secret-field', '.shop-price',
-    '.log-panel', '.nc-problem', '[role="dialog"]', 'canvas', '.nc-ascii', 'neural-ascii']) {
+    '.log-panel', '.nc-problem', '[role="dialog"]', 'canvas']) {
     assert.ok(VENDOR.indexOf(sel) >= 0 || SCENE.indexOf(sel) >= 0,
-      'R05B native control/private/ASCII/hole remains in FX_PRIVATE/SENSITIVE: ' + sel);
+      'R05B native control/private/hole remains in FX_PRIVATE/SENSITIVE: ' + sel);
   }
-  for (const sel of ['.nc-ascii', 'NEURAL-ASCII', '.nc-ascii-recipe']) {
-    assert.ok(VENDOR.indexOf(sel) >= 0,
-      'R04-01 content raster keeps existing native ASCII exclusion: ' + sel);
-  }
+  assert.ok(VENDOR.indexOf('fxLayer') >= 0 && VENDOR.indexOf('scrollParts') >= 0 &&
+    SCENE.indexOf("FX_SAFE_CANVAS_SELECTOR") >= 0,
+    'R05B safe SVG/ASCII/canvas graphics are handled by layer/source adapters, not arbitrary canvas');
 }
 
 // ── Per-frame consistency, resize, fractional scroll, invalidation ───────
@@ -179,10 +187,12 @@ function loadScene() {
   const upd = SCENE.slice(updStart, updEnd);
   assert.ok(upd.indexOf('scroller.getBoundingClientRect()') >= 0 &&
     upd.indexOf('Math.abs(srNow.left - vpNow.rawLeft) > 0.01') >= 0 &&
-    upd.indexOf('Math.round(scroller.clientHeight || 0) !== vpNow.height') >= 0 &&
+    upd.indexOf('Math.round(heightNow) !== Math.round(vpNow.height)') >= 0 &&
     upd.indexOf('var topNow = Number(scroller.scrollTop) || 0;') >= 0 &&
-    upd.indexOf('var dprScale = (out.width && vp.outWidth) ? out.width / vp.outWidth') >= 0,
-    'R04-01 one frame reads consistent scrollTop, scroller rect, buffer/DPR and re-layouts');
+    upd.indexOf('var dprNow = window.devicePixelRatio || 1;') >= 0 &&
+    upd.indexOf('sameScrollFrame(existing, this)') >= 0 &&
+    upd.indexOf('layoutRevision: this.layoutRevision') >= 0,
+    'R05B one prepared geometry snapshot reads scrollTop/rect/DPR/layoutRevision per frame');
   assert.ok(SCENE.indexOf('new ResizeObserver(function ()') >= 0 &&
     SCENE.indexOf('visualViewport.addEventListener(\'resize\'') >= 0 &&
     SCENE.indexOf('window.addEventListener(\'orientationchange\'') >= 0 &&
@@ -213,7 +223,7 @@ function loadScene() {
     prov.indexOf("opacity', '0', 'important'") >= 0 &&
     prov.indexOf("display', 'none'") < 0 &&
     prov.indexOf('button, a[href]') >= 0 &&
-    prov.indexOf('node === cnode') >= 0,
+    prov.indexOf('stripShape(cnode, true)') >= 0,
     'B-1 content-only clone hides excluded/control descendants in place (layout preserved, no removal shift)');
   const snapBlock = VENDOR.slice(VENDOR.indexOf('function snapshot('),
     VENDOR.indexOf('function drawSnapshotTo('));
@@ -225,8 +235,9 @@ function loadScene() {
     SCENE.indexOf('function chooseScrollRaster') >= 0,
     'R05B final-target traversal owns labels/icons/lines separately while private holes remain native');
   assert.ok(CSS.indexOf('button:not([data-nc-scroll-mask])') < 0 &&
-    CSS.indexOf('html[data-neural-ui] [data-fx-part="ink"][data-nc-scroll-mask="1"]') >= 0,
-    'R05B old nested-button CSS restore removed with terminal-target masks');
+    CSS.indexOf('[data-nc-scroll-mask-text="1"]') >= 0 &&
+    CSS.indexOf('[data-nc-scroll-mask-fill="1"]') >= 0,
+    'R05B old nested-button CSS restore removed with split per-layer masks');
   assert.ok(SCENE.indexOf('_scrollBlockGeneration = function') >= 0 &&
     SCENE.indexOf('_bumpScrollBlockGeneration = function') >= 0 &&
     SCENE.indexOf('var blockGen = this._scrollBlockGeneration(el)') >= 0 &&
@@ -250,32 +261,41 @@ function loadScene() {
   s._fxRuns = new WeakMap();
   const elx = {};
   const snap = { width: 100, height: 60, __ncContentShape: 'snapshot',
-    __ncCssW: 100, __ncCssH: 60, __ncEpoch: 0, __ncGen: 0, __ncInk: true };
+    __ncCssW: 100, __ncCssH: 60, __ncEpoch: 0, __ncGen: 0, __ncInk: true,
+    __ncRole: 'text', __ncKey: 'fx:1:text' };
   const fast = { width: 100, height: 60, __ncContentShape: 'fast',
-    __ncCssW: 100, __ncCssH: 60, __ncEpoch: 0, __ncGen: 0, __ncInk: true };
-  assert.strictEqual(Scene.chooseScrollRaster(s, elx, { width: 100, height: 60 }, snap), snap,
+    __ncCssW: 100, __ncCssH: 60, __ncEpoch: 0, __ncGen: 0, __ncInk: true,
+    __ncRole: 'text', __ncKey: 'fx:1:text' };
+  const snapA = Object.assign({}, snap, { __ncEl: elx });
+  const fastA = Object.assign({}, fast, { __ncEl: elx });
+  assert.strictEqual(Scene.chooseScrollRaster(s, elx, { width: 100, height: 60 }, snapA, 'text'), snapA,
     'R05B valid exact snapshot accepted');
-  assert.strictEqual(Scene.chooseScrollRaster(s, elx, { width: 110, height: 60 }, snap), null,
+  assert.strictEqual(Scene.chooseScrollRaster(s, elx, { width: 110, height: 60 }, snapA, 'text'), null,
     'R05B resized element rejects stale raster');
-  const empty = Object.assign({}, snap, { __ncInk: false });
-  assert.strictEqual(Scene.chooseScrollRaster(s, elx, { width: 100, height: 60 }, empty), null,
+  const empty = Object.assign({}, snapA, { __ncInk: false });
+  assert.strictEqual(Scene.chooseScrollRaster(s, elx, { width: 100, height: 60 }, empty, 'text'), null,
     'R05B empty/incomplete raster rejected');
-  s._fxRuns.set(elx, fast);
-  const stale = Object.assign({}, snap, { __ncGen: 99 });
-  assert.strictEqual(Scene.chooseScrollRaster(s, elx, { width: 100, height: 60 }, stale), fast,
+  s._fxRuns.set(elx, { text: fastA });
+  const stale = Object.assign({}, snapA, { __ncGen: 99 });
+  assert.strictEqual(Scene.chooseScrollRaster(s, elx, { width: 100, height: 60 }, stale, 'text'), fastA,
     'R05B valid fast raster is fallback when exact generation is stale');
-  const attrs = new Map([['data-nc-scroll-mask', '1']]);
+  const attrs = new Map([['data-nc-scroll-mask', '1'], ['data-nc-scroll-mask-text', '1']]);
   const el = {
     getAttribute(k) { return attrs.has(k) ? attrs.get(k) : null; },
     setAttribute(k, v) { attrs.set(k, v); },
     removeAttribute(k) { attrs.delete(k); },
+    getBoundingClientRect() { return { left: 0, top: 0, width: 100, height: 60 }; },
   };
-  s._scrollCache = new Map([[el, snap]]);
+  s._fxKeys = new WeakMap();
+  const entry = s._fxKeyEntry(el, 'text');
+  Object.assign(snapA, { __ncEl: el, __ncKey: entry.key });
+  s._scrollCache = new Map([[entry.key, snapA]]);
   s._scrollCachePixels = 6000;
+  s._fxMaskLayers = new Map([[el, { text: '1' }]]);
   s._scrollMaskedEls = [el];
   s._invalidateScrollBlock(el);
-  assert.ok(!attrs.has('data-nc-scroll-mask') && !s._scrollCache.has(el) &&
-    s._scrollSourceDirty === true,
+  assert.ok(!attrs.has('data-nc-scroll-mask') && !attrs.has('data-nc-scroll-mask-text') &&
+    !s._scrollCache.has(entry.key) && s._scrollSourceDirty === true,
     'R04-01 affected-block invalidation removes snapshot and unmasks native DOM');
   // R05B two-zone edge geometry is active in both directions.
   s._scrollSettling = false;
@@ -308,8 +328,11 @@ function loadScene() {
   s.vendor.scrollEpoch = 0;
   s._scrollCache = new Map();
   s._scrollCachePixels = 0;
-  s._scrollSnapshotEls = new WeakSet();
-  s._scrollSnapshotFailed = new WeakSet();
+  s._scrollSnapshotEls = new Set();
+  s._scrollSnapshotFailed = new Set();
+  s._fxFailures = new Map();
+  s._fxKeys = new WeakMap();
+  s._fxMaskLayers = new Map();
   s._scrollBlockGen = new WeakMap();
   s._scrollCaptureSeq = 0;
   s._scrollCapturing = false;
@@ -319,7 +342,9 @@ function loadScene() {
   s._evictScrollCache = function () {};
   const card = { isConnected: true,
     getBoundingClientRect: function () { return { left: 0, top: 0, width: 100, height: 80 }; } };
-  s._scrollCandidateBlocksForPrewarm = function () { return [card]; };
+  const rec = { key: s._fxKeyEntry(card, 'text').key, el: card, role: 'text',
+    noHeavy: false, textParts: [], textAll: false };
+  s._scrollCandidateBlocksForPrewarm = function () { return [rec]; };
   s._prewarmScrollNext();
   assert.strictEqual(resolvers.length, 1, 'B-2 race: initial capture started');
   const gen0 = s._scrollBlockGeneration(card);
@@ -328,8 +353,8 @@ function loadScene() {
   resolvers[0]({ width: 100, height: 100, __ncContentShape: 'snapshot' });
   await new Promise(function (r) { setImmediate(r); });
   await new Promise(function (r) { setImmediate(r); });
-  assert.ok(!s._scrollCache.has(card), 'B-2 race: stale in-flight canvas not stored');
-  assert.ok(!s._scrollSnapshotEls.has(card), 'B-2 race: stale canvas not marked snapshotEls');
+  assert.ok(!s._scrollCache.has(rec.key), 'B-2 race: stale in-flight canvas not stored');
+  assert.ok(!s._scrollSnapshotEls.has(rec.key), 'B-2 race: stale canvas not marked snapshotEls');
   assert.strictEqual(s._scrollCapturing, false, 'B-2 race: capturing flag released after discard');
   s._prewarmScrollNext();
   assert.strictEqual(resolvers.length, 2, 'B-2 race: affected block re-captured');
@@ -337,8 +362,8 @@ function loadScene() {
   resolvers[1](fresh);
   await new Promise(function (r) { setImmediate(r); });
   await new Promise(function (r) { setImmediate(r); });
-  assert.strictEqual(s._scrollCache.get(card), fresh, 'B-2 race: fresh capture stored after invalidation');
-  assert.ok(s._scrollSnapshotEls.has(card), 'B-2 race: fresh capture marked snapshotEls');
+  assert.strictEqual(s._scrollCache.get(rec.key), fresh, 'B-2 race: fresh capture stored after invalidation');
+  assert.ok(s._scrollSnapshotEls.has(rec.key), 'B-2 race: fresh capture marked snapshotEls');
   console.log('ADMIN-UI-R2-CORRECTIVE-04-OK');
 })().catch(function (e) {
   console.error(e);

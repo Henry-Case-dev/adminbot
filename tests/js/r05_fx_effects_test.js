@@ -131,9 +131,10 @@ assert.ok(SCROLL_SRC.indexOf('uniform float uAlphaMask') >= 0 &&
   const { Scene } = loadScene();
   const s = new Scene({});
   s.vendor.scrollHost = {};
-  s._scrollSnapshotEls = new WeakSet();
-  s._scrollSnapshotFailed = new WeakSet();
-  s._fxFailures = new WeakMap();
+  s._scrollSnapshotEls = new Set();
+  s._scrollSnapshotFailed = new Set();
+  s._fxFailures = new Map();
+  s._fxKeys = new WeakMap();
   s._fxFrame = { scrollTop: 0, z: Scene.scrollZones(800) };
   s._fxScrollDir = 0;
   const mk = (name, top, bottom) => ({ isConnected: true, getBoundingClientRect: () => ({
@@ -144,12 +145,12 @@ assert.ok(SCROLL_SRC.indexOf('uniform float uAlphaMask') >= 0 &&
   const elBelowNear = mk('below-near', 900, 980);
   s.vendor.scrollHost.getBoundingClientRect = () => ({
     top: 0, bottom: 800, left: 0, right: 1000, width: 1000, height: 800 });
-  s._scrollBlocks = [
-    { el: elBelowFar, kind: 'ink' }, { el: elAboveNear, kind: 'ink' },
-    { el: elBand, kind: 'ink' }, { el: elBelowNear, kind: 'ink' }
-  ];
-  const order = s._scrollCandidateBlocksForPrewarm().map((e) =>
-    e.getBoundingClientRect().top);
+  s.vendor.scrollHost.clientHeight = 800;
+  const recOf = (el) => ({ el, key: s._fxKeyEntry(el, 'text').key, role: 'text',
+    noHeavy: false });
+  s._scrollBlocks = [recOf(elBelowFar), recOf(elAboveNear), recOf(elBand), recOf(elBelowNear)];
+  const order = s._scrollCandidateBlocksForPrewarm().map((r) =>
+    r.el.getBoundingClientRect().top);
   assert.strictEqual(order[0], 660, 'R05B block intersecting the lower edge zone is prepared first');
   assert.ok(order.indexOf(900) < order.indexOf(1300),
     'R05B next upcoming line below zone is prepared before distant blocks');

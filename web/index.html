@@ -13275,7 +13275,7 @@
                     </tbody>
                   </table>
                   <div class="keys-chart mt-3" :style="{ height: keyHistoryChartHeight + 'px' }">
-                    <canvas ref="keyHistoryCanvas" height="80"></canvas>
+                    <canvas ref="keyHistoryCanvas" height="80" data-fx-safe-canvas data-fx-part="graphic"></canvas>
                   </div>
                   <div v-if="keyHistoryChartError" class="text-xs text-amber-300" role="status">{{ keyHistoryChartError }}</div>
                 </template>
@@ -22638,6 +22638,7 @@
                          `is-picked` / уровни не доезжали до DOM). -->
                     <button type="button" v-for="c in row.cells" :key="'hc' + c.d + ':' + c.h"
                             :class="[vizHeatClass(c), { 'is-picked': vizHeatIsPicked(c) }]"
+                            data-fx-part="fill"
                             :data-viz-cell="c.d + ':' + c.h"
                             :tabindex="c.has ? 0 : -1"
                             :aria-label="vizHeatTitle(c)"
@@ -22656,13 +22657,13 @@
                 <div class="viz-heat__legend text-xs text-gray-500 mt-2"
                      data-viz-heat-legend>
                   <span>меньше</span>
-                  <span class="viz-heat__legend-cell viz-heat__cell--l0" aria-hidden="true"></span>
-                  <span class="viz-heat__legend-cell viz-heat__cell--l1" aria-hidden="true"></span>
-                  <span class="viz-heat__legend-cell viz-heat__cell--l2" aria-hidden="true"></span>
-                  <span class="viz-heat__legend-cell viz-heat__cell--l3" aria-hidden="true"></span>
-                  <span class="viz-heat__legend-cell viz-heat__cell--l4" aria-hidden="true"></span>
+                  <span class="viz-heat__legend-cell viz-heat__cell--l0" aria-hidden="true" data-fx-part="fill"></span>
+                  <span class="viz-heat__legend-cell viz-heat__cell--l1" aria-hidden="true" data-fx-part="fill"></span>
+                  <span class="viz-heat__legend-cell viz-heat__cell--l2" aria-hidden="true" data-fx-part="fill"></span>
+                  <span class="viz-heat__legend-cell viz-heat__cell--l3" aria-hidden="true" data-fx-part="fill"></span>
+                  <span class="viz-heat__legend-cell viz-heat__cell--l4" aria-hidden="true" data-fx-part="fill"></span>
                   <span>больше</span>
-                  <span class="viz-heat__legend-dot" aria-hidden="true"></span>
+                  <span class="viz-heat__legend-dot" aria-hidden="true" data-fx-part="fill"></span>
                   <span>точка — были ошибки</span>
                 </div>
                 <div v-if="vizHeatSel" class="viz-heat__picked text-xs mt-2"

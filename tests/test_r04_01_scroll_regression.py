@@ -127,7 +127,8 @@ def test_masked_controls_visible_and_clone_alignment(fixture_page):
         secretAlpha: alphaIn(src, ir),
         afterAlpha: alphaIn(src, ar),
         btnMasked: btn.hasAttribute('data-nc-scroll-mask'),
-        btnPart: btn.getAttribute('data-fx-part'),
+        btnLayerAttrs: [...btn.attributes].filter(a => a.name.indexOf('mask') >= 0)
+          .map(a => a.name + '=' + a.value),
         btnClicks: window.__btnClicks || 0,
       };
     }""")
@@ -135,7 +136,7 @@ def test_masked_controls_visible_and_clone_alignment(fixture_page):
     # R05B: public action labels participate as terminal ink targets, while
     # the button stays a real interactive native element (click works once).
     assert st["btnText"] == "Нажать"
-    assert st["btnPart"] == "ink" and st["btnMasked"], st
+    assert st["btnMasked"] and any("data-nc-scroll-mask-" in a for a in st["btnLayerAttrs"]), st
     assert st["btnFill"].replace(" ", "") in ("rgba(0,0,0,0)", "transparent"), st
     assert st["btnAlpha"]["nonzero"] > 0, "action label participates in source raster"
     page.locator("[data-test-btn]").click()
@@ -150,8 +151,14 @@ def test_masked_controls_visible_and_clone_alignment(fixture_page):
     align = page.evaluate("""() => {
       const after = document.querySelector('[data-after]');
       const sc = window.__r04.scene;
-      const snap = (sc._scrollCache && sc._scrollCache.get(after)) ||
-        (sc._fxRuns && sc._fxRuns.get(after));
+      let snap = null;
+      if (sc._scrollCache) sc._scrollCache.forEach(function (c) {
+        if (c && c.__ncEl === after && (!snap || c.__ncContentShape === 'snapshot')) snap = c;
+      });
+      if (!snap && sc._fxRuns) {
+        const map = sc._fxRuns.get(after);
+        snap = map && (map.text || Object.values(map)[0]);
+      }
       if (!snap) return null;
       const ar = after.getBoundingClientRect();
       const sx = snap.width / ar.width, sy = snap.height / ar.height;
@@ -210,10 +217,11 @@ def test_in_flight_stale_snapshot_discarded_and_recaptured(fixture_page):
     page.wait_for_timeout(200)
     mid = page.evaluate("""() => {
       const sc = window.__r04.scene, target = window.__race.target;
-      const cached = sc._scrollCache.get(target);
+      const key = sc._fxKeyEntry(target, 'text').key;
+      const cached = sc._scrollCache.get(key);
       return {liveText: target.textContent,
         cacheIsOldRef: cached === window.__race.oldRef,
-        inSnapshotEls: !!(sc._scrollSnapshotEls && sc._scrollSnapshotEls.has(target)),
+        inSnapshotEls: !!(sc._scrollSnapshotEls && sc._scrollSnapshotEls.has(key)),
         gen: sc._scrollBlockGeneration(target)};
     }""")
     assert mid["liveText"] == "CPU 99.9%"
@@ -223,19 +231,21 @@ def test_in_flight_stale_snapshot_discarded_and_recaptured(fixture_page):
     try:
         page.wait_for_function("""() => {
           const sc = window.__r04.scene, target = window.__race.target;
-          const cached = sc._scrollCache.get(target);
+          const key = sc._fxKeyEntry(target, 'text').key;
+      const cached = sc._scrollCache.get(key);
           return !!(cached && cached.__ncContentShape === 'snapshot' && cached === window.__race.newRef);
         }""", timeout=12000)
     except Exception:
         pass
     after = page.evaluate("""() => {
       const sc = window.__r04.scene, target = window.__race.target;
-      const cached = sc._scrollCache.get(target);
+      const key = sc._fxKeyEntry(target, 'text').key;
+      const cached = sc._scrollCache.get(key);
       return {liveText: target.textContent,
         cacheShape: cached && cached.__ncContentShape,
         cacheIsOldRef: cached === window.__race.oldRef,
         cacheIsNewRef: cached === window.__race.newRef,
-        inSnapshotEls: !!(sc._scrollSnapshotEls && sc._scrollSnapshotEls.has(target))};
+        inSnapshotEls: !!(sc._scrollSnapshotEls && sc._scrollSnapshotEls.has(key))};
     }""")
     assert after["liveText"] == "CPU 99.9%"
     assert after["cacheIsOldRef"] is False

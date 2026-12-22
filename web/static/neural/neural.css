@@ -3792,21 +3792,54 @@ html[data-neural-ui] .app-shell[data-reduced="1"] .nc-vhs-output { display: none
 html[data-neural-ui] .app-shell > .main-header { z-index: 45; }
 html[data-neural-ui] .app-shell > .nc-statusbar { z-index: 45; }
 html[data-neural-ui] .nc-scroll-overlay { z-index: 31 !important; }
-/* R05B Particle Scroll: mask only terminal ink targets (labels/icons/leaf
-   controls) and separate line-only target containers; superseded glyphs and
-   lines are hidden, while backgrounds, card glass, rounded corners, focus,
-   selection, hit areas, ARIA, private fields and interactive DOM stay native.
-   Inherited hiding on containers with child text is forbidden. */
-html[data-neural-ui] [data-fx-part="ink"][data-nc-scroll-mask="1"] {
+/* R05B Particle Scroll: split masks per reproduced layer. A node can own
+   text, contour, fill and graphic layers independently; only the layer whose
+   pixels were actually drawn after clipping/holes is hidden in DOM. Focus
+   outlines, selection, hit areas, ARIA, cursor, private fields and native
+   backgrounds without a reproduced layer stay intact. */
+html[data-neural-ui] body [data-nc-scroll-mask-text="1"][data-nc-scroll-mask][data-nc-scroll-mask-text="1"],
+html[data-neural-ui] body [data-nc-scroll-mask-text="all"][data-nc-scroll-mask][data-nc-scroll-mask-text="all"] {
   -webkit-text-fill-color: transparent !important;
   text-decoration-color: transparent !important;
   text-shadow: none !important;
-  border-color: transparent !important;
-  box-shadow: none !important;
+  transition: none !important;
 }
-html[data-neural-ui] [data-fx-part="line"][data-nc-scroll-mask="1"] {
+html[data-neural-ui] body [data-nc-scroll-mask-text="1"][data-nc-scroll-mask][data-nc-scroll-mask-text="1"] *:not([data-nc-scroll-mask-text]) {
+  -webkit-text-fill-color: currentColor !important;
+  text-decoration-color: currentColor !important;
+  text-shadow: initial !important;
+}
+html[data-neural-ui] body [data-nc-scroll-mask-line="1"][data-nc-scroll-mask][data-nc-scroll-mask-line="1"] {
   border-color: transparent !important;
+  transition: none !important;
+}
+html[data-neural-ui] body [data-nc-scroll-mask-fill="1"][data-nc-scroll-mask][data-nc-scroll-mask-fill="1"] {
+  background: transparent !important;
+  background-color: transparent !important;
+  background-image: none !important;
   box-shadow: none !important;
+  transition: none !important;
+}
+html[data-neural-ui] body [data-nc-scroll-mask-fill="1"][data-nc-scroll-mask][data-nc-scroll-mask-fill="1"]::before,
+html[data-neural-ui] body [data-nc-scroll-mask-fill="1"][data-nc-scroll-mask][data-nc-scroll-mask-fill="1"]::after {
+  background: transparent !important;
+  background-color: transparent !important;
+  background-image: none !important;
+  box-shadow: none !important;
+  border-color: transparent !important;
+}
+html[data-neural-ui] body [data-nc-scroll-mask-graphic="1"][data-nc-scroll-mask][data-nc-scroll-mask-graphic="1"] {
+  opacity: 0 !important;
+  transition: none !important;
+}
+html[data-neural-ui] svg [data-nc-scroll-mask-fill="1"][data-nc-scroll-mask] {
+  fill: transparent !important;
+}
+html[data-neural-ui] svg [data-nc-scroll-mask-line="1"][data-nc-scroll-mask] {
+  stroke: transparent !important;
+}
+html[data-neural-ui] body [data-nc-scroll-mask-idle][data-nc-scroll-mask-idle] {
+  transition: none !important;
 }
 html[data-neural-ui] .nc-decrypt-overlay { z-index: 32 !important; }
 html[data-neural-ui] .nc-decrypt-overlay.nc-decrypt-overlay--top { z-index: 20000 !important; }

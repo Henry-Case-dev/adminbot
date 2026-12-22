@@ -74,16 +74,28 @@ Output: `web/static/neural/vendor/canvas-ui.js` (IIFE, global `CanvasUI`).
   (`mix(0.18, 1.0, smoothstep(0.86, 0.995, ...))`), and render invokes the
   optional `onFrameConfirmed(frameId, info)` adapter callback only after the
   frame layers were drawn (with explicit upload/context error reports).
+- SCROLL addendum §2.2: the adapter now carries one real
+  `ParticleScrollPreparedFrame` snapshot per animation frame from `beforeFrame`
+  through `render`, `rowTarget`, texture sampling, both WebGL passes and
+  `onFrameConfirmed` (`null`/`no-frame`/`prepare`/`upload`/`context` error
+  paths). The shader maps the anchored content surface via `surfaceDocTop` and
+  the readable pass has no `uLag` (only scattered particles drift);
+  `IntersectionObserver` observes the scroll host (`content`) instead of the
+  moving output canvas so a fast jump never pauses the engine before the next
+  prepared surface is installed.
 - `web/static/neural/neural-scene.js`: R05B adds two-zone edge geometry
   (`scrollZones/scrollStrength/touchesZone`), spatial final-target index
   (`indexTextParts`, 128px segments), separate `_fxRuns` fast transparent
   raster WeakMap + LRU, observed Range line rects in Canvas2D fast capture,
-  `scrollParts` content-only snapshots, confirmed masks with epoch/generation
-  checks, limited heavy-capture retry, and settle quiet/ease/hard deadlines
-  (130ms / 220ms / 500ms). No secrets or private text enter raster/diagnostics.
+  per-node/per-role targets (`fx:<id>:<role>`; text/line/fill/graphic/SVG
+  shapes/safe allowlisted canvases/ASCII), anchored absolute content surface,
+  `layoutRevision` and `sameScrollFrame`, confirmed split masks with
+  epoch/generation/frame checks, limited heavy-capture retry, and settle
+  quiet/ease/hard deadlines (130ms / 220ms / 500ms). No secrets or private
+  text enter raster/diagnostics.
 - Rebuilt from `src/index.ts` with the documented reproducible esbuild command.
 - Built `web/static/neural/vendor/canvas-ui.js` SHA-256:
-  `dfb69b3dddacdb11d62fad66247c799414326b58c1156321cdbd1627ac6029bc` (repeat from clean `src/`: byte-identical `dfb69b3dddacdb11d62fad66247c799414326b58c1156321cdbd1627ac6029bc`).
+  `486b79ba0b5f9bafbe3198c5d58a66313e671101da49ba5de43d43007c4c4d9c` (repeat from clean `src/`: byte-identical `486b79ba0b5f9bafbe3198c5d58a66313e671101da49ba5de43d43007c4c4d9c`).
 
 ## Data/geometry inputs at runtime
 
@@ -93,20 +105,21 @@ Output: `web/static/neural/vendor/canvas-ui.js` (IIFE, global `CanvasUI`).
   sensitive fields, logs, dialogs or full-page snapshot enters the shader.
 - **Particle Scroll (R05B):** real `main.scroll-area` scroller metrics with
   two edge zones (`scrollZones/scrollStrength/touchesZone`) driven by explicit
-  `rowTarget`; final targets (labels, icons, real lines/control outlines) are
-  indexed in 128px document segments (`indexTextParts`, `_fxIndex`). Each
-  target gets a synchronous lightweight transparent Canvas2D raster built from
-  measured `Range.getClientRects` lines and computed border/control geometry
-  (`_fxRuns` WeakMap + LRU) and a bounded heavy **html2canvas `scrollParts`
-  content-only snapshot** via `NeuralVendor.snapshot` (per-target, never a
-  full-page/root capture; sensitive inputs, secret/price fields, private
-  logs/prompts/errors, dialogs and live inner canvases are transparent/native
-  holes). Native DOM glyph/line masks are applied only after the engine's
-  `onFrameConfirmed` callback and checked against epoch/generation. Prewarm
-  heavy snapshots runs only while the scroller is settled; every cache insert
-  path enforces the shared 3,600,000 px cap (heavy <=14 blocks). Memory lists,
-  table/form rows/cells and graph cards participate; inner graph canvases stay
-  native.
+  `rowTarget`; final targets (labels, icons, real lines/control outlines,
+  fills, switches, heat cells/legend, SVG shapes, ASCII and allowlisted safe
+  chart/graph canvases) are indexed in 128px document segments
+  (`indexTextParts`, `_fxIndex`). Each node/role gets a synchronized
+  transparent Canvas2D raster built from measured `Range.getClientRects`
+  lines and computed fill/border/SVG/pseudo geometry (`_fxRuns` WeakMap + LRU)
+  and a bounded heavy **html2canvas `scrollParts` per-layer snapshot** via
+  `NeuralVendor.snapshot` (sensitive inputs, secret/price fields, private
+  logs/prompts/errors, dialogs and arbitrary canvases stay native/ignored).
+  The output canvas is an absolute content-coordinate surface anchored inside
+  `main.scroll-area` (no `scrollHeight` change); native layer masks are split
+  by role and applied only after `onFrameConfirmed`, checked against
+  epoch/generation/layout/frame geometry. Prewarm heavy snapshots runs only
+  while the scroller is settled; every cache insert path enforces the shared
+  3,600,000 px cap (heavy <=14 blocks).
 - **Decrypt Reveal:** local semantic card/section/panel/table/form/service
   blocks composed with one shared clock/duration; tall tables/forms are
   accepted as visible-portion targets (viewport-clipped, no whole-block skip);

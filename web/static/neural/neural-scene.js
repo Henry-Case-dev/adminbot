@@ -250,12 +250,17 @@
     this._fxRuns = typeof WeakMap === 'function' ? new WeakMap() : null;
     this._fxRunLru = new Map();
     this._fxRunPixels = 0;
-    this._fxFailures = typeof WeakMap === 'function' ? new WeakMap() : null;
+    this._fxFailures = new Map();
     this._fxFrame = null;
     this._fxZoneRects = null;
     this._fxPreparedFrame = null;
+    this._fxConfirmedFrame = null;
     this._fxFrameSeq = 0;
     this._fxScrollDir = 0;
+    this.layoutRevision = 0;
+    this._scrollLayoutSig = '';
+    this._fxKeys = typeof WeakMap === 'function' ? new WeakMap() : null;
+    this._fxMaskLayers = new Map();
     this._fxSettleStart = 0;
     this._fxSettleDur = 220;
     this._fxMetrics = { hits: 0, misses: 0, exact: 0, fast: 0 };
@@ -266,8 +271,8 @@
     this._fxBlurHandler = null;
     this._fxSelectionHandler = null;
     this._scrollBodyMo = null;
-    this._scrollSnapshotEls = typeof WeakSet === 'function' ? new WeakSet() : null;
-    this._scrollSnapshotFailed = typeof WeakSet === 'function' ? new WeakSet() : null;
+    this._scrollSnapshotEls = new Set();
+    this._scrollSnapshotFailed = new Set();
     this._scrollBlockGen = typeof WeakMap === 'function' ? new WeakMap() : null;
     this._scrollCaptureSeq = 0;
     this._scrollBlocks = [];
@@ -1443,7 +1448,11 @@
     if (reason === 'route' || reason === 'resize' || reason === 'hidden' ||
         reason === 'pagehide') {
       this._clearTransitions();
-      if (reason === 'route' || reason === 'resize') {
+      if (reason === 'resize') {
+        // _scrollResize/ResizeObserver already invalidates and rebuilds the
+        // scroll index for the new geometry; avoid a second empty-index gap.
+        if (!this._scrollResize) this._invalidateScrollCache();
+      } else if (reason === 'route') {
         this._invalidateScrollCache();
       }
       if (reason === 'hidden' || reason === 'pagehide') {
@@ -2314,7 +2323,7 @@
     '.cui-ps-canvas', '.nc-scope-select-effect', '#scope-panel', '.scope-panel',
     '.main-header', '.nc-statusbar', '.app-sidebar', '.app-drawer',
     '.speech-fullscreen', 'input', 'textarea', 'select',
-    '[contenteditable="true"]', 'canvas', '[role="dialog"]', '.modal-card',
+    '[contenteditable="true"]', '[role="dialog"]', '.modal-card',
     '.nc-scroll-overlay', '.nc-decrypt-overlay'
   ].join(',');
   var REVEAL_EXCLUDE = [
@@ -2337,9 +2346,8 @@
     '.cui-ps-popup', '.cui-ps-stage', '.cui-ps-canvas', '.cui-ps-host',
     '.nc-scope-select-effect', '#scope-panel', '.scope-panel',
     '.main-header', '.nc-statusbar', '.app-sidebar', '.palette-root',
-    '.modal-backdrop', '[role="dialog"]', 'canvas', '.app-drawer',
+    '.modal-backdrop', '[role="dialog"]', '.app-drawer',
     '.shop-modal', '.model-task-drawer', '.speech-fullscreen',
-    '.nc-scroll-overlay', '.nc-decrypt-overlay',
     '.prompt-body', '.prompt-editor', '.kv-editor', '.shop-checkout',
     '.payment', '.speech-editor', 'iframe', 'object', 'video'
   ].join(',');
@@ -2369,22 +2377,33 @@
   // indexing, fast raster and source punch-out. Synchronized with
   // neural-vendor.js SENSITIVE_SELECTOR.
   var FX_PRIVATE = [
-    SCROLL_EXCLUDE, SCROLL_HOLE_SELECTOR, '.nc-ascii', '.nc-ascii-recipe',
-    '.nc-ascii-spinner', 'neural-ascii', '.hb-tip', '[data-fx-private]',
+    SCROLL_EXCLUDE, SCROLL_HOLE_SELECTOR, '.hb-tip', '[data-fx-private]',
     '[contenteditable]:not([contenteditable="false"])',
     '[hidden]', '[inert]', '.nc-scroll-overlay', '.nc-decrypt-overlay',
-    'script', 'style', 'template', 'svg', 'iframe', 'object', 'video'
+    'script', 'style', 'template', 'iframe', 'object', 'video'
   ].join(',');
   var FX_SPATIAL_STEP = 128;
-  var FX_LINE_TARGET_SELECTOR = [
-    '[data-fx-part="line"]', '.ctl-toggle__track', '.ctl-toggle__thumb'
+  var FX_SAFE_CANVAS_SELECTOR = [
+    'canvas[data-fx-safe-canvas]', '.keys-chart canvas',
+    '.cognition-graph canvas:not(.cog-fx)'
   ].join(',');
-  var FX_LINE_CONTAINER_SELECTOR = [
-    SCROLL_BLOCK_SELECTOR, '.module-card', '.nc-llm-row', '.model-role-card',
-    '.prov-block', '.prov-compact-row', '.model-effective-slots__row',
-    '.model-connection-row', '.model-task-row', '.model-task-group',
-    '.module-card-footer', '.nc-home-summary', '.nc-kpi', '.hub-card'
+  var FX_SURFACE_SELECTOR = [
+    '.card', '.card-solid', '[data-glass]', '.nc-frame', '.nc-home-summary',
+    '.w10-section', '.status-block', '.module-card', '.module-group',
+    '.hub-card', '.shop-card', '.shop-head', '.shop-balance', '.prov-block',
+    '.model-role-card', '.model-connection-row', '.model-task-row',
+    '.nc-llm-row', '.ribbon', '.sfeed-item', '.mem-list', 'section', 'article',
+    '.nc-home-hero .nc-frame', '.status-graph', '.cognition-graph'
   ].join(',');
+  var FX_FILL_SELECTOR = [
+    '[data-fx-part="fill"]', '[data-fx-fill]', 'button', '[role="button"]',
+    '.badge', '.nc-pip', '.nc-dot', '.viz-heat__cell', '.viz-heat__legend-cell',
+    '.viz-heat__legend-dot', '.viz-heat__picked', '.ctl-toggle__track',
+    '.ctl-toggle__thumb', '.ctl-progress__track', '.ctl-progress__fill',
+    '.progress', '.progress-bar', '.ctl-meter', '.nc-avail-dot'
+  ].join(',');
+  var FX_LINE_TARGET_SELECTOR = '[data-fx-part="line"]';
+  var FX_LINE_CONTAINER_SELECTOR = SCROLL_BLOCK_SELECTOR;
   var FX_TARGET_ID_SEQ = 0;
 
   function scrollZones(height) {
@@ -2401,17 +2420,30 @@
     return b > -z.pad && a < z.h + z.pad &&
       (a < z.band + z.pad || b > z.h - z.band - z.pad);
   }
-  function chooseScrollRaster(scene, el, rect, exact) {
+  function sameScrollFrame(prepared, scene) {
+    var host = scene.vendor.scrollHost;
+    return Boolean(prepared && host && host.isConnected &&
+      prepared.host === host &&
+      prepared.epoch === scene.vendor.scrollEpoch &&
+      prepared.layoutRevision === scene.layoutRevision &&
+      prepared.top === host.scrollTop && prepared.left === host.scrollLeft &&
+      prepared.width === host.clientWidth &&
+      prepared.height === host.clientHeight &&
+      prepared.dpr === window.devicePixelRatio);
+  }
+  function chooseScrollRaster(scene, el, rect, exact, role) {
     var usable = function (s) {
       return s && s.width > 0 && s.height > 0 &&
         s.__ncEpoch === scene.vendor.scrollEpoch &&
         s.__ncGen === scene._scrollBlockGeneration(el) &&
         s.__ncInk === true &&
+        (!role || !s.__ncRole || s.__ncRole === role) &&
         Math.abs(s.__ncCssW - rect.width) <= 1 &&
         Math.abs(s.__ncCssH - rect.height) <= 1;
     };
     if (usable(exact)) return exact;
-    var fast = scene._fxRuns && scene._fxRuns.get(el);
+    var fastMap = scene._fxRuns && scene._fxRuns.get(el);
+    var fast = fastMap && role ? fastMap[role] : fastMap;
     return usable(fast) ? fast : null;
   }
   function fxZoneRectsFor(sr, z) {
@@ -2454,7 +2486,8 @@
         if (cur.hidden || cur.inert) return true;
         var cs = window.getComputedStyle(cur);
         if (!cs || cs.display === 'none' || cs.visibility === 'hidden' ||
-            cs.visibility === 'collapse' || Number(cs.opacity) === 0) return true;
+            cs.visibility === 'collapse' || cs.position === 'fixed' ||
+            Number(cs.opacity) === 0) return true;
       } catch (e) {}
       if (cur === scroller) break;
       cur = cur.parentElement;
@@ -2531,6 +2564,7 @@
       acceptNode: function (n) {
         var el = n.parentElement;
         if (!el || (el.closest && el.closest(FX_PRIVATE))) return NF.FILTER_REJECT;
+        if (el.closest && el.closest('svg')) return NF.FILTER_REJECT;
         return /\S/.test(n.data || '') ? NF.FILTER_ACCEPT : NF.FILTER_REJECT;
       }
     });
@@ -2583,33 +2617,42 @@
   Scene.scrollStrength = scrollStrength;
   Scene.touchesZone = touchesZone;
   Scene.chooseScrollRaster = chooseScrollRaster;
+  Scene.sameScrollFrame = sameScrollFrame;
+
+  Scene.prototype._bumpLayoutRevision = function () {
+    this.layoutRevision = (this.layoutRevision || 0) + 1;
+    this._scrollSourceDirty = true;
+  };
 
   Scene.prototype._layoutScrollViewport = function () {
     var scroller = this.vendor.scrollHost;
     var out = this.vendor.scrollOutput;
     if (!scroller || !out) return;
     var r = scroller.getBoundingClientRect();
-    var margin = this._scrollSpreadMargin();
-    var left = Math.max(0, Math.round(r.left));
-    var top = Math.max(0, Math.round(r.top));
-    var width = Math.max(2, Math.round(Math.min(window.innerWidth - left, r.width)));
-    var height = Math.max(2, Math.round(Math.min(window.innerHeight - top, r.height)));
-    var outLeft = Math.max(0, left - margin);
-    var outRight = Math.min(window.innerWidth || (left + width), left + width + margin);
-    var outWidth = Math.max(2, outRight - outLeft);
-    out.style.left = outLeft + 'px';
-    out.style.top = top + 'px';
-    out.style.width = outWidth + 'px';
-    out.style.height = height + 'px';
-    out.style.clipPath = 'none';
+    var clientLeft = Number(scroller.clientLeft) || 0;
+    var clientTop = Number(scroller.clientTop) || 0;
+    var width = Math.max(2, Number(scroller.clientWidth) || Math.round(r.width));
+    var height = Math.max(2, Number(scroller.clientHeight) || Math.round(r.height));
+    var left = Number(r.left) + clientLeft;
+    var top = Number(r.top) + clientTop;
+    var dpr = window.devicePixelRatio || 1;
+    var sig = [r.left, r.top, r.width, r.height, width, height, dpr,
+      window.innerWidth || 0, window.innerHeight || 0, scroller.scrollWidth || 0].join('|');
+    if (sig !== this._scrollLayoutSig) {
+      this._scrollLayoutSig = sig;
+      this._bumpLayoutRevision();
+    }
+    var z = scrollZones(height);
+    var scrollTop = Number(scroller.scrollTop) || 0;
+    var scrollLeft = Number(scroller.scrollLeft) || 0;
+    this._scrollClipTop = 0;
     this._scrollViewport = {
       left: left, top: top, width: width, height: height,
-      outLeft: outLeft, outWidth: outWidth, margin: margin,
-      rawLeft: r.left, rawTop: r.top, rawWidth: r.width, rawHeight: r.height
+      rawLeft: r.left, rawTop: r.top, rawWidth: r.width, rawHeight: r.height,
+      clientLeft: clientLeft, clientTop: clientTop, dpr: dpr,
+      scrollTop: scrollTop, scrollLeft: scrollLeft
     };
-    var z = scrollZones(height);
-    this._scrollClipTop = 0;
-    this._fxFrame = { scrollTop: Number(scroller.scrollTop) || 0, z: z };
+    this._fxFrame = { scrollTop: scrollTop, z: z };
     var zr = fxZoneRectsFor({ left: left, top: top, width: width }, z);
     this._fxZoneRects = {
       top: zr.top, bottom: zr.bottom,
@@ -2646,42 +2689,69 @@
     return id;
   };
 
+  Scene.prototype._fxKeyEntry = function (el, role) {
+    if (!this._fxKeys) this._fxKeys = new WeakMap();
+    var map = this._fxKeys.get(el);
+    if (!map) { map = {}; this._fxKeys.set(el, map); }
+    var entry = map[role];
+    if (!entry) {
+      var nid = this._fxStableId(el);
+      entry = { el: el, role: role, nodeId: nid,
+        key: 'fx:' + nid + ':' + role };
+      map[role] = entry;
+    }
+    return entry;
+  };
+
   Scene.prototype._fxHasLineGeometry = function (el, cs) {
     if (!cs) return false;
     try {
-      if (el && el.matches && el.matches('.ctl-toggle__track, .ctl-toggle__thumb')) return true;
       var sides = ['Top', 'Right', 'Bottom', 'Left'];
       for (var i = 0; i < sides.length; i++) {
         var w = parseFloat(cs['border' + sides[i] + 'Width'] || '0') || 0;
         var st = cs['border' + sides[i] + 'Style'] || '';
         var col = cs['border' + sides[i] + 'Color'] || '';
         if (w > 0 && st !== 'none' && st !== 'hidden' &&
-            col && col !== 'transparent' && !/rgba\([^)]*,\s*0\)/.test(col)) return true;
+            fxVisibleColor(col)) return true;
       }
-      var ow = parseFloat(cs.outlineWidth || '0') || 0;
-      var ost = cs.outlineStyle || '';
-      if (ow > 0 && ost !== 'none' && ost !== 'hidden') return true;
     } catch (e) {}
     return false;
   };
 
-  Scene.prototype._fxSetTargetAttr = function (el, kind) {
-    if (!el || !el.getAttribute || !el.setAttribute) return;
+  Scene.prototype._fxHasPseudoShape = function (el) {
+    var pseudos = ['::before', '::after'];
+    for (var i = 0; i < pseudos.length; i++) {
+      try {
+        var ps = window.getComputedStyle(el, pseudos[i]);
+        if (!ps) continue;
+        var content = ps.content;
+        if (!content || content === 'none' || content === 'normal') continue;
+        if (ps.display === 'none' || ps.visibility === 'hidden') continue;
+        var hasBg = fxVisibleColor(ps.backgroundColor) ||
+          (ps.backgroundImage && ps.backgroundImage !== 'none');
+        var hasBorder = (parseFloat(ps.borderTopWidth || '0') || 0) > 0 ||
+          (parseFloat(ps.borderLeftWidth || '0') || 0) > 0;
+        if (hasBg || hasBorder) return true;
+      } catch (e) {}
+    }
+    return false;
+  };
+
+  Scene.prototype._fxShouldFill = function (el, cs) {
+    if (!el || !cs) return false;
     try {
-      var existing = el.getAttribute('data-fx-part');
-      if (kind === 'line') {
-        if (existing === 'line' || existing === 'ink') return;
-        if (fxElementHasChildText(el)) el.setAttribute('data-fx-part', 'line');
-        else el.setAttribute('data-fx-part', 'ink');
-        return;
-      }
-      if (existing === 'line' || existing === 'ink') return;
-      if (existing && existing !== 'icon' && existing !== 'text') return;
-      // Terminal ink targets never wrap descendant text: inherited hiding is
-      // forbidden on containers with child text.
-      if (fxElementHasChildText(el)) return;
-      el.setAttribute('data-fx-part', 'ink');
-    } catch (e) {}
+      if (el.matches && el.matches(FX_SURFACE_SELECTOR)) return false;
+      var hasBg = fxVisibleColor(cs.backgroundColor) ||
+        (cs.backgroundImage && cs.backgroundImage !== 'none');
+      var hasShadow = cs.boxShadow && cs.boxShadow !== 'none';
+      var hasPseudo = this._fxHasPseudoShape(el);
+      if (!hasBg && !hasShadow && !hasPseudo) return false;
+      var explicit = !!(el.matches &&
+        el.matches('[data-fx-part="fill"], [data-fx-fill]'));
+      var control = !!(el.matches && el.matches(FX_FILL_SELECTOR));
+      var noDescText = !fxElementHasChildText(el);
+      return !!(explicit || control || ((hasBg || hasShadow || hasPseudo) && noDescText));
+    } catch (e) { return false; }
   };
 
   Scene.prototype._fxQueryTargets = function (topDoc, bottomDoc) {
@@ -2697,8 +2767,8 @@
       if (!list) continue;
       for (var i = 0; i < list.length; i++) {
         var rec = list[i];
-        if (seen.has(rec.id)) continue;
-        seen.add(rec.id);
+        if (seen.has(rec.key)) continue;
+        seen.add(rec.key);
         out.push(rec);
       }
     }
@@ -2725,6 +2795,7 @@
   Scene.prototype._fxRemoveTargetsIn = function (root) {
     if (!root || !this._scrollBlocks) return;
     var keep = [];
+    var clearedEls = new Set();
     for (var i = 0; i < this._scrollBlocks.length; i++) {
       var rec = this._scrollBlocks[i];
       var el = rec.el;
@@ -2732,8 +2803,16 @@
         (root.contains && root.contains(el)) ||
         (el.contains && el.contains(root)));
       if (inside) {
-        if (el) this._scrollUnmaskEl(el);
-        this._fxSegmentIndex(rec, true);
+        if (el) {
+          this._fxSegmentIndex(rec, true);
+          this._scrollUnmaskEl(el);
+          if (!clearedEls.has(el)) {
+            clearedEls.add(el);
+            this._scrollCacheRemove(el);
+            this._fxRunDelete(el);
+            this._fxClearFailureByEl(el);
+          }
+        }
       } else {
         keep.push(rec);
       }
@@ -2744,11 +2823,60 @@
 
   Scene.prototype._fxCollectTargets = function (root, scroller, sr, dy, out) {
     if (!root || !root.querySelectorAll) return;
+    var sceneSelf = this;
     var topOffset = sr.top + (scroller.clientTop || 0);
+    var allEls = [];
+    if (root.nodeType === 1 && root !== scroller) allEls.push(root);
+    try {
+      var descendants = root.querySelectorAll('*');
+      for (var di = 0; di < descendants.length; di++) allEls.push(descendants[di]);
+    } catch (eAll) {}
+    var elementOrder = new Map();
+    for (var eo = 0; eo < allEls.length; eo++) {
+      if (!elementOrder.has(allEls[eo])) elementOrder.set(allEls[eo], eo);
+    }
+    var orderSeq = allEls.length + 1;
+    var recordsByKey = new Map();
+    function ensureRecord(el, role, extra) {
+      if (!el || !el.isConnected) return null;
+      var entry = sceneSelf._fxKeyEntry(el, role);
+      if (recordsByKey.has(entry.key)) return recordsByKey.get(entry.key);
+      var er = null;
+      try { er = el.getBoundingClientRect(); } catch (eR) { er = null; }
+      if (!er || er.width < 0.5 || er.height < 0.5) return null;
+      var extraObj = extra || {};
+      var rec = {
+        id: entry.key,
+        key: entry.key,
+        nodeId: entry.nodeId,
+        el: el,
+        role: role,
+        kind: role,
+        textParts: extraObj.textParts || [],
+        textAll: !!extraObj.textAll,
+        ascii: !!extraObj.ascii,
+        noHeavy: !!extraObj.noHeavy,
+        svgShape: !!extraObj.svgShape,
+        pad: Number(extraObj.pad) || 0,
+        y0: extraObj.y0 != null ? extraObj.y0 : er.top - topOffset + dy,
+        y1: extraObj.y1 != null ? extraObj.y1 : er.bottom - topOffset + dy,
+        domOrder: elementOrder.has(el) ? elementOrder.get(el) : orderSeq++,
+        layerOrder: role === 'fill' ? 0 : role === 'line' ? 1 : role === 'graphic' ? 2 : 3,
+        headings: []
+      };
+      recordsByKey.set(entry.key, rec);
+      out.push(rec);
+      return rec;
+    }
+    // 1) Text layers: direct text + merged inline phrasing children; mixed
+    // block labels keep own text target (CSS restores unmasked descendants).
     var partsByOwner = new Map();
     indexTextParts(root, scroller, function (part) {
       var owner = part.owner;
+      if (!owner) return;
       try {
+        if (owner.closest && owner.closest('svg')) return;
+        if (owner.closest && owner.closest(FX_PRIVATE)) return;
         var inkAnc = owner.closest && owner.closest('[data-fx-part="ink"]');
         if (inkAnc && scroller.contains(inkAnc) &&
             !(inkAnc.closest && inkAnc.closest(FX_PRIVATE))) owner = inkAnc;
@@ -2757,90 +2885,160 @@
       if (!arr) { arr = []; partsByOwner.set(owner, arr); }
       arr.push(part);
     });
-    // Containers with descendant text never receive inherited hiding; each
-    // textual leaf/part keeps its own independent target instead.
-    var sceneSelf = this;
-    var inkTargets = new Set();
+    var owners = Array.from(partsByOwner.keys());
+    var mergedOwners = new Set();
+    for (var oi = 0; oi < owners.length; oi++) {
+      var owner0 = owners[oi];
+      if (!partsByOwner.has(owner0)) continue;
+      var childOwners = [];
+      for (var oj = 0; oj < owners.length; oj++) {
+        var other = owners[oj];
+        if (other === owner0 || !partsByOwner.has(other)) continue;
+        if (owner0.contains && owner0.contains(other)) childOwners.push(other);
+      }
+      if (!childOwners.length) continue;
+      var allInline = true;
+      for (var ci = 0; ci < childOwners.length; ci++) {
+        var ch = childOwners[ci];
+        try {
+          var chPart = ch.getAttribute && ch.getAttribute('data-fx-part');
+          if (chPart && chPart !== 'group') { allInline = false; break; }
+          var csCh = window.getComputedStyle(ch);
+          var disp = csCh ? (csCh.display || '') : '';
+          var tag = String(ch.tagName || '').toUpperCase();
+          if (!/^inline/.test(disp) &&
+              !/^(SPAN|SMALL|B|STRONG|EM|I|SUP|SUB|TIME|CODE|MARK|ABBR|BDO)$/.test(tag)) {
+            allInline = false; break;
+          }
+        } catch (eCh) { allInline = false; break; }
+      }
+      if (!allInline) continue;
+      var targetParts = partsByOwner.get(owner0);
+      for (var cj = 0; cj < childOwners.length; cj++) {
+        var cp = partsByOwner.get(childOwners[cj]);
+        if (cp) {
+          for (var ck = 0; ck < cp.length; ck++) targetParts.push(cp[ck]);
+        }
+        partsByOwner.delete(childOwners[cj]);
+      }
+      mergedOwners.add(owner0);
+    }
     partsByOwner.forEach(function (parts, owner) {
       if (!owner || !owner.isConnected) return;
       try { if (owner.closest && owner.closest(FX_PRIVATE)) return; } catch (ePr) {}
+      if (owner.closest && owner.closest('svg')) return;
       if (fxHiddenByAncestor(owner, scroller)) return;
       if (!parts || !parts.length) return;
-      if (fxElementHasChildText(owner)) return;
       var er = null;
       try { er = owner.getBoundingClientRect(); } catch (eR0) { er = null; }
-      if (!er || er.width < 1 || er.height < 1) return;
-      try {
-        var cs = window.getComputedStyle(owner);
-        if (cs && (cs.visibility !== 'visible' || Number(cs.opacity) === 0 ||
-            cs.display === 'none')) return;
-      } catch (eCs) {}
+      if (!er || er.width < 0.5 || er.height < 0.5) return;
+      var cs = null;
+      try { cs = window.getComputedStyle(owner); } catch (eCs) { cs = null; }
+      if (cs && (cs.visibility !== 'visible' || Number(cs.opacity) === 0 ||
+          cs.display === 'none')) return;
       var y0 = er.top - topOffset + dy, y1 = er.bottom - topOffset + dy;
       for (var pi = 0; pi < parts.length; pi++) {
         if (parts[pi].y0 < y0) y0 = parts[pi].y0;
         if (parts[pi].y1 > y1) y1 = parts[pi].y1;
       }
-      sceneSelf._fxSetTargetAttr(owner, 'ink');
-      inkTargets.add(owner);
-      out.push({
-        id: sceneSelf._fxStableId(owner), el: owner, kind: 'ink',
-        textParts: parts, y0: y0, y1: y1, headings: []
+      var isExplicit = false;
+      try { isExplicit = !!(owner.getAttribute && owner.getAttribute('data-fx-part') === 'ink'); } catch (eExp) {}
+      var textAll = mergedOwners.has(owner) || (isExplicit && fxElementHasChildText(owner));
+      var ascii = false;
+      try {
+        ascii = !!(owner.closest && owner.closest(
+          '.nc-ascii, .nc-ascii-recipe, .nc-ascii-spinner, .nc-ascii-block, neural-ascii'));
+      } catch (eAsc) {}
+      ensureRecord(owner, 'text', {
+        textParts: parts, textAll: textAll, ascii: ascii, noHeavy: ascii,
+        y0: y0, y1: y1
       });
     });
-    // Line/contour targets: container boundaries stay separate from child
-    // text (container gets data-fx-part="line"); leaf controls/icons get ink.
-    var lineEls = [];
-    try {
-      lineEls = Array.from(root.querySelectorAll(
-        FX_LINE_TARGET_SELECTOR + ',' + FX_LINE_CONTAINER_SELECTOR));
-    } catch (eLine) { lineEls = []; }
-    var seenLine = new Set();
-    for (var li = 0; li < lineEls.length; li++) {
-      var lel = lineEls[li];
-      if (!lel || seenLine.has(lel)) continue;
-      seenLine.add(lel);
-      if (inkTargets.has(lel)) continue;
-      try { if (lel.closest && lel.closest(FX_PRIVATE)) continue; } catch (eLp) {}
-      if (fxHiddenByAncestor(lel, scroller)) continue;
-      var lr = null;
-      try { lr = lel.getBoundingClientRect(); } catch (eLr) { lr = null; }
-      if (!lr || lr.width < 4 || lr.height < 4) continue;
-      var lcs = null;
-      try { lcs = window.getComputedStyle(lel); } catch (eLcs) { lcs = null; }
-      if (!lcs || lcs.visibility !== 'visible' || Number(lcs.opacity) === 0 ||
-          lcs.display === 'none') continue;
-      if (!this._fxHasLineGeometry(lel, lcs)) continue;
-      var lineKind = fxElementHasChildText(lel) ? 'line' : 'ink';
-      this._fxSetTargetAttr(lel, lineKind);
-      out.push({
-        id: this._fxStableId(lel), el: lel, kind: 'line', textParts: [],
-        y0: lr.top - topOffset + dy, y1: lr.bottom - topOffset + dy, headings: []
-      });
+    // 2) Visual layers in DOM order: fill -> line -> graphic; one node may own
+    // any combination of text/line/fill/graphic without skipping lines.
+    for (var ai = 0; ai < allEls.length; ai++) {
+      var el = allEls[ai];
+      if (!el || el.nodeType !== 1) continue;
+      if (el === scroller) continue;
+      try { if (el.closest && el.closest(FX_PRIVATE)) continue; } catch (ePr2) {}
+      var tagName = String(el.tagName || '').toLowerCase();
+      if (tagName === 'svg') {
+        // SVG shapes are owned individually (fill/stroke layers); the svg
+        // element itself never becomes a filled rectangular plate target.
+        continue;
+      }
+      if (el.ownerSVGElement || (el.closest && el.closest('svg'))) {
+        if (!/^(path|rect|circle|ellipse|line|polyline|polygon)$/.test(tagName)) continue;
+        try {
+          if (el.closest && el.closest('defs,clipPath,mask,pattern,marker,filter,symbol')) continue;
+        } catch (eSvgDefs) {}
+        if (fxHiddenByAncestor(el, scroller)) continue;
+        var svgEl = el.ownerSVGElement || (el.closest && el.closest('svg'));
+        if (svgEl && svgEl.closest && svgEl.closest(FX_PRIVATE)) continue;
+        var scs = null;
+        try { scs = window.getComputedStyle(el); } catch (eSvgCs) { scs = null; }
+        if (!scs || scs.display === 'none' || scs.visibility === 'hidden' ||
+            Number(scs.opacity) === 0) continue;
+        var fillCol = fxSvgColor(scs.fill, scs);
+        var strokeCol = fxSvgColor(scs.stroke, scs);
+        var isPlate = !!(svgEl && svgEl.matches && svgEl.matches('.nc-geometry') &&
+          el.getAttribute && el.getAttribute('data-part') === 'inner');
+        var shapeRect = null;
+        try { shapeRect = el.getBoundingClientRect(); } catch (eSvgRect) { shapeRect = null; }
+        if (!shapeRect || shapeRect.width < 0.1 || shapeRect.height < 0.1) continue;
+        if (fillCol && !isPlate) {
+          ensureRecord(el, 'fill', { noHeavy: true, svgShape: true, pad: 0 });
+        }
+        if (strokeCol) {
+          var sw = parseFloat(scs.strokeWidth || '1') || 1;
+          ensureRecord(el, 'line', { noHeavy: true, svgShape: true,
+            pad: Math.max(1, sw * 0.5 + 1) });
+        }
+        continue;
+      }
+      if (tagName === 'canvas') {
+        var safeCanvas = false;
+        try { safeCanvas = !!(el.matches && el.matches(FX_SAFE_CANVAS_SELECTOR)); } catch (eCvSel) {}
+        if (!safeCanvas) continue;
+        if (fxHiddenByAncestor(el, scroller)) continue;
+        var cvr = null;
+        try { cvr = el.getBoundingClientRect(); } catch (eCvR) { cvr = null; }
+        if (!cvr || cvr.width < 0.5 || cvr.height < 0.5 || !el.width || !el.height) continue;
+        ensureRecord(el, 'graphic', { noHeavy: true });
+        continue;
+      }
+      if (el.closest && el.closest('svg')) continue;
+      if (fxHiddenByAncestor(el, scroller)) continue;
+      var rr = null;
+      try { rr = el.getBoundingClientRect(); } catch (eR1) { rr = null; }
+      if (!rr || rr.width < 0.5 || rr.height < 0.5) continue;
+      var cs = null;
+      try { cs = window.getComputedStyle(el); } catch (eCs1) { cs = null; }
+      if (!cs || cs.visibility !== 'visible' || Number(cs.opacity) === 0 ||
+          cs.display === 'none') continue;
+      if (this._fxHasLineGeometry(el, cs) ||
+          (el.matches && el.matches('[data-fx-part="line"]'))) {
+        ensureRecord(el, 'line');
+      }
+      if (this._fxShouldFill(el, cs)) {
+        ensureRecord(el, 'fill');
+      }
     }
-    // Icon glyphs are covered by text parts; CSS icon shapes without text
-    // (explicit data-fx-part="icon") get a leaf contour target when visible.
-    var iconEls = [];
-    try { iconEls = Array.from(root.querySelectorAll('[data-fx-part="icon"]')); }
-    catch (eIcon) { iconEls = []; }
-    for (var ii = 0; ii < iconEls.length; ii++) {
-      var iel = iconEls[ii];
-      if (!iel || inkTargets.has(iel) || seenLine.has(iel)) continue;
-      try { if (iel.closest && iel.closest(FX_PRIVATE)) continue; } catch (eIp) {}
-      var ir = null;
-      try { ir = iel.getBoundingClientRect(); } catch (eIr) { ir = null; }
-      if (!ir || ir.width < 4 || ir.height < 4) continue;
-      this._fxSetTargetAttr(iel, 'ink');
-      out.push({
-        id: this._fxStableId(iel), el: iel, kind: 'line', textParts: [],
-        y0: ir.top - topOffset + dy, y1: ir.bottom - topOffset + dy, headings: []
-      });
-    }
+    out.sort(function (a, b) {
+      return (a.domOrder - b.domOrder) ||
+        (a.layerOrder - b.layerOrder) ||
+        (a.nodeId - b.nodeId);
+    });
     return out;
   };
 
   Scene.prototype._buildScrollBlocks = function (partialRoot) {
     var scroller = this.vendor.scrollHost;
     if (!scroller || !scroller.querySelectorAll) return;
+    // Collection inspects computed fills/borders/text; our own layer masks hide
+    // those styles, so clear them before indexing (next confirmed frame masks
+    // the reproduced layers again).
+    this._clearScrollMasks();
     if (!this._fxIndex) this._fxIndex = new Map();
     if (!this._fxTargetIds) this._fxTargetIds = new WeakMap();
     if (!this._scrollBlocks) this._scrollBlocks = [];
@@ -2859,9 +3057,12 @@
       this._scrollBlocks.push(fresh[fi]);
       this._fxSegmentIndex(fresh[fi], false);
     }
+    this._scrollBlocks.sort(function (a, b) {
+      return (a.domOrder - b.domOrder) ||
+        (a.layerOrder - b.layerOrder) ||
+        (a.nodeId - b.nodeId);
+    });
     this._fxTargets = this._scrollBlocks;
-    // Cache sensitive/interactive nodes once per layout; per-frame updates
-    // only read their current rects (no selector scans in scroll frames).
     this._scrollSensitiveNodes = [];
     try {
       var snodes = scroller.querySelectorAll(SCROLL_HOLE_SELECTOR);
@@ -2869,7 +3070,6 @@
         this._scrollSensitiveNodes.push(snodes[si2]);
       }
     } catch (eSn) {}
-    // Headings are retained for diagnostics/layout only; not viewport-gated.
     var hs = [];
     try { hs = scroller.querySelectorAll(SCROLL_HEADING_SELECTOR); } catch (e1) { hs = []; }
     this._scrollHeadings = [];
@@ -2884,9 +3084,9 @@
     this._scrollBuiltAt = nowMs();
     this._scrollBlocksDirty = false;
     this._scrollSourceDirty = true;
+    this._bumpLayoutRevision();
   };
 
-  // Partial reindex for a changed subtree; layout/route use full build.
   Scene.prototype._fxReindexSubtree = function (root) {
     if (!root || !this.vendor.scrollHost) return;
     var scroller = this.vendor.scrollHost;
@@ -2895,8 +3095,6 @@
     this._buildScrollBlocks(targetRoot);
   };
 
-  // The block index covers the whole route content and is built once per
-  // layout/data/theme change; scrolling does not rebuild or re-query the tree.
   Scene.prototype._ensureScrollBlocksForViewport = function () {
     var scroller = this.vendor.scrollHost;
     if (!scroller) return false;
@@ -2913,8 +3111,8 @@
     var scroller = this.vendor.scrollHost;
     if (!scroller) return [];
     var sr = scroller.getBoundingClientRect();
-    var ch = Math.max(1, sr.height || scroller.clientHeight);
-    var z = (this._fxFrame && this._fxFrame.z) ? this._fxFrame.z : scrollZones(sr.height || ch);
+    var ch = Math.max(1, scroller.clientHeight || sr.height || 1);
+    var z = this._fxFrame && this._fxFrame.z ? this._fxFrame.z : scrollZones(ch);
     var zr = fxCoreZoneRects({ left: sr.left, top: sr.top, width: sr.width || ch }, z);
     var dir = this._fxScrollDir || 0;
     var out = [];
@@ -2922,10 +3120,10 @@
     for (var i = 0; i < list.length; i++) {
       var rec = list[i];
       var el = rec.el;
-      if (!el || !el.isConnected || rec.kind === 'line') continue;
-      if (this._scrollSnapshotEls && this._scrollSnapshotEls.has(el)) continue;
-      var r = null;
-      try { r = el.getBoundingClientRect(); } catch (eR) { r = null; }
+      if (!el || !el.isConnected || rec.noHeavy) continue;
+      if (this._scrollCache && this._scrollCache.has(rec.key)) continue;
+      if (this._scrollSnapshotEls && this._scrollSnapshotEls.has(rec.key)) continue;
+      var r = fxRecordRect(rec);
       if (!r) continue;
       if (r.bottom < sr.top - ch * 1.7 || r.top > sr.bottom + ch * 1.7) continue;
       var topZone = zr.top, bottomZone = zr.bottom;
@@ -2937,8 +3135,6 @@
       var dBottom = r.bottom <= bottomZone.top ? bottomZone.top - r.bottom
         : (r.top >= bottomZone.bottom ? r.top - bottomZone.bottom : 0);
       var dist = Math.min(dTop, dBottom);
-      // Directional preference: after current intersection, prepare rows in
-      // the movement direction first, keeping a margin on the other side.
       var directional = 0;
       if (!inZone) {
         var below = r.top >= bottomZone.bottom;
@@ -2946,16 +3142,16 @@
         else if (dir < 0 && !below) directional = 0;
         else directional = ch * 0.5;
       }
-      if (this._scrollSnapshotFailed && this._scrollSnapshotFailed.has(el) &&
-          !this._fxFailureReady(el)) directional += ch * 0.25;
-      out.push({ el: el, rec: rec, score: (inZone ? 0 : 1) * 1e9 +
+      if (this._scrollSnapshotFailed && this._scrollSnapshotFailed.has(rec.key) &&
+          !this._fxFailureReady(rec)) directional += ch * 0.25;
+      out.push({ rec: rec, score: (inZone ? 0 : 1) * 1e9 +
         directional * 4 + dist, dist: dist, inZone: inZone });
     }
     out.sort(function (a, b) {
       return (a.score - b.score) ||
-        ((a.rec && a.rec.id || 0) - (b.rec && b.rec.id || 0));
+        (String(a.rec.key) < String(b.rec.key) ? -1 : String(a.rec.key) > String(b.rec.key) ? 1 : 0);
     });
-    return out.map(function (x) { return x.el; });
+    return out.map(function (x) { return x.rec; });
   };
 
   Scene.prototype._cancelScrollPrewarm = function () {
@@ -2982,8 +3178,6 @@
     this._scrollCaptureTimer = setTimeout(function () {
       self._scrollCaptureTimer = 0;
       if (self._scrollSettling !== true) return;
-      // Defer the html2canvas capture to an idle window so it does not
-      // compete with active scrolling or urgent first-content work.
       if (typeof window !== 'undefined'
           && typeof window.requestIdleCallback === 'function') {
         self._scrollIdleHandle = window.requestIdleCallback(function () {
@@ -2997,30 +3191,12 @@
     }, delay == null ? 60 : delay);
   };
 
-  Scene.prototype._scrollCacheRemove = function (el) {
-    var removed = false;
-    if (this._scrollCache && this._scrollCache.has(el)) {
-      var snapInfo = this._scrollCache.get(el);
-      this._scrollCache.delete(el);
-      if (snapInfo && snapInfo.width && snapInfo.height) {
-        this._scrollCachePixels = Math.max(0, (this._scrollCachePixels || 0) -
-          snapInfo.width * snapInfo.height);
-      }
-      removed = true;
-      this._scrollSourceDirty = true;
-    }
-    // Evicted blocks must be eligible for immediate fallback and a later
-    // prewarm again once they return near the viewport.
-    if (this._scrollSnapshotEls && typeof this._scrollSnapshotEls.delete === 'function') {
-      this._scrollSnapshotEls.delete(el);
-    }
-    if (this._scrollSnapshotFailed && typeof this._scrollSnapshotFailed.delete === 'function') {
-      this._scrollSnapshotFailed.delete(el);
-    }
-    if (this._fxFailures && typeof this._fxFailures.delete === 'function') {
-      this._fxFailures.delete(el);
-    }
-    return removed;
+  Scene.prototype._fxRunGet = function (el, role) {
+    if (!this._fxRuns || !el) return null;
+    var map = this._fxRuns.get(el);
+    if (!map) return null;
+    if (role) return map[role] || null;
+    return map.__single || null;
   };
 
   Scene.prototype._fxReleaseCanvas = function (cv) {
@@ -3028,26 +3204,62 @@
     try { cv.width = 0; cv.height = 0; } catch (e) {}
   };
 
-  Scene.prototype._fxRunDelete = function (el) {
-    if (!this._fxRunLru || !this._fxRunLru.has(el)) return false;
-    var snap = this._fxRunLru.get(el);
-    this._fxRunLru.delete(el);
-    if (this._fxRuns && this._fxRuns.delete) {
-      try { this._fxRuns.delete(el); } catch (e) {}
+  Scene.prototype._fxRunDelete = function (el, role) {
+    if (!el) return false;
+    var lru = this._fxRunLru;
+    var keys = [];
+    var entry = this._fxKeys && this._fxKeys.get(el);
+    if (role) {
+      if (entry && entry[role]) keys.push(entry[role].key);
+      if (lru) lru.forEach(function (e, k) {
+        if (e && e.el === el && e.role === role && keys.indexOf(k) < 0) keys.push(k);
+      });
+    } else {
+      if (entry) {
+        for (var r in entry) {
+          if (Object.prototype.hasOwnProperty.call(entry, r) && entry[r] && entry[r].key) keys.push(entry[r].key);
+        }
+      }
+      if (lru) lru.forEach(function (e, k) {
+        if (e && e.el === el && keys.indexOf(k) < 0) keys.push(k);
+      });
     }
-    if (snap && snap.width && snap.height) {
-      this._fxRunPixels = Math.max(0, (this._fxRunPixels || 0) -
-        snap.width * snap.height);
+    var removed = false;
+    var map = this._fxRuns && this._fxRuns.get(el);
+    for (var i = 0; i < keys.length; i++) {
+      var key = keys[i];
+      var item = lru && lru.get(key);
+      if (item && item.snap) {
+        var snap = item.snap;
+        if (snap.width && snap.height) {
+          this._fxRunPixels = Math.max(0, (this._fxRunPixels || 0) - snap.width * snap.height);
+        }
+        this._fxReleaseCanvas(snap);
+        lru.delete(key);
+        removed = true;
+      }
+      if (map) {
+        if (role && map[role]) { delete map[role]; removed = true; }
+        else if (!role) {
+          for (var mr in map) { if (Object.prototype.hasOwnProperty.call(map, mr)) { delete map[mr]; removed = true; } }
+        }
+      }
     }
-    this._fxReleaseCanvas(snap);
-    return true;
+    if (removed && map) {
+      var left = 0;
+      for (var lr in map) if (Object.prototype.hasOwnProperty.call(map, lr)) left++;
+      if (!left && this._fxRuns && this._fxRuns.delete) {
+        try { this._fxRuns.delete(el); } catch (e) {}
+      }
+    }
+    return removed;
   };
 
   Scene.prototype._fxClearRuns = function () {
     if (this._fxRunLru) {
       var self = this;
-      this._fxRunLru.forEach(function (snap, el) {
-        self._fxReleaseCanvas(snap);
+      this._fxRunLru.forEach(function (item) {
+        self._fxReleaseCanvas(item && item.snap);
       });
       this._fxRunLru.clear();
     }
@@ -3055,38 +3267,40 @@
     this._fxRunPixels = 0;
   };
 
-  Scene.prototype._fxRunStore = function (el, snap) {
-    if (!el || !snap || !snap.width || !snap.height) return false;
+  Scene.prototype._fxRunStore = function (el, role, snap, key) {
+    if (!el || !role || !snap || !snap.width || !snap.height) return false;
     if (!this._fxRuns) this._fxRuns = new WeakMap();
     if (!this._fxRunLru) this._fxRunLru = new Map();
+    key = key || this._fxKeyEntry(el, role).key;
     var pix = snap.width * snap.height;
     if (!isFinite(pix) || pix <= 0 || pix > FX_CACHE_PIXELS) return false;
-    if (this._fxRunLru.has(el)) this._fxRunDelete(el);
+    if (this._fxRunLru.has(key)) this._fxRunDelete(el, role);
     var total = (this._scrollCachePixels || 0) + (this._fxRunPixels || 0);
     if (total + pix > FX_CACHE_PIXELS) {
-      // Evict out-of-zone heavy snapshots first; never sacrifice the active
-      // row's light raster to make room for a heavy capture.
       var info = this._scrollCacheLayout();
       var pool = [];
       for (var i = 0; i < info.entries.length; i++) {
         var e = info.entries[i];
-        if (!e.inBand && this._scrollCache.has(e.el)) pool.push(e);
+        if (!e.inBand && this._scrollCache.has(e.key)) pool.push(e);
       }
       pool.sort(function (a, b) { return (b.dist - a.dist) || (a.order - b.order); });
       for (var pi = 0; pi < pool.length && total + pix > FX_CACHE_PIXELS; pi++) {
-        var sp = this._scrollCache.get(pool[pi].el);
-        var ppix = (sp && sp.width && sp.height) ? sp.width * sp.height : 0;
-        this._scrollCacheRemove(pool[pi].el);
+        var pkey = pool[pi].key;
+        var sp = this._scrollCache.get(pkey);
+        this._scrollCacheRemove(pool[pi].el, pool[pi].role);
+        this._fxReleaseCanvas(sp);
         total = (this._scrollCachePixels || 0) + (this._fxRunPixels || 0);
       }
     }
     if (total + pix > FX_CACHE_PIXELS) {
       var keys = Array.from(this._fxRunLru.keys());
       for (var ki = 0; ki < keys.length && total + pix > FX_CACHE_PIXELS; ki++) {
-        var key = keys[ki];
-        if (key === el) continue;
+        var k0 = keys[ki];
+        if (k0 === key) continue;
+        var item0 = this._fxRunLru.get(k0);
+        if (!item0) continue;
         var r = null;
-        try { r = key && key.isConnected ? key.getBoundingClientRect() : null; } catch (eR) { r = null; }
+        try { r = item0.el && item0.el.isConnected ? item0.el.getBoundingClientRect() : null; } catch (eR) { r = null; }
         var scroller = this.vendor.scrollHost;
         var sr = scroller ? scroller.getBoundingClientRect() : null;
         var active = false;
@@ -3095,16 +3309,73 @@
           active = touchesZone(r, sr.top, z);
         }
         if (active) continue;
-        this._fxRunDelete(key);
+        this._fxRunDelete(item0.el, item0.role);
         total = (this._scrollCachePixels || 0) + (this._fxRunPixels || 0);
       }
     }
     total = (this._scrollCachePixels || 0) + (this._fxRunPixels || 0);
     if (total + pix > FX_CACHE_PIXELS) return false;
-    this._fxRuns.set(el, snap);
-    this._fxRunLru.set(el, snap);
+    var map = this._fxRuns.get(el);
+    if (!map) { map = {}; this._fxRuns.set(el, map); }
+    map[role] = snap;
+    this._fxRunLru.set(key, { el: el, role: role, snap: snap, key: key });
     this._fxRunPixels = (this._fxRunPixels || 0) + pix;
     return true;
+  };
+
+  Scene.prototype._scrollCacheRemove = function (el, role) {
+    if (!el || !this._scrollCache) return false;
+    var removed = false;
+    var keys = [];
+    var entry = this._fxKeys && this._fxKeys.get(el);
+    if (role) {
+      if (entry && entry[role]) keys.push(entry[role].key);
+    } else if (entry) {
+      for (var r in entry) {
+        if (Object.prototype.hasOwnProperty.call(entry, r) && entry[r] && entry[r].key) keys.push(entry[r].key);
+      }
+    }
+    if (!keys.length) {
+      this._scrollCache.forEach(function (snap, k) {
+        if (snap && snap.__ncEl === el) keys.push(k);
+      });
+    }
+    for (var i = 0; i < keys.length; i++) {
+      var key = keys[i];
+      if (this._scrollCache.has(key)) {
+        var snap = this._scrollCache.get(key);
+        this._scrollCache.delete(key);
+        if (snap && snap.width && snap.height) {
+          this._scrollCachePixels = Math.max(0, (this._scrollCachePixels || 0) -
+            snap.width * snap.height);
+        }
+        removed = true;
+        this._scrollSourceDirty = true;
+      }
+      if (this._scrollSnapshotEls && this._scrollSnapshotEls.delete) {
+        this._scrollSnapshotEls.delete(key);
+      }
+      if (this._scrollSnapshotFailed && this._scrollSnapshotFailed.delete) {
+        this._scrollSnapshotFailed.delete(key);
+      }
+      if (this._fxFailures && this._fxFailures.delete) this._fxFailures.delete(key);
+    }
+    return removed;
+  };
+
+  Scene.prototype._fxClearFailureByEl = function (el) {
+    if (!el) return;
+    var entry = this._fxKeys && this._fxKeys.get(el);
+    if (entry) {
+      for (var r in entry) {
+        if (!Object.prototype.hasOwnProperty.call(entry, r) || !entry[r]) continue;
+        var key = entry[r].key;
+        if (this._scrollSnapshotFailed && this._scrollSnapshotFailed.delete) {
+          this._scrollSnapshotFailed.delete(key);
+        }
+        if (this._fxFailures && this._fxFailures.delete) this._fxFailures.delete(key);
+      }
+    }
   };
 
   Scene.prototype._scrollCacheLayout = function () {
@@ -3123,13 +3394,15 @@
     var entries = [];
     var order = 0;
     if (this._scrollCache) {
-      this._scrollCache.forEach(function (snap, el) {
+      this._scrollCache.forEach(function (snap, key) {
+        var el = snap && snap.__ncEl;
+        var role = snap && snap.__ncRole;
         var r = null;
         try { r = el && el.isConnected ? el.getBoundingClientRect() : null; } catch (e) { r = null; }
         var far = !sr || !r || r.bottom < sr.top - margin || r.top > sr.bottom + margin;
         var dz = r ? fxDistanceToZones(r, zr) : { inZone: false, dist: 1e9 };
-        entries.push({ el: el, r: r, far: far, inBand: dz.inZone,
-          dist: dz.dist, order: order++ });
+        entries.push({ key: key, el: el, role: role, snap: snap, r: r, far: far,
+          inBand: dz.inZone, dist: dz.dist, order: order++ });
       });
     }
     return { entries: entries, sr: sr, band: zr, zones: z, margin: margin };
@@ -3142,10 +3415,9 @@
     var removed = 0;
     for (var i = 0; i < info.entries.length; i++) {
       var fe = info.entries[i];
-      if (fe.far && this._scrollCache.has(fe.el)) {
-        var fs0 = this._scrollCache.get(fe.el);
-        this._scrollCacheRemove(fe.el);
-        this._fxReleaseCanvas(fs0);
+      if (fe.far && this._scrollCache.has(fe.key)) {
+        this._scrollCacheRemove(fe.el, fe.role);
+        this._fxReleaseCanvas(fe.snap);
         fe.gone = true;
         removed++;
       }
@@ -3157,39 +3429,39 @@
       var pool = [];
       for (var j = 0; j < info.entries.length; j++) {
         var e = info.entries[j];
-        if (!e.gone && !e.inBand && this._scrollCache.has(e.el)) pool.push(e);
+        if (!e.gone && !e.inBand && this._scrollCache.has(e.key)) pool.push(e);
       }
       if (!pool.length) break;
       pool.sort(function (a, b) {
         return (b.dist - a.dist) || (a.order - b.order);
       });
       var victim = pool[0];
-      var vs0 = this._scrollCache.get(victim.el);
-      this._scrollCacheRemove(victim.el);
-      this._fxReleaseCanvas(vs0);
+      this._scrollCacheRemove(victim.el, victim.role);
+      this._fxReleaseCanvas(victim.snap);
       victim.gone = true;
       removed++;
     }
     return removed;
   };
 
-  // Single cache insertion path for heavy snapshots: enforces <=14 blocks
-  // and the shared pixel cap. Fast/light rasters live in _fxRuns and are
-  // never evicted merely because a heavy capture is requested.
-  Scene.prototype._scrollCacheStore = function (el, snap) {
-    if (!el || !snap || !snap.width || !snap.height) return false;
+  Scene.prototype._scrollCacheStore = function (rec, snap) {
+    if (!rec || !snap || !snap.width || !snap.height) return false;
+    var el = rec.el;
+    var role = rec.role;
+    var key = rec.key;
+    if (!el || !role || !key) return false;
     var pix = snap.width * snap.height;
     if (!isFinite(pix) || pix <= 0 || pix > FX_CACHE_PIXELS) return false;
-    var existing = this._scrollCache.get(el) || null;
-    var existingSnap = !!(existing && this._scrollSnapshotEls
-      && this._scrollSnapshotEls.has(el));
+    var existing = this._scrollCache.get(key) || null;
+    var existingSnap = !!(existing && this._scrollSnapshotEls && this._scrollSnapshotEls.has(key));
+    var existingFailed = !!(existing && this._scrollSnapshotFailed && this._scrollSnapshotFailed.has(key));
     var existingPix = (existing && existing.width && existing.height)
       ? existing.width * existing.height : 0;
     var preInfo = this._scrollCacheLayout();
     var cdist = 1e9;
     if (preInfo.band) {
       try {
-        var cr = el.getBoundingClientRect();
+        var cr = fxRecordRect(rec);
         cdist = fxDistanceToZones(cr, preInfo.band).dist;
       } catch (eCdist) { cdist = 1e9; }
     }
@@ -3200,11 +3472,11 @@
       (this._fxRunPixels || 0)) - existingPix);
     for (var pi = 0; pi < preInfo.entries.length; pi++) {
       var pe = preInfo.entries[pi];
-      if (pe.el === el || !this._scrollCache.has(pe.el)) continue;
-      var psnap = this._scrollCache.get(pe.el);
+      if (pe.key === key || !this._scrollCache.has(pe.key)) continue;
+      var psnap = this._scrollCache.get(pe.key);
       var ppix = (psnap && psnap.width && psnap.height) ? psnap.width * psnap.height : 0;
       if (pe.far) { farCount++; farPix += ppix; }
-      else if (!pe.inBand) evictable.push({ el: pe.el, dist: pe.dist, order: pe.order });
+      else if (!pe.inBand) evictable.push({ key: pe.key, el: pe.el, role: pe.role, dist: pe.dist, order: pe.order });
     }
     var overAfterFar = (curSize - farCount + 1 > 14) ||
       (combinedPix - farPix + pix > FX_CACHE_PIXELS);
@@ -3216,20 +3488,24 @@
         return false;
       }
     }
-    if (existing) this._scrollCacheRemove(el);
+    if (existing) this._scrollCacheRemove(el, role);
     this._evictScrollCache(pix);
     var afterTotal = (this._scrollCachePixels || 0) + (this._fxRunPixels || 0);
     if (this._scrollCache.size >= 14 || afterTotal + pix > FX_CACHE_PIXELS) {
       if (existing) {
-        this._scrollCache.set(el, existing);
+        this._scrollCache.set(key, existing);
         this._scrollCachePixels = (this._scrollCachePixels || 0) + existingPix;
-        if (existingSnap && this._scrollSnapshotEls) this._scrollSnapshotEls.add(el);
+        if (existingSnap && this._scrollSnapshotEls) this._scrollSnapshotEls.add(key);
+        if (existingFailed && this._scrollSnapshotFailed) this._scrollSnapshotFailed.add(key);
         this._scrollSourceDirty = true;
       }
       return false;
     }
     if (existing) this._fxReleaseCanvas(existing);
-    this._scrollCache.set(el, snap);
+    snap.__ncEl = el;
+    snap.__ncRole = role;
+    snap.__ncKey = key;
+    this._scrollCache.set(key, snap);
     this._scrollCachePixels = (this._scrollCachePixels || 0) + pix;
     this._scrollSourceDirty = true;
     return true;
@@ -3254,11 +3530,468 @@
     ctx.arcTo(x, y, x + r, y, r);
     ctx.closePath();
   }
-  function fxVisibleColor(c) {
-    if (!c || c === 'transparent' || c === 'none') return false;
-    if (/rgba\([^)]*,\s*0(?:\.0+)?\)/.test(c)) return false;
-    if (/rgba\([^)]*,\s*0?\.0+\)/.test(c)) return false;
-    return true;
+  function fxColorAlpha(c) {
+    if (!c || c === 'transparent' || c === 'none') return 0;
+    var m = /^rgba?\(([^)]+)\)$/.exec(c);
+    if (m) {
+      var parts = m[1].split(/[\s,\/]+/).filter(Boolean);
+      if (parts.length >= 4) {
+        var a = parts[3];
+        if (a.slice(-1) === '%') return parseFloat(a) / 100;
+        return parseFloat(a);
+      }
+      return 1;
+    }
+    if (/^color\(/.test(c)) return 1;
+    return 1;
+  }
+  function fxVisibleColor(c) { return fxColorAlpha(c) > 0; }
+  function fxSplitTop(str, sep) {
+    var out = [], cur = '', depth = 0;
+    for (var i = 0; i < str.length; i++) {
+      var ch = str.charAt(i);
+      if (ch === '(') depth++;
+      else if (ch === ')') depth = Math.max(0, depth - 1);
+      if (ch === sep && depth === 0) { out.push(cur.trim()); cur = ''; }
+      else cur += ch;
+    }
+    if (cur.trim()) out.push(cur.trim());
+    return out;
+  }
+  function fxParseGradientLayer(css) {
+    var m = /^(repeating-)?linear-gradient\((.*)\)$/.exec(css.trim());
+    if (!m) return null;
+    var repeating = !!m[1];
+    var tokens = fxSplitTop(m[2], ',');
+    if (!tokens.length) return null;
+    var dir = { x: 0, y: 1 };
+    var startIdx = 0;
+    var first = tokens[0].toLowerCase();
+    if (/deg$/.test(first)) {
+      var deg = parseFloat(first) || 0;
+      var rad = deg * Math.PI / 180;
+      dir = { x: Math.sin(rad), y: -Math.cos(rad) };
+      startIdx = 1;
+    } else if (/^to\s+/.test(first)) {
+      var sides = first.replace(/^to\s+/, '').split(/\s+/);
+      var dx = 0, dy = 0;
+      if (sides.indexOf('right') >= 0) dx = 1;
+      if (sides.indexOf('left') >= 0) dx = -1;
+      if (sides.indexOf('bottom') >= 0) dy = 1;
+      if (sides.indexOf('top') >= 0) dy = -1;
+      var lenD = Math.sqrt(dx * dx + dy * dy) || 1;
+      dir = { x: dx / lenD, y: dy / lenD };
+      startIdx = 1;
+    }
+    var stops = [];
+    for (var i = startIdx; i < tokens.length; i++) {
+      var tok = tokens[i];
+      var cm = /^(rgba?\([^)]*\)|#[0-9a-fA-F]{3,8}|[a-zA-Z]+)/.exec(tok);
+      if (!cm) continue;
+      var color = cm[1];
+      var rest = tok.slice(cm[0].length).trim();
+      var pos = null;
+      var unit = null;
+      if (rest) {
+        var pm = /^([+-]?[\d.]+)(%|px)$/.exec(rest);
+        if (pm) {
+          pos = parseFloat(pm[1]);
+          unit = pm[2];
+        }
+      }
+      stops.push({ color: color, pos: pos, unit: unit });
+    }
+    if (!stops.length) return null;
+    return { repeating: repeating, dir: dir, stops: stops };
+  }
+  function fxParseRadialGradient(css) {
+    var m = /^(repeating-)?radial-gradient\((.*)\)$/.exec(css.trim());
+    if (!m) return null;
+    var tokens = fxSplitTop(m[2], ',');
+    if (!tokens.length) return null;
+    var prelude = null, startIdx = 0;
+    var first = tokens[0].trim();
+    if (!/^(rgba?\(|#|transparent\b|white\b|black\b)/i.test(first)) {
+      prelude = first;
+      startIdx = 1;
+    }
+    var cx = 0.5, cy = 0.5;
+    var rx = 0.5, ry = 0.5;
+    var hasShape = false, hasSize = false;
+    if (prelude) {
+      var atIdx = prelude.toLowerCase().indexOf(' at ');
+      var shapePart = prelude, posPart = '';
+      if (atIdx >= 0) {
+        shapePart = prelude.slice(0, atIdx).trim();
+        posPart = prelude.slice(atIdx + 4).trim();
+      }
+      if (posPart) {
+        var pp = posPart.split(/\s+/);
+        var parsePos = function (v, base) {
+          if (!v) return 0.5;
+          if (/%$/.test(v)) return (parseFloat(v) || 0) / 100;
+          if (/px$/.test(v)) return (parseFloat(v) || 0) / Math.max(1, base);
+          if (v === 'left' || v === 'top') return 0;
+          if (v === 'right' || v === 'bottom') return 1;
+          return (parseFloat(v) || 0) / Math.max(1, base);
+        };
+        cx = parsePos(pp[0], 1);
+        cy = parsePos(pp[1], 1);
+      }
+      var sp = shapePart.toLowerCase();
+      var sized = /(?:^|\s)([\d.]+)(%|px)(?:\s+([\d.]+)(%|px))?/.exec(sp);
+      if (sized) {
+        hasSize = true;
+        var parseRadius = function (num, unit) {
+          if (unit === 'px') return { px: parseFloat(num) || 0 };
+          return { pct: (parseFloat(num) || 0) / 100 };
+        };
+        var r1 = parseRadius(sized[1], sized[2]);
+        var r2 = sized[3] ? parseRadius(sized[3], sized[4]) : null;
+        if (sp.indexOf('circle') >= 0 && r1.pct != null) {
+          rx = r1.pct; ry = r1.pct;
+        } else {
+          rx = r1.pct != null ? r1.pct : null; ry = r2 && r2.pct != null ? r2.pct : rx;
+          if (r1.px != null) {
+            // Resolved against element size below via _px markers.
+            rx = null; ry = null;
+            var pxR = r1.px, pxR2 = r2 && r2.px != null ? r2.px : r1.px;
+            return { kind: 'radial', cx: cx, cy: cy,
+              pxX: pxR, pxY: pxR2, stops: parseRadialStops(tokens, startIdx) };
+          }
+        }
+      } else {
+        if (sp.indexOf('circle') >= 0) hasShape = true;
+        if (sp.indexOf('ellipse') >= 0) hasShape = true;
+        if (sp.indexOf('closest-side') >= 0) { rx = Math.min(cx, 1 - cx) || 0.5; ry = Math.min(cy, 1 - cy) || 0.5; }
+        else if (sp.indexOf('farthest-side') >= 0) { rx = Math.max(cx, 1 - cx) || 0.5; ry = Math.max(cy, 1 - cy) || 0.5; }
+      }
+    }
+    return { kind: 'radial', cx: cx, cy: cy,
+      rx: rx == null ? 0.5 : rx, ry: ry == null ? 0.5 : ry,
+      stops: parseRadialStops(tokens, startIdx) };
+  }
+  function parseRadialStops(tokens, startIdx) {
+    var stops = [];
+    for (var i = startIdx; i < tokens.length; i++) {
+      var tok = tokens[i].trim();
+      if (!tok) continue;
+      var cm = /^(rgba?\([^)]*\)|#[0-9a-fA-F]{3,8}|[a-zA-Z]+)/.exec(tok);
+      if (!cm) continue;
+      var color = cm[1];
+      var rest = tok.slice(cm[0].length).trim();
+      var pos = null, unit = null;
+      if (rest) {
+        var pm = /^([+-]?[\d.]+)(%|px)$/.exec(rest);
+        if (pm) { pos = parseFloat(pm[1]); unit = pm[2]; }
+      }
+      stops.push({ color: color, pos: pos, unit: unit });
+    }
+    if (!stops.length) return null;
+    return stops;
+  }
+  function fxDrawRadialGradient(ctx, er, layer) {
+    var stops = layer.stops;
+    if (!stops || !stops.length) return false;
+    var w = Math.max(1, er.width), h = Math.max(1, er.height);
+    var cx = layer.cx * w, cy = layer.cy * h;
+    var rx = layer.pxX != null ? layer.pxX : (layer.rx || 0.5) * w;
+    var ry = layer.pxY != null ? layer.pxY : (layer.ry || 0.5) * h;
+    if (!(rx > 0) || !(ry > 0)) { rx = w * 0.5; ry = h * 0.5; }
+    var unit = Math.max(1, Math.min(rx, ry));
+    var stopsNorm = stops.map(function (st) {
+      var p = st.pos;
+      if (p == null) p = 0;
+      else if (st.unit === '%') p = p / 100;
+      else if (st.unit === 'px') p = p / unit;
+      return { color: st.color, pos: Math.max(0, Math.min(1, p)) };
+    });
+    for (var i = 0; i < stopsNorm.length; i++) {
+      if (stopsNorm[i].pos == null) {
+        if (i === 0) stopsNorm[i].pos = 0;
+        else if (i === stopsNorm.length - 1) stopsNorm[i].pos = 1;
+      }
+    }
+    var last = 0;
+    for (var j = 0; j < stopsNorm.length; j++) {
+      if (stopsNorm[j].pos < last) stopsNorm[j].pos = last;
+      last = stopsNorm[j].pos;
+    }
+    try {
+      ctx.save();
+      ctx.translate(cx, cy);
+      ctx.scale(rx, ry);
+      var grad = ctx.createRadialGradient(0, 0, 0, 0, 0, 1);
+      for (var k = 0; k < stopsNorm.length; k++) {
+        try { grad.addColorStop(stopsNorm[k].pos, stopsNorm[k].color); } catch (eSt) {}
+      }
+      ctx.fillStyle = grad;
+      ctx.fillRect(-1, -1, 2, 2);
+      ctx.restore();
+      return true;
+    } catch (eRad) { try { ctx.restore(); } catch (eR2) {} return false; }
+  }
+  function fxDrawBackgroundImage(ctx, er, cs) {
+    var bi = cs && cs.backgroundImage;
+    if (!bi || bi === 'none' || bi === 'initial') return false;
+    var layers = fxSplitTop(bi, ',');
+    var drew = false;
+    for (var li = layers.length - 1; li >= 0; li--) {
+      var layer = fxParseGradientLayer(layers[li]);
+      if (!layer) {
+        var radial = fxParseRadialGradient(layers[li]);
+        if (radial && fxDrawRadialGradient(ctx, er, radial)) drew = true;
+        continue;
+      }
+      var w = er.width, h = er.height;
+      var dir = layer.dir;
+      var cx = w / 2, cy = h / 2;
+      var len = Math.abs(w * dir.x) + Math.abs(h * dir.y);
+      if (!(len > 0)) continue;
+      var p0x = cx - dir.x * len / 2, p0y = cy - dir.y * len / 2;
+      var p1x = cx + dir.x * len / 2, p1y = cy + dir.y * len / 2;
+      var grad = ctx.createLinearGradient(p0x, p0y, p1x, p1y);
+      var stops = layer.stops;
+      for (var si = 0; si < stops.length; si++) {
+        var st = stops[si];
+        if (st.pos != null) {
+          if (st.unit === 'px') st.pos = st.pos / len;
+          else if (st.unit === '%') st.pos = st.pos / 100;
+        }
+        if (st.pos == null) {
+          if (si === 0) st.pos = 0;
+          else if (si === stops.length - 1) st.pos = 1;
+        }
+      }
+      var last = 0;
+      for (var sj = 0; sj < stops.length; sj++) {
+        if (stops[sj].pos != null) {
+          if (stops[sj].pos < last) stops[sj].pos = last;
+          last = stops[sj].pos;
+        }
+      }
+      var unresolved = [];
+      for (var sk = 0; sk < stops.length; sk++) if (stops[sk].pos == null) unresolved.push(sk);
+      for (var ui = 0; ui < unresolved.length; ui++) {
+        var idx = unresolved[ui];
+        var prev = idx - 1; while (prev >= 0 && stops[prev].pos == null) prev--;
+        var next = idx + 1; while (next < stops.length && stops[next].pos == null) next++;
+        var a = prev >= 0 ? stops[prev].pos : 0;
+        var b = next < stops.length ? stops[next].pos : 1;
+        stops[idx].pos = a + (b - a) * ((idx - prev) / (next - prev));
+      }
+      if (layer.repeating && stops.length >= 2) {
+        var pFirst = stops[0].pos, pLast = stops[stops.length - 1].pos;
+        var period = pLast - pFirst;
+        if (period > 0.0001) {
+          for (var rep = -1; rep <= Math.ceil(1 / period) + 1; rep++) {
+            for (var rs = 0; rs < stops.length; rs++) {
+              var tpos = stops[rs].pos - period + rep * period;
+              if (tpos >= -0.001 && tpos <= 1.001) {
+                try { grad.addColorStop(Math.max(0, Math.min(1, tpos)), stops[rs].color); } catch (eGs) {}
+              }
+            }
+          }
+        } else {
+          for (var s2 = 0; s2 < stops.length; s2++) {
+            try { grad.addColorStop(stops[s2].pos, stops[s2].color); } catch (eGs2) {}
+          }
+        }
+      } else {
+        for (var s3 = 0; s3 < stops.length; s3++) {
+          try { grad.addColorStop(stops[s3].pos, stops[s3].color); } catch (eGs3) {}
+        }
+      }
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, w, h);
+      drew = true;
+    }
+    return drew;
+  }
+  function fxParseBoxShadows(cs) {
+    var bs = cs && cs.boxShadow;
+    if (!bs || bs === 'none') return [];
+    var parts = fxSplitTop(bs, ',');
+    var out = [];
+    for (var i = 0; i < parts.length; i++) {
+      var s = parts[i].trim();
+      var inset = /\binset\b/.test(s);
+      s = s.replace(/\binset\b/g, '').trim();
+      var color = 'rgb(0, 0, 0)';
+      var cm = /(rgba?\([^)]*\)|#[0-9a-fA-F]{3,8}|[a-zA-Z]+)/.exec(s);
+      if (cm) { color = cm[1]; s = s.replace(cm[0], ' ').trim(); }
+      var nums = s.split(/\s+/).map(function (x) { return parseFloat(x) || 0; });
+      if (nums.length < 2) continue;
+      out.push({ inset: inset, color: color, x: nums[0], y: nums[1],
+        blur: nums[2] || 0, spread: nums[3] || 0, w: nums[3] || 0, h: nums[3] || 0 });
+    }
+    return out;
+  }
+  function fxDrawInsetShadows(ctx, er, cs) {
+    var shadows = fxParseBoxShadows(cs);
+    if (!shadows.length) return false;
+    var drew = false;
+    var radius = parseFloat(cs.borderTopLeftRadius || '0') || 0;
+    for (var i = 0; i < shadows.length; i++) {
+      var sh = shadows[i];
+      if (!sh.inset || !fxVisibleColor(sh.color)) continue;
+      var spread = sh.spread;
+      if (spread > 0 && sh.blur <= 0.5) {
+        ctx.save();
+        ctx.strokeStyle = sh.color;
+        ctx.lineWidth = spread;
+        fxRoundRectPath(ctx, spread * 0.5, spread * 0.5,
+          Math.max(0, er.width - spread), Math.max(0, er.height - spread),
+          Math.max(0, radius - spread * 0.5));
+        ctx.stroke();
+        ctx.restore();
+        drew = true;
+      } else if (spread > 0) {
+        ctx.save();
+        ctx.globalAlpha *= 0.55;
+        ctx.strokeStyle = sh.color;
+        ctx.lineWidth = Math.max(1, spread);
+        fxRoundRectPath(ctx, spread * 0.5, spread * 0.5,
+          Math.max(0, er.width - spread), Math.max(0, er.height - spread),
+          Math.max(0, radius - spread * 0.5));
+        ctx.stroke();
+        ctx.restore();
+        drew = true;
+      }
+    }
+    return drew;
+  }
+  function fxCssRadiusPx(cs, er) {
+    var raw = String((cs && cs.borderTopLeftRadius) || '0').trim();
+    if (/%$/.test(raw)) {
+      return Math.min(er.width, er.height) * (parseFloat(raw) || 0) / 100;
+    }
+    var n = parseFloat(raw);
+    if (!isFinite(n) || n <= 0) return 0;
+    return Math.min(n, Math.min(er.width, er.height) * 0.5);
+  }
+  function fxCssLenPx(val, base) {
+    if (val == null || val === 'auto') return null;
+    var s = String(val).trim();
+    if (/%$/.test(s)) return (parseFloat(s) || 0) / 100 * base;
+    if (/px$/.test(s)) return parseFloat(s) || 0;
+    var n = parseFloat(s);
+    return isFinite(n) ? n : null;
+  }
+  function fxDrawPseudoShapes(ctx, el, er, cs) {
+    var drew = false;
+    var pseudos = ['::before', '::after'];
+    for (var pi = 0; pi < pseudos.length; pi++) {
+      try {
+        var ps = window.getComputedStyle(el, pseudos[pi]);
+        if (!ps) continue;
+        var content = ps.content;
+        if (!content || content === 'none' || content === 'normal') continue;
+        if (ps.display === 'none' || ps.visibility === 'hidden' || Number(ps.opacity) === 0) continue;
+        var hasBg = fxVisibleColor(ps.backgroundColor) ||
+          (ps.backgroundImage && ps.backgroundImage !== 'none');
+        var hasBorder = (parseFloat(ps.borderTopWidth || '0') || 0) > 0;
+        if (!hasBg && !hasBorder) continue;
+        var pw = fxCssLenPx(ps.width, er.width);
+        var ph = fxCssLenPx(ps.height, er.height);
+        if (!(pw > 0) || !(ph > 0)) continue;
+        var px = 0, py = 0;
+        if (ps.position === 'absolute' || ps.position === 'fixed') {
+          var pl = ps.left, pr = ps.right, pt = ps.top, pb = ps.bottom;
+          if (pl && pl !== 'auto') px = parseFloat(pl) || 0;
+          else if (pr && pr !== 'auto') px = er.width - (parseFloat(pr) || 0) - pw;
+          if (pt && pt !== 'auto') py = parseFloat(pt) || 0;
+          else if (pb && pb !== 'auto') py = er.height - (parseFloat(pb) || 0) - ph;
+        } else {
+          var ml = parseFloat(ps.marginLeft);
+          var mt = parseFloat(ps.marginTop);
+          if (isFinite(ml)) px += ml;
+          if (isFinite(mt)) py += mt;
+        }
+        var op = parseFloat(cs.opacity);
+        if (!isFinite(op)) op = 1;
+        var pop = parseFloat(ps.opacity);
+        if (!isFinite(pop)) pop = 1;
+        var radRaw = ps.borderTopLeftRadius || '0';
+        var radius = 0;
+        if (/%$/.test(radRaw)) radius = Math.min(pw, ph) * (parseFloat(radRaw) || 0) / 100;
+        else radius = parseFloat(radRaw) || 0;
+        ctx.save();
+        ctx.globalAlpha = Math.max(0, Math.min(1, op * pop));
+        if (hasBg) {
+          try {
+            fxRoundRectPath(ctx, px, py, pw, ph, radius);
+            if (fxVisibleColor(ps.backgroundColor)) {
+              ctx.fillStyle = ps.backgroundColor;
+              ctx.fill();
+              drew = true;
+            }
+            if (ps.backgroundImage && ps.backgroundImage !== 'none') {
+              ctx.save();
+              ctx.translate(px, py);
+              if (fxDrawBackgroundImage(ctx, { width: pw, height: ph }, ps)) drew = true;
+              ctx.restore();
+            }
+          } catch (ePseudo) {}
+        }
+        if (hasBorder) {
+          var bw = parseFloat(ps.borderTopWidth || '0') || 0;
+          var bcol = ps.borderTopColor || cs.color || '';
+          if (bw > 0 && fxVisibleColor(bcol)) {
+            ctx.strokeStyle = bcol;
+            ctx.lineWidth = bw;
+            fxRoundRectPath(ctx, px + bw * 0.5, py + bw * 0.5,
+              Math.max(0, pw - bw), Math.max(0, ph - bw), Math.max(0, radius - bw * 0.5));
+            ctx.stroke();
+            drew = true;
+          }
+        }
+        ctx.restore();
+      } catch (ePseudoOuter) {}
+    }
+    return drew;
+  }
+  function fxDrawElementFill(ctx, el, er, cs) {
+    if (!cs) return false;
+    var op = parseFloat(cs.opacity);
+    if (!isFinite(op)) op = 1;
+    if (op <= 0) return false;
+    var drew = false;
+    var radius = fxCssRadiusPx(cs, er);
+    var hasBg = fxVisibleColor(cs.backgroundColor) ||
+      (cs.backgroundImage && cs.backgroundImage !== 'none');
+    try {
+      ctx.save();
+      ctx.globalAlpha = Math.max(0, Math.min(1, op));
+      if (hasBg) {
+        fxRoundRectPath(ctx, 0, 0, er.width, er.height, radius);
+        if (fxVisibleColor(cs.backgroundColor)) {
+          ctx.fillStyle = cs.backgroundColor;
+          ctx.fill();
+          drew = true;
+        }
+        if (cs.backgroundImage && cs.backgroundImage !== 'none') {
+          ctx.save();
+          ctx.clip();
+          if (fxDrawBackgroundImage(ctx, er, cs)) drew = true;
+          ctx.restore();
+        }
+      }
+      ctx.restore();
+    } catch (eBg) {}
+    try {
+      ctx.save();
+      ctx.globalAlpha = Math.max(0, Math.min(1, op));
+      if (fxDrawInsetShadows(ctx, er, cs)) drew = true;
+      ctx.restore();
+    } catch (eSh) {}
+    try {
+      ctx.save();
+      ctx.globalAlpha = Math.max(0, Math.min(1, op));
+      if (fxDrawPseudoShapes(ctx, el, er, cs)) drew = true;
+      ctx.restore();
+    } catch (ePs) {}
+    return drew;
   }
   function fxDrawElementLines(ctx, el, er, cs) {
     if (!cs) return false;
@@ -3269,12 +4002,6 @@
     try {
       ctx.save();
       ctx.globalAlpha = Math.max(0, Math.min(1, op));
-      var sides = [
-        ['Top', 0, 0, er.width, null],
-        ['Right', er.width, 0, null, er.height],
-        ['Bottom', 0, Math.max(0, er.height - (parseFloat(cs.borderBottomWidth) || 0)), er.width, null],
-        ['Left', 0, 0, null, er.height]
-      ];
       var widths = {
         Top: parseFloat(cs.borderTopWidth || '0') || 0,
         Right: parseFloat(cs.borderRightWidth || '0') || 0,
@@ -3299,44 +4026,221 @@
         styles.Top !== 'none' && styles.Top !== 'hidden' &&
         colors.Top === colors.Right && colors.Top === colors.Bottom &&
         colors.Top === colors.Left && fxVisibleColor(colors.Top);
-      var radius = parseFloat(cs.borderTopLeftRadius || '0') || 0;
+      var radius = fxCssRadiusPx(cs, er);
       if (uniform && radius > 0) {
         var bw = widths.Top;
         ctx.strokeStyle = colors.Top;
         ctx.lineWidth = bw;
+        if (styles.Top === 'dashed') { ctx.setLineDash([Math.max(2, bw * 2), Math.max(1, bw)]); }
+        else if (styles.Top === 'dotted') { ctx.setLineDash([Math.max(1, bw), Math.max(1, bw)]); }
         fxRoundRectPath(ctx, bw * 0.5, bw * 0.5,
           Math.max(0, er.width - bw), Math.max(0, er.height - bw),
           Math.max(0, radius - bw * 0.5));
         ctx.stroke();
         drew = true;
       } else {
-        for (var i = 0; i < sides.length; i++) {
-          var side = sides[i][0];
+        var sideSpecs = [
+          ['Top', 0, 0, er.width, widths.Top, true],
+          ['Right', er.width - widths.Right, 0, widths.Right, er.height, false],
+          ['Bottom', 0, er.height - widths.Bottom, er.width, widths.Bottom, true],
+          ['Left', 0, 0, widths.Left, er.height, false]
+        ];
+        for (var i = 0; i < sideSpecs.length; i++) {
+          var side = sideSpecs[i][0];
+          var sx = sideSpecs[i][1], sy = sideSpecs[i][2];
+          var sw = sideSpecs[i][3], sh = sideSpecs[i][4];
           var w = widths[side];
           if (!(w > 0) || styles[side] === 'none' || styles[side] === 'hidden' ||
               !fxVisibleColor(colors[side])) continue;
-          ctx.fillStyle = colors[side];
-          if (side === 'Top') ctx.fillRect(0, 0, er.width, w);
-          else if (side === 'Bottom') ctx.fillRect(0, er.height - w, er.width, w);
-          else if (side === 'Left') ctx.fillRect(0, 0, w, er.height);
-          else ctx.fillRect(er.width - w, 0, w, er.height);
+          if (styles[side] === 'dashed' || styles[side] === 'dotted') {
+            ctx.save();
+            ctx.strokeStyle = colors[side];
+            ctx.lineWidth = w;
+            ctx.setLineDash(styles[side] === 'dashed'
+              ? [Math.max(2, w * 2), Math.max(1, w)] : [Math.max(1, w), Math.max(1, w)]);
+            ctx.beginPath();
+            if (sideSpecs[i][5]) {
+              ctx.moveTo(sx, sy + w * 0.5);
+              ctx.lineTo(sx + sw, sy + w * 0.5);
+            } else {
+              ctx.moveTo(sx + w * 0.5, sy);
+              ctx.lineTo(sx + w * 0.5, sy + sh);
+            }
+            ctx.stroke();
+            ctx.restore();
+          } else {
+            ctx.fillStyle = colors[side];
+            ctx.fillRect(sx, sy, sw, sh);
+          }
           drew = true;
         }
-      }
-      var ow = parseFloat(cs.outlineWidth || '0') || 0;
-      if (ow > 0 && cs.outlineStyle && cs.outlineStyle !== 'none' &&
-          cs.outlineStyle !== 'hidden' && fxVisibleColor(cs.outlineColor)) {
-        ctx.strokeStyle = cs.outlineColor;
-        ctx.lineWidth = ow;
-        var off = parseFloat(cs.outlineOffset || '0') || 0;
-        fxRoundRectPath(ctx, -off, -off, er.width + 2 * off, er.height + 2 * off,
-          radius + off);
-        ctx.stroke();
-        drew = true;
       }
       ctx.restore();
     } catch (e) {}
     return drew;
+  }
+  function fxSvgColor(val, cs) {
+    if (!val || val === 'none' || val === 'transparent') return null;
+    if (val.indexOf('url(') === 0) return null;
+    if (val === 'currentColor') return cs.color || null;
+    return fxVisibleColor(val) ? val : null;
+  }
+  function fxSvgPathData(ctx, node, tag) {
+    if (tag === 'rect') {
+      var x = parseFloat(node.getAttribute('x') || '0') || 0;
+      var y = parseFloat(node.getAttribute('y') || '0') || 0;
+      var w = parseFloat(node.getAttribute('width') || '0') || 0;
+      var h = parseFloat(node.getAttribute('height') || '0') || 0;
+      if (!(w > 0) || !(h > 0)) return false;
+      var rx = parseFloat(node.getAttribute('rx') || '0') || 0;
+      var ry = parseFloat(node.getAttribute('ry') || '0') || 0;
+      if (typeof ctx.roundRect === 'function') ctx.beginPath();
+      if (rx > 0 || ry > 0) fxRoundRectPath(ctx, x, y, w, h, Math.min(rx || ry, w / 2, h / 2));
+      else { ctx.beginPath(); ctx.rect(x, y, w, h); }
+      return true;
+    }
+    if (tag === 'circle') {
+      var cx = parseFloat(node.getAttribute('cx') || '0') || 0;
+      var cy = parseFloat(node.getAttribute('cy') || '0') || 0;
+      var r = parseFloat(node.getAttribute('r') || '0') || 0;
+      if (!(r > 0)) return false;
+      ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); return true;
+    }
+    if (tag === 'ellipse') {
+      var ex = parseFloat(node.getAttribute('cx') || '0') || 0;
+      var ey = parseFloat(node.getAttribute('cy') || '0') || 0;
+      var erx = parseFloat(node.getAttribute('rx') || '0') || 0;
+      var ery = parseFloat(node.getAttribute('ry') || '0') || 0;
+      if (!(erx > 0) || !(ery > 0)) return false;
+      ctx.beginPath(); ctx.ellipse(ex, ey, erx, ery, 0, 0, Math.PI * 2); return true;
+    }
+    if (tag === 'line') {
+      ctx.beginPath();
+      ctx.moveTo(parseFloat(node.getAttribute('x1') || '0') || 0,
+        parseFloat(node.getAttribute('y1') || '0') || 0);
+      ctx.lineTo(parseFloat(node.getAttribute('x2') || '0') || 0,
+        parseFloat(node.getAttribute('y2') || '0') || 0);
+      return true;
+    }
+    if (tag === 'polyline' || tag === 'polygon') {
+      var pts = (node.getAttribute('points') || '').trim().split(/[\s,]+/).map(Number);
+      if (pts.length < 4 || pts.length % 2 !== 0) return false;
+      ctx.beginPath();
+      ctx.moveTo(pts[0], pts[1]);
+      for (var pi = 2; pi < pts.length; pi += 2) ctx.lineTo(pts[pi], pts[pi + 1]);
+      if (tag === 'polygon') ctx.closePath();
+      return true;
+    }
+    return false;
+  }
+  function fxDrawSvgElement(ctx, svg, er) {
+    if (!svg || !svg.querySelectorAll) return false;
+    var base = svg.getScreenCTM ? svg.getScreenCTM() : null;
+    var nodes = [];
+    try {
+      nodes = Array.from(svg.querySelectorAll(
+        'path,rect,circle,ellipse,line,polyline,polygon'));
+    } catch (eSvgQ) { nodes = []; }
+    var drew = false;
+    for (var i = 0; i < nodes.length; i++) {
+      var node = nodes[i];
+      try {
+        if (node.closest && node.closest(
+            'defs,clipPath,mask,pattern,marker,filter,symbol')) continue;
+        var cs = window.getComputedStyle(node);
+        if (!cs || cs.display === 'none' || cs.visibility === 'hidden' ||
+            Number(cs.opacity) === 0) continue;
+        var ctm = node.getScreenCTM ? node.getScreenCTM() : base;
+        if (!ctm) continue;
+        var tag = String(node.tagName || '').toLowerCase();
+        var pathObj = null;
+        if (tag === 'path') {
+          var d = node.getAttribute('d');
+          if (!d || typeof Path2D === 'undefined') continue;
+          pathObj = new Path2D(d);
+        } else {
+          if (!fxSvgPathData(ctx, node, tag)) continue;
+        }
+        var fill = fxSvgColor(cs.fill, cs);
+        var stroke = fxSvgColor(cs.stroke, cs);
+        var op = parseFloat(cs.opacity); if (!isFinite(op)) op = 1;
+        var fop = parseFloat(cs.fillOpacity); if (!isFinite(fop)) fop = 1;
+        var sop = parseFloat(cs.strokeOpacity); if (!isFinite(sop)) sop = 1;
+        ctx.save();
+        ctx.translate(-er.left, -er.top);
+        ctx.transform(ctm.a, ctm.b, ctm.c, ctm.d, ctm.e, ctm.f);
+        if (fill || (pathObj && fill)) {
+          ctx.globalAlpha = Math.max(0, Math.min(1, op * fop));
+          ctx.fillStyle = fill;
+          if (pathObj) ctx.fill(pathObj); else ctx.fill();
+          if (cs.fillRule) { /* default nonzero; evenodd rare */ }
+          drew = true;
+        }
+        if (stroke) {
+          ctx.globalAlpha = Math.max(0, Math.min(1, op * sop));
+          ctx.strokeStyle = stroke;
+          ctx.lineWidth = parseFloat(cs.strokeWidth || '1') || 1;
+          if (cs.strokeLinecap) ctx.lineCap = cs.strokeLinecap;
+          if (cs.strokeLinejoin) ctx.lineJoin = cs.strokeLinejoin;
+          if (cs.strokeDasharray && cs.strokeDasharray !== 'none') {
+            var dash = cs.strokeDasharray.split(/[\s,]+/).map(function (x) { return parseFloat(x) || 0; });
+            try { ctx.setLineDash(dash); } catch (eDash) {}
+          }
+          if (pathObj) ctx.stroke(pathObj); else ctx.stroke();
+          drew = true;
+        }
+        ctx.restore();
+      } catch (eSvgNode) {}
+    }
+    return drew;
+  }
+  function fxDrawSafeCanvas(ctx, canvas, er) {
+    if (!canvas || !canvas.width || !canvas.height) return false;
+    try {
+      ctx.drawImage(canvas, 0, 0, canvas.width, canvas.height,
+        0, 0, er.width, er.height);
+      return true;
+    } catch (eCvDraw) { return false; }
+  }
+  function fxRasterCoverage(canvas, cssW, cssH) {
+    try {
+      var ctx = canvas.getContext('2d');
+      if (!ctx || typeof ctx.getImageData !== 'function') {
+        return { ink: true, cells: [{ x: 0, y: 0, w: cssW, h: cssH }] };
+      }
+      var cw = Math.max(1, canvas.width), ch = Math.max(1, canvas.height);
+      var d = ctx.getImageData(0, 0, cw, ch).data;
+      var cols = Math.max(1, Math.ceil(cssW / 4));
+      var rows = Math.max(1, Math.ceil(cssH / 4));
+      var bits = new Uint8Array(cols * rows);
+      var any = false;
+      for (var y = 0; y < ch; y++) {
+        var cy = Math.min(rows - 1, Math.floor((y * rows) / ch));
+        var base = y * cw * 4;
+        for (var x = 0; x < cw; x++) {
+          if (d[base + x * 4 + 3] > 8) {
+            var cx = Math.min(cols - 1, Math.floor((x * cols) / cw));
+            bits[cy * cols + cx] = 1;
+            any = true;
+          }
+        }
+      }
+      if (!any) return { ink: false, cells: [] };
+      var cells = [];
+      for (var r = 0; r < rows; r++) {
+        for (var c = 0; c < cols; c++) {
+          if (bits[r * cols + c]) {
+            var x0 = c * 4, y0 = r * 4;
+            cells.push({ x: x0, y: y0,
+              w: Math.min(4, Math.max(0.1, cssW - x0)),
+              h: Math.min(4, Math.max(0.1, cssH - y0)) });
+          }
+        }
+      }
+      return { ink: true, cells: cells };
+    } catch (e) {
+      return { ink: true, cells: [{ x: 0, y: 0, w: cssW, h: cssH }] };
+    }
   }
   function fxIsHighSurrogate(code) { return code >= 0xD800 && code <= 0xDBFF; }
   function fxIsLowSurrogate(code) { return code >= 0xDC00 && code <= 0xDFFF; }
@@ -3351,7 +4255,6 @@
       return b.width > 0 && b.height > 0;
     });
     if (!raw.length) return [];
-    // Unique line boxes (top within 1.5 CSS px), preserving actual start/end.
     var lineBoxes = [];
     for (var i = 0; i < raw.length; i++) {
       var b = raw[i];
@@ -3386,7 +4289,6 @@
     for (var li = 0; li < lineBoxes.length; li++) {
       var box = lineBoxes[li];
       var tol = Math.max(1.5, box.height * 0.35);
-      // first offset whose prefix last-line top reaches this line
       var lo = 1, hi = len, start = len;
       while (lo <= hi) {
         var mid = (lo + hi) >> 1;
@@ -3395,7 +4297,6 @@
       }
       if (start > len) start = len;
       if (start > 0 && prefixTop(start) < box.top - tol) start = len;
-      // char index start-1 is first char on line; slice start should be start-1
       var sliceStart = Math.max(0, start - 1);
       var lo2 = 1, hi2 = len, after = len + 1;
       while (lo2 <= hi2) {
@@ -3429,29 +4330,18 @@
     }
     return out;
   }
-  function fxDrawTextNodes(ctx, el, er, doc) {
+  function fxDrawTextParts(ctx, el, er, doc, parts, clip) {
     var drew = false;
-    var walk = null;
-    try {
-      var NF = (typeof NodeFilter !== 'undefined') ? NodeFilter :
-        (window.NodeFilter || { SHOW_TEXT: 4, FILTER_ACCEPT: 1, FILTER_REJECT: 2 });
-      walk = doc.createTreeWalker(el, NF.SHOW_TEXT, {
-        acceptNode: function (n) {
-          var p = n.parentElement;
-          if (!p || (p.closest && p.closest(FX_PRIVATE))) return NF.FILTER_REJECT;
-          return /\S/.test(n.data || '') ? NF.FILTER_ACCEPT : NF.FILTER_REJECT;
-        }
-      });
-    } catch (eW) { walk = null; }
-    if (!walk) return false;
-    for (var n = walk.nextNode(); n; n = walk.nextNode()) {
+    if (!parts || !parts.length) return false;
+    for (var pi = 0; pi < parts.length; pi++) {
+      var n = parts[pi] && parts[pi].node;
+      if (!n) continue;
       var parent = n.parentElement;
       if (!parent) continue;
       var cs = null;
       try { cs = window.getComputedStyle(parent); } catch (eCs) { continue; }
       if (!cs || cs.visibility !== 'visible' || Number(cs.opacity) === 0 ||
           cs.display === 'none') continue;
-      if (parent.getAttribute && parent.getAttribute('data-fx-part') === 'line') continue;
       var lines = fxMeasureNodeLines(n, er);
       if (!lines.length) continue;
       var fs = parseFloat(cs.fontSize || '12') || 12;
@@ -3466,7 +4356,8 @@
       try {
         ctx.save();
         ctx.beginPath();
-        ctx.rect(0, 0, er.width, er.height);
+        if (clip) ctx.rect(clip.x, clip.y, clip.w, clip.h);
+        else ctx.rect(0, 0, er.width, er.height);
         ctx.clip();
         ctx.globalAlpha = Math.max(0, Math.min(1, op));
         ctx.font = style + ' ' + weight + ' ' + fs + 'px ' + family;
@@ -3474,12 +4365,43 @@
             cs.letterSpacing !== 'normal') {
           try { ctx.letterSpacing = cs.letterSpacing; } catch (eLs) {}
         }
-        ctx.textBaseline = 'top';
+        ctx.textBaseline = 'alphabetic';
         ctx.fillStyle = col;
+        var metrics = null;
+        try { metrics = ctx.measureText('Mg'); } catch (eMet) {}
+        var asc = metrics && isFinite(metrics.fontBoundingBoxAscent)
+          ? metrics.fontBoundingBoxAscent
+          : (metrics && isFinite(metrics.actualBoundingBoxAscent)
+            ? metrics.actualBoundingBoxAscent : fs * 0.8);
+        var desc = metrics && isFinite(metrics.fontBoundingBoxDescent)
+          ? metrics.fontBoundingBoxDescent
+          : (metrics && isFinite(metrics.actualBoundingBoxDescent)
+            ? metrics.actualBoundingBoxDescent : fs * 0.2);
+        var decoLine = String(cs.textDecorationLine || cs.textDecoration || '');
+        var decoColor = cs.textDecorationColor || col;
+        if (!fxVisibleColor(decoColor)) decoColor = col;
+        var decoThick = parseFloat(cs.textDecorationThickness || '0');
+        if (!isFinite(decoThick) || decoThick <= 0) decoThick = Math.max(1, fs / 14);
+        var underlineOff = parseFloat(cs.textUnderlineOffset || '0');
+        if (!isFinite(underlineOff)) underlineOff = 0;
         for (var i = 0; i < lines.length; i++) {
           var ln = lines[i];
-          var halfLead = Math.max(0, (ln.height - fs) / 2);
-          ctx.fillText(ln.text, ln.left, ln.top + halfLead);
+          var baseline = ln.top + (ln.height - (asc + desc)) / 2 + asc;
+          ctx.fillText(ln.text, ln.left, baseline);
+          if (fxVisibleColor(decoColor)) {
+            ctx.fillStyle = decoColor;
+            if (/\bunderline\b/.test(decoLine)) {
+              var uy = baseline + (underlineOff || Math.max(1, fs * 0.08));
+              ctx.fillRect(ln.left, uy, ln.width, decoThick);
+            }
+            if (/\bline-through\b/.test(decoLine)) {
+              var ly = baseline - asc * 0.32;
+              ctx.fillRect(ln.left, ly, ln.width, decoThick);
+            }
+            if (/\boverline\b/.test(decoLine)) {
+              ctx.fillRect(ln.left, baseline - asc, ln.width, decoThick);
+            }
+          }
         }
         ctx.restore();
         drew = true;
@@ -3488,14 +4410,185 @@
     return drew;
   }
 
-  // Synchronous lightweight transparent raster: real glyph shapes via
-  // Range.getClientRects (no manual wrapping), real border/control geometry
-  // from computed style, never a full-page clone or synthetic bars.
-  Scene.prototype._captureScrollBlock = function (el, kindArg) {
-    if (!el || !el.getBoundingClientRect) return null;
-    var er = null;
-    try { er = el.getBoundingClientRect(); } catch (e) { return null; }
-    if (!er || er.width < 4 || er.height < 4) return null;
+  function fxDrawAsciiElement(ctx, el, er, cs, clip) {
+    if (!cs) return false;
+    var text = String(el.textContent || '');
+    if (!text) return false;
+    var lines = text.split('\n');
+    var fs = parseFloat(cs.fontSize || '12') || 12;
+    var weight = cs.fontWeight || '400';
+    var style = cs.fontStyle || 'normal';
+    var family = cs.fontFamily || 'ui-monospace, monospace';
+    var lh = parseFloat(cs.lineHeight || '0');
+    if (!isFinite(lh) || lh <= 2) lh = fs * 1.2;
+    var col = cs.webkitTextFillColor || cs.color || 'rgb(214, 222, 236)';
+    if (!fxVisibleColor(col)) col = cs.color || '';
+    if (!fxVisibleColor(col)) return false;
+    var op = parseFloat(cs.opacity);
+    if (!isFinite(op)) op = 1;
+    var bl = parseFloat(cs.borderLeftWidth || '0') || 0;
+    var bt = parseFloat(cs.borderTopWidth || '0') || 0;
+    var pl = parseFloat(cs.paddingLeft || '0') || 0;
+    var pt = parseFloat(cs.paddingTop || '0') || 0;
+    try {
+      ctx.save();
+      ctx.beginPath();
+      if (clip) ctx.rect(clip.x, clip.y, clip.w, clip.h);
+      else ctx.rect(0, 0, er.width, er.height);
+      ctx.clip();
+      ctx.globalAlpha = Math.max(0, Math.min(1, op));
+      ctx.font = style + ' ' + weight + ' ' + fs + 'px ' + family;
+      if ('letterSpacing' in ctx && cs.letterSpacing &&
+          cs.letterSpacing !== 'normal') {
+        try { ctx.letterSpacing = cs.letterSpacing; } catch (eLsA) {}
+      }
+      ctx.textBaseline = 'alphabetic';
+      ctx.fillStyle = col;
+      var metrics = null;
+      try { metrics = ctx.measureText('Mg'); } catch (eMetA) {}
+      var asc = metrics && isFinite(metrics.fontBoundingBoxAscent)
+        ? metrics.fontBoundingBoxAscent
+        : (metrics && isFinite(metrics.actualBoundingBoxAscent)
+          ? metrics.actualBoundingBoxAscent : fs * 0.8);
+      var desc = metrics && isFinite(metrics.fontBoundingBoxDescent)
+        ? metrics.fontBoundingBoxDescent
+        : (metrics && isFinite(metrics.actualBoundingBoxDescent)
+          ? metrics.actualBoundingBoxDescent : fs * 0.2);
+      var x0 = bl + pl;
+      var top0 = bt + pt;
+      for (var i = 0; i < lines.length; i++) {
+        var line = lines[i];
+        if (!line) continue;
+        var baseline = top0 + i * lh + (lh - (asc + desc)) / 2 + asc;
+        ctx.fillText(line, x0, baseline);
+      }
+      ctx.restore();
+      return true;
+    } catch (eAsciiDraw) { return false; }
+  }
+
+  function fxRecordRect(record) {
+    if (!record || !record.el) return null;
+    var r = null;
+    try { r = record.el.getBoundingClientRect(); } catch (e) { return null; }
+    if (!r) return null;
+    var pad = Number(record.pad) || 0;
+    if (!(pad > 0)) return r;
+    return {
+      left: r.left - pad, top: r.top - pad,
+      right: r.right + pad, bottom: r.bottom + pad,
+      width: r.width + pad * 2, height: r.height + pad * 2
+    };
+  }
+  function fxDrawSvgShape(ctx, node, er, cs, mode) {
+    if (!node || !cs) return false;
+    var tag = String(node.tagName || '').toLowerCase();
+    var ctm = node.getScreenCTM ? node.getScreenCTM() : null;
+    if (!ctm) return false;
+    try {
+      ctx.save();
+      ctx.translate(-er.left, -er.top);
+      ctx.transform(ctm.a, ctm.b, ctm.c, ctm.d, ctm.e, ctm.f);
+      var pathObj = null;
+      if (tag === 'path') {
+        var d = node.getAttribute('d');
+        if (!d || typeof Path2D === 'undefined') { ctx.restore(); return false; }
+        pathObj = new Path2D(d);
+      } else if (!fxSvgPathData(ctx, node, tag)) {
+        ctx.restore();
+        return false;
+      }
+      var op = parseFloat(cs.opacity); if (!isFinite(op)) op = 1;
+      var drew = false;
+      if (mode === 'fill') {
+        var fill = fxSvgColor(cs.fill, cs);
+        var fop = parseFloat(cs.fillOpacity); if (!isFinite(fop)) fop = 1;
+        if (fill) {
+          ctx.globalAlpha = Math.max(0, Math.min(1, op * fop));
+          ctx.fillStyle = fill;
+          if (pathObj) ctx.fill(pathObj); else ctx.fill();
+          drew = true;
+        }
+      } else {
+        var stroke = fxSvgColor(cs.stroke, cs);
+        var sop = parseFloat(cs.strokeOpacity); if (!isFinite(sop)) sop = 1;
+        if (stroke) {
+          ctx.globalAlpha = Math.max(0, Math.min(1, op * sop));
+          ctx.strokeStyle = stroke;
+          ctx.lineWidth = parseFloat(cs.strokeWidth || '1') || 1;
+          if (cs.strokeLinecap) ctx.lineCap = cs.strokeLinecap;
+          if (cs.strokeLinejoin) ctx.lineJoin = cs.strokeLinejoin;
+          if (cs.strokeDasharray && cs.strokeDasharray !== 'none') {
+            var dash = cs.strokeDasharray.split(/[\s,]+/).map(function (x) { return parseFloat(x) || 0; });
+            try { ctx.setLineDash(dash); } catch (eDashS) {}
+          }
+          if (pathObj) ctx.stroke(pathObj); else ctx.stroke();
+          drew = true;
+        }
+      }
+      ctx.restore();
+      return drew;
+    } catch (eShape) { try { ctx.restore(); } catch (e2) {} return false; }
+  }
+
+  var FX_ALL_MASK_ATTRS = [
+    'data-nc-scroll-mask', 'data-nc-scroll-mask-text',
+    'data-nc-scroll-mask-line', 'data-nc-scroll-mask-fill',
+    'data-nc-scroll-mask-graphic'
+  ];
+  var FX_MASK_IDLE_ATTR = 'data-nc-scroll-mask-idle';
+  Scene.prototype._fxHoldMaskIdle = function (el) {
+    if (!el || !el.setAttribute) return;
+    try { el.setAttribute(FX_MASK_IDLE_ATTR, '1'); } catch (eIdleMask) {}
+    if (!this._fxMaskIdleEls) this._fxMaskIdleEls = [];
+    if (this._fxMaskIdleEls.indexOf(el) < 0) this._fxMaskIdleEls.push(el);
+    if (this._fxMaskIdleTimer) return;
+    var self = this;
+    this._fxMaskIdleTimer = setTimeout(function () {
+      self._fxMaskIdleTimer = 0;
+      var list = self._fxMaskIdleEls || [];
+      self._fxMaskIdleEls = [];
+      for (var i = 0; i < list.length; i++) {
+        try { if (list[i] && list[i].removeAttribute) list[i].removeAttribute(FX_MASK_IDLE_ATTR); } catch (eRemIdle) {}
+      }
+    }, 0);
+  };
+  function fxAttrsUnmaskedNodes(nodes, fn) {
+    var saved = [];
+    var seen = typeof Set === 'function' ? new Set() : null;
+    for (var ni = 0; ni < nodes.length; ni++) {
+      var n = nodes[ni];
+      if (!n || !n.getAttribute || !n.removeAttribute || (seen && seen.has(n))) continue;
+      if (seen) seen.add(n);
+      var list = null;
+      for (var ai = 0; ai < FX_ALL_MASK_ATTRS.length; ai++) {
+        var name = FX_ALL_MASK_ATTRS[ai];
+        var val = n.getAttribute(name);
+        if (val !== null && val !== undefined) {
+          if (!list) list = [];
+          list.push([name, val]);
+          try { n.removeAttribute(name); } catch (eUnmask) {}
+        }
+      }
+      if (list) saved.push([n, list]);
+    }
+    try {
+      return fn();
+    } finally {
+      for (var si = saved.length - 1; si >= 0; si--) {
+        var item = saved[si];
+        for (var aj = 0; aj < item[1].length; aj++) {
+          try { item[0].setAttribute(item[1][aj][0], item[1][aj][1]); } catch (eRestore) {}
+        }
+      }
+    }
+  }
+  Scene.prototype._captureScrollBlock = function (el, record, rectOverride) {
+    if (!el || !el.getBoundingClientRect || !record) return null;
+    var er = rectOverride || null;
+    if (!er) { try { er = el.getBoundingClientRect(); } catch (e) { return null; } }
+    if (!er || er.width < 0.5 || er.height < 0.5) return null;
+    var role = record.role || 'text';
     var epoch = this.vendor.scrollEpoch || 0;
     var blockGen = this._scrollBlockGeneration(el);
     var scale = Math.min(1.5, window.devicePixelRatio || 1);
@@ -3504,65 +4597,127 @@
       scale = Math.sqrt(maxPx / Math.max(1, er.width * er.height));
     }
     if (!isFinite(scale) || scale <= 0) scale = 0.5;
-    var cw = Math.max(4, Math.round(er.width * scale));
-    var ch = Math.max(4, Math.round(er.height * scale));
+    var cw = Math.max(1, Math.round(er.width * scale));
+    var ch = Math.max(1, Math.round(er.height * scale));
     var snap = document.createElement('canvas');
     snap.width = cw; snap.height = ch;
     var ctx = snap.getContext('2d');
     if (!ctx) return null;
     ctx.setTransform(scale, 0, 0, scale, 0, 0);
-    var cs = null;
-    try { cs = window.getComputedStyle(el); } catch (eCs) { cs = null; }
-    var attr = '';
-    try { attr = el.getAttribute ? (el.getAttribute('data-fx-part') || '') : ''; } catch (eA) {}
-    var kind = kindArg || (attr === 'line' ? 'line' : 'ink');
-    if (attr === 'line') kind = 'line';
-    var drew = false;
+    var clip = null;
     try {
-      if (kind === 'line') {
-        // Container boundaries: outline/border lines only, native background
-        // stays continuous. Leaf controls (attr ink) draw their small shape.
-        drew = fxDrawElementLines(ctx, el, er, cs) || drew;
-      } else {
-        if (fxDrawElementLines(ctx, el, er, cs)) drew = true;
-        var doc = el.ownerDocument || document;
-        if (fxDrawTextNodes(ctx, el, er, doc)) drew = true;
+      var scroller = this.vendor.scrollHost;
+      var cr = scroller ? fxClipRect(scroller, el) : null;
+      if (cr) {
+        var lx = Math.max(0, cr.left - er.left);
+        var ly = Math.max(0, cr.top - er.top);
+        var rx = Math.min(er.width, cr.right - er.left);
+        var ry = Math.min(er.height, cr.bottom - er.top);
+        if (rx <= lx || ry <= ly) return null;
+        clip = { x: lx, y: ly, w: rx - lx, h: ry - ly };
       }
-    } catch (eDraw) {}
-    var ink = drew && fxCanvasHasInk(snap);
-    snap.__ncContentShape = kind === 'line' ? 'lines' : 'fast';
+    } catch (eClip) { clip = null; }
+    var drew = false;
+    var unmaskNodes = [el];
+    if (role === 'text' && !record.ascii && record.textParts) {
+      for (var up = 0; up < record.textParts.length; up++) {
+        var pn = record.textParts[up] && record.textParts[up].node;
+        if (pn && pn.parentElement) unmaskNodes.push(pn.parentElement);
+      }
+    }
+    fxAttrsUnmaskedNodes(unmaskNodes, function () {
+      var cs = null;
+      try { cs = window.getComputedStyle(el); } catch (eCs) { cs = null; }
+      try {
+        ctx.save();
+        if (clip) {
+          ctx.beginPath();
+          ctx.rect(clip.x, clip.y, clip.w, clip.h);
+          ctx.clip();
+        }
+        if (role === 'text') {
+          var doc = el.ownerDocument || document;
+          if (record.ascii) {
+            if (fxDrawAsciiElement(ctx, el, er, cs, clip)) drew = true;
+          } else {
+            if (fxDrawTextParts(ctx, el, er, doc, record.textParts, clip)) drew = true;
+          }
+        } else if (role === 'line') {
+          if (record.svgShape) {
+            if (fxDrawSvgShape(ctx, el, er, cs, 'line')) drew = true;
+          } else if (fxDrawElementLines(ctx, el, er, cs)) drew = true;
+        } else if (role === 'fill') {
+          if (record.svgShape) {
+            if (fxDrawSvgShape(ctx, el, er, cs, 'fill')) drew = true;
+          } else if (fxDrawElementFill(ctx, el, er, cs)) drew = true;
+        } else if (role === 'graphic') {
+          var tag = String(el.tagName || '').toLowerCase();
+          if (tag === 'svg') {
+            if (fxDrawSvgElement(ctx, el, er)) drew = true;
+          } else if (tag === 'canvas') {
+            if (fxDrawSafeCanvas(ctx, el, er)) drew = true;
+          }
+        }
+        ctx.restore();
+      } catch (eDraw) {}
+    });
+    var cov = fxRasterCoverage(snap, er.width, er.height);
+    snap.__ncContentShape = role === 'text' ? 'fast' : 'fast-' + role;
     snap.__ncCssW = er.width;
     snap.__ncCssH = er.height;
     snap.__ncCaptureScale = scale;
     snap.__ncCssYOffset = 0;
     snap.__ncEpoch = epoch;
     snap.__ncGen = blockGen;
-    snap.__ncInk = ink;
-    snap.__ncKind = kind;
+    snap.__ncInk = !!(drew && cov.ink);
+    snap.__ncCoverage = cov;
+    snap.__ncKind = role;
+    snap.__ncRole = role;
+    snap.__ncKey = record.key;
+    snap.__ncEl = el;
+    if (record.ascii) {
+      snap.__ncFrameText = String(el.textContent || '');
+    }
     return snap;
   };
 
   Scene.prototype._fxEnsureFastRaster = function (record, el, r) {
-    if (!el || !r) return null;
+    if (!record || !el || !r) return null;
+    var role = record.role || 'text';
     var epoch = this.vendor.scrollEpoch || 0;
     var gen = this._scrollBlockGeneration(el);
-    var existing = this._fxRuns && this._fxRuns.get(el);
+    var existing = this._fxRunGet(el, role);
+    var staleAscii = record.ascii &&
+      existing && existing.__ncFrameText !== String(el.textContent || '');
+    var isSafeCanvas = role === 'graphic' &&
+      String(el.tagName || '').toLowerCase() === 'canvas';
+    var staleCanvas = isSafeCanvas && existing && (
+      existing.__ncInk !== true ||
+      existing.__ncCanvasW !== el.width ||
+      existing.__ncCanvasH !== el.height);
     if (existing && existing.width > 0 && existing.height > 0 &&
+        existing.__ncRole === role &&
         existing.__ncEpoch === epoch && existing.__ncGen === gen &&
         Math.abs(existing.__ncCssW - r.width) <= 1 &&
-        Math.abs(existing.__ncCssH - r.height) <= 1) {
-      if (this._fxRunLru && this._fxRunLru.has(el)) {
-        this._fxRunLru.delete(el);
-        this._fxRunLru.set(el, existing);
+        Math.abs(existing.__ncCssH - r.height) <= 1 &&
+        !staleAscii && !staleCanvas) {
+      if (this._fxRunLru && this._fxRunLru.has(record.key)) {
+        var it = this._fxRunLru.get(record.key);
+        this._fxRunLru.delete(record.key);
+        this._fxRunLru.set(record.key, it || { el: el, role: role, snap: existing, key: record.key });
       }
       return existing.__ncInk === true ? existing : null;
     }
     var snap = null;
-    try { snap = this._captureScrollBlock(el, record && record.kind); }
+    try { snap = this._captureScrollBlock(el, record, r); }
     catch (eCap) { snap = null; }
     if (!snap || !snap.width || !snap.height) return null;
     if (snap.__ncEpoch !== epoch || snap.__ncGen !== gen) return null;
-    this._fxRunStore(el, snap);
+    if (isSafeCanvas) {
+      snap.__ncCanvasW = el.width;
+      snap.__ncCanvasH = el.height;
+    }
+    this._fxRunStore(el, role, snap, record.key);
     return snap.__ncInk === true ? snap : null;
   };
 
@@ -3584,20 +4739,82 @@
     return next;
   };
 
-  // Bounded async safe snapshot (html2canvas via NeuralVendor) of one local
-  // target with sensitive/private/input/canvas holes punched. Never called
-  // from the scroll handler/rAF: only prewarm while the scroller is settled.
-  Scene.prototype._captureScrollBlockSnapshot = function (el) {
+  function fxAlignTextSnapshotVertical(canvas, fast, cssScale) {
+    if (!canvas || !fast || !canvas.width || !canvas.height ||
+        !fast.width || !fast.height) return canvas;
+    var w = Math.min(canvas.width, fast.width);
+    var h = Math.min(canvas.height, fast.height);
+    if (w < 1 || h < 1) return canvas;
+    var cctx = canvas.getContext('2d');
+    var fctx = fast.getContext('2d');
+    if (!cctx || !fctx) return canvas;
+    var cd, fd;
+    try {
+      cd = cctx.getImageData(0, 0, w, h).data;
+      fd = fctx.getImageData(0, 0, w, h).data;
+    } catch (eAlignGet) { return canvas; }
+    var maxShift = Math.max(2, Math.ceil((cssScale || 1) * 2));
+    var total = w * h;
+    var step = Math.max(1, Math.floor(total / 12000));
+    var bestDy = 0;
+    var bestScore = Infinity;
+    for (var dy = -maxShift; dy <= maxShift; dy++) {
+      var score = 0;
+      for (var idx = 0; idx < total; idx += step) {
+        var y = Math.floor(idx / w);
+        var x = idx - y * w;
+        var cy = y + dy;
+        if (cy < 0 || cy >= h) continue;
+        var a = fd[(y * w + x) * 4 + 3];
+        var b = cd[(cy * w + x) * 4 + 3];
+        var d = a - b;
+        score += d < 0 ? -d : d;
+      }
+      if (score < bestScore) { bestScore = score; bestDy = dy; }
+    }
+    if (!bestDy || bestDy === 0) return canvas;
+    // Prefer no shift on ties/near-ties (e.g. two identical empty rows).
+    var zeroScore = 0;
+    for (var zidx = 0; zidx < total; zidx += step) {
+      var zy = Math.floor(zidx / w);
+      var zx = zidx - zy * w;
+      zeroScore += Math.abs(fd[(zy * w + zx) * 4 + 3] - cd[(zy * w + zx) * 4 + 3]);
+    }
+    if (zeroScore <= bestScore) return canvas;
+    var tmp = document.createElement('canvas');
+    tmp.width = canvas.width;
+    tmp.height = canvas.height;
+    var tctx = tmp.getContext('2d');
+    if (!tctx) return canvas;
+    tctx.clearRect(0, 0, tmp.width, tmp.height);
+    try {
+      tctx.drawImage(canvas, 0, 0, canvas.width, canvas.height,
+        0, -bestDy, canvas.width, canvas.height);
+      cctx.save();
+      cctx.setTransform(1, 0, 0, 1, 0, 0);
+      cctx.globalCompositeOperation = 'source-over';
+      cctx.globalAlpha = 1;
+      cctx.filter = 'none';
+      cctx.clearRect(0, 0, canvas.width, canvas.height);
+      cctx.drawImage(tmp, 0, 0);
+      cctx.restore();
+    } catch (eAlignDraw) {
+      return canvas;
+    }
+    return canvas;
+  }
+  Scene.prototype._captureScrollBlockSnapshot = function (record) {
+    if (!record || record.noHeavy) return Promise.resolve(null);
+    var el = record.el;
+    var role = record.role;
     if (!el || !el.getBoundingClientRect) return Promise.resolve(null);
     if (!window.NeuralVendor || typeof window.NeuralVendor.snapshot !== 'function' ||
         typeof window.NeuralVendor.hasCapture !== 'function' ||
         !window.NeuralVendor.hasCapture()) return Promise.resolve(null);
-    var attr = '';
-    try { attr = el.getAttribute ? (el.getAttribute('data-fx-part') || '') : ''; } catch (eA) {}
-    if (attr === 'line') return Promise.resolve(null);
+    if (role === 'graphic') return Promise.resolve(null);
     var er = null;
     try { er = el.getBoundingClientRect(); } catch (e) { er = null; }
-    if (!er || er.width < 4 || er.height < 4) return Promise.resolve(null);
+    if (!er || er.width < 0.5 || er.height < 0.5) return Promise.resolve(null);
     var maxPx = 1200000;
     var scale = Math.min(1.5, window.devicePixelRatio || 1);
     if (er.width * er.height * scale * scale > maxPx) {
@@ -3609,62 +4826,82 @@
     var blockGen = this._scrollBlockGeneration(el);
     try {
       return window.NeuralVendor.snapshot(el, {
-        scale: scale, contentOnly: true, scrollParts: true
+        scale: scale, contentOnly: true, scrollParts: true,
+        fxLayer: role, fxKey: record.key, fxTextAll: !!record.textAll
       }).then(function (canvas) {
         if (!canvas || !canvas.width || !canvas.height) return null;
         if (epoch !== self.vendor.scrollEpoch || !el.isConnected) return null;
         if (blockGen !== self._scrollBlockGeneration(el)) return null;
-        var ink = fxCanvasHasInk(canvas);
-        if (!ink) return null;
+        var capScale = canvas.width / Math.max(0.1, er.width);
+        if (role === 'text') {
+          var fast = self._fxRunGet(el, 'text');
+          if (!fast || fast.__ncGen !== blockGen ||
+              fast.__ncEpoch !== epoch || !fast.width || !fast.height) {
+            try { fast = self._captureScrollBlock(el, record, er); } catch (eFastAlign) { fast = null; }
+          }
+          if (fast) {
+            try {
+              var aligned = fxAlignTextSnapshotVertical(canvas, fast, capScale);
+              if (aligned && aligned !== canvas) {
+                canvas = aligned;
+                capScale = canvas.width / Math.max(0.1, er.width);
+              }
+            } catch (eAlign) {}
+          }
+        }
+        var cov = fxRasterCoverage(canvas, er.width, er.height);
+        if (!cov.ink) return null;
         canvas.__ncContentShape = 'snapshot';
         canvas.__ncCssW = er.width;
         canvas.__ncCssH = er.height;
-        canvas.__ncCaptureScale = scale;
-        // Exact content-only clone: no unconditional 1/scale baseline shift.
+        canvas.__ncCaptureScale = capScale;
         canvas.__ncCssYOffset = 0;
         canvas.__ncEpoch = epoch;
         canvas.__ncGen = blockGen;
         canvas.__ncInk = true;
-        canvas.__ncKind = 'ink';
+        canvas.__ncCoverage = cov;
+        canvas.__ncKind = role;
+        canvas.__ncRole = role;
+        canvas.__ncKey = record.key;
+        canvas.__ncEl = el;
         return canvas;
       }).catch(function () { return null; });
     } catch (e) { return Promise.resolve(null); }
   };
 
-  Scene.prototype._fxRecordFailure = function (el, gen) {
-    if (!this._scrollSnapshotFailed) {
-      this._scrollSnapshotFailed = typeof WeakSet === 'function' ? new WeakSet() : null;
-    }
-    if (this._scrollSnapshotFailed) this._scrollSnapshotFailed.add(el);
-    if (!this._fxFailures) {
-      this._fxFailures = typeof WeakMap === 'function' ? new WeakMap() : null;
-    }
-    if (this._fxFailures) {
-      var prev = this._fxFailures.get(el);
-      var attempts = (prev && prev.gen === gen) ? (prev.attempts || 0) + 1 : 1;
-      this._fxFailures.set(el, { gen: gen, attempts: attempts, at: nowMs() });
-    }
+  Scene.prototype._fxRecordFailure = function (rec, gen) {
+    var key = rec && rec.key ? rec.key : String(rec);
+    var el = rec && rec.el;
+    if (!this._scrollSnapshotFailed) this._scrollSnapshotFailed = new Set();
+    this._scrollSnapshotFailed.add(key);
+    if (!this._fxFailures) this._fxFailures = new Map();
+    var prev = this._fxFailures.get(key);
+    var attempts = (prev && prev.gen === gen) ? (prev.attempts || 0) + 1 : 1;
+    this._fxFailures.set(key, { gen: gen, attempts: attempts, at: nowMs(), el: el });
   };
 
-  Scene.prototype._fxFailureReady = function (el) {
-    if (!this._scrollSnapshotFailed || !this._scrollSnapshotFailed.has(el)) return true;
-    var info = this._fxFailures && this._fxFailures.get(el);
+  Scene.prototype._fxFailureReady = function (rec) {
+    var key = rec && rec.key ? rec.key : String(rec);
+    if (!this._scrollSnapshotFailed || !this._scrollSnapshotFailed.has(key)) return true;
+    var info = this._fxFailures && this._fxFailures.get(key);
     if (!info) return true;
-    var gen = this._scrollBlockGeneration(el);
+    var el = (rec && rec.el) || info.el;
+    var gen = el ? this._scrollBlockGeneration(el) : 0;
     if (info.gen !== gen) {
-      this._scrollSnapshotFailed.delete(el);
-      if (this._fxFailures) this._fxFailures.delete(el);
+      this._scrollSnapshotFailed.delete(key);
+      if (this._fxFailures) this._fxFailures.delete(key);
       return true;
     }
     var delay = Math.min(1500, 250 * Math.pow(2, Math.min(info.attempts || 0, 3)));
     return (nowMs() - (info.at || 0)) >= delay;
   };
 
-  Scene.prototype._fxClearFailure = function (el) {
+  Scene.prototype._fxClearFailure = function (rec) {
+    var key = rec && rec.key ? rec.key : String(rec);
     if (this._scrollSnapshotFailed && this._scrollSnapshotFailed.delete) {
-      this._scrollSnapshotFailed.delete(el);
+      this._scrollSnapshotFailed.delete(key);
     }
-    if (this._fxFailures && this._fxFailures.delete) this._fxFailures.delete(el);
+    if (this._fxFailures && this._fxFailures.delete) this._fxFailures.delete(key);
   };
 
   Scene.prototype._prewarmScrollNext = function () {
@@ -3672,7 +4909,6 @@
     if (this._scrollCapturing || !this.vendor.scrollHost) return;
     if (this.reduced || this._mode() === 'off') return;
     if (!this.vendor.scrollEngine) return;
-    // Never clone/capture DOM inside an active scroll; settle schedules it.
     if (this._scrollSettling === false) return;
     if (!window.NeuralVendor || typeof window.NeuralVendor.snapshot !== 'function' ||
         typeof window.NeuralVendor.hasCapture !== 'function' ||
@@ -3683,26 +4919,29 @@
     }
     var queue = this._scrollCandidateBlocksForPrewarm();
     if (!queue.length) return;
-    var el = null;
+    var rec = null;
     var hasWaitingFailure = false;
     for (var qi = 0; qi < queue.length; qi++) {
       var cand = queue[qi];
-      if (this._scrollCache && this._scrollCache.has(cand)) continue;
-      if (this._scrollSnapshotEls && this._scrollSnapshotEls.has(cand)) continue;
-      if (this._scrollSnapshotFailed && this._scrollSnapshotFailed.has(cand) &&
+      if (!cand || !cand.el) continue;
+      if (this._scrollCache && this._scrollCache.has(cand.key)) continue;
+      if (this._scrollSnapshotEls && this._scrollSnapshotEls.has(cand.key)) continue;
+      if (this._scrollSnapshotFailed && this._scrollSnapshotFailed.has(cand.key) &&
           !this._fxFailureReady(cand)) {
         hasWaitingFailure = true;
         continue;
       }
-      el = cand;
+      rec = cand;
       break;
     }
-    if (!el) {
+    if (!rec) {
       if (hasWaitingFailure && this._scrollSettling === true) {
         this._scheduleScrollPrewarm(260);
       }
       return;
     }
+    var el = rec.el;
+    var key = rec.key;
     var epoch = this.vendor.scrollEpoch || 0;
     var blockGen = this._scrollBlockGeneration(el);
     var captureSeq = (this._scrollCaptureSeq || 0) + 1;
@@ -3713,90 +4952,205 @@
       self._scrollCapturing = false;
       if (epoch !== self.vendor.scrollEpoch || !el.isConnected || !self.vendor.scrollHost) return;
       if (blockGen !== self._scrollBlockGeneration(el)) {
-        // The block was invalidated while the capture was in flight (data or
-        // dimensions changed): discard the stale layer and re-capture it.
         self._scrollSourceDirty = true;
         if (self._scrollSettling === true) self._scheduleScrollPrewarm(40);
         return;
       }
       var stopQueue = false;
       if (snap && snap.width > 0 && snap.height > 0 && snap.__ncInk === true &&
-          snap.__ncEpoch === epoch && snap.__ncGen === blockGen) {
-        if (self._scrollCacheStore(el, snap)) {
-          if (self._scrollSnapshotEls) self._scrollSnapshotEls.add(el);
-          self._fxClearFailure(el);
+          snap.__ncEpoch === epoch && snap.__ncGen === blockGen &&
+          snap.__ncRole === rec.role && snap.__ncKey === key) {
+        if (self._scrollCacheStore(rec, snap)) {
+          if (self._scrollSnapshotEls) self._scrollSnapshotEls.add(key);
+          self._fxClearFailure(rec);
         } else if (snap.width * snap.height > FX_CACHE_PIXELS) {
-          self._fxRecordFailure(el, blockGen);
+          self._fxRecordFailure(rec, blockGen);
         } else {
           // Rejected by the heavy cache cap without evicting nearer rows:
           // stop this idle prewarm pass instead of capturing in a loop.
           stopQueue = true;
         }
       } else {
-        self._fxRecordFailure(el, blockGen);
+        self._fxRecordFailure(rec, blockGen);
       }
       self._scrollSourceDirty = true;
       self._updateScrollSource(false);
       if (!stopQueue) self._scheduleScrollPrewarm(8);
     };
     try {
-      this._captureScrollBlockSnapshot(el).then(done, function () { done(null); });
+      this._captureScrollBlockSnapshot(rec).then(done, function () { done(null); });
     } catch (eCap) { done(null); }
   };
 
-  Scene.prototype._scrollUnmaskEl = function (el) {
+  var FX_MASK_ATTRS = {
+    text: 'data-nc-scroll-mask-text',
+    line: 'data-nc-scroll-mask-line',
+    fill: 'data-nc-scroll-mask-fill',
+    graphic: 'data-nc-scroll-mask-graphic'
+  };
+  Scene.prototype._fxMaskRoleOnEl = function (el) {
+    if (!this._fxMaskLayers) this._fxMaskLayers = new Map();
+    var map = this._fxMaskLayers.get(el);
+    if (!map) { map = {}; this._fxMaskLayers.set(el, map); }
+    return map;
+  };
+  Scene.prototype._fxSetLayerMask = function (el, role, value) {
+    if (!el || !role || !FX_MASK_ATTRS[role]) return;
+    try { el.setAttribute(FX_MASK_ATTRS[role], value || '1'); } catch (e) {}
+    var map = this._fxMaskRoleOnEl(el);
+    map[role] = value || '1';
+    try { if (el.getAttribute('data-nc-scroll-mask') !== '1') el.setAttribute('data-nc-scroll-mask', '1'); } catch (e2) {}
+  };
+  Scene.prototype._fxRemoveLayerMask = function (el, role) {
     if (!el) return;
-    try {
-      if (el.removeAttribute) el.removeAttribute('data-nc-scroll-mask');
-    } catch (e) {}
-    var list = this._scrollMaskedEls;
-    if (list && list.length) {
-      var idx = list.indexOf(el);
-      if (idx >= 0) list.splice(idx, 1);
+    if (role && FX_MASK_ATTRS[role]) {
+      try { el.removeAttribute(FX_MASK_ATTRS[role]); } catch (e) {}
+      var map = this._fxMaskLayers && this._fxMaskLayers.get(el);
+      if (map) delete map[role];
+    } else {
+      for (var r in FX_MASK_ATTRS) {
+        try { if (el.removeAttribute) el.removeAttribute(FX_MASK_ATTRS[r]); } catch (e2) {}
+      }
+      if (this._fxMaskLayers) this._fxMaskLayers.delete(el);
+    }
+    var left = false;
+    var cur = this._fxMaskLayers && this._fxMaskLayers.get(el);
+    if (cur) for (var k in cur) if (Object.prototype.hasOwnProperty.call(cur, k) && cur[k]) left = true;
+    if (!left) {
+      this._fxHoldMaskIdle(el);
+      try { if (el.removeAttribute) el.removeAttribute('data-nc-scroll-mask'); } catch (e3) {}
     }
   };
-
+  Scene.prototype._scrollUnmaskEl = function (el, role) {
+    if (!el) return;
+    this._fxRemoveLayerMask(el, role);
+    var list = this._scrollMaskedEls;
+    if (list && list.length) {
+      var map = this._fxMaskLayers && this._fxMaskLayers.get(el);
+      var any = false;
+      if (map) for (var k in map) if (Object.prototype.hasOwnProperty.call(map, k) && map[k]) any = true;
+      if (!any) {
+        var idx = list.indexOf(el);
+        if (idx >= 0) list.splice(idx, 1);
+      }
+    }
+  };
   Scene.prototype._clearScrollMasks = function () {
-    var list = this._scrollMaskedEls || [];
-    for (var i = 0; i < list.length; i++) {
-      var el = list[i];
-      if (!el) continue;
-      try { if (el.removeAttribute) el.removeAttribute('data-nc-scroll-mask'); } catch (e) {}
+    var self = this;
+    var markIdle = function (el) {
+      if (el) self._fxHoldMaskIdle(el);
+    };
+    if (this._fxMaskLayers) {
+      this._fxMaskLayers.forEach(function (map, el) {
+        if (!el) return;
+        markIdle(el);
+        for (var r in FX_MASK_ATTRS) {
+          try { if (el.removeAttribute) el.removeAttribute(FX_MASK_ATTRS[r]); } catch (e) {}
+        }
+        try { if (el.removeAttribute) el.removeAttribute('data-nc-scroll-mask'); } catch (e2) {}
+      });
+      this._fxMaskLayers.clear();
     }
     try {
       var host = this.vendor && this.vendor.scrollHost;
       if (host && host.querySelectorAll) {
-        var all = host.querySelectorAll('[data-nc-scroll-mask]');
+        var all = host.querySelectorAll(
+          '[data-nc-scroll-mask],[data-nc-scroll-mask-text],' +
+          '[data-nc-scroll-mask-line],[data-nc-scroll-mask-fill],' +
+          '[data-nc-scroll-mask-graphic]');
         for (var j = 0; j < all.length; j++) {
-          try { all[j].removeAttribute('data-nc-scroll-mask'); } catch (e2) {}
+          var el = all[j];
+          markIdle(el);
+          try {
+            el.removeAttribute('data-nc-scroll-mask');
+            el.removeAttribute('data-nc-scroll-mask-text');
+            el.removeAttribute('data-nc-scroll-mask-line');
+            el.removeAttribute('data-nc-scroll-mask-fill');
+            el.removeAttribute('data-nc-scroll-mask-graphic');
+          } catch (e3) {}
         }
       }
     } catch (eHost) {}
     this._scrollMaskedEls = [];
   };
-
+  Scene.prototype._fxApplyMaskDiff = function (nextList) {
+    var self2 = this;
+    var nextMap = new Map();
+    for (var i = 0; i < nextList.length; i++) {
+      var m = nextList[i];
+      if (!m || !m.el || !m.role) continue;
+      var elMap = nextMap.get(m.el);
+      if (!elMap) { elMap = {}; nextMap.set(m.el, elMap); }
+      elMap[m.role] = m.value || '1';
+    }
+    var prevMap = this._fxMaskLayers || new Map();
+    prevMap.forEach(function (roles, el) {
+      var nextEl = nextMap.get(el);
+      for (var r in roles) {
+        if (!Object.prototype.hasOwnProperty.call(roles, r) || !roles[r]) continue;
+        if (!nextEl || !nextEl[r]) {
+          if (FX_MASK_ATTRS[r]) {
+            try { if (el.removeAttribute) el.removeAttribute(FX_MASK_ATTRS[r]); } catch (e) {}
+          }
+        }
+      }
+      if (!nextEl) {
+        self2._fxHoldMaskIdle(el);
+        try {
+          if (el.removeAttribute) el.removeAttribute('data-nc-scroll-mask');
+        } catch (e2) {}
+      }
+    });
+    var maskedEls = [];
+    nextMap.forEach(function (roles, el) {
+      var any = false;
+      for (var r in roles) {
+        if (!Object.prototype.hasOwnProperty.call(roles, r) || !roles[r]) continue;
+        any = true;
+        if (FX_MASK_ATTRS[r]) {
+          try {
+            if (el.getAttribute(FX_MASK_ATTRS[r]) !== roles[r]) {
+              el.setAttribute(FX_MASK_ATTRS[r], roles[r]);
+            }
+          } catch (e3) {}
+        }
+      }
+      if (any) {
+        try { if (el.getAttribute('data-nc-scroll-mask') !== '1') el.setAttribute('data-nc-scroll-mask', '1'); } catch (e4) {}
+        maskedEls.push(el);
+      }
+    });
+    this._fxMaskLayers = nextMap;
+    this._scrollMaskedEls = maskedEls;
+  };
   Scene.prototype._invalidateScrollBlock = function (el) {
     if (!el) return;
-    var oldSnap = this._scrollCache ? this._scrollCache.get(el) : null;
     this._bumpScrollBlockGeneration(el);
+    var self = this;
+    var oldSnaps = [];
+    var entry = this._fxKeys && this._fxKeys.get(el);
+    if (entry) {
+      for (var r in entry) {
+        if (!Object.prototype.hasOwnProperty.call(entry, r) || !entry[r]) continue;
+        var key = entry[r].key;
+        var snap = this._scrollCache && this._scrollCache.get(key);
+        if (snap) oldSnaps.push(snap);
+      }
+    }
     this._scrollUnmaskEl(el);
     this._scrollCacheRemove(el);
-    this._fxReleaseCanvas(oldSnap);
+    for (var i = 0; i < oldSnaps.length; i++) this._fxReleaseCanvas(oldSnaps[i]);
     this._fxRunDelete(el);
     this._fiPreparedInvalidateFor(el);
     this._scrollSourceDirty = true;
   };
-
   Scene.prototype._fiPreparedInvalidateFor = function (el) {
     var pending = this._fxPreparedFrame;
     if (!pending || !pending.masks || !pending.masks.length) return;
     for (var i = 0; i < pending.masks.length; i++) {
-      if (pending.masks[i].el === el) {
-        pending.masks[i].stale = true;
-      }
+      if (pending.masks[i].el === el) pending.masks[i].stale = true;
     }
   };
-
   Scene.prototype._fxClearHeavyCache = function () {
     if (this._scrollCache) {
       var self = this;
@@ -3807,17 +5161,19 @@
     }
     this._scrollCachePixels = 0;
   };
-
   Scene.prototype._invalidateScrollCache = function () {
     this._clearScrollMasks();
+    var outNow = this.vendor && this.vendor.scrollOutput;
+    if (outNow && outNow.style) outNow.style.visibility = 'hidden';
     this._fxPreparedFrame = null;
+    this._fxConfirmedFrame = null;
     this.vendor.scrollEpoch = (this.vendor.scrollEpoch || 0) + 1;
     this._fxClearHeavyCache();
     this._scrollCache = new Map();
     this._fxClearRuns();
-    this._scrollSnapshotEls = typeof WeakSet === 'function' ? new WeakSet() : null;
-    this._scrollSnapshotFailed = typeof WeakSet === 'function' ? new WeakSet() : null;
-    this._fxFailures = typeof WeakMap === 'function' ? new WeakMap() : null;
+    this._scrollSnapshotEls = new Set();
+    this._scrollSnapshotFailed = new Set();
+    this._fxFailures = new Map();
     this._scrollBlockGen = typeof WeakMap === 'function' ? new WeakMap() : null;
     this._scrollStyleCache = new WeakMap();
     this._scrollBlocks = [];
@@ -3828,6 +5184,7 @@
     this._scrollSourceDirty = true;
     this._cancelScrollPrewarm();
     if (this._scrollMutationTimer) { clearTimeout(this._scrollMutationTimer); this._scrollMutationTimer = 0; }
+    this._bumpLayoutRevision();
   };
 
   Scene.prototype._fxClearSourceCanvas = function () {
@@ -3842,57 +5199,153 @@
     } catch (e) {}
   };
 
+  function fxRectHasVisiblePart(x, y, w, h, holes) {
+    if (w <= 0 || h <= 0) return false;
+    var samples = [
+      [x + w / 2, y + h / 2],
+      [x + w * 0.15, y + h * 0.15],
+      [x + w * 0.85, y + h * 0.15],
+      [x + w * 0.15, y + h * 0.85],
+      [x + w * 0.85, y + h * 0.85]
+    ];
+    for (var s = 0; s < samples.length; s++) {
+      var px = samples[s][0], py = samples[s][1];
+      var covered = false;
+      for (var h = holes ? holes.length - 1 : -1; h >= 0; h--) {
+        var r = holes[h];
+        if (px >= r.x && px <= r.x + r.w && py >= r.y && py <= r.y + r.h) {
+          covered = true; break;
+        }
+      }
+      if (!covered) return true;
+    }
+    return false;
+  }
+  function fxLayerHasVisibleCoverage(op, sw, sh, holes) {
+    var snap = op.snap;
+    if (!snap || snap.__ncInk !== true) return false;
+    var cov = snap.__ncCoverage;
+    if (!cov || !cov.cells || !cov.cells.length) return true;
+    var cssW = snap.__ncCssW || op.r.width || 1;
+    var cssH = snap.__ncCssH || op.r.height || 1;
+    var cells = cov.cells;
+    for (var i = 0; i < cells.length; i++) {
+      var c = cells[i];
+      var cx0 = op.dx + (c.x / cssW) * op.dw;
+      var cy0 = op.dy + (c.y / cssH) * op.dh;
+      var cw = Math.max(0.5, (c.w / cssW) * op.dw);
+      var chh = Math.max(0.5, (c.h / cssH) * op.dh);
+      if (cx0 + cw <= 0 || cy0 + chh <= 0 || cx0 >= sw || cy0 >= sh) continue;
+      var vx = Math.max(0, cx0), vy = Math.max(0, cy0);
+      var vw = Math.min(sw, cx0 + cw) - vx;
+      var vh = Math.min(sh, cy0 + chh) - vy;
+      if (vw <= 0 || vh <= 0) continue;
+      if (fxRectHasVisiblePart(vx, vy, vw, vh, holes)) return true;
+    }
+    return false;
+  }
+
+  Scene.prototype._fxDropConfirmedVisual = function () {
+    this._clearScrollMasks();
+    var out = this.vendor.scrollOutput;
+    if (out && out.style) out.style.visibility = 'hidden';
+    this._fxConfirmedFrame = null;
+  };
+  Scene.prototype._fxRequestScrollFrame = function () {
+    this._scrollSourceDirty = true;
+    var eng = this.vendor.scrollEngine;
+    if (eng && eng.invalidateSource) {
+      try { eng.invalidateSource(); } catch (eInv2) {}
+    }
+    if (eng && eng.poke) {
+      try { eng.poke(); } catch (ePk3) {}
+    }
+  };
+
   Scene.prototype._updateScrollSource = function (force) {
     var out = this.vendor.scrollOutput;
     var src = this.vendor.scrollSource;
     var scroller = this.vendor.scrollHost;
-    if (!out || !src || !scroller || !this.vendor.scrollEngine) return 0;
-    if (this.reduced || this._mode() === 'off') return 0;
+    if (!out || !src || !scroller || !this.vendor.scrollEngine) return null;
+    if (this.reduced || this._mode() === 'off') return null;
     if (!this._fxMetrics) this._fxMetrics = { hits: 0, misses: 0, exact: 0, fast: 0 };
     var now = nowMs();
     var topNow = Number(scroller.scrollTop) || 0;
+    var leftNow = Number(scroller.scrollLeft) || 0;
+    var widthNow = Math.max(1, Number(scroller.clientWidth) || 1);
+    var heightNow = Math.max(1, Number(scroller.clientHeight) || 1);
+    var dprNow = window.devicePixelRatio || 1;
     var srNow = null;
     try { srNow = scroller.getBoundingClientRect(); } catch (eSr) { srNow = null; }
-    if (!srNow) return 0;
+    if (!srNow) return null;
     var vpNow = this._scrollViewport;
     if (!vpNow || Math.abs(srNow.left - vpNow.rawLeft) > 0.01 ||
         Math.abs(srNow.top - vpNow.rawTop) > 0.01 ||
         Math.abs(srNow.width - vpNow.rawWidth) > 0.01 ||
         Math.abs(srNow.height - vpNow.rawHeight) > 0.01 ||
-        Math.round(scroller.clientHeight || 0) !== vpNow.height) {
+        Math.round(widthNow) !== Math.round(vpNow.width) ||
+        Math.round(heightNow) !== Math.round(vpNow.height) ||
+        vpNow.dpr !== dprNow) {
       this._layoutScrollViewport();
       vpNow = this._scrollViewport;
       this._scrollSourceDirty = true;
     }
-    // Geometry frame is refreshed before the dirty early-exit so rowTarget
-    // never reads layout and sees the exact scrollTop/zone for this frame.
-    if (vpNow && vpNow.height) {
-      var prevTop = this._fxFrame ? this._fxFrame.scrollTop : topNow;
-      this._fxFrame = { scrollTop: topNow,
-        z: scrollZones(Math.max(1, vpNow.height)) };
-      if (Math.abs(topNow - prevTop) > 0.001) {
-        this._fxScrollDir = topNow > prevTop ? 1 : -1;
-      }
+    var z = scrollZones(heightNow);
+    var prevTop = this._fxFrame ? this._fxFrame.scrollTop : topNow;
+    this._fxFrame = { scrollTop: topNow, z: z };
+    this._scrollViewport.scrollTop = topNow;
+    this._scrollViewport.scrollLeft = leftNow;
+    if (Math.abs(topNow - prevTop) > 0.001) {
+      this._fxScrollDir = topNow > prevTop ? 1 : -1;
     }
     if (topNow !== this._scrollSourceTop) {
       this._scrollSourceTop = topNow;
       this._scrollSourceDirty = true;
     }
-    if (!force && !this._scrollSourceDirty && now - (this._scrollSourceAt || 0) < 16) {
-      return this._fxPreparedFrame ? this._fxPreparedFrame.id : 0;
+    var overlayVisible = !!this._scrollOverlayVisible;
+    var existing = this._fxPreparedFrame;
+    if (!force && existing && existing.valid &&
+        sameScrollFrame(existing, this) && !this._scrollSourceDirty) {
+      return existing;
+    }
+    if (this._scrollViewport) {
+      var vleft = this._scrollViewport.left;
+      var vtop = this._scrollViewport.top;
+      var vwid = this._scrollViewport.width;
+      var zr = fxZoneRectsFor({ left: vleft, top: vtop, width: vwid }, z);
+      this._fxZoneRects = { top: zr.top, bottom: zr.bottom,
+        topEdge: vtop, height: heightNow, z: z };
+    }
+    if (this._fxConfirmedFrame && !sameScrollFrame(this._fxConfirmedFrame, this)) {
+      this._fxDropConfirmedVisual();
     }
     this._scrollSourceAt = now;
     this._scrollSourceDirty = false;
-    var vp = this._scrollViewport;
-    if (!vp) return 0;
-    var dprScale = (out.width && vp.outWidth) ? out.width / vp.outWidth : (window.devicePixelRatio || 1);
-    if (!isFinite(dprScale) || dprScale <= 0) dprScale = window.devicePixelRatio || 1;
+    var scrollHeight = Math.max(1, Number(scroller.scrollHeight) || heightNow);
+    var margin = Math.max(1, heightNow);
+    var desiredH = heightNow + 2 * margin;
+    var surfaceHeight = Math.max(1, Math.min(scrollHeight, desiredH));
+    if (surfaceHeight < 1) surfaceHeight = Math.max(1, Math.min(scrollHeight, heightNow));
+    var maxSurfTop = Math.max(0, scrollHeight - surfaceHeight);
+    var surfDocTop = Math.max(0, Math.min(topNow - margin, maxSurfTop));
+    if (scrollHeight <= heightNow + 2 * margin) surfDocTop = 0;
+    var surfaceWidth = Math.max(1, widthNow);
+    var surfClientLeft = Number(srNow.left) + (Number(scroller.clientLeft) || 0) - leftNow;
+    var surfClientTop = Number(srNow.top) + (Number(scroller.clientTop) || 0) +
+      surfDocTop - topNow;
+    out.style.position = 'absolute';
+    out.style.left = '0px';
+    out.style.top = surfDocTop + 'px';
+    out.style.width = surfaceWidth + 'px';
+    out.style.height = surfaceHeight + 'px';
+    out.style.zIndex = '31';
+    out.style.clipPath = 'none';
     var budgetScale = this._budget.scroll >= 2 ? 0.55 : (this._budget.scroll >= 1 ? 0.75 : 1);
     var maxSourcePx = 2400000;
     var maxSourceW = 1920;
-    var ratio = Math.max(1, vp.height) / Math.max(1, vp.outWidth);
+    var ratio = surfaceHeight / Math.max(1, surfaceWidth);
     var sw = Math.max(120, Math.min(maxSourceW,
-      Math.round(vp.outWidth * dprScale * budgetScale)));
+      Math.round(surfaceWidth * dprNow * budgetScale)));
     var sh = Math.max(80, Math.round(sw * ratio));
     if (sw * sh > maxSourcePx) {
       var k = Math.sqrt(maxSourcePx / (sw * sh));
@@ -3902,17 +5355,15 @@
     if (src.width !== sw || src.height !== sh) {
       src.width = sw; src.height = sh;
     }
-    var sx = sw / Math.max(1, vp.outWidth);
-    var sy = sh / Math.max(1, vp.height);
-    var sr = srNow;
-    var z = (this._fxFrame && this._fxFrame.z) ? this._fxFrame.z : scrollZones(Math.max(1, vp.height));
-    var overlayVisible = !!this._scrollOverlayVisible;
+    var sx = sw / Math.max(1, surfaceWidth);
+    var sy = sh / Math.max(1, surfaceHeight);
+    var viewTop = Number(srNow.top) + (Number(scroller.clientTop) || 0);
     var selRange = null;
     try {
       var sel = window.getSelection ? window.getSelection() : null;
       if (sel && !sel.isCollapsed && sel.rangeCount) selRange = sel.getRangeAt(0);
     } catch (eSel) {}
-    var candidates = this._fxQueryTargets(topNow - z.pad - 8, topNow + z.h + z.pad + 8);
+    var candidates = this._fxQueryTargets(topNow - z.pad - 8, topNow + heightNow + z.pad + 8);
     var ops = [];
     for (var i = 0; i < candidates.length; i++) {
       var record = candidates[i];
@@ -3921,12 +5372,11 @@
       if (selRange && typeof selRange.intersectsNode === 'function') {
         try { if (selRange.intersectsNode(el)) continue; } catch (eSelHit) {}
       }
-      var r = null;
-      try { r = el.getBoundingClientRect(); } catch (eR) { r = null; }
-      if (!r || r.width < 1 || r.height < 1) continue;
-      if (r.bottom < sr.top - 4 || r.top > sr.bottom + 4) continue;
-      if (!touchesZone(r, sr.top, z)) continue;
-      var exact = this._scrollCache ? this._scrollCache.get(el) : null;
+      var r = fxRecordRect(record);
+      if (!r || r.width < 0.5 || r.height < 0.5) continue;
+      if (r.bottom < srNow.top - 4 || r.top > srNow.bottom + 4) continue;
+      if (!touchesZone(r, viewTop, z)) continue;
+      var exact = this._scrollCache ? this._scrollCache.get(record.key) : null;
       if (exact && exact.__ncContentShape === 'snapshot' &&
           typeof exact.__ncCssW === 'number' && typeof exact.__ncCssH === 'number' &&
           (Math.abs(r.width - exact.__ncCssW) > 1.0 ||
@@ -3935,7 +5385,7 @@
         if (this._scrollSettling === true) this._scheduleScrollPrewarm(30);
         exact = null;
       }
-      var snap = chooseScrollRaster(this, el, r, exact);
+      var snap = chooseScrollRaster(this, el, r, exact, record.role);
       if (!snap) {
         snap = this._fxEnsureFastRaster(record, el, r);
         if (!snap) {
@@ -3951,7 +5401,14 @@
       }
       ops.push({ el: el, r: r, snap: snap, record: record });
     }
-    var sens = [];
+    ops.sort(function (a, b) {
+      var da = a.record.domOrder || 0, db = b.record.domOrder || 0;
+      if (da !== db) return da - db;
+      var la = a.record.layerOrder || 0, lb = b.record.layerOrder || 0;
+      if (la !== lb) return la - lb;
+      return (a.record.nodeId || 0) - (b.record.nodeId || 0);
+    });
+    var holes = [];
     var snodes = this._scrollSensitiveNodes || [];
     for (var si = 0; si < snodes.length; si++) {
       var sn = snodes[si];
@@ -3959,10 +5416,10 @@
       var srect = null;
       try { srect = sn.getBoundingClientRect(); } catch (eS) { srect = null; }
       if (!srect || srect.width < 1 || srect.height < 1) continue;
-      if (srect.bottom < sr.top || srect.top > sr.bottom) continue;
-      sens.push({
-        x: (srect.left - vp.outLeft) * sx - 1,
-        y: (srect.top - vp.top) * sy - 1,
+      if (srect.bottom < srNow.top || srect.top > srNow.bottom) continue;
+      holes.push({
+        x: (srect.left - surfClientLeft) * sx - 1,
+        y: (srect.top - surfClientTop) * sy - 1,
         w: srect.width * sx + 2, h: srect.height * sy + 2
       });
     }
@@ -3970,16 +5427,18 @@
       var rr = it.target && it.target.getBoundingClientRect ? it.target.getBoundingClientRect() : null;
       if (!rr) return null;
       return {
-        x: (rr.left - vp.outLeft) * sx - 1, y: (rr.top - vp.top) * sy - 1,
+        x: (rr.left - surfClientLeft) * sx - 1,
+        y: (rr.top - surfClientTop) * sy - 1,
         w: rr.width * sx + 2, h: rr.height * sy + 2
       };
     }).filter(Boolean);
+    for (var rv = 0; rv < reveals.length; rv++) holes.push(reveals[rv]);
     var ctx = src.getContext('2d');
     if (!ctx) {
       this._clearScrollMasks();
       this._hideScrollOverlay();
       this._fxPreparedFrame = null;
-      return 0;
+      return null;
     }
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.globalCompositeOperation = 'source-over';
@@ -3992,47 +5451,46 @@
       var capScale = op.snap.__ncCaptureScale;
       if (!isFinite(capScale) || capScale <= 0) capScale = 1;
       var yOff = (typeof op.snap.__ncCssYOffset === 'number') ? op.snap.__ncCssYOffset : 0;
-      var dx = (op.r.left - vp.outLeft) * sx;
-      var dy = (op.r.top - vp.top - yOff) * sy;
-      var dw = (op.snap.width / capScale) * sx;
-      var dh = (op.snap.height / capScale) * sy;
-      if (dw < 0.5 || dh < 0.5) continue;
-      var ix0 = Math.max(0, dx);
-      var iy0 = Math.max(0, dy);
-      var ix1 = Math.min(sw, dx + dw);
-      var iy1 = Math.min(sh, dy + dh);
+      op.dx = (op.r.left - surfClientLeft) * sx;
+      op.dy = (op.r.top - surfClientTop - yOff) * sy;
+      op.dw = (op.snap.width / capScale) * sx;
+      op.dh = (op.snap.height / capScale) * sy;
+      if (op.dw < 0.5 || op.dh < 0.5) continue;
+      var ix0 = Math.max(0, op.dx);
+      var iy0 = Math.max(0, op.dy);
+      var ix1 = Math.min(sw, op.dx + op.dw);
+      var iy1 = Math.min(sh, op.dy + op.dh);
       if (ix1 - ix0 < 0.5 || iy1 - iy0 < 0.5) continue;
       var drawnOk = false;
       try {
         ctx.drawImage(op.snap, 0, 0, op.snap.width, op.snap.height,
-          dx, dy, dw, dh);
+          op.dx, op.dy, op.dw, op.dh);
         drawnOk = true;
       } catch (eDraw) {}
       if (drawnOk) drawn.push(op);
     }
-    // Punch sensitive/interactive holes and active reveal regions: native DOM
-    // remains visible, focused and interactive there.
     ctx.globalCompositeOperation = 'destination-out';
     ctx.fillStyle = '#000';
     ctx.globalAlpha = 1;
-    for (var p = 0; p < sens.length; p++) {
-      ctx.fillRect(sens[p].x, sens[p].y, sens[p].w, sens[p].h);
-    }
-    for (var p2 = 0; p2 < reveals.length; p2++) {
-      ctx.fillRect(reveals[p2].x, reveals[p2].y, reveals[p2].w, reveals[p2].h);
+    for (var p = 0; p < holes.length; p++) {
+      ctx.fillRect(holes[p].x, holes[p].y, holes[p].w, holes[p].h);
     }
     ctx.globalCompositeOperation = 'source-over';
-    // Prepare the mask set for the render callback: masks are applied only
-    // after the engine confirms this exact frame was uploaded and drawn.
     var maskList = [];
     if (overlayVisible) {
       for (var mi = 0; mi < drawn.length; mi++) {
         var mop = drawn[mi];
+        var mrec = mop.record;
         var mel = mop.el;
         if (!mel || !mel.isConnected) continue;
         if (mop.snap.__ncInk !== true) continue;
+        if (mop.snap.__ncRole && mop.snap.__ncRole !== mrec.role) continue;
+        if (!fxLayerHasVisibleCoverage(mop, sw, sh, holes)) continue;
         maskList.push({
           el: mel,
+          role: mrec.role,
+          key: mrec.key,
+          value: mrec.role === 'text' && mrec.textAll ? 'all' : '1',
           gen: this._scrollBlockGeneration(mel),
           epoch: this.vendor.scrollEpoch || 0
         });
@@ -4041,37 +5499,85 @@
       this._clearScrollMasks();
     }
     this._fxFrameSeq = (this._fxFrameSeq || 0) + 1;
-    this._fxPreparedFrame = {
+    var prepared = {
       id: this._fxFrameSeq,
+      frameId: this._fxFrameSeq,
+      valid: true,
+      host: scroller,
       epoch: this.vendor.scrollEpoch || 0,
-      masks: maskList
+      layoutRevision: this.layoutRevision,
+      top: topNow,
+      left: leftNow,
+      width: widthNow,
+      height: heightNow,
+      dpr: dprNow,
+      z: z,
+      zones: this._fxZoneRects,
+      sr: { left: srNow.left, top: srNow.top, width: srNow.width, height: srNow.height },
+      scrollTop: topNow,
+      clientHeight: heightNow,
+      clientWidth: widthNow,
+      scrollHeight: scrollHeight,
+      surfaceWidth: surfaceWidth,
+      surfaceHeight: surfaceHeight,
+      surfaceDocTop: surfDocTop,
+      maxX: 1,
+      surface: {
+        docTop: surfDocTop, docLeft: 0, width: surfaceWidth, height: surfaceHeight,
+        leftCss: 0, topCss: surfDocTop,
+        clientLeft: surfClientLeft, clientTop: surfClientTop, margin: margin
+      },
+      masks: maskList,
+      source: { width: sw, height: sh, sx: sx, sy: sy },
+      preparedAt: now
     };
+    this._fxPreparedFrame = prepared;
     if (this.vendor.scrollEngine.invalidateSource) {
       try { this.vendor.scrollEngine.invalidateSource(); } catch (eInv) {}
     }
-    return this._fxPreparedFrame.id;
+    return prepared;
   };
 
   Scene.prototype._fxConfirmScrollFrame = function (frameId, info) {
+    var pending = this._fxPreparedFrame;
     if (info && info.ok === false) {
+      // No valid frame at all (beforeFrame returned null / no-frame): the
+      // stale visible overlay and masks must be dropped immediately.
+      if (frameId == null) {
+        this._fxDropConfirmedVisual();
+        this._fxPreparedFrame = null;
+        this._fxClearSourceCanvas();
+        return;
+      }
+      // Only the current prepared frame may clear output; stale callbacks from
+      // an older frame must not erase a newer confirmed frame.
+      if (!pending || pending.id !== frameId) return;
       this._clearScrollMasks();
       this._hideScrollOverlay();
       this._fxPreparedFrame = null;
+      this._fxConfirmedFrame = null;
       this._fxClearSourceCanvas();
+      this._fxRequestScrollFrame();
       return;
     }
-    var pending = this._fxPreparedFrame;
     if (!pending || pending.id !== frameId) return;
     if (!this.vendor.scrollHost || !this._scrollOverlayVisible) {
       this._clearScrollMasks();
       return;
     }
     if (pending.epoch !== (this.vendor.scrollEpoch || 0)) {
-      this._clearScrollMasks();
+      this._fxDropConfirmedVisual();
+      this._fxPreparedFrame = null;
+      this._fxRequestScrollFrame();
+      return;
+    }
+    if (!sameScrollFrame(pending, this)) {
+      this._fxDropConfirmedVisual();
+      this._fxPreparedFrame = null;
+      this._fxRequestScrollFrame();
       return;
     }
     var next = [];
-    var seen = new Set();
     var masks = pending.masks || [];
     for (var i = 0; i < masks.length; i++) {
       var m = masks[i];
@@ -4079,33 +5585,24 @@
       var el = m.el;
       if (!el || !el.isConnected) continue;
       if (this._scrollBlockGeneration(el) !== m.gen) continue;
-      if (seen.has(el)) continue;
-      seen.add(el);
-      next.push(el);
+      next.push(m);
     }
-    var prev = this._scrollMaskedEls || [];
-    var nextSet = new Set(next);
-    for (var pi = 0; pi < prev.length; pi++) {
-      var pel = prev[pi];
-      if (!pel || nextSet.has(pel)) continue;
-      try { if (pel.removeAttribute) pel.removeAttribute('data-nc-scroll-mask'); } catch (eUnm) {}
+    this._fxApplyMaskDiff(next);
+    var out = this.vendor.scrollOutput;
+    if (out && out.style) out.style.visibility = 'visible';
+    if (this.root && this.root.setAttribute) {
+      this.root.setAttribute('data-scroll-effect', '1');
     }
-    for (var ni = 0; ni < next.length; ni++) {
-      var nel = next[ni];
-      try {
-        if (nel.getAttribute && nel.getAttribute('data-nc-scroll-mask') !== '1') {
-          nel.setAttribute('data-nc-scroll-mask', '1');
-        }
-      } catch (eMask) {}
-    }
-    this._scrollMaskedEls = next;
+    this._fxConfirmedFrame = pending;
     if (info && info.rowsAssembled && this._scrollSettling) {
       this._fxFinishScrollSettle();
     }
   };
 
-  Scene.prototype._scrollRowTarget = function (docY) {
-    var f = this._fxFrame;
+  Scene.prototype._scrollRowTarget = function (docY, prepared) {
+    var f = prepared && prepared.z && prepared.top != null
+      ? { scrollTop: prepared.top, z: prepared.z }
+      : this._fxFrame;
     if (!f || !f.z || this.reduced) return 1;
     if (this._scrollSettling) {
       if (!this._fxSettleStart) return 1;
@@ -4172,8 +5669,8 @@
     var out = document.createElement('canvas');
     out.className = 'nc-vendor-overlay nc-scroll-overlay';
     out.setAttribute('aria-hidden', 'true');
-    out.style.cssText = 'position:fixed;z-index:31;pointer-events:none;display:block;visibility:hidden;';
-    this.root.appendChild(out);
+    out.style.cssText = 'position:absolute;left:0;top:0;z-index:31;pointer-events:none;display:block;visibility:hidden;';
+    try { scroller.appendChild(out); } catch (eOut) { this.root.appendChild(out); }
     this.overlays.push(out);
     this.vendor.scrollOutput = out;
     var src = document.createElement('canvas');
@@ -4181,16 +5678,24 @@
     this._scrollCache = new Map();
     this._scrollCachePixels = 0;
     this._fxClearRuns();
-    this._fxFailures = typeof WeakMap === 'function' ? new WeakMap() : null;
+    this._fxFailures = new Map();
     this._fxPreparedFrame = null;
-    this._fxFrameSeq = 0;
+    this._fxConfirmedFrame = null;
     this._fxSettleStart = 0;
+    this._fxKeys = typeof WeakMap === 'function' ? new WeakMap() : null;
+    this._fxMaskLayers = new Map();
+    this._scrollMaskedEls = [];
+    this._bumpLayoutRevision();
     this._fxMetrics = { hits: 0, misses: 0, exact: 0, fast: 0 };
     this._fxTargets = [];
     this._fxIndex = new Map();
     this._fxTargetIds = typeof WeakMap === 'function' ? new WeakMap() : null;
-    this._scrollSnapshotEls = typeof WeakSet === 'function' ? new WeakSet() : null;
-    this._scrollSnapshotFailed = typeof WeakSet === 'function' ? new WeakSet() : null;
+    this._scrollSnapshotEls = new Set();
+    this._scrollSnapshotFailed = new Set();
+    this._fxFailures = new Map();
+    this._fxKeys = typeof WeakMap === 'function' ? new WeakMap() : null;
+    this._fxMaskLayers = new Map();
+    this._scrollMaskedEls = [];
     this._scrollBlockGen = typeof WeakMap === 'function' ? new WeakMap() : null;
     this._scrollCaptureSeq = (this._scrollCaptureSeq || 0) + 1;
     this._scrollCapturing = false;
@@ -4212,10 +5717,12 @@
             clientHeight: Math.max(1, scroller.clientHeight || self.cssH)
           };
         },
-        rowTarget: function (y) { return self._scrollRowTarget(y); },
+        rowTarget: function (y, prepared) {
+          return self._scrollRowTarget(y, prepared);
+        },
         beforeFrame: function () {
-          if (self.vendor.scrollHost) self._updateScrollSource(false);
-          return self._fxPreparedFrame ? self._fxPreparedFrame.id : 0;
+          if (!self.vendor.scrollHost) return null;
+          return self._updateScrollSource(false);
         },
         onFrameConfirmed: function (frameId, info) {
           self._fxConfirmScrollFrame(frameId, info);
@@ -4247,6 +5754,7 @@
       selfCtx._clearScrollMasks();
       selfCtx._hideScrollOverlay();
       selfCtx._fxPreparedFrame = null;
+      selfCtx._fxConfirmedFrame = null;
       selfCtx._fxClearSourceCanvas();
     }, false);
     out.addEventListener('webglcontextrestored', function () {
@@ -4322,10 +5830,32 @@
         var structural = false;
         var globalInvalidate = false;
         var modalOpened = false;
+        var sawRelevant = false;
         try {
           for (var mi = 0; mi < (muts ? muts.length : 0); mi++) {
             var mm = muts[mi];
             if (!mm) continue;
+            var mt = mm.target;
+            var mel0 = mt && mt.nodeType === 1 ? mt : (mt && mt.parentElement ? mt.parentElement : null);
+            try {
+              if (mel0 && mel0.closest && mel0.closest(
+                  '.nc-scroll-overlay, .nc-decrypt-overlay')) continue;
+            } catch (eOwnMut) {}
+            if (mm.type === 'attributes' && mm.attributeName &&
+                /^(data-fx-|data-nc-)/.test(mm.attributeName)) continue;
+            if (mm.type === 'childList' && mm.addedNodes) {
+              var onlyOverlay = mm.addedNodes.length > 0 && mm.removedNodes &&
+                mm.removedNodes.length === 0;
+              for (var aoi = 0; aoi < mm.addedNodes.length; aoi++) {
+                var ano = mm.addedNodes[aoi];
+                if (!(ano && ano.nodeType === 1 && ano.matches &&
+                    ano.matches('.nc-scroll-overlay, .nc-decrypt-overlay'))) {
+                  onlyOverlay = false; break;
+                }
+              }
+              if (onlyOverlay) continue;
+            }
+            sawRelevant = true;
             if (mm.type === 'childList' && mm.addedNodes && mm.addedNodes.length) {
               for (var an = 0; an < mm.addedNodes.length; an++) {
                 var anode = mm.addedNodes[an];
@@ -4390,7 +5920,8 @@
               globalInvalidate = true;
             }
           }
-        } catch (eMut) { globalInvalidate = true; }
+        } catch (eMut) { globalInvalidate = true; sawRelevant = true; }
+        if (!sawRelevant) return;
         if (modalOpened) {
           self._settleScrollImmediate('modal');
         }
@@ -4442,7 +5973,7 @@
       try {
         this.vendor.scrollMo.observe(scroller, {
           childList: true, subtree: true, characterData: true,
-          attributes: true, attributeFilter: ['class', 'style', 'hidden', 'disabled']
+          attributes: true, attributeFilter: ['class', 'style', 'hidden', 'disabled', 'open', 'inert']
         });
       } catch (eMo) {}
     }
@@ -4653,9 +6184,10 @@
     this._fxClearHeavyCache();
     this._scrollCache = new Map();
     this._scrollCachePixels = 0;
-    this._scrollSnapshotEls = typeof WeakSet === 'function' ? new WeakSet() : null;
-    this._scrollSnapshotFailed = typeof WeakSet === 'function' ? new WeakSet() : null;
-    this._fxFailures = typeof WeakMap === 'function' ? new WeakMap() : null;
+    this._scrollSnapshotEls = new Set();
+    this._scrollSnapshotFailed = new Set();
+    this._fxFailures = new Map();
+    this._fxMaskLayers = new Map();
     this._scrollBlockGen = typeof WeakMap === 'function' ? new WeakMap() : null;
     this._scrollCaptureSeq = (this._scrollCaptureSeq || 0) + 1;
     this._scrollCapturing = false;
@@ -4692,6 +6224,7 @@
     this._scrollOverlayVisible = false;
     this._clearScrollMasks();
     this._fxPreparedFrame = null;
+    this._fxConfirmedFrame = null;
     if (this.root && this.root.removeAttribute) {
       this.root.removeAttribute('data-scroll-effect');
     }
@@ -4752,6 +6285,7 @@
     if (this._scrollHideTimer) { clearTimeout(this._scrollHideTimer); this._scrollHideTimer = 0; }
     this._fxLastScrollTop = Number(this.vendor.scrollHost.scrollTop) || 0;
     this._fxPreparedFrame = null;
+    this._fxConfirmedFrame = null;
     this._hideScrollOverlay();
     this._fxClearSourceCanvas();
     if (this.vendor.scrollEngine && this.vendor.scrollEngine.poke) {
@@ -4925,6 +6459,8 @@
     this._settleScrollImmediate('route');
     this._fxClearRuns();
     this._fxPreparedFrame = null;
+    this._fxConfirmedFrame = null;
+    this._bumpLayoutRevision();
     if (this._scrollHideTimer) { clearTimeout(this._scrollHideTimer); this._scrollHideTimer = 0; }
     this._scrollSourceTop = null;
     this._scrollBuiltTop = null;

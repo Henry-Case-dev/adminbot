@@ -139,12 +139,16 @@ function makeEl(name, rect, attrValue) {
     querySelectorAll() { return []; },
   };
 }
-function makeSnap(source, rect, epoch, gen, ink) {
+function makeSnap(source, rect, epoch, gen, ink, role, key) {
+  role = role || 'text';
+  key = key || 'fx:1:' + role;
   return {
-    width: 100, height: 40,
+    width: Math.max(1, Math.round(rect.width)), height: Math.max(1, Math.round(rect.height)),
     __ncCssW: rect.width, __ncCssH: rect.height,
     __ncCaptureScale: 1, __ncCssYOffset: 0,
     __ncEpoch: epoch, __ncGen: gen, __ncInk: ink !== false,
+    __ncRole: role, __ncKey: key,
+    __ncCoverage: { cells: [{ x: 0, y: 0, w: rect.width, h: rect.height }] },
     getContext() { return null; },
   };
 }
@@ -156,7 +160,8 @@ function makeScrollScene(clock) {
   s.root = { attrs: new Map(), setAttribute(k, v) { this.attrs.set(k, v); },
     removeAttribute(k) { this.attrs.delete(k); } };
   const scroller = {
-    scrollTop: 100, scrollHeight: 3000, clientHeight: 600, clientWidth: 400, clientTop: 0,
+    isConnected: true, scrollTop: 100, scrollLeft: 0, scrollHeight: 3000, clientHeight: 600,
+    clientWidth: 400, clientTop: 0, clientLeft: 0,
     getBoundingClientRect() { return mockRect(0, 600, 0, 400); },
     querySelectorAll() { return []; }, contains() { return true; },
     addEventListener() {}, removeEventListener() {},
@@ -234,8 +239,9 @@ function makeScrollScene(clock) {
   const upd = SCENE.slice(SCENE.indexOf('Scene.prototype._updateScrollSource = function'),
     SCENE.indexOf('Scene.prototype._fxConfirmScrollFrame = function'));
   const fi = upd.indexOf('this._fxFrame = { scrollTop: topNow');
-  const early = upd.indexOf('if (!force && !this._scrollSourceDirty');
-  assert.ok(fi > 0 && early > fi, 'fxFrame updates before dirty early return');
+  const early = upd.indexOf('if (!force && existing && existing.valid');
+  assert.ok(fi > 0 && early > fi && upd.indexOf('sameScrollFrame(existing, this)') > early,
+    'fxFrame updates before identical-frame reuse/early return');
   assert.ok(!/_scrollPoint\s*\(/.test(SCENE) && !/_scrollEffectRect/.test(SCENE) &&
     !/_scrollBandRect/.test(SCENE) && !/_scrollBandHeight/.test(SCENE),
     'no competing single-band adapter calculation remains');
@@ -295,12 +301,14 @@ function makeScrollScene(clock) {
   assert.strictEqual(s._scrollRowTarget(edgeDoc), 1, 'settle reaches 1 in ~220ms');
   // Confirm rows assembled releases output and masks together.
   const el = makeEl('a', mockRect(520, 40), 'ink');
-  el.setAttribute('data-nc-scroll-mask', '1');
+  s._fxSetLayerMask(el, 'text', '1');
+  s._fxMaskLayers = new Map([[el, { text: '1' }]]);
   s._scrollMaskedEls = [el];
   s._scrollOverlayVisible = true;
   s._fxFinishScrollSettle();
   assert.strictEqual(s._scrollOverlayVisible, false);
-  assert.strictEqual(el.getAttribute('data-nc-scroll-mask'), null,
+  assert.strictEqual(el.getAttribute('data-nc-scroll-mask'), null);
+  assert.strictEqual(el.getAttribute('data-nc-scroll-mask-text'), null,
     'settle finish releases output and masks together');
 }
 
@@ -321,12 +329,14 @@ function makeScrollScene(clock) {
     SCROLL_SRC.indexOf('const htmlInCanvas = nativeHtml || rasterMode') >= 0,
     'S2 native raster/coverAlpha paths preserved');
   assert.ok(SCROLL_SRC.indexOf('onFrameConfirmed?: (') >= 0 &&
-    SCROLL_SRC.indexOf('beforeFrame?: () => unknown') >= 0 &&
-    SCROLL_SRC.indexOf('confirmFrame(preparedFrame, true, rowsAssembled)') >= 0 &&
-    SCROLL_SRC.indexOf('confirmFrame(preparedFrame, true, false)') >= 0 &&
-    SCROLL_SRC.indexOf('confirmFrame(preparedFrame, false, false, "upload")') >= 0 &&
-    SCROLL_SRC.indexOf('confirmFrame(preparedFrame, false, false, "context")') >= 0,
-    'S2 render confirms only after successful layer draws and reports errors');
+    SCROLL_SRC.indexOf('beforeFrame?: () => ParticleScrollPreparedFrame | null') >= 0 &&
+    SCROLL_SRC.indexOf('confirmFrame(prepared.id ?? null, true, rowsAssembled)') >= 0 &&
+    SCROLL_SRC.indexOf('confirmFrame(prepared.id ?? null, true, false)') >= 0 &&
+    SCROLL_SRC.indexOf('confirmFrame(') >= 0 &&
+    SCROLL_SRC.indexOf('"upload"') >= 0 &&
+    SCROLL_SRC.indexOf('"context"') >= 0 &&
+    SCROLL_SRC.indexOf('confirmFrame(null, false, false, "no-frame")') >= 0,
+    'S2 render confirms only after successful layer draws and reports errors/no-frame');
   assert.ok(SCROLL_SRC.indexOf('rowWinProgress') >= 0 &&
     SCROLL_SRC.indexOf('rowWinStart') >= 0 &&
     SCROLL_SRC.indexOf('densityChanged') >= 0 &&
@@ -339,8 +349,11 @@ function makeScrollScene(clock) {
     SCROLL_SRC.indexOf('config.lagLimit') >= 0,
     'S1 row/source margin tied to lag limit');
   assert.ok(SCROLL_SRC.indexOf('const scrollDelta = scrollTop - lastScrollTop') >= 0 &&
-    SCROLL_SRC.indexOf('render(delta, scrollDelta)') >= 0,
-    'S1 speed uses actual scroll delta');
+    SCROLL_SRC.indexOf('render(delta, scrollDelta, prepared)') >= 0 &&
+    SCROLL_SRC.indexOf('ParticleScrollPreparedFrame') >= 0 &&
+    SCROLL_SRC.indexOf('surfaceDocTop') >= 0 &&
+    SCROLL_SRC.indexOf('const docTop = Number(prepared.surfaceDocTop)') >= 0,
+    'S1 speed uses actual scroll delta; prepared geometry feeds shader/rows/confirm');
   assert.ok(SCROLL_BUNDLE.indexOf('float solid = mix(0.18, 1.0, smoothstep(0.86, 0.995, tShape));') >= 0 &&
     SCROLL_BUNDLE.indexOf('vec2 c2 = cell;') >= 0 &&
     SCROLL_BUNDLE.indexOf('onFrameConfirmed') >= 0 &&
@@ -348,9 +361,11 @@ function makeScrollScene(clock) {
     'S2 rebuilt bundle contains shader/row-window/callback changes');
   assert.ok(/lagLimit:\s*12/.test(SCENE) && SCENE.indexOf('lagLimit: 48') < 0,
     'S2 adapter lagLimit starts at 12');
-  assert.ok(SCENE.indexOf('rowTarget: function (y) { return self._scrollRowTarget(y); }') >= 0 &&
+  assert.ok(SCENE.indexOf('rowTarget: function (y, prepared)') >= 0 &&
+    SCENE.indexOf('return self._updateScrollSource(false);') >= 0 &&
     SCENE.indexOf('onFrameConfirmed: function (frameId, info)') >= 0 &&
-    SCENE.indexOf('return self._fxPreparedFrame ? self._fxPreparedFrame.id : 0;') >= 0 &&
+    SCENE.indexOf('function sameScrollFrame(prepared, scene)') >= 0 &&
+    SCENE.indexOf('prepared.layoutRevision === scene.layoutRevision') >= 0 &&
     !/point:\s*this\._scrollPoint/.test(SCENE),
     'S1/S4 adapter supplies rowTarget/beforeFrame/confirm and drops point/band competition');
 }
@@ -369,38 +384,47 @@ function makeScrollScene(clock) {
     SCENE.indexOf('function indexTextParts(root, scroller, put)') >= 0 &&
     SCENE.indexOf('FX_SPATIAL_STEP = 128') >= 0 &&
     SCENE.indexOf('function touchesZone(rect, top, z)') >= 0 &&
-    SCENE.indexOf('function chooseScrollRaster(scene, el, rect, exact)') >= 0 &&
+    SCENE.indexOf('function chooseScrollRaster(scene, el, rect, exact, role)') >= 0 &&
     SCENE.indexOf('s.__ncEpoch === scene.vendor.scrollEpoch') >= 0 &&
     SCENE.indexOf('s.__ncGen === scene._scrollBlockGeneration(el)') >= 0 &&
     SCENE.indexOf('s.__ncInk === true') >= 0,
     'S3/S4 FX_PRIVATE, text traversal, 128px spatial index, raster selection contract');
   assert.ok(SCENE.indexOf('_fxRuns = typeof WeakMap') >= 0 &&
     SCENE.indexOf('_fxEnsureFastRaster') >= 0 &&
-    SCENE.indexOf('this._fxRunStore(el, snap)') >= 0 &&
+    SCENE.indexOf('this._fxRunStore(el, role, snap, record.key)') >= 0 &&
     SCENE.indexOf('_fxRunLru') >= 0 &&
     SCENE.indexOf('FX_CACHE_PIXELS') >= 0 &&
     SCENE.indexOf('scrollParts: true') >= 0 &&
-    SCENE.indexOf('var ink = fxCanvasHasInk(canvas);') >= 0 &&
+    SCENE.indexOf('fxRasterCoverage(snap, er.width, er.height)') >= 0 &&
     SCENE.indexOf('ownText.split') < 0 &&
     SCENE.indexOf('fxMeasureNodeLines') >= 0 &&
-    SCENE.indexOf('range.getClientRects()') >= 0,
-    'S4 weak fast raster cache/LRU/ink/measured ranges');
+    SCENE.indexOf('range.getClientRects()') >= 0 &&
+    SCENE.indexOf('_fxMaskLayers') >= 0 &&
+    SCENE.indexOf('fxLayerHasVisibleCoverage') >= 0 &&
+    SCENE.indexOf('fxDrawElementFill') >= 0 &&
+    SCENE.indexOf('fxDrawSvgShape') >= 0 &&
+    SCENE.indexOf('fxDrawAsciiElement') >= 0 &&
+    SCENE.indexOf('FX_SAFE_CANVAS_SELECTOR') >= 0,
+    'S4 weak fast raster cache/LRU/coverage/measured ranges/layer masks and graphics renderers');
   assert.ok(SCENE.indexOf('canvas.__ncCssYOffset = 0;') >= 0 &&
     SCENE.indexOf('1.0 / Math.max(0.25, scale)') < 0,
     'S4 removes unconditional 1/scale baseline shift');
-  assert.ok(SCENE.indexOf('_scrollCacheStore(el, snap)') >= 0 &&
+  assert.ok(SCENE.indexOf('_scrollCacheStore(rec, snap)') >= 0 &&
     SCENE.indexOf('_fxRecordFailure') >= 0 &&
     SCENE.indexOf('_fxFailureReady') >= 0 &&
-    SCENE.indexOf('_scrollSnapshotFailed.delete(el)') >= 0 &&
-    SCENE.indexOf('_fxClearFailure') >= 0,
-    'S4 bounded retry of failed heavy capture and clearing stale failures');
+    SCENE.indexOf('_scrollSnapshotFailed.delete(key)') >= 0 &&
+    SCENE.indexOf('_fxClearFailure') >= 0 &&
+    SCENE.indexOf('scrollParts: true,') >= 0 &&
+    SCENE.indexOf('fxLayer: role') >= 0,
+    'S4 bounded retry of failed heavy capture and clearing stale failures; layer snapshots');
   assert.ok(SCENE.indexOf('_fxConfirmScrollFrame') >= 0 &&
     SCENE.indexOf('pending.masks') >= 0 &&
     SCENE.indexOf('pending.epoch !== (this.vendor.scrollEpoch || 0)') >= 0 &&
     SCENE.indexOf('this._scrollBlockGeneration(el) !== m.gen') >= 0 &&
-    SCENE.indexOf('data-nc-scroll-mask') >= 0 &&
+    SCENE.indexOf('sameScrollFrame(pending, this)') >= 0 &&
+    SCENE.indexOf('_fxApplyMaskDiff') >= 0 &&
     SCENE.indexOf('onFrameConfirmed: function (frameId, info)') >= 0,
-    'S4 masks confirmed in render callback with epoch/generation checks');
+    'S4 masks confirmed in render callback with epoch/generation/frame checks');
   assert.ok(SCENE.indexOf('_fxConfirmScrollFrame') >= 0 &&
     SCENE.indexOf('info.ok === false') >= 0 &&
     SCENE.indexOf('_fxClearSourceCanvas()') >= 0 &&
@@ -416,21 +440,25 @@ function makeScrollScene(clock) {
     !/node\.data/.test(SCENE.slice(SCENE.indexOf('Scene.prototype._updateStats'),
       SCENE.indexOf('Scene.prototype.dispose'))),
     'S3 text content is never stored in records or stats diagnostics');
-  assert.ok(VENDOR.indexOf('scrollParts ?') >= 0 &&
-    VENDOR.indexOf('function stripContentOnlyClone(clonedDoc, targetMarker, targetPath, scrollParts)') >= 0 &&
+  assert.ok(VENDOR.indexOf('function stripContentOnlyClone(clonedDoc, targetMarker, targetPath, scrollParts, fxLayer, fxTextAll)') >= 0 &&
+    VENDOR.indexOf('isScrollLayer = !!(scrollParts && fxLayer)') >= 0 &&
+    VENDOR.indexOf("fxLayer === 'fill'") >= 0 &&
+    VENDOR.indexOf("fxLayer === 'line'") >= 0 &&
     VENDOR.indexOf('if (!scrollParts) {') >= 0 &&
-    VENDOR.indexOf('if (contentOnly) stripContentOnlyClone(clonedDoc, targetMarker, targetPath, scrollParts)') >= 0 &&
+    VENDOR.indexOf('if (contentOnly) stripContentOnlyClone(clonedDoc, targetMarker, targetPath, scrollParts, fxLayer, fxTextAll)') >= 0 &&
     VENDOR.indexOf('SENSITIVE_SELECTOR') >= 0 &&
     VENDOR.indexOf('[data-fx-private]') >= 0,
-    'S4 vendor stripShape/isDescControl scrollParts option preserved for Decrypt');
+    'S4 vendor per-layer stripShape/controls; Decrypt default preserved');
   // CSS mask narrowed to terminal ink/line targets; old broad restore removed.
-  assert.ok(CSS.indexOf('html[data-neural-ui] [data-fx-part="ink"][data-nc-scroll-mask="1"]') >= 0 &&
-    CSS.indexOf('html[data-neural-ui] [data-fx-part="line"][data-nc-scroll-mask="1"]') >= 0 &&
+  assert.ok(CSS.indexOf('[data-nc-scroll-mask-text="1"]') >= 0 &&
+    CSS.indexOf('[data-nc-scroll-mask-text="all"]') >= 0 &&
+    CSS.indexOf('[data-nc-scroll-mask-line="1"]') >= 0 &&
+    CSS.indexOf('[data-nc-scroll-mask-fill="1"]') >= 0 &&
+    CSS.indexOf('svg [data-nc-scroll-mask-fill="1"]') >= 0 &&
+    CSS.indexOf('svg [data-nc-scroll-mask-line="1"]') >= 0 &&
     !/html\[data-neural-ui\] \[data-nc-scroll-mask\]\s*\{/.test(CSS) &&
-    CSS.indexOf('button:not([data-nc-scroll-mask])') < 0 &&
-    CSS.indexOf('-webkit-text-fill-color: transparent !important') >= 0 &&
-    !/\[data-nc-scroll-mask="1"\][^{]*\{[^}]*background-color:\s*transparent/.test(CSS),
-    'S4 CSS mask only terminal fx parts; old nested button restore removed');
+    CSS.indexOf('button:not([data-nc-scroll-mask])') < 0,
+    'S4 CSS split masks per layer; old nested button restore removed');
   // Required template sections carry explicit data-fx-part marks.
   for (const sel of ['module-toolbar', 'module-card', 'module-state', 'data-fx-part="ink"',
     'nc-llm-row__model-text', 'nc-copy-btn', 'model-role-card__title',
@@ -450,79 +478,90 @@ function makeScrollScene(clock) {
 {
   const clock = makeClock();
   const { s, Scene, sandbox, source, engine } = makeScrollScene(clock);
-  s._captureScrollBlock = function (el) {
-    const r = el.getBoundingClientRect();
-    return makeSnap(source, r, this.vendor.scrollEpoch,
-      this._scrollBlockGeneration(el), true);
+  s._captureScrollBlock = function (el, record, rectOverride) {
+    const r = rectOverride || el.getBoundingClientRect();
+    const snap = makeSnap(source, r, this.vendor.scrollEpoch,
+      this._scrollBlockGeneration(el), true, record.role, record.key);
+    snap.__ncCov = true;
+    return snap;
   };
   const el = makeEl('label', mockRect(520, 40), 'ink');
-  const rec = { id: 1, el, kind: 'ink', textParts: [], y0: 620, y1: 660, headings: [] };
+  const entry = s._fxKeyEntry(el, 'text');
+  const rec = { id: entry.key, key: entry.key, nodeId: entry.nodeId, el,
+    role: 'text', kind: 'text', textParts: [], textAll: false, ascii: false,
+    y0: 620, y1: 660, domOrder: 1, layerOrder: 3, headings: [] };
   s._scrollBlocks = [rec];
   s._fxSegmentIndex(rec, false);
   s._showScrollOverlay();
   s._scrollSourceDirty = true;
-  const frameId = s._updateScrollSource(true);
-  assert.ok(frameId > 0, 'prepared frame id returned');
+  const prep = s._updateScrollSource(true);
+  assert.ok(prep && prep.id > 0, 'prepared scroll frame returned');
+  assert.strictEqual(prep.host, s.vendor.scrollHost);
+  assert.strictEqual(prep.layoutRevision, s.layoutRevision);
   assert.strictEqual(s._fxMetrics.fast, 1, 'fast fallback raster used on first frame');
   assert.strictEqual(s._fxMetrics.misses, 0);
   assert.strictEqual(el.getAttribute('data-nc-scroll-mask'), null,
     'mask is NOT applied before the engine confirms the drawn frame');
-  assert.ok(s._fxPreparedFrame && s._fxPreparedFrame.id === frameId);
-  assert.ok(s._fxRuns.get(el) && s._fxRuns.get(el).__ncInk === true,
-    'fast raster stored in _fxRuns');
+  assert.ok(s._fxPreparedFrame && s._fxPreparedFrame.id === prep.id);
+  assert.ok(s._fxRunGet(el, 'text') && s._fxRunGet(el, 'text').__ncInk === true,
+    'fast raster stored in per-role _fxRuns map');
   let srcCtx = source.getContext('2d');
-  const beforeDraws = srcCtx.draws || 0;
-  assert.ok(beforeDraws >= 1 && engine.invalidated >= 1, 'source drawn and engine invalidated');
-  s._fxConfirmScrollFrame(frameId, { ok: true, rowsAssembled: false });
-  assert.strictEqual(el.getAttribute('data-nc-scroll-mask'), '1',
-    'confirmed frame applies mask diff');
-  // Generation mismatch after confirmation removes the mask on next confirm.
+  assert.ok((srcCtx.draws || 0) >= 1 && engine.invalidated >= 1,
+    'source drawn and engine invalidated');
+  s._fxConfirmScrollFrame(prep.id, { ok: true, rowsAssembled: false });
+  assert.strictEqual(el.getAttribute('data-nc-scroll-mask-text'), '1',
+    'confirmed frame applies per-layer mask diff');
+  assert.strictEqual(el.getAttribute('data-nc-scroll-mask'), '1');
+  // Stale callback with an older id must not clear the newer confirmed frame.
+  s._fxConfirmScrollFrame(prep.id - 1, { ok: false, reason: 'stale-upload' });
+  assert.strictEqual(el.getAttribute('data-nc-scroll-mask-text'), '1',
+    'late stale error callback does not erase newer confirmed frame');
+  // Generation mismatch after confirmation removes the mask.
   s._invalidateScrollBlock(el);
-  assert.strictEqual(el.getAttribute('data-nc-scroll-mask'), null,
+  assert.strictEqual(el.getAttribute('data-nc-scroll-mask-text'), null,
     'block invalidation unmasks native DOM immediately');
-  assert.ok(!s._fxRuns.get(el), 'block invalidation clears fast raster');
+  assert.ok(!s._fxRunGet(el, 'text'), 'block invalidation clears fast raster');
   // Frame error clears masks and hides old output.
   s._showScrollOverlay();
   s._scrollSourceDirty = true;
-  const f2 = s._updateScrollSource(true);
-  s._fxConfirmScrollFrame(f2, { ok: true, rowsAssembled: false });
-  assert.strictEqual(el.getAttribute('data-nc-scroll-mask'), '1');
-  s._fxConfirmScrollFrame(f2, { ok: false, reason: 'upload' });
-  assert.strictEqual(el.getAttribute('data-nc-scroll-mask'), null,
+  const p2 = s._updateScrollSource(true);
+  s._fxConfirmScrollFrame(p2.id, { ok: true, rowsAssembled: false });
+  assert.strictEqual(el.getAttribute('data-nc-scroll-mask-text'), '1');
+  s._fxConfirmScrollFrame(p2.id, { ok: false, reason: 'upload' });
+  assert.strictEqual(el.getAttribute('data-nc-scroll-mask-text'), null,
     'upload/context error removes masks');
   assert.strictEqual(s._scrollOverlayVisible, false, 'error hides stale output');
   // Route reset restores native DOM immediately.
   s._showScrollOverlay();
   s._scrollSourceDirty = true;
-  const f3 = s._updateScrollSource(true);
-  s._fxConfirmScrollFrame(f3, { ok: true, rowsAssembled: false });
-  assert.strictEqual(el.getAttribute('data-nc-scroll-mask'), '1');
+  const p3 = s._updateScrollSource(true);
+  s._fxConfirmScrollFrame(p3.id, { ok: true, rowsAssembled: false });
+  assert.strictEqual(el.getAttribute('data-nc-scroll-mask-text'), '1');
   s._routeEpoch();
-  assert.strictEqual(el.getAttribute('data-nc-scroll-mask'), null,
+  assert.strictEqual(el.getAttribute('data-nc-scroll-mask-text'), null,
     'route reset restores DOM immediately');
   assert.strictEqual(s._scrollOverlayVisible, false);
-  // chooseScrollRaster exact > fast fallback with epoch/gen/ink/size guards.
-  const exact = makeSnap(source, el.getBoundingClientRect(), s.vendor.scrollEpoch,
-    s._scrollBlockGeneration(el), true);
-  const fast = makeSnap(source, el.getBoundingClientRect(), s.vendor.scrollEpoch,
-    s._scrollBlockGeneration(el), true);
-  s._scrollCache = new Map([[el, exact]]);
-  s._fxRuns = new WeakMap([[el, fast]]);
-  assert.strictEqual(Scene.chooseScrollRaster(s, el, el.getBoundingClientRect(), exact), exact);
-  const staleGen = makeSnap(source, el.getBoundingClientRect(), s.vendor.scrollEpoch, 99, true);
-  assert.strictEqual(Scene.chooseScrollRaster(s, el, el.getBoundingClientRect(), staleGen), fast,
+  // chooseScrollRaster exact > fast fallback with epoch/gen/ink/size/role guards.
+  const exactRect = el.getBoundingClientRect();
+  const exact = makeSnap(source, exactRect, s.vendor.scrollEpoch,
+    s._scrollBlockGeneration(el), true, 'text', entry.key);
+  const fast = makeSnap(source, exactRect, s.vendor.scrollEpoch,
+    s._scrollBlockGeneration(el), true, 'text', entry.key);
+  s._scrollCache = new Map([[entry.key, exact]]);
+  s._fxRuns = new WeakMap([[el, { text: fast }]]);
+  assert.strictEqual(Scene.chooseScrollRaster(s, el, exactRect, exact, 'text'), exact);
+  const staleGen = makeSnap(source, exactRect, s.vendor.scrollEpoch, 99, true, 'text', entry.key);
+  assert.strictEqual(Scene.chooseScrollRaster(s, el, exactRect, staleGen, 'text'), fast,
     'stale exact falls back to valid fast raster');
   exact.__ncInk = false;
-  const noInkFast = makeSnap(source, el.getBoundingClientRect(), s.vendor.scrollEpoch,
-    s._scrollBlockGeneration(el), false);
-  s._fxRuns = new WeakMap([[el, noInkFast]]);
-  assert.strictEqual(Scene.chooseScrollRaster(s, el, el.getBoundingClientRect(), exact), null,
+  const noInkFast = makeSnap(source, exactRect, s.vendor.scrollEpoch,
+    s._scrollBlockGeneration(el), false, 'text', entry.key);
+  s._fxRuns = new WeakMap([[el, { text: noInkFast }]]);
+  assert.strictEqual(Scene.chooseScrollRaster(s, el, exactRect, exact, 'text'), null,
     'empty/incomplete raster is not usable');
   assert.strictEqual(Scene.chooseScrollRaster(s, el,
-    mockRect(520, 40, 0, 333), makeSnap(source, mockRect(520, 40, 0, 300),
-      s.vendor.scrollEpoch, s._scrollBlockGeneration(el), true)), null,
+    mockRect(520, 40, 0, 333), exact, 'text'), null,
     'size-shifted raster rejected');
-  // Selection/blur/visibility immediate restore hook contract.
   assert.ok(SCENE.indexOf('_settleScrollImmediate(\'selection\')') >= 0 &&
     SCENE.indexOf('_settleScrollImmediate(\'blur\')') >= 0 &&
     SCENE.indexOf("_cancelLocalTransitions('hidden')") >= 0);
@@ -540,28 +579,32 @@ function makeScrollScene(clock) {
     V.indexOf('data-nc-scroll-mask') >= 0 &&
     V.indexOf('clearMarker()') >= 0,
     'R04 content-only transparent snapshot, sensitive holes and marker cleanup preserved');
-  assert.ok(CSS.indexOf('data-fx-part="ink"') >= 0 &&
+  assert.ok(CSS.indexOf('[data-nc-scroll-mask-text="1"]') >= 0 &&
     !/html\[data-neural-ui\] \[data-nc-scroll-mask\][^{]*\{[^}]*opacity:\s*0/.test(CSS),
-    'R04 native controls stay visible (mask only terminal fill/line)');
+    'R04 native controls stay visible (split layer masks only)');
   const { s } = makeScrollScene(makeClock());
   const el = makeEl('card', mockRect(100, 80));
+  const entry = s._fxKeyEntry(el, 'line');
   const snap = makeSnap(null, el.getBoundingClientRect(), s.vendor.scrollEpoch,
-    s._scrollBlockGeneration(el), true);
-  s._scrollCache.set(el, snap);
-  s._scrollCachePixels = 100 * 40;
+    s._scrollBlockGeneration(el), true, 'line', entry.key);
+  s._scrollCache.set(entry.key, snap);
+  s._scrollCachePixels = Math.max(1, snap.width * snap.height);
+  s._fxMaskLayers = new Map([[el, { line: '1' }]]);
   s._scrollMaskedEls = [el];
+  el.setAttribute('data-nc-scroll-mask-line', '1');
   el.setAttribute('data-nc-scroll-mask', '1');
   s._invalidateScrollBlock(el);
   assert.strictEqual(el.getAttribute('data-nc-scroll-mask'), null);
-  assert.ok(!s._scrollCache.has(el) && s._scrollSourceDirty === true);
+  assert.strictEqual(el.getAttribute('data-nc-scroll-mask-line'), null);
+  assert.ok(!s._scrollCache.has(entry.key) && s._scrollSourceDirty === true);
   // stale in-flight generation discards result and clears failure state
   s._scrollCache = new Map();
   s._scrollCachePixels = 0;
   s._fxRunLru = new Map();
   s._scrollBlockGen = new WeakMap();
-  s._scrollSnapshotEls = new WeakSet();
-  s._scrollSnapshotFailed = new WeakSet();
-  s._fxFailures = new WeakMap();
+  s._scrollSnapshotEls = new Set();
+  s._scrollSnapshotFailed = new Set();
+  s._fxFailures = new Map();
   const gen0 = s._scrollBlockGeneration(el);
   s._bumpScrollBlockGeneration(el);
   assert.ok(s._scrollBlockGeneration(el) > gen0);
