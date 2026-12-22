@@ -1,8 +1,8 @@
 # R06 rev2 · unified temporary personality across all visible replies
 
 Base deployed release SHA: `08a7af46d6b45f15c4cd11cda49784a2917b62df`
-(2.58.377). Candidate: branch `feature/r06-personality-all-replies` (see
-`git log -1` / handoff SHA).
+(2.58.377). Candidate: branch `feature/r06-personality-all-replies`, commit
+`13d7cf60f` (pre-evidence README update; evidence files included).
 
 ## Outcome
 
