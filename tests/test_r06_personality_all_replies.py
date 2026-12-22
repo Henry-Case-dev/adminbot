@@ -1866,3 +1866,132 @@ async def test_recheck_url_boundary_and_status_commentary_exactness():
             SimpleNamespace(llm=w.llm), CHAT_X, template,
             instruction="x", situation=template)
         assert spoken == template
+
+
+@pytest.mark.asyncio
+async def test_recheck4_factcheck_plain_fallback_preserves_provenance():
+    """HTML→plain factcheck fallback carries/recomputes structured delivery
+    segments for every chunk; degraded plain source rows are excluded by
+    provenance (not text heuristics) and authorial text stays exact."""
+    import importlib.util
+    import sys as _sys
+    from types import SimpleNamespace
+    from aiogram.exceptions import TelegramBadRequest
+
+    script = (Path(__file__).resolve().parents[1] /
+              "evidence/r06-personality-all-replies/scripts/"
+              "behavioral_eval.py")
+    spec = importlib.util.spec_from_file_location("r06_beh_fb", script)
+    beh = importlib.util.module_from_spec(spec)
+    _sys.modules["r06_beh_fb"] = beh
+    spec.loader.exec_module(beh)
+    from services import factcheck_renderer as fr
+    from services import telegram_send as ts
+    from services.factcheck_orchestrator import (
+        CheckedVerdict, EvidenceMap, EvidenceRef, FactcheckPresentation,
+    )
+
+    def _verdict(urls):
+        refs = tuple(
+            EvidenceRef(evidence_id=f"ev{i}", url=u, support="text",
+                        source_kind="secondary")
+            for i, u in enumerate(urls, 1))
+        return CheckedVerdict(
+            verdict_text="", route="temporal", factual_verdict="supported",
+            execution_status="complete", evidence=EvidenceMap(refs=refs))
+
+    def _recorded(bot):
+        records = []
+        for item in bot.delivered:
+            rec = {"text": item["text"]}
+            if item["meta"] is not None:
+                rec["delivery"] = item["meta"]
+            records.append(rec)
+        return records
+
+    class _Bot:
+        def __init__(self):
+            self.delivered = []
+            self.attempts = []
+
+        async def send_message(self, chat_id, text, **kw):
+            self.attempts.append({
+                "text": str(text), "meta": ts.current_delivery_meta(),
+                "parse_mode": kw.get("parse_mode")})
+            if kw.get("parse_mode"):
+                raise TelegramBadRequest(method=None, message="bad html")
+            self.delivered.append({
+                "text": str(text), "meta": ts.current_delivery_meta()})
+            return SimpleNamespace(message_id=len(self.delivered))
+
+    # 1) Single-message fallback with degraded plain source row containing
+    # role-like text in link title/URL.
+    url = "https://example.com/ROLE_A"
+    body = "Авторский ответ по существу."
+    p = FactcheckPresentation(text=body, links=(url,), notice="")
+    rp = fr.render_factcheck(p, _verdict([url]))
+    assert getattr(rp.text, "delivery_meta", None)
+    bot = _Bot()
+    await fr.deliver_factcheck(bot, -1001, rp, reply_to_message_id=5)
+    assert len(bot.delivered) == 1
+    assert bot.delivered[0]["meta"] is not None
+    fparts = beh._extract_authorial_parts(_recorded(bot))
+    assert fparts == [body], fparts
+    assert all("Источник" not in x and "example.com" not in x
+               and "РОЛЬ_A" not in x and "Подтверждается" not in x
+               for x in fparts)
+    # Plain fallback delivers exact visible text (no lying/dropped content).
+    assert bot.delivered[0]["text"] == fr.visible_text(
+        fr.split_entity_safe(rp.text, fr._CHUNK_LIMIT)[0])
+    assert "Источники:\n1. example.com — пересказ" in bot.delivered[0]["text"]
+
+    # 2) Multi-source degraded plain source block, both source rows excluded.
+    urls = ("https://example.com/ROLE_A",
+            "https://example.com/another")
+    p2 = FactcheckPresentation(text=body, links=urls, notice="")
+    rp2 = fr.render_factcheck(p2, _verdict(urls))
+    bot2 = _Bot()
+    await fr.deliver_factcheck(bot2, -1001, rp2, reply_to_message_id=5)
+    assert len(bot2.delivered) == 1
+    meta2 = bot2.delivered[0]["meta"] or {}
+    assert {s["kind"] for s in meta2.get("segments", [])} == {
+        "verdict", "authorial", "source"}
+    parts2 = beh._extract_authorial_parts(_recorded(bot2))
+    assert parts2 == [body], parts2
+    plain2 = bot2.delivered[0]["text"]
+    assert "1. example.com — пересказ" in plain2
+    assert "2. example.com — пересказ" in plain2
+
+    # 3) Long multi-chunk fallback: every chunk projected metadata; all
+    # authorial chunks remain in order; no source/verdict leak.
+    paras = [
+        f"Авторский абзац номер {i}. "
+        + "Это содержательное продолжение мысли без служебных пометок. " * 8
+        for i in range(100)
+    ]
+    long_body = "\n\n".join(paras)
+    long_url = "https://example.com/ROLE_A/doc"
+    p3 = FactcheckPresentation(text=long_body, links=(long_url,), notice="")
+    rp3 = fr.render_factcheck(p3, _verdict([long_url]))
+    expected_chunks = fr.split_entity_safe(rp3.text, fr._CHUNK_LIMIT)
+    assert len(expected_chunks) > 1
+    bot3 = _Bot()
+    # Multiple chunks fallback all HTML failures; fallback plain chunks may
+    # themselves be sent via plain path without parse_mode.
+    await fr.deliver_factcheck(bot3, -1001, rp3, reply_to_message_id=5)
+    assert len(bot3.delivered) >= len(expected_chunks)
+    for item in bot3.delivered:
+        assert item["meta"] is not None
+        assert item["meta"].get("segments")
+    parts3 = beh._extract_authorial_parts(_recorded(bot3))
+    joined3 = "\n".join(parts3)
+    assert "Авторский абзац номер 0" in joined3
+    assert "Авторский абзац номер 99" in joined3
+    assert "Источники:" not in joined3
+    assert "example.com" not in joined3
+    assert "РОЛЬ_A" not in joined3
+    assert "Подтверждается" not in joined3
+    # No dropped content: delivered texts equal visible fallback chunks of
+    # entity-safe chunks (visible chunks are sent unchanged in order).
+    visible_expected = [fr.visible_text(c) for c in expected_chunks]
+    assert [x["text"] for x in bot3.delivered] == visible_expected

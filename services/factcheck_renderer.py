@@ -1120,6 +1120,49 @@ def split_entity_safe(text: str, limit: int = _CHUNK_LIMIT) -> list[str]:
 
 # ── Доставка (через СУЩЕСТВУЮЩИЙ send_chunked_reply) ────────────────────────
 
+def _plain_fallback_payload(chunk: str, chunk_meta: dict | None):
+    """Visible-text fallback payload with delivery segments re-projected from
+    the HTML chunk metadata onto the exact visible text offsets."""
+    from services.telegram_send import DeliveryText
+    text = visible_text(chunk)
+    if not chunk_meta:
+        return text
+    segments = chunk_meta.get("segments")
+    out_meta = {k: v for k, v in dict(chunk_meta).items()
+                if k != "segments"}
+    if not isinstance(segments, (list, tuple)):
+        return DeliveryText(text, delivery_meta=out_meta)
+    markup = str(chunk or "")
+    raw_visible = html.unescape(_TAG_RE.sub("", markup))
+    stripped = raw_visible.strip()
+    left_trim = len(raw_visible) - len(raw_visible.lstrip())
+
+    def _map_pos(pos: int) -> int:
+        try:
+            clipped = max(0, min(int(pos), len(markup)))
+        except (TypeError, ValueError):
+            return 0
+        prefix_visible = html.unescape(
+            _TAG_RE.sub("", markup[:clipped]))
+        return max(0, min(len(stripped),
+                          len(prefix_visible) - left_trim))
+
+    projected = []
+    for seg in segments:
+        if not isinstance(seg, dict):
+            continue
+        start = _map_pos(seg.get("start", 0))
+        end = _map_pos(seg.get("end", 0))
+        if end > start:
+            projected.append({
+                "kind": str(seg.get("kind") or "authorial"),
+                "start": start,
+                "end": end,
+            })
+    out_meta["segments"] = projected
+    return DeliveryText(text, delivery_meta=out_meta)
+
+
 async def deliver_factcheck(bot, chat_id: int,
                             presentation: FactcheckPresentation, *,
                             reply_to_message_id: int | None = None
@@ -1160,8 +1203,10 @@ async def deliver_factcheck(bot, chat_id: int,
         except TelegramBadRequest:
             logger.warning("[factcheck_v2] HTML chunk failed — plain "
                            "degradation | chat=%s", chat_id, exc_info=True)
+            fallback_payload = _plain_fallback_payload(
+                chunk, chunk_meta if full_meta else None)
             part_id = await send_chunked_reply(
-                bot, chat_id, visible_text(chunk), rid)
+                bot, chat_id, fallback_payload, rid)
         if first_id is None:
             first_id = part_id
         rid = None

@@ -335,7 +335,10 @@ recorded.
   adds `DeliveryText`/context delivery metadata (`kind`, ordered `segments`)
   propagated through plain/rich/edit/chunk senders; virtual Telegram session
   records it per delivered message/edit; `services/factcheck_renderer.py`
-  tags verdict/authorial/source/notice blocks; `services/checkup_service.py`
+  tags verdict/authorial/source/notice blocks and re-projects `DeliveryText`
+  segments onto the exact `visible_text` fallback payload when an HTML chunk
+  degrades to plain (single/chunked/multi-source degraded source rows keep
+  structured kinds and stay excluded); `services/checkup_service.py`
   and `handlers/checkup.py` tag/preserve authorial report vs research notice;
   `evidence/.../behavioral_eval.py` trusts structured kinds, treats ambiguous
   untagged raw prose as authorial (only exact full product templates, source
@@ -356,14 +359,15 @@ recorded.
 
 ## Verification
 
-- `tests/test_r06_personality_all_replies.py`: **25 passed** (all 231
+- `tests/test_r06_personality_all_replies.py`: **26 passed** (all 231
   real-route matrix runs + real shop purchase/payment/worker/cancel/idempotency
   + cache timeout/whole-read diagnostics + manifest-driven metadata reuse and
   missing-layer restore + authorial fallback + protected quote/status facts +
   video missed/disabled/callback status preservation + quote-style/status
   inversion tests + round-4 exact deterministic/mixed-valid/ASCII-single-quote
   route regressions + recheck URL-boundary/status-route exactness + structural
-  behavioral authorial-collection/negative controls +
+  behavioral authorial-collection/negative controls + factcheck HTML→plain
+  single/chunked/multi-source fallback provenance regression +
   pinned active both truths + compound finite expiry + short-reply
   failure/removed-note tests + P03 negative validator controls + behavioral
   formula negative controls + R1 factcheck reply target).
@@ -397,7 +401,9 @@ recorded.
   authorial prose and near-match headings preserved, machine envelopes with
   underscore/hyphen fields excluded, structured status+actual-role negative
   controls fail, multiline quotes removed, real F01/F03/K01 authorial-only
-  judge input.
+  judge input; round4-recheck4 fallback probes: HTML→plain fallback chunk
+  carries structured segments, degraded plain source rows excluded and
+  leaked_source false, chunked 16/16 metadata projected.
   `py_compile` changed modules; `git diff --check` clean; PERMsoc files diff
   to base empty.
 - Known pre-existing unrelated failures observed on base-style fixtures and not
