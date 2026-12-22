@@ -32,6 +32,8 @@ Changed files: []
 - `plan_initiative_decision` identical: **True**
 - `handle_initiative` identical: **False**
 ```diff
++        if not correlation_id:
++            correlation_id = f'initiative:{uuid.uuid4().hex}'
 -                prepared_text, style_outcome = await _style_initiative_text(str(prepared_text or ''), chat_id, l1_plan)
 +                prepared_text, style_outcome = await _style_initiative_text(str(prepared_text or ''), chat_id, l1_plan, run_id=correlation_id)
 ```

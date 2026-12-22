@@ -11,7 +11,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(ROOT))
 
-from tests.support.r06_personality_sim import R06World  # noqa: E402
+from tests.support.r06_real_world import RealR06World  # noqa: E402
 from tests.support.r06_personality_scenarios import (  # noqa: E402
     CD_EXTRA, SCENARIO_IDS, run_all_scenarios, scenario_variant_matrix,
 )
@@ -27,13 +27,13 @@ async def main() -> int:
     variants = tuple(v for v in args.variants.split(",") if v)
     out_dir = Path(args.out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
-    with R06World() as world:
+    async with RealR06World() as world:
         results = await run_all_scenarios(
             world, variants=variants, include_cd=not args.no_cd)
     matrix = scenario_variant_matrix(include_cd=not args.no_cd)
     payload = {
         "spec": "ADMINBOT-R06-PERSONALITY-ALL-REPLIES-SPEC.md rev2",
-        "mode": "deterministic mechanism run (external model boundary simulated)",
+        "mode": "real Dispatcher/handlers/shop/storage/sender simulation (external model boundary and clock simulated)",
         "total_ids": len(SCENARIO_IDS),
         "declared_variant_runs": len(matrix),
         "actual_runs": len(results),
@@ -47,11 +47,15 @@ async def main() -> int:
     (out_dir / "scenario-results.json").write_text(
         json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8")
     lines = [
-        "# R06 rev2 scenario results (deterministic mechanism run)",
+        "# R06 rev2 scenario results (real product-route simulation)",
         "",
         f"- IDs: {payload['total_ids']}",
         f"- Variant runs (O/A/B + C/D extras): {payload['actual_runs']}",
         f"- Passed: {payload['passed']} / Failed: {payload['failed']}",
+        "- Execution: RealR06World runs the real aiogram Dispatcher/Direct",
+        "  handler, real shop service/payment/worker/PersonalityEffect, real",
+        "  handlers/services, virtual Telegram sender and real SQLite stores;",
+        "  only the external model boundary and clock are simulated.",
         "- External product LLM: not configured in this container; semantic",
         "  behavioral evaluation is a separate blocked harness, not claimed PASS.",
         "",

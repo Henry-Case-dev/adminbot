@@ -48,6 +48,22 @@ from services.status_service import status as status_service
 
 logger = logging.getLogger(__name__)
 
+# Shared default chat client registered by the application bootstrap.  Used by
+# authorial text helpers on routes that have no service dependency injected
+# (infrastructure/character handlers, middleware, relays).  Tests/simulators
+# register their own fake client through the same seam.  Never holds secrets
+# itself; the LLMClient owns credentials.
+_DEFAULT_CHAT_LLM = None
+
+
+def set_default_chat_llm(client) -> None:
+    global _DEFAULT_CHAT_LLM
+    _DEFAULT_CHAT_LLM = client
+
+
+def get_default_chat_llm():
+    return _DEFAULT_CHAT_LLM
+
 # Хотфикс-3 (T-2501, ADR-1025-7 D4): лёгкие process-метрики доли таймаутов и
 # fallback-срабатываний. R17-safe: только числа (без ключей/URL/содержимого).
 # Снимок — `llm_stats()`; счётчики сбрасываются при рестарте процесса (этого

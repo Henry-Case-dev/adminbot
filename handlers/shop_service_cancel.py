@@ -163,6 +163,17 @@ async def _record_stop(service, order) -> bool:
 
 async def _reply(message, text: str) -> None:
     try:
+        try:
+            from services import prompt_composer as _pc
+            text = await _pc.authorial_template(
+                chat_id=getattr(getattr(message, "chat", None), "id", None),
+                template=str(text),
+                instruction=("Передай короткую реплику об остановке услуги "
+                             "в действующей роли, сохранив факты: название "
+                             "услуги и что именно выполнено или не выполнено."),
+                situation=str(text))
+        except Exception:
+            pass
         await message.answer(text)
     except Exception:      # noqa: BLE001
         logger.warning("[shop-cancel] reply failed", exc_info=True)

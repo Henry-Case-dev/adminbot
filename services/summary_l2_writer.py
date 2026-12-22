@@ -1835,6 +1835,24 @@ async def run_l2(llm=None, package=None, *, service=None, correlation_id=None,
         correction_used = True
         l2_calls = 2
         correction_messages = _correction_messages(messages, reason, metrics)
+        # Reused correction request carries the already composed system; the
+        # layer metadata prevents a second active-role injection under R06.
+        if chat_id is not None and correction_messages:
+            try:
+                from services import prompt_composer as _pc_reuse
+                _reused_sys = await _pc_reuse.reuse_composed_speech_system(
+                    chat_id=int(chat_id), writer="summary_l2_writer",
+                    run_id=correlation_id,
+                    system=str(correction_messages[0].get("content") or ""),
+                    profile="speech_plain", channel="plain",
+                    html_safe=False, include_speech_base=True)
+                if _reused_sys:
+                    correction_messages = [
+                        dict(correction_messages[0], content=_reused_sys),
+                        *correction_messages[1:]]
+            except Exception:
+                logger.warning("summary_l2_writer: reuse system failed — "
+                               "base kept | chat=%s", chat_id, exc_info=True)
         logger.warning(
             "L2_CORRECTION | run_id=%s | chat_id=%s | defect=%s — ровно один "
             "correction attempt", correlation_id or "none", chat_id, reason)

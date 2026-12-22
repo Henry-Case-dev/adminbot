@@ -222,8 +222,12 @@ async def _factcheck_temporal(message: types.Message, bot: Bot,
     if permit is None:
         logger.warning("[factcheck] concurrency slot timeout | chat=%s",
                        chat_id)
-        await _reply(bot, chat_id, random.choice(SMARTMODULE_BUSY_PHRASES),
-                     message.message_id)
+        await _speak_reply(
+            bot, chat_id, random.choice(SMARTMODULE_BUSY_PHRASES),
+            instruction=("Коротко сообщи в действующей роли, что сейчас "
+                         "слишком много одновременных запросов и этот "
+                         "запрос не запущен. Не выдумывай вердикт."),
+            reply_to_message_id=message.message_id)
         return "busy"
     try:
         async with typing_active(bot, chat_id):
@@ -361,14 +365,22 @@ async def _factcheck_temporal(message: types.Message, bot: Bot,
     except LLMError as exc:
         logger.warning("[factcheck] temporal LLM failed | chat=%s | error=%s",
                        chat_id, exc)
-        await _reply(bot, chat_id, random.choice(LLM_ERROR_PHRASES),
-                     delivery_reply_to)
+        await _speak_reply(
+            bot, chat_id, random.choice(LLM_ERROR_PHRASES),
+            instruction=("Коротко сообщи в действующей роли, что модель "
+                         "сейчас не ответила и проверка не завершена. Не "
+                         "выдумывай вердикт."),
+            reply_to_message_id=delivery_reply_to)
         return "error"
     except Exception:
         logger.exception("[factcheck] temporal unexpected error | chat=%s",
                          chat_id)
-        await _reply(bot, chat_id, random.choice(LLM_ERROR_PHRASES),
-                     delivery_reply_to)
+        await _speak_reply(
+            bot, chat_id, random.choice(LLM_ERROR_PHRASES),
+            instruction=("Коротко сообщи в действующей роли, что проверка "
+                         "сорвалась по технической причине и вердикт не "
+                         "получен. Не выдумывай вердикт."),
+            reply_to_message_id=delivery_reply_to)
         return "error"
     finally:
         permit.release()
@@ -1070,14 +1082,23 @@ async def _speak_template(chat_id: int, template: str, *,
                           run_id: str | None = None) -> str:
     try:
         from services import prompt_composer as _pc
-        llm = getattr(_service, "llm", None)
-        if llm is None:
-            return template
+        llm = getattr(_service, "llm", None) if _service is not None else None
         return await _pc.authorial_template(
             chat_id=int(chat_id), llm=llm, template=template,
             instruction=instruction, situation=situation, run_id=run_id)
     except Exception:
         return template
+
+
+async def _speak_reply(bot, chat_id: int, template: str, *,
+                      instruction: str, situation: str = "",
+                      reply_to_message_id: int | None = None,
+                      run_id: str | None = None) -> None:
+    """Speak a conversational status/error phrase in the current role then send."""
+    spoken = await _speak_template(
+        int(chat_id), template, instruction=instruction,
+        situation=situation, run_id=run_id)
+    await _reply(bot, chat_id, spoken, reply_to_message_id)
 
 
 async def _gate_refusal_speaking(publication, phrases, *, chat_id: int,
@@ -1288,8 +1309,11 @@ async def _factcheck_handler_impl(message: types.Message,
         target, ambiguous = await _adjacent_target_or_ambiguous(message)
         if target is None:
             if ambiguous:
-                await _reply(bot, message.chat.id,
-                             random.choice(FACTCHECK_CLARIFY_PHRASES),
+                _clarify = await _speak_template(
+                    message.chat.id, random.choice(FACTCHECK_CLARIFY_PHRASES),
+                    instruction=("Коротко попроси в действующей роли уточнить "
+                                 "тезис или цель проверки, сохранив смысл."))
+                await _reply(bot, message.chat.id, _clarify,
                              message.message_id)
                 return
             return UNHANDLED
@@ -1307,7 +1331,12 @@ async def _factcheck_handler_impl(message: types.Message,
         _cooldown, message.chat.id, user_id)
     if not claimed:                            # 5.1 → РЕПЛАЙ НА ВЫЗОВ (message.message_id)
         _ACTIVE_SLOT.set(None)                 # слот принадлежит другому прогону
-        await _reply(bot, message.chat.id, throttle_phrase(remaining), message.message_id)
+        await _speak_reply(
+            bot, message.chat.id, throttle_phrase(remaining),
+            instruction=("Коротко передай в действующей роли, что запрос "
+                         "фактчека слишком частый и нужно подождать "
+                         "указанное время."),
+            reply_to_message_id=message.message_id)
         return                                # консьюм (D107: троттлинг — на вызов)
     # P1 (§4.6, review-fix2): свежая просьба по тому же сообщению ВЫТЕСНЯЕТ
     # прежнее отложенное намерение — иначе ответ пришёл бы дважды (сейчас и из
@@ -1387,8 +1416,11 @@ async def _factcheck_handler_impl(message: types.Message,
                                delivery_reply_to=delivery_reply_to,
                                extra={"claim_candidates": len(
                                    probe.candidates)})
-            await _reply(bot, message.chat.id,
-                         random.choice(FACTCHECK_CLARIFY_PHRASES),
+            _clarify = await _speak_template(
+                message.chat.id, random.choice(FACTCHECK_CLARIFY_PHRASES),
+                instruction=("Коротко попроси в действующей роли уточнить "
+                             "тезис или цель проверки, сохранив смысл."))
+            await _reply(bot, message.chat.id, _clarify,
                          target.message_id)
             logger.info(
                 "[factcheck] claim candidates ambiguous | chat=%s | target=%s "
@@ -1416,8 +1448,15 @@ async def _factcheck_handler_impl(message: types.Message,
             # Отдельная оговорка `publication.notice()` здесь не дублируется:
             # `_empty_content_phrase` уже называет фактическое состояние входа
             # (технический сбой / ещё распознаётся / нет тезиса на картинке).
-            await _reply(bot, message.chat.id,
-                         _pending_phrase(deferred) if deferred else phrase,
+            _out_phrase = _pending_phrase(deferred) if deferred else phrase
+            _out_phrase = await _speak_template(
+                message.chat.id, _out_phrase,
+                instruction=("Коротко сообщи в действующей роли причину, по "
+                             "которой фактчек сейчас не может идти: что не "
+                             "проверено или чего не хватает. Не выдумывай "
+                             "вердикт."),
+                situation=_out_phrase)
+            await _reply(bot, message.chat.id, _out_phrase,
                          target.message_id)
             logger.info(
                 "[factcheck] no claim in target/context | chat=%s | target=%s "
@@ -1516,9 +1555,12 @@ async def _factcheck_handler_impl(message: types.Message,
     if permit is None:
         logger.warning("[factcheck] concurrency slot timeout | chat=%s",
                        message.chat.id)
-        await _reply(bot, message.chat.id,
-                     random.choice(SMARTMODULE_BUSY_PHRASES),
-                     message.message_id)
+        await _speak_reply(
+            bot, message.chat.id, random.choice(SMARTMODULE_BUSY_PHRASES),
+            instruction=("Коротко сообщи в действующей роли, что сейчас "
+                         "слишком много одновременных запросов и проверка "
+                         "не запущена. Не выдумывай вердикт."),
+            reply_to_message_id=message.message_id)
         await _settle_cooldown(message.chat.id, user_id, "busy")
         return
     try:
@@ -1632,13 +1674,21 @@ async def _factcheck_handler_impl(message: types.Message,
     except LLMError as exc:
         logger.warning("[factcheck] LLM failed | chat=%s | error=%s",   # Epic 47 (D190): WARNING без traceback
                        message.chat.id, exc)
-        await _reply(bot, message.chat.id, random.choice(LLM_ERROR_PHRASES),       # 5.5 → ЦЕЛЕВОЕ
-                     delivery_reply_to)
+        await _speak_reply(
+            bot, message.chat.id, random.choice(LLM_ERROR_PHRASES),  # 5.5
+            instruction=("Коротко сообщи в действующей роли, что модель "
+                         "сейчас не ответила и проверка не завершена. Не "
+                         "выдумывай вердикт."),
+            reply_to_message_id=delivery_reply_to)
         await _settle_cooldown(message.chat.id, user_id, "error")
     except Exception:
         logger.exception("[factcheck] unexpected error | chat=%s", message.chat.id)
-        await _reply(bot, message.chat.id, random.choice(LLM_ERROR_PHRASES),       # 5.5 → ЦЕЛЕВОЕ
-                     delivery_reply_to)
+        await _speak_reply(
+            bot, message.chat.id, random.choice(LLM_ERROR_PHRASES),  # 5.5
+            instruction=("Коротко сообщи в действующей роли, что проверка "
+                         "сорвалась по технической причине и вердикт не "
+                         "получен. Не выдумывай вердикт."),
+            reply_to_message_id=delivery_reply_to)
         await _settle_cooldown(message.chat.id, user_id, "error")
     finally:
         permit.release()

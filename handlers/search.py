@@ -78,14 +78,21 @@ async def _speak_template(chat_id: int, template: str, *,
     """Role-voice a short authorial status phrase under a temporary role."""
     try:
         from services import prompt_composer as _pc
-        llm = getattr(_service, "llm", None)
-        if llm is None:
-            return template
+        llm = getattr(_service, "llm", None) if _service is not None else None
         return await _pc.authorial_template(
             chat_id=int(chat_id), llm=llm, template=template,
             instruction=instruction, situation=situation)
     except Exception:
         return template
+
+
+async def _speak_reply(bot, chat_id: int, template: str, *,
+                      instruction: str, situation: str = "",
+                      reply_to_message_id: int | None = None) -> None:
+    spoken = await _speak_template(
+        int(chat_id), template, instruction=instruction,
+        situation=situation)
+    await _reply(bot, chat_id, spoken, reply_to_message_id)
 
 
 def setup_search(service, db=None) -> None:
@@ -169,7 +176,11 @@ async def smartsearch_handler(message: types.Message, bot: Bot = None) -> None:
                                         settings.SEARCH_COOLDOWN_SECONDS))
     remaining = await cooldown_remaining(_cooldown, message.chat.id, user_id)
     if remaining > 0:                          # 5.1 → message.message_id (как ВСЕ ответы поиска)
-        await _reply(bot, message.chat.id, throttle_phrase(remaining), message.message_id)
+        await _speak_reply(
+            bot, message.chat.id, throttle_phrase(remaining),
+            instruction=("Коротко передай в действующей роли, что поиск "
+                         "слишком частый и нужно подождать указанное время."),
+            reply_to_message_id=message.message_id)
         return
     await cooldown_touch(_cooldown, message.chat.id, user_id)
     if not query:                              # 5.2 → БЕЗ обращения к поисковикам
@@ -190,9 +201,12 @@ async def smartsearch_handler(message: types.Message, bot: Bot = None) -> None:
     if permit is None:
         logger.warning("[smartsearch] concurrency slot timeout | chat=%s",
                        message.chat.id)
-        await _reply(bot, message.chat.id,
-                     random.choice(SMARTMODULE_BUSY_PHRASES),
-                     message.message_id)
+        await _speak_reply(
+            bot, message.chat.id, random.choice(SMARTMODULE_BUSY_PHRASES),
+            instruction=("Коротко сообщи в действующей роли, что сейчас "
+                         "слишком много одновременных запросов и поиск не "
+                         "запущен."),
+            reply_to_message_id=message.message_id)
         return
     try:
         # Epic 60 (65.7, T-475): «печатает…» от контекста в ИИ до отправки.
@@ -221,11 +235,19 @@ async def smartsearch_handler(message: types.Message, bot: Bot = None) -> None:
     except LLMError as exc:
         logger.warning("[smartsearch] LLM failed | chat=%s | error=%s",   # Epic 47 (D190): WARNING без traceback
                        message.chat.id, exc)
-        await _reply(bot, message.chat.id, random.choice(LLM_ERROR_PHRASES),        # 5.5
-                     message.message_id)
+        await _speak_reply(
+            bot, message.chat.id, random.choice(LLM_ERROR_PHRASES),  # 5.5
+            instruction=("Коротко сообщи в действующей роли, что поиск не "
+                         "завершился из-за сбоя модели. Не выдумывай "
+                         "результат поиска."),
+            reply_to_message_id=message.message_id)
     except Exception:
         logger.exception("[smartsearch] unexpected error | chat=%s", message.chat.id)
-        await _reply(bot, message.chat.id, random.choice(LLM_ERROR_PHRASES),
-                     message.message_id)
+        await _speak_reply(
+            bot, message.chat.id, random.choice(LLM_ERROR_PHRASES),
+            instruction=("Коротко сообщи в действующей роли, что поиск "
+                         "сорвался по технической причине. Не выдумывай "
+                         "результат поиска."),
+            reply_to_message_id=message.message_id)
     finally:
         permit.release()

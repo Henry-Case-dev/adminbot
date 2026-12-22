@@ -1433,8 +1433,15 @@ async def run_factcheck(req: FactcheckRequest, *, service, db, bot,
         from services.smartmodule_phrases import SMARTMODULE_BUSY_PHRASES
         logger.warning("[factcheck_v2] concurrency slot timeout | chat=%s",
                        chat_id)
+        _busy_raw = random.choice(SMARTMODULE_BUSY_PHRASES)
+        _busy_spoken = await _speak_template(
+            service, chat_id, _busy_raw,
+            instruction=("Коротко сообщи в действующей роли, что сейчас "
+                         "слишком много одновременных запросов и проверка "
+                         "не запущена. Не выдумывай вердикт."),
+            situation=_busy_raw)
         await _reply(bot, chat_id,
-                     _guard_outbound(random.choice(SMARTMODULE_BUSY_PHRASES),
+                     _guard_outbound(_busy_spoken,
                                      where="busy", chat_id=chat_id),
                      req.trigger_tg_message_id)
         return OUTCOME_BUSY
@@ -1466,18 +1473,32 @@ async def run_factcheck(req: FactcheckRequest, *, service, db, bot,
     except LLMError as exc:
         logger.warning("[factcheck_v2] LLM failed | chat=%s | error=%s",
                        chat_id, exc)
+        _err_raw = random.choice(LLM_ERROR_PHRASES)
+        _err_spoken = await _speak_template(
+            service, chat_id, _err_raw,
+            instruction=("Коротко сообщи в действующей роли, что модель "
+                         "или проверка дали сбой и вердикт не получен. Не "
+                         "выдумывай вердикт."),
+            situation=_err_raw)
         await _reply(bot, chat_id,
-                     _guard_outbound(random.choice(LLM_ERROR_PHRASES),
+                     _guard_outbound(_err_spoken,
                                      where="llm_error", chat_id=chat_id),
-                     req.target_tg_message_id)
+                     req.trigger_tg_message_id)
         return OUTCOME_ERROR
     except Exception:
         logger.exception("[factcheck_v2] unexpected error | chat=%s", chat_id)
+        _err_raw = random.choice(LLM_ERROR_PHRASES)
+        _err_spoken = await _speak_template(
+            service, chat_id, _err_raw,
+            instruction=("Коротко сообщи в действующей роли, что проверка "
+                         "сорвалась по технической причине и вердикт не "
+                         "получен. Не выдумывай вердикт."),
+            situation=_err_raw)
         await _reply(bot, chat_id,
-                     _guard_outbound(random.choice(LLM_ERROR_PHRASES),
+                     _guard_outbound(_err_spoken,
                                      where="unexpected_error",
                                      chat_id=chat_id),
-                     req.target_tg_message_id)
+                     req.trigger_tg_message_id)
         return OUTCOME_ERROR
     finally:
         permit.release()

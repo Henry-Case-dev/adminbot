@@ -86,11 +86,12 @@
       "fixed": true,
       "before_detail": {
         "ok": false,
-        "reason": "not_supported"
+        "reason": "no_reused_request_path"
       },
       "after_detail": {
         "ok": true,
-        "count_A": 1
+        "count_A": 1,
+        "same_system": true
       }
     },
     "authorial_fallback_pinned_role": {

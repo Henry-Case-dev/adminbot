@@ -648,6 +648,11 @@ async def on_startup():
         embed_api_key=hot.get("keys.embedding_api_key",
                               settings.EMBEDDING_API_KEY),
     )
+    try:
+        from services.llm_client import set_default_chat_llm
+        set_default_chat_llm(_llm_client)
+    except Exception:      # pragma: no cover — wire helper must not break startup
+        pass
     aliases = AliasResolver(hot.get("limits.summary_aliases", settings.SUMMARY_ALIASES))
     # ASAP 3 Corrective §4.4: стабильный DI-объект делегирует действующему
     # per-chat резолверу хода (contextvar); стартовый снапшот — только
@@ -1901,6 +1906,11 @@ async def on_shutdown():
     except Exception:
         logger.warning("[shutdown] mca observability stop failed",
                        exc_info=True)
+    try:
+        from services.llm_client import set_default_chat_llm
+        set_default_chat_llm(None)
+    except Exception:
+        pass
     await _safe("llm_client",
                 _llm_client.close if _llm_client else None)
     await _safe("search_aggregator",

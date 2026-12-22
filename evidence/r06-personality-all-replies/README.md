@@ -1,8 +1,26 @@
 # R06 rev2 · unified temporary personality across all visible replies
 
 Base deployed release SHA: `08a7af46d6b45f15c4cd11cda49784a2917b62df`
-(2.58.377). Candidate: branch `feature/r06-personality-all-replies`, commit
-`13d7cf60f` (pre-evidence README update; evidence files included).
+(2.58.377). Candidate: branch `feature/r06-personality-all-replies`:
+feature commit `13d7cf60f`, PERMsoc owner-exception documentation commit
+`7a7ee4180`, and the revision-2 fixes commit recorded below.
+
+## Owner scope correction (PERMsoc)
+
+Per the permanent owner decision recorded in `AGENTS.md` (Law 01), PERMsoc is
+an intentionally isolated specialized plugin. Its owner-approved hardcode,
+personal reactions, template replies, triggers, probabilities and individual
+logic (including `kostik`, `alan`, `slavik`, `war_alert`, `mimic`,
+`goodmorning`, `common`/`vasya`, `olya`, Slava/dead-page plugin reactions) are
+excluded from general Law 01 and from R06 temporary-personality unification.
+All previously modified PERMsoc plugin files were reverted to base
+(`08a7af46d`): `handlers/kostik.py`, `handlers/alan.py`,
+`handlers/slavik.py`, `handlers/war_alert.py`, `handlers/slava_presence.py`,
+`handlers/dead_page_delete.py`, `services/mimic_relay.py`,
+`services/goodmorning_relay.py`. No temporary personality is applied to
+PERMsoc plugin reactions, their templates are not replaced with model
+generation, and their triggers/probabilities/behavior are unchanged. Ordinary
+non-plugin bot replies in PERMsoc chats remain under the general R06 rules.
 
 ## Outcome
 
@@ -24,9 +42,13 @@ recorded.
   test ID; fixed/deterministic fragments and reasons).
 - `plans/features/r06-personality/evidence/scenario-results.{json,md}` — 73
   scenario IDs, variants O/A/B + C/D extras for D03/I01/N01/F01/S01/K01 =
-  231 deterministic mechanism runs, all 231 PASS (external model boundary and
-  storage/clock simulated; real product resolvers/composer/style/authorial/
-  summary L2/checkup/factcheck code executed).
+  231 runs, all 231 PASS. Runs execute through `RealR06World`: real aiogram
+  Dispatcher + Direct handler, real shop purchase/payment/worker/cancel with
+  `PersonalityEffect`, real SQLite stores, real handlers/services
+  (summary L2/review/legacy, factcheck handler/service, checkup, nostalgia
+  worker/`handle_initiative`, YouTube/Web/Search, lore compiler) and the
+  virtual Telegram sender; only the external model boundary and clock are
+  simulated. No tautologies, no K02 monkeypatch, variant-aware P01/P12/D14.
 - `plans/features/r06-personality/evidence/before-after.{json,md}` — seven
   baseline bypasses fail on base and pass on candidate (participant overlay
   under chat role, cache failure fresh fallback, truthful unavailable
@@ -40,9 +62,12 @@ recorded.
   speech-plumbing lines (passing `run_id` to the existing style pass), no
   decision/recipient/schedule/SendRecheck changes.
 - `plans/features/r06-personality/evidence/behavioral-eval-report.{json,md}` —
-  blinded 72-sample harness (12 control IDs x 3 x A/B), ready/runnable.  In
-  this container product LLM is not configured: status
-  `blocked_no_product_llm`; no semantic PASS is claimed.
+  §8.1.5 harness: 12 control IDs x 3 generations x A/B = 72 samples,
+  generated through the real product routes/prompts, blinded/mixed,
+  5-of-6 threshold per ID, first-sentence-omitted analysis for long answers,
+  and 3 randomized blinded A/B pair reviews per ID. In this container product
+  LLM is not configured: status `blocked_no_product_llm`; no semantic PASS is
+  claimed.
 - `evidence/r06-personality-all-replies/scripts/` — rerun commands:
   - `PYTHONPATH=. python evidence/r06-personality-all-replies/scripts/run_r06_sim.py`
   - `PYTHONPATH=. python evidence/r06-personality-all-replies/scripts/baseline_compare.py`
@@ -55,6 +80,21 @@ recorded.
 - `services/shop_personality_session.py`: controlled time seam; truthful
   overlay state helper (`active`/`expired`/`cleared`/`disabled`/`invalid`/
   `absent`), half-open `[start, expires_at)` unchanged.
+- `services/prompt_composer.py` M2 diagnostics: `resolve_core_ref` derives
+  `personality_state(raw_chat/raw_user)` into `resolution_state`
+  (`active`/`absent`/`expired`/`cleared`/`disabled`/`invalid`/`unavailable`)
+  and logs non-active/unavailable states for truthful diagnostics.
+- M3 metadata dedup wired in production: `reuse_composed_speech_system`
+  re-composes an already-composed system with
+  `pre_rendered_layers={core, identity}` metadata; Direct L2 continuation and
+  summary L2 correction reuse it, and the composer skips already-rendered
+  layers by metadata (never text search), so the active role appears once.
+- M2/M6 snapshot propagation: nostalgia candidate stores `_speech_run_id` and
+  passes it through authorial generation, fallback, `handle_initiative` and
+  the final style pass; `handle_initiative` establishes a stable
+  `initiative:<uuid>` when no correlation id was supplied, and
+  `generate_initiative_reply` reuses a supplied correlation id for recheck
+  regeneration.
 - `services/prompt_composer.py`: chat-wide paid role authoritative over
   participant overlay (no replace/append while active; participant semantics
   preserved outside); cache read distinguishes absence/unavailable with one
@@ -85,27 +125,39 @@ recorded.
   `handlers/youtube.py`: status/error/clarification templates role-voiced only
   under temp+model; checkup base resolution, style/limits/fallback notice and
   rich→plain delivery untouched.
+- `services/managed_directives.py` loop execution composes its system in the
+  active chat role at execution time; summary ack/throttle/UX, YouTube STT
+  media/error pools, factcheck handler legacy/gate pools, direct shop
+  stop/cancel and free-task replies, video download and voice transcription
+  status pools use `authorial_template` under temp+model with exact approved
+  pools outside temp/no-model.
 - Tests: `tests/test_r06_personality_all_replies.py`,
+  `tests/support/r06_real_world.py` (real-route virtual world),
   `tests/support/r06_personality_sim.py`,
   `tests/support/r06_personality_scenarios.py`; updated two old participant
   scope assertions to rev2 P04 contract in
   `tests/test_lp_personality_override_behavior_01.py` and
-  `tests/test_shop_agentic_execution.py`.
+  `tests/test_shop_agentic_execution.py`. New tests cover all overlay states
+  and diagnostics, production metadata reuse on continuation/correction,
+  nostalgia style snapshot across expiry, stable initiative correlation key
+  and recheck snapshot.
 
 ## Verification
 
-- `tests/test_r06_personality_all_replies.py`: 6 passed (includes all 231
-  matrix runs + real shop purchase/payment/worker/cancel/idempotency test +
-  cache timeout degradation + metadata dedup + authorial fallback + template
-  parity).
-- Focused affected regressions: 265 passed in one run
+- `tests/test_r06_personality_all_replies.py`: 10 passed (includes all 231
+  real-route matrix runs + real shop purchase/payment/worker/cancel/idempotency
+  + cache timeout degradation + metadata dedup + authorial fallback + template
+  parity + B4 overlay states/diagnostics + B5 production metadata reuse +
+  B6 nostalgia/initiative snapshot propagation).
+- Focused affected regressions: 269 passed in one run
   (`test_lp_personality_override_behavior_01`, `test_shop_agentic_execution`,
   `test_soul1_w4_authorial_genre`, `test_soul1_core_version_propagation`,
   `test_summary_wave_d_asap4`, `test_summary_l2_review_multi_paragraph`,
   `test_asap44_l2_review_closure`, `test_summary_reviewer_source_asap41`,
   `test_factcheck_orchestrator_cfg06`, `test_factcheck_service`,
-  `test_checkup_prompts`, `test_checkup_handlers`, R06 suite); plus 49 passed
-  factcheck gate/w7/summary writer-source. `py_compile` all changed modules.
+  `test_checkup_prompts`, `test_checkup_handlers`, R06 suite). `py_compile`
+  all changed modules; `git diff --check` clean; PERMsoc files diff to base
+  empty.
 - Known pre-existing unrelated failures observed on base-style fixtures and not
   touched by R06: `test_add_exp_expression` web JS `'allowed'` assertion;
   `test_summary_l2_writer` settings field count; checkup contract fake LLM
@@ -120,7 +172,7 @@ Product LLM (`base_url/api_key/model`) is not configured in this container
 - harness and blinded 72-sample manifest are ready:
   `evidence/r06-personality-all-replies/scripts/behavioral_eval.py`;
 - full semantic verification requires a configured product model and must run
-  the harness; no wording-fitted PASS was produced.
+  the §8.1.5 harness; no wording-fitted PASS was produced.
 
 ## Residual / notes
 

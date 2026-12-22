@@ -99,11 +99,12 @@ Base: `08a7af46d6b45f15c4cd11cda49784a2917b62df`; same synthetic history, contro
     "fixed": true,
     "before_detail": {
       "ok": false,
-      "reason": "not_supported"
+      "reason": "no_reused_request_path"
     },
     "after_detail": {
       "ok": true,
-      "count_A": 1
+      "count_A": 1,
+      "same_system": true
     }
   },
   "authorial_fallback_pinned_role": {

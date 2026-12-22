@@ -57,14 +57,21 @@ async def _speak_template(chat_id: int, template: str, *,
                           instruction: str, situation: str = "") -> str:
     try:
         from services import prompt_composer as _pc
-        llm = getattr(_service, "llm", None)
-        if llm is None:
-            return template
+        llm = getattr(_service, "llm", None) if _service is not None else None
         return await _pc.authorial_template(
             chat_id=int(chat_id), llm=llm, template=template,
             instruction=instruction, situation=situation)
     except Exception:
         return template
+
+
+async def _speak_reply(bot, chat_id: int, template: str, *,
+                      instruction: str, situation: str = "",
+                      reply_to_message_id: int | None = None) -> None:
+    spoken = await _speak_template(
+        int(chat_id), template, instruction=instruction,
+        situation=situation)
+    await _reply(bot, chat_id, spoken, reply_to_message_id)
 
 
 def setup_web(service, db=None) -> None:
@@ -183,7 +190,12 @@ async def web_handler(message: types.Message, bot: Bot = None) -> None:
                                         settings.WEBPAGE_COOLDOWN_SECONDS))
     remaining = await cooldown_remaining(_cooldown, message.chat.id, user_id)
     if remaining > 0:                          # 5.1 → РЕПЛАЙ НА ВЫЗОВ (D131/D107)
-        await _reply(bot, message.chat.id, throttle_phrase(remaining), message.message_id)
+        await _speak_reply(
+            bot, message.chat.id, throttle_phrase(remaining),
+            instruction=("Коротко передай в действующей роли, что запрос "
+                         "страницы слишком частый и нужно подождать "
+                         "указанное время."),
+            reply_to_message_id=message.message_id)
         return                                # консьюм
     await cooldown_touch(_cooldown, message.chat.id, user_id)
     text = body                                    # Epic 46 (55.5): rag_query (без префикса)
@@ -197,9 +209,12 @@ async def web_handler(message: types.Message, bot: Bot = None) -> None:
     if permit is None:
         logger.warning("[web] concurrency slot timeout | chat=%s",
                        message.chat.id)
-        await _reply(bot, message.chat.id,
-                     random.choice(SMARTMODULE_BUSY_PHRASES),
-                     message.message_id)
+        await _speak_reply(
+            bot, message.chat.id, random.choice(SMARTMODULE_BUSY_PHRASES),
+            instruction=("Коротко сообщи в действующей роли, что сейчас "
+                         "слишком много одновременных запросов и страница "
+                         "не обрабатывается."),
+            reply_to_message_id=message.message_id)
         return
     try:
         # Epic 60 (65.7, T-475): «печатает…» от контекста в ИИ до отправки.
@@ -227,11 +242,19 @@ async def web_handler(message: types.Message, bot: Bot = None) -> None:
     except LLMError as exc:
         logger.warning("[web] LLM failed | chat=%s | error=%s",          # Epic 47 (D190): WARNING без traceback
                        message.chat.id, exc)
-        await _reply(bot, message.chat.id, random.choice(LLM_ERROR_PHRASES),       # 5.5 → ЦЕЛЕВОЕ
-                     target.message_id)
+        await _speak_reply(
+            bot, message.chat.id, random.choice(LLM_ERROR_PHRASES),  # 5.5
+            instruction=("Коротко сообщи в действующей роли, что страницу "
+                         "не удалось пересказать из-за сбоя модели. Не "
+                         "выдумывай её содержимое."),
+            reply_to_message_id=target.message_id)
     except Exception:
         logger.exception("[web] unexpected error | chat=%s", message.chat.id)
-        await _reply(bot, message.chat.id, random.choice(LLM_ERROR_PHRASES),
-                     target.message_id)
+        await _speak_reply(
+            bot, message.chat.id, random.choice(LLM_ERROR_PHRASES),
+            instruction=("Коротко сообщи в действующей роли, что страница "
+                         "не обработана из-за технической ошибки. Не "
+                         "выдумывай её содержимое."),
+            reply_to_message_id=target.message_id)
     finally:
         permit.release()

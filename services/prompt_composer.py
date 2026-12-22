@@ -932,6 +932,7 @@ async def resolve_core_ref(chat_id: int, *,
     # keep their existing semantics outside the paid window.
     overlay_degraded = False
     overlay_degradation = ""
+    overlay_state = "absent"
     try:
         from services.shop_personality_session import (
             PERSONALITY_OVERRIDE_KEY,
@@ -948,8 +949,11 @@ async def resolve_core_ref(chat_id: int, *,
         if not chat_ok:
             overlay_degraded = True
             overlay_degradation = chat_reason or "unavailable"
+            overlay_state = "unavailable"
         else:
             chat_doc = active_personality(raw_chat)
+            chat_state = personality_state(raw_chat)
+            overlay_state = chat_state
             chat_lineage = (lineage_of(chat_doc, chat_id=int(chat_id))
                             if chat_doc is not None else {})
             chat_is_temporary = bool(
@@ -964,15 +968,18 @@ async def resolve_core_ref(chat_id: int, *,
                 # no participant overlay is consulted/added/replaces it.
                 chosen, lineage = chat_doc, chat_lineage
                 text = core_text_of(chat_doc)
+                overlay_state = chat_state
             else:
                 user_doc = None
                 user_lineage: dict = {}
                 user_is_temporary = False
+                user_state = "absent"
                 if speaker_user_id is not None:
                     raw_user, user_ok, user_reason = await _chat_override_state(
                         int(chat_id), personality_user_key(speaker_user_id))
                     if user_ok:
                         user_doc = active_personality(raw_user)
+                        user_state = personality_state(raw_user)
                         if user_doc is not None:
                             user_lineage = lineage_of(
                                 user_doc, chat_id=int(chat_id))
@@ -983,15 +990,21 @@ async def resolve_core_ref(chat_id: int, *,
                     else:
                         overlay_degraded = True
                         overlay_degradation = user_reason or "unavailable"
+                        overlay_state = "unavailable"
                 if user_is_temporary:
                     chosen, lineage = user_doc, user_lineage
                     text = core_text_of(user_doc)
+                    overlay_state = "active"
                 elif user_doc is not None:
                     chosen, lineage = user_doc, user_lineage
                     text = core_text_of(user_doc)
+                    overlay_state = "active"
                 elif chat_doc is not None:
                     chosen, lineage = chat_doc, chat_lineage
                     text = core_text_of(chat_doc)
+                    overlay_state = "active"
+                elif overlay_state == "absent" and user_state != "absent":
+                    overlay_state = user_state
             if chosen is not None and text.strip():
                 from services import prompt_registry as _pr
                 return CoreRef(
@@ -1016,8 +1029,17 @@ async def resolve_core_ref(chat_id: int, *,
         logger.warning("[composer] temporary personality unreadable",
                        exc_info=True)
     base_degraded = bool(overlay_degraded)
-    base_state = "unavailable" if base_degraded else "base"
+    base_state = ("unavailable" if base_degraded
+                  else (overlay_state or "absent"))
     base_degradation = overlay_degradation if base_degraded else ""
+    if base_degraded:
+        logger.warning(
+            "[composer] personality unavailable — safe base resolved | "
+            "chat=%s | reason=%s", chat_id, base_degradation)
+    elif base_state not in ("absent", "active"):
+        logger.info(
+            "[composer] personality overlay state | chat=%s | state=%s",
+            chat_id, base_state)
     try:
         from services import hot_config as hot
         raw_global = hot.get(CORE_KEY, None)
@@ -1270,7 +1292,7 @@ async def speech_style_hint(chat_id: int | None, *,
     return str(ref.hint or "").strip()
 
 
-async def authorial_short_reply(*, chat_id: int | None, llm: Any,
+async def authorial_short_reply(*, chat_id: int | None, llm: Any = None,
                                  instruction: str, situation: str,
                                  run_id: str | None = None) -> str | None:
     """Role-voiced short reply via the existing ``persona_short_reply`` seam.
@@ -1282,7 +1304,7 @@ async def authorial_short_reply(*, chat_id: int | None, llm: Any,
     without a model, returns ``None`` so the caller keeps its byte-identical
     existing template/fallback.  Never raises.
     """
-    if not chat_id or llm is None:
+    if not chat_id:
         return None
     try:
         cid = int(chat_id)
@@ -1292,6 +1314,14 @@ async def authorial_short_reply(*, chat_id: int | None, llm: Any,
         if not await temporary_personality_active(cid, run_id=run_id):
             return None
     except Exception:          # pragma: no cover — fail-open legacy path
+        return None
+    if llm is None:
+        try:
+            from services.llm_client import get_default_chat_llm
+            llm = get_default_chat_llm()
+        except Exception:      # pragma: no cover — no registered client
+            llm = None
+    if llm is None:
         return None
     try:
         from types import SimpleNamespace
@@ -1306,7 +1336,7 @@ async def authorial_short_reply(*, chat_id: int | None, llm: Any,
         return None
 
 
-async def authorial_template(*, chat_id: int | None, llm: Any,
+async def authorial_template(*, chat_id: int | None, llm: Any = None,
                             template: str, instruction: str,
                             situation: str = "",
                             run_id: str | None = None) -> str:
@@ -1529,6 +1559,51 @@ async def _compose_speech_system_impl(*, chat_id: int, writer: str,
         except Exception:      # pragma: no cover — fallback must not throw
             pass
         return fallback, None
+
+
+async def reuse_composed_speech_system(
+        *, chat_id: int, writer: str, run_id: str | None, system: str,
+        profile: str = PROFILE_SPEECH_PLAIN, channel: str = "plain",
+        html_safe: bool = False,
+        include_speech_base: bool = True) -> str:
+    """Safely re-compose an already composed system for a reused request.
+
+    Used by continuation/correction/retry routes that carry a pre-composed
+    system (the same answer's continuation or correction).  While a paid
+    temporary personality is active, the core layer is already present in
+    ``system``; the formal layer metadata tells the composer not to inject it
+    a second time.  Under the ordinary personality (O) the existing system is
+    returned unchanged so its legacy behavior stays byte-identical.  Never
+    raises.
+    """
+    base = str(system or "")
+    if not base.strip():
+        return base
+    try:
+        snapshot = await turn_snapshot(
+            int(chat_id), run_id or new_response_id(
+                str(writer or "reused_request")))
+        core = getattr(snapshot, "core", None)
+        if not core_is_temporary(core):
+            return base
+    except Exception:
+        return base
+    try:
+        composed, _manifest = await compose_speech_system(
+            chat_id=int(chat_id), writer=str(writer or "reused_request"),
+            run_id=run_id, base_prompt=base, base_source="code",
+            profile=profile, channel=channel, html_safe=html_safe,
+            include_mode_block=False,
+            include_speech_base=include_speech_base,
+            identity_skipped="duplicate_of_persona",
+            plan_skip="no_l1_plan_in_genre",
+            humor_skip="genre_argued_analysis",
+            pre_rendered_layers={LAYER_CORE: True, LAYER_IDENTITY: True})
+        return str(composed or base)
+    except Exception:
+        logger.warning("[composer] reuse composed speech failed — base kept",
+                       exc_info=True)
+        return base
 
 
 def core_detail_label(core_ref: CoreRef | None) -> str:
@@ -1805,8 +1880,17 @@ def get_manifest(chat_id: int, *, run_id: str | None = None,
     """Манифест хода (seam W6 Prompt Inspector: «покажи effective layers»)."""
     with _manifest_lock:
         if writer is not None:
-            return _manifests.get((int(chat_id or 0), str(run_id or "-"),
-                                   str(writer)))
+            exact = _manifests.get((int(chat_id or 0), str(run_id or "-"),
+                                    str(writer)))
+            if exact is not None or run_id is not None:
+                return exact
+            # Caller asked only by writer (no run_id): return the latest
+            # manifest for that chat/writer, including generated response ids.
+            for key, manifest in reversed(list(_manifests.items())):
+                if (key[0] == int(chat_id or 0)
+                        and key[2] == str(writer)):
+                    return manifest
+            return None
         for key, manifest in reversed(list(_manifests.items())):
             if key[0] != int(chat_id or 0):
                 continue
@@ -2117,6 +2201,13 @@ def _compose(plan: PromptPlan) -> PromptManifest:
             LAYER_IDENTITY, block_id="identity", owner="persona",
             revision=(identity_ref.revision if identity_ref is not None else ""),
             skip_reason=profile_reason))
+    elif bool((plan.pre_rendered_layers or {}).get(LAYER_IDENTITY)):
+        # Reused/pre-composed request already carries the identity layer.
+        traces.append(_trace(
+            LAYER_IDENTITY, block_id="identity", owner="persona",
+            revision=(identity_ref.revision if identity_ref is not None else ""),
+            source=(identity_ref.source if identity_ref is not None else "chat"),
+            skip_reason="already_rendered_metadata"))
     elif not gates.persona_enabled:
         traces.append(_trace(
             LAYER_IDENTITY, block_id="identity", owner="persona",

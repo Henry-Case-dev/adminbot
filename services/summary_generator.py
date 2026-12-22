@@ -4739,6 +4739,16 @@ class SummaryGenerator:
     async def _send_ux(self, chat_id: int, text: str) -> None:
         """Send a UX phrase; its own failure must never crash the run."""
         try:
+            try:
+                from services import prompt_composer as _pc
+                text = await _pc.authorial_template(
+                    chat_id=chat_id, template=str(text),
+                    instruction=("Передай короткую реплику о состоянии "
+                                 "саммари в действующей роли, сохранив "
+                                 "смысл сообщения."),
+                    situation=str(text))
+            except Exception:
+                pass
             await send_text(self.bot, chat_id, text)
         except Exception:
             logger.exception("summary: failed to send UX message | chat_id=%s", chat_id)

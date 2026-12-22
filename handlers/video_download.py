@@ -121,6 +121,18 @@ def setup_video_download(downloader: VideoDownloader, db=None) -> None:
         "video_download", settings.DOWNLOAD_COOLDOWN, db)
 
 
+async def _speak_text(chat_id: int | None, template: str, *,
+                     instruction: str, situation: str = "") -> str:
+    try:
+        from services import prompt_composer as _pc
+        llm = getattr(_downloader, "llm", None) if _downloader is not None else None
+        return await _pc.authorial_template(
+            chat_id=int(chat_id), llm=llm, template=template,
+            instruction=instruction, situation=situation)
+    except Exception:
+        return template
+
+
 def _cooldown_phrase(remaining: float) -> str:
     return random.choice(VD_COOLDOWN_PHRASES).replace(
         "{remaining_time}", format_remaining_time(remaining))
@@ -244,8 +256,15 @@ async def _delete_keyboard(bot: Bot, chat_id: int, trigger_message_id: int,
         logger.warning("[videodl] keyboard delete failed | chat=%s | error=%s",
                        chat_id, exc)
         try:
+            _raw = random.choice(VD_RIGHTS_ERROR_PHRASES)
+            _spoken = await _speak_text(
+                chat_id, _raw,
+                instruction=("Коротко сообщи в действующей роли, что не "
+                             "удалось удалить меню из-за нехватки прав, "
+                             "но скачивание продолжается."),
+                situation=_raw)
             await bot.send_message(
-                chat_id, random.choice(VD_RIGHTS_ERROR_PHRASES),
+                chat_id, _spoken,
                 reply_to_message_id=trigger_message_id)
         except TelegramBadRequest:
             pass
@@ -296,7 +315,13 @@ async def video_download_handler(message: types.Message, bot: Bot = None):
         if native_enabled:
             # F14: латентный баг — своё сообщение-document обязано пройти
             # квалификацию document_is_video (невидео-document → «нет ссылки»).
-            await message.reply(random.choice(VD_NO_LINK_PHRASES))  # consume
+            _raw = random.choice(VD_NO_LINK_PHRASES)
+            _spoken = await _speak_text(
+                chat_id, _raw,
+                instruction=("Коротко попроси в действующей роли прислать "
+                             "ссылку на видео, сохранив смысл."),
+                situation=_raw)
+            await message.reply(_spoken)  # consume
             return None
         # Флаг OFF — прежнее поведение байт-в-байт.
         video = getattr(message, "video", None) or getattr(
@@ -313,7 +338,13 @@ async def video_download_handler(message: types.Message, bot: Bot = None):
             if reply_media is not None:
                 await _handle_native_media(bot, message, reply_media)
             else:
-                await message.reply(random.choice(VD_NO_LINK_PHRASES))  # consume
+                _raw = random.choice(VD_NO_LINK_PHRASES)
+                _spoken = await _speak_text(
+                    chat_id, _raw,
+                    instruction=("Коротко попроси в действующей роли "
+                                 "прислать ссылку на видео, сохранив смысл."),
+                    situation=_raw)
+                await message.reply(_spoken)  # consume
         return None
 
     # Замечание чекапа: прямые медиа-ссылки — сразу скачиваем без quality-меню
@@ -322,7 +353,13 @@ async def video_download_handler(message: types.Message, bot: Bot = None):
                                             settings.DOWNLOAD_COOLDOWN))
         remaining = await cooldown_remaining(_cooldown, chat_id, user_id)
         if remaining > 0:
-            await message.reply(_cooldown_phrase(remaining))
+            _spoken = await _speak_text(
+                chat_id, _cooldown_phrase(remaining),
+                instruction=("Коротко передай в действующей роли, что "
+                             "скачивание слишком частое и нужно подождать "
+                             "указанное время."),
+                situation=_cooldown_phrase(remaining))
+            await message.reply(_spoken)
             return None
         trigger_message_id = message.message_id
         # 84.23 (D303): прогресс-бар и для direct-стрима (синтетический
@@ -379,7 +416,13 @@ async def video_download_handler(message: types.Message, bot: Bot = None):
                                         settings.DOWNLOAD_COOLDOWN))
     remaining = await cooldown_remaining(_cooldown, chat_id, user_id)
     if remaining > 0:
-        await message.reply(_cooldown_phrase(remaining))           # consume
+        _spoken = await _speak_text(
+            chat_id, _cooldown_phrase(remaining),
+            instruction=("Коротко передай в действующей роли, что "
+                         "скачивание слишком частое и нужно подождать "
+                         "указанное время."),
+            situation=_cooldown_phrase(remaining))
+        await message.reply(_spoken)           # consume
         return None
 
     trigger_message_id = message.message_id
@@ -419,7 +462,12 @@ async def video_download_handler(message: types.Message, bot: Bot = None):
         return None
 
     # Несколько ссылок → «читаю ссылки…» → titles → выбор видео.
-    status = await message.reply("читаю ссылки...")
+    _reading = await _speak_text(
+        chat_id, "читаю ссылки...",
+        instruction=("Коротко сообщи в действующей роли, что сейчас "
+                     "проверяешь ссылки."),
+        situation="Пользователь прислал несколько ссылок.")
+    status = await message.reply(_reading)
     probes = await asyncio.gather(*[_safe_probe(url) for url in urls])
     # D279: частично битые ссылки — штатный UX (probe-фаза успешна, если
     # есть хоть один непровалившийся результат); все битые → БЕЗ touch.
@@ -759,12 +807,19 @@ def _parse_int_suffix(data: str | None, prefix: str) -> int | None:
 
 async def _safe_error_reply(bot: Bot, chat_id: int, trigger_message_id: int,
                             phrases: tuple[str, ...]) -> None:
+    raw = random.choice(phrases)
+    spoken = await _speak_text(
+        chat_id, raw,
+        instruction=("Передай короткую реплику об ошибке скачивания в "
+                     "действующей роли, сохранив смысл, причину и "
+                     "указанные размеры."),
+        situation=raw)
     try:
-        await bot.send_message(chat_id, random.choice(phrases),
+        await bot.send_message(chat_id, spoken,
                                reply_to_message_id=trigger_message_id)
     except TelegramBadRequest:
         try:
-            await bot.send_message(chat_id, random.choice(phrases))
+            await bot.send_message(chat_id, spoken)
         except TelegramBadRequest:
             pass
 
@@ -840,10 +895,21 @@ async def _handle_native_media(bot: Bot, message: types.Message,
         size = os.path.getsize(tmp_path)
         if size > 2_000_000_000:
             os.unlink(tmp_path)
-            await message.reply(random.choice(VD_TOO_BIG_PHRASES))
+            _raw = random.choice(VD_TOO_BIG_PHRASES)
+            _spoken = await _speak_text(
+                chat_id, _raw,
+                instruction=("Коротко сообщи в действующей роли, что файл "
+                             "слишком большой, сохранив смысл."),
+                situation=_raw)
+            await message.reply(_spoken)
             return
-        await message.reply(
-            f"нативное видео: {size // (1024 * 1024)} МБ, пересылаю...")
+        _native = f"нативное видео: {size // (1024 * 1024)} МБ, пересылаю..."
+        _native = await _speak_text(
+            chat_id, _native,
+            instruction=("Коротко сообщи в действующей роли, что "
+                         "пересылаешь нативное видео, сохранив размер."),
+            situation=_native)
+        await message.reply(_native)
         await bot.send_video(chat_id, FSInputFile(str(tmp_path)),
                              supports_streaming=True)
         logger.info("[videodl] native media re-sent | chat=%s | bytes=%d",

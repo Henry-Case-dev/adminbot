@@ -236,6 +236,18 @@ async def _inject_memory(message: types.Message, name: str, text: str,
     return revision
 
 
+async def _speak_template(chat_id: int | None, template: str, *,
+                          instruction: str, situation: str = "") -> str:
+    try:
+        from services import prompt_composer as _pc
+        llm = getattr(_service, "llm", None) if _service is not None else None
+        return await _pc.authorial_template(
+            chat_id=int(chat_id), llm=llm, template=template,
+            instruction=instruction, situation=situation)
+    except Exception:
+        return template
+
+
 async def _reply_media(bot, media_message, reply_to_id, text,
                        parse_mode: str | None = None) -> None:
     """Ответ на целевое медиа (F19): ``reply_to_id`` == message_id медиа →
@@ -317,8 +329,13 @@ async def transcribe_media_message(media_message, bot, *,
         # Edge case #4: файл НЕ качаем.
         await _mark_transcript_status(media_message, "unavailable",
                                       "duration_limit")
-        await _reply_media(bot, media_message, reply_to_id,
-                           random.choice(VT_TOO_LONG_PHRASES))
+        _phrase = await _speak_template(
+            chat_id, random.choice(VT_TOO_LONG_PHRASES),
+            instruction=("Коротко сообщи в действующей роли, что голосовое "
+                         "слишком длинное для расшифровки, сохранив "
+                         "указанный предел."),
+            situation=str(random.choice(VT_TOO_LONG_PHRASES)))
+        await _reply_media(bot, media_message, reply_to_id, _phrase)
         return False
     # Epic 72 (74.B/D272): у форварда в bold — АВТОР источника; не-форвард —
     # прежний каскад от from_user (D268-поведение, байт-в-байт).
@@ -369,16 +386,25 @@ async def transcribe_media_message(media_message, bot, *,
                         chat_id, user.id)
             await _mark_transcript_status(media_message, "unavailable",
                                           "empty_transcript")
-            await _reply_media(bot, media_message, reply_to_id,
-                               random.choice(VT_SILENCE_PHRASES))
+            _phrase = await _speak_template(
+                chat_id, random.choice(VT_SILENCE_PHRASES),
+                instruction=("Коротко сообщи в действующей роли, что в "
+                             "записи нет речи и расшифровывать нечего."),
+                situation="Запись содержит тишину или только шум.")
+            await _reply_media(bot, media_message, reply_to_id, _phrase)
             return False
         except TranscriptionUnavailable as exc:
             logger.warning("[transcribe] all strategies failed | chat=%s | error=%s",
                            chat_id, exc)
             await _mark_transcript_status(media_message, "failed",
                                           "stt_failed")
-            await _reply_media(bot, media_message, reply_to_id,
-                               random.choice(VT_ALL_FAILED_PHRASES))
+            _phrase = await _speak_template(
+                chat_id, random.choice(VT_ALL_FAILED_PHRASES),
+                instruction=("Коротко сообщи в действующей роли, что "
+                             "расшифровать запись не удалось из-за "
+                             "технического сбоя."),
+                situation="Все сервисы распознавания речи недоступны.")
+            await _reply_media(bot, media_message, reply_to_id, _phrase)
             return False
         except Exception:
             # Нештатный сбой STT — честный терминальный статус, а не «идёт».

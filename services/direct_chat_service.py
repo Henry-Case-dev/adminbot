@@ -355,7 +355,7 @@ async def _authorial_or_template(*, chat_id: int, llm, template: str,
     that role.  Ordinary personality or no model keeps the exact existing
     template/pool fallback byte-for-byte.  Never raises.
     """
-    if not chat_id or llm is None:
+    if not chat_id:
         return template
     return await _pcomp.authorial_template(
         chat_id=int(chat_id), llm=llm, template=template,
@@ -13874,6 +13874,22 @@ class DirectChatService:
             fallback-адаптер, тот же correlation_id; отличается только step,
             чтобы в трассе продолжение было видно отдельно (§7).
             """
+            if step == "l2_continuation" and msgs and isinstance(
+                    msgs[0], dict) and msgs[0].get("role") == "system":
+                try:
+                    _reused_system = await _pcomp.reuse_composed_speech_system(
+                        chat_id=int(chat_id), writer=str(writer or "l2_writer"),
+                        run_id=correlation_id,
+                        system=str(msgs[0].get("content") or ""),
+                        profile="speech_plain", channel="plain",
+                        html_safe=True, include_speech_base=True)
+                    if _reused_system:
+                        msgs = [dict(msgs[0], content=_reused_system),
+                                *msgs[1:]]
+                except Exception:
+                    logger.warning(
+                        "direct: continuation system reuse failed — base kept "
+                        "| chat=%s", chat_id, exc_info=True)
             if callable(_meta_method):
                 return await _meta_method(
                     self.llm, msgs, step=step,
@@ -24285,6 +24301,10 @@ async def handle_initiative(*, bot, chat_id: int, situation, candidates,        
         from services import initiative_observer as _io
         if not await _io.initiative_chat_enabled(chat_id):
             return {"status": "disabled", "delivery_kind": ""}
+        # R06: keep one stable response key for this publication attempt so a
+        # recheck regeneration/style pass share the same pinned role snapshot.
+        if not correlation_id:
+            correlation_id = f"initiative:{uuid.uuid4().hex}"
         # UR-RES-01/F1: трасса хода начинается здесь (до L1/Writer/отправки),
         # поэтому исход контекста пишется в самом конце — по факту, а не
         # заранее. `prepared_text`-ходы (nostalgia) тоже получают трассу.

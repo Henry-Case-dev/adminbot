@@ -6858,7 +6858,34 @@ async def _execute_loop(step, ctx, *, tool_router, bot, llm, sender,
         "- Если меняешь или отменяешь настройку, назови её человеческое "
         "название и фактическое состояние после действия."
     )
-    messages = [{"role": "user", "content": content}]
+    # R06: visible loop output is authorial speech.  Build the unified chat
+    # personality snapshot at the moment the text is created (not at
+    # scheduling time) through the existing composer; the durable goal,
+    # confirmation rules, clock and delivery semantics remain user data.
+    loop_system = ""
+    try:
+        from services import prompt_composer as _pc
+        _loop_run_id = (
+            "directive-loop:%s:%s:%s" % (
+                ctx.action_key or ctx.directive_id, ctx.step_index,
+                int(getattr(ctx, "now", 0) or 0)))
+        loop_system, _loop_manifest = await _pc.compose_speech_system(
+            chat_id=ctx.chat_id, writer="directive_loop",
+            run_id=_loop_run_id, base_prompt="", base_source="code",
+            profile=_pc.PROFILE_SPEECH_PLAIN, channel="plain",
+            html_safe=False, include_mode_block=False, identity_text="",
+            identity_skipped="duplicate_of_persona",
+            plan_skip="no_l1_plan_in_genre",
+            humor_skip="genre_argued_analysis", include_speech_base=True)
+    except Exception:
+        logger.warning("[managed-directives] loop speech compose failed — "
+                       "base instruction only | directive=%s",
+                       ctx.directive_id, exc_info=True)
+        loop_system = ""
+    messages = []
+    if str(loop_system or "").strip():
+        messages.append({"role": "system", "content": str(loop_system)})
+    messages.append({"role": "user", "content": content})
     try:
         from services.tool_loop import chat_with_tools
         from services.tool_router import ToolContext

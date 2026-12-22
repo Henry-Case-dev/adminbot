@@ -167,19 +167,35 @@ async def probes() -> dict:
     except Exception as exc:
         out["summary_review_revision_role"] = {"ok": False,
                                                "reason": type(exc).__name__}
-    # 6. metadata dedup support
+    # 6. metadata dedup on a reused composed request (production helper
+    # called by Direct continuation / summary correction; base lacks it)
     try:
-        sys_meta, man_meta = await pc.compose_speech_system(
+        cache6 = Cache({CHAT: {PERSONALITY_OVERRIDE_KEY: doc(ROLE_A)}})
+        chat_params.set_chat_params_cache(cache6)
+        pc.reset_state()
+        sys1, m1 = await pc.compose_speech_system(
             chat_id=CHAT, writer="l2_writer", run_id="probe-meta",
-            base_prompt=f"BASE mentions {ROLE_A}",
-            profile="speech_plain", include_mode_block=False,
-            include_speech_base=True, pre_rendered_layers={"core": True})
-        out["metadata_dedup"] = {
-            "ok": sys_meta.count(ROLE_A) == 1,
-            "count_A": sys_meta.count(ROLE_A),
-        }
-    except TypeError:
-        out["metadata_dedup"] = {"ok": False, "reason": "not_supported"}
+            base_prompt="BASE CANON", base_source="code",
+            profile="speech_plain", channel="plain", html_safe=True,
+            include_mode_block=True, include_speech_base=True,
+            identity_skipped="identity_absent")
+        reuse = getattr(pc, "reuse_composed_speech_system", None)
+        if reuse is None:
+            out["metadata_dedup"] = {"ok": False,
+                                     "reason": "no_reused_request_path"}
+        else:
+            sys2 = await reuse(
+                chat_id=CHAT, writer="l2_writer", run_id="probe-meta",
+                system=sys1, profile="speech_plain", channel="plain",
+                html_safe=True, include_speech_base=True)
+            out["metadata_dedup"] = {
+                "ok": sys2 == sys1 and sys2.count(ROLE_A) == 1,
+                "count_A": sys2.count(ROLE_A),
+                "same_system": sys2 == sys1,
+            }
+    except Exception as exc:
+        out["metadata_dedup"] = {"ok": False,
+                                 "reason": type(exc).__name__}
     # 7. authorial fallback pinned snapshot despite cache flip during build
     cache7 = Cache({CHAT: {PERSONALITY_OVERRIDE_KEY: doc(ROLE_B)}})
     chat_params.set_chat_params_cache(cache7)

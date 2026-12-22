@@ -190,6 +190,17 @@ async def _reply(message, text: str) -> None:
     if not callable(answer):
         return
     try:
+        try:
+            from services import prompt_composer as _pc
+            text = await _pc.authorial_template(
+                chat_id=getattr(getattr(message, "chat", None), "id", None),
+                template=str(text),
+                instruction=("Передай короткую реплику о состоянии поручения "
+                             "в действующей роли, сохранив факты о том, что "
+                             "произошло с поручением."),
+                situation=str(text))
+        except Exception:
+            pass
         await answer(text)
     except Exception:      # noqa: BLE001 — the state is already committed
         logger.warning("[free-task] cancel reply failed", exc_info=True)

@@ -99,7 +99,7 @@ from services.smartmodule_phrases import (
 from services.smartmodule_throttling import CooldownTracker
 from services.smartmodule_urls import extract_urls, extract_youtube_video_id
 from services.smartmodule_utils import (
-    _reply,
+    _reply as _reply_raw,
     _send_once,
     react_moai,
     send_chunked_reply,
@@ -131,14 +131,28 @@ async def _speak_template(chat_id: int, template: str, *,
                           instruction: str, situation: str = "") -> str:
     try:
         from services import prompt_composer as _pc
-        llm = getattr(_service, "llm", None)
-        if llm is None:
-            return template
+        llm = getattr(_service, "llm", None) if _service is not None else None
         return await _pc.authorial_template(
             chat_id=int(chat_id), llm=llm, template=template,
             instruction=instruction, situation=situation)
     except Exception:
         return template
+
+
+async def _reply(bot, chat_id: int, text: str,
+                 reply_to_message_id: int | None = None) -> None:
+    """Role-voice short conversational/status phrases when temp role active."""
+    try:
+        from services import prompt_composer as _pc
+        llm = getattr(_service, "llm", None) if _service is not None else None
+        text = await _pc.authorial_template(
+            chat_id=chat_id, llm=llm, template=str(text),
+            instruction=("Передай короткую реплику в действующей роли, "
+                         "сохранив смысл, факты, размеры и причину сообщения."),
+            situation=str(text))
+    except Exception:
+        pass
+    return await _reply_raw(bot, chat_id, text, reply_to_message_id)
 
 
 youtube_router = Router(name="youtube")
@@ -1051,11 +1065,8 @@ async def _summarize_and_send(bot, chat_id: int, transcript: str,
     if len(str(transcript or "").strip()) < _summary_min_chars():
         logger.info("[youtube] video-file speech too short — honest phrase | "
                     "chat=%s chars=%d", chat_id, len(str(transcript or "").strip()))
-        _no_speech = await _speak_template(
-            chat_id, random.choice(VIDEO_NO_SPEECH_PHRASES),
-            instruction=("Коротко сообщи в действующей роли, что в ролике "
-                         "почти нет речи и пересказывать нечего."))
-        await _reply(bot, chat_id, _no_speech, target_message_id)
+        await _reply(bot, chat_id, random.choice(VIDEO_NO_SPEECH_PHRASES),
+                     target_message_id)
         return False
     try:
         text_out = await _service.summarize_transcript(
@@ -1665,13 +1676,7 @@ async def _process_youtube_summary(bot, message: types.Message,
                          "| reason=%s", message.chat.id, video_id, reason)  # R41-5
         _emit_summary(correlation_id, "failed", message, target,
                       reason_code=str(reason))
-        _yt_err = await _speak_template(
-            message.chat.id, random.choice(phrases),
-            instruction=("Коротко сообщи в действующей роли, что текст "
-                         "ролика недоступен по указанной причине. Не "
-                         "выдумывай содержание видео."),
-            situation=f"Причина недоступности субтитров: {reason}")
-        await _reply(bot, message.chat.id, _yt_err,  # 5.6/5.6-age
+        await _reply(bot, message.chat.id, random.choice(phrases),  # 5.6/5.6-age
                      target.message_id)
     except LLMError as exc:
         logger.warning("[youtube] LLM failed | chat=%s video_id=%r | error=%s",  # Epic 47 (D190): WARNING

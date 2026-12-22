@@ -274,6 +274,7 @@ class R06World:
         self.llm = RecordingLLM()
         self._saved: dict[str, Any] = {}
         self._old_now = None
+        self._old_default_llm = None
 
     def __enter__(self) -> "R06World":
         self._saved["hot"] = hot.get_config_cache()
@@ -281,6 +282,14 @@ class R06World:
         self._saved["composer_env"] = os.environ.get("UNIFIED_COMPOSER_ENABLED")
         os.environ["UNIFIED_COMPOSER_ENABLED"] = "1"
         self._old_now = sps._now
+        try:
+            from services.llm_client import (
+                get_default_chat_llm, set_default_chat_llm,
+            )
+            self._old_default_llm = get_default_chat_llm()
+            set_default_chat_llm(self.llm)
+        except Exception:
+            self._old_default_llm = None
         hot.set_config_cache(FakeHot({
             "character.core": {
                 "enabled": True, "detail_level": "full",
@@ -319,6 +328,11 @@ class R06World:
                 self._saved.get("composer_env"))
         if self._old_now is not None:
             sps._now = self._old_now
+        try:
+            from services.llm_client import set_default_chat_llm
+            set_default_chat_llm(self._old_default_llm)
+        except Exception:
+            pass
         pc.reset_state()
 
     # ── role/scenario primitives ───────────────────────���──────────────────

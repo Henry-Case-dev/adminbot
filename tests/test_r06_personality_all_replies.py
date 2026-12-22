@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import asyncio
+import json
 import time
 from datetime import datetime, timezone
 from pathlib import Path
@@ -25,7 +26,8 @@ from tests.support.r06_personality_sim import (
 
 @pytest.mark.asyncio
 async def test_all_73_scenarios_variants_mechanism_matrix():
-    with R06World() as world:
+    from tests.support.r06_real_world import RealR06World
+    async with RealR06World() as world:
         results = await run_all_scenarios(
             world, variants=("O", "A", "B"), include_cd=True)
     assert len(SCENARIO_IDS) == 73
@@ -201,3 +203,220 @@ async def test_templates_exact_outside_temporary_and_voiced_inside():
         assert llm.calls
         system = llm.calls[-1]["messages"][0]["content"]
         assert system.count(ROLES["A"]) == 1
+
+
+@pytest.mark.asyncio
+async def test_personality_state_distinguishes_all_overlay_states(caplog):
+    import logging
+
+    with R06World() as w:
+        chat_params.set_chat_params_cache(w.cache)
+        # absent
+        pc.reset_state()
+        ref_absent = await pc.resolve_core_ref(CHAT_X)
+        assert ref_absent.resolution_state == "absent"
+        # active
+        doc = w.activate("A", chat_id=CHAT_X, buyer=BUYERS["igor"],
+                         duration=3600)
+        pc.reset_state()
+        ref_active = await pc.resolve_core_ref(CHAT_X)
+        assert ref_active.resolution_state == "active"
+        assert pc.core_is_temporary(ref_active)
+        # expired (read-time boundary; no timer)
+        w.clock["now"] += 3601
+        pc.reset_state()
+        with caplog.at_level(logging.INFO):
+            ref_expired = await pc.resolve_core_ref(CHAT_X)
+        assert ref_expired.resolution_state == "expired"
+        assert not pc.core_is_temporary(ref_expired)
+        assert "timeout=expired" not in (ref_expired.degradation or "")
+        # cleared
+        cleared = dict(doc, status="cleared")
+        w.cache.ensure(CHAT_X)["overrides"]["shop.personality"] = cleared
+        pc.reset_state()
+        ref_cleared = await pc.resolve_core_ref(CHAT_X)
+        assert ref_cleared.resolution_state == "cleared"
+        # disabled
+        disabled = dict(doc, enabled=False)
+        w.cache.ensure(CHAT_X)["overrides"]["shop.personality"] = disabled
+        pc.reset_state()
+        ref_disabled = await pc.resolve_core_ref(CHAT_X)
+        assert ref_disabled.resolution_state == "disabled"
+        # invalid (non-finite/missing expiry)
+        invalid = dict(doc)
+        invalid["expires_at"] = "not-a-timestamp"
+        w.cache.ensure(CHAT_X)["overrides"]["shop.personality"] = invalid
+        pc.reset_state()
+        ref_invalid = await pc.resolve_core_ref(CHAT_X)
+        assert ref_invalid.resolution_state == "invalid"
+        # unavailable (cache and fresh source both fail)
+        w.activate("B", chat_id=CHAT_X, buyer=BUYERS["igor"], duration=3600)
+        w.cache.fail_checked = True
+        w.cache.fail_fresh = True
+        pc.reset_state()
+        with caplog.at_level(logging.WARNING):
+            ref_down = await pc.resolve_core_ref(CHAT_X)
+        assert ref_down.resolution_state == "unavailable"
+        assert ref_down.degraded is True
+        assert any("personality unavailable" in rec.getMessage()
+                   for rec in caplog.records)
+        # diagnostics log for non-absent base states (expired/cleared/...)
+        assert any("personality overlay state" in rec.getMessage()
+                   for rec in caplog.records)
+
+
+@pytest.mark.asyncio
+async def test_production_reused_continuation_and_correction_use_metadata(
+        monkeypatch):
+    from tests.support.r06_real_world import (
+        CHAT_X as REAL_CHAT_X, RealR06World,
+    )
+
+    async with RealR06World() as w:
+        await w.reset()
+        await w.activate("A", buyer=BUYERS["igor"], duration=3600,
+                         chat_id=REAL_CHAT_X)
+        w.llm.finish_first = "length"
+        w.llm.response_text = "Первая часть ответа."
+        w.llm.continuation_text = " Вторая часть ответа."
+        seen = []
+        orig_compose = pc.compose_prompt
+
+        def _spy(plan):
+            seen.append(dict(getattr(plan, "pre_rendered_layers", {}) or {}))
+            return orig_compose(plan)
+
+        monkeypatch.setattr(pc, "compose_prompt", _spy)
+        r = await w.direct_turn(BUYERS["pavel"], "Расскажи историю")
+        assert any(layers.get("core") is True and
+                   layers.get("identity") is True for layers in seen)
+        l2 = [c for c in w.llm.calls
+              if (c.get("kwargs") or {}).get("step") == "l2_writer"]
+        cont = [c for c in w.llm.calls
+                if (c.get("kwargs") or {}).get("step") == "l2_continuation"]
+        assert l2 and cont
+        assert "Первая часть ответа." in r["last_text"]
+        assert "Вторая часть ответа." in r["last_text"]
+        assert w.system_text(cont[-1]) == w.system_text(l2[-1])
+        assert w.system_text(cont[-1]).count(ROLES["A"]) == 1
+
+        # summary L2 correction rebuilds its reused request via metadata too
+        from services.summary_l2_writer import run_l2
+        from tests.support.r06_personality_scenarios import _summary_package
+        seen.clear()
+        w.llm.scripts = [
+            "not json",
+            json.dumps({"schema_version": 1, "title": "Итог",
+                        "paragraphs": [{"text": "Павел предложил пятницу.",
+                                        "emphasis": None}]},
+                       ensure_ascii=False),
+        ]
+        res = await run_l2(
+            w.llm, _summary_package(), chat_id=REAL_CHAT_X,
+            correlation_id="r06-correction-meta",
+            system_prompt="SUMMARY L2 GENRE CANON")
+        assert res.usable
+        assert any(layers.get("core") is True and
+                   layers.get("identity") is True for layers in seen)
+        correction_calls = [
+            c for c in w.llm.calls
+            if "SUMMARY L2 GENRE CANON" in w.system_text(c)]
+        assert len(correction_calls) >= 2
+        assert all(w.system_text(c).count(ROLES["A"]) == 1
+                   for c in correction_calls)
+
+
+@pytest.mark.asyncio
+async def test_nostalgia_prepared_text_keeps_pinned_role_for_style_pass(
+        monkeypatch):
+    from tests.support.r06_real_world import RealR06World
+    from services import direct_chat_service as dcs
+    from services.nostalgia_worker import NostalgiaWorker
+
+    async with RealR06World() as w:
+        await w.reset()
+        await w.activate("A", buyer=BUYERS["igor"], duration=3600)
+        orig_once = NostalgiaWorker._llm_once
+
+        async def _expire_after_generation(self, candidate, chat_id, **kw):
+            result = await orig_once(self, candidate, chat_id, **kw)
+            # role expires between authorial creation and final style pass
+            w.stack.clock["now"] += 4000
+            return result
+
+        monkeypatch.setattr(NostalgiaWorker, "_llm_once",
+                            _expire_after_generation)
+        captured = []
+        orig_style = dcs._style_initiative_text
+
+        async def _spy_style(text, chat_id, l1_plan=None, *, run_id=None):
+            out_text, outcome = await orig_style(
+                text, chat_id, l1_plan, run_id=run_id)
+            skip = getattr(getattr(outcome, "policy", None),
+                           "skip_reason", None)
+            captured.append((run_id, skip))
+            return out_text, outcome
+
+        monkeypatch.setattr(dcs, "_style_initiative_text", _spy_style)
+        r = await w.nostalgia_turn(
+            text="Раньше мы пили чай в пятницу.",
+            response="Помню, как мы пили чай в пятницу.")
+        assert r["out"].get("sent") == 1
+        assert captured, "style pass was not invoked"
+        run_id, skip = captured[-1]
+        assert isinstance(run_id, str) and run_id.startswith("nostalgia:")
+        assert skip == "replaced_by_temporary_personality"
+
+
+@pytest.mark.asyncio
+async def test_handle_initiative_stable_key_and_recheck_snapshot(
+        monkeypatch):
+    from tests.support.r06_real_world import (
+        CHAT_X as REAL_CHAT_X, RealR06World,
+    )
+    from services import direct_chat_service as dcs
+
+    async with RealR06World() as w:
+        await w.reset()
+        await w.activate("A", buyer=BUYERS["igor"], duration=3600,
+                         chat_id=REAL_CHAT_X)
+        captured = []
+        orig_style = dcs._style_initiative_text
+
+        async def _spy_style(text, chat_id, l1_plan=None, *, run_id=None):
+            out_text, outcome = await orig_style(
+                text, chat_id, l1_plan, run_id=run_id)
+            captured.append(run_id)
+            return out_text, outcome
+
+        monkeypatch.setattr(dcs, "_style_initiative_text", _spy_style)
+        r = await w.initiative_turn(db=None, run_id=None)
+        assert r["status"] == "sent"
+        assert captured and str(captured[-1]).startswith("initiative:")
+        l2 = [c for c in w.llm.calls
+              if (c.get("kwargs") or {}).get("step") == "l2_writer"]
+        assert l2
+        assert str((l2[-1].get("kwargs") or {}).get("correlation_id")
+                   or "") == captured[-1]
+        # recheck regeneration with the same response key keeps the pinned
+        # role even after external cancel (new key sees O)
+        first = await w.direct.generate_initiative_reply(
+            REAL_CHAT_X, {"goal": "продолжить", "kind": "chat",
+                          "origin": "test"},
+            correlation_id="pinned-recheck")
+        w.clear_role(REAL_CHAT_X)
+        second = await w.direct.generate_initiative_reply(
+            REAL_CHAT_X, {"goal": "продолжить", "kind": "chat",
+                          "origin": "test"},
+            correlation_id="pinned-recheck")
+        fresh = await w.direct.generate_initiative_reply(
+            REAL_CHAT_X, {"goal": "продолжить", "kind": "chat",
+                          "origin": "test"},
+            correlation_id="new-after-cancel")
+        assert first and second and fresh
+        l2 = [c for c in w.llm.calls
+              if (c.get("kwargs") or {}).get("step") == "l2_writer"]
+        sys1, sys2, sys3 = (w.system_text(c) for c in l2[-3:])
+        assert sys1.count(ROLES["A"]) == 1
+        assert sys2.count(ROLES["A"]) == 1
+        assert all(ROLES[r] not in sys3 for r in ("A", "B", "C", "D"))

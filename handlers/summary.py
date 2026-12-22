@@ -669,6 +669,15 @@ async def _safe_send(bot: Bot | None, chat_id: int, text: str) -> None:
         logger.warning("[/summary] no bot available to send | chat_id=%s", chat_id)
         return
     try:
+        try:
+            from services import prompt_composer as _pc
+            text = await _pc.authorial_template(
+                chat_id=chat_id, template=str(text),
+                instruction=("Передай короткую реплику о саммари в "
+                             "действующей роли, сохранив смысл."),
+                situation=str(text))
+        except Exception:
+            pass
         await bot.send_message(chat_id, text)
     except Exception:
         logger.exception("[/summary] failed to send | chat_id=%s", chat_id)

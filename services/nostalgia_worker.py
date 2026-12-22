@@ -1364,6 +1364,13 @@ class NostalgiaWorker:
                 "[nostalgia] WARNING skip: budget nostalgia | chat=%s",
                 chat_id)
             return
+        try:
+            from services import prompt_composer as _pc
+            if not candidate.get("_speech_run_id"):
+                candidate["_speech_run_id"] = _pc.new_response_id(
+                    "nostalgia")
+        except Exception:
+            candidate.setdefault("_speech_run_id", None)
         raw = await self._llm_once(candidate, chat_id, active=active)
         if raw is None:
             await self._log(chat_id, now, candidate["kind"],
@@ -1819,6 +1826,7 @@ class NostalgiaWorker:
             result = await handle_initiative(
                 bot=self.bot, chat_id=chat_id, situation=situation,
                 candidates=[cand], prepared_text=text, db=self.db,
+                correlation_id=candidate.get("_speech_run_id"),
                 publish_guard=_guarded)
             status = str((result or {}).get("status") or "error")
             return result
@@ -2760,13 +2768,24 @@ class NostalgiaWorker:
         # W2 (NOST-09.2): скрытая квота {max_words} из канонов удалена;
         # NOSTALGIA-OUTPUT-TRUNCATION-01: длина реплики — решение модели,
         # механического потолка и обрезки текста нет.
+        _speech_run_id = (candidate.get("_speech_run_id")
+                          if isinstance(candidate, dict) else None)
+        if not _speech_run_id:
+            try:
+                from services import prompt_composer as _pc
+                _speech_run_id = _pc.new_response_id("nostalgia")
+                if isinstance(candidate, dict):
+                    candidate["_speech_run_id"] = _speech_run_id
+            except Exception:
+                _speech_run_id = None
         try:
             from services import mca_authorial_speech as _authorial
             system_text, _manifest = await _authorial.authorial_system(
                 chat_id=int(chat_id), writer="nostalgia_writer",
                 genre="nostalgia",
                 legacy_canon=NOSTALGIA_PROMPT,
-                core_canon=NOSTALGIA_CORE_CANON)
+                core_canon=NOSTALGIA_CORE_CANON,
+                run_id=_speech_run_id)
         except Exception:
             logger.warning("[nostalgia] authorial system build failed — "
                            "прежний канон | chat_id=%s", chat_id,
@@ -2776,7 +2795,8 @@ class NostalgiaWorker:
                 system_text = await _authorial_fb.authorial_legacy_fallback(
                     chat_id=int(chat_id), genre="nostalgia",
                     legacy_canon=NOSTALGIA_PROMPT,
-                    core_canon=NOSTALGIA_CORE_CANON)
+                    core_canon=NOSTALGIA_CORE_CANON,
+                    run_id=_speech_run_id)
             except Exception:
                 system_text = NOSTALGIA_PROMPT
         messages = [

@@ -50,6 +50,14 @@ MODIFIED_CODE_FILES = [
     "handlers/search.py",
     "handlers/web.py",
     "handlers/youtube.py",
+    "handlers/shop_service_cancel.py",
+    "handlers/summary.py",
+    "handlers/video_download.py",
+    "handlers/voice_transcription.py",
+    "services/free_tasks.py",
+    "services/managed_directives.py",
+    "services/summary_throttling.py",
+    "services/llm_client.py",
 ]
 INITIATIVE_FILES = [
     "services/initiative_observer.py",

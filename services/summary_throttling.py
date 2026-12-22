@@ -107,6 +107,18 @@ class ThrottlingMiddleware(BaseMiddleware):
                         remaining=format_remaining_seconds(remaining)
                     )
                     try:
+                        from services import prompt_composer as _pc
+                        phrase = await _pc.authorial_template(
+                            chat_id=getattr(event.chat, "id", None),
+                            template=phrase,
+                            instruction=("Передай короткое замечание о "
+                                         "повторном запросе саммари в "
+                                         "действующей роли, сохранив "
+                                         "оставшееся время."),
+                            situation=phrase)
+                    except Exception:
+                        pass
+                    try:
                         await event.reply(phrase)                 # reply на сообщение юзера
                     except Exception:
                         logger.warning(                           # best-effort: не ронять propagation
