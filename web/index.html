@@ -8861,11 +8861,11 @@
                     <div class="min-w-0" data-random-controls>
                       <label class="text-xs text-gray-400" for="random-primary-select">Основной источник</label>
                       <select id="random-primary-select" class="field mt-1"
-                              :value="randomPrimaryValue()"
-                              :disabled="!isGlobalAdmin"
+                              :value="randomPrimarySelectValue()"
+                              :disabled="!isGlobalAdmin || randomPrimarySaveBusy"
                               data-random-primary
                               data-cfg-key="random.primary_provider"
-                              @change="saveRandomPrimary($event.target.value)">
+                              @change="randomPrimaryBeginChange($event.target.value)">
                         <option v-for="opt in randomPrimaryOptions" :key="opt.id"
                                 :value="opt.id">{{ opt.label }}</option>
                       </select>
@@ -8879,6 +8879,30 @@
                                 type="button" class="btn-ghost text-xs px-2"
                                 data-random-reset-primary
                                 @click="resetRandomPrimary()">Сбросить к наследованию</button>
+                      </div>
+                      <div v-if="randomPrimaryEditing()"
+                           class="rounded-lg bg-white/5 px-2 py-2 mt-2 min-w-0"
+                           data-primary-draft-bar>
+                        <div class="flex items-center gap-2 flex-wrap">
+                          <span class="text-xs text-amber-300 mr-auto">Черновик не сохранён.</span>
+                          <button type="button" class="btn-ghost text-xs px-2"
+                                  :disabled="!isGlobalAdmin || randomPrimarySaveBusy"
+                                  data-primary-draft-save
+                                  @click="randomPrimaryApplyDraft()">Сохранить</button>
+                          <button type="button" class="btn-ghost text-xs px-2"
+                                  :disabled="randomPrimarySaveBusy"
+                                  data-primary-draft-cancel
+                                  @click="randomPrimaryCancelDraft()">Отмена</button>
+                        </div>
+                        <div class="text-xs text-gray-300 mt-1 min-w-0 break-words"
+                             data-primary-preview>
+                          {{ randomPrimaryPreviewView().text }}
+                        </div>
+                        <div v-if="randomPrimaryPreviewView().note"
+                             class="text-xs text-amber-300 mt-1 min-w-0 break-words"
+                             data-primary-preview-note>
+                          {{ randomPrimaryPreviewView().note }}
+                        </div>
                       </div>
 
                       <div class="flex items-center gap-2 flex-wrap mt-4">
@@ -9055,13 +9079,16 @@
                       </div>
                       <div v-if="randomIbmDiagnosisView().available"
                            class="text-xs mt-1" data-random-ibm-diagnosis>
-                        <div class="text-gray-400">
-                          Причина: <b>{{ randomIbmDiagnosisView().label }}</b>
+                        <div :class="randomIbmDiagnosisView().hasCurrentFailure
+                                ? 'text-amber-300' : 'text-gray-400'"
+                             data-random-ibm-diagnosis-headline>
+                          <template v-if="randomIbmDiagnosisView().hasCurrentFailure">Причина: </template>
+                          <b>{{ randomIbmDiagnosisView().label }}</b>
                         </div>
                         <div v-for="(line, idx) in randomIbmDiagnosisView().lines"
                              :key="'ibm-diag-' + idx" class="text-gray-500"
                              data-random-ibm-diagnosis-line>{{ line }}</div>
-                        <div v-if="randomIbmDiagnosisView().action"
+                        <div v-if="randomIbmDiagnosisView().hasCurrentFailure && randomIbmDiagnosisView().action"
                              class="text-amber-300" data-random-ibm-diagnosis-action>
                           {{ randomIbmDiagnosisView().action }}
                         </div>
@@ -22888,7 +22915,8 @@
                     <span v-for="(line, idx) in randomIbmDiagnosisView().lines"
                           :key="'st-ibm-diag-' + idx" class="text-gray-500">
                       · {{ line }}</span>
-                    <div v-if="randomIbmDiagnosisView().action" class="text-amber-300">
+                    <div v-if="randomIbmDiagnosisView().hasCurrentFailure && randomIbmDiagnosisView().action"
+                         class="text-amber-300">
                       {{ randomIbmDiagnosisView().action }}
                     </div>
                   </div>

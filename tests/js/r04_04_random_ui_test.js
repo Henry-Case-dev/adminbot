@@ -1464,6 +1464,205 @@ function makeCtx(st, configItems, extra) {
     assert(dv.action.indexOf('доступ') >= 0, dv.action);
     assert(INDEX.indexOf('data-random-ibm-diagnosis') >= 0);
     assert(INDEX.indexOf('data-random-status-ibm-diagnosis') >= 0);
+
+    // B1: текущую причину/действие определяет только серверный top-level
+    // classification; успешная проверка и старое событие чужой конфигурации
+    // не показывают ложную «Причину»/действие исправления доступа.
+    const probeDiag = function (act) {
+      const c = { randomActivityView: { ibmDiagnosis: act },
+                  fmtTs: function (v) { return 'T' + v; },
+                  randomProviderEntry: function () { return null; },
+                  randomIbmStageLabel: function (s) { return s; } };
+      return methods.randomIbmDiagnosisView.call(c);
+    };
+    const healthyAfterFail = probeDiag({
+      classification: null,
+      last_refill: { ts: 100, kind: 'refill', outcome: 'failed',
+        code: 'permission_denied', stage: 'permission', http_status: 403,
+        classification: 'resource', config_matches: true,
+        cleared_by_access_check_at: 200, current_blocker: false },
+      last_access: { ts: 200, kind: 'access', healthy: true, blocker: null,
+        config_matches: true, classification: null },
+    });
+    assert.strictEqual(healthyAfterFail.available, true);
+    assert.strictEqual(healthyAfterFail.hasCurrentFailure, false);
+    assert.strictEqual(healthyAfterFail.classification, null);
+    assert.strictEqual(healthyAfterFail.action, '');
+    assert(healthyAfterFail.label.indexOf('Доступ подтверждён') >= 0,
+      healthyAfterFail.label);
+    assert(healthyAfterFail.label.indexOf('нет доступа') < 0);
+    const staleForeign = probeDiag({
+      classification: null,
+      last_refill: { ts: 100, kind: 'refill', outcome: 'failed',
+        code: 'permission_denied', stage: 'permission', http_status: 403,
+        classification: 'resource', config_matches: false },
+      last_access: null,
+    });
+    assert.strictEqual(staleForeign.hasCurrentFailure, false);
+    assert.strictEqual(staleForeign.action, '');
+    assert(staleForeign.label.indexOf('Активной проблемы') >= 0,
+      staleForeign.label);
+    assert(staleForeign.label.indexOf('нет доступа') < 0);
+    const healthyOnly = probeDiag({
+      classification: null, last_refill: null,
+      last_access: { ts: 200, kind: 'access', healthy: true, blocker: null,
+        config_matches: true, classification: null },
+    });
+    assert.strictEqual(healthyOnly.hasCurrentFailure, false);
+    assert.strictEqual(healthyOnly.action, '');
+    assert(healthyOnly.label.indexOf('Доступ подтверждён') >= 0,
+      healthyOnly.label);
+    assert(healthyOnly.label.indexOf('не установлена') < 0);
+    assert(INDEX.indexOf('randomIbmDiagnosisView().hasCurrentFailure') >= 0);
+    assert(INDEX.indexOf("<template v-if=\"randomIbmDiagnosisView().hasCurrentFailure\">Причина: </template>") >= 0);
+  }
+
+  // ── (b3) R05B §3.2/B3: смена основного — предпросмотр до записи ─────────
+  {
+    const savedManualStatus = status({
+      primary_provider: 'ibm_quantum',
+      primary_setting_raw: 'ibm_quantum', primary_setting_state: 'set',
+      fallback_order: ['anu'], fallback_order_raw: ['anu'],
+      fallback_order_state: 'set', effective_order: ['ibm_quantum', 'anu'],
+      effective_provider: 'anu', resolved_primary: 'anu',
+      effective_source: 'quantum', quantum_active: true,
+    });
+    const currentItems = [
+      cfg('random.primary_provider', 'ibm_quantum', 'global'),
+      cfg('random.fallback_order', ['anu'], 'global'),
+      cfg('random.fallback_enabled', true, 'global'),
+      cfg('memory.random_source', 'quantum', 'global'),
+      cfg('key.random.other', 'UNCHANGED', 'global'),
+    ];
+    const posts = [];
+    const ctx = makeCtx(savedManualStatus, currentItems, {
+      persistItems: async function (items) {
+        posts.push(items);
+        return { saved: items.map(function (it) { return it.key; }) };
+      },
+      loadConfig: async function () {},
+      loadStatus: async function () {},
+      toast: function () {},
+    });
+    assert.strictEqual(methods.randomPrimaryEditing.call(ctx), false);
+    assert.strictEqual(methods.randomPrimaryBeginChange.call(ctx, 'anu'), true);
+    assert.strictEqual(posts.length, 0, 'смена select ещё не пишет');
+    assert.strictEqual(ctx.randomPrimaryDraft, 'anu');
+    assert.strictEqual(methods.randomPrimarySelectValue.call(ctx), 'anu');
+    const pv = methods.randomPrimaryPreviewView.call(ctx);
+    assert.strictEqual(pv.text,
+      'Будет: ANU Quantum Numbers → LfDR QRNG');
+    assert.strictEqual(pv.removesPrimaryFromManual, true);
+    assert.strictEqual(pv.manualCleared, true);
+    assert(pv.note.indexOf('очистится') >= 0, pv.note);
+    // Cancel не пишет и возвращает сохранённый выбор.
+    methods.randomPrimaryCancelDraft.call(ctx);
+    assert.strictEqual(ctx.randomPrimaryDraft, null);
+    assert.strictEqual(methods.randomPrimarySelectValue.call(ctx), 'ibm_quantum');
+    assert.strictEqual(posts.length, 0, 'Cancel не пишет');
+    // Apply: атомарно primary + очищенный order; ключи/чужие поля не тронуты.
+    methods.randomPrimaryBeginChange.call(ctx, 'anu');
+    assert.strictEqual(await methods.randomPrimaryApplyDraft.call(ctx), true);
+    assert.strictEqual(posts.length, 1);
+    assert.deepStrictEqual(posts[0].map(function (it) { return it.key; }),
+      ['random.primary_provider', 'random.fallback_order']);
+    assert.strictEqual(posts[0][0].value, 'anu');
+    assert.deepStrictEqual(posts[0][1].value, []);
+    assert.strictEqual(ctx.randomPrimaryDraft, null);
+    // Отказ сохранения сохраняет черновик и не показывает успех.
+    const failCtx = makeCtx(savedManualStatus, currentItems, {
+      persistItems: async function () { return { saved: [] }; },
+      loadConfig: async function () {},
+      loadStatus: async function () {},
+      toast: function () {},
+    });
+    methods.randomPrimaryBeginChange.call(failCtx, 'anu');
+    assert.strictEqual(await methods.randomPrimaryApplyDraft.call(failCtx), false);
+    assert.strictEqual(failCtx.randomPrimaryDraft, 'anu');
+
+    // Ручной непустой порядок с двумя провайдерами: исключается только
+    // выбранный основной, остальные сохраняются.
+    const manualTwo = makeCtx(status({
+      primary_provider: 'ibm_quantum',
+      primary_setting_raw: 'ibm_quantum', primary_setting_state: 'set',
+      fallback_order: ['lfdr', 'anu'], fallback_order_raw: ['lfdr', 'anu'],
+      fallback_order_state: 'set',
+      effective_order: ['ibm_quantum', 'lfdr', 'anu'],
+    }), [
+      cfg('random.primary_provider', 'ibm_quantum', 'global'),
+      cfg('random.fallback_order', ['lfdr', 'anu'], 'global'),
+      cfg('random.fallback_enabled', true, 'global'),
+      cfg('memory.random_source', 'quantum', 'global'),
+    ]);
+    methods.randomPrimaryBeginChange.call(manualTwo, 'lfdr');
+    const pv2 = methods.randomPrimaryPreviewView.call(manualTwo);
+    assert.strictEqual(pv2.text,
+      'Будет: LfDR QRNG → ANU Quantum Numbers');
+    assert.strictEqual(pv2.manualCleared, false);
+    assert(pv2.note.indexOf('будет исключён из ручного резерва') >= 0, pv2.note);
+
+    // Наследование/пустой порядок: авто-хвост от нового основного.
+    const absent = makeCtx(status({
+      primary_provider: 'ibm_quantum',
+      primary_setting_raw: '', primary_setting_state: 'absent',
+      fallback_order: ['anu', 'lfdr'], fallback_order_raw: null,
+      fallback_order_state: 'absent',
+      effective_order: ['ibm_quantum', 'anu', 'lfdr'],
+    }), [
+      cfg('random.primary_provider', '', 'default'),
+      cfg('random.fallback_order', null, 'default'),
+      cfg('random.fallback_enabled', true, 'default'),
+      cfg('memory.random_source', 'quantum', 'global'),
+    ]);
+    methods.randomPrimaryBeginChange.call(absent, 'lfdr');
+    const pv3 = methods.randomPrimaryPreviewView.call(absent);
+    assert.strictEqual(pv3.text, 'Будет: LfDR QRNG → ANU Quantum Numbers');
+
+    // Явный OFF: показывается только основной, запись — только primary.
+    const offPosts = [];
+    const off = makeCtx(status({
+      primary_provider: 'ibm_quantum',
+      primary_setting_raw: 'ibm_quantum', primary_setting_state: 'set',
+      fallback_enabled: false, fallback_order: [],
+      fallback_order_raw: null, fallback_order_state: 'absent',
+      fallback_order_mode: 'primary_only',
+      effective_order: ['ibm_quantum'],
+    }), [
+      cfg('random.primary_provider', 'ibm_quantum', 'global'),
+      cfg('random.fallback_order', null, 'default'),
+      cfg('random.fallback_enabled', false, 'global'),
+      cfg('memory.random_source', 'quantum', 'global'),
+    ], {
+      persistItems: async function (items) {
+        offPosts.push(items);
+        return { saved: items.map(function (it) { return it.key; }) };
+      },
+      loadConfig: async function () {},
+      loadStatus: async function () {},
+      toast: function () {},
+    });
+    methods.randomPrimaryBeginChange.call(off, 'lfdr');
+    const pv4 = methods.randomPrimaryPreviewView.call(off);
+    assert.strictEqual(pv4.text, 'Будет: LfDR QRNG');
+    assert(pv4.note.indexOf('выключено') >= 0, pv4.note);
+    assert.strictEqual(await methods.randomPrimaryApplyDraft.call(off), true);
+    assert.deepStrictEqual(offPosts[0].map(function (it) { return it.key; }),
+      ['random.primary_provider']);
+
+    // Права и шаблон: селектор не пишет напрямую; Cancel/Save в черновике.
+    const deniedCtx = makeCtx(savedManualStatus, currentItems, {
+      isGlobalAdmin: false,
+      persistItems: async function () { throw new Error('must not write'); },
+      toast: function () {},
+    });
+    methods.randomPrimaryBeginChange.call(deniedCtx, 'anu');
+    assert.strictEqual(await methods.randomPrimaryApplyDraft.call(deniedCtx), false);
+    assert(INDEX.indexOf('@change="randomPrimaryBeginChange($event.target.value)"') >= 0);
+    assert(INDEX.indexOf('@change="saveRandomPrimary($event.target.value)"') < 0);
+    assert(INDEX.indexOf('data-primary-draft-bar') >= 0);
+    assert(INDEX.indexOf('data-primary-preview') >= 0);
+    assert(INDEX.indexOf('data-primary-draft-save') >= 0);
+    assert(INDEX.indexOf('data-primary-draft-cancel') >= 0);
   }
 
   // ── (q11) UI: источник/время последнего розыгрыша и сроки расписания ─────
@@ -1519,6 +1718,22 @@ function makeCtx(st, configItems, extra) {
       'расписание отключено');
     assert.strictEqual(disabledView.mechanisms[1].nextDueText,
       'следующая проверка не назначена');
+    const dueNowView = methods._quantumRitmView.call({
+      fmtTs: function (v) { return 'T' + v; },
+      fmtDuration: function (v) { return v + 'с'; },
+    }, {
+      enabled: true,
+      mechanisms: {
+        nostalgia: Object.assign({}, baseMech, {
+          next_due_state: 'due_now', next_due_ts: null,
+          next_due_raw_ts: 1700000000, next_due_overdue_seconds: null,
+        }),
+      },
+    });
+    assert.strictEqual(dueNowView.mechanisms[0].nextDueText,
+      'проверка ожидает выполнения сейчас');
+    assert.strictEqual(dueNowView.mechanisms[0].nextDueText.indexOf('просрочена'), -1);
+    assert.strictEqual(dueNowView.mechanisms[0].nextDueText.indexOf('через 0'), -1);
     assert(INDEX.indexOf('data-quantum-next-state') >= 0);
     assert(INDEX.indexOf('время: {{ m.lastDrawTime }}') >= 0);
   }

@@ -9675,6 +9675,8 @@
         // который уходит в POST лишь по явной кнопке «Сохранить».
         randomFallbackDraft: null,
         randomFallbackSaveBusy: false,
+        randomPrimaryDraft: null,
+        randomPrimarySaveBusy: false,
         // ── Раунд 10.46 (MCA-12, ADR-1028-21 D3/D4): блок «Истории чата» ──
         // Витрина на «Статусе» + таблица/карточка в «Памяти» (read поверх
         // /api/stories/*). enabled/manage_enabled учатся с сервера (K1/K2 —
@@ -20864,7 +20866,7 @@
                          && m.next_due_raw_ts)) nextState = 'overdue';
             else nextState = 'scheduled';
           }
-          var nextTs = (nextState === 'overdue')
+          var nextTs = (nextState === 'overdue' || nextState === 'due_now')
             ? (m.next_due_raw_ts || m.next_due_ts) : m.next_due_ts;
           var nextDue = nextTs ? fmtTs(nextTs) : '—';
           var nextIn;
@@ -20883,6 +20885,8 @@
           } else if (nextState === 'overdue') {
             nextDueText = 'проверка просрочена: ' + nextDue
               + (nextIn !== '—' ? (' (' + nextIn + ' назад)') : '');
+          } else if (nextState === 'due_now') {
+            nextDueText = 'проверка ожидает выполнения сейчас';
           } else if (nextState === 'scheduled') {
             nextDueText = 'следующая: ' + nextDue
               + (nextIn !== '—' ? (' (через ' + nextIn + ')') : '');
@@ -47659,6 +47663,124 @@
         var act = this.randomActivityView || {};
         return act.primaryProvider || QRNG_FACTORY_PRIMARY;
       },
+      // R05B §3.2/B3: смена основного источника — черновик с явным
+      // предпросмотром итоговой цепочки до записи; Cancel ничего не пишет.
+      randomPrimaryEditing: function () {
+        return typeof this.randomPrimaryDraft === 'string'
+          && QRNG_PROVIDERS.indexOf(this.randomPrimaryDraft) >= 0;
+      },
+      randomPrimarySelectValue: function () {
+        return this.randomPrimaryEditing()
+          ? this.randomPrimaryDraft : this.randomPrimaryValue();
+      },
+      randomPrimaryBeginChange: function (id) {
+        if (QRNG_PROVIDERS.indexOf(id) < 0) return false;
+        if (id === this.randomPrimaryValue()) {
+          this.randomPrimaryDraft = null;
+          return true;
+        }
+        this.randomPrimaryDraft = id;
+        return true;
+      },
+      randomPrimaryCancelDraft: function () {
+        this.randomPrimaryDraft = null;
+        return true;
+      },
+      randomPrimaryPreviewView: function () {
+        var proposed = this.randomPrimaryEditing()
+          ? this.randomPrimaryDraft : this.randomPrimaryValue();
+        var savedState = this.randomFallbackOrderState();
+        var primarySetting = this.randomPrimarySettingView();
+        var fallbackOn = this.randomFallbackOn();
+        var saved = savedState.state === 'set'
+          ? this.randomSavedFallbackValue() : [];
+        var orderAfter = saved.slice();
+        var removesPrimaryFromManual = saved.indexOf(proposed) >= 0;
+        if (removesPrimaryFromManual) {
+          orderAfter = orderAfter.filter(function (id) { return id !== proposed; });
+        }
+        var chain = [proposed];
+        var manualCleared = false;
+        if (fallbackOn) {
+          var tail = null;
+          if (savedState.state === 'requires_resolution') {
+            // Защитная нормализация повреждённой строки: только валидный
+            // нормализованный остаток (без расширения до allow-all).
+            tail = qrngParseOrder(savedState.raw);
+          } else if (savedState.state === 'set') {
+            if (orderAfter.length) {
+              tail = orderAfter;
+            } else {
+              // Пустой сохранённый список (включая очистку primary из
+              // единственного ручного элемента) = автоматический порядок.
+              manualCleared = true;
+              tail = this.randomFactoryFallbackValue().filter(function (id) {
+                return id !== proposed;
+              });
+            }
+          } else {
+            // Строки нет — заводской автоматический хвост от нового primary.
+            tail = this.randomFactoryFallbackValue().filter(function (id) {
+              return id !== proposed;
+            });
+          }
+          (Array.isArray(tail) ? tail : []).forEach(function (id) {
+            if (QRNG_PROVIDERS.indexOf(id) >= 0 && id !== proposed
+                && chain.indexOf(id) < 0) {
+              chain.push(id);
+            }
+          });
+        }
+        var notes = [];
+        if (!fallbackOn) {
+          notes.push('Автоматическое резервирование выключено: действовать '
+            + 'будет только основной источник.');
+        }
+        if (removesPrimaryFromManual && fallbackOn) {
+          notes.push(manualCleared
+            ? 'Основной входит в ручной резерв: он будет исключён, ручной '
+              + 'порядок очистится — включится автоматический порядок.'
+            : 'Основной будет исключён из ручного резерва.');
+        }
+        if (primarySetting.invalid) {
+          notes.push('Текущее сохранённое значение основного требует '
+            + 'разрешения и будет заменено выбранным.');
+        }
+        if (savedState.state === 'requires_resolution') {
+          notes.push('Сохранённый порядок резерва требует разрешения: '
+            + 'показана защитная нормализация без лишних источников.');
+        }
+        var modeItem = this.randomCfg('memory.random_source');
+        var mode = modeItem && modeItem.value != null
+          ? String(modeItem.value) : 'quantum';
+        if (mode === 'pseudorandom') {
+          notes.push('Сейчас выбран локальный режим; цепочка применяется '
+            + 'при квантовом режиме.');
+        }
+        return {
+          proposed: proposed,
+          chain: chain,
+          chainLabel: qrngOrderText(chain),
+          text: 'Будет: ' + qrngOrderText(chain),
+          note: notes.join(' '),
+          removesPrimaryFromManual: removesPrimaryFromManual,
+          manualCleared: manualCleared,
+          fallbackOn: fallbackOn,
+        };
+      },
+      randomPrimaryApplyDraft: async function () {
+        if (!this.isGlobalAdmin) return false;
+        if (!this.randomPrimaryEditing()) return false;
+        if (this.randomPrimarySaveBusy) return false;
+        this.randomPrimarySaveBusy = true;
+        try {
+          var ok = await this.saveRandomPrimary(this.randomPrimaryDraft);
+          if (ok) this.randomPrimaryDraft = null;
+          return ok;
+        } finally {
+          this.randomPrimarySaveBusy = false;
+        }
+      },
       randomFallbackEnabledItem: function () {
         return this.randomCfg('random.fallback_enabled');
       },
@@ -48452,7 +48574,10 @@
           key: item.key, value: null, mode: 'inherit',
           per_chat: item.per_chat,
         }]);
-        if (res) this.toast('Основной источник сброшен к наследованию', 'ok');
+        if (res) {
+          this.randomPrimaryDraft = null;
+          this.toast('Основной источник сброшен к наследованию', 'ok');
+        }
         return !!res;
       },
       resetRandomFallbackOrder: async function () {
@@ -49042,12 +49167,15 @@
             ? this.randomProviderEntry('ibm_quantum') : null;
         } catch (e) { entry = null; }
         var d = act.ibmDiagnosis || (entry && entry.diagnosis) || null;
-        if (!d) return { available: false, classification: null,
+        if (!d) return { available: false, hasCurrentFailure: false,
+                         classification: null,
                          label: 'Нет данных о причине', lines: [], action: '' };
         var refill = d.last_refill || (entry && entry.last_refill_event) || null;
         var access = d.last_access || (entry && entry.last_access_event) || null;
-        var cls = d.classification || (refill && refill.classification)
-          || (access && access.classification) || null;
+        // B1: текущую причину определяет ТОЛЬКО серверное top-level
+        // classification. Классификация отдельного старого события не может
+        // перекрыть успешную проверку или событие чужой конфигурации.
+        var cls = d.classification || null;
         var labels = {
           auth: 'авторизация не пройдена',
           resource: 'нет доступа к экземпляру',
@@ -49089,6 +49217,10 @@
           else bits.push('совпадение конфигурации неизвестно');
           if (refill.retry_state) bits.push('повтор: ' + refill.retry_state);
           if (refill.cached_response) bits.push('кэшированный ответ');
+          if (refill.cleared_by_access_check_at) {
+            bits.push('снято проверкой доступа '
+              + fmtTime.call(this, refill.cleared_by_access_check_at));
+          }
           if (refill.length != null) bits.push(refill.length + ' значений');
           lines.push(bits.join(' · '));
         }
@@ -49105,12 +49237,26 @@
           if (access.cached_response) abits.push('кэшированный ответ');
           lines.push(abits.join(' · '));
         }
+        var currentHealthy = !!(access && access.healthy === true
+          && access.config_matches !== false);
+        var hasCurrentFailure = !!cls;
+        var label;
+        if (hasCurrentFailure) {
+          label = labels[cls] || 'причина не установлена';
+        } else if (currentHealthy) {
+          label = 'Доступ подтверждён, текущих проблем нет';
+        } else if (lines.length) {
+          label = 'Активной проблемы доступа нет';
+        } else {
+          label = 'Нет данных о текущей причине';
+        }
         return {
-          available: !!(lines.length),
+          available: !!(hasCurrentFailure || lines.length || currentHealthy),
+          hasCurrentFailure: hasCurrentFailure,
           classification: cls,
-          label: labels[cls] || 'причина не установлена',
+          label: label,
           lines: lines,
-          action: actions[cls] || '',
+          action: hasCurrentFailure ? (actions[cls] || '') : '',
           refill: refill,
           access: access,
         };

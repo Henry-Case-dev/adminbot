@@ -848,6 +848,56 @@ async def test_last_check_events_query_uses_component_index(tmp_path):
         await db.close()
 
 
+@pytest.mark.asyncio
+async def test_r05b_invalid_primary_with_fallback_off_reports_primary_only(
+        tmp_path, cfg, mem):
+    db = await fresh_db(tmp_path / "n1.db")
+    try:
+        ibm_ready(cfg)
+        cfg[mrs.SETTING_PRIMARY_PROVIDER] = "lizaonair"
+        cfg[mrs.SETTING_PROVIDER_FALLBACK_ENABLED] = False
+        cfg[ORDER] = ["anu", "lfdr"]
+        svc = make_service(db, cfg)
+        res = await svc.resolve_selection(1)
+        assert res.primary_setting_state == "requires_resolution"
+        assert res.fallback_order_mode == "primary_only"
+        assert res.effective_order == ("ibm_quantum",)
+        assert res.fallback_order == ()
+        snap = await svc.status_snapshot(1)
+        assert snap["fallback_order_mode"] == "primary_only"
+    finally:
+        await db.close()
+
+
+@pytest.mark.asyncio
+async def test_r05b_healthy_primary_above_watermark_does_not_refill_reserve(
+        tmp_path, cfg, mem):
+    db = await fresh_db(tmp_path / "q9b.db")
+    try:
+        cfg[mrs.SETTING_PRIMARY_PROVIDER] = "anu"
+        cfg[ORDER] = ["lfdr"]
+        cfg[mrs.SETTING_PROVIDER_FALLBACK_ENABLED] = True
+        cfg[mrs.SETTING_BATCH_LENGTH] = 4
+        anu_fp = anu_ready(cfg)
+        await insert(db, mrs.PROVIDER_ID_ANU, list(range(300)), fp=anu_fp)
+        svc = make_service(db, cfg, auto_refill=True)
+        selection = await svc.resolve_selection(1)
+        assert selection.effective_order == ("anu", "lfdr")
+        assert selection.provider_reserve["anu"] == 300
+        calls = []
+        svc._schedule_refill = lambda *a, **k: calls.append(a)
+        svc._maybe_schedule_refill(selection)
+        assert calls == [], "здоровый основной выше watermark не запускает refill"
+        result = await svc.refill_if_needed()
+        assert result["status"] == "skipped", result
+        assert result["reason"] == "watermark_ok"
+        assert result["provider"] == "anu"
+        assert (await svc.provider_reserve()).get("lfdr", 0) == 0, (
+            "нижний резерв LfDR не пополняется, пока основной ANU в норме")
+    finally:
+        await db.close()
+
+
 # ── R05B Q1–Q9: новый fallback-контракт, IBM-диагностика, резервы ──────────
 @pytest.mark.asyncio
 async def test_q1_legacy_saved_empty_with_fallback_on_uses_anu_automatically(

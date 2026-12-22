@@ -2892,6 +2892,69 @@ class TestR05BIbmAccessDiagnosis:
         assert cls() is None
 
     @pytest.mark.asyncio
+    async def test_success_clears_current_blocker_and_foreign_refill_stays_stale(
+            self, tmp_path, monkeypatch):
+        db = await _fresh_db(tmp_path, name="qrng_r05b_clear.db")
+        try:
+            values = {mrs.SETTING_IBM_KEY: "ibm-key-A",
+                      mrs.SETTING_IBM_INSTANCE: "open-instance",
+                      mrs.SETTING_PROVIDER_FALLBACK_ENABLED: False}
+            cfg(monkeypatch, values)
+
+            class HealthyClient:
+                async def check_access(self, **kwargs):
+                    return {"provider": "ibm_quantum", "healthy": True,
+                            "blocker": None, "stage": None, "reason": "",
+                            "checked_at": int(time.time()),
+                            "selected_backend": "ibm_hw", "plan": "Open",
+                            "usage": {}, "instance": "open-instance",
+                            "region": "us-east"}
+
+                def status(self):
+                    return {"fails": 0, "circuit_open_until": 0.0}
+
+                def available(self):
+                    return True
+
+            svc = mrs.RandomSourceService(db, auto_refill=False)
+            svc.set_ibm_client(HealthyClient())
+            svc._note_ibm_failure("permission_denied", stage="permission")
+            svc._note_ibm_refill_evidence(
+                outcome="failed", code="permission_denied", stage="permission",
+                config_fp=svc._ibm_config_fingerprint())
+            checked = await svc.ibm_check_access()
+            assert checked["healthy"] is True and checked["persisted"] is True
+            snap = await svc.status_snapshot()
+            diag = snap["ibm_diagnosis"]
+            assert diag["classification"] is None
+            assert diag["healthy"] is True
+            assert diag["last_access"]["healthy"] is True
+            assert diag["last_refill"]["classification"] == "resource"
+            assert diag["last_refill"]["cleared_by_access_check_at"]
+            assert diag["last_refill"]["current_blocker"] is False
+            ibm = [p for p in snap["providers"]
+                   if p["id"] == mrs.PROVIDER_ID_IBM][0]
+            assert ibm["diagnosis"]["classification"] is None
+            # Старое событие другой конфигурации не становится текущей
+            # причиной и не даёт config_matches=true (N2).
+            old_fp = svc._ibm_config_fingerprint()
+            values[mrs.SETTING_IBM_KEY] = "ibm-key-B"
+            svc._note_ibm_refill_evidence(
+                outcome="failed", code="permission_denied", stage="permission",
+                config_fp=old_fp)
+            snap2 = await svc.status_snapshot()
+            diag2 = snap2["ibm_diagnosis"]
+            assert diag2["classification"] is None
+            assert diag2["config_matches"] is False
+            assert diag2["last_refill"]["config_matches"] is False
+            ibm2 = [p for p in snap2["providers"]
+                    if p["id"] == mrs.PROVIDER_ID_IBM][0]
+            assert ibm2["diagnosis"]["config_matches"] is False
+            assert ibm2["last_access_event"] is None
+        finally:
+            await db.close()
+
+    @pytest.mark.asyncio
     async def test_config_change_during_check_is_stale_and_does_not_apply(
             self, tmp_path, monkeypatch):
         db = await _fresh_db(tmp_path, name="qrng_r05b_stale.db")

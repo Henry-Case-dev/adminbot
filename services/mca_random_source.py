@@ -5111,19 +5111,23 @@ class RandomSourceService:
         # применяется (arch P3/EXC-03).
         primary_canonical = canonical_provider_id(raw) or None
         order_mode = "automatic"
-        if state == PRIMARY_SETTING_REQUIRES_RESOLUTION:
+        if not fallback_on:
+            # Явно выключенный авторезерв: только primary; сохранённый
+            # порядок остаётся в БД и в диагностике до повторного включения.
+            # Режим primary_only отражает фактическую цепочку даже при
+            # недействительном сохранённом primary (R05B N1).
+            if state == PRIMARY_SETTING_REQUIRES_RESOLUTION:
+                primary_canonical = None
+            order_arg = saved_order
+            order_arg_state = order_state
+            order_mode = "primary_only"
+        elif state == PRIMARY_SETTING_REQUIRES_RESOLUTION:
             primary_canonical = None
             # Снятое значение: действует заводской хвост, а сохранённый
             # порядок под недействительную настройку не применяется.
             order_arg = None
             order_arg_state = PRIMARY_SETTING_ABSENT
             order_mode = "automatic"
-        elif not fallback_on:
-            # Явно выключенный авторезерв: только primary; сохранённый
-            # порядок остаётся в БД и в диагностике до повторного включения.
-            order_arg = saved_order
-            order_arg_state = order_state
-            order_mode = "primary_only"
         elif raw_order is None:
             order_arg = None
             order_arg_state = PRIMARY_SETTING_ABSENT
@@ -6566,25 +6570,21 @@ class RandomSourceService:
         supervisor = get_task_supervisor()
         job_store = TaskJobStore(self.db)
         reserve = await self._provider_reserve_map()
-        skipped_attempts: list[dict] = []
         for target in queue:
             remaining = int(reserve.get(target, 0) or 0)
             if not force:
-                skip_reason = None
                 if remaining >= limit_max:
-                    skip_reason = "buffer_full"
-                elif remaining >= self._low_watermark():
-                    skip_reason = "watermark_ok"
-                elif remaining > 0 and remaining + self._batch_length() > limit_max:
-                    skip_reason = "buffer_full"
-                if skip_reason:
-                    # R05B §3.3: полный/достаточный один источник не должен
-                    # блокировать пополнение другого доступного источника.
-                    entry = {"provider": target, "status": "skipped",
-                             "reason": skip_reason, "remaining": remaining}
-                    skipped_attempts.append(entry)
-                    attempts.append(entry)
-                    continue
+                    return {"status": "skipped", "reason": "buffer_full",
+                            "provider": target, "remaining": remaining,
+                            "attempts": attempts}
+                if remaining >= self._low_watermark():
+                    return {"status": "skipped", "reason": "watermark_ok",
+                            "provider": target, "remaining": remaining,
+                            "attempts": attempts}
+                if remaining > 0 and remaining + self._batch_length() > limit_max:
+                    return {"status": "skipped", "reason": "buffer_full",
+                            "provider": target, "remaining": remaining,
+                            "attempts": attempts}
             coalesce = f"random.refill:{self._account_key()}:{target}"
             outcome: dict = {}
 
@@ -6629,12 +6629,6 @@ class RandomSourceService:
             attempts.append({"provider": target, "status": "failed",
                              "reason": result.get("reason")})
             self._last_refill_reason = result.get("reason")
-        if skipped_attempts and len(skipped_attempts) == len(queue):
-            first = skipped_attempts[0]
-            return {"status": "skipped", "reason": first.get("reason"),
-                    "provider": first.get("provider"),
-                    "remaining": first.get("remaining"),
-                    "attempts": attempts}
         last = attempts[-1] if attempts else {"provider": None,
                                                "reason": "provider_unavailable"}
         return {"status": "failed", "reason": last.get("reason"),
@@ -7773,6 +7767,15 @@ class RandomSourceService:
                         code=diagnosis_code, stage=diagnosis_stage,
                         http_status=diagnosis_http,
                         exception_type=diagnosis_exc)
+                if health_fp:
+                    diag_config_matches = bool(health_fp == current_fp)
+                elif check and str(check.get("config_fp") or ""):
+                    diag_config_matches = bool(
+                        str(check.get("config_fp")) == current_fp)
+                elif refill_ev:
+                    diag_config_matches = refill_ev.get("config_matches")
+                else:
+                    diag_config_matches = None
                 extra.update({
                     "last_error": (self._ibm_health.get("last_error")
                                    if fp_ok else None),
@@ -7802,9 +7805,7 @@ class RandomSourceService:
                         "classification": classification,
                         "healthy": (access_ev or {}).get("healthy")
                         if access_ev else None,
-                        "config_matches": (
-                            fp_ok if (health_fp or refill_ev or check)
-                            else None),
+                        "config_matches": diag_config_matches,
                         "last_refill": refill_ev,
                         "last_access": access_ev,
                     },
@@ -8176,11 +8177,13 @@ class RandomSourceService:
         order = tuple(getattr(selection, "effective_order", ()) or ())
         low = self._low_watermark()
         if isinstance(reserves, dict) and order:
-            needed = any(
-                self._provider_can_fetch(pid)
-                and int(reserves.get(pid, 0) or 0) < low
-                for pid in order)
-            if not needed:
+            # Действующий порог КОНКРЕТНОГО доступного источника: решение
+            # смотрит на первый fetchable-источник цепочки (не на сумму чужих
+            # резервов), поэтому большой запас резерва не подавляет
+            # пополнение низкого основного источника.
+            first = next((pid for pid in order
+                          if self._provider_can_fetch(pid)), None)
+            if first is None or int(reserves.get(first, 0) or 0) >= low:
                 return
         else:
             remaining = getattr(selection, "reserve_reachable", None)
@@ -8219,8 +8222,8 @@ class RandomSourceService:
                         return
                     reserves = await self._provider_reserve_map()
                     low = self._low_watermark()
-                    if not any(int(reserves.get(pid, 0) or 0) < low
-                               for pid in queue):
+                    first = queue[0]
+                    if int(reserves.get(first, 0) or 0) >= low:
                         return
                 await self.refill_if_needed()
             except Exception:

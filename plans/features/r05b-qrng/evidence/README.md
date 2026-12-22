@@ -73,7 +73,7 @@
 
 ### Commands / results
 
-- `/scratch/r05-venv312/bin/python -m pytest -q tests/test_r04_04_qrng_matrix.py tests/test_r04_04_qrng_api.py tests/test_qrng_p3_selector.py tests/test_qrng_p5_ibm_adapter.py tests/test_qrng_p5b_ibm_admin.py tests/test_qrng_f01_activation_batch_scope.py tests/test_r05b_qrng_consumers.py tests/test_qnd_metrics.py tests/test_qnd_schedule.py tests/test_param_catalog.py tests/test_round1025_f8_registry.py` → **278 passed**.
+- `/scratch/r05-venv312/bin/python -m pytest -q tests/test_r04_04_qrng_matrix.py tests/test_r04_04_qrng_api.py tests/test_qrng_p3_selector.py tests/test_qrng_p5_ibm_adapter.py tests/test_qrng_p5b_ibm_admin.py tests/test_qrng_f01_activation_batch_scope.py tests/test_r05b_qrng_consumers.py tests/test_qnd_metrics.py tests/test_qnd_schedule.py tests/test_param_catalog.py tests/test_round1025_f8_registry.py tests/test_mca10a_random_source_block_b_round1037.py` → **301 passed** (после исправлений по ревью; см. `review-fixes.md`).
 - Focused JS (all passed): `r04_04_random_ui_test.js`, `qrng_ui_state_test.js`,
   `qrng_ui08_main_screen_test.js`, `qrng_p4_random_ui_test.js`,
   `qrng_p5b_ibm_fields_test.js`, `qrng_ui07_provider_block_test.js`,
@@ -92,6 +92,15 @@ When running wider `tests/test_qrng_p1_isolation.py`:
 the release-2.58.375 tree has `65`; `TestProviderOperationRbac::test_api_status_has_no_key_fingerprint`
 uses a `_no_health()` fake without the existing `purpose` kwarg. Neither file
 path is touched by this diff; recorded honestly rather than weakened.
+
+## Review fixes (independent review FAIL)
+
+См. `review-fixes.md`: B1 (UI IBM diagnosis truthfulness), B2
+(`refill_if_needed` watermark contract restored, no lower-priority refill
+when primary is healthy), B3 (primary change draft + pre-save chain
+preview/confirm, Cancel writes nothing), N1–N3. The previously failing
+`test_mca10a_random_source_block_b_round1037.py::test_refill_watermark_buffer_and_gates`
+now passes.
 
 ## External / residual status (not PASS)
 

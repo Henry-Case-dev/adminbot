@@ -232,36 +232,52 @@ async def _mechanism_block(db, mechanism: str, *, chat_id, since: int,
                      default=0)
     schedule_enabled = await _schedule_enabled(db, mechanism, chat_id)
     due_rows = [r for r in schedule_rows
-                if _int(r.get("next_due_ts")) > 0]
+                if _int(r.get("next_due_ts")) > 0
+                or r.get("scan_requested_at") is not None]
     now_sum = int(now)
-    overdue_rows = [r for r in due_rows
-                    if _int(r.get("next_due_ts")) <= now_sum
-                    or r.get("scan_requested_at") is not None]
+    past_rows = [r for r in due_rows
+                 if _int(r.get("next_due_ts")) > 0
+                 and _int(r.get("next_due_ts")) < now_sum]
+    due_now_rows = [r for r in due_rows
+                    if r not in past_rows
+                    and (_int(r.get("next_due_ts")) == now_sum
+                         or r.get("scan_requested_at") is not None)]
     future_rows = [r for r in due_rows
                    if _int(r.get("next_due_ts")) > now_sum
-                   and r.get("scan_requested_at") is None]
+                   and r.get("scan_requested_at") is None
+                   and r not in past_rows and r not in due_now_rows]
     if not schedule_enabled:
         next_due_state = "disabled"
-    elif not due_rows and not overdue_rows:
+    elif not due_rows:
         next_due_state = "no_data"
-    elif overdue_rows:
+    elif past_rows:
         next_due_state = "overdue"
+    elif due_now_rows:
+        next_due_state = "due_now"
     else:
         next_due_state = "scheduled"
-    overdue_row = (min(overdue_rows,
-                       key=lambda r: _int(r.get("next_due_ts")))
-                   if overdue_rows else None)
+    past_row = (min(past_rows,
+                    key=lambda r: _int(r.get("next_due_ts")))
+                if past_rows else None)
+    due_now_row = due_now_rows[0] if due_now_rows else None
     future_row = (min(future_rows,
                       key=lambda r: _int(r.get("next_due_ts")))
                   if future_rows else None)
     next_due = (_int(future_row.get("next_due_ts"))
                 if (next_due_state == "scheduled" and future_row) else 0)
-    raw_due = (_int(overdue_row.get("next_due_ts")) if overdue_row
-               else next_due)
+    if next_due_state == "overdue" and past_row is not None:
+        raw_due = _int(past_row.get("next_due_ts"))
+    elif next_due_state == "due_now" and due_now_row is not None:
+        raw_due = (int(due_now_row.get("scan_requested_at"))
+                   or _int(due_now_row.get("next_due_ts"))
+                   or now_sum)
+    else:
+        raw_due = next_due
     overdue_seconds = (max(0, now_sum - raw_due)
                        if next_due_state == "overdue" and raw_due else None)
-    next_due_chat = (int((overdue_row or future_row).get("chat_id"))
-                     if (overdue_row or future_row) else None)
+    chosen_row = past_row or due_now_row or future_row
+    next_due_chat = (int(chosen_row.get("chat_id"))
+                     if chosen_row else None)
 
     if draws_quantum > 0:
         allowed = True
@@ -286,7 +302,8 @@ async def _mechanism_block(db, mechanism: str, *, chat_id, since: int,
         "next_due_raw_ts": raw_due or None,
         "next_due_overdue_seconds": overdue_seconds,
         "next_due_chat_id": next_due_chat,
-        "next_due_overdue_chats": len(overdue_rows),
+        "next_due_overdue_chats": len(past_rows),
+        "next_due_due_now_chats": len(due_now_rows),
         "next_due_in_seconds": (
             max(0, next_due - now_sum)
             if next_due_state == "scheduled" and next_due else None),

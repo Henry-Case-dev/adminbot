@@ -293,6 +293,25 @@ async def test_r05b_qnd_next_due_states_overdue_disabled_no_data(
         assert init["next_due_state"] == "no_data"
         assert init["next_due_ts"] is None
 
+        # Событийный запрос/срок ровно сейчас → due_now (не «просрочена 0 с»).
+        await db.db.execute(
+            "UPDATE semantic_schedule SET next_due_ts = ?, "
+            "scan_requested_at = ? WHERE chat_id = ? AND mechanism = ?",
+            (NOW + 500, NOW, CHAT, "nostalgia"))
+        await db.db.commit()
+        block_due = await qnd.collect_quantum(db, chat_id=CHAT, now=NOW)
+        part_due = block_due["mechanisms"]["nostalgia"]
+        assert part_due["next_due_state"] == "due_now"
+        assert part_due["next_due_ts"] is None
+        assert part_due["next_due_overdue_seconds"] is None
+        assert part_due["next_due_due_now_chats"] == 1
+        # Вернуть просроченный срок для следующей проверки disabled.
+        await db.db.execute(
+            "UPDATE semantic_schedule SET next_due_ts = ?, "
+            "scan_requested_at = NULL WHERE chat_id = ? AND mechanism = ?",
+            (past, CHAT, "nostalgia"))
+        await db.db.commit()
+
         # Отключённый модуль → disabled, старый срок не показывается будущим.
         hot_config.get_config_cache().values["memory.nostalgia_enabled"] = False
         block2 = await qnd.collect_quantum(db, chat_id=CHAT, now=NOW)
