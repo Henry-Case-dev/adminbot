@@ -1,0 +1,33 @@
+=== DISK/BACKUP POST (10:25:xxZ) ===
+=== DISK_AUDIT ===
+disk audit (READ-ONLY)
+  dir: backups
+  db_backup: count=1 bytes=2674920061 (2.5 GiB)
+  facts_export: count=1 bytes=13622747 (13.0 MiB)
+  jsonl_retention: count=5 bytes=32570 (31.8 KiB)
+  other: count=22 bytes=269311 (263.0 KiB)
+  immutable_bytes=0 (0.0 B)
+  total_bytes=2688844689 (2.5 GiB)
+  log_retention_days=7 (journald: docs/runbook-disk-retention.md)
+  top: local_database_current.db.zst bytes=2674920061 category=db_backup
+  top: facts_20261222.txt bytes=13622747 category=facts_export
+  top: predeploy-258234-pg-20261122T075222Z.dump bytes=107847 category=other
+  top: config-tables-2.58.205.json.gz bytes=92356 category=other
+  top: target_chat_profile.json bytes=30812 category=other
+  top: bot_settings_keys.txt bytes=17398 category=other
+  top: rollback_a33a636d87a686444f3b83874a34b505.jsonl bytes=16048 category=jsonl_retention
+  top: env.pre-2.58.314 bytes=8248 category=other
+  top: rollback_986658c776e0510b3c25d151a6b07131.jsonl bytes=7143 category=jsonl_retention
+  top: rollback_6b040f01453aee38032e941e0860f8c9.jsonl bytes=5074 category=jsonl_retention
+  forecast: bytes_per_day=110033934 projected_30d=3301018026 (3.1 GiB) files=18 immutable_bytes=0 span_days=24.434
+  forecast_method: sum_sizes_of_files_modified_within_window / max(MIN_FORECAST_SPAN_DAYS, observed_span)
+=== DISK_CLEANUP ===
+disk cleanup: APPLY deleted=0 bytes_freed=0 (0.0 B) skipped=0 errors=0
+=== BACKUP_STATUS ===
+backup status: dir=backups current=local_database_current.db.zst verified=True legacy_full_copies=0 free_bytes=60886388736
+  format=sqlite-zstd compression=zstd size_bytes=2674920061 uncompressed_bytes=15088254976
+  user_version=65 purposes=daily,deploy
+=== DF ===
+Filesystem      Size  Used Avail Use% Mounted on
+/dev/vda1        99G   37G   57G  40% /
+/dev/vda1      105557643264 39286087680 60886388736  40% /

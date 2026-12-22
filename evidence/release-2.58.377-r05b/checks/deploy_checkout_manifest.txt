@@ -1,0 +1,38 @@
+=== DEPLOY CHECKOUT / MANIFEST ===
+=== FETCH ===
+From https://github.com/Henry-Case-dev/adminbot
+   dee8e53d0..bb074ff34  feature/r05b-motion    -> origin/feature/r05b-motion
+   c9d4e8de6..e0fbb84d5  release/2.58.376-p0    -> origin/release/2.58.376-p0
+ * [new branch]          release/2.58.377-final -> origin/release/2.58.377-final
+ * [new branch]          release/2.58.377-r05b  -> origin/release/2.58.377-r05b
+FETCH_OK
+=== REMOTE_REFS ===
+60589314862a6b55cf62f9d89d8f7e37e69168e0
+=== ANCESTRY ===
+ANCESTOR_376_OK
+ANCESTOR_CANDIDATE_OK
+=== CHECKOUT ===
+Switched to a new branch 'release/2.58.377-r05b'
+CHECKOUT
+HEAD=60589314862a6b55cf62f9d89d8f7e37e69168e0
+TREE=3cda1c6f621a486d214fa2e26b2648ec1e3d3404
+BRANCH=release/2.58.377-r05b
+TRACKED_DIRTY=0
+UNTRACKED_ALL=606
+UNTRACKED_LIST_SHA=087853466961366d59c87cafbfa9af8b304dca78a1413cba0a2083aeaf45dbde
+=== ROLLBACK_REFS ===
+ok c9d4e8de6870d04990ebcfa8bb2dfa395e22947e
+ok 4e6dc4b044b57688e4c73b7897501679a401f419
+ok 5d97fe2082bb327985b518dfdc71a491b6fec9f8
+ok 96797a6dc46364b21508398b10d932fd54c3ee6c
+=== OLD_MANIFEST ===
+{"deployed_at": "2026-12-22T05:44:00.120746Z", "deployed_sha": "c9d4e8de6870d04990ebcfa8bb2dfa395e22947e", "dirty_tracked": false, "effect": "deploy", "previous_sha": "4e6dc4b044b57688e4c73b7897501679a401f419", "previous_version": "2.58.375", "release_branch": "release/2.58.376-p0", "schema": 1, "version": "2.58.376"}
+
+=== WRITE_MANIFEST ===
+[release-manifest] wrote .deploy/release.json | sha=60589314862a6b55cf62f9d89d8f7e37e69168e0 version=2.58.377 effect=deploy deployed_at=2026-12-22T10:24:17.916635Z
+NEW_MANIFEST:
+{"deployed_at": "2026-12-22T10:24:17.916635Z", "deployed_sha": "60589314862a6b55cf62f9d89d8f7e37e69168e0", "dirty_tracked": false, "effect": "deploy", "previous_sha": "c9d4e8de6870d04990ebcfa8bb2dfa395e22947e", "previous_version": "2.58.376", "release_branch": "release/2.58.377-r05b", "schema": 1, "version": "2.58.377"}
+
+APP_VERSION=2.58.377
+=== BACKUP ENSURE ===
+{"adopted": false, "compression": "zstd", "created": false, "decision": {"classification": "code-only", "may_create_new_snapshot": false, "reason": "code_only_with_proven_schema_compatibility_reuse_existing_no_new_backup", "requires_existing_verified_backup": true, "requires_fresh_snapshot": false, "reuse_existing_only": true}, "filename": "local_database_current.db.zst", "format": "sqlite-zstd", "reason": "code_only_release_reused_verified_snapshot", "reused": true, "size_bytes": 2674920061, "uncompressed_bytes": 15088254976}

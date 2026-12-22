@@ -1,0 +1,83 @@
+{
+  "pg": {
+    "bot_admins": {
+      "count": 4,
+      "sha256": "7ca7f669916828449c927ad49bf1403d642df3f9a3cb4d89384ffdc294ea19b9"
+    },
+    "bot_roles": {
+      "count": 4,
+      "sha256": "49aee25115064b21f298e49454d89f879e2e49c7cb16baa41f7f83899b33e1ef"
+    },
+    "bot_settings": {
+      "count": 589,
+      "sha256": "a5e9812f0dcefa568ccd872bc3edef6bb0ec86a708f3fa52ba465ad29f8946ba"
+    },
+    "chat_admins": {
+      "count": 1,
+      "sha256": "b81a0867496e4ea2f180004585fd23c634c1b4136f903b70ed630487dc342ca7"
+    },
+    "chat_links": {
+      "count": 1,
+      "sha256": "71a5092edc292321025cd07149de2140f68fc84d52591b11a8b1e3298738a71f"
+    },
+    "chat_profiles": {
+      "count": 4,
+      "sha256": "9e213993324b71b1bae37558ff3477080048a8fff4b1aa2d3411d4624af6a008"
+    },
+    "personas": {
+      "count": 2,
+      "sha256": "10de20ff4742e97aa0df2d7091bfee2f013a4e16f838de9e9796d3089345af08"
+    },
+    "prompt_activations": {
+      "count": 251,
+      "sha256": "18ff57f125aced24a32ec2100709b30b3f0c64d4bb50af6e7e14646242234241"
+    },
+    "prompt_revisions": {
+      "count": 249,
+      "sha256": "ede34c11e7215015c108058b9ae795670d685c8ef222dd5eb0ddc5288dd25950"
+    }
+  },
+  "pg_configured": true,
+  "prompt": {
+    "FACTORY_SET_SHA256_12": "f2fcbcef6056",
+    "factory_set_fingerprint": "f2fcbcef6056",
+    "labels": {
+      "factcheck.subject": "factcheck-subject-s13-p0-live-fix",
+      "temporal.analyst": "temporal-analyst-fct113-192-u1-p0-live-fix3",
+      "temporal.validator": "temporal-validator-fc04-corrective-p0-live-fix3"
+    },
+    "seal_integrity": {},
+    "seals": {
+      "factcheck.subject": [
+        "factcheck-subject-s13-p0-live-fix",
+        "ba33debd4c1e"
+      ],
+      "temporal.analyst": [
+        "temporal-analyst-fct113-192-u1-p0-live-fix3",
+        "46dabfbfaa50"
+      ],
+      "temporal.validator": [
+        "temporal-validator-fc04-corrective-p0-live-fix3",
+        "518956ab14f7"
+      ]
+    }
+  },
+  "schema_consts": {
+    "SHOP_SCHEMA_VERSION": 56,
+    "SHOP_VOTES_SCHEMA_VERSION": 55
+  },
+  "sqlite": {
+    "counts": {
+      "action_directives": 67,
+      "obligation_effects": 32,
+      "schema_migrations": 54,
+      "shop_orders": 88,
+      "shop_vote_ballots": 98,
+      "shop_vote_events": 303,
+      "shop_votes": 47,
+      "tg_chat_membership": 90
+    },
+    "tables": 170,
+    "user_version": 65
+  }
+}

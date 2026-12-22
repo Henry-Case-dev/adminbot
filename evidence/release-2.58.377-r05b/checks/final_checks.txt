@@ -1,0 +1,23 @@
+TIME=2026-12-22T10:26:20Z
+HEAD=60589314862a6b55cf62f9d89d8f7e37e69168e0
+TREE=3cda1c6f621a486d214fa2e26b2648ec1e3d3404
+BRANCH=release/2.58.377-r05b
+TRACKED_DIRTY=0
+UNTRACKED_ALL=606
+UNTRACKED_LIST_SHA=087853466961366d59c87cafbfa9af8b304dca78a1413cba0a2083aeaf45dbde
+HEALTH_LOCAL={"status":"ok","version":"2.58.377"}
+HEALTH_PUBLIC={"status":"ok","version":"2.58.377"}
+MainPID=3327579
+NRestarts=0
+ExecMainStartTimestamp=Tue 2026-12-22 10:25:04 UTC
+ExecMainStatus=0
+ActiveState=active
+SubState=running
+MANIFEST={"deployed_at": "2026-12-22T10:24:17.916635Z", "deployed_sha": "60589314862a6b55cf62f9d89d8f7e37e69168e0", "dirty_tracked": false, "effect": "deploy", "previous_sha": "c9d4e8de6870d04990ebcfa8bb2dfa395e22947e", "previous_version": "2.58.376", "release_branch": "release/2.58.377-r05b", "schema": 1, "version": "2.58.377"}
+JOURNAL_TOTAL_LINES=300
+JOURNAL_TRACEBACK_LINES=3
+JOURNAL_TASK_FAILED_LINES=1
+JOURNAL_IBM_PERMISSION_DENIED=2
+JOURNAL_NEW_PATH_ERRORS=2
+DISK_FREE_BYTES=60886425600
+BACKUP_VERIFY=backup status: dir=backups current=local_database_current.db.zst verified=True legacy_full_copies=0 free_bytes=60886413312|  format=sqlite-zstd compression=zstd size_bytes=2674920061 uncompressed_bytes=15088254976|  user_version=65 purposes=daily,deploy|

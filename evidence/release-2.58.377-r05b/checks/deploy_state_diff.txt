@@ -1,0 +1,18 @@
+pre->post state comparison (read-only snapshots)
+sqlite: {"counts": {"action_directives": 67, "obligation_effects": 32, "schema_migrations": 54, "shop_orders": 88, "shop_vote_ballots": 98, "shop_vote_events": 303, "shop_votes": 47, "tg_chat_membership": 90}, "tables": 170, "user_version": 65} -> {"counts": {"action_directives": 67, "obligation_effects": 32, "schema_migrations": 54, "shop_orders": 88, "shop_vote_ballots": 98, "shop_vote_events": 303, "shop_votes": 47, "tg_chat_membership": 90}, "tables": 170, "user_version": 65}
+schema_consts: {"SHOP_SCHEMA_VERSION": 56, "SHOP_VOTES_SCHEMA_VERSION": 55} -> {"SHOP_SCHEMA_VERSION": 56, "SHOP_VOTES_SCHEMA_VERSION": 55}
+prompt_pins: f2fcbcef6056 -> f2fcbcef6056; seal {} -> {}
+pg.bot_admins: count 4 -> 4; sha256 same
+pg.bot_roles: count 4 -> 4; sha256 same
+pg.bot_settings: count 589 -> 589; sha256 same
+pg.chat_admins: count 1 -> 1; sha256 same
+pg.chat_links: count 1 -> 1; sha256 same
+pg.chat_profiles: count 4 -> 4; sha256 same
+pg.personas: count 2 -> 2; sha256 same
+pg.prompt_activations: count 251 -> 251; sha256 same
+pg.prompt_revisions: count 249 -> 249; sha256 same
+detail.bot_settings: added=0 removed=0 changed=0
+detail.personas: added=0 removed=0 changed=0
+detail.prompt_revisions: added=0 removed=0 changed=0
+detail.prompt_activations: added=0 removed=0 changed=0
+conclusion: pre/post snapshots identical: SQLite schema/counts, prompt pins, all 9 PG table counts/hashes, and all keyed bot_settings/personas/prompt revisions/activations unchanged; no settings/personality/prompt/schema edits by deployment.

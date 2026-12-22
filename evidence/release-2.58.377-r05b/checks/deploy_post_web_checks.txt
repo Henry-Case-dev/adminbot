@@ -1,0 +1,202 @@
+=== PRE CHECKS (10:23:28Z) ===
+UTC=2026-12-22T10:23:28Z
+HEAD=c9d4e8de6870d04990ebcfa8bb2dfa395e22947e
+TREE=ad5e9662c21ada775e65a3fcc6d2eff432574e0f
+BRANCH=release/2.58.376-p0
+TRACKED_DIRTY=0
+UNTRACKED_ALL=606
+UNTRACKED_LIST_SHA=087853466961366d59c87cafbfa9af8b304dca78a1413cba0a2083aeaf45dbde
+HEALTH_LOCAL:
+HTTP/1.1 200 OK
+date: Tue, 22 Dec 2026 10:23:27 GMT
+server: uvicorn
+cache-control: no-store
+content-length: 36
+content-type: application/json
+
+{"status":"ok","version":"2.58.376"}
+HEALTH_PUBLIC:
+HTTP/2 200 
+alt-svc: h3=":443"; ma=2592000
+cache-control: no-store
+content-type: application/json
+date: Tue, 22 Dec 2026 10:23:27 GMT
+server: uvicorn
+via: 1.1 Caddy
+content-length: 36
+
+{"status":"ok","version":"2.58.376"}
+MainPID=3239326
+NRestarts=0
+ExecMainStartTimestamp=Tue 2026-12-22 05:44:22 UTC
+ExecMainStatus=0
+WorkingDirectory=/var/www/admin_bot
+User=adminbot
+ActiveState=active
+SubState=running
+MANIFEST:
+{"deployed_at": "2026-12-22T05:44:00.120746Z", "deployed_sha": "c9d4e8de6870d04990ebcfa8bb2dfa395e22947e", "dirty_tracked": false, "effect": "deploy", "previous_sha": "4e6dc4b044b57688e4c73b7897501679a401f419", "previous_version": "2.58.375", "release_branch": "release/2.58.376-p0", "schema": 1, "version": "2.58.376"}
+
+DISK:
+/dev/vda1      105557643264 39253086208 60919390208  40% /
+ROLLBACK_REFS:
+ok c9d4e8de6870d04990ebcfa8bb2dfa395e22947e
+ok 4e6dc4b044b57688e4c73b7897501679a401f419
+ok 5d97fe2082bb327985b518dfdc71a491b6fec9f8
+ok 96797a6dc46364b21508398b10d932fd54c3ee6c
+BACKUP_STATUS:
+backup status: dir=backups current=local_database_current.db.zst verified=True legacy_full_copies=0 free_bytes=60919386112
+  format=sqlite-zstd compression=zstd size_bytes=2674920061 uncompressed_bytes=15088254976
+  user_version=65 purposes=daily,deploy
+DISK_AUDIT:
+disk audit (READ-ONLY)
+  dir: backups
+  db_backup: count=1 bytes=2674920061 (2.5 GiB)
+  facts_export: count=1 bytes=13622747 (13.0 MiB)
+  jsonl_retention: count=5 bytes=32570 (31.8 KiB)
+  other: count=22 bytes=269311 (263.0 KiB)
+  immutable_bytes=0 (0.0 B)
+  total_bytes=2688844689 (2.5 GiB)
+  log_retention_days=7 (journald: docs/runbook-disk-retention.md)
+  top: local_database_current.db.zst bytes=2674920061 category=db_backup
+  top: facts_20261222.txt bytes=13622747 category=facts_export
+  top: predeploy-258234-pg-20261122T075222Z.dump bytes=107847 category=other
+  top: config-tables-2.58.205.json.gz bytes=92356 category=other
+  top: target_chat_profile.json bytes=30812 category=other
+  top: bot_settings_keys.txt bytes=17398 category=other
+  top: rollback_a33a636d87a686444f3b83874a34b505.jsonl bytes=16048 category=jsonl_retention
+  top: env.pre-2.58.314 bytes=8248 category=other
+  top: rollback_986658c776e0510b3c25d151a6b07131.jsonl bytes=7143 category=jsonl_retention
+  top: rollback_6b040f01453aee38032e941e0860f8c9.jsonl bytes=5074 category=jsonl_retention
+  forecast: bytes_per_day=110039310 projected_30d=3301179300 (3.1 GiB) files=18 immutable_bytes=0 span_days=24.433
+  forecast_method: sum_sizes_of_files_modified_within_window / max(MIN_FORECAST_SPAN_DAYS, observed_span)
+BACKUP_ENSURE_HELP:
+                               [--has-ddl] [--irreversible-data-change]
+                               [--old-code-schema-compatible {yes,no,unknown}]
+                               [--compression {auto,zstd,none}]
+                               [--target-version TARGET_VERSION]
+                               [--reuse-seconds REUSE_SECONDS] [--force]
+                               [--json]
+
+Создаёт новый current snapshot атомарно после проверки целостности либо
+переиспользует свежий проверенный снимок. Для deploy/migration учитывает
+release classification: обычный code-only релиз с доказанной совместимостью НЕ
+создаёт новую полную копию.
+
+options:
+  -h, --help            show this help message and exit
+  --dir DIR
+  --db DB               SQLite БД (дефолт: local_database.db)
+  --purpose {daily,deploy,pre_deploy,pre_migration,migration,irreversible,memory_rebuild_safety,manual}
+                        назначение снимка (по умолчанию daily)
+  --release-class {code-only,ddl,irreversible,unproven}
+                        класс релиза (для deploy-решения)
+  --has-ddl             релиз содержит DDL/изменение схемы
+  --irreversible-data-change
+                        операция необратимо меняет данные
+  --old-code-schema-compatible {yes,no,unknown}
+                        доказана ли совместимость старого кода со схемой
+  --compression {auto,zstd,none}
+  --target-version TARGET_VERSION
+  --reuse-seconds REUSE_SECONDS
+  --force               создать новый snapshot даже при свежем текущем
+  --json
+=== POST CHECKS (10:25:27Z) ===
+UTC=2026-12-22T10:25:27Z
+HEAD=60589314862a6b55cf62f9d89d8f7e37e69168e0
+TREE=3cda1c6f621a486d214fa2e26b2648ec1e3d3404
+BRANCH=release/2.58.377-r05b
+TRACKED_DIRTY=0
+UNTRACKED_ALL=606
+UNTRACKED_LIST_SHA=087853466961366d59c87cafbfa9af8b304dca78a1413cba0a2083aeaf45dbde
+=== MANIFEST ===
+{"deployed_at": "2026-12-22T10:24:17.916635Z", "deployed_sha": "60589314862a6b55cf62f9d89d8f7e37e69168e0", "dirty_tracked": false, "effect": "deploy", "previous_sha": "c9d4e8de6870d04990ebcfa8bb2dfa395e22947e", "previous_version": "2.58.376", "release_branch": "release/2.58.377-r05b", "schema": 1, "version": "2.58.377"}
+
+=== HEALTH_LOCAL ===
+HTTP/1.1 200 OK
+date: Tue, 22 Dec 2026 10:25:26 GMT
+server: uvicorn
+cache-control: no-store
+content-length: 36
+content-type: application/json
+
+{"status":"ok","version":"2.58.377"}
+=== HEALTH_PUBLIC ===
+HTTP/2 200 
+alt-svc: h3=":443"; ma=2592000
+cache-control: no-store
+content-type: application/json
+date: Tue, 22 Dec 2026 10:25:26 GMT
+server: uvicorn
+via: 1.1 Caddy
+content-length: 36
+
+{"status":"ok","version":"2.58.377"}
+=== UNIT ===
+MainPID=3327579
+NRestarts=0
+ExecMainStartTimestamp=Tue 2026-12-22 10:25:04 UTC
+ExecMainStatus=0
+WorkingDirectory=/var/www/admin_bot
+User=adminbot
+ActiveState=active
+SubState=running
+=== WEB_HEADERS ===
+HTTP/1.1 200 OK
+date: Tue, 22 Dec 2026 10:25:26 GMT
+server: uvicorn
+cache-control: no-cache, no-store, must-revalidate
+content-security-policy: default-src 'self'; script-src 'self' 'unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self'; frame-ancestors https://web.telegram.org https://*.telegram.org; base-uri 'self'; object-src 'none'; form-action 'self'
+content-length: 1892376
+content-type: text/html; charset=utf-8
+
+SHELL_BYTES=1892376
+SHELL_SHA=f50c501767591f57d0fb97076a676134529dc3e0f2890ee1ff83678782663a5b
+WEB_META_VERSION=<meta name="app-version" content="2.58.377"
+PLACEHOLDER_COUNT=0
+CANVAS_UI_SRC=
+APP_JS_SRC=/web/app.js?v=2.58.377&h=a43085d6ed9e
+=== UNAUTH ===
+/api/status 401 | cache-control: no-store
+/api/status/summary 401 | cache-control: no-store
+/api/shop/catalog 401 | cache-control: no-store
+=== SERVED ASSETS ===
+=== http://127.0.0.1:8000/static/neural/vendor/canvas-ui.js ===
+HTTP=200
+content-type: text/javascript; charset=utf-8
+content-length: 201546
+etag: "3dd401962be13fe317342b9631a45e25"
+cache-control: no-cache, no-store, must-revalidate
+BODY_SHA=0d1bca4b4fc7586e8d9893bb047abf391c199fd336a2e4fb278aafb95cc2f545
+=== http://127.0.0.1:8000/static/neural/vendor/canvas-ui.js?v=2.58.377 ===
+HTTP=200
+content-type: text/javascript; charset=utf-8
+content-length: 201546
+etag: "3dd401962be13fe317342b9631a45e25"
+cache-control: no-cache, no-store, must-revalidate
+BODY_SHA=0d1bca4b4fc7586e8d9893bb047abf391c199fd336a2e4fb278aafb95cc2f545
+=== http://127.0.0.1:8000/web/app.js?v=2.58.377&h=a43085d6ed9e ===
+HTTP=200
+content-type: text/javascript; charset=utf-8
+content-length: 3530338
+etag: "67738201876e12caf43cc6d1a8182471"
+cache-control: public, max-age=31536000, immutable
+BODY_SHA=a43085d6ed9e9018eae3d8eaadd6b4a95b8a16dee28701313c415fe6a7fa8a31
+=== http://127.0.0.1:8000/static/neural/neural-scene.js?v=2.58.377&h=893fa4922e65 ===
+HTTP=200
+content-type: text/javascript; charset=utf-8
+content-length: 331244
+etag: "2a4f3920f743d99efd1de9618ec2076d"
+cache-control: public, max-age=31536000, immutable
+BODY_SHA=893fa4922e6503d8ad9290ef4b022ef866351b92142f72efbbe593067fa9e50e
+=== PUBLIC WEB HEADERS ===
+HTTP/2 200 
+alt-svc: h3=":443"; ma=2592000
+cache-control: no-cache, no-store, must-revalidate
+content-security-policy: default-src 'self'; script-src 'self' 'unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self'; frame-ancestors https://web.telegram.org https://*.telegram.org; base-uri 'self'; object-src 'none'; form-action 'self'
+content-type: text/html; charset=utf-8
+date: Tue, 22 Dec 2026 10:26:06 GMT
+server: uvicorn
+via: 1.1 Caddy
+content-length: 1892376
+
