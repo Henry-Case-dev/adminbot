@@ -251,6 +251,8 @@
     this._scrollClipTop = 0;
     this._scrollOverlayVisible = false;
     this._fxOutStyleKey = null;
+    this._fxTailHeightKey = null;
+    this._scrollTail = null;
     this._scrollMaskedEls = [];
     this._scrollRo = null;
     this._scrollVisualViewportHandler = null;
@@ -1696,6 +1698,9 @@
 
   Scene.prototype._autoTune = function (ms, dt) {
     if (this.reduced || !this.visible) return;
+    // Never reallocate/repaint effect layers or switch budgets while scroll
+    // motion or settle overlay owns the frame; defer until interaction ends.
+    if (this._scrollInteractionActive()) return;
     if (ms < this._frameWarmupUntil + 1600) return;
     if (this._autoCooldownUntil && ms < this._autoCooldownUntil) return;
     if (this.frameTimes.length < 24) return;
@@ -5432,7 +5437,9 @@
     this._scrollSourceAt = now;
     this._scrollSourceDirty = false;
     var scrollHeight = Math.max(1, Number(scroller.scrollHeight) || heightNow);
-    var margin = Math.max(1, Math.round(heightNow * 0.5));
+    // Compact anchored surface reserve: keep a native-scroll band around the
+    // viewport without filling/uploading a full extra viewport of GPU pixels.
+    var margin = Math.max(1, Math.round(heightNow * 0.1));
     var desiredH = heightNow + 2 * margin;
     var surfaceHeight = Math.max(1, Math.min(scrollHeight, desiredH));
     if (surfaceHeight < 1) surfaceHeight = Math.max(1, Math.min(scrollHeight, heightNow));
@@ -5618,6 +5625,14 @@
     if (out.style.top !== surfDocTop + 'px') {
       out.style.top = surfDocTop + 'px';
     }
+    if (this._scrollTail) {
+      var tailH = Math.min(scrollHeight, heightNow * 3);
+      var tailKey = String(tailH);
+      if (this._fxTailHeightKey !== tailKey) {
+        this._fxTailHeightKey = tailKey;
+        this._scrollTail.style.height = tailH + 'px';
+      }
+    }
     this._fxFrameSeq = (this._fxFrameSeq || 0) + 1;
     var prepared = {
       id: this._fxFrameSeq,
@@ -5796,6 +5811,17 @@
     this.overlays.push(out);
     this.vendor.scrollOutput = out;
     this._fxOutStyleKey = null;
+    // Keep the accepted short-route scroll range (the compact surface no
+    // longer contributes its old full-height overflow) via a hidden private
+    // 0.5px tail; it is never captured, masked, focused or announced.
+    var tail = document.createElement('div');
+    tail.className = 'nc-scroll-overlay-tail';
+    tail.setAttribute('aria-hidden', 'true');
+    tail.setAttribute('data-fx-private', '1');
+    tail.style.cssText = 'position:absolute;left:0;top:0;width:0.5px;height:0;pointer-events:none;visibility:hidden;';
+    try { scroller.appendChild(tail); } catch (eTail) { tail = null; }
+    this._scrollTail = tail;
+    this._fxTailHeightKey = null;
     var src = document.createElement('canvas');
     this.vendor.scrollSource = src;
     this._scrollCache = new Map();
@@ -6299,6 +6325,11 @@
       var oi = this.overlays.indexOf(this.vendor.scrollOutput);
       if (oi >= 0) this.overlays.splice(oi, 1);
       this.vendor.scrollOutput = null;
+    }
+    if (this._scrollTail) {
+      if (this._scrollTail.parentNode) this._scrollTail.parentNode.removeChild(this._scrollTail);
+      this._scrollTail = null;
+      this._fxTailHeightKey = null;
     }
     if (this.vendor.scrollSource) {
       this.vendor.scrollSource.width = 0;
