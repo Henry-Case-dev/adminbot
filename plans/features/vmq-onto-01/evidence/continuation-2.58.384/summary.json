@@ -1,0 +1,147 @@
+{
+  "recorded_at": "2026-12-23",
+  "author_role": "Builder (continuation task vmq-onto-01)",
+  "base_commit": "02f97bee4434edf73187a90f573c927cec162b73",
+  "base_version": "2.58.384",
+  "product_candidate": "704e394164fc824799d48f92dd6f2f5db5cee46c",
+  "branch": "feature/vmq-onto-01-next",
+  "scope": "Q-05/Q-06 dedicated IBM measured-bit pool with atomic full bit-range claims/recovery + IBM direct-path purity/deterministic replay/source_kind separation; map reconciliation against current 2.58.384 code",
+  "status_counts_before": {
+    "PENDING": 24,
+    "READY_FOR_LIVE": 7,
+    "REVIEW": 14,
+    "VERIFIED": 27
+  },
+  "status_counts_after": {
+    "PENDING": 22,
+    "READY_FOR_LIVE": 7,
+    "REVIEW": 16,
+    "VERIFIED": 27
+  },
+  "rows_addressed": [
+    "Q-05",
+    "Q-06"
+  ],
+  "rows_evidence": {
+    "Q-05": {
+      "status_before": "PENDING",
+      "status_after": "REVIEW",
+      "implemented": [
+        "services/mca_random_source.py: additive IBM_BIT_WIDTH/IBM_POOL_TABLE/IBM_CLAIMS_TABLE DDL owner constants and AnuBatch.bits",
+        "services/mca_random_source.py: RandomStore.insert_batch creates separate mca_ibm_bit_pool row for IBM batches with provenance job_id/backend/submitted_at/measured_at/late_to_pool",
+        "services/mca_random_source.py: RandomStore._claim_ibm_range atomically checks range overlap + CAS bits_claimed + inserts full bit range into mca_ibm_bit_claims inside the same write_transaction as batch watermark/draw journal; _ReservationAbort rolls back partial writes",
+        "services/mca_random_source.py: reserve_draw/reserve_chunk consume IBM pool ranges with usage_class/source_kind and attach pool_id/job_id/bit_start/bit_end to ReservedDraw/ReservedChunkValue",
+        "services/mca_random_source.py: _ibm_deposit_batch(late_to_pool=True) on recovery records late results in the separate IBM pool; repeated recovery/deposit is idempotent via deterministic batch_id/pool_id",
+        "services/database.py: additive migration v67 ibm_bit_pool_v67 (owner DDL applied; existing tables/rows untouched)",
+        "services/mca_random_source.py + services/status_service.py: read-only ibm_pool snapshot (bits_total/claimed/ready, claims, late_to_pool_pools, last job/backend/measured_at, usage_classes) and provider pool fields"
+      ],
+      "tests": [
+        "tests/test_vmq_q05_q06_ibm_pool.py (8 passed; Q-05 pool/claim/race/restart/rollback/late recovery/dream chunk cases)"
+      ],
+      "probe_artifacts": [
+        {
+          "path": "plans/features/vmq-onto-01/evidence/vmq-q0-ibm/pool-race-restart.json",
+          "artifact_sha256": "8a64afc04cf93c56dc49cf7648c18cf628753423718d5e328af6c7e8628358c7",
+          "description": "controlled local Q-05 pool race/restart/cancel/rollback probe scenarios"
+        }
+      ],
+      "residual": "live_required/preprod external evidence and independent review pending; real IBM credentials/QPU remain blocked_external (Q-04/QM-08); map REVIEW only, not VERIFIED"
+    },
+    "Q-06": {
+      "status_before": "PENDING",
+      "status_after": "REVIEW",
+      "implemented": [
+        "services/mca_random_source.py: explicit SOURCE_KIND_QUANTUM_DIRECT/SOURCE_KIND_PRNG_FALLBACK and source_kind_for(); DrawResult/CoreDreamRandomSource meta carry source_kind",
+        "services/mca_random_source.py: IBM direct path (client fetch/resume, debias/pack, deposit, pool claim, draw/dream reserve) remains deterministic and PRNG-free; PRNG fallback explicitly source_kind=prng_fallback and journaled separately (source=pseudorandom/provider=python-random)",
+        "services/mca_random_source.py: status_snapshot/StatusService random_source_snapshot expose source_kind honestly"
+      ],
+      "tests": [
+        "tests/test_vmq_q05_q06_ibm_pool.py (Q-06 no-PRNG draw/dream + deterministic replay + distinct PRNG source_kind cases)"
+      ],
+      "probe_artifacts": [
+        {
+          "path": "plans/features/vmq-onto-01/evidence/vmq-q0-ibm/purity-replay-audit.md",
+          "artifact_sha256": "c33010577448d4cf2931c7b52d2cc0c3dfb6a1a795fcba6b0e9910a9cdb31c51",
+          "description": "code-path audit + deterministic replay from stored IBM pool bits/claims + PRNG source_kind separation"
+        }
+      ],
+      "residual": "live_required/preprod external evidence and independent review pending; real IBM hardware remains blocked_external; map REVIEW only, not VERIFIED"
+    }
+  },
+  "artifacts": {
+    "probe_json": {
+      "path": "plans/features/vmq-onto-01/evidence/continuation-2.58.384/probe-ibm-pool.json",
+      "sha256": "a7119b8ca9a798ec78ded5df8934370f493efb89da87fa48fdbf005cd6521461"
+    },
+    "probe_script": {
+      "path": "plans/features/vmq-onto-01/evidence/continuation-2.58.384/probe_ibm_pool.py",
+      "sha256": "c2a7bec38852961551bc39ec2800ab93c36c43cbd2186635089f7e8379d9b138"
+    },
+    "pool_race_restart": {
+      "path": "plans/features/vmq-onto-01/evidence/vmq-q0-ibm/pool-race-restart.json",
+      "sha256": "8a64afc04cf93c56dc49cf7648c18cf628753423718d5e328af6c7e8628358c7"
+    },
+    "purity_replay_audit": {
+      "path": "plans/features/vmq-onto-01/evidence/vmq-q0-ibm/purity-replay-audit.md",
+      "sha256": "c33010577448d4cf2931c7b52d2cc0c3dfb6a1a795fcba6b0e9910a9cdb31c51"
+    },
+    "test": {
+      "path": "tests/test_vmq_q05_q06_ibm_pool.py",
+      "sha256": "f942735cfdaf3bcb069e15d4f44921e487ee3bf858ec231e36325346c398af91"
+    },
+    "readme": {
+      "path": "plans/features/vmq-onto-01/evidence/continuation-2.58.384/README.md",
+      "sha256": "e902aeb53a40794b2445c31254628618bed5a8c46dd6cd4647528d5cf8277a1a"
+    }
+  },
+  "checks": {
+    "new_test_file": "tests/test_vmq_q05_q06_ibm_pool.py: 8 passed",
+    "focused_affected_random_qrng_vmq_status_qnd": "490 passed, 7 failed — all 7 pre-existing baseline classes reproduced from base (p1 migration hardcoded max step 48 x2; stale status _no_health signature/status UI/catalog fixtures x4; pinned reason-code count x1); candidate-induced 0",
+    "combined_audit_10_files": "358 passed (includes rendered test_chat_links_ui_e2e.py)",
+    "r06_focused_15_files": "614 passed",
+    "r06_matrix": "73 IDs / 231 runs: 231 passed, 0 failed",
+    "r06_baseline_compare": "7 fixed, 0 candidate failures",
+    "smoke_status_qnd_r05b_qrng_shop_selfdiag_prompts": "338 passed",
+    "migration_affected": "tests/test_lp_combined_integration_01.py updated for additive v67 and passed; test_ur_c_sched passed; pre-existing BOM SyntaxError in services/image_credits.py affects 2 unrelated tests (not changed)",
+    "js": "node --check web/app.js OK; 7 focused QRNG/R04-04 JS tests passed",
+    "py_compile": "changed modules/test/probe OK",
+    "git_diff_check": "clean",
+    "ui": "no web/UI/JS files changed; pure backend/additive status payload; rendered chat-links suite passed; visual gate not applicable"
+  },
+  "reconciliation": {
+    "existing_2_58_384_work_reused_not_reimplemented": [
+      "Q-03 IBM on-demand-first decision/events, Q-02 failover event truth, IBM P5 durable job lifecycle and R04/R05B provider UI/status/pools",
+      "QAN consumer influence I-01..I-06/Q-09 from 2.58.384 and combined audit 23.12 / Action Router / R06 2.58.382",
+      "provider-admin P3..P5/R04-04/R05B implemented rows are not re-inflated here"
+    ],
+    "rows_still_local_or_external": {
+      "Q-02/Q-03": "local mechanics delivered earlier; live preprod external provider/hardware matrix still pending; PENDING preserved",
+      "Q-04/QM-07/QM-08": "blocked_external IBM credentials/QPU/hardware; not simulated as live",
+      "Q-05/Q-06": "local mechanisms + tests/probe added; moved PENDING → REVIEW; preprod live evidence and independent review pending",
+      "S-01/S-02/S-03": "provider measured health/sample age, IBM quota/jobs/queue/pool/fallback UI split, durable run funnel remain PENDING (ibm_pool snapshot is backend prerequisite only)",
+      "U-01/U-02": "Status/Analytics network-vs-DB and clickable trace/filters browser acceptance remain PENDING",
+      "R-01..R-04": "production/live baseline/DevOps/PM reconciliation remain"
+    }
+  },
+  "external_residual": {
+    "ibm_hardware_live": "NOT_VERIFIED; Q-04/QM-08 blocked_external (no owner credentials/QPU); probe explicit external_hardware_live=false/network_used=false/qpu_jobs_submitted=false",
+    "live_preprod": "Q-05/Q-06 live preprod evidence and independent review pending; rows REVIEW only",
+    "review": "independent Reviewer check of candidate 704e394164fc824799d48f92dd6f2f5db5cee46c pending",
+    "environment_note": "slice-graph.json absent from base/branch/workspace; no fabricated graph added"
+  },
+  "status_effect": "Q-05 PENDING→REVIEW; Q-06 PENDING→REVIEW; counts 27 VERIFIED / 16 REVIEW / 7 READY_FOR_LIVE / 22 PENDING (72 additional rows)",
+  "changed_files": [
+    "services/mca_random_source.py",
+    "services/database.py",
+    "services/status_service.py",
+    "tests/test_vmq_q05_q06_ibm_pool.py",
+    "tests/test_lp_combined_integration_01.py",
+    "plans/features/vmq-onto-01/evidence/continuation-2.58.384/README.md",
+    "plans/features/vmq-onto-01/evidence/continuation-2.58.384/probe_ibm_pool.py",
+    "plans/features/vmq-onto-01/evidence/continuation-2.58.384/probe-ibm-pool.json",
+    "plans/features/vmq-onto-01/evidence/continuation-2.58.384/summary.json",
+    "plans/features/vmq-onto-01/evidence/vmq-q0-ibm/pool-race-restart.json",
+    "plans/features/vmq-onto-01/evidence/vmq-q0-ibm/purity-replay-audit.md",
+    "plans/features/vmq-onto-01/requirements-map.json"
+  ]
+}

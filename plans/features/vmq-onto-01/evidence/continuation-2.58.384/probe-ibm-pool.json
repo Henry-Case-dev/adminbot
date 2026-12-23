@@ -1,0 +1,444 @@
+{
+  "schema": "vmq-continuation-ibm-pool-v1",
+  "date": "2026-12-23",
+  "task": "vmq-onto-01 continuation on production 2.58.384",
+  "mode": "controlled local production handlers + scripted IBM boundary",
+  "external_hardware_live": false,
+  "network_used": false,
+  "qpu_jobs_submitted": false,
+  "real_credentials_used": false,
+  "scenarios": {
+    "q05_deposit_claims_ranges": {
+      "batch_id": "b9cd310618b348829afe6a4915ddba84",
+      "values": [
+        4660,
+        43981,
+        255,
+        65280
+      ],
+      "bits_total": 64,
+      "before_pool": {
+        "pools": 1,
+        "bits_total": 64,
+        "bits_claimed": 0,
+        "bits_ready": 64,
+        "claims": 0,
+        "late_to_pool_pools": 0,
+        "last_measured_at": 2000,
+        "last_job_id": "IBM-PROBE-POOL-1",
+        "last_backend": "ibm_hw_1",
+        "last_claim_at": null,
+        "usage_classes": {},
+        "source_kind": "quantum_direct",
+        "last_pool_bits": 64,
+        "last_pool_claimed": 0,
+        "last_pool_late_to_pool": false
+      },
+      "draws": [
+        {
+          "provider_id": "ibm_quantum",
+          "batch_id": "b9cd310618b348829afe6a4915ddba84",
+          "value": 4660,
+          "index": 0,
+          "source_kind": "quantum_direct",
+          "pool_id": "b9cd310618b348829afe6a4915ddba84",
+          "job_id": "IBM-PROBE-POOL-1",
+          "bit_start": 0,
+          "bit_end": 16,
+          "usage_class": "pooled_used"
+        },
+        {
+          "provider_id": "ibm_quantum",
+          "batch_id": "b9cd310618b348829afe6a4915ddba84",
+          "value": 43981,
+          "index": 1,
+          "source_kind": "quantum_direct",
+          "pool_id": "b9cd310618b348829afe6a4915ddba84",
+          "job_id": "IBM-PROBE-POOL-1",
+          "bit_start": 16,
+          "bit_end": 32,
+          "usage_class": "pooled_used"
+        },
+        {
+          "provider_id": "ibm_quantum",
+          "batch_id": "b9cd310618b348829afe6a4915ddba84",
+          "value": 255,
+          "index": 1,
+          "source_kind": "quantum_direct",
+          "pool_id": "b9cd310618b348829afe6a4915ddba84",
+          "job_id": "IBM-PROBE-POOL-1",
+          "bit_start": 32,
+          "bit_end": 48,
+          "usage_class": "pooled_used"
+        },
+        {
+          "provider_id": "ibm_quantum",
+          "batch_id": "b9cd310618b348829afe6a4915ddba84",
+          "value": 65280,
+          "index": 0,
+          "source_kind": "quantum_direct",
+          "pool_id": "b9cd310618b348829afe6a4915ddba84",
+          "job_id": "IBM-PROBE-POOL-1",
+          "bit_start": 48,
+          "bit_end": 64,
+          "usage_class": "pooled_used"
+        }
+      ],
+      "exhausted_deferred": true,
+      "claims": [
+        {
+          "bit_start": 0,
+          "bit_end": 16,
+          "value_start": 0,
+          "value_count": 1,
+          "job_id": "IBM-PROBE-POOL-1",
+          "usage_class": "pooled_used",
+          "source_kind": "quantum_direct"
+        },
+        {
+          "bit_start": 16,
+          "bit_end": 32,
+          "value_start": 1,
+          "value_count": 1,
+          "job_id": "IBM-PROBE-POOL-1",
+          "usage_class": "pooled_used",
+          "source_kind": "quantum_direct"
+        },
+        {
+          "bit_start": 32,
+          "bit_end": 48,
+          "value_start": 2,
+          "value_count": 1,
+          "job_id": "IBM-PROBE-POOL-1",
+          "usage_class": "pooled_used",
+          "source_kind": "quantum_direct"
+        },
+        {
+          "bit_start": 48,
+          "bit_end": 64,
+          "value_start": 3,
+          "value_count": 1,
+          "job_id": "IBM-PROBE-POOL-1",
+          "usage_class": "pooled_used",
+          "source_kind": "quantum_direct"
+        }
+      ],
+      "after_pool": {
+        "pools": 1,
+        "bits_total": 64,
+        "bits_claimed": 64,
+        "bits_ready": 0,
+        "claims": 4,
+        "late_to_pool_pools": 0,
+        "last_measured_at": 2000,
+        "last_job_id": "IBM-PROBE-POOL-1",
+        "last_backend": "ibm_hw_1",
+        "last_claim_at": 1798018393,
+        "usage_classes": {
+          "pooled_used": 4
+        },
+        "source_kind": "quantum_direct",
+        "last_pool_bits": 64,
+        "last_pool_claimed": 64,
+        "last_pool_late_to_pool": false
+      },
+      "provider_pool_ready_bits": 0,
+      "no_overlap": true
+    },
+    "q05_concurrent_claims_restart": {
+      "batch_id": "3fdea6af569b4fbfab69b622119bc0d9",
+      "concurrent_draws": 12,
+      "unique_draw_ids": 12,
+      "unique_value_starts": 12,
+      "ranges": [
+        [
+          0,
+          16
+        ],
+        [
+          16,
+          32
+        ],
+        [
+          32,
+          48
+        ],
+        [
+          48,
+          64
+        ],
+        [
+          64,
+          80
+        ],
+        [
+          80,
+          96
+        ],
+        [
+          96,
+          112
+        ],
+        [
+          112,
+          128
+        ],
+        [
+          128,
+          144
+        ],
+        [
+          144,
+          160
+        ],
+        [
+          160,
+          176
+        ],
+        [
+          176,
+          192
+        ]
+      ],
+      "non_overlapping": true,
+      "bits_claimed": 192,
+      "restart": {
+        "draw_batch_id": "3fdea6af569b4fbfab69b622119bc0d9",
+        "bit_start": 192,
+        "bit_end": 208,
+        "value": 112,
+        "expected_value": 112,
+        "claims_after_restart": 13,
+        "ranges_after_restart": [
+          [
+            0,
+            16
+          ],
+          [
+            16,
+            32
+          ],
+          [
+            32,
+            48
+          ],
+          [
+            48,
+            64
+          ],
+          [
+            64,
+            80
+          ],
+          [
+            80,
+            96
+          ],
+          [
+            96,
+            112
+          ],
+          [
+            112,
+            128
+          ],
+          [
+            128,
+            144
+          ],
+          [
+            144,
+            160
+          ],
+          [
+            160,
+            176
+          ],
+          [
+            176,
+            192
+          ],
+          [
+            192,
+            208
+          ]
+        ],
+        "bits_claimed": 208
+      }
+    },
+    "q05_rollback_after_partial_claim": {
+      "after_failure": {
+        "raised": true,
+        "claims": 0,
+        "pool": {
+          "pools": 1,
+          "bits_total": 48,
+          "bits_claimed": 0,
+          "bits_ready": 48,
+          "claims": 0,
+          "late_to_pool_pools": 0,
+          "last_measured_at": 2000,
+          "last_job_id": "IBM-PROBE-ROLLBACK-1",
+          "last_backend": "ibm_hw_1",
+          "last_claim_at": null,
+          "usage_classes": {},
+          "source_kind": "quantum_direct",
+          "last_pool_bits": 48,
+          "last_pool_claimed": 0,
+          "last_pool_late_to_pool": false
+        },
+        "reserve": 3
+      },
+      "after_restore_draw": {
+        "bit_start": 0,
+        "bit_end": 16,
+        "claims": 1
+      }
+    },
+    "q05_late_cancelled_recovery_pool": {
+      "recovery_started": 1,
+      "sampler_calls": 0,
+      "row_status": "completed",
+      "pool_rows": 1,
+      "pool_job_id": "IBM-PROBE-LATE-1",
+      "pool_backend": "ibm_hw_late",
+      "late_to_pool": true,
+      "measured_at": 1798018393,
+      "pool_rows_after_repeat": 1,
+      "snapshot_pool": {
+        "pools": 1,
+        "bits_total": 128,
+        "bits_claimed": 16,
+        "bits_ready": 112,
+        "claims": 1,
+        "late_to_pool_pools": 1,
+        "last_measured_at": 1798018393,
+        "last_job_id": "IBM-PROBE-LATE-1",
+        "last_backend": "ibm_hw_late",
+        "last_claim_at": 1798018393,
+        "usage_classes": {
+          "pooled_used": 1
+        },
+        "source_kind": "quantum_direct",
+        "last_pool_bits": 128,
+        "last_pool_claimed": 16,
+        "last_pool_late_to_pool": true
+      },
+      "draw": {
+        "provider_id": "ibm_quantum",
+        "job_id": "IBM-PROBE-LATE-1",
+        "source_kind": "quantum_direct",
+        "bit_start": 0,
+        "bit_end": 16
+      },
+      "claims": 1
+    },
+    "q05_dream_chunk_claim": {
+      "picked": [
+        6,
+        7
+      ],
+      "picked_len": 2,
+      "source_kind": "quantum_direct",
+      "provider_id": "ibm_quantum",
+      "claim_bit_start": 0,
+      "claim_bit_end": 160,
+      "claim_value_count": 10,
+      "next_draw_bit_range": [
+        160,
+        176
+      ],
+      "expects_contiguous": true,
+      "bits_claimed": 176
+    },
+    "q06_ibm_direct_no_prng_replay": {
+      "purity_ok": true,
+      "error": null,
+      "first": {
+        "value": 4,
+        "index": 4,
+        "attempts": 2,
+        "source_kind": "quantum_direct",
+        "source_impl": "ibm-quantum",
+        "provider_id": "ibm_quantum",
+        "job_id": "IBM-PROBE-PURE-1",
+        "bit_start": 16,
+        "bit_end": 32
+      },
+      "second": {
+        "value": 9,
+        "index": 4,
+        "source_kind": "quantum_direct",
+        "bit_start": 32,
+        "bit_end": 48
+      },
+      "replay_from_stored_bits": [
+        {
+          "bit_start": 0,
+          "bit_end": 16,
+          "replayed_value": 65535,
+          "index_for_n5": null
+        },
+        {
+          "bit_start": 16,
+          "bit_end": 32,
+          "replayed_value": 4,
+          "index_for_n5": 4
+        },
+        {
+          "bit_start": 32,
+          "bit_end": 48,
+          "replayed_value": 9,
+          "index_for_n5": 4
+        }
+      ],
+      "replay_matches_first_value": true,
+      "status_source_kind": "quantum_direct"
+    },
+    "q06_prng_fallback_separate_source_kind": {
+      "source": "pseudorandom",
+      "provider": "python-random",
+      "source_kind": "prng_fallback",
+      "source_impl": "python-random-mt19937",
+      "provider_id": null,
+      "entropy_class": null,
+      "distinct_from_quantum_direct": true,
+      "status_source_kind": "prng_fallback"
+    },
+    "q06_static_audit": {
+      "module": "services/mca_random_source.py",
+      "imports_random": true,
+      "imports_numpy_random": false,
+      "imports_secrets": false,
+      "random_Random_call_locations": [
+        {
+          "line": 4609,
+          "function": "pick"
+        },
+        {
+          "line": 6276,
+          "function": "_prng_index_draw"
+        },
+        {
+          "line": 6298,
+          "function": "_prng_probability_draw"
+        },
+        {
+          "line": 9326,
+          "function": "null_thresholds"
+        }
+      ],
+      "prng_fallback_methods": [
+        "_prng_index_draw",
+        "_prng_probability_draw",
+        "pick"
+      ],
+      "null_calibration_methods": [
+        "null_thresholds"
+      ],
+      "unexpected_random_Random_calls": [],
+      "direct_path_clean": true,
+      "note": "random.Random remains only in explicit PRNG fallback methods and separate Q-07 null calibration Monte Carlo; IBM client/fetch/debias/deposit/pool claim/draw do not use it."
+    }
+  }
+}

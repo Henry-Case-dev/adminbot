@@ -1984,6 +1984,11 @@ _SCHEMA_VERSION_DIRECTIVE_EVENT_CONTENT = 64
 #: SHOP-PRIVATE-WINDOWS-2026-12-23: v66 — additive per-recipient delivery
 #: records and opaque private-continuation links.
 _SCHEMA_VERSION_SHOP_WINDOW_DELIVERIES = 66
+#: VMQ-ONTO-01 Q-05/Q-06: v67 — additive separate IBM measured-bit pool
+#: (`mca_ibm_bit_pool`) and atomic full-bit-range claims
+#: (`mca_ibm_bit_claims`). DDL lives in the owner module
+#: `services.mca_random_source`; no existing table/row is rewritten.
+_SCHEMA_VERSION_IBM_BIT_POOL = 67
 
 #: SYS-WATCHDOG-INCIDENT-RECONCILE-01: v65 — additive incident job-evidence
 #: (``mca_incidents.job_evidence_json``). Retention prunes terminal task_jobs
@@ -3625,6 +3630,13 @@ class DatabaseService:
                 _SCHEMA_VERSION_SHOP_WINDOW_DELIVERIES,
                 shop_panel_store.SHOP_WINDOW_DELIVERIES_MIGRATION_STEP_NAME,
                 lambda svc: svc._migrate_shop_window_deliveries_v66()),
+            # VMQ-ONTO-01 Q-05/Q-06: v67 — additive dedicated IBM bit pool
+            # and atomic bit-range claim ledger. DDL is owned by
+            # `services.mca_random_source`; no existing table/row is rewritten.
+            MigrationStep(
+                _SCHEMA_VERSION_IBM_BIT_POOL,
+                "ibm_bit_pool_v67",
+                lambda svc: svc._migrate_ibm_bit_pool_v67()),
         ]
 
     async def _guard_shop_requires_grants(self, current: int) -> None:
@@ -4310,6 +4322,23 @@ class DatabaseService:
         await self.db.commit()
         await self.db.execute(
             f"PRAGMA user_version = {_SCHEMA_VERSION_RANDOM_BATCH_PROVENANCE}")
+        await self.db.commit()
+
+    async def _migrate_ibm_bit_pool_v67(self) -> None:
+        """v67 (VMQ-ONTO-01 Q-05/Q-06): отдельный IBM-пул измеренных битов и
+        журнал атомарных claims по полным bit ranges.
+
+        Строго аддитивно (`CREATE TABLE/INDEX IF NOT EXISTS`, DDL — в модуле-
+        владельце `services.mca_random_source`), существующие таблицы/строки
+        не меняются; повтор — no-op; PG — no-op (операционный SQLite-пул).
+        Откат поведенческий: старый код таблицы не читает."""
+        from services import mca_random_source
+        for statement in mca_random_source.IBM_POOL_DDL_SQLITE_STATEMENTS:
+            await self.db.execute(statement)
+        await self.db.commit()
+        logger.info("[database] migration v67: IBM bit pool/claims ready")
+        await self.db.execute(
+            f"PRAGMA user_version = {_SCHEMA_VERSION_IBM_BIT_POOL}")
         await self.db.commit()
 
     async def _migrate_self_diag_samples_v49(self) -> None:
