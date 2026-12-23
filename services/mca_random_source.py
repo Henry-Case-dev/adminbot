@@ -204,6 +204,70 @@ IBM_MIN_QUBITS = 16
 IBM_SMOKE_SHOTS = 256
 IBM_MIN_SHOTS = 256
 IBM_MAX_SHOTS = 20000
+
+# ── Q-05/Q-06: отдельный IBM-пул измеренных битов и журнал claims ──────────
+# Аддитивная durable-схема (v67, DDL — в этом модуле-владельце; database.py
+# только применяет её). Пул строго отделён от ANU/LfDR: каждая строка — один
+# реальный IBM job с упорядоченными измеренными (после debias) битами и
+# provenance; claims фиксируют полные bit ranges атомарно в той же транзакции,
+# что и расход партии. Секретов/сырого текста здесь нет.
+SOURCE_KIND_QUANTUM_DIRECT = "quantum_direct"
+SOURCE_KIND_PRNG_FALLBACK = "prng_fallback"
+IBM_BIT_WIDTH = 16
+IBM_POOL_TABLE = "mca_ibm_bit_pool"
+IBM_CLAIMS_TABLE = "mca_ibm_bit_claims"
+IBM_POOL_MIGRATION_STEP_NAME = "ibm_bit_pool_v67"
+IBM_POOL_DDL_SQLITE = (
+    "CREATE TABLE IF NOT EXISTS " + IBM_POOL_TABLE + " ("
+    "pool_id TEXT PRIMARY KEY, "
+    "batch_id TEXT NOT NULL, "
+    "job_id TEXT NOT NULL, "
+    "provider TEXT NOT NULL DEFAULT 'ibm_quantum', "
+    "backend TEXT, "
+    "measured_at INTEGER NOT NULL, "
+    "submitted_at INTEGER, "
+    "late_to_pool INTEGER NOT NULL DEFAULT 0, "
+    "bits_total INTEGER NOT NULL, "
+    "bits_claimed INTEGER NOT NULL DEFAULT 0, "
+    "bit_width INTEGER NOT NULL DEFAULT 16, "
+    "bits_json TEXT NOT NULL, "
+    "source_kind TEXT NOT NULL DEFAULT 'quantum_direct', "
+    "config_fingerprint TEXT, "
+    "created_at INTEGER NOT NULL)"
+)
+IBM_CLAIMS_DDL_SQLITE = (
+    "CREATE TABLE IF NOT EXISTS " + IBM_CLAIMS_TABLE + " ("
+    "claim_id TEXT PRIMARY KEY, "
+    "pool_id TEXT NOT NULL, "
+    "batch_id TEXT NOT NULL, "
+    "job_id TEXT NOT NULL, "
+    "bit_start INTEGER NOT NULL, "
+    "bit_end INTEGER NOT NULL, "
+    "value_start INTEGER NOT NULL, "
+    "value_count INTEGER NOT NULL, "
+    "usage_class TEXT NOT NULL, "
+    "purpose TEXT, "
+    "chat_id INTEGER, "
+    "run_id TEXT, "
+    "source_kind TEXT NOT NULL, "
+    "config_fingerprint TEXT, "
+    "created_at INTEGER NOT NULL, "
+    "CHECK (bit_end > bit_start), "
+    "CHECK (value_count > 0))"
+)
+IBM_POOL_INDEX_DDL = (
+    "CREATE INDEX IF NOT EXISTS idx_mca_ibm_bit_pool_batch "
+    "ON " + IBM_POOL_TABLE + "(batch_id)",
+    "CREATE INDEX IF NOT EXISTS idx_mca_ibm_bit_pool_job "
+    "ON " + IBM_POOL_TABLE + "(job_id)",
+    "CREATE INDEX IF NOT EXISTS idx_mca_ibm_bit_claims_pool_range "
+    "ON " + IBM_CLAIMS_TABLE + "(pool_id, bit_start, bit_end)",
+    "CREATE INDEX IF NOT EXISTS idx_mca_ibm_bit_claims_batch "
+    "ON " + IBM_CLAIMS_TABLE + "(batch_id)",
+)
+IBM_POOL_DDL_SQLITE_STATEMENTS = (
+    IBM_POOL_DDL_SQLITE, IBM_CLAIMS_DDL_SQLITE, *IBM_POOL_INDEX_DDL)
+
 IBM_JOB_KIND = "random.ibm_job"
 IBM_JOB_OWNER = "random.source"
 IBM_JOB_PENDING = "pending"
@@ -398,6 +462,18 @@ def source_impl_for(provider_id) -> str:
     if pid == PROVIDER_ID_IBM:
         return "ibm-quantum"
     return f"{pid}-quantum" if pid else "quantum"
+
+
+def source_kind_for(mode, provider_id=None) -> str:
+    """Логический источник результата для Q-06 (`source_kind`).
+
+    Квантовый direct-путь и локальный PRNG-фолбэк — разные метки; смешанный
+    или неподтверждённый источник не маскируется под quantum."""
+    if str(mode or "") == MODE_QUANTUM and str(provider_id or ""):
+        return SOURCE_KIND_QUANTUM_DIRECT
+    if str(mode or "") == MODE_PSEUDORANDOM:
+        return SOURCE_KIND_PRNG_FALLBACK
+    return "no_draw"
 
 
 def config_matches(batch_fingerprint, current_fingerprint) -> bool:
@@ -660,6 +736,10 @@ class AnuBatch:
     # Поле аддитивное: ANU/LfDR оставляют None, существующие потребители не
     # меняются. Секретов (API key/полный CRN) здесь нет по построению.
     provenance: dict | None = None
+    # Q-05/Q-06: упорядоченные debiased-биты IBM job (additive; для ANU/LfDR
+    # None). Используются только для отдельного IBM-пула и детерминированного
+    # replay, не для выбора через PRNG.
+    bits: list | None = None
 
 
 @dataclass
@@ -2985,7 +3065,7 @@ class IbmQuantumRuntimeClient:
             values=values, data_type="uint16", length=len(values),
             provider=PROVIDER_ID_IBM,
             latency_ms=max(0, int((time.time() - submitted_at) * 1000)),
-            provenance=provenance)
+            provenance=provenance, bits=list(bits))
 
     @staticmethod
     def _extract_bitstrings(result, *, shots: int,
@@ -3370,6 +3450,12 @@ class ReservedDraw:
     value_range: int
     created_at: int
     provider_id: str = ""
+    pool_id: str | None = None
+    job_id: str | None = None
+    bit_start: int | None = None
+    bit_end: int | None = None
+    usage_class: str = "pooled_used"
+    source_kind: str = SOURCE_KIND_QUANTUM_DIRECT
 
 
 @dataclass
@@ -3381,6 +3467,17 @@ class ReservedChunkValue:
     data_type: str
     value_range: int
     provider_id: str = ""
+    claim_id: str | None = None
+    pool_id: str | None = None
+    job_id: str | None = None
+    bit_start: int | None = None
+    bit_end: int | None = None
+    usage_class: str = "pooled_used"
+    source_kind: str = SOURCE_KIND_QUANTUM_DIRECT
+
+
+class _ReservationAbort(Exception):
+    """Внутренний сигнал откатить write_transaction при частичном claim."""
 
 
 class RandomStore:
@@ -3444,6 +3541,29 @@ class RandomStore:
             return " AND 0", ()
         return " AND batch_id = ?", (bid,)
 
+    @staticmethod
+    def _ibm_pool_bits(batch: AnuBatch, values: list) -> list[int] | None:
+        """Упорядоченные debiased-биты IBM job для отдельного пула.
+
+        Для не-IBM провайдеров/легаси-партий без битов → None (старый путь
+        без изменений). Хвост, не кратный 16 битам (и лишние биты сверх
+        фактически упакованных values), в пул не попадает."""
+        if canonical_provider_id(getattr(batch, "provider", "")) != \
+                PROVIDER_ID_IBM:
+            return None
+        raw = getattr(batch, "bits", None)
+        if raw is None or not values:
+            return None
+        try:
+            bits = [1 if int(bit) else 0 for bit in raw]
+        except Exception:
+            return None
+        usable = min(len(bits), len(values) * IBM_BIT_WIDTH)
+        usable = (usable // IBM_BIT_WIDTH) * IBM_BIT_WIDTH
+        if usable <= 0:
+            return None
+        return bits[:usable]
+
     async def insert_batch(self, batch: AnuBatch, *,
                            created_at: int | None = None,
                            config_fingerprint: str | None = None,
@@ -3455,6 +3575,8 @@ class RandomStore:
         created = int(created_at if created_at is not None else time.time())
         fp = str(config_fingerprint or "").strip() or None
         ref = str(external_ref or "").strip()[:200] or None
+        pool_bits = self._ibm_pool_bits(batch, values)
+        provenance = dict(getattr(batch, "provenance", None) or {})
 
         async def _body(conn):
             await conn.execute(
@@ -3464,10 +3586,194 @@ class RandomStore:
                 "VALUES (?,?,?,?,?,0,0,'quantum',?,?,?)",
                 (batch_id, batch.provider, batch.data_type, len(values),
                  values_json, created, fp, ref))
+            if pool_bits is not None:
+                job_id = str(provenance.get("job_id") or "").strip()
+                if not job_id and ref:
+                    try:
+                        parsed = json.loads(ref)
+                        if isinstance(parsed, dict):
+                            job_id = str(parsed.get("job") or "").strip()
+                    except Exception:
+                        job_id = ""
+                job_id = job_id or batch_id
+                try:
+                    measured = int(provenance.get("completed_at")
+                                   or created)
+                except (TypeError, ValueError):
+                    measured = created
+                try:
+                    submitted = (int(provenance.get("submitted_at"))
+                                 if provenance.get("submitted_at")
+                                 is not None else None)
+                except (TypeError, ValueError):
+                    submitted = None
+                backend = provenance.get("backend")
+                await conn.execute(
+                    "INSERT OR IGNORE INTO " + IBM_POOL_TABLE + " ("
+                    "pool_id, batch_id, job_id, provider, backend, "
+                    "measured_at, submitted_at, late_to_pool, bits_total, "
+                    "bits_claimed, bit_width, bits_json, source_kind, "
+                    "config_fingerprint, created_at) "
+                    "VALUES (?,?,?,?,?,?,?,?,?,0,?,?,?,?,?)",
+                    (batch_id, batch_id, job_id, PROVIDER_ID_IBM,
+                     (str(backend) if backend else None), measured,
+                     submitted,
+                     (1 if provenance.get("late_to_pool") else 0),
+                     len(pool_bits), IBM_BIT_WIDTH,
+                     json.dumps(pool_bits, separators=(",", ":")),
+                     SOURCE_KIND_QUANTUM_DIRECT, fp, created))
             return batch_id
 
         return await self._db.write_transaction(
             _body, op_name="random_batch_insert")
+
+    @staticmethod
+    async def _claim_ibm_range(conn, *, row: dict, start: int, take: int,
+                               claim_id: str, meta: dict | None = None
+                               ) -> dict | None:
+        """Атомарно зафиксировать claim полного bit range IBM-пула.
+
+        Вызывается ТОЛЬКО внутри уже открытой write_transaction вместе с
+        обновлением watermark партии и журналом draw/chunk. Проверяет
+        отсутствие пересечения ranges и CAS по `bits_claimed`; любая запись
+        откатывается вместе с транзакцией при ошибке/отмене."""
+        cursor = await conn.execute(
+            "SELECT pool_id, job_id, bits_total, bits_claimed, bit_width, "
+            "source_kind, config_fingerprint, measured_at "
+            "FROM " + IBM_POOL_TABLE + " WHERE batch_id = ?",
+            (row["batch_id"],))
+        pool = await cursor.fetchone()
+        if pool is None:
+            return {}
+        width = max(1, int(pool["bit_width"] or IBM_BIT_WIDTH))
+        bit_start = int(start) * width
+        bit_end = (int(start) + int(take)) * width
+        total = int(pool["bits_total"] or 0)
+        claimed = int(pool["bits_claimed"] or 0)
+        if bit_start < 0 or bit_end > total or bit_end <= bit_start:
+            return None
+        if bit_start != claimed:
+            # Непрерывный watermark: разрыв означал бы чужой/частичный claim.
+            return None
+        overlap = await conn.execute(
+            "SELECT 1 FROM " + IBM_CLAIMS_TABLE +
+            " WHERE pool_id = ? AND bit_start < ? AND bit_end > ? LIMIT 1",
+            (pool["pool_id"], bit_end, bit_start))
+        if await overlap.fetchone() is not None:
+            return None
+        updated = await conn.execute(
+            "UPDATE " + IBM_POOL_TABLE + " SET bits_claimed = bits_claimed + ? "
+            "WHERE pool_id = ? AND bits_claimed = ?",
+            (bit_end - bit_start, pool["pool_id"], claimed))
+        if int(updated.rowcount or 0) != 1:
+            return None
+        meta = meta or {}
+        usage_class = str(meta.get("usage_class") or "pooled_used")[:40]
+        source_kind = str(pool["source_kind"]
+                          or SOURCE_KIND_QUANTUM_DIRECT)
+        await conn.execute(
+            "INSERT INTO " + IBM_CLAIMS_TABLE + " ("
+            "claim_id, pool_id, batch_id, job_id, bit_start, bit_end, "
+            "value_start, value_count, usage_class, purpose, chat_id, "
+            "run_id, source_kind, config_fingerprint, created_at) "
+            "VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+            (str(claim_id), pool["pool_id"], row["batch_id"],
+             pool["job_id"], bit_start, bit_end, int(start), int(take),
+             usage_class,
+             (str(meta.get("purpose"))[:120]
+              if meta.get("purpose") else None),
+             (int(meta["chat_id"]) if meta.get("chat_id") is not None
+              else None),
+             (str(meta.get("run_id"))[:120]
+              if meta.get("run_id") else None),
+             source_kind, pool["config_fingerprint"],
+             int(time.time())))
+        return {
+            "claim_id": str(claim_id),
+            "pool_id": pool["pool_id"],
+            "job_id": pool["job_id"],
+            "bit_start": bit_start,
+            "bit_end": bit_end,
+            "usage_class": usage_class,
+            "source_kind": source_kind,
+        }
+
+    async def ibm_pool_snapshot(self) -> dict:
+        """Read-only сводка отдельного IBM-пула (без сырых битов/секретов)."""
+        empty = {
+            "pools": 0, "bits_total": 0, "bits_claimed": 0,
+            "bits_ready": 0, "claims": 0, "late_to_pool_pools": 0,
+            "last_measured_at": None, "last_job_id": None,
+            "last_backend": None, "last_claim_at": None,
+            "usage_classes": {}, "source_kind": SOURCE_KIND_QUANTUM_DIRECT,
+        }
+        try:
+            cur = await self._db.db.execute(
+                "SELECT COUNT(*) AS pools, "
+                "COALESCE(SUM(bits_total), 0) AS bits_total, "
+                "COALESCE(SUM(bits_claimed), 0) AS bits_claimed, "
+                "COALESCE(SUM(CASE WHEN bits_total > bits_claimed "
+                "THEN bits_total - bits_claimed ELSE 0 END), 0) AS bits_ready, "
+                "COALESCE(SUM(CASE WHEN late_to_pool = 1 THEN 1 ELSE 0 END), "
+                "0) AS late_pools FROM " + IBM_POOL_TABLE)
+            agg = await cur.fetchone()
+            cur = await self._db.db.execute(
+                "SELECT COUNT(*) AS claims, "
+                "COALESCE(SUM(bit_end - bit_start), 0) AS claimed_bits, "
+                "MAX(created_at) AS last_claim_at FROM " + IBM_CLAIMS_TABLE)
+            claims = await cur.fetchone()
+            cur = await self._db.db.execute(
+                "SELECT usage_class, COUNT(*) AS c FROM " + IBM_CLAIMS_TABLE
+                + " GROUP BY usage_class")
+            classes = {}
+            for row in await cur.fetchall():
+                classes[str(row["usage_class"])] = int(row["c"] or 0)
+            cur = await self._db.db.execute(
+                "SELECT job_id, backend, measured_at, bits_total, "
+                "bits_claimed, late_to_pool FROM " + IBM_POOL_TABLE
+                + " ORDER BY measured_at DESC, created_at DESC LIMIT 1")
+            last = await cur.fetchone()
+        except Exception:
+            logger.debug("[random_source] ibm pool snapshot failed",
+                         exc_info=True)
+            return empty
+        out = dict(empty)
+        if agg is not None:
+            out.update({
+                "pools": int(agg["pools"] or 0),
+                "bits_total": int(agg["bits_total"] or 0),
+                "bits_claimed": int(agg["bits_claimed"] or 0),
+                "bits_ready": int(agg["bits_ready"] or 0),
+                "late_to_pool_pools": int(agg["late_pools"] or 0),
+            })
+        if claims is not None:
+            out["claims"] = int(claims["claims"] or 0)
+            out["last_claim_at"] = claims["last_claim_at"]
+        out["usage_classes"] = classes
+        if last is not None:
+            out.update({
+                "last_measured_at": int(last["measured_at"] or 0) or None,
+                "last_job_id": last["job_id"],
+                "last_backend": last["backend"],
+                "last_pool_bits": int(last["bits_total"] or 0),
+                "last_pool_claimed": int(last["bits_claimed"] or 0),
+                "last_pool_late_to_pool": bool(last["late_to_pool"]),
+            })
+        return out
+
+    async def ibm_claims(self, *, limit: int = 100) -> list[dict]:
+        """Read-only claims IBM-пула (R17-safe: только ID/диапазоны/коды)."""
+        try:
+            cur = await self._db.db.execute(
+                "SELECT claim_id, pool_id, batch_id, job_id, bit_start, "
+                "bit_end, value_start, value_count, usage_class, purpose, "
+                "chat_id, run_id, source_kind, created_at FROM "
+                + IBM_CLAIMS_TABLE
+                + " ORDER BY created_at, claim_id LIMIT ?",
+                (max(1, min(int(limit), 500)),))
+            return [dict(r) for r in await cur.fetchall()]
+        except Exception:
+            return []
 
     async def reserve_remaining(self, *,
                                 config_fingerprint: str | None = None) -> int:
@@ -3726,7 +4032,11 @@ class RandomStore:
     async def reserve_chunk(self, k: int, *,
                             config_fingerprint: str | None = None,
                             provider_ids=None,
-                            batch_id: str | None = None
+                            batch_id: str | None = None,
+                            usage_class: str = "pooled_used",
+                            run_id: str | None = None,
+                            purpose: str | None = None,
+                            chat_id: int | None = None
                             ) -> list[ReservedChunkValue]:
         """Durably зарезервировать bounded chunk значений (D7, mca-06).
 
@@ -3735,7 +4045,9 @@ class RandomStore:
         `config_fingerprint` — аддитивный фильтр (arch P1 D3);
         `provider_ids` — выбранный селектором провайдер (P3);
         `batch_id` — точная партия (F-01: self-check активации расходует
-        только зачисленную партию; `None` — прежний порядок выбора)."""
+        только зачисленную партию; `None` — прежний порядок выбора).
+        Для IBM-партии с отдельным пулом в той же транзакции фиксируется
+        атомарный claim полного bit range (Q-05)."""
         k = max(0, int(k))
         if k <= 0:
             return []
@@ -3771,6 +4083,13 @@ class RandomStore:
                 (take, row["batch_id"], start))
             if int(updated.rowcount or 0) != 1:
                 return []
+            claim_id = uuid.uuid4().hex
+            claim = await self._claim_ibm_range(
+                conn, row=row, start=start, take=take, claim_id=claim_id,
+                meta={"usage_class": usage_class, "run_id": run_id,
+                      "purpose": purpose, "chat_id": chat_id})
+            if claim is None:
+                raise _ReservationAbort()
             value_range = batch_value_range(row["data_type"], values)
             provider_id = canonical_provider_id(row["provider"])
             return [
@@ -3778,11 +4097,23 @@ class RandomStore:
                     value=int(values[pos]), draw_id=uuid.uuid4().hex,
                     batch_id=row["batch_id"], provider=row["provider"],
                     data_type=row["data_type"], value_range=value_range,
-                    provider_id=provider_id)
+                    provider_id=provider_id,
+                    claim_id=(claim.get("claim_id") if claim else None),
+                    pool_id=(claim.get("pool_id") if claim else None),
+                    job_id=(claim.get("job_id") if claim else None),
+                    bit_start=(claim.get("bit_start") if claim else None),
+                    bit_end=(claim.get("bit_end") if claim else None),
+                    usage_class=(claim.get("usage_class") if claim
+                                 else usage_class),
+                    source_kind=(claim.get("source_kind") if claim
+                                 else SOURCE_KIND_QUANTUM_DIRECT))
                 for pos in range(start, start + take)]
 
-        return list(await self._db.write_transaction(
-            _body, op_name="random_reserve_chunk"))
+        try:
+            return list(await self._db.write_transaction(
+                _body, op_name="random_reserve_chunk"))
+        except _ReservationAbort:
+            return []
 
     async def reserve_draw(self, *, n: int | None,
                            meta: dict,
@@ -3825,8 +4156,13 @@ class RandomStore:
                 (row["batch_id"], start))
             if int(updated.rowcount or 0) != 1:
                 return None
-            value_range = batch_value_range(row["data_type"], values)
             draw_id = uuid.uuid4().hex
+            claim = await self._claim_ibm_range(
+                conn, row=row, start=start, take=1, claim_id=draw_id,
+                meta=meta)
+            if claim is None:
+                raise _ReservationAbort()
+            value_range = batch_value_range(row["data_type"], values)
             if n is None:
                 index, rejected = None, False
                 journal_value: Any = (value / value_range
@@ -3848,9 +4184,21 @@ class RandomStore:
                 batch_id=row["batch_id"], provider=row["provider"],
                 data_type=row["data_type"], draw_id=draw_id,
                 value_range=value_range, created_at=created,
-                provider_id=canonical_provider_id(row["provider"]))
+                provider_id=canonical_provider_id(row["provider"]),
+                pool_id=(claim.get("pool_id") if claim else None),
+                job_id=(claim.get("job_id") if claim else None),
+                bit_start=(claim.get("bit_start") if claim else None),
+                bit_end=(claim.get("bit_end") if claim else None),
+                usage_class=(claim.get("usage_class") if claim
+                             else "pooled_used"),
+                source_kind=(claim.get("source_kind") if claim
+                             else SOURCE_KIND_QUANTUM_DIRECT))
 
-        return await self._db.write_transaction(_body, op_name="random_draw")
+        try:
+            return await self._db.write_transaction(
+                _body, op_name="random_draw")
+        except _ReservationAbort:
+            return None
 
     # ── journal ────────────────────────────────────────────────────────────
     async def journal_draw(self, record: dict) -> bool:
@@ -4053,6 +4401,13 @@ class DrawResult:
     source_impl: str | None = None
     policy_version: str | None = None
     attempts: int = 1
+    # Q-05/Q-06: явная маркировка логического источника и provenance claim.
+    source_kind: str | None = None
+    usage_class: str | None = None
+    pool_id: str | None = None
+    job_id: str | None = None
+    bit_start: int | None = None
+    bit_end: int | None = None
 
 
 @dataclass
@@ -4215,6 +4570,7 @@ class CoreDreamRandomSource:
                  data_type: str = DEFAULT_DATA_TYPE, values=(),
                  draw_ids=(), fallback: bool = False,
                  fallback_reason: str | None = None,
+                 source_kind: str | None = None,
                  journal_sink: Callable[[dict], None] | None = None) -> None:
         self.pipeline_run_id = pipeline_run_id
         self.chat_id = chat_id
@@ -4226,6 +4582,7 @@ class CoreDreamRandomSource:
         self.draw_ids = [str(d) for d in draw_ids]
         self.fallback = bool(fallback)
         self.fallback_reason = fallback_reason
+        self.source_kind = source_kind
         self._journal_sink = journal_sink
 
     def pick(self, candidates, *, chat_id, purpose: str, k: int
@@ -4278,6 +4635,10 @@ class CoreDreamRandomSource:
             "fallback_reason": self.fallback_reason,
             "source_impl": (SOURCE_IMPL_PRNG if not quantum
                             else source_impl_for(provider_id)),
+            "source_kind": (
+                self.source_kind or
+                (SOURCE_KIND_QUANTUM_DIRECT if quantum
+                 else SOURCE_KIND_PRNG_FALLBACK)),
             "reserved": len(self.values),
             "used": len(used),
         }
@@ -5842,7 +6203,12 @@ class RandomSourceService:
                         source_impl=source_impl_for(reserved.provider_id),
                         fallback_reason=fb,
                         policy_version=str(policy_version or POLICY_VERSION),
-                        attempts=attempts)
+                        attempts=attempts,
+                        source_kind=reserved.source_kind,
+                        usage_class=reserved.usage_class,
+                        pool_id=reserved.pool_id, job_id=reserved.job_id,
+                        bit_start=reserved.bit_start,
+                        bit_end=reserved.bit_end)
             if pid not in skips:
                 skips[pid] = await self._no_stock_skip_reason(
                     pid, configured=self.provider_configured(pid),
@@ -5896,7 +6262,11 @@ class RandomSourceService:
                 batch_id=reserved.batch_id, draw_id=reserved.draw_id,
                 source_impl=source_impl_for(reserved.provider_id),
                 fallback_reason=fb,
-                policy_version=str(policy_version or POLICY_VERSION))
+                policy_version=str(policy_version or POLICY_VERSION),
+                source_kind=reserved.source_kind,
+                usage_class=reserved.usage_class,
+                pool_id=reserved.pool_id, job_id=reserved.job_id,
+                bit_start=reserved.bit_start, bit_end=reserved.bit_end)
         return None
 
     async def _prng_index_draw(self, n: int, *, chat_id, purpose,
@@ -5917,6 +6287,7 @@ class RandomSourceService:
                           selected_source=await self.selected_mode(chat_id),
                           provider=PROVIDER_PRNG, draw_id=draw_id,
                           source_impl=SOURCE_IMPL_PRNG,
+                          source_kind=SOURCE_KIND_PRNG_FALLBACK,
                           fallback_reason=fallback_reason,
                           policy_version=str(policy_version or POLICY_VERSION))
 
@@ -5934,6 +6305,7 @@ class RandomSourceService:
                           selected_source=await self.selected_mode(chat_id),
                           provider=PROVIDER_PRNG, draw_id=draw_id,
                           source_impl=SOURCE_IMPL_PRNG,
+                          source_kind=SOURCE_KIND_PRNG_FALLBACK,
                           fallback_reason=fallback_reason,
                           policy_version=str(policy_version or POLICY_VERSION))
 
@@ -7484,7 +7856,8 @@ class RandomSourceService:
             return IBM_BATCH_UNKNOWN
 
     async def _ibm_deposit_batch(self, batch: AnuBatch,
-                                 fingerprint: str | None = None) -> str:
+                                 fingerprint: str | None = None,
+                                 *, late_to_pool: bool = False) -> str:
         if self._store is None:
             raise IbmError("provider_unavailable", "store unavailable",
                            stage="deposit", sent=False)
@@ -7494,8 +7867,14 @@ class RandomSourceService:
             raise IbmError("validation_failed",
                            "ibm deposit without job id", stage="deposit",
                            sent=False)
+        if late_to_pool:
+            # Q-05: результат, зачисленный recovery после исходной операции,
+            # явно помечается late_to_pool в provenance/отдельном IBM-пуле;
+            # старый run/выбор задним числом не переписывается.
+            provenance["late_to_pool"] = True
+            batch.provenance = provenance
         # Exactly-once: детерминированный PK по IBM job ID. Повторный/
-        # concurrent deposit того же job'а не создаёт вторую партию.
+        # concurrent deposit того же job'а не создаёт вторую партию/пул.
         batch_id = "ibm_" + hashlib.sha256(
             job_id.encode("utf-8")).hexdigest()[:32]
         ref = _ibm_external_ref(provenance)
@@ -7911,7 +8290,8 @@ class RandomSourceService:
                     raise IbmError(
                         "claim_revoked", "recovery claim revoked",
                         stage="deposit", sent=False)
-                return await self._ibm_deposit_batch(batch, fingerprint)
+                return await self._ibm_deposit_batch(
+                    batch, fingerprint, late_to_pool=True)
 
             batches = await self._get_ibm_client().resume(
                 api_key=self._ibm_api_key(), crn=self._ibm_crn(),
@@ -8104,6 +8484,7 @@ class RandomSourceService:
         last_refills: dict = {}
         check_events: dict = {}
         refill_events: dict = {}
+        ibm_pool: dict = {}
         if st is not None:
             try:
                 last_batch_raw = await st.last_batch_info()
@@ -8129,6 +8510,12 @@ class RandomSourceService:
                     provider=PROVIDER_ID_IBM)
             except Exception:
                 refill_events = {}
+            try:
+                snap_pool = getattr(st, "ibm_pool_snapshot", None)
+                if callable(snap_pool):
+                    ibm_pool = await snap_pool()
+            except Exception:
+                ibm_pool = {}
         last_batch = None
         if last_batch_raw is not None:
             public_fields = (
@@ -8282,6 +8669,10 @@ class RandomSourceService:
                     # R05B §3.4: безопасные события отдельно от health.
                     "last_refill_event": refill_ev,
                     "last_access_event": access_ev,
+                    "pool_ready_bits": ibm_pool.get("bits_ready"),
+                    "pool_claims": ibm_pool.get("claims"),
+                    "pool_last_measured_at": ibm_pool.get(
+                        "last_measured_at"),
                     "diagnosis": {
                         "classification": classification,
                         "healthy": (access_ev or {}).get("healthy")
@@ -8429,6 +8820,9 @@ class RandomSourceService:
             "plan": self._plan(),
             "policy_version": POLICY_VERSION,
             "source_impl": SOURCE_IMPL_PRNG,
+            "source_kind": source_kind_for(
+                effective, selection.effective_provider),
+            "ibm_pool": ibm_pool,
             "python_version": platform.python_version(),
         }
 
@@ -8612,7 +9006,11 @@ class RandomSourceService:
                     chunk = await self._store.reserve_chunk(
                         chunk_size,
                         config_fingerprint=self._provider_fingerprint(pid),
-                        provider_ids=provider_ids)
+                        provider_ids=provider_ids,
+                        usage_class="pooled_used",
+                        run_id=(f"pipeline:{pipeline_run_id}"
+                                if pipeline_run_id is not None else None),
+                        purpose=PURPOSE_LESS_STUDIED, chat_id=chat_id)
                 except Exception:
                     logger.warning("[random_source] dream reserve failed",
                                    exc_info=True)
@@ -8632,6 +9030,8 @@ class RandomSourceService:
                         batch_id=first.batch_id, data_type=first.data_type,
                         values=[c.value for c in chunk],
                         draw_ids=[c.draw_id for c in chunk],
+                        source_kind=(first.source_kind
+                                     or SOURCE_KIND_QUANTUM_DIRECT),
                         journal_sink=self._enqueue_journal)
                 if pid not in attempt_skips:
                     attempt_skips[pid] = await self._no_stock_skip_reason(

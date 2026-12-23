@@ -893,6 +893,7 @@ class StatusService:
                 # «Не показывать quantum-статус при фактическом PRNG»: явный
                 # флаг для UI + точный блокер рядом.
                 "quantum_active": effective == "quantum",
+                "source_kind": snap.get("source_kind"),
                 "anu_state": snap.get("anu_state"),
                 "blocker": snap.get("fallback_reason"),
                 "fallback_provider": snap.get("fallback_provider"),
@@ -968,6 +969,9 @@ class StatusService:
                 "ibm_key_present": bool(snap.get("ibm_key_present")),
                 "ibm_crn_present": bool(snap.get("ibm_crn_present")),
                 "ibm_dependency": snap.get("ibm_dependency"),
+                # Q-05/Q-06: отдельный IBM-пул измеренных битов/claims
+                # (только счётчики/provenance, без сырых битов и секретов).
+                "ibm_pool": snap.get("ibm_pool") or {},
                 # R05B §3.4: безопасный диагноз доступа/пополнения (без
                 # токена/заголовков/полного CRN/тел исключений).
                 "ibm_diagnosis": snap.get("ibm_diagnosis") or {},
