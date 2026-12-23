@@ -164,6 +164,8 @@ async def test_link_revocation_cancels_dependent_continuation_after_restart(
         db, chat_id=-1001, user_id=7,
         remaining_steps=[{"step_id": "own", "tool": "send_message",
                           "arguments": {"text": "own"}}],
+        checkout_kind="intake", checkout_id="own-checkout",
+        order_intent_id="own-order", checkout_chat_id=-1001,
         now=NOW)
     assert dep and independent
     assert await chat_links.revoke_link(
@@ -176,11 +178,13 @@ async def test_link_revocation_cancels_dependent_continuation_after_restart(
     class Router:
         async def dispatch(self, name, arguments, context):
             calls.append((name, arguments, context.chat_id))
-            return json.dumps({"status": "success", "text": "ok"})
+            return json.dumps({"status": "success", "message_id": 81,
+                               "chat_id": -1001})
 
     outcomes = await continuations.resume_for_target(
         db, chat_id=-1001, user_id=7, router=Router(), bot=bot,
-        action_result={"ref": "confirmed"}, now=NOW + 3)
+        continuation_id=independent,
+        action_result={"status": "success", "ref": "confirmed"}, now=NOW + 3)
     states = {item["continuation_id"]: item["state"] for item in outcomes}
     assert states[independent] == "done"
     assert states.get(dep) in (None, "cancelled")
@@ -189,9 +193,13 @@ async def test_link_revocation_cancels_dependent_continuation_after_restart(
     live = await continuations.register_continuation(
         db, chat_id=-1001, user_id=7,
         remaining_steps=[{"step_id": "later", "tool": "send_message",
-                          "arguments": {"text": "later"}}], now=NOW + 4)
+                          "arguments": {"text": "later"}}],
+        checkout_kind="intake", checkout_id="late-checkout",
+        order_intent_id="late-order", checkout_chat_id=-1001, now=NOW + 4)
     actions = await continuations.resume_for_target(
         db, chat_id=-1001, user_id=7, router=Router(), bot=bot,
+        continuation_id=live,
+        action_result={"status": "success", "ref": "later-confirmed"},
         now=NOW + 5)
     assert any(item["continuation_id"] == live and item["state"] == "done"
                for item in actions)
@@ -273,7 +281,8 @@ async def test_link_revocation_and_denial_survive_real_db_reopen(tmp_path):
 
         outcomes = await continuations.resume_for_target(
             db2, chat_id=-1001, user_id=7, router=Router(), bot=bot,
-            now=NOW + 2)
+            continuation_id=cid,
+            action_result={"status": "success", "ref": "x"}, now=NOW + 2)
         assert not calls
         assert all(item.get("continuation_id") != cid
                    or item.get("state") == "cancelled" for item in outcomes)

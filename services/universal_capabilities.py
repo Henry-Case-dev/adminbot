@@ -1575,6 +1575,111 @@ async def render_chart(router, arguments: dict, ctx) -> str:
     })
 
 
+def _checkout_continuation_binding(delivery_chat_id: int, user_id: int,
+                                   adapter) -> dict:
+    """Durable identity of the exact checkout created/continued by this turn.
+
+    The continuation is bound to the panel draft / intake session and its
+    stable order intent, never to chat+buyer alone.  Reads only the existing
+    shop draft/intake stores; does not create or mutate anything.
+    """
+    try:
+        from handlers import shop_panel as _panel_handler
+        from services import shop_checkout_claim as _claim
+        thread_scope = None
+        thread_fn = getattr(_panel_handler, "thread_scope_of", None)
+        if callable(thread_fn):
+            thread_scope = thread_fn(adapter)
+        else:
+            thread_scope = getattr(adapter, "message_thread_id", None)
+        sessions = getattr(_panel_handler, "_sessions", None)
+        session = None
+        if sessions is not None and callable(getattr(sessions, "get", None)):
+            session = sessions.get(int(delivery_chat_id), int(user_id))
+        if session is not None:
+            scope_fn = getattr(_panel_handler, "_session_thread_scope_ok",
+                               None)
+            if callable(scope_fn) and not scope_fn(thread_scope, session):
+                session = None
+            else:
+                stage = str(getattr(session, "stage", "") or "")
+                if stage in ("cancelled", "done", "expired", "intake_error"):
+                    session = None
+        intake = None
+        intake_fn = getattr(_panel_handler, "_get_intake", None)
+        if callable(intake_fn):
+            intake = intake_fn()
+        intake_id = (str(getattr(session, "intake_session_id", "") or "")
+                     if session is not None else "")
+        if session is None and not intake_id and intake is not None:
+            getter = getattr(intake, "latest_open_session", None)
+            if callable(getter):
+                try:
+                    durable = getter(
+                        user_id=int(user_id), chat_id=int(delivery_chat_id),
+                        product_key=None, thread_id=thread_scope)
+                except Exception:
+                    durable = None
+                if durable is not None:
+                    intake_id = str(getattr(durable, "session_id", "") or "")
+        if session is None and not intake_id:
+            return {}
+        action = ""
+        revision = None
+        if intake_id and intake is not None:
+            try:
+                snapshot = intake.session_snapshot(
+                    user_id=int(user_id), chat_id=int(delivery_chat_id),
+                    session_id=intake_id)
+            except Exception:
+                snapshot = None
+            if snapshot is not None:
+                revision = int(getattr(snapshot, "revision", 0) or 0)
+                fields_fn = getattr(_panel_handler, "_checkout_intent_fields",
+                                    None)
+                fields = (fields_fn(getattr(snapshot, "intent", None))
+                          if callable(fields_fn) else {})
+                if isinstance(fields, Mapping):
+                    action = str(fields.get("capability")
+                                 or fields.get("action") or "")
+        product = ""
+        token = ""
+        existing_order = ""
+        if session is not None:
+            product = str(getattr(getattr(session, "product_key", None),
+                                  "value", "") or "")
+            action = action or product
+            token = str(getattr(session, "token", "") or "")
+            existing_order = str(getattr(session, "order_id", "") or "")
+            if revision is None:
+                revision = int(getattr(session, "revision", 0) or 0)
+        if intake_id:
+            return {
+                "checkout_kind": "intake",
+                "checkout_id": intake_id,
+                "order_intent_id": _claim.order_id_intake(intake_id),
+                "checkout_revision": revision,
+                "checkout_chat_id": int(delivery_chat_id),
+                "checkout_action": action or product,
+                "order_id": existing_order,
+            }
+        if token:
+            return {
+                "checkout_kind": "panel",
+                "checkout_id": token,
+                "order_intent_id": _claim.order_id_panel(token),
+                "checkout_revision": revision,
+                "checkout_chat_id": int(delivery_chat_id),
+                "checkout_action": action or product,
+                "order_id": existing_order,
+            }
+        return {}
+    except Exception:
+        logger.info("[universal] checkout binding capture failed",
+                    exc_info=True)
+        return {}
+
+
 async def shop_service_request(router, arguments: dict, ctx) -> str:
     """Delegate a shop/moderation request to the existing canonical flow.
 
@@ -1670,6 +1775,10 @@ async def shop_service_request(router, arguments: dict, ctx) -> str:
         ctx, chat_id=delivery_chat_id if cross_chat else None,
         thread_id=(getattr(ctx, "link_topic_id", None)
                    if cross_chat else None))
+    cancel_binding = (
+        _checkout_continuation_binding(delivery_chat_id, int(user_id),
+                                       adapter)
+        if service_action == _l1.SERVICE_ACTION_CANCEL else {})
     try:
         handled = bool(await _request_handler.execute_service_request(
             plan, adapter))
@@ -1679,6 +1788,20 @@ async def shop_service_request(router, arguments: dict, ctx) -> str:
         return _error("service_failed", "Не удалось обработать запрос услуги")
     if not handled:
         return _error("unavailable", "Оформление услуги недоступно")
+    if service_action == _l1.SERVICE_ACTION_CANCEL and cancel_binding:
+        try:
+            from services import action_continuations as _continuations
+            db = getattr(getattr(router, "deps", None), "db", None)
+            await _continuations.cancel_for_checkout(
+                db,
+                checkout_id=str(cancel_binding.get("checkout_id") or ""),
+                order_intent_id=str(
+                    cancel_binding.get("order_intent_id") or ""),
+                order_id=str(cancel_binding.get("order_id") or ""),
+                reason="checkout_cancelled")
+        except Exception:
+            logger.warning("[universal] continuation cancel failed",
+                           exc_info=True)
     summary = ""
     if service_action != _l1.SERVICE_ACTION_CANCEL:
         try:
@@ -1693,25 +1816,43 @@ async def shop_service_request(router, arguments: dict, ctx) -> str:
         try:
             from services import action_continuations as _continuations
             db = getattr(getattr(router, "deps", None), "db", None)
+            binding = _checkout_continuation_binding(
+                delivery_chat_id, int(user_id), adapter)
             saved_results = {}
             for step_id, typed in (
                     getattr(ctx, "step_outputs", None) or {}).items():
                 if hasattr(typed, "as_dict"):
                     saved_results[str(step_id)] = typed.as_dict()
-            continuation_id = await _continuations.register_continuation(
-                db, chat_id=int(chat_id), user_id=int(user_id),
-                remaining_steps=remaining_steps,
-                goal_text=str(getattr(ctx, "query", "") or ""),
-                pending_tool="shop_service_request", service_id=service_id,
-                results=saved_results,
-                thread_id=getattr(ctx, "message_thread_id", None),
-                link_id=(str(getattr(ctx, "link_id", "") or "")
-                         if cross_chat else ""),
-                link_action=("moderate" if cross_chat else ""),
-                source_chat_id=(int(chat_id) if cross_chat else None),
-                target_chat_id=(int(target_chat_id) if cross_chat else None),
-                data_class=(str(getattr(ctx, "link_data_class", "") or "text")
-                            if cross_chat else ""))
+            if binding.get("checkout_id") \
+                    and binding.get("order_intent_id"):
+                continuation_id = await _continuations.register_continuation(
+                    db, chat_id=int(chat_id), user_id=int(user_id),
+                    remaining_steps=remaining_steps,
+                    goal_text=str(getattr(ctx, "query", "") or ""),
+                    pending_tool="shop_service_request",
+                    service_id=service_id,
+                    order_id=str(binding.get("order_id") or ""),
+                    order_intent_id=str(
+                        binding.get("order_intent_id") or ""),
+                    checkout_kind=str(binding.get("checkout_kind") or ""),
+                    checkout_id=str(binding.get("checkout_id") or ""),
+                    checkout_revision=binding.get("checkout_revision"),
+                    checkout_chat_id=binding.get("checkout_chat_id"),
+                    checkout_action=str(
+                        binding.get("checkout_action") or ""),
+                    results=saved_results,
+                    thread_id=getattr(ctx, "message_thread_id", None),
+                    link_id=(str(getattr(ctx, "link_id", "") or "")
+                             if cross_chat else ""),
+                    link_action=("moderate" if cross_chat else ""),
+                    source_chat_id=(int(chat_id) if cross_chat else None),
+                    target_chat_id=(int(target_chat_id) if cross_chat else None),
+                    data_class=(str(getattr(ctx, "link_data_class", "")
+                                    or "text") if cross_chat else ""))
+            else:
+                logger.info("[universal] continuation skipped: no durable "
+                            "checkout binding | chat=%s | user=%s",
+                            delivery_chat_id, user_id)
             if continuation_id:
                 setattr(ctx, "goal_continuation_pending", True)
         except Exception:

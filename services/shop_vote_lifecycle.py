@@ -2938,11 +2938,23 @@ class ShopVoteLifecycle:
             router = getattr(service, "tool_router", None)
             if router is None:
                 return
+            order_checkout_id = ""
+            order = _order_of(self._orders, str(vote.order_id))
+            if order is not None:
+                quote = getattr(order, "quote", None)
+                terms = getattr(quote, "terms", None)
+                params = (terms.get("params")
+                          if isinstance(terms, Mapping) else None)
+                if isinstance(params, Mapping):
+                    order_checkout_id = str(
+                        params.get("proposal_ref") or "")
             await _cont.resume_for_target(
                 self._db, chat_id=int(vote.chat_id),
                 user_id=int(vote.buyer_user_id), router=router,
                 bot=self._bot, order_id=str(vote.order_id),
-                action_result={"order_id": str(vote.order_id),
+                order_checkout_id=order_checkout_id,
+                action_result={"status": "success",
+                               "order_id": str(vote.order_id),
                                "ref": str(outcome_ref or ""),
                                "text": str(outcome_ref or "")})
         except Exception:

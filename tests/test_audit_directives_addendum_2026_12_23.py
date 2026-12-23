@@ -522,6 +522,8 @@ async def test_goal_continuation_resumes_remaining_steps_after_confirmed_action(
             pending_tool="shop_service_request", service_id="moderation",
             remaining_steps=[{"step_id": "after", "tool": "send_message",
                               "arguments": {"text": "готово"}}],
+            checkout_kind="intake", checkout_id="sess-cont",
+            order_intent_id="order-cont", checkout_chat_id=CHAT,
             now=NOW)
         assert cid
         calls = []
@@ -529,15 +531,18 @@ async def test_goal_continuation_resumes_remaining_steps_after_confirmed_action(
         class Router:
             async def dispatch(self, name, arguments, context):
                 calls.append((name, dict(arguments), context.user_id))
-                return json.dumps({"status": "success", "text": "ok"})
+                return json.dumps({"status": "success",
+                                   "message_id": 77, "chat_id": CHAT})
 
         outcomes = await ac.resume_for_target(
             db, chat_id=CHAT, user_id=BUYER, router=Router(),
-            action_result={"ref": "action:done"}, now=NOW + 1)
+            order_id="order-cont",
+            action_result={"status": "success", "ref": "action:done"},
+            now=NOW + 1)
         assert outcomes and outcomes[0]["state"] == "done"
         assert calls == [("send_message", {"text": "готово"}, BUYER)]
         assert await ac.list_waiting(
-            db, chat_id=CHAT, user_id=BUYER) == []
+            db, chat_id=CHAT, user_id=BUYER, order_id="order-cont") == []
     finally:
         await db.close()
 
