@@ -85,6 +85,48 @@ USES = frozenset({
 })
 USE_SETTING_KEYS = {use: f"memory.random_uses_{use}" for use in USES}
 
+# ── S-03: durable per-run QAN funnel (survives mca_events TTL/prune) ────────
+# Additive v68 table owned by this module; database.py only applies the DDL.
+# One row per stable operation_id/run accumulates stage flags; the source
+# event detail remains in mca_events only until retention, while these
+# durable counts/denominators survive TTL. No raw chat text/secrets stored.
+RANDOM_FUNNEL_TABLE = "mca_random_funnel_runs"
+RANDOM_FUNNEL_MIGRATION_STEP_NAME = "random_funnel_v68"
+RANDOM_FUNNEL_POLICY_VERSION = "mca-random-funnel-v1"
+RANDOM_FUNNEL_DDL_SQLITE = (
+    "CREATE TABLE IF NOT EXISTS " + RANDOM_FUNNEL_TABLE + " ("
+    "run_key TEXT PRIMARY KEY, "
+    "first_ts INTEGER NOT NULL, "
+    "last_ts INTEGER NOT NULL, "
+    "chat_id INTEGER, "
+    "operation_id TEXT, "
+    "trace_id TEXT, "
+    "purpose TEXT, "
+    "actual_source TEXT, "
+    "actual_provider TEXT, "
+    "suggested INTEGER NOT NULL DEFAULT 0, "
+    "accepted INTEGER NOT NULL DEFAULT 0, "
+    "persisted_or_published INTEGER NOT NULL DEFAULT 0, "
+    "not_persisted INTEGER NOT NULL DEFAULT 0, "
+    "silent INTEGER NOT NULL DEFAULT 0, "
+    "failed INTEGER NOT NULL DEFAULT 0, "
+    "skipped INTEGER NOT NULL DEFAULT 0, "
+    "no_draw INTEGER NOT NULL DEFAULT 0, "
+    "event_count INTEGER NOT NULL DEFAULT 0, "
+    "last_stage TEXT, "
+    "last_outcome TEXT, "
+    "last_reason TEXT, "
+    "updated_at INTEGER NOT NULL)"
+)
+RANDOM_FUNNEL_INDEX_DDL = (
+    "CREATE INDEX IF NOT EXISTS idx_mca_random_funnel_chat_ts "
+    "ON " + RANDOM_FUNNEL_TABLE + "(chat_id, last_ts)",
+    "CREATE INDEX IF NOT EXISTS idx_mca_random_funnel_last_ts "
+    "ON " + RANDOM_FUNNEL_TABLE + "(last_ts)",
+)
+RANDOM_FUNNEL_DDL_SQLITE_STATEMENTS = (
+    RANDOM_FUNNEL_DDL_SQLITE, *RANDOM_FUNNEL_INDEX_DDL)
+
 # Lifecycle (D5): selected ≠ истина/публикация; повторную выборку после
 # неудачного варианта не крутить (primary или молчание + причина).
 LIFE_CANDIDATE = "candidate"
@@ -278,6 +320,342 @@ def emit_influence(*, purpose: str, chat_id, operation_id,
           chat_id=(int(chat_id) if chat_id is not None else None),
           trace_id=_short(operation_id), pipeline_run_id=pipeline_run_id,
           entity_ids=entity)
+
+
+def _funnel_entity(raw) -> dict:
+    if isinstance(raw, dict):
+        return raw
+    if not raw:
+        return {}
+    try:
+        parsed = json.loads(raw) if isinstance(raw, str) else raw
+        return parsed if isinstance(parsed, dict) else {}
+    except Exception:
+        return {}
+
+
+async def record_funnel_event(conn, ev: dict) -> bool:
+    """Durable S-03 funnel row update from one flushed random-uses event.
+
+    Called inside the existing `mca_events.flush_events` transaction. Only
+    events with a stable run identity (`operation_id`/`trace_id`/`draw_id`)
+    are aggregated; an unstable event never creates a phantom suggested run.
+    Idempotent-ish per stage flags: repeated delivery does not double-count a
+    run in denominators (flags are OR-ed per run row)."""
+    if str(ev.get("component") or "") != "random":
+        return False
+    name = str(ev.get("event_name") or "")
+    if name not in ("random_uses", "random_uses_lifecycle"):
+        return False
+    entity = _funnel_entity(ev.get("entity_ids"))
+    operation_id = (str(entity.get("operation_id") or "").strip()
+                    or str(ev.get("trace_id") or "").strip()
+                    or str(entity.get("draw_id") or "").strip())
+    if not operation_id:
+        return False
+    operation_id = operation_id[:160]
+    chat_id = ev.get("chat_id")
+    if chat_id is None and entity.get("chat_id") is not None:
+        try:
+            chat_id = int(entity.get("chat_id"))
+        except (TypeError, ValueError):
+            chat_id = None
+    try:
+        chat_id = int(chat_id) if chat_id is not None else None
+    except (TypeError, ValueError):
+        chat_id = None
+    try:
+        ts = int(ev.get("ts") or time.time())
+    except (TypeError, ValueError):
+        ts = int(time.time())
+    stage = str(entity.get("influence_stage") or ev.get("stage") or "").strip()
+    outcome = str(ev.get("outcome") or "").strip()
+    reason = str(ev.get("reason_code") or entity.get("rejection_reason")
+                 or "").strip() or None
+    purpose = str(entity.get("purpose") or ev.get("stage") or "").strip() or None
+    source = str(entity.get("actual_source") or "").strip() or None
+    provider = str(entity.get("actual_provider") or "").strip() or None
+    accepted = bool(entity.get("decision_delivered") is True
+                    or stage in ("accepted", "decision_delivered")
+                    and entity.get("decision_delivered") is not False)
+    # Never infer delivery from stage alone when the explicit false flag exists.
+    if entity.get("decision_delivered") is False:
+        accepted = False
+    persisted = bool(entity.get("published_or_persisted") is True)
+    not_persisted = bool(
+        stage == "not_persisted"
+        or bool(entity.get("rejection_reason"))
+        or entity.get("final") == "not_used")
+    no_draw = bool(
+        reason in ("random_unavailable", "provider_unavailable",
+                   "no_eligible_alternative", "disabled")
+        or outcome == "deferred")
+    try:
+        cur = await conn.execute(
+            "SELECT * FROM " + RANDOM_FUNNEL_TABLE + " WHERE run_key = ?",
+            (operation_id,))
+        existing = await cur.fetchone()
+    except Exception:
+        existing = None
+    if existing is not None:
+        row = dict(existing)
+        first_ts = min(int(row.get("first_ts") or ts), ts)
+        last_ts = max(int(row.get("last_ts") or ts), ts)
+        newer = ts >= int(row.get("last_ts") or 0)
+        merged = {
+            "first_ts": first_ts,
+            "last_ts": last_ts,
+            "chat_id": row.get("chat_id") if row.get("chat_id") is not None
+            else chat_id,
+            "operation_id": operation_id,
+            "trace_id": row.get("trace_id") or (
+                str(ev.get("trace_id") or "").strip() or None),
+            "purpose": (purpose if newer and purpose else None)
+            or row.get("purpose"),
+            "actual_source": (source if newer and source else None)
+            or row.get("actual_source"),
+            "actual_provider": (provider if newer and provider else None)
+            or row.get("actual_provider"),
+            "suggested": max(int(row.get("suggested") or 0), 1),
+            "accepted": max(int(row.get("accepted") or 0), 1 if accepted else 0),
+            "persisted_or_published": max(
+                int(row.get("persisted_or_published") or 0),
+                1 if persisted else 0),
+            "not_persisted": max(
+                int(row.get("not_persisted") or 0),
+                1 if not_persisted else 0),
+            "silent": max(int(row.get("silent") or 0),
+                          1 if outcome == "silent" else 0),
+            "failed": max(int(row.get("failed") or 0),
+                          1 if outcome == "failed" else 0),
+            "skipped": max(int(row.get("skipped") or 0),
+                           1 if outcome == "skipped" else 0),
+            "no_draw": max(int(row.get("no_draw") or 0),
+                           1 if no_draw else 0),
+            "event_count": int(row.get("event_count") or 0) + 1,
+            "last_stage": stage if newer and stage else row.get("last_stage"),
+            "last_outcome": outcome if newer and outcome else row.get(
+                "last_outcome"),
+            "last_reason": reason if newer and reason else row.get(
+                "last_reason"),
+            "updated_at": max(int(row.get("updated_at") or ts), ts),
+        }
+        await conn.execute(
+            "UPDATE " + RANDOM_FUNNEL_TABLE + " SET "
+            "first_ts=?, last_ts=?, chat_id=?, operation_id=?, trace_id=?, "
+            "purpose=?, actual_source=?, actual_provider=?, suggested=?, "
+            "accepted=?, persisted_or_published=?, not_persisted=?, "
+            "silent=?, failed=?, skipped=?, no_draw=?, event_count=?, "
+            "last_stage=?, last_outcome=?, last_reason=?, updated_at=? "
+            "WHERE run_key = ?",
+            (merged["first_ts"], merged["last_ts"], merged["chat_id"],
+             merged["operation_id"], merged["trace_id"], merged["purpose"],
+             merged["actual_source"], merged["actual_provider"],
+             merged["suggested"], merged["accepted"],
+             merged["persisted_or_published"], merged["not_persisted"],
+             merged["silent"], merged["failed"], merged["skipped"],
+             merged["no_draw"], merged["event_count"], merged["last_stage"],
+             merged["last_outcome"], merged["last_reason"],
+             merged["updated_at"], operation_id))
+        return True
+    await conn.execute(
+        "INSERT OR IGNORE INTO " + RANDOM_FUNNEL_TABLE + " ("
+        "run_key, first_ts, last_ts, chat_id, operation_id, trace_id, purpose, "
+        "actual_source, actual_provider, suggested, accepted, "
+        "persisted_or_published, not_persisted, silent, failed, skipped, "
+        "no_draw, event_count, last_stage, last_outcome, last_reason, "
+        "updated_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+        (operation_id, ts, ts, chat_id, operation_id,
+         str(ev.get("trace_id") or "").strip() or None, purpose, source,
+         provider, 1, 1 if accepted else 0, 1 if persisted else 0,
+         1 if not_persisted else 0, 1 if outcome == "silent" else 0,
+         1 if outcome == "failed" else 0, 1 if outcome == "skipped" else 0,
+         1 if no_draw else 0, 1, stage or None, outcome or None, reason, ts))
+    return True
+
+
+def _funnel_empty_counts() -> dict:
+    return {
+        "runs": 0, "suggested": 0, "accepted": 0,
+        "persisted_or_published": 0, "not_persisted": 0, "silent": 0,
+        "failed": 0, "skipped": 0, "no_draw": 0,
+    }
+
+
+def _funnel_rate(numerator: int, denominator: int) -> float | None:
+    """No percentage without a real denominator (S-03)."""
+    if denominator <= 0:
+        return None
+    return round(float(numerator) / float(denominator), 4)
+
+
+async def random_funnel_snapshot(
+        db, *, chat_id: int | None = None, is_global_admin: bool = False,
+        chat_scope_allowed: bool = True, window_days: int = 30,
+        now: int | None = None, since: int | None = None,
+        until: int | None = None) -> dict:
+    """Read-only S-03 QAN run funnel with durable denominators/replay status.
+
+    Counts/rates are computed from durable `mca_random_funnel_runs` rows, so
+    they survive `mca_events` TTL/prune. If event detail for an included run
+    window was pruned, detailed replay is explicitly marked unavailable; the
+    aggregate remains honest and no rate is shown when its denominator is 0.
+    """
+    generated = int(now if now is not None else time.time())
+    base = {
+        "policy_version": RANDOM_FUNNEL_POLICY_VERSION,
+        "window_days": int(window_days),
+        "generated_at": generated,
+        "scope": "restricted",
+        "state": "restricted",
+        "counts": _funnel_empty_counts(),
+        "funnel": [],
+        "denominators": {
+            "accepted": {"numerator": 0, "denominator": 0, "rate": None},
+            "persisted_or_published": {
+                "numerator": 0, "denominator": 0, "rate": None},
+        },
+        "outcomes": {},
+        "detail_replay": {"available": False,
+                          "reason": "scope_restricted"},
+    }
+    if db is None:
+        base.update({"state": "no_data",
+                     "detail_replay": {"available": False,
+                                       "reason": "store_unavailable"}})
+        return base
+    scope = "restricted"
+    clauses: list[str] = []
+    params: list = []
+    if chat_id is not None and chat_scope_allowed:
+        scope = "chat"
+        clauses.append("chat_id = ?")
+        params.append(int(chat_id))
+    elif chat_id is None and is_global_admin:
+        scope = "global"
+    else:
+        return base
+    lower = int(since) if since is not None else (
+        generated - max(1, int(window_days)) * 86400)
+    upper = int(until) if until is not None else generated + 86400
+    clauses.append("last_ts >= ?")
+    params.append(lower)
+    clauses.append("last_ts <= ?")
+    params.append(upper)
+    where = " WHERE " + " AND ".join(clauses)
+    try:
+        cur = await db.db.execute(
+            "SELECT COUNT(*) AS runs, "
+            "COALESCE(SUM(suggested), 0) AS suggested, "
+            "COALESCE(SUM(accepted), 0) AS accepted, "
+            "COALESCE(SUM(persisted_or_published), 0) AS persisted, "
+            "COALESCE(SUM(not_persisted), 0) AS not_persisted, "
+            "COALESCE(SUM(silent), 0) AS silent, "
+            "COALESCE(SUM(failed), 0) AS failed, "
+            "COALESCE(SUM(skipped), 0) AS skipped, "
+            "COALESCE(SUM(no_draw), 0) AS no_draw, "
+            "MIN(first_ts) AS oldest_run_ts, "
+            "MAX(last_ts) AS newest_run_ts "
+            "FROM " + RANDOM_FUNNEL_TABLE + where, tuple(params))
+        row = await cur.fetchone()
+        cur = await db.db.execute(
+            "SELECT COALESCE(last_outcome, 'unknown') AS outcome, COUNT(*) AS c "
+            "FROM " + RANDOM_FUNNEL_TABLE + where + " GROUP BY last_outcome",
+            tuple(params))
+        outcomes = {str(r["outcome"]): int(r["c"] or 0)
+                    for r in await cur.fetchall()}
+        # Event detail availability (TTL/prune aware) for the same scope/range.
+        ev_clauses = ["component = 'random'",
+                      "event_name IN ('random_uses','random_uses_lifecycle')",
+                      "ts >= ?", "ts <= ?"]
+        ev_params: list = [lower, upper]
+        if scope == "chat":
+            ev_clauses.append("chat_id = ?")
+            ev_params.append(int(chat_id))
+        cur = await db.db.execute(
+            "SELECT COUNT(*) AS c, MIN(ts) AS oldest_event_ts, "
+            "MAX(ts) AS newest_event_ts FROM mca_events WHERE "
+            + " AND ".join(ev_clauses), tuple(ev_params))
+        ev_row = await cur.fetchone()
+    except Exception:
+        logger.warning("[mca10b] random funnel snapshot failed", exc_info=True)
+        base.update({"scope": scope, "state": "unavailable",
+                     "detail_replay": {"available": False,
+                                       "reason": "store_unavailable"}})
+        return base
+    counts = _funnel_empty_counts()
+    if row is not None:
+        counts = {
+            "runs": int(row["runs"] or 0),
+            "suggested": int(row["suggested"] or 0),
+            "accepted": int(row["accepted"] or 0),
+            "persisted_or_published": int(row["persisted"] or 0),
+            "not_persisted": int(row["not_persisted"] or 0),
+            "silent": int(row["silent"] or 0),
+            "failed": int(row["failed"] or 0),
+            "skipped": int(row["skipped"] or 0),
+            "no_draw": int(row["no_draw"] or 0),
+        }
+    suggested = counts["suggested"]
+    accepted = counts["accepted"]
+    persisted = counts["persisted_or_published"]
+    rates = {
+        "accepted": {"numerator": accepted, "denominator": suggested,
+                     "rate": _funnel_rate(accepted, suggested)},
+        "persisted_or_published": {
+            "numerator": persisted, "denominator": accepted,
+            "rate": _funnel_rate(persisted, accepted)},
+    }
+    oldest_run_ts = (int(row["oldest_run_ts"])
+                     if row is not None and row["oldest_run_ts"] is not None
+                     else None)
+    newest_run_ts = (int(row["newest_run_ts"])
+                     if row is not None and row["newest_run_ts"] is not None
+                     else None)
+    events_count = int(ev_row["c"] or 0) if ev_row is not None else 0
+    oldest_event_ts = (int(ev_row["oldest_event_ts"])
+                       if ev_row is not None
+                       and ev_row["oldest_event_ts"] is not None else None)
+    if counts["runs"] == 0:
+        state = "no_data"
+        replay_available = False
+        replay_reason = "no_runs"
+    else:
+        state = "ok"
+        replay_available = bool(
+            events_count > 0 and oldest_event_ts is not None
+            and (oldest_run_ts is None or oldest_event_ts <= oldest_run_ts))
+        replay_reason = (None if replay_available
+                         else "events_expired_after_retention")
+    funnel = [
+        {"stage": "suggested", "count": suggested,
+         "denominator": suggested,
+         "rate": _funnel_rate(suggested, suggested)},
+        {"stage": "accepted", "count": accepted,
+         "denominator": suggested,
+         "rate": rates["accepted"]["rate"]},
+        {"stage": "persisted_or_published", "count": persisted,
+         "denominator": accepted,
+         "rate": rates["persisted_or_published"]["rate"]},
+    ]
+    base.update({
+        "scope": scope,
+        "state": state,
+        "counts": counts,
+        "funnel": funnel,
+        "denominators": rates,
+        "outcomes": outcomes,
+        "oldest_run_ts": oldest_run_ts,
+        "newest_run_ts": newest_run_ts,
+        "detail_replay": {
+            "available": replay_available,
+            "reason": replay_reason,
+            "events_count": events_count,
+            "oldest_event_ts": oldest_event_ts,
+            "oldest_run_ts": oldest_run_ts,
+        },
+    })
+    return base
 
 
 async def select_focus_index(db, *, purpose: str, candidates,

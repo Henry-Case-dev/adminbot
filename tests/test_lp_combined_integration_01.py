@@ -92,7 +92,7 @@ async def test_v64_shop56_database_upgrades_to_v65_preserving_shop_data(
     await upgraded.initialize()
     try:
         cur = await upgraded.db.execute("PRAGMA user_version")
-        assert (await cur.fetchone())[0] == 67
+        assert (await cur.fetchone())[0] == 68
         cur = await upgraded.db.execute(
             "SELECT version, name FROM schema_migrations WHERE version >= 65 "
             "ORDER BY version")
@@ -100,7 +100,8 @@ async def test_v64_shop56_database_upgrades_to_v65_preserving_shop_data(
         assert rows == [
             (65, "incident_job_evidence_v65"),
             (66, "shop_window_deliveries_v66"),
-            (67, "ibm_bit_pool_v67")]
+            (67, "ibm_bit_pool_v67"),
+            (68, "random_funnel_v68")]
         cur = await upgraded.db.execute(
             "PRAGMA table_info(mca_incidents)")
         cols = {str(r["name"]): dict(r) for r in await cur.fetchall()}
@@ -132,7 +133,7 @@ async def test_v64_shop56_database_upgrades_to_v65_preserving_shop_data(
     await again.initialize()
     try:
         cur = await again.db.execute("PRAGMA user_version")
-        assert (await cur.fetchone())[0] == 67
+        assert (await cur.fetchone())[0] == 68
         cur = await again.db.execute(
             "SELECT COUNT(*) AS c FROM schema_migrations WHERE version = 65")
         assert (await cur.fetchone())["c"] == 1
@@ -141,6 +142,9 @@ async def test_v64_shop56_database_upgrades_to_v65_preserving_shop_data(
         assert (await cur.fetchone())["c"] == 1
         cur = await again.db.execute(
             "SELECT COUNT(*) AS c FROM schema_migrations WHERE version = 67")
+        assert (await cur.fetchone())["c"] == 1
+        cur = await again.db.execute(
+            "SELECT COUNT(*) AS c FROM schema_migrations WHERE version = 68")
         assert (await cur.fetchone())["c"] == 1
     finally:
         await again.close()

@@ -755,6 +755,61 @@ class StatusService:
                            exc_info=True)
             return {"ready": False, "state": "unavailable"}
 
+    @classmethod
+    async def random_funnel_snapshot(
+            cls, *, chat_id: int | None = None, is_global_admin: bool = False,
+            chat_scope_allowed: bool = True, db=None,
+            window_days: int = 30) -> dict:
+        """Read-only S-03 QAN run funnel (durable rows, TTL-safe).
+
+        Same chat/global/restricted scope rules as the uses feed; no external
+        QRNG/LLM calls. Master OFF -> honest disabled (not fake zeros)."""
+        try:
+            from services import mca_gates
+            master = bool(mca_gates.random_uses_enabled())
+        except Exception:
+            master = True
+        if not master:
+            return {"enabled": False, "state": "disabled", "scope": "",
+                    "counts": {"runs": 0, "suggested": 0, "accepted": 0,
+                               "persisted_or_published": 0,
+                               "not_persisted": 0, "silent": 0, "failed": 0,
+                               "skipped": 0, "no_draw": 0},
+                    "denominators": {
+                        "accepted": {"numerator": 0, "denominator": 0,
+                                     "rate": None},
+                        "persisted_or_published": {
+                            "numerator": 0, "denominator": 0, "rate": None}},
+                    "funnel": [], "outcomes": {},
+                    "detail_replay": {"available": False,
+                                      "reason": "disabled"}}
+        try:
+            if db is None:
+                try:
+                    from services import lore_runtime
+                    db = lore_runtime.get_lore_db()
+                except Exception:
+                    db = None
+            from services import mca_exploration as _mx
+            snap = await _mx.random_funnel_snapshot(
+                db, chat_id=chat_id, is_global_admin=is_global_admin,
+                chat_scope_allowed=chat_scope_allowed,
+                window_days=window_days)
+            snap["enabled"] = True
+            return snap
+        except Exception:
+            logger.warning("[status] random funnel snapshot failed — "
+                           "fail-open", exc_info=True)
+            return {"enabled": True, "state": "unavailable",
+                    "scope": "restricted",
+                    "counts": {"runs": 0, "suggested": 0, "accepted": 0,
+                               "persisted_or_published": 0,
+                               "not_persisted": 0, "silent": 0, "failed": 0,
+                               "skipped": 0, "no_draw": 0},
+                    "denominators": {}, "funnel": [], "outcomes": {},
+                    "detail_replay": {"available": False,
+                                      "reason": "store_unavailable"}}
+
     async def random_source_snapshot(self, *, chat_id: int | None = None,
                                      is_global_admin: bool = False,
                                      chat_scope_allowed: bool = True,
@@ -778,7 +833,11 @@ class StatusService:
                     "state": "disabled", "quantum_active": False,
                     "field": {"ready": False, "state": "unavailable"},
                     "uses": {"enabled": False, "events": [], "cursor": None,
-                             "scope": ""}}
+                             "scope": ""},
+                    "funnel": {"enabled": False, "state": "disabled",
+                               "scope": "",
+                               "detail_replay": {"available": False,
+                                                 "reason": "disabled"}}}
         try:
             from services import mca_random_source
             service = mca_random_source.get_service()
@@ -1002,6 +1061,16 @@ class StatusService:
                     if lightweight else await self.random_uses_snapshot(
                         chat_id=chat_id, is_global_admin=is_global_admin,
                         chat_scope_allowed=chat_scope_allowed)),
+                # S-03: durable QAN run funnel; lightweight summary defers
+                # heavy reads just like uses/field.
+                "funnel": (
+                    {"enabled": None, "deferred": True, "scope": scope,
+                     "detail_replay": {"available": False,
+                                       "reason": "deferred"}}
+                    if lightweight else await self.random_funnel_snapshot(
+                        chat_id=chat_id, is_global_admin=is_global_admin,
+                        chat_scope_allowed=chat_scope_allowed,
+                        db=(ro_view or getattr(service, "db", None)))),
                 **({"diagnostics_deferred": True} if lightweight else {}),
             }
         except Exception:
@@ -1011,7 +1080,11 @@ class StatusService:
                     "state": "unavailable", "quantum_active": False,
                     "field": {"ready": False, "state": "unavailable"},
                     "uses": {"enabled": False, "events": [], "cursor": None,
-                             "scope": ""}}
+                             "scope": ""},
+                    "funnel": {"enabled": True, "state": "unavailable",
+                               "scope": "restricted",
+                               "detail_replay": {"available": False,
+                                                 "reason": "store_unavailable"}}}
 
     # ── «Опыт» (MCA-16, ADR-1028-15 D9/T-5006) ─────────────────────────────
 
