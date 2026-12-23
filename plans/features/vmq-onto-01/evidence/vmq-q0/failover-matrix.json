@@ -26,6 +26,7 @@
           "blocker": "provider_unavailable",
           "deferred": false,
           "transition": "prng",
+          "effective_local_prng": true,
           "selected_source": "quantum",
           "effective_source": "pseudorandom",
           "primary_provider": "ibm_quantum",
@@ -41,7 +42,7 @@
             "lfdr"
           ],
           "fallback_order_mode": "manual",
-          "fallback_reason": null,
+          "fallback_reason": "provider_unavailable",
           "skip_reasons": [
             {
               "provider": "ibm_quantum",
@@ -58,7 +59,49 @@
           ]
         }
       },
-      "demand_event": null,
+      "demand_event": {
+        "event_name": "random_ibm_demand",
+        "outcome": "skipped",
+        "level": "INFO",
+        "component": "random",
+        "stage": "demand",
+        "provider": "ibm_quantum",
+        "chat_id": "7",
+        "entity_ids": {
+          "decision": "not_submitted",
+          "reason": "provider_unconfigured",
+          "origin": "operation",
+          "purpose": "nostalgia_schedule",
+          "job_id": null,
+          "task_job_id": null,
+          "requested_at": 1797998500,
+          "pool_ready": 0,
+          "primary_provider": "ibm_quantum",
+          "resolved_primary": "lfdr",
+          "effective_provider": null,
+          "effective_source": "pseudorandom",
+          "effective_order": [
+            "ibm_quantum",
+            "anu",
+            "lfdr"
+          ],
+          "fallback_order_mode": "manual",
+          "skip_reasons": [
+            {
+              "provider": "ibm_quantum",
+              "reason": "provider_unconfigured"
+            },
+            {
+              "provider": "anu",
+              "reason": "provider_unconfigured"
+            },
+            {
+              "provider": "lfdr",
+              "reason": "reserve_empty"
+            }
+          ]
+        }
+      },
       "checks": {
         "selected_source": "quantum",
         "effective_source": "pseudorandom",
@@ -108,6 +151,7 @@
           "blocker": "auth_failed",
           "deferred": false,
           "transition": "provider",
+          "effective_local_prng": false,
           "selected_source": "quantum",
           "effective_source": "quantum",
           "primary_provider": "anu",
@@ -170,6 +214,7 @@
           "blocker": "quota_exhausted",
           "deferred": false,
           "transition": "provider",
+          "effective_local_prng": false,
           "selected_source": "quantum",
           "effective_source": "quantum",
           "primary_provider": "anu",
@@ -232,6 +277,7 @@
           "blocker": "validation_failed",
           "deferred": false,
           "transition": "provider",
+          "effective_local_prng": false,
           "selected_source": "quantum",
           "effective_source": "quantum",
           "primary_provider": "anu",
@@ -294,6 +340,7 @@
           "blocker": "timeout",
           "deferred": false,
           "transition": "provider",
+          "effective_local_prng": false,
           "selected_source": "quantum",
           "effective_source": "quantum",
           "primary_provider": "anu",
@@ -356,6 +403,7 @@
           "blocker": "stale_config",
           "deferred": false,
           "transition": "provider",
+          "effective_local_prng": false,
           "selected_source": "quantum",
           "effective_source": "quantum",
           "primary_provider": "anu",

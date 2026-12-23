@@ -2,21 +2,23 @@
 
 - **Worktree/branch:** `feature/vmq-onto-01-continuation`
 - **Base:** `535b38f598bdd9c6568ef2a080b13dc7f9c5cc0c` (production 2.58.380 evidence HEAD; deployed runtime `ea59aa85e`)
-- **Product candidate (this slice):** `cd57fbc1b58a48c7f8f35182ba247a4b2fcaea5e`
+- **Product candidates:** initial `cd57fbc1b58a48c7f8f35182ba247a4b2fcaea5e`;
+  review-round-1 fixes `1b4f1590d2f321b32e7155da41237b011ca05814`
 - **Scope:** bounded next executable slice from `requirements-map.json`:
   Q-03 IBM on-demand-first decision/events while `primary=ibm_quantum`,
   and Q-02 selection/fallback order visibility in events (+ `stale_config`
-  reason for quarantined old-config stock). No UI, prompts, personality,
+  reason for quarantined old-config stock). Review round 1 blockers B1/B2/B3
+  fixed at the owning mechanism (see §3). No UI, prompts, personality,
   Style/settings/personality/PERMsoc/R04/R05B/R06/shop/self-diag changes.
-- **Mode:** controlled local adapter/database probe; no network, no real paid
-  QPU job, no production/DB writes, no credentials or private data.
+- **Mode:** controlled local adapter/database probes; no network, no real
+  paid QPU job, no production/DB writes, no credentials or private data.
 
 ## 1. Map reconciliation against current 2.58.380 code
 
 Map snapshot read from the current workspace (untracked planning artifact,
 copied into this commit for the requested update): 72 additional requirements
-plus 1 required item `VMQ-A-01`; statuses before this slice:
-**28 VERIFIED, 7 REVIEW, 7 READY_FOR_LIVE, 31 PENDING** (same after; see §5).
+plus 1 required item `VMQ-A-01`; statuses before/after this slice remain
+**28 VERIFIED, 7 REVIEW, 7 READY_FOR_LIVE, 31 PENDING** (no status inflation).
 
 Current code already contains later R04/R05B work absent when the main map's
 `reconciliation_2_58_198_2026_11_13` was written:
@@ -41,7 +43,12 @@ Current code already contains later R04/R05B work absent when the main map's
      `random_fallback` carried only `blocker/deferred`; provider-to-provider
      fallback was not emitted as a notable event; quarantined old-config
      stock produced generic `reserve_empty` instead of a stale reason.
-     Implemented here.
+     Implemented here and hardened for concurrent exhaustion/dream failover
+     in review round 1.
+- **`slice-graph.json` is absent** from base `535b38f`, this branch and the
+  workspace; map retains its historical `slice_graph_path` reference and
+  `requirements_gate.py --stage plan` still reports only that missing file.
+  No fabricated slice-graph was added.
 - Not claimed/reconciled here (no status inflation): Q-04/QM-08 remain
   `blocked_external` on real IBM credentials/QPU; Q-05/Q-06/Q-09,
   S-01..S-03, U-01..U-02, I-01..I-06, R-01..R-04 and remaining live rows
@@ -67,10 +74,13 @@ Current code already contains later R04/R05B work absent when the main map's
   - `joined_inflight` — an active durable IBM job row or recovery is already
     running; no new submit (job/task ids recorded, config isolated);
   - `not_submitted` with truthful reason (`provider_unconfigured`,
-    `dependency_missing`, `auth_failed`, `permission_denied`,
-    `invalid_instance`/`invalid_region`/`invalid_channel`, `circuit_open`,
-    `daily_job_limit`, `daily_usage_limit`, `refill_disabled`, `throttled`,
-    etc.); no silent fake success;
+    `invalid_channel`, `dependency_missing`, `auth_failed`,
+    `permission_denied`, `invalid_instance`/`invalid_region`, `circuit_open`,
+    `daily_job_limit`, `daily_usage_limit`, `refill_disabled`,
+    `auto_refill_disabled`, `store_unavailable`, `throttled`, etc.); no
+    silent fake success — including when `auto_refill=False` (production
+    `mca_experience_jobs` archive-direction path), where no background task
+    is created;
   - `job_submitted` — emitted at actual `sampler.run` submission via a new
     optional `on_submitted` callback through `IbmQuantumRuntimeClient.fetch`
     → `_run_durable` → `_submit_and_wait` → `_run_on_backend` (not after
@@ -81,16 +91,17 @@ Current code already contains later R04/R05B work absent when the main map's
   TaskSupervisor/task_jobs, IBM client, gates, limits and cooldown.
 - `refill_if_needed`/`_do_refill`/`_do_ibm_refill` accept optional `demand`
   context only for truthful event reporting; no limits/quota/provider
-  behavior changed. `_schedule_refill` now returns whether it created a task
+  behavior changed. `_schedule_refill` returns whether it created a task
   and records skip reason for honest `not_submitted`.
 
 ### Q-02 — selection/fallback event truth
 
-- `random_fallback` now carries `transition` (`prng` / `provider` / `defer`)
-  and, when triggered by a draw with `ProviderResolution`, persisted
+- `random_fallback` carries `transition` (`prng` / `provider` / `defer`) and,
+  when triggered by a draw/dream with `ProviderResolution`, persisted
   `selected_source`, `effective_source`, `primary_provider`,
   `resolved_primary`, `effective_provider`, `effective_order`,
-  `fallback_order`, `fallback_order_mode`, `fallback_reason`, `skip_reasons`.
+  `fallback_order`, `fallback_order_mode`, `fallback_reason`, `skip_reasons`,
+  and `effective_local_prng` (true only for the PRNG transition).
 - Provider-to-provider failover (e.g. IBM unconfigured / ANU auth/429/invalid
   timeout/stale → LfDR) emits one notable provider transition (not spam per
   draw) with `reason_code=fallback_engaged`; PRNG transition remains
@@ -101,7 +112,47 @@ Current code already contains later R04/R05B work absent when the main map's
 - PRNG remains outside provider registry/order; `effective_provider` is null
   or an allowed provider id, never `python-random`.
 
-## 3. Evidence artifacts
+## 3. Independent review round 1 fixes (B1/B2/B3)
+
+Review: `/workspace/adminbot/evidence/review-source-inputs-vmq/round1/REVIEW.md`
+(candidate `7a3b8ed88`); verdict FAIL with 3 reproduced blockers; prior PASS
+areas preserved.
+
+- **B1 — concurrent reserve exhaustion stale selection/event (Q-02):**
+  `draw_index`/`draw_probability` now pass an actual `attempt_skips` map
+  through `_quantum_index_draw`/`_quantum_probability_draw`; each provider
+  whose atomic `reserve_draw` returned `None` records its truthful reason
+  (`reserve_empty`/`stale_config`/provider state). After the draw,
+  `_selection_after_draw` builds a post-reservation snapshot with the actual
+  winning `effective_provider`/`effective_source`, real `skip_reasons`, and
+  actual `fallback_reason`; `_note_quantum_result_transition` and
+  `_note_fallback_transition` emit the provider (`fallback_engaged`) or PRNG
+  (`random_fallback`, `effective_local_prng=true`) transition from that
+  snapshot. Race fallback draw `fallback_reason` now uses the actual first
+  skip reason (`reserve_empty`) instead of stale generic
+  `provider_unavailable`; no stale `effective_source=quantum`/
+  `effective_provider=anu`/`skip_reasons=[]` for PRNG results, and provider
+  race failover emits its event.
+- **B2 — silent skip with `auto_refill=False` (Q-03):**
+  `_ibm_demand_first` validates configured credentials/channel first, checks
+  active durable/recovery jobs (joined_inflight without submit), then emits
+  `not_submitted(auto_refill_disabled)` when `auto_refill=False` and creates
+  no background task; `store_unavailable` if no store. Every eligible
+  `draw_index`/`draw_probability`/`build_dream_source` path records a demand
+  decision even with `auto_refill=False`, including the production
+  `ExperienceReviewRunner._pick_archive_direction` service created at
+  `services/mca_experience_jobs.py:4697`. Invalid IBM channel is reported
+  specifically as `invalid_channel`.
+- **B3 — dream provider failover invisible (Q-02):**
+  `build_dream_source` tracks skipped providers during atomic `reserve_chunk`
+  attempts and routes a successful chunk through the same
+  `_note_provider_result_transition` mechanism (one `fallback_engaged`
+  provider transition with actual provider/order/skip/transition); dream PRNG
+  defer uses `_selection_after_draw` for truthful `effective_source`,
+  `effective_provider=None`, `effective_local_prng` and real skip reasons;
+  healthy primary resets transition key with no fallback event.
+
+## 4. Evidence artifacts
 
 - `plans/features/vmq-onto-01/evidence/vmq-q0-ibm/demand-first-events.json`
   — 6 probe scenarios: `unconfigured`, `auth_failed`, `daily_job_limit`,
@@ -112,62 +163,81 @@ Current code already contains later R04/R05B work absent when the main map's
   `validation_failed` (invalid JSON), `timeout`, `stale_config`; each shows
   draw source/provider/reason, transition event, selected/effective/order and
   `prng_is_not_provider=true`; `live_provider_matrix_completed=false`.
+- `plans/features/vmq-onto-01/evidence/continuation-2.58.380/review-fixes-probe.json`
+  — review round-1 reproduction probe: B1 concurrent provider/PRNG races
+  with `event_count=1`, truthful effective fields and skip reasons; B2
+  auto_refill=false for all 3 ops + production experience archive-direction
+  with `auto_refill_disabled` and zero tasks; B3 dream provider failover with
+  one provider transition.
+- `plans/features/vmq-onto-01/evidence/continuation-2.58.380/probe_review_fixes.py`
+  — reproducible review-fixes probe script.
 - `plans/features/vmq-onto-01/evidence/continuation-2.58.380/summary.json`
   — machine-readable row/evidence/residual map.
 - `plans/features/vmq-onto-01/evidence/continuation-2.58.380/probe_continuation.py`
-  — reproducible controlled probe script (no network/real credentials).
+  — reproducible original slice probe script (demand/failover).
 
-## 4. Tests / checks (candidate `cd57fbc1b`)
+## 5. Tests / checks (candidate `1b4f1590d`)
 
-- `/scratch/r05-venv312/bin/python -m pytest -q tests/test_vmq_q03_ibm_demand.py tests/test_mca10a_random_source_block_b_round1037.py tests/test_mca10a_random_source_block_e_round1037.py tests/test_qrng_p3_selector.py tests/test_qrng_p5_ibm_adapter.py tests/test_qrng_p5b_ibm_admin.py tests/test_qrng_f01_activation_batch_scope.py tests/test_r04_04_qrng_matrix.py tests/test_r04_04_qrng_api.py tests/test_r05b_qrng_consumers.py tests/test_qnd_metrics.py tests/test_qnd_schedule.py tests/test_vmq_q0_source_audit.py`
-  → **253 passed, 1 failed**; the single failure is the pre-existing
+- New review-fix suite `tests/test_vmq_q02_q03_review_fixes.py` (10 tests):
+  B1 concurrent provider/PRNG races, B2 auto_refill=false for
+  draw_index/draw_probability/build_dream_source + production
+  ExperienceReviewRunner archive path + invalid_channel, B3 dream provider
+  failover/primary healthy/PRNG.
+- New original suite `tests/test_vmq_q03_ibm_demand.py` (8 tests).
+- Focused Python (15 files including both new files and block_b/block_e,
+  qrng P3/P5/P5B/F01, r04_04 matrix/API, r05b consumers, qnd metrics/schedule,
+  vmq_q0_source_audit):
+  **263 passed, 1 failed**; the sole failure is the pre-existing
   `tests/test_mca10a_random_source_block_e_round1037.py::test_reason_codes_additive_only`
-  (already documented as pre-existing in R05B/QRNG notes: IBM P5 literals such
-  as `job_in_progress`/`abandoned_before_submit` are not in the pinned
-  `mca_events.REASON_CODES` count 360; this slice added no reason-code
-  literal to `REASON_CODES` and did not alter the pinned count).
-- New focused test file `tests/test_vmq_q03_ibm_demand.py` (8 tests): demand
-  decisions/reasons, nonblocking fresh schedule, active-job join without
-  duplicate task, accurate `job_submitted` + safe batch provenance, stale
-  quarantine reason, selection-aware fallback event.
-- `py_compile services/mca_random_source.py services/mca_process_registry.py`
-  → OK; `git diff --check` → clean.
+  (pinned `REASON_CODES` count 360 vs pre-existing IBM P5 literals; base
+  source reproduces same extra set; this slice added no `REASON_CODES` literal).
+- R04/R05B/status/UI regression selection:
+  `tests/test_status_service.py tests/test_qnd_event_path.py
+  tests/test_qnd_publication.py tests/test_r05b_layout.py
+  tests/test_asap8_v6_c06a_status_ui.py tests/test_r05b_qrng_consumers.py` →
+  98 passed, 5 failed; all 5 are pre-existing stale unrelated
+  `tests/test_evol001_005_status_widgets.py` assertions on untouched
+  `web/index.html`/`web/app.js` markup counts (baseline stale; no files in
+  those paths changed).
+- JS: `node --check web/app.js` OK; `r04_04_random_ui_test.js`,
+  `qrng_p4_random_ui_test.js`, `qrng_p5b_ibm_fields_test.js`,
+  `qrng_ui07_provider_block_test.js`, `qrng_ui08_main_screen_test.js`,
+  `qrng_ui_state_test.js`, `round1037_random_source_test.js` all PASS.
+- `py_compile` changed modules/probes → OK; `git diff --check` → clean.
 - No UI/JS change in this slice; no visual gate applicable (pure backend).
-  P0/R05B/R06/shop/self-diag smoke: not rerun unnecessarily; no files in
-  those paths touched; only random source/registry and focused tests changed.
+  R06/shop/selfdiag/P0/R05B runtime paths untouched.
 
-## 5. Residual / external blockers (honest)
+## 6. Residual / external blockers (honest)
 
-- **Q-03:**
-  - Local controlled tests prove decision/event mechanics and single-submit
-    join/no-duplicate behavior; **real IBM hardware job** (Q-04/QM-08) is
-    still blocked by absent owner IBM credentials/instance quota. In
-    production with saved credentials but no usable access the service
-    honestly records `not_submitted` with the real reason.
-  - Bounded adaptive wait and `fresh_used` / `inflight_shared_used` /
-    `pooled_used` usage-class accounting with fresh-fragment/deadline
-    semantics from §6.1/§2.2 are not claimed complete in this slice; they
-    remain on the Q-03/Q-05 backlog and require real/controlled deadline
-    tests. `expected_evidence` artifact is produced as controlled local
-    probe, not live hardware evidence; Q-03 status stays `PENDING` (not
-    VERIFIED/REVIEW without independent review and live preprod evidence).
-- **Q-02:** local failover matrix on controlled responses produced; real
-  external provider matrix remains live (`live_required=true, preprod`), and
-  status stays `PENDING` with evidence appended for independent review.
+- **Q-03:** local controlled tests prove decision/event mechanics and
+  single-submit join/no-duplicate behavior; **real IBM hardware job**
+  (Q-04/QM-08) is still blocked by absent owner IBM credentials/instance
+  quota. Bounded adaptive wait and `fresh_used` / `inflight_shared_used` /
+  `pooled_used` usage-class accounting with fresh-fragment/deadline semantics
+  from §6.1/§2.2 remain on the Q-03/Q-05 backlog and are not claimed here.
+  Q-03 status stays `PENDING` (not VERIFIED/REVIEW without independent
+  review and live preprod evidence).
+- **Q-02:** controlled local failover + race probes produced; real external
+  provider matrix remains live (`live_required=true, preprod`), status stays
+  `PENDING` with evidence appended for independent review.
 - **Map counts unchanged:** 28 VERIFIED / 7 REVIEW / 7 READY_FOR_LIVE /
   31 PENDING (required 73 incl. VMQ-A-01). No external/live row was marked
   VERIFIED; historical records preserved; map copy and continuation block are
-  additive.
-- Next decision: independent Reviewer verifies Q-02/Q-03 candidate and live
-  provider behavior; separate approved increment for IBM adaptive wait/fresh
-  usage classes and remaining QAN consumer/S/U observability rows.
+  additive. `slice-graph.json` remains absent as noted honestly.
+- Next decision: independent Reviewer re-review of candidate `1b4f1590d` and
+  live provider behavior; separate approved increment for IBM adaptive
+  wait/fresh usage classes and remaining QAN consumer/S/U observability rows.
 
-## 6. Changed files (product commit `cd57fbc1b`)
+## 7. Changed files
 
-- `services/mca_random_source.py`
-- `services/mca_process_registry.py`
-- `tests/test_vmq_q03_ibm_demand.py` (new)
-- `tests/test_mca10a_random_source_block_b_round1037.py` (provider transition
-  assertion for new Q-02 notable event)
-- `tests/test_mca10a_random_source_block_e_round1037.py` (new notable
-  `random_ibm_demand` stage/event declaration)
+- Product commit `cd57fbc1b`:
+  `services/mca_random_source.py`, `services/mca_process_registry.py`,
+  `tests/test_vmq_q03_ibm_demand.py`, modified block_b/block_e tests.
+- Review-fix commit `1b4f1590d`:
+  `services/mca_random_source.py`,
+  `tests/test_vmq_q02_q03_review_fixes.py` (new).
+- Evidence/map commit:
+  `plans/features/vmq-onto-01/evidence/continuation-2.58.380/{README.md,summary.json,probe_continuation.py,probe_review_fixes.py,review-fixes-probe.json}`,
+  `plans/features/vmq-onto-01/evidence/vmq-q0-ibm/demand-first-events.json`,
+  `plans/features/vmq-onto-01/evidence/vmq-q0/failover-matrix.json`,
+  `plans/features/vmq-onto-01/requirements-map.json`.

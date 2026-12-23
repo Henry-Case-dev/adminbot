@@ -1,0 +1,446 @@
+{
+  "schema": "vmq-review-round1-fixes-probe-v1",
+  "date": "2026-12-23",
+  "base_version": "2.58.380",
+  "mode": "controlled_local_adapter_and_temporary_sqlite; no network, no real IBM/paid calls, no prod writes",
+  "b1": [
+    {
+      "scenario": "race_provider_fallback",
+      "results": [
+        {
+          "index": 0,
+          "source": "quantum",
+          "provider_id": "anu",
+          "fallback_reason": null
+        },
+        {
+          "index": 0,
+          "source": "quantum",
+          "provider_id": "lfdr",
+          "fallback_reason": "reserve_empty"
+        }
+      ],
+      "draw_rows": [
+        {
+          "chat_id": 1,
+          "source": "quantum",
+          "provider": "anu",
+          "fallback_reason": null
+        },
+        {
+          "chat_id": 2,
+          "source": "quantum",
+          "provider": "lfdr",
+          "fallback_reason": "reserve_empty"
+        }
+      ],
+      "fallback_events": [
+        {
+          "event_name": "random_fallback",
+          "outcome": "silent",
+          "level": "INFO",
+          "stage": "fallback",
+          "reason_code": "fallback_engaged",
+          "entity_ids": {
+            "blocker": "reserve_empty",
+            "deferred": false,
+            "transition": "provider",
+            "effective_local_prng": false,
+            "selected_source": "quantum",
+            "effective_source": "quantum",
+            "primary_provider": "anu",
+            "resolved_primary": "anu",
+            "effective_provider": "lfdr",
+            "effective_order": [
+              "anu",
+              "lfdr"
+            ],
+            "fallback_order": [
+              "lfdr"
+            ],
+            "fallback_order_mode": "manual",
+            "fallback_reason": "reserve_empty",
+            "skip_reasons": [
+              {
+                "provider": "anu",
+                "reason": "reserve_empty"
+              }
+            ]
+          }
+        }
+      ],
+      "checks": {
+        "event_count": 1,
+        "provider_or_prng_truthful": true,
+        "skip_reasons_present": true
+      }
+    },
+    {
+      "scenario": "race_prng_fallback",
+      "results": [
+        {
+          "index": 0,
+          "source": "quantum",
+          "provider_id": "anu",
+          "fallback_reason": null
+        },
+        {
+          "index": 1,
+          "source": "pseudorandom",
+          "provider_id": null,
+          "fallback_reason": "provider_unavailable"
+        }
+      ],
+      "draw_rows": [
+        {
+          "chat_id": 1,
+          "source": "quantum",
+          "provider": "anu",
+          "fallback_reason": null
+        },
+        {
+          "chat_id": 2,
+          "source": "pseudorandom",
+          "provider": "python-random",
+          "fallback_reason": "provider_unavailable"
+        }
+      ],
+      "fallback_events": [
+        {
+          "event_name": "random_fallback",
+          "outcome": "silent",
+          "level": "WARN",
+          "stage": "fallback",
+          "reason_code": "random_fallback",
+          "entity_ids": {
+            "blocker": "provider_unavailable",
+            "deferred": false,
+            "transition": "prng",
+            "effective_local_prng": true,
+            "selected_source": "quantum",
+            "effective_source": "pseudorandom",
+            "primary_provider": "anu",
+            "resolved_primary": "anu",
+            "effective_provider": null,
+            "effective_order": [
+              "anu",
+              "lfdr"
+            ],
+            "fallback_order": [
+              "lfdr"
+            ],
+            "fallback_order_mode": "manual",
+            "fallback_reason": "provider_unavailable",
+            "skip_reasons": [
+              {
+                "provider": "anu",
+                "reason": "reserve_empty"
+              },
+              {
+                "provider": "lfdr",
+                "reason": "reserve_empty"
+              }
+            ]
+          }
+        }
+      ],
+      "checks": {
+        "event_count": 1,
+        "provider_or_prng_truthful": true,
+        "skip_reasons_present": true
+      }
+    }
+  ],
+  "b2": [
+    {
+      "scenario": "auto_refill_false_draw_index",
+      "source": "pseudorandom",
+      "event_count_for_op": 1,
+      "events": [
+        {
+          "event_name": "random_ibm_demand",
+          "outcome": "skipped",
+          "level": "INFO",
+          "stage": "demand",
+          "provider": "ibm_quantum",
+          "chat_id": "42",
+          "entity_ids": {
+            "decision": "not_submitted",
+            "reason": "auto_refill_disabled",
+            "origin": "operation",
+            "purpose": "archive_sample",
+            "job_id": null,
+            "task_job_id": null,
+            "requested_at": 1797998513,
+            "pool_ready": 0,
+            "primary_provider": "ibm_quantum",
+            "resolved_primary": "ibm_quantum",
+            "effective_provider": null,
+            "effective_source": "pseudorandom",
+            "effective_order": [
+              "ibm_quantum",
+              "anu",
+              "lfdr"
+            ],
+            "fallback_order_mode": "automatic",
+            "skip_reasons": [
+              {
+                "provider": "ibm_quantum",
+                "reason": "reserve_empty"
+              },
+              {
+                "provider": "anu",
+                "reason": "provider_unconfigured"
+              },
+              {
+                "provider": "lfdr",
+                "reason": "reserve_empty"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "scenario": "auto_refill_false_draw_probability",
+      "source": "pseudorandom",
+      "event_count_for_op": 1,
+      "events": [
+        {
+          "event_name": "random_ibm_demand",
+          "outcome": "skipped",
+          "level": "INFO",
+          "stage": "demand",
+          "provider": "ibm_quantum",
+          "chat_id": "43",
+          "entity_ids": {
+            "decision": "not_submitted",
+            "reason": "auto_refill_disabled",
+            "origin": "operation",
+            "purpose": "nostalgia_publication",
+            "job_id": null,
+            "task_job_id": null,
+            "requested_at": 1797998513,
+            "pool_ready": 0,
+            "primary_provider": "ibm_quantum",
+            "resolved_primary": "ibm_quantum",
+            "effective_provider": null,
+            "effective_source": "pseudorandom",
+            "effective_order": [
+              "ibm_quantum",
+              "anu",
+              "lfdr"
+            ],
+            "fallback_order_mode": "automatic",
+            "skip_reasons": [
+              {
+                "provider": "ibm_quantum",
+                "reason": "reserve_empty"
+              },
+              {
+                "provider": "anu",
+                "reason": "provider_unconfigured"
+              },
+              {
+                "provider": "lfdr",
+                "reason": "reserve_empty"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "scenario": "auto_refill_false_build_dream_source",
+      "source": "pseudorandom",
+      "event_count_for_op": 1,
+      "events": [
+        {
+          "event_name": "random_ibm_demand",
+          "outcome": "skipped",
+          "level": "INFO",
+          "stage": "demand",
+          "provider": "ibm_quantum",
+          "chat_id": "44",
+          "entity_ids": {
+            "decision": "not_submitted",
+            "reason": "auto_refill_disabled",
+            "origin": "operation",
+            "purpose": "less_studied_periods",
+            "job_id": null,
+            "task_job_id": null,
+            "requested_at": 1797998513,
+            "pool_ready": 0,
+            "primary_provider": "ibm_quantum",
+            "resolved_primary": "ibm_quantum",
+            "effective_provider": null,
+            "effective_source": "pseudorandom",
+            "effective_order": [
+              "ibm_quantum",
+              "anu",
+              "lfdr"
+            ],
+            "fallback_order_mode": "automatic",
+            "skip_reasons": [
+              {
+                "provider": "ibm_quantum",
+                "reason": "reserve_empty"
+              },
+              {
+                "provider": "anu",
+                "reason": "provider_unconfigured"
+              },
+              {
+                "provider": "lfdr",
+                "reason": "reserve_empty"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "scenario": "auto_refill_false_tasks",
+      "tasks": 0
+    },
+    {
+      "scenario": "experience_archive_direction",
+      "chosen": {
+        "chat_id": -1001,
+        "year": 2024,
+        "weight": 2.0,
+        "rows": 10,
+        "rowid": 0,
+        "stop": 100
+      },
+      "new_demand_events": [
+        {
+          "event_name": "random_ibm_demand",
+          "outcome": "skipped",
+          "level": "INFO",
+          "stage": "demand",
+          "provider": "ibm_quantum",
+          "chat_id": "-1001",
+          "entity_ids": {
+            "decision": "not_submitted",
+            "reason": "auto_refill_disabled",
+            "origin": "operation",
+            "purpose": "archive_sample",
+            "job_id": null,
+            "task_job_id": null,
+            "requested_at": 1797998513,
+            "pool_ready": 0,
+            "primary_provider": "ibm_quantum",
+            "resolved_primary": "ibm_quantum",
+            "effective_provider": null,
+            "effective_source": "pseudorandom",
+            "effective_order": [
+              "ibm_quantum",
+              "anu",
+              "lfdr"
+            ],
+            "fallback_order_mode": "automatic",
+            "skip_reasons": [
+              {
+                "provider": "ibm_quantum",
+                "reason": "reserve_empty"
+              },
+              {
+                "provider": "anu",
+                "reason": "provider_unconfigured"
+              },
+              {
+                "provider": "lfdr",
+                "reason": "reserve_empty"
+              }
+            ]
+          }
+        }
+      ],
+      "tasks": 0
+    }
+  ],
+  "b3": {
+    "scenario": "dream_provider_failover",
+    "dream": {
+      "source": "quantum",
+      "provider": "lfdr",
+      "values": 10
+    },
+    "fallback_events": [
+      {
+        "event_name": "random_fallback",
+        "outcome": "silent",
+        "level": "INFO",
+        "stage": "fallback",
+        "reason_code": "fallback_engaged",
+        "entity_ids": {
+          "blocker": "provider_unconfigured",
+          "deferred": false,
+          "transition": "provider",
+          "effective_local_prng": false,
+          "selected_source": "quantum",
+          "effective_source": "quantum",
+          "primary_provider": "ibm_quantum",
+          "resolved_primary": "lfdr",
+          "effective_provider": "lfdr",
+          "effective_order": [
+            "ibm_quantum",
+            "lfdr"
+          ],
+          "fallback_order": [
+            "lfdr"
+          ],
+          "fallback_order_mode": "manual",
+          "fallback_reason": "provider_unconfigured",
+          "skip_reasons": [
+            {
+              "provider": "ibm_quantum",
+              "reason": "provider_unconfigured"
+            }
+          ]
+        }
+      }
+    ],
+    "demand_events": [
+      {
+        "event_name": "random_ibm_demand",
+        "outcome": "skipped",
+        "level": "INFO",
+        "stage": "demand",
+        "provider": "ibm_quantum",
+        "chat_id": "5",
+        "entity_ids": {
+          "decision": "not_submitted",
+          "reason": "provider_unconfigured",
+          "origin": "operation",
+          "purpose": "less_studied_periods",
+          "job_id": null,
+          "task_job_id": null,
+          "requested_at": 1797998513,
+          "pool_ready": 0,
+          "primary_provider": "ibm_quantum",
+          "resolved_primary": "lfdr",
+          "effective_provider": "lfdr",
+          "effective_source": "quantum",
+          "effective_order": [
+            "ibm_quantum",
+            "lfdr"
+          ],
+          "fallback_order_mode": "manual",
+          "skip_reasons": [
+            {
+              "provider": "ibm_quantum",
+              "reason": "provider_unconfigured"
+            }
+          ]
+        }
+      }
+    ],
+    "checks": {
+      "fallback_event_count": 1,
+      "provider_transition": true,
+      "demand_decision": "not_submitted"
+    }
+  }
+}

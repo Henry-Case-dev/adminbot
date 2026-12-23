@@ -2652,7 +2652,7 @@
      "ref": "plans/features/vmq-onto-01/evidence/vmq-q0/failover-matrix.json",
      "observation": "Controlled local failover matrix: unconfigured, auth_failed, quota_exhausted (429), validation_failed (invalid JSON), timeout, stale_config; draw provider/fallback_reason and notable random_fallback event carry persisted selected/effective provider, effective/fallback order and skip reasons; PRNG last (not a provider); live_provider_matrix_completed=false.",
      "artifact_path": "plans/features/vmq-onto-01/evidence/vmq-q0/failover-matrix.json",
-     "artifact_sha256": "fc8865dfbd5537fac63b0b0a9859f77e877f0d039f0f59099f438b82735c451b",
+     "artifact_sha256": "5ec232e469e16fc593498009ae66636dae4d85915e67ddd1025cab06e419d02a",
      "candidate_commit": "cd57fbc1b58a48c7f8f35182ba247a4b2fcaea5e",
      "candidate_deployed": false
     },
@@ -2661,8 +2661,28 @@
      "ref": "tests/test_vmq_q03_ibm_demand.py + tests/test_mca10a_random_source_block_b_round1037.py + plans/features/vmq-onto-01/evidence/continuation-2.58.380/README.md",
      "observation": "Focused tests cover selection-aware fallback transition (provider vs prng/defer), stale_config quarantine reason, and existing recovery transition counts preserved; status remains PENDING for independent review/live external matrix.",
      "artifact_path": "plans/features/vmq-onto-01/evidence/continuation-2.58.380/README.md",
-     "artifact_sha256": "6ba5a4193488fc92ed3f5554b5e6df5559ca87b52e90e1dc867c50e4405ff631",
+     "artifact_sha256": "60f995909feadf32adfcb1a8ae347a751a311ea0f6953e84220a818772e87ff6",
      "candidate_commit": "cd57fbc1b58a48c7f8f35182ba247a4b2fcaea5e",
+     "candidate_deployed": false
+    },
+    {
+     "type": "provider",
+     "review_round1_fix": true,
+     "ref": "plans/features/vmq-onto-01/evidence/continuation-2.58.380/review-fixes-probe.json",
+     "observation": "Review round1 B1/B2/B3 reproduction: concurrent provider/PRNG exhaustion races produce one truthful transition with actual effective provider/source, effective_local_prng and real skip_reasons; auto_refill=false draw_index/draw_probability/build_dream_source and production ExperienceReviewRunner archive direction emit random_ibm_demand not_submitted(auto_refill_disabled) with zero tasks; dream provider failover emits one fallback_engaged provider transition.",
+     "artifact_path": "plans/features/vmq-onto-01/evidence/continuation-2.58.380/review-fixes-probe.json",
+     "artifact_sha256": "ba1c7444914222d2746f088b3b05efb59703dc40a7148558a1780d9c54004352",
+     "candidate_commit": "1b4f1590d2f321b32e7155da41237b011ca05814",
+     "candidate_deployed": false
+    },
+    {
+     "type": "test",
+     "review_round1_fix": true,
+     "ref": "tests/test_vmq_q02_q03_review_fixes.py + plans/features/vmq-onto-01/evidence/continuation-2.58.380/README.md",
+     "observation": "10 focused tests for B1/B2/B3 plus 8 original Q-03 tests pass; focused suite 263 passed with only pre-existing test_reason_codes_additive_only failure; JS/node and py_compile clean.",
+     "artifact_path": "plans/features/vmq-onto-01/evidence/continuation-2.58.380/README.md",
+     "artifact_sha256": "60f995909feadf32adfcb1a8ae347a751a311ea0f6953e84220a818772e87ff6",
+     "candidate_commit": "1b4f1590d2f321b32e7155da41237b011ca05814",
      "candidate_deployed": false
     }
    ],
@@ -2698,7 +2718,7 @@
    "continuation_2_58_380": {
     "recorded_at": "2026-12-23",
     "author_role": "Builder (continuation task vmq-onto-01)",
-    "candidate_commit": "cd57fbc1b58a48c7f8f35182ba247a4b2fcaea5e",
+    "candidate_commit": "1b4f1590d2f321b32e7155da41237b011ca05814",
     "base_commit": "535b38f598bdd9c6568ef2a080b13dc7f9c5cc0c",
     "base_version": "2.58.380",
     "status_before": "PENDING",
@@ -2709,12 +2729,26 @@
      "plans/features/vmq-onto-01/evidence/continuation-2.58.380/README.md",
      "plans/features/vmq-onto-01/evidence/continuation-2.58.380/summary.json",
      "plans/features/vmq-onto-01/evidence/continuation-2.58.380/probe_continuation.py",
-     "tests/test_vmq_q03_ibm_demand.py"
+     "tests/test_vmq_q03_ibm_demand.py",
+     "plans/features/vmq-onto-01/evidence/continuation-2.58.380/review-fixes-probe.json",
+     "plans/features/vmq-onto-01/evidence/continuation-2.58.380/probe_review_fixes.py",
+     "tests/test_vmq_q02_q03_review_fixes.py"
     ],
     "residual": [
      "live external provider matrix not executed",
      "independent Reviewer acceptance not performed"
-    ]
+    ],
+    "previous_candidate_commit": "cd57fbc1b58a48c7f8f35182ba247a4b2fcaea5e",
+    "review_round1": {
+     "verdict_before": "FAIL (3 reproduced blockers B1/B2/B3)",
+     "fixed_in_candidate": "1b4f1590d2f321b32e7155da41237b011ca05814",
+     "blockers_fixed": [
+      "B1 concurrent fallback event truth/stale selection",
+      "B2 auto_refill_disabled demand decision without silent skip",
+      "B3 build_dream_source provider failover transition"
+     ],
+     "residual": "independent re-review and live preprod/provider evidence pending; real IBM hardware blocked_external; adaptive wait/fresh usage classes remain"
+    }
    }
   },
   {
@@ -2736,7 +2770,7 @@
      "ref": "plans/features/vmq-onto-01/evidence/vmq-q0-ibm/demand-first-events.json",
      "observation": "Controlled local probe (no network/real IBM credentials): 6 scenarios unconfigured/auth_failed/daily_job_limit/attempted_fresh/joined_inflight/job_submitted; events carry decision/reason/job_id/effective order; explicit external_hardware_live=false.",
      "artifact_path": "plans/features/vmq-onto-01/evidence/vmq-q0-ibm/demand-first-events.json",
-     "artifact_sha256": "9555a346d0a69ce327bf5fbce3aa70b7c8c477dfded7806fab6442d5e4c9813e",
+     "artifact_sha256": "d09c5909340fac5a31e6c4120b3d2df14a1d436b83bcb9e91b3b69ba1ed05db5",
      "candidate_commit": "cd57fbc1b58a48c7f8f35182ba247a4b2fcaea5e",
      "candidate_deployed": false,
      "payment_or_qpu_jobs": false
@@ -2746,8 +2780,28 @@
      "ref": "tests/test_vmq_q03_ibm_demand.py + plans/features/vmq-onto-01/evidence/continuation-2.58.380/README.md",
      "observation": "8 focused tests pass on candidate: automatic primary=IBM demand decision, truthful not_submitted reasons, one nonblocking background attempt, atomic in-process/durable join without duplicate task, on_submitted job_submitted provenance, safe event payload, stale_config reason and selection-aware random_fallback.",
      "artifact_path": "plans/features/vmq-onto-01/evidence/continuation-2.58.380/README.md",
-     "artifact_sha256": "6ba5a4193488fc92ed3f5554b5e6df5559ca87b52e90e1dc867c50e4405ff631",
+     "artifact_sha256": "60f995909feadf32adfcb1a8ae347a751a311ea0f6953e84220a818772e87ff6",
      "candidate_commit": "cd57fbc1b58a48c7f8f35182ba247a4b2fcaea5e",
+     "candidate_deployed": false
+    },
+    {
+     "type": "provider",
+     "review_round1_fix": true,
+     "ref": "plans/features/vmq-onto-01/evidence/continuation-2.58.380/review-fixes-probe.json",
+     "observation": "Review round1 B1/B2/B3 reproduction: concurrent provider/PRNG exhaustion races produce one truthful transition with actual effective provider/source, effective_local_prng and real skip_reasons; auto_refill=false draw_index/draw_probability/build_dream_source and production ExperienceReviewRunner archive direction emit random_ibm_demand not_submitted(auto_refill_disabled) with zero tasks; dream provider failover emits one fallback_engaged provider transition.",
+     "artifact_path": "plans/features/vmq-onto-01/evidence/continuation-2.58.380/review-fixes-probe.json",
+     "artifact_sha256": "ba1c7444914222d2746f088b3b05efb59703dc40a7148558a1780d9c54004352",
+     "candidate_commit": "1b4f1590d2f321b32e7155da41237b011ca05814",
+     "candidate_deployed": false
+    },
+    {
+     "type": "test",
+     "review_round1_fix": true,
+     "ref": "tests/test_vmq_q02_q03_review_fixes.py + plans/features/vmq-onto-01/evidence/continuation-2.58.380/README.md",
+     "observation": "10 focused tests for B1/B2/B3 plus 8 original Q-03 tests pass; focused suite 263 passed with only pre-existing test_reason_codes_additive_only failure; JS/node and py_compile clean.",
+     "artifact_path": "plans/features/vmq-onto-01/evidence/continuation-2.58.380/README.md",
+     "artifact_sha256": "60f995909feadf32adfcb1a8ae347a751a311ea0f6953e84220a818772e87ff6",
+     "candidate_commit": "1b4f1590d2f321b32e7155da41237b011ca05814",
      "candidate_deployed": false
     }
    ],
@@ -2782,7 +2836,7 @@
    "continuation_2_58_380": {
     "recorded_at": "2026-12-23",
     "author_role": "Builder (continuation task vmq-onto-01)",
-    "candidate_commit": "cd57fbc1b58a48c7f8f35182ba247a4b2fcaea5e",
+    "candidate_commit": "1b4f1590d2f321b32e7155da41237b011ca05814",
     "base_commit": "535b38f598bdd9c6568ef2a080b13dc7f9c5cc0c",
     "base_version": "2.58.380",
     "status_before": "PENDING",
@@ -2793,13 +2847,27 @@
      "plans/features/vmq-onto-01/evidence/continuation-2.58.380/README.md",
      "plans/features/vmq-onto-01/evidence/continuation-2.58.380/summary.json",
      "plans/features/vmq-onto-01/evidence/continuation-2.58.380/probe_continuation.py",
-     "tests/test_vmq_q03_ibm_demand.py"
+     "tests/test_vmq_q03_ibm_demand.py",
+     "plans/features/vmq-onto-01/evidence/continuation-2.58.380/review-fixes-probe.json",
+     "plans/features/vmq-onto-01/evidence/continuation-2.58.380/probe_review_fixes.py",
+     "tests/test_vmq_q02_q03_review_fixes.py"
     ],
     "residual": [
      "real QPU job/credentials blocked_external (Q-04/QM-08)",
      "bounded adaptive wait and fresh_used/inflight_shared_used/pooled_used/deadline usage classes not complete in this slice",
      "independent Reviewer acceptance not performed"
-    ]
+    ],
+    "previous_candidate_commit": "cd57fbc1b58a48c7f8f35182ba247a4b2fcaea5e",
+    "review_round1": {
+     "verdict_before": "FAIL (3 reproduced blockers B1/B2/B3)",
+     "fixed_in_candidate": "1b4f1590d2f321b32e7155da41237b011ca05814",
+     "blockers_fixed": [
+      "B1 concurrent fallback event truth/stale selection",
+      "B2 auto_refill_disabled demand decision without silent skip",
+      "B3 build_dream_source provider failover transition"
+     ],
+     "residual": "independent re-review and live preprod/provider evidence pending; real IBM hardware blocked_external; adaptive wait/fresh usage classes remain"
+    }
    }
   },
   {
@@ -23900,7 +23968,7 @@
   "author_role": "Builder (continuation task vmq-onto-01)",
   "base_commit": "535b38f598bdd9c6568ef2a080b13dc7f9c5cc0c",
   "base_version": "2.58.380",
-  "product_candidate": "cd57fbc1b58a48c7f8f35182ba247a4b2fcaea5e",
+  "product_candidate": "1b4f1590d2f321b32e7155da41237b011ca05814",
   "branch": "feature/vmq-onto-01-continuation",
   "scope": "Q-03 IBM on-demand-first decision/events + Q-02 selection-aware fallback events/stale_config reason; map reconciliation against current 2.58.380 code",
   "status_counts_before": {
@@ -23918,7 +23986,7 @@
   "status_effect": "none (no VERIFIED/REVIEW inflation; Q-02/Q-03 evidence appended, statuses intentionally remain PENDING pending independent review/live evidence)",
   "evidence_dir": "plans/features/vmq-onto-01/evidence/continuation-2.58.380/README.md",
   "machine_summary": "plans/features/vmq-onto-01/evidence/continuation-2.58.380/summary.json",
-  "machine_summary_sha256": "20458010778b7fda4d4a9fb975fe6acbb71a4274647c0ae45044b745d42b8ecf",
+  "machine_summary_sha256": "b4183169f7a65878103f0ac06bef74cf06f6eba00bcd3baaeee899244f966b50",
   "reused_existing_work_not_reimplemented": [
    "QRNG P3/P4/P5 provider registry/selector/admin checks and IBM P5A/P5B durable lifecycle",
    "R04-04/R05B provider diagnostics, fallback attribution, reserve split, empty-reserve semantics",
@@ -23940,12 +24008,15 @@
    "services/mca_random_source.py",
    "services/mca_process_registry.py",
    "tests/test_vmq_q03_ibm_demand.py",
+   "tests/test_vmq_q02_q03_review_fixes.py",
    "tests/test_mca10a_random_source_block_b_round1037.py",
    "tests/test_mca10a_random_source_block_e_round1037.py"
   ],
   "checks": {
-   "focused_python": "253 passed, 1 pre-existing failure (block_e test_reason_codes_additive_only pinned REASON_CODES 360)",
-   "new_tests": "tests/test_vmq_q03_ibm_demand.py 8 passed",
+   "focused_python": "263 passed, 1 pre-existing failure (test_reason_codes_additive_only pinned REASON_CODES 360)",
+   "new_tests": "tests/test_vmq_q03_ibm_demand.py 8 passed; tests/test_vmq_q02_q03_review_fixes.py 10 passed",
+   "status_r04_r05b_regression": "98 passed, 5 pre-existing stale test_evol001_005_status_widgets failures on untouched markup",
+   "js": "node --check OK; 7 QRNG/R04-04 JS tests PASS",
    "py_compile": "OK",
    "git_diff_check": "clean",
    "ui": "unchanged; pure backend slice"
@@ -23954,6 +24025,28 @@
    "ibm_hardware_live": "NOT_VERIFIED (no owner credentials/QPU; Q-04/QM-08 blocked_external)",
    "live_provider_matrix": "NOT_VERIFIED (controlled local matrix only)",
    "next_resume": "independent review of product candidate; then live preprod/provider verification; remaining local slices listed above"
+  },
+  "product_candidates": [
+   "cd57fbc1b58a48c7f8f35182ba247a4b2fcaea5e",
+   "1b4f1590d2f321b32e7155da41237b011ca05814"
+  ],
+  "environment_note": "slice-graph.json absent from base/branch/workspace; requirements_gate plan reports only that missing historical graph file; no fabricated slice-graph added",
+  "review_round1": {
+   "review_ref": "/workspace/adminbot/evidence/review-source-inputs-vmq/round1/REVIEW.md",
+   "verdict": "FAIL then fixed in candidate 1b4f1590d2f321b32e7155da41237b011ca05814",
+   "blockers_fixed": [
+    "B1",
+    "B2",
+    "B3"
+   ],
+   "evidence_refs": [
+    "plans/features/vmq-onto-01/evidence/continuation-2.58.380/review-fixes-probe.json",
+    "plans/features/vmq-onto-01/evidence/continuation-2.58.380/probe_review_fixes.py",
+    "plans/features/vmq-onto-01/evidence/continuation-2.58.380/README.md",
+    "plans/features/vmq-onto-01/evidence/continuation-2.58.380/summary.json",
+    "tests/test_vmq_q02_q03_review_fixes.py"
+   ],
+   "status_effect": "none (Q-02/Q-03 remain PENDING; independent re-review/live evidence pending)"
   }
  }
 }
