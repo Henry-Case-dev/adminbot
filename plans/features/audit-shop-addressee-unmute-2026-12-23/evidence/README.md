@@ -3,7 +3,7 @@
 ## Кандидат
 - База: `ef156bd5c` (production 2.58.381).
 - Ветка: `feature/audit-shop-addressee-unmute-2026-12-23`.
-- Checkpoint: `5524700d0`; addendum/owner: `296d4b65d`; combined checkpoint: `a97383255`; CRLF fix: `72013ac24`; combined round-1 fixes — `ec98b0a1c`; round-2 B2 complete-roster fix — следующий коммит ветки.
+- Checkpoint: `5524700d0`; addendum/owner: `296d4b65d`; combined checkpoint: `a97383255`; CRLF fix: `72013ac24`; combined round-1 fixes — `ec98b0a1c`; round-2 B2 — `14809fa67`; round-3 current-member gate — следующий коммит ветки.
 - Деплой/боевые записи/реальные Telegram/Stars не выполнялись.
 
 ## Что исправлено (первое ТЗ)
@@ -12,6 +12,11 @@
 - `no_action`/история голосов/медиа/ошибки чтения и свежая проверка при исполнении; снятие мута/бана не продаётся повторно; условия длительности и бессрочности проверяются до счёта.
 - Персональные окна: SQL NULL/0 для consumed, выбор контекста, проверка личной ссылки до consume, reuse/reissue, ephemeral-проверка, observer/private/public-hint, очистка terminal observers; Mini App отмена/`no_action`/revision.
 - Инструкция Direct больше не обещает «не списано» там, где это не подтверждено.
+
+## Round-3 targeted recheck (после FAIL `14809fa67`)
+- **B2 current-member bypass closed**: active-obligation resolution now applies only to historical/absent candidates (`not current_member`); a current member on an incomplete roster never uses `historical_active` to bypass confirmation. Current member complete roster resolves; incomplete always asks, regardless active/wrong/expired/absent obligations. Historical left/banned behavior from round 2 is preserved.
+- Regression test `test_current_member_incomplete_roster_never_uses_obligation_bypass` covers incomplete/complete current member with active ban/unban, active mute/unmute, wrong capability/chat, expired and no obligation. Probe `independent_probe_r3.py` now returns `uid=null, resolution=ambiguous` for `member_active_obligation_complete_False` and `member_active_mute_unmute_complete_False`, while complete current member still resolves and historical left+active still resolves.
+- Re-run: combined audit/UI/old/systemic suites — **357 passed**.
 
 ## Round-2 targeted recheck (после FAIL `ec98b0a1c`)
 - **B2 residual closed**: `_materialize_target` no longer treats `roster.identity_complete=True` as proof of current membership. A left/banned/absent candidate resolves only through the exact active-obligation exception (matching ID/chat/action-capability, active state and non-expired); complete and incomplete rosters behave the same for historical records. Exact current members still resolve on a complete roster; incomplete rosters ask; ambiguity/conflicts remain unchanged.
@@ -27,7 +32,7 @@
 - **Old red tests synchronized where the contract intentionally changed**: incomplete/stale roster confirmation, conflicts asking instead of model-ref selection, active shop-origin reverse gate, exact typed `@username` authoritative over ignored model refs, observer copy without owner-only question, new web expected_revision/expected_question kwargs, and explicit message-link/timeout behavior. Unrelated baseline failures outside this candidate (e.g. VMQ historical quota, JS providerGrouped template assertion) are not caused by these edits.
 
 ## Проверки
-- `tests/test_audit_combined_round1_fixes_2026_12_23.py` — 15 passed (B1 links/direction/scope/revocation/API/real Direct path/observe/restart, B2 positive/negative, B3 crash/service/join/duplicate, real user search→fetch→chart→delivery provenance + second chart goal).
+- `tests/test_audit_combined_round1_fixes_2026_12_23.py` — 16 passed (B1 links/direction/scope/revocation/API/real Direct path/observe/restart, B2 positive/negative, B3 crash/service/join/duplicate, real user search→fetch→chart→delivery provenance + second chart goal).
 - `tests/test_audit_addressee_unmute_shop_2026_12_23.py` — 32 passed.
 - `tests/test_audit_directives_addendum_2026_12_23.py` — 18 passed.
 - `tests/test_systemic_moderation_membership_01.py::test_natural_unban_preview_for_absent_target_with_active_obligation` — passed.

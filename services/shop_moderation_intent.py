@@ -2270,17 +2270,18 @@ async def _materialize_target(parsed: ParsedIntent, *, roster,
             current_member = candidate_status in (
                 "member", "administrator", "creator", "restricted")
             roster_complete = bool(getattr(roster, "identity_complete", False))
+            historical_candidate = not current_member
             historical_active = False
-            if exact and bool(allow_absent or allow_banned) and (
-                    not current_member or not roster_complete):
+            if exact and historical_candidate and bool(
+                    allow_absent or allow_banned):
                 historical_active = await _historical_active_obligation(
                     int(match.user_id))
             # Historical/absent candidates may resolve only through the
             # exact active-obligation exception; a complete roster proves the
-            # name spelling, not current membership.  Current members still
-            # need a complete roster (unknown/incomplete roster asks first).
+            # name spelling, not current membership.  Current members require
+            # a complete roster and never use the historical exception.
             if exact and ((current_member and roster_complete)
-                          or historical_active):
+                          or (historical_candidate and historical_active)):
                 cand = match.candidate
                 return replace(
                     parsed, target_ref=str(getattr(cand, "ref", "") or ""),

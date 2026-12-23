@@ -822,6 +822,118 @@ async def test_historical_unban_active_obligation_gate_independent_of_roster(
 
 
 @pytest.mark.asyncio
+async def test_current_member_incomplete_roster_never_uses_obligation_bypass(
+        tmp_path):
+    import time as _time
+    db = DatabaseService(str(tmp_path / "b2-current-member.sqlite"))
+    await db.initialize()
+
+    def _roster(complete, status="member"):
+        return addrs.AddresseeRoster((
+            addrs.AddresseeCandidate(ref="p1", user_id=5005, name="U5005",
+                                     username="u5005",
+                                     membership_status=status),
+        ), identity_complete=complete)
+
+    async def _resolve(complete, capability="unban", status="member"):
+        parsed = ParsedIntent(
+            capability=capability, target_username="u5005",
+            target_fragment="U5005", target_mention="U5005")
+        return await moderation.resolve_explicit_target(
+            parsed, roster=_roster(complete, status), chat_id=CHAT, db=db,
+            text="Бот, разбань U5005", allow_absent=True, allow_banned=True)
+
+    async def _add(did, *, capability="ban", chat=CHAT, user=5005,
+                   state="active", expires_at=None):
+        await db.db.execute(
+            "INSERT INTO action_directives (directive_id, owner_user_id, "
+            "chat_id, scope_key, source_kind, state, trigger_json, steps_json, "
+            "targets_json, created_at, updated_at, idempotency_key, indefinite, "
+            "expires_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+            (did, BUYER, chat, f"chat:{chat}", "shop_order", state,
+             json.dumps({"kind": "event", "event": "moderation_target_join"}),
+             json.dumps([{"action": "moderation"}]),
+             json.dumps({"kind": moderation_deferred.KIND,
+                         "capability": capability, "target_user_id": user,
+                         "chat_id": chat, "indefinite": True}),
+             NOW, NOW, did, 1, expires_at))
+        await db.db.commit()
+
+    try:
+        # No obligation: incomplete current member asks, complete resolves.
+        assert (await _resolve(False)).target_user_id is None
+        assert (await _resolve(True)).target_user_id == 5005
+
+        # Exact active ban must not bypass incomplete-roster confirmation for
+        # a current member, while the complete roster still resolves.
+        await _add("active-ban")
+        for complete, expected_resolution in ((False, "ambiguous"),
+                                              (True, "resolved")):
+            out = await _resolve(complete)
+            assert out.target_resolution == expected_resolution, out
+            assert out.target_user_id == (5005 if complete else None)
+
+        # Active mute + unmute has the same rule.
+        await _add("active-mute", capability="mute")
+        for complete, expected_resolution in ((False, "ambiguous"),
+                                              (True, "resolved")):
+            out = await _resolve(complete, capability="unmute")
+            assert out.target_resolution == expected_resolution, out
+            assert out.target_user_id == (5005 if complete else None)
+
+        # Wrong capability, wrong chat, expired and inactive obligations cannot
+        # make an incomplete current member resolve either.
+        await db.db.execute("DELETE FROM action_directives")
+        await db.db.execute(
+            "INSERT INTO action_directives (directive_id, owner_user_id, "
+            "chat_id, scope_key, source_kind, state, trigger_json, steps_json, "
+            "targets_json, created_at, updated_at, idempotency_key, indefinite, "
+            "expires_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+            ("wrong-cap", BUYER, CHAT, f"chat:{CHAT}", "shop_order",
+             "active",
+             json.dumps({"kind": "event", "event": "moderation_target_join"}),
+             json.dumps([{"action": "moderation"}]),
+             json.dumps({"kind": moderation_deferred.KIND,
+                         "capability": "mute", "target_user_id": 5005,
+                         "chat_id": CHAT, "indefinite": True}),
+             NOW, NOW, "wrong-cap", 1, None))
+        await db.db.execute(
+            "INSERT INTO action_directives (directive_id, owner_user_id, "
+            "chat_id, scope_key, source_kind, state, trigger_json, steps_json, "
+            "targets_json, created_at, updated_at, idempotency_key, indefinite, "
+            "expires_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+            ("other-chat", BUYER, CHAT, f"chat:{CHAT}", "shop_order",
+             "active",
+             json.dumps({"kind": "event", "event": "moderation_target_join"}),
+             json.dumps([{"action": "moderation"}]),
+             json.dumps({"kind": moderation_deferred.KIND,
+                         "capability": "ban", "target_user_id": 5005,
+                         "chat_id": -1009, "indefinite": True}),
+             NOW, NOW, "other-chat", 1, None))
+        await db.db.execute(
+            "INSERT INTO action_directives (directive_id, owner_user_id, "
+            "chat_id, scope_key, source_kind, state, trigger_json, steps_json, "
+            "targets_json, created_at, updated_at, idempotency_key, indefinite, "
+            "expires_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+            ("expired", BUYER, CHAT, f"chat:{CHAT}", "shop_order", "active",
+             json.dumps({"kind": "event", "event": "moderation_target_join"}),
+             json.dumps([{"action": "moderation"}]),
+             json.dumps({"kind": moderation_deferred.KIND,
+                         "capability": "ban", "target_user_id": 5005,
+                         "chat_id": CHAT, "indefinite": True}),
+             NOW, NOW, "expired", 1, int(_time.time()) - 1))
+        await db.db.commit()
+        assert (await _resolve(False)).target_resolution == "ambiguous"
+        assert (await _resolve(False, capability="unmute")).target_resolution \
+            == "ambiguous"
+        # Complete current member still resolves even with these stale/wrong
+        # obligations present.
+        assert (await _resolve(True)).target_user_id == 5005
+    finally:
+        await db.close()
+
+
+@pytest.mark.asyncio
 async def test_historical_unban_active_obligation_controls_negative_cases(link_db):
     db = link_db
     roster = addrs.AddresseeRoster((

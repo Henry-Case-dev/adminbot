@@ -3,7 +3,7 @@
 ## Кандидат
 - База: `ef156bd5c`; ветка `feature/audit-shop-addressee-unmute-2026-12-23`.
 - Addendum владельца: `plans/ADMINBOT-ACTION-ROUTER-ADDENDUM.md` (`296d4b65d`).
-- Checkpoint: `a97383255`, CRLF fix `72013ac24`; combined round-1 fixes — `ec98b0a1c`; round-2 B2 complete-roster fix — следующий коммит ветки.
+- Checkpoint: `a97383255`, CRLF fix `72013ac24`; combined round-1 fixes — `ec98b0a1c`; round-2 B2 — `14809fa67`; round-3 current-member gate — следующий коммит ветки.
 - Деплой/версия/прод-записи не выполнялись.
 
 ## Реализовано по второму ТЗ и addendum
@@ -17,6 +17,9 @@
 - Addendum: `TypedOutputs` адресует конкретный результат/набор/индекс/ref_id (перестановка не меняет результат); результаты `tool`/`moderation` доступны по `$ref`; общий каталог возможностей расширен `render_chart`; `linked_chat` добавлен в тот же канонический каталог/`ToolRouter`.
 - **Round-1 B1/B2/B3 closure**: adjacent links now have runtime callers (`linked_chat`, foreign target fields on `send_message`/`send_media`/`shop_service_request`), central `ToolRouter` authorization, continuation revocation/resume checks and restart persistence; management API `/api/access/chat_links` + rendered access-hub UI show direction/scope/dependent tasks/revocation consequences and require both-side Telegram admins, with no auto-link. B2 active-obligation unban exception and B3 durable membership ingress effects are restored (details and test evidence in `plans/features/audit-shop-addressee-unmute-2026-12-23/evidence/README.md`). Universal real-path search→fetch→chart→delivery test and B1 real Direct/revoke test are in `tests/test_audit_combined_round1_fixes_2026_12_23.py`.
 
+## Round-3 recheck
+- B2 current-member incomplete-roster bypass fixed: active-obligation resolution is limited to historical/absent candidates; current members require a complete roster and never use the active-obligation exception. New regression test covers current member incomplete/complete with active ban/unmute, wrong/expired/no obligation. Re-run with UI and all old/combined suites: **357 passed**.
+
 ## Round-2 recheck
 - B1/B3/chat-links UI/universal flows remained PASS in independent recheck; only B2 complete-roster bypass was fixed. `_materialize_target` now gates left/banned/absent candidates on the exact active obligation regardless of `identity_complete`; new parametrized tests cover complete/incomplete rosters, inactive/expired/wrong-capability/different-chat/no-obligation cases, active unban positive, and present member. Combined re-run: **352 passed**.
 
@@ -28,7 +31,7 @@
 ## Проверки
 - `tests/test_audit_directives_addendum_2026_12_23.py` — 18 passed (роли автора, бессрочный event, >200 директив, порядок, ingress, удаление/повтор/429/два правила/ошибки, presence once, TypedOutputs, chart, continuation, links).
 - `tests/test_audit_addressee_unmute_shop_2026_12_23.py` — 32 passed.
-- `tests/test_audit_combined_round1_fixes_2026_12_23.py` — 15 passed (B1/B2/B3/universal real-path closure; details above).
+- `tests/test_audit_combined_round1_fixes_2026_12_23.py` — 16 passed (B1/B2/B3/universal real-path closure; details above).
 - `tests/test_chat_links_ui_e2e.py` — 4 passed; screenshots `evidence/shots/chat_links_ui_1280.png`, `chat_links_ui_390.png`.
 - `test_systemic_moderation_membership_01.py::test_natural_unban_preview_for_absent_target_with_active_obligation` — passed.
 - Целевой прогон: `test_moderation_production_fix.py`, `test_managed_directives.py`, `test_action_runtime_contract.py`, `test_action_runtime_e2e.py`, `test_shop_agentic_execution.py`, `test_shop_universal_media_events_01.py`, `test_shop_universal_params_01.py`, `test_shop_vote_lifecycle.py`, `test_shop_votes_handlers.py`, `test_shop_web.py`, `test_p0_prompts_core.py` — 484 passed (census tool count updated for declared `linked_chat`).
