@@ -1344,10 +1344,26 @@ _FACT_URL_RE = re.compile(r"https?://[^\s)\]>]+")
 _URL_TRAILING_PUNCT = frozenset(".,;:!?…»”’\"'")
 _URL_BOUNDARY_PUNCT = frozenset(".,;:!?…)]}>»”’\"'–—-")
 _FACT_CMD_RE = re.compile(r"(?<![\w/])/[A-Za-z][A-Za-z0-9_]*")
+_FACT_UNIT = (
+    r"(?:%|мб|гб|кб|тб|б|сек(?:унд[аы]?)?|с|мин(?:ут[аы]?)?|"
+    r"ч(?:ас(?:а|ов)?)?|дн(?:я|ей)?|xtr|₽|руб(?:[.я]|лей)?|"
+    r"лет|год(?:а|ов)?|месяц(?:а|ев)?)"
+)
+_FACT_DATE_RE = re.compile(
+    r"(?<![\w])(?:"
+    r"\d{4}[-/.]\d{1,2}[-/.]\d{1,2}"
+    r"|\d{1,2}[-/.]\d{1,2}[-/.]\d{2,4}"
+    r")(?:[ T]\d{1,2}:\d{2}(?::\d{2})?"
+    r"(?:Z|[+-]\d{2}:?\d{2})?)?(?![\w])")
+_FACT_TIME_RE = re.compile(
+    r"(?<![\w:])\d{1,2}:\d{2}(?::\d{2})?(?![\w:])")
+_FACT_GROUP_NUM_RE = re.compile(
+    r"(?<![\w])[+-]?\d{1,3}(?:[ \u00A0\u202F]\d{3})+"
+    r"(?:[.,]\d+)?" + r"(?:\s*" + _FACT_UNIT + r")?(?![\w])",
+    re.IGNORECASE)
 _FACT_NUM_RE = re.compile(
     r"(?<![\w])[+-]?\d+(?:[.,]\d+)?"
-    r"(?:\s*(?:%|мб|гб|кб|тб|б|сек(?:унд[аы]?)?|с|мин(?:ут[аы]?)?|ч(?:ас(?:а|ов)?)?|"
-    r"дн(?:я|ей)?|xtr|₽|руб(?:[.я]|лей)?|лет|год(?:а|ов)?|месяц(?:а|ев)?))?"
+    r"(?:\s*" + _FACT_UNIT + r")?"
     r"(?![\w])", re.IGNORECASE)
 # All supported quoted-text forms: guillemets, low/high curly quotes, high
 # curly pair, curly single quotes, ASCII double quotes and ASCII single
@@ -1394,13 +1410,8 @@ def _iter_url_spans(base: str) -> list[tuple[int, int, str]]:
     return out
 
 
-def _fact_spans(text: str, *, explicit: Iterable[str] = ()
-                ) -> tuple[list[tuple[int, int]], list[str]]:
-    """Locate deterministic spans structurally (explicit + formal lexical
-    forms + all supported quote-pair styles). Overlapping spans merge into
-    one exact value so a protected title inside quotes keeps its quote marks.
-    """
-    base = str(text or "")
+def _literal_spans(base: str, explicit: Iterable[str]
+                   ) -> list[tuple[int, int]]:
     spans: list[tuple[int, int]] = []
     for value in explicit:
         needle = str(value or "")
@@ -1413,9 +1424,41 @@ def _fact_spans(text: str, *, explicit: Iterable[str] = ()
                 break
             spans.append((idx, idx + len(needle)))
             start = idx + len(needle)
+    return spans
+
+
+def _is_lexical_fact_text(value: str) -> bool:
+    """True only for structural fact forms (URL/command/quote/date/time/
+    number/amount), never for prose status/negation/action clauses."""
+    raw = str(value or "").strip()
+    if not raw:
+        return False
+    if _FACT_QUOTE_RE.fullmatch(raw):
+        return True
+    if re.fullmatch(r"(?i)https?://[^\s)\]>]+", raw):
+        return True
+    if _FACT_CMD_RE.fullmatch(raw):
+        return True
+    for pattern in (_FACT_DATE_RE, _FACT_TIME_RE, _FACT_GROUP_NUM_RE,
+                    _FACT_NUM_RE):
+        if pattern.fullmatch(raw):
+            return True
+    return False
+
+
+def _fact_spans(text: str, *, explicit: Iterable[str] = ()
+                ) -> tuple[list[tuple[int, int]], list[str]]:
+    """Locate deterministic spans structurally (explicit + formal lexical
+    forms + all supported quote-pair styles). Overlapping spans merge into
+    one exact value so a protected title inside quotes keeps its quote marks.
+    Dates/times and grouped amounts are single exact units with separators.
+    """
+    base = str(text or "")
+    spans: list[tuple[int, int]] = _literal_spans(base, explicit)
     for start, end, _value in _iter_url_spans(base):
         spans.append((start, end))
-    for pattern in (_FACT_CMD_RE, _FACT_QUOTE_RE, _FACT_NUM_RE):
+    for pattern in (_FACT_DATE_RE, _FACT_TIME_RE, _FACT_GROUP_NUM_RE,
+                    _FACT_NUM_RE, _FACT_CMD_RE, _FACT_QUOTE_RE):
         for m in pattern.finditer(base):
             spans.append((m.start(), m.end()))
     merged = _merge_spans(spans)
@@ -1448,13 +1491,14 @@ def _fact_signature(text: str) -> list[str]:
     spans: list[tuple[int, int, str]] = []
     for start, end, value in _iter_url_spans(base):
         spans.append((start, end, value.strip().lower()))
-    for pattern in (_FACT_CMD_RE, _FACT_NUM_RE):
+    for pattern in (_FACT_DATE_RE, _FACT_TIME_RE, _FACT_GROUP_NUM_RE,
+                    _FACT_NUM_RE, _FACT_CMD_RE):
         for m in pattern.finditer(base):
             spans.append((m.start(), m.end(),
                           m.group(0).strip().lower()))
     for m in _FACT_QUOTE_RE.finditer(base):
         spans.append((m.start(), m.end(), _quote_signature(m.group(0))))
-    spans.sort()
+    spans.sort(key=lambda item: (item[0], -(item[1] - item[0])))
     result: list[str] = []
     occupied_end = -1
     for start, end, value in spans:
@@ -1500,7 +1544,9 @@ def _token_boundary_ok(value: str, before: str, after: str) -> bool:
         kind = "url"
     elif _FACT_CMD_RE.fullmatch(raw):
         kind = "cmd"
-    elif _FACT_NUM_RE.fullmatch(raw):
+    elif any(pattern.fullmatch(raw)
+             for pattern in (_FACT_DATE_RE, _FACT_TIME_RE,
+                             _FACT_GROUP_NUM_RE, _FACT_NUM_RE)):
         kind = "num"
     elif raw and (raw[0] in "«„“”‘’\"'"
                   and raw[-1] in "»„“”‘’\"'"):
@@ -1702,14 +1748,16 @@ async def authorial_template(*, chat_id: int | None, llm: Any = None,
     text outside its protected spans (or the whole text when no explicit
     spans are given); a plain string or a ProtectedText without that flag is
     a deterministic status/UI record and is returned exactly without a model
-    call.  Deterministic spans (explicit ``protected`` values, inherited from
-    :class:`ProtectedText`, plus formal lexical forms: URLs, commands,
-    numbers/units, quoted titles) are replaced by structured tokens before
-    the model call.  The model must preserve every token exactly once in
-    order and must not introduce new numeric/URL/command/quoted facts; the
-    code renders the tokens back to their exact original values.  Invalid or
-    unavailable model output, or ``deterministic=True``, keeps the exact
-    legacy template.  Never raises.
+    call, even if it has partial ``protected`` spans.  Explicit protected
+    prose spans (status/negation/action records) in a partial mixed template
+    are sealed: the exact template is kept with no free commentary.  Formal
+    lexical facts (URLs, commands, dates/times with separators, grouped
+    numbers/units, quoted titles, plain numbers) are replaced by structured
+    tokens before the model call.  The model must preserve every token
+    exactly once in order and must not introduce new facts; the code renders
+    the tokens back to their exact original values.  Invalid or unavailable
+    model output, or ``deterministic=True``, keeps the exact legacy template.
+    Never raises.
     """
     base = str(template or "")
     if deterministic or not base:
@@ -1719,22 +1767,28 @@ async def authorial_template(*, chat_id: int | None, llm: Any = None,
     if isinstance(template, ProtectedText):
         explicit = list(template.protected) + explicit
     free_authorial = bool(freeform or structured_authorial)
-    if explicit or free_authorial:
-        spans, tokens = _fact_spans(base, explicit=explicit)
-    else:
-        # Explicit source contract: no authorial declaration and no caller
-        # protection means the whole line is deterministic status/UI text.
-        spans, tokens = ([(0, len(base))], [base]) if base.strip() else ([], [])
-    full_covered = _fully_covered(base, spans) if spans else False
-    permit_commentary = free_authorial
-    if full_covered and not permit_commentary:
-        # Protected status record with commentary forbidden: exact legacy
-        # text, and no useless model generation.
+    if not free_authorial:
+        # Explicit source contract: anything not marked authorial is exact
+        # status/UI text, including partial ProtectedText spans.
         return base
-    if structured_authorial and not explicit and full_covered:
+    spans, tokens = _fact_spans(base, explicit=explicit)
+    full_covered = _fully_covered(base, spans) if spans else False
+    if explicit:
+        explicit_spans = _literal_spans(base, explicit)
+        explicit_full = bool(explicit_spans) and _fully_covered(
+            base, explicit_spans)
+        # Sealed status/negation prose in a partial mixed template: never
+        # allow free commentary around it (would permit contradictory action
+        # or unmute claims).  A fully protected exact token with
+        # authorial=True remains the explicit reminder-commentary contract.
+        if not explicit_full and any(
+                not _is_lexical_fact_text(value) for value in explicit):
+            return base
+    if not explicit and full_covered:
         # Authorial free text that consists solely of protected lexical
         # facts has no authorial segment to voice; keep it exact, no call.
         return base
+    permit_commentary = True
     tokenized = _tokenized_spans(base, spans) if tokens else base
     prompt_instruction = str(instruction or "")
     if tokens:

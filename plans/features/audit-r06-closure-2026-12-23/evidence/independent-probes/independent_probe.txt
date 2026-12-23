@@ -1,0 +1,372 @@
+/scratch/r05-venv312/lib/python3.12/site-packages/urllib3/contrib/socks.py:50: DependencyWarning: SOCKS support in urllib3 requires the installation of optional dependencies: specifically, PySocks.  For more information, see https://urllib3.readthedocs.io/en/latest/advanced-usage.html#socks-proxies
+  warnings.warn(
+[composer] authorial template rejected unprotected output — exact legacy kept | chat=-100777001
+mca_event=factcheck_short_reply | ts=1798003588 | event_name=factcheck_short_reply | outcome=failed | level=WARN | component=turn_payload | stage=factcheck_short_reply | trace_id=short_reply:96d6654df148456b847aee2566567185 | chat_id=-100777001 | usage_json={"status": "error", "finish_reason": "canned_fallback", "clock": {"clock_included": true, "phase": "answer", "timezone": "Asia/Yekaterinburg", "utc_offset": "+05:00", "as_of_utc": "2026-12-23T05:26:28+00:00"}, "decision": "short_reply:canned_fallback"}
+[catalog] json-значение не парсится (оставлено как есть) | key=limits.summary_aliases
+MODEL_CAPACITY_UNKNOWN_ESTIMATE | provider=nanogpt | model=deepseek-v4-flash | planning_window=unknown | planning_estimate_tokens=1000000 | source=estimated_unknown — НЕ provider-verified (каталог/реестр не дали значения; это планировочная оценка, а не подтверждённый лимит)
+[/summary] SummaryGenerator not initialized — skipping
+[catalog] json-значение не парсится (оставлено как есть) | key=limits.summary_aliases
+[catalog] json-значение не парсится (оставлено как есть) | key=limits.summary_aliases
+[catalog] json-значение не парсится (оставлено как есть) | key=limits.summary_aliases
+mca_event unmapped reason_code | event=evidence_policy_decided | marker=unmapped:a0420dd8 | chars=20
+[catalog] json-значение не парсится (оставлено как есть) | key=limits.summary_aliases
+[diag-policy] access_for недоступен | user=7001
+Traceback (most recent call last):
+  File "/scratch/worktrees/b09e23f3a1543f6e/AUDIT-R06-CLOSURE-2026-12-23-093858c68b7c-e0c0a87e/services/diagnostic_policy.py", line 360, in resolve_actor
+    ctx = await roles_srv.access_for(int(telegram_id), chat_id, cache=cache)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/scratch/worktrees/b09e23f3a1543f6e/AUDIT-R06-CLOSURE-2026-12-23-093858c68b7c-e0c0a87e/services/roles.py", line 263, in access_for
+    perms_global = _user_permissions(cache, telegram_id)
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/scratch/worktrees/b09e23f3a1543f6e/AUDIT-R06-CLOSURE-2026-12-23-093858c68b7c-e0c0a87e/services/roles.py", line 207, in _user_permissions
+    perms = cache.get_permissions_by_telegram_id(telegram_id)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AttributeError: 'Hot' object has no attribute 'get_permissions_by_telegram_id'
+[prompt_registry] persisted speech value withheld | key=prompts.checkup_system_prompt | block=checkup.base.system | reason=provenance_missing | class=unclassified | stored_sha=ebf38efd78f6 | stored_chars=26
+mca_event=style_policy | ts=1798003593 | event_name=style_policy | outcome=success | level=WARN | component=style_policy | stage=checkup_pre_send | chat_id=-1005778012842 | duration_ms=0.302 | usage_json={"context": "regular", "applied": true, "skip_reason": "style_policy_absent", "policy_revision": "", "policy_source": "default", "styled": true, "denied": false, "counts": {"pass": 1, "repaired": 1, "exempted": 0, "conflict": 0, "failed": 0, "denied": 0, "not_applicable": 0}, "conflicts": [], "failed": [], "exempted": 0, "repaired": 1, "extent": {}, "repetition": [], "payload": false, "payload_status": "", "elapsed_ms": 0.302, "repair_used": 0, "text_chars": 153, "text_sha12": "348c45e51cfc", "notes": [], "rules": [{"rule_id": "dash.hard.factory", "kind": "dash", "status": "repaired", "reason": "dash_replaced", "source": "factory"}]}
+[diag-policy] access_for недоступен | user=7001
+Traceback (most recent call last):
+  File "/scratch/worktrees/b09e23f3a1543f6e/AUDIT-R06-CLOSURE-2026-12-23-093858c68b7c-e0c0a87e/services/diagnostic_policy.py", line 360, in resolve_actor
+    ctx = await roles_srv.access_for(int(telegram_id), chat_id, cache=cache)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/scratch/worktrees/b09e23f3a1543f6e/AUDIT-R06-CLOSURE-2026-12-23-093858c68b7c-e0c0a87e/services/roles.py", line 263, in access_for
+    perms_global = _user_permissions(cache, telegram_id)
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/scratch/worktrees/b09e23f3a1543f6e/AUDIT-R06-CLOSURE-2026-12-23-093858c68b7c-e0c0a87e/services/roles.py", line 207, in _user_permissions
+    perms = cache.get_permissions_by_telegram_id(telegram_id)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AttributeError: 'Hot' object has no attribute 'get_permissions_by_telegram_id'
+mca_event=checkup_triggered | ts=1798003593 | event_name=checkup_triggered | outcome=success | level=WARN | component=checkup | stage=final | status=report_sent_unresearched | duration_ms=87 | chat_id=-1005778012842 | source_ref_json={"log_state": "ok", "journal_state": "ok", "prompt_source": "default", "prompt_hash": "52f607a765cc5d68", "prompt_version_used": "default:52f607a765cc", "prompt_chars": 5015, "prompt_layer": "default", "prompt_base_hash": "3140bb3640446797", "prompt_base_chars": 3462, "prompt_withheld": true, "prompt_provenance_reason": "provenance_missing", "research_status": "not_executed", "research_cause": "diagnostic_runtime_unavailable", "research_reason": "not_executed", "research_degraded": false, "research_rounds": 0, "research_calls": 0, "research_tools": "", "research_confirmed": 0, "research_unresolved": 0, "research_continuations": 0, "research_evidence_ref_count": 0, "research_continuation_available": false, "latency_ms": 0, "report_chars": 28, "metrics_included": false, "input_truncated": false, "input_chars": 42, "input_tokens": 6, "input_omitted_lines": 0, "input_budget_basis": "operator+physical", "input_budget_chars": 12000, "input_budget_tokens": 781377, "input_window": 1000000, "input_window_source": "estimated_unknown", "budgets_enabled": true, "report_length_setting": 3000, "used_fallback": false, "chat_scoped": true, "report_chunks": 1, "delivery_channel": "rich_markdown", "research_verdict": "not_executed", "bundle_delivered": false}
+{
+  "contract": {
+    "plain_status": {
+      "exact": true,
+      "calls": 0,
+      "out": "Сервис услуг сейчас недоступен. Лимит 50 мб."
+    },
+    "protected_full": {
+      "exact": true,
+      "calls": 0,
+      "out": "Сервис услуг сейчас недоступен. Лимит 50 мб."
+    },
+    "protected_partial_non_authorial": {
+      "out": "Сервис услуг сейчас недоступен. Лимит 50 мб.",
+      "calls": 0,
+      "changed": false,
+      "contradiction": false
+    },
+    "authorial_free": {
+      "out": "Ща, гляну быстро.",
+      "calls": 1,
+      "task_id": "summary.l2",
+      "role_count": 1,
+      "user_has_text": true,
+      "user_has_token": false
+    },
+    "mixed_facts": {
+      "valid": "В роли: 30 сек 2026-12-23 /help «Цитата» https://example.com/x",
+      "all_facts_preserved": true,
+      "bad_invented_fallback": true
+    },
+    "mixed_contradictory_action_claim": {
+      "out": "Уточни, пожалуйста: это обычное поручение или управляемая услуга магазина? Без понятной категории я ничего не запускаю.",
+      "accepted": false,
+      "exact_fallback": true,
+      "claims_razmut": false
+    },
+    "model_error_fallback": {
+      "exact": true,
+      "calls": 1
+    },
+    "task_routes": {
+      "summary.l2": {
+        "task_id_kwarg": "summary.l2",
+        "role_count": 1,
+        "out": "Коротко."
+      },
+      "direct.writer": {
+        "task_id_kwarg": "direct.writer",
+        "role_count": 1,
+        "out": "Коротко."
+      },
+      "factcheck.verbalize": {
+        "task_id_kwarg": "factcheck.verbalize",
+        "role_count": 1,
+        "out": "Коротко."
+      },
+      "youtube.summary": {
+        "task_id_kwarg": "youtube.summary",
+        "role_count": 1,
+        "out": "Коротко."
+      },
+      "web.summary": {
+        "task_id_kwarg": "web.summary",
+        "role_count": 1,
+        "out": "Коротко."
+      },
+      "search.digest": {
+        "task_id_kwarg": "search.digest",
+        "role_count": 1,
+        "out": "Коротко."
+      },
+      "checkup.research": {
+        "task_id_kwarg": "checkup.research",
+        "role_count": 1,
+        "out": "Коротко."
+      }
+    },
+    "free_tasks_old_plain": {
+      "out": [
+        "Готово: настройка «Модуль» снова включена в этом чате."
+      ],
+      "calls": 0
+    },
+    "free_tasks_protected": {
+      "out": [
+        "Поручение отменено. Больше не придёт."
+      ],
+      "calls": 0
+    },
+    "shop_cancel_plain_support": {
+      "out": [
+        "Действие остановлено, но заказ не удалось обновить. Напиши /paysupport."
+      ],
+      "calls": 0
+    },
+    "shop_cancel_partial": {
+      "out": [
+        "Действие остановлено, но заказ не удалось обновить. Напиши /paysupport."
+      ],
+      "calls": 0
+    }
+  },
+  "handler_status": {
+    "checkup": {
+      "out": "ERR TypeError('_speak_template() takes 2 positional arguments but 4 were given')",
+      "calls": 0
+    },
+    "search": {
+      "out": "ERR TypeError('_speak_template() takes 2 positional arguments but 4 were given')",
+      "calls": 0
+    },
+    "web": {
+      "out": "ERR TypeError('_speak_template() takes 2 positional arguments but 4 were given')",
+      "calls": 0
+    },
+    "factcheck_handler": {
+      "out": "ERR TypeError('_speak_template() takes 2 positional arguments but 4 were given')",
+      "calls": 0
+    },
+    "factcheck_orch": {
+      "out": "Ответ не найден. Лимит 50 мб",
+      "calls": 0
+    },
+    "voice": {
+      "out": "ERR TypeError('_speak_template() takes 2 positional arguments but 4 were given')",
+      "calls": 0
+    },
+    "video": {
+      "out": "ERR TypeError('_speak_text() takes 2 positional arguments but 4 were given')",
+      "calls": 0
+    }
+  },
+  "e1": {
+    "purchase_doc_role_ok": true,
+    "order_probe_err": "AttributeError(\"'SQLiteShopStore' object has no attribute 'list_orders'\")",
+    "summary_nonbuyer": {
+      "delivered": [
+        "минуту, перечитываю вашу ленту",
+        "<b>Итог</b>\n\nИван выбрал вторник, Ольга перенесла на среду."
+      ],
+      "short_calls": 0,
+      "short_task": null,
+      "short_role_count": null,
+      "short_user_has_token": false,
+      "writer_calls": 1,
+      "writer_role_count": 0,
+      "other_roles_absent": null
+    },
+    "protected_status": {
+      "delivered": [
+        "не смог сделать саммари"
+      ],
+      "short_calls": 0
+    },
+    "after_cancel_repeat": {
+      "delivered": [
+        "секунду, роюсь в истории",
+        "<b>Итог</b>\n\nИван выбрал вторник, Ольга перенесла на среду."
+      ],
+      "short_calls": 0,
+      "writer_calls": 1,
+      "writer_role_present": false
+    }
+  },
+  "e2_mini": {
+    "long_direct": {
+      "exact_delivered": true,
+      "delivered": "Начало в роли A. Середина в роли A с деталями. Конец в роли A.",
+      "role_once": false
+    },
+    "checkup": {
+      "delivered": "Отчёт чекапа: всё стабильно.\n\nПримечание: инструментальное исследование не выполнялось - диагностический runtime недоступен или не собран в этом запуске.",
+      "role_once": false,
+      "calls": 2
+    },
+    "neighbor_chat_isolation": {
+      "role_in_y": false,
+      "role_in_x_count": 1
+    }
+  },
+  "e3": {
+    "same_diff_client": {
+      "independent": false,
+      "reason": "matching_model_identity",
+      "generator_routes": [
+        {
+          "slot": "primary",
+          "provider": "a.example",
+          "model": "gpt-4o"
+        }
+      ],
+      "judge_routes": [
+        {
+          "slot": "primary",
+          "provider": "b.example",
+          "model": "gpt-4o"
+        }
+      ],
+      "matching_models": [
+        "gpt-4o"
+      ]
+    },
+    "alias_known": {
+      "independent": false,
+      "reason": "matching_model_identity",
+      "generator_routes": [
+        {
+          "slot": "primary",
+          "provider": "api.example",
+          "model": "openai/gpt-4o"
+        }
+      ],
+      "judge_routes": [
+        {
+          "slot": "primary",
+          "provider": "api.example",
+          "model": "gpt-4o-2024-08-06"
+        }
+      ],
+      "matching_models": [
+        "gpt-4o"
+      ]
+    },
+    "matching_fallback": {
+      "independent": false,
+      "reason": "unknown_model_identity",
+      "generator_routes": [
+        {
+          "slot": "primary",
+          "provider": "api.example",
+          "model": "gen-primary"
+        },
+        {
+          "slot": "fallback",
+          "provider": "api.example",
+          "model": "shared-reserve"
+        }
+      ],
+      "judge_routes": [
+        {
+          "slot": "primary",
+          "provider": "api.example",
+          "model": "judge-primary"
+        },
+        {
+          "slot": "fallback",
+          "provider": "api.example",
+          "model": "shared-reserve"
+        }
+      ]
+    },
+    "unknown_empty": {
+      "independent": false,
+      "reason": "unknown_model_identity",
+      "generator_routes": [],
+      "judge_routes": [
+        {
+          "slot": "primary",
+          "provider": "api.example",
+          "model": "judge-primary"
+        }
+      ]
+    },
+    "unknown_arbitrary_names": {
+      "independent": false,
+      "reason": "unknown_model_identity",
+      "generator_routes": [
+        {
+          "slot": "primary",
+          "provider": "api.example",
+          "model": "mystery-alpha"
+        }
+      ],
+      "judge_routes": [
+        {
+          "slot": "primary",
+          "provider": "api.example",
+          "model": "mystery-beta"
+        }
+      ]
+    },
+    "unknown_provider_prefix_same_model": {
+      "independent": false,
+      "reason": "unknown_model_identity",
+      "generator_routes": [
+        {
+          "slot": "primary",
+          "provider": "api.example",
+          "model": "customproxy/gpt-4o"
+        }
+      ],
+      "judge_routes": [
+        {
+          "slot": "primary",
+          "provider": "api.example",
+          "model": "gpt-4o"
+        }
+      ]
+    },
+    "distinct_known": {
+      "independent": true,
+      "reason": "distinct_known_models",
+      "generator_routes": [
+        {
+          "slot": "primary",
+          "provider": "api.example",
+          "model": "gpt-4o"
+        },
+        {
+          "slot": "fallback",
+          "provider": "api.example",
+          "model": "deepseek-chat"
+        }
+      ],
+      "judge_routes": [
+        {
+          "slot": "primary",
+          "provider": "api.example",
+          "model": "claude-3-5-sonnet"
+        }
+      ]
+    },
+    "canonical_samples": {
+      "openai/gpt-4o": "gpt-4o",
+      "gpt-4o-2024-08-06": "gpt-4o",
+      "models/gemini-1.5-pro-latest": "gemini-1-5-pro",
+      "claude-3-5-sonnet-20241022": "claude-3-5-sonnet",
+      "customproxy/gpt-4o": "",
+      "mystery-alpha": ""
+    }
+  }
+}

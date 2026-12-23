@@ -604,14 +604,52 @@ async def _generate_sample(world, llm, sample: dict) -> dict:
 
 _KNOWN_PROVIDER_PREFIXES = frozenset({
     "openai", "anthropic", "google", "gemini", "meta", "meta-llama",
-    "deepseek", "mistral", "mistralai", "xai", "x-ai", "qwen", "cohere",
-    "perplexity", "openrouter", "vertex", "vertex-ai", "vertex_ai",
-    "bedrock", "azure", "azure-openai", "groq", "together", "fireworks",
+    "deepseek", "deepseek-ai", "mistral", "mistralai", "xai", "x-ai",
+    "qwen", "cohere", "perplexity", "openrouter", "vertex", "vertex-ai",
+    "vertex_ai", "bedrock", "azure", "azure-openai", "groq", "together",
+    "fireworks",
 })
+
+#: Recognizable public model families. An arbitrary/future/unrecognized
+#: model name or unrecognized provider-prefixed alias is intentionally NOT
+#: treated as a known identity: independence cannot be proved from two
+#: different unknown strings.
+_KNOWN_MODEL_PATTERNS = tuple(re.compile(pattern) for pattern in (
+    r"gpt-[a-z0-9][a-z0-9\-]*",
+    r"chatgpt-[a-z0-9][a-z0-9\-]*",
+    r"o[134](?:-[a-z0-9][a-z0-9\-]*)?",
+    r"claude-[a-z0-9][a-z0-9\-]*",
+    r"gemini-[a-z0-9][a-z0-9\-]*",
+    r"gemma-[a-z0-9][a-z0-9\-]*",
+    r"deepseek-[a-z0-9][a-z0-9\-]*",
+    r"llama[a-z0-9][a-z0-9\-]*",
+    r"mistral-[a-z0-9][a-z0-9\-]*",
+    r"mixtral-[a-z0-9][a-z0-9\-]*",
+    r"codestral-[a-z0-9][a-z0-9\-]*",
+    r"magistral-[a-z0-9][a-z0-9\-]*",
+    r"devstral-[a-z0-9][a-z0-9\-]*",
+    r"qwen[a-z0-9][a-z0-9\-]*",
+    r"qwq[a-z0-9][a-z0-9\-]*",
+    r"command-[a-z0-9][a-z0-9\-]*",
+    r"aya-[a-z0-9][a-z0-9\-]*",
+    r"grok-[a-z0-9][a-z0-9\-]*",
+    r"sonar(?:-[a-z0-9][a-z0-9\-]*)?",
+    r"phi-[a-z0-9][a-z0-9\-]*",
+    r"yi-[a-z0-9][a-z0-9\-]*",
+    r"glm-[a-z0-9][a-z0-9\-]*",
+    r"kimi-[a-z0-9][a-z0-9\-]*",
+    r"moonshot-[a-z0-9][a-z0-9\-]*",
+    r"minimax-[a-z0-9][a-z0-9\-]*",
+    r"amazon\.nova-[a-z0-9][a-z0-9\-]*",
+))
 
 
 def _canonical_model_name(value: Any) -> str:
-    """Normalize provider-prefixed/dated model aliases without exposing keys."""
+    """Normalize a *known* provider-prefixed/dated model alias without keys.
+
+    Unknown model names, unrecognized provider prefixes and unmapped custom
+    aliases normalize to ``""`` so they can never prove judge independence.
+    """
     raw = str(value or "").strip().lower().replace(" ", "")
     if not raw:
         return ""
@@ -625,16 +663,24 @@ def _canonical_model_name(value: Any) -> str:
                     "vertex"):
                 raw = rest
                 continue
+            return ""
         break
     if ":" in raw:
         prefix, rest = raw.split(":", 1)
         if prefix in _KNOWN_PROVIDER_PREFIXES:
             raw = rest
+        else:
+            return ""
+    if "/" in raw:
+        return ""
     raw = raw.replace("_", "-").replace(".", "-")
     raw = re.sub(r"@.*$", "", raw)
     raw = re.sub(r"-latest$", "", raw)
     raw = re.sub(r"-\d{8}$", "", raw)
     raw = re.sub(r"-\d{4}-\d{2}-\d{2}$", "", raw)
+    if not raw or not any(pattern.fullmatch(raw)
+                         for pattern in _KNOWN_MODEL_PATTERNS):
+        return ""
     return raw
 
 

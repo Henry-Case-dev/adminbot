@@ -3,8 +3,81 @@
 Branch: `feature/audit-r06-closure-2026-12-23` (worktree `AUDIT-R06-CLOSURE-2026-12-23`).
 Base production HEAD: `ef156bd5ca0dc79eef1039b8a0af48c26b24fecd`
 (2.58.381, deployed `f04fb2cd`). Candidate code/tests/evidence commit:
-`eb4a587ef` (plus this docs checkpoint). No deploy, version bump or
+`eb4a587ef`; round-1 independent-review corrective commit: pending this
+checkpoint (see final SHA in branch HEAD). No deploy, version bump or
 production write is performed by this candidate.
+
+## Round-1 independent review corrective (2026-12-23)
+
+Independent review `/workspace/adminbot/evidence/review-source-inputs-audit-2026-12-23/r06/round1/REVIEW.md`
+reported three blockers; all fixed at the owning mechanisms:
+
+- **B1 explicit source contract.** `authorial_template` now returns the exact
+  base with **zero model calls** for any plain string or non-authorial
+  `ProtectedText` (including partial `protected` spans). Authorial generation
+  is unlocked only by explicit source metadata (`ProtectedText(authorial=True)`
+  or `freeform=True`). Legacy mixed tests were migrated to explicit
+  `authorial=True`; non-authorial partial statuses are exact. Independent
+  probe `independent_probe.txt` → `protected_partial_non_authorial`:
+  `calls=0`, exact original, no contradiction.
+- **B2 dates/separators and status/negation seal.**
+  - Structural lexical spans now include ISO/slash/dotted **dates**, optional
+    attached date-time, standalone **times**, and **grouped amounts**
+    (`1 500`, NBSP/narrow-space) as single exact tokens with separators;
+    `_fact_signature` uses the same patterns and longest-span selection, so
+    invented/changed/spaced/reordered dates are rejected.
+  - Explicit protected **prose** spans (status/negation/action records) in a
+    partial mixed template are sealed: exact template is returned with no
+    model call / no free commentary. The Direct degraded-request clarification
+    now keeps the whole exact status template; the generic probe
+    `mixed_contradictory_action_claim` returns the exact unchanged template,
+    `accepted=false`, zero `размутил` claim. Valid mixed authorial commentary
+    around formal lexical facts (dates/times/amounts/commands/quotes/URLs)
+    remains accepted and preserves every fact.
+- **B3 judge independence.** `behavioral_eval.py` recognizes only a known
+  public model-family catalog and known provider prefixes/date/latest aliases.
+  Unknown model names, unknown provider-prefixed aliases (`customproxy/gpt-4o`)
+  and unknown fallback routes normalize to unknown identity → diagnostic only,
+  never `independent=True`. Same-model, matching fallback (known or unknown),
+  and recognized alias overlap remain non-independent; only verified distinct
+  known model pairs are independent. Pairs/missing/repeat/long-answer checks,
+  no-secret output and honest `blocked_no_product_llm` are preserved.
+
+### Round-1 re-verification
+
+- Independent raw probes copied under `evidence/independent-probes/`:
+  - `independent_probe.txt`: B1 exact/no calls; mixed facts dates preserved;
+    contradiction exact/no calls; E3 unknown names/custom provider false
+    diagnostic, known distinct pair independent.
+  - `independent_probe_date_handlers.txt`: date `2026-12-23` and grouped
+    `1 500` exact fallback; all handler status routes exact with 0 calls.
+  - `independent_e1e2.txt`: clean E1/E2 real-route probe still PASS (non-buyer
+    summary, protected status 0 calls, cancel/repeat, long Direct, neighbour
+    isolation, checkup role once).
+- New regression test
+  `test_audit_r06_review_round1_b1_b2_source_dates_and_status_seal` covers
+  B1/B2 including spaced/reordered/changed dates, changed time hour, grouped
+  amount split, contradictory unmute prepend, valid mixed authorial speech;
+  E3 test covers arbitrary unknown names, custom provider prefix, unknown
+  fallback, matching fallback and known distinct pair.
+- Focused affected suite: **614 passed** (`pytest-focused.txt`).
+- Full R06 simulator matrix: **73 IDs / 231 runs, 231 passed, 0 failed**
+  (`r06-scenarios/`).
+- Baseline probes: **7/7 fixed, 0 candidate failures** (`before-after.*`).
+- Invariance: prompt constants `{}` unchanged, owner speech/style/genre edits
+  **0**; note unchanged pre-existing old-08a `prompt_registry.py` file hash
+  difference and pre-existing R06 style-plumbing lines in `handle_initiative`
+  (not modified by this corrective; relative production base `ef156bd5` no
+  prompt/initiative file is changed). Outputs in
+  `prompt-initiative-invariance.*`.
+- Behavioral evaluator run: honest `blocked_no_product_llm`
+  (`behavioral-eval/`); no fake independent pass.
+- `py_compile` modified files and `git diff --check`: OK; no JS/UI changes.
+
+Residual remains: no real product LLM / independent judge / paid API / real
+Telegram / production write was executed; real behavioural PASS still requires
+a configured independent known model pair. B1–B3 are verified by deterministic
+real-route probes/tests and honest blocked harness.
 
 Owner specification copied into this branch:
 `plans/owner_inputs/2026-12-23-addressee-unmute-shop-r06-full.md`
@@ -92,7 +165,7 @@ Tests added in `tests/test_audit_r06_closure_2026_12_23.py`:
 ## Checks run
 
 - `pytest -q tests/test_r06_personality_all_replies.py tests/test_audit_r06_closure_2026_12_23.py tests/test_summary_handlers.py tests/test_summary_throttling.py tests/test_summary_concurrency.py tests/test_voice_transcription.py tests/test_checkup_handlers.py tests/test_web_handlers.py tests/test_smartsearch_handlers.py tests/test_youtube_handlers.py tests/test_video_download.py tests/test_free_task_execution.py tests/test_shop_cancel_intent.py tests/test_llm_client.py tests/test_mod_acl_ux_01_s4_172_egress.py --disable-warnings`
-  => **613 passed** (`pytest-focused.log`). Re-run including the new
+  => **613 passed** (`pytest-focused.txt`). Re-run including the new
   provider-trace contract check: new test file passes 4/4.
 - `evidence/r06-personality-all-replies/scripts/run_r06_sim.py --out-dir .../evidence/r06-scenarios`
   => **73 IDs / 231 variant runs, 231 passed, 0 failed**

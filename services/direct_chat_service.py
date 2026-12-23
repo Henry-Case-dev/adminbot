@@ -8275,9 +8275,7 @@ class DirectChatService:
                         chat_id=chat_id, llm=getattr(self, "llm", None),
                         template=_pcomp.ProtectedText(
                             SERVICE_REQUEST_CLARIFY_PHRASE,
-                            protected=(
-                                "Без понятной категории я ничего не запускаю.",),
-                            authorial=True),
+                            protected=(SERVICE_REQUEST_CLARIFY_PHRASE,)),
                         instruction=("Задай этот короткий уточняющий вопрос "
                                      "своими словами в действующей роли, "
                                      "сохранив смысл: без понятной категории "

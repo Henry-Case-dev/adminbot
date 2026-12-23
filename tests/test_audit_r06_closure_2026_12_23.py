@@ -260,6 +260,119 @@ async def test_r06_short_contract_task_route_and_status_exactness():
 
 
 @pytest.mark.asyncio
+async def test_audit_r06_review_round1_b1_b2_source_dates_and_status_seal():
+    """Independent-review round1 B1/B2: non-authorial partial ProtectedText
+    exact/no call; dates/times/grouped amounts exact; contradictory action
+    claims around protected status/negation rejected; valid mixed preserved."""
+    from services import prompt_composer as pc
+    from services.direct_chat_service import SERVICE_REQUEST_CLARIFY_PHRASE
+    from tests.support.r06_personality_sim import (
+        CHAT_X as SIM_CHAT_X, R06World,
+    )
+
+    with R06World() as w:
+        w.activate("A", chat_id=SIM_CHAT_X, buyer=BUYERS["igor"])
+        plain = "Сервис услуг сейчас недоступен. Лимит 50 мб."
+        w.llm.responder = "В роли: сервис доступен, всё работает {{F1}}"
+        w.llm.reset()
+        partial = pc.ProtectedText(plain, protected=("Лимит 50 мб.",))
+        got = await pc.authorial_template(
+            chat_id=SIM_CHAT_X, llm=w.llm, template=partial,
+            instruction="x", situation=str(partial))
+        assert got == plain
+        assert not w.llm.calls
+
+        # Non-authorial partial lexical protection is also exact, no call.
+        w.llm.reset()
+        non_auth_date = pc.ProtectedText(
+            "Срок 2026-12-23", protected=("2026-12-23",))
+        assert await pc.authorial_template(
+            chat_id=SIM_CHAT_X, llm=w.llm, template=non_auth_date,
+            instruction="x") == "Срок 2026-12-23"
+        assert not w.llm.calls
+
+        # Date is one protected unit: spaced/reordered/changed date rejected.
+        date_tpl = pc.ProtectedText("Срок 2026-12-23", authorial=True)
+        for bad_model in (
+                "Напоминаю: срок {{F1}} {{F2}} {{F3}}.",
+                "Напоминаю: срок 2026 12 23.",
+                "Напоминаю: срок 12 23 2026.",
+                "Напоминаю: срок 2027-01-01.",
+                "Напоминаю: срок {{F1}} и 2027-01-01."):
+            w.llm.responder = lambda m, k, _s=bad_model: _s
+            w.llm.reset()
+            assert await pc.authorial_template(
+                chat_id=SIM_CHAT_X, llm=w.llm, template=date_tpl,
+                instruction="x") == "Срок 2026-12-23", bad_model
+            assert w.llm.calls
+
+        w.llm.responder = lambda m, k: "Напоминаю: срок {{F1}}."
+        w.llm.reset()
+        valid_date = await pc.authorial_template(
+            chat_id=SIM_CHAT_X, llm=w.llm, template=date_tpl,
+            instruction="x")
+        assert valid_date == "Напоминаю: срок 2026-12-23."
+        assert w.llm.calls
+
+        # Time/grouped amount are exact units; valid mixed commentary stays.
+        time_tpl = pc.ProtectedText("Встреча 18:30", authorial=True)
+        for bad_model in ("Встреча 19:30", "Встреча {{F1}} {{F2}}",
+                          "Встреча в 19:30, {{F1}}"):
+            w.llm.responder = lambda m, k, _s=bad_model: _s
+            w.llm.reset()
+            assert await pc.authorial_template(
+                chat_id=SIM_CHAT_X, llm=w.llm, template=time_tpl,
+                instruction="x") == "Встреча 18:30", bad_model
+        w.llm.responder = lambda m, k: "Встреча ровно в {{F1}}."
+        w.llm.reset()
+        assert await pc.authorial_template(
+            chat_id=SIM_CHAT_X, llm=w.llm, template=time_tpl,
+            instruction="x") == "Встреча ровно в 18:30."
+
+        amount_tpl = pc.ProtectedText("Цена 1 500", authorial=True)
+        w.llm.responder = lambda m, k: "Цена {{F1}} {{F2}}."
+        w.llm.reset()
+        assert await pc.authorial_template(
+            chat_id=SIM_CHAT_X, llm=w.llm, template=amount_tpl,
+            instruction="x") == "Цена 1 500"
+        w.llm.responder = lambda m, k: "К оплате {{F1}}."
+        w.llm.reset()
+        assert await pc.authorial_template(
+            chat_id=SIM_CHAT_X, llm=w.llm, template=amount_tpl,
+            instruction="x") == "К оплате 1 500."
+
+        # Protected negation/status prose in a partial mixed template is
+        # sealed: contradictory action claims are never delivered.
+        clarify = pc.ProtectedText(
+            SERVICE_REQUEST_CLARIFY_PHRASE,
+            protected=("Без понятной категории я ничего не запускаю.",),
+            authorial=True)
+        w.llm.responder = (
+            lambda m, k: "Я уже всё размутил и запустил. {{F1}}")
+        w.llm.reset()
+        got_clarify = await pc.authorial_template(
+            chat_id=SIM_CHAT_X, llm=w.llm, template=clarify,
+            instruction="clarify")
+        assert got_clarify == str(clarify)
+        assert not w.llm.calls
+        assert "размутил" not in got_clarify.lower()
+
+        # Valid mixed authorial speech around formal facts remains allowed.
+        mixed_text = "Срок 2026-12-23, «Цитата», /help, 50 мб"
+        mixed = pc.ProtectedText(mixed_text, authorial=True)
+        w.llm.responder = lambda m, k: (
+            "В роли: всё готово — {{F1}}, {{F2}}, {{F3}}, {{F4}}.")
+        w.llm.reset()
+        got_mixed = await pc.authorial_template(
+            chat_id=SIM_CHAT_X, llm=w.llm, template=mixed,
+            instruction="x")
+        assert got_mixed.startswith("В роли: всё готово")
+        for fact in ("2026-12-23", "«Цитата»", "/help", "50 мб"):
+            assert fact in got_mixed
+        assert w.llm.calls
+
+
+@pytest.mark.asyncio
 async def test_e2_affected_real_routes_roles_and_long_authorial_part():
     """E2: long Direct, initiative, nostalgia, factcheck quote and checkup on
     real routes with A/B and neighbor-group isolation; delivered long authorial
@@ -332,15 +445,31 @@ async def test_e3_behavioral_eval_judge_independence_identity_controls():
 
     # Matching fallback route is enough to invalidate independence.
     fallback = beh._judge_independence(
-        _Client("gen-primary", fallback_model="shared-reserve"),
-        _Client("judge-primary", fallback_model="shared-reserve"))
+        _Client("gpt-4o", fallback_model="deepseek-chat"),
+        _Client("claude-3-5-sonnet", fallback_model="deepseek-chat"))
     assert fallback["independent"] is False
-    assert "shared-reserve" in fallback.get("matching_models", [])
+    assert "deepseek-chat" in fallback.get("matching_models", [])
 
     # Unknown model identity is diagnostic only, never assumed independent.
-    unknown = beh._judge_independence(_Client(""), _Client("judge-primary"))
+    unknown = beh._judge_independence(_Client(""), _Client("gpt-4o"))
     assert unknown["independent"] is False
     assert unknown["reason"] == "unknown_model_identity"
+    for gen, judge in (
+            ("mystery-alpha", "mystery-beta"),
+            ("customproxy/gpt-4o", "gpt-4o"),
+            ("gpt-4o", "customproxy/claude-3-5-sonnet")):
+        unrecognized = beh._judge_independence(
+            _Client(gen), _Client(judge))
+        assert unrecognized["independent"] is False, (gen, judge)
+        assert unrecognized["reason"] == "unknown_model_identity"
+    assert beh._canonical_model_name("mystery-alpha") == ""
+    assert beh._canonical_model_name("customproxy/gpt-4o") == ""
+    # Unknown fallback route also prevents an independent verdict.
+    unknown_fb = beh._judge_independence(
+        _Client("gpt-4o", fallback_model="mystery-reserve"),
+        _Client("claude-3-5-sonnet"))
+    assert unknown_fb["independent"] is False
+    assert unknown_fb["reason"] == "unknown_model_identity"
 
     # Distinct known models (including disjoint fallbacks) are independent.
     independent = beh._judge_independence(

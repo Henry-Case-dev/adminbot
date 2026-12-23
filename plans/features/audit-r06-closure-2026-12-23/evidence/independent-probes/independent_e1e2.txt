@@ -1,0 +1,87 @@
+/scratch/r05-venv312/lib/python3.12/site-packages/urllib3/contrib/socks.py:50: DependencyWarning: SOCKS support in urllib3 requires the installation of optional dependencies: specifically, PySocks.  For more information, see https://urllib3.readthedocs.io/en/latest/advanced-usage.html#socks-proxies
+  warnings.warn(
+[catalog] json-значение не парсится (оставлено как есть) | key=limits.summary_aliases
+MODEL_CAPACITY_UNKNOWN_ESTIMATE | provider=nanogpt | model=deepseek-v4-flash | planning_window=unknown | planning_estimate_tokens=1000000 | source=estimated_unknown — НЕ provider-verified (каталог/реестр не дали значения; это планировочная оценка, а не подтверждённый лимит)
+[/summary] SummaryGenerator not initialized — skipping
+[catalog] json-значение не парсится (оставлено как есть) | key=limits.summary_aliases
+[catalog] json-значение не парсится (оставлено как есть) | key=limits.summary_aliases
+[catalog] json-значение не парсится (оставлено как есть) | key=limits.summary_aliases
+mca_event unmapped reason_code | event=evidence_policy_decided | marker=unmapped:a0420dd8 | chars=20
+[catalog] json-значение не парсится (оставлено как есть) | key=limits.summary_aliases
+[diag-policy] access_for недоступен | user=7001
+Traceback (most recent call last):
+  File "/scratch/worktrees/b09e23f3a1543f6e/AUDIT-R06-CLOSURE-2026-12-23-093858c68b7c-e0c0a87e/services/diagnostic_policy.py", line 360, in resolve_actor
+    ctx = await roles_srv.access_for(int(telegram_id), chat_id, cache=cache)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/scratch/worktrees/b09e23f3a1543f6e/AUDIT-R06-CLOSURE-2026-12-23-093858c68b7c-e0c0a87e/services/roles.py", line 263, in access_for
+    perms_global = _user_permissions(cache, telegram_id)
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/scratch/worktrees/b09e23f3a1543f6e/AUDIT-R06-CLOSURE-2026-12-23-093858c68b7c-e0c0a87e/services/roles.py", line 207, in _user_permissions
+    perms = cache.get_permissions_by_telegram_id(telegram_id)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AttributeError: 'Hot' object has no attribute 'get_permissions_by_telegram_id'
+[prompt_registry] persisted speech value withheld | key=prompts.checkup_system_prompt | block=checkup.base.system | reason=provenance_missing | class=unclassified | stored_sha=ebf38efd78f6 | stored_chars=26
+[diag-policy] access_for недоступен | user=7001
+Traceback (most recent call last):
+  File "/scratch/worktrees/b09e23f3a1543f6e/AUDIT-R06-CLOSURE-2026-12-23-093858c68b7c-e0c0a87e/services/diagnostic_policy.py", line 360, in resolve_actor
+    ctx = await roles_srv.access_for(int(telegram_id), chat_id, cache=cache)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/scratch/worktrees/b09e23f3a1543f6e/AUDIT-R06-CLOSURE-2026-12-23-093858c68b7c-e0c0a87e/services/roles.py", line 263, in access_for
+    perms_global = _user_permissions(cache, telegram_id)
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/scratch/worktrees/b09e23f3a1543f6e/AUDIT-R06-CLOSURE-2026-12-23-093858c68b7c-e0c0a87e/services/roles.py", line 207, in _user_permissions
+    perms = cache.get_permissions_by_telegram_id(telegram_id)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AttributeError: 'Hot' object has no attribute 'get_permissions_by_telegram_id'
+mca_event=checkup_triggered | ts=1798003745 | event_name=checkup_triggered | outcome=success | level=WARN | component=checkup | stage=final | status=report_sent_unresearched | duration_ms=89 | chat_id=-1005778012842 | source_ref_json={"log_state": "ok", "journal_state": "ok", "prompt_source": "default", "prompt_hash": "746a91b0aeaab88a", "prompt_version_used": "default:746a91b0aeaa", "prompt_chars": 3647, "prompt_layer": "default", "prompt_base_hash": "3140bb3640446797", "prompt_base_chars": 3462, "prompt_withheld": true, "prompt_provenance_reason": "provenance_missing", "research_status": "not_executed", "research_cause": "diagnostic_runtime_unavailable", "research_reason": "not_executed", "research_degraded": false, "research_rounds": 0, "research_calls": 0, "research_tools": "", "research_confirmed": 0, "research_unresolved": 0, "research_continuations": 0, "research_evidence_ref_count": 0, "research_continuation_available": false, "latency_ms": 0, "report_chars": 24, "metrics_included": false, "input_truncated": false, "input_chars": 42, "input_tokens": 6, "input_omitted_lines": 0, "input_budget_basis": "operator+physical", "input_budget_chars": 12000, "input_budget_tokens": 781697, "input_window": 1000000, "input_window_source": "estimated_unknown", "budgets_enabled": true, "report_length_setting": 3000, "used_fallback": false, "chat_scoped": true, "report_chunks": 1, "delivery_channel": "rich_markdown", "research_verdict": "not_executed", "bundle_delivered": false}
+{
+  "role_doc_ok": true,
+  "role_text": "A",
+  "summary_nonbuyer": {
+    "delivered": [
+      "Сейчас гляну, что у вас там.",
+      "<b>Итог</b>\n\nИван выбрал вторник, Ольга перенесла на среду."
+    ],
+    "short_calls": 1,
+    "short_task": "summary.l2",
+    "short_role_count": 1,
+    "short_user_has_token": false,
+    "writer_calls": 1,
+    "writer_role_count": 1,
+    "other_roles_absent": true
+  },
+  "protected_status": {
+    "delivered": [
+      "не смог сделать саммари"
+    ],
+    "short_calls": 0,
+    "calls": 0
+  },
+  "active_order": "fc55acbeb6754f1cb414dcb3cc9025c7",
+  "role_after_cancel": "O",
+  "after_cancel_repeat": {
+    "delivered": [
+      "минуту, перечитываю вашу ленту",
+      "<b>Итог</b>\n\nИван выбрал вторник, Ольга перенесла на среду."
+    ],
+    "short_calls": 0,
+    "writer_calls": 1,
+    "writer_role_present": false
+  },
+  "long_direct": {
+    "exact_delivered": true,
+    "delivered": "Начало в роли A. Середина в роли A с деталями. Конец в роли A.",
+    "role_once": true,
+    "l2_calls": 1,
+    "all_calls": 2
+  },
+  "isolation": {
+    "x_role_count": 1,
+    "y_has_role": false
+  },
+  "checkup": {
+    "delivered": "Отчёт чекапа: стабильно.\n\nПримечание: инструментальное исследование не выполнялось — диагностический runtime недоступен или не собран в этом запуске.",
+    "calls": 2,
+    "role_once": true
+  }
+}

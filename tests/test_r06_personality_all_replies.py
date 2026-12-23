@@ -477,7 +477,9 @@ async def test_authorial_template_protected_tokens_preserve_facts():
         template = pc.ProtectedText(
             "Готово: настройка «Цена» включена. "
             "Лимит 50 мб, /paysupport, https://example.com/doc",
-            protected=("«Цена»", "включена"))
+            protected=("Готово: настройка «Цена» включена. "
+                       "Лимит 50 мб, /paysupport, https://example.com/doc",),
+            authorial=True)
 
         def _echo_tokens(messages, kwargs):
             user_texts = [str(m.get("content") or "")
@@ -772,7 +774,7 @@ async def test_quote_bypass_and_status_inversion_are_rejected():
         w.activate("A", chat_id=CHAT_X, buyer=BUYERS["igor"])
         base = pc.ProtectedText(
             "Проверено: «Цена» и лимит 50 мб.",
-            protected=("«Цена»",))
+            protected=("«Цена»",), authorial=True)
         invented = []
 
         def _invent(messages, kwargs):
@@ -1333,7 +1335,7 @@ async def test_round4_deterministic_exact_and_valid_mixed_text():
         mixed = pc.ProtectedText(
             "Проверено: «Цена» и 'Бета', лимит 50 мб, "
             "ссылка https://example.com/a, /paysupport.",
-            protected=("«Цена»",))
+            protected=("«Цена»",), authorial=True)
         w.llm.responder = lambda messages, kwargs: (
             "В роли: " + " ".join(_toks(messages, kwargs)) + " 'Фейк'")
         w.llm.reset()
@@ -1690,7 +1692,7 @@ async def test_recheck_url_boundary_and_status_commentary_exactness():
         base = ("Проверено: «Цена», 'Бета', лимит 50 мб, ссылка "
                 "https://example.com/a и команда /paysupport. "
                 "Не волнуйся: can't подвести.")
-        mixed = pc.ProtectedText(base, protected=("«Цена»",))
+        mixed = pc.ProtectedText(base, protected=("«Цена»",), authorial=True)
         for sep in (", ", ";", " | "):
             w.llm.responder = (
                 lambda messages, kwargs, _s=sep:
@@ -1721,7 +1723,7 @@ async def test_recheck_url_boundary_and_status_commentary_exactness():
         # direct word continuation.
         url_base = "Ссылка: https://example.com/a. Подробности внутри."
         url_tpl = pc.ProtectedText(
-            url_base, protected=("https://example.com/a.",))
+            url_base, protected=("https://example.com/a.",), authorial=True)
         for suffix in (", готово.", ". Готово.", ": готово", "» готово",
                        " готово."):
             w.llm.responder = (
