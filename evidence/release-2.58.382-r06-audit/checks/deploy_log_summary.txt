@@ -1,0 +1,27 @@
+# 2.58.382 deploy log summary (sanitized; journal since 2026-12-23 05:59:06 UTC; captured 2026-12-23T06:01Z)
+TOTAL_LINES 400
+TRACEBACK_HEADERS 3
+ERROR_LINES 1
+WARNING_LINES 7
+NEW_PATH_ERROR_LINES 0
+--- startup markers ---
+2026-12-23 05:59:21,254 - services.database - INFO - [database] migrations: start | current user_version=66 | pending=[]
+2026-12-23 05:59:21,255 - services.database - INFO - [database] migrations: complete | user_version=66 | total 0.0s
+2026-12-23 05:59:21,257 - __main__ - INFO - Database initialized
+2026-12-23 05:59:51,792 - __main__ - INFO - Bot started, listening for messages...
+2026-12-23 05:59:52,500 - web.app - INFO - [webapp] lifespan started | pg_available=True
+--- unique ERROR/WARNING categories (sanitized) ---
+COUNT 1 services.mca_events - ERROR - mca_event=TASK_FAILED
+COUNT 1 services.summary_memory - WARNING - SmartModule: embedding generation not serviceable
+COUNT 1 services.task_supervisor - WARNING - task_supervisor: task failed
+COUNT 1 services.mca_vision - WARNING - [vision] claim sweep slow
+COUNT 1 services.shop_vote_lifecycle - WARNING - [shop-vote] tick slow
+COUNT 1 services.mca_events - WARNING - mca_event=random_batch
+COUNT 1 services.mca_events - WARNING - mca_event=vision_capability_probe
+COUNT 1 services.mca_events - WARNING - mca_event=vision_media
+--- error lines (sanitized) ---
+services.mca_events - ERROR - mca_event=TASK_FAILED | ts=N | event_name=TASK_FAILED | outcome=failed | level=ERROR | component=task_supervisor | operation_id=random.source | error_json={"type": "IbmError", "sta...
+--- observations ---
+Known pre-existing only: IBM QRNG permission_denied startup/task failure (same at 2.58.380/2.58.381 restarts),
+vision capability/media unavailable and slow sweep, shop-vote tick slow, smart_archive embedding superseded warning.
+Changed R06 closure module error/traceback lines: 0.

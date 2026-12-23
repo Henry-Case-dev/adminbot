@@ -7,9 +7,12 @@
   `d228f69b5f1913f3ed9edc38c35c14e2978f0343` (tree
   `333281ec3eb9f9d510cea1d0dc97564a7acc370b`; metadata/docs/version +
   copied reviews/owner inputs/checks).
-- Deployed predeploy package commit: evidence-only child of `d228f69b5`
-  adding `README.md`, `PROVENANCE.md`, `REVIEW_PREDEPLOY.md` and updated
-  identity; exact deployed SHA/tree recorded in `DEPLOY_FINAL.md`.
+- Deployed predeploy package commit:
+  `1602efbe8dab7059e883617ccd6dd8f444c9290f` (tree
+  `5e264f90a54a22dea47be3e64463bd1e54eb204f`; evidence-only child of
+  `d228f69b5` adding `README.md`, `PROVENANCE.md`, `REVIEW_PREDEPLOY.md` and
+  updated identity). Post-deploy facts are recorded in `DEPLOY_FINAL.md` on an
+  evidence-only follow-up commit.
 - Reviewed candidate: `e263ebcb0f4a343be58e4ab4bcd786e28b4326f0` (tree
   `e5dab958d3b905901f9ee2648e7ee36ed1a5f9b7`; branch
   `feature/audit-r06-closure-2026-12-23` kept at this commit).

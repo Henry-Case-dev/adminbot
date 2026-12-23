@@ -1,0 +1,33 @@
+UTC=2026-12-23T06:00:06Z
+3782803
+0
+Wed 2026-12-23 05:59:15 UTC
+0
+active
+running
+===
+Dec 23 05:59:21 vps159032-gqg python[3782803]: 2026-12-23 05:59:21,254 - services.database - INFO - [database] migrations: start | current user_version=66 | pending=[]
+Dec 23 05:59:21 vps159032-gqg python[3782803]: 2026-12-23 05:59:21,255 - services.database - INFO - [database] migrations: complete | user_version=66 | total 0.0s
+Dec 23 05:59:21 vps159032-gqg python[3782803]: 2026-12-23 05:59:21,257 - __main__ - INFO - Database initialized
+Dec 23 05:59:51 vps159032-gqg python[3782803]: 2026-12-23 05:59:51,792 - __main__ - INFO - Bot started, listening for messages...
+Dec 23 05:59:52 vps159032-gqg python[3782803]: 2026-12-23 05:59:52,500 - web.app - INFO - [webapp] lifespan started | pg_available=True
+===
+HTTP/1.1 200 OK
+date: Wed, 23 Dec 2026 06:00:06 GMT
+server: uvicorn
+cache-control: no-store
+content-length: 36
+content-type: application/json
+
+{"status":"ok","version":"2.58.382"}
+===
+HTTP/2 200
+alt-svc: h3=":443"; ma=2592000
+cache-control: no-store
+content-type: application/json
+date: Wed, 23 Dec 2026 06:00:06 GMT
+server: uvicorn
+via: 1.1 Caddy
+content-length: 36
+
+{"status":"ok","version":"2.58.382"}

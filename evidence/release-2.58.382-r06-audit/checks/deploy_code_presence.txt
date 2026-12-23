@@ -1,0 +1,51 @@
+DEPLOYED_HEAD=1602efbe8dab7059e883617ccd6dd8f444c9290f
+DEPLOYED_TREE=5e264f90a54a22dea47be3e64463bd1e54eb204f
+DEPLOYED_BRANCH=release/2.58.382-r06-audit
+DEPLOYED_TRACKED_DIRTY=0
+--- symbols (deployed) ---
+PRESENT services/prompt_composer.py :: class ProtectedText
+PRESENT services/prompt_composer.py :: def authorial_template
+PRESENT services/prompt_composer.py :: _FACT_DATE_RE
+PRESENT services/prompt_composer.py :: _FACT_TIME_RE
+PRESENT services/prompt_composer.py :: _FACT_GROUP_NUM_RE
+PRESENT services/prompt_composer.py :: def _fact_signature
+PRESENT services/prompt_composer.py :: sealed status/negation prose
+PRESENT services/prompt_composer.py :: def _validate_protected_output
+PRESENT handlers/summary.py :: authorial=True explicit ack
+PRESENT services/free_tasks.py :: free_tasks ProtectedText metadata
+PRESENT services/factcheck_orchestrator.py :: async def persona_short_reply
+PRESENT services/factcheck_orchestrator.py :: persona_short_reply task_id
+PRESENT evidence/r06-personality-all-replies/scripts/behavioral_eval.py :: _KNOWN_PROVIDER_PREFIXES
+PRESENT evidence/r06-personality-all-replies/scripts/behavioral_eval.py :: _KNOWN_MODEL_FAMILIES
+PRESENT evidence/r06-personality-all-replies/scripts/behavioral_eval.py :: def _judge_independence
+PRESENT evidence/r06-personality-all-replies/scripts/behavioral_eval.py :: unknown_model_identity
+PRESENT evidence/r06-personality-all-replies/scripts/behavioral_eval.py :: distinct_known_models
+PRESENT config/settings.py :: APP_VERSION = 2.58.382
+ABSENT config/settings.py :: APP_VERSION = 2.58.383
+--- remote sha256 ---
+8335b79e3eb6cc6d2f94ba3b5943775a7d3c78b89d1964053bbbd81703c2e1a1  services/prompt_composer.py
+411582cdc848ac7834eef4cc386ee30bf64dceabf6bef5b4c0693189fe1c7d84  services/free_tasks.py
+d0e64d0baeb55a265da9caf7d4b6ca3b32c942ca46d66debf9b2ce3caf5c286e  services/factcheck_orchestrator.py
+a200e3309be91cd93787d013015f61cb7b523f0ab75125f59cf99665645dad14  services/llm_client.py
+d57714fa0f1d77594ab41aafa38f114a4c9428292b94c2b0c0ed4e4d72127413  services/direct_chat_service.py
+b2afa333e9faebbf8da0a9b04a4fc553fdd637c9215f5b475cdb9d7fe08947a8  services/managed_directives.py
+b7715adcc27527d1c7988c710ec4d64419fd58644439fe6f3afaeb4bb88363b5  evidence/r06-personality-all-replies/scripts/behavioral_eval.py
+eeff814dbba99324fd39a48269f3b4b8260be2fdf39dc69e5b4bb2775eb426ae  config/settings.py
+f0baf35e3b2ded2fc580c4bfe05366e20fba9823b5b94cc197226c8debfb13c7  web/app.js
+3440ecd3725f6bfd18de5a489670246d3a4b0e5463942ddb9d789377542b9287  web/index.html
+dbc324372a36fb5fbf6d9be72aa0205830b5aac3adc71b38aad4e861a6a3204d  README.md
+30d52473c7813125e05dc8f6c7d46cc3e80b85671f2569b2b5619b0cdbcf5b92  CHANGELOG.md
+--- local expected hashes ---
+8335b79e3eb6cc6d2f94ba3b5943775a7d3c78b89d1964053bbbd81703c2e1a1  services/prompt_composer.py
+411582cdc848ac7834eef4cc386ee30bf64dceabf6bef5b4c0693189fe1c7d84  services/free_tasks.py
+d0e64d0baeb55a265da9caf7d4b6ca3b32c942ca46d66debf9b2ce3caf5c286e  services/factcheck_orchestrator.py
+a200e3309be91cd93787d013015f61cb7b523f0ab75125f59cf99665645dad14  services/llm_client.py
+d57714fa0f1d77594ab41aafa38f114a4c9428292b94c2b0c0ed4e4d72127413  services/direct_chat_service.py
+b2afa333e9faebbf8da0a9b04a4fc553fdd637c9215f5b475cdb9d7fe08947a8  services/managed_directives.py
+b7715adcc27527d1c7988c710ec4d64419fd58644439fe6f3afaeb4bb88363b5  evidence/r06-personality-all-replies/scripts/behavioral_eval.py
+eeff814dbba99324fd39a48269f3b4b8260be2fdf39dc69e5b4bb2775eb426ae  config/settings.py
+f0baf35e3b2ded2fc580c4bfe05366e20fba9823b5b94cc197226c8debfb13c7  web/app.js
+3440ecd3725f6bfd18de5a489670246d3a4b0e5463942ddb9d789377542b9287  web/index.html
+dbc324372a36fb5fbf6d9be72aa0205830b5aac3adc71b38aad4e861a6a3204d  README.md
+30d52473c7813125e05dc8f6c7d46cc3e80b85671f2569b2b5619b0cdbcf5b92  CHANGELOG.md
+HASH_MATCH=OK
