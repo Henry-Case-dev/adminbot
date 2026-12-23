@@ -1,0 +1,7 @@
+=== B3 edge: old public draft panel anchor + active private delivery ===
+before close: row= 1 ephemeral 501 window_revoked= False panel_id= 777 session_id= 0
+legacy entries= ({'kind': 'draft', 'token': 'd21333ff', 'chat_id': -1005778012842, 'user_id': 7001, 'thread_id': None, 'session_message_id': None, 'panel_message_id': 777, 'message_id': 0},)
+after close: {'closed': 1, 'keyboard_removed': 0, 'deferred': 0, 'skipped': 0} window_revoked= True deleted= [{'chat_id': -1005778012842, 'message_id': 777}] edited= []
+old panel confirm result: orders= 0 inv= 0 stage= preview ans= [{'text': 'Кнопка устарела. Открой /shop заново.', 'show_alert': True}]
+=== B3 edge: cancelled and replaced/revoked callbacks ===
+cancelled old callback: orders= 0 inv= 0 stage= cancelled ans= [{'text': 'Кнопка устарела. Открой /shop заново.', 'show_alert': True}]

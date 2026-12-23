@@ -1,0 +1,79 @@
+/scratch/r05-venv312/lib/python3.12/site-packages/fastapi/testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+  from starlette.testclient import TestClient as TestClient  # noqa
+/scratch/r05-venv312/lib/python3.12/site-packages/urllib3/contrib/socks.py:50: DependencyWarning: SOCKS support in urllib3 requires the installation of optional dependencies: specifically, PySocks.  For more information, see https://urllib3.readthedocs.io/en/latest/advanced-usage.html#socks-proxies
+  warnings.warn(
+{
+  "ok": true,
+  "results": [
+    {
+      "scenario": "fixed",
+      "viewport": "desktop",
+      "card": " | Модерация | Напиши обычным сообщением, что сделать с участником, например: «бот, кикни @username»; я проверю участника, уточню недостающее и предложу запустить голосование. | 75 ★ | Снятие мута — 75 ★ | Разбан — 75 ★ | Кик — 75 ★ | Удаление одного сообщения — 75 ★ | Снятие запрета медиа — 75 ★ | ",
+      "blocked": "",
+      "cta": "Продолжить",
+      "disabled": false,
+      "tiers": [],
+      "overflow": {
+        "doc": 0,
+        "modal": 0
+      },
+      "orders": 0,
+      "errors": [],
+      "failed": []
+    },
+    {
+      "scenario": "fixed",
+      "viewport": "mobile",
+      "card": " | Модерация | Напиши обычным сообщением, что сделать с участником, например: «бот, кикни @username»; я проверю участника, уточню недостающее и предложу запустить голосование. | 75 ★ | Снятие мута — 75 ★ | Разбан — 75 ★ | Кик — 75 ★ | Удаление одного сообщения — 75 ★ | Снятие запрета медиа — 75 ★",
+      "blocked": "",
+      "cta": "Продолжить",
+      "disabled": false,
+      "tiers": [],
+      "overflow": {
+        "doc": 0,
+        "modal": 0
+      },
+      "orders": 0,
+      "errors": [],
+      "failed": []
+    },
+    {
+      "scenario": "tiered",
+      "viewport": "desktop",
+      "card": " | Модерация | Напиши обычным сообщением, что сделать с участником, например: «бот, кикни @username»; я проверю участника, уточню недостающее и предложу запустить голосование. | от 75 ★ | Мут — По тарифам | Бан — По тарифам | Удаление новых сообщений — По тарифам | Запрет медиа — По тарифам | ",
+      "blocked": "",
+      "cta": "Продолжить",
+      "disabled": false,
+      "tiers": [
+        "Перевести дух\n1 ч.\n75 ★",
+        "Три дня\n3 дн.\n120 ★"
+      ],
+      "overflow": {
+        "doc": 0,
+        "modal": 0
+      },
+      "orders": 0,
+      "errors": [],
+      "failed": []
+    },
+    {
+      "scenario": "tiered",
+      "viewport": "mobile",
+      "card": " | Модерация | Напиши обычным сообщением, что сделать с участником, например: «бот, кикни @username»; я проверю участника, уточню недостающее и предложу запустить голосование. | от 75 ★ | Мут — По тарифам | Бан — По тарифам | Удаление новых сообщений — По тарифам | Запрет медиа — По тарифам",
+      "blocked": "",
+      "cta": "Продолжить",
+      "disabled": false,
+      "tiers": [
+        "Перевести дух\n1 ч.\n75 ★",
+        "Три дня\n3 дн.\n120 ★"
+      ],
+      "overflow": {
+        "doc": 0,
+        "modal": 0
+      },
+      "orders": 0,
+      "errors": [],
+      "failed": []
+    }
+  ]
+}

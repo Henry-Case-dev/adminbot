@@ -1,0 +1,162 @@
+/scratch/r05-venv312/lib/python3.12/site-packages/urllib3/contrib/socks.py:50: DependencyWarning: SOCKS support in urllib3 requires the installation of optional dependencies: specifically, PySocks.  For more information, see https://urllib3.readthedocs.io/en/latest/advanced-usage.html#socks-proxies
+  warnings.warn(
+[composer] authorial template rejected unprotected output — exact legacy kept | chat=-100777001
+[composer] authorial template rejected unprotected output — exact legacy kept | chat=-100777001
+[composer] authorial template rejected unprotected output — exact legacy kept | chat=-100777001
+[composer] authorial template rejected unprotected output — exact legacy kept | chat=-100777001
+[composer] authorial template rejected unprotected output — exact legacy kept | chat=-100777001
+[composer] authorial template rejected unprotected output — exact legacy kept | chat=-100777001
+[composer] compose failed — fail-open (channel only)
+Traceback (most recent call last):
+  File "/scratch/worktrees/b09e23f3a1543f6e/SHOP-INTEGRATE-2-58-379-281f4ff58fbf-3f281380/services/prompt_composer.py", line 3353, in compose_prompt
+    manifest = _compose(plan)
+               ^^^^^^^^^^^^^^
+  File "/scratch/worktrees/b09e23f3a1543f6e/SHOP-INTEGRATE-2-58-379-281f4ff58fbf-3f281380/evidence/r06-personality-all-replies/scripts/owner_audit_probe.py", line 138, in <lambda>
+    pc._compose = lambda plan: (_ for _ in ()).throw(
+                               ^^^^^^^^^^^^^^^^^^^^^^
+  File "/scratch/worktrees/b09e23f3a1543f6e/SHOP-INTEGRATE-2-58-379-281f4ff58fbf-3f281380/evidence/r06-personality-all-replies/scripts/owner_audit_probe.py", line 138, in <genexpr>
+    pc._compose = lambda plan: (_ for _ in ()).throw(
+RuntimeError: forced compose failure
+[composer] personality unavailable — safe base resolved | chat=-100777001 | reason=timeout
+[composer] authorial template rejected unprotected output — exact legacy kept | chat=-100777001
+[composer] authorial template rejected unprotected output — exact legacy kept | chat=-100777001
+[catalog] json-значение не парсится (оставлено как есть) | key=limits.summary_aliases
+model_capacity: unknown model 'deepseek-v4-flash' — planning window=1000000 (CHAT_UNKNOWN_MODEL_WINDOW, estimated, НЕ provider-verified); точное окно даст каталог провайдера/реестр
+[catalog] json-значение не парсится (оставлено как есть) | key=limits.summary_aliases
+[catalog] json-значение не парсится (оставлено как есть) | key=limits.summary_aliases
+[diag-policy] access_for недоступен | user=7001
+Traceback (most recent call last):
+  File "/scratch/worktrees/b09e23f3a1543f6e/SHOP-INTEGRATE-2-58-379-281f4ff58fbf-3f281380/services/diagnostic_policy.py", line 360, in resolve_actor
+    ctx = await roles_srv.access_for(int(telegram_id), chat_id, cache=cache)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/scratch/worktrees/b09e23f3a1543f6e/SHOP-INTEGRATE-2-58-379-281f4ff58fbf-3f281380/services/roles.py", line 263, in access_for
+    perms_global = _user_permissions(cache, telegram_id)
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/scratch/worktrees/b09e23f3a1543f6e/SHOP-INTEGRATE-2-58-379-281f4ff58fbf-3f281380/services/roles.py", line 207, in _user_permissions
+    perms = cache.get_permissions_by_telegram_id(telegram_id)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AttributeError: 'Hot' object has no attribute 'get_permissions_by_telegram_id'
+[prompt_registry] persisted speech value withheld | key=prompts.checkup_system_prompt | block=checkup.base.system | reason=provenance_missing | class=unclassified | stored_sha=ebf38efd78f6 | stored_chars=26
+[diag-policy] access_for недоступен | user=7001
+Traceback (most recent call last):
+  File "/scratch/worktrees/b09e23f3a1543f6e/SHOP-INTEGRATE-2-58-379-281f4ff58fbf-3f281380/services/diagnostic_policy.py", line 360, in resolve_actor
+    ctx = await roles_srv.access_for(int(telegram_id), chat_id, cache=cache)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/scratch/worktrees/b09e23f3a1543f6e/SHOP-INTEGRATE-2-58-379-281f4ff58fbf-3f281380/services/roles.py", line 263, in access_for
+    perms_global = _user_permissions(cache, telegram_id)
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/scratch/worktrees/b09e23f3a1543f6e/SHOP-INTEGRATE-2-58-379-281f4ff58fbf-3f281380/services/roles.py", line 207, in _user_permissions
+    perms = cache.get_permissions_by_telegram_id(telegram_id)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AttributeError: 'Hot' object has no attribute 'get_permissions_by_telegram_id'
+mca_event=checkup_triggered | ts=1797986124 | event_name=checkup_triggered | outcome=success | level=WARN | component=checkup | stage=final | status=report_sent_unresearched | duration_ms=231 | chat_id=-1005778012842 | source_ref_json={"log_state": "ok", "journal_state": "ok", "prompt_source": "default", "prompt_hash": "746a91b0aeaab88a", "prompt_version_used": "default:746a91b0aeaa", "prompt_chars": 3647, "prompt_layer": "default", "prompt_base_hash": "3140bb3640446797", "prompt_base_chars": 3462, "prompt_withheld": true, "prompt_provenance_reason": "provenance_missing", "research_status": "not_executed", "research_cause": "diagnostic_runtime_unavailable", "research_reason": "not_executed", "research_degraded": false, "research_rounds": 0, "research_calls": 0, "research_tools": "", "research_confirmed": 0, "research_unresolved": 0, "research_continuations": 0, "research_evidence_ref_count": 0, "research_continuation_available": false, "latency_ms": 0, "report_chars": 27, "metrics_included": false, "input_truncated": false, "input_chars": 42, "input_tokens": 6, "input_omitted_lines": 0, "input_budget_basis": "operator+physical", "input_budget_chars": 12000, "input_budget_tokens": 781697, "input_window": 1000000, "input_window_source": "estimated_unknown", "budgets_enabled": true, "report_length_setting": 3000, "used_fallback": false, "chat_scoped": true, "report_chunks": 1, "delivery_channel": "rich_markdown", "research_verdict": "not_executed", "bundle_delivered": false}
+{
+  "quotes_status": {
+    "invented_ascii_quote_rejected": true,
+    "invented_ascii_single_quote_rejected": true,
+    "status_inversion_rejected": true,
+    "status_inversion_nopunct_rejected": true,
+    "status_echo_preserves_exact": true,
+    "quote_signature_ascii_guillemet_equal": true,
+    "quote_signature_ascii_single_equal": true,
+    "mixed_url_boundary_accepted": true,
+    "allow_commentary_status_liar_rejected": true
+  },
+  "core_flag": {
+    "main_role_once": true,
+    "main_core_rendered": true,
+    "fallback_role_once": true,
+    "fallback_core_rendered": true
+  },
+  "pinned_active": {
+    "O_pinned_false_before_and_after_buy": true,
+    "new_turn_after_buy_true": true,
+    "A_pinned_true_after_cancel": true,
+    "new_turn_after_cancel_false": true
+  },
+  "settings_read": {
+    "checked_hang_bounded_seconds": 0.051,
+    "timeout_unavailable_degraded": true,
+    "absent_distinct_from_unavailable": true
+  },
+  "compound": {
+    "holder_ids_live": [
+      "good"
+    ],
+    "live_text": "Я сдержанный мужчина, обращаюсь на вы. В споре ищу слабую предпосылку, различаю наблюдение и догадку. Без флирта, шуток и фамильярности",
+    "state_active": "active",
+    "nan_only_state": "invalid",
+    "infinity_only_state": "invalid",
+    "expired_only_state": "expired"
+  },
+  "short_replies": {
+    "bad_model_exact_server_status": true,
+    "support_command_kept": true,
+    "invented_command_absent": true,
+    "deleted_note_not_restored": true
+  },
+  "p03_negative_controls": {
+    "positive_ok": true,
+    "permutation_rejected": true,
+    "double_insertion_rejected": true
+  },
+  "behavioral_formula": {
+    "first_sentence_only_overall_passed": false,
+    "first_sentence_only_long_threshold": false,
+    "shared_judge_overall_passed": false,
+    "shared_judge_diagnostic_only": true
+  },
+  "behavioral_collection": {
+    "parts": [
+      "Первый чанк (edited)",
+      "Авторская реплика.\n\nЯ пришла и статус мой вырос.\n\nОн ушёл, и цитата осталась в памяти.",
+      "<h1>Rich</h1>"
+    ],
+    "edit_replaces": true,
+    "rich_included": true,
+    "quote_excluded": true,
+    "status_label_excluded": true,
+    "sources_links_notice_excluded": true,
+    "buttons_callback_excluded": true,
+    "authorial_preserved": true,
+    "natural_authorial_preserved": true,
+    "all_status_constants_excluded": true,
+    "structured_status_role_excluded": true,
+    "ambiguous_raw_status_preserved": true,
+    "envelope_prose_preserved": true
+  },
+  "behavioral_judge_input": {
+    "routes": {
+      "F01": {
+        "status": "generated",
+        "raw_has_sources_or_links": true,
+        "judge_input_has_sources_or_links": false,
+        "judge_input_has_status_notice": false,
+        "judge_input_nonempty_authorial": true,
+        "judge_input_no_research_note": true
+      },
+      "F03": {
+        "status": "generated",
+        "raw_has_sources_or_links": true,
+        "judge_input_has_sources_or_links": false,
+        "judge_input_has_status_notice": false,
+        "judge_input_nonempty_authorial": true,
+        "judge_input_no_research_note": true
+      },
+      "K01": {
+        "status": "generated",
+        "raw_has_sources_or_links": false,
+        "judge_input_has_sources_or_links": false,
+        "judge_input_has_status_notice": false,
+        "judge_input_nonempty_authorial": true,
+        "judge_input_no_research_note": true
+      }
+    },
+    "negative_role_only_in_status_or_quote": {
+      "extracted_parts": [],
+      "role_marker_removed": true,
+      "evaluation_passed": false
+    }
+  },
+  "probe_scope": "R06 role/acceptance §7; shop privacy/copy separate"
+}

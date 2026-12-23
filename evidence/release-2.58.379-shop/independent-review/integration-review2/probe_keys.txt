@@ -1,0 +1,17 @@
+PASS message_id_key_deterministic_unique :: ('m111', 'm112', 'm111')
+PASS ephemeral_id_key_deterministic_unique :: ('e7001', 'e7002')
+PASS update_id_key_deterministic_unique :: ('u9001', 'u9002')
+PASS absent_transport_id_unique_nonce :: ('n385ceeb9467e4bbf8ad3bcc17ccb6de5', 'n711f32c4ea094577b3b9d85d0a3b0326')
+PASS callback_hash_deterministic_unique_no_raw_leak :: ('q884ec44b1415a68b40d4df02', 'q1a9889b9702ba9e57b6d4f69', 'q884ec44b1415a68b40d4df02')
+PASS callback_hash_2000_unique :: 2000
+PASS callback_query_id_fallback :: q1db88cbf649e114503d04a32
+PASS reused_object_id_independent :: ('m511', 'm512', 'n15c09277024d482e921aa6717c85cc87', 'n2f55dc0ed32548dc99b5a42b19b4dbb7')
+PASS gc_distinct_message_ids_keys_unique :: 20
+PASS cancel_repeated_notices_distinct_deliveries :: {'logicals': ['notice:-1005778012842:7001:m2101', 'notice:-1005778012842:7001:m2102', 'notice:-1005778012842:7001:m2103'], 'priv': 3, 'public': 0, 'edits': 0, 'text': 'Активной смена личности сейчас нет.'}
+PASS cancel_true_duplicate_same_message_id_idempotent :: {'logical': 'notice:-1005778012842:7001:m2102', 'expected': 'notice:-1005778012842:7001:m2102', 'new_sent': [], 'new_edits': [{'chat_id': -1005778012842, 'receiver_user_id': 7001, 'ephemeral_message_id': 502, 'text': 'Активной смена личности сейчас нет.', 'reply_markup': None}]}
+PASS personal_message_distinct_events_distinct :: {'calls': [{'logical_window': 'legacy:-1005778012842:7001:m2201', 'text': 'Личная карточка один', 'purpose': 'owner_interactive', 'ok': True, 'reason': '', 'owner': 7001, 'chat': -1005778012842}, {'logical_window': 'legacy:-1005778012842:7001:m2202', 'text': 'Личная карточка два', 'purpose': 'owner_interactive', 'ok': True, 'reason': '', 'owner': 7001, 'chat': -1005778012842}], 'sent': ['Личная карточка один', 'Личная карточка два']}
+PASS personal_message_true_duplicate_idempotent :: {'logical': 'legacy:-1005778012842:7001:m2202', 'expected': 'legacy:-1005778012842:7001:m2202'}
+PASS personal_message_explicit_suffix_groups_updates :: {'logicals': ['legacy:-1005778012842:7001:same-suffix', 'legacy:-1005778012842:7001:same-suffix']}
+PASS cross_user_same_message_id_isolated :: {'logicals': ['legacy:-1005778012842:7001:m2400', 'legacy:-1005778012842:7002:m2400'], 'sent': [(7001, 'Только покупателю'), (7002, 'Только другому')]}
+PASS cross_chat_same_user_message_id_isolated :: ['notice:-1005778012842:7001:m2500', 'notice:-100777999:7001:m2500']
+SUMMARY {'total': 16, 'passed': 16, 'failed': 0}

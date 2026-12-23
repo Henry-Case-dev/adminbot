@@ -1,0 +1,1 @@
+changed_py ['handlers/shop_panel.py', 'tests/test_shop_private_windows_2026_12_23.py', 'tests/test_shop_ui_backend.py'] bad []

@@ -1,0 +1,16 @@
+HEAD 4f4681e10866e96722d4fe2eedc99a6e8f23ce49
+TREE 4f7a28088a17220b979563b9cfd1558936dfca09
+BRANCH release/2.58.379-shop
+ORIGIN_BRANCH 4f4681e10866e96722d4fe2eedc99a6e8f23ce49
+UPSTREAM_DIFF 
+ANCESTOR_base True
+ANCESTOR_shop True
+STATUS_CLEAN True
+SCHEMA_CONSTANTS {'global_base65': 65, 'new66': 66, 'shop_old': 53, 'votes_old': 55}
+APP_VERSION 2.58.378
+PROMPTISH_FILES_CHANGED_VS_BASE ['services/prompt_registry.py']
+PROTECTED_SAME services/initiative_observer.py True
+PROTECTED_SAME services/mca_intents.py True
+PROTECTED_SAME services/direct_l1.py True
+PROTECTED_SAME services/publication_coordination.py True
+PROTECTED_SAME services/managed_directives.py True

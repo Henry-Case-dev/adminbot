@@ -1,0 +1,37 @@
+/scratch/r05-venv312/lib/python3.12/site-packages/urllib3/contrib/socks.py:50: DependencyWarning: SOCKS support in urllib3 requires the installation of optional dependencies: specifically, PySocks.  For more information, see https://urllib3.readthedocs.io/en/latest/advanced-usage.html#socks-proxies
+  warnings.warn(
+[settings] chat layer unavailable — source=error | key=flags.budgets_enabled | chat=7001
+[budget_gate] chat layer unavailable — global value used | chat=7001 | enabled=True | source=default
+MODEL_CAPACITY_UNKNOWN_ESTIMATE | provider=nanogpt | model=deepseek-v4-flash | planning_window=unknown | planning_estimate_tokens=1000000 | source=estimated_unknown — НЕ provider-verified (каталог/реестр не дали значения; это планировочная оценка, а не подтверждённый лимит)
+[settings] chat layer unavailable — source=error | key=flags.budgets_enabled | chat=7001
+[budget_gate] chat layer unavailable — global value used | chat=7001 | enabled=True | source=default
+mca_event unmapped reason_code | event=evidence_policy_decided | marker=unmapped:a0420dd8 | chars=20
+direct: fact batch bound failed — reassign skipped | chat=7001
+Traceback (most recent call last):
+  File "/scratch/worktrees/b09e23f3a1543f6e/SHOP-INTEGRATE-2-58-379-281f4ff58fbf-3f281380/services/direct_chat_service.py", line 19257, in _memorize_direct_reply
+    cursor = await self.db.db.execute(
+             ^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/scratch/r05-venv312/lib/python3.12/site-packages/aiosqlite/core.py", line 223, in execute
+    cursor = await self._execute(self._conn.execute, sql, parameters)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/scratch/r05-venv312/lib/python3.12/site-packages/aiosqlite/core.py", line 160, in _execute
+    return await future
+           ^^^^^^^^^^^^
+  File "/scratch/r05-venv312/lib/python3.12/site-packages/aiosqlite/core.py", line 63, in _connection_worker_thread
+    result = function()
+             ^^^^^^^^^^
+sqlite3.ProgrammingError: Cannot operate on a closed database.
+[settings] chat layer unavailable — source=error | key=flags.budgets_enabled | chat=7001
+[budget_gate] chat layer unavailable — global value used | chat=7001 | enabled=True | source=default
+=== B4 fresh DM continuation with panel+private windows (real Dispatcher) ===
+fresh before calls: source= -1005778012842 has_pending= False trigger= pending_input context_dm= 'Покупатель уже выбрал поручение в магазине. услуга: task; бот ждёт: Расскажи, что мне нужно сделать.. Полное описание задачи тоже может быть ответом без reply 
+after feed: token_same= True stage= preview desc= 'Проверь чайник' l1_calls= 1 prompt_has_context= True
+after duplicate update: l1_calls= 1 desc= 'Проверь чайник' stage= preview
+=== B4 unrelated L1 leaves draft unchanged + cross-buyer isolated ===
+unrelated: token_same= True stage= awaiting_description desc= '' l1_calls= 1 other_trigger= None other_context= ''
+=== B4 forum-topic group draft + DM continuation ===
+topic before: source= -1005778012842 thread= 11 trigger= pending_input context= Покупатель уже выбрал поручение в магазине. услуга: task; бот ждёт: Расскажи, что мне нужно сделать.. Полное описание за
+topic after: token_same= True stage= preview desc= 'Проверь лампу' l1_calls= 1 prompt_ctx= True
+=== B4 expired/duplicate panel rows edge ===
+two panel rows: trigger= None context= ''
+two panel rows after: desc= '' stage= awaiting_description l1_calls= 0

@@ -1,0 +1,2 @@
+JS_OK
+NODE_APP_OK

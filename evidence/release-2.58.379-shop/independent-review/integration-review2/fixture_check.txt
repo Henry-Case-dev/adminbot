@@ -1,0 +1,3 @@
+fake_message_ids [701, 702, 703, 704, 705] unique True
+fake_message_call_count 6
+hardcoded_700_in_fake_message False

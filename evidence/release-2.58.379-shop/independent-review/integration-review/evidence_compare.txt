@@ -1,0 +1,9 @@
+evidence/release-2.58.378-r06/checks/owner-audit-probe.json DIFF
+plans/features/r06-personality/evidence/owner-audit-probe.json DIFF
+evidence/release-2.58.378-r06/independent-review/round4-recheck5/../../checks/owner-audit-probe.json DIFF
+baseline_fixed 7 candidate_failures 0 probes {'participant_under_chat_temp': (False, True), 'cache_failure_fresh_fallback': (False, True), 'cache_unavailable_truthful': (False, True), 'summary_l2_active_role': (False, True), 'summary_review_revision_role': (False, True), 'metadata_dedup': (False, True), 'authorial_fallback_pinned_role': (False, True)}
+prompt_files_changed ['services/prompt_registry.py']
+initiative_unchanged ['services/initiative_observer.py', 'services/mca_intents.py', 'services/direct_l1.py', 'services/publication_coordination.py']
+initiative_changed []
+func_identical {'plan_initiative_decision': True, 'handle_initiative': True}
+modified_prompt_constants []

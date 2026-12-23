@@ -375,7 +375,7 @@ const tick = function () { return new Promise(function (r) { setTimeout(r, 0); }
     await tick();
     resolveSummary({
       projection: 'summary',
-      bot: { state: 'polling', version: '2.58.378', errors_total: 1,
+      bot: { state: 'polling', version: '2.58.379', errors_total: 1,
         started_at: now, uptime_seconds: 10 },
       server: { cpu_percent: 1 },
       llm: [{ module_id: 'chat', module_title: 'Основной',
@@ -392,7 +392,7 @@ const tick = function () { return new Promise(function (r) { setTimeout(r, 0); }
     assert.ok(calls.indexOf('/api/status') >= 0,
       'full details still load independently');
     resolveFull({
-      bot: { state: 'polling', version: '2.58.378', errors_total: 1,
+      bot: { state: 'polling', version: '2.58.379', errors_total: 1,
         started_at: now, uptime_seconds: 11 },
       server: { cpu_percent: 1 }, llm: [], uptime: { buckets: [], generated_at: now },
       context: { used: 1, limit: 100 }, permsoc: {},

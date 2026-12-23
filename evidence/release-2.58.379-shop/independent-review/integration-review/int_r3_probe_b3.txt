@@ -1,0 +1,26 @@
+--- sqlite: preview ok= True err= None
+delivery row= (1, 'ephemeral', 501, datetime.datetime(2026, 12, 2, 12, 2, tzinfo=datetime.timezone.utc), 'active')
+expired active callback: orders= 0 inv= 0 stage= preview ans= [{'text': 'Время окна истекло. Открой /shop заново.', 'show_alert': True}]
+cleanup= {'due': 2, 'deleted': 2, 'already_gone': 0, 'keyboard_removed': 0, 'retry': 0, 'unavailable': 0, 'superseded': 0} state= deleted
+after cleaned old callback: orders= 0 inv= 0 stage= preview ans= [{'text': 'Кнопка устарела. Открой /shop заново.', 'show_alert': True}]
+--- memory: preview ok= True err= None
+delivery row= (1, 'ephemeral', 501, datetime.datetime(2026, 12, 2, 12, 2, tzinfo=datetime.timezone.utc), 'active')
+expired active callback: orders= 0 inv= 0 stage= preview ans= [{'text': 'Время окна истекло. Открой /shop заново.', 'show_alert': True}]
+cleanup= {'due': 2, 'deleted': 2, 'already_gone': 0, 'keyboard_removed': 0, 'retry': 0, 'unavailable': 0, 'superseded': 0} state= deleted
+after cleaned old callback: orders= 0 inv= 0 stage= preview ans= [{'text': 'Кнопка устарела. Открой /shop заново.', 'show_alert': True}]
+--- main live callback: orders= 1 inv= 1 stage= done ans= [{'text': None, 'show_alert': False}]
+=== B3 legacy shopmod stale after cleanup ===
+describe= preview () 4fdb21a2f97c
+legacy row= (1, 'ephemeral', 501, datetime.datetime(2026, 12, 2, 12, 2, tzinfo=datetime.timezone.utc))
+session expires= 1796212980 clock= 1796212800
+cleanup= {'due': 2, 'deleted': 2, 'already_gone': 0, 'keyboard_removed': 0, 'retry': 0, 'unavailable': 0, 'superseded': 0} state= deleted session_still_live= True
+after stale legacy click: state= preview orders= 0 inv= 0 ans= [{'text': 'Кнопка устарела. Открой /shop заново.', 'show_alert': True}]
+legacy live click: state= purchased orders= 1 inv= 1 ans= [{'text': 'Ожидаю оплату в личном чате с ботом.', 'show_alert': False}]
+=== B3 old public window closure cases ===
+no_private closed= {'closed': 2, 'keyboard_removed': 0, 'deferred': 0, 'skipped': 0} window_revoked= True deleted= [(-1005778012842, 777), (-1005778012842, 778), (-1005778012842, 777)] edited= []
+no_private after old main callback: orders= 0 inv= 0 stage= preview ans= [{'text': 'Кнопка устарела. Открой /shop заново.', 'show_alert': True}]
+with_private closed= {'closed': 2, 'keyboard_removed': 0, 'deferred': 0, 'skipped': 0} window_revoked= True deleted= [(-1005778012842, 778), (-1005778012842, 777), (-1005778012842, 777)] edited= []
+with_private after old main callback: orders= 0 inv= 0 stage= preview ans= [{'text': 'Кнопка устарела. Открой /shop заново.', 'show_alert': True}]
+=== B3 old public in-memory ===
+closed= {'closed': 2, 'keyboard_removed': 0, 'deferred': 0, 'skipped': 0} window_revoked= True deleted= [{'chat_id': -1005778012842, 'message_id': 777}, {'chat_id': -1005778012842, 'message_id': 778}, {'chat_id': -1005778012842, 'message_id': 777}]
+after old callback: orders= 0 inv= 0 stage= preview ans= [{'text': 'Кнопка устарела. Открой /shop заново.', 'show_alert': True}]

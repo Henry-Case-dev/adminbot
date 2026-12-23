@@ -1,0 +1,287 @@
+/scratch/r05-venv312/lib/python3.12/site-packages/pytest_asyncio/plugin.py:306: PytestDeprecationWarning: The configuration option "asyncio_default_fixture_loop_scope" is unset.
+The event loop scope for asynchronous fixtures will default to the fixture scope. Future versions of pytest-asyncio will default the loop scope for asynchronous fixtures to "function" scope. Set the default fixture loop scope explicitly in order to avoid unexpected behavior in the future. Valid fixture loop scopes are: "function", "class", "module", "package", "session". Set it to "fixture-scope" to keep the current behavior.
+
+  warnings.warn(PytestDeprecationWarning(_DEFAULT_FIXTURE_LOOP_SCOPE_UNSET))
+........................................................................ [ 63%]
+.............F.........FFF.........FF...F                                [100%]
+=================================== FAILURES ===================================
+_________ test_unresolved_named_target_cannot_bind_mentioned_username __________
+
+tmp_path = PosixPath('/tmp/opencode/pytest-of-node/pytest-5/test_unresolved_named_target_c0')
+
+    @pytest.mark.asyncio
+    async def test_unresolved_named_target_cannot_bind_mentioned_username(tmp_path):
+        """F1: an unresolved named target is not replaced by an @username.
+    
+        The user names «Илью» (no such participant in the chat) and mentions
+        ``@u6003`` only as the complainee: «Замуть Илью на час за оскорбление
+        @u6003».  The directory cannot resolve «Илью», while ``u6003`` resolves to
+        a *different* member.  The checkout must ask who is meant, not silently
+        bind the incidentally mentioned account.
+        """
+        stack = _stack(tmp_path, db=LightWorkerDb(_rows()), llm_payload=json.dumps({
+            'capability': 'mute', 'duration_seconds': 3600,
+            'target_username': 'u6003'}))
+        try:
+            result = await stack.intake.describe(
+                user_id=BUYER, chat_id=CHAT, product_key='moderation', reply=None,
+                text='Замуть Илью на час за оскорбление @u6003',
+                established={'action': 'mute', 'duration_seconds': 3600,
+                             'target_label': 'Илью'})
+            assert result.status == 'clarification', result
+>           assert 'target' in tuple(result.missing or ())
+E           AssertionError: assert 'target' in ('target_unresolved',)
+E            +  where ('target_unresolved',) = tuple((('target_unresolved',)))
+E            +    where ('target_unresolved',) = IntakeOutcome(status='clarification', session_id='1b6a8c2d82cc467b891efd8814682153', text='По этому нику не нашёл. Нап...invoice_sent=False, free_authorized=False, revision=0, reason='', retryable=False, progress_key='', written_revision=1).missing
+
+tests/test_virtual_semantic_p3_target_fallback.py:267: AssertionError
+_ test_participant_question_revokes_previous_selection_until_new_choice[True-None] _
+
+tmp_path = PosixPath('/tmp/opencode/pytest-of-node/pytest-5/test_participant_question_revo1')
+explicit = True, term_plan = None
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize('explicit,term_plan', [
+        (False, None), (True, None), (True, {'target_ref': 'p1'}),
+        (True, {'target_ref': 'p1', 'duration_seconds': 7200, 'target_username': 'u800001'}),
+    ])
+    async def test_participant_question_revokes_previous_selection_until_new_choice(tmp_path, explicit, term_plan):
+        rows = _rows()
+        rows[0].update(first_name='Марк', last_name='', username='u800001')
+        question = {'needs_clarification': True, 'question': 'Кому ограничить доступ?'}
+        if explicit:
+            question.update(clarify_target=True, target_ref='p1')
+        choice = {} if term_plan else {'target_username': 'u6003'}
+        turns = iter([{'duration_seconds': 3600}, question,
+                      {'duration_seconds': 7200}, choice])
+        stack = _stack(tmp_path, db=LightWorkerDb(rows), llm_payload=lambda messages:
+                       json.dumps(dict(capability='mute', **next(turns))))
+        try:
+            async def describe(text, session_id='', established=None):
+                return await stack.intake.describe(
+                    user_id=BUYER, chat_id=CHAT, product_key='moderation',
+                    text=text, session_id=session_id, established=established)
+    
+            first = await describe('Мут Марку на час', established={'target_ref': 'p1'})
+            assert first.preview['intent']['target_user_id'] == 800001
+            sid = first.session_id
+            echoed = {'target_ref': 'p1', 'duration_seconds': 3600} if explicit else None
+            for text, plan in [('Нет, не ему', echoed), ('На два часа', term_plan)]:
+                result = await describe(text, sid, plan)
+>               assert result.status == 'clarification' and 'target' in result.missing
+E               AssertionError: assert ('preview' == 'clarification'
+E                 
+E                 - clarification
+E                 + preview)
+
+tests/test_virtual_semantic_p3_target_fallback.py:530: AssertionError
+_ test_participant_question_revokes_previous_selection_until_new_choice[True-term_plan2] _
+
+tmp_path = PosixPath('/tmp/opencode/pytest-of-node/pytest-5/test_participant_question_revo2')
+explicit = True, term_plan = {'target_ref': 'p1'}
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize('explicit,term_plan', [
+        (False, None), (True, None), (True, {'target_ref': 'p1'}),
+        (True, {'target_ref': 'p1', 'duration_seconds': 7200, 'target_username': 'u800001'}),
+    ])
+    async def test_participant_question_revokes_previous_selection_until_new_choice(tmp_path, explicit, term_plan):
+        rows = _rows()
+        rows[0].update(first_name='Марк', last_name='', username='u800001')
+        question = {'needs_clarification': True, 'question': 'Кому ограничить доступ?'}
+        if explicit:
+            question.update(clarify_target=True, target_ref='p1')
+        choice = {} if term_plan else {'target_username': 'u6003'}
+        turns = iter([{'duration_seconds': 3600}, question,
+                      {'duration_seconds': 7200}, choice])
+        stack = _stack(tmp_path, db=LightWorkerDb(rows), llm_payload=lambda messages:
+                       json.dumps(dict(capability='mute', **next(turns))))
+        try:
+            async def describe(text, session_id='', established=None):
+                return await stack.intake.describe(
+                    user_id=BUYER, chat_id=CHAT, product_key='moderation',
+                    text=text, session_id=session_id, established=established)
+    
+            first = await describe('Мут Марку на час', established={'target_ref': 'p1'})
+            assert first.preview['intent']['target_user_id'] == 800001
+            sid = first.session_id
+            echoed = {'target_ref': 'p1', 'duration_seconds': 3600} if explicit else None
+            for text, plan in [('Нет, не ему', echoed), ('На два часа', term_plan)]:
+                result = await describe(text, sid, plan)
+>               assert result.status == 'clarification' and 'target' in result.missing
+E               AssertionError: assert ('preview' == 'clarification'
+E                 
+E                 - clarification
+E                 + preview)
+
+tests/test_virtual_semantic_p3_target_fallback.py:530: AssertionError
+_ test_participant_question_revokes_previous_selection_until_new_choice[True-term_plan3] _
+
+tmp_path = PosixPath('/tmp/opencode/pytest-of-node/pytest-5/test_participant_question_revo3')
+explicit = True
+term_plan = {'target_ref': 'p1', 'duration_seconds': 7200, 'target_username': 'u800001'}
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize('explicit,term_plan', [
+        (False, None), (True, None), (True, {'target_ref': 'p1'}),
+        (True, {'target_ref': 'p1', 'duration_seconds': 7200, 'target_username': 'u800001'}),
+    ])
+    async def test_participant_question_revokes_previous_selection_until_new_choice(tmp_path, explicit, term_plan):
+        rows = _rows()
+        rows[0].update(first_name='Марк', last_name='', username='u800001')
+        question = {'needs_clarification': True, 'question': 'Кому ограничить доступ?'}
+        if explicit:
+            question.update(clarify_target=True, target_ref='p1')
+        choice = {} if term_plan else {'target_username': 'u6003'}
+        turns = iter([{'duration_seconds': 3600}, question,
+                      {'duration_seconds': 7200}, choice])
+        stack = _stack(tmp_path, db=LightWorkerDb(rows), llm_payload=lambda messages:
+                       json.dumps(dict(capability='mute', **next(turns))))
+        try:
+            async def describe(text, session_id='', established=None):
+                return await stack.intake.describe(
+                    user_id=BUYER, chat_id=CHAT, product_key='moderation',
+                    text=text, session_id=session_id, established=established)
+    
+            first = await describe('Мут Марку на час', established={'target_ref': 'p1'})
+            assert first.preview['intent']['target_user_id'] == 800001
+            sid = first.session_id
+            echoed = {'target_ref': 'p1', 'duration_seconds': 3600} if explicit else None
+            for text, plan in [('Нет, не ему', echoed), ('На два часа', term_plan)]:
+                result = await describe(text, sid, plan)
+>               assert result.status == 'clarification' and 'target' in result.missing
+E               AssertionError: assert ('preview' == 'clarification'
+E                 
+E                 - clarification
+E                 + preview)
+
+tests/test_virtual_semantic_p3_target_fallback.py:530: AssertionError
+_________ test_journey14_intake_never_reports_not_member_for_a_member __________
+
+tmp_path = PosixPath('/tmp/opencode/pytest-of-node/pytest-5/test_journey14_intake_never_re0')
+
+    @pytest.mark.asyncio
+    async def test_journey14_intake_never_reports_not_member_for_a_member(tmp_path):
+        """The same payloads through the real intake/checkout, not just the parser.
+    
+        The lightweight harness has no stored shop media restriction, so the order
+        correctly stops at the reverse precondition (``not_restricted``).  What
+        matters here is that it *reached* that check with target 6003 instead of
+        answering «Этот участник сейчас не в чате».
+        """
+        db = LightWorkerDb(_rows())
+        bot = _bot()
+        stack = _stack(tmp_path, db=db, bot=bot,
+                       llm_payload=JOURNEY14_INTAKE_PAYLOAD)
+        try:
+            outcome = await stack.intake.describe(
+                user_id=BUYER, chat_id=CHAT, product_key="moderation",
+                text=P3_TEXT, reply=None, established=JOURNEY14_L1_PARAMS)
+>           assert outcome.reason == "not_restricted", outcome
+E           AssertionError: IntakeOutcome(status='clarification', session_id='d498a58ae01b4b39a1a47e9ec70f00b5', text='Это условие нельзя применит...invoice_sent=False, free_authorized=False, revision=0, reason='', retryable=False, progress_key='', written_revision=1)
+E           assert '' == 'not_restricted'
+E             
+E             - not_restricted
+
+tests/test_virtual_semantic_p3_target_fallback.py:797: AssertionError
+_______ test_invented_unresolvable_ref_falls_back_to_the_l1_named_target _______
+
+tmp_path = PosixPath('/tmp/opencode/pytest-of-node/pytest-5/test_invented_unresolvable_ref0')
+
+    @pytest.mark.asyncio
+    async def test_invented_unresolvable_ref_falls_back_to_the_l1_named_target(
+            tmp_path):
+        """A ref that is not a roster handle does not suppress the L1 target.
+    
+        ``p99`` matches nothing.  The L1 label «Сергей» resolves through the
+        canonical directory (exact display name); the fallback must use it rather
+        than dead-end on the invented handle.
+        """
+        db = LightWorkerDb(_rows(exact_name=True))
+        bot = _bot()
+        payload = json.dumps({
+            "capability": "media_allow", "duration_seconds": None,
+            "indefinite": False, "cadence": None, "match_media": None,
+            "effect_duration_seconds": None, "schedule": None,
+            "target_ref": "p99", "target_username": None,
+            "target_mention": "Сергея", "reason": None,
+            "needs_clarification": False, "question": None,
+        })
+        stack = _stack(tmp_path, db=db, bot=bot, llm_payload=payload)
+        try:
+            outcome = await stack.intake.describe(
+                user_id=BUYER, chat_id=CHAT, product_key="moderation",
+                text="Бот, снова разреши Сергею отправлять медиа", reply=None,
+                established=JOURNEY14_L1_PARAMS)
+>           assert outcome.reason == "not_restricted", outcome
+E           AssertionError: IntakeOutcome(status='clarification', session_id='7d7e2a34b3ec43569226fa6979a3e314', text='Это условие нельзя применит...invoice_sent=False, free_authorized=False, revision=0, reason='', retryable=False, progress_key='', written_revision=1)
+E           assert '' == 'not_restricted'
+E             
+E             - not_restricted
+
+tests/test_virtual_semantic_p3_target_fallback.py:832: AssertionError
+___________ test_panel_description_payload_reaches_the_typed_member ____________
+
+tmp_path = PosixPath('/tmp/opencode/pytest-of-node/pytest-5/test_panel_description_payload0')
+_isolate_panel = None
+
+    @pytest.mark.asyncio
+    async def test_panel_description_payload_reaches_the_typed_member(
+            tmp_path, _isolate_panel):
+        """The live panel shape must not lose the typed ``@u6003``.
+    
+        ``execute_service_request`` receives the L1 description (no ``@u6003``)
+        and the raw turn text.  The specialized parse names the real former
+        roster handle ``p20``; the panel must pass the raw text so the typed
+        identity wins and a genuine 75 XTR ``media_allow`` preview is built for
+        the current member — not «Этот участник сейчас не в чате».
+    
+        Reverting only the panel ``user_text`` handoff reproduces
+        ``target_not_member`` with no preview; reverting only the intake target
+        rule reproduces it as well.  Both are the same contract: a model-chosen
+        handle never outranks the account the user typed.
+        """
+        stack = make_stack(effects=_effects(), values=_panel_values(),
+                           usernames={TARGET: "u6003"})
+        db = DatabaseService(str(tmp_path / "panel.db"))
+        await db.initialize()
+        await _seed_panel_directory(db)
+        panel_handler.reset_shop_panel_state()
+        panel_handler.setup_shop_panel(stack.service)
+        intake = make_intake(stack, payload=JOURNEY14_INTAKE_PAYLOAD)
+        intake._db = db
+        try:
+            await _apply_panel_media_restriction(stack, db)
+            message = FakeMessage(P3_TEXT, bot=stack.bot, message_id=1600)
+            assert await panel_handler.execute_service_request(
+                _attempt2_plan(), message) is True
+    
+            session = panel_handler._sessions.get(CHAT, BUYER)
+>           assert session is not None and session.stage == "intake_preview", \
+                getattr(session, "stage", None)
+E               AssertionError: intake_error
+E               assert (PanelSession(token='c0a4fb26', chat_id=-1005778012842, user_id=7001, product_key=<ProductKey.MODERATION: 'moderation'>...False, content_confirmed=False, tariff_deadline_epoch=None, target_chat_label=None, thread_id=None, clarify_guard=None) is not None and 'intake_error' == 'intake_preview'
+E                 
+E                 - intake_preview
+E                 + intake_error)
+
+tests/test_virtual_semantic_p3_target_fallback.py:1133: AssertionError
+=============================== warnings summary ===============================
+../../../r05-venv312/lib/python3.12/site-packages/fastapi/testclient.py:1
+  /scratch/r05-venv312/lib/python3.12/site-packages/fastapi/testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+../../../r05-venv312/lib/python3.12/site-packages/urllib3/contrib/socks.py:50
+  /scratch/r05-venv312/lib/python3.12/site-packages/urllib3/contrib/socks.py:50: DependencyWarning: SOCKS support in urllib3 requires the installation of optional dependencies: specifically, PySocks.  For more information, see https://urllib3.readthedocs.io/en/latest/advanced-usage.html#socks-proxies
+    warnings.warn(
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED tests/test_virtual_semantic_p3_target_fallback.py::test_unresolved_named_target_cannot_bind_mentioned_username
+FAILED tests/test_virtual_semantic_p3_target_fallback.py::test_participant_question_revokes_previous_selection_until_new_choice[True-None]
+FAILED tests/test_virtual_semantic_p3_target_fallback.py::test_participant_question_revokes_previous_selection_until_new_choice[True-term_plan2]
+FAILED tests/test_virtual_semantic_p3_target_fallback.py::test_participant_question_revokes_previous_selection_until_new_choice[True-term_plan3]
+FAILED tests/test_virtual_semantic_p3_target_fallback.py::test_journey14_intake_never_reports_not_member_for_a_member
+FAILED tests/test_virtual_semantic_p3_target_fallback.py::test_invented_unresolvable_ref_falls_back_to_the_l1_named_target
+FAILED tests/test_virtual_semantic_p3_target_fallback.py::test_panel_description_payload_reaches_the_typed_member
+7 failed, 106 passed, 2 warnings in 4.94s
