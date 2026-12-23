@@ -2076,7 +2076,10 @@ class NostalgiaWorker:
             "deterministic_reference_choice": baseline_ref,
             "selection_changed": bool(chosen_ref and baseline_ref
                                       and chosen_ref != baseline_ref),
-            "decision_delivered": True,
+            # B1 (review round 3): выбор направления ещё не означает, что
+            # фокус применён к кандидату/промпту; delivery фиксируется в
+            # _pick_candidate после реальной перестановки/сборки.
+            "decision_delivered": False,
             "published_or_persisted": False}
         try:
             me.emit_influence(
@@ -2084,7 +2087,7 @@ class NostalgiaWorker:
                 chat_id=int(chat_id), operation_id=operation_id,
                 chosen_focus_ref=chosen_ref, baseline_focus_ref=baseline_ref,
                 stage=me.INFLUENCE_STAGE_SELECTED,
-                decision_delivered=True, published_or_persisted=False,
+                decision_delivered=False, published_or_persisted=False,
                 actual_source=getattr(result, "source", None),
                 actual_provider=(getattr(result, "provider_id", None)
                                  or getattr(result, "provider", None)),
@@ -2196,17 +2199,58 @@ class NostalgiaWorker:
             info["reason"] = "repeat"
         if fresh:
             ordered = _rank_episodes(fresh, told_years=told_years)
+            baseline_ref = self._qan_episode_ref(ordered[0]) \
+                if ordered else None
             chosen_index = await self._direction_pick(chat_id, ordered, info)
-            # Перестановка имеет смысл только когда пул БОЛЬШЕ капа показа:
-            # квантовое направление выбирает, какой эпизод попадёт в
-            # предъявляемую часть. Если весь пул и так показан, порядок
-            # остаётся ранжированным (решение о направлении всё равно
-            # записано в `info["direction"]`).
-            if chosen_index is not None and len(ordered) > _EPISODES_MAX:
+            # B1 (review round 3): QAN-направление реально применяется к
+            # кандидату для ЛЮБОГО размера пула (2–4 и >4), а не только
+            # когда пул больше капа показа. Выбранный эпизод становится
+            # первым в предъявляемой части; baseline reference сохранён.
+            applied_focus_ref = None
+            if chosen_index is not None and ordered:
+                chosen_index = max(0, min(int(chosen_index), len(ordered) - 1))
                 chosen = ordered[chosen_index]
                 rest = [e for e in ordered if e is not chosen]
-                ordered = rest[:_EPISODES_MAX - 1] + [chosen] \
-                    + rest[_EPISODES_MAX - 1:]
+                ordered = [chosen] + rest
+                applied_focus_ref = self._qan_episode_ref(chosen)
+                direction = info.setdefault("direction", {})
+                direction.update({
+                    "decision_delivered": True,
+                    "applied": True,
+                    "applied_focus_ref": applied_focus_ref,
+                    "chosen_focus_ref": applied_focus_ref,
+                    "baseline_focus_ref": (direction.get("baseline_focus_ref")
+                                           or baseline_ref),
+                    "deterministic_reference_choice": (
+                        direction.get("baseline_focus_ref") or baseline_ref),
+                    "selection_changed": bool(
+                        applied_focus_ref and baseline_ref
+                        and applied_focus_ref != baseline_ref),
+                })
+                try:
+                    from services import mca_exploration as _mx
+                    op_id = direction.get("operation_id")
+                    if op_id:
+                        _mx.emit_influence(
+                            purpose=_mx.PURPOSE_MEMORY_RECALL,
+                            chat_id=int(chat_id), operation_id=op_id,
+                            chosen_focus_ref=applied_focus_ref,
+                            baseline_focus_ref=baseline_ref,
+                            stage=_mx.INFLUENCE_STAGE_DECISION,
+                            decision_delivered=True,
+                            published_or_persisted=False,
+                            actual_source=direction.get("source"),
+                            actual_provider=direction.get("provider"),
+                            fallback_reason=direction.get("fallback_reason"),
+                            draw_ids=([direction.get("draw_id")]
+                                      if direction.get("draw_id") else []),
+                            outcome="success",
+                            entity_extra={
+                                "eligible_count": len(ordered),
+                                "selected_index": int(chosen_index),
+                                "applied_focus_ref": applied_focus_ref})
+                except Exception:
+                    pass
             shown = ordered[:_EPISODES_MAX]
             info["episodes_shown"] = len(shown)
             names = await self._display_names(

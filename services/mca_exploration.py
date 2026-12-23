@@ -198,6 +198,7 @@ def _short(value, limit: int = 64) -> str | None:
 INFLUENCE_STAGE_SELECTED = "selected"
 INFLUENCE_STAGE_DECISION = "decision_delivered"
 INFLUENCE_STAGE_PERSISTED = "persisted"
+INFLUENCE_STAGE_NOT_PERSISTED = "not_persisted"
 INFLUENCE_STAGE_PUBLISHED = "published"
 
 
@@ -871,13 +872,16 @@ async def _active_exploration_job(db, package_run_id: str) -> dict | None:
 
 async def record_lifecycle(db, job_id: str, *, stage: str, reason_code: str,
                            entity: dict | None = None,
-                           pipeline_run_id: str | None = None) -> None:
+                           pipeline_run_id: str | None = None,
+                           outcome: str | None = None) -> None:
     """Переход lifecycle → единое событие (D5; `selected` ≠ публикация)."""
+    resolved_outcome = outcome or (
+        mca_events.OUTCOME_SUCCESS if stage in (LIFE_ACCEPTED,)
+        else (mca_events.OUTCOME_FAILED
+              if stage in (LIFE_FAILED, LIFE_REJECTED)
+              else mca_events.OUTCOME_SILENT))
     _emit("random_uses_lifecycle",
-          outcome=(mca_events.OUTCOME_SUCCESS if stage in (LIFE_ACCEPTED,)
-                   else (mca_events.OUTCOME_FAILED
-                         if stage in (LIFE_FAILED, LIFE_REJECTED)
-                         else mca_events.OUTCOME_SILENT)),
+          outcome=resolved_outcome,
           level=(mca_events.LEVEL_WARN if stage in (LIFE_FAILED,
                                                     LIFE_DEFERRED)
                  else mca_events.LEVEL_INFO),
@@ -1350,12 +1354,17 @@ async def execute_archive_sample_job(db, job_id: str, llm=None,
             "AND id <= ? ORDER BY id ASC LIMIT ?",
             (chat_id, id_from, id_to, _ARCHIVE_RANGE_MESSAGES_MAX))
         portion = [dict(r) for r in await cursor.fetchall()]
-        episodes_written = 0
+        episode_ids: list[str] = []
         if portion:
             service = EpisodeService(db, llm)
             counters = await service.process_batch(chat_id, portion) or {}
-            episodes_written = int(counters.get("episodes")
-                                   or counters.get("linked") or 0)
+            # B2 (review round 3): реальные записанные эпизоды, не число
+            # сообщений/связей; process_batch возвращает их явным списком.
+            episode_ids = [str(e) for e in (counters.get("episode_ids") or [])
+                           if str(e or "").strip()]
+            episodes_written = len(episode_ids)
+        else:
+            episodes_written = 0
     except Exception:
         logger.warning("[mca10b] archive_sample job failed | job=%s", job_id,
                        exc_info=True)
@@ -1371,48 +1380,68 @@ async def execute_archive_sample_job(db, job_id: str, llm=None,
     coverage = payload.get("coverage") or {}
     verified_before = int(coverage.get("verified_unique") or 0)
     verified_now = verified_before + (len(portion) if portion else 0)
+    episodes_before = int(coverage.get("episodes") or 0)
+    episodes_after = episodes_before + episodes_written
     await merge_coverage(
         db, chat_id, period,
         msgs_total=int(coverage.get("msgs_total") or 0),
         verified_unique=verified_now,
-        episodes=int(coverage.get("episodes") or 0) + episodes_written,
+        episodes=episodes_after,
         extractor_version=str(payload.get("extractor_version") or ""))
+    stored = bool(episodes_written and episode_ids)
+    completion_reason = ("exploration_stored_only" if stored
+                         else "exploration_not_used")
     await store.finish(job_id, status="succeeded",
-                       reason_code="exploration_stored_only")
+                       reason_code=completion_reason)
     # Исходы → память (эпизоды); Telegram НЕ затрагивается (CA-10B-3);
     # координатор решает сам, использовать ли материал.
-    persisted_refs = [
-        f"mca_archive_coverage:{chat_id}:{period}",
-        f"task_jobs:{job_id}",
-    ]
+    # B2 (review round 3): persisted/evidence_count/persisted_refs относятся
+    # только к реально записанным эпизодам. Пустой/дублирующий проход
+    # (FINAL_NOT_USED) — честный not_persisted с count=0 и без evidence refs.
     gen = selection_influence(payload.get("chosen_focus_ref"),
                               payload.get("baseline_focus_ref"))
+    episode_refs = [f"episode:{eid}" for eid in episode_ids[:50]]
+    coverage_ref = f"mca_archive_coverage:{chat_id}:{period}"
+    persisted_refs = (episode_refs + [coverage_ref]) if stored else []
+    entity = {
+        "type": PURPOSE_ARCHIVE_SAMPLE,
+        "episodes": episodes_written,
+        "messages": len(portion),
+        "period": _short(period, 16),
+        "operation_id": _short(payload.get("draw_id")
+                               or payload.get("package_run_id")),
+        "chosen_focus_ref": gen["chosen_focus_ref"],
+        "baseline_focus_ref": gen["baseline_focus_ref"],
+        "deterministic_reference_choice":
+            gen["deterministic_reference_choice"],
+        "selection_changed": gen["selection_changed"],
+        "influence_stage": (INFLUENCE_STAGE_PERSISTED if stored
+                            else INFLUENCE_STAGE_NOT_PERSISTED),
+        "decision_delivered": bool(stored),
+        "published_or_persisted": bool(stored),
+        "evidence_count": episodes_written if stored else 0,
+        "persisted_refs": persisted_refs,
+        "coverage_updated": True,
+        "coverage_verified_before": verified_before,
+        "coverage_verified_after": verified_now,
+        "coverage_episodes_before": episodes_before,
+        "coverage_episodes_after": episodes_after,
+        "actual_source": _short(payload.get("actual_source"), 32),
+        "actual_provider": _short(payload.get("actual_provider"), 32),
+        "fallback_reason": _short(payload.get("fallback_reason"), 48),
+        "final": FINAL_STORED_ONLY if stored else FINAL_NOT_USED,
+    }
+    if not stored:
+        entity["rejection_reason"] = "exploration_not_used"
     await record_lifecycle(
         db, job_id, stage=LIFE_ACCEPTED,
-        reason_code=("exploration_accepted" if episodes_written
+        reason_code=("exploration_accepted" if stored
                      else "exploration_not_used"),
-        pipeline_run_id=pipeline_run_id,
-        entity={"type": PURPOSE_ARCHIVE_SAMPLE, "episodes": episodes_written,
-                "messages": len(portion), "period": _short(period, 16),
-                "operation_id": _short(payload.get("draw_id")
-                                       or payload.get("package_run_id")),
-                "chosen_focus_ref": gen["chosen_focus_ref"],
-                "baseline_focus_ref": gen["baseline_focus_ref"],
-                "deterministic_reference_choice":
-                    gen["deterministic_reference_choice"],
-                "selection_changed": gen["selection_changed"],
-                "influence_stage": INFLUENCE_STAGE_PERSISTED,
-                "decision_delivered": True,
-                "published_or_persisted": True,
-                "evidence_count": len(portion),
-                "persisted_refs": persisted_refs,
-                "actual_source": _short(payload.get("actual_source"), 32),
-                "actual_provider": _short(payload.get("actual_provider"), 32),
-                "fallback_reason": _short(payload.get("fallback_reason"), 48),
-                "final": FINAL_STORED_ONLY if episodes_written
-                else FINAL_NOT_USED})
+        pipeline_run_id=pipeline_run_id, entity=entity,
+        outcome=(mca_events.OUTCOME_SUCCESS if stored
+                 else mca_events.OUTCOME_SKIPPED))
     await trace_finish(db, pipeline_run_id, outcome="succeeded",
-                       reason_code="exploration_stored_only")
+                       reason_code=completion_reason)
     return "succeeded"
 
 

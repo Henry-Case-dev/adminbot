@@ -2694,6 +2694,9 @@ class EpisodeService:
         emit_pipeline_stage("index", "success", chat_id=chat_id,
                             pipeline_run_id=pipeline_run_id,
                             entity_ids={"episodes": len(episode_ids)})
+        # B2 (VMQ-Q1 review round 3): явный список реально созданных
+        # эпизодов для truthful persisted influence/evidence_count.
+        counters["episode_ids"] = list(episode_ids)
         return counters
 
     async def _process_segment(self, chat_id: int, segment: list[dict],

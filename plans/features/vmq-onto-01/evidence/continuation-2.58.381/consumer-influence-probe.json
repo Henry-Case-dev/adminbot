@@ -101,80 +101,216 @@
     },
     {
       "row": "I-01",
-      "selection": {
-        "status": "selected",
-        "period": "2023-11",
-        "baseline_focus_ref": "archive:-100:2023-10",
-        "chosen_focus_ref": "archive:-100:2023-11",
-        "selection_changed": true,
-        "actual_source": "quantum",
-        "actual_provider": "lfdr"
-      },
-      "job": {
+      "zero_written_duplicate": {
         "status": "succeeded",
-        "job_status": "succeeded",
-        "payload_chosen": "archive:-100:2023-11",
-        "payload_baseline": "archive:-100:2023-10"
-      },
-      "coverage_before": [],
-      "coverage_after": [
-        {
+        "retry": "already_running",
+        "selection": {
           "period": "2023-11",
-          "verified_unique": 2,
-          "episodes": 0
-        }
-      ],
-      "persisted_event": [
-        {
-          "chosen_focus_ref": "archive:-100:2023-11",
           "baseline_focus_ref": "archive:-100:2023-10",
+          "chosen_focus_ref": "archive:-100:2023-11",
+          "selection_changed": true,
+          "actual_source": "quantum",
+          "actual_provider": "lfdr"
+        },
+        "job": {
+          "job_status": "succeeded",
+          "payload_chosen": "archive:-100:2023-11",
+          "payload_baseline": "archive:-100:2023-10"
+        },
+        "duplicate_pre_extracted": 2,
+        "episodes_before": 2,
+        "episodes_after": 2,
+        "episodes_after_retry": 2,
+        "coverage_before": [],
+        "coverage_after": [
+          {
+            "period": "2023-11",
+            "verified_unique": 2,
+            "episodes": 0
+          }
+        ],
+        "event": {
+          "outcome": "skipped",
+          "reason_code": "exploration_not_used",
+          "influence_stage": "not_persisted",
+          "selection_changed": true,
+          "decision_delivered": false,
+          "published_or_persisted": false,
+          "evidence_count": 0,
+          "persisted_refs": [],
+          "coverage_updated": true,
+          "coverage_verified_before": 0,
+          "coverage_verified_after": 2,
+          "coverage_episodes_before": 0,
+          "coverage_episodes_after": 0,
+          "final": "not_used",
+          "rejection_reason": "exploration_not_used"
+        }
+      },
+      "success_written": {
+        "status": "succeeded",
+        "retry": "already_running",
+        "selection": {
+          "period": "2023-11",
+          "baseline_focus_ref": "archive:-100:2023-10",
+          "chosen_focus_ref": "archive:-100:2023-11",
+          "selection_changed": true,
+          "actual_source": "quantum",
+          "actual_provider": "lfdr"
+        },
+        "job": {
+          "job_status": "succeeded",
+          "payload_chosen": "archive:-100:2023-11",
+          "payload_baseline": "archive:-100:2023-10"
+        },
+        "duplicate_pre_extracted": 0,
+        "episodes_before": 0,
+        "episodes_after": 2,
+        "episodes_after_retry": 2,
+        "coverage_before": [],
+        "coverage_after": [
+          {
+            "period": "2023-11",
+            "verified_unique": 2,
+            "episodes": 2
+          }
+        ],
+        "event": {
+          "outcome": "success",
+          "reason_code": "exploration_accepted",
+          "influence_stage": "persisted",
           "selection_changed": true,
           "decision_delivered": true,
           "published_or_persisted": true,
           "evidence_count": 2,
           "persisted_refs": [
-            "mca_archive_coverage:-100:2023-11",
-            "task_jobs:1c71697f4c894129a0b6794e1b0603cf"
-          ]
+            "episode:4a3301a7dd9e4525a351e8582253ab6e",
+            "episode:90d395ea2752425287d9c383b7b105ac",
+            "mca_archive_coverage:-100:2023-11"
+          ],
+          "coverage_updated": true,
+          "coverage_verified_before": 0,
+          "coverage_verified_after": 2,
+          "coverage_episodes_before": 0,
+          "coverage_episodes_after": 2,
+          "final": "stored_only",
+          "rejection_reason": null
         }
-      ]
+      }
     },
     {
       "row": "I-02",
-      "ordered_refs": [
-        "episode:ep-0",
-        "episode:ep-1",
-        "episode:ep-2",
-        "episode:ep-3",
-        "episode:ep-4"
-      ],
-      "chosen_index": 4,
-      "direction": {
-        "operation_id": "p1",
-        "candidates": 5,
-        "index": 4,
-        "source": "quantum",
-        "provider": "lfdr",
-        "fallback_reason": null,
-        "draw_id": "p1",
-        "purpose": "memory_recall",
-        "baseline_focus_ref": "episode:ep-0",
-        "chosen_focus_ref": "episode:ep-4",
-        "deterministic_reference_choice": "episode:ep-0",
-        "selection_changed": true,
-        "decision_delivered": true,
-        "published_or_persisted": false
-      },
-      "event": [
+      "same_pool_4": [
         {
-          "chosen_focus_ref": "episode:ep-4",
-          "baseline_focus_ref": "episode:ep-0",
-          "selection_changed": true,
-          "decision_delivered": true,
-          "actual_source": "quantum",
-          "actual_provider": "lfdr"
+          "u": 0.1,
+          "pool_size": 4,
+          "shown_refs": [
+            "episode:ep-3",
+            "episode:ep-2",
+            "episode:ep-1",
+            "episode:ep-0"
+          ],
+          "year_lines": [
+            "ep:episode:ep-3 year:2023",
+            "ep:episode:ep-2 year:2022",
+            "ep:episode:ep-1 year:2021",
+            "ep:episode:ep-0 year:2020"
+          ],
+          "text": "ep:episode:ep-3 year:2023",
+          "prompt_sha12": "83b87517de63",
+          "direction": {
+            "index": 0,
+            "baseline_focus_ref": "episode:ep-3",
+            "chosen_focus_ref": "episode:ep-3",
+            "deterministic_reference_choice": "episode:ep-3",
+            "selection_changed": false,
+            "decision_delivered": true,
+            "operation_id": "p1"
+          },
+          "events": [
+            {
+              "stage": "selected",
+              "chosen": "episode:ep-3",
+              "baseline": "episode:ep-3",
+              "selection_changed": false,
+              "decision_delivered": false
+            },
+            {
+              "stage": "decision_delivered",
+              "chosen": "episode:ep-3",
+              "baseline": "episode:ep-3",
+              "selection_changed": false,
+              "decision_delivered": true
+            }
+          ]
+        },
+        {
+          "u": 0.6,
+          "pool_size": 4,
+          "shown_refs": [
+            "episode:ep-1",
+            "episode:ep-3",
+            "episode:ep-2",
+            "episode:ep-0"
+          ],
+          "year_lines": [
+            "ep:episode:ep-1 year:2021",
+            "ep:episode:ep-3 year:2023",
+            "ep:episode:ep-2 year:2022",
+            "ep:episode:ep-0 year:2020"
+          ],
+          "text": "ep:episode:ep-1 year:2021",
+          "prompt_sha12": "71cb29f277db",
+          "direction": {
+            "index": 2,
+            "baseline_focus_ref": "episode:ep-3",
+            "chosen_focus_ref": "episode:ep-1",
+            "deterministic_reference_choice": "episode:ep-3",
+            "selection_changed": true,
+            "decision_delivered": true,
+            "operation_id": "p1"
+          },
+          "events": [
+            {
+              "stage": "selected",
+              "chosen": "episode:ep-1",
+              "baseline": "episode:ep-3",
+              "selection_changed": true,
+              "decision_delivered": false
+            },
+            {
+              "stage": "decision_delivered",
+              "chosen": "episode:ep-1",
+              "baseline": "episode:ep-3",
+              "selection_changed": true,
+              "decision_delivered": true
+            }
+          ]
         }
-      ]
+      ],
+      "different_output": true,
+      "single_no_influence": {
+        "u": 0.99,
+        "pool_size": 1,
+        "shown_refs": [
+          "episode:ep-0"
+        ],
+        "year_lines": [
+          "ep:episode:ep-0 year:2020"
+        ],
+        "text": "ep:episode:ep-0 year:2020",
+        "prompt_sha12": "9d4564bbf287",
+        "direction": {
+          "index": null,
+          "baseline_focus_ref": null,
+          "chosen_focus_ref": null,
+          "deterministic_reference_choice": null,
+          "selection_changed": null,
+          "decision_delivered": null,
+          "operation_id": null
+        },
+        "events": []
+      }
     },
     {
       "row": "I-03",

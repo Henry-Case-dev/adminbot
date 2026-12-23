@@ -236,15 +236,26 @@ async def test_i05_initiative_selection_changed_and_delivered_without_forced_pub
         await db.close()
 
 
+async def _seed_archive_messages(db, chat_id=-100):
+    rows = [
+        (chat_id, 1, "обсуждение старых встреч в октябре", 1696118400),
+        (chat_id, 1, "подробности октябрьской встречи друзей", 1696204800),
+        (chat_id, 1, "обсуждение старых встреч в ноябре", 1698796800),
+        (chat_id, 1, "подробности ноябрьской встречи друзей", 1698883200),
+    ]
+    for cid, uid, text, ts in rows:
+        await db.db.execute(
+            "INSERT INTO smart_messages (chat_id, user_id, text, timestamp) "
+            "VALUES (?,?,?,?)", (cid, uid, text, ts))
+    await db.db.commit()
+
+
 @pytest.mark.asyncio
-async def test_i01_archive_focus_selection_and_persisted_coverage(tmp_path):
-    db = await _fresh_db(tmp_path, "i01.db")
+async def test_i01_archive_focus_selection_persisted_success_and_retry(
+        tmp_path):
+    db = await _fresh_db(tmp_path, "i01_success.db")
     try:
-        for ts in (1696118400, 1696204800, 1698796800, 1698883200):
-            cur = await db.db.execute(
-                "INSERT INTO smart_messages (chat_id, user_id, text, timestamp)"
-                " VALUES (?,?,?,?)", (-100, 1, f"m{ts}", ts))
-        await db.db.commit()
+        await _seed_archive_messages(db)
         src = ScriptedSource(probability=0.0, index=1)
         sel = await mx.select_archive_sample(
             db, src, package_run_id="q1-run", chat_ids=[-100])
@@ -258,10 +269,9 @@ async def test_i01_archive_focus_selection_and_persisted_coverage(tmp_path):
             db, outcome["job_id"], llm=None)
         assert status == "succeeded"
         cur = await db.db.execute(
-            "SELECT period, verified_unique, episodes FROM mca_archive_coverage "
-            "WHERE chat_id = -100")
-        cov = [dict(r) for r in await cur.fetchall()]
-        assert cov and any(int(r["verified_unique"]) > 0 for r in cov)
+            "SELECT COUNT(*) AS n FROM mca_episodes WHERE chat_id = -100")
+        episodes_n = int((await cur.fetchone())["n"])
+        assert episodes_n > 0
         lifecycle = await _events(db, event_name="random_uses_lifecycle")
         persisted = [e for e in lifecycle
                      if e["entity"].get("influence_stage") == "persisted"]
@@ -270,9 +280,79 @@ async def test_i01_archive_focus_selection_and_persisted_coverage(tmp_path):
         assert ent["selection_changed"] is True
         assert ent["decision_delivered"] is True
         assert ent["published_or_persisted"] is True
-        assert ent["evidence_count"] > 0
-        assert any("mca_archive_coverage:" in str(r)
-                   for r in (ent.get("persisted_refs") or []))
+        assert ent["evidence_count"] == episodes_n
+        refs = ent.get("persisted_refs") or []
+        assert any(str(r).startswith("episode:") for r in refs)
+        assert any(str(r).startswith("mca_archive_coverage:")
+                   for r in refs)
+        assert ent["final"] == mx.FINAL_STORED_ONLY
+        assert ent["coverage_episodes_after"] >= 1
+        assert persisted[-1]["outcome"] == "success"
+        # Retry/idempotency: same terminal job cannot re-write or duplicate.
+        again = await mx.execute_archive_sample_job(
+            db, outcome["job_id"], llm=None)
+        assert again in ("already_running", "missing")
+        cur = await db.db.execute(
+            "SELECT COUNT(*) AS n FROM mca_episodes WHERE chat_id = -100")
+        assert int((await cur.fetchone())["n"]) == episodes_n
+    finally:
+        await db.close()
+
+
+@pytest.mark.asyncio
+async def test_i01_archive_zero_written_reports_not_persisted_honestly(
+        tmp_path):
+    db = await _fresh_db(tmp_path, "i01_zero.db")
+    try:
+        await _seed_archive_messages(db)
+        src = ScriptedSource(probability=0.0, index=1)
+        outcome = await mx._archive_sample_select_and_enqueue(
+            db, src, package_run_id="q1-zero")
+        assert outcome["status"] == "selected"
+        # Simulate idempotent duplicate: range already has the same segment
+        # stored, so process_batch writes 0 new episodes on job execution.
+        from services.mca_episodes import EpisodeService
+        job = await (await db.db.execute(
+            "SELECT payload FROM task_jobs WHERE job_id = ?",
+            (outcome["job_id"],))).fetchone()
+        payload = json.loads(job["payload"])
+        rows = [dict(r) for r in await (await db.db.execute(
+            "SELECT id, chat_id, user_id, text, reply_to_id, timestamp, "
+            "tg_message_id FROM smart_messages WHERE chat_id = ? AND id >= ? "
+            "AND id <= ? ORDER BY id", (int(payload["chat_id"]),
+                                        int(payload["id_from"]),
+                                        int(payload["id_to"])))).fetchall()]
+        pre = await EpisodeService(db, llm=None).process_batch(-100, rows)
+        assert pre.get("extracted", 0) > 0
+        before = int((await (await db.db.execute(
+            "SELECT COUNT(*) AS n FROM mca_episodes WHERE chat_id = -100"
+        )).fetchone())["n"])
+        status = await mx.execute_archive_sample_job(
+            db, outcome["job_id"], llm=None)
+        assert status == "succeeded"
+        after = int((await (await db.db.execute(
+            "SELECT COUNT(*) AS n FROM mca_episodes WHERE chat_id = -100"
+        )).fetchone())["n"])
+        assert after == before
+        lifecycle = await _events(db, event_name="random_uses_lifecycle")
+        zero = [e for e in lifecycle
+                if e["entity"].get("influence_stage") == "not_persisted"]
+        assert zero
+        ent = zero[-1]["entity"]
+        assert ent["selection_changed"] is True
+        assert ent["decision_delivered"] is False
+        assert ent["published_or_persisted"] is False
+        assert ent["evidence_count"] == 0
+        assert ent["persisted_refs"] == []
+        assert ent["final"] == mx.FINAL_NOT_USED
+        assert ent["rejection_reason"] == "exploration_not_used"
+        assert zero[-1]["outcome"] == "skipped"
+        # Coverage-only state is visible separately, never as episode evidence.
+        assert ent["coverage_updated"] is True
+        assert ent["coverage_episodes_after"] == ent["coverage_episodes_before"]
+        again = await mx.execute_archive_sample_job(
+            db, outcome["job_id"], llm=None)
+        assert again in ("already_running", "missing")
     finally:
         await db.close()
 
@@ -301,15 +381,117 @@ async def test_i02_nostalgia_direction_uses_qan_focus_with_truthful_trace(
         assert direction["chosen_focus_ref"] == "episode:ep-4"
         assert direction["deterministic_reference_choice"] == "episode:ep-0"
         assert direction["selection_changed"] is True
-        assert direction["decision_delivered"] is True
+        # B1: helper only picks direction; delivery is not claimed until
+        # _pick_candidate actually applies it to candidate/prompt.
+        assert direction["decision_delivered"] is False
         evs = await _events(db)
         mine = [e for e in evs
                 if e["entity"].get("operation_id")
                 == direction["operation_id"]]
         assert mine and mine[-1]["entity"].get("selection_changed") is True
+        assert mine[-1]["entity"].get("decision_delivered") is False
         assert mine[-1]["entity"].get("chosen_focus_ref") == "episode:ep-4"
     finally:
         await db.close()
+
+
+
+async def _run_nostalgia_pick(tmp_path, monkeypatch, *, u, pool_size,
+                              name):
+    db = await _fresh_db(tmp_path, name)
+    src = ScriptedSource(value=u, source="quantum", provider="lfdr")
+    monkeypatch.setattr(mx, "get_source", lambda db=None: src)
+    async def _allowed(*a, **k):
+        return True, None
+    monkeypatch.setattr(mx, "exploration_allowed", _allowed)
+    worker = nw.NostalgiaWorker(db, memory=None, store=None,
+                                llm=None, bot=None, bot_id=1)
+
+    def _eps():
+        return [{
+            "year": 2020 + i, "topical": False, "start_ts": 100 + i * 1000,
+            "end_ts": 200 + i * 1000, "year_start_ts": 100 + i * 1000,
+            "year_end_ts": 200 + i * 1000,
+            "rows": [{"message_key": f"m{i}", "timestamp": 150 + i * 1000,
+                      "text": f"msg{i}", "user_id": 1}],
+            "weight_score": 1.0 + i, "memory_ref": f"episode:ep-{i}",
+            "relevance": 0.5 + i * 0.1, "usage_stale": False,
+            "messages": 1, "message_keys": [f"m{i}"]}
+            for i in range(pool_size)]
+
+    async def _told(*a, **k):
+        return []
+    async def _recent(*a, **k):
+        return [], []
+    async def _sem(*a, **k):
+        eps = _eps()
+        return eps, len(eps), None
+    async def _them(*a, **k):
+        return [], None
+    async def _cal(*a, **k):
+        return []
+    async def _golden(*a, **k):
+        return []
+    async def _names(*a, **k):
+        return {}
+    worker._told_identities = _told
+    worker._recent_context = _recent
+    worker._semantic_episodes = _sem
+    worker._thematic_episodes = _them
+    worker._calendar_episodes = _cal
+    worker._golden_rows = _golden
+    worker._display_names = _names
+    worker._episode_lines = lambda ep, names, tz: [
+        f"ep:{ep.get('memory_ref')} year:{ep.get('year')}"]
+    candidate, info = await worker._pick_candidate(-40, int(time.time()))
+    evs = await _events(db, chat_id=-40)
+    inf = [e for e in evs
+           if e["entity"].get("purpose") == "memory_recall"]
+    await db.close()
+    return candidate, info, inf
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("pool_size", [2, 3, 4, 5])
+async def test_i02_pick_candidate_applies_qan_focus_for_all_pool_sizes(
+        tmp_path, monkeypatch, pool_size):
+    """B1 regression: different QAN draws must change real candidate output,
+    not only helper metadata, for small (2–4) and larger pools."""
+    mca_events.reset_pending()
+    cand0, info0, ev0 = await _run_nostalgia_pick(
+        tmp_path, monkeypatch, u=0.0, pool_size=pool_size,
+        name=f"i02-s{pool_size}-base.db")
+    mca_events.reset_pending()
+    cand1, info1, ev1 = await _run_nostalgia_pick(
+        tmp_path, monkeypatch, u=0.99, pool_size=pool_size,
+        name=f"i02-s{pool_size}-changed.db")
+    refs0 = [e["memory_ref"] for e in cand0["episodes"]]
+    refs1 = [e["memory_ref"] for e in cand1["episodes"]]
+    assert refs0[0] == info0["direction"]["baseline_focus_ref"]
+    assert refs1[0] == info1["direction"]["chosen_focus_ref"]
+    assert refs0 != refs1 or cand0["year_lines"] != cand1["year_lines"]
+    assert cand0["year_lines"] or cand0["text"]
+    assert info1["direction"]["selection_changed"] is True
+    assert info1["direction"]["decision_delivered"] is True
+    dec1 = [e for e in ev1
+            if e["entity"].get("influence_stage") == "decision_delivered"]
+    assert dec1 and dec1[-1]["entity"].get("decision_delivered") is True
+    assert dec1[-1]["entity"].get("chosen_focus_ref") == refs1[0]
+    if pool_size > 4:
+        assert len(refs1) == 4 and refs1 != refs0
+
+
+@pytest.mark.asyncio
+async def test_i02_single_eligible_episode_does_not_claim_influence(
+        tmp_path, monkeypatch):
+    mca_events.reset_pending()
+    cand, info, ev = await _run_nostalgia_pick(
+        tmp_path, monkeypatch, u=0.99, pool_size=1, name="i02-single.db")
+    assert cand is not None
+    assert [e["memory_ref"] for e in cand["episodes"]] == ["episode:ep-0"]
+    assert ev == []
+    assert "direction" not in info
+    assert cand.get("_qan_influence") == {}
 
 
 @pytest.mark.asyncio

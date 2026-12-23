@@ -242,114 +242,253 @@ async def scenario_q09_i05(tmpdir: str):
         mca_events.reset_pending()
 
 
-async def scenario_i01(tmpdir: str):
-    db = await _fresh_db(tmpdir, "i01.db")
+async def _archive_case(tmpdir: str, name: str, *, duplicate: bool):
+    db = await _fresh_db(tmpdir, name)
     try:
-        for ts in (1696118400, 1696204800, 1698796800, 1698883200):
+        texts = [
+            "обсуждение старых встреч в октябре",
+            "подробности октябрьской встречи друзей",
+            "обсуждение старых встреч в ноябре",
+            "подробности ноябрьской встречи друзей",
+        ]
+        for text, ts in zip(texts, (1696118400, 1696204800,
+                                    1698796800, 1698883200)):
             await db.db.execute(
                 "INSERT INTO smart_messages (chat_id, user_id, text, timestamp)"
-                " VALUES (?,?,?,?)", (-100, 1, f"m{ts}", ts))
+                " VALUES (?,?,?,?)", (-100, 1, text, ts))
         await db.db.commit()
         src = ScriptedSource(probability=0.0, index=1)
         sel = await mx.select_archive_sample(
             db, src, package_run_id="q1-probe", chat_ids=[-100])
+        outcome = await mx._archive_sample_select_and_enqueue(
+            db, src, package_run_id="q1-probe")
+        job = await (await db.db.execute(
+            "SELECT job_id, kind, status, payload FROM task_jobs "
+            "WHERE job_id = ?", (outcome["job_id"],))).fetchone()
+        payload = json.loads(job["payload"] or "{}")
+        if duplicate:
+            # Idempotent duplicate case: range already has the same segment
+            # stored, so execution writes 0 new episodes.
+            from services.mca_episodes import EpisodeService
+            rows = [dict(r) for r in await (await db.db.execute(
+                "SELECT id, chat_id, user_id, text, reply_to_id, timestamp, "
+                "tg_message_id FROM smart_messages WHERE chat_id = ? "
+                "AND id >= ? AND id <= ? ORDER BY id",
+                (int(payload["chat_id"]), int(payload["id_from"]),
+                 int(payload["id_to"])))).fetchall()]
+            pre = await EpisodeService(db, llm=None).process_batch(-100, rows)
+            duplicate_pre_extracted = int(pre.get("extracted") or 0)
+        else:
+            duplicate_pre_extracted = 0
+        episodes_before = int((await (await db.db.execute(
+            "SELECT COUNT(*) AS n FROM mca_episodes WHERE chat_id = -100"
+        )).fetchone())["n"])
         before = [dict(r) for r in await (await db.db.execute(
             "SELECT period, verified_unique, episodes FROM "
             "mca_archive_coverage WHERE chat_id = -100")).fetchall()]
-        outcome = await mx._archive_sample_select_and_enqueue(
-            db, src, package_run_id="q1-probe")
         status = await mx.execute_archive_sample_job(
             db, outcome["job_id"], llm=None)
         after = [dict(r) for r in await (await db.db.execute(
             "SELECT period, verified_unique, episodes FROM "
             "mca_archive_coverage WHERE chat_id = -100")).fetchall()]
+        episodes_after = int((await (await db.db.execute(
+            "SELECT COUNT(*) AS n FROM mca_episodes WHERE chat_id = -100"
+        )).fetchone())["n"])
         cur = await db.db.execute(
-            "SELECT job_id, kind, status, payload FROM task_jobs "
-            "WHERE job_id = ?", (outcome["job_id"],))
-        job = dict(await cur.fetchone())
-        payload = json.loads(job["payload"] or "{}")
+            "SELECT job_id, kind, status FROM task_jobs WHERE job_id = ?",
+            (outcome["job_id"],))
+        job_row = dict(await cur.fetchone())
         evs = await _flush_events(db, prefix="random_uses")
-        persisted = [e for e in evs
-                     if e["entity"].get("influence_stage") == "persisted"]
+        lifecycle = [e for e in evs
+                     if e["event_name"] == "random_uses_lifecycle"
+                     and e["entity"].get("influence_stage") in (
+                         "persisted", "not_persisted")]
+        retry = await mx.execute_archive_sample_job(
+            db, outcome["job_id"], llm=None)
+        episodes_after_retry = int((await (await db.db.execute(
+            "SELECT COUNT(*) AS n FROM mca_episodes WHERE chat_id = -100"
+        )).fetchone())["n"])
+        ent = lifecycle[-1]["entity"] if lifecycle else {}
         return {
-            "row": "I-01",
+            "status": status, "retry": retry,
             "selection": {
-                "status": sel.get("status"), "period": sel.get("period"),
+                "period": sel.get("period"),
                 "baseline_focus_ref": sel.get("baseline_focus_ref"),
                 "chosen_focus_ref": sel.get("chosen_focus_ref"),
                 "selection_changed": sel.get("selection_changed"),
                 "actual_source": sel.get("actual_source"),
                 "actual_provider": sel.get("actual_provider"),
             },
-            "job": {"status": status, "job_status": job["status"],
+            "job": {"job_status": job_row["status"],
                     "payload_chosen": payload.get("chosen_focus_ref"),
                     "payload_baseline": payload.get("baseline_focus_ref")},
+            "duplicate_pre_extracted": duplicate_pre_extracted,
+            "episodes_before": episodes_before,
+            "episodes_after": episodes_after,
+            "episodes_after_retry": episodes_after_retry,
             "coverage_before": before, "coverage_after": after,
-            "persisted_event": ([{
-                "chosen_focus_ref": e["entity"].get("chosen_focus_ref"),
-                "baseline_focus_ref": e["entity"].get("baseline_focus_ref"),
-                "selection_changed": e["entity"].get("selection_changed"),
-                "decision_delivered": e["entity"].get("decision_delivered"),
-                "published_or_persisted": e["entity"].get(
+            "event": {
+                "outcome": lifecycle[-1]["outcome"] if lifecycle else None,
+                "reason_code": lifecycle[-1]["reason_code"]
+                if lifecycle else None,
+                "influence_stage": ent.get("influence_stage"),
+                "selection_changed": ent.get("selection_changed"),
+                "decision_delivered": ent.get("decision_delivered"),
+                "published_or_persisted": ent.get(
                     "published_or_persisted"),
-                "evidence_count": e["entity"].get("evidence_count"),
-                "persisted_refs": e["entity"].get("persisted_refs"),
-            } for e in persisted[-1:]]),
+                "evidence_count": ent.get("evidence_count"),
+                "persisted_refs": ent.get("persisted_refs"),
+                "coverage_updated": ent.get("coverage_updated"),
+                "coverage_verified_before": ent.get(
+                    "coverage_verified_before"),
+                "coverage_verified_after": ent.get(
+                    "coverage_verified_after"),
+                "coverage_episodes_before": ent.get(
+                    "coverage_episodes_before"),
+                "coverage_episodes_after": ent.get(
+                    "coverage_episodes_after"),
+                "final": ent.get("final"),
+                "rejection_reason": ent.get("rejection_reason"),
+            },
         }
     finally:
         await db.close()
         mca_events.reset_pending()
 
 
-async def scenario_i02(tmpdir: str):
-    db = await _fresh_db(tmpdir, "i02.db")
+async def scenario_i01(tmpdir: str):
+    return {
+        "row": "I-01",
+        "zero_written_duplicate": await _archive_case(
+            tmpdir, "i01_zero.db", duplicate=True),
+        "success_written": await _archive_case(
+            tmpdir, "i01_success.db", duplicate=False),
+    }
+
+
+async def _nostalgia_full_pick(tmpdir: str, name: str, *, u: float,
+                               pool_size: int):
+    import hashlib
+    db = await _fresh_db(tmpdir, name)
     try:
-        src = ScriptedSource(value=0.99, source="quantum", provider="lfdr")
+        src = ScriptedSource(value=u, source="quantum", provider="lfdr")
         old_get, old_allowed = mx.get_source, mx.exploration_allowed
         mx.get_source = lambda db=None: src
 
         async def _allowed(*a, **k):
             return True, None
         mx.exploration_allowed = _allowed
-        mca_events.reset_pending()
         worker = nw.NostalgiaWorker(db, memory=None, store=None,
                                     llm=None, bot=None, bot_id=1)
-        ordered = [{
-            "year": 2020 + i, "topical": False, "start_ts": 100 + i,
-            "end_ts": 200 + i, "messages": 2,
-            "weight_score": 1.0 + i, "memory_ref": f"episode:ep-{i}"}
-            for i in range(5)]
-        info = {}
-        chosen = await worker._direction_pick(-30, ordered, info)
-        evs = await _flush_events(db)
-        direction = info.get("direction") or {}
-        mine = [e for e in evs
-                if e["entity"].get("operation_id")
-                == direction.get("operation_id")]
-        mx.get_source, mx.exploration_allowed = old_get, old_allowed
-        return {
-            "row": "I-02",
-            "ordered_refs": [e["memory_ref"] for e in ordered],
-            "chosen_index": chosen,
-            "direction": {k: direction.get(k) for k in (
-                "operation_id", "candidates", "index", "source", "provider",
-                "fallback_reason", "draw_id", "purpose",
-                "baseline_focus_ref", "chosen_focus_ref",
-                "deterministic_reference_choice", "selection_changed",
-                "decision_delivered", "published_or_persisted")},
-            "event": ([{
-                "chosen_focus_ref": e["entity"].get("chosen_focus_ref"),
-                "baseline_focus_ref": e["entity"].get("baseline_focus_ref"),
+
+        def _eps():
+            return [{
+                "year": 2020 + i, "topical": False,
+                "start_ts": 100 + i * 1000, "end_ts": 200 + i * 1000,
+                "year_start_ts": 100 + i * 1000,
+                "year_end_ts": 200 + i * 1000,
+                "rows": [{"message_key": f"m{i}",
+                          "timestamp": 150 + i * 1000,
+                          "text": f"msg{i}", "user_id": 1}],
+                "weight_score": 1.0 + i,
+                "memory_ref": f"episode:ep-{i}",
+                "relevance": 0.5 + i * 0.1,
+                "usage_stale": False, "messages": 1,
+                "message_keys": [f"m{i}"]}
+                for i in range(pool_size)]
+
+        async def _told(*a, **k):
+            return []
+
+        async def _recent(*a, **k):
+            return [], []
+
+        async def _sem(*a, **k):
+            eps = _eps()
+            return eps, len(eps), None
+
+        async def _them(*a, **k):
+            return [], None
+
+        async def _cal(*a, **k):
+            return []
+
+        async def _golden(*a, **k):
+            return []
+
+        async def _names(*a, **k):
+            return {}
+        worker._told_identities = _told
+        worker._recent_context = _recent
+        worker._semantic_episodes = _sem
+        worker._thematic_episodes = _them
+        worker._calendar_episodes = _cal
+        worker._golden_rows = _golden
+        worker._display_names = _names
+        worker._episode_lines = lambda ep, names, tz: [
+            f"ep:{ep.get('memory_ref')} year:{ep.get('year')}"]
+        mca_events.reset_pending()
+        cand, info = await worker._pick_candidate(-40, int(time.time()))
+        evs = await _flush_events(db, chat_id=-40)
+        inf = [e for e in evs
+               if e["entity"].get("purpose") == "memory_recall"]
+        prompt = ""
+        if cand:
+            try:
+                prompt = nw.build_nostalgia_user(
+                    cand.get("year_lines") or [],
+                    cand.get("golden_lines") or [],
+                    episodes=cand.get("episodes") or [],
+                    context_lines=[])
+            except Exception:
+                prompt = ""
+        out = {
+            "u": u, "pool_size": pool_size,
+            "shown_refs": [e.get("memory_ref")
+                           for e in (cand or {}).get("episodes", [])],
+            "year_lines": (cand or {}).get("year_lines"),
+            "text": (cand or {}).get("text"),
+            "prompt_sha12": hashlib.sha256(
+                prompt.encode("utf-8")).hexdigest()[:12] if prompt else None,
+            "direction": {k: (info.get("direction") or {}).get(k)
+                          for k in ("index", "baseline_focus_ref",
+                                    "chosen_focus_ref",
+                                    "deterministic_reference_choice",
+                                    "selection_changed", "decision_delivered",
+                                    "operation_id")},
+            "events": [{
+                "stage": e["entity"].get("influence_stage"),
+                "chosen": e["entity"].get("chosen_focus_ref"),
+                "baseline": e["entity"].get("baseline_focus_ref"),
                 "selection_changed": e["entity"].get("selection_changed"),
-                "decision_delivered": e["entity"].get("decision_delivered"),
-                "actual_source": e["entity"].get("actual_source"),
-                "actual_provider": e["entity"].get("actual_provider")}
-                for e in mine[-1:]]),
+                "decision_delivered": e["entity"].get("decision_delivered")}
+                for e in inf],
         }
+        mx.get_source, mx.exploration_allowed = old_get, old_allowed
+        return out
     finally:
         await db.close()
-        mx.get_source, mx.exploration_allowed = old_get, old_allowed
         mca_events.reset_pending()
+
+
+async def scenario_i02(tmpdir: str):
+    draws = [
+        await _nostalgia_full_pick(tmpdir, "i02-draw0.db", u=0.1,
+                                   pool_size=4),
+        await _nostalgia_full_pick(tmpdir, "i02-draw1.db", u=0.6,
+                                   pool_size=4),
+    ]
+    single = await _nostalgia_full_pick(tmpdir, "i02-single.db", u=0.99,
+                                        pool_size=1)
+    return {
+        "row": "I-02",
+        "same_pool_4": draws,
+        "different_output": bool(
+            draws[0]["shown_refs"] != draws[1]["shown_refs"]
+            or draws[0]["year_lines"] != draws[1]["year_lines"]
+            or draws[0]["prompt_sha12"] != draws[1]["prompt_sha12"]),
+        "single_no_influence": single,
+    }
 
 
 async def scenario_i03(tmpdir: str):
