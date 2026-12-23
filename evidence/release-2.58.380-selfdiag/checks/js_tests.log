@@ -1,0 +1,8 @@
+SELF-DIAG-LOG-BACKEND-UI-OK
+=== node hard_rules ===
+SELF-DIAG-HARD-RULES-TEXT-OK
+=== node dup keys ===
+METHODS-DUP-KEYS-OK blocks=11 keys=2527 duplicate-problems=0 behavioral=ok
+  WARN: мёртвый дубль (тела идентичны, известен в HEAD): `_prefersReducedMotion` ×2 @ 63295, 63314
+=== node --check app.js ===
+APP_JS_SYNTAX_OK

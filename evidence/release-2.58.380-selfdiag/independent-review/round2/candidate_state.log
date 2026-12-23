@@ -1,0 +1,55 @@
+HEAD 429e8bdc47a270e83d376a00522cf3e8c806b9ce
+TREE febd836f93f40575bc0523552f8223878ba5fb78
+BRANCH feature/self-diag-01-continuation
+ORIGIN 429e8bdc47a270e83d376a00522cf3e8c806b9ce
+STATUS_CLEAN true
+BASE_ANCESTOR 0
+PRIOR_CODE_ANCESTOR 0
+D612_CODE_ANCESTOR 0
+--- changed vs base
+A	plans/features/self-diag-01/evidence/continuation-2.58.379/README.md
+A	plans/features/self-diag-01/evidence/continuation-2.58.379/access-1440.png
+A	plans/features/self-diag-01/evidence/continuation-2.58.379/access-390.png
+A	plans/features/self-diag-01/evidence/continuation-2.58.379/checks.json
+A	plans/features/self-diag-01/evidence/continuation-2.58.379/status-1440.png
+A	plans/features/self-diag-01/evidence/continuation-2.58.379/status-390.png
+M	plans/features/self-diag-01/requirements-map.json
+M	services/diagnostic_collector.py
+M	services/runtime_probes.py
+M	services/system_logs_fetcher.py
+A	tests/js/self_diag_log_backend_test.js
+M	tests/test_checkup_contract.py
+M	tests/test_checkup_logs_fetcher.py
+M	tests/test_deploy_identity_d4b.py
+M	tests/test_deploy_identity_d4c.py
+M	tests/test_diagnostic_probes.py
+M	tests/test_selfdiag_ac11_config_uptime.py
+M	web/api/routes.py
+M	web/app.js
+M	web/index.html
+--- changed since prior code fix 2dd98332b
+A	plans/features/self-diag-01/evidence/continuation-2.58.379/README.md
+A	plans/features/self-diag-01/evidence/continuation-2.58.379/access-1440.png
+A	plans/features/self-diag-01/evidence/continuation-2.58.379/access-390.png
+A	plans/features/self-diag-01/evidence/continuation-2.58.379/checks.json
+A	plans/features/self-diag-01/evidence/continuation-2.58.379/status-1440.png
+A	plans/features/self-diag-01/evidence/continuation-2.58.379/status-390.png
+M	plans/features/self-diag-01/requirements-map.json
+M	services/system_logs_fetcher.py
+A	tests/js/self_diag_log_backend_test.js
+M	tests/test_checkup_contract.py
+M	tests/test_checkup_logs_fetcher.py
+M	web/api/routes.py
+M	web/app.js
+M	web/index.html
+--- changed since D6-12 code fix 0799a74e2
+M	plans/features/self-diag-01/evidence/continuation-2.58.379/README.md
+M	plans/features/self-diag-01/evidence/continuation-2.58.379/access-1440.png
+M	plans/features/self-diag-01/evidence/continuation-2.58.379/access-390.png
+M	plans/features/self-diag-01/evidence/continuation-2.58.379/checks.json
+M	plans/features/self-diag-01/evidence/continuation-2.58.379/status-1440.png
+M	plans/features/self-diag-01/evidence/continuation-2.58.379/status-390.png
+M	plans/features/self-diag-01/requirements-map.json
+--- protected paths diff (prompts/personality/settings/permsoc/owner_inputs/AGENTS)
+NONE
+--- prompt/permsoc/settings explicit paths diff

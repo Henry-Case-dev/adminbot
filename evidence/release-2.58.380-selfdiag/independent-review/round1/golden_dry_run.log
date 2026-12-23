@@ -1,0 +1,3 @@
+/scratch/r05-venv312/lib/python3.12/site-packages/urllib3/contrib/socks.py:50: DependencyWarning: SOCKS support in urllib3 requires the installation of optional dependencies: specifically, PySocks.  For more information, see https://urllib3.readthedocs.io/en/latest/advanced-usage.html#socks-proxies
+  warnings.warn(
+self-diag golden: cases=37 passed=37 failed=0 skipped=0 error=0 false_diagnosis=0 code=c1643c0acbced6cb88e92d06fbffe93b31b119ef dirty=False

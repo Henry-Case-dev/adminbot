@@ -1,0 +1,14 @@
+PASS systemd :: {"log_backend":"системный журнал systemd (admin_bot.service)","code_check":"GitHub"}
+PASS container :: {"log_backend":"поток или журнал событий контейнера","code_check":"GitHub"}
+PASS standalone :: {"log_backend":"поток или журнал событий процесса","code_check":"локальный снимок"}
+PASS unavailable :: {"log_backend":"неизвестно","code_check":"GitHub"}
+PASS unknown-kind :: {"log_backend":"неизвестно","code_check":"GitHub"}
+PASS legacy-no-log-backend :: {"log_backend":"неизвестно","code_check":"GitHub"}
+PASS empty :: {"log_backend":"неизвестно","code_check":"неизвестно"}
+PASS unknown-code-provider :: {"log_backend":"системный журнал systemd (x.service)","code_check":"неизвестно"}
+PASS template_separate_markers
+PASS template_log_block_uses_helper_not_code_check
+PASS template_code_block_uses_code_check_helper
+PASS template_no_old_conflated_template
+PASS template_no_github_in_log_block
+SUMMARY { passed: 13, failed: 0 }

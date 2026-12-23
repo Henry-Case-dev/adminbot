@@ -1,0 +1,63 @@
+[checkup fetcher] journal unavailable | rc=1 | stderr_tail='journal failure'
+memory_health: collect failed
+Traceback (most recent call last):
+  File "/scratch/worktrees/b09e23f3a1543f6e/self-diag-01-0ccfa8fbf52b-320654fe/services/memory_health.py", line 171, in collect_metrics
+    total_facts = await _count(db, "SELECT COUNT(*) FROM graph_facts")
+                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/scratch/worktrees/b09e23f3a1543f6e/self-diag-01-0ccfa8fbf52b-320654fe/services/memory_health.py", line 39, in _count
+    cursor = await db.db.execute(sql, params)
+                   ^^^^^
+AttributeError: 'NoneType' object has no attribute 'db'
+memory_health: collect failed
+Traceback (most recent call last):
+  File "/scratch/worktrees/b09e23f3a1543f6e/self-diag-01-0ccfa8fbf52b-320654fe/services/memory_health.py", line 171, in collect_metrics
+    total_facts = await _count(db, "SELECT COUNT(*) FROM graph_facts")
+                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/scratch/worktrees/b09e23f3a1543f6e/self-diag-01-0ccfa8fbf52b-320654fe/services/memory_health.py", line 39, in _count
+    cursor = await db.db.execute(sql, params)
+                   ^^^^^
+AttributeError: 'NoneType' object has no attribute 'db'
+memory_health: collect failed
+Traceback (most recent call last):
+  File "/scratch/worktrees/b09e23f3a1543f6e/self-diag-01-0ccfa8fbf52b-320654fe/services/memory_health.py", line 171, in collect_metrics
+    total_facts = await _count(db, "SELECT COUNT(*) FROM graph_facts")
+                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/scratch/worktrees/b09e23f3a1543f6e/self-diag-01-0ccfa8fbf52b-320654fe/services/memory_health.py", line 39, in _count
+    cursor = await db.db.execute(sql, params)
+                   ^^^^^
+AttributeError: 'NoneType' object has no attribute 'db'
+[api] self-diagnosis log backend failed
+Traceback (most recent call last):
+  File "/scratch/worktrees/b09e23f3a1543f6e/self-diag-01-0ccfa8fbf52b-320654fe/web/api/routes.py", line 5408, in _self_diag_log_backend
+    data = getter()
+           ^^^^^^^^
+  File "/tmp/opencode/sd_round2_probe.py", line 143, in backend_identity
+    def backend_identity(self): raise RuntimeError('boom secret sk-live-LEAK')
+                                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+RuntimeError: boom secret sk-live-LEAK
+memory_health: collect failed
+Traceback (most recent call last):
+  File "/scratch/worktrees/b09e23f3a1543f6e/self-diag-01-0ccfa8fbf52b-320654fe/services/memory_health.py", line 171, in collect_metrics
+    total_facts = await _count(db, "SELECT COUNT(*) FROM graph_facts")
+                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/scratch/worktrees/b09e23f3a1543f6e/self-diag-01-0ccfa8fbf52b-320654fe/services/memory_health.py", line 39, in _count
+    cursor = await db.db.execute(sql, params)
+                   ^^^^^
+AttributeError: 'NoneType' object has no attribute 'db'
+PASS systemd_structured :: {'available': True, 'kind': 'systemd', 'backend': 'systemd_journal', 'unit': 'admin_bot.service', 'source': 'systemd journal (unit=admin_bot.service)', 'reason_code': '', 'last_state': None, 'last_journal_state': None, 'used_fallback': None}
+PASS systemd_no_leak :: {'hits': [], 'blob': '{"available": true, "kind": "systemd", "backend": "systemd_journal", "unit": "admin_bot.service", "source": "systemd journal (unit=admin_bot.service)", "reason_code": "", "last_state": null, "last_journal_state": null, "used_fallback": null}'}
+PASS systemd_invocation_only :: {'available': True, 'kind': 'systemd', 'backend': 'systemd_journal', 'unit': '', 'source': 'systemd journal (unit=-)', 'reason_code': '', 'last_state': None, 'last_journal_state': None, 'used_fallback': None}
+PASS container_structured_no_marker :: {'info': {'available': True, 'kind': 'container', 'backend': 'container_stream_or_ledger', 'unit': '', 'source': 'container: own stdout/stderr or in-process ledger', 'reason_code': '', 'last_state': None, 'last_journal_state': None, 'used_fallback': None}, 'hits': []}
+PASS standalone_structured :: {'available': True, 'kind': 'standalone', 'backend': 'standalone_stream_or_ledger', 'unit': '', 'source': 'standalone: own stream or in-process ledger', 'reason_code': '', 'last_state': None, 'last_journal_state': None, 'used_fallback': None}
+PASS unknown_kind_not_github_no_path :: {'info': {'available': True, 'kind': 'unknown', 'backend': 'unknown', 'unit': '', 'source': 'неизвестно', 'reason_code': '', 'last_state': None, 'last_journal_state': None, 'used_fallback': None}, 'hits': []}
+PASS probe_exception_unavailable_no_secret :: {'info': {'available': False, 'kind': 'unknown', 'backend': 'unknown', 'unit': '', 'source': 'идентичность лог-бэкенда недоступна', 'reason_code': 'identity_unavailable', 'last_state': None, 'last_journal_state': None, 'used_fallback': None}, 'hits': []}
+PASS last_state_after_fetch_info_only :: {'info': {'available': True, 'kind': 'systemd', 'backend': 'systemd_journal', 'unit': 'admin_bot.service', 'source': 'systemd journal (unit=admin_bot.service)', 'reason_code': '', 'last_state': 'info_only', 'last_journal_state': 'info_only', 'used_fallback': False}, 'used': False}
+PASS last_state_fallback_truthful :: {'info': {'available': True, 'kind': 'systemd', 'backend': 'systemd_journal', 'unit': 'admin_bot.service', 'source': 'systemd journal (unit=admin_bot.service)', 'reason_code': '', 'last_state': 'ok', 'last_journal_state': 'unreadable', 'used_fallback': True}, 'used2': True}
+PASS payload_preserves_existing_keys :: ['analytics', 'available', 'chat_id', 'code_check', 'generated_at', 'integrations', 'jobs', 'log_backend', 'missing_evidence', 'resources', 'runtime', 'sources', 'storage_text', 'window']
+PASS payload_log_backend_separate :: {'log_backend': {'available': True, 'kind': 'systemd', 'backend': 'systemd_journal', 'unit': 'admin_bot.service', 'source': 'systemd journal (unit=admin_bot.service)', 'reason_code': '', 'last_state': None, 'last_journal_state': None, 'used_fallback': None}, 'code_check': {'source_read_enabled': True, 'provider': 'github', 'repo_origin': 'Henry-Case-dev/adminbot'}, 'hits': []}
+PASS payload_no_secret_anywhere :: ok
+PASS payload_unavailable_not_github :: {'lb': {'available': False, 'kind': 'unknown', 'backend': 'unknown', 'unit': '', 'source': 'лог-бэкенд не настроен', 'reason_code': 'no_log_backend', 'last_state': None, 'last_journal_state': None, 'used_fallback': None}, 'cc': {'source_read_enabled': True, 'provider': 'github', 'repo_origin': 'Henry-Case-dev/adminbot'}}
+PASS payload_raising_fetcher_fallback_structured_no_secret :: {'available': True, 'kind': 'standalone', 'backend': 'standalone_stream_or_ledger', 'unit': '', 'source': 'standalone pid=77 -> own stream/ledger', 'reason_code': '', 'last_state': None, 'last_journal_state': None, 'used_fallback': None}
+OBSERVE legacy_describe_container_source: {"available": true, "kind": "container", "backend": "container_stream_or_ledger", "unit": "", "source": "container (env:LEAK-MARKER-999) pid=77 -> own stream/ledger", "reason_code": "", "last_state": null, "last_journal_state": null, "used_fallback": null}
+FAIL legacy_describe_container_no_env_marker :: {'available': True, 'kind': 'container', 'backend': 'container_stream_or_ledger', 'unit': '', 'source': 'container (env:LEAK-MARKER-999) pid=77 -> own stream/ledger', 'reason_code': '', 'last_state': None, 'last_journal_state': None, 'used_fallback': None}
+SUMMARY {'passed': 14, 'failed': 1}

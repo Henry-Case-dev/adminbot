@@ -1,0 +1,78 @@
+HEAD c1643c0acbced6cb88e92d06fbffe93b31b119ef TREE 58e8e5aad115fdc278986dd0fbf32565e7f617aa
+BRANCH feature/self-diag-01-continuation ORIGIN c1643c0acbced6cb88e92d06fbffe93b31b119ef
+STATUS_CLEAN True
+ANCESTOR base True
+ANCESTOR code True
+CHANGED_VS_BASE A	plans/features/self-diag-01/evidence/continuation-2.58.379/README.md
+A	plans/features/self-diag-01/evidence/continuation-2.58.379/access-1440.png
+A	plans/features/self-diag-01/evidence/continuation-2.58.379/access-390.png
+A	plans/features/self-diag-01/evidence/continuation-2.58.379/checks.json
+A	plans/features/self-diag-01/evidence/continuation-2.58.379/status-1440.png
+A	plans/features/self-diag-01/evidence/continuation-2.58.379/status-390.png
+M	plans/features/self-diag-01/requirements-map.json
+M	services/diagnostic_collector.py
+M	services/runtime_probes.py
+M	tests/test_checkup_contract.py
+M	tests/test_deploy_identity_d4b.py
+M	tests/test_deploy_identity_d4c.py
+M	tests/test_diagnostic_probes.py
+M	tests/test_selfdiag_ac11_config_uptime.py
+CHANGED_VS_CODE A	plans/features/self-diag-01/evidence/continuation-2.58.379/README.md
+A	plans/features/self-diag-01/evidence/continuation-2.58.379/access-1440.png
+A	plans/features/self-diag-01/evidence/continuation-2.58.379/access-390.png
+A	plans/features/self-diag-01/evidence/continuation-2.58.379/checks.json
+A	plans/features/self-diag-01/evidence/continuation-2.58.379/status-1440.png
+A	plans/features/self-diag-01/evidence/continuation-2.58.379/status-390.png
+M	plans/features/self-diag-01/requirements-map.json
+PROTECTED_PATH_DIFF 
+PROMPT_SAME services/chat_prompts.py True
+PROMPT_SAME services/checkup_prompts.py True
+PROMPT_SAME services/dream_prompts.py True
+PROMPT_SAME services/factcheck_prompts.py True
+PROMPT_SAME services/lore_prompts.py True
+PROMPT_SAME services/mca_expression.py True
+PROMPT_SAME services/nostalgia_prompts.py True
+PROMPT_SAME services/prompt_style_blocks.py True
+PROMPT_SAME services/summary_prompts.py True
+PROMPT_SAME services/youtube_prompts.py True
+PROMPT_SAME services/prompt_registry.py True
+MAP_OLD (183, 136, {'READY_FOR_LIVE': 22, 'VERIFIED': 114}) MAP_NEW (183, 136, {'VERIFIED': 125, 'READY_FOR_LIVE': 11})
+STATUS_CHANGES 11 UNIQUE_REQ 10
+ CHANGE ('L00029', 'SD1-GRAL-01', 'READY_FOR_LIVE', 'VERIFIED')
+ CHANGE ('L00093', 'SD1-EVD-01', 'READY_FOR_LIVE', 'VERIFIED')
+ CHANGE ('L00100', 'SD1-GRAL-04', 'READY_FOR_LIVE', 'VERIFIED')
+ CHANGE ('L00282', 'SD1-D7-01', 'READY_FOR_LIVE', 'VERIFIED')
+ CHANGE ('L00344', 'SD1-D6-03', 'READY_FOR_LIVE', 'VERIFIED')
+ CHANGE ('L00362', 'SD1-D6-12', 'READY_FOR_LIVE', 'VERIFIED')
+ CHANGE ('L00367', 'SD1-D2-32', 'READY_FOR_LIVE', 'VERIFIED')
+ CHANGE ('L00378', 'SD1-D6-20', 'READY_FOR_LIVE', 'VERIFIED')
+ CHANGE ('L00505', 'SD1-D7-05', 'READY_FOR_LIVE', 'VERIFIED')
+ CHANGE ('L00506', 'SD1-D7-06', 'READY_FOR_LIVE', 'VERIFIED')
+ CHANGE ('L00507', 'SD1-GRAL-04', 'READY_FOR_LIVE', 'VERIFIED')
+REMAINING_READY [('L00116', 'SD1-SEM-08'), ('L00130', 'SD1-D4-09'), ('L00245', 'SD1-D5-05'), ('L00335', 'SD1-D6-02'), ('L00336', 'SD1-GRAL-06'), ('L00345', 'SD1-D6-04'), ('L00351', 'SD1-D6-06'), ('L00352', 'SD1-D6-07'), ('L00377', 'SD1-D6-19'), ('L00503', 'SD1-D7-03'), ('L00504', 'SD1-D7-04')]
+EVIDENCE_REMOVED_ROWS 0
+HASH artifact_sha256 MATCH True actual d0257d261d56554e870b3eeba15a39f0255a66916e49793fc97daba41486983b
+HASH checks_sha256 MATCH True actual b754c2fd491ec7ecdb0d7abaf46f50fedb09843ce537123e95cf2996515a6fc6
+ALL_MISSING_ARTIFACT_PATHS 31
+DOCUMENTED_MISSING 10 UNION_COVERAGE 10
+ HIST_SHA plans/features/self-diag-01/evidence/d3/review-d3-278c19e0.md FOUND True MATCH True
+ HIST_SHA plans/features/self-diag-01/evidence/d4/binding-d4b-722ccfc522ba00a18dc74881913020151ac250aa.md FOUND True MATCH True
+ HIST_SHA plans/features/self-diag-01/evidence/d4/review-d4b-722ccfc5.md FOUND True MATCH True
+ HIST_SHA plans/features/self-diag-01/evidence/d5/review-d5-c7b90b26.md FOUND True MATCH True
+ HIST_SHA plans/features/self-diag-01/evidence/d6/binding-d6-16fa04e77c56db44c23cb5c8a9386f6cfd756628.md FOUND True MATCH True
+ HIST_SHA plans/features/self-diag-01/evidence/d6/review-d6-d5e97727.md FOUND True MATCH True
+ HIST_SHA plans/features/self-diag-01/evidence/d6/review-d6-final.md FOUND True MATCH True
+ HIST_SHA plans/features/self-diag-01/evidence/final/review-final-454727ed.md FOUND True MATCH True
+ HIST_SHA plans/features/self-diag-01/evidence/final/review-final-fixes-dae6ffea.md FOUND True MATCH True
+ HIST_SHA plans/features/self-diag-01/release-258198/deploy.md FOUND True MATCH True
+UI_LOG_BACKEND_LINE 22352                     лог-бэкенд: {{ (selfDiag.code_check && selfDiag.code_check.provider) || '—' }}
+PAYLOAD_CODE_CHECK {"source_read_enabled": true, "provider": "github", "repo_origin": "Henry-Case-dev/adminbot"}
+PAYLOAD_HAS_LOG_BACKEND_FIELD False
+UI_RUNTIME_TEXT Версия: 2.58.379 · PID: 3618808 · uptime: 1174 c · runtime: python
+deployed_sha: d6704b5c13c7ab857fb5b0df0bedce9c60a68162 · checkout: d6704b5c13c7ab857fb5b0df0bedce9c60a68162 · branch: —
+лог-бэкенд: github · source read: включён · repo: Henry-Case-dev/adminbot
+CPU: 10% · RAM: 27.9% · диск: 39.6% · очередь: 0
+Непроверенных источников: 26 из 26 · последний успешный анализ: —
+D6_12_ACCEPTANCE Модуль «Обзор» показывает реальные status/probe источников, last observed, runtime type, PID, uptime, deployed_sha, log backend identity, GitHub code-check state, last successful analysis и summary недостающего evidence.
+D6_12_STATUS VERIFIED
+AUDIT_README_CLAIM_8_VS_CHECKS_COUNT 6
