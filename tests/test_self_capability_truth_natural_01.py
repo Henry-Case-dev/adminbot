@@ -533,8 +533,12 @@ async def test_nonmember_global_alias_does_not_block_explicit_username(
         panel = panel_handler._sessions.get(chat_id, BUYER)
         assert panel is not None, sem.stack.session.messages[-3:]
         assert panel.stage in ("intake_preview", "awaiting_description")
+        transcript = sorted(
+            list(sem.stack.session.messages)
+            + list(sem.stack.session.ephemeral_messages),
+            key=lambda item: int(item.get("seq") or 0))
         outcome_text = "\n".join(
-            str(m.get("text") or "") for m in sem.stack.session.messages[-4:])
+            str(m.get("text") or "") for m in transcript[-4:])
         assert panel.stage == "intake_preview", outcome_text
         assert "Кикнуть @leha?" in outcome_text
         assert "75 ★" in outcome_text
@@ -568,7 +572,9 @@ async def test_present_alias_owner_still_creates_real_ambiguity(
             membership_status="member", aliases=("Леха",)),
     ))
     mention_ids = await moderation._mention_conflict_ids("Леха", roster)
-    assert mention_ids == {7002}
+    # «Лёха» and alias «Леха» are the same written name after ё→е folding,
+    # so both present accounts are competing identity evidence.
+    assert mention_ids == {5005, 7002}
 
     async def _alias_resolver(chat_id):
         return AliasResolver({str(7002): "Леха"})
@@ -597,8 +603,12 @@ async def test_present_alias_owner_still_creates_real_ambiguity(
         panel = panel_handler._sessions.get(chat_id, BUYER)
         assert panel is not None
         assert panel.stage != "intake_preview"
+        transcript = sorted(
+            list(sem.stack.session.messages)
+            + list(sem.stack.session.ephemeral_messages),
+            key=lambda item: int(item.get("seq") or 0))
         text = "\n".join(
-            str(m.get("text") or "") for m in sem.stack.session.messages[-4:])
+            str(m.get("text") or "") for m in transcript[-4:])
         assert "несколько участников" in text.lower() or \
             "уточн" in text.lower(), text
         assert sem.stack.orders.store.list_by_user(BUYER) == []

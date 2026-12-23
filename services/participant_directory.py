@@ -110,6 +110,8 @@ class ResolutionResult:
     match: IdentityMatch | None = None
     actual_username: str = ""
     reason: str = ""
+    #: All real matching identities when ``status == AMBIGUOUS``.
+    matches: tuple[IdentityMatch, ...] = ()
 
     @property
     def ok(self) -> bool:
@@ -819,7 +821,18 @@ class ParticipantDirectory:
         if len(rows) > 1:
             # The same surface name belongs to several identities: do not merge
             # them by text; ask which participant is meant.
-            return ResolutionResult(AMBIGUOUS)
+            matches = tuple(
+                IdentityMatch(
+                    user_id=int(row.get("user_id") or 0),
+                    username=_clean(row.get("username")).lstrip("@"),
+                    name=_display_name(row.get("first_name"),
+                                       row.get("last_name")),
+                    is_bot=bool(row.get("is_bot")),
+                    membership_status=str(
+                        row.get("membership_status") or ""),
+                    confidence=float(row.get("confidence") or 0.7))
+                for row in rows if int(row.get("user_id") or 0) > 0)
+            return ResolutionResult(AMBIGUOUS, matches=matches)
         row = rows[0] if rows else None
         uid = int((row or {}).get("user_id") or 0) or None
         if uid is None:
@@ -1074,7 +1087,8 @@ async def observe_chat_member(event: Any, *, is_my: bool = False) -> None:
 async def resolve_explicit(value: str, kind: str, *, chat_id: int,
                            db=None, bot=None, mtproto=None,
                            allow_banned: bool = False,
-                           allow_absent: bool = False) -> ResolutionResult:
+                           allow_absent: bool = False,
+                           strict_username: bool = False) -> ResolutionResult:
     """Resolve a model-named username/display name against real server data.
 
     ``kind`` is a formal selector: ``"username"`` or ``"name"``.  A directory
@@ -1107,6 +1121,10 @@ async def resolve_explicit(value: str, kind: str, *, chat_id: int,
         if result.status in (RESOLVED, AMBIGUOUS, NO_RIGHTS):
             # Identity resolved, or the answer is formally ambiguous / the
             # bot has no right to inspect membership: complete answers.
+            return result
+        if strict_username:
+            # An explicit @username is a formal account token: an unresolved
+            # handle is never substituted by a display-name/alias match.
             return result
         # The named token may be a display name, nickname, old name or chat
         # alias rather than a Telegram username: names and usernames can refer

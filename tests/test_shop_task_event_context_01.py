@@ -201,6 +201,13 @@ def _loop_executor(db, llm, sender):
         overrides=MemoryOverrides(), now_fn=lambda: NOW)
 
 
+def _call_text(messages) -> str:
+    """All content sent to the loop LLM (R06 speech system + user data)."""
+    return "\n".join(str(item.get("content") or "")
+                     for item in (messages or ())
+                     if isinstance(item, dict))
+
+
 def _message(text, *, message_id=60, user_id=USER, chat_id=CHAT):
     return Message(
         message_id=int(message_id),
@@ -394,7 +401,11 @@ async def test_loop_llm_receives_actual_event_text_and_provenance(db):
     assert result.ok and result.steps_run == 1
     assert sender.sent == [(CHAT, "Возьми воду и панаму.", None)]
     assert len(llm.messages) == 1
-    content = llm.messages[0][0]["content"]
+    assert any(
+        item.get("role") == "system"
+        and "<Speech_Base>" in str(item.get("content") or "")
+        for item in llm.messages[0])
+    content = _call_text(llm.messages[0])
     assert "Дай короткий совет по новому сообщению." in content
     assert event_text in content
     assert "chat_id=%s" % CHAT in content
@@ -465,7 +476,7 @@ async def test_foreign_author_is_ignored_and_its_content_never_stored_or_used(db
     await md.DirectiveRunner(
         db, executor=_loop_executor(db, llm, sender),
         worker_id="foreign").run_once(now=NOW + 1)
-    content = llm.messages[0][0]["content"]
+    content = _call_text(llm.messages[0])
     assert own_text in content
     assert "ЧУЖОЙ СЕКРЕТНЫЙ ТЕКСТ" not in content
     assert sender.sent == [(CHAT, llm.answer, None)]
@@ -513,15 +524,15 @@ async def test_event_content_is_scoped_to_its_chat_and_occurrence(db):
     # The earlier OTHER_CHAT occurrence runs first: sees only its own text.
     first_run = await runner.run_once(now=NOW + 1)
     assert first_run.ok and first_run.steps_run == 1
-    assert other_text in llm.messages[0][0]["content"]
-    assert our_text not in llm.messages[0][0]["content"]
+    assert other_text in _call_text(llm.messages[0])
+    assert our_text not in _call_text(llm.messages[0])
     assert sender.sent == [(OTHER_CHAT, llm.answer, None)]
 
     # The CHAT occurrence runs next with its own text, never the other chat's.
     await runner.run_due(now=NOW + 2, limit=10)
     assert len(llm.messages) == 2
-    assert our_text in llm.messages[1][0]["content"]
-    assert other_text not in llm.messages[1][0]["content"]
+    assert our_text in _call_text(llm.messages[1])
+    assert other_text not in _call_text(llm.messages[1])
     assert (CHAT, llm.answer, None) in sender.sent
     # The chat-specific directive delivered only to CHAT.
     assert (CHAT, "наш чат", None) in sender.sent
@@ -561,7 +572,7 @@ async def test_restart_retains_and_uses_stored_event_content(tmp_path):
             reopened, executor=_loop_executor(reopened, llm, sender),
             worker_id="after-restart").run_once(now=NOW)
         assert result.ok and result.steps_run == 1
-        assert event_text in llm.messages[0][0]["content"]
+        assert event_text in _call_text(llm.messages[0])
         assert sender.sent == [(CHAT, "Возьми зонт и куртку.", None)]
         rows = await _rows(reopened, directive_id)
         assert len(rows) == 1
@@ -601,7 +612,7 @@ async def test_media_event_uses_canonical_marker_without_fake_text(db):
         db, executor=_loop_executor(db, llm, sender),
         worker_id="media").run_once(now=NOW)
     assert result.ok
-    block = llm.messages[0][0]["content"]
+    block = _call_text(llm.messages[0])
     assert "[медиа: photo tg:777]" in block
     assert "media_kind=photo" in block
     assert "has_media=true" in block
@@ -630,7 +641,7 @@ async def test_caption_media_event_retains_caption_and_marker(db):
         db, executor=_loop_executor(db, llm, sender),
         worker_id="caption").run_once(now=NOW)
     assert result.ok
-    block = llm.messages[0][0]["content"]
+    block = _call_text(llm.messages[0])
     assert caption in block
     assert "[медиа: photo tg:778]" in block
     assert sender.sent == [(CHAT, "Вижу подпись.", None)]

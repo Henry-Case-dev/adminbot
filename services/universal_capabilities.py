@@ -1354,9 +1354,11 @@ async def resolve_participants(router, arguments: dict, ctx) -> str:
     try:
         roster = await addrs.build_roster(
             chat_id=chat_id, db=db, bot=getattr(ctx, "bot", None),
-            aliases=alias_map, text=str(args.get("query") or ""))
+            aliases=alias_map, text=str(args.get("query") or ""),
+            full_identity=True)
     except Exception:
-        roster = addrs.AddresseeRoster()
+        roster = addrs.AddresseeRoster(
+            identity_complete=False, identity_reason="roster_unavailable")
     merged: dict[int, Any] = {}
     for cand in list(known) + list(roster.candidates):
         uid = getattr(cand, "user_id", None)
@@ -1429,38 +1431,61 @@ async def resolve_participants(router, arguments: dict, ctx) -> str:
 
     if query:
         token = query.lstrip("@")
-        exact_alias_uid: list[int] = []
+        explicit_handle = query.startswith("@")
         needle = token.casefold()
-        for uid_key, alias in alias_map.items():
-            if str(alias or "").strip().casefold() == needle:
-                try:
-                    exact_alias_uid.append(int(uid_key))
-                except (TypeError, ValueError):
-                    pass
+        identity_complete = bool(
+            getattr(roster, "identity_complete", False))
+        identity_reason = str(
+            getattr(roster, "identity_reason", "") or
+            ("" if identity_complete else "incomplete_directory"))
+        exact_alias_uid: list[int] = []
+        if not explicit_handle:
+            for uid_key, alias in alias_map.items():
+                if str(alias or "").strip().casefold() == needle:
+                    try:
+                        exact_alias_uid.append(int(uid_key))
+                    except (TypeError, ValueError):
+                        pass
         exact_matches: list[Any] = []
         for uid, cand in merged.items():
-            keys = {str(cand.name or "").casefold(),
-                    str(cand.username or "").casefold(),
-                    str(alias_map.get(str(uid)) or "").casefold()}
-            keys.update(a.casefold() for a in (cand.aliases or ()))
+            if explicit_handle:
+                # A formal @handle matches only the exact account username;
+                # never a display name/alias that happens to resemble it.
+                keys = {str(cand.username or "").casefold()}
+            else:
+                keys = {str(cand.name or "").casefold(),
+                        str(cand.username or "").casefold(),
+                        str(alias_map.get(str(uid)) or "").casefold()}
+                keys.update(a.casefold() for a in (cand.aliases or ()))
             keys.discard("")
             if needle in keys:
                 exact_matches.append(cand)
-        for uid in exact_alias_uid:
-            cand = merged.get(uid)
-            if cand is not None and cand not in exact_matches:
-                exact_matches.append(cand)
-        kind = ("username" if (query.startswith("@")
+        if not explicit_handle:
+            for uid in exact_alias_uid:
+                cand = merged.get(uid)
+                if cand is not None and cand not in exact_matches:
+                    exact_matches.append(cand)
+        # Resolve every real roster identity matching the typed query in any
+        # ordinary name/case/alias form; one model choice cannot override a
+        # collision.  Directory lookup below still covers known people outside
+        # the roster sample.  An explicit @handle never uses name matching.
+        form_matches: list[Any] = []
+        if not explicit_handle:
+            for cand in merged.values():
+                if addrs.candidate_matches_mention(cand, query):
+                    form_matches.append(cand)
+        kind = ("username" if (explicit_handle
                                or pd.USERNAME_RE.match(token)) else "name")
         try:
             result = await pd.resolve_explicit(
                 token, kind, chat_id=chat_id, db=db,
-                bot=getattr(ctx, "bot", None))
+                bot=getattr(ctx, "bot", None),
+                strict_username=bool(explicit_handle))
         except Exception:
             result = pd.ResolutionResult(pd.SOURCE_UNAVAILABLE)
-        if result.status == pd.RESOLVED and result.match is not None:
-            match = result.match
-            candidate = {
+
+        def _result_candidate_dict(match) -> dict:
+            return {
                 "ref": f"u{match.user_id}", "user_id": int(match.user_id),
                 "name": match.name, "username": match.username,
                 "aliases": ([alias_map[str(match.user_id)]]
@@ -1469,6 +1494,85 @@ async def resolve_participants(router, arguments: dict, ctx) -> str:
                 "membership_status": match.membership_status,
                 "sources": [match.source or "реестр"],
             }
+
+        def _incomplete_response(candidates: list) -> str:
+            return _json({
+                "status": "ambiguous",
+                "candidates": [
+                    dict(c) if isinstance(c, Mapping)
+                    else _candidate_dict(c, alias_map)
+                    for c in candidates],
+                "actual_username": result.actual_username,
+                "reason": "identity_incomplete",
+                "identity_complete": False,
+                "identity_reason": identity_reason,
+                "hint": ("Список участников неполный: уточни через @username, "
+                         "ответ на сообщение участника или проверенный "
+                         "Telegram ID."),
+            })
+
+        if result.status == pd.AMBIGUOUS and result.matches:
+            by_uid = {int(c.user_id): c for c in exact_matches
+                      if getattr(c, "user_id", None) is not None}
+            by_uid.update({int(c.user_id): c for c in form_matches
+                           if getattr(c, "user_id", None) is not None})
+            for match in result.matches:
+                by_uid.setdefault(int(match.user_id), match)
+            return _json({
+                "status": "ambiguous",
+                "candidates": [_candidate_dict(c, alias_map)
+                               for c in by_uid.values()],
+                "actual_username": result.actual_username,
+                "reason": "multiple_identities",
+                "identity_complete": identity_complete,
+            })
+        if explicit_handle:
+            # Formal account key: only a strict source-chat resolution may
+            # succeed; an unknown/source-failed handle is never substituted.
+            if result.status == pd.RESOLVED and result.match is not None:
+                return _json({
+                    "status": "resolved",
+                    "candidate": _result_candidate_dict(result.match),
+                    "actual_username": result.actual_username,
+                })
+            if (result.status in (pd.UNKNOWN_USER, pd.SOURCE_UNAVAILABLE)
+                    and identity_complete and len(exact_matches) == 1):
+                # Full verified source-chat roster contains this exact
+                # username; never a display-name/alias substitution.
+                return _json({
+                    "status": "resolved",
+                    "candidate": _candidate_dict(exact_matches[0], alias_map),
+                    "actual_username": result.actual_username,
+                    "source": "chat_directory_exact",
+                })
+            return _json({
+                "status": result.status,
+                "actual_username": result.actual_username,
+                "reason": result.reason,
+                "identity_complete": identity_complete,
+            })
+        all_matches: dict[int, Any] = {}
+        for cand in list(exact_matches) + list(form_matches):
+            uid = getattr(cand, "user_id", None)
+            if uid is not None:
+                all_matches[int(uid)] = cand
+        if len(all_matches) > 1:
+            return _json({
+                "status": "ambiguous",
+                "candidates": [_candidate_dict(c, alias_map)
+                               for c in all_matches.values()],
+                "actual_username": result.actual_username,
+                "reason": "multiple_identities",
+                "identity_complete": identity_complete,
+            })
+        if result.status == pd.RESOLVED and result.match is not None:
+            match = result.match
+            candidate = _result_candidate_dict(match)
+            if not identity_complete:
+                candidates = list(all_matches.values())
+                if not candidates:
+                    candidates = [candidate]
+                return _incomplete_response(candidates)
             return _json({"status": "resolved", "candidate": candidate,
                           "actual_username": result.actual_username})
         if result.status == pd.AMBIGUOUS or len(exact_matches) > 1:
@@ -1478,18 +1582,24 @@ async def resolve_participants(router, arguments: dict, ctx) -> str:
                                for c in exact_matches],
                 "actual_username": result.actual_username,
                 "reason": "multiple_identities",
+                "identity_complete": identity_complete,
             })
         if len(exact_matches) == 1 and result.status in (
                 pd.UNKNOWN_USER, pd.SOURCE_UNAVAILABLE):
+            if not identity_complete:
+                return _incomplete_response(exact_matches)
             # Exact unique match from the chat-scoped directory/alias data.
             return _json({
                 "status": "resolved",
                 "candidate": _candidate_dict(exact_matches[0], alias_map),
                 "source": "chat_directory_exact",
             })
+        if not identity_complete and (exact_matches or form_matches):
+            return _incomplete_response(list(all_matches.values()))
         return _json({"status": result.status,
                       "actual_username": result.actual_username,
-                      "reason": result.reason})
+                      "reason": result.reason,
+                      "identity_complete": identity_complete})
 
     participants = [_candidate_dict(c, alias_map)
                     for c in sorted(merged.values(),

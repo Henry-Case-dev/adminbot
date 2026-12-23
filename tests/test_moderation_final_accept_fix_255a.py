@@ -330,6 +330,30 @@ def _preview_button(sem, user_id: int, prefix: str):
     token = str(panel_session.token or "")
     if message_id is None or not token:
         return None
+    logical = panel_handler._session_logical(panel_session)
+    owner = panel_handler._owner_delivery_for(logical)
+    ephemeral_id = (owner.ephemeral_message_id
+                    if owner is not None and owner.transport == "ephemeral"
+                    else None)
+    private_id = (owner.telegram_message_id
+                  if owner is not None and owner.transport == "private"
+                  else None)
+    for item in reversed(sem.stack.session.ephemeral_messages):
+        if ephemeral_id is not None and int(
+                item.get("ephemeral_message_id") or 0) != int(ephemeral_id):
+            continue
+        if ephemeral_id is None and int(
+                item.get("receiver_user_id") or 0) != int(user_id):
+            continue
+        rows = getattr(item.get("reply_markup"), "inline_keyboard", None)
+        for row in rows or ():
+            for button in row:
+                data = str(getattr(button, "callback_data", "") or "")
+                parts = data.split(":")
+                if (data.startswith(prefix + ":") and len(parts) >= 3
+                        and parts[2] == token):
+                    ident = int(private_id or 0)
+                    return ident, data
     for source in (sem.stack.session.messages, sem.stack.session.rich_messages):
         for item in reversed(source):
             if int(item.get("message_id") or 0) != int(message_id):
@@ -389,6 +413,20 @@ def _reply_to_card(sem, actor: int, owner_message_id: int, text: str):
     """A real Message replying to the bot's card, from another participant."""
     from aiogram.types import Chat, Message, User
     participant = _participant(sem, actor)
+    ephemeral_id = None
+    for item in sem.stack.session.ephemeral_messages:
+        if int(item.get("ephemeral_message_id") or 0) == int(owner_message_id):
+            ephemeral_id = int(owner_message_id)
+            break
+    reply_kwargs = {
+        "message_id": 0 if ephemeral_id else int(owner_message_id),
+        "date": sem._clock(),
+        "chat": Chat(id=int(sem.chat_id), type="supergroup"),
+        "from_user": User(id=int(sem.stack.bot.id), is_bot=True,
+                          first_name="Бот"),
+    }
+    if ephemeral_id:
+        reply_kwargs["ephemeral_message_id"] = ephemeral_id
     return Message(
         message_id=sem._message_id(), date=sem._clock(),
         chat=Chat(id=int(sem.chat_id), type="supergroup"),
@@ -396,11 +434,7 @@ def _reply_to_card(sem, actor: int, owner_message_id: int, text: str):
                        first_name=participant.first_name or f"U{actor}",
                        username=participant.username),
         text=text,
-        reply_to_message=Message(
-            message_id=int(owner_message_id), date=sem._clock(),
-            chat=Chat(id=int(sem.chat_id), type="supergroup"),
-            from_user=User(id=int(sem.stack.bot.id), is_bot=True,
-                           first_name="Бот")))
+        reply_to_message=Message(**reply_kwargs))
 
 
 @pytest.fixture(autouse=True)
@@ -453,9 +487,13 @@ async def test_s2_own_bot_target_is_explicitly_refused(tmp_path):
     try:
         await sem.send_text(
             OTHER, "Бот, запрети @adminbot присылать сообщения на час")
+        transcript = sorted(
+            list(sem.stack.session.messages)
+            + list(sem.stack.session.ephemeral_messages),
+            key=lambda item: int(item.get("seq") or 0))
         replies = " ".join(
             str(item.get("text") or "")
-            for item in sem.stack.session.messages[-3:])
+            for item in transcript[-3:])
         assert "самому боту" in replies, replies
         assert "исполнитель" not in replies.lower()
         assert not sem.stack.shop_store.list_by_user(OTHER)
@@ -474,7 +512,7 @@ async def test_s2_reply_to_foreign_card_asks_target_without_inheriting(tmp_path)
             BUYER, "Бот, запрети @u6003 присылать фото и видео на час")
         owner = _snapshot(sem, BUYER)
         assert owner["state"] == "preview"
-        owner_message_id = int(sem.panel_session(BUYER).session_message_id)
+        owner_message_id = int(sem.preview_message_id(BUYER) or 0)
 
         # Another participant replies to the owner's live card with only a
         # term.  The card is context, not permission to use its target.  The
@@ -492,9 +530,13 @@ async def test_s2_reply_to_foreign_card_asks_target_without_inheriting(tmp_path)
         assert not sem.stack.shop_store.list_by_user(OTHER)
         # The owner's preview and target are untouched.
         assert _snapshot(sem, BUYER) == owner
+        transcript = sorted(
+            list(sem.stack.session.messages)
+            + list(sem.stack.session.ephemeral_messages),
+            key=lambda item: int(item.get("seq") or 0))
         replies = " ".join(
             str(item.get("text") or "")
-            for item in sem.stack.session.messages[-3:])
+            for item in transcript[-3:])
         assert "ник" in replies or "Кого" in replies, replies
     finally:
         await sem.close()
@@ -516,7 +558,7 @@ async def test_s2_foreign_card_explicit_other_action_uses_ordinary_path(tmp_path
             BUYER, "Бот, запрети @u6003 присылать фото и видео на час")
         owner = _snapshot(sem, BUYER)
         assert owner["state"] == "preview"
-        owner_message_id = int(sem.panel_session(BUYER).session_message_id)
+        owner_message_id = int(sem.preview_message_id(BUYER) or 0)
 
         await sem.stack.feed(message=_reply_to_card(
             sem, OTHER, owner_message_id, "замуть на час"))
@@ -566,7 +608,7 @@ async def test_s2_foreign_card_ambiguous_target_keeps_target_question(tmp_path):
     try:
         await sem.send_text(
             BUYER, "Бот, запрети @u6003 присылать фото и видео на час")
-        owner_message_id = int(sem.panel_session(BUYER).session_message_id)
+        owner_message_id = int(sem.preview_message_id(BUYER) or 0)
         await sem.stack.feed(message=_reply_to_card(
             sem, OTHER, owner_message_id, "на час Тони"))
         outsider = _snapshot(sem, OTHER)
@@ -575,9 +617,13 @@ async def test_s2_foreign_card_ambiguous_target_keeps_target_question(tmp_path):
         assert outsider["target_user_id"] is None
         assert outsider["capability"] == "media_restrict", outsider
         assert not sem.stack.shop_store.list_by_user(OTHER)
+        transcript = sorted(
+            list(sem.stack.session.messages)
+            + list(sem.stack.session.ephemeral_messages),
+            key=lambda item: int(item.get("seq") or 0))
         replies = " ".join(
             str(item.get("text") or "")
-            for item in sem.stack.session.messages[-3:])
+            for item in transcript[-3:])
         assert "несколько участников" in replies, replies
     finally:
         await sem.close()
@@ -591,7 +637,7 @@ async def test_s2_foreign_card_unknown_target_keeps_target_question(tmp_path):
     try:
         await sem.send_text(
             BUYER, "Бот, запрети @u6003 присылать фото и видео на час")
-        owner_message_id = int(sem.panel_session(BUYER).session_message_id)
+        owner_message_id = int(sem.preview_message_id(BUYER) or 0)
         await sem.stack.feed(message=_reply_to_card(
             sem, OTHER, owner_message_id, "на час u9999"))
         outsider = _snapshot(sem, OTHER)
@@ -600,9 +646,13 @@ async def test_s2_foreign_card_unknown_target_keeps_target_question(tmp_path):
         assert outsider["target_user_id"] is None
         assert outsider["capability"] == "media_restrict", outsider
         assert not sem.stack.shop_store.list_by_user(OTHER)
+        transcript = sorted(
+            list(sem.stack.session.messages)
+            + list(sem.stack.session.ephemeral_messages),
+            key=lambda item: int(item.get("seq") or 0))
         replies = " ".join(
             str(item.get("text") or "")
-            for item in sem.stack.session.messages[-3:])
+            for item in transcript[-3:])
         assert "не удалось проверить" in replies.lower(), replies
     finally:
         await sem.close()
@@ -619,7 +669,7 @@ async def test_s2_foreign_card_not_member_keeps_target_question(tmp_path):
     try:
         await sem.send_text(
             BUYER, "Бот, запрети @u6003 присылать фото и видео на час")
-        owner_message_id = int(sem.panel_session(BUYER).session_message_id)
+        owner_message_id = int(sem.preview_message_id(BUYER) or 0)
         await sem.stack.feed(message=_reply_to_card(
             sem, OTHER, owner_message_id, "на час u9010"))
         outsider = _snapshot(sem, OTHER)
@@ -628,9 +678,13 @@ async def test_s2_foreign_card_not_member_keeps_target_question(tmp_path):
         assert outsider["target_user_id"] is None
         assert outsider["capability"] == "media_restrict", outsider
         assert not sem.stack.shop_store.list_by_user(OTHER)
+        transcript = sorted(
+            list(sem.stack.session.messages)
+            + list(sem.stack.session.ephemeral_messages),
+            key=lambda item: int(item.get("seq") or 0))
         replies = " ".join(
             str(item.get("text") or "")
-            for item in sem.stack.session.messages[-3:])
+            for item in transcript[-3:])
         assert "не в чате" in replies or "не в беседе" in replies, replies
     finally:
         await sem.close()
@@ -645,7 +699,7 @@ async def test_s2_foreign_card_failed_panel_delivery_falls_through(
     try:
         await sem.send_text(
             BUYER, "Бот, запрети @u6003 присылать фото и видео на час")
-        owner_message_id = int(sem.panel_session(BUYER).session_message_id)
+        owner_message_id = int(sem.preview_message_id(BUYER) or 0)
         reply = _reply_to_card(sem, OTHER, owner_message_id, "на час")
 
         async def _failed_delivery(*_args, **_kwargs):
@@ -678,7 +732,7 @@ async def test_s2_foreign_card_ordinary_reply_is_not_hijacked(tmp_path):
     try:
         await sem.send_text(
             BUYER, "Бот, запрети @u6003 присылать фото и видео на час")
-        owner_message_id = int(sem.panel_session(BUYER).session_message_id)
+        owner_message_id = int(sem.preview_message_id(BUYER) or 0)
         from aiogram.types import Chat, Message, User
         reply = Message(
             message_id=sem._message_id(), date=sem._clock(),
@@ -737,7 +791,7 @@ async def test_s3_changed_term_new_confirm_completes_with_new_term(tmp_path):
         old = _snapshot(sem, BUYER)
         assert old["duration_seconds"] == 3600
         old_button = _preview_button(sem, BUYER, "sp:ic")
-        old_message_id = int(sem.panel_session(BUYER).session_message_id)
+        old_message_id = int(sem.preview_message_id(BUYER) or 0)
         assert old_button is not None
 
         # Deliver the term as a real reply to the live card (the live probe).
@@ -760,7 +814,7 @@ async def test_s3_changed_term_new_confirm_completes_with_new_term(tmp_path):
         assert changed["duration_seconds"] == 259200
         new_button = _preview_button(sem, BUYER, "sp:ic")
         assert new_button is not None
-        new_message_id = int(sem.panel_session(BUYER).session_message_id)
+        new_message_id = int(sem.preview_message_id(BUYER) or 0)
         assert new_message_id != old_message_id
 
         invoices_before = len(sem.stack.session.invoices)
@@ -808,7 +862,7 @@ async def test_s5_reverse_completes_separate_media_allow_order(tmp_path):
         p2 = _snapshot(sem, BUYER)
         assert p2["state"] == "preview", p2
         p2_button = _preview_button(sem, BUYER, "sp:ic")
-        p2_message_id = int(sem.panel_session(BUYER).session_message_id)
+        p2_message_id = int(sem.preview_message_id(BUYER) or 0)
         await sem.click(BUYER, p2_button[1], message_id=p2_message_id)
         p2_orders = sem.stack.shop_store.list_by_user(BUYER)
         assert len(p2_orders) == 1
@@ -844,7 +898,7 @@ async def test_s5_reverse_completes_separate_media_allow_order(tmp_path):
             == p2_status_before
 
         button = _preview_button(sem, BUYER, "sp:ic")
-        message_id = int(sem.panel_session(BUYER).session_message_id)
+        message_id = int(sem.preview_message_id(BUYER) or 0)
         await sem.click(BUYER, button[1], message_id=message_id)
         orders = sem.stack.shop_store.list_by_user(BUYER)
         assert len(orders) == 2
@@ -883,7 +937,7 @@ async def test_s5_reverse_without_named_target_asks_instead_of_echo(
         p2 = _snapshot(sem, BUYER)
         assert p2["state"] == "preview", p2
         p2_button = _preview_button(sem, BUYER, "sp:ic")
-        p2_message_id = int(sem.panel_session(BUYER).session_message_id)
+        p2_message_id = int(sem.preview_message_id(BUYER) or 0)
         await sem.click(BUYER, p2_button[1], message_id=p2_message_id)
         p2_order = sem.stack.shop_store.list_by_user(BUYER)[0]
         await _pay_and_finish(sem, BUYER, p2_order.order_id,

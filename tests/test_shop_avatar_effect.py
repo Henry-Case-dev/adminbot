@@ -1221,13 +1221,26 @@ async def test_shop_command_avatar_without_image_asks_for_one():
     from handlers import shop as shop_handler
     from handlers import shop_avatar as avatar_handler
 
+    class _Bot:
+        id = 4242
+        sent = []
+
+        async def send_message(self, **kwargs):
+            self.sent.append(kwargs)
+            return SimpleNamespace(message_id=len(self.sent))
+
+        async def get_chat_member(self, chat_id, user_id):
+            return SimpleNamespace(status="member", is_member=True)
+
     class Message:
         text = "/shop buy avatar"
         caption = None
         photo = None
         reply_to_message = None
-        from_user = SimpleNamespace(id=BUYER)
-        chat = SimpleNamespace(id=CHAT)
+        from_user = SimpleNamespace(id=BUYER, username="buyer")
+        chat = SimpleNamespace(id=CHAT, type="supergroup")
+        message_id = 700
+        bot = _Bot()
 
         def __init__(self):
             self.answers = []
@@ -1240,12 +1253,18 @@ async def test_shop_command_avatar_without_image_asks_for_one():
             raise AvatarSourceMissing()
 
     message = Message()
+    from handlers import shop_panel as panel_handler
+    from services import shop_panel as panel
+    panel_handler._panel_service = None
+    panel_handler._sessions = panel.SessionStore()
     shop_handler.setup_shop(object())
     avatar_handler.setup_avatar_shop(Avatar())
     try:
         await shop_handler.shop_command(message)
-        assert message.answers
-        assert "Пришли изображение" in message.answers[0]
+        assert message.answers == []
+        assert message.bot.sent
+        assert message.bot.sent[-1]["chat_id"] == BUYER
+        assert "Пришли изображение" in message.bot.sent[-1]["text"]
     finally:
         shop_handler.setup_shop(None)
         avatar_handler.setup_avatar_shop(None)
@@ -1713,7 +1732,7 @@ def test_status_texts_have_no_technical_codes():
     assert status_text("delivered") == "Выполнено"
     assert status_text("cancelled") == "Отменено"
     assert status_text("refunded") == "Звёзды возвращены"
-    assert status_text("failed") == "Не получилось. Звёзды не списаны"
+    assert status_text("failed") == "Не получилось."
     assert status_text("failed", financial_state="refund_pending") == (
         "Возвращаю звёзды")
     assert status_text("failed", financial_state="refund_attention") == (

@@ -5,9 +5,9 @@
  * F-STAR: the canonical star glyph is U+2605 (★) on both server and client;
  * the preview card, tier grid and CTA must all show one canonical amount +
  * U+2605, including when legacy/stored server text still contains U+2B50 (⭐).
- * F-STALE: a server stale response carries the concrete reason and, for a
- * paid offer, the no-debit fact. The UI must show that message instead of
- * replacing it with the generic "Условия предложения изменились…" text.
+ * F-STALE: a server stale response carries the concrete reason. The UI
+ * must show that message instead of replacing it with the generic
+ * "Условия предложения изменились…" text.
  * F2: an owner-free storefront must not promise a Stars payment surface.
  *
  * Exercises the real web/app.js view-model methods in a stubbed Vue
@@ -217,10 +217,10 @@ function priceLabels(c) {
   assert.ok(methods.shopIntakePreviewText.call(c).indexOf('\u2b50') < 0);
 }
 
-// ── F-STALE: paid stale reason + no-debit survives into the notice ───────
+// ── F-STALE: paid stale reason survives into the notice ─────────────────
 (async function () {
   const reason = 'Цена изменилась. Обновите предпросмотр и подтвердите ' +
-    'заново — звёзды не списаны. Изменилось: стоимость.';
+    'заново. Изменилось: стоимость.';
   const fresh = preview('35 ⭐', false, 'fp-2').preview;
 
   const c = ctx(preview('25 ⭐', false, 'fp-1'));
@@ -233,8 +233,8 @@ function priceLabels(c) {
   await methods.shopConfirmIntake.call(c);
   assert.strictEqual(c.shopNotice, reason,
     'показывается конкретная причина сервера, а не generic-текст');
-  assert.ok(/звёзды не списаны/.test(c.shopNotice),
-    'платное предложение сообщает, что звёзды не списаны');
+  assert.ok(!/звёзды не списаны/i.test(c.shopNotice),
+    'причина не добавляет повторную приписку про списание');
   assert.strictEqual(c.shopIntake.status, 'preview');
   assert.strictEqual(methods.shopCheckoutPriceLabel.call(c), '35 ★',
     'обновлённый предпросмотр показывает новую цену в том же глифе');
@@ -262,7 +262,7 @@ function priceLabels(c) {
   assert.ok(/Условия предложения изменились/.test(fallback.shopNotice),
     'generic-текст остаётся только запасным вариантом');
   assert.ok(!/звёзды не списаны/i.test(fallback.shopNotice),
-    'generic-текст не выдумывает no-debit, если сервер его не прислал');
+    'generic-текст не выдумывает приписку про списание');
 
   // ── F-STALE: empty-preview refresh keeps the concrete server refusal ────
   const emptyPreview = ctx(preview('25 ⭐', false, 'fp-1'));
@@ -278,7 +278,6 @@ function priceLabels(c) {
   await methods.shopConfirmIntake.call(emptyPreview);
   assert.strictEqual(emptyPreview.shopNotice, reason,
     'пустой preview после stale не теряет конкретную причину');
-  assert.ok(/звёзды не списаны/.test(emptyPreview.shopNotice));
   assert.strictEqual(emptyPreview.shopIntake.status, 'preview');
   assert.strictEqual(
     methods.shopCheckoutPriceLabel.call(emptyPreview), '35 ★');
@@ -352,8 +351,8 @@ function priceLabels(c) {
   };
   await methods.shopConfirmIntake.call(paidCatchNoDetail);
   assert.strictEqual(paidCatchNoDetail.shopIntakeError,
-    'Не удалось подтвердить. Звёзды не списаны.',
-    'платная ошибка сохраняет no-debit');
+    'Не удалось подтвердить. Попробуйте ещё раз.',
+    'ошибка подтверждения не обещает отсутствие списания');
 
   const freeCatch = ctx(preview('Бесплатно', true));
   freeCatch.api = async function () {

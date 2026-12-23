@@ -8,6 +8,7 @@ from __future__ import annotations
 import asyncio
 import sqlite3
 from datetime import datetime, timedelta, timezone
+from types import SimpleNamespace
 
 import pytest
 
@@ -592,7 +593,7 @@ async def test_invoice_send_mode_uses_chat_and_xtr(tmp_path):
         assert result.sent is True
         call = bot.invoices[-1]
         assert call["mode"] == "send"
-        assert call["chat_id"] == CHAT
+        assert call["chat_id"] == BUYER
         assert call["currency"] == "XTR"
         assert call["provider_token"] == ""
         assert call["prices"][0].amount == 100
@@ -1934,6 +1935,24 @@ class FakeMessage:
     def __init__(self, **kwargs):
         self.__dict__.update(kwargs)
         self.replies = []
+        if not hasattr(self, "bot"):
+            message = self
+
+            class _Bot:
+                id = 4242
+
+                async def get_chat_member(self, chat, uid):
+                    return SimpleNamespace(status="member", is_member=True)
+
+                async def send_message(self, **kw):
+                    message.replies.append(str(kw.get("text") or ""))
+                    return SimpleNamespace(message_id=len(message.replies))
+
+                async def me(self):
+                    return SimpleNamespace(id=self.id, username="test_bot",
+                                           first_name="Бот")
+
+            self.bot = _Bot()
 
     async def answer(self, text, **kwargs):
         self.replies.append(text)
@@ -2138,7 +2157,10 @@ async def test_handler_paysupport_and_free_admin_denial(tmp_path):
     try:
         setup_shop(service)
         awaiting = awaiting_order(orders, catalog)
-        message = FakeMessage(text=f"/paysupport {awaiting.order_id}")
+        message = FakeMessage(
+            text=f"/paysupport {awaiting.order_id}",
+            from_user=SimpleNamespace(id=BUYER),
+            chat=SimpleNamespace(id=CHAT))
         await shop_paysupport(message)
         assert awaiting.order_id in message.replies[-1]
         assert "Оплата ещё не подтверждена" in message.replies[-1]

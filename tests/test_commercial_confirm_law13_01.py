@@ -425,8 +425,10 @@ async def test_free_by_admin_privilege_confirms_without_invoice(tmp_path):
 
 # ── R1/R2 regressions: shared-card ownership and unbound callbacks ──────────
 def _confirm_button_data(message) -> str:
-    """The confirm callback actually rendered on the newest card reply."""
-    for _text, kwargs in getattr(message, "replies", ()):
+    """The confirm callback actually rendered on the newest card reply/edit."""
+    entries = list(getattr(message, "replies", ()))
+    entries += [("", kwargs) for kwargs in getattr(message, "edits", ())]
+    for _text, kwargs in entries:
         markup = kwargs.get("reply_markup")
         if markup is None:
             continue

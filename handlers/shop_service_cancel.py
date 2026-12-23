@@ -180,7 +180,14 @@ async def _reply(message, text: str) -> None:
                 situation=str(text), protected=protected)
         except Exception:
             pass
-        await message.answer(text)
+        from handlers.shop_panel import _bot_of, _reply as _personal_reply
+        if getattr(message, "from_user", None) is None \
+                or _bot_of(message) is None:
+            # Minimal test doubles without transport still receive the exact
+            # (already voiced) status text.
+            await message.answer(text)
+        else:
+            await _personal_reply(message, text)
     except Exception:      # noqa: BLE001
         logger.warning("[shop-cancel] reply failed", exc_info=True)
 

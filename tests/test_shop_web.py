@@ -459,7 +459,7 @@ def test_checkout_without_provider_is_closed_and_never_invoices(monkeypatch):
     assert body["reason"] == "context_provider_missing"
     # A paid checkout that failed before any invoice still states the real
     # no-debit fact.
-    assert "Stars не списывались" in body["message"]
+    assert "не спис" not in body["message"].lower()
     assert h.bot.invoices == []
     assert h.store.list_by_user(USER_ID) == []
 
@@ -498,7 +498,8 @@ def test_service_unavailable_messages_paid_and_owner_free(monkeypatch):
     paid_body = paid.json()
     owner_body = owner.json()
     assert paid_body["status"] == "unavailable"
-    assert "Stars не списывались" in paid_body["message"]
+    assert "Магазин временно недоступен" in paid_body["message"]
+    assert "не спис" not in paid_body["message"].lower()
     assert owner_body["status"] == "unavailable"
     assert "Stars" not in owner_body["message"]
     assert "звёзд" not in owner_body["message"].lower()
@@ -736,7 +737,7 @@ def test_admin_bypass_moves_no_stars(harness):
     assert body["amount_xtr"] is None
     assert body["authorization_source"] == "admin_bypass"
     assert body["message"] == (
-        "Административный запуск подтверждён. Stars не списываются.")
+        "Административный запуск подтверждён: для вас бесплатно.")
     assert harness.harness.bot.invoices == []
 
     orders = harness.get("/api/shop/orders", headers=headers(ADMIN_ID)).json()
@@ -1073,7 +1074,7 @@ def test_admin_bypass_missing_price_is_free_admin_run(harness):
     assert body["amount_xtr"] is None
     assert body["authorization_source"] == "admin_bypass"
     assert body["message"] == (
-        "Административный запуск подтверждён. Stars не списываются.")
+        "Административный запуск подтверждён: для вас бесплатно.")
     assert harness.harness.bot.invoices == []
     orders = harness.harness.service.orders.store.list_by_user(ADMIN_ID)
     assert orders and orders[-1].quote.authorization_source.value == "admin_bypass"
@@ -3334,7 +3335,7 @@ def test_web_paid_checkout_refuses_an_unreachable_schedule_before_any_invoice(
         message = body["message"]
         assert "успевает 1 из 3" in message, message
         assert "Подтверди обновлённое расписание" in message, message
-        assert "не списаны" in message, message
+        assert "не списаны" not in message.lower()
         # No invoice was created and nothing was marked as sent.
         assert h.bot.invoices == []
         order = h.store.get(body["order_id"])
@@ -3612,3 +3613,86 @@ def test_vote_active_until_uses_real_vote_closes_at(monkeypatch):
         # Not the role quote TTL (86400 s) from the order.
         assert row["duration_seconds"] == 86400
         assert row["active_until"] != order.quote.frozen_at.isoformat()
+
+
+def test_paid_checkout_retry_reopens_same_order_invoice_and_orders_link(
+        harness):
+    h = harness.harness
+    payload = {"product_key": "personality", "duration_seconds": 21600}
+    first = harness.post("/api/shop/checkout", headers=headers(USER_ID),
+                         json=payload).json()
+    assert first["status"] == "invoice_created", first
+    assert first["invoice_link"] == "https://t.me/$test-invoice"
+    assert len(h.bot.invoices) == 1
+    order = h.store.get(first["order_id"])
+    assert order is not None
+    assert order.invoice_link == "https://t.me/$test-invoice"
+    assert not invoice_sent(order)
+
+    second = harness.post("/api/shop/checkout", headers=headers(USER_ID),
+                          json=payload).json()
+    assert second["status"] == "invoice_created", second
+    assert second["order_id"] == first["order_id"]
+    assert second["invoice_link"] == first["invoice_link"]
+    assert len(h.store.list_by_user(USER_ID)) == 1
+    assert len(h.bot.invoices) == 1
+
+    orders = harness.get("/api/shop/orders",
+                         headers=headers(USER_ID)).json()["orders"]
+    assert orders and orders[0]["invoice_link"] == first["invoice_link"]
+    assert orders[0]["invoice_reopenable"] is True
+    detail = harness.get(f"/api/shop/orders/{first['order_id']}",
+                         headers=headers(USER_ID)).json()
+    assert detail["order"]["invoice_link"] == first["invoice_link"]
+    # Another participant cannot see or reopen the invoice link.
+    foreign = harness.get("/api/shop/orders",
+                          headers=headers(OTHER_ID)).json()["orders"]
+    assert foreign == []
+    # The global admin journal may inspect the order but never receives the
+    # buyer's payable invoice URL.
+    admin_rows = harness.get("/api/shop/admin/orders",
+                             headers=headers(ADMIN_ID)).json()["orders"]
+    admin_row = next(row for row in admin_rows
+                     if row["order_id"] == first["order_id"])
+    assert admin_row["invoice_link"] is None
+    assert admin_row["invoice_reopenable"] is False
+    admin_detail = harness.get(
+        f"/api/shop/admin/orders/{first['order_id']}",
+        headers=headers(ADMIN_ID)).json()
+    assert admin_detail["order"]["invoice_link"] is None
+    assert admin_detail["order"]["invoice_reopenable"] is False
+
+
+def test_fixed_price_moderation_catalog_has_no_tier_grid_flag(monkeypatch):
+    from services.shop_catalog import MappingSettings, ShopCatalog
+    catalog = ShopCatalog(settings=MappingSettings({
+        "shop.products.moderation.enabled": True,
+        "shop.products.moderation.pricing_mode": "fixed",
+        "shop.products.moderation.price_xtr": 75,
+    }))
+    h = _Harness(catalog=catalog)
+    with _client_for(monkeypatch, h) as client:
+        data = _catalog_of(client)
+    product = next(item for item in data["products"]
+                   if item["key"] == "moderation")
+    assert product["pricing_mode"] == "fixed", product
+    assert product["price_xtr"] == 75, product
+    assert product["price_label"].startswith("75"), product["price_label"]
+    assert product["moderation"]["has_shared_tier_grid"] is False
+    assert product["moderation"]["shared_tiers"] == []
+
+
+def test_tiered_moderation_catalog_exposes_real_shared_grid_flag(monkeypatch):
+    from services.shop_catalog import MappingSettings, ShopCatalog
+    values = _dynamic_catalog_values()
+    values["shop.products.moderation.enabled"] = True
+    catalog = ShopCatalog(settings=MappingSettings(values))
+    h = _Harness(catalog=catalog, provider=_VoteProvider(True))
+    with _client_for(monkeypatch, h) as client:
+        data = _catalog_of(client)
+    product = next(item for item in data["products"]
+                   if item["key"] == "moderation")
+    moderation = product["moderation"]
+    assert moderation["has_shared_tier_grid"] is True, moderation
+    assert moderation["shared_tiers"], moderation
+    assert moderation["shared_tiers"][0]["price_xtr"] == 250

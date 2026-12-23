@@ -3,8 +3,8 @@
 Три обязанности, все серверные:
 
 1. **Свободный текст → типизированное намерение.** Пользователь пишет как в
-   живом разговоре («заткнуть Лёху на день», «удаляй каждое третье сообщение
-   Алины два часа», «удали это»). LLM выбирает ОДНУ зарегистрированную
+   живом разговоре («ограничить участника на день», «удалять новые медиа
+   два часа», «удали это»). LLM выбирает ОДНУ зарегистрированную
    moderation capability и аргументы; никакой таблицы фраз, regex-классификатора
    или списка ключевых слов здесь нет. Набор возможностей — это
    ``MODERATION_CAPABILITIES``: добавление нового инструмента расширяет выбор
@@ -629,6 +629,8 @@ class IntentDraft:
     reason: str = ""
     proposal_text: str = ""
     revision: str = ""
+    long_term_mode: str = ""
+    requested_duration_seconds: int | None = None
     #: The target is an administrator and the purchased action needs a
     #: temporary demotion.  Server fact from ``verify_target``; it only drives
     #: the compact pre-confirmation note and the execution obligation.
@@ -670,6 +672,11 @@ class IntentDraft:
             params["admin_demotion_required"] = True
         if self.revision:
             params["proposal_revision"] = self.revision[:64]
+        if self.long_term_mode:
+            params["long_term_mode"] = str(self.long_term_mode)
+        if self.requested_duration_seconds:
+            params["requested_duration_seconds"] = int(
+                self.requested_duration_seconds)
         return params
 
     def as_intent(self) -> dict:
@@ -705,7 +712,10 @@ _SYSTEM_PROMPT = (
     "\"at\":\"HH:MM\",\"weekday\":null,\"monthday\":null}; null для "
     "одноразового), "
     "target_ref (ref одного кандидата из списка в "
-    "контексте: reply, pN или mN; или null), target_username (точный "
+    "контексте: reply, pN или mN; или null), target_refs (список ВСЕХ "
+    "реально подходящих ref кандидатов, если под имя в любой форме, включая "
+    "падеж, подходят несколько разных людей; не выбирай одного из них), "
+    "target_username (точный "
     "@username из текста без @ или null), target_mention (слова, которыми "
     "пользователь назвал участника, или null), reason (короткая причина по "
     "правилам чата или null), needs_clarification (true/false), clarify_target "
@@ -735,6 +745,9 @@ _SYSTEM_PROMPT = (
     "над самим чатом. Не превращай описание группы людей или всего чата в "
     "имя одного человека. Не подменяй составное поручение произвольной "
     "частью исходной задачи. "
+    "Если имени соответствуют несколько реальных кандидатов, заполни "
+    "target_refs всеми ими, не выбирай одного и выставь needs_clarification=true, "
+    "clarify_target=true. Если кандидат один — укажи его в target_ref. "
     "При неоднозначности сохрани имеющиеся сведения и уточни только то, "
     "чего действительно не хватает. Если твой вопрос явно просит выбрать "
     "участника, выставь clarify_target=true, даже если capability уже выбрана; "
@@ -846,6 +859,11 @@ class ParsedIntent:
     target_ref: str = ""
     target_username: str = ""
     target_mention: str = ""
+    #: All real candidate refs the semantic parser matched for one name.
+    target_refs: tuple[str, ...] = ()
+    #: Real server candidate records for an ambiguous name selection:
+    #: tuple of (user_id, name, username).
+    target_candidates: tuple[tuple[int, str, str], ...] = ()
     # Server-resolved identity (never from model text).  ``target_resolution``
     # carries the typed canonical status so a failed lookup is reported as a
     # concrete reason instead of re-asking the same username.
@@ -863,6 +881,11 @@ class ParsedIntent:
     #: the difference between "на час" and "замуть на час" explicit instead of
     #: guessing from the defaulted capability.
     action_named: bool | None = None
+    #: Explicit choice for terms longer than one native Telegram window:
+    #: "exact" (renewable finite term) or "indefinite".
+    long_term_mode: str = ""
+    #: Original finite duration the user asked before choosing the mode.
+    requested_duration_seconds: int | None = None
 
 
 SCHEDULE_KINDS = frozenset({"interval", "calendar"})
@@ -968,6 +991,15 @@ def parse_llm_intent(raw: str) -> ParsedIntent:
         match_media = raw_media
     else:
         raise IntentError("condition_invalid")
+    raw_refs = data.get("target_refs")
+    target_refs: tuple[str, ...] = ()
+    if isinstance(raw_refs, list):
+        cleaned = [
+            _clean_text(item, 32) for item in raw_refs
+            if isinstance(item, (str, int)) and not isinstance(item, bool)
+            and _clean_text(item, 32)
+        ]
+        target_refs = tuple(dict.fromkeys(cleaned))
     return ParsedIntent(
         capability=capability,
         duration_seconds=duration,
@@ -980,6 +1012,7 @@ def parse_llm_intent(raw: str) -> ParsedIntent:
         target_ref=_clean_text(data.get("target_ref"), 32),
         target_username=username,
         target_mention=_clean_text(data.get("target_mention"), 128),
+        target_refs=target_refs,
         reason=_clean_text(data.get("reason"), 200),
         needs_clarification=needs,
         question=question,
@@ -1115,41 +1148,13 @@ def identity_words(value: Any) -> tuple[str, ...]:
     )
 
 
-#: Russian case endings of personal names/labels (longest first).  Stripping
-#: a known ending groups the inflected forms of one name under a short key
-#: («Сергея»/«Сергею»/«Сергей» -> «серге», «Илью»/«Илья» -> «иль»).  This is
-#: deterministic word-form grouping, not a lemmatizer and not a meaning
-#: classifier: it never decides which person the user meant.
-_NAME_ENDINGS = (
-    "иями", "ями", "ами", "ого", "его", "ому", "ему", "ыми", "ими", "ией",
-    "ей", "ой", "ий", "ый", "ая", "яя", "ое", "ее", "ие", "ые", "ам", "ям",
-    "ах", "ях", "ом", "ем", "ую", "юю", "ия", "ию", "ии", "а", "я", "о",
-    "е", "ы", "и", "у", "ю", "ь", "й",
-)
-
-
-def _name_keys(word: str) -> frozenset[str]:
-    """Short form keys of one name word (ordinary case forms grouped)."""
-    low = str(word or "").casefold()
-    if len(low) < 3:
-        return frozenset({low})
-    # Three-letter names still inflect («Аня»/«Аню»/«Ане»), so their key may be
-    # two letters; longer words keep the stem at three letters or more.
-    minimum = 2 if len(low) == 3 else 3
-    keys = {low}
-    for ending in _NAME_ENDINGS:
-        if low.endswith(ending) and len(low) - len(ending) >= minimum:
-            keys.add(low[: len(low) - len(ending)])
-    return frozenset(keys)
-
-
 def _word_same(left: str, right: str) -> bool:
-    """True when two name words are ordinary forms of the same word."""
-    if not left or not right:
-        return False
-    if left == right:
-        return True
-    return bool(_name_keys(left) & _name_keys(right))
+    """True when two name words are ordinary forms of the same word.
+
+    Delegates to the shared addressee word-form matcher so moderation and
+    purchased tasks resolve arbitrary names identically.
+    """
+    return addressees.name_forms_match(left, right)
 
 
 def _label_occurs(label: str, body: str) -> bool:
@@ -1285,7 +1290,8 @@ async def _mention_conflict_ids(mention: str, roster, lookup_member=None
     """
     if not mention or roster is None:
         return set()
-    matches = roster.find_exact(mention)
+    matches = addressees.roster_matches_mention(
+        roster, mention, include_bots=True, include_inactive=True)
     if not matches:
         return set()
     result: set[int] = set()
@@ -1317,6 +1323,276 @@ async def _mention_conflict_ids(mention: str, roster, lookup_member=None
         if present is not False:
             result.add(int(uid))
     return result
+
+
+def _candidate_option(candidate) -> tuple[int, str, str]:
+    return (int(candidate.user_id),
+            str(candidate.name or candidate.username or ""),
+            str(candidate.username or "").lstrip("@"))
+
+
+def _name_mention_candidates(value: str, roster, *,
+                             include_inactive: bool = False) -> list:
+    """All roster people whose identity form matches the mentioned name.
+
+    The shared addressee matcher handles arbitrary names, aliases, nicknames
+    and ordinary inflections over the real roster; no name list or per-name
+    special case lives here.
+    """
+    return list(addressees.roster_matches_mention(
+        roster, value, include_inactive=include_inactive))
+
+
+async def _apply_typed_handle_constraint(
+        parsed: ParsedIntent, *, roster, chat_id: int | None,
+        db=None, bot=None, mtproto=None, text: str = "",
+        allow_banned: bool = False, allow_absent: bool = False,
+        ref_candidate=None, username: str = "", mention: str = "",
+        ref: str = "", mention_ids: set[int] | frozenset[int] = frozenset()
+) -> ParsedIntent | None:
+    """Enforce an explicit @username the user actually typed as identity key.
+
+    A user-typed ``@username`` is a formal account key in the source chat.  A
+    model ref/mention may not silently replace it with a different person, an
+    unknown handle must never fall back to a display-name match, and a
+    conflicting model target asks for clarification.
+
+    A handle that the model attributed to the reason/complaint clause (for
+    example «за оскорбления @u6003» after the user already named another
+    target before the reason) is not the action target.  This is structural
+    positioning against the model's reason field, not a name/phrase list.
+    """
+    raw_text = str(text or "")
+    if not raw_text:
+        return None
+    reason = " ".join(str(parsed.reason or "").split())
+    reason_start = reason_end = -1
+    if reason:
+        words = [re.escape(part) for part in reason.split() if part]
+        if words:
+            match = re.search(r"\s+".join(words), raw_text, re.IGNORECASE)
+            if match is not None:
+                reason_start, reason_end = match.start(), match.end()
+    reason_tokens = {token.casefold()
+                     for token in _text_usernames(reason, bot=bot)}
+
+    model_candidates: list = []
+    seen_model: set[int] = set()
+
+    def _add_model(candidate) -> None:
+        uid = getattr(candidate, "user_id", None)
+        if uid is None or bool(getattr(candidate, "is_bot", False)):
+            return
+        if int(uid) in seen_model:
+            return
+        seen_model.add(int(uid))
+        model_candidates.append(candidate)
+
+    if ref_candidate is not None:
+        _add_model(ref_candidate)
+    if username and roster is not None:
+        for item in roster.find_username(username):
+            _add_model(item)
+    if mention and roster is not None:
+        for item in addressees.roster_matches_mention(
+                roster, mention, include_bots=False, include_inactive=True):
+            _add_model(item)
+
+    # Display-name grounding is checked on the message with @tokens removed,
+    # so a handle's Latin token cannot look like a different person's name.
+    grounding_text = _TEXT_USERNAME_RE.sub(" ", raw_text)
+    named_roster_candidates = [
+        item for item in (roster.persons() if roster is not None else ())
+        if getattr(item, "user_id", None) is not None
+        and not bool(getattr(item, "is_bot", False))
+        and candidate_named_in_text(item, grounding_text, bot=bot)]
+    model_has_selection = bool(
+        str(parsed.target_ref or "").strip()
+        or str(parsed.target_username or "").strip()
+        or str(parsed.target_mention or "").strip()
+        or parsed.target_user_id is not None)
+    if not model_candidates and model_has_selection:
+        # The model returned a structured target (possibly an unsupported or
+        # unknown ref/name).  Leave it to the existing resolution ladder; the
+        # typed-handle override only fills a completely omitted target here.
+        return None
+
+    prefix_text = (grounding_text[:reason_start]
+                   if reason_start >= 0 else grounding_text)
+    independent_target = bool(
+        ref == "reply"
+        or any(candidate_named_in_text(item, prefix_text, bot=bot)
+               for item in named_roster_candidates))
+
+    bot_username, _bot_id, _bot_name = _bot_identity(bot)
+    handles: list[str] = []
+    seen_handles: set[str] = set()
+    for match in _TEXT_USERNAME_RE.finditer(raw_text):
+        token = match.group(1)
+        key = token.casefold()
+        if bot_username and key == bot_username:
+            continue
+        if key in seen_handles:
+            continue
+        if key in reason_tokens:
+            continue
+        if reason_start >= 0:
+            start, end = match.start(1), match.end(1)
+            if start >= reason_start and end <= reason_end:
+                continue
+            if start >= reason_end and independent_target:
+                # The handle follows the reason clause while the user already
+                # named/selected another target before it.
+                continue
+        seen_handles.add(key)
+        handles.append(token)
+    if not handles:
+        return None
+
+    resolved: list = []
+    statuses: list[str] = []
+    seen_resolved: set[int] = set()
+    for handle in handles:
+        matches: tuple = ()
+        status = ""
+        if chat_id is not None and (db is not None or bot is not None
+                                    or mtproto is not None):
+            matches, status = await addressees.resolve_explicit_matches(
+                handle, "username", chat_id=int(chat_id), db=db, bot=bot,
+                mtproto=mtproto, allow_banned=allow_banned,
+                allow_absent=allow_absent, strict_username=True)
+        elif roster is not None:
+            exact = tuple(
+                item for item in roster.persons()
+                if str(getattr(item, "username", "") or "").lstrip("@")
+                .casefold() == handle.casefold())
+            matches = exact
+            status = ("resolved" if len(exact) == 1
+                      else ("ambiguous" if len(exact) > 1 else "unknown_user"))
+        else:
+            status = "source_unavailable"
+        statuses.append(str(status or "unknown_user"))
+        if status == "resolved" and matches:
+            item = matches[0]
+            uid = getattr(item, "user_id", None)
+            if uid is not None and int(uid) not in seen_resolved:
+                seen_resolved.add(int(uid))
+                resolved.append(item)
+        elif status == "ambiguous" and matches:
+            for item in matches:
+                uid = getattr(item, "user_id", None)
+                if uid is not None and int(uid) not in seen_resolved:
+                    seen_resolved.add(int(uid))
+                    resolved.append(item)
+    if len(handles) > 1 and len(resolved) == 1 and any(
+            status not in ("resolved", "ambiguous") for status in statuses):
+        # One explicit handle is verified and another typed handle could not
+        # be verified: never silently pick one as the target.
+        return replace(
+            parsed, target_ref="", target_user_id=None,
+            target_username=handles[0], target_mention="",
+            target_resolution="ambiguous",
+            target_candidates=(_candidate_option(resolved[0]),))
+    if len(resolved) > 1:
+        options = tuple(_candidate_option(item) for item in resolved)
+        return replace(
+            parsed, target_ref="", target_user_id=None,
+            target_username=handles[0], target_mention="",
+            target_resolution="ambiguous", target_candidates=options)
+    if not resolved:
+        status = statuses[0] if statuses else "unknown_user"
+        if "ambiguous" in statuses:
+            status = "ambiguous"
+        return replace(
+            parsed, target_ref="", target_user_id=None,
+            target_username=handles[0], target_mention="",
+            target_resolution=status)
+    typed_candidate = resolved[0]
+    typed_uid = int(typed_candidate.user_id)
+    def _inactive(item) -> bool:
+        return str(getattr(item, "membership_status", "") or "").lower() in (
+            "left", "kicked", "banned")
+
+    conflicting: list = []
+    seen_conflict: set[int] = set()
+
+    username_uids: set[int] = set()
+    if username and roster is not None:
+        for item in roster.find_username(username):
+            uid = getattr(item, "user_id", None)
+            if uid is not None:
+                username_uids.add(int(uid))
+
+    def _add_conflict(item, *, from_model: bool = False) -> None:
+        uid = getattr(item, "user_id", None)
+        if uid is None or int(uid) == typed_uid:
+            return
+        if from_model:
+            if _inactive(item):
+                return
+            from_ref = bool(
+                ref_candidate is not None
+                and getattr(ref_candidate, "user_id", None) is not None
+                and int(ref_candidate.user_id) == int(uid))
+            if not (from_ref or int(uid) in username_uids
+                    or int(uid) in mention_ids):
+                # A global alias/nonmember mention is not a current competing
+                # identity for an explicit @username.
+                return
+        if int(uid) in seen_conflict:
+            return
+        seen_conflict.add(int(uid))
+        conflicting.append(item)
+
+    # A former/absent participant named only by a model ref is not a current
+    # competing handle; a display name found in the user's own text still is.
+    for item in model_candidates:
+        _add_conflict(item, from_model=True)
+    for item in named_roster_candidates:
+        _add_conflict(item)
+    # A model-supplied structured target that names a different/unverified
+    # identity is also a competing identifier: the user-typed handle never
+    # silently overrides or is overridden by a conflicting model parsing.
+    structured_conflict = False
+    ref_norm = str(ref or "").strip()
+    if ref_norm:
+        if ref_norm == "reply":
+            if ref_candidate is not None and (
+                    ref_candidate.user_id is None
+                    or int(ref_candidate.user_id) != typed_uid):
+                structured_conflict = True
+        elif (ref_candidate is None
+              or ref_candidate.user_id is None
+              or (int(ref_candidate.user_id) != typed_uid
+                  and not _inactive(ref_candidate))):
+            structured_conflict = True
+    if username:
+        model_username = str(username).strip().lstrip("@").casefold()
+        typed_username = str(
+            getattr(typed_candidate, "username", "") or ""
+        ).strip().lstrip("@").casefold()
+        if not typed_username or model_username != typed_username:
+            structured_conflict = True
+    if mention:
+        if not target_label_matches_candidate(typed_candidate, mention):
+            structured_conflict = True
+    if parsed.target_user_id is not None:
+        try:
+            if int(parsed.target_user_id) != typed_uid:
+                structured_conflict = True
+        except (TypeError, ValueError):
+            structured_conflict = True
+    if conflicting or structured_conflict:
+        return replace(
+            parsed, target_ref="", target_user_id=None,
+            target_username=str(typed_candidate.username or handles[0]),
+            target_mention="", target_resolution="ambiguous",
+            target_candidates=())
+    return replace(
+        parsed, target_ref="", target_user_id=typed_uid,
+        target_username=str(typed_candidate.username or handles[0]),
+        target_mention="", target_resolution="resolved",
+        target_candidates=())
 
 
 async def _materialize_target(parsed: ParsedIntent, *, roster,
@@ -1363,18 +1639,114 @@ async def _materialize_target(parsed: ParsedIntent, *, roster,
     if parsed.target_user_id is not None or parsed.target_resolution:
         return parsed
 
+    refs = tuple(str(item).strip() for item in (parsed.target_refs or ())
+                 if str(item).strip())
+    if refs:
+        matched: dict[int, tuple[int, str, str]] = {}
+        for item in refs:
+            candidate = roster.get(item) if roster is not None else None
+            if candidate is None or candidate.user_id is None:
+                continue
+            matched[int(candidate.user_id)] = _candidate_option(candidate)
+        if len(matched) > 1:
+            return replace(
+                parsed, target_ref="", target_user_id=None,
+                target_resolution="ambiguous",
+                target_candidates=tuple(matched.values()),
+                target_refs=tuple(refs))
+        if len(matched) == 1:
+            only_uid = next(iter(matched))
+            if not ref:
+                candidate = next(
+                    (roster.get(item) for item in refs
+                     if roster is not None and roster.get(item) is not None),
+                    None)
+                if candidate is not None and candidate.user_id == only_uid:
+                    ref = candidate.ref
+                else:
+                    reply_candidate = (roster.get("reply")
+                                       if roster is not None else None)
+                    if (reply_candidate is not None
+                            and reply_candidate.user_id == only_uid):
+                        ref = "reply"
+
     # An @username identifies an account, but only the semantic fields give
     # it a role. A missing selection must leave room for the L1 fallback.
     capability = MODERATION_CAPABILITIES.get(parsed.capability)
     ref_candidate = roster.get(ref) if ref and roster is not None else None
+    _reply_candidate0 = roster.get("reply") if roster is not None else None
+    reply_uid = (int(_reply_candidate0.user_id)
+                 if _reply_candidate0 is not None
+                 and _reply_candidate0.user_id is not None
+                 and not bool(getattr(_reply_candidate0, "is_bot", False))
+                 else None)
     mention_ids = await _mention_conflict_ids(
         mention, roster, lookup_member=lookup_member)
     live_ref = (ref_candidate is not None and ref_candidate.user_id is not None
                 and not ref_candidate.is_bot
                 and ref_candidate.membership_status not in ("left", "kicked"))
+    handled_typed = await _apply_typed_handle_constraint(
+        parsed, roster=roster, chat_id=chat_id, db=db, bot=bot,
+        mtproto=mtproto, text=text, allow_banned=allow_banned,
+        allow_absent=allow_absent, ref_candidate=ref_candidate,
+        username=username, mention=mention, ref=ref,
+        mention_ids=mention_ids)
+    if handled_typed is not None:
+        return handled_typed
+    if username and roster is not None:
+        username_matches = roster.find_username(username)
+        if len(username_matches) > 1:
+            return replace(
+                parsed, target_ref="", target_user_id=None,
+                target_username=username, target_mention=mention,
+                target_resolution="ambiguous",
+                target_candidates=tuple(
+                    _candidate_option(item) for item in username_matches
+                    if item.user_id is not None))
+    if (roster is not None and not username
+            and not str(mention or "").strip().isdigit()):
+        ambiguity_matches = addressees.identity_ambiguity_candidates(
+            roster, mention=mention, text=text, candidate=ref_candidate,
+            include_inactive=True)
+        candidates = [item for item in ambiguity_matches
+                      if item.user_id is not None and not item.is_bot]
+
+        def _explicit_handle(item) -> bool:
+            if str(mention or "").strip().startswith("@"):
+                return True
+            item_username = str(
+                getattr(item, "username", "") or "").strip().lstrip("@")
+            return bool(item_username) and bool(re.search(
+                rf"(?<![\w@])@{re.escape(item_username)}(?!\w)",
+                str(text or ""), re.IGNORECASE))
+
+        reply_pin = bool(
+            reply_uid is not None
+            and (not candidates or any(
+                item.user_id is not None
+                and int(item.user_id) == reply_uid
+                for item in candidates)))
+        sole_alias = bool(
+            len(candidates) == 1
+            and "алиас" in tuple(
+                getattr(candidates[0], "sources", ()) or ()))
+        incomplete_unique = bool(
+            len(candidates) == 1
+            and not bool(getattr(roster, "identity_complete", True))
+            and not _explicit_handle(candidates[0])
+            and not sole_alias)
+        if (len(candidates) > 1 or incomplete_unique) and not (
+                reply_pin and (len(candidates) <= 1 or ref == "reply")):
+            options: dict[int, tuple[int, str, str]] = {}
+            for item in candidates:
+                options[int(item.user_id)] = _candidate_option(item)
+            return replace(
+                parsed, target_ref="", target_user_id=None,
+                target_mention=mention, target_resolution="ambiguous",
+                target_candidates=tuple(options.values()))
 
     def conflicts_with_key(uid: int) -> bool:
-        if mention_ids and uid not in mention_ids:
+        if mention_ids and (uid not in mention_ids or len(mention_ids) > 1):
             return True
         if live_ref:
             return ref_candidate.user_id != uid
@@ -1418,9 +1790,13 @@ async def _materialize_target(parsed: ParsedIntent, *, roster,
         if (bad_ref and tokens and not selected and not parsed.reason
                 and not mention.isdigit()):
             if mention_ids:
-                if not any(item.user_id in mention_ids for token in tokens
-                           for item in roster.find_username(token)):
+                matching_tokens = [
+                    token for token in tokens
+                    if any(item.user_id in mention_ids
+                           for item in roster.find_username(token))]
+                if not matching_tokens:
                     return replace(parsed, target_ref="", target_resolution="ambiguous")
+                selected = matching_tokens
             elif (not mention or mention.casefold() in text.casefold()
                   or parsed.needs_clarification or len(tokens) != 1
                   or db is None or chat_id is None):
@@ -1575,13 +1951,25 @@ async def _materialize_target(parsed: ParsedIntent, *, roster,
     ref_user_id = ref_candidate.user_id if ref_candidate else None
     if (ref and not username and mention and chat_id is not None
             and (db is not None or bot is not None or mtproto is not None)):
-        named_candidate, named_status = (
-            await addressees.resolve_explicit_identity(
+        named_matches, named_status = (
+            await addressees.resolve_explicit_matches(
                 mention, "name", chat_id=int(chat_id), db=db, bot=bot,
                 mtproto=mtproto, allow_banned=allow_banned,
                 allow_absent=allow_absent))
+        named_candidate = (named_matches[0]
+                           if named_status == "resolved" and named_matches
+                           else None)
         if named_status == "ambiguous":
-            return replace(parsed, target_ref="", target_resolution="ambiguous")
+            options = ([_candidate_option(ref_candidate)]
+                       if ref_candidate is not None
+                       and ref_candidate.user_id is not None else [])
+            options.extend(_candidate_option(item) for item in named_matches
+                           if item.user_id is not None)
+            dedup = {item[0]: item for item in options}
+            return replace(
+                parsed, target_ref="", target_user_id=None,
+                target_mention=mention, target_resolution="ambiguous",
+                target_candidates=tuple(dedup.values()))
         if named_candidate is not None and named_candidate.user_id is not None:
             same_as_ref = (ref_user_id is not None
                            and int(named_candidate.user_id) == int(ref_user_id))
@@ -1593,11 +1981,39 @@ async def _materialize_target(parsed: ParsedIntent, *, roster,
                         target_mention=mention,
                         target_resolution="not_a_user")
             elif not same_as_ref:
+                typed = {token.casefold()
+                         for token in _text_usernames(text, bot=bot)}
+                if parsed.reason:
+                    typed -= {token.casefold()
+                              for token in _text_usernames(parsed.reason,
+                                                           bot=bot)}
+                named_username = str(
+                    getattr(named_candidate, "username", "") or ""
+                ).lstrip("@")
+                if named_username and named_username.casefold() in typed:
+                    # The user's named participant and the explicit @username
+                    # agree on one account; a differing model ref is wrong.
+                    return replace(
+                        parsed, target_ref="",
+                        target_user_id=int(named_candidate.user_id),
+                        target_username=named_username,
+                        target_mention=mention,
+                        target_resolution="resolved")
+                options: list[tuple[int, str, str]] = []
+                if ref_candidate is not None and ref_candidate.user_id is not None:
+                    options.append(_candidate_option(ref_candidate))
+                options.append(_candidate_option(named_candidate))
+                dedup = {item[0]: item for item in options}
+                if len(dedup) > 1:
+                    return replace(
+                        parsed, target_ref="", target_user_id=None,
+                        target_mention=mention,
+                        target_resolution="ambiguous",
+                        target_candidates=tuple(dedup.values()))
                 return replace(
                     parsed, target_ref="",
                     target_user_id=int(named_candidate.user_id),
-                    target_username=str(
-                        named_candidate.username or "").lstrip("@"),
+                    target_username=named_username,
                     target_mention=mention,
                     target_resolution="resolved")
 
@@ -1609,12 +2025,22 @@ async def _materialize_target(parsed: ParsedIntent, *, roster,
     if not username and not ref and mention and roster is not None:
         unique: list = []
         seen_ids: set[int] = set()
-        for item in roster.find_exact(mention):
+        for item in addressees.roster_matches_mention(
+                roster, mention, include_bots=True,
+                include_inactive=True):
             if item.user_id is None or item.user_id in seen_ids:
                 continue
             seen_ids.add(item.user_id)
             unique.append(item)
-        if len(unique) == 1:
+        explicit_mention = str(mention or "").strip().startswith("@")
+        unique_explicit = bool(len(unique) == 1 and (
+            "алиас" in tuple(getattr(unique[0], "sources", ()) or ())
+            or (reply_uid is not None
+                and int(unique[0].user_id) == reply_uid
+                and ref in ("", "reply"))))
+        if len(unique) == 1 and (
+                bool(getattr(roster, "identity_complete", True))
+                or explicit_mention or unique_explicit):
             candidate = unique[0]
             return replace(
                 parsed,
@@ -1623,10 +2049,14 @@ async def _materialize_target(parsed: ParsedIntent, *, roster,
                 target_username=str(candidate.username or "").lstrip("@"),
                 target_mention=mention,
                 target_resolution="resolved")
-        if len(unique) > 1:
+        if len(unique) >= 1 and not explicit_mention \
+                and not (reply_uid is not None
+                         and ref in ("", "reply") and len(unique) == 1):
             return replace(parsed, target_ref="", target_user_id=None,
                            target_mention=mention,
-                           target_resolution="ambiguous")
+                           target_resolution="ambiguous",
+                           target_candidates=tuple(
+                               _candidate_option(item) for item in unique))
 
     # 3) Canonical directory lookup for an explicit username, or for an
     # explicit name/alias that the full roster did not resolve exactly.
@@ -1668,9 +2098,37 @@ async def _materialize_target(parsed: ParsedIntent, *, roster,
                            target_username=(username or ""),
                            target_mention=(mention or ""),
                            target_resolution="source_unavailable")
-        candidate, status = await addressees.resolve_explicit_identity(
-            lookup_value, lookup_kind, chat_id=int(chat_id), db=db, bot=bot,
-            mtproto=mtproto, allow_banned=allow_banned, allow_absent=allow_absent)
+        strict_username = bool(
+            lookup_kind == "username" and lookup_value
+            and re.search(rf"(?<![\w@])@{re.escape(lookup_value)}(?!\w)",
+                          str(text or ""), re.IGNORECASE))
+        try:
+            resolved_matches, status = (
+                await addressees.resolve_explicit_matches(
+                    lookup_value, lookup_kind, chat_id=int(chat_id), db=db,
+                    bot=bot, mtproto=mtproto, allow_banned=allow_banned,
+                    allow_absent=allow_absent,
+                    strict_username=strict_username))
+        except (AttributeError, TypeError):
+            resolved_matches, status = (), ""
+            candidate, status = await addressees.resolve_explicit_identity(
+                lookup_value, lookup_kind, chat_id=int(chat_id), db=db,
+                bot=bot, mtproto=mtproto, allow_banned=allow_banned,
+                allow_absent=allow_absent)
+            if candidate is not None:
+                resolved_matches = (candidate,)
+        candidate = (resolved_matches[0]
+                     if status == "resolved" and resolved_matches else None)
+        if status == "ambiguous":
+            return replace(
+                parsed, target_ref="", target_user_id=None,
+                target_username=(username or ""),
+                target_mention=(mention if lookup_kind == "name"
+                                else parsed.target_mention),
+                target_resolution="ambiguous",
+                target_candidates=tuple(
+                    _candidate_option(item) for item in resolved_matches
+                    if item.user_id is not None))
         if candidate is not None and candidate.user_id is not None:
             if username and conflicts_with_key(candidate.user_id):
                 return replace(parsed, target_ref="", target_resolution="ambiguous")
@@ -1683,10 +2141,36 @@ async def _materialize_target(parsed: ParsedIntent, *, roster,
                     target_mention=(mention if lookup_kind == "name"
                                     else parsed.target_mention),
                     target_resolution="not_a_user")
+            candidate_username = str(
+                getattr(candidate, "username", "") or "").lstrip("@")
+            explicit_handle = bool(
+                strict_username
+                or str(mention or "").strip().startswith("@")
+                or (lookup_kind == "username" and candidate_username
+                    and re.search(
+                        rf"(?<![\w@])@{re.escape(candidate_username)}(?!\w)",
+                        str(text or ""), re.IGNORECASE))
+                or re.search(
+                    rf"(?<![\w@]){int(candidate.user_id)}(?!\w)",
+                    str(text or "")))
+            if (roster is not None
+                    and not bool(getattr(roster, "identity_complete", True))
+                    and not explicit_handle
+                    and not (reply_uid is not None
+                             and ref in ("", "reply")
+                             and int(candidate.user_id) == reply_uid)
+                    and not ("алиас" in tuple(
+                        getattr(candidate, "sources", ()) or ()))):
+                return replace(
+                    parsed, target_ref="", target_user_id=None,
+                    target_username=(username or ""),
+                    target_mention=(mention if lookup_kind == "name"
+                                    else parsed.target_mention),
+                    target_resolution="ambiguous",
+                    target_candidates=(_candidate_option(candidate),))
             return replace(
                 parsed, target_ref="", target_user_id=int(candidate.user_id),
-                target_username=(str(candidate.username or "").lstrip("@")
-                                 or username),
+                target_username=(candidate_username or username),
                 target_mention=(mention if lookup_kind == "name"
                                 else parsed.target_mention),
                 target_resolution="resolved")
@@ -2414,6 +2898,9 @@ def build_intent(parsed: ParsedIntent, *, reply: ReplyTarget | None,
         reason=parsed.reason,
         proposal_text=str(proposal_text or ""),
         revision=revision,
+        long_term_mode=str(getattr(parsed, "long_term_mode", "") or ""),
+        requested_duration_seconds=_positive_int(
+            getattr(parsed, "requested_duration_seconds", None)),
     )
     return intent, "", ()
 
@@ -2681,6 +3168,23 @@ def build_question(intent: IntentDraft, *, who: str | None = None) -> str:
     if capability == CAP_WARN:
         return f"Предупредить {who}?"
     return "Применить предложенное действие?"
+
+
+def capability_choice_label(capability: str) -> str:
+    """Short storefront choice label for a moderation capability."""
+    labels = {
+        CAP_MUTE: "Сообщения",
+        CAP_BAN: "Бан",
+        CAP_KICK: "Кик",
+        CAP_DELETE_MESSAGE: "Удалить сообщение",
+        CAP_DELETE_NEW: "Удаление новых сообщений",
+        CAP_MEDIA_RESTRICT: "Медиа",
+        CAP_MEDIA_ALLOW: "Снять запрет медиа",
+        CAP_UNMUTE: "Снять мут",
+        CAP_UNBAN: "Разбан",
+        CAP_WARN: "Предупреждение",
+    }
+    return labels.get(str(capability or ""), str(capability or "Действие"))
 
 
 def capability_action_text(capability: str) -> str:
@@ -6747,6 +7251,9 @@ def validate_frozen_intent(intent: Mapping[str, Any]) -> IntentDraft:
                           or intent.get("proposal") or ""),
         revision=str(intent.get("proposal_revision") or ""),
         admin_demotion_required=bool(intent.get("admin_demotion_required")),
+        long_term_mode=str(intent.get("long_term_mode") or ""),
+        requested_duration_seconds=_positive_int(
+            intent.get("requested_duration_seconds")),
     )
 
 

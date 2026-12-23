@@ -328,11 +328,15 @@ async def test_no_progress_restores_durable_params_for_next_preview():
                             reply_to=target)
     await dp.feed_update(bot2, Update(update_id=21, message=target_reply))
 
-    assert bot2.edited, "target-only reply did not update the panel"
-    text = " ".join(item["text"] for item in bot2.edited)
+    ephemeral = [item for item in bot2.sent
+                 if item.get("ephemeral_message_parameters") is not None]
+    assert ephemeral, "target-only reply did not render a personal panel"
+    text = " ".join(str(item.get("text") or "") for item in ephemeral)
     assert "1 ч" in text
     assert "2 ч" not in text
     assert "тарифа нет" not in text
+    assert all(item.get("ephemeral_message_parameters") is not None
+               for item in bot2.sent), "personal panel leaked publicly"
     stored2 = stack.intake_store.session(created.session_id)
     assert stored2 is not None
     assert int(stored2.intent["params"]["duration_seconds"]) == 3600
@@ -399,11 +403,16 @@ async def test_valid_target_still_edits_real_panel():
 
     await _dispatcher().feed_update(bot, Update(update_id=11, message=reply))
 
-    assert bot.edited, "valid target did not update the panel"
+    ephemeral = [item for item in bot.sent
+                 if item.get("ephemeral_message_parameters") is not None]
+    assert len(ephemeral) == 1, "valid target did not render a personal panel"
+    assert ephemeral[0]["ephemeral_message_parameters"].receiver_user_id \
+        == BUYER
+    assert all(item.get("ephemeral_message_parameters") is not None
+               for item in bot.sent), "personal panel leaked publicly"
     still = panel_handler._sessions.get(CHAT, BUYER)
     assert still is not None and still.token == session.token
     assert still.stage == "intake_preview"
-    assert not bot.sent, "valid clarification must not also send a Direct reply"
 
 
 def test_new_text_is_the_request_not_the_quote():

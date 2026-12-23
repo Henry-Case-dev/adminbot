@@ -1261,7 +1261,8 @@ class RealR06World:
         self.stack.clock["now"] = self.base_now
         self.stack.now = self.dt()
         self.stack.session.messages.clear()
-        for attr in ("edited_messages", "media_sent", "callback_answers",
+        for attr in ("edited_messages", "ephemeral_messages",
+                     "deleted_ephemeral", "media_sent", "callback_answers",
                      "invoices", "rich_messages", "edited_markups",
                      "deleted", "pinned", "unpins", "photos"):
             bucket = getattr(self.stack.session, attr, None)
@@ -1512,6 +1513,13 @@ class RealR06World:
     def delivered_messages(self) -> list[dict]:
         return [dict(m) for m in self.stack.session.messages]
 
+    def ephemeral_messages(self, user_id: int | None = None) -> list[dict]:
+        rows = [dict(item) for item in self.stack.session.ephemeral_messages]
+        if user_id is not None:
+            rows = [item for item in rows
+                    if int(item.get("receiver_user_id") or 0) == int(user_id)]
+        return rows
+
     def last_delivered(self) -> str:
         msgs = self.stack.session.messages
         return str(msgs[-1].get("text") or "") if msgs else ""
@@ -1537,9 +1545,16 @@ class RealR06World:
                           mention: bool = True, **kwargs):
         """Run one real Direct turn through the real Dispatcher/Backend."""
         before = len(self.stack.session.messages)
+        before_eph = len(self.stack.session.ephemeral_messages)
         before_calls = len(self._llm_calls())
         await self.say(user_id, text, mention=mention, **kwargs)
         new_msgs = self.stack.session.messages[before:]
+        new_eph = self.stack.session.ephemeral_messages[before_eph:]
+        personal = [str(item.get("text") or "") for item in new_eph
+                    if int(item.get("receiver_user_id") or 0) == int(user_id)]
+        delivered = [str(m.get("text") or "") for m in new_msgs]
+        if personal:
+            delivered.extend(personal)
         calls = [c for c in self._llm_calls()[before_calls:]
                  if str((c.get("kwargs") or {}).get("module") or "direct_chat")
                  in ("direct_chat", "")]
@@ -1548,11 +1563,12 @@ class RealR06World:
             for c in calls
             if str((c.get("kwargs") or {}).get("correlation_id") or "")))
         return {
-            "delivered": [str(m.get("text") or "") for m in new_msgs],
+            "delivered": delivered,
             "messages": new_msgs,
+            "ephemeral": [dict(item) for item in new_eph],
             "calls": calls,
             "turn_id": turn_ids[-1] if turn_ids else "",
-            "last_text": str(new_msgs[-1].get("text") or "") if new_msgs else "",
+            "last_text": delivered[-1] if delivered else "",
         }
 
     async def initiative_turn(self, *,
@@ -1877,6 +1893,7 @@ class RealR06World:
                            successful_payment=None) -> dict:
         """Feed a real Telegram Message through the product Dispatcher."""
         before = len(self.stack.session.messages)
+        before_eph = len(self.stack.session.ephemeral_messages)
         before_rich = len(self.stack.session.rich_messages)
         before_edits = len(self.stack.session.edited_messages)
         before_calls = len(self._llm_calls())
@@ -1887,27 +1904,47 @@ class RealR06World:
             successful_payment=successful_payment)
         await self.stack.feed(message=msg)
         new_msgs = self.stack.session.messages[before:]
+        new_eph = self.stack.session.ephemeral_messages[before_eph:]
+        personal = [str(item.get("text") or "") for item in new_eph
+                    if int(item.get("receiver_user_id") or 0) == int(user_id)]
+        delivered = [str(m.get("text") or "") for m in new_msgs]
+        if personal:
+            delivered.extend(personal)
         return {
             "message": msg,
-            "delivered": [str(m.get("text") or "") for m in new_msgs],
+            "delivered": delivered,
             "messages": new_msgs,
+            "ephemeral": [dict(m) for m in new_eph],
             "rich": self.stack.session.rich_messages[before_rich:],
             "edited": self.stack.session.edited_messages[before_edits:],
             "calls": self._llm_calls()[before_calls:],
-            "last_text": str(new_msgs[-1].get("text") or "") if new_msgs else "",
+            "last_text": delivered[-1] if delivered else "",
         }
 
     async def feed_callback(self, user_id: int, data: str, *,
                             message_id: int = 999001,
+                            ephemeral_message_id: int | None = None,
                             chat_id: int = CHAT_X, message_text: str = ""):
         before = len(self.stack.session.callback_answers)
+        before_edits = len(self.stack.session.edited_messages)
+        before_messages = len(self.stack.session.messages)
+        before_eph = len(self.stack.session.ephemeral_messages)
         before_calls = len(self._llm_calls())
-        bot_msg = Message(
-            message_id=int(message_id), date=self.dt(),
-            chat=Chat(id=int(chat_id), type="supergroup", title="Тестовая"),
-            from_user=User(id=int(self.stack.bot.id), is_bot=True,
-                           first_name="Adminbot", username="adminbot"),
-            text=str(message_text or ""))
+        if ephemeral_message_id is not None:
+            bot_msg = Message(
+                message_id=0, ephemeral_message_id=int(ephemeral_message_id),
+                date=self.dt(),
+                chat=Chat(id=int(chat_id), type="supergroup", title="Тестовая"),
+                from_user=User(id=int(user_id), is_bot=False,
+                               first_name=f"U{int(user_id)}"),
+                text=str(message_text or "panel"))
+        else:
+            bot_msg = Message(
+                message_id=int(message_id), date=self.dt(),
+                chat=Chat(id=int(chat_id), type="supergroup", title="Тестовая"),
+                from_user=User(id=int(self.stack.bot.id), is_bot=True,
+                               first_name="Adminbot", username="adminbot"),
+                text=str(message_text or ""))
         cb = CallbackQuery(
             id=f"r06cb-{self.stack.update_id + 1}", from_user=User(
                 id=int(user_id), is_bot=False, first_name=f"U{int(user_id)}"),
@@ -1916,6 +1953,11 @@ class RealR06World:
         return {
             "answers": self.stack.session.callback_answers[before:],
             "calls": self._llm_calls()[before_calls:],
+            "edited": self.stack.session.edited_messages[before_edits:],
+            "messages": self.stack.session.messages[before_messages:],
+            "ephemeral": [
+                dict(item) for item in
+                self.stack.session.ephemeral_messages[before_eph:]],
         }
 
     async def summary_turn(self, *, manual: bool = True,

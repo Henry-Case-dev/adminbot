@@ -111,6 +111,9 @@ CLARIFICATION_PARAMETERS = frozenset({
 ADDRESSEE_QUESTION = (
     "Уточни, к кому именно относится поручение: в этом чате я не нашёл "
     "такого участника.")
+AMBIGUOUS_ADDRESSEE_QUESTION = (
+    "Под это имя подходят несколько участников. Кого именно ты имеешь в "
+    "виду? Выбери из списка или напиши @username.")
 
 #: Neutral server question when there is no task text at all (nothing to plan).
 CONTENT_QUESTION = "Опиши, что именно нужно сделать."
@@ -173,6 +176,7 @@ class TaskPlanRequest:
     duration_seconds: int | None = None
     order_id: str = "prepay"
     media_refs: tuple = ()
+    selected_addressee_user_id: int | None = None
 
     @property
     def quote(self):
@@ -195,16 +199,23 @@ RosterProvider = Callable[[int], Awaitable[object | None]]
 #: Only these keys are copied from a model plan into directive targets.  A
 #: model can never widen the chat scope or select a grant/payment field.
 _TARGET_KEYS = ("reply_to_message_id", "user_id")
+_TARGET_TEXT_KEYS = ("addressed_mention",)
 _PREVIEW_KEYS = ("what", "who", "when", "end")
 _ALLOWED_STEP_ACTIONS = ("tool", "deliver", "behavior", "loop", "noop")
 
 
 @dataclass(frozen=True)
 class PlanClarification:
-    """A genuinely missing user parameter (never a guess)."""
+    """A genuinely missing user parameter (never a guess).
+
+    ``options`` carries real opaque ``(id, label)`` choices when the missing
+    parameter is an addressee and several concrete candidates exist.  A model
+    never supplies these ids; they come from the server-built roster.
+    """
 
     parameter: str
     question: str = ""
+    options: tuple[dict[str, str], ...] = ()
 
 
 @dataclass(frozen=True)
@@ -255,6 +266,10 @@ class PlanClarificationRequired(Exception):
     def question(self) -> str:
         return self.clarification.question
 
+    @property
+    def options(self) -> tuple[dict[str, str], ...]:
+        return self.clarification.options
+
 
 class TaskPlanUnavailable(Exception):
     """The existing planner could not produce a valid plan before payment.
@@ -296,6 +311,7 @@ SHOP_TASK_PLAN_SYSTEM_PROMPT = """Ты — планировщик поручен
   "starts_at": <unix-время, необязательно>,
   "expires_at": <unix-время, необязательно>,
   "targets": {{"addressed_ref": "<ref из списка кандидатов, если он дан>",
+               "addressed_mention": "<слова, которыми пользователь назвал адресата>",
                "addressed_user_id": <известный telegram user id, если списка нет>,
                "reply_to_message_id": <id, необязательно>}},
   "claims": [
@@ -374,7 +390,10 @@ SHOP_TASK_PLAN_SYSTEM_PROMPT = """Ты — планировщик поручен
    catch_up — обработать каждый пропущенный слот по одному. Если не указано,
    для at используется run_late, для interval — merge, для calendar — skip.
 7. Адресат: если в контексте дан список кандидатов, верни targets.addressed_ref
-   ровно из этого списка. Числовой addressed_user_id в этом случае не
+   ровно из этого списка и targets.addressed_mention словами пользователя.
+   Если под названное имя, ник, псевдоним или падеж подходят несколько разных
+   реальных кандидатов — не выбирай одного из них: верни needs с
+   parameter=addressee. Числовой addressed_user_id в этом случае не
    используй. Если нужного человека в списке нет — верни needs с
    parameter=addressee; не выдумывай id. Если список кандидатов не дан,
    addressed_user_id допустим только как уже известный id из контекста; иначе
@@ -523,6 +542,10 @@ def _clean_targets(raw: Any) -> dict:
         number = _positive_int(value)
         if number is not None:
             targets[key] = number
+    for key in _TARGET_TEXT_KEYS:
+        value = raw.get(key)
+        if isinstance(value, str) and value.strip():
+            targets[key] = " ".join(value.split())[:128]
     return targets
 
 
@@ -705,24 +728,83 @@ def _roster_user_id(roster: Any, value: Any) -> int | None:
     return None
 
 
-def _resolve_addressee(raw_targets: Any, roster: Any
+def _addressee_ambiguity(roster: Any, candidate: Any, mention: str,
+                         request_text: str) -> tuple:
+    """Real roster candidates the user's own naming could refer to.
+
+    Returns an empty tuple when the naming is unique under a complete roster
+    (or when no naming evidence exists); multiple matches and a single match
+    under an incomplete roster both return candidates that must be clarified
+    before any plan is frozen.
+    """
+    if roster is None:
+        return ()
+    try:
+        from services import addressee_resolution as addrs
+    except Exception:      # noqa: BLE001 — no shared matcher = legacy path
+        return ()
+    matches = addrs.identity_ambiguity_candidates(
+        roster, mention=mention, text=request_text, candidate=candidate,
+        include_inactive=True)
+    real = [item for item in matches
+            if getattr(item, "user_id", None) is not None
+            and not bool(getattr(item, "is_bot", False))]
+    uid = _candidate_user_id(candidate)
+    del uid
+    if len(real) > 1:
+        return tuple(real)
+    if len(real) == 1:
+        username = str(
+            getattr(real[0], "username", "") or "").lstrip("@")
+        explicit_handle = bool(
+            str(mention or "").strip().startswith("@")
+            or (username and re.search(
+                rf"(?<![\w@])@{re.escape(username)}(?!\w)",
+                str(request_text or ""), re.IGNORECASE)))
+        if bool(getattr(roster, "identity_complete", True)) \
+                or explicit_handle:
+            return ()
+        return tuple(real)
+    return ()
+
+
+def _task_target_options(candidates: tuple) -> tuple[dict[str, str], ...]:
+    try:
+        from services import addressee_resolution as addrs
+        return addrs.candidate_option_payload(candidates)
+    except Exception:      # noqa: BLE001 — no options, question still valid
+        return ()
+
+
+def _resolve_addressee(raw_targets: Any, roster: Any,
+                       request_text: str = "",
+                       selected_user_id: int | None = None
                        ) -> tuple[int | None, PlanClarification | None]:
     """Resolve the plan's addressee through the shared roster seam.
 
     * roster given: only a real candidate (by opaque ref or a verified numeric
-      id) becomes ``targets.addressed_user_id``; anything else is a
-      clarification, never an invented id;
+      id) becomes ``targets.addressed_user_id``; a name shared by several real
+      chat participants asks for clarification instead of choosing one;
+      anything else is a clarification, never an invented id;
     * no roster (legacy callers/tests): the historical numeric field is kept
       unchanged; a ref that cannot be resolved is not guessed.
     """
+    if selected_user_id is not None and roster is not None:
+        selected_id = _roster_user_id(roster, selected_user_id)
+        if selected_id is not None:
+            return selected_id, None
     if not isinstance(raw_targets, Mapping):
         return None, None
     ref = raw_targets.get("addressed_ref")
     raw_id = raw_targets.get("addressed_user_id")
+    mention = raw_targets.get("addressed_mention")
+    mention_text = mention.strip() if isinstance(mention, str) else ""
     if roster is None:
         if isinstance(ref, str) and ref.strip():
             return None, PlanClarification("addressee", ADDRESSEE_QUESTION)
         return _positive_int(raw_id), None
+    candidate = None
+    user_id = None
     if isinstance(ref, str) and ref.strip():
         getter = getattr(roster, "get", None)
         try:
@@ -734,13 +816,31 @@ def _resolve_addressee(raw_targets: Any, roster: Any
         user_id = _candidate_user_id(candidate)
         if user_id is None:
             return None, PlanClarification("addressee", ADDRESSEE_QUESTION)
-        return user_id, None
-    if raw_id is not None:
+    elif raw_id is not None:
         user_id = _roster_user_id(roster, raw_id)
         if user_id is None:
             return None, PlanClarification("addressee", ADDRESSEE_QUESTION)
-        return user_id, None
-    return None, None
+        try:
+            candidate = next(
+                (item for item in roster.persons()
+                 if _candidate_user_id(item) == user_id), None)
+        except Exception:      # noqa: BLE001
+            candidate = None
+    else:
+        return None, None
+    ambiguous = _addressee_ambiguity(
+        roster, candidate, mention_text, request_text)
+    if ambiguous:
+        options = _task_target_options(ambiguous)
+        if len(options) == 1:
+            question = (
+                "Не удалось подтвердить, что в чате только один такой "
+                "участник. Выбери найденного или напиши @username.")
+        else:
+            question = AMBIGUOUS_ADDRESSEE_QUESTION
+        return None, PlanClarification(
+            "addressee", question, options=options)
+    return user_id, None
 
 
 # ── semantic scope → concrete ids (author vs recipient) ────────────────────
@@ -776,6 +876,16 @@ def _roster_ref_user_id(roster: Any, raw: Any) -> tuple[int | None, str]:
             return _candidate_user_id(matches[0]), ""
         if len(matches) > 1:
             return None, "ambiguous"
+    try:
+        from services import addressee_resolution as addrs
+        form_matches = addrs.roster_matches_mention(
+            roster, text, include_inactive=True)
+    except Exception:      # noqa: BLE001
+        form_matches = ()
+    if len(form_matches) == 1:
+        return _candidate_user_id(form_matches[0]), ""
+    if len(form_matches) > 1:
+        return None, "ambiguous"
     return None, ""
 
 
@@ -1174,7 +1284,9 @@ def validate_plan(raw: Any, *, allowed_tools: Iterable[str] | set[str] | None,
                   now: int, default_expires_at: int | None = None,
                   timezone: str = "", roster: Any = None,
                   author_user_id: int | None = None,
-                  media_refs: Iterable[Mapping] | None = None
+                  media_refs: Iterable[Mapping] | None = None,
+                  request_text: str = "",
+                  selected_addressee_user_id: int | None = None
                   ) -> PlanValidation:
     """Validate a model plan against the v54 contract.  Never throws.
 
@@ -1424,7 +1536,8 @@ def validate_plan(raw: Any, *, allowed_tools: Iterable[str] | set[str] | None,
             repairable=True)
     targets = _clean_targets(payload.get("targets"))
     addressed, clarification = _resolve_addressee(
-        payload.get("targets"), roster)
+        payload.get("targets"), roster, request_text=request_text,
+        selected_user_id=selected_addressee_user_id)
     if clarification is not None:
         return PlanValidation(reason=REASON_CLARIFICATION,
                               clarification=clarification)
@@ -1476,13 +1589,16 @@ def validate_plan(raw: Any, *, allowed_tools: Iterable[str] | set[str] | None,
 
 def parse_plan(raw: Any, *, allowed_tools: Iterable[str] | set[str] | None,
                now: int, default_expires_at: int | None = None,
-               timezone: str = "", roster: Any = None
+               timezone: str = "", roster: Any = None,
+               request_text: str = "",
+               selected_addressee_user_id: int | None = None
                ) -> dict | None:
     """Validate a model plan and return it, or ``None`` (compatibility API)."""
     return validate_plan(
         raw, allowed_tools=allowed_tools, now=int(now),
         default_expires_at=default_expires_at, timezone=timezone,
-        roster=roster).plan
+        roster=roster, request_text=request_text,
+        selected_addressee_user_id=selected_addressee_user_id).plan
 
 
 # ── bounded compile loop (validation repair; transport owns transients) ────
@@ -1526,12 +1642,16 @@ def _messages(*, catalog: Mapping[str, tuple[str, ...]], order, text: str,
     system = SHOP_TASK_PLAN_SYSTEM_PROMPT.format(
         tools=_catalog_text(catalog))
     local_line = _local_time_line(int(now), timezone)
+    selected_addressee = getattr(
+        order, "selected_addressee_user_id", None)
     user = (
         f"Сейчас (unix): {int(now)}\n"
         f"{local_line}"
         f"Чат: {getattr(order, 'chat_id', None)}\n"
         f"Покупатель: {getattr(order, 'buyer_user_id', None)}\n"
-        f"Поручение: {text}"
+        + (f"Адресат уже выбран покупателем: user_id={int(selected_addressee)}.\n"
+           if selected_addressee is not None else "")
+        + f"Поручение: {text}"
     )
     block = _roster_block(roster)
     if block:
@@ -1615,7 +1735,10 @@ async def compile_plan_outcome(*, llm, order, text: str,
             roster=roster,
             author_user_id=_positive_int(
                 getattr(order, "buyer_user_id", None)),
-            media_refs=normalize_media_refs(effective_media_refs))
+            media_refs=normalize_media_refs(effective_media_refs),
+            request_text=str(text or ""),
+            selected_addressee_user_id=_positive_int(
+                getattr(order, "selected_addressee_user_id", None)))
         if validation.plan is not None:
             return PlanOutcome(plan=validation.plan, attempts=attempts,
                                repaired=repaired)
@@ -1737,7 +1860,7 @@ def build_llm_compiler(llm, *, tools_provider=None,
 
 
 __all__ = [
-    "ADDRESSEE_QUESTION",
+    "ADDRESSEE_QUESTION", "AMBIGUOUS_ADDRESSEE_QUESTION",
     "CLARIFICATION_PARAMETERS",
     "COMPILER_UNAVAILABLE",
     "CONTENT_QUESTION",

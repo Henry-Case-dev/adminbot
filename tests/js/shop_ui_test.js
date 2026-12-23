@@ -581,16 +581,16 @@ const unavailablePaidCtx = Object.assign({}, unavailableFreeCtx, {
 assert.strictEqual(methods.shopCheckoutBlocked.call(unavailablePaidCtx, {
   key: 'personality', pricing_mode: 'fixed', price_xtr: 25,
   availability: { state: 'available' },
-}), 'Оплата временно недоступна. Звёзды не списываются.',
-  'paid keeps the factual no-debit wording');
+}), 'Оплата временно недоступна.',
+  'paid keeps a factual retry wording');
 const closedPaidCtx = Object.assign({}, unavailablePaidCtx, {
   shopCatalog: { checkout: { state: 'closed', paid: false, free: false } },
 });
 assert.strictEqual(methods.shopCheckoutBlocked.call(closedPaidCtx, {
   key: 'personality', pricing_mode: 'fixed', price_xtr: 25,
   availability: { state: 'available' },
-}), 'Оформление временно закрыто. Звёзды не списываются.',
-  'paid closed checkout keeps the factual no-debit wording');
+}), 'Оформление временно закрыто.',
+  'paid closed checkout keeps a factual retry wording');
 const noCatalogFreeCtx = Object.assign({}, unavailableFreeCtx, {
   shopCatalog: {}, shopCheckoutTier: null,
 });
@@ -1340,8 +1340,7 @@ const confirmFingerprint = (async function () {
         // The real server returns unavailable with an empty preview when the
         // shown material token no longer matches.
         return { status: 'unavailable', session_id: 'sess-fp',
-                 preview: {}, message: 'Условия предложения изменились — ' +
-                   'звёзды не списаны.' };
+                 preview: {}, message: 'Условия предложения изменились.' };
       }
       assert.ok(url.endsWith('/api/shop/describe'), url);
       describePosted = body;
@@ -1380,10 +1379,10 @@ const confirmFingerprint = (async function () {
     api: async function (url) {
       if (url.endsWith('/api/shop/confirm')) {
         return { status: 'unavailable', session_id: 'sess-free',
-                 preview: {}, message: 'Условия изменились — звёзды не списаны.' };
+                 preview: {}, message: 'Условия изменились.' };
       }
       return { status: 'unavailable', session_id: 'sess-free',
-               preview: {}, message: 'Не удалось обновить — звёзды не списаны.' };
+               preview: {}, message: 'Не удалось обновить предложение.' };
     },
   });
   await methods.shopConfirmIntake.call(freeCtx);
@@ -1423,7 +1422,7 @@ const confirmFingerprint = (async function () {
     loadShop: async function () {},
     api: async function () {
       return { status: 'closed',
-               message: 'Платная покупка недоступна. Stars не списывались.' };
+               message: 'Платная покупка недоступна.' };
     },
   };
   await methods.shopStartCheckout.call(freeCheckoutCtx,
@@ -1486,7 +1485,7 @@ const confirmFingerprint = (async function () {
     'user');
   const paidStale = paidNotices[paidNotices.length - 1];
   assert.ok(/Оплата не начата/.test(paidStale)
-    && /Звёзды не списывались/.test(paidStale), paidStale);
+    && !/не списан|Stars/i.test(paidStale), paidStale);
   paidNotices.length = 0;
   paidCtx.shopCheckoutProduct = paidProduct;
   paidCtx.shopCatalog = freeCheckoutCtx.shopCatalog;
@@ -1495,7 +1494,7 @@ const confirmFingerprint = (async function () {
     'user');
   const paid409 = paidNotices[paidNotices.length - 1];
   assert.ok(/Оплата не начата/.test(paid409)
-    && /Звёзды не списывались/.test(paid409), paid409);
+    && !/не списан|Stars/i.test(paid409), paid409);
 
   function startIntakeCtx(product, owner, response) {
     return {
@@ -1524,7 +1523,7 @@ const confirmFingerprint = (async function () {
                               availability: { state: 'available' } };
   const serverUnavailable = {
     status: 'unavailable', session_id: 's-free',
-    message: 'Магазин временно недоступен. Звёзды не списаны.',
+    message: 'Магазин временно недоступен.',
   };
   const freeStart = startIntakeCtx(freeIntakeProduct, false,
     serverUnavailable);
@@ -1539,7 +1538,7 @@ const confirmFingerprint = (async function () {
     });
   const freeErrorStart = startIntakeCtx(freeIntakeProduct, false,
     { status: 'error', session_id: 's-free',
-      message: 'Магазин временно недоступен. Звёзды не списаны.' });
+      message: 'Магазин временно недоступен.' });
   await methods.shopStartIntake.call(freeErrorStart, freeIntakeProduct);
   assert.ok(freeErrorStart.shopIntake
     && !/звёзд|оплат|счёт|возврат/i.test(freeErrorStart.shopIntake.message),
@@ -1555,8 +1554,9 @@ const confirmFingerprint = (async function () {
   const paidStart = startIntakeCtx(paidIntakeProduct, false,
     serverUnavailable);
   await methods.shopStartIntake.call(paidStart, paidIntakeProduct);
-  assert.ok(/Звёзды не списаны/.test(paidStart.shopIntake.message),
-    'paid intake start keeps the server no-debit message');
+  assert.ok(/Магазин временно недоступен/.test(paidStart.shopIntake.message)
+    && !/не списан|звёзд/i.test(paidStart.shopIntake.message),
+    'paid intake start keeps the factual server reason without no-debit');
 
   // Selecting a replacement invalidates an old avatar before the upload
   // settles; success then binds the new server-issued reference and filename.
@@ -1838,7 +1838,7 @@ assert.strictEqual(
 
 const refreshCtx = {
   shopIntake: { status: 'preview', session_id: 'sess-6',
-                preview: { fingerprint: 'fp-old',
+                preview: { fingerprint: 'fp-old', free: false, price_xtr: 4,
                            conditions: 'Старые условия' } },
   shopIntakeBusy: false,
   shopIntakeError: '',

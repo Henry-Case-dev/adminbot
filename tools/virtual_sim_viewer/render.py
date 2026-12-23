@@ -203,7 +203,7 @@ def render_item(item: Mapping[str, Any],
             f'<div class="msg-head"><span class="who">👤 {who}</span>{head}</div>'
             f'<div class="msg-body">{_chat_text(item.get("text"))}</div></div>')
 
-    if kind == "message_sent":
+    if kind in ("message_sent", "ephemeral_message_sent"):
         message_id = item.get("message_id")
         deleted_seq = int(item.get("deleted_seq") or 0)
         deleted = (
@@ -231,7 +231,7 @@ def render_item(item: Mapping[str, Any],
             f'{_keyboard_html(item.get("keyboard"))}'
             f'{raw_details}</div>')
 
-    if kind == "message_edited":
+    if kind in ("message_edited", "ephemeral_message_edited"):
         message_id = item.get("message_id")
         raw_details = ""
         if item.get("ids_redacted") and item.get("text_raw"):

@@ -196,6 +196,61 @@ SHOP_PANEL_WINDOWS_DDL = (
     f"ON {SHOP_PANEL_WINDOWS_TABLE} (kind, expires_at)",
 )
 
+#: SHOP-PRIVATE-WINDOWS-2026-12-23: additive per-recipient delivery records
+#: and opaque private-continuation links (v65).  One row per recipient copy.
+SHOP_WINDOW_DELIVERIES_SCHEMA_VERSION = 66
+SHOP_WINDOW_DELIVERIES_TABLE = "shop_panel_deliveries"
+SHOP_WINDOW_LINKS_TABLE = "shop_panel_links"
+SHOP_WINDOW_DELIVERIES_MIGRATION_STEP_NAME = "shop_window_deliveries_v66"
+
+SHOP_WINDOW_DELIVERIES_DDL = (
+    f"""
+    CREATE TABLE IF NOT EXISTS {SHOP_WINDOW_DELIVERIES_TABLE} (
+        id                    INTEGER PRIMARY KEY AUTOINCREMENT,
+        logical_window        TEXT NOT NULL,
+        generation            INTEGER NOT NULL DEFAULT 1,
+        state_version         INTEGER NOT NULL DEFAULT 1,
+        purpose               TEXT NOT NULL,
+        source_chat_id        INTEGER NOT NULL,
+        source_thread_id      INTEGER,
+        owner_user_id         INTEGER NOT NULL,
+        recipient_user_id     INTEGER NOT NULL,
+        recipient_role        TEXT NOT NULL DEFAULT 'buyer',
+        transport             TEXT NOT NULL,
+        delivery_chat_id      INTEGER NOT NULL,
+        telegram_message_id   INTEGER,
+        ephemeral_message_id  INTEGER,
+        delete_due_at         INTEGER,
+        expires_at            INTEGER,
+        cleanup_state         TEXT NOT NULL DEFAULT 'active',
+        retry_after           INTEGER,
+        sweep_not_before      INTEGER,
+        sweep_lease_until     INTEGER,
+        created_at            INTEGER NOT NULL,
+        updated_at            INTEGER NOT NULL
+    )
+    """,
+    "CREATE INDEX IF NOT EXISTS idx_shop_window_deliveries_logical "
+    f"ON {SHOP_WINDOW_DELIVERIES_TABLE} (logical_window, recipient_role)",
+    "CREATE INDEX IF NOT EXISTS idx_shop_window_deliveries_due "
+    f"ON {SHOP_WINDOW_DELIVERIES_TABLE} (cleanup_state, expires_at)",
+    f"""
+    CREATE TABLE IF NOT EXISTS {SHOP_WINDOW_LINKS_TABLE} (
+        token              TEXT PRIMARY KEY,
+        owner_user_id      INTEGER NOT NULL,
+        source_chat_id     INTEGER NOT NULL,
+        source_thread_id   INTEGER,
+        session_token      TEXT NOT NULL DEFAULT '',
+        generation         INTEGER NOT NULL DEFAULT 1,
+        expires_at         INTEGER NOT NULL,
+        consumed_at        INTEGER,
+        created_at         INTEGER NOT NULL
+    )
+    """,
+    "CREATE INDEX IF NOT EXISTS idx_shop_window_links_owner "
+    f"ON {SHOP_WINDOW_LINKS_TABLE} (owner_user_id, expires_at)",
+)
+
 #: F2 hardening: at most one non-terminal, non-superseded draft per owner.
 #: Repair legacy duplicates first (keep the newest by updated_at/revision/rowid),
 #: then enforce it with a partial unique index.  The same statements run in the
@@ -247,6 +302,12 @@ _TASK_PLAN_STATE_KEY = "_task_plan_state"
 #: Reserved key: durable model-visible media references attached to the
 #: checkout/task (opaque asset ids; no raw Telegram file ids).
 _TASK_MEDIA_REFS_KEY = "_media_refs"
+#: Reserved key: server-verified addressee chosen by the buyer for an open
+#: task-plan clarification (opaque numeric user id from the real roster).
+_TASK_ADDRESSEE_KEY = "_task_addressee_user_id"
+#: Reserved key: structured, privacy-safe observer copy of the current stage
+#: (service/target/selected conditions/question only; never private input).
+_OBSERVER_TEXT_KEY = "_observer_text"
 #: Reserved key: the checkout was started from a bot panel message (safe to
 #: retire on edit failure) rather than from a user's own message.
 _PANEL_FROM_BOT_KEY = "_panel_message_from_bot"
@@ -260,6 +321,10 @@ _PANEL_ANCHOR_KEY = "_panel_anchor_provenance"
 #: idle cleanup, or explicit close).  /shop must offer resume from this state
 #: even if a stale message id was not cleared for some reason.
 _WINDOW_LOST_KEY = "_window_lost"
+#: The session's old public window was closed by the startup/migration pass.
+#: Its legacy token callbacks must stay stale even when no delivery row for
+#: that public message ever existed.
+_WINDOW_REVOKED_KEY = "_window_revoked"
 #: Reserved keys for the durable low-volume window sweep (R-312-03).  A failed
 #: Telegram attempt keeps ``session_message_id``; the row is skipped until the
 #: delay elapsed (``_sweep_not_before``) and a crashed attempt is retried after
@@ -293,6 +358,8 @@ class PanelSession:
     panel_anchor_provenance: str = ""
     #: The visual checkout window is gone (edit+resend failed / idle cleanup).
     window_lost: bool = False
+    #: The old public window was explicitly revoked by migration/startup.
+    window_revoked: bool = False
     description: str = ""
     image_file_id: str | None = None
     order_id: str | None = None
@@ -312,6 +379,10 @@ class PanelSession:
     #: asset_id/kind/mime/...) attached to this checkout/task. Persisted in the
     #: same reserved reply_target_json blob (no DDL).
     media_refs: list[dict] | None = None
+    #: Verified addressee chosen from a task-plan clarification button.
+    task_addressee_user_id: int | None = None
+    #: Privacy-safe observer summary for the current step.
+    observer_text: str = ""
     #: Retry state of the window sweep; ``None`` means "eligible now".
     sweep_not_before: datetime | None = None
     sweep_lease_until: datetime | None = None
@@ -361,6 +432,47 @@ class PanelWindow:
     thread_id: int | None = None
 
 
+@dataclass
+class WindowDelivery:
+    """One transport delivery of a shop window to one recipient."""
+
+    id: int = 0
+    logical_window: str = ""
+    generation: int = 1
+    state_version: int = 1
+    purpose: str = "owner_interactive"
+    source_chat_id: int = 0
+    source_thread_id: int | None = None
+    owner_user_id: int = 0
+    recipient_user_id: int = 0
+    recipient_role: str = "buyer"
+    transport: str = "private"
+    delivery_chat_id: int = 0
+    telegram_message_id: int | None = None
+    ephemeral_message_id: int | None = None
+    delete_due_at: datetime | None = None
+    expires_at: datetime | None = None
+    cleanup_state: str = "active"
+    retry_after: int | None = None
+    sweep_not_before: datetime | None = None
+    sweep_lease_until: datetime | None = None
+    created_at: datetime | None = None
+    updated_at: datetime | None = None
+
+
+@dataclass
+class WindowLink:
+    token: str = ""
+    owner_user_id: int = 0
+    source_chat_id: int = 0
+    source_thread_id: int | None = None
+    session_token: str = ""
+    generation: int = 1
+    expires_at: datetime | None = None
+    consumed_at: datetime | None = None
+    created_at: datetime | None = None
+
+
 def _as_utc(moment: datetime | None) -> datetime | None:
     if moment is None:
         return None
@@ -377,7 +489,12 @@ def _moment(value: int | float | None) -> datetime | None:
     if value is None:
         return None
     try:
-        return datetime.fromtimestamp(int(value), tz=timezone.utc)
+        stamp = int(value)
+        if stamp <= 0:
+            # ``_epoch(None)`` stores 0 for nullable time columns; epoch 0 is
+            # "absent", never a 1970 deadline that would fire an immediate wake.
+            return None
+        return datetime.fromtimestamp(stamp, tz=timezone.utc)
     except (TypeError, ValueError, OSError):
         return None
 
@@ -404,6 +521,15 @@ def _session_reply_blob(session: PanelSession) -> dict:
                                       if isinstance(item, dict)]
     else:
         data.pop(_TASK_MEDIA_REFS_KEY, None)
+    if getattr(session, "task_addressee_user_id", None) is not None:
+        data[_TASK_ADDRESSEE_KEY] = int(session.task_addressee_user_id)
+    else:
+        data.pop(_TASK_ADDRESSEE_KEY, None)
+    observer_text = str(getattr(session, "observer_text", "") or "")
+    if observer_text:
+        data[_OBSERVER_TEXT_KEY] = observer_text
+    else:
+        data.pop(_OBSERVER_TEXT_KEY, None)
     if session.panel_message_from_bot:
         data[_PANEL_FROM_BOT_KEY] = True
     else:
@@ -418,6 +544,10 @@ def _session_reply_blob(session: PanelSession) -> dict:
         data[_WINDOW_LOST_KEY] = True
     else:
         data.pop(_WINDOW_LOST_KEY, None)
+    if getattr(session, "window_revoked", False):
+        data[_WINDOW_REVOKED_KEY] = True
+    else:
+        data.pop(_WINDOW_REVOKED_KEY, None)
     if session.sweep_not_before is not None:
         data[_SWEEP_NOT_BEFORE_KEY] = _epoch(session.sweep_not_before)
     else:
@@ -591,6 +721,9 @@ class SessionStore:
         self._now_fn = now_fn or (lambda: datetime.now(timezone.utc))
         self._items: dict[str, PanelSession] = {}
         self._windows: dict[tuple[int, int, str], PanelWindow] = {}
+        self._deliveries: dict[int, WindowDelivery] = {}
+        self._delivery_seq = 0
+        self._links: dict[str, WindowLink] = {}
         self._lock = threading.RLock()
 
     def set_session_ttl_provider(self, provider) -> None:
@@ -1146,6 +1279,7 @@ class SessionStore:
             return tuple(
                 session for session in self._items.values()
                 if session.session_message_id is not None
+                and int(session.session_message_id) > 0
                 and session.stage not in TERMINAL_STAGES
                 and session.stage != "expired"
                 and session.stage not in (
@@ -1157,14 +1291,18 @@ class SessionStore:
 
     def clear_session_window(self, token: str,
                              message_id: int | None = None, *,
-                             clear_panel_anchor: bool = False) -> None:
+                             clear_panel_anchor: bool = False,
+                             revoked: bool = False,
+                             mark_lost: bool = True) -> None:
         """Detach a deleted/deactivated checkout message; keep the draft.
 
         With ``message_id`` the detach happens only while that exact message is
         still the registered one, so a concurrent resume is never clobbered.
         ``clear_panel_anchor`` is for a terminal card that is kept in chat: it
         also drops the anchor pointer so the orphan-panel sweep cannot later
-        mistake the preserved card for disposable shop UI.
+        mistake the preserved card for disposable shop UI.  ``mark_lost=False``
+        revokes only the old public token/links while a live private delivery
+        keeps the draft window usable.
         """
         with self._lock:
             session = self._items.get(str(token))
@@ -1179,8 +1317,24 @@ class SessionStore:
                 session.panel_message_id = None
                 session.panel_message_from_bot = False
                 session.panel_anchor_provenance = ""
-            session.window_lost = True
+            if mark_lost:
+                session.window_lost = True
+            if revoked:
+                session.window_revoked = True
             session.revision = int(session.revision or 0) + 1
+
+    def mark_window_revoked(self, token: str, *,
+                            mark_lost: bool = True) -> bool:
+        """Revoke an old public window token without dropping a live delivery."""
+        with self._lock:
+            session = self._items.get(str(token))
+            if session is None:
+                return False
+            session.window_revoked = True
+            if mark_lost:
+                session.window_lost = True
+            session.revision = int(session.revision or 0) + 1
+            return True
 
     def claim_draft_window(self, token: str, message_id: int,
                            now: datetime | None = None, *,
@@ -1409,6 +1563,7 @@ class SessionStore:
             return tuple(
                 session for session in self._items.values()
                 if session.session_message_id is not None
+                and int(session.session_message_id) > 0
                 and session.stage != "done"
                 and (session.stage in ("cancelled", "expired")
                      or session.superseded)
@@ -1492,6 +1647,7 @@ class SessionStore:
             return tuple(
                 session for session in self._items.values()
                 if session.session_message_id is not None
+                and int(session.session_message_id) > 0
                 and session.stage == "done"
                 and session.updated_at is not None
                 and session.updated_at
@@ -1669,6 +1825,330 @@ class SessionStore:
         with self._lock:
             self._items.clear()
             self._windows.clear()
+            self._deliveries.clear()
+            self._links.clear()
+            self._delivery_seq = 0
+
+    def legacy_public_windows(self) -> tuple[dict, ...]:
+        """Registered public group windows from before private delivery."""
+        with self._lock:
+            out: list[dict] = []
+            for key, window in self._windows.items():
+                base_kind, thread_id = _split_window_kind(key[2])
+                if (base_kind == "main" and int(window.chat_id) < 0
+                        and int(window.message_id) > 0):
+                    out.append({
+                        "kind": "window", "chat_id": int(window.chat_id),
+                        "user_id": int(window.user_id),
+                        "thread_id": thread_id,
+                        "message_id": int(window.message_id), "token": ""})
+            for session in self._items.values():
+                if int(session.chat_id) >= 0:
+                    continue
+                panel_bot = bool(
+                    session.panel_message_from_bot
+                    or session.panel_anchor_provenance == "bot")
+                has_session = bool(session.session_message_id is not None
+                                   and int(session.session_message_id) > 0)
+                has_panel = bool(panel_bot and session.panel_message_id
+                                 is not None
+                                 and int(session.panel_message_id) > 0)
+                if not (has_session or has_panel):
+                    continue
+                out.append({
+                    "kind": "draft", "token": str(session.token),
+                    "chat_id": int(session.chat_id),
+                    "user_id": int(session.user_id),
+                    "thread_id": session.thread_id,
+                    "session_message_id": (
+                        int(session.session_message_id)
+                        if has_session else None),
+                    "panel_message_id": (
+                        int(session.panel_message_id)
+                        if has_panel else None),
+                    "message_id": 0})
+            return tuple(out)
+
+    def clear_legacy_panel_anchor(self, token: str, message_id: int) -> bool:
+        with self._lock:
+            session = self._items.get(str(token))
+            if session is None or session.panel_message_id is None \
+                    or int(session.panel_message_id) != int(message_id):
+                return False
+            session.panel_message_id = None
+            session.panel_message_from_bot = False
+            session.panel_anchor_provenance = ""
+            session.revision = int(session.revision or 0) + 1
+            return True
+
+    # ── per-recipient window deliveries / private continuation links ────
+    @staticmethod
+    def _delivery_active_state(state: str) -> bool:
+        return str(state or "") in ("active", "retry")
+
+    def register_delivery(self, delivery: WindowDelivery) -> WindowDelivery:
+        with self._lock:
+            now = self._now()
+            self._delivery_seq += 1
+            row = WindowDelivery(**{**delivery.__dict__})
+            row.id = self._delivery_seq
+            row.created_at = row.created_at or now
+            row.updated_at = row.updated_at or now
+            row.cleanup_state = row.cleanup_state or "active"
+            self._deliveries[row.id] = row
+            return row
+
+    def update_delivery(self, delivery_id: int, **fields) -> WindowDelivery | None:
+        with self._lock:
+            row = self._deliveries.get(int(delivery_id))
+            if row is None:
+                return None
+            for key, value in fields.items():
+                if hasattr(row, key):
+                    setattr(row, key, value)
+            row.updated_at = self._now()
+            return row
+
+    def get_delivery(self, delivery_id: int) -> WindowDelivery | None:
+        with self._lock:
+            row = self._deliveries.get(int(delivery_id))
+            return WindowDelivery(**row.__dict__) if row is not None else None
+
+    def logical_deliveries(self, logical_window: str
+                           ) -> tuple[WindowDelivery, ...]:
+        with self._lock:
+            rows = [row for row in self._deliveries.values()
+                    if row.logical_window == str(logical_window)]
+            rows.sort(key=lambda item: item.id)
+            return tuple(WindowDelivery(**row.__dict__) for row in rows)
+
+    def active_deliveries(self, logical_window: str, *,
+                          purpose: str | None = None,
+                          recipient_role: str | None = None
+                          ) -> tuple[WindowDelivery, ...]:
+        with self._lock:
+            rows = [row for row in self._deliveries.values()
+                    if row.logical_window == str(logical_window)
+                    and self._delivery_active_state(row.cleanup_state)
+                    and (purpose is None or row.purpose == str(purpose))
+                    and (recipient_role is None
+                         or row.recipient_role == str(recipient_role))]
+            rows.sort(key=lambda item: item.id)
+            return tuple(WindowDelivery(**row.__dict__) for row in rows)
+
+    def active_observer_deliveries(self) -> tuple[WindowDelivery, ...]:
+        with self._lock:
+            rows = [row for row in self._deliveries.values()
+                    if self._delivery_active_state(row.cleanup_state)
+                    and row.purpose == "observer"
+                    and row.recipient_role == "observer"]
+            rows.sort(key=lambda item: item.id)
+            return tuple(WindowDelivery(**row.__dict__) for row in rows)
+
+    def active_owner_private_deliveries(self, recipient_user_id: int
+                                        ) -> tuple[WindowDelivery, ...]:
+        with self._lock:
+            rows = [row for row in self._deliveries.values()
+                    if self._delivery_active_state(row.cleanup_state)
+                    and row.recipient_role == "buyer"
+                    and row.transport == "private"
+                    and int(row.recipient_user_id) == int(recipient_user_id)]
+            rows.sort(key=lambda item: item.id)
+            return tuple(WindowDelivery(**row.__dict__) for row in rows)
+
+    def latest_active_link(self, owner_user_id: int,
+                           now: datetime | None = None) -> WindowLink | None:
+        moment = _as_utc(now) or self._now()
+        with self._lock:
+            candidates = [row for row in self._links.values()
+                          if int(row.owner_user_id) == int(owner_user_id)
+                          and row.consumed_at is None
+                          and row.expires_at is not None
+                          and row.expires_at > moment]
+            if not candidates:
+                return None
+            return WindowLink(**max(candidates,
+                                    key=lambda item: item.created_at
+                                    or moment).__dict__)
+
+    def next_delivery_deadline(self, now: datetime | None = None
+                               ) -> datetime | None:
+        moment = _as_utc(now) or self._now()
+        values: list[datetime] = []
+        with self._lock:
+            for row in self._deliveries.values():
+                if row.cleanup_state in ("deleted", "already_gone",
+                                         "keyboard_removed", "unavailable",
+                                         "superseded"):
+                    continue
+                if row.cleanup_state in ("delete_requested", "retry"):
+                    when = row.sweep_not_before or row.delete_due_at
+                    if when is not None:
+                        values.append(when)
+                elif row.cleanup_state == "active" \
+                        and row.expires_at is not None:
+                    when = row.sweep_not_before or row.expires_at
+                    values.append(when)
+        return min(values) if values else None
+
+    def delivery_by_event(self, *, delivery_chat_id: int,
+                          telegram_message_id: int | None = None,
+                          ephemeral_message_id: int | None = None,
+                          recipient_user_id: int | None = None
+                          ) -> WindowDelivery | None:
+        """Unique active delivery for a concrete incoming event binding."""
+        with self._lock:
+            matches: list[WindowDelivery] = []
+            moment = self._now()
+            for row in self._deliveries.values():
+                if not self._delivery_active_state(row.cleanup_state):
+                    continue
+                if int(row.delivery_chat_id) != int(delivery_chat_id):
+                    continue
+                if recipient_user_id is not None and int(
+                        row.recipient_user_id) != int(recipient_user_id):
+                    continue
+                if row.transport == "ephemeral":
+                    if (ephemeral_message_id is None
+                            or not row.ephemeral_message_id
+                            or int(row.ephemeral_message_id) != int(
+                                ephemeral_message_id)):
+                        continue
+                else:
+                    if (telegram_message_id is None
+                            or not row.telegram_message_id
+                            or int(row.telegram_message_id) != int(
+                                telegram_message_id)):
+                        continue
+                matches.append(WindowDelivery(**row.__dict__))
+            if not matches:
+                return None
+            live = [row for row in matches
+                    if row.expires_at is None or row.expires_at > moment]
+            if len(live) == 1:
+                return live[0]
+            if len(live) > 1:
+                return None
+            return matches[0] if len(matches) == 1 else None
+
+    def event_deliveries(self, *, delivery_chat_id: int,
+                         telegram_message_id: int | None = None,
+                         ephemeral_message_id: int | None = None,
+                         recipient_user_id: int | None = None
+                         ) -> tuple[WindowDelivery, ...]:
+        """All historical bindings for one Telegram message surface."""
+        with self._lock:
+            matches: list[WindowDelivery] = []
+            for row in self._deliveries.values():
+                if int(row.delivery_chat_id) != int(delivery_chat_id):
+                    continue
+                if recipient_user_id is not None and int(
+                        row.recipient_user_id) != int(recipient_user_id):
+                    continue
+                if row.transport == "ephemeral":
+                    if (ephemeral_message_id is None
+                            or not row.ephemeral_message_id
+                            or int(row.ephemeral_message_id) != int(
+                                ephemeral_message_id)):
+                        continue
+                else:
+                    if (telegram_message_id is None
+                            or not row.telegram_message_id
+                            or int(row.telegram_message_id) != int(
+                                telegram_message_id)):
+                        continue
+                matches.append(WindowDelivery(**row.__dict__))
+            matches.sort(key=lambda item: int(item.id or 0), reverse=True)
+            return tuple(matches)
+
+    def revoke_deliveries(self, logical_window: str, *,
+                          keep_generation: int | None = None,
+                          now: datetime | None = None) -> tuple[WindowDelivery, ...]:
+        moment = _as_utc(now) or self._now()
+        with self._lock:
+            changed: list[WindowDelivery] = []
+            for row in self._deliveries.values():
+                if row.logical_window != str(logical_window):
+                    continue
+                if keep_generation is not None                         and int(row.generation) == int(keep_generation):
+                    continue
+                if not self._delivery_active_state(row.cleanup_state):
+                    continue
+                row.cleanup_state = "delete_requested"
+                row.delete_due_at = moment
+                row.updated_at = moment
+                changed.append(WindowDelivery(**row.__dict__))
+            return tuple(changed)
+
+    def due_deliveries(self, now: datetime | None = None
+                       ) -> tuple[WindowDelivery, ...]:
+        moment = _as_utc(now) or self._now()
+        with self._lock:
+            out = []
+            for row in self._deliveries.values():
+                if row.cleanup_state in ("deleted", "already_gone",
+                                         "keyboard_removed", "unavailable",
+                                         "superseded"):
+                    continue
+                if row.sweep_lease_until is not None                         and row.sweep_lease_until > moment:
+                    continue
+                if row.sweep_not_before is not None                         and row.sweep_not_before > moment:
+                    continue
+                due = False
+                if row.cleanup_state in ("delete_requested", "retry"):
+                    due = (row.delete_due_at is None
+                           or row.delete_due_at <= moment)
+                elif row.cleanup_state == "active":
+                    if row.expires_at is not None and row.expires_at <= moment:
+                        due = True
+                if due:
+                    out.append(WindowDelivery(**row.__dict__))
+            out.sort(key=lambda item: item.id)
+            return tuple(out)
+
+    def claim_delivery_cleanup(self, delivery_id: int, now: datetime | None = None,
+                               *, lease_seconds: float = SWEEP_LEASE_SECONDS
+                               ) -> WindowDelivery | None:
+        moment = _as_utc(now) or self._now()
+        with self._lock:
+            row = self._deliveries.get(int(delivery_id))
+            if row is None:
+                return None
+            if row.cleanup_state in ("deleted", "already_gone",
+                                     "keyboard_removed", "unavailable",
+                                     "superseded"):
+                return None
+            row.sweep_lease_until = moment + timedelta(
+                seconds=max(1.0, float(lease_seconds)))
+            row.updated_at = moment
+            return WindowDelivery(**row.__dict__)
+
+    def keep_link(self, link: WindowLink) -> WindowLink:
+        with self._lock:
+            row = WindowLink(**link.__dict__)
+            row.created_at = row.created_at or self._now()
+            self._links[row.token] = row
+            return row
+
+    def get_link(self, token: str) -> WindowLink | None:
+        with self._lock:
+            row = self._links.get(str(token or ""))
+            return WindowLink(**row.__dict__) if row is not None else None
+
+    def consume_link(self, token: str, *, owner_user_id: int,
+                     now: datetime | None = None) -> WindowLink | None:
+        moment = _as_utc(now) or self._now()
+        with self._lock:
+            row = self._links.get(str(token or ""))
+            if row is None or int(row.owner_user_id) != int(owner_user_id):
+                # foreign user never consumes the owner's key
+                return None
+            if row.consumed_at is not None:
+                return None
+            if row.expires_at is not None and row.expires_at <= moment:
+                return None
+            row.consumed_at = moment
+            return WindowLink(**row.__dict__)
 
 
 class SQLitePanelDraftStore(SessionStore):
@@ -1711,6 +2191,8 @@ class SQLitePanelDraftStore(SessionStore):
         for statement in SHOP_PANEL_DRAFTS_SINGLE_ACTIVE_DDL:
             conn.execute(statement)
         for statement in SHOP_PANEL_WINDOWS_DDL:
+            conn.execute(statement)
+        for statement in SHOP_WINDOW_DELIVERIES_DDL:
             conn.execute(statement)
 
     def close(self) -> None:
@@ -1755,10 +2237,13 @@ class SQLitePanelDraftStore(SessionStore):
         media_refs = None
         panel_from_bot = False
         window_lost = False
+        window_revoked = False
         sweep_not_before = None
         sweep_lease_until = None
         tier_id = None
         tier_wait = None
+        task_addressee_user_id = None
+        observer_text = ""
         thread_id = None
         content_required = False
         content_confirmed = False
@@ -1774,12 +2259,23 @@ class SQLitePanelDraftStore(SessionStore):
             if isinstance(stored_refs, list):
                 media_refs = [dict(item) for item in stored_refs
                               if isinstance(item, dict)]
+            raw_task_addr = reply_target.pop(_TASK_ADDRESSEE_KEY, None)
+            try:
+                task_addressee_user_id = (int(raw_task_addr)
+                                          if raw_task_addr is not None
+                                          else None)
+            except (TypeError, ValueError):
+                task_addressee_user_id = None
+            observer_text = str(
+                reply_target.pop(_OBSERVER_TEXT_KEY, "") or "")
             panel_from_bot = bool(reply_target.pop(_PANEL_FROM_BOT_KEY, False))
             anchor_provenance = str(
                 reply_target.pop(_PANEL_ANCHOR_KEY, "") or "")
             if anchor_provenance not in ("bot", "user"):
                 anchor_provenance = ""
             window_lost = bool(reply_target.pop(_WINDOW_LOST_KEY, False))
+            window_revoked = bool(
+                reply_target.pop(_WINDOW_REVOKED_KEY, False))
             sweep_not_before = _moment(
                 reply_target.pop(_SWEEP_NOT_BEFORE_KEY, None))
             sweep_lease_until = _moment(
@@ -1825,6 +2321,7 @@ class SQLitePanelDraftStore(SessionStore):
             panel_message_from_bot=panel_from_bot,
             panel_anchor_provenance=anchor_provenance,
             window_lost=window_lost,
+            window_revoked=window_revoked,
             session_message_id=(int(row["session_message_id"])
                                 if row["session_message_id"] is not None
                                 else None),
@@ -1842,6 +2339,8 @@ class SQLitePanelDraftStore(SessionStore):
             preview_text=str(row["preview_text"] or ""),
             task_plan_state=task_plan_state,
             media_refs=media_refs,
+            task_addressee_user_id=task_addressee_user_id,
+            observer_text=observer_text,
             sweep_not_before=sweep_not_before,
             sweep_lease_until=sweep_lease_until,
             tier_id=tier_id,
@@ -2394,6 +2893,72 @@ class SQLitePanelDraftStore(SessionStore):
             self._conn.commit()
             return int(cursor.rowcount or 0) > 0
 
+    def legacy_public_windows(self) -> tuple[dict, ...]:
+        """Registered public group windows from before private delivery."""
+        with self._lock:
+            out: list[dict] = []
+            rows = self._conn.execute(
+                f"SELECT * FROM {SHOP_PANEL_WINDOWS_TABLE} "
+                "WHERE chat_id < 0 AND message_id > 0").fetchall()
+            for row in rows:
+                window = self._row_to_window(row)
+                if window.kind != "main" or int(window.message_id) <= 0:
+                    continue
+                out.append({
+                    "kind": "window", "chat_id": int(window.chat_id),
+                    "user_id": int(window.user_id),
+                    "thread_id": window.thread_id,
+                    "message_id": int(window.message_id), "token": ""})
+            draft_rows = self._conn.execute(
+                f"SELECT * FROM {SHOP_PANEL_DRAFTS_TABLE} "
+                "WHERE chat_id < 0").fetchall()
+            for row in draft_rows:
+                session = self._row_to_session(row)
+                panel_bot = bool(
+                    session.panel_message_from_bot
+                    or session.panel_anchor_provenance == "bot")
+                has_session = bool(session.session_message_id is not None
+                                   and int(session.session_message_id) > 0)
+                has_panel = bool(panel_bot and session.panel_message_id
+                                 is not None
+                                 and int(session.panel_message_id) > 0)
+                if not (has_session or has_panel):
+                    continue
+                out.append({
+                    "kind": "draft", "token": str(session.token),
+                    "chat_id": int(session.chat_id),
+                    "user_id": int(session.user_id),
+                    "thread_id": session.thread_id,
+                    "session_message_id": (
+                        int(session.session_message_id)
+                        if has_session else None),
+                    "panel_message_id": (
+                        int(session.panel_message_id)
+                        if has_panel else None),
+                    "message_id": 0})
+            return tuple(out)
+
+    def clear_legacy_panel_anchor(self, token: str, message_id: int) -> bool:
+        with self.atomic():
+            session = self._fetch(str(token))
+            if session is None or session.panel_message_id is None \
+                    or int(session.panel_message_id) != int(message_id):
+                return False
+            session.panel_message_id = None
+            session.panel_message_from_bot = False
+            session.panel_anchor_provenance = ""
+            session.revision = int(session.revision or 0) + 1
+            blob = _session_reply_blob(session)
+            cursor = self._conn.execute(
+                f"UPDATE {SHOP_PANEL_DRAFTS_TABLE} "
+                "SET panel_message_id=NULL, reply_target_json=?, "
+                "revision=revision+1, updated_at=? "
+                "WHERE token=? AND panel_message_id=?",
+                (json.dumps(blob, ensure_ascii=False, separators=(",", ":")),
+                 _epoch(self._now()), str(token), int(message_id)))
+            self._conn.commit()
+            return int(cursor.rowcount or 0) > 0
+
     def window_owner(self, chat_id: int, thread_id: int | None,
                      message_id: int | None) -> int | None:
         """Which user, if any, registered this exact message as a main window."""
@@ -2425,6 +2990,7 @@ class SQLitePanelDraftStore(SessionStore):
             rows = self._conn.execute(
                 f"SELECT * FROM {SHOP_PANEL_DRAFTS_TABLE} "
                 "WHERE session_message_id IS NOT NULL "
+                "AND session_message_id > 0 "
                 "AND stage NOT IN ('done', 'cancelled', 'expired', "
                 "'awaiting_tier', 'tier_resolving') "
                 "ORDER BY updated_at ASC").fetchall()
@@ -2438,7 +3004,9 @@ class SQLitePanelDraftStore(SessionStore):
 
     def clear_session_window(self, token: str,
                              message_id: int | None = None, *,
-                             clear_panel_anchor: bool = False) -> None:
+                             clear_panel_anchor: bool = False,
+                             revoked: bool = False,
+                             mark_lost: bool = True) -> None:
         with self.atomic():
             session = self._fetch(str(token))
             if session is None:
@@ -2452,7 +3020,10 @@ class SQLitePanelDraftStore(SessionStore):
                 session.panel_message_id = None
                 session.panel_message_from_bot = False
                 session.panel_anchor_provenance = ""
-            session.window_lost = True
+            if mark_lost:
+                session.window_lost = True
+            if revoked:
+                session.window_revoked = True
             if clear_panel_anchor:
                 self._conn.execute(
                     f"UPDATE {SHOP_PANEL_DRAFTS_TABLE} "
@@ -2468,6 +3039,24 @@ class SQLitePanelDraftStore(SessionStore):
                     (json.dumps(_session_reply_blob(session),
                                 ensure_ascii=False), str(token)))
             self._conn.commit()
+
+    def mark_window_revoked(self, token: str, *,
+                            mark_lost: bool = True) -> bool:
+        """Revoke an old public window token without dropping a live delivery."""
+        with self.atomic():
+            session = self._fetch(str(token))
+            if session is None:
+                return False
+            session.window_revoked = True
+            if mark_lost:
+                session.window_lost = True
+            self._conn.execute(
+                f"UPDATE {SHOP_PANEL_DRAFTS_TABLE} "
+                "SET reply_target_json=?, revision=revision+1 WHERE token=?",
+                (json.dumps(_session_reply_blob(session), ensure_ascii=False),
+                 str(token)))
+            self._conn.commit()
+            return True
 
     def claim_draft_window(self, token: str, message_id: int,
                            now: datetime | None = None, *,
@@ -2731,6 +3320,7 @@ class SQLitePanelDraftStore(SessionStore):
             rows = self._conn.execute(
                 f"SELECT * FROM {SHOP_PANEL_DRAFTS_TABLE} "
                 "WHERE session_message_id IS NOT NULL "
+                "AND session_message_id > 0 "
                 "AND stage <> 'done' "
                 "AND (stage IN ('cancelled', 'expired') OR superseded = 1) "
                 "ORDER BY updated_at ASC").fetchall()
@@ -2825,7 +3415,8 @@ class SQLitePanelDraftStore(SessionStore):
         with self._lock:
             rows = self._conn.execute(
                 f"SELECT * FROM {SHOP_PANEL_DRAFTS_TABLE} "
-                "WHERE session_message_id IS NOT NULL AND stage = 'done' "
+                "WHERE session_message_id IS NOT NULL "
+                "AND session_message_id > 0 AND stage = 'done' "
                 "ORDER BY updated_at ASC").fetchall()
             sessions = (self._row_to_session(row) for row in rows)
             return tuple(
@@ -3012,10 +3603,425 @@ class SQLitePanelDraftStore(SessionStore):
             self._conn.commit()
             return int(cursor.rowcount or 0) > 0
 
+    @staticmethod
+    def _row_to_delivery(row) -> WindowDelivery:
+        keys = row.keys()
+        def _val(name, default=None):
+            return row[name] if name in keys else default
+        return WindowDelivery(
+            id=int(row["id"]), logical_window=str(row["logical_window"]),
+            generation=int(row["generation"] or 1),
+            state_version=int(row["state_version"] or 1),
+            purpose=str(row["purpose"]),
+            source_chat_id=int(row["source_chat_id"]),
+            source_thread_id=(int(row["source_thread_id"])
+                              if row["source_thread_id"] is not None else None),
+            owner_user_id=int(row["owner_user_id"]),
+            recipient_user_id=int(row["recipient_user_id"]),
+            recipient_role=str(row["recipient_role"] or "buyer"),
+            transport=str(row["transport"]),
+            delivery_chat_id=int(row["delivery_chat_id"]),
+            telegram_message_id=(int(row["telegram_message_id"])
+                                 if row["telegram_message_id"] is not None
+                                 else None),
+            ephemeral_message_id=(int(row["ephemeral_message_id"])
+                                  if row["ephemeral_message_id"] is not None
+                                  else None),
+            delete_due_at=_moment(row["delete_due_at"]),
+            expires_at=_moment(row["expires_at"]),
+            cleanup_state=str(row["cleanup_state"] or "active"),
+            retry_after=(int(row["retry_after"])
+                         if row["retry_after"] is not None else None),
+            sweep_not_before=_moment(_val("sweep_not_before")),
+            sweep_lease_until=_moment(_val("sweep_lease_until")),
+            created_at=_moment(row["created_at"]),
+            updated_at=_moment(row["updated_at"]))
+
+    @staticmethod
+    def _row_to_link(row) -> WindowLink:
+        return WindowLink(
+            token=str(row["token"]), owner_user_id=int(row["owner_user_id"]),
+            source_chat_id=int(row["source_chat_id"]),
+            source_thread_id=(int(row["source_thread_id"])
+                              if row["source_thread_id"] is not None else None),
+            session_token=str(row["session_token"] or ""),
+            generation=int(row["generation"] or 1),
+            expires_at=_moment(row["expires_at"]),
+            consumed_at=_moment(row["consumed_at"]),
+            created_at=_moment(row["created_at"]))
+
+    def register_delivery(self, delivery: WindowDelivery) -> WindowDelivery:
+        with self.atomic():
+            now = self._now()
+            created = delivery.created_at or now
+            updated = delivery.updated_at or now
+            cursor = self._conn.execute(
+                f"INSERT INTO {SHOP_WINDOW_DELIVERIES_TABLE} "
+                "(logical_window, generation, state_version, purpose, "
+                "source_chat_id, source_thread_id, owner_user_id, "
+                "recipient_user_id, recipient_role, transport, "
+                "delivery_chat_id, telegram_message_id, ephemeral_message_id, "
+                "delete_due_at, expires_at, cleanup_state, retry_after, "
+                "sweep_not_before, sweep_lease_until, created_at, updated_at) "
+                "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, "
+                "?, ?, ?, ?)",
+                (delivery.logical_window, int(delivery.generation or 1),
+                 int(delivery.state_version or 1), delivery.purpose,
+                 int(delivery.source_chat_id),
+                 (int(delivery.source_thread_id)
+                  if delivery.source_thread_id is not None else None),
+                 int(delivery.owner_user_id), int(delivery.recipient_user_id),
+                 delivery.recipient_role, delivery.transport,
+                 int(delivery.delivery_chat_id),
+                 delivery.telegram_message_id, delivery.ephemeral_message_id,
+                 _epoch(delivery.delete_due_at),
+                 _epoch(delivery.expires_at),
+                 delivery.cleanup_state or "active",
+                 delivery.retry_after, _epoch(delivery.sweep_not_before),
+                 _epoch(delivery.sweep_lease_until),
+                 _epoch(created), _epoch(updated)))
+            self._conn.commit()
+            new_id = int(cursor.lastrowid)
+        row = self.get_delivery(new_id)
+        assert row is not None
+        return row
+
+    def update_delivery(self, delivery_id: int, **fields) -> WindowDelivery | None:
+        with self.atomic():
+            existing = self.get_delivery(delivery_id)
+            if existing is None:
+                return None
+            for key, value in fields.items():
+                if hasattr(existing, key) and key not in ("id",):
+                    setattr(existing, key, value)
+            existing.updated_at = self._now()
+            self._conn.execute(
+                f"UPDATE {SHOP_WINDOW_DELIVERIES_TABLE} SET "
+                "generation=?, state_version=?, purpose=?, source_chat_id=?, "
+                "source_thread_id=?, owner_user_id=?, recipient_user_id=?, "
+                "recipient_role=?, transport=?, delivery_chat_id=?, "
+                "telegram_message_id=?, ephemeral_message_id=?, "
+                "delete_due_at=?, expires_at=?, cleanup_state=?, "
+                "retry_after=?, sweep_not_before=?, sweep_lease_until=?, "
+                "updated_at=? WHERE id=?",
+                (int(existing.generation or 1),
+                 int(existing.state_version or 1), existing.purpose,
+                 int(existing.source_chat_id),
+                 (int(existing.source_thread_id)
+                  if existing.source_thread_id is not None else None),
+                 int(existing.owner_user_id),
+                 int(existing.recipient_user_id), existing.recipient_role,
+                 existing.transport, int(existing.delivery_chat_id),
+                 existing.telegram_message_id,
+                 existing.ephemeral_message_id,
+                 _epoch(existing.delete_due_at),
+                 _epoch(existing.expires_at), existing.cleanup_state,
+                 existing.retry_after,
+                 _epoch(existing.sweep_not_before),
+                 _epoch(existing.sweep_lease_until),
+                 _epoch(existing.updated_at), int(delivery_id)))
+            self._conn.commit()
+        return self.get_delivery(delivery_id)
+
+    def get_delivery(self, delivery_id: int) -> WindowDelivery | None:
+        with self._lock:
+            row = self._conn.execute(
+                f"SELECT * FROM {SHOP_WINDOW_DELIVERIES_TABLE} WHERE id=?",
+                (int(delivery_id),)).fetchone()
+            return self._row_to_delivery(row) if row is not None else None
+
+    def active_deliveries(self, logical_window: str, *,
+                          purpose: str | None = None,
+                          recipient_role: str | None = None
+                          ) -> tuple[WindowDelivery, ...]:
+        with self._lock:
+            sql = (f"SELECT * FROM {SHOP_WINDOW_DELIVERIES_TABLE} "
+                   "WHERE logical_window=? AND cleanup_state IN "
+                   "('active','retry')")
+            params: list = [str(logical_window)]
+            if purpose is not None:
+                sql += " AND purpose=?"
+                params.append(str(purpose))
+            if recipient_role is not None:
+                sql += " AND recipient_role=?"
+                params.append(str(recipient_role))
+            sql += " ORDER BY id ASC"
+            rows = self._conn.execute(sql, params).fetchall()
+            return tuple(self._row_to_delivery(row) for row in rows)
+
+    def logical_deliveries(self, logical_window: str
+                           ) -> tuple[WindowDelivery, ...]:
+        with self._lock:
+            rows = self._conn.execute(
+                f"SELECT * FROM {SHOP_WINDOW_DELIVERIES_TABLE} "
+                "WHERE logical_window=? ORDER BY id ASC",
+                (str(logical_window),)).fetchall()
+            return tuple(self._row_to_delivery(row) for row in rows)
+
+    def next_delivery_deadline(self, now: datetime | None = None
+                               ) -> datetime | None:
+        moment = _as_utc(now) or self._now()
+        with self._lock:
+            rows = self._conn.execute(
+                f"SELECT * FROM {SHOP_WINDOW_DELIVERIES_TABLE} "
+                "WHERE cleanup_state NOT IN "
+                "('deleted','already_gone','keyboard_removed','unavailable',"
+                "'superseded')").fetchall()
+            values: list[datetime] = []
+            for raw in rows:
+                row = self._row_to_delivery(raw)
+                if row.cleanup_state in ("delete_requested", "retry"):
+                    when = row.sweep_not_before or row.delete_due_at
+                    if when is not None:
+                        values.append(when)
+                elif row.cleanup_state == "active" \
+                        and row.expires_at is not None:
+                    when = row.sweep_not_before or row.expires_at
+                    values.append(when)
+            return min(values) if values else None
+
+    def active_observer_deliveries(self) -> tuple[WindowDelivery, ...]:
+        with self._lock:
+            rows = self._conn.execute(
+                f"SELECT * FROM {SHOP_WINDOW_DELIVERIES_TABLE} "
+                "WHERE purpose='observer' AND recipient_role='observer' "
+                "AND cleanup_state IN ('active','retry') ORDER BY id ASC"
+            ).fetchall()
+            return tuple(self._row_to_delivery(row) for row in rows)
+
+    def active_owner_private_deliveries(self, recipient_user_id: int
+                                        ) -> tuple[WindowDelivery, ...]:
+        with self._lock:
+            rows = self._conn.execute(
+                f"SELECT * FROM {SHOP_WINDOW_DELIVERIES_TABLE} "
+                "WHERE recipient_role='buyer' AND transport='private' "
+                "AND recipient_user_id=? AND cleanup_state IN "
+                "('active','retry') ORDER BY id ASC",
+                (int(recipient_user_id),)).fetchall()
+            return tuple(self._row_to_delivery(row) for row in rows)
+
+    def latest_active_link(self, owner_user_id: int,
+                           now: datetime | None = None) -> WindowLink | None:
+        moment = _as_utc(now) or self._now()
+        with self._lock:
+            row = self._conn.execute(
+                f"SELECT * FROM {SHOP_WINDOW_LINKS_TABLE} "
+                "WHERE owner_user_id=? AND consumed_at IS NULL "
+                "AND expires_at > ? ORDER BY created_at DESC, rowid DESC "
+                "LIMIT 1",
+                (int(owner_user_id), _epoch(moment))).fetchone()
+            return self._row_to_link(row) if row is not None else None
+
+    def delivery_by_event(self, *, delivery_chat_id: int,
+                          telegram_message_id: int | None = None,
+                          ephemeral_message_id: int | None = None,
+                          recipient_user_id: int | None = None
+                          ) -> WindowDelivery | None:
+        with self._lock:
+            rows = self._conn.execute(
+                f"SELECT * FROM {SHOP_WINDOW_DELIVERIES_TABLE} "
+                "WHERE delivery_chat_id=? AND cleanup_state IN "
+                "('active','retry')",
+                (int(delivery_chat_id),)).fetchall()
+            matches: list[WindowDelivery] = []
+            moment = self._now()
+            for row in rows:
+                row_obj = self._row_to_delivery(row)
+                if recipient_user_id is not None and int(
+                        row_obj.recipient_user_id) != int(recipient_user_id):
+                    continue
+                if row_obj.transport == "ephemeral":
+                    if (ephemeral_message_id is None
+                            or not row_obj.ephemeral_message_id
+                            or int(row_obj.ephemeral_message_id) != int(
+                                ephemeral_message_id)):
+                        continue
+                else:
+                    if (telegram_message_id is None
+                            or not row_obj.telegram_message_id
+                            or int(row_obj.telegram_message_id) != int(
+                                telegram_message_id)):
+                        continue
+                matches.append(row_obj)
+            if not matches:
+                return None
+            live = [row for row in matches
+                    if row.expires_at is None or row.expires_at > moment]
+            if len(live) == 1:
+                return live[0]
+            if len(live) > 1:
+                return None
+            return matches[0] if len(matches) == 1 else None
+
+    def event_deliveries(self, *, delivery_chat_id: int,
+                         telegram_message_id: int | None = None,
+                         ephemeral_message_id: int | None = None,
+                         recipient_user_id: int | None = None
+                         ) -> tuple[WindowDelivery, ...]:
+        """All historical bindings for one Telegram message surface.
+
+        Used only to answer a stale callback after cleanup: a deleted/revoked
+        delivery row must remain recognizable so an old button cannot become
+        usable again when the active lookup no longer returns it.
+        """
+        with self._lock:
+            rows = self._conn.execute(
+                f"SELECT * FROM {SHOP_WINDOW_DELIVERIES_TABLE} "
+                "WHERE delivery_chat_id=? ORDER BY id DESC",
+                (int(delivery_chat_id),)).fetchall()
+            matches: list[WindowDelivery] = []
+            for row in rows:
+                row_obj = self._row_to_delivery(row)
+                if recipient_user_id is not None and int(
+                        row_obj.recipient_user_id) != int(recipient_user_id):
+                    continue
+                if row_obj.transport == "ephemeral":
+                    if (ephemeral_message_id is None
+                            or not row_obj.ephemeral_message_id
+                            or int(row_obj.ephemeral_message_id) != int(
+                                ephemeral_message_id)):
+                        continue
+                else:
+                    if (telegram_message_id is None
+                            or not row_obj.telegram_message_id
+                            or int(row_obj.telegram_message_id) != int(
+                                telegram_message_id)):
+                        continue
+                matches.append(row_obj)
+            return tuple(matches)
+
+    def revoke_deliveries(self, logical_window: str, *,
+                          keep_generation: int | None = None,
+                          now: datetime | None = None
+                          ) -> tuple[WindowDelivery, ...]:
+        moment = _as_utc(now) or self._now()
+        with self.atomic():
+            rows = self._conn.execute(
+                f"SELECT * FROM {SHOP_WINDOW_DELIVERIES_TABLE} "
+                "WHERE logical_window=? AND cleanup_state IN "
+                "('active','retry')",
+                (str(logical_window),)).fetchall()
+            changed = []
+            for raw in rows:
+                row = self._row_to_delivery(raw)
+                if keep_generation is not None \
+                        and int(row.generation) == int(keep_generation):
+                    continue
+                self._conn.execute(
+                    f"UPDATE {SHOP_WINDOW_DELIVERIES_TABLE} SET "
+                    "cleanup_state='delete_requested', "
+                    "delete_due_at=?, updated_at=? WHERE id=?",
+                    (_epoch(moment), _epoch(moment), int(row.id)))
+                row.cleanup_state = "delete_requested"
+                row.delete_due_at = moment
+                row.updated_at = moment
+                changed.append(row)
+            self._conn.commit()
+            return tuple(changed)
+
+    def due_deliveries(self, now: datetime | None = None
+                       ) -> tuple[WindowDelivery, ...]:
+        moment = _as_utc(now) or self._now()
+        with self._lock:
+            rows = self._conn.execute(
+                f"SELECT * FROM {SHOP_WINDOW_DELIVERIES_TABLE} "
+                "WHERE cleanup_state NOT IN "
+                "('deleted','already_gone','keyboard_removed','unavailable',"
+                "'superseded') ORDER BY id ASC").fetchall()
+            out: list[WindowDelivery] = []
+            for raw in rows:
+                row = self._row_to_delivery(raw)
+                if row.sweep_lease_until is not None \
+                        and row.sweep_lease_until > moment:
+                    continue
+                if row.sweep_not_before is not None \
+                        and row.sweep_not_before > moment:
+                    continue
+                due = False
+                if row.cleanup_state in ("delete_requested", "retry"):
+                    due = (row.delete_due_at is None
+                           or row.delete_due_at <= moment)
+                elif row.cleanup_state == "active":
+                    if row.expires_at is not None and row.expires_at <= moment:
+                        due = True
+                if due:
+                    out.append(row)
+            return tuple(out)
+
+    def claim_delivery_cleanup(self, delivery_id: int,
+                               now: datetime | None = None, *,
+                               lease_seconds: float = SWEEP_LEASE_SECONDS
+                               ) -> WindowDelivery | None:
+        moment = _as_utc(now) or self._now()
+        with self.atomic():
+            row = self.get_delivery(delivery_id)
+            if row is None or row.cleanup_state in (
+                    "deleted", "already_gone", "keyboard_removed",
+                    "unavailable", "superseded"):
+                return None
+            retry_at = moment + timedelta(
+                seconds=max(1.0, float(lease_seconds)))
+            self._conn.execute(
+                f"UPDATE {SHOP_WINDOW_DELIVERIES_TABLE} SET "
+                "sweep_lease_until=?, updated_at=? WHERE id=?",
+                (_epoch(retry_at), _epoch(moment), int(delivery_id)))
+            self._conn.commit()
+        row.sweep_lease_until = retry_at
+        return row
+
+    def keep_link(self, link: WindowLink) -> WindowLink:
+        with self.atomic():
+            now = self._now()
+            created = link.created_at or now
+            self._conn.execute(
+                f"INSERT OR REPLACE INTO {SHOP_WINDOW_LINKS_TABLE} "
+                "(token, owner_user_id, source_chat_id, source_thread_id, "
+                "session_token, generation, expires_at, consumed_at, "
+                "created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                (link.token, int(link.owner_user_id),
+                 int(link.source_chat_id),
+                 (int(link.source_thread_id)
+                  if link.source_thread_id is not None else None),
+                 str(link.session_token or ""), int(link.generation or 1),
+                 _epoch(link.expires_at), _epoch(link.consumed_at),
+                 _epoch(created)))
+            self._conn.commit()
+        return self.get_link(link.token) or link
+
+    def get_link(self, token: str) -> WindowLink | None:
+        with self._lock:
+            row = self._conn.execute(
+                f"SELECT * FROM {SHOP_WINDOW_LINKS_TABLE} WHERE token=?",
+                (str(token or ""),)).fetchone()
+            return self._row_to_link(row) if row is not None else None
+
+    def consume_link(self, token: str, *, owner_user_id: int,
+                     now: datetime | None = None) -> WindowLink | None:
+        moment = _as_utc(now) or self._now()
+        with self.atomic():
+            row = self.get_link(token)
+            if row is None or int(row.owner_user_id) != int(owner_user_id):
+                return None
+            if row.consumed_at is not None:
+                return None
+            if row.expires_at is not None and row.expires_at <= moment:
+                return None
+            cursor = self._conn.execute(
+                f"UPDATE {SHOP_WINDOW_LINKS_TABLE} SET consumed_at=? "
+                "WHERE token=? AND owner_user_id=? AND consumed_at IS NULL",
+                (_epoch(moment), str(token), int(owner_user_id)))
+            if int(cursor.rowcount or 0) <= 0:
+                return None
+            self._conn.commit()
+            row.consumed_at = moment
+            return row
+
     def clear(self) -> None:
         with self.atomic():
             self._conn.execute(f"DELETE FROM {SHOP_PANEL_DRAFTS_TABLE}")
             self._conn.execute(f"DELETE FROM {SHOP_PANEL_WINDOWS_TABLE}")
+            self._conn.execute(f"DELETE FROM {SHOP_WINDOW_DELIVERIES_TABLE}")
+            self._conn.execute(f"DELETE FROM {SHOP_WINDOW_LINKS_TABLE}")
             self._conn.commit()
 
 
@@ -3029,6 +4035,8 @@ __all__ = [
     "PANEL_WINDOW_TTL",
     "PanelSession",
     "PanelWindow",
+    "WindowDelivery",
+    "WindowLink",
     "RECOVERABLE_STAGES",
     "SessionStore",
     "SQLitePanelDraftStore",
@@ -3049,6 +4057,11 @@ __all__ = [
     "SHOP_PANEL_WINDOWS_MIGRATION_STEP_NAME",
     "SHOP_PANEL_WINDOWS_SCHEMA_VERSION",
     "SHOP_PANEL_WINDOWS_TABLE",
+    "SHOP_WINDOW_DELIVERIES_DDL",
+    "SHOP_WINDOW_DELIVERIES_MIGRATION_STEP_NAME",
+    "SHOP_WINDOW_DELIVERIES_SCHEMA_VERSION",
+    "SHOP_WINDOW_DELIVERIES_TABLE",
+    "SHOP_WINDOW_LINKS_TABLE",
     "SWEEP_LEASE_SECONDS",
     "TERMINAL_STAGES",
 ]

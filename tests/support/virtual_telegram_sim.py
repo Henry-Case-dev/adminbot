@@ -267,6 +267,8 @@ class VirtualTelegramSession(_base.FakeTelegramSession):
             "virtual_time": int(self.clock["now"]),
             "users": users,
             "messages": [dict(item) for item in self.messages],
+            "ephemeral_messages": [
+                dict(item) for item in self.ephemeral_messages],
             "rich_messages": [dict(item) for item in self.rich_messages],
             "polls": [self.poll_snapshot(poll_id) for poll_id in self.polls],
             "pinned": [[int(cid), int(mid)] for cid, mid in self.pinned],
@@ -713,6 +715,18 @@ class VirtualTelegramSession(_base.FakeTelegramSession):
     async def _virtual_SendMessage(self, bot, method):
         message = await super().make_request(bot, method)
         reply_to = getattr(method, "reply_to_message_id", None)
+        eph = getattr(method, "ephemeral_message_parameters", None)
+        if eph is not None:
+            self._emit("ephemeral_message_sent",
+                       chat_id=int(method.chat_id),
+                       receiver_user_id=int(
+                           getattr(eph, "receiver_user_id", 0) or 0),
+                       ephemeral_message_id=int(
+                           getattr(message, "ephemeral_message_id", 0) or 0),
+                       text=str(getattr(method, "text", "") or ""),
+                       reply_markup=_markup_rows(
+                           getattr(method, "reply_markup", None)))
+            return message
         stored = next((item for item in reversed(self.messages)
                        if item.get("message_id") == message.message_id), None)
         if stored is not None:
@@ -725,6 +739,29 @@ class VirtualTelegramSession(_base.FakeTelegramSession):
                    reply_markup=_markup_rows(
                        getattr(method, "reply_markup", None)))
         return message
+
+    async def _virtual_EditEphemeralMessageText(self, bot, method):
+        result = super()._edit_ephemeral_text(method)
+        self._emit("ephemeral_message_edited",
+                   chat_id=int(getattr(method, "chat_id", 0) or 0),
+                   receiver_user_id=int(
+                       getattr(method, "receiver_user_id", 0) or 0),
+                   ephemeral_message_id=int(
+                       getattr(method, "ephemeral_message_id", 0) or 0),
+                   text=str(getattr(method, "text", "") or ""),
+                   reply_markup=_markup_rows(
+                       getattr(method, "reply_markup", None)))
+        return result
+
+    async def _virtual_EditEphemeralMessageReplyMarkup(self, bot, method):
+        return super()._edit_ephemeral_markup(method)
+
+    async def _virtual_DeleteEphemeralMessage(self, bot, method):
+        try:
+            return super()._delete_ephemeral(method)
+        except RuntimeError:
+            # Already gone is an honest external state for late cleanup.
+            return True
 
     async def _virtual_EditMessageText(self, bot, method):
         """Record an in-place panel edit with the keyboard it actually shows.

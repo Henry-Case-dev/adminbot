@@ -25,6 +25,7 @@ from services import telegram_update_gate as update_gate
 from services.shop_moderation_intake import (
     STATUS_CANCELLED,
     STATUS_CLARIFICATION,
+    STATUS_ERROR,
     STATUS_EXPIRED,
     STATUS_NOT_OWNER,
     STATUS_PREVIEW,
@@ -124,6 +125,88 @@ def _preview_keyboard(session_id: str, *, fingerprint: str = "",
             callback_data=f"shopmod:no:{session_id}")]])
 
 
+def _legacy_logical_suffix(session_id: str | None) -> str:
+    if session_id:
+        return f"moderation:{session_id}"
+    return "moderation"
+
+
+def _clarification_keyboard(session_id: str, preview) -> Any:
+    preview = preview if isinstance(preview, dict) else {}
+    sid = str(session_id or "")
+    rows: list[list[Any]] = []
+    target_options = [item for item in (preview.get("target_options") or ())
+                      if isinstance(item, dict) and item.get("id")]
+    mode_options = [item for item in (preview.get("duration_mode_options") or ())
+                    if isinstance(item, dict) and item.get("id")]
+    action_options = [item for item in (preview.get("action_options") or ())
+                      if isinstance(item, dict) and item.get("id")]
+    duration_options = [item for item in (preview.get("duration_options") or ())
+                        if isinstance(item, dict)
+                        and (item.get("seconds") or item.get("indefinite"))]
+    if target_options:
+        row = []
+        for item in target_options:
+            row.append(types.InlineKeyboardButton(
+                text=str(item.get("label") or "Участник")[:64],
+                callback_data=f"shopmod:tgt:{sid}:{item['id']}"))
+            if len(row) == 2:
+                rows.append(row); row = []
+        if row:
+            rows.append(row)
+    elif mode_options:
+        row = []
+        for item in mode_options:
+            mode_id = str(item.get("id") or "")
+            if mode_id == "cancel":
+                data = f"shopmod:no:{sid}"
+            else:
+                data = f"shopmod:mode:{sid}:{mode_id}"
+            row.append(types.InlineKeyboardButton(
+                text=str(item.get("label") or mode_id)[:64],
+                callback_data=data))
+            if len(row) == 2:
+                rows.append(row); row = []
+        if row:
+            rows.append(row)
+    elif action_options:
+        row = []
+        for item in action_options:
+            row.append(types.InlineKeyboardButton(
+                text=str(item.get("label") or item["id"])[:64],
+                callback_data=f"shopmod:act:{sid}:{item['id']}"))
+            if len(row) == 2:
+                rows.append(row); row = []
+        if row:
+            rows.append(row)
+    elif duration_options:
+        row = []
+        for item in duration_options:
+            seconds = int(item.get("seconds") or 0)
+            tier_id = str(item.get("tier_id") or "")
+            data = f"shopmod:dur:{sid}:{seconds}"
+            if tier_id:
+                data += f":{tier_id}"
+            label = ("Бессрочно" if item.get("indefinite")
+                     else str(item.get("label") or f"{seconds} с"))
+            button_text = str(label)[:64]
+            price = str(item.get("price_text") or "").strip()
+            if price and price not in button_text:
+                button_text = f"{button_text} — {price}"[:64]
+            row.append(types.InlineKeyboardButton(
+                text=button_text, callback_data=data))
+            if len(row) == 2:
+                rows.append(row); row = []
+        if row:
+            rows.append(row)
+    if not rows:
+        return None
+    if rows[-1][-1].callback_data != f"shopmod:no:{sid}":
+        rows.append([types.InlineKeyboardButton(
+            text="Отмена", callback_data=f"shopmod:no:{sid}")])
+    return types.InlineKeyboardMarkup(inline_keyboard=rows)
+
+
 async def handle_shop_command(message: types.Message,
                               rest: list[str]) -> bool:
     """``/shop buy moderation <свободный текст>`` — legacy compatibility entry.
@@ -143,71 +226,184 @@ async def handle_shop_command(message: types.Message,
     if product is None:
         return False
     text = " ".join(rest[1:]).strip()
+    from handlers.shop_panel import _bind_event_delivery, _source_chat_id
+    await _bind_event_delivery(message)
     actor = message.from_user
     if actor is None:
-        await message.reply("Не удалось определить покупателя.")
+        await _personal_send(message, "Не удалось определить покупателя.")
         return True
     outcome = await intake.describe(
-        user_id=int(actor.id), chat_id=int(message.chat.id),
+        user_id=int(actor.id), chat_id=_source_chat_id(message),
         product_key=product, text=text, reply=_reply_target(message))
     await _send_outcome(message, outcome)
     return True
 
 
+async def _personal_send(message, text, *, reply_markup=None,
+                         suffix: str = "", observer_text: str | None = None):
+    from handlers.shop_panel import send_personal_message
+    return await send_personal_message(
+        message, text, reply_markup=reply_markup, logical_suffix=suffix,
+        observer_text=observer_text)
+
+
+def _legacy_observer_summary(outcome) -> str:
+    label = "Модерация"
+    status = str(getattr(outcome, "status", "") or "")
+    if status == STATUS_PREVIEW:
+        return f"Услуга: {label}.\nУсловия выбраны. Ожидается подтверждение."
+    if status == STATUS_CLARIFICATION:
+        return f"Услуга: {label}.\nОжидается уточнение условий."
+    if status == STATUS_PURCHASED:
+        return f"Услуга: {label}.\nОформление завершено."
+    if status == STATUS_CANCELLED:
+        return f"Услуга: {label}.\nОформление отменено."
+    if status == STATUS_EXPIRED:
+        return f"Услуга: {label}.\nОформление истекло."
+    if status == STATUS_UNAVAILABLE:
+        return f"Услуга: {label}.\nОформление временно недоступно."
+    return f"Услуга: {label}.\nОформление обновлено."
+
+
 async def _send_outcome(message: types.Message, outcome) -> None:
+    intake = _intake
+    from services import shop_panel as panel_service
+    sid = str(getattr(outcome, "session_id", "") or "")
+    suffix = _legacy_logical_suffix(sid)
+    observer_text = _legacy_observer_summary(outcome)
     if outcome.status == STATUS_PREVIEW:
         preview = outcome.preview or {}
-        if "free" in preview:
-            is_free = bool(preview.get("free"))
-        else:
-            # A card stored before the price-truth fix may not carry ``free``;
-            # a stored zero price is still a free confirmation.
-            try:
-                is_free = int(preview.get("price_xtr") or 0) <= 0
-            except (TypeError, ValueError):
-                is_free = False
-        try:
-            shown_price = int(preview.get("price_xtr") or 0)
-        except (TypeError, ValueError):
-            shown_price = 0
-        await message.reply(
-            outcome.text,
+        known, is_free, shown_price = panel_service.preview_conditions(preview)
+        if not known:
+            keyboard = types.InlineKeyboardMarkup(inline_keyboard=[[
+                types.InlineKeyboardButton(
+                    text="Обновить",
+                    callback_data=f"shopmod:refresh:{sid}")], [
+                types.InlineKeyboardButton(
+                    text="Отмена", callback_data=f"shopmod:no:{sid}")]])
+            sent = await _personal_send(
+                message, outcome.text, reply_markup=keyboard, suffix=suffix,
+                observer_text=observer_text)
+            if sent is not None and outcome.session_id:
+                await intake.set_prompt_message(outcome.session_id,
+                                                int(sent.message_id))
+            return
+        sent = await _personal_send(
+            message, outcome.text,
             reply_markup=_preview_keyboard(
                 outcome.session_id,
                 fingerprint=str(preview.get("fingerprint") or ""),
-                free=is_free, price=shown_price))
+                free=bool(is_free), price=int(shown_price or 0)),
+            suffix=suffix, observer_text=observer_text)
+        if sent is not None and outcome.session_id:
+            await intake.set_prompt_message(outcome.session_id,
+                                            int(sent.message_id))
         return
     if outcome.status == STATUS_CLARIFICATION:
-        sent = await message.reply(outcome.question or outcome.text)
-        intake = _intake
-        if intake is not None and outcome.session_id:
+        keyboard = _clarification_keyboard(sid, outcome.preview or {})
+        sent = await _personal_send(
+            message, outcome.question or outcome.text,
+            reply_markup=keyboard, suffix=suffix,
+            observer_text=observer_text)
+        if sent is not None and intake is not None and outcome.session_id:
             await intake.set_prompt_message(outcome.session_id,
                                             int(sent.message_id))
         return
     if outcome.status in (STATUS_UNAVAILABLE, STATUS_EXPIRED,
                           STATUS_NOT_OWNER):
-        await message.reply(outcome.text or "Сейчас недоступно.")
+        await _personal_send(message, outcome.text or "Сейчас недоступно.",
+                             suffix=suffix, observer_text=observer_text)
         return
     if outcome.status == STATUS_PURCHASED:
-        await message.reply(outcome.text or "Заказ создан.")
+        await _personal_send(message, outcome.text or "Заказ создан.",
+                             suffix=suffix, observer_text=observer_text)
         return
-    await message.reply("Опиши действие иначе.")
+    await _personal_send(message, "Опиши действие иначе.",
+                         suffix=suffix, observer_text=observer_text)
 
 
 @shop_votes_router.callback_query(F.data.startswith("shopmod:"))
 async def shopmod_callback(callback: types.CallbackQuery) -> None:
     parts = str(callback.data or "").split(":")
-    if len(parts) not in (3, 4):
+    action = parts[1] if len(parts) >= 3 else ""
+    selection_actions = {"tgt", "mode", "act", "dur", "refresh"}
+    if action in selection_actions:
+        if (action == "tgt" and len(parts) != 4) \
+                or (action in ("mode", "act") and len(parts) != 4) \
+                or (action == "refresh" and len(parts) != 3) \
+                or (action == "dur" and len(parts) not in (4, 5)):
+            await callback.answer("Не удалось распознать действие.")
+            return
+    elif len(parts) not in (3, 4):
         await callback.answer("Не удалось распознать действие.")
         return
-    action, target_id = parts[1], parts[2]
-    fingerprint = parts[3] if len(parts) == 4 else ""
+    target_id = parts[2] if len(parts) >= 3 else ""
+    fingerprint = parts[3] if len(parts) == 4 and action not in (
+        selection_actions - {"refresh"}) else ""
     actor = callback.from_user
-    chat_id = int(callback.message.chat.id) if callback.message else 0
-    intake = _intake
-    lifecycle = _lifecycle
+    from handlers.shop_panel import (
+        _bind_event_delivery, _source_chat_id, callback_delivery_rejection,
+    )
     if actor is None:
         await callback.answer("Не удалось определить пользователя.")
+        return
+    rejected = await callback_delivery_rejection(callback, int(actor.id))
+    if rejected:
+        await callback.answer(rejected, show_alert=True)
+        return
+    event_delivery = await _bind_event_delivery(callback)
+    if event_delivery is not None and event_delivery.recipient_role != "buyer":
+        await callback.answer("Это копия для администратора.", show_alert=True)
+        return
+    chat_id = _source_chat_id(callback)
+    intake = _intake
+    lifecycle = _lifecycle
+    if action in ("tgt", "mode", "act", "dur", "refresh"):
+        if intake is None:
+            await callback.answer("Магазин временно недоступен.")
+            return
+        try:
+            if action == "tgt":
+                outcome = await intake.select_target(
+                    user_id=int(actor.id), chat_id=chat_id,
+                    session_id=target_id, target_user_id=int(parts[3]))
+            elif action == "mode":
+                outcome = await intake.select_term_mode(
+                    user_id=int(actor.id), chat_id=chat_id,
+                    session_id=target_id, mode=str(parts[3]))
+            elif action == "act":
+                outcome = await intake.edit_field(
+                    user_id=int(actor.id), chat_id=chat_id,
+                    session_id=target_id, field="action",
+                    capability=str(parts[3]))
+            elif action == "dur":
+                seconds = int(parts[3])
+                tier_id = parts[4] if len(parts) == 5 else None
+                outcome = await intake.edit_field(
+                    user_id=int(actor.id), chat_id=chat_id,
+                    session_id=target_id, field="duration",
+                    duration_seconds=(None if seconds == 0 else seconds),
+                    indefinite=(seconds == 0), tier_id=tier_id)
+            else:
+                outcome = await intake.refresh_preview(
+                    user_id=int(actor.id), chat_id=chat_id,
+                    session_id=target_id)
+        except Exception:      # noqa: BLE001 — honest retry, no false success
+            logger.warning("[shop-votes] legacy selection failed",
+                           exc_info=True)
+            await callback.answer("Не удалось применить выбор. Попробуй ещё "
+                                  "раз.", show_alert=True)
+            return
+        if outcome.status == STATUS_NOT_OWNER:
+            await callback.answer(
+                outcome.text[:180] or "Оформление принадлежит другому "
+                                      "покупателю.", show_alert=True)
+            return
+        await _send_outcome(callback, outcome)
+        if outcome.status in (STATUS_UNAVAILABLE, STATUS_ERROR):
+            await callback.answer(outcome.text[:180], show_alert=True)
+        else:
+            await callback.answer()
         return
     if action == "cancel":
         if lifecycle is None:
@@ -218,6 +414,7 @@ async def shopmod_callback(callback: types.CallbackQuery) -> None:
         if result.ok:
             await callback.answer("Предложение отменено.")
             await _strip_buttons(callback)
+            await _revoke_legacy_window(callback, target_id)
         elif result.reason == "not_owner":
             await callback.answer(
                 "Отменить может только покупатель, создавший предложение.",
@@ -313,6 +510,8 @@ async def shopmod_callback(callback: types.CallbackQuery) -> None:
         await callback.answer(outcome.text[:180] or "Отменено.")
         if outcome.status in (STATUS_CANCELLED, STATUS_PURCHASED):
             await _strip_buttons(callback)
+        if outcome.status == STATUS_CANCELLED:
+            await _revoke_legacy_window(callback, target_id)
         return
     if action == "edit":
         outcome = await intake.begin_edit(
@@ -321,9 +520,13 @@ async def shopmod_callback(callback: types.CallbackQuery) -> None:
             await callback.answer("Это предложение принадлежит другому "
                                   "покупателю.", show_alert=True)
             return
-        sent = await callback.message.reply(
-            "Опиши действие заново одним сообщением ответом на это.")
-        await intake.set_prompt_message(target_id, int(sent.message_id))
+        from handlers.shop_panel import send_personal_message
+        sent = await send_personal_message(
+            callback, "Опиши действие заново одним сообщением ответом на это.",
+            logical_suffix=_legacy_logical_suffix(target_id),
+            observer_text="Услуга: Модерация.\nОформление обновлено.")
+        if sent is not None:
+            await intake.set_prompt_message(target_id, int(sent.message_id))
         await callback.answer("Опиши действие заново.")
         return
     await callback.answer("Неизвестное действие.")
@@ -331,9 +534,27 @@ async def shopmod_callback(callback: types.CallbackQuery) -> None:
 
 async def _strip_buttons(callback: types.CallbackQuery) -> None:
     try:
-        await callback.message.edit_reply_markup(reply_markup=None)
+        from handlers.shop_panel import clear_personal_buttons
+        await clear_personal_buttons(callback)
     except Exception:      # noqa: BLE001 — сообщение могло быть удалено
         pass
+
+
+async def _revoke_legacy_window(target, session_id: str) -> None:
+    try:
+        from handlers import shop_panel as ph
+        from services import shop_window_delivery as wd
+        bot = ph._bot_of(target)
+        user = getattr(target, "from_user", None)
+        if bot is None or user is None:
+            return
+        chat_id = ph._source_chat_id(target) or int(user.id)
+        logical = (f"legacy:{int(chat_id)}:{int(user.id)}:"
+                   f"{_legacy_logical_suffix(session_id)}")
+        await wd.revoke_logical_window(
+            ph._sessions, bot, logical, delete_now=True)
+    except Exception:      # noqa: BLE001 — cleanup is best effort
+        logger.info("[shop-votes] legacy window revoke failed", exc_info=True)
 
 
 @shop_votes_router.poll_answer()

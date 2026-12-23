@@ -184,20 +184,24 @@ def _bot_message(message_id, *, chat_id=CHAT, text="вопрос магазин�
 def _callback(data, user_id, message_id, *, chat_id=CHAT,
               thread_id=None, forum=False, bot_id=42) -> CallbackQuery:
     msg_from = User(id=int(bot_id), is_bot=True, first_name="Adminbot")
+    ephemeral = int(message_id) >= 50000
+    msg_kwargs = {"message_id": 0 if ephemeral else int(message_id)}
+    if ephemeral:
+        msg_kwargs["ephemeral_message_id"] = int(message_id)
     return CallbackQuery(
         id=f"cb-{user_id}-{message_id}-{data}"[:60],
         from_user=User(id=int(user_id), is_bot=False, first_name=f"U{user_id}"),
         chat_instance="shop-group-regression",
         data=data,
         message=Message(
-            message_id=int(message_id), date=NOW,
+            date=NOW,
             chat=Chat(
                 id=int(chat_id), type="supergroup", title="Тестовая",
                 is_forum=True if forum else None),
             from_user=msg_from,
             message_thread_id=thread_id,
             is_topic_message=True if forum and thread_id is not None else None,
-            text="panel"))
+            text="panel", **msg_kwargs))
 
 
 def _plan(**over) -> dict:
@@ -251,12 +255,30 @@ def _recent_cards(stack) -> list[dict]:
     entries = []
     for item in stack.session.messages:
         entries.append({"order": int(item.get("message_id") or 0),
+                        "seq": int(item.get("seq") or 0),
+                        "key": f"m:{item.get('message_id')}",
+                        "receiver_user_id": None,
+                        "text": str(item.get("text") or ""),
+                        "reply_markup": item.get("reply_markup")})
+    for item in stack.session.ephemeral_messages:
+        entries.append({"order": int(item.get("ephemeral_message_id") or 0),
+                        "seq": int(item.get("seq") or 0),
+                        "key": f"e:{item.get('ephemeral_message_id')}",
+                        "receiver_user_id": int(item.get("receiver_user_id") or 0),
                         "text": str(item.get("text") or ""),
                         "reply_markup": item.get("reply_markup")})
     for index, item in enumerate(stack.session.edited_messages):
+        eph = int(item.get("ephemeral_message_id") or 0)
+        mid = item.get("message_id")
+        key = (f"e:{eph}" if eph else
+               f"m:{mid}" if mid else f"edit:{index}")
         entries.append({"order": 10_000_000 + index,
+                        "seq": int(item.get("seq") or 900000 + index),
+                        "key": key,
+                        "receiver_user_id": item.get("receiver_user_id"),
                         "text": str(item.get("text") or ""),
                         "reply_markup": item.get("reply_markup")})
+    entries.sort(key=lambda item: (item.get("seq") or 0, item["order"]))
     return entries
 
 
@@ -267,13 +289,25 @@ def _latest_card_with(stack, prefix: str) -> dict | None:
     return None
 
 
+def _owner_ephemeral_id(session):
+    for row in panel_handler._sessions.logical_deliveries(
+            panel_handler._session_logical(session)):
+        if row.recipient_role == "buyer" and row.ephemeral_message_id:
+            return int(row.ephemeral_message_id)
+    return int(session.session_message_id or 0)
+
+
 async def _open_shop_window(stack, *, buyer=BUYER, message_id=1,
                             thread_id=None, forum=False):
     await stack.feed(message=_message(
         "/shop@adminbot", buyer, message_id,
         thread_id=thread_id, forum=forum))
-    panel_entry = stack.session.messages[-1]
-    return int(panel_entry["message_id"])
+    entries = [item for item in stack.session.ephemeral_messages
+               if int(item.get("receiver_user_id") or 0) == int(buyer)]
+    if not entries:
+        panel_entry = stack.session.messages[-1]
+        return int(panel_entry["message_id"])
+    return int(entries[-1]["ephemeral_message_id"])
 
 
 async def _open_product_on_main(stack, data, *, buyer=BUYER, message_id=1,
@@ -304,9 +338,7 @@ async def _open_product_via_card(stack, product_value, *,
 
 
 async def _open_shop_personality(stack):
-    await stack.feed(message=_message("/shop@adminbot", BUYER, 1))
-    panel_entry = stack.session.messages[-1]
-    panel_id = int(panel_entry["message_id"])
+    panel_id = await _open_shop_window(stack, buyer=BUYER, message_id=1)
     await stack.feed(callback_query=_callback(
         "sp:per", BUYER, panel_id, bot_id=stack.bot.id))
     start_entry = _latest_card_with(stack, "sp:start:personality:0")
@@ -320,6 +352,7 @@ async def _open_shop_personality(stack):
     assert session is not None
     assert session.stage == "awaiting_description"
     assert session.content_required is True
+    session.session_message_id = _owner_ephemeral_id(session)
     return session, panel_id
 
 
@@ -379,7 +412,8 @@ async def test_group_plain_description_continues_personality_checkout_once(
         confirm = next(
             (item for item in reversed(cards)
              if "Меняем мою личность на:" in item["text"]
-             and description in item["text"]),
+             and description in item["text"]
+             and item.get("receiver_user_id") in (None, BUYER)),
             None)
         assert confirm is not None, "content confirmation card was not shown"
         assert "Все верно?" in confirm["text"]
@@ -755,14 +789,15 @@ async def test_visual_window_expiry_keeps_draft_and_plain_answer_continues(
         assert fresh is not None and fresh.token == token
         assert fresh.stage == "awaiting_content_confirm"
         assert fresh.description == description
-        assert fresh.session_message_id is not None
+        assert panel_handler._owner_delivery_for(
+            panel_handler._session_logical(fresh)) is not None
         assert fresh.window_lost is False
         assert llm.l1_calls == 1
         assert "l2_writer" not in llm.steps
         assert any(
-            "Меняем мою личность на:" in str(item.get("text") or "")
-            and description in str(item.get("text") or "")
-            for item in stack.session.messages)
+            "Меняем мою личность на:" in item["text"]
+            and description in item["text"]
+            for item in _recent_cards(stack))
     finally:
         await stack.close()
 
@@ -778,6 +813,10 @@ async def test_window_lost_draft_continues_to_content_confirm(tmp_path):
         token = session.token
         panel_handler._sessions.clear_session_window(
             token, session.session_message_id)
+        from services import shop_window_delivery as window_delivery
+        await window_delivery.revoke_logical_window(
+            panel_handler._sessions, stack.bot,
+            panel_handler._session_logical(session), delete_now=True)
         lost = panel_handler._sessions.by_token_any(token)
         assert lost is not None
         assert lost.window_lost is True
@@ -788,13 +827,14 @@ async def test_window_lost_draft_continues_to_content_confirm(tmp_path):
         assert fresh is not None and fresh.token == token
         assert fresh.stage == "awaiting_content_confirm"
         assert fresh.description == description
-        assert fresh.session_message_id is not None
+        assert panel_handler._owner_delivery_for(
+            panel_handler._session_logical(fresh)) is not None
         assert fresh.window_lost is False
         assert llm.l1_calls == 1
         assert "l2_writer" not in llm.steps
         assert any(
-            "Меняем мою личность на:" in str(item.get("text") or "")
-            for item in stack.session.messages)
+            "Меняем мою личность на:" in item["text"]
+            for item in _recent_cards(stack))
     finally:
         await stack.close()
 
@@ -823,8 +863,9 @@ async def test_concurrent_duplicate_plain_update_is_processed_once(tmp_path):
             item for item in _recent_cards(stack)
             if "Меняем мою личность на:" in item["text"]
             and description in item["text"]
+            and item.get("receiver_user_id") in (None, BUYER)
         ]
-        assert len(confirm_cards) == 1
+        assert len({item["key"] for item in confirm_cards}) == 1
         assert not stack.orders.store.list_by_user(BUYER)
         assert not stack.session.invoices
     finally:

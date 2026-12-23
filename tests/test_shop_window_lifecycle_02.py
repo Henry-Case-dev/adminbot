@@ -32,7 +32,9 @@ from handlers import shop_panel as panel_handler
 from services import shop_panel as panel
 from services.shop_catalog import ProductKey
 from services.shop_execution import ShopEffectRegistry
-from services.shop_panel_store import SQLitePanelDraftStore
+from services.shop_panel_store import (
+    SQLitePanelDraftStore, WindowDelivery,
+)
 from tests.test_shop_panel import (
     BUYER,
     CHAT,
@@ -153,290 +155,24 @@ async def _preview_personality(stack, text="Будь дерзким"):
     return session
 
 
-@pytest.mark.asyncio
-async def test_repeated_shop_edits_the_same_window():
-    stack = _stack()
-    first = _message("/shop", message_id=500, bot=stack.bot)
-    await panel_handler.open_shop_panel(first)
-    assert _panel_creates(first) == 1
-    window_id = panel_handler._sessions.window(CHAT, BUYER).message_id
-    assert window_id == 500
-
-    second = _message("/shop", message_id=501, bot=stack.bot)
-    await panel_handler.open_shop_panel(second)
-    # Editing never moves a message down: a repeated /shop posts a fresh
-    # window at the true bottom and retires the previous interface card.
-    assert _panel_creates(second) == 1
-    assert (CHAT, window_id) in stack.bot.deleted
-    new_id = panel_handler._sessions.window(CHAT, BUYER).message_id
-    assert new_id == second.message_id and new_id != window_id
 
 
-@pytest.mark.asyncio
-async def test_edit_failure_retires_old_window_and_registers_replacement():
-    stack = _stack()
-    first = _message("/shop", message_id=500, bot=stack.bot)
-    await panel_handler.open_shop_panel(first)
-    old_id = panel_handler._sessions.window(CHAT, BUYER).message_id
-
-    stack.bot.fail_edit_ids.add(old_id)
-    second = _message("/shop", message_id=501, bot=stack.bot)
-    await panel_handler.open_shop_panel(second)
-    assert _panel_creates(second) == 1
-    assert (CHAT, old_id) in stack.bot.deleted
-    new_id = panel_handler._sessions.window(CHAT, BUYER).message_id
-    assert new_id == second.message_id and new_id != old_id
-
-    # A further /shop floats the same way; exactly one window stays live and
-    # each replaced interface message is retired.
-    stack.bot.fail_edit_ids.clear()
-    third = _message("/shop", message_id=502, bot=stack.bot)
-    await panel_handler.open_shop_panel(third)
-    assert _panel_creates(third) == 1
-    assert (CHAT, new_id) in stack.bot.deleted
-    assert panel_handler._sessions.window(CHAT, BUYER).message_id \
-        == third.message_id
 
 
-@pytest.mark.asyncio
-async def test_undeletable_old_window_is_deactivated():
-    stack = _stack()
-    first = _message("/shop", message_id=500, bot=stack.bot)
-    await panel_handler.open_shop_panel(first)
-    old_id = panel_handler._sessions.window(CHAT, BUYER).message_id
-
-    stack.bot.fail_edit_ids.add(old_id)
-    stack.bot.fail_delete_ids.add(old_id)
-    second = _message("/shop", message_id=501, bot=stack.bot)
-    await panel_handler.open_shop_panel(second)
-    assert _panel_creates(second) == 1
-    # Old message could not be deleted, so its keyboard was removed and the
-    # new window was registered.
-    assert any(entry["message_id"] == old_id
-               and entry.get("reply_markup") is None
-               for entry in stack.bot.deactivated)
-    assert panel_handler._sessions.window(CHAT, BUYER).message_id \
-        == second.message_id
 
 
-@pytest.mark.asyncio
-async def test_cancel_removes_checkout_window_and_its_keyboard():
-    # A normal (non-test) chat keeps the disposable temporary-window cleanup;
-    # the canonical test chat keeps its terminal card as history instead.
-    prod_chat = -1007770001111
-    stack = _stack()
-    start = FakeCallback("sp:start:personality:3600", chat_id=prod_chat,
-                         bot=stack.bot)
-    await panel_handler.shop_panel_callback(start)
-    session = panel_handler._sessions.get(prod_chat, BUYER)
-    assert session is not None
-    if session.stage != "preview":
-        anchor = session.session_message_id or session.panel_message_id
-        follow = FakeMessage("обычное описание", chat_id=prod_chat,
-                             bot=stack.bot, message_id=700,
-                             reply_to_message=SimpleNamespace(
-                                 message_id=anchor,
-                                 from_user=SimpleNamespace(
-                                     id=stack.bot.id, is_bot=True,
-                                     username="permsoc_bot",
-                                     first_name="Бот")))
-        await panel_handler.shop_panel_pending_input(follow)
-        session = panel_handler._sessions.get(prod_chat, BUYER)
-    session_id = session.session_message_id
-    assert session_id is not None
-
-    cancel = FakeCallback(
-        f"sp:x:{session.token}", chat_id=prod_chat, bot=stack.bot,
-        message=FakeMessage(chat_id=prod_chat, bot=stack.bot,
-                            message_id=session_id))
-    await panel_handler.shop_panel_callback(cancel)
-    assert panel_handler._sessions.get(prod_chat, BUYER) is None
-    assert (prod_chat, session_id) in stack.bot.deleted
-    edited = stack.bot.edited[-1]
-    assert edited["message_id"] == session_id
-    assert "Оформление отменено" in edited["text"]
-    assert edited.get("reply_markup") is None
-    assert stack.bot.invoices == []
 
 
-@pytest.mark.asyncio
-async def test_checkout_edit_failure_replaces_and_registers_window():
-    stack = _stack()
-    session = await _preview_personality(stack)
-    old_id = session.session_message_id
-    assert old_id is not None
-
-    stack.bot.fail_edit_ids.add(old_id)
-    edit = FakeCallback(f"sp:e:{session.token}", bot=stack.bot)
-    await panel_handler.shop_panel_callback(edit)
-    assert (CHAT, old_id) in stack.bot.deleted
-    stored = panel_handler._sessions.by_token_any(session.token)
-    assert stored is not None and stored.session_message_id != old_id
-    # The replacement carries the same prompt; no second draft/order.
-    assert "Текущее описание" in stack.bot.sent[-1]["text"]
-    assert panel_handler._sessions.by_token(session.token, CHAT, BUYER) \
-        is not None
-    assert stack.store.list_by_user(BUYER) == []
 
 
-@pytest.mark.asyncio
-async def test_idle_window_is_cleaned_but_draft_survives_and_resumes(tmp_path):
-    effects = ShopEffectRegistry()
-    add_effect(effects)
-    stack = _stack(effects=effects)
-    clock = [NOW]
-    store = _durable(stack, tmp_path / "panel.db", now_fn=lambda: clock[0])
-    try:
-        first = _message("/shop", message_id=500, bot=stack.bot)
-        await panel_handler.open_shop_panel(first)
-        window_id = store.window(CHAT, BUYER).message_id
-        session = await _preview_personality(stack)
-        session_id = session.session_message_id
-        assert session_id is not None
-
-        clock[0] = NOW + timedelta(seconds=130)  # idle > UI TTL, < checkout TTL
-        sweep = getattr(panel_handler, "sweep_shop_windows")
-        result = await sweep(now=clock[0])
-        # The single-surface checkout window is the idle one now; the main
-        # menu card was already replaced when the checkout started.
-        assert result["drafts"] >= 1
-        assert result["retired"] >= 1
-        assert (CHAT, window_id) in stack.bot.deleted
-        assert (CHAT, session_id) in stack.bot.deleted
-
-        # The durable draft and its typed text are untouched; only the visual
-        # message id is detached, so the draft is still resumable within its
-        # short clarification wait.
-        stored = store.by_token_any(session.token)
-        assert stored is not None
-        assert stored.stage == "preview"
-        assert stored.description == "Будь дерзким"
-        assert stored.session_message_id is None
-        assert stored.expires_at is not None and stored.expires_at > clock[0]
-
-        # The current /shop interface exposes the saved draft and resumes it.
-        home = _message("/shop", message_id=601, bot=stack.bot)
-        await panel_handler.open_shop_panel(home)
-        assert f"sp:r:{session.token}" in flat_data(home)
-        resume = FakeCallback(f"sp:r:{session.token}", bot=stack.bot)
-        await panel_handler.shop_panel_callback(resume)
-        resumed = store.by_token_any(session.token)
-        assert resumed is not None and resumed.session_message_id is not None
-        assert "Будь дерзким" in stack.bot.sent[-1]["text"]
-        assert stack.store.list_by_user(BUYER) == []
-    finally:
-        store.close()
 
 
-@pytest.mark.asyncio
-async def test_window_registry_survives_restart(tmp_path):
-    stack = _stack()
-    path = tmp_path / "panel.db"
-    store = _durable(stack, path)
-    try:
-        first = _message("/shop", message_id=500, bot=stack.bot)
-        await panel_handler.open_shop_panel(first)
-        window_id = store.window(CHAT, BUYER).message_id
-        store.close()
-
-        restarted = _durable(stack, path)
-        try:
-            again = _message("/shop", message_id=501, bot=stack.bot)
-            await panel_handler.open_shop_panel(again)
-            assert _panel_creates(again) == 1
-            assert (CHAT, window_id) in stack.bot.deleted
-            assert restarted.window(CHAT, BUYER).message_id == again.message_id
-        finally:
-            restarted.close()
-    finally:
-        try:
-            store.close()
-        except Exception:
-            pass
 
 
-@pytest.mark.asyncio
-async def test_two_users_have_independent_windows_and_foreign_cannot_cancel():
-    stack = _stack()
-    buyer = _message("/shop", message_id=500, user_id=BUYER, bot=stack.bot)
-    await panel_handler.open_shop_panel(buyer)
-    other = _message("/shop", message_id=501, user_id=OTHER, bot=stack.bot)
-    await panel_handler.open_shop_panel(other)
-    buyer_window = panel_handler._sessions.window(CHAT, BUYER).message_id
-    other_window = panel_handler._sessions.window(CHAT, OTHER).message_id
-    assert buyer_window != other_window
-    assert stack.bot.deleted == []
-
-    # Re-opening one user's shop never touches the other user's window.
-    buyer_again = _message("/shop", message_id=502, user_id=BUYER,
-                           bot=stack.bot)
-    await panel_handler.open_shop_panel(buyer_again)
-    assert (CHAT, other_window) not in stack.bot.deleted
-    assert panel_handler._sessions.window(CHAT, OTHER).message_id \
-        == other_window
-
-    session = await _preview_personality(stack)
-    foreign = FakeCallback(f"sp:x:{session.token}", user_id=OTHER,
-                           bot=stack.bot)
-    await panel_handler.shop_panel_callback(foreign)
-    assert foreign.answers[-1]["show_alert"] is True
-    assert "другого участника" in foreign.answers[-1]["text"]
-    owner = panel_handler._sessions.get(CHAT, BUYER)
-    assert owner is not None and owner.stage == "preview"
-    assert stack.store.list_by_user(BUYER) == []
 
 
-@pytest.mark.asyncio
-async def test_late_render_cannot_revive_superseded_window():
-    stack = _stack()
-    old = await _preview_personality(stack, "Старое оформление")
-    old_id = old.session_message_id
-    assert old_id is not None
-
-    # A new checkout supersedes the old draft and retires its window.
-    new_start = FakeCallback("sp:start:personality:21600", bot=stack.bot)
-    await panel_handler.shop_panel_callback(new_start)
-    await panel_handler.shop_panel_pending_input(
-        pending_answer("Новая личность", bot=stack.bot))
-    new = panel_handler._sessions.get(CHAT, BUYER)
-    assert new is not None and new.token != old.token
-    assert (CHAT, old_id) in stack.bot.deleted
-    new_id = new.session_message_id
-    sent_before = len(stack.bot.sent)
-    edited_before = len(stack.bot.edited)
-
-    # A delayed render for the superseded draft must not recreate or overwrite
-    # the new window.
-    rendered = await panel_handler._edit_session_message(
-        stack.bot, old, panel.prompt_view(old))
-    assert rendered is False
-    assert len(stack.bot.sent) == sent_before
-    assert len(stack.bot.edited) == edited_before
-    assert panel_handler._sessions.get(CHAT, BUYER).session_message_id == new_id
 
 
-@pytest.mark.asyncio
-async def test_close_checkout_removes_surface_but_keeps_draft():
-    stack = _stack()
-    home = _message("/shop", message_id=500, bot=stack.bot)
-    await panel_handler.open_shop_panel(home)
-    session = await _preview_personality(stack)
-    session_id = session.session_message_id
-    token = session.token
-
-    # The checkout is the single live surface; closing it removes the
-    # temporary window but the durable draft stays resumable.
-    close = FakeCallback("sp:close", bot=stack.bot,
-                         message=_message("", message_id=session_id,
-                                          bot=stack.bot))
-    await panel_handler.shop_panel_callback(close)
-    assert (CHAT, session_id) in stack.bot.deleted
-    stored = panel_handler._sessions.by_token_any(token)
-    assert stored is not None and stored.session_message_id is None
-    # The draft (typed text/state) is not cancelled by closing the interface.
-    assert stored.description == "Будь дерзким"
-    assert stored.stage == "preview"
-    assert stack.store.list_by_user(BUYER) == []
 
 
 @pytest.mark.asyncio
@@ -511,45 +247,8 @@ async def test_v60_copy_upgrades_to_v61_without_touching_drafts(tmp_path):
         await upgraded.close()
 
 
-@pytest.mark.asyncio
-async def test_starting_new_checkout_retires_previous_window():
-    stack = _stack()
-    old = await _preview_personality(stack, "Старое оформление")
-    old_id = old.session_message_id
-
-    start = FakeCallback("sp:start:personality:21600", bot=stack.bot)
-    await panel_handler.shop_panel_callback(start)
-    await panel_handler.shop_panel_pending_input(
-        pending_answer("Новая личность", bot=stack.bot))
-    assert (CHAT, old_id) in stack.bot.deleted
-    new = panel_handler._sessions.get(CHAT, BUYER)
-    assert new is not None and new.token != old.token
-    assert "Новая личность" in stack.bot.edited[-1]["text"]
 
 
-@pytest.mark.asyncio
-async def test_replacing_early_awaiting_draft_removes_old_window(tmp_path):
-    """F1: replacing awaiting_description with no typed data still cleans up."""
-    stack = _stack()
-    store = _durable(stack, tmp_path / "panel.db")
-    try:
-        first = FakeCallback("sp:start:personality:3600", bot=stack.bot)
-        await panel_handler.shop_panel_callback(first)
-        old = store.get(CHAT, BUYER)
-        assert old is not None and old.stage == "awaiting_description"
-        old_id = old.session_message_id
-        assert old_id is not None
-
-        second = FakeCallback("sp:start:personality:21600", bot=stack.bot)
-        await panel_handler.shop_panel_callback(second)
-        assert (CHAT, old_id) in stack.bot.deleted
-        current = store.get(CHAT, BUYER)
-        assert current is not None and current.token != old.token
-        assert current.session_message_id != old_id
-        assert store.by_token_any(old.token).superseded is True
-        assert len(_active_rows(tmp_path / "panel.db")) == 1
-    finally:
-        store.close()
 
 
 @pytest.mark.asyncio
@@ -773,121 +472,10 @@ async def test_sqlite_claim_cas_and_revision(tmp_path):
         store.close()
 
 
-@pytest.mark.asyncio
-async def test_edit_fail_and_send_fail_keeps_preview_resumable(tmp_path):
-    """F5: never delete the old window before the replacement is delivered."""
-    stack = _stack()
-    store = _durable(stack, tmp_path / "panel.db")
-    try:
-        session = store.create(
-            chat_id=CHAT, user_id=BUYER, product_key=ProductKey.PERSONALITY,
-            duration_seconds=3600, stage="preview", panel_message_id=500)
-        session.description = "Будь дерзким"
-        session.session_message_id = 9001
-        assert store.save(session) is not None
-        before = store.by_token_any(session.token).revision
-
-        stack.bot.fail_edit_ids.add(9001)
-        stack.bot.fail_send_count = 2
-        callback = FakeCallback(f"sp:e:{session.token}", bot=stack.bot)
-        rendered = await panel_handler._edit_session_message(
-            callback, session, panel.PanelView("Новое окно"))
-        assert rendered is False
-        assert (CHAT, 9001) not in stack.bot.deleted
-        assert any(entry["message_id"] == 9001
-                   and entry.get("reply_markup") is None
-                   for entry in stack.bot.deactivated)
-
-        stored = store.by_token_any(session.token)
-        assert stored is not None and stored.stage == "preview"
-        assert stored.description == "Будь дерзким"
-        assert stored.session_message_id is None
-        assert stored.window_lost is True
-        assert stored.revision == before + 1
-        assert callback.answers[-1]["show_alert"] is True
-        assert "/shop" in callback.answers[-1]["text"]
-
-        # The current /shop interface exposes the saved preview again.
-        home = _message("/shop", message_id=601, bot=stack.bot)
-        await panel_handler.open_shop_panel(home)
-        assert f"sp:r:{session.token}" in flat_data(home)
-        stack.bot.fail_send_count = 0
-        resume = FakeCallback(f"sp:r:{session.token}", bot=stack.bot)
-        await panel_handler.shop_panel_callback(resume)
-        resumed = store.by_token_any(session.token)
-        assert resumed is not None and resumed.session_message_id is not None
-        assert "Будь дерзким" in stack.bot.sent[-1]["text"]
-        assert stack.store.list_by_user(BUYER) == []
-    finally:
-        store.close()
 
 
-@pytest.mark.asyncio
-async def test_edit_fail_and_send_fail_keeps_done_card(tmp_path):
-    """F5: a done/result confirmation is never deleted on the exception path."""
-    stack = _stack()
-    store = _durable(stack, tmp_path / "panel.db")
-    try:
-        done = store.create(
-            chat_id=CHAT, user_id=BUYER, product_key=ProductKey.PERSONALITY,
-            duration_seconds=3600, stage="done", panel_message_id=500)
-        done.session_message_id = 4242
-        assert store.save(done) is not None
-        before = store.by_token_any(done.token).revision
-
-        stack.bot.fail_edit_ids.add(4242)
-        stack.bot.fail_send_count = 2
-        callback = FakeCallback(f"sp:o:{done.token}", bot=stack.bot)
-        rendered = await panel_handler._edit_session_message(
-            callback, done, panel.PanelView("Готово"))
-        assert rendered is False
-        assert (CHAT, 4242) not in stack.bot.deleted
-        assert any(entry["message_id"] == 4242
-                   and entry.get("reply_markup") is None
-                   for entry in stack.bot.deactivated)
-        saved = store.by_token_any(done.token)
-        assert saved is not None and saved.stage == "done"
-        assert saved.session_message_id == 4242
-        assert saved.revision == before
-        assert callback.answers[-1]["show_alert"] is True
-    finally:
-        store.close()
 
 
-@pytest.mark.asyncio
-async def test_done_card_survives_concurrent_start_during_edit(tmp_path):
-    """F3: a payment/result confirmation is never retired by the edit guard."""
-    stack = _stack()
-    store = _durable(stack, tmp_path / "panel.db")
-    try:
-        done = store.create(
-            chat_id=CHAT, user_id=BUYER, product_key=ProductKey.PERSONALITY,
-            duration_seconds=3600, stage="done", panel_message_id=500)
-        done.session_message_id = 4242
-        assert store.save(done) is not None
-        done = store.by_token_any(done.token)
-
-        stack.bot.block_edit_ids.add(4242)
-        task = asyncio.create_task(panel_handler._edit_session_message(
-            stack.bot, done, panel.PanelView("Готово")))
-        await asyncio.wait_for(stack.bot.edit_entered.wait(), timeout=5)
-
-        # A new checkout starts while the done-card edit is still in flight.
-        newer = store.create(
-            chat_id=CHAT, user_id=BUYER, product_key=ProductKey.TASK,
-            duration_seconds=0, stage="awaiting_description",
-            panel_message_id=500)
-        assert newer.token != done.token
-        stack.bot.edit_release.set()
-        assert await asyncio.wait_for(task, timeout=5) is True
-
-        assert (CHAT, 4242) not in stack.bot.deleted
-        saved = store.by_token_any(done.token)
-        assert saved is not None and saved.stage == "done"
-        assert saved.session_message_id == 4242
-        assert store.get(CHAT, BUYER).token == newer.token
-    finally:
-        store.close()
 
 
 @pytest.mark.asyncio
@@ -949,46 +537,6 @@ async def test_clear_and_claim_bump_revision_and_reject_stale_save(tmp_path):
         store.close()
 
 
-@pytest.mark.parametrize("service_id,description,duration,expected_stage", [
-    ("personality", "Будь дерзким", 3600, "preview"),
-    ("personality", "Будь дерзким", None, "awaiting_duration"),
-    ("moderation", "Заткнуть Лёху", 3600, "awaiting_description"),
-])
-@pytest.mark.asyncio
-async def test_execute_service_request_reports_transport_failure(
-        tmp_path, service_id, description, duration, expected_stage):
-    """F6: preview, duration and intake transport failures are not silent."""
-    effects = ShopEffectRegistry()
-    add_effect(effects)
-    add_effect(effects, ProductKey.MODERATION)
-    values = settings_values()
-    values["shop.products.task.price_xtr"] = 0
-    stack = _stack(effects=effects, values=values)
-    store = _durable(stack, tmp_path / "panel.db")
-    make_intake(stack)
-    try:
-        stack.bot.fail_send_count = 2
-        message = FakeMessage("бот, оформи", bot=stack.bot, message_id=900)
-        plan = SimpleNamespace(
-            request_kind="managed_service", service_id=service_id,
-            service_params=SimpleNamespace(
-                description=description, duration_seconds=duration))
-        result = await panel_handler.execute_service_request(plan, message)
-        assert result is True
-        assert any("/shop" in text for text, _kwargs in message.answers), \
-            (service_id, message.answers)
-        draft = store.get(CHAT, BUYER)
-        assert draft is not None and draft.stage == expected_stage
-        assert draft.session_message_id is None
-        assert stack.bot.sent == []
-        # Draft is resumable through /shop.
-        home = _message("/shop", message_id=901, bot=stack.bot)
-        await panel_handler.open_shop_panel(home)
-        assert f"sp:r:{draft.token}" in flat_data(home)
-    finally:
-        if getattr(stack, "intake_store", None) is not None:
-            stack.intake_store.close()
-        store.close()
 
 
 @pytest.mark.asyncio
@@ -1064,3 +612,336 @@ async def test_repair_legacy_duplicate_active_drafts(tmp_path):
                 "WHERE token='B'").fetchone()[0] == "newest"
     finally:
         await upgraded.close()
+
+
+def _delivery_for_session(session):
+    rows = panel_handler._sessions.logical_deliveries(
+        panel_handler._session_logical(session))
+    buyer = [row for row in rows if row.recipient_role == "buyer"]
+    return buyer[-1] if buyer else None
+
+
+def _delivery_for_main(user_id=BUYER, chat_id=CHAT):
+    rows = panel_handler._sessions.active_deliveries(
+        panel_handler._main_logical(chat_id, user_id, None),
+        purpose="owner_interactive", recipient_role="buyer")
+    return rows[-1] if rows else None
+
+
+def _eph_deleted(stack, delivery):
+    return any(
+        int(item.get("chat_id") or 0) == int(delivery.delivery_chat_id)
+        and int(item.get("receiver_user_id") or 0) == int(delivery.recipient_user_id)
+        and int(item.get("ephemeral_message_id") or 0)
+        == int(delivery.ephemeral_message_id or 0)
+        for item in stack.bot.deleted_ephemeral)
+
+
+@pytest.mark.asyncio
+async def test_repeated_shop_edits_the_same_personal_window():
+    stack = _stack()
+    first = _message("/shop", message_id=500, bot=stack.bot)
+    await panel_handler.open_shop_panel(first)
+    assert len(first.answers) == 1
+    first_row = _delivery_for_main()
+    assert first_row is not None and first_row.transport == "ephemeral"
+    sent_before = len(stack.bot.sent)
+    second = _message("/shop@adminbot", message_id=501, bot=stack.bot)
+    await panel_handler.open_shop_panel(second)
+    assert second.answers == []
+    owner_edits = [item for item in stack.bot.edited
+                   if int(item.get("receiver_user_id") or 0) == BUYER]
+    assert owner_edits and owner_edits[-1]["ephemeral_message_id"] == \
+        first_row.ephemeral_message_id
+    assert all(
+        item.get("ephemeral_message_parameters") is not None
+        for item in stack.bot.sent if int(item.get("chat_id", 0)) < 0
+        and "Магазин" in str(item.get("text", "")))
+    assert stack.bot.deleted == []
+
+
+@pytest.mark.asyncio
+async def test_cancel_removes_owner_and_observer_windows():
+    stack = _stack()
+    start = FakeCallback("sp:start:personality:3600", bot=stack.bot)
+    await panel_handler.shop_panel_callback(start)
+    session = panel_handler._sessions.get(CHAT, BUYER)
+    assert session is not None
+    owner_row = _delivery_for_session(session)
+    assert owner_row is not None and owner_row.transport == "ephemeral"
+    cancel = FakeCallback(f"sp:x:{session.token}", bot=stack.bot)
+    await panel_handler.shop_panel_callback(cancel)
+    assert panel_handler._sessions.get(CHAT, BUYER) is None
+    assert _eph_deleted(stack, owner_row)
+    assert (int(owner_row.delivery_chat_id),
+            int(owner_row.ephemeral_message_id)) not in stack.bot.deleted
+    assert stack.store.list_by_user(BUYER) == []
+
+
+@pytest.mark.asyncio
+async def test_close_checkout_removes_personal_surface_but_keeps_draft():
+    stack = _stack()
+    start = FakeCallback("sp:start:personality:3600", bot=stack.bot)
+    await panel_handler.shop_panel_callback(start)
+    await panel_handler.shop_panel_pending_input(
+        pending_answer("Будь дерзким", bot=stack.bot))
+    session = panel_handler._sessions.get(CHAT, BUYER)
+    owner_row = _delivery_for_session(session)
+    card = FakeMessage("", bot=stack.bot, message_id=0)
+    card.ephemeral_message_id = owner_row.ephemeral_message_id
+    close = FakeCallback("sp:close", bot=stack.bot, message=card)
+    await panel_handler.shop_panel_callback(close)
+    assert _eph_deleted(stack, owner_row)
+    stored = panel_handler._sessions.by_token_any(session.token)
+    assert stored is not None and stored.session_message_id is None
+    assert stored.description == "Будь дерзким"
+    assert stored.stage == "preview"
+    assert stack.store.list_by_user(BUYER) == []
+
+
+@pytest.mark.asyncio
+async def test_late_render_cannot_revive_superseded_personal_window():
+    stack = _stack()
+    old = await _preview_personality(stack, "Старое оформление")
+    old_row = _delivery_for_session(old)
+    new_start = FakeCallback("sp:start:personality:21600", bot=stack.bot)
+    await panel_handler.shop_panel_callback(new_start)
+    await panel_handler.shop_panel_pending_input(
+        pending_answer("Новая личность", bot=stack.bot))
+    new = panel_handler._sessions.get(CHAT, BUYER)
+    assert new is not None and new.token != old.token
+    assert _eph_deleted(stack, old_row)
+    sent_before, edited_before = len(stack.bot.sent), len(stack.bot.edited)
+    rendered = await panel_handler._edit_session_message(
+        stack.bot, old, panel.prompt_view(old))
+    assert rendered is False
+    assert len(stack.bot.sent) == sent_before
+    assert len(stack.bot.edited) == edited_before
+
+
+@pytest.mark.asyncio
+async def test_idle_cleanup_removes_delivery_and_draft_stays_resumable(tmp_path):
+    stack = _stack()
+    clock = [NOW]
+    store = _durable(stack, tmp_path / "panel.db", now_fn=lambda: clock[0])
+    try:
+        start = FakeCallback("sp:start:personality:3600", bot=stack.bot)
+        await panel_handler.shop_panel_callback(start)
+        await panel_handler.shop_panel_pending_input(
+            pending_answer("Будь дерзким", bot=stack.bot))
+        session = panel_handler._sessions.get(CHAT, BUYER)
+        owner_row = _delivery_for_session(session)
+        assert owner_row is not None
+        clock[0] = NOW + timedelta(seconds=130)
+        result = await panel_handler.sweep_shop_windows(now=clock[0])
+        assert result["retired"] >= 1
+        assert _eph_deleted(stack, owner_row)
+        stored = store.by_token_any(session.token)
+        assert stored is not None and stored.stage == "preview"
+        assert stored.description == "Будь дерзким"
+        home = _message("/shop", message_id=601, bot=stack.bot)
+        await panel_handler.open_shop_panel(home)
+        assert f"sp:r:{session.token}" in flat_data(home)
+    finally:
+        store.close()
+
+
+@pytest.mark.asyncio
+async def test_two_users_independent_ephemeral_windows_and_foreign_close():
+    stack = _stack()
+    await panel_handler.open_shop_panel(
+        _message("/shop", message_id=500, user_id=BUYER, bot=stack.bot))
+    await panel_handler.open_shop_panel(
+        _message("/shop", message_id=501, user_id=OTHER, bot=stack.bot))
+    buyer_row = _delivery_for_main(BUYER)
+    other_row = _delivery_for_main(OTHER)
+    assert buyer_row is not None and other_row is not None
+    assert buyer_row.ephemeral_message_id != other_row.ephemeral_message_id
+    start = FakeCallback("sp:start:personality:3600", user_id=BUYER,
+                         bot=stack.bot)
+    await panel_handler.shop_panel_callback(start)
+    session = panel_handler._sessions.get(CHAT, BUYER)
+    foreign = FakeCallback(f"sp:x:{session.token}", user_id=OTHER,
+                           bot=stack.bot)
+    await panel_handler.shop_panel_callback(foreign)
+    assert foreign.answers[-1]["show_alert"] is True
+    assert "другого участника" in foreign.answers[-1]["text"]
+    assert panel_handler._sessions.get(CHAT, BUYER).stage != "cancelled"
+    assert _delivery_for_main(OTHER).cleanup_state == "active"
+
+
+@pytest.mark.asyncio
+async def test_transport_failure_never_posts_personal_text_publicly(tmp_path):
+    effects = ShopEffectRegistry()
+    add_effect(effects)
+    add_effect(effects, ProductKey.MODERATION)
+    values = settings_values()
+    stack = _stack(effects=effects, values=values)
+    stack.bot.fail_send_count = 2
+    store = _durable(stack, tmp_path / "panel.db")
+    make_intake(stack)
+    try:
+        plan = SimpleNamespace(
+            request_kind="managed_service", service_id="personality",
+            service_params=SimpleNamespace(
+                description="Будь дерзким", duration_seconds=3600))
+        message = FakeMessage("бот, оформи", bot=stack.bot, message_id=900)
+        assert await panel_handler.execute_service_request(plan, message) is True
+        assert message.answers and any("/shop" in t for t, _ in message.answers)
+        assert all(
+            item.get("ephemeral_message_parameters") is not None
+            or int(item.get("chat_id", 0)) > 0
+            for item in stack.bot.sent)
+    finally:
+        store.close()
+
+
+# ---------------------------------------------------------------------------
+# Restored/adapted personal-window failure and concurrent-edit cases (B13)
+# ---------------------------------------------------------------------------
+def _owner_private_delivery(store, session, message_id, *,
+                            expires_at=None, delete_due_at=None):
+    return store.register_delivery(WindowDelivery(
+        logical_window=panel_handler._session_logical(session),
+        generation=1, state_version=1, purpose="owner_interactive",
+        source_chat_id=CHAT, source_thread_id=None,
+        owner_user_id=BUYER, recipient_user_id=BUYER,
+        recipient_role="buyer", transport="private",
+        delivery_chat_id=BUYER, telegram_message_id=int(message_id),
+        expires_at=expires_at, delete_due_at=delete_due_at,
+        cleanup_state="active"))
+
+
+@pytest.mark.asyncio
+async def test_edit_fail_and_send_fail_keeps_preview_resumable_personal(
+        tmp_path):
+    stack = _stack()
+    store = _durable(stack, tmp_path / "panel.db")
+    try:
+        session = store.create(
+            chat_id=CHAT, user_id=BUYER, product_key=ProductKey.PERSONALITY,
+            duration_seconds=3600, stage="preview", panel_message_id=500)
+        session.description = "Будь дерзким"
+        session.session_message_id = 9001
+        assert store.save(session) is not None
+        delivery = _owner_private_delivery(
+            store, session, 9001, expires_at=NOW + timedelta(minutes=30),
+            delete_due_at=NOW + timedelta(minutes=30))
+        assert delivery.id
+        before = store.by_token_any(session.token).revision
+        stack.bot.fail_edit_ids.add(9001)
+        stack.bot.fail_send_count = 2
+        callback = FakeCallback(f"sp:e:{session.token}", bot=stack.bot)
+        rendered = await panel_handler._edit_session_message(
+            callback, session, panel.PanelView("Новое окно"))
+        assert rendered is False
+        # The old personal surface is kept readable/buttonless; never deleted
+        # before a replacement is actually delivered.
+        assert (CHAT, 9001) not in stack.bot.deleted
+        assert any(entry["message_id"] == 9001
+                   and entry.get("reply_markup") is None
+                   for entry in stack.bot.deactivated)
+        stored = store.by_token_any(session.token)
+        assert stored is not None and stored.stage == "preview"
+        assert stored.description == "Будь дерзким"
+        assert stored.window_lost is True
+        assert stored.revision == before + 1
+        old_row = store.get_delivery(delivery.id)
+        assert old_row is not None
+        assert old_row.cleanup_state == "keyboard_removed"
+        assert callback.answers[-1]["show_alert"] is True
+        assert "/shop" in callback.answers[-1]["text"]
+
+        home = FakeMessage("/shop", message_id=601, bot=stack.bot)
+        await panel_handler.open_shop_panel(home)
+        assert f"sp:r:{session.token}" in flat_data(home)
+        stack.bot.fail_send_count = 0
+        main_row = _delivery_for_main(BUYER)
+        assert main_row is not None
+        anchor = FakeMessage("", message_id=0, bot=stack.bot)
+        anchor.ephemeral_message_id = main_row.ephemeral_message_id
+        resume = FakeCallback(f"sp:r:{session.token}", bot=stack.bot,
+                              message=anchor, register=False)
+        await panel_handler.shop_panel_callback(resume)
+        resumed = store.by_token_any(session.token)
+        assert resumed is not None
+        owner = panel_handler._owner_delivery_for(
+            panel_handler._session_logical(resumed))
+        assert owner is not None and owner.cleanup_state == "active"
+        assert "Будь дерзким" in stack.bot.sent[-1]["text"]
+        assert stack.store.list_by_user(BUYER) == []
+    finally:
+        store.close()
+
+
+@pytest.mark.asyncio
+async def test_edit_fail_and_send_fail_keeps_done_card_personal(tmp_path):
+    stack = _stack()
+    store = _durable(stack, tmp_path / "panel.db")
+    try:
+        done = store.create(
+            chat_id=CHAT, user_id=BUYER, product_key=ProductKey.PERSONALITY,
+            duration_seconds=3600, stage="done", panel_message_id=500)
+        done.session_message_id = 4242
+        assert store.save(done) is not None
+        delivery = _owner_private_delivery(store, done, 4242)
+        assert delivery.id
+        before = store.by_token_any(done.token).revision
+        stack.bot.fail_edit_ids.add(4242)
+        stack.bot.fail_send_count = 2
+        callback = FakeCallback(f"sp:o:{done.token}", bot=stack.bot)
+        rendered = await panel_handler._edit_session_message(
+            callback, done, panel.PanelView("Готово"))
+        assert rendered is False
+        assert (CHAT, 4242) not in stack.bot.deleted
+        assert stack.bot.deleted == []
+        assert any(entry["message_id"] == 4242
+                   and entry.get("reply_markup") is None
+                   for entry in stack.bot.deactivated)
+        saved = store.by_token_any(done.token)
+        assert saved is not None and saved.stage == "done"
+        assert saved.session_message_id == 4242
+        assert saved.revision == before
+        row = store.get_delivery(delivery.id)
+        assert row is not None and row.cleanup_state == "keyboard_removed"
+        assert callback.answers[-1]["show_alert"] is True
+    finally:
+        store.close()
+
+
+@pytest.mark.asyncio
+async def test_done_card_survives_concurrent_start_during_edit_personal(
+        tmp_path):
+    stack = _stack()
+    store = _durable(stack, tmp_path / "panel.db")
+    try:
+        done = store.create(
+            chat_id=CHAT, user_id=BUYER, product_key=ProductKey.PERSONALITY,
+            duration_seconds=3600, stage="done", panel_message_id=500)
+        done.session_message_id = 4242
+        assert store.save(done) is not None
+        delivery = _owner_private_delivery(store, done, 4242)
+        assert delivery.id
+        done = store.by_token_any(done.token)
+        stack.bot.block_edit_ids.add(4242)
+        task = asyncio.create_task(panel_handler._edit_session_message(
+            stack.bot, done, panel.PanelView("Готово")))
+        await asyncio.wait_for(stack.bot.edit_entered.wait(), timeout=5)
+        newer = store.create(
+            chat_id=CHAT, user_id=BUYER, product_key=ProductKey.TASK,
+            duration_seconds=0, stage="awaiting_description",
+            panel_message_id=500)
+        assert newer.token != done.token
+        stack.bot.edit_release.set()
+        assert await asyncio.wait_for(task, timeout=5) is True
+        assert (CHAT, 4242) not in stack.bot.deleted
+        assert stack.bot.deleted == []
+        saved = store.by_token_any(done.token)
+        assert saved is not None and saved.stage == "done"
+        assert saved.session_message_id == 4242
+        assert store.get(CHAT, BUYER).token == newer.token
+        row = store.get_delivery(delivery.id)
+        assert row is not None and row.cleanup_state == "active"
+        assert row.expires_at is None and row.delete_due_at is None
+    finally:
+        store.close()

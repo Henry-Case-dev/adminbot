@@ -29,6 +29,9 @@ _COMMANDS: tuple[BotCommand, ...] = (
     BotCommand(
         command="shop",
         description="Магазин — покупки и поручения в этом чате",
+        # Available clients keep the personal command invocation private;
+        # older clients simply receive the normal command list.
+        is_ephemeral=True,
     ),
 )
 
@@ -71,6 +74,8 @@ def declared_menu_commands() -> tuple[dict[str, str], ...]:
     for c in _COMMANDS:
         item = {"command": str(c.command),
                 "description": str(c.description)}
+        if getattr(c, "is_ephemeral", None):
+            item["is_ephemeral"] = True
         contract = _COMMAND_CONTRACTS.get(str(c.command))
         if contract:
             item.update({
@@ -113,6 +118,26 @@ async def setup_bot_commands(bot: Bot) -> bool:
             [c.command for c in _COMMANDS],
         )
         return True
-    except Exception:
+    except Exception as exc:
+        # If the Bot API server predates is_ephemeral, retry the same list
+        # without that optional flag; never drop the commands themselves.
+        if "ephemeral" in str(exc).casefold() or "unknown field" in str(
+                exc).casefold():
+            try:
+                fallback = [
+                    BotCommand(command=c.command, description=c.description)
+                    for c in _COMMANDS
+                ]
+                await bot.set_my_commands(
+                    commands=fallback, scope=BotCommandScopeDefault())
+                logger.info(
+                    "Bot commands registered without is_ephemeral: %s",
+                    [c.command for c in fallback],
+                )
+                return True
+            except Exception:
+                logger.exception(
+                    "Failed to register bot commands (fallback)")
+                return False
         logger.exception("Failed to register bot commands (set_my_commands)")
         return False

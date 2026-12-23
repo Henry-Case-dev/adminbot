@@ -200,12 +200,19 @@ def test_owner_tier_must_be_storable_and_renderable():
     assert getattr(exc.value, "status_code", None) == 422
 
 
-def test_owner_tier_outside_platform_window_is_still_rejected():
+def test_owner_tier_above_logical_max_term_is_rejected():
     spec = _catalog().get_spec(ProductKey.MODERATION)
+    # Exact finite terms beyond Telegram's per-call 366-day window are valid
+    # when auto-renewal can execute the logical term (owner §2.5).
+    saved = _validate_tiers(
+        spec, [{"duration_seconds": 400 * DAY, "price_xtr": 90,
+                "label": "400 дней"}])
+    assert saved[0]["duration_seconds"] == 400 * DAY
+    # Only the logical term ceiling still rejects an unrepresentable tier.
     with pytest.raises(Exception) as exc:
         _validate_tiers(
-            spec, [{"duration_seconds": 400 * DAY, "price_xtr": 90,
-                    "label": "400 дней"}])
+            spec, [{"duration_seconds": spec.max_term_seconds + 1,
+                    "price_xtr": 90, "label": "слишком долго"}])
     assert getattr(exc.value, "status_code", None) == 422
 
 

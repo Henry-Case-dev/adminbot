@@ -4556,7 +4556,7 @@ class ShopVoteLifecycle:
             if quote is not None and int(quote.actual_price_xtr) <= 0:
                 # A free operation never had anything to charge.
                 return ""
-            return "Оплата не списывалась."
+            return "Оплата не производилась."
         return {
             "confirmed": "Оплата возвращена.",
             "pending": "Оплата возвращается.",
@@ -5197,7 +5197,7 @@ class ShopVoteLifecycle:
             "not_paid": ("" if (facts.get("free")
                                 and str(facts.get("refund_state"))
                                 == "not_paid")
-                         else "Оплата не списывалась."),
+                         else "Оплата не производилась."),
             "confirmed": "Оплата возвращена.",
             "pending": "Оплата возвращается.",
             "failed": "Возврат оплаты требует ручной проверки.",

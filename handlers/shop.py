@@ -223,7 +223,8 @@ async def shop_command(message: types.Message) -> None:
         opened = await open_task_clarification(
             message, text=text,
             duration_seconds=(hours * 3600 if hours else 0),
-            question=exc.question, parameter=exc.parameter)
+            question=exc.question, parameter=exc.parameter,
+            options=getattr(exc, "options", ()) or ())
         if not opened:
             await _reply(
                 message, exc.question or
@@ -282,7 +283,10 @@ async def _avatar_checkout(message: types.Message, *, hours: int | None,
                     mode, exc.__class__.__name__)
         await _reply(message, _checkout_rejection_text(exc))
         return
-    await send_avatar_preview(message, preview)
+    delivered = await send_avatar_preview(message, preview)
+    if not delivered:
+        await _reply(message, "Не удалось открыть предпросмотр. "
+                              "Открой /shop, чтобы продолжить.")
 
 
 def _parse_shop_args(rest: list[str]) -> tuple[str, int | None, dict | None,
@@ -532,8 +536,8 @@ def _payment_user_text(result: PaymentHandlingResult) -> str:
         return ("Оплата получена, но подтверждение не удалось сохранить. "
                 "Напиши /paysupport — платёж нужно проверить вручную.")
     if outcome == "duplicate_replay":
-        return ("Этот платёж уже привязан к другому заказу; повторно деньги "
-                "не списывались. Напиши /paysupport с ID заказа.")
+        return ("Этот платёж уже привязан к другому заказу. Напиши "
+                "/paysupport с ID заказа.")
     if outcome == "payment_unrecorded":
         return ("Оплата получена, но подтверждение не удалось сохранить. "
                 "Напиши /paysupport — платёж нужно проверить вручную.")
@@ -558,7 +562,8 @@ def _free_user_text(result: PaymentHandlingResult) -> str:
 
 async def _reply(message: types.Message, text: str) -> None:
     try:
-        await message.answer(text)
+        from handlers.shop_panel import _reply as _personal_reply
+        await _personal_reply(message, text)
     except Exception:      # noqa: BLE001
         logger.warning("[shop] reply failed", exc_info=True)
 

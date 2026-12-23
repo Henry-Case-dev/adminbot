@@ -3214,17 +3214,53 @@ def _panel_texts(msg: dict) -> list[tuple[str, str]]:
             for b in row]
 
 
+def _personal_window(w, user_id: int) -> dict | None:
+    """Latest personal shop surface (ephemeral edit/send or private DM)."""
+    candidates: list[dict] = []
+    edits = [item for item in w.stack.session.edited_messages
+             if int(item.get("receiver_user_id") or 0) == int(user_id)
+             and int(item.get("ephemeral_message_id") or 0)]
+    edits_by_id: dict[int, dict] = {}
+    for item in edits:
+        edits_by_id[int(item["ephemeral_message_id"])] = item
+    for item in w.stack.session.ephemeral_messages:
+        if int(item.get("receiver_user_id") or 0) != int(user_id):
+            continue
+        merged = dict(item)
+        eid = int(merged.get("ephemeral_message_id") or 0)
+        edit = edits_by_id.get(eid)
+        if edit is not None and int(edit.get("seq") or 0) > int(
+                merged.get("seq") or 0):
+            merged["text"] = edit.get("text", merged.get("text", ""))
+            merged["reply_markup"] = edit.get(
+                "reply_markup", merged.get("reply_markup"))
+            merged["seq"] = edit.get("seq")
+        merged["message_id"] = eid
+        candidates.append(merged)
+    for item in w.stack.session.messages:
+        if int(item.get("chat_id") or 0) == int(user_id):
+            candidates.append(dict(item))
+    return max(candidates, key=lambda item: int(item.get("seq") or 0)) \
+        if candidates else None
+
+
 async def _open_image_pack_preview(w):
     await w.feed_message(BUYERS["pavel"], "/shop")
-    pid = w.stack.session.messages[-1]["message_id"]
+    window = _personal_window(w, BUYERS["pavel"])
+    assert window is not None, "shop opened no personal window"
+    pid = int(window.get("ephemeral_message_id") or window["message_id"])
     await w.feed_callback(BUYERS["pavel"], "sp:p:image_generation",
-                          message_id=pid)
-    card = w.stack.session.edited_messages[-1]
+                          ephemeral_message_id=pid)
+    card = _personal_window(w, BUYERS["pavel"])
+    assert card is not None
     start = [d for d in _panel_datas(card)
              if d.startswith("sp:start:image_generation")][0]
-    await w.feed_callback(BUYERS["pavel"], start, message_id=pid)
-    preview = w.stack.session.messages[-1]
-    return pid, preview
+    await w.feed_callback(BUYERS["pavel"], start, ephemeral_message_id=pid)
+    preview = _personal_window(w, BUYERS["pavel"])
+    assert preview is not None
+    preview_pid = int(preview.get("ephemeral_message_id")
+                      or preview["message_id"])
+    return preview_pid, preview
 
 
 async def _scenario_v05(w, v):
@@ -3260,7 +3296,8 @@ async def _scenario_v05(w, v):
                    and sp_panel.parse_callback(d).kind
                    == "cancel_session"][0]
     r_deny = await w.feed_callback(
-        BUYERS["marina"], confirm_data, message_id=preview["message_id"])
+        BUYERS["marina"], confirm_data, ephemeral_message_id=pid,
+        message_id=pid)
     checks.append(Check("foreign_user_denied_no_invoice",
                         any("другого участника" in str(a.get("text") or "")
                             for a in r_deny["answers"])
@@ -3271,7 +3308,8 @@ async def _scenario_v05(w, v):
                         actual=(r_deny["answers"],
                                 len(w.stack.session.invoices) - inv_before)))
     r_cancel = await w.feed_callback(
-        BUYERS["pavel"], cancel_data, message_id=preview["message_id"])
+        BUYERS["pavel"], cancel_data, ephemeral_message_id=pid,
+        message_id=pid)
     checks.append(Check("checkout_cancel_no_invoice",
                         len(w.stack.session.invoices) == inv_before
                         and len(w.stack.orders.store.list_by_user(
@@ -3292,7 +3330,8 @@ async def _scenario_v05(w, v):
                     if sp_panel.parse_callback(d) is not None
                     and sp_panel.parse_callback(d).kind == "confirm"][0]
     r_confirm = await w.feed_callback(
-        BUYERS["pavel"], confirm_data, message_id=preview["message_id"])
+        BUYERS["pavel"], confirm_data, ephemeral_message_id=pid,
+        message_id=pid)
     inv_delta = len(w.stack.session.invoices) - inv_before
     checks.append(Check("shop_confirm_creates_one_invoice",
                         inv_delta == 1
@@ -3311,7 +3350,12 @@ async def _scenario_v05(w, v):
     r_pay = await w.feed_message(
         BUYERS["pavel"], "оплата", successful_payment=sp)
     worker = await w.stack.run_shop_worker()
-    pay_msgs = " ".join(r_pay["delivered"])
+    pay_msgs = " ".join(
+        list(r_pay["delivered"])
+        + [str(item.get("text") or "")
+           for item in r_pay.get("ephemeral", [])
+           if int(item.get("receiver_user_id") or 0)
+           == int(BUYERS["pavel"])])
     reaction_calls = [c for c in w.llm.calls
                       if str((c.get("kwargs") or {}).get("purpose") or "")
                       == "shop_outcome_reaction"]

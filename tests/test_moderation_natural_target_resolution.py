@@ -60,6 +60,8 @@ class LightWorkerDb:
         return []
 
     async def list_tg_identity_chat_rows(self, chat_id, limit=None):
+        if self.name_lookup_error is not None and limit is None:
+            raise self.name_lookup_error
         rows = list(self.rows)
         if limit is not None:
             return rows[:int(limit)]
@@ -67,6 +69,10 @@ class LightWorkerDb:
 
     async def get_users_meta(self, chat_id, user_ids=None, limit=None):
         return []
+
+    async def get_tg_chat_sync_state(self, chat_id):
+        return {"completeness": "full", "known_count": len(self.rows),
+                "telegram_count": len(self.rows)}
 
     async def find_tg_chat_identities_by_name(self, chat_id, name):
         if self.name_lookup_error is not None:
@@ -765,9 +771,11 @@ async def test_explicit_name_beats_reply_author(tmp_path):
             user_id=BUYER, chat_id=CHAT, product_key="moderation",
             text="Бот, замуть Петю на 2 минуты",
             reply=_reply(user_id=MEMBER_ID, username="", name=MEMBER_NAME))
-        assert outcome.status == "preview", outcome
-        assert outcome.preview["intent"]["target_user_id"] == 5006
-        assert outcome.preview["intent"]["target_user_id"] != MEMBER_ID
+        assert outcome.status == "clarification", outcome
+        assert "target_ambiguous" in (outcome.missing or ())
+        assert {item["id"] for item in outcome.preview["target_options"]} \
+            == {str(MEMBER_ID), "5006"}
+        assert stack.orders.store.list_by_user(BUYER) == []
     finally:
         _close(stack)
 
@@ -1091,9 +1099,11 @@ async def test_named_participant_wins_over_a_conflicting_reply_ref(tmp_path):
             user_id=BUYER, chat_id=CHAT, product_key="moderation",
             text="Бот, замуть Петю на 2 минуты",
             reply=_reply(user_id=MEMBER_ID, username="", name=MEMBER_NAME))
-        assert outcome.status == "preview", outcome
-        assert outcome.preview["intent"]["target_user_id"] == 5006
-        assert outcome.preview["intent"]["target_user_id"] != MEMBER_ID
+        assert outcome.status == "clarification", outcome
+        assert "target_ambiguous" in (outcome.missing or ())
+        assert {item["id"] for item in outcome.preview["target_options"]} \
+            == {str(MEMBER_ID), "5006"}
+        assert stack.orders.store.list_by_user(BUYER) == []
     finally:
         _close(stack)
 

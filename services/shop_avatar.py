@@ -885,7 +885,7 @@ def price_label(quote, *, admin_mode: bool = False) -> str:
 
 def failure_text(free: bool) -> str:
     """Avatar failure alert; a free run has no charge to mention."""
-    return "Не получилось." if free else "Не получилось. Звёзды не списаны"
+    return "Не получилось."
 
 
 def order_is_free(order) -> bool:
@@ -924,7 +924,7 @@ def status_text(order_status: str, *, session: AvatarSession | None = None,
         if financial == "refunded":
             return "Звёзды возвращены"
         # A free avatar run has no charge to describe.
-        return "Не получилось." if free else "Не получилось. Звёзды не списаны"
+        return "Не получилось."
     return {
         "draft": "Ожидает подтверждения",
         "quoted": "Ожидает подтверждения",
@@ -934,7 +934,7 @@ def status_text(order_status: str, *, session: AvatarSession | None = None,
         "paid": "Оплачено",
         "executing": "Выполняю",
         "delivered": "Выполнено",
-        "failed": "Не получилось. Звёзды не списаны",
+        "failed": "Не получилось.",
         "cancelled": "Отменено",
         "refunded": "Звёзды возвращены",
         "refund_pending": "Возвращаю звёзды",

@@ -156,6 +156,10 @@ class FakeTelegramSession(BaseSession):
         self.polls: dict[str, dict[str, Any]] = {}
         self.poll_by_message: dict[int, str] = {}
         self.messages: list[dict[str, Any]] = []
+        self.ephemeral_messages: list[dict[str, Any]] = []
+        self.deleted_ephemeral: list[dict[str, Any]] = []
+        self.next_ephemeral_id = 50000
+        self.next_event_seq = 0
         self.poll_requests: list[dict[str, Any]] = []
         self.pin_requests: list[dict[str, Any]] = []
         self.deleted: list[tuple[int, int]] = []
@@ -273,6 +277,8 @@ class FakeTelegramSession(BaseSession):
 
     async def make_request(self, bot, method, timeout=None):
         name = type(method).__name__
+        if name == "SendChatAction":
+            return True
         if name == "GetMe":
             return User(id=int(bot.id), is_bot=True, first_name="Adminbot",
                         username="adminbot", active_usernames=[])
@@ -332,19 +338,52 @@ class FakeTelegramSession(BaseSession):
                                      type=self.chat_type), caption=caption)
         if name == "SendMessage":
             from services.telegram_send import current_delivery_meta
-            message_id = self._next_id()
             text = str(getattr(method, "text", "") or "")
+            eph = getattr(method, "ephemeral_message_parameters", None)
+            meta = current_delivery_meta()
+            if eph is not None:
+                self.next_ephemeral_id += 1
+                eid = int(self.next_ephemeral_id)
+                receiver = int(getattr(eph, "receiver_user_id", 0) or 0)
+                self.next_event_seq += 1
+                entry = {
+                    "chat_id": int(method.chat_id),
+                    "receiver_user_id": receiver,
+                    "ephemeral_message_id": eid,
+                    "callback_query_id": getattr(eph, "callback_query_id", None),
+                    "text": text,
+                    "reply_markup": getattr(method, "reply_markup", None),
+                    "message_thread_id": getattr(
+                        method, "message_thread_id", None),
+                    "seq": self.next_event_seq,
+                }
+                if meta:
+                    entry["delivery"] = meta
+                self.ephemeral_messages.append(entry)
+                return Message(
+                    message_id=0, ephemeral_message_id=eid,
+                    date=self._now_dt(),
+                    chat=Chat(id=int(method.chat_id),
+                              type=self.chat_type), text=text)
+            message_id = self._next_id()
+            self.next_event_seq += 1
             entry = {"chat_id": int(method.chat_id),
                      "message_id": message_id, "text": text,
                      "reply_markup": getattr(
-                         method, "reply_markup", None)}
-            meta = current_delivery_meta()
+                         method, "reply_markup", None),
+                     "seq": self.next_event_seq}
             if meta:
                 entry["delivery"] = meta
             self.messages.append(entry)
             return Message(message_id=message_id, date=self._now_dt(),
                            chat=Chat(id=int(method.chat_id),
                                      type=self.chat_type), text=text)
+        if name == "EditEphemeralMessageText":
+            return self._edit_ephemeral_text(method)
+        if name == "EditEphemeralMessageReplyMarkup":
+            return self._edit_ephemeral_markup(method)
+        if name == "DeleteEphemeralMessage":
+            return self._delete_ephemeral(method)
         if name == "SendRichMessage":
             from services.telegram_send import current_delivery_meta
             message_id = self._next_id()
@@ -596,6 +635,58 @@ class FakeTelegramSession(BaseSession):
         if status == "left":
             return ChatMemberLeft(user=user)
         return ChatMemberMember(user=user)
+
+    def _find_ephemeral(self, method):
+        chat_id = int(getattr(method, "chat_id", 0) or 0)
+        receiver = int(getattr(method, "receiver_user_id", 0) or 0)
+        eid = int(getattr(method, "ephemeral_message_id", 0) or 0)
+        return next((item for item in self.ephemeral_messages
+                     if int(item.get("chat_id") or 0) == chat_id
+                     and int(item.get("receiver_user_id") or 0) == receiver
+                     and int(item.get("ephemeral_message_id") or 0) == eid),
+                    None)
+
+    def _edit_ephemeral_text(self, method):
+        item = self._find_ephemeral(method)
+        if item is None:
+            raise RuntimeError("ephemeral message not found")
+        item["text"] = str(getattr(method, "text", "") or "")
+        if hasattr(method, "reply_markup"):
+            item["reply_markup"] = getattr(method, "reply_markup", None)
+        self.next_event_seq += 1
+        self.edited_messages.append({
+            "chat_id": int(getattr(method, "chat_id", 0) or 0),
+            "receiver_user_id": int(getattr(method, "receiver_user_id", 0) or 0),
+            "ephemeral_message_id": int(
+                getattr(method, "ephemeral_message_id", 0) or 0),
+            "message_id": 0,
+            "text": item["text"],
+            "reply_markup": item.get("reply_markup"),
+            "seq": self.next_event_seq,
+        })
+        return True
+
+    def _edit_ephemeral_markup(self, method):
+        item = self._find_ephemeral(method)
+        if item is None:
+            raise RuntimeError("ephemeral message not found")
+        item["reply_markup"] = getattr(method, "reply_markup", None)
+        self.edited_markups.append({
+            "chat_id": int(getattr(method, "chat_id", 0) or 0),
+            "receiver_user_id": int(getattr(method, "receiver_user_id", 0) or 0),
+            "ephemeral_message_id": int(
+                getattr(method, "ephemeral_message_id", 0) or 0),
+            "reply_markup": getattr(method, "reply_markup", None),
+        })
+        return True
+
+    def _delete_ephemeral(self, method):
+        item = self._find_ephemeral(method)
+        if item is None:
+            raise RuntimeError("ephemeral message not found")
+        self.ephemeral_messages.remove(item)
+        self.deleted_ephemeral.append(dict(item))
+        return True
 
     def _next_id(self) -> int:
         self.next_message_id += 1

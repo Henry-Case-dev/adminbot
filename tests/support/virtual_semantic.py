@@ -280,13 +280,30 @@ class SemanticStack:
                     run_log: Any = None) -> None:
         """Deliver a real inline-button callback through the dispatcher."""
         participant = self._participant(user_id)
+        ephemeral_id = None
+        if int(message_id) == 0:
+            for item in reversed(self.stack.session.ephemeral_messages):
+                if int(item.get("receiver_user_id") or 0) == int(user_id):
+                    ephemeral_id = int(
+                        item.get("ephemeral_message_id") or 0)
+                    break
+        else:
+            for item in self.stack.session.ephemeral_messages:
+                if (int(item.get("receiver_user_id") or 0) == int(user_id)
+                        and int(item.get("ephemeral_message_id") or 0)
+                        == int(message_id)):
+                    ephemeral_id = int(item["ephemeral_message_id"])
+                    message_id = 0
+                    break
         bot_message = Message(
             message_id=int(message_id), date=self._clock(),
             chat=Chat(id=int(self.chat_id), type="supergroup",
                       title="Виртуальная тестовая"),
             from_user=User(id=int(self.stack.bot.id), is_bot=True,
                            first_name="Бот", username=BOT_USERNAME),
-            text="")
+            text="",
+            **({"ephemeral_message_id": ephemeral_id}
+               if ephemeral_id else {}))
         callback = CallbackQuery(
             id=f"cb-{int(message_id)}", from_user=User(
                 id=int(user_id), is_bot=False,
@@ -326,43 +343,58 @@ class SemanticStack:
         from handlers import shop_panel as panel_handler
         return panel_handler._sessions.get(int(self.chat_id), int(user_id))
 
+    def _transcript_items(self) -> list[dict[str, Any]]:
+        """Public and personal (ephemeral) product messages in event order."""
+        items: list[dict[str, Any]] = []
+        for item in self.stack.session.messages:
+            items.append(dict(item))
+        for item in self.stack.session.ephemeral_messages:
+            copy = dict(item)
+            copy["message_id"] = int(
+                copy.get("ephemeral_message_id") or 0)
+            items.append(copy)
+        for item in self.stack.session.rich_messages:
+            items.append(dict(item))
+        items.sort(key=lambda item: int(item.get("seq") or 0))
+        return items
+
     def preview_message_id(self, user_id: int) -> int | None:
         """Message id of the live checkout card, from actual product state."""
+        from handlers import shop_panel as panel_handler
         panel = self.panel_session(user_id)
-        if panel is not None and panel.session_message_id:
-            return int(panel.session_message_id)
+        if panel is not None:
+            owner = panel_handler._owner_delivery_for(
+                panel_handler._session_logical(panel))
+            if owner is not None:
+                if owner.ephemeral_message_id:
+                    return int(owner.ephemeral_message_id)
+                if owner.telegram_message_id:
+                    return int(owner.telegram_message_id)
+            if panel.session_message_id and int(panel.session_message_id) > 0:
+                return int(panel.session_message_id)
         return None
 
     def replies_since(self, start_index: int) -> list[dict[str, Any]]:
-        return [dict(item)
-                for item in self.stack.session.messages[start_index:]]
+        items = self._transcript_items()
+        if isinstance(start_index, set):
+            return [item for item in items
+                    if int(item.get("seq") or 0) not in start_index]
+        return [item for item in items[start_index:]]
 
     def bot_messages_count(self) -> int:
-        return len(self.stack.session.messages)
+        return len(self._transcript_items())
 
     def cancel_button(self, user_id: int) -> tuple[int, str] | None:
         """Find the real rendered cancel button ``sp:ix:<token>``."""
-        message_id = self.preview_message_id(user_id)
-        candidates: list[Mapping[str, Any]] = []
-        if message_id is not None:
-            candidates.extend(
-                item for item in self.stack.session.messages
-                if int(item.get("message_id") or 0) == int(message_id))
-            candidates.extend(
-                item for item in self.stack.session.rich_messages
-                if int(item.get("message_id") or 0) == int(message_id))
-        for item in reversed(candidates):
-            markup = item.get("reply_markup")
-            data = _cancel_callback(markup)
+        for item in reversed(self._transcript_items()):
+            if int(item.get("receiver_user_id") or 0) not in (0, int(user_id)):
+                if item.get("chat_id") == int(user_id):
+                    pass
+                elif int(item.get("receiver_user_id") or 0) != int(user_id):
+                    continue
+            data = _cancel_callback(item.get("reply_markup"))
             if data:
                 return int(item.get("message_id") or 0), data
-        # Fall back to any recent bot card carrying the cancel action.
-        for source in (self.stack.session.messages,
-                       self.stack.session.rich_messages):
-            for item in reversed(source):
-                data = _cancel_callback(item.get("reply_markup"))
-                if data:
-                    return int(item.get("message_id") or 0), data
         return None
 
     async def close(self) -> None:
@@ -398,9 +430,11 @@ async def seed_identity_directory(stack: vts.VoteSimStack,
     only the isolated temp SQLite DB, never production.
     """
     now = int(stack.clock["now"])
+    humans = 0
     for participant in participants:
         if participant.is_bot or participant.role == "bot":
             continue
+        humans += 1
         await stack.db.upsert_tg_identity(
             int(participant.user_id),
             username=participant.username,
@@ -412,6 +446,10 @@ async def seed_identity_directory(stack: vts.VoteSimStack,
             status=participant.status, is_member=_role_is_member(participant),
             authority=VIRTUAL_IDENTITY_AUTHORITY,
             source=VIRTUAL_IDENTITY_SOURCE, now=now)
+    await stack.db.upsert_tg_chat_sync_state(
+        int(chat_id), telegram_count=humans, known_count=humans,
+        completeness="full", last_sync_at=now,
+        source=VIRTUAL_IDENTITY_SOURCE, now=now)
 
 
 class _PersonalityOverrides:

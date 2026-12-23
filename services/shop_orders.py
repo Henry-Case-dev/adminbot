@@ -246,6 +246,9 @@ class Order:
     authorization_ref: str | None = None
     execution_ref: str | None = None
     failure_reason: str | None = None
+    #: Durable Telegram invoice URL (createInvoiceLink). Its presence proves
+    #: the same order has a reopenable invoice; it is not a delivery marker.
+    invoice_link: str | None = None
     refund: RefundRecord | None = None
     idempotency_log: Mapping[str, IdempotencyRecord] = field(default_factory=dict)
     history: tuple[OrderEvent, ...] = ()
@@ -279,6 +282,19 @@ ACTIVE_SESSION_CANCELLED_REASON = "buyer_cancelled_active_session"
 
 #: Durable same-status marker written after the provider accepted an invoice.
 INVOICE_SENT_KEY_PREFIX = "shop-invoice-sent:"
+INVOICE_READY_KEY_PREFIX = "shop-invoice-ready:"
+
+
+def invoice_ready_key(order_id: str) -> str:
+    return f"{INVOICE_READY_KEY_PREFIX}{order_id}"
+
+
+def invoice_issued(order) -> bool:
+    """True when the same order has a payable invoice (sent or stored link)."""
+    if getattr(order, "invoice_link", None):
+        return True
+    log = getattr(order, "idempotency_log", None)
+    return bool(log and invoice_ready_key(str(order.order_id)) in log)
 
 
 def invoice_sent_key(order_id: str) -> str:
@@ -893,6 +909,28 @@ class OrderService:
             reason="invoice_sent",
             now=self._now(now),
             changes={},
+        )
+
+    def record_invoice_ready(self, order_id: str, *, expected_version: int,
+                             idempotency_key: str, invoice_link: str,
+                             now: datetime | None = None) -> Order:
+        """Persist the invoice URL of this order without marking it delivered.
+
+        A URL returned to an HTTP caller is reopenable through the buyer's
+        order API; delivery is a separate fact (``invoice_sent`` or buyer open).
+        """
+        order = self._get(order_id)
+        replayed = self._replayed(order, key=idempotency_key,
+                                  target=order.status)
+        if replayed is not None:
+            return replayed
+        return self._commit(
+            order, order.status,
+            expected_version=expected_version,
+            idempotency_key=idempotency_key,
+            reason="invoice_ready",
+            now=self._now(now),
+            changes={"invoice_link": str(invoice_link)},
         )
 
     def expire_if_due(self, order_id: str, *, now: datetime | None = None,

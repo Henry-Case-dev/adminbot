@@ -96,6 +96,21 @@ def _setup(stack):
     return stack
 
 
+def _session_reply_anchor(session, bot):
+    owner = panel_handler._owner_delivery_for(
+        panel_handler._session_logical(session))
+    eph = (int(owner.ephemeral_message_id)
+           if owner is not None and owner.ephemeral_message_id else None)
+    mid = (int(owner.telegram_message_id)
+           if owner is not None and owner.transport == "private"
+           and owner.telegram_message_id else 0)
+    return SimpleNamespace(
+        message_id=mid, ephemeral_message_id=eph,
+        from_user=SimpleNamespace(
+            id=int(getattr(bot, "id", 0) or 0), username="adminbot",
+            first_name="Adminbot", last_name="", is_bot=True))
+
+
 @pytest.fixture(autouse=True)
 def _isolate():
     panel_handler._panel_service = None
@@ -251,7 +266,8 @@ async def test_managed_task_offer_creates_order_only_on_confirm():
 
     assert len(stack.bot.sent) == 1
     sent = stack.bot.sent[0]
-    assert sent["reply_to_message_id"] == 777
+    eph = sent.get("ephemeral_message_parameters")
+    assert getattr(eph, "receiver_user_id", None) == BUYER
     assert "Поручение: весь день отвечай Лёхе на латинском" in sent["text"]
     assert "Срок поручения: 1 день" in sent["text"]
     assert "Стоимость: 50 ★" in sent["text"]
@@ -370,9 +386,7 @@ async def test_managed_personality_missing_description_asks_one_question():
 
     follow = FakeMessage(
         "как старый пират", bot=stack.bot, message_id=780,
-        reply_to_message=SimpleNamespace(
-            message_id=(session.session_message_id
-                        or session.panel_message_id)))
+        reply_to_message=_session_reply_anchor(session, stack.bot))
     assert await panel_handler.try_pending_session(
         stack.bot, follow, follow.text) is True
     assert session.stage == "preview"
@@ -395,9 +409,7 @@ async def test_edit_and_cancel_do_not_create_order():
 
     follow = FakeMessage(
         "второе поручение", bot=stack.bot, message_id=782,
-        reply_to_message=SimpleNamespace(
-            message_id=(session.session_message_id
-                        or session.panel_message_id)))
+        reply_to_message=_session_reply_anchor(session, stack.bot))
     assert await panel_handler.try_pending_session(
         stack.bot, follow, follow.text) is True
     assert session.stage == "preview"
@@ -650,7 +662,8 @@ async def test_direct_admin_action_without_server_path_refuses_not_writer(
     assert service.llm.call_count == 0          # no free Writer answer
     assert bot.send_message.await_count >= 1
     sent_text = str(bot.send_message.await_args.args[-1])
-    assert "ничего не" in sent_text.lower()
+    assert "не удалось" in sent_text.lower()
+    assert "не списан" not in sent_text.lower()
     assert "голосованием" in sent_text          # names the real server path
 
 
@@ -747,7 +760,7 @@ async def test_direct_managed_service_failure_refuses_not_writer(monkeypatch):
                          direct_user())
     assert service.llm.call_count == 0
     sent_text = str(bot.send_message.await_args.args[-1])
-    assert "Ничего не" in sent_text
+    assert "не могу" in sent_text.lower()
 
 
 # ---------------------------------------------------------------------------
@@ -1091,7 +1104,7 @@ async def test_composite_free_and_moderation_uses_real_adapters(tmp_path):
         assert len(stack.bot.invoices) == 1
         order = stack.store.list_by_user(10)[0]
         assert order.product_key is ProductKey.MODERATION
-        assert any(str(item.get("chat_id")) == str(message.chat.id)
+        assert any(str(item.get("chat_id")) == "10"
                    for item in stack.bot.invoices)
     finally:
         free_tasks.reset()

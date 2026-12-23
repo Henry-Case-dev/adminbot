@@ -46,6 +46,11 @@ def order_id_intake(session_id: str) -> str:
     return _order_id(f"intake:{session_id}")
 
 
+def order_id_web(material_key: str) -> str:
+    """Stable durable order id for a repeated web/Mini App checkout request."""
+    return _order_id(f"web:{material_key}")
+
+
 def key_panel(token: str) -> str:
     return f"panel:{token}"
 
@@ -97,6 +102,7 @@ __all__ = [
     "key_panel",
     "order_id_intake",
     "order_id_panel",
+    "order_id_web",
     "other_active",
     "reset",
     "retry_order_id",

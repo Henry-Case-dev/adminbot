@@ -119,12 +119,15 @@ async def test_unreadable_paid_task_cannot_select_another(tmp_path, monkeypatch)
 
         async def cancel(user=BUYER, chat=CHAT, addressed=False):
             message = FakeMessage('Отмени обед' if addressed else 'Отмени поручение',
-                                  user_id=user, chat_id=chat)
+                                  user_id=user, chat_id=chat, bot=stack.bot)
             plan = _cancel_plan('task', cancel_target={'obligation_id': key} if addressed else {})
+            before = len(stack.bot.sent)
             assert await shop_service_cancel.execute_service_request(plan, message)
-            answer, = message.answers
-            print(user, chat, message.text, answer[0])
-            return answer[0]
+            assert len(stack.bot.sent) == before + 1
+            reply = stack.bot.sent[-1]
+            assert int(reply["chat_id"]) == int(user)
+            print(user, chat, message.text, reply["text"])
+            return reply["text"]
 
         with monkeypatch.context() as fault:
             fault.setattr(md, 'get_directive', fail_one)

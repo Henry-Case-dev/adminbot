@@ -17699,6 +17699,12 @@
                       <div class="shop-list__amount" v-if="shopOrderShowsAmount(o, me && me.telegram_id)">
                         {{ shopOrderAmountLabel(o) }}
                       </div>
+                      <button v-if="shopOrderInvoiceLink(o)" type="button"
+                              class="btn-ghost text-xs"
+                              data-shop-order-invoice
+                              @click="shopOpenInvoice(shopOrderInvoiceLink(o), o.order_id)">
+                        Открыть счёт
+                      </button>
                       <button v-if="shopOrderSupportCommand(o)" type="button" class="btn-ghost text-xs"
                               @click="shopCopySupport(o)"
                               data-shop-order-support>Скопировать команду</button>
@@ -18929,7 +18935,7 @@
                   </header>
                   <div v-if="shopCheckoutKind === 'admin'" class="shop-admin-banner"
                        data-shop-admin-banner>
-                    При административном запуске Stars не списываются.
+                    При административном запуске оплата не взимается.
                   </div>
                   <div class="shop-modal__body">
                     <div v-if="shopCheckoutBlockedReason()"
@@ -19147,6 +19153,29 @@
                       <div v-else-if="shopIntake && shopIntake.message"
                            class="shop-note shop-note--info" data-shop-intake-message>
                         {{ shopIntake.message }}
+                      </div>
+                      <div v-if="shopIntake && shopIntake.status === 'clarification'
+                                && shopIntakeChoices().length"
+                           class="shop-intake-choices" data-shop-intake-choices>
+                        <div v-for="group in shopIntakeChoices()"
+                             :key="'shop-intake-choice-' + group.kind"
+                             class="shop-intake-choices__group"
+                             :data-shop-intake-choice-group="group.kind">
+                          <div class="shop-intake-choices__title">{{ group.title }}</div>
+                          <div class="shop-intake-choices__row">
+                            <button v-for="option in group.options"
+                                    :key="group.kind + ':' + option.id"
+                                    type="button"
+                                    class="btn-ghost shop-intake-choice"
+                                    data-shop-intake-choice
+                                    :data-choice-kind="group.kind"
+                                    :data-choice-id="option.id"
+                                    :disabled="shopIntakeBusy"
+                                    @click="shopIntakeSelectChoice(group.kind, option)">
+                              {{ option.label }}
+                            </button>
+                          </div>
+                        </div>
                       </div>
                       <div v-if="shopIntake && shopIntake.missing
                                 && (shopIntake.missing.indexOf('target_required') >= 0

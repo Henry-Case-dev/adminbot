@@ -436,15 +436,18 @@ async def test_repeated_shop_edits_one_window_and_idle_cleanup_keeps_draft(
     try:
         first = FakeMessage("/shop", bot=stack.bot, message_id=500)
         await panel_handler.open_shop_panel(first)
-        window_id = store.window(CHAT, BUYER).message_id
+        owner = panel_handler._sessions.active_deliveries(
+            panel_handler._main_logical(CHAT, BUYER, None),
+            purpose="owner_interactive", recipient_role="buyer")[-1]
+        window_id = int(owner.ephemeral_message_id)
         second = FakeMessage("/shop", bot=stack.bot, message_id=501)
         await panel_handler.open_shop_panel(second)
-        # A repeated /shop floats a fresh window to the bottom and retires the
-        # previous interface card (editing cannot move a message down).
-        assert len(second.answers) == 1
-        new_window = store.window(CHAT, BUYER).message_id
-        assert new_window == second.message_id and new_window != window_id
-        assert (CHAT, window_id) in stack.bot.deleted
+        # A repeated /shop edits the same personal window in place.
+        assert second.answers == []
+        owner_edits = [item for item in stack.bot.edited
+                       if int(item.get("receiver_user_id") or 0) == BUYER]
+        assert owner_edits[-1]["ephemeral_message_id"] == window_id
+        assert (CHAT, window_id) not in stack.bot.deleted
 
         # A durable checkout draft is separate from the visual window.
         session = store.create(
@@ -456,13 +459,15 @@ async def test_repeated_shop_edits_one_window_and_idle_cleanup_keeps_draft(
         fresh = await panel_handler.sweep_shop_windows(
             now=NOW + timedelta(seconds=119))
         assert fresh["windows"] == 0
-        assert (CHAT, new_window) not in stack.bot.deleted
+        assert (CHAT, window_id) not in stack.bot.deleted
         assert store.by_token_any(session.token).stage == "preview"
 
         expired = await panel_handler.sweep_shop_windows(
             now=NOW + timedelta(seconds=121))
         assert expired["windows"] >= 1
-        assert (CHAT, new_window) in stack.bot.deleted
+        assert any(int(item.get("receiver_user_id") or 0) == BUYER
+                   and int(item.get("ephemeral_message_id") or 0) == window_id
+                   for item in stack.bot.deleted_ephemeral)
         assert (CHAT, 770) in stack.bot.deleted
         # The draft, its typed text/state and its terminal history stay.
         kept = store.by_token_any(session.token)

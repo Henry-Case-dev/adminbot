@@ -297,8 +297,9 @@ async def test_cancelled_permanent_delete_after_keyboard_gone_detaches(
 
         result = await panel_handler.sweep_shop_windows(now=clock[0])
         # Deactivate succeeded, delete is permanently impossible: buttons are
-        # gone, so the id is detached and the row stops being retried.
-        assert result["stale"] >= 1 and result["retired"] >= 1
+        # gone and a neutral text replaces the card; this is not a deletion.
+        assert result["stale"] >= 1 and result["keyboard_removed"] >= 1
+        assert result["retired"] == 0
         assert (CHAT, 443) not in stack.bot.deleted
         row = store.by_token_any(cancelled.token)
         assert row is not None and row.session_message_id is None

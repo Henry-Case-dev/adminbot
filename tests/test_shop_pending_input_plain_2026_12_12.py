@@ -115,16 +115,20 @@ async def _feed(stack, message, update_id):
 
 def _callback(data, user_id, message_id, *, chat_id=DEFAULT_CHAT,
               thread_id=None) -> CallbackQuery:
+    ephemeral = int(message_id) >= 50000
+    msg_kwargs = {"message_id": 0 if ephemeral else int(message_id)}
+    if ephemeral:
+        msg_kwargs["ephemeral_message_id"] = int(message_id)
     return CallbackQuery(
         id=f"cb-{user_id}-{message_id}-{data}"[:60],
         from_user=User(id=int(user_id), is_bot=False, first_name="U"),
         chat_instance="shop-pending",
         data=data,
         message=Message(
-            message_id=int(message_id), date=NOW,
+            date=NOW,
             chat=Chat(id=int(chat_id), type="supergroup", title="Тестовая"),
             from_user=User(id=int(user_id), is_bot=False, first_name="U"),
-            message_thread_id=thread_id, text="panel"))
+            message_thread_id=thread_id, text="panel", **msg_kwargs))
 
 
 async def _feed_callback(stack, callback, update_id):
@@ -1117,6 +1121,93 @@ async def test_task_plain_input_still_uses_the_common_consumer(tmp_path):
         assert fresh.stage == "preview"
         assert fresh.description == text
         assert llm.l1_calls == 1
+    finally:
+        await stack.close()
+        _reset_panel()
+
+
+# ---------------------------------------------------------------------------
+# B4 round-3: group-origin draft continued by plain DM through real Direct
+# ---------------------------------------------------------------------------
+def _add_private_deliveries(session, *, extra=True):
+    from datetime import timedelta as _td
+    from services.shop_panel_store import WindowDelivery
+    deadline = panel_handler._store_now() + _td(minutes=30)
+    store = panel_handler._sessions
+    panel_row = store.register_delivery(WindowDelivery(
+        logical_window=panel_handler._session_logical(session),
+        generation=1, state_version=1, purpose="owner_interactive",
+        source_chat_id=DEFAULT_CHAT, source_thread_id=None,
+        owner_user_id=BUYER, recipient_user_id=BUYER,
+        recipient_role="buyer", transport="private",
+        delivery_chat_id=BUYER, telegram_message_id=1001,
+        expires_at=deadline, delete_due_at=deadline,
+        cleanup_state="active"))
+    if extra:
+        store.register_delivery(WindowDelivery(
+            logical_window=f"private:{BUYER}", generation=1, state_version=1,
+            purpose="owner_interactive", source_chat_id=BUYER,
+            source_thread_id=None, owner_user_id=BUYER,
+            recipient_user_id=BUYER, recipient_role="buyer",
+            transport="private", delivery_chat_id=BUYER,
+            telegram_message_id=1002, expires_at=deadline,
+            delete_due_at=deadline, cleanup_state="active"))
+    return panel_row
+
+
+@pytest.mark.asyncio
+async def test_group_draft_plain_dm_with_two_private_windows_continues_via_direct(
+        tmp_path):
+    stack = await _stack(tmp_path)
+    llm = _FakeL1(_managed_task_continue("Проверь чайник"))
+    _wire_direct(stack, llm)
+    try:
+        session = _create_draft(product=ProductKey.TASK,
+                                stage="awaiting_description")
+        _add_private_deliveries(session, extra=True)
+        dm = _message("Проверь чайник", BUYER, 950, chat_id=BUYER,
+                      chat_type="private")
+        assert panel_handler._source_chat_id(dm) == DEFAULT_CHAT
+        assert panel_handler.pending_input_trigger(dm, "Проверь чайник") == \
+            "pending_input"
+        assert "услуга: task" in panel_handler.pending_input_context(
+            BUYER, BUYER)
+        await _feed(stack, dm, 950)
+        fresh = panel_handler._sessions.get(DEFAULT_CHAT, BUYER)
+        assert fresh is not None and fresh.token == session.token
+        assert fresh.description == "Проверь чайник"
+        assert fresh.stage == "preview"
+        assert llm.l1_calls == 1
+        prompt = _prompt_text(llm)
+        assert "ОТКРЫТОЕ ОФОРМЛЕНИЕ" in prompt
+        assert "услуга: task" in prompt
+    finally:
+        await stack.close()
+        _reset_panel()
+
+
+@pytest.mark.asyncio
+async def test_plain_dm_unrelated_l1_leaves_draft_unchanged(tmp_path):
+    stack = await _stack(tmp_path)
+    llm = _FakeL1(_plan(action="reply", request_kind="ordinary",
+                        service_params={"relation": "new"}))
+    _wire_direct(stack, llm)
+    try:
+        session = _create_draft(product=ProductKey.TASK,
+                                stage="awaiting_description")
+        _add_private_deliveries(session, extra=True)
+        await _feed(stack, _message("как сам вообще?", BUYER, 951,
+                                    chat_id=BUYER, chat_type="private"), 951)
+        fresh = panel_handler._sessions.get(DEFAULT_CHAT, BUYER)
+        assert fresh is not None and fresh.token == session.token
+        assert fresh.stage == "awaiting_description"
+        assert fresh.description == ""
+        assert llm.l1_calls == 1
+        # A different buyer's DM cannot read or bind this draft.
+        other = _message("чужое сообщение", FOREIGN, 952, chat_id=FOREIGN,
+                         chat_type="private")
+        assert panel_handler.pending_input_trigger(other) is None
+        assert panel_handler.pending_input_context(FOREIGN, FOREIGN) == ""
     finally:
         await stack.close()
         _reset_panel()

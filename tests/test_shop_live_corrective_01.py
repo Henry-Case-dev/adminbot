@@ -158,45 +158,49 @@ class _PgCache(_Cache):
 def test_first_per_chat_shop_save_creates_profile_and_dm_defaults(monkeypatch):
     conn = _FakeConn()
     pg = _FakePg(conn)
+    previous_cache = chat_params.get_chat_params_cache()
     chat_params.set_chat_params_cache(chat_params.ChatParamsCache(pg))
-    cache = _PgCache(pg)
-    h = _Harness()
-    with _admin_client(monkeypatch, h, cache) as client:
-        resp = client.post(
-            "/api/shop/admin/catalog/task",
-            headers=headers(ADMIN_ID, chat_id=NEW_DM),
-            json={"pricing": {"mode": "fixed", "price_xtr": 7}})
-        assert resp.status_code == 200, resp.text
+    try:
+        cache = _PgCache(pg)
+        h = _Harness()
+        with _admin_client(monkeypatch, h, cache) as client:
+            resp = client.post(
+                "/api/shop/admin/catalog/task",
+                headers=headers(ADMIN_ID, chat_id=NEW_DM),
+                json={"pricing": {"mode": "fixed", "price_xtr": 7}})
+            assert resp.status_code == 200, resp.text
 
-        assert NEW_DM in conn.profiles
-        root = chat_params._load_chat_params(
-            conn.profiles[NEW_DM]["chat_params"])
-        overrides = root.get("overrides") or {}
-        assert overrides["shop.products.task.price_xtr"] == 7
-        assert overrides["shop.products.task.pricing_mode"] == "fixed"
-        # The first DM write must not lose the canonical heavy-module OFF
-        # defaults created by ensure_scope_profile semantics.
-        assert overrides["memory.dream_enabled"] is False
-        assert overrides["flags.summary_enabled"] is False
+            assert NEW_DM in conn.profiles
+            root = chat_params._load_chat_params(
+                conn.profiles[NEW_DM]["chat_params"])
+            overrides = root.get("overrides") or {}
+            assert overrides["shop.products.task.price_xtr"] == 7
+            assert overrides["shop.products.task.pricing_mode"] == "fixed"
+            # The first DM write must not lose the canonical heavy-module OFF
+            # defaults created by ensure_scope_profile semantics.
+            assert overrides["memory.dream_enabled"] is False
+            assert overrides["flags.summary_enabled"] is False
 
-        # Re-read through the canonical cache after the write.
-        readback = asyncio.run(
-            chat_params.get_chat_params_cache().get_chat_params(NEW_DM))
-        assert (readback.get("overrides") or {}).get(
-            "shop.products.task.price_xtr") == 7
+            # Re-read through the canonical cache after the write.
+            readback = asyncio.run(
+                chat_params.get_chat_params_cache().get_chat_params(NEW_DM))
+            assert (readback.get("overrides") or {}).get(
+                "shop.products.task.price_xtr") == 7
 
-        # A second save uses the normal optimistic path and still succeeds.
-        second = client.post(
-            "/api/shop/admin/catalog/task",
-            headers=headers(ADMIN_ID, chat_id=NEW_DM),
-            json={"pricing": {"mode": "fixed", "price_xtr": 9},
-                  "expected_updated_at": resp.json()["product"].get(
-                      "updated_at")})
-        assert second.status_code == 200, second.text
-        root2 = chat_params._load_chat_params(
-            conn.profiles[NEW_DM]["chat_params"])
-        assert (root2.get("overrides") or {}).get(
-            "shop.products.task.price_xtr") == 9
+            # A second save uses the normal optimistic path and still succeeds.
+            second = client.post(
+                "/api/shop/admin/catalog/task",
+                headers=headers(ADMIN_ID, chat_id=NEW_DM),
+                json={"pricing": {"mode": "fixed", "price_xtr": 9},
+                      "expected_updated_at": resp.json()["product"].get(
+                          "updated_at")})
+            assert second.status_code == 200, second.text
+            root2 = chat_params._load_chat_params(
+                conn.profiles[NEW_DM]["chat_params"])
+            assert (root2.get("overrides") or {}).get(
+                "shop.products.task.price_xtr") == 9
+    finally:
+        chat_params.set_chat_params_cache(previous_cache)
 
 
 def test_ensure_profile_keeps_explicit_cas_conflict_for_absent_row():
@@ -214,20 +218,24 @@ def test_ensure_profile_keeps_explicit_cas_conflict_for_absent_row():
 def test_first_group_scope_save_creates_default_profile(monkeypatch):
     conn = _FakeConn()
     pg = _FakePg(conn)
+    previous_cache = chat_params.get_chat_params_cache()
     chat_params.set_chat_params_cache(chat_params.ChatParamsCache(pg))
-    cache = _PgCache(pg)
-    h = _Harness()
-    with _admin_client(monkeypatch, h, cache) as client:
-        resp = client.post(
-            "/api/shop/admin/catalog/task",
-            headers=headers(ADMIN_ID, chat_id=NEW_GROUP),
-            json={"pricing": {"mode": "fixed", "price_xtr": 5}})
-        assert resp.status_code == 200, resp.text
-        assert NEW_GROUP in conn.profiles
-        root = chat_params._load_chat_params(
-            conn.profiles[NEW_GROUP]["chat_params"])
-        assert (root.get("overrides") or {}).get(
-            "shop.products.task.price_xtr") == 5
+    try:
+        cache = _PgCache(pg)
+        h = _Harness()
+        with _admin_client(monkeypatch, h, cache) as client:
+            resp = client.post(
+                "/api/shop/admin/catalog/task",
+                headers=headers(ADMIN_ID, chat_id=NEW_GROUP),
+                json={"pricing": {"mode": "fixed", "price_xtr": 5}})
+            assert resp.status_code == 200, resp.text
+            assert NEW_GROUP in conn.profiles
+            root = chat_params._load_chat_params(
+                conn.profiles[NEW_GROUP]["chat_params"])
+            assert (root.get("overrides") or {}).get(
+                "shop.products.task.price_xtr") == 5
+    finally:
+        chat_params.set_chat_params_cache(previous_cache)
 
 
 # --- owner privilege vs public commercial price (2026-12-07) -------------

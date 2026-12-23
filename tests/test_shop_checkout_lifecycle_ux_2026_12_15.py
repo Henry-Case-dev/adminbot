@@ -224,7 +224,7 @@ async def test_plain_chat_and_other_participant_do_not_extend_checkout(
         session = await _start_personality(stack)
         token = session.token
         deadline = store.by_token_any(token).expires_at
-        clock[0] = NOW + timedelta(seconds=120)
+        clock[0] = NOW + timedelta(seconds=60)
 
         # Non-reply ordinary text is not consumed and is not buyer activity in
         # this checkout.
@@ -272,17 +272,12 @@ async def test_all_product_checkouts_expire_terminal_through_existing_sweep(
         clock[0] = NOW + timedelta(seconds=181)
         result = await panel_handler.sweep_shop_windows(now=clock[0])
         assert result["timed_out"] == len(ProductKey)
-        edited_ids = {int(item["message_id"]) for item in stack.bot.edited}
+        deleted_ids = {int(item[1]) for item in stack.bot.deleted}
         for product, (user_id, token, message_id) in sessions.items():
             stored = store.by_token(token, CHAT, user_id)
             assert stored is not None and stored.stage == "expired", product
             assert stored.session_message_id is None, product
-            assert message_id in edited_ids, product
-        expired_edits = [item for item in stack.bot.edited
-                         if int(item["message_id"]) in edited_ids]
-        assert all(item.get("reply_markup") is None for item in expired_edits)
-        assert all("Оформление отменено" in item["text"]
-                   for item in expired_edits)
+            assert message_id in deleted_ids, product
         assert stack.store.list_by_user(BUYER) == []
         assert stack.bot.invoices == []
     finally:
@@ -574,9 +569,10 @@ async def test_parallel_participants_and_forum_topics_stay_independent(
     try:
         # Buyer A opens in topic 11.
         # Use the real dispatcher for each topic-aware start.
+        from tests.test_shop_acceptance_virtual_e2e import _last_sent
         await stack.feed(message=_group_message(
             "/shop@adminbot", GROUP_BUYER, 1001, thread_id=11, forum=True))
-        main_a = int(stack.session.messages[-1]["message_id"])
+        main_a = int(_last_sent(stack, GROUP_BUYER)["message_id"])
         await stack.feed(callback_query=_group_callback(
             "sp:start:personality:0", GROUP_BUYER, main_a,
             thread_id=11, forum=True, bot_id=stack.bot.id))
@@ -587,7 +583,7 @@ async def test_parallel_participants_and_forum_topics_stay_independent(
         # Buyer B opens an own checkout in topic 22.
         await stack.feed(message=_group_message(
             "/shop@adminbot", 7002, 1002, thread_id=22, forum=True))
-        main_b = int(stack.session.messages[-1]["message_id"])
+        main_b = int(_last_sent(stack, 7002)["message_id"])
         await stack.feed(callback_query=_group_callback(
             "sp:start:personality:0", 7002, main_b,
             thread_id=22, forum=True, bot_id=stack.bot.id))

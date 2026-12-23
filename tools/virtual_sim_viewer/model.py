@@ -453,6 +453,8 @@ CATEGORY_BY_TYPE = {
     "user_message": "incoming",
     "message_sent": "message",
     "message_edited": "message",
+    "ephemeral_message_sent": "message",
+    "ephemeral_message_edited": "message",
     "callback_pressed": "action",
     "poll_created": "poll",
     "poll_closed_by_timer": "poll",
@@ -980,7 +982,7 @@ def _event_item(event: Mapping[str, Any],
             "user_id": data.get("user_id"),
             "text": str(data.get("text") or ""),
         })
-    elif kind == "message_sent":
+    elif kind in ("message_sent", "ephemeral_message_sent"):
         reply = data.get("reply_to_message_id")
         raw_text = str(data.get("text") or "")
         clean_text, ids_redacted = redact_user_ids(raw_text, people)
@@ -990,13 +992,16 @@ def _event_item(event: Mapping[str, Any],
             "text": clean_text,
             "text_raw": raw_text if ids_redacted else "",
             "ids_redacted": ids_redacted,
-            "message_id": data.get("message_id"),
+            "message_id": (data.get("message_id")
+                           or data.get("ephemeral_message_id")),
             "reply_to": reply,
             "deleted": False,
             "keyboard": _keyboard(data.get("reply_markup")),
             "edited": False,
+            "ephemeral": kind == "ephemeral_message_sent",
+            "receiver_user_id": data.get("receiver_user_id"),
         })
-    elif kind == "message_edited":
+    elif kind in ("message_edited", "ephemeral_message_edited"):
         raw_text = str(data.get("text") or "")
         clean_text, ids_redacted = redact_user_ids(raw_text, people)
         item.update({
@@ -1005,9 +1010,12 @@ def _event_item(event: Mapping[str, Any],
             "text": clean_text,
             "text_raw": raw_text if ids_redacted else "",
             "ids_redacted": ids_redacted,
-            "message_id": data.get("message_id"),
+            "message_id": (data.get("message_id")
+                           or data.get("ephemeral_message_id")),
             "keyboard": _keyboard(data.get("reply_markup")),
             "edited": True,
+            "ephemeral": kind == "ephemeral_message_edited",
+            "receiver_user_id": data.get("receiver_user_id"),
         })
     elif kind == "callback_pressed":
         raw_data = str(data.get("callback_data") or "")
@@ -1200,7 +1208,7 @@ def _apply_event(state: dict[str, Any], item: Mapping[str, Any]) -> None:
         if poll is not None:
             poll["closed"] = True
             poll["closed_at"] = int(item.get("closed_at") or 0)
-    elif kind == "message_sent":
+    elif kind in ("message_sent", "ephemeral_message_sent"):
         state["messages"] += 1
     elif kind == "check":
         if item.get("ok"):
