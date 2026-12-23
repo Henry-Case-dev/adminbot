@@ -306,7 +306,11 @@ class TestLocalSnapshotProvider:
                                    ref="main",
                                    path="services/source_reader.py")
         assert payload["status"] == sr.STATUS_ERROR
-        assert payload["error"] == sr.ERR_SOURCE_MISSING
+        # SXR-E canonical self resolution: the canonical repo is known, but
+        # no readable local snapshot exists -> honest provider_unavailable
+        # (not a fabricated source_missing / remote fallback).
+        assert payload["error"] == sr.ERR_PROVIDER_UNAVAILABLE
+        assert payload["error_detail"]["detail"] == "self_source_unavailable"
         assert payload["provider"] == sr.PROVIDER_LOCAL
         assert payload["host"] == sr.PROVIDER_LOCAL
         assert isinstance(payload.get("not_checked"), dict)

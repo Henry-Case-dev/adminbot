@@ -129,7 +129,8 @@ class TestGlobalConfigPromptTextACL:
 # DEFECT 2 — self-diagnosis и /api/status согласны по аптайму
 # ═══════════════════════════════════════════════════════════════════════════
 
-async def _no_health(self, module_id, base_url, key, model="", kind="chat"):
+async def _no_health(self, module_id, base_url, key, model="", kind="chat",
+                      **kwargs):
     return {"ok": False, "status": "not_configured", "http_status": None,
             "latency_ms": None, "checked_at": None}
 

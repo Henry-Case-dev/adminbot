@@ -531,7 +531,7 @@ class _FakeLLM:
         self.report = report
         self.systems: list[str] = []
 
-    async def generate(self, messages):
+    async def generate(self, messages, **kwargs):
         self.systems.append(messages[0]["content"])
         return self.report
 

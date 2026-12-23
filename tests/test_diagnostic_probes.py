@@ -1331,6 +1331,155 @@ class TestCounterHonesty:
             "2026-11-13T00:00:05+00:00")
 
 
+class TestCheckupCommitMetadataAttempt:
+    """SD1-D4-09 / SD1-D6-07: explicit checkup performs one bounded
+    recent-commit metadata attempt, exposes it in the shared bundle/facts,
+    and degrades honestly on failure/timeout (no tree/diff walk)."""
+
+    @pytest.mark.asyncio
+    async def test_collect_for_checkup_requests_bounded_recent_commits(
+            self, db):
+        from services import diagnostic_collector as dc
+
+        calls: list[dict] = []
+
+        def identity(root, *, process_started_at=None):
+            return {
+                "code": "verified_deployed", "reason": "",
+                "repo_origin": "Henry-Case-dev/adminbot",
+                "deployed_sha": "a" * 40, "checkout_sha": "a" * 40,
+                "dirty": False,
+                "local_identity": {"branch": "main", "dirty": False},
+                "local_source_verification": "verified_deployed",
+                "conflict": [],
+            }
+
+        def commits(root, *, limit=5, basis="deployed"):
+            calls.append({"root": root, "limit": limit, "basis": basis})
+            return {
+                "schema": 1, "code": "ok", "reason": "",
+                "basis": {"kind": "deployed_sha", "sha": "a" * 40},
+                "commits": [{
+                    "sha": "a" * 40,
+                    "committed_at": "2026-12-23T00:00:00Z",
+                    "subject": "release: deployed",
+                    "deployed": True,
+                }],
+                "observed_at": "2026-12-23T00:00:01Z",
+            }
+
+        class _Fetcher:
+            last_state = "ok"
+            last_journal_state = "ok"
+
+        collector = dc.DiagnosticCollector(
+            deps=rp.ProbeDeps(
+                db=db, logs_fetcher=_Fetcher(),
+                identity_collector=identity,
+                recent_commits_collector=commits),
+            limits=rp.ProbeLimits(probe_timeout_seconds=2.0,
+                                  expensive_timeout_seconds=2.0,
+                                  max_output_chars=9000,
+                                  snapshot_ttl_seconds=5.0))
+        bundle, facts_text = await collector.collect_for_checkup(
+            logs_text="2026-12-23 INFO ok\n", used_fallback=False,
+            chat_id=-100, request_id="d409-commits")
+
+        assert len(calls) == 1
+        assert calls[0]["limit"] == 5
+        deploy_source = next(
+            source for source in bundle.sources
+            if source.source_id == "deploy:identity")
+        assert deploy_source.facts["commits_attempted"] is True
+        assert deploy_source.facts["commits_code"] == "ok"
+        assert deploy_source.facts["commits_count"] == 1
+        assert deploy_source.facts["commits_latest_sha"] == "a" * 40
+        assert deploy_source.facts["commits"]["commits"][0]["deployed"] is True
+        assert "commits_attempted=True" in facts_text
+        assert "commits_count=1" in facts_text
+        assert "commits_latest_sha=" + "a" * 40 in facts_text
+        assert "commits_since_deploy" not in bundle.not_checked
+
+    @pytest.mark.asyncio
+    async def test_collect_for_checkup_commit_failure_is_honest(self, db):
+        from services import diagnostic_collector as dc
+
+        def identity(root, *, process_started_at=None):
+            return {"code": "local_unverified", "reason": "no_manifest",
+                    "repo_origin": "Henry-Case-dev/adminbot",
+                    "deployed_sha": None, "checkout_sha": "b" * 40,
+                    "dirty": False,
+                    "local_identity": {"branch": "main", "dirty": False},
+                    "local_source_verification": "local_unverified",
+                    "conflict": []}
+
+        def commits(root, *, limit=5, basis="deployed"):
+            raise TimeoutError("git log timeout")
+
+        class _Fetcher:
+            last_state = "ok"
+            last_journal_state = "ok"
+
+        collector = dc.DiagnosticCollector(
+            deps=rp.ProbeDeps(
+                db=db, logs_fetcher=_Fetcher(),
+                identity_collector=identity,
+                recent_commits_collector=commits),
+            limits=rp.ProbeLimits(probe_timeout_seconds=2.0,
+                                  expensive_timeout_seconds=2.0,
+                                  max_output_chars=9000,
+                                  snapshot_ttl_seconds=5.0))
+        bundle, facts_text = await collector.collect_for_checkup(
+            logs_text="2026-12-23 INFO ok\n", used_fallback=False,
+            chat_id=-100, request_id="d409-commits-fail")
+
+        deploy_source = next(
+            source for source in bundle.sources
+            if source.source_id == "deploy:identity")
+        assert deploy_source.facts["commits_attempted"] is True
+        assert deploy_source.facts["commits_code"] in ("commits", "unavailable")
+        assert deploy_source.facts["commits_count"] == 0
+        assert "commits" in deploy_source.not_checked
+        assert "commits_attempted=True" in facts_text
+        assert "commits_count=0" in facts_text
+
+    @pytest.mark.asyncio
+    async def test_probe_deploy_identity_sanitizes_commit_subject(self, db):
+        secret = "sk-live-commit-subject-SECRET-123456"
+
+        def identity(root, *, process_started_at=None):
+            return {"code": "local_unverified", "reason": "no_manifest",
+                    "repo_origin": "Henry-Case-dev/adminbot",
+                    "deployed_sha": None, "checkout_sha": "c" * 40,
+                    "dirty": False,
+                    "local_identity": {"branch": "main", "dirty": False},
+                    "local_source_verification": "local_unverified",
+                    "conflict": []}
+
+        def commits(root, *, limit=5, basis="deployed"):
+            return {"schema": 1, "code": "ok", "reason": "",
+                    "basis": {"kind": "checkout_sha", "sha": "c" * 40},
+                    "commits": [{
+                        "sha": "c" * 40,
+                        "committed_at": "2026-12-23T00:00:00Z",
+                        "subject": f"chore: token {secret} in commit",
+                        "deployed": False,
+                    }]}
+
+        collector = _collector(
+            db, identity_collector=identity,
+            recent_commits_collector=commits)
+        bundle, page = await _collect(
+            collector, "deploy.identity",
+            arguments={"include_commits": True})
+        source = page["sources"][0]
+        blob = json.dumps(page, ensure_ascii=False) + bundle.to_dict()["sources"][0]["facts"].__str__()
+        assert secret not in blob
+        assert source["facts"]["commits_attempted"] is True
+        assert source["facts"]["commits"]["commits"][0]["deployed"] is False
+        assert source["redaction"]["redacted_fields"] >= 1
+
+
 class TestCheckupAliases:
     def test_historical_checkup_aliases_are_pinned(self):
         from services import command_registry

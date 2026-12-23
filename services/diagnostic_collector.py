@@ -863,11 +863,15 @@ class DiagnosticCollector:
         )
         specs = [probes.get_probe(name) for name in checks]
         active = [spec for spec in specs if spec is not None]
+        # SD1-D4-09 / SD1-D6-07: каждый explicit-чекап делает ограниченную
+        # попытку метаданных последних коммитов (limit=5, git-таймаут внутри
+        # deploy_identity). Это не tree/diff и не новый сборщик: тот же
+        # deploy.identity probe, которому явно разрешён include_commits.
         ctx = probes.ProbeContext(
             deps=self.deps, limits=self.limits, chat_id=chat_id,
             scope="current_chat", request_id=request_id,
-            arguments={}, time_window=(max(0, int(now) - 3600), int(now)),
-            now=now)
+            arguments={"include_commits": True},
+            time_window=(max(0, int(now) - 3600), int(now)), now=now)
         results = await asyncio.gather(
             *(self._run_probe(spec, ctx) for spec in active),
             return_exceptions=True)

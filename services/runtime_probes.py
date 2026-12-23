@@ -2095,20 +2095,91 @@ async def _probe_deploy_identity(ctx: ProbeContext) -> ProbeObservation:
         "observed_at": record.get("observed_at"),
     }
     commits = None
+    commits_attempted = False
+    commits_failure = ""
     not_checked = ["commits_since_deploy"]
+    redacted_total = 0
+    redaction_classes: set[str] = set()
     if ctx.arguments.get("include_commits"):
+        commits_attempted = True
         commits_collector = ctx.deps.recent_commits_collector
         if commits_collector is None:
             from services import deploy_identity
             commits_collector = deploy_identity.recent_commits
+        raw_commits = None
         try:
-            commits = await asyncio.wait_for(
+            # Bounded metadata attempt (limit=5, git timeout inside the
+            # collector); never a tree walk or diff. Failure stays honest:
+            # the source is reported not_checked instead of inventing data.
+            raw_commits = await asyncio.wait_for(
                 asyncio.to_thread(commits_collector, root, limit=5),
                 timeout=max(2.0, float(ctx.limits.expensive_timeout_seconds)))
-            not_checked = []
         except Exception:
+            raw_commits = None
+            commits_failure = "commits"
+        if isinstance(raw_commits, dict):
+            cleaned_commits = dict(raw_commits)
+            items = raw_commits.get("commits")
+            safe_items: list[dict] = []
+            if isinstance(items, list):
+                for item in items[:5]:
+                    if not isinstance(item, dict):
+                        continue
+                    entry = dict(item)
+                    subject = entry.get("subject")
+                    if isinstance(subject, str):
+                        cleaned, report = ctx.deps.redact(subject)
+                        entry["subject"] = cleaned.replace("\n", " ")[:200]
+                        redacted_total += int(
+                            (report or {}).get("redacted_fields") or 0)
+                        redaction_classes.update(
+                            (report or {}).get("classes") or ())
+                    safe_items.append(entry)
+                cleaned_commits["commits"] = safe_items
+            commits = cleaned_commits
+            code_c = str(cleaned_commits.get("code") or "ok")
+            if code_c in ("", "ok"):
+                not_checked = []
+            else:
+                not_checked = ["commits"]
+                commits_failure = code_c
+        elif raw_commits is None:
             commits = None
             not_checked = ["commits"]
+            commits_failure = commits_failure or "commits"
+        else:
+            commits = None
+            not_checked = ["commits"]
+            commits_failure = "invalid_result"
+    if commits_attempted:
+        facts["commits_attempted"] = True
+        if isinstance(commits, dict):
+            basis = commits.get("basis")
+            basis = basis if isinstance(basis, dict) else {}
+            commit_items = commits.get("commits")
+            commit_items = commit_items if isinstance(commit_items, list) else []
+            facts["commits_code"] = str(commits.get("code") or "ok")
+            facts["commits_reason"] = str(commits.get("reason") or "")
+            facts["commits_basis_kind"] = str(basis.get("kind") or "")
+            facts["commits_basis_sha"] = str(basis.get("sha") or "")
+            facts["commits_count"] = len(commit_items)
+            if commit_items:
+                facts["commits_latest_sha"] = str(
+                    commit_items[0].get("sha") or "")[:40]
+                parts = []
+                for item in commit_items[:5]:
+                    if not isinstance(item, dict):
+                        continue
+                    sha = str(item.get("sha") or "")[:12]
+                    flag = "deployed" if item.get("deployed") else "history"
+                    subject = str(item.get("subject") or "").replace(
+                        "\n", " ")[:120]
+                    parts.append(f"{sha} ({flag}) {subject}")
+                facts["commits_summary"] = " | ".join(parts)[:400]
+            facts["commits"] = commits
+        else:
+            facts["commits_code"] = commits_failure or "unavailable"
+            facts["commits_count"] = 0
     verified = None
     if code == "verified_deployed":
         verified = True
@@ -2119,6 +2190,11 @@ async def _probe_deploy_identity(ctx: ProbeContext) -> ProbeObservation:
         verified = False
     healthy = True if code == "verified_deployed" else (
         False if code == "mismatch" else None)
+    redaction_report = None
+    if redacted_total:
+        redaction_report = bundle.redaction(
+            redacted_total, redaction_classes,
+            reason="secret_fragments_removed")
     return _observation(
         "deploy", status=status, facts=facts,
         source_id="deploy:identity",
@@ -2126,7 +2202,8 @@ async def _probe_deploy_identity(ctx: ProbeContext) -> ProbeObservation:
         healthy=healthy,
         reason_code=(None if status == bundle.STATUS_OK
                      else str(record.get("reason") or code)),
-        not_checked=tuple(not_checked))
+        not_checked=tuple(not_checked),
+        redaction=redaction_report)
 
 
 _TRACEBACK_EVENT_SOURCE = "log_ring"

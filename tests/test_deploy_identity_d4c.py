@@ -738,6 +738,19 @@ async def test_checkup_path_includes_traceback_correlation(tmp_path):
     assert "blame_verdict=release_change_suspect" in facts_text
     assert "newest_commit_blamed=False" in facts_text
     assert bundle.code_lookup_attempted is True
+    # SD1-D4-09 / SD1-D6-07: explicit checkup performed the bounded
+    # recent-commit metadata attempt against the real temp git repo.
+    deploy_source = next(source for source in bundle.sources
+                         if source.source_id == "deploy:identity")
+    assert deploy_source.facts["commits_attempted"] is True
+    assert deploy_source.facts["commits_code"] == "ok"
+    assert deploy_source.facts["commits_count"] >= 1
+    commits_list = deploy_source.facts["commits"]["commits"]
+    assert repo["b"] in [item["sha"] for item in commits_list]
+    assert commits_list[0]["deployed"] is True
+    assert "commits_attempted=True" in facts_text
+    assert f"commits_latest_sha={repo['b']}" in facts_text
+    assert "commits_since_deploy" not in bundle.not_checked
 
 
 # ── 9. закрытые наборы и контракт «не бросает» ───────────────────────────
