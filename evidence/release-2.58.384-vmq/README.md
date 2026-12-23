@@ -1,6 +1,10 @@
 # Release 2.58.384 — VMQ-ONTO-01 Q-02/Q-03 + QAN consumer influence I-01..I-06/Q-09
 
 **Branch:** `release/2.58.384-final`
+**Release metadata/docs/version/evidence and deployed commit:**
+`38c4ecb0b9b9e7fa0b406273fbd4ebe941b22b4f` (tree
+`21597811181bbac32bda5a4f351ff344355d9cf1`; post-deploy evidence on an
+evidence-only follow-up commit; deployment facts in `DEPLOY_FINAL.md`).
 **Reviewed candidate:** `0d4dddf6559ef66e6f12d8a80ee745416aaf9b54` (tree
 `f49d7611bf05a9a8825e834f3a03029dae69983b`; merge
 `37b9e0035536aebc9eb18775ace5abe8ccb16421`, merge tree

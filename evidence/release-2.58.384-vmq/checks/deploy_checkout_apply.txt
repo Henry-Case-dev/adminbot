@@ -1,0 +1,21 @@
+=== CHECKOUT APPLY 2026-12-23T09:18:33Z ===
+Switched to a new branch 'release/2.58.384-final'
+HEAD=38c4ecb0b9b9e7fa0b406273fbd4ebe941b22b4f
+TREE=21597811181bbac32bda5a4f351ff344355d9cf1
+BRANCH=release/2.58.384-final
+TRACKED_DIRTY=0
+UNTRACKED_COUNT=4
+UNTRACKED_NAMES:
+Advanced
+App
+Apps
+.cache/
+ENV_STAT=adminbot:adminbot 8348 1796554147
+DB_STAT=adminbot:adminbot 15570866176
+MEDIA_STAT=adminbot:adminbot
+APP_VERSION_FILE=2.58.384
+=== MANIFEST ===
+[release-manifest] wrote .deploy/release.json | sha=38c4ecb0b9b9e7fa0b406273fbd4ebe941b22b4f version=2.58.384 effect=deploy deployed_at=2026-12-23T09:18:34.059024Z
+MANIFEST_RC=0
+{"deployed_at": "2026-12-23T09:18:34.059024Z", "deployed_sha": "38c4ecb0b9b9e7fa0b406273fbd4ebe941b22b4f", "dirty_tracked": false, "effect": "deploy", "previous_sha": "34cbf1fe1bc70ac72273575ff71310b621d6b49e", "previous_version": "2.58.383", "release_branch": "release/2.58.384-final", "schema": 1, "version": "2.58.384"}
+
