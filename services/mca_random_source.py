@@ -5037,7 +5037,8 @@ class RandomSourceService:
                       else ("provider" if key.startswith("provider:")
                             else "prng"))
         entity = {"blocker": reason, "deferred": bool(deferred),
-                  "transition": transition}
+                  "transition": transition,
+                  "effective_local_prng": transition == "prng"}
         if selection is not None:
             entity.update({
                 "selected_source": str(
@@ -5078,6 +5079,97 @@ class RandomSourceService:
 
     def _note_quantum_success(self) -> None:
         self._transition_key = None
+
+    async def _selection_after_draw(self, selection, *, mode: str,
+                                    effective_provider: str | None = None,
+                                    fallback_reason: str | None = None,
+                                    attempt_skips: dict | None = None):
+        """Q-02 B1: фактический снимок выбора ПОСЛЕ атомарного reserve/race.
+
+        `ProviderResolution` до reserve может устареть (другой конкурентный
+        draw исчерпал основной пул). Событие перехода обязано нести реальный
+        итог этого draw: фактический effective provider/source, реальные
+        пропуски (включая исчерпанные в гонке) и фактическую причину
+        fallback; persisted-настройки/порядок/резервы копируются без
+        переписывания."""
+        order = tuple(getattr(selection, "effective_order", ()) or ())
+        existing: dict[str, str] = {}
+        for item in (getattr(selection, "skip_reasons", ()) or ()):
+            if not isinstance(item, dict):
+                continue
+            pid = str(item.get("provider") or "")
+            if pid and pid not in existing:
+                existing[pid] = str(item.get("reason") or "")
+        attempts = {
+            str(pid): str(reason)
+            for pid, reason in (attempt_skips or {}).items()
+            if pid and reason
+        }
+        skip_rows: list[dict] = []
+        for pid in order:
+            if effective_provider and pid == effective_provider:
+                break
+            reason = attempts.get(pid) or existing.get(pid)
+            if not reason:
+                reason = await self._no_stock_skip_reason(
+                    pid, configured=self.provider_configured(pid),
+                    has_reserve=False, store=self._store)
+            if reason:
+                skip_rows.append({"provider": pid, "reason": reason})
+        fb_reason = fallback_reason
+        if (fb_reason is None and effective_provider
+                and order and order[0] != effective_provider):
+            fb_reason = skip_rows[0]["reason"] if skip_rows else None
+        return replace(
+            selection,
+            mode=str(mode),
+            effective_provider=effective_provider,
+            fallback_reason=fb_reason,
+            skip_reasons=tuple(skip_rows),
+        )
+
+    async def _note_provider_result_transition(
+            self, selection, *, effective_provider: str | None,
+            fallback_reason: str | None, attempt_skips: dict):
+        actual = await self._selection_after_draw(
+            selection, mode=MODE_QUANTUM,
+            effective_provider=effective_provider,
+            fallback_reason=fallback_reason,
+            attempt_skips=attempt_skips)
+        first = (actual.effective_order[0]
+                 if actual.effective_order else None)
+        if actual.effective_provider and (
+                actual.effective_provider != first or actual.skip_reasons):
+            reason = (actual.fallback_reason
+                      or (actual.skip_reasons[0]["reason"]
+                          if actual.skip_reasons else "provider_unavailable"))
+            self._note_transition(
+                key=f"provider:{actual.effective_provider}:{reason}",
+                reason=reason, selection=actual)
+        else:
+            self._note_quantum_success()
+        return actual
+
+    async def _note_quantum_result_transition(self, selection, result,
+                                              attempt_skips: dict) -> None:
+        await self._note_provider_result_transition(
+            selection, effective_provider=result.provider_id,
+            fallback_reason=result.fallback_reason,
+            attempt_skips=attempt_skips)
+
+    async def _note_fallback_transition(self, selection, *, blocker: str,
+                                        deferred: bool,
+                                        attempt_skips: dict):
+        actual = await self._selection_after_draw(
+            selection,
+            mode=("deferred" if deferred else MODE_PSEUDORANDOM),
+            effective_provider=None,
+            fallback_reason=blocker,
+            attempt_skips=attempt_skips)
+        self._note_transition(
+            key=(f"defer:{blocker}" if deferred else f"prng:{blocker}"),
+            reason=blocker, deferred=deferred, selection=actual)
+        return actual
 
     # ── Q-03: IBM on-demand-first decision (primary=IBM) ───────────────────
     def _emit_ibm_demand(self, *, decision: str, reason: str | None = None,
@@ -5160,8 +5252,6 @@ class RandomSourceService:
         if (selection.selected_mode != MODE_QUANTUM
                 or selection.primary_provider != PROVIDER_ID_IBM):
             return False
-        if not self._auto_refill or self.db is None or self._store is None:
-            return False
         pool_ready = int(
             (getattr(selection, "provider_reserve", {}) or {}).get(
                 PROVIDER_ID_IBM, 0) or 0)
@@ -5176,10 +5266,18 @@ class RandomSourceService:
                 task_job_id=task_job_id, requested_at=requested_at,
                 pool_ready=pool_ready)
 
-        if not self._ibm_configured():
+        # Q-03 B2: не выходить молча при auto_refill=False/без store —
+        # каждая eligible-операция primary=IBM фиксирует решение и причину.
+        if not (self._ibm_api_key()
+                and (self._ibm_crn() or self._ibm_instance())):
             _record("not_submitted", reason="provider_unconfigured")
             return False
-        active = await self._ibm_active_jobs()
+        if self._ibm_channel() != IBM_CHANNEL:
+            _record("not_submitted", reason="invalid_channel")
+            return False
+        active: list[dict] = []
+        if self.db is not None:
+            active = await self._ibm_active_jobs()
         if active or self._ibm_recovering:
             job_id = None
             task_job_id = None
@@ -5191,6 +5289,12 @@ class RandomSourceService:
                 job_id = next(iter(self._ibm_recovering), None)
             _record("joined_inflight", reason="job_in_progress",
                     job_id=job_id, task_job_id=task_job_id)
+            return False
+        if not self._auto_refill:
+            _record("not_submitted", reason="auto_refill_disabled")
+            return False
+        if self.db is None or self._store is None:
+            _record("not_submitted", reason="store_unavailable")
             return False
         if self._refill_task is not None and not self._refill_task.done():
             _record("joined_inflight", reason="refill_in_progress")
@@ -5581,36 +5685,33 @@ class RandomSourceService:
         if not handled:
             self._maybe_schedule_refill(selection)
         blocker = selection.blocker
+        attempt_skips: dict[str, str] = {}
         if selection.mode == MODE_QUANTUM:
             result = await self._quantum_index_draw(
                 n, selection=selection, chat_id=chat_id, purpose=purpose,
                 policy_version=pv, candidates=candidates,
-                probability=probability)
+                probability=probability, attempt_skips=attempt_skips)
             if result is not None:
-                if selection.skip_reasons and selection.fallback_reason:
-                    self._note_transition(
-                        key=(f"provider:{selection.effective_provider}:"
-                             f"{selection.fallback_reason}"),
-                        reason=selection.fallback_reason,
-                        selection=selection)
-                else:
-                    self._note_quantum_success()
+                await self._note_quantum_result_transition(
+                    selection, result, attempt_skips)
                 return result
             blocker = await self._resolution_blocker(
                 selection.resolved_primary)
         fallback = await self.fallback_enabled(chat_id)
         if blocker is None or fallback:
             if blocker is not None:
-                self._note_transition(key=f"prng:{blocker}", reason=blocker,
-                                      selection=selection)
+                await self._note_fallback_transition(
+                    selection, blocker=blocker, deferred=False,
+                    attempt_skips=attempt_skips)
                 await self._mark_fallback(blocker,
                                           provider=selection.resolved_primary)
             return await self._prng_index_draw(
                 n, chat_id=chat_id, purpose=purpose, policy_version=pv,
                 fallback_reason=blocker, candidates=candidates,
                 probability=probability)
-        self._note_transition(key=f"defer:{blocker}", reason=blocker,
-                              deferred=True, selection=selection)
+        await self._note_fallback_transition(
+            selection, blocker=blocker, deferred=True,
+            attempt_skips=attempt_skips)
         return DrawResult(index=None, deferred=True, reason=blocker,
                           source=MODE_PSEUDORANDOM, selected_source=selected,
                           fallback_reason=blocker, policy_version=pv)
@@ -5632,34 +5733,32 @@ class RandomSourceService:
         if not handled:
             self._maybe_schedule_refill(selection)
         blocker = selection.blocker
+        attempt_skips: dict[str, str] = {}
         if selection.mode == MODE_QUANTUM:
             result = await self._quantum_probability_draw(
                 selection=selection, chat_id=chat_id, purpose=purpose,
-                policy_version=pv, probability=probability)
+                policy_version=pv, probability=probability,
+                attempt_skips=attempt_skips)
             if result is not None:
-                if selection.skip_reasons and selection.fallback_reason:
-                    self._note_transition(
-                        key=(f"provider:{selection.effective_provider}:"
-                             f"{selection.fallback_reason}"),
-                        reason=selection.fallback_reason,
-                        selection=selection)
-                else:
-                    self._note_quantum_success()
+                await self._note_quantum_result_transition(
+                    selection, result, attempt_skips)
                 return result
             blocker = await self._resolution_blocker(
                 selection.resolved_primary)
         fallback = await self.fallback_enabled(chat_id)
         if blocker is None or fallback:
             if blocker is not None:
-                self._note_transition(key=f"prng:{blocker}", reason=blocker,
-                                      selection=selection)
+                await self._note_fallback_transition(
+                    selection, blocker=blocker, deferred=False,
+                    attempt_skips=attempt_skips)
                 await self._mark_fallback(blocker,
                                           provider=selection.resolved_primary)
             return await self._prng_probability_draw(
                 chat_id=chat_id, purpose=purpose, policy_version=pv,
                 fallback_reason=blocker, probability=probability)
-        self._note_transition(key=f"defer:{blocker}", reason=blocker,
-                              deferred=True, selection=selection)
+        await self._note_fallback_transition(
+            selection, blocker=blocker, deferred=True,
+            attempt_skips=attempt_skips)
         return DrawResult(value=None, deferred=True, reason=blocker,
                           source=MODE_PSEUDORANDOM, selected_source=selected,
                           fallback_reason=blocker, policy_version=pv)
@@ -5693,9 +5792,12 @@ class RandomSourceService:
 
     async def _quantum_index_draw(self, n: int, *, selection, chat_id, purpose,
                                   policy_version, candidates=None,
-                                  probability=None) -> DrawResult | None:
+                                  probability=None,
+                                  attempt_skips: dict | None = None
+                                  ) -> DrawResult | None:
         if self._store is None:
             return None
+        skips = attempt_skips if attempt_skips is not None else {}
         pool_candidates = (list(candidates)[:CANDIDATES_CAP]
                            if candidates is not None
                            else list(range(min(n, CANDIDATES_CAP))))
@@ -5713,7 +5815,13 @@ class RandomSourceService:
             fb = None
             draw_meta = meta
             if pid != first_pid:
-                fb = selection.fallback_reason or "provider_unavailable"
+                fb = selection.fallback_reason
+                if fb is None:
+                    fb = next(
+                        (skips[prior] for prior in selection.effective_order
+                         if prior != pid and skips.get(prior)),
+                        None)
+                fb = fb or "provider_unavailable"
                 draw_meta = dict(meta)
                 draw_meta["fallback_reason"] = fb
             for _ in range(MAX_DRAW_ATTEMPTS):
@@ -5735,13 +5843,20 @@ class RandomSourceService:
                         fallback_reason=fb,
                         policy_version=str(policy_version or POLICY_VERSION),
                         attempts=attempts)
+            if pid not in skips:
+                skips[pid] = await self._no_stock_skip_reason(
+                    pid, configured=self.provider_configured(pid),
+                    has_reserve=False, store=self._store)
         return None
 
     async def _quantum_probability_draw(self, *, selection, chat_id, purpose,
                                         policy_version,
-                                        probability=None) -> DrawResult | None:
+                                        probability=None,
+                                        attempt_skips: dict | None = None
+                                        ) -> DrawResult | None:
         if self._store is None:
             return None
+        skips = attempt_skips if attempt_skips is not None else {}
         meta = self._meta(chat_id=chat_id, purpose=purpose,
                           policy_version=policy_version,
                           probability=probability)
@@ -5754,7 +5869,13 @@ class RandomSourceService:
             fb = None
             draw_meta = meta
             if pid != first_pid:
-                fb = selection.fallback_reason or "provider_unavailable"
+                fb = selection.fallback_reason
+                if fb is None:
+                    fb = next(
+                        (skips[prior] for prior in selection.effective_order
+                         if prior != pid and skips.get(prior)),
+                        None)
+                fb = fb or "provider_unavailable"
                 draw_meta = dict(meta)
                 draw_meta["fallback_reason"] = fb
             reserved = await self._store.reserve_draw(
@@ -5762,6 +5883,10 @@ class RandomSourceService:
                 config_fingerprint=self._provider_fingerprint(pid),
                 provider_ids=provider_ids)
             if reserved is None:
+                if pid not in skips:
+                    skips[pid] = await self._no_stock_skip_reason(
+                        pid, configured=self.provider_configured(pid),
+                        has_reserve=False, store=self._store)
                 continue
             return DrawResult(value=float(reserved.value) / float(
                 reserved.value_range or 1), source=MODE_QUANTUM,
@@ -8477,6 +8602,7 @@ class RandomSourceService:
                                               selection=selection)
         chunk_size = min(max(2 * int(k_hint) + 4, DREAM_CHUNK_MIN),
                          DREAM_CHUNK_MAX)
+        attempt_skips: dict[str, str] = {}
         if self._store is not None and selection.mode == MODE_QUANTUM:
             for pid in selection.effective_order:
                 provider_ids = PROVIDER_STORAGE_IDS.get(pid)
@@ -8493,6 +8619,13 @@ class RandomSourceService:
                     chunk = []
                 if chunk:
                     first = chunk[0]
+                    actual_pid = (canonical_provider_id(first.provider)
+                                  or pid)
+                    # Q-02 B3: тот же truthful transition-механизм, что и draw.
+                    await self._note_provider_result_transition(
+                        selection, effective_provider=actual_pid,
+                        fallback_reason=selection.fallback_reason,
+                        attempt_skips=attempt_skips)
                     return CoreDreamRandomSource(
                         pipeline_run_id=pipeline_run_id, chat_id=chat_id,
                         source=MODE_QUANTUM, provider=first.provider,
@@ -8500,28 +8633,41 @@ class RandomSourceService:
                         values=[c.value for c in chunk],
                         draw_ids=[c.draw_id for c in chunk],
                         journal_sink=self._enqueue_journal)
+                if pid not in attempt_skips:
+                    attempt_skips[pid] = await self._no_stock_skip_reason(
+                        pid, configured=self.provider_configured(pid),
+                        has_reserve=False, store=self._store)
         blocker = selection.blocker or await self._resolution_blocker(
             selection.resolved_primary)
         if self._auto_refill and not handled:
             self._schedule_refill()
         return await self._dream_fallback(
             pipeline_run_id, chat_id, blocker,
-            provider=selection.resolved_primary, selection=selection)
+            provider=selection.resolved_primary, selection=selection,
+            attempt_skips=attempt_skips)
 
     async def _dream_fallback(self, pipeline_run_id, chat_id, blocker,
                               *, provider: str | None = None,
-                              selection=None):
+                              selection=None, attempt_skips: dict | None = None):
         if await self.fallback_enabled(chat_id):
+            actual = (await self._selection_after_draw(
+                selection, mode=MODE_PSEUDORANDOM, effective_provider=None,
+                fallback_reason=blocker, attempt_skips=attempt_skips)
+                if selection is not None else None)
             self._note_transition(key=f"prng:{blocker}", reason=blocker,
-                                  selection=selection)
+                                  selection=actual)
             await self._mark_fallback(blocker, provider=provider)
             return CoreDreamRandomSource(
                 pipeline_run_id=pipeline_run_id, chat_id=chat_id,
                 source=MODE_PSEUDORANDOM, provider=PROVIDER_PRNG,
                 fallback=True, fallback_reason=blocker,
                 journal_sink=self._enqueue_journal)
+        actual = (await self._selection_after_draw(
+            selection, mode="deferred", effective_provider=None,
+            fallback_reason=blocker, attempt_skips=attempt_skips)
+            if selection is not None else None)
         self._note_transition(key=f"defer:{blocker}", reason=blocker,
-                              deferred=True, selection=selection)
+                              deferred=True, selection=actual)
         return None
 
     def _maybe_schedule_refill(self, selection) -> bool:
