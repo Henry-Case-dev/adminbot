@@ -1,0 +1,4 @@
+# 2.58.380 manifest write (production)
+[release-manifest] wrote .deploy/release.json | sha=ea59aa85e9e51ded46bd0b910ebcdbdd2e1637cc version=2.58.380 effect=deploy deployed_at=2026-12-23T03:13:07.066825Z
+MANIFEST_RC=0
+{"deployed_at": "2026-12-23T03:13:07.066825Z", "deployed_sha": "ea59aa85e9e51ded46bd0b910ebcdbdd2e1637cc", "dirty_tracked": false, "effect": "deploy", "previous_sha": "d6704b5c13c7ab857fb5b0df0bedce9c60a68162", "previous_version": "2.58.379", "release_branch": "release/2.58.380-selfdiag", "schema": 1, "version": "2.58.380"}

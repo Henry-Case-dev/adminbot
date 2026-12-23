@@ -1,0 +1,66 @@
+{
+ "available": true,
+ "cache_control": "no-store",
+ "code_check": {
+  "provider": "github",
+  "repo_origin": "Henry-Case-dev/adminbot",
+  "source_read_enabled": true
+ },
+ "config_ok": {
+  "app_version_258380": true,
+  "code_check_provider": "github",
+  "deployed_sha": "ea59aa85e9e51ded46bd0b910ebcdbdd2e1637cc",
+  "log_backend_backend": "systemd_journal",
+  "log_backend_is_dict": true,
+  "log_backend_kind": "systemd",
+  "log_backend_not_github": true,
+  "log_backend_separate_from_code_check": true,
+  "log_backend_unit": "admin_bot.service",
+  "repo_origin": "Henry-Case-dev/adminbot",
+  "source_read_enabled": true
+ },
+ "has_log_backend": true,
+ "http": 200,
+ "keys": [
+  "analytics",
+  "available",
+  "chat_id",
+  "code_check",
+  "generated_at",
+  "integrations",
+  "jobs",
+  "log_backend",
+  "missing_evidence",
+  "resources",
+  "runtime",
+  "sources",
+  "storage_text",
+  "window"
+ ],
+ "latency_s": 7.249,
+ "log_backend": {
+  "available": true,
+  "backend": "systemd_journal",
+  "kind": "systemd",
+  "last_journal_state": null,
+  "last_state": null,
+  "reason_code": "",
+  "source": "systemd journal (unit=admin_bot.service)",
+  "unit": "admin_bot.service",
+  "used_fallback": null
+ },
+ "ok": true,
+ "reason": null,
+ "restricted": null,
+ "runtime": {
+  "app_version": "2.58.380",
+  "branch": "",
+  "checkout_sha": "ea59aa85e9e51ded46bd0b910ebcdbdd2e1637cc",
+  "deployed_sha": "ea59aa85e9e51ded46bd0b910ebcdbdd2e1637cc",
+  "pid": 3645783,
+  "repo_origin": "Henry-Case-dev/adminbot",
+  "runtime_type": "python",
+  "uptime_seconds": 20
+ },
+ "secret_markers_found": []
+}

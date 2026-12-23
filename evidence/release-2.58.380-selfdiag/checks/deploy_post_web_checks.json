@@ -1,0 +1,127 @@
+{
+ "local": {
+  "health": {
+   "status": 200,
+   "cache": "no-store",
+   "body": "{\"status\":\"ok\",\"version\":\"2.58.380\"}"
+  },
+  "shell": {
+   "status": 200,
+   "cache": "no-cache, no-store, must-revalidate",
+   "bytes": 1894637,
+   "sha256": "aaea5a30258bce25ed43094b7b8a90b1d94c7db44b70670f5761d3820f1d8e7c",
+   "app_version_meta": "2.58.380",
+   "placeholder_present": false,
+   "csp": "default-src 'self'; script-src 'self' 'unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self'; frame-ancestors https://web.telegram.org https://*.telegram.org; base-uri 'self'; object-src 'none'; form-action 'self'",
+   "version_258380_in_asset_urls": 17,
+   "asset_urls_count": 18,
+   "sample_asset_urls": [
+    "/static/app.css?v=2.58.380&h=d13521094a86",
+    "/web/app.js?v=2.58.380&h=f0baf35e3b2d"
+   ]
+  },
+  "shop": {
+   "status": 200,
+   "cache": "no-cache, no-store, must-revalidate",
+   "bytes": 39496,
+   "sha256": "26241f0d7525bf54f86ee6cbd6b8745e8b6e3497c829999f83030ff7e4925fcb",
+   "app_version_meta": "2.58.380",
+   "placeholder_present": false,
+   "csp": "default-src 'self'; script-src 'self' 'unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self'; frame-ancestors https://web.telegram.org https://*.telegram.org; base-uri 'self'; object-src 'none'; form-action 'self'",
+   "version_258380_in_asset_urls": 5,
+   "asset_urls_count": 7,
+   "sample_asset_urls": [
+    "/static/app.css?v=2.58.380&h=d13521094a86",
+    "/web/app.js?v=2.58.380&h=f0baf35e3b2d"
+   ]
+  }
+ },
+ "public": {
+  "health": {
+   "status": 200,
+   "cache": "no-store",
+   "body": "{\"status\":\"ok\",\"version\":\"2.58.380\"}"
+  },
+  "shell": {
+   "status": 200,
+   "cache": "no-cache, no-store, must-revalidate",
+   "bytes": 1894637,
+   "sha256": "aaea5a30258bce25ed43094b7b8a90b1d94c7db44b70670f5761d3820f1d8e7c",
+   "app_version_meta": "2.58.380",
+   "placeholder_present": false,
+   "csp": "default-src 'self'; script-src 'self' 'unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self'; frame-ancestors https://web.telegram.org https://*.telegram.org; base-uri 'self'; object-src 'none'; form-action 'self'",
+   "version_258380_in_asset_urls": 17,
+   "asset_urls_count": 18,
+   "sample_asset_urls": [
+    "/static/app.css?v=2.58.380&h=d13521094a86",
+    "/web/app.js?v=2.58.380&h=f0baf35e3b2d"
+   ]
+  },
+  "shop": {
+   "status": 200,
+   "cache": "no-cache, no-store, must-revalidate",
+   "bytes": 39496,
+   "sha256": "26241f0d7525bf54f86ee6cbd6b8745e8b6e3497c829999f83030ff7e4925fcb",
+   "app_version_meta": "2.58.380",
+   "placeholder_present": false,
+   "csp": "default-src 'self'; script-src 'self' 'unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self'; frame-ancestors https://web.telegram.org https://*.telegram.org; base-uri 'self'; object-src 'none'; form-action 'self'",
+   "version_258380_in_asset_urls": 5,
+   "asset_urls_count": 7,
+   "sample_asset_urls": [
+    "/static/app.css?v=2.58.380&h=d13521094a86",
+    "/web/app.js?v=2.58.380&h=f0baf35e3b2d"
+   ]
+  }
+ },
+ "shell_local_equals_public": true,
+ "shop_local_equals_public": true,
+ "assets": [
+  {
+   "label": "app_js",
+   "path": "/web/app.js?v=2.58.380&h=f0baf35e3b2d",
+   "local_status": 200,
+   "public_status": 200,
+   "cache_local": "public, max-age=31536000, immutable",
+   "cache_public": "public, max-age=31536000, immutable",
+   "sha256_local": "f0baf35e3b2ded2fc580c4bfe05366e20fba9823b5b94cc197226c8debfb13c7",
+   "sha256_public": "f0baf35e3b2ded2fc580c4bfe05366e20fba9823b5b94cc197226c8debfb13c7",
+   "local_equals_public": true,
+   "disk_sha256": "f0baf35e3b2ded2fc580c4bfe05366e20fba9823b5b94cc197226c8debfb13c7",
+   "disk_match": true
+  },
+  {
+   "label": "app_css",
+   "path": "/static/app.css?v=2.58.380&h=d13521094a86",
+   "local_status": 200,
+   "public_status": 200,
+   "cache_local": "public, max-age=31536000, immutable",
+   "cache_public": "public, max-age=31536000, immutable",
+   "sha256_local": "d13521094a86c1db2934b6ed0aed42609cdf9a59842a86c6a4399ec6b0879fe6",
+   "sha256_public": "d13521094a86c1db2934b6ed0aed42609cdf9a59842a86c6a4399ec6b0879fe6",
+   "local_equals_public": true,
+   "disk_sha256": null,
+   "disk_match": null
+  }
+ ],
+ "unauth": {
+  "/api/status": {
+   "local_status": 401,
+   "local_cache": "no-store",
+   "public_status": 401,
+   "public_cache": "no-store"
+  },
+  "/api/status/summary": {
+   "local_status": 401,
+   "local_cache": "no-store",
+   "public_status": 401,
+   "public_cache": "no-store"
+  },
+  "/api/shop/catalog": {
+   "local_status": 401,
+   "local_cache": "no-store",
+   "public_status": 401,
+   "public_cache": "no-store"
+  }
+ },
+ "problems": []
+}

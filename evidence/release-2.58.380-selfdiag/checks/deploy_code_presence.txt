@@ -1,0 +1,23 @@
+DEPLOYED_HEAD=ea59aa85e9e51ded46bd0b910ebcdbdd2e1637cc
+DEPLOYED_TREE=3c5925d89b2ed89f620cc96317ae3ba8b3771b24
+PRESENT services/diagnostic_collector.py :: include_commits ("include_commits": True in collect_for_checkup arguments)
+PRESENT services/runtime_probes.py :: recent_commits
+PRESENT services/system_logs_fetcher.py :: def backend_identity
+PRESENT web/api/routes.py :: def _self_diag_log_backend
+PRESENT web/api/routes.py :: "log_backend": _self_diag_log_backend
+PRESENT web/index.html :: data-self-diagnosis-log-backend
+PRESENT web/app.js :: selfDiagLogBackendLabel
+--- remote sha256 product files
+38e51e33f7fbcfc0de76a8f3c48d15286875b9c1a001f2b2bcc2a3474c5fe910  services/diagnostic_collector.py
+eac0087073605ea4534f00891931c271858bc41c19e2f565a95eb2a1a26069d8  services/runtime_probes.py
+f0a238ae2e4ed54083efda217b114baec18d18c8bf232839e9a4cac746a84995  services/system_logs_fetcher.py
+bd294dd7a36119a3ab20e48cae43eae725fd9f517dbdd86a9e67ecfcaa42b551  web/api/routes.py
+f0baf35e3b2ded2fc580c4bfe05366e20fba9823b5b94cc197226c8debfb13c7  web/app.js
+3440ecd3725f6bfd18de5a489670246d3a4b0e5463942ddb9d789377542b9287  web/index.html
+--- local expected hashes
+38e51e33f7fbcfc0de76a8f3c48d15286875b9c1a001f2b2bcc2a3474c5fe910  services/diagnostic_collector.py
+eac0087073605ea4534f00891931c271858bc41c19e2f565a95eb2a1a26069d8  services/runtime_probes.py
+f0a238ae2e4ed54083efda217b114baec18d18c8bf232839e9a4cac746a84995  services/system_logs_fetcher.py
+bd294dd7a36119a3ab20e48cae43eae725fd9f517dbdd86a9e67ecfcaa42b551  web/api/routes.py
+f0baf35e3b2ded2fc580c4bfe05366e20fba9823b5b94cc197226c8debfb13c7  web/app.js
+3440ecd3725f6bfd18de5a489670246d3a4b0e5463942ddb9d789377542b9287  web/index.html

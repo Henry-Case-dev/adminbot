@@ -1,0 +1,44 @@
+UTC_BEFORE=2026-12-23T03:13:13Z
+UNIT_BEFORE:
+3618808
+0
+Wed 2026-12-23 01:56:19 UTC
+0
+/var/www/admin_bot
+adminbot
+active
+running
+JOURNAL_SINCE=2026-12-23 03:13:13Z
+restart_rc=0
+UTC_AFTER=2026-12-23T03:13:16Z
+UNIT_AFTER_RESTART:
+3645783
+0
+Wed 2026-12-23 03:13:16 UTC
+0
+/var/www/admin_bot
+adminbot
+active
+running
+HEALTH_READY_AT=2026-12-23T03:13:24Z attempts=4 body={"status":"ok","version":"2.58.380"}
+HEALTH_LOCAL_FINAL:
+HTTP/1.1 200 OK
+date: Wed, 23 Dec 2026 03:13:24 GMT
+server: uvicorn
+cache-control: no-store
+content-length: 36
+content-type: application/json
+
+{"status":"ok","version":"2.58.380"}
+HEALTH_PUBLIC_FINAL:
+HTTP/2 200
+alt-svc: h3=":443"; ma=2592000
+cache-control: no-store
+content-type: application/json
+date: Wed, 23 Dec 2026 03:13:24 GMT
+server: uvicorn
+via: 1.1 Caddy
+content-length: 36
+
+{"status":"ok","version":"2.58.380"}
+UTC_FINAL=2026-12-23T03:13:24Z

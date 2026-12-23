@@ -106,13 +106,17 @@ constants `66/56/55`; no new secrets/dependencies.
 
 - No failing checks in this release run. Historical failures documented in
   earlier project evidence remain documented; none were waived.
+- **Post-deploy update:** production 2.58.380 API and live Overview 1440/390
+  proof captured (`deploy_selfdiag_api.json`, `deploy_ui_render.json`);
+  `SD1-D6-12` moved to `VERIFIED` in continuation evidence/map (125 VERIFIED /
+  11 READY_FOR_LIVE). See `DEPLOY_FINAL.md`.
 - **Live-only residuals remain NOT_VERIFIED:** `SD1-SEM-08`, `SD1-D5-05`,
   `SD1-D6-02`, `SD1-GRAL-06`, `SD1-D6-04`, `SD1-D6-06`, `SD1-D7-03`
   (real Telegram/LLM/follow-up/prompt-readback/unknown-external-credential
   behavior); `SD1-D6-19` production golden event row not written read-only;
   `SD1-D4-09`/`SD1-D6-07` need live VPS checkup bundle after deploy;
-  `SD1-D6-12` remains `READY_FOR_LIVE` until production `log_backend` API/UI
-  proof is captured (see `DEPLOY_FINAL.md` addendum). No real Telegram
-  messages, Stars, production writes, or secrets were used in this prep.
+  `SD1-D7-04` independent reviews PASS captured, Orchestrator finalizes. No
+  real Telegram messages, Stars, or secrets were used; deployment read-only
+  verification made no production data/API writes.
 - Production deployment verification is recorded in `DEPLOY_FINAL.md` after
   delivery.

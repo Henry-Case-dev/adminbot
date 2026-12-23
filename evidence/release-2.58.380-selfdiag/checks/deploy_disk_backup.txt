@@ -1,0 +1,37 @@
+=== DISK AUDIT ===
+disk audit (READ-ONLY)
+  dir: backups
+  db_backup: count=1 bytes=2728557810 (2.5 GiB)
+  facts_export: count=1 bytes=13773402 (13.1 MiB)
+  jsonl_retention: count=5 bytes=32570 (31.8 KiB)
+  other: count=22 bytes=269318 (263.0 KiB)
+  immutable_bytes=0 (0.0 B)
+  total_bytes=2742633100 (2.6 GiB)
+  log_retention_days=7 (journald: docs/runbook-disk-retention.md)
+  top: local_database_current.db.zst bytes=2728557810 category=db_backup
+  top: facts_20261223.txt bytes=13773402 category=facts_export
+  top: predeploy-258234-pg-20261122T075222Z.dump bytes=107847 category=other
+  top: config-tables-2.58.205.json.gz bytes=92356 category=other
+  top: target_chat_profile.json bytes=30812 category=other
+  top: bot_settings_keys.txt bytes=17398 category=other
+  top: rollback_a33a636d87a686444f3b83874a34b505.jsonl bytes=16048 category=jsonl_retention
+  top: env.pre-2.58.314 bytes=8248 category=other
+  top: rollback_986658c776e0510b3c25d151a6b07131.jsonl bytes=7143 category=jsonl_retention
+  top: rollback_6b040f01453aee38032e941e0860f8c9.jsonl bytes=5074 category=jsonl_retention
+  forecast: bytes_per_day=109095597 projected_30d=3272867915 (3.0 GiB) files=18 immutable_bytes=0 span_days=25.138
+  forecast_method: sum_sizes_of_files_modified_within_window / max(MIN_FORECAST_SPAN_DAYS, observed_span)
+=== DISK CLEANUP APPLY ===
+disk cleanup: APPLY deleted=0 bytes_freed=0 (0.0 B) skipped=0 errors=0
+=== BACKUP STATUS VERIFY ===
+backup status: dir=backups current=local_database_current.db.zst verified=True legacy_full_copies=0 free_bytes=60460711936
+  format=sqlite-zstd compression=zstd size_bytes=2728557810 uncompressed_bytes=15472488448
+  user_version=65 purposes=deploy,pre_migration
+=== BACKUP DIR CURRENT/TEMP ===
+-rw-r--r--  1 adminbot adminbot  14M Dec 23 00:14 facts_20261223.txt
+-rw-r--r--  1 adminbot adminbot 2.6G Dec 23 01:42 local_database_current.db.zst
+-rw-r--r--  1 adminbot adminbot 1.1K Dec 23 01:56 local_database_current.manifest.json
+=== BACKUP PROCESSES ===
+NONE
+=== DF ===
+Filesystem      Size  Used Avail Use% Mounted on
+/dev/vda1        99G   37G   57G  40% /

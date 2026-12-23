@@ -1,0 +1,16 @@
+BEFORE_UTC=2026-12-23T03:12:46Z
+BEFORE_HEAD=d6704b5c13c7ab857fb5b0df0bedce9c60a68162
+BEFORE_TREE=2ecc304e557774f167bd4239e65561baab220652
+BEFORE_BRANCH=release/2.58.379-final
+BEFORE_TRACKED_DIRTY=0
+BEFORE_UNTRACKED=606
+From https://github.com/Henry-Case-dev/adminbot
+ * branch                release/2.58.380-selfdiag -> FETCH_HEAD
+ * [new branch]          release/2.58.380-selfdiag -> origin/release/2.58.380-selfdiag
+FETCH_RC=0
+TARGET=ea59aa85e9e51ded46bd0b910ebcdbdd2e1637cc
+ANCESTOR_PROD=OK
+ANCESTOR_2DD=OK
+ANCESTOR_0799=OK
+Switched to a new branch 'release/2.58.380-selfdiag'
+CHECKOUT_RC=0

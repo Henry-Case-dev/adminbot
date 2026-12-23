@@ -1,0 +1,139 @@
+{
+ "mode": "live_production_authenticated_read_only_render",
+ "base": "https://admin-bot.duckdns.org/web/",
+ "viewports": {
+  "1440": {
+   "url": "https://admin-bot.duckdns.org/web/#/",
+   "app_version_meta": "2.58.380",
+   "block_text": "Самодиагностика снимок процесса Обновить Версия: 2.58.380 · PID: 3645783 · uptime: 215 c · runtime: python deployed_sha: ea59aa85e9e51ded46bd0b910ebcdbdd2e1637cc · checkout: ea59aa85e9e51ded46bd0b910ebcdbdd2e1637cc · branch: — Лог-бэкенд: системный журнал systemd (admin_bot.service) Проверка кода: GitHub · чтение кода: включено · repo: Henry-Case-dev/adminbot CPU: 57.5% · RAM: 43.2% · диск: 39.6% · очередь: 0 Непроверенных источников: 26 из 26 · последний успешный анализ: — Источники и отказы не проверялосьconfig.effective · декларация · — · —не проверялосьconfig.secret_status · декларация · — · —не проверялосьdb.health · декларация · — · —не проверялосьdb.integrity · декларация · — · —не проверялосьdependencies.providers · декларация · — · —не проверялосьdeploy.identity · декларация · — · —не проверялосьdeploy.traceback · декларация · — · —не проверялосьdisks.usage · декларация · — · —не проверялосьfds_sockets.process · декларация · — · —не проверялосьincidents.active · декларация · — · —не проверялосьincidents.investigate_incident · декларация · — · —не проверялосьincidents.watchdog · декларация · — · —не проверялосьllm.telemetry · декларация · — · —не проверялосьlogs.errors · де",
+   "log_backend_text": "Лог-бэкенд: системный журнал systemd (admin_bot.service)",
+   "code_check_text": "Проверка кода: GitHub · чтение кода: включено · repo: Henry-Case-dev/adminbot",
+   "runtime_text": "Версия: 2.58.380 · PID: 3645783 · uptime: 215 c · runtime: python deployed_sha: ea59aa85e9e51ded46bd0b910ebcdbdd2e1637cc · checkout: ea59aa85e9e51ded46bd0b910ebcdbdd2e1637cc · branch: — Лог-бэкенд: системный журнал systemd (admin_bot.service) Проверка кода: GitHub · чтение кода: включено · repo: Henry-Case-dev/adminbot CPU: 57.5% · RAM: 43.2% · диск: 39.6% · очередь: 0 Непроверенных источников: 26 из 26 · последний успешный анализ: —",
+   "block_rect": {
+    "top": 71.796875,
+    "bottom": 2330.890625,
+    "left": 646.65625,
+    "right": 1017.328125,
+    "width": 370.671875,
+    "height": 2259.09375
+   },
+   "log_backend_rect": {
+    "top": 289.578125,
+    "bottom": 321.578125,
+    "left": 663.65625,
+    "right": 1000.328125
+   },
+   "code_check_rect": {
+    "top": 325.578125,
+    "bottom": 357.578125,
+    "left": 663.65625,
+    "right": 1000.328125
+   },
+   "log_backend_visible": true,
+   "code_check_visible": true,
+   "overflow_px": {
+    "doc": 0,
+    "body": 0
+   },
+   "has_false_log_backend_github": false,
+   "body_secret_markers": [],
+   "scrollY": 0,
+   "clip": {
+    "x": 646.65625,
+    "y": 71.796875,
+    "width": 370.671875,
+    "height": 828.203125
+   },
+   "screenshot": "deploy_ui_selfdiag_1440.png",
+   "screenshot_sha256": "44b8535f50137b758babff73543ea3cfecd31f240a1e394eb71912bce90afd75",
+   "screenshot_bytes": 284352,
+   "ok": true
+  },
+  "390": {
+   "url": "https://admin-bot.duckdns.org/web/#/",
+   "app_version_meta": "2.58.380",
+   "block_text": "Самодиагностика снимок процесса Обновить Версия: 2.58.380 · PID: 3645783 · uptime: 215 c · runtime: python deployed_sha: ea59aa85e9e51ded46bd0b910ebcdbdd2e1637cc · checkout: ea59aa85e9e51ded46bd0b910ebcdbdd2e1637cc · branch: — Лог-бэкенд: системный журнал systemd (admin_bot.service) Проверка кода: GitHub · чтение кода: включено · repo: Henry-Case-dev/adminbot CPU: 57.5% · RAM: 43.2% · диск: 39.6% · очередь: 0 Непроверенных источников: 26 из 26 · последний успешный анализ: — Источники и отказы не проверялосьconfig.effective · декларация · — · —не проверялосьconfig.secret_status · декларация · — · —не проверялосьdb.health · декларация · — · —не проверялосьdb.integrity · декларация · — · —не проверялосьdependencies.providers · декларация · — · —не проверялосьdeploy.identity · декларация · — · —не проверялосьdeploy.traceback · декларация · — · —не проверялосьdisks.usage · декларация · — · —не проверялосьfds_sockets.process · декларация · — · —не проверялосьincidents.active · декларация · — · —не проверялосьincidents.investigate_incident · декларация · — · —не проверялосьincidents.watchdog · декларация · — · —не проверялосьllm.telemetry · декларация · — · —не проверялосьlogs.errors · де",
+   "log_backend_text": "Лог-бэкенд: системный журнал systemd (admin_bot.service)",
+   "code_check_text": "Проверка кода: GitHub · чтение кода: включено · repo: Henry-Case-dev/adminbot",
+   "runtime_text": "Версия: 2.58.380 · PID: 3645783 · uptime: 215 c · runtime: python deployed_sha: ea59aa85e9e51ded46bd0b910ebcdbdd2e1637cc · checkout: ea59aa85e9e51ded46bd0b910ebcdbdd2e1637cc · branch: — Лог-бэкенд: системный журнал systemd (admin_bot.service) Проверка кода: GitHub · чтение кода: включено · repo: Henry-Case-dev/adminbot CPU: 57.5% · RAM: 43.2% · диск: 39.6% · очередь: 0 Непроверенных источников: 26 из 26 · последний успешный анализ: —",
+   "block_rect": {
+    "top": 233.8125,
+    "bottom": 2540.90625,
+    "left": 24,
+    "right": 366,
+    "width": 342,
+    "height": 2307.09375
+   },
+   "log_backend_rect": {
+    "top": 451.59375,
+    "bottom": 483.59375,
+    "left": 41,
+    "right": 349
+   },
+   "code_check_rect": {
+    "top": 487.59375,
+    "bottom": 519.59375,
+    "left": 41,
+    "right": 349
+   },
+   "log_backend_visible": true,
+   "code_check_visible": true,
+   "overflow_px": {
+    "doc": 0,
+    "body": 0
+   },
+   "has_false_log_backend_github": false,
+   "body_secret_markers": [],
+   "scrollY": 0,
+   "clip": {
+    "x": 24,
+    "y": 233.8125,
+    "width": 342,
+    "height": 610.1875
+   },
+   "screenshot": "deploy_ui_selfdiag_390.png",
+   "screenshot_sha256": "6d751f695c1a94e9366d6c3869c227a86b1992bb90e577aa1b86f60d7550b508",
+   "screenshot_bytes": 197660,
+   "ok": true
+  }
+ },
+ "requests_methods": {
+  "1440": {
+   "GET": 108
+  },
+  "390": {
+   "GET": 77
+  }
+ },
+ "http_404_paths": {
+  "1440": [],
+  "390": []
+ },
+ "console_error_locations": {
+  "1440": [
+   {
+    "url": "https://admin-bot.duckdns.org/favicon.ico",
+    "text": "Failed to load resource: the server responded with a status of 404 ()"
+   }
+  ],
+  "390": [
+   {
+    "url": "https://admin-bot.duckdns.org/favicon.ico",
+    "text": "Failed to load resource: the server responded with a status of 404 ()"
+   }
+  ]
+ },
+ "page_errors": [],
+ "console_errors": [
+  "1440: Failed to load resource: the server responded with a status of 404 ()",
+  "390: Failed to load resource: the server responded with a status of 404 ()"
+ ],
+ "console_warnings_count": 28,
+ "non_read_methods": {
+  "1440": {},
+  "390": {}
+ },
+ "console_errors_unexplained": [],
+ "benign_favicon_404_explained": true,
+ "ok": true
+}

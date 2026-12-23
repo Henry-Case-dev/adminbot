@@ -1,0 +1,37 @@
+# 2.58.380 deploy log summary (sanitized; since 2026-12-23 03:13:13 UTC)
+- journal lines captured: 925
+- traceback headers: 5
+- ERROR lines: 3
+- WARNING lines: 19
+- new-path error lines (self-diagnosis/log_backend/backend_identity/checkup/deploy.identity): 0
+- 2026-12-23T03:13:14+00:00 vps159032-gqg python[3618808]: 2026-12-23 03:13:14,504 - apscheduler.executors.default - ERROR - Job "MemoryMaintenanceService._tick_topic_consolidation (trigger: interval[0:15:00], next run at: 2026-12-23 08:26:54 +05)" raised an exception
+- 2026-12-23T03:13:14+00:00 vps159032-gqg python[3618808]: Traceback (most recent call last):
+- 2026-12-23T03:13:20+00:00 vps159032-gqg python[3645783]: 2026-12-23 03:13:20,783 - services.database - INFO - [database] migrations: start | current user_version=66 | pending=[]
+- 2026-12-23T03:13:20+00:00 vps159032-gqg python[3645783]: 2026-12-23 03:13:20,784 - services.database - INFO - [database] migrations: complete | user_version=66 | total 0.0s
+- 2026-12-23T03:13:20+00:00 vps159032-gqg python[3645783]: 2026-12-23 03:13:20,786 - __main__ - INFO - Database initialized
+- 2026-12-23T03:13:22+00:00 vps159032-gqg python[3645783]: 2026-12-23 03:13:22,128 - services.summary_memory - WARNING - SmartModule: embedding generation not serviceable | index=smart_archive | status=superseded | gen_fp=7f6d610cc4ed new_fp=7f6d610cc4ed — FTS-only (A06) | build pending — source empty (nothing to vectorize)
+- 2026-12-23T03:13:23+00:00 vps159032-gqg python[3645783]: qiskit_runtime_service._discover_account:WARNING:2026-12-23 03:13:23,489: Loading account with the given token. A saved account will not be used.
+- 2026-12-23T03:13:23+00:00 vps159032-gqg python[3645783]: 2026-12-23 03:13:23,513 - __main__ - INFO - Bot started, listening for messages...
+- 2026-12-23T03:13:24+00:00 vps159032-gqg python[3645783]: 2026-12-23 03:13:24,234 - web.app - INFO - [webapp] lifespan started | pg_available=True
+- 2026-12-23T03:13:24+00:00 vps159032-gqg python[3645783]: 2026-12-23 03:13:24,234 - aiogram.dispatcher - INFO - Run polling for bot @PERMsoc_bot id=8802473181 - 'Базовичок'
+- 2026-12-23T03:13:25+00:00 vps159032-gqg python[3645783]: 2026-12-23 03:13:25,117 - services.task_supervisor - WARNING - task_supervisor: task failed | owner=random.source | kind=random.ibm_job | error=IbmError
+- 2026-12-23T03:13:25+00:00 vps159032-gqg python[3645783]: Traceback (most recent call last):
+- 2026-12-23T03:13:25+00:00 vps159032-gqg python[3645783]: 2026-12-23 03:13:25,125 - services.mca_events - ERROR - mca_event=TASK_FAILED | ts=1797995605 | event_name=TASK_FAILED | outcome=failed | level=ERROR | component=task_supervisor | operation_id=random.source | error_json={"type": "IbmError", "stack": "Traceback (most recent call last):\n  File \"/var/www/admin_bot/services/mca_random_source.p
+- 2026-12-23T03:13:25+00:00 vps159032-gqg python[3645783]: 2026-12-23 03:13:25,129 - services.mca_events - WARNING - mca_event=random_batch | ts=1797995605 | event_name=random_batch | outcome=failed | level=WARN | component=random | reason_code=permission_denied | stage=receive | provider=ibm_quantum | error_json={"type": "IbmError", "code": "permission_denied", "retryable": false, "sent": false, "s
+- 2026-12-23T03:13:46+00:00 vps159032-gqg python[3645783]: 2026-12-23 03:13:46,880 - services.shop_vote_lifecycle - WARNING - [shop-vote] tick slow | duration_ms=3967.18 | stages={'flush_ballots': 0.215, 'finalize_due': 0.137, 'recover_stale': 3966.29, 'cancel_stopped': 0.022, 'expire_roles': 0.01, 'expire_rules': 0.006, 'resolve_stale_publishing': 0.009, 'publish_pending_results': 0.469} | reconcil
+- 2026-12-23T03:14:51+00:00 vps159032-gqg python[3645783]: 2026-12-23 03:14:51,886 - services.mca_vision - WARNING - [vision] claim sweep slow | dur=9.66s
+- 2026-12-23T03:14:51+00:00 vps159032-gqg python[3645783]: 2026-12-23 03:14:51,893 - services.shop_vote_lifecycle - WARNING - [shop-vote] tick slow | duration_ms=9758.62 | stages={'flush_ballots': 0.33, 'finalize_due': 0.155, 'recover_stale': 9757.144, 'cancel_stopped': 0.041, 'expire_roles': 0.019, 'expire_rules': 0.013, 'resolve_stale_publishing': 0.017, 'publish_pending_results': 0.865} | reconci
+- 2026-12-23T03:15:22+00:00 vps159032-gqg python[3645783]: 2026-12-23 03:15:22,228 - services.mca_vision - WARNING - [vision] claim sweep timeout | 30.0s
+- 2026-12-23T03:15:22+00:00 vps159032-gqg python[3645783]: 2026-12-23 03:15:22,228 - services.mca_vision - WARNING - [vision] claim sweep slow | dur=30.00s
+- 2026-12-23T03:15:32+00:00 vps159032-gqg python[3645783]: 2026-12-23 03:15:32,228 - services.database - WARNING - database: rollback failed | event=database_rollback_failed | op=task_jobs_recover | phase=op-error
+- 2026-12-23T03:15:32+00:00 vps159032-gqg python[3645783]: 2026-12-23 03:15:32,228 - services.database - ERROR - database: rollback failed — connection marked unrecoverable | event=database_connection_unrecoverable | op=task_jobs_recover
+- 2026-12-23T03:15:32+00:00 vps159032-gqg python[3645783]: Traceback (most recent call last):
+- 2026-12-23T03:15:32+00:00 vps159032-gqg python[3645783]: 2026-12-23 03:15:32,248 - services.mca_vision - WARNING - [vision] maintenance stage timeout | stage=recover_stale
+- 2026-12-23T03:15:46+00:00 vps159032-gqg python[3645783]: 2026-12-23 03:15:46,990 - services.shop_vote_lifecycle - WARNING - [shop-vote] tick slow | duration_ms=50096.09 | stages={'flush_ballots': 1.074, 'finalize_due': 0.152, 'recover_stale': 50091.959, 'cancel_stopped': 0.195, 'expire_roles': 0.051, 'expire_rules': 0.016, 'resolve_stale_publishing': 0.101, 'publish_pending_results': 2.515} | reco
+- 2026-12-23T03:15:49+00:00 vps159032-gqg python[3645783]: 2026-12-23 03:15:49,180 - services.mca_vision - WARNING - [vision] claim sweep slow | dur=21.95s
+- 2026-12-23T03:15:56+00:00 vps159032-gqg python[3645783]: 2026-12-23 03:15:56,942 - services.shop_vote_lifecycle - WARNING - [shop-vote] tick slow | duration_ms=4950.87 | stages={'flush_ballots': 0.309, 'finalize_due': 0.212, 'recover_stale': 4946.795, 'cancel_stopped': 0.302, 'expire_roles': 0.013, 'expire_rules': 0.009, 'resolve_stale_publishing': 0.018, 'publish_pending_results': 3.186} | reconc
+- 2026-12-23T03:16:02+00:00 vps159032-gqg python[3645783]: 2026-12-23 03:16:02,508 - services.shop_vote_lifecycle - WARNING - [shop-vote] tick slow | duration_ms=565.31 | stages={'flush_ballots': 0.39, 'finalize_due': 0.415, 'recover_stale': 563.209, 'cancel_stopped': 0.046, 'expire_roles': 0.019, 'expire_rules': 0.011, 'resolve_stale_publishing': 0.014, 'publish_pending_results': 1.175} | reconcile
+- 2026-12-23T03:16:37+00:00 vps159032-gqg python[3645783]: 2026-12-23 03:16:37,228 - services.mca_vision - WARNING - [vision] claim sweep timeout | 30.0s
+- 2026-12-23T03:16:37+00:00 vps159032-gqg python[3645783]: 2026-12-23 03:16:37,228 - services.mca_vision - WARNING - [vision] claim sweep slow | dur=30.00s
+- 2026-12-23T03:16:55+00:00 vps159032-gqg python[3645783]: 2026-12-23 03:16:55,825 - services.shop_vote_lifecycle - WARNING - [shop-vote] tick slow | duration_ms=48316.35 | stages={'flush_ballots': 0.241, 'finalize_due': 0.133, 'recover_stale': 48315.125, 'cancel_stopped': 0.034, 'expire_roles': 0.013, 'expire_rules': 0.009, 'resolve_stale_publishing': 0.011, 'publish_pending_results': 0.755} | reco
+- 2026-12-23T03:16:55+00:00 vps159032-gqg python[3645783]: 2026-12-23 03:16:55,913 - services.mca_vision - WARNING - [vision] claim sweep slow | dur=13.69s

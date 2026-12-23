@@ -1614,5 +1614,163 @@
    "status": "nonblocking_hardening_no_product_change_in_release",
    "observation": "Fallback in web/api/routes.py _self_diag_log_backend calls fetcher.describe_source() when backend_identity is absent/raises; a synthetic legacy fetcher returning container env marker in describe_source could echo it in source. Production path always uses CheckupLogsFetcher with backend_identity() and internal exception handling (review round2 PASS). No product code changed in release 2.58.380; follow-up hardening only."
   }
- ]
+ ],
+ "postdeploy_2_58_380": {
+  "captured_utc": "2026-12-23T03:20:11Z",
+  "deployed_version": "2.58.380",
+  "deployed_commit": "ea59aa85e9e51ded46bd0b910ebcdbdd2e1637cc",
+  "deployed_tree": "3c5925d89b2ed89f620cc96317ae3ba8b3771b24",
+  "release_branch": "release/2.58.380-selfdiag",
+  "release_ref": "origin/release/2.58.380-selfdiag",
+  "metadata_commit": "9e30ab3c1b9b2c57cdd35a96ffc463b3ba1b30d4",
+  "reviewed_candidate": "429e8bdc47a270e83d37600522cf3e8c806b9ce",
+  "feature_branch_kept": "feature/self-diag-01-continuation @ 429e8bdc47a270e83d37600522cf3e8c806b9ce",
+  "continuation_commit_deployed": true,
+  "rollback_target": {
+   "version": "2.58.379",
+   "product_commit": "d6704b5c13c7ab857fb5b0df0bedce9c60a68162",
+   "release_ref": "0c62a5d3b8d39b68768364281715a0a4fcea0f0e",
+   "earlier_2_58_378": "a793ed63f68785b340c278657f6b29dae2489d4b"
+  },
+  "release_evidence": {
+   "deploy_final_path": "evidence/release-2.58.380-selfdiag/DEPLOY_FINAL.md",
+   "deploy_final_sha256": "bb0f1c82013329d6551e289a4bdcffe4420dad1ea46274f9ad9d886966b8394c",
+   "checks_dir": "evidence/release-2.58.380-selfdiag/checks/",
+   "api_proof_path": "evidence/release-2.58.380-selfdiag/checks/deploy_selfdiag_api.json",
+   "api_proof_sha256": "0036d3d2577354aa3906ac6e7e4d52d9fcf0c93fd216f36172635cc6564ef81a",
+   "ui_proof_path": "evidence/release-2.58.380-selfdiag/checks/deploy_ui_render.json",
+   "ui_proof_sha256": "c1073eb3c76722dbd172b38830e361b6d3d69a56c054b9a3da56ed17774bff41",
+   "ui_screenshots_sha256": {
+    "1440": "44b8535f50137b758babff73543ea3cfecd31f240a1e394eb71912bce90afd75",
+    "390": "6d751f695c1a94e9366d6c3869c227a86b1992bb90e577aa1b86f60d7550b508"
+   }
+  },
+  "api_proof": {
+   "endpoint": "GET /api/status/self-diagnosis (loopback, signed TMA auth, read-only)",
+   "http": 200,
+   "cache_control": "no-store",
+   "latency_s": 7.249,
+   "has_log_backend": true,
+   "log_backend": {
+    "available": true,
+    "kind": "systemd",
+    "backend": "systemd_journal",
+    "unit": "admin_bot.service",
+    "source": "systemd journal (unit=admin_bot.service)",
+    "reason_code": "",
+    "last_state": null,
+    "last_journal_state": null,
+    "used_fallback": null
+   },
+   "log_backend_not_github": true,
+   "log_backend_separate_from_code_check": true,
+   "code_check": {
+    "provider": "github",
+    "repo_origin": "Henry-Case-dev/adminbot",
+    "source_read_enabled": true
+   },
+   "runtime": {
+    "app_version": "2.58.380",
+    "pid": 3645783,
+    "deployed_sha": "ea59aa85e9e51ded46bd0b910ebcdbdd2e1637cc",
+    "checkout_sha": "ea59aa85e9e51ded46bd0b910ebcdbdd2e1637cc",
+    "runtime_type": "python"
+   },
+   "secret_markers_found": []
+  },
+  "ui_proof": {
+   "mode": "live_production_authenticated_read_only_render",
+   "url": "https://admin-bot.duckdns.org/web/#/",
+   "app_version_meta": "2.58.380",
+   "viewports": {
+    "1440x900": {
+     "log_backend_text": "Лог-бэкенд: системный журнал systemd (admin_bot.service)",
+     "code_check_text": "Проверка кода: GitHub · чтение кода: включено · repo: Henry-Case-dev/adminbot",
+     "log_backend_visible": true,
+     "code_check_visible": true,
+     "overflow_px": {
+      "doc": 0,
+      "body": 0
+     },
+     "has_false_log_backend_github": false,
+     "ok": true,
+     "screenshot": "deploy_ui_selfdiag_1440.png",
+     "screenshot_sha256": "44b8535f50137b758babff73543ea3cfecd31f240a1e394eb71912bce90afd75"
+    },
+    "390x844": {
+     "log_backend_text": "Лог-бэкенд: системный журнал systemd (admin_bot.service)",
+     "code_check_text": "Проверка кода: GitHub · чтение кода: включено · repo: Henry-Case-dev/adminbot",
+     "log_backend_visible": true,
+     "code_check_visible": true,
+     "overflow_px": {
+      "doc": 0,
+      "body": 0
+     },
+     "has_false_log_backend_github": false,
+     "ok": true,
+     "screenshot": "deploy_ui_selfdiag_390.png",
+     "screenshot_sha256": "6d751f695c1a94e9366d6c3869c227a86b1992bb90e577aa1b86f60d7550b508"
+    }
+   },
+   "page_errors": [],
+   "requests_methods": {
+    "1440": {
+     "GET": 108
+    },
+    "390": {
+     "GET": 77
+    }
+   },
+   "non_read_methods": {
+    "1440": {},
+    "390": {}
+   },
+   "console_errors": [
+    "favicon.ico 404 (benign existing)"
+   ],
+   "benign_favicon_404_explained": true,
+   "ok": true
+  },
+  "code_presence": {
+   "deployed_file_hashes_match_release_commit": true,
+   "include_commits_present": true,
+   "recent_commits_present": true,
+   "backend_identity_present": true,
+   "log_backend_api_field_present": true,
+   "ui_separate_labels_present": true
+  },
+  "preservation": {
+   "schema": "66/56/55 unchanged, no migration",
+   "sqlite_user_version": 66,
+   "sqlite_tables": 172,
+   "sqlite_stable_table_hashes_unchanged": true,
+   "pg_table_counts_hashes_unchanged": true,
+   "prompt_revisions_count": 251,
+   "prompt_activations_count": 253,
+   "checkup_prompt_rows_unchanged": true,
+   "settings_fingerprint_unchanged": true
+  },
+  "checks": {
+   "focused_pytest_passed": 617,
+   "smoke_p0_r05_r06_shop_passed": 150,
+   "golden_dry_run": "37/37 false_diagnosis=0",
+   "release_tools_passed": 77,
+   "js_checks": "OK",
+   "param_registry": "CHECK OK 768",
+   "compileall_diff_check": "OK"
+  },
+  "deploy_verification": {
+   "unit_active": true,
+   "pid": 3645783,
+   "nrestarts": 0,
+   "health_local": "200 2.58.380 no-store",
+   "health_public": "200 2.58.380 no-store",
+   "web_shell_version": "2.58.380",
+   "shell_local_equals_public": true,
+   "logs_new_path_errors": 0,
+   "post_0317_errors_warnings_tracebacks": 0,
+   "disk_cleanup": "no-op",
+   "backup_status": "verified existing snapshot user_version=65 retained; manual daily refresh timed out/killed and cleaned; no temp/process left"
+  }
+ }
 }
