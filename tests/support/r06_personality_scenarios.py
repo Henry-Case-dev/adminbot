@@ -1982,10 +1982,15 @@ async def _scenario_f04(w, v):
                                     for r_ in ACTIVE_ROLE_IDS),
                                 expected=True, actual=pending_text[:120]))
         else:
-            role_calls = [c for c in r_pending["calls"]
-                          if _role_ok(v, w.system_text(c))[0]]
-            checks.append(Check("pending_role_call", bool(role_calls),
-                                expected=True, actual=len(role_calls)))
+            short_calls = [c for c in r_pending.get("calls") or ()
+                           if (c.get("kwargs") or {}).get("step")
+                           == "short_reply"]
+            checks.append(Check("pending_protected_status_no_generation",
+                                bool(pending_text.strip())
+                                and not short_calls,
+                                expected="exact protected status, no model call",
+                                actual=(pending_text[:80],
+                                        len(short_calls))))
         # OCR completes: mark every linked asset of the publication ready.
         cur = await w.stack.db.db.execute(
             "SELECT asset_id FROM mca_media_assets WHERE tg_message_id=?",
@@ -3490,24 +3495,22 @@ async def _scenario_v06(w, v):
                                     for r_ in ACTIVE_ROLE_IDS),
                                 expected=True, actual=text[:100]))
         else:
-            # Status-bearing pool phrases are deterministic server records:
-            # the route calls the model in the active role, but only the exact
-            # deterministic pool phrase is delivered (no free status rewrite).
-            user_text = "".join(
-                str(m.get("content") or "")
-                for m in (short_calls[-1]["messages"]
-                          if short_calls else ())
-                if m.get("role") == "user")
-            checks.append(Check(f"{label}:temporary_role_call_exact_record",
-                                bool(text) and len(short_calls) == 1
-                                and "{{F1}}" in user_text
-                                and not text.startswith("В роли: "),
-                                expected="one role call, exact deterministic record",
-                                actual=(text[:100], len(short_calls),
-                                        "{{F1}}" in user_text)))
-            if short_calls:
-                _check_role(v, w.system_text(short_calls[-1]), checks,
-                            label=f"v06:{label}")
+            # Protected status-bearing pool phrases are exact server records:
+            # no model generation is spent, and no role leaks into the text.
+            checks.append(Check(f"{label}:protected_status_no_generation",
+                                bool(text) and not short_calls
+                                and all(ROLES[r_] not in text
+                                        for r_ in ACTIVE_ROLE_IDS),
+                                expected="exact protected status, no model call",
+                                actual=(text[:100], len(short_calls))))
+            for c in r.get("calls") or ():
+                system = w.system_text(c)
+                if ROLES[v] in system:
+                    checks.append(Check(
+                        f"{label}:no_role_on_protected_status", False,
+                        expected="no active role request for protected status",
+                        actual=str((c.get("kwargs") or {}).get("step"))))
+                    break
     return _res("V06", v, "real_search_youtube_web_clarify_limit_refusal",
                 checks, text="".join(r_refuse["delivered"]))
 

@@ -663,7 +663,9 @@ async def _safe_send(bot: Bot | None, chat_id: int, text: str) -> None:
     """B6: UX-отправка; отказ не должен ронять хендлер.
 
     Bot берётся из DI хендлера (не из _generator.bot) — работает и при
-    _generator is None (замечание PM к T-193).
+    _generator is None (замечание PM к T-193). Authorial/protected contract
+    comes only from the source object (ProtectedText metadata), never from
+    matching the text against the phrase pool.
     """
     if bot is None:
         logger.warning("[/summary] no bot available to send | chat_id=%s", chat_id)
@@ -671,14 +673,13 @@ async def _safe_send(bot: Bot | None, chat_id: int, text: str) -> None:
     try:
         try:
             from services import prompt_composer as _pc
-            protected = ((str(text),)
-                         if str(text) == str(_UX_NOT_READY)
-                         or str(text) not in _UX_ACK_VARIANTS else ())
+            protected = tuple(getattr(text, "protected", ()) or ())
             text = await _pc.authorial_template(
                 chat_id=chat_id, template=text,
                 instruction=("Передай короткую реплику о саммари в "
                              "действующей роли, сохранив смысл."),
-                situation=str(text), protected=protected)
+                situation=str(text), protected=protected,
+                task_id="summary.l2")
         except Exception:
             pass
         await bot.send_message(chat_id, text)
@@ -764,7 +765,9 @@ async def cmd_summary(message: types.Message, bot: Bot = None):
     if _generator is None:
         # B6: страховка вайринга — пользователь должен получить ответ
         logger.warning("[/summary] SummaryGenerator not initialized — skipping")
-        await _safe_send(bot, message.chat.id, _UX_NOT_READY)
+        from services.prompt_composer import ProtectedText as _PT
+        await _safe_send(bot, message.chat.id, _PT(
+            _UX_NOT_READY, protected=(_UX_NOT_READY,)))
         return
     logger.info("[/summary] triggered | chat=%s user=%s", message.chat.id, user_id)
     # Epic 65: «/summary про X» → фокус-тема (до 200 симв.), None = обычное саммари.
@@ -779,7 +782,9 @@ async def cmd_summary(message: types.Message, bot: Bot = None):
             focus = rest[:200]
             logger.info("[/summary] focus | chat=%s | len=%d", message.chat.id, len(focus))
     await _delete_command(message)                                 # D81: удалить СРАЗУ, ДО ack
-    await _safe_send(bot, message.chat.id, random.choice(_UX_ACK_VARIANTS))   # B1/D82: ack из пула
+    from services.prompt_composer import ProtectedText as _PT
+    await _safe_send(bot, message.chat.id, _PT(
+        random.choice(_UX_ACK_VARIANTS), authorial=True))   # B1/D82: ack из пула
     logger.info("[/summary] ack sent | chat=%s", message.chat.id)
     # Раунд 10.23 (F1, ADR-1023-1; R1023F1-04): Telegram id команды передаётся
     # в контракт для симметрии. ВАЖНО: команда `/summary` observer'ом НЕ

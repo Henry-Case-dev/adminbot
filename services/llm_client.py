@@ -373,7 +373,7 @@ def _record_provider_call(*, payload: dict, messages, model: str,
                           provider: str, module: str | None, step: str | None,
                           correlation_id: str | None, chat_id: int | None,
                           channel: str = "primary", status: str = "ok",
-                          error: str = "") -> None:
+                          error: str = "", task_id: str = "") -> None:
     """INS-TRACE/INS-EXACT: снимок РЕАЛЬНОГО запроса к провайдеру.
 
     Тексты маскируются каноническим маскером логов ДО записи (R17): журнал
@@ -393,7 +393,8 @@ def _record_provider_call(*, payload: dict, messages, model: str,
             payload=payload, messages=masked_msgs, model=str(model or ""),
             provider=str(provider or ""), module=str(module or ""),
             step=str(step or ""), correlation_id=str(correlation_id or ""),
-            chat_id=chat_id, channel=channel, status=status, error=error)
+            chat_id=chat_id, channel=channel, status=status, error=error,
+            task_id=str(task_id or ""))
     except Exception:
         logger.warning("LLM provider trace failed — fail-open", exc_info=True)
     # UR-C-CLOCK (UR-26.7): observability часов на фактическом outbound
@@ -2119,7 +2120,8 @@ class LLMClient:
     def _record_sent_attempts(self, sent, *, payload: dict, messages, module,
                               step, correlation_id, chat_id,
                               status: str = "error", error: str = "",
-                              limit: int = 8, channel: str = ""):
+                              limit: int = 8, channel: str = "",
+                              task_id: str = ""):
         """Записать ВСЕ фактические попытки вызова (ретраи не схлопываются).
 
         «last actual request» в Inspector = последняя запись журнала, поэтому
@@ -2135,17 +2137,17 @@ class LLMClient:
             self._record_sent_call(
                 [], payload=payload, messages=messages, module=module,
                 step=step, correlation_id=correlation_id, chat_id=chat_id,
-                status=status, error=error)
+                status=status, error=error, task_id=task_id)
             return
         for channel, body in rows:
             self._record_sent_call(
                 [(channel, body)], payload=payload, messages=messages,
                 module=module, step=step, correlation_id=correlation_id,
-                chat_id=chat_id, status=status, error=error)
+                chat_id=chat_id, status=status, error=error, task_id=task_id)
 
     def _record_sent_call(self, sent, *, payload: dict, messages, module,
                           step, correlation_id, chat_id, status: str = "ok",
-                          error: str = ""):
+                          error: str = "", task_id: str = ""):
         """INS-EXACT/INS-TRACE: журнал = ПОСЛЕДНЕЕ фактически отправленное тело.
 
         ``sent`` заполняют точки отправки (`_post_with_key` — primary,
@@ -2165,7 +2167,7 @@ class LLMClient:
             payload=body, messages=body_messages, model=model,
             provider=self._provider_label(model), module=module, step=step,
             correlation_id=correlation_id, chat_id=chat_id,
-            channel=channel, status=status, error=error)
+            channel=channel, status=status, error=error, task_id=task_id)
 
     def _current_embed_api_key(self) -> str:
         """OD-1 (раунд 10.12): ключ primary-эмбеддингов из горячего конфига
@@ -3905,7 +3907,8 @@ class LLMClient:
                        output_field: str | None = None,
                        role: str | None = None,
                        profiles_override=None,
-                       transport_stats: dict | None = None) -> str:
+                       transport_stats: dict | None = None,
+                       task_id: str | None = None) -> str:
         """Текстовый фасад: ровно ``(await generate_with_metadata(...)).text``.
 
         UR-18: сигнатура и возвращаемый ``str`` не менялись — все прежние
@@ -3921,7 +3924,7 @@ class LLMClient:
             max_output_tokens=max_output_tokens,
             output_field=output_field, role=role,
             profiles_override=profiles_override,
-            transport_stats=transport_stats)
+            transport_stats=transport_stats, task_id=task_id)
         return completion.text
 
     @_instrument_logical_call
@@ -3937,7 +3940,8 @@ class LLMClient:
                                       output_field: str | None = None,
                                       role: str | None = None,
                                       profiles_override=None,
-                                      transport_stats: dict | None = None
+                                      transport_stats: dict | None = None,
+                                      task_id: str | None = None
                                       ) -> LLMCompletion:
         """POST /chat/completions → choices[0].message.content.
 
@@ -4005,7 +4009,7 @@ class LLMClient:
                 supervised_transport=supervised_transport,
                 max_output_tokens=max_output_tokens, output_field=output_field,
                 profiles_override=profiles_override,
-                transport_stats=transport_stats)
+                transport_stats=transport_stats, task_id=task_id)
 
         # P0 SMART transport: hot-apply модели/адреса/политики ДО сборки
         # payload — смена в админке действует на этот вызов без рестарта.
@@ -4066,7 +4070,8 @@ class LLMClient:
             self._record_sent_attempts(
                 sent, payload=payload, messages=messages,
                 module=module, step=step, correlation_id=correlation_id,
-                chat_id=chat_id, status="error", error=type(exc).__name__)
+                chat_id=chat_id, status="error", error=type(exc).__name__,
+                task_id=task_id)
             if supervised_transport is not None:
                 # Supervisor — единственный владелец fallback-решения
                 # (ADR-1028-8 D5.3: no retry multiplication) — внутренний
@@ -4146,7 +4151,8 @@ class LLMClient:
                 self._record_sent_attempts(
                     sent, payload=payload, messages=messages, module=module,
                     step=step, correlation_id=correlation_id, chat_id=chat_id,
-                    status="error", error=type(exc).__name__, channel="fallback")
+                    status="error", error=type(exc).__name__, channel="fallback",
+                    task_id=task_id)
                 raise exc from None
             response = fb_response
             used_model = self._fallback_model
@@ -4157,7 +4163,7 @@ class LLMClient:
             self._record_sent_call(
                 sent, payload=payload, messages=messages, module=module,
                 step=step, correlation_id=correlation_id, chat_id=chat_id,
-                status="error", error="LLMBadResponseError")
+                status="error", error="LLMBadResponseError", task_id=task_id)
             raise LLMBadResponseError("chat/completions: invalid JSON response") from exc
         # P0 L1 (2026-11-17): ЕДИНЫЙ нормализатор формы ответа. «HTTP 200» сам
         # по себе не ответ: content-parts/reasoning-only/пустой content/ошибка
@@ -4169,7 +4175,7 @@ class LLMClient:
             self._record_sent_call(
                 sent, payload=payload, messages=messages, module=module,
                 step=step, correlation_id=correlation_id, chat_id=chat_id,
-                status="error", error="LLMBadResponseError")
+                status="error", error="LLMBadResponseError", task_id=task_id)
             reason = classified.kind
             if classified.error_code:
                 reason = f"{reason}:{classified.error_code}"
@@ -4189,7 +4195,8 @@ class LLMClient:
         # (после adapt/fallback-recompose): checksum считается по этому телу.
         self._record_sent_call(
             sent, payload=payload, messages=messages, module=module,
-            step=step, correlation_id=correlation_id, chat_id=chat_id)
+            step=step, correlation_id=correlation_id, chat_id=chat_id,
+            task_id=task_id)
         await self._record_global_usage(chat_id, content, source=source)
         usage = data.get("usage") if isinstance(data, dict) else None
         await self._record_analytics(usage, messages, content, source=source,
@@ -4229,7 +4236,8 @@ class LLMClient:
         output_field: str | None = None, fallback_payload_adapter=None,
         supervised_transport: dict | None = None,
         profiles_override=None,
-        transport_stats: dict | None = None) -> LLMCompletion:
+        transport_stats: dict | None = None,
+        task_id: str | None = None) -> LLMCompletion:
         """Run one immutable role-chain snapshot through the existing transport."""
         from services.model_slots import resolve_text_profiles
 
@@ -4361,7 +4369,8 @@ class LLMClient:
                     sent, payload=payload, messages=messages,
                     module=module, step=step,
                     correlation_id=correlation_id, chat_id=chat_id,
-                    status="error", error=type(exc).__name__)
+                    status="error", error=type(exc).__name__,
+                    task_id=task_id)
                 raise
             except LLMError as exc:
                 _merge_transport_stats(transport_stats, leg_stats)
@@ -4397,7 +4406,7 @@ class LLMClient:
                 self._record_sent_attempts(
                     sent, payload=payload, messages=messages, module=module,
                     step=step, correlation_id=correlation_id, chat_id=chat_id,
-                    status="error", error=type(exc).__name__)
+                    status="error", error=type(exc).__name__, task_id=task_id)
                 continue
             _merge_transport_stats(transport_stats, leg_stats)
             if profile_index > 0:
@@ -4419,7 +4428,8 @@ class LLMClient:
                     correlation_id or "-")
             self._record_sent_call(
                 sent, payload=payload, messages=messages, module=module,
-                step=step, correlation_id=correlation_id, chat_id=chat_id)
+                step=step, correlation_id=correlation_id, chat_id=chat_id,
+                task_id=task_id)
             await self._record_global_usage(chat_id, content, source=source)
             usage = data.get("usage") if isinstance(data, dict) else None
             await self._record_analytics(
@@ -4605,7 +4615,7 @@ class LLMClient:
         return await self._generate_role_with_metadata(
             "service", messages, temperature=temperature, chat_id=chat_id,
             module="worker", step=str(role or "worker"),
-            profiles_override=profiles)
+            profiles_override=profiles, task_id=task_id)
 
     async def generate_worker(self, role: str, messages: list[dict[str, str]],
                               *, temperature: float | None = None,

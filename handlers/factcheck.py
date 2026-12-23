@@ -1083,9 +1083,13 @@ async def _speak_template(chat_id: int, template: str, *,
     try:
         from services import prompt_composer as _pc
         llm = getattr(_service, "llm", None) if _service is not None else None
+        tpl = (template if isinstance(template, _pc.ProtectedText) else
+               _pc.ProtectedText(str(template or ""),
+                                 protected=(str(template or ""),)))
         return await _pc.authorial_template(
-            chat_id=int(chat_id), llm=llm, template=template,
-            instruction=instruction, situation=situation, run_id=run_id)
+            chat_id=int(chat_id), llm=llm, template=tpl,
+            instruction=instruction, situation=situation, run_id=run_id,
+            task_id="factcheck.verbalize")
     except Exception:
         return template
 

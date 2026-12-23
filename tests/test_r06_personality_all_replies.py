@@ -594,8 +594,8 @@ async def test_video_download_missed_routes_voiced_with_exact_values():
                           vd.format_remaining_time(30.0))
                 for p in vd.VD_COOLDOWN_PHRASES]
             assert not replies[-1].startswith("В роли: ")
-            assert w.llm.calls
-            assert _recording_system(w.llm.calls[-1]).count(ROLES["A"]) == 1
+            # Protected status record: exact text and no wasted generation.
+            assert not w.llm.calls
 
             # 2) callback stale / disabled / busy alerts
             answers = []
@@ -618,8 +618,7 @@ async def test_video_download_missed_routes_voiced_with_exact_values():
                                      bot=SimpleNamespace(id=42))
             stale_text = str(answers[-1]["text"])
             assert stale_text == "эта менюха протухла"
-            assert w.llm.calls
-            assert _recording_system(w.llm.calls[-1]).count(ROLES["A"]) == 1
+            assert not w.llm.calls
 
             vd._PENDING[(CHAT_X, BUYERS["pavel"])] = {
                 "urls": ["https://example.com/v"], "probes": [None],
@@ -631,13 +630,11 @@ async def test_video_download_missed_routes_voiced_with_exact_values():
             await vd.cb_pick_quality(_Cb("vd:1080"),
                                      bot=SimpleNamespace(id=42))
             disabled_text = str(answers[-1]["text"])
-            # Disabled callback is a deterministic server record: any extra
-            # model speech (even a role frame or unpunctuated clause) falls
-            # back to the exact status, while the role call still happens.
+            # Disabled callback is a protected server record: exact status,
+            # no useless model generation.
             assert disabled_text == "Скачивание отключено"
             assert answers[-1]["kwargs"].get("show_alert") is True
-            assert w.llm.calls
-            assert _recording_system(w.llm.calls[-1]).count(ROLES["A"]) == 1
+            assert not w.llm.calls
             # Liar/bad model output that inverts the disabled status is
             # rejected to the exact server status, never delivered.
             w.llm.responder = lambda messages, kwargs: (
@@ -664,8 +661,7 @@ async def test_video_download_missed_routes_voiced_with_exact_values():
                                      bot=SimpleNamespace(id=42))
             busy_text = str(answers[-1]["text"])
             assert busy_text in vd.VD_BUSY_PHRASES
-            assert w.llm.calls
-            assert _recording_system(w.llm.calls[-1]).count(ROLES["A"]) == 1
+            assert not w.llm.calls
 
             # 3) multi-link: preliminary reply and edited final menu both voiced
             vd._PENDING.clear()
@@ -707,9 +703,7 @@ async def test_video_download_missed_routes_voiced_with_exact_values():
             final_visible = (edited + sent)
             assert replied and replied[-1] == "читаю ссылки..."
             assert final_visible and final_visible[-1] in vd.VD_MULTI_LINK_PHRASES
-            assert len(w.llm.calls) >= 2
-            assert any(_recording_system(c).count(ROLES["A"]) == 1
-                       for c in w.llm.calls)
+            assert not w.llm.calls
         finally:
             vd._downloader = old_dl
             vd.cooldown_remaining = old_rem

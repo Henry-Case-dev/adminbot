@@ -602,6 +602,119 @@ async def _generate_sample(world, llm, sample: dict) -> dict:
     return _finish("no_delivery")
 
 
+_KNOWN_PROVIDER_PREFIXES = frozenset({
+    "openai", "anthropic", "google", "gemini", "meta", "meta-llama",
+    "deepseek", "mistral", "mistralai", "xai", "x-ai", "qwen", "cohere",
+    "perplexity", "openrouter", "vertex", "vertex-ai", "vertex_ai",
+    "bedrock", "azure", "azure-openai", "groq", "together", "fireworks",
+})
+
+
+def _canonical_model_name(value: Any) -> str:
+    """Normalize provider-prefixed/dated model aliases without exposing keys."""
+    raw = str(value or "").strip().lower().replace(" ", "")
+    if not raw:
+        return ""
+    while True:
+        if raw.startswith("models/") or raw.startswith("model/"):
+            raw = raw.split("/", 1)[1]
+            continue
+        if "/" in raw:
+            prefix, rest = raw.split("/", 1)
+            if prefix in _KNOWN_PROVIDER_PREFIXES or prefix.startswith(
+                    "vertex"):
+                raw = rest
+                continue
+        break
+    if ":" in raw:
+        prefix, rest = raw.split(":", 1)
+        if prefix in _KNOWN_PROVIDER_PREFIXES:
+            raw = rest
+    raw = raw.replace("_", "-").replace(".", "-")
+    raw = re.sub(r"@.*$", "", raw)
+    raw = re.sub(r"-latest$", "", raw)
+    raw = re.sub(r"-\d{8}$", "", raw)
+    raw = re.sub(r"-\d{4}-\d{2}-\d{2}$", "", raw)
+    return raw
+
+
+def _provider_host(value: Any) -> str:
+    from urllib.parse import urlparse
+    try:
+        return str(urlparse(str(value or "")).hostname or "").strip().lower()
+    except Exception:
+        return ""
+
+
+def _model_routes(llm: Any) -> list[dict]:
+    """Provider host + model name for primary and configured fallback legs."""
+    if llm is None:
+        return []
+
+    def _attr(*names):
+        for name in names:
+            value = getattr(llm, name, None)
+            if value:
+                return value
+        return ""
+
+    routes: list[dict] = []
+    primary_model = str(_attr("_chat_model", "chat_model", "model",
+                              "model_name") or "").strip()
+    primary_base = str(_attr("_base_url", "base_url", "api_base") or "")
+    if primary_model:
+        routes.append({
+            "slot": "primary",
+            "model": primary_model,
+            "canonical": _canonical_model_name(primary_model),
+            "provider": _provider_host(primary_base),
+        })
+    fallback_model = str(_attr("_fallback_model", "fallback_model",
+                               "fallback_model_name") or "").strip()
+    fallback_base = str(_attr("_fallback_base_url", "fallback_base_url")
+                        or "")
+    if fallback_model:
+        routes.append({
+            "slot": "fallback",
+            "model": fallback_model,
+            "canonical": _canonical_model_name(fallback_model),
+            "provider": _provider_host(fallback_base),
+        })
+    return routes
+
+
+def _judge_independence(generator_llm: Any, judge_llm: Any) -> dict:
+    """Compare actual generator vs judge model identities (no keys/URLs)."""
+    gen_routes = _model_routes(generator_llm)
+    judge_routes = _model_routes(judge_llm)
+
+    def _public(routes):
+        return [{"slot": r["slot"], "provider": r["provider"],
+                 "model": r["model"]} for r in routes]
+
+    result = {
+        "independent": False,
+        "reason": "",
+        "generator_routes": _public(gen_routes),
+        "judge_routes": _public(judge_routes),
+    }
+    if (not gen_routes or not judge_routes
+            or any(not r["canonical"] for r in gen_routes)
+            or any(not r["canonical"] for r in judge_routes)):
+        result["reason"] = "unknown_model_identity"
+        return result
+    gen_ids = {r["canonical"] for r in gen_routes}
+    judge_ids = {r["canonical"] for r in judge_routes}
+    overlap = sorted(gen_ids & judge_ids)
+    if overlap:
+        result["reason"] = "matching_model_identity"
+        result["matching_models"] = overlap
+        return result
+    result["independent"] = True
+    result["reason"] = "distinct_known_models"
+    return result
+
+
 def _judge_llm():
     """Build a separate judge model if configured, else reuse product model."""
     from services import hot_config as hot
@@ -627,7 +740,10 @@ def _judge_llm():
     model = _get("ADMINBOT_BEHAVIOR_JUDGE_MODEL",
                  "models.behavior_judge_model_name")
     if base_url and api_key and model:
-        return LLMClient(base_url, api_key, model, ""), True
+        try:
+            return LLMClient(base_url, api_key, model, ""), True
+        except Exception:
+            pass
     from tests.support.virtual_semantic import build_product_llm
     return build_product_llm(), False
 
@@ -718,7 +834,8 @@ def _threshold(per_id: dict[str, dict[str, int]],
 
 
 async def _score_samples(samples: list[dict], judge_llm: Any,
-                         *, judge_independent: bool) -> dict:
+                         *, judge_independent: bool,
+                         judge_independence: dict | None = None) -> dict:
     """Judge generated samples and compute acceptance honestly.
 
     A missing/error judgement, an empty required long continuation, a
@@ -883,12 +1000,18 @@ async def _score_samples(samples: list[dict], judge_llm: Any,
                          if s.get("status") != "generated"]
     residuals = []
     if not judge_independent:
+        detail = ("Judge model identity is not proven independent of the "
+                  "actual product generation model (including fallback "
+                  "route and provider aliases); different keys or client "
+                  "objects alone are not proof. This is diagnostic only "
+                  "and is never an independent PASS/acceptance.")
+        if isinstance(judge_independence, dict):
+            reason = str(judge_independence.get("reason") or "").strip()
+            if reason:
+                detail += " reason=" + reason
         residuals.append({
             "code": "judge_reuses_product_model",
-            "detail": ("No separate judge model is configured; blinded "
-                       "classification/pair calls reuse the configured "
-                       "product model. This is diagnostic only and is never "
-                       "an independent PASS/acceptance."),
+            "detail": detail,
         })
     formula_passed = bool(
         threshold["passed"] and long_threshold["passed"] and pair_ok
@@ -926,6 +1049,9 @@ async def _score_samples(samples: list[dict], judge_llm: Any,
         "missing_evaluations": missing_evaluations,
         "long_answer_errors": long_answer_errors,
         "judge_model_independent": bool(judge_independent),
+        "judge_independence": (dict(judge_independence)
+                               if isinstance(judge_independence, dict)
+                               else None),
         "diagnostic_only": not bool(judge_independent),
         "diagnostic_formula_passed": formula_passed,
         "residuals": residuals,
@@ -937,7 +1063,9 @@ async def _execute(samples: list[dict], out: Path, model_info: dict) -> dict:
     from tests.support.r06_real_world import RealR06World
     from tests.support.virtual_semantic import build_product_llm
     product_llm = build_product_llm()
-    judge_llm, judge_independent = _judge_llm()
+    judge_llm, _judge_configured = _judge_llm()
+    identity = _judge_independence(product_llm, judge_llm)
+    judge_independent = bool(identity.get("independent"))
     async with RealR06World(llm=product_llm) as world:
         for sample in samples:
             if hasattr(sample, "pop"):
@@ -945,7 +1073,8 @@ async def _execute(samples: list[dict], out: Path, model_info: dict) -> dict:
             result = await _generate_sample(world, product_llm, sample)
             sample.update(result)
     return await _score_samples(
-        samples, judge_llm, judge_independent=judge_independent)
+        samples, judge_llm, judge_independent=judge_independent,
+        judge_independence=identity)
 
 
 def _public_sample(s: dict) -> dict:

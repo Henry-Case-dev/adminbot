@@ -75,13 +75,17 @@ _SEARCH_QUERY_RE = re.compile(
 
 async def _speak_template(chat_id: int, template: str, *,
                           instruction: str, situation: str = "") -> str:
-    """Role-voice a short authorial status phrase under a temporary role."""
+    """Short status/error phrase is an exact protected server record."""
     try:
         from services import prompt_composer as _pc
         llm = getattr(_service, "llm", None) if _service is not None else None
+        tpl = (template if isinstance(template, _pc.ProtectedText) else
+               _pc.ProtectedText(str(template or ""),
+                                 protected=(str(template or ""),)))
         return await _pc.authorial_template(
-            chat_id=int(chat_id), llm=llm, template=template,
-            instruction=instruction, situation=situation)
+            chat_id=int(chat_id), llm=llm, template=tpl,
+            instruction=instruction, situation=situation,
+            task_id="search.digest")
     except Exception:
         return template
 

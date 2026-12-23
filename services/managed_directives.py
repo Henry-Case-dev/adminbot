@@ -6424,7 +6424,8 @@ def build_tool_executor(tool_router, bot, *, sender=None, db=None, llm=None,
                                          "в действующей роли к этому "
                                          "напоминанию, сохранив его точный "
                                          "текст и время."),
-                            situation=part, allow_commentary=True)
+                            situation=part, allow_commentary=True,
+                            task_id="direct.writer")
                         spoken_texts.append(str(spoken or part))
                     texts = spoken_texts
                 except Exception:      # pragma: no cover - exact text fallback

@@ -349,16 +349,18 @@ async def _authorial_or_template(*, chat_id: int, llm, template: str,
                                run_id: str | None = None) -> str:
     """Short authorial template in the active temporary role when possible.
 
-    While a paid temporary personality is active and a model is available the
-    existing short-reply authorial speech path voices the factual message in
-    that role.  Ordinary personality or no model keeps the exact existing
-    template/pool fallback byte-for-byte.  Never raises.
+    The caller declares the source contract through ProtectedText metadata:
+    authorial=True voices the short authorial question; a plain string or a
+    protected record is returned exactly without a model call.  Ordinary
+    personality or no model keeps the exact existing template byte-for-byte.
+    Never raises.
     """
     if not chat_id:
         return template
     return await _pcomp.authorial_template(
         chat_id=int(chat_id), llm=llm, template=template,
-        instruction=instruction, situation=situation, run_id=run_id)
+        instruction=instruction, situation=situation, run_id=run_id,
+        task_id="direct.writer")
 
 
 def _ignore_autonomous_service_plan(plan, chat_id: int):
@@ -8271,7 +8273,11 @@ class DirectChatService:
                     l1_meta["request_kind_degraded"] = "1"
                     _clarify_req = await _authorial_or_template(
                         chat_id=chat_id, llm=getattr(self, "llm", None),
-                        template=SERVICE_REQUEST_CLARIFY_PHRASE,
+                        template=_pcomp.ProtectedText(
+                            SERVICE_REQUEST_CLARIFY_PHRASE,
+                            protected=(
+                                "Без понятной категории я ничего не запускаю.",),
+                            authorial=True),
                         instruction=("Задай этот короткий уточняющий вопрос "
                                      "своими словами в действующей роли, "
                                      "сохранив смысл: без понятной категории "
@@ -8927,7 +8933,7 @@ class DirectChatService:
                         response_plan.task_kind)
                     _clarify_text = await _authorial_or_template(
                         chat_id=chat_id, llm=getattr(self, "llm", None),
-                        template=_clarify,
+                        template=_pcomp.ProtectedText(_clarify, authorial=True),
                         instruction=("Задай этот короткий уточняющий вопрос "
                                      "своими словами в действующей роли, не "
                                      "меняя запрашиваемые данные."),
@@ -9621,7 +9627,8 @@ class DirectChatService:
                                 _fixed_display = await _authorial_or_template(
                                     chat_id=chat_id,
                                     llm=getattr(self, "llm", None),
-                                    template=_fixed,
+                                    template=_pcomp.ProtectedText(
+                                        _fixed, authorial=True),
                                     instruction=("Задай этот короткий "
                                                  "уточняющий вопрос своими "
                                                  "словами в действующей роли, "
@@ -18807,14 +18814,18 @@ class DirectChatService:
             text = ""
             try:
                 from services.factcheck_orchestrator import persona_short_reply
-                text = await persona_short_reply(
-                    self, chat_id,
-                    instruction=self.MEDIA_RESUME_INSTRUCTION,
-                    situation=situation,
-                    fallback_phrases=self.MEDIA_RESUME_FALLBACK)
+                kwargs = {
+                    "instruction": self.MEDIA_RESUME_INSTRUCTION,
+                    "situation": situation,
+                    "fallback_phrases": self.MEDIA_RESUME_FALLBACK,
+                }
+                from services.model_slots import accepts_kwarg
+                if accepts_kwarg(persona_short_reply, "task_id"):
+                    kwargs["task_id"] = "direct.writer"
+                text = await persona_short_reply(self, chat_id, **kwargs)
             except Exception:
-                logger.warning("[direct] resume short reply failed — canned",
-                               chat_id=chat_id, exc_info=True)
+                logger.warning("[direct] resume short reply failed — canned | "
+                               "chat=%s", chat_id, exc_info=True)
             if not text:
                 text = self.MEDIA_RESUME_FALLBACK[0]
             # SD172-R1-F01: модель-текст уходит ТОЛЬКО через chokepoint

@@ -910,24 +910,19 @@ def _ambiguous_candidates(decision, ctx) -> list[str]:
 async def _speak_template(service, chat_id: int, template: str, *,
                           instruction: str, situation: str = "",
                           run_id: str | None = None) -> str:
-    """Role-voice a short factual/status phrase while a temporary personality
-    is active; otherwise keep the exact legacy template."""
+    """Keep a short factcheck status/error phrase exact as a protected
+    server record (no model call) while preserving the channel task path."""
     base = str(template or "")
     try:
         from services import prompt_composer as _pc
-        if not await _pc.temporary_personality_active(int(chat_id),
-                                                      run_id=run_id):
-            return base
-    except Exception:
-        return base
-    try:
-        llm = getattr(service, "llm", None)
-    except Exception:
-        return base
-    try:
+        tpl = (template if isinstance(template, _pc.ProtectedText) else
+               _pc.ProtectedText(base, protected=(base,)))
         return await _pc.authorial_template(
-            chat_id=int(chat_id), llm=llm, template=base,
-            instruction=instruction, situation=situation, run_id=run_id)
+            chat_id=int(chat_id),
+            llm=getattr(service, "llm", None),
+            template=tpl,
+            instruction=instruction, situation=situation, run_id=run_id,
+            task_id="factcheck.verbalize")
     except Exception:
         return base
 
@@ -955,7 +950,8 @@ def _ambiguous_situation(req, decision, ctx) -> str:
 async def persona_short_reply(service, chat_id: int, *, instruction: str,
                               situation: str,
                               fallback_phrases: tuple[str, ...],
-                              run_id: str | None = None) -> str:
+                              run_id: str | None = None,
+                              task_id: str | None = None) -> str:
     """Короткий ответ в образе: канон-инструкция + слои владельца.
 
     ASAP-FC-VOICE-01 / A (§3 контракта): это четвёртая точка сборки речевого
@@ -964,15 +960,26 @@ async def persona_short_reply(service, chat_id: int, *, instruction: str,
     временного маршрутов, - второй сборки ``speech_owner_block`` больше нет,
     поэтому двойной инъекции не бывает и байты owner-блока совпадают.
 
+    ``task_id`` — штатная задача соответствующего канала (по умолчанию
+    фактчековый ``factcheck.verbalize``). Реальный запрос к провайдеру
+    получает эту задачу, а снимок роли и идентификатор генерации остаются
+    едиными на один короткий ответ.
+
     Любой сбой → готовая фраза из пула (никогда не бросает).
     """
     from services.prompt_composer import compose_speech_system
+    from services.prompt_composer import new_response_id as _new_response_id
+    effective_run_id = run_id or _new_response_id("short_reply")
+    effective_task = str(task_id or "factcheck.verbalize").strip() \
+        or "factcheck.verbalize"
+    writer = ("factcheck_short_reply" if effective_task == "factcheck.verbalize"
+              else f"{effective_task.split('.', 1)[0]}_short_reply")
     base = str(instruction or "").strip()
     system = base
     try:
         composed, _manifest = await compose_speech_system(
-            chat_id=chat_id, writer="factcheck_short_reply",
-            run_id=run_id,
+            chat_id=chat_id, writer=writer,
+            run_id=effective_run_id,
             base_prompt=base, base_source="code", profile="speech_plain",
             channel="plain", html_safe=False, include_mode_block=False,
             identity_text="", identity_skipped="duplicate_of_persona",
@@ -1001,11 +1008,12 @@ async def persona_short_reply(service, chat_id: int, *, instruction: str,
         logger.warning("[factcheck_v2] short reply clock unavailable — no "
                        "time block | chat=%s", chat_id, exc_info=True)
     try:
-        from services.model_slots import task_call_kwargs
+        from services.model_slots import accepts_kwarg, task_call_kwargs
+        call_kwargs = task_call_kwargs(effective_task)
+        if accepts_kwarg(service.llm.generate, "task_id"):
+            call_kwargs["task_id"] = effective_task
         raw = await service.llm.generate(messages, module="factcheck",
-                                         step="short_reply",
-                                         **task_call_kwargs(
-                                             "factcheck.verbalize"))
+                                         step="short_reply", **call_kwargs)
         text = cleanup_llm_text(strip_reasoning_tags(str(raw))).strip()
         if text:
             # RCI-04: сырой контекст/диагностика не должны выйти в Telegram,
@@ -1020,6 +1028,7 @@ async def persona_short_reply(service, chat_id: int, *, instruction: str,
             _tpe.emit_stage(
                 _tpe.STAGE_FC_SHORT_REPLY, outcome="success",
                 chat_id=chat_id,
+                correlation_id=effective_run_id,
                 model=_tpe.llm_model(getattr(service, "llm", None)),
                 provider=_tpe.llm_provider(getattr(service, "llm", None)),
                 finish_reason="generated", chars=len(text),
@@ -1034,6 +1043,7 @@ async def persona_short_reply(service, chat_id: int, *, instruction: str,
     from services import turn_payload_events as _tpe
     _tpe.emit_stage(
         _tpe.STAGE_FC_SHORT_REPLY, outcome="error", chat_id=chat_id,
+        correlation_id=effective_run_id,
         model=_tpe.llm_model(getattr(service, "llm", None)),
         provider=_tpe.llm_provider(getattr(service, "llm", None)),
         finish_reason="canned_fallback",

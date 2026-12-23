@@ -127,29 +127,40 @@ from SmartModule.service import (
 
 logger = logging.getLogger(__name__)
 
+def _protected_status_template(_pc, template):
+    """Explicit source contract for short status/error phrases."""
+    if isinstance(template, _pc.ProtectedText):
+        return template
+    base = str(template or "")
+    return _pc.ProtectedText(base, protected=(base,))
+
+
 async def _speak_template(chat_id: int, template: str, *,
                           instruction: str, situation: str = "") -> str:
     try:
         from services import prompt_composer as _pc
         llm = getattr(_service, "llm", None) if _service is not None else None
         return await _pc.authorial_template(
-            chat_id=int(chat_id), llm=llm, template=template,
-            instruction=instruction, situation=situation)
+            chat_id=int(chat_id), llm=llm,
+            template=_protected_status_template(_pc, template),
+            instruction=instruction, situation=situation,
+            task_id="youtube.summary")
     except Exception:
         return template
 
 
 async def _reply(bot, chat_id: int, text: str,
                  reply_to_message_id: int | None = None) -> None:
-    """Role-voice short conversational/status phrases when temp role active."""
+    """Send short status/error phrase as an exact protected record."""
     try:
         from services import prompt_composer as _pc
         llm = getattr(_service, "llm", None) if _service is not None else None
         text = await _pc.authorial_template(
-            chat_id=chat_id, llm=llm, template=text,
+            chat_id=chat_id, llm=llm,
+            template=_protected_status_template(_pc, text),
             instruction=("Передай короткую реплику в действующей роли, "
                          "сохранив смысл, факты, размеры и причину сообщения."),
-            situation=str(text))
+            situation=str(text), task_id="youtube.summary")
     except Exception:
         pass
     return await _reply_raw(bot, chat_id, text, reply_to_message_id)

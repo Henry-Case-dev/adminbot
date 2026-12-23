@@ -108,14 +108,16 @@ class ThrottlingMiddleware(BaseMiddleware):
                     )
                     try:
                         from services import prompt_composer as _pc
+                        template = _pc.ProtectedText(
+                            phrase, authorial=True)
                         phrase = await _pc.authorial_template(
                             chat_id=getattr(event.chat, "id", None),
-                            template=phrase,
+                            template=template,
                             instruction=("Передай короткое замечание о "
                                          "повторном запросе саммари в "
                                          "действующей роли, сохранив "
                                          "оставшееся время."),
-                            situation=phrase)
+                            situation=phrase, task_id="summary.l2")
                     except Exception:
                         pass
                     try:

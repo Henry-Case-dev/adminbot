@@ -165,19 +165,17 @@ async def _reply(message, text: str) -> None:
     try:
         try:
             from services import prompt_composer as _pc
-            protected = tuple(getattr(text, "protected", ()) or ())
-            if "/paysupport" in str(text):
-                # Server outcome plus the support command is one exact
-                # deterministic record, even when a caller passed only
-                # partial ProtectedText spans.
-                protected = (str(text),)
+            base = str(text or "")
+            template = (text if isinstance(text, _pc.ProtectedText)
+                        and bool(getattr(text, "authorial", False)) else
+                        _pc.ProtectedText(base, protected=(base,)))
             text = await _pc.authorial_template(
                 chat_id=getattr(getattr(message, "chat", None), "id", None),
-                template=text,
+                template=template,
                 instruction=("Передай короткую реплику об остановке услуги "
                              "в действующей роли, сохранив факты: название "
                              "услуги и что именно выполнено или не выполнено."),
-                situation=str(text), protected=protected)
+                situation=str(text), task_id="direct.writer")
         except Exception:
             pass
         from handlers.shop_panel import _bot_of, _reply as _personal_reply

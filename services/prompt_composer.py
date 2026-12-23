@@ -1319,11 +1319,14 @@ class ProtectedText(str):
     span as a structured token, the model must keep every token exactly once
     in order, and the code renders the token to the original span.
 
-    ``authorial=True`` is the explicit structured contract for a template
-    that has a genuine separate free authorial segment in addition to its
-    deterministic token (used by due-time reminder commentary).  Plain
-    deterministic templates never get free model prose through a boolean
-    flag alone.
+    ``authorial=True`` is the explicit source declaration that the text
+    outside ``protected`` spans is authorial speech and may be voiced by the
+    role.  With no explicit ``protected`` spans the whole text is authorial
+    (formal lexical facts such as URLs, commands, numbers/units and quoted
+    text are still protected structurally).  A ProtectedText without
+    ``authorial=True`` and a plain string are deterministic status/UI text
+    and are returned exactly without a model call.  Plain deterministic
+    templates never get free model prose through a boolean flag alone.
     """
 
     protected: tuple[str, ...]
@@ -1627,15 +1630,18 @@ def _validate_protected_output(generated: Any, base: str,
 
 async def authorial_short_reply(*, chat_id: int | None, llm: Any = None,
                                  instruction: str, situation: str,
-                                 run_id: str | None = None) -> str | None:
+                                 run_id: str | None = None,
+                                 task_id: str = "factcheck.verbalize"
+                                 ) -> str | None:
     """Role-voiced short reply via the existing ``persona_short_reply`` seam.
 
     Used by authorial conversational templates whose legacy deterministic
     phrase is not a free-form model reply.  While a temporary personality is
     active and a model is available, the same existing authorial speech path
-    speaks in that role.  Outside the paid window (ordinary personality) or
-    without a model, returns ``None`` so the caller keeps its byte-identical
-    existing template/fallback.  Never raises.
+    speaks in that role.  The caller's actual channel task is forwarded to
+    the existing model-routing registry unchanged.  Outside the paid window
+    (ordinary personality) or without a model, returns ``None`` so the caller
+    keeps its byte-identical existing template/fallback.  Never raises.
     """
     if not chat_id:
         return None
@@ -1659,9 +1665,20 @@ async def authorial_short_reply(*, chat_id: int | None, llm: Any = None,
     try:
         from types import SimpleNamespace
         from services.factcheck_orchestrator import persona_short_reply
+        kwargs = {
+            "instruction": str(instruction or ""),
+            "situation": str(situation or ""),
+            "fallback_phrases": (),
+            "run_id": run_id,
+        }
+        try:
+            from services.model_slots import accepts_kwarg
+            if accepts_kwarg(persona_short_reply, "task_id"):
+                kwargs["task_id"] = task_id
+        except Exception:
+            pass
         text = await persona_short_reply(
-            SimpleNamespace(llm=llm), cid, instruction=str(instruction or ""),
-            situation=str(situation or ""), fallback_phrases=(), run_id=run_id)
+            SimpleNamespace(llm=llm), cid, **kwargs)
         return str(text or "").strip() or None
     except Exception:          # pragma: no cover — legacy fallback remains
         logger.warning("[composer] authorial short reply failed — legacy "
@@ -1676,10 +1693,16 @@ async def authorial_template(*, chat_id: int | None, llm: Any = None,
                             protected: Iterable[str] = (),
                             deterministic: bool = False,
                             freeform: bool = False,
-                            allow_commentary: bool = False) -> str:
+                            allow_commentary: bool = False,
+                            task_id: str = "factcheck.verbalize") -> str:
     """Speak a short template in the active role with exact protected facts.
 
-    Deterministic spans (explicit ``protected`` values, inherited from
+    The source (caller) explicitly declares the text contract: a
+    :class:`ProtectedText` with ``authorial=True`` declares free authorial
+    text outside its protected spans (or the whole text when no explicit
+    spans are given); a plain string or a ProtectedText without that flag is
+    a deterministic status/UI record and is returned exactly without a model
+    call.  Deterministic spans (explicit ``protected`` values, inherited from
     :class:`ProtectedText`, plus formal lexical forms: URLs, commands,
     numbers/units, quoted titles) are replaced by structured tokens before
     the model call.  The model must preserve every token exactly once in
@@ -1695,18 +1718,24 @@ async def authorial_template(*, chat_id: int | None, llm: Any = None,
     structured_authorial = bool(getattr(template, "authorial", False))
     if isinstance(template, ProtectedText):
         explicit = list(template.protected) + explicit
-    if explicit or freeform:
+    free_authorial = bool(freeform or structured_authorial)
+    if explicit or free_authorial:
         spans, tokens = _fact_spans(base, explicit=explicit)
     else:
-        # No caller-declared protection and no free-speech opt-in: the whole
-        # template is deterministic status/UI text and one exact token.
+        # Explicit source contract: no authorial declaration and no caller
+        # protection means the whole line is deterministic status/UI text.
         spans, tokens = ([(0, len(base))], [base]) if base.strip() else ([], [])
-    tokenized = _tokenized_spans(base, spans) if tokens else base
     full_covered = _fully_covered(base, spans) if spans else False
-    # Broad allow_commentary=True alone never unlocks a deterministic status
-    # template.  Commentary requires the explicit structured authorial
-    # contract (ProtectedText(..., authorial=True)) or freeform mode.
-    permit_commentary = bool(freeform or (allow_commentary and structured_authorial))
+    permit_commentary = free_authorial
+    if full_covered and not permit_commentary:
+        # Protected status record with commentary forbidden: exact legacy
+        # text, and no useless model generation.
+        return base
+    if structured_authorial and not explicit and full_covered:
+        # Authorial free text that consists solely of protected lexical
+        # facts has no authorial segment to voice; keep it exact, no call.
+        return base
+    tokenized = _tokenized_spans(base, spans) if tokens else base
     prompt_instruction = str(instruction or "")
     if tokens:
         prompt_instruction = (
@@ -1732,7 +1761,7 @@ async def authorial_template(*, chat_id: int | None, llm: Any = None,
     try:
         generated = await authorial_short_reply(
             chat_id=chat_id, llm=llm, instruction=prompt_instruction,
-            situation=safe_situation, run_id=run_id)
+            situation=safe_situation, run_id=run_id, task_id=task_id)
     except Exception:          # pragma: no cover — template fallback stays
         generated = None
     if generated is None:
@@ -3446,7 +3475,7 @@ def record_provider_call(*, payload: Any, messages: Sequence[Mapping[str, Any]],
                          module: str = "", step: str = "",
                          correlation_id: str = "", chat_id: Any = None,
                          channel: str = "primary", status: str = "ok",
-                         error: str = "") -> dict:
+                         error: str = "", task_id: str = "") -> dict:
     """Зафиксировать РЕАЛЬНЫЙ вызов провайдера (INS-TRACE/INS-EXACT).
 
     ``payload`` — ровно то тело, что ушло в HTTP (после adapt/fallback);
@@ -3486,6 +3515,7 @@ def record_provider_call(*, payload: Any, messages: Sequence[Mapping[str, Any]],
             "provider": str(provider or ""),
             "module": str(module or ""),
             "step": str(step or ""),
+            "task_id": str(task_id or ""),
             "channel": str(channel or "primary"),
             "status": str(status or "ok"),
             "error": str(error or ""),

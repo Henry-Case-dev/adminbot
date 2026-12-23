@@ -474,7 +474,8 @@ _UX_GENERIC_FAILED = _ProtectedText(
 _UX_EMPTY = _ProtectedText(
     "тут тишина, саммарить нечего",
     protected=("тут тишина, саммарить нечего",))  # B4: пустое окно L1, только manual
-_UX_BUSY = "уже делаю саммари, подожди"          # B5: lock занят, только manual
+_UX_BUSY = _ProtectedText(
+    "уже делаю саммари, подожди", authorial=True)    # B5: lock занят, только manual
 # B06.1: честный UX при per-chat gate OFF (только manual — крон молчит).
 _UX_SUMMARY_OFF_CHAT = _ProtectedText(
     "саммари для этого чата выключены",
@@ -4755,14 +4756,13 @@ class SummaryGenerator:
             try:
                 from services import prompt_composer as _pc
                 protected = tuple(getattr(text, "protected", ()) or ())
-                if not protected and str(text) != str(_UX_BUSY):
-                    protected = (str(text),)
                 text = await _pc.authorial_template(
                     chat_id=chat_id, template=text,
                     instruction=("Передай короткую реплику о состоянии "
                                  "саммари в действующей роли, сохранив "
                                  "смысл сообщения."),
-                    situation=str(text), protected=protected)
+                    situation=str(text), protected=protected,
+                    task_id="summary.l2")
             except Exception:
                 pass
             await send_text(self.bot, chat_id, text)
