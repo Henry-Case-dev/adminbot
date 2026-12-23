@@ -9,7 +9,7 @@
  "deployed_runtime_commit": "d6704b5c13c7ab857fb5b0df0bedce9c60a68162",
  "deployed_tree": "2ecc304e557774f167bd4239e65561baab220652",
  "deployed_branch": "refs/heads/release/2.58.379-final",
- "continuation_product_commit": "2dd98332b10bef7e50909c2c1ca3b5eab0f164ac",
+ "continuation_product_commit": "0799a74e22d88f4ebcb8cc1c3215f5088280a6b7",
  "production_read_only": {
   "identity": {
    "app_version": "2.58.379",
@@ -57,170 +57,71 @@
   },
   "selfdiagnosis": {
    "http": 200,
-   "seconds": 0.01,
-   "bytes": 94579,
-   "available": true,
-   "runtime": {
-    "app_version": "2.58.379",
-    "pid": 3618808,
-    "started_at": "2026-12-23T01:56:23.628816+00:00",
-    "uptime_seconds": 1174,
-    "runtime_type": "python",
-    "deployed_sha": "d6704b5c13c7ab857fb5b0df0bedce9c60a68162",
-    "checkout_sha": "d6704b5c13c7ab857fb5b0df0bedce9c60a68162",
-    "branch": "",
-    "dirty": false,
-    "repo_origin": "Henry-Case-dev/adminbot",
-    "identity_source": "",
-    "local_source_verification": "verified_deployed",
-    "commits_since_deploy": null
-   },
+   "seconds": 8.06,
+   "keys": [
+    "analytics",
+    "available",
+    "chat_id",
+    "code_check",
+    "generated_at",
+    "integrations",
+    "jobs",
+    "missing_evidence",
+    "resources",
+    "runtime",
+    "sources",
+    "storage_text",
+    "window"
+   ],
+   "has_log_backend": false,
    "code_check": {
     "source_read_enabled": true,
     "provider": "github",
     "repo_origin": "Henry-Case-dev/adminbot"
    },
-   "sources": {
+   "runtime": {
+    "app_version": "2.58.379",
+    "pid": 3618808,
+    "uptime_seconds": 2788,
+    "deployed_sha": "d6704b5c13c7ab857fb5b0df0bedce9c60a68162",
+    "checkout_sha": "d6704b5c13c7ab857fb5b0df0bedce9c60a68162",
+    "branch": "",
+    "runtime_type": "python"
+   },
+   "sources_count": 26,
+   "missing_evidence": {
     "count": 26,
-    "fact_kinds": {
-     "declared": 26
-    },
-    "status_hist": {
-     "not_checked": 26
-    },
-    "configured_true": 26,
-    "first": {
-     "id": "config.effective",
-     "area": "config",
-     "title": "Эффективная конфигурация",
-     "declared": true,
-     "configured": true,
-     "status": "not_checked",
-     "last_observed": null,
-     "duration_ms": null,
-     "lineage": "catalog:declared",
-     "fact_kind": "declared"
-    }
-   },
-   "missing_evidence": 26,
-   "resources": {
-    "available": true,
-    "cpu_percent": 10.0,
-    "memory_percent": 27.9,
-    "disk_percent": 39.6,
-    "process": {
-     "pid": 3618808,
-     "rss_mb": 208.2,
-     "threads": 16,
-     "cpu": 0.0
-    },
-    "samples_count": 285,
-    "process_segments": 5
-   },
-   "jobs": {
-    "tasks": {
-     "available": true,
-     "active": 0,
-     "pending": 0,
-     "queue_depth": 0,
-     "queue_age_seconds": null,
-     "active_jobs": null,
-     "processed": null,
-     "exhausted_total": null
-    },
-    "archive": {
-     "available": true,
-     "active": null,
-     "pending": null,
-     "queue_depth": null,
-     "queue_age_seconds": null,
-     "active_jobs": 0,
-     "processed": null,
-     "exhausted_total": null
-    },
-    "lock": {
-     "available": true,
-     "active": null,
-     "pending": null,
-     "queue_depth": null,
-     "queue_age_seconds": null,
-     "active_jobs": null,
-     "processed": null,
-     "exhausted_total": 0
-    }
+    "items": [
+     "config.effective",
+     "config.secret_status",
+     "db.health",
+     "db.integrity",
+     "dependencies.providers",
+     "deploy.identity",
+     "deploy.traceback",
+     "disks.usage",
+     "fds_sockets.process",
+     "incidents.active",
+     "incidents.investigate_incident",
+     "incidents.watchdog",
+     "llm.telemetry",
+     "logs.errors",
+     "logs.events",
+     "logs.window",
+     "media.stt",
+     "memory.health",
+     "network.endpoints",
+     "process.self",
+     "resources.cpu",
+     "resources.memory",
+     "resources.pressure",
+     "scheduler.jobs",
+     "service.runtime",
+     "telegram.delivery"
+    ]
    },
    "analytics": {
     "window_hours": 24,
-    "generated_at": "2026-12-23T02:15:58.260494+00:00",
-    "inspect_runtime": {
-     "triggered": 0,
-     "calls": 0,
-     "partial": 0,
-     "complete": 0,
-     "skipped": 0,
-     "partial_share": null,
-     "p50_ms": null,
-     "p95_ms": null,
-     "by_stage": [],
-     "last_success_ts": null,
-     "measured": false
-    },
-    "checkup": {
-     "triggered": 0,
-     "calls": 0,
-     "partial": 0,
-     "complete": 0,
-     "skipped": 0,
-     "partial_share": null,
-     "p50_ms": null,
-     "p95_ms": null,
-     "by_stage": [],
-     "last_success_ts": null,
-     "measured": false
-    },
-    "get_bot_health": {
-     "triggered": 0,
-     "calls": 0,
-     "partial": 0,
-     "complete": 0,
-     "skipped": 0,
-     "partial_share": null,
-     "p50_ms": null,
-     "p95_ms": null,
-     "by_stage": [],
-     "last_success_ts": null,
-     "measured": false
-    },
-    "event_counts": {
-     "checkup_triggered": 0,
-     "get_bot_health_called": 0,
-     "inspect_runtime_called": 0,
-     "read_source_attempted": 0,
-     "read_source_verified": 0,
-     "code_unavailable": 0,
-     "prompt_readback_requested": 0,
-     "prompt_readback_allowed": 0,
-     "prompt_readback_denied": 0,
-     "diagnostic_output_validated": 0,
-     "checkup_output_validated": 0
-    },
-    "secret_value_disclosures": {
-     "value": null,
-     "measured": false,
-     "reason": "no_deliveries_in_window",
-     "deliveries": {
-      "checkup": 0,
-      "inspect_runtime": 0,
-      "get_bot_health": 0,
-      "prompt_readback": 0,
-      "read_source_code": 0
-     },
-     "validated": {
-      "checkup": 0,
-      "tools": {}
-     },
-     "gaps": {}
-    },
     "incidents": {
      "available": true,
      "measured": true,
@@ -299,38 +200,58 @@
      "wrong_sha_reads": 0,
      "mismatch_reasons": {}
     },
+    "secret_value_disclosures": {
+     "value": null,
+     "measured": false,
+     "reason": "no_deliveries_in_window",
+     "deliveries": {
+      "checkup": 0,
+      "inspect_runtime": 0,
+      "get_bot_health": 0,
+      "prompt_readback": 0,
+      "read_source_code": 0
+     },
+     "validated": {
+      "checkup": 0,
+      "tools": {
+       "get_current_state": 1,
+       "recognize_image": 1
+      }
+     },
+     "gaps": {}
+    },
     "db_growth": {
      "available": true,
      "window_hours": 24,
-     "sample_count": 285,
+     "sample_count": 286,
      "segments": 5,
      "measured": true,
      "reason": null,
      "first": {
-      "ts": 1797905924,
-      "db_bytes": 15117217792,
-      "wal_bytes": 19075632,
-      "disk_free_bytes": 61074558976
+      "ts": 1797907424,
+      "db_bytes": 15117549568,
+      "wal_bytes": 0,
+      "disk_free_bytes": 61073326080
      },
      "last": {
-      "ts": 1797991914,
-      "db_bytes": 15472693248,
+      "ts": 1797993714,
+      "db_bytes": 15472926720,
       "wal_bytes": 18243392,
-      "disk_free_bytes": 60488691712
+      "disk_free_bytes": 60487270400
      },
-     "db_bytes_now": 15472693248,
+     "db_bytes_now": 15472926720,
      "wal_bytes_now": 18243392,
-     "free_bytes_now": 60488691712,
-     "db_growth_bytes": 355475456,
-     "wal_growth_bytes": -832240,
-     "free_delta_bytes": -585867264,
+     "free_bytes_now": 60487270400,
+     "db_growth_bytes": 355377152,
+     "wal_growth_bytes": 18243392,
+     "free_delta_bytes": -586055680,
      "source": "self_diag_samples",
      "db_scope": "sqlite"
     },
     "queue_growth": {
      "available": true,
      "window_hours": 24,
-     "sample_count": 285,
+     "sample_count": 286,
      "segments": 5,
      "measured": true,
      "reason": null,
@@ -339,26 +260,23 @@
       "oldest_age_seconds": null
      },
      "first": {
-      "ts": 1797905924,
+      "ts": 1797907424,
       "depth": 0
      },
      "last": {
-      "ts": 1797991914,
+      "ts": 1797993714,
       "depth": 0
      },
      "peak_depth": 17,
      "delta_depth": 0
     }
    },
-   "secret_scan": {
-    "known_value_hits": 0,
-    "markers": {
-     "Bearer ": 0,
-     "sk-": 0,
-     "postgresql://": 0,
-     "-----BEGIN": 0,
-     "api.telegram.org/bot": 0
-    }
+   "secret_scan_markers": {
+    "Bearer ": 0,
+    "sk-": 0,
+    "postgresql://": 0,
+    "-----BEGIN": 0,
+    "api.telegram.org/bot": 0
    }
   },
   "prompt_history": {
@@ -689,73 +607,59 @@
    "body_head": ""
   },
   "policy": {
-   "admin": {
-    "status": 200,
-    "seconds": 0.0,
-    "items": 9,
-    "data_classes": {
-     "PUBLIC_TECH": 6,
-     "CHAT_SCOPED": 2,
-     "PROMPT_CONTENT": 1
-    },
-    "actions": [
-     "view",
-     "run",
-     "edit"
-    ],
-    "roles": [
-     "user",
-     "local_admin",
-     "global_admin"
-    ],
-    "secret_policy": {
-     "effect": "deny",
-     "configurable": false,
-     "note": "Значения секретов не выдаются никому, включая владельца; настройки показывают только наличие и статус."
-    },
-    "chat_admin_verification": {
-     "source": "telegram_get_chat_member",
-     "statuses": [
-      "administrator",
-      "creator"
-     ],
-     "note": "Статус администратора проверяется онлайн по числовому Telegram ID; имя, username и пересланные сообщения не учитываются."
-    },
-    "effective_state": {
-     "generation": 0,
-     "capabilities": [
-      "bot_server_state",
-      "detailed_metrics",
-      "logs_traceback",
-      "source_code",
-      "commit_history",
-      "non_secret_config",
-      "memory_analytics",
-      "prompts",
-      "deep_diagnostics"
-     ],
-     "secret_class_denied_always": true,
-     "chat_admin_source": "telegram_get_chat_member",
-     "audit_records": 4,
-     "audit_limit": 500
-    },
-    "configurable_count": 9,
-    "hard_rules_classes": {
-     "prompts": [
-      "denied_prompt_content_member"
-     ]
-    }
+   "status": 200,
+   "items": 9,
+   "data_classes": {
+    "PUBLIC_TECH": 6,
+    "CHAT_SCOPED": 2,
+    "PROMPT_CONTENT": 1
    },
-   "member": {
-    "status": 403,
-    "body_head": "{\"detail\":\"доступ только для global admin\"}"
+   "roles": [
+    "user",
+    "local_admin",
+    "global_admin"
+   ],
+   "actions": [
+    "view",
+    "run",
+    "edit"
+   ],
+   "secret_policy": {
+    "effect": "deny",
+    "configurable": false,
+    "note": "Значения секретов не выдаются никому, включая владельца; настройки показывают только наличие и статус."
+   },
+   "chat_admin_verification": {
+    "source": "telegram_get_chat_member",
+    "statuses": [
+     "administrator",
+     "creator"
+    ],
+    "note": "Статус администратора проверяется онлайн по числовому Telegram ID; имя, username и пересланные сообщения не учитываются."
+   },
+   "effective_state": {
+    "generation": 0,
+    "capabilities": [
+     "bot_server_state",
+     "detailed_metrics",
+     "logs_traceback",
+     "source_code",
+     "commit_history",
+     "non_secret_config",
+     "memory_analytics",
+     "prompts",
+     "deep_diagnostics"
+    ],
+    "secret_class_denied_always": true,
+    "chat_admin_source": "telegram_get_chat_member",
+    "audit_records": 9,
+    "audit_limit": 500
    }
   },
   "explain": {
    "admin_global": {
-    "status": 200,
-    "seconds": 0.0,
     "role": "project_owner",
+    "role_title": "Владелец бота",
     "verification": "verified_owner",
     "telegram_status": "",
     "decisions_count": 9,
@@ -764,21 +668,8 @@
     ]
    },
    "member_global": {
-    "status": 200,
-    "seconds": 0.0,
     "role": "member",
-    "verification": "unverified",
-    "telegram_status": "",
-    "decisions_count": 9,
-    "effects": [
-     "allow",
-     "unverified"
-    ]
-   },
-   "member_chat": {
-    "status": 200,
-    "seconds": 0.0,
-    "role": "member",
+    "role_title": "Участник",
     "verification": "unverified",
     "telegram_status": "",
     "decisions_count": 9,
@@ -925,9 +816,9 @@
    }
   ],
   "audit": {
-   "status": 200,
+   "http": 200,
    "seconds": 0.0,
-   "count": 6,
+   "count": 10,
    "keys": [
     "action",
     "actor_id",
@@ -1244,60 +1135,119 @@
   "pg_before": {
    "rows": 589,
    "md5": "a05fc21bb149231a0fcfad0ace67022d",
-   "max_updated_at": "2026-12-22 05:44:26.616291+00:00",
-   "prompt_keys": 29,
-   "checkup_prompt_rows": [
-    "prompts.checkup_system_prompt"
-   ],
-   "prompt_revisions": {
-    "count": 251,
-    "max_created_at": "2026-12-23 01:56:23.901920+00:00"
-   },
-   "prompt_activations": {
-    "count": 253,
-    "max_created_at": "2026-12-23 01:56:23.901920+00:00"
-   }
+   "max_updated_at": "2026-12-22 05:44:26.616291+00:00"
   },
   "pg_after": {
    "rows": 589,
    "md5": "a05fc21bb149231a0fcfad0ace67022d",
-   "max_updated_at": "2026-12-22 05:44:26.616291+00:00",
-   "prompt_keys": 29,
-   "checkup_prompt_rows": [
-    "prompts.checkup_system_prompt"
-   ],
-   "prompt_revisions": {
-    "count": 251,
-    "max_created_at": "2026-12-23 01:56:23.901920+00:00"
-   },
-   "prompt_activations": {
-    "count": 253,
-    "max_created_at": "2026-12-23 01:56:23.901920+00:00"
-   }
+   "max_updated_at": "2026-12-22 05:44:26.616291+00:00"
   },
-  "pg_unchanged": true
+  "pg_unchanged": true,
+  "review_fix_identity": {
+   "app_version": "2.58.379",
+   "git_head": "d6704b5c13c7ab857fb5b0df0bedce9c60a68162",
+   "git_tree": "2ecc304e557774f167bd4239e65561baab220652",
+   "git_ref": "refs/heads/release/2.58.379-final",
+   "git_dirty_tracked": "",
+   "manifest": {
+    "deployed_at": "2026-12-23T01:55:59.427003Z",
+    "deployed_sha": "d6704b5c13c7ab857fb5b0df0bedce9c60a68162",
+    "dirty_tracked": false,
+    "effect": "deploy",
+    "previous_sha": "a793ed63f68785b340c278657f6b29dae2489d4b",
+    "previous_version": "2.58.378",
+    "release_branch": "release/2.58.379-final",
+    "schema": 1,
+    "version": "2.58.379"
+   },
+   "unit": "active",
+   "main_pid": "3618808",
+   "nrestarts": "0",
+   "healthz_local": "{\"status\":\"ok\",\"version\":\"2.58.379\"}",
+   "healthz_public": "{\"status\":\"ok\",\"version\":\"2.58.379\"}"
+  },
+  "service_log_backend_observed": {
+   "unit": "admin_bot.service",
+   "main_pid": 3618808,
+   "runtime_kind": "systemd",
+   "backend": "systemd_journal",
+   "source": "systemd journal (unit=admin_bot.service)",
+   "verified_by": "read-only systemctl show -p Id/admin_bot.service + /proc/<MainPID>/cgroup (/system.slice/admin_bot.service); SSH shell detect_runtime scope not used",
+   "note": "actual production bot process log backend identity used for candidate UI render because deployed d6704b5c does not expose log_backend yet"
+  },
+  "audit_snapshot_note": "GET /api/status/self-diagnosis and GET /api/access/diagnostic_policy/audit were sequential read-only calls in the same probe; policy.effective_state.audit_records=9 at policy snapshot, audit endpoint count=10 at audit call; both are recorded here without conflating them.",
+  "sqlite_user_version": 66,
+  "d6_12_deployed_state": {
+   "deployed_commit": "d6704b5c13c7ab857fb5b0df0bedce9c60a68162",
+   "has_log_backend_field": false,
+   "payload_keys": [
+    "analytics",
+    "available",
+    "chat_id",
+    "code_check",
+    "generated_at",
+    "integrations",
+    "jobs",
+    "missing_evidence",
+    "resources",
+    "runtime",
+    "sources",
+    "storage_text",
+    "window"
+   ],
+   "code_check": {
+    "source_read_enabled": true,
+    "provider": "github",
+    "repo_origin": "Henry-Case-dev/adminbot"
+   },
+   "old_ui_problem": "deployed 2.58.379 web/index.html renders code_check.provider as лог-бэкенд (github); fixed only in branch commit 0799a74e2, not deployed",
+   "fresh_render_status": "local candidate render of branch 0799a74e2 with production read-only payloads + actual production service log_backend identity (admin_bot.service) shows separate fields"
+  }
  },
  "focused_tests": {
   "command": "/scratch/r05-venv312/bin/python -m pytest -q tests/test_selfdiag_ac11_config_uptime.py tests/test_checkup_contract.py tests/test_deploy_identity_d4b.py tests/test_deploy_identity_d4c.py tests/test_diagnostic_probes.py tests/test_checkup_handlers.py tests/test_checkup_service.py tests/test_checkup_prompts.py tests/test_checkup_logs_fetcher.py tests/test_evidence_bundle.py tests/test_deploy_identity.py tests/test_webapp_access_matrix_read.py tests/test_self_diag_analytics_sources.py tests/test_self_diag_samples.py tests/test_record_self_diag_golden.py tests/test_prompt_readback.py tests/test_diagnostic_policy.py tests/test_self_diag_golden.py tests/test_source_reader_diagnostic_egress.py tests/test_sys_checkup_tools_continuation_01.py --timeout=90 --timeout-method=thread",
-  "result": "612 passed, 0 failed (2 dependency warnings)",
-  "note": "Run on continuation commit 2dd98332b; focused tests only, not full repository suite."
+  "result": "617 passed, 0 failed (2 dependency warnings)",
+  "note": "Run on continuation commit 0799a74e2 (includes D6-12 API/UI/tests and prior 2dd98332b fix); focused files only, not full repository suite."
  },
  "golden_dry_run": {
   "command": "/scratch/r05-venv312/bin/python -m scripts.record_self_diag_golden --dry-run",
   "rc": 0,
-  "summary": "cases=37 passed=37 failed=0 skipped=0 error=0 false_diagnosis=0 code=2dd98332b10bef7e50909c2c1ca3b5eab0f164ac dirty=False",
-  "note": "Dry-run: no event written. Production 24h analytics currently honestly reports no_golden_run_recorded; two older production golden events (2.58.255/2.58.257) are 37/37 false_diagnosis=0."
+  "summary": "cases=37 passed=37 failed=0 skipped=0 error=0 false_diagnosis=0 code=0799a74e22d88f4ebcb8cc1c3215f5088280a6b7 dirty=False",
+  "note": "Dry-run on 0799a74e2; no event written. Production 24h analytics currently honestly reports no_golden_run_recorded; two older production golden events (2.58.255/2.58.257) are 37/37 false_diagnosis=0."
  },
  "ui_render": {
+  "render_basis": "Candidate branch web UI at commit 0799a74e2 rendered locally with fresh production read-only payloads; selfdiag payload is production snapshot at d6704b5c plus log_backend={available:true,kind:systemd,backend:systemd_journal,unit:admin_bot.service,source:systemd journal (unit=admin_bot.service)} derived from actual production bot service identity (systemctl Id/cgroup) because deployed API still lacks the field. NOT a deployed production render.",
   "runs": [
    {
     "viewport": "1440x900",
     "status": {
-     "runtime_text": "Версия: 2.58.379 · PID: 3618808 · uptime: 1174 c · runtime: python\ndeployed_sha: d6704b5c13c7ab857fb5b0df0bedce9c60a68162 · checkout: d6704b5c13c7ab857fb5b0df0bedce9c60a68162 · branch: —\nлог-бэкенд: github · source read: включён · repo: Henry-Case-dev/adminbot\nCPU: 10% · RAM: 27.9% · диск: 39.6% · очередь: 0\nНепроверенных источников: 26 из 26 · последний успешный анализ: —",
-     "sources_text": "не проверялосьconfig.effective · декларация · — · —не проверялосьconfig.secret_status · декларация · — · —не проверялосьdb.health · декларация · — · —не проверялосьdb.integrity · декларация · — · —не проверялосьdependencies.providers · декларация · — · —не проверялосьdeploy.identity · декларация · — · —не проверялосьdeploy.traceback · декларация · — · —не проверялосьdisks.usage · декларация · — · —не проверялосьfds_sockets.process · декларация · — · —не проверялосьincidents.active · декларация · — · —не проверялосьincidents.investigate_incident · декларация · — · —не проверялосьincidents.watch",
-     "analytics_text": "inspect_runtime: вызовов 0 · partial: — · p50/p95: — / —\nчекап: вызовов 0 · p50/p95: — / —\ncheckup_triggered: 0\nget_bot_health_called: 0\ninspect_runtime_called: 0\nread_source_attempted: 0\nread_source_verified: 0\ncode_unavailable: 0\nprompt_readback_requested: 0\nprompt_readback_allowed: 0\nprompt_readback_denied: 0\ndiagnostic_output_validated: 0\nраскрытий секретов: — (не измерено) · retry/cache/stale: не инструментированы\nИнциденты: 6 активных (watchdog задач) · по подсистемам: qnd.event: 5, summary: 1 · ошибки по компонентам: task_supervisor: 4, incidents: 2\nНаблюдаемые/связанные/не проверено: 17/0/1 · доля observed: 94.4% · гипотезы диагностикой не классифицируются\nGolden eval: прогонов не записано (запускается скриптом, не таймером)\nПроверки кода: 1 · подтверждённый SHA: 1 · SHA не подтверждён: 0 · против неправильного SHA: 0\nРост за 24 ч: БД +339.0 МБ, WAL -813 КБ, свободно -558.7 МБ · срезов: 285 · сегментов процессов: 5",
+     "runtime_text": "Версия: 2.58.379 · PID: 3618808 · uptime: 2788 c · runtime: python\ndeployed_sha: d6704b5c13c7ab857fb5b0df0bedce9c60a68162 · checkout: d6704b5c13c7ab857fb5b0df0bedce9c60a68162 · branch: —\nЛог-бэкенд: системный журнал systemd (admin_bot.service)\nПроверка кода: GitHub · чтение кода: включено · repo: Henry-Case-dev/adminbot\nCPU: 66.7% · RAM: 38.4% · диск: 39.6% · очередь: 0\nНепроверенных источников: 26 из 26 · последний успешный анализ: —",
+     "log_backend_text": "Лог-бэкенд: системный журнал systemd (admin_bot.service)",
+     "code_check_text": "Проверка кода: GitHub · чтение кода: включено · repo: Henry-Case-dev/adminbot",
+     "analytics_text": "inspect_runtime: вызовов 0 · partial: — · p50/p95: — / —\nчекап: вызовов 0 · p50/p95: — / —\ncheckup_triggered: 0\nget_bot_health_called: 0\ninspect_runtime_called: 0\nread_source_attempted: 0\nread_source_verified: 0\ncode_unavailable: 0\nprompt_readback_requested: 0\nprompt_readback_allowed: 0\nprompt_readback_denied: 0\ndiagnostic_output_validated: 2\nраскрытий секретов: — (не измерено) · retry/cache/stale: не инструментированы\nИнциденты: 6 активных (watchdog задач) · по подсистемам: qnd.event: 5, summary: 1 · ошибки по компонентам: task_supervisor: 4, incidents: 2\nНаблюдаемые/связанные/не проверено: 17/0/1 · доля observed: 94.4% · гипотезы диагностикой не классифицируются\nGolden eval: прогонов не записано (запускается скриптом, не таймером)\nПроверки кода: 1 · подтверждённый SHA: 1 · SHA не подтверждён: 0 · против неправильного SHA: 0\nРост за 24 ч: БД +338.9 МБ, WAL +17.4 МБ, свободно -558.9 МБ · срезов: 286 · сегментов процессов: 5",
+     "log_backend_rect": {
+      "top": 265.078125,
+      "bottom": 297.078125,
+      "height": 32
+     },
+     "code_check_rect": {
+      "top": 301.078125,
+      "bottom": 333.078125,
+      "height": 32
+     },
+     "block_rect": {
+      "top": 47.296875,
+      "bottom": 2306.390625,
+      "height": 2259.09375
+     },
+     "log_backend_visible_in_viewport": true,
+     "code_check_visible_in_viewport": true,
      "overflow": 0,
-     "error": ""
+     "console_errors": [
+      "Failed to load resource: the server responded with a status of 404 (Not Found)"
+     ],
+     "page_errors": [],
+     "failed_requests": []
     },
     "access": {
      "caps": [
@@ -1311,20 +1261,12 @@
       "prompts",
       "deep_diagnostics"
      ],
-     "toggles": 9,
      "action_count": 16,
-     "overflow": 0,
-     "secret_text_present": true,
+     "text_head": "Самодиагностика\nКатегории: состояние бота и сервера, метрики, логи, код и GitHub, история коммитов, конфигурация без секретов, память, промпты, глубокая диагностика\nСвернуть ▲\nОбласть:\nГлобально\nЭтот чат\nГлобально\nПерезагрузить\nАудит решений\nСостояние бота и сервера\nПубличная техническая информация\nисточник: по классу данных\nbot_server_state\nЗдоровье сервиса, версии, аптайм, состояние модулей\nПросмотр\nУчастник\nАдмин этого чата\nВладелец бота\n(неявно)\nСохранить\nСбросить\nЗапуск\nУчастник\nАдмин этого чата\nВладелец бота\n(неявно)\nСохранить\nСбросить\ntools: get_bot_health\nПодробные метрики\nПубличная техническая информация\nисточник: по классу данных\ndetailed_metrics\nCPU/RAM/disk, размеры БД, счётчики запросов и очередей\nПросмотр\nУчастник\nАдмин этого чата\nВладелец бота\n(неявно)\nСохранить\nСбросить\nЗапуск\nУчастник\nАдмин этого чата\nВладелец бота\n(неявно)\nСохранить\nСбросить\nЛоги и traceback\nПубличная техническая информация\nисточник: по классу данных\nlogs_traceback\nСтроки журнала и трассировки ошибок (после удаления секретов)\nПросмотр\nУчастник\nАдмин этого чата\nВладелец бота\n(неявно)\nСохранить\nСбросить\nЗапуск\nУчастник\nАдмин этого чата\nВладелец бота\n(неявно)\nСохранить\nСбросить\nИсходный код и GitHub\nПубличная техническая информация\nисточник: по классу данных\nsource_code\nПубличный код проекта и идентичность репозитория\nПросмотр\nУчастник\nАдмин этого чата\nВладелец бота\n(неявно)\nСохранить\nСбросить\nЗапуск\nУчастник\nАдмин этого чата\nВладелец бота\n(неявно)\nСохранить\nСбросить\ntools: read_source_code\nИстория коммитов\nПубличная техническая информация\nисточник: по классу данных\ncommit_history\nКоммиты и релизная история публичного репозитория\nПросмотр\nУчастник\nАдмин этого чата\nВладелец бота\n(неявно)\nСохранить\nСбросить\nКонфигурация без секретов\nПубличная техническая информация\nисточник: по классу данных\nnon_secret_config\nНазвания настроек и их состояние; значения секретов не выдаются\nПросмотр\nУчастник\nАдмин этого чата\nВладелец бота\n(неявно)\nСохранить\nСбросить\nПамять и служебная аналитика\nДанные текущего чата\nисточник: по классу данных\nmemory_analytics\nМетрики памяти и служебная аналитика в границах текущего чата\nПросмотр\nУчастник\nАдмин этого чата\nВладелец бота\n(неявно)\nСохранить\nСбросить\nЗапуск\nУчастник\nАдмин этого чата\nВладелец бота\n(неявно)\nСохранить\nСбросить\nПромпты\nСодержимое промптов\nисточник: по классу данных\nprompts\nДействующие промпты этого чата; чтение и редактирование раздельны\nПросмотр\nУчастник\nАдмин этого чата\nВладелец бота\n(неявно)\nСохранить\nСбросить\nПравка\nУчастник\nАдмин это",
      "explain_text": "пользователь 999000001 · роль: Участник · Telegram: unverified\nbot_server_state: view → allow (allowed_public_class_default)run → allow (allowed_public_class_default)\ndetailed_metrics: view → allow (allowed_public_class_default)run → allow (allowed_public_class_default)\nlogs_traceback: view → allow (allowed_public_class_default)run → allow (allowed_public_class_default)\nsource_code: view → allow (allowed_public_class_default)run → allow (allowed_public_class_default)\ncommit_history: view → allow (allowed_public_class_default)\nnon_secret_config: view → allow (allowed_public_class_default)\nmemory_analytics: view → allow (allowed_public_class_default)run → allow (allowed_public_class_default)\nprompts: view → unverified (denied_auth_unverified)edit → unverified (denied_auth_unverified)\ndeep_di",
-     "audit_text": "Последние решения (без содержимого)\ndecision · bot_server_state · view · → allow · allowed_project_owner · 12/23/2026, 2:15:58 AM\nrole_check · no_chat_scope · 12/23/2026, 2:16:05 AM\nrole_check · bot_unavailable · 12/23/2026, 2:16:05 AM\ndecision · bot_server_state · view · → allow · allowed_project_owner · 12/23/2026, 2:16:22 AM\nrole_check · no_chat_scope · 12/23/2026, 2:16:22 AM\nrole_check · bot_unavailable · 12/23/2026, 2:16:22 AM\ndecision · bot_server_state · view · → allow · allowed_public_class_default · 12/23/2026, 2:17:52 AM\nrole_check · no_chat_scope · 12/23/2026, 2:17:59 AM",
-     "error": ""
+     "audit_text": "Последние решения (без содержимого)\ndecision · bot_server_state · view · → allow · allowed_project_owner · 12/23/2026, 2:15:58 AM\nrole_check · no_chat_scope · 12/23/2026, 2:16:05 AM\nrole_check · bot_unavailable · 12/23/2026, 2:16:05 AM\ndecision · bot_server_state · view · → allow · allowed_project_owner · 12/23/2026, 2:16:22 AM\nrole_check · no_chat_scope · 12/23/2026, 2:16:22 AM\nrole_check · bot_unavailable · 12/23/2026, 2:16:22 AM\ndecision · bot_server_state · view · → allow · allowed_public_class_default · 12/23/2026, 2:17:52 AM\nrole_check · no_chat_scope · 12/23/2026, 2:17:59 AM\ndecision · bot_server_state · view · → allow · allowed_project_owner · 12/23/2026, 2:42:52 AM\nrole_check · no_chat_scope · 12/23/2026, 2:43:00 AM",
+     "overflow": 0
     },
-    "console_errors": [
-     "Failed to load resource: the server responded with a status of 404 (Not Found)"
-    ],
-    "page_errors": [],
-    "failed_requests": [],
-    "bad_responses": [],
     "posts": [],
     "secret_markers": {
      "postgresql://": 0,
@@ -1338,11 +1280,31 @@
    {
     "viewport": "390x844",
     "status": {
-     "runtime_text": "Версия: 2.58.379 · PID: 3618808 · uptime: 1174 c · runtime: python\ndeployed_sha: d6704b5c13c7ab857fb5b0df0bedce9c60a68162 · checkout: d6704b5c13c7ab857fb5b0df0bedce9c60a68162 · branch: —\nлог-бэкенд: github · source read: включён · repo: Henry-Case-dev/adminbot\nCPU: 10% · RAM: 27.9% · диск: 39.6% · очередь: 0\nНепроверенных источников: 26 из 26 · последний успешный анализ: —",
-     "sources_text": "не проверялосьconfig.effective · декларация · — · —не проверялосьconfig.secret_status · декларация · — · —не проверялосьdb.health · декларация · — · —не проверялосьdb.integrity · декларация · — · —не проверялосьdependencies.providers · декларация · — · —не проверялосьdeploy.identity · декларация · — · —не проверялосьdeploy.traceback · декларация · — · —не проверялосьdisks.usage · декларация · — · —не проверялосьfds_sockets.process · декларация · — · —не проверялосьincidents.active · декларация · — · —не проверялосьincidents.investigate_incident · декларация · — · —не проверялосьincidents.watch",
-     "analytics_text": "inspect_runtime: вызовов 0 · partial: — · p50/p95: — / —\nчекап: вызовов 0 · p50/p95: — / —\ncheckup_triggered: 0\nget_bot_health_called: 0\ninspect_runtime_called: 0\nread_source_attempted: 0\nread_source_verified: 0\ncode_unavailable: 0\nprompt_readback_requested: 0\nprompt_readback_allowed: 0\nprompt_readback_denied: 0\ndiagnostic_output_validated: 0\nраскрытий секретов: — (не измерено) · retry/cache/stale: не инструментированы\nИнциденты: 6 активных (watchdog задач) · по подсистемам: qnd.event: 5, summary: 1 · ошибки по компонентам: task_supervisor: 4, incidents: 2\nНаблюдаемые/связанные/не проверено: 17/0/1 · доля observed: 94.4% · гипотезы диагностикой не классифицируются\nGolden eval: прогонов не записано (запускается скриптом, не таймером)\nПроверки кода: 1 · подтверждённый SHA: 1 · SHA не подтверждён: 0 · против неправильного SHA: 0\nРост за 24 ч: БД +339.0 МБ, WAL -813 КБ, свободно -558.7 МБ · срезов: 285 · сегментов процессов: 5",
+     "runtime_text": "Версия: 2.58.379 · PID: 3618808 · uptime: 2788 c · runtime: python\ndeployed_sha: d6704b5c13c7ab857fb5b0df0bedce9c60a68162 · checkout: d6704b5c13c7ab857fb5b0df0bedce9c60a68162 · branch: —\nЛог-бэкенд: системный журнал systemd (admin_bot.service)\nПроверка кода: GitHub · чтение кода: включено · repo: Henry-Case-dev/adminbot\nCPU: 66.7% · RAM: 38.4% · диск: 39.6% · очередь: 0\nНепроверенных источников: 26 из 26 · последний успешный анализ: —",
+     "log_backend_text": "Лог-бэкенд: системный журнал systemd (admin_bot.service)",
+     "code_check_text": "Проверка кода: GitHub · чтение кода: включено · repo: Henry-Case-dev/adminbot",
+     "analytics_text": "inspect_runtime: вызовов 0 · partial: — · p50/p95: — / —\nчекап: вызовов 0 · p50/p95: — / —\ncheckup_triggered: 0\nget_bot_health_called: 0\ninspect_runtime_called: 0\nread_source_attempted: 0\nread_source_verified: 0\ncode_unavailable: 0\nprompt_readback_requested: 0\nprompt_readback_allowed: 0\nprompt_readback_denied: 0\ndiagnostic_output_validated: 2\nраскрытий секретов: — (не измерено) · retry/cache/stale: не инструментированы\nИнциденты: 6 активных (watchdog задач) · по подсистемам: qnd.event: 5, summary: 1 · ошибки по компонентам: task_supervisor: 4, incidents: 2\nНаблюдаемые/связанные/не проверено: 17/0/1 · доля observed: 94.4% · гипотезы диагностикой не классифицируются\nGolden eval: прогонов не записано (запускается скриптом, не таймером)\nПроверки кода: 1 · подтверждённый SHA: 1 · SHA не подтверждён: 0 · против неправильного SHA: 0\nРост за 24 ч: БД +338.9 МБ, WAL +17.4 МБ, свободно -558.9 МБ · срезов: 286 · сегментов процессов: 5",
+     "log_backend_rect": {
+      "top": 290.609375,
+      "bottom": 322.609375,
+      "height": 32
+     },
+     "code_check_rect": {
+      "top": 326.609375,
+      "bottom": 358.609375,
+      "height": 32
+     },
+     "block_rect": {
+      "top": 72.828125,
+      "bottom": 2379.921875,
+      "height": 2307.09375
+     },
+     "log_backend_visible_in_viewport": true,
+     "code_check_visible_in_viewport": true,
      "overflow": 0,
-     "error": ""
+     "console_errors": [],
+     "page_errors": [],
+     "failed_requests": []
     },
     "access": {
      "caps": [
@@ -1356,18 +1318,12 @@
       "prompts",
       "deep_diagnostics"
      ],
-     "toggles": 9,
      "action_count": 16,
-     "overflow": 0,
-     "secret_text_present": true,
+     "text_head": "Самодиагностика\nКатегории: состояние бота и сервера, метрики, логи, код и GitHub, история коммитов, конфигурация без секретов, память, промпты, глубокая диагностика\nСвернуть ▲\nОбласть:\nГлобально\nЭтот чат\nГлобально\nПерезагрузить\nАудит решений\nСостояние бота и сервера\nПубличная техническая информация\nисточник: по классу данных\nbot_server_state\nЗдоровье сервиса, версии, аптайм, состояние модулей\nПросмотр\nУчастник\nАдмин этого чата\nВладелец бота\n(неявно)\nСохранить\nСбросить\nЗапуск\nУчастник\nАдмин этого чата\nВладелец бота\n(неявно)\nСохранить\nСбросить\ntools: get_bot_health\nПодробные метрики\nПубличная техническая информация\nисточник: по классу данных\ndetailed_metrics\nCPU/RAM/disk, размеры БД, счётчики запросов и очередей\nПросмотр\nУчастник\nАдмин этого чата\nВладелец бота\n(неявно)\nСохранить\nСбросить\nЗапуск\nУчастник\nАдмин этого чата\nВладелец бота\n(неявно)\nСохранить\nСбросить\nЛоги и traceback\nПубличная техническая информация\nисточник: по классу данных\nlogs_traceback\nСтроки журнала и трассировки ошибок (после удаления секретов)\nПросмотр\nУчастник\nАдмин этого чата\nВладелец бота\n(неявно)\nСохранить\nСбросить\nЗапуск\nУчастник\nАдмин этого чата\nВладелец бота\n(неявно)\nСохранить\nСбросить\nИсходный код и GitHub\nПубличная техническая информация\nисточник: по классу данных\nsource_code\nПубличный код проекта и идентичность репозитория\nПросмотр\nУчастник\nАдмин этого чата\nВладелец бота\n(неявно)\nСохранить\nСбросить\nЗапуск\nУчастник\nАдмин этого чата\nВладелец бота\n(неявно)\nСохранить\nСбросить\ntools: read_source_code\nИстория коммитов\nПубличная техническая информация\nисточник: по классу данных\ncommit_history\nКоммиты и релизная история публичного репозитория\nПросмотр\nУчастник\nАдмин этого чата\nВладелец бота\n(неявно)\nСохранить\nСбросить\nКонфигурация без секретов\nПубличная техническая информация\nисточник: по классу данных\nnon_secret_config\nНазвания настроек и их состояние; значения секретов не выдаются\nПросмотр\nУчастник\nАдмин этого чата\nВладелец бота\n(неявно)\nСохранить\nСбросить\nПамять и служебная аналитика\nДанные текущего чата\nисточник: по классу данных\nmemory_analytics\nМетрики памяти и служебная аналитика в границах текущего чата\nПросмотр\nУчастник\nАдмин этого чата\nВладелец бота\n(неявно)\nСохранить\nСбросить\nЗапуск\nУчастник\nАдмин этого чата\nВладелец бота\n(неявно)\nСохранить\nСбросить\nПромпты\nСодержимое промптов\nисточник: по классу данных\nprompts\nДействующие промпты этого чата; чтение и редактирование раздельны\nПросмотр\nУчастник\nАдмин этого чата\nВладелец бота\n(неявно)\nСохранить\nСбросить\nПравка\nУчастник\nАдмин это",
      "explain_text": "пользователь 999000001 · роль: Участник · Telegram: unverified\nbot_server_state: view → allow (allowed_public_class_default)run → allow (allowed_public_class_default)\ndetailed_metrics: view → allow (allowed_public_class_default)run → allow (allowed_public_class_default)\nlogs_traceback: view → allow (allowed_public_class_default)run → allow (allowed_public_class_default)\nsource_code: view → allow (allowed_public_class_default)run → allow (allowed_public_class_default)\ncommit_history: view → allow (allowed_public_class_default)\nnon_secret_config: view → allow (allowed_public_class_default)\nmemory_analytics: view → allow (allowed_public_class_default)run → allow (allowed_public_class_default)\nprompts: view → unverified (denied_auth_unverified)edit → unverified (denied_auth_unverified)\ndeep_di",
-     "audit_text": "Последние решения (без содержимого)\ndecision · bot_server_state · view · → allow · allowed_project_owner · 12/23/2026, 2:15:58 AM\nrole_check · no_chat_scope · 12/23/2026, 2:16:05 AM\nrole_check · bot_unavailable · 12/23/2026, 2:16:05 AM\ndecision · bot_server_state · view · → allow · allowed_project_owner · 12/23/2026, 2:16:22 AM\nrole_check · no_chat_scope · 12/23/2026, 2:16:22 AM\nrole_check · bot_unavailable · 12/23/2026, 2:16:22 AM\ndecision · bot_server_state · view · → allow · allowed_public_class_default · 12/23/2026, 2:17:52 AM\nrole_check · no_chat_scope · 12/23/2026, 2:17:59 AM",
-     "error": ""
+     "audit_text": "Последние решения (без содержимого)\ndecision · bot_server_state · view · → allow · allowed_project_owner · 12/23/2026, 2:15:58 AM\nrole_check · no_chat_scope · 12/23/2026, 2:16:05 AM\nrole_check · bot_unavailable · 12/23/2026, 2:16:05 AM\ndecision · bot_server_state · view · → allow · allowed_project_owner · 12/23/2026, 2:16:22 AM\nrole_check · no_chat_scope · 12/23/2026, 2:16:22 AM\nrole_check · bot_unavailable · 12/23/2026, 2:16:22 AM\ndecision · bot_server_state · view · → allow · allowed_public_class_default · 12/23/2026, 2:17:52 AM\nrole_check · no_chat_scope · 12/23/2026, 2:17:59 AM\ndecision · bot_server_state · view · → allow · allowed_project_owner · 12/23/2026, 2:42:52 AM\nrole_check · no_chat_scope · 12/23/2026, 2:43:00 AM",
+     "overflow": 0
     },
-    "console_errors": [],
-    "page_errors": [],
-    "failed_requests": [],
-    "bad_responses": [],
     "posts": [],
     "secret_markers": {
      "postgresql://": 0,
@@ -1378,7 +1334,13 @@
      "prompts.checkup_system_prompt": 0
     }
    }
-  ]
+  ],
+  "screenshots": {
+   "status-1440.png": "8db51bae2376f35de729084e669ead031f70dd073abd69bce2b1618d183c95b3",
+   "status-390.png": "99d42652461a5974b70045d7ce1014394bc0fb4d6534a0a23ee18fde4ab62507",
+   "access-1440.png": "3b7b7d3c7936bad32cbfab1658cd8e34a7e665bd487a534750a4e79afa8211db",
+   "access-390.png": "fa92261277ff52e62611b4b9f6dda1a371e469eb31d82694dee29a83d01adf21"
+  }
  },
  "ast_audit": {
   "classes": {
@@ -1419,17 +1381,217 @@
   },
   "new_agents_or_orchestrators_in_self_diag": "none (single DiagnosticCollector, single ToolRouter, single chat_with_tools loop in services/tool_loop.py; no second telemetry store)"
  },
- "missing_historical_artifact_paths_not_in_current_tree_but_sha_in_git_history": [
-  "plans/features/self-diag-01/evidence/d3/review-d3-278c19e0.md",
-  "plans/features/self-diag-01/evidence/d4/binding-d4b-722ccfc522ba00a18dc74881913020151ac250aa.md",
-  "plans/features/self-diag-01/evidence/d4/review-d4b-722ccfc5.md",
-  "plans/features/self-diag-01/evidence/d5/review-d5-c7b90b26.md",
-  "plans/features/self-diag-01/evidence/d6/binding-d6-16fa04e77c56db44c23cb5c8a9386f6cfd756628.md",
-  "plans/features/self-diag-01/evidence/d6/review-d6-d5e97727.md",
-  "plans/features/self-diag-01/evidence/d6/review-d6-final.md",
-  "plans/features/self-diag-01/evidence/final/review-final-454727ed.md",
-  "plans/features/self-diag-01/evidence/final/review-final-fixes-dae6ffea.md",
-  "plans/features/self-diag-01/release-258198/deploy.md"
+ "missing_historical_artifact_note": "31 referenced historical paths are absent from the current 2.58.379 tree. Of these, 28 have a sha256 matching the map in Git history (including all 10 review/binding/deploy artifacts enumerated by independent review). 3 (d0-discovery.md, plan.md, slice-graph.json) were not found/matched in available Git refs. Historical records were preserved; no artifacts were fabricated or copied.",
+ "review_fix_captured_utc": "2026-12-23T02:42:47Z",
+ "prior_code_fix_commit": "2dd98332b10bef7e50909c2c1ca3b5eab0f164ac",
+ "product_code_commits": [
+  "2dd98332b10bef7e50909c2c1ca3b5eab0f164ac",
+  "0799a74e22d88f4ebcb8cc1c3215f5088280a6b7"
  ],
- "missing_historical_artifact_note": "Referenced by historical map records; present in Git object history/branch origin/e2e-vote-poll-selector-01 with sha256 matching the map (verified for three review/deploy files). Not copied into this branch; continuation evidence relies on new 2.58.379 checks and Git history reference."
+ "js_tests": [
+  {
+   "command": "node tests/js/self_diag_log_backend_test.js",
+   "result": "SELF-DIAG-LOG-BACKEND-UI-OK"
+  },
+  {
+   "command": "node tests/js/self_diag_hard_rules_text_test.js",
+   "result": "SELF-DIAG-HARD-RULES-TEXT-OK"
+  },
+  {
+   "command": "node tests/js/app_methods_dup_keys_guard_test.js",
+   "result": "METHODS-DUP-KEYS-OK blocks=11 keys=2527 duplicate-problems=0 behavioral=ok"
+  },
+  {
+   "command": "node --check web/app.js",
+   "result": "OK"
+  }
+ ],
+ "missing_historical_artifact_paths": [
+  {
+   "path": "plans/features/self-diag-01/evidence/d0-discovery.md",
+   "sha_match_in_git_history": false,
+   "ref": null,
+   "actual_sha256": null
+  },
+  {
+   "path": "plans/features/self-diag-01/evidence/d0/review-d0-2026-11-13.md",
+   "sha_match_in_git_history": true,
+   "ref": "origin/e2e-vote-poll-selector-01",
+   "actual_sha256": "4d596b06cfe54a4146a88d648098c6575d35bfdb8e95a0fc22cc71cc0002525c"
+  },
+  {
+   "path": "plans/features/self-diag-01/evidence/d1/cleanup-2026-11-12/cleanup-2026-11-12.md",
+   "sha_match_in_git_history": true,
+   "ref": "origin/e2e-vote-poll-selector-01",
+   "actual_sha256": "9e33373323b9a7cb2413ef86c664d1ce69c70b2bd13177edb43616a4e3c3e180"
+  },
+  {
+   "path": "plans/features/self-diag-01/evidence/d1/d1-evidence-c134f93d.md",
+   "sha_match_in_git_history": true,
+   "ref": "origin/e2e-vote-poll-selector-01",
+   "actual_sha256": "695c6e6c3db4ff97971069bc7b9df3c1b1c9d0642ee99c8b30a89dd7270c8c94"
+  },
+  {
+   "path": "plans/features/self-diag-01/evidence/d1/d1-inventory-25876167.md",
+   "sha_match_in_git_history": true,
+   "ref": "origin/e2e-vote-poll-selector-01",
+   "actual_sha256": "ac2073d3272d3c0f4fb30e6cc9d29d1770858265f171e4e16686797c90fba09b"
+  },
+  {
+   "path": "plans/features/self-diag-01/evidence/d1/d1-probe-c134f93d.txt",
+   "sha_match_in_git_history": true,
+   "ref": "origin/e2e-vote-poll-selector-01",
+   "actual_sha256": "a24f603f28c430255bdb7198d354b1fced224e99c51191ef602548e556ee8e21"
+  },
+  {
+   "path": "plans/features/self-diag-01/evidence/d1/review-d1-2026-11-12.md",
+   "sha_match_in_git_history": true,
+   "ref": "origin/e2e-vote-poll-selector-01",
+   "actual_sha256": "5e7722d37ba96523bfd2ff6c23080f4973cd3c3dabca53ab0e49eee133bd86b0"
+  },
+  {
+   "path": "plans/features/self-diag-01/evidence/d2/d2-evidence-02e9d301.md",
+   "sha_match_in_git_history": true,
+   "ref": "origin/e2e-vote-poll-selector-01",
+   "actual_sha256": "168f2089f2204196dc757d3b76b9801ebfd16055ce9d86135c9e02d78bba0b58"
+  },
+  {
+   "path": "plans/features/self-diag-01/evidence/d2/review-d2-closure-aa1d4127.md",
+   "sha_match_in_git_history": true,
+   "ref": "origin/e2e-vote-poll-selector-01",
+   "actual_sha256": "d6479d15ad72ae7fd5d44a54e639055d1341a446b429f1219a06c42ca8f0e4f8"
+  },
+  {
+   "path": "plans/features/self-diag-01/evidence/d2/sd1_d2_03.json",
+   "sha_match_in_git_history": true,
+   "ref": "origin/e2e-vote-poll-selector-01",
+   "actual_sha256": "7cb71fcaacc83586241680e5f8c74faff0b9f2f667f1d9bc160e98692a4cf799"
+  },
+  {
+   "path": "plans/features/self-diag-01/evidence/d3/review-d3-278c19e0.md",
+   "sha_match_in_git_history": true,
+   "ref": "origin/e2e-vote-poll-selector-01",
+   "actual_sha256": "ba21969f7cf582db44a05bf250c5692865b0f6d224aa4b181a335e4c29d7be17"
+  },
+  {
+   "path": "plans/features/self-diag-01/evidence/d3/review-d3-fd756738.md",
+   "sha_match_in_git_history": true,
+   "ref": "origin/e2e-vote-poll-selector-01",
+   "actual_sha256": "1b1b595adc5cf9905aa790ad8836bf1dc03c4c6db682e79ef6dc420f9f804866"
+  },
+  {
+   "path": "plans/features/self-diag-01/evidence/d4/binding-d4a-8c0359085c5e6419dd27ac7e5c3dc3b8cb98cdf7.md",
+   "sha_match_in_git_history": true,
+   "ref": "origin/e2e-vote-poll-selector-01",
+   "actual_sha256": "1afc5edc5d1ddbfbf60d9138f7e0c731300d04be3d58a75cefa8c3d108fbc612"
+  },
+  {
+   "path": "plans/features/self-diag-01/evidence/d4/binding-d4b-722ccfc522ba00a18dc74881913020151ac250aa.md",
+   "sha_match_in_git_history": true,
+   "ref": "origin/e2e-vote-poll-selector-01",
+   "actual_sha256": "e074c5c880f7105ffc33a584cb1d711ea9be2c9c52cda0c484c1a6f252ca39f2"
+  },
+  {
+   "path": "plans/features/self-diag-01/evidence/d4/review-d4-trace-018e8d77.md",
+   "sha_match_in_git_history": true,
+   "ref": "origin/e2e-vote-poll-selector-01",
+   "actual_sha256": "3085c81b3514a7102ee42916c75242bf42c2f12dd64b54d2b2a10f5b008d7ce5"
+  },
+  {
+   "path": "plans/features/self-diag-01/evidence/d4/review-d4a-8c035908.md",
+   "sha_match_in_git_history": true,
+   "ref": "origin/e2e-vote-poll-selector-01",
+   "actual_sha256": "b2db36cbf517adec9c1ee7038512a8dc283af4db750a2c7aa2336b12c5df2bb9"
+  },
+  {
+   "path": "plans/features/self-diag-01/evidence/d4/review-d4b-722ccfc5.md",
+   "sha_match_in_git_history": true,
+   "ref": "origin/e2e-vote-poll-selector-01",
+   "actual_sha256": "8d72edc3b315e5e7eec237c4b97b4c0b80dd6daf86fd411b31ba47bb40950c46"
+  },
+  {
+   "path": "plans/features/self-diag-01/evidence/d5/review-d5-c7b90b26.md",
+   "sha_match_in_git_history": true,
+   "ref": "origin/e2e-vote-poll-selector-01",
+   "actual_sha256": "b3be8e89ed861f48732f375433f19478948429b7c0c2941f72039a68958265af"
+  },
+  {
+   "path": "plans/features/self-diag-01/evidence/d5/review-d5-final-b3e9fe6e.md",
+   "sha_match_in_git_history": true,
+   "ref": "origin/e2e-vote-poll-selector-01",
+   "actual_sha256": "5fbedf8581d962d7cdafaf1f446541c66a6379b98a4aa1d906ab908c58d95f0f"
+  },
+  {
+   "path": "plans/features/self-diag-01/evidence/d6/binding-d6-16fa04e77c56db44c23cb5c8a9386f6cfd756628.md",
+   "sha_match_in_git_history": true,
+   "ref": "origin/e2e-vote-poll-selector-01",
+   "actual_sha256": "31f5e7f333b171003b07895e23592723700590ada4d8e59d10ad2af107184f84"
+  },
+  {
+   "path": "plans/features/self-diag-01/evidence/d6/review-d6-d5e97727.md",
+   "sha_match_in_git_history": true,
+   "ref": "origin/e2e-vote-poll-selector-01",
+   "actual_sha256": "3716ba9cb7264fd3883acb988b1ebfc87a3a2d077503f7e678f647724de75c05"
+  },
+  {
+   "path": "plans/features/self-diag-01/evidence/d6/review-d6-final.md",
+   "sha_match_in_git_history": true,
+   "ref": "origin/e2e-vote-poll-selector-01",
+   "actual_sha256": "720e300580492acc8ae6b164585d4c273495072c2cde54ff01bb5d0b6c1456e9"
+  },
+  {
+   "path": "plans/features/self-diag-01/evidence/final/review-final-454727ed.md",
+   "sha_match_in_git_history": true,
+   "ref": "origin/e2e-vote-poll-selector-01",
+   "actual_sha256": "03e32129433161fbef9d5e4069f09da2e382f482ec5dfc46eb5b80bdea4e659b"
+  },
+  {
+   "path": "plans/features/self-diag-01/evidence/final/review-final-fixes-dae6ffea.md",
+   "sha_match_in_git_history": true,
+   "ref": "origin/e2e-vote-poll-selector-01",
+   "actual_sha256": "0713e3ab3bd086e2dafb02fe5ada681f6b1fe4fb469962e0ce9ce21352c67a12"
+  },
+  {
+   "path": "plans/features/self-diag-01/plan.md",
+   "sha_match_in_git_history": false,
+   "ref": null,
+   "actual_sha256": "0bd9891842a9c2f99c595c56585588a1de8e0ff3e4bb2ed183d597024cbf5065"
+  },
+  {
+   "path": "plans/features/self-diag-01/release-258198/deploy.md",
+   "sha_match_in_git_history": true,
+   "ref": "origin/e2e-vote-poll-selector-01",
+   "actual_sha256": "10922ad3c61643ad8be668b1ede193eca3256731b87fdee9239207efae6f5130"
+  },
+  {
+   "path": "plans/features/self-diag-01/release-258198/live-ui-2.58.198.json",
+   "sha_match_in_git_history": true,
+   "ref": "origin/e2e-vote-poll-selector-01",
+   "actual_sha256": "f6a0f19d337f6be89c746952e46b1275b08c3a5ba89031cfa21b7b7070f4edf4"
+  },
+  {
+   "path": "plans/features/self-diag-01/release-258198/postdeploy-read.txt",
+   "sha_match_in_git_history": true,
+   "ref": "origin/e2e-vote-poll-selector-01",
+   "actual_sha256": "a101abbe4affb04b886d6479fc190f89f39e08c1115db77543907ca3103810a2"
+  },
+  {
+   "path": "plans/features/self-diag-01/release-258198/settings-parity-2.58.198.json",
+   "sha_match_in_git_history": true,
+   "ref": "origin/e2e-vote-poll-selector-01",
+   "actual_sha256": "603e8163f1ef31ab5110580c28643a7539eaf8f88237a449a4c3ac22ba06ef56"
+  },
+  {
+   "path": "plans/features/self-diag-01/reports/deploy-2.58.188.md",
+   "sha_match_in_git_history": true,
+   "ref": "origin/e2e-vote-poll-selector-01",
+   "actual_sha256": "0733ae0e8500c3ffbeb7a59266d09c97b022b42d91822cb006a3f5dbd553e3f3"
+  },
+  {
+   "path": "plans/features/self-diag-01/slice-graph.json",
+   "sha_match_in_git_history": false,
+   "ref": null,
+   "actual_sha256": "1f555a05c755d54550bf6473d815f4e4b7beba7972c37b6d29cdad0022c30156"
+  }
+ ]
 }

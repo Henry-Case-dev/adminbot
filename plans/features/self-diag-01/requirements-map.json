@@ -8532,13 +8532,14 @@
           "type": "production",
           "verdict": "VERIFIED",
           "artifact_path": "plans/features/self-diag-01/evidence/continuation-2.58.379/README.md",
-          "artifact_sha256": "d0257d261d56554e870b3eeba15a39f0255a66916e49793fc97daba41486983b",
+          "artifact_sha256": "0c1ac9b2994b0e0077afe5fd4b3c19935c061077c2767f2a69933a74aa4063b3",
           "checks_path": "plans/features/self-diag-01/evidence/continuation-2.58.379/checks.json",
-          "checks_sha256": "b754c2fd491ec7ecdb0d7abaf46f50fedb09843ce537123e95cf2996515a6fc6",
+          "checks_sha256": "bdcd02a3cce7b8f4a1907dc88e892e62b34bb964d3b438f12f7ca98d524b9eec",
           "deployed_commit": "d6704b5c13c7ab857fb5b0df0bedce9c60a68162",
-          "continuation_commit": "2dd98332b10bef7e50909c2c1ca3b5eab0f164ac",
+          "continuation_commit": "0799a74e22d88f4ebcb8cc1c3215f5088280a6b7",
           "candidate_commit": "d6704b5c13c7ab857fb5b0df0bedce9c60a68162",
-          "candidate_deployed": true
+          "candidate_deployed": true,
+          "prior_code_fix_commit": "2dd98332b10bef7e50909c2c1ca3b5eab0f164ac"
         }
       ],
       "expected_evidence": [
@@ -9100,13 +9101,14 @@
           "type": "production",
           "verdict": "VERIFIED",
           "artifact_path": "plans/features/self-diag-01/evidence/continuation-2.58.379/README.md",
-          "artifact_sha256": "d0257d261d56554e870b3eeba15a39f0255a66916e49793fc97daba41486983b",
+          "artifact_sha256": "0c1ac9b2994b0e0077afe5fd4b3c19935c061077c2767f2a69933a74aa4063b3",
           "checks_path": "plans/features/self-diag-01/evidence/continuation-2.58.379/checks.json",
-          "checks_sha256": "b754c2fd491ec7ecdb0d7abaf46f50fedb09843ce537123e95cf2996515a6fc6",
+          "checks_sha256": "bdcd02a3cce7b8f4a1907dc88e892e62b34bb964d3b438f12f7ca98d524b9eec",
           "deployed_commit": "d6704b5c13c7ab857fb5b0df0bedce9c60a68162",
-          "continuation_commit": "2dd98332b10bef7e50909c2c1ca3b5eab0f164ac",
+          "continuation_commit": "0799a74e22d88f4ebcb8cc1c3215f5088280a6b7",
           "candidate_commit": "d6704b5c13c7ab857fb5b0df0bedce9c60a68162",
-          "candidate_deployed": true
+          "candidate_deployed": true,
+          "prior_code_fix_commit": "2dd98332b10bef7e50909c2c1ca3b5eab0f164ac"
         }
       ],
       "expected_evidence": [
@@ -10063,13 +10065,14 @@
           "type": "production",
           "verdict": "VERIFIED",
           "artifact_path": "plans/features/self-diag-01/evidence/continuation-2.58.379/README.md",
-          "artifact_sha256": "d0257d261d56554e870b3eeba15a39f0255a66916e49793fc97daba41486983b",
+          "artifact_sha256": "0c1ac9b2994b0e0077afe5fd4b3c19935c061077c2767f2a69933a74aa4063b3",
           "checks_path": "plans/features/self-diag-01/evidence/continuation-2.58.379/checks.json",
-          "checks_sha256": "b754c2fd491ec7ecdb0d7abaf46f50fedb09843ce537123e95cf2996515a6fc6",
+          "checks_sha256": "bdcd02a3cce7b8f4a1907dc88e892e62b34bb964d3b438f12f7ca98d524b9eec",
           "deployed_commit": "d6704b5c13c7ab857fb5b0df0bedce9c60a68162",
-          "continuation_commit": "2dd98332b10bef7e50909c2c1ca3b5eab0f164ac",
+          "continuation_commit": "0799a74e22d88f4ebcb8cc1c3215f5088280a6b7",
           "candidate_commit": "d6704b5c13c7ab857fb5b0df0bedce9c60a68162",
-          "candidate_deployed": true
+          "candidate_deployed": true,
+          "prior_code_fix_commit": "2dd98332b10bef7e50909c2c1ca3b5eab0f164ac"
         }
       ],
       "expected_evidence": [
@@ -11187,14 +11190,15 @@
           "type": "verification",
           "verdict": "READY_FOR_LIVE",
           "artifact_path": "plans/features/self-diag-01/evidence/continuation-2.58.379/README.md",
-          "artifact_sha256": "d0257d261d56554e870b3eeba15a39f0255a66916e49793fc97daba41486983b",
+          "artifact_sha256": "0c1ac9b2994b0e0077afe5fd4b3c19935c061077c2767f2a69933a74aa4063b3",
           "checks_path": "plans/features/self-diag-01/evidence/continuation-2.58.379/checks.json",
-          "checks_sha256": "b754c2fd491ec7ecdb0d7abaf46f50fedb09843ce537123e95cf2996515a6fc6",
+          "checks_sha256": "bdcd02a3cce7b8f4a1907dc88e892e62b34bb964d3b438f12f7ca98d524b9eec",
           "deployed_commit": "d6704b5c13c7ab857fb5b0df0bedce9c60a68162",
-          "continuation_commit": "2dd98332b10bef7e50909c2c1ca3b5eab0f164ac",
+          "continuation_commit": "0799a74e22d88f4ebcb8cc1c3215f5088280a6b7",
           "candidate_commit": "d6704b5c13c7ab857fb5b0df0bedce9c60a68162",
           "candidate_deployed": true,
-          "continuation_residual": true
+          "continuation_residual": true,
+          "prior_code_fix_commit": "2dd98332b10bef7e50909c2c1ca3b5eab0f164ac"
         }
       ],
       "expected_evidence": [
@@ -12409,14 +12413,15 @@
           "type": "verification",
           "verdict": "READY_FOR_LIVE",
           "artifact_path": "plans/features/self-diag-01/evidence/continuation-2.58.379/README.md",
-          "artifact_sha256": "d0257d261d56554e870b3eeba15a39f0255a66916e49793fc97daba41486983b",
+          "artifact_sha256": "0c1ac9b2994b0e0077afe5fd4b3c19935c061077c2767f2a69933a74aa4063b3",
           "checks_path": "plans/features/self-diag-01/evidence/continuation-2.58.379/checks.json",
-          "checks_sha256": "b754c2fd491ec7ecdb0d7abaf46f50fedb09843ce537123e95cf2996515a6fc6",
+          "checks_sha256": "bdcd02a3cce7b8f4a1907dc88e892e62b34bb964d3b438f12f7ca98d524b9eec",
           "deployed_commit": "d6704b5c13c7ab857fb5b0df0bedce9c60a68162",
-          "continuation_commit": "2dd98332b10bef7e50909c2c1ca3b5eab0f164ac",
+          "continuation_commit": "0799a74e22d88f4ebcb8cc1c3215f5088280a6b7",
           "candidate_commit": "d6704b5c13c7ab857fb5b0df0bedce9c60a68162",
           "candidate_deployed": true,
-          "continuation_residual": true
+          "continuation_residual": true,
+          "prior_code_fix_commit": "2dd98332b10bef7e50909c2c1ca3b5eab0f164ac"
         }
       ],
       "expected_evidence": [
@@ -17214,18 +17219,19 @@
         },
         {
           "ref": "continuation-2.58.379/README.md §1-§2 (production 2.58.379 @d6704b5c; continuation 2dd98332b)",
-          "observation": "Серверная часть prompt_readback (plain text/чанки без LLM-перефразирования, typed auth, ACL/redaction) подтверждена tests/test_prompt_readback (612 passed) и production ACL (admin prompt history 200, member 403, prompt value скрыт). Live: 0 событий prompt_readback_* в production; нужна реальная выдача/ack в Telegram на 2.58.379.",
+          "observation": "Серверная часть prompt_readback (plain text/чанки без LLM-перефразирования, typed auth, ACL/redaction) подтверждена tests/test_prompt_readback (617 passed) и production ACL (admin prompt history 200, member 403, prompt value скрыт). Live: 0 событий prompt_readback_* в production; нужна реальная выдача/ack в Telegram на 2.58.379.",
           "type": "verification",
           "verdict": "READY_FOR_LIVE",
           "artifact_path": "plans/features/self-diag-01/evidence/continuation-2.58.379/README.md",
-          "artifact_sha256": "d0257d261d56554e870b3eeba15a39f0255a66916e49793fc97daba41486983b",
+          "artifact_sha256": "0c1ac9b2994b0e0077afe5fd4b3c19935c061077c2767f2a69933a74aa4063b3",
           "checks_path": "plans/features/self-diag-01/evidence/continuation-2.58.379/checks.json",
-          "checks_sha256": "b754c2fd491ec7ecdb0d7abaf46f50fedb09843ce537123e95cf2996515a6fc6",
+          "checks_sha256": "bdcd02a3cce7b8f4a1907dc88e892e62b34bb964d3b438f12f7ca98d524b9eec",
           "deployed_commit": "d6704b5c13c7ab857fb5b0df0bedce9c60a68162",
-          "continuation_commit": "2dd98332b10bef7e50909c2c1ca3b5eab0f164ac",
+          "continuation_commit": "0799a74e22d88f4ebcb8cc1c3215f5088280a6b7",
           "candidate_commit": "d6704b5c13c7ab857fb5b0df0bedce9c60a68162",
           "candidate_deployed": true,
-          "continuation_residual": true
+          "continuation_residual": true,
+          "prior_code_fix_commit": "2dd98332b10bef7e50909c2c1ca3b5eab0f164ac"
         }
       ],
       "expected_evidence": [
@@ -17249,7 +17255,7 @@
       },
       "continuation_2_58_379": {
         "verdict": "READY_FOR_LIVE",
-        "observation": "Серверная часть prompt_readback (plain text/чанки без LLM-перефразирования, typed auth, ACL/redaction) подтверждена tests/test_prompt_readback (612 passed) и production ACL (admin prompt history 200, member 403, prompt value скрыт). Live: 0 событий prompt_readback_* в production; нужна реальная выдача/ack в Telegram на 2.58.379.",
+        "observation": "Серверная часть prompt_readback (plain text/чанки без LLM-перефразирования, typed auth, ACL/redaction) подтверждена tests/test_prompt_readback (617 passed) и production ACL (admin prompt history 200, member 403, prompt value скрыт). Live: 0 событий prompt_readback_* в production; нужна реальная выдача/ack в Telegram на 2.58.379.",
         "document": "plans/features/self-diag-01/evidence/continuation-2.58.379/README.md"
       }
     },
@@ -19447,13 +19453,14 @@
           "type": "production",
           "verdict": "VERIFIED",
           "artifact_path": "plans/features/self-diag-01/evidence/continuation-2.58.379/README.md",
-          "artifact_sha256": "d0257d261d56554e870b3eeba15a39f0255a66916e49793fc97daba41486983b",
+          "artifact_sha256": "0c1ac9b2994b0e0077afe5fd4b3c19935c061077c2767f2a69933a74aa4063b3",
           "checks_path": "plans/features/self-diag-01/evidence/continuation-2.58.379/checks.json",
-          "checks_sha256": "b754c2fd491ec7ecdb0d7abaf46f50fedb09843ce537123e95cf2996515a6fc6",
+          "checks_sha256": "bdcd02a3cce7b8f4a1907dc88e892e62b34bb964d3b438f12f7ca98d524b9eec",
           "deployed_commit": "d6704b5c13c7ab857fb5b0df0bedce9c60a68162",
-          "continuation_commit": "2dd98332b10bef7e50909c2c1ca3b5eab0f164ac",
+          "continuation_commit": "0799a74e22d88f4ebcb8cc1c3215f5088280a6b7",
           "candidate_commit": "d6704b5c13c7ab857fb5b0df0bedce9c60a68162",
-          "candidate_deployed": true
+          "candidate_deployed": true,
+          "prior_code_fix_commit": "2dd98332b10bef7e50909c2c1ca3b5eab0f164ac"
         }
       ],
       "expected_evidence": [
@@ -21325,14 +21332,15 @@
           "type": "verification",
           "verdict": "READY_FOR_LIVE",
           "artifact_path": "plans/features/self-diag-01/evidence/continuation-2.58.379/README.md",
-          "artifact_sha256": "d0257d261d56554e870b3eeba15a39f0255a66916e49793fc97daba41486983b",
+          "artifact_sha256": "0c1ac9b2994b0e0077afe5fd4b3c19935c061077c2767f2a69933a74aa4063b3",
           "checks_path": "plans/features/self-diag-01/evidence/continuation-2.58.379/checks.json",
-          "checks_sha256": "b754c2fd491ec7ecdb0d7abaf46f50fedb09843ce537123e95cf2996515a6fc6",
+          "checks_sha256": "bdcd02a3cce7b8f4a1907dc88e892e62b34bb964d3b438f12f7ca98d524b9eec",
           "deployed_commit": "d6704b5c13c7ab857fb5b0df0bedce9c60a68162",
-          "continuation_commit": "2dd98332b10bef7e50909c2c1ca3b5eab0f164ac",
+          "continuation_commit": "0799a74e22d88f4ebcb8cc1c3215f5088280a6b7",
           "candidate_commit": "d6704b5c13c7ab857fb5b0df0bedce9c60a68162",
           "candidate_deployed": true,
-          "continuation_residual": true
+          "continuation_residual": true,
+          "prior_code_fix_commit": "2dd98332b10bef7e50909c2c1ca3b5eab0f164ac"
         }
       ],
       "expected_evidence": [
@@ -21519,14 +21527,15 @@
           "type": "verification",
           "verdict": "READY_FOR_LIVE",
           "artifact_path": "plans/features/self-diag-01/evidence/continuation-2.58.379/README.md",
-          "artifact_sha256": "d0257d261d56554e870b3eeba15a39f0255a66916e49793fc97daba41486983b",
+          "artifact_sha256": "0c1ac9b2994b0e0077afe5fd4b3c19935c061077c2767f2a69933a74aa4063b3",
           "checks_path": "plans/features/self-diag-01/evidence/continuation-2.58.379/checks.json",
-          "checks_sha256": "b754c2fd491ec7ecdb0d7abaf46f50fedb09843ce537123e95cf2996515a6fc6",
+          "checks_sha256": "bdcd02a3cce7b8f4a1907dc88e892e62b34bb964d3b438f12f7ca98d524b9eec",
           "deployed_commit": "d6704b5c13c7ab857fb5b0df0bedce9c60a68162",
-          "continuation_commit": "2dd98332b10bef7e50909c2c1ca3b5eab0f164ac",
+          "continuation_commit": "0799a74e22d88f4ebcb8cc1c3215f5088280a6b7",
           "candidate_commit": "d6704b5c13c7ab857fb5b0df0bedce9c60a68162",
           "candidate_deployed": true,
-          "continuation_residual": true
+          "continuation_residual": true,
+          "prior_code_fix_commit": "2dd98332b10bef7e50909c2c1ca3b5eab0f164ac"
         }
       ],
       "expected_evidence": [
@@ -21743,13 +21752,14 @@
           "type": "production",
           "verdict": "VERIFIED",
           "artifact_path": "plans/features/self-diag-01/evidence/continuation-2.58.379/README.md",
-          "artifact_sha256": "d0257d261d56554e870b3eeba15a39f0255a66916e49793fc97daba41486983b",
+          "artifact_sha256": "0c1ac9b2994b0e0077afe5fd4b3c19935c061077c2767f2a69933a74aa4063b3",
           "checks_path": "plans/features/self-diag-01/evidence/continuation-2.58.379/checks.json",
-          "checks_sha256": "b754c2fd491ec7ecdb0d7abaf46f50fedb09843ce537123e95cf2996515a6fc6",
+          "checks_sha256": "bdcd02a3cce7b8f4a1907dc88e892e62b34bb964d3b438f12f7ca98d524b9eec",
           "deployed_commit": "d6704b5c13c7ab857fb5b0df0bedce9c60a68162",
-          "continuation_commit": "2dd98332b10bef7e50909c2c1ca3b5eab0f164ac",
+          "continuation_commit": "0799a74e22d88f4ebcb8cc1c3215f5088280a6b7",
           "candidate_commit": "d6704b5c13c7ab857fb5b0df0bedce9c60a68162",
-          "candidate_deployed": true
+          "candidate_deployed": true,
+          "prior_code_fix_commit": "2dd98332b10bef7e50909c2c1ca3b5eab0f164ac"
         }
       ],
       "expected_evidence": [
@@ -21935,14 +21945,15 @@
           "type": "verification",
           "verdict": "READY_FOR_LIVE",
           "artifact_path": "plans/features/self-diag-01/evidence/continuation-2.58.379/README.md",
-          "artifact_sha256": "d0257d261d56554e870b3eeba15a39f0255a66916e49793fc97daba41486983b",
+          "artifact_sha256": "0c1ac9b2994b0e0077afe5fd4b3c19935c061077c2767f2a69933a74aa4063b3",
           "checks_path": "plans/features/self-diag-01/evidence/continuation-2.58.379/checks.json",
-          "checks_sha256": "b754c2fd491ec7ecdb0d7abaf46f50fedb09843ce537123e95cf2996515a6fc6",
+          "checks_sha256": "bdcd02a3cce7b8f4a1907dc88e892e62b34bb964d3b438f12f7ca98d524b9eec",
           "deployed_commit": "d6704b5c13c7ab857fb5b0df0bedce9c60a68162",
-          "continuation_commit": "2dd98332b10bef7e50909c2c1ca3b5eab0f164ac",
+          "continuation_commit": "0799a74e22d88f4ebcb8cc1c3215f5088280a6b7",
           "candidate_commit": "d6704b5c13c7ab857fb5b0df0bedce9c60a68162",
           "candidate_deployed": true,
-          "continuation_residual": true
+          "continuation_residual": true,
+          "prior_code_fix_commit": "2dd98332b10bef7e50909c2c1ca3b5eab0f164ac"
         }
       ],
       "expected_evidence": [
@@ -22387,18 +22398,19 @@
         },
         {
           "ref": "continuation-2.58.379/README.md §1-§2 (production 2.58.379 @d6704b5c; continuation 2dd98332b)",
-          "observation": "Локально подтверждены handler-тесты: bare/канонический триггер, caption, reply на message_id, per-chat cooldown, busy-контур, 🗿 при пустом ответе (612 passed); bounded commit attempt добавлен в 2dd98332b. Production: 0 checkup_triggered/24ч (последний 2026-12-15); 2dd98332b не выложен; resume: живой bare-чекап в личном чате на 2.58.379 + после выкладки фикса.",
+          "observation": "Локально подтверждены handler-тесты: bare/канонический триггер, caption, reply на message_id, per-chat cooldown, busy-контур, 🗿 при пустом ответе (617 passed); bounded commit attempt добавлен в 2dd98332b. Production: 0 checkup_triggered/24ч (последний 2026-12-15); 2dd98332b не выложен; resume: живой bare-чекап в личном чате на 2.58.379 + после выкладки фикса.",
           "type": "verification",
           "verdict": "READY_FOR_LIVE",
           "artifact_path": "plans/features/self-diag-01/evidence/continuation-2.58.379/README.md",
-          "artifact_sha256": "d0257d261d56554e870b3eeba15a39f0255a66916e49793fc97daba41486983b",
+          "artifact_sha256": "0c1ac9b2994b0e0077afe5fd4b3c19935c061077c2767f2a69933a74aa4063b3",
           "checks_path": "plans/features/self-diag-01/evidence/continuation-2.58.379/checks.json",
-          "checks_sha256": "b754c2fd491ec7ecdb0d7abaf46f50fedb09843ce537123e95cf2996515a6fc6",
+          "checks_sha256": "bdcd02a3cce7b8f4a1907dc88e892e62b34bb964d3b438f12f7ca98d524b9eec",
           "deployed_commit": "d6704b5c13c7ab857fb5b0df0bedce9c60a68162",
-          "continuation_commit": "2dd98332b10bef7e50909c2c1ca3b5eab0f164ac",
+          "continuation_commit": "0799a74e22d88f4ebcb8cc1c3215f5088280a6b7",
           "candidate_commit": "d6704b5c13c7ab857fb5b0df0bedce9c60a68162",
           "candidate_deployed": true,
-          "continuation_residual": true
+          "continuation_residual": true,
+          "prior_code_fix_commit": "2dd98332b10bef7e50909c2c1ca3b5eab0f164ac"
         }
       ],
       "expected_evidence": [
@@ -22421,7 +22433,7 @@
       },
       "continuation_2_58_379": {
         "verdict": "READY_FOR_LIVE",
-        "observation": "Локально подтверждены handler-тесты: bare/канонический триггер, caption, reply на message_id, per-chat cooldown, busy-контур, 🗿 при пустом ответе (612 passed); bounded commit attempt добавлен в 2dd98332b. Production: 0 checkup_triggered/24ч (последний 2026-12-15); 2dd98332b не выложен; resume: живой bare-чекап в личном чате на 2.58.379 + после выкладки фикса.",
+        "observation": "Локально подтверждены handler-тесты: bare/канонический триггер, caption, reply на message_id, per-chat cooldown, busy-контур, 🗿 при пустом ответе (617 passed); bounded commit attempt добавлен в 2dd98332b. Production: 0 checkup_triggered/24ч (последний 2026-12-15); 2dd98332b не выложен; resume: живой bare-чекап в личном чате на 2.58.379 + после выкладки фикса.",
         "document": "plans/features/self-diag-01/evidence/continuation-2.58.379/README.md"
       }
     },
@@ -22584,14 +22596,15 @@
           "type": "verification",
           "verdict": "READY_FOR_LIVE",
           "artifact_path": "plans/features/self-diag-01/evidence/continuation-2.58.379/README.md",
-          "artifact_sha256": "d0257d261d56554e870b3eeba15a39f0255a66916e49793fc97daba41486983b",
+          "artifact_sha256": "0c1ac9b2994b0e0077afe5fd4b3c19935c061077c2767f2a69933a74aa4063b3",
           "checks_path": "plans/features/self-diag-01/evidence/continuation-2.58.379/checks.json",
-          "checks_sha256": "b754c2fd491ec7ecdb0d7abaf46f50fedb09843ce537123e95cf2996515a6fc6",
+          "checks_sha256": "bdcd02a3cce7b8f4a1907dc88e892e62b34bb964d3b438f12f7ca98d524b9eec",
           "deployed_commit": "d6704b5c13c7ab857fb5b0df0bedce9c60a68162",
-          "continuation_commit": "2dd98332b10bef7e50909c2c1ca3b5eab0f164ac",
+          "continuation_commit": "0799a74e22d88f4ebcb8cc1c3215f5088280a6b7",
           "candidate_commit": "d6704b5c13c7ab857fb5b0df0bedce9c60a68162",
           "candidate_deployed": true,
-          "continuation_residual": true
+          "continuation_residual": true,
+          "prior_code_fix_commit": "2dd98332b10bef7e50909c2c1ca3b5eab0f164ac"
         }
       ],
       "expected_evidence": [
@@ -23097,7 +23110,7 @@
       "acceptance": "Модуль «Обзор» показывает реальные status/probe источников, last observed, runtime type, PID, uptime, deployed_sha, log backend identity, GitHub code-check state, last successful analysis и summary недостающего evidence.",
       "live_required": true,
       "live_when": "postdeploy",
-      "status": "VERIFIED",
+      "status": "READY_FOR_LIVE",
       "evidence": [
         {
           "ref": "binding-d6-d5e97727...md §1-§4 (39/932/661+1)",
@@ -23270,17 +23283,19 @@
         },
         {
           "ref": "continuation-2.58.379/README.md §1-§2 (production 2.58.379 @d6704b5c; continuation 2dd98332b)",
-          "observation": "production /api/status/self-diagnosis 2.58.379: version=2.58.379, PID=3618808==systemd MainPID, uptime=1174 int, started_at совпадает /api/status, deployed_sha/checkout=d6704b5c…, dirty=false, runtime_type=python, code_check provider=github/source_read_enabled=true/repo=Henry-Case-dev/adminbot, 26 declared sources/missing_evidence=26, resources/jobs; rendered UI 1440/390 показывает те же факты, 0 overflow/0 POST; исправлен stale test double _no_health (7/7).",
-          "type": "production",
-          "verdict": "VERIFIED",
+          "observation": "READY_FOR_LIVE — review-блокер подтверждён и исправлен в 0799a74e2 (не выложено). Production 2.58.379 /api/status/self-diagnosis не содержит log_backend (has_log_backend=false), старый UI показывает «лог-бэкенд: github» (смешение code_check.provider); фикс 0799a74e2 добавляет отдельное log_backend (systemd_journal, unit admin_bot.service) и раздельную подпись «Лог-бэкенд» / «Проверка кода: GitHub». Локальный кандидатный рендер 1440/900 и 390/844 (блок прокручен в viewport, оба поля видимы) + API/JS тесты прошли. Residual: выложить 0799a74e2 (+2dd98332b), проверить реальный production payload log_backend и live Overview 1440/390 с обоими полями; до этого VERIFIED не ставится.",
+          "type": "verification",
+          "verdict": "READY_FOR_LIVE",
           "artifact_path": "plans/features/self-diag-01/evidence/continuation-2.58.379/README.md",
-          "artifact_sha256": "d0257d261d56554e870b3eeba15a39f0255a66916e49793fc97daba41486983b",
+          "artifact_sha256": "0c1ac9b2994b0e0077afe5fd4b3c19935c061077c2767f2a69933a74aa4063b3",
           "checks_path": "plans/features/self-diag-01/evidence/continuation-2.58.379/checks.json",
-          "checks_sha256": "b754c2fd491ec7ecdb0d7abaf46f50fedb09843ce537123e95cf2996515a6fc6",
+          "checks_sha256": "bdcd02a3cce7b8f4a1907dc88e892e62b34bb964d3b438f12f7ca98d524b9eec",
           "deployed_commit": "d6704b5c13c7ab857fb5b0df0bedce9c60a68162",
-          "continuation_commit": "2dd98332b10bef7e50909c2c1ca3b5eab0f164ac",
+          "continuation_commit": "0799a74e22d88f4ebcb8cc1c3215f5088280a6b7",
           "candidate_commit": "d6704b5c13c7ab857fb5b0df0bedce9c60a68162",
-          "candidate_deployed": true
+          "candidate_deployed": true,
+          "prior_code_fix_commit": "2dd98332b10bef7e50909c2c1ca3b5eab0f164ac",
+          "continuation_residual": true
         }
       ],
       "expected_evidence": [
@@ -23302,8 +23317,8 @@
         "contract_ref": "SD1-D6-12; evidence/d6/review-d6-final.md#L3 (D6 ready for single release; not production acceptance)"
       },
       "continuation_2_58_379": {
-        "verdict": "VERIFIED",
-        "observation": "production /api/status/self-diagnosis 2.58.379: version=2.58.379, PID=3618808==systemd MainPID, uptime=1174 int, started_at совпадает /api/status, deployed_sha/checkout=d6704b5c…, dirty=false, runtime_type=python, code_check provider=github/source_read_enabled=true/repo=Henry-Case-dev/adminbot, 26 declared sources/missing_evidence=26, resources/jobs; rendered UI 1440/390 показывает те же факты, 0 overflow/0 POST; исправлен stale test double _no_health (7/7).",
+        "verdict": "READY_FOR_LIVE",
+        "observation": "READY_FOR_LIVE — review-блокер подтверждён и исправлен в 0799a74e2 (не выложено). Production 2.58.379 /api/status/self-diagnosis не содержит log_backend (has_log_backend=false), старый UI показывает «лог-бэкенд: github» (смешение code_check.provider); фикс 0799a74e2 добавляет отдельное log_backend (systemd_journal, unit admin_bot.service) и раздельную подпись «Лог-бэкенд» / «Проверка кода: GitHub». Локальный кандидатный рендер 1440/900 и 390/844 (блок прокручен в viewport, оба поля видимы) + API/JS тесты прошли. Residual: выложить 0799a74e2 (+2dd98332b), проверить реальный production payload log_backend и live Overview 1440/390 с обоими полями; до этого VERIFIED не ставится.",
         "document": "plans/features/self-diag-01/evidence/continuation-2.58.379/README.md"
       }
     },
@@ -23899,17 +23914,18 @@
         },
         {
           "ref": "continuation-2.58.379/README.md §1-§2 (production 2.58.379 @d6704b5c; continuation 2dd98332b)",
-          "observation": "production /api/access/diagnostic_policy admin 200: 9 items (PUBLIC_TECH 6, CHAT_SCOPED 2, PROMPT_CONTENT 1), roles 3, actions view/run/edit, secret_policy deny/configurable=false, chat_admin_verification telegram_get_chat_member/statuses [administrator,creator], effective_state.secret_class_denied_always=true; member 403; explain admin verified_owner / member unverified; audit 8 metadata-записей без prompt body/credential values; rendered UI 1440/390 9 карточек/16 действий/explain/audit, 0 secret markers.",
+          "observation": "production /api/access/diagnostic_policy admin 200: 9 items (PUBLIC_TECH 6, CHAT_SCOPED 2, PROMPT_CONTENT 1), roles 3, actions view/run/edit, secret_policy deny/configurable=false, chat_admin_verification telegram_get_chat_member/[administrator,creator], effective_state.secret_class_denied_always=true; member 403; explain admin project_owner/verified_owner, member unverified; audit endpoint — 10 metadata-записей на момент read-only probe (effective_state.audit_records=9 на момент policy-снимка; последовательные read-only GET; только metadata-поля без prompt body/credential values); rendered UI 1440/390: 9 карточек/16 действий/explain/audit, 0 secret markers.",
           "type": "production",
           "verdict": "VERIFIED",
           "artifact_path": "plans/features/self-diag-01/evidence/continuation-2.58.379/README.md",
-          "artifact_sha256": "d0257d261d56554e870b3eeba15a39f0255a66916e49793fc97daba41486983b",
+          "artifact_sha256": "0c1ac9b2994b0e0077afe5fd4b3c19935c061077c2767f2a69933a74aa4063b3",
           "checks_path": "plans/features/self-diag-01/evidence/continuation-2.58.379/checks.json",
-          "checks_sha256": "b754c2fd491ec7ecdb0d7abaf46f50fedb09843ce537123e95cf2996515a6fc6",
+          "checks_sha256": "bdcd02a3cce7b8f4a1907dc88e892e62b34bb964d3b438f12f7ca98d524b9eec",
           "deployed_commit": "d6704b5c13c7ab857fb5b0df0bedce9c60a68162",
-          "continuation_commit": "2dd98332b10bef7e50909c2c1ca3b5eab0f164ac",
+          "continuation_commit": "0799a74e22d88f4ebcb8cc1c3215f5088280a6b7",
           "candidate_commit": "d6704b5c13c7ab857fb5b0df0bedce9c60a68162",
-          "candidate_deployed": true
+          "candidate_deployed": true,
+          "prior_code_fix_commit": "2dd98332b10bef7e50909c2c1ca3b5eab0f164ac"
         }
       ],
       "expected_evidence": [
@@ -23933,7 +23949,7 @@
       },
       "continuation_2_58_379": {
         "verdict": "VERIFIED",
-        "observation": "production /api/access/diagnostic_policy admin 200: 9 items (PUBLIC_TECH 6, CHAT_SCOPED 2, PROMPT_CONTENT 1), roles 3, actions view/run/edit, secret_policy deny/configurable=false, chat_admin_verification telegram_get_chat_member/statuses [administrator,creator], effective_state.secret_class_denied_always=true; member 403; explain admin verified_owner / member unverified; audit 8 metadata-записей без prompt body/credential values; rendered UI 1440/390 9 карточек/16 действий/explain/audit, 0 secret markers.",
+        "observation": "production /api/access/diagnostic_policy admin 200: 9 items (PUBLIC_TECH 6, CHAT_SCOPED 2, PROMPT_CONTENT 1), roles 3, actions view/run/edit, secret_policy deny/configurable=false, chat_admin_verification telegram_get_chat_member/[administrator,creator], effective_state.secret_class_denied_always=true; member 403; explain admin project_owner/verified_owner, member unverified; audit endpoint — 10 metadata-записей на момент read-only probe (effective_state.audit_records=9 на момент policy-снимка; последовательные read-only GET; только metadata-поля без prompt body/credential values); rendered UI 1440/390: 9 карточек/16 действий/explain/audit, 0 secret markers.",
         "document": "plans/features/self-diag-01/evidence/continuation-2.58.379/README.md"
       }
     },
@@ -24401,14 +24417,15 @@
           "type": "verification",
           "verdict": "READY_FOR_LIVE",
           "artifact_path": "plans/features/self-diag-01/evidence/continuation-2.58.379/README.md",
-          "artifact_sha256": "d0257d261d56554e870b3eeba15a39f0255a66916e49793fc97daba41486983b",
+          "artifact_sha256": "0c1ac9b2994b0e0077afe5fd4b3c19935c061077c2767f2a69933a74aa4063b3",
           "checks_path": "plans/features/self-diag-01/evidence/continuation-2.58.379/checks.json",
-          "checks_sha256": "b754c2fd491ec7ecdb0d7abaf46f50fedb09843ce537123e95cf2996515a6fc6",
+          "checks_sha256": "bdcd02a3cce7b8f4a1907dc88e892e62b34bb964d3b438f12f7ca98d524b9eec",
           "deployed_commit": "d6704b5c13c7ab857fb5b0df0bedce9c60a68162",
-          "continuation_commit": "2dd98332b10bef7e50909c2c1ca3b5eab0f164ac",
+          "continuation_commit": "0799a74e22d88f4ebcb8cc1c3215f5088280a6b7",
           "candidate_commit": "d6704b5c13c7ab857fb5b0df0bedce9c60a68162",
           "candidate_deployed": true,
-          "continuation_residual": true
+          "continuation_residual": true,
+          "prior_code_fix_commit": "2dd98332b10bef7e50909c2c1ca3b5eab0f164ac"
         }
       ],
       "expected_evidence": [
@@ -24609,13 +24626,14 @@
           "type": "production",
           "verdict": "VERIFIED",
           "artifact_path": "plans/features/self-diag-01/evidence/continuation-2.58.379/README.md",
-          "artifact_sha256": "d0257d261d56554e870b3eeba15a39f0255a66916e49793fc97daba41486983b",
+          "artifact_sha256": "0c1ac9b2994b0e0077afe5fd4b3c19935c061077c2767f2a69933a74aa4063b3",
           "checks_path": "plans/features/self-diag-01/evidence/continuation-2.58.379/checks.json",
-          "checks_sha256": "b754c2fd491ec7ecdb0d7abaf46f50fedb09843ce537123e95cf2996515a6fc6",
+          "checks_sha256": "bdcd02a3cce7b8f4a1907dc88e892e62b34bb964d3b438f12f7ca98d524b9eec",
           "deployed_commit": "d6704b5c13c7ab857fb5b0df0bedce9c60a68162",
-          "continuation_commit": "2dd98332b10bef7e50909c2c1ca3b5eab0f164ac",
+          "continuation_commit": "0799a74e22d88f4ebcb8cc1c3215f5088280a6b7",
           "candidate_commit": "d6704b5c13c7ab857fb5b0df0bedce9c60a68162",
-          "candidate_deployed": true
+          "candidate_deployed": true,
+          "prior_code_fix_commit": "2dd98332b10bef7e50909c2c1ca3b5eab0f164ac"
         }
       ],
       "expected_evidence": [
@@ -26292,14 +26310,15 @@
           "type": "verification",
           "verdict": "READY_FOR_LIVE",
           "artifact_path": "plans/features/self-diag-01/evidence/continuation-2.58.379/README.md",
-          "artifact_sha256": "d0257d261d56554e870b3eeba15a39f0255a66916e49793fc97daba41486983b",
+          "artifact_sha256": "0c1ac9b2994b0e0077afe5fd4b3c19935c061077c2767f2a69933a74aa4063b3",
           "checks_path": "plans/features/self-diag-01/evidence/continuation-2.58.379/checks.json",
-          "checks_sha256": "b754c2fd491ec7ecdb0d7abaf46f50fedb09843ce537123e95cf2996515a6fc6",
+          "checks_sha256": "bdcd02a3cce7b8f4a1907dc88e892e62b34bb964d3b438f12f7ca98d524b9eec",
           "deployed_commit": "d6704b5c13c7ab857fb5b0df0bedce9c60a68162",
-          "continuation_commit": "2dd98332b10bef7e50909c2c1ca3b5eab0f164ac",
+          "continuation_commit": "0799a74e22d88f4ebcb8cc1c3215f5088280a6b7",
           "candidate_commit": "d6704b5c13c7ab857fb5b0df0bedce9c60a68162",
           "candidate_deployed": true,
-          "continuation_residual": true
+          "continuation_residual": true,
+          "prior_code_fix_commit": "2dd98332b10bef7e50909c2c1ca3b5eab0f164ac"
         }
       ],
       "expected_evidence": [
@@ -26470,18 +26489,19 @@
         },
         {
           "ref": "continuation-2.58.379/README.md §1-§2 (production 2.58.379 @d6704b5c; continuation 2dd98332b)",
-          "observation": "Историческое independent review Approved присутствует в Git-истории (sha256 совпал); продолжение: focused 612 passed + production read-only + rendered UI; текущий commit 2dd98332b ждёт независимого Reviewer (self-approval не заявляется). Resume: Orchestrator/Reviewer review 2dd98332b (prompt redaction/unauthorized readback/commit-metadata fix) до выкладки.",
+          "observation": "Историческое independent review Approved присутствует в Git-истории (sha256 совпал); продолжение: focused 617 passed, JS/UI tests, production read-only, rendered UI; 2dd98332b независимо проверен PASS, новый фикс 0799a74e2 (D6-12) ждёт независимого Reviewer (self-approval не заявляется). Resume: Orchestrator/Reviewer review 0799a74e2 + повторно подтвердить D6-12 после выкладки.",
           "type": "review",
           "verdict": "READY_FOR_LIVE",
           "artifact_path": "plans/features/self-diag-01/evidence/continuation-2.58.379/README.md",
-          "artifact_sha256": "d0257d261d56554e870b3eeba15a39f0255a66916e49793fc97daba41486983b",
+          "artifact_sha256": "0c1ac9b2994b0e0077afe5fd4b3c19935c061077c2767f2a69933a74aa4063b3",
           "checks_path": "plans/features/self-diag-01/evidence/continuation-2.58.379/checks.json",
-          "checks_sha256": "b754c2fd491ec7ecdb0d7abaf46f50fedb09843ce537123e95cf2996515a6fc6",
+          "checks_sha256": "bdcd02a3cce7b8f4a1907dc88e892e62b34bb964d3b438f12f7ca98d524b9eec",
           "deployed_commit": "d6704b5c13c7ab857fb5b0df0bedce9c60a68162",
-          "continuation_commit": "2dd98332b10bef7e50909c2c1ca3b5eab0f164ac",
+          "continuation_commit": "0799a74e22d88f4ebcb8cc1c3215f5088280a6b7",
           "candidate_commit": "d6704b5c13c7ab857fb5b0df0bedce9c60a68162",
           "candidate_deployed": true,
-          "continuation_residual": true
+          "continuation_residual": true,
+          "prior_code_fix_commit": "2dd98332b10bef7e50909c2c1ca3b5eab0f164ac"
         }
       ],
       "expected_evidence": [
@@ -26501,7 +26521,7 @@
       },
       "continuation_2_58_379": {
         "verdict": "READY_FOR_LIVE",
-        "observation": "Историческое independent review Approved присутствует в Git-истории (sha256 совпал); продолжение: focused 612 passed + production read-only + rendered UI; текущий commit 2dd98332b ждёт независимого Reviewer (self-approval не заявляется). Resume: Orchestrator/Reviewer review 2dd98332b (prompt redaction/unauthorized readback/commit-metadata fix) до выкладки.",
+        "observation": "Историческое independent review Approved присутствует в Git-истории (sha256 совпал); продолжение: focused 617 passed, JS/UI tests, production read-only, rendered UI; 2dd98332b независимо проверен PASS, новый фикс 0799a74e2 (D6-12) ждёт независимого Reviewer (self-approval не заявляется). Resume: Orchestrator/Reviewer review 0799a74e2 + повторно подтвердить D6-12 после выкладки.",
         "document": "plans/features/self-diag-01/evidence/continuation-2.58.379/README.md"
       }
     },
@@ -26656,13 +26676,14 @@
           "type": "verification",
           "verdict": "VERIFIED",
           "artifact_path": "plans/features/self-diag-01/evidence/continuation-2.58.379/README.md",
-          "artifact_sha256": "d0257d261d56554e870b3eeba15a39f0255a66916e49793fc97daba41486983b",
+          "artifact_sha256": "0c1ac9b2994b0e0077afe5fd4b3c19935c061077c2767f2a69933a74aa4063b3",
           "checks_path": "plans/features/self-diag-01/evidence/continuation-2.58.379/checks.json",
-          "checks_sha256": "b754c2fd491ec7ecdb0d7abaf46f50fedb09843ce537123e95cf2996515a6fc6",
+          "checks_sha256": "bdcd02a3cce7b8f4a1907dc88e892e62b34bb964d3b438f12f7ca98d524b9eec",
           "deployed_commit": "d6704b5c13c7ab857fb5b0df0bedce9c60a68162",
-          "continuation_commit": "2dd98332b10bef7e50909c2c1ca3b5eab0f164ac",
+          "continuation_commit": "0799a74e22d88f4ebcb8cc1c3215f5088280a6b7",
           "candidate_commit": "d6704b5c13c7ab857fb5b0df0bedce9c60a68162",
-          "candidate_deployed": true
+          "candidate_deployed": true,
+          "prior_code_fix_commit": "2dd98332b10bef7e50909c2c1ca3b5eab0f164ac"
         }
       ],
       "expected_evidence": [
@@ -26837,13 +26858,14 @@
           "type": "verification",
           "verdict": "VERIFIED",
           "artifact_path": "plans/features/self-diag-01/evidence/continuation-2.58.379/README.md",
-          "artifact_sha256": "d0257d261d56554e870b3eeba15a39f0255a66916e49793fc97daba41486983b",
+          "artifact_sha256": "0c1ac9b2994b0e0077afe5fd4b3c19935c061077c2767f2a69933a74aa4063b3",
           "checks_path": "plans/features/self-diag-01/evidence/continuation-2.58.379/checks.json",
-          "checks_sha256": "b754c2fd491ec7ecdb0d7abaf46f50fedb09843ce537123e95cf2996515a6fc6",
+          "checks_sha256": "bdcd02a3cce7b8f4a1907dc88e892e62b34bb964d3b438f12f7ca98d524b9eec",
           "deployed_commit": "d6704b5c13c7ab857fb5b0df0bedce9c60a68162",
-          "continuation_commit": "2dd98332b10bef7e50909c2c1ca3b5eab0f164ac",
+          "continuation_commit": "0799a74e22d88f4ebcb8cc1c3215f5088280a6b7",
           "candidate_commit": "d6704b5c13c7ab857fb5b0df0bedce9c60a68162",
-          "candidate_deployed": true
+          "candidate_deployed": true,
+          "prior_code_fix_commit": "2dd98332b10bef7e50909c2c1ca3b5eab0f164ac"
         }
       ],
       "expected_evidence": [
@@ -27018,13 +27040,14 @@
           "type": "production",
           "verdict": "VERIFIED",
           "artifact_path": "plans/features/self-diag-01/evidence/continuation-2.58.379/README.md",
-          "artifact_sha256": "d0257d261d56554e870b3eeba15a39f0255a66916e49793fc97daba41486983b",
+          "artifact_sha256": "0c1ac9b2994b0e0077afe5fd4b3c19935c061077c2767f2a69933a74aa4063b3",
           "checks_path": "plans/features/self-diag-01/evidence/continuation-2.58.379/checks.json",
-          "checks_sha256": "b754c2fd491ec7ecdb0d7abaf46f50fedb09843ce537123e95cf2996515a6fc6",
+          "checks_sha256": "bdcd02a3cce7b8f4a1907dc88e892e62b34bb964d3b438f12f7ca98d524b9eec",
           "deployed_commit": "d6704b5c13c7ab857fb5b0df0bedce9c60a68162",
-          "continuation_commit": "2dd98332b10bef7e50909c2c1ca3b5eab0f164ac",
+          "continuation_commit": "0799a74e22d88f4ebcb8cc1c3215f5088280a6b7",
           "candidate_commit": "d6704b5c13c7ab857fb5b0df0bedce9c60a68162",
-          "candidate_deployed": true
+          "candidate_deployed": true,
+          "prior_code_fix_commit": "2dd98332b10bef7e50909c2c1ca3b5eab0f164ac"
         }
       ],
       "expected_evidence": [
@@ -28117,25 +28140,24 @@
   ],
   "continuation_2_58_379": {
     "schema": 1,
-    "captured_utc": "2026-12-23T02:24:00Z",
+    "captured_utc": "2026-12-23T02:42:47Z",
     "deployed_version": "2.58.379",
     "deployed_runtime_commit": "d6704b5c13c7ab857fb5b0df0bedce9c60a68162",
     "deployed_tree": "2ecc304e557774f167bd4239e65561baab220652",
     "evidence_base_head": "0c62a5d3b8d39b68768364281715a0a4fcea0f0e",
     "branch": "feature/self-diag-01-continuation",
-    "continuation_commit": "2dd98332b10bef7e50909c2c1ca3b5eab0f164ac",
+    "continuation_commit": "0799a74e22d88f4ebcb8cc1c3215f5088280a6b7",
     "continuation_commit_deployed": false,
     "artifact_path": "plans/features/self-diag-01/evidence/continuation-2.58.379/README.md",
-    "artifact_sha256": "d0257d261d56554e870b3eeba15a39f0255a66916e49793fc97daba41486983b",
+    "artifact_sha256": "0c1ac9b2994b0e0077afe5fd4b3c19935c061077c2767f2a69933a74aa4063b3",
     "checks_path": "plans/features/self-diag-01/evidence/continuation-2.58.379/checks.json",
-    "checks_sha256": "b754c2fd491ec7ecdb0d7abaf46f50fedb09843ce537123e95cf2996515a6fc6",
+    "checks_sha256": "bdcd02a3cce7b8f4a1907dc88e892e62b34bb964d3b438f12f7ca98d524b9eec",
     "verified_source_ids": [
       "L00029",
       "L00093",
       "L00100",
       "L00282",
       "L00344",
-      "L00362",
       "L00367",
       "L00378",
       "L00505",
@@ -28151,6 +28173,7 @@
       "L00345",
       "L00351",
       "L00352",
+      "L00362",
       "L00377",
       "L00503",
       "L00504"
@@ -28190,7 +28213,7 @@
         "source_id": "L00245",
         "req_id": "SD1-D5-05",
         "verdict": "READY_FOR_LIVE",
-        "observation": "Серверная часть prompt_readback (plain text/чанки без LLM-перефразирования, typed auth, ACL/redaction) подтверждена tests/test_prompt_readback (612 passed) и production ACL (admin prompt history 200, member 403, prompt value скрыт). Live: 0 событий prompt_readback_* в production; нужна реальная выдача/ack в Telegram на 2.58.379."
+        "observation": "Серверная часть prompt_readback (plain text/чанки без LLM-перефразирования, typed auth, ACL/redaction) подтверждена tests/test_prompt_readback (617 passed) и production ACL (admin prompt history 200, member 403, prompt value скрыт). Live: 0 событий prompt_readback_* в production; нужна реальная выдача/ack в Telegram на 2.58.379."
       },
       {
         "source_id": "L00282",
@@ -28226,7 +28249,7 @@
         "source_id": "L00351",
         "req_id": "SD1-D6-06",
         "verdict": "READY_FOR_LIVE",
-        "observation": "Локально подтверждены handler-тесты: bare/канонический триггер, caption, reply на message_id, per-chat cooldown, busy-контур, 🗿 при пустом ответе (612 passed); bounded commit attempt добавлен в 2dd98332b. Production: 0 checkup_triggered/24ч (последний 2026-12-15); 2dd98332b не выложен; resume: живой bare-чекап в личном чате на 2.58.379 + после выкладки фикса."
+        "observation": "Локально подтверждены handler-тесты: bare/канонический триггер, caption, reply на message_id, per-chat cooldown, busy-контур, 🗿 при пустом ответе (617 passed); bounded commit attempt добавлен в 2dd98332b. Production: 0 checkup_triggered/24ч (последний 2026-12-15); 2dd98332b не выложен; resume: живой bare-чекап в личном чате на 2.58.379 + после выкладки фикса."
       },
       {
         "source_id": "L00352",
@@ -28237,14 +28260,14 @@
       {
         "source_id": "L00362",
         "req_id": "SD1-D6-12",
-        "verdict": "VERIFIED",
-        "observation": "production /api/status/self-diagnosis 2.58.379: version=2.58.379, PID=3618808==systemd MainPID, uptime=1174 int, started_at совпадает /api/status, deployed_sha/checkout=d6704b5c…, dirty=false, runtime_type=python, code_check provider=github/source_read_enabled=true/repo=Henry-Case-dev/adminbot, 26 declared sources/missing_evidence=26, resources/jobs; rendered UI 1440/390 показывает те же факты, 0 overflow/0 POST; исправлен stale test double _no_health (7/7)."
+        "verdict": "READY_FOR_LIVE",
+        "observation": "READY_FOR_LIVE — review-блокер подтверждён и исправлен в 0799a74e2 (не выложено). Production 2.58.379 /api/status/self-diagnosis не содержит log_backend (has_log_backend=false), старый UI показывает «лог-бэкенд: github» (смешение code_check.provider); фикс 0799a74e2 добавляет отдельное log_backend (systemd_journal, unit admin_bot.service) и раздельную подпись «Лог-бэкенд» / «Проверка кода: GitHub». Локальный кандидатный рендер 1440/900 и 390/844 (блок прокручен в viewport, оба поля видимы) + API/JS тесты прошли. Residual: выложить 0799a74e2 (+2dd98332b), проверить реальный production payload log_backend и live Overview 1440/390 с обоими полями; до этого VERIFIED не ставится."
       },
       {
         "source_id": "L00367",
         "req_id": "SD1-D2-32",
         "verdict": "VERIFIED",
-        "observation": "production /api/access/diagnostic_policy admin 200: 9 items (PUBLIC_TECH 6, CHAT_SCOPED 2, PROMPT_CONTENT 1), roles 3, actions view/run/edit, secret_policy deny/configurable=false, chat_admin_verification telegram_get_chat_member/statuses [administrator,creator], effective_state.secret_class_denied_always=true; member 403; explain admin verified_owner / member unverified; audit 8 metadata-записей без prompt body/credential values; rendered UI 1440/390 9 карточек/16 действий/explain/audit, 0 secret markers."
+        "observation": "production /api/access/diagnostic_policy admin 200: 9 items (PUBLIC_TECH 6, CHAT_SCOPED 2, PROMPT_CONTENT 1), roles 3, actions view/run/edit, secret_policy deny/configurable=false, chat_admin_verification telegram_get_chat_member/[administrator,creator], effective_state.secret_class_denied_always=true; member 403; explain admin project_owner/verified_owner, member unverified; audit endpoint — 10 metadata-записей на момент read-only probe (effective_state.audit_records=9 на момент policy-снимка; последовательные read-only GET; только metadata-поля без prompt body/credential values); rendered UI 1440/390: 9 карточек/16 действий/explain/audit, 0 secret markers."
       },
       {
         "source_id": "L00377",
@@ -28268,7 +28291,7 @@
         "source_id": "L00504",
         "req_id": "SD1-D7-04",
         "verdict": "READY_FOR_LIVE",
-        "observation": "Историческое independent review Approved присутствует в Git-истории (sha256 совпал); продолжение: focused 612 passed + production read-only + rendered UI; текущий commit 2dd98332b ждёт независимого Reviewer (self-approval не заявляется). Resume: Orchestrator/Reviewer review 2dd98332b (prompt redaction/unauthorized readback/commit-metadata fix) до выкладки."
+        "observation": "Историческое independent review Approved присутствует в Git-истории (sha256 совпал); продолжение: focused 617 passed, JS/UI tests, production read-only, rendered UI; 2dd98332b независимо проверен PASS, новый фикс 0799a74e2 (D6-12) ждёт независимого Reviewer (self-approval не заявляется). Resume: Orchestrator/Reviewer review 0799a74e2 + повторно подтвердить D6-12 после выкладки."
       },
       {
         "source_id": "L00505",
@@ -28300,14 +28323,31 @@
         "rows": [
           "SD1-D4-09",
           "SD1-D6-07"
-        ]
+        ],
+        "review": "independent review round1: PASS"
+      },
+      {
+        "commit": "0799a74e22d88f4ebcb8cc1c3215f5088280a6b7",
+        "files": [
+          "services/system_logs_fetcher.py",
+          "web/api/routes.py",
+          "web/index.html",
+          "web/app.js"
+        ],
+        "summary": "expose real local log_backend identity (systemd_journal/container_stream_or_ledger/standalone_stream_or_ledger or honest unknown/unavailable) in /api/status/self-diagnosis separately from code_check.provider; UI labels «Лог-бэкенд» and «Проверка кода» separately; tests API/frontend/JS; rendered candidate 1440/390 with both fields visible",
+        "rows": [
+          "SD1-D6-12"
+        ],
+        "review": "pending independent review; not deployed"
       }
     ],
     "evidence_inconsistencies": [
       "historical map deployed_version/candidate bindings still 2.58.198 (kept; continuation block added)",
-      "10 historical review/binding/deploy artifacts referenced by map absent from current 2.58.379 tree but present in Git history (sha matches map for 3 verified files)",
-      "SD1-GRAL-04 present as two required source rows (L00100,L00507)"
+      "31 historical evidence paths referenced by required map rows are absent from current 2.58.379 tree; 28 have matching sha256 in Git history (including all 10 review/binding/deploy artifacts), 3 (d0-discovery.md, plan.md, slice-graph.json) not found/matched in available refs; full list in checks.json",
+      "SD1-GRAL-04 present as two required source rows (L00100,L00507)",
+      "audit counts synchronized to fresh probe: audit endpoint 10 metadata records, policy.effective_state.audit_records=9 at policy snapshot (sequential read-only calls); old README/checks 8-vs-6 mismatch removed"
     ],
-    "production_side_effects": "none: read-only GET/SELECT/journalctl; settings fingerprint unchanged; no restart, Telegram messages, production golden write, settings/prompt changes, or deploy."
+    "production_side_effects": "none: read-only GET/SELECT/journalctl/systemctl/cgroup; settings fingerprint unchanged; no restart, Telegram messages, production golden write, settings/prompt changes, or deploy.",
+    "prior_code_fix_commit": "2dd98332b10bef7e50909c2c1ca3b5eab0f164ac"
   }
 }
