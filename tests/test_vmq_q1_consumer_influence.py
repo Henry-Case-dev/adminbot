@@ -37,12 +37,15 @@ class ScriptedSource:
     """External provider boundary stub for deterministic local tests."""
 
     def __init__(self, *, probability=0.0, index=0, value=None,
-                 source="quantum", provider="lfdr"):
+                 source="quantum", provider="lfdr", deferred=False,
+                 reason=None):
         self.probability = probability
         self.index = index
         self.value = value
         self.source = source
         self.provider = provider
+        self.deferred = deferred
+        self.reason = reason
         self.calls = []
 
     async def choose(self, primary, alternatives, **kwargs):
@@ -51,6 +54,14 @@ class ScriptedSource:
 
     async def draw_probability(self, **kwargs):
         self.calls.append(("prob", kwargs))
+        if self.deferred:
+            return mrs.DrawResult(
+                value=None, deferred=True,
+                reason=self.reason or "provider_unavailable",
+                source=self.source, selected_source=self.source,
+                provider_id=self.provider, provider=self.provider,
+                draw_id=f"p{len(self.calls)}",
+                policy_version=kwargs.get("policy_version"))
         return mrs.DrawResult(
             value=(self.probability if self.value is None else self.value),
             source=self.source, selected_source="quantum",
@@ -60,6 +71,14 @@ class ScriptedSource:
 
     async def draw_index(self, n, **kwargs):
         self.calls.append(("index", kwargs))
+        if self.deferred:
+            return mrs.DrawResult(
+                index=None, deferred=True,
+                reason=self.reason or "provider_unavailable",
+                source=self.source, selected_source=self.source,
+                provider_id=self.provider, provider=self.provider,
+                draw_id=f"i{len(self.calls)}",
+                policy_version=kwargs.get("policy_version"))
         return mrs.DrawResult(index=min(max(0, int(self.index)), max(0, n - 1)),
                               source=self.source, selected_source="quantum",
                               provider_id=self.provider, provider=self.provider,
@@ -397,9 +416,10 @@ async def test_i02_nostalgia_direction_uses_qan_focus_with_truthful_trace(
 
 
 async def _run_nostalgia_pick(tmp_path, monkeypatch, *, u, pool_size,
-                              name):
+                              name, deferred=False, reason=None):
     db = await _fresh_db(tmp_path, name)
-    src = ScriptedSource(value=u, source="quantum", provider="lfdr")
+    src = ScriptedSource(value=u, source="quantum", provider="lfdr",
+                         deferred=deferred, reason=reason)
     monkeypatch.setattr(mx, "get_source", lambda db=None: src)
     async def _allowed(*a, **k):
         return True, None
@@ -471,6 +491,21 @@ async def test_i02_pick_candidate_applies_qan_focus_for_all_pool_sizes(
     assert refs1[0] == info1["direction"]["chosen_focus_ref"]
     assert refs0 != refs1 or cand0["year_lines"] != cand1["year_lines"]
     assert cand0["year_lines"] or cand0["text"]
+    # Baseline index0 draw must not claim influence/delivery: same candidate
+    # content/order/prompt, selection_changed=false, decision_delivered=false,
+    # and no decision-delivered/published event.
+    assert info0["direction"]["selection_changed"] is False
+    assert info0["direction"]["decision_delivered"] is False
+    assert cand0["_qan_influence"].get("decision_delivered") is False
+    assert not any(e["entity"].get("influence_stage")
+                   == "decision_delivered" for e in ev0)
+    dummy = nw.NostalgiaWorker.__new__(nw.NostalgiaWorker)
+    mca_events.reset_pending()
+    dummy._emit_qan_persisted(-40, cand0)
+    assert mca_events.pending_size() == 0
+    dummy._emit_qan_persisted(-40, cand1)
+    assert mca_events.pending_size() == 1
+    mca_events.reset_pending()
     assert info1["direction"]["selection_changed"] is True
     assert info1["direction"]["decision_delivered"] is True
     dec1 = [e for e in ev1
@@ -479,6 +514,28 @@ async def test_i02_pick_candidate_applies_qan_focus_for_all_pool_sizes(
     assert dec1[-1]["entity"].get("chosen_focus_ref") == refs1[0]
     if pool_size > 4:
         assert len(refs1) == 4 and refs1 != refs0
+
+
+@pytest.mark.asyncio
+async def test_i02_pick_candidate_deferred_draw_no_false_influence(
+        tmp_path, monkeypatch):
+    mca_events.reset_pending()
+    cand, info, ev = await _run_nostalgia_pick(
+        tmp_path, monkeypatch, u=0.99, pool_size=4,
+        name="i02-deferred.db", deferred=True,
+        reason="provider_unavailable")
+    refs = [e["memory_ref"] for e in cand["episodes"]]
+    assert refs == ["episode:ep-3", "episode:ep-2",
+                    "episode:ep-1", "episode:ep-0"]
+    assert info["direction"]["deferred"] is True
+    assert info["direction"].get("decision_delivered") is not True
+    assert cand["_qan_influence"].get("decision_delivered") is not True
+    assert not any(e["entity"].get("influence_stage")
+                   == "decision_delivered" for e in ev)
+    dummy = nw.NostalgiaWorker.__new__(nw.NostalgiaWorker)
+    mca_events.reset_pending()
+    dummy._emit_qan_persisted(-40, cand)
+    assert mca_events.pending_size() == 0
 
 
 @pytest.mark.asyncio

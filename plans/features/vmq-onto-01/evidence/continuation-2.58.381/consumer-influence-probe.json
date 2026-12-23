@@ -184,8 +184,8 @@
           "published_or_persisted": true,
           "evidence_count": 2,
           "persisted_refs": [
-            "episode:4a3301a7dd9e4525a351e8582253ab6e",
-            "episode:90d395ea2752425287d9c383b7b105ac",
+            "episode:7e775a4ae0a3409297f48b2d2cb2427c",
+            "episode:b58dec1a574f417ba1e3d65e43d67246",
             "mca_archive_coverage:-100:2023-11"
           ],
           "coverage_updated": true,
@@ -224,7 +224,7 @@
             "chosen_focus_ref": "episode:ep-3",
             "deterministic_reference_choice": "episode:ep-3",
             "selection_changed": false,
-            "decision_delivered": true,
+            "decision_delivered": false,
             "operation_id": "p1"
           },
           "events": [
@@ -234,13 +234,6 @@
               "baseline": "episode:ep-3",
               "selection_changed": false,
               "decision_delivered": false
-            },
-            {
-              "stage": "decision_delivered",
-              "chosen": "episode:ep-3",
-              "baseline": "episode:ep-3",
-              "selection_changed": false,
-              "decision_delivered": true
             }
           ]
         },
@@ -289,6 +282,8 @@
         }
       ],
       "different_output": true,
+      "no_change_truthful": true,
+      "changed_truthful": true,
       "single_no_influence": {
         "u": 0.99,
         "pool_size": 1,

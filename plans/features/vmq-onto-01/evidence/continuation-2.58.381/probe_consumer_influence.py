@@ -480,6 +480,10 @@ async def scenario_i02(tmpdir: str):
     ]
     single = await _nostalgia_full_pick(tmpdir, "i02-single.db", u=0.99,
                                         pool_size=1)
+    no_change = draws[0]
+    no_decision = [
+        e for e in no_change.get("events", [])
+        if e.get("stage") == "decision_delivered"]
     return {
         "row": "I-02",
         "same_pool_4": draws,
@@ -487,6 +491,15 @@ async def scenario_i02(tmpdir: str):
             draws[0]["shown_refs"] != draws[1]["shown_refs"]
             or draws[0]["year_lines"] != draws[1]["year_lines"]
             or draws[0]["prompt_sha12"] != draws[1]["prompt_sha12"]),
+        "no_change_truthful": bool(
+            no_change["direction"].get("selection_changed") is False
+            and no_change["direction"].get("decision_delivered") is False
+            and not no_decision),
+        "changed_truthful": bool(
+            draws[1]["direction"].get("selection_changed") is True
+            and draws[1]["direction"].get("decision_delivered") is True
+            and any(e.get("stage") == "decision_delivered"
+                    for e in draws[1].get("events", []))),
         "single_no_influence": single,
     }
 
