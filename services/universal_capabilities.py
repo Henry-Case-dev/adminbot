@@ -47,6 +47,16 @@ def _positive_int(value: Any) -> int | None:
     return parsed if parsed > 0 else None
 
 
+def _signed_int(value: Any) -> int | None:
+    if value is None or isinstance(value, bool):
+        return None
+    try:
+        parsed = int(value)
+    except (TypeError, ValueError):
+        return None
+    return parsed if parsed != 0 else None
+
+
 def _chat_id(ctx) -> int | None:
     try:
         cid = int(getattr(ctx, "chat_id", None))
@@ -99,6 +109,14 @@ async def send_message(router, arguments: dict, ctx) -> str:
     chat_id = _chat_id(ctx)
     if chat_id is None:
         return _error("no_chat", "Не определён текущий чат")
+    requested_target = _signed_int(args.get("target_chat_id"))
+    authorized_target = _signed_int(
+        getattr(ctx, "authorized_target_chat_id", None))
+    if requested_target is not None and requested_target != chat_id \
+            and authorized_target != requested_target:
+        return _error("link_required",
+                      "Отправка в другой чат требует разрешённой связи")
+    delivery_chat_id = authorized_target or chat_id
     text = str(args.get("text") or "")
     if not text.strip():
         return _error("empty_text", "Пустой текст сообщения")
@@ -112,12 +130,14 @@ async def send_message(router, arguments: dict, ctx) -> str:
     kwargs = {}
     if reply_to is not None:
         kwargs["reply_to_message_id"] = reply_to
-    thread_id = getattr(ctx, "message_thread_id", None)
+    thread_id = _positive_int(args.get("topic_id")) or (
+        getattr(ctx, "message_thread_id", None)
+        if delivery_chat_id == chat_id else None)
     if thread_id:
         kwargs["message_thread_id"] = int(thread_id)
     try:
-        sent = await _tg.send_text(getattr(ctx, "bot"), chat_id, text,
-                                   **kwargs)
+        sent = await _tg.send_text(getattr(ctx, "bot"), delivery_chat_id,
+                                   text, **kwargs)
     except Exception as exc:
         logger.warning("[universal] send_message failed | chat=%s | error=%s",
                        chat_id, type(exc).__name__)
@@ -131,10 +151,12 @@ async def send_message(router, arguments: dict, ctx) -> str:
                       "message": "Отправка не подтверждена Telegram"})
     message_id = _tg.media_message_id(sent)
     if message_id is not None:
-        _set_delivery_receipt(ctx, chat_id, message_id, "telegram_send")
+        _set_delivery_receipt(ctx, delivery_chat_id, message_id,
+                              "telegram_send")
         try:
             ref = _ar.MessageRef(
-                ref_id=f"tg:{chat_id}:{message_id}", chat_scope=chat_id,
+                ref_id=f"tg:{delivery_chat_id}:{message_id}",
+                chat_scope=delivery_chat_id,
                 origin="telegram", producer="telegram_send")
             _publish(ctx, "send_message", messages=(ref,))
         except Exception:
@@ -143,7 +165,8 @@ async def send_message(router, arguments: dict, ctx) -> str:
         "status": "success",
         "message_id": message_id,
         "reply_to_message_id": reply_to,
-        "chat_id": chat_id,
+        "chat_id": delivery_chat_id,
+        "source_chat_id": chat_id,
     })
 
 
@@ -817,6 +840,14 @@ async def send_media(router, arguments: dict, ctx) -> str:
     chat_id = _chat_id(ctx)
     if chat_id is None:
         return _error("no_chat", "Не определён текущий чат")
+    requested_target = _signed_int(args.get("target_chat_id"))
+    authorized_target = _signed_int(
+        getattr(ctx, "authorized_target_chat_id", None))
+    if requested_target is not None and requested_target != chat_id \
+            and authorized_target != requested_target:
+        return _error("link_required",
+                      "Отправка медиа в другой чат требует разрешённой связи")
+    delivery_chat_id = authorized_target or chat_id
     source = str(args.get("source") or "auto").strip().lower()
     if source not in ("auto", "link", "reply", "artifact"):
         return _error("invalid_source", "Некорректный источник медиа")
@@ -883,6 +914,7 @@ async def send_media(router, arguments: dict, ctx) -> str:
                 mime, filename, kind = (artifact.mime, artifact.filename,
                                         artifact.kind)
                 origin = _store.effective_origin(artifact)
+                asset_id = str(artifact.asset_id or asset_id)
                 try:
                     _turn_ids = getattr(ctx, "turn_fetched_media_ids", None)
                     fresh_external = bool(
@@ -928,11 +960,12 @@ async def send_media(router, arguments: dict, ctx) -> str:
                 mime, filename, kind = (artifact.mime, artifact.filename,
                                         artifact.kind)
                 origin = _store.effective_origin(artifact)
+                asset_id = str(artifact.asset_id or media_arg)
                 try:
                     _turn_ids = getattr(ctx, "turn_fetched_media_ids", None)
                     fresh_external = bool(
                         isinstance(_turn_ids, set)
-                        and str(media_arg) in _turn_ids)
+                        and str(asset_id) in _turn_ids)
                 except Exception:
                     fresh_external = False
                 in_turn_media = fresh_external or (
@@ -953,9 +986,15 @@ async def send_media(router, arguments: dict, ctx) -> str:
                                            _store.ORIGIN_REPLY)
             else:
                 return _error("no_media", "Не указан источник медиа")
-        if not _origin_allowed(origin, ctx) or (
+        created_ids = getattr(ctx, "turn_created_media_ids", None)
+        created_this_turn = bool(
+            asset_id and isinstance(created_ids, set)
+            and str(asset_id) in created_ids
+            and origin == _store.ORIGIN_GENERATED)
+        if (not (_origin_allowed(origin, ctx) or created_this_turn)) or (
                 bool(getattr(ctx, "external_media_required", False))
-                and not (fresh_external or in_turn_media)):
+                and not (fresh_external or in_turn_media
+                         or created_this_turn)):
             raise _MediaFetchError(
                 "source_mismatch",
                 "Для внешнего запроса нужен результат внешнего поиска или "
@@ -964,11 +1003,13 @@ async def send_media(router, arguments: dict, ctx) -> str:
             "path": path, "mime": mime, "kind": kind, "filename": filename,
             "reply_to": reply_to, "caption": caption,
         }
-        thread_id = getattr(ctx, "message_thread_id", None)
+        thread_id = _positive_int(args.get("topic_id")) or (
+            getattr(ctx, "message_thread_id", None)
+            if delivery_chat_id == chat_id else None)
         if thread_id:
             media_send_kwargs["message_thread_id"] = int(thread_id)
         sent = await media_send.send_media_asset(
-            getattr(ctx, "bot"), chat_id, **media_send_kwargs)
+            getattr(ctx, "bot"), delivery_chat_id, **media_send_kwargs)
     except _MediaFetchError as exc:
         return _error(exc.reason, exc.message)
     except Exception as exc:
@@ -991,10 +1032,11 @@ async def send_media(router, arguments: dict, ctx) -> str:
                       "message": "Отправка медиа не подтверждена Telegram"})
     message_id = _tg.media_message_id(sent)
     if message_id is not None:
-        _set_delivery_receipt(ctx, chat_id, message_id, "media_send")
+        _set_delivery_receipt(ctx, delivery_chat_id, message_id, "media_send")
         try:
             ref = _ar.MessageRef(
-                ref_id=f"tg:{chat_id}:{message_id}", chat_scope=chat_id,
+                ref_id=f"tg:{delivery_chat_id}:{message_id}",
+                chat_scope=delivery_chat_id,
                 origin="telegram", producer="media_send")
             _publish(ctx, "send_media", messages=(ref,))
         except Exception:
@@ -1002,6 +1044,8 @@ async def send_media(router, arguments: dict, ctx) -> str:
     return _json({
         "status": "success",
         "message_id": message_id,
+        "chat_id": delivery_chat_id,
+        "source_chat_id": chat_id,
         "reply_to_message_id": reply_to,
         "kind": kind,
         "mime": mime,
@@ -1151,7 +1195,8 @@ async def summarize_chat(router, arguments: dict, ctx) -> str:
 class _ToolMessageAdapter:
     """Minimal aiogram-Message-like source bound to the trusted ToolContext."""
 
-    def __init__(self, ctx) -> None:
+    def __init__(self, ctx, *, chat_id: int | None = None,
+                 thread_id: int | None = None) -> None:
         from types import SimpleNamespace
         self.bot = getattr(ctx, "bot", None)
         user_id = getattr(ctx, "user_id", None)
@@ -1159,8 +1204,12 @@ class _ToolMessageAdapter:
             id=int(user_id) if user_id is not None else 0,
             is_bot=False, username="", first_name="", last_name="")
         self.chat = SimpleNamespace(
-            id=int(getattr(ctx, "chat_id")),
+            id=int(chat_id if chat_id is not None else getattr(ctx, "chat_id")),
             type="supergroup", title="")
+        if chat_id is not None:
+            self._shop_source_chat_id = int(chat_id)
+            if thread_id:
+                self._shop_source_thread_id = int(thread_id)
         self.text = str(getattr(ctx, "query", "") or "")
         try:
             self.message_id = int(getattr(ctx, "reply_to_message_id", 0) or 0)
@@ -1192,6 +1241,277 @@ class _ToolMessageAdapter:
             except (TypeError, ValueError):
                 pass
         return sent
+
+
+async def linked_chat(router, arguments: dict, ctx) -> str:
+    """Read/analyze/transfer through an explicit directional chat link."""
+    from services import chat_links as _links
+    from services import media_artifacts as _store
+    from services import media_references as _media_refs
+    from services import media_send
+    from services import telegram_send as _tg
+
+    args = arguments if isinstance(arguments, dict) else {}
+    if ctx is None:
+        return _error("unavailable", "Действие недоступно")
+    source_chat_id = _chat_id(ctx)
+    if source_chat_id is None:
+        return _error("no_chat", "Не определён исходный чат")
+    target_chat_id = _signed_int(args.get("target_chat_id"))
+    if target_chat_id is None:
+        return _error("target_chat_required", "Укажи связанный чат")
+    if int(target_chat_id) == int(source_chat_id):
+        return _error("same_chat_not_link",
+                      "Связь нужна только с другим чатом")
+    operation = str(args.get("operation") or "").strip().lower()
+    action, default_class, op_err = _links.required_link_action(
+        "linked_chat", args)
+    if op_err:
+        return _error(op_err, "Неизвестная операция связанного чата")
+    topic_id = _positive_int(args.get("topic_id"))
+    data_class = str(
+        args.get("data_class") or default_class or "text").strip().lower()
+    if data_class not in ("text", "metadata", "media"):
+        return _error("invalid_data_class", "Некорректный класс данных")
+    db = (getattr(getattr(router, "deps", None), "db", None)
+          or getattr(ctx, "db", None))
+    if db is None:
+        try:
+            from services import lore_runtime
+            db = lore_runtime.get_lore_db()
+        except Exception:
+            db = None
+    ok_link, link_reason, active_link = await _links.authorize(
+        db, source_chat_id=int(source_chat_id),
+        target_chat_id=int(target_chat_id), action=action,
+        user_id=getattr(ctx, "user_id", None), topic_id=topic_id,
+        data_class=data_class)
+    if not ok_link:
+        return _error(link_reason or "link_denied",
+                      "Действие с другим чатом запрещено связью")
+    bot_ok, bot_reason = await _links.bot_is_member(
+        getattr(ctx, "bot", None), int(target_chat_id))
+    if not bot_ok:
+        return _error(bot_reason or "bot_not_in_target_chat",
+                      "Бот недоступен в целевом чате")
+    link_id = str((active_link or {}).get("link_id") or "")
+    if operation == "observe_events":
+        from services import event_ingress as _ingress
+        await _ingress.ensure_schema(db)
+        limit = _positive_int(args.get("limit"))
+        try:
+            conn = getattr(db, "db", db)
+            sql = ("SELECT event_type, event_time, message_id, payload_json "
+                   "FROM telegram_event_ingress WHERE chat_id=? "
+                   "ORDER BY ingress_seq DESC")
+            params: list = [int(target_chat_id)]
+            if limit is not None:
+                sql += " LIMIT ?"
+                params.append(int(limit))
+            cursor = await conn.execute(sql, tuple(params))
+            rows = list(await cursor.fetchall())
+        except Exception:
+            rows = []
+        events = []
+        for row in rows:
+            def _v(row, key, idx):
+                try:
+                    return row[key]
+                except Exception:
+                    try:
+                        return row[idx]
+                    except Exception:
+                        return None
+            try:
+                event_payload = json.loads(str(_v(row, "payload_json", 3) or "{}"))
+            except Exception:
+                event_payload = {}
+            try:
+                row_thread = _positive_int(event_payload.get("thread_id"))
+            except Exception:
+                row_thread = None
+            if topic_id is not None and row_thread != int(topic_id):
+                continue
+            if topic_id is None and active_link and (active_link.get("topics") or []):
+                continue
+            item = {
+                "event_type": str(_v(row, "event_type", 0) or ""),
+                "event_time": _int_any(_v(row, "event_time", 1)),
+                "message_id": _int_any(_v(row, "message_id", 2)),
+                "kind": str(event_payload.get("kind") or ""),
+                "media_kind": str(event_payload.get("media_kind") or ""),
+            }
+            if row_thread is not None:
+                item["topic_id"] = int(row_thread)
+            events.append(item)
+        return _json({
+            "status": "ok",
+            "operation": operation,
+            "target_chat_id": int(target_chat_id),
+            "topic_id": topic_id,
+            "data_class": data_class,
+            "link_id": link_id,
+            "events": events,
+        })
+    if operation in ("read_recent", "analyze"):
+        rows: list = []
+        limit = _positive_int(args.get("limit"))
+        try:
+            conn = getattr(db, "db", db)
+            sql = ("SELECT tg_message_id, text, caption, media_type, sent_at, "
+                   "timestamp, thread_id FROM smart_messages WHERE chat_id=? "
+                   "ORDER BY COALESCE(tg_message_id, id) DESC")
+            params: list = [int(target_chat_id)]
+            if limit is not None:
+                sql += " LIMIT ?"
+                params.append(int(limit))
+            cursor = await conn.execute(sql, tuple(params))
+            rows = list(await cursor.fetchall())
+        except Exception:
+            try:
+                rows = list(await db.get_recent_messages(
+                    int(target_chat_id), limit if limit is not None else None))
+            except Exception:
+                rows = []
+        rows = list(reversed(rows))
+
+        def _val(row, key, idx):
+            try:
+                return row[key]
+            except Exception:
+                try:
+                    return row[idx]
+                except Exception:
+                    return None
+
+        messages = []
+        for row in rows:
+            row_thread = _positive_int(_val(row, "thread_id", 6))
+            if topic_id is not None and row_thread != int(topic_id):
+                continue
+            if topic_id is None and active_link and (active_link.get("topics") or []):
+                continue
+            item: dict = {}
+            if data_class == "text":
+                text = str(_val(row, "text", 1) or _val(row, "caption", 2) or "")
+                if not text:
+                    continue
+                item["text"] = text
+            elif data_class == "media":
+                kind = str(_val(row, "media_type", 3) or "")
+                if not kind:
+                    continue
+                item["media_kind"] = kind
+            else:
+                item["message_id"] = _int_any(_val(row, "tg_message_id", 0))
+                item["sent_at"] = _int_any(
+                    _val(row, "sent_at", 4) or _val(row, "timestamp", 5))
+            if topic_id is not None:
+                item["topic_id"] = int(topic_id)
+            messages.append(item)
+        text_out = "\n".join(str(m.get("text") or "") for m in messages
+                              if m.get("text"))
+        if text_out:
+            _publish(ctx, "linked_chat", text=text_out)
+        return _json({
+            "status": "ok",
+            "operation": operation,
+            "target_chat_id": int(target_chat_id),
+            "topic_id": topic_id,
+            "data_class": data_class,
+            "link_id": link_id,
+            "messages": messages,
+        })
+    if operation in ("transfer_text", "publish_result"):
+        if getattr(ctx, "bot", None) is None:
+            return _error("unavailable", "Отправка сообщения недоступна")
+        text = str(args.get("text") or "")
+        if not text.strip():
+            return _error("empty_text", "Пустой текст сообщения")
+        kwargs = {}
+        if topic_id:
+            kwargs["message_thread_id"] = int(topic_id)
+        reply_to = _positive_int(args.get("reply_to_message_id"))
+        if reply_to:
+            kwargs["reply_to_message_id"] = int(reply_to)
+        try:
+            sent = await _tg.send_text(
+                getattr(ctx, "bot"), int(target_chat_id), text, **kwargs)
+        except Exception as exc:
+            return _error("send_failed",
+                          "Не удалось отправить сообщение в связанный чат")
+        message_id = _tg.media_message_id(sent)
+        if message_id is not None:
+            _set_delivery_receipt(ctx, int(target_chat_id), message_id,
+                                  "linked_chat")
+            try:
+                ref = _ar.MessageRef(
+                    ref_id=f"tg:{int(target_chat_id)}:{message_id}",
+                    chat_scope=int(target_chat_id), origin="telegram",
+                    producer="linked_chat")
+                _publish(ctx, "linked_chat", messages=(ref,))
+            except Exception:
+                pass
+        return _json({"status": "success", "operation": operation,
+                      "target_chat_id": int(target_chat_id),
+                      "message_id": message_id, "link_id": link_id})
+    if operation == "transfer_media":
+        if getattr(ctx, "bot", None) is None:
+            return _error("unavailable", "Отправка медиа недоступна")
+        spec = args.get("media")
+        if not spec and args.get("asset_id"):
+            spec = args.get("asset_id")
+        if not spec:
+            return _error("no_media", "Не указан источник медиа")
+        try:
+            artifact = await _media_refs.resolve_deliver_media(
+                spec, ctx, chat_id=int(source_chat_id),
+                bot=getattr(ctx, "bot", None), db=db)
+        except Exception as exc:
+            reason = getattr(exc, "reason", "media_unavailable")
+            return _error(str(reason), "Медиа недоступно в связанном чате")
+        if artifact is None or not getattr(artifact, "stored", False):
+            return _error("media_unavailable", "Медиа недоступно")
+        kwargs = {"path": artifact.path, "mime": artifact.mime,
+                  "kind": artifact.kind, "filename": artifact.filename,
+                  "caption": str(args.get("caption") or "") or None}
+        if topic_id:
+            kwargs["message_thread_id"] = int(topic_id)
+        reply_to = _positive_int(args.get("reply_to_message_id"))
+        if reply_to:
+            kwargs["reply_to"] = int(reply_to)
+        try:
+            sent = await media_send.send_media_asset(
+                getattr(ctx, "bot"), int(target_chat_id), **kwargs)
+        except Exception:
+            return _error("send_failed",
+                          "Не удалось отправить медиа в связанный чат")
+        message_id = _tg.media_message_id(sent)
+        if message_id is not None:
+            _set_delivery_receipt(ctx, int(target_chat_id), message_id,
+                                  "linked_chat")
+            try:
+                ref = _ar.MessageRef(
+                    ref_id=f"tg:{int(target_chat_id)}:{message_id}",
+                    chat_scope=int(target_chat_id), origin="telegram",
+                    producer="linked_chat")
+                _publish(ctx, "linked_chat", messages=(ref,))
+            except Exception:
+                pass
+        return _json({"status": "success", "operation": operation,
+                      "target_chat_id": int(target_chat_id),
+                      "message_id": message_id, "link_id": link_id,
+                      "artifact": artifact.as_dict()})
+    return _error("unknown_link_operation", "Неизвестная операция")
+
+
+def _int_any(value):
+    if isinstance(value, bool) or value is None:
+        return None
+    try:
+        return int(value)
+    except (TypeError, ValueError):
+        return None
 
 
 async def render_chart(router, arguments: dict, ctx) -> str:
@@ -1226,6 +1546,14 @@ async def render_chart(router, arguments: dict, ctx) -> str:
         logger.warning("[universal] chart store failed | error=%s",
                        type(exc).__name__)
         return _error("store_failed", "Не удалось сохранить график")
+    try:
+        created = getattr(ctx, "turn_created_media_ids", None)
+        if not isinstance(created, set):
+            created = set()
+            setattr(ctx, "turn_created_media_ids", created)
+        created.add(str(artifact.asset_id))
+    except Exception:
+        pass
     artifact_ref = artifact.as_ref()
     media_ref = artifact.media_ref()
     _publish(ctx, "render_chart", media=(media_ref,),
@@ -1265,6 +1593,29 @@ async def shop_service_request(router, arguments: dict, ctx) -> str:
     user_id = getattr(ctx, "user_id", None)
     if user_id in (None, 0):
         return _error("permission_denied", "Нет доверенного пользователя")
+    target_chat_id = _signed_int(args.get("target_chat_id"))
+    cross_chat = bool(target_chat_id is not None
+                      and int(target_chat_id) != int(chat_id))
+    if cross_chat:
+        try:
+            from services import chat_links as _links
+            link_db = getattr(getattr(router, "deps", None), "db", None)
+            link_id = str(getattr(ctx, "link_id", "") or "")
+            if not link_id or getattr(ctx, "authorized_target_chat_id", None) != target_chat_id:
+                return _error("link_required",
+                              "Нужна явная действующая связь с этим чатом")
+            ok_link, link_reason = await _links.require_dependent_link(
+                link_db, link_id=link_id,
+                source_chat_id=int(chat_id), target_chat_id=int(target_chat_id),
+                action="moderate", user_id=int(user_id),
+                topic_id=getattr(ctx, "link_topic_id", None),
+                data_class=str(getattr(ctx, "link_data_class", "") or "text"))
+            if not ok_link:
+                return _error(link_reason or "link_denied",
+                              "Действие в другом чате отклонено связью")
+        except Exception:
+            return _error("link_unavailable",
+                          "Не удалось проверить связь чатов")
     service_id = str(args.get("service_id") or "").strip().lower()
     allowed = set(getattr(_catalog, "NATURAL_PRODUCT_VALUES", ()) or ())
     if service_id not in allowed:
@@ -1314,7 +1665,11 @@ async def shop_service_request(router, arguments: dict, ctx) -> str:
             _request_handler = _panel_handler
         except Exception:
             return _error("unavailable", "Оформление услуги недоступно")
-    adapter = _ToolMessageAdapter(ctx)
+    delivery_chat_id = (int(target_chat_id) if cross_chat else int(chat_id))
+    adapter = _ToolMessageAdapter(
+        ctx, chat_id=delivery_chat_id if cross_chat else None,
+        thread_id=(getattr(ctx, "link_topic_id", None)
+                   if cross_chat else None))
     try:
         handled = bool(await _request_handler.execute_service_request(
             plan, adapter))
@@ -1329,7 +1684,7 @@ async def shop_service_request(router, arguments: dict, ctx) -> str:
         try:
             from handlers import shop_panel as _panel_handler
             summary = str(_panel_handler.open_checkout_summary(
-                int(chat_id), int(user_id)) or "")
+                int(delivery_chat_id), int(user_id)) or "")
         except Exception:
             summary = ""
     continuation_id = ""
@@ -1349,7 +1704,14 @@ async def shop_service_request(router, arguments: dict, ctx) -> str:
                 goal_text=str(getattr(ctx, "query", "") or ""),
                 pending_tool="shop_service_request", service_id=service_id,
                 results=saved_results,
-                thread_id=getattr(ctx, "message_thread_id", None))
+                thread_id=getattr(ctx, "message_thread_id", None),
+                link_id=(str(getattr(ctx, "link_id", "") or "")
+                         if cross_chat else ""),
+                link_action=("moderate" if cross_chat else ""),
+                source_chat_id=(int(chat_id) if cross_chat else None),
+                target_chat_id=(int(target_chat_id) if cross_chat else None),
+                data_class=(str(getattr(ctx, "link_data_class", "") or "text")
+                            if cross_chat else ""))
             if continuation_id:
                 setattr(ctx, "goal_continuation_pending", True)
         except Exception:
@@ -3276,5 +3638,6 @@ __all__ = [
     "send_message", "fetch_media", "send_media", "resolve_participants",
     "get_parameters", "set_parameter", "get_behavior_modules",
     "set_behavior_module", "get_chat_analytics", "summarize_chat",
-    "shop_service_request", "render_chart", "execute_parameter_step",
+    "shop_service_request", "render_chart", "linked_chat",
+    "execute_parameter_step",
 ]

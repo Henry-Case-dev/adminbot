@@ -1808,6 +1808,16 @@ async def _materialize_target(parsed: ParsedIntent, *, roster,
     concrete error.
     """
     raw_text = str(text or "").strip()
+    ref_input = str(getattr(parsed, "target_ref", "") or "").strip()
+    if (ref_input.startswith("m") and ref_input[1:].isdigit()
+            and roster is not None):
+        link_candidate = roster.get(ref_input)
+        if link_candidate is not None and link_candidate.message_id is not None:
+            return replace(
+                parsed, target_ref=ref_input, target_username="",
+                target_mention=(link_candidate.name
+                                or str(getattr(parsed, "target_mention", "") or "")),
+                target_user_id=None, target_resolution="", target_candidates=())
     # Server-resolved identity (button choice, prior canonical resolution):
     # never re-decide it from model refs/paraphrase.  Error statuses pass
     # through to the intake question/refusal mapper.
@@ -1864,6 +1874,27 @@ async def _materialize_target(parsed: ParsedIntent, *, roster,
                 anchored_username = model_username
         elif not raw_text:
             anchored_username = model_username
+
+    known_status = ""
+    known_token = ""
+    known_mention_norm = ""
+    if isinstance(known_unresolved, Mapping):
+        known_status = str(known_unresolved.get("target_resolution") or "")
+        known_token = str(
+            known_unresolved.get("target_username") or "").strip().lstrip("@")
+        known_mention_norm = " ".join(str(
+            known_unresolved.get("target_mention") or "").split()
+            or str(known_unresolved.get("target_label") or "").split()).casefold()
+
+    def _same_known_unavailable_name(value: str) -> bool:
+        if known_status != "source_unavailable":
+            return False
+        candidate = " ".join(str(value or "").split()).casefold()
+        reference = known_mention_norm or known_token.casefold()
+        if not candidate or not reference:
+            return False
+        return bool(candidate == reference
+                    or addressees.name_forms_match(candidate, reference))
 
     if bool(getattr(parsed, "target_self", False)) \
             and not anchored_username and not model_username:
@@ -1927,9 +1958,9 @@ async def _materialize_target(parsed: ParsedIntent, *, roster,
         token = match.group(1)
         if not (bot_username and token.casefold() == bot_username):
             handles.append(token)
-    # If no fragment/handle was extracted but the source has exactly one
-    # non-bot @username outside the reason span, it is a direct binding.
-    if not fragment and not handles and raw_text:
+    # Every non-bot @username typed in the source (outside the reason span)
+    # is a direct binding, even when another name fragment is also present.
+    if raw_text:
         candidate_handles = []
         for match in re.finditer(r"(?<![\w@/])@([A-Za-z0-9_]{4,32})(?![\w])",
                                  raw_text):
@@ -1941,10 +1972,7 @@ async def _materialize_target(parsed: ParsedIntent, *, roster,
             if bot_username and token.casefold() == bot_username:
                 continue
             candidate_handles.append(token)
-        if len(candidate_handles) == 1:
-            handles.extend(candidate_handles)
-        elif len(candidate_handles) > 1:
-            direct_errors.append("ambiguous")
+        handles.extend(candidate_handles)
     # Preserve order, drop duplicates.
     handles = list(dict.fromkeys(h.casefold() for h in handles))
 
@@ -1973,6 +2001,12 @@ async def _materialize_target(parsed: ParsedIntent, *, roster,
                 target_user_id=(int(bot_id) if bot_id is not None else None),
                 target_mention=fragment or (bot_name or ""),
                 target_resolution="own_bot")
+        if (known_status == "source_unavailable" and known_token
+                and handle.casefold() == known_token.casefold()):
+            return replace(
+                parsed, target_ref="", target_user_id=None,
+                target_username=handle, target_mention=fragment or mention_src,
+                target_resolution="source_unavailable", target_candidates=())
         matches, status = await _verify_handle(handle)
         if status == "resolved" and matches:
             item = matches[0]
@@ -2120,6 +2154,36 @@ async def _materialize_target(parsed: ParsedIntent, *, roster,
             if not reply_matches_fragment and not bool(
                     getattr(parsed, "target_via_reply", False)) \
                     and str(parsed.target_ref or "").strip() != "reply":
+                lookup_status = "unknown_user"
+                lookup_found = ()
+                if chat_id is not None and (
+                        db is not None or bot is not None or mtproto is not None):
+                    try:
+                        lookup_found, lookup_status = \
+                            await addressees.resolve_explicit_matches(
+                                search_fragment, "name", chat_id=int(chat_id),
+                                db=db, bot=bot, mtproto=mtproto,
+                                allow_banned=allow_banned,
+                                allow_absent=allow_absent)
+                    except Exception:      # noqa: BLE001
+                        lookup_found, lookup_status = (), "source_unavailable"
+                if lookup_status in ("resolved", "ambiguous") and lookup_found:
+                    options = dict(direct_options)
+                    for item in lookup_found:
+                        option = _candidate_option(item)
+                        if option[0] > 0:
+                            options[int(option[0])] = option
+                    return replace(
+                        parsed, target_ref="", target_user_id=None,
+                        target_username="", target_mention=fragment or mention_src,
+                        target_resolution="ambiguous",
+                        target_candidates=tuple(options.values()))
+                if lookup_status in ("source_unavailable", "no_rights",
+                                     "not_member", "not_a_user"):
+                    return replace(
+                        parsed, target_ref="", target_user_id=None,
+                        target_username="", target_mention=fragment or mention_src,
+                        target_resolution=lookup_status, target_candidates=())
                 return replace(
                     parsed, target_ref="", target_user_id=None,
                     target_username="", target_mention=fragment or mention_src,
@@ -2159,6 +2223,32 @@ async def _materialize_target(parsed: ParsedIntent, *, roster,
             target_mention=fragment or mention_src,
             target_resolution="resolved", target_candidates=())
 
+    async def _historical_active_obligation(uid: int) -> bool:
+        """TZ2 §3.2.6 exception: an active ban/unban order proves the old ID.
+
+        A former participant is still resolvable for a reverse action only
+        when the server has a real active obligation for that exact ID and the
+        capability being lifted; this is a verified historical binding, not
+        permission to guess from a former name.
+        """
+        if db is None or chat_id is None or uid is None:
+            return False
+        capability = str(parsed.capability or "")
+        from services import moderation_interaction as interaction
+        fold = interaction.REVERSE_ACTIONS.get(capability)
+        if not fold:
+            return False
+        try:
+            from services import moderation_deferred
+            found = await moderation_deferred.active_obligation_exists(
+                db, chat_id=int(chat_id), user_id=int(uid),
+                capability=str(fold))
+            if found:
+                return True
+        except Exception:
+            pass
+        return False
+
     # No direct binding: resolve the anchored name through the roster.
     if roster_matches:
         # Prefer exact matches; only prefix-only results become suggestions.
@@ -2174,7 +2264,12 @@ async def _materialize_target(parsed: ParsedIntent, *, roster,
                         _candidate_option(m.candidate) for m in non_prefix))
             match = non_prefix[0]
             exact = any(m.exact for m in non_prefix)
-            if exact and bool(getattr(roster, "identity_complete", False)):
+            historical_active = False
+            if exact and bool(allow_absent or allow_banned):
+                historical_active = await _historical_active_obligation(
+                    int(match.user_id))
+            if exact and (bool(getattr(roster, "identity_complete", False))
+                          or historical_active):
                 cand = match.candidate
                 return replace(
                     parsed, target_ref=str(getattr(cand, "ref", "") or ""),
@@ -2182,8 +2277,9 @@ async def _materialize_target(parsed: ParsedIntent, *, roster,
                     target_username=str(getattr(cand, "username", "") or "").lstrip("@"),
                     target_mention=fragment or mention_src,
                     target_resolution="resolved", target_candidates=())
-            # Indirect (case/morphology/transliteration/component) or an
-            # incomplete roster requires a short confirmation of this account.
+            # Indirect (case/morphology/transliteration/component), an
+            # incomplete roster without an active obligation, or an ordinary
+            # current member still requires a short confirmation.
             return replace(
                 parsed, target_ref="", target_user_id=None,
                 target_username="", target_mention=fragment or mention_src,
@@ -2224,12 +2320,29 @@ async def _materialize_target(parsed: ParsedIntent, *, roster,
                 target_candidates=tuple(
                     _candidate_option(item) for item in found
                     if item.user_id is not None))
+        if (_same_known_unavailable_name(search_fragment or mention_src)
+                and status in ("unknown_user", "ambiguous", "name_changed",
+                               "source_unavailable", "not_member")):
+            status = "source_unavailable"
         if status and status != "unknown_user":
             return replace(
                 parsed, target_ref="", target_user_id=None,
                 target_username="", target_mention=fragment or mention_src,
                 target_resolution=status, target_candidates=())
+    if _same_known_unavailable_name(search_fragment or mention_src):
+        return replace(
+            parsed, target_ref="", target_user_id=None,
+            target_username="", target_mention=fragment or mention_src,
+            target_resolution="source_unavailable", target_candidates=())
     if search_fragment:
+        return replace(
+            parsed, target_ref="", target_user_id=None,
+            target_username="", target_mention=fragment or mention_src,
+            target_resolution="unknown_user", target_candidates=())
+    # A non-reply model ref with no user-grounded identity is an unresolved
+    # attempted selection, not a parameter-only continuation: ask instead of
+    # silently reusing an earlier target.
+    if ref_input and ref_input != "reply":
         return replace(
             parsed, target_ref="", target_user_id=None,
             target_username="", target_mention=fragment or mention_src,
@@ -2550,9 +2663,9 @@ def _target_matches_explicit(target: ReplyTarget | None, *, username: str,
         return bool(str(target.username or "").strip()) and (
             str(target.username).lstrip("@").casefold() == username.casefold())
     if mention:
-        return bool(str(target.name or "").strip()) and (
-            " ".join(str(target.name).split()).casefold()
-            == " ".join(mention.split()).casefold())
+        if not str(target.name or "").strip():
+            return False
+        return bool(addressees.candidate_matches_mention(target, mention))
     return False
 
 
@@ -2623,20 +2736,28 @@ def _explicit_target(parsed: ParsedIntent, *, roster, reply: ReplyTarget | None,
             matches = addressees.match_roster(
                 roster, mention, include_inactive=False,
                 allow_prefix=True)
-        if not matches:
+        if (reply_target is not None
+                and _target_matches_explicit(
+                    reply_target, username="", mention=mention)):
+            named.append(reply_target)
+        if not matches and not named:
             return None, ("target_source_unavailable" if source_unavailable
                           else "target_unresolved_reply")
+        if not matches:
+            matches = ()
         non_prefix = [m for m in matches if not m.prefix]
-        if not non_prefix:
+        if matches and not non_prefix:
             return None, "target_ambiguous"
-        ids = {int(m.user_id) for m in non_prefix}
-        if len(ids) > 1:
-            return None, "target_ambiguous"
-        match = non_prefix[0]
-        exact = any(m.exact for m in non_prefix)
-        if not exact or not bool(getattr(roster, "identity_complete", False)):
-            return None, "target_ambiguous"
-        named.append(_target_from_candidate(match.candidate))
+        if non_prefix:
+            ids = {int(m.user_id) for m in non_prefix}
+            if len(ids) > 1:
+                return None, "target_ambiguous"
+            match = non_prefix[0]
+            exact = any(m.exact for m in non_prefix)
+            if exact and bool(getattr(roster, "identity_complete", False)):
+                named.append(_target_from_candidate(match.candidate))
+            elif not named:
+                return None, "target_ambiguous"
 
     unique_named = _dedupe_targets(
         named, needs_user=needs_user, needs_message=needs_message)
@@ -2651,6 +2772,19 @@ def _explicit_target(parsed: ParsedIntent, *, roster, reply: ReplyTarget | None,
                 and int(reply_target.user_id) != int(named_target.user_id):
             return None, "target_ambiguous"
         return named_target, ""
+    # A non-empty model ref that is neither "reply" nor a real roster ref is
+    # an unknown selection: never silently fall back to the replied author.
+    # A grounded message-link candidate (mN from the user's own text link) is
+    # a real message reference even when no participant is needed.
+    ref_value = str(getattr(parsed, "target_ref", "") or "").strip()
+    if ref_value and ref_value != "reply":
+        candidate = roster.get(ref_value) if roster is not None else None
+        if candidate is None:
+            return None, ("target_source_unavailable" if source_unavailable
+                          else "target_unresolved")
+        if (needs_message and candidate.message_id is not None
+                and str(ref_value).startswith("m")):
+            return _target_from_candidate(candidate), ""
     if reply_target is not None:
         if source_unavailable and mention:
             return None, "target_source_unavailable"

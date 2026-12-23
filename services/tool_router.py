@@ -2625,6 +2625,58 @@ class ToolRouter:
         if decision is not None and not decision.allowed:
             return (f"ОШИБКА {name}: действие отклонено "
                     f"({decision.reason_code or 'denied'})")
+        # Explicit directional chat-link boundary for any foreign chat target.
+        # The source is always the trusted ctx.chat_id; no grant/class alone
+        # authorizes export or foreign-chat moderation.
+        link_context: dict[str, Any] = {}
+        try:
+            from services import chat_links as _chat_links
+            from services import lore_runtime as _lore_runtime
+            args_map = arguments if isinstance(arguments, dict) else {}
+            target_raw = args_map.get("target_chat_id")
+            if target_raw is not None:
+                link_db = getattr(self.deps, "db", None) \
+                    or _lore_runtime.get_lore_db()
+                (ok_link, link_reason, active_link, link_action,
+                 link_class, link_topic) = await _chat_links.authorize_tool_call(
+                        link_db, source_chat_id=int(getattr(ctx, "chat_id", 0) or 0),
+                        tool_name=name, arguments=args_map,
+                        user_id=getattr(ctx, "user_id", None),
+                        bot=getattr(ctx, "bot", None))
+                if not ok_link:
+                    logger.warning("[tools] chat link denied | tool=%s | "
+                                   "reason=%s", name, link_reason)
+                    return json.dumps({
+                        "status": "error",
+                        "reason": str(link_reason or "link_denied"),
+                        "error": "chat_link_denied",
+                        "tool": name,
+                        "message": "Действие с другим чатом отклонено: нет "
+                                   "действующей разрешённой связи.",
+                    }, ensure_ascii=False)
+                try:
+                    target_num = int(target_raw)
+                except (TypeError, ValueError):
+                    target_num = None
+                if active_link is not None and target_num is not None:
+                    link_context = {
+                        "authorized_target_chat_id": target_num,
+                        "link_id": str(active_link.get("link_id") or ""),
+                        "link_action": link_action,
+                        "link_source_chat_id": int(getattr(ctx, "chat_id", 0) or 0),
+                        "link_target_chat_id": target_num,
+                        "link_data_class": link_class,
+                        "link_topic_id": link_topic,
+                    }
+                    for key, value in link_context.items():
+                        try:
+                            setattr(ctx, key, value)
+                        except Exception:
+                            pass
+        except Exception:
+            logger.warning("[tools] chat link check failed — deny | tool=%s",
+                           name, exc_info=True)
+            return (f"ОШИБКА {name}: действие отклонено (link_unavailable)")
         started = time.monotonic()
         if name == "read_source_code":
             self._emit_diag_tool_event(
@@ -2639,6 +2691,12 @@ class ToolRouter:
             logger.warning("[tools] exec failed | tool=%s | error=%s",
                            name, type(exc).__name__)
             return f"ОШИБКА {name}: {type(exc).__name__}"
+        finally:
+            for key in link_context:
+                try:
+                    setattr(ctx, key, None)
+                except Exception:
+                    pass
         # SELF-DIAG-01 D6: машинная телеметрия существующих диагностических
         # инструментов (без текстов/URL/ключей) — источник аналитики админки.
         self._emit_tool_outcome(name, arguments, result, ctx, started)

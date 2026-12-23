@@ -49,6 +49,7 @@ _RUNTIME: dict[str, Any] = {
     "configured": False,
     "db": None,
     "llm": None,
+    "bot": None,
     "bot_user_id": None,
     "drain_task": None,
 }
@@ -150,6 +151,43 @@ def _message_text(message) -> str:
     return ""
 
 
+def _member_is_member(member) -> bool | None:
+    status = str(getattr(getattr(member, "status", ""), "value",
+                         getattr(member, "status", "")) or "")
+    if status in ("member", "administrator", "creator"):
+        return True
+    if status in ("left", "kicked", "banned"):
+        return False
+    if status == "restricted":
+        raw = getattr(member, "is_member", None)
+        return raw if isinstance(raw, bool) else None
+    return None
+
+
+def _member_presence(state: str, is_member: bool | None) -> str:
+    if state in ("member", "administrator", "creator"):
+        return "present"
+    if state in ("left", "kicked", "banned"):
+        return "absent"
+    if state == "restricted":
+        if isinstance(is_member, bool):
+            return "present" if is_member else "absent"
+        return "unknown"
+    return "unknown"
+
+
+def _user_fields(user) -> dict:
+    if user is None:
+        return {}
+    out = {
+        "username": str(getattr(user, "username", "") or ""),
+        "first_name": str(getattr(user, "first_name", "") or ""),
+        "last_name": str(getattr(user, "last_name", "") or ""),
+        "is_bot": bool(getattr(user, "is_bot", False)),
+    }
+    return {key: value for key, value in out.items() if value not in ("", False) or key == "is_bot"}
+
+
 def _extract_update(update, *, now: int) -> dict | None:
     """Convert one aiogram Update into a minimal durable event record."""
     if update is None:
@@ -202,8 +240,19 @@ def _extract_update(update, *, now: int) -> dict | None:
                 _int(getattr(member, "id", None))
                 for member in (getattr(message, "new_chat_members", None) or ())
                 if _int(getattr(member, "id", None)) is not None],
+            "new_chat_member_users": [
+                {"id": _int(getattr(member, "id", None)),
+                 **_user_fields(member)}
+                for member in (getattr(message, "new_chat_members", None) or ())
+                if _int(getattr(member, "id", None)) is not None],
             "left_chat_member": _int(getattr(
                 getattr(message, "left_chat_member", None), "id", None)),
+            "left_chat_member_user": (
+                {"id": _int(getattr(
+                    getattr(message, "left_chat_member", None), "id", None)),
+                 **_user_fields(getattr(message, "left_chat_member", None))}
+                if getattr(message, "left_chat_member", None) is not None
+                else None),
         }
         reply_to = getattr(message, "reply_to_message", None)
         reply_from = getattr(reply_to, "from_user", None) if reply_to else None
@@ -255,6 +304,12 @@ def _extract_update(update, *, now: int) -> dict | None:
 
         old_status = _status(old_member)
         new_status = _status(new_member)
+        old_is_member = _member_is_member(old_member)
+        new_is_member = _member_is_member(new_member)
+        old_state = _member_presence(old_status, old_is_member)
+        new_state = _member_presence(new_status, new_is_member)
+        actor = (getattr(member_update, "from_user", None)
+                 or getattr(member_update, "from", None))
         payload = {
             "kind": "chat_member",
             "kinds": ["chat_member"],
@@ -264,10 +319,14 @@ def _extract_update(update, *, now: int) -> dict | None:
             "source": "membership",
             "old_status": old_status,
             "new_status": new_status,
-            "old_is_member": bool(getattr(old_member, "is_member", False)),
-            "new_is_member": bool(getattr(new_member, "is_member", False)),
+            "old_is_member": old_is_member,
+            "new_is_member": new_is_member,
+            "old_state": old_state,
+            "new_state": new_state,
+            "actor_id": _int(getattr(actor, "id", None)),
             "is_bot": bool(getattr(new_user, "is_bot", False)),
             "is_service": True,
+            **_user_fields(new_user),
         }
         event_key = "member:%s:%s:%s:%s:%s" % (
             chat_id, user_id, old_status, new_status, update_id)
@@ -294,6 +353,7 @@ def _extract_update(update, *, now: int) -> dict | None:
             "kind": "chat_join_request", "kinds": ["chat_join_request"],
             "chat_id": chat_id, "user_id": user_id, "event_at": event_time,
             "source": "membership", "is_service": True,
+            **_user_fields(user),
         }
         return {
             "update_id": update_id,
@@ -332,39 +392,229 @@ async def register_update(db, update, *, now: int | None = None) -> bool:
     return True
 
 
+def _payload_user(payload: Mapping) -> Any:
+    from types import SimpleNamespace
+    uid = _int(payload.get("user_id"))
+    if uid is None:
+        return None
+    return SimpleNamespace(
+        id=uid,
+        username=str(payload.get("username") or ""),
+        first_name=str(payload.get("first_name") or ""),
+        last_name=str(payload.get("last_name") or ""),
+        is_bot=bool(payload.get("is_bot", False)))
+
+
+async def _persist_membership_payload(db, payload: Mapping, *,
+                                      status: str, is_member: bool | None,
+                                      skip_if_obligation: bool = False) -> None:
+    """Persist one membership fact through the canonical directory.
+
+    Raises on storage failure so the durable ingress row stays pending and is
+    retried, instead of being consumed with no membership effect.
+    """
+    from services import participant_directory as pdir
+    user = _payload_user(payload)
+    if user is None:
+        return
+    chat_id = _int(payload.get("chat_id"))
+    if chat_id is None:
+        raise RuntimeError("membership_chat_missing")
+    event_at = _int(payload.get("event_at")) or None
+    if skip_if_obligation and status == "member":
+        from services import moderation_deferred
+        if await moderation_deferred.active_obligation_exists(
+                db, chat_id=int(chat_id), user_id=int(user.id)):
+            try:
+                await db.upsert_tg_identity(
+                    int(user.id), username=str(getattr(user, "username", "") or ""),
+                    first_name=str(getattr(user, "first_name", "") or ""),
+                    last_name=str(getattr(user, "last_name", "") or ""),
+                    is_bot=bool(getattr(user, "is_bot", False)),
+                    source=pdir.SOURCE_BOT_EVENT, confidence=0.95,
+                    now=event_at)
+            except Exception as exc:
+                raise RuntimeError("identity_persist_failed") from exc
+            return
+    try:
+        await db.upsert_tg_identity(
+            int(user.id), username=str(getattr(user, "username", "") or ""),
+            first_name=str(getattr(user, "first_name", "") or ""),
+            last_name=str(getattr(user, "last_name", "") or ""),
+            is_bot=bool(getattr(user, "is_bot", False)),
+            source=pdir.SOURCE_BOT_EVENT, confidence=0.95, now=event_at)
+    except Exception as exc:
+        raise RuntimeError("identity_persist_failed") from exc
+    try:
+        applied = await db.upsert_tg_membership(
+            int(chat_id), int(user.id), status=str(status or "unknown"),
+            is_member=is_member,
+            clear_rights=(not bool(is_member) and str(status) not in (
+                "administrator", "creator")),
+            source=pdir.SOURCE_BOT_EVENT, confidence=0.95, now=event_at)
+    except Exception as exc:
+        raise RuntimeError("membership_persist_failed") from exc
+    if not applied:
+        # A live/higher-authority row may legitimately preserve admin status,
+        # but the canonical row must exist and carry a real fact.
+        row = await db.get_tg_membership(int(chat_id), int(user.id))
+        if row is None:
+            raise RuntimeError("membership_not_persisted")
+
+
+async def _trigger_presence(db, *, chat_id: int, user_id: int,
+                            event_key: str, now: int) -> None:
+    from services import moderation_deferred
+    bot = _RUNTIME.get("bot")
+    try:
+        await moderation_deferred.trigger_deferred_for_target(
+            db, bot, chat_id=int(chat_id), user_id=int(user_id),
+            event_key=event_key, now=now, strict=True)
+    except Exception as exc:
+        logger.warning("[event-ingress] presence trigger failed | chat=%s | "
+                       "user=%s", chat_id, user_id, exc_info=True)
+        raise RuntimeError("presence_trigger_failed") from exc
+
+
 async def _process_record(db, record: Mapping, *, now: int) -> None:
     payload = record.get("payload") or {}
     event_type = str(record.get("event_type") or "")
     if event_type == "message":
         source = str(payload.get("source") or "message")
-        if source == "message":
-            from services import managed_directives as md
-            await md.notify_event(
-                db, payload, now=now, semantic_llm=_RUNTIME.get("llm"),
-                bot_user_id=_RUNTIME.get("bot_user_id"))
+        if source == "service":
+            # Service membership messages are durable facts too: persist the
+            # actual member/left state and trigger the same canonical join
+            # path with the same timestamp key as the live handler.
             chat_id = _int(payload.get("chat_id"))
-            user_id = _int(payload.get("user_id"))
-            message_id = _int(payload.get("message_id"))
-            if (chat_id is not None and chat_id < 0 and user_id is not None
-                    and message_id is not None and user_id > 0):
-                try:
-                    from handlers.shop_votes import get_shop_lifecycle
-                    lifecycle = get_shop_lifecycle()
-                except Exception:
-                    lifecycle = None
+            event_time = int(payload.get("event_at") or now)
+            for member in payload.get("new_chat_member_users") or ():
+                uid = _int((member or {}).get("id"))
+                if chat_id is None or uid is None:
+                    continue
+                member_payload = dict(payload, user_id=uid, **{
+                    key: value for key, value in member.items()
+                    if key in ("username", "first_name", "last_name",
+                               "is_bot")})
+                await _persist_membership_payload(
+                    db, member_payload, status="member", is_member=True,
+                    skip_if_obligation=True)
+                from handlers.shop_votes import get_shop_lifecycle
+                lifecycle = get_shop_lifecycle()
                 if lifecycle is not None:
-                    await lifecycle.handle_message(
-                        chat_id=int(chat_id), user_id=int(user_id),
-                        message_id=int(message_id),
-                        media_kind=str(payload.get("media_kind") or "") or None,
-                        event_key=str(record.get("event_key") or ""),
-                        event_time=int(record.get("event_time") or now),
-                        media_group_id=str(
-                            payload.get("media_group_id") or ""))
+                    await lifecycle.record_member_join(
+                        chat_id=int(chat_id), user_id=int(uid),
+                        at=event_time)
+                await _trigger_presence(
+                    db, chat_id=int(chat_id), user_id=int(uid),
+                    event_key=f"join:{int(chat_id)}:{int(uid)}:{event_time}",
+                    now=event_time)
+            left = payload.get("left_chat_member")
+            if left is not None and chat_id is not None:
+                left_payload = dict(payload)
+                if isinstance(payload.get("left_chat_member_user"), Mapping):
+                    left_payload.update(payload["left_chat_member_user"])
+                left_payload["user_id"] = _int(left)
+                await _persist_membership_payload(
+                    db, left_payload, status="left", is_member=False)
+            return
+        from services import managed_directives as md
+        await md.notify_event(
+            db, payload, now=now, semantic_llm=_RUNTIME.get("llm"),
+            bot_user_id=_RUNTIME.get("bot_user_id"))
+        chat_id = _int(payload.get("chat_id"))
+        user_id = _int(payload.get("user_id"))
+        message_id = _int(payload.get("message_id"))
+        if (chat_id is not None and chat_id < 0 and user_id is not None
+                and message_id is not None and user_id > 0):
+            try:
+                from handlers.shop_votes import get_shop_lifecycle
+                lifecycle = get_shop_lifecycle()
+            except Exception:
+                lifecycle = None
+            if lifecycle is not None:
+                await lifecycle.handle_message(
+                    chat_id=int(chat_id), user_id=int(user_id),
+                    message_id=int(message_id),
+                    media_kind=str(payload.get("media_kind") or "") or None,
+                    event_key=str(record.get("event_key") or ""),
+                    event_time=int(record.get("event_time") or now),
+                    media_group_id=str(payload.get("media_group_id") or ""))
         return
-    # Membership facts were persisted before handlers; the dedicated join
-    # handler reconciles the single presence transition.  The ingress row is
-    # still retained/processed so ordering and recovery observability hold.
+    if event_type == "chat_member":
+        chat_id = _int(record.get("chat_id") or payload.get("chat_id"))
+        user_id = _int(record.get("user_id") or payload.get("user_id"))
+        if chat_id is None or user_id is None:
+            return
+        event_time = int(record.get("event_time") or now)
+        new_status = str(payload.get("new_status") or "")
+        old_state = str(payload.get("old_state") or "")
+        new_state = str(payload.get("new_state") or "")
+        new_is_member = payload.get("new_is_member")
+        if not isinstance(new_is_member, bool):
+            new_is_member = _member_presence(new_status, None) == "present"
+        if new_status == "restricted" and new_state == "unknown":
+            new_is_member = None
+        await _persist_membership_payload(
+            db, payload, status=new_status, is_member=new_is_member)
+        # Preserve admin-authored restriction changes through the same path.
+        actor_id = _int(payload.get("actor_id"))
+        if actor_id is not None and actor_id != user_id \
+                and actor_id != _int(_RUNTIME.get("bot_user_id")):
+            try:
+                from types import SimpleNamespace
+                from services import moderation_deferred
+                old_member = SimpleNamespace(
+                    status=str(payload.get("old_status") or ""),
+                    is_member=payload.get("old_is_member"),
+                    user=SimpleNamespace(id=user_id))
+                new_member = SimpleNamespace(
+                    status=new_status, is_member=new_is_member,
+                    user=SimpleNamespace(id=user_id))
+                await moderation_deferred.observe_external_admin_change(
+                    db, chat_id=chat_id, user_id=user_id,
+                    actor_user_id=actor_id, old_member=old_member,
+                    new_member=new_member, actor_source="telegram_admin",
+                    bot=_RUNTIME.get("bot"), now=event_time)
+            except Exception as exc:
+                logger.warning("[event-ingress] admin change observation "
+                               "failed", exc_info=True)
+                raise RuntimeError("admin_change_observation_failed") from exc
+        if old_state == "absent" and new_state == "present":
+            from handlers.shop_votes import get_shop_lifecycle
+            lifecycle = get_shop_lifecycle()
+            if lifecycle is not None:
+                await lifecycle.record_member_join(
+                    chat_id=chat_id, user_id=user_id, at=event_time)
+            await _trigger_presence(
+                db, chat_id=chat_id, user_id=user_id,
+                event_key=f"join:{chat_id}:{user_id}:{event_time}",
+                now=event_time)
+        return
+    if event_type == "chat_join_request":
+        chat_id = _int(record.get("chat_id") or payload.get("chat_id"))
+        user_id = _int(record.get("user_id") or payload.get("user_id"))
+        if chat_id is None or user_id is None:
+            return
+        event_time = int(record.get("event_time") or now)
+        from services import participant_directory as pdir
+        user = _payload_user(payload)
+        if user is not None:
+            try:
+                await db.upsert_tg_identity(
+                    int(user.id),
+                    username=str(getattr(user, "username", "") or ""),
+                    first_name=str(getattr(user, "first_name", "") or ""),
+                    last_name=str(getattr(user, "last_name", "") or ""),
+                    is_bot=bool(getattr(user, "is_bot", False)),
+                    source=pdir.SOURCE_BOT_EVENT, confidence=0.95,
+                    now=event_time)
+            except Exception as exc:
+                raise RuntimeError("identity_persist_failed") from exc
+        await _trigger_presence(
+            db, chat_id=chat_id, user_id=user_id,
+            event_key=f"joinreq:{chat_id}:{user_id}:{event_time}",
+            now=event_time)
+        return
 
 
 async def drain_pending(db, *, now: int | None = None,
@@ -461,10 +711,12 @@ async def pending_count(db) -> int:
         return 0
 
 
-def configure(*, db, llm=None, bot_user_id: int | None = None) -> None:
+def configure(*, db, llm=None, bot=None,
+              bot_user_id: int | None = None) -> None:
     _RUNTIME["configured"] = True
     _RUNTIME["db"] = db
     _RUNTIME["llm"] = llm
+    _RUNTIME["bot"] = bot
     _RUNTIME["bot_user_id"] = bot_user_id
 
 

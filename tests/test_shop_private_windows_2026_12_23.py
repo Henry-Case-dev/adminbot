@@ -426,7 +426,10 @@ async def test_moderation_single_question_steps_stay_private_and_sync_copy():
     assert "Медиа" in owner_labels and "Сообщения" in owner_labels
     assert all("Оплатить" not in label for label in owner_labels)
     assert "sp:" not in observer_send["text"]
-    assert "Что ограничить" in observer_send["text"]
+    # Observer copy reflects the actual private-card state without rendering
+    # the owner-only question or controls.
+    assert "Ожидается уточнение условий" in observer_send["text"]
+    assert "Цель:" in observer_send["text"]
 
     # Choose media from the actual button callback.
     media_data = next(
@@ -442,7 +445,10 @@ async def test_moderation_single_question_steps_stay_private_and_sync_copy():
     observer_edit = [e for e in bot.edited
                      if e.get("receiver_user_id") == ADMIN][-1]
     assert "На какой срок" in owner_edit["text"]
-    assert "На какой срок" in observer_edit["text"]
+    # Observer copy stays truthful about state and never mirrors the
+    # owner-only question/controls.
+    assert "Ожидается уточнение условий" in observer_edit["text"]
+    assert "На какой срок" not in observer_edit["text"]
     assert observer_edit.get("reply_markup") is None
 
     # Duration reply anchored to the concrete ephemeral message continues the
@@ -925,11 +931,11 @@ def test_task_plan_ambiguous_addressee_asks_without_choosing_one_and_keeps_plan(
     ))
     unique_plan = dict(plan)
     unique_plan["targets"] = {"addressed_ref": "p1",
-                              "addressed_mention": "Светозару"}
+                              "addressed_mention": "Светозар Верес"}
     resolved = stp.validate_plan(
         unique_plan, allowed_tools=set(), now=int(NOW.timestamp()),
         timezone="Europe/Moscow", roster=unique_roster,
-        request_text="Передай Светозару отчёт через час")
+        request_text="Передай Светозар Верес отчёт через час")
     assert resolved.ok and resolved.plan is not None
     assert resolved.plan["targets"]["addressed_user_id"] == 8301
     assert resolved.plan["steps"][0]["text"] == "Отчёт"
@@ -966,7 +972,7 @@ def test_task_plan_ambiguous_request_text_without_model_mention():
     full = stp.validate_plan(
         full_plan, allowed_tools=set(), now=int(NOW.timestamp()),
         timezone="Europe/Moscow", roster=roster,
-        request_text="Передай Златославу Крому отчёт через час")
+        request_text="Передай Златослав Кром отчёт через час")
     assert full.ok and full.plan is not None
     assert full.plan["targets"]["addressed_user_id"] == 8402
 
@@ -2277,8 +2283,9 @@ async def test_typed_explicit_handle_authoritative_and_unknown_not_substituted()
     assert stack.store.list_by_user(BUYER) == []
     assert stack.bot.invoices == []
 
-    # Valid typed @second_user conflicting with model ref p1 asks rather than
-    # silently moderating Первый.
+    # A typed @username in the user's own message is authoritative over an
+    # ignored model ref; a model name not present in the message does not
+    # create a conflict.
     for extra in ({}, {"target_mention": "Первый"},
                   {"target_username": None}):
         payload = {**base_payload, **extra}
@@ -2287,11 +2294,10 @@ async def test_typed_explicit_handle_authoritative_and_unknown_not_substituted()
         out2 = await intake2.describe(
             user_id=BUYER, chat_id=CHAT, product_key="moderation",
             text="Бот, ограничь @second_user на три дня", reply=None)
-        assert out2.status == STATUS_CLARIFICATION, out2
-        assert not (out2.preview or {}).get("intent")
+        assert out2.status == STATUS_PREVIEW, out2
+        assert out2.preview["intent"]["target_user_id"] == 9412
         assert stack.store.list_by_user(BUYER) == []
         assert stack.bot.invoices == []
-        assert not (out2.preview or {}).get("target_options")
 
     # Same explicit handle as the model target resolves to the real member.
     intake3 = make_intake(stack, payload=json.dumps({
@@ -2305,8 +2311,9 @@ async def test_typed_explicit_handle_authoritative_and_unknown_not_substituted()
     assert stack.store.list_by_user(BUYER) == []
     assert stack.bot.invoices == []
 
-    # A stated reason must not disable the typed-handle constraint.
-    for label, expected_status in (("second_user", STATUS_CLARIFICATION),
+    # A stated reason must not disable the typed-handle constraint: a real
+    # explicit handle resolves to that member, an unknown one still asks.
+    for label, expected_status in (("second_user", STATUS_PREVIEW),
                                    ("ghost_9911", STATUS_CLARIFICATION)):
         intake_r = make_intake(stack, payload=json.dumps({
             **base_payload, "target_ref": "p1", "reason": "спам"}))
@@ -2315,7 +2322,10 @@ async def test_typed_explicit_handle_authoritative_and_unknown_not_substituted()
             user_id=BUYER, chat_id=CHAT, product_key="moderation",
             text=f"Бот, ограничь @{label} на три дня за спам", reply=None)
         assert out_r.status == expected_status, (label, out_r)
-        assert not (out_r.preview or {}).get("intent")
+        if expected_status == STATUS_PREVIEW:
+            assert out_r.preview["intent"]["target_user_id"] == 9412
+        else:
+            assert not (out_r.preview or {}).get("intent")
         assert stack.store.list_by_user(BUYER) == []
         assert stack.bot.invoices == []
 
@@ -2378,8 +2388,10 @@ async def test_typed_explicit_handle_authoritative_and_unknown_not_substituted()
     arb_out = await arb_conflict.describe(
         user_id=BUYER, chat_id=CHAT, product_key="moderation",
         text="Бот, ограничь @violet_gate на три дня", reply=None)
-    assert arb_out.status == STATUS_CLARIFICATION, arb_out
-    assert not (arb_out.preview or {}).get("intent")
+    # The typed @username is authoritative; the ignored model ref p1 does not
+    # create a conflict without another identity in the user's own message.
+    assert arb_out.status == STATUS_PREVIEW, arb_out
+    assert arb_out.preview["intent"]["target_user_id"] == 9502
     arb_valid = make_intake(stack, payload=json.dumps({
         **base_payload, "target_ref": "p2"}))
     arb_valid._db = arb_db

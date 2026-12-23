@@ -503,6 +503,12 @@ async def on_startup():
     # обязан закрыть on_shutdown, иначе процесс не выйдет (не-демон-thread).
     _runtime_sqlite_db = db
     await db.initialize()
+    try:
+        from services import chat_links as _chat_links
+        await _chat_links.ensure_schema(db)
+    except Exception:
+        logger.warning("[chat-links] schema ensure failed — fail-open",
+                       exc_info=True)
     logger.info("Database initialized")
     # F8: the action-control (emergency stop) route gets its SQLite database
     # from an explicit binding, not from an unrelated fail-open lore runtime
@@ -1667,7 +1673,7 @@ async def on_startup():
             lifecycle=_shop_vote_lifecycle)
         try:
             from services import event_ingress as _event_ingress
-            _event_ingress.configure(db=db, llm=_llm_client,
+            _event_ingress.configure(db=db, llm=_llm_client, bot=bot,
                                      bot_user_id=getattr(bot, "id", None))
         except Exception:
             logger.warning("[event-ingress] wiring failed — fail-open",

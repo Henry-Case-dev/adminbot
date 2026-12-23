@@ -1517,8 +1517,14 @@ async def trigger_deferred_for_target(
     db, bot, *, chat_id: int, user_id: int, event_key: str = "",
     now: int | None = None, limit: int | None = None, lifecycle=None,
     capabilities: set[str] | frozenset[str] | tuple[str, ...] | None = None,
+    strict: bool = False,
 ) -> list[str]:
-    """Immediately execute active deferred obligations for one returning user."""
+    """Immediately execute active deferred obligations for one returning user.
+
+    ``strict`` is used by durable event-ingress recovery: storage/executor
+    failures are raised instead of swallowed so the ingress row remains
+    pending for retry rather than being marked processed with no effect.
+    """
     from services import managed_directives as directives
     moment = _now(now)
     lifecycle = _resolve_lifecycle(lifecycle)
@@ -1528,6 +1534,8 @@ async def trigger_deferred_for_target(
         active = await directives.list_directives(
             db, states=(directives.STATE_ACTIVE,), limit=None)
     except Exception:      # noqa: BLE001
+        if strict:
+            raise
         return []
     matching = []
     legacy = []
@@ -1626,6 +1634,8 @@ async def trigger_deferred_for_target(
     except Exception:
         logger.warning("[moderation-deferred] join event publish failed",
                        exc_info=True)
+        if strict:
+            raise
     for directive in selected:
         try:
             await runner.run_directive(directive.directive_id, now=moment)
@@ -1638,6 +1648,8 @@ async def trigger_deferred_for_target(
         except Exception:      # noqa: BLE001 — join handler never breaks chat
             logger.warning("[moderation-deferred] join trigger failed | "
                            "dir=%s", directive.directive_id, exc_info=True)
+            if strict:
+                raise
     return processed
 
 

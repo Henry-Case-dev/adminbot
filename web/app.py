@@ -469,6 +469,10 @@ def create_app(cache: ConfigCache, control=None, memory=None) -> FastAPI:
     # форма с user/message id этим путём больше не принимается.
     from web.api.shop_votes import shop_votes_router
     app.include_router(shop_votes_router, prefix="/api")
+    # Explicit directional chat links management/status (extends access API;
+    # same TMA auth, no standalone admin app).
+    from web.api.chat_links import chat_links_router
+    app.include_router(chat_links_router, prefix="/api/access")
 
     rendered_index = _render_index()   # один раз at startup (84.21.2)
     rendered_css = _render_app_css()   # F4 10.16: подстановка ?v= в @font-face

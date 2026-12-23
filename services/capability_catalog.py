@@ -261,9 +261,9 @@ def _builtin_declarations() -> tuple[CapabilityDeclaration, ...]:
         schema=_tool_schema(
             "send_message",
             "Send a text message to the current chat, optionally as a reply "
-            "to a message in this chat. Use when the user explicitly asks to "
-            "send, post or reply with a message. The chat is always the "
-            "trusted current chat; never pass another chat id.",
+            "to a message in this chat. A foreign target_chat_id is accepted "
+            "only with an explicit active directional chat link and transfer "
+            "permission; the source chat is always the trusted current chat.",
             {
                 "text": {"type": "string",
                          "description": "Message text to send."},
@@ -271,6 +271,15 @@ def _builtin_declarations() -> tuple[CapabilityDeclaration, ...]:
                     "type": "integer",
                     "description": ("Optional message id in THIS chat to "
                                     "reply to."),
+                },
+                "target_chat_id": {
+                    "type": "integer",
+                    "description": ("Explicit linked destination chat; omit "
+                                    "for the current chat."),
+                },
+                "topic_id": {
+                    "type": "integer",
+                    "description": "Optional destination forum topic id.",
                 },
             },
             ["text"]),
@@ -330,6 +339,15 @@ def _builtin_declarations() -> tuple[CapabilityDeclaration, ...]:
                     "type": "integer",
                     "description": ("Optional message id in THIS chat to "
                                     "reply to."),
+                },
+                "target_chat_id": {
+                    "type": "integer",
+                    "description": ("Explicit linked destination chat; omit "
+                                    "for the current chat."),
+                },
+                "topic_id": {
+                    "type": "integer",
+                    "description": "Optional destination forum topic id.",
                 },
             },
             []),
@@ -1071,6 +1089,62 @@ def _builtin_declarations() -> tuple[CapabilityDeclaration, ...]:
         restore_supported=False,
         handler="services.universal_capabilities:render_chart",
     )
+    linked_chat = CapabilityDeclaration(
+        capability_id="linked_chat",
+        tool_name="linked_chat",
+        title="Соседний чат по явной связи",
+        label="соседний чат по явной связи",
+        schema=_tool_schema(
+            "linked_chat",
+            "Use an explicitly linked adjacent chat. The current chat is the "
+            "source; target_chat_id must be an active directional link with "
+            "the exact action/scope permission. Operations: read_recent "
+            "(read), observe_events (observe metadata only), analyze "
+            "(analyze), transfer_text (transfer), publish_result "
+            "(publish_result), transfer_media (transfer or publish_original). "
+            "No link means no access; A->B never grants B->A or A->C.",
+            {
+                "operation": {
+                    "type": "string",
+                    "enum": ["read_recent", "observe_events", "analyze",
+                             "transfer_text", "publish_result",
+                             "transfer_media"],
+                },
+                "target_chat_id": {"type": "integer"},
+                "topic_id": {"type": "integer"},
+                "data_class": {
+                    "type": "string",
+                    "enum": ["text", "metadata", "media"],
+                },
+                "limit": {"type": "integer", "minimum": 1},
+                "text": {"type": "string"},
+                "media": {"type": "string"},
+                "asset_id": {"type": "string"},
+                "reply_to_message_id": {"type": "integer"},
+                "preserve_original": {"type": "boolean"},
+                "caption": {"type": "string"},
+            },
+            ["operation", "target_chat_id"]),
+        auth_class="chat_write",
+        effect="create",
+        output_types=("text", "artifact", "message", "evidence"),
+        idempotent=False,
+        retryable=False,
+        category="external_write",
+        purpose=("Читать, анализировать и передавать разрешённый результат "
+                 "в соседний чат только по явной направленной связи."),
+        input_forms=("natural_message", "tool_call", "link", "artifact"),
+        execution_kinds=("one_shot", "deferred"),
+        composable=True,
+        confirmation="explicit_turn",
+        payment="none",
+        result_semantics=("Данные или результат доставлены только в пределах "
+                          "согласованной связи; отзыв связи прекращает "
+                          "зависимые действия."),
+        cancel_supported=False, modify_supported=False,
+        restore_supported=False,
+        handler="services.universal_capabilities:linked_chat",
+    )
     shop_request = CapabilityDeclaration(
         capability_id="shop_service_request",
         tool_name="shop_service_request",
@@ -1090,6 +1164,13 @@ def _builtin_declarations() -> tuple[CapabilityDeclaration, ...]:
             "context; price, totals, order ids, grants and user/chat ids are "
             "not accepted from arguments.",
             {
+                "target_chat_id": {
+                    "type": "integer",
+                    "description": ("Explicit linked target chat for a "
+                                    "moderation checkout in that chat; "
+                                    "requires the directional moderate link "
+                                    "and both-side access."),
+                },
                 "service_id": {
                     "type": "string",
                     "enum": ["personality", "task", "moderation",
@@ -1340,6 +1421,7 @@ def _builtin_declarations() -> tuple[CapabilityDeclaration, ...]:
         chat_analytics,
         chat_summary,
         chart_render,
+        linked_chat,
         shop_request,
         browser_use,
     )

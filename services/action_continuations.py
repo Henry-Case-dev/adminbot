@@ -30,6 +30,11 @@ CREATE TABLE IF NOT EXISTS action_goal_continuations (
     remaining_json  TEXT NOT NULL DEFAULT '[]',
     results_json    TEXT NOT NULL DEFAULT '{}',
     action_result_json TEXT NOT NULL DEFAULT '{}',
+    link_id         TEXT NOT NULL DEFAULT '',
+    link_action     TEXT NOT NULL DEFAULT '',
+    source_chat_id  INTEGER,
+    target_chat_id  INTEGER,
+    data_class      TEXT NOT NULL DEFAULT '',
     state           TEXT NOT NULL DEFAULT 'waiting',
     last_error      TEXT NOT NULL DEFAULT '',
     created_at      INTEGER NOT NULL,
@@ -93,6 +98,11 @@ def _row(row) -> dict:
         "remaining_steps": remaining if isinstance(remaining, list) else [],
         "results": results if isinstance(results, dict) else {},
         "action_result": action_result if isinstance(action_result, dict) else {},
+        "link_id": str(get("link_id", 15) or ""),
+        "link_action": str(get("link_action", 16) or ""),
+        "source_chat_id": get("source_chat_id", 17),
+        "target_chat_id": get("target_chat_id", 18),
+        "data_class": str(get("data_class", 19) or ""),
         "state": str(get("state", 11) or ""),
         "last_error": str(get("last_error", 12) or ""),
         "created_at": int(get("created_at", 13) or 0),
@@ -100,11 +110,34 @@ def _row(row) -> dict:
     }
 
 
+async def _ensure_columns(conn) -> None:
+    await conn.execute(_DDL)
+    try:
+        cursor = await conn.execute("PRAGMA table_info(%s)" % CONTINUATIONS_TABLE)
+        existing = {str(r[1]) for r in await cursor.fetchall()}
+        for name, ddl in (
+                ("link_id", "TEXT NOT NULL DEFAULT ''"),
+                ("link_action", "TEXT NOT NULL DEFAULT ''"),
+                ("source_chat_id", "INTEGER"),
+                ("target_chat_id", "INTEGER"),
+                ("data_class", "TEXT NOT NULL DEFAULT ''")):
+            if name not in existing:
+                await conn.execute(
+                    "ALTER TABLE %s ADD COLUMN %s %s" % (
+                        CONTINUATIONS_TABLE, name, ddl))
+    except Exception:
+        pass
+
+
 async def register_continuation(db, *, chat_id: int, user_id: int,
                                 remaining_steps, goal_text: str = "",
                                 pending_tool: str = "", service_id: str = "",
                                 order_id: str = "", results: Mapping | None = None,
                                 thread_id: int | None = None,
+                                link_id: str = "", link_action: str = "",
+                                source_chat_id: int | None = None,
+                                target_chat_id: int | None = None,
+                                data_class: str = "",
                                 now: int | None = None) -> str:
     if db is None or not remaining_steps:
         return ""
@@ -116,17 +149,22 @@ async def register_continuation(db, *, chat_id: int, user_id: int,
                               sort_keys=True)
 
     async def op(conn):
-        await conn.execute(_DDL)
+        await _ensure_columns(conn)
         await conn.execute(
             "INSERT INTO %s (continuation_id, chat_id, user_id, thread_id, "
             "goal_text, pending_tool, service_id, order_id, remaining_json, "
-            "results_json, action_result_json, state, last_error, created_at, "
-            "updated_at) VALUES (?,?,?,?,?,?,?,?,?,?,'{}','waiting','',?,?)"
-            % CONTINUATIONS_TABLE,
+            "results_json, action_result_json, link_id, link_action, "
+            "source_chat_id, target_chat_id, data_class, state, last_error, "
+            "created_at, updated_at) VALUES (?,?,?,?,?,?,?,?,?,?,'{}',?,?,?,?,?,"
+            "'waiting','',?,?)" % CONTINUATIONS_TABLE,
             (cid, int(chat_id), int(user_id),
              int(thread_id) if thread_id else None, str(goal_text or ""),
              str(pending_tool or ""), str(service_id or ""),
-             str(order_id or ""), steps_json, results_json, moment, moment))
+             str(order_id or ""), steps_json, results_json,
+             str(link_id or ""), str(link_action or ""),
+             int(source_chat_id) if source_chat_id is not None else None,
+             int(target_chat_id) if target_chat_id is not None else None,
+             str(data_class or ""), moment, moment))
         return True
     try:
         await _write(db, op, op_name="continuation_register")
@@ -192,6 +230,28 @@ async def resume_for_target(db, *, chat_id: int, user_id: int, router,
                               order_id=order_id)
     for row in rows:
         cid = row["continuation_id"]
+        link_id = str(row.get("link_id") or "")
+        if link_id:
+            try:
+                from services import chat_links as _links
+                link_ok, link_reason = await _links.require_dependent_link(
+                    db, link_id=link_id,
+                    source_chat_id=int(row.get("source_chat_id") or 0),
+                    target_chat_id=int(row.get("target_chat_id") or 0),
+                    action=str(row.get("link_action") or "transfer"),
+                    user_id=int(row.get("user_id") or 0),
+                    topic_id=row.get("thread_id"),
+                    data_class=str(row.get("data_class") or ""), now=now)
+            except Exception:
+                link_ok, link_reason = False, "link_unavailable"
+            if not link_ok:
+                await _mark(db, cid, "cancelled",
+                            error=f"link:{link_reason or 'denied'}",
+                            action_result=action_result)
+                outcomes.append({"continuation_id": cid,
+                                 "state": "cancelled",
+                                 "reason": link_reason or "link_denied"})
+                continue
         await _mark(db, cid, "resuming", action_result=action_result)
         steps = list(row.get("remaining_steps") or [])
         if not steps:

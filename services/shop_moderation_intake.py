@@ -2005,8 +2005,10 @@ class ShopModerationIntake:
             plan_fragment = str(
                 established_params.get("target_fragment") or "")
             plan_ref = str(established_params.get("target_ref") or "").strip()
+            human_reply = bool(
+                reply is not None and not bool(getattr(reply, "is_bot", False)))
             l1_names_target = bool(plan_username or plan_label or plan_mention)
-            if l1_names_target:
+            if l1_names_target or (human_reply and plan_ref == "reply"):
                 l1_parsed = moderation.ParsedIntent(
                     capability=moderation.canonical_checkout_action(
                         str(established_params.get("action")
@@ -2023,6 +2025,7 @@ class ShopModerationIntake:
                                             Mapping) else None),
                     effect_duration_seconds=conditions.int_or_none(
                         established_params.get("effect_duration_seconds")),
+                    target_ref=("reply" if plan_ref == "reply" else ""),
                     target_username=plan_username.lstrip("@"),
                     target_mention=plan_mention or plan_label,
                     target_fragment=plan_fragment,
@@ -2381,21 +2384,25 @@ class ShopModerationIntake:
                 established) or str(parsed.target_mention or "").strip()
             if target_reason == "target_ambiguous" or (
                     parsed.target_resolution == "ambiguous"):
-                options = _target_options_payload(parsed.target_candidates)
+                raw_candidates = tuple(
+                    getattr(parsed, "target_candidates", ()) or ())
+                options = _target_options_payload(raw_candidates)
                 question = (
                     "Под это имя подходят несколько участников. Кого именно "
                     "ты имеешь в виду? Выбери из списка или напиши "
                     "@username.")
-                if len(options) == 1:
+                if len(raw_candidates) <= 1 and len(options) == 1:
                     question = (
                         "Не удалось подтвердить, что в чате только один "
                         "такой участник. Выбери найденного или напиши "
                         "@username.")
-                if not options:
+                if not options or (len(raw_candidates) > 1
+                                   and len(options) < 2):
                     question = (
                         "Под это имя подходят несколько участников. Кого "
-                        "именно ты имеешь в виду? Ответь на сообщение "
-                        "участника или напиши @username.")
+                        "именно ты имеешь в виду? Напиши @username или "
+                        "Telegram ID либо ответь на сообщение участника.")
+                    preview = None
                 if who:
                     question = f"{question}\n\nИмя: {who}."
                 preview = {"target_options": options} if options else None
@@ -5452,24 +5459,26 @@ class ShopModerationIntake:
                 preview_payload = None
                 if status == "ambiguous":
                     question = _REASON_TEXT["target_ambiguous"]
-                    options = _target_options_payload(
+                    raw_candidates = tuple(
                         getattr(probed, "target_candidates", ()) or ())
-                    if options:
+                    options = _target_options_payload(raw_candidates)
+                    if len(options) >= 2:
                         question = (
                             "Под это имя подходят несколько участников. Кого "
                             "именно ты имеешь в виду? Выбери из списка или "
                             "напиши @username.")
-                        if len(options) == 1:
-                            question = (
-                                "Не удалось подтвердить, что в чате только "
-                                "один такой участник. Выбери найденного или "
-                                "напиши @username.")
+                        preview_payload = {"target_options": options}
+                    elif len(raw_candidates) <= 1 and options:
+                        question = (
+                            "Не удалось подтвердить, что в чате только "
+                            "один такой участник. Выбери найденного или "
+                            "напиши @username.")
                         preview_payload = {"target_options": options}
                     else:
                         question = (
                             "Под это имя подходят несколько участников. Кого "
-                            "именно ты имеешь в виду? Ответь на сообщение "
-                            "участника или напиши @username.")
+                            "именно ты имеешь в виду? Напиши @username или "
+                            "Telegram ID либо ответь на сообщение участника.")
                 elif status in ("source_unavailable", "no_rights"):
                     reason_code = ("target_source_unavailable"
                                    if status == "source_unavailable"

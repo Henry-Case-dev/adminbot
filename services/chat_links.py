@@ -72,6 +72,86 @@ async def _write(db, fn, *, op_name: str):
     return result
 
 
+#: Explicit tool -> link action declarations for cross-chat arguments.  A tool
+#: absent here is not allowed to target another chat even with a grant; the
+#: link is always an additional server-side requirement.
+TOOL_LINK_ACTIONS: dict[str, str] = {
+    "send_message": "transfer",
+    "send_media": "transfer",
+    "shop_service_request": "moderate",
+}
+LINKED_CHAT_OPERATIONS: dict[str, tuple[str, str]] = {
+    "read_recent": ("read", "text"),
+    "observe_events": ("observe", "metadata"),
+    "analyze": ("analyze", "text"),
+    "transfer_text": ("transfer", "text"),
+    "publish_result": ("publish_result", "text"),
+    "transfer_media": ("transfer", "media"),
+}
+
+
+def required_link_action(tool_name: str, arguments: Mapping | None = None
+                         ) -> tuple[str, str, str]:
+    """Return ``(action, data_class_default, error)`` for one foreign call."""
+    name = str(tool_name or "")
+    args = arguments if isinstance(arguments, Mapping) else {}
+    if name == "linked_chat":
+        operation = str(args.get("operation") or "").strip().lower()
+        entry = LINKED_CHAT_OPERATIONS.get(operation)
+        if entry is None:
+            return "", "", "unknown_link_operation"
+        action, default_class = entry
+        if operation == "transfer_media" and bool(args.get("preserve_original")):
+            action = "publish_original"
+        return action, default_class, ""
+    action = TOOL_LINK_ACTIONS.get(name, "")
+    if not action:
+        return "", "", "cross_chat_tool_unsupported"
+    default_class = "media" if name == "send_media" else "text"
+    return action, default_class, ""
+
+
+async def authorize_tool_call(db, *, source_chat_id: int, tool_name: str,
+                              arguments: Mapping | None, user_id: int | None,
+                              bot=None) -> tuple[bool, str, dict | None,
+                                                 str, str, int | None]:
+    """Authorize a foreign ``target_chat_id`` argument for one tool call.
+
+    Returns ``(ok, reason, link, action, data_class, topic_id)``.  The current
+    chat is the implicit source; A->A is local and needs no link.  Any foreign
+    target requires an explicit active directional link with matching action,
+    initiator, topic/data class scope and a live bot in the target chat.
+    """
+    args = arguments if isinstance(arguments, Mapping) else {}
+    target_raw = args.get("target_chat_id")
+    if target_raw is None:
+        return True, "", None, "", "", None
+    target = _int(target_raw)
+    source = _int(source_chat_id)
+    if target is None or target == 0:
+        return False, "invalid_target_chat", None, "", "", None
+    if source is not None and target == source:
+        return True, "", None, "", "", None
+    action, default_class, err = required_link_action(tool_name, args)
+    if err:
+        return False, err, None, "", "", None
+    data_class = str(args.get("data_class") or default_class or "").strip()
+    topic_id = _int(args.get("topic_id") or args.get("thread_id")
+                    or args.get("message_thread_id"))
+    if source is None:
+        return False, "source_chat_missing", None, action, data_class, topic_id
+    ok, reason, link = await authorize(
+        db, source_chat_id=source, target_chat_id=target, action=action,
+        user_id=user_id, topic_id=topic_id, data_class=data_class)
+    if not ok:
+        return False, reason, link, action, data_class, topic_id
+    bot_ok, bot_reason = await bot_is_member(bot, target)
+    if not bot_ok:
+        return (False, bot_reason or "bot_not_in_target_chat", link, action,
+                data_class, topic_id)
+    return True, "", link, action, data_class, topic_id
+
+
 async def ensure_schema(db) -> None:
     async def op(conn):
         await conn.execute(_LINKS_DDL)
@@ -144,7 +224,7 @@ def _from_row(row) -> dict:
     return data
 
 
-async def _is_chat_admin(bot, chat_id: int, user_id: int) -> bool:
+async def is_chat_admin(bot, chat_id: int, user_id: int) -> bool:
     if bot is None:
         return False
     try:
@@ -161,7 +241,7 @@ async def create_link(db, *, actor_user_id: int, source_chat_id: int,
                       target_chat_id: int, permissions: Mapping[str, bool],
                       topics=None, initiators=None, data_classes=None,
                       actions=None, expires_at: int | None = None, bot=None,
-                      both_admins: bool = True, now: int | None = None
+                      now: int | None = None
                       ) -> tuple[dict | None, str]:
     """Create one explicit directional link or return a refusal reason.
 
@@ -181,10 +261,9 @@ async def create_link(db, *, actor_user_id: int, source_chat_id: int,
              if str(k) in _PERMISSIONS}
     if not perms:
         return None, "permissions_required"
-    if both_admins:
-        if not await _is_chat_admin(bot, source, int(actor_user_id)) \
-                or not await _is_chat_admin(bot, target, int(actor_user_id)):
-            return None, "both_chat_admins_required"
+    if not await is_chat_admin(bot, source, int(actor_user_id)) \
+            or not await is_chat_admin(bot, target, int(actor_user_id)):
+        return None, "both_chat_admins_required"
     expires = _int(expires_at)
     if expires_at is not None and (expires is None or expires <= 0):
         return None, "expires_invalid"
@@ -256,6 +335,7 @@ async def authorize(db, *, source_chat_id: int, target_chat_id: int,
     action = str(action or "").strip().lower()
     if action not in _ACTIONS:
         return False, "unknown_link_action", None
+    await ensure_schema(db)
     conn = _conn_of(db)
     if conn is None:
         return False, "link_store_unavailable", None
@@ -317,7 +397,17 @@ async def revoke_link(db, link_id: str, *, actor_user_id: int,
             "UPDATE %s SET revoked_at=?, revoked_by=?, revoke_reason=? "
             "WHERE link_id=? AND revoked_at IS NULL" % CHAT_LINKS_TABLE,
             (moment, int(actor_user_id), str(reason)[:200], str(link_id)))
-        return int(cursor.rowcount or 0) > 0
+        changed = int(cursor.rowcount or 0) > 0
+        if changed:
+            try:
+                await c.execute(
+                    "UPDATE action_goal_continuations SET state='cancelled', "
+                    "last_error='link:link_revoked', updated_at=? "
+                    "WHERE link_id=? AND state IN ('waiting','resuming')",
+                    (moment, str(link_id)))
+            except Exception:
+                pass
+        return changed
     try:
         return bool(await _write(db, op, op_name="chat_link_revoke"))
     except Exception:
@@ -354,6 +444,9 @@ async def list_links(db, *, chat_id: int, include_revoked: bool = False,
 
 async def require_dependent_link(db, *, link_id: str, source_chat_id: int,
                                  target_chat_id: int, action: str,
+                                 user_id: int | None = None,
+                                 topic_id: int | None = None,
+                                 data_class: str = "",
                                  now: int | None = None
                                  ) -> tuple[bool, str]:
     link = await get_link(db, link_id)
@@ -366,7 +459,8 @@ async def require_dependent_link(db, *, link_id: str, source_chat_id: int,
         return False, "link_direction_mismatch"
     ok, reason, _active = await authorize(
         db, source_chat_id=source_chat_id, target_chat_id=target_chat_id,
-        action=action, now=now)
+        action=action, user_id=user_id, topic_id=topic_id,
+        data_class=data_class, now=now)
     return ok, reason
 
 
@@ -387,8 +481,102 @@ async def describe_link_consequences(db, link: dict) -> dict:
     }
 
 
+async def list_all_links(db, *, include_revoked: bool = False,
+                         accessible_chat_ids: set[int] | None = None
+                         ) -> list[dict]:
+    """All links for global management, filtered to accessible chats only."""
+    await ensure_schema(db)
+    conn = _conn_of(db)
+    if conn is None:
+        return []
+    try:
+        cursor = await conn.execute(
+            "SELECT * FROM %s ORDER BY created_at ASC" % CHAT_LINKS_TABLE)
+        rows = list(await cursor.fetchall())
+    except Exception:
+        return []
+    out = []
+    for row in rows:
+        link = _from_row(row)
+        if not include_revoked and link.get("revoked_at") is not None:
+            continue
+        if accessible_chat_ids is not None and (
+                link["source_chat_id"] not in accessible_chat_ids
+                or link["target_chat_id"] not in accessible_chat_ids):
+            continue
+        out.append(link)
+    return out
+
+
+async def list_link_dependents(db, link_id: str) -> list[dict]:
+    """Dependent continuations/jobs bound to one link (read-only status)."""
+    conn = _conn_of(db)
+    if conn is None:
+        return []
+    try:
+        cursor = await conn.execute(
+            "SELECT continuation_id, chat_id, user_id, state, pending_tool, "
+            "source_chat_id, target_chat_id, link_action, updated_at "
+            "FROM action_goal_continuations WHERE link_id=? "
+            "ORDER BY created_at ASC", (str(link_id),))
+        rows = list(await cursor.fetchall())
+    except Exception:
+        return []
+    out = []
+    for row in rows:
+        def g(key, idx):
+            try:
+                return row[key]
+            except Exception:
+                try:
+                    return row[idx]
+                except Exception:
+                    return None
+        out.append({
+            "continuation_id": str(g("continuation_id", 0) or ""),
+            "state": str(g("state", 3) or ""),
+            "pending_tool": str(g("pending_tool", 4) or ""),
+            "source_chat_id": _int(g("source_chat_id", 5)),
+            "target_chat_id": _int(g("target_chat_id", 6)),
+            "link_action": str(g("link_action", 7) or ""),
+            "updated_at": _int(g("updated_at", 8)),
+        })
+    return out
+
+
+async def bot_is_member(bot, chat_id: int) -> tuple[bool, str]:
+    """Verify the bot still belongs to the target chat (fail closed if read
+    is possible and fails; missing test seam method is not proof of access)."""
+    if bot is None:
+        return False, "bot_unavailable"
+    getter = getattr(bot, "get_chat_member", None)
+    if not callable(getter):
+        return False, "bot_membership_unavailable"
+    bot_id = _int(getattr(bot, "id", None))
+    if bot_id is None:
+        return False, "bot_unavailable"
+    try:
+        member = await getter(chat_id=int(chat_id), user_id=int(bot_id))
+    except Exception:
+        return False, "target_unavailable"
+    if member is None:
+        return False, "target_unavailable"
+    status = getattr(member, "status", "")
+    status = str(getattr(status, "value", status) or "")
+    if status not in ("member", "administrator", "creator"):
+        return False, "bot_not_in_target_chat"
+    return True, ""
+
+
+async def ensure_bot_target_access(bot, chat_id: int) -> tuple[bool, str]:
+    return await bot_is_member(bot, chat_id)
+
+
 __all__ = [
-    "CHAT_LINKS_TABLE", "authorize", "create_link", "describe_link_consequences",
-    "ensure_schema", "get_link", "list_links", "require_dependent_link",
-    "revoke_link",
+    "CHAT_LINKS_TABLE", "LINKED_CHAT_OPERATIONS", "TOOL_LINK_ACTIONS",
+    "authorize", "authorize_tool_call", "bot_is_member", "create_link",
+    "describe_link_consequences", "ensure_bot_target_access", "ensure_schema",
+    "get_link", "is_chat_admin", "list_all_links", "list_link_dependents",
+    "list_links",
+    "require_dependent_link", "required_link_action", "revoke_link",
 ]

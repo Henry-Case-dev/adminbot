@@ -8706,6 +8706,29 @@
         },
         // A9/T-1206/10.8: «Доступы» — id открытого окна подраздела (route-driven).
         accessOpen: null,             // null | 'roles' | 'local' | 'admins'
+      chatLinks: [],
+      chatLinksLoading: false,
+      chatLinksError: '',
+      chatLinksNotice: '',
+      chatLinkSaving: false,
+      chatLinkFormOpen: false,
+      chatLinkPermissionOptions: {
+        read: 'Чтение', observe: 'Наблюдение', analyze: 'Анализ',
+        transfer: 'Передача', publish_result: 'Публикация результата',
+        publish_original: 'Публикация оригинала',
+        moderate: 'Модерация в целевом чате',
+      },
+      chatLinkDataClassOptions: {
+        text: 'Текст', metadata: 'Метаданные', media: 'Медиа',
+      },
+      chatLinkForm: {
+        source_chat_id: '', target_chat_id: '',
+        permissions: { read: true, observe: false, analyze: true,
+          transfer: true, publish_result: true, publish_original: false,
+          moderate: false },
+        data_classes: { text: true, metadata: false, media: false },
+        topics: '', initiators: '', expires_local: '',
+      },
         // MOD-ACL-UX-01 M4C C1: #/access/roles — самостоятельная страница.
         // Вкладки/поиск/состояние аккордеонов клиентские (0 запросов на символ).
         rolesPageTab: 'rights',        // rights | matrix | gates
@@ -19607,10 +19630,143 @@
           }
           this.syncActiveChatTitle();
         }
+        // Chat links are part of the access hub; load alongside the access
+        // context without blocking ordinary boot when absent.
+        if (typeof this.loadChatLinks === 'function') {
+          try { await this.loadChatLinks(); } catch (e) { /* shown in panel */ }
+        }
         // Контекст области разрешён (в т.ч. честный fallback global) —
         // отпускаем ожидающие speech/persona-загрузки ровно один раз.
         if (typeof this._markChatCtxReady === 'function') {
           this._markChatCtxReady();
+        }
+      },
+      _chatLinkParseInts: function (raw) {
+        return String(raw || '').split(/[^0-9-]+/).map(function (v) {
+          return parseInt(v, 10);
+        }).filter(function (v) { return Number.isFinite(v) && v !== 0; });
+      },
+      _chatLinkSelectedClasses: function (map) {
+        var self = this;
+        var options = self.chatLinkDataClassOptions || {};
+        return Object.keys(options).filter(function (key) {
+          return !!(map && map[key]);
+        });
+      },
+      _chatLinkParseExpires: function (raw) {
+        if (!raw) return null;
+        var parsed = new Date(String(raw));
+        if (isNaN(parsed.getTime())) return null;
+        return Math.floor(parsed.getTime() / 1000);
+      },
+      chatLinkPermissionLabel: function (link) {
+        var labels = this.chatLinkPermissionOptions || {};
+        var parts = [];
+        var perms = (link && link.permissions) || {};
+        Object.keys(perms).forEach(function (key) {
+          if (perms[key]) parts.push(labels[key] || key);
+        });
+        return parts.length ? parts.join(', ') : 'нет выбранных действий';
+      },
+      chatLinkTimeLabel: function (ts) {
+        if (!ts) return '';
+        try { return new Date(Number(ts) * 1000).toLocaleString('ru-RU'); }
+        catch (e) { return String(ts); }
+      },
+      chatLinkDependentLabel: function (dep) {
+        var state = { waiting: 'ожидает', resuming: 'выполняется',
+          done: 'завершена', failed: 'ошибка', cancelled: 'отменена' }[dep.state]
+          || dep.state || '—';
+        var action = dep.link_action ? (' · ' + dep.link_action) : '';
+        return (dep.continuation_id || 'задача') + ' (' + state + action + ') ';
+      },
+      loadChatLinks: async function () {
+        if (this.chatLinksLoading) return;
+        this.chatLinksLoading = true;
+        this.chatLinksError = '';
+        try {
+          var data = await this.api('/api/access/chat_links', { silent403: true });
+          this.chatLinks = Array.isArray(data && data.links)
+            ? data.links : (Array.isArray(data) ? data : []);
+        } catch (e) {
+          if (e && e.status !== 401) {
+            this.chatLinksError = 'Не удалось загрузить связи чатов. ' +
+              (this.errText ? this.errText(e) : (e && e.message || ''));
+          }
+        } finally {
+          this.chatLinksLoading = false;
+        }
+      },
+      createChatLink: async function () {
+        var form = this.chatLinkForm || {};
+        var source = parseInt(form.source_chat_id, 10);
+        var target = parseInt(form.target_chat_id, 10);
+        this.chatLinksError = '';
+        this.chatLinksNotice = '';
+        if (!Number.isFinite(source) || !Number.isFinite(target) || !source || !target) {
+          this.chatLinksError = 'Укажите ID обоих чатов.';
+          return;
+        }
+        if (source === target) {
+          this.chatLinksError = 'Нужны два разных чата.';
+          return;
+        }
+        var permissions = {};
+        Object.keys(form.permissions || {}).forEach(function (k) {
+          if (form.permissions[k]) permissions[k] = true;
+        });
+        if (!Object.keys(permissions).length) {
+          this.chatLinksError = 'Выберите хотя бы одно разрешённое действие.';
+          return;
+        }
+        var dataClasses = this._chatLinkSelectedClasses(form.data_classes);
+        if (!dataClasses.length) {
+          this.chatLinksError = 'Выберите хотя бы один класс данных.';
+          return;
+        }
+        var payload = {
+          source_chat_id: source, target_chat_id: target,
+          permissions: permissions,
+          topics: this._chatLinkParseInts(form.topics),
+          initiators: this._chatLinkParseInts(form.initiators),
+          data_classes: dataClasses,
+          expires_at: this._chatLinkParseExpires(form.expires_local),
+        };
+        this.chatLinkSaving = true;
+        try {
+          await this.api('/api/access/chat_links', {
+            method: 'POST', body: JSON.stringify(payload),
+          });
+          this.chatLinksNotice = 'Связь создана.';
+          this.chatLinkFormOpen = false;
+          await this.loadChatLinks();
+        } catch (e) {
+          this.chatLinksError = 'Не удалось создать связь: ' +
+            (this.errText ? this.errText(e) : (e && e.message || ''));
+        } finally {
+          this.chatLinkSaving = false;
+        }
+      },
+      revokeChatLink: async function (link) {
+        if (!link || !link.link_id) return;
+        if (typeof confirm === 'function' &&
+            !confirm('Отключить связь ' + link.direction +
+                     '? Будущие и ожидающие зависимые действия остановятся.')) {
+          return;
+        }
+        this.chatLinksError = '';
+        this.chatLinksNotice = '';
+        try {
+          var res = await this.api('/api/access/chat_links/' +
+            encodeURIComponent(link.link_id) + '/revoke', {
+            method: 'POST', body: JSON.stringify({ reason: 'revoked_by_admin' }),
+          });
+          this.chatLinksNotice = 'Связь отключена.';
+          await this.loadChatLinks();
+          return res;
+        } catch (e) {
+          this.chatLinksError = 'Не удалось отключить связь: ' +
+            (this.errText ? this.errText(e) : (e && e.message || ''));
         }
       },
       syncActiveChatTitle: function () {
