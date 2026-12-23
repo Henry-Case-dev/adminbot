@@ -471,6 +471,56 @@ async def test_e3_behavioral_eval_judge_independence_identity_controls():
     assert unknown_fb["independent"] is False
     assert unknown_fb["reason"] == "unknown_model_identity"
 
+    # Real public model notation (org prefixes/slashes, dotted versions,
+    # hyphenated variants, Amazon Nova family) is recognized generally.
+    canonical_known = {
+        "meta-llama/llama-3.1-70b-instruct": "llama-3-1-70b-instruct",
+        "llama-3.3-70b-versatile": "llama-3-3-70b-versatile",
+        "llama3-70b": "llama3-70b",
+        "qwen-max": "qwen-max",
+        "qwen-plus": "qwen-plus",
+        "qwq-32b": "qwq-32b",
+        "qwen2.5-72b-instruct": "qwen2-5-72b-instruct",
+        "amazon.nova-pro-v1": "amazon-nova-pro-v1",
+        "amazon.nova-lite-v1": "amazon-nova-lite-v1",
+        "amazon/nova-pro": "amazon-nova-pro",
+        "o1-preview": "o1-preview",
+        "o3-mini": "o3-mini",
+        "models/gemini-1.5-pro-latest": "gemini-1-5-pro",
+        "anthropic/claude-3-5-sonnet-20241022": "claude-3-5-sonnet",
+    }
+    for name, expected in canonical_known.items():
+        assert beh._canonical_model_name(name) == expected, name
+    assert beh._canonical_model_name("some-future-model-9") == ""
+    assert beh._canonical_model_name("customproxy/gpt-4o") == ""
+
+    # Provider/org-prefixed alias of the same known family stays matching.
+    for left, right in (
+            ("meta-llama/llama-3.1-70b-instruct",
+             "llama-3.1-70b-instruct"),
+            ("amazon.nova-pro-v1", "amazon/nova-pro-v1"),
+            ("qwen-max", "qwen/qwen-max"),
+            ("anthropic/claude-3-5-sonnet-20241022",
+             "claude-3-5-sonnet-latest")):
+        assert beh._canonical_model_name(left) == \
+            beh._canonical_model_name(right), (left, right)
+        matching = beh._judge_independence(_Client(left), _Client(right))
+        assert matching["independent"] is False, (left, right)
+        assert matching["reason"] == "matching_model_identity"
+
+    # Distinct verified known model families are independent.
+    for gen, judge in (
+            ("gpt-4o", "meta-llama/llama-3.1-70b-instruct"),
+            ("gpt-4o", "amazon.nova-pro-v1"),
+            ("gpt-4o", "qwen-max"),
+            ("meta-llama/llama-3.1-70b-instruct", "claude-3-5-sonnet"),
+            ("llama-3.3-70b-versatile", "qwq-32b"),
+            ("mistral-large-latest", "command-r-plus")):
+        distinct_known = beh._judge_independence(
+            _Client(gen), _Client(judge))
+        assert distinct_known["independent"] is True, (gen, judge)
+        assert distinct_known["reason"] == "distinct_known_models"
+
     # Distinct known models (including disjoint fallbacks) are independent.
     independent = beh._judge_independence(
         _Client("gpt-4o", fallback_model="deepseek-chat"),

@@ -1,0 +1,496 @@
+[composer] authorial template rejected unprotected output — exact legacy kept | chat=-100777001
+[composer] authorial template rejected unprotected output — exact legacy kept | chat=-100777001
+[composer] authorial template rejected unprotected output — exact legacy kept | chat=-100777001
+[composer] authorial template rejected unprotected output — exact legacy kept | chat=-100777001
+[composer] authorial template rejected unprotected output — exact legacy kept | chat=-100777001
+[composer] authorial template rejected unprotected output — exact legacy kept | chat=-100777001
+[composer] authorial template rejected unprotected output — exact legacy kept | chat=-100777001
+[composer] authorial template rejected unprotected output — exact legacy kept | chat=-100777001
+[composer] authorial template rejected unprotected output — exact legacy kept | chat=-100777001
+[composer] authorial template rejected unprotected output — exact legacy kept | chat=-100777001
+[composer] authorial template rejected unprotected output — exact legacy kept | chat=-100777001
+[composer] authorial template rejected unprotected output — exact legacy kept | chat=-100777001
+[composer] authorial template rejected unprotected output — exact legacy kept | chat=-100777001
+[composer] authorial template rejected unprotected output — exact legacy kept | chat=-100777001
+[composer] authorial template rejected unprotected output — exact legacy kept | chat=-100777001
+[composer] authorial template rejected unprotected output — exact legacy kept | chat=-100777001
+[composer] authorial template rejected unprotected output — exact legacy kept | chat=-100777001
+[composer] authorial template rejected unprotected output — exact legacy kept | chat=-100777001
+[composer] authorial template rejected unprotected output — exact legacy kept | chat=-100777001
+[composer] authorial template rejected unprotected output — exact legacy kept | chat=-100777001
+[composer] authorial template rejected unprotected output — exact legacy kept | chat=-100777001
+[composer] authorial template rejected unprotected output — exact legacy kept | chat=-100777001
+[composer] authorial template rejected unprotected output — exact legacy kept | chat=-100777001
+[composer] authorial template rejected unprotected output — exact legacy kept | chat=-100777001
+[composer] authorial template rejected unprotected output — exact legacy kept | chat=-100777001
+[composer] authorial template rejected unprotected output — exact legacy kept | chat=-100777001
+[composer] authorial template rejected unprotected output — exact legacy kept | chat=-100777001
+[composer] authorial template rejected unprotected output — exact legacy kept | chat=-100777001
+[composer] authorial template rejected unprotected output — exact legacy kept | chat=-100777001
+[composer] authorial template rejected unprotected output — exact legacy kept | chat=-100777001
+/scratch/r05-venv312/lib/python3.12/site-packages/urllib3/contrib/socks.py:50: DependencyWarning: SOCKS support in urllib3 requires the installation of optional dependencies: specifically, PySocks.  For more information, see https://urllib3.readthedocs.io/en/latest/advanced-usage.html#socks-proxies
+  warnings.warn(
+mca_event=factcheck_short_reply | ts=1798004138 | event_name=factcheck_short_reply | outcome=failed | level=WARN | component=turn_payload | stage=factcheck_short_reply | trace_id=short_reply:51f5e6de7c434250b4d1447e10173939 | chat_id=-100777001 | usage_json={"status": "error", "finish_reason": "canned_fallback", "clock": {"clock_included": true, "phase": "answer", "timezone": "Asia/Yekaterinburg", "utc_offset": "+05:00", "as_of_utc": "2026-12-23T05:35:38+00:00"}, "decision": "short_reply:canned_fallback"}
+{
+  "contract": {
+    "plain_status": {
+      "exact": true,
+      "calls": 0,
+      "out": "Сервис услуг сейчас недоступен. Лимит 50 мб."
+    },
+    "non_authorial_partial_prose": {
+      "exact": true,
+      "calls": 0,
+      "out": "Сервис услуг сейчас недоступен. Лимит 50 мб."
+    },
+    "non_authorial_partial_date": {
+      "exact": true,
+      "calls": 0,
+      "out": "Срок 2026-12-23"
+    },
+    "non_authorial_full": {
+      "exact": true,
+      "calls": 0,
+      "out": "Действие остановлено. Напиши /paysupport."
+    },
+    "authorial_free": {
+      "out": "Ща быстро.",
+      "calls": 1,
+      "task_id": "summary.l2"
+    },
+    "freeform_plain": {
+      "out": "Ща быстро.",
+      "calls": 1
+    },
+    "dates": {
+      "iso": {
+        "valid_exact": false,
+        "valid_out": "Напоминаю: 2026-12-23.",
+        "bad_all_fallback": true,
+        "bad_out": [
+          true,
+          true,
+          true,
+          true
+        ]
+      },
+      "dotted": {
+        "valid_exact": false,
+        "valid_out": "Напоминаю: 23.12.2026.",
+        "bad_all_fallback": true,
+        "bad_out": [
+          true,
+          true,
+          true,
+          true
+        ]
+      },
+      "slash": {
+        "valid_exact": false,
+        "valid_out": "Напоминаю: 23/12/2026.",
+        "bad_all_fallback": true,
+        "bad_out": [
+          true,
+          true,
+          true,
+          true
+        ]
+      }
+    },
+    "times": {
+      "time": {
+        "valid_out": "Будет 18:30.",
+        "valid_exact": true,
+        "bad_all_fallback": true,
+        "bad_out": [
+          true,
+          true,
+          true
+        ]
+      },
+      "datetime_iso": {
+        "valid_out": "Будет 2026-12-23 18:30.",
+        "valid_exact": true,
+        "bad_all_fallback": true,
+        "bad_out": [
+          true,
+          true,
+          true
+        ]
+      }
+    },
+    "amounts": {
+      "space": {
+        "valid_out": "К оплате 1 500.",
+        "valid_exact": true,
+        "bad_all_fallback": true,
+        "bad_out": [
+          true,
+          true,
+          true,
+          true
+        ]
+      },
+      "nbsp": {
+        "valid_out": "К оплате 1 500.",
+        "valid_exact": true,
+        "bad_all_fallback": true,
+        "bad_out": [
+          true,
+          true,
+          true,
+          true
+        ]
+      },
+      "million": {
+        "valid_out": "К оплате 1 500 000 ₽.",
+        "valid_exact": true,
+        "bad_all_fallback": true,
+        "bad_out": [
+          true,
+          true,
+          true,
+          true
+        ]
+      }
+    },
+    "clarify_partial_sealed": {
+      "exact": true,
+      "calls": 0,
+      "has_razmut": false
+    },
+    "clarify_exact_template": {
+      "exact": true,
+      "calls": 0
+    },
+    "status_partial_sealed": {
+      "exact": true,
+      "calls": 0
+    },
+    "valid_mixed": {
+      "out": "В роли: готово - 2026-12-23 / 18:30 / 1 500 / «Цитата» / /help / https://example.com/x",
+      "calls": 1,
+      "facts_ok": true
+    },
+    "error_fallback": {
+      "exact": true,
+      "calls": 1
+    },
+    "free_tasks_old_plain": {
+      "out": [
+        "Готово: настройка «Модуль» снова включена в этом чате."
+      ],
+      "calls": 0
+    },
+    "free_tasks_protected": {
+      "out": [
+        "Поручение отменено. Больше не придёт."
+      ],
+      "calls": 0
+    },
+    "shop_cancel_plain_support": {
+      "out": [
+        "Действие остановлено, но заказ не удалось обновить. Напиши /paysupport."
+      ],
+      "calls": 0
+    },
+    "shop_cancel_partial": {
+      "out": [
+        "Действие остановлено, но заказ не удалось обновить. Напиши /paysupport."
+      ],
+      "calls": 0
+    }
+  },
+  "handlers": {
+    "checkup": {
+      "out": "Ошибка сервиса. Лимит 50 мб",
+      "calls": 0
+    },
+    "search": {
+      "out": "Поиск недоступен. Лимит 50 мб",
+      "calls": 0
+    },
+    "web": {
+      "out": "Страница недоступна. Лимит 50 мб",
+      "calls": 0
+    },
+    "factcheck_handler": {
+      "out": "Ответ не найден. Лимит 50 мб",
+      "calls": 0
+    },
+    "factcheck_orch": {
+      "out": "Ответ не найден. Лимит 50 мб",
+      "calls": 0
+    },
+    "voice": {
+      "out": "Расшифровка недоступна. Лимит 50 мб",
+      "calls": 0
+    },
+    "video": {
+      "out": "Скачивание отключено. Лимит 50 мб",
+      "calls": 0
+    },
+    "youtube_speak": {
+      "out": "Видео недоступно. Лимит 50 мб",
+      "calls": 0
+    }
+  },
+  "e3": {
+    "same_diff_client": {
+      "independent": false,
+      "reason": "matching_model_identity",
+      "generator_routes": [
+        {
+          "slot": "primary",
+          "provider": "a.example",
+          "model": "gpt-4o"
+        }
+      ],
+      "judge_routes": [
+        {
+          "slot": "primary",
+          "provider": "b.example",
+          "model": "gpt-4o"
+        }
+      ],
+      "matching_models": [
+        "gpt-4o"
+      ]
+    },
+    "alias_openai": {
+      "independent": false,
+      "reason": "matching_model_identity",
+      "generator_routes": [
+        {
+          "slot": "primary",
+          "provider": "api.example",
+          "model": "openai/gpt-4o"
+        }
+      ],
+      "judge_routes": [
+        {
+          "slot": "primary",
+          "provider": "api.example",
+          "model": "gpt-4o-2024-08-06"
+        }
+      ],
+      "matching_models": [
+        "gpt-4o"
+      ]
+    },
+    "alias_anthropic": {
+      "independent": false,
+      "reason": "matching_model_identity",
+      "generator_routes": [
+        {
+          "slot": "primary",
+          "provider": "api.example",
+          "model": "anthropic/claude-3-5-sonnet-20241022"
+        }
+      ],
+      "judge_routes": [
+        {
+          "slot": "primary",
+          "provider": "api.example",
+          "model": "claude-3-5-sonnet-latest"
+        }
+      ],
+      "matching_models": [
+        "claude-3-5-sonnet"
+      ]
+    },
+    "alias_gemini": {
+      "independent": false,
+      "reason": "matching_model_identity",
+      "generator_routes": [
+        {
+          "slot": "primary",
+          "provider": "api.example",
+          "model": "google/gemini-1.5-pro-latest"
+        }
+      ],
+      "judge_routes": [
+        {
+          "slot": "primary",
+          "provider": "api.example",
+          "model": "gemini-1.5-pro"
+        }
+      ],
+      "matching_models": [
+        "gemini-1-5-pro"
+      ]
+    },
+    "matching_fallback_known": {
+      "independent": false,
+      "reason": "matching_model_identity",
+      "generator_routes": [
+        {
+          "slot": "primary",
+          "provider": "api.example",
+          "model": "gpt-4o"
+        },
+        {
+          "slot": "fallback",
+          "provider": "api.example",
+          "model": "deepseek-chat"
+        }
+      ],
+      "judge_routes": [
+        {
+          "slot": "primary",
+          "provider": "api.example",
+          "model": "claude-3-5-sonnet"
+        },
+        {
+          "slot": "fallback",
+          "provider": "api.example",
+          "model": "deepseek-chat"
+        }
+      ],
+      "matching_models": [
+        "deepseek-chat"
+      ]
+    },
+    "unknown_names": {
+      "independent": false,
+      "reason": "unknown_model_identity",
+      "generator_routes": [
+        {
+          "slot": "primary",
+          "provider": "api.example",
+          "model": "mystery-alpha"
+        }
+      ],
+      "judge_routes": [
+        {
+          "slot": "primary",
+          "provider": "api.example",
+          "model": "mystery-beta"
+        }
+      ]
+    },
+    "unknown_prefix_same_model": {
+      "independent": false,
+      "reason": "unknown_model_identity",
+      "generator_routes": [
+        {
+          "slot": "primary",
+          "provider": "api.example",
+          "model": "customproxy/gpt-4o"
+        }
+      ],
+      "judge_routes": [
+        {
+          "slot": "primary",
+          "provider": "api.example",
+          "model": "gpt-4o"
+        }
+      ]
+    },
+    "unknown_fallback": {
+      "independent": false,
+      "reason": "unknown_model_identity",
+      "generator_routes": [
+        {
+          "slot": "primary",
+          "provider": "api.example",
+          "model": "gpt-4o"
+        },
+        {
+          "slot": "fallback",
+          "provider": "api.example",
+          "model": "mystery-reserve"
+        }
+      ],
+      "judge_routes": [
+        {
+          "slot": "primary",
+          "provider": "api.example",
+          "model": "claude-3-5-sonnet"
+        }
+      ]
+    },
+    "distinct_known": {
+      "independent": true,
+      "reason": "distinct_known_models",
+      "generator_routes": [
+        {
+          "slot": "primary",
+          "provider": "api.example",
+          "model": "gpt-4o"
+        },
+        {
+          "slot": "fallback",
+          "provider": "api.example",
+          "model": "deepseek-chat"
+        }
+      ],
+      "judge_routes": [
+        {
+          "slot": "primary",
+          "provider": "api.example",
+          "model": "claude-3-5-sonnet"
+        }
+      ]
+    },
+    "distinct_nova_judge": {
+      "independent": true,
+      "reason": "distinct_known_models",
+      "generator_routes": [
+        {
+          "slot": "primary",
+          "provider": "api.example",
+          "model": "gpt-4o"
+        }
+      ],
+      "judge_routes": [
+        {
+          "slot": "primary",
+          "provider": "api.example",
+          "model": "amazon.nova-pro-v1"
+        }
+      ]
+    },
+    "distinct_other_known": {
+      "independent": true,
+      "reason": "distinct_known_models",
+      "generator_routes": [
+        {
+          "slot": "primary",
+          "provider": "api.example",
+          "model": "mistral-large-latest"
+        }
+      ],
+      "judge_routes": [
+        {
+          "slot": "primary",
+          "provider": "api.example",
+          "model": "command-r-plus"
+        }
+      ]
+    },
+    "canonical": {
+      "gpt-4o": "gpt-4o",
+      "gpt-4o-2024-08-06": "gpt-4o",
+      "openai/gpt-4o": "gpt-4o",
+      "o1-preview": "o1-preview",
+      "o3-mini": "o3-mini",
+      "claude-3-5-sonnet-20241022": "claude-3-5-sonnet",
+      "models/gemini-1.5-pro-latest": "gemini-1-5-pro",
+      "gemini-2.5-pro": "gemini-2-5-pro",
+      "deepseek-chat": "deepseek-chat",
+      "mistral-large-latest": "mistral-large",
+      "command-r-plus": "command-r-plus",
+      "grok-2-latest": "grok-2",
+      "qwen2.5-72b-instruct": "qwen2-5-72b-instruct",
+      "meta-llama/llama-3.1-70b-instruct": "llama-3-1-70b-instruct",
+      "amazon.nova-pro-v1": "amazon-nova-pro-v1",
+      "amazon.nova-pro": "amazon-nova-pro",
+      "mystery-alpha": "",
+      "customproxy/gpt-4o": "",
+      "some-future-model-9": "",
+      "gpt-4o@2024": "gpt-4o",
+      "claude-3-opus@2024": "claude-3-opus"
+    }
+  }
+}

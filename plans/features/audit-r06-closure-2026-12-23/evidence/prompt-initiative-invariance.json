@@ -116,10 +116,12 @@
   },
   "candidate_changed_files": [
     "evidence/r06-personality-all-replies/scripts/behavioral_eval.py",
+    "plans/features/audit-r06-closure-2026-12-23/evidence/pytest-focused.txt",
     "plans/features/audit-r06-closure-2026-12-23/evidence/r06-scenarios/scenario-results.json",
-    "services/direct_chat_service.py",
-    "services/prompt_composer.py",
     "tests/test_audit_r06_closure_2026_12_23.py",
-    "tests/test_r06_personality_all_replies.py"
+    "plans/features/audit-r06-closure-2026-12-23/evidence/independent-probes/catalog_probe_r2.txt",
+    "plans/features/audit-r06-closure-2026-12-23/evidence/independent-probes/independent_probe_r2.txt",
+    "plans/features/audit-r06-closure-2026-12-23/evidence/independent-probes/round1_probe_date_rerun.txt",
+    "plans/features/audit-r06-closure-2026-12-23/evidence/independent-probes/round1_probe_e1e2_rerun.txt"
   ]
 }

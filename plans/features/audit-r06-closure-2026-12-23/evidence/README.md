@@ -79,6 +79,57 @@ Telegram / production write was executed; real behavioural PASS still requires
 a configured independent known model pair. B1–B3 are verified by deterministic
 real-route probes/tests and honest blocked harness.
 
+## Round-2 targeted recheck corrective (B3 residual)
+
+Round-2 review `/workspace/adminbot/evidence/review-source-inputs-audit-2026-12-23/r06/round2/REVIEW.md`
+verified B1/B2 PASS and found only B3 catalog false negatives for real known
+model families/providers. B3 is fixed generally without test-example fitting
+(owner addendum `plans/ADMINBOT-ACTION-ROUTER-ADDENDUM.md` read and respected:
+no new scope/R06 fitting, universality/no-fit preserved):
+
+- `behavioral_eval.py` now normalizes dots/underscores/hyphens as equivalent
+  separators **before** family matching, strips known provider/org prefixes
+  (including `meta-llama/`, `google/`, `anthropic/`, `amazon/`, etc.) and
+  matches a general known-family catalogue with separator/version-aware
+  suffixes: `llama-3.1-70b-instruct`/`meta-llama/...`, `qwen-max`,
+  `qwen2.5-72b`, `qwq-32b`, `amazon.nova-pro-v1`/`amazon/nova-pro`, plus
+  existing GPT/Claude/Gemini/DeepSeek/Mistral/Command/Grok/Nova/O-series and
+  other real public families. Unknown/future names and unrecognized/custom
+  provider prefixes still normalize to empty / diagnostic only.
+- Same known model with provider prefix stays matching; matching fallback
+  stays matching; unknown primary/fallback stays `unknown_model_identity`;
+  verified distinct known model pairs (including Llama/Qwen/QwQ/Nova) are
+  independent. Pairs/missing/repeat/long-answer checks, no secrets and
+  `blocked_no_product_llm` remain unchanged.
+
+### Round-2 re-verification
+
+- `evidence/independent-probes/catalog_probe_r2.txt`: all reported real
+  families normalize non-empty; `gpt-4o` vs `meta-llama/llama-3.1-70b-instruct`,
+  `amazon.nova-pro-v1`, `qwen-max`, and Llama vs Claude => `independent=true`.
+- `evidence/independent-probes/independent_probe_r2.txt`: B1/B2 contract and
+  handler probes still PASS; E3 unknown/custom/unknown-fallback diagnostic,
+  known aliases/fallback/same matching false, distinct known families true;
+  `canonical` includes recognized Llama/Qwen/QwQ/Nova forms.
+- `evidence/independent-probes/round1_probe_date_rerun.txt` and
+  `round1_probe_e1e2_rerun.txt`: B1/B2 and E1/E2 real-route probes still PASS.
+- New E3 regression assertions cover real notation beyond examples: org-prefix
+  Llama, versatile Llama, Qwen max/plus/2.5, QwQ-32b, Amazon Nova dotted/
+  provider-slashed forms, o-series, matching provider aliases, unknown names/
+  custom proxy/future model/unknown fallback; distinct known pairs including
+  Llama/Qwen/QwQ/Nova are independent.
+- Focused affected suite: **614 passed** (`pytest-focused.txt`).
+- Full R06 simulator matrix: **73 IDs / 231 runs, 231 passed, 0 failed**.
+- Baseline compare: **7/7 fixed, 0 candidate failures**; invariance unchanged
+  (0 prompt constants/owner edits; only pre-existing old-08a file hash and
+  pre-existing R06 style-plumbing lines noted as before).
+- Behavioral evaluator: honest `blocked_no_product_llm` (`behavioral-eval/`).
+- `py_compile` modified files + `git diff --check`: OK; no JS/UI changes.
+
+Residual: real product LLM / independent judge / real Telegram / production
+write not executed; final real behavioural PASS remains blocked on a
+configured independent known model pair. No deploy/finish performed.
+
 Owner specification copied into this branch:
 `plans/owner_inputs/2026-12-23-addressee-unmute-shop-r06-full.md`
 (§7, §8 E1–E3, §9 implemented here; §2–§6 belong to the parallel P0 work).
