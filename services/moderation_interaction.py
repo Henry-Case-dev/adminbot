@@ -475,6 +475,10 @@ class InteractionDecision:
     #: Explicit indefinite term: durable ``expires_at NULL``, never a
     #: far-future date or a 366-day substitute.
     indefinite: bool = False
+    #: When a stronger native restriction occupies the same Telegram
+    #: permission set, the independent effect must not be sent before this
+    #: instant (the stronger restriction's real end). ``None`` = no wait.
+    defer_until: int | None = None
     disclosure: Mapping[str, Any] | None = None
 
     @property
@@ -498,6 +502,8 @@ class InteractionDecision:
             "contribute": bool(self.contribute),
             "reapply": bool(self.reapply),
             "indefinite": bool(self.indefinite),
+            "defer_until": (int(self.defer_until)
+                            if self.defer_until is not None else None),
             "disclosure": dict(self.disclosure) if self.disclosure else None,
         }
 
@@ -571,6 +577,19 @@ def media_permissions_blocked(state: ModerationState) -> bool:
                for name in MEDIA_SEND_PERMISSION_FIELDS if name in media)
 
 
+def _active_mute_term(state: ModerationState, *,
+                      now: int) -> tuple[bool, bool, int | None]:
+    """``(active, indefinite, until)`` for the target's full text mute."""
+    if not state.muted:
+        return False, False, None
+    if state.mute_indefinite:
+        return True, True, None
+    until = _int_or_none(state.mute_until)
+    if until is not None and int(until) > int(now):
+        return True, False, int(until)
+    return False, False, None
+
+
 def media_active(state: ModerationState, *,
                  now: int) -> tuple[bool, bool, int | None]:
     """``(active, indefinite, until)`` for the media action of this target.
@@ -596,19 +615,41 @@ def _classify_media_indefinite(state: ModerationState,
                                chat_id: int | None, user_id: int | None,
                                now: int) -> InteractionDecision:
     action = ACTION_MEDIA_RESTRICT
-    if (not state.member and not request.allow_absent) or state.banned:
+    if state.banned:
+        return InteractionDecision(OUTCOME_INVALID_REPEAT, action,
+                                   reason=REASON_TARGET_BANNED, reapply=False)
+    if not state.member and not request.allow_absent:
         return InteractionDecision(OUTCOME_INVALID_REPEAT, action,
                                    reason=REASON_TARGET_NOT_MEMBER,
                                    reapply=False)
-    if state.muted:
-        return InteractionDecision(
-            OUTCOME_INVALID_REPEAT, action,
-            reason=REASON_TARGET_OTHER_RESTRICTION, reapply=False)
     active, indefinite, _until = media_active(state, now=now)
     if indefinite:
         return InteractionDecision(OUTCOME_INVALID_REPEAT, action,
                                    reason=REASON_ALREADY_INDEFINITE,
                                    reapply=False)
+    mute_active, mute_indefinite, mute_end = _active_mute_term(state, now=now)
+    if mute_active:
+        if mute_indefinite:
+            # A permanent full mute already blocks every media field forever;
+            # a media restriction inside it changes no permission and must not
+            # be sold as an independent effect.
+            return InteractionDecision(
+                OUTCOME_INVALID_REPEAT, action,
+                reason=REASON_TARGET_OTHER_RESTRICTION, reapply=False,
+                disclosure={"code": "fully_covered_by_mute",
+                            "mute_indefinite": True})
+        if state.restriction_indefinite:
+            return InteractionDecision(OUTCOME_INVALID_REPEAT, action,
+                                       reason=REASON_ALREADY_INDEFINITE,
+                                       reapply=False)
+        # The finite mute ends; an indefinite media restriction then has an
+        # independent remainder and must not overwrite the mute now.
+        return InteractionDecision(
+            OUTCOME_NEW, action, indefinite=True, contribute=True,
+            reapply=False, defer_until=int(mute_end),
+            disclosure={"code": "deferred_after_mute",
+                        "mute_until": int(mute_end),
+                        "indefinite": True})
     return InteractionDecision(
         OUTCOME_OVERRIDDEN if active else OUTCOME_NEW, action,
         indefinite=True, contribute=True, reapply=True)
@@ -625,21 +666,68 @@ def _classify_media_finite(state: ModerationState,
                                    reason=reason, reapply=False)
     assert duration is not None
     action = ACTION_MEDIA_RESTRICT
-    if (not state.member and not request.allow_absent) or state.banned:
+    if state.banned:
+        return InteractionDecision(OUTCOME_INVALID_REPEAT, action,
+                                   reason=REASON_TARGET_BANNED, reapply=False)
+    if not state.member and not request.allow_absent:
         return InteractionDecision(OUTCOME_INVALID_REPEAT, action,
                                    reason=REASON_TARGET_NOT_MEMBER,
                                    reapply=False)
-    if state.muted:
-        # A media call would overwrite the full mute's permission set and
-        # silently unmute the target; never treat that as a media action.
-        return InteractionDecision(
-            OUTCOME_INVALID_REPEAT, action,
-            reason=REASON_TARGET_OTHER_RESTRICTION, reapply=False)
     active, indefinite, current_until = media_active(state, now=now)
     if indefinite:
         return InteractionDecision(OUTCOME_INVALID_REPEAT, action,
                                    reason=REASON_ALREADY_INDEFINITE,
                                    reapply=False)
+    mute_active, mute_indefinite, mute_end = _active_mute_term(state, now=now)
+    if mute_active:
+        # A media call while a full mute is active would overwrite the mute's
+        # permission set and silently open text.  Never send it.  Compare the
+        # agreed media term with the mute's real end: a fully absorbed term is
+        # refused (no independent effect), while a longer term carries a real
+        # independent remainder that starts when the mute expires.
+        if mute_indefinite:
+            return InteractionDecision(
+                OUTCOME_INVALID_REPEAT, action,
+                reason=REASON_TARGET_OTHER_RESTRICTION, reapply=False,
+                disclosure={"code": "fully_covered_by_mute",
+                            "mute_indefinite": True})
+        if state.restriction_indefinite:
+            return InteractionDecision(OUTCOME_INVALID_REPEAT, action,
+                                       reason=REASON_ALREADY_INDEFINITE,
+                                       reapply=False)
+        hidden_end = None
+        if mute_end is not None and state.restriction_until is not None \
+                and int(state.restriction_until) > int(mute_end):
+            # A durable media obligation folded into the state by
+            # ``with_durable_term`` can outlast the native mute window.
+            hidden_end = int(state.restriction_until)
+        if request.mode == MODE_SET:
+            target_end = int(now) + int(duration)
+            if hidden_end is not None and hidden_end > target_end:
+                return InteractionDecision(
+                    OUTCOME_CLARIFICATION, action,
+                    reason=REASON_SHORTER_TERM,
+                    effective_until=target_end, reapply=False)
+        else:
+            target_end = effective_until(
+                current_until=hidden_end, now=now,
+                duration_seconds=duration)
+        if int(target_end) <= int(mute_end):
+            return InteractionDecision(
+                OUTCOME_INVALID_REPEAT, action,
+                reason=REASON_TARGET_OTHER_RESTRICTION, reapply=False,
+                disclosure={"code": "fully_covered_by_mute",
+                            "mute_until": int(mute_end),
+                            "requested_until": int(target_end)})
+        plan = plan_between(now, target_end)
+        return InteractionDecision(
+            OUTCOME_EXTENDED if hidden_end is not None else OUTCOME_NEW,
+            action, effective_until=target_end, plan=plan,
+            contribute=True, reapply=False, defer_until=int(mute_end),
+            disclosure={"code": "deferred_after_mute",
+                        "mute_until": int(mute_end),
+                        "effective_until": int(target_end),
+                        "independent_seconds": int(target_end - mute_end)})
     if request.mode == MODE_SET:
         target_end = now + int(duration)
         if active and current_until is not None and current_until > target_end:

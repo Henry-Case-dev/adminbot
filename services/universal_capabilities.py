@@ -1530,9 +1530,26 @@ async def render_chart(router, arguments: dict, ctx) -> str:
         return _error("no_chat", "Не определён текущий чат")
     spec, reason = _charts.normalize_spec(args)
     if spec is None:
-        return _error(reason or "invalid_chart", "Некорректные данные графика")
+        chart_errors = {
+            "chart_unit_conflict": (
+                "Разные единицы измерения нельзя совместить на одной "
+                "числовой шкале. Укажи один общий показатель и единицу."),
+            "invalid_chart_value": (
+                "Одно из значений не является числом. Пропуск обозначай null."),
+            "chart_points_required": (
+                "Нужны хотя бы одни числовые данные для графика."),
+        }
+        return _error(reason or "invalid_chart",
+                      chart_errors.get(
+                          str(reason or ""),
+                          "Некорректные данные графика"))
     try:
         png = _charts.render_png(spec)
+    except ValueError as exc:
+        logger.warning("[universal] chart spec rejected | error=%s",
+                       str(exc))
+        return _error(str(exc) or "invalid_chart",
+                      "Некорректные данные графика")
     except Exception as exc:
         logger.warning("[universal] chart render failed | error=%s",
                        type(exc).__name__)
@@ -1565,6 +1582,7 @@ async def render_chart(router, arguments: dict, ctx) -> str:
             {"label": s["label"], "unit": s["unit"],
              "points": [
                  {"x": p["x"], "y": p["y"],
+                  **({"missing": True} if p.get("missing") else {}),
                   **({"source": p["source"]} if p.get("source") else {})}
                  for p in s["points"]]}
             for s in spec["series"]
