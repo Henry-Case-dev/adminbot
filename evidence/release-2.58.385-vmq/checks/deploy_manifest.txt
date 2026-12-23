@@ -1,0 +1,4 @@
+[release-manifest] wrote .deploy/release.json | sha=e01594fa290e41404bebf38818541b4145aa97bd version=2.58.385 effect=deploy deployed_at=2026-12-23T10:35:32.822508Z
+MANIFEST_RC=0
+---
+{"deployed_at": "2026-12-23T10:35:32.822508Z", "deployed_sha": "e01594fa290e41404bebf38818541b4145aa97bd", "dirty_tracked": false, "effect": "deploy", "previous_sha": "38c4ecb0b9b9e7fa0b406273fbd4ebe941b22b4f", "previous_version": "2.58.384", "release_branch": "release/2.58.385-final", "schema": 1, "version": "2.58.385"}

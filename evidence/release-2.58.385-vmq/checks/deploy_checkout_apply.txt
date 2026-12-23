@@ -1,0 +1,16 @@
+=== CHECKOUT APPLY 2026-12-23T10:35:24Z ===
+Switched to a new branch 'release/2.58.385-final'
+HEAD=e01594fa290e41404bebf38818541b4145aa97bd
+TREE=19e1e7f2584bc2336b0567146a76364129bf2a5a
+BRANCH=release/2.58.385-final
+TRACKED_DIRTY=0
+UNTRACKED_COUNT=4
+UNTRACKED_NAMES:
+Advanced
+App
+Apps
+.cache/
+ENV_STAT=adminbot:adminbot 8348 1796554147
+DB_STAT=adminbot:adminbot 15589371904
+MEDIA_STAT=adminbot:adminbot
+APP_VERSION_FILE=2.58.385

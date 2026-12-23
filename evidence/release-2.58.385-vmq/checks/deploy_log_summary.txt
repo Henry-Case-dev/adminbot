@@ -1,0 +1,23 @@
+# 2.58.385 deploy log summary (sanitized; journal since 2026-12-23 10:35:46 UTC; captured 2026-12-23T10:38:41Z)
+TOTAL_LINES 395
+TRACEBACK_HEADERS 0
+ERROR_LINES 0
+WARNING_LINES 7
+NEW_PATH_ERROR_LINES 0
+--- startup markers ---
+2026-12-23T10:35:57+00:00 vps159032-gqg python[3874343]: 2026-12-23 10:35:57,088 - services.database - INFO - [database] migrations: start | current user_version=66 | pending=[67]
+2026-12-23T10:36:10+00:00 vps159032-gqg python[3874343]: 2026-12-23 10:36:10,231 - services.database - INFO - [database] migration v67: IBM bit pool/claims ready
+2026-12-23T10:36:10+00:00 vps159032-gqg python[3874343]: 2026-12-23 10:36:10,232 - services.database - INFO - [database] migrations: complete | user_version=67 | total 13.1s
+2026-12-23T10:36:10+00:00 vps159032-gqg python[3874343]: 2026-12-23 10:36:10,235 - __main__ - INFO - Database initialized
+2026-12-23T10:36:24+00:00 vps159032-gqg python[3874343]: 2026-12-23 10:36:24,323 - __main__ - INFO - Bot started, listening for messages...
+2026-12-23T10:36:24+00:00 vps159032-gqg python[3874343]: 2026-12-23 10:36:24,967 - web.app - INFO - [webapp] lifespan started | pg_available=True
+--- unique ERROR/WARNING categories (sanitized) ---
+COUNT 1 services.summary_memory - SmartModule: embedding generation not serviceable | index=smart_archive | status=superseded | gen_fp=7f6d610cc4ed new_fp=7f6d610cc4ed — FTS-only (A06) | build pending — source empty (nothing to vectorize)
+COUNT 1 services.mca_vision - [vision] claim sweep slow | dur=N.Ns
+COUNT 3 services.shop_vote_lifecycle - [shop-vote] tick slow | duration_ms=N | stages={'flush_ballots': N.N, 'finalize_due': N.N, 'recover_stale': N.N, 'cancel_stopped': N.N, 'expire_roles': N.N, 'expire_rules': N.N, 'retry_rule_deletions': N.N, 'resolve_stale_publishing': N.N, 'publish_pending_results': N.N} | reconcile={'duration_ms': N.N, 'limit': 10, 'scanned': 0, 'settled': 0, 'cursor_before': '', 'cursor_after': '', 'sql_statemen
+COUNT 1 services.mca_events - mca_event=vision_capability_probe | ts=N | event_name=vision_capability_probe | outcome=failed | level=WARN | reason_code=vision_unavailable | stage=dedicated | component=vision.media | model=nvidia/nemotron-N.N-super-vl:free | error_json={"capability": "unavailable", "detail": "http_503"}
+COUNT 1 services.mca_events - mca_event=vision_media | ts=N | event_name=vision_media | outcome=failed | level=WARN | component=vision.media | stage=ingest | reason_code=vision_unavailable | chat_id=-N | operation_id=H | error_json={"detail": "http_503"} | job_id=2e3c478d496c4b688bb6d40f34fba50b | attempt=3
+--- changed-module error/warning/traceback lines ---
+NONE
+--- error lines (sanitized) ---
+NONE
