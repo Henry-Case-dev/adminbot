@@ -1,0 +1,94 @@
+{
+  "attribution": {
+    "omitted_author_user_id": null,
+    "omitted_thread_id": null,
+    "every_n": 5,
+    "indefinite": true,
+    "conflict_102_accepted": true,
+    "conflict_clarification_parameter": "",
+    "match_foreign_thread_77": true
+  },
+  "continuations": {
+    "two_rows_dispatched": [
+      "A-after",
+      "B-after"
+    ],
+    "order_a_state": "done",
+    "order_b_matched": true,
+    "orphan_matched": false,
+    "json_error_state": "done",
+    "json_error_step_ok": true
+  },
+  "deletion_d5": {
+    "delayed_before_activation": {
+      "handled": true,
+      "delete_calls": [
+        [
+          "delete",
+          {
+            "chat_id": -1001234567890,
+            "message_id": 701
+          }
+        ]
+      ],
+      "seen_count": 1,
+      "matched_count": 1
+    },
+    "crash_recovery": {
+      "deletion_at_match": false,
+      "retried": 0,
+      "delete_calls": []
+    },
+    "d5_thread_conflict": {
+      "trigger_thread_id": null,
+      "delete_calls": [
+        [
+          "delete",
+          {
+            "chat_id": -1001234567890,
+            "message_id": 5
+          }
+        ]
+      ],
+      "event_states": [
+        "ignored",
+        "ignored",
+        "ignored",
+        "ignored",
+        "pending"
+      ],
+      "published": [
+        {
+          "chat_id": -1001234567890,
+          "text": "photo reply",
+          "reply_to": 5
+        }
+      ],
+      "directive_state": "active",
+      "event_counter": 5
+    }
+  },
+  "m3_chart": {
+    "media_shorter_than_mute_ok": false,
+    "media_shorter_reason": "target_other_restriction",
+    "media_shorter_disclosure": "",
+    "media_longer_than_mute_ok": false,
+    "media_longer_defer_until": null,
+    "media_longer_effective_until": null,
+    "media_longer_disclosure": "",
+    "mute_shorter_than_existing_media_ok": true,
+    "mute_over_media_disclosure": "",
+    "mute_over_media_effective_until": 1700003600,
+    "chart_mixed_unit_reason": "",
+    "chart_mixed_rendered": true,
+    "chart_gap_reason": "",
+    "chart_gap_x": [
+      "2021",
+      "2023"
+    ],
+    "chart_gap_missing_flags": [
+      false,
+      false
+    ]
+  }
+}
