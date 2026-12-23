@@ -113,7 +113,8 @@ class TestToolSet:
             "send_message", "send_media", "fetch_media",
             "resolve_participants", "get_parameters", "set_parameter",
             "get_behavior_modules", "set_behavior_module",
-            "get_chat_analytics", "summarize_chat", "shop_service_request", "browser"]
+            "get_chat_analytics", "summarize_chat", "shop_service_request",
+            "browser", "render_chart", "linked_chat"]
 
     def test_existing_schemas_unchanged(self):
         """Существующие 3 схемы — те же объекты и та же форма (не менялись)."""
@@ -698,7 +699,7 @@ class TestDirectChatContext:
         # get_current_state → 20.
         # fetch_media is hidden by the canonical per-chat download module gate
         # (flags.download_enabled default OFF); the other new tools are active.
-        assert len(captured["tools"]) == 31
+        assert len(captured["tools"]) == 33
 
     @pytest.mark.asyncio
     async def test_targetless_media_word_request_normal_tool_path(

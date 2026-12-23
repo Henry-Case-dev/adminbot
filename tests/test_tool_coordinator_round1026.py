@@ -78,7 +78,7 @@ TOOL_CANON = [
     "get_parameters", "set_parameter", "get_behavior_modules",
     "set_behavior_module",
     "get_chat_analytics", "summarize_chat", "shop_service_request",
-    "browser",
+    "browser", "render_chart", "linked_chat",
 ]
 
 ROOT = Path(__file__).resolve().parents[1]

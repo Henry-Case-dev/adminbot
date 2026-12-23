@@ -651,7 +651,7 @@ class TestFetchArticle:
         # ASAP5 §20 (edit-route): канон → 15 (+edit_image в хвост);
         # EVOL-SRC-READER (W6): канон → 16 (+read_source_code в хвост);
         # SELF-DIAG-01 D3 → 17 (inspect_runtime); D5/D6 → 18 (prompt_readback).
-        assert len(TOOL_CALLING_TOOLS) == 32
+        assert len(TOOL_CALLING_TOOLS) == 34
         assert TOOL_CALLING_TOOLS[11] is TOOL_GET_USER_CONTEXT
         assert TOOL_CALLING_TOOLS[10] is TOOL_FETCH_ARTICLE
         assert TOOL_FETCH_ARTICLE["function"]["name"] == ARTICLE_TOOL_NAME
@@ -668,7 +668,7 @@ class TestFetchArticle:
         monkeypatch.setattr(type(settings), "ARTICLE_TOOL_ENABLED", False)
         names = [t["function"]["name"] for t in active_tools()]
         assert ARTICLE_TOOL_NAME not in names
-        assert len(TOOL_CALLING_TOOLS) == 32    # схема/канон безусловны (A6)
+        assert len(TOOL_CALLING_TOOLS) == 34    # схема/канон безусловны (A6)
 
     def test_factcheck_tools_unchanged(self):
         names = [t["function"]["name"] for t in factcheck_tools()]
@@ -887,7 +887,7 @@ class TestR17AndBoundaries:
             "fetch_media", "resolve_participants", "get_parameters",
             "set_parameter", "get_behavior_modules", "set_behavior_module",
             "get_chat_analytics", "summarize_chat", "shop_service_request",
-            "browser"]
+            "browser", "render_chart", "linked_chat"]
         assert [t["function"]["name"]
                 for t in active_tools(True, image_generation_enabled=True)] == \
             legacy

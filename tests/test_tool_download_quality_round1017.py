@@ -359,7 +359,7 @@ class TestSchemaAndAdr:
         # Прежние имена и их порядок сохранены байт-в-байт.
         # SELF-DIAG-01 D3/D5-D6: → 18 (+inspect_runtime, +prompt_readback);
         # CS-AWARENESS-01 → 20.
-        assert len(TOOL_CALLING_TOOLS) == 32
+        assert len(TOOL_CALLING_TOOLS) == 34
         assert [t["function"]["name"] for t in TOOL_CALLING_TOOLS] == [
             "query_chat_memory", "dig_into_lore", "execute_web_search",
             "summarize_video", "download_media", "get_bot_health",
@@ -372,7 +372,7 @@ class TestSchemaAndAdr:
     "get_parameters", "set_parameter", "get_behavior_modules",
     "set_behavior_module",
     "get_chat_analytics", "summarize_chat", "shop_service_request",
-    "browser",
+    "browser", "render_chart", "linked_chat",
 ]
 
     def test_adr_supersede_recorded(self):

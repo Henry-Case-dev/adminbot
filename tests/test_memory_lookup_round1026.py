@@ -175,7 +175,7 @@ class TestContract:
 
     def test_canon_twelve_tail_only(self):
         # SELF-DIAG-01 D3/D5-D6: канон → 18 (+inspect_runtime, +prompt_readback).
-        assert len(TOOL_CALLING_TOOLS) == 32
+        assert len(TOOL_CALLING_TOOLS) == 34
         assert TOOL_CALLING_TOOLS[11] is TOOL_GET_USER_CONTEXT
         assert TOOL_CALLING_TOOLS[12]["function"]["name"] == (
             "recognize_image")   # MCA-19 (ADR-1028-19 §8.6)
@@ -205,7 +205,7 @@ class TestContract:
             "resolve_participants", "get_parameters", "set_parameter",
             "get_behavior_modules", "set_behavior_module",
             "get_chat_analytics", "summarize_chat", "shop_service_request",
-            "browser"]
+            "browser", "render_chart", "linked_chat"]
 
     def test_first_eleven_byte_identical(self):
         from services.tool_schemas import (
@@ -235,7 +235,7 @@ class TestContract:
         # +fact_check (mca-20) +read_source_code (W6) +inspect_runtime (D3)
         # +prompt_readback (SELF-DIAG-01 D5/D6) +search_social_sources (LP-12-B)
         # +get_current_state (CURRENT-STATE-AWARENESS-01)
-        assert len(names) == 30
+        assert len(names) == 32
         assert MEMORY_LOOKUP_TOOL_NAME in names
         assert "generate_image" not in names          # image OFF (дефолт)
 
@@ -255,8 +255,8 @@ class TestContract:
             "resolve_participants", "get_parameters", "set_parameter",
             "get_behavior_modules", "set_behavior_module",
             "get_chat_analytics", "summarize_chat", "shop_service_request",
-            "browser"]
-        assert len(TOOL_CALLING_TOOLS) == 32          # схема/канон безусловны
+            "browser", "render_chart", "linked_chat"]
+        assert len(TOOL_CALLING_TOOLS) == 34          # схема/канон безусловны
 
     def test_factcheck_tools_unchanged_three(self):
         names = [t["function"]["name"] for t in factcheck_tools()]

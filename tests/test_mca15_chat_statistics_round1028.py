@@ -301,7 +301,7 @@ class TestStatsIntent:
         # SELF-DIAG-01 D3/D5-D6: → 18 (+inspect_runtime, +prompt_readback).
         # CURRENT-STATE-AWARENESS-01: → 20 (+search_social_sources,
         # +get_current_state).
-        assert len(TOOL_CALLING_TOOLS) == 32
+        assert len(TOOL_CALLING_TOOLS) == 34
         names = {t["function"]["name"] for t in TOOL_CALLING_TOOLS}
         assert "query_chat_memory" in names
         assert "stats" not in names
@@ -1365,7 +1365,7 @@ class TestStatsToolMode:
             "messages", "occurrences", "distinct_authors"]
         # SELF-DIAG-01 D3/D5-D6: канон → 18 (без additive-Δ для stats);
         # CURRENT-STATE-AWARENESS-01 → 20.
-        assert len(TOOL_CALLING_TOOLS) == 32
+        assert len(TOOL_CALLING_TOOLS) == 34
 
     @pytest.mark.asyncio
     async def test_dig_measurement_registers_claim(self):

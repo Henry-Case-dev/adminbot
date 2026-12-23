@@ -1420,10 +1420,12 @@ def _builtin_declarations() -> tuple[CapabilityDeclaration, ...]:
         behavior_modules_write,
         chat_analytics,
         chat_summary,
-        chart_render,
-        linked_chat,
         shop_request,
         browser_use,
+        # Combined audit 2026-12-23: new tools are appended at the canonical
+        # tail ("new tool in the tail"), preserving the existing 32-entry order.
+        chart_render,
+        linked_chat,
     )
 
 

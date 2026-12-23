@@ -183,7 +183,7 @@ class TestCanon:
         # SELF-DIAG-01 D3/D5-D6: → 18 (+inspect_runtime, +prompt_readback).
         # CURRENT-STATE-AWARENESS-01: → 20 (+search_social_sources,
         # +get_current_state).
-        assert len(names) == 32
+        assert len(names) == 34
         assert names[:10] == _FIRST_NINE + ["transcribe_video"]
         assert names[9] == "transcribe_video"
         assert names[10] == "fetch_article"      # A2 (ADR-1026-15 D5)
@@ -209,7 +209,7 @@ class TestFlag:
         names = [t["function"]["name"]
                  for t in active_tools(True, image_generation_enabled=True)]
         assert "transcribe_video" not in names
-        assert len(names) == 31                 # 9 базовых + generate_image +
+        assert len(names) == 33                 # 9 базовых + generate_image +
         #                                         fetch_article + get_user_context
         #                                         + recognize_image + fact_check
         #                                         + edit_image (ASAP5 §20)
@@ -218,7 +218,7 @@ class TestFlag:
         #                                         + prompt_readback (D5/D6)
         #                                         + search_social_sources (LP-12-B)
         #                                         + get_current_state (CS-AWARENESS)
-        assert len(TOOL_CALLING_TOOLS) == 32    # схема/канон безусловны
+        assert len(TOOL_CALLING_TOOLS) == 34    # схема/канон безусловны
 
     def test_flag_on_includes(self, monkeypatch):
         monkeypatch.setattr(type(settings),

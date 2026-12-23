@@ -23,7 +23,7 @@ NEW_CAPABILITY_TOOLS = [
     "get_parameters", "set_parameter", "get_behavior_modules",
     "set_behavior_module",
     "get_chat_analytics", "summarize_chat", "shop_service_request",
-    "browser",
+    "browser", "render_chart", "linked_chat",
 ]
 
 
@@ -170,7 +170,7 @@ class TestToolSchemas:
         умолчанию (image OFF → 17 имён; +inspect_runtime D3;
         +prompt_readback D5/D6; +search_social_sources LP-12-B ON).
         """
-        assert len(active_tools()) == 30
+        assert len(active_tools()) == 32
 
     def test_active_tools_does_not_mutate_snapshot(self):
         """active_tools возвращает новый список — снапшот не мутируется.
@@ -178,10 +178,10 @@ class TestToolSchemas:
         и edit_image исключены: 20 − 3 = 17 при социальном источнике ON;
         social gate OFF → 16.)"""
         off = active_tools(False)
-        assert len(off) == 29
-        assert len(TOOL_CALLING_TOOLS) == 32
+        assert len(off) == 31
+        assert len(TOOL_CALLING_TOOLS) == 34
         social_off = active_tools(False, social_sources_enabled=False)
-        assert len(social_off) == 28
+        assert len(social_off) == 30
         assert "search_social_sources" not in [
             t["function"]["name"] for t in social_off]
 
@@ -206,18 +206,19 @@ class TestToolSchemas:
         # MCA-20 = 14; ASAP5 §20 (edit-route) = 15; EVOL-SRC-READER (W6) = 16;
         # SELF-DIAG-01 D3 = 17 (inspect_runtime); D5/D6 = 18 (prompt_readback);
         # LP-12-B = 19 (search_social_sources в хвосте).
-        assert len(TOOL_CALLING_TOOLS) == 32
+        assert len(TOOL_CALLING_TOOLS) == 34
 
     def test_canon_unchanged_by_action_runtime_contract(self):
         """AR-C1: типизированные ссылки/envelope живут out-of-band и НЕ
         добавляют инструмент, аргумент или новую схему в канон."""
         names = [t["function"]["name"] for t in TOOL_CALLING_TOOLS]
-        assert len(names) == 32
-        assert len(set(names)) == 32
+        assert len(names) == 34
+        assert len(set(names)) == 34
         assert names[0] == "query_chat_memory"
         assert names[18] == "search_social_sources"
         assert names[19] == "get_current_state"
         assert names[20:] == NEW_CAPABILITY_TOOLS
+        assert names[32:] == ["render_chart", "linked_chat"]
         blob = json.dumps(TOOL_CALLING_TOOLS, ensure_ascii=False)
         for out_of_band in ("typed_outputs", "artifact_refs",
                             "delivery_refs", "provenance"):

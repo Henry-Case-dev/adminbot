@@ -171,7 +171,8 @@ async def test_capability_declared_through_catalog_and_visible_to_runtime():
     assert decl.purpose
     assert decl.result_semantics
     names = [t["function"]["name"] for t in tool_schemas.TOOL_CALLING_TOOLS]
-    assert names[-1] == "browser"
+    assert names[31] == "browser"
+    assert names[32:] == ["render_chart", "linked_chat"]
     active_names = [t["function"]["name"]
                     for t in tool_schemas.active_tools()]
     assert ("browser" in active_names) == _has_browser()
