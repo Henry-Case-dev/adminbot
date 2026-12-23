@@ -348,18 +348,44 @@ async def record_funnel_event(conn, ev: dict) -> bool:
     if name not in ("random_uses", "random_uses_lifecycle"):
         return False
     entity = _funnel_entity(ev.get("entity_ids"))
+    # Resolve lifecycle context from the event payload/row; for older callers
+    # that only persisted job_id, read the verified job payload in this same
+    # transaction instead of fabricating chat/purpose from the stage name.
+    job_payload: dict = {}
+    job_id_raw = str(ev.get("job_id") or "").strip()
+    need_job_lookup = bool(job_id_raw and (
+        (ev.get("chat_id") is None and entity.get("chat_id") is None)
+        or not (entity.get("purpose") or entity.get("type"))
+        or not (entity.get("operation_id") or ev.get("trace_id")
+                or entity.get("draw_id"))))
+    if need_job_lookup:
+        try:
+            cur = await conn.execute(
+                "SELECT payload FROM task_jobs WHERE job_id = ?",
+                (job_id_raw,))
+            row_job = await cur.fetchone()
+            if row_job is not None:
+                raw_payload = row_job["payload"] if hasattr(row_job, "keys") \
+                    else row_job[0]
+                parsed = json.loads(raw_payload or "{}") \
+                    if isinstance(raw_payload, str) else raw_payload
+                if isinstance(parsed, dict):
+                    job_payload = parsed
+        except Exception:
+            job_payload = {}
     operation_id = (str(entity.get("operation_id") or "").strip()
                     or str(ev.get("trace_id") or "").strip()
-                    or str(entity.get("draw_id") or "").strip())
+                    or str(entity.get("draw_id") or "").strip()
+                    or str(job_payload.get("draw_id") or "").strip()
+                    or str(job_payload.get("package_run_id") or "").strip())
     if not operation_id:
         return False
     operation_id = operation_id[:160]
     chat_id = ev.get("chat_id")
     if chat_id is None and entity.get("chat_id") is not None:
-        try:
-            chat_id = int(entity.get("chat_id"))
-        except (TypeError, ValueError):
-            chat_id = None
+        chat_id = entity.get("chat_id")
+    if chat_id is None and job_payload.get("chat_id") is not None:
+        chat_id = job_payload.get("chat_id")
     try:
         chat_id = int(chat_id) if chat_id is not None else None
     except (TypeError, ValueError):
@@ -372,23 +398,41 @@ async def record_funnel_event(conn, ev: dict) -> bool:
     outcome = str(ev.get("outcome") or "").strip()
     reason = str(ev.get("reason_code") or entity.get("rejection_reason")
                  or "").strip() or None
-    purpose = str(entity.get("purpose") or ev.get("stage") or "").strip() or None
+    if name == "random_uses_lifecycle":
+        purpose = (str(entity.get("purpose") or "").strip()
+                   or str(entity.get("type") or "").strip()
+                   or str(job_payload.get("type") or "").strip()
+                   or str(job_payload.get("purpose") or "").strip()
+                   or None)
+    else:
+        purpose = (str(entity.get("purpose") or "").strip()
+                   or str(ev.get("stage") or "").strip()
+                   or str(entity.get("type") or "").strip()
+                   or str(job_payload.get("type") or "").strip()
+                   or None)
     source = str(entity.get("actual_source") or "").strip() or None
     provider = str(entity.get("actual_provider") or "").strip() or None
+    # A durable funnel row must have verified chat scope and actual purpose;
+    # never create a global-only row for an unverifiable/chatless event.
+    if chat_id is None or not purpose:
+        return False
     accepted = bool(entity.get("decision_delivered") is True
                     or stage in ("accepted", "decision_delivered")
                     and entity.get("decision_delivered") is not False)
     # Never infer delivery from stage alone when the explicit false flag exists.
     if entity.get("decision_delivered") is False:
         accepted = False
-    persisted = bool(entity.get("published_or_persisted") is True)
+    persisted = bool(
+        entity.get("published_or_persisted") is True
+        or entity.get("final") in (FINAL_STORED_ONLY, FINAL_USED_IN_REPLY))
     not_persisted = bool(
         stage == "not_persisted"
         or bool(entity.get("rejection_reason"))
-        or entity.get("final") == "not_used")
+        or entity.get("final") == FINAL_NOT_USED)
     no_draw = bool(
         reason in ("random_unavailable", "provider_unavailable",
-                   "no_eligible_alternative", "disabled")
+                   "no_eligible_alternative", "disabled",
+                   "exploration_deferred")
         or outcome == "deferred")
     try:
         cur = await conn.execute(
@@ -1251,8 +1295,76 @@ async def _active_exploration_job(db, package_run_id: str) -> dict | None:
 async def record_lifecycle(db, job_id: str, *, stage: str, reason_code: str,
                            entity: dict | None = None,
                            pipeline_run_id: str | None = None,
-                           outcome: str | None = None) -> None:
-    """Переход lifecycle → единое событие (D5; `selected` ≠ публикация)."""
+                           outcome: str | None = None,
+                           chat_id: int | None = None,
+                           purpose: str | None = None,
+                           operation_id: str | None = None) -> None:
+    """Переход lifecycle → единое событие (D5; `selected` ≠ публикация).
+
+    S-03: verified chat scope / actual purpose / operation trace are part of
+    the lifecycle event context (not inferred from the lifecycle stage name).
+    They are emitted on the event row (`chat_id`, `trace_id`) and preserved in
+    the safe entity payload so chat/global/restricted funnel queries attribute
+    the same real run consistently."""
+    payload_entity = dict(entity or {})
+    resolved_purpose = (str(purpose or "").strip()
+                        or str(payload_entity.get("purpose") or "").strip()
+                        or str(payload_entity.get("type") or "").strip()
+                        or None)
+    resolved_operation = (str(operation_id or "").strip()
+                          or str(payload_entity.get("operation_id") or "").strip()
+                          or str(payload_entity.get("draw_id") or "").strip()
+                          or None)
+    resolved_chat = chat_id
+    if resolved_chat is None and payload_entity.get("chat_id") is not None:
+        try:
+            resolved_chat = int(payload_entity.get("chat_id"))
+        except (TypeError, ValueError):
+            resolved_chat = None
+    # Resolve verified context from the durable job payload when a caller did
+    # not pass it explicitly (older lifecycle-shaped calls / stale cleanup).
+    if ((resolved_chat is None or not resolved_purpose
+         or not resolved_operation) and job_id):
+        try:
+            cursor = await db.db.execute(
+                "SELECT payload FROM task_jobs WHERE job_id = ?",
+                (str(job_id),))
+            row_job = await cursor.fetchone()
+            if row_job is not None:
+                raw_payload = row_job["payload"] if hasattr(row_job, "keys") \
+                    else row_job[0]
+                parsed = json.loads(raw_payload or "{}") \
+                    if isinstance(raw_payload, str) else raw_payload
+                if isinstance(parsed, dict):
+                    if resolved_chat is None and parsed.get("chat_id") is not None:
+                        try:
+                            resolved_chat = int(parsed.get("chat_id"))
+                        except (TypeError, ValueError):
+                            resolved_chat = None
+                    if not resolved_purpose:
+                        resolved_purpose = (
+                            str(parsed.get("type") or "").strip()
+                            or str(parsed.get("purpose") or "").strip()
+                            or None)
+                    if not resolved_operation:
+                        resolved_operation = (
+                            str(parsed.get("draw_id") or "").strip()
+                            or str(parsed.get("package_run_id") or "").strip()
+                            or None)
+        except Exception:
+            pass
+    if resolved_chat is not None:
+        try:
+            resolved_chat = int(resolved_chat)
+        except (TypeError, ValueError):
+            resolved_chat = None
+    if resolved_purpose:
+        payload_entity.setdefault("purpose", _short(resolved_purpose, 64))
+    if resolved_operation:
+        payload_entity.setdefault("operation_id",
+                                  _short(resolved_operation, 160))
+    if resolved_chat is not None:
+        payload_entity.setdefault("chat_id", resolved_chat)
     resolved_outcome = outcome or (
         mca_events.OUTCOME_SUCCESS if stage in (LIFE_ACCEPTED,)
         else (mca_events.OUTCOME_FAILED
@@ -1266,7 +1378,10 @@ async def record_lifecycle(db, job_id: str, *, stage: str, reason_code: str,
           reason_code=reason_code, stage=_short(stage, 48),
           job_id=_short(job_id, 64),
           pipeline_run_id=pipeline_run_id,
-          entity_ids=entity or {})
+          chat_id=resolved_chat,
+          trace_id=(_short(resolved_operation, 120)
+                    if resolved_operation else None),
+          entity_ids=payload_entity)
 
 
 # ── T-5056: archive_sample (D7) — существующий resumable worker ─────────────
@@ -1655,7 +1770,7 @@ async def close_stale_queued_explorations(db, *,
     cutoff = moment - max(0, int(max_age_seconds))
     current_token = f":{_short(current_package_run_id, 48) or ''}:"
     cursor = await db.db.execute(
-        "SELECT job_id, coalesce_key FROM task_jobs WHERE kind LIKE ? "
+        "SELECT job_id, coalesce_key, payload FROM task_jobs WHERE kind LIKE ? "
         "AND status = 'queued' AND created_at <= ? AND "
         "instr(coalesce_key, ?) = 0 ORDER BY created_at ASC LIMIT ?",
         (EXPLORATION_JOB_KIND_PREFIX + "%", cutoff, current_token,
@@ -1675,12 +1790,29 @@ async def close_stale_queued_explorations(db, *,
             logger.warning("[mca10b] stale exploration close failed | "
                            "job=%s", job_id, exc_info=True)
             continue
+        payload = {}
+        try:
+            payload = json.loads(row.get("payload") or "{}")
+            if not isinstance(payload, dict):
+                payload = {}
+        except (ValueError, TypeError):
+            payload = {}
+        chat_id = payload.get("chat_id")
+        try:
+            chat_id = int(chat_id) if chat_id is not None else None
+        except (TypeError, ValueError):
+            chat_id = None
+        purpose = payload.get("type") or payload.get("purpose")
+        op_id = (str(payload.get("draw_id") or "").strip()
+                 or str(payload.get("package_run_id") or "").strip()
+                 or job_id)
         closed += 1
-        await record_lifecycle(db, job_id, stage=LIFE_DEFERRED,
-                               reason_code="exploration_deferred",
-                               entity={"stale_queued": True,
-                                       "coalesce_key":
-                                       _short(row["coalesce_key"], 96)})
+        await record_lifecycle(
+            db, job_id, stage=LIFE_DEFERRED,
+            reason_code="exploration_deferred",
+            chat_id=chat_id, purpose=purpose, operation_id=op_id,
+            entity={"stale_queued": True,
+                    "coalesce_key": _short(row["coalesce_key"], 96)})
     return closed
 
 
@@ -1717,11 +1849,16 @@ async def execute_archive_sample_job(db, job_id: str, llm=None,
         payload = {}
     if not await store.mark_running(job_id):
         return "already_running"
-    await record_lifecycle(db, job_id, stage=LIFE_CHECKING,
-                           reason_code="exploration_accepted",
-                           pipeline_run_id=pipeline_run_id,
-                           entity={"type": PURPOSE_ARCHIVE_SAMPLE})
     chat_id = int(payload.get("chat_id") or 0)
+    op_id = (str(payload.get("draw_id") or "").strip()
+             or str(payload.get("package_run_id") or "").strip() or job_id)
+    await record_lifecycle(
+        db, job_id, stage=LIFE_CHECKING,
+        reason_code="exploration_accepted",
+        pipeline_run_id=pipeline_run_id,
+        chat_id=chat_id, purpose=PURPOSE_ARCHIVE_SAMPLE,
+        operation_id=op_id,
+        entity={"type": PURPOSE_ARCHIVE_SAMPLE})
     id_from = int(payload.get("id_from") or 0)
     id_to = int(payload.get("id_to") or 0)
     period = str(payload.get("period") or "")
@@ -1748,10 +1885,13 @@ async def execute_archive_sample_job(db, job_id: str, llm=None,
                        exc_info=True)
         await store.finish(job_id, status="failed",
                            reason_code="exploration_failed")
-        await record_lifecycle(db, job_id, stage=LIFE_FAILED,
-                               reason_code="exploration_failed",
-                               pipeline_run_id=pipeline_run_id,
-                               entity={"type": PURPOSE_ARCHIVE_SAMPLE})
+        await record_lifecycle(
+            db, job_id, stage=LIFE_FAILED,
+            reason_code="exploration_failed",
+            pipeline_run_id=pipeline_run_id,
+            chat_id=chat_id, purpose=PURPOSE_ARCHIVE_SAMPLE,
+            operation_id=op_id,
+            entity={"type": PURPOSE_ARCHIVE_SAMPLE})
         await trace_finish(db, pipeline_run_id, outcome="failed",
                            reason_code="exploration_failed")
         return "failed"
@@ -1786,8 +1926,7 @@ async def execute_archive_sample_job(db, job_id: str, llm=None,
         "episodes": episodes_written,
         "messages": len(portion),
         "period": _short(period, 16),
-        "operation_id": _short(payload.get("draw_id")
-                               or payload.get("package_run_id")),
+        "operation_id": _short(op_id),
         "chosen_focus_ref": gen["chosen_focus_ref"],
         "baseline_focus_ref": gen["baseline_focus_ref"],
         "deterministic_reference_choice":
@@ -1815,7 +1954,9 @@ async def execute_archive_sample_job(db, job_id: str, llm=None,
         db, job_id, stage=LIFE_ACCEPTED,
         reason_code=("exploration_accepted" if stored
                      else "exploration_not_used"),
-        pipeline_run_id=pipeline_run_id, entity=entity,
+        pipeline_run_id=pipeline_run_id, chat_id=chat_id,
+        purpose=PURPOSE_ARCHIVE_SAMPLE, operation_id=op_id,
+        entity=entity,
         outcome=(mca_events.OUTCOME_SUCCESS if stored
                  else mca_events.OUTCOME_SKIPPED))
     await trace_finish(db, pipeline_run_id, outcome="succeeded",
@@ -2038,11 +2179,16 @@ async def execute_belief_review_job(db, job_id: str,
         return "already_running"
     belief_id = str(payload.get("belief_id") or "")
     chat_id = int(payload.get("chat_id") or 0)
-    await record_lifecycle(db, job_id, stage=LIFE_CHECKING,
-                           reason_code="exploration_accepted",
-                           pipeline_run_id=pipeline_run_id,
-                           entity={"type": PURPOSE_BELIEF_REVIEW,
-                                   "belief_id": _short(belief_id)})
+    op_id = (str(payload.get("draw_id") or "").strip()
+             or str(payload.get("package_run_id") or "").strip() or job_id)
+    await record_lifecycle(
+        db, job_id, stage=LIFE_CHECKING,
+        reason_code="exploration_accepted",
+        pipeline_run_id=pipeline_run_id,
+        chat_id=chat_id, purpose=PURPOSE_BELIEF_REVIEW,
+        operation_id=op_id,
+        entity={"type": PURPOSE_BELIEF_REVIEW,
+                "belief_id": _short(belief_id)})
     cursor = await db.db.execute(
         "SELECT id, chat_id, fact, status, weight, last_confirmed_at, "
         "created_at, belief_meta FROM graph_facts WHERE id = ? AND "
@@ -2052,11 +2198,14 @@ async def execute_belief_review_job(db, job_id: str,
     if belief is None:
         await store.finish(job_id, status="failed",
                            reason_code="exploration_failed")
-        await record_lifecycle(db, job_id, stage=LIFE_FAILED,
-                               reason_code="exploration_failed",
-                               pipeline_run_id=pipeline_run_id,
-                               entity={"type": PURPOSE_BELIEF_REVIEW,
-                                       "belief_id": _short(belief_id)})
+        await record_lifecycle(
+            db, job_id, stage=LIFE_FAILED,
+            reason_code="exploration_failed",
+            pipeline_run_id=pipeline_run_id,
+            chat_id=chat_id, purpose=PURPOSE_BELIEF_REVIEW,
+            operation_id=op_id,
+            entity={"type": PURPOSE_BELIEF_REVIEW,
+                    "belief_id": _short(belief_id)})
         await trace_finish(db, pipeline_run_id, outcome="failed",
                            reason_code="exploration_failed")
         return "failed"
@@ -2152,6 +2301,8 @@ async def execute_belief_review_job(db, job_id: str,
         db, job_id, stage=LIFE_ACCEPTED,
         reason_code=(reason_code or "exploration_stored_only"),
         pipeline_run_id=pipeline_run_id,
+        chat_id=chat_id, purpose=PURPOSE_BELIEF_REVIEW,
+        operation_id=op_id,
         entity={"type": PURPOSE_BELIEF_REVIEW, "belief_id": _short(belief_id),
                 "outcome": outcome, "confirms": len(confirms),
                 "refutes": len(refutes), "final": FINAL_STORED_ONLY})
@@ -2462,11 +2613,16 @@ async def execute_association_pair_job(db, job_id: str, llm=None,
     b_id = str(payload.get("b_event_id") or "")
     a_version = int(payload.get("a_version") or 0)
     b_version = int(payload.get("b_version") or 0)
-    await record_lifecycle(db, job_id, stage=LIFE_CHECKING,
-                           reason_code="exploration_accepted",
-                           pipeline_run_id=pipeline_run_id,
-                           entity={"type": PURPOSE_ASSOCIATION_PAIR,
-                                   "pair": [_short(a_id), _short(b_id)]})
+    op_id = (str(payload.get("draw_id") or "").strip()
+             or str(payload.get("package_run_id") or "").strip() or job_id)
+    await record_lifecycle(
+        db, job_id, stage=LIFE_CHECKING,
+        reason_code="exploration_accepted",
+        pipeline_run_id=pipeline_run_id,
+        chat_id=chat_id, purpose=PURPOSE_ASSOCIATION_PAIR,
+        operation_id=op_id,
+        entity={"type": PURPOSE_ASSOCIATION_PAIR,
+                "pair": [_short(a_id), _short(b_id)]})
     # Редакция источника до исполнения → stale (по версиям, R9d).
     await mark_associations_stale(db, a_id, await episode_version(db, a_id))
     await mark_associations_stale(db, b_id, await episode_version(db, b_id))
@@ -2474,11 +2630,14 @@ async def execute_association_pair_job(db, job_id: str, llm=None,
             await episode_version(db, b_id) != b_version:
         await store.finish(job_id, status="failed",
                            reason_code="association_stale")
-        await record_lifecycle(db, job_id, stage=LIFE_REJECTED,
-                               reason_code="association_stale",
-                               pipeline_run_id=pipeline_run_id,
-                               entity={"type": PURPOSE_ASSOCIATION_PAIR,
-                                       "pair": [_short(a_id), _short(b_id)]})
+        await record_lifecycle(
+            db, job_id, stage=LIFE_REJECTED,
+            reason_code="association_stale",
+            pipeline_run_id=pipeline_run_id,
+            chat_id=chat_id, purpose=PURPOSE_ASSOCIATION_PAIR,
+            operation_id=op_id,
+            entity={"type": PURPOSE_ASSOCIATION_PAIR,
+                    "pair": [_short(a_id), _short(b_id)]})
         await trace_finish(db, pipeline_run_id, outcome="partial",
                            reason_code="association_stale")
         return "stale"
@@ -2486,10 +2645,13 @@ async def execute_association_pair_job(db, job_id: str, llm=None,
         # Честный defer: классификация без LLM не выдумывается.
         await store.finish(job_id, status="failed",
                            reason_code="exploration_deferred")
-        await record_lifecycle(db, job_id, stage=LIFE_DEFERRED,
-                               reason_code="exploration_deferred",
-                               pipeline_run_id=pipeline_run_id,
-                               entity={"type": PURPOSE_ASSOCIATION_PAIR})
+        await record_lifecycle(
+            db, job_id, stage=LIFE_DEFERRED,
+            reason_code="exploration_deferred",
+            pipeline_run_id=pipeline_run_id,
+            chat_id=chat_id, purpose=PURPOSE_ASSOCIATION_PAIR,
+            operation_id=op_id,
+            entity={"type": PURPOSE_ASSOCIATION_PAIR})
         await trace_finish(db, pipeline_run_id, outcome="partial",
                            reason_code="exploration_deferred")
         return "deferred"
@@ -2499,10 +2661,13 @@ async def execute_association_pair_job(db, job_id: str, llm=None,
     if a_row is None or b_row is None:
         await store.finish(job_id, status="failed",
                            reason_code="exploration_failed")
-        await record_lifecycle(db, job_id, stage=LIFE_FAILED,
-                               reason_code="exploration_failed",
-                               pipeline_run_id=pipeline_run_id,
-                               entity={"type": PURPOSE_ASSOCIATION_PAIR})
+        await record_lifecycle(
+            db, job_id, stage=LIFE_FAILED,
+            reason_code="exploration_failed",
+            pipeline_run_id=pipeline_run_id,
+            chat_id=chat_id, purpose=PURPOSE_ASSOCIATION_PAIR,
+            operation_id=op_id,
+            entity={"type": PURPOSE_ASSOCIATION_PAIR})
         await trace_finish(db, pipeline_run_id, outcome="failed",
                            reason_code="exploration_failed")
         return "failed"
@@ -2543,6 +2708,8 @@ async def execute_association_pair_job(db, job_id: str, llm=None,
             db, job_id, stage=LIFE_REJECTED,
             reason_code="exploration_not_used",
             pipeline_run_id=pipeline_run_id,
+            chat_id=chat_id, purpose=PURPOSE_ASSOCIATION_PAIR,
+            operation_id=op_id,
             entity={"type": PURPOSE_ASSOCIATION_PAIR,
                     "association": "rejected",
                     "pair": [_short(a_id), _short(b_id)],
@@ -2563,6 +2730,8 @@ async def execute_association_pair_job(db, job_id: str, llm=None,
         db, job_id, stage=LIFE_ACCEPTED,
         reason_code="exploration_stored_only",
         pipeline_run_id=pipeline_run_id,
+        chat_id=chat_id, purpose=PURPOSE_ASSOCIATION_PAIR,
+        operation_id=op_id,
         entity={"type": PURPOSE_ASSOCIATION_PAIR,
                 "association_id": _short(association_id),
                 "link_type": _short(link_type, 24),

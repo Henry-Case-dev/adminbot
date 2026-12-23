@@ -229,3 +229,226 @@ async def test_s03_scope_isolation_master_off_and_lightweight_status(
         assert light["funnel"]["scope"] == "chat"
     finally:
         await db.close()
+
+
+@pytest.mark.asyncio
+async def test_s03_lifecycle_archive_shape_retains_chat_purpose_trace(tmp_path):
+    """Actual record_lifecycle→flush→chat/global/restricted snapshot path.
+
+    Uses the production archive lifecycle payload shape (including the
+    verified chat_id/purpose/operation context passed by execution callers),
+    never pre-populating synthetic funnel rows."""
+    db = await _fresh_db(tmp_path, "s03_lifecycle.db")
+    try:
+        await mx.record_lifecycle(
+            db, "job-archive-1", stage=mx.LIFE_ACCEPTED,
+            reason_code="exploration_stored_only", pipeline_run_id="pr-1",
+            chat_id=100, purpose=mx.PURPOSE_ARCHIVE_SAMPLE,
+            operation_id="draw-archive-op-1",
+            entity={
+                "type": mx.PURPOSE_ARCHIVE_SAMPLE,
+                "operation_id": "draw-archive-op-1",
+                "influence_stage": mx.INFLUENCE_STAGE_PERSISTED,
+                "decision_delivered": True,
+                "published_or_persisted": True,
+                "evidence_count": 2,
+                "final": mx.FINAL_STORED_ONLY,
+            },
+            outcome=mca_events.OUTCOME_SUCCESS)
+        await mx.record_lifecycle(
+            db, "job-archive-2", stage=mx.LIFE_ACCEPTED,
+            reason_code="exploration_not_used", pipeline_run_id="pr-2",
+            chat_id=100, purpose=mx.PURPOSE_ARCHIVE_SAMPLE,
+            operation_id="draw-archive-op-2",
+            entity={
+                "type": mx.PURPOSE_ARCHIVE_SAMPLE,
+                "operation_id": "draw-archive-op-2",
+                "influence_stage": mx.INFLUENCE_STAGE_NOT_PERSISTED,
+                "decision_delivered": False,
+                "published_or_persisted": False,
+                "rejection_reason": "exploration_not_used",
+                "final": mx.FINAL_NOT_USED,
+            },
+            outcome=mca_events.OUTCOME_SKIPPED)
+        await mca_events.flush_events(db)
+        cur = await db.db.execute(
+            f"SELECT run_key, chat_id, purpose, suggested, accepted, "
+            f"persisted_or_published, not_persisted FROM "
+            f"{mx.RANDOM_FUNNEL_TABLE} ORDER BY run_key")
+        rows = [dict(r) for r in await cur.fetchall()]
+        assert [(r["run_key"], r["chat_id"], r["purpose"]) for r in rows] == [
+            ("draw-archive-op-1", 100, mx.PURPOSE_ARCHIVE_SAMPLE),
+            ("draw-archive-op-2", 100, mx.PURPOSE_ARCHIVE_SAMPLE),
+        ]
+        assert (int(rows[0]["suggested"]), int(rows[0]["accepted"]),
+                int(rows[0]["persisted_or_published"])) == (1, 1, 1)
+        assert (int(rows[1]["suggested"]), int(rows[1]["accepted"]),
+                int(rows[1]["not_persisted"])) == (1, 0, 1)
+        cur = await db.db.execute(
+            "SELECT chat_id, trace_id, entity_ids FROM mca_events "
+            "WHERE event_name = 'random_uses_lifecycle' ORDER BY rowid")
+        events = [dict(r) for r in await cur.fetchall()]
+        assert len(events) == 2
+        assert all(e["chat_id"] == 100 for e in events)
+        assert [e["trace_id"] for e in events] == [
+            "draw-archive-op-1", "draw-archive-op-2"]
+        import json as _json
+        assert all(_json.loads(e["entity_ids"]).get("purpose")
+                   == mx.PURPOSE_ARCHIVE_SAMPLE and
+                   _json.loads(e["entity_ids"]).get("chat_id") == 100
+                   for e in events)
+        chat = await mx.random_funnel_snapshot(
+            db, chat_id=100, chat_scope_allowed=True)
+        assert chat["state"] == "ok" and chat["scope"] == "chat"
+        assert chat["counts"]["runs"] == 2
+        assert chat["counts"]["suggested"] == 2
+        assert chat["counts"]["accepted"] == 1
+        assert chat["counts"]["persisted_or_published"] == 1
+        assert chat["counts"]["not_persisted"] == 1
+        assert chat["denominators"]["accepted"] == {
+            "numerator": 1, "denominator": 2, "rate": 0.5}
+        assert chat["denominators"]["persisted_or_published"] == {
+            "numerator": 1, "denominator": 1, "rate": 1.0}
+        global_admin = await mx.random_funnel_snapshot(
+            db, chat_id=None, is_global_admin=True)
+        assert global_admin["scope"] == "global"
+        assert global_admin["counts"] == chat["counts"]
+        restricted = await mx.random_funnel_snapshot(
+            db, chat_id=None, is_global_admin=False)
+        assert restricted["scope"] == "restricted"
+        assert restricted["counts"]["runs"] == 0
+        # No cross-chat leak.
+        other_chat = await mx.random_funnel_snapshot(
+            db, chat_id=200, chat_scope_allowed=True)
+        assert other_chat["state"] == "no_data"
+        assert other_chat["counts"]["runs"] == 0
+        # Detail replay for chat scope includes the lifecycle events.
+        assert chat["detail_replay"]["available"] is True
+        assert chat["detail_replay"]["events_count"] == 2
+    finally:
+        await db.close()
+
+
+@pytest.mark.asyncio
+async def test_s03_lifecycle_resolves_context_from_job_payload_when_omitted(
+        tmp_path):
+    """Older/lifecycle-shaped callers without explicit context still resolve
+    verified chat/purpose/operation from the durable task_jobs payload in the
+    same flush transaction (no stage-name fallback, no guessed chat)."""
+    db = await _fresh_db(tmp_path, "s03_lifecycle_job.db")
+    try:
+        from services.task_supervisor import TaskJobStore
+        import json as _json
+        store = TaskJobStore(db)
+        job_id = await store.enqueue(
+            owner="random.uses", kind=mx.exploration_job_kind(
+                mx.PURPOSE_ARCHIVE_SAMPLE),
+            coalesce_key="archive:200:run:archive_sample",
+            payload=_json.dumps({
+                "type": mx.PURPOSE_ARCHIVE_SAMPLE,
+                "chat_id": 200,
+                "draw_id": "draw-job-arch-1",
+                "package_run_id": "pkg-1",
+            }), max_attempts=1)
+        await mx.record_lifecycle(
+            db, job_id, stage=mx.LIFE_ACCEPTED,
+            reason_code="exploration_stored_only", pipeline_run_id="pr-3",
+            entity={
+                "type": mx.PURPOSE_ARCHIVE_SAMPLE,
+                "operation_id": "draw-job-arch-1",
+                "influence_stage": mx.INFLUENCE_STAGE_PERSISTED,
+                "decision_delivered": True,
+                "published_or_persisted": True,
+                "evidence_count": 1,
+                "final": mx.FINAL_STORED_ONLY,
+            },
+            outcome=mca_events.OUTCOME_SUCCESS)
+        await mca_events.flush_events(db)
+        cur = await db.db.execute(
+            f"SELECT run_key, chat_id, purpose FROM {mx.RANDOM_FUNNEL_TABLE}")
+        rows = [dict(r) for r in await cur.fetchall()]
+        assert rows == [{"run_key": "draw-job-arch-1", "chat_id": 200,
+                         "purpose": mx.PURPOSE_ARCHIVE_SAMPLE}]
+        chat = await mx.random_funnel_snapshot(
+            db, chat_id=200, chat_scope_allowed=True)
+        assert chat["state"] == "ok" and chat["counts"]["runs"] == 1
+        assert chat["counts"]["persisted_or_published"] == 1
+        other = await mx.random_funnel_snapshot(
+            db, chat_id=100, chat_scope_allowed=True)
+        assert other["state"] == "no_data" and other["counts"]["runs"] == 0
+        assert chat["detail_replay"]["available"] is True
+        assert chat["detail_replay"]["events_count"] == 1
+    finally:
+        await db.close()
+
+
+@pytest.mark.asyncio
+async def test_s03_real_archive_job_lifecycle_funnel_chat_scope(tmp_path):
+    """End-to-end production archive job handler → lifecycle events → flush →
+    chat/global/restricted funnel (verified chat/purpose/operation retained)."""
+    from services import mca_random_source as mrs
+    db = await _fresh_db(tmp_path, "s03_archive_job.db")
+
+    class _Source:
+        async def draw_index(self, n, **kwargs):
+            return mrs.DrawResult(
+                index=1, source=mrs.MODE_QUANTUM,
+                selected_source=mrs.MODE_QUANTUM,
+                provider_id=mrs.PROVIDER_ID_ANU,
+                provider=mrs.PROVIDER_ID_ANU,
+                draw_id="draw-s03-archive-real",
+                policy_version=kwargs.get("policy_version"))
+
+    try:
+        rows = [
+            (-100, 1, "обсуждение старых встреч в октябре", 1696118400),
+            (-100, 1, "подробности октябрьской встречи друзей", 1696204800),
+            (-100, 1, "обсуждение старых встреч в ноябре", 1698796800),
+            (-100, 1, "подробности ноябрьской встречи друзей", 1698883200),
+        ]
+        for cid, uid, text, ts in rows:
+            await db.db.execute(
+                "INSERT INTO smart_messages (chat_id, user_id, text, "
+                "timestamp) VALUES (?,?,?,?)", (cid, uid, text, ts))
+        await db.db.commit()
+        selected = await mx._archive_sample_select_and_enqueue(
+            db, _Source(), package_run_id="s03-archive-run")
+        assert selected.get("status") == "selected", selected
+        status = await mx.execute_archive_sample_job(
+            db, selected["job_id"], llm=None)
+        assert status == "succeeded"
+        await mca_events.flush_events(db)
+        cur = await db.db.execute(
+            f"SELECT run_key, chat_id, purpose, suggested, accepted, "
+            f"persisted_or_published FROM {mx.RANDOM_FUNNEL_TABLE}")
+        rows_db = [dict(r) for r in await cur.fetchall()]
+        assert len(rows_db) == 1
+        row = rows_db[0]
+        assert row["chat_id"] == -100
+        assert row["purpose"] == mx.PURPOSE_ARCHIVE_SAMPLE
+        assert row["run_key"] == "draw-s03-archive-real"
+        assert (int(row["suggested"]), int(row["accepted"]),
+                int(row["persisted_or_published"])) == (1, 1, 1)
+        chat = await mx.random_funnel_snapshot(
+            db, chat_id=-100, chat_scope_allowed=True)
+        assert chat["state"] == "ok" and chat["counts"]["runs"] == 1
+        assert chat["counts"]["suggested"] == 1
+        assert chat["counts"]["accepted"] == 1
+        assert chat["counts"]["persisted_or_published"] == 1
+        assert chat["denominators"]["accepted"]["rate"] == 1.0
+        assert chat["denominators"]["persisted_or_published"]["rate"] == 1.0
+        assert chat["detail_replay"]["available"] is True
+        global_admin = await mx.random_funnel_snapshot(
+            db, chat_id=None, is_global_admin=True)
+        assert global_admin["counts"]["runs"] == 1
+        assert global_admin["counts"]["persisted_or_published"] == 1
+        restricted = await mx.random_funnel_snapshot(
+            db, chat_id=None, is_global_admin=False)
+        assert restricted["scope"] == "restricted"
+        assert restricted["counts"]["runs"] == 0
+        other = await mx.random_funnel_snapshot(
+            db, chat_id=-200, chat_scope_allowed=True)
+        assert other["state"] == "no_data"
+        assert other["counts"]["runs"] == 0
+    finally:
+        await db.close()
