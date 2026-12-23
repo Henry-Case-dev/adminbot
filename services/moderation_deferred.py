@@ -205,6 +205,12 @@ async def create_deferred_directive(
                 execution_intent.get("preserved_permissions") or {}).items()
             if isinstance(value, bool)},
     })
+    if bool(execution_intent.get("refresh_preserved_on_apply")):
+        # A media restriction deferred behind a full mute captured no truthful
+        # media baseline at purchase time (the mute had all media false).
+        # The first real application refreshes the snapshot from the live
+        # post-mute state; this is never set for a normal immediate effect.
+        targets["refresh_preserved_on_apply"] = True
     trigger = {
         "kind": directives.TRIGGER_EVENT,
         "event": JOIN_EVENT,
@@ -364,6 +370,14 @@ def _obligation_was_applied(directive, targets: Mapping[str, Any]) -> bool:
     """
     if str(targets.get("kind") or "") in LEGACY_OBLIGATION_KINDS:
         return True
+    try:
+        from services import managed_directives as directives
+        if directives.delivery_confirmed(directive):
+            # The durable runner recorded a fully successful occurrence even
+            # when the original deferred reason was absence/mute wait.
+            return True
+    except Exception:      # noqa: BLE001 — old directive shape falls back
+        pass
     return str(targets.get("deferred_reason") or "") in (
         _APPLIED_GUARD_REASONS)
 
@@ -747,6 +761,34 @@ async def execute_deferred_step(step, ctx, *, db, bot, now_fn=None) -> dict:
                   f"{int(expected_call_until or 0)}")
     observed = await moderation.read_moderation_state(
         bot, chat_id=chat_id, user_id=user_id, db=db, now=moment)
+    preserved = dict(targets.get("preserved_permissions") or {})
+    if capability == moderation.CAP_MEDIA_RESTRICT:
+        origin = await moderation.latest_resource_effect(
+            db, resource_key=resource_key,
+            effect_kind=moderation.CAP_MEDIA_RESTRICT)
+        if (origin is not None
+                and str(origin.get("state") or "") == "applied"
+                and moderation.effect_matches_state(
+                    origin, observed,
+                    capability=moderation.CAP_MEDIA_RESTRICT, now=moment)):
+            origin_snapshot = moderation._effect_snapshot(origin)
+            if origin_snapshot:
+                preserved = origin_snapshot
+        elif bool(targets.get("refresh_preserved_on_apply")):
+            current_directive = await directives.get_directive(
+                db, ctx.directive_id)
+            if not (current_directive is not None
+                    and directives.delivery_confirmed(current_directive)):
+                # First real application after the blocking mute: the live
+                # state is the truthful pre-restriction baseline (including
+                # any admin restriction added meanwhile), not the muted
+                # all-false snapshot.
+                observed_perms = dict(
+                    getattr(observed, "send_permissions", {}) or {})
+                if observed_perms and not bool(
+                        getattr(observed, "muted", False)) \
+                        and not bool(getattr(observed, "banned", False)):
+                    preserved = observed_perms
     if _state_confirms(
             observed, capability=capability, indefinite=indefinite,
             until_ts=expected_call_until, now=moment,
@@ -756,8 +798,7 @@ async def execute_deferred_step(step, ctx, *, db, bot, now_fn=None) -> dict:
             db, authority=authority, intent={
                 "capability": capability, "target_user_id": user_id,
                 "indefinite": indefinite, "logical_end": logical_end,
-                "preserved_permissions": dict(
-                    targets.get("preserved_permissions") or {}),
+                "preserved_permissions": dict(preserved),
             },
             operation_key=operation_key, resource_key=resource_key,
             chat_id=chat_id, user_id=user_id, capability=capability,
@@ -796,8 +837,7 @@ async def execute_deferred_step(step, ctx, *, db, bot, now_fn=None) -> dict:
         "indefinite": indefinite,
         "logical_start": moment,
         "logical_end": None if indefinite else logical_end,
-        "preserved_permissions": dict(
-            targets.get("preserved_permissions") or {}),
+        "preserved_permissions": dict(preserved),
         "match_media": str(targets.get("match_media") or ""),
         "restricted_fields": list(restricted_fields),
         "resource_key": resource_key,
@@ -854,8 +894,7 @@ async def execute_deferred_step(step, ctx, *, db, bot, now_fn=None) -> dict:
             db, authority=authority, intent={
                 "capability": capability, "target_user_id": user_id,
                 "indefinite": indefinite, "logical_end": logical_end,
-                "preserved_permissions": dict(
-                    targets.get("preserved_permissions") or {}),
+                "preserved_permissions": dict(preserved),
             },
             operation_key=operation_key, resource_key=resource_key,
             chat_id=chat_id, user_id=user_id, capability=capability,

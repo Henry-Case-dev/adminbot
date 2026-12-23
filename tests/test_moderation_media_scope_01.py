@@ -758,3 +758,78 @@ async def test_panel_text_or_unknown_filter_fails_closed(raw):
     assert not stored.preview
     assert stack.orders.store.list_by_user(BUYER) == []
     assert stack.bot.invoices == []
+
+
+def _seed_panel_muted_target(stack, *, until: int):
+    """Make the panel test bot expose a real restricted target state."""
+    original = stack.bot.get_chat_member
+
+    async def get_chat_member(chat_id, user_id):
+        uid = int(user_id)
+        if uid == 6003:
+            perms = {name: False for name in mi.SEND_PERMISSION_FIELDS}
+            return SimpleNamespace(
+                status="restricted", is_member=True, until_date=int(until),
+                user=SimpleNamespace(id=uid, username="u6003",
+                                     first_name="Сергей", last_name="",
+                                     is_bot=False),
+                **perms)
+        return await original(chat_id, user_id)
+
+    stack.bot.get_chat_member = get_chat_member
+
+
+@pytest.mark.asyncio
+async def test_panel_media_preview_refuses_term_absorbed_by_active_mute():
+    stack = _panel_stack()
+    now_ts = int(stack.intake._now())
+    _seed_panel_muted_target(stack, until=now_ts + 2 * HOUR)
+    plan = parse_l1_plan(json.dumps(_panel_plan("photo")))
+    assert plan is not None
+    message = _reply_message(stack)
+    assert await panel_handler.execute_service_request(plan, message) is True
+    session = panel_handler._sessions.get(CHAT, BUYER)
+    stored = stack.intake_store.session(session.intake_session_id) \
+        if session is not None else None
+    assert stored is None or stored.state != "preview"
+    assert stack.orders.store.list_by_user(BUYER) == []
+    assert stack.bot.invoices == []
+    texts = [str(item[0]) for item in message.answers]
+    texts += [str(item[0]) for item in message.edited]
+    assert any("полностью поглощается мутом" in text for text in texts), texts
+
+
+@pytest.mark.asyncio
+async def test_panel_media_preview_shows_independent_remainder_after_mute():
+    stack = _panel_stack()
+    now_ts = int(stack.intake._now())
+    _seed_panel_muted_target(stack, until=now_ts + HOUR)
+    plan_data = _panel_plan("photo")
+    plan_data["service_params"]["duration_seconds"] = 21600
+    plan_data["service_params"]["description"] = (
+        "запретить @u6003 присылать фото на 6 часов")
+    plan = parse_l1_plan(json.dumps(plan_data))
+    assert plan is not None
+    message = _reply_message(stack)
+    assert await panel_handler.execute_service_request(plan, message) is True
+    session = panel_handler._sessions.get(CHAT, BUYER)
+    stored = stack.intake_store.session(session.intake_session_id)
+    assert stored.state == "preview"
+    conditions = str((stored.preview or {}).get("conditions") or "")
+    assert "действует мут ещё 1 ч" in conditions, conditions
+    assert "действовать ещё 5 ч" in conditions, conditions
+    assert stack.orders.store.list_by_user(BUYER) == []
+    assert stack.bot.invoices == []
+
+    # If the mute grows so it absorbs the whole term before payment, confirm
+    # refuses before creating an order/invoice.
+    _seed_panel_muted_target(stack, until=now_ts + 7 * HOUR)
+    result = await stack.intake.confirm(
+        user_id=BUYER, chat_id=CHAT,
+        session_id=session.intake_session_id,
+        expected_fingerprint=str(stored.preview.get("fingerprint") or ""))
+    assert result.status == "unavailable", result
+    assert result.reason == "target_other_restriction"
+    assert "полностью поглощается мутом" in result.text
+    assert stack.orders.store.list_by_user(BUYER) == []
+    assert stack.bot.invoices == []

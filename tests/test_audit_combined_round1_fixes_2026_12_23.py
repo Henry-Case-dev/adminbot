@@ -598,9 +598,12 @@ async def test_real_user_path_search_fetch_chart_delivery_provenance(
         chart2 = json.loads([row for row in trace
                              if row["tool"] == "render_chart"][-1]["result"])
         assert chart2["series"][0]["points"][0]["y"] == 41.0
+        assert chart2["series"][0]["points"][0]["source"] == doc_url2
         assert chart2["artifact"]["asset_id"] != asset_id
         # The same new capability serves another unrelated goal (bar chart
-        # from different rows) without a new route or handler.
+        # from user-supplied rows) without a new route or handler, and without
+        # inventing web search/fetch when the user did not ask for research.
+        before_data_only = len(trace)
         llm.l1_reply = _plan_json(
             request_kind="ordinary", capabilities_needed=["render_chart"],
             capability_arguments={"render_chart": {
@@ -614,6 +617,8 @@ async def test_real_user_path_search_fetch_chart_delivery_provenance(
         assert bar_result["status"] == "ok", bar_result
         assert bar_result["chart_type"] == "bar"
         assert bar_result["series"][0]["points"][1]["y"] == 7
+        assert all(row["tool"] not in ("execute_web_search", "fetch_article")
+                   for row in trace[before_data_only:]), trace[before_data_only:]
         assert all(row["tool"] != "generate_image" for row in trace)
     finally:
         await sem.close()
@@ -1241,8 +1246,16 @@ async def test_event_ingress_join_request_and_service_join_effects(
 
 
 @pytest.mark.asyncio
-async def test_real_toolrouter_search_fetch_chart_send_provenance(
+async def test_render_chart_send_media_explicit_data_provenance(
         tmp_path, monkeypatch):
+    """Explicit user-supplied rows -> render_chart -> send_media provenance.
+
+    This covers the renderer, artifact persistence and delivery of already
+    supplied data; it does NOT exercise search or article extraction. The
+    natural research path (search -> fetch_article -> extracted value ->
+    chart -> send) is covered by
+    ``test_real_user_path_search_fetch_chart_delivery_provenance``.
+    """
     from services import media_artifacts as ma
     from tests.test_shop_universal_media_events_01 import _virtual_bot
 

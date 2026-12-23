@@ -2461,7 +2461,15 @@ class ShopVoteLifecycle:
                 self._db, chat_id=int(vote.chat_id),
                 user_id=int(intent.target_user_id or 0), state=state,
                 now=send_now, capability=moderation.CAP_MEDIA_RESTRICT)
-            if not preserved \
+            if (decision.defer_until is not None
+                    and intent.capability == moderation.CAP_MEDIA_RESTRICT):
+                # The active full mute reports every media field false; it is
+                # not the media restriction's truthful pre-effect baseline.
+                # Deferred application captures the live post-mute baseline.
+                exec_intent["refresh_preserved_on_apply"] = True
+                if not preserved:
+                    preserved = {}
+            elif not preserved \
                     and intent.capability == moderation.CAP_MEDIA_RESTRICT:
                 preserved = dict(state.send_permissions)
             exec_intent["preserved_permissions"] = dict(preserved)
@@ -2489,6 +2497,15 @@ class ShopVoteLifecycle:
             except shop_claims.ShopClaimError:
                 await self._fail_execution(vote, "moderation_agreement_stale", result)
                 return False
+        if decision.defer_until is not None:
+            # The classifier proved an independent remainder that starts only
+            # after the stronger native restriction ends. Sending it now would
+            # overwrite that restriction and reopen the target prematurely.
+            return await self._finish_moderation_deferred(
+                vote, result, intent=intent,
+                execution_intent=exec_intent, until_ts=until_ts,
+                send_now=send_now, authority=authority,
+                reason="deferred_after_mute")
         periodic = getattr(intent, "schedule", None)
         if isinstance(periodic, Mapping) and periodic:
             # The durable directive is created before the terminal transition,
@@ -2861,6 +2878,12 @@ class ShopVoteLifecycle:
                     vote,
                     "Решение принято. Участник сейчас отсутствует, поэтому "
                     "ограничение применится сразу после его возвращения.")
+        elif str(reason or "") == "deferred_after_mute":
+            await self._announce_terminal(
+                vote,
+                "Решение принято. Сейчас действует мут; запрет медиа "
+                "начнёт действовать после окончания мута и не откроет "
+                "текст раньше срока.")
         else:
             # A successful HTTP response that did not prove the native state
             # is not the same as an absent participant.  Say what is true:

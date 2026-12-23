@@ -312,6 +312,11 @@ _VOTE_REASON_TEXT: dict[str, str] = {
     "protected_restriction": (
         "Это ограничение установлено не через магазин; снять его "
         "автоматически нельзя."),
+    "target_other_restriction": (
+        "Сейчас у участника действует другое ограничение, которое уже "
+        "перекрывает это действие. Пока оно не закончится, отдельный запрет "
+        "ничего не изменит и не продаётся. Можно выбрать срок, который "
+        "продлится дольше действующего ограничения."),
     "duration_required": "Укажи срок действия.",
     "duration_invalid": "Срок действия некорректен.",
     "membership_unverified": (
@@ -356,6 +361,20 @@ _FREE_VOTE_REASON_TEXT: dict[str, str] = {
         "У бота нет права закреплять сообщения в этой беседе, а опрос "
         "должен быть закреплён."),
 }
+
+
+def _fully_covered_mute_text(disclosure: Mapping, now: float | int) -> str:
+    if disclosure.get("mute_indefinite"):
+        return (
+            "Сейчас у участника бессрочный мут: он уже запрещает и текст, "
+            "и медиа. Пока мут не снят, отдельный запрет медиа невозможен "
+            "и не продаётся.")
+    left = max(0, int(disclosure.get("mute_until") or 0) - int(now))
+    return (
+        f"Сейчас действует мут ещё {moderation.natural_duration(left)}: "
+        "он уже блокирует медиа. Запрет медиа на выбранный срок полностью "
+        "поглощается мутом и не продаётся. Укажи срок дольше мута или "
+        "дождись его окончания.")
 
 
 def _vote_reason_text(reason: str, free: bool) -> str:
@@ -3410,6 +3429,37 @@ class ShopModerationIntake:
                     restriction_expected_effect_key=str(
                         assessment.baseline.get(
                             "restriction_expected_effect_key") or ""))
+        elif (product is ProductKey.MODERATION and intent is not None
+                and intent.capability == moderation.CAP_MEDIA_RESTRICT
+                and intent.target_user_id is not None):
+            # Media restriction applicability before any tariff/vote/order:
+            # fully covered term (active mute) is not sold; a longer term is
+            # deferred honestly until the mute ends.
+            assessment = await moderation.assess_intent_detailed(
+                getattr(self._service, "bot", None) or _NullBot(),
+                self._db, chat_id=int(chat_id),
+                intent=dict(intent.as_params()), now=int(self._now()))
+            if assessment.reason and assessment.reason not in (
+                    "membership_unverified", "permissions_unverified"):
+                text = ""
+                disclosure = getattr(
+                    getattr(assessment, "decision", None),
+                    "disclosure", None)
+                if (isinstance(disclosure, Mapping)
+                        and disclosure.get("code") == "fully_covered_by_mute"):
+                    text = _fully_covered_mute_text(
+                        disclosure, self._now())
+                if not text:
+                    text = (_vote_reason_text(assessment.reason, False)
+                            or _VOTE_REASON_TEXT.get(
+                                assessment.reason,
+                                "Не удалось проверить текущее состояние. "
+                                "Попробуй ещё раз."))
+                return IntakeOutcome(
+                    STATUS_UNAVAILABLE, session_id=session_id, text=text,
+                    reason=assessment.reason,
+                    retryable=assessment.reason in (
+                        "membership_unverified", "permissions_unverified"))
         if intent is not None and thread_id is not None \
                 and getattr(intent, "thread_id", None) != int(thread_id):
             intent = replace(intent, thread_id=int(thread_id))
@@ -3664,6 +3714,29 @@ class ShopModerationIntake:
                 price_line = (f"{price_text}. При отклонении "
                               "голосования — возврат.")
             lines = [title, "", price_line]
+            media_disclosure = getattr(
+                getattr(assessment, "decision", None), "disclosure", None)
+            if (isinstance(media_disclosure, Mapping)
+                    and media_disclosure.get("code") == "deferred_after_mute"):
+                mute_left = max(
+                    0, int(media_disclosure.get("mute_until") or 0)
+                    - int(self._now()))
+                if media_disclosure.get("indefinite"):
+                    lines.append(
+                        f"Сейчас действует мут ещё "
+                        f"{moderation.natural_duration(mute_left)}. После его "
+                        "окончания запрет медиа будет действовать бессрочно; "
+                        "обычный текст останется разрешён.")
+                else:
+                    independent = max(
+                        0, int(media_disclosure.get("independent_seconds") or 0))
+                    lines.append(
+                        f"Сейчас действует мут ещё "
+                        f"{moderation.natural_duration(mute_left)}. После его "
+                        f"окончания запрет медиа будет действовать ещё "
+                        f"{moderation.natural_duration(independent)} — до "
+                        "конца выбранного срока; обычный текст останется "
+                        "разрешён.")
             lines.append(self._decision_line(
                 effective_quorum, quorum_source,
                 (decision.eligible_voters
@@ -5867,8 +5940,9 @@ class ShopModerationIntake:
                 stored.get("capability") or params.get("capability")
                 or params.get("action") or ""))
             confirm_target = params.get("target_user_id")
-            if (moderation.is_reverse_capability(confirm_cap)
-                    and confirm_target is not None):
+            if (confirm_target is not None
+                    and (moderation.is_reverse_capability(confirm_cap)
+                         or confirm_cap == moderation.CAP_MEDIA_RESTRICT)):
                 try:
                     action_intent = moderation.validate_frozen_intent(stored)
                 except Exception:      # noqa: BLE001 — minimal fallback view
@@ -5899,11 +5973,20 @@ class ShopModerationIntake:
                         text = ("Ограничение изменилось после оформления "
                                 "условий. Обнови карточку и проверь заново.")
                     else:
-                        text = (_vote_reason_text(reason_code, False)
-                                or _VOTE_REASON_TEXT.get(
-                                    reason_code,
-                                    "Не удалось проверить текущее состояние. "
-                                    "Попробуй ещё раз."))
+                        disclosure = getattr(
+                            getattr(confirm_assessment, "decision", None),
+                            "disclosure", None)
+                        if (isinstance(disclosure, Mapping)
+                                and disclosure.get("code")
+                                == "fully_covered_by_mute"):
+                            text = _fully_covered_mute_text(
+                                disclosure, self._now())
+                        else:
+                            text = (_vote_reason_text(reason_code, False)
+                                    or _VOTE_REASON_TEXT.get(
+                                        reason_code,
+                                        "Не удалось проверить текущее "
+                                        "состояние. Попробуй ещё раз."))
                     return IntakeOutcome(
                         STATUS_UNAVAILABLE, session_id=session_id,
                         text=text, reason=reason_code,

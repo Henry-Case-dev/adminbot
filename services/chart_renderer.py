@@ -6,6 +6,7 @@ numbers and draws axes/bars/lines with labels, units and legend.
 """
 from __future__ import annotations
 
+import math
 import struct
 import zlib
 from typing import Any, Mapping
@@ -153,6 +154,47 @@ class _Canvas:
                 chunk(b"IEND", b""))
 
 
+def _unit_key(value: Any) -> str:
+    """Formal unit equality key: whitespace/case only, never a synonym map."""
+    return " ".join(str(value or "").strip().split()).casefold()
+
+
+def _resolve_units(top_unit_raw: Any,
+                   series_unit_raw: list[Any]) -> tuple[str, list[str], str]:
+    """Return (common_axis_unit, per_series_effective_units, error).
+
+    Scale integrity: incomparable units must never share one numeric axis.
+    A shared top-level unit is inherited by series without
+    an explicit unit; two explicit/unknown units are a conflict rather than a
+    silent common scale.  Unit strings are compared literally (casefold +
+    whitespace only), never through a synonym/phrase dictionary.
+    """
+    top_unit = str(top_unit_raw or "").strip()
+    top_key = _unit_key(top_unit)
+    keys = [_unit_key(item) for item in series_unit_raw]
+    if top_key:
+        if any(key and key != top_key for key in keys):
+            return "", [], "chart_unit_conflict"
+        effective = [str(item or "").strip() or top_unit
+                     for item in series_unit_raw]
+        return top_unit, effective, ""
+    nonempty = {key for key in keys if key}
+    nonempty_units = [str(item or "").strip()
+                      for item in series_unit_raw if _unit_key(item)]
+    if len(nonempty) > 1:
+        return "", [], "chart_unit_conflict"
+    if len(nonempty) == 1:
+        common = nonempty_units[0]
+        # Unlabelled series beside a labelled one are not proven to share its
+        # scale; refuse instead of guessing a common unit.
+        if any(not key for key in keys) and len(keys) > 1:
+            return "", [], "chart_unit_conflict"
+        effective = [str(item or "").strip() or common
+                     for item in series_unit_raw]
+        return common, effective, ""
+    return "", ["" for _ in keys], ""
+
+
 def normalize_spec(raw: Any) -> tuple[dict | None, str]:
     if not isinstance(raw, Mapping):
         return None, "invalid_chart"
@@ -165,39 +207,57 @@ def normalize_spec(raw: Any) -> tuple[dict | None, str]:
                        "points": raw.get("points")}]
     if not isinstance(series_raw, (list, tuple)) or not series_raw:
         return None, "chart_series_required"
-    series = []
-    for index, item in enumerate(series_raw):
+    for item in series_raw:
         if not isinstance(item, Mapping):
             return None, "invalid_series"
+    common_unit, effective_units, unit_error = _resolve_units(
+        raw.get("unit"),
+        [item.get("unit") for item in series_raw])
+    if unit_error:
+        return None, unit_error
+    series = []
+    for index, item in enumerate(series_raw):
         points_raw = item.get("points") or item.get("values") or ()
         points = []
         if isinstance(points_raw, (list, tuple)):
             for point in points_raw:
                 if isinstance(point, Mapping):
                     x = point.get("x", point.get("label"))
+                    has_y = "y" in point or "value" in point
                     y = point.get("y", point.get("value"))
+                    source = str(point.get("source") or "")
                 elif isinstance(point, (list, tuple)) and len(point) >= 2:
                     x, y = point[0], point[1]
+                    has_y = True
+                    source = ""
                 else:
-                    continue
-                if isinstance(y, bool):
-                    continue
-                try:
-                    y_num = float(y)
-                except (TypeError, ValueError):
-                    continue
-                if y_num != y_num or y_num in (float("inf"), float("-inf")):
-                    continue
-                points.append({"x": str(x if x is not None else len(points) + 1),
-                               "y": y_num,
-                               "source": str(point.get("source") or "")
-                               if isinstance(point, Mapping) else ""})
-        if not points:
+                    return None, "invalid_chart_point"
+                missing = (not has_y or y is None
+                           or (isinstance(y, str) and not y.strip()))
+                y_num = None
+                if not missing:
+                    if isinstance(y, bool):
+                        return None, "invalid_chart_value"
+                    try:
+                        y_num = float(y)
+                    except (TypeError, ValueError):
+                        return None, "invalid_chart_value"
+                    if not math.isfinite(y_num):
+                        return None, "invalid_chart_value"
+                entry = {
+                    "x": str(x if x is not None else len(points) + 1),
+                    "y": y_num,
+                    "source": source,
+                }
+                if missing:
+                    entry["missing"] = True
+                points.append(entry)
+        if not points or not any(not p.get("missing") for p in points):
             return None, "chart_points_required"
         series.append({
             "label": str(item.get("label") or item.get("name")
                          or f"series {index + 1}"),
-            "unit": str(item.get("unit") or ""),
+            "unit": effective_units[index],
             "points": points,
         })
     return {
@@ -205,7 +265,7 @@ def normalize_spec(raw: Any) -> tuple[dict | None, str]:
         "title": str(raw.get("title") or ""),
         "x_label": str(raw.get("x_label") or raw.get("x_axis") or ""),
         "y_label": str(raw.get("y_label") or raw.get("y_axis") or ""),
-        "unit": str(raw.get("unit") or ""),
+        "unit": common_unit,
         "series": series,
     }, ""
 
@@ -213,10 +273,28 @@ def normalize_spec(raw: Any) -> tuple[dict | None, str]:
 def render_png(spec: Mapping[str, Any], *, width: int = 960,
                height: int = 600) -> bytes:
     spec = dict(spec)
+    raw_series = spec.get("series")
+    if not isinstance(raw_series, (list, tuple)) or not raw_series:
+        raise ValueError("chart_series_required")
+    for item in raw_series:
+        if not isinstance(item, Mapping):
+            raise ValueError("invalid_series")
+    common_unit, effective_units, unit_error = _resolve_units(
+        spec.get("unit"),
+        [item.get("unit") for item in raw_series])
+    if unit_error:
+        raise ValueError(unit_error)
+    spec["series"] = [
+        {**dict(item), "unit": effective_units[index]}
+        for index, item in enumerate(raw_series)]
+    spec["unit"] = common_unit or str(spec.get("unit") or "").strip()
     width = max(320, int(width))
     height = max(240, int(height))
     canvas = _Canvas(width, height)
-    all_y = [float(p["y"]) for s in spec["series"] for p in s["points"]]
+    all_y = [float(p["y"]) for s in spec["series"] for p in s["points"]
+             if p.get("y") is not None and not p.get("missing")]
+    if not all_y:
+        raise ValueError("chart_points_required")
     y_min = min(min(all_y), 0.0)
     y_max = max(all_y)
     if y_max == y_min:
@@ -265,6 +343,8 @@ def render_png(spec: Mapping[str, Any], *, width: int = 960,
         for s_idx, series in enumerate(spec["series"]):
             color = _PALETTE[s_idx % len(_PALETTE)]
             for p in series["points"]:
+                if p.get("y") is None or p.get("missing"):
+                    continue
                 try:
                     g_idx = x_labels.index(p["x"])
                 except ValueError:
@@ -278,18 +358,34 @@ def render_png(spec: Mapping[str, Any], *, width: int = 960,
     else:
         for s_idx, series in enumerate(spec["series"]):
             color = _PALETTE[s_idx % len(_PALETTE)]
-            coords = []
+            segments: list[list[tuple[int, int]]] = []
+            current: list[tuple[int, int]] = []
+            previous_g_idx: int | None = None
             for p in series["points"]:
+                if p.get("y") is None or p.get("missing"):
+                    if current:
+                        segments.append(current)
+                        current = []
+                    previous_g_idx = None
+                    continue
                 try:
                     g_idx = x_labels.index(p["x"])
                 except ValueError:
                     continue
+                if previous_g_idx is not None and g_idx != previous_g_idx + 1:
+                    if current:
+                        segments.append(current)
+                        current = []
                 x = int(left + group_w * (g_idx + 0.5))
                 y = int(top + plot_h - (p["y"] - y_min) / (y_max - y_min) * plot_h)
-                coords.append((x, y))
+                current.append((x, y))
                 canvas.rect(x - 3, y - 3, x + 3, y + 3, color)
-            for a, b in zip(coords, coords[1:]):
-                canvas.line(a[0], a[1], b[0], b[1], color)
+                previous_g_idx = g_idx
+            if current:
+                segments.append(current)
+            for segment in segments:
+                for a, b in zip(segment, segment[1:]):
+                    canvas.line(a[0], a[1], b[0], b[1], color)
     # Legend.
     lx = left
     ly = height - 22

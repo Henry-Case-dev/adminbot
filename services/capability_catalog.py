@@ -1033,8 +1033,11 @@ def _builtin_declarations() -> tuple[CapabilityDeclaration, ...]:
             "Render verified numeric rows as a deterministic PNG chart "
             "(bar or line) without generative image cost. Provide typed "
             "series with points; returns a durable artifact ref suitable for "
-            "send_media or a following step. Nonexistent values are not "
-            "invented; missing data returns an honest error.",
+            "send_media or a following step. All series on one chart must "
+            "share the same unit (pass unit once, or identical per-series "
+            "units); incompatible units are refused. Use null/missing y to "
+            "preserve a gap; nonexistent values are not invented and an "
+            "all-missing series returns an honest error.",
             {
                 "chart_type": {"type": "string",
                                "enum": ["bar", "line"]},
@@ -1057,10 +1060,10 @@ def _builtin_declarations() -> tuple[CapabilityDeclaration, ...]:
                                     "type": "object",
                                     "properties": {
                                         "x": {},
-                                        "y": {"type": "number"},
+                                        "y": {"type": ["number", "null"]},
                                         "source": {"type": "string"},
                                     },
-                                    "required": ["x", "y"],
+                                    "required": ["x"],
                                 },
                             },
                         },
