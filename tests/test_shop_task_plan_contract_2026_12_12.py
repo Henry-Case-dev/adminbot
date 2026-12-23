@@ -141,7 +141,7 @@ def test_omitted_scope_follows_the_behavior_step_shape():
     }
     user_valid = validate_plan(
         user_plan, allowed_tools=set(), now=int(NOW.timestamp()),
-        timezone="Europe/Moscow")
+        timezone="Europe/Moscow", selected_addressee_user_id=TARGET)
     assert user_valid.ok
     assert "scope" not in user_valid.plan["claims"][0]
     user_specs = claims.static_claims(

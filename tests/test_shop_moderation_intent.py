@@ -776,7 +776,7 @@ def test_real_telegram_exceptions_map_to_permanent_or_transient():
     ) == "chat_unavailable"
     assert kind(TelegramBadRequest(
         method=None, message="Bad Request: MESSAGE_ID_INVALID")
-    ) == "message_already_deleted"
+    ) == "message_id_invalid"
     assert kind(TelegramUnauthorizedError(
         method=None, message="Unauthorized")) == "bot_unavailable"
     assert kind(TelegramNetworkError(

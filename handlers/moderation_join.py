@@ -32,13 +32,22 @@ def _status(member) -> str:
     return str(getattr(value, "value", value) or "")
 
 
-def _is_present(member) -> bool:
+def _presence_state(member) -> str:
     status = _status(member)
     if status in ("member", "administrator", "creator"):
-        return True
+        return "present"
     if status == "restricted":
-        return bool(getattr(member, "is_member", True))
-    return False
+        raw = getattr(member, "is_member", None)
+        if isinstance(raw, bool):
+            return "present" if raw else "absent"
+        return "unknown"
+    if status in ("left", "kicked", "banned"):
+        return "absent"
+    return "unknown"
+
+
+def _is_present(member) -> bool:
+    return _presence_state(member) == "present"
 
 
 async def _persist_chat_member(event) -> None:
@@ -191,7 +200,8 @@ async def on_chat_member(event: types.ChatMemberUpdated):
         return UNHANDLED
     await _persist_chat_member(event)
     await _observe_external_admin_change(event)
-    if _is_present(old_member) or not _is_present(new_member):
+    if (_presence_state(old_member) != "absent"
+            or _presence_state(new_member) != "present"):
         return UNHANDLED
     user = getattr(new_member, "user", None)
     user_id = getattr(user, "id", None)

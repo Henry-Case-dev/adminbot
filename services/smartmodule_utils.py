@@ -274,7 +274,8 @@ def _is_reply_target_gone(exc: TelegramBadRequest) -> bool:
 async def _send_once(bot, chat_id: int, text: str,
                      reply_to_message_id: int | None = None,
                      parse_mode: str | None = None,
-                     receipt=None):
+                     receipt=None, message_thread_id: int | None = None,
+                     allow_reply_fallback: bool = True):
     """Одна отправка с reply-fallback (D112):
     - 400 «message to be replied not found» + reply задан → WARNING (exc_info —
       полный трейс в Betterstack) + РОВНО ОДИН повтор БЕЗ reply → INFO;
@@ -292,6 +293,8 @@ async def _send_once(bot, chat_id: int, text: str,
     kwargs: dict = {}
     if parse_mode:
         kwargs["parse_mode"] = parse_mode
+    if message_thread_id:
+        kwargs["message_thread_id"] = int(message_thread_id)
     try:
         if reply_to_message_id:
             sent = await send_text(
@@ -307,7 +310,8 @@ async def _send_once(bot, chat_id: int, text: str,
         observe_sent_message(receipt, sent, requested_reply_to=None)
         return sent
     except TelegramBadRequest as exc:
-        if reply_to_message_id and _is_reply_target_gone(exc):
+        if allow_reply_fallback and reply_to_message_id \
+                and _is_reply_target_gone(exc):
             logger.warning(
                 "SmartModule: reply target gone — retrying without reply_to_message_id | "
                 "chat_id=%s msg_id=%s", chat_id, reply_to_message_id, exc_info=True,
@@ -355,6 +359,8 @@ async def send_chunked_reply(
     sent_ids: list | None = None,
     retry_guard=None,
     receipt=None,
+    message_thread_id: int | None = None,
+    allow_reply_fallback: bool = True,
 ):
     """Прецедент _send_chunked (summary_generator.py), НО с reply-таргетом:
     reply_to_message_id ТОЛЬКО у первой части; остальные — plain send_message.
@@ -412,8 +418,10 @@ async def send_chunked_reply(
         else:
             chunk_payload = chunk
         try:
-            sent = await _send_once(bot, chat_id, chunk_payload, reply_id,
-                                    parse_mode, receipt=receipt)
+            sent = await _send_once(
+                bot, chat_id, chunk_payload, reply_id, parse_mode,
+                receipt=receipt, message_thread_id=message_thread_id,
+                allow_reply_fallback=allow_reply_fallback)
         except TelegramRetryAfter as exc:
             logger.warning("TelegramRetryAfter %.1fs — sleeping, one retry | chat_id=%s",
                            exc.retry_after, chat_id)
@@ -423,8 +431,10 @@ async def send_chunked_reply(
                 # raises to abort the retry (never send into a stopped task);
                 # what was already sent stays sent and is reported normally.
                 await retry_guard()
-            sent = await _send_once(bot, chat_id, chunk_payload, reply_id,
-                                    parse_mode, receipt=receipt)   # повтор ТОЖЕ через _send_once
+            sent = await _send_once(
+                bot, chat_id, chunk_payload, reply_id, parse_mode,
+                receipt=receipt, message_thread_id=message_thread_id,
+                allow_reply_fallback=allow_reply_fallback)   # повтор ТОЖЕ через _send_once
         if sent is not None and getattr(sent, "message_id", None) is not None:
             if sent_ids is not None:
                 try:

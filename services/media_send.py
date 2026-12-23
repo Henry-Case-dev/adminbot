@@ -130,7 +130,8 @@ async def send_media_asset(bot, chat_id: int, *, content: bytes | None = None,
                            path: Path | None = None, mime: str = "",
                            kind: str = "", filename: str = "",
                            reply_to: int | None = None,
-                           caption: str | None = None):
+                           caption: str | None = None,
+                           message_thread_id: int | None = None):
     """Отправить произвольный медиа-файл через канонический Bot API-контур.
 
     Возвращает ответ транспорта (aiogram ``Message``/аналог). Явно заданный
@@ -165,6 +166,8 @@ async def send_media_asset(bot, chat_id: int, *, content: bytes | None = None,
     kwargs = {}
     if reply_to:
         kwargs["reply_to_message_id"] = int(reply_to)
+    if message_thread_id:
+        kwargs["message_thread_id"] = int(message_thread_id)
     if caption:
         clean_caption = _tg_send.sanitize_outgoing_text(caption)
         if clean_caption:

@@ -72,6 +72,12 @@ class DurableUpdateDispatcher(Dispatcher):
                 except Exception:
                     critical = (getattr(update, "poll_answer", None) is not None
                                 or getattr(update, "poll", None) is not None)
+                if not critical:
+                    try:
+                        from services import event_ingress as _ingress
+                        critical = _ingress.is_gate_critical(update)
+                    except Exception:
+                        critical = False
                 future = arm(int(update.update_id)) if critical else None
                 yield update
                 if future is not None:

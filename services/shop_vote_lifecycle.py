@@ -2335,6 +2335,16 @@ class ShopVoteLifecycle:
                 refund_scenario=RefundScenario.MODERATION_TARGET_UNAVAILABLE,
                 refund_reason="moderation_target_unavailable")
             return False
+        stored_username = str(
+            getattr(intent, "target_username", "") or "").strip().lstrip("@")
+        current_username = str(getattr(facts, "username", "") or "").strip().lstrip("@")
+        if stored_username and stored_username.casefold() != \
+                current_username.casefold():
+            await self._fail_execution(
+                vote, "target_identity_changed", result,
+                refund_scenario=RefundScenario.MODERATION_TARGET_UNAVAILABLE,
+                refund_reason="moderation_target_unavailable")
+            return False
         # Ownership snapshot BEFORE the native read, so an operation committed
         # while Telegram is observed cannot enter this cleanup's bound.
         fence = await moderation.observe_moderation_resource(
@@ -2597,10 +2607,21 @@ class ShopVoteLifecycle:
                 # standing rule; finite rules keep their exact end.
                 expires_at=(0 if until_ts is None else int(until_ts)),
                 match_media=str(getattr(intent, "match_media", "") or ""))
-            if not await self._store_write("create_rule", rule):
-                await self._fail_execution(vote, "rule_store_failed", result)
-                return False
-            rule_id = rule.rule_id
+            created = await self._store_write("create_rule", rule)
+            if not created:
+                # Recovery by the immutable vote_id: a previous process may
+                # have committed the rule just before a crash and before the
+                # vote finalization. Reuse it with its counter, never create a
+                # second order/rule.
+                existing_rule = await self._store_write(
+                    "rule_for_vote", vote.vote_id)
+                if existing_rule is None:
+                    await self._fail_execution(
+                        vote, "rule_store_failed", result)
+                    return False
+                rule_id = str(existing_rule.rule_id)
+            else:
+                rule_id = rule.rule_id
             outcome = moderation.ExecutionOutcome(
                 True, ref=f"rule:{rule_id}", rule_id=rule_id)
         if isinstance(periodic, Mapping) and periodic:
@@ -2904,7 +2925,29 @@ class ShopVoteLifecycle:
             await self._announce_terminal(
                 vote, "Голосование прошло. Действие выполнено."
                       + self._admin_rights_result_note(exec_intent))
+        await self._resume_goal_continuations(
+            vote, outcome_ref=str(outcome.ref or ""))
         return True
+
+    async def _resume_goal_continuations(self, vote, *,
+                                         outcome_ref: str = "") -> None:
+        try:
+            from services import action_continuations as _cont
+            from handlers import direct_chat as _direct_chat
+            service = getattr(_direct_chat, "_service", None)
+            router = getattr(service, "tool_router", None)
+            if router is None:
+                return
+            await _cont.resume_for_target(
+                self._db, chat_id=int(vote.chat_id),
+                user_id=int(vote.buyer_user_id), router=router,
+                bot=self._bot, order_id=str(vote.order_id),
+                action_result={"order_id": str(vote.order_id),
+                               "ref": str(outcome_ref or ""),
+                               "text": str(outcome_ref or "")})
+        except Exception:
+            logger.warning("[shop-vote] continuation resume failed | vote=%s",
+                           getattr(vote, "vote_id", "-"), exc_info=True)
 
     @staticmethod
     def _admin_rights_result_note(execution_intent: Mapping[str, Any]) -> str:
@@ -4171,62 +4214,205 @@ class ShopVoteLifecycle:
                                "vote=%s", vote_id, exc_info=True)
         return stopped
 
+    async def _deletion_scope_stopped(self, chat_id: int) -> bool:
+        try:
+            from services import action_grants as _ag
+            scope = _ag.scope_key_for(int(chat_id))
+            return bool(await self._grants.is_stopped(scope))
+        except Exception:
+            return True
+
+    async def _attempt_rule_deletion(self, rule_id: str, *, chat_id: int,
+                                     message_id: int, event_key: str = "",
+                                     now: int | None = None) -> bool:
+        """Run one coordinated physical deletion for a matched rule event.
+
+        All rules/orders for the same ``(chat_id, message_id)`` share one
+        durable deletion row; only a claimed caller invokes Telegram.  A
+        cancellation/expiry is checked at claim time, a provider 429 stores
+        its Retry-After without terminating the series, and an ambiguous
+        failure remains ``unknown`` instead of being retried blindly.
+        """
+        moment = int(self._now() if now is None else now)
+        prepared = await self._store_write(
+            "prepare_rule_deletion", rule_id, message_id=int(message_id),
+            now=moment)
+        if not isinstance(prepared, Mapping) or not prepared.get("allowed"):
+            return False
+        state = str(prepared.get("state") or "")
+        if state == "applied":
+            return False
+        if state == "absent":
+            return False
+        if await self._deletion_scope_stopped(int(chat_id)):
+            await self._store_write(
+                "settle_message_deletion", int(chat_id), int(message_id),
+                state="cancelled", reason="emergency_stop",
+                ground_key=f"rule:{rule_id}", rule_id=str(rule_id),
+                now=moment)
+            return False
+        claim = await self._store_write(
+            "claim_message_deletion", int(chat_id), int(message_id),
+            ground_key=f"rule:{rule_id}", rule_id=str(rule_id), now=moment)
+        if not isinstance(claim, Mapping) or not claim.get("claim"):
+            return False
+        try:
+            await self._bot.delete_message(chat_id=int(chat_id),
+                                           message_id=int(message_id))
+        except Exception as exc:      # noqa: BLE001 — typed outcome per object
+            from services import shop_moderation_intent as moderation
+            retry_after = None
+            try:
+                retry_after = moderation._telegram_retry_after(exc)
+            except Exception:
+                retry_after = None
+            if retry_after is None:
+                try:
+                    retry_after = _retry_after_seconds(exc)
+                except Exception:
+                    retry_after = None
+            reason = ""
+            try:
+                reason = moderation.classify_telegram_failure(
+                    exc, moderation.CAP_DELETE_MESSAGE)
+            except Exception:
+                reason = "telegram_failed"
+            if retry_after is not None:
+                retry_at = moment + int(retry_after)
+                await self._store_write(
+                    "settle_message_deletion", int(chat_id), int(message_id),
+                    state="retry_after", reason="telegram_retry_after",
+                    ground_key=f"rule:{rule_id}", rule_id=str(rule_id),
+                    retry_after_at=retry_at, now=moment,
+                    result={"retry_after": int(retry_after)})
+                await self._store_write(
+                    "record_event", self._rule_vote_id(rule_id),
+                    "rule_delete_retry_after", actor="system",
+                    detail=f"message={int(message_id)};retry_after={int(retry_after)}")
+                return False
+            permission = reason in (
+                "bot_cannot_delete", "bot_unavailable", "chat_unavailable",
+                "bot_cannot_restrict")
+            if permission:
+                await self._store_write(
+                    "settle_message_deletion", int(chat_id), int(message_id),
+                    state="permission", reason=reason,
+                    ground_key=f"rule:{rule_id}", rule_id=str(rule_id),
+                    now=moment)
+                await self._store_write(
+                    "record_event", self._rule_vote_id(rule_id),
+                    "rule_paused_permission", actor="system",
+                    detail=f"message={int(message_id)};reason={reason}")
+                return False
+            absent_reasons = {"message_not_found", "message_already_deleted"}
+            invalid_reasons = {"message_id_invalid", "message_invalid"}
+            too_old_reasons = {"message_too_old"}
+            undeletable_reasons = {"message_undeletable"}
+            if reason in absent_reasons:
+                final_state = "absent"
+            elif reason in invalid_reasons:
+                final_state = "invalid"
+            elif reason in too_old_reasons:
+                final_state = "too_old"
+            elif reason in undeletable_reasons:
+                final_state = "failed"
+            elif reason in ("telegram_failed", "telegram_rejected"):
+                final_state = "unknown" if reason == "telegram_failed" else "failed"
+            else:
+                final_state = "failed"
+            await self._store_write(
+                "settle_message_deletion", int(chat_id), int(message_id),
+                state=final_state, reason=reason,
+                ground_key=f"rule:{rule_id}", rule_id=str(rule_id),
+                now=moment)
+            await self._store_write(
+                "record_event", self._rule_vote_id(rule_id),
+                "rule_delete_failed", actor="system",
+                detail=f"message={int(message_id)};reason={reason}")
+            return False
+        await self._store_write(
+            "settle_message_deletion", int(chat_id), int(message_id),
+            state="applied", reason="deleted", ground_key=f"rule:{rule_id}",
+            rule_id=str(rule_id), now=moment,
+            result={"message_id": int(message_id),
+                    "event_key": str(event_key or "")})
+        await self._store_write(
+            "record_event", self._rule_vote_id(rule_id), "rule_deleted",
+            actor="system", detail=f"message={int(message_id)}")
+        return True
+
+    def _rule_vote_id(self, rule_id: str) -> str:
+        try:
+            rule = self._store.rule(str(rule_id))
+            return str(rule.vote_id) if rule is not None else str(rule_id)
+        except Exception:
+            return str(rule_id)
+
+    async def retry_rule_deletions(self, *, limit: int | None = None) -> int:
+        """Retry due pending deletions (429 after Retry-After) once each."""
+        now = int(self._now())
+        try:
+            pending = await asyncio.to_thread(
+                self._store.rule_pending_deletions, now=now, limit=limit)
+        except Exception:
+            return 0
+        deleted = 0
+        for item in pending:
+            rule_id = str(item.get("rule_id") or "")
+            chat_id = int(item.get("chat_id") or 0)
+            message_id = int(item.get("message_id") or 0)
+            if not rule_id or not chat_id or not message_id:
+                continue
+            if await self._attempt_rule_deletion(
+                    rule_id, chat_id=chat_id, message_id=message_id,
+                    now=now):
+                deleted += 1
+        return deleted
+
     async def handle_message(self, *, chat_id: int, user_id: int,
                              message_id: int,
-                             media_kind: str | None = None) -> bool:
-        """Событийное правило §7.6: удалить N-е новое сообщение цели.
+                             media_kind: str | None = None,
+                             event_key: str = "",
+                             event_time: int | None = None,
+                             media_group_id: str = "") -> bool:
+        """Единый событийный путь удаления новых сообщений цели.
 
-        Считаются только новые сообщения цели после активации; альбом/дубликат
-        update даёт один и тот же ``message_id`` и второй раз не считается.
+        The store atomically records the unique event, increments the counter
+        and computes the ordinal before any network call.  Several rules that
+        match the same physical message advance their own counters but share
+        one deletion record/attempt and one confirmed outcome.
         """
         rules = self._store.active_rules(int(chat_id), int(user_id))
         if not rules:
             return False
-        deleted = False
         actual_kind = str(media_kind or "").strip().lower()
         now = int(self._now())
+        moment = int(event_time if event_time is not None else now)
+        deleted = False
         for rule in rules:
             if int(message_id) <= 0:
                 continue
-            # Expiry is enforced on the event path too, not only by the
-            # periodic worker: a message arriving after expires_at must never
-            # be deleted by a stale rule. expires_at=0 means indefinite.
-            if int(rule.expires_at) > 0 and int(rule.expires_at) <= now:
-                if await self._store_write("finish_rule",
-                        rule.rule_id, state=RULE_COMPLETED):
-                    await self._store_write("record_event",
-                        rule.vote_id, "rule_expired", actor="system",
-                        detail=f"expires_at={int(rule.expires_at)}")
+            outcome = await self._store_write(
+                "record_rule_message", rule.rule_id,
+                chat_id=int(chat_id), target_user_id=int(user_id),
+                message_id=int(message_id), media_kind=actual_kind,
+                event_time=moment, media_group_id=str(media_group_id or ""),
+                now=now)
+            if not isinstance(outcome, Mapping):
                 continue
-            if rule.last_message_id == int(message_id):
+            reason = str(outcome.get("reason") or "")
+            if reason == "rule_expired":
+                await self._store_write(
+                    "record_event", rule.vote_id, "rule_expired",
+                    actor="system", detail=f"seen={rule.seen_count}")
                 continue
-            # A message-kind filter is a formal, deterministic property of the
-            # message.  A non-matching message must not count toward cadence
-            # and must never be deleted: that would silently broaden the
-            # purchased obligation ("only photos" -> every message).
-            if rule.match_media and actual_kind != rule.match_media:
+            if not outcome.get("inserted") or not outcome.get("matched"):
                 continue
-            seen = int(rule.seen_count) + 1
-            matched = (seen % max(1, int(rule.cadence))) == 0
-            await self._store_write("bump_rule", rule.rule_id, matched=matched,
-                                  last_message_id=int(message_id))
-            if not matched:
-                continue
-            try:
-                await self._bot.delete_message(chat_id=int(chat_id),
-                                               message_id=int(message_id))
-            except Exception as exc:      # noqa: BLE001 — честный лог
-                await self._store_write("finish_rule",
-                    rule.rule_id, state="failed",
-                    failure_reason=exc.__class__.__name__)
-                await self._store_write("record_event",
-                    rule.vote_id, "rule_delete_failed", actor="system",
-                    detail=exc.__class__.__name__)
-                continue
-            deleted = True
-            await self._store_write("record_event",
-                rule.vote_id, "rule_deleted", actor="system",
-                detail=f"message={int(message_id)}")
+            if await self._attempt_rule_deletion(
+                    rule.rule_id, chat_id=int(chat_id),
+                    message_id=int(message_id), event_key=event_key,
+                    now=now):
+                deleted = True
         return deleted
 
     # ── cleanup ────────────────────────────────────────────────────────
@@ -6170,6 +6356,9 @@ class ShopVoteLifecycleWorker:
         rules = await _stage(
             "expire_rules",
             lambda: self._lifecycle.expire_rules(limit=self._batch))
+        rule_dels = await _stage(
+            "retry_rule_deletions",
+            lambda: self._lifecycle.retry_rule_deletions(limit=None))
         stale = await _stage(
             "resolve_stale_publishing",
             lambda: self._lifecycle.resolve_stale_publishing(
@@ -6205,6 +6394,7 @@ class ShopVoteLifecycleWorker:
         return {"finalized": finalized,
                 "recovered": recovered,
                 "stopped": stopped, "roles": roles, "rules": rules,
+                "rule_deletions": rule_dels,
                 "stale": stale, "results": results,
                 "metrics": self.last_tick_metrics}
 

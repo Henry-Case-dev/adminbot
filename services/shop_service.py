@@ -679,7 +679,8 @@ class ShopPaymentService:
             duration_seconds: int | None = None,
             buyer_user_id: int | None = None,
             media_refs=None,
-            selected_addressee_user_id: int | None = None) -> dict:
+            selected_addressee_user_id: int | None = None,
+            reply_target=None, thread_id: int | None = None) -> dict:
         """Compile the typed plan before any order/invoice exists.
 
         It is the exact planner seam the paid effect uses; a missing user
@@ -694,6 +695,14 @@ class ShopPaymentService:
         planner = self._task_planner
         if planner is None:
             raise PaymentConfigError("task planner unavailable")
+        reply_data = reply_target if isinstance(reply_target, MappingABC) else {}
+
+        def _opt_int(value):
+            try:
+                return int(value) if value is not None else None
+            except (TypeError, ValueError):
+                return None
+
         request = TaskPlanRequest(
             chat_id=(int(chat_id) if chat_id is not None else None),
             buyer_user_id=(int(buyer_user_id)
@@ -703,7 +712,12 @@ class ShopPaymentService:
                              if isinstance(item, MappingABC)),
             selected_addressee_user_id=(
                 int(selected_addressee_user_id)
-                if selected_addressee_user_id is not None else None))
+                if selected_addressee_user_id is not None else None),
+            reply_user_id=_opt_int(reply_data.get("user_id")),
+            reply_message_id=_opt_int(reply_data.get("message_id")),
+            reply_username=str(reply_data.get("username") or ""),
+            reply_name=str(reply_data.get("name") or ""),
+            thread_id=_opt_int(thread_id))
         try:
             plan = await planner(order=request, text=text)
         except Exception as exc:      # noqa: BLE001 — typed outcomes pass on

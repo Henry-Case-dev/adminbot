@@ -27,6 +27,7 @@ from services.shop_moderation_intake import (
     STATUS_CLARIFICATION,
     STATUS_ERROR,
     STATUS_EXPIRED,
+    STATUS_NO_ACTION,
     STATUS_NOT_OWNER,
     STATUS_PREVIEW,
     STATUS_PURCHASED,
@@ -95,11 +96,23 @@ def _reply_target(message: types.Message) -> moderation.ReplyTarget | None:
     name = " ".join(filter(None, [
         str(getattr(user, "first_name", "") or ""),
         str(getattr(user, "last_name", "") or "")])).strip()
+    untrusted = bool(
+        getattr(reply, "sender_chat", None) is not None
+        or getattr(reply, "forward_origin", None) is not None
+        or getattr(reply, "forward_from", None) is not None
+        or getattr(reply, "forward_from_chat", None) is not None
+        or getattr(reply, "is_automatic_forward", False))
     return moderation.ReplyTarget(
         user_id=(int(user.id) if user is not None
-                 and getattr(user, "id", None) else None),
-        username=str(getattr(user, "username", "") or ""),
-        name=name, message_id=int(getattr(reply, "message_id", 0) or 0) or None,
+                 and getattr(user, "id", None) and not untrusted else None),
+        username=("" if untrusted else str(getattr(user, "username", "") or "")),
+        name=("" if untrusted else name),
+        message_id=int(getattr(reply, "message_id", 0) or 0) or None,
+        message_date=(int(reply.date.timestamp())
+                      if getattr(reply, "date", None) is not None
+                      and callable(getattr(reply.date, "timestamp", None))
+                      else None),
+        thread_id=(int(getattr(reply, "message_thread_id", 0) or 0) or None),
         is_bot=bool(getattr(user, "is_bot", False)))
 
 
@@ -131,9 +144,12 @@ def _legacy_logical_suffix(session_id: str | None) -> str:
     return "moderation"
 
 
-def _clarification_keyboard(session_id: str, preview) -> Any:
+def _clarification_keyboard(session_id: str, preview,
+                           revision: int | None = None) -> Any:
     preview = preview if isinstance(preview, dict) else {}
     sid = str(session_id or "")
+    rev = int(revision or 0)
+    rev_suffix = f":{rev}" if rev > 0 else ""
     rows: list[list[Any]] = []
     target_options = [item for item in (preview.get("target_options") or ())
                       if isinstance(item, dict) and item.get("id")]
@@ -149,7 +165,7 @@ def _clarification_keyboard(session_id: str, preview) -> Any:
         for item in target_options:
             row.append(types.InlineKeyboardButton(
                 text=str(item.get("label") or "Участник")[:64],
-                callback_data=f"shopmod:tgt:{sid}:{item['id']}"))
+                callback_data=f"shopmod:tgt:{sid}:{item['id']}{rev_suffix}"))
             if len(row) == 2:
                 rows.append(row); row = []
         if row:
@@ -161,7 +177,7 @@ def _clarification_keyboard(session_id: str, preview) -> Any:
             if mode_id == "cancel":
                 data = f"shopmod:no:{sid}"
             else:
-                data = f"shopmod:mode:{sid}:{mode_id}"
+                data = f"shopmod:mode:{sid}:{mode_id}{rev_suffix}"
             row.append(types.InlineKeyboardButton(
                 text=str(item.get("label") or mode_id)[:64],
                 callback_data=data))
@@ -174,7 +190,7 @@ def _clarification_keyboard(session_id: str, preview) -> Any:
         for item in action_options:
             row.append(types.InlineKeyboardButton(
                 text=str(item.get("label") or item["id"])[:64],
-                callback_data=f"shopmod:act:{sid}:{item['id']}"))
+                callback_data=f"shopmod:act:{sid}:{item['id']}{rev_suffix}"))
             if len(row) == 2:
                 rows.append(row); row = []
         if row:
@@ -184,9 +200,13 @@ def _clarification_keyboard(session_id: str, preview) -> Any:
         for item in duration_options:
             seconds = int(item.get("seconds") or 0)
             tier_id = str(item.get("tier_id") or "")
-            data = f"shopmod:dur:{sid}:{seconds}"
-            if tier_id:
-                data += f":{tier_id}"
+            if rev > 0:
+                data = (f"shopmod:dur:{sid}:{seconds}:"
+                        f"{tier_id or '0'}:{rev}")
+            else:
+                data = f"shopmod:dur:{sid}:{seconds}"
+                if tier_id:
+                    data += f":{tier_id}"
             label = ("Бессрочно" if item.get("indefinite")
                      else str(item.get("label") or f"{seconds} с"))
             button_text = str(label)[:64]
@@ -234,7 +254,8 @@ async def handle_shop_command(message: types.Message,
         return True
     outcome = await intake.describe(
         user_id=int(actor.id), chat_id=_source_chat_id(message),
-        product_key=product, text=text, reply=_reply_target(message))
+        product_key=product, text=text, reply=_reply_target(message),
+        entities=getattr(message, "entities", None))
     await _send_outcome(message, outcome)
     return True
 
@@ -260,6 +281,8 @@ def _legacy_observer_summary(outcome) -> str:
         return f"Услуга: {label}.\nОформление отменено."
     if status == STATUS_EXPIRED:
         return f"Услуга: {label}.\nОформление истекло."
+    if status == STATUS_NO_ACTION:
+        return f"Услуга: {label}.\nДействие не требуется."
     if status == STATUS_UNAVAILABLE:
         return f"Услуга: {label}.\nОформление временно недоступно."
     return f"Услуга: {label}.\nОформление обновлено."
@@ -300,7 +323,9 @@ async def _send_outcome(message: types.Message, outcome) -> None:
                                             int(sent.message_id))
         return
     if outcome.status == STATUS_CLARIFICATION:
-        keyboard = _clarification_keyboard(sid, outcome.preview or {})
+        keyboard = _clarification_keyboard(
+            sid, outcome.preview or {},
+            revision=int(getattr(outcome, "revision", 0) or 0))
         sent = await _personal_send(
             message, outcome.question or outcome.text,
             reply_markup=keyboard, suffix=suffix,
@@ -308,6 +333,14 @@ async def _send_outcome(message: types.Message, outcome) -> None:
         if sent is not None and intake is not None and outcome.session_id:
             await intake.set_prompt_message(outcome.session_id,
                                             int(sent.message_id))
+        return
+    if outcome.status == STATUS_NO_ACTION:
+        keyboard = types.InlineKeyboardMarkup(inline_keyboard=[[
+            types.InlineKeyboardButton(
+                text="Закрыть", callback_data=f"shopmod:no:{sid}")]])
+        await _personal_send(
+            message, outcome.text, reply_markup=keyboard, suffix=suffix,
+            observer_text=observer_text)
         return
     if outcome.status in (STATUS_UNAVAILABLE, STATUS_EXPIRED,
                           STATUS_NOT_OWNER):
@@ -328,10 +361,10 @@ async def shopmod_callback(callback: types.CallbackQuery) -> None:
     action = parts[1] if len(parts) >= 3 else ""
     selection_actions = {"tgt", "mode", "act", "dur", "refresh"}
     if action in selection_actions:
-        if (action == "tgt" and len(parts) != 4) \
-                or (action in ("mode", "act") and len(parts) != 4) \
+        if (action == "tgt" and len(parts) not in (4, 5)) \
+                or (action in ("mode", "act") and len(parts) not in (4, 5)) \
                 or (action == "refresh" and len(parts) != 3) \
-                or (action == "dur" and len(parts) not in (4, 5)):
+                or (action == "dur" and len(parts) not in (4, 5, 6)):
             await callback.answer("Не удалось распознать действие.")
             return
     elif len(parts) not in (3, 4):
@@ -340,6 +373,17 @@ async def shopmod_callback(callback: types.CallbackQuery) -> None:
     target_id = parts[2] if len(parts) >= 3 else ""
     fingerprint = parts[3] if len(parts) == 4 and action not in (
         selection_actions - {"refresh"}) else ""
+    selection_revision = None
+    if action in ("tgt", "mode", "act") and len(parts) == 5:
+        if not str(parts[4]).isdigit():
+            await callback.answer("Не удалось распознать действие.")
+            return
+        selection_revision = int(parts[4])
+    elif action == "dur" and len(parts) == 6:
+        if not str(parts[5]).isdigit():
+            await callback.answer("Не удалось распознать действие.")
+            return
+        selection_revision = int(parts[5])
     actor = callback.from_user
     from handlers.shop_panel import (
         _bind_event_delivery, _source_chat_id, callback_delivery_rejection,
@@ -366,24 +410,33 @@ async def shopmod_callback(callback: types.CallbackQuery) -> None:
             if action == "tgt":
                 outcome = await intake.select_target(
                     user_id=int(actor.id), chat_id=chat_id,
-                    session_id=target_id, target_user_id=int(parts[3]))
+                    session_id=target_id, target_user_id=int(parts[3]),
+                    expected_revision=selection_revision)
             elif action == "mode":
                 outcome = await intake.select_term_mode(
                     user_id=int(actor.id), chat_id=chat_id,
-                    session_id=target_id, mode=str(parts[3]))
+                    session_id=target_id, mode=str(parts[3]),
+                    expected_revision=selection_revision)
             elif action == "act":
                 outcome = await intake.edit_field(
                     user_id=int(actor.id), chat_id=chat_id,
                     session_id=target_id, field="action",
-                    capability=str(parts[3]))
+                    capability=str(parts[3]),
+                    expected_revision=selection_revision)
             elif action == "dur":
                 seconds = int(parts[3])
-                tier_id = parts[4] if len(parts) == 5 else None
+                if len(parts) == 5:
+                    tier_id = parts[4] or None
+                elif len(parts) == 6:
+                    tier_id = None if parts[4] in ("", "0") else parts[4]
+                else:
+                    tier_id = None
                 outcome = await intake.edit_field(
                     user_id=int(actor.id), chat_id=chat_id,
                     session_id=target_id, field="duration",
                     duration_seconds=(None if seconds == 0 else seconds),
-                    indefinite=(seconds == 0), tier_id=tier_id)
+                    indefinite=(seconds == 0), tier_id=tier_id,
+                    expected_revision=selection_revision)
             else:
                 outcome = await intake.refresh_preview(
                     user_id=int(actor.id), chat_id=chat_id,
@@ -653,7 +706,14 @@ async def shop_vote_message(message: types.Message) -> Any:
         if outcome is not None:
             await _send_outcome(message, outcome)
             return None
-    if (lifecycle is not None and message.from_user is not None
+    _ingress_active = False
+    try:
+        from services import event_ingress as _event_ingress
+        _ingress_active = bool(_event_ingress.configured())
+    except Exception:
+        _ingress_active = False
+    if (not _ingress_active and lifecycle is not None
+            and message.from_user is not None
             and int(message.chat.id) < 0):
         try:
             await lifecycle.handle_message(

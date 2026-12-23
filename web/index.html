@@ -1050,6 +1050,110 @@
                   </button>
                 </div>
 
+                <div class="card p-4 mt-2 col-span-full" data-chat-links-panel>
+                  <div class="flex items-center gap-2 flex-wrap mb-1">
+                    <span class="msr" aria-hidden="true">{{ iconGlyph('swap_horiz') }}</span>
+                    <div class="text-sm font-bold">Связи чатов</div>
+                    <button type="button" class="btn-ghost text-xs ml-auto"
+                            data-chat-link-refresh @click="loadChatLinks()">Обновить</button>
+                  </div>
+                  <div class="text-xs text-gray-500 mb-2">
+                    Явная связь открывает только выбранные действия из одного чата в
+                    другой. Присутствие бота в двух группах не связывает их.
+                    Создать связь может администратор обеих групп.
+                  </div>
+                  <div v-if="chatLinksError" class="text-xs text-red-300 mb-2"
+                       role="alert" data-chat-links-error>{{ chatLinksError }}</div>
+                  <div v-if="chatLinksNotice" class="text-xs text-emerald-300 mb-2"
+                       role="status" data-chat-links-notice>{{ chatLinksNotice }}</div>
+                  <div v-if="chatLinksLoading" class="text-xs text-gray-500 mb-2"
+                       data-chat-links-loading>Загружаем связи…</div>
+                  <div v-if="!chatLinksLoading && !chatLinks.length"
+                       class="text-xs text-gray-500" data-chat-links-empty>
+                    Действующих связей нет.
+                  </div>
+                  <div v-for="link in chatLinks" :key="link.link_id"
+                       class="border-t border-white/10 py-2 text-xs"
+                       data-chat-link-row :data-chat-link-id="link.link_id"
+                       :data-chat-link-active="link.active ? '1' : '0'">
+                    <div class="flex items-center gap-2 flex-wrap">
+                      <span class="font-semibold" data-chat-link-direction>{{ link.direction }}</span>
+                      <span class="badge" :class="link.active ? 'badge-info' : 'badge-muted'">
+                        {{ link.active ? 'действует' : 'отключена' }}
+                      </span>
+                      <button v-if="link.active" type="button"
+                              class="btn-ghost text-xs text-red-300 ml-auto"
+                              data-chat-link-revoke
+                              @click="revokeChatLink(link)">Отключить</button>
+                    </div>
+                    <div data-chat-link-permissions>
+                      Действия: {{ chatLinkPermissionLabel(link) }}
+                    </div>
+                    <div v-if="link.topics.length">Темы: {{ link.topics.join(', ') }}</div>
+                    <div v-if="link.initiators.length">Инициаторы: {{ link.initiators.join(', ') }}</div>
+                    <div v-if="link.data_classes.length">Данные: {{ link.data_classes.join(', ') }}</div>
+                    <div v-if="link.expires_at">Действует до: {{ chatLinkTimeLabel(link.expires_at) }}</div>
+                    <div v-if="link.revoke_reason">Причина отключения: {{ link.revoke_reason }}</div>
+                    <div data-chat-link-dependents>
+                      Зависимые задачи:
+                      <template v-if="link.dependent_tasks && link.dependent_tasks.length">
+                        {{ link.dependent_tasks.length }} ·
+                        <span v-for="dep in link.dependent_tasks" :key="dep.continuation_id">
+                          {{ chatLinkDependentLabel(dep) }}
+                        </span>
+                      </template>
+                      <template v-else>нет</template>
+                    </div>
+                    <div class="text-gray-500" data-chat-link-consequences>{{ link.consequences }}</div>
+                  </div>
+                  <button type="button" class="btn-ghost text-xs mt-2"
+                          data-chat-link-new @click="chatLinkFormOpen = !chatLinkFormOpen">
+                    {{ chatLinkFormOpen ? 'Скрыть форму' : 'Новая связь' }}
+                  </button>
+                  <form v-if="chatLinkFormOpen" class="mt-2 grid gap-2 text-xs"
+                        data-chat-link-form @submit.prevent="createChatLink()">
+                    <div class="flex flex-wrap gap-2 items-center">
+                      <label>Из чата <input class="field w-36" type="number" required
+                             v-model="chatLinkForm.source_chat_id"
+                             data-chat-link-source placeholder="-100…"></label>
+                      <label>В чат <input class="field w-36" type="number" required
+                             v-model="chatLinkForm.target_chat_id"
+                             data-chat-link-target placeholder="-100…"></label>
+                    </div>
+                    <div class="flex flex-wrap gap-3">
+                      <label v-for="(label, key) in chatLinkPermissionOptions" :key="key">
+                        <input type="checkbox" v-model="chatLinkForm.permissions[key]"
+                               :data-chat-link-permission="key"> {{ label }}
+                      </label>
+                    </div>
+                    <div class="flex flex-wrap gap-2">
+                      <label>Номера тем (через запятую)
+                        <input class="field w-40" v-model="chatLinkForm.topics"
+                               data-chat-link-topics></label>
+                      <label>ID инициаторов (через запятую)
+                        <input class="field w-40" v-model="chatLinkForm.initiators"
+                               data-chat-link-initiators></label>
+                      <label>Действует до (необязательно)
+                        <input class="field w-44" type="datetime-local"
+                               v-model="chatLinkForm.expires_local"
+                               data-chat-link-expires></label>
+                    </div>
+                    <div class="flex flex-wrap gap-3 items-center">
+                      <span class="text-gray-500">Какие данные разрешены:</span>
+                      <label v-for="(label, key) in chatLinkDataClassOptions" :key="key">
+                        <input type="checkbox" v-model="chatLinkForm.data_classes[key]"
+                               :data-chat-link-data-class="key"> {{ label }}
+                      </label>
+                    </div>
+                    <div>
+                      <button type="submit" class="btn-accent text-xs"
+                              data-chat-link-create :disabled="chatLinkSaving">
+                        {{ chatLinkSaving ? 'Сохраняем…' : 'Создать связь' }}
+                      </button>
+                    </div>
+                  </form>
+                </div>
+
                 <!-- SELF-DIAG-01 D6 (`SD1-AMX-01`, `SD1-AMX-06`,
                      `SD1-D2-32`): подраздел «Самодиагностика» в СУЩЕСТВУЮЩЕМ
                      разделе «Доступы». Матрица категорий уже выложена

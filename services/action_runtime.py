@@ -282,45 +282,106 @@ class TypedOutputs:
             return None
 
 
-def resolve_output(outputs, output_kind: str, *, chat_id: int | None = None,
-                   producer: str = "", now: float | None = None,
-                   allow_text: bool = False
-                   ) -> tuple[str, "TypedRef | str | None"]:
-    """Первый валидный выход вида → ``("", value)`` либо ``(reason, None)``.
+def _select_output_candidates(candidates, *, index=None, ref_id=None):
+    """Apply an explicit result selector without depending on dict order.
 
-    AR-C1: ссылочные виды отдают ``TypedRef``; ``text`` по умолчанию —
-    ``type_mismatch`` (контракт C1, тесты не меняются). AR-C2 расширяет ту же
-    функцию: при ``allow_text=True`` текст шага отдаётся строкой, пустой
-    текст — ``missing_output`` (пустая строка НИКОГДА не подставляется в
-    аргумент). Если производитель опубликовал выходы, но запрошенного вида
-    среди них нет — это ``type_mismatch``, а не ``missing_output``.
+    ``index`` is a zero-based position in the producer's declared output order;
+    ``ref_id`` addresses the concrete object id (for example an artifact or
+    Telegram message reference).  Both selectors are formal data, never a
+    phrase/name rule.  A selector that does not match is ``missing_output``.
+    """
+    selected = list(candidates)
+    wanted_ref = str(ref_id or "").strip()
+    if wanted_ref:
+        selected = [ref for ref in selected
+                    if str(getattr(ref, "ref_id", "") or "") == wanted_ref]
+        if not selected:
+            return [], REASON_MISSING_OUTPUT
+    if index is not None:
+        try:
+            position = int(index)
+        except (TypeError, ValueError):
+            return [], REASON_INVALID_DEPENDENCY
+        if isinstance(index, bool) or position < 0 or position >= len(selected):
+            return [], REASON_MISSING_OUTPUT
+        selected = [selected[position]]
+    return selected, ""
+
+
+def resolve_outputs(outputs, output_kind: str, *, chat_id: int | None = None,
+                    producer: str = "", now: float | None = None,
+                    allow_text: bool = False, index=None, ref_id=None
+                    ) -> tuple[str, tuple["TypedRef | str", ...]]:
+    """Resolve a concrete result, or the ordered set of valid results.
+
+    Returns ``(reason, tuple_of_values)``.  An empty/ambiguous selector is an
+    honest reason instead of silently taking the first compatible object.
     """
     kind = str(output_kind or "")
     typed = outputs if isinstance(outputs, TypedOutputs) else None
     if kind == OUTPUT_TEXT:
         if not allow_text:
-            return REASON_TYPE_MISMATCH, None
+            return REASON_TYPE_MISMATCH, ()
         text = str((typed.text if typed is not None else "") or "")
         if text:
-            return "", text
+            if ref_id not in (None, "") or index not in (None, 0):
+                return REASON_MISSING_OUTPUT, ()
+            return "", (text,)
         if typed is not None and typed.output_types():
-            return REASON_TYPE_MISMATCH, None
-        return REASON_MISSING_OUTPUT, None
+            return REASON_TYPE_MISMATCH, ()
+        return REASON_MISSING_OUTPUT, ()
     expected = OUTPUT_KIND_TO_REF_KIND.get(kind)
     if expected is None:
-        return REASON_TYPE_MISMATCH, None
+        return REASON_TYPE_MISMATCH, ()
     candidates = typed.refs(kind) if typed is not None else ()
     if not candidates:
         if typed is not None and typed.output_types():
-            return REASON_TYPE_MISMATCH, None
-        return REASON_MISSING_OUTPUT, None
+            return REASON_TYPE_MISMATCH, ()
+        return REASON_MISSING_OUTPUT, ()
+    selected, selector_reason = _select_output_candidates(
+        candidates, index=index, ref_id=ref_id)
+    if selector_reason:
+        return selector_reason, ()
+    # Preserve the declared order and validate each requested object.
+    valid: list[TypedRef] = []
     last_reason = ""
-    for ref in candidates:
-        last_reason = validate_ref(ref, expected_kind=expected, chat_id=chat_id,
-                                   producer=producer, now=now)
+    for ref in selected:
+        last_reason = validate_ref(ref, expected_kind=expected,
+                                   chat_id=chat_id, producer=producer, now=now)
         if not last_reason:
-            return "", ref
-    return last_reason or REASON_REF_OUT_OF_SCOPE, None
+            valid.append(ref)
+    if not valid:
+        return last_reason or REASON_REF_OUT_OF_SCOPE, ()
+    return "", tuple(valid)
+
+
+def resolve_output(outputs, output_kind: str, *, chat_id: int | None = None,
+                   producer: str = "", now: float | None = None,
+                   allow_text: bool = False, index=None, ref_id=None
+                   ) -> tuple[str, "TypedRef | str | None"]:
+    """Resolve exactly one concrete output (or ``(reason, None)``).
+
+    A producer that published several objects of the same kind requires an
+    explicit selector (``index``/``ref_id``); a permutation of candidates can
+    no longer silently change which object a caller receives.
+    """
+    kind = str(output_kind or "")
+    typed = outputs if isinstance(outputs, TypedOutputs) else None
+    if kind != OUTPUT_TEXT and typed is not None:
+        all_candidates = typed.refs(kind)
+        if len(all_candidates) > 1 and index is None \
+                and not str(ref_id or "").strip():
+            return REASON_INVALID_DEPENDENCY, None
+    reason, values = resolve_outputs(
+        outputs, output_kind, chat_id=chat_id, producer=producer, now=now,
+        allow_text=allow_text, index=index, ref_id=ref_id)
+    if reason:
+        return reason, None
+    if not values:
+        return REASON_MISSING_OUTPUT, None
+    if len(values) != 1:
+        return REASON_INVALID_DEPENDENCY, None
+    return "", values[0]
 
 
 # ── per-call слот выходов (аналог tool_result-сигнала, отдельный атрибут) ───
@@ -667,7 +728,7 @@ __all__ = [
     "OUTPUT_KINDS", "OUTPUT_KIND_TO_REF_KIND", "TypedRef", "MessageRef",
     "UserRef", "MediaRef", "ArtifactRef", "EvidenceRef", "DeliveryReceipt",
     "ref_from_dict", "encode_ref_token", "decode_ref_token", "validate_ref",
-    "TypedOutputs", "resolve_output", "OUTPUTS_ATTR", "publish_outputs",
+    "TypedOutputs", "resolve_output", "resolve_outputs", "OUTPUTS_ATTR", "publish_outputs",
     "take_outputs", "clear_outputs", "publish_tool_outputs",
     "BIND_DENY_GROUPS",
     "normalize_bind_path", "bind_path_denial", "is_bind_path_denied",

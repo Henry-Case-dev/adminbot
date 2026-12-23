@@ -503,6 +503,12 @@ async def on_startup():
     # обязан закрыть on_shutdown, иначе процесс не выйдет (не-демон-thread).
     _runtime_sqlite_db = db
     await db.initialize()
+    try:
+        from services import chat_links as _chat_links
+        await _chat_links.ensure_schema(db)
+    except Exception:
+        logger.warning("[chat-links] schema ensure failed — fail-open",
+                       exc_info=True)
     logger.info("Database initialized")
     # F8: the action-control (emergency stop) route gets its SQLite database
     # from an explicit binding, not from an unrelated fail-open lore runtime
@@ -887,7 +893,8 @@ async def on_startup():
                 return _DirectiveSender(gate)
 
             async def __call__(self, chat_id: int, text: str,
-                               reply_to: int | None = None):
+                               reply_to: int | None = None,
+                               message_thread_id: int | None = None):
                 # Reuse the existing chunked sender: its bounded
                 # ``TelegramRetryAfter`` handling (one logged retry) and
                 # reply-gone fallback are the project's delivery mechanisms.
@@ -900,7 +907,9 @@ async def on_startup():
                                if self._gate is not None else None)
                 await send_chunked_reply(
                     bot, int(chat_id), text, reply_to, sent_ids=sent_ids,
-                    retry_guard=retry_guard)
+                    retry_guard=retry_guard,
+                    message_thread_id=message_thread_id,
+                    allow_reply_fallback=not bool(reply_to))
                 if sent_ids:
                     return int(sent_ids[0])
                 return False
@@ -1323,16 +1332,13 @@ async def on_startup():
             return await _tool_schemas.active_tools_for_chat(
                 chat_id, image_generation_enabled=image_on)
 
-        async def _shop_task_roster(chat_id):
+        async def _shop_task_roster(chat_id, *, text: str = "", reply=None):
             """Shared addressee resolver seam for purchased task plans.
 
-            The roster is built from real chat data (history/reply/aliases) and
-            the model may only choose an opaque ``ref``; the plan compiler maps
-            it to a verified participant id. A resolver failure is caught by
-            the compiler and never becomes a guessed addressee. The shared
-            resolver is a separately reviewed slice: until it is present in the
-            tree the planner keeps its legacy numeric field instead of
-            inventing an addressee from a name.
+            The roster receives the same real chat context as moderation: the
+            request text, the actual reply target, configured aliases and a
+            full canonical identity directory.  A degraded alias/directory
+            read is reported as incomplete rather than promoted to proof.
             """
             try:
                 from services.addressee_resolution import (
@@ -1340,8 +1346,22 @@ async def on_startup():
                 )
             except ImportError:
                 return None
+            aliases: dict[str, str] = {}
+            alias_ok = False
+            try:
+                from services.summary_aliases import build_alias_resolver
+                resolver = await build_alias_resolver(int(chat_id))
+                report = getattr(resolver, "scope_report", None)
+                alias_ok = bool(report.get("ok", True)
+                                if isinstance(report, dict) else True)
+                if alias_ok:
+                    aliases = dict(getattr(resolver, "aliases", {}) or {})
+            except Exception:
+                aliases, alias_ok = {}, False
             return await _build_addressee_roster(
-                chat_id=int(chat_id), db=db, bot=bot, full_identity=True)
+                chat_id=int(chat_id), db=db, bot=bot, reply=reply,
+                text=str(text or ""), aliases=aliases, alias_ok=alias_ok,
+                full_identity=True)
 
         # Durable order state is the independent compensation signal: even
         # when the checkpoint rollback cannot persist its marker, a failed
@@ -1537,6 +1557,22 @@ async def on_startup():
             except Exception:      # noqa: BLE001 — reaction is optional
                 logger.info("[shop] outcome reaction failed | kind=%s",
                             kind, exc_info=True)
+            if str(kind) in ("completed", "published", "executed",
+                             "delivered"):
+                try:
+                    from services import action_continuations as _cont
+                    chat_id = getattr(order, "chat_id", None)
+                    buyer_id = getattr(order, "buyer_user_id", None)
+                    order_id = str(getattr(order, "order_id", "") or "")
+                    if chat_id is not None and buyer_id is not None:
+                        await _cont.resume_for_target(
+                            db, chat_id=int(chat_id), user_id=int(buyer_id),
+                            router=_tool_router, bot=bot, order_id=order_id,
+                            action_result={"order_id": order_id,
+                                           "kind": str(kind)})
+                except Exception:
+                    logger.info("[shop] continuation resume failed | kind=%s",
+                                kind, exc_info=True)
 
         async def _shop_task_failure_notifier(order, *, reason: str,
                                               attention: bool) -> None:
@@ -1635,6 +1671,13 @@ async def on_startup():
                                service=_shop_service, llm=_llm_client,
                                db=db, aliases=aliases),
             lifecycle=_shop_vote_lifecycle)
+        try:
+            from services import event_ingress as _event_ingress
+            _event_ingress.configure(db=db, llm=_llm_client, bot=bot,
+                                     bot_user_id=getattr(bot, "id", None))
+        except Exception:
+            logger.warning("[event-ingress] wiring failed — fail-open",
+                           exc_info=True)
         _shop_vote_worker = _ShopVoteWorker(_shop_vote_lifecycle)
         _shop_vote_worker.start()
         # ── end §7/§8.1 ────────────────────────────────────────────────────
@@ -1697,6 +1740,12 @@ async def on_startup():
     # по первому сообщению (join-событие пропущено). Outer middleware на
     # dp.update — единая точка входа ДО диспетчеризации; thin/fail-open;
     # гейт CHAT_PROFILE_FALLBACK_ENABLED (env, default ON).
+    try:
+        from services.event_ingress import update_ingress_middleware as _event_ingress_mw
+        dp.update.outer_middleware(_event_ingress_mw)
+    except Exception:
+        logger.warning("[event-ingress] middleware wiring failed — fail-open",
+                       exc_info=True)
     dp.update.outer_middleware(chat_profile_fallback_middleware)
     # ASAP 3 Corrective §4.4 (A4/A5/A13): live-резолвер алиасов на каждый
     # update — handlers/media/tool видят сохранённое значение уже в

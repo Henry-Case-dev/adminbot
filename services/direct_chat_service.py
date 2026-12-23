@@ -1798,6 +1798,50 @@ def _forward_source_of(message) -> str:
         return ""
 
 
+def _is_simple_explicit_search_plan(query, plan, action: str,
+                                   request_kind: str) -> bool:
+    """Whether the L1 plan leaves an explicit search command as only search.
+
+    The decision uses the canonical search-command surface and the semantic
+    L1 plan fields; no word lists or verb parsing.  Composite goals keep a
+    separate capability, free task, clarification or service branch and stay
+    in the Direct runtime.
+    """
+    if str(action or "") != "reply":
+        return False
+    if str(request_kind or "") != _l1.REQUEST_KIND_ORDINARY:
+        return False
+    if plan is None:
+        return False
+    try:
+        if not _l1.is_search_command(str(query or "")):
+            return False
+        if bool(getattr(plan, "needs_clarification", False)):
+            return False
+        if getattr(plan, "free_task", None) is not None:
+            return False
+        if bool(getattr(plan, "wants_free_task_cancel",
+                        lambda: False)()):
+            return False
+        if bool(getattr(plan, "request_kind_is_degraded",
+                        lambda: False)()):
+            return False
+        if getattr(plan, "future_intent", None) is not None:
+            return False
+        if getattr(plan, "diagnostic_research", None) is not None:
+            return False
+        if str(getattr(plan, "service_id", "") or "").strip():
+            return False
+        if str(getattr(plan, "checkout_processing_token", "") or "").strip():
+            return False
+        caps = {str(cap or "").strip()
+                for cap in (getattr(plan, "capabilities_needed", ()) or ())
+                if str(cap or "").strip()}
+        return caps <= {"web_search"}
+    except Exception:
+        return False
+
+
 def _message_user_text(message) -> str:
     """ADD-TR.2 (ADTR-ENTRY): единый пользовательский текст события —
     ``text``, при его отсутствии ``caption`` (подпись к медиа). Тот же
@@ -8126,8 +8170,8 @@ class DirectChatService:
                             chat_id=chat_id, llm=getattr(self, "llm", None),
                             template=_req_refusal,
                             instruction=("Коротко сообщи в действующей роли "
-                                         "этот отказ, не меняя факты: ничего "
-                                         "не исполнено и не списано."),
+                                         "этот отказ, не меняя факты и не "
+                                         "добавляя лишних приписок."),
                             run_id=correlation_id)
                         await _reply(bot, chat_id, _req_refusal_display,
                                      message.message_id)
@@ -8153,8 +8197,8 @@ class DirectChatService:
                             chat_id=chat_id, llm=getattr(self, "llm", None),
                             template=_req_refusal,
                             instruction=("Коротко сообщи в действующей роли "
-                                         "этот отказ, не меняя факты: ничего "
-                                         "не исполнено и не списано."),
+                                         "этот отказ, не меняя факты и не "
+                                         "добавляя лишних приписок."),
                             run_id=correlation_id)
                         await _reply(bot, chat_id, _req_refusal_display,
                                      message.message_id)
@@ -8340,6 +8384,23 @@ class DirectChatService:
                     slot=str(l1_meta.get("slot") or ""),
                     memory_scope=str(getattr(l1_plan, "memory_scope",
                                             "auto") or "auto"))
+                if _is_simple_explicit_search_plan(
+                        query, l1_plan, _l1_action, _req_kind):
+                    try:
+                        from handlers import search as _search_handler
+                        _fast_search = await _search_handler.run_fast_search(
+                            message, bot)
+                    except Exception:      # noqa: BLE001 — keep normal flow
+                        logger.warning(
+                            "[direct] simple search fast path failed | "
+                            "chat=%s", chat_id, exc_info=True)
+                        _fast_search = False
+                    if _fast_search:
+                        self._mark_turn_text_replied(chat_id)
+                        _ttrace.note_stop(
+                            correlation_id, "reply",
+                            "simple_search_command")
+                        return
                 if _l1_action == "silent":
                     if l1_plan.confidence_bucket == "low":
                         # §1.3: low confidence — SILENT демотируется в дет.
@@ -8727,6 +8788,8 @@ class DirectChatService:
                                        _reply_message, "message_id", None),
                                    reply_source_text=_reply_text,
                                    media_target_message_id=_media_target_id,
+                                   message_thread_id=getattr(
+                                       message, "message_thread_id", None),
                                    external_media_required=(
                                        _external_media_required),
                                    user_id=user_id,

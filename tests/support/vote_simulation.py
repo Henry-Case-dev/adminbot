@@ -360,8 +360,16 @@ class FakeTelegramSession(BaseSession):
                 if meta:
                     entry["delivery"] = meta
                 self.ephemeral_messages.append(entry)
+                # Real Telegram ephemeral Message responses identify the
+                # intended receiver and thread; the production delivery guard
+                # verifies these fields before accepting personal delivery.
                 return Message(
                     message_id=0, ephemeral_message_id=eid,
+                    receiver_user=User(
+                        id=receiver, is_bot=False,
+                        first_name=f"U{receiver}" if receiver else "U"),
+                    message_thread_id=getattr(
+                        method, "message_thread_id", None),
                     date=self._now_dt(),
                     chat=Chat(id=int(method.chat_id),
                               type=self.chat_type), text=text)

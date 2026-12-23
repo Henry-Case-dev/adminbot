@@ -27,6 +27,51 @@ class FakeDb:
     async def get_active_participants(self, chat_id, since_ts, cap):
         return list(self.participants)
 
+    async def list_tg_identity_chat_rows(self, chat_id, limit=None):
+        rows = [{
+            "user_id": item["user_id"],
+            "first_name": item.get("author_name", ""),
+            "last_name": "",
+            "username": item.get("username", ""),
+            "membership_status": "member",
+            "is_bot": False,
+        } for item in self.participants]
+        return rows[:int(limit)] if limit is not None else rows
+
+    async def get_tg_chat_sync_state(self, chat_id):
+        count = len(self.participants)
+        return {"completeness": "full", "known_count": count,
+                "telegram_count": count, "last_sync_at": 1, "reason": "",
+                "retry_after_at": 0}
+
+    async def find_tg_chat_identities_by_name(self, chat_id, name):
+        norm = " ".join(str(name or "").split()).casefold()
+        return [{
+            "user_id": item["user_id"],
+            "first_name": item.get("author_name", ""),
+            "last_name": "", "username": item.get("username", ""),
+            "membership_status": "member", "is_bot": False,
+        } for item in self.participants
+            if str(item.get("author_name") or "").casefold() == norm]
+
+    async def find_tg_identities_by_username(self, username):
+        norm = str(username or "").lstrip("@").casefold()
+        return [{
+            "user_id": item["user_id"],
+            "first_name": item.get("author_name", ""),
+            "last_name": "", "username": item.get("username", ""),
+            "membership_status": "member", "is_bot": False,
+        } for item in self.participants
+            if str(item.get("username") or "").casefold() == norm]
+
+    async def get_tg_membership(self, chat_id, user_id):
+        for item in self.participants:
+            if int(item["user_id"]) == int(user_id):
+                return {"chat_id": int(chat_id), "user_id": int(user_id),
+                        "status": "member", "is_member": 1,
+                        "source": "test", "generation": 0, "updated_at": 0}
+        return None
+
     async def get_smart_message_by_tg_id(self, chat_id, message_id):
         return self.messages.get((int(chat_id), int(message_id)))
 
@@ -79,7 +124,8 @@ async def test_reply_is_one_source_not_a_requirement():
 
 @pytest.mark.asyncio
 async def test_display_name_without_reply_resolves():
-    roster = await addr.build_roster(chat_id=CHAT, db=_db(), reply=None)
+    roster = await addr.build_roster(chat_id=CHAT, db=_db(), reply=None,
+                              full_identity=True)
     target, reason = mi.resolve_target(
         mi.ParsedIntent(capability=mi.CAP_MUTE, target_mention="Борис"),
         reply=None, buyer_user_id=BUYER, roster=roster)
@@ -90,7 +136,7 @@ async def test_display_name_without_reply_resolves():
 async def test_chat_alias_resolves():
     roster = await addr.build_roster(
         chat_id=CHAT, db=_db(), reply=None,
-        aliases={str(BOB): "Боря"})
+        aliases={str(BOB): "Боря"}, full_identity=True)
     target, reason = mi.resolve_target(
         mi.ParsedIntent(capability=mi.CAP_MUTE, target_mention="Боря"),
         reply=None, buyer_user_id=BUYER, roster=roster)
@@ -100,7 +146,7 @@ async def test_chat_alias_resolves():
 @pytest.mark.asyncio
 async def test_no_aliases_configured_does_not_block():
     roster = await addr.build_roster(
-        chat_id=CHAT, db=_db(), reply=None, aliases={})
+        chat_id=CHAT, db=_db(), reply=None, aliases={}, full_identity=True)
     target, reason = mi.resolve_target(
         mi.ParsedIntent(capability=mi.CAP_MUTE, target_mention="Лёха"),
         reply=None, buyer_user_id=BUYER, roster=roster)
@@ -113,7 +159,8 @@ async def test_explicit_username_is_not_guessed_from_a_bounded_roster():
     # *some* live member carrying the requested username.  Without a canonical
     # directory / contacts.resolveUsername source the explicit name stays
     # unresolved instead of depending on 24h/150 recent activity.
-    roster = await addr.build_roster(chat_id=CHAT, db=_db(), reply=None)
+    roster = await addr.build_roster(chat_id=CHAT, db=_db(), reply=None,
+                              full_identity=True)
     bot = FakeBot(members={BOB: _person(BOB, "Борис", "boris")})
     candidate, ambiguous = await addr.resolve_username(
         "boris", roster=roster,
@@ -145,24 +192,28 @@ async def test_explicit_name_wins_over_reply():
                         target_mention="Борис"),
         reply=_reply(user_id=ALICE, name="Лёха"), buyer_user_id=BUYER,
         roster=roster)
-    assert reason == ""
-    assert target.user_id == BOB  # explicit name, not the reply author
+    # New canonical rule: a human reply and a different explicit name are
+    # conflicting direct evidence -> ask instead of silently choosing one.
+    assert reason == "target_ambiguous"
+    assert target.user_id is None
 
 
 @pytest.mark.asyncio
-async def test_mention_uses_model_ref_and_reply_as_semantic_resolution():
-    # Display name/никнейм/склонение understands the LLM; the server accepts
-    # its chosen real candidate rather than demanding an exact surface match.
+async def test_model_ref_is_not_identity_and_unmatched_mention_asks():
+    # A model-chosen roster ref never selects a person; an unanchored name
+    # that matches nobody in the roster is unresolved and never substituted
+    # by the model ref or the reply author.
     roster = await addr.build_roster(
         chat_id=CHAT,
         db=FakeDb(participants=[{"user_id": BOB, "author_name": "Кэрол",
                                  "cnt": 2}]),
-        reply=None, aliases={})
+        reply=None, aliases={}, full_identity=True)
     target, reason = mi.resolve_target(
         mi.ParsedIntent(capability=mi.CAP_MUTE, target_ref="p1",
                         target_mention="Алиса"),
         reply=None, buyer_user_id=BUYER, roster=roster)
-    assert reason == "" and target.user_id == BOB
+    assert target.user_id is None
+    assert reason == "target_unresolved_reply"
 
     reply_roster = await addr.build_roster(
         chat_id=CHAT, reply=_reply(user_id=BOB, username="bob", name="Боб"))
@@ -171,7 +222,8 @@ async def test_mention_uses_model_ref_and_reply_as_semantic_resolution():
                         target_mention="Алиса"),
         reply=_reply(user_id=BOB, username="bob", name="Боб"),
         buyer_user_id=BUYER, roster=reply_roster)
-    assert reason == "" and target.user_id == BOB
+    assert target.user_id is None
+    assert reason == "target_unresolved_reply"
 
 
 @pytest.mark.asyncio
@@ -192,7 +244,7 @@ async def test_matching_mention_accepts_ref_and_reply():
         chat_id=CHAT,
         db=FakeDb(participants=[{"user_id": BOB, "author_name": "Алиса",
                                  "cnt": 2}]),
-        reply=None, aliases={})
+        reply=None, aliases={}, full_identity=True)
     target, reason = mi.resolve_target(
         mi.ParsedIntent(capability=mi.CAP_MUTE, target_ref="p1",
                         target_mention="Алиса"),
@@ -220,7 +272,8 @@ async def test_unresolved_explicit_mention_without_reply_asks_reply():
 
 @pytest.mark.asyncio
 async def test_model_invented_ref_is_never_accepted():
-    roster = await addr.build_roster(chat_id=CHAT, db=_db(), reply=None)
+    roster = await addr.build_roster(chat_id=CHAT, db=_db(), reply=None,
+                              full_identity=True)
     target, reason = mi.resolve_target(
         mi.ParsedIntent(capability=mi.CAP_MUTE, target_ref="p999"),
         reply=None, buyer_user_id=BUYER, roster=roster)
@@ -242,7 +295,8 @@ async def test_short_unknown_ref_never_falls_back_to_reply(ref):
 @pytest.mark.asyncio
 @pytest.mark.parametrize("ref", ["p7", "p99", "zzz", "leha", "u5005"])
 async def test_unknown_ref_never_uses_established_target(ref):
-    roster = await addr.build_roster(chat_id=CHAT, db=_db(), reply=None)
+    roster = await addr.build_roster(chat_id=CHAT, db=_db(), reply=None,
+                              full_identity=True)
     established = mi.ReplyTarget(user_id=BOB, name="Борис")
     target, reason = mi.resolve_target(
         mi.ParsedIntent(capability=mi.CAP_MUTE, target_ref=ref),
@@ -308,7 +362,8 @@ async def test_message_link_resolves_only_inside_the_chat():
 
 @pytest.mark.asyncio
 async def test_established_target_is_reused_without_reasking():
-    roster = await addr.build_roster(chat_id=CHAT, db=_db(), reply=None)
+    roster = await addr.build_roster(chat_id=CHAT, db=_db(), reply=None,
+                              full_identity=True)
     established = mi.ReplyTarget(user_id=BOB, name="Борис", ref="p2")
     target, reason = mi.resolve_target(
         mi.ParsedIntent(capability=mi.CAP_MUTE),
@@ -319,7 +374,8 @@ async def test_established_target_is_reused_without_reasking():
 
 @pytest.mark.asyncio
 async def test_new_message_can_change_established_target():
-    roster = await addr.build_roster(chat_id=CHAT, db=_db(), reply=None)
+    roster = await addr.build_roster(chat_id=CHAT, db=_db(), reply=None,
+                              full_identity=True)
     established = mi.ReplyTarget(user_id=BOB, name="Борис", ref="p2")
     target, reason = mi.resolve_target(
         mi.ParsedIntent(capability=mi.CAP_MUTE, target_mention="Лёха"),

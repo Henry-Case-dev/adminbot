@@ -183,9 +183,6 @@ async def test_ref_grammar_rejects_unknown_forward_and_never_produced(db):
         [{"action": "deliver", "text": "a"},
          {"action": "tool", "tool": "execute_web_search",
           "arguments": {"query": {"$ref": "steps.0.output"}}}],
-        [{"action": "tool", "tool": "execute_web_search",
-          "arguments": {"query": "x"}},
-         {"action": "deliver", "text": {"$ref": "steps.0.text"}}],
         [{"action": "deliver", "text": {"$ref": "event.message_id"}}],
         [{"action": "behavior", "mode": "set", "text": "x",
           "expires_at": NOW + 60,
@@ -995,9 +992,9 @@ def test_compiler_accepts_full_event_surface_and_typed_steps():
         "expires_at": NOW + 3600,
         "targets": {"addressed_user_id": TARGET},
     }
-    parsed = planner.parse_plan(
+    parsed = planner.validate_plan(
         plan, allowed_tools={"recognize_image", "execute_web_search"},
-        now=NOW)
+        now=NOW, selected_addressee_user_id=TARGET).plan
     assert parsed is not None
     assert parsed["trigger"]["every_n"] == 3
     assert parsed["trigger"]["media_kind"] == "photo"

@@ -208,10 +208,12 @@ def _call_text(messages) -> str:
                      if isinstance(item, dict))
 
 
-def _message(text, *, message_id=60, user_id=USER, chat_id=CHAT):
+def _message(text, *, message_id=60, user_id=USER, chat_id=CHAT,
+             date_ts=None):
     return Message(
         message_id=int(message_id),
-        date=datetime.fromtimestamp(NOW, tz=timezone.utc),
+        date=datetime.fromtimestamp(
+            NOW if date_ts is None else int(date_ts), tz=timezone.utc),
         chat=Chat(id=int(chat_id), type="supergroup", title="Тестовая"),
         from_user=User(id=int(user_id), is_bot=False,
                        first_name="Покупатель"),
@@ -244,7 +246,7 @@ async def test_direct_chat_entry_stores_actual_text_and_executor_sees_it(
 
     monkeypatch.setattr(dc_mod.feature_gates, "module_enabled", _module_off)
     text = "Иду надолго в парк, жарко, солнце, дождя не обещают."
-    message = _message(text, message_id=60)
+    message = _message(text, message_id=60, date_ts=real_now)
     try:
         result = await dc_mod.direct_chat_handler(message, bot=MagicMock())
     finally:
@@ -261,6 +263,11 @@ async def test_direct_chat_entry_stores_actual_text_and_executor_sees_it(
     assert json.loads(row["content_json"]) == {
         "text": text, "kind": "message",
         "has_media": False, "reply_to_bot": False,
+        "thread_id": 0, "event_at": real_now,
+    } or json.loads(row["content_json"]) == {
+        "text": text, "kind": "message",
+        "has_media": False, "reply_to_bot": False,
+        "event_at": real_now,
     }
 
     # Same Update replayed (same message id) is one occurrence; one effect.

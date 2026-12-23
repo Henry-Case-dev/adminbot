@@ -50,6 +50,8 @@ class DescribeBody(BaseModel):
 
 class SessionBody(BaseModel):
     session_id: str = Field(min_length=1, max_length=64)
+    revision: int | None = Field(default=None, ge=0)
+    question: str | None = Field(default=None, max_length=1000)
 
 
 class ConfirmBody(SessionBody):
@@ -264,7 +266,9 @@ async def shop_select_target(
     outcome = await intake.select_target(
         user_id=int(user.id), chat_id=int(chat_id),
         session_id=body.session_id,
-        target_user_id=int(body.target_user_id))
+        target_user_id=int(body.target_user_id),
+        expected_revision=body.revision,
+        expected_question=str(body.question or ""))
     return _payload(outcome)
 
 
@@ -280,7 +284,9 @@ async def shop_select_term_mode(
     intake, chat_id = ready
     outcome = await intake.select_term_mode(
         user_id=int(user.id), chat_id=int(chat_id),
-        session_id=body.session_id, mode=body.mode)
+        session_id=body.session_id, mode=body.mode,
+        expected_revision=body.revision,
+        expected_question=str(body.question or ""))
     return _payload(outcome)
 
 
@@ -297,7 +303,8 @@ async def shop_select_action(
     outcome = await intake.edit_field(
         user_id=int(user.id), chat_id=int(chat_id),
         session_id=body.session_id, field="action",
-        capability=body.capability)
+        capability=body.capability, expected_revision=body.revision,
+        expected_question=str(body.question or ""))
     return _payload(outcome)
 
 
@@ -315,7 +322,8 @@ async def shop_select_duration(
         user_id=int(user.id), chat_id=int(chat_id),
         session_id=body.session_id, field=EDIT_FIELD_DURATION,
         duration_seconds=body.duration_seconds, tier_id=body.tier_id,
-        indefinite=bool(body.indefinite))
+        indefinite=bool(body.indefinite), expected_revision=body.revision,
+        expected_question=str(body.question or ""))
     return _payload(outcome)
 
 

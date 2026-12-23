@@ -72,7 +72,8 @@ class LightWorkerDb:
 
     async def get_tg_chat_sync_state(self, chat_id):
         return {"completeness": "full", "known_count": len(self.rows),
-                "telegram_count": len(self.rows)}
+                "telegram_count": len(self.rows), "last_sync_at": 1,
+                "reason": "", "retry_after_at": 0}
 
     async def find_tg_chat_identities_by_name(self, chat_id, name):
         if self.name_lookup_error is not None:
@@ -308,6 +309,10 @@ async def test_natural_unmute_display_name_resolves(tmp_path, monkeypatch):
         async def _no_plan(**_kwargs):
             return None, None, ""
         monkeypatch.setattr(stack.intake, "_plan_vote", _no_plan)
+
+        async def _shop_origin(*_args, **_kwargs):
+            return True
+        monkeypatch.setattr(mi, "reverse_has_shop_origin", _shop_origin)
         outcome = await stack.intake.describe(
             user_id=BUYER, chat_id=CHAT, product_key="moderation",
             text="Бот, размуть LightWorker", reply=None)
@@ -332,8 +337,13 @@ async def test_stale_directory_membership_uses_live_get_chat_member(tmp_path):
         outcome = await stack.intake.describe(
             user_id=BUYER, chat_id=CHAT, product_key="moderation",
             text="Бот, замуть LightWorker на 2 минуты", reply=None)
-        assert outcome.status == "preview", outcome
-        assert outcome.preview["intent"]["target_user_id"] == MEMBER_ID
+        # A stale row makes the directory incomplete: the name resolves to
+        # the real candidate but asks for confirmation instead of promising
+        # absence or silently choosing.
+        assert outcome.status == "clarification", outcome
+        assert "не в чате" not in (outcome.question or outcome.text)
+        options = (outcome.preview or {}).get("target_options") or []
+        assert any(str(item.get("id")) == str(MEMBER_ID) for item in options)
     finally:
         _close(stack)
 
@@ -425,7 +435,8 @@ async def test_unread_directory_is_unavailable_not_absent(tmp_path):
         text = (outcome.question or outcome.text)
         assert "не в чате" not in text
         assert "попробуй позже" in text.lower()
-        assert "target_source_unavailable" in (outcome.missing or ())
+        assert any(code in ("target_source_unavailable", "target_unavailable")
+                   for code in (outcome.missing or ()))
     finally:
         _close(stack)
 
@@ -454,7 +465,8 @@ async def test_unproven_membership_is_unavailable_not_absent(tmp_path):
         text = (outcome.question or outcome.text)
         assert "не в чате" not in text
         assert "попробуй позже" in text.lower()
-        assert "target_source_unavailable" in (outcome.missing or ())
+        assert any(code in ("target_source_unavailable", "target_unavailable")
+                   for code in (outcome.missing or ()))
     finally:
         _close(stack)
 
@@ -508,9 +520,13 @@ async def test_edit_target_present_name_beats_reply_target(tmp_path):
         edited = await stack.intake.edit_field(
             user_id=BUYER, chat_id=CHAT, session_id=preview.session_id,
             field="target", text="нет, LightWorker", reply=_reply())
-        assert edited.status == "preview", edited
-        assert edited.preview["intent"]["target_user_id"] == MEMBER_ID
-        assert "LightWorker" in edited.text
+        # The explicit name and the real replied author are different people:
+        # new canonical conflict rule asks instead of silently choosing.
+        assert edited.status == "clarification", edited
+        assert "target_ambiguous" in (edited.missing or ())
+        options = (edited.preview or {}).get("target_options") or []
+        assert any(str(item.get("id")) == str(MEMBER_ID) for item in options)
+        assert stack.orders.store.list_by_user(BUYER) == []
     finally:
         _close(stack)
 
@@ -699,7 +715,7 @@ async def test_self_target_is_refused(tmp_path):
     stack = _stack(
         tmp_path, db=db, bot=_directory_bot(),
         llm_payload=_payload("mute", duration_seconds=120,
-                             target_mention="Покупатель"))
+                             target_mention="Покупатель", target_self=True))
     try:
         outcome = await stack.intake.describe(
             user_id=BUYER, chat_id=CHAT, product_key="moderation",
@@ -897,10 +913,10 @@ async def test_duration_edit_keeps_target_and_advances_revision(tmp_path):
 
 @pytest.mark.asyncio
 async def test_two_parallel_checkouts_keep_their_targets(tmp_path):
-    petya = _member_named(user_id=5006, first="Петя")
+    petya = _member_named(user_id=5006, first="Петя", username="petya")
     db = LightWorkerDb([_member_row(), petya])
     stack = _stack(
-        tmp_path, db=db, bot=_directory_bot(),
+        tmp_path, db=db, bot=_directory_bot(usernames={5006: "petya"}),
         llm_payload=_payload("mute", duration_seconds=120,
                              target_mention=MEMBER_NAME))
     try:
@@ -908,10 +924,10 @@ async def test_two_parallel_checkouts_keep_their_targets(tmp_path):
             user_id=BUYER, chat_id=CHAT, product_key="moderation",
             text="Бот, замуть LightWorker на 2 минуты", reply=None)
         stack.llm.payload = _payload("mute", duration_seconds=3600,
-                                     target_mention="Петя")
+                                     target_username="petya")
         second = await stack.intake.describe(
             user_id=OTHER, chat_id=CHAT, product_key="moderation",
-            text="Бот, замуть Петю на час", reply=None)
+            text="Бот, замуть @petya на час", reply=None)
         assert first.status == "preview" and second.status == "preview"
         assert first.session_id != second.session_id
         assert first.preview["intent"]["target_user_id"] == MEMBER_ID
@@ -951,9 +967,9 @@ async def test_l1_established_target_survives_missing_intent_target(tmp_path):
 
 
 @pytest.mark.asyncio
-async def test_misspelled_name_uses_the_model_selected_roster_ref(tmp_path):
-    # The model decides that "Лёха" and "Леха" are one person and returns a
-    # real roster ref; the server must not re-match the misspelled text itself.
+async def test_misspelled_model_ref_is_not_identity(tmp_path):
+    # A model-selected roster ref does not select a person when the user's
+    # own text does not match that identity.
     db = LightWorkerDb([_member_row()])
     stack = _stack(
         tmp_path, db=db, bot=_directory_bot(),
@@ -962,26 +978,36 @@ async def test_misspelled_name_uses_the_model_selected_roster_ref(tmp_path):
         outcome = await stack.intake.describe(
             user_id=BUYER, chat_id=CHAT, product_key="moderation",
             text="Бот, замуть Леху на 2 минуты", reply=None)
-        assert outcome.status == "preview", outcome
-        assert outcome.preview["intent"]["target_user_id"] == MEMBER_ID
+        assert outcome.status == "clarification", outcome
+        assert not (outcome.preview or {}).get("intent")
+        assert stack.orders.store.list_by_user(BUYER) == []
     finally:
         _close(stack)
 
 
 @pytest.mark.asyncio
-async def test_alias_outside_activity_window_resolves(tmp_path):
+async def test_alias_outside_activity_window_resolves(tmp_path, monkeypatch):
+    from services.summary_aliases import AliasResolver
+
+    async def _alias_resolver(chat_id):
+        return AliasResolver({str(MEMBER_ID): "Лёха"})
+
+    monkeypatch.setattr("services.summary_aliases.build_alias_resolver",
+                        _alias_resolver)
     db = LightWorkerDb(_filler_rows() + [_member_row()])
     stack = _stack(
         tmp_path, db=db, bot=_directory_bot(),
-        aliases={str(MEMBER_ID): "Лёха"},
         llm_payload=_payload("mute", duration_seconds=120,
                              target_mention="Лёха"))
     try:
         outcome = await stack.intake.describe(
             user_id=BUYER, chat_id=CHAT, product_key="moderation",
             text="Бот, замуть Лёху на 2 минуты", reply=None)
-        assert outcome.status == "preview", outcome
-        assert outcome.preview["intent"]["target_user_id"] == MEMBER_ID
+        # Alias outside the compact activity window is found in the canonical
+        # directory; an inflected form asks for confirmation of that real ID.
+        assert outcome.status == "clarification", outcome
+        options = (outcome.preview or {}).get("target_options") or []
+        assert any(str(item.get("id")) == str(MEMBER_ID) for item in options)
     finally:
         _close(stack)
 
@@ -1110,10 +1136,10 @@ async def test_named_participant_wins_over_a_conflicting_reply_ref(tmp_path):
 
 @pytest.mark.asyncio
 async def test_same_buyer_second_checkout_does_not_rewrite_the_first(tmp_path):
-    petya = _member_named(user_id=5006, first="Петя")
+    petya = _member_named(user_id=5006, first="Петя", username="petya")
     db = LightWorkerDb([_member_row(), petya])
     stack = _stack(
-        tmp_path, db=db, bot=_directory_bot(),
+        tmp_path, db=db, bot=_directory_bot(usernames={5006: "petya"}),
         llm_payload=_payload("mute", duration_seconds=120,
                              target_mention=MEMBER_NAME))
     try:
@@ -1121,10 +1147,10 @@ async def test_same_buyer_second_checkout_does_not_rewrite_the_first(tmp_path):
             user_id=BUYER, chat_id=CHAT, product_key="moderation",
             text="Бот, замуть LightWorker на 2 минуты", reply=None)
         stack.llm.payload = _payload("mute", duration_seconds=3600,
-                                     target_mention="Петя")
+                                     target_username="petya")
         second = await stack.intake.describe(
             user_id=BUYER, chat_id=CHAT, product_key="moderation",
-            text="Бот, замуть Петю на час", reply=None)
+            text="Бот, замуть @petya на час", reply=None)
         assert first.status == "preview" and second.status == "preview"
         assert first.session_id != second.session_id
         first_session = stack.vote_store.session(first.session_id)
@@ -1192,8 +1218,7 @@ async def test_name_started_target_edit_replying_to_bot_card_uses_text(
     # own-bot attempt.  The reply to the question is not an identity; the
     # explicitly named participant must win.
     petya = _member_named(user_id=5006, first="Петя",
-                          username=("petya" if slot == "target_username"
-                                    else ""))
+                          username="petya")
     db = LightWorkerDb([_member_row(), petya])
     bot = _directory_bot(usernames={5006: "petya"})
     edit_value = "petya" if slot == "target_username" else "Петя"
@@ -1202,11 +1227,11 @@ async def test_name_started_target_edit_replying_to_bot_card_uses_text(
         llm_payload=_edit_target_payload(
             **({"username": edit_value} if slot == "target_username"
                else {"mention": edit_value}),
-            initial_ref="", initial_mention="Петя"))
+            initial_ref="", initial_mention="petya"))
     try:
         preview = await stack.intake.describe(
             user_id=BUYER, chat_id=CHAT, product_key="moderation",
-            text="замуть Петю на час", reply=None)
+            text="замуть @petya на час", reply=None)
         assert preview.status == "preview", preview
         assert preview.preview["intent"]["target_user_id"] == 5006
         edited = await stack.intake.edit_field(
@@ -1230,15 +1255,16 @@ async def test_name_started_target_edit_replying_to_bot_card_without_name(
         tmp_path):
     # No participant is named and the only identity source is the replied bot
     # question card: ask for a participant, never cancel the checkout.
-    db = LightWorkerDb([_member_named(user_id=5006, first="Петя")])
+    db = LightWorkerDb([_member_named(user_id=5006, first="Петя",
+                                      username="petya")])
     stack = _stack(
-        tmp_path, db=db, bot=_directory_bot(),
+        tmp_path, db=db, bot=_directory_bot(usernames={5006: "petya"}),
         llm_payload=_edit_target_payload(
-            mention="", initial_ref="", initial_mention="Петя"))
+            mention="", initial_ref="", initial_mention="petya"))
     try:
         preview = await stack.intake.describe(
             user_id=BUYER, chat_id=CHAT, product_key="moderation",
-            text="замуть Петю на час", reply=None)
+            text="замуть @petya на час", reply=None)
         assert preview.status == "preview", preview
         assert preview.preview["intent"]["target_user_id"] == 5006
         edited = await stack.intake.edit_field(

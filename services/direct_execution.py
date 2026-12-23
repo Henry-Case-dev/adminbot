@@ -1336,7 +1336,8 @@ async def _dispatch_step(step: dict, *, router, ctx, budget: ChainBudget,
                          chat_id, correlation_id, round_index: int = 0,
                          arguments_override: dict | None = None,
                          outputs_by_step: dict | None = None,
-                         allow_idempotent_repeat: bool = False
+                         allow_idempotent_repeat: bool = False,
+                         remaining_steps: list | None = None
                          ) -> str:
     """Один шаг цепочки: гварды → dispatch → envelope → evidence_source.
     Общий контракт с tool_loop (envelope/events/§17). Никогда не бросает
@@ -1381,10 +1382,20 @@ async def _dispatch_step(step: dict, *, router, ctx, budget: ChainBudget,
         previous_plan_step = getattr(ctx, "current_plan_step", None)
         try:
             setattr(ctx, "current_plan_step", step_id)
+            if remaining_steps is not None:
+                setattr(ctx, "remaining_plan_steps", list(remaining_steps))
         except Exception:
             previous_plan_step = None
         try:
             output = await router.dispatch(name, arguments, ctx)
+            if getattr(ctx, "goal_continuation_pending", False):
+                try:
+                    setattr(ctx, "goal_continuation_pending", False)
+                except Exception:
+                    pass
+                limitations.append(
+                    "остальные шаги ждут подтверждения действия")
+                return "waiting_confirmation"
             if outputs_by_step is not None:
                 typed = _action_runtime.take_outputs(ctx, step_id)
                 if isinstance(typed, _action_runtime.TypedOutputs):
@@ -1693,18 +1704,28 @@ async def run_simple_tools(*, plan, router, ctx, query: str, chat_id,
                             limitations=limitations, chat_id=chat_id,
                             correlation_id=correlation_id, round_index=1,
                             arguments_override=bound,
-                            outputs_by_step=outputs_by_step)
+                            outputs_by_step=outputs_by_step,
+                            remaining_steps=[
+                                item for item in pending
+                                if item is not step and item not in wave_steps])
                         for step, bound in to_dispatch])
+                    waiting_confirmation = False
                     for (step, _bound), status in zip(to_dispatch, statuses):
                         sid = str(step.get("step_id") or "")
+                        if str(status or "") == "waiting_confirmation":
+                            waiting_confirmation = True
                         done.add(sid)
                         if step in pending:
                             pending.remove(step)
                         if step.get("failure_policy") == "required" and \
                                 str(status or "") not in (
                                     tool_result.STATUS_OK,
-                                    tool_result.STATUS_EMPTY):
+                                    tool_result.STATUS_EMPTY,
+                                    "waiting_confirmation"):
                             _block_downstream(sid, "required_dependency")
+                    if waiting_confirmation:
+                        pending.clear()
+                        break
                     wave += 1
         except asyncio.CancelledError:
             logger.warning(

@@ -931,7 +931,11 @@ def classify(*, state: ModerationState, request: ModerationRequest,
                                        reason=REASON_TARGET_NOT_MEMBER,
                                        reapply=False)
         return InteractionDecision(OUTCOME_NEW, action, reapply=True)
-    if action in (ACTION_DELETE_NEW, ACTION_WARN):
+    if action == ACTION_DELETE_NEW:
+        return InteractionDecision(
+            OUTCOME_NEW, action, indefinite=bool(request.indefinite),
+            reapply=True)
+    if action == ACTION_WARN:
         return InteractionDecision(OUTCOME_NEW, action, reapply=True)
     return InteractionDecision(OUTCOME_CLARIFICATION, action,
                                reason=REASON_UNSUPPORTED_ACTION,

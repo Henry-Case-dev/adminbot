@@ -45,3 +45,7 @@ playwright>=1.40
 # (RAM-лимит сервера 961 МБ — json.load целого файла запрещён) + прогресс-бары CLI.
 ijson>=3.3
 tqdm>=4.66
+
+# Addressee resolution (§3 audit 23.12.2026): full wordform morphology and bidirectional transliteration
+pymorphy3>=2.0,<3
+cyrtranslit>=1.2,<2

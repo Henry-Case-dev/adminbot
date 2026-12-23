@@ -417,7 +417,8 @@ class TaskEffect:
                 raise ShopEffectFailed(PLAN_INVALID)
             if str(trigger.get("kind") or "") not in (
                     managed_directives.TRIGGER_INTERVAL,
-                    managed_directives.TRIGGER_CALENDAR):
+                    managed_directives.TRIGGER_CALENDAR,
+                    managed_directives.TRIGGER_EVENT):
                 raise ShopEffectFailed(PLAN_INVALID)
             expires_at = None
         # P2: an ``at`` directive must stay valid past its own due instant.  A
