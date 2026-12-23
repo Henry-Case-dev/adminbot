@@ -1687,6 +1687,11 @@ def _validate_event_fields(trigger) -> tuple[dict | None, str]:
             if value is None:
                 return None, REASON_DIRECTIVE_INVALID
             clean[key] = value
+    if trigger.get("thread_id") is not None:
+        thread_id = _int_or_none(trigger.get("thread_id"))
+        if thread_id is None or thread_id <= 0:
+            return None, REASON_DIRECTIVE_INVALID
+        clean["thread_id"] = thread_id
     for key in ("reply_to_bot", "has_media"):
         if trigger.get(key) is not None:
             clean[key] = bool(trigger.get(key))
@@ -4425,7 +4430,7 @@ def event_matches(trigger: Mapping, event: Mapping, *,
         event_source = str(event.get("source") or "message").strip().lower()
         if source != event_source:
             return False
-    for key in ("user_id", "chat_id", "message_id"):
+    for key in ("user_id", "chat_id", "message_id", "thread_id"):
         if trigger.get(key) is not None:
             if _int_or_none(trigger.get(key)) != _int_or_none(event.get(key)):
                 return False

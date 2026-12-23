@@ -305,6 +305,10 @@ _TASK_MEDIA_REFS_KEY = "_media_refs"
 #: Reserved key: server-verified addressee chosen by the buyer for an open
 #: task-plan clarification (opaque numeric user id from the real roster).
 _TASK_ADDRESSEE_KEY = "_task_addressee_user_id"
+#: Reserved key: server-verified event-author choice for the task-plan
+#: clarification.  Kept separate from the recipient choice so confirming one
+#: role never silently changes the other.
+_TASK_AUTHOR_KEY = "_task_author_user_id"
 #: Reserved key: structured, privacy-safe observer copy of the current stage
 #: (service/target/selected conditions/question only; never private input).
 _OBSERVER_TEXT_KEY = "_observer_text"
@@ -381,6 +385,8 @@ class PanelSession:
     media_refs: list[dict] | None = None
     #: Verified addressee chosen from a task-plan clarification button.
     task_addressee_user_id: int | None = None
+    #: Verified event author chosen from a task-plan clarification button.
+    task_author_user_id: int | None = None
     #: Privacy-safe observer summary for the current step.
     observer_text: str = ""
     #: Retry state of the window sweep; ``None`` means "eligible now".
@@ -525,6 +531,10 @@ def _session_reply_blob(session: PanelSession) -> dict:
         data[_TASK_ADDRESSEE_KEY] = int(session.task_addressee_user_id)
     else:
         data.pop(_TASK_ADDRESSEE_KEY, None)
+    if getattr(session, "task_author_user_id", None) is not None:
+        data[_TASK_AUTHOR_KEY] = int(session.task_author_user_id)
+    else:
+        data.pop(_TASK_AUTHOR_KEY, None)
     observer_text = str(getattr(session, "observer_text", "") or "")
     if observer_text:
         data[_OBSERVER_TEXT_KEY] = observer_text
@@ -2267,6 +2277,7 @@ class SQLitePanelDraftStore(SessionStore):
         tier_id = None
         tier_wait = None
         task_addressee_user_id = None
+        task_author_user_id = None
         observer_text = ""
         thread_id = None
         content_required = False
@@ -2290,6 +2301,13 @@ class SQLitePanelDraftStore(SessionStore):
                                           else None)
             except (TypeError, ValueError):
                 task_addressee_user_id = None
+            raw_task_author = reply_target.pop(_TASK_AUTHOR_KEY, None)
+            try:
+                task_author_user_id = (int(raw_task_author)
+                                       if raw_task_author is not None
+                                       else None)
+            except (TypeError, ValueError):
+                task_author_user_id = None
             observer_text = str(
                 reply_target.pop(_OBSERVER_TEXT_KEY, "") or "")
             panel_from_bot = bool(reply_target.pop(_PANEL_FROM_BOT_KEY, False))
@@ -2364,6 +2382,7 @@ class SQLitePanelDraftStore(SessionStore):
             task_plan_state=task_plan_state,
             media_refs=media_refs,
             task_addressee_user_id=task_addressee_user_id,
+            task_author_user_id=task_author_user_id,
             observer_text=observer_text,
             sweep_not_before=sweep_not_before,
             sweep_lease_until=sweep_lease_until,

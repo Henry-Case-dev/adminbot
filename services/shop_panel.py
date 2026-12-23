@@ -3110,13 +3110,17 @@ def clarification_view(session: PanelSession, offer: Offer | None,
     else:
         hint = "Ответь обычным сообщением."
     error = session_task_plan_error(session) or {}
+    parameter = clarification_parameter(session)
     task_options = [
         item for item in (error.get("options") or ())
         if isinstance(item, Mapping) and item.get("id")] \
-        if clarification_parameter(session) in ("addressee", "target") else []
+        if parameter in ("addressee", "target", "event_author") else []
     task_rows: tuple[tuple[PanelButton, ...], ...] = ()
     if task_options:
-        hint = "Выбери из списка или напиши @username."
+        if parameter == "event_author":
+            hint = "Выбери автора события из списка или напиши @username."
+        else:
+            hint = "Выбери из списка или напиши @username."
         rows: list[tuple[PanelButton, ...]] = []
         row: list[PanelButton] = []
         for item in task_options:

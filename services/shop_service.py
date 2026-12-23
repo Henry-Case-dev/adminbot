@@ -680,6 +680,7 @@ class ShopPaymentService:
             buyer_user_id: int | None = None,
             media_refs=None,
             selected_addressee_user_id: int | None = None,
+            selected_author_user_id: int | None = None,
             reply_target=None, thread_id: int | None = None) -> dict:
         """Compile the typed plan before any order/invoice exists.
 
@@ -713,6 +714,9 @@ class ShopPaymentService:
             selected_addressee_user_id=(
                 int(selected_addressee_user_id)
                 if selected_addressee_user_id is not None else None),
+            selected_author_user_id=(
+                int(selected_author_user_id)
+                if selected_author_user_id is not None else None),
             reply_user_id=_opt_int(reply_data.get("user_id")),
             reply_message_id=_opt_int(reply_data.get("message_id")),
             reply_username=str(reply_data.get("username") or ""),
