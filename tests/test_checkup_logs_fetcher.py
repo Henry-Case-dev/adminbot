@@ -20,6 +20,7 @@ TEST-LIFECYCLE: CONTRACT owner=SELF-DIAG-01-D1 (requirements-map SD1-D1-01..14)
 from __future__ import annotations
 
 import asyncio
+import json
 from types import SimpleNamespace
 from unittest.mock import AsyncMock, MagicMock
 
@@ -431,6 +432,58 @@ class TestLocalStreamBackends:
         assert "systemd" in described
         assert INVOCATION in described
         assert UNIT in described
+
+    def test_backend_identity_is_structured_and_does_not_leak_markers(self):
+        systemd = _fetcher(identity=SYSTEMD_IDENTITY).backend_identity()
+        assert systemd["available"] is True
+        assert systemd["kind"] == "systemd"
+        assert systemd["backend"] == "systemd_journal"
+        assert systemd["unit"] == UNIT
+        assert "systemd" in systemd["source"]
+        assert systemd["reason_code"] == ""
+        assert systemd["last_state"] is None
+        assert systemd["last_journal_state"] is None
+        assert systemd["used_fallback"] is None
+
+        marker = "SECRET-CONTAINER-MARKER-42"
+        container = _fetcher(
+            identity=RuntimeIdentity(
+                kind="container", pid=4242, cgroup="0::/",
+                container_marker=f"env:{marker}")).backend_identity()
+        assert container["available"] is True
+        assert container["kind"] == "container"
+        assert container["backend"] == "container_stream_or_ledger"
+        assert container["unit"] == ""
+        assert marker not in json.dumps(container, ensure_ascii=False)
+
+        standalone = _fetcher(identity=STANDALONE_IDENTITY).backend_identity()
+        assert standalone["available"] is True
+        assert standalone["kind"] == "standalone"
+        assert standalone["backend"] == "standalone_stream_or_ledger"
+        assert standalone["unit"] == ""
+
+    def test_backend_identity_reports_unavailable_when_probe_fails(self):
+        def _boom():
+            raise RuntimeError("identity failed")
+        fetcher = CheckupLogsFetcher(identity_probe=_boom)
+        info = fetcher.backend_identity()
+        assert info["available"] is False
+        assert info["kind"] == "unknown"
+        assert info["backend"] == "unknown"
+        assert info["reason_code"] == "identity_unavailable"
+        assert info["last_state"] is None
+        assert info["used_fallback"] is None
+
+    @pytest.mark.asyncio
+    async def test_backend_identity_exposes_last_read_state_honestly(self):
+        fetcher = _fetcher(
+            identity=SYSTEMD_IDENTITY,
+            runner=_journal_runner(rc=0, out="2026-11-09 INFO started\n"))
+        await fetcher.fetch()
+        info = fetcher.backend_identity()
+        assert info["last_state"] == "info_only"
+        assert info["last_journal_state"] == "info_only"
+        assert info["used_fallback"] is False
 
 
 # ── Better Stack в runtime-пути чекапа отсутствует ─────────────────────

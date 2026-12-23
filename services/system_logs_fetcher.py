@@ -258,6 +258,59 @@ class CheckupLogsFetcher:
                     f"pid={identity.pid} -> own stream/ledger")
         return f"standalone pid={identity.pid} -> own stream/ledger"
 
+    def backend_identity(self) -> dict:
+        """Структурная безопасная identity локального log backend.
+
+        Показывает именно то, что определяет ``detect_runtime`` для текущего
+        процесса: systemd journal (unit по cgroup), container/standalone
+        (собственный stream или in-process ledger). Не содержит env-значений
+        контейнера, хостовых путей, command line и секретов. ``last_*`` —
+        только последний фактический исход уже выполненного чтения; до
+        первого чтения честно ``None``.
+        """
+        try:
+            identity = self._identity_probe()
+        except Exception:
+            return {
+                "available": False, "kind": "unknown", "backend": "unknown",
+                "unit": "", "source": "идентичность лог-бэкенда недоступна",
+                "reason_code": "identity_unavailable",
+                "last_state": None, "last_journal_state": None,
+                "used_fallback": None,
+            }
+        kind = str(getattr(identity, "kind", "") or "unknown")
+        unit = str(getattr(identity, "unit", "") or "")
+        if kind == "systemd" and (unit or getattr(identity, "invocation_id", None)):
+            backend = "systemd_journal"
+            source = f"systemd journal (unit={unit or '-'})"
+        elif kind == "container":
+            backend = "container_stream_or_ledger"
+            unit = ""
+            source = "container: own stdout/stderr or in-process ledger"
+        elif kind == "standalone":
+            backend = "standalone_stream_or_ledger"
+            unit = ""
+            source = "standalone: own stream or in-process ledger"
+        else:
+            backend = "unknown"
+            kind = "unknown"
+            unit = ""
+            source = "неизвестно"
+        last_state = str(self.last_state or "").strip() or None
+        last_journal_state = str(self.last_journal_state or "").strip() or None
+        return {
+            "available": True,
+            "kind": kind,
+            "backend": backend,
+            "unit": unit,
+            "source": source,
+            "reason_code": "",
+            "last_state": last_state,
+            "last_journal_state": last_journal_state,
+            "used_fallback": (bool(self.last_used_fallback)
+                              if last_state else None),
+        }
+
     async def fetch(self) -> tuple[str, bool]:
         """(logs_text, used_fallback).
 

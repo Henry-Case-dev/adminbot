@@ -22348,11 +22348,17 @@
                     <b class="font-mono">{{ selfDiag.runtime.checkout_sha || '—' }}</b>
                     · branch: {{ selfDiag.runtime.branch || '—' }}
                   </div>
-                  <div>
-                    лог-бэкенд: {{ (selfDiag.code_check && selfDiag.code_check.provider) || '—' }}
-                    · source read:
-                    {{ selfDiag.code_check && selfDiag.code_check.source_read_enabled ? 'включён' : 'выключен' }}
-                    · repo: {{ selfDiag.runtime.repo_origin || '—' }}
+                  <div data-self-diagnosis-log-backend>
+                    Лог-бэкенд: <b>{{ selfDiagLogBackendLabel() }}</b>
+                    <span v-if="selfDiag.log_backend && selfDiag.log_backend.last_state">
+                      · последнее чтение: {{ selfDiag.log_backend.last_state }}
+                    </span>
+                  </div>
+                  <div data-self-diagnosis-code-check>
+                    Проверка кода: <b>{{ selfDiagCodeCheckLabel() }}</b>
+                    · чтение кода:
+                    {{ selfDiag.code_check && selfDiag.code_check.source_read_enabled ? 'включено' : 'выключено' }}
+                    · repo: {{ (selfDiag.code_check && selfDiag.code_check.repo_origin) || selfDiag.runtime.repo_origin || '—' }}
                   </div>
                   <div>
                     CPU: {{ selfDiagNumber(selfDiag.resources.cpu_percent, '%') }}

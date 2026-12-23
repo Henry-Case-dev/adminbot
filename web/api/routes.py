@@ -5375,6 +5375,93 @@ def _self_diag_validation_coverage(rows: list) -> dict:
     }
 
 
+def _self_diag_log_backend(probe_deps) -> dict:
+    """SELF-DIAG-01 SD1-D6-12: фактическая identity локального log backend.
+
+    Не смешивается с GitHub code-check state (``code_check.provider``).
+    Источник — существующий ``CheckupLogsFetcher`` того же чекапа; при
+    отсутствии/сбое возвращается честное unavailable/unknown, а не github.
+    """
+    fetcher = getattr(probe_deps, "logs_fetcher", None) \
+        if probe_deps is not None else None
+    if fetcher is None:
+        try:
+            from handlers import checkup as _checkup_handler
+            fetcher = getattr(_checkup_handler, "_fetcher", None)
+        except Exception:
+            fetcher = None
+    if fetcher is None:
+        return {
+            "available": False,
+            "kind": "unknown",
+            "backend": "unknown",
+            "unit": "",
+            "source": "лог-бэкенд не настроен",
+            "reason_code": "no_log_backend",
+            "last_state": None,
+            "last_journal_state": None,
+            "used_fallback": None,
+        }
+    getter = getattr(fetcher, "backend_identity", None)
+    if callable(getter):
+        try:
+            data = getter()
+            if isinstance(data, dict):
+                return {
+                    "available": bool(data.get("available")),
+                    "kind": str(data.get("kind") or "unknown")[:40],
+                    "backend": str(data.get("backend") or "unknown")[:60],
+                    "unit": str(data.get("unit") or "")[:120],
+                    "source": str(data.get("source") or "")[:200],
+                    "reason_code": str(data.get("reason_code") or "")[:60],
+                    "last_state": data.get("last_state"),
+                    "last_journal_state": data.get("last_journal_state"),
+                    "used_fallback": data.get("used_fallback"),
+                }
+        except Exception:
+            logger.warning("[api] self-diagnosis log backend failed",
+                           exc_info=True)
+    describe = getattr(fetcher, "describe_source", None)
+    source = ""
+    if callable(describe):
+        try:
+            source = str(describe() or "")[:200]
+        except Exception:
+            source = ""
+    if source:
+        lowered = source.lower()
+        if lowered.startswith("systemd"):
+            kind, backend = "systemd", "systemd_journal"
+        elif lowered.startswith("container"):
+            kind, backend = "container", "container_stream_or_ledger"
+        elif lowered.startswith("standalone"):
+            kind, backend = "standalone", "standalone_stream_or_ledger"
+        else:
+            kind, backend = "unknown", "unknown"
+        return {
+            "available": kind != "unknown",
+            "kind": kind,
+            "backend": backend,
+            "unit": "",
+            "source": source,
+            "reason_code": "" if kind != "unknown" else "identity_unavailable",
+            "last_state": None,
+            "last_journal_state": None,
+            "used_fallback": None,
+        }
+    return {
+        "available": False,
+        "kind": "unknown",
+        "backend": "unknown",
+        "unit": "",
+        "source": "идентичность лог-бэкенда недоступна",
+        "reason_code": "identity_unavailable",
+        "last_state": None,
+        "last_journal_state": None,
+        "used_fallback": None,
+    }
+
+
 async def _self_diag_payload(chat_id: int | None) -> dict:
     from config.settings import APP_VERSION
     from services import deploy_identity as deploy
@@ -5557,6 +5644,7 @@ async def _self_diag_payload(chat_id: int | None) -> dict:
             datetime.timezone.utc).isoformat(),
         "chat_id": chat_id,
         "runtime": runtime,
+        "log_backend": _self_diag_log_backend(probe_deps),
         "sources": sources,
         "missing_evidence": {
             "count": len(missing),

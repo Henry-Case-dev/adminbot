@@ -500,8 +500,74 @@ class TestSelfDiagnosisSurface:
         html = self._read("web/index.html")
         assert "data-self-diagnosis" in html
         assert "data-self-diagnosis-refresh" in html
+        # SD1-D6-12: реальная identity лог-бэкенда и GitHub code-check
+        # показываются раздельно; GitHub больше не подписан как log backend.
+        assert "data-self-diagnosis-log-backend" in html
+        assert "data-self-diagnosis-code-check" in html
+        assert "selfDiagLogBackendLabel()" in html
+        assert "selfDiagCodeCheckLabel()" in html
+        assert "лог-бэкенд: {{ (selfDiag.code_check" not in html
         # Страница не делает собственных запросов: данные грузит app.js.
         assert 'fetch("/api/status/self-diagnosis"' not in html
+
+    @pytest.mark.asyncio
+    async def test_payload_exposes_log_backend_separately_from_code_check(
+            self, monkeypatch):
+        from services import runtime_probes as rp
+        from services.system_logs_fetcher import CheckupLogsFetcher, RuntimeIdentity
+        from web.api import routes as web_routes
+
+        fetcher = CheckupLogsFetcher(
+            identity_probe=lambda: RuntimeIdentity(
+                kind="systemd", pid=4242, unit="admin_bot.service",
+                invocation_id="0123456789abcdef0123456789abcdef"))
+        deps = rp.ProbeDeps(logs_fetcher=fetcher)
+        monkeypatch.setattr(checkup_mod, "checkup_probe_deps", lambda: deps)
+        monkeypatch.setattr("services.lore_runtime.get_lore_db", lambda: None)
+
+        def _identity(root=None, *, process_started_at=None):
+            return {"deployed_sha": "a" * 40,
+                    "repo_origin": "Henry-Case-dev/adminbot"}
+        monkeypatch.setattr("services.deploy_identity.collect_identity",
+                            _identity)
+        monkeypatch.setattr("services.source_reader.source_read_enabled",
+                            lambda: True)
+        payload = await web_routes._self_diag_payload(None)
+        backend = payload["log_backend"]
+        assert backend["available"] is True
+        assert backend["kind"] == "systemd"
+        assert backend["backend"] == "systemd_journal"
+        assert backend["unit"] == "admin_bot.service"
+        assert "systemd" in backend["source"]
+        assert "github" not in json.dumps(backend, ensure_ascii=False).lower()
+        # GitHub code-check state остаётся отдельным полем.
+        assert payload["code_check"]["provider"] == "github"
+        assert payload["code_check"]["source_read_enabled"] is True
+
+    @pytest.mark.asyncio
+    async def test_payload_log_backend_unavailable_is_not_github(
+            self, monkeypatch):
+        from services import runtime_probes as rp
+        from web.api import routes as web_routes
+
+        deps = rp.ProbeDeps(logs_fetcher=None)
+        monkeypatch.setattr(checkup_mod, "checkup_probe_deps", lambda: deps)
+        monkeypatch.setattr(checkup_mod, "_fetcher", None)
+        monkeypatch.setattr("services.lore_runtime.get_lore_db", lambda: None)
+
+        def _identity(root=None, *, process_started_at=None):
+            return {"deployed_sha": "a" * 40,
+                    "repo_origin": "Henry-Case-dev/adminbot"}
+        monkeypatch.setattr("services.deploy_identity.collect_identity",
+                            _identity)
+        monkeypatch.setattr("services.source_reader.source_read_enabled",
+                            lambda: True)
+        payload = await web_routes._self_diag_payload(None)
+        backend = payload["log_backend"]
+        assert backend["available"] is False
+        assert backend["backend"] == "unknown"
+        assert "github" not in json.dumps(backend, ensure_ascii=False).lower()
+        assert payload["code_check"]["provider"] == "github"
 
     def test_access_page_has_self_diagnosis_matrix(self):
         html = self._read("web/index.html")

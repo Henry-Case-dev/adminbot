@@ -53021,6 +53021,25 @@
           return { name: name, value: (stats.event_counts || {})[name] };
         });
       },
+      selfDiagLogBackendLabel: function () {
+        var lb = this.selfDiag && this.selfDiag.log_backend;
+        if (!lb || lb.available === false) return 'неизвестно';
+        var labels = {
+          systemd_journal: 'системный журнал systemd',
+          container_stream_or_ledger: 'поток или журнал событий контейнера',
+          standalone_stream_or_ledger: 'поток или журнал событий процесса',
+          unknown: 'неизвестно'
+        };
+        var base = labels[lb.backend] || 'неизвестно';
+        if (lb.unit) return base + ' (' + lb.unit + ')';
+        return base;
+      },
+      selfDiagCodeCheckLabel: function () {
+        var cc = this.selfDiag && this.selfDiag.code_check;
+        if (!cc || !cc.provider) return 'неизвестно';
+        var labels = { github: 'GitHub', local_snapshot: 'локальный снимок' };
+        return labels[cc.provider] || 'неизвестно';
+      },
       selfDiagSourceRows: function () {
         var list = (this.selfDiag && this.selfDiag.sources) || [];
         return list.filter(function (row) {
