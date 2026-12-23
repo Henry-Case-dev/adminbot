@@ -130,6 +130,47 @@ Residual: real product LLM / independent judge / real Telegram / production
 write not executed; final real behavioural PASS remains blocked on a
 configured independent known model pair. No deploy/finish performed.
 
+## Round-3 targeted recheck corrective (exact provider prefix)
+
+Round-3 review `/workspace/adminbot/evidence/review-source-inputs-audit-2026-12-23/r06/round3/REVIEW.md`
+verified B1/B2 and broad known-family normalization, and reported only the
+remaining `prefix.startswith("vertex")` shortcut. Fixed at the owning
+normalizer:
+
+- Removed broad `startswith("vertex")` provider-prefix acceptance. Only exact
+  recognized provider/org aliases from `_KNOWN_PROVIDER_PREFIXES` (including
+  exact `vertex`, `vertex-ai`, `vertex_ai`) are stripped; arbitrary prefixes
+  such as `vertexevil`, `vertex-malicious`, `vertex_proxy`, `vertex2`,
+  `myvertex`, `vertex-ai-custom` and all custom/unknown prefixes return
+  unknown identity → diagnostic only.
+- Exact Vertex aliases still match their same model (`matching`), matching/
+  unknown fallback behavior and distinct known pairs are unchanged.
+- New E3 assertions cover exact Vertex aliases plus arbitrary vertex/custom
+  prefix variants and distinct/same regression pairs; no test-fitting or new
+  scope opened (owner addendum respected; B1/B2/prompts/PERMsoc/settings
+  untouched).
+
+### Round-3 re-verification
+
+- `evidence/independent-probes/independent_probe_r3.txt`: all broad known
+  families still pass (`known_failures: {}`); `vertexevil/*`,
+  `vertex-malicious/*`, customproxy etc normalize `""`; independence matrix
+  unknown-prefix entries are `unknown_model_identity` false; exact Vertex
+  aliases matching; distinct known pairs independent; `no_secret_identity:
+  true`.
+- `evidence/independent-probes/independent_probe_r2.txt` re-run: B1/B2
+  contract and handler probes still PASS; E3 known/unknown/fallback behavior
+  preserved.
+- Focused affected suite: **614 passed** (`pytest-focused.txt`).
+- Full R06 simulator matrix: **73 IDs / 231 runs, 231 passed, 0 failed**.
+- Baseline compare: **7/7 fixed, 0 candidate failures**.
+- Behavioral evaluator: honest `blocked_no_product_llm` (`behavioral-eval/`).
+- `py_compile` modified files + `git diff --check`: OK; no JS/UI changes.
+
+Residual remains: real product LLM / independent judge / real Telegram /
+production write not executed; final behavioural PASS awaits a configured
+independent known model pair. No deploy/finish performed.
+
 Owner specification copied into this branch:
 `plans/owner_inputs/2026-12-23-addressee-unmute-shop-r06-full.md`
 (§7, §8 E1–E3, §9 implemented here; §2–§6 belong to the parallel P0 work).

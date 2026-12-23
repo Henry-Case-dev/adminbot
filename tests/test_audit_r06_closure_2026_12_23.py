@@ -464,6 +464,36 @@ async def test_e3_behavioral_eval_judge_independence_identity_controls():
         assert unrecognized["reason"] == "unknown_model_identity"
     assert beh._canonical_model_name("mystery-alpha") == ""
     assert beh._canonical_model_name("customproxy/gpt-4o") == ""
+    # Only exact recognized provider aliases are stripped; arbitrary
+    # vertex-prefixed/custom tokens remain unknown identity.
+    for exact_alias, expected in (
+            ("vertex/gpt-4o", "gpt-4o"),
+            ("vertex-ai/gpt-4o", "gpt-4o"),
+            ("vertex_ai/llama-3.1-70b-instruct",
+             "llama-3-1-70b-instruct")):
+        assert beh._canonical_model_name(exact_alias) == expected
+        matched = beh._judge_independence(
+            _Client(exact_alias), _Client(expected))
+        assert matched["independent"] is False
+        assert matched["reason"] == "matching_model_identity"
+    for bad_alias in (
+            "vertexevil/llama-3.1-70b-instruct",
+            "vertexevil/gpt-4o",
+            "vertex-malicious/claude-3-5-sonnet",
+            "vertex_proxy/gpt-4o",
+            "vertex2/gpt-4o",
+            "myvertex/gpt-4o",
+            "vertex-ai-custom/gpt-4o"):
+        assert beh._canonical_model_name(bad_alias) == "", bad_alias
+    for gen, judge in (
+            ("vertexevil/llama-3.1-70b-instruct", "gpt-4o"),
+            ("vertex-malicious/claude-3-5-sonnet", "gpt-4o"),
+            ("vertexevil/gpt-4o", "gpt-4o"),
+            ("vertex_proxy/gpt-4o", "claude-3-5-sonnet")):
+        bad_prefix = beh._judge_independence(
+            _Client(gen), _Client(judge))
+        assert bad_prefix["independent"] is False, (gen, judge)
+        assert bad_prefix["reason"] == "unknown_model_identity"
     # Unknown fallback route also prevents an independent verdict.
     unknown_fb = beh._judge_independence(
         _Client("gpt-4o", fallback_model="mystery-reserve"),

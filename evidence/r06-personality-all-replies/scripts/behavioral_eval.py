@@ -653,8 +653,7 @@ def _canonical_model_name(value: Any) -> str:
             continue
         if "/" in raw:
             prefix, rest = raw.split("/", 1)
-            if prefix in _KNOWN_PROVIDER_PREFIXES or prefix.startswith(
-                    "vertex"):
+            if prefix in _KNOWN_PROVIDER_PREFIXES:
                 raw = ("amazon-" + rest
                        if prefix in {"amazon", "aws"}
                        and rest.startswith("nova") else rest)

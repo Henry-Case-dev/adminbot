@@ -30,7 +30,7 @@
 [composer] authorial template rejected unprotected output — exact legacy kept | chat=-100777001
 /scratch/r05-venv312/lib/python3.12/site-packages/urllib3/contrib/socks.py:50: DependencyWarning: SOCKS support in urllib3 requires the installation of optional dependencies: specifically, PySocks.  For more information, see https://urllib3.readthedocs.io/en/latest/advanced-usage.html#socks-proxies
   warnings.warn(
-mca_event=factcheck_short_reply | ts=1798004138 | event_name=factcheck_short_reply | outcome=failed | level=WARN | component=turn_payload | stage=factcheck_short_reply | trace_id=short_reply:51f5e6de7c434250b4d1447e10173939 | chat_id=-100777001 | usage_json={"status": "error", "finish_reason": "canned_fallback", "clock": {"clock_included": true, "phase": "answer", "timezone": "Asia/Yekaterinburg", "utc_offset": "+05:00", "as_of_utc": "2026-12-23T05:35:38+00:00"}, "decision": "short_reply:canned_fallback"}
+mca_event=factcheck_short_reply | ts=1798004607 | event_name=factcheck_short_reply | outcome=failed | level=WARN | component=turn_payload | stage=factcheck_short_reply | trace_id=short_reply:857c6ab1df184f48a2307aebefcddd1d | chat_id=-100777001 | usage_json={"status": "error", "finish_reason": "canned_fallback", "clock": {"clock_included": true, "phase": "answer", "timezone": "Asia/Yekaterinburg", "utc_offset": "+05:00", "as_of_utc": "2026-12-23T05:43:27+00:00"}, "decision": "short_reply:canned_fallback"}
 {
   "contract": {
     "plain_status": {

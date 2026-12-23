@@ -1,0 +1,337 @@
+{
+  "known": {
+    "meta-llama/llama-3.1-70b-instruct": {
+      "got": "llama-3-1-70b-instruct",
+      "expected": "llama-3-1-70b-instruct",
+      "ok": true
+    },
+    "llama-3.3-70b-versatile": {
+      "got": "llama-3-3-70b-versatile",
+      "expected": "llama-3-3-70b-versatile",
+      "ok": true
+    },
+    "Meta-Llama/Llama_3.1_70B_Instruct": {
+      "got": "llama-3-1-70b-instruct",
+      "expected": "llama-3-1-70b-instruct",
+      "ok": true
+    },
+    "qwen-max": {
+      "got": "qwen-max",
+      "expected": "qwen-max",
+      "ok": true
+    },
+    "qwen-plus": {
+      "got": "qwen-plus",
+      "expected": "qwen-plus",
+      "ok": true
+    },
+    "Qwen/Qwen2.5-72B-Instruct": {
+      "got": "qwen2-5-72b-instruct",
+      "expected": "qwen2-5-72b-instruct",
+      "ok": true
+    },
+    "qwq-32b": {
+      "got": "qwq-32b",
+      "expected": "qwq-32b",
+      "ok": true
+    },
+    "amazon.nova-pro-v1": {
+      "got": "amazon-nova-pro-v1",
+      "expected": "amazon-nova-pro-v1",
+      "ok": true
+    },
+    "amazon.nova-lite-v1": {
+      "got": "amazon-nova-lite-v1",
+      "expected": "amazon-nova-lite-v1",
+      "ok": true
+    },
+    "amazon/nova-pro": {
+      "got": "amazon-nova-pro",
+      "expected": "amazon-nova-pro",
+      "ok": true
+    },
+    "aws/nova-pro-v1": {
+      "got": "amazon-nova-pro-v1",
+      "expected": "amazon-nova-pro-v1",
+      "ok": true
+    },
+    "gpt-4o": {
+      "got": "gpt-4o",
+      "expected": "gpt-4o",
+      "ok": true
+    },
+    "openai/gpt-4o-2024-08-06": {
+      "got": "gpt-4o",
+      "expected": "gpt-4o",
+      "ok": true
+    },
+    "chatgpt-4o-latest": {
+      "got": "chatgpt-4o",
+      "expected": "chatgpt-4o",
+      "ok": true
+    },
+    "o1-preview": {
+      "got": "o1-preview",
+      "expected": "o1-preview",
+      "ok": true
+    },
+    "o3-mini": {
+      "got": "o3-mini",
+      "expected": "o3-mini",
+      "ok": true
+    },
+    "claude-3-5-sonnet-20241022": {
+      "got": "claude-3-5-sonnet",
+      "expected": "claude-3-5-sonnet",
+      "ok": true
+    },
+    "anthropic/claude-opus-4-20250514": {
+      "got": "claude-opus-4",
+      "expected": "claude-opus-4",
+      "ok": true
+    },
+    "google/gemini-1.5-pro-latest": {
+      "got": "gemini-1-5-pro",
+      "expected": "gemini-1-5-pro",
+      "ok": true
+    },
+    "gemini-2.5-pro": {
+      "got": "gemini-2-5-pro",
+      "expected": "gemini-2-5-pro",
+      "ok": true
+    },
+    "deepseek-ai/DeepSeek-V3": {
+      "got": "deepseek-v3",
+      "expected": "deepseek-v3",
+      "ok": true
+    },
+    "deepseek-chat": {
+      "got": "deepseek-chat",
+      "expected": "deepseek-chat",
+      "ok": true
+    },
+    "mistral-large-latest": {
+      "got": "mistral-large",
+      "expected": "mistral-large",
+      "ok": true
+    },
+    "mistralai/Mistral-7B-Instruct": {
+      "got": "mistral-7b-instruct",
+      "expected": "mistral-7b-instruct",
+      "ok": true
+    },
+    "mixtral-8x22b-instruct": {
+      "got": "mixtral-8x22b-instruct",
+      "expected": "mixtral-8x22b-instruct",
+      "ok": true
+    },
+    "codestral-latest": {
+      "got": "codestral",
+      "expected": "codestral",
+      "ok": true
+    },
+    "command-r-plus": {
+      "got": "command-r-plus",
+      "expected": "command-r-plus",
+      "ok": true
+    },
+    "grok-2-latest": {
+      "got": "grok-2",
+      "expected": "grok-2",
+      "ok": true
+    },
+    "xai/grok-2": {
+      "got": "grok-2",
+      "expected": "grok-2",
+      "ok": true
+    },
+    "sonar-pro": {
+      "got": "sonar-pro",
+      "expected": "sonar-pro",
+      "ok": true
+    },
+    "phi-3-medium": {
+      "got": "phi-3-medium",
+      "expected": "phi-3-medium",
+      "ok": true
+    },
+    "yi-large": {
+      "got": "yi-large",
+      "expected": "yi-large",
+      "ok": true
+    },
+    "zhipu/glm-4": {
+      "got": "glm-4",
+      "expected": "glm-4",
+      "ok": true
+    },
+    "kimi-k2": {
+      "got": "kimi-k2",
+      "expected": "kimi-k2",
+      "ok": true
+    },
+    "moonshot-v1-128k": {
+      "got": "moonshot-v1-128k",
+      "expected": "moonshot-v1-128k",
+      "ok": true
+    },
+    "minimax-text-01": {
+      "got": "minimax-text-01",
+      "expected": "minimax-text-01",
+      "ok": true
+    },
+    "aya-expanse-32b": {
+      "got": "aya-expanse-32b",
+      "expected": "aya-expanse-32b",
+      "ok": true
+    },
+    "ernie-4.0-8k": {
+      "got": "ernie-4-0-8k",
+      "expected": "ernie-4-0-8k",
+      "ok": true
+    },
+    "hunyuan-large": {
+      "got": "hunyuan-large",
+      "expected": "hunyuan-large",
+      "ok": true
+    },
+    "granite-3.1-8b-instruct": {
+      "got": "granite-3-1-8b-instruct",
+      "expected": "granite-3-1-8b-instruct",
+      "ok": true
+    },
+    "jamba-1.5-large": {
+      "got": "jamba-1-5-large",
+      "expected": "jamba-1-5-large",
+      "ok": true
+    },
+    "mercury-coder": {
+      "got": "mercury-coder",
+      "expected": "mercury-coder",
+      "ok": true
+    }
+  },
+  "unknown": {
+    "mystery-alpha": "",
+    "some-future-model-9": "",
+    "customproxy/gpt-4o": "",
+    "custom:gpt-4o": "",
+    "myorg/llama-3.1": "",
+    "gptx-4o": "",
+    "llamax": "",
+    "novax": "",
+    "o2-mini": "",
+    "totallynew-1": "",
+    "unknown/unknown": "",
+    "models/customproxy/gpt-4o": "",
+    "vertexevil/llama-3.1-70b-instruct": "",
+    "vertexevil/gpt-4o": "",
+    "vertex-malicious/claude-3-5-sonnet": "",
+    "openrouter/customproxy/gpt-4o": ""
+  },
+  "independence_matrix": {
+    "same_provider_alias": {
+      "independent": false,
+      "reason": "matching_model_identity",
+      "matching": [
+        "llama-3-1-70b-instruct"
+      ]
+    },
+    "same_amazon_alias": {
+      "independent": false,
+      "reason": "matching_model_identity",
+      "matching": [
+        "amazon-nova-pro-v1"
+      ]
+    },
+    "same_qwen_alias": {
+      "independent": false,
+      "reason": "matching_model_identity",
+      "matching": [
+        "qwen-max"
+      ]
+    },
+    "same_claude_alias": {
+      "independent": false,
+      "reason": "matching_model_identity",
+      "matching": [
+        "claude-3-5-sonnet"
+      ]
+    },
+    "same_diff_host": {
+      "independent": false,
+      "reason": "matching_model_identity",
+      "matching": [
+        "gpt-4o"
+      ]
+    },
+    "matching_known_fallback": {
+      "independent": false,
+      "reason": "matching_model_identity",
+      "matching": [
+        "deepseek-chat"
+      ]
+    },
+    "matching_unknown_fallback": {
+      "independent": false,
+      "reason": "unknown_model_identity",
+      "matching": null
+    },
+    "distinct_gpt_llama": {
+      "independent": true,
+      "reason": "distinct_known_models",
+      "matching": null
+    },
+    "distinct_gpt_nova": {
+      "independent": true,
+      "reason": "distinct_known_models",
+      "matching": null
+    },
+    "distinct_gpt_qwen": {
+      "independent": true,
+      "reason": "distinct_known_models",
+      "matching": null
+    },
+    "distinct_llama_claude": {
+      "independent": true,
+      "reason": "distinct_known_models",
+      "matching": null
+    },
+    "distinct_llama_qwq": {
+      "independent": true,
+      "reason": "distinct_known_models",
+      "matching": null
+    },
+    "distinct_mistral_command": {
+      "independent": true,
+      "reason": "distinct_known_models",
+      "matching": null
+    },
+    "unknown_names": {
+      "independent": false,
+      "reason": "unknown_model_identity",
+      "matching": null
+    },
+    "unknown_prefix": {
+      "independent": false,
+      "reason": "unknown_model_identity",
+      "matching": null
+    },
+    "unknown_prefix_vertexevil_distinct": {
+      "independent": false,
+      "reason": "unknown_model_identity",
+      "matching": null
+    },
+    "unknown_prefix_vertexevil_same": {
+      "independent": false,
+      "reason": "unknown_model_identity",
+      "matching": null
+    },
+    "unknown_future": {
+      "independent": false,
+      "reason": "unknown_model_identity",
+      "matching": null
+    }
+  },
+  "no_secret_identity": true
+}
