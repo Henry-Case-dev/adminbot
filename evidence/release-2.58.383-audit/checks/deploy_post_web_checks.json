@@ -1,0 +1,441 @@
+{
+ "checks": {
+  "local_healthz": {
+   "status": 200,
+   "cache_control": "no-store",
+   "body": "{\"status\":\"ok\",\"version\":\"2.58.383\"}"
+  },
+  "public_healthz": {
+   "status": 200,
+   "cache_control": "no-store",
+   "body": "{\"status\":\"ok\",\"version\":\"2.58.383\"}"
+  },
+  "local/web/": {
+   "status": 200,
+   "cache_control": "no-cache, no-store, must-revalidate",
+   "csp_present": true,
+   "bytes": 1901824,
+   "sha256": "bf25099b0a9be1b4e9f125eebf405b46011f69bf2cef2a341f0bce9e0e6a96ab",
+   "app_version_meta": "2.58.383",
+   "has_app_version_placeholder": false,
+   "asset_count": 22,
+   "assets": {
+    "/static/app.css?v=2.58.383&h=5512c4b75329": {
+     "local": {
+      "status": 200,
+      "cache": "public, max-age=31536000, immutable",
+      "sha256": "5512c4b7532946a52e308c2cce2c565a32d64931f110a815d2a74f1f2b8e0450"
+     },
+     "public": {
+      "status": 200,
+      "cache": "public, max-age=31536000, immutable",
+      "sha256": "5512c4b7532946a52e308c2cce2c565a32d64931f110a815d2a74f1f2b8e0450"
+     },
+     "disk_sha256": "8d7f834390a8cfa9abb5ffab48303dbeae3857b8f4690966aae522a09bffef9f",
+     "disk_template_runtime_substitution": true,
+     "local_public_equal": true,
+     "disk_equal": null,
+     "all_equal": true
+    },
+    "/static/boot-ghost.js?v=2.58.383&h=c580c046bb58": {
+     "local": {
+      "status": 200,
+      "cache": "public, max-age=31536000, immutable",
+      "sha256": "c580c046bb58e139d13ec4a36c284078121ef0c8269505a688b44f6b79721feb"
+     },
+     "public": {
+      "status": 200,
+      "cache": "public, max-age=31536000, immutable",
+      "sha256": "c580c046bb58e139d13ec4a36c284078121ef0c8269505a688b44f6b79721feb"
+     },
+     "disk_sha256": "c580c046bb58e139d13ec4a36c284078121ef0c8269505a688b44f6b79721feb",
+     "disk_template_runtime_substitution": false,
+     "local_public_equal": true,
+     "disk_equal": true,
+     "all_equal": true
+    },
+    "/static/boot-watchdog.js?v=2.58.383&h=99fa6274ef09": {
+     "local": {
+      "status": 200,
+      "cache": "public, max-age=31536000, immutable",
+      "sha256": "99fa6274ef096d20d317d8702a426caaf784ba36a46f6f48891a9f9379cc7b74"
+     },
+     "public": {
+      "status": 200,
+      "cache": "public, max-age=31536000, immutable",
+      "sha256": "99fa6274ef096d20d317d8702a426caaf784ba36a46f6f48891a9f9379cc7b74"
+     },
+     "disk_sha256": "99fa6274ef096d20d317d8702a426caaf784ba36a46f6f48891a9f9379cc7b74",
+     "disk_template_runtime_substitution": false,
+     "local_public_equal": true,
+     "disk_equal": true,
+     "all_equal": true
+    },
+    "/static/cog-visual.js?v=2.58.383&h=8cdd3d5a3879": {
+     "local": {
+      "status": 200,
+      "cache": "public, max-age=31536000, immutable",
+      "sha256": "8cdd3d5a3879fca1ae8a753e17e22c34ce4dd90575bf2383cc22843520185cf5"
+     },
+     "public": {
+      "status": 200,
+      "cache": "public, max-age=31536000, immutable",
+      "sha256": "8cdd3d5a3879fca1ae8a753e17e22c34ce4dd90575bf2383cc22843520185cf5"
+     },
+     "disk_sha256": "8cdd3d5a3879fca1ae8a753e17e22c34ce4dd90575bf2383cc22843520185cf5",
+     "disk_template_runtime_substitution": false,
+     "local_public_equal": true,
+     "disk_equal": true,
+     "all_equal": true
+    },
+    "/static/cognitive-map.js?v=2.58.383&h=c62d14305b84": {
+     "local": {
+      "status": 200,
+      "cache": "public, max-age=31536000, immutable",
+      "sha256": "c62d14305b8433e7408fb18a2486ad81af0b5b09b187d0f486b7e9213f6a0e57"
+     },
+     "public": {
+      "status": 200,
+      "cache": "public, max-age=31536000, immutable",
+      "sha256": "c62d14305b8433e7408fb18a2486ad81af0b5b09b187d0f486b7e9213f6a0e57"
+     },
+     "disk_sha256": "c62d14305b8433e7408fb18a2486ad81af0b5b09b187d0f486b7e9213f6a0e57",
+     "disk_template_runtime_substitution": false,
+     "local_public_equal": true,
+     "disk_equal": true,
+     "all_equal": true
+    },
+    "/static/execution_graph.js?v=2.58.383&h=67067a7bd6d0": {
+     "local": {
+      "status": 200,
+      "cache": "public, max-age=31536000, immutable",
+      "sha256": "67067a7bd6d017b74fc467ecf95eb477ad20d9ef87bbbc06212838cfd79a80c1"
+     },
+     "public": {
+      "status": 200,
+      "cache": "public, max-age=31536000, immutable",
+      "sha256": "67067a7bd6d017b74fc467ecf95eb477ad20d9ef87bbbc06212838cfd79a80c1"
+     },
+     "disk_sha256": "67067a7bd6d017b74fc467ecf95eb477ad20d9ef87bbbc06212838cfd79a80c1",
+     "disk_template_runtime_substitution": false,
+     "local_public_equal": true,
+     "disk_equal": true,
+     "all_equal": true
+    },
+    "/static/fullscreen-policy.js?v=2.58.383&h=96db06425079": {
+     "local": {
+      "status": 200,
+      "cache": "public, max-age=31536000, immutable",
+      "sha256": "96db064250793f02356890adff33dda090ec637c4ae9f26b232f60bbce867ded"
+     },
+     "public": {
+      "status": 200,
+      "cache": "public, max-age=31536000, immutable",
+      "sha256": "96db064250793f02356890adff33dda090ec637c4ae9f26b232f60bbce867ded"
+     },
+     "disk_sha256": "96db064250793f02356890adff33dda090ec637c4ae9f26b232f60bbce867ded",
+     "disk_template_runtime_substitution": false,
+     "local_public_equal": true,
+     "disk_equal": true,
+     "all_equal": true
+    },
+    "/static/neural/neural-ascii.js?v=2.58.383&h=e589089a3406": {
+     "local": {
+      "status": 200,
+      "cache": "public, max-age=31536000, immutable",
+      "sha256": "e589089a3406331984497ec4b58b60d76e3b9bfe59e6f0fe51f76686a95e4214"
+     },
+     "public": {
+      "status": 200,
+      "cache": "public, max-age=31536000, immutable",
+      "sha256": "e589089a3406331984497ec4b58b60d76e3b9bfe59e6f0fe51f76686a95e4214"
+     },
+     "disk_sha256": "e589089a3406331984497ec4b58b60d76e3b9bfe59e6f0fe51f76686a95e4214",
+     "disk_template_runtime_substitution": false,
+     "local_public_equal": true,
+     "disk_equal": true,
+     "all_equal": true
+    },
+    "/static/neural/neural-console.js?v=2.58.383&h=ca15439cc48c": {
+     "local": {
+      "status": 200,
+      "cache": "public, max-age=31536000, immutable",
+      "sha256": "ca15439cc48c7d95f18fa3df5a3ec0de83530b06d709d263e3576b4232bfb407"
+     },
+     "public": {
+      "status": 200,
+      "cache": "public, max-age=31536000, immutable",
+      "sha256": "ca15439cc48c7d95f18fa3df5a3ec0de83530b06d709d263e3576b4232bfb407"
+     },
+     "disk_sha256": "ca15439cc48c7d95f18fa3df5a3ec0de83530b06d709d263e3576b4232bfb407",
+     "disk_template_runtime_substitution": false,
+     "local_public_equal": true,
+     "disk_equal": true,
+     "all_equal": true
+    },
+    "/static/neural/neural-frame.js?v=2.58.383&h=930dff2520a4": {
+     "local": {
+      "status": 200,
+      "cache": "public, max-age=31536000, immutable",
+      "sha256": "930dff2520a4154b1ded741c13c6ee40af60123790f2a47b548a692bd8ab890e"
+     },
+     "public": {
+      "status": 200,
+      "cache": "public, max-age=31536000, immutable",
+      "sha256": "930dff2520a4154b1ded741c13c6ee40af60123790f2a47b548a692bd8ab890e"
+     },
+     "disk_sha256": "930dff2520a4154b1ded741c13c6ee40af60123790f2a47b548a692bd8ab890e",
+     "disk_template_runtime_substitution": false,
+     "local_public_equal": true,
+     "disk_equal": true,
+     "all_equal": true
+    },
+    "/static/neural/neural-scene.js?v=2.58.383&h=893fa4922e65": {
+     "local": {
+      "status": 200,
+      "cache": "public, max-age=31536000, immutable",
+      "sha256": "893fa4922e6503d8ad9290ef4b022ef866351b92142f72efbbe593067fa9e50e"
+     },
+     "public": {
+      "status": 200,
+      "cache": "public, max-age=31536000, immutable",
+      "sha256": "893fa4922e6503d8ad9290ef4b022ef866351b92142f72efbbe593067fa9e50e"
+     },
+     "disk_sha256": "893fa4922e6503d8ad9290ef4b022ef866351b92142f72efbbe593067fa9e50e",
+     "disk_template_runtime_substitution": false,
+     "local_public_equal": true,
+     "disk_equal": true,
+     "all_equal": true
+    },
+    "/static/neural/neural-vendor.js?v=2.58.383&h=09abb59dba67": {
+     "local": {
+      "status": 200,
+      "cache": "public, max-age=31536000, immutable",
+      "sha256": "09abb59dba67662cda44fd521f823c6a4f327f3d1d5bfab32108b812911e582a"
+     },
+     "public": {
+      "status": 200,
+      "cache": "public, max-age=31536000, immutable",
+      "sha256": "09abb59dba67662cda44fd521f823c6a4f327f3d1d5bfab32108b812911e582a"
+     },
+     "disk_sha256": "09abb59dba67662cda44fd521f823c6a4f327f3d1d5bfab32108b812911e582a",
+     "disk_template_runtime_substitution": false,
+     "local_public_equal": true,
+     "disk_equal": true,
+     "all_equal": true
+    },
+    "/static/neural/neural.css?v=2.58.383&h=3041213770b6": {
+     "local": {
+      "status": 200,
+      "cache": "public, max-age=31536000, immutable",
+      "sha256": "3041213770b67a332813aca2b82605bd77eb6f97eeb52d9b3692320a5e3d9fb2"
+     },
+     "public": {
+      "status": 200,
+      "cache": "public, max-age=31536000, immutable",
+      "sha256": "3041213770b67a332813aca2b82605bd77eb6f97eeb52d9b3692320a5e3d9fb2"
+     },
+     "disk_sha256": "3041213770b67a332813aca2b82605bd77eb6f97eeb52d9b3692320a5e3d9fb2",
+     "disk_template_runtime_substitution": false,
+     "local_public_equal": true,
+     "disk_equal": true,
+     "all_equal": true
+    },
+    "/static/neural/vendor/ascii-rest.js?v=2.58.383&h=10d712183cca": {
+     "local": {
+      "status": 200,
+      "cache": "public, max-age=31536000, immutable",
+      "sha256": "10d712183cca175418cc48084338c09d88dd867d4295870747a34c111d8aa186"
+     },
+     "public": {
+      "status": 200,
+      "cache": "public, max-age=31536000, immutable",
+      "sha256": "10d712183cca175418cc48084338c09d88dd867d4295870747a34c111d8aa186"
+     },
+     "disk_sha256": "10d712183cca175418cc48084338c09d88dd867d4295870747a34c111d8aa186",
+     "disk_template_runtime_substitution": false,
+     "local_public_equal": true,
+     "disk_equal": true,
+     "all_equal": true
+    },
+    "/static/status-analytics.js?v=2.58.383&h=39b00422bcf2": {
+     "local": {
+      "status": 200,
+      "cache": "public, max-age=31536000, immutable",
+      "sha256": "39b00422bcf2c4b43494ff962cb52ea57a361ee14fa679417585a23af17ed7c2"
+     },
+     "public": {
+      "status": 200,
+      "cache": "public, max-age=31536000, immutable",
+      "sha256": "39b00422bcf2c4b43494ff962cb52ea57a361ee14fa679417585a23af17ed7c2"
+     },
+     "disk_sha256": "39b00422bcf2c4b43494ff962cb52ea57a361ee14fa679417585a23af17ed7c2",
+     "disk_template_runtime_substitution": false,
+     "local_public_equal": true,
+     "disk_equal": true,
+     "all_equal": true
+    },
+    "/static/telegram-init.js?v=2.58.383&h=854d136c6863": {
+     "local": {
+      "status": 200,
+      "cache": "public, max-age=31536000, immutable",
+      "sha256": "854d136c68635620783e1adc6dd639320d26b8914252ee4e230be556c1fe190c"
+     },
+     "public": {
+      "status": 200,
+      "cache": "public, max-age=31536000, immutable",
+      "sha256": "854d136c68635620783e1adc6dd639320d26b8914252ee4e230be556c1fe190c"
+     },
+     "disk_sha256": "854d136c68635620783e1adc6dd639320d26b8914252ee4e230be556c1fe190c",
+     "disk_template_runtime_substitution": false,
+     "local_public_equal": true,
+     "disk_equal": true,
+     "all_equal": true
+    },
+    "/static/vendor/dompurify-3.4.15.min.js?v=2.58.383&h=f263b05369e0": {
+     "local": {
+      "status": 200,
+      "cache": "public, max-age=31536000, immutable",
+      "sha256": "f263b05369e050fa175d4ecb9c9358eb4253602d510297adfb31df48b2f1c4d5"
+     },
+     "public": {
+      "status": 200,
+      "cache": "public, max-age=31536000, immutable",
+      "sha256": "f263b05369e050fa175d4ecb9c9358eb4253602d510297adfb31df48b2f1c4d5"
+     },
+     "disk_sha256": "f263b05369e050fa175d4ecb9c9358eb4253602d510297adfb31df48b2f1c4d5",
+     "disk_template_runtime_substitution": false,
+     "local_public_equal": true,
+     "disk_equal": true,
+     "all_equal": true
+    },
+    "/static/vendor/tailwind.css?v=2.58.383&h=ec5fd279871c": {
+     "local": {
+      "status": 200,
+      "cache": "public, max-age=31536000, immutable",
+      "sha256": "ec5fd279871ce5321a39449d285c6c1b671d638177d46697ccf4b44789b42b29"
+     },
+     "public": {
+      "status": 200,
+      "cache": "public, max-age=31536000, immutable",
+      "sha256": "ec5fd279871ce5321a39449d285c6c1b671d638177d46697ccf4b44789b42b29"
+     },
+     "disk_sha256": "ec5fd279871ce5321a39449d285c6c1b671d638177d46697ccf4b44789b42b29",
+     "disk_template_runtime_substitution": false,
+     "local_public_equal": true,
+     "disk_equal": true,
+     "all_equal": true
+    },
+    "/static/vendor/telegram-web-app.js?v=2.58.383&h=3549138a7934": {
+     "local": {
+      "status": 200,
+      "cache": "public, max-age=31536000, immutable",
+      "sha256": "3549138a7934039fe7dfd1291a4ee739bd2b705a614308053a8b08a87d85c451"
+     },
+     "public": {
+      "status": 200,
+      "cache": "public, max-age=31536000, immutable",
+      "sha256": "3549138a7934039fe7dfd1291a4ee739bd2b705a614308053a8b08a87d85c451"
+     },
+     "disk_sha256": "3549138a7934039fe7dfd1291a4ee739bd2b705a614308053a8b08a87d85c451",
+     "disk_template_runtime_substitution": false,
+     "local_public_equal": true,
+     "disk_equal": true,
+     "all_equal": true
+    },
+    "/static/vendor/vis-network/vis-network.min.js?v=2.58.383&h=f53f833ddb9b": {
+     "local": {
+      "status": 200,
+      "cache": "public, max-age=31536000, immutable",
+      "sha256": "f53f833ddb9bf97efe856bb0637d4fe88f39e39999c7e94a4b8afc8de8a1a2e5"
+     },
+     "public": {
+      "status": 200,
+      "cache": "public, max-age=31536000, immutable",
+      "sha256": "f53f833ddb9bf97efe856bb0637d4fe88f39e39999c7e94a4b8afc8de8a1a2e5"
+     },
+     "disk_sha256": "f53f833ddb9bf97efe856bb0637d4fe88f39e39999c7e94a4b8afc8de8a1a2e5",
+     "disk_template_runtime_substitution": false,
+     "local_public_equal": true,
+     "disk_equal": true,
+     "all_equal": true
+    },
+    "/static/vendor/vue.global.prod.min.js?v=2.58.383&h=aae6339a0e74": {
+     "local": {
+      "status": 200,
+      "cache": "public, max-age=31536000, immutable",
+      "sha256": "aae6339a0e744cc3503f2a3ae63f5ee0d99ce39f45517e7a51fcb9ecc290ca2c"
+     },
+     "public": {
+      "status": 200,
+      "cache": "public, max-age=31536000, immutable",
+      "sha256": "aae6339a0e744cc3503f2a3ae63f5ee0d99ce39f45517e7a51fcb9ecc290ca2c"
+     },
+     "disk_sha256": "aae6339a0e744cc3503f2a3ae63f5ee0d99ce39f45517e7a51fcb9ecc290ca2c",
+     "disk_template_runtime_substitution": false,
+     "local_public_equal": true,
+     "disk_equal": true,
+     "all_equal": true
+    },
+    "/web/app.js?v=2.58.383&h=53da28dbbeb0": {
+     "local": {
+      "status": 200,
+      "cache": "public, max-age=31536000, immutable",
+      "sha256": "53da28dbbeb06b129aba303316d915520bbb00156e8f92d0e71eaf107908bd46"
+     },
+     "public": {
+      "status": 200,
+      "cache": "public, max-age=31536000, immutable",
+      "sha256": "53da28dbbeb06b129aba303316d915520bbb00156e8f92d0e71eaf107908bd46"
+     },
+     "disk_sha256": "53da28dbbeb06b129aba303316d915520bbb00156e8f92d0e71eaf107908bd46",
+     "disk_template_runtime_substitution": false,
+     "local_public_equal": true,
+     "disk_equal": true,
+     "all_equal": true
+    }
+   },
+   "has_chat_links_panel": true,
+   "has_chat_links_api_in_appjs": true,
+   "public_status": 200,
+   "public_cache_control": "no-cache, no-store, must-revalidate",
+   "public_csp_present": true,
+   "public_sha256": "bf25099b0a9be1b4e9f125eebf405b46011f69bf2cef2a341f0bce9e0e6a96ab",
+   "shell_parity_equal": true
+  },
+  "local/api/status": {
+   "status": 401,
+   "cache_control": "no-store"
+  },
+  "public/api/status": {
+   "status": 401,
+   "cache_control": "no-store"
+  },
+  "local/api/status/summary": {
+   "status": 401,
+   "cache_control": "no-store"
+  },
+  "public/api/status/summary": {
+   "status": 401,
+   "cache_control": "no-store"
+  },
+  "local/api/shop/catalog": {
+   "status": 401,
+   "cache_control": "no-store"
+  },
+  "public/api/shop/catalog": {
+   "status": 401,
+   "cache_control": "no-store"
+  },
+  "local/api/access/chat_links": {
+   "status": 401,
+   "cache_control": "no-store"
+  },
+  "public/api/access/chat_links": {
+   "status": 401,
+   "cache_control": "no-store"
+  }
+ },
+ "problems": [],
+ "ok": true
+}

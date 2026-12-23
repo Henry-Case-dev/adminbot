@@ -1,0 +1,198 @@
+{
+ "mode": "pre",
+ "utc": "2026-12-23T08:35:52Z",
+ "git": {
+  "head": "1602efbe8dab7059e883617ccd6dd8f444c9290f",
+  "tree": "5e264f90a54a22dea47be3e64463bd1e54eb204f",
+  "branch": "release/2.58.382-r06-audit",
+  "tracked_dirty_lines": 0,
+  "untracked_count": 4,
+  "untracked_names": [
+   ".cache/",
+   "Advanced",
+   "App",
+   "Apps"
+  ],
+  "untracked_sha": "a12a78ec5ba2e2bd5968480c9bb19e7715f923e1402598ff520a8e97450cc275"
+ },
+ "manifest": {
+  "deployed_at": "2026-12-23T05:58:57.539011Z",
+  "deployed_sha": "1602efbe8dab7059e883617ccd6dd8f444c9290f",
+  "dirty_tracked": false,
+  "effect": "deploy",
+  "previous_sha": "f04fb2cd18b54e0c87895fe8302ced9f8c2646c0",
+  "previous_version": "2.58.381",
+  "release_branch": "release/2.58.382-r06-audit",
+  "schema": 1,
+  "version": "2.58.382"
+ },
+ "health_local": {
+  "status": 200,
+  "cache": "no-store",
+  "body": "{\"status\":\"ok\",\"version\":\"2.58.382\"}"
+ },
+ "health_public": {
+  "status": 200,
+  "cache": "no-store",
+  "body": "{\"status\":\"ok\",\"version\":\"2.58.382\"}"
+ },
+ "unit": {
+  "MainPID": "3782803",
+  "NRestarts": "0",
+  "ExecMainStartTimestamp": "Wed 2026-12-23 05:59:15 UTC",
+  "ExecMainStatus": "0",
+  "WorkingDirectory": "/var/www/admin_bot",
+  "User": "adminbot",
+  "ActiveState": "active",
+  "SubState": "running"
+ },
+ "disk_df": "Filesystem      Size  Used Avail Use% Mounted on\n/dev/vda1        99G   37G   57G  40% /",
+ "sqlite": {
+  "user_version": 66,
+  "tables_total": 173,
+  "counts": {
+   "action_directives": 69,
+   "obligation_effects": 32,
+   "schema_migrations": 55,
+   "shop_idempotency": 627,
+   "shop_ledger": 0,
+   "shop_order_events": 719,
+   "shop_orders": 92,
+   "shop_panel_drafts": 215,
+   "shop_panel_windows": 0,
+   "shop_panel_deliveries": 0,
+   "shop_panel_links": 0,
+   "shop_vote_ballots": 117,
+   "shop_vote_events": 313,
+   "shop_votes": 49,
+   "tg_chat_membership": 90,
+   "self_diag_samples": 7442
+  },
+  "hashes": {
+   "action_directives": {
+    "count": 69,
+    "sha256": "c24cf61ddbaabc42097cf6c842a28f38db010102139dfa162ad53c054ad3aaac"
+   },
+   "obligation_effects": {
+    "count": 32,
+    "sha256": "cd19645a72cb8014fdc1543c81c39b5cf105c492385f7be9066cf837d2abeabc"
+   },
+   "schema_migrations": {
+    "count": 55,
+    "sha256": "223c74c346ac16e4a4104e6cbb49542354a9161e5da2f17eacec363e089d3ca2"
+   },
+   "shop_idempotency": {
+    "count": 627,
+    "sha256": "b9a210c4ce83b0b698f673608a57575708b541c82114134dafa997b5d7f6e634"
+   },
+   "shop_ledger": {
+    "count": 0,
+    "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+   },
+   "shop_order_events": {
+    "count": 719,
+    "sha256": "ddd6944a6f9859bba63a7e9f396fac19999003cda83a6b4f4e0b813c691c0398"
+   },
+   "shop_orders": {
+    "count": 92,
+    "sha256": "c7542f0137f7c79b6d8e10a8b42f471c42834980df97aa4abf285b0ef1c4f1c8"
+   },
+   "shop_panel_drafts": {
+    "count": 215,
+    "sha256": "249fa2fe2758b5107417f51fb273bd3fcda8f31068f8bfb14bca1b5e70d76b48"
+   },
+   "shop_panel_windows": {
+    "count": 0,
+    "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+   },
+   "shop_panel_deliveries": {
+    "count": 0,
+    "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+   },
+   "shop_panel_links": {
+    "count": 0,
+    "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+   },
+   "shop_vote_ballots": {
+    "count": 117,
+    "sha256": "eacecc52e047143a4a71b21d76db5a23a01c07f3b7c976b6d93bd295971f700a"
+   },
+   "shop_vote_events": {
+    "count": 313,
+    "sha256": "a89b8ae716788d5c7a1ba3aa689a1edc8813e6362ff309f435fb57fc2386e48f"
+   },
+   "shop_votes": {
+    "count": 49,
+    "sha256": "dba14034efa8fcbc15110b0ba4c5d895dd13ef9eec53ad4f5e8b5523c46e5d2e"
+   },
+   "tg_chat_membership": {
+    "count": 90,
+    "sha256": "5dcc5d5f0e5248db5353e8f6b1b30d879d2c641cf8546a065bb4d2802ee3bb80"
+   },
+   "self_diag_samples": {
+    "count": 7442,
+    "sha256": "296fadbf87f170190407edf780c5ae16c02680c5325c4075772684c45c44c722"
+   }
+  },
+  "path_name": "local_database.db"
+ },
+ "postgres": {
+  "available": true,
+  "counts": {
+   "bot_settings": 589,
+   "bot_roles": 4,
+   "bot_admins": 4,
+   "chat_admins": 1,
+   "chat_links": 1,
+   "personas": 2,
+   "prompt_revisions": 251,
+   "prompt_activations": 253,
+   "chat_profiles": 4
+  },
+  "hashes": {
+   "bot_settings": {
+    "count": 589,
+    "sha256": "a5e9812f0dcefa568ccd872bc3edef6bb0ec86a708f3fa52ba465ad29f8946ba"
+   },
+   "bot_roles": {
+    "count": 4,
+    "sha256": "49aee25115064b21f298e49454d89f879e2e49c7cb16baa41f7f83899b33e1ef"
+   },
+   "bot_admins": {
+    "count": 4,
+    "sha256": "7ca7f669916828449c927ad49bf1403d642df3f9a3cb4d89384ffdc294ea19b9"
+   },
+   "chat_admins": {
+    "count": 1,
+    "sha256": "b81a0867496e4ea2f180004585fd23c634c1b4136f903b70ed630487dc342ca7"
+   },
+   "chat_links": {
+    "count": 1,
+    "sha256": "71a5092edc292321025cd07149de2140f68fc84d52591b11a8b1e3298738a71f"
+   },
+   "personas": {
+    "count": 2,
+    "sha256": "10de20ff4742e97aa0df2d7091bfee2f013a4e16f838de9e9796d3089345af08"
+   },
+   "prompt_revisions": {
+    "count": 251,
+    "sha256": "f3c735e2a7b842ae87d0d74da4e9b51e6169e22b608fc202f08a0e12eed81306"
+   },
+   "prompt_activations": {
+    "count": 253,
+    "sha256": "6fcdb2c6e68de24a9be0405fc89373a9fe177b6f5cd6c617f2521e433a9b3448"
+   },
+   "chat_profiles": {
+    "count": 4,
+    "sha256": "fa10e831aa17c14ba464bcd8413042e3bcde235cce3b125406f00e5c9f914c33"
+   }
+  },
+  "checkup_prompt_rows": {
+   "count": 6,
+   "sha256": "1811b207b364f052296d5305e677d0d733613bf317d432e963293acbbf313c45"
+  },
+  "prompt_revisions_recent_max": "2026-12-23 01:56:23.90192+00",
+  "prompt_activations_recent_max": "2026-12-23 01:56:23.90192+00"
+ },
+ "app_version": "2.58.382"
+}

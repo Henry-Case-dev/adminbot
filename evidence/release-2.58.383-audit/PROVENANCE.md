@@ -10,8 +10,10 @@
   audit) → merge `2ef8b3ed7`; owner AGENTS `cd32590fc`; tool-canon fix
   `671ff6151` (reviewed candidate). Deployment base/rollback 2.58.382 product
   `1602efbe8dab7059e883617ccd6dd8f444c9290f` / ref `3e844754` is an ancestor.
-- Release metadata/docs/version/evidence commit and deployed commit/tree are
-  recorded in `DEPLOY_FINAL.md` after delivery.
+- Release metadata/docs/version/evidence and deployed commit:
+  `34cbf1fe1bc70ac72273575ff71310b621d6b49e` (tree
+  `09f2820b63576aac93352b617b259806e631018c`); deployment facts in
+  `DEPLOY_FINAL.md` on the evidence-only follow-up commit.
 
 ## Release delta vs reviewed `671ff6151`
 
