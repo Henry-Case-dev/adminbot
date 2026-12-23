@@ -1469,6 +1469,7 @@ class NostalgiaWorker:
                                 {**meta, "path": "initiative"})
                 out["sent"] += 1
                 await self._mark_memory_used(chat_id, candidate)
+                self._emit_qan_persisted(chat_id, candidate)
                 _record_result(chat_id, outcome=_RESULT_DELIVERED,
                                reason_code="initiative_sent",
                                trigger=trigger)
@@ -1552,6 +1553,7 @@ class NostalgiaWorker:
                         {**meta, "coordination": publication.coordination})
         out["sent"] += 1
         await self._mark_memory_used(chat_id, candidate)
+        self._emit_qan_persisted(chat_id, candidate)
         _record_result(chat_id, outcome=_RESULT_DELIVERED,
                        reason_code="nostalgia_sent", trigger=trigger)
         logger.info(
@@ -1956,6 +1958,23 @@ class NostalgiaWorker:
             card["usage_stale"] = age_days >= 30
         return card
 
+    @staticmethod
+    def _qan_episode_ref(ep: dict) -> str | None:
+        """R17-safe ref эпизода для QAN influence (memory_ref/окно/год)."""
+        if not isinstance(ep, dict):
+            return None
+        ref = str(ep.get("memory_ref") or "").strip()
+        if ref:
+            return ref[:64]
+        try:
+            start = int(ep.get("start_ts") or 0)
+            year = ep.get("year")
+            if start or year:
+                return f"nostalgia:{year}:{start}"[:64]
+        except (TypeError, ValueError):
+            pass
+        return None
+
     async def _direction_pick(self, chat_id: int, ordered: list[int],
                               info: dict) -> int | None:
         """Направление исследования памяти — ВЗВЕШЕННЫЙ квантовый выбор.
@@ -2003,6 +2022,27 @@ class NostalgiaWorker:
             info["direction"] = {
                 "deferred": True,
                 "reason": str(getattr(result, "reason", "") or "deferred")}
+            try:
+                from services import mca_exploration as me
+                me.emit_influence(
+                    purpose=me.PURPOSE_MEMORY_RECALL,
+                    chat_id=int(chat_id),
+                    operation_id=str(getattr(result, "draw_id", "") or
+                                     f"nostalgia:{chat_id}"),
+                    chosen_focus_ref=None,
+                    baseline_focus_ref=self._qan_episode_ref(ordered[0]),
+                    stage=me.INFLUENCE_STAGE_SELECTED,
+                    decision_delivered=False, published_or_persisted=False,
+                    actual_source=getattr(result, "source", None),
+                    actual_provider=getattr(result, "provider_id", None)
+                    or getattr(result, "provider", None),
+                    fallback_reason=getattr(result, "fallback_reason", None)
+                    or getattr(result, "reason", None),
+                    outcome="silent", reason_code="random_fallback",
+                    rejection_reason=str(getattr(result, "reason", "")
+                                         or "deferred"))
+            except Exception:
+                pass
             return None
         try:
             u = min(0.999999999, max(0.0, float(result.value)))
@@ -2016,14 +2056,78 @@ class NostalgiaWorker:
             if target < consumed:
                 index = pos
                 break
+        chosen_ref = self._qan_episode_ref(ordered[index])
+        baseline_ref = self._qan_episode_ref(ordered[0])
+        operation_id = str(getattr(result, "draw_id", "") or
+                           f"nostalgia:{chat_id}:{index}")
         info["direction"] = {
             "candidates": len(weights),
             "index": index,
             "u": round(u, 9),
             "source": str(getattr(result, "source", "") or ""),
+            "provider": (getattr(result, "provider_id", None)
+                         or getattr(result, "provider", None)),
+            "fallback_reason": getattr(result, "fallback_reason", None),
             "draw_id": getattr(result, "draw_id", None),
-            "purpose": me.PURPOSE_MEMORY_RECALL}
+            "purpose": me.PURPOSE_MEMORY_RECALL,
+            "operation_id": operation_id,
+            "baseline_focus_ref": baseline_ref,
+            "chosen_focus_ref": chosen_ref,
+            "deterministic_reference_choice": baseline_ref,
+            "selection_changed": bool(chosen_ref and baseline_ref
+                                      and chosen_ref != baseline_ref),
+            # B1 (review round 3): выбор направления ещё не означает, что
+            # фокус применён к кандидату/промпту; delivery фиксируется в
+            # _pick_candidate после реальной перестановки/сборки.
+            "decision_delivered": False,
+            "published_or_persisted": False}
+        try:
+            me.emit_influence(
+                purpose=me.PURPOSE_MEMORY_RECALL,
+                chat_id=int(chat_id), operation_id=operation_id,
+                chosen_focus_ref=chosen_ref, baseline_focus_ref=baseline_ref,
+                stage=me.INFLUENCE_STAGE_SELECTED,
+                decision_delivered=False, published_or_persisted=False,
+                actual_source=getattr(result, "source", None),
+                actual_provider=(getattr(result, "provider_id", None)
+                                 or getattr(result, "provider", None)),
+                fallback_reason=getattr(result, "fallback_reason", None),
+                draw_ids=([getattr(result, "draw_id", None)]
+                          if getattr(result, "draw_id", None) else []),
+                entity_extra={"eligible_count": len(weights),
+                              "selected_index": int(index)})
+        except Exception:
+            pass
         return index
+
+    def _emit_qan_persisted(self, chat_id: int, candidate: dict) -> None:
+        """Событие влияния QAN: подтверждённая публикация ностальгии."""
+        inf = (candidate or {}).get("_qan_influence") or {}
+        op_id = inf.get("operation_id")
+        if (not op_id or not inf.get("decision_delivered")
+                or not inf.get("selection_changed")):
+            return
+        try:
+            from services import mca_exploration as me
+            refs = [str(e.get("memory_ref") or "")
+                    for e in (candidate.get("episodes") or [])
+                    if isinstance(e, dict) and e.get("memory_ref")]
+            me.emit_influence(
+                purpose=me.PURPOSE_MEMORY_RECALL,
+                chat_id=int(chat_id), operation_id=op_id,
+                chosen_focus_ref=inf.get("chosen_focus_ref"),
+                baseline_focus_ref=inf.get("baseline_focus_ref"),
+                stage=me.INFLUENCE_STAGE_PUBLISHED,
+                decision_delivered=True, published_or_persisted=True,
+                evidence_count=len(refs), persisted_refs=refs[:20],
+                actual_source=inf.get("source"),
+                actual_provider=inf.get("provider"),
+                fallback_reason=inf.get("fallback_reason"),
+                draw_ids=([inf.get("draw_id")] if inf.get("draw_id") else []),
+                entity_extra={"kind": str((candidate or {}).get("kind")
+                                          or "")[:32]})
+        except Exception:
+            pass
 
     async def _pick_candidate(self, chat_id: int, now: int
                               ) -> tuple[dict | None, dict]:
@@ -2096,17 +2200,71 @@ class NostalgiaWorker:
             info["reason"] = "repeat"
         if fresh:
             ordered = _rank_episodes(fresh, told_years=told_years)
+            baseline_ref = self._qan_episode_ref(ordered[0]) \
+                if ordered else None
+            baseline_shown_refs = [
+                self._qan_episode_ref(e)
+                for e in ordered[:_EPISODES_MAX]]
             chosen_index = await self._direction_pick(chat_id, ordered, info)
-            # Перестановка имеет смысл только когда пул БОЛЬШЕ капа показа:
-            # квантовое направление выбирает, какой эпизод попадёт в
-            # предъявляемую часть. Если весь пул и так показан, порядок
-            # остаётся ранжированным (решение о направлении всё равно
-            # записано в `info["direction"]`).
-            if chosen_index is not None and len(ordered) > _EPISODES_MAX:
+            # B1 (review round 3 + targeted recheck): QAN-направление реально
+            # применяется к кандидату для ЛЮБОГО размера пула, но только если
+            # действительно меняет выбранный эпизод/порядок/выход. Если draw
+            # выбрал baseline (index 0) и кандидат/порядок/промпт те же —
+            # это no-change: selection_changed=false, decision_delivered=false,
+            # без decision/published событий.
+            applied_changed = False
+            if chosen_index is not None and ordered:
+                chosen_index = max(0, min(int(chosen_index), len(ordered) - 1))
                 chosen = ordered[chosen_index]
                 rest = [e for e in ordered if e is not chosen]
-                ordered = rest[:_EPISODES_MAX - 1] + [chosen] \
-                    + rest[_EPISODES_MAX - 1:]
+                proposed = [chosen] + rest
+                applied_focus_ref = self._qan_episode_ref(chosen)
+                proposed_shown_refs = [
+                    self._qan_episode_ref(e)
+                    for e in proposed[:_EPISODES_MAX]]
+                applied_changed = bool(
+                    (applied_focus_ref and baseline_ref
+                     and applied_focus_ref != baseline_ref)
+                    or proposed_shown_refs != baseline_shown_refs)
+                direction = info.setdefault("direction", {})
+                direction.update({
+                    "decision_delivered": applied_changed,
+                    "applied": applied_changed,
+                    "applied_focus_ref": (applied_focus_ref
+                                          if applied_changed else None),
+                    "chosen_focus_ref": applied_focus_ref,
+                    "baseline_focus_ref": (direction.get("baseline_focus_ref")
+                                           or baseline_ref),
+                    "deterministic_reference_choice": (
+                        direction.get("baseline_focus_ref") or baseline_ref),
+                    "selection_changed": applied_changed,
+                })
+                if applied_changed:
+                    ordered = proposed
+                    try:
+                        from services import mca_exploration as _mx
+                        op_id = direction.get("operation_id")
+                        if op_id:
+                            _mx.emit_influence(
+                                purpose=_mx.PURPOSE_MEMORY_RECALL,
+                                chat_id=int(chat_id), operation_id=op_id,
+                                chosen_focus_ref=applied_focus_ref,
+                                baseline_focus_ref=baseline_ref,
+                                stage=_mx.INFLUENCE_STAGE_DECISION,
+                                decision_delivered=True,
+                                published_or_persisted=False,
+                                actual_source=direction.get("source"),
+                                actual_provider=direction.get("provider"),
+                                fallback_reason=direction.get("fallback_reason"),
+                                draw_ids=([direction.get("draw_id")]
+                                          if direction.get("draw_id") else []),
+                                outcome="success",
+                                entity_extra={
+                                    "eligible_count": len(ordered),
+                                    "selected_index": int(chosen_index),
+                                    "applied_focus_ref": applied_focus_ref})
+                    except Exception:
+                        pass
             shown = ordered[:_EPISODES_MAX]
             info["episodes_shown"] = len(shown)
             names = await self._display_names(
@@ -2139,6 +2297,7 @@ class NostalgiaWorker:
                                           for r in golden],
                          "context_rows": context_rows,
                          "topical": bool(shown[0].get("topical")),
+                         "_qan_influence": dict(info.get("direction") or {}),
                          }
             return candidate, info
         # исторического пула нет (или всё — повторы) → «золотые» факты

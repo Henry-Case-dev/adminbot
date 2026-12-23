@@ -618,10 +618,16 @@ class StatusService:
             try:
                 parsed = json.loads(raw) if isinstance(raw, str) else raw
                 if isinstance(parsed, dict):
-                    out["details"] = {
-                        str(k)[:64]: v for k, v in list(parsed.items())[:12]
-                        if isinstance(v, (str, int, float, bool))
-                    }
+                    # VMQ-Q1: пропускать R17-safe скаляры по всему entity
+                    # (списки/вложенные refs не вытесняют флаги влияния);
+                    # bounded до 20 ключей, чтобы витрина оставалась лёгкой.
+                    details: dict = {}
+                    for key, value in parsed.items():
+                        if isinstance(value, (str, int, float, bool)):
+                            details[str(key)[:64]] = value
+                            if len(details) >= 20:
+                                break
+                    out["details"] = details
             except Exception:
                 out["details"] = {}
         return out

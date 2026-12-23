@@ -197,6 +197,24 @@ def _dedup_key(item) -> tuple:
     return ("text", _item_text(item).strip().casefold()[:200])
 
 
+def focus_ref(item) -> str | None:
+    """R17-safe ref выбранного основания для QAN influence/trace."""
+    if isinstance(item, dict):
+        if item.get("item_id"):
+            return str(item["item_id"])[:64]
+        tg = item.get("tg_message_id")
+        if tg is not None:
+            return f"tg:{item.get('chat_id')}:{tg}"[:64]
+        if item.get("id") is not None:
+            return f"fact:{item['id']}"[:64]
+    ref = _dedup_key(item)
+    if ref and ref[0] == "text":
+        import hashlib
+        return "text:" + hashlib.sha256(
+            str(ref[1]).encode("utf-8", "replace")).hexdigest()[:16]
+    return str(ref)[:64] if ref else None
+
+
 async def _fetch_fact_candidates(memory, chat_id: int, query: str,
                                  limit: int) -> tuple[list, bool]:
     """Кандидаты-факты mca-07. REUSE `retrieve_fact_candidates` — второго
@@ -308,6 +326,15 @@ async def select_historical_candidates(
         result.packets = packets
         return result
 
+    # Детерминированный reference choice на том же eligible pool: нужен для
+    # сравнения selection_changed, второго выполнения/LLM не требует.
+    ranked = rank_candidates(aged, query=query, now=now,
+                             participants=participants,
+                             min_age_days=min_age_days)
+    baseline_items = list(ranked[:top_k])
+    baseline_refs = [focus_ref(it) for it in baseline_items]
+    baseline_ref = baseline_refs[0] if baseline_refs else None
+
     # 2) материал: T-4730 — при активном исследовании выбор ТОЛЬКО через
     # `DreamRandomSource.pick` (seed=(pipeline_run_id, chat_id)); иначе прежнее
     # детерминированное ранжирование (тема/участники/freshness).
@@ -316,18 +343,27 @@ async def select_historical_candidates(
             items, meta = random_source.pick(
                 aged, chat_id=chat_id,
                 purpose=mca_dream_random.PURPOSE_LESS_STUDIED, k=top_k)
-            result.candidates = list(items)
-            result.selection_meta = dict(meta or {})
+            chosen_items = list(items)
+            chosen_refs = [focus_ref(it) for it in chosen_items]
+            chosen_ref = chosen_refs[0] if chosen_refs else None
+            meta_dict = dict(meta or {})
+            meta_dict.update({
+                "baseline_focus_ref": baseline_ref,
+                "chosen_focus_ref": chosen_ref,
+                "deterministic_reference_choice": baseline_ref,
+                "baseline_refs": baseline_refs[:mca_dream_random._SELECTION_META_CAP],
+                "chosen_refs": chosen_refs[:mca_dream_random._SELECTION_META_CAP],
+                "selection_changed": bool(chosen_refs != baseline_refs),
+            })
+            result.candidates = chosen_items
+            result.selection_meta = meta_dict
             result.packets = packets
             return result
         except Exception:
             logger.warning("[dream_history] random pick failed — ranked "
                            "fallback | chat_id=%s", chat_id, exc_info=True)
-    ranked = rank_candidates(aged, query=query, now=now,
-                             participants=participants,
-                             min_age_days=min_age_days)
     # 3) финальный top_k — значение `limits.deep_sleep_top_k` не трогается.
-    result.candidates = ranked[:top_k]
+    result.candidates = baseline_items
     result.packets = packets
     return result
 

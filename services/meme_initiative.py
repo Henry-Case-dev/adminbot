@@ -2092,6 +2092,86 @@ async def default_random_source(db):
         return None
 
 
+def _row_focus_ref(row: dict, index: int) -> str:
+    """R17-safe ref сообщения-кандидата для QAN influence (ID, не текст)."""
+    for key in ("tg_message_id", "id"):
+        value = row.get(key)
+        if value is not None and str(value).strip():
+            return f"msg:{value}"[:64]
+    return f"row:{index}"
+
+
+async def select_context_focus(source, rows: list[dict], *, chat_id: int):
+    """VMQ-Q1/I-06: QAN выбирает угол-фокус среди реальных сообщений окна.
+
+    Меняется только порядок входа выжимки (выбранное сообщение первым),
+    состав окна, промпты joke/image и дедуп/лимиты сохраняются. Возвращает
+    факт выбора + reference choice; None — выбора не было (<2 пригодных).
+    """
+    eligible = [
+        (pos, row) for pos, row in enumerate(rows or ())
+        if isinstance(row, dict) and str(row.get("text") or "").strip()]
+    if len(eligible) < 2:
+        return None
+    from services import mca_exploration as _mx
+    from services import mca_random_source as _mrs
+    purpose = _mrs.PURPOSE_MEME_TRIGGER
+    if not _mrs.purpose_sanctioned(purpose):
+        return None
+    try:
+        draw = await source.draw_probability(
+            chat_id=int(chat_id), purpose=purpose,
+            policy_version=_mx.POLICY_VERSION_10B)
+    except Exception:
+        logger.warning("[meme] focus draw failed — default order | chat=%s",
+                       chat_id, exc_info=True)
+        return None
+    if draw is None or getattr(draw, "deferred", False) or \
+            getattr(draw, "value", None) is None:
+        return {
+            "deferred": True,
+            "eligible_count": len(eligible),
+            "baseline_focus_ref": _row_focus_ref(eligible[0][1],
+                                                 eligible[0][0]),
+            "chosen_focus_ref": None,
+            "selection_changed": False,
+            "actual_source": getattr(draw, "source", None) if draw else None,
+            "actual_provider": (
+                (getattr(draw, "provider_id", None)
+                 or getattr(draw, "provider", None)) if draw else None),
+            "fallback_reason": (
+                (getattr(draw, "fallback_reason", None)
+                 or getattr(draw, "reason", None)) if draw else None),
+            "draw_id": getattr(draw, "draw_id", None) if draw else None,
+        }
+    try:
+        u = min(0.999999999, max(0.0, float(draw.value)))
+    except (TypeError, ValueError):
+        return None
+    idx = min(len(eligible) - 1, int(u * len(eligible)))
+    chosen_pos, chosen_row = eligible[idx]
+    baseline_pos, baseline_row = eligible[0]
+    focused = [chosen_row] + [
+        row for pos, row in enumerate(rows) if pos != chosen_pos]
+    chosen_ref = _row_focus_ref(chosen_row, chosen_pos)
+    baseline_ref = _row_focus_ref(baseline_row, baseline_pos)
+    return {
+        "deferred": False,
+        "eligible_count": len(eligible),
+        "index": idx,
+        "baseline_focus_ref": baseline_ref,
+        "chosen_focus_ref": chosen_ref,
+        "deterministic_reference_choice": baseline_ref,
+        "selection_changed": bool(chosen_ref != baseline_ref),
+        "rows": focused,
+        "actual_source": getattr(draw, "source", None),
+        "actual_provider": (getattr(draw, "provider_id", None)
+                            or getattr(draw, "provider", None)),
+        "fallback_reason": getattr(draw, "fallback_reason", None),
+        "draw_id": getattr(draw, "draw_id", None),
+    }
+
+
 # ── попытка ─────────────────────────────────────────────────────────────────
 
 @dataclass
@@ -3600,6 +3680,53 @@ async def _consider_once(
             ledger.fresh_inflight, int(chat_id), ts) and not job_id:
         return await skipped(SKIP_IN_FLIGHT, limit=budget, jid=jid)
 
+    # ── VMQ-Q1/I-06 (QAN): выбор угла-фокуса среди реальных сообщений окна.
+    # Вход выжимки переупорядочивается (фокус первым); промпты/дедуп/квоты
+    # не меняются. Reference choice сохраняется для сравнения.
+    focus_info = None
+    summary_rows = rows
+    if not manual:
+        focus_source = random_source
+        if focus_source is None:
+            focus_source = await default_random_source(db)
+        if focus_source is not None:
+            focus_info = await select_context_focus(
+                focus_source, rows, chat_id=int(chat_id))
+            if focus_info is not None:
+                try:
+                    from services import mca_exploration as _mx
+                    from services import mca_random_source as _mrs
+                    _mx.emit_influence(
+                        purpose=_mrs.PURPOSE_MEME_TRIGGER,
+                        chat_id=int(chat_id), operation_id=str(jid),
+                        chosen_focus_ref=focus_info.get("chosen_focus_ref"),
+                        baseline_focus_ref=focus_info.get("baseline_focus_ref"),
+                        stage=_mx.INFLUENCE_STAGE_SELECTED,
+                        decision_delivered=False,
+                        published_or_persisted=False,
+                        actual_source=focus_info.get("actual_source"),
+                        actual_provider=focus_info.get("actual_provider"),
+                        fallback_reason=focus_info.get("fallback_reason"),
+                        draw_ids=([focus_info.get("draw_id")]
+                                  if focus_info.get("draw_id") else []),
+                        outcome=("silent" if focus_info.get("deferred")
+                                 else "success"),
+                        reason_code=("random_fallback"
+                                     if focus_info.get("deferred") else None),
+                        rejection_reason=(focus_info.get("fallback_reason")
+                                          if focus_info.get("deferred")
+                                          else None),
+                        entity_extra={
+                            "eligible_count": focus_info.get("eligible_count"),
+                            "mode": MODE_AUTOMATIC,
+                            "purpose": PURPOSE_AUTOMATIC})
+                except Exception:
+                    logger.warning("[meme] focus influence emit failed — "
+                                   "fail-open | chat=%s", chat_id)
+                if not focus_info.get("deferred") and \
+                        focus_info.get("rows"):
+                    summary_rows = focus_info["rows"]
+
     summary_prompt = await effective_meme_prompt(
         chat_id, SUMMARY_PROMPT_BLOCK_ID, factory=MEME_SUMMARY_SYSTEM_PROMPT)
     summary_system = str(summary_prompt.get("text") or MEME_SUMMARY_SYSTEM_PROMPT)
@@ -3624,7 +3751,7 @@ async def _consider_once(
         if summarizer is None:
             _summary_speech = SpeechProjection(run_id=str(jid))
             summary = await _default_summarize(
-                llm, rows, summary_system, chat_id=int(chat_id),
+                llm, summary_rows, summary_system, chat_id=int(chat_id),
                 model=cfg.summarizer_model, projection=_summary_speech,
                 correlation_id=f"{jid}#meme_summary")
             # Обратная карта прогона (§4.2 п.5): выжимка становится словами
@@ -3633,7 +3760,8 @@ async def _consider_once(
             emit_speech_projection_event(_summary_speech, chat_id=int(chat_id),
                                          run_id=_summary_speech.run_id)
         else:
-            summary = await summarizer(int(chat_id), rows, summary_system)
+            summary = await summarizer(int(chat_id), summary_rows,
+                                       summary_system)
     except Exception as exc:
         logger.warning("[meme] summary failed | chat=%s | error=%s",
                        chat_id, type(exc).__name__)
@@ -3653,6 +3781,19 @@ async def _consider_once(
         "llm": _llm_identity(llm, hook=summarizer is not None),
         "prompt": _prompt_identity(summary_prompt, summary_system),
     }
+    if focus_info is not None:
+        facts[STAGE_SUMMARY]["influence"] = {
+            "chosen_focus_ref": focus_info.get("chosen_focus_ref"),
+            "baseline_focus_ref": focus_info.get("baseline_focus_ref"),
+            "deterministic_reference_choice":
+                focus_info.get("baseline_focus_ref"),
+            "selection_changed": bool(focus_info.get("selection_changed")),
+            "decision_delivered": not bool(focus_info.get("deferred")),
+            "published_or_persisted": False,
+            "eligible_count": focus_info.get("eligible_count"),
+            "selection_source": focus_info.get("actual_source"),
+            "fallback_reason": focus_info.get("fallback_reason"),
+        }
     emit(EVENT_DIGEST_READY, source=str(summary_prompt.get("source") or ""),
          detail=f"chars:{len(summary)}")
 
@@ -4090,6 +4231,32 @@ async def _consider_once(
         correlation_id=jid, manual=bool(manual))
     pub_facts["output"] = {"ledger_id": ledger_output_id,
                            "tg_message_id": tg_message_id}
+    if focus_info is not None:
+        try:
+            from services import mca_exploration as _mx
+            from services import mca_random_source as _mrs
+            _mx.emit_influence(
+                purpose=_mrs.PURPOSE_MEME_TRIGGER,
+                chat_id=int(chat_id), operation_id=str(jid),
+                chosen_focus_ref=focus_info.get("chosen_focus_ref"),
+                baseline_focus_ref=focus_info.get("baseline_focus_ref"),
+                stage=_mx.INFLUENCE_STAGE_PUBLISHED,
+                decision_delivered=True,
+                published_or_persisted=bool(tg_message_id),
+                evidence_count=1 if ledger_output_id else 0,
+                persisted_refs=([f"mca_bot_outputs:{ledger_output_id}"]
+                                if ledger_output_id else []),
+                actual_source=focus_info.get("actual_source"),
+                actual_provider=focus_info.get("actual_provider"),
+                fallback_reason=focus_info.get("fallback_reason"),
+                draw_ids=([focus_info.get("draw_id")]
+                          if focus_info.get("draw_id") else []),
+                outcome="success", reason_code="initiative_sent",
+                entity_extra={"tg_message_id": tg_message_id,
+                              "mode": mode, "purpose": purpose})
+        except Exception:
+            logger.warning("[meme] focus published event failed — "
+                           "fail-open | chat=%s", chat_id)
     pub_facts["delivery"] = "sent"
     facts.setdefault(STAGE_PUBLISH, {})["delivery"] = "sent"
     await coordinator.release(int(chat_id), claim.claim_id, published=True,

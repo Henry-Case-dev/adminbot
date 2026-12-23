@@ -488,6 +488,8 @@ def _deep_report_json(report: dict, out: dict) -> str:
     # T-4730 (spec §8.7): выбор материала (seed/пул/индексы) — R17-safe,
     # только при активном исследовании; без сырого текста оснований.
     sel_meta = report.get("selection_meta")
+    if isinstance(report.get("influence"), dict):
+        anchors_payload["influence"] = report.get("influence")
     if sel_meta:
         anchors_payload["selection"] = {
             "source": str(sel_meta.get("source") or "")[:32],
@@ -496,6 +498,13 @@ def _deep_report_json(report: dict, out: dict) -> str:
             "k": int(sel_meta.get("k") or 0),
             "pool": int(sel_meta.get("pool") or 0),
             "picked": [int(x) for x in (sel_meta.get("picked") or [])][:50],
+            "baseline_focus_ref": sel_meta.get("baseline_focus_ref"),
+            "chosen_focus_ref": sel_meta.get("chosen_focus_ref"),
+            "deterministic_reference_choice":
+                sel_meta.get("baseline_focus_ref"),
+            "selection_changed": bool(sel_meta.get("selection_changed")),
+            "provider_id": sel_meta.get("provider_id"),
+            "fallback_reason": sel_meta.get("fallback_reason"),
         }
     payload = {
         "stages": list(report.get("stages") or [])[:20],
@@ -1130,6 +1139,69 @@ class DreamWorker:
             # дробит работу; D09 exactly-once/watermark-guard сохраняются.
             top = ranked
             leftover = []
+        # ── VMQ-Q1/I-03 (QAN): QAN выбирает семантический участок среди
+        # допустимых кластеров текущего прогона. Reference choice (первый по
+        # детерминированному ранжированию) сохраняется для сравнения; порядок
+        # остальных/очередь/watermark не теряются, процесс тот же.
+        sleep_focus = None
+        if len(top) >= 2:
+            try:
+                from services import mca_exploration as _mx
+                from services import mca_random_source as _mrs
+                focus_refs = [
+                    _mx.focus_ref(f"cluster:{key}") for _cl, key in top]
+                baseline_ref = focus_refs[0]
+                focus_sel = await _mx.select_focus_index(
+                    self.db, purpose=_mrs.PURPOSE_SLEEP_CONSOLIDATION,
+                    candidates=focus_refs, chat_id=int(chat_id),
+                    baseline_index=0)
+                if focus_sel is not None:
+                    op_id = f"sleep:{int(chat_id)}:{int(run_at)}"
+                    _mx.emit_influence(
+                        purpose=_mrs.PURPOSE_SLEEP_CONSOLIDATION,
+                        chat_id=int(chat_id), operation_id=op_id,
+                        chosen_focus_ref=(
+                            focus_refs[focus_sel["index"]]
+                            if focus_sel.get("index") is not None else None),
+                        baseline_focus_ref=baseline_ref,
+                        stage=_mx.INFLUENCE_STAGE_SELECTED,
+                        decision_delivered=False,
+                        published_or_persisted=False,
+                        actual_source=focus_sel.get("source"),
+                        actual_provider=focus_sel.get("provider"),
+                        fallback_reason=focus_sel.get("fallback_reason"),
+                        draw_ids=([focus_sel.get("draw_id")]
+                                  if focus_sel.get("draw_id") else []),
+                        outcome=(None if not focus_sel.get("deferred")
+                                 else "silent"),
+                        reason_code=("random_fallback"
+                                     if focus_sel.get("deferred") else None),
+                        rejection_reason=(focus_sel.get("fallback_reason")
+                                          if focus_sel.get("deferred")
+                                          else None),
+                        entity_extra={"eligible_count": len(top)})
+                    if (not focus_sel.get("deferred")
+                            and focus_sel.get("index") is not None):
+                        idx = int(focus_sel["index"])
+                        chosen_pair = top[idx]
+                        top = [chosen_pair] + [
+                            pair for pos, pair in enumerate(top) if pos != idx]
+                        sleep_focus = {
+                            "operation_id": op_id,
+                            "chosen_key": chosen_pair[1],
+                            "chosen_focus_ref": focus_refs[idx],
+                            "baseline_focus_ref": baseline_ref,
+                            "selection_changed": bool(
+                                focus_sel.get("selection_changed")),
+                            "source": focus_sel.get("source"),
+                            "provider": focus_sel.get("provider"),
+                            "fallback_reason": focus_sel.get("fallback_reason"),
+                            "draw_id": focus_sel.get("draw_id"),
+                            "eligible_count": len(top),
+                        }
+            except Exception:
+                logger.warning("[dream] QAN focus selection failed — ranked "
+                               "order | chat_id=%s", chat_id, exc_info=True)
         await self.db.log_dream_event(chat_id, run_at, kind="run",
                                       status="ok")
         # F3 (spec §5): пре-гейт-диагностика — «Max importance» = макс. Σ
@@ -1267,6 +1339,49 @@ class DreamWorker:
             elif outcome == "distilled":
                 out["distilled"] += 1
                 distilled_today += 1        # строка kind='distilled' записана
+            if sleep_focus and cluster_key == sleep_focus["chosen_key"]:
+                belief_id = None
+                try:
+                    cur = await self.db.db.execute(
+                        "SELECT belief_id FROM memory_dream_log WHERE "
+                        "chat_id = ? AND run_at = ? AND cluster_id = ? AND "
+                        "kind = 'distilled' AND status = 'ok' "
+                        "ORDER BY id DESC LIMIT 1",
+                        (int(chat_id), int(run_at), int(cluster_id)))
+                    row_b = await cur.fetchone()
+                    if row_b is not None and row_b["belief_id"] is not None:
+                        belief_id = int(row_b["belief_id"])
+                except Exception:
+                    belief_id = None
+                try:
+                    from services import mca_exploration as _mx
+                    from services import mca_random_source as _mrs
+                    _mx.emit_influence(
+                        purpose=_mrs.PURPOSE_SLEEP_CONSOLIDATION,
+                        chat_id=int(chat_id),
+                        operation_id=sleep_focus["operation_id"],
+                        chosen_focus_ref=sleep_focus["chosen_focus_ref"],
+                        baseline_focus_ref=sleep_focus["baseline_focus_ref"],
+                        stage=(_mx.INFLUENCE_STAGE_PERSISTED if belief_id
+                               else _mx.INFLUENCE_STAGE_DECISION),
+                        decision_delivered=True,
+                        published_or_persisted=bool(belief_id),
+                        evidence_count=1 if belief_id else 0,
+                        persisted_refs=([f"graph_fact:{belief_id}"]
+                                        if belief_id else []),
+                        actual_source=sleep_focus.get("source"),
+                        actual_provider=sleep_focus.get("provider"),
+                        fallback_reason=sleep_focus.get("fallback_reason"),
+                        draw_ids=([sleep_focus.get("draw_id")]
+                                  if sleep_focus.get("draw_id") else []),
+                        outcome=("success" if belief_id else "silent"),
+                        reason_code=("exploration_stored_only" if belief_id
+                                     else "no_new_contribution"),
+                        entity_extra={"cluster_id": int(cluster_id),
+                                      "distill_outcome": str(outcome)})
+                except Exception:
+                    logger.warning("[dream] QAN focus outcome emit failed — "
+                                   "fail-open | chat_id=%s", chat_id)
         if abnormal == "error" and failed_cluster:
             # watermark — НЕ мимо упавшего кластера (§3.4.2 «по успеху
             # батча»): фиксируем до первого факта упавшего кластера
@@ -2379,6 +2494,8 @@ class DreamWorker:
         # отчёт. Заполняется writers'ами ниже: профильные исключения
         # (`excluded_young`/`duplicates`) и отказы мост-валидатора (`bv.reason`).
         reject_reasons: dict = {}
+        deep_influence = None
+        deep_anchor_refs: list[str] = []
         # ── mca-06 T-4708..T-4712: исторический профиль (ADR-1028-9 D3/D4).
         # FTS-фолбэк без vec-предусловия; возраст ОТ `message_timestamp` ДО
         # финального top_k; тематические пакеты; direct-RAG не меняется.
@@ -2437,13 +2554,57 @@ class DreamWorker:
             if sel_meta:
                 # Выбор материала (seed/пул/индексы) → отчёт §7.2 + трасса
                 # (R17-safe: без сырого текста). Вердикт — по доказательствам.
-                _rep(selection_meta=sel_meta)
+                from services import mca_exploration as _mx
+                from services import mca_random_source as _mrs
+                deep_influence = {
+                    "baseline_focus_ref": sel_meta.get("baseline_focus_ref"),
+                    "chosen_focus_ref": sel_meta.get("chosen_focus_ref"),
+                    "deterministic_reference_choice":
+                        sel_meta.get("baseline_focus_ref"),
+                    "selection_changed": bool(
+                        sel_meta.get("selection_changed")),
+                    "decision_delivered": bool(historical),
+                    "published_or_persisted": False,
+                    "evidence_count": 0,
+                    "persisted_refs": [],
+                    "eligible_count": int(sel_meta.get("pool") or 0),
+                    "actual_source": sel_meta.get("source"),
+                    "actual_provider": sel_meta.get("provider_id"),
+                    "fallback_reason": sel_meta.get("fallback_reason"),
+                }
+                _rep(selection_meta=sel_meta, influence=deep_influence)
                 _trace_deep(
                     chat_id, "explore", "ok", reason="random_explore",
                     extra={"selection": {
                         "seed": sel_meta.get("seed"),
                         "pool": sel_meta.get("pool"),
-                        "k": sel_meta.get("k")}})
+                        "k": sel_meta.get("k"),
+                        "chosen_focus_ref": sel_meta.get("chosen_focus_ref"),
+                        "baseline_focus_ref": sel_meta.get(
+                            "baseline_focus_ref"),
+                        "selection_changed": bool(
+                            sel_meta.get("selection_changed"))}})
+                if deep_influence.get("chosen_focus_ref"):
+                    _mx.emit_influence(
+                        purpose=_mrs.PURPOSE_LESS_STUDIED,
+                        chat_id=int(chat_id),
+                        operation_id=str((report or {}).get(
+                            "pipeline_run_id") or f"deep:{int(chat_id)}:{now}"),
+                        chosen_focus_ref=deep_influence.get(
+                            "chosen_focus_ref"),
+                        baseline_focus_ref=deep_influence.get(
+                            "baseline_focus_ref"),
+                        stage=_mx.INFLUENCE_STAGE_SELECTED,
+                        decision_delivered=bool(historical),
+                        published_or_persisted=False,
+                        evidence_count=0,
+                        actual_source=deep_influence.get("actual_source"),
+                        actual_provider=deep_influence.get("actual_provider"),
+                        fallback_reason=deep_influence.get("fallback_reason"),
+                        draw_ids=(sel_meta.get("draw_ids") or [])[:8],
+                        entity_extra={
+                            "eligible_count": int(sel_meta.get("pool") or 0),
+                            "selection_source": sel_meta.get("source")})
             if len(historical) < _DEEP_SLEEP_MIN_HISTORICAL:
                 await self._log_deep_skip(chat_id, now, "no_anchors", 0)
                 _trace_deep(chat_id, "deep", "empty", reason="no_anchors",
@@ -2629,6 +2790,7 @@ class DreamWorker:
         written = 0
         write_attempts = 0
         write_errors = 0
+        written_ids: list[int] = []
         for item in target_paradigms:
             anchor_items = item.get("_anchor_items")
             if anchor_items is None:
@@ -2660,6 +2822,7 @@ class DreamWorker:
                 write_errors += 1
             if fact_id:
                 written += 1
+                written_ids.append(int(fact_id))
                 existing.add(key)
                 # T-4716: опровергающее/дрейфовое основание → EvidenceLink
                 # `contradicts` (вывод уже сужен applicability при валидации).
@@ -2681,6 +2844,46 @@ class DreamWorker:
                  stage_reason="all_duplicates")
         _rep(write_attempts=write_attempts, write_errors=write_errors,
              written=written)
+        if deep_influence is not None:
+            deep_influence = dict(deep_influence)
+            deep_influence.update({
+                "decision_delivered": True,
+                "published_or_persisted": bool(written_ids),
+                "evidence_count": len(written_ids),
+                "persisted_refs": [
+                    f"graph_fact:{fid}" for fid in written_ids[:20]],
+            })
+            _rep(influence=deep_influence)
+            try:
+                from services import mca_exploration as _mx
+                from services import mca_random_source as _mrs
+                _mx.emit_influence(
+                    purpose=_mrs.PURPOSE_LESS_STUDIED,
+                    chat_id=int(chat_id),
+                    operation_id=str((report or {}).get(
+                        "pipeline_run_id") or f"deep:{int(chat_id)}:{now}"),
+                    chosen_focus_ref=deep_influence.get("chosen_focus_ref"),
+                    baseline_focus_ref=deep_influence.get("baseline_focus_ref"),
+                    stage=(_mx.INFLUENCE_STAGE_PERSISTED
+                           if written_ids else _mx.INFLUENCE_STAGE_DECISION),
+                    decision_delivered=True,
+                    published_or_persisted=bool(written_ids),
+                    evidence_count=len(written_ids),
+                    persisted_refs=([f"graph_fact:{fid}"
+                                     for fid in written_ids[:20]]),
+                    actual_source=deep_influence.get("actual_source"),
+                    actual_provider=deep_influence.get("actual_provider"),
+                    fallback_reason=deep_influence.get("fallback_reason"),
+                    outcome=("success" if written_ids else "silent"),
+                    reason_code=("exploration_stored_only"
+                                 if written_ids else "no_new_contribution"),
+                    entity_extra={
+                        "eligible_count": deep_influence.get("eligible_count"),
+                        "selection_source": deep_influence.get(
+                            "selection_source")})
+            except Exception:
+                logger.warning("[deep_sleep] influence emit failed — "
+                               "fail-open | chat_id=%s", chat_id)
         # ── mca-06 T-4728 (spec §8.5 конец, THR-12): согласованность
         # запись/счётчик/статус. `written` инкрементируется ТОЛЬКО при
         # подтверждённом `fact_id`. Все попытки записи упали (после счёта) →

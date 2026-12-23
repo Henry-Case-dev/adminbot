@@ -1,0 +1,816 @@
+{
+  "schema": "vmq-continuation-evidence-v1",
+  "date": "2026-12-23",
+  "task": "vmq-onto-01 continuation on production 2.58.381 (QAN consumer influence I-01..I-06/Q-09)",
+  "base_commit": "ef156bd5ca0dc79eef1039b8a0af48c26b24fecd",
+  "base_version": "2.58.381",
+  "product_candidate": "deb5874d36b3c465b017a990ad307ec53d3d7798",
+  "branch": "feature/vmq-onto-01-continuation",
+  "map_status_counts_before": {
+    "REVIEW": 7,
+    "VERIFIED": 28,
+    "READY_FOR_LIVE": 7,
+    "PENDING": 31
+  },
+  "map_status_counts_after": {
+    "REVIEW": 14,
+    "VERIFIED": 28,
+    "READY_FOR_LIVE": 7,
+    "PENDING": 24
+  },
+  "map_note": "I-01..I-06 and Q-09 move PENDING->REVIEW after local implementation + deterministic tests/probe; VERIFIED/READY_FOR_LIVE counts unchanged; independent review and live preprod artifacts remain required; slice-graph.json absent (honest)",
+  "scope": "truthful QAN consumer influence traces and selection_changed/decision_delivered/published_or_persisted for memory/archive, nostalgia, ordinary sleep, deep sleep, ordinary initiative, meme initiative; same-pool influence comparison; no deploy/version bump/prod writes",
+  "status_effect": "I-01..I-06,Q-09 PENDING->REVIEW only (no VERIFIED inflation); external/live rows unchanged",
+  "evidence_dir": "plans/features/vmq-onto-01/evidence/continuation-2.58.381/README.md",
+  "machine_summary": "plans/features/vmq-onto-01/evidence/continuation-2.58.381/summary.json",
+  "artifacts": {
+    "readme": {
+      "path": "plans/features/vmq-onto-01/evidence/continuation-2.58.381/README.md",
+      "sha256": "d728626053cb593d99aae41849ca2d12cdb213260319bd3e2a5bc808c986db53"
+    },
+    "consumer_influence_probe": {
+      "path": "plans/features/vmq-onto-01/evidence/continuation-2.58.381/consumer-influence-probe.json",
+      "sha256": "8ed01abbb70acca9c293f88f4d635bcbbe8bb75141f2ef6df9b898c7d8e304d3"
+    },
+    "probe_script": {
+      "path": "plans/features/vmq-onto-01/evidence/continuation-2.58.381/probe_consumer_influence.py",
+      "sha256": "6c894fa6cc56a05b44b8bf75763571515a4e599e330bea80b900ac5d598ffc8c"
+    },
+    "tests": {
+      "path": "tests/test_vmq_q1_consumer_influence.py",
+      "sha256": "2cfa5ee752495abfd634c62240554b920e787b43d52756e93c044e57f774404f"
+    }
+  },
+  "rows": {
+    "I-01": {
+      "slice": "VMQ-Q1",
+      "status_after": "REVIEW",
+      "live_required": true,
+      "live_when": "preprod",
+      "local_disposition": "implemented_local_review_round3_fixed_ready_for_review_live_pending",
+      "implemented": [
+        "services/mca_episodes.py::process_batch returns actual episode_ids",
+        "services/mca_exploration.py::execute_archive_sample_job persisted success uses actual episode count/refs + coverage delta",
+        "zero/duplicate FINAL_NOT_USED reports influence_stage=not_persisted, decision_delivered=false, published_or_persisted=false, evidence_count=0, persisted_refs=[], skipped exploration_not_used; coverage fields separated"
+      ],
+      "tests": [
+        "tests/test_vmq_q1_consumer_influence.py::test_i01_archive_focus_selection_persisted_success_and_retry",
+        "tests/test_vmq_q1_consumer_influence.py::test_i01_archive_zero_written_reports_not_persisted_honestly"
+      ],
+      "probe_ref": "plans/features/vmq-onto-01/evidence/continuation-2.58.381/consumer-influence-probe.json scenario I-01 zero_written_duplicate + success_written",
+      "local_evidence": {
+        "row": "I-01",
+        "zero_written_duplicate": {
+          "status": "succeeded",
+          "retry": "already_running",
+          "selection": {
+            "period": "2023-11",
+            "baseline_focus_ref": "archive:-100:2023-10",
+            "chosen_focus_ref": "archive:-100:2023-11",
+            "selection_changed": true,
+            "actual_source": "quantum",
+            "actual_provider": "lfdr"
+          },
+          "job": {
+            "job_status": "succeeded",
+            "payload_chosen": "archive:-100:2023-11",
+            "payload_baseline": "archive:-100:2023-10"
+          },
+          "duplicate_pre_extracted": 2,
+          "episodes_before": 2,
+          "episodes_after": 2,
+          "episodes_after_retry": 2,
+          "coverage_before": [],
+          "coverage_after": [
+            {
+              "period": "2023-11",
+              "verified_unique": 2,
+              "episodes": 0
+            }
+          ],
+          "event": {
+            "outcome": "skipped",
+            "reason_code": "exploration_not_used",
+            "influence_stage": "not_persisted",
+            "selection_changed": true,
+            "decision_delivered": false,
+            "published_or_persisted": false,
+            "evidence_count": 0,
+            "persisted_refs": [],
+            "coverage_updated": true,
+            "coverage_verified_before": 0,
+            "coverage_verified_after": 2,
+            "coverage_episodes_before": 0,
+            "coverage_episodes_after": 0,
+            "final": "not_used",
+            "rejection_reason": "exploration_not_used"
+          }
+        },
+        "success_written": {
+          "status": "succeeded",
+          "retry": "already_running",
+          "selection": {
+            "period": "2023-11",
+            "baseline_focus_ref": "archive:-100:2023-10",
+            "chosen_focus_ref": "archive:-100:2023-11",
+            "selection_changed": true,
+            "actual_source": "quantum",
+            "actual_provider": "lfdr"
+          },
+          "job": {
+            "job_status": "succeeded",
+            "payload_chosen": "archive:-100:2023-11",
+            "payload_baseline": "archive:-100:2023-10"
+          },
+          "duplicate_pre_extracted": 0,
+          "episodes_before": 0,
+          "episodes_after": 2,
+          "episodes_after_retry": 2,
+          "coverage_before": [],
+          "coverage_after": [
+            {
+              "period": "2023-11",
+              "verified_unique": 2,
+              "episodes": 2
+            }
+          ],
+          "event": {
+            "outcome": "success",
+            "reason_code": "exploration_accepted",
+            "influence_stage": "persisted",
+            "selection_changed": true,
+            "decision_delivered": true,
+            "published_or_persisted": true,
+            "evidence_count": 2,
+            "persisted_refs": [
+              "episode:4a3301a7dd9e4525a351e8582253ab6e",
+              "episode:90d395ea2752425287d9c383b7b105ac",
+              "mca_archive_coverage:-100:2023-11"
+            ],
+            "coverage_updated": true,
+            "coverage_verified_before": 0,
+            "coverage_verified_after": 2,
+            "coverage_episodes_before": 0,
+            "coverage_episodes_after": 2,
+            "final": "stored_only",
+            "rejection_reason": null
+          }
+        }
+      },
+      "residual": "real preprod consumer-memory.json, independent review and live direct-fact/provenance regression evidence pending"
+    },
+    "I-02": {
+      "slice": "VMQ-Q1",
+      "status_after": "REVIEW",
+      "live_required": true,
+      "live_when": "preprod",
+      "local_disposition": "implemented_local_review_round3_no_change_fixed_ready_for_review_live_pending",
+      "implemented": [
+        "services/nostalgia_worker.py::_pick_candidate applies chosen episode only when it changes episode/order/output for all pool sizes 2-4 and >4",
+        "no-change baseline draw (index0) keeps selection_changed=false/decision_delivered=false and emits no decision_delivered/published event; _emit_qan_persisted skips no-change candidates",
+        "single-eligible and deferred paths make no false influence/delivery claims; changed draws still produce different shown_refs/year_lines/text/prompt and truthful decision event"
+      ],
+      "tests": [
+        "tests/test_vmq_q1_consumer_influence.py::test_i02_pick_candidate_applies_qan_focus_for_all_pool_sizes",
+        "tests/test_vmq_q1_consumer_influence.py::test_i02_pick_candidate_deferred_draw_no_false_influence",
+        "tests/test_vmq_q1_consumer_influence.py::test_i02_single_eligible_episode_does_not_claim_influence",
+        "tests/test_vmq_q1_consumer_influence.py::test_i02_nostalgia_direction_uses_qan_focus_with_truthful_trace"
+      ],
+      "probe_ref": "plans/features/vmq-onto-01/evidence/continuation-2.58.381/consumer-influence-probe.json scenario I-02 same_pool_4 + single_no_influence",
+      "local_evidence": {
+        "row": "I-02",
+        "same_pool_4": [
+          {
+            "u": 0.1,
+            "pool_size": 4,
+            "shown_refs": [
+              "episode:ep-3",
+              "episode:ep-2",
+              "episode:ep-1",
+              "episode:ep-0"
+            ],
+            "year_lines": [
+              "ep:episode:ep-3 year:2023",
+              "ep:episode:ep-2 year:2022",
+              "ep:episode:ep-1 year:2021",
+              "ep:episode:ep-0 year:2020"
+            ],
+            "text": "ep:episode:ep-3 year:2023",
+            "prompt_sha12": "83b87517de63",
+            "direction": {
+              "index": 0,
+              "baseline_focus_ref": "episode:ep-3",
+              "chosen_focus_ref": "episode:ep-3",
+              "deterministic_reference_choice": "episode:ep-3",
+              "selection_changed": false,
+              "decision_delivered": false,
+              "operation_id": "p1"
+            },
+            "events": [
+              {
+                "stage": "selected",
+                "chosen": "episode:ep-3",
+                "baseline": "episode:ep-3",
+                "selection_changed": false,
+                "decision_delivered": false
+              }
+            ]
+          },
+          {
+            "u": 0.6,
+            "pool_size": 4,
+            "shown_refs": [
+              "episode:ep-1",
+              "episode:ep-3",
+              "episode:ep-2",
+              "episode:ep-0"
+            ],
+            "year_lines": [
+              "ep:episode:ep-1 year:2021",
+              "ep:episode:ep-3 year:2023",
+              "ep:episode:ep-2 year:2022",
+              "ep:episode:ep-0 year:2020"
+            ],
+            "text": "ep:episode:ep-1 year:2021",
+            "prompt_sha12": "71cb29f277db",
+            "direction": {
+              "index": 2,
+              "baseline_focus_ref": "episode:ep-3",
+              "chosen_focus_ref": "episode:ep-1",
+              "deterministic_reference_choice": "episode:ep-3",
+              "selection_changed": true,
+              "decision_delivered": true,
+              "operation_id": "p1"
+            },
+            "events": [
+              {
+                "stage": "selected",
+                "chosen": "episode:ep-1",
+                "baseline": "episode:ep-3",
+                "selection_changed": true,
+                "decision_delivered": false
+              },
+              {
+                "stage": "decision_delivered",
+                "chosen": "episode:ep-1",
+                "baseline": "episode:ep-3",
+                "selection_changed": true,
+                "decision_delivered": true
+              }
+            ]
+          }
+        ],
+        "different_output": true,
+        "no_change_truthful": true,
+        "changed_truthful": true,
+        "single_no_influence": {
+          "u": 0.99,
+          "pool_size": 1,
+          "shown_refs": [
+            "episode:ep-0"
+          ],
+          "year_lines": [
+            "ep:episode:ep-0 year:2020"
+          ],
+          "text": "ep:episode:ep-0 year:2020",
+          "prompt_sha12": "9d4564bbf287",
+          "direction": {
+            "index": null,
+            "baseline_focus_ref": null,
+            "chosen_focus_ref": null,
+            "deterministic_reference_choice": null,
+            "selection_changed": null,
+            "decision_delivered": null,
+            "operation_id": null
+          },
+          "events": []
+        }
+      },
+      "residual": "real preprod consumer-nostalgia.json publication/anti-spam evidence pending; existing nostalgia publication suite has pre-existing baseline environment failures reproduced on base archive"
+    },
+    "I-03": {
+      "slice": "VMQ-Q1",
+      "status_after": "REVIEW",
+      "live_required": true,
+      "live_when": "preprod",
+      "local_disposition": "implemented_local_evidence_ready_for_review_live_pending",
+      "implemented": [
+        "services/dream_worker.py::_process_chat QAN cluster focus selection with deterministic reference choice and persisted watermark/pending semantics preserved",
+        "persisted graph_fact ref only after confirmed belief write; idempotent retry keeps watermark/no new belief"
+      ],
+      "tests": [
+        "tests/test_vmq_q1_consumer_influence.py::test_i03_ordinary_sleep_qan_focus_persists_truthful_influence"
+      ],
+      "probe_ref": "plans/features/vmq-onto-01/evidence/continuation-2.58.381/consumer-influence-probe.json scenario I-03",
+      "local_evidence": {
+        "row": "I-03",
+        "run1": {
+          "clusters": 2,
+          "distilled": 2,
+          "unchanged": 0,
+          "errors": 0,
+          "window_skips": 0,
+          "budget_stop": false,
+          "deferred": 0
+        },
+        "run2_distilled": 0,
+        "beliefs_after_run1": [
+          {
+            "id": 5,
+            "fact": "вывод номер 1",
+            "kind": "belief",
+            "status": "confirmed"
+          },
+          {
+            "id": 6,
+            "fact": "вывод номер 2",
+            "kind": "belief",
+            "status": "confirmed"
+          }
+        ],
+        "beliefs_after_run2_count": 2,
+        "watermark": 4,
+        "selection_event": [
+          {
+            "chosen_focus_ref": "cluster:1,2",
+            "baseline_focus_ref": "cluster:3,4",
+            "selection_changed": true,
+            "decision_delivered": false,
+            "published_or_persisted": false,
+            "actual_source": "quantum",
+            "actual_provider": "lfdr"
+          }
+        ],
+        "persisted_event": [
+          {
+            "selection_changed": true,
+            "decision_delivered": true,
+            "published_or_persisted": true,
+            "evidence_count": 1,
+            "persisted_refs": [
+              "graph_fact:5"
+            ],
+            "outcome": "success"
+          }
+        ]
+      },
+      "residual": "real preprod consumer-sleep.json pending; independent review pending; baseline fake-LLM dream tests fail identically on base archive"
+    },
+    "I-04": {
+      "slice": "VMQ-Q1",
+      "status_after": "REVIEW",
+      "live_required": true,
+      "live_when": "preprod",
+      "local_disposition": "implemented_local_evidence_ready_for_review_live_pending",
+      "implemented": [
+        "services/mca_dream_history.py select_historical_candidates baseline/chosen refs + selection_changed on same pool",
+        "services/dream_worker.py deep report anchors.selection/anchors.influence + selected/persisted random_uses events with graph_fact refs"
+      ],
+      "tests": [
+        "tests/test_vmq_q1_consumer_influence.py::test_i04_deep_selection_meta_keeps_reference_choice_and_changed"
+      ],
+      "probe_ref": "plans/features/vmq-onto-01/evidence/continuation-2.58.381/consumer-influence-probe.json scenario I-04",
+      "local_evidence": {
+        "selection_meta": {
+          "source": "quantum",
+          "purpose": "less_studied_periods",
+          "seed": null,
+          "k": 2,
+          "pool": 3,
+          "baseline_focus_ref": "tg:-100:11",
+          "chosen_focus_ref": "tg:-100:12",
+          "deterministic_reference_choice": "tg:-100:11",
+          "selection_changed": true,
+          "baseline_refs": [
+            "tg:-100:11",
+            "tg:-100:12"
+          ],
+          "chosen_refs": [
+            "tg:-100:12",
+            "tg:-100:13"
+          ],
+          "provider_id": "lfdr",
+          "fallback_reason": null
+        },
+        "report_anchors": {
+          "found": 2,
+          "filtered": 0,
+          "independent": 0,
+          "bot_self_excluded": 0,
+          "reject_reasons": {},
+          "influence": {
+            "baseline_focus_ref": "tg:-100:11",
+            "chosen_focus_ref": "tg:-100:12",
+            "deterministic_reference_choice": "tg:-100:11",
+            "selection_changed": true,
+            "decision_delivered": true,
+            "published_or_persisted": true,
+            "evidence_count": 1,
+            "persisted_refs": [
+              "graph_fact:1"
+            ],
+            "eligible_count": 3,
+            "actual_source": "quantum",
+            "actual_provider": "lfdr",
+            "fallback_reason": null
+          },
+          "selection": {
+            "source": "quantum",
+            "purpose": "less_studied_periods",
+            "seed": [],
+            "k": 2,
+            "pool": 3,
+            "picked": [
+              1,
+              2
+            ],
+            "baseline_focus_ref": "tg:-100:11",
+            "chosen_focus_ref": "tg:-100:12",
+            "deterministic_reference_choice": "tg:-100:11",
+            "selection_changed": true,
+            "provider_id": "lfdr",
+            "fallback_reason": null
+          }
+        },
+        "deep_run": {
+          "status": "ok",
+          "paradigms": 1,
+          "tokens": 89,
+          "traits": 0
+        }
+      },
+      "residual": "real multi-year preprod consumer-deep-sleep.json pending; Q-04/QM-08 IBM hardware remains blocked_external"
+    },
+    "I-05": {
+      "slice": "VMQ-Q1",
+      "status_after": "REVIEW",
+      "live_required": true,
+      "live_when": "preprod",
+      "local_disposition": "implemented_local_evidence_ready_for_review_live_pending",
+      "implemented": [
+        "services/direct_chat_service.py::handle_initiative conversation selection baseline/chosen; decision_delivered event after decide_initiative",
+        "published event only after actual send + existing mca_bot_outputs ledger row; hard gate silence produces no forced publish/ledger row"
+      ],
+      "tests": [
+        "tests/test_vmq_q1_consumer_influence.py::test_i05_initiative_selection_changed_and_delivered_without_forced_publish"
+      ],
+      "probe_ref": "plans/features/vmq-onto-01/evidence/continuation-2.58.381/consumer-influence-probe.json scenario Q-09/I-05 delivery and silent_negative",
+      "local_evidence": {
+        "delivery": {
+          "row": "I-05",
+          "status": "sent",
+          "sent_count": 1,
+          "ledger_rows": [
+            {
+              "output_id": 1,
+              "correlation_id": "probe-q09-ok",
+              "output_kind": "initiative_reply",
+              "delivery_status": "delivered"
+            }
+          ],
+          "events": [
+            {
+              "stage": "selected",
+              "selection_changed": true,
+              "decision_delivered": false,
+              "published_or_persisted": false,
+              "persisted_refs": null
+            },
+            {
+              "stage": "decision_delivered",
+              "selection_changed": true,
+              "decision_delivered": true,
+              "published_or_persisted": false,
+              "persisted_refs": null
+            },
+            {
+              "stage": "published",
+              "selection_changed": true,
+              "decision_delivered": true,
+              "published_or_persisted": true,
+              "persisted_refs": [
+                "mca_bot_outputs:1"
+              ]
+            }
+          ]
+        },
+        "silent_negative": {
+          "status": "silent",
+          "sent_extra": 0,
+          "ledger_rows": 0,
+          "events": [
+            {
+              "stage": "selected",
+              "selection_changed": true,
+              "decision_delivered": false,
+              "published_or_persisted": false
+            },
+            {
+              "stage": "decision_delivered",
+              "selection_changed": true,
+              "decision_delivered": false,
+              "published_or_persisted": false
+            }
+          ],
+          "forced_publish": false
+        }
+      },
+      "residual": "real preprod consumer-initiative.json and live Telegram/broadcast evidence pending"
+    },
+    "I-06": {
+      "slice": "VMQ-Q1",
+      "status_after": "REVIEW",
+      "live_required": true,
+      "live_when": "preprod",
+      "local_disposition": "implemented_local_evidence_ready_for_review_live_pending",
+      "implemented": [
+        "services/meme_initiative.py::select_context_focus QAN focus among real window messages before existing summary",
+        "full window/prompts/budget/placeholder/image pipeline/dedup/quota/ledger preserved; influence facts + selected/published events"
+      ],
+      "tests": [
+        "tests/test_vmq_q1_consumer_influence.py::test_i06_meme_focus_changes_summary_input_keeps_prompts_and_ledger"
+      ],
+      "probe_ref": "plans/features/vmq-onto-01/evidence/continuation-2.58.381/consumer-influence-probe.json scenario I-06",
+      "local_evidence": {
+        "row": "I-06",
+        "runs": [
+          {
+            "label": "a",
+            "u_focus": 0.9,
+            "status": "sent",
+            "published": true,
+            "summary_input_first": "реплика про рыб",
+            "summary_input_len": 3,
+            "summary_text": "выжимка по реплика про рыб",
+            "system_prompt_exact": true,
+            "image_prompt_exact": true,
+            "influence": {
+              "baseline_focus_ref": "msg:1",
+              "chosen_focus_ref": "msg:3",
+              "decision_delivered": true,
+              "deterministic_reference_choice": "msg:1",
+              "eligible_count": 3,
+              "fallback_reason": null,
+              "published_or_persisted": false,
+              "selection_changed": true,
+              "selection_source": "quantum"
+            },
+            "ledger_spent": 1,
+            "events": [
+              {
+                "stage": "selected",
+                "selection_changed": true,
+                "chosen_focus_ref": "msg:3",
+                "baseline_focus_ref": "msg:1",
+                "decision_delivered": false,
+                "published_or_persisted": false,
+                "persisted_refs": null
+              },
+              {
+                "stage": "published",
+                "selection_changed": true,
+                "chosen_focus_ref": "msg:3",
+                "baseline_focus_ref": "msg:1",
+                "decision_delivered": true,
+                "published_or_persisted": true,
+                "persisted_refs": [
+                  "mca_bot_outputs:1"
+                ]
+              }
+            ]
+          },
+          {
+            "label": "b",
+            "u_focus": 0.1,
+            "status": "sent",
+            "published": true,
+            "summary_input_first": "реплика про кота",
+            "summary_input_len": 3,
+            "summary_text": "выжимка по реплика про кота",
+            "system_prompt_exact": true,
+            "image_prompt_exact": true,
+            "influence": {
+              "baseline_focus_ref": "msg:1",
+              "chosen_focus_ref": "msg:1",
+              "decision_delivered": true,
+              "deterministic_reference_choice": "msg:1",
+              "eligible_count": 3,
+              "fallback_reason": null,
+              "published_or_persisted": false,
+              "selection_changed": false,
+              "selection_source": "quantum"
+            },
+            "ledger_spent": 1,
+            "events": [
+              {
+                "stage": "selected",
+                "selection_changed": false,
+                "chosen_focus_ref": "msg:1",
+                "baseline_focus_ref": "msg:1",
+                "decision_delivered": false,
+                "published_or_persisted": false,
+                "persisted_refs": null
+              },
+              {
+                "stage": "published",
+                "selection_changed": false,
+                "chosen_focus_ref": "msg:1",
+                "baseline_focus_ref": "msg:1",
+                "decision_delivered": true,
+                "published_or_persisted": true,
+                "persisted_refs": [
+                  "mca_bot_outputs:2"
+                ]
+              }
+            ]
+          }
+        ],
+        "different_focus_summary": true
+      },
+      "residual": "real model/image e2e and preprod consumer-meme.json pending"
+    },
+    "Q-09": {
+      "slice": "VMQ-Q1",
+      "status_after": "REVIEW",
+      "live_required": true,
+      "live_when": "preprod",
+      "local_disposition": "implemented_local_evidence_ready_for_review_live_pending",
+      "implemented": [
+        "services/mca_exploration.py::choose_conversation_alternative same-pool baseline/chosen refs + selection_changed",
+        "services/direct_chat_service.py decision/published stages prove influence reaches decision and actual delivery without forced publish"
+      ],
+      "tests": [
+        "tests/test_vmq_q1_consumer_influence.py::test_q09_same_pool_different_draws_change_admissible_focus",
+        "tests/test_vmq_q1_consumer_influence.py::test_i05_initiative_selection_changed_and_delivered_without_forced_publish"
+      ],
+      "probe_ref": "plans/features/vmq-onto-01/evidence/continuation-2.58.381/consumer-influence-probe.json scenario Q-09",
+      "local_evidence": {
+        "pool": [
+          "primary",
+          "alt-1",
+          "alt-2"
+        ],
+        "run0": {
+          "chosen": "alt-1",
+          "baseline": "primary",
+          "selection_changed": true,
+          "actual_source": "quantum"
+        },
+        "run1": {
+          "chosen": "alt-2",
+          "baseline": "primary",
+          "selection_changed": true,
+          "actual_source": "quantum"
+        },
+        "different_admissible_focus": true,
+        "events": [
+          {
+            "operation_id": "save-pool-0",
+            "chosen_focus_ref": "alt-1",
+            "baseline_focus_ref": "primary",
+            "selection_changed": true
+          },
+          {
+            "operation_id": "save-pool-1",
+            "chosen_focus_ref": "alt-2",
+            "baseline_focus_ref": "primary",
+            "selection_changed": true
+          }
+        ]
+      },
+      "residual": "real preprod same-pool-influence.json and external provider matrix live pending"
+    }
+  },
+  "checks": {
+    "new_test_file": {
+      "path": "tests/test_vmq_q1_consumer_influence.py",
+      "passed": 14,
+      "failed": 0
+    },
+    "targeted_archive_qnd_status_initiative": {
+      "files": 9,
+      "passed": 131,
+      "failed": 0
+    },
+    "mca10a_block_a_e": {
+      "passed": 76,
+      "failed": 4,
+      "failed_class": "pre-existing baseline classes reproduced on ef156bd5c archive: block_c/d 3 fixtures + reason_codes_additive_only pinned count"
+    },
+    "sleep_meme_smoke": {
+      "passed": 176,
+      "failed": 3,
+      "failed_class": "pre-existing baseline mca06_sleep_h explore_on + meme schema-version-pinned migration tests reproduced on base archive"
+    },
+    "mca05_episode_contract": {
+      "passed": 86,
+      "failed": 11,
+      "failed_class": "pre-existing baseline fake-LLM signature TypeErrors reproduced on base archive"
+    },
+    "prior_status_r04_r05b_r06_shop_selfdiag_smoke": {
+      "passed": 146,
+      "failed": 0
+    },
+    "known_base_failures": {
+      "test_reason_codes_additive_only": "pre-existing pinned REASON_CODES count vs IBM P5 literals; no reason code added",
+      "evol001_status_widgets": "27 passed, 5 pre-existing stale markup assertions on untouched web files",
+      "dream_smoke_extra": "74 passed, 18 pre-existing baseline fake-LLM role kwarg failures"
+    },
+    "independent_probe_clean_rerun": {
+      "i02_same_pool": {
+        "draw0_decision_delivered": false,
+        "draw0_events_only_selected": true,
+        "draw1_selection_changed": true,
+        "draw1_decision_delivered": true,
+        "draw1_shown_refs": [
+          "episode:ep-1",
+          "episode:ep-3",
+          "episode:ep-2",
+          "episode:ep-0"
+        ]
+      },
+      "i02_deferred": {
+        "selection_changed": false,
+        "decision_delivered": false
+      },
+      "result": "no-change truthful confirmed (B1/B2 fixes preserved)"
+    },
+    "probe_script": "plans/features/vmq-onto-01/evidence/continuation-2.58.381/probe_consumer_influence.py ran OK (I-01 zero/success, I-02 same_pool_4/single, I-03..I-06/Q-09)",
+    "js": "node --check web/app.js OK; 7 focused QRNG/R04-04 JS tests PASS",
+    "py_compile": "changed modules/probes/test OK",
+    "git_diff_check": "clean",
+    "ui": "no web/UI/JS changes; pure backend/telemetry; visual gate not applicable",
+    "new_probe": "plans/features/vmq-onto-01/evidence/continuation-2.58.381/probe_consumer_influence.py ran OK; I-02 no_change_truthful=true changed_truthful=true"
+  },
+  "environment_note": "slice-graph.json absent from base/branch/workspace; requirements_gate plan still reports only that missing historical graph file; no fabricated slice-graph added",
+  "external_residual": {
+    "ibm_hardware_live": "NOT_VERIFIED: no owner IBM credentials/QPU; Q-04/QM-08 blocked_external",
+    "live_consumer_artifacts": "NOT_VERIFIED: expected preprod consumer-memory/nostalgia/sleep/deep-sleep/initiative/meme and same-pool-influence JSON artifacts are not produced by controlled local probes; statuses REVIEW only",
+    "review": "independent Reviewer re-check pending for candidate f325da69eeae4e1619e764393d1ffd3a656b2237"
+  },
+  "changed_files": [
+    "services/mca_exploration.py",
+    "services/mca_episodes.py",
+    "services/nostalgia_worker.py",
+    "services/direct_chat_service.py",
+    "services/dream_worker.py",
+    "services/mca_dream_history.py",
+    "services/meme_initiative.py",
+    "services/status_service.py",
+    "tests/test_vmq_q1_consumer_influence.py",
+    "plans/features/vmq-onto-01/evidence/continuation-2.58.381/README.md",
+    "plans/features/vmq-onto-01/evidence/continuation-2.58.381/consumer-influence-probe.json",
+    "plans/features/vmq-onto-01/evidence/continuation-2.58.381/probe_consumer_influence.py",
+    "plans/features/vmq-onto-01/evidence/continuation-2.58.381/summary.json"
+  ],
+  "product_candidates": [
+    "fdf931e4669bb8ca6c84029a598e82276278e916",
+    "f325da69eeae4e1619e764393d1ffd3a656b2237",
+    "deb5874d36b3c465b017a990ad307ec53d3d7798"
+  ],
+  "review_round3": {
+    "review_ref": "/workspace/adminbot/evidence/review-source-inputs-vmq/round3-consumer-influence/REVIEW.md",
+    "independent_probe_ref": "/workspace/adminbot/evidence/review-source-inputs-vmq/round3-consumer-influence/independent_probe1.py/log",
+    "verdict_before": "FAIL (2 reproduced blockers B1/B2 on candidate fdf931e4669bb8ca6c84029a598e82276278e916)",
+    "verdict_after_fix": "fixed in candidate f325da69eeae4e1619e764393d1ffd3a656b2237; independent review re-check pending",
+    "blockers_fixed": [
+      "B1 I-02: _pick_candidate applies QAN choice to actual shown candidate for 2-4 and >4 pools; selection event decision_delivered=false until applied; consumer tests/probe prove different output/year_lines/text/prompt; single/deferred no false influence",
+      "B2 I-01: execute_archive_sample_job uses real process_batch episode_ids; success persisted evidence_count/refs actual episodes; zero/duplicate FINAL_NOT_USED emits not_persisted, count0, no evidence refs, outcome skipped, coverage separated"
+    ],
+    "evidence_refs": [
+      "plans/features/vmq-onto-01/evidence/continuation-2.58.381/README.md",
+      "plans/features/vmq-onto-01/evidence/continuation-2.58.381/consumer-influence-probe.json",
+      "plans/features/vmq-onto-01/evidence/continuation-2.58.381/probe_consumer_influence.py",
+      "tests/test_vmq_q1_consumer_influence.py"
+    ],
+    "status_effect": "none: I-01..I-06/Q-09 remain REVIEW; counts 14 REVIEW / 28 VERIFIED / 7 READY_FOR_LIVE / 24 PENDING"
+  },
+  "review_round3_followup": {
+    "scope": "targeted recheck blocker I-02 no-change baseline-index0 draw",
+    "fixed_in_candidate": "deb5874d36b3c465b017a990ad307ec53d3d7798",
+    "fix": "when chosen episode/content/order/prompt equal baseline: selection_changed=false, decision_delivered=false, no decision_delivered/published event; _emit_qan_persisted skips no-change candidates; changed draws still emit truthful selection_changed/decision_delivered; single/deferred truthful",
+    "evidence_refs": [
+      "plans/features/vmq-onto-01/evidence/continuation-2.58.381/README.md",
+      "plans/features/vmq-onto-01/evidence/continuation-2.58.381/consumer-influence-probe.json",
+      "plans/features/vmq-onto-01/evidence/continuation-2.58.381/probe_consumer_influence.py",
+      "tests/test_vmq_q1_consumer_influence.py"
+    ],
+    "independent_probe_clean_rerun": {
+      "i02_same_pool": {
+        "draw0_decision_delivered": false,
+        "draw0_events": [
+          "selected(decision=false)"
+        ],
+        "draw1_selection_changed": true,
+        "draw1_decision_delivered": true,
+        "draw1_output_changed": true
+      },
+      "i02_deferred": {
+        "selection_changed": false,
+        "decision_delivered": false
+      },
+      "result": "no-change truthful confirmed"
+    },
+    "status_effect": "none (I-01..I-06/Q-09 remain REVIEW; counts 14/28/7/24)"
+  }
+}
