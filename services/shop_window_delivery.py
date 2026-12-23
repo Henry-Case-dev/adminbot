@@ -299,6 +299,7 @@ def _event_info(event) -> dict[str, Any]:
         chat_id = 0
     return {
         "chat_id": chat_id,
+        "chat_type": str(getattr(chat, "type", "") or ""),
         "thread_id": _source_thread(event, message),
         "message_id": (int(getattr(message, "message_id", 0) or 0)
                        if message is not None else 0),
@@ -330,6 +331,238 @@ def _source_thread(event, message) -> int | None:
     return None
 
 
+def _norm_thread(value) -> int | None:
+    if value is None:
+        return None
+    try:
+        return int(value)
+    except (TypeError, ValueError):
+        return None
+
+
+def _event_is_private_dm(info: dict[str, Any], owner_user_id: int) -> bool:
+    chat_id = int(info.get("chat_id") or 0)
+    if chat_id <= 0:
+        return False
+    chat_type = str(info.get("chat_type") or "")
+    if chat_type == "private":
+        return True
+    return chat_id == int(owner_user_id or 0)
+
+
+def desired_owner_transport(*, source_chat_id: int, owner_user_id: int,
+                            event=None, force_private: bool = False) -> str:
+    """Choose the interaction channel before looking up a window row.
+
+    Group commands/callbacks always start on the group ephemeral channel even
+    when an old private delivery exists; a private chat event or an explicit
+    DM continuation chooses private.  ``force_private`` never overrides an
+    actual group event.
+    """
+    info = _event_info(event)
+    event_chat = int(info.get("chat_id") or 0)
+    if int(source_chat_id or 0) > 0:
+        return "private"
+    if _event_is_private_dm(info, owner_user_id):
+        return "private"
+    if event_chat < 0:
+        return "ephemeral"
+    if force_private:
+        return "private"
+    return "ephemeral"
+
+
+def matching_owner_delivery(store, *, logical_window: str, purpose: str,
+                            owner_user_id: int, source_chat_id: int,
+                            source_thread_id: int | None,
+                            transport: str) -> WindowDelivery | None:
+    """Return only a binding matching this exact channel recipient scope."""
+    if store is None:
+        return None
+    rows = getattr(store, "active_deliveries", lambda *a, **k: ())(
+        logical_window, purpose=purpose, recipient_role="buyer")
+    want_thread = _norm_thread(source_thread_id)
+    for row in rows or ():
+        if int(row.recipient_user_id) != int(owner_user_id):
+            continue
+        if row.recipient_role != "buyer":
+            continue
+        if str(row.transport) != str(transport):
+            continue
+        if int(row.source_chat_id) != int(source_chat_id):
+            continue
+        if _norm_thread(row.source_thread_id) != want_thread:
+            continue
+        return row
+    return None
+
+
+async def _ephemeral_send_context(bot, *, source_chat_id: int,
+                                  event=None) -> dict[str, Any]:
+    """Current Telegram capability + per-event ephemeral send permission."""
+    info = _event_info(event)
+    supported = _ephemeral_supported(bot)
+    admin = bool(await bot_is_group_admin(bot, source_chat_id)
+                 if supported and int(source_chat_id or 0) < 0 else False)
+    callback_id = info.get("callback_id")
+    event_chat = int(info.get("chat_id") or 0)
+    incoming_eph = int(info.get("ephemeral_message_id") or 0)
+    reply_eph = int(info.get("reply_ephemeral_message_id") or 0)
+    reply_target = 0
+    if not callback_id:
+        if incoming_eph > 0:
+            reply_target = incoming_eph
+        elif reply_eph > 0 and event_chat == int(source_chat_id):
+            reply_target = reply_eph
+    can_send = bool(
+        supported and (
+            admin
+            or bool(callback_id)
+            or (reply_target > 0 and event_chat == int(source_chat_id))
+        ))
+    return {
+        "supported": supported,
+        "admin": admin,
+        "callback_id": callback_id if callback_id else None,
+        "reply_target": reply_target or None,
+        "replace_callback_query_message": (
+            (False if info.get("ephemeral_message_id") else True)
+            if callback_id and not admin else None),
+        "can_send": can_send,
+    }
+
+
+async def send_group_unavailable(store, bot, *, event=None,
+                                 source_chat_id: int = 0,
+                                 source_thread_id: int | None = None,
+                                 owner_user_id: int = 0,
+                                 session_token: str = "",
+                                 generation: int = 1) -> int:
+    """One neutral reply in the source topic when no personal channel works.
+
+    Contains no target/order/price/personal action token/payment data.  The
+    optional «Открыть меню» button is bound by an opaque short-lived owner,
+    chat/topic, session and revision key; a foreign click cannot open or
+    consume another participant's session.  If even the group write fails,
+    the factual non-delivery is logged/recorded without any DM attempt.
+    """
+    if bot is None:
+        return 0
+    info = _event_info(event)
+    if not info or info.get("callback_id"):
+        return 0
+    source_chat_id = int(source_chat_id or info.get("chat_id") or 0)
+    if source_chat_id >= 0 or int(info.get("chat_id") or 0) != source_chat_id:
+        return 0
+    source_message_id = int(info.get("message_id") or 0)
+    if source_message_id <= 0:
+        return 0
+    source_thread_id = _norm_thread(
+        source_thread_id if source_thread_id is not None
+        else info.get("thread_id"))
+    owner_user_id = int(owner_user_id or getattr(
+        getattr(event, "from_user", None), "id", 0) or 0)
+    text = "Не получилось открыть меню здесь."
+    keyboard = None
+    try:
+        from aiogram.types import InlineKeyboardButton, InlineKeyboardMarkup
+    except Exception:      # noqa: BLE001 — plain neutral text still works
+        InlineKeyboardButton = InlineKeyboardMarkup = None
+    if _ephemeral_supported(bot):
+        link = await create_link(
+            store, owner_user_id=owner_user_id,
+            source_chat_id=source_chat_id,
+            source_thread_id=source_thread_id,
+            session_token=str(session_token or ""),
+            generation=max(1, int(generation or 1)))
+        if link is not None and InlineKeyboardMarkup is not None:
+            try:
+                from services.shop_panel import PANEL_CALLBACK_PREFIX
+                prefix = str(PANEL_CALLBACK_PREFIX or "sp")
+            except Exception:      # noqa: BLE001
+                prefix = "sp"
+            keyboard = InlineKeyboardMarkup(inline_keyboard=[[
+                InlineKeyboardButton(
+                    text="Открыть меню",
+                    callback_data=f"{prefix}:open:{link.token}")]])
+    if keyboard is None:
+        url = await deep_link(bot, "")
+        if url and InlineKeyboardMarkup is not None:
+            text = ("Не получилось открыть меню здесь. Открой меню в "
+                    "личных сообщениях.")
+            keyboard = InlineKeyboardMarkup(inline_keyboard=[[
+                InlineKeyboardButton(text="Открыть меню", url=url)]])
+        else:
+            text = "Меню здесь сейчас недоступно."
+    kwargs: dict[str, Any] = {
+        "chat_id": int(source_chat_id),
+        "text": text,
+        "reply_to_message_id": int(source_message_id),
+    }
+    if source_thread_id is not None:
+        kwargs["message_thread_id"] = int(source_thread_id)
+    if keyboard is not None:
+        kwargs["reply_markup"] = keyboard
+    sent = None
+    try:
+        sent = await bot.send_message(**kwargs)
+    except Exception as exc:      # noqa: BLE001
+        error_text = str(exc).casefold()
+        if "repl" in error_text or "thread" in error_text:
+            kwargs.pop("reply_to_message_id", None)
+            try:
+                sent = await bot.send_message(**kwargs)
+            except Exception:      # noqa: BLE001
+                sent = None
+        if sent is None:
+            logger.warning(
+                "[shop-delivery] neutral group reply failed | chat=%s | %s",
+                source_chat_id, type(exc).__name__)
+            if store is not None:
+                await _record_delivery(
+                    store,
+                    logical_window=(f"public_hint:{source_chat_id}:"
+                                    f"{source_thread_id or 0}:"
+                                    f"{source_message_id}"),
+                    generation=1, state_version=1,
+                    purpose="public_hint", source_chat_id=source_chat_id,
+                    source_thread_id=source_thread_id,
+                    owner_user_id=owner_user_id,
+                    recipient_user_id=owner_user_id,
+                    recipient_role="buyer", transport="undelivered",
+                    delivery_chat_id=source_chat_id,
+                    telegram_message_id=None, ephemeral_message_id=None,
+                    deadline=None, cleanup_state=CLEANUP_UNAVAILABLE)
+            return 0
+    mid = int(getattr(sent, "message_id", 0) or 0)
+    if mid > 0 and store is not None:
+        register = getattr(store, "register_window", None)
+        if callable(register):
+            try:
+                await asyncio.to_thread(
+                    register, int(source_chat_id), int(owner_user_id),
+                    int(mid), kind="public_hint",
+                    thread_id=source_thread_id)
+            except Exception:      # noqa: BLE001 — hint cleanup registration
+                pass
+    return mid
+
+
+def _delivery_event_scope_ok(row, info: dict[str, Any]) -> bool:
+    if row is None:
+        return False
+    chat_id = int(info.get("chat_id") or 0)
+    if chat_id < 0:
+        return (str(row.transport) == "ephemeral"
+                and int(row.delivery_chat_id) == chat_id
+                and int(row.source_chat_id) == chat_id
+                and _norm_thread(row.source_thread_id)
+                == _norm_thread(info.get("thread_id")))
+    if chat_id > 0:
+        return str(row.transport) == "private"
+    return False
+
+
 async def lookup_event_delivery(store, event) -> WindowDelivery | None:
     """Resolve the unique delivery record for an incoming callback/message."""
     if store is None or event is None:
@@ -347,7 +580,7 @@ async def lookup_event_delivery(store, event) -> WindowDelivery | None:
                 delivery_chat_id=chat_id,
                 ephemeral_message_id=info["ephemeral_message_id"],
                 recipient_user_id=recipient)
-            if found is not None:
+            if _delivery_event_scope_ok(found, info):
                 return found
         # A private-chat continuation callback/message binds by its real id.
         if chat_id > 0 and info["message_id"]:
@@ -355,7 +588,7 @@ async def lookup_event_delivery(store, event) -> WindowDelivery | None:
                 delivery_chat_id=chat_id,
                 telegram_message_id=info["message_id"],
                 recipient_user_id=recipient)
-            if found is not None:
+            if _delivery_event_scope_ok(found, info):
                 return found
         # A reply to an ephemeral or private shop window binds to that window.
         if info.get("reply_ephemeral_message_id"):
@@ -363,14 +596,14 @@ async def lookup_event_delivery(store, event) -> WindowDelivery | None:
                 delivery_chat_id=chat_id,
                 ephemeral_message_id=info["reply_ephemeral_message_id"],
                 recipient_user_id=recipient)
-            if found is not None:
+            if _delivery_event_scope_ok(found, info):
                 return found
         if chat_id > 0 and info.get("reply_message_id"):
             found = lookup(
                 delivery_chat_id=chat_id,
                 telegram_message_id=info["reply_message_id"],
                 recipient_user_id=recipient)
-            if found is not None:
+            if _delivery_event_scope_ok(found, info):
                 return found
     except Exception:      # noqa: BLE001 — ambiguity/unreadable = no match
         logger.info("[shop-delivery] event lookup failed", exc_info=True)
@@ -417,7 +650,7 @@ async def lookup_event_deliveries(store, event) -> tuple[WindowDelivery, ...]:
                 recipient_user_id=recipient))
         for args in calls:
             for row in await asyncio.to_thread(lookup, **args) or ():
-                if row.id:
+                if row.id and _delivery_event_scope_ok(row, info):
                     seen[int(row.id)] = row
     except Exception:      # noqa: BLE001 — unreadable history = no match
         logger.info("[shop-delivery] historical event lookup failed",
@@ -428,11 +661,14 @@ async def lookup_event_deliveries(store, event) -> tuple[WindowDelivery, ...]:
 def _ephemeral_supported(bot) -> bool:
     """Whether this client/transport actually carries ephemeral parameters.
 
-    Only a proven capability may send personal content as an ephemeral group
-    message.  An aiogram Bot is checked by the installed Telegram method model
-    (version + serialized field); a transport double must explicitly declare
-    support or implement the paired ephemeral edit/delete API.  Uncertainty
-    falls back to the private chat, never to a public post.
+    Capability is checked against the installed Telegram method models and
+    the callable surface, not an aiogram release number: aiogram 3.31 already
+    serializes ``ephemeral_message_parameters`` and implements the paired
+    ephemeral edit/delete methods, while a version string alone proves
+    neither.  Only a proven capability may send personal content as an
+    ephemeral group message; a transport double must explicitly declare
+    support or implement the same callable surface.  Uncertainty falls back
+    to the permitted private channel, never to a public post.
     """
     if bot is None:
         return False
@@ -440,14 +676,15 @@ def _ephemeral_supported(bot) -> bool:
     if isinstance(explicit, bool):
         return explicit
     try:
-        import aiogram
         from aiogram.methods import SendMessage
-        from aiogram import Bot
-        if isinstance(bot, Bot):
-            parts = tuple(int(x) for x in str(aiogram.__version__).split(".")[:2])
-            return (parts >= (3, 34)
-                    and "ephemeral_message_parameters" in SendMessage.model_fields)
-    except Exception:      # noqa: BLE001 — non-aiogram transport/version
+        from aiogram.types import EphemeralMessageParameters
+        fields = getattr(SendMessage, "model_fields", {})
+        if "ephemeral_message_parameters" not in fields:
+            return False
+        param_fields = getattr(EphemeralMessageParameters, "model_fields", {})
+        if "receiver_user_id" not in param_fields:
+            return False
+    except Exception:      # noqa: BLE001 — non-aiogram transport
         pass
     return bool(callable(getattr(bot, "edit_ephemeral_message_text", None))
                 and callable(getattr(bot, "delete_ephemeral_message", None))
@@ -667,78 +904,125 @@ async def deliver_owner(store, bot, *, logical_window: str, generation: int = 1,
                         allow_private_fallback: bool = True,
                         create_link_on_failure: bool = False,
                         session_token: str = "") -> DeliveryOutcome:
-    """Send or edit the buyer's single interactive window privately."""
+    """Send or edit the buyer's single interactive window.
+
+    The channel is chosen BEFORE looking up a window row.  Group requests
+    stay in their source chat/topic via ephemeral delivery even when an older
+    private window exists; private fallback is permitted only when the group
+    personal channel is technically unavailable, never as an edit shortcut.
+    Public group messages/votes/results are owned by their existing services.
+    """
     if bot is None or store is None:
         return DeliveryOutcome(False, "transport_missing")
-    existing_rows = getattr(store, "active_deliveries", lambda *a, **k: ())(
-        logical_window, purpose=purpose, recipient_role="buyer")
-    existing = next((row for row in existing_rows
-                     if int(row.recipient_user_id) == int(owner_user_id)
-                     and row.transport in ("ephemeral", "private")), None)
-    if existing is not None and not force_private:
-        edited = await edit_delivery(
-            store, bot, existing, text=text, reply_markup=reply_markup,
-            parse_mode=parse_mode, state_version=state_version,
-            deadline=deadline)
-        if edited.ok:
-            return edited
-        if edited.reason not in ("not_modified",):
-            # Old binding unavailable/gone: revoke and deliver a replacement.
-            await _retire_row(store, bot, existing, reason="replaced")
     info = _event_info(event)
-    event_chat = info.get("chat_id", 0)
+    event_chat = int(info.get("chat_id") or 0)
     source_chat_id = int(source_chat_id or event_chat)
     if source_thread_id is None:
         source_thread_id = info.get("thread_id")
-    is_group = source_chat_id < 0
-    admin = await bot_is_group_admin(bot, source_chat_id) if is_group else False
-    callback_id = info.get("callback_id")
-    reply_eph = info.get("reply_ephemeral_message_id")
-    transport = "private"
-    delivery_chat_id = int(owner_user_id)
-    telegram_id = None
-    ephemeral_id = None
-    sent = None
-    failure_reason = ""
-    abort_fallback = False
-    if is_group and not force_private and _ephemeral_supported(bot):
-        can_callback_ephemeral = bool(callback_id)
-        can_reply_ephemeral = bool(reply_eph and event_chat == source_chat_id)
-        if admin or can_callback_ephemeral or can_reply_ephemeral:
+    source_thread_id = _norm_thread(source_thread_id)
+    owner_user_id = int(owner_user_id)
+    desired = desired_owner_transport(
+        source_chat_id=source_chat_id, owner_user_id=owner_user_id,
+        event=event, force_private=force_private)
+    group_scenario = bool(desired == "ephemeral" and source_chat_id < 0)
+
+    async def _final_failure(reason: str, *, link_token: str = "") -> DeliveryOutcome:
+        if group_scenario:
+            await send_group_unavailable(
+                store, bot, event=event, source_chat_id=source_chat_id,
+                source_thread_id=source_thread_id,
+                owner_user_id=owner_user_id,
+                session_token=session_token,
+                generation=max(int(generation or 1),
+                               int(state_version or 1)))
+        return DeliveryOutcome(False, reason, link_token=link_token)
+
+    async def _edit_matching(transport: str) -> DeliveryOutcome | None:
+        existing = matching_owner_delivery(
+            store, logical_window=logical_window, purpose=purpose,
+            owner_user_id=owner_user_id, source_chat_id=source_chat_id,
+            source_thread_id=source_thread_id, transport=transport)
+        if existing is None:
+            return None
+        edit_version = int(state_version or 1)
+        if edit_version <= int(existing.state_version or 1):
+            edit_version = int(existing.state_version or 1) + 1
+        edited = await edit_delivery(
+            store, bot, existing, text=text, reply_markup=reply_markup,
+            parse_mode=parse_mode, state_version=edit_version,
+            deadline=deadline)
+        if edited.ok:
+            return edited
+        if edited.reason != "not_modified":
+            # Keep the old surface readable but buttonless until a replacement
+            # is actually delivered; never delete it on a failed edit.
+            keyboard_gone = False
+            try:
+                kb_outcome, _ra = await _disable_delivery_keyboard(
+                    bot, existing)
+                keyboard_gone = kb_outcome == RETIRE_OK
+            except Exception:      # noqa: BLE001
+                keyboard_gone = False
+            await _update_delivery(
+                store, existing.id,
+                cleanup_state=(CLEANUP_KEYBOARD_REMOVED if keyboard_gone
+                               else CLEANUP_UNAVAILABLE),
+                sweep_not_before=None, sweep_lease_until=None)
+        return None
+
+    if group_scenario:
+        failure_reason = ""
+        abort_fallback = False
+        ephemeral_ctx = await _ephemeral_send_context(
+            bot, source_chat_id=source_chat_id, event=event)
+        if ephemeral_ctx["supported"]:
+            edited = await _edit_matching("ephemeral")
+            if edited is not None:
+                return edited
+        if not ephemeral_ctx["supported"]:
+            failure_reason = "ephemeral_unsupported"
+        elif not ephemeral_ctx["can_send"]:
+            failure_reason = "ephemeral_right_missing"
+        else:
+            sent = None
+            transport = None
+            delivery_chat_id = source_chat_id
+            ephemeral_id = None
             try:
                 sent = await _send_ephemeral(
                     bot, source_chat_id=source_chat_id,
                     source_thread_id=source_thread_id,
-                    recipient_user_id=int(owner_user_id),
-                    text=text, reply_markup=reply_markup,
-                    parse_mode=parse_mode,
-                    callback_query_id=(callback_id if not admin else None),
+                    recipient_user_id=owner_user_id, text=text,
+                    reply_markup=reply_markup, parse_mode=parse_mode,
+                    callback_query_id=(
+                        ephemeral_ctx["callback_id"]
+                        if not ephemeral_ctx["admin"] else None),
                     replace_callback_query_message=(
-                        (False if info.get("ephemeral_message_id") else True)
-                        if callback_id and not admin else None),
+                        ephemeral_ctx["replace_callback_query_message"]
+                        if not ephemeral_ctx["admin"] else None),
                     reply_ephemeral_message_id=(
-                        reply_eph if not admin and not callback_id else None))
+                        ephemeral_ctx["reply_target"]
+                        if not ephemeral_ctx["admin"]
+                        and not ephemeral_ctx["callback_id"] else None))
                 cls, _mid, eph, _recv = _ephemeral_response_check(
-                    sent, recipient_user_id=int(owner_user_id),
-                    source_chat_id=int(source_chat_id),
+                    sent, recipient_user_id=owner_user_id,
+                    source_chat_id=source_chat_id,
                     source_thread_id=source_thread_id)
                 if cls == "ok":
                     transport = "ephemeral"
                     delivery_chat_id = source_chat_id
                     ephemeral_id = int(eph)
-                    telegram_id = None
                 else:
                     await _neutralize_unexpected_ephemeral(
                         store, bot, kind=cls, sent=sent,
-                        source_chat_id=int(source_chat_id),
+                        source_chat_id=source_chat_id,
                         source_thread_id=source_thread_id,
-                        recipient_user_id=int(owner_user_id),
+                        recipient_user_id=owner_user_id,
                         purpose=purpose, logical_window=logical_window,
-                        generation=generation,
-                        state_version=state_version,
-                        owner_user_id=int(owner_user_id))
+                        generation=generation, state_version=state_version,
+                        owner_user_id=owner_user_id)
                     sent = None
-                    failure_reason = (f"ephemeral_{cls}")
+                    failure_reason = f"ephemeral_{cls}"
                     abort_fallback = cls in (
                         "public", "wrong_receiver", "wrong_chat",
                         "wrong_topic")
@@ -748,41 +1032,76 @@ async def deliver_owner(store, bot, *, logical_window: str, generation: int = 1,
                             type(exc).__name__)
                 sent = None
                 failure_reason = "ephemeral_failed"
-        # Any failure/unsupported ephemeral falls through to private only.
-    if sent is None:
-        if abort_fallback:
-            return DeliveryOutcome(False, failure_reason or "ephemeral_unexpected")
-        if not allow_private_fallback:
-            return DeliveryOutcome(False, failure_reason or "private_unavailable")
-        try:
-            sent = await _send_private(
-                bot, recipient_user_id=int(owner_user_id), text=text,
-                reply_markup=reply_markup, parse_mode=parse_mode)
-            transport = "private"
-            delivery_chat_id = int(owner_user_id)
-            mid = getattr(sent, "message_id", None)
-            telegram_id = int(mid) if mid not in (None, 0) else None
-        except Exception as exc:      # noqa: BLE001 — no public fallback
-            logger.info("[shop-delivery] private owner send failed | %s",
-                        type(exc).__name__)
-            token = ""
-            if create_link_on_failure:
-                link = await create_link(
-                    store, owner_user_id=int(owner_user_id),
-                    source_chat_id=source_chat_id,
+            if transport == "ephemeral":
+                row = await _record_delivery(
+                    store, logical_window=logical_window,
+                    generation=generation, state_version=state_version,
+                    purpose=purpose, source_chat_id=source_chat_id,
                     source_thread_id=source_thread_id,
-                    session_token=session_token)
-                token = link.token if link is not None else ""
-            await _record_delivery(
-                store, logical_window=logical_window, generation=generation,
-                state_version=state_version, purpose=purpose,
-                source_chat_id=source_chat_id, source_thread_id=source_thread_id,
-                owner_user_id=owner_user_id, recipient_user_id=owner_user_id,
-                recipient_role="buyer", transport="undelivered",
-                delivery_chat_id=int(owner_user_id),
-                telegram_message_id=None, ephemeral_message_id=None,
-                deadline=deadline, cleanup_state=CLEANUP_UNAVAILABLE)
-            return DeliveryOutcome(False, "private_unavailable", link_token=token)
+                    owner_user_id=owner_user_id,
+                    recipient_user_id=owner_user_id,
+                    recipient_role="buyer", transport=transport,
+                    delivery_chat_id=delivery_chat_id,
+                    telegram_message_id=None,
+                    ephemeral_message_id=ephemeral_id, deadline=deadline)
+                if row is None:
+                    try:
+                        deleter = getattr(
+                            bot, "delete_ephemeral_message", None)
+                        if callable(deleter) and ephemeral_id:
+                            await deleter(
+                                chat_id=int(source_chat_id),
+                                receiver_user_id=owner_user_id,
+                                ephemeral_message_id=int(ephemeral_id))
+                    except Exception:      # noqa: BLE001
+                        logger.warning(
+                            "[shop-delivery] orphan ephemeral cleanup failed")
+                    return await _final_failure("record_failed")
+                return DeliveryOutcome(True, "", delivery=row)
+        if abort_fallback:
+            return await _final_failure(
+                failure_reason or "ephemeral_unexpected")
+        if not allow_private_fallback:
+            return await _final_failure(
+                failure_reason or "ephemeral_unavailable")
+        # Group personal delivery is technically unavailable: the permitted
+        # private fallback below is chosen as a whole channel, not by editing
+        # a stale private window before transport selection.
+
+    edited = await _edit_matching("private")
+    if edited is not None:
+        return edited
+    transport = "private"
+    delivery_chat_id = owner_user_id
+    telegram_id = None
+    try:
+        sent = await _send_private(
+            bot, recipient_user_id=owner_user_id, text=text,
+            reply_markup=reply_markup, parse_mode=parse_mode)
+        mid = getattr(sent, "message_id", None)
+        telegram_id = int(mid) if mid not in (None, 0) else None
+    except Exception as exc:      # noqa: BLE001 — no public fallback
+        logger.info("[shop-delivery] private owner send failed | %s",
+                    type(exc).__name__)
+        token = ""
+        if create_link_on_failure:
+            link = await create_link(
+                store, owner_user_id=owner_user_id,
+                source_chat_id=source_chat_id,
+                source_thread_id=source_thread_id,
+                session_token=session_token)
+            token = link.token if link is not None else ""
+        await _record_delivery(
+            store, logical_window=logical_window, generation=generation,
+            state_version=state_version, purpose=purpose,
+            source_chat_id=source_chat_id, source_thread_id=source_thread_id,
+            owner_user_id=owner_user_id, recipient_user_id=owner_user_id,
+            recipient_role="buyer", transport="undelivered",
+            delivery_chat_id=owner_user_id,
+            telegram_message_id=None, ephemeral_message_id=None,
+            deadline=deadline, cleanup_state=CLEANUP_UNAVAILABLE)
+        return await _final_failure("private_unavailable",
+                                    link_token=token)
     row = await _record_delivery(
         store, logical_window=logical_window, generation=generation,
         state_version=state_version, purpose=purpose,
@@ -791,29 +1110,20 @@ async def deliver_owner(store, bot, *, logical_window: str, generation: int = 1,
         recipient_role="buyer", transport=transport,
         delivery_chat_id=delivery_chat_id,
         telegram_message_id=telegram_id,
-        ephemeral_message_id=ephemeral_id,
-        deadline=deadline)
+        ephemeral_message_id=None, deadline=deadline)
     if row is None:
-        # The content was sent but its window binding failed: neutralize the
-        # orphaned message/buttons so nothing personal remains actionable.
         try:
-            if transport == "ephemeral" and ephemeral_id:
-                deleter = getattr(bot, "delete_ephemeral_message", None)
-                if callable(deleter):
-                    await deleter(chat_id=int(source_chat_id),
-                                  receiver_user_id=int(owner_user_id),
-                                  ephemeral_message_id=int(ephemeral_id))
-            elif transport == "private" and telegram_id:
+            if telegram_id:
                 deleter = getattr(bot, "delete_message", None)
                 if callable(deleter):
-                    await deleter(chat_id=int(owner_user_id),
+                    await deleter(chat_id=owner_user_id,
                                   message_id=int(telegram_id))
         except Exception:      # noqa: BLE001 — sanitized incident only
             logger.warning(
                 "[shop-delivery] orphan delivery cleanup failed | transport=%s",
                 transport)
-    return DeliveryOutcome(row is not None, "" if row else "record_failed",
-                           delivery=row)
+        return await _final_failure("record_failed")
+    return DeliveryOutcome(True, "", delivery=row)
 
 
 async def deliver_owner_photo(store, bot, *, logical_window: str,
@@ -823,87 +1133,92 @@ async def deliver_owner_photo(store, bot, *, logical_window: str,
                               reply_markup=None, event=None,
                               deadline: datetime | None = None,
                               purpose: str = "avatar_preview",
-                              force_private: bool = False
+                              force_private: bool = False,
+                              allow_private_fallback: bool = True
                               ) -> DeliveryOutcome:
-    """Send a private/ephemeral owner photo preview, never a public group post."""
+    """Send a personal owner photo preview; group primary, DM fallback only
+    when the group personal channel is technically unavailable."""
     if bot is None or store is None:
         return DeliveryOutcome(False, "transport_missing")
     info = _event_info(event)
     source_chat_id = int(source_chat_id or info.get("chat_id") or 0)
     if source_thread_id is None:
         source_thread_id = info.get("thread_id")
-    is_group = source_chat_id < 0
-    admin = await bot_is_group_admin(bot, source_chat_id) if is_group else False
-    callback_id = info.get("callback_id")
-    reply_eph = info.get("reply_ephemeral_message_id")
-    sent = None
-    transport = "private"
+    source_thread_id = _norm_thread(source_thread_id)
+    owner_user_id = int(owner_user_id)
+    desired = desired_owner_transport(
+        source_chat_id=source_chat_id, owner_user_id=owner_user_id,
+        event=event, force_private=force_private)
+    group_scenario = bool(desired == "ephemeral" and source_chat_id < 0)
+    transport = None
     delivery_chat_id = int(owner_user_id)
     telegram_id = None
     ephemeral_id = None
     abort_fallback = False
-    if is_group and not force_private and _ephemeral_supported(bot):
-        if (admin or callback_id
-                or (reply_eph and info.get("chat_id") == source_chat_id)):
+    if group_scenario:
+        ctx = await _ephemeral_send_context(
+            bot, source_chat_id=source_chat_id, event=event)
+        if ctx["supported"] and ctx["can_send"]:
             try:
                 kwargs: dict[str, Any] = {
                     "chat_id": int(source_chat_id),
                     "photo": photo,
                     "caption": caption,
                     "ephemeral_message_parameters": _ephemeral_params(
-                        receiver_user_id=int(owner_user_id),
+                        receiver_user_id=owner_user_id,
                         callback_query_id=(
-                            callback_id if not admin else None),
+                            ctx["callback_id"] if not ctx["admin"] else None),
                         replace_callback_query_message=(
-                            (False if info.get("ephemeral_message_id")
-                             else True)
-                            if callback_id and not admin else None)),
+                            ctx["replace_callback_query_message"]
+                            if not ctx["admin"] else None)),
                 }
                 if reply_markup is not None:
                     kwargs["reply_markup"] = reply_markup
                 if source_thread_id is not None:
                     kwargs["message_thread_id"] = int(source_thread_id)
-                if reply_eph and not admin and not callback_id:
+                if (ctx["reply_target"] and not ctx["admin"]
+                        and not ctx["callback_id"]):
                     kwargs["reply_parameters"] = _reply_parameters_ephemeral(
-                        int(reply_eph))
+                        int(ctx["reply_target"]))
                 sent = await bot.send_photo(**kwargs)
                 cls, _mid, eph, _recv = _ephemeral_response_check(
-                    sent, recipient_user_id=int(owner_user_id),
-                    source_chat_id=int(source_chat_id),
+                    sent, recipient_user_id=owner_user_id,
+                    source_chat_id=source_chat_id,
                     source_thread_id=source_thread_id)
                 if cls == "ok":
                     transport = "ephemeral"
-                    delivery_chat_id = int(source_chat_id)
+                    delivery_chat_id = source_chat_id
                     ephemeral_id = int(eph)
                     telegram_id = None
                 else:
                     await _neutralize_unexpected_ephemeral(
                         store, bot, kind=cls, sent=sent,
-                        source_chat_id=int(source_chat_id),
+                        source_chat_id=source_chat_id,
                         source_thread_id=source_thread_id,
-                        recipient_user_id=int(owner_user_id),
+                        recipient_user_id=owner_user_id,
                         purpose=purpose, logical_window=logical_window,
                         generation=1, state_version=1,
-                        owner_user_id=int(owner_user_id))
-                    sent = None
+                        owner_user_id=owner_user_id)
                     abort_fallback = cls in (
                         "public", "wrong_receiver", "wrong_chat",
                         "wrong_topic")
             except Exception:      # noqa: BLE001 — no public retry
                 logger.info("[shop-delivery] ephemeral photo failed | chat=%s",
                             source_chat_id)
-                sent = None
-    if sent is None and abort_fallback:
-        return DeliveryOutcome(False, "ephemeral_unexpected")
-    if sent is None:
+        if transport is None:
+            if abort_fallback:
+                return DeliveryOutcome(False, "ephemeral_unexpected")
+            if not allow_private_fallback:
+                return DeliveryOutcome(False, "ephemeral_unavailable")
+    if transport is None:
         try:
-            kwargs = {"chat_id": int(owner_user_id), "photo": photo,
+            kwargs = {"chat_id": owner_user_id, "photo": photo,
                       "caption": caption}
             if reply_markup is not None:
                 kwargs["reply_markup"] = reply_markup
             sent = await bot.send_photo(**kwargs)
             transport = "private"
-            delivery_chat_id = int(owner_user_id)
+            delivery_chat_id = owner_user_id
             mid = getattr(sent, "message_id", None)
             telegram_id = int(mid) if mid not in (None, 0) else None
         except Exception:      # noqa: BLE001 — no public fallback
@@ -913,8 +1228,8 @@ async def deliver_owner_photo(store, bot, *, logical_window: str,
     row = await _record_delivery(
         store, logical_window=logical_window, generation=1, state_version=1,
         purpose=purpose, source_chat_id=source_chat_id,
-        source_thread_id=source_thread_id, owner_user_id=int(owner_user_id),
-        recipient_user_id=int(owner_user_id), recipient_role="buyer",
+        source_thread_id=source_thread_id, owner_user_id=owner_user_id,
+        recipient_user_id=owner_user_id, recipient_role="buyer",
         transport=transport, delivery_chat_id=delivery_chat_id,
         telegram_message_id=telegram_id, ephemeral_message_id=ephemeral_id,
         deadline=deadline)
@@ -924,12 +1239,12 @@ async def deliver_owner_photo(store, bot, *, logical_window: str,
                 deleter = getattr(bot, "delete_ephemeral_message", None)
                 if callable(deleter):
                     await deleter(chat_id=int(source_chat_id),
-                                  receiver_user_id=int(owner_user_id),
+                                  receiver_user_id=owner_user_id,
                                   ephemeral_message_id=int(ephemeral_id))
             elif transport == "private" and telegram_id:
                 deleter = getattr(bot, "delete_message", None)
                 if callable(deleter):
-                    await deleter(chat_id=int(owner_user_id),
+                    await deleter(chat_id=owner_user_id,
                                   message_id=int(telegram_id))
         except Exception:      # noqa: BLE001
             logger.warning("[shop-delivery] orphan photo cleanup failed")
@@ -1093,75 +1408,84 @@ async def deliver_observer(store, bot, *, logical_window: str,
                            owner_user_id: int, recipient_user_id: int,
                            text: str, deadline: datetime | None = None,
                            event=None) -> DeliveryOutcome:
-    """Deliver/update one read-only administrator copy (never public)."""
+    """Deliver/update one read-only administrator copy (never public).
+
+    Ephemeral in the source group when the bot has the admin right; the DM
+    fallback is retained only when group ephemeral delivery is technically
+    unavailable.  No controls/payment data are ever included.
+    """
     if bot is None or store is None:
         return DeliveryOutcome(False, "transport_missing")
-    rows = getattr(store, "active_deliveries", lambda *a, **k: ())(
-        logical_window, purpose="observer", recipient_role="observer")
-    existing = next((row for row in rows
-                     if int(row.recipient_user_id) == int(recipient_user_id)),
-                    None)
-    if existing is not None:
-        edited = await edit_delivery(
-            store, bot, existing, text=text, reply_markup=None,
-            parse_mode=None, state_version=state_version, deadline=deadline)
-        if edited.ok:
-            return edited
-        await _retire_row(store, bot, existing, reason="replaced")
-    info = _event_info(event)
-    admin = await bot_is_group_admin(bot, source_chat_id)
-    sent = None
-    transport = "private"
-    delivery_chat_id = int(recipient_user_id)
-    ephemeral_id = None
-    telegram_id = None
-    abort_fallback = False
-    if int(source_chat_id) < 0 and admin and _ephemeral_supported(bot):
+    source_chat_id = int(source_chat_id)
+    source_thread_id = _norm_thread(source_thread_id)
+    recipient_user_id = int(recipient_user_id)
+
+    async def _find(transport: str):
+        rows = getattr(store, "active_deliveries", lambda *a, **k: ())(
+            logical_window, purpose="observer", recipient_role="observer")
+        want_thread = _norm_thread(source_thread_id)
+        for row in rows or ():
+            if int(row.recipient_user_id) != recipient_user_id:
+                continue
+            if str(row.transport) != transport:
+                continue
+            if int(row.source_chat_id) != source_chat_id:
+                continue
+            if _norm_thread(row.source_thread_id) != want_thread:
+                continue
+            return row
+        return None
+
+    group_channel = int(source_chat_id) < 0
+    ephemeral_ok = False
+    if group_channel and _ephemeral_supported(bot):
+        admin = await bot_is_group_admin(bot, source_chat_id)
+        ephemeral_ok = bool(admin)
+    if ephemeral_ok:
+        existing = await _find("ephemeral")
+        if existing is not None:
+            edited = await edit_delivery(
+                store, bot, existing, text=text, reply_markup=None,
+                parse_mode=None, state_version=state_version,
+                deadline=deadline)
+            if edited.ok:
+                return edited
+            await _retire_row(store, bot, existing, reason="replaced")
+        abort_fallback = False
+        transport = None
+        delivery_chat_id = source_chat_id
+        ephemeral_id = None
         try:
             sent = await _send_ephemeral(
-                bot, source_chat_id=int(source_chat_id),
+                bot, source_chat_id=source_chat_id,
                 source_thread_id=source_thread_id,
-                recipient_user_id=int(recipient_user_id), text=text,
+                recipient_user_id=recipient_user_id, text=text,
                 reply_markup=None, parse_mode=None)
             cls, _mid, eph, _recv = _ephemeral_response_check(
-                sent, recipient_user_id=int(recipient_user_id),
-                source_chat_id=int(source_chat_id),
+                sent, recipient_user_id=recipient_user_id,
+                source_chat_id=source_chat_id,
                 source_thread_id=source_thread_id)
             if cls == "ok":
                 transport = "ephemeral"
-                delivery_chat_id = int(source_chat_id)
+                delivery_chat_id = source_chat_id
                 ephemeral_id = int(eph)
-                telegram_id = None
             else:
                 await _neutralize_unexpected_ephemeral(
                     store, bot, kind=cls, sent=sent,
-                    source_chat_id=int(source_chat_id),
+                    source_chat_id=source_chat_id,
                     source_thread_id=source_thread_id,
-                    recipient_user_id=int(recipient_user_id),
+                    recipient_user_id=recipient_user_id,
                     purpose="observer", logical_window=logical_window,
                     generation=generation, state_version=state_version,
                     owner_user_id=owner_user_id)
-                sent = None
                 abort_fallback = cls in (
                     "public", "wrong_receiver", "wrong_chat", "wrong_topic")
-        except Exception as exc:      # noqa: BLE001 — mark undelivered
+        except Exception as exc:      # noqa: BLE001 — fall through only if DM allowed
             logger.info("[shop-delivery] observer ephemeral failed | %s",
                         type(exc).__name__)
-            sent = None
-    if sent is None and abort_fallback:
-        return DeliveryOutcome(False, "observer_unexpected")
-    if sent is None:
-        try:
-            sent = await _send_private(
-                bot, recipient_user_id=int(recipient_user_id), text=text,
-                reply_markup=None, parse_mode=None)
-            transport = "private"
-            delivery_chat_id = int(recipient_user_id)
-            mid = getattr(sent, "message_id", None)
-            telegram_id = int(mid) if mid not in (None, 0) else None
-        except Exception as exc:      # noqa: BLE001 — no public disclosure
-            logger.info("[shop-delivery] observer private failed | %s",
-                        type(exc).__name__)
+        if abort_fallback:
+            return DeliveryOutcome(False, "observer_unexpected")
+        if transport == "ephemeral":
             row = await _record_delivery(
                 store, logical_window=logical_window, generation=generation,
                 state_version=state_version, purpose="observer",
@@ -1169,11 +1493,61 @@ async def deliver_observer(store, bot, *, logical_window: str,
                 source_thread_id=source_thread_id,
                 owner_user_id=owner_user_id,
                 recipient_user_id=recipient_user_id,
-                recipient_role="observer", transport="undelivered",
-                delivery_chat_id=int(recipient_user_id),
-                telegram_message_id=None, ephemeral_message_id=None,
-                deadline=deadline, cleanup_state=CLEANUP_UNAVAILABLE)
-            return DeliveryOutcome(False, "observer_undelivered", delivery=row)
+                recipient_role="observer", transport=transport,
+                delivery_chat_id=delivery_chat_id,
+                telegram_message_id=None,
+                ephemeral_message_id=ephemeral_id, deadline=deadline)
+            return DeliveryOutcome(row is not None,
+                                   "" if row else "record_failed",
+                                   delivery=row)
+    if group_channel:
+        # Observer copies are not the participant's personal menu: when the
+        # group ephemeral copy is technically unavailable, record honest
+        # non-delivery instead of silently starting/using a private DM.
+        row = await _record_delivery(
+            store, logical_window=logical_window, generation=generation,
+            state_version=state_version, purpose="observer",
+            source_chat_id=source_chat_id,
+            source_thread_id=source_thread_id,
+            owner_user_id=owner_user_id,
+            recipient_user_id=recipient_user_id,
+            recipient_role="observer", transport="undelivered",
+            delivery_chat_id=recipient_user_id,
+            telegram_message_id=None, ephemeral_message_id=None,
+            deadline=deadline, cleanup_state=CLEANUP_UNAVAILABLE)
+        return DeliveryOutcome(False, "observer_undelivered", delivery=row)
+    # Non-group observer delivery (legacy/direct) may still use DM.
+    existing = await _find("private")
+    if existing is not None:
+        edited = await edit_delivery(
+            store, bot, existing, text=text, reply_markup=None,
+            parse_mode=None, state_version=state_version, deadline=deadline)
+        if edited.ok:
+            return edited
+        await _retire_row(store, bot, existing, reason="replaced")
+    try:
+        sent = await _send_private(
+            bot, recipient_user_id=recipient_user_id, text=text,
+            reply_markup=None, parse_mode=None)
+        transport = "private"
+        delivery_chat_id = recipient_user_id
+        mid = getattr(sent, "message_id", None)
+        telegram_id = int(mid) if mid not in (None, 0) else None
+    except Exception as exc:      # noqa: BLE001 — no public disclosure
+        logger.info("[shop-delivery] observer private failed | %s",
+                    type(exc).__name__)
+        row = await _record_delivery(
+            store, logical_window=logical_window, generation=generation,
+            state_version=state_version, purpose="observer",
+            source_chat_id=source_chat_id,
+            source_thread_id=source_thread_id,
+            owner_user_id=owner_user_id,
+            recipient_user_id=recipient_user_id,
+            recipient_role="observer", transport="undelivered",
+            delivery_chat_id=recipient_user_id,
+            telegram_message_id=None, ephemeral_message_id=None,
+            deadline=deadline, cleanup_state=CLEANUP_UNAVAILABLE)
+        return DeliveryOutcome(False, "observer_undelivered", delivery=row)
     row = await _record_delivery(
         store, logical_window=logical_window, generation=generation,
         state_version=state_version, purpose="observer",
@@ -1182,7 +1556,7 @@ async def deliver_observer(store, bot, *, logical_window: str,
         recipient_role="observer", transport=transport,
         delivery_chat_id=delivery_chat_id,
         telegram_message_id=telegram_id,
-        ephemeral_message_id=ephemeral_id, deadline=deadline)
+        ephemeral_message_id=None, deadline=deadline)
     return DeliveryOutcome(row is not None, "" if row else "record_failed",
                            delivery=row)
 
@@ -1742,8 +2116,9 @@ __all__ = [
     "bot_is_group_admin", "bot_username", "classify_cleanup_error",
     "cleanup_due_deliveries", "consume_link", "create_link", "deep_link",
     "delete_delivery_row", "deliver_observer", "deliver_owner",
-    "deliver_owner_photo",
-    "disable_delivery_keyboard", "retire_delivery",
+    "deliver_owner_photo", "desired_owner_transport",
+    "disable_delivery_keyboard", "matching_owner_delivery", "retire_delivery",
+    "send_group_unavailable",
     "edit_delivery", "group_admin_ids", "lookup_event_delivery",
     "lookup_event_deliveries",
     "lookup_link", "observer_plain_text", "refresh_delivery_deadline",

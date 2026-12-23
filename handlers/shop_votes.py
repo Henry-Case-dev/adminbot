@@ -268,6 +268,13 @@ async def _personal_send(message, text, *, reply_markup=None,
         observer_text=observer_text)
 
 
+def _prompt_message_id(sent) -> int:
+    if sent is None:
+        return 0
+    return int(getattr(sent, "ephemeral_message_id", 0) or 0) or int(
+        getattr(sent, "message_id", 0) or 0)
+
+
 def _legacy_observer_summary(outcome) -> str:
     label = "Модерация"
     status = str(getattr(outcome, "status", "") or "")
@@ -308,8 +315,8 @@ async def _send_outcome(message: types.Message, outcome) -> None:
                 message, outcome.text, reply_markup=keyboard, suffix=suffix,
                 observer_text=observer_text)
             if sent is not None and outcome.session_id:
-                await intake.set_prompt_message(outcome.session_id,
-                                                int(sent.message_id))
+                await intake.set_prompt_message(
+                    outcome.session_id, _prompt_message_id(sent))
             return
         sent = await _personal_send(
             message, outcome.text,
@@ -319,8 +326,8 @@ async def _send_outcome(message: types.Message, outcome) -> None:
                 free=bool(is_free), price=int(shown_price or 0)),
             suffix=suffix, observer_text=observer_text)
         if sent is not None and outcome.session_id:
-            await intake.set_prompt_message(outcome.session_id,
-                                            int(sent.message_id))
+            await intake.set_prompt_message(
+                outcome.session_id, _prompt_message_id(sent))
         return
     if outcome.status == STATUS_CLARIFICATION:
         keyboard = _clarification_keyboard(
@@ -331,8 +338,8 @@ async def _send_outcome(message: types.Message, outcome) -> None:
             reply_markup=keyboard, suffix=suffix,
             observer_text=observer_text)
         if sent is not None and intake is not None and outcome.session_id:
-            await intake.set_prompt_message(outcome.session_id,
-                                            int(sent.message_id))
+            await intake.set_prompt_message(
+                outcome.session_id, _prompt_message_id(sent))
         return
     if outcome.status == STATUS_NO_ACTION:
         keyboard = types.InlineKeyboardMarkup(inline_keyboard=[[
@@ -579,7 +586,8 @@ async def shopmod_callback(callback: types.CallbackQuery) -> None:
             logical_suffix=_legacy_logical_suffix(target_id),
             observer_text="Услуга: Модерация.\nОформление обновлено.")
         if sent is not None:
-            await intake.set_prompt_message(target_id, int(sent.message_id))
+            await intake.set_prompt_message(
+                target_id, _prompt_message_id(sent))
         await callback.answer("Опиши действие заново.")
         return
     await callback.answer("Неизвестное действие.")
@@ -698,9 +706,12 @@ async def shop_vote_message(message: types.Message) -> Any:
     reply = getattr(message, "reply_to_message", None)
     if (intake is not None and reply is not None and message.from_user
             and message.text):
+        prompt_message_id = int(
+            getattr(reply, "ephemeral_message_id", 0) or 0) \
+            or int(getattr(reply, "message_id", 0) or 0)
         outcome = await intake.continue_reply(
             chat_id=int(message.chat.id),
-            prompt_message_id=int(reply.message_id),
+            prompt_message_id=prompt_message_id,
             user_id=int(message.from_user.id), text=message.text,
             reply=_reply_target(message))
         if outcome is not None:

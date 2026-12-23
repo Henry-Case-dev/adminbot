@@ -791,6 +791,8 @@ async def test_transport_failure_never_posts_personal_text_publicly(tmp_path):
         assert all(
             item.get("ephemeral_message_parameters") is not None
             or int(item.get("chat_id", 0)) > 0
+            or str(item.get("text") or "")
+            == "Не получилось открыть меню здесь."
             for item in stack.bot.sent)
     finally:
         store.close()
@@ -924,8 +926,11 @@ async def test_done_card_survives_concurrent_start_during_edit_personal(
         assert delivery.id
         done = store.by_token_any(done.token)
         stack.bot.block_edit_ids.add(4242)
+        private_callback = FakeCallback(
+            f"sp:o:{done.token}", bot=stack.bot, chat_id=BUYER,
+            register=False)
         task = asyncio.create_task(panel_handler._edit_session_message(
-            stack.bot, done, panel.PanelView("Готово")))
+            private_callback, done, panel.PanelView("Готово")))
         await asyncio.wait_for(stack.bot.edit_entered.wait(), timeout=5)
         newer = store.create(
             chat_id=CHAT, user_id=BUYER, product_key=ProductKey.TASK,
