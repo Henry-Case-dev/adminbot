@@ -1,0 +1,21 @@
+# Release 2.58.385 check commands (run in isolated worktree with /scratch/r05-venv312/bin/python)
+python -m pytest -q tests/test_vmq_q05_q06_ibm_pool.py
+python -m pytest -q tests/test_lp_combined_integration_01.py tests/test_ur_c_sched.py
+python -m pytest -q <24 focused affected VMQ/QRNG/R04-04/R05B/Q07/QND/status/MCA10a/VMQ-recent-window files>  # see focused_affected.log
+python -m pytest -q tests/test_audit_addressee_unmute_shop_2026_12_23.py tests/test_audit_directives_addendum_2026_12_23.py tests/test_audit_combined_round1_fixes_2026_12_23.py tests/test_chat_links_ui_e2e.py tests/test_systemic_moderation_membership_01.py tests/test_addressee_resolution.py tests/test_moderation_natural_target_resolution.py tests/test_shop_moderation_intent.py tests/test_shop_moderation_intake.py tests/test_shop_private_windows_2026_12_23.py
+python -m pytest -q tests/test_r06_personality_all_replies.py tests/test_audit_r06_closure_2026_12_23.py tests/test_summary_handlers.py tests/test_summary_throttling.py tests/test_summary_concurrency.py tests/test_voice_transcription.py tests/test_checkup_handlers.py tests/test_web_handlers.py tests/test_smartsearch_handlers.py tests/test_youtube_handlers.py tests/test_video_download.py tests/test_free_task_execution.py tests/test_shop_cancel_intent.py tests/test_llm_client.py tests/test_mod_acl_ux_01_s4_172_egress.py
+python evidence/r06-personality-all-replies/scripts/run_r06_sim.py --out-dir evidence/release-2.58.385-vmq/checks/r06-scenarios
+python evidence/r06-personality-all-replies/scripts/baseline_compare.py
+python -m pytest -q <20-file smoke: status service/UI, QND x4, R04-04 API/matrix, qrng P3/P5/P5b/F01, R05B layout/consumers, shop financial/admin status, selfdiag analytics/AC11, P0 prompts/versioning>  # see smoke_20.log
+python -m pytest -q <21-file tool canon/action-runtime set>  # see tool_canon_21.log
+python -m pytest -q tests/test_release_manifest.py tests/test_soul1_core_version_propagation.py tests/test_param_catalog.py tests/test_p0_prompts_core.py tests/test_prompt_versioning_enforcement.py tests/test_r04_04_qrng_matrix.py tests/test_rlr_admin_manifest.py tests/test_p0_fc_release_contract.py
+python -m pytest -q tests/test_soul1_core_version_propagation.py tests/test_release_manifest.py
+python -m pytest -q tests/test_cfg03_param_audit.py
+node --check web/app.js
+node tests/js/qrng_ui07_provider_block_test.js (and 9 other focused JS suites; see js_checks.log)
+python tools/gen_param_registry_round1025.py --check
+python -m py_compile config/settings.py services/mca_random_source.py services/database.py services/status_service.py tests/test_vmq_q05_q06_ibm_pool.py tests/test_lp_combined_integration_01.py tests/test_r04_04_qrng_matrix.py
+python -m compileall -q services handlers config tests
+git diff --check
+python evidence/release-2.58.385-vmq/checks/migration_v66_v67_probe.py
+python tools/release_manifest.py --dry-run

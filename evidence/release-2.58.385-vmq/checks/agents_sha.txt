@@ -1,0 +1,2 @@
+245eccd1d28d943bf2dc698cd104ce4ed5b40e503e21bd5e2f760683a884cbc4  AGENTS.md
+245eccd1d28d943bf2dc698cd104ce4ed5b40e503e21bd5e2f760683a884cbc4  /workspace/adminbot/AGENTS.md

@@ -1,0 +1,36 @@
+<stdin>:12: DeprecationWarning: Python 3.14 will, by default, filter extracted tar archives and reject files or modify their metadata. Use the filter argument to control this behavior.
+{
+  "base": "08a7af46d6b45f15c4cd11cda49784a2917b62df",
+  "probes": {
+    "participant_under_chat_temp": {
+      "before_base": false,
+      "after_candidate": true
+    },
+    "cache_failure_fresh_fallback": {
+      "before_base": false,
+      "after_candidate": true
+    },
+    "cache_unavailable_truthful": {
+      "before_base": false,
+      "after_candidate": true
+    },
+    "summary_l2_active_role": {
+      "before_base": false,
+      "after_candidate": true
+    },
+    "summary_review_revision_role": {
+      "before_base": false,
+      "after_candidate": true
+    },
+    "metadata_dedup": {
+      "before_base": false,
+      "after_candidate": true
+    },
+    "authorial_fallback_pinned_role": {
+      "before_base": false,
+      "after_candidate": true
+    }
+  },
+  "fixed": 7,
+  "candidate_failures": 0
+}

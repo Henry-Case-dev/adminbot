@@ -1,0 +1,22 @@
+=== status
+## feature/vmq-onto-01-next
+=== rev-parse
+61376bbcc482e274ecf86bbd5037af282d45440b
+13cb7f7d4ff098e11f3feb8fc58744bb5645a371
+61376bbcc482e274ecf86bbd5037af282d45440b
+=== branch
+feature/vmq-onto-01-next
+=== ancestors
+02f97bee4434edf73187a90f573c927cec162b73 YES
+704e394164fc824799d48f92dd6f2f5db5cee46c YES
+=== product diff stat
+ services/database.py                     |  29 ++
+ services/mca_random_source.py            | 430 ++++++++++++++++++++-
+ services/status_service.py               |   4 +
+ tests/test_lp_combined_integration_01.py |  10 +-
+ tests/test_vmq_q05_q06_ibm_pool.py       | 638 +++++++++++++++++++++++++++++++
+ 5 files changed, 1093 insertions(+), 18 deletions(-)
+=== forbidden
+NONE
+=== diff check
+CLEAN

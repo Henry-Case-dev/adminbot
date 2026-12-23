@@ -1,0 +1,16 @@
+--- node check
+OK
+--- tests/js/qrng_ui07_provider_block_test.js
+QRNG-UI07-OK
+--- tests/js/qrng_ui08_main_screen_test.js
+QRNG-UI08-10-OK
+--- tests/js/qrng_p4_random_ui_test.js
+QRNG-P4-UI-OK
+--- tests/js/qrng_p5b_ibm_fields_test.js
+QRNG-P5B-OK
+--- tests/js/r04_04_random_ui_test.js
+R04-04-UI-OK
+--- tests/js/round1037_random_source_test.js
+MCA10A-RANDOM-OK
+--- tests/js/qrng_ui_state_test.js
+QRNG-UI06-OK

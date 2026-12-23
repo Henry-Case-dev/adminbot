@@ -1,0 +1,34 @@
+{
+  "ok": true,
+  "user_version_initial": 67,
+  "user_version_after_upgrade": 67,
+  "user_version_second_init": 67,
+  "tables_created": [
+    "mca_ibm_bit_claims",
+    "mca_ibm_bit_pool"
+  ],
+  "migration_rows": [
+    [
+      67,
+      "ibm_bit_pool_v67"
+    ]
+  ],
+  "migration_rows_second_init": [
+    [
+      67,
+      "ibm_bit_pool_v67"
+    ]
+  ],
+  "legacy_batches_preserved": true,
+  "legacy_draws_preserved": true,
+  "legacy_batch_rows": 1,
+  "legacy_draw_rows": 1,
+  "legacy_batch_reserved_upto": 1,
+  "old_reader_provider_reserve": {
+    "anu": 3
+  },
+  "old_reader_last_batch_info_ok": true,
+  "batch_id": "66953aebe8f94234b3ee46eba617ba35",
+  "network_used": false,
+  "real_credentials_used": false
+}

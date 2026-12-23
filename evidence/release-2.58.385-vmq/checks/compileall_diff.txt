@@ -1,0 +1,6 @@
+=== changed python files compile
+PYC_RC=0
+=== compileall key
+COMPILEALL_RC=0
+=== diff check
+DIFF_CHECK=0

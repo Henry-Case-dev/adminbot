@@ -1,0 +1,7 @@
+DIFF_VS_REVIEWED_NAMES=CHANGELOG.md,README.md,config/settings.py,plans/docs/param-registry-round1025.meta.md,tests/js/admin_ui_r2_corrective_04_cogmap_test.js,tests/js/admin_ui_r2_full_migration_test.js,tests/js/r04_04_random_ui_test.js,tests/js/r05_perf_entry_test.js,tests/test_r04_04_qrng_matrix.py
+PROTECTED_RUNTIME=
+AGENTS=
+OWNER_INPUTS=
+CONFIG_SETTINGS_CONTENT_DIFF_LINES=2
+VERSION_FIXTURES_LITERAL_ONLY=OK
+DIFF_CHECK=OK

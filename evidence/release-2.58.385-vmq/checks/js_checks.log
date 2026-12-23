@@ -1,0 +1,32 @@
+--- node check
+NODE_CHECK_OK
+--- tests/js/qrng_ui07_provider_block_test.js
+QRNG-UI07-OK
+EXIT:0
+--- tests/js/qrng_ui08_main_screen_test.js
+QRNG-UI08-10-OK
+EXIT:0
+--- tests/js/qrng_p4_random_ui_test.js
+QRNG-P4-UI-OK
+EXIT:0
+--- tests/js/qrng_p5b_ibm_fields_test.js
+QRNG-P5B-OK
+EXIT:0
+--- tests/js/r04_04_random_ui_test.js
+R04-04-UI-OK
+EXIT:0
+--- tests/js/round1037_random_source_test.js
+MCA10A-RANDOM-OK
+EXIT:0
+--- tests/js/qrng_ui_state_test.js
+QRNG-UI06-OK
+EXIT:0
+--- tests/js/r05_perf_entry_test.js
+R05-PERF-ENTRY-OK
+EXIT:0
+--- tests/js/admin_ui_r2_corrective_04_cogmap_test.js
+ADMIN-UI-R2-CORRECTIVE-04-COGMAP-OK
+EXIT:0
+--- tests/js/admin_ui_r2_full_migration_test.js
+ADMIN-UI-R2-FULL-MIGRATION-OK
+EXIT:0

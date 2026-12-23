@@ -1,0 +1,521 @@
+{
+  "client_pool": {
+    "sampler_runs": [
+      {
+        "shots": 256,
+        "circuits": 1
+      }
+    ],
+    "provenance": {
+      "job_id": "OWN-CLIENT-JOB-1",
+      "backend": "ibm_own_hw",
+      "is_simulator": false,
+      "shots": 256,
+      "accepted_bits": 48,
+      "values": 3,
+      "raw_bits": 4096,
+      "bias": 0.011719,
+      "extraction": "von_neumann_v1"
+    },
+    "pool_count": 1,
+    "pool_row": {
+      "pool_id": "ibm_9b00c69ef59dd0fd1ad0817571124c2a",
+      "batch_id": "ibm_9b00c69ef59dd0fd1ad0817571124c2a",
+      "job_id": "OWN-CLIENT-JOB-1",
+      "provider": "ibm_quantum",
+      "backend": "ibm_own_hw",
+      "measured_at": 1798019079,
+      "submitted_at": 1798019079,
+      "late_to_pool": 0,
+      "bits_total": 48,
+      "bits_claimed": 0,
+      "bit_width": 16,
+      "source_kind": "quantum_direct",
+      "config_fingerprint": "861379ee0a5d"
+    },
+    "pool_bits_len": 48,
+    "pool_bits_match_batch": true,
+    "batch_external_ref_raw": "{\"job\":\"OWN-CLIENT-JOB-1\",\"batch\":null,\"backend\":\"ibm_own_hw\",\"shots\":256,\"qubits\":16,\"bits\":48,\"values\":3,\"bias\":0.011719,\"pairs\":2048,\"acc\":48,\"usage\":0.25,\"sub\":1798019079,\"done\":1798019079,\"inst\":",
+    "batch_external_ref_length": 200,
+    "batch_external_ref_valid_json": false,
+    "batch_external_ref": {
+      "_raw": "{\"job\":\"OWN-CLIENT-JOB-1\",\"batch\":null,\"backend\":\"ibm_own_hw\",\"shots\":256,\"qubits\":16,\"bits\":48,\"values\":3,\"bias\":0.011719,\"pairs\":2048,\"acc\":48,\"usage\":0.25,\"sub\":1798019079,\"done\":1798019079,\"inst\":",
+      "_parse_error": "truncated_or_invalid"
+    },
+    "batch_sim_false": false,
+    "batch_shots": null,
+    "batch_bits_count": null,
+    "snapshot_ibm_pool": {
+      "pools": 1,
+      "bits_total": 48,
+      "bits_claimed": 0,
+      "bits_ready": 48,
+      "claims": 0,
+      "late_to_pool_pools": 0,
+      "last_measured_at": 1798019079,
+      "last_job_id": "OWN-CLIENT-JOB-1",
+      "last_backend": "ibm_own_hw",
+      "last_claim_at": null,
+      "usage_classes": {},
+      "source_kind": "quantum_direct",
+      "last_pool_bits": 48,
+      "last_pool_claimed": 0,
+      "last_pool_late_to_pool": false
+    },
+    "snapshot_source_kind": "quantum_direct",
+    "snapshot_no_raw_key": true,
+    "snapshot_no_raw_crn": true,
+    "snapshot_no_bits_json": true,
+    "draws": [
+      {
+        "value": 4660,
+        "index": 0,
+        "attempts": 1,
+        "source_kind": "quantum_direct",
+        "usage_class": "pooled_used",
+        "provider_id": "ibm_quantum",
+        "job_id": "OWN-CLIENT-JOB-1",
+        "pool_id": "ibm_9b00c69ef59dd0fd1ad0817571124c2a",
+        "range": [
+          0,
+          16
+        ]
+      },
+      {
+        "value": 43981,
+        "index": 1,
+        "attempts": 1,
+        "source_kind": "quantum_direct",
+        "usage_class": "pooled_used",
+        "provider_id": "ibm_quantum",
+        "job_id": "OWN-CLIENT-JOB-1",
+        "pool_id": "ibm_9b00c69ef59dd0fd1ad0817571124c2a",
+        "range": [
+          16,
+          32
+        ]
+      },
+      {
+        "value": 255,
+        "index": 1,
+        "attempts": 1,
+        "source_kind": "quantum_direct",
+        "usage_class": "pooled_used",
+        "provider_id": "ibm_quantum",
+        "job_id": "OWN-CLIENT-JOB-1",
+        "pool_id": "ibm_9b00c69ef59dd0fd1ad0817571124c2a",
+        "range": [
+          32,
+          48
+        ]
+      }
+    ],
+    "claims": [
+      {
+        "claim_id": "8165bf853f4a413ead5b1cf16a279c5e",
+        "job_id": "OWN-CLIENT-JOB-1",
+        "range": [
+          0,
+          16
+        ],
+        "value": 4660,
+        "usage": "pooled_used",
+        "source_kind": "quantum_direct",
+        "job_matches": true,
+        "pool_matches": true
+      },
+      {
+        "claim_id": "7a3a4f0ba7ef4e489cf347baa482cd4f",
+        "job_id": "OWN-CLIENT-JOB-1",
+        "range": [
+          16,
+          32
+        ],
+        "value": 43981,
+        "usage": "pooled_used",
+        "source_kind": "quantum_direct",
+        "job_matches": true,
+        "pool_matches": true
+      },
+      {
+        "claim_id": "2f2a936a885a49a4aa01c06441af5895",
+        "job_id": "OWN-CLIENT-JOB-1",
+        "range": [
+          32,
+          48
+        ],
+        "value": 255,
+        "usage": "pooled_used",
+        "source_kind": "quantum_direct",
+        "job_matches": true,
+        "pool_matches": true
+      }
+    ],
+    "draw_values_match": true,
+    "ranges_contiguous": true,
+    "exhausted_deferred": true,
+    "exhausted_source_kind": null,
+    "exhausted_usage_class": null
+  },
+  "rejections": {
+    "simulator_fetch_error": [
+      "IbmError",
+      "no_backend"
+    ],
+    "simulator_pool_rows": 0,
+    "simulator_batch_rows": 0,
+    "quasi_fetch_error": [
+      "IbmError",
+      "validation_failed"
+    ],
+    "quasi_direct_error": [
+      "IbmError",
+      "validation_failed"
+    ],
+    "pool_rows_after_reject": 0
+  },
+  "race_20": {
+    "batch_id": "ibm_326f424991f4da6693b22c0d342840e3",
+    "all_ibm": true,
+    "all_deferred_false": true,
+    "unique_draw_ids": 20,
+    "unique_values": 20,
+    "values_match_expected": true,
+    "claims_count": 20,
+    "ranges_contiguous": true,
+    "non_overlapping": true,
+    "bits_claimed": 320,
+    "bits_total": 480,
+    "bits_ready": 160,
+    "claims_snapshot": 20,
+    "usage_classes": {
+      "pooled_used": 20
+    },
+    "provider_reserve": 10,
+    "restart_draw": {
+      "batch_id": "ibm_326f424991f4da6693b22c0d342840e3",
+      "value": 320,
+      "expected_value": 320,
+      "range": [
+        320,
+        336
+      ],
+      "claim_count": 21,
+      "bits_claimed": 336,
+      "newness": true
+    }
+  },
+  "rollback_journal_failure": {
+    "after_failure": {
+      "failed_exception": "IntegrityError",
+      "claims": 0,
+      "draw_rows": 0,
+      "pool_claimed": 0,
+      "batch_watermarks": {
+        "reserved_upto": 0,
+        "consumed_upto": 0
+      }
+    },
+    "after_restore": {
+      "value": 11,
+      "range": [
+        0,
+        16
+      ],
+      "claims": 1,
+      "claim_range": [
+        0,
+        16
+      ]
+    }
+  },
+  "duplicate_deposit": {
+    "same_batch_id": true,
+    "pool_rows": 1,
+    "batch_rows": 1,
+    "bits_unchanged": true,
+    "late_flag_first_wins": 0
+  },
+  "late_cancelled_recovery": {
+    "recovery_started": 1,
+    "sampler_runs": 0,
+    "job_lookups": 1,
+    "row_status": "completed",
+    "pool_rows": 1,
+    "pool_rows_after_repeat": 1,
+    "late_to_pool": 1,
+    "job_id": "OWN-RECOVER-1",
+    "backend": "ibm_own_recover",
+    "bits_total": 64,
+    "external_ref": {
+      "_raw": "{\"job\":\"OWN-RECOVER-1\",\"batch\":null,\"backend\":\"ibm_own_recover\",\"shots\":256,\"qubits\":16,\"bits\":64,\"values\":4,\"bias\":0.015625,\"pairs\":2048,\"acc\":64,\"usage\":0.25,\"sub\":1798019075,\"done\":1798019080,\"inst",
+      "_parse_error": "truncated_or_invalid"
+    },
+    "draw": {
+      "provider_id": "ibm_quantum",
+      "job_id": "OWN-RECOVER-1",
+      "value": 4112,
+      "range": [
+        0,
+        16
+      ],
+      "source_kind": "quantum_direct",
+      "usage_class": "pooled_used"
+    },
+    "claim_count": 1,
+    "claim_job": "OWN-RECOVER-1",
+    "after_restart_next": {
+      "value": 8224,
+      "range": [
+        16,
+        32
+      ],
+      "claim_count": 2
+    }
+  },
+  "legacy_ibm_batch": {
+    "deferred": false,
+    "value": 17185,
+    "provider_id": "ibm_quantum",
+    "batch_id": "legacy-ibm-own-1",
+    "pool_id": null,
+    "job_id": null,
+    "bit_start": null,
+    "bit_end": null,
+    "source_kind": "quantum_direct",
+    "usage_class": "pooled_used",
+    "claims_count": 0,
+    "pool_rows": 0,
+    "batch_watermark": {
+      "reserved_upto": 1,
+      "consumed_upto": 1
+    }
+  },
+  "migration_v67": {
+    "user_version": 67,
+    "tables_created": [
+      true,
+      true
+    ],
+    "migration_row_count": 1,
+    "old_batch_preserved": true,
+    "old_draw_preserved": true,
+    "old_reader_reserve": 2,
+    "old_reader_last_batch": "legacy-own-1",
+    "old_reader_stats": {
+      "quantum": 1,
+      "pseudorandom": 0
+    },
+    "new_pool_rows": 0,
+    "new_claims": 0,
+    "second_init_migration67_count": 1
+  },
+  "purity": {
+    "purity_error": null,
+    "prng_calls_during_direct": 0,
+    "first": {
+      "value": 65534,
+      "index": 2,
+      "attempts": 2,
+      "source_kind": "quantum_direct",
+      "source_impl": "ibm-quantum",
+      "provider_id": "ibm_quantum",
+      "job_id": "OWN-PURE-1",
+      "range": [
+        16,
+        32
+      ]
+    },
+    "second": {
+      "value": 7,
+      "index": 1,
+      "source_kind": "quantum_direct",
+      "range": [
+        32,
+        48
+      ]
+    },
+    "probability": {
+      "value": 0.0001373291015625,
+      "source_kind": "quantum_direct",
+      "source_impl": "ibm-quantum",
+      "provider_id": "ibm_quantum",
+      "range": [
+        48,
+        64
+      ]
+    },
+    "claims": [
+      {
+        "range": [
+          0,
+          16
+        ],
+        "job_id": "OWN-PURE-1",
+        "source_kind": "quantum_direct"
+      },
+      {
+        "range": [
+          16,
+          32
+        ],
+        "job_id": "OWN-PURE-1",
+        "source_kind": "quantum_direct"
+      },
+      {
+        "range": [
+          32,
+          48
+        ],
+        "job_id": "OWN-PURE-1",
+        "source_kind": "quantum_direct"
+      },
+      {
+        "range": [
+          48,
+          64
+        ],
+        "job_id": "OWN-PURE-1",
+        "source_kind": "quantum_direct"
+      }
+    ],
+    "replay": [
+      {
+        "range": [
+          0,
+          16
+        ],
+        "value": 65535,
+        "index3": null
+      },
+      {
+        "range": [
+          16,
+          32
+        ],
+        "value": 65534,
+        "index3": 2
+      },
+      {
+        "range": [
+          32,
+          48
+        ],
+        "value": 7,
+        "index3": 1
+      }
+    ],
+    "replay_first_match": true,
+    "journal_sources": [
+      "quantum"
+    ],
+    "journal_providers": [
+      "ibm_quantum"
+    ],
+    "status_source_kind": "quantum_direct",
+    "status_ibm_pool": {
+      "pools": 1,
+      "bits_total": 128,
+      "bits_claimed": 64,
+      "bits_ready": 64,
+      "claims": 4,
+      "late_to_pool_pools": 0,
+      "last_measured_at": 4010,
+      "last_job_id": "OWN-PURE-1",
+      "last_backend": "ibm_own_hw",
+      "last_claim_at": 1798019079,
+      "usage_classes": {
+        "pooled_used": 4
+      },
+      "source_kind": "quantum_direct",
+      "last_pool_bits": 128,
+      "last_pool_claimed": 64,
+      "last_pool_late_to_pool": false
+    },
+    "dream": {
+      "picked": [
+        1,
+        3
+      ],
+      "meta": {
+        "source": "quantum",
+        "provider": "ibm_quantum",
+        "provider_id": "ibm_quantum",
+        "source_impl": "ibm-quantum",
+        "source_kind": "quantum_direct",
+        "batch_id": "ibm_62eff7545055727efd84fcce411fdc8e",
+        "draw_ids": [
+          "7310cd2ea1cb42cd8b845669b56e7eae",
+          "a42ca4ba6e2c49db8323d52319202345"
+        ],
+        "reserved": 8,
+        "used": 2
+      },
+      "dream_error": null
+    }
+  },
+  "prng_fallback": {
+    "draw_source": "pseudorandom",
+    "draw_provider": "python-random",
+    "draw_source_kind": "prng_fallback",
+    "draw_usage_class": null,
+    "draw_provider_id": null,
+    "draw_entropy_class": null,
+    "draw_source_impl": "python-random-mt19937",
+    "prob_source_kind": "prng_fallback",
+    "prob_provider": "python-random",
+    "status_source_kind": "prng_fallback",
+    "journal": [
+      {
+        "source": "pseudorandom",
+        "provider": "python-random",
+        "fallback_reason": "provider_unavailable"
+      },
+      {
+        "source": "pseudorandom",
+        "provider": "python-random",
+        "fallback_reason": "provider_unavailable"
+      }
+    ],
+    "dream_source_kind": "prng_fallback",
+    "dream_provider_id": null,
+    "dream_source": "pseudorandom"
+  },
+  "deferred": {
+    "deferred": true,
+    "reason": "provider_unavailable",
+    "source_kind": null,
+    "status_source_kind": "no_draw",
+    "is_quantum_direct": false
+  },
+  "static_audit": {
+    "imports_numpy": false,
+    "imports_secrets": false,
+    "random_Random_locations": [
+      [
+        4609,
+        "pick"
+      ],
+      [
+        6276,
+        "_prng_index_draw"
+      ],
+      [
+        6298,
+        "_prng_probability_draw"
+      ],
+      [
+        9326,
+        "null_thresholds"
+      ]
+    ],
+    "unexpected_Random_locations": [],
+    "unexpected_random_calls": [],
+    "direct_path_static_clean": true
+  },
+  "source_kinds": {
+    "ibm": "quantum_direct",
+    "prng": "prng_fallback",
+    "deferred": "no_draw"
+  }
+}

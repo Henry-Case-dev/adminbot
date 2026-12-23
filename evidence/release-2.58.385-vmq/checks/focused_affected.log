@@ -1,0 +1,629 @@
+/scratch/r05-venv312/lib/python3.12/site-packages/pytest_asyncio/plugin.py:306: PytestDeprecationWarning: The configuration option "asyncio_default_fixture_loop_scope" is unset.
+The event loop scope for asynchronous fixtures will default to the fixture scope. Future versions of pytest-asyncio will default the loop scope for asynchronous fixtures to "function" scope. Set the default fixture loop scope explicitly in order to avoid unexpected behavior in the future. Valid fixture loop scopes are: "function", "class", "module", "package", "session". Set it to "fixture-scope" to keep the current behavior.
+
+  warnings.warn(PytestDeprecationWarning(_DEFAULT_FIXTURE_LOOP_SCOPE_UNSET))
+FF...................F.................................................. [ 14%]
+........................................................................ [ 29%]
+........................................................................ [ 44%]
+........................................................................ [ 58%]
+........................................................................ [ 73%]
+..............................................................F......... [ 88%]
+........F........F.....F.................................                [100%]
+=================================== FAILURES ===================================
+______ TestRandomBatchProvenanceMigration.test_columns_and_step_registry _______
+
+self = <tests.test_qrng_p1_isolation.TestRandomBatchProvenanceMigration object at 0x71f93fd16f60>
+tmp_path = PosixPath('/scratch/temp/intelligence/adminbot-3c68d624037f/tmp/pytest-of-node/pytest-1400/test_columns_and_step_registry0')
+
+    @pytest.mark.asyncio
+    async def test_columns_and_step_registry(self, tmp_path):
+        db = await _fresh_db(tmp_path)
+        try:
+            cur = await db.db.execute("PRAGMA user_version")
+>           assert int((await cur.fetchone())[0]) == 48
+E           assert 67 == 48
+E            +  where 67 = int(67)
+
+tests/test_qrng_p1_isolation.py:142: AssertionError
+_ TestRandomBatchProvenanceMigration.test_idempotent_and_legacy_rows_preserved _
+
+self = <tests.test_qrng_p1_isolation.TestRandomBatchProvenanceMigration object at 0x71f93eefe1b0>
+tmp_path = PosixPath('/scratch/temp/intelligence/adminbot-3c68d624037f/tmp/pytest-of-node/pytest-1400/test_idempotent_and_legacy_row0')
+
+    @pytest.mark.asyncio
+    async def test_idempotent_and_legacy_rows_preserved(self, tmp_path):
+        """Повтор шага — no-op; ALTER на «до-v48» БД сохраняет строки."""
+        path = str(tmp_path / "legacy.db")
+        db = DatabaseService(path)
+        await db.initialize()
+        svc = mrs.RandomSourceService(db, auto_refill=False)
+        legacy_batch = mrs.AnuBatch(values=[1, 2, 3], data_type="uint16",
+                                    length=3, provider=mrs.PROVIDER_ANU)
+        await svc._store.insert_batch(legacy_batch)
+        await db.close()
+        # Откат к состоянию «до v48»: колонок нет, версия 47, книга без 48.
+        raw = sqlite3.connect(path)
+        raw.execute("ALTER TABLE mca_random_batches "
+                    "DROP COLUMN config_fingerprint")
+        raw.execute("ALTER TABLE mca_random_batches DROP COLUMN external_ref")
+        raw.execute("PRAGMA user_version = 47")
+        raw.execute("DELETE FROM schema_migrations WHERE version = 48")
+        raw.commit()
+        cols = {r[1] for r in raw.execute(
+            "PRAGMA table_info(mca_random_batches)")}
+        assert "config_fingerprint" not in cols and "external_ref" not in cols
+        assert raw.execute("SELECT COUNT(*) FROM mca_random_batches"
+                           ).fetchone()[0] == 1
+        raw.close()
+        # Повторная инициализация применяет ТОЛЬКО v48 (аддитивно).
+        db2 = DatabaseService(path)
+        await db2.initialize()
+        try:
+            cur = await db2.db.execute("PRAGMA user_version")
+>           assert int((await cur.fetchone())[0]) == 48
+E           assert 67 == 48
+E            +  where 67 = int(67)
+
+tests/test_qrng_p1_isolation.py:188: AssertionError
+_______ TestProviderOperationRbac.test_api_status_has_no_key_fingerprint _______
+
+self = <tests.test_qrng_p1_isolation.TestProviderOperationRbac object at 0x71f93eefdf10>
+api_env = <starlette.testclient.TestClient object at 0x71f93da91730>
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x71f93dcc9eb0>
+tmp_path = PosixPath('/scratch/temp/intelligence/adminbot-3c68d624037f/tmp/pytest-of-node/pytest-1400/test_api_status_has_no_key_fin0')
+
+    def test_api_status_has_no_key_fingerprint(self, api_env, monkeypatch,
+                                               tmp_path):
+        """F2 (R17): `/api/status` не отдаёт `*_fingerprint` и значение
+        `state.key_fingerprint`; `last_batch` — только `config_matches`."""
+        from services.status_service import StatusService
+    
+        async def _no_health(self, module_id, base_url, key, model="",
+                             kind="chat"):
+            return {"ok": False, "status": "not_configured",
+                    "http_status": None, "latency_ms": None,
+                    "checked_at": None}
+    
+        async def _no_uptime(self, pg):
+            return []
+    
+        monkeypatch.setattr(StatusService, "_check_health", _no_health)
+        monkeypatch.setattr(StatusService, "fetch_uptime_rows", _no_uptime)
+        svc, fingerprint = self._bind_status_service(monkeypatch, tmp_path)
+        try:
+>           resp = api_env.get("/api/status", headers=_hdr())
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_qrng_p1_isolation.py:847: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+/scratch/r05-venv312/lib/python3.12/site-packages/httpx/_client.py:1053: in get
+    return self.request(
+/scratch/r05-venv312/lib/python3.12/site-packages/starlette/testclient.py:518: in request
+    return super().request(
+/scratch/r05-venv312/lib/python3.12/site-packages/httpx/_client.py:825: in request
+    return self.send(request, auth=auth, follow_redirects=follow_redirects)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/scratch/r05-venv312/lib/python3.12/site-packages/httpx/_client.py:928: in send
+    raise exc
+/scratch/r05-venv312/lib/python3.12/site-packages/httpx/_client.py:922: in send
+    response.read()
+/scratch/r05-venv312/lib/python3.12/site-packages/httpx/_models.py:881: in read
+    self._content = b"".join(self.iter_bytes())
+                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/scratch/r05-venv312/lib/python3.12/site-packages/httpx/_models.py:897: in iter_bytes
+    for raw_bytes in self.iter_raw():
+                     ^^^^^^^^^^^^^^^
+/scratch/r05-venv312/lib/python3.12/site-packages/httpx/_models.py:951: in iter_raw
+    for raw_stream_bytes in self.stream:
+                            ^^^^^^^^^^^
+/scratch/r05-venv312/lib/python3.12/site-packages/httpx/_client.py:153: in __iter__
+    for chunk in self._stream:
+                 ^^^^^^^^^^^^
+/scratch/r05-venv312/lib/python3.12/site-packages/starlette/testclient.py:384: in iter_body
+    exit_stack.close()
+/home/node/.local/share/uv/python/cpython-3.12.16-linux-x86_64-gnu/lib/python3.12/contextlib.py:618: in close
+    self.__exit__(None, None, None)
+/home/node/.local/share/uv/python/cpython-3.12.16-linux-x86_64-gnu/lib/python3.12/contextlib.py:610: in __exit__
+    raise exc_details[1]
+/home/node/.local/share/uv/python/cpython-3.12.16-linux-x86_64-gnu/lib/python3.12/contextlib.py:595: in __exit__
+    if cb(*exc_details):
+       ^^^^^^^^^^^^^^^^
+/scratch/r05-venv312/lib/python3.12/site-packages/starlette/testclient.py:399: in close_app
+    raise exception
+/scratch/r05-venv312/lib/python3.12/site-packages/anyio/from_thread.py:272: in _call_func
+    retval = await retval_or_awaitable
+             ^^^^^^^^^^^^^^^^^^^^^^^^^
+/scratch/r05-venv312/lib/python3.12/site-packages/starlette/testclient.py:366: in run_app
+    await self.app(scope, receive, send)
+/scratch/r05-venv312/lib/python3.12/site-packages/fastapi/applications.py:1222: in __call__
+    await super().__call__(scope, receive, send)
+/scratch/r05-venv312/lib/python3.12/site-packages/starlette/applications.py:96: in __call__
+    await self.middleware_stack(scope, receive, send)
+/scratch/r05-venv312/lib/python3.12/site-packages/starlette/middleware/errors.py:186: in __call__
+    raise exc
+/scratch/r05-venv312/lib/python3.12/site-packages/starlette/middleware/errors.py:164: in __call__
+    await self.app(scope, receive, _send)
+/scratch/r05-venv312/lib/python3.12/site-packages/fastapi/telemetry/_asgi.py:164: in __call__
+    await self.app(scope, receive, send)
+/scratch/r05-venv312/lib/python3.12/site-packages/fastapi/_body_limit.py:80: in __call__
+    await self.app(scope, receive, send)
+web/app.py:296: in __call__
+    await self.app(scope, receive, send)
+web/app.py:280: in __call__
+    await self.app(scope, receive, send_no_store)
+web/request_status.py:170: in __call__
+    await self.app(scope, receive, _send)
+/scratch/r05-venv312/lib/python3.12/site-packages/starlette/middleware/exceptions.py:63: in __call__
+    await wrap_app_handling_exceptions(self.app, conn)(scope, receive, send)
+/scratch/r05-venv312/lib/python3.12/site-packages/starlette/_exception_handler.py:53: in wrapped_app
+    raise exc
+/scratch/r05-venv312/lib/python3.12/site-packages/starlette/_exception_handler.py:42: in wrapped_app
+    await app(scope, receive, sender)
+/scratch/r05-venv312/lib/python3.12/site-packages/fastapi/middleware/asyncexitstack.py:18: in __call__
+    await self.app(scope, receive, send)
+/scratch/r05-venv312/lib/python3.12/site-packages/starlette/routing.py:697: in __call__
+    await self.middleware_stack(scope, receive, send)
+/scratch/r05-venv312/lib/python3.12/site-packages/fastapi/routing.py:2965: in app
+    await route.handle(scope, receive, send)
+/scratch/r05-venv312/lib/python3.12/site-packages/fastapi/routing.py:1922: in handle
+    await self.original_router.handle(scope, receive, send)
+/scratch/r05-venv312/lib/python3.12/site-packages/fastapi/routing.py:3051: in handle
+    await included_router._handle_selected(scope, receive, send)
+/scratch/r05-venv312/lib/python3.12/site-packages/fastapi/routing.py:1951: in _handle_selected
+    await original_route.handle(scope, receive, send)
+/scratch/r05-venv312/lib/python3.12/site-packages/fastapi/routing.py:1379: in handle
+    await effective_context.app(scope, receive, send)
+/scratch/r05-venv312/lib/python3.12/site-packages/fastapi/routing.py:179: in app
+    await wrap_app_handling_exceptions(app, request)(scope, receive, send)
+/scratch/r05-venv312/lib/python3.12/site-packages/starlette/_exception_handler.py:53: in wrapped_app
+    raise exc
+/scratch/r05-venv312/lib/python3.12/site-packages/starlette/_exception_handler.py:42: in wrapped_app
+    await app(scope, receive, sender)
+/scratch/r05-venv312/lib/python3.12/site-packages/fastapi/routing.py:165: in app
+    response = await f(request)
+               ^^^^^^^^^^^^^^^^
+/scratch/r05-venv312/lib/python3.12/site-packages/fastapi/routing.py:769: in app
+    raw_response = await run_endpoint_function(
+/scratch/r05-venv312/lib/python3.12/site-packages/fastapi/routing.py:388: in run_endpoint_function
+    return await dependant.call(**values)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+web/api/routes.py:4658: in get_status
+    return await status.build_snapshot(
+services/status_service.py:1520: in build_snapshot
+    cards = await asyncio.gather(
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <services.status_service.StatusService object at 0x71f93f732210>
+provider = {'module_id': 'llm_main', 'module_title': 'Прямые ответы', 'group_id': 'llm_functions', 'group_title': 'Основные функции ИИ', ...}
+is_global_admin = True, use_cached = False
+
+    async def _build_llm_card(self, provider: dict, *,
+                              is_global_admin: bool = False,
+                              use_cached: bool = False) -> dict:
+        """Карточка провайдера: group/display + key-маска + реальный health.
+    
+        ADR-109-3: health — POST probe, кэш по module_id. B1/OD8: module_id/
+        module_title/model_source + запись сэмпла в leak-safe историю."""
+        module_id = provider.get("module_id") or provider["provider"]
+        capability_denied = bool(provider.get("capability_denied"))
+        capability_reason = str(provider.get("capability_reason") or "")
+        cache_key = self._health_cache_key(
+            module_id, provider["base_url"], provider["key"] or "",
+            provider.get("model") or "", provider.get("kind", "chat"),
+            purpose=provider.get("purpose") or (
+                "embeddings" if provider.get("kind") == "embeddings"
+                else "chat"),
+            connection_id=provider.get("connection_id") or "",
+            config_revision=provider.get("config_revision") or "")
+        if capability_denied:
+            # No network probe: a locally denied assignment is not a
+            # provider response. Keep it visibly synthetic (no checked_at,
+            # provider_checked=false) so UI never shows OK/real result from
+            # configuration alone.
+            health = {
+                "ok": False,
+                "status": "unsupported_capability",
+                "http_status": None,
+                "latency_ms": None,
+                "checked_at": None,
+                "error_category": "unsupported_capability",
+                "error_code": capability_reason or "embedding_only_endpoint",
+                "capability_reason": capability_reason,
+                "capability_denied": True,
+                "synthetic": True,
+                "result_source": "config_denial",
+                "provider_checked": False,
+                "probe_skipped": True,
+            }
+        elif use_cached:
+            cached = self._health_cache.get(cache_key)
+            if cached and not cached[1].get("synthetic"):
+                health = cached[1]
+            else:
+                health = {
+                    "ok": None,
+                    "status": "pending",
+                    "http_status": None,
+                    "latency_ms": None,
+                    "checked_at": None,
+                    "result_source": "pending",
+                }
+        else:
+>           health = await self._check_health(
+                module_id, provider["base_url"], provider["key"] or "",
+                provider.get("model") or "", provider.get("kind", "chat"),
+                purpose=provider.get("purpose") or "",
+                connection_id=provider.get("connection_id") or "",
+                config_revision=provider.get("config_revision") or "")
+E           TypeError: TestProviderOperationRbac.test_api_status_has_no_key_fingerprint.<locals>._no_health() got an unexpected keyword argument 'purpose'
+
+services/status_service.py:1760: TypeError
+------------------------------ Captured log call -------------------------------
+WARNING  web.request_status:request_status.py:137 [api-status] method=GET path=/api/status status=500 user=5885953495 exc=TypeError
+__________________ TestCatalogContract.test_settings_defaults __________________
+
+self = <tests.test_mca10a_random_source_block_c_round1037.TestCatalogContract object at 0x71f93e875220>
+
+    def test_settings_defaults(self):
+        s = Settings()
+        assert s.RANDOM_SOURCE == "quantum"
+        # QRNG P3/F3 (arch D6): заводской дефолт явного PRNG-отката для новых
+        # установок — false; сохранённое значение владельца (прод: true) не
+        # перезаписывается (сид ON CONFLICT DO NOTHING, рантайм читает строку).
+        assert s.RANDOM_FALLBACK_TO_PSEUDORANDOM is False
+        assert s.RANDOM_EXPLORATION_PROBABILITY == 0.05
+        assert s.RANDOM_SLEEP_EXPLORATION_PROBABILITY == 0.05
+        assert s.RANDOM_QUANTUM_PROVIDER == "ANU Quantum Numbers"
+        assert s.RANDOM_QUANTUM_ENDPOINT == mrs.ANU_ENDPOINT
+        assert s.RANDOM_QUANTUM_API_KEY == ""
+        assert s.RANDOM_QUANTUM_PLAN == "Trial"
+        assert s.RANDOM_QUANTUM_BATCH_LENGTH == 1024
+        assert s.RANDOM_QUANTUM_DATA_TYPE == "uint16"
+        assert s.RANDOM_QUANTUM_REQUEST_TIMEOUT_SECONDS == 5
+        assert s.RANDOM_QUANTUM_REFILL_LOW_WATERMARK == 256
+        assert s.RANDOM_QUANTUM_BUFFER_MAX_VALUES == 2048
+        # QRNG P5: +5 IBM-полей (key/CRN/instance/region/channel) → 477.
+>       assert len({f.name for f in dataclasses.fields(Settings)}) == 478  # CFG-06 v2 (5af56d8b): +3 поля фактчек-конвейера, пересанкционировано 20.10 ; MENU-01 (f8f11a01): +3 MINI_APP_* (deep-link mode/registration confirmed/short name, env-only) -> 471
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       AssertionError: assert 479 == 478
+E        +  where 479 = len({'ADMIN_USER_ID', 'ALAN_GREETING_COOLDOWN', 'ALAN_GREETING_DIR', 'ALAN_MIMIC_ENABLED', 'ALAN_REPLIES_ENABLED', 'ALAN_REPLY_INTERVAL', ...})
+
+tests/test_mca10a_random_source_block_c_round1037.py:150: AssertionError
+__________ TestStatusRandomScope.test_status_chat_scope_gated_by_rbac __________
+
+self = <tests.test_mca10a_random_source_block_c_round1037.TestStatusRandomScope object at 0x71f93e874920>
+client = <starlette.testclient.TestClient object at 0x71f8a06d92e0>
+api_service = (<services.mca_random_source.RandomSourceService object at 0x71f8a0513ce0>, [])
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x71f8a069eae0>
+
+    def test_status_chat_scope_gated_by_rbac(self, client, api_service,
+                                             monkeypatch):
+        from services.status_service import StatusService
+    
+        async def _no_health(self, module_id, base_url, key, model="",
+                             kind="chat"):
+            return {"ok": False, "status": "not_configured",
+                    "http_status": None, "latency_ms": None,
+                    "checked_at": None}
+    
+        async def _no_uptime(self, pg):
+            return []
+    
+        monkeypatch.setattr(StatusService, "_check_health", _no_health)
+        monkeypatch.setattr(StatusService, "fetch_uptime_rows", _no_uptime)
+        # Global admin: доступ к чату → журнал в chat-scope (пуст — draw нет).
+>       resp = client.get("/api/status", headers={
+            **_hdr(ADMIN_ID), "X-Chat-Id": "-100500"})
+
+tests/test_mca10a_random_source_block_c_round1037.py:589: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+/scratch/r05-venv312/lib/python3.12/site-packages/httpx/_client.py:1053: in get
+    return self.request(
+/scratch/r05-venv312/lib/python3.12/site-packages/starlette/testclient.py:518: in request
+    return super().request(
+/scratch/r05-venv312/lib/python3.12/site-packages/httpx/_client.py:825: in request
+    return self.send(request, auth=auth, follow_redirects=follow_redirects)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/scratch/r05-venv312/lib/python3.12/site-packages/httpx/_client.py:928: in send
+    raise exc
+/scratch/r05-venv312/lib/python3.12/site-packages/httpx/_client.py:922: in send
+    response.read()
+/scratch/r05-venv312/lib/python3.12/site-packages/httpx/_models.py:881: in read
+    self._content = b"".join(self.iter_bytes())
+                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/scratch/r05-venv312/lib/python3.12/site-packages/httpx/_models.py:897: in iter_bytes
+    for raw_bytes in self.iter_raw():
+                     ^^^^^^^^^^^^^^^
+/scratch/r05-venv312/lib/python3.12/site-packages/httpx/_models.py:951: in iter_raw
+    for raw_stream_bytes in self.stream:
+                            ^^^^^^^^^^^
+/scratch/r05-venv312/lib/python3.12/site-packages/httpx/_client.py:153: in __iter__
+    for chunk in self._stream:
+                 ^^^^^^^^^^^^
+/scratch/r05-venv312/lib/python3.12/site-packages/starlette/testclient.py:384: in iter_body
+    exit_stack.close()
+/home/node/.local/share/uv/python/cpython-3.12.16-linux-x86_64-gnu/lib/python3.12/contextlib.py:618: in close
+    self.__exit__(None, None, None)
+/home/node/.local/share/uv/python/cpython-3.12.16-linux-x86_64-gnu/lib/python3.12/contextlib.py:610: in __exit__
+    raise exc_details[1]
+/home/node/.local/share/uv/python/cpython-3.12.16-linux-x86_64-gnu/lib/python3.12/contextlib.py:595: in __exit__
+    if cb(*exc_details):
+       ^^^^^^^^^^^^^^^^
+/scratch/r05-venv312/lib/python3.12/site-packages/starlette/testclient.py:399: in close_app
+    raise exception
+/scratch/r05-venv312/lib/python3.12/site-packages/anyio/from_thread.py:272: in _call_func
+    retval = await retval_or_awaitable
+             ^^^^^^^^^^^^^^^^^^^^^^^^^
+/scratch/r05-venv312/lib/python3.12/site-packages/starlette/testclient.py:366: in run_app
+    await self.app(scope, receive, send)
+/scratch/r05-venv312/lib/python3.12/site-packages/fastapi/applications.py:1222: in __call__
+    await super().__call__(scope, receive, send)
+/scratch/r05-venv312/lib/python3.12/site-packages/starlette/applications.py:96: in __call__
+    await self.middleware_stack(scope, receive, send)
+/scratch/r05-venv312/lib/python3.12/site-packages/starlette/middleware/errors.py:186: in __call__
+    raise exc
+/scratch/r05-venv312/lib/python3.12/site-packages/starlette/middleware/errors.py:164: in __call__
+    await self.app(scope, receive, _send)
+/scratch/r05-venv312/lib/python3.12/site-packages/fastapi/telemetry/_asgi.py:164: in __call__
+    await self.app(scope, receive, send)
+/scratch/r05-venv312/lib/python3.12/site-packages/fastapi/_body_limit.py:80: in __call__
+    await self.app(scope, receive, send)
+web/app.py:296: in __call__
+    await self.app(scope, receive, send)
+web/app.py:280: in __call__
+    await self.app(scope, receive, send_no_store)
+web/request_status.py:170: in __call__
+    await self.app(scope, receive, _send)
+/scratch/r05-venv312/lib/python3.12/site-packages/starlette/middleware/exceptions.py:63: in __call__
+    await wrap_app_handling_exceptions(self.app, conn)(scope, receive, send)
+/scratch/r05-venv312/lib/python3.12/site-packages/starlette/_exception_handler.py:53: in wrapped_app
+    raise exc
+/scratch/r05-venv312/lib/python3.12/site-packages/starlette/_exception_handler.py:42: in wrapped_app
+    await app(scope, receive, sender)
+/scratch/r05-venv312/lib/python3.12/site-packages/fastapi/middleware/asyncexitstack.py:18: in __call__
+    await self.app(scope, receive, send)
+/scratch/r05-venv312/lib/python3.12/site-packages/starlette/routing.py:697: in __call__
+    await self.middleware_stack(scope, receive, send)
+/scratch/r05-venv312/lib/python3.12/site-packages/fastapi/routing.py:2965: in app
+    await route.handle(scope, receive, send)
+/scratch/r05-venv312/lib/python3.12/site-packages/fastapi/routing.py:1922: in handle
+    await self.original_router.handle(scope, receive, send)
+/scratch/r05-venv312/lib/python3.12/site-packages/fastapi/routing.py:3051: in handle
+    await included_router._handle_selected(scope, receive, send)
+/scratch/r05-venv312/lib/python3.12/site-packages/fastapi/routing.py:1951: in _handle_selected
+    await original_route.handle(scope, receive, send)
+/scratch/r05-venv312/lib/python3.12/site-packages/fastapi/routing.py:1379: in handle
+    await effective_context.app(scope, receive, send)
+/scratch/r05-venv312/lib/python3.12/site-packages/fastapi/routing.py:179: in app
+    await wrap_app_handling_exceptions(app, request)(scope, receive, send)
+/scratch/r05-venv312/lib/python3.12/site-packages/starlette/_exception_handler.py:53: in wrapped_app
+    raise exc
+/scratch/r05-venv312/lib/python3.12/site-packages/starlette/_exception_handler.py:42: in wrapped_app
+    await app(scope, receive, sender)
+/scratch/r05-venv312/lib/python3.12/site-packages/fastapi/routing.py:165: in app
+    response = await f(request)
+               ^^^^^^^^^^^^^^^^
+/scratch/r05-venv312/lib/python3.12/site-packages/fastapi/routing.py:769: in app
+    raw_response = await run_endpoint_function(
+/scratch/r05-venv312/lib/python3.12/site-packages/fastapi/routing.py:388: in run_endpoint_function
+    return await dependant.call(**values)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+web/api/routes.py:4658: in get_status
+    return await status.build_snapshot(
+services/status_service.py:1520: in build_snapshot
+    cards = await asyncio.gather(
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <services.status_service.StatusService object at 0x71f93f732210>
+provider = {'module_id': 'llm_main', 'module_title': 'Прямые ответы', 'group_id': 'llm_functions', 'group_title': 'Основные функции ИИ', ...}
+is_global_admin = True, use_cached = False
+
+    async def _build_llm_card(self, provider: dict, *,
+                              is_global_admin: bool = False,
+                              use_cached: bool = False) -> dict:
+        """Карточка провайдера: group/display + key-маска + реальный health.
+    
+        ADR-109-3: health — POST probe, кэш по module_id. B1/OD8: module_id/
+        module_title/model_source + запись сэмпла в leak-safe историю."""
+        module_id = provider.get("module_id") or provider["provider"]
+        capability_denied = bool(provider.get("capability_denied"))
+        capability_reason = str(provider.get("capability_reason") or "")
+        cache_key = self._health_cache_key(
+            module_id, provider["base_url"], provider["key"] or "",
+            provider.get("model") or "", provider.get("kind", "chat"),
+            purpose=provider.get("purpose") or (
+                "embeddings" if provider.get("kind") == "embeddings"
+                else "chat"),
+            connection_id=provider.get("connection_id") or "",
+            config_revision=provider.get("config_revision") or "")
+        if capability_denied:
+            # No network probe: a locally denied assignment is not a
+            # provider response. Keep it visibly synthetic (no checked_at,
+            # provider_checked=false) so UI never shows OK/real result from
+            # configuration alone.
+            health = {
+                "ok": False,
+                "status": "unsupported_capability",
+                "http_status": None,
+                "latency_ms": None,
+                "checked_at": None,
+                "error_category": "unsupported_capability",
+                "error_code": capability_reason or "embedding_only_endpoint",
+                "capability_reason": capability_reason,
+                "capability_denied": True,
+                "synthetic": True,
+                "result_source": "config_denial",
+                "provider_checked": False,
+                "probe_skipped": True,
+            }
+        elif use_cached:
+            cached = self._health_cache.get(cache_key)
+            if cached and not cached[1].get("synthetic"):
+                health = cached[1]
+            else:
+                health = {
+                    "ok": None,
+                    "status": "pending",
+                    "http_status": None,
+                    "latency_ms": None,
+                    "checked_at": None,
+                    "result_source": "pending",
+                }
+        else:
+>           health = await self._check_health(
+                module_id, provider["base_url"], provider["key"] or "",
+                provider.get("model") or "", provider.get("kind", "chat"),
+                purpose=provider.get("purpose") or "",
+                connection_id=provider.get("connection_id") or "",
+                config_revision=provider.get("config_revision") or "")
+E           TypeError: TestStatusRandomScope.test_status_chat_scope_gated_by_rbac.<locals>._no_health() got an unexpected keyword argument 'purpose'
+
+services/status_service.py:1760: TypeError
+------------------------------ Captured log call -------------------------------
+WARNING  web.request_status:request_status.py:137 [api-status] method=GET path=/api/status status=500 user=5885953495 exc=TypeError
+__________________ test_build_snapshot_contains_random_block ___________________
+
+svc = <services.mca_random_source.RandomSourceService object at 0x71f8a05cdb80>
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x71f8a0510290>
+
+    def test_build_snapshot_contains_random_block(svc, monkeypatch):
+        async def _no_health(self, module_id, base_url, key, model="", kind="chat"):
+            return {"ok": False, "status": "not_configured", "http_status": None,
+                    "latency_ms": None, "checked_at": None}
+    
+        async def _no_uptime(self, pg):
+            return []
+    
+        monkeypatch.setattr(StatusService, "_check_health", _no_health)
+        monkeypatch.setattr(StatusService, "fetch_uptime_rows", _no_uptime)
+>       snapshot = asyncio.run(StatusService().build_snapshot(cache=None))
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_mca10a_random_source_block_d_round1037.py:200: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+/home/node/.local/share/uv/python/cpython-3.12.16-linux-x86_64-gnu/lib/python3.12/asyncio/runners.py:195: in run
+    return runner.run(main)
+           ^^^^^^^^^^^^^^^^
+/home/node/.local/share/uv/python/cpython-3.12.16-linux-x86_64-gnu/lib/python3.12/asyncio/runners.py:118: in run
+    return self._loop.run_until_complete(task)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/node/.local/share/uv/python/cpython-3.12.16-linux-x86_64-gnu/lib/python3.12/asyncio/base_events.py:691: in run_until_complete
+    return future.result()
+           ^^^^^^^^^^^^^^^
+services/status_service.py:1520: in build_snapshot
+    cards = await asyncio.gather(
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <services.status_service.StatusService object at 0x71f8a0510aa0>
+provider = {'module_id': 'llm_main', 'module_title': 'Прямые ответы', 'group_id': 'llm_functions', 'group_title': 'Основные функции ИИ', ...}
+is_global_admin = False, use_cached = False
+
+    async def _build_llm_card(self, provider: dict, *,
+                              is_global_admin: bool = False,
+                              use_cached: bool = False) -> dict:
+        """Карточка провайдера: group/display + key-маска + реальный health.
+    
+        ADR-109-3: health — POST probe, кэш по module_id. B1/OD8: module_id/
+        module_title/model_source + запись сэмпла в leak-safe историю."""
+        module_id = provider.get("module_id") or provider["provider"]
+        capability_denied = bool(provider.get("capability_denied"))
+        capability_reason = str(provider.get("capability_reason") or "")
+        cache_key = self._health_cache_key(
+            module_id, provider["base_url"], provider["key"] or "",
+            provider.get("model") or "", provider.get("kind", "chat"),
+            purpose=provider.get("purpose") or (
+                "embeddings" if provider.get("kind") == "embeddings"
+                else "chat"),
+            connection_id=provider.get("connection_id") or "",
+            config_revision=provider.get("config_revision") or "")
+        if capability_denied:
+            # No network probe: a locally denied assignment is not a
+            # provider response. Keep it visibly synthetic (no checked_at,
+            # provider_checked=false) so UI never shows OK/real result from
+            # configuration alone.
+            health = {
+                "ok": False,
+                "status": "unsupported_capability",
+                "http_status": None,
+                "latency_ms": None,
+                "checked_at": None,
+                "error_category": "unsupported_capability",
+                "error_code": capability_reason or "embedding_only_endpoint",
+                "capability_reason": capability_reason,
+                "capability_denied": True,
+                "synthetic": True,
+                "result_source": "config_denial",
+                "provider_checked": False,
+                "probe_skipped": True,
+            }
+        elif use_cached:
+            cached = self._health_cache.get(cache_key)
+            if cached and not cached[1].get("synthetic"):
+                health = cached[1]
+            else:
+                health = {
+                    "ok": None,
+                    "status": "pending",
+                    "http_status": None,
+                    "latency_ms": None,
+                    "checked_at": None,
+                    "result_source": "pending",
+                }
+        else:
+>           health = await self._check_health(
+                module_id, provider["base_url"], provider["key"] or "",
+                provider.get("model") or "", provider.get("kind", "chat"),
+                purpose=provider.get("purpose") or "",
+                connection_id=provider.get("connection_id") or "",
+                config_revision=provider.get("config_revision") or "")
+E           TypeError: test_build_snapshot_contains_random_block.<locals>._no_health() got an unexpected keyword argument 'purpose'
+
+services/status_service.py:1760: TypeError
+_______________________ test_reason_codes_additive_only ________________________
+
+    def test_reason_codes_additive_only():
+        # +2 санкции — в единственном словаре; прочие переиспользуются.
+        assert "quantum_activated" in mca_events.REASON_CODES
+        assert "quota_exhausted" in mca_events.REASON_CODES
+        for reused in ("provider_unavailable", "provider_unconfigured",
+                       "auth_failed", "random_fallback", "validation_failed",
+                       "timeout", "rate_limit", "delivery_unknown", "disabled",
+                       "no_eligible_alternative", "invalid_url",
+                       "scheme_not_allowed", "redirect_blocked"):
+            assert reused in mca_events.REASON_CODES, reused
+        # Коды, которые реально эмитит контур (литералы + AnuError), все в словаре.
+        literals = set(re.findall(r'reason_code="([a-z_]+)"', _SRC))
+        assert literals, "литеральные reason_code не найдены"
+>       assert literals <= mca_events.REASON_CODES, literals
+E       AssertionError: {'abandoned_before_submit', 'cancelled', 'config_changed', 'expired', 'job_in_progress', 'no_result', ...}
+E       assert {'abandoned_b..._result', ...} <= frozenset({'a...ubject', ...})
+E         
+E         Extra items in the left set:
+E         'submit_uncertain'
+E         'job_in_progress'
+E         'cancelled'
+E         'abandoned_before_submit'
+E         'config_changed'...
+E         
+E         ...Full output truncated, use '-vv' to show
+
+tests/test_mca10a_random_source_block_e_round1037.py:119: AssertionError
+=============================== warnings summary ===============================
+../../../r05-venv312/lib/python3.12/site-packages/fastapi/testclient.py:1
+  /scratch/r05-venv312/lib/python3.12/site-packages/fastapi/testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+../../../r05-venv312/lib/python3.12/site-packages/urllib3/contrib/socks.py:50
+  /scratch/r05-venv312/lib/python3.12/site-packages/urllib3/contrib/socks.py:50: DependencyWarning: SOCKS support in urllib3 requires the installation of optional dependencies: specifically, PySocks.  For more information, see https://urllib3.readthedocs.io/en/latest/advanced-usage.html#socks-proxies
+    warnings.warn(
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED tests/test_qrng_p1_isolation.py::TestRandomBatchProvenanceMigration::test_columns_and_step_registry
+FAILED tests/test_qrng_p1_isolation.py::TestRandomBatchProvenanceMigration::test_idempotent_and_legacy_rows_preserved
+FAILED tests/test_qrng_p1_isolation.py::TestProviderOperationRbac::test_api_status_has_no_key_fingerprint
+FAILED tests/test_mca10a_random_source_block_c_round1037.py::TestCatalogContract::test_settings_defaults
+FAILED tests/test_mca10a_random_source_block_c_round1037.py::TestStatusRandomScope::test_status_chat_scope_gated_by_rbac
+FAILED tests/test_mca10a_random_source_block_d_round1037.py::test_build_snapshot_contains_random_block
+FAILED tests/test_mca10a_random_source_block_e_round1037.py::test_reason_codes_additive_only
+7 failed, 482 passed, 2 warnings in 75.23s (0:01:15)

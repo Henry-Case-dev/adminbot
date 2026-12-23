@@ -1,0 +1,73 @@
+=== status
+## release/2.58.385-vmq
+=== rev-parse
+262da40c2ae547c0aaee7becae3e50cd27db7ee8
+5d76db74ce6095eb0e4625845dfb588a14bf86a3
+262da40c2ae547c0aaee7becae3e50cd27db7ee8
+=== branch
+release/2.58.385-vmq
+=== merge parents
+d7dc027f5759df7bcbc46a3835981a2ef4ad3ce0 02f97bee4434edf73187a90f573c927cec162b73 61376bbcc482e274ecf86bbd5037af282d45440b
+=== trees
+candidate 13cb7f7d4ff098e11f3feb8fc58744bb5645a371
+merge 13cb7f7d4ff098e11f3feb8fc58744bb5645a371
+merge-vs-candidate diff:
+TREE_EQUAL
+=== ancestors
+02f97bee4434edf73187a90f573c927cec162b73 YES
+61376bbcc482e274ecf86bbd5037af282d45440b YES
+704e394164fc824799d48f92dd6f2f5db5cee46c YES
+262da40c2ae547c0aaee7becae3e50cd27db7ee8 YES
+=== diff base..merge names
+plans/features/vmq-onto-01/evidence/continuation-2.58.384/README.md
+plans/features/vmq-onto-01/evidence/continuation-2.58.384/probe-ibm-pool.json
+plans/features/vmq-onto-01/evidence/continuation-2.58.384/probe_ibm_pool.py
+plans/features/vmq-onto-01/evidence/continuation-2.58.384/summary.json
+plans/features/vmq-onto-01/evidence/vmq-q0-ibm/pool-race-restart.json
+plans/features/vmq-onto-01/evidence/vmq-q0-ibm/purity-replay-audit.md
+plans/features/vmq-onto-01/requirements-map.json
+services/database.py
+services/mca_random_source.py
+services/status_service.py
+tests/test_lp_combined_integration_01.py
+tests/test_vmq_q05_q06_ibm_pool.py
+=== diff base..HEAD names
+plans/features/vmq-integrate-2.58.385/evidence/README.md
+plans/features/vmq-onto-01/evidence/continuation-2.58.384/README.md
+plans/features/vmq-onto-01/evidence/continuation-2.58.384/probe-ibm-pool.json
+plans/features/vmq-onto-01/evidence/continuation-2.58.384/probe_ibm_pool.py
+plans/features/vmq-onto-01/evidence/continuation-2.58.384/summary.json
+plans/features/vmq-onto-01/evidence/vmq-q0-ibm/pool-race-restart.json
+plans/features/vmq-onto-01/evidence/vmq-q0-ibm/purity-replay-audit.md
+plans/features/vmq-onto-01/requirements-map.json
+services/database.py
+services/mca_random_source.py
+services/status_service.py
+tests/test_lp_combined_integration_01.py
+tests/test_vmq_q05_q06_ibm_pool.py
+=== diff candidate..HEAD
+plans/features/vmq-integrate-2.58.385/evidence/README.md
+=== forbidden
+NONE
+=== diff check
+CLEAN
+=== compile changed
+compile OK services/mca_random_source.py
+compile OK services/database.py
+compile OK services/status_service.py
+compile OK tests/test_vmq_q05_q06_ibm_pool.py
+compile OK tests/test_lp_combined_integration_01.py
+compile OK plans/features/vmq-onto-01/evidence/continuation-2.58.384/probe_ibm_pool.py
+=== version/schema
+APP_VERSION 2.58.384
+schema 65 66 67
+=== map/hash
+artifact probe_json True a7119b8ca9a798ec78ded5df8934370f493efb89da87fa48fdbf005cd6521461
+artifact probe_script True c2a7bec38852961551bc39ec2800ab93c36c43cbd2186635089f7e8379d9b138
+artifact pool_race_restart True 8a64afc04cf93c56dc49cf7648c18cf628753423718d5e328af6c7e8628358c7
+artifact purity_replay_audit True c33010577448d4cf2931c7b52d2cc0c3dfb6a1a795fcba6b0e9910a9cdb31c51
+artifact test True f942735cfdaf3bcb069e15d4f44921e487ee3bf858ec231e36325346c398af91
+artifact readme True e902aeb53a40794b2445c31254628618bed5a8c46dd6cd4647528d5cf8277a1a
+additional rows 72 {'REVIEW': 16, 'VERIFIED': 27, 'READY_FOR_LIVE': 7, 'PENDING': 22}
+target states [('Q-02', 'PENDING'), ('Q-03', 'PENDING'), ('Q-04', 'PENDING'), ('Q-05', 'REVIEW'), ('Q-06', 'REVIEW'), ('QM-07', 'PENDING'), ('QM-08', 'PENDING')]
+slice_graph_exists False
