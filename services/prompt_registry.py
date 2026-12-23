@@ -455,7 +455,7 @@ FACTORY_REVISION_LABELS: dict[str, str] = {
     # media kinds in match_media (no widening to all media).
     # SHOP-PRIVATE-WINDOWS-2026-12-23: target_refs all matching real
     # candidates for ambiguous names/inflections.
-    "shop.moderation.intent": "shop-moderation-intent-11",
+    "shop.moderation.intent": "shop-moderation-intent-12",
     # Editable pre-confirmation: one-field correction of the shown proposal.
     "shop.moderation.edit_intent": "shop-moderation-edit-intent-06",
     # LP-REQUEST-KIND-01 (05.12.2026): ``shop.natural_purchase.intent``
@@ -696,7 +696,7 @@ FACTORY_REVISION_SEALS: dict[str, tuple[str, str]] = {
                                  "832ba84cd286"),
     # ``shop.vote_policy`` seal was removed with the inactive planner prompt
     # (owner contract 2026-12-08).
-    "shop.moderation.intent": ("shop-moderation-intent-11", "6509c2130b5d"),
+    "shop.moderation.intent": ("shop-moderation-intent-12", "b7928def15b4"),
     "shop.moderation.edit_intent": ("shop-moderation-edit-intent-06",
                                     "200455ab1dd4"),
     # LP-REQUEST-KIND-01 (05.12.2026): legacy ``shop.natural_purchase.intent``

@@ -6618,6 +6618,7 @@ def build_tool_executor(tool_router, bot, *, sender=None, db=None, llm=None,
                 media_target_message_id=(_int_or_none(
                     ctx.event.get("message_id"))
                     if isinstance(ctx.event, Mapping) else None),
+                message_thread_id=_event_thread_id(ctx),
                 native_media=_native)
             try:
                 from services import task_scope as _task_scope
@@ -7033,6 +7034,7 @@ async def _execute_loop(step, ctx, *, tool_router, bot, llm, sender,
         authorization_ref=ctx.grant_id,
         reply_to_message_id=_int_or_none(
             (ctx.targets or {}).get("reply_to_message_id")),
+        message_thread_id=_event_thread_id(ctx),
         native_media=_native)
     try:
         from services import task_scope as _task_scope
