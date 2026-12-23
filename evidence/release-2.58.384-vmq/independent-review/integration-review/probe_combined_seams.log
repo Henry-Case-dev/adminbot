@@ -1,0 +1,265 @@
+/scratch/r05-venv312/lib/python3.12/site-packages/urllib3/contrib/socks.py:50: DependencyWarning: SOCKS support in urllib3 requires the installation of optional dependencies: specifically, PySocks.  For more information, see https://urllib3.readthedocs.io/en/latest/advanced-usage.html#socks-proxies
+  warnings.warn(
+[composer] authorial template rejected unprotected output — exact legacy kept | chat=-100777001
+[composer] authorial template rejected unprotected output — exact legacy kept | chat=-100777001
+[tools] chat link denied | tool=send_message | reason=no_link
+[tools] chat link denied | tool=send_message | reason=initiator_not_allowed
+[tools] chat link denied | tool=send_message | reason=topic_not_allowed
+[tools] chat link denied | tool=send_message | reason=no_link
+[tools] chat link denied | tool=send_media | reason=no_link
+[tools] chat link denied | tool=shop_service_request | reason=no_link
+[tools] chat link denied | tool=send_message | reason=no_link
+[tools] chat link denied | tool=send_message | reason=target_unavailable
+{
+  "search_gate": {
+    "simple": true,
+    "simple_web": true,
+    "composite_chart": false,
+    "composite_link": false,
+    "clarify": false,
+    "service": false,
+    "silent": false,
+    "non_command": false
+  },
+  "conflict_regression_helper": "ok",
+  "protected_statuses": {
+    "plain_exact": true,
+    "plain_calls": 0,
+    "mixed_exact": true,
+    "mixed_calls": 0,
+    "mixed_has_invented": false,
+    "token_ok": "В роли: 45 секунд",
+    "token_bad_exact": true,
+    "full_status_exact": true,
+    "full_status_has_invented": false
+  },
+  "ephemeral": {
+    "strict_ok": "ok",
+    "strict_wrong_receiver": "wrong_receiver",
+    "strict_wrong_topic": "wrong_topic",
+    "strict_public": "public",
+    "sim_receiver": 501,
+    "sim_thread": 9,
+    "sim_classified": "ok"
+  },
+  "addressee_matrix": {
+    "left_none_True": [
+      null,
+      "ambiguous"
+    ],
+    "member_none_True": [
+      7007,
+      "resolved"
+    ],
+    "left_none_False": [
+      null,
+      "ambiguous"
+    ],
+    "member_none_False": [
+      null,
+      "ambiguous"
+    ],
+    "left_active_True": [
+      7007,
+      "resolved"
+    ],
+    "member_active_True": [
+      7007,
+      "resolved"
+    ],
+    "left_active_False": [
+      7007,
+      "resolved"
+    ],
+    "member_active_False": [
+      null,
+      "ambiguous"
+    ],
+    "negative_wrong_cap": [
+      null,
+      "ambiguous"
+    ],
+    "negative_wrong_chat": [
+      null,
+      "ambiguous"
+    ],
+    "negative_expired": [
+      null,
+      "ambiguous"
+    ],
+    "negative_stopped": [
+      null,
+      "ambiguous"
+    ],
+    "negative_paused": [
+      null,
+      "ambiguous"
+    ],
+    "negative_completed": [
+      null,
+      "ambiguous"
+    ],
+    "conflict_two_historical": [
+      null,
+      "ambiguous",
+      [
+        [
+          7007,
+          "U7007",
+          "u7007"
+        ],
+        [
+          7008,
+          "U7007",
+          "u7008"
+        ]
+      ]
+    ]
+  },
+  "chat_links": {
+    "created": true,
+    "reason": "",
+    "read_status": "ok",
+    "send_status": "success",
+    "sent_chats": [
+      -100902
+    ],
+    "reverse_reason": "no_link",
+    "wrong_user_reason": "initiator_not_allowed",
+    "wrong_topic_reason": "topic_not_allowed",
+    "unlinked_reason": "no_link",
+    "media_unlinked_reason": "no_link",
+    "shop_unlinked_reason": "no_link",
+    "revoked": true,
+    "after_reason": "no_link",
+    "sent_after_revoke": 1,
+    "expired_created": true,
+    "expired_authorize": [
+      false,
+      "link_expired"
+    ],
+    "bot_denied_reason": "target_unavailable",
+    "api_paths": [
+      "/chat_links",
+      "/chat_links",
+      "/chat_links/{link_id}/revoke"
+    ],
+    "web_app_has_router": true
+  },
+  "ingress_directives": {
+    "registered": [
+      true,
+      true
+    ],
+    "pending_before": 1,
+    "processed": 1,
+    "pending_after": 0,
+    "membership": {
+      "chat_id": -1001234567890,
+      "user_id": 9401,
+      "status": "member",
+      "is_member": 1,
+      "rights_json": "",
+      "source": "bot_api_event",
+      "confidence": 0.95,
+      "authority": 100,
+      "generation": 1,
+      "updated_at": 1700000000
+    },
+    "ingress_row": {
+      "state": "processed",
+      "attempts": 0,
+      "last_error": ""
+    },
+    "directive_ok": true,
+    "indefinite": true,
+    "expires_at": null,
+    "early_scheduled": [],
+    "first_scheduled": [
+      "md1_50533fb10b64460eb8c11de66ed0d96d"
+    ],
+    "second_scheduled": [],
+    "second_duplicates": [
+      "md1_50533fb10b64460eb8c11de66ed0d96d"
+    ],
+    "event_rows": [
+      [
+        "album:-1001234567890:555:album-probe-9",
+        17,
+        1700000001
+      ]
+    ]
+  },
+  "delete_rules": {
+    "indefinite_applied": true,
+    "indefinite_expires_at": 0,
+    "two_rules_handled": true,
+    "physical_deletes": 1,
+    "seen_counts": [
+      1,
+      1
+    ],
+    "deletion_state": "applied",
+    "first_429": false,
+    "state_after_429": "active",
+    "calls_before_retry": [
+      8802,
+      8803
+    ],
+    "retry_early": 0,
+    "retry_late": 1,
+    "calls_after": [
+      8802,
+      8803,
+      8802
+    ]
+  },
+  "chart_delivery": {
+    "declaration_payment": "none",
+    "declaration_composable": true,
+    "declaration_auth": "external_read",
+    "render1_status": "ok",
+    "render1_series": [
+      {
+        "label": "Prod",
+        "unit": "",
+        "points": [
+          {
+            "x": "X",
+            "y": 10.0
+          },
+          {
+            "x": "Y",
+            "y": 14.5
+          }
+        ]
+      }
+    ],
+    "render2_diff_asset": true,
+    "send1_status": "success",
+    "send2_status": "success",
+    "disk_bytes_diff": true,
+    "disk_png": true,
+    "delivered_messages": 2,
+    "delivered_bytes_match_disk": true,
+    "typed_no_selector": [
+      "invalid_dependency",
+      true
+    ],
+    "typed_index": [
+      "",
+      "probe-b"
+    ],
+    "typed_ref": [
+      "",
+      "probe-a"
+    ],
+    "typed_set": [
+      "",
+      [
+        "probe-a",
+        "probe-b"
+      ]
+    ]
+  }
+}

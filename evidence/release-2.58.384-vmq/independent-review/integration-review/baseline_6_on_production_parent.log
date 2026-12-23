@@ -1,0 +1,136 @@
+/scratch/r05-venv312/lib/python3.12/site-packages/pytest_asyncio/plugin.py:306: PytestDeprecationWarning: The configuration option "asyncio_default_fixture_loop_scope" is unset.
+The event loop scope for asynchronous fixtures will default to the fixture scope. Future versions of pytest-asyncio will default the loop scope for asynchronous fixtures to "function" scope. Set the default fixture loop scope explicitly in order to avoid unexpected behavior in the future. Valid fixture loop scopes are: "function", "class", "module", "package", "session". Set it to "fixture-scope" to keep the current behavior.
+
+  warnings.warn(PytestDeprecationWarning(_DEFAULT_FIXTURE_LOOP_SCOPE_UNSET))
+FFFFFF                                                                   [100%]
+=================================== FAILURES ===================================
+_____________________ TestBoundaries.test_counts_unchanged _____________________
+
+self = <tests.test_telegram_reactions_round1026.TestBoundaries object at 0x7dad4b82e420>
+
+    def test_counts_unchanged(self):
+        # ASAP-3 (ADR-1028-2 D12, санкция spec §6): Δ +2 каталога-ключа → 483/423/458 (см. примечание в test_round1025_f8_registry).
+        assert len(pc.REGISTRY) == pc.EXPECTED_REGISTRY_SIZE
+>       assert len({f.name for f in dataclasses.fields(Settings)}) == 478  # CFG-06 v2 (5af56d8b): +3 поля фактчек-конвейера, пересанкционировано 20.10 ; MENU-01 (f8f11a01): +3 MINI_APP_* (deep-link mode/registration confirmed/short name, env-only) -> 471
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       AssertionError: assert 479 == 478
+E        +  where 479 = len({'ADMIN_USER_ID', 'ALAN_GREETING_COOLDOWN', 'ALAN_GREETING_DIR', 'ALAN_MIMIC_ENABLED', 'ALAN_REPLIES_ENABLED', 'ALAN_REPLY_INTERVAL', ...})
+
+tests/test_telegram_reactions_round1026.py:516: AssertionError
+______________________ TestBounds.test_counts_sanctioned _______________________
+
+self = <tests.test_decision_making_round1026.TestBounds object at 0x7dad4ad6a5a0>
+
+    def test_counts_sanctioned(self):
+        # ASAP-3 (ADR-1028-2 D12, санкция spec §6): Δ +2 каталога-ключа → 483/423/458 (см. примечание в test_round1025_f8_registry).
+        assert len(pc.REGISTRY) == pc.EXPECTED_REGISTRY_SIZE
+>       assert len({f.name for f in dataclasses.fields(Settings)}) == 478  # CFG-06 v2 (5af56d8b): +3 поля фактчек-конвейера, пересанкционировано 20.10 ; MENU-01 (f8f11a01): +3 MINI_APP_* (deep-link mode/registration confirmed/short name, env-only) -> 471
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       AssertionError: assert 479 == 478
+E        +  where 479 = len({'ADMIN_USER_ID', 'ALAN_GREETING_COOLDOWN', 'ALAN_GREETING_DIR', 'ALAN_MIMIC_ENABLED', 'ALAN_REPLIES_ENABLED', 'ALAN_REPLY_INTERVAL', ...})
+
+tests/test_decision_making_round1026.py:916: AssertionError
+_______________ TestFlagsAndCanon.test_catalog_counts_unchanged ________________
+
+self = <tests.test_image_context_memory_round1026.TestFlagsAndCanon object at 0x7dad4ad7dc40>
+
+    def test_catalog_counts_unchanged(self):
+        import dataclasses
+        from services import param_catalog as pc
+        # ASAP-3.1 (ADR-1028-3, санкция spec 10.1): +1 ключ → 484.
+        # ASAP5 §22 (27.10.2026): +5 тумблеров «Типы медиа» → 587; группа
+        # flags_vision_media_types → 121/119. Поля Settings: +5 VISION_MEDIA_*.
+        # P0-FACTCHECK §6.3 (FC-06C, 28.10.2026): 587 → 586 (−2 мёртвых
+        # TTL-ключа TEMPORAL_FRESHNESS_*); поля Settings 466 → 465 (−2
+        # TEMPORAL_FRESHNESS_* — кеш готовых вердиктов удалён W1).
+        assert len(pc.REGISTRY) == pc.EXPECTED_REGISTRY_SIZE
+>       assert len(dataclasses.fields(Settings)) == 478  # CFG-06 v2 (5af56d8b): +3 поля фактчек-конвейера; ASAP5 §22: +5 типов медиа; FC-06C: −2 TTL кеша вердиктов ; MENU-01 (f8f11a01): +3 MINI_APP_* (deep-link mode/registration confirmed/short name, env-only) -> 471
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       AssertionError: assert 479 == 478
+E        +  where 479 = len((Field(name='API_TOKEN',type=<class 'str'>,default='',default_factory=<dataclasses._MISSING_TYPE object at 0x7dad50786...d50786480>,init=True,repr=True,hash=None,compare=True,metadata=mappingproxy({}),kw_only=False,_field_type=_FIELD), ...))
+E        +    where (Field(name='API_TOKEN',type=<class 'str'>,default='',default_factory=<dataclasses._MISSING_TYPE object at 0x7dad50786...d50786480>,init=True,repr=True,hash=None,compare=True,metadata=mappingproxy({}),kw_only=False,_field_type=_FIELD), ...) = <function fields at 0x7dad505998a0>(Settings)
+E        +      where <function fields at 0x7dad505998a0> = <module 'dataclasses' from '/home/node/.local/share/uv/python/cpython-3.12.16-linux-x86_64-gnu/lib/python3.12/dataclasses.py'>.fields
+
+tests/test_image_context_memory_round1026.py:1164: AssertionError
+________ TestToolQualityCallback.test_callback_downloads_chosen_quality ________
+
+self = <tests.test_tool_download_quality_round1017.TestToolQualityCallback object at 0x7dad4ad5ac60>
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7dad4c5b9fa0>
+tmp_path = PosixPath('/scratch/temp/intelligence/adminbot-3c68d624037f/tmp/pytest-of-node/pytest-1359/test_callback_downloads_chosen0')
+
+    @pytest.mark.asyncio
+    async def test_callback_downloads_chosen_quality(self, monkeypatch,
+                                                     tmp_path):
+        path = tmp_path / "out.mp4"
+        path.write_bytes(_VALID_MP4)
+        dl = _mk_downloader(download_result=path)
+        monkeypatch.setattr(vd, "_downloader", dl)
+        monkeypatch.setattr(vd, "_cooldown", CooldownTracker(1800.0))
+        store_tool_download_pending(CHAT_ID, USER_ID, url=_YT,
+                                    title="Ролик", qualities=("1080p", "720p"),
+                                    trigger_message_id=7)
+        bot = _FakeBot()
+        cb = _make_cb("tdq:1080")
+        await vd.cb_tool_quality(cb, bot=bot)
+>       dl.download.assert_awaited_once_with(_YT, "1080p", progress_cb=ANY)
+
+tests/test_tool_download_quality_round1017.py:166: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <AsyncMock name='mock.download' id='138183264069312'>
+args = ('https://youtu.be/ABCDEFGHIJK', '1080p')
+kwargs = {'progress_cb': <ANY>}
+
+    def assert_awaited_once_with(self, /, *args, **kwargs):
+        """
+        Assert that the mock was awaited exactly once and with the specified
+        arguments.
+        """
+        if not self.await_count == 1:
+            msg = (f"Expected {self._mock_name or 'mock'} to have been awaited once."
+                   f" Awaited {self.await_count} times.")
+>           raise AssertionError(msg)
+E           AssertionError: Expected download to have been awaited once. Awaited 0 times.
+
+/home/node/.local/share/uv/python/cpython-3.12.16-linux-x86_64-gnu/lib/python3.12/unittest/mock.py:2362: AssertionError
+___________ TestToolQualityCallback.test_callback_busy_keeps_pending ___________
+
+self = <tests.test_tool_download_quality_round1017.TestToolQualityCallback object at 0x7dad4ad5a870>
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7dad4a836db0>
+
+    @pytest.mark.asyncio
+    async def test_callback_busy_keeps_pending(self, monkeypatch):
+        dl = _mk_downloader()
+        dl.busy = True
+        monkeypatch.setattr(vd, "_downloader", dl)
+        store_tool_download_pending(CHAT_ID, USER_ID, url=_YT, title="t",
+                                    qualities=("1080p",), trigger_message_id=7)
+        cb = _make_cb("tdq:1080")
+        await vd.cb_tool_quality(cb, bot=_FakeBot())
+        assert cb.answer.call_args.kwargs.get("show_alert") is True
+>       assert cb.answer.call_args.args[0] in VD_BUSY_PHRASES
+E       AssertionError: assert 'Скачивание отключено' in ('я уже качаю видос другому челу, в очередь!', 'сервак не резиновый, отвали', 'один видос за раз, я занят, отвали')
+
+tests/test_tool_download_quality_round1017.py:213: AssertionError
+_______________ test_only_known_tools_declare_chat_scope_claims ________________
+
+    def test_only_known_tools_declare_chat_scope_claims():
+        """Новый инструмент с target/references обязан пройти ревью границы:
+        его проверка scope — ответственность handler'а, а не тихий allow."""
+        declaring = {name for name in CANON_NAMES if policy.declares_target(name)}
+>       assert declaring == {"recognize_image", "fact_check", "edit_image"}
+E       AssertionError: assert {'edit_image'...ognize_image'} == {'edit_image'...ognize_image'}
+E         
+E         Extra items in the left set:
+E         'read_source_code'
+E         Use -v to get more diff
+
+tests/test_action_runtime_authorization.py:206: AssertionError
+=========================== short test summary info ============================
+FAILED tests/test_telegram_reactions_round1026.py::TestBoundaries::test_counts_unchanged
+FAILED tests/test_decision_making_round1026.py::TestBounds::test_counts_sanctioned
+FAILED tests/test_image_context_memory_round1026.py::TestFlagsAndCanon::test_catalog_counts_unchanged
+FAILED tests/test_tool_download_quality_round1017.py::TestToolQualityCallback::test_callback_downloads_chosen_quality
+FAILED tests/test_tool_download_quality_round1017.py::TestToolQualityCallback::test_callback_busy_keeps_pending
+FAILED tests/test_action_runtime_authorization.py::test_only_known_tools_declare_chat_scope_claims
+6 failed, 1 warning in 2.83s

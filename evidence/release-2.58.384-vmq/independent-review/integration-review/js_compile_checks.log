@@ -1,0 +1,13 @@
+NODE_CHECK_OK
+ADMIN-UI-R2-CORRECTIVE-04-COGMAP-OK
+tests/js/admin_ui_r2_corrective_04_cogmap_test.js EXIT:0
+ADMIN-UI-R2-FULL-MIGRATION-OK
+tests/js/admin_ui_r2_full_migration_test.js EXIT:0
+R04-04-UI-OK
+tests/js/r04_04_random_ui_test.js EXIT:0
+R05-PERF-ENTRY-OK
+tests/js/r05_perf_entry_test.js EXIT:0
+MCA10A-RANDOM-OK
+tests/js/round1037_random_source_test.js EXIT:0
+DIFF_CHECK_OK
+PY_COMPILE_OK

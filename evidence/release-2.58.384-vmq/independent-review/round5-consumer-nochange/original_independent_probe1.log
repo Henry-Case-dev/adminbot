@@ -1,0 +1,114 @@
+/scratch/r05-venv312/lib/python3.12/site-packages/urllib3/contrib/socks.py:50: DependencyWarning: SOCKS support in urllib3 requires the installation of optional dependencies: specifically, PySocks.  For more information, see https://urllib3.readthedocs.io/en/latest/advanced-usage.html#socks-proxies
+  warnings.warn(
+mca_event=initiative_decided | ts=1798015596 | event_name=initiative_decided | outcome=silent | level=WARN | component=intents | chat_id=-50 | reason_code=default | entity_ids=["initiative_decision", "corr:prim-run"] | trace_id=prim-run | stage=intent_due | status=silent.silent
+{
+  "i02_full_pick_candidate_same_pool": [
+    {
+      "label": "draw0",
+      "u": 0.1,
+      "shown_refs": [
+        "episode:ep-3",
+        "episode:ep-2",
+        "episode:ep-1",
+        "episode:ep-0"
+      ],
+      "year_lines": [
+        "ep:episode:ep-3 year:2023",
+        "ep:episode:ep-2 year:2022",
+        "ep:episode:ep-1 year:2021",
+        "ep:episode:ep-0 year:2020"
+      ],
+      "text": "ep:episode:ep-3 year:2023",
+      "info_direction": {
+        "index": 0,
+        "chosen_focus_ref": "episode:ep-3",
+        "baseline_focus_ref": "episode:ep-3",
+        "selection_changed": false,
+        "decision_delivered": false,
+        "operation_id": "p1"
+      },
+      "events": [
+        {
+          "stage": "selected",
+          "chosen": "episode:ep-3",
+          "baseline": "episode:ep-3",
+          "selection_changed": false,
+          "decision_delivered": false
+        }
+      ]
+    },
+    {
+      "label": "draw1",
+      "u": 0.6,
+      "shown_refs": [
+        "episode:ep-1",
+        "episode:ep-3",
+        "episode:ep-2",
+        "episode:ep-0"
+      ],
+      "year_lines": [
+        "ep:episode:ep-1 year:2021",
+        "ep:episode:ep-3 year:2023",
+        "ep:episode:ep-2 year:2022",
+        "ep:episode:ep-0 year:2020"
+      ],
+      "text": "ep:episode:ep-1 year:2021",
+      "info_direction": {
+        "index": 2,
+        "chosen_focus_ref": "episode:ep-1",
+        "baseline_focus_ref": "episode:ep-3",
+        "selection_changed": true,
+        "decision_delivered": true,
+        "operation_id": "p1"
+      },
+      "events": [
+        {
+          "stage": "selected",
+          "chosen": "episode:ep-1",
+          "baseline": "episode:ep-3",
+          "selection_changed": true,
+          "decision_delivered": false
+        },
+        {
+          "stage": "decision_delivered",
+          "chosen": "episode:ep-1",
+          "baseline": "episode:ep-3",
+          "selection_changed": true,
+          "decision_delivered": true
+        }
+      ]
+    }
+  ],
+  "i02_deferred": {
+    "index": null,
+    "direction": {
+      "deferred": true,
+      "reason": "provider_unavailable"
+    },
+    "events": [
+      {
+        "stage": "selected",
+        "chosen": null,
+        "baseline": "episode:ep-0",
+        "selection_changed": false,
+        "decision_delivered": false,
+        "outcome": "silent",
+        "reason": "random_fallback",
+        "fallback": "provider_unavailable"
+      }
+    ]
+  },
+  "i05_probability_miss_primary": {
+    "result_status": "silent",
+    "events": [],
+    "sent": 0
+  },
+  "i06_manual": {
+    "manual": true,
+    "result_reason": "sent",
+    "published": true,
+    "summary_first": "a",
+    "source_calls": 0,
+    "influence_events": []
+  }
+}

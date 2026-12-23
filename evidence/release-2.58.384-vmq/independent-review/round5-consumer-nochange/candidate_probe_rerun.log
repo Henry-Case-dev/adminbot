@@ -1,0 +1,116 @@
+/scratch/r05-venv312/lib/python3.12/site-packages/urllib3/contrib/socks.py:50: DependencyWarning: SOCKS support in urllib3 requires the installation of optional dependencies: specifically, PySocks.  For more information, see https://urllib3.readthedocs.io/en/latest/advanced-usage.html#socks-proxies
+  warnings.warn(
+[settings] chat layer unavailable — source=error | key=memory.random_uses_conversation_variant | chat=-9
+[settings] chat layer unavailable — source=error | key=memory.random_uses_conversation_variant | chat=-9
+[settings] chat layer unavailable — source=error | key=memory.random_uses_conversation_variant | chat=-15
+[settings] chat layer unavailable — source=error | key=memory.random_uses_conversation_variant | chat=-15
+[settings] chat layer unavailable — source=error | key=memory.random_uses_conversation_variant | chat=-15
+[settings] chat layer unavailable — source=error | key=memory.random_uses_conversation_variant | chat=-15
+mca_event=initiative_decided | ts=1798015648 | event_name=initiative_decided | outcome=silent | level=WARN | component=intents | chat_id=-15 | reason_code=default | entity_ids=["initiative_decision", "corr:probe-q09-silent"] | trace_id=probe-q09-silent | stage=intent_due | status=silent.silent
+[catalog] json-значение не парсится (оставлено как есть) | key=limits.summary_aliases
+[settings] chat layer unavailable — source=error | key=memory.dream_enabled | chat=-100
+[settings] chat layer unavailable — source=error | key=memory.dream_initial_window_hours | chat=-100
+[settings] chat layer unavailable — source=error | key=memory.dream_cluster_overlap_tokens | chat=-100
+[settings] chat layer unavailable — source=error | key=memory.dream_repeat_threshold | chat=-100
+[settings] chat layer unavailable — source=error | key=memory.dream_importance_sum_threshold | chat=-100
+[settings] chat layer unavailable — source=error | key=flags.budgets_enabled | chat=-100
+[budget_gate] chat layer unavailable — global value used | chat=-100 | enabled=True | source=default
+[settings] chat layer unavailable — source=error | key=memory.dream_max_clusters_per_run | chat=-100
+[settings] chat layer unavailable — source=error | key=flags.budgets_enabled | chat=-100
+[budget_gate] chat layer unavailable — global value used | chat=-100 | enabled=True | source=default
+[settings] chat layer unavailable — source=error | key=memory.dream_distillations_per_day | chat=-100
+[settings] chat layer unavailable — source=error | key=memory.dream_tokens_per_day | chat=-100
+[settings] chat layer unavailable — source=error | key=memory.dream_distillations_per_day | chat=-100
+[settings] chat layer unavailable — source=error | key=memory.dream_tokens_per_day | chat=-100
+[settings] chat layer unavailable — source=error | key=flags.budgets_enabled | chat=-100
+[budget_gate] chat layer unavailable — global value used | chat=-100 | enabled=True | source=default
+[settings] chat layer unavailable — source=error | key=flags.budgets_enabled | chat=-100
+[budget_gate] chat layer unavailable — global value used | chat=-100 | enabled=True | source=default
+[settings] chat layer unavailable — source=error | key=flags.budgets_enabled | chat=-100
+[budget_gate] chat layer unavailable — global value used | chat=-100 | enabled=True | source=default
+[worker_budget] PG down — fail-open consume=True | scope=global metric=llm_calls
+[settings] chat layer unavailable — source=error | key=flags.budgets_enabled | chat=-100
+[budget_gate] chat layer unavailable — global value used | chat=-100 | enabled=True | source=default
+[settings] chat layer unavailable — source=error | key=flags.budgets_enabled | chat=-100
+[budget_gate] chat layer unavailable — global value used | chat=-100 | enabled=True | source=default
+[settings] chat layer unavailable — source=error | key=flags.budgets_enabled | chat=-100
+[budget_gate] chat layer unavailable — global value used | chat=-100 | enabled=True | source=default
+[catalog] json-значение не парсится (оставлено как есть) | key=limits.summary_aliases
+[settings] chat layer unavailable — source=error | key=memory.dream_enabled | chat=-100
+[settings] chat layer unavailable — source=error | key=flags.budgets_enabled | chat=-100
+[budget_gate] chat layer unavailable — global value used | chat=-100 | enabled=True | source=default
+[settings] chat layer unavailable — source=error | key=memory.random_source | chat=-100
+[settings] chat layer unavailable — source=error | key=memory.random_fallback_to_pseudorandom | chat=-100
+[settings] chat layer unavailable — source=error | key=memory.random_fallback_to_pseudorandom | chat=-100
+mca_event=random_fallback | ts=1798015649 | event_name=random_fallback | outcome=silent | level=WARN | component=random | reason_code=provider_unavailable | stage=fallback | entity_ids={"blocker": "provider_unavailable", "deferred": true, "transition": "defer", "effective_local_prng": false, "selected_source": "quantum", "effective_source": "deferred", "primary_provider": "ibm_quantum", "resolved_primary": "lfdr", "effective_provider": null, "effective_order": ["ibm_quantum", "anu", "lfdr"], "fallback_order": ["anu", "lfdr"], "fallback_order_mode": "automatic", "fallback_reason": "provider_unavailable", "skip_reasons": [{"provider": "ibm_quantum", "reason": "provider_unconfigured"}, {"provider": "anu", "reason": "provider_unconfigured"}, {"provider": "lfdr", "reason": "reserve_empty"}]}
+mca_event unmapped reason_code | event=DREAM_DEEP_RUN | marker=unmapped:2689367b | chars=2
+wrote tmp/opencode/vmq_candidate_probe_r5.json
+{
+  "i02": {
+    "different_output": true,
+    "no_change_truthful": true,
+    "changed_truthful": true
+  },
+  "same_pool_refs": [
+    [
+      "episode:ep-3",
+      "episode:ep-2",
+      "episode:ep-1",
+      "episode:ep-0"
+    ],
+    [
+      "episode:ep-1",
+      "episode:ep-3",
+      "episode:ep-2",
+      "episode:ep-0"
+    ]
+  ],
+  "directions": [
+    {
+      "index": 0,
+      "baseline_focus_ref": "episode:ep-3",
+      "chosen_focus_ref": "episode:ep-3",
+      "deterministic_reference_choice": "episode:ep-3",
+      "selection_changed": false,
+      "decision_delivered": false,
+      "operation_id": "p1"
+    },
+    {
+      "index": 2,
+      "baseline_focus_ref": "episode:ep-3",
+      "chosen_focus_ref": "episode:ep-1",
+      "deterministic_reference_choice": "episode:ep-3",
+      "selection_changed": true,
+      "decision_delivered": true,
+      "operation_id": "p1"
+    }
+  ],
+  "events": [
+    [
+      {
+        "stage": "selected",
+        "chosen": "episode:ep-3",
+        "baseline": "episode:ep-3",
+        "selection_changed": false,
+        "decision_delivered": false
+      }
+    ],
+    [
+      {
+        "stage": "selected",
+        "chosen": "episode:ep-1",
+        "baseline": "episode:ep-3",
+        "selection_changed": true,
+        "decision_delivered": false
+      },
+      {
+        "stage": "decision_delivered",
+        "chosen": "episode:ep-1",
+        "baseline": "episode:ep-3",
+        "selection_changed": true,
+        "decision_delivered": true
+      }
+    ]
+  ],
+  "single_events": []
+}

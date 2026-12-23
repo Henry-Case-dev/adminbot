@@ -1,0 +1,22 @@
+MAP_COUNTS 73 {'VERIFIED': 28, 'REVIEW': 7, 'READY_FOR_LIVE': 7, 'PENDING': 31}
+Q_STATUSES [('Q-02', 'PENDING', None), ('Q-03', 'PENDING', None), ('Q-04', 'PENDING', True), ('QM-08', 'PENDING', True)]
+SUMMARY_SHA_MATCH True
+ARTIFACT demand_first_events True True
+ARTIFACT failover_matrix True True
+ARTIFACT readme True True
+ARTIFACT probe_script True True
+ARTIFACT review_fixes_probe True True
+ARTIFACT review_fixes_probe_script True True
+ROW Q-02 PENDING evidence_count 4
+ EVID plans/features/vmq-onto-01/evidence/vmq-q0/failover-matrix.json exists True hash_match True candidate_commit cd57fbc1b58a48c7f8f35182ba247a4b2fcaea5e
+ EVID plans/features/vmq-onto-01/evidence/continuation-2.58.380/README.md exists True hash_match True candidate_commit cd57fbc1b58a48c7f8f35182ba247a4b2fcaea5e
+ EVID plans/features/vmq-onto-01/evidence/continuation-2.58.380/review-fixes-probe.json exists True hash_match True candidate_commit 1b4f1590d2f321b32e7155da41237b011ca05814
+ EVID plans/features/vmq-onto-01/evidence/continuation-2.58.380/README.md exists True hash_match True candidate_commit 1b4f1590d2f321b32e7155da41237b011ca05814
+ROW Q-03 PENDING evidence_count 4
+ EVID plans/features/vmq-onto-01/evidence/vmq-q0-ibm/demand-first-events.json exists True hash_match True candidate_commit cd57fbc1b58a48c7f8f35182ba247a4b2fcaea5e
+ EVID plans/features/vmq-onto-01/evidence/continuation-2.58.380/README.md exists True hash_match True candidate_commit cd57fbc1b58a48c7f8f35182ba247a4b2fcaea5e
+ EVID plans/features/vmq-onto-01/evidence/continuation-2.58.380/review-fixes-probe.json exists True hash_match True candidate_commit 1b4f1590d2f321b32e7155da41237b011ca05814
+ EVID plans/features/vmq-onto-01/evidence/continuation-2.58.380/README.md exists True hash_match True candidate_commit 1b4f1590d2f321b32e7155da41237b011ca05814
+STATUS_DIFFS_VS_WORKSPACE []
+EVIDENCE_DIFF_REQS [('Q-02', 0, 4), ('Q-03', 0, 4)]
+SLICE_GRAPH_EXISTS False

@@ -1,0 +1,32 @@
+HEAD 7a3b8ed88fd6b10f958f9b74b403c99bcc04e4e5
+TREE be71975f5c26615638050ef963f7452d297ecac0
+BRANCH feature/vmq-onto-01-continuation
+ORIGIN 7a3b8ed88fd6b10f958f9b74b403c99bcc04e4e5
+STATUS_CLEAN true
+BASE_ANCESTOR 0
+DEPLOYED_ANCESTOR 0
+CODE_ANCESTOR 0
+--- changed vs base
+A	plans/features/vmq-onto-01/evidence/continuation-2.58.380/README.md
+A	plans/features/vmq-onto-01/evidence/continuation-2.58.380/probe_continuation.py
+A	plans/features/vmq-onto-01/evidence/continuation-2.58.380/summary.json
+A	plans/features/vmq-onto-01/evidence/vmq-q0-ibm/demand-first-events.json
+A	plans/features/vmq-onto-01/evidence/vmq-q0/failover-matrix.json
+A	plans/features/vmq-onto-01/requirements-map.json
+M	services/mca_process_registry.py
+M	services/mca_random_source.py
+M	tests/test_mca10a_random_source_block_b_round1037.py
+M	tests/test_mca10a_random_source_block_e_round1037.py
+A	tests/test_vmq_q03_ibm_demand.py
+--- changed vs code
+A	plans/features/vmq-onto-01/evidence/continuation-2.58.380/README.md
+A	plans/features/vmq-onto-01/evidence/continuation-2.58.380/probe_continuation.py
+A	plans/features/vmq-onto-01/evidence/continuation-2.58.380/summary.json
+A	plans/features/vmq-onto-01/evidence/vmq-q0-ibm/demand-first-events.json
+A	plans/features/vmq-onto-01/evidence/vmq-q0/failover-matrix.json
+A	plans/features/vmq-onto-01/requirements-map.json
+--- protected paths diff
+NONE
+--- slice-graph existence
+535b38f598bdd9c6568ef2a080b13dc7f9c5cc0c has slice-graph: 128
+HEAD has slice-graph: 128

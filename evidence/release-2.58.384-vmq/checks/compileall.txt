@@ -1,0 +1,8 @@
+=== changed python files compile
+config/settings.py
+tests/test_r04_04_qrng_matrix.py
+PYC_RC=0
+=== compileall key
+COMPILEALL_RC=0
+=== diff check
+DIFF_CHECK=0

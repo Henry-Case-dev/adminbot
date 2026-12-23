@@ -906,7 +906,7 @@ function makeCtx(st, configItems, extra) {
     }
     const summaryOk = {
       projection: 'summary',
-      bot: { state: 'polling', version: '2.58.383' },
+      bot: { state: 'polling', version: '2.58.384' },
       server: { cpu_percent: 1 },
       llm: [], llm_stats: {}, permsoc: { pending: true, modules: {} },
       context: { source: 'global' }, uptime: { buckets: [] },
@@ -986,7 +986,7 @@ function makeCtx(st, configItems, extra) {
             return Promise.resolve(summaryOk);
           }
           return Promise.resolve({
-            bot: { state: 'polling', version: '2.58.383' },
+            bot: { state: 'polling', version: '2.58.384' },
             server: {}, llm: [], random: status(),
             quantum: null, experience: null, intents: null,
             uptime: { buckets: [] },
@@ -1214,11 +1214,11 @@ function makeCtx(st, configItems, extra) {
           return Object.assign({}, p, { state: p.id === 'lfdr' ? 'active' : p.state });
         }),
       }),
-      bot: { state: 'polling', version: '2.58.383' },
+      bot: { state: 'polling', version: '2.58.384' },
     };
     const nextSummary = {
       projection: 'summary',
-      bot: { state: 'polling', version: '2.58.383' },
+      bot: { state: 'polling', version: '2.58.384' },
       random: Object.assign({}, lightRandom, {
         providers: fullRandom.providers.map(function (p) {
           return Object.assign({}, p, { state: p.id === 'lfdr' ? 'degraded' : p.state });

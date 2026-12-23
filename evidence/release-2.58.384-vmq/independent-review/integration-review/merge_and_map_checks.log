@@ -1,0 +1,11 @@
+vmq_candidate deb5874d36b3c465b017a990ad307ec53d3d7798
+vmq_artifact readme True d728626053cb593d99aae41849ca2d12cdb213260319bd3e2a5bc808c986db53
+vmq_artifact consumer_influence_probe True 8ed01abbb70acca9c293f88f4d635bcbbe8bb75141f2ef6df9b898c7d8e304d3
+vmq_artifact probe_script True 6c894fa6cc56a05b44b8bf75763571515a4e599e330bea80b900ac5d598ffc8c
+vmq_artifact tests True 2cfa5ee752495abfd634c62240554b920e787b43d52756e93c044e57f774404f
+map_total_counts {'REVIEW': 14, 'VERIFIED': 28, 'READY_FOR_LIVE': 7, 'PENDING': 24}
+map_target [('Q-02', 'PENDING'), ('Q-03', 'PENDING'), ('I-01', 'REVIEW'), ('I-02', 'REVIEW'), ('I-03', 'REVIEW'), ('I-04', 'REVIEW'), ('I-05', 'REVIEW'), ('I-06', 'REVIEW'), ('Q-09', 'REVIEW')]
+vmq_slice_graph_exists False
+direct_chat_markers {'combined_search_gate': True, 'r06_protected': True, 'vmq_influence_decision': True, 'vmq_influence_published': True, 'vmq_ledger_output': True}
+merge_cc_files ['services/direct_chat_service.py']
+changed_vs_p1 ['plans/features/vmq-integrate-2.58.384/evidence/README.md', 'plans/features/vmq-onto-01/evidence/continuation-2.58.381/README.md', 'plans/features/vmq-onto-01/evidence/continuation-2.58.381/consumer-influence-probe.json', 'plans/features/vmq-onto-01/evidence/continuation-2.58.381/probe_consumer_influence.py', 'plans/features/vmq-onto-01/evidence/continuation-2.58.381/summary.json', 'plans/features/vmq-onto-01/requirements-map.json', 'services/direct_chat_service.py', 'services/dream_worker.py', 'services/mca_dream_history.py', 'services/mca_episodes.py', 'services/mca_exploration.py', 'services/meme_initiative.py', 'services/nostalgia_worker.py', 'services/status_service.py', 'tests/test_vmq_q1_consumer_influence.py']

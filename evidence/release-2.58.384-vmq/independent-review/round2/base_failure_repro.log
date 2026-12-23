@@ -1,0 +1,6 @@
+=== candidate vs base reason literals
+REASON_CODES count 360
+candidate missing ['abandoned_before_submit', 'cancelled', 'config_changed', 'expired', 'job_in_progress', 'no_result', 'recovered', 'recovered_pool', 'submit_uncertain', 'task_failed']
+base missing ['abandoned_before_submit', 'cancelled', 'config_changed', 'expired', 'job_in_progress', 'no_result', 'recovered', 'recovered_pool', 'submit_uncertain', 'task_failed']
+candidate==base missing True
+new literals vs round1 []

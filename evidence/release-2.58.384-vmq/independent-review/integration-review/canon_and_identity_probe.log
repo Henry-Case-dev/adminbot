@@ -1,0 +1,20 @@
+{
+  "APP_VERSION": "2.58.383",
+  "schema_consts": [
+    66,
+    56,
+    55,
+    56
+  ],
+  "tools_count": 34,
+  "unique": 34,
+  "first32_exact": true,
+  "tail": [
+    "render_chart",
+    "linked_chat"
+  ],
+  "handlers_present": {
+    "render_chart": true,
+    "linked_chat": true
+  }
+}

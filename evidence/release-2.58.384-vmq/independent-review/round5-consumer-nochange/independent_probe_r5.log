@@ -1,0 +1,1063 @@
+{
+  "pools": {
+    "2": {
+      "control": [
+        "episode:r5-s2-ep-1",
+        "episode:r5-s2-ep-0"
+      ],
+      "base0_same_as_control": true,
+      "base001_same_as_control": true,
+      "baseline_same": true,
+      "base0_direction": {
+        "index": 0,
+        "u": 0.0,
+        "baseline_focus_ref": "episode:r5-s2-ep-1",
+        "chosen_focus_ref": "episode:r5-s2-ep-1",
+        "deterministic_reference_choice": "episode:r5-s2-ep-1",
+        "selection_changed": false,
+        "decision_delivered": false,
+        "applied": false,
+        "applied_focus_ref": null,
+        "deferred": null,
+        "reason": null,
+        "operation_id": "p-r5",
+        "source": "quantum",
+        "provider": "lfdr",
+        "fallback_reason": null
+      },
+      "base001_direction": {
+        "index": 0,
+        "u": 0.001,
+        "baseline_focus_ref": "episode:r5-s2-ep-1",
+        "chosen_focus_ref": "episode:r5-s2-ep-1",
+        "deterministic_reference_choice": "episode:r5-s2-ep-1",
+        "selection_changed": false,
+        "decision_delivered": false,
+        "applied": false,
+        "applied_focus_ref": null,
+        "deferred": null,
+        "reason": null,
+        "operation_id": "p-r5",
+        "source": "quantum",
+        "provider": "lfdr",
+        "fallback_reason": null
+      },
+      "base0_selection_changed": false,
+      "base0_decision_delivered": false,
+      "base001_selection_changed": false,
+      "base001_decision_delivered": false,
+      "base_events": [
+        [
+          {
+            "event_name": "random_uses",
+            "outcome": "success",
+            "reason": null,
+            "stage": "selected",
+            "chosen": "episode:r5-s2-ep-1",
+            "baseline": "episode:r5-s2-ep-1",
+            "selection_changed": false,
+            "decision_delivered": false,
+            "published_or_persisted": false,
+            "applied_focus_ref": null,
+            "evidence_count": 0,
+            "persisted_refs": null,
+            "actual_source": "quantum",
+            "actual_provider": "lfdr",
+            "fallback": null
+          }
+        ],
+        [
+          {
+            "event_name": "random_uses",
+            "outcome": "success",
+            "reason": null,
+            "stage": "selected",
+            "chosen": "episode:r5-s2-ep-1",
+            "baseline": "episode:r5-s2-ep-1",
+            "selection_changed": false,
+            "decision_delivered": false,
+            "published_or_persisted": false,
+            "applied_focus_ref": null,
+            "evidence_count": 0,
+            "persisted_refs": null,
+            "actual_source": "quantum",
+            "actual_provider": "lfdr",
+            "fallback": null
+          }
+        ]
+      ],
+      "no_decision_or_published": true,
+      "emit_after_nochange_no_event": true,
+      "changed_refs": [
+        "episode:r5-s2-ep-0",
+        "episode:r5-s2-ep-1"
+      ],
+      "changed_selection_changed": true,
+      "changed_decision_delivered": true,
+      "changed_output_diff": true,
+      "changed_stages": [
+        "selected",
+        "decision_delivered"
+      ],
+      "changed_selected_truth": true,
+      "changed_decision_truth": true,
+      "changed_no_publish_before_emit": true,
+      "changed_published_truth": true,
+      "changed_events": [
+        {
+          "event_name": "random_uses",
+          "outcome": "success",
+          "reason": null,
+          "stage": "selected",
+          "chosen": "episode:r5-s2-ep-0",
+          "baseline": "episode:r5-s2-ep-1",
+          "selection_changed": true,
+          "decision_delivered": false,
+          "published_or_persisted": false,
+          "applied_focus_ref": null,
+          "evidence_count": 0,
+          "persisted_refs": null,
+          "actual_source": "quantum",
+          "actual_provider": "lfdr",
+          "fallback": null
+        },
+        {
+          "event_name": "random_uses",
+          "outcome": "success",
+          "reason": null,
+          "stage": "decision_delivered",
+          "chosen": "episode:r5-s2-ep-0",
+          "baseline": "episode:r5-s2-ep-1",
+          "selection_changed": true,
+          "decision_delivered": true,
+          "published_or_persisted": false,
+          "applied_focus_ref": "episode:r5-s2-ep-0",
+          "evidence_count": 0,
+          "persisted_refs": null,
+          "actual_source": "quantum",
+          "actual_provider": "lfdr",
+          "fallback": null
+        }
+      ],
+      "changed_events_after_emit": [
+        {
+          "event_name": "random_uses",
+          "outcome": "success",
+          "reason": null,
+          "stage": "selected",
+          "chosen": "episode:r5-s2-ep-0",
+          "baseline": "episode:r5-s2-ep-1",
+          "selection_changed": true,
+          "decision_delivered": false,
+          "published_or_persisted": false,
+          "applied_focus_ref": null,
+          "evidence_count": 0,
+          "persisted_refs": null,
+          "actual_source": "quantum",
+          "actual_provider": "lfdr",
+          "fallback": null
+        },
+        {
+          "event_name": "random_uses",
+          "outcome": "success",
+          "reason": null,
+          "stage": "decision_delivered",
+          "chosen": "episode:r5-s2-ep-0",
+          "baseline": "episode:r5-s2-ep-1",
+          "selection_changed": true,
+          "decision_delivered": true,
+          "published_or_persisted": false,
+          "applied_focus_ref": "episode:r5-s2-ep-0",
+          "evidence_count": 0,
+          "persisted_refs": null,
+          "actual_source": "quantum",
+          "actual_provider": "lfdr",
+          "fallback": null
+        },
+        {
+          "event_name": "random_uses",
+          "outcome": "success",
+          "reason": null,
+          "stage": "published",
+          "chosen": "episode:r5-s2-ep-0",
+          "baseline": "episode:r5-s2-ep-1",
+          "selection_changed": true,
+          "decision_delivered": true,
+          "published_or_persisted": true,
+          "applied_focus_ref": null,
+          "evidence_count": 2,
+          "persisted_refs": [
+            "episode:r5-s2-ep-0",
+            "episode:r5-s2-ep-1"
+          ],
+          "actual_source": "quantum",
+          "actual_provider": "lfdr",
+          "fallback": null
+        }
+      ]
+    },
+    "3": {
+      "control": [
+        "episode:r5-s3-ep-2",
+        "episode:r5-s3-ep-1",
+        "episode:r5-s3-ep-0"
+      ],
+      "base0_same_as_control": true,
+      "base001_same_as_control": true,
+      "baseline_same": true,
+      "base0_direction": {
+        "index": 0,
+        "u": 0.0,
+        "baseline_focus_ref": "episode:r5-s3-ep-2",
+        "chosen_focus_ref": "episode:r5-s3-ep-2",
+        "deterministic_reference_choice": "episode:r5-s3-ep-2",
+        "selection_changed": false,
+        "decision_delivered": false,
+        "applied": false,
+        "applied_focus_ref": null,
+        "deferred": null,
+        "reason": null,
+        "operation_id": "p-r5",
+        "source": "quantum",
+        "provider": "lfdr",
+        "fallback_reason": null
+      },
+      "base001_direction": {
+        "index": 0,
+        "u": 0.001,
+        "baseline_focus_ref": "episode:r5-s3-ep-2",
+        "chosen_focus_ref": "episode:r5-s3-ep-2",
+        "deterministic_reference_choice": "episode:r5-s3-ep-2",
+        "selection_changed": false,
+        "decision_delivered": false,
+        "applied": false,
+        "applied_focus_ref": null,
+        "deferred": null,
+        "reason": null,
+        "operation_id": "p-r5",
+        "source": "quantum",
+        "provider": "lfdr",
+        "fallback_reason": null
+      },
+      "base0_selection_changed": false,
+      "base0_decision_delivered": false,
+      "base001_selection_changed": false,
+      "base001_decision_delivered": false,
+      "base_events": [
+        [
+          {
+            "event_name": "random_uses",
+            "outcome": "success",
+            "reason": null,
+            "stage": "selected",
+            "chosen": "episode:r5-s3-ep-2",
+            "baseline": "episode:r5-s3-ep-2",
+            "selection_changed": false,
+            "decision_delivered": false,
+            "published_or_persisted": false,
+            "applied_focus_ref": null,
+            "evidence_count": 0,
+            "persisted_refs": null,
+            "actual_source": "quantum",
+            "actual_provider": "lfdr",
+            "fallback": null
+          }
+        ],
+        [
+          {
+            "event_name": "random_uses",
+            "outcome": "success",
+            "reason": null,
+            "stage": "selected",
+            "chosen": "episode:r5-s3-ep-2",
+            "baseline": "episode:r5-s3-ep-2",
+            "selection_changed": false,
+            "decision_delivered": false,
+            "published_or_persisted": false,
+            "applied_focus_ref": null,
+            "evidence_count": 0,
+            "persisted_refs": null,
+            "actual_source": "quantum",
+            "actual_provider": "lfdr",
+            "fallback": null
+          }
+        ]
+      ],
+      "no_decision_or_published": true,
+      "emit_after_nochange_no_event": true,
+      "changed_refs": [
+        "episode:r5-s3-ep-0",
+        "episode:r5-s3-ep-2",
+        "episode:r5-s3-ep-1"
+      ],
+      "changed_selection_changed": true,
+      "changed_decision_delivered": true,
+      "changed_output_diff": true,
+      "changed_stages": [
+        "selected",
+        "decision_delivered"
+      ],
+      "changed_selected_truth": true,
+      "changed_decision_truth": true,
+      "changed_no_publish_before_emit": true,
+      "changed_published_truth": true,
+      "changed_events": [
+        {
+          "event_name": "random_uses",
+          "outcome": "success",
+          "reason": null,
+          "stage": "selected",
+          "chosen": "episode:r5-s3-ep-0",
+          "baseline": "episode:r5-s3-ep-2",
+          "selection_changed": true,
+          "decision_delivered": false,
+          "published_or_persisted": false,
+          "applied_focus_ref": null,
+          "evidence_count": 0,
+          "persisted_refs": null,
+          "actual_source": "quantum",
+          "actual_provider": "lfdr",
+          "fallback": null
+        },
+        {
+          "event_name": "random_uses",
+          "outcome": "success",
+          "reason": null,
+          "stage": "decision_delivered",
+          "chosen": "episode:r5-s3-ep-0",
+          "baseline": "episode:r5-s3-ep-2",
+          "selection_changed": true,
+          "decision_delivered": true,
+          "published_or_persisted": false,
+          "applied_focus_ref": "episode:r5-s3-ep-0",
+          "evidence_count": 0,
+          "persisted_refs": null,
+          "actual_source": "quantum",
+          "actual_provider": "lfdr",
+          "fallback": null
+        }
+      ],
+      "changed_events_after_emit": [
+        {
+          "event_name": "random_uses",
+          "outcome": "success",
+          "reason": null,
+          "stage": "selected",
+          "chosen": "episode:r5-s3-ep-0",
+          "baseline": "episode:r5-s3-ep-2",
+          "selection_changed": true,
+          "decision_delivered": false,
+          "published_or_persisted": false,
+          "applied_focus_ref": null,
+          "evidence_count": 0,
+          "persisted_refs": null,
+          "actual_source": "quantum",
+          "actual_provider": "lfdr",
+          "fallback": null
+        },
+        {
+          "event_name": "random_uses",
+          "outcome": "success",
+          "reason": null,
+          "stage": "decision_delivered",
+          "chosen": "episode:r5-s3-ep-0",
+          "baseline": "episode:r5-s3-ep-2",
+          "selection_changed": true,
+          "decision_delivered": true,
+          "published_or_persisted": false,
+          "applied_focus_ref": "episode:r5-s3-ep-0",
+          "evidence_count": 0,
+          "persisted_refs": null,
+          "actual_source": "quantum",
+          "actual_provider": "lfdr",
+          "fallback": null
+        },
+        {
+          "event_name": "random_uses",
+          "outcome": "success",
+          "reason": null,
+          "stage": "published",
+          "chosen": "episode:r5-s3-ep-0",
+          "baseline": "episode:r5-s3-ep-2",
+          "selection_changed": true,
+          "decision_delivered": true,
+          "published_or_persisted": true,
+          "applied_focus_ref": null,
+          "evidence_count": 3,
+          "persisted_refs": [
+            "episode:r5-s3-ep-0",
+            "episode:r5-s3-ep-2",
+            "episode:r5-s3-ep-1"
+          ],
+          "actual_source": "quantum",
+          "actual_provider": "lfdr",
+          "fallback": null
+        }
+      ]
+    },
+    "4": {
+      "control": [
+        "episode:r5-s4-ep-3",
+        "episode:r5-s4-ep-2",
+        "episode:r5-s4-ep-1",
+        "episode:r5-s4-ep-0"
+      ],
+      "base0_same_as_control": true,
+      "base001_same_as_control": true,
+      "baseline_same": true,
+      "base0_direction": {
+        "index": 0,
+        "u": 0.0,
+        "baseline_focus_ref": "episode:r5-s4-ep-3",
+        "chosen_focus_ref": "episode:r5-s4-ep-3",
+        "deterministic_reference_choice": "episode:r5-s4-ep-3",
+        "selection_changed": false,
+        "decision_delivered": false,
+        "applied": false,
+        "applied_focus_ref": null,
+        "deferred": null,
+        "reason": null,
+        "operation_id": "p-r5",
+        "source": "quantum",
+        "provider": "lfdr",
+        "fallback_reason": null
+      },
+      "base001_direction": {
+        "index": 0,
+        "u": 0.001,
+        "baseline_focus_ref": "episode:r5-s4-ep-3",
+        "chosen_focus_ref": "episode:r5-s4-ep-3",
+        "deterministic_reference_choice": "episode:r5-s4-ep-3",
+        "selection_changed": false,
+        "decision_delivered": false,
+        "applied": false,
+        "applied_focus_ref": null,
+        "deferred": null,
+        "reason": null,
+        "operation_id": "p-r5",
+        "source": "quantum",
+        "provider": "lfdr",
+        "fallback_reason": null
+      },
+      "base0_selection_changed": false,
+      "base0_decision_delivered": false,
+      "base001_selection_changed": false,
+      "base001_decision_delivered": false,
+      "base_events": [
+        [
+          {
+            "event_name": "random_uses",
+            "outcome": "success",
+            "reason": null,
+            "stage": "selected",
+            "chosen": "episode:r5-s4-ep-3",
+            "baseline": "episode:r5-s4-ep-3",
+            "selection_changed": false,
+            "decision_delivered": false,
+            "published_or_persisted": false,
+            "applied_focus_ref": null,
+            "evidence_count": 0,
+            "persisted_refs": null,
+            "actual_source": "quantum",
+            "actual_provider": "lfdr",
+            "fallback": null
+          }
+        ],
+        [
+          {
+            "event_name": "random_uses",
+            "outcome": "success",
+            "reason": null,
+            "stage": "selected",
+            "chosen": "episode:r5-s4-ep-3",
+            "baseline": "episode:r5-s4-ep-3",
+            "selection_changed": false,
+            "decision_delivered": false,
+            "published_or_persisted": false,
+            "applied_focus_ref": null,
+            "evidence_count": 0,
+            "persisted_refs": null,
+            "actual_source": "quantum",
+            "actual_provider": "lfdr",
+            "fallback": null
+          }
+        ]
+      ],
+      "no_decision_or_published": true,
+      "emit_after_nochange_no_event": true,
+      "changed_refs": [
+        "episode:r5-s4-ep-0",
+        "episode:r5-s4-ep-3",
+        "episode:r5-s4-ep-2",
+        "episode:r5-s4-ep-1"
+      ],
+      "changed_selection_changed": true,
+      "changed_decision_delivered": true,
+      "changed_output_diff": true,
+      "changed_stages": [
+        "selected",
+        "decision_delivered"
+      ],
+      "changed_selected_truth": true,
+      "changed_decision_truth": true,
+      "changed_no_publish_before_emit": true,
+      "changed_published_truth": true,
+      "changed_events": [
+        {
+          "event_name": "random_uses",
+          "outcome": "success",
+          "reason": null,
+          "stage": "selected",
+          "chosen": "episode:r5-s4-ep-0",
+          "baseline": "episode:r5-s4-ep-3",
+          "selection_changed": true,
+          "decision_delivered": false,
+          "published_or_persisted": false,
+          "applied_focus_ref": null,
+          "evidence_count": 0,
+          "persisted_refs": null,
+          "actual_source": "quantum",
+          "actual_provider": "lfdr",
+          "fallback": null
+        },
+        {
+          "event_name": "random_uses",
+          "outcome": "success",
+          "reason": null,
+          "stage": "decision_delivered",
+          "chosen": "episode:r5-s4-ep-0",
+          "baseline": "episode:r5-s4-ep-3",
+          "selection_changed": true,
+          "decision_delivered": true,
+          "published_or_persisted": false,
+          "applied_focus_ref": "episode:r5-s4-ep-0",
+          "evidence_count": 0,
+          "persisted_refs": null,
+          "actual_source": "quantum",
+          "actual_provider": "lfdr",
+          "fallback": null
+        }
+      ],
+      "changed_events_after_emit": [
+        {
+          "event_name": "random_uses",
+          "outcome": "success",
+          "reason": null,
+          "stage": "selected",
+          "chosen": "episode:r5-s4-ep-0",
+          "baseline": "episode:r5-s4-ep-3",
+          "selection_changed": true,
+          "decision_delivered": false,
+          "published_or_persisted": false,
+          "applied_focus_ref": null,
+          "evidence_count": 0,
+          "persisted_refs": null,
+          "actual_source": "quantum",
+          "actual_provider": "lfdr",
+          "fallback": null
+        },
+        {
+          "event_name": "random_uses",
+          "outcome": "success",
+          "reason": null,
+          "stage": "decision_delivered",
+          "chosen": "episode:r5-s4-ep-0",
+          "baseline": "episode:r5-s4-ep-3",
+          "selection_changed": true,
+          "decision_delivered": true,
+          "published_or_persisted": false,
+          "applied_focus_ref": "episode:r5-s4-ep-0",
+          "evidence_count": 0,
+          "persisted_refs": null,
+          "actual_source": "quantum",
+          "actual_provider": "lfdr",
+          "fallback": null
+        },
+        {
+          "event_name": "random_uses",
+          "outcome": "success",
+          "reason": null,
+          "stage": "published",
+          "chosen": "episode:r5-s4-ep-0",
+          "baseline": "episode:r5-s4-ep-3",
+          "selection_changed": true,
+          "decision_delivered": true,
+          "published_or_persisted": true,
+          "applied_focus_ref": null,
+          "evidence_count": 4,
+          "persisted_refs": [
+            "episode:r5-s4-ep-0",
+            "episode:r5-s4-ep-3",
+            "episode:r5-s4-ep-2",
+            "episode:r5-s4-ep-1"
+          ],
+          "actual_source": "quantum",
+          "actual_provider": "lfdr",
+          "fallback": null
+        }
+      ]
+    },
+    "5": {
+      "control": [
+        "episode:r5-s5-ep-4",
+        "episode:r5-s5-ep-3",
+        "episode:r5-s5-ep-2",
+        "episode:r5-s5-ep-1"
+      ],
+      "base0_same_as_control": true,
+      "base001_same_as_control": true,
+      "baseline_same": true,
+      "base0_direction": {
+        "index": 0,
+        "u": 0.0,
+        "baseline_focus_ref": "episode:r5-s5-ep-4",
+        "chosen_focus_ref": "episode:r5-s5-ep-4",
+        "deterministic_reference_choice": "episode:r5-s5-ep-4",
+        "selection_changed": false,
+        "decision_delivered": false,
+        "applied": false,
+        "applied_focus_ref": null,
+        "deferred": null,
+        "reason": null,
+        "operation_id": "p-r5",
+        "source": "quantum",
+        "provider": "lfdr",
+        "fallback_reason": null
+      },
+      "base001_direction": {
+        "index": 0,
+        "u": 0.001,
+        "baseline_focus_ref": "episode:r5-s5-ep-4",
+        "chosen_focus_ref": "episode:r5-s5-ep-4",
+        "deterministic_reference_choice": "episode:r5-s5-ep-4",
+        "selection_changed": false,
+        "decision_delivered": false,
+        "applied": false,
+        "applied_focus_ref": null,
+        "deferred": null,
+        "reason": null,
+        "operation_id": "p-r5",
+        "source": "quantum",
+        "provider": "lfdr",
+        "fallback_reason": null
+      },
+      "base0_selection_changed": false,
+      "base0_decision_delivered": false,
+      "base001_selection_changed": false,
+      "base001_decision_delivered": false,
+      "base_events": [
+        [
+          {
+            "event_name": "random_uses",
+            "outcome": "success",
+            "reason": null,
+            "stage": "selected",
+            "chosen": "episode:r5-s5-ep-4",
+            "baseline": "episode:r5-s5-ep-4",
+            "selection_changed": false,
+            "decision_delivered": false,
+            "published_or_persisted": false,
+            "applied_focus_ref": null,
+            "evidence_count": 0,
+            "persisted_refs": null,
+            "actual_source": "quantum",
+            "actual_provider": "lfdr",
+            "fallback": null
+          }
+        ],
+        [
+          {
+            "event_name": "random_uses",
+            "outcome": "success",
+            "reason": null,
+            "stage": "selected",
+            "chosen": "episode:r5-s5-ep-4",
+            "baseline": "episode:r5-s5-ep-4",
+            "selection_changed": false,
+            "decision_delivered": false,
+            "published_or_persisted": false,
+            "applied_focus_ref": null,
+            "evidence_count": 0,
+            "persisted_refs": null,
+            "actual_source": "quantum",
+            "actual_provider": "lfdr",
+            "fallback": null
+          }
+        ]
+      ],
+      "no_decision_or_published": true,
+      "emit_after_nochange_no_event": true,
+      "changed_refs": [
+        "episode:r5-s5-ep-0",
+        "episode:r5-s5-ep-4",
+        "episode:r5-s5-ep-3",
+        "episode:r5-s5-ep-2"
+      ],
+      "changed_selection_changed": true,
+      "changed_decision_delivered": true,
+      "changed_output_diff": true,
+      "changed_stages": [
+        "selected",
+        "decision_delivered"
+      ],
+      "changed_selected_truth": true,
+      "changed_decision_truth": true,
+      "changed_no_publish_before_emit": true,
+      "changed_published_truth": true,
+      "changed_events": [
+        {
+          "event_name": "random_uses",
+          "outcome": "success",
+          "reason": null,
+          "stage": "selected",
+          "chosen": "episode:r5-s5-ep-0",
+          "baseline": "episode:r5-s5-ep-4",
+          "selection_changed": true,
+          "decision_delivered": false,
+          "published_or_persisted": false,
+          "applied_focus_ref": null,
+          "evidence_count": 0,
+          "persisted_refs": null,
+          "actual_source": "quantum",
+          "actual_provider": "lfdr",
+          "fallback": null
+        },
+        {
+          "event_name": "random_uses",
+          "outcome": "success",
+          "reason": null,
+          "stage": "decision_delivered",
+          "chosen": "episode:r5-s5-ep-0",
+          "baseline": "episode:r5-s5-ep-4",
+          "selection_changed": true,
+          "decision_delivered": true,
+          "published_or_persisted": false,
+          "applied_focus_ref": "episode:r5-s5-ep-0",
+          "evidence_count": 0,
+          "persisted_refs": null,
+          "actual_source": "quantum",
+          "actual_provider": "lfdr",
+          "fallback": null
+        }
+      ],
+      "changed_events_after_emit": [
+        {
+          "event_name": "random_uses",
+          "outcome": "success",
+          "reason": null,
+          "stage": "selected",
+          "chosen": "episode:r5-s5-ep-0",
+          "baseline": "episode:r5-s5-ep-4",
+          "selection_changed": true,
+          "decision_delivered": false,
+          "published_or_persisted": false,
+          "applied_focus_ref": null,
+          "evidence_count": 0,
+          "persisted_refs": null,
+          "actual_source": "quantum",
+          "actual_provider": "lfdr",
+          "fallback": null
+        },
+        {
+          "event_name": "random_uses",
+          "outcome": "success",
+          "reason": null,
+          "stage": "decision_delivered",
+          "chosen": "episode:r5-s5-ep-0",
+          "baseline": "episode:r5-s5-ep-4",
+          "selection_changed": true,
+          "decision_delivered": true,
+          "published_or_persisted": false,
+          "applied_focus_ref": "episode:r5-s5-ep-0",
+          "evidence_count": 0,
+          "persisted_refs": null,
+          "actual_source": "quantum",
+          "actual_provider": "lfdr",
+          "fallback": null
+        },
+        {
+          "event_name": "random_uses",
+          "outcome": "success",
+          "reason": null,
+          "stage": "published",
+          "chosen": "episode:r5-s5-ep-0",
+          "baseline": "episode:r5-s5-ep-4",
+          "selection_changed": true,
+          "decision_delivered": true,
+          "published_or_persisted": true,
+          "applied_focus_ref": null,
+          "evidence_count": 4,
+          "persisted_refs": [
+            "episode:r5-s5-ep-0",
+            "episode:r5-s5-ep-4",
+            "episode:r5-s5-ep-3",
+            "episode:r5-s5-ep-2"
+          ],
+          "actual_source": "quantum",
+          "actual_provider": "lfdr",
+          "fallback": null
+        }
+      ]
+    }
+  },
+  "single": {
+    "shown_refs": [
+      "episode:r5-single-ep-0"
+    ],
+    "events": [],
+    "direction_present": false,
+    "cand_influence": {},
+    "pending_after_emit": 0,
+    "events_after_emit": []
+  },
+  "deferred": {
+    "shown_refs": [
+      "episode:r5-def-ep-3",
+      "episode:r5-def-ep-2",
+      "episode:r5-def-ep-1",
+      "episode:r5-def-ep-0"
+    ],
+    "direction": {
+      "index": null,
+      "u": null,
+      "baseline_focus_ref": null,
+      "chosen_focus_ref": null,
+      "deterministic_reference_choice": null,
+      "selection_changed": null,
+      "decision_delivered": null,
+      "applied": null,
+      "applied_focus_ref": null,
+      "deferred": true,
+      "reason": "provider_unavailable",
+      "operation_id": null,
+      "source": null,
+      "provider": null,
+      "fallback_reason": null
+    },
+    "events": [
+      {
+        "event_name": "random_uses",
+        "outcome": "silent",
+        "reason": "random_fallback",
+        "stage": "selected",
+        "chosen": null,
+        "baseline": "episode:r5-def-ep-3",
+        "selection_changed": false,
+        "decision_delivered": false,
+        "published_or_persisted": false,
+        "applied_focus_ref": null,
+        "evidence_count": 0,
+        "persisted_refs": null,
+        "actual_source": "quantum",
+        "actual_provider": "lfdr",
+        "fallback": "provider_unavailable"
+      }
+    ],
+    "cand_influence": {
+      "deferred": true,
+      "reason": "provider_unavailable"
+    },
+    "pending_after_emit": 0,
+    "events_after_emit": [
+      {
+        "event_name": "random_uses",
+        "outcome": "silent",
+        "reason": "random_fallback",
+        "stage": "selected",
+        "chosen": null,
+        "baseline": "episode:r5-def-ep-3",
+        "selection_changed": false,
+        "decision_delivered": false,
+        "published_or_persisted": false,
+        "applied_focus_ref": null,
+        "evidence_count": 0,
+        "persisted_refs": null,
+        "actual_source": "quantum",
+        "actual_provider": "lfdr",
+        "fallback": "provider_unavailable"
+      }
+    ]
+  },
+  "denied": {
+    "shown_refs": [
+      "episode:r5-den-ep-3",
+      "episode:r5-den-ep-2",
+      "episode:r5-den-ep-1",
+      "episode:r5-den-ep-0"
+    ],
+    "events": [],
+    "direction_present": false,
+    "cand_influence": {},
+    "pending_after_emit": 0
+  },
+  "prng_change": {
+    "shown_refs": [
+      "episode:r5-prng-ep-0",
+      "episode:r5-prng-ep-4",
+      "episode:r5-prng-ep-3",
+      "episode:r5-prng-ep-2"
+    ],
+    "direction": {
+      "index": 4,
+      "u": 0.99,
+      "baseline_focus_ref": "episode:r5-prng-ep-4",
+      "chosen_focus_ref": "episode:r5-prng-ep-0",
+      "deterministic_reference_choice": "episode:r5-prng-ep-4",
+      "selection_changed": true,
+      "decision_delivered": true,
+      "applied": true,
+      "applied_focus_ref": "episode:r5-prng-ep-0",
+      "deferred": null,
+      "reason": null,
+      "operation_id": "p-r5",
+      "source": "pseudorandom",
+      "provider": "local_prng",
+      "fallback_reason": null
+    },
+    "events": [
+      {
+        "event_name": "random_uses",
+        "outcome": "success",
+        "reason": null,
+        "stage": "selected",
+        "chosen": "episode:r5-prng-ep-0",
+        "baseline": "episode:r5-prng-ep-4",
+        "selection_changed": true,
+        "decision_delivered": false,
+        "published_or_persisted": false,
+        "applied_focus_ref": null,
+        "evidence_count": 0,
+        "persisted_refs": null,
+        "actual_source": "pseudorandom",
+        "actual_provider": "local_prng",
+        "fallback": null
+      },
+      {
+        "event_name": "random_uses",
+        "outcome": "success",
+        "reason": null,
+        "stage": "decision_delivered",
+        "chosen": "episode:r5-prng-ep-0",
+        "baseline": "episode:r5-prng-ep-4",
+        "selection_changed": true,
+        "decision_delivered": true,
+        "published_or_persisted": false,
+        "applied_focus_ref": "episode:r5-prng-ep-0",
+        "evidence_count": 0,
+        "persisted_refs": null,
+        "actual_source": "pseudorandom",
+        "actual_provider": "local_prng",
+        "fallback": null
+      }
+    ],
+    "selection_changed": true,
+    "decision_delivered": true,
+    "actual_source": "pseudorandom",
+    "actual_provider": "local_prng",
+    "events_after_emit": [
+      {
+        "event_name": "random_uses",
+        "outcome": "success",
+        "reason": null,
+        "stage": "selected",
+        "chosen": "episode:r5-prng-ep-0",
+        "baseline": "episode:r5-prng-ep-4",
+        "selection_changed": true,
+        "decision_delivered": false,
+        "published_or_persisted": false,
+        "applied_focus_ref": null,
+        "evidence_count": 0,
+        "persisted_refs": null,
+        "actual_source": "pseudorandom",
+        "actual_provider": "local_prng",
+        "fallback": null
+      },
+      {
+        "event_name": "random_uses",
+        "outcome": "success",
+        "reason": null,
+        "stage": "decision_delivered",
+        "chosen": "episode:r5-prng-ep-0",
+        "baseline": "episode:r5-prng-ep-4",
+        "selection_changed": true,
+        "decision_delivered": true,
+        "published_or_persisted": false,
+        "applied_focus_ref": "episode:r5-prng-ep-0",
+        "evidence_count": 0,
+        "persisted_refs": null,
+        "actual_source": "pseudorandom",
+        "actual_provider": "local_prng",
+        "fallback": null
+      },
+      {
+        "event_name": "random_uses",
+        "outcome": "success",
+        "reason": null,
+        "stage": "published",
+        "chosen": "episode:r5-prng-ep-0",
+        "baseline": "episode:r5-prng-ep-4",
+        "selection_changed": true,
+        "decision_delivered": true,
+        "published_or_persisted": true,
+        "applied_focus_ref": null,
+        "evidence_count": 4,
+        "persisted_refs": [
+          "episode:r5-prng-ep-0",
+          "episode:r5-prng-ep-4",
+          "episode:r5-prng-ep-3",
+          "episode:r5-prng-ep-2"
+        ],
+        "actual_source": "pseudorandom",
+        "actual_provider": "local_prng",
+        "fallback": null
+      }
+    ]
+  },
+  "prng_nochange": {
+    "shown_refs": [
+      "episode:r5-prng0-ep-3",
+      "episode:r5-prng0-ep-2",
+      "episode:r5-prng0-ep-1",
+      "episode:r5-prng0-ep-0"
+    ],
+    "direction": {
+      "index": 0,
+      "u": 0.0,
+      "baseline_focus_ref": "episode:r5-prng0-ep-3",
+      "chosen_focus_ref": "episode:r5-prng0-ep-3",
+      "deterministic_reference_choice": "episode:r5-prng0-ep-3",
+      "selection_changed": false,
+      "decision_delivered": false,
+      "applied": false,
+      "applied_focus_ref": null,
+      "deferred": null,
+      "reason": null,
+      "operation_id": "p-r5",
+      "source": "pseudorandom",
+      "provider": "local_prng",
+      "fallback_reason": null
+    },
+    "events": [
+      {
+        "event_name": "random_uses",
+        "outcome": "success",
+        "reason": null,
+        "stage": "selected",
+        "chosen": "episode:r5-prng0-ep-3",
+        "baseline": "episode:r5-prng0-ep-3",
+        "selection_changed": false,
+        "decision_delivered": false,
+        "published_or_persisted": false,
+        "applied_focus_ref": null,
+        "evidence_count": 0,
+        "persisted_refs": null,
+        "actual_source": "pseudorandom",
+        "actual_provider": "local_prng",
+        "fallback": null
+      }
+    ],
+    "selection_changed": false,
+    "decision_delivered": false,
+    "actual_source": "pseudorandom"
+  }
+}

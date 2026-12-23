@@ -1,0 +1,8 @@
+=== candidate source literals vs REASON_CODES
+REASON_CODES count 360
+candidate literals not in dictionary: ['abandoned_before_submit', 'cancelled', 'config_changed', 'expired', 'job_in_progress', 'no_result', 'recovered', 'recovered_pool', 'submit_uncertain', 'task_failed']
+base literals not in dictionary: ['abandoned_before_submit', 'cancelled', 'config_changed', 'expired', 'job_in_progress', 'no_result', 'recovered', 'recovered_pool', 'submit_uncertain', 'task_failed']
+candidate==base missing set: True
+base test contains same assertion: True
+grep pinned 360 in candidate block_e: False
+new test literals missing? []

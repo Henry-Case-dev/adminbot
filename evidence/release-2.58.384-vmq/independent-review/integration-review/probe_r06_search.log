@@ -1,0 +1,18 @@
+/scratch/r05-venv312/lib/python3.12/site-packages/urllib3/contrib/socks.py:50: DependencyWarning: SOCKS support in urllib3 requires the installation of optional dependencies: specifically, PySocks.  For more information, see https://urllib3.readthedocs.io/en/latest/advanced-usage.html#socks-proxies
+  warnings.warn(
+[catalog] json-значение не парсится (оставлено как есть) | key=limits.summary_aliases
+[catalog] json-значение не парсится (оставлено как есть) | key=limits.summary_aliases
+MODEL_CAPACITY_UNKNOWN_ESTIMATE | provider=nanogpt | model=deepseek-v4-flash | planning_window=unknown | planning_estimate_tokens=1000000 | source=estimated_unknown — НЕ provider-verified (каталог/реестр не дали значения; это планировочная оценка, а не подтверждённый лимит)
+{
+  "search_variant": {
+    "role_active": true,
+    "delivered": [
+      "Курс валюты на завтра: 77,77 рубля."
+    ],
+    "summary_delivered": true,
+    "search_service_calls": 1,
+    "role_exact_once": true,
+    "foreign_roles": [],
+    "delivered_count": 1
+  }
+}

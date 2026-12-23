@@ -1,0 +1,3 @@
+/scratch/worktrees/b09e23f3a1543f6e/VMQ-RELEASE-2-58-384-ed707799845e-80e81750/evidence/r06-personality-all-replies/scripts/baseline_compare.py:31: DeprecationWarning: Python 3.14 will, by default, filter extracted tar archives and reject files or modify their metadata. Use the filter argument to control this behavior.
+  tf.extractall(dest)
+{"baseline_failures_fixed": 7, "candidate_failures": 0}

@@ -1,0 +1,20 @@
+HEAD 797786ef802b6d500e7be3f1091fdfd5ea95f9dd
+TREE 109462a527ca80a1d9b0a740b09570e73d2de283
+BRANCH feature/vmq-onto-01-continuation
+ORIGIN 797786ef802b6d500e7be3f1091fdfd5ea95f9dd
+STATUS ''
+BASE_EF156BD5_ANCESTOR_OK
+PREV_FIX_ANCESTOR_OK
+797786ef8 docs(vmq): round3 follow-up no-change nostalgia evidence and map refresh
+deb5874d3 fix(vmq): no-change nostalgia QAN draw reports no delivery/influence (round3 follow-up)
+b86e62eed docs(vmq): review round3 B1/B2 evidence and map hash refresh (2.58.381)
+f325da69e fix(vmq): truthful nostalgia small-pool focus and archive persistence evidence (review round3)
+11630fe21 docs(vmq): 2.58.381 QAN consumer influence evidence and map review state
+fdf931e46 feat(vmq): QAN consumer influence traces and truthful selection_changed/delivery (I-01..I-06/Q-09)
+ef156bd5c docs(evidence): 2.58.381 VMQ production deployment and verification
+f04fb2cd1 docs(evidence): 2.58.381 VMQ predeploy release evidence package
+APP_VERSION 2.58.381
+FORBIDDEN_DIFF_FILES:
+NONE
+SLICE_GRAPH_DIFF_FILES:
+NONE

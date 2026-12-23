@@ -1,0 +1,11 @@
+candidate_summary deb5874d36b3c465b017a990ad307ec53d3d7798
+artifact readme True d728626053cb593d99aae41849ca2d12cdb213260319bd3e2a5bc808c986db53
+artifact consumer_influence_probe True 8ed01abbb70acca9c293f88f4d635bcbbe8bb75141f2ef6df9b898c7d8e304d3
+artifact probe_script True 6c894fa6cc56a05b44b8bf75763571515a4e599e330bea80b900ac5d598ffc8c
+artifact tests True 2cfa5ee752495abfd634c62240554b920e787b43d52756e93c044e57f774404f
+additional_counts {'REVIEW': 14, 'VERIFIED': 27, 'READY_FOR_LIVE': 7, 'PENDING': 24}
+total_required_counts {'REVIEW': 14, 'VERIFIED': 28, 'READY_FOR_LIVE': 7, 'PENDING': 24}
+target [('I-01', 'REVIEW'), ('I-02', 'REVIEW'), ('I-03', 'REVIEW'), ('I-04', 'REVIEW'), ('I-05', 'REVIEW'), ('I-06', 'REVIEW'), ('Q-09', 'REVIEW')]
+q02q03 [('Q-02', 'PENDING'), ('Q-03', 'PENDING')]
+vmq_slice_graph_exists False
+slice_graph_diff []

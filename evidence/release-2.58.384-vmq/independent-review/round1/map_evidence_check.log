@@ -1,0 +1,16 @@
+MAP_SUMMARY_SHA_MATCH True
+ARTIFACT demand_first_events True True
+ARTIFACT failover_matrix True True
+ARTIFACT readme True True
+ARTIFACT probe_script True True
+MAP_COUNTS 73 {'VERIFIED': 28, 'REVIEW': 7, 'READY_FOR_LIVE': 7, 'PENDING': 31}
+Q02_Q03 [('Q-02', 'PENDING', None), ('Q-03', 'PENDING', None)]
+Q04_QM08_BLOCKED_EXTERNAL [('Q-04', 'PENDING', True), ('QM-08', 'PENDING', True)]
+STATUS_DIFFS_VS_WORKSPACE []
+EVIDENCE_DIFFS_VS_WORKSPACE [(('additional_requirements', 'MAN-Q-02'), 'Q-02'), (('additional_requirements', 'MAN-Q-03'), 'Q-03')]
+TOP_KEYS_ADDED ['continuation_2_58_380']
+SLICE_GRAPH_PRESENT_BASE_HEAD False
+ROW_EVIDENCE Q-02 plans/features/vmq-onto-01/evidence/vmq-q0/failover-matrix.json True
+ROW_EVIDENCE Q-02 plans/features/vmq-onto-01/evidence/continuation-2.58.380/README.md True
+ROW_EVIDENCE Q-03 plans/features/vmq-onto-01/evidence/vmq-q0-ibm/demand-first-events.json True
+ROW_EVIDENCE Q-03 plans/features/vmq-onto-01/evidence/continuation-2.58.380/README.md True
