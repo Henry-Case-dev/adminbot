@@ -707,6 +707,121 @@ async def test_linked_chat_real_direct_user_path_and_revoke_flow(tmp_path):
 
 
 @pytest.mark.asyncio
+@pytest.mark.parametrize("complete", [True, False])
+async def test_historical_unban_active_obligation_gate_independent_of_roster(
+        tmp_path, complete):
+    import time as _time
+    path = str(tmp_path / ("b2-p%d.sqlite" % int(complete)))
+    db = DatabaseService(path)
+    await db.initialize()
+
+    def _roster():
+        return addrs.AddresseeRoster((
+            addrs.AddresseeCandidate(ref="p1", user_id=5005, name="U5005",
+                                     username="u5005",
+                                     membership_status="left"),
+        ), identity_complete=complete)
+
+    parsed_unban = ParsedIntent(
+        capability="unban", target_username="u5005",
+        target_fragment="U5005", target_mention="U5005")
+    parsed_mute = ParsedIntent(
+        capability="mute", duration_seconds=3600,
+        target_username="u5005", target_fragment="U5005",
+        target_mention="U5005")
+
+    async def _resolve(roster=None, *, parsed=parsed_unban, db_obj=None,
+                       text="Бот, разбань U5005"):
+        return await moderation.resolve_explicit_target(
+            parsed, roster=roster or _roster(), chat_id=CHAT,
+            db=db if db_obj is None else db_obj,
+            text=text, allow_absent=True, allow_banned=True)
+
+    async def _add(did, *, capability="ban", chat=CHAT, user=5005,
+                   state="active", expires_at=None):
+        await db.db.execute(
+            "INSERT INTO action_directives (directive_id, owner_user_id, "
+            "chat_id, scope_key, source_kind, state, trigger_json, steps_json, "
+            "targets_json, created_at, updated_at, idempotency_key, indefinite, "
+            "expires_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+            (did, BUYER, chat, f"chat:{chat}", "shop_order", state,
+             json.dumps({"kind": "event", "event": "moderation_target_join"}),
+             json.dumps([{"action": "moderation"}]),
+             json.dumps({"kind": moderation_deferred.KIND,
+                         "capability": capability, "target_user_id": user,
+                         "chat_id": chat, "indefinite": True}),
+             NOW, NOW, did, 1, expires_at))
+        await db.db.commit()
+
+    try:
+        # Independent probe case: complete roster + left + no obligation (with
+        # and without a DB) must not resolve.
+        for db_obj in (db, None):
+            out = await _resolve(db_obj=db_obj)
+            assert out.target_user_id is None, (complete, db_obj, out)
+            assert out.target_resolution == "ambiguous"
+            assert out.target_candidates
+
+        # A complete roster still resolves an exact current member; incomplete
+        # roster continues to ask for confirmation.
+        present = addrs.AddresseeRoster((
+            addrs.AddresseeCandidate(ref="p1", user_id=5006, name="U5006",
+                                     username="u5006",
+                                     membership_status="member"),
+        ), identity_complete=complete)
+        present_parsed = ParsedIntent(
+            capability="mute", duration_seconds=3600,
+            target_username="u5006", target_fragment="U5006",
+            target_mention="U5006")
+        present_out = await _resolve(
+            present, parsed=present_parsed, text="Бот, замуть U5006")
+        if complete:
+            assert present_out.target_user_id == 5006
+            assert present_out.target_resolution == "resolved"
+        else:
+            assert present_out.target_user_id is None
+            assert present_out.target_resolution == "ambiguous"
+
+        # Wrong capability/action, different chat, expired and non-active
+        # obligations all fail the exact active-obligation gate.
+        await _add("mute-cap", capability="mute")
+        await _add("unban-cap", capability="unban")
+        await _add("other-chat", chat=-1009)
+        await _add("expired", expires_at=int(_time.time()) - 1)
+        await _add("stopped", state="stopped")
+        await _add("paused", state="paused")
+        await _add("completed", state="completed")
+        for label in ("mute-cap", "unban-cap", "other-chat", "expired",
+                      "stopped", "paused", "completed"):
+            out = await _resolve()
+            assert out.target_user_id is None, (complete, label, out)
+            assert out.target_resolution == "ambiguous", (complete, label, out)
+
+        # Wrong target ID cannot borrow another ID's active ban.
+        await _add("other-user", user=5007)
+        assert (await _resolve()).target_user_id is None
+        # Wrong member status (banned) without an obligation also asks.
+        banned = addrs.AddresseeRoster((
+            addrs.AddresseeCandidate(ref="p1", user_id=5005, name="U5005",
+                                     username="u5005",
+                                     membership_status="banned"),
+        ), identity_complete=complete)
+        assert (await _resolve(banned)).target_user_id is None
+
+        # Exact active, non-expired obligation (matching ID/chat/action) passes
+        # for both complete and incomplete rosters.
+        await _add("active-ban", expires_at=int(_time.time()) + 3600)
+        positive = await _resolve()
+        assert positive.target_user_id == 5005
+        assert positive.target_resolution == "resolved"
+        same = await _resolve(banned)
+        assert same.target_user_id == 5005
+        assert same.target_resolution == "resolved"
+    finally:
+        await db.close()
+
+
+@pytest.mark.asyncio
 async def test_historical_unban_active_obligation_controls_negative_cases(link_db):
     db = link_db
     roster = addrs.AddresseeRoster((
