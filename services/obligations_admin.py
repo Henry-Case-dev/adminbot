@@ -31,6 +31,7 @@ from __future__ import annotations
 import dataclasses
 import json
 from datetime import datetime, timezone
+from types import SimpleNamespace
 from typing import Any, Mapping
 
 from services import action_grants as grants
@@ -799,6 +800,101 @@ async def _with_evidence(db: Any, entry: ObligationEntry) -> ObligationEntry:
     )
 
 
+async def _rule_obligation_entries(db, *, chat_id: int | None,
+                                  owner_user_id: int | None) -> list[ObligationEntry]:
+    rows = await _fetch_rows(
+        db,
+        "SELECT r.*, v.buyer_user_id AS owner_user_id FROM "
+        "shop_moderation_rules r LEFT JOIN shop_votes v ON v.vote_id=r.vote_id "
+        "WHERE r.state='active' ORDER BY r.activated_at DESC", ())
+    out: list[ObligationEntry] = []
+    for row in rows:
+        cid = _int_ts(_row_get(row, "chat_id", 0))
+        if chat_id is not None and cid != int(chat_id):
+            continue
+        owner = _int_ts(_row_get(row, "owner_user_id", 16))
+        if owner_user_id is not None and owner != int(owner_user_id):
+            continue
+        rule_id = str(_row_get(row, "rule_id", 1) or "")
+        target = _int_ts(_row_get(row, "target_user_id", 2))
+        cadence = int(_row_get(row, "cadence", 3) or 1)
+        expires = _int_ts(_row_get(row, "expires_at", 4)) or 0
+        media = str(_row_get(row, "match_media", 5) or "")
+        seen = int(_row_get(row, "seen_count", 6) or 0)
+        matched = int(_row_get(row, "matched_count", 7) or 0)
+        activated = _int_ts(_row_get(row, "activated_at", 8)) or 0
+        end_ts = None if expires <= 0 else expires
+        out.append(ObligationEntry(
+            directive_id=f"rule:{rule_id}",
+            obligation_id=f"rule:{rule_id}",
+            source_kind=md.SOURCE_SHOP_ORDER,
+            kind_label="Правило удаления сообщений",
+            owner_user_id=owner,
+            chat_id=cid,
+            scope_key=grants.scope_key_for(cid) if cid is not None else "",
+            state=md.STATE_ACTIVE,
+            state_label=state_label(SimpleNamespace(state=md.STATE_ACTIVE)),
+            generation=1,
+            target_label=f"участник {target}" if target else "—",
+            description=(f"Удалять {'каждое ' + str(cadence) + '-е ' if cadence > 1 else ''}"
+                         f"новое сообщение" + (f" · {media}" if media else "")),
+            created_ts=activated, created_label=format_ts(activated),
+            end_ts=end_ts,
+            end_label=INDEFINITE_LABEL if end_ts is None else format_ts(end_ts),
+            indefinite=end_ts is None,
+            next_run_ts=None, next_run_label="",
+            recurrence_label="по событию",
+            run_count=seen,
+            cancellable=True, can_pause=True, can_resume=False,
+            live=True, order_id=str(_row_get(row, "order_id", 9) or ""),
+            grant_id=str(_row_get(row, "grant_id", 10) or ""),
+            targets={"target_user_id": target, "rule_id": rule_id,
+                     "seen_count": seen, "matched_count": matched,
+                     "match_media": media},
+            updated_ts=activated, updated_label=format_ts(activated),
+            checked_at=int(datetime.now(tz=timezone.utc).timestamp()),
+        ))
+    return out
+
+
+async def _rule_row(db, rule_id: str, *, owner_user_id=None, chat_id=None):
+    rows = await _fetch_rows(
+        db,
+        "SELECT r.*, v.buyer_user_id AS owner_user_id FROM "
+        "shop_moderation_rules r LEFT JOIN shop_votes v ON v.vote_id=r.vote_id "
+        "WHERE r.rule_id=?", (str(rule_id),))
+    if not rows:
+        return None
+    row = rows[0]
+    owner = _int_ts(_row_get(row, "owner_user_id", 16))
+    cid = _int_ts(_row_get(row, "chat_id", 0))
+    if owner_user_id is not None and owner != int(owner_user_id):
+        return None
+    if chat_id is not None and cid != int(chat_id):
+        return None
+    return row
+
+
+async def _rule_transition(db, rule_id: str, *, expected: str,
+                           target: str, reason: str = "") -> bool:
+    writer = getattr(db, "write_transaction", None)
+    async def op(conn):
+        cursor = await conn.execute(
+            "UPDATE shop_moderation_rules SET state=?, failure_reason=? "
+            "WHERE rule_id=? AND state=?",
+            (str(target), str(reason)[:200], str(rule_id), str(expected)))
+        return int(cursor.rowcount or 0) > 0
+    try:
+        if callable(writer):
+            return bool(await writer(op, op_name="rule_admin_transition"))
+        conn = _conn_of(db)
+        if conn is None:
+            return False
+        return bool(await op(conn))
+    except Exception:
+        return False
+
+
 async def list_obligations(db, *, chat_id: int | None,
                            owner_user_id: int | None = None,
                            include_global: bool = False,
@@ -853,6 +949,11 @@ async def list_obligations(db, *, chat_id: int | None,
             except Exception:      # noqa: BLE001 — card without evidence
                 pass
         entries.append(entry)
+    try:
+        entries.extend(await _rule_obligation_entries(
+            db, chat_id=chat_id, owner_user_id=owner_user_id))
+    except Exception:
+        pass
     return entries, ""
 
 
@@ -926,6 +1027,26 @@ async def cancel_obligation(db, *, directive_id: str, actor_user_id: int,
     the same request after success is an idempotent "already cancelled", never
     an error.
     """
+    if str(directive_id).startswith("rule:"):
+        rule_id = str(directive_id).split(":", 1)[1]
+        row = await _rule_row(db, rule_id, owner_user_id=owner_user_id,
+                              chat_id=chat_id)
+        if row is None:
+            return ObligationActionResult(False, REASON_NOT_FOUND)
+        state = str(_row_get(row, "state", 11) or "")
+        if state != "active":
+            return ObligationActionResult(False, REASON_ALREADY_CANCELLED)
+        ok = await _rule_transition(
+            db, rule_id, expected="active", target="cancelled",
+            reason=str(actor_source or "admin_stop"))
+        synthetic = SimpleNamespace(
+            directive_id=directive_id, state="cancelled",
+            owner_user_id=_int_ts(_row_get(row, "owner_user_id", 16)),
+            chat_id=_int_ts(_row_get(row, "chat_id", 0)),
+            scope_key=grants.scope_key_for(
+                _int_ts(_row_get(row, "chat_id", 0)) or 0))
+        return ObligationActionResult(ok, "" if ok else REASON_STALE,
+                                      directive=synthetic if ok else None)
     directive = await load_owned(
         db, directive_id, owner_user_id=owner_user_id, chat_id=chat_id)
     if directive is None:
@@ -1047,6 +1168,40 @@ async def _transition_action(db, *, directive_id, actor_user_id,
                              actor_source, expected_generation, owner_user_id,
                              chat_id, now, transition, already,
                              target_state) -> ObligationActionResult:
+    if str(directive_id).startswith("rule:"):
+        rule_id = str(directive_id).split(":", 1)[1]
+        row = await _rule_row(db, rule_id, owner_user_id=owner_user_id,
+                              chat_id=chat_id)
+        if row is None:
+            return ObligationActionResult(False, REASON_NOT_FOUND)
+        ok = await _rule_transition(
+            db, rule_id, expected='active', target='paused',
+            reason=str(actor_source or "admin_paused"))
+        synthetic = SimpleNamespace(
+            directive_id=directive_id, state='paused',
+            owner_user_id=_int_ts(_row_get(row, "owner_user_id", 16)),
+            chat_id=_int_ts(_row_get(row, "chat_id", 0)),
+            scope_key=grants.scope_key_for(
+                _int_ts(_row_get(row, "chat_id", 0)) or 0))
+        return ObligationActionResult(ok, "" if ok else REASON_STALE,
+                                      directive=synthetic if ok else None)
+    if str(directive_id).startswith("rule:"):
+        rule_id = str(directive_id).split(":", 1)[1]
+        row = await _rule_row(db, rule_id, owner_user_id=owner_user_id,
+                              chat_id=chat_id)
+        if row is None:
+            return ObligationActionResult(False, REASON_NOT_FOUND)
+        ok = await _rule_transition(
+            db, rule_id, expected='paused', target='active',
+            reason=str(actor_source or "admin_active"))
+        synthetic = SimpleNamespace(
+            directive_id=directive_id, state='active',
+            owner_user_id=_int_ts(_row_get(row, "owner_user_id", 16)),
+            chat_id=_int_ts(_row_get(row, "chat_id", 0)),
+            scope_key=grants.scope_key_for(
+                _int_ts(_row_get(row, "chat_id", 0)) or 0))
+        return ObligationActionResult(ok, "" if ok else REASON_STALE,
+                                      directive=synthetic if ok else None)
     directive = await load_owned(
         db, directive_id, owner_user_id=owner_user_id, chat_id=chat_id)
     if directive is None:

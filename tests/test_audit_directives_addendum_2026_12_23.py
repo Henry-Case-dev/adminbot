@@ -511,6 +511,38 @@ async def test_new_chart_capability_combines_with_send_media_for_a_novel_goal(
 
 
 @pytest.mark.asyncio
+async def test_goal_continuation_resumes_remaining_steps_after_confirmed_action(
+        tmp_path):
+    from services import action_continuations as ac
+    db = DatabaseService(str(tmp_path / "cont.db"))
+    await db.initialize()
+    try:
+        cid = await ac.register_continuation(
+            db, chat_id=CHAT, user_id=BUYER, goal_text="сделай действие и пришли",
+            pending_tool="shop_service_request", service_id="moderation",
+            remaining_steps=[{"step_id": "after", "tool": "send_message",
+                              "arguments": {"text": "готово"}}],
+            now=NOW)
+        assert cid
+        calls = []
+
+        class Router:
+            async def dispatch(self, name, arguments, context):
+                calls.append((name, dict(arguments), context.user_id))
+                return json.dumps({"status": "success", "text": "ok"})
+
+        outcomes = await ac.resume_for_target(
+            db, chat_id=CHAT, user_id=BUYER, router=Router(),
+            action_result={"ref": "action:done"}, now=NOW + 1)
+        assert outcomes and outcomes[0]["state"] == "done"
+        assert calls == [("send_message", {"text": "готово"}, BUYER)]
+        assert await ac.list_waiting(
+            db, chat_id=CHAT, user_id=BUYER) == []
+    finally:
+        await db.close()
+
+
+@pytest.mark.asyncio
 async def test_delete_message_precheck_rejects_old_object_before_sale():
     old_message_date = NOW - 48 * 3600 - 1
     bot = StatefulBot()

@@ -684,7 +684,7 @@ def test_planner_event_author_resolves_roster_ref_and_rejects_invented():
     plan = {
         "steps": [{"action": "deliver", "text": "ответ"}],
         "trigger": {"kind": "event", "event": "message",
-                    "author_mention": "Славика"},
+                    "author_mention": "@slav_test"},
         "limits": {"max_runs": 3},
         "expires_at": MONDAY_10 + 7 * 86400,
         "targets": {"addressed_user_id": 7002},
@@ -692,27 +692,27 @@ def test_planner_event_author_resolves_roster_ref_and_rejects_invented():
     val = stp.validate_plan(
         plan, allowed_tools=[], now=MONDAY_10,
         timezone="Europe/Moscow", roster=_Roster(),
-        request_text="отвечай на сообщения Славика",
+        request_text="отвечай на сообщения @slav_test",
         selected_addressee_user_id=7002)
     assert val.ok, val.detail
     assert val.plan["trigger"]["user_id"] == 7002
     assert "author_mention" not in val.plan["trigger"]
     by_ref = json.loads(json.dumps(plan))
     by_ref["trigger"] = {"kind": "event", "event": "message",
-                         "author_mention": "Лёхи"}
+                         "author_mention": "@alex_test"}
     val2 = stp.validate_plan(
         by_ref, allowed_tools=[], now=MONDAY_10,
         timezone="Europe/Moscow", roster=_Roster(),
-        request_text="отвечай на сообщения Лёхи",
+        request_text="отвечай на сообщения @alex_test",
         selected_addressee_user_id=7002)
     assert val2.ok and val2.plan["trigger"]["user_id"] == 7003
     unknown = json.loads(json.dumps(plan))
     unknown["trigger"] = {"kind": "event", "event": "message",
-                          "author_mention": "Неизвестного"}
+                          "author_mention": "@nobody_here"}
     val3 = stp.validate_plan(
         unknown, allowed_tools=[], now=MONDAY_10,
         timezone="Europe/Moscow", roster=_Roster(),
-        request_text="отвечай на сообщения Неизвестного",
+        request_text="отвечай на сообщения @nobody_here",
         selected_addressee_user_id=7002)
     assert val3.plan is None and val3.clarification is not None
 

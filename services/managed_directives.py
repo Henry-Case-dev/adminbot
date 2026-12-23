@@ -3312,7 +3312,8 @@ async def active_event_directives(db, chat_id, *, now=None
         directive = _directive_from_row(row)
         if directive is None:
             continue
-        if str(directive.trigger.get("kind") or "") != TRIGGER_EVENT:
+        if str(directive.trigger.get("kind") or "") != TRIGGER_EVENT \
+                and _trigger_condition(directive.trigger) is None:
             continue
         out.append(directive)
     return out
