@@ -1,0 +1,152 @@
+{
+  "schema": "vmq-continuation-s03-funnel-v1",
+  "date": "2026-12-23",
+  "task": "vmq-onto-01 continuation on production 2.58.385",
+  "mode": "controlled local production handlers + temporary SQLite",
+  "network_used": false,
+  "external_live": false,
+  "real_provider_calls": 0,
+  "scenarios": {
+    "funnel_counts_denominators": {
+      "state": "ok",
+      "scope": "chat",
+      "counts": {
+        "runs": 4,
+        "suggested": 4,
+        "accepted": 2,
+        "persisted_or_published": 1,
+        "not_persisted": 1,
+        "silent": 0,
+        "failed": 0,
+        "skipped": 1,
+        "no_draw": 0
+      },
+      "denominators": {
+        "accepted": {
+          "numerator": 2,
+          "denominator": 4,
+          "rate": 0.5
+        },
+        "persisted_or_published": {
+          "numerator": 1,
+          "denominator": 2,
+          "rate": 0.5
+        }
+      },
+      "funnel": [
+        {
+          "stage": "suggested",
+          "count": 4,
+          "denominator": 4,
+          "rate": 1.0
+        },
+        {
+          "stage": "accepted",
+          "count": 2,
+          "denominator": 4,
+          "rate": 0.5
+        },
+        {
+          "stage": "persisted_or_published",
+          "count": 1,
+          "denominator": 2,
+          "rate": 0.5
+        }
+      ],
+      "outcomes": {
+        "skipped": 1,
+        "success": 3
+      },
+      "detail_replay": {
+        "available": true,
+        "reason": null,
+        "events_count": 4,
+        "oldest_event_ts": 1798022836,
+        "oldest_run_ts": 1798022836
+      }
+    },
+    "no_denominator_and_idempotence": {
+      "empty_state": "no_data",
+      "empty_accepted_rate": null,
+      "empty_persisted_rate": null,
+      "after_duplicate_counts": {
+        "runs": 1,
+        "suggested": 1,
+        "accepted": 0,
+        "persisted_or_published": 0,
+        "not_persisted": 0,
+        "silent": 0,
+        "failed": 0,
+        "skipped": 0,
+        "no_draw": 0
+      },
+      "after_duplicate_denominators": {
+        "accepted": {
+          "numerator": 0,
+          "denominator": 1,
+          "rate": 0.0
+        },
+        "persisted_or_published": {
+          "numerator": 0,
+          "denominator": 0,
+          "rate": null
+        }
+      },
+      "run_row": {
+        "event_count": 2,
+        "suggested": 1
+      }
+    },
+    "ttl_prune_durable_aggregate": {
+      "events_pruned": 1,
+      "events_left": 0,
+      "state": "ok",
+      "counts": {
+        "runs": 1,
+        "suggested": 1,
+        "accepted": 1,
+        "persisted_or_published": 1,
+        "not_persisted": 0,
+        "silent": 0,
+        "failed": 0,
+        "skipped": 0,
+        "no_draw": 0
+      },
+      "denominators": {
+        "accepted": {
+          "numerator": 1,
+          "denominator": 1,
+          "rate": 1.0
+        },
+        "persisted_or_published": {
+          "numerator": 1,
+          "denominator": 1,
+          "rate": 1.0
+        }
+      },
+      "detail_replay": {
+        "available": false,
+        "reason": "events_expired_after_retention",
+        "events_count": 0,
+        "oldest_event_ts": null,
+        "oldest_run_ts": 1787654836
+      }
+    },
+    "scope_and_disabled": {
+      "own_scope": "chat",
+      "own_runs": 1,
+      "other_state": "no_data",
+      "other_runs": 0,
+      "global_scope": "global",
+      "global_runs": 2,
+      "restricted_scope": "restricted",
+      "restricted_state": "restricted",
+      "off_enabled": false,
+      "off_state": "disabled",
+      "off_replay": {
+        "available": false,
+        "reason": "disabled"
+      }
+    }
+  }
+}
