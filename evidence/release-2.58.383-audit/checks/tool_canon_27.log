@@ -1,0 +1,1810 @@
+/scratch/r05-venv312/lib/python3.12/site-packages/pytest_asyncio/plugin.py:306: PytestDeprecationWarning: The configuration option "asyncio_default_fixture_loop_scope" is unset.
+The event loop scope for asynchronous fixtures will default to the fixture scope. Future versions of pytest-asyncio will default the loop scope for asynchronous fixtures to "function" scope. Set the default fixture loop scope explicitly in order to avoid unexpected behavior in the future. Valid fixture loop scopes are: "function", "class", "module", "package", "session". Set it to "fixture-scope" to keep the current behavior.
+
+  warnings.warn(PytestDeprecationWarning(_DEFAULT_FIXTURE_LOOP_SCOPE_UNSET))
+........................................................................ [  6%]
+........................................................................ [ 13%]
+.FFF.FF..F...FF..................F...................................... [ 19%]
+........................................................................ [ 26%]
+..................F..................................................... [ 32%]
+........................................................................ [ 39%]
+..............................................F......................... [ 45%]
+........................................................................ [ 52%]
+........................................................................ [ 58%]
+........................................................................ [ 65%]
+....FFFFFFF.F.........F................................................. [ 71%]
+........................................................................ [ 78%]
+.....................................................................F.. [ 84%]
+.................................F...................................... [ 91%]
+..............................................F............F....F..F.... [ 97%]
+.......................                                                  [100%]
+WARNING: closed 3 leaked aiosqlite connection(s)
+
+=================================== FAILURES ===================================
+_______ TestNostalgiaProvenance.test_d01_spontaneous_appropriate_memory ________
+
+self = <tests.test_asap5_integration_w3.TestNostalgiaProvenance object at 0x7488b3267770>
+db = <services.database.DatabaseService object at 0x7488b30272c0>
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7488b34a0fe0>
+
+    @pytest.mark.asyncio
+    async def test_d01_spontaneous_appropriate_memory(self, db, monkeypatch):
+        """Спонтанное уместное воспоминание: пул года доходит до LLM,
+        связный текст публикуется штатным legacy-путём, причина публикации —
+        в nostalgia_log."""
+        await self._silence(db)
+        await self._year_back(db, "год назад уронили торт у Васи")
+        llm = _FakeLLM("кстати, год назад торт у васи пол отвесил")
+        w, bot = self._worker(db, llm, monkeypatch)
+        out = await w._process_chat(CHAT, NOW, manual=True)
+>       assert out["sent"] == 1 and len(bot.calls) == 1
+E       assert (0 == 1)
+
+tests/test_asap5_integration_w3.py:1782: AssertionError
+------------------------------ Captured log call -------------------------------
+WARNING  services.param_catalog:param_catalog.py:5746 [catalog] json-значение не парсится (оставлено как есть) | key=limits.summary_aliases
+WARNING  services.worker_settings:worker_settings.py:95 [settings] chat layer unavailable — source=error | key=flags.budgets_enabled | chat=-1007770003
+WARNING  services.budget_gate:budget_gate.py:168 [budget_gate] chat layer unavailable — global value used | chat=-1007770003 | enabled=True | source=default
+WARNING  services.worker_settings:worker_settings.py:95 [settings] chat layer unavailable — source=error | key=flags.budgets_enabled | chat=-1007770003
+WARNING  services.budget_gate:budget_gate.py:168 [budget_gate] chat layer unavailable — global value used | chat=-1007770003 | enabled=True | source=default
+WARNING  services.worker_budget:worker_budget.py:1363 [worker_budget] PG down — fail-open consume=True | scope=global metric=llm_calls
+WARNING  services.param_catalog:param_catalog.py:5746 [catalog] json-значение не парсится (оставлено как есть) | key=limits.summary_aliases
+WARNING  services.worker_settings:worker_settings.py:95 [settings] chat layer unavailable — source=error | key=memory.random_uses_conversation_variant | chat=-1007770003
+WARNING  services.worker_settings:worker_settings.py:95 [settings] chat layer unavailable — source=error | key=memory.random_uses_conversation_variant | chat=-1007770003
+WARNING  services.worker_settings:worker_settings.py:95 [settings] chat layer unavailable — source=error | key=memory.random_source | chat=-1007770003
+WARNING  services.worker_settings:worker_settings.py:95 [settings] chat layer unavailable — source=error | key=memory.random_source | chat=-1007770003
+WARNING  services.worker_settings:worker_settings.py:95 [settings] chat layer unavailable — source=error | key=memory.random_fallback_to_pseudorandom | chat=-1007770003
+WARNING  services.worker_settings:worker_settings.py:95 [settings] chat layer unavailable — source=error | key=memory.random_fallback_to_pseudorandom | chat=-1007770003
+WARNING  services.mca_events:mca_events.py:736 mca_event=random_fallback | ts=1798014493 | event_name=random_fallback | outcome=silent | level=WARN | component=random | reason_code=provider_unavailable | stage=fallback | entity_ids={"blocker": "provider_unavailable", "deferred": true, "transition": "defer", "effective_local_prng": false, "selected_source": "quantum", "effective_source": "deferred", "primary_provider": "ibm_quantum", "resolved_primary": "lfdr", "effective_provider": null, "effective_order": ["ibm_quantum", "anu", "lfdr"], "fallback_order": ["anu", "lfdr"], "fallback_order_mode": "automatic", "fallback_reason": "provider_unavailable", "skip_reasons": [{"provider": "ibm_quantum", "reason": "provider_unconfigured"}, {"provider": "anu", "reason": "provider_unconfigured"}, {"provider": "lfdr", "reason": "reserve_empty"}]}
+WARNING  services.mca_events:mca_events.py:736 mca_event=random_uses | ts=1798014493 | event_name=random_uses | outcome=silent | level=WARN | component=random | reason_code=random_fallback | stage=conversation_variant | chat_id=-1007770003 | pipeline_run_id=run_77e9f21b6d5f48eb93f04732c0318226 | entity_ids={"operation_id": "nostalgia:55dd902d37e4405ab5739f3aa0c82d73", "purpose": "conversation_variant", "policy_version": "mca10b-v1", "primary": "trigger:nostalgia_due:99b9d0f92818d550", "eligible": ["form:observation", "form:question", "form:opinion", "form:joke", "form:silence"], "outcome": "deferred", "selected": "trigger:nostalgia_due:99b9d0f92818d550", "actual_source": "pseudorandom", "fallback_reason": "provider_unavailable", "excluded": [["form:recall", "no_eligible_alternative"]]}
+WARNING  services.mca_events:mca_events.py:736 mca_event=initiative_decided | ts=1798014493 | event_name=initiative_decided | outcome=silent | level=WARN | component=intents | chat_id=-1007770003 | reason_code=default | entity_ids=["initiative_decision", "corr:nostalgia:55dd902d37e4405ab5739f3aa0c82d73"] | trace_id=nostalgia:55dd902d37e4405ab5739f3aa0c82d73 | stage=nostalgia_due | status=silent.silent
+---------------------------- Captured log teardown -----------------------------
+WARNING  services.database:database.py:3178 database: rollback failed | event=database_rollback_failed | op=task_jobs_finish | phase=op-error
+ERROR    services.database:database.py:3133 database: rollback failed — connection marked unrecoverable | event=database_connection_unrecoverable | op=task_jobs_finish
+Traceback (most recent call last):
+  File "/scratch/worktrees/b09e23f3a1543f6e/AUDIT-RELEASE-2-58-383-be899eac0579-3639793b/services/task_supervisor.py", line 299, in run
+    result = await coro_factory()
+             ^^^^^^^^^^^^^^^^^^^^
+  File "/scratch/worktrees/b09e23f3a1543f6e/AUDIT-RELEASE-2-58-383-be899eac0579-3639793b/services/mca_random_source.py", line 7023, in _job
+    box["result"] = await self._do_refill(pid, demand=demand)
+                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/scratch/worktrees/b09e23f3a1543f6e/AUDIT-RELEASE-2-58-383-be899eac0579-3639793b/services/mca_random_source.py", line 7077, in _do_refill
+    return await self._do_lfdr_refill()
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/scratch/worktrees/b09e23f3a1543f6e/AUDIT-RELEASE-2-58-383-be899eac0579-3639793b/services/mca_random_source.py", line 7124, in _do_lfdr_refill
+    batch = await self._fetch_batch("", manual=False,
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/scratch/worktrees/b09e23f3a1543f6e/AUDIT-RELEASE-2-58-383-be899eac0579-3639793b/services/mca_random_source.py", line 6008, in _fetch_batch
+    batch = await lfdr_fetch(client=self._get_lfdr_client(),
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/scratch/worktrees/b09e23f3a1543f6e/AUDIT-RELEASE-2-58-383-be899eac0579-3639793b/services/mca_random_source.py", line 1244, in lfdr_fetch
+    return await adapter.fetch(length=length)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/scratch/worktrees/b09e23f3a1543f6e/AUDIT-RELEASE-2-58-383-be899eac0579-3639793b/services/mca_random_source.py", line 1124, in fetch
+    resp = await self._http_get(url, headers, params, self._timeout)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/scratch/worktrees/b09e23f3a1543f6e/AUDIT-RELEASE-2-58-383-be899eac0579-3639793b/services/mca_random_source.py", line 742, in _default_http_get
+    resp = await client.get(url, headers=headers, params=params)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/scratch/r05-venv312/lib/python3.12/site-packages/httpx/_client.py", line 1768, in get
+    return await self.request(
+           ^^^^^^^^^^^^^^^^^^^
+  File "/scratch/r05-venv312/lib/python3.12/site-packages/httpx/_client.py", line 1540, in request
+    return await self.send(request, auth=auth, follow_redirects=follow_redirects)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/scratch/r05-venv312/lib/python3.12/site-packages/httpx/_client.py", line 1629, in send
+    response = await self._send_handling_auth(
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/scratch/r05-venv312/lib/python3.12/site-packages/httpx/_client.py", line 1657, in _send_handling_auth
+    response = await self._send_handling_redirects(
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/scratch/r05-venv312/lib/python3.12/site-packages/httpx/_client.py", line 1694, in _send_handling_redirects
+    response = await self._send_single_request(request)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/scratch/r05-venv312/lib/python3.12/site-packages/httpx/_client.py", line 1730, in _send_single_request
+    response = await transport.handle_async_request(request)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/scratch/r05-venv312/lib/python3.12/site-packages/httpx/_transports/default.py", line 394, in handle_async_request
+    resp = await self._pool.handle_async_request(req)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/scratch/r05-venv312/lib/python3.12/site-packages/httpcore/_async/connection_pool.py", line 256, in handle_async_request
+    raise exc from None
+  File "/scratch/r05-venv312/lib/python3.12/site-packages/httpcore/_async/connection_pool.py", line 236, in handle_async_request
+    response = await connection.handle_async_request(
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/scratch/r05-venv312/lib/python3.12/site-packages/httpcore/_async/connection.py", line 101, in handle_async_request
+    raise exc
+  File "/scratch/r05-venv312/lib/python3.12/site-packages/httpcore/_async/connection.py", line 78, in handle_async_request
+    stream = await self._connect(request)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/scratch/r05-venv312/lib/python3.12/site-packages/httpcore/_async/connection.py", line 124, in _connect
+    stream = await self._network_backend.connect_tcp(**kwargs)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/scratch/r05-venv312/lib/python3.12/site-packages/httpcore/_backends/auto.py", line 31, in connect_tcp
+    return await self._backend.connect_tcp(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/scratch/r05-venv312/lib/python3.12/site-packages/httpcore/_backends/anyio.py", line 115, in connect_tcp
+    stream: anyio.abc.ByteStream = await anyio.connect_tcp(
+                                   ^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/scratch/r05-venv312/lib/python3.12/site-packages/anyio/_core/_sockets.py", line 232, in connect_tcp
+    gai_res = await getaddrinfo(
+              ^^^^^^^^^^^^^^^^^^
+  File "/scratch/r05-venv312/lib/python3.12/site-packages/anyio/_core/_sockets.py", line 678, in getaddrinfo
+    gai_res = await get_async_backend().getaddrinfo(
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/scratch/r05-venv312/lib/python3.12/site-packages/anyio/_backends/_asyncio.py", line 3045, in getaddrinfo
+    return await get_running_loop().getaddrinfo(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/node/.local/share/uv/python/cpython-3.12.16-linux-x86_64-gnu/lib/python3.12/asyncio/base_events.py", line 905, in getaddrinfo
+    return await self.run_in_executor(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+asyncio.exceptions.CancelledError
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "/scratch/worktrees/b09e23f3a1543f6e/AUDIT-RELEASE-2-58-383-be899eac0579-3639793b/services/database.py", line 3105, in _write_transaction_owned
+    result = await op(self.db)
+             ^^^^^^^^^^^^^^^^^
+  File "/scratch/worktrees/b09e23f3a1543f6e/AUDIT-RELEASE-2-58-383-be899eac0579-3639793b/services/task_supervisor.py", line 756, in _body
+    cursor = await conn.execute(sql, tuple(params))
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/scratch/r05-venv312/lib/python3.12/site-packages/aiosqlite/core.py", line 223, in execute
+    cursor = await self._execute(self._conn.execute, sql, parameters)
+                                 ^^^^^^^^^^
+  File "/scratch/r05-venv312/lib/python3.12/site-packages/aiosqlite/core.py", line 137, in _conn
+    raise ValueError("no active connection")
+ValueError: no active connection
+WARNING  services.task_supervisor:task_supervisor.py:110 task_supervisor: durable finish failed | job_id=3c8dc1e26d9543ad94377a8a2d14a2cd
+Traceback (most recent call last):
+  File "/scratch/worktrees/b09e23f3a1543f6e/AUDIT-RELEASE-2-58-383-be899eac0579-3639793b/services/task_supervisor.py", line 299, in run
+    result = await coro_factory()
+             ^^^^^^^^^^^^^^^^^^^^
+  File "/scratch/worktrees/b09e23f3a1543f6e/AUDIT-RELEASE-2-58-383-be899eac0579-3639793b/services/mca_random_source.py", line 7023, in _job
+    box["result"] = await self._do_refill(pid, demand=demand)
+                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/scratch/worktrees/b09e23f3a1543f6e/AUDIT-RELEASE-2-58-383-be899eac0579-3639793b/services/mca_random_source.py", line 7077, in _do_refill
+    return await self._do_lfdr_refill()
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/scratch/worktrees/b09e23f3a1543f6e/AUDIT-RELEASE-2-58-383-be899eac0579-3639793b/services/mca_random_source.py", line 7124, in _do_lfdr_refill
+    batch = await self._fetch_batch("", manual=False,
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/scratch/worktrees/b09e23f3a1543f6e/AUDIT-RELEASE-2-58-383-be899eac0579-3639793b/services/mca_random_source.py", line 6008, in _fetch_batch
+    batch = await lfdr_fetch(client=self._get_lfdr_client(),
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/scratch/worktrees/b09e23f3a1543f6e/AUDIT-RELEASE-2-58-383-be899eac0579-3639793b/services/mca_random_source.py", line 1244, in lfdr_fetch
+    return await adapter.fetch(length=length)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/scratch/worktrees/b09e23f3a1543f6e/AUDIT-RELEASE-2-58-383-be899eac0579-3639793b/services/mca_random_source.py", line 1124, in fetch
+    resp = await self._http_get(url, headers, params, self._timeout)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/scratch/worktrees/b09e23f3a1543f6e/AUDIT-RELEASE-2-58-383-be899eac0579-3639793b/services/mca_random_source.py", line 742, in _default_http_get
+    resp = await client.get(url, headers=headers, params=params)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/scratch/r05-venv312/lib/python3.12/site-packages/httpx/_client.py", line 1768, in get
+    return await self.request(
+           ^^^^^^^^^^^^^^^^^^^
+  File "/scratch/r05-venv312/lib/python3.12/site-packages/httpx/_client.py", line 1540, in request
+    return await self.send(request, auth=auth, follow_redirects=follow_redirects)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/scratch/r05-venv312/lib/python3.12/site-packages/httpx/_client.py", line 1629, in send
+    response = await self._send_handling_auth(
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/scratch/r05-venv312/lib/python3.12/site-packages/httpx/_client.py", line 1657, in _send_handling_auth
+    response = await self._send_handling_redirects(
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/scratch/r05-venv312/lib/python3.12/site-packages/httpx/_client.py", line 1694, in _send_handling_redirects
+    response = await self._send_single_request(request)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/scratch/r05-venv312/lib/python3.12/site-packages/httpx/_client.py", line 1730, in _send_single_request
+    response = await transport.handle_async_request(request)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/scratch/r05-venv312/lib/python3.12/site-packages/httpx/_transports/default.py", line 394, in handle_async_request
+    resp = await self._pool.handle_async_request(req)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/scratch/r05-venv312/lib/python3.12/site-packages/httpcore/_async/connection_pool.py", line 256, in handle_async_request
+    raise exc from None
+  File "/scratch/r05-venv312/lib/python3.12/site-packages/httpcore/_async/connection_pool.py", line 236, in handle_async_request
+    response = await connection.handle_async_request(
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/scratch/r05-venv312/lib/python3.12/site-packages/httpcore/_async/connection.py", line 101, in handle_async_request
+    raise exc
+  File "/scratch/r05-venv312/lib/python3.12/site-packages/httpcore/_async/connection.py", line 78, in handle_async_request
+    stream = await self._connect(request)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/scratch/r05-venv312/lib/python3.12/site-packages/httpcore/_async/connection.py", line 124, in _connect
+    stream = await self._network_backend.connect_tcp(**kwargs)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/scratch/r05-venv312/lib/python3.12/site-packages/httpcore/_backends/auto.py", line 31, in connect_tcp
+    return await self._backend.connect_tcp(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/scratch/r05-venv312/lib/python3.12/site-packages/httpcore/_backends/anyio.py", line 115, in connect_tcp
+    stream: anyio.abc.ByteStream = await anyio.connect_tcp(
+                                   ^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/scratch/r05-venv312/lib/python3.12/site-packages/anyio/_core/_sockets.py", line 232, in connect_tcp
+    gai_res = await getaddrinfo(
+              ^^^^^^^^^^^^^^^^^^
+  File "/scratch/r05-venv312/lib/python3.12/site-packages/anyio/_core/_sockets.py", line 678, in getaddrinfo
+    gai_res = await get_async_backend().getaddrinfo(
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/scratch/r05-venv312/lib/python3.12/site-packages/anyio/_backends/_asyncio.py", line 3045, in getaddrinfo
+    return await get_running_loop().getaddrinfo(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/node/.local/share/uv/python/cpython-3.12.16-linux-x86_64-gnu/lib/python3.12/asyncio/base_events.py", line 905, in getaddrinfo
+    return await self.run_in_executor(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+asyncio.exceptions.CancelledError
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "/scratch/worktrees/b09e23f3a1543f6e/AUDIT-RELEASE-2-58-383-be899eac0579-3639793b/services/task_supervisor.py", line 106, in _safe_finish
+    await job_store.finish(job_id, status=status, reason_code=reason_code,
+  File "/scratch/worktrees/b09e23f3a1543f6e/AUDIT-RELEASE-2-58-383-be899eac0579-3639793b/services/task_supervisor.py", line 759, in finish
+    return bool(await self._db.write_transaction(
+                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/scratch/worktrees/b09e23f3a1543f6e/AUDIT-RELEASE-2-58-383-be899eac0579-3639793b/services/database.py", line 3014, in write_transaction
+    return await self._write_transaction_owned(op, op_name,
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/scratch/worktrees/b09e23f3a1543f6e/AUDIT-RELEASE-2-58-383-be899eac0579-3639793b/services/database.py", line 3105, in _write_transaction_owned
+    result = await op(self.db)
+             ^^^^^^^^^^^^^^^^^
+  File "/scratch/worktrees/b09e23f3a1543f6e/AUDIT-RELEASE-2-58-383-be899eac0579-3639793b/services/task_supervisor.py", line 756, in _body
+    cursor = await conn.execute(sql, tuple(params))
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/scratch/r05-venv312/lib/python3.12/site-packages/aiosqlite/core.py", line 223, in execute
+    cursor = await self._execute(self._conn.execute, sql, parameters)
+                                 ^^^^^^^^^^
+  File "/scratch/r05-venv312/lib/python3.12/site-packages/aiosqlite/core.py", line 137, in _conn
+    raise ValueError("no active connection")
+ValueError: no active connection
+____ TestNostalgiaProvenance.test_d02_unexpected_but_meaningful_association ____
+
+self = <tests.test_asap5_integration_w3.TestNostalgiaProvenance object at 0x7488b3264e00>
+db = <services.database.DatabaseService object at 0x7488b36a2150>
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7488b3025400>
+
+    @pytest.mark.asyncio
+    async def test_d02_unexpected_but_meaningful_association(self, db,
+                                                             monkeypatch):
+        """Неожиданная, но осмысленная ассоциация: year-back + golden-факт —
+        оба набора в user-блоке; публикация не блокируется."""
+        await self._silence(db)
+        await self._year_back(db, "ровно год назад открыли офис")
+        golden = {"id": 7, "fact": "вася обожает пельмени",
+                  "importance": 8, "rag_ts": NOW - 300 * 86400,
+                  "target_user": "Вася"}
+        llm = _FakeLLM("кстати, ровно год назад открыли офис, накануне "
+                       "пельменного дня васи")
+        w, bot = self._worker(db, llm, monkeypatch,
+                              memory=_FakeMemory([golden]))
+        out = await w._process_chat(CHAT, NOW, manual=True)
+>       assert out["sent"] == 1 and bot.calls
+E       assert (0 == 1)
+
+tests/test_asap5_integration_w3.py:1804: AssertionError
+------------------------------ Captured log call -------------------------------
+WARNING  services.param_catalog:param_catalog.py:5746 [catalog] json-значение не парсится (оставлено как есть) | key=limits.summary_aliases
+WARNING  services.worker_settings:worker_settings.py:95 [settings] chat layer unavailable — source=error | key=flags.budgets_enabled | chat=-1007770003
+WARNING  services.budget_gate:budget_gate.py:168 [budget_gate] chat layer unavailable — global value used | chat=-1007770003 | enabled=True | source=default
+WARNING  services.worker_settings:worker_settings.py:95 [settings] chat layer unavailable — source=error | key=flags.budgets_enabled | chat=-1007770003
+WARNING  services.budget_gate:budget_gate.py:168 [budget_gate] chat layer unavailable — global value used | chat=-1007770003 | enabled=True | source=default
+WARNING  services.param_catalog:param_catalog.py:5746 [catalog] json-значение не парсится (оставлено как есть) | key=limits.summary_aliases
+WARNING  services.worker_settings:worker_settings.py:95 [settings] chat layer unavailable — source=error | key=memory.random_uses_conversation_variant | chat=-1007770003
+WARNING  services.worker_settings:worker_settings.py:95 [settings] chat layer unavailable — source=error | key=memory.random_uses_conversation_variant | chat=-1007770003
+WARNING  services.worker_settings:worker_settings.py:95 [settings] chat layer unavailable — source=error | key=memory.random_source | chat=-1007770003
+WARNING  services.worker_settings:worker_settings.py:95 [settings] chat layer unavailable — source=error | key=memory.random_source | chat=-1007770003
+WARNING  services.mca_random_source:mca_random_source.py:5590 [random_source] provider reserve read failed | provider=ibm_quantum
+Traceback (most recent call last):
+  File "/scratch/worktrees/b09e23f3a1543f6e/AUDIT-RELEASE-2-58-383-be899eac0579-3639793b/services/mca_random_source.py", line 5587, in _provider_reserve_map
+    reserve = await st.provider_reserve(
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/scratch/worktrees/b09e23f3a1543f6e/AUDIT-RELEASE-2-58-383-be899eac0579-3639793b/services/mca_random_source.py", line 3489, in provider_reserve
+    cursor = await self._db.db.execute(
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/scratch/r05-venv312/lib/python3.12/site-packages/aiosqlite/core.py", line 223, in execute
+    cursor = await self._execute(self._conn.execute, sql, parameters)
+                                 ^^^^^^^^^^
+  File "/scratch/r05-venv312/lib/python3.12/site-packages/aiosqlite/core.py", line 137, in _conn
+    raise ValueError("no active connection")
+ValueError: no active connection
+WARNING  services.mca_random_source:mca_random_source.py:5590 [random_source] provider reserve read failed | provider=anu
+Traceback (most recent call last):
+  File "/scratch/worktrees/b09e23f3a1543f6e/AUDIT-RELEASE-2-58-383-be899eac0579-3639793b/services/mca_random_source.py", line 5587, in _provider_reserve_map
+    reserve = await st.provider_reserve(
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/scratch/worktrees/b09e23f3a1543f6e/AUDIT-RELEASE-2-58-383-be899eac0579-3639793b/services/mca_random_source.py", line 3489, in provider_reserve
+    cursor = await self._db.db.execute(
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/scratch/r05-venv312/lib/python3.12/site-packages/aiosqlite/core.py", line 223, in execute
+    cursor = await self._execute(self._conn.execute, sql, parameters)
+                                 ^^^^^^^^^^
+  File "/scratch/r05-venv312/lib/python3.12/site-packages/aiosqlite/core.py", line 137, in _conn
+    raise ValueError("no active connection")
+ValueError: no active connection
+WARNING  services.mca_random_source:mca_random_source.py:5590 [random_source] provider reserve read failed | provider=lfdr
+Traceback (most recent call last):
+  File "/scratch/worktrees/b09e23f3a1543f6e/AUDIT-RELEASE-2-58-383-be899eac0579-3639793b/services/mca_random_source.py", line 5587, in _provider_reserve_map
+    reserve = await st.provider_reserve(
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/scratch/worktrees/b09e23f3a1543f6e/AUDIT-RELEASE-2-58-383-be899eac0579-3639793b/services/mca_random_source.py", line 3489, in provider_reserve
+    cursor = await self._db.db.execute(
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/scratch/r05-venv312/lib/python3.12/site-packages/aiosqlite/core.py", line 223, in execute
+    cursor = await self._execute(self._conn.execute, sql, parameters)
+                                 ^^^^^^^^^^
+  File "/scratch/r05-venv312/lib/python3.12/site-packages/aiosqlite/core.py", line 137, in _conn
+    raise ValueError("no active connection")
+ValueError: no active connection
+WARNING  services.worker_settings:worker_settings.py:95 [settings] chat layer unavailable — source=error | key=memory.random_fallback_to_pseudorandom | chat=-1007770003
+WARNING  services.worker_settings:worker_settings.py:95 [settings] chat layer unavailable — source=error | key=memory.random_fallback_to_pseudorandom | chat=-1007770003
+WARNING  services.mca_events:mca_events.py:736 mca_event=random_uses | ts=1798014494 | event_name=random_uses | outcome=silent | level=WARN | component=random | reason_code=random_fallback | stage=conversation_variant | chat_id=-1007770003 | pipeline_run_id=run_1c8b8807c63042c392ddbd2b76eb5f3e | entity_ids={"operation_id": "nostalgia:bb0395edbcb94b99b41e1d3bb6daaaa4", "purpose": "conversation_variant", "policy_version": "mca10b-v1", "primary": "trigger:nostalgia_due:99b9d0f92818d550", "eligible": ["form:observation", "form:question", "form:opinion", "form:joke", "form:silence"], "outcome": "deferred", "selected": "trigger:nostalgia_due:99b9d0f92818d550", "actual_source": "pseudorandom", "fallback_reason": "provider_unavailable", "excluded": [["form:recall", "no_eligible_alternative"]]}
+WARNING  services.mca_events:mca_events.py:736 mca_event=initiative_decided | ts=1798014494 | event_name=initiative_decided | outcome=silent | level=WARN | component=intents | chat_id=-1007770003 | reason_code=default | entity_ids=["initiative_decision", "corr:nostalgia:bb0395edbcb94b99b41e1d3bb6daaaa4"] | trace_id=nostalgia:bb0395edbcb94b99b41e1d3bb6daaaa4 | stage=nostalgia_due | status=silent.silent
+_______ TestNostalgiaProvenance.test_d03_random_fact_without_false_link ________
+
+self = <tests.test_asap5_integration_w3.TestNostalgiaProvenance object at 0x7488b32666f0>
+db = <services.database.DatabaseService object at 0x7488adc2e4b0>
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7488b34a3c20>
+
+    @pytest.mark.asyncio
+    async def test_d03_random_fact_without_false_link(self, db, monkeypatch):
+        """Случайный факт без связи: анти-вымысел/несвязанность — канон в
+        system-блоке (содержательность инструкцией, без детерминированной
+        цензуры нейтрального текста)."""
+        await self._silence(db)
+        await self._year_back(db, "год назад чинили сервер")
+        llm = _FakeLLM("кстати, в 1974 году выпустили первый мегапроцессор")
+        w, bot = self._worker(db, llm, monkeypatch)
+        out = await w._process_chat(CHAT, NOW, manual=True)
+        system_text = llm.calls[0][0][0]["content"]
+        assert ("приписывай" in system_text or "несвязанн" in system_text
+                or "UNCHANGED" in system_text)
+        # нейтральный текст без вердикта отказа стражем не блокируется
+>       assert out["sent"] == 1 and bot.calls
+E       assert (0 == 1)
+
+tests/test_asap5_integration_w3.py:1824: AssertionError
+------------------------------ Captured log call -------------------------------
+WARNING  services.param_catalog:param_catalog.py:5746 [catalog] json-значение не парсится (оставлено как есть) | key=limits.summary_aliases
+WARNING  services.worker_settings:worker_settings.py:95 [settings] chat layer unavailable — source=error | key=flags.budgets_enabled | chat=-1007770003
+WARNING  services.budget_gate:budget_gate.py:168 [budget_gate] chat layer unavailable — global value used | chat=-1007770003 | enabled=True | source=default
+WARNING  services.worker_settings:worker_settings.py:95 [settings] chat layer unavailable — source=error | key=flags.budgets_enabled | chat=-1007770003
+WARNING  services.budget_gate:budget_gate.py:168 [budget_gate] chat layer unavailable — global value used | chat=-1007770003 | enabled=True | source=default
+WARNING  services.param_catalog:param_catalog.py:5746 [catalog] json-значение не парсится (оставлено как есть) | key=limits.summary_aliases
+WARNING  services.worker_settings:worker_settings.py:95 [settings] chat layer unavailable — source=error | key=memory.random_uses_conversation_variant | chat=-1007770003
+WARNING  services.worker_settings:worker_settings.py:95 [settings] chat layer unavailable — source=error | key=memory.random_uses_conversation_variant | chat=-1007770003
+WARNING  services.worker_settings:worker_settings.py:95 [settings] chat layer unavailable — source=error | key=memory.random_source | chat=-1007770003
+WARNING  services.worker_settings:worker_settings.py:95 [settings] chat layer unavailable — source=error | key=memory.random_source | chat=-1007770003
+WARNING  services.mca_random_source:mca_random_source.py:5590 [random_source] provider reserve read failed | provider=ibm_quantum
+Traceback (most recent call last):
+  File "/scratch/worktrees/b09e23f3a1543f6e/AUDIT-RELEASE-2-58-383-be899eac0579-3639793b/services/mca_random_source.py", line 5587, in _provider_reserve_map
+    reserve = await st.provider_reserve(
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/scratch/worktrees/b09e23f3a1543f6e/AUDIT-RELEASE-2-58-383-be899eac0579-3639793b/services/mca_random_source.py", line 3489, in provider_reserve
+    cursor = await self._db.db.execute(
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/scratch/r05-venv312/lib/python3.12/site-packages/aiosqlite/core.py", line 223, in execute
+    cursor = await self._execute(self._conn.execute, sql, parameters)
+                                 ^^^^^^^^^^
+  File "/scratch/r05-venv312/lib/python3.12/site-packages/aiosqlite/core.py", line 137, in _conn
+    raise ValueError("no active connection")
+ValueError: no active connection
+WARNING  services.mca_random_source:mca_random_source.py:5590 [random_source] provider reserve read failed | provider=anu
+Traceback (most recent call last):
+  File "/scratch/worktrees/b09e23f3a1543f6e/AUDIT-RELEASE-2-58-383-be899eac0579-3639793b/services/mca_random_source.py", line 5587, in _provider_reserve_map
+    reserve = await st.provider_reserve(
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/scratch/worktrees/b09e23f3a1543f6e/AUDIT-RELEASE-2-58-383-be899eac0579-3639793b/services/mca_random_source.py", line 3489, in provider_reserve
+    cursor = await self._db.db.execute(
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/scratch/r05-venv312/lib/python3.12/site-packages/aiosqlite/core.py", line 223, in execute
+    cursor = await self._execute(self._conn.execute, sql, parameters)
+                                 ^^^^^^^^^^
+  File "/scratch/r05-venv312/lib/python3.12/site-packages/aiosqlite/core.py", line 137, in _conn
+    raise ValueError("no active connection")
+ValueError: no active connection
+WARNING  services.mca_random_source:mca_random_source.py:5590 [random_source] provider reserve read failed | provider=lfdr
+Traceback (most recent call last):
+  File "/scratch/worktrees/b09e23f3a1543f6e/AUDIT-RELEASE-2-58-383-be899eac0579-3639793b/services/mca_random_source.py", line 5587, in _provider_reserve_map
+    reserve = await st.provider_reserve(
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/scratch/worktrees/b09e23f3a1543f6e/AUDIT-RELEASE-2-58-383-be899eac0579-3639793b/services/mca_random_source.py", line 3489, in provider_reserve
+    cursor = await self._db.db.execute(
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/scratch/r05-venv312/lib/python3.12/site-packages/aiosqlite/core.py", line 223, in execute
+    cursor = await self._execute(self._conn.execute, sql, parameters)
+                                 ^^^^^^^^^^
+  File "/scratch/r05-venv312/lib/python3.12/site-packages/aiosqlite/core.py", line 137, in _conn
+    raise ValueError("no active connection")
+ValueError: no active connection
+WARNING  services.worker_settings:worker_settings.py:95 [settings] chat layer unavailable — source=error | key=memory.random_fallback_to_pseudorandom | chat=-1007770003
+WARNING  services.worker_settings:worker_settings.py:95 [settings] chat layer unavailable — source=error | key=memory.random_fallback_to_pseudorandom | chat=-1007770003
+WARNING  services.mca_events:mca_events.py:736 mca_event=random_uses | ts=1798014494 | event_name=random_uses | outcome=silent | level=WARN | component=random | reason_code=random_fallback | stage=conversation_variant | chat_id=-1007770003 | pipeline_run_id=run_dcdcf3d851db4eba9ebcfb50f72f443f | entity_ids={"operation_id": "nostalgia:5b33bdb2133d4a019cd7e9b2093f9da6", "purpose": "conversation_variant", "policy_version": "mca10b-v1", "primary": "trigger:nostalgia_due:99b9d0f92818d550", "eligible": ["form:observation", "form:question", "form:opinion", "form:joke", "form:silence"], "outcome": "deferred", "selected": "trigger:nostalgia_due:99b9d0f92818d550", "actual_source": "pseudorandom", "fallback_reason": "provider_unavailable", "excluded": [["form:recall", "no_eligible_alternative"]]}
+WARNING  services.mca_events:mca_events.py:736 mca_event=initiative_decided | ts=1798014494 | event_name=initiative_decided | outcome=silent | level=WARN | component=intents | chat_id=-1007770003 | reason_code=default | entity_ids=["initiative_decision", "corr:nostalgia:5b33bdb2133d4a019cd7e9b2093f9da6"] | trace_id=nostalgia:5b33bdb2133d4a019cd7e9b2093f9da6 | stage=nostalgia_due | status=silent.silent
+___________ TestNostalgiaProvenance.test_d05_old_local_meme_section ____________
+
+self = <tests.test_asap5_integration_w3.TestNostalgiaProvenance object at 0x7488b323a180>
+db = <services.database.DatabaseService object at 0x7488ad8d5a00>
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7488b34682f0>
+
+    @pytest.mark.asyncio
+    async def test_d05_old_local_meme_section(self, db, monkeypatch):
+        """Старый локальный мем: секция «Локальные мемы» доходит до LLM."""
+        await self._silence(db)
+        await self._year_back(db, "год назад родился мем про тостер")
+        await db.insert_graph_fact(CHAT, "тостер — тот, кто всех поджигает",
+                                   "user_memory", None, status="chat_meme")
+        llm = _FakeLLM("кстати, год мемного тостера уже стучит")
+        w, bot = self._worker(db, llm, monkeypatch)
+        out = await w._process_chat(CHAT, NOW, manual=True)
+>       assert out["sent"] == 1 and bot.calls
+E       assert (0 == 1)
+
+tests/test_asap5_integration_w3.py:1855: AssertionError
+------------------------------ Captured log call -------------------------------
+WARNING  services.param_catalog:param_catalog.py:5746 [catalog] json-значение не парсится (оставлено как есть) | key=limits.summary_aliases
+WARNING  services.worker_settings:worker_settings.py:95 [settings] chat layer unavailable — source=error | key=flags.budgets_enabled | chat=-1007770003
+WARNING  services.budget_gate:budget_gate.py:168 [budget_gate] chat layer unavailable — global value used | chat=-1007770003 | enabled=True | source=default
+WARNING  services.worker_settings:worker_settings.py:95 [settings] chat layer unavailable — source=error | key=flags.budgets_enabled | chat=-1007770003
+WARNING  services.budget_gate:budget_gate.py:168 [budget_gate] chat layer unavailable — global value used | chat=-1007770003 | enabled=True | source=default
+WARNING  services.param_catalog:param_catalog.py:5746 [catalog] json-значение не парсится (оставлено как есть) | key=limits.summary_aliases
+WARNING  services.worker_settings:worker_settings.py:95 [settings] chat layer unavailable — source=error | key=memory.random_uses_conversation_variant | chat=-1007770003
+WARNING  services.worker_settings:worker_settings.py:95 [settings] chat layer unavailable — source=error | key=memory.random_uses_conversation_variant | chat=-1007770003
+WARNING  services.worker_settings:worker_settings.py:95 [settings] chat layer unavailable — source=error | key=memory.random_source | chat=-1007770003
+WARNING  services.worker_settings:worker_settings.py:95 [settings] chat layer unavailable — source=error | key=memory.random_source | chat=-1007770003
+WARNING  services.mca_random_source:mca_random_source.py:5590 [random_source] provider reserve read failed | provider=ibm_quantum
+Traceback (most recent call last):
+  File "/scratch/worktrees/b09e23f3a1543f6e/AUDIT-RELEASE-2-58-383-be899eac0579-3639793b/services/mca_random_source.py", line 5587, in _provider_reserve_map
+    reserve = await st.provider_reserve(
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/scratch/worktrees/b09e23f3a1543f6e/AUDIT-RELEASE-2-58-383-be899eac0579-3639793b/services/mca_random_source.py", line 3489, in provider_reserve
+    cursor = await self._db.db.execute(
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/scratch/r05-venv312/lib/python3.12/site-packages/aiosqlite/core.py", line 223, in execute
+    cursor = await self._execute(self._conn.execute, sql, parameters)
+                                 ^^^^^^^^^^
+  File "/scratch/r05-venv312/lib/python3.12/site-packages/aiosqlite/core.py", line 137, in _conn
+    raise ValueError("no active connection")
+ValueError: no active connection
+WARNING  services.mca_random_source:mca_random_source.py:5590 [random_source] provider reserve read failed | provider=anu
+Traceback (most recent call last):
+  File "/scratch/worktrees/b09e23f3a1543f6e/AUDIT-RELEASE-2-58-383-be899eac0579-3639793b/services/mca_random_source.py", line 5587, in _provider_reserve_map
+    reserve = await st.provider_reserve(
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/scratch/worktrees/b09e23f3a1543f6e/AUDIT-RELEASE-2-58-383-be899eac0579-3639793b/services/mca_random_source.py", line 3489, in provider_reserve
+    cursor = await self._db.db.execute(
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/scratch/r05-venv312/lib/python3.12/site-packages/aiosqlite/core.py", line 223, in execute
+    cursor = await self._execute(self._conn.execute, sql, parameters)
+                                 ^^^^^^^^^^
+  File "/scratch/r05-venv312/lib/python3.12/site-packages/aiosqlite/core.py", line 137, in _conn
+    raise ValueError("no active connection")
+ValueError: no active connection
+WARNING  services.mca_random_source:mca_random_source.py:5590 [random_source] provider reserve read failed | provider=lfdr
+Traceback (most recent call last):
+  File "/scratch/worktrees/b09e23f3a1543f6e/AUDIT-RELEASE-2-58-383-be899eac0579-3639793b/services/mca_random_source.py", line 5587, in _provider_reserve_map
+    reserve = await st.provider_reserve(
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/scratch/worktrees/b09e23f3a1543f6e/AUDIT-RELEASE-2-58-383-be899eac0579-3639793b/services/mca_random_source.py", line 3489, in provider_reserve
+    cursor = await self._db.db.execute(
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/scratch/r05-venv312/lib/python3.12/site-packages/aiosqlite/core.py", line 223, in execute
+    cursor = await self._execute(self._conn.execute, sql, parameters)
+                                 ^^^^^^^^^^
+  File "/scratch/r05-venv312/lib/python3.12/site-packages/aiosqlite/core.py", line 137, in _conn
+    raise ValueError("no active connection")
+ValueError: no active connection
+WARNING  services.worker_settings:worker_settings.py:95 [settings] chat layer unavailable — source=error | key=memory.random_fallback_to_pseudorandom | chat=-1007770003
+WARNING  services.worker_settings:worker_settings.py:95 [settings] chat layer unavailable — source=error | key=memory.random_fallback_to_pseudorandom | chat=-1007770003
+WARNING  services.mca_events:mca_events.py:736 mca_event=random_uses | ts=1798014494 | event_name=random_uses | outcome=silent | level=WARN | component=random | reason_code=random_fallback | stage=conversation_variant | chat_id=-1007770003 | pipeline_run_id=run_37620f40270b410996633eb999ce26bc | entity_ids={"operation_id": "nostalgia:a62ba8c24e4a4efbb74c565ce174c110", "purpose": "conversation_variant", "policy_version": "mca10b-v1", "primary": "trigger:nostalgia_due:99b9d0f92818d550", "eligible": ["form:observation", "form:question", "form:opinion", "form:joke", "form:silence"], "outcome": "deferred", "selected": "trigger:nostalgia_due:99b9d0f92818d550", "actual_source": "pseudorandom", "fallback_reason": "provider_unavailable", "excluded": [["form:recall", "no_eligible_alternative"]]}
+WARNING  services.mca_events:mca_events.py:736 mca_event=initiative_decided | ts=1798014494 | event_name=initiative_decided | outcome=silent | level=WARN | component=intents | chat_id=-1007770003 | reason_code=default | entity_ids=["initiative_decision", "corr:nostalgia:a62ba8c24e4a4efbb74c565ce174c110"] | trace_id=nostalgia:a62ba8c24e4a4efbb74c565ce174c110 | stage=nostalgia_due | status=silent.silent
+__________ TestNostalgiaProvenance.test_d06_participant_fact_labelled __________
+
+self = <tests.test_asap5_integration_w3.TestNostalgiaProvenance object at 0x7488b3238650>
+db = <services.database.DatabaseService object at 0x7488b335a870>
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7488b3358e60>
+
+    @pytest.mark.asyncio
+    async def test_d06_participant_fact_labelled(self, db, monkeypatch):
+        """Факт о конкретном участнике: target_user рендерится именем-лейблом,
+        факт не привязывается не к тому человеку."""
+        await self._silence(db)
+        golden = {"id": 9, "fact": "коллекционирует механические клавиатуры",
+                  "importance": 9, "rag_ts": NOW - 400 * 86400,
+                  "target_user": "Маша"}
+        llm = _FakeLLM("кстати, у маши уже год коллекция клавиатур растёт")
+        w, bot = self._worker(db, llm, monkeypatch,
+                              memory=_FakeMemory([golden]))
+        out = await w._process_chat(CHAT, NOW, manual=True)
+>       assert out["sent"] == 1
+E       assert 0 == 1
+
+tests/test_asap5_integration_w3.py:1872: AssertionError
+------------------------------ Captured log call -------------------------------
+WARNING  services.worker_settings:worker_settings.py:95 [settings] chat layer unavailable — source=error | key=flags.budgets_enabled | chat=-1007770003
+WARNING  services.budget_gate:budget_gate.py:168 [budget_gate] chat layer unavailable — global value used | chat=-1007770003 | enabled=True | source=default
+WARNING  services.worker_settings:worker_settings.py:95 [settings] chat layer unavailable — source=error | key=flags.budgets_enabled | chat=-1007770003
+WARNING  services.budget_gate:budget_gate.py:168 [budget_gate] chat layer unavailable — global value used | chat=-1007770003 | enabled=True | source=default
+WARNING  services.param_catalog:param_catalog.py:5746 [catalog] json-значение не парсится (оставлено как есть) | key=limits.summary_aliases
+WARNING  services.worker_settings:worker_settings.py:95 [settings] chat layer unavailable — source=error | key=memory.random_uses_conversation_variant | chat=-1007770003
+WARNING  services.worker_settings:worker_settings.py:95 [settings] chat layer unavailable — source=error | key=memory.random_uses_conversation_variant | chat=-1007770003
+WARNING  services.worker_settings:worker_settings.py:95 [settings] chat layer unavailable — source=error | key=memory.random_source | chat=-1007770003
+WARNING  services.worker_settings:worker_settings.py:95 [settings] chat layer unavailable — source=error | key=memory.random_source | chat=-1007770003
+WARNING  services.mca_random_source:mca_random_source.py:5590 [random_source] provider reserve read failed | provider=ibm_quantum
+Traceback (most recent call last):
+  File "/scratch/worktrees/b09e23f3a1543f6e/AUDIT-RELEASE-2-58-383-be899eac0579-3639793b/services/mca_random_source.py", line 5587, in _provider_reserve_map
+    reserve = await st.provider_reserve(
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/scratch/worktrees/b09e23f3a1543f6e/AUDIT-RELEASE-2-58-383-be899eac0579-3639793b/services/mca_random_source.py", line 3489, in provider_reserve
+    cursor = await self._db.db.execute(
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/scratch/r05-venv312/lib/python3.12/site-packages/aiosqlite/core.py", line 223, in execute
+    cursor = await self._execute(self._conn.execute, sql, parameters)
+                                 ^^^^^^^^^^
+  File "/scratch/r05-venv312/lib/python3.12/site-packages/aiosqlite/core.py", line 137, in _conn
+    raise ValueError("no active connection")
+ValueError: no active connection
+WARNING  services.mca_random_source:mca_random_source.py:5590 [random_source] provider reserve read failed | provider=anu
+Traceback (most recent call last):
+  File "/scratch/worktrees/b09e23f3a1543f6e/AUDIT-RELEASE-2-58-383-be899eac0579-3639793b/services/mca_random_source.py", line 5587, in _provider_reserve_map
+    reserve = await st.provider_reserve(
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/scratch/worktrees/b09e23f3a1543f6e/AUDIT-RELEASE-2-58-383-be899eac0579-3639793b/services/mca_random_source.py", line 3489, in provider_reserve
+    cursor = await self._db.db.execute(
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/scratch/r05-venv312/lib/python3.12/site-packages/aiosqlite/core.py", line 223, in execute
+    cursor = await self._execute(self._conn.execute, sql, parameters)
+                                 ^^^^^^^^^^
+  File "/scratch/r05-venv312/lib/python3.12/site-packages/aiosqlite/core.py", line 137, in _conn
+    raise ValueError("no active connection")
+ValueError: no active connection
+WARNING  services.mca_random_source:mca_random_source.py:5590 [random_source] provider reserve read failed | provider=lfdr
+Traceback (most recent call last):
+  File "/scratch/worktrees/b09e23f3a1543f6e/AUDIT-RELEASE-2-58-383-be899eac0579-3639793b/services/mca_random_source.py", line 5587, in _provider_reserve_map
+    reserve = await st.provider_reserve(
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/scratch/worktrees/b09e23f3a1543f6e/AUDIT-RELEASE-2-58-383-be899eac0579-3639793b/services/mca_random_source.py", line 3489, in provider_reserve
+    cursor = await self._db.db.execute(
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/scratch/r05-venv312/lib/python3.12/site-packages/aiosqlite/core.py", line 223, in execute
+    cursor = await self._execute(self._conn.execute, sql, parameters)
+                                 ^^^^^^^^^^
+  File "/scratch/r05-venv312/lib/python3.12/site-packages/aiosqlite/core.py", line 137, in _conn
+    raise ValueError("no active connection")
+ValueError: no active connection
+WARNING  services.worker_settings:worker_settings.py:95 [settings] chat layer unavailable — source=error | key=memory.random_fallback_to_pseudorandom | chat=-1007770003
+WARNING  services.worker_settings:worker_settings.py:95 [settings] chat layer unavailable — source=error | key=memory.random_fallback_to_pseudorandom | chat=-1007770003
+WARNING  services.mca_events:mca_events.py:736 mca_event=random_uses | ts=1798014495 | event_name=random_uses | outcome=silent | level=WARN | component=random | reason_code=random_fallback | stage=conversation_variant | chat_id=-1007770003 | pipeline_run_id=run_9bd0510691ba45848197d12b63846e3f | entity_ids={"operation_id": "nostalgia:76a49b30ab7a4758aff0990cc503edda", "purpose": "conversation_variant", "policy_version": "mca10b-v1", "primary": "trigger:nostalgia_due:99b9d0f92818d550", "eligible": ["form:observation", "form:question", "form:opinion", "form:joke", "form:silence"], "outcome": "deferred", "selected": "trigger:nostalgia_due:99b9d0f92818d550", "actual_source": "pseudorandom", "fallback_reason": "provider_unavailable", "excluded": [["form:recall", "no_eligible_alternative"]]}
+WARNING  services.mca_events:mca_events.py:736 mca_event=initiative_decided | ts=1798014495 | event_name=initiative_decided | outcome=silent | level=WARN | component=intents | chat_id=-1007770003 | reason_code=default | entity_ids=["initiative_decision", "corr:nostalgia:76a49b30ab7a4758aff0990cc503edda"] | trace_id=nostalgia:76a49b30ab7a4758aff0990cc503edda | stage=nostalgia_due | status=silent.silent
+_______ TestNostalgiaProvenance.test_d09_meaningless_ending_not_censored _______
+
+self = <tests.test_asap5_integration_w3.TestNostalgiaProvenance object at 0x7488b3265f70>
+db = <services.database.DatabaseService object at 0x7488adc2df70>
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7488b30d3560>
+
+    @pytest.mark.asyncio
+    async def test_d09_meaningless_ending_not_censored(self, db,
+                                                       monkeypatch):
+        """Бессмысленная концовка: без вердикта отказа текст публикуется —
+        цензура/словесный бан не введены."""
+        await self._silence(db)
+        await self._year_back(db, "год назад съели торт")
+        llm = _FakeLLM("кстати, год назад торт был. и вообще, картридж.")
+        w, bot = self._worker(db, llm, monkeypatch)
+        out = await w._process_chat(CHAT, NOW, manual=True)
+>       assert out["sent"] == 1 and bot.calls
+E       assert (0 == 1)
+
+tests/test_asap5_integration_w3.py:1922: AssertionError
+------------------------------ Captured log call -------------------------------
+WARNING  services.param_catalog:param_catalog.py:5746 [catalog] json-значение не парсится (оставлено как есть) | key=limits.summary_aliases
+WARNING  services.worker_settings:worker_settings.py:95 [settings] chat layer unavailable — source=error | key=flags.budgets_enabled | chat=-1007770003
+WARNING  services.budget_gate:budget_gate.py:168 [budget_gate] chat layer unavailable — global value used | chat=-1007770003 | enabled=True | source=default
+WARNING  services.worker_settings:worker_settings.py:95 [settings] chat layer unavailable — source=error | key=flags.budgets_enabled | chat=-1007770003
+WARNING  services.budget_gate:budget_gate.py:168 [budget_gate] chat layer unavailable — global value used | chat=-1007770003 | enabled=True | source=default
+WARNING  services.param_catalog:param_catalog.py:5746 [catalog] json-значение не парсится (оставлено как есть) | key=limits.summary_aliases
+WARNING  services.worker_settings:worker_settings.py:95 [settings] chat layer unavailable — source=error | key=memory.random_uses_conversation_variant | chat=-1007770003
+WARNING  services.worker_settings:worker_settings.py:95 [settings] chat layer unavailable — source=error | key=memory.random_uses_conversation_variant | chat=-1007770003
+WARNING  services.worker_settings:worker_settings.py:95 [settings] chat layer unavailable — source=error | key=memory.random_source | chat=-1007770003
+WARNING  services.worker_settings:worker_settings.py:95 [settings] chat layer unavailable — source=error | key=memory.random_source | chat=-1007770003
+WARNING  services.mca_random_source:mca_random_source.py:5590 [random_source] provider reserve read failed | provider=ibm_quantum
+Traceback (most recent call last):
+  File "/scratch/worktrees/b09e23f3a1543f6e/AUDIT-RELEASE-2-58-383-be899eac0579-3639793b/services/mca_random_source.py", line 5587, in _provider_reserve_map
+    reserve = await st.provider_reserve(
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/scratch/worktrees/b09e23f3a1543f6e/AUDIT-RELEASE-2-58-383-be899eac0579-3639793b/services/mca_random_source.py", line 3489, in provider_reserve
+    cursor = await self._db.db.execute(
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/scratch/r05-venv312/lib/python3.12/site-packages/aiosqlite/core.py", line 223, in execute
+    cursor = await self._execute(self._conn.execute, sql, parameters)
+                                 ^^^^^^^^^^
+  File "/scratch/r05-venv312/lib/python3.12/site-packages/aiosqlite/core.py", line 137, in _conn
+    raise ValueError("no active connection")
+ValueError: no active connection
+WARNING  services.mca_random_source:mca_random_source.py:5590 [random_source] provider reserve read failed | provider=anu
+Traceback (most recent call last):
+  File "/scratch/worktrees/b09e23f3a1543f6e/AUDIT-RELEASE-2-58-383-be899eac0579-3639793b/services/mca_random_source.py", line 5587, in _provider_reserve_map
+    reserve = await st.provider_reserve(
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/scratch/worktrees/b09e23f3a1543f6e/AUDIT-RELEASE-2-58-383-be899eac0579-3639793b/services/mca_random_source.py", line 3489, in provider_reserve
+    cursor = await self._db.db.execute(
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/scratch/r05-venv312/lib/python3.12/site-packages/aiosqlite/core.py", line 223, in execute
+    cursor = await self._execute(self._conn.execute, sql, parameters)
+                                 ^^^^^^^^^^
+  File "/scratch/r05-venv312/lib/python3.12/site-packages/aiosqlite/core.py", line 137, in _conn
+    raise ValueError("no active connection")
+ValueError: no active connection
+WARNING  services.mca_random_source:mca_random_source.py:5590 [random_source] provider reserve read failed | provider=lfdr
+Traceback (most recent call last):
+  File "/scratch/worktrees/b09e23f3a1543f6e/AUDIT-RELEASE-2-58-383-be899eac0579-3639793b/services/mca_random_source.py", line 5587, in _provider_reserve_map
+    reserve = await st.provider_reserve(
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/scratch/worktrees/b09e23f3a1543f6e/AUDIT-RELEASE-2-58-383-be899eac0579-3639793b/services/mca_random_source.py", line 3489, in provider_reserve
+    cursor = await self._db.db.execute(
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/scratch/r05-venv312/lib/python3.12/site-packages/aiosqlite/core.py", line 223, in execute
+    cursor = await self._execute(self._conn.execute, sql, parameters)
+                                 ^^^^^^^^^^
+  File "/scratch/r05-venv312/lib/python3.12/site-packages/aiosqlite/core.py", line 137, in _conn
+    raise ValueError("no active connection")
+ValueError: no active connection
+WARNING  services.worker_settings:worker_settings.py:95 [settings] chat layer unavailable — source=error | key=memory.random_fallback_to_pseudorandom | chat=-1007770003
+WARNING  services.worker_settings:worker_settings.py:95 [settings] chat layer unavailable — source=error | key=memory.random_fallback_to_pseudorandom | chat=-1007770003
+WARNING  services.mca_events:mca_events.py:736 mca_event=random_uses | ts=1798014495 | event_name=random_uses | outcome=silent | level=WARN | component=random | reason_code=random_fallback | stage=conversation_variant | chat_id=-1007770003 | pipeline_run_id=run_3985364bb86f4b439bed21637cbe1dcd | entity_ids={"operation_id": "nostalgia:ff3c5a165d0b4c568c196311917197bc", "purpose": "conversation_variant", "policy_version": "mca10b-v1", "primary": "trigger:nostalgia_due:99b9d0f92818d550", "eligible": ["form:observation", "form:question", "form:opinion", "form:joke", "form:silence"], "outcome": "deferred", "selected": "trigger:nostalgia_due:99b9d0f92818d550", "actual_source": "pseudorandom", "fallback_reason": "provider_unavailable", "excluded": [["form:recall", "no_eligible_alternative"]]}
+WARNING  services.mca_events:mca_events.py:736 mca_event=initiative_decided | ts=1798014495 | event_name=initiative_decided | outcome=silent | level=WARN | component=intents | chat_id=-1007770003 | reason_code=default | entity_ids=["initiative_decision", "corr:nostalgia:ff3c5a165d0b4c568c196311917197bc"] | trace_id=nostalgia:ff3c5a165d0b4c568c196311917197bc | stage=nostalgia_due | status=silent.silent
+_______ TestNostalgiaProvenance.test_d13_published_memory_not_reproposed _______
+
+self = <tests.test_asap5_integration_w3.TestNostalgiaProvenance object at 0x7488b3264b90>
+db = <services.database.DatabaseService object at 0x7488b33c82c0>
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7488adeb0410>
+
+    @pytest.mark.asyncio
+    async def test_d13_published_memory_not_reproposed(self, db,
+                                                       monkeypatch):
+        """Повторное предложение опубликованного воспоминания: после sent
+        действует cooldown — второй тик не публикует снова."""
+        await self._silence(db)
+        await self._year_back(db, "год назад уронили торт")
+        llm = _FakeLLM("кстати, год назад торт пол отвесил")
+        w, bot = self._worker(db, llm, monkeypatch,
+                              values={"memory.nostalgia_cooldown_hours": 6})
+        out1 = await w._process_chat(CHAT, NOW, manual=True)
+>       assert out1["sent"] == 1
+E       assert 0 == 1
+
+tests/test_asap5_integration_w3.py:1982: AssertionError
+------------------------------ Captured log call -------------------------------
+WARNING  services.param_catalog:param_catalog.py:5746 [catalog] json-значение не парсится (оставлено как есть) | key=limits.summary_aliases
+WARNING  services.worker_settings:worker_settings.py:95 [settings] chat layer unavailable — source=error | key=flags.budgets_enabled | chat=-1007770003
+WARNING  services.budget_gate:budget_gate.py:168 [budget_gate] chat layer unavailable — global value used | chat=-1007770003 | enabled=True | source=default
+WARNING  services.worker_settings:worker_settings.py:95 [settings] chat layer unavailable — source=error | key=flags.budgets_enabled | chat=-1007770003
+WARNING  services.budget_gate:budget_gate.py:168 [budget_gate] chat layer unavailable — global value used | chat=-1007770003 | enabled=True | source=default
+WARNING  services.param_catalog:param_catalog.py:5746 [catalog] json-значение не парсится (оставлено как есть) | key=limits.summary_aliases
+WARNING  services.worker_settings:worker_settings.py:95 [settings] chat layer unavailable — source=error | key=memory.random_uses_conversation_variant | chat=-1007770003
+WARNING  services.worker_settings:worker_settings.py:95 [settings] chat layer unavailable — source=error | key=memory.random_uses_conversation_variant | chat=-1007770003
+WARNING  services.worker_settings:worker_settings.py:95 [settings] chat layer unavailable — source=error | key=memory.random_source | chat=-1007770003
+WARNING  services.worker_settings:worker_settings.py:95 [settings] chat layer unavailable — source=error | key=memory.random_source | chat=-1007770003
+WARNING  services.mca_random_source:mca_random_source.py:5590 [random_source] provider reserve read failed | provider=ibm_quantum
+Traceback (most recent call last):
+  File "/scratch/worktrees/b09e23f3a1543f6e/AUDIT-RELEASE-2-58-383-be899eac0579-3639793b/services/mca_random_source.py", line 5587, in _provider_reserve_map
+    reserve = await st.provider_reserve(
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/scratch/worktrees/b09e23f3a1543f6e/AUDIT-RELEASE-2-58-383-be899eac0579-3639793b/services/mca_random_source.py", line 3489, in provider_reserve
+    cursor = await self._db.db.execute(
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/scratch/r05-venv312/lib/python3.12/site-packages/aiosqlite/core.py", line 223, in execute
+    cursor = await self._execute(self._conn.execute, sql, parameters)
+                                 ^^^^^^^^^^
+  File "/scratch/r05-venv312/lib/python3.12/site-packages/aiosqlite/core.py", line 137, in _conn
+    raise ValueError("no active connection")
+ValueError: no active connection
+WARNING  services.mca_random_source:mca_random_source.py:5590 [random_source] provider reserve read failed | provider=anu
+Traceback (most recent call last):
+  File "/scratch/worktrees/b09e23f3a1543f6e/AUDIT-RELEASE-2-58-383-be899eac0579-3639793b/services/mca_random_source.py", line 5587, in _provider_reserve_map
+    reserve = await st.provider_reserve(
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/scratch/worktrees/b09e23f3a1543f6e/AUDIT-RELEASE-2-58-383-be899eac0579-3639793b/services/mca_random_source.py", line 3489, in provider_reserve
+    cursor = await self._db.db.execute(
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/scratch/r05-venv312/lib/python3.12/site-packages/aiosqlite/core.py", line 223, in execute
+    cursor = await self._execute(self._conn.execute, sql, parameters)
+                                 ^^^^^^^^^^
+  File "/scratch/r05-venv312/lib/python3.12/site-packages/aiosqlite/core.py", line 137, in _conn
+    raise ValueError("no active connection")
+ValueError: no active connection
+WARNING  services.mca_random_source:mca_random_source.py:5590 [random_source] provider reserve read failed | provider=lfdr
+Traceback (most recent call last):
+  File "/scratch/worktrees/b09e23f3a1543f6e/AUDIT-RELEASE-2-58-383-be899eac0579-3639793b/services/mca_random_source.py", line 5587, in _provider_reserve_map
+    reserve = await st.provider_reserve(
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/scratch/worktrees/b09e23f3a1543f6e/AUDIT-RELEASE-2-58-383-be899eac0579-3639793b/services/mca_random_source.py", line 3489, in provider_reserve
+    cursor = await self._db.db.execute(
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/scratch/r05-venv312/lib/python3.12/site-packages/aiosqlite/core.py", line 223, in execute
+    cursor = await self._execute(self._conn.execute, sql, parameters)
+                                 ^^^^^^^^^^
+  File "/scratch/r05-venv312/lib/python3.12/site-packages/aiosqlite/core.py", line 137, in _conn
+    raise ValueError("no active connection")
+ValueError: no active connection
+WARNING  services.worker_settings:worker_settings.py:95 [settings] chat layer unavailable — source=error | key=memory.random_fallback_to_pseudorandom | chat=-1007770003
+WARNING  services.worker_settings:worker_settings.py:95 [settings] chat layer unavailable — source=error | key=memory.random_fallback_to_pseudorandom | chat=-1007770003
+WARNING  services.mca_events:mca_events.py:736 mca_event=random_uses | ts=1798014496 | event_name=random_uses | outcome=silent | level=WARN | component=random | reason_code=random_fallback | stage=conversation_variant | chat_id=-1007770003 | pipeline_run_id=run_f8212ba0d94b4b159d0ef90aedc3929d | entity_ids={"operation_id": "nostalgia:3364ed6927f947c3b210e96f6f409375", "purpose": "conversation_variant", "policy_version": "mca10b-v1", "primary": "trigger:nostalgia_due:99b9d0f92818d550", "eligible": ["form:observation", "form:question", "form:opinion", "form:joke", "form:silence"], "outcome": "deferred", "selected": "trigger:nostalgia_due:99b9d0f92818d550", "actual_source": "pseudorandom", "fallback_reason": "provider_unavailable", "excluded": [["form:recall", "no_eligible_alternative"]]}
+WARNING  services.mca_events:mca_events.py:736 mca_event=initiative_decided | ts=1798014496 | event_name=initiative_decided | outcome=silent | level=WARN | component=intents | chat_id=-1007770003 | reason_code=default | entity_ids=["initiative_decision", "corr:nostalgia:3364ed6927f947c3b210e96f6f409375"] | trace_id=nostalgia:3364ed6927f947c3b210e96f6f409375 | stage=nostalgia_due | status=silent.silent
+_______ TestNostalgiaProvenance.test_d14_active_conversation_scenario_a ________
+
+self = <tests.test_asap5_integration_w3.TestNostalgiaProvenance object at 0x7488b32641d0>
+db = <services.database.DatabaseService object at 0x7488ad8d53d0>
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7488ad8feb10>
+
+    @pytest.mark.asyncio
+    async def test_d14_active_conversation_scenario_a(self, db,
+                                                      monkeypatch):
+        """Активный разговор: сценарий A — преамбула «живая беседа», гейты
+        тишины/quiet hours не применяются (час внутри quiet-окна)."""
+        await message_identity.save_live_message(
+            db, chat_id=CHAT, user_id=USER_ID, text="мы тут общаемся",
+            timestamp=NOW - 300, sent_at=NOW - 300, ingested_at=NOW - 300,
+            media_type="text", author_name="Вася")
+        await self._year_back(db, "год назад открывали этот чат")
+        llm = _FakeLLM("кстати, ровно год назад открывали чат")
+        w, bot = self._worker(db, llm, monkeypatch,
+                              values={"memory.nostalgia_quiet_start_hour": 12,
+                                      "memory.nostalgia_quiet_end_hour": 14})
+        out = await w._process_chat(CHAT, NOW, manual=True)
+        user_text = llm.calls[0][0][1]["content"]
+        assert user_text.startswith("В чате сейчас живая беседа")
+>       assert out["sent"] == 1 and bot.calls
+E       assert (0 == 1)
+
+tests/test_asap5_integration_w3.py:2004: AssertionError
+------------------------------ Captured log call -------------------------------
+WARNING  services.param_catalog:param_catalog.py:5746 [catalog] json-значение не парсится (оставлено как есть) | key=limits.summary_aliases
+WARNING  services.worker_settings:worker_settings.py:95 [settings] chat layer unavailable — source=error | key=flags.budgets_enabled | chat=-1007770003
+WARNING  services.budget_gate:budget_gate.py:168 [budget_gate] chat layer unavailable — global value used | chat=-1007770003 | enabled=True | source=default
+WARNING  services.worker_settings:worker_settings.py:95 [settings] chat layer unavailable — source=error | key=flags.budgets_enabled | chat=-1007770003
+WARNING  services.budget_gate:budget_gate.py:168 [budget_gate] chat layer unavailable — global value used | chat=-1007770003 | enabled=True | source=default
+WARNING  services.param_catalog:param_catalog.py:5746 [catalog] json-значение не парсится (оставлено как есть) | key=limits.summary_aliases
+WARNING  services.worker_settings:worker_settings.py:95 [settings] chat layer unavailable — source=error | key=memory.random_uses_conversation_variant | chat=-1007770003
+WARNING  services.worker_settings:worker_settings.py:95 [settings] chat layer unavailable — source=error | key=memory.random_uses_conversation_variant | chat=-1007770003
+WARNING  services.worker_settings:worker_settings.py:95 [settings] chat layer unavailable — source=error | key=memory.random_source | chat=-1007770003
+WARNING  services.worker_settings:worker_settings.py:95 [settings] chat layer unavailable — source=error | key=memory.random_source | chat=-1007770003
+WARNING  services.mca_random_source:mca_random_source.py:5590 [random_source] provider reserve read failed | provider=ibm_quantum
+Traceback (most recent call last):
+  File "/scratch/worktrees/b09e23f3a1543f6e/AUDIT-RELEASE-2-58-383-be899eac0579-3639793b/services/mca_random_source.py", line 5587, in _provider_reserve_map
+    reserve = await st.provider_reserve(
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/scratch/worktrees/b09e23f3a1543f6e/AUDIT-RELEASE-2-58-383-be899eac0579-3639793b/services/mca_random_source.py", line 3489, in provider_reserve
+    cursor = await self._db.db.execute(
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/scratch/r05-venv312/lib/python3.12/site-packages/aiosqlite/core.py", line 223, in execute
+    cursor = await self._execute(self._conn.execute, sql, parameters)
+                                 ^^^^^^^^^^
+  File "/scratch/r05-venv312/lib/python3.12/site-packages/aiosqlite/core.py", line 137, in _conn
+    raise ValueError("no active connection")
+ValueError: no active connection
+WARNING  services.mca_random_source:mca_random_source.py:5590 [random_source] provider reserve read failed | provider=anu
+Traceback (most recent call last):
+  File "/scratch/worktrees/b09e23f3a1543f6e/AUDIT-RELEASE-2-58-383-be899eac0579-3639793b/services/mca_random_source.py", line 5587, in _provider_reserve_map
+    reserve = await st.provider_reserve(
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/scratch/worktrees/b09e23f3a1543f6e/AUDIT-RELEASE-2-58-383-be899eac0579-3639793b/services/mca_random_source.py", line 3489, in provider_reserve
+    cursor = await self._db.db.execute(
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/scratch/r05-venv312/lib/python3.12/site-packages/aiosqlite/core.py", line 223, in execute
+    cursor = await self._execute(self._conn.execute, sql, parameters)
+                                 ^^^^^^^^^^
+  File "/scratch/r05-venv312/lib/python3.12/site-packages/aiosqlite/core.py", line 137, in _conn
+    raise ValueError("no active connection")
+ValueError: no active connection
+WARNING  services.mca_random_source:mca_random_source.py:5590 [random_source] provider reserve read failed | provider=lfdr
+Traceback (most recent call last):
+  File "/scratch/worktrees/b09e23f3a1543f6e/AUDIT-RELEASE-2-58-383-be899eac0579-3639793b/services/mca_random_source.py", line 5587, in _provider_reserve_map
+    reserve = await st.provider_reserve(
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/scratch/worktrees/b09e23f3a1543f6e/AUDIT-RELEASE-2-58-383-be899eac0579-3639793b/services/mca_random_source.py", line 3489, in provider_reserve
+    cursor = await self._db.db.execute(
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/scratch/r05-venv312/lib/python3.12/site-packages/aiosqlite/core.py", line 223, in execute
+    cursor = await self._execute(self._conn.execute, sql, parameters)
+                                 ^^^^^^^^^^
+  File "/scratch/r05-venv312/lib/python3.12/site-packages/aiosqlite/core.py", line 137, in _conn
+    raise ValueError("no active connection")
+ValueError: no active connection
+WARNING  services.worker_settings:worker_settings.py:95 [settings] chat layer unavailable — source=error | key=memory.random_fallback_to_pseudorandom | chat=-1007770003
+WARNING  services.worker_settings:worker_settings.py:95 [settings] chat layer unavailable — source=error | key=memory.random_fallback_to_pseudorandom | chat=-1007770003
+WARNING  services.mca_events:mca_events.py:736 mca_event=random_uses | ts=1798014496 | event_name=random_uses | outcome=silent | level=WARN | component=random | reason_code=random_fallback | stage=conversation_variant | chat_id=-1007770003 | pipeline_run_id=run_a7ec57f72e054b988af96f3f6f2dbc74 | entity_ids={"operation_id": "nostalgia:7543576c84464e66bf7e54de8360900d", "purpose": "conversation_variant", "policy_version": "mca10b-v1", "primary": "trigger:nostalgia_due:99b9d0f92818d550", "eligible": ["form:observation", "form:question", "form:opinion", "form:joke", "form:silence"], "outcome": "deferred", "selected": "trigger:nostalgia_due:99b9d0f92818d550", "actual_source": "pseudorandom", "fallback_reason": "provider_unavailable", "excluded": [["form:recall", "no_eligible_alternative"]]}
+WARNING  services.mca_events:mca_events.py:736 mca_event=initiative_decided | ts=1798014496 | event_name=initiative_decided | outcome=silent | level=WARN | component=intents | chat_id=-1007770003 | reason_code=default | entity_ids=["initiative_decision", "corr:nostalgia:7543576c84464e66bf7e54de8360900d"] | trace_id=nostalgia:7543576c84464e66bf7e54de8360900d | stage=nostalgia_due | status=silent.silent
+_______ test_unavailable_source_and_vision_are_truthful_no_substitution ________
+
+live_browser = None
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7488ac6bbc20>
+tmp_path = PosixPath('/tmp/opencode/pytest-of-node/pytest-29/test_unavailable_source_and_vi0')
+
+    @pytest.mark.asyncio
+    async def test_unavailable_source_and_vision_are_truthful_no_substitution(
+            live_browser, monkeypatch, tmp_path):
+        monkeypatch.setenv("IMAGE_ARTIFACT_DIR", str(tmp_path / "artifacts"))
+        bot = _FakeBot()
+        router = _router()
+        # Existing saved history image must not be substituted for an external
+        # request when the requested external source is unavailable.
+        history = await media_artifacts.persist_bytes_async(
+            CHAT, PNG, filename="old-history.png", mime="image/png",
+            kind="photo", origin=media_artifacts.ORIGIN_CHAT_HISTORY)
+        ctx_ext = _ctx(bot=bot, query="найди картинку в интернете",
+                       external=True)
+        failed_open = json.loads(await router.dispatch(
+            "browser", {"action": "open", "url": "https://httpbin.org/status/404"},
+            ctx_ext))
+        assert failed_open["status"] == "error"
+>       assert failed_open["reason"] == "http_error"
+E       AssertionError: assert 'browser_failed' == 'http_error'
+E         
+E         - http_error
+E         + browser_failed
+
+tests/test_browser_use_capability_01.py:786: AssertionError
+______________________ TestBounds.test_counts_sanctioned _______________________
+
+self = <tests.test_decision_making_round1026.TestBounds object at 0x7488b3266960>
+
+    def test_counts_sanctioned(self):
+        # ASAP-3 (ADR-1028-2 D12, санкция spec §6): Δ +2 каталога-ключа → 483/423/458 (см. примечание в test_round1025_f8_registry).
+        assert len(pc.REGISTRY) == pc.EXPECTED_REGISTRY_SIZE
+>       assert len({f.name for f in dataclasses.fields(Settings)}) == 478  # CFG-06 v2 (5af56d8b): +3 поля фактчек-конвейера, пересанкционировано 20.10 ; MENU-01 (f8f11a01): +3 MINI_APP_* (deep-link mode/registration confirmed/short name, env-only) -> 471
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       AssertionError: assert 479 == 478
+E        +  where 479 = len({'ADMIN_USER_ID', 'ALAN_GREETING_COOLDOWN', 'ALAN_GREETING_DIR', 'ALAN_MIMIC_ENABLED', 'ALAN_REPLIES_ENABLED', 'ALAN_REPLY_INTERVAL', ...})
+
+tests/test_decision_making_round1026.py:916: AssertionError
+_______________ TestFlagsAndCanon.test_catalog_counts_unchanged ________________
+
+self = <tests.test_image_context_memory_round1026.TestFlagsAndCanon object at 0x7488b0bb73e0>
+
+    def test_catalog_counts_unchanged(self):
+        import dataclasses
+        from services import param_catalog as pc
+        # ASAP-3.1 (ADR-1028-3, санкция spec 10.1): +1 ключ → 484.
+        # ASAP5 §22 (27.10.2026): +5 тумблеров «Типы медиа» → 587; группа
+        # flags_vision_media_types → 121/119. Поля Settings: +5 VISION_MEDIA_*.
+        # P0-FACTCHECK §6.3 (FC-06C, 28.10.2026): 587 → 586 (−2 мёртвых
+        # TTL-ключа TEMPORAL_FRESHNESS_*); поля Settings 466 → 465 (−2
+        # TEMPORAL_FRESHNESS_* — кеш готовых вердиктов удалён W1).
+        assert len(pc.REGISTRY) == pc.EXPECTED_REGISTRY_SIZE
+>       assert len(dataclasses.fields(Settings)) == 478  # CFG-06 v2 (5af56d8b): +3 поля фактчек-конвейера; ASAP5 §22: +5 типов медиа; FC-06C: −2 TTL кеша вердиктов ; MENU-01 (f8f11a01): +3 MINI_APP_* (deep-link mode/registration confirmed/short name, env-only) -> 471
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       AssertionError: assert 479 == 478
+E        +  where 479 = len((Field(name='API_TOKEN',type=<class 'str'>,default='',default_factory=<dataclasses._MISSING_TYPE object at 0x7488b7f89...8b7f89c70>,init=True,repr=True,hash=None,compare=True,metadata=mappingproxy({}),kw_only=False,_field_type=_FIELD), ...))
+E        +    where (Field(name='API_TOKEN',type=<class 'str'>,default='',default_factory=<dataclasses._MISSING_TYPE object at 0x7488b7f89...8b7f89c70>,init=True,repr=True,hash=None,compare=True,metadata=mappingproxy({}),kw_only=False,_field_type=_FIELD), ...) = <function fields at 0x7488b7d87920>(Settings)
+E        +      where <function fields at 0x7488b7d87920> = <module 'dataclasses' from '/home/node/.local/share/uv/python/cpython-3.12.16-linux-x86_64-gnu/lib/python3.12/dataclasses.py'>.fields
+
+tests/test_image_context_memory_round1026.py:1164: AssertionError
+_ TestOneEnvelopeThroughBranches.test_analyst_and_verbalizer_get_same_envelope _
+
+raw = 'Проверено на период 2022: утверждение соответствовало действительности. Сейчас действует иначе (устарело).'
+
+    def _parse_json_object(raw) -> dict:
+        from services.system2_handoff import parse_json_object
+        if isinstance(raw, dict):
+            return raw
+        text = str(raw or "").strip()
+        payload = parse_json_object(text)
+        if isinstance(payload, dict):
+            return payload
+        try:
+>           payload = json.loads(text)
+                      ^^^^^^^^^^^^^^^^
+
+services/factcheck_semantics.py:991: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+/home/node/.local/share/uv/python/cpython-3.12.16-linux-x86_64-gnu/lib/python3.12/json/__init__.py:346: in loads
+    return _default_decoder.decode(s)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/node/.local/share/uv/python/cpython-3.12.16-linux-x86_64-gnu/lib/python3.12/json/decoder.py:338: in decode
+    obj, end = self.raw_decode(s, idx=_w(s, 0).end())
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <json.decoder.JSONDecoder object at 0x7488b7ecbbf0>
+s = 'Проверено на период 2022: утверждение соответствовало действительности. Сейчас действует иначе (устарело).'
+idx = 0
+
+    def raw_decode(self, s, idx=0):
+        """Decode a JSON document from ``s`` (a ``str`` beginning with
+        a JSON document) and return a 2-tuple of the Python
+        representation and the index in ``s`` where the document ended.
+    
+        This can be used to decode a JSON document from a string that may
+        have extraneous data at the end.
+    
+        """
+        try:
+            obj, end = self.scan_once(s, idx)
+        except StopIteration as err:
+>           raise JSONDecodeError("Expecting value", s, err.value) from None
+E           json.decoder.JSONDecodeError: Expecting value: line 1 column 1 (char 0)
+
+/home/node/.local/share/uv/python/cpython-3.12.16-linux-x86_64-gnu/lib/python3.12/json/decoder.py:356: JSONDecodeError
+
+The above exception was the direct cause of the following exception:
+
+self = <tests.test_mca20_integration_round1045.TestOneEnvelopeThroughBranches object at 0x7488af5186b0>
+
+    @pytest.mark.asyncio
+    async def test_analyst_and_verbalizer_get_same_envelope(self):
+        llm = ScriptedLLM(_OK_VERDICT)
+>       run = await FactCheckService(FakeAggregator(), llm) \
+            .check_claim_envelope(_env())
+
+tests/test_mca20_integration_round1045.py:108: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+services/factcheck_service.py:4723: in check_claim_envelope
+    _scope = await self.analyze_factcheck_scope(
+services/factcheck_service.py:3950: in analyze_factcheck_scope
+    return await sem.analyze_scope(
+services/factcheck_semantics.py:1172: in analyze_scope
+    payload = await _call_json(
+services/factcheck_semantics.py:1025: in _call_json
+    return _parse_json_object(raw)
+           ^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+raw = 'Проверено на период 2022: утверждение соответствовало действительности. Сейчас действует иначе (устарело).'
+
+    def _parse_json_object(raw) -> dict:
+        from services.system2_handoff import parse_json_object
+        if isinstance(raw, dict):
+            return raw
+        text = str(raw or "").strip()
+        payload = parse_json_object(text)
+        if isinstance(payload, dict):
+            return payload
+        try:
+            payload = json.loads(text)
+        except Exception as exc:
+>           raise SemanticError("model returned non-JSON") from exc
+E           services.factcheck_semantics.SemanticError: model returned non-JSON
+
+services/factcheck_semantics.py:993: SemanticError
+______ TestOneEnvelopeThroughBranches.test_fallback_keeps_mode_and_dates _______
+
+raw = 'Ответ на период 2022.'
+
+    def _parse_json_object(raw) -> dict:
+        from services.system2_handoff import parse_json_object
+        if isinstance(raw, dict):
+            return raw
+        text = str(raw or "").strip()
+        payload = parse_json_object(text)
+        if isinstance(payload, dict):
+            return payload
+        try:
+>           payload = json.loads(text)
+                      ^^^^^^^^^^^^^^^^
+
+services/factcheck_semantics.py:991: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+/home/node/.local/share/uv/python/cpython-3.12.16-linux-x86_64-gnu/lib/python3.12/json/__init__.py:346: in loads
+    return _default_decoder.decode(s)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/node/.local/share/uv/python/cpython-3.12.16-linux-x86_64-gnu/lib/python3.12/json/decoder.py:338: in decode
+    obj, end = self.raw_decode(s, idx=_w(s, 0).end())
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <json.decoder.JSONDecoder object at 0x7488b7ecbbf0>
+s = 'Ответ на период 2022.', idx = 0
+
+    def raw_decode(self, s, idx=0):
+        """Decode a JSON document from ``s`` (a ``str`` beginning with
+        a JSON document) and return a 2-tuple of the Python
+        representation and the index in ``s`` where the document ended.
+    
+        This can be used to decode a JSON document from a string that may
+        have extraneous data at the end.
+    
+        """
+        try:
+            obj, end = self.scan_once(s, idx)
+        except StopIteration as err:
+>           raise JSONDecodeError("Expecting value", s, err.value) from None
+E           json.decoder.JSONDecodeError: Expecting value: line 1 column 1 (char 0)
+
+/home/node/.local/share/uv/python/cpython-3.12.16-linux-x86_64-gnu/lib/python3.12/json/decoder.py:356: JSONDecodeError
+
+The above exception was the direct cause of the following exception:
+
+self = <tests.test_mca20_integration_round1045.TestOneEnvelopeThroughBranches object at 0x7488af518560>
+
+    @pytest.mark.asyncio
+    async def test_fallback_keeps_mode_and_dates(self):
+        """SC-R3c/F-5: невалидный JSON аналитика → fallback-ветка получает
+        ТОТ ЖЕ envelope; режим не меняется молча (temporal_fallback_mode)."""
+        llm = ScriptedLLM("не JSON вообще {{{",
+                          verbalized="Ответ на период 2022.")
+>       run = await FactCheckService(FakeAggregator(), llm) \
+            .check_claim_envelope(_env(requested_mode="historical_truth"))
+
+tests/test_mca20_integration_round1045.py:138: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+services/factcheck_service.py:4723: in check_claim_envelope
+    _scope = await self.analyze_factcheck_scope(
+services/factcheck_service.py:3950: in analyze_factcheck_scope
+    return await sem.analyze_scope(
+services/factcheck_semantics.py:1172: in analyze_scope
+    payload = await _call_json(
+services/factcheck_semantics.py:1025: in _call_json
+    return _parse_json_object(raw)
+           ^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+raw = 'Ответ на период 2022.'
+
+    def _parse_json_object(raw) -> dict:
+        from services.system2_handoff import parse_json_object
+        if isinstance(raw, dict):
+            return raw
+        text = str(raw or "").strip()
+        payload = parse_json_object(text)
+        if isinstance(payload, dict):
+            return payload
+        try:
+            payload = json.loads(text)
+        except Exception as exc:
+>           raise SemanticError("model returned non-JSON") from exc
+E           services.factcheck_semantics.SemanticError: model returned non-JSON
+
+services/factcheck_semantics.py:993: SemanticError
+_________ TestOneEnvelopeThroughBranches.test_no_recursive_fact_check __________
+
+raw = 'Проверено на период 2022: утверждение соответствовало действительности. Сейчас действует иначе (устарело).'
+
+    def _parse_json_object(raw) -> dict:
+        from services.system2_handoff import parse_json_object
+        if isinstance(raw, dict):
+            return raw
+        text = str(raw or "").strip()
+        payload = parse_json_object(text)
+        if isinstance(payload, dict):
+            return payload
+        try:
+>           payload = json.loads(text)
+                      ^^^^^^^^^^^^^^^^
+
+services/factcheck_semantics.py:991: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+/home/node/.local/share/uv/python/cpython-3.12.16-linux-x86_64-gnu/lib/python3.12/json/__init__.py:346: in loads
+    return _default_decoder.decode(s)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/node/.local/share/uv/python/cpython-3.12.16-linux-x86_64-gnu/lib/python3.12/json/decoder.py:338: in decode
+    obj, end = self.raw_decode(s, idx=_w(s, 0).end())
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <json.decoder.JSONDecoder object at 0x7488b7ecbbf0>
+s = 'Проверено на период 2022: утверждение соответствовало действительности. Сейчас действует иначе (устарело).'
+idx = 0
+
+    def raw_decode(self, s, idx=0):
+        """Decode a JSON document from ``s`` (a ``str`` beginning with
+        a JSON document) and return a 2-tuple of the Python
+        representation and the index in ``s`` where the document ended.
+    
+        This can be used to decode a JSON document from a string that may
+        have extraneous data at the end.
+    
+        """
+        try:
+            obj, end = self.scan_once(s, idx)
+        except StopIteration as err:
+>           raise JSONDecodeError("Expecting value", s, err.value) from None
+E           json.decoder.JSONDecodeError: Expecting value: line 1 column 1 (char 0)
+
+/home/node/.local/share/uv/python/cpython-3.12.16-linux-x86_64-gnu/lib/python3.12/json/decoder.py:356: JSONDecodeError
+
+The above exception was the direct cause of the following exception:
+
+self = <tests.test_mca20_integration_round1045.TestOneEnvelopeThroughBranches object at 0x7488af518260>
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x74889fb39130>
+
+    @pytest.mark.asyncio
+    async def test_no_recursive_fact_check(self, monkeypatch):
+        """CA-20-12: внутренний loop не вызывает fact_check рекурсивно —
+        стадии data-only; chat_with_tools вообще не вызывается."""
+        async def _boom(*a, **kw):
+            raise AssertionError("рекурсивный tool loop запрещён (CA-20-12)")
+    
+        import services.tool_loop
+        monkeypatch.setattr(services.tool_loop, "chat_with_tools", _boom)
+        llm = ScriptedLLM(_OK_VERDICT)
+>       run = await FactCheckService(FakeAggregator(), llm) \
+            .check_claim_envelope(_env())
+
+tests/test_mca20_integration_round1045.py:156: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+services/factcheck_service.py:4723: in check_claim_envelope
+    _scope = await self.analyze_factcheck_scope(
+services/factcheck_service.py:3950: in analyze_factcheck_scope
+    return await sem.analyze_scope(
+services/factcheck_semantics.py:1172: in analyze_scope
+    payload = await _call_json(
+services/factcheck_semantics.py:1025: in _call_json
+    return _parse_json_object(raw)
+           ^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+raw = 'Проверено на период 2022: утверждение соответствовало действительности. Сейчас действует иначе (устарело).'
+
+    def _parse_json_object(raw) -> dict:
+        from services.system2_handoff import parse_json_object
+        if isinstance(raw, dict):
+            return raw
+        text = str(raw or "").strip()
+        payload = parse_json_object(text)
+        if isinstance(payload, dict):
+            return payload
+        try:
+            payload = json.loads(text)
+        except Exception as exc:
+>           raise SemanticError("model returned non-JSON") from exc
+E           services.factcheck_semantics.SemanticError: model returned non-JSON
+
+services/factcheck_semantics.py:993: SemanticError
+__________ TestOneEnvelopeThroughBranches.test_stage_trace_full_route __________
+
+raw = 'Проверено на период 2022: утверждение соответствовало действительности. Сейчас действует иначе (устарело).'
+
+    def _parse_json_object(raw) -> dict:
+        from services.system2_handoff import parse_json_object
+        if isinstance(raw, dict):
+            return raw
+        text = str(raw or "").strip()
+        payload = parse_json_object(text)
+        if isinstance(payload, dict):
+            return payload
+        try:
+>           payload = json.loads(text)
+                      ^^^^^^^^^^^^^^^^
+
+services/factcheck_semantics.py:991: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+/home/node/.local/share/uv/python/cpython-3.12.16-linux-x86_64-gnu/lib/python3.12/json/__init__.py:346: in loads
+    return _default_decoder.decode(s)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/node/.local/share/uv/python/cpython-3.12.16-linux-x86_64-gnu/lib/python3.12/json/decoder.py:338: in decode
+    obj, end = self.raw_decode(s, idx=_w(s, 0).end())
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <json.decoder.JSONDecoder object at 0x7488b7ecbbf0>
+s = 'Проверено на период 2022: утверждение соответствовало действительности. Сейчас действует иначе (устарело).'
+idx = 0
+
+    def raw_decode(self, s, idx=0):
+        """Decode a JSON document from ``s`` (a ``str`` beginning with
+        a JSON document) and return a 2-tuple of the Python
+        representation and the index in ``s`` where the document ended.
+    
+        This can be used to decode a JSON document from a string that may
+        have extraneous data at the end.
+    
+        """
+        try:
+            obj, end = self.scan_once(s, idx)
+        except StopIteration as err:
+>           raise JSONDecodeError("Expecting value", s, err.value) from None
+E           json.decoder.JSONDecodeError: Expecting value: line 1 column 1 (char 0)
+
+/home/node/.local/share/uv/python/cpython-3.12.16-linux-x86_64-gnu/lib/python3.12/json/decoder.py:356: JSONDecodeError
+
+The above exception was the direct cause of the following exception:
+
+self = <tests.test_mca20_integration_round1045.TestOneEnvelopeThroughBranches object at 0x7488af5afe90>
+
+    @pytest.mark.asyncio
+    async def test_stage_trace_full_route(self):
+        llm = ScriptedLLM(_OK_VERDICT)
+>       run = await FactCheckService(FakeAggregator(), llm) \
+            .check_claim_envelope(_env())
+
+tests/test_mca20_integration_round1045.py:163: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+services/factcheck_service.py:4723: in check_claim_envelope
+    _scope = await self.analyze_factcheck_scope(
+services/factcheck_service.py:3950: in analyze_factcheck_scope
+    return await sem.analyze_scope(
+services/factcheck_semantics.py:1172: in analyze_scope
+    payload = await _call_json(
+services/factcheck_semantics.py:1025: in _call_json
+    return _parse_json_object(raw)
+           ^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+raw = 'Проверено на период 2022: утверждение соответствовало действительности. Сейчас действует иначе (устарело).'
+
+    def _parse_json_object(raw) -> dict:
+        from services.system2_handoff import parse_json_object
+        if isinstance(raw, dict):
+            return raw
+        text = str(raw or "").strip()
+        payload = parse_json_object(text)
+        if isinstance(payload, dict):
+            return payload
+        try:
+            payload = json.loads(text)
+        except Exception as exc:
+>           raise SemanticError("model returned non-JSON") from exc
+E           services.factcheck_semantics.SemanticError: model returned non-JSON
+
+services/factcheck_semantics.py:993: SemanticError
+_________ TestOfflineSmokeA69A70.test_age_is_not_falsehood_contextual __________
+
+self = <tests.test_mca20_integration_round1045.TestOfflineSmokeA69A70 object at 0x7488af552720>
+
+    @pytest.mark.asyncio
+    async def test_age_is_not_falsehood_contextual(self):
+        """§30 преамбула: возраст публикации ≠ ложность; дефолтный
+        contextual не превращает «тогда было верно» в «фейк»."""
+        db_rows = {(1, 10): {
+            "chat_id": 1, "tg_message_id": 10, "text": "сегодня ввели налог",
+            "caption": None, "sent_at": 1760000000,
+            "content_hash": "hash1", "current_revision": 1,
+            "origin_type": "channel", "origin_sent_at": 1665277000,
+            "origin_sender_user_id": None, "origin_chat_id": -777,
+            "origin_display_name": "Канал", "author_name": None,
+            "forward_source": "Канал"}}
+        env, reason = await tf.build_envelope(
+            FakeDbRows(db_rows),
+            tf.InputRef(kind="reply", chat_id=1, target_tg_message_id=10,
+                        trigger_tg_message_id=11))
+        assert reason is None
+        assert env.date_source == "telegram_origin"
+        # «сегодня» разрешено относительно даты оригинала (2022)
+>       assert env.claim_period_precision == "day"
+E       AssertionError: assert None == 'day'
+E        +  where None = TemporalClaimEnvelope(claim_id='tcl-98e1a4d3d7a248dc', chat_id=1, target_tg_message_id=10, target_revision=1, target_c...5277000, subject_origin='material', subject_fingerprint=None, form_request='', subject_version='', semantic_scope=None).claim_period_precision
+
+tests/test_mca20_integration_round1045.py:193: AssertionError
+___________ TestOfflineSmokeA69A70.test_modes_distinguish_same_claim ___________
+
+raw = 'Проверено на период 2022: утверждение соответствовало действительности. Сейчас действует иначе (устарело).'
+
+    def _parse_json_object(raw) -> dict:
+        from services.system2_handoff import parse_json_object
+        if isinstance(raw, dict):
+            return raw
+        text = str(raw or "").strip()
+        payload = parse_json_object(text)
+        if isinstance(payload, dict):
+            return payload
+        try:
+>           payload = json.loads(text)
+                      ^^^^^^^^^^^^^^^^
+
+services/factcheck_semantics.py:991: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+/home/node/.local/share/uv/python/cpython-3.12.16-linux-x86_64-gnu/lib/python3.12/json/__init__.py:346: in loads
+    return _default_decoder.decode(s)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/node/.local/share/uv/python/cpython-3.12.16-linux-x86_64-gnu/lib/python3.12/json/decoder.py:338: in decode
+    obj, end = self.raw_decode(s, idx=_w(s, 0).end())
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <json.decoder.JSONDecoder object at 0x7488b7ecbbf0>
+s = 'Проверено на период 2022: утверждение соответствовало действительности. Сейчас действует иначе (устарело).'
+idx = 0
+
+    def raw_decode(self, s, idx=0):
+        """Decode a JSON document from ``s`` (a ``str`` beginning with
+        a JSON document) and return a 2-tuple of the Python
+        representation and the index in ``s`` where the document ended.
+    
+        This can be used to decode a JSON document from a string that may
+        have extraneous data at the end.
+    
+        """
+        try:
+            obj, end = self.scan_once(s, idx)
+        except StopIteration as err:
+>           raise JSONDecodeError("Expecting value", s, err.value) from None
+E           json.decoder.JSONDecodeError: Expecting value: line 1 column 1 (char 0)
+
+/home/node/.local/share/uv/python/cpython-3.12.16-linux-x86_64-gnu/lib/python3.12/json/decoder.py:356: JSONDecodeError
+
+The above exception was the direct cause of the following exception:
+
+self = <tests.test_mca20_integration_round1045.TestOfflineSmokeA69A70 object at 0x7488af552420>
+
+    @pytest.mark.asyncio
+    async def test_modes_distinguish_same_claim(self):
+        """A70/A71: одинаковый claim в режимах current/historical/knowable —
+        различимые корректные результаты (assessment_mode + период)."""
+        runs = {}
+        for mode in ("current", "historical_truth", "knowable_at_time"):
+>           runs[mode] = await FactCheckService(
+                FakeAggregator(), ScriptedLLM(_OK_VERDICT)) \
+                .check_claim_envelope(_env(requested_mode=mode))
+
+tests/test_mca20_integration_round1045.py:210: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+services/factcheck_service.py:4723: in check_claim_envelope
+    _scope = await self.analyze_factcheck_scope(
+services/factcheck_service.py:3950: in analyze_factcheck_scope
+    return await sem.analyze_scope(
+services/factcheck_semantics.py:1172: in analyze_scope
+    payload = await _call_json(
+services/factcheck_semantics.py:1025: in _call_json
+    return _parse_json_object(raw)
+           ^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+raw = 'Проверено на период 2022: утверждение соответствовало действительности. Сейчас действует иначе (устарело).'
+
+    def _parse_json_object(raw) -> dict:
+        from services.system2_handoff import parse_json_object
+        if isinstance(raw, dict):
+            return raw
+        text = str(raw or "").strip()
+        payload = parse_json_object(text)
+        if isinstance(payload, dict):
+            return payload
+        try:
+            payload = json.loads(text)
+        except Exception as exc:
+>           raise SemanticError("model returned non-JSON") from exc
+E           services.factcheck_semantics.SemanticError: model returned non-JSON
+
+services/factcheck_semantics.py:993: SemanticError
+_______________ TestRunRecording.test_record_and_read_roundtrip ________________
+
+raw = 'Проверено на период 2022: утверждение соответствовало действительности. Сейчас действует иначе (устарело).'
+
+    def _parse_json_object(raw) -> dict:
+        from services.system2_handoff import parse_json_object
+        if isinstance(raw, dict):
+            return raw
+        text = str(raw or "").strip()
+        payload = parse_json_object(text)
+        if isinstance(payload, dict):
+            return payload
+        try:
+>           payload = json.loads(text)
+                      ^^^^^^^^^^^^^^^^
+
+services/factcheck_semantics.py:991: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+/home/node/.local/share/uv/python/cpython-3.12.16-linux-x86_64-gnu/lib/python3.12/json/__init__.py:346: in loads
+    return _default_decoder.decode(s)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/node/.local/share/uv/python/cpython-3.12.16-linux-x86_64-gnu/lib/python3.12/json/decoder.py:338: in decode
+    obj, end = self.raw_decode(s, idx=_w(s, 0).end())
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <json.decoder.JSONDecoder object at 0x7488b7ecbbf0>
+s = 'Проверено на период 2022: утверждение соответствовало действительности. Сейчас действует иначе (устарело).'
+idx = 0
+
+    def raw_decode(self, s, idx=0):
+        """Decode a JSON document from ``s`` (a ``str`` beginning with
+        a JSON document) and return a 2-tuple of the Python
+        representation and the index in ``s`` where the document ended.
+    
+        This can be used to decode a JSON document from a string that may
+        have extraneous data at the end.
+    
+        """
+        try:
+            obj, end = self.scan_once(s, idx)
+        except StopIteration as err:
+>           raise JSONDecodeError("Expecting value", s, err.value) from None
+E           json.decoder.JSONDecodeError: Expecting value: line 1 column 1 (char 0)
+
+/home/node/.local/share/uv/python/cpython-3.12.16-linux-x86_64-gnu/lib/python3.12/json/decoder.py:356: JSONDecodeError
+
+The above exception was the direct cause of the following exception:
+
+self = <tests.test_mca20_integration_round1045.TestRunRecording object at 0x7488af552d20>
+tmp_path = PosixPath('/tmp/opencode/pytest-of-node/pytest-29/test_record_and_read_roundtrip0')
+
+    @pytest.mark.asyncio
+    async def test_record_and_read_roundtrip(self, tmp_path):
+        from services.database import DatabaseService
+        db = DatabaseService(str(tmp_path / "t.db"))
+        await db.initialize()
+        env = _env()
+>       run = await FactCheckService(FakeAggregator(), ScriptedLLM(_OK_VERDICT)) \
+            .check_claim_envelope(env)
+
+tests/test_mca20_integration_round1045.py:236: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+services/factcheck_service.py:4723: in check_claim_envelope
+    _scope = await self.analyze_factcheck_scope(
+services/factcheck_service.py:3950: in analyze_factcheck_scope
+    return await sem.analyze_scope(
+services/factcheck_semantics.py:1172: in analyze_scope
+    payload = await _call_json(
+services/factcheck_semantics.py:1025: in _call_json
+    return _parse_json_object(raw)
+           ^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+raw = 'Проверено на период 2022: утверждение соответствовало действительности. Сейчас действует иначе (устарело).'
+
+    def _parse_json_object(raw) -> dict:
+        from services.system2_handoff import parse_json_object
+        if isinstance(raw, dict):
+            return raw
+        text = str(raw or "").strip()
+        payload = parse_json_object(text)
+        if isinstance(payload, dict):
+            return payload
+        try:
+            payload = json.loads(text)
+        except Exception as exc:
+>           raise SemanticError("model returned non-JSON") from exc
+E           services.factcheck_semantics.SemanticError: model returned non-JSON
+
+services/factcheck_semantics.py:993: SemanticError
+______________ TestRunRecording.test_record_fail_open_without_db _______________
+
+raw = 'Проверено на период 2022: утверждение соответствовало действительности. Сейчас действует иначе (устарело).'
+
+    def _parse_json_object(raw) -> dict:
+        from services.system2_handoff import parse_json_object
+        if isinstance(raw, dict):
+            return raw
+        text = str(raw or "").strip()
+        payload = parse_json_object(text)
+        if isinstance(payload, dict):
+            return payload
+        try:
+>           payload = json.loads(text)
+                      ^^^^^^^^^^^^^^^^
+
+services/factcheck_semantics.py:991: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+/home/node/.local/share/uv/python/cpython-3.12.16-linux-x86_64-gnu/lib/python3.12/json/__init__.py:346: in loads
+    return _default_decoder.decode(s)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/node/.local/share/uv/python/cpython-3.12.16-linux-x86_64-gnu/lib/python3.12/json/decoder.py:338: in decode
+    obj, end = self.raw_decode(s, idx=_w(s, 0).end())
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <json.decoder.JSONDecoder object at 0x7488b7ecbbf0>
+s = 'Проверено на период 2022: утверждение соответствовало действительности. Сейчас действует иначе (устарело).'
+idx = 0
+
+    def raw_decode(self, s, idx=0):
+        """Decode a JSON document from ``s`` (a ``str`` beginning with
+        a JSON document) and return a 2-tuple of the Python
+        representation and the index in ``s`` where the document ended.
+    
+        This can be used to decode a JSON document from a string that may
+        have extraneous data at the end.
+    
+        """
+        try:
+            obj, end = self.scan_once(s, idx)
+        except StopIteration as err:
+>           raise JSONDecodeError("Expecting value", s, err.value) from None
+E           json.decoder.JSONDecodeError: Expecting value: line 1 column 1 (char 0)
+
+/home/node/.local/share/uv/python/cpython-3.12.16-linux-x86_64-gnu/lib/python3.12/json/decoder.py:356: JSONDecodeError
+
+The above exception was the direct cause of the following exception:
+
+self = <tests.test_mca20_integration_round1045.TestRunRecording object at 0x7488af518ec0>
+
+    @pytest.mark.asyncio
+    async def test_record_fail_open_without_db(self):
+>       run = await FactCheckService(FakeAggregator(), ScriptedLLM(_OK_VERDICT)) \
+            .check_claim_envelope(_env())
+
+tests/test_mca20_integration_round1045.py:268: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+services/factcheck_service.py:4723: in check_claim_envelope
+    _scope = await self.analyze_factcheck_scope(
+services/factcheck_service.py:3950: in analyze_factcheck_scope
+    return await sem.analyze_scope(
+services/factcheck_semantics.py:1172: in analyze_scope
+    payload = await _call_json(
+services/factcheck_semantics.py:1025: in _call_json
+    return _parse_json_object(raw)
+           ^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+raw = 'Проверено на период 2022: утверждение соответствовало действительности. Сейчас действует иначе (устарело).'
+
+    def _parse_json_object(raw) -> dict:
+        from services.system2_handoff import parse_json_object
+        if isinstance(raw, dict):
+            return raw
+        text = str(raw or "").strip()
+        payload = parse_json_object(text)
+        if isinstance(payload, dict):
+            return payload
+        try:
+            payload = json.loads(text)
+        except Exception as exc:
+>           raise SemanticError("model returned non-JSON") from exc
+E           services.factcheck_semantics.SemanticError: model returned non-JSON
+
+services/factcheck_semantics.py:993: SemanticError
+____________ TestHandlerPaths.test_off_path_uses_legacy_computation ____________
+
+self = <tests.test_mca20_integration_round1045.TestHandlerPaths object at 0x7488af4fae40>
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x74889fb5cb00>
+
+    @pytest.mark.asyncio
+    async def test_off_path_uses_legacy_computation(self, monkeypatch):
+        """K1 OFF → легаси-путь: legacy check_claim; temporal-конур не
+        вызывается. P0-FACTCHECK-CORRECTIVE (§6): вердикт-кеш удалён —
+        build_key('factcheck')/cache.get/set больше не существуют,
+        проверка выполняется всегда."""
+        fh = self._patch_light(monkeypatch)
+        monkeypatch.setattr(fh, "_temporal_on", lambda: False)
+        called = {}
+    
+        class FakeCache:
+            def build_key(self, slug, raw):
+                called["slug"] = slug
+                return "k-" + slug
+    
+            async def get(self, key):
+                called["get"] = key
+                return None
+    
+            async def set(self, key, value):
+                called["set"] = (key, value)
+    
+        class FakeCacheHolder:
+            @staticmethod
+            def get_smart_cache():
+                return FakeCache()
+    
+        monkeypatch.setattr(fh, "get_smart_cache", FakeCacheHolder.get_smart_cache)
+        service = MagicMock()
+        service.check_claim = AsyncMock(return_value="легаси-вердикт")
+        fh.setup_factcheck(service)
+        bot = AsyncMock()
+        target = _fake_msg(text="утверждение", message_id=77)
+        msg = _fake_msg(text="фактчек", message_id=11,
+                        reply_to_message=target)
+        msg.chat.id = 1
+        target.chat = msg.chat
+        await fh.factcheck_handler(msg, bot=bot)
+        # кеш вердиктов удалён (§6.1): ни чтения, ни записи под slug
+        assert "slug" not in called and "get" not in called \
+            and "set" not in called
+>       service.check_claim.assert_awaited_once()
+
+tests/test_mca20_integration_round1045.py:492: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <AsyncMock name='mock.check_claim' id='128130143294560'>
+
+    def assert_awaited_once(self):
+        """
+        Assert that the mock was awaited exactly once.
+        """
+        if not self.await_count == 1:
+            msg = (f"Expected {self._mock_name or 'mock'} to have been awaited once."
+                   f" Awaited {self.await_count} times.")
+>           raise AssertionError(msg)
+E           AssertionError: Expected check_claim to have been awaited once. Awaited 0 times.
+
+/home/node/.local/share/uv/python/cpython-3.12.16-linux-x86_64-gnu/lib/python3.12/unittest/mock.py:2334: AssertionError
+------------------------------ Captured log call -------------------------------
+WARNING  services.factcheck_orchestrator:factcheck_orchestrator.py:2083 [factcheck_v2] semantic scope analysis failed | TypeError
+ERROR    services.factcheck_orchestrator:factcheck_orchestrator.py:1499 [factcheck_v2] unexpected error | chat=1
+Traceback (most recent call last):
+  File "/scratch/worktrees/b09e23f3a1543f6e/AUDIT-RELEASE-2-58-383-be899eac0579-3639793b/services/factcheck_orchestrator.py", line 1460, in run_factcheck
+    return await _run_inner(req, service=service, db=db, bot=bot,
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/scratch/worktrees/b09e23f3a1543f6e/AUDIT-RELEASE-2-58-383-be899eac0579-3639793b/services/factcheck_orchestrator.py", line 2049, in _run_inner
+    semantic_scope = await analyze_scope_fn(
+                     ^^^^^^^^^^^^^^^^^^^^^^^
+TypeError: object MagicMock can't be used in 'await' expression
+_____________________ TestBoundaries.test_counts_unchanged _____________________
+
+self = <tests.test_telegram_reactions_round1026.TestBoundaries object at 0x7488ae035700>
+
+    def test_counts_unchanged(self):
+        # ASAP-3 (ADR-1028-2 D12, санкция spec §6): Δ +2 каталога-ключа → 483/423/458 (см. примечание в test_round1025_f8_registry).
+        assert len(pc.REGISTRY) == pc.EXPECTED_REGISTRY_SIZE
+>       assert len({f.name for f in dataclasses.fields(Settings)}) == 478  # CFG-06 v2 (5af56d8b): +3 поля фактчек-конвейера, пересанкционировано 20.10 ; MENU-01 (f8f11a01): +3 MINI_APP_* (deep-link mode/registration confirmed/short name, env-only) -> 471
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       AssertionError: assert 479 == 478
+E        +  where 479 = len({'ADMIN_USER_ID', 'ALAN_GREETING_COOLDOWN', 'ALAN_GREETING_DIR', 'ALAN_MIMIC_ENABLED', 'ALAN_REPLIES_ENABLED', 'ALAN_REPLY_INTERVAL', ...})
+
+tests/test_telegram_reactions_round1026.py:516: AssertionError
+________ TestToolLoopLimits.test_identical_repeat_stops_by_no_progress _________
+
+self = <tests.test_tool_calling_round1015.TestToolLoopLimits object at 0x7488ae043920>
+
+    @pytest.mark.asyncio
+    async def test_identical_repeat_stops_by_no_progress(self):
+        """SMART-EXECUTION-RELIABILITY-01 §B1/B4: предела 4 раунда нет;
+        одинаковый вызов без изменения условий не даёт новых данных →
+        честный stop `no_progress` (не квота объёма)."""
+        class _AlwaysToolLLM:
+            def __init__(self):
+                self.calls = 0
+    
+            async def generate_chat(self, *a, **k):
+                self.calls += 1
+                return LLMChatResult(
+                    content=None,
+                    tool_calls=[LLMToolCall(id="c", name="query_chat_memory",
+                                            arguments='{"query":"x"}')],
+                    finish_reason="tool_calls")
+    
+        llm = _AlwaysToolLLM()
+        out = await chat_with_tools(llm,
+                                    [{"role": "user", "content": "x"}],
+                                    tools=TOOL_CALLING_TOOLS,
+                                    router=_CountingRouter(), ctx=_ctx())
+        assert out.degraded is True
+        assert out.reason == "no_progress"
+        # §G2/§G4: при накопленных результатах финальный LLM-путь вызывается,
+        # публикуемого программного текста нет (owner 2026-11-25 §4).
+        assert out == ""
+        assert out.finalize_mode == "no_generative_path"
+        assert out.tool_results
+>       assert llm.calls == 3
+E       assert 2 == 3
+E        +  where 2 = <tests.test_tool_calling_round1015.TestToolLoopLimits.test_identical_repeat_stops_by_no_progress.<locals>._AlwaysToolLLM object at 0x74889dbcf980>.calls
+
+tests/test_tool_calling_round1015.py:610: AssertionError
+------------------------------ Captured log call -------------------------------
+WARNING  services.tool_loop:tool_loop.py:1481 [tools] finalize llm failed | reason=no_progress | error=AttributeError
+WARNING  services.tool_loop:tool_loop.py:1024 [tools] degraded | reason=no_progress | rounds_used=2 | calls=2 | budgets_on=True | tools=query_chat_memory | partial_chars=0 | finalize=no_generative_path
+________ TestChainMechanism.test_identical_repeats_stop_by_no_progress _________
+
+self = <tests.test_tool_coordinator_round1026.TestChainMechanism object at 0x7488ae04fb00>
+
+    @pytest.mark.asyncio
+    async def test_identical_repeats_stop_by_no_progress(self):
+        """Фиксированного предела раундов нет; повтор того же вызова без
+        изменения условий даёт честный stop `no_progress`."""
+        llm = _FakeToolLLM([
+            _chat(tool_calls=[_tc("a")]) for _ in range(6)
+        ])
+        router = _FakeRouter()
+        result = await chat_with_tools(
+            llm, [{"role": "user", "content": "hi"}],
+            tools=[{"type": "function", "function": {"name": "a"}}],
+            router=router, ctx=object())
+        assert result.degraded is True
+        assert result.reason == "no_progress"
+        # §G2/§G4: финальная фаза использует накопленные данные — ответ
+        # писателя; программный partial/заглушка удалены (owner 2026-11-25 §4).
+        assert result.finalize_mode == "llm"
+        assert str(result) == "PLAIN"
+        assert result.tool_results
+>       assert len(llm.calls) == 3
+E       AssertionError: assert 2 == 3
+E        +  where 2 = len([[{'role': 'user', 'content': 'hi'}], [{'role': 'user', 'content': 'hi'}, {'role': 'assistant', 'content': None, 'tool...ion', 'function': {'name': 'a', 'arguments': '{}'}}]}, {'role': 'tool', 'tool_call_id': 'call_a', 'content': 'out:a'}]])
+E        +    where [[{'role': 'user', 'content': 'hi'}], [{'role': 'user', 'content': 'hi'}, {'role': 'assistant', 'content': None, 'tool...ion', 'function': {'name': 'a', 'arguments': '{}'}}]}, {'role': 'tool', 'tool_call_id': 'call_a', 'content': 'out:a'}]] = <tests.test_tool_coordinator_round1026._FakeToolLLM object at 0x74889ee1c7a0>.calls
+
+tests/test_tool_coordinator_round1026.py:372: AssertionError
+------------------------------ Captured log call -------------------------------
+WARNING  services.tool_loop:tool_loop.py:1024 [tools] degraded | reason=no_progress | rounds_used=2 | calls=2 | budgets_on=True | tools=a | partial_chars=5 | finalize=llm
+_____________________ TestBounds.test_version_and_catalog ______________________
+
+self = <tests.test_tool_coordinator_round1026.TestBounds object at 0x7488ae04c710>
+
+    def test_version_and_catalog(self):
+        from tests.version_contract import assert_version_contract
+        assert_version_contract()
+        # ASAP-3 (ADR-1028-2 D12, санкция spec §6): Δ +2 каталога-ключа → 483/423/458 (см. примечание в test_round1025_f8_registry).
+        # ASAP5 §22 (27.10.2026): +5 «Типы медиа» → 587/466/562/121/119.
+        assert len(pc.REGISTRY) == pc.EXPECTED_REGISTRY_SIZE
+>       assert len({f.name for f in dataclasses.fields(Settings)}) == 478  # CFG-06 v2 (5af56d8b): +3 поля фактчек-конвейера; ASAP5 §22: +5 типов медиа ; MENU-01 (f8f11a01): +3 MINI_APP_* (deep-link mode/registration confirmed/short name, env-only) -> 471
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       AssertionError: assert 479 == 478
+E        +  where 479 = len({'ADMIN_USER_ID', 'ALAN_GREETING_COOLDOWN', 'ALAN_GREETING_DIR', 'ALAN_MIMIC_ENABLED', 'ALAN_REPLIES_ENABLED', 'ALAN_REPLY_INTERVAL', ...})
+
+tests/test_tool_coordinator_round1026.py:550: AssertionError
+________ TestToolQualityCallback.test_callback_downloads_chosen_quality ________
+
+self = <tests.test_tool_download_quality_round1017.TestToolQualityCallback object at 0x7488ae046060>
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x74889e38e960>
+tmp_path = PosixPath('/tmp/opencode/pytest-of-node/pytest-29/test_callback_downloads_chosen0')
+
+    @pytest.mark.asyncio
+    async def test_callback_downloads_chosen_quality(self, monkeypatch,
+                                                     tmp_path):
+        path = tmp_path / "out.mp4"
+        path.write_bytes(_VALID_MP4)
+        dl = _mk_downloader(download_result=path)
+        monkeypatch.setattr(vd, "_downloader", dl)
+        monkeypatch.setattr(vd, "_cooldown", CooldownTracker(1800.0))
+        store_tool_download_pending(CHAT_ID, USER_ID, url=_YT,
+                                    title="Ролик", qualities=("1080p", "720p"),
+                                    trigger_message_id=7)
+        bot = _FakeBot()
+        cb = _make_cb("tdq:1080")
+        await vd.cb_tool_quality(cb, bot=bot)
+>       dl.download.assert_awaited_once_with(_YT, "1080p", progress_cb=ANY)
+
+tests/test_tool_download_quality_round1017.py:166: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <AsyncMock name='mock.download' id='128130113934336'>
+args = ('https://youtu.be/ABCDEFGHIJK', '1080p')
+kwargs = {'progress_cb': <ANY>}
+
+    def assert_awaited_once_with(self, /, *args, **kwargs):
+        """
+        Assert that the mock was awaited exactly once and with the specified
+        arguments.
+        """
+        if not self.await_count == 1:
+            msg = (f"Expected {self._mock_name or 'mock'} to have been awaited once."
+                   f" Awaited {self.await_count} times.")
+>           raise AssertionError(msg)
+E           AssertionError: Expected download to have been awaited once. Awaited 0 times.
+
+/home/node/.local/share/uv/python/cpython-3.12.16-linux-x86_64-gnu/lib/python3.12/unittest/mock.py:2362: AssertionError
+___________ TestToolQualityCallback.test_callback_busy_keeps_pending ___________
+
+self = <tests.test_tool_download_quality_round1017.TestToolQualityCallback object at 0x7488ae04c1d0>
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x74889de205f0>
+
+    @pytest.mark.asyncio
+    async def test_callback_busy_keeps_pending(self, monkeypatch):
+        dl = _mk_downloader()
+        dl.busy = True
+        monkeypatch.setattr(vd, "_downloader", dl)
+        store_tool_download_pending(CHAT_ID, USER_ID, url=_YT, title="t",
+                                    qualities=("1080p",), trigger_message_id=7)
+        cb = _make_cb("tdq:1080")
+        await vd.cb_tool_quality(cb, bot=_FakeBot())
+        assert cb.answer.call_args.kwargs.get("show_alert") is True
+>       assert cb.answer.call_args.args[0] in VD_BUSY_PHRASES
+E       AssertionError: assert 'Скачивание отключено' in ('я уже качаю видос другому челу, в очередь!', 'сервак не резиновый, отвали', 'один видос за раз, я занят, отвали')
+
+tests/test_tool_download_quality_round1017.py:213: AssertionError
+=============================== warnings summary ===============================
+../../../r05-venv312/lib/python3.12/site-packages/urllib3/contrib/socks.py:50
+  /scratch/r05-venv312/lib/python3.12/site-packages/urllib3/contrib/socks.py:50: DependencyWarning: SOCKS support in urllib3 requires the installation of optional dependencies: specifically, PySocks.  For more information, see https://urllib3.readthedocs.io/en/latest/advanced-usage.html#socks-proxies
+    warnings.warn(
+
+tests/test_lp11c_topic_consumers.py::test_http_api_payload_equals_tool_payload
+  /scratch/r05-venv312/lib/python3.12/site-packages/fastapi/testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED tests/test_asap5_integration_w3.py::TestNostalgiaProvenance::test_d01_spontaneous_appropriate_memory
+FAILED tests/test_asap5_integration_w3.py::TestNostalgiaProvenance::test_d02_unexpected_but_meaningful_association
+FAILED tests/test_asap5_integration_w3.py::TestNostalgiaProvenance::test_d03_random_fact_without_false_link
+FAILED tests/test_asap5_integration_w3.py::TestNostalgiaProvenance::test_d05_old_local_meme_section
+FAILED tests/test_asap5_integration_w3.py::TestNostalgiaProvenance::test_d06_participant_fact_labelled
+FAILED tests/test_asap5_integration_w3.py::TestNostalgiaProvenance::test_d09_meaningless_ending_not_censored
+FAILED tests/test_asap5_integration_w3.py::TestNostalgiaProvenance::test_d13_published_memory_not_reproposed
+FAILED tests/test_asap5_integration_w3.py::TestNostalgiaProvenance::test_d14_active_conversation_scenario_a
+FAILED tests/test_browser_use_capability_01.py::test_unavailable_source_and_vision_are_truthful_no_substitution
+FAILED tests/test_decision_making_round1026.py::TestBounds::test_counts_sanctioned
+FAILED tests/test_image_context_memory_round1026.py::TestFlagsAndCanon::test_catalog_counts_unchanged
+FAILED tests/test_mca20_integration_round1045.py::TestOneEnvelopeThroughBranches::test_analyst_and_verbalizer_get_same_envelope
+FAILED tests/test_mca20_integration_round1045.py::TestOneEnvelopeThroughBranches::test_fallback_keeps_mode_and_dates
+FAILED tests/test_mca20_integration_round1045.py::TestOneEnvelopeThroughBranches::test_no_recursive_fact_check
+FAILED tests/test_mca20_integration_round1045.py::TestOneEnvelopeThroughBranches::test_stage_trace_full_route
+FAILED tests/test_mca20_integration_round1045.py::TestOfflineSmokeA69A70::test_age_is_not_falsehood_contextual
+FAILED tests/test_mca20_integration_round1045.py::TestOfflineSmokeA69A70::test_modes_distinguish_same_claim
+FAILED tests/test_mca20_integration_round1045.py::TestRunRecording::test_record_and_read_roundtrip
+FAILED tests/test_mca20_integration_round1045.py::TestRunRecording::test_record_fail_open_without_db
+FAILED tests/test_mca20_integration_round1045.py::TestHandlerPaths::test_off_path_uses_legacy_computation
+FAILED tests/test_telegram_reactions_round1026.py::TestBoundaries::test_counts_unchanged
+FAILED tests/test_tool_calling_round1015.py::TestToolLoopLimits::test_identical_repeat_stops_by_no_progress
+FAILED tests/test_tool_coordinator_round1026.py::TestChainMechanism::test_identical_repeats_stop_by_no_progress
+FAILED tests/test_tool_coordinator_round1026.py::TestBounds::test_version_and_catalog
+FAILED tests/test_tool_download_quality_round1017.py::TestToolQualityCallback::test_callback_downloads_chosen_quality
+FAILED tests/test_tool_download_quality_round1017.py::TestToolQualityCallback::test_callback_busy_keeps_pending
+26 failed, 1077 passed, 2 warnings in 112.05s (0:01:52)

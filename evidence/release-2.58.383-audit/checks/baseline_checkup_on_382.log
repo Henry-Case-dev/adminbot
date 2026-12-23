@@ -1,0 +1,55 @@
+/scratch/r05-venv312/lib/python3.12/site-packages/pytest_asyncio/plugin.py:306: PytestDeprecationWarning: The configuration option "asyncio_default_fixture_loop_scope" is unset.
+The event loop scope for asynchronous fixtures will default to the fixture scope. Future versions of pytest-asyncio will default the loop scope for asynchronous fixtures to "function" scope. Set the default fixture loop scope explicitly in order to avoid unexpected behavior in the future. Valid fixture loop scopes are: "function", "class", "module", "package", "session". Set it to "fixture-scope" to keep the current behavior.
+
+  warnings.warn(PytestDeprecationWarning(_DEFAULT_FIXTURE_LOOP_SCOPE_UNSET))
+..........F.....                                                         [100%]
+=================================== FAILURES ===================================
+_________ test_checkup_migration_is_idempotent_and_keeps_owner_custom __________
+
+journal = <services.prompt_release_policy.MemoryPromptJournal object at 0x736c3769d1f0>
+seal_factory = <function seal_factory.<locals>.bump at 0x736c34cd9260>
+
+    @pytest.mark.asyncio
+    async def test_checkup_migration_is_idempotent_and_keeps_owner_custom(
+            journal, seal_factory):
+        """EVOL-016/012: PREV-значение → снимок legacy + активная заводская
+        редакция; повторный старт — no-op; кастом владельца не блокирует релиз;
+        лестница отката снята (отказ без записи)."""
+        key = "prompts.checkup_system_prompt"
+        new = ckp.CHECKUP_SYSTEM_PROMPT
+        cache = _Cache(ckp.PREV_CHECKUP_P0_SYSTEM_PROMPT)
+        assert (await pm.migrate_prompt_canons(cache)).get(key) == "updated"
+        assert cache.value == new
+        # P0-PROMPTS-наследие → журнал ревизий: прежние байты сохранены legacy.
+        from services import prompt_registry as pr
+        legacy = [r for r in journal.revisions.values()
+                  if r.block_id == "checkup.base.system" and r.origin == "legacy"
+                  and r.content_sha12 == pr.sha12(ckp.PREV_CHECKUP_P0_SYSTEM_PROMPT)]
+        assert len(legacy) == 1
+        assert (await pm.migrate_prompt_canons(cache)).get(key) == "same"  # no-op
+        # правка владельца через API реестра (journal-путь; правка «мимо журнала»
+        # была бы честным activation_drift — см. тесты EVOL-016)
+        custom_text = ckp.PREV_CHECKUP_P0_SYSTEM_PROMPT + "\n\nавторская правка"
+        await prp.write_versioned_value("checkup.base.system", custom_text,
+                                        cache=cache, store=journal, actor="owner")
+        # кастом владельца не блокирует следующую заводскую ревизию (решение
+        # владельца 29.10.2026): правка остаётся ревизией manual, канон активен
+        edition_b = new + "\n\nСледующая заводская метка."
+        seal_factory("checkup.base.system", "checkup-evol016", edition_b)
+        report = await pm.migrate_prompt_canons(cache)
+>       assert report.get(key) == "updated"
+E       AssertionError: assert 'same' == 'updated'
+E         
+E         - updated
+E         + same
+
+tests/test_p0_checkup_core_contract.py:365: AssertionError
+=============================== warnings summary ===============================
+tests/test_p0_checkup_core_contract.py::test_sp01_checkup_gets_active_core
+  /scratch/r05-venv312/lib/python3.12/site-packages/urllib3/contrib/socks.py:50: DependencyWarning: SOCKS support in urllib3 requires the installation of optional dependencies: specifically, PySocks.  For more information, see https://urllib3.readthedocs.io/en/latest/advanced-usage.html#socks-proxies
+    warnings.warn(
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED tests/test_p0_checkup_core_contract.py::test_checkup_migration_is_idempotent_and_keeps_owner_custom
+1 failed, 15 passed, 1 warning in 3.68s

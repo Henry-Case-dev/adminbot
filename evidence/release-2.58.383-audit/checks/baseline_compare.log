@@ -1,0 +1,3 @@
+/scratch/worktrees/b09e23f3a1543f6e/AUDIT-RELEASE-2-58-383-be899eac0579-3639793b/evidence/r06-personality-all-replies/scripts/baseline_compare.py:31: DeprecationWarning: Python 3.14 will, by default, filter extracted tar archives and reject files or modify their metadata. Use the filter argument to control this behavior.
+  tf.extractall(dest)
+{"baseline_failures_fixed": 7, "candidate_failures": 0}
