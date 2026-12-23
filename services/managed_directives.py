@@ -357,6 +357,10 @@ _UNSET = object()
 #: ``notify_event`` sentinel: the event row already existed for this revision
 #: (transactional dedup), so nothing was changed.
 _EVENT_DUPLICATE = object()
+#: ``notify_event`` sentinel: this occurrence would have run, but its source
+#: message is under a confirmed/pending deletion requirement; the event row
+#: is recorded as ``skipped`` instead of producing a pending publication.
+_EVENT_SKIPPED = object()
 _DEFAULT_LEASE_SECONDS = 30
 _SCHEDULER_INTERVAL_SECONDS = 5.0
 _EVENT_DEDUP_RETENTION_SECONDS = 7 * 24 * 3600
@@ -392,6 +396,69 @@ def _conn_of(db):
     if conn is None and hasattr(db, "execute"):
         conn = db
     return conn if hasattr(conn, "execute") else None
+
+
+#: Shared physical-deletion states that mean the source message is either
+#: already gone or required to disappear by an independent moderation rule.
+#: A publication/reply derived from that message must yield to deletion.
+_DELETION_REQUIRED_STATES = frozenset({
+    "pending", "in_flight", "retry_after", "applied", "absent", "unknown"})
+_DELETION_DONE_EVENT_STATES = frozenset({"deleted", "absent", "unknown"})
+
+
+async def _message_deletion_required(conn, chat_id, message_id) -> bool:
+    """True when durable moderation facts require/confirm deleting a message.
+
+    Reads the canonical shared deletion coordinator written by the standing
+    rule executor and the one-off moderation path; missing tables/rows are
+    simply "no deletion fact" (an unrelated message keeps normal delivery).
+    """
+    chat = _int_or_none(chat_id)
+    message = _int_or_none(message_id)
+    if conn is None or chat is None or message is None:
+        return False
+    try:
+        cursor = await conn.execute(
+            "SELECT state FROM shop_message_deletions "
+            "WHERE chat_id=? AND message_id=?", (int(chat), int(message)))
+        row = await cursor.fetchone()
+        if row is not None and str(
+                _row_get(row, "state", 0) or "") in _DELETION_REQUIRED_STATES:
+            return True
+    except Exception:
+        pass
+    try:
+        cursor = await conn.execute(
+            "SELECT state FROM shop_message_deletion_grounds "
+            "WHERE chat_id=? AND message_id=?", (int(chat), int(message)))
+        rows = await cursor.fetchall()
+        for row in rows or ():
+            if str(_row_get(row, "state", 0) or "") \
+                    in _DELETION_REQUIRED_STATES:
+                return True
+    except Exception:
+        pass
+    try:
+        cursor = await conn.execute(
+            "SELECT state FROM shop_moderation_rule_events "
+            "WHERE chat_id=? AND message_id=?", (int(chat), int(message)))
+        rows = await cursor.fetchall()
+        for row in rows or ():
+            if str(_row_get(row, "state", 0) or "") \
+                    in _DELETION_DONE_EVENT_STATES:
+                return True
+    except Exception:
+        pass
+    return False
+
+
+async def source_message_deletion_required(db, *, chat_id,
+                                             message_id) -> bool:
+    """Public read-only guard used by executor gates and runner skip paths."""
+    conn = _conn_of(db)
+    if conn is None:
+        return False
+    return await _message_deletion_required(conn, chat_id, message_id)
 
 
 async def _rollback_quietly(conn) -> None:
@@ -3614,17 +3681,19 @@ async def _clear_due(db, directive_id, *, worker_id: str, now=None) -> None:
 
 
 async def _drop_event_row_tx(conn, directive_id, *, revision, event_key,
-                             reason: str, ts: int) -> int:
-    """Mark one event row ``dropped`` inside the caller's transaction.
+                             reason: str, ts: int,
+                             event_state: str = "dropped") -> int:
+    """Mark one event row ``dropped``/``skipped`` inside the caller transaction.
 
     Returns how many events are still ``pending`` for that revision. The
     caller owns the directive-row update (pending counter, due time), so the
     event state and the schedule it implies commit together.
     """
     await conn.execute(
-        "UPDATE %s SET state='dropped' WHERE directive_id=? AND "
+        "UPDATE %s SET state=? WHERE directive_id=? AND "
         "revision=? AND event_key=?" % ACTION_DIRECTIVE_EVENTS_TABLE,
-        (_clean(directive_id), int(revision), _clean(event_key, 200)))
+        (_clean(event_state, 32) or "dropped", _clean(directive_id),
+         int(revision), _clean(event_key, 200)))
     cursor = await conn.execute(
         "SELECT COUNT(*) AS c FROM %s WHERE directive_id=? AND "
         "revision=? AND state='pending'" % (
@@ -3642,7 +3711,8 @@ async def _drop_event_row_tx(conn, directive_id, *, revision, event_key,
 
 async def _drop_event_occurrence(
         db, directive: ManagedDirective, *, event_key, reason: str,
-        occurrence: int, step_index: int, now=None) -> bool:
+        occurrence: int, step_index: int, now=None,
+        event_state: str = "dropped") -> bool:
     """Drop the whole pending occurrence of a global event directive.
 
     A chat-local stop refuses the triggering occurrence only. In one
@@ -3665,7 +3735,8 @@ async def _drop_event_occurrence(
             raise _OccurrenceCasConflict()
         pending = await _drop_event_row_tx(
             conn, row.directive_id, revision=row.revision,
-            event_key=event_key, reason=reason, ts=ts)
+            event_key=event_key, reason=reason, ts=ts,
+            event_state=event_state)
         await _skip_steps_from(
             conn, row, occurrence=occurrence,
             start_index=max(0, int(step_index)), reason=reason, ts=ts)
@@ -3688,10 +3759,13 @@ async def _drop_event_occurrence(
                 row.directive_id, occurrence, int(step_index))}, ts=ts)
         await _audit(
             conn, directive_id=row.directive_id, revision=row.revision,
-            action="occurrence_dropped", state=STATE_ACTIVE, reason=reason,
+            action=("occurrence_skipped" if event_state == "skipped"
+                    else "occurrence_dropped"),
+            state=STATE_ACTIVE, reason=reason,
             detail={"event_key": _clean(event_key, 200),
                     "occurrence": occurrence,
-                    "from_step": int(step_index)}, ts=ts)
+                    "from_step": int(step_index),
+                    "event_state": _clean(event_state, 32)}, ts=ts)
 
     try:
         await _write(db, op, op_name="directive_drop_occurrence")
@@ -4269,11 +4343,16 @@ async def complete_step(
             completed_steps = 0
             if row.trigger.get("kind") == TRIGGER_EVENT:
                 if event_key:
+                    event_state = (
+                        "skipped"
+                        if (step_state == STEP_SKIPPED
+                            and reason == "source_message_deleted")
+                        else "processed")
                     await conn.execute(
-                        "UPDATE %s SET state='processed' WHERE "
+                        "UPDATE %s SET state=? WHERE "
                         "directive_id=? AND revision=? AND event_key=?" % (
                             ACTION_DIRECTIVE_EVENTS_TABLE),
-                        (directive_id, int(expected_revision),
+                        (event_state, directive_id, int(expected_revision),
                          _clean(event_key, 200)))
                 pending_cursor = await conn.execute(
                     "SELECT COUNT(*) AS c FROM %s WHERE directive_id=? "
@@ -4633,6 +4712,7 @@ async def notify_event(db, event: Mapping, *, now=None,
         or _int_or_none(event.get("timestamp")) \
         or _int_or_none(event.get("created_at")) \
         or ts
+    event_message_id = _int_or_none(event.get("message_id"))
     for directive in directives:
         trigger = directive.trigger
         condition = _trigger_condition(trigger)
@@ -4735,6 +4815,29 @@ async def notify_event(db, event: Mapping, *, now=None,
             counter_row = await counter_cursor.fetchone()
             counter = int(_row_get(counter_row, "event_counter", 0) or 0)
             should_schedule = (counter % every_n) == 0
+            deleted_source = bool(
+                should_schedule and event_message_id is not None
+                and await _message_deletion_required(
+                    conn, chat_id, event_message_id))
+            if deleted_source:
+                # The independent deletion rule/path already owns this source
+                # message: keep the event counter progressing, record an
+                # explicit visible skip, and never create a pending send.
+                await conn.execute(
+                    "UPDATE %s SET state='skipped' WHERE directive_id=? "
+                    "AND revision=? AND event_key=?" % (
+                        ACTION_DIRECTIVE_EVENTS_TABLE),
+                    (directive.directive_id, int(directive.revision),
+                     stored_event_key))
+                await _audit(
+                    conn, directive_id=directive.directive_id,
+                    revision=directive.revision, action="event_skipped",
+                    state=STATE_ACTIVE, reason="source_message_deleted",
+                    detail={"event_key": stored_event_key,
+                            "scheduled": False,
+                            "deleted_source": True,
+                            "message_id": event_message_id}, ts=ts)
+                return _EVENT_SKIPPED
             if should_schedule:
                 await conn.execute(
                     "UPDATE %s SET event_pending=event_pending+1, "
@@ -4788,6 +4891,8 @@ async def notify_event(db, event: Mapping, *, now=None,
             continue
         if result is _EVENT_DUPLICATE:
             duplicates.append(directive.directive_id)
+        elif result is _EVENT_SKIPPED:
+            ignored.append(directive.directive_id)
         elif result:
             scheduled.append(directive.directive_id)
         else:
@@ -5023,7 +5128,8 @@ class _GatedLoopRouter:
                  directive_generation: int = 0, directive_revision: int = 0,
                  declared_tools=frozenset(), now_fn=None,
                  expires_grace_seconds: int = 0, free_task: bool = False,
-                 step_lease_guard=None, deadline_clock=None):
+                 step_lease_guard=None, deadline_clock=None,
+                 source_chat_id=None, source_message_id=None):
         self._inner = inner
         self._deadline_clock = deadline_clock or time.time
         self._free_task = bool(free_task)
@@ -5041,6 +5147,8 @@ class _GatedLoopRouter:
         self._declared_tools = frozenset(
             str(name) for name in (declared_tools or ()))
         self._now = now_fn or time.time
+        self._source_chat_id = _int_or_none(source_chat_id)
+        self._source_message_id = _int_or_none(source_message_id)
 
     def _expired(self, expires_at) -> bool:
         if expires_at is None:
@@ -5081,6 +5189,18 @@ class _GatedLoopRouter:
                 raise _LoopBlocked(REASON_LOOP_GATE_UNAVAILABLE)
             if not owned:
                 raise _LoopBlocked("step_lease_lost")
+        if (self._source_chat_id is not None
+                and self._source_message_id is not None):
+            try:
+                conn = _conn_of(self._db)
+                if conn is not None and await _message_deletion_required(
+                        conn, self._source_chat_id,
+                        self._source_message_id):
+                    raise _LoopBlocked("source_message_deleted")
+            except _LoopBlocked:
+                raise
+            except Exception:
+                raise _LoopBlocked(REASON_LOOP_GATE_UNAVAILABLE)
         if self._free_task:
             # A grantless free task has no managed-action/grant authority to
             # re-check. Directive liveness, expiry and the emergency stop above
@@ -5139,6 +5259,13 @@ def _step_live_gate(ctx, *, db, now_fn):
     # consistent with the pre-step gate). Fall back to the injected clock.
     instant = int(getattr(ctx, "now", 0) or 0)
     clock = (lambda: instant) if instant else now_fn
+    event = getattr(ctx, "event", None) or {}
+    source_chat_id = (_int_or_none(event.get("chat_id"))
+                      if isinstance(event, Mapping) else None)
+    if source_chat_id is None:
+        source_chat_id = _int_or_none(ctx.chat_id)
+    source_message_id = (_int_or_none(event.get("message_id"))
+                         if isinstance(event, Mapping) else None)
     return _GatedLoopRouter(
         None, db=db, action_ref=(ctx.action_ref or ctx.action_key),
         scope_key=ctx.scope_key, grant_id=ctx.grant_id,
@@ -5151,7 +5278,9 @@ def _step_live_gate(ctx, *, db, now_fn):
         declared_tools=frozenset(), now_fn=clock,
         deadline_clock=now_fn,
         free_task=bool(getattr(ctx, "free_task", False)),
-        step_lease_guard=getattr(ctx, "lease_guard", None))
+        step_lease_guard=getattr(ctx, "lease_guard", None),
+        source_chat_id=source_chat_id,
+        source_message_id=source_message_id)
 
 
 def _split_separate_messages(text) -> list[str]:
@@ -5469,6 +5598,9 @@ async def _deliver_parts(parts, *, ctx, sender, reply_to, gate,
                                 sender_parts, parts_state, message_ids,
                                 sent_count, len(units))}
                 return {"ok": False, "reason": exc.reason,
+                        "step_state": (STEP_SKIPPED
+                                       if exc.reason ==
+                                       "source_message_deleted" else None),
                         "result": _delivery_result(
                             sender_parts, parts_state, message_ids,
                             sent_count, len(units))}
@@ -5484,6 +5616,28 @@ async def _deliver_parts(parts, *, ctx, sender, reply_to, gate,
                     "result": _delivery_result(
                         sender_parts, parts_state, message_ids, sent_count,
                         len(units))}
+        if gate is not None:
+            try:
+                await gate.assert_live()
+            except _LoopBlocked as exc:
+                # Nothing was sent for this unit yet: clear the intent marker
+                # so a later recovery can make an honest decision.
+                cleared = await _save(
+                    cursor=unit_index, sent_count=sent_count, in_flight=None,
+                    message_ids=message_ids, parts=_parts_payload())
+                if sent_count or not cleared:
+                    return {"ok": False, "reason": "delivery_unknown",
+                            "outcome_unknown": True,
+                            "result": _delivery_result(
+                                sender_parts, parts_state, message_ids,
+                                sent_count, len(units))}
+                return {"ok": False, "reason": exc.reason,
+                        "step_state": (STEP_SKIPPED
+                                       if exc.reason ==
+                                       "source_message_deleted" else None),
+                        "result": _delivery_result(
+                            sender_parts, parts_state, message_ids, sent_count,
+                            len(units))}
         try:
             sent = await _send_unit(sender, int(ctx.chat_id),
                                     units[unit_index], reply_to, gate,
@@ -5861,11 +6015,32 @@ async def _deliver_media_step(step, ctx, *, bot, db, now_fn=None) -> dict:
             await gate.assert_live()
         except _LoopBlocked as exc:
             return {"ok": False, "reason": exc.reason,
+                    "step_state": (STEP_SKIPPED
+                                   if exc.reason == "source_message_deleted"
+                                   else None),
                     "result": {"artifact_id": artifact.asset_id,
                                "media_asset_id": artifact.asset_id,
                                "ok": False, "delivered": False}}
     if not await _save(cursor=0, sent_count=0, in_flight=0):
         return {"ok": False, "reason": "delivery_checkpoint_failed"}
+    if gate is not None:
+        try:
+            await gate.assert_live()
+        except _LoopBlocked as exc:
+            cleared = await _save(cursor=0, sent_count=0, in_flight=None)
+            if not cleared:
+                return {"ok": False, "reason": "delivery_unknown",
+                        "outcome_unknown": True,
+                        "result": {"artifact_id": artifact.asset_id,
+                                   "media_asset_id": artifact.asset_id,
+                                   "ok": False, "delivered": False}}
+            return {"ok": False, "reason": exc.reason,
+                    "step_state": (STEP_SKIPPED
+                                   if exc.reason == "source_message_deleted"
+                                   else None),
+                    "result": {"artifact_id": artifact.asset_id,
+                               "media_asset_id": artifact.asset_id,
+                               "ok": False, "delivered": False}}
     try:
         from services import media_send
         media_kwargs = {
@@ -7403,6 +7578,23 @@ class DirectiveRunner:
                                       state=STATE_STOPPED,
                                       reason_code="emergency_stop",
                                       blocked=True)
+        if pending_event is not None and effective_chat is not None:
+            event_message_id = _int_or_none(pending_event.get("message_id"))
+            if event_message_id is not None \
+                    and await source_message_deletion_required(
+                        self.db, chat_id=int(effective_chat),
+                        message_id=int(event_message_id)):
+                dropped = await _drop_event_occurrence(
+                    self.db, directive, reason="source_message_deleted",
+                    event_key=event_key, occurrence=int(directive.run_count),
+                    step_index=0, now=ts, event_state="skipped")
+                await _release_lease(self.db, directive_id,
+                                     worker_id=self.worker_id, now=ts)
+                if dropped:
+                    return DirectiveRunResult(
+                        True, directive_id=directive_id,
+                        state=STATE_ACTIVE, steps_run=0,
+                        reason_code="source_message_deleted")
         # SHOP-SCHEDULE-CALENDAR-01 §9 (R2): decide the missed/skip policy
         # only after the durable stop check, so an emergency stop (or a
         # chat-local stop) always wins and a stopped schedule is never
@@ -7436,6 +7628,20 @@ class DirectiveRunner:
                     expected_generation=directive.generation,
                     actor_source="scheduler", reason="expired", now=ts)
                 break
+            if pending_event is not None and effective_chat is not None:
+                event_message_id = _int_or_none(
+                    pending_event.get("message_id"))
+                if event_message_id is not None \
+                        and await source_message_deletion_required(
+                            self.db, chat_id=int(effective_chat),
+                            message_id=int(event_message_id)):
+                    if await _drop_event_occurrence(
+                            self.db, directive,
+                            reason="source_message_deleted",
+                            event_key=event_key or "",
+                            occurrence=occurrence, step_index=step_index,
+                            now=ts, event_state="skipped"):
+                        break
             existing = await get_step(
                 self.db, directive_id, revision=directive.revision,
                 occurrence=occurrence, step_index=step_index)
@@ -7659,8 +7865,12 @@ class DirectiveRunner:
                 outcome_unknown = bool(outcome.get("outcome_unknown")) or (
                     not ok and reason in ("delivery_unknown",
                                           REASON_DIRECTIVE_STEP_OUTCOME_UNKNOWN))
-                step_state = (STEP_UNKNOWN if outcome_unknown else
-                              (STEP_DONE if ok else STEP_FAILED))
+                if (not ok and not outcome_unknown
+                        and reason == "source_message_deleted"):
+                    step_state = STEP_SKIPPED
+                else:
+                    step_state = (STEP_UNKNOWN if outcome_unknown else
+                                  (STEP_DONE if ok else STEP_FAILED))
                 result = outcome.get("result")
                 if not isinstance(result, Mapping):
                     result = {}
@@ -7899,7 +8109,9 @@ class DirectiveRunner:
                 not ok and reason in ("delivery_unknown",
                                       REASON_DIRECTIVE_STEP_OUTCOME_UNKNOWN))
             explicit_step_state = str(outcome.get("step_state") or "")
-            if explicit_step_state == STEP_SKIPPED:
+            if explicit_step_state == STEP_SKIPPED or (
+                    not ok and not outcome_unknown
+                    and reason == "source_message_deleted"):
                 step_state = STEP_SKIPPED
             elif outcome_unknown:
                 step_state = STEP_UNKNOWN

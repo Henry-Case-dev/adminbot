@@ -1,0 +1,122 @@
+{
+  "before_activation": {
+    "handled": true,
+    "delete_calls": [
+      [
+        "delete",
+        {
+          "chat_id": -1001234567890,
+          "message_id": 701
+        }
+      ]
+    ],
+    "seen_count": 1,
+    "matched_count": 1,
+    "event": {
+      "rule_id": "r-before",
+      "message_id": 701,
+      "chat_id": -1001234567890,
+      "target_user_id": 555,
+      "media_group_id": "",
+      "media_kind": "",
+      "ordinal": 1,
+      "matched": 1,
+      "counted": 1,
+      "state": "deleted",
+      "reason": "",
+      "retry_after_at": 0,
+      "attempts": 0,
+      "created_at": 1700000000,
+      "updated_at": 1700000000
+    },
+    "deletion": {
+      "chat_id": -1001234567890,
+      "message_id": 701,
+      "state": "applied",
+      "attempts": 1,
+      "retry_after_at": 0,
+      "reason": "deleted",
+      "result": {
+        "event_key": "",
+        "message_id": 701
+      }
+    }
+  },
+  "crash_recovery": {
+    "record": {
+      "inserted": true,
+      "ordinal": 1,
+      "matched": true,
+      "state": "matched",
+      "reason": ""
+    },
+    "deletion_at_match": null,
+    "retried": 0,
+    "delete_calls": [],
+    "event": {
+      "rule_id": "r-crash",
+      "message_id": 721,
+      "chat_id": -1001234567890,
+      "target_user_id": 555,
+      "media_group_id": "",
+      "media_kind": "",
+      "ordinal": 1,
+      "matched": 1,
+      "counted": 1,
+      "state": "matched",
+      "reason": "",
+      "retry_after_at": 0,
+      "attempts": 0,
+      "created_at": 1700000000,
+      "updated_at": 1700000000
+    },
+    "deletion_after": null
+  },
+  "d5_conflict": {
+    "delete_calls": [
+      [
+        "delete",
+        {
+          "chat_id": -1001234567890,
+          "message_id": 5
+        }
+      ]
+    ],
+    "event_rows": [
+      {
+        "event_key": "msg:-1001234567890:1:message",
+        "state": "ignored",
+        "message_id": 1
+      },
+      {
+        "event_key": "msg:-1001234567890:2:message",
+        "state": "ignored",
+        "message_id": 2
+      },
+      {
+        "event_key": "msg:-1001234567890:3:message",
+        "state": "ignored",
+        "message_id": 3
+      },
+      {
+        "event_key": "msg:-1001234567890:4:message",
+        "state": "ignored",
+        "message_id": 4
+      },
+      {
+        "event_key": "msg:-1001234567890:5:message",
+        "state": "pending",
+        "message_id": 5
+      }
+    ],
+    "published": [
+      {
+        "chat_id": -1001234567890,
+        "text": "photo reply",
+        "reply_to": 5
+      }
+    ],
+    "directive_state": "active",
+    "directive_counter": 5
+  }
+}

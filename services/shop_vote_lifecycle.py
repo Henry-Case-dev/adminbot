@@ -4238,11 +4238,24 @@ class ShopVoteLifecycle:
             "prepare_rule_deletion", rule_id, message_id=int(message_id),
             now=moment)
         if not isinstance(prepared, Mapping) or not prepared.get("allowed"):
+            reason = str((prepared or {}).get("reason") or "")
+            if reason in ("rule_expired", "rule_inactive", "rule_not_started"):
+                await self._store_write(
+                    "settle_rule_event", str(rule_id), int(message_id),
+                    state=("expired" if reason in ("rule_expired",
+                                                   "rule_not_started")
+                           else "cancelled"),
+                    reason=reason, now=moment)
             return False
         state = str(prepared.get("state") or "")
-        if state == "applied":
-            return False
-        if state == "absent":
+        if state in ("applied", "absent"):
+            # Another rule/ground already settled the shared deletion: reflect
+            # that confirmed outcome on this rule's own event without a call
+            # and without overwriting the stored result.
+            await self._store_write(
+                "settle_rule_event", str(rule_id), int(message_id),
+                state=("deleted" if state == "applied" else "absent"),
+                reason="already_settled", now=moment)
             return False
         if await self._deletion_scope_stopped(int(chat_id)):
             await self._store_write(
@@ -4255,6 +4268,37 @@ class ShopVoteLifecycle:
             "claim_message_deletion", int(chat_id), int(message_id),
             ground_key=f"rule:{rule_id}", rule_id=str(rule_id), now=moment)
         if not isinstance(claim, Mapping) or not claim.get("claim"):
+            claim_state = str((claim or {}).get("state") or "")
+            claim_reason = str((claim or {}).get("reason") or "")
+            if claim_reason == "outcome_unknown" \
+                    or claim_state in ("unknown", "in_flight"):
+                # A prior attempt may already have reached Telegram. Record
+                # the honest unknown outcome; never repeat the network call.
+                await self._store_write(
+                    "settle_message_deletion", int(chat_id), int(message_id),
+                    state="unknown", reason="outcome_unknown",
+                    ground_key=f"rule:{rule_id}", rule_id=str(rule_id),
+                    now=moment)
+                await self._store_write(
+                    "record_event", self._rule_vote_id(rule_id),
+                    "rule_delete_failed", actor="system",
+                    detail=(f"message={int(message_id)};"
+                            "reason=outcome_unknown"))
+            elif claim_reason == "already_settled" \
+                    and claim_state in ("applied", "absent"):
+                await self._store_write(
+                    "settle_rule_event", str(rule_id), int(message_id),
+                    state=("deleted" if claim_state == "applied"
+                           else "absent"),
+                    reason="already_settled", now=moment)
+            elif claim_reason in ("rule_expired", "rule_inactive",
+                                  "rule_not_started"):
+                await self._store_write(
+                    "settle_rule_event", str(rule_id), int(message_id),
+                    state=("expired" if claim_reason in ("rule_expired",
+                                                         "rule_not_started")
+                           else "cancelled"),
+                    reason=claim_reason, now=moment)
             return False
         try:
             await self._bot.delete_message(chat_id=int(chat_id),
