@@ -1,0 +1,30 @@
+# 2.58.381 deploy log summary (sanitized; since 2026-12-23 04:16:03 UTC )
+TOTAL_LINES 785
+TRACEBACK_HEADERS 14
+ERROR_LINES 3
+WARNING_LINES 21
+NEW_PATH_ERROR_LINES 0
+NEW_TOKEN_HITS 1
+NEW_TOKEN random_ibm_demand 2026-12-23 04:19:11,972 - services.mca_events - INFO - mca_event=random_ibm_demand | ts=1797999551 | event_name=random_ibm_demand | outcome=skipped | level=INFO | component=random | stage=demand | provider=ibm_quantum | 
+--- startup markers ---
+2026-12-23 04:16:16,108 - services.database - INFO - [database] migrations: start | current user_version=66 | pending=[]
+2026-12-23 04:16:16,109 - services.database - INFO - [database] migrations: complete | user_version=66 | total 0.0s
+2026-12-23 04:16:16,112 - __main__ - INFO - Database initialized
+2026-12-23 04:16:19,165 - __main__ - INFO - Bot started, listening for messages...
+2026-12-23 04:16:20,045 - web.app - INFO - [webapp] lifespan started | pg_available=True
+--- unique ERROR/WARNING categories (first 20) ---
+COUNT 5 N-N-N N:N:N,N - services.mca_experience_jobs - WARNING - [mcaN] semantic lag probe failed | chat=N
+COUNT 4 N-N-N N:N:N,N - services.mca_vision - WARNING - [vision] claim sweep slow | dur=N.Ns
+COUNT 3 N-N-N N:N:N,N - services.shop_vote_lifecycle - WARNING - [shop-vote] tick slow | duration_ms=N.N | stages={'flush_ballots': N.N, 'finalize_due': N.N, 'recover_stale': N.N, 'cancel_stopped': N.N
+COUNT 2 N-N-N N:N:N,N - services.mca_experience_jobs - WARNING - [mcaN] semantic lag probe failed | chat=-N
+COUNT 1 N-N-N N:N:N,N - services.database - ERROR - database: rollback failed — connection marked unrecoverable | event=<long> | op=mcaN_review_checkpoint
+COUNT 1 N-N-N N:N:N,N - services.mca_events - ERROR - mca_event=TASK_FAILED | ts=N | event_name=TASK_FAILED | outcome=failed | level=ERROR | component=task_supervisor | operation_id=random.source | error_json=
+COUNT 1 N-N-N N:N:N,N - services.mca_events - ERROR - mca_event=INCIDENT | ts=N | event_name=INCIDENT | outcome=success | level=ERROR | component=incidents | stage=takeover | reason_code=incident_opened | enti
+COUNT 1 N-N-N N:N:N,N - services.database - WARNING - database: rollback failed | event=<long> | op=mcaN_review_checkpoint | phase=op-error
+COUNT 1 N-N-N N:N:N,N - services.memory_maintenance - WARNING - [mcaN] experience review tick failed
+COUNT 1 N-N-N N:N:N,N - services.summary_memory - WARNING - SmartModule: embedding generation not serviceable | index=smart_archive | status=superseded | gen_fp=NfNdNccNed new_fp=NfNdNccNed — FTS-only (AN) | build
+COUNT 1 qiskit_runtime_service._discover_account:WARNING:N-N-N N:N:N,N: Loading account with the given token. A saved account will not be used.
+COUNT 1 N-N-N N:N:N,N - services.task_supervisor - WARNING - task_supervisor: task failed | owner=random.source | kind=random.ibm_job | error=IbmError
+COUNT 1 N-N-N N:N:N,N - services.mca_events - WARNING - mca_event=random_batch | ts=N | event_name=random_batch | outcome=failed | level=WARN | component=random | reason_code=permission_denied | stage=receive 
+COUNT 1 N-N-N N:N:N,N - services.shop_vote_lifecycle - WARNING - [shop-vote] tick slow | duration_ms=N.N | stages={'flush_ballots': N.N, 'finalize_due': N.N, 'recover_stale': N.N, 'cancel_stopped': N.N, '
+--- new path errors (if any) ---

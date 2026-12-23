@@ -1,0 +1,132 @@
+{
+ "checks": {
+  "local_healthz": {
+   "status": 200,
+   "cache_control": "no-store",
+   "body": "{\"status\":\"ok\",\"version\":\"2.58.381\"}"
+  },
+  "local/web/": {
+   "status": 200,
+   "cache_control": "no-cache, no-store, must-revalidate",
+   "csp_present": true,
+   "bytes": 1894637,
+   "sha256": "18669c058d58fa52d1a4a426927290f966091176b8578b1e788cb5f8d210a269",
+   "app_version_meta": "2.58.381",
+   "has_app_version_placeholder": false,
+   "asset_count": 23,
+   "assets": {
+    "/web/app.js?v=2.58.381&h=f0baf35e3b2d": {
+     "local": {
+      "status": 200,
+      "cache": "public, max-age=31536000, immutable",
+      "sha256": "f0baf35e3b2ded2fc580c4bfe05366e20fba9823b5b94cc197226c8debfb13c7"
+     },
+     "public": {
+      "status": 200,
+      "cache": "public, max-age=31536000, immutable",
+      "sha256": "f0baf35e3b2ded2fc580c4bfe05366e20fba9823b5b94cc197226c8debfb13c7"
+     },
+     "disk_sha256": "f0baf35e3b2ded2fc580c4bfe05366e20fba9823b5b94cc197226c8debfb13c7",
+     "all_equal": true
+    },
+    "/static/app.css?v=2.58.381&h=6876fe4e24a7": {
+     "local": {
+      "status": 200,
+      "cache": "public, max-age=31536000, immutable",
+      "sha256": "6876fe4e24a7af7a43756b606011083ffdd42048163640ccd4c8f39ba36df5f5"
+     },
+     "public": {
+      "status": 200,
+      "cache": "public, max-age=31536000, immutable",
+      "sha256": "6876fe4e24a7af7a43756b606011083ffdd42048163640ccd4c8f39ba36df5f5"
+     },
+     "disk_sha256": "6876fe4e24a7af7a43756b606011083ffdd42048163640ccd4c8f39ba36df5f5",
+     "all_equal": true
+    }
+   }
+  },
+  "local/web/shop": {
+   "status": 200,
+   "cache_control": "no-cache, no-store, must-revalidate",
+   "csp_present": true,
+   "bytes": 39496,
+   "sha256": "b134e65a8e8395005c9ffd31fbf30305a1dda5b5082dedb8a16dfa3f4263d4b1",
+   "app_version_meta": "2.58.381",
+   "has_app_version_placeholder": false,
+   "asset_count": 5,
+   "assets": {
+    "/web/app.js?v=2.58.381&h=f0baf35e3b2d": {
+     "local": {
+      "status": 200,
+      "cache": "public, max-age=31536000, immutable",
+      "sha256": "f0baf35e3b2ded2fc580c4bfe05366e20fba9823b5b94cc197226c8debfb13c7"
+     },
+     "public": {
+      "status": 200,
+      "cache": "public, max-age=31536000, immutable",
+      "sha256": "f0baf35e3b2ded2fc580c4bfe05366e20fba9823b5b94cc197226c8debfb13c7"
+     },
+     "disk_sha256": "f0baf35e3b2ded2fc580c4bfe05366e20fba9823b5b94cc197226c8debfb13c7",
+     "all_equal": true
+    },
+    "/static/app.css?v=2.58.381&h=6876fe4e24a7": {
+     "local": {
+      "status": 200,
+      "cache": "public, max-age=31536000, immutable",
+      "sha256": "6876fe4e24a7af7a43756b606011083ffdd42048163640ccd4c8f39ba36df5f5"
+     },
+     "public": {
+      "status": 200,
+      "cache": "public, max-age=31536000, immutable",
+      "sha256": "6876fe4e24a7af7a43756b606011083ffdd42048163640ccd4c8f39ba36df5f5"
+     },
+     "disk_sha256": "6876fe4e24a7af7a43756b606011083ffdd42048163640ccd4c8f39ba36df5f5",
+     "all_equal": true
+    }
+   }
+  },
+  "public_healthz": {
+   "status": 200,
+   "cache_control": "no-store",
+   "body": "{\"status\":\"ok\",\"version\":\"2.58.381\"}"
+  },
+  "shell_parity": {
+   "/web/": {
+    "local_sha256": "18669c058d58fa52d1a4a426927290f966091176b8578b1e788cb5f8d210a269",
+    "public_sha256": "18669c058d58fa52d1a4a426927290f966091176b8578b1e788cb5f8d210a269",
+    "equal": true
+   },
+   "/web/shop": {
+    "local_sha256": "b134e65a8e8395005c9ffd31fbf30305a1dda5b5082dedb8a16dfa3f4263d4b1",
+    "public_sha256": "b134e65a8e8395005c9ffd31fbf30305a1dda5b5082dedb8a16dfa3f4263d4b1",
+    "equal": true
+   }
+  },
+  "local/api/status": {
+   "status": 401,
+   "cache_control": "no-store"
+  },
+  "local/api/status/summary": {
+   "status": 401,
+   "cache_control": "no-store"
+  },
+  "local/api/shop/catalog": {
+   "status": 401,
+   "cache_control": "no-store"
+  },
+  "public/api/status": {
+   "status": 401,
+   "cache_control": "no-store"
+  },
+  "public/api/status/summary": {
+   "status": 401,
+   "cache_control": "no-store"
+  },
+  "public/api/shop/catalog": {
+   "status": 401,
+   "cache_control": "no-store"
+  }
+ },
+ "problems": [],
+ "ok": true
+}

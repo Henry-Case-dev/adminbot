@@ -1,0 +1,32 @@
+DEPLOYED_HEAD=f04fb2cd18b54e0c87895fe8302ced9f8c2646c0
+DEPLOYED_TREE=3f1dcf9caf02ee2987a19a74019ca1104ec58deb
+DEPLOYED_BRANCH=release/2.58.381-vmq
+--- symbols (deployed) ---
+PRESENT services/mca_random_source.py :: random_ibm_demand
+PRESENT services/mca_random_source.py :: auto_refill_disabled
+PRESENT services/mca_random_source.py :: def _ibm_demand_first
+PRESENT services/mca_random_source.py :: def _selection_after_draw
+PRESENT services/mca_random_source.py :: def _note_provider_result_transition
+PRESENT services/mca_random_source.py :: def _note_fallback_transition
+PRESENT services/mca_random_source.py :: async def build_dream_source
+PRESENT services/mca_random_source.py :: on_submitted
+PRESENT services/mca_process_registry.py :: random_ibm_demand
+PRESENT config/settings.py :: APP_VERSION = "2.58.381"
+ABSENT config/settings.py :: APP_VERSION = "2.58.382"
+--- remote sha256 ---
+f74a1df7b4770ae6fea08ab7233c001152c8b253ef800962fb6c8b381a497d32  services/mca_random_source.py
+8f52d6048de1673b201a04c3f22bfaee49f0c840da90020a797dfa6e4f68750c  services/mca_process_registry.py
+90b752a120329e7b1433a8dd5c645324666a1985cf0789fe06190e27d5e1a76e  config/settings.py
+f0baf35e3b2ded2fc580c4bfe05366e20fba9823b5b94cc197226c8debfb13c7  web/app.js
+3440ecd3725f6bfd18de5a489670246d3a4b0e5463942ddb9d789377542b9287  web/index.html
+4345620782a60fcc30e9d37e653648e304d9da1e0a85617712686f0d2c37aa1a  README.md
+c82f49ab054aa027f886aa6ad676e58291854a08f02b790678b2c34eaf007490  CHANGELOG.md
+--- local expected hashes ---
+f74a1df7b4770ae6fea08ab7233c001152c8b253ef800962fb6c8b381a497d32  services/mca_random_source.py
+8f52d6048de1673b201a04c3f22bfaee49f0c840da90020a797dfa6e4f68750c  services/mca_process_registry.py
+90b752a120329e7b1433a8dd5c645324666a1985cf0789fe06190e27d5e1a76e  config/settings.py
+f0baf35e3b2ded2fc580c4bfe05366e20fba9823b5b94cc197226c8debfb13c7  web/app.js
+3440ecd3725f6bfd18de5a489670246d3a4b0e5463942ddb9d789377542b9287  web/index.html
+4345620782a60fcc30e9d37e653648e304d9da1e0a85617712686f0d2c37aa1a  README.md
+c82f49ab054aa027f886aa6ad676e58291854a08f02b790678b2c34eaf007490  CHANGELOG.md
+HASH_MATCH=OK

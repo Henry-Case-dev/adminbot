@@ -1,0 +1,22 @@
+RECENT_TASK_JOBS_RANDOM
+{"job_id": "8fd9f2187eda423d84ec808fc0707e4b", "owner": "random.source", "kind": "random.ibm_job", "status": "failed", "reason_code": "permission_denied", "error_code": "permission_denied", "created_at": 1797999376, "updated_at": 1797999382, "finished_at": 1797999382}
+{"job_id": "e951ad757456410da4592bb83bba4a84", "owner": "random.source", "kind": "random.ibm_job", "status": "failed", "reason_code": "permission_denied", "error_code": "permission_denied", "created_at": 1797995601, "updated_at": 1797995605, "finished_at": 1797995605}
+{"job_id": "54d912ae27d44760aaac298b4d7ed688", "owner": "random.source", "kind": "random.ibm_job", "status": "failed", "reason_code": "permission_denied", "error_code": "permission_denied", "created_at": 1797991012, "updated_at": 1797991017, "finished_at": 1797991017}
+{"job_id": "9fe5b72baca7426790e529070a4bc938", "owner": "random.source", "kind": "random.ibm_job", "status": "failed", "reason_code": "permission_denied", "error_code": "permission_denied", "created_at": 1797956092, "updated_at": 1797956103, "finished_at": 1797956103}
+{"job_id": "c1932973aaba42b6b9d2bec507f39e2a", "owner": "random.source", "kind": "random.ibm_job", "status": "failed", "reason_code": "permission_denied", "error_code": "permission_denied", "created_at": 1797935108, "updated_at": 1797935113, "finished_at": 1797935113}
+{"job_id": "e92eeea998584e0492489422a37e67fc", "owner": "random.source", "kind": "random.ibm_job", "status": "failed", "reason_code": "permission_denied", "error_code": "permission_denied", "created_at": 1797918266, "updated_at": 1797918271, "finished_at": 1797918271}
+{"job_id": "61a19c4e2fac4d059cfc87760a4c8a50", "owner": "random.source", "kind": "random.ibm_job", "status": "failed", "reason_code": "permission_denied", "error_code": "permission_denied", "created_at": 1797821023, "updated_at": 1797821029, "finished_at": 1797821029}
+{"job_id": "1c9a2f307f8f4272a397e04c69fe4a99", "owner": "random.source", "kind": "random.ibm_job", "status": "failed", "reason_code": "permission_denied", "error_code": "permission_denied", "created_at": 1797813008, "updated_at": 1797813012, "finished_at": 1797813012}
+{"job_id": "8a530bd96e8a4b3a8f72977c0c06c057", "owner": "random.source", "kind": "random.ibm_job", "status": "failed", "reason_code": "permission_denied", "error_code": "permission_denied", "created_at": 1797774872, "updated_at": 1797774887, "finished_at": 1797774887}
+{"job_id": "1f88be26cd89447781d8e112c5161d11", "owner": "random.source", "kind": "random.ibm_job", "status": "failed", "reason_code": "permission_denied", "error_code": "permission_denied", "created_at": 1797764898, "updated_at": 1797764902, "finished_at": 1797764902}
+RECENT_RANDOM_DRAWS
+{"created_at": 1797999263, "purpose": "sleep_after_consolidation", "source": "quantum", "provider": "anu", "fallback_reason": "permission_denied"}
+{"created_at": 1797999207, "purpose": "meme_trigger", "source": "quantum", "provider": "anu", "fallback_reason": "permission_denied"}
+{"created_at": 1797998903, "purpose": "meme_trigger", "source": "quantum", "provider": "anu", "fallback_reason": "permission_denied"}
+{"created_at": 1797998602, "purpose": "initiative_schedule", "source": "quantum", "provider": "anu", "fallback_reason": "permission_denied"}
+{"created_at": 1797994872, "purpose": "nostalgia_schedule", "source": "quantum", "provider": "anu", "fallback_reason": "permission_denied"}
+{"created_at": 1797994854, "purpose": "memory_recall", "source": "quantum", "provider": "anu", "fallback_reason": "permission_denied"}
+{"created_at": 1797994620, "purpose": "sleep_after_consolidation", "source": "quantum", "provider": "anu", "fallback_reason": "permission_denied"}
+{"created_at": 1797994616, "purpose": "sleep_after_consolidation", "source": "quantum", "provider": "anu", "fallback_reason": "permission_denied"}
+{"created_at": 1797991256, "purpose": "goodmorning_caption", "source": "quantum", "provider": "anu", "fallback_reason": "permission_denied"}
+{"created_at": 1797991256, "purpose": "goodmorning_media", "source": "quantum", "provider": "anu", "fallback_reason": "permission_denied"}
