@@ -626,7 +626,8 @@ class FakeParticipantsDb:
 
     async def get_tg_chat_sync_state(self, chat_id):
         return {"completeness": "full", "known_count": len(self.participants),
-                "telegram_count": len(self.participants)}
+                "telegram_count": len(self.participants),
+                "last_sync_at": 1, "reason": "", "retry_after_at": 0}
 
 
 class _FakeProfileService:

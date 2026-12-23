@@ -2362,6 +2362,45 @@ class ShopVoteStore:
                 (int(chat_id),)).fetchall()
         return [dict(row) for row in rows]
 
+    def target_votes(self, chat_id: int, target_user_id: int, *,
+                     capabilities: Sequence[str] | None = None
+                     ) -> list[VoteRecord]:
+        """All votes for one target in one chat (no whole-chat last row).
+
+        Filtering is by the saved ``intent.target_user_id`` and moderation
+        action; ordering uses creation/update sequence plus revision so later
+        events for the same target can be compared without scanning message
+        history or picking another participant's vote.
+        """
+        try:
+            target = int(target_user_id)
+        except (TypeError, ValueError):
+            return []
+        wanted = {str(item) for item in (
+            capabilities or ("mute", "unmute"))}
+        with self._read_ctx() as conn:
+            rows = conn.execute(
+                f"SELECT {_VOTE_COLUMNS} FROM {SHOP_VOTES_TABLE} "
+                "WHERE chat_id=? AND kind=? "
+                "ORDER BY created_at, updated_at, revision, vote_id",
+                (int(chat_id), KIND_MODERATION)).fetchall()
+        out: list[VoteRecord] = []
+        for row in rows:
+            vote = _vote_from_row(row)
+            intent = vote.intent if isinstance(vote.intent, Mapping) else {}
+            try:
+                saved_target = int(intent.get("target_user_id"))
+            except (TypeError, ValueError):
+                continue
+            if saved_target != target:
+                continue
+            saved_capability = str(
+                intent.get("capability") or intent.get("action") or "")
+            if saved_capability not in wanted:
+                continue
+            out.append(vote)
+        return out
+
     def open_for_scope_all(self, *, limit: int = 10) -> list[VoteRecord]:
         """Открытые предложения по всем областям (для проверки stop)."""
         with self._read_ctx() as conn:

@@ -1956,20 +1956,44 @@ class SessionStore:
             rows.sort(key=lambda item: item.id)
             return tuple(WindowDelivery(**row.__dict__) for row in rows)
 
-    def latest_active_link(self, owner_user_id: int,
-                           now: datetime | None = None) -> WindowLink | None:
+    def active_links(self, owner_user_id: int,
+                     now: datetime | None = None) -> tuple[WindowLink, ...]:
         moment = _as_utc(now) or self._now()
         with self._lock:
-            candidates = [row for row in self._links.values()
-                          if int(row.owner_user_id) == int(owner_user_id)
-                          and row.consumed_at is None
-                          and row.expires_at is not None
-                          and row.expires_at > moment]
-            if not candidates:
-                return None
-            return WindowLink(**max(candidates,
-                                    key=lambda item: item.created_at
-                                    or moment).__dict__)
+            rows = [row for row in self._links.values()
+                    if int(row.owner_user_id) == int(owner_user_id)
+                    and row.consumed_at is None
+                    and row.expires_at is not None
+                    and row.expires_at > moment]
+            rows.sort(key=lambda item: (item.created_at or moment, item.token),
+                      reverse=True)
+            return tuple(WindowLink(**row.__dict__) for row in rows)
+
+    def active_sessions_for_user(self, user_id: int,
+                                 now: datetime | None = None
+                                 ) -> tuple[PanelSession, ...]:
+        moment = _as_utc(now) or self._now()
+        with self._lock:
+            rows = []
+            for session in self._items.values():
+                if int(session.user_id) != int(user_id):
+                    continue
+                if session.superseded or session.stage in TERMINAL_STAGES:
+                    continue
+                if session.stage == "expired":
+                    continue
+                deadline = self._effective_deadline(session)
+                if deadline is not None and deadline <= moment:
+                    continue
+                rows.append(session)
+            rows.sort(key=lambda item: ((item.updated_at or moment), item.token),
+                      reverse=True)
+            return tuple(PanelSession(**row.__dict__) for row in rows)
+
+    def latest_active_link(self, owner_user_id: int,
+                           now: datetime | None = None) -> WindowLink | None:
+        active = self.active_links(owner_user_id, now=now)
+        return active[0] if active else None
 
     def next_delivery_deadline(self, now: datetime | None = None
                                ) -> datetime | None:
@@ -3800,17 +3824,42 @@ class SQLitePanelDraftStore(SessionStore):
                 (int(recipient_user_id),)).fetchall()
             return tuple(self._row_to_delivery(row) for row in rows)
 
-    def latest_active_link(self, owner_user_id: int,
-                           now: datetime | None = None) -> WindowLink | None:
+    def active_links(self, owner_user_id: int,
+                     now: datetime | None = None) -> tuple[WindowLink, ...]:
         moment = _as_utc(now) or self._now()
         with self._lock:
-            row = self._conn.execute(
+            rows = self._conn.execute(
                 f"SELECT * FROM {SHOP_WINDOW_LINKS_TABLE} "
-                "WHERE owner_user_id=? AND consumed_at IS NULL "
-                "AND expires_at > ? ORDER BY created_at DESC, rowid DESC "
-                "LIMIT 1",
-                (int(owner_user_id), _epoch(moment))).fetchone()
-            return self._row_to_link(row) if row is not None else None
+                "WHERE owner_user_id=? "
+                "AND (consumed_at IS NULL OR consumed_at = 0) "
+                "AND expires_at > ? ORDER BY created_at DESC, rowid DESC",
+                (int(owner_user_id), _epoch(moment))).fetchall()
+            return tuple(self._row_to_link(row) for row in rows)
+
+    def active_sessions_for_user(self, user_id: int,
+                                 now: datetime | None = None
+                                 ) -> tuple[PanelSession, ...]:
+        moment = _as_utc(now) or self._now()
+        with self._lock:
+            rows = self._read_conn.execute(
+                f"SELECT * FROM {SHOP_PANEL_DRAFTS_TABLE} "
+                "WHERE user_id=? AND superseded=0 "
+                "AND stage NOT IN ('done','cancelled','expired') "
+                "ORDER BY updated_at DESC, token ASC",
+                (int(user_id),)).fetchall()
+            out: list[PanelSession] = []
+            for row in rows:
+                session = self._row_to_session(row)
+                deadline = self._effective_deadline(session)
+                if deadline is not None and deadline <= moment:
+                    continue
+                out.append(session)
+            return tuple(out)
+
+    def latest_active_link(self, owner_user_id: int,
+                           now: datetime | None = None) -> WindowLink | None:
+        active = self.active_links(owner_user_id, now=now)
+        return active[0] if active else None
 
     def delivery_by_event(self, *, delivery_chat_id: int,
                           telegram_message_id: int | None = None,
@@ -3973,6 +4022,10 @@ class SQLitePanelDraftStore(SessionStore):
         with self.atomic():
             now = self._now()
             created = link.created_at or now
+            # An unconsumed link stores SQL NULL (not the epoch-0 sentinel):
+            # ``consumed_at = 0`` only survives for legacy rows.
+            consumed_epoch = (_epoch(link.consumed_at)
+                              if link.consumed_at is not None else None)
             self._conn.execute(
                 f"INSERT OR REPLACE INTO {SHOP_WINDOW_LINKS_TABLE} "
                 "(token, owner_user_id, source_chat_id, source_thread_id, "
@@ -3983,7 +4036,7 @@ class SQLitePanelDraftStore(SessionStore):
                  (int(link.source_thread_id)
                   if link.source_thread_id is not None else None),
                  str(link.session_token or ""), int(link.generation or 1),
-                 _epoch(link.expires_at), _epoch(link.consumed_at),
+                 _epoch(link.expires_at), consumed_epoch,
                  _epoch(created)))
             self._conn.commit()
         return self.get_link(link.token) or link
@@ -4008,7 +4061,8 @@ class SQLitePanelDraftStore(SessionStore):
                 return None
             cursor = self._conn.execute(
                 f"UPDATE {SHOP_WINDOW_LINKS_TABLE} SET consumed_at=? "
-                "WHERE token=? AND owner_user_id=? AND consumed_at IS NULL",
+                "WHERE token=? AND owner_user_id=? "
+                "AND (consumed_at IS NULL OR consumed_at = 0)",
                 (_epoch(moment), str(token), int(owner_user_id)))
             if int(cursor.rowcount or 0) <= 0:
                 return None

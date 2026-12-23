@@ -72,7 +72,8 @@ class LightWorkerDb:
 
     async def get_tg_chat_sync_state(self, chat_id):
         return {"completeness": "full", "known_count": len(self.rows),
-                "telegram_count": len(self.rows)}
+                "telegram_count": len(self.rows), "last_sync_at": 1,
+                "reason": "", "retry_after_at": 0}
 
     async def find_tg_chat_identities_by_name(self, chat_id, name):
         if self.name_lookup_error is not None:

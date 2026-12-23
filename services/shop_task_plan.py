@@ -728,43 +728,59 @@ def _roster_user_id(roster: Any, value: Any) -> int | None:
     return None
 
 
-def _addressee_ambiguity(roster: Any, candidate: Any, mention: str,
-                         request_text: str) -> tuple:
-    """Real roster candidates the user's own naming could refer to.
-
-    Returns an empty tuple when the naming is unique under a complete roster
-    (or when no naming evidence exists); multiple matches and a single match
-    under an incomplete roster both return candidates that must be clarified
-    before any plan is frozen.
-    """
-    if roster is None:
-        return ()
+def _anchor_task_target(roster: Any, mention: str,
+                        request_text: str) -> tuple:
+    """Canonical target candidates from the user's own target fragment."""
     try:
         from services import addressee_resolution as addrs
-    except Exception:      # noqa: BLE001 — no shared matcher = legacy path
+    except Exception:      # noqa: BLE001
         return ()
-    matches = addrs.identity_ambiguity_candidates(
-        roster, mention=mention, text=request_text, candidate=candidate,
-        include_inactive=True)
+    raw_mention = " ".join(str(mention or "").split())
+    fragment = addrs.anchor_fragment(request_text, raw_mention) \
+        if raw_mention and request_text else raw_mention
+    if fragment:
+        matches = addrs.match_roster(
+            roster, fragment, include_inactive=False, allow_prefix=True)
+        return tuple(matches)
+    # Semantic fragment omitted: find the longest registered identity phrase
+    # in the request text, independent of model ref/order/activity.
+    tokens = [m for m in re.finditer(r"[^\W_]+", str(request_text or ""),
+                                     re.UNICODE)]
+    if not tokens:
+        return ()
+    for size in range(len(tokens), 0, -1):
+        found: dict[int, Any] = {}
+        for idx in range(0, len(tokens) - size + 1):
+            span = str(request_text)[tokens[idx].start():
+                                     tokens[idx + size - 1].end()]
+            for match in addrs.match_roster(
+                    roster, span, include_inactive=False,
+                    allow_prefix=False):
+                if not match.prefix:
+                    found[int(match.user_id)] = match
+        if found:
+            return tuple(found.values())
+    return ()
+
+
+def _addressee_ambiguity(roster: Any, candidate: Any, mention: str,
+                         request_text: str) -> tuple:
+    """Return matches that must be clarified before a task is frozen."""
+    del candidate
+    if roster is None:
+        return ()
+    matches = _anchor_task_target(roster, mention, request_text)
     real = [item for item in matches
-            if getattr(item, "user_id", None) is not None
-            and not bool(getattr(item, "is_bot", False))]
-    uid = _candidate_user_id(candidate)
-    del uid
+            if getattr(getattr(item, "candidate", item), "user_id", None)
+            is not None]
     if len(real) > 1:
-        return tuple(real)
+        return tuple(getattr(item, "candidate", item) for item in real)
     if len(real) == 1:
-        username = str(
-            getattr(real[0], "username", "") or "").lstrip("@")
-        explicit_handle = bool(
-            str(mention or "").strip().startswith("@")
-            or (username and re.search(
-                rf"(?<![\w@])@{re.escape(username)}(?!\w)",
-                str(request_text or ""), re.IGNORECASE)))
-        if bool(getattr(roster, "identity_complete", True)) \
-                or explicit_handle:
+        match = real[0]
+        exact = bool(getattr(match, "exact", False))
+        if exact and bool(getattr(roster, "identity_complete", False)):
             return ()
-        return tuple(real)
+        return (getattr(match, "candidate", match),)
     return ()
 
 
@@ -803,41 +819,77 @@ def _resolve_addressee(raw_targets: Any, roster: Any,
         if isinstance(ref, str) and ref.strip():
             return None, PlanClarification("addressee", ADDRESSEE_QUESTION)
         return _positive_int(raw_id), None
-    candidate = None
+    del ref
     user_id = None
-    if isinstance(ref, str) and ref.strip():
-        getter = getattr(roster, "get", None)
-        try:
-            candidate = getter(ref.strip()) if callable(getter) else None
-        except Exception:      # noqa: BLE001 — unreadable roster = no match
-            logger.warning("[shop-task-plan] roster lookup failed",
-                           exc_info=True)
-            candidate = None
-        user_id = _candidate_user_id(candidate)
-        if user_id is None:
-            return None, PlanClarification("addressee", ADDRESSEE_QUESTION)
-    elif raw_id is not None:
-        user_id = _roster_user_id(roster, raw_id)
-        if user_id is None:
-            return None, PlanClarification("addressee", ADDRESSEE_QUESTION)
-        try:
-            candidate = next(
-                (item for item in roster.persons()
-                 if _candidate_user_id(item) == user_id), None)
-        except Exception:      # noqa: BLE001
-            candidate = None
-    else:
-        return None, None
-    ambiguous = _addressee_ambiguity(
-        roster, candidate, mention_text, request_text)
-    if ambiguous:
-        options = _task_target_options(ambiguous)
-        if len(options) == 1:
+    candidate = None
+    # A model-supplied numeric id is not evidence by itself; accept it only
+    # when the user's own request contains that exact number.
+    if raw_id is not None:
+        token = str(raw_id).strip()
+        typed = bool(token and re.search(
+            rf"(?<![\w@]){re.escape(token)}(?![\w])",
+            str(request_text or "")))
+        if typed:
+            user_id = _roster_user_id(roster, raw_id)
+            if user_id is None:
+                return None, PlanClarification(
+                    "addressee", ADDRESSEE_QUESTION)
+            try:
+                candidate = next(
+                    (item for item in roster.persons()
+                     if _candidate_user_id(item) == user_id), None)
+            except Exception:      # noqa: BLE001
+                candidate = None
+        else:
+            raw_id = None
+    if user_id is None and (mention_text or request_text):
+        matches = _anchor_task_target(roster, mention_text, request_text)
+        non_prefix = [m for m in matches
+                      if not bool(getattr(m, "prefix", False))]
+        if len(non_prefix) > 1:
+            ids = {int(m.user_id) for m in non_prefix}
+            if len(ids) > 1:
+                options = _task_target_options(tuple(
+                    m.candidate for m in non_prefix))
+                question = (AMBIGUOUS_ADDRESSEE_QUESTION if len(options) != 1
+                            else "Не удалось подтвердить, что в чате только "
+                                 "один такой участник. Выбери найденного или "
+                                 "напиши @username.")
+                return None, PlanClarification(
+                    "addressee", question, options=options)
+        if len(non_prefix) == 1:
+            match = non_prefix[0]
+            exact = bool(getattr(match, "exact", False))
+            if exact and bool(getattr(roster, "identity_complete", False)):
+                return _candidate_user_id(match.candidate), None
+            options = _task_target_options((match.candidate,))
             question = (
                 "Не удалось подтвердить, что в чате только один такой "
-                "участник. Выбери найденного или напиши @username.")
-        else:
-            question = AMBIGUOUS_ADDRESSEE_QUESTION
+                "участник. Выбери найденного или напиши @username."
+                if len(options) == 1 else ADDRESSEE_QUESTION)
+            return None, PlanClarification(
+                "addressee", question, options=options)
+        if matches:
+            options = _task_target_options(tuple(
+                m.candidate for m in matches))
+            return None, PlanClarification(
+                "addressee", ADDRESSEE_QUESTION, options=options)
+        if mention_text:
+            return None, PlanClarification(
+                "addressee", ADDRESSEE_QUESTION)
+    elif not mention_text and raw_id is None:
+        return None, None
+    if user_id is None:
+        return None, PlanClarification(
+            "addressee", ADDRESSEE_QUESTION)
+    ambiguity = _addressee_ambiguity(
+        roster, candidate, mention_text, request_text)
+    if ambiguity:
+        options = _task_target_options(ambiguity)
+        question = (AMBIGUOUS_ADDRESSEE_QUESTION if len(options) != 1
+                    else "Не удалось подтвердить, что в чате только один "
+                         "такой участник. Выбери найденного или напиши "
+                         "@username.")
         return None, PlanClarification(
             "addressee", question, options=options)
     return user_id, None

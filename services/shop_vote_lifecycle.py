@@ -2335,6 +2335,16 @@ class ShopVoteLifecycle:
                 refund_scenario=RefundScenario.MODERATION_TARGET_UNAVAILABLE,
                 refund_reason="moderation_target_unavailable")
             return False
+        stored_username = str(
+            getattr(intent, "target_username", "") or "").strip().lstrip("@")
+        current_username = str(getattr(facts, "username", "") or "").strip().lstrip("@")
+        if stored_username and stored_username.casefold() != \
+                current_username.casefold():
+            await self._fail_execution(
+                vote, "target_identity_changed", result,
+                refund_scenario=RefundScenario.MODERATION_TARGET_UNAVAILABLE,
+                refund_reason="moderation_target_unavailable")
+            return False
         # Ownership snapshot BEFORE the native read, so an operation committed
         # while Telegram is observed cannot enter this cleanup's bound.
         fence = await moderation.observe_moderation_resource(

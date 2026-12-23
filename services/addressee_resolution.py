@@ -174,22 +174,15 @@ class AddresseeRoster:
                      if item.username and item.username.casefold() == token)
 
     def find_exact(self, value: str) -> tuple[AddresseeCandidate, ...]:
-        """Exact identity-key match (username/display name/alias).
-
-        Deterministic lookup of real member attributes, not similarity: an
-        inflected or partial form does not match.  The model chooses a ref for
-        those cases.
-        """
-        token = _text(value).lstrip("@").casefold()
-        if not token:
+        """Exact whole-field match (username/display name/separate name)."""
+        raw = " ".join(str(value or "").split())
+        if not raw:
             return ()
         found: list[AddresseeCandidate] = []
         for item in self.candidates:
-            keys = {item.username.casefold()} if item.username else set()
-            if item.name:
-                keys.add(item.name.casefold())
-            keys.update(alias.casefold() for alias in item.aliases)
-            if token in keys:
+            matches = _candidate_field_matches(
+                item, raw, allow_prefix=False)
+            if any(match.exact for match in matches):
                 found.append(item)
         return tuple(found)
 
@@ -229,59 +222,199 @@ class AddresseeRoster:
 
 
 
-#: Word-form grouping for ordinary Russian case endings.  This is a formal
-#: lexical normalizer (not a name list or semantic classifier): it only says
-#: whether two written word forms can belong to the same name/nickname.
+#: Word tokens of an identity field.  This is purely lexical tokenization of
+#: the written fields; no suffix table or name dictionary is involved.
 _IDENTITY_WORD_RE = re.compile(r"[^\W_]+(?:-[^\W_]+)*", re.UNICODE)
-_NAME_ENDINGS = (
-    "иями", "ями", "ами", "ого", "его", "ому", "ему", "ыми", "ими", "ией",
-    "ей", "ой", "ий", "ый", "ая", "яя", "ое", "ее", "ие", "ые", "ам", "ям",
-    "ах", "ях", "ом", "ем", "ую", "юю", "ия", "ию", "ии", "а", "я", "о",
-    "е", "ы", "и", "у", "ю", "ь", "й",
-)
+
+#: Lazy, process-wide morphology/transliteration libraries.  Both are real
+#: language libraries (pymorphy3 dictionaries, cyrtranslit language tables),
+#: not a project name/suffix dictionary.
+_MORPH_ANALYZER = None
+_MORPH_CACHE: dict[str, frozenset[str]] = {}
+_VARIANT_CACHE: dict[str, frozenset[str]] = {}
 
 
-def _norm_word(value: Any) -> str:
-    """Lower-case and fold ё→е (a formal spelling equivalence, not a name)."""
-    return str(value or "").casefold().replace("ё", "е")
+def _normalize_text(value: Any) -> str:
+    """Unicode NFC + collapsed whitespace + casefold (ё/е spelling fold)."""
+    import unicodedata
+    text = unicodedata.normalize("NFC", str(value or ""))
+    text = " ".join(text.split()).casefold()
+    return text.replace("ё", "е")
+
+
+def _morph_analyzer():
+    global _MORPH_ANALYZER
+    if _MORPH_ANALYZER is None:
+        import pymorphy3
+        _MORPH_ANALYZER = pymorphy3.MorphAnalyzer()
+    return _MORPH_ANALYZER
+
+
+def _lemma_forms(word: str) -> frozenset[str]:
+    """Full normalized wordforms/lemmas from the morphology library.
+
+    All parses are considered (a form can be ambiguous) and the surface form
+    itself is kept.  No truncated stems are derived.
+    """
+    norm = _normalize_text(word)
+    if not norm:
+        return frozenset()
+    cached = _MORPH_CACHE.get(norm)
+    if cached is not None:
+        return cached
+    forms = {norm}
+    if any(ch.isalpha() for ch in norm):
+        try:
+            analyzer = _morph_analyzer()
+            for parse in analyzer.parse(norm):
+                normal = _normalize_text(getattr(parse, "normal_form", ""))
+                if normal:
+                    forms.add(normal)
+        except Exception:      # noqa: BLE001 — library unavailable = exact only
+            pass
+    result = frozenset(forms)
+    _MORPH_CACHE[norm] = result
+    return result
+
+
+def _translit_forms(value: str) -> frozenset[str]:
+    """Bounded cyrtranslit variants (both directions, one step only)."""
+    norm = _normalize_text(value)
+    if not norm:
+        return frozenset()
+    forms = {norm}
+    has_cyr = any("\u0400" <= ch <= "\u04ff" for ch in norm)
+    has_lat = any(("a" <= ch <= "z") for ch in norm)
+    try:
+        import cyrtranslit
+        if has_cyr:
+            latin = cyrtranslit.to_latin(norm, "ru")
+            if latin:
+                forms.add(_normalize_text(latin))
+        if has_lat:
+            cyr = cyrtranslit.to_cyrillic(norm, "ru")
+            if cyr:
+                forms.add(_normalize_text(cyr))
+    except Exception:      # noqa: BLE001 — unavailable = exact only
+        pass
+    return frozenset(forms)
+
+
+def _word_variants(word: str) -> frozenset[str]:
+    """Variants used for one written word: form/lemmas + one translit step."""
+    norm = _normalize_text(word)
+    if not norm:
+        return frozenset()
+    cached = _VARIANT_CACHE.get(norm)
+    if cached is not None:
+        return cached
+    out: set[str] = set()
+    for base in _lemma_forms(norm):
+        out.update(_translit_forms(base))
+    result = frozenset(out)
+    _VARIANT_CACHE[norm] = result
+    return result
+
+
+def _split_compound_components(raw: Any) -> frozenset[str]:
+    """Whole field plus compound components at explicit boundaries.
+
+    Boundaries are: separators (non-alphanumeric), letter<->digit changes and
+    explicit case changes detected BEFORE casefolding.  ``Alina_789`` yields
+    the component ``Alina``; ``RedFox_77`` yields ``RedFox`` plus ``Red`` and
+    ``Fox``; ``Malina`` yields no ``Alina`` component (no substring matching).
+    """
+    import unicodedata
+    text = unicodedata.normalize("NFC", str(raw or "")).strip()
+    if not text:
+        return frozenset()
+    whole = _normalize_text(text)
+    components: set[str] = set()
+    if whole:
+        components.add(whole)
+    # Level 1: separator and letter<->digit boundaries preserve case.
+    segments: list[str] = []
+    current = ""
+    prev_kind = ""
+    for ch in text:
+        if ch.isspace() or not ch.isalnum():
+            if current:
+                segments.append(current)
+                current = ""
+            prev_kind = ""
+            continue
+        kind = "digit" if ch.isdigit() else "letter"
+        if prev_kind and kind != prev_kind:
+            if current:
+                segments.append(current)
+                current = ""
+        current += ch
+        prev_kind = kind
+    if current:
+        segments.append(current)
+    for segment in segments:
+        norm_seg = _normalize_text(segment)
+        if norm_seg:
+            components.add(norm_seg)
+        # Level 2: explicit case boundaries within one segment (RedFox).
+        parts: list[str] = []
+        buf = ""
+        for idx, ch in enumerate(segment):
+            if buf and ch.isupper():
+                prev = segment[idx - 1]
+                nxt = segment[idx + 1] if idx + 1 < len(segment) else ""
+                if prev.islower() or (prev.isupper() and nxt.islower()):
+                    parts.append(buf)
+                    buf = ""
+            buf += ch
+        if buf:
+            parts.append(buf)
+        for part in parts:
+            norm_part = _normalize_text(part)
+            if norm_part:
+                components.add(norm_part)
+    return frozenset(components)
 
 
 def name_form_words(value: Any) -> tuple[str, ...]:
-    """Lower-cased name/word tokens, including short personal names."""
-    return tuple(
-        _norm_word(word)
-        for word in _IDENTITY_WORD_RE.findall(
-            " ".join(str(value or "").split()))
-        if len(word) >= 2
-    )
+    """Normalized identity tokens of a written label/query."""
+    out: list[str] = []
+    for part in str(value or "").split():
+        for word in part.replace("_", " ").split():
+            clean = word.strip(".,!?;:()[]{}\"'")
+            if not clean or not any(ch.isalpha() for ch in clean):
+                continue
+            norm = _normalize_text(clean)
+            if norm:
+                out.append(norm)
+    return tuple(out)
 
 
 def name_form_keys(word: str) -> frozenset[str]:
-    low = _norm_word(word)
-    if len(low) < 3:
-        return frozenset({low}) if low else frozenset()
-    minimum = 2 if len(low) == 3 else 3
-    keys = {low}
-    for ending in _NAME_ENDINGS:
-        if low.endswith(ending) and len(low) - len(ending) >= minimum:
-            keys.add(low[: len(low) - len(ending)])
-    return frozenset(keys)
+    """Compatibility alias: full morphology forms (never cut stems)."""
+    return _lemma_forms(word)
+
+
+def _variants_match(left: str, right: str) -> bool:
+    if not left or not right:
+        return False
+    if left == right:
+        return True
+    return bool(_word_variants(left) & _word_variants(right))
 
 
 def _simple_word_match(left: str, right: str) -> bool:
-    a = _norm_word(left)
-    b = _norm_word(right)
-    if not a or not b:
-        return False
-    if a == b:
-        return True
-    return bool(name_form_keys(a) & name_form_keys(b))
+    return _variants_match(_normalize_text(left), _normalize_text(right))
 
 
 def name_forms_match(left: str, right: str) -> bool:
-    """True when two word forms can be ordinary forms of the same name."""
-    a = _norm_word(left)
-    b = _norm_word(right)
+    """True when two word forms can be ordinary forms of the same word.
+
+    Uses full library wordforms/lemmas and one-step bidirectional
+    transliteration; a shared truncated stem is never sufficient.
+    """
+    a = _normalize_text(left)
+    b = _normalize_text(right)
     if not a or not b:
         return False
     if "-" in a or "-" in b:
@@ -294,20 +427,124 @@ def name_forms_match(left: str, right: str) -> bool:
     return _simple_word_match(a, b)
 
 
-def _mention_words_fit(mention_words: tuple[str, ...],
-                       label_words: tuple[str, ...]) -> bool:
-    if not mention_words or not label_words:
+def _field_word_sequence_match(query_words: tuple[str, ...],
+                               field_words: tuple[str, ...]) -> bool:
+    if not query_words or not field_words:
         return False
-    if len(mention_words) > len(label_words):
+    if len(query_words) != len(field_words):
         return False
-    unused = list(label_words)
-    for word in mention_words:
-        index = next((i for i, candidate in enumerate(unused)
-                      if name_forms_match(word, candidate)), None)
-        if index is None:
-            return False
-        unused.pop(index)
-    return True
+    return all(_variants_match(q, f)
+               for q, f in zip(query_words, field_words))
+
+
+@dataclass(frozen=True)
+class FieldMatch:
+    field: str            # "username" | "name" | "alias"
+    raw: str
+    exact: bool = False   # exact whole field / separate name field
+    prefix: bool = False  # prefix suggestion only
+    basis: str = "exact"  # exact|morphology|transliteration|component|prefix
+
+
+def _match_value_field(raw_field: Any, query: str, *, kind: str,
+                       allow_prefix: bool) -> FieldMatch | None:
+    """Compare one registered value with the user's target fragment."""
+    raw = " ".join(str(raw_field or "").split())
+    if not raw:
+        return None
+    q_norm = _normalize_text(query)
+    f_norm = _normalize_text(raw)
+    if not q_norm or not f_norm:
+        return None
+    if q_norm == f_norm:
+        return FieldMatch(kind, raw, exact=True, basis="exact")
+    q_words = name_form_words(query)
+    f_words = name_form_words(raw)
+    if len(q_words) == 1:
+        q_word = q_words[0]
+        # A separate first/last name word is an exact name field (not a
+        # username or alias part).
+        if kind == "name" and len(f_words) >= 2 \
+                and any(word == q_word for word in f_words):
+            return FieldMatch(kind, raw, exact=True, basis="exact")
+        # Compound nick components (whole segment / camel part).
+        components = _split_compound_components(raw)
+        if q_word in components and q_word != f_norm:
+            return FieldMatch(kind, raw, exact=False, basis="component")
+        # Full library wordforms/lemmas and bidirectional transliteration
+        # against the whole field, name words and explicit components.
+        candidates = {f_norm, *f_words, *components}
+        q_variants = _word_variants(q_word)
+        for target in candidates:
+            if not target:
+                continue
+            if q_variants & _word_variants(target):
+                q_cyr = any("\u0400" <= c <= "\u04ff" for c in q_word)
+                t_cyr = any("\u0400" <= c <= "\u04ff" for c in target)
+                if q_cyr != t_cyr \
+                        and not (_lemma_forms(q_word) & _lemma_forms(target)):
+                    basis = "transliteration"
+                else:
+                    basis = "morphology"
+                return FieldMatch(kind, raw, exact=False, basis=basis)
+        if allow_prefix and len(q_word) >= 2:
+            targets = {f_norm, *f_words, *components}
+            if any(target.startswith(q_word) for target in targets
+                   if target != q_word):
+                return FieldMatch(kind, raw, exact=False, prefix=True,
+                                  basis="prefix")
+        return None
+    # Multi-word query: compare the whole phrase only (never one word).
+    if _field_word_sequence_match(q_words, f_words):
+        return FieldMatch(kind, raw, exact=False, basis="morphology")
+    if allow_prefix and f_norm.startswith(q_norm):
+        return FieldMatch(kind, raw, exact=False, prefix=True, basis="prefix")
+    return None
+
+
+def _candidate_field_matches(candidate, query: str, *,
+                             allow_prefix: bool = False,
+                             allow_component_username: bool = True
+                             ) -> tuple[FieldMatch, ...]:
+    """All matching registered fields of one candidate (no early return)."""
+    raw_query = " ".join(str(query or "").split())
+    if not raw_query:
+        return ()
+    found: list[FieldMatch] = []
+    username = _text(getattr(candidate, "username", "")).lstrip("@")
+    if raw_query.startswith("@"):
+        token = _normalize_text(raw_query.lstrip("@"))
+        if username and _normalize_text(username) == token:
+            return (FieldMatch("username", username, exact=True,
+                               basis="exact"),)
+        # An explicit @username never matches by transliteration/prefix.
+        return ()
+    if username:
+        # Whole login exact key first; morph/translit/component only for a
+        # plain word (never an arbitrary substring).
+        match = _match_value_field(
+            username, raw_query, kind="username", allow_prefix=allow_prefix)
+        if match is not None:
+            found.append(FieldMatch("username", username,
+                                    exact=match.exact,
+                                    prefix=match.prefix, basis=match.basis))
+    name = _text(getattr(candidate, "name", ""))
+    if name:
+        match = _match_value_field(
+            name, raw_query, kind="name", allow_prefix=allow_prefix)
+        if match is not None:
+            found.append(FieldMatch("name", name, exact=match.exact,
+                                    prefix=match.prefix, basis=match.basis))
+    for alias in (getattr(candidate, "aliases", ()) or ()):
+        alias_text = _text(alias)
+        if not alias_text:
+            continue
+        match = _match_value_field(
+            alias_text, raw_query, kind="alias", allow_prefix=allow_prefix)
+        if match is not None:
+            found.append(FieldMatch("alias", alias_text, exact=match.exact,
+                                    prefix=match.prefix, basis=match.basis))
+    return tuple(found)
 
 
 def candidate_identity_labels(candidate) -> tuple[str, ...]:
@@ -326,65 +563,100 @@ def candidate_identity_labels(candidate) -> tuple[str, ...]:
 
 
 def candidate_matches_mention(candidate, mention: Any) -> bool:
-    """True when ``mention`` is a written form of this candidate's identity.
-
-    An explicit ``@username`` is a formal token and only matches the account's
-    username.  Display names, nicknames/aliases accept ordinary inflected word
-    forms and any leading subset of a multi-word name.
-    """
+    """True when ``mention`` names this candidate through any allowed field."""
     if candidate is None:
         return False
-    raw = " ".join(str(mention or "").split())
-    if not raw:
-        return False
-    explicit_handle = raw.startswith("@")
-    mention_words = name_form_words(raw.lstrip("@"))
-    if not mention_words:
-        return False
-    username = _text(getattr(candidate, "username", "")).lstrip("@")
-    if explicit_handle:
-        return bool(username) and (
-            _norm_word(raw.lstrip("@")) == _norm_word(username))
-    for index, label in enumerate(candidate_identity_labels(candidate)):
-        is_username_label = bool(username) and index == len(
-            candidate_identity_labels(candidate)) - 1 and label == username
-        label_words = name_form_words(label)
-        if is_username_label:
-            if len(mention_words) == 1 \
-                    and mention_words[0] == _norm_word(label):
-                return True
-            continue
-        if _mention_words_fit(mention_words, label_words):
-            return True
+    if _candidate_field_matches(candidate, str(mention or "")):
+        return True
+    # Compatibility for an exact full username passed without a field wrapper.
     return False
+
+
+@dataclass(frozen=True)
+class AddresseeMatch:
+    candidate: Any
+    user_id: int
+    exact: bool = False
+    prefix: bool = False
+    basis: str = ""
+    fields: tuple[FieldMatch, ...] = ()
+
+    @property
+    def sources(self) -> tuple[str, ...]:
+        return tuple(sorted({item.field for item in self.fields}))
+
+
+def match_roster(roster, mention: Any, *,
+                 include_bots: bool = False,
+                 include_inactive: bool = False,
+                 allow_prefix: bool = False) -> tuple[AddresseeMatch, ...]:
+    """Search every allowed source simultaneously; dedupe by Telegram ID.
+
+    The result depends only on the registered fields and the target fragment:
+    model refs, candidate order, recent activity and the short model list do
+    not influence the set of IDs.
+    """
+    raw = " ".join(str(mention or "").split())
+    if roster is None or not raw:
+        return ()
+    by_uid: dict[int, AddresseeMatch] = {}
+    for item in roster.persons():
+        uid = getattr(item, "user_id", None)
+        if uid is None:
+            continue
+        uid = int(uid)
+        if bool(getattr(item, "is_bot", False)) and not include_bots:
+            continue
+        status = str(getattr(item, "membership_status", "") or "").lower()
+        if status in ("left", "kicked", "banned") and not include_inactive:
+            continue
+        matches = _candidate_field_matches(
+            item, raw, allow_prefix=allow_prefix)
+        if not matches:
+            continue
+        exact_matches = [m for m in matches if m.exact]
+        prefix_only = bool(matches and not exact_matches
+                           and all(m.prefix for m in matches))
+        non_prefix = [m for m in matches if not m.prefix]
+        chosen = exact_matches or non_prefix or matches
+        # If one field is exact, the same ID's indirect/prefix fields do not
+        # create a second question: it is one person with exact evidence.
+        best_exact = bool(exact_matches)
+        basis = ("exact" if best_exact else
+                 (chosen[0].basis if chosen else "exact"))
+        existing = by_uid.get(uid)
+        new_match = AddresseeMatch(
+            candidate=item, user_id=uid, exact=best_exact,
+            prefix=bool(prefix_only and not best_exact), basis=basis,
+            fields=tuple(chosen))
+        if existing is None:
+            by_uid[uid] = new_match
+        else:
+            # Merge sources from one ID; exact always wins.
+            merged_fields = tuple(existing.fields) + tuple(
+                m for m in new_match.fields if m not in existing.fields)
+            by_uid[uid] = AddresseeMatch(
+                candidate=existing.candidate, user_id=uid,
+                exact=bool(existing.exact or new_match.exact),
+                prefix=bool(existing.prefix and new_match.prefix),
+                basis=(existing.basis if existing.exact else new_match.basis),
+                fields=merged_fields)
+    return tuple(by_uid.values())
 
 
 def roster_matches_mention(roster, mention: Any, *,
                            include_bots: bool = False,
                            include_inactive: bool = False) -> tuple:
     """All real roster candidates whose identity matches one mention."""
-    if roster is None or not str(mention or "").strip():
-        return ()
-    found: list = []
-    seen: set[int] = set()
-    for item in roster.persons():
-        if item.user_id is None:
-            continue
-        if bool(getattr(item, "is_bot", False)) and not include_bots:
-            continue
-        status = str(getattr(item, "membership_status", "") or "").lower()
-        if status in ("left", "kicked", "banned") and not include_inactive:
-            continue
-        if candidate_matches_mention(item, mention):
-            uid = int(item.user_id)
-            if uid not in seen:
-                seen.add(uid)
-                found.append(item)
-    return tuple(found)
+    matches = match_roster(
+        roster, mention, include_bots=include_bots,
+        include_inactive=include_inactive)
+    exact_or_indirect = [m for m in matches if not m.prefix]
+    return tuple(m.candidate for m in (exact_or_indirect or matches))
 
 
 def label_named_in_text(label: Any, text: Any) -> bool:
-    """True when any identity word of ``label`` occurs in ``text`` in a form."""
+    """True when a label's word appears in *text* in a recognized form."""
     label_words = name_form_words(label)
     text_words = name_form_words(text)
     if not label_words or not text_words:
@@ -403,91 +675,82 @@ def identity_ambiguity_candidates(roster, *, mention: Any = "",
                                   text: Any = "", candidate=None,
                                   include_inactive: bool = True,
                                   include_bots: bool = False) -> tuple:
-    """All real roster people the user's own naming could refer to.
+    """All real roster people the user's named fragment can refer to.
 
-    The model may canonicalize an inflected short name into a full name
-    (``Алине`` → ``Алина Смирнова``) or omit the mention entirely.  Therefore
-    ambiguity is derived from the model mention *and* from the words the user
-    actually typed: every identity word of the mention/candidate that appears
-    (in any ordinary word form) in the user's text is queried against the whole
-    roster.  A single candidate is not returned as unique when the roster is
-    known to be incomplete; callers decide that separately from the returned
-    matches and ``roster.identity_complete``.
+    The set is derived from the explicit target fragment only.  Model refs,
+    candidate order/activity and words outside the fragment never change the
+    result.
     """
     if roster is None:
         return ()
-    raw_mention = " ".join(str(mention or "").split())
-    text_words = name_form_words(text)
-    found: dict[int, object] = {}
+    fragment = " ".join(str(mention or "").split())
+    if fragment:
+        matches = match_roster(
+            roster, fragment, include_bots=include_bots,
+            include_inactive=include_inactive)
+        return tuple(m.candidate for m in matches if not m.prefix)
+    return ()
 
-    def _add(items) -> None:
-        for item in items:
-            uid = getattr(item, "user_id", None)
-            if uid is None:
-                continue
-            if not include_bots and bool(getattr(item, "is_bot", False)):
-                continue
-            found.setdefault(int(uid), item)
 
-    # Formal @username tokens are exact account keys, never name forms.
-    if raw_mention.startswith("@"):
-        _add(roster_matches_mention(
-            roster, raw_mention, include_bots=include_bots,
-            include_inactive=include_inactive))
-        return tuple(found.values())
+def anchor_fragment(text: Any, mention: Any, *,
+                    reason: str = "") -> str:
+    """Anchor a semantic target fragment to the user's own message.
 
-    anchors: list[tuple[int, str]] = []
-
-    def _anchors_for_label(label: str) -> None:
-        label_words = [word for word in name_form_words(label)
-                       if not word.isdigit()]
-        if not label_words or not text_words:
-            return
-        matched_words: list[str] = []
-        for label_word in label_words:
-            hit = next((text_word for text_word in text_words
-                        if name_forms_match(label_word, text_word)), None)
-            if hit is not None:
-                matched_words.append(hit)
-        if not matched_words:
-            return
-        # A fully matched multi-word identity is one phrase; a partial match is
-        # only the word(s) the user actually said.
-        if len(matched_words) == len(label_words) and len(label_words) >= 2:
-            anchors.append((len(label_words), " ".join(matched_words)))
+    Returns a verbatim source span when the words match through library
+    morphology/transliteration; model-invented words absent from the source
+    are discarded.  Public seam shared by moderation and task planning.
+    """
+    raw = str(text or "")
+    note = " ".join(str(mention or "").split())
+    if not raw or not note:
+        return ""
+    exclude = None
+    reason_text = " ".join(str(reason or "").split())
+    if reason_text:
+        pattern = r"\s+".join(re.escape(p) for p in reason_text.split() if p)
+        if pattern:
+            match = re.search(pattern, raw, re.IGNORECASE)
+            if match is not None:
+                exclude = (match.start(), match.end())
+    norm_raw = _normalize_text(raw)
+    norm_note = _normalize_text(note)
+    if norm_note and norm_note in norm_raw:
+        return note
+    q_words = name_form_words(note)
+    if not q_words:
+        return ""
+    tokens = []
+    for match in re.finditer(r"[^\W_]+", raw, re.UNICODE):
+        start, end = match.start(), match.end()
+        if start > 0 and raw[start - 1] == "@":
+            continue
+        if exclude is not None and start >= exclude[0] and end <= exclude[1]:
+            continue
+        tokens.append((start, end, match.group()))
+    if not tokens:
+        return ""
+    for idx in range(0, len(tokens) - len(q_words) + 1):
+        window = tokens[idx:idx + len(q_words)]
+        if all(name_forms_match(q, tok[2])
+               for q, tok in zip(q_words, window)):
+            return raw[window[0][0]:window[-1][1]]
+    matched: list[int] = []
+    for q in q_words:
+        for idx, tok in enumerate(tokens):
+            if name_forms_match(q, tok[2]):
+                matched.append(idx)
+                break
+    matched = sorted(set(matched))
+    if not matched:
+        return ""
+    runs: list[list[int]] = [[matched[0]]]
+    for idx in matched[1:]:
+        if idx == runs[-1][-1] + 1:
+            runs[-1].append(idx)
         else:
-            for word in matched_words:
-                anchors.append((1, word))
-
-    labels: list[str] = []
-    if raw_mention:
-        labels.append(raw_mention)
-    if candidate is not None:
-        username = _text(getattr(candidate, "username", "")).lstrip("@")
-        for label in candidate_identity_labels(candidate):
-            if username and label == username:
-                continue
-            if not any(label == existing for existing in labels):
-                labels.append(label)
-    for label in labels:
-        _anchors_for_label(label)
-
-    if anchors:
-        strongest = max(item[0] for item in anchors)
-        for strength, phrase in anchors:
-            if strength != strongest:
-                continue
-            _add(roster_matches_mention(
-                roster, phrase, include_bots=include_bots,
-                include_inactive=include_inactive))
-    elif raw_mention:
-        # The model named a person but the user's turn used no matching word
-        # (for example a pronoun).  The model's canonical mention still must
-        # not turn several real identity forms into one silent choice.
-        _add(roster_matches_mention(
-            roster, raw_mention, include_bots=include_bots,
-            include_inactive=include_inactive))
-    return tuple(found.values())
+            runs.append([idx])
+    best = max(runs, key=len)
+    return raw[tokens[best[0]][0]:tokens[best[-1]][1]]
 
 
 def candidate_option_payload(candidates, *, max_label: int = 160
@@ -652,8 +915,74 @@ async def _message_link_candidates(*, text: str, chat_id: int, db, bot,
     return out
 
 
+_ACTIVE_MEMBER_STATUSES = frozenset({
+    "member", "restricted", "administrator", "creator",
+})
+
+
+def _row_active_member(row: Any) -> bool:
+    status = _text(_row_get(row, "membership_status")).casefold()
+    if not status:
+        status = _text(_row_get(row, "status")).casefold()
+    flag = _row_get(row, "membership_is_member")
+    if flag is None:
+        flag = _row_get(row, "is_member")
+    if status in ("left", "kicked", "banned"):
+        return False
+    if flag in (0, False):
+        return False
+    return bool(status in _ACTIVE_MEMBER_STATUSES or flag in (1, True))
+
+
+async def _sync_state_proves_complete(db, chat_id: int, *, row_count: int
+                                      ) -> tuple[bool, str]:
+    """Verify one completed current directory version without freshness caps.
+
+    A lone ``full`` flag or equal counts is insufficient: the signal must
+    exist, have no source error/flood reason, have both counts present and
+    equal, and the actual chat-scoped directory rows must match that finished
+    participant count (including bots/deleted current participants).
+    """
+    getter = getattr(db, "get_tg_chat_sync_state", None)
+    if not callable(getter):
+        return False, "sync_state_method_missing"
+    try:
+        state = await getter(int(chat_id))
+    except Exception:      # noqa: BLE001 — unreadable = not proof
+        return False, "sync_state_unavailable"
+    if not isinstance(state, Mapping):
+        return False, "sync_state_missing"
+    completeness = _text(state.get("completeness")).casefold()
+    if completeness != "full":
+        return False, "sync_incomplete"
+    reason = _text(state.get("reason"))
+    if reason:
+        return False, "sync_error_reason"
+    try:
+        known_count = (int(state.get("known_count"))
+                       if state.get("known_count") is not None else None)
+        telegram_count = (int(state.get("telegram_count"))
+                          if state.get("telegram_count") is not None else None)
+        last_sync_at = int(state.get("last_sync_at") or 0)
+        retry_after_at = int(state.get("retry_after_at") or 0)
+    except (TypeError, ValueError):
+        return False, "sync_counts_invalid"
+    if known_count is None or telegram_count is None:
+        return False, "sync_counts_missing"
+    if telegram_count <= 0 or known_count != telegram_count:
+        return False, "sync_count_mismatch"
+    if last_sync_at <= 0:
+        return False, "sync_not_completed"
+    if retry_after_at > 0:
+        return False, "sync_retry_pending"
+    if int(row_count) != telegram_count:
+        return False, "directory_count_mismatch"
+    return True, ""
+
+
 async def build_roster(*, chat_id: int, db=None, bot=None, reply=None,
                        aliases: Mapping[str, str] | None = None,
+                       alias_ok: bool = True,
                        text: str = "", known_users: Mapping | None = None,
                        now_ts: int | None = None,
                        identity_limit: int | None = None,
@@ -699,6 +1028,8 @@ async def build_roster(*, chat_id: int, db=None, bot=None, reply=None,
     # Canonical identity/membership registry: participants who never wrote a
     # message after the bot joined.  The prompt sample is compact, but it is
     # not the source used to decide whether a person exists or is a member.
+    directory_rows: list = []
+    directory_loaded = False
     if db is not None:
         lister = getattr(db, "list_tg_identity_chat_rows", None)
         if not callable(lister):
@@ -706,13 +1037,17 @@ async def build_roster(*, chat_id: int, db=None, bot=None, reply=None,
         if callable(lister):
             try:
                 rows = await lister(int(chat_id), limit=directory_limit)
+                directory_loaded = True
             except Exception:      # noqa: BLE001 — registry unavailable
                 logger.info("[addressee] identity directory unavailable | "
                             "chat=%s", chat_id, exc_info=True)
                 rows = []
                 identity_complete = False
                 identity_reason = "directory_read_error"
-            for row in rows or ():
+            directory_rows = list(rows or ())
+            active_rows = [row for row in directory_rows
+                           if _row_active_member(row)]
+            for row in directory_rows:
                 uid = _as_int(_row_get(row, "user_id"))
                 if uid is None:
                     continue
@@ -729,59 +1064,27 @@ async def build_roster(*, chat_id: int, db=None, bot=None, reply=None,
                     is_bot=(True if _row_get(row, "is_bot") else None),
                     membership_status=status)
             if identity_complete:
-                # Full identity read alone is not proof while the authoritative
-                # sync state says the participant list is partial/forbidden/
-                # unknown or counts contradict it.
-                state_getter = getattr(db, "get_tg_chat_sync_state", None)
-                if callable(state_getter):
-                    try:
-                        state = await state_getter(int(chat_id))
-                    except Exception:      # noqa: BLE001 — unknown = not proof
-                        state = None
-                        identity_complete = False
-                        identity_reason = "sync_state_unavailable"
-                    else:
-                        if not isinstance(state, Mapping):
-                            identity_complete = False
-                            identity_reason = "sync_state_missing"
-                        else:
-                            completeness = _text(
-                                state.get("completeness")).casefold()
-                            if completeness != "full":
-                                identity_complete = False
-                                identity_reason = "sync_incomplete"
-                            else:
-                                try:
-                                    known_count = int(
-                                        state.get("known_count")) \
-                                        if state.get("known_count") is not None \
-                                        else None
-                                    telegram_count = int(
-                                        state.get("telegram_count")) \
-                                        if state.get("telegram_count") is not None \
-                                        else None
-                                except (TypeError, ValueError):
-                                    known_count = telegram_count = None
-                                if (known_count is not None
-                                        and telegram_count is not None
-                                        and known_count < telegram_count):
-                                    identity_complete = False
-                                    identity_reason = "sync_count_mismatch"
-                else:
-                    # No authoritative sync-state reader is available: a full
-                    # list alone is not proof that the participant roster is
-                    # complete (owner §2.4 / B2).
+                complete, reason = await _sync_state_proves_complete(
+                    db, int(chat_id), row_count=len(active_rows))
+                if not complete:
                     identity_complete = False
-                    identity_reason = "sync_state_method_missing"
+                    identity_reason = reason
+            if not alias_ok:
+                identity_complete = False
+                identity_reason = identity_reason or "alias_source_unavailable"
         else:
             identity_complete = False
             identity_reason = "directory_missing"
+    else:
+        identity_complete = False
+        identity_reason = "no_database"
 
-    if db is not None:
-        # All historical participants known by the existing relationship store
-        # (not only the 24h active window). This is identity presence, not a
-        # proof of current membership; names remain empty until a trusted
-        # source (reply/identity/message) supplies them.
+    if db is not None and not identity_complete:
+        # Incomplete roster: visible real participants from existing sources
+        # may be shown as checkable options, but never as proof of unique
+        # current membership.  When the canonical directory is complete its
+        # snapshot is the sole name source: recent authors / the model short
+        # list cannot change the identity set.
         meta_getter = getattr(db, "get_users_meta", None)
         if callable(meta_getter):
             try:
@@ -805,6 +1108,8 @@ async def build_roster(*, chat_id: int, db=None, bot=None, reply=None,
                 logger.warning("[addressee] active participants failed | "
                                "chat=%s", chat_id, exc_info=True)
                 rows = []
+                identity_complete = False
+                identity_reason = identity_reason or "active_read_error"
             for row in rows or ():
                 uid = _as_int(_row_get(row, "user_id"))
                 if uid is None:
@@ -817,11 +1122,19 @@ async def build_roster(*, chat_id: int, db=None, bot=None, reply=None,
         uid = _as_int(uid_raw)
         if uid is None:
             continue
+        # Aliases enrich a real participant of this source chat; arbitrary
+        # global IDs of other chats are not current group targets.
+        if uid not in persons:
+            continue
         _merge_person(persons, uid, alias=_text(alias), source="алиас")
 
     for uid_raw, data in (known_users or {}).items():
         uid = _as_int(uid_raw)
         if uid is None:
+            continue
+        if identity_complete and uid not in persons:
+            # Complete directory snapshot is authoritative; the model's short
+            # turn list cannot inject or remove identities.
             continue
         if isinstance(data, Mapping):
             first = _text(data.get("first_name"))
@@ -1108,4 +1421,7 @@ __all__ = [
     "known_participants",
     "known_participants_roster", "resolve_explicit_identity",
     "resolve_username",
+    "AddresseeMatch", "FieldMatch", "match_roster", "anchor_fragment",
+    "candidate_matches_mention", "roster_matches_mention",
+    "identity_ambiguity_candidates", "name_forms_match",
 ]

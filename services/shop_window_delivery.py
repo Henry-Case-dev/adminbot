@@ -102,9 +102,10 @@ def observer_plain_text(view, *, initiator_name: str = "",
     text = html.unescape(_TAG_RE.sub("", raw))
     lines: list[str] = []
     for line in text.splitlines():
+        # A launch/payment URL is never part of the observer summary; the
+        # structured handler copy contains only allowed fields (no raw owner
+        # lines are filtered by wording sentinels).
         if _URL_RE.search(line):
-            continue
-        if "для вас бесплатно" in line.casefold():
             continue
         lines.append(line.rstrip())
     text = "\n".join(lines).strip()
@@ -424,6 +425,162 @@ async def lookup_event_deliveries(store, event) -> tuple[WindowDelivery, ...]:
     return tuple(seen.values())
 
 
+def _ephemeral_supported(bot) -> bool:
+    """Whether this client/transport actually carries ephemeral parameters.
+
+    Only a proven capability may send personal content as an ephemeral group
+    message.  An aiogram Bot is checked by the installed Telegram method model
+    (version + serialized field); a transport double must explicitly declare
+    support or implement the paired ephemeral edit/delete API.  Uncertainty
+    falls back to the private chat, never to a public post.
+    """
+    if bot is None:
+        return False
+    explicit = getattr(bot, "supports_ephemeral", None)
+    if isinstance(explicit, bool):
+        return explicit
+    try:
+        import aiogram
+        from aiogram.methods import SendMessage
+        from aiogram import Bot
+        if isinstance(bot, Bot):
+            parts = tuple(int(x) for x in str(aiogram.__version__).split(".")[:2])
+            return (parts >= (3, 34)
+                    and "ephemeral_message_parameters" in SendMessage.model_fields)
+    except Exception:      # noqa: BLE001 — non-aiogram transport/version
+        pass
+    return bool(callable(getattr(bot, "edit_ephemeral_message_text", None))
+                and callable(getattr(bot, "delete_ephemeral_message", None))
+                and callable(getattr(bot, "send_message", None)))
+
+
+def _ephemeral_response_check(sent, *, recipient_user_id: int,
+                              source_chat_id: int,
+                              source_thread_id: int | None) -> tuple[str, int, int, int | None]:
+    """Classify a returned Message for an ephemeral send.
+
+    Returns ``(kind, message_id, ephemeral_id, actual_receiver_id)`` where
+    ``kind`` is ``"ok"``/``"public"``/``"invalid"``/``"wrong_receiver"``/
+    ``"wrong_chat"``/``"wrong_topic"``.  A plain non-zero message_id is never
+    accepted as personal delivery.
+    """
+    if sent is None:
+        return "invalid", 0, 0, 0
+    try:
+        mid = int(getattr(sent, "message_id", 0) or 0)
+    except (TypeError, ValueError):
+        mid = 0
+    try:
+        eph = int(getattr(sent, "ephemeral_message_id", 0) or 0)
+    except (TypeError, ValueError):
+        eph = 0
+    receiver = getattr(sent, "receiver_user", None)
+    recv_raw = (receiver.get("id") if isinstance(receiver, Mapping)
+                else getattr(receiver, "id", receiver))
+    try:
+        recv_id = int(recv_raw) if recv_raw is not None else 0
+    except (TypeError, ValueError):
+        recv_id = 0
+    chat = getattr(sent, "chat", None)
+    chat_raw = (chat.get("id") if isinstance(chat, Mapping)
+                else getattr(chat, "id", None))
+    try:
+        chat_id = int(chat_raw) if chat_raw is not None else 0
+    except (TypeError, ValueError):
+        chat_id = 0
+    # An ordinary message id returned for an ephemeral request is an
+    # unexpected public post (confirmed own message, still needs cleanup).
+    if mid > 0 and eph <= 0:
+        return "public", mid, 0, recv_id
+    if mid != 0 or eph <= 0:
+        return "invalid", mid, eph, recv_id
+    if recv_id != int(recipient_user_id):
+        return "wrong_receiver", mid, eph, recv_id
+    if chat_id != int(source_chat_id):
+        return "wrong_chat" if chat_id else "invalid", mid, eph, recv_id
+    if source_thread_id is not None:
+        topic = getattr(sent, "message_thread_id", None)
+        if topic is None:
+            topic = getattr(sent, "thread_id", None)
+        try:
+            topic_id = int(topic) if topic is not None else 0
+        except (TypeError, ValueError):
+            topic_id = 0
+        if topic_id != int(source_thread_id):
+            return "wrong_topic", mid, eph, recv_id
+    return "ok", mid, eph, recv_id
+
+
+async def _neutralize_unexpected_ephemeral(
+        store, bot, *, kind: str, sent, source_chat_id: int,
+        source_thread_id: int | None, recipient_user_id: int,
+        purpose: str, logical_window: str, generation: int,
+        state_version: int, owner_user_id: int) -> None:
+    """Remove/neutralize an unexpected public post and record cleanup work.
+
+    Never logs content or personal data; never deletes a message whose id is
+    not the confirmed result of our own send call.
+    """
+    middle = _ephemeral_response_check(
+        sent, recipient_user_id=recipient_user_id,
+        source_chat_id=source_chat_id, source_thread_id=source_thread_id)
+    _, mid, eph, actual_receiver = middle
+    cleaned = "none"
+    if mid > 0:
+        # Confirm this id came back from our send to the source group.
+        try:
+            editor = getattr(bot, "edit_message_reply_markup", None)
+            if callable(editor):
+                await editor(chat_id=int(source_chat_id),
+                             message_id=int(mid), reply_markup=None)
+        except Exception:      # noqa: BLE001
+            pass
+        try:
+            deleter = getattr(bot, "delete_message", None)
+            if callable(deleter):
+                await deleter(chat_id=int(source_chat_id),
+                              message_id=int(mid))
+                cleaned = "deleted"
+        except Exception:      # noqa: BLE001
+            cleaned = "delete_failed"
+            logger.warning(
+                "[shop-delivery] unexpected public post incident | chat=%s "
+                "message_id=%s purpose=%s cleanup=delete_failed",
+                source_chat_id, mid, purpose)
+        # Keep a content-free cleanup row so the sweep retries deletion; never
+        # duplicate the personal content into another surface.
+        if store is not None:
+            await _record_delivery(
+                store, logical_window=logical_window, generation=generation,
+                state_version=state_version, purpose=str(purpose),
+                source_chat_id=int(source_chat_id),
+                source_thread_id=source_thread_id,
+                owner_user_id=int(owner_user_id),
+                recipient_user_id=int(recipient_user_id),
+                recipient_role="buyer", transport="public_incident",
+                delivery_chat_id=int(source_chat_id),
+                telegram_message_id=int(mid), ephemeral_message_id=None,
+                deadline=_store_now(store) + timedelta(minutes=30),
+                cleanup_state=(CLEANUP_DELETED if cleaned == "deleted"
+                               else CLEANUP_DELETE_REQUESTED))
+    elif eph > 0:
+        try:
+            deleter = getattr(bot, "delete_ephemeral_message", None)
+            if callable(deleter):
+                await deleter(
+                    chat_id=int(source_chat_id),
+                    receiver_user_id=int(actual_receiver or recipient_user_id),
+                    ephemeral_message_id=int(eph))
+        except Exception:      # noqa: BLE001
+            logger.warning(
+                "[shop-delivery] ephemeral incident cleanup failed | kind=%s "
+                "chat=%s purpose=%s", kind, source_chat_id, purpose)
+    logger.warning(
+        "[shop-delivery] unexpected ephemeral classification | kind=%s "
+        "chat=%s message_id=%s ephemeral=%s purpose=%s",
+        kind, source_chat_id, mid, eph, purpose)
+
+
 async def _send_private(bot, *, recipient_user_id: int, text: str,
                         reply_markup=None, parse_mode: str | None = "HTML"):
     kwargs: dict[str, Any] = {"chat_id": int(recipient_user_id), "text": text}
@@ -543,7 +700,8 @@ async def deliver_owner(store, bot, *, logical_window: str, generation: int = 1,
     ephemeral_id = None
     sent = None
     failure_reason = ""
-    if is_group and not force_private:
+    abort_fallback = False
+    if is_group and not force_private and _ephemeral_supported(bot):
         can_callback_ephemeral = bool(callback_id)
         can_reply_ephemeral = bool(reply_eph and event_chat == source_chat_id)
         if admin or can_callback_ephemeral or can_reply_ephemeral:
@@ -560,13 +718,30 @@ async def deliver_owner(store, bot, *, logical_window: str, generation: int = 1,
                         if callback_id and not admin else None),
                     reply_ephemeral_message_id=(
                         reply_eph if not admin and not callback_id else None))
-                transport = "ephemeral"
-                delivery_chat_id = source_chat_id
-                eph = getattr(sent, "ephemeral_message_id", None)
-                mid = getattr(sent, "message_id", None)
-                ephemeral_id = int(eph) if eph not in (None, 0) else (
-                    int(mid) if mid not in (None, 0) else None)
-                telegram_id = (int(mid) if mid not in (None, 0) else None)
+                cls, _mid, eph, _recv = _ephemeral_response_check(
+                    sent, recipient_user_id=int(owner_user_id),
+                    source_chat_id=int(source_chat_id),
+                    source_thread_id=source_thread_id)
+                if cls == "ok":
+                    transport = "ephemeral"
+                    delivery_chat_id = source_chat_id
+                    ephemeral_id = int(eph)
+                    telegram_id = None
+                else:
+                    await _neutralize_unexpected_ephemeral(
+                        store, bot, kind=cls, sent=sent,
+                        source_chat_id=int(source_chat_id),
+                        source_thread_id=source_thread_id,
+                        recipient_user_id=int(owner_user_id),
+                        purpose=purpose, logical_window=logical_window,
+                        generation=generation,
+                        state_version=state_version,
+                        owner_user_id=int(owner_user_id))
+                    sent = None
+                    failure_reason = (f"ephemeral_{cls}")
+                    abort_fallback = cls in (
+                        "public", "wrong_receiver", "wrong_chat",
+                        "wrong_topic")
             except Exception as exc:      # noqa: BLE001 — no public retry
                 logger.info("[shop-delivery] ephemeral owner send failed | "
                             "chat=%s | %s", source_chat_id,
@@ -575,6 +750,8 @@ async def deliver_owner(store, bot, *, logical_window: str, generation: int = 1,
                 failure_reason = "ephemeral_failed"
         # Any failure/unsupported ephemeral falls through to private only.
     if sent is None:
+        if abort_fallback:
+            return DeliveryOutcome(False, failure_reason or "ephemeral_unexpected")
         if not allow_private_fallback:
             return DeliveryOutcome(False, failure_reason or "private_unavailable")
         try:
@@ -616,6 +793,25 @@ async def deliver_owner(store, bot, *, logical_window: str, generation: int = 1,
         telegram_message_id=telegram_id,
         ephemeral_message_id=ephemeral_id,
         deadline=deadline)
+    if row is None:
+        # The content was sent but its window binding failed: neutralize the
+        # orphaned message/buttons so nothing personal remains actionable.
+        try:
+            if transport == "ephemeral" and ephemeral_id:
+                deleter = getattr(bot, "delete_ephemeral_message", None)
+                if callable(deleter):
+                    await deleter(chat_id=int(source_chat_id),
+                                  receiver_user_id=int(owner_user_id),
+                                  ephemeral_message_id=int(ephemeral_id))
+            elif transport == "private" and telegram_id:
+                deleter = getattr(bot, "delete_message", None)
+                if callable(deleter):
+                    await deleter(chat_id=int(owner_user_id),
+                                  message_id=int(telegram_id))
+        except Exception:      # noqa: BLE001 — sanitized incident only
+            logger.warning(
+                "[shop-delivery] orphan delivery cleanup failed | transport=%s",
+                transport)
     return DeliveryOutcome(row is not None, "" if row else "record_failed",
                            delivery=row)
 
@@ -645,7 +841,8 @@ async def deliver_owner_photo(store, bot, *, logical_window: str,
     delivery_chat_id = int(owner_user_id)
     telegram_id = None
     ephemeral_id = None
-    if is_group and not force_private:
+    abort_fallback = False
+    if is_group and not force_private and _ephemeral_supported(bot):
         if (admin or callback_id
                 or (reply_eph and info.get("chat_id") == source_chat_id)):
             try:
@@ -670,17 +867,34 @@ async def deliver_owner_photo(store, bot, *, logical_window: str,
                     kwargs["reply_parameters"] = _reply_parameters_ephemeral(
                         int(reply_eph))
                 sent = await bot.send_photo(**kwargs)
-                transport = "ephemeral"
-                delivery_chat_id = int(source_chat_id)
-                eph = getattr(sent, "ephemeral_message_id", None)
-                mid = getattr(sent, "message_id", None)
-                ephemeral_id = int(eph) if eph not in (None, 0) else (
-                    int(mid) if mid not in (None, 0) else None)
-                telegram_id = int(mid) if mid not in (None, 0) else None
+                cls, _mid, eph, _recv = _ephemeral_response_check(
+                    sent, recipient_user_id=int(owner_user_id),
+                    source_chat_id=int(source_chat_id),
+                    source_thread_id=source_thread_id)
+                if cls == "ok":
+                    transport = "ephemeral"
+                    delivery_chat_id = int(source_chat_id)
+                    ephemeral_id = int(eph)
+                    telegram_id = None
+                else:
+                    await _neutralize_unexpected_ephemeral(
+                        store, bot, kind=cls, sent=sent,
+                        source_chat_id=int(source_chat_id),
+                        source_thread_id=source_thread_id,
+                        recipient_user_id=int(owner_user_id),
+                        purpose=purpose, logical_window=logical_window,
+                        generation=1, state_version=1,
+                        owner_user_id=int(owner_user_id))
+                    sent = None
+                    abort_fallback = cls in (
+                        "public", "wrong_receiver", "wrong_chat",
+                        "wrong_topic")
             except Exception:      # noqa: BLE001 — no public retry
                 logger.info("[shop-delivery] ephemeral photo failed | chat=%s",
                             source_chat_id)
                 sent = None
+    if sent is None and abort_fallback:
+        return DeliveryOutcome(False, "ephemeral_unexpected")
     if sent is None:
         try:
             kwargs = {"chat_id": int(owner_user_id), "photo": photo,
@@ -704,8 +918,70 @@ async def deliver_owner_photo(store, bot, *, logical_window: str,
         transport=transport, delivery_chat_id=delivery_chat_id,
         telegram_message_id=telegram_id, ephemeral_message_id=ephemeral_id,
         deadline=deadline)
+    if row is None:
+        try:
+            if transport == "ephemeral" and ephemeral_id:
+                deleter = getattr(bot, "delete_ephemeral_message", None)
+                if callable(deleter):
+                    await deleter(chat_id=int(source_chat_id),
+                                  receiver_user_id=int(owner_user_id),
+                                  ephemeral_message_id=int(ephemeral_id))
+            elif transport == "private" and telegram_id:
+                deleter = getattr(bot, "delete_message", None)
+                if callable(deleter):
+                    await deleter(chat_id=int(owner_user_id),
+                                  message_id=int(telegram_id))
+        except Exception:      # noqa: BLE001
+            logger.warning("[shop-delivery] orphan photo cleanup failed")
     return DeliveryOutcome(row is not None,
                            "" if row else "record_failed", delivery=row)
+
+
+async def _rebound_to_other_active(store, delivery: WindowDelivery) -> bool:
+    """True when another active binding owns this same Telegram message id.
+
+    Telegram may reuse an ephemeral message id (and a stale row can point at a
+    newer window).  Context/recipient/generation are compared before any edit
+    or delete so an old timer can never touch the replacement window.
+    """
+    if delivery is None:
+        return False
+    reader = getattr(store, "event_deliveries", None)
+    if not callable(reader):
+        return False
+    try:
+        rows = await asyncio.to_thread(
+            reader, delivery_chat_id=int(delivery.delivery_chat_id),
+            telegram_message_id=delivery.telegram_message_id,
+            ephemeral_message_id=delivery.ephemeral_message_id,
+            recipient_user_id=None)
+    except Exception:      # noqa: BLE001 — unreadable = keep own row only
+        return False
+    for row in rows or ():
+        if int(row.id) == int(delivery.id):
+            continue
+        if row.cleanup_state not in (CLEANUP_ACTIVE, CLEANUP_RETRY):
+            continue
+        same_surface = (
+            row.transport == delivery.transport
+            and int(row.delivery_chat_id) == int(delivery.delivery_chat_id)
+            and ((delivery.transport == "ephemeral"
+                  and int(row.ephemeral_message_id or 0)
+                  == int(delivery.ephemeral_message_id or 0))
+                 or (delivery.transport == "private"
+                     and int(row.telegram_message_id or 0)
+                     == int(delivery.telegram_message_id or 0))))
+        if not same_surface:
+            continue
+        if (int(row.id) > int(delivery.id)
+                or int(row.generation) != int(delivery.generation)
+                or int(row.recipient_user_id)
+                != int(delivery.recipient_user_id)
+                or int(row.source_chat_id) != int(delivery.source_chat_id)
+                or (int(row.source_thread_id or 0)
+                    != int(delivery.source_thread_id or 0))):
+            return True
+    return False
 
 
 async def edit_delivery(store, bot, delivery: WindowDelivery, *, text: str,
@@ -727,6 +1003,10 @@ async def edit_delivery(store, bot, delivery: WindowDelivery, *, text: str,
         delivery = fresh
     if delivery.cleanup_state not in (CLEANUP_ACTIVE, CLEANUP_RETRY):
         return DeliveryOutcome(False, "revoked", delivery=delivery)
+    if await _rebound_to_other_active(store, delivery):
+        await _update_delivery(store, delivery.id,
+                               cleanup_state=CLEANUP_SUPERSEDED)
+        return DeliveryOutcome(False, "superseded", delivery=delivery)
     if delivery.transport == "ephemeral":
         if not delivery.ephemeral_message_id:
             return DeliveryOutcome(False, "missing_ephemeral_id",
@@ -835,24 +1115,41 @@ async def deliver_observer(store, bot, *, logical_window: str,
     delivery_chat_id = int(recipient_user_id)
     ephemeral_id = None
     telegram_id = None
-    if int(source_chat_id) < 0 and admin:
+    abort_fallback = False
+    if int(source_chat_id) < 0 and admin and _ephemeral_supported(bot):
         try:
             sent = await _send_ephemeral(
                 bot, source_chat_id=int(source_chat_id),
                 source_thread_id=source_thread_id,
                 recipient_user_id=int(recipient_user_id), text=text,
                 reply_markup=None, parse_mode=None)
-            transport = "ephemeral"
-            delivery_chat_id = int(source_chat_id)
-            eph = getattr(sent, "ephemeral_message_id", None)
-            mid = getattr(sent, "message_id", None)
-            ephemeral_id = int(eph) if eph not in (None, 0) else (
-                int(mid) if mid not in (None, 0) else None)
-            telegram_id = int(mid) if mid not in (None, 0) else None
+            cls, _mid, eph, _recv = _ephemeral_response_check(
+                sent, recipient_user_id=int(recipient_user_id),
+                source_chat_id=int(source_chat_id),
+                source_thread_id=source_thread_id)
+            if cls == "ok":
+                transport = "ephemeral"
+                delivery_chat_id = int(source_chat_id)
+                ephemeral_id = int(eph)
+                telegram_id = None
+            else:
+                await _neutralize_unexpected_ephemeral(
+                    store, bot, kind=cls, sent=sent,
+                    source_chat_id=int(source_chat_id),
+                    source_thread_id=source_thread_id,
+                    recipient_user_id=int(recipient_user_id),
+                    purpose="observer", logical_window=logical_window,
+                    generation=generation, state_version=state_version,
+                    owner_user_id=owner_user_id)
+                sent = None
+                abort_fallback = cls in (
+                    "public", "wrong_receiver", "wrong_chat", "wrong_topic")
         except Exception as exc:      # noqa: BLE001 — mark undelivered
             logger.info("[shop-delivery] observer ephemeral failed | %s",
                         type(exc).__name__)
             sent = None
+    if sent is None and abort_fallback:
+        return DeliveryOutcome(False, "observer_unexpected")
     if sent is None:
         try:
             sent = await _send_private(
@@ -959,6 +1256,56 @@ async def sync_observers(store, bot, *, logical_window: str,
             else:
                 result["failed"] += 1
     return result
+
+
+async def revoke_observers(store, bot, logical_window: str, *,
+                           delete_now: bool = True) -> dict[str, int]:
+    """Remove every administrator copy of a finished/cancelled checkout."""
+    counts = {"revoked": 0, "deleted": 0, "already_gone": 0,
+              "keyboard_removed": 0, "retry": 0, "unavailable": 0}
+    if store is None:
+        return counts
+    rows = getattr(store, "active_deliveries", lambda *a, **k: ())(
+        logical_window, purpose="observer", recipient_role="observer")
+    for row in rows or ():
+        outcome = await _retire_row(store, bot, row, reason="observer_closed")
+        counts["revoked"] += 1
+        if outcome in counts:
+            counts[outcome] += 1
+    return counts
+
+
+async def cleanup_terminal_observers(store, bot) -> dict[str, int]:
+    """Restart/sweep cleanup: drop copies whose checkout no longer exists."""
+    counts = {"checked": 0, "revoked": 0}
+    if store is None or bot is None:
+        return counts
+    reader = getattr(store, "active_observer_deliveries", None)
+    if not callable(reader):
+        return counts
+    try:
+        rows = await asyncio.to_thread(reader)
+    except Exception:      # noqa: BLE001
+        return counts
+    for row in rows or ():
+        logical = str(getattr(row, "logical_window", "") or "")
+        if not logical.startswith("panel:"):
+            continue
+        counts["checked"] += 1
+        token = logical.split(":", 1)[1]
+        getter = getattr(store, "by_token_any", None)
+        try:
+            session = (await asyncio.to_thread(getter, token)
+                       if callable(getter) else None)
+        except Exception:      # noqa: BLE001
+            session = None
+        stage = str(getattr(session, "stage", "") or "")
+        if session is not None and stage not in (
+                "done", "cancelled", "expired"):
+            continue
+        await _retire_row(store, bot, row, reason="observer_terminal")
+        counts["revoked"] += 1
+    return counts
 
 
 async def revalidate_observers(store, bot) -> dict[str, int]:
@@ -1091,7 +1438,7 @@ async def _disable_delivery_keyboard(bot, delivery: WindowDelivery
                 receiver_user_id=int(delivery.recipient_user_id),
                 ephemeral_message_id=int(delivery.ephemeral_message_id),
                 reply_markup=None)
-        elif delivery.transport == "private":
+        elif delivery.transport in ("private", "public_incident"):
             if not delivery.telegram_message_id:
                 return RETIRE_PERMANENT, None
             editor = getattr(bot, "edit_message_reply_markup", None)
@@ -1121,7 +1468,7 @@ async def _delete_delivery_message(bot, delivery: WindowDelivery
                 chat_id=int(delivery.delivery_chat_id),
                 receiver_user_id=int(delivery.recipient_user_id),
                 ephemeral_message_id=int(delivery.ephemeral_message_id))
-        elif delivery.transport == "private":
+        elif delivery.transport in ("private", "public_incident"):
             # Ordinary delete is forbidden for a missing/zero id; a zero never
             # proves ephemeral or private delivery.
             if not delivery.telegram_message_id \
@@ -1202,6 +1549,11 @@ async def delete_delivery_row(store, bot, delivery: WindowDelivery, *,
         return CLEANUP_UNAVAILABLE, None
     # Telegram may reuse ephemeral_message_id after expiry/deletion.  A late
     # cleanup of the old generation must never delete a newer active binding.
+    if await _rebound_to_other_active(store, delivery):
+        await _update_delivery(
+            store, delivery.id, cleanup_state=CLEANUP_SUPERSEDED,
+            sweep_not_before=None, sweep_lease_until=None)
+        return CLEANUP_SUPERSEDED, None
     lookup = getattr(store, "delivery_by_event", None)
     if callable(lookup):
         try:
@@ -1395,6 +1747,6 @@ __all__ = [
     "edit_delivery", "group_admin_ids", "lookup_event_delivery",
     "lookup_event_deliveries",
     "lookup_link", "observer_plain_text", "refresh_delivery_deadline",
-    "revalidate_observers",
+    "revalidate_observers", "revoke_observers", "cleanup_terminal_observers",
     "revoke_logical_window", "sync_observers", "verify_observer_role",
 ]

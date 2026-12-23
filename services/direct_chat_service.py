@@ -8124,8 +8124,8 @@ class DirectChatService:
                             chat_id=chat_id, llm=getattr(self, "llm", None),
                             template=_req_refusal,
                             instruction=("Коротко сообщи в действующей роли "
-                                         "этот отказ, не меняя факты: ничего "
-                                         "не исполнено и не списано."),
+                                         "этот отказ, не меняя факты и не "
+                                         "добавляя лишних приписок."),
                             run_id=correlation_id)
                         await _reply(bot, chat_id, _req_refusal_display,
                                      message.message_id)
@@ -8151,8 +8151,8 @@ class DirectChatService:
                             chat_id=chat_id, llm=getattr(self, "llm", None),
                             template=_req_refusal,
                             instruction=("Коротко сообщи в действующей роли "
-                                         "этот отказ, не меняя факты: ничего "
-                                         "не исполнено и не списано."),
+                                         "этот отказ, не меняя факты и не "
+                                         "добавляя лишних приписок."),
                             run_id=correlation_id)
                         await _reply(bot, chat_id, _req_refusal_display,
                                      message.message_id)

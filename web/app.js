@@ -38826,12 +38826,17 @@
         if (!option || this.shopIntakeBusy || this.shopCheckoutBusy) return;
         var intake = this.shopIntake || {};
         if (!intake.session_id) return;
+        if (kind === 'mode' && option.id === 'cancel') {
+          return this.shopCancelIntake();
+        }
         var epoch = shopOfferNextEpoch(this);
         this.shopIntakeBusy = true;
         this.shopIntakeError = '';
         try {
           var endpoint = '';
           var body = { session_id: intake.session_id };
+          if (intake.revision != null) body.revision = Number(intake.revision);
+          if (intake.question) body.question = String(intake.question);
           if (kind === 'target') {
             endpoint = '/api/shop/select-target';
             body.target_user_id = Number(option.id);
@@ -38876,6 +38881,7 @@
         }
         if (status === 'not_owner') return 'Сеанс не найден.';
         if (status === 'cancelled') return 'Отменено.';
+        if (status === 'no_action') return (resp && resp.message) || '';
         if (status === 'clarification') return (resp && resp.message) || '';
         return 'Не удалось подтвердить. Попробуйте ещё раз.';
       },

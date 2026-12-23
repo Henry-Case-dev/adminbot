@@ -67,6 +67,7 @@ from services.shop_service import (
 from services.shop_task_plan import TaskPlanUnavailable
 from services.shop_moderation_intake import (
     STATUS_CANCELLED as INTAKE_CANCELLED,
+    STATUS_NO_ACTION as INTAKE_NO_ACTION,
     STATUS_CLARIFICATION as INTAKE_CLARIFICATION,
     STATUS_EXPIRED as INTAKE_EXPIRED,
     STATUS_NOT_OWNER as INTAKE_NOT_OWNER,
@@ -254,6 +255,8 @@ class PanelAction:
     target_user_id: int | None = None
     #: Long-term (>366d) mode button choice: exact/indefinite/edit.
     term_mode: str | None = None
+    #: Durable session revision shown on the clicked card (optional legacy).
+    revision: int | None = None
 
 
 # ---------------------------------------------------------------------------
@@ -3515,11 +3518,13 @@ def intake_view(session: PanelSession, outcome: IntakeOutcome) -> PanelView:
         if target_options:
             rows: list[tuple[PanelButton, ...]] = []
             row: list[PanelButton] = []
+            rev = int(getattr(outcome, "revision", 0)
+                      or getattr(session, "revision", 0) or 1)
             for item in target_options:
                 row.append(PanelButton(
                     str(item.get("label") or "Участник"),
                     f"{PANEL_CALLBACK_PREFIX}:ift:{session.token}:"
-                    f"{item['id']}"))
+                    f"{item['id']}:{rev}"))
                 if len(row) == 2:
                     rows.append(tuple(row))
                     row = []
@@ -3538,13 +3543,15 @@ def intake_view(session: PanelSession, outcome: IntakeOutcome) -> PanelView:
         if mode_options:
             rows = []
             row = []
+            rev = int(getattr(outcome, "revision", 0)
+                      or getattr(session, "revision", 0) or 1)
             for item in mode_options:
                 mode_id = str(item.get("id") or "")
                 if mode_id == "cancel":
                     data = f"{PANEL_CALLBACK_PREFIX}:ix:{session.token}"
                 else:
                     data = (f"{PANEL_CALLBACK_PREFIX}:itm:{session.token}:"
-                            f"{mode_id}")
+                            f"{mode_id}:{rev}")
                 row.append(PanelButton(
                     str(item.get("label") or mode_id), data))
                 if len(row) == 2:
@@ -3558,10 +3565,12 @@ def intake_view(session: PanelSession, outcome: IntakeOutcome) -> PanelView:
         if action_options:
             rows: list[tuple[PanelButton, ...]] = []
             row: list[PanelButton] = []
+            rev = int(getattr(outcome, "revision", 0)
+                      or getattr(session, "revision", 0) or 1)
             for item in action_options:
                 row.append(PanelButton(
                     str(item.get("label") or item["id"]),
-                    f"{PANEL_CALLBACK_PREFIX}:ifa:{session.token}:{item['id']}"))
+                    f"{PANEL_CALLBACK_PREFIX}:ifa:{session.token}:{item['id']}:{rev}"))
                 if len(row) == 2:
                     rows.append(tuple(row))
                     row = []
@@ -3586,16 +3595,17 @@ def intake_view(session: PanelSession, outcome: IntakeOutcome) -> PanelView:
             lines = [text, "", "Выбери срок кнопкой." ]
             rows: list[tuple[PanelButton, ...]] = []
             row: list[PanelButton] = []
+            rev = int(getattr(outcome, "revision", 0)
+                      or getattr(session, "revision", 0) or 1)
             for item in options:
                 seconds = int(item.get("seconds") or 0)
                 is_indefinite = bool(item.get("indefinite"))
                 if seconds <= 0 and not is_indefinite:
                     continue
                 price = _option_price_label(item)
-                data = f"{PANEL_CALLBACK_PREFIX}:ifd:{session.token}:{seconds}"
                 tier_id = str(item.get("tier_id") or "")
-                if tier_id:
-                    data += f":{tier_id}"
+                data = (f"{PANEL_CALLBACK_PREFIX}:ifd:{session.token}:{seconds}:"
+                        f"{tier_id}:{rev}")
                 label = ("бессрочно" if is_indefinite
                          else duration_label(seconds))
                 row.append(PanelButton(f"{label} — {price}", data))
@@ -3627,6 +3637,11 @@ def intake_view(session: PanelSession, outcome: IntakeOutcome) -> PanelView:
             PanelButton("Закрыть", f"{PANEL_CALLBACK_PREFIX}:close"),
         ))
         return PanelView(text, tuple(rows))
+    if status == INTAKE_NO_ACTION:
+        return PanelView(text, ((
+            PanelButton("Закрыть",
+                        f"{PANEL_CALLBACK_PREFIX}:close"),
+        ),))
     if status == INTAKE_CANCELLED:
         # Same rule as cancelled_session_view: no leftover keyboard.
         return PanelView(text)
@@ -3679,16 +3694,17 @@ def intake_duration_view(session: PanelSession,
         text += "\n\nВыбери новый срок:"
     rows: list[tuple[PanelButton, ...]] = []
     row: list[PanelButton] = []
+    rev = int(getattr(outcome, "revision", 0)
+              or getattr(session, "revision", 0) or 1)
     for item in options:
         seconds = int(item.get("seconds") or 0)
         is_indefinite = bool(item.get("indefinite"))
         if seconds <= 0 and not is_indefinite:
             continue
         price = _option_price_label(item)
-        data = f"{PANEL_CALLBACK_PREFIX}:ifd:{session.token}:{seconds}"
         tier_id = str(item.get("tier_id") or "")
-        if tier_id:
-            data += f":{tier_id}"
+        data = (f"{PANEL_CALLBACK_PREFIX}:ifd:{session.token}:{seconds}:"
+                f"{tier_id}:{rev}")
         label = "бессрочно" if is_indefinite else duration_label(seconds)
         row.append(PanelButton(f"{label} — {price}", data))
         if len(row) == 2:
@@ -3729,10 +3745,12 @@ def intake_action_view(session: PanelSession,
         text += "\n\nВыбери новое действие:"
     rows: list[tuple[PanelButton, ...]] = []
     row: list[PanelButton] = []
+    rev = int(getattr(outcome, "revision", 0)
+              or getattr(session, "revision", 0) or 1)
     for item in options:
         row.append(PanelButton(
             str(item.get("label") or item["id"]),
-            f"{PANEL_CALLBACK_PREFIX}:ifa:{session.token}:{item['id']}"))
+            f"{PANEL_CALLBACK_PREFIX}:ifa:{session.token}:{item['id']}:{rev}"))
         if len(row) == 2:
             rows.append(tuple(row))
             row = []
@@ -5071,7 +5089,7 @@ def parse_callback(data: str | None) -> PanelAction | None:
         if field not in ("target", "duration", "action", "proposal"):
             return None
         return PanelAction("intake_edit_field", token=token, field=field)
-    if kind == "ifd" and len(parts) in (4, 5):
+    if kind == "ifd" and len(parts) in (4, 5, 6):
         token, raw_duration = parts[2], parts[3]
         if not re.fullmatch(r"[0-9a-f]{8,32}", token):
             return None
@@ -5079,30 +5097,41 @@ def parse_callback(data: str | None) -> PanelAction | None:
             seconds = int(raw_duration)
         except (TypeError, ValueError):
             return None
-        # No duplicated 90-day product cap: the handler re-validates the real
-        # term against the scoped catalog/platform contract. Only the shape is
-        # checked here.  Zero seconds is a real indefinite term only when a
-        # stable tier id is present (the existing indefinite selection route);
-        # a bare zero is still rejected.
         if seconds < 0:
             return None
-        if seconds == 0 and len(parts) != 5:
+        if seconds == 0 and len(parts) < 5:
             return None
         tier_id = None
+        revision = None
         if len(parts) == 5:
-            tier_id = parts[4]
-            if not re.fullmatch(r"[A-Za-z0-9_-]{1,64}", tier_id):
+            tier_id = parts[4] or None
+            if tier_id is not None and not re.fullmatch(
+                    r"[A-Za-z0-9_-]{1,64}", tier_id):
                 return None
+        elif len(parts) == 6:
+            tier_id = parts[4] or None
+            if tier_id is not None and not re.fullmatch(
+                    r"[A-Za-z0-9_-]{1,64}", tier_id):
+                return None
+            if not re.fullmatch(r"[0-9]{1,12}", parts[5]):
+                return None
+            revision = int(parts[5])
         return PanelAction("intake_edit_duration", token=token,
-                           duration_seconds=seconds, tier_id=tier_id)
-    if kind == "ift" and len(parts) == 4:
+                           duration_seconds=seconds, tier_id=tier_id,
+                           revision=revision)
+    if kind == "ift" and len(parts) in (4, 5):
         token, raw_uid = parts[2], parts[3]
         if not re.fullmatch(r"[0-9a-f]{8,32}", token):
             return None
         if not re.fullmatch(r"[0-9]{1,20}", raw_uid):
             return None
+        revision = None
+        if len(parts) == 5:
+            if not re.fullmatch(r"[0-9]{1,12}", parts[4]):
+                return None
+            revision = int(parts[4])
         return PanelAction("intake_select_target", token=token,
-                           target_user_id=int(raw_uid))
+                           target_user_id=int(raw_uid), revision=revision)
     if kind == "tst" and len(parts) == 4:
         token, raw_uid = parts[2], parts[3]
         if not re.fullmatch(r"[0-9a-f]{8,32}", token):
@@ -5111,21 +5140,37 @@ def parse_callback(data: str | None) -> PanelAction | None:
             return None
         return PanelAction("task_select_target", token=token,
                            target_user_id=int(raw_uid))
-    if kind == "itm" and len(parts) == 4:
+    if kind == "pk" and len(parts) == 3:
+        token = parts[2]
+        if not re.fullmatch(r"[0-9a-f]{8,32}", token):
+            return None
+        return PanelAction("pick", token=token)
+    if kind == "itm" and len(parts) in (4, 5):
         token, mode = parts[2], parts[3]
         if not re.fullmatch(r"[0-9a-f]{8,32}", token):
             return None
         if mode not in ("exact", "indefinite", "edit"):
             return None
-        return PanelAction("intake_term_mode", token=token, term_mode=mode)
-    if kind == "ifa" and len(parts) == 4:
+        revision = None
+        if len(parts) == 5:
+            if not re.fullmatch(r"[0-9]{1,12}", parts[4]):
+                return None
+            revision = int(parts[4])
+        return PanelAction("intake_term_mode", token=token, term_mode=mode,
+                           revision=revision)
+    if kind == "ifa" and len(parts) in (4, 5):
         token, capability = parts[2], parts[3]
         if not re.fullmatch(r"[0-9a-f]{8,32}", token):
             return None
         if not re.fullmatch(r"[a-z_]{1,32}", capability):
             return None
+        revision = None
+        if len(parts) == 5:
+            if not re.fullmatch(r"[0-9]{1,12}", parts[4]):
+                return None
+            revision = int(parts[4])
         return PanelAction("intake_edit_action", token=token,
-                           capability=capability)
+                           capability=capability, revision=revision)
     if kind == "tw" and len(parts) in (4, 5):
         # SHOP-INTERFACE-LIFECYCLE-01 rev8: manual choice inside the explicit
         # nearest-term warning.  The handler re-validates the real scoped tier.

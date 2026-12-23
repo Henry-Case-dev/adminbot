@@ -127,9 +127,13 @@ class RecordingAdminBot:
                 raise RuntimeError("Bad Request: user is deactivated")
         self.sent.append(dict(kwargs))
         if is_ephemeral:
+            receiver = _ephemeral_receiver(kwargs)
             self._next_ephemeral += 1
             return SimpleNamespace(
-                message_id=0, ephemeral_message_id=self._next_ephemeral)
+                message_id=0, ephemeral_message_id=self._next_ephemeral,
+                receiver_user=SimpleNamespace(id=receiver, is_bot=False),
+                chat=SimpleNamespace(id=chat_id, type="supergroup"),
+                message_thread_id=kwargs.get("message_thread_id"))
         self._next_id += 1
         return SimpleNamespace(message_id=self._next_id)
 
@@ -140,8 +144,14 @@ class RecordingAdminBot:
                 raise RuntimeError("unknown field ephemeral")
             self._next_ephemeral += 1
             self.photos.append(dict(kwargs))
-            return SimpleNamespace(message_id=0,
-                                   ephemeral_message_id=self._next_ephemeral)
+            return SimpleNamespace(
+                message_id=0, ephemeral_message_id=self._next_ephemeral,
+                receiver_user=SimpleNamespace(
+                    id=_ephemeral_receiver(kwargs), is_bot=False),
+                chat=SimpleNamespace(
+                    id=int(kwargs.get("chat_id", 0) or 0),
+                    type="supergroup"),
+                message_thread_id=kwargs.get("message_thread_id"))
         if self.fail_private and int(kwargs.get("chat_id", 0) or 0) > 0:
             raise RuntimeError("bot cannot initiate private chat")
         self.photos.append(dict(kwargs))
@@ -1503,7 +1513,8 @@ class _DirectoryDb:
     async def get_tg_chat_sync_state(self, chat_id):
         return {"completeness": self.complete,
                 "known_count": len(self.rows),
-                "telegram_count": len(self.rows)}
+                "telegram_count": len(self.rows),
+                "last_sync_at": 1, "reason": "", "retry_after_at": 0}
 
     async def get_tg_membership(self, chat_id, user_id):
         for row in self.rows:

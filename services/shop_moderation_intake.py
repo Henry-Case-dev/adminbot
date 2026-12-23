@@ -28,6 +28,7 @@ import logging
 import re
 import uuid
 from dataclasses import dataclass, field, replace
+from types import SimpleNamespace
 from typing import Any, Mapping
 
 from services import addressee_resolution as addressees
@@ -95,6 +96,7 @@ STATUS_NOT_OWNER = "not_owner"
 STATUS_EXPIRED = "expired"
 STATUS_PURCHASED = "purchased"
 STATUS_CANCELLED = "cancelled"
+STATUS_NO_ACTION = "no_action"
 
 #: Model/transport failures during a re-parse are not semantic corrections:
 #: they must not merge this turn's fresh params into an existing open order.
@@ -481,12 +483,9 @@ def _has_explicit_target(parsed, *, roster=None, reply=None) -> bool:
         # carries the name the model could resolve.
         if roster is None or roster.find_exact(mention):
             return True
-    ref = str(getattr(parsed, "target_ref", "") or "").strip()
-    if not ref:
-        return False
-    if ref == "reply":
-        return reply is not None
-    return roster is not None and roster.get(ref) is not None
+    # A model ``target_ref`` is never identity evidence: only server-resolved
+    # identity, a typed direct key or a grounded target fragment counts.
+    return False
 
 
 def _current_participant_id(candidate):
@@ -1648,24 +1647,9 @@ class ShopModerationIntake:
         return params
 
     # ── addressee sources (reuse existing member/alias data) ───────────
-    async def _alias_map(self, chat_id: int) -> dict[str, str]:
-        """Alias map from the existing ``AliasResolver`` owner (no copy).
-
-        The per-chat resolver (global + chat override) is the canonical layer;
-        the injected ``AliasResolver``/``LiveAliasView`` is the fallback when
-        the config cache is not available (e.g. isolated tests).
-        """
-        try:
-            from services.summary_aliases import build_alias_resolver
-            resolver = await build_alias_resolver(int(chat_id))
-            built = _alias_records(resolver.aliases)
-            if built:
-                return built
-        except Exception:      # noqa: BLE001 — no aliases is not an error
-            logger.info("[shop-intake] alias layer unavailable | chat=%s",
-                        chat_id, exc_info=True)
+    @staticmethod
+    def _injected_alias_records(source) -> dict[str, str]:
         mapping: Mapping | None = None
-        source = self._aliases
         if isinstance(source, Mapping):
             mapping = source
         elif source is not None:
@@ -1674,6 +1658,40 @@ class ShopModerationIntake:
             except Exception:      # noqa: BLE001
                 mapping = None
         return _alias_records(mapping)
+
+    async def _alias_map_with_status(self, chat_id: int
+                                     ) -> tuple[dict[str, str], bool]:
+        """Current alias map and source-read status (never a stale echo).
+
+        ``build_alias_resolver`` is the canonical source (global + chat
+        override by user id).  Its report distinguishes a confirmed empty
+        setting from a read failure; when it succeeds an explicitly injected
+        older snapshot is not substituted after an intentional delete.
+        """
+        from services.summary_aliases import LiveAliasView
+        try:
+            from services.summary_aliases import build_alias_resolver
+            resolver = await build_alias_resolver(int(chat_id))
+            report = (getattr(resolver, "scope_report", None)
+                      if isinstance(getattr(resolver, "scope_report", None),
+                                    Mapping) else {})
+            ok = bool(report.get("ok", True))
+            built = _alias_records(resolver.aliases)
+            if ok:
+                # The confirmed canonical setting wins even when empty: an
+                # older injected snapshot must not resurrect a deleted alias.
+                return built, True
+            logger.info("[shop-intake] alias layer degraded | chat=%s",
+                        chat_id)
+            return {}, False
+        except Exception:      # noqa: BLE001 — source unavailable
+            logger.info("[shop-intake] alias layer unavailable | chat=%s",
+                        chat_id, exc_info=True)
+            return {}, False
+
+    async def _alias_map(self, chat_id: int) -> dict[str, str]:
+        mapping, _ok = await self._alias_map_with_status(chat_id)
+        return mapping
 
     async def _lookup_member(self, chat_id: int, user_id: int):
         key = (int(chat_id), int(user_id))
@@ -1694,11 +1712,16 @@ class ShopModerationIntake:
 
     async def _roster(self, *, chat_id: int,
                       reply: moderation.ReplyTarget | None, text: str):
-        return await addressees.build_roster(
+        aliases, alias_ok = await self._alias_map_with_status(chat_id)
+        roster = await addressees.build_roster(
             chat_id=int(chat_id), db=self._db,
             bot=getattr(self._service, "bot", None), reply=reply, text=text,
-            aliases=await self._alias_map(chat_id), now_ts=int(self._now()),
+            aliases=aliases, alias_ok=alias_ok, now_ts=int(self._now()),
             full_identity=True)
+        if not bool(getattr(roster, "identity_complete", False)):
+            # Standard non-blocking refresh attempt; never guesses a roster.
+            await self._request_registry_refresh(int(chat_id))
+        return roster
 
     @staticmethod
     def _stored_addressee(session) -> moderation.ReplyTarget | None:
@@ -1783,7 +1806,8 @@ class ShopModerationIntake:
                        thread_id: int | None | object = _THREAD_UNSPECIFIED,
                        replace_proposal: bool = False,
                        expected_revision: int | None = None,
-                       user_text: str = "") -> IntakeOutcome:
+                       user_text: str = "",
+                       entities=None) -> IntakeOutcome:
         try:
             product = ProductKey(str(product_key))
         except ValueError:
@@ -1859,7 +1883,7 @@ class ShopModerationIntake:
             reply_is_current_card=reply_is_current_card,
             existing=session, established_params=established,
             context_action=context_action,
-            body=body, user_text=user_text,
+            body=body, user_text=user_text, entities=entities,
             expected_state=expected_state,
             expected_revision=expected_revision,
             thread_id=scoped_thread)
@@ -1874,6 +1898,7 @@ class ShopModerationIntake:
                                    context_action: str = "",
                                    body: str = "",
                                    user_text: str = "",
+                                   entities=None,
                                    expected_state: str | None = None,
                                    expected_revision: int | None = None,
                                    thread_id: int | None = None
@@ -1951,65 +1976,79 @@ class ShopModerationIntake:
                 established_params = {
                     key: value for key, value in established_params.items()
                     if not key.startswith("target_")}
-        l1_target = None
-        l1_ref_candidate = None
+        # L1 plan target fields are model output, never identity authority:
+        # carry them only as a semantic fragment for the same canonical
+        # anchoring/search as the specialized parser.  The model ref is
+        # ignored.
+        l1_parsed = None
         l1_names_target = False
+        l1_source_text = (str(user_text or "").strip()
+                          or str(body or "").strip() or proposal_text)
         if isinstance(established_params, Mapping):
             for key in _ESTABLISHED_KEYS:
                 value = established_params.get(key)
                 if _meaningful(value):
                     carried[key] = value
-            # The plan may name a target, never grant an identity by numeric
-            # id: the server-side resolver is the only source of user_id.
-            # An own-bot identity is kept as the explicit target (a real,
-            # server-refused goal), not silently rewritten into "no target".
             plan_username = str(
-                established_params.get("target_username") or "")
+                established_params.get("target_username") or "").strip()
             plan_label = str(established_params.get("target_label") or "")
             plan_mention = str(
                 established_params.get("target_mention") or "")
+            plan_fragment = str(
+                established_params.get("target_fragment") or "")
             plan_ref = str(established_params.get("target_ref") or "").strip()
-            l1_target = moderation.ReplyTarget(
-                username=plan_username,
-                name=plan_label or plan_mention,
-                message_id=conditions.int_or_none(
-                    established_params.get("target_message_id")))
-            l1_ref_candidate = roster.get(plan_ref) if plan_ref else None
-            l1_names_target = bool(
-                plan_username or plan_label or plan_mention)
+            l1_names_target = bool(plan_username or plan_label or plan_mention)
             if l1_names_target:
-                # The plan is the first semantic read of this turn.  Keep its
-                # named identity for comparison with the specialized parse.
-                established = l1_target
-            elif (l1_ref_candidate is not None
-                    and l1_ref_candidate.user_id is not None):
-                # A real roster handle from the plan is already a server
-                # identity (user_id never comes from the model).
-                established = moderation.ReplyTarget(
-                    user_id=int(l1_ref_candidate.user_id),
-                    username=str(l1_ref_candidate.username or ""),
-                    name=str(l1_ref_candidate.name or plan_label or ""),
-                    ref=str(l1_ref_candidate.ref or plan_ref),
-                    source="реестр")
-            elif l1_target.message_id is not None:
-                established = l1_target
+                l1_parsed = moderation.ParsedIntent(
+                    capability=moderation.canonical_checkout_action(
+                        str(established_params.get("action")
+                            or established_params.get("capability") or "")),
+                    duration_seconds=conditions.int_or_none(
+                        established_params.get("duration_seconds")),
+                    indefinite=bool(established_params.get("indefinite")),
+                    cadence=conditions.int_or_none(
+                        established_params.get("cadence")),
+                    match_media=str(
+                        established_params.get("match_media") or ""),
+                    schedule=(dict(established_params["schedule"])
+                              if isinstance(established_params.get("schedule"),
+                                            Mapping) else None),
+                    effect_duration_seconds=conditions.int_or_none(
+                        established_params.get("effect_duration_seconds")),
+                    target_username=plan_username.lstrip("@"),
+                    target_mention=plan_mention or plan_label,
+                    target_fragment=plan_fragment,
+                    reason=str(established_params.get("reason") or ""),
+                    action_named=True)
+                l1_parsed = await moderation.resolve_explicit_target(
+                    l1_parsed, roster=roster,
+                    lookup_member=lambda uid: self._lookup_member(chat_id, uid),
+                    chat_id=int(chat_id), db=self._db, bot=bot,
+                    mtproto=getattr(participant_directory.get_runtime(),
+                                    "mtproto", None),
+                    known_unresolved=carried, text=l1_source_text,
+                    allow_banned=moderation.is_reverse_capability(
+                        str(established_params.get("action")
+                            or established_params.get("capability") or "")),
+                    allow_absent=moderation.is_reverse_capability(
+                        str(established_params.get("action")
+                            or established_params.get("capability") or "")),
+                    entities=entities)
+                if getattr(l1_parsed, "target_user_id", None) is not None \
+                        and str(getattr(l1_parsed, "target_resolution", "")) == "resolved":
+                    established = moderation.ReplyTarget(
+                        user_id=int(l1_parsed.target_user_id),
+                        username=str(l1_parsed.target_username or ""),
+                        name=str(l1_parsed.target_mention or ""),
+                        ref=str(l1_parsed.target_ref or ""),
+                        source="реестр")
         parsed = None
-        # An explicit numeric Telegram id is a formal identifier, but only in
-        # the context where the checkout is asking for the participant.  The
-        # raw user input is used (not a model-supplied number), and the id is
-        # still verified against the chat by the server.  A bare number in any
-        # other context (duration/price/quantity) is never reinterpreted.
-        # The raw turn words, not an L1 description paraphrase, are the source
-        # of an explicit numeric id while the checkout waits for the target.
-        # ``current_text`` already falls back to the body when no separate
-        # raw text was supplied (reply/edit callers).
+        # An explicit numeric Telegram id is a formal identifier only while
+        # the checkout waits for the participant (whole message digits).
         numeric_id = numeric_user_id_token(current_text)
         carried_action = str(carried.get("capability")
                              or carried.get("action") or "").strip().lower()
         if self._identity_expected(existing) and numeric_id:
-            # A reverse checkout may legitimately await the id of the very
-            # participant its restriction keeps out of the chat; the same
-            # canonical resolver must not turn that live ban into "unknown".
             candidate, id_status = await addressees.resolve_explicit_identity(
                 numeric_id, "user_id", chat_id=int(chat_id), db=self._db,
                 bot=bot,
@@ -2041,28 +2080,9 @@ class ShopModerationIntake:
                                  if candidate is not None else ""),
                 target_resolution=resolution)
         if parsed is None and isinstance(established_params, Mapping):
-            # The L1 plan is the first semantic read of this turn.  When it
-            # already carries a canonical moderation action and a target that
-            # the server can verify (explicit name/ref, reply, or the open
-            # draft's addressee), do not run the specialized parser again:
-            # it only repeats the same semantic read and asks for data already
-            # established.  Missing duration/conditions are still resolved by
-            # the canonical server builder/clarification below.
             plan_action = moderation.canonical_checkout_action(
                 str(established_params.get("action")
                     or established_params.get("capability") or ""))
-            plan_ref = str(
-                established_params.get("target_ref") or "").strip()
-            structured_target = bool(
-                l1_names_target
-                or (l1_ref_candidate is not None
-                    and l1_ref_candidate.user_id is not None
-                    and not l1_ref_candidate.is_bot)
-                or (reply is not None and not bool(
-                    getattr(reply, "is_bot", False)))
-                or (established is not None
-                    and established.user_id is not None
-                    and not stored_target_absent))
             plan_duration = conditions.int_or_none(
                 established_params.get("duration_seconds"))
             plan_indefinite = bool(established_params.get("indefinite"))
@@ -2072,47 +2092,36 @@ class ShopModerationIntake:
             plan_effect = conditions.int_or_none(
                 established_params.get("effect_duration_seconds"))
             _plan_meta = moderation.MODERATION_CAPABILITIES.get(plan_action)
-            # Only a fresh request uses the structured plan directly.  An
-            # already open checkout keeps the specialized parser for edits:
-            # free text may carry the changed field (and a technical failure
-            # must preserve the existing preview).  A fresh reply to a human
-            # may omit the term: the server then asks for it through the
-            # canonical missing-field question instead of spending another
-            # model call on the same semantic read.
             _has_human_reply = bool(
                 reply is not None and not bool(getattr(reply, "is_bot", False)))
+            # Never let a model ref/name alone suppress the canonical read;
+            # a complete L1 plan may avoid a second model call only when its
+            # target fragment is anchored by the same resolver above or a
+            # real reply/draft already supplies the target.
+            structured_target = bool(
+                l1_names_target
+                or _has_human_reply
+                or (established is not None
+                    and established.user_id is not None
+                    and not stored_target_absent))
             plan_complete = bool(
                 existing is None
                 and not plan_schedule
-                and (
-                    not _plan_meta
-                    or not _plan_meta.needs_duration
-                    or plan_duration is not None
-                    or plan_indefinite
-                    or _has_human_reply)
-            )
+                and (not _plan_meta or not _plan_meta.needs_duration
+                     or plan_duration is not None or plan_indefinite
+                     or _has_human_reply))
             if plan_schedule:
                 plan_complete = bool(
                     existing is None and plan_effect is not None)
-            if (plan_action in moderation.MODERATION_CAPABILITIES
+            if (l1_parsed is not None
+                    and plan_action in moderation.MODERATION_CAPABILITIES
                     and structured_target and plan_complete):
-                parsed = moderation.ParsedIntent(
-                    capability=plan_action,
-                    duration_seconds=plan_duration,
-                    indefinite=plan_indefinite,
-                    cadence=conditions.int_or_none(
-                        established_params.get("cadence")),
-                    match_media=str(
-                        established_params.get("match_media") or ""),
-                    schedule=plan_schedule,
-                    effect_duration_seconds=plan_effect,
-                    reason=str(established_params.get("reason") or ""),
-                    action_named=True,
-                )
+                parsed = l1_parsed
         if parsed is None:
             try:
                 parsed = await moderation.parse_intent(
-                    self._llm, current_text if stored_target_absent else proposal_text,
+                    self._llm,
+                    current_text if stored_target_absent else proposal_text,
                     reply_author=({"name": reply.name,
                                    "username": reply.username}
                                   if reply is not None else None),
@@ -2126,6 +2135,7 @@ class ShopModerationIntake:
                                     "mtproto", None),
                     known_unresolved=carried,
                     user_text=current_text,
+                    entities=entities,
                     pending_action=(context_action
                                     or (carried.get("capability")
                                         or carried.get("action")
@@ -2133,11 +2143,6 @@ class ShopModerationIntake:
             except moderation.IntentError as exc:
                 if (existing is not None
                         and exc.reason_code in _TECHNICAL_INTENT_FAILURES):
-                    # A model/transport failure is not a user correction.  Keep
-                    # the durable checkout exactly as it was: do not merge the
-                    # fresh L1/panel params and do not move a preview to
-                    # collecting.  The panel renders the original question or
-                    # proposal; the buyer can retry without losing the order.
                     current = self._load_session(
                         session_id, user_id=user_id, chat_id=chat_id) or existing
                     current_preview = dict(
@@ -2161,161 +2166,56 @@ class ShopModerationIntake:
                     expected_state=expected_state,
                     expected_revision=expected_revision,
                     thread_id=thread_id)
+        # If the specialized parse left the target completely open while L1
+        # anchored a concrete one, use that server resolution; if it produced
+        # its own typed/ambiguous result that result stands.
+        if (l1_parsed is not None
+                and getattr(parsed, "target_user_id", None) is None
+                and not str(getattr(parsed, "target_resolution", "") or "")):
+            if getattr(l1_parsed, "target_user_id", None) is not None \
+                    or str(getattr(l1_parsed, "target_resolution", "") or ""):
+                parsed = replace(
+                    parsed,
+                    target_user_id=l1_parsed.target_user_id,
+                    target_username=l1_parsed.target_username,
+                    target_mention=l1_parsed.target_mention,
+                    target_fragment=l1_parsed.target_fragment,
+                    target_resolution=l1_parsed.target_resolution,
+                    target_candidates=l1_parsed.target_candidates)
         has_parse_target = _has_explicit_target(
             parsed, roster=roster, reply=reply)
-        if stored_target_absent:
-            # The user is answering a target question.  A parser-selected
-            # identity must be named by this answer (or be the replied
-            # participant); a repeated stale ref is not an answer.
-            parsed = _grounded_fresh_target(
-                parsed, text=current_text, reply=reply, roster=roster, bot=bot)
-            has_parse_target = _has_explicit_target(
-                parsed, roster=roster, reply=reply)
-        plan_id = _current_participant_id(l1_ref_candidate)
-        l1_current_target = False
-        plan_action = moderation.canonical_checkout_action(
-            str(carried.get("action") or carried.get("capability") or ""))
-        plan_allows_banned = moderation.is_reverse_capability(plan_action)
-        if l1_target is not None:
-            # Resolve L1's selection in the same directory. An unsupported
-            # handle can be repaired, but competing identities require input.
-            if l1_names_target:
-                l1_resolution = await moderation.resolve_explicit_target(
-                    moderation.ParsedIntent(
-                        target_username=str(
-                            getattr(l1_target, "username", "") or ""),
-                        target_mention=str(
-                            getattr(l1_target, "name", "") or ""),
-                        reason=str(getattr(parsed, "reason", "") or "")),
-                    roster=roster,
-                    lookup_member=lambda uid: self._lookup_member(chat_id, uid),
-                    chat_id=int(chat_id), db=self._db, bot=bot,
-                    mtproto=getattr(participant_directory.get_runtime(),
-                                    "mtproto", None),
-                    known_unresolved=carried,
-                    # The first read may keep only a label («Сергей») while
-                    # the user typed the exact @username; resolve this turn's
-                    # words, not the accumulated proposal text.  A short
-                    # numeric id is accepted here because L1 put it in the
-                    # explicit target slot; the same number in free-form text
-                    # is still not reinterpreted.
-                    text=(str(user_text or "").strip()
-                          or str(body or "").strip() or proposal_text),
-                    allow_short_numeric=True,
-                    allow_banned=plan_allows_banned,
-                    allow_absent=plan_allows_banned)
-            elif plan_id is not None:
-                l1_resolution = moderation.ParsedIntent(
-                    target_ref=l1_ref_candidate.ref,
-                    target_user_id=int(l1_ref_candidate.user_id),
-                    target_username=l1_ref_candidate.username,
-                    target_resolution="resolved")
-            else:
-                l1_resolution = None
-            if l1_resolution is not None:
-                # The L1 plan is a semantic read of the current message, but
-                # it also echoes a target carried from the conversation
-                # (live S4: «на час» still returned the old participant).
-                # Suppressing the participant question is allowed only for a
-                # target this turn's own words actually name, or for the
-                # addressee already established by this open draft.  An
-                # inherited/echo identity of a fresh request is not evidence.
-                already_established = bool(
-                    stored_addressee is not None
-                    and stored_addressee.user_id is not None
-                    and l1_resolution.target_user_id is not None
-                    and int(stored_addressee.user_id)
-                    == int(l1_resolution.target_user_id))
-                # A real reply to a human participant is itself current-turn
-                # target evidence (the model may express it only as
-                # target_ref="reply"); it must not be treated as an echoed
-                # inherited identity.
-                l1_reply_evidence = bool(
-                    reply is not None
-                    and not bool(getattr(reply, "is_bot", False))
-                    and (
-                        str(getattr(l1_target, "ref", "") or "").casefold()
-                        == "reply"
-                        or str(established_params.get("target_ref") or ""
-                               ).strip().casefold() == "reply"
-                        or (l1_ref_candidate is not None
-                            and l1_ref_candidate.user_id is not None
-                            and int(l1_ref_candidate.user_id)
-                            == int(reply.user_id or 0))))
-                l1_current_target = bool(
-                    l1_resolution.target_user_id is not None
-                    and (already_established
-                         or l1_reply_evidence
-                         or moderation.target_named_in_text(
-                             l1_target, current_text, roster=roster, bot=bot)
-                         or moderation.candidate_named_in_text(
-                             l1_ref_candidate, current_text, bot=bot)))
-                selected_ids = {plan_id, parsed.target_user_id,
-                                l1_resolution.target_user_id,
-                                _current_participant_id(roster.get(parsed.target_ref))}
-                selected_ids.discard(None)
-                parsed_username = str(parsed.target_username or "").strip().lstrip("@")
-                l1_username = str(
-                    l1_resolution.target_username or "").strip().lstrip("@")
-                unresolved_target_conflict = bool(
-                    parsed.target_resolution
-                    and parsed.target_user_id is None
-                    and l1_resolution.target_user_id is not None
-                    and not (parsed_username and l1_username
-                             and parsed_username.casefold()
-                             == l1_username.casefold()))
-                parsed_candidate = moderation.candidate_for_target(
-                    parsed, roster)
-                l1_named_unresolved = bool(
-                    l1_names_target
-                    and l1_resolution.target_user_id is None
-                    and str(l1_resolution.target_resolution or "")
-                    in moderation.DEFINITIVE_UNRESOLVED)
-                l1_conflicting_name = bool(
-                    l1_named_unresolved
-                    and (parsed.target_user_id is not None
-                         or str(parsed.target_ref or "").strip()
-                         not in ("", "reply"))
-                    and not moderation.target_label_matches_candidate(
-                        parsed_candidate, getattr(l1_target, "name", "")))
-                if (parsed.target_resolution == "ambiguous" or len(selected_ids) > 1
-                        or unresolved_target_conflict
-                        or l1_conflicting_name
-                        or (l1_resolution.target_resolution == "ambiguous"
-                            and has_parse_target)):
-                    ambiguity_options: dict[int, tuple[int, str, str]] = {}
-                    for record in tuple(
-                            getattr(parsed, "target_candidates", ()) or ()) + \
-                            tuple(getattr(l1_resolution, "target_candidates",
-                                          ()) or ()):
-                        try:
-                            uid = int(record[0])
-                        except (TypeError, ValueError, IndexError):
-                            continue
-                        if uid > 0:
-                            ambiguity_options[uid] = (
-                                uid, str(record[1] or ""),
-                                str(record[2] or "").lstrip("@"))
-                    parsed = replace(
-                        parsed, target_ref="", target_user_id=None,
-                        target_resolution="ambiguous",
-                        target_candidates=tuple(ambiguity_options.values()))
-                elif (l1_resolution.target_user_id is not None
-                        or l1_resolution.target_resolution == "ambiguous"
-                        or not has_parse_target):
-                    parsed = replace(
-                        parsed,
-                        target_ref=l1_resolution.target_ref,
-                        target_username=l1_resolution.target_username,
-                        target_mention=l1_resolution.target_mention,
-                        target_user_id=l1_resolution.target_user_id,
-                        target_resolution=l1_resolution.target_resolution,
-                        target_candidates=tuple(
-                            getattr(l1_resolution, "target_candidates", ())
-                            or getattr(parsed, "target_candidates", ()) or ()))
+        incoming_duration = conditions.int_or_none(
+            getattr(parsed, "duration_seconds", None))
+        incoming_indefinite = bool(getattr(parsed, "indefinite", False))
+        incoming_target_uid = getattr(parsed, "target_user_id", None)
+        incoming_target_username = str(
+            getattr(parsed, "target_username", "") or "").strip().lstrip("@")
         parsed = _apply_established(
             parsed, carried, reply=reply, roster=roster,
             identity_expected=self._identity_expected(existing))
+        # A changed term or target resets any prior >366d mode decision.
+        carried_duration = conditions.int_or_none(carried.get("duration_seconds"))
+        term_changed = bool(
+            (incoming_duration is not None
+             and carried_duration is not None
+             and int(incoming_duration) != int(carried_duration))
+            or (incoming_indefinite != bool(carried.get("indefinite")))
+            or (incoming_duration is not None
+                and carried_duration is None))
+        target_changed = False
+        if stored_addressee is not None and stored_addressee.user_id is not None:
+            if incoming_target_uid is not None:
+                target_changed = int(incoming_target_uid) != int(
+                    stored_addressee.user_id)
+            elif incoming_target_username:
+                stored_un = str(
+                    stored_addressee.username or "").strip().lstrip("@")
+                target_changed = bool(
+                    stored_un and incoming_target_username.casefold()
+                    != stored_un.casefold())
+        if term_changed or target_changed:
+            parsed = replace(parsed, long_term_mode="",
+                             requested_duration_seconds=None)
         parsed = _apply_structured_term(
             parsed, established_params=established_params)
         # Only a turn that did NOT name an action may inherit the card's
@@ -2383,7 +2283,8 @@ class ShopModerationIntake:
         # entered this turn survive even while capability is still open.
         keep_params = _params_from_parsed(parsed)
         clarify_target = parsed.clarify_target
-        if clarify_target and l1_current_target:
+        if (clarify_target and parsed.target_user_id is not None
+                and str(parsed.target_resolution or "") == "resolved"):
             clarify_target = False
         if (clarify_target is None and existing is not None
                 and effective_capability and not has_parse_target
@@ -2448,6 +2349,15 @@ class ShopModerationIntake:
         }
         if target_reason in target_reasons or (
                 target_reason and target_reason.startswith("target")):
+            if (target_reason in ("target_source_unavailable",
+                                  "target_unavailable")
+                    and effective_capability
+                    and moderation.is_reverse_capability(effective_capability)):
+                return IntakeOutcome(
+                    STATUS_UNAVAILABLE, session_id=session_id,
+                    text=("Не удалось проверить текущее состояние участника. "
+                          "Попробуй ещё раз."),
+                    reason=target_reason, retryable=True)
             if target_reason == "target_self":
                 return await self._clarify(
                     session_id=session_id, user_id=int(user_id),
@@ -3001,6 +2911,7 @@ class ShopModerationIntake:
         return IntakeOutcome(STATUS_CLARIFICATION, session_id=session_id,
                              question=question, missing=missing,
                              text=question, preview=dict(preview or {}),
+                             revision=int(written_revision or 0),
                              written_revision=written_revision)
 
     async def _bot_rights(self, chat_id: int) -> dict[str, Any]:
@@ -3036,10 +2947,187 @@ class ShopModerationIntake:
             member, chat_permissions=chat_permissions,
             chat_permissions_known=permissions_known)
 
+    @staticmethod
+    def _vote_majority_against(vote) -> bool:
+        from services import moderation_interaction as interaction
+        if str(getattr(vote, "state", "")) != votes.VOTE_REJECTED:
+            return False
+        result = vote.result if isinstance(vote.result, Mapping) else {}
+        if result.get("tally_verified") is False:
+            return False
+        if result.get("outcome_verified") is False:
+            return False
+        if result.get("approved") is not False:
+            return False
+        yes = result.get("yes")
+        no = result.get("no")
+        if isinstance(yes, bool) or isinstance(no, bool):
+            return False
+        if not isinstance(yes, int) or not isinstance(no, int):
+            return False
+        if yes < 0 or no < 0 or yes + no <= 0 or no <= yes:
+            return False
+        reason = str(result.get("reason") or vote.failure_reason or "")
+        if reason not in ("", "vote_not_passed"):
+            return False
+        # A later decisive event on the same vote means the old rejection is
+        # not the last fact of that attempt.
+        return True
+
+    def _voted_events_after_reject(self, vote) -> bool:
+        try:
+            events = self._store.events(vote.vote_id)
+        except Exception:      # noqa: BLE001 — unreadable history = no claim
+            return True
+        rejected_at = 0
+        for event in events or ():
+            if str(event.get("action") or "") == "rejected":
+                rejected_at = max(rejected_at, int(event.get("at") or 0))
+        if rejected_at <= 0:
+            return False
+        later = {"approved", "executed", "executing", "cancelled", "expired",
+                 "removed", "unmuted", "unban", "media_allow", "no_refund"}
+        for event in events or ():
+            if int(event.get("at") or 0) >= rejected_at and \
+                    str(event.get("action") or "") in later:
+                return True
+        return False
+
+    def _visible_target_votes(self, *, chat_id: int, target_user_id: int,
+                              thread_id: int | None):
+        try:
+            records = self._store.target_votes(
+                int(chat_id), int(target_user_id),
+                capabilities=("mute", "unmute"))
+        except Exception:      # noqa: BLE001 — history unreadable = no claim
+            return []
+        visible = []
+        current_thread = (int(thread_id) if thread_id is not None else 0)
+        for vote in records:
+            intent = vote.intent if isinstance(vote.intent, Mapping) else {}
+            saved = intent.get("thread_id")
+            try:
+                saved_thread = int(saved) if saved is not None else 0
+            except (TypeError, ValueError):
+                saved_thread = 0
+            if saved_thread != current_thread:
+                continue
+            visible.append(vote)
+        visible.sort(key=lambda item: (
+            int(getattr(item, "created_at", 0) or 0),
+            int(getattr(item, "updated_at", 0) or 0),
+            int(getattr(item, "revision", 0) or 0),
+            str(getattr(item, "vote_id", "") or "")))
+        return visible
+
+    async def _no_action_outcome(self, *, session_id: str, user_id: int,
+                                 chat_id: int, product: ProductKey,
+                                 proposal_text: str, intent,
+                                 assessment, thread_id: int | None
+                                 ) -> IntakeOutcome:
+        state = assessment.state
+        capability = str(getattr(intent, "capability", "") or "")
+        username = str(getattr(intent, "target_username", "") or "").lstrip("@")
+        label = str(getattr(intent, "target_label", "") or "")
+        who = ("@" + username) if username else (label or "участник")
+        parts: list[str] = []
+        if capability == moderation.CAP_UNMUTE:
+            if state is not None and bool(getattr(state, "banned", False)):
+                parts.append(
+                    f"У {who} сейчас бан, а не мут. Размут здесь не "
+                    "применим; снять бан может отдельное действие «Разбан».")
+            elif state is not None and not bool(getattr(state, "member", False)):
+                parts.append(f"У {who} сейчас нет действующего мута.")
+            else:
+                text = f"У {who} сейчас нет мута."
+                media_labels: list[str] = []
+                if state is not None and bool(getattr(state, "restricted", False)):
+                    from services import moderation_interaction as interaction
+                    perms = moderation.permissions_mapping(
+                        getattr(state, "send_permissions", None))
+                    labels = {
+                        "can_send_photos": "фото",
+                        "can_send_videos": "видео",
+                        "can_send_documents": "документов",
+                        "can_send_audios": "аудио",
+                        "can_send_voice_notes": "голосовых",
+                        "can_send_video_notes": "видеосообщений",
+                        "can_send_other_messages": "стикеров",
+                    }
+                    for field in interaction.MEDIA_SEND_PERMISSION_FIELDS:
+                        if perms.get(field) is False and field in labels:
+                            media_labels.append(labels[field])
+                if media_labels:
+                    if len(media_labels) == 1:
+                        media_text = media_labels[0]
+                    elif len(media_labels) == len(labels):
+                        media_text = "медиа"
+                    else:
+                        media_text = ", ".join(media_labels)
+                    text = (f"Мута на сообщения нет. У {who} ограничена "
+                            f"отправка {media_text}.")
+                parts.append(text)
+            # Active shop obligation (deferred/renewal) is not absence of a
+            # future restriction; show its real stage and do not promise it
+            # will not appear.
+            obligation = False
+            try:
+                from services import moderation_deferred
+                obligation = await moderation_deferred.active_obligation_exists(
+                    self._db, chat_id=int(chat_id),
+                    user_id=getattr(intent, "target_user_id", None),
+                    capability="mute")
+            except Exception:      # noqa: BLE001
+                obligation = False
+            history_records = self._visible_target_votes(
+                chat_id=int(chat_id),
+                target_user_id=getattr(intent, "target_user_id", None),
+                thread_id=thread_id)
+            latest = history_records[-1] if history_records else None
+            if obligation:
+                parts.append(
+                    "Оформленное ограничение ещё действует в очереди/"
+                    "продлении; управляй им через соответствующее оформление.")
+            elif latest is not None:
+                state_name = str(getattr(latest, "state", ""))
+                if state_name in (votes.VOTE_PUBLISHING, votes.VOTE_OPEN,
+                                  votes.VOTE_FINALIZING):
+                    parts.append("Мута пока нет. Голосование еще идет.")
+                elif state_name in (votes.VOTE_APPROVED,
+                                    votes.VOTE_EXECUTING):
+                    parts.append(
+                        "Голосование одобрено; ограничение ещё не применено.")
+                elif (state_name == votes.VOTE_REJECTED
+                      and self._vote_majority_against(latest)
+                      and not self._voted_events_after_reject(latest)):
+                    parts.append(
+                        "В прошлый раз большинство проголосовало против, "
+                        "поэтому по тому голосованию мут не вводили.")
+        else:
+            parts.append("Запрошенное действие сейчас не применимо.")
+        text = " ".join(part for part in parts if part).strip()
+        # Close only this related draft; no order/reserve/vote exists here.
+        current = self._store.session(session_id)
+        if current is not None and current.state in (
+                votes.SESSION_COLLECTING, votes.SESSION_PREVIEW):
+            try:
+                await self._store.run_async(
+                    "update_session", session_id,
+                    state=votes.SESSION_CANCELLED,
+                    expected_state=current.state,
+                    expected_revision=int(current.revision))
+            except Exception:      # noqa: BLE001 — closing draft is best effort
+                logger.info("[shop-intake] no_action draft close failed",
+                            exc_info=True)
+        return IntakeOutcome(
+            STATUS_NO_ACTION, session_id=session_id, text=text,
+            reason=assessment.no_action_reason)
+
     async def _effect_for_timer(
             self, *, chat_id: int, intent_params: Mapping | None,
             capability: str, target_user_id: int | None,
-            effect_seconds: int | None, moment: int) -> tuple[int | None, str]:
+            effect_seconds: int | None, moment: int,
+            assessment=None) -> tuple[int | None, str]:
         """Projected effect used to select the vote timer (same as plan).
 
         An active restriction extends the effective term, so the timer range
@@ -3053,13 +3141,18 @@ class ShopModerationIntake:
         bot = getattr(self._service, "bot", None)
         if bot is None:
             return effect_seconds, ""
-        try:
-            interaction_decision, state, applicability = \
-                await moderation.assess_intent(
-                    bot, self._db, chat_id=int(chat_id),
-                    intent=dict(intent_params), now=moment)
-        except Exception:      # noqa: BLE001 — unknown projected basis
-            return None, "chat_facts_unavailable"
+        if assessment is not None:
+            interaction_decision = assessment.decision
+            state = assessment.state
+            applicability = assessment.reason or assessment.no_action_reason
+        else:
+            try:
+                interaction_decision, state, applicability = \
+                    await moderation.assess_intent(
+                        bot, self._db, chat_id=int(chat_id),
+                        intent=dict(intent_params), now=moment)
+            except Exception:      # noqa: BLE001 — unknown projected basis
+                return None, "chat_facts_unavailable"
         if applicability:
             return None, applicability
         projected_total: int | None = None
@@ -3084,7 +3177,7 @@ class ShopModerationIntake:
         self, *, chat_id: int, user_id: int, intent,
         duration_seconds: int | None, decision=None, session=None,
         scoped_policy=None, effect_for_timer: int | None = None,
-        timer_sink: dict | None = None,
+        timer_sink: dict | None = None, assessment=None,
     ) -> tuple[vote_policy.VotePlan | None, dict[str, Any] | None, str]:
         """Deterministic plan for a new quorum-free vote.
 
@@ -3127,7 +3220,8 @@ class ShopModerationIntake:
                 intent_params=(intent.as_params()
                                if intent is not None else None),
                 capability=capability, target_user_id=target_user_id,
-                effect_seconds=effect_seconds, moment=moment)
+                effect_seconds=effect_seconds, moment=moment,
+                assessment=assessment)
             if timer_reason:
                 return None, None, timer_reason
         if timer_sink is not None:
@@ -3251,6 +3345,59 @@ class ShopModerationIntake:
                 and int(current.revision) != int(expected_revision)):
             return self._late_state(current, session_id)
         indefinite = bool(intent.indefinite) if intent is not None else False
+        # §4: for a reverse action check access/rights/target applicability
+        # BEFORE tariff, duration question, vote availability or order.
+        assessment = None
+        if (product is ProductKey.MODERATION and intent is not None
+                and moderation.is_reverse_capability(intent.capability)
+                and intent.target_user_id is not None):
+            assessment = await moderation.assess_intent_detailed(
+                getattr(self._service, "bot", None) or _NullBot(),
+                self._db, chat_id=int(chat_id),
+                intent=dict(intent.as_params()), now=int(self._now()))
+            if assessment.no_action_reason:
+                return await self._no_action_outcome(
+                    session_id=session_id, user_id=int(user_id),
+                    chat_id=int(chat_id), product=product,
+                    proposal_text=proposal_text, intent=intent,
+                    assessment=assessment, thread_id=thread_id)
+            if assessment.reason == "protected_restriction":
+                text = _VOTE_REASON_TEXT["protected_restriction"]
+                if intent.capability == moderation.CAP_UNMUTE:
+                    text = "Мут действует. " + text
+                return IntakeOutcome(
+                    STATUS_UNAVAILABLE, session_id=session_id,
+                    text=text, reason="protected_restriction")
+            if assessment.reason:
+                return IntakeOutcome(
+                    STATUS_UNAVAILABLE, session_id=session_id,
+                    text=_vote_reason_text(assessment.reason, False)
+                    or _VOTE_REASON_TEXT.get(
+                        assessment.reason,
+                        "Не удалось проверить текущее состояние. Попробуй "
+                        "ещё раз."),
+                    reason=assessment.reason,
+                    retryable=assessment.reason in (
+                        "membership_unverified", "permissions_unverified"))
+            if (intent.capability == moderation.CAP_UNMUTE
+                    and assessment.baseline):
+                intent = replace(
+                    intent,
+                    restriction_expected_until=(
+                        assessment.baseline.get(
+                            "restriction_expected_until")),
+                    restriction_expected_indefinite=bool(
+                        assessment.baseline.get(
+                            "restriction_expected_indefinite")),
+                    restriction_expected_revision=(
+                        assessment.baseline.get(
+                            "restriction_expected_revision")),
+                    restriction_expected_effect_key=str(
+                        assessment.baseline.get(
+                            "restriction_expected_effect_key") or ""))
+        if intent is not None and thread_id is not None \
+                and getattr(intent, "thread_id", None) != int(thread_id):
+            intent = replace(intent, thread_id=int(thread_id))
         params = self._target_params(
             product_key=product.value, session_id=session_id, intent=intent,
             proposal_text=proposal_text, chat_id=int(chat_id))
@@ -3415,7 +3562,8 @@ class ShopModerationIntake:
             chat_id=int(chat_id), user_id=int(user_id), intent=intent,
             duration_seconds=duration_seconds, decision=decision,
             session=self._store.session(session_id),
-            scoped_policy=policy, timer_sink=timer_sink)
+            scoped_policy=policy, timer_sink=timer_sink,
+            assessment=assessment)
         timer_effect = timer_sink.get("effect")
         if plan_reason:
             reason_text = _vote_reason_text(plan_reason, free)
@@ -3693,6 +3841,10 @@ class ShopModerationIntake:
         if policy_document is not None:
             stored_intent["vote_policy"] = dict(policy_document)
         stored_intent["params"] = params
+        if thread_id is not None:
+            stored_intent["thread_id"] = int(thread_id)
+        else:
+            stored_intent.pop("thread_id", None)
         if intent is not None and (intent.target_user_id is not None
                                    or intent.target_message_id is not None):
             stored_intent["addressee"] = moderation.ReplyTarget(
@@ -3741,8 +3893,12 @@ class ShopModerationIntake:
         client_preview = {
             key: value for key, value in preview.items()
             if key not in _INTERNAL_PREVIEW_KEYS}
+        fresh_row = self._store.session(session_id)
+        row_revision = int(getattr(fresh_row, "revision", 0) or 0)
         return IntakeOutcome(STATUS_PREVIEW, session_id=session_id,
-                             text=text, preview=client_preview)
+                             text=text, preview=client_preview,
+                             revision=row_revision,
+                             written_revision=row_revision)
 
     async def refresh_preview(self, *, user_id: int, chat_id: int,
                               session_id: str) -> IntakeOutcome:
@@ -4182,59 +4338,57 @@ class ShopModerationIntake:
                 getattr(parsed, "requested_duration_seconds", None))
                 or prior_requested or int(duration))
             if not mode:
-                if (pending_mode
-                        and getattr(parsed, "action_named", None) is False
-                        and int(duration) == int(requested)):
-                    mode = "exact"
-                else:
-                    from services.shop_catalog import (
-                        duration_is_representable,
-                    )
-                    max_term = (spec.max_term_seconds
-                                if spec.max_term_seconds is not None
-                                else spec.max_duration_seconds)
-                    exact_ok = bool(
-                        duration_is_representable(int(duration))
-                        and (max_term is None
-                             or int(duration) <= int(max_term)))
-                    if exact_ok:
-                        exact_ok = await self._term_offer_available(
-                            product=product, user_id=int(user_id),
-                            chat_id=int(chat_id), session_id=session_id,
-                            capability=capability, params=base_params,
-                            target=target, duration_seconds=int(duration),
-                            indefinite=False)
-                    indefinite_ok = bool(meta.allows_indefinite)
-                    if indefinite_ok:
-                        indefinite_ok = await self._term_offer_available(
-                            product=product, user_id=int(user_id),
-                            chat_id=int(chat_id), session_id=session_id,
-                            capability=capability, params=base_params,
-                            target=target, duration_seconds=None,
-                            indefinite=True)
-                    question, options = _long_term_mode_question(
-                        capability, int(duration),
-                        exact_available=exact_ok,
-                        indefinite_available=indefinite_ok)
-                    if not exact_ok and not indefinite_ok:
-                        return IntakeOutcome(
-                            STATUS_UNAVAILABLE, session_id=session_id,
-                            text=question,
-                            reason="duration_mode_unavailable")
-                    req_params = dict(base_params)
-                    req_params["requested_duration_seconds"] = int(duration)
-                    req_params["long_term_mode"] = ""
-                    return await self._clarify(
-                        session_id=session_id, user_id=int(user_id),
-                        chat_id=int(chat_id), product=product,
-                        proposal_text=proposal_text, question=question,
-                        missing=("long_term_mode",), established=target,
-                        params=req_params,
-                        preview={"duration_mode_options": options,
-                                 "requested_duration_seconds": int(duration)},
-                        expected_state=expected_state,
-                        expected_revision=expected_revision,
-                        thread_id=thread_id)
+                # A repeated render/rephrase/wait is not a conscious mode
+                # choice: only an explicit exact/indefinite decision (button
+                # or unambiguous semantic selection) proceeds past this gate.
+                from services.shop_catalog import (
+                    duration_is_representable,
+                )
+                max_term = (spec.max_term_seconds
+                            if spec.max_term_seconds is not None
+                            else spec.max_duration_seconds)
+                exact_ok = bool(
+                    duration_is_representable(int(duration))
+                    and (max_term is None
+                         or int(duration) <= int(max_term)))
+                if exact_ok:
+                    exact_ok = await self._term_offer_available(
+                        product=product, user_id=int(user_id),
+                        chat_id=int(chat_id), session_id=session_id,
+                        capability=capability, params=base_params,
+                        target=target, duration_seconds=int(duration),
+                        indefinite=False)
+                indefinite_ok = bool(meta.allows_indefinite)
+                if indefinite_ok:
+                    indefinite_ok = await self._term_offer_available(
+                        product=product, user_id=int(user_id),
+                        chat_id=int(chat_id), session_id=session_id,
+                        capability=capability, params=base_params,
+                        target=target, duration_seconds=None,
+                        indefinite=True)
+                question, options = _long_term_mode_question(
+                    capability, int(duration),
+                    exact_available=exact_ok,
+                    indefinite_available=indefinite_ok)
+                if not exact_ok and not indefinite_ok:
+                    return IntakeOutcome(
+                        STATUS_UNAVAILABLE, session_id=session_id,
+                        text=question,
+                        reason="duration_mode_unavailable")
+                req_params = dict(base_params)
+                req_params["requested_duration_seconds"] = int(duration)
+                req_params["long_term_mode"] = ""
+                return await self._clarify(
+                    session_id=session_id, user_id=int(user_id),
+                    chat_id=int(chat_id), product=product,
+                    proposal_text=proposal_text, question=question,
+                    missing=("long_term_mode",), established=target,
+                    params=req_params,
+                    preview={"duration_mode_options": options,
+                             "requested_duration_seconds": int(duration)},
+                    expected_state=expected_state,
+                    expected_revision=expected_revision,
+                    thread_id=thread_id)
             if mode == "indefinite":
                 parsed = replace(
                     parsed, indefinite=True, duration_seconds=None,
@@ -4356,8 +4510,31 @@ class ShopModerationIntake:
             expected_state=expected_state,
             expected_revision=expected_revision, thread_id=thread_id)
 
+    def _current_step_outcome(self, session) -> IntakeOutcome:
+        client_preview = {
+            key: value for key, value in (session.preview or {}).items()
+            if key not in _INTERNAL_PREVIEW_KEYS}
+        if session.state == votes.SESSION_PREVIEW:
+            return IntakeOutcome(
+                STATUS_PREVIEW, session_id=session.session_id,
+                text=str(session.preview.get("conditions") or ""),
+                question=session.question, preview=client_preview,
+                missing=tuple(session.missing or ()),
+                revision=int(session.revision or 0),
+                written_revision=int(session.revision or 0))
+        return IntakeOutcome(
+            STATUS_CLARIFICATION, session_id=session.session_id,
+            text=str(session.question or ""), question=session.question,
+            preview=client_preview,
+            missing=tuple(session.missing or ()),
+            revision=int(session.revision or 0),
+            written_revision=int(session.revision or 0))
+
     async def select_target(self, *, user_id: int, chat_id: int,
-                            session_id: str, target_user_id: int
+                            session_id: str, target_user_id: int,
+                            expected_revision: int | None = None,
+                            thread_id: int | None = None,
+                            expected_question: str = ""
                             ) -> IntakeOutcome:
         """Apply an explicit choice from the ambiguous-target buttons."""
         session = self._load_session(session_id, user_id=user_id,
@@ -4374,6 +4551,34 @@ class ShopModerationIntake:
         expired = await self._expired_outcome(session, session_id)
         if expired is not None:
             return expired
+        if expected_revision is not None and int(session.revision) != int(
+                expected_revision):
+            return self._current_step_outcome(
+                self._store.session(session_id) or session)
+        if thread_id is not None and not _session_topic_matches(
+                int(thread_id), session):
+            return IntakeOutcome(
+                STATUS_UNAVAILABLE, session_id=session_id,
+                text="Выбор относится к другой теме оформления.",
+                reason="selection_stale")
+        if expected_question and str(session.question or "").strip() != \
+                str(expected_question).strip():
+            return self._current_step_outcome(
+                self._store.session(session_id) or session)
+        target_missing = any(
+            str(item) == "target" or str(item).startswith("target")
+            for item in (session.missing or ()))
+        shown_options = [
+            str(item.get("id"))
+            for item in ((session.preview or {}).get("target_options") or ())
+            if isinstance(item, Mapping) and item.get("id") is not None]
+        if not target_missing or (
+                shown_options
+                and str(int(target_user_id)) not in shown_options):
+            return IntakeOutcome(
+                STATUS_UNAVAILABLE, session_id=session_id,
+                text="Этот выбор уже неактуален. Обнови карточку.",
+                reason="selection_stale")
         stored = dict(session.intent or {})
         params = dict(stored.get("params") or {})
         capability = moderation.canonical_checkout_action(
@@ -4441,7 +4646,11 @@ class ShopModerationIntake:
             thread_id=session.thread_id)
 
     async def select_term_mode(self, *, user_id: int, chat_id: int,
-                               session_id: str, mode: str) -> IntakeOutcome:
+                               session_id: str, mode: str,
+                               expected_revision: int | None = None,
+                               thread_id: int | None = None,
+                               expected_question: str = ""
+                               ) -> IntakeOutcome:
         """Apply explicit exact/indefinite/edit choice for a >366d term."""
         session = self._load_session(session_id, user_id=user_id,
                                      chat_id=chat_id)
@@ -4455,9 +4664,38 @@ class ShopModerationIntake:
         if expired is not None:
             return expired
         mode_norm = str(mode or "").strip().lower()
+        if mode_norm == "cancel":
+            return await self.cancel(
+                user_id=int(user_id), chat_id=int(chat_id),
+                session_id=session_id)
         if mode_norm not in ("exact", "indefinite", "edit"):
             return IntakeOutcome(STATUS_ERROR, session_id=session_id,
                                  text="Неизвестный выбор срока.")
+        if expected_revision is not None and int(session.revision) != int(
+                expected_revision):
+            return self._current_step_outcome(
+                self._store.session(session_id) or session)
+        if thread_id is not None and not _session_topic_matches(
+                int(thread_id), session):
+            return IntakeOutcome(
+                STATUS_UNAVAILABLE, session_id=session_id,
+                text="Выбор относится к другой теме оформления.",
+                reason="selection_stale")
+        if expected_question and str(session.question or "").strip() != \
+                str(expected_question).strip():
+            return self._current_step_outcome(
+                self._store.session(session_id) or session)
+        mode_missing = "long_term_mode" in tuple(session.missing or ())
+        shown_modes = [
+            str(item.get("id"))
+            for item in ((session.preview or {}).get(
+                "duration_mode_options") or ())
+            if isinstance(item, Mapping) and item.get("id") is not None]
+        if not mode_missing or mode_norm not in shown_modes:
+            return IntakeOutcome(
+                STATUS_UNAVAILABLE, session_id=session_id,
+                text="Этот выбор уже неактуален. Обнови карточку.",
+                reason="selection_stale")
         stored = dict(session.intent or {})
         params = dict(stored.get("params") or {})
         capability = moderation.canonical_checkout_action(
@@ -4635,7 +4873,11 @@ class ShopModerationIntake:
                          tier_id: str | None = None,
                          capability: str | None = None,
                          indefinite: bool = False,
-                         expected_fingerprint: str = "") -> IntakeOutcome:
+                         expected_fingerprint: str = "",
+                         expected_revision: int | None = None,
+                         thread_id: int | None = None,
+                         expected_question: str = "",
+                         entities=None) -> IntakeOutcome:
         """Edit one field of the shown preview, keeping valid parameters.
 
         Meaning of a natural-language correction is produced by the same
@@ -4675,6 +4917,63 @@ class ShopModerationIntake:
         expired = await self._expired_outcome(session, session_id)
         if expired is not None:
             return expired
+        if expected_revision is not None and int(session.revision) != int(
+                expected_revision):
+            return self._late_state(
+                self._store.session(session_id) or session, session_id)
+        if thread_id is not None and not _session_topic_matches(
+                int(thread_id), session):
+            return IntakeOutcome(
+                STATUS_UNAVAILABLE, session_id=session_id,
+                text="Выбор относится к другой теме оформления.",
+                reason="selection_stale")
+        if expected_question and str(session.question or "").strip() != \
+                str(expected_question).strip():
+            return IntakeOutcome(
+                STATUS_UNAVAILABLE, session_id=session_id,
+                text="Карточка уже изменилась. Обнови её.",
+                reason="selection_stale")
+        if (expected_revision is not None and field == "action"
+                and capability is not None):
+            shown_actions = [
+                str(item.get("id"))
+                for item in ((session.preview or {}).get(
+                    "action_options") or ())
+                if isinstance(item, Mapping) and item.get("id") is not None]
+            if shown_actions and str(capability) not in shown_actions:
+                return IntakeOutcome(
+                    STATUS_UNAVAILABLE, session_id=session_id,
+                    text="Этот выбор уже неактуален. Обнови карточку.",
+                    reason="selection_stale")
+        if (expected_revision is not None and field == "duration" and (
+                duration_seconds is not None or indefinite or tier_id)):
+            shown_durations = (session.preview or {}).get(
+                "duration_options") or ()
+            if shown_durations:
+                offered = False
+                for item in shown_durations:
+                    if not isinstance(item, Mapping):
+                        continue
+                    if tier_id and str(item.get("tier_id") or "") == str(tier_id):
+                        offered = True
+                        break
+                    try:
+                        sec = int(item.get("seconds") or 0)
+                    except (TypeError, ValueError):
+                        sec = 0
+                    if indefinite and bool(item.get("indefinite")):
+                        offered = True
+                        break
+                    if (not indefinite and duration_seconds is not None
+                            and sec == int(duration_seconds)
+                            and not bool(item.get("indefinite"))):
+                        offered = True
+                        break
+                if not offered:
+                    return IntakeOutcome(
+                        STATUS_UNAVAILABLE, session_id=session_id,
+                        text="Срок уже неактуален. Обнови карточку.",
+                        reason="selection_stale")
         if expected_fingerprint:
             # The web duration button is bound to the exact opaque card the
             # user saw.  Compare it on the SAME session row this edit will use,
@@ -5032,9 +5331,10 @@ class ShopModerationIntake:
             pending_requested = conditions.int_or_none(
                 stored.get("requested_duration_seconds")
                 or params.get("requested_duration_seconds"))
-        if field == EDIT_FIELD_DURATION and (
-                duration_seconds is not None or indefinite or text):
-            # explicit new term must be re-checked for the >366d mode choice
+        if (field == EDIT_FIELD_DURATION and (
+                duration_seconds is not None or indefinite or text)) or \
+                field == EDIT_FIELD_TARGET:
+            # explicit new term/target resets any prior mode decision
             pending_mode = ""
             pending_requested = None
 
@@ -5123,7 +5423,8 @@ class ShopModerationIntake:
                                 "mtproto", None),
                 text=str(text or ""),
                 allow_banned=moderation.is_reverse_capability(new_cap),
-                allow_absent=moderation.is_reverse_capability(new_cap))
+                allow_absent=moderation.is_reverse_capability(new_cap),
+                entities=entities)
             status = str(probed.target_resolution or "")
             if status == "own_bot":
                 return await self._refuse_own_bot(
@@ -5226,10 +5527,6 @@ class ShopModerationIntake:
         if (new_cap in interaction.FINITE_ACTIONS
                 and not new_indefinite and new_duration is not None
                 and int(new_duration) > native_limit):
-            if not pending_mode and mode_pending and pending_requested \
-                    and int(new_duration) == int(pending_requested):
-                pending_mode = "exact"
-                pending_requested = int(new_duration)
             if not pending_mode:
                 from services.shop_catalog import duration_is_representable
                 max_term = (spec.max_term_seconds
@@ -5545,6 +5842,57 @@ class ShopModerationIntake:
                           or params.get("indefinite"))
         if indefinite:
             duration = None
+        # Fresh applicability/access check before price or order for reverse
+        # actions (reusing the same assessment mechanism as preview).
+        confirm_assessment = None
+        if product is ProductKey.MODERATION:
+            confirm_cap = moderation.canonical_checkout_action(str(
+                stored.get("capability") or params.get("capability")
+                or params.get("action") or ""))
+            confirm_target = params.get("target_user_id")
+            if (moderation.is_reverse_capability(confirm_cap)
+                    and confirm_target is not None):
+                try:
+                    action_intent = moderation.validate_frozen_intent(stored)
+                except Exception:      # noqa: BLE001 — minimal fallback view
+                    action_intent = SimpleNamespace(
+                        capability=confirm_cap,
+                        target_user_id=confirm_target,
+                        target_username=str(params.get("target_username") or ""),
+                        target_label=str(params.get("target_label") or ""))
+                confirm_assessment = await moderation.assess_intent_detailed(
+                    getattr(self._service, "bot", None) or _NullBot(),
+                    self._db, chat_id=int(chat_id),
+                    intent=dict(params), now=int(self._now()))
+                if confirm_assessment.no_action_reason:
+                    return await self._no_action_outcome(
+                        session_id=session_id, user_id=int(user_id),
+                        chat_id=int(chat_id), product=product,
+                        proposal_text=session.proposal_text,
+                        intent=action_intent,
+                        assessment=confirm_assessment,
+                        thread_id=getattr(session, "thread_id", None))
+                if confirm_assessment.reason:
+                    reason_code = confirm_assessment.reason
+                    if reason_code == "protected_restriction":
+                        text = _VOTE_REASON_TEXT["protected_restriction"]
+                        if confirm_cap == moderation.CAP_UNMUTE:
+                            text = "Мут действует. " + text
+                    elif reason_code == "restriction_changed":
+                        text = ("Ограничение изменилось после оформления "
+                                "условий. Обнови карточку и проверь заново.")
+                    else:
+                        text = (_vote_reason_text(reason_code, False)
+                                or _VOTE_REASON_TEXT.get(
+                                    reason_code,
+                                    "Не удалось проверить текущее состояние. "
+                                    "Попробуй ещё раз."))
+                    return IntakeOutcome(
+                        STATUS_UNAVAILABLE, session_id=session_id,
+                        text=text, reason=reason_code,
+                        retryable=reason_code in (
+                            "membership_unverified",
+                            "permissions_unverified"))
         # Повторная проверка доступности/цены непосредственно перед оплатой.
         stored_tier_id = str(stored.get("tier_id") or "") or None
         offer, reason = await self._offer(
@@ -5622,6 +5970,17 @@ class ShopModerationIntake:
                     question=_REASON_TEXT.get(
                         facts.reason, "Не удалось подтвердить участника."),
                     missing=(facts.reason,))
+            # A username binding changed between preview and payment: the old
+            # choice is no longer current, stop before order/invoice.
+            stored_un = str(stored.get("target_username")
+                            or params.get("target_username") or "").lstrip("@")
+            current_un = str(getattr(facts, "username", "") or "").lstrip("@")
+            if stored_un and stored_un.casefold() != current_un.casefold():
+                return IntakeOutcome(
+                    STATUS_CLARIFICATION, session_id=session_id,
+                    text=("Логин участника изменился. Уточни цель заново."),
+                    question=("Логин участника изменился. Уточни цель заново."),
+                    missing=("target_identity_changed",))
         preview_source = fresh.preview or {}
         # The same projected-effect path as preview: an active restriction can
         # select a different timer range, and that must be material.
@@ -5636,7 +5995,8 @@ class ShopModerationIntake:
                 capability=rules_capability,
                 target_user_id=params.get("target_user_id"),
                 effect_seconds=(None if indefinite else duration),
-                moment=int(self._now()))
+                moment=int(self._now()),
+                assessment=confirm_assessment)
         except Exception:      # noqa: BLE001 — unknown timer basis
             return IntakeOutcome(
                 STATUS_UNAVAILABLE, session_id=session_id,
@@ -6135,6 +6495,8 @@ class ShopModerationIntake:
             question=session.question,
             preview=client_preview,
             missing=tuple(session.missing or ()),
+            revision=int(session.revision or 0),
+            written_revision=int(session.revision or 0),
             progress_key=progress_key)
 
     def session_snapshot(self, *, user_id: int, chat_id: int,
@@ -6347,6 +6709,6 @@ __all__ = [
     "INTAKE_PRODUCTS", "IntakeOutcome", "ShopModerationIntake",
     "preview_fingerprint",
     "STATUS_CANCELLED", "STATUS_CLARIFICATION", "STATUS_ERROR",
-    "STATUS_EXPIRED", "STATUS_NOT_OWNER", "STATUS_PREVIEW",
-    "STATUS_PURCHASED", "STATUS_UNAVAILABLE",
+    "STATUS_EXPIRED", "STATUS_NO_ACTION", "STATUS_NOT_OWNER",
+    "STATUS_PREVIEW", "STATUS_PURCHASED", "STATUS_UNAVAILABLE",
 ]

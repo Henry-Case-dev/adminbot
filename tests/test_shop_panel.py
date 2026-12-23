@@ -152,8 +152,12 @@ class FakeBot:
                 if not callback_id and not getattr(
                         target, "_from_callback", False):
                     target.answers.append(entry)
-            return SimpleNamespace(message_id=0,
-                                   ephemeral_message_id=eph_id)
+            return SimpleNamespace(
+                message_id=0, ephemeral_message_id=eph_id,
+                receiver_user=SimpleNamespace(id=int(receiver or 0),
+                                              is_bot=False),
+                chat=SimpleNamespace(id=chat_id, type="supergroup"),
+                message_thread_id=kwargs.get("message_thread_id"))
         return SimpleNamespace(message_id=self._message_id())
 
     async def edit_message_text(self, **kwargs):
