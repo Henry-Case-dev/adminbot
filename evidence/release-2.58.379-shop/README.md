@@ -1,6 +1,13 @@
 # Release 2.58.379 — shop audit (personal windows, truthful copy/addressee, private delivery)
 
 **Branch:** `release/2.58.379-final`
+**Release metadata commit:** `dce2664b063dac4c49caffb1bfaec6272771cd92`
+(tree `208620559526047e8ff04e6ee2d4331a907822a1`)
+**Release evidence (predeploy) commit / deployed:**
+`d6704b5c13c7ab857fb5b0df0bedce9c60a68162` (tree
+`2ecc304e557774f167bd4239e65561baab220652`)
+**Post-deploy evidence commit:** evidence-only child of `d6704b5c1`
+(`DEPLOY_FINAL.md` + deploy checks)
 **Owner audit:** `plans/owner_inputs/2026-12-23-shop-personal-windows-r06-audit.md`
 (byte-identical to owner input; already present in 2.58.378 R06 base)
 **Reviewed integration candidate (prior PASS):**

@@ -3,11 +3,14 @@
 ## Identity
 
 - Release branch: `release/2.58.379-final`
-- Release metadata commit (checked locally):
-  recorded in `DEPLOY_FINAL.md` after commit; metadata/docs/version + copied
-  independent review evidence only.
-- Release evidence commit: evidence-only child adding this predeploy package;
-  product runtime identical to reviewed candidate.
+- Release metadata commit: `dce2664b063dac4c49caffb1bfaec6272771cd92` (tree
+  `208620559526047e8ff04e6ee2d4331a907822a1`; metadata/docs/version + copied
+  independent review evidence only).
+- Release evidence commit / deployed: `d6704b5c13c7ab857fb5b0df0bedce9c60a68162`
+  (tree `2ecc304e557774f167bd4239e65561baab220652`); evidence-only child adding
+  the predeploy package; product runtime identical to reviewed candidate.
+- Post-deploy evidence commit: evidence-only child of `d6704b5c1` adding
+  `DEPLOY_FINAL.md` and deploy checks.
 - Reviewed integration candidate: `4f4681e10866e96722d4fe2eedc99a6e8f23ce49`
   (tree `4f7a28088a17220b979563b9cfd1558936dfca09`; prior independent PASS
   `independent-review/integration-review/REVIEW.md`).

@@ -1,0 +1,30 @@
+BEFORE_REPAIR:
+ D evidence/release-2.58.378-r06/DEPLOY_FINAL.md
+ D evidence/release-2.58.378-r06/checks/deploy_checkout_manifest.txt
+ D evidence/release-2.58.378-r06/checks/deploy_disk_backup.txt
+ D evidence/release-2.58.378-r06/checks/deploy_log_summary.txt
+ D evidence/release-2.58.378-r06/checks/deploy_post_summary.json
+ D evidence/release-2.58.378-r06/checks/deploy_post_web_checks.txt
+ D evidence/release-2.58.378-r06/checks/deploy_pre_summary.json
+ D evidence/release-2.58.378-r06/checks/deploy_restart.txt
+ D evidence/release-2.58.378-r06/checks/deploy_state_diff.txt
+ D evidence/release-2.58.378-r06/checks/final_checks.txt
+ M tools/virtual_sim_viewer/model.py
+ M tools/virtual_sim_viewer/render.py
+checkout_repair_rc=0
+HEAD=d6704b5c13c7ab857fb5b0df0bedce9c60a68162 TREE=2ecc304e557774f167bd4239e65561baab220652 BRANCH=release/2.58.379-final
+TRACKED_DIRTY=0
+UNTRACKED_ALL=606
+UNTRACKED_LIST_SHA=0fc9dde29d2cda81e4e1dca72156e1442fc33ee277f9b958322940562f149077
+APP_VERSION_LINE=APP_VERSION = "2.58.379"   # (23.12.2026): 2.58.379 - shop p
+MANIFEST_WRITE:
+[release-manifest] wrote .deploy/release.json | sha=d6704b5c13c7ab857fb5b0df0bedce9c60a68162 version=2.58.379 effect=deploy deployed_at=2026-12-23T01:55:59.427003Z
+manifest_rc=0
+MANIFEST_JSON:
+{"deployed_at": "2026-12-23T01:55:59.427003Z", "deployed_sha": "d6704b5c13c7ab857fb5b0df0bedce9c60a68162", "dirty_tracked": false, "effect": "deploy", "previous_sha": "a793ed63f68785b340c278657f6b29dae2489d4b", "previous_version": "2.58.378", "release_branch": "release/2.58.379-final", "schema": 1, "version": "2.58.379"}
+
+OWNERSHIP_REPAIR:
+-rw-r--r-- 1 adminbot adminbot 323 Dec 23 01:55 .deploy/release.json
+-rw------- 1 adminbot adminbot 8348 Dec 6 10:49 .env
+-rw-r----- 1 adminbot adminbot 15472549888 Dec 23 01:49 local_database.db
+/dev/vda1        99G   37G   57G  40% /

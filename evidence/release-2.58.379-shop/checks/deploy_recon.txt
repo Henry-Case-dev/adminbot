@@ -1,0 +1,29 @@
+UTC=2026-12-23T01:33:56Z
+WHOAMI=root
+HEAD=a793ed63f68785b340c278657f6b29dae2489d4b
+TREE=efd402e9066aebd9b68f79d1f96944f412ef33ff
+BRANCH=release/2.58.378-r06
+TRACKED_DIRTY=0
+UNTRACKED_ALL=606
+UNTRACKED_LIST_SHA=0fc9dde29d2cda81e4e1dca72156e1442fc33ee277f9b958322940562f149077
+MainPID=3436957
+NRestarts=0
+ExecMainStartTimestamp=Tue 2026-12-22 16:14:21 UTC
+ExecMainStatus=0
+WorkingDirectory=/var/www/admin_bot
+User=adminbot
+ActiveState=active
+SubState=running
+HEALTH_LOCAL:
+HTTP/1.1 200 OK
+date: Wed, 23 Dec 2026 01:33:56 GMT
+server: uvicorn
+cache-control: no-store
+content-length: 36
+content-type: application/json
+
+{"status":"ok","version":"2.58.378"}VENV_PY=/var/www/admin_bot/venv/bin/python
+DISK:
+Filesystem      Size  Used Avail Use% Mounted on
+/dev/vda1        99G   37G   57G  40% /
+/dev/vda1        99G   37G   57G  40% /

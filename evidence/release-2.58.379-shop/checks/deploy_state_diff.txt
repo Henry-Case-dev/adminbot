@@ -1,0 +1,73 @@
+# 2.58.379 deploy state diff (pre 2.58.378 -> post 2.58.379)
+
+- app_version: 2.58.378 -> 2.58.379
+- git head: a793ed63f68785b340c278657f6b29dae2489d4b -> d6704b5c13c7ab857fb5b0df0bedce9c60a68162
+- git tree: efd402e9066aebd9b68f79d1f96944f412ef33ff -> 2ecc304e557774f167bd4239e65561baab220652
+- git branch: release/2.58.378-r06 -> release/2.58.379-final
+- tracked_dirty: 0 -> 0
+- untracked_count: 606 -> 606 (sha 29fcf9c9d8cfa3345f223568e25a10197540b8c559ba414958b511e4b095d4bd -> 29fcf9c9d8cfa3345f223568e25a10197540b8c559ba414958b511e4b095d4bd)
+
+## SQLite
+- user_version: 65 -> 66
+- tables: 170 -> 172 (+2 new tables: shop_panel_deliveries=True, shop_panel_links=True)
+- schema_migrations count: 54 -> 55
+- schema_migrations tail post: [[62, 'obligations_v62'], [63, 'obligations_effect_journal_v63'], [64, 'directive_event_content_v64'], [65, 'incident_job_evidence_v65'], [66, 'shop_window_deliveries_v66']]
+- schema constants: global 66, SHOP 56, SHOP_VOTES 55
+
+Counts pre -> post:
+- action_directives: 69 -> 69 (unchanged)
+- obligation_effects: 32 -> 32 (unchanged)
+- schema_migrations: 54 -> 55
+- shop_idempotency: 627 -> 627 (unchanged)
+- shop_ledger: 0 -> 0 (unchanged)
+- shop_order_events: 719 -> 719 (unchanged)
+- shop_orders: 92 -> 92 (unchanged)
+- shop_panel_deliveries: None -> 0
+- shop_panel_drafts: 215 -> 215 (unchanged)
+- shop_panel_links: None -> 0
+- shop_panel_windows: 0 -> 0 (unchanged)
+- shop_vote_ballots: 117 -> 117 (unchanged)
+- shop_vote_events: 313 -> 313 (unchanged)
+- shop_votes: 49 -> 49 (unchanged)
+- tg_chat_membership: 90 -> 90 (unchanged)
+
+Row preservation (rowid snapshots):
+- action_directives: count 69 -> 69, rows missing=0 added=0 changed=0 (unchanged)
+- obligation_effects: count 32 -> 32, rows missing=0 added=0 changed=0 (unchanged)
+- shop_orders: count 92 -> 92, rows missing=0 added=0 changed=92 — all 92 rows preserved by id; existing columns byte-identical pre/post excluding the additive nullable shop_orders.invoice_link column added by reviewed candidate ensure_schema (_ensure_order_columns); no new orders/invoices; order_events=719 unchanged, ledger=0 unchanged, idempotency=627 unchanged
+- shop_panel_drafts: count 215 -> 215, rows missing=0 added=0 changed=11 — all 215 rows preserved by id; exactly 11 rows updated by startup legacy public closure (logged closed=11, skipped=0): old public anchors cleared (panel_message_id=NULL, session_message_id=NULL), revision/updated_at/reply_target_json updated; no personal text leak and no orders/invoices created
+- shop_panel_windows: count 0 -> 0, rows missing=0 added=0 changed=0 (unchanged)
+- shop_votes: count 49 -> 49, rows missing=0 added=0 changed=0 (unchanged)
+- shop_vote_ballots: count 117 -> 117, rows missing=0 added=0 changed=0 (unchanged)
+- shop_vote_events: count 313 -> 313, rows missing=0 added=0 changed=0 (unchanged)
+- shop_idempotency: count 627 -> 627, rows missing=0 added=0 changed=0 (unchanged)
+- shop_order_events: count 719 -> 719, rows missing=0 added=0 changed=0 (unchanged)
+- shop_ledger: count 0 -> 0, rows missing=0 added=0 changed=0 (unchanged)
+- tg_chat_membership: count 90 -> 90, rows missing=0 added=0 changed=81 — all 90 rows preserved by id; 81 rows updated only in startup MTProto full-sync metadata fields (updated_at=1797991019 etc); counts/logic unchanged
+
+## Prompt pins
+- FACTORY_SET_SHA256_12: f2fcbcef6056 -> 0926fa66c65f
+- factory_set_fingerprint: f2fcbcef6056 -> 0926fa66c65f
+- seal_integrity: {} -> {}
+- label factcheck.subject: factcheck-subject-s13-p0-live-fix -> factcheck-subject-s13-p0-live-fix; seal ['factcheck-subject-s13-p0-live-fix', 'ba33debd4c1e'] -> ['factcheck-subject-s13-p0-live-fix', 'ba33debd4c1e']
+- label temporal.analyst: temporal-analyst-fct113-192-u1-p0-live-fix3 -> temporal-analyst-fct113-192-u1-p0-live-fix3; seal ['temporal-analyst-fct113-192-u1-p0-live-fix3', '46dabfbfaa50'] -> ['temporal-analyst-fct113-192-u1-p0-live-fix3', '46dabfbfaa50']
+- label temporal.validator: temporal-validator-fc04-corrective-p0-live-fix3 -> temporal-validator-fc04-corrective-p0-live-fix3; seal ['temporal-validator-fc04-corrective-p0-live-fix3', '518956ab14f7'] -> ['temporal-validator-fc04-corrective-p0-live-fix3', '518956ab14f7']
+- label shop.task_plan: shop-task-plan-10 -> shop-task-plan-11; seal ['shop-task-plan-10', 'bc00a956469a'] -> ['shop-task-plan-11', '52b2ce71af3d']
+- label shop.moderation.intent: shop-moderation-intent-10 -> shop-moderation-intent-11; seal ['shop-moderation-intent-10', '6191ccca6d9b'] -> ['shop-moderation-intent-11', '6509c2130b5d']
+- labels_sha: 454a1cb692f8f0f2f2b8f3204846a2ad0d5d834c4b3bec1ad51eb65c9f9c2f61 -> 586a8d4e4aafb2cd46c03fee9a52344cd431ead62dd52fbdf3bc4910cd610d4c
+- seals_sha: c8a1c56132c7401e43df7370432c19abd89c89307a255e256a813b9a45c26718 -> 86f17932d1e6cbdba4300cde10f585cc68639e10914080847415e5362c2b4c43
+
+## PostgreSQL
+- bot_admins: count 4 unchanged; sha256 unchanged (7ca7f6699168)
+- bot_roles: count 4 unchanged; sha256 unchanged (49aee2511506)
+- bot_settings: count 589 unchanged; sha256 unchanged (a5e9812f0dce)
+- chat_admins: count 1 unchanged; sha256 unchanged (b81a0867496e)
+- chat_links: count 1 unchanged; sha256 unchanged (71a5092edc29)
+- chat_profiles: count 4 unchanged; sha256 unchanged (fa10e831aa17)
+- personas: count 2 unchanged; sha256 unchanged (10de20ff4742)
+- prompt_activations: count 251 -> 253; sha256 changed (18ff57f125ac -> 6fcdb2c6e68d)
+- prompt_revisions: count 249 -> 251; sha256 changed (ede34c11e721 -> f3c735e2a7b8)
+- prompt_revisions 249->251 and prompt_activations 251->253 are exactly 2 new shop code-scope factory rows created at 2026-12-23 01:56:23.901920+00:00:
+  - shop.task_plan: rev:bfd440edf9f0 content_sha12=52b2ce71af3d factory_revision=fac:f565dd13f407 activation 3009 deploy_activate applied
+  - shop.moderation.intent: rev:223677e3c639 content_sha12=6509c2130b5d factory_revision=fac:e1c61ad58156 activation 3008 deploy_activate applied
+- No owner prompt revisions/activations changed; bot_settings/personas/roles/admins/chat_admins/chat_links/chat_profiles counts+hashes unchanged.

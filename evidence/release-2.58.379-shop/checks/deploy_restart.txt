@@ -1,0 +1,34 @@
+UTC_BEFORE=2026-12-23T01:56:07Z
+UNIT_BEFORE:
+MainPID=3436957
+NRestarts=0
+ExecMainStartTimestamp=Tue 2026-12-22 16:14:21 UTC
+ExecMainStatus=0
+WorkingDirectory=/var/www/admin_bot
+User=adminbot
+ActiveState=active
+SubState=running
+JOURNAL_SINCE=2026-12-23 01:56:07
+RESTART:
+restart_rc=0
+UTC_AFTER=2026-12-23T01:56:19Z
+UNIT_AFTER_RESTART:
+MainPID=3618808
+NRestarts=0
+ExecMainStartTimestamp=Wed 2026-12-23 01:56:19 UTC
+ExecMainStatus=0
+WorkingDirectory=/var/www/admin_bot
+User=adminbot
+ActiveState=active
+SubState=running
+HEALTH_WAIT:
+HEALTH_READY_AT=2026-12-23T01:56:58Z attempts=40 body={"status":"ok","version":"2.58.379"}
+HEALTH_LOCAL_FINAL:
+HTTP/1.1 200 OK
+date: Wed, 23 Dec 2026 01:56:57 GMT
+server: uvicorn
+cache-control: no-store
+content-length: 36
+content-type: application/json
+
+{"status":"ok","version":"2.58.379"}UTC_FINAL=2026-12-23T01:56:58Z

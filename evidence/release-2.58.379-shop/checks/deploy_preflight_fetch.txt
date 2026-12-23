@@ -1,0 +1,30 @@
+OWNER=adminbot:adminbot adminbot:adminbot 
+GIT_AS_ADMINBOT:
+a793ed63f68785b340c278657f6b29dae2489d4b
+REMOTE:
+origin	https://github.com/Henry-Case-dev/adminbot (fetch)
+origin	https://github.com/Henry-Case-dev/adminbot (push)
+BACKUP_STATUS:
+{"current_filename": "local_database_current.db.zst", "current_verified": true, "dir": "backups", "free_bytes": 60506087424, "legacy_count": 0, "legacy_full_copies": [], "manifest": {"compression": "zstd", "compression_level": "3", "created_at": "2026-12-23T01:54:49.094460Z", "created_ts": 1797990889.09446, "dataset": "sqlite_adminbot", "filename": "local_database_current.db.zst", "format": "sqlite-zstd", "kind": "full_snapshot", "legacy_adopted": false, "purposes": ["deploy"], "schema": 1, "sha256": "88a60dc337130eae9827c062f8d8db4ec61458a56201968376636c8f92e7f7ce", "size_bytes": 2728557810, "source": {"db_bytes": 15472410624, "method": "sqlite_online_backup", "user_version": 65, "wal_bytes": 18243392}, "sqlite": {"integrity_check": "ok", "page_count": 3777463, "schema_objects": 485, "user_version": 65}, "status": "verified", "uncompressed_bytes": 15472488448, "uncompressed_sha256": "46f1ebad0599b147a7c5a67d5cd8b0dbd71f245a7259554077fea89d2d3dd661", "verification": {"integrity_check": "ok", "reason": "zstd_effective", "roundtrip": "sha256_matched"}, "verified_at": "2026-12-23T01:54:49.094733Z"}, "verify_error": ""}
+backup_status_rc=0
+FETCH:
+error: cannot lock ref 'refs/remotes/origin/feature/shop-private-windows-2026-12-23': Unable to create '/var/www/admin_bot/.git/refs/remotes/origin/feature/shop-private-windows-2026-12-23.lock': Permission denied
+From https://github.com/Henry-Case-dev/adminbot
+ ! 5fae7b070..fa98a45dd  feature/shop-private-windows-2026-12-23 -> origin/feature/shop-private-windows-2026-12-23  (unable to update local ref)
+error: cannot update the ref 'refs/remotes/origin/release/2.58.378-r06': unable to append to '.git/logs/refs/remotes/origin/release/2.58.378-r06': Permission denied
+ ! a793ed63f..607474712  release/2.58.378-r06   -> origin/release/2.58.378-r06  (unable to update local ref)
+ * [new branch]          release/2.58.379-final -> origin/release/2.58.379-final
+ * [new branch]          release/2.58.379-shop  -> origin/release/2.58.379-shop
+fetch_rc=0
+REFS:
+d6704b5c13c7ab857fb5b0df0bedce9c60a68162
+3be32bd009b2198f513083177e34eeba47c1b709
+COMMIT_OK a793ed63f68785b340c278657f6b29dae2489d4b
+COMMIT_OK 607474712601bcf9208727fae4e7fcc2077e234b
+COMMIT_OK 3be32bd009b2198f513083177e34eeba47c1b709
+COMMIT_OK 4f4681e10866e96722d4fe2eedc99a6e8f23ce49
+COMMIT_OK d6704b5c13c7ab857fb5b0df0bedce9c60a68162
+ANCESTOR_OK a793ed63f68785b340c278657f6b29dae2489d4b
+ANCESTOR_OK 607474712601bcf9208727fae4e7fcc2077e234b
+ANCESTOR_OK 3be32bd009b2198f513083177e34eeba47c1b709
+PRE_HEAD=a793ed63f68785b340c278657f6b29dae2489d4b TREE=efd402e9066aebd9b68f79d1f96944f412ef33ff BRANCH=release/2.58.378-r06
