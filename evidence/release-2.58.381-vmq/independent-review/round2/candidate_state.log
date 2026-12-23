@@ -1,0 +1,36 @@
+HEAD cd4116b3801921c663e0541dadd54dcff3c58463
+TREE 40150444c89938e1cdb8db2503f0365e2a2cc933
+BRANCH feature/vmq-onto-01-continuation
+ORIGIN cd4116b3801921c663e0541dadd54dcff3c58463
+STATUS_CLEAN true
+535b38f598bdd9c6568ef2a080b13dc7f9c5cc0c ancestor:0
+ea59aa85e ancestor:0
+cd57fbc1b58a48c7f8f35182ba247a4b2fcaea5e ancestor:0
+1b4f1590d2f321b32e7155da41237b011ca05814 ancestor:0
+--- changed vs base
+A	plans/features/vmq-onto-01/evidence/continuation-2.58.380/README.md
+A	plans/features/vmq-onto-01/evidence/continuation-2.58.380/probe_continuation.py
+A	plans/features/vmq-onto-01/evidence/continuation-2.58.380/probe_review_fixes.py
+A	plans/features/vmq-onto-01/evidence/continuation-2.58.380/review-fixes-probe.json
+A	plans/features/vmq-onto-01/evidence/continuation-2.58.380/summary.json
+A	plans/features/vmq-onto-01/evidence/vmq-q0-ibm/demand-first-events.json
+A	plans/features/vmq-onto-01/evidence/vmq-q0/failover-matrix.json
+A	plans/features/vmq-onto-01/requirements-map.json
+M	services/mca_process_registry.py
+M	services/mca_random_source.py
+M	tests/test_mca10a_random_source_block_b_round1037.py
+M	tests/test_mca10a_random_source_block_e_round1037.py
+A	tests/test_vmq_q02_q03_review_fixes.py
+A	tests/test_vmq_q03_ibm_demand.py
+--- changed vs round1 HEAD
+M	plans/features/vmq-onto-01/evidence/continuation-2.58.380/README.md
+A	plans/features/vmq-onto-01/evidence/continuation-2.58.380/probe_review_fixes.py
+A	plans/features/vmq-onto-01/evidence/continuation-2.58.380/review-fixes-probe.json
+M	plans/features/vmq-onto-01/evidence/continuation-2.58.380/summary.json
+M	plans/features/vmq-onto-01/evidence/vmq-q0-ibm/demand-first-events.json
+M	plans/features/vmq-onto-01/evidence/vmq-q0/failover-matrix.json
+M	plans/features/vmq-onto-01/requirements-map.json
+M	services/mca_random_source.py
+A	tests/test_vmq_q02_q03_review_fixes.py
+--- protected paths diff
+NONE

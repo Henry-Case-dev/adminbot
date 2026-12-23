@@ -1,0 +1,12 @@
+=== primary_stock 1 fallback_stock 1 prng False
+results [(0, 'quantum', 'anu', None, False), (0, 'quantum', 'lfdr', 'provider_unavailable', False)]
+fallback events []
+draw rows [{'chat_id': 1, 'purpose': 'race1', 'source': 'quantum', 'provider': 'anu', 'fallback_reason': None}, {'chat_id': 2, 'purpose': 'race2', 'source': 'quantum', 'provider': 'lfdr', 'fallback_reason': 'provider_unavailable'}]
+=== primary_stock 1 fallback_stock 0 prng True
+results [(0, 'quantum', 'anu', None, False), (1, 'pseudorandom', None, 'provider_unavailable', False)]
+fallback events [{"event_name": "random_fallback", "outcome": "silent", "reason_code": "random_fallback", "stage": "fallback", "entity": {"blocker": "provider_unavailable", "deferred": false, "transition": "prng", "selected_source": "quantum", "effective_source": "quantum", "primary_provider": "anu", "resolved_primary": "anu", "effective_provider": "anu", "effective_order": ["anu", "lfdr"], "fallback_order": ["lfdr"], "fallback_order_mode": "manual", "fallback_reason": null, "skip_reasons": []}}]
+draw rows [{'chat_id': 1, 'purpose': 'race1', 'source': 'quantum', 'provider': 'anu', 'fallback_reason': None}, {'chat_id': 2, 'purpose': 'race2', 'source': 'pseudorandom', 'provider': 'python-random', 'fallback_reason': 'provider_unavailable'}]
+=== primary_stock 1 fallback_stock 1 prng True
+results [(0, 'quantum', 'anu', None, False), (0, 'quantum', 'lfdr', 'provider_unavailable', False)]
+fallback events []
+draw rows [{'chat_id': 1, 'purpose': 'race1', 'source': 'quantum', 'provider': 'anu', 'fallback_reason': None}, {'chat_id': 2, 'purpose': 'race2', 'source': 'quantum', 'provider': 'lfdr', 'fallback_reason': 'provider_unavailable'}]

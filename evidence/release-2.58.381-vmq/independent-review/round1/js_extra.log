@@ -1,0 +1,3 @@
+node --check web/app.js
+APP_JS_SYNTAX_OK
+node --check web/index.html skipped (html)

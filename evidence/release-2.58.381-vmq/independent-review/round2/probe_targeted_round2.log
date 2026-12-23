@@ -1,0 +1,201 @@
+PASS race_provider_repeat_10_rounds :: []
+PASS race_prng_repeat_10_rounds :: []
+PASS race_3_prng_no_duplicate_events :: {'events': [{'event_name': 'random_fallback', 'outcome': 'silent', 'level': 'WARN', 'reason_code': 'random_fallback', 'stage': 'fallback', 'entity': {'blocker': 'provider_unavailable', 'deferred': False, 'transition': 'prng', 'effective_local_prng': True, 'selected_source': 'quantum', 'effective_source': 'pseudorandom', 'primary_provider': 'anu', 'resolved_primary': 'anu', 'effective_provider': None, 'effective_order': ['anu', 'lfdr'], 'fallback_order': ['lfdr'], 'fallback_order_mode': 'manual', 'fallback_reason': 'provider_unavailable', 'skip_reasons': [{'provider': 'anu', 'reason': 'reserve_empty'}, {'provider': 'lfdr', 'reason': 'reserve_empty'}]}}], 'rows': [{'chat_id': 0, 'source': 'quantum', 'provider': 'anu', 'fallback_reason': None}, {'chat_id': 1, 'source': 'pseudorandom', 'provider': 'python-random', 'fallback_reason': 'provider_unavailable'}, {'chat_id': 2, 'source': 'pseudorandom', 'provider': 'python-random', 'fallback_reason': 'provider_unavailable'}]}
+PASS race_4_provider_then_prng_events_truthful :: {'events': [{'event_name': 'random_fallback', 'outcome': 'silent', 'level': 'INFO', 'reason_code': 'fallback_engaged', 'stage': 'fallback', 'entity': {'blocker': 'reserve_empty', 'deferred': False, 'transition': 'provider', 'effective_local_prng': False, 'selected_source': 'quantum', 'effective_source': 'quantum', 'primary_provider': 'anu', 'resolved_primary': 'anu', 'effective_provider': 'lfdr', 'effective_order': ['anu', 'lfdr'], 'fallback_order': ['lfdr'], 'fallback_order_mode': 'manual', 'fallback_reason': 'reserve_empty', 'skip_reasons': [{'provider': 'anu', 'reason': 'reserve_empty'}]}}, {'event_name': 'random_fallback', 'outcome': 'silent', 'level': 'WARN', 'reason_code': 'random_fallback', 'stage': 'fallback', 'entity': {'blocker': 'provider_unavailable', 'deferred': False, 'transition': 'prng', 'effective_local_prng': True, 'selected_source': 'quantum', 'effective_source': 'pseudorandom', 'primary_provider': 'anu', 'resolved_primary': 'anu', 'effective_provider': None, 'effective_order': ['anu', 'lfdr'], 'fallback_order': ['lfdr'], 'fallback_order_mode': 'manual', 'fallback_reason': 'provider_unavailable', 'skip_reasons': [{'provider': 'anu', 'reason': 'reserve_empty'}, {'provider': 'lfdr', 'reason': 'reserve_empty'}]}}], 'rows': [{'chat_id': 0, 'source': 'quantum', 'provider': 'anu', 'fallback_reason': None}, {'chat_id': 2, 'source': 'quantum', 'provider': 'lfdr', 'fallback_reason': 'reserve_empty'}, {'chat_id': 1, 'source': 'quantum', 'provider': 'lfdr', 'fallback_reason': 'reserve_empty'}, {'chat_id': 3, 'source': 'pseudorandom', 'provider': 'python-random', 'fa
+PASS race_stale_config_truth_and_quarantine :: {'ev': [{'event_name': 'random_fallback', 'outcome': 'silent', 'level': 'INFO', 'reason_code': 'fallback_engaged', 'stage': 'fallback', 'entity': {'blocker': 'stale_config', 'deferred': False, 'transition': 'provider', 'effective_local_prng': False, 'selected_source': 'quantum', 'effective_source': 'quantum', 'primary_provider': 'anu', 'resolved_primary': 'anu', 'effective_provider': 'lfdr', 'effective_order': ['anu', 'lfdr'], 'fallback_order': ['lfdr'], 'fallback_order_mode': 'manual', 'fallback_reason': 'stale_config', 'skip_reasons': [{'provider': 'anu', 'reason': 'stale_config'}]}}], 'pres': {}, 'pstock': {'anu': 3}, 'quarantined': {'ibm_quantum': 0, 'anu': 3, 'lfdr': 0}, 'snap_skip': [{'provider': 'anu', 'reason': 'stale_config'}, {'provider': 'lfdr', 'reason': 'reserve_empty'}], 'rows': [{'chat_id': 1, 'source': 'quantum', 'provider': 'anu', 'fallback_reason': None}, {'chat_id': 2, 'source': 'quantum', 'provider': 'lfdr', 'fallback_reason': 'stale_config'}]}
+PASS threads_8_draws_no_deadlock_truthful_events :: {'errors': [], 'rows_count': 8, 'events': ['fallback_engaged', 'random_fallback'], 'results': [('quantum', 'anu'), ('quantum', 'lfdr'), ('pseudorandom', None), ('pseudorandom', None), ('pseudorandom', None), ('pseudorandom', None), ('pseudorandom', None), ('pseudorandom', None)]}
+PASS draw_probability_race_provider_truth :: {'ev': [{'event_name': 'random_fallback', 'outcome': 'silent', 'level': 'INFO', 'reason_code': 'fallback_engaged', 'stage': 'fallback', 'entity': {'blocker': 'reserve_empty', 'deferred': False, 'transition': 'provider', 'effective_local_prng': False, 'selected_source': 'quantum', 'effective_source': 'quantum', 'primary_provider': 'anu', 'resolved_primary': 'anu', 'effective_provider': 'lfdr', 'effective_order': ['anu', 'lfdr'], 'fallback_order': ['lfdr'], 'fallback_order_mode': 'manual', 'fallback_reason': 'reserve_empty', 'skip_reasons': [{'provider': 'anu', 'reason': 'reserve_empty'}]}}], 'rows': [{'chat_id': 1, 'source': 'quantum', 'provider': 'anu', 'fallback_reason': None}, {'chat_id': 2, 'source': 'quantum', 'provider': 'lfdr', 'fallback_reason': 'reserve_empty'}], 'r': [('quantum', 'anu', None), ('quantum', 'lfdr', 'reserve_empty')]}
+PASS draw_probability_race_prng_truth :: {'ev': [{'event_name': 'random_fallback', 'outcome': 'silent', 'level': 'WARN', 'reason_code': 'random_fallback', 'stage': 'fallback', 'entity': {'blocker': 'provider_unavailable', 'deferred': False, 'transition': 'prng', 'effective_local_prng': True, 'selected_source': 'quantum', 'effective_source': 'pseudorandom', 'primary_provider': 'anu', 'resolved_primary': 'anu', 'effective_provider': None, 'effective_order': ['anu', 'lfdr'], 'fallback_order': ['lfdr'], 'fallback_order_mode': 'manual', 'fallback_reason': 'provider_unavailable', 'skip_reasons': [{'provider': 'anu', 'reason': 'reserve_empty'}, {'provider': 'lfdr', 'reason': 'reserve_empty'}]}}], 'rows': [{'chat_id': 1, 'source': 'quantum', 'provider': 'anu', 'fallback_reason': None}, {'chat_id': 2, 'source': 'pseudorandom', 'provider': 'python-random', 'fallback_reason': 'provider_unavailable'}], 'r': [('quantum', 'anu', None), ('pseudorandom', None, 'provider_unavailable')]}
+PASS auto_refill_false_draw_index_event_no_task :: {'demand': [{'event_name': 'random_ibm_demand', 'outcome': 'skipped', 'level': 'INFO', 'provider': 'ibm_quantum', 'chat_id': '42', 'stage': 'demand', 'entity': {'decision': 'not_submitted', 'reason': 'auto_refill_disabled', 'origin': 'operation', 'purpose': 'archive_sample', 'job_id': None, 'task_job_id': None, 'requested_at': 1797998744, 'pool_ready': 0, 'primary_provider': 'ibm_quantum', 'resolved_primary': 'ibm_quantum', 'effective_provider': None, 'effective_source': 'pseudorandom', 'effective_order': ['ibm_quantum', 'anu', 'lfdr'], 'fallback_order_mode': 'automatic', 'skip_reasons': [{'provider': 'ibm_quantum', 'reason': 'reserve_empty'}, {'provider': 'anu', 'reason': 'provider_unconfigured'}, {'provider': 'lfdr', 'reason': 'reserve_empty'}]}}], 'tasks': {}}
+PASS auto_refill_false_draw_probability_event_no_task :: {'demand': [{'event_name': 'random_ibm_demand', 'outcome': 'skipped', 'level': 'INFO', 'provider': 'ibm_quantum', 'chat_id': '43', 'stage': 'demand', 'entity': {'decision': 'not_submitted', 'reason': 'auto_refill_disabled', 'origin': 'operation', 'purpose': 'nostalgia_publication', 'job_id': None, 'task_job_id': None, 'requested_at': 1797998744, 'pool_ready': 0, 'primary_provider': 'ibm_quantum', 'resolved_primary': 'ibm_quantum', 'effective_provider': None, 'effective_source': 'pseudorandom', 'effective_order': ['ibm_quantum', 'anu', 'lfdr'], 'fallback_order_mode': 'automatic', 'skip_reasons': [{'provider': 'ibm_quantum', 'reason': 'reserve_empty'}, {'provider': 'anu', 'reason': 'provider_unconfigured'}, {'provider': 'lfdr', 'reason': 'reserve_empty'}]}}], 'tasks': {}}
+PASS auto_refill_false_dream_event_no_task :: {'demand': [{'event_name': 'random_ibm_demand', 'outcome': 'skipped', 'level': 'INFO', 'provider': 'ibm_quantum', 'chat_id': '44', 'stage': 'demand', 'entity': {'decision': 'not_submitted', 'reason': 'auto_refill_disabled', 'origin': 'operation', 'purpose': 'less_studied_periods', 'job_id': None, 'task_job_id': None, 'requested_at': 1797998744, 'pool_ready': 0, 'primary_provider': 'ibm_quantum', 'resolved_primary': 'ibm_quantum', 'effective_provider': None, 'effective_source': 'pseudorandom', 'effective_order': ['ibm_quantum', 'anu', 'lfdr'], 'fallback_order_mode': 'automatic', 'skip_reasons': [{'provider': 'ibm_quantum', 'reason': 'reserve_empty'}, {'provider': 'anu', 'reason': 'provider_unconfigured'}, {'provider': 'lfdr', 'reason': 'reserve_empty'}]}}], 'tasks': {}}[random_source] provider reserve read failed | provider=lfdr
+Traceback (most recent call last):
+  File "/scratch/worktrees/b09e23f3a1543f6e/vmq-onto-01-3689dd92710d-e899d6c5/services/mca_random_source.py", line 5587, in _provider_reserve_map
+    reserve = await st.provider_reserve(
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/scratch/worktrees/b09e23f3a1543f6e/vmq-onto-01-3689dd92710d-e899d6c5/services/mca_random_source.py", line 3489, in provider_reserve
+    cursor = await self._db.db.execute(
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/scratch/r05-venv312/lib/python3.12/site-packages/aiosqlite/core.py", line 223, in execute
+    cursor = await self._execute(self._conn.execute, sql, parameters)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/scratch/r05-venv312/lib/python3.12/site-packages/aiosqlite/core.py", line 160, in _execute
+    return await future
+           ^^^^^^^^^^^^
+  File "/scratch/r05-venv312/lib/python3.12/site-packages/aiosqlite/core.py", line 63, in _connection_worker_thread
+    result = function()
+             ^^^^^^^^^^
+sqlite3.ProgrammingError: Cannot operate on a closed database.
+[random_source] provider reserve read failed | provider=ibm_quantum
+Traceback (most recent call last):
+  File "/scratch/worktrees/b09e23f3a1543f6e/vmq-onto-01-3689dd92710d-e899d6c5/services/mca_random_source.py", line 5587, in _provider_reserve_map
+    reserve = await st.provider_reserve(
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/scratch/worktrees/b09e23f3a1543f6e/vmq-onto-01-3689dd92710d-e899d6c5/services/mca_random_source.py", line 3489, in provider_reserve
+    cursor = await self._db.db.execute(
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/scratch/r05-venv312/lib/python3.12/site-packages/aiosqlite/core.py", line 223, in execute
+    cursor = await self._execute(self._conn.execute, sql, parameters)
+                                 ^^^^^^^^^^
+  File "/scratch/r05-venv312/lib/python3.12/site-packages/aiosqlite/core.py", line 137, in _conn
+    raise ValueError("no active connection")
+ValueError: no active connection
+[random_source] provider reserve read failed | provider=anu
+Traceback (most recent call last):
+  File "/scratch/worktrees/b09e23f3a1543f6e/vmq-onto-01-3689dd92710d-e899d6c5/services/mca_random_source.py", line 5587, in _provider_reserve_map
+    reserve = await st.provider_reserve(
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/scratch/worktrees/b09e23f3a1543f6e/vmq-onto-01-3689dd92710d-e899d6c5/services/mca_random_source.py", line 3489, in provider_reserve
+    cursor = await self._db.db.execute(
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/scratch/r05-venv312/lib/python3.12/site-packages/aiosqlite/core.py", line 223, in execute
+    cursor = await self._execute(self._conn.execute, sql, parameters)
+                                 ^^^^^^^^^^
+  File "/scratch/r05-venv312/lib/python3.12/site-packages/aiosqlite/core.py", line 137, in _conn
+    raise ValueError("no active connection")
+ValueError: no active connection
+[random_source] provider reserve read failed | provider=lfdr
+Traceback (most recent call last):
+  File "/scratch/worktrees/b09e23f3a1543f6e/vmq-onto-01-3689dd92710d-e899d6c5/services/mca_random_source.py", line 5587, in _provider_reserve_map
+    reserve = await st.provider_reserve(
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/scratch/worktrees/b09e23f3a1543f6e/vmq-onto-01-3689dd92710d-e899d6c5/services/mca_random_source.py", line 3489, in provider_reserve
+    cursor = await self._db.db.execute(
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/scratch/r05-venv312/lib/python3.12/site-packages/aiosqlite/core.py", line 223, in execute
+    cursor = await self._execute(self._conn.execute, sql, parameters)
+                                 ^^^^^^^^^^
+  File "/scratch/r05-venv312/lib/python3.12/site-packages/aiosqlite/core.py", line 137, in _conn
+    raise ValueError("no active connection")
+ValueError: no active connection
+[random_source] provider reserve read failed | provider=ibm_quantum
+Traceback (most recent call last):
+  File "/scratch/worktrees/b09e23f3a1543f6e/vmq-onto-01-3689dd92710d-e899d6c5/services/mca_random_source.py", line 5587, in _provider_reserve_map
+    reserve = await st.provider_reserve(
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/scratch/worktrees/b09e23f3a1543f6e/vmq-onto-01-3689dd92710d-e899d6c5/services/mca_random_source.py", line 3489, in provider_reserve
+    cursor = await self._db.db.execute(
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/scratch/r05-venv312/lib/python3.12/site-packages/aiosqlite/core.py", line 223, in execute
+    cursor = await self._execute(self._conn.execute, sql, parameters)
+                                 ^^^^^^^^^^
+  File "/scratch/r05-venv312/lib/python3.12/site-packages/aiosqlite/core.py", line 137, in _conn
+    raise ValueError("no active connection")
+ValueError: no active connection
+[random_source] provider reserve read failed | provider=anu
+Traceback (most recent call last):
+  File "/scratch/worktrees/b09e23f3a1543f6e/vmq-onto-01-3689dd92710d-e899d6c5/services/mca_random_source.py", line 5587, in _provider_reserve_map
+    reserve = await st.provider_reserve(
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/scratch/worktrees/b09e23f3a1543f6e/vmq-onto-01-3689dd92710d-e899d6c5/services/mca_random_source.py", line 3489, in provider_reserve
+    cursor = await self._db.db.execute(
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/scratch/r05-venv312/lib/python3.12/site-packages/aiosqlite/core.py", line 223, in execute
+    cursor = await self._execute(self._conn.execute, sql, parameters)
+                                 ^^^^^^^^^^
+  File "/scratch/r05-venv312/lib/python3.12/site-packages/aiosqlite/core.py", line 137, in _conn
+    raise ValueError("no active connection")
+ValueError: no active connection
+[random_source] provider reserve read failed | provider=lfdr
+Traceback (most recent call last):
+  File "/scratch/worktrees/b09e23f3a1543f6e/vmq-onto-01-3689dd92710d-e899d6c5/services/mca_random_source.py", line 5587, in _provider_reserve_map
+    reserve = await st.provider_reserve(
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/scratch/worktrees/b09e23f3a1543f6e/vmq-onto-01-3689dd92710d-e899d6c5/services/mca_random_source.py", line 3489, in provider_reserve
+    cursor = await self._db.db.execute(
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/scratch/r05-venv312/lib/python3.12/site-packages/aiosqlite/core.py", line 223, in execute
+    cursor = await self._execute(self._conn.execute, sql, parameters)
+                                 ^^^^^^^^^^
+  File "/scratch/r05-venv312/lib/python3.12/site-packages/aiosqlite/core.py", line 137, in _conn
+    raise ValueError("no active connection")
+ValueError: no active connection
+[random_source] provider reserve read failed | provider=ibm_quantum
+Traceback (most recent call last):
+  File "/scratch/worktrees/b09e23f3a1543f6e/vmq-onto-01-3689dd92710d-e899d6c5/services/mca_random_source.py", line 5587, in _provider_reserve_map
+    reserve = await st.provider_reserve(
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/scratch/worktrees/b09e23f3a1543f6e/vmq-onto-01-3689dd92710d-e899d6c5/services/mca_random_source.py", line 3489, in provider_reserve
+    cursor = await self._db.db.execute(
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/scratch/r05-venv312/lib/python3.12/site-packages/aiosqlite/core.py", line 223, in execute
+    cursor = await self._execute(self._conn.execute, sql, parameters)
+                                 ^^^^^^^^^^
+  File "/scratch/r05-venv312/lib/python3.12/site-packages/aiosqlite/core.py", line 137, in _conn
+    raise ValueError("no active connection")
+ValueError: no active connection
+[random_source] provider reserve read failed | provider=anu
+Traceback (most recent call last):
+  File "/scratch/worktrees/b09e23f3a1543f6e/vmq-onto-01-3689dd92710d-e899d6c5/services/mca_random_source.py", line 5587, in _provider_reserve_map
+    reserve = await st.provider_reserve(
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/scratch/worktrees/b09e23f3a1543f6e/vmq-onto-01-3689dd92710d-e899d6c5/services/mca_random_source.py", line 3489, in provider_reserve
+    cursor = await self._db.db.execute(
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/scratch/r05-venv312/lib/python3.12/site-packages/aiosqlite/core.py", line 223, in execute
+    cursor = await self._execute(self._conn.execute, sql, parameters)
+                                 ^^^^^^^^^^
+  File "/scratch/r05-venv312/lib/python3.12/site-packages/aiosqlite/core.py", line 137, in _conn
+    raise ValueError("no active connection")
+ValueError: no active connection
+[random_source] provider reserve read failed | provider=lfdr
+Traceback (most recent call last):
+  File "/scratch/worktrees/b09e23f3a1543f6e/vmq-onto-01-3689dd92710d-e899d6c5/services/mca_random_source.py", line 5587, in _provider_reserve_map
+    reserve = await st.provider_reserve(
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/scratch/worktrees/b09e23f3a1543f6e/vmq-onto-01-3689dd92710d-e899d6c5/services/mca_random_source.py", line 3489, in provider_reserve
+    cursor = await self._db.db.execute(
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/scratch/r05-venv312/lib/python3.12/site-packages/aiosqlite/core.py", line 223, in execute
+    cursor = await self._execute(self._conn.execute, sql, parameters)
+                                 ^^^^^^^^^^
+  File "/scratch/r05-venv312/lib/python3.12/site-packages/aiosqlite/core.py", line 137, in _conn
+    raise ValueError("no active connection")
+ValueError: no active connection
+database: rollback failed | event=database_rollback_failed | op=task_jobs_enqueue | phase=op-error
+database: rollback failed — connection marked unrecoverable | event=database_connection_unrecoverable | op=task_jobs_enqueue
+Traceback (most recent call last):
+  File "/scratch/worktrees/b09e23f3a1543f6e/vmq-onto-01-3689dd92710d-e899d6c5/services/database.py", line 3105, in _write_transaction_owned
+    result = await op(self.db)
+             ^^^^^^^^^^^^^^^^^
+  File "/scratch/worktrees/b09e23f3a1543f6e/vmq-onto-01-3689dd92710d-e899d6c5/services/task_supervisor.py", line 585, in _body
+    await conn.execute(
+  File "/scratch/r05-venv312/lib/python3.12/site-packages/aiosqlite/core.py", line 223, in execute
+    cursor = await self._execute(self._conn.execute, sql, parameters)
+                                 ^^^^^^^^^^
+  File "/scratch/r05-venv312/lib/python3.12/site-packages/aiosqlite/core.py", line 137, in _conn
+    raise ValueError("no active connection")
+ValueError: no active connection
+task_supervisor: durable enqueue failed
+Traceback (most recent call last):
+  File "/scratch/worktrees/b09e23f3a1543f6e/vmq-onto-01-3689dd92710d-e899d6c5/services/task_supervisor.py", line 230, in run
+    job_id = await job_store.enqueue(
+             ^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/scratch/worktrees/b09e23f3a1543f6e/vmq-onto-01-3689dd92710d-e899d6c5/services/task_supervisor.py", line 603, in enqueue
+    return await self._db.write_transaction(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/scratch/worktrees/b09e23f3a1543f6e/vmq-onto-01-3689dd92710d-e899d6c5/services/database.py", line 3014, in write_transaction
+    return await self._write_transaction_owned(op, op_name,
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/scratch/worktrees/b09e23f3a1543f6e/vmq-onto-01-3689dd92710d-e899d6c5/services/database.py", line 3105, in _write_transaction_owned
+    result = await op(self.db)
+             ^^^^^^^^^^^^^^^^^
+  File "/scratch/worktrees/b09e23f3a1543f6e/vmq-onto-01-3689dd92710d-e899d6c5/services/task_supervisor.py", line 585, in _body
+    await conn.execute(
+  File "/scratch/r05-venv312/lib/python3.12/site-packages/aiosqlite/core.py", line 223, in execute
+    cursor = await self._execute(self._conn.execute, sql, parameters)
+                                 ^^^^^^^^^^
+  File "/scratch/r05-venv312/lib/python3.12/site-packages/aiosqlite/core.py", line 137, in _conn
+    raise ValueError("no active connection")
+ValueError: no active connection
+
+PASS production_experience_archive_direction_demand_no_task :: {'demand': [{'event_name': 'random_ibm_demand', 'outcome': 'skipped', 'level': 'INFO', 'provider': 'ibm_quantum', 'chat_id': '-1001', 'stage': 'demand', 'entity': {'decision': 'not_submitted', 'reason': 'auto_refill_disabled', 'origin': 'operation', 'purpose': 'archive_sample', 'job_id': None, 'task_job_id': None, 'requested_at': 1797998745, 'pool_ready': 0, 'primary_provider': 'ibm_quantum', 'resolved_primary': 'ibm_quantum', 'effective_provider': None, 'effective_source': 'pseudorandom', 'effective_order': ['ibm_quantum', 'anu', 'lfdr'], 'fallback_order_mode': 'automatic', 'skip_reasons': [{'provider': 'ibm_quantum', 'reason': 'reserve_empty'}, {'provider': 'anu', 'reason': 'provider_unconfigured'}, {'provider': 'lfdr', 'reason': 'reserve_empty'}]}}], 'selected': [{'event_name': 'experience.archive_direction_selected', 'outcome': 'success', 'level': 'INFO', 'reason_code': 'archive_direction', 'entity': {}}], 'tasks': {}}
+PASS invalid_channel_reason_auto_refill_False :: {'demand': [{'event_name': 'random_ibm_demand', 'outcome': 'skipped', 'level': 'INFO', 'provider': 'ibm_quantum', 'chat_id': '1', 'stage': 'demand', 'entity': {'decision': 'not_submitted', 'reason': 'invalid_channel', 'origin': 'operation', 'purpose': 'bad_channel', 'job_id': None, 'task_job_id': None, 'requested_at': 1797998745, 'pool_ready': 0, 'primary_provider': 'ibm_quantum', 'resolved_primary': 'lfdr', 'effective_provider': None, 'effective_source': 'pseudorandom', 'effective_order': ['ibm_quantum', 'anu', 'lfdr'], 'fallback_order_mode': 'automatic', 'skip_reasons': [{'provider': 'ibm_quantum', 'reason': 'provider_unconfigured'}, {'provider': 'anu', 'reason': 'provider_unconfigured'}, {'provider': 'lfdr', 'reason': 'reserve_empty'}]}}], 'tasks': {}}
+PASS invalid_channel_reason_auto_refill_True :: {'demand': [{'event_name': 'random_ibm_demand', 'outcome': 'skipped', 'level': 'INFO', 'provider': 'ibm_quantum', 'chat_id': '1', 'stage': 'demand', 'entity': {'decision': 'not_submitted', 'reason': 'invalid_channel', 'origin': 'operation', 'purpose': 'bad_channel', 'job_id': None, 'task_job_id': None, 'requested_at': 1797998745, 'pool_ready': 0, 'primary_provider': 'ibm_quantum', 'resolved_primary': 'lfdr', 'effective_provider': None, 'effective_source': 'pseudorandom', 'effective_order': ['ibm_quantum', 'anu', 'lfdr'], 'fallback_order_mode': 'automatic', 'skip_reasons': [{'provider': 'ibm_quantum', 'reason': 'provider_unconfigured'}, {'provider': 'anu', 'reason': 'provider_unconfigured'}, {'provider': 'lfdr', 'reason': 'reserve_empty'}]}}], 'tasks': {}}
+PASS auto_refill_false_active_job_joined_no_new_task :: {'demand': [{'event_name': 'random_ibm_demand', 'outcome': 'success', 'level': 'INFO', 'provider': 'ibm_quantum', 'chat_id': '2', 'stage': 'demand', 'entity': {'decision': 'joined_inflight', 'reason': 'job_in_progress', 'origin': 'operation', 'purpose': 'join_off', 'job_id': 'IBM-ACT-OFF', 'task_job_id': '940b77d3866e4e18be10b69ccfbf55ba', 'requested_at': 1797998745, 'pool_ready': 0, 'primary_provider': 'ibm_quantum', 'resolved_primary': 'ibm_quantum', 'effective_provider': None, 'effective_source': 'deferred', 'effective_order': ['ibm_quantum'], 'fallback_order_mode': 'primary_only', 'skip_reasons': [{'provider': 'ibm_quantum', 'reason': 'reserve_empty'}]}}], 'tasks': {('random.ibm_job', 'running'): 1}}
+PASS dream_failover_repeat_one_truthful_event :: {'fb': [{'event_name': 'random_fallback', 'outcome': 'silent', 'level': 'INFO', 'reason_code': 'fallback_engaged', 'stage': 'fallback', 'entity': {'blocker': 'provider_unconfigured', 'deferred': False, 'transition': 'provider', 'effective_local_prng': False, 'selected_source': 'quantum', 'effective_source': 'quantum', 'primary_provider': 'ibm_quantum', 'resolved_primary': 'lfdr', 'effective_provider': 'lfdr', 'effective_order': ['ibm_quantum', 'lfdr'], 'fallback_order': ['lfdr'], 'fallback_order_mode': 'manual', 'fallback_reason': 'provider_unconfigured', 'skip_reasons': [{'provider': 'ibm_quantum', 'reason': 'provider_unconfigured'}]}}], 'dem': [{'event_name': 'random_ibm_demand', 'outcome': 'skipped', 'level': 'INFO', 'provider': 'ibm_quantum', 'chat_id': '5', 'stage': 'demand', 'entity': {'decision': 'not_submitted', 'reason': 'provider_unconfigured', 'origin': 'operation', 'purpose': 'less_studied_periods', 'job_id': None, 'task_job_id': None, 'requested_at': 1797998745, 'pool_ready': 0, 'primary_provider': 'ibm_quantum', 'resolved_primary': 'lfdr', 'effective_provider': 'lfdr', 'effective_source': 'quantum', 'effective_order': ['ibm_quantum', 'lfdr'], 'fallback_order_mode': 'manual', 'skip_reasons': [{'provider': 'ibm_quantum', 'reason': 'provider_unconfigured'}]}}, {'event_name': 'random_ibm_demand', 'outcome': 'skipped', 'level': 'INFO', 'provider': 'ibm_quantum', 'chat_id': '5', 'stage': 'demand', 'entity': {'decision': 'not_submitted', 'reason': 'provider_unconfigured', 'origin': 'operation', 'purpose': 'less_studied_periods', 'job_id': None, 'task_job_id': None, '
+PASS dream_primary_healthy_no_fallback_event :: {'sources': [('anu', 'quantum'), ('anu', 'quantum')], 'fb': []}
+PASS dream_prng_fallback_truth_once :: {'fb': [{'event_name': 'random_fallback', 'outcome': 'silent', 'level': 'WARN', 'reason_code': 'random_fallback', 'stage': 'fallback', 'entity': {'blocker': 'provider_unavailable', 'deferred': False, 'transition': 'prng', 'effective_local_prng': True, 'selected_source': 'quantum', 'effective_source': 'pseudorandom', 'primary_provider': 'ibm_quantum', 'resolved_primary': 'lfdr', 'effective_provider': None, 'effective_order': ['ibm_quantum', 'lfdr'], 'fallback_order': ['lfdr'], 'fallback_order_mode': 'manual', 'fallback_reason': 'provider_unavailable', 'skip_reasons': [{'provider': 'ibm_quantum', 'reason': 'provider_unconfigured'}, {'provider': 'lfdr', 'reason': 'reserve_empty'}]}}], 's1': ('pseudorandom', True, 'provider_unavailable')}
+PASS dream_defer_truth :: {'fb': [{'event_name': 'random_fallback', 'outcome': 'silent', 'level': 'WARN', 'reason_code': 'provider_unavailable', 'stage': 'fallback', 'entity': {'blocker': 'provider_unavailable', 'deferred': True, 'transition': 'defer', 'effective_local_prng': False, 'selected_source': 'quantum', 'effective_source': 'deferred', 'primary_provider': 'ibm_quantum', 'resolved_primary': 'lfdr', 'effective_provider': None, 'effective_order': ['ibm_quantum', 'lfdr'], 'fallback_order': ['lfdr'], 'fallback_order_mode': 'manual', 'fallback_reason': 'provider_unavailable', 'skip_reasons': [{'provider': 'ibm_quantum', 'reason': 'provider_unconfigured'}, {'provider': 'lfdr', 'reason': 'reserve_empty'}]}}], 's': None}
+PASS dream_concurrent_chunk_race_failover_event :: {'providers': ['anu', 'lfdr'], 'fb': [{'event_name': 'random_fallback', 'outcome': 'silent', 'level': 'INFO', 'reason_code': 'fallback_engaged', 'stage': 'fallback', 'entity': {'blocker': 'reserve_empty', 'deferred': False, 'transition': 'provider', 'effective_local_prng': False, 'selected_source': 'quantum', 'effective_source': 'quantum', 'primary_provider': 'anu', 'resolved_primary': 'anu', 'effective_provider': 'lfdr', 'effective_order': ['anu', 'lfdr'], 'fallback_order': ['lfdr'], 'fallback_order_mode': 'manual', 'fallback_reason': 'reserve_empty', 'skip_reasons': [{'provider': 'anu', 'reason': 'reserve_empty'}]}}]}
+SUMMARY {'passed': 20, 'failed': 0}

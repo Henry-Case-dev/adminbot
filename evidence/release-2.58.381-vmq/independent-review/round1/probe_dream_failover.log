@@ -1,0 +1,3 @@
+selection {'mode': 'quantum', 'effective_provider': 'lfdr', 'skip_reasons': ({'provider': 'ibm_quantum', 'reason': 'provider_unconfigured'},), 'fallback_reason': 'provider_unconfigured'}
+dream source CoreDreamRandomSource quantum lfdr cd931ae55d6c459b994007d36500edd6 fallback False
+events {"demand": [], "fallback": []}

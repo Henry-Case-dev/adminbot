@@ -207,7 +207,7 @@ const tick = function () { return new Promise(function (r) { setTimeout(r, 0); }
 
   // computed stale line & summary states
   {
-    vm.statusData = { bot: { state: 'polling', version: '2.58.380' },
+    vm.statusData = { bot: { state: 'polling', version: '2.58.381' },
       uptime: { generated_at: new Date().toISOString() }, llm: [] };
     vm.statusSummaryAt = new Date(2026, 11, 20, 3, 35, 14).getTime();
     vm.statusError = null;
@@ -227,7 +227,7 @@ const tick = function () { return new Promise(function (r) { setTimeout(r, 0); }
     const startedAt = receivedAt - 120;
     global.window.__adminbotBootSummary = Promise.resolve({
       ok: true, status: 200, startedAt: startedAt, receivedAt: receivedAt,
-      data: { projection: 'summary', bot: { state: 'polling', version: '2.58.380' },
+      data: { projection: 'summary', bot: { state: 'polling', version: '2.58.381' },
         server: {}, llm: [], uptime: { buckets: [], generated_at: new Date().toISOString() },
         context: {}, permsoc: { pending: true, modules: {} } }
     });
@@ -256,7 +256,7 @@ const tick = function () { return new Promise(function (r) { setTimeout(r, 0); }
     v.api = function (url) {
       calls.push(url);
       if (url === '/api/status/summary') {
-        return Promise.resolve({ projection: 'summary', bot: { state: 'polling', version: '2.58.380' },
+        return Promise.resolve({ projection: 'summary', bot: { state: 'polling', version: '2.58.381' },
           server: {}, llm: [], uptime: { buckets: [], generated_at: new Date().toISOString() },
           context: {}, permsoc: { pending: true, modules: {} } });
       }
@@ -284,7 +284,7 @@ const tick = function () { return new Promise(function (r) { setTimeout(r, 0); }
       if (url === '/api/status/summary') {
         summaryCalls++;
         if (summaryCalls === 1) {
-          return Promise.resolve({ projection: 'summary', bot: { state: 'polling', version: '2.58.380' },
+          return Promise.resolve({ projection: 'summary', bot: { state: 'polling', version: '2.58.381' },
             server: {}, llm: [], uptime: { buckets: [], generated_at: new Date().toISOString() },
             context: {}, permsoc: { pending: true, modules: {} } });
         }
@@ -318,11 +318,11 @@ const tick = function () { return new Promise(function (r) { setTimeout(r, 0); }
     assert.strictEqual(fullSignals[0].aborted, true, 'old full request is aborted');
     assert.strictEqual(v.statusError, null, 'cancel is not shown as timeout/error');
     assert.strictEqual(v.statusDetailError, '', 'cancel is not a detail error');
-    resolveSummary2({ projection: 'summary', bot: { state: 'polling', version: '2.58.380' },
+    resolveSummary2({ projection: 'summary', bot: { state: 'polling', version: '2.58.381' },
       server: {}, llm: [], uptime: { buckets: [], generated_at: new Date().toISOString() },
       context: {}, permsoc: { pending: true, modules: {} } });
     await tick(); await tick();
-    if (resolveFull2) resolveFull2({ bot: { state: 'polling', version: '2.58.380' },
+    if (resolveFull2) resolveFull2({ bot: { state: 'polling', version: '2.58.381' },
       server: {}, llm: [], uptime: { buckets: [], generated_at: new Date().toISOString() },
       context: {}, permsoc: {} });
     await Promise.all([p1.catch(function () {}), p2.catch(function () {})]);
@@ -339,7 +339,7 @@ const tick = function () { return new Promise(function (r) { setTimeout(r, 0); }
       if (url === '/api/status/summary') {
         return Promise.reject(Object.assign(new Error('not found'), { status: 404 }));
       }
-      return Promise.resolve({ bot: { state: 'polling', version: '2.58.380' }, server: {}, llm: [],
+      return Promise.resolve({ bot: { state: 'polling', version: '2.58.381' }, server: {}, llm: [],
         uptime: { buckets: [], generated_at: new Date().toISOString() }, context: {}, permsoc: {} });
     };
     await methods.loadStatus.call(v);

@@ -1,0 +1,97 @@
+/scratch/r05-venv312/lib/python3.12/site-packages/pytest_asyncio/plugin.py:306: PytestDeprecationWarning: The configuration option "asyncio_default_fixture_loop_scope" is unset.
+The event loop scope for asynchronous fixtures will default to the fixture scope. Future versions of pytest-asyncio will default the loop scope for asynchronous fixtures to "function" scope. Set the default fixture loop scope explicitly in order to avoid unexpected behavior in the future. Valid fixture loop scopes are: "function", "class", "module", "package", "session". Set it to "fixture-scope" to keep the current behavior.
+
+  warnings.warn(PytestDeprecationWarning(_DEFAULT_FIXTURE_LOOP_SCOPE_UNSET))
+FF....FF.........F..............                                         [100%]
+=================================== FAILURES ===================================
+___________ TestSharedRowSystem.test_four_viewports_share_one_scheme ___________
+
+self = <tests.test_evol001_005_status_widgets.TestSharedRowSystem object at 0x744caf5b9970>
+
+    def test_four_viewports_share_one_scheme(self):
+>       assert INDEX.count('v-sfeed="statusRecordOpen"') == 4, (
+            "EVOL-002: все четыре источника используют один контроллер "
+            "движения (одна директива на контейнер)")
+E       AssertionError: EVOL-002: все четыре источника используют один контроллер движения (одна директива на контейнер)
+E       assert 6 == 4
+E        +  where 6 = <built-in method count of str object at 0x744cae007010>('v-sfeed="statusRecordOpen"')
+E        +    where <built-in method count of str object at 0x744cae007010> = '<!DOCTYPE html>\n<html lang="ru" data-neural-ui>\n<head>\n  <meta charset="utf-8">\n  <!-- hotfix4 (T-2516, ADR-1025-...) ? \'Сохранение…\' : \'Сохранить\' }}\n        </button>\n      </div>\n    </div>\n  </script>\n\n</body>\n</html>\n'.count
+
+tests/test_evol001_005_status_widgets.py:51: AssertionError
+__________ TestSharedRowSystem.test_rows_are_whole_clickable_buttons ___________
+
+self = <tests.test_evol001_005_status_widgets.TestSharedRowSystem object at 0x744caf5ba090>
+
+    def test_rows_are_whole_clickable_buttons(self):
+        # Строка — одна кнопка: кликабельна вся площадь, обрезанного
+        # «кликабельного хвоста» нет; полный текст — в окне записи.
+>       assert INDEX.count('class="sfeed-item"') == 4
+E       assert 6 == 4
+E        +  where 6 = <built-in method count of str object at 0x744cae007010>('class="sfeed-item"')
+E        +    where <built-in method count of str object at 0x744cae007010> = '<!DOCTYPE html>\n<html lang="ru" data-neural-ui>\n<head>\n  <meta charset="utf-8">\n  <!-- hotfix4 (T-2516, ADR-1025-...) ? \'Сохранение…\' : \'Сохранить\' }}\n        </button>\n      </div>\n    </div>\n  </script>\n\n</body>\n</html>\n'.count
+
+tests/test_evol001_005_status_widgets.py:59: AssertionError
+______ TestRealMarkupRowGeometry.test_facts_live_inside_the_single_widget ______
+
+self = <tests.test_evol001_005_status_widgets.TestRealMarkupRowGeometry object at 0x744caf5baa80>
+
+    def test_facts_live_inside_the_single_widget(self):
+        card = self._intel_card()
+        assert "intel-card" in card
+>       assert card.count('class="ribbon ') == 4, (
+            "ASAP-UI-02 §5.3: ровно четыре секции в одной карточке")
+E       AssertionError: ASAP-UI-02 §5.3: ровно четыре секции в одной карточке
+E       assert 5 == 4
+E        +  where 5 = <built-in method count of str object at 0x10e3af20>('class="ribbon ')
+E        +    where <built-in method count of str object at 0x10e3af20> = '<div v-if="isGlobalAdmin" class="card p-4 sg-12 intel-card"\n                 data-intel-widget>\n              <div ...    </div>\n                  </div>\n                </div>\n              </div>\n            </div>\n\n            '.count
+
+tests/test_evol001_005_status_widgets.py:121: AssertionError
+_____ TestRealMarkupRowGeometry.test_all_sections_share_one_track_wrapper ______
+
+self = <tests.test_evol001_005_status_widgets.TestRealMarkupRowGeometry object at 0x744cb0872150>
+
+    def test_all_sections_share_one_track_wrapper(self):
+        card = self._intel_card()
+>       assert card.count('class="ribbon-track sfeed-track"') == 4, (
+            "EVOL-001/002: одна грамматика строк у всех четырёх секций")
+E       AssertionError: EVOL-001/002: одна грамматика строк у всех четырёх секций
+E       assert 5 == 4
+E        +  where 5 = <built-in method count of str object at 0x130f8600>('class="ribbon-track sfeed-track"')
+E        +    where <built-in method count of str object at 0x130f8600> = '<div v-if="isGlobalAdmin" class="card p-4 sg-12 intel-card"\n                 data-intel-widget>\n              <div ...    </div>\n                  </div>\n                </div>\n              </div>\n            </div>\n\n            '.count
+
+tests/test_evol001_005_status_widgets.py:134: AssertionError
+________________ TestRecordModal.test_fields_and_distinct_dates ________________
+
+self = <tests.test_evol001_005_status_widgets.TestRecordModal object at 0x744caf5bbe60>
+
+    def test_fields_and_distinct_dates(self):
+        block = _section("_statusRecordFrom: function", "// Открытие модалки", APP_JS)
+        for label in ("Полный текст", "Тип записи", "Чат / область", "Субъект",
+                      "Связанный Telegram user id", "Записано (извлечение)",
+                      "Дата события (сообщение)", "Подтверждено",
+                      "Последнее обновление", "Происхождение", "Статус",
+                      "Источники", "Изменения"):
+            assert label in block, label
+        # Смысл каждой даты различается и опирается на своё поле БД.
+        for col in ("graph_facts.created_at", "graph_facts.message_timestamp",
+                    "graph_facts.last_confirmed_at"):
+            assert col in block, col
+>       assert block.count("push('updated_at'") == 1
+E       assert 2 == 1
+E        +  where 2 = <built-in method count of str object at 0x11fd3530>("push('updated_at'")
+E        +    where <built-in method count of str object at 0x11fd3530> = '_statusRecordFrom: function (source, item) {\n        var self = this;\n        var meta = this.statusSourceMeta(sour...s: Array.isArray(it.source_ids) ? it.source_ids.slice() : [],\n          fields: fields,\n        };\n      },\n      '.count
+
+tests/test_evol001_005_status_widgets.py:240: AssertionError
+=============================== warnings summary ===============================
+tests/test_evol001_005_status_widgets.py::TestSharedRowSystem::test_four_viewports_share_one_scheme
+  /scratch/r05-venv312/lib/python3.12/site-packages/urllib3/contrib/socks.py:50: DependencyWarning: SOCKS support in urllib3 requires the installation of optional dependencies: specifically, PySocks.  For more information, see https://urllib3.readthedocs.io/en/latest/advanced-usage.html#socks-proxies
+    warnings.warn(
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED tests/test_evol001_005_status_widgets.py::TestSharedRowSystem::test_four_viewports_share_one_scheme
+FAILED tests/test_evol001_005_status_widgets.py::TestSharedRowSystem::test_rows_are_whole_clickable_buttons
+FAILED tests/test_evol001_005_status_widgets.py::TestRealMarkupRowGeometry::test_facts_live_inside_the_single_widget
+FAILED tests/test_evol001_005_status_widgets.py::TestRealMarkupRowGeometry::test_all_sections_share_one_track_wrapper
+FAILED tests/test_evol001_005_status_widgets.py::TestRecordModal::test_fields_and_distinct_dates
+5 failed, 27 passed, 1 warning in 2.74s
