@@ -99,11 +99,15 @@ REASON_PROVIDER_ERROR = "provider_error"
 #: deadline or delivering fewer runs as if the promise held.
 SCHEDULE_STALE = "task_schedule_unreachable"
 
+#: Role-scoped clarification parameter for the event-author role.  Selecting
+#: a person for one role (recipient vs event author) must never populate the
+#: other role's server-verified choice.
+EVENT_AUTHOR_PARAMETER = "event_author"
 #: Closed set of parameters a plan may ask the user for. The model returns one
 #: of these ids; it never returns a free-form instruction to execute.
 CLARIFICATION_PARAMETERS = frozenset({
     "addressee", "time", "timezone", "duration", "target_message",
-    "content", "media", "other",
+    "content", "media", "event_author", "other",
 })
 
 #: Neutral server question for an addressee the shared resolver could not
@@ -114,6 +118,17 @@ ADDRESSEE_QUESTION = (
 AMBIGUOUS_ADDRESSEE_QUESTION = (
     "Под это имя подходят несколько участников. Кого именно ты имеешь в "
     "виду? Выбери из списка или напиши @username.")
+EVENT_AUTHOR_QUESTION = (
+    "Уточни, чьи сообщения должны запускать поручение: в этом чате не "
+    "удалось однозначно подтвердить автора события. Выбери из списка или "
+    "напиши @username.")
+AMBIGUOUS_EVENT_AUTHOR_QUESTION = (
+    "Под это имя подходят несколько участников. Уточни, чьи сообщения "
+    "должны запускать поручение: выбери из списка или напиши @username.")
+AUTHOR_CONFLICT_QUESTION = (
+    "В обращении назван конкретный участник, но выбран другой автор "
+    "события. Уточни, чьи сообщения должны запускать поручение: выбери "
+    "из списка или напиши @username.")
 
 #: Neutral server question when there is no task text at all (nothing to plan).
 CONTENT_QUESTION = "Опиши, что именно нужно сделать."
@@ -141,6 +156,10 @@ PLAN_SCOPE_GUIDANCE = (
     "события, НЕ адресат ответа (targets.addressed_user_id задаётся "
     "отдельно). Если названный автор события отсутствует в списке "
     "кандидатов или неоднозначен — верни needs, не выдумывай id.\n"
+    "- event thread/author: если условие ограничено темой чата, укажи "
+    "trigger.thread_id числом темы из контекста «Тема чата: N»; без него "
+    "событие относится ко всему чату. trigger.user_id — автор события, "
+    "не адресат ответа.\n"
     "- event time/content: для условий по дням недели укажи "
     "trigger.weekdays=[0..6] (0=понедельник), для окна времени — "
     "trigger.time_window={\"start\":\"HH:MM\",\"end\":\"HH:MM\"} по "
@@ -177,6 +196,7 @@ class TaskPlanRequest:
     order_id: str = "prepay"
     media_refs: tuple = ()
     selected_addressee_user_id: int | None = None
+    selected_author_user_id: int | None = None
     reply_user_id: int | None = None
     reply_message_id: int | None = None
     reply_username: str = ""
@@ -827,6 +847,14 @@ def _resolve_addressee(raw_targets: Any, roster: Any,
                 return selected_id, None
     if not isinstance(raw_targets, Mapping):
         return None, None
+    if selected_user_id is None and not any(
+            raw_targets.get(key) not in (None, "", ())
+            for key in ("addressed_ref", "addressed_mention",
+                        "addressed_user_id")):
+        # The plan named no recipient role at all.  Scanning the whole
+        # request here would turn an explicitly named event author into the
+        # delivery recipient as well; each role is confirmed on its own.
+        return None, None
     ref = raw_targets.get("addressed_ref")
     raw_id = raw_targets.get("addressed_user_id")
     mention = raw_targets.get("addressed_mention")
@@ -968,38 +996,256 @@ def _roster_ref_user_id(roster: Any, raw: Any) -> tuple[int | None, str]:
 def _author_clarification(roster: Any, matches: tuple, *,
                           question: str = "") -> PlanClarification:
     candidates = tuple(
-        getattr(getattr(item, "candidate", item), "user_id", None)
-        and getattr(item, "candidate", item) or item
-        for item in (matches or ()))
+        _match_candidate(item) for item in (matches or ()))
     options = _task_target_options(candidates)
     if not question:
-        question = (AMBIGUOUS_ADDRESSEE_QUESTION if len(options) != 1
+        question = (AMBIGUOUS_EVENT_AUTHOR_QUESTION if len(options) != 1
                     else "Не удалось подтвердить, что в чате только один "
-                         "такой участник. Выбери найденного или напиши "
-                         "@username.")
-    return PlanClarification("addressee", question, options=options)
+                         "такой участник. Уточни автора события: выбери "
+                         "найденного или напиши @username.")
+    return PlanClarification(EVENT_AUTHOR_PARAMETER, question, options=options)
+
+
+def _match_candidate(item: Any) -> Any:
+    return getattr(item, "candidate", item)
+
+
+def _match_user_id(item: Any) -> int | None:
+    uid = getattr(item, "user_id", None)
+    if uid is not None:
+        return _positive_int(uid)
+    return _candidate_user_id(_match_candidate(item))
+
+
+def _adapt_legacy_roster(roster: Any):
+    """Adapt a minimal legacy roster seam to the canonical matcher."""
+    try:
+        from services import addressee_resolution as addrs
+        raw_candidates = getattr(roster, "candidates", ()) or ()
+        return addrs.AddresseeRoster(tuple(
+            addrs.AddresseeCandidate(
+                ref=str(getattr(item, "ref", "") or
+                        f"u{getattr(item, 'user_id', '')}"),
+                user_id=getattr(item, "user_id", None),
+                name=str(getattr(item, "name", "") or ""),
+                username=str(getattr(item, "username", "") or ""),
+                is_bot=bool(getattr(item, "is_bot", False)),
+                aliases=tuple(getattr(item, "aliases", ()) or ()),
+                membership_status=str(
+                    getattr(item, "membership_status", "") or ""))
+            for item in raw_candidates
+            if getattr(item, "user_id", None) is not None),
+            identity_complete=True)
+    except Exception:
+        return None
+
+
+def _canonical_roster_matches(roster: Any, query: str, *,
+                              allow_prefix: bool = False) -> tuple:
+    if roster is None or not str(query or "").strip():
+        return ()
+    try:
+        from services import addressee_resolution as addrs
+    except Exception:
+        return ()
+    try:
+        return tuple(addrs.match_roster(
+            roster, query, include_inactive=False,
+            allow_prefix=allow_prefix))
+    except Exception:
+        adapted = _adapt_legacy_roster(roster)
+        if adapted is None:
+            return ()
+        try:
+            return tuple(addrs.match_roster(
+                adapted, query, include_inactive=False,
+                allow_prefix=allow_prefix))
+        except Exception:
+            return ()
+
+
+def _best_roster_matches(matches: Any) -> tuple:
+    """Keep the strongest identity evidence from one matched fragment.
+
+    An exact identity field wins over indirect component/morphology matches
+    of the same fragment; duplicate rows for one user id are merged.  Shared
+    names remain multiple candidates and therefore require clarification.
+    """
+    items = list(matches or ())
+    if not items:
+        return ()
+    non_prefix = [item for item in items
+                  if not bool(getattr(item, "prefix", False))]
+    pool = non_prefix or items
+    exact = [item for item in pool if bool(getattr(item, "exact", False))]
+    chosen = exact or pool
+    found: dict[int, Any] = {}
+    for item in chosen:
+        uid = _match_user_id(item)
+        if uid is None:
+            continue
+        previous = found.get(uid)
+        if previous is None or (
+                bool(getattr(item, "exact", False))
+                and not bool(getattr(previous, "exact", False))):
+            found[int(uid)] = item
+    return tuple(found.values())
+
+
+def _named_span_candidate(item: Any, span: str, *,
+                          allow_loose_usernames: bool = False) -> bool:
+    """Whether a roster match on request text is a real named identity.
+
+    Explicit ``@username`` tokens require the exact login.  Plain words may
+    match a display name/alias (including ordinary inflections), or an exact
+    login; a random word that merely transliterates into a username component
+    (or a short prefix) is not a named participant.
+    """
+    fields = tuple(getattr(item, "fields", ()) or ())
+    if str(span or "").startswith("@"):
+        return bool(getattr(item, "exact", False)) or any(
+            str(getattr(field, "field", "")) == "username"
+            and bool(getattr(field, "exact", False))
+            for field in fields)
+    if bool(getattr(item, "exact", False)):
+        return True
+    for field in fields:
+        name = str(getattr(field, "field", ""))
+        if bool(getattr(field, "prefix", False)):
+            continue
+        if name == "username":
+            if bool(getattr(field, "exact", False)):
+                return True
+            if allow_loose_usernames and str(
+                    getattr(field, "basis", "")) in (
+                        "transliteration", "morphology"):
+                return True
+            continue
+        if name in ("name", "alias"):
+            return True
+    return False
+
+
+def _named_request_matches(roster: Any, request_text: str, *,
+                           allow_loose_usernames: bool = False) -> tuple:
+    """Verified roster identities explicitly named in the user's request.
+
+    Scans identity-sized spans of the user's own text (including every
+    @username token) through the shared roster matcher.  Model refs/order or
+    candidate activity never influence the set.
+    """
+    if roster is None:
+        return ()
+    text = str(request_text or "")
+    if not text.strip():
+        return ()
+    try:
+        from services import addressee_resolution as addrs
+    except Exception:
+        return ()
+    tokens = [match for match in re.finditer(r"\w+", text, re.UNICODE)]
+    if not tokens:
+        return ()
+    persons = getattr(roster, "persons", None)
+    raw_persons: list = []
+    try:
+        if callable(persons):
+            raw_persons = list(persons() or ())
+        else:
+            raw_persons = list(getattr(roster, "candidates", ()) or ())
+    except Exception:
+        raw_persons = []
+    max_tokens = 1
+    for candidate in raw_persons:
+        try:
+            labels = addrs.candidate_identity_labels(candidate)
+        except Exception:
+            labels = ()
+        for label in labels:
+            count = len(re.findall(r"\w+", str(label or ""), re.UNICODE))
+            if count > max_tokens:
+                max_tokens = count
+    found: dict[int, Any] = {}
+    for size in range(1, min(len(tokens), max_tokens) + 1):
+        for idx in range(0, len(tokens) - size + 1):
+            start = tokens[idx].start()
+            end = tokens[idx + size - 1].end()
+            if start > 0 and text[start - 1] == "@":
+                start -= 1
+            span = text[start:end]
+            matches = _best_roster_matches(_canonical_roster_matches(
+                roster, span, allow_prefix=False))
+            for item in matches:
+                if bool(getattr(item, "prefix", False)):
+                    continue
+                if not _named_span_candidate(
+                        item, span,
+                        allow_loose_usernames=allow_loose_usernames):
+                    continue
+                uid = _match_user_id(item)
+                if uid is None:
+                    continue
+                previous = found.get(uid)
+                if previous is None or (
+                        bool(getattr(item, "exact", False))
+                        and not bool(getattr(previous, "exact", False))):
+                    found[int(uid)] = item
+    return tuple(found.values())
+
+
+def _grounded_mention_matches(roster: Any, request: str,
+                              mention: str) -> tuple:
+    """Resolve a model-provided mention only inside the user's own text."""
+    fragment = " ".join(str(mention or "").split())
+    if roster is None or not fragment:
+        return ()
+    request_text = str(request or "")
+    if request_text.strip():
+        try:
+            from services import addressee_resolution as addrs
+            anchored = addrs.anchor_fragment(request_text, fragment)
+        except Exception:
+            anchored = ""
+        if not anchored:
+            return ()
+        query = anchored
+    else:
+        query = fragment
+    return _best_roster_matches(_canonical_roster_matches(
+        roster, query, allow_prefix=True))
 
 
 def _resolve_trigger_author(trigger: Any, author_user_id: int | None,
                             roster: Any = None,
                             request_text: str = "",
-                            reply_user_id: int | None = None
+                            reply_user_id: int | None = None,
+                            selected_author_user_id: int | None = None,
+                            raw_targets: Any = None,
+                            selected_addressee_user_id: int | None = None
                             ) -> tuple[Any, str, PlanClarification | None]:
     """Resolve the event-author role from server-verified evidence.
 
-    A model-supplied ref/number is not identity proof.  The author is grounded
-    in the user's verbatim fragment and the chat roster (or the real reply
-    author); a missing/incomplete roster never becomes permission to pick one
-    arbitrary participant.  An omitted author keeps the legitimate "all"
-    scope only when the request names no concrete identity.
+    The author role is confirmed independently from the delivery addressee
+    and from a reply/attachment source.  A model ref/number is not identity
+    proof: it must agree with the user's own named fragment and the chat
+    roster (or the verified reply target / buyer when that is the role the
+    model declared).  An omitted author preserves the legitimate whole-chat
+    scope when the request names no concrete author, recovers a sole named
+    author, and asks instead of silently widening or choosing a conflicting
+    person.  A server-verified selection for *this* role is the only value
+    that overrides a clarification answer.
     """
-    if not isinstance(trigger, Mapping) or not any(
-            key in trigger for key in (
-                "author", "author_ref", "author_mention")):
+    if not isinstance(trigger, Mapping):
         return trigger, "", None
-    if str(trigger.get("kind") or "") != managed_directives.TRIGGER_EVENT:
-        return None, ("trigger.author допустим только для event-триггера; "
-                      "для остальных убери author."), None
+    kind = str(trigger.get("kind") or "")
+    has_author_keys = any(
+        key in trigger for key in ("author", "author_ref", "author_mention"))
+    if kind != managed_directives.TRIGGER_EVENT:
+        if has_author_keys:
+            return None, ("trigger.author допустим только для event-триггера; "
+                          "для остальных убери author."), None
+        return trigger, "", None
+
     trig = dict(trigger)
     raw_ref = trig.pop("author_ref", None)
     raw_mention = trig.pop("author_mention", None)
@@ -1011,75 +1257,70 @@ def _resolve_trigger_author(trigger: Any, author_user_id: int | None,
     raw_text = raw.strip() if isinstance(raw, str) else ""
     token = raw_text.casefold()
     ref_text = str(raw_ref or "").strip()
-    # The model must not choose identity by a roster handle or raw number.
-    is_ref_only = bool(ref_text and not mention_text)
 
-    def _matches_for(fragment: str) -> tuple:
-        if roster is None or not str(fragment or "").strip():
-            return ()
-        from services import addressee_resolution as addrs
-        anchored = addrs.anchor_fragment(request, fragment) \
-            if request else ""
-        query = anchored or fragment
+    selected_author = _positive_int(selected_author_user_id)
+    if selected_author is not None:
+        if roster is not None and _roster_user_id(roster, selected_author) is None:
+            return None, "", PlanClarification(
+                EVENT_AUTHOR_PARAMETER, ADDRESSEE_QUESTION)
+        trig["user_id"] = int(selected_author)
+        return trig, "", None
+
+    # Verified identities explicitly named by the user in this request.
+    named_matches = _named_request_matches(roster, request)
+    named_ids = {
+        int(uid) for uid in (_match_user_id(item)
+                             for item in named_matches) if uid is not None}
+    target_id = None
+    if roster is not None:
         try:
-            return tuple(addrs.match_roster(
-                roster, query, include_inactive=False, allow_prefix=True))
+            addressed, target_clar = _resolve_addressee(
+                raw_targets if isinstance(raw_targets, Mapping) else {},
+                roster, request_text=request,
+                selected_user_id=selected_addressee_user_id)
+            if target_clar is None:
+                target_id = addressed
         except Exception:
-            # Legacy roster seams expose candidates/get without AddresseeRoster
-            # persons(); adapt their server-provided candidates to the same
-            # canonical matcher (no model-invented identity).
+            target_id = None
+    named_author_ids = set(named_ids)
+    if target_id is not None and int(target_id) in named_author_ids:
+        # The recipient role already owns this identity.  It does not select
+        # the event author; only another explicitly named person can.
+        named_author_ids.discard(int(target_id))
+    named_author_matches = tuple(
+        item for item in named_matches
+        if _match_user_id(item) in named_author_ids)
+
+    def _clarify(matches: tuple = (), question: str = "") -> PlanClarification:
+        return _author_clarification(
+            roster, tuple(matches) if matches else named_author_matches,
+            question=question)
+
+    raw_ref_id = None
+    if raw_text:
+        getter = getattr(roster, "get", None)
+        if callable(getter):
             try:
-                raw_candidates = getattr(roster, "candidates", ()) or ()
-                adapted = addrs.AddresseeRoster(tuple(
-                    addrs.AddresseeCandidate(
-                        ref=str(getattr(item, "ref", "") or
-                                f"u{getattr(item, 'user_id', '')}"),
-                        user_id=getattr(item, "user_id", None),
-                        name=str(getattr(item, "name", "") or ""),
-                        username=str(getattr(item, "username", "") or ""),
-                        is_bot=bool(getattr(item, "is_bot", False)),
-                        aliases=tuple(getattr(item, "aliases", ()) or ()),
-                        membership_status=str(
-                            getattr(item, "membership_status", "") or ""))
-                    for item in raw_candidates
-                    if getattr(item, "user_id", None) is not None),
-                    identity_complete=True)
-                return tuple(addrs.match_roster(
-                    adapted, query, include_inactive=False,
-                    allow_prefix=True))
+                raw_ref_id = _candidate_user_id(getter(raw_text))
             except Exception:
-                return ()
-
-    anchored_matches = _matches_for(mention_text) if mention_text else ()
-    if not anchored_matches and request and roster is not None:
-        # Fall back to identity phrases actually present in the request; the
-        # model need not echo the name in a separate field (paraphrase ok).
-        try:
-            anchored_matches = _anchor_task_target(roster, "", request)
-        except Exception:
-            anchored_matches = ()
-    distinct_ids = {
-        int(getattr(item, "user_id", 0) or 0)
-        for item in anchored_matches
-        if getattr(item, "user_id", None) is not None
-    }
-    distinct_ids.discard(0)
+                raw_ref_id = None
+    is_ref_only = bool(mention_text == "" and (ref_text or raw_ref_id is not None))
 
     if token in _AUTHOR_BUYER_ALIASES:
         if author_user_id is None:
             return None, ("trigger.author='buyer' требует известного автора "
                           "(покупателя), но он не передан в этом контексте."), None
-        if distinct_ids and distinct_ids != {int(author_user_id)}:
-            return None, "", _author_clarification(
-                roster, anchored_matches)
+        if named_author_ids and named_author_ids != {int(author_user_id)}:
+            return None, "", _clarify(
+                named_author_matches, AUTHOR_CONFLICT_QUESTION)
         trig["user_id"] = int(author_user_id)
         return trig, "", None
     if token in _AUTHOR_ALL_ALIASES:
-        if distinct_ids:
-            # The request names a concrete person (or several); "all" would
-            # silently widen the audience.  Ask instead of accepting it.
-            return None, "", _author_clarification(
-                roster, anchored_matches,
+        if named_author_ids:
+            # A concrete person is named; "all" would silently widen the
+            # audience.  Ask instead of accepting it.
+            return None, "", _clarify(
+                named_author_matches,
                 question=("В обращении назван конкретный участник. Уточни, "
                           "чьи сообщения должны запускать поручение: выбери "
                           "из списка или напиши @username."))
@@ -1087,50 +1328,148 @@ def _resolve_trigger_author(trigger: Any, author_user_id: int | None,
         return trig, "", None
     if raw_text in ("reply", "author_reply", "replied") \
             and reply_user_id is not None:
+        if named_author_ids and named_author_ids != {int(reply_user_id)}:
+            return None, "", _clarify(
+                named_author_matches, AUTHOR_CONFLICT_QUESTION)
         trig["user_id"] = int(reply_user_id)
         return trig, "", None
 
-    # Direct numeric id: only when the user typed that exact number.
+    # Direct numeric id: only when the user typed that exact number and the
+    # roster (when present) confirms the participant.
     raw_number = _positive_int(raw_text if not mention_text else mention_text)
     if raw_number is not None:
         typed = bool(re.search(
             rf"(?<![\w@]){re.escape(str(raw_number))}(?![\w])", request))
         if typed:
-            if roster is not None and bool(
-                    getattr(roster, "identity_complete", False)) \
-                    and _roster_user_id(roster, raw_number) is None:
+            if roster is not None and _roster_user_id(roster, raw_number) is None:
                 return None, "", PlanClarification(
-                    "addressee", ADDRESSEE_QUESTION)
+                    EVENT_AUTHOR_PARAMETER, ADDRESSEE_QUESTION)
+            if named_author_ids and int(raw_number) not in named_author_ids:
+                return None, "", _clarify(
+                    named_author_matches, AUTHOR_CONFLICT_QUESTION)
             trig["user_id"] = int(raw_number)
             return trig, "", None
         return None, ("trigger.author не подтверждён текстом обращения; "
                       "используй дословный фрагмент или верни needs."), None
-    if roster is None:
-        return None, "", PlanClarification("addressee", ADDRESSEE_QUESTION)
-    matches = anchored_matches if (mention_text or not is_ref_only) else ()
-    non_prefix = [m for m in matches
-                  if not bool(getattr(m, "prefix", False))]
-    ids = {int(m.user_id) for m in non_prefix
-           if getattr(m, "user_id", None) is not None}
-    if len(ids) > 1:
-        return None, "", _author_clarification(roster, tuple(non_prefix))
-    if len(ids) == 1:
+
+    if mention_text:
+        matches = _grounded_mention_matches(roster, request, mention_text)
+        non_prefix = [item for item in matches
+                      if not bool(getattr(item, "prefix", False))]
+        if not non_prefix:
+            fallback = named_author_matches
+            if roster is not None and request:
+                broad = _named_request_matches(
+                    roster, request, allow_loose_usernames=True)
+                if len(broad) >= len(fallback):
+                    fallback = broad
+            question = (AUTHOR_CONFLICT_QUESTION if named_author_matches
+                        else EVENT_AUTHOR_QUESTION)
+            return None, "", _author_clarification(
+                roster, fallback or matches, question=question)
+        ids = {int(uid) for uid in (_match_user_id(item)
+                                    for item in non_prefix)
+               if uid is not None}
+        if len(ids) > 1:
+            return None, "", _author_clarification(
+                roster, tuple(non_prefix),
+                question=AMBIGUOUS_EVENT_AUTHOR_QUESTION)
         match = non_prefix[0]
-        fragment = mention_text or request
+        uid = _match_user_id(match)
+        if uid is None:
+            return None, "", _clarify((), EVENT_AUTHOR_QUESTION)
+        if named_author_ids and int(uid) not in named_author_ids:
+            return None, "", _clarify(
+                named_author_matches, AUTHOR_CONFLICT_QUESTION)
+        candidate = _match_candidate(match)
+        username = str(getattr(candidate, "username", "") or "")
         direct_username = bool(
-            str(getattr(getattr(match, "candidate", match), "username", "") or "")
-            and re.search(
-                rf"(?<!\w)@{re.escape(str(getattr(getattr(match, 'candidate', match), 'username', '')))}"
-                rf"(?![\w])", request, re.IGNORECASE))
+            username and re.search(
+                rf"(?<!\w)@{re.escape(username)}(?![\w])",
+                request, re.IGNORECASE))
         if direct_username or (
                 bool(getattr(match, "exact", False))
                 and bool(getattr(roster, "identity_complete", False))):
-            trig["user_id"] = int(match.user_id)
+            trig["user_id"] = int(uid)
             return trig, "", None
         return None, "", _author_clarification(roster, (match,))
-    if matches:
-        return None, "", _author_clarification(roster, tuple(matches))
-    return None, "", PlanClarification("addressee", ADDRESSEE_QUESTION)
+
+    # Omitted author (or only a direct trigger.user_id): no fabricated
+    # restriction, no silent widening of a named participant.
+    if not raw_text and not mention_text and not ref_text:
+        raw_uid = _positive_int(trig.get("user_id"))
+        if raw_uid is not None:
+            if roster is not None:
+                if _roster_user_id(roster, raw_uid) is None:
+                    return None, ("trigger.user_id не найден среди "
+                                  "подтверждённых участников чата. Используй "
+                                  "trigger.author с ref из AddresseeRoster "
+                                  "или верни needs."), None
+                if named_author_ids:
+                    if int(raw_uid) in named_author_ids:
+                        trig["user_id"] = int(raw_uid)
+                        return trig, "", None
+                    return None, "", _clarify(
+                        named_author_matches, AUTHOR_CONFLICT_QUESTION)
+                if named_ids:
+                    # Only the recipient role owns a named identity.  A
+                    # direct id that matches it is grounded; any other model
+                    # id would be an arbitrary author restriction.
+                    if int(raw_uid) in named_ids \
+                            and target_id is not None \
+                            and int(raw_uid) == int(target_id):
+                        trig["user_id"] = int(raw_uid)
+                        return trig, "", None
+                    return None, "", _clarify(
+                        named_matches, AUTHOR_CONFLICT_QUESTION)
+                return None, "", _clarify((), EVENT_AUTHOR_QUESTION)
+            trig["user_id"] = int(raw_uid)
+            return trig, "", None
+        if roster is not None and named_author_ids:
+            if len(named_author_ids) == 1:
+                trig["user_id"] = int(next(iter(named_author_ids)))
+                return trig, "", None
+            return None, "", _clarify(
+                named_author_matches, AMBIGUOUS_EVENT_AUTHOR_QUESTION)
+        if roster is not None and named_ids:
+            # Only the recipient identity is named; the author role is not
+            # silently restricted or widened from it.
+            return None, "", _clarify(
+                named_matches, EVENT_AUTHOR_QUESTION)
+        trig.pop("user_id", None)
+        return trig, "", None
+
+    if is_ref_only:
+        if roster is None:
+            return None, "", PlanClarification(
+                EVENT_AUTHOR_PARAMETER, ADDRESSEE_QUESTION)
+        if named_author_ids:
+            if len(named_author_ids) == 1:
+                sole = int(next(iter(named_author_ids)))
+                if raw_ref_id is not None and int(raw_ref_id) != sole:
+                    return None, "", _clarify(
+                        named_author_matches, AUTHOR_CONFLICT_QUESTION)
+                trig["user_id"] = sole
+                return trig, "", None
+            return None, "", _clarify(
+                named_author_matches, AMBIGUOUS_EVENT_AUTHOR_QUESTION)
+        return None, "", _clarify((), EVENT_AUTHOR_QUESTION)
+
+    # A plain author string (not a registry handle): it still cannot pick a
+    # person outside the user's own grounded named fragment.
+    if roster is None:
+        return None, "", PlanClarification(
+            EVENT_AUTHOR_PARAMETER, ADDRESSEE_QUESTION)
+    if named_author_ids:
+        if len(named_author_ids) == 1:
+            trig["user_id"] = int(next(iter(named_author_ids)))
+            return trig, "", None
+        return None, "", _clarify(
+            named_author_matches, AMBIGUOUS_EVENT_AUTHOR_QUESTION)
+    if named_ids:
+        return None, "", _clarify(named_matches, AUTHOR_CONFLICT_QUESTION)
+    return None, "", _clarify((), EVENT_AUTHOR_QUESTION)
+
 
 def count_scheduled_runs(trigger: Mapping, *, starts_at: int | None,
                          now: int, until: int | None = None,
@@ -1466,6 +1805,7 @@ def validate_plan(raw: Any, *, allowed_tools: Iterable[str] | set[str] | None,
                   media_refs: Iterable[Mapping] | None = None,
                   request_text: str = "",
                   selected_addressee_user_id: int | None = None,
+                  selected_author_user_id: int | None = None,
                   reply_user_id: int | None = None
                   ) -> PlanValidation:
     """Validate a model plan against the v54 contract.  Never throws.
@@ -1500,24 +1840,12 @@ def validate_plan(raw: Any, *, allowed_tools: Iterable[str] | set[str] | None,
         return PlanValidation(reason=REASON_CLARIFICATION,
                               clarification=clarification)
     trigger = payload.get("trigger")
-    if isinstance(trigger, Mapping) \
-            and str(trigger.get("kind") or "") == \
-            managed_directives.TRIGGER_EVENT \
-            and roster is not None \
-            and trigger.get("user_id") is not None \
-            and "author" not in trigger \
-            and "author_ref" not in trigger:
-        if _roster_user_id(roster, trigger.get("user_id")) is None:
-            logger.info("[shop-task-plan] unverified event user_id rejected")
-            return PlanValidation(
-                reason=REASON_TRIGGER_INVALID,
-                detail=("trigger.user_id не найден среди подтверждённых "
-                        "участников чата. Используй trigger.author с ref из "
-                        "AddresseeRoster или верни needs."),
-                repairable=True)
     trigger, author_error, author_clar = _resolve_trigger_author(
         trigger, author_user_id, roster=roster,
-        request_text=request_text, reply_user_id=reply_user_id)
+        request_text=request_text, reply_user_id=reply_user_id,
+        selected_author_user_id=selected_author_user_id,
+        raw_targets=payload.get("targets"),
+        selected_addressee_user_id=selected_addressee_user_id)
     if author_clar is not None:
         return PlanValidation(reason=REASON_CLARIFICATION,
                               clarification=author_clar)
@@ -1777,14 +2105,16 @@ def parse_plan(raw: Any, *, allowed_tools: Iterable[str] | set[str] | None,
                now: int, default_expires_at: int | None = None,
                timezone: str = "", roster: Any = None,
                request_text: str = "",
-               selected_addressee_user_id: int | None = None
+               selected_addressee_user_id: int | None = None,
+               selected_author_user_id: int | None = None
                ) -> dict | None:
     """Validate a model plan and return it, or ``None`` (compatibility API)."""
     return validate_plan(
         raw, allowed_tools=allowed_tools, now=int(now),
         default_expires_at=default_expires_at, timezone=timezone,
         roster=roster, request_text=request_text,
-        selected_addressee_user_id=selected_addressee_user_id).plan
+        selected_addressee_user_id=selected_addressee_user_id,
+        selected_author_user_id=selected_author_user_id).plan
 
 
 # ── bounded compile loop (validation repair; transport owns transients) ────
@@ -1855,6 +2185,7 @@ def _messages(*, catalog: Mapping[str, tuple[str, ...]], order, text: str,
     local_line = _local_time_line(int(now), timezone)
     selected_addressee = getattr(
         order, "selected_addressee_user_id", None)
+    selected_author = getattr(order, "selected_author_user_id", None)
     reply_fields = _order_reply_fields(order)
     reply_line = ""
     reply_uid = reply_fields.get("reply_user_id")
@@ -1875,6 +2206,9 @@ def _messages(*, catalog: Mapping[str, tuple[str, ...]], order, text: str,
         + f"Покупатель (инициатор и плательщик): {getattr(order, 'buyer_user_id', None)}\n"
         + (f"Адресат уже выбран покупателем: user_id={int(selected_addressee)}.\n"
            if selected_addressee is not None else "")
+        + (f"Автор события уже выбран покупателем: "
+           f"user_id={int(selected_author)}.\n"
+           if selected_author is not None else "")
         + reply_line
         + f"Поручение: {text}"
     )
@@ -2003,6 +2337,8 @@ async def compile_plan_outcome(*, llm, order, text: str,
             request_text=str(text or ""),
             selected_addressee_user_id=_positive_int(
                 getattr(order, "selected_addressee_user_id", None)),
+            selected_author_user_id=_positive_int(
+                getattr(order, "selected_author_user_id", None)),
             reply_user_id=_positive_int(
                 _order_reply_fields(order).get("reply_user_id")))
         if validation.plan is not None:

@@ -1647,6 +1647,9 @@ def _session_awaits_media(session) -> bool:
 def _clarification_answer_hint(session) -> str:
     if _session_awaits_media(session):
         return "Пришли нужное фото или напиши, какое медиа имеешь в виду."
+    if panel.clarification_parameter(session) in (
+            "addressee", "target", "event_author"):
+        return "Выбери участника из списка или напиши @username."
     return "Ответь обычным сообщением."
 
 
@@ -1845,7 +1848,8 @@ async def _save_pending_transition(
                  "content_confirmed", "duration_seconds", "tier_id",
                  "tariff_deadline_epoch", "clarify_guard", "preview_text",
                  "reply_target", "task_plan_state", "media_refs",
-                 "task_addressee_user_id", "observer_text", "window_lost",
+                 "task_addressee_user_id", "task_author_user_id",
+                 "observer_text", "window_lost",
                  "window_revoked", "tier_wait"):
         if hasattr(session, name):
             setattr(fresh, name, getattr(session, name))
@@ -5086,6 +5090,8 @@ async def _recompile_clarified_task(target, session: panel.PanelSession,
             media_refs=getattr(session, "media_refs", None),
             selected_addressee_user_id=getattr(
                 session, "task_addressee_user_id", None),
+            selected_author_user_id=getattr(
+                session, "task_author_user_id", None),
             reply_target=getattr(session, "reply_target", None),
             thread_id=getattr(session, "thread_id", None))
     except PlanClarificationRequired as exc:
@@ -5949,9 +5955,9 @@ async def _handle_task_select_target(callback, user_id: int, chat_id: int,
     if target_user_id is None:
         await _answer(callback, "Участник не выбран.", alert=True)
         return
+    parameter = panel.clarification_parameter(session)
     if (session.stage != "awaiting_clarification"
-            or panel.clarification_parameter(session) not in (
-                "addressee", "target")):
+            or parameter not in ("addressee", "target", "event_author")):
         await _answer(callback, "Этот выбор уже не нужен. Обнови карточку.",
                       alert=True)
         return
@@ -5979,10 +5985,15 @@ async def _handle_task_select_target(callback, user_id: int, chat_id: int,
                                 "Попробуй ещё раз или напиши @username.",
                       alert=True)
         return
-    session.task_addressee_user_id = int(candidate.user_id)
-    panel.set_session_task_plan_error(session, kind="clarification",
-                                      parameter="addressee",
-                                      question=error.get("question") or "")
+    if parameter == "event_author":
+        session.task_author_user_id = int(candidate.user_id)
+    else:
+        session.task_addressee_user_id = int(candidate.user_id)
+    panel.set_session_task_plan_error(
+        session, kind="clarification",
+        parameter=("event_author" if parameter == "event_author"
+                   else "addressee"),
+        question=error.get("question") or "")
     if service is None:
         await _answer(callback, "Сервис предложений недоступен.", alert=True)
         return
@@ -6719,7 +6730,10 @@ async def _handle_confirm(callback, service, user_id: int, chat_id: int,
                 and str(plan_error.get("kind") or "") == "clarification":
             exc = PlanClarificationRequired(PlanClarification(
                 str(plan_error.get("parameter") or ""),
-                str(plan_error.get("question") or "")))
+                str(plan_error.get("question") or ""),
+                options=tuple(
+                    dict(item) for item in (plan_error.get("options") or ())
+                    if isinstance(item, Mapping))))
             await _ask_task_clarification(callback.bot, session, offer, exc)
             hint = "Нужно уточнить одну деталь. " + \
                 _clarification_answer_hint(session)
@@ -6734,6 +6748,8 @@ async def _handle_confirm(callback, service, user_id: int, chat_id: int,
                     media_refs=getattr(session, "media_refs", None),
                     selected_addressee_user_id=getattr(
                         session, "task_addressee_user_id", None),
+                    selected_author_user_id=getattr(
+                        session, "task_author_user_id", None),
                     reply_target=getattr(session, "reply_target", None),
                     thread_id=getattr(session, "thread_id", None))
             except PlanClarificationRequired as exc:
@@ -9143,6 +9159,8 @@ async def _ensure_task_plan(service, session: panel.PanelSession):
             media_refs=getattr(session, "media_refs", None),
             selected_addressee_user_id=getattr(
                 session, "task_addressee_user_id", None),
+            selected_author_user_id=getattr(
+                session, "task_author_user_id", None),
             reply_target=getattr(session, "reply_target", None),
             thread_id=getattr(session, "thread_id", None))
     except PlanClarificationRequired as exc:
