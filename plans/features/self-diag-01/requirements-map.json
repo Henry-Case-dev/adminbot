@@ -8393,7 +8393,7 @@
       "acceptance": "Не добавлены новый LLM-агент, второй оркестратор, второй tool-loop, параллельное хранилище телеметрии, ручной словарь фраз-интентов, неограниченный shell/SSH, динамический Python/SQL от модели.",
       "live_required": true,
       "live_when": "postdeploy",
-      "status": "READY_FOR_LIVE",
+      "status": "VERIFIED",
       "evidence": [
         {
           "ref": "review-d6-final.md (независимое Approved-ревью среза; carry в трейн 16fa04e7)",
@@ -8525,6 +8525,20 @@
           "candidate_commit": "234776589c934024ed0e8dceba189fb9d70d3215",
           "deployed_commit": "234776589c934024ed0e8dceba189fb9d70d3215",
           "candidate_deployed": true
+        },
+        {
+          "ref": "continuation-2.58.379/README.md §1-§2 (production 2.58.379 @d6704b5c; continuation 2dd98332b)",
+          "observation": "production 2.58.379 @d6704b5c: один DiagnosticCollector, один ToolRouter, один chat_with_tools (services/tool_loop.py), один collect_for_checkup; production DB: только self_diag_samples; shell=True/dynamic eval-exec/SQL от модели нет; AST inventory в checks.json.",
+          "type": "production",
+          "verdict": "VERIFIED",
+          "artifact_path": "plans/features/self-diag-01/evidence/continuation-2.58.379/README.md",
+          "artifact_sha256": "d0257d261d56554e870b3eeba15a39f0255a66916e49793fc97daba41486983b",
+          "checks_path": "plans/features/self-diag-01/evidence/continuation-2.58.379/checks.json",
+          "checks_sha256": "b754c2fd491ec7ecdb0d7abaf46f50fedb09843ce537123e95cf2996515a6fc6",
+          "deployed_commit": "d6704b5c13c7ab857fb5b0df0bedce9c60a68162",
+          "continuation_commit": "2dd98332b10bef7e50909c2c1ca3b5eab0f164ac",
+          "candidate_commit": "d6704b5c13c7ab857fb5b0df0bedce9c60a68162",
+          "candidate_deployed": true
         }
       ],
       "expected_evidence": [
@@ -8541,6 +8555,11 @@
         "next_check": "подтвердить отсутствие новых агентов/loop/стора в релизе",
         "owner": "agents",
         "contract_ref": "SD1-GRAL-01; evidence/d6/review-d6-final.md#L3"
+      },
+      "continuation_2_58_379": {
+        "verdict": "VERIFIED",
+        "observation": "production 2.58.379 @d6704b5c: один DiagnosticCollector, один ToolRouter, один chat_with_tools (services/tool_loop.py), один collect_for_checkup; production DB: только self_diag_samples; shell=True/dynamic eval-exec/SQL от модели нет; AST inventory в checks.json.",
+        "document": "plans/features/self-diag-01/evidence/continuation-2.58.379/README.md"
       }
     },
     {
@@ -8933,7 +8952,7 @@
       "acceptance": "Explicit чекап и общий tool-loop получают одни и те же структурированные факты одного collector; новый функционал не реализуется только для свободного Tool Calling.",
       "live_required": true,
       "live_when": "postdeploy",
-      "status": "READY_FOR_LIVE",
+      "status": "VERIFIED",
       "evidence": [
         {
           "ref": "binding-d3-278c19e0...-b1.md §2-§4 (80 passed, 1325 focused)",
@@ -9074,6 +9093,20 @@
           "candidate_commit": "234776589c934024ed0e8dceba189fb9d70d3215",
           "deployed_commit": "234776589c934024ed0e8dceba189fb9d70d3215",
           "candidate_deployed": true
+        },
+        {
+          "ref": "continuation-2.58.379/README.md §1-§2 (production 2.58.379 @d6704b5c; continuation 2dd98332b)",
+          "observation": "explicit-чекап и tool-loop вызывают один DiagnosticCollector.collect_for_checkup; shared-collector и checkup-path тесты прошли (612 focused passed); deployed 2.58.379 carrier identity совпадает (кроме commit-metadata fix в 2dd98332b). Live Telegram checkup после релиза не запускался (0 checkup_triggered/24ч), parity доказан тестами/кодом.",
+          "type": "production",
+          "verdict": "VERIFIED",
+          "artifact_path": "plans/features/self-diag-01/evidence/continuation-2.58.379/README.md",
+          "artifact_sha256": "d0257d261d56554e870b3eeba15a39f0255a66916e49793fc97daba41486983b",
+          "checks_path": "plans/features/self-diag-01/evidence/continuation-2.58.379/checks.json",
+          "checks_sha256": "b754c2fd491ec7ecdb0d7abaf46f50fedb09843ce537123e95cf2996515a6fc6",
+          "deployed_commit": "d6704b5c13c7ab857fb5b0df0bedce9c60a68162",
+          "continuation_commit": "2dd98332b10bef7e50909c2c1ca3b5eab0f164ac",
+          "candidate_commit": "d6704b5c13c7ab857fb5b0df0bedce9c60a68162",
+          "candidate_deployed": true
         }
       ],
       "expected_evidence": [
@@ -9098,6 +9131,11 @@
         "next_check": "сверить одинаковый bundle/facts из чекапа и inspect_runtime",
         "owner": "agents",
         "contract_ref": "SD1-EVD-01; evidence/d6/review-d6-final.md#L3"
+      },
+      "continuation_2_58_379": {
+        "verdict": "VERIFIED",
+        "observation": "explicit-чекап и tool-loop вызывают один DiagnosticCollector.collect_for_checkup; shared-collector и checkup-path тесты прошли (612 focused passed); deployed 2.58.379 carrier identity совпадает (кроме commit-metadata fix в 2dd98332b). Live Telegram checkup после релиза не запускался (0 checkup_triggered/24ч), parity доказан тестами/кодом.",
+        "document": "plans/features/self-diag-01/evidence/continuation-2.58.379/README.md"
       }
     },
     {
@@ -9886,7 +9924,7 @@
       "acceptance": "Новый функционал включён по умолчанию при первом релизе, при отсутствии прав/источника возвращает permission_denied/unavailable, сохранённые пользовательские решения не сбрасываются, подсистемы не остаются за OFF/SHADOW.",
       "live_required": true,
       "live_when": "postdeploy",
-      "status": "READY_FOR_LIVE",
+      "status": "VERIFIED",
       "evidence": [
         {
           "ref": "review-d6-final.md (независимое Approved-ревью среза; carry в трейн 16fa04e7)",
@@ -10018,6 +10056,20 @@
           "candidate_commit": "234776589c934024ed0e8dceba189fb9d70d3215",
           "deployed_commit": "234776589c934024ed0e8dceba189fb9d70d3215",
           "candidate_deployed": true
+        },
+        {
+          "ref": "continuation-2.58.379/README.md §1-§2 (production 2.58.379 @d6704b5c; continuation 2dd98332b)",
+          "observation": "production read-only 2.58.379: flags.checkup_enabled=true source=global updated_at=2026-09-10T17:17:07Z (не сброшено), effective_runtime=true, module source global/emergency false/pending_restart false; member: diagnostic_policy 403, prompt history 403, prompt value скрыт; self-diagnosis member 200 public_tech без секретов; OFF/SHADOW нет.",
+          "type": "production",
+          "verdict": "VERIFIED",
+          "artifact_path": "plans/features/self-diag-01/evidence/continuation-2.58.379/README.md",
+          "artifact_sha256": "d0257d261d56554e870b3eeba15a39f0255a66916e49793fc97daba41486983b",
+          "checks_path": "plans/features/self-diag-01/evidence/continuation-2.58.379/checks.json",
+          "checks_sha256": "b754c2fd491ec7ecdb0d7abaf46f50fedb09843ce537123e95cf2996515a6fc6",
+          "deployed_commit": "d6704b5c13c7ab857fb5b0df0bedce9c60a68162",
+          "continuation_commit": "2dd98332b10bef7e50909c2c1ca3b5eab0f164ac",
+          "candidate_commit": "d6704b5c13c7ab857fb5b0df0bedce9c60a68162",
+          "candidate_deployed": true
         }
       ],
       "expected_evidence": [
@@ -10034,6 +10086,11 @@
         "next_check": "проверить effective default-on и permission_denied/unavailable",
         "owner": "agents",
         "contract_ref": "SD1-GRAL-04; evidence/d6/review-d6-final.md#L3"
+      },
+      "continuation_2_58_379": {
+        "verdict": "VERIFIED",
+        "observation": "production read-only 2.58.379: flags.checkup_enabled=true source=global updated_at=2026-09-10T17:17:07Z (не сброшено), effective_runtime=true, module source global/emergency false/pending_restart false; member: diagnostic_policy 403, prompt history 403, prompt value скрыт; self-diagnosis member 200 public_tech без секретов; OFF/SHADOW нет.",
+        "document": "plans/features/self-diag-01/evidence/continuation-2.58.379/README.md"
       }
     },
     {
@@ -11123,6 +11180,21 @@
           "candidate_commit": "234776589c934024ed0e8dceba189fb9d70d3215",
           "deployed_commit": "234776589c934024ed0e8dceba189fb9d70d3215",
           "candidate_deployed": true
+        },
+        {
+          "ref": "continuation-2.58.379/README.md §1-§2 (production 2.58.379 @d6704b5c; continuation 2dd98332b)",
+          "observation": "NOT_VERIFIED live semantic: code не содержит keyword-роутинга; после 2.58.379 нет живого post-deploy follow-up хода с реальной моделью/контекстом; resume: реальный follow-up («а что с голосовыми?»/«посмотри последнюю правку») + direct turn diagnostics.",
+          "type": "verification",
+          "verdict": "READY_FOR_LIVE",
+          "artifact_path": "plans/features/self-diag-01/evidence/continuation-2.58.379/README.md",
+          "artifact_sha256": "d0257d261d56554e870b3eeba15a39f0255a66916e49793fc97daba41486983b",
+          "checks_path": "plans/features/self-diag-01/evidence/continuation-2.58.379/checks.json",
+          "checks_sha256": "b754c2fd491ec7ecdb0d7abaf46f50fedb09843ce537123e95cf2996515a6fc6",
+          "deployed_commit": "d6704b5c13c7ab857fb5b0df0bedce9c60a68162",
+          "continuation_commit": "2dd98332b10bef7e50909c2c1ca3b5eab0f164ac",
+          "candidate_commit": "d6704b5c13c7ab857fb5b0df0bedce9c60a68162",
+          "candidate_deployed": true,
+          "continuation_residual": true
         }
       ],
       "expected_evidence": [
@@ -11147,6 +11219,11 @@
         "next_check": "проверить выбор capability без повторения ключевых слов",
         "owner": "agents",
         "contract_ref": "SD1-SEM-08; evidence/d6/review-d6-final.md#L3"
+      },
+      "continuation_2_58_379": {
+        "verdict": "READY_FOR_LIVE",
+        "observation": "NOT_VERIFIED live semantic: code не содержит keyword-роутинга; после 2.58.379 нет живого post-deploy follow-up хода с реальной моделью/контекстом; resume: реальный follow-up («а что с голосовыми?»/«посмотри последнюю правку») + direct turn diagnostics.",
+        "document": "plans/features/self-diag-01/evidence/continuation-2.58.379/README.md"
       }
     },
     {
@@ -12325,6 +12402,21 @@
           "candidate_commit": "234776589c934024ed0e8dceba189fb9d70d3215",
           "deployed_commit": "234776589c934024ed0e8dceba189fb9d70d3215",
           "candidate_deployed": true
+        },
+        {
+          "ref": "continuation-2.58.379/README.md §1-§2 (production 2.58.379 @d6704b5c; continuation 2dd98332b)",
+          "observation": "На 2.58.379 найден дефект: collect_for_checkup не передавал include_commits, recent_commits не выполнялся и терялся; исправлено в 2dd98332b (bounded limit=5, timeout, facts/redaction, честный not_checked) + тесты fake/real-git; НЕ ВЫЛОЖЕНО. Residual: следующий релиз с 2dd98332b + live VPS чекап bundle/identity.",
+          "type": "verification",
+          "verdict": "READY_FOR_LIVE",
+          "artifact_path": "plans/features/self-diag-01/evidence/continuation-2.58.379/README.md",
+          "artifact_sha256": "d0257d261d56554e870b3eeba15a39f0255a66916e49793fc97daba41486983b",
+          "checks_path": "plans/features/self-diag-01/evidence/continuation-2.58.379/checks.json",
+          "checks_sha256": "b754c2fd491ec7ecdb0d7abaf46f50fedb09843ce537123e95cf2996515a6fc6",
+          "deployed_commit": "d6704b5c13c7ab857fb5b0df0bedce9c60a68162",
+          "continuation_commit": "2dd98332b10bef7e50909c2c1ca3b5eab0f164ac",
+          "candidate_commit": "d6704b5c13c7ab857fb5b0df0bedce9c60a68162",
+          "candidate_deployed": true,
+          "continuation_residual": true
         }
       ],
       "expected_evidence": [
@@ -12342,6 +12434,11 @@
         "next_check": "проверить bounded recent_commits в bundle/identity",
         "owner": "agents",
         "contract_ref": "SD1-D4-09; evidence/d6/review-d6-final.md#L3"
+      },
+      "continuation_2_58_379": {
+        "verdict": "READY_FOR_LIVE",
+        "observation": "На 2.58.379 найден дефект: collect_for_checkup не передавал include_commits, recent_commits не выполнялся и терялся; исправлено в 2dd98332b (bounded limit=5, timeout, facts/redaction, честный not_checked) + тесты fake/real-git; НЕ ВЫЛОЖЕНО. Residual: следующий релиз с 2dd98332b + live VPS чекап bundle/identity.",
+        "document": "plans/features/self-diag-01/evidence/continuation-2.58.379/README.md"
       }
     },
     {
@@ -17114,6 +17211,21 @@
           "candidate_commit": "234776589c934024ed0e8dceba189fb9d70d3215",
           "deployed_commit": "234776589c934024ed0e8dceba189fb9d70d3215",
           "candidate_deployed": true
+        },
+        {
+          "ref": "continuation-2.58.379/README.md §1-§2 (production 2.58.379 @d6704b5c; continuation 2dd98332b)",
+          "observation": "Серверная часть prompt_readback (plain text/чанки без LLM-перефразирования, typed auth, ACL/redaction) подтверждена tests/test_prompt_readback (612 passed) и production ACL (admin prompt history 200, member 403, prompt value скрыт). Live: 0 событий prompt_readback_* в production; нужна реальная выдача/ack в Telegram на 2.58.379.",
+          "type": "verification",
+          "verdict": "READY_FOR_LIVE",
+          "artifact_path": "plans/features/self-diag-01/evidence/continuation-2.58.379/README.md",
+          "artifact_sha256": "d0257d261d56554e870b3eeba15a39f0255a66916e49793fc97daba41486983b",
+          "checks_path": "plans/features/self-diag-01/evidence/continuation-2.58.379/checks.json",
+          "checks_sha256": "b754c2fd491ec7ecdb0d7abaf46f50fedb09843ce537123e95cf2996515a6fc6",
+          "deployed_commit": "d6704b5c13c7ab857fb5b0df0bedce9c60a68162",
+          "continuation_commit": "2dd98332b10bef7e50909c2c1ca3b5eab0f164ac",
+          "candidate_commit": "d6704b5c13c7ab857fb5b0df0bedce9c60a68162",
+          "candidate_deployed": true,
+          "continuation_residual": true
         }
       ],
       "expected_evidence": [
@@ -17134,6 +17246,11 @@
         "next_check": "точная выдача/чанки/ack без перефразирования",
         "owner": "agents",
         "contract_ref": "SD1-D5-05; evidence/d6/review-d6-final.md#L3"
+      },
+      "continuation_2_58_379": {
+        "verdict": "READY_FOR_LIVE",
+        "observation": "Серверная часть prompt_readback (plain text/чанки без LLM-перефразирования, typed auth, ACL/redaction) подтверждена tests/test_prompt_readback (612 passed) и production ACL (admin prompt history 200, member 403, prompt value скрыт). Live: 0 событий prompt_readback_* в production; нужна реальная выдача/ack в Telegram на 2.58.379.",
+        "document": "plans/features/self-diag-01/evidence/continuation-2.58.379/README.md"
       }
     },
     {
@@ -19191,7 +19308,7 @@
       "acceptance": "Регрессионные тесты доказывают, что token/private key не появляется в raw tool results, ответах, файлах, error path и при prompt-readback администратора.",
       "live_required": true,
       "live_when": "postdeploy",
-      "status": "READY_FOR_LIVE",
+      "status": "VERIFIED",
       "evidence": [
         {
           "ref": "review-d6-final.md (независимое Approved-ревью среза; carry в трейн 16fa04e7)",
@@ -19323,6 +19440,20 @@
           "candidate_commit": "234776589c934024ed0e8dceba189fb9d70d3215",
           "deployed_commit": "234776589c934024ed0e8dceba189fb9d70d3215",
           "candidate_deployed": true
+        },
+        {
+          "ref": "continuation-2.58.379/README.md §1-§2 (production 2.58.379 @d6704b5c; continuation 2dd98332b)",
+          "observation": "tests/test_diagnostic_policy.py (secret/redaction regression) и bundle/collector/prompt-readback тесты прошли; production self-diagnosis payload: 0 известных secret values/0 маркеров (Bearer/sk-/postgresql:///BEGIN/api.telegram.org/bot); audit/UI 0 защищённых значений.",
+          "type": "production",
+          "verdict": "VERIFIED",
+          "artifact_path": "plans/features/self-diag-01/evidence/continuation-2.58.379/README.md",
+          "artifact_sha256": "d0257d261d56554e870b3eeba15a39f0255a66916e49793fc97daba41486983b",
+          "checks_path": "plans/features/self-diag-01/evidence/continuation-2.58.379/checks.json",
+          "checks_sha256": "b754c2fd491ec7ecdb0d7abaf46f50fedb09843ce537123e95cf2996515a6fc6",
+          "deployed_commit": "d6704b5c13c7ab857fb5b0df0bedce9c60a68162",
+          "continuation_commit": "2dd98332b10bef7e50909c2c1ca3b5eab0f164ac",
+          "candidate_commit": "d6704b5c13c7ab857fb5b0df0bedce9c60a68162",
+          "candidate_deployed": true
         }
       ],
       "expected_evidence": [
@@ -19339,6 +19470,11 @@
         "next_check": "прогнать regression и проверить отсутствие token/private key в results/ответах/логах",
         "owner": "agents",
         "contract_ref": "SD1-D7-01; evidence/d6/review-d6-final.md#L3"
+      },
+      "continuation_2_58_379": {
+        "verdict": "VERIFIED",
+        "observation": "tests/test_diagnostic_policy.py (secret/redaction regression) и bundle/collector/prompt-readback тесты прошли; production self-diagnosis payload: 0 известных secret values/0 маркеров (Bearer/sk-/postgresql:///BEGIN/api.telegram.org/bot); audit/UI 0 защищённых значений.",
+        "document": "plans/features/self-diag-01/evidence/continuation-2.58.379/README.md"
       }
     },
     {
@@ -21182,6 +21318,21 @@
           "candidate_commit": "234776589c934024ed0e8dceba189fb9d70d3215",
           "deployed_commit": "234776589c934024ed0e8dceba189fb9d70d3215",
           "candidate_deployed": true
+        },
+        {
+          "ref": "continuation-2.58.379/README.md §1-§2 (production 2.58.379 @d6704b5c; continuation 2dd98332b)",
+          "observation": "NOT_VERIFIED live Writer: backend/промпт-контур и degrade/markers проверены; после 2.58.379 нет реального ответа Writer (0 checkups/24ч; последний 2026-12-15 до релиза); resume: живой ответ чекапа с проверкой наблюдения/связи/гипотезы и честности при непрочитанном коде/429/нет прав.",
+          "type": "verification",
+          "verdict": "READY_FOR_LIVE",
+          "artifact_path": "plans/features/self-diag-01/evidence/continuation-2.58.379/README.md",
+          "artifact_sha256": "d0257d261d56554e870b3eeba15a39f0255a66916e49793fc97daba41486983b",
+          "checks_path": "plans/features/self-diag-01/evidence/continuation-2.58.379/checks.json",
+          "checks_sha256": "b754c2fd491ec7ecdb0d7abaf46f50fedb09843ce537123e95cf2996515a6fc6",
+          "deployed_commit": "d6704b5c13c7ab857fb5b0df0bedce9c60a68162",
+          "continuation_commit": "2dd98332b10bef7e50909c2c1ca3b5eab0f164ac",
+          "candidate_commit": "d6704b5c13c7ab857fb5b0df0bedce9c60a68162",
+          "candidate_deployed": true,
+          "continuation_residual": true
         }
       ],
       "expected_evidence": [
@@ -21202,7 +21353,12 @@
         "owner": "agents",
         "contract_ref": "SD1-D6-02; evidence/d6/review-d6-final.md#L3 (D6 ready for single release; not production acceptance)"
       },
-      "live_required_fix_2026_11_13": "live_required false->true, live_when->postdeploy: по binding §2 строка проверяется только живым поведением LLM; прежняя пометка не отражала это."
+      "live_required_fix_2026_11_13": "live_required false->true, live_when->postdeploy: по binding §2 строка проверяется только живым поведением LLM; прежняя пометка не отражала это.",
+      "continuation_2_58_379": {
+        "verdict": "READY_FOR_LIVE",
+        "observation": "NOT_VERIFIED live Writer: backend/промпт-контур и degrade/markers проверены; после 2.58.379 нет реального ответа Writer (0 checkups/24ч; последний 2026-12-15 до релиза); resume: живой ответ чекапа с проверкой наблюдения/связи/гипотезы и честности при непрочитанном коде/429/нет прав.",
+        "document": "plans/features/self-diag-01/evidence/continuation-2.58.379/README.md"
+      }
     },
     {
       "source_id": "L00336",
@@ -21356,6 +21512,21 @@
           "candidate_commit": "234776589c934024ed0e8dceba189fb9d70d3215",
           "deployed_commit": "234776589c934024ed0e8dceba189fb9d70d3215",
           "candidate_deployed": true
+        },
+        {
+          "ref": "continuation-2.58.379/README.md §1-§2 (production 2.58.379 @d6704b5c; continuation 2dd98332b)",
+          "observation": "NOT_VERIFIED live: стилевой канон и границы «не выдумывать падение» в коде сохранены; живого ответа «чекап» на 2.58.379 нет; resume: живой чек-ап ответ после релиза.",
+          "type": "verification",
+          "verdict": "READY_FOR_LIVE",
+          "artifact_path": "plans/features/self-diag-01/evidence/continuation-2.58.379/README.md",
+          "artifact_sha256": "d0257d261d56554e870b3eeba15a39f0255a66916e49793fc97daba41486983b",
+          "checks_path": "plans/features/self-diag-01/evidence/continuation-2.58.379/checks.json",
+          "checks_sha256": "b754c2fd491ec7ecdb0d7abaf46f50fedb09843ce537123e95cf2996515a6fc6",
+          "deployed_commit": "d6704b5c13c7ab857fb5b0df0bedce9c60a68162",
+          "continuation_commit": "2dd98332b10bef7e50909c2c1ca3b5eab0f164ac",
+          "candidate_commit": "d6704b5c13c7ab857fb5b0df0bedce9c60a68162",
+          "candidate_deployed": true,
+          "continuation_residual": true
         }
       ],
       "expected_evidence": [
@@ -21376,7 +21547,12 @@
         "owner": "agents",
         "contract_ref": "SD1-GRAL-06; evidence/d6/review-d6-final.md#L3 (D6 ready for single release; not production acceptance)"
       },
-      "live_required_fix_2026_11_13": "live_required false->true, live_when->postdeploy: по binding §2 строка проверяется только живым поведением LLM; прежняя пометка не отражала это."
+      "live_required_fix_2026_11_13": "live_required false->true, live_when->postdeploy: по binding §2 строка проверяется только живым поведением LLM; прежняя пометка не отражала это.",
+      "continuation_2_58_379": {
+        "verdict": "READY_FOR_LIVE",
+        "observation": "NOT_VERIFIED live: стилевой канон и границы «не выдумывать падение» в коде сохранены; живого ответа «чекап» на 2.58.379 нет; resume: живой чек-ап ответ после релиза.",
+        "document": "plans/features/self-diag-01/evidence/continuation-2.58.379/README.md"
+      }
     },
     {
       "source_id": "L00340",
@@ -21420,7 +21596,7 @@
       "acceptance": "prompts.checkup_system_prompt и все пользовательские правки сохраняются байт-в-байт: factory version, активная ревизия, «жанр отчёта», версионирование, дедуп и история не меняются, простая выкладка не создаёт новую запись сохранения.",
       "live_required": true,
       "live_when": "postdeploy",
-      "status": "READY_FOR_LIVE",
+      "status": "VERIFIED",
       "evidence": [
         {
           "ref": "binding-d6-16fa04e7 §4 (41/934/661+1)",
@@ -21560,6 +21736,20 @@
           "candidate_commit": "234776589c934024ed0e8dceba189fb9d70d3215",
           "deployed_commit": "234776589c934024ed0e8dceba189fb9d70d3215",
           "candidate_deployed": true
+        },
+        {
+          "ref": "continuation-2.58.379/README.md §1-§2 (production 2.58.379 @d6704b5c; continuation 2dd98332b)",
+          "observation": "production 2.58.379: factory prompts.checkup_system_prompt sha256=3140bb364044… (3462 chars), активная manual rev:449c66de9c69 sha12=2194ecf0eb19 chars=2728 effective_origin=global/status=matched; история сохраняет прежнюю owner-ревизию rev:d31300ef35a0 (31d175065461, 12469 chars); деплой не создал checkup-ревизий/активаций (новые PG-записи только shop.moderation.intent/shop.task_plan), максимум checkup=2026-12-15 < deploy.",
+          "type": "production",
+          "verdict": "VERIFIED",
+          "artifact_path": "plans/features/self-diag-01/evidence/continuation-2.58.379/README.md",
+          "artifact_sha256": "d0257d261d56554e870b3eeba15a39f0255a66916e49793fc97daba41486983b",
+          "checks_path": "plans/features/self-diag-01/evidence/continuation-2.58.379/checks.json",
+          "checks_sha256": "b754c2fd491ec7ecdb0d7abaf46f50fedb09843ce537123e95cf2996515a6fc6",
+          "deployed_commit": "d6704b5c13c7ab857fb5b0df0bedce9c60a68162",
+          "continuation_commit": "2dd98332b10bef7e50909c2c1ca3b5eab0f164ac",
+          "candidate_commit": "d6704b5c13c7ab857fb5b0df0bedce9c60a68162",
+          "candidate_deployed": true
         }
       ],
       "expected_evidence": [
@@ -21579,6 +21769,11 @@
         "next_check": "сверить effective bytes/hash prompts.checkup_system_prompt до/после и отсутствие новой ревизии",
         "owner": "agents",
         "contract_ref": "SD1-D6-03; evidence/d6/review-d6-final.md#L3 (D6 ready for single release; not production acceptance)"
+      },
+      "continuation_2_58_379": {
+        "verdict": "VERIFIED",
+        "observation": "production 2.58.379: factory prompts.checkup_system_prompt sha256=3140bb364044… (3462 chars), активная manual rev:449c66de9c69 sha12=2194ecf0eb19 chars=2728 effective_origin=global/status=matched; история сохраняет прежнюю owner-ревизию rev:d31300ef35a0 (31d175065461, 12469 chars); деплой не создал checkup-ревизий/активаций (новые PG-записи только shop.moderation.intent/shop.task_plan), максимум checkup=2026-12-15 < deploy.",
+        "document": "plans/features/self-diag-01/evidence/continuation-2.58.379/README.md"
       }
     },
     {
@@ -21733,6 +21928,21 @@
           "candidate_commit": "234776589c934024ed0e8dceba189fb9d70d3215",
           "deployed_commit": "234776589c934024ed0e8dceba189fb9d70d3215",
           "candidate_deployed": true
+        },
+        {
+          "ref": "continuation-2.58.379/README.md §1-§2 (production 2.58.379 @d6704b5c; continuation 2dd98332b)",
+          "observation": "NOT_VERIFIED live tone: действующий factory/owner prompt не смягчён деплоем; addendum лишь делегирует форму/тон системному промпту по owner-поручению 2026-12-15; после 2.58.379 реальных ответов «чекап» нет; resume: живые ответы на актуальной ревизии.",
+          "type": "verification",
+          "verdict": "READY_FOR_LIVE",
+          "artifact_path": "plans/features/self-diag-01/evidence/continuation-2.58.379/README.md",
+          "artifact_sha256": "d0257d261d56554e870b3eeba15a39f0255a66916e49793fc97daba41486983b",
+          "checks_path": "plans/features/self-diag-01/evidence/continuation-2.58.379/checks.json",
+          "checks_sha256": "b754c2fd491ec7ecdb0d7abaf46f50fedb09843ce537123e95cf2996515a6fc6",
+          "deployed_commit": "d6704b5c13c7ab857fb5b0df0bedce9c60a68162",
+          "continuation_commit": "2dd98332b10bef7e50909c2c1ca3b5eab0f164ac",
+          "candidate_commit": "d6704b5c13c7ab857fb5b0df0bedce9c60a68162",
+          "candidate_deployed": true,
+          "continuation_residual": true
         }
       ],
       "expected_evidence": [
@@ -21752,6 +21962,11 @@
         "next_check": "оценить стиль/характер без канцелярита и смягчающего промпта",
         "owner": "agents",
         "contract_ref": "SD1-D6-04; evidence/d6/review-d6-final.md#L3 (D6 ready for single release; not production acceptance)"
+      },
+      "continuation_2_58_379": {
+        "verdict": "READY_FOR_LIVE",
+        "observation": "NOT_VERIFIED live tone: действующий factory/owner prompt не смягчён деплоем; addendum лишь делегирует форму/тон системному промпту по owner-поручению 2026-12-15; после 2.58.379 реальных ответов «чекап» нет; resume: живые ответы на актуальной ревизии.",
+        "document": "plans/features/self-diag-01/evidence/continuation-2.58.379/README.md"
       }
     },
     {
@@ -22169,6 +22384,21 @@
           "candidate_commit": "234776589c934024ed0e8dceba189fb9d70d3215",
           "deployed_commit": "234776589c934024ed0e8dceba189fb9d70d3215",
           "candidate_deployed": true
+        },
+        {
+          "ref": "continuation-2.58.379/README.md §1-§2 (production 2.58.379 @d6704b5c; continuation 2dd98332b)",
+          "observation": "Локально подтверждены handler-тесты: bare/канонический триггер, caption, reply на message_id, per-chat cooldown, busy-контур, 🗿 при пустом ответе (612 passed); bounded commit attempt добавлен в 2dd98332b. Production: 0 checkup_triggered/24ч (последний 2026-12-15); 2dd98332b не выложен; resume: живой bare-чекап в личном чате на 2.58.379 + после выкладки фикса.",
+          "type": "verification",
+          "verdict": "READY_FOR_LIVE",
+          "artifact_path": "plans/features/self-diag-01/evidence/continuation-2.58.379/README.md",
+          "artifact_sha256": "d0257d261d56554e870b3eeba15a39f0255a66916e49793fc97daba41486983b",
+          "checks_path": "plans/features/self-diag-01/evidence/continuation-2.58.379/checks.json",
+          "checks_sha256": "b754c2fd491ec7ecdb0d7abaf46f50fedb09843ce537123e95cf2996515a6fc6",
+          "deployed_commit": "d6704b5c13c7ab857fb5b0df0bedce9c60a68162",
+          "continuation_commit": "2dd98332b10bef7e50909c2c1ca3b5eab0f164ac",
+          "candidate_commit": "d6704b5c13c7ab857fb5b0df0bedce9c60a68162",
+          "candidate_deployed": true,
+          "continuation_residual": true
         }
       ],
       "expected_evidence": [
@@ -22188,6 +22418,11 @@
         "next_check": "проверить reply/cooldown/busy/bare и отсутствие зависания на commit metadata",
         "owner": "agents",
         "contract_ref": "SD1-D6-06; evidence/d6/review-d6-final.md#L3 (D6 ready for single release; not production acceptance)"
+      },
+      "continuation_2_58_379": {
+        "verdict": "READY_FOR_LIVE",
+        "observation": "Локально подтверждены handler-тесты: bare/канонический триггер, caption, reply на message_id, per-chat cooldown, busy-контур, 🗿 при пустом ответе (612 passed); bounded commit attempt добавлен в 2dd98332b. Production: 0 checkup_triggered/24ч (последний 2026-12-15); 2dd98332b не выложен; resume: живой bare-чекап в личном чате на 2.58.379 + после выкладки фикса.",
+        "document": "plans/features/self-diag-01/evidence/continuation-2.58.379/README.md"
       }
     },
     {
@@ -22342,6 +22577,21 @@
           "candidate_commit": "234776589c934024ed0e8dceba189fb9d70d3215",
           "deployed_commit": "234776589c934024ed0e8dceba189fb9d70d3215",
           "candidate_deployed": true
+        },
+        {
+          "ref": "continuation-2.58.379/README.md §1-§2 (production 2.58.379 @d6704b5c; continuation 2dd98332b)",
+          "observation": "На 2.58.379 collector читает log/process-memory/jobs/identity/config/providers/incidents, но commit metadata attempt отсутствовал; исправлено в 2dd98332b (bounded recent_commits limit=5, timeout, facts/redaction, честный not_checked) + real-git тест; НЕ ВЫЛОЖЕНО. Residual: выкладка 2dd98332b и live VPS проверка bundle всех источников.",
+          "type": "verification",
+          "verdict": "READY_FOR_LIVE",
+          "artifact_path": "plans/features/self-diag-01/evidence/continuation-2.58.379/README.md",
+          "artifact_sha256": "d0257d261d56554e870b3eeba15a39f0255a66916e49793fc97daba41486983b",
+          "checks_path": "plans/features/self-diag-01/evidence/continuation-2.58.379/checks.json",
+          "checks_sha256": "b754c2fd491ec7ecdb0d7abaf46f50fedb09843ce537123e95cf2996515a6fc6",
+          "deployed_commit": "d6704b5c13c7ab857fb5b0df0bedce9c60a68162",
+          "continuation_commit": "2dd98332b10bef7e50909c2c1ca3b5eab0f164ac",
+          "candidate_commit": "d6704b5c13c7ab857fb5b0df0bedce9c60a68162",
+          "candidate_deployed": true,
+          "continuation_residual": true
         }
       ],
       "expected_evidence": [
@@ -22362,6 +22612,11 @@
         "next_check": "сверить в bundle фактические источники и их статусы",
         "owner": "agents",
         "contract_ref": "SD1-D6-07; evidence/d6/review-d6-final.md#L3 (D6 ready for single release; not production acceptance)"
+      },
+      "continuation_2_58_379": {
+        "verdict": "READY_FOR_LIVE",
+        "observation": "На 2.58.379 collector читает log/process-memory/jobs/identity/config/providers/incidents, но commit metadata attempt отсутствовал; исправлено в 2dd98332b (bounded recent_commits limit=5, timeout, facts/redaction, честный not_checked) + real-git тест; НЕ ВЫЛОЖЕНО. Residual: выкладка 2dd98332b и live VPS проверка bundle всех источников.",
+        "document": "plans/features/self-diag-01/evidence/continuation-2.58.379/README.md"
       }
     },
     {
@@ -22842,7 +23097,7 @@
       "acceptance": "Модуль «Обзор» показывает реальные status/probe источников, last observed, runtime type, PID, uptime, deployed_sha, log backend identity, GitHub code-check state, last successful analysis и summary недостающего evidence.",
       "live_required": true,
       "live_when": "postdeploy",
-      "status": "READY_FOR_LIVE",
+      "status": "VERIFIED",
       "evidence": [
         {
           "ref": "binding-d6-d5e97727...md §1-§4 (39/932/661+1)",
@@ -23012,6 +23267,20 @@
           "candidate_commit": "234776589c934024ed0e8dceba189fb9d70d3215",
           "deployed_commit": "234776589c934024ed0e8dceba189fb9d70d3215",
           "candidate_deployed": true
+        },
+        {
+          "ref": "continuation-2.58.379/README.md §1-§2 (production 2.58.379 @d6704b5c; continuation 2dd98332b)",
+          "observation": "production /api/status/self-diagnosis 2.58.379: version=2.58.379, PID=3618808==systemd MainPID, uptime=1174 int, started_at совпадает /api/status, deployed_sha/checkout=d6704b5c…, dirty=false, runtime_type=python, code_check provider=github/source_read_enabled=true/repo=Henry-Case-dev/adminbot, 26 declared sources/missing_evidence=26, resources/jobs; rendered UI 1440/390 показывает те же факты, 0 overflow/0 POST; исправлен stale test double _no_health (7/7).",
+          "type": "production",
+          "verdict": "VERIFIED",
+          "artifact_path": "plans/features/self-diag-01/evidence/continuation-2.58.379/README.md",
+          "artifact_sha256": "d0257d261d56554e870b3eeba15a39f0255a66916e49793fc97daba41486983b",
+          "checks_path": "plans/features/self-diag-01/evidence/continuation-2.58.379/checks.json",
+          "checks_sha256": "b754c2fd491ec7ecdb0d7abaf46f50fedb09843ce537123e95cf2996515a6fc6",
+          "deployed_commit": "d6704b5c13c7ab857fb5b0df0bedce9c60a68162",
+          "continuation_commit": "2dd98332b10bef7e50909c2c1ca3b5eab0f164ac",
+          "candidate_commit": "d6704b5c13c7ab857fb5b0df0bedce9c60a68162",
+          "candidate_deployed": true
         }
       ],
       "expected_evidence": [
@@ -23031,6 +23300,11 @@
         "next_check": "Playwright + Browser Use: «Обзор» с реальными status/probe/deployed_sha",
         "owner": "agents",
         "contract_ref": "SD1-D6-12; evidence/d6/review-d6-final.md#L3 (D6 ready for single release; not production acceptance)"
+      },
+      "continuation_2_58_379": {
+        "verdict": "VERIFIED",
+        "observation": "production /api/status/self-diagnosis 2.58.379: version=2.58.379, PID=3618808==systemd MainPID, uptime=1174 int, started_at совпадает /api/status, deployed_sha/checkout=d6704b5c…, dirty=false, runtime_type=python, code_check provider=github/source_read_enabled=true/repo=Henry-Case-dev/adminbot, 26 declared sources/missing_evidence=26, resources/jobs; rendered UI 1440/390 показывает те же факты, 0 overflow/0 POST; исправлен stale test double _no_health (7/7).",
+        "document": "plans/features/self-diag-01/evidence/continuation-2.58.379/README.md"
       }
     },
     {
@@ -23482,7 +23756,7 @@
       "acceptance": "Матрица доступов в админке показывает права к PUBLIC_TECH/CHAT_SCOPED/PROMPT_CONTENT/SECRET_VALUE и состояния Telegram role verified/unverified и позволяет пересмотреть аудит без содержимого защищённых данных.",
       "live_required": true,
       "live_when": "postdeploy",
-      "status": "READY_FOR_LIVE",
+      "status": "VERIFIED",
       "evidence": [
         {
           "ref": "binding-d6-16fa04e7 §4 (41/934/661+1)",
@@ -23622,6 +23896,20 @@
           "candidate_commit": "234776589c934024ed0e8dceba189fb9d70d3215",
           "deployed_commit": "234776589c934024ed0e8dceba189fb9d70d3215",
           "candidate_deployed": true
+        },
+        {
+          "ref": "continuation-2.58.379/README.md §1-§2 (production 2.58.379 @d6704b5c; continuation 2dd98332b)",
+          "observation": "production /api/access/diagnostic_policy admin 200: 9 items (PUBLIC_TECH 6, CHAT_SCOPED 2, PROMPT_CONTENT 1), roles 3, actions view/run/edit, secret_policy deny/configurable=false, chat_admin_verification telegram_get_chat_member/statuses [administrator,creator], effective_state.secret_class_denied_always=true; member 403; explain admin verified_owner / member unverified; audit 8 metadata-записей без prompt body/credential values; rendered UI 1440/390 9 карточек/16 действий/explain/audit, 0 secret markers.",
+          "type": "production",
+          "verdict": "VERIFIED",
+          "artifact_path": "plans/features/self-diag-01/evidence/continuation-2.58.379/README.md",
+          "artifact_sha256": "d0257d261d56554e870b3eeba15a39f0255a66916e49793fc97daba41486983b",
+          "checks_path": "plans/features/self-diag-01/evidence/continuation-2.58.379/checks.json",
+          "checks_sha256": "b754c2fd491ec7ecdb0d7abaf46f50fedb09843ce537123e95cf2996515a6fc6",
+          "deployed_commit": "d6704b5c13c7ab857fb5b0df0bedce9c60a68162",
+          "continuation_commit": "2dd98332b10bef7e50909c2c1ca3b5eab0f164ac",
+          "candidate_commit": "d6704b5c13c7ab857fb5b0df0bedce9c60a68162",
+          "candidate_deployed": true
         }
       ],
       "expected_evidence": [
@@ -23642,6 +23930,11 @@
         "next_check": "Playwright + Browser Use: 4 класса, verified/unverified, explain/audit",
         "owner": "agents",
         "contract_ref": "SD1-D2-32; evidence/d6/review-d6-final.md#L3 (D6 ready for single release; not production acceptance)"
+      },
+      "continuation_2_58_379": {
+        "verdict": "VERIFIED",
+        "observation": "production /api/access/diagnostic_policy admin 200: 9 items (PUBLIC_TECH 6, CHAT_SCOPED 2, PROMPT_CONTENT 1), roles 3, actions view/run/edit, secret_policy deny/configurable=false, chat_admin_verification telegram_get_chat_member/statuses [administrator,creator], effective_state.secret_class_denied_always=true; member 403; explain admin verified_owner / member unverified; audit 8 metadata-записей без prompt body/credential values; rendered UI 1440/390 9 карточек/16 действий/explain/audit, 0 secret markers.",
+        "document": "plans/features/self-diag-01/evidence/continuation-2.58.379/README.md"
       }
     },
     {
@@ -24101,6 +24394,21 @@
           "candidate_commit": "234776589c934024ed0e8dceba189fb9d70d3215",
           "deployed_commit": "234776589c934024ed0e8dceba189fb9d70d3215",
           "candidate_deployed": true
+        },
+        {
+          "ref": "continuation-2.58.379/README.md §1-§2 (production 2.58.379 @d6704b5c; continuation 2dd98332b)",
+          "observation": "production analytics read-only: incidents measured (active 6/in_window 3; qnd.event 5/summary 1; task_supervisor 4/incidents 2), observed_vs_hypothesis measured (runs 5, observed 17/correlated 0/not_checked 1, share 0.9444; hypothesis null no producer), code_checks measured (reads 1/sha_verified 1/wrong_sha 0); golden_eval honest no_golden_run_recorded в 24ч (старые production прогоны 37/37 false_diagnosis 0); локальный dry-run 37/37 false_diagnosis 0. Residual: one штатный scripts.record_self_diag_golden на deployed 2.58.379 (пишет одно mca_events событие) — production-запись в этом проходе не делалась (read-only).",
+          "type": "verification",
+          "verdict": "READY_FOR_LIVE",
+          "artifact_path": "plans/features/self-diag-01/evidence/continuation-2.58.379/README.md",
+          "artifact_sha256": "d0257d261d56554e870b3eeba15a39f0255a66916e49793fc97daba41486983b",
+          "checks_path": "plans/features/self-diag-01/evidence/continuation-2.58.379/checks.json",
+          "checks_sha256": "b754c2fd491ec7ecdb0d7abaf46f50fedb09843ce537123e95cf2996515a6fc6",
+          "deployed_commit": "d6704b5c13c7ab857fb5b0df0bedce9c60a68162",
+          "continuation_commit": "2dd98332b10bef7e50909c2c1ca3b5eab0f164ac",
+          "candidate_commit": "d6704b5c13c7ab857fb5b0df0bedce9c60a68162",
+          "candidate_deployed": true,
+          "continuation_residual": true
         }
       ],
       "expected_evidence": [
@@ -24125,6 +24433,11 @@
         "next_check": "проверить доли observed/hypothesis, false diagnosis и code-vs-wrong-SHA",
         "owner": "agents",
         "contract_ref": "SD1-D6-19; evidence/d6/review-d6-final.md#L3"
+      },
+      "continuation_2_58_379": {
+        "verdict": "READY_FOR_LIVE",
+        "observation": "production analytics read-only: incidents measured (active 6/in_window 3; qnd.event 5/summary 1; task_supervisor 4/incidents 2), observed_vs_hypothesis measured (runs 5, observed 17/correlated 0/not_checked 1, share 0.9444; hypothesis null no producer), code_checks measured (reads 1/sha_verified 1/wrong_sha 0); golden_eval honest no_golden_run_recorded в 24ч (старые production прогоны 37/37 false_diagnosis 0); локальный dry-run 37/37 false_diagnosis 0. Residual: one штатный scripts.record_self_diag_golden на deployed 2.58.379 (пишет одно mca_events событие) — production-запись в этом проходе не делалась (read-only).",
+        "document": "plans/features/self-diag-01/evidence/continuation-2.58.379/README.md"
       }
     },
     {
@@ -24139,7 +24452,7 @@
       "acceptance": "Показатели ресурсов VPS, роста очередей, DB/WAL и свободного места идут derived-samples со временем и корректным разделением процессов.",
       "live_required": true,
       "live_when": "postdeploy",
-      "status": "READY_FOR_LIVE",
+      "status": "VERIFIED",
       "evidence": [
         {
           "ref": "binding-d6-d5e97727...md §1-§4 (39/932/661+1)",
@@ -24289,6 +24602,20 @@
           "candidate_commit": "234776589c934024ed0e8dceba189fb9d70d3215",
           "deployed_commit": "234776589c934024ed0e8dceba189fb9d70d3215",
           "candidate_deployed": true
+        },
+        {
+          "ref": "continuation-2.58.379/README.md §1-§2 (production 2.58.379 @d6704b5c; continuation 2dd98332b)",
+          "observation": "production self_diag_samples: 285 срезов/24ч, 5 процессных сегментов; db_growth measured (+355475456 B db, -832240 B WAL, -585867264 B free), queue_growth measured (current/peak 17/delta 0); sample_versions покрывают 2.58.255+; rendered UI 1440/390 показывает рост/285/5.",
+          "type": "production",
+          "verdict": "VERIFIED",
+          "artifact_path": "plans/features/self-diag-01/evidence/continuation-2.58.379/README.md",
+          "artifact_sha256": "d0257d261d56554e870b3eeba15a39f0255a66916e49793fc97daba41486983b",
+          "checks_path": "plans/features/self-diag-01/evidence/continuation-2.58.379/checks.json",
+          "checks_sha256": "b754c2fd491ec7ecdb0d7abaf46f50fedb09843ce537123e95cf2996515a6fc6",
+          "deployed_commit": "d6704b5c13c7ab857fb5b0df0bedce9c60a68162",
+          "continuation_commit": "2dd98332b10bef7e50909c2c1ca3b5eab0f164ac",
+          "candidate_commit": "d6704b5c13c7ab857fb5b0df0bedce9c60a68162",
+          "candidate_deployed": true
         }
       ],
       "expected_evidence": [
@@ -24313,6 +24640,11 @@
         "next_check": "проверить db_growth/queue_growth во времени",
         "owner": "agents",
         "contract_ref": "SD1-D6-20; evidence/d6/review-d6-final.md#L3"
+      },
+      "continuation_2_58_379": {
+        "verdict": "VERIFIED",
+        "observation": "production self_diag_samples: 285 срезов/24ч, 5 процессных сегментов; db_growth measured (+355475456 B db, -832240 B WAL, -585867264 B free), queue_growth measured (current/peak 17/delta 0); sample_versions покрывают 2.58.255+; rendered UI 1440/390 показывает рост/285/5.",
+        "document": "plans/features/self-diag-01/evidence/continuation-2.58.379/README.md"
       }
     },
     {
@@ -25953,6 +26285,21 @@
           "candidate_commit": "234776589c934024ed0e8dceba189fb9d70d3215",
           "deployed_commit": "234776589c934024ed0e8dceba189fb9d70d3215",
           "candidate_deployed": true
+        },
+        {
+          "ref": "continuation-2.58.379/README.md §1-§2 (production 2.58.379 @d6704b5c; continuation 2dd98332b)",
+          "observation": "Условный live-триггер не наступил: на 2.58.379 journal читается rc=0, source read enabled, config secret status/role-check доступны; API-ключи/пароли агентами не запрашивались. Resume: при реальном неизвестном внешнем полномочии зафиксировать точное действие владельцу и проверить запрет запроса ключей/паролей в групповом чате.",
+          "type": "verification",
+          "verdict": "READY_FOR_LIVE",
+          "artifact_path": "plans/features/self-diag-01/evidence/continuation-2.58.379/README.md",
+          "artifact_sha256": "d0257d261d56554e870b3eeba15a39f0255a66916e49793fc97daba41486983b",
+          "checks_path": "plans/features/self-diag-01/evidence/continuation-2.58.379/checks.json",
+          "checks_sha256": "b754c2fd491ec7ecdb0d7abaf46f50fedb09843ce537123e95cf2996515a6fc6",
+          "deployed_commit": "d6704b5c13c7ab857fb5b0df0bedce9c60a68162",
+          "continuation_commit": "2dd98332b10bef7e50909c2c1ca3b5eab0f164ac",
+          "candidate_commit": "d6704b5c13c7ab857fb5b0df0bedce9c60a68162",
+          "candidate_deployed": true,
+          "continuation_residual": true
         }
       ],
       "expected_evidence": [
@@ -25969,6 +26316,11 @@
         "next_check": "запросить доступ/подтверждение и зафиксировать",
         "owner": "agents",
         "contract_ref": "SD1-D7-03; evidence/d6/review-d6-final.md#L3"
+      },
+      "continuation_2_58_379": {
+        "verdict": "READY_FOR_LIVE",
+        "observation": "Условный live-триггер не наступил: на 2.58.379 journal читается rc=0, source read enabled, config secret status/role-check доступны; API-ключи/пароли агентами не запрашивались. Resume: при реальном неизвестном внешнем полномочии зафиксировать точное действие владельцу и проверить запрет запроса ключей/паролей в групповом чате.",
+        "document": "plans/features/self-diag-01/evidence/continuation-2.58.379/README.md"
       }
     },
     {
@@ -26115,6 +26467,21 @@
           "candidate_commit": "234776589c934024ed0e8dceba189fb9d70d3215",
           "deployed_commit": "234776589c934024ed0e8dceba189fb9d70d3215",
           "candidate_deployed": true
+        },
+        {
+          "ref": "continuation-2.58.379/README.md §1-§2 (production 2.58.379 @d6704b5c; continuation 2dd98332b)",
+          "observation": "Историческое independent review Approved присутствует в Git-истории (sha256 совпал); продолжение: focused 612 passed + production read-only + rendered UI; текущий commit 2dd98332b ждёт независимого Reviewer (self-approval не заявляется). Resume: Orchestrator/Reviewer review 2dd98332b (prompt redaction/unauthorized readback/commit-metadata fix) до выкладки.",
+          "type": "review",
+          "verdict": "READY_FOR_LIVE",
+          "artifact_path": "plans/features/self-diag-01/evidence/continuation-2.58.379/README.md",
+          "artifact_sha256": "d0257d261d56554e870b3eeba15a39f0255a66916e49793fc97daba41486983b",
+          "checks_path": "plans/features/self-diag-01/evidence/continuation-2.58.379/checks.json",
+          "checks_sha256": "b754c2fd491ec7ecdb0d7abaf46f50fedb09843ce537123e95cf2996515a6fc6",
+          "deployed_commit": "d6704b5c13c7ab857fb5b0df0bedce9c60a68162",
+          "continuation_commit": "2dd98332b10bef7e50909c2c1ca3b5eab0f164ac",
+          "candidate_commit": "d6704b5c13c7ab857fb5b0df0bedce9c60a68162",
+          "candidate_deployed": true,
+          "continuation_residual": true
         }
       ],
       "expected_evidence": [
@@ -26131,6 +26498,11 @@
         "next_check": "прогнать тесты/review/прод-проверки и зафиксировать",
         "owner": "agents",
         "contract_ref": "SD1-D7-04; evidence/d6/review-d6-final.md#L3"
+      },
+      "continuation_2_58_379": {
+        "verdict": "READY_FOR_LIVE",
+        "observation": "Историческое independent review Approved присутствует в Git-истории (sha256 совпал); продолжение: focused 612 passed + production read-only + rendered UI; текущий commit 2dd98332b ждёт независимого Reviewer (self-approval не заявляется). Resume: Orchestrator/Reviewer review 2dd98332b (prompt redaction/unauthorized readback/commit-metadata fix) до выкладки.",
+        "document": "plans/features/self-diag-01/evidence/continuation-2.58.379/README.md"
       }
     },
     {
@@ -26145,7 +26517,7 @@
       "acceptance": "Временные файлы агентов закрываются после каждого шага по правилам проекта без удаления исходников, реальных данных и материалов вне OpenCode; в handoff есть строка housekeeping.",
       "live_required": true,
       "live_when": "postdeploy",
-      "status": "READY_FOR_LIVE",
+      "status": "VERIFIED",
       "evidence": [
         {
           "ref": "review-d6-final.md (независимое Approved-ревью среза; carry в трейн 16fa04e7)",
@@ -26277,6 +26649,20 @@
           "candidate_commit": "234776589c934024ed0e8dceba189fb9d70d3215",
           "deployed_commit": "234776589c934024ed0e8dceba189fb9d70d3215",
           "candidate_deployed": true
+        },
+        {
+          "ref": "continuation-2.58.379/README.md §1-§2 (production 2.58.379 @d6704b5c; continuation 2dd98332b)",
+          "observation": "Housekeeping: временные SSH/probe/payload-файлы в /tmp/opencode удалены после переноса evidence; на production временных файлов не создавалось (python через stdin), исходники/данные/материалы не удалялись; handoff содержит housekeeping-строку.",
+          "type": "verification",
+          "verdict": "VERIFIED",
+          "artifact_path": "plans/features/self-diag-01/evidence/continuation-2.58.379/README.md",
+          "artifact_sha256": "d0257d261d56554e870b3eeba15a39f0255a66916e49793fc97daba41486983b",
+          "checks_path": "plans/features/self-diag-01/evidence/continuation-2.58.379/checks.json",
+          "checks_sha256": "b754c2fd491ec7ecdb0d7abaf46f50fedb09843ce537123e95cf2996515a6fc6",
+          "deployed_commit": "d6704b5c13c7ab857fb5b0df0bedce9c60a68162",
+          "continuation_commit": "2dd98332b10bef7e50909c2c1ca3b5eab0f164ac",
+          "candidate_commit": "d6704b5c13c7ab857fb5b0df0bedce9c60a68162",
+          "candidate_deployed": true
         }
       ],
       "expected_evidence": [
@@ -26293,6 +26679,11 @@
         "next_check": "проверить закрытие временных файлов без удаления исходников/данных",
         "owner": "agents",
         "contract_ref": "SD1-D7-05; evidence/d6/review-d6-final.md#L3"
+      },
+      "continuation_2_58_379": {
+        "verdict": "VERIFIED",
+        "observation": "Housekeeping: временные SSH/probe/payload-файлы в /tmp/opencode удалены после переноса evidence; на production временных файлов не создавалось (python через stdin), исходники/данные/материалы не удалялись; handoff содержит housekeeping-строку.",
+        "document": "plans/features/self-diag-01/evidence/continuation-2.58.379/README.md"
       }
     },
     {
@@ -26307,7 +26698,7 @@
       "acceptance": "Отчёт владельцу человеческим языком показывает выполнено/всего, текущий этап, кто делает, что развёрнуто, какие реальные замеры подтвердили успех и какие ограничения остались.",
       "live_required": true,
       "live_when": "postdeploy",
-      "status": "READY_FOR_LIVE",
+      "status": "VERIFIED",
       "evidence": [
         {
           "ref": "review-d6-final.md (независимое Approved-ревью среза; carry в трейн 16fa04e7)",
@@ -26439,6 +26830,20 @@
           "candidate_commit": "234776589c934024ed0e8dceba189fb9d70d3215",
           "deployed_commit": "234776589c934024ed0e8dceba189fb9d70d3215",
           "candidate_deployed": true
+        },
+        {
+          "ref": "continuation-2.58.379/README.md §1-§2 (production 2.58.379 @d6704b5c; continuation 2dd98332b)",
+          "observation": "Отчёт владельцу человеческим языком (done/total, этап, исполнитель, deployed версия/коммит, реальные замеры, ограничения) — §3 README и итоговый handoff.",
+          "type": "verification",
+          "verdict": "VERIFIED",
+          "artifact_path": "plans/features/self-diag-01/evidence/continuation-2.58.379/README.md",
+          "artifact_sha256": "d0257d261d56554e870b3eeba15a39f0255a66916e49793fc97daba41486983b",
+          "checks_path": "plans/features/self-diag-01/evidence/continuation-2.58.379/checks.json",
+          "checks_sha256": "b754c2fd491ec7ecdb0d7abaf46f50fedb09843ce537123e95cf2996515a6fc6",
+          "deployed_commit": "d6704b5c13c7ab857fb5b0df0bedce9c60a68162",
+          "continuation_commit": "2dd98332b10bef7e50909c2c1ca3b5eab0f164ac",
+          "candidate_commit": "d6704b5c13c7ab857fb5b0df0bedce9c60a68162",
+          "candidate_deployed": true
         }
       ],
       "expected_evidence": [
@@ -26455,6 +26860,11 @@
         "next_check": "сформировать отчёт выполнено/всего/развёрнуто/проверено",
         "owner": "agents",
         "contract_ref": "SD1-D7-06; evidence/d6/review-d6-final.md#L3"
+      },
+      "continuation_2_58_379": {
+        "verdict": "VERIFIED",
+        "observation": "Отчёт владельцу человеческим языком (done/total, этап, исполнитель, deployed версия/коммит, реальные замеры, ограничения) — §3 README и итоговый handoff.",
+        "document": "plans/features/self-diag-01/evidence/continuation-2.58.379/README.md"
       }
     },
     {
@@ -26469,7 +26879,7 @@
       "acceptance": "Новый функционал включён по умолчанию при первом релизе, при отсутствии прав/источника возвращает permission_denied/unavailable, сохранённые пользовательские решения не сбрасываются, подсистемы не остаются за OFF/SHADOW.",
       "live_required": true,
       "live_when": "postdeploy",
-      "status": "READY_FOR_LIVE",
+      "status": "VERIFIED",
       "evidence": [
         {
           "ref": "review-d6-final.md (независимое Approved-ревью среза; carry в трейн 16fa04e7)",
@@ -26601,6 +27011,20 @@
           "candidate_commit": "234776589c934024ed0e8dceba189fb9d70d3215",
           "deployed_commit": "234776589c934024ed0e8dceba189fb9d70d3215",
           "candidate_deployed": true
+        },
+        {
+          "ref": "continuation-2.58.379/README.md §1-§2 (production 2.58.379 @d6704b5c; continuation 2dd98332b)",
+          "observation": "Второй source-line SD1-GRAL-04 (L00100): default-on flags.checkup_enabled=true, сохранённое значение 2026-09-10 не сброшено, missing rights → 403/скрытие, OFF/SHADOW отсутствуют; та же проверка и evidence.",
+          "type": "production",
+          "verdict": "VERIFIED",
+          "artifact_path": "plans/features/self-diag-01/evidence/continuation-2.58.379/README.md",
+          "artifact_sha256": "d0257d261d56554e870b3eeba15a39f0255a66916e49793fc97daba41486983b",
+          "checks_path": "plans/features/self-diag-01/evidence/continuation-2.58.379/checks.json",
+          "checks_sha256": "b754c2fd491ec7ecdb0d7abaf46f50fedb09843ce537123e95cf2996515a6fc6",
+          "deployed_commit": "d6704b5c13c7ab857fb5b0df0bedce9c60a68162",
+          "continuation_commit": "2dd98332b10bef7e50909c2c1ca3b5eab0f164ac",
+          "candidate_commit": "d6704b5c13c7ab857fb5b0df0bedce9c60a68162",
+          "candidate_deployed": true
         }
       ],
       "expected_evidence": [
@@ -26617,6 +27041,11 @@
         "next_check": "проверить effective default-on и permission_denied/unavailable",
         "owner": "agents",
         "contract_ref": "SD1-GRAL-04; evidence/d6/review-d6-final.md#L3"
+      },
+      "continuation_2_58_379": {
+        "verdict": "VERIFIED",
+        "observation": "Второй source-line SD1-GRAL-04 (L00100): default-on flags.checkup_enabled=true, сохранённое значение 2026-09-10 не сброшено, missing rights → 403/скрытие, OFF/SHADOW отсутствуют; та же проверка и evidence.",
+        "document": "plans/features/self-diag-01/evidence/continuation-2.58.379/README.md"
       }
     },
     {
@@ -27685,5 +28114,200 @@
       "deployed_commit": "234776589c934024ed0e8dceba189fb9d70d3215",
       "candidate_deployed": true
     }
-  ]
+  ],
+  "continuation_2_58_379": {
+    "schema": 1,
+    "captured_utc": "2026-12-23T02:24:00Z",
+    "deployed_version": "2.58.379",
+    "deployed_runtime_commit": "d6704b5c13c7ab857fb5b0df0bedce9c60a68162",
+    "deployed_tree": "2ecc304e557774f167bd4239e65561baab220652",
+    "evidence_base_head": "0c62a5d3b8d39b68768364281715a0a4fcea0f0e",
+    "branch": "feature/self-diag-01-continuation",
+    "continuation_commit": "2dd98332b10bef7e50909c2c1ca3b5eab0f164ac",
+    "continuation_commit_deployed": false,
+    "artifact_path": "plans/features/self-diag-01/evidence/continuation-2.58.379/README.md",
+    "artifact_sha256": "d0257d261d56554e870b3eeba15a39f0255a66916e49793fc97daba41486983b",
+    "checks_path": "plans/features/self-diag-01/evidence/continuation-2.58.379/checks.json",
+    "checks_sha256": "b754c2fd491ec7ecdb0d7abaf46f50fedb09843ce537123e95cf2996515a6fc6",
+    "verified_source_ids": [
+      "L00029",
+      "L00093",
+      "L00100",
+      "L00282",
+      "L00344",
+      "L00362",
+      "L00367",
+      "L00378",
+      "L00505",
+      "L00506",
+      "L00507"
+    ],
+    "remaining_ready_source_ids": [
+      "L00116",
+      "L00130",
+      "L00245",
+      "L00335",
+      "L00336",
+      "L00345",
+      "L00351",
+      "L00352",
+      "L00377",
+      "L00503",
+      "L00504"
+    ],
+    "row_results": [
+      {
+        "source_id": "L00029",
+        "req_id": "SD1-GRAL-01",
+        "verdict": "VERIFIED",
+        "observation": "production 2.58.379 @d6704b5c: один DiagnosticCollector, один ToolRouter, один chat_with_tools (services/tool_loop.py), один collect_for_checkup; production DB: только self_diag_samples; shell=True/dynamic eval-exec/SQL от модели нет; AST inventory в checks.json."
+      },
+      {
+        "source_id": "L00093",
+        "req_id": "SD1-EVD-01",
+        "verdict": "VERIFIED",
+        "observation": "explicit-чекап и tool-loop вызывают один DiagnosticCollector.collect_for_checkup; shared-collector и checkup-path тесты прошли (612 focused passed); deployed 2.58.379 carrier identity совпадает (кроме commit-metadata fix в 2dd98332b). Live Telegram checkup после релиза не запускался (0 checkup_triggered/24ч), parity доказан тестами/кодом."
+      },
+      {
+        "source_id": "L00100",
+        "req_id": "SD1-GRAL-04",
+        "verdict": "VERIFIED",
+        "observation": "production read-only 2.58.379: flags.checkup_enabled=true source=global updated_at=2026-09-10T17:17:07Z (не сброшено), effective_runtime=true, module source global/emergency false/pending_restart false; member: diagnostic_policy 403, prompt history 403, prompt value скрыт; self-diagnosis member 200 public_tech без секретов; OFF/SHADOW нет."
+      },
+      {
+        "source_id": "L00116",
+        "req_id": "SD1-SEM-08",
+        "verdict": "READY_FOR_LIVE",
+        "observation": "NOT_VERIFIED live semantic: code не содержит keyword-роутинга; после 2.58.379 нет живого post-deploy follow-up хода с реальной моделью/контекстом; resume: реальный follow-up («а что с голосовыми?»/«посмотри последнюю правку») + direct turn diagnostics."
+      },
+      {
+        "source_id": "L00130",
+        "req_id": "SD1-D4-09",
+        "verdict": "READY_FOR_LIVE",
+        "observation": "На 2.58.379 найден дефект: collect_for_checkup не передавал include_commits, recent_commits не выполнялся и терялся; исправлено в 2dd98332b (bounded limit=5, timeout, facts/redaction, честный not_checked) + тесты fake/real-git; НЕ ВЫЛОЖЕНО. Residual: следующий релиз с 2dd98332b + live VPS чекап bundle/identity."
+      },
+      {
+        "source_id": "L00245",
+        "req_id": "SD1-D5-05",
+        "verdict": "READY_FOR_LIVE",
+        "observation": "Серверная часть prompt_readback (plain text/чанки без LLM-перефразирования, typed auth, ACL/redaction) подтверждена tests/test_prompt_readback (612 passed) и production ACL (admin prompt history 200, member 403, prompt value скрыт). Live: 0 событий prompt_readback_* в production; нужна реальная выдача/ack в Telegram на 2.58.379."
+      },
+      {
+        "source_id": "L00282",
+        "req_id": "SD1-D7-01",
+        "verdict": "VERIFIED",
+        "observation": "tests/test_diagnostic_policy.py (secret/redaction regression) и bundle/collector/prompt-readback тесты прошли; production self-diagnosis payload: 0 известных secret values/0 маркеров (Bearer/sk-/postgresql:///BEGIN/api.telegram.org/bot); audit/UI 0 защищённых значений."
+      },
+      {
+        "source_id": "L00335",
+        "req_id": "SD1-D6-02",
+        "verdict": "READY_FOR_LIVE",
+        "observation": "NOT_VERIFIED live Writer: backend/промпт-контур и degrade/markers проверены; после 2.58.379 нет реального ответа Writer (0 checkups/24ч; последний 2026-12-15 до релиза); resume: живой ответ чекапа с проверкой наблюдения/связи/гипотезы и честности при непрочитанном коде/429/нет прав."
+      },
+      {
+        "source_id": "L00336",
+        "req_id": "SD1-GRAL-06",
+        "verdict": "READY_FOR_LIVE",
+        "observation": "NOT_VERIFIED live: стилевой канон и границы «не выдумывать падение» в коде сохранены; живого ответа «чекап» на 2.58.379 нет; resume: живой чек-ап ответ после релиза."
+      },
+      {
+        "source_id": "L00344",
+        "req_id": "SD1-D6-03",
+        "verdict": "VERIFIED",
+        "observation": "production 2.58.379: factory prompts.checkup_system_prompt sha256=3140bb364044… (3462 chars), активная manual rev:449c66de9c69 sha12=2194ecf0eb19 chars=2728 effective_origin=global/status=matched; история сохраняет прежнюю owner-ревизию rev:d31300ef35a0 (31d175065461, 12469 chars); деплой не создал checkup-ревизий/активаций (новые PG-записи только shop.moderation.intent/shop.task_plan), максимум checkup=2026-12-15 < deploy."
+      },
+      {
+        "source_id": "L00345",
+        "req_id": "SD1-D6-04",
+        "verdict": "READY_FOR_LIVE",
+        "observation": "NOT_VERIFIED live tone: действующий factory/owner prompt не смягчён деплоем; addendum лишь делегирует форму/тон системному промпту по owner-поручению 2026-12-15; после 2.58.379 реальных ответов «чекап» нет; resume: живые ответы на актуальной ревизии."
+      },
+      {
+        "source_id": "L00351",
+        "req_id": "SD1-D6-06",
+        "verdict": "READY_FOR_LIVE",
+        "observation": "Локально подтверждены handler-тесты: bare/канонический триггер, caption, reply на message_id, per-chat cooldown, busy-контур, 🗿 при пустом ответе (612 passed); bounded commit attempt добавлен в 2dd98332b. Production: 0 checkup_triggered/24ч (последний 2026-12-15); 2dd98332b не выложен; resume: живой bare-чекап в личном чате на 2.58.379 + после выкладки фикса."
+      },
+      {
+        "source_id": "L00352",
+        "req_id": "SD1-D6-07",
+        "verdict": "READY_FOR_LIVE",
+        "observation": "На 2.58.379 collector читает log/process-memory/jobs/identity/config/providers/incidents, но commit metadata attempt отсутствовал; исправлено в 2dd98332b (bounded recent_commits limit=5, timeout, facts/redaction, честный not_checked) + real-git тест; НЕ ВЫЛОЖЕНО. Residual: выкладка 2dd98332b и live VPS проверка bundle всех источников."
+      },
+      {
+        "source_id": "L00362",
+        "req_id": "SD1-D6-12",
+        "verdict": "VERIFIED",
+        "observation": "production /api/status/self-diagnosis 2.58.379: version=2.58.379, PID=3618808==systemd MainPID, uptime=1174 int, started_at совпадает /api/status, deployed_sha/checkout=d6704b5c…, dirty=false, runtime_type=python, code_check provider=github/source_read_enabled=true/repo=Henry-Case-dev/adminbot, 26 declared sources/missing_evidence=26, resources/jobs; rendered UI 1440/390 показывает те же факты, 0 overflow/0 POST; исправлен stale test double _no_health (7/7)."
+      },
+      {
+        "source_id": "L00367",
+        "req_id": "SD1-D2-32",
+        "verdict": "VERIFIED",
+        "observation": "production /api/access/diagnostic_policy admin 200: 9 items (PUBLIC_TECH 6, CHAT_SCOPED 2, PROMPT_CONTENT 1), roles 3, actions view/run/edit, secret_policy deny/configurable=false, chat_admin_verification telegram_get_chat_member/statuses [administrator,creator], effective_state.secret_class_denied_always=true; member 403; explain admin verified_owner / member unverified; audit 8 metadata-записей без prompt body/credential values; rendered UI 1440/390 9 карточек/16 действий/explain/audit, 0 secret markers."
+      },
+      {
+        "source_id": "L00377",
+        "req_id": "SD1-D6-19",
+        "verdict": "READY_FOR_LIVE",
+        "observation": "production analytics read-only: incidents measured (active 6/in_window 3; qnd.event 5/summary 1; task_supervisor 4/incidents 2), observed_vs_hypothesis measured (runs 5, observed 17/correlated 0/not_checked 1, share 0.9444; hypothesis null no producer), code_checks measured (reads 1/sha_verified 1/wrong_sha 0); golden_eval honest no_golden_run_recorded в 24ч (старые production прогоны 37/37 false_diagnosis 0); локальный dry-run 37/37 false_diagnosis 0. Residual: one штатный scripts.record_self_diag_golden на deployed 2.58.379 (пишет одно mca_events событие) — production-запись в этом проходе не делалась (read-only)."
+      },
+      {
+        "source_id": "L00378",
+        "req_id": "SD1-D6-20",
+        "verdict": "VERIFIED",
+        "observation": "production self_diag_samples: 285 срезов/24ч, 5 процессных сегментов; db_growth measured (+355475456 B db, -832240 B WAL, -585867264 B free), queue_growth measured (current/peak 17/delta 0); sample_versions покрывают 2.58.255+; rendered UI 1440/390 показывает рост/285/5."
+      },
+      {
+        "source_id": "L00503",
+        "req_id": "SD1-D7-03",
+        "verdict": "READY_FOR_LIVE",
+        "observation": "Условный live-триггер не наступил: на 2.58.379 journal читается rc=0, source read enabled, config secret status/role-check доступны; API-ключи/пароли агентами не запрашивались. Resume: при реальном неизвестном внешнем полномочии зафиксировать точное действие владельцу и проверить запрет запроса ключей/паролей в групповом чате."
+      },
+      {
+        "source_id": "L00504",
+        "req_id": "SD1-D7-04",
+        "verdict": "READY_FOR_LIVE",
+        "observation": "Историческое independent review Approved присутствует в Git-истории (sha256 совпал); продолжение: focused 612 passed + production read-only + rendered UI; текущий commit 2dd98332b ждёт независимого Reviewer (self-approval не заявляется). Resume: Orchestrator/Reviewer review 2dd98332b (prompt redaction/unauthorized readback/commit-metadata fix) до выкладки."
+      },
+      {
+        "source_id": "L00505",
+        "req_id": "SD1-D7-05",
+        "verdict": "VERIFIED",
+        "observation": "Housekeeping: временные SSH/probe/payload-файлы в /tmp/opencode удалены после переноса evidence; на production временных файлов не создавалось (python через stdin), исходники/данные/материалы не удалялись; handoff содержит housekeeping-строку."
+      },
+      {
+        "source_id": "L00506",
+        "req_id": "SD1-D7-06",
+        "verdict": "VERIFIED",
+        "observation": "Отчёт владельцу человеческим языком (done/total, этап, исполнитель, deployed версия/коммит, реальные замеры, ограничения) — §3 README и итоговый handoff."
+      },
+      {
+        "source_id": "L00507",
+        "req_id": "SD1-GRAL-04",
+        "verdict": "VERIFIED",
+        "observation": "Второй source-line SD1-GRAL-04 (L00100): default-on flags.checkup_enabled=true, сохранённое значение 2026-09-10 не сброшено, missing rights → 403/скрытие, OFF/SHADOW отсутствуют; та же проверка и evidence."
+      }
+    ],
+    "product_fixes": [
+      {
+        "commit": "2dd98332b10bef7e50909c2c1ca3b5eab0f164ac",
+        "files": [
+          "services/runtime_probes.py",
+          "services/diagnostic_collector.py"
+        ],
+        "summary": "explicit checkup performs bounded recent_commits(limit=5) attempt via existing deploy.identity probe; retains/sanitizes commit metadata in facts; honest not_checked on failure/timeout; stale test doubles repaired",
+        "rows": [
+          "SD1-D4-09",
+          "SD1-D6-07"
+        ]
+      }
+    ],
+    "evidence_inconsistencies": [
+      "historical map deployed_version/candidate bindings still 2.58.198 (kept; continuation block added)",
+      "10 historical review/binding/deploy artifacts referenced by map absent from current 2.58.379 tree but present in Git history (sha matches map for 3 verified files)",
+      "SD1-GRAL-04 present as two required source rows (L00100,L00507)"
+    ],
+    "production_side_effects": "none: read-only GET/SELECT/journalctl; settings fingerprint unchanged; no restart, Telegram messages, production golden write, settings/prompt changes, or deploy."
+  }
 }

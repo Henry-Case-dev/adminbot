@@ -1,0 +1,1435 @@
+{
+ "schema": 1,
+ "captured_utc": "2026-12-23T02:16:14Z",
+ "captured_utc_ui_fetch": "2026-12-23T02:17:51Z",
+ "worktree": "/scratch/worktrees/b09e23f3a1543f6e/self-diag-01-0ccfa8fbf52b-320654fe",
+ "branch": "feature/self-diag-01-continuation",
+ "base_evidence_head": "0c62a5d3b8d39b68768364281715a0a4fcea0f0e",
+ "deployed_version": "2.58.379",
+ "deployed_runtime_commit": "d6704b5c13c7ab857fb5b0df0bedce9c60a68162",
+ "deployed_tree": "2ecc304e557774f167bd4239e65561baab220652",
+ "deployed_branch": "refs/heads/release/2.58.379-final",
+ "continuation_product_commit": "2dd98332b10bef7e50909c2c1ca3b5eab0f164ac",
+ "production_read_only": {
+  "identity": {
+   "app_version": "2.58.379",
+   "git_head": "d6704b5c13c7ab857fb5b0df0bedce9c60a68162",
+   "git_tree": "2ecc304e557774f167bd4239e65561baab220652",
+   "git_ref": "refs/heads/release/2.58.379-final",
+   "git_dirty_tracked": "",
+   "manifest": {
+    "deployed_at": "2026-12-23T01:55:59.427003Z",
+    "deployed_sha": "d6704b5c13c7ab857fb5b0df0bedce9c60a68162",
+    "dirty_tracked": false,
+    "effect": "deploy",
+    "previous_sha": "a793ed63f68785b340c278657f6b29dae2489d4b",
+    "previous_version": "2.58.378",
+    "release_branch": "release/2.58.379-final",
+    "schema": 1,
+    "version": "2.58.379"
+   },
+   "unit": "active",
+   "nrestarts": "0",
+   "main_pid": "3618808",
+   "active_enter": "Wed 2026-12-23 01:56:19 UTC",
+   "healthz_local": "{\"status\":\"ok\",\"version\":\"2.58.379\"}",
+   "healthz_public": "{\"status\":\"ok\",\"version\":\"2.58.379\"}",
+   "disk": "/dev/vda1        99G   37G   57G  40% /",
+   "bot_procs": "2"
+  },
+  "factory_prompt": {
+   "system_sha256": "3140bb36404467973eb4d34afccb5409add55262d251d6d7a60b8df333980052",
+   "system_chars": 3462,
+   "addendum_sha256": "0b8944a8a3d25735df30220b381f6872b47a9a99c90cf1029462596ee96182eb",
+   "addendum_chars": 3526
+  },
+  "status": {
+   "http": 200,
+   "seconds": 7.3,
+   "bytes": 53094,
+   "bot": {
+    "version": "2.58.379",
+    "pid": null,
+    "uptime_seconds": 1198.8,
+    "started_at": "2026-12-23T01:56:23.628816+00:00",
+    "state": "polling"
+   }
+  },
+  "selfdiagnosis": {
+   "http": 200,
+   "seconds": 0.01,
+   "bytes": 94579,
+   "available": true,
+   "runtime": {
+    "app_version": "2.58.379",
+    "pid": 3618808,
+    "started_at": "2026-12-23T01:56:23.628816+00:00",
+    "uptime_seconds": 1174,
+    "runtime_type": "python",
+    "deployed_sha": "d6704b5c13c7ab857fb5b0df0bedce9c60a68162",
+    "checkout_sha": "d6704b5c13c7ab857fb5b0df0bedce9c60a68162",
+    "branch": "",
+    "dirty": false,
+    "repo_origin": "Henry-Case-dev/adminbot",
+    "identity_source": "",
+    "local_source_verification": "verified_deployed",
+    "commits_since_deploy": null
+   },
+   "code_check": {
+    "source_read_enabled": true,
+    "provider": "github",
+    "repo_origin": "Henry-Case-dev/adminbot"
+   },
+   "sources": {
+    "count": 26,
+    "fact_kinds": {
+     "declared": 26
+    },
+    "status_hist": {
+     "not_checked": 26
+    },
+    "configured_true": 26,
+    "first": {
+     "id": "config.effective",
+     "area": "config",
+     "title": "Эффективная конфигурация",
+     "declared": true,
+     "configured": true,
+     "status": "not_checked",
+     "last_observed": null,
+     "duration_ms": null,
+     "lineage": "catalog:declared",
+     "fact_kind": "declared"
+    }
+   },
+   "missing_evidence": 26,
+   "resources": {
+    "available": true,
+    "cpu_percent": 10.0,
+    "memory_percent": 27.9,
+    "disk_percent": 39.6,
+    "process": {
+     "pid": 3618808,
+     "rss_mb": 208.2,
+     "threads": 16,
+     "cpu": 0.0
+    },
+    "samples_count": 285,
+    "process_segments": 5
+   },
+   "jobs": {
+    "tasks": {
+     "available": true,
+     "active": 0,
+     "pending": 0,
+     "queue_depth": 0,
+     "queue_age_seconds": null,
+     "active_jobs": null,
+     "processed": null,
+     "exhausted_total": null
+    },
+    "archive": {
+     "available": true,
+     "active": null,
+     "pending": null,
+     "queue_depth": null,
+     "queue_age_seconds": null,
+     "active_jobs": 0,
+     "processed": null,
+     "exhausted_total": null
+    },
+    "lock": {
+     "available": true,
+     "active": null,
+     "pending": null,
+     "queue_depth": null,
+     "queue_age_seconds": null,
+     "active_jobs": null,
+     "processed": null,
+     "exhausted_total": 0
+    }
+   },
+   "analytics": {
+    "window_hours": 24,
+    "generated_at": "2026-12-23T02:15:58.260494+00:00",
+    "inspect_runtime": {
+     "triggered": 0,
+     "calls": 0,
+     "partial": 0,
+     "complete": 0,
+     "skipped": 0,
+     "partial_share": null,
+     "p50_ms": null,
+     "p95_ms": null,
+     "by_stage": [],
+     "last_success_ts": null,
+     "measured": false
+    },
+    "checkup": {
+     "triggered": 0,
+     "calls": 0,
+     "partial": 0,
+     "complete": 0,
+     "skipped": 0,
+     "partial_share": null,
+     "p50_ms": null,
+     "p95_ms": null,
+     "by_stage": [],
+     "last_success_ts": null,
+     "measured": false
+    },
+    "get_bot_health": {
+     "triggered": 0,
+     "calls": 0,
+     "partial": 0,
+     "complete": 0,
+     "skipped": 0,
+     "partial_share": null,
+     "p50_ms": null,
+     "p95_ms": null,
+     "by_stage": [],
+     "last_success_ts": null,
+     "measured": false
+    },
+    "event_counts": {
+     "checkup_triggered": 0,
+     "get_bot_health_called": 0,
+     "inspect_runtime_called": 0,
+     "read_source_attempted": 0,
+     "read_source_verified": 0,
+     "code_unavailable": 0,
+     "prompt_readback_requested": 0,
+     "prompt_readback_allowed": 0,
+     "prompt_readback_denied": 0,
+     "diagnostic_output_validated": 0,
+     "checkup_output_validated": 0
+    },
+    "secret_value_disclosures": {
+     "value": null,
+     "measured": false,
+     "reason": "no_deliveries_in_window",
+     "deliveries": {
+      "checkup": 0,
+      "inspect_runtime": 0,
+      "get_bot_health": 0,
+      "prompt_readback": 0,
+      "read_source_code": 0
+     },
+     "validated": {
+      "checkup": 0,
+      "tools": {}
+     },
+     "gaps": {}
+    },
+    "incidents": {
+     "available": true,
+     "measured": true,
+     "reason": null,
+     "scope": "job_watchdog",
+     "active": 6,
+     "unacknowledged": 6,
+     "in_window": 3,
+     "by_subsystem": [
+      {
+       "subsystem": "qnd.event",
+       "active": 5,
+       "unacknowledged": 5,
+       "repeats": 24,
+       "worst_severity": "ERROR",
+       "last_ts": 1797783347
+      },
+      {
+       "subsystem": "summary",
+       "active": 1,
+       "unacknowledged": 1,
+       "repeats": 3,
+       "worst_severity": "ERROR",
+       "last_ts": 1794468375
+      }
+     ],
+     "errors_by_component": [
+      {
+       "component": "task_supervisor",
+       "errors": 4
+      },
+      {
+       "component": "incidents",
+       "errors": 2
+      }
+     ],
+     "source": "mca_incidents+mca_events"
+    },
+    "observed_vs_hypothesis": {
+     "available": true,
+     "measured": true,
+     "reason": null,
+     "observed": 17,
+     "correlated": 0,
+     "not_checked": 1,
+     "hypothesis": null,
+     "hypothesis_available": false,
+     "hypothesis_share": null,
+     "note": "no_hypothesis_producer",
+     "runs": 5,
+     "observed_share": 0.9444,
+     "source": "mca_events.source_ref_json.claims"
+    },
+    "golden_eval": {
+     "available": false,
+     "measured": false,
+     "reason": "no_golden_run_recorded",
+     "run_ts": null,
+     "case_total": null,
+     "passed": null,
+     "failed": null,
+     "false_diagnosis": null,
+     "false_diagnosis_ids": [],
+     "by_category": null,
+     "code_sha": null,
+     "schema": null
+    },
+    "code_checks": {
+     "available": true,
+     "measured": true,
+     "reason": null,
+     "window_hours": 24,
+     "reads": 1,
+     "sha_verified_reads": 1,
+     "sha_unproven_reads": 0,
+     "wrong_sha_reads": 0,
+     "mismatch_reasons": {}
+    },
+    "db_growth": {
+     "available": true,
+     "window_hours": 24,
+     "sample_count": 285,
+     "segments": 5,
+     "measured": true,
+     "reason": null,
+     "first": {
+      "ts": 1797905924,
+      "db_bytes": 15117217792,
+      "wal_bytes": 19075632,
+      "disk_free_bytes": 61074558976
+     },
+     "last": {
+      "ts": 1797991914,
+      "db_bytes": 15472693248,
+      "wal_bytes": 18243392,
+      "disk_free_bytes": 60488691712
+     },
+     "db_bytes_now": 15472693248,
+     "wal_bytes_now": 18243392,
+     "free_bytes_now": 60488691712,
+     "db_growth_bytes": 355475456,
+     "wal_growth_bytes": -832240,
+     "free_delta_bytes": -585867264,
+     "source": "self_diag_samples",
+     "db_scope": "sqlite"
+    },
+    "queue_growth": {
+     "available": true,
+     "window_hours": 24,
+     "sample_count": 285,
+     "segments": 5,
+     "measured": true,
+     "reason": null,
+     "current": {
+      "depth": 0,
+      "oldest_age_seconds": null
+     },
+     "first": {
+      "ts": 1797905924,
+      "depth": 0
+     },
+     "last": {
+      "ts": 1797991914,
+      "depth": 0
+     },
+     "peak_depth": 17,
+     "delta_depth": 0
+    }
+   },
+   "secret_scan": {
+    "known_value_hits": 0,
+    "markers": {
+     "Bearer ": 0,
+     "sk-": 0,
+     "postgresql://": 0,
+     "-----BEGIN": 0,
+     "api.telegram.org/bot": 0
+    }
+   }
+  },
+  "prompt_history": {
+   "status": 200,
+   "revisions_page": 6,
+   "activations_page": 6,
+   "has_more": null,
+   "page": {
+    "page_size": 50,
+    "order": "newest_first",
+    "next_cursor": "",
+    "has_more": false,
+    "returned": 12,
+    "rank_start": 1,
+    "total_known": null
+   },
+   "newest_revision_at": "2026-12-15T17:43:28.994162+00:00",
+   "newest_activation_at": "2026-12-15T17:43:28.994162+00:00",
+   "active": {
+    "revision_id": "rev:449c66de9c69",
+    "origin": "manual",
+    "sha256_12": "2194ecf0eb19",
+    "chars": 2728,
+    "created_at": "2026-12-15 17:43:28.994162+00:00"
+   },
+   "effective_origin": "global",
+   "effective_status": "matched",
+   "effective_content_hash": "2194ecf0eb19",
+   "effective_revision_id": "rev:449c66de9c69",
+   "factory_revision_id": "fac:93c42f967ef8",
+   "journal_available": true
+  },
+  "prompt_history_member": {
+   "status": 403,
+   "body_head": "{\"detail\":\"нет права на историю промпта\"}"
+  },
+  "prompt_history_prev_owner_chat": {
+   "status": 200,
+   "revisions_page": 4,
+   "newest_revision_at": "2026-12-15T17:44:08.865526+00:00",
+   "effective_origin": "chat_override",
+   "effective_status": "matched",
+   "effective_content_hash": "2194ecf0eb19",
+   "active": {
+    "revision_id": "rev:221b26647881",
+    "origin": "manual",
+    "sha256_12": "2194ecf0eb19",
+    "chars": 2728,
+    "created_at": "2026-12-15 17:44:08.865526+00:00"
+   },
+   "revisions": [
+    {
+     "revision_id": "rev:d31300ef35a0",
+     "origin": "manual",
+     "sha256_12": "31d175065461",
+     "chars": 12469,
+     "created_at": "2026-11-14T06:11:54.954581+00:00",
+     "scope": "chat"
+    },
+    {
+     "revision_id": "rev:9ed7b22b0d8c",
+     "origin": "factory",
+     "sha256_12": "3140bb364044",
+     "chars": 3462,
+     "created_at": "2026-11-14T13:42:28.420641+00:00",
+     "scope": "chat"
+    },
+    {
+     "revision_id": "rev:363519ae6417",
+     "origin": "manual",
+     "sha256_12": "0904d7084a31",
+     "chars": 3355,
+     "created_at": "2026-12-15T16:50:54.979417+00:00",
+     "scope": "chat"
+    },
+    {
+     "revision_id": "rev:221b26647881",
+     "origin": "manual",
+     "sha256_12": "2194ecf0eb19",
+     "chars": 2728,
+     "created_at": "2026-12-15T17:44:08.865526+00:00",
+     "scope": "chat"
+    }
+   ]
+  },
+  "prompt_history_test_chat": {
+   "status": 200,
+   "revisions_page": 0,
+   "effective_origin": "global",
+   "effective_status": "matched",
+   "effective_content_hash": "2194ecf0eb19"
+  },
+  "pg_prompt_meta": {
+   "prompt_revisions_cols": [
+    "revision_id",
+    "block_id",
+    "pg_key",
+    "scope",
+    "chat_id",
+    "origin",
+    "content_sha12",
+    "body",
+    "factory_revision",
+    "schema_compat",
+    "release_id",
+    "actor",
+    "reason",
+    "source_updated_at",
+    "retired",
+    "created_at"
+   ],
+   "prompt_revisions_since_deploy": [
+    {
+     "revision_id": "rev:223677e3c639",
+     "block_id": "shop.moderation.intent",
+     "scope": "code",
+     "chat_id": "None",
+     "origin": "factory",
+     "created_at": "2026-12-23 01:56:23.901920+00:00",
+     "chars": 5167,
+     "sha12": "6509c2130b5d",
+     "content_sha12": "6509c2130b5d"
+    },
+    {
+     "revision_id": "rev:bfd440edf9f0",
+     "block_id": "shop.task_plan",
+     "scope": "code",
+     "chat_id": "None",
+     "origin": "factory",
+     "created_at": "2026-12-23 01:56:23.901920+00:00",
+     "chars": 10100,
+     "sha12": "52b2ce71af3d",
+     "content_sha12": "52b2ce71af3d"
+    }
+   ],
+   "prompt_activations_cols": [
+    "activation_id",
+    "block_id",
+    "scope",
+    "chat_id",
+    "revision_id",
+    "factory_revision_applied",
+    "kind",
+    "outcome",
+    "release_id",
+    "actor",
+    "detail_code",
+    "created_at"
+   ],
+   "prompt_activations_since_deploy": [
+    {
+     "activation_id": 3008,
+     "block_id": "shop.moderation.intent",
+     "scope": "code",
+     "chat_id": "None",
+     "revision_id": "rev:223677e3c639",
+     "kind": "deploy_activate",
+     "outcome": "applied",
+     "detail_code": "code_revision_recorded",
+     "created_at": "2026-12-23 01:56:23.901920+00:00"
+    },
+    {
+     "activation_id": 3009,
+     "block_id": "shop.task_plan",
+     "scope": "code",
+     "chat_id": "None",
+     "revision_id": "rev:bfd440edf9f0",
+     "kind": "deploy_activate",
+     "outcome": "applied",
+     "detail_code": "code_revision_recorded",
+     "created_at": "2026-12-23 01:56:23.901920+00:00"
+    }
+   ],
+   "checkup_rows": {
+    "prompt_revisions": {
+     "count": 10,
+     "max_created_at": "2026-12-15 17:44:08.865526+00:00"
+    },
+    "prompt_activations": {
+     "count": 13,
+     "max_created_at": "2026-12-15 17:44:08.865526+00:00"
+    }
+   }
+  },
+  "config_admin": {
+   "status": 200,
+   "items": 665,
+   "prompt_keys": 27,
+   "subject_present": true,
+   "prompt_text_items": 31,
+   "modules_count": 21,
+   "checkup_module": {
+    "id": "checkup",
+    "key": null,
+    "title": "Диагностика",
+    "desired": null,
+    "source": null,
+    "emergency_block": null,
+    "effective_runtime": null,
+    "pending_restart": null,
+    "runtime_gate": "per_chat",
+    "permissions": {
+     "can_read": true,
+     "can_edit": true
+    },
+    "enabled": null,
+    "state": {
+     "chat_id": null,
+     "chat_state": null,
+     "desired": true,
+     "source": "global",
+     "global_value": true,
+     "global_source": "global",
+     "emergency_block": false,
+     "effective_runtime": true,
+     "ready": null,
+     "authorized": null,
+     "observed": null,
+     "observed_at": null,
+     "last_activity_at": null,
+     "reason_code": null,
+     "pending_restart": false,
+     "version": null,
+     "consent": null,
+     "conflict": null,
+     "checked_at": "2026-12-23T02:16:22.487246+00:00"
+    }
+   },
+   "checkup_flag": {
+    "key": "flags.checkup_enabled",
+    "value": true,
+    "source": "global",
+    "updated_at": "2026-09-10T17:17:07.793360+00:00",
+    "view_roles": [
+     "moderator",
+     "local_admin"
+    ],
+    "edit_roles": [
+     "local_admin"
+    ],
+    "category": "flags",
+    "group": "flags_service",
+    "effective_value": true
+   },
+   "repo_origin_flag": {
+    "key": "flags.self_diag_repo_origin",
+    "value": "",
+    "source": "default",
+    "updated_at": null
+   }
+  },
+  "config_member": {
+   "status": 200,
+   "items": 610,
+   "prompt_keys": 0,
+   "subject_present": false,
+   "prompt_text_items": 0,
+   "modules_count": 21,
+   "checkup_flag": {
+    "key": "flags.checkup_enabled",
+    "value": true,
+    "source": "global",
+    "updated_at": "2026-09-10T17:17:07.793360+00:00",
+    "view_roles": [
+     "moderator",
+     "local_admin"
+    ],
+    "edit_roles": [
+     "local_admin"
+    ],
+    "category": "flags",
+    "group": "flags_service",
+    "effective_value": true
+   }
+  },
+  "config_keydiff_member_vs_admin": {
+   "withheld_total": 55,
+   "withheld_secret": 24,
+   "withheld_prompt_text": 31,
+   "withheld_other": [],
+   "extra_member": []
+  },
+  "config_chat": {
+   "test_chat": {
+    "status": 200,
+    "seconds": 0.05,
+    "items": 665,
+    "subject_present": true,
+    "subject": {
+     "chars": 2728,
+     "sha12": "2194ecf0eb19",
+     "source": "global",
+     "chat_source": "",
+     "updated_at": "2026-12-15T17:43:29.002883+00:00",
+     "chat_updated_at": null
+    },
+    "global_value": {
+     "chars": 2728,
+     "sha12": "2194ecf0eb19"
+    }
+   },
+   "prev_owner_chat": {
+    "status": 200,
+    "seconds": 0.04,
+    "items": 665,
+    "subject_present": true,
+    "subject": {
+     "chars": 2728,
+     "sha12": "2194ecf0eb19",
+     "source": "chat",
+     "chat_source": "chat",
+     "updated_at": "2026-12-15T17:43:29.002883+00:00",
+     "chat_updated_at": null
+    },
+    "global_value": {
+     "chars": 2728,
+     "sha12": "2194ecf0eb19"
+    }
+   }
+  },
+  "selfdiag_member": {
+   "status": 200,
+   "seconds": 7.4,
+   "available": true,
+   "restricted": null,
+   "reason": null,
+   "role": null,
+   "body_head": ""
+  },
+  "policy": {
+   "admin": {
+    "status": 200,
+    "seconds": 0.0,
+    "items": 9,
+    "data_classes": {
+     "PUBLIC_TECH": 6,
+     "CHAT_SCOPED": 2,
+     "PROMPT_CONTENT": 1
+    },
+    "actions": [
+     "view",
+     "run",
+     "edit"
+    ],
+    "roles": [
+     "user",
+     "local_admin",
+     "global_admin"
+    ],
+    "secret_policy": {
+     "effect": "deny",
+     "configurable": false,
+     "note": "Значения секретов не выдаются никому, включая владельца; настройки показывают только наличие и статус."
+    },
+    "chat_admin_verification": {
+     "source": "telegram_get_chat_member",
+     "statuses": [
+      "administrator",
+      "creator"
+     ],
+     "note": "Статус администратора проверяется онлайн по числовому Telegram ID; имя, username и пересланные сообщения не учитываются."
+    },
+    "effective_state": {
+     "generation": 0,
+     "capabilities": [
+      "bot_server_state",
+      "detailed_metrics",
+      "logs_traceback",
+      "source_code",
+      "commit_history",
+      "non_secret_config",
+      "memory_analytics",
+      "prompts",
+      "deep_diagnostics"
+     ],
+     "secret_class_denied_always": true,
+     "chat_admin_source": "telegram_get_chat_member",
+     "audit_records": 4,
+     "audit_limit": 500
+    },
+    "configurable_count": 9,
+    "hard_rules_classes": {
+     "prompts": [
+      "denied_prompt_content_member"
+     ]
+    }
+   },
+   "member": {
+    "status": 403,
+    "body_head": "{\"detail\":\"доступ только для global admin\"}"
+   }
+  },
+  "explain": {
+   "admin_global": {
+    "status": 200,
+    "seconds": 0.0,
+    "role": "project_owner",
+    "verification": "verified_owner",
+    "telegram_status": "",
+    "decisions_count": 9,
+    "effects": [
+     "allow"
+    ]
+   },
+   "member_global": {
+    "status": 200,
+    "seconds": 0.0,
+    "role": "member",
+    "verification": "unverified",
+    "telegram_status": "",
+    "decisions_count": 9,
+    "effects": [
+     "allow",
+     "unverified"
+    ]
+   },
+   "member_chat": {
+    "status": 200,
+    "seconds": 0.0,
+    "role": "member",
+    "verification": "unverified",
+    "telegram_status": "",
+    "decisions_count": 9,
+    "effects": [
+     "allow",
+     "unverified"
+    ]
+   }
+  },
+  "explain_member_decisions": [
+   {
+    "capability": "bot_server_state",
+    "data_class": "PUBLIC_TECH",
+    "actions": [
+     {
+      "action": "view",
+      "effect": "allow",
+      "reason_code": "allowed_public_class_default"
+     },
+     {
+      "action": "run",
+      "effect": "allow",
+      "reason_code": "allowed_public_class_default"
+     }
+    ]
+   },
+   {
+    "capability": "detailed_metrics",
+    "data_class": "PUBLIC_TECH",
+    "actions": [
+     {
+      "action": "view",
+      "effect": "allow",
+      "reason_code": "allowed_public_class_default"
+     },
+     {
+      "action": "run",
+      "effect": "allow",
+      "reason_code": "allowed_public_class_default"
+     }
+    ]
+   },
+   {
+    "capability": "logs_traceback",
+    "data_class": "PUBLIC_TECH",
+    "actions": [
+     {
+      "action": "view",
+      "effect": "allow",
+      "reason_code": "allowed_public_class_default"
+     },
+     {
+      "action": "run",
+      "effect": "allow",
+      "reason_code": "allowed_public_class_default"
+     }
+    ]
+   },
+   {
+    "capability": "source_code",
+    "data_class": "PUBLIC_TECH",
+    "actions": [
+     {
+      "action": "view",
+      "effect": "allow",
+      "reason_code": "allowed_public_class_default"
+     },
+     {
+      "action": "run",
+      "effect": "allow",
+      "reason_code": "allowed_public_class_default"
+     }
+    ]
+   },
+   {
+    "capability": "commit_history",
+    "data_class": "PUBLIC_TECH",
+    "actions": [
+     {
+      "action": "view",
+      "effect": "allow",
+      "reason_code": "allowed_public_class_default"
+     }
+    ]
+   },
+   {
+    "capability": "non_secret_config",
+    "data_class": "PUBLIC_TECH",
+    "actions": [
+     {
+      "action": "view",
+      "effect": "allow",
+      "reason_code": "allowed_public_class_default"
+     }
+    ]
+   },
+   {
+    "capability": "memory_analytics",
+    "data_class": "CHAT_SCOPED",
+    "actions": [
+     {
+      "action": "view",
+      "effect": "allow",
+      "reason_code": "allowed_public_class_default"
+     },
+     {
+      "action": "run",
+      "effect": "allow",
+      "reason_code": "allowed_public_class_default"
+     }
+    ]
+   },
+   {
+    "capability": "prompts",
+    "data_class": "PROMPT_CONTENT",
+    "actions": [
+     {
+      "action": "view",
+      "effect": "unverified",
+      "reason_code": "denied_auth_unverified"
+     },
+     {
+      "action": "edit",
+      "effect": "unverified",
+      "reason_code": "denied_auth_unverified"
+     }
+    ]
+   },
+   {
+    "capability": "deep_diagnostics",
+    "data_class": "CHAT_SCOPED",
+    "actions": [
+     {
+      "action": "view",
+      "effect": "allow",
+      "reason_code": "allowed_public_class_default"
+     },
+     {
+      "action": "run",
+      "effect": "allow",
+      "reason_code": "allowed_public_class_default"
+     }
+    ]
+   }
+  ],
+  "audit": {
+   "status": 200,
+   "seconds": 0.0,
+   "count": 6,
+   "keys": [
+    "action",
+    "actor_id",
+    "capability",
+    "chat_id",
+    "destination",
+    "effect",
+    "event",
+    "generation",
+    "reason_code",
+    "request_id",
+    "role",
+    "source",
+    "ts",
+    "verification"
+   ],
+   "marker_hits": {
+    "prompts.checkup": 0,
+    "begin": 0,
+    "Bearer": 0,
+    "sk-": 0
+   }
+  },
+  "db": {
+   "counts_24h": {
+    "diagnostic_output_validated": 47,
+    "inspect_runtime_called": 5,
+    "read_source_attempted": 1,
+    "read_source_verified": 1
+   },
+   "counts_7d": {
+    "diagnostic_output_validated": 198,
+    "inspect_runtime_called": 5,
+    "read_source_attempted": 1,
+    "read_source_verified": 1
+   },
+   "counts_all": {
+    "checkup_output_validated": 8,
+    "checkup_triggered": 8,
+    "code_unavailable": 1,
+    "diagnostic_output_validated": 1095,
+    "inspect_runtime_called": 89,
+    "read_source_attempted": 44,
+    "read_source_verified": 33,
+    "self_diag_golden_run": 2
+   },
+   "mca_total": 1306374,
+   "mca_max_ts": 1797992156,
+   "user_version": 66,
+   "tables_total": 173,
+   "self_diag_tables": [
+    "self_diag_samples"
+   ],
+   "self_diag_samples": {
+    "rows": 7367,
+    "min_ts": 1795742465,
+    "max_ts": 1797991914,
+    "distinct_pids": 133,
+    "distinct_versions": 121
+   },
+   "sample_versions_count": 121,
+   "sample_versions_tail": [
+    {
+     "app_version": "2.58.377",
+     "c": 69,
+     "pids": 1,
+     "mn": 1797935409,
+     "mx": 1797955809
+    },
+    {
+     "app_version": "2.58.378",
+     "c": 116,
+     "pids": 1,
+     "mn": 1797956397,
+     "mx": 1797990897
+    },
+    {
+     "app_version": "2.58.379",
+     "c": 3,
+     "pids": 1,
+     "mn": 1797991314,
+     "mx": 1797991914
+    }
+   ],
+   "throttle_checkup": {
+    "rows": 3,
+    "max_last_ts": 1797356678.7113283
+   },
+   "last_checkup_triggered_summary": [
+    {
+     "id": 1115726,
+     "ts": 1797353589,
+     "level": "INFO",
+     "outcome": "success",
+     "stage": "final",
+     "duration_ms": 114748,
+     "status": "report_sent",
+     "prompt_source": "global",
+     "prompt_layer": "global",
+     "prompt_base_chars": 3355,
+     "log_state": "ok",
+     "journal_state": "ok",
+     "research_status": "complete",
+     "research_cause": "evidence_sufficient",
+     "research_degraded": false,
+     "research_rounds": 10,
+     "research_calls": 11,
+     "research_reason": "ok"
+    },
+    {
+     "id": 1113939,
+     "ts": 1797351704,
+     "level": "INFO",
+     "outcome": "success",
+     "stage": "final",
+     "duration_ms": 133951,
+     "status": "report_sent",
+     "prompt_source": "global",
+     "prompt_layer": "global",
+     "prompt_base_chars": 4596,
+     "log_state": "ok",
+     "journal_state": "ok",
+     "research_status": "complete",
+     "research_cause": "evidence_sufficient",
+     "research_degraded": false,
+     "research_rounds": 11,
+     "research_calls": 20,
+     "research_reason": "ok"
+    },
+    {
+     "id": 388251,
+     "ts": 1794914635,
+     "level": "INFO",
+     "outcome": "success",
+     "stage": "final",
+     "duration_ms": 121580,
+     "status": "report_sent",
+     "prompt_source": "global",
+     "prompt_layer": "global",
+     "prompt_base_chars": 4596,
+     "log_state": "info_only",
+     "journal_state": "info_only",
+     "research_status": "complete",
+     "research_cause": "evidence_sufficient",
+     "research_degraded": false,
+     "research_rounds": 6,
+     "research_calls": 5,
+     "research_reason": "ok"
+    }
+   ],
+   "last_inspect_runtime_called_summary": [
+    {
+     "id": 1298567,
+     "ts": 1797960221,
+     "level": "WARN",
+     "outcome": "success",
+     "stage": "incidents.investigate_incident",
+     "duration_ms": 23,
+     "status": "degraded"
+    },
+    {
+     "id": 1298565,
+     "ts": 1797960205,
+     "level": "WARN",
+     "outcome": "success",
+     "stage": "incidents.investigate_incident",
+     "duration_ms": 34,
+     "status": "degraded"
+    },
+    {
+     "id": 1298555,
+     "ts": 1797960165,
+     "level": "WARN",
+     "outcome": "success",
+     "stage": "incidents.investigate_incident",
+     "duration_ms": 19,
+     "status": "degraded"
+    },
+    {
+     "id": 1298551,
+     "ts": 1797960136,
+     "level": "WARN",
+     "outcome": "success",
+     "stage": "incidents.investigate_incident",
+     "duration_ms": 26,
+     "status": "degraded"
+    },
+    {
+     "id": 1298546,
+     "ts": 1797960107,
+     "level": "WARN",
+     "outcome": "success",
+     "stage": "incidents.investigate_incident",
+     "duration_ms": 856,
+     "status": "degraded"
+    }
+   ],
+   "last_read_source_verified_summary": [
+    {
+     "id": 1298543,
+     "ts": 1797960092,
+     "level": "INFO",
+     "outcome": "success",
+     "stage": "tool",
+     "duration_ms": 1831,
+     "status": "selected"
+    },
+    {
+     "id": 1119056,
+     "ts": 1797356998,
+     "level": "INFO",
+     "outcome": "success",
+     "stage": "tool",
+     "duration_ms": 295,
+     "status": "selected"
+    },
+    {
+     "id": 1119034,
+     "ts": 1797356984,
+     "level": "INFO",
+     "outcome": "success",
+     "stage": "tool",
+     "duration_ms": 286,
+     "status": "selected"
+    }
+   ],
+   "prompt_readback_events": {
+    "last_prompt_readback_requested": [],
+    "last_prompt_readback_allowed": [],
+    "last_prompt_readback_denied": []
+   },
+   "last_self_diag_golden_run": [
+    {
+     "id": 638042,
+     "ts": 1795771814,
+     "level": "INFO",
+     "outcome": "success",
+     "stage": "golden",
+     "duration_ms": 5842,
+     "status": null,
+     "src_keys": [
+      "by_category",
+      "case_total",
+      "code_sha",
+      "dirty",
+      "error",
+      "failed",
+      "false_diagnosis",
+      "false_diagnosis_ids",
+      "passed",
+      "runner",
+      "schema",
+      "skipped"
+     ],
+     "case_total": 37,
+     "passed": 37,
+     "failed": 0,
+     "skipped": 0,
+     "error": 0,
+     "false_diagnosis": 0,
+     "code_sha": "9516c912554b",
+     "dirty": false,
+     "runner": "pytest"
+    },
+    {
+     "id": 628937,
+     "ts": 1795742939,
+     "level": "INFO",
+     "outcome": "success",
+     "stage": "golden",
+     "duration_ms": 5940,
+     "status": null,
+     "src_keys": [
+      "by_category",
+      "case_total",
+      "code_sha",
+      "dirty",
+      "error",
+      "failed",
+      "false_diagnosis",
+      "false_diagnosis_ids",
+      "passed",
+      "runner",
+      "schema",
+      "skipped"
+     ],
+     "case_total": 37,
+     "passed": 37,
+     "failed": 0,
+     "skipped": 0,
+     "error": 0,
+     "false_diagnosis": 0,
+     "code_sha": "aa4e9098a3dc",
+     "dirty": false,
+     "runner": "pytest"
+    }
+   ],
+   "last_get_bot_health_called": []
+  },
+  "journal": {
+   "since": "2026-12-23 01:55:59",
+   "rc": 0,
+   "stderr_head": "",
+   "lines": 1867,
+   "traceback": 3,
+   "error": 5,
+   "critical": 0,
+   "checkup": 0,
+   "cooldown": 0,
+   "self_diag": 7,
+   "identity_lines": 0,
+   "prompt_denied_500": 0
+  },
+  "pg_before": {
+   "rows": 589,
+   "md5": "a05fc21bb149231a0fcfad0ace67022d",
+   "max_updated_at": "2026-12-22 05:44:26.616291+00:00",
+   "prompt_keys": 29,
+   "checkup_prompt_rows": [
+    "prompts.checkup_system_prompt"
+   ],
+   "prompt_revisions": {
+    "count": 251,
+    "max_created_at": "2026-12-23 01:56:23.901920+00:00"
+   },
+   "prompt_activations": {
+    "count": 253,
+    "max_created_at": "2026-12-23 01:56:23.901920+00:00"
+   }
+  },
+  "pg_after": {
+   "rows": 589,
+   "md5": "a05fc21bb149231a0fcfad0ace67022d",
+   "max_updated_at": "2026-12-22 05:44:26.616291+00:00",
+   "prompt_keys": 29,
+   "checkup_prompt_rows": [
+    "prompts.checkup_system_prompt"
+   ],
+   "prompt_revisions": {
+    "count": 251,
+    "max_created_at": "2026-12-23 01:56:23.901920+00:00"
+   },
+   "prompt_activations": {
+    "count": 253,
+    "max_created_at": "2026-12-23 01:56:23.901920+00:00"
+   }
+  },
+  "pg_unchanged": true
+ },
+ "focused_tests": {
+  "command": "/scratch/r05-venv312/bin/python -m pytest -q tests/test_selfdiag_ac11_config_uptime.py tests/test_checkup_contract.py tests/test_deploy_identity_d4b.py tests/test_deploy_identity_d4c.py tests/test_diagnostic_probes.py tests/test_checkup_handlers.py tests/test_checkup_service.py tests/test_checkup_prompts.py tests/test_checkup_logs_fetcher.py tests/test_evidence_bundle.py tests/test_deploy_identity.py tests/test_webapp_access_matrix_read.py tests/test_self_diag_analytics_sources.py tests/test_self_diag_samples.py tests/test_record_self_diag_golden.py tests/test_prompt_readback.py tests/test_diagnostic_policy.py tests/test_self_diag_golden.py tests/test_source_reader_diagnostic_egress.py tests/test_sys_checkup_tools_continuation_01.py --timeout=90 --timeout-method=thread",
+  "result": "612 passed, 0 failed (2 dependency warnings)",
+  "note": "Run on continuation commit 2dd98332b; focused tests only, not full repository suite."
+ },
+ "golden_dry_run": {
+  "command": "/scratch/r05-venv312/bin/python -m scripts.record_self_diag_golden --dry-run",
+  "rc": 0,
+  "summary": "cases=37 passed=37 failed=0 skipped=0 error=0 false_diagnosis=0 code=2dd98332b10bef7e50909c2c1ca3b5eab0f164ac dirty=False",
+  "note": "Dry-run: no event written. Production 24h analytics currently honestly reports no_golden_run_recorded; two older production golden events (2.58.255/2.58.257) are 37/37 false_diagnosis=0."
+ },
+ "ui_render": {
+  "runs": [
+   {
+    "viewport": "1440x900",
+    "status": {
+     "runtime_text": "Версия: 2.58.379 · PID: 3618808 · uptime: 1174 c · runtime: python\ndeployed_sha: d6704b5c13c7ab857fb5b0df0bedce9c60a68162 · checkout: d6704b5c13c7ab857fb5b0df0bedce9c60a68162 · branch: —\nлог-бэкенд: github · source read: включён · repo: Henry-Case-dev/adminbot\nCPU: 10% · RAM: 27.9% · диск: 39.6% · очередь: 0\nНепроверенных источников: 26 из 26 · последний успешный анализ: —",
+     "sources_text": "не проверялосьconfig.effective · декларация · — · —не проверялосьconfig.secret_status · декларация · — · —не проверялосьdb.health · декларация · — · —не проверялосьdb.integrity · декларация · — · —не проверялосьdependencies.providers · декларация · — · —не проверялосьdeploy.identity · декларация · — · —не проверялосьdeploy.traceback · декларация · — · —не проверялосьdisks.usage · декларация · — · —не проверялосьfds_sockets.process · декларация · — · —не проверялосьincidents.active · декларация · — · —не проверялосьincidents.investigate_incident · декларация · — · —не проверялосьincidents.watch",
+     "analytics_text": "inspect_runtime: вызовов 0 · partial: — · p50/p95: — / —\nчекап: вызовов 0 · p50/p95: — / —\ncheckup_triggered: 0\nget_bot_health_called: 0\ninspect_runtime_called: 0\nread_source_attempted: 0\nread_source_verified: 0\ncode_unavailable: 0\nprompt_readback_requested: 0\nprompt_readback_allowed: 0\nprompt_readback_denied: 0\ndiagnostic_output_validated: 0\nраскрытий секретов: — (не измерено) · retry/cache/stale: не инструментированы\nИнциденты: 6 активных (watchdog задач) · по подсистемам: qnd.event: 5, summary: 1 · ошибки по компонентам: task_supervisor: 4, incidents: 2\nНаблюдаемые/связанные/не проверено: 17/0/1 · доля observed: 94.4% · гипотезы диагностикой не классифицируются\nGolden eval: прогонов не записано (запускается скриптом, не таймером)\nПроверки кода: 1 · подтверждённый SHA: 1 · SHA не подтверждён: 0 · против неправильного SHA: 0\nРост за 24 ч: БД +339.0 МБ, WAL -813 КБ, свободно -558.7 МБ · срезов: 285 · сегментов процессов: 5",
+     "overflow": 0,
+     "error": ""
+    },
+    "access": {
+     "caps": [
+      "bot_server_state",
+      "detailed_metrics",
+      "logs_traceback",
+      "source_code",
+      "commit_history",
+      "non_secret_config",
+      "memory_analytics",
+      "prompts",
+      "deep_diagnostics"
+     ],
+     "toggles": 9,
+     "action_count": 16,
+     "overflow": 0,
+     "secret_text_present": true,
+     "explain_text": "пользователь 999000001 · роль: Участник · Telegram: unverified\nbot_server_state: view → allow (allowed_public_class_default)run → allow (allowed_public_class_default)\ndetailed_metrics: view → allow (allowed_public_class_default)run → allow (allowed_public_class_default)\nlogs_traceback: view → allow (allowed_public_class_default)run → allow (allowed_public_class_default)\nsource_code: view → allow (allowed_public_class_default)run → allow (allowed_public_class_default)\ncommit_history: view → allow (allowed_public_class_default)\nnon_secret_config: view → allow (allowed_public_class_default)\nmemory_analytics: view → allow (allowed_public_class_default)run → allow (allowed_public_class_default)\nprompts: view → unverified (denied_auth_unverified)edit → unverified (denied_auth_unverified)\ndeep_di",
+     "audit_text": "Последние решения (без содержимого)\ndecision · bot_server_state · view · → allow · allowed_project_owner · 12/23/2026, 2:15:58 AM\nrole_check · no_chat_scope · 12/23/2026, 2:16:05 AM\nrole_check · bot_unavailable · 12/23/2026, 2:16:05 AM\ndecision · bot_server_state · view · → allow · allowed_project_owner · 12/23/2026, 2:16:22 AM\nrole_check · no_chat_scope · 12/23/2026, 2:16:22 AM\nrole_check · bot_unavailable · 12/23/2026, 2:16:22 AM\ndecision · bot_server_state · view · → allow · allowed_public_class_default · 12/23/2026, 2:17:52 AM\nrole_check · no_chat_scope · 12/23/2026, 2:17:59 AM",
+     "error": ""
+    },
+    "console_errors": [
+     "Failed to load resource: the server responded with a status of 404 (Not Found)"
+    ],
+    "page_errors": [],
+    "failed_requests": [],
+    "bad_responses": [],
+    "posts": [],
+    "secret_markers": {
+     "postgresql://": 0,
+     "Bearer ": 0,
+     "sk-": 0,
+     "BEGIN PRIVATE": 0,
+     "api.telegram.org/bot": 0,
+     "prompts.checkup_system_prompt": 0
+    }
+   },
+   {
+    "viewport": "390x844",
+    "status": {
+     "runtime_text": "Версия: 2.58.379 · PID: 3618808 · uptime: 1174 c · runtime: python\ndeployed_sha: d6704b5c13c7ab857fb5b0df0bedce9c60a68162 · checkout: d6704b5c13c7ab857fb5b0df0bedce9c60a68162 · branch: —\nлог-бэкенд: github · source read: включён · repo: Henry-Case-dev/adminbot\nCPU: 10% · RAM: 27.9% · диск: 39.6% · очередь: 0\nНепроверенных источников: 26 из 26 · последний успешный анализ: —",
+     "sources_text": "не проверялосьconfig.effective · декларация · — · —не проверялосьconfig.secret_status · декларация · — · —не проверялосьdb.health · декларация · — · —не проверялосьdb.integrity · декларация · — · —не проверялосьdependencies.providers · декларация · — · —не проверялосьdeploy.identity · декларация · — · —не проверялосьdeploy.traceback · декларация · — · —не проверялосьdisks.usage · декларация · — · —не проверялосьfds_sockets.process · декларация · — · —не проверялосьincidents.active · декларация · — · —не проверялосьincidents.investigate_incident · декларация · — · —не проверялосьincidents.watch",
+     "analytics_text": "inspect_runtime: вызовов 0 · partial: — · p50/p95: — / —\nчекап: вызовов 0 · p50/p95: — / —\ncheckup_triggered: 0\nget_bot_health_called: 0\ninspect_runtime_called: 0\nread_source_attempted: 0\nread_source_verified: 0\ncode_unavailable: 0\nprompt_readback_requested: 0\nprompt_readback_allowed: 0\nprompt_readback_denied: 0\ndiagnostic_output_validated: 0\nраскрытий секретов: — (не измерено) · retry/cache/stale: не инструментированы\nИнциденты: 6 активных (watchdog задач) · по подсистемам: qnd.event: 5, summary: 1 · ошибки по компонентам: task_supervisor: 4, incidents: 2\nНаблюдаемые/связанные/не проверено: 17/0/1 · доля observed: 94.4% · гипотезы диагностикой не классифицируются\nGolden eval: прогонов не записано (запускается скриптом, не таймером)\nПроверки кода: 1 · подтверждённый SHA: 1 · SHA не подтверждён: 0 · против неправильного SHA: 0\nРост за 24 ч: БД +339.0 МБ, WAL -813 КБ, свободно -558.7 МБ · срезов: 285 · сегментов процессов: 5",
+     "overflow": 0,
+     "error": ""
+    },
+    "access": {
+     "caps": [
+      "bot_server_state",
+      "detailed_metrics",
+      "logs_traceback",
+      "source_code",
+      "commit_history",
+      "non_secret_config",
+      "memory_analytics",
+      "prompts",
+      "deep_diagnostics"
+     ],
+     "toggles": 9,
+     "action_count": 16,
+     "overflow": 0,
+     "secret_text_present": true,
+     "explain_text": "пользователь 999000001 · роль: Участник · Telegram: unverified\nbot_server_state: view → allow (allowed_public_class_default)run → allow (allowed_public_class_default)\ndetailed_metrics: view → allow (allowed_public_class_default)run → allow (allowed_public_class_default)\nlogs_traceback: view → allow (allowed_public_class_default)run → allow (allowed_public_class_default)\nsource_code: view → allow (allowed_public_class_default)run → allow (allowed_public_class_default)\ncommit_history: view → allow (allowed_public_class_default)\nnon_secret_config: view → allow (allowed_public_class_default)\nmemory_analytics: view → allow (allowed_public_class_default)run → allow (allowed_public_class_default)\nprompts: view → unverified (denied_auth_unverified)edit → unverified (denied_auth_unverified)\ndeep_di",
+     "audit_text": "Последние решения (без содержимого)\ndecision · bot_server_state · view · → allow · allowed_project_owner · 12/23/2026, 2:15:58 AM\nrole_check · no_chat_scope · 12/23/2026, 2:16:05 AM\nrole_check · bot_unavailable · 12/23/2026, 2:16:05 AM\ndecision · bot_server_state · view · → allow · allowed_project_owner · 12/23/2026, 2:16:22 AM\nrole_check · no_chat_scope · 12/23/2026, 2:16:22 AM\nrole_check · bot_unavailable · 12/23/2026, 2:16:22 AM\ndecision · bot_server_state · view · → allow · allowed_public_class_default · 12/23/2026, 2:17:52 AM\nrole_check · no_chat_scope · 12/23/2026, 2:17:59 AM",
+     "error": ""
+    },
+    "console_errors": [],
+    "page_errors": [],
+    "failed_requests": [],
+    "bad_responses": [],
+    "posts": [],
+    "secret_markers": {
+     "postgresql://": 0,
+     "Bearer ": 0,
+     "sk-": 0,
+     "BEGIN PRIVATE": 0,
+     "api.telegram.org/bot": 0,
+     "prompts.checkup_system_prompt": 0
+    }
+   }
+  ]
+ },
+ "ast_audit": {
+  "classes": {
+   "DiagnosticCollector": [
+    "services/diagnostic_collector.py"
+   ],
+   "ToolRouter": [
+    "services/tool_router.py"
+   ],
+   "ToolLoop": []
+  },
+  "collect_for_checkup_defs": [
+   "services/diagnostic_collector.py"
+  ],
+  "collect_for_checkup_product_call_sites": [
+   {
+    "file": "handlers/checkup.py",
+    "marker": "_collect_checkup_facts -> collector.collect_for_checkup"
+   },
+   {
+    "file": "services/tool_router.py",
+    "marker": "_get_bot_health -> collector.collect_for_checkup"
+   }
+  ],
+  "self_diag_sqlite_tables": [
+   "self_diag_samples"
+  ],
+  "self_diag_carrier_checks": {
+   "shell_true": 0,
+   "dynamic_eval_exec": 0,
+   "executescript": 0,
+   "subprocess": {
+    "services/deploy_identity.py": "fixed git argv/shell=False/timeout=3s",
+    "services/runtime_probes.py": "fixed systemctl show argv via create_subprocess_exec",
+    "services/source_reader.py": "none (docstring only)"
+   },
+   "note": "AST/product scan over self-diag carriers; production read-only table inventory shows only self_diag_samples as newly added diagnostic table (contract-approved D6-20 v49)."
+  },
+  "new_agents_or_orchestrators_in_self_diag": "none (single DiagnosticCollector, single ToolRouter, single chat_with_tools loop in services/tool_loop.py; no second telemetry store)"
+ },
+ "missing_historical_artifact_paths_not_in_current_tree_but_sha_in_git_history": [
+  "plans/features/self-diag-01/evidence/d3/review-d3-278c19e0.md",
+  "plans/features/self-diag-01/evidence/d4/binding-d4b-722ccfc522ba00a18dc74881913020151ac250aa.md",
+  "plans/features/self-diag-01/evidence/d4/review-d4b-722ccfc5.md",
+  "plans/features/self-diag-01/evidence/d5/review-d5-c7b90b26.md",
+  "plans/features/self-diag-01/evidence/d6/binding-d6-16fa04e77c56db44c23cb5c8a9386f6cfd756628.md",
+  "plans/features/self-diag-01/evidence/d6/review-d6-d5e97727.md",
+  "plans/features/self-diag-01/evidence/d6/review-d6-final.md",
+  "plans/features/self-diag-01/evidence/final/review-final-454727ed.md",
+  "plans/features/self-diag-01/evidence/final/review-final-fixes-dae6ffea.md",
+  "plans/features/self-diag-01/release-258198/deploy.md"
+ ],
+ "missing_historical_artifact_note": "Referenced by historical map records; present in Git object history/branch origin/e2e-vote-poll-selector-01 with sha256 matching the map (verified for three review/deploy files). Not copied into this branch; continuation evidence relies on new 2.58.379 checks and Git history reference."
+}
