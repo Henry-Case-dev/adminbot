@@ -1,0 +1,70 @@
+/scratch/r05-venv312/lib/python3.12/site-packages/urllib3/contrib/socks.py:50: DependencyWarning: SOCKS support in urllib3 requires the installation of optional dependencies: specifically, PySocks.  For more information, see https://urllib3.readthedocs.io/en/latest/advanced-usage.html#socks-proxies
+  warnings.warn(
+[catalog] json-значение не парсится (оставлено как есть) | key=limits.summary_aliases
+[catalog] json-значение не парсится (оставлено как есть) | key=limits.summary_aliases
+MODEL_CAPACITY_UNKNOWN_ESTIMATE | provider=nanogpt | model=deepseek-v4-flash | planning_window=unknown | planning_estimate_tokens=1000000 | source=estimated_unknown — НЕ provider-verified (каталог/реестр не дали значения; это планировочная оценка, а не подтверждённый лимит)
+mca_event unmapped reason_code | event=evidence_policy_decided | marker=unmapped:a0420dd8 | chars=20
+[catalog] json-значение не парсится (оставлено как есть) | key=limits.summary_aliases
+[catalog] json-значение не парсится (оставлено как есть) | key=limits.summary_aliases
+[composer] authorial template rejected unprotected output — exact legacy kept | chat=-1005778012842
+[composer] authorial template rejected unprotected output — exact legacy kept | chat=-1005778012842
+[composer] authorial template rejected unprotected output — exact legacy kept | chat=-1005778012842
+[catalog] json-значение не парсится (оставлено как есть) | key=limits.summary_aliases
+[catalog] json-значение не парсится (оставлено как есть) | key=limits.summary_aliases
+mca_event unmapped reason_code | event=evidence_policy_decided | marker=unmapped:a0420dd8 | chars=20
+[catalog] json-значение не парсится (оставлено как есть) | key=limits.summary_aliases
+[catalog] json-значение не парсится (оставлено как есть) | key=limits.summary_aliases
+mca_event unmapped reason_code | event=evidence_policy_decided | marker=unmapped:a0420dd8 | chars=20
+[factcheck_v2] HTML chunk failed — plain degradation | chat=-1005778012842
+Traceback (most recent call last):
+  File "/scratch/worktrees/b09e23f3a1543f6e/SHOP-RELEASE-2-58-379-2aa991357b13-3e4c0bd2/services/factcheck_renderer.py", line 1201, in deliver_factcheck
+    part_id = await send_chunked_reply(bot, chat_id, payload, rid,
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/scratch/worktrees/b09e23f3a1543f6e/SHOP-RELEASE-2-58-379-2aa991357b13-3e4c0bd2/services/smartmodule_utils.py", line 415, in send_chunked_reply
+    sent = await _send_once(bot, chat_id, chunk_payload, reply_id,
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/scratch/worktrees/b09e23f3a1543f6e/SHOP-RELEASE-2-58-379-2aa991357b13-3e4c0bd2/services/smartmodule_utils.py", line 297, in _send_once
+    sent = await send_text(
+           ^^^^^^^^^^^^^^^^
+  File "/scratch/worktrees/b09e23f3a1543f6e/SHOP-RELEASE-2-58-379-2aa991357b13-3e4c0bd2/services/telegram_send.py", line 239, in send_text
+    sent = await bot.send_message(chat_id, _maybe_sanitize(text), **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/opencode/release-shop-probes/int_probe_real_world.py", line 246, in send_message
+    raise TelegramBadRequest(method=None, message='bad html')
+aiogram.exceptions.TelegramBadRequest: Telegram server says - bad html
+direct: fact batch bound failed — reassign skipped | chat=-100777002
+Traceback (most recent call last):
+  File "/scratch/worktrees/b09e23f3a1543f6e/SHOP-RELEASE-2-58-379-2aa991357b13-3e4c0bd2/services/direct_chat_service.py", line 19257, in _memorize_direct_reply
+    cursor = await self.db.db.execute(
+             ^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/scratch/r05-venv312/lib/python3.12/site-packages/aiosqlite/core.py", line 223, in execute
+    cursor = await self._execute(self._conn.execute, sql, parameters)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/scratch/r05-venv312/lib/python3.12/site-packages/aiosqlite/core.py", line 160, in _execute
+    return await future
+           ^^^^^^^^^^^^
+  File "/scratch/r05-venv312/lib/python3.12/site-packages/aiosqlite/core.py", line 63, in _connection_worker_thread
+    result = function()
+             ^^^^^^^^^^
+sqlite3.ProgrammingError: Cannot operate on a closed database.
+PASS role_A_active_via_real_shop :: A
+PASS ordinary_reply_has_role_A_once :: {'text': 'Обычный ответ в роли A, с деталями.', 'role': {'expected': 'A', 'count': 1, 'foreign': [], 'base': False}, 'calls': 1}
+PASS shop_main_delivered_personal_ephemeral :: [{'chat_id': -1005778012842, 'receiver_user_id': 7103, 'ephemeral_message_id': 50001, 'callback_query_id': None, 'text': '🛒 <b>Магазин</b> — Adminbot\n🧠 Личность — изменить мой характер.\n📋 Поручения — поручить мне что-нибудь.\n⚖️ Модерация — муты, баны и другие ограничения.\n👤 Аватар — изменить мою аватарку.\n🎨 Генерации — купить генерации изображений.\n\nВыбери услугу, с оформлением я помогу.\n\n⚡ <b>Активные услуги чата</b>\n• 🧠 <b>Личность</b> — Я общительная девушка, говорю о себе в женском
+PASS shop_main_no_group_public_leak :: []
+PASS shop_main_observer_safe_no_buttons :: [{'text': 'U7103 (@u7103) · Открыт раздел магазина.', 'has_markup': False}]
+PASS shop_main_personal_has_menu_buttons :: ['sp:per', 'sp:p:task', 'sp:p:moderation', 'sp:p:avatar', 'sp:p:image_generation', 'sp:mine', 'sp:hist', 'sp:active', 'sp:close']
+PASS shop_image_card_personal :: {'pid': 50001, 'datas': ['sp:start:image_generation:0', 'sp:home', 'sp:close']}
+PASS shop_preview_exact_price_and_buttons :: {'pid': 50003, 'text': '🎨 <b>Генерации</b>\nПакет: 3 генерации\nОбласть действия: эта беседа\nСтоимость: 20 ★\n\nКупленные генерации добавляются к балансу и не сгорают.', 'buttons': [('Подтвердить и оплатить', 'sp:c:c66f5210:20:8d7969d2cbe0'), ('← Назад', 'sp:bk:c66f5210'), ('Изменить', 'sp:e:c66f5210'), ('Отмена', 'sp:x:c66f5210')]}
+PASS shop_preview_observer_no_controls_no_private_draft :: [{'text': 'U7103 · Услуга: Генерации.\nУсловия выбраны. Ожидается подтверждение.', 'markup': False}]
+PASS shop_foreign_user_denied_no_charge :: {'answers': [{'text': 'Это окно другого участника.'}], 'new_public': [], 'inv': 1}
+PASS shop_confirm_creates_private_invoice_only :: {'invoices': [{'chat_id': 7103, 'payload': 'v1|1dbbb459e87832951884f2a051edb9ea|VpobZKuEwLwr1-W0|20|ZfBdIn0J1XovbpWhPNVhmg', 'amount': 20}], 'public': [], 'answers': [{'text': ''}], 'ephemeral': []}
+PASS shop_payment_worker_outcome_reaction_in_role :: {'worker': ['completed'], 'reaction_calls': 1, 'role': (True, {'expected': 'A', 'count': 1, 'foreign': [], 'base': False}), 'delivered': ['Покупка подтверждена, всё в роли A.', 'Оплата получена. Запускаю заказ.']}
+PASS service_cancel_exact_status_and_personal_only :: {'new_pub': [], 'new_eph': [{'chat_id': -1005778012842, 'receiver_user_id': 7103, 'ephemeral_message_id': 50006, 'callback_query_id': None, 'text': 'Действие остановлено, но заказ не удалось обновить. Напиши /paysupport.', 'reply_markup': None, 'message_thread_id': None, 'seq': 12}], 'new_priv': [], 'answers': [], 'texts': ['Действие остановлено, но заказ не удалось обновить. Напиши /paysupport.']}
+PASS service_cancel_role_call_present :: {'calls': 1, 'role': (True, {'expected': 'A', 'count': 1, 'foreign': [], 'base': False})}
+PASS free_task_cancel_exact_and_role :: {'answers': ['Поручение отменено. Больше не придёт.'], 'role_calls': 1, 'role': (True, {'expected': 'A', 'count': 1, 'foreign': [], 'base': False})}
+PASS deterministic_status_exact_in_role :: {'delivered': ['Сервис услуг сейчас недоступен. Лимит 50 мб.'], 'calls': 1, 'role': (True, {'expected': 'A', 'count': 1, 'foreign': [], 'base': False})}
+PASS two_chat_roles_active :: {'x': 'A', 'y': 'B'}
+PASS cross_chat_roles_isolated :: {'x': (True, {'expected': 'A', 'count': 1, 'foreign': [], 'base': False}), 'y': (True, {'expected': 'B', 'count': 1, 'foreign': [], 'base': False})}
+PASS delivery_provenance_public_private_ephemeral :: {'messages': [{'chat_id': -100777002, 'message_id': 1008, 'text': 'Авторский Статус: ок', 'reply_markup': None, 'seq': 16, 'delivery': {'segments': [{'kind': 'authorial', 'start': 0, 'end': 7}, {'kind': 'deterministic_status', 'start': 7, 'end': 20}]}}, {'chat_id': 7102, 'message_id': 1009, 'text': 'Авторский Статус: ок', 'reply_markup': None, 'seq': 17, 'delivery': {'segments': [{'kind': 'authorial', 'start': 0, 'end': 7}, {'kind': 'deterministic_status', 'start': 7, 'end': 20}]}}], 'ephemeral'
+PASS factcheck_plain_fallback_preserves_provenance :: {'attempts': 2, 'meta': {'segments': [{'kind': 'verdict', 'start': 0, 'end': 14}, {'kind': 'authorial', 'start': 16, 'end': 44}, {'kind': 'source', 'start': 46, 'end': 82}]}, 'text': 'Подтверждается\n\nАвторский ответ по существу.\n\nИсточники:\n1. example.com — пересказ'}
+SUMMARY {'total': 20, 'passed': 20, 'failed': 0}

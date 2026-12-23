@@ -1,0 +1,75 @@
+=== B1 typed explicit handle authoritative (unseen) ===
+unknown_handle_model_ref_only status= clarification missing= ('target_source_unavailable',) reason=  target= None username= None options= [] action= mute dur= 259200 orders= 0 invoices= 0 q= Сейчас не удалось проверить участника. Попробуй позже. Ты назвал: «@ghost_9911». Или ответь на его с
+unknown_handle_model_ref_mention status= clarification missing= ('target_source_unavailable',) reason=  target= None username= None options= [] action= mute dur= 259200 orders= 0 invoices= 0 q= Сейчас не удалось проверить участника. Попробуй позже. Ты назвал: «@ghost_9911». Или ответь на его с
+different_handle_model_ref status= clarification missing= ('target_ambiguous', 'target') reason=  target= None username= None options= [] action= mute dur= 259200 orders= 0 invoices= 0 q= Под это имя подходят несколько участников. Кого именно ты имеешь в виду? Ответь на сообщение участни
+different_handle_model_mention status= clarification missing= ('target_ambiguous', 'target') reason=  target= None username= None options= [] action= mute dur= 259200 orders= 0 invoices= 0 q= Под это имя подходят несколько участников. Кого именно ты имеешь в виду? Ответь на сообщение участни
+different_handle_model_username_wrong status= clarification missing= ('target_ambiguous', 'target') reason=  target= None username= None options= [] action= mute dur= 259200 orders= 0 invoices= 0 q= Под это имя подходят несколько участников. Кого именно ты имеешь в виду? Ответь на сообщение участни
+valid_handle_model_omitted status= preview missing= () reason=  target= 9412 username= second_user options= [] action= None dur= 259200 orders= 0 invoices= 0 q= Замутить @second_user на 3 дня?
+
+75 ★. При отклонении голосования — возврат.
+Голосование идёт 1 ч. Р
+valid_handle_model_same status= preview missing= () reason=  target= 9412 username= second_user options= [] action= None dur= 259200 orders= 0 invoices= 0 q= Замутить @second_user на 3 дня?
+
+75 ★. При отклонении голосования — возврат.
+Голосование идёт 1 ч. Р
+valid_handle_model_wrong_ref status= clarification missing= ('target_ambiguous', 'target') reason=  target= None username= None options= [] action= mute dur= 259200 orders= 0 invoices= 0 q= Под это имя подходят несколько участников. Кого именно ты имеешь в виду? Ответь на сообщение участни
+reason_other_unknown_handle status= preview missing= () reason=  target= 9412 username= second_user options= [] action= None dur= 259200 orders= 0 invoices= 0 q= Замутить @second_user на 3 дня?
+
+75 ★. При отклонении голосования — возврат.
+Голосование идёт 1 ч. Р
+reason_other_handle_model_omitted status= preview missing= () reason=  target= 9412 username= second_user options= [] action= None dur= 259200 orders= 0 invoices= 0 q= Замутить @second_user на 3 дня?
+
+75 ★. При отклонении голосования — возврат.
+Голосование идёт 1 ч. Р
+unknown_handle_reason_present_model_ref status= clarification missing= ('target_source_unavailable',) reason=  target= None username= None options= [] action= mute dur= 259200 orders= 0 invoices= 0 q= Сейчас не удалось проверить участника. Попробуй позже. Ты назвал: «@ghost_9911». Или ответь на его с
+=== B1 arbitrary unseen names/handles (LAW-01) ===
+unseen_unknown_handle_only status= clarification missing= ('target_source_unavailable',) target= None options= [] action= mute dur= 259200 orders= 0 invoices= 0
+unseen_handle_conflict status= clarification missing= ('target_ambiguous', 'target') target= None options= [] action= mute dur= 259200 orders= 0 invoices= 0
+unseen_handle_model_omitted status= preview missing= () target= 9502 options= [] action= None dur= 259200 orders= 0 invoices= 0
+unseen_handle_reason status= preview missing= () target= 9502 options= [] action= None dur= 259200 orders= 0 invoices= 0
+=== B1/B2 moderation sync completeness ===
+full status= preview missing= () target= 9401 options= [] action= None dur= 259200 q= Замутить @u9401 на 3 дня?
+
+75 ★. При отклонении голосования — возврат.
+Голосование идёт 1 ч. Решение
+partial status= clarification missing= ('target_ambiguous', 'target') target= None options= ['9401'] action= mute dur= 259200 q= Не удалось подтвердить, что в чате только один такой участник. Выбери найденного или напиши @usernam
+unknown_comp status= clarification missing= ('target_ambiguous', 'target') target= None options= ['9401'] action= mute dur= 259200 q= Не удалось подтвердить, что в чате только один такой участник. Выбери найденного или напиши @usernam
+count_mismatch status= clarification missing= ('target_ambiguous', 'target') target= None options= ['9401'] action= mute dur= 259200 q= Не удалось подтвердить, что в чате только один такой участник. Выбери найденного или напиши @usernam
+sync_none status= clarification missing= ('target_ambiguous', 'target') target= None options= ['9401'] action= mute dur= 259200 q= Не удалось подтвердить, что в чате только один такой участник. Выбери найденного или напиши @usernam
+unread_dir status= clarification missing= ('target_ambiguous', 'target') target= None options= ['9401'] action= mute dur= 259200 q= Не удалось подтвердить, что в чате только один такой участник. Выбери найденного или напиши @usernam
+unread_meta status= clarification missing= ('target_ambiguous', 'target') target= None options= ['9401'] action= mute dur= 259200 q= Не удалось подтвердить, что в чате только один такой участник. Выбери найденного или напиши @usernam
+absent_method status= clarification missing= ('target_ambiguous', 'target') target= None options= ['9401'] action= mute dur= 259200 q= Не удалось подтвердить, что в чате только один такой участник. Выбери найденного или напиши @usernam
+roster_absent_sync complete= False reason= sync_state_method_missing
+=== B2 universal resolve_participants sync/strict ===
+full Ghost -> {'status': 'resolved', 'reason': None, 'identity_complete': None, 'identity_reason': None, 'source': None} cand= 1 cands= []
+full @ghost -> {'status': 'source_unavailable', 'reason': '', 'identity_complete': True, 'identity_reason': None, 'source': None} cand= None cands= []
+full @realghost -> {'status': 'resolved', 'reason': None, 'identity_complete': None, 'identity_reason': None, 'source': None} cand= 1 cands= []
+full @other -> {'status': 'resolved', 'reason': None, 'identity_complete': None, 'identity_reason': None, 'source': None} cand= 2 cands= []
+partial Ghost -> {'status': 'ambiguous', 'reason': 'identity_incomplete', 'identity_complete': False, 'identity_reason': 'sync_incomplete', 'source': None} cand= None cands= [1]
+partial @ghost -> {'status': 'source_unavailable', 'reason': '', 'identity_complete': False, 'identity_reason': None, 'source': None} cand= None cands= []
+partial @realghost -> {'status': 'resolved', 'reason': None, 'identity_complete': None, 'identity_reason': None, 'source': None} cand= 1 cands= []
+partial @other -> {'status': 'resolved', 'reason': None, 'identity_complete': None, 'identity_reason': None, 'source': None} cand= 2 cands= []
+unknown_comp Ghost -> {'status': 'ambiguous', 'reason': 'identity_incomplete', 'identity_complete': False, 'identity_reason': 'sync_incomplete', 'source': None} cand= None cands= [1]
+unknown_comp @ghost -> {'status': 'source_unavailable', 'reason': '', 'identity_complete': False, 'identity_reason': None, 'source': None} cand= None cands= []
+unknown_comp @realghost -> {'status': 'resolved', 'reason': None, 'identity_complete': None, 'identity_reason': None, 'source': None} cand= 1 cands= []
+unknown_comp @other -> {'status': 'resolved', 'reason': None, 'identity_complete': None, 'identity_reason': None, 'source': None} cand= 2 cands= []
+count_mismatch Ghost -> {'status': 'ambiguous', 'reason': 'identity_incomplete', 'identity_complete': False, 'identity_reason': 'sync_count_mismatch', 'source': None} cand= None cands= [1]
+count_mismatch @ghost -> {'status': 'source_unavailable', 'reason': '', 'identity_complete': False, 'identity_reason': None, 'source': None} cand= None cands= []
+count_mismatch @realghost -> {'status': 'resolved', 'reason': None, 'identity_complete': None, 'identity_reason': None, 'source': None} cand= 1 cands= []
+count_mismatch @other -> {'status': 'resolved', 'reason': None, 'identity_complete': None, 'identity_reason': None, 'source': None} cand= 2 cands= []
+sync_none Ghost -> {'status': 'ambiguous', 'reason': 'identity_incomplete', 'identity_complete': False, 'identity_reason': 'sync_state_missing', 'source': None} cand= None cands= [1]
+sync_none @ghost -> {'status': 'source_unavailable', 'reason': '', 'identity_complete': False, 'identity_reason': None, 'source': None} cand= None cands= []
+sync_none @realghost -> {'status': 'resolved', 'reason': None, 'identity_complete': None, 'identity_reason': None, 'source': None} cand= 1 cands= []
+sync_none @other -> {'status': 'resolved', 'reason': None, 'identity_complete': None, 'identity_reason': None, 'source': None} cand= 2 cands= []
+unread_dir Ghost -> {'status': 'ambiguous', 'reason': 'identity_incomplete', 'identity_complete': False, 'identity_reason': 'directory_read_error', 'source': None} cand= None cands= [1]
+unread_dir @ghost -> {'status': 'source_unavailable', 'reason': '', 'identity_complete': False, 'identity_reason': None, 'source': None} cand= None cands= []
+unread_dir @realghost -> {'status': 'resolved', 'reason': None, 'identity_complete': None, 'identity_reason': None, 'source': None} cand= 1 cands= []
+unread_dir @other -> {'status': 'resolved', 'reason': None, 'identity_complete': None, 'identity_reason': None, 'source': None} cand= 2 cands= []
+absent_method Ghost -> {'status': 'ambiguous', 'reason': 'identity_incomplete', 'identity_complete': False, 'identity_reason': 'sync_state_method_missing', 'source': None} cand= None cands= [1]
+absent_method @ghost -> {'status': 'source_unavailable', 'reason': '', 'identity_complete': False, 'identity_reason': None, 'source': None} cand= None cands= []
+absent_method @realghost -> {'status': 'resolved', 'reason': None, 'identity_complete': None, 'identity_reason': None, 'source': None} cand= 1 cands= []
+absent_method @other -> {'status': 'resolved', 'reason': None, 'identity_complete': None, 'identity_reason': None, 'source': None} cand= 2 cands= []
+=== B2 task plan unseen/partial (regression) ===
+unseen_short_full ok= False clar= ('addressee', 'Под это имя подходят несколько участников. Кого именно ты имеешь в вид', ({'id': '9301', 'label': 'Айгуль'}, {'id': '9302', 'label': 'Айгуль Ким'})) target= None reason= clarification
+unseen_yo ok= False clar= ('addressee', 'Под это имя подходят несколько участников. Кого именно ты имеешь в вид', ({'id': '9301', 'label': 'Алёна'}, {'id': '9302', 'label': 'Алёна Ким'})) target= None reason= clarification
+incomplete_unique ok= False clar= ('addressee', 'Не удалось подтвердить, что в чате только один такой участник. Выбери ', ({'id': '9301', 'label': 'Эльдар'},)) target= None reason= clarification

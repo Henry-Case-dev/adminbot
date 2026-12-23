@@ -1,0 +1,110 @@
+{
+  "quotes_status": {
+    "invented_ascii_quote_rejected": true,
+    "invented_ascii_single_quote_rejected": true,
+    "status_inversion_rejected": true,
+    "status_inversion_nopunct_rejected": true,
+    "status_echo_preserves_exact": true,
+    "quote_signature_ascii_guillemet_equal": true,
+    "quote_signature_ascii_single_equal": true,
+    "mixed_url_boundary_accepted": true,
+    "allow_commentary_status_liar_rejected": true
+  },
+  "core_flag": {
+    "main_role_once": true,
+    "main_core_rendered": true,
+    "fallback_role_once": true,
+    "fallback_core_rendered": true
+  },
+  "pinned_active": {
+    "O_pinned_false_before_and_after_buy": true,
+    "new_turn_after_buy_true": true,
+    "A_pinned_true_after_cancel": true,
+    "new_turn_after_cancel_false": true
+  },
+  "settings_read": {
+    "checked_hang_bounded_seconds": 0.051,
+    "timeout_unavailable_degraded": true,
+    "absent_distinct_from_unavailable": true
+  },
+  "compound": {
+    "holder_ids_live": [
+      "good"
+    ],
+    "live_text": "Я сдержанный мужчина, обращаюсь на вы. В споре ищу слабую предпосылку, различаю наблюдение и догадку. Без флирта, шуток и фамильярности",
+    "state_active": "active",
+    "nan_only_state": "invalid",
+    "infinity_only_state": "invalid",
+    "expired_only_state": "expired"
+  },
+  "short_replies": {
+    "bad_model_exact_server_status": true,
+    "support_command_kept": true,
+    "invented_command_absent": true,
+    "deleted_note_not_restored": true
+  },
+  "p03_negative_controls": {
+    "positive_ok": true,
+    "permutation_rejected": true,
+    "double_insertion_rejected": true
+  },
+  "behavioral_formula": {
+    "first_sentence_only_overall_passed": false,
+    "first_sentence_only_long_threshold": false,
+    "shared_judge_overall_passed": false,
+    "shared_judge_diagnostic_only": true
+  },
+  "behavioral_collection": {
+    "parts": [
+      "Первый чанк (edited)",
+      "Авторская реплика.\n\nЯ пришла и статус мой вырос.\n\nОн ушёл, и цитата осталась в памяти.",
+      "<h1>Rich</h1>"
+    ],
+    "edit_replaces": true,
+    "rich_included": true,
+    "quote_excluded": true,
+    "status_label_excluded": true,
+    "sources_links_notice_excluded": true,
+    "buttons_callback_excluded": true,
+    "authorial_preserved": true,
+    "natural_authorial_preserved": true,
+    "all_status_constants_excluded": true,
+    "structured_status_role_excluded": true,
+    "ambiguous_raw_status_preserved": true,
+    "envelope_prose_preserved": true
+  },
+  "behavioral_judge_input": {
+    "routes": {
+      "F01": {
+        "status": "generated",
+        "raw_has_sources_or_links": true,
+        "judge_input_has_sources_or_links": false,
+        "judge_input_has_status_notice": false,
+        "judge_input_nonempty_authorial": true,
+        "judge_input_no_research_note": true
+      },
+      "F03": {
+        "status": "generated",
+        "raw_has_sources_or_links": true,
+        "judge_input_has_sources_or_links": false,
+        "judge_input_has_status_notice": false,
+        "judge_input_nonempty_authorial": true,
+        "judge_input_no_research_note": true
+      },
+      "K01": {
+        "status": "generated",
+        "raw_has_sources_or_links": false,
+        "judge_input_has_sources_or_links": false,
+        "judge_input_has_status_notice": false,
+        "judge_input_nonempty_authorial": true,
+        "judge_input_no_research_note": true
+      }
+    },
+    "negative_role_only_in_status_or_quote": {
+      "extracted_parts": [],
+      "role_marker_removed": true,
+      "evaluation_passed": false
+    }
+  },
+  "probe_scope": "R06 role/acceptance §7; shop privacy/copy separate"
+}

@@ -1,0 +1,26 @@
+== tests/js/shop_chat_config_web_test.js
+SHOP-CHAT-CONFIG-WEB-OK
+== tests/js/shop_checkout_escape_test.js
+SHOP-CHECKOUT-ESCAPE-OK
+== tests/js/shop_checkout_lifecycle_ux_test.js
+SHOP-CHECKOUT-LIFECYCLE-UX-OK
+SHOP-CHECKOUT-LIFECYCLE-CANCEL-OK
+== tests/js/shop_checkout_offer_summary_test.js
+SHOP-CHECKOUT-OFFER-SUMMARY-OK
+== tests/js/shop_config_simplification_test.js
+SHOP-CONFIG-SIMPLIFICATION-JS-OK
+== tests/js/shop_duration_selection_test.js
+SHOP-DURATION-SELECTION-OK
+== tests/js/shop_intake_safety_test.js
+SHOP-INTAKE-SAFETY-OK
+== tests/js/shop_offer_presentation_ux_test.js
+SHOP-OFFER-PRESENTATION-UX-OK
+== tests/js/shop_settings_ux_corrective_362_test.js
+SHOP-SETTINGS-UX-CORRECTIVE-362-JS-OK
+== tests/js/shop_task_scope_ui_test.js
+SHOP-TASK-SCOPE-UI-OK
+== tests/js/shop_ui_test.js
+SHOP-UI-OK
+SHOP-UI-OK
+== tests/js/moderation_preview_selector_test.js
+MODERATION-PREVIEW-SELECTOR-OK

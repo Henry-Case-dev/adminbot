@@ -1,0 +1,327 @@
+/scratch/r05-venv312/lib/python3.12/site-packages/urllib3/contrib/socks.py:50: DependencyWarning: SOCKS support in urllib3 requires the installation of optional dependencies: specifically, PySocks.  For more information, see https://urllib3.readthedocs.io/en/latest/advanced-usage.html#socks-proxies
+  warnings.warn(
+[catalog] json-значение не парсится (оставлено как есть) | key=limits.summary_aliases
+[catalog] json-значение не парсится (оставлено как есть) | key=limits.summary_aliases
+MODEL_CAPACITY_UNKNOWN_ESTIMATE | provider=nanogpt | model=deepseek-v4-flash | planning_window=unknown | planning_estimate_tokens=1000000 | source=estimated_unknown — НЕ provider-verified (каталог/реестр не дали значения; это планировочная оценка, а не подтверждённый лимит)
+[catalog] json-значение не парсится (оставлено как есть) | key=limits.summary_aliases
+[catalog] json-значение не парсится (оставлено как есть) | key=limits.summary_aliases
+[catalog] json-значение не парсится (оставлено как есть) | key=limits.summary_aliases
+[catalog] json-значение не парсится (оставлено как есть) | key=limits.summary_aliases
+[catalog] json-значение не парсится (оставлено как есть) | key=limits.summary_aliases
+[diag-policy] access_for недоступен | user=7001
+Traceback (most recent call last):
+  File "/scratch/worktrees/b09e23f3a1543f6e/SHOP-RELEASE-2-58-379-2aa991357b13-3e4c0bd2/services/diagnostic_policy.py", line 360, in resolve_actor
+    ctx = await roles_srv.access_for(int(telegram_id), chat_id, cache=cache)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/scratch/worktrees/b09e23f3a1543f6e/SHOP-RELEASE-2-58-379-2aa991357b13-3e4c0bd2/services/roles.py", line 263, in access_for
+    perms_global = _user_permissions(cache, telegram_id)
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/scratch/worktrees/b09e23f3a1543f6e/SHOP-RELEASE-2-58-379-2aa991357b13-3e4c0bd2/services/roles.py", line 207, in _user_permissions
+    perms = cache.get_permissions_by_telegram_id(telegram_id)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AttributeError: 'Hot' object has no attribute 'get_permissions_by_telegram_id'
+[prompt_registry] persisted speech value withheld | key=prompts.checkup_system_prompt | block=checkup.base.system | reason=provenance_missing | class=unclassified | stored_sha=ebf38efd78f6 | stored_chars=26
+mca_event=style_policy | ts=1797989025 | event_name=style_policy | outcome=success | level=WARN | component=style_policy | stage=checkup_pre_send | chat_id=-1005778012842 | duration_ms=0.288 | usage_json={"context": "regular", "applied": true, "skip_reason": "style_policy_absent", "policy_revision": "", "policy_source": "default", "styled": true, "denied": false, "counts": {"pass": 1, "repaired": 1, "exempted": 0, "conflict": 0, "failed": 0, "denied": 0, "not_applicable": 0}, "conflicts": [], "failed": [], "exempted": 0, "repaired": 1, "extent": {}, "repetition": [], "payload": false, "payload_status": "", "elapsed_ms": 0.288, "repair_used": 0, "text_chars": 152, "text_sha12": "c2e615fa551c", "notes": [], "rules": [{"rule_id": "dash.hard.factory", "kind": "dash", "status": "repaired", "reason": "dash_replaced", "source": "factory"}]}
+[diag-policy] access_for недоступен | user=7001
+Traceback (most recent call last):
+  File "/scratch/worktrees/b09e23f3a1543f6e/SHOP-RELEASE-2-58-379-2aa991357b13-3e4c0bd2/services/diagnostic_policy.py", line 360, in resolve_actor
+    ctx = await roles_srv.access_for(int(telegram_id), chat_id, cache=cache)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/scratch/worktrees/b09e23f3a1543f6e/SHOP-RELEASE-2-58-379-2aa991357b13-3e4c0bd2/services/roles.py", line 263, in access_for
+    perms_global = _user_permissions(cache, telegram_id)
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/scratch/worktrees/b09e23f3a1543f6e/SHOP-RELEASE-2-58-379-2aa991357b13-3e4c0bd2/services/roles.py", line 207, in _user_permissions
+    perms = cache.get_permissions_by_telegram_id(telegram_id)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AttributeError: 'Hot' object has no attribute 'get_permissions_by_telegram_id'
+mca_event=checkup_triggered | ts=1797989025 | event_name=checkup_triggered | outcome=success | level=WARN | component=checkup | stage=final | status=report_sent_unresearched | duration_ms=27 | chat_id=-1005778012842 | source_ref_json={"log_state": "ok", "journal_state": "ok", "prompt_source": "default", "prompt_hash": "52f607a765cc5d68", "prompt_version_used": "default:52f607a765cc", "prompt_chars": 5015, "prompt_layer": "default", "prompt_base_hash": "3140bb3640446797", "prompt_base_chars": 3462, "prompt_withheld": true, "prompt_provenance_reason": "provenance_missing", "research_status": "not_executed", "research_cause": "diagnostic_runtime_unavailable", "research_reason": "not_executed", "research_degraded": false, "research_rounds": 0, "research_calls": 0, "research_tools": "", "research_confirmed": 0, "research_unresolved": 0, "research_continuations": 0, "research_evidence_ref_count": 0, "research_continuation_available": false, "latency_ms": 0, "report_chars": 27, "metrics_included": false, "input_truncated": false, "input_chars": 42, "input_tokens": 6, "input_omitted_lines": 0, "input_budget_basis": "operator+physical", "input_budget_chars": 12000, "input_budget_tokens": 781377, "input_window": 1000000, "input_window_source": "estimated_unknown", "budgets_enabled": true, "report_length_setting": 3000, "used_fallback": false, "chat_scoped": true, "report_chunks": 1, "delivery_channel": "rich_markdown", "research_verdict": "not_executed", "bundle_delivered": false}
+[catalog] json-значение не парсится (оставлено как есть) | key=limits.summary_aliases
+[catalog] json-значение не парсится (оставлено как есть) | key=limits.summary_aliases
+[catalog] json-значение не парсится (оставлено как есть) | key=limits.summary_aliases
+[catalog] json-значение не парсится (оставлено как есть) | key=limits.summary_aliases
+[catalog] json-значение не парсится (оставлено как есть) | key=limits.summary_aliases
+[catalog] json-значение не парсится (оставлено как есть) | key=limits.summary_aliases
+[catalog] json-значение не парсится (оставлено как есть) | key=limits.summary_aliases
+[diag-policy] access_for недоступен | user=7001
+Traceback (most recent call last):
+  File "/scratch/worktrees/b09e23f3a1543f6e/SHOP-RELEASE-2-58-379-2aa991357b13-3e4c0bd2/services/diagnostic_policy.py", line 360, in resolve_actor
+    ctx = await roles_srv.access_for(int(telegram_id), chat_id, cache=cache)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/scratch/worktrees/b09e23f3a1543f6e/SHOP-RELEASE-2-58-379-2aa991357b13-3e4c0bd2/services/roles.py", line 263, in access_for
+    perms_global = _user_permissions(cache, telegram_id)
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/scratch/worktrees/b09e23f3a1543f6e/SHOP-RELEASE-2-58-379-2aa991357b13-3e4c0bd2/services/roles.py", line 207, in _user_permissions
+    perms = cache.get_permissions_by_telegram_id(telegram_id)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AttributeError: 'Hot' object has no attribute 'get_permissions_by_telegram_id'
+[prompt_registry] persisted speech value withheld | key=prompts.checkup_system_prompt | block=checkup.base.system | reason=provenance_missing | class=unclassified | stored_sha=ebf38efd78f6 | stored_chars=26
+mca_event=style_policy | ts=1797989025 | event_name=style_policy | outcome=success | level=WARN | component=style_policy | stage=checkup_pre_send | chat_id=-1005778012842 | duration_ms=0.317 | usage_json={"context": "regular", "applied": true, "skip_reason": "style_policy_absent", "policy_revision": "", "policy_source": "default", "styled": true, "denied": false, "counts": {"pass": 1, "repaired": 1, "exempted": 0, "conflict": 0, "failed": 0, "denied": 0, "not_applicable": 0}, "conflicts": [], "failed": [], "exempted": 0, "repaired": 1, "extent": {}, "repetition": [{"kind": "whole_message", "severity": "critical", "words": 18}], "payload": false, "payload_status": "", "elapsed_ms": 0.317, "repair_used": 0, "text_chars": 152, "text_sha12": "c2e615fa551c", "notes": [], "rules": [{"rule_id": "dash.hard.factory", "kind": "dash", "status": "repaired", "reason": "dash_replaced", "source": "factory"}]}
+[diag-policy] access_for недоступен | user=7001
+Traceback (most recent call last):
+  File "/scratch/worktrees/b09e23f3a1543f6e/SHOP-RELEASE-2-58-379-2aa991357b13-3e4c0bd2/services/diagnostic_policy.py", line 360, in resolve_actor
+    ctx = await roles_srv.access_for(int(telegram_id), chat_id, cache=cache)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/scratch/worktrees/b09e23f3a1543f6e/SHOP-RELEASE-2-58-379-2aa991357b13-3e4c0bd2/services/roles.py", line 263, in access_for
+    perms_global = _user_permissions(cache, telegram_id)
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/scratch/worktrees/b09e23f3a1543f6e/SHOP-RELEASE-2-58-379-2aa991357b13-3e4c0bd2/services/roles.py", line 207, in _user_permissions
+    perms = cache.get_permissions_by_telegram_id(telegram_id)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AttributeError: 'Hot' object has no attribute 'get_permissions_by_telegram_id'
+mca_event=checkup_triggered | ts=1797989025 | event_name=checkup_triggered | outcome=success | level=WARN | component=checkup | stage=final | status=report_sent_unresearched | duration_ms=3 | chat_id=-1005778012842 | source_ref_json={"log_state": "ok", "journal_state": "ok", "prompt_source": "default", "prompt_hash": "52f607a765cc5d68", "prompt_version_used": "default:52f607a765cc", "prompt_chars": 5015, "prompt_layer": "default", "prompt_base_hash": "3140bb3640446797", "prompt_base_chars": 3462, "prompt_withheld": true, "prompt_provenance_reason": "provenance_missing", "research_status": "not_executed", "research_cause": "diagnostic_runtime_unavailable", "research_reason": "not_executed", "research_degraded": false, "research_rounds": 0, "research_calls": 0, "research_tools": "", "research_confirmed": 0, "research_unresolved": 0, "research_continuations": 0, "research_evidence_ref_count": 0, "research_continuation_available": false, "latency_ms": 0, "report_chars": 27, "metrics_included": false, "input_truncated": false, "input_chars": 42, "input_tokens": 6, "input_omitted_lines": 0, "input_budget_basis": "operator+physical", "input_budget_chars": 12000, "input_budget_tokens": 781377, "input_window": 1000000, "input_window_source": "estimated_unknown", "budgets_enabled": true, "report_length_setting": 3000, "used_fallback": false, "chat_scoped": true, "report_chunks": 1, "delivery_channel": "rich_markdown", "research_verdict": "not_executed", "bundle_delivered": false}
+[catalog] json-значение не парсится (оставлено как есть) | key=limits.summary_aliases
+[catalog] json-значение не парсится (оставлено как есть) | key=limits.summary_aliases
+[catalog] json-значение не парсится (оставлено как есть) | key=limits.summary_aliases
+[catalog] json-значение не парсится (оставлено как есть) | key=limits.summary_aliases
+[catalog] json-значение не парсится (оставлено как есть) | key=limits.summary_aliases
+[catalog] json-значение не парсится (оставлено как есть) | key=limits.summary_aliases
+[catalog] json-значение не парсится (оставлено как есть) | key=limits.summary_aliases
+[diag-policy] access_for недоступен | user=7001
+Traceback (most recent call last):
+  File "/scratch/worktrees/b09e23f3a1543f6e/SHOP-RELEASE-2-58-379-2aa991357b13-3e4c0bd2/services/diagnostic_policy.py", line 360, in resolve_actor
+    ctx = await roles_srv.access_for(int(telegram_id), chat_id, cache=cache)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/scratch/worktrees/b09e23f3a1543f6e/SHOP-RELEASE-2-58-379-2aa991357b13-3e4c0bd2/services/roles.py", line 263, in access_for
+    perms_global = _user_permissions(cache, telegram_id)
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/scratch/worktrees/b09e23f3a1543f6e/SHOP-RELEASE-2-58-379-2aa991357b13-3e4c0bd2/services/roles.py", line 207, in _user_permissions
+    perms = cache.get_permissions_by_telegram_id(telegram_id)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AttributeError: 'Hot' object has no attribute 'get_permissions_by_telegram_id'
+[prompt_registry] persisted speech value withheld | key=prompts.checkup_system_prompt | block=checkup.base.system | reason=provenance_missing | class=unclassified | stored_sha=ebf38efd78f6 | stored_chars=26
+mca_event=style_policy | ts=1797989025 | event_name=style_policy | outcome=success | level=WARN | component=style_policy | stage=checkup_pre_send | chat_id=-1005778012842 | duration_ms=0.263 | usage_json={"context": "regular", "applied": true, "skip_reason": "style_policy_absent", "policy_revision": "", "policy_source": "default", "styled": true, "denied": false, "counts": {"pass": 1, "repaired": 1, "exempted": 0, "conflict": 0, "failed": 0, "denied": 0, "not_applicable": 0}, "conflicts": [], "failed": [], "exempted": 0, "repaired": 1, "extent": {}, "repetition": [{"kind": "whole_message", "severity": "critical", "words": 18}, {"kind": "whole_message", "severity": "critical", "words": 18}], "payload": false, "payload_status": "", "elapsed_ms": 0.263, "repair_used": 0, "text_chars": 152, "text_sha12": "c2e615fa551c", "notes": [], "rules": [{"rule_id": "dash.hard.factory", "kind": "dash", "status": "repaired", "reason": "dash_replaced", "source": "factory"}]}
+[diag-policy] access_for недоступен | user=7001
+Traceback (most recent call last):
+  File "/scratch/worktrees/b09e23f3a1543f6e/SHOP-RELEASE-2-58-379-2aa991357b13-3e4c0bd2/services/diagnostic_policy.py", line 360, in resolve_actor
+    ctx = await roles_srv.access_for(int(telegram_id), chat_id, cache=cache)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/scratch/worktrees/b09e23f3a1543f6e/SHOP-RELEASE-2-58-379-2aa991357b13-3e4c0bd2/services/roles.py", line 263, in access_for
+    perms_global = _user_permissions(cache, telegram_id)
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/scratch/worktrees/b09e23f3a1543f6e/SHOP-RELEASE-2-58-379-2aa991357b13-3e4c0bd2/services/roles.py", line 207, in _user_permissions
+    perms = cache.get_permissions_by_telegram_id(telegram_id)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AttributeError: 'Hot' object has no attribute 'get_permissions_by_telegram_id'
+mca_event=checkup_triggered | ts=1797989025 | event_name=checkup_triggered | outcome=success | level=WARN | component=checkup | stage=final | status=report_sent_unresearched | duration_ms=3 | chat_id=-1005778012842 | source_ref_json={"log_state": "ok", "journal_state": "ok", "prompt_source": "default", "prompt_hash": "52f607a765cc5d68", "prompt_version_used": "default:52f607a765cc", "prompt_chars": 5015, "prompt_layer": "default", "prompt_base_hash": "3140bb3640446797", "prompt_base_chars": 3462, "prompt_withheld": true, "prompt_provenance_reason": "provenance_missing", "research_status": "not_executed", "research_cause": "diagnostic_runtime_unavailable", "research_reason": "not_executed", "research_degraded": false, "research_rounds": 0, "research_calls": 0, "research_tools": "", "research_confirmed": 0, "research_unresolved": 0, "research_continuations": 0, "research_evidence_ref_count": 0, "research_continuation_available": false, "latency_ms": 0, "report_chars": 27, "metrics_included": false, "input_truncated": false, "input_chars": 42, "input_tokens": 6, "input_omitted_lines": 0, "input_budget_basis": "operator+physical", "input_budget_chars": 12000, "input_budget_tokens": 781377, "input_window": 1000000, "input_window_source": "estimated_unknown", "budgets_enabled": true, "report_length_setting": 3000, "used_fallback": false, "chat_scoped": true, "report_chunks": 1, "delivery_channel": "rich_markdown", "research_verdict": "not_executed", "bundle_delivered": false}
+RES P08 O True []
+RES P08 A True []
+RES P08 B True []
+NOTICE_LOG [('notice:-1005778012842:7101:m1001', True, '', 'None'), ('notice:-1005778012842:7101:m1002', True, '', 'None'), ('notice:-1005778012842:7101:m1003', True, '', 'None'), ('notice:-1005778012842:7101:m1005', True, '', 'None'), ('notice:-1005778012842:7101:m1006', True, '', 'None'), ('notice:-1005778012842:7101:m1007', True, '', 'None'), ('notice:-1005778012842:7101:m1009', True, '', 'None'), ('notice:-1005778012842:7101:m1010', True, '', 'None'), ('notice:-1005778012842:7101:m1011', True, '', 'None')]
+/scratch/r05-venv312/lib/python3.12/site-packages/urllib3/contrib/socks.py:50: DependencyWarning: SOCKS support in urllib3 requires the installation of optional dependencies: specifically, PySocks.  For more information, see https://urllib3.readthedocs.io/en/latest/advanced-usage.html#socks-proxies
+  warnings.warn(
+[catalog] json-значение не парсится (оставлено как есть) | key=limits.summary_aliases
+[catalog] json-значение не парсится (оставлено как есть) | key=limits.summary_aliases
+MODEL_CAPACITY_UNKNOWN_ESTIMATE | provider=nanogpt | model=deepseek-v4-flash | planning_window=unknown | planning_estimate_tokens=1000000 | source=estimated_unknown — НЕ provider-verified (каталог/реестр не дали значения; это планировочная оценка, а не подтверждённый лимит)
+[catalog] json-значение не парсится (оставлено как есть) | key=limits.summary_aliases
+[catalog] json-значение не парсится (оставлено как есть) | key=limits.summary_aliases
+[catalog] json-значение не парсится (оставлено как есть) | key=limits.summary_aliases
+[catalog] json-значение не парсится (оставлено как есть) | key=limits.summary_aliases
+[catalog] json-значение не парсится (оставлено как есть) | key=limits.summary_aliases
+[diag-policy] access_for недоступен | user=7001
+Traceback (most recent call last):
+  File "/scratch/worktrees/b09e23f3a1543f6e/SHOP-RELEASE-2-58-379-2aa991357b13-3e4c0bd2/services/diagnostic_policy.py", line 360, in resolve_actor
+    ctx = await roles_srv.access_for(int(telegram_id), chat_id, cache=cache)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/scratch/worktrees/b09e23f3a1543f6e/SHOP-RELEASE-2-58-379-2aa991357b13-3e4c0bd2/services/roles.py", line 263, in access_for
+    perms_global = _user_permissions(cache, telegram_id)
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/scratch/worktrees/b09e23f3a1543f6e/SHOP-RELEASE-2-58-379-2aa991357b13-3e4c0bd2/services/roles.py", line 207, in _user_permissions
+    perms = cache.get_permissions_by_telegram_id(telegram_id)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AttributeError: 'Hot' object has no attribute 'get_permissions_by_telegram_id'
+[prompt_registry] persisted speech value withheld | key=prompts.checkup_system_prompt | block=checkup.base.system | reason=provenance_missing | class=unclassified | stored_sha=ebf38efd78f6 | stored_chars=26
+mca_event=style_policy | ts=1797989033 | event_name=style_policy | outcome=success | level=WARN | component=style_policy | stage=checkup_pre_send | chat_id=-1005778012842 | duration_ms=0.273 | usage_json={"context": "regular", "applied": true, "skip_reason": "style_policy_absent", "policy_revision": "", "policy_source": "default", "styled": true, "denied": false, "counts": {"pass": 1, "repaired": 1, "exempted": 0, "conflict": 0, "failed": 0, "denied": 0, "not_applicable": 0}, "conflicts": [], "failed": [], "exempted": 0, "repaired": 1, "extent": {}, "repetition": [], "payload": false, "payload_status": "", "elapsed_ms": 0.273, "repair_used": 0, "text_chars": 152, "text_sha12": "c2e615fa551c", "notes": [], "rules": [{"rule_id": "dash.hard.factory", "kind": "dash", "status": "repaired", "reason": "dash_replaced", "source": "factory"}]}
+[diag-policy] access_for недоступен | user=7001
+Traceback (most recent call last):
+  File "/scratch/worktrees/b09e23f3a1543f6e/SHOP-RELEASE-2-58-379-2aa991357b13-3e4c0bd2/services/diagnostic_policy.py", line 360, in resolve_actor
+    ctx = await roles_srv.access_for(int(telegram_id), chat_id, cache=cache)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/scratch/worktrees/b09e23f3a1543f6e/SHOP-RELEASE-2-58-379-2aa991357b13-3e4c0bd2/services/roles.py", line 263, in access_for
+    perms_global = _user_permissions(cache, telegram_id)
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/scratch/worktrees/b09e23f3a1543f6e/SHOP-RELEASE-2-58-379-2aa991357b13-3e4c0bd2/services/roles.py", line 207, in _user_permissions
+    perms = cache.get_permissions_by_telegram_id(telegram_id)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AttributeError: 'Hot' object has no attribute 'get_permissions_by_telegram_id'
+mca_event=checkup_triggered | ts=1797989033 | event_name=checkup_triggered | outcome=success | level=WARN | component=checkup | stage=final | status=report_sent_unresearched | duration_ms=24 | chat_id=-1005778012842 | source_ref_json={"log_state": "ok", "journal_state": "ok", "prompt_source": "default", "prompt_hash": "52f607a765cc5d68", "prompt_version_used": "default:52f607a765cc", "prompt_chars": 5015, "prompt_layer": "default", "prompt_base_hash": "3140bb3640446797", "prompt_base_chars": 3462, "prompt_withheld": true, "prompt_provenance_reason": "provenance_missing", "research_status": "not_executed", "research_cause": "diagnostic_runtime_unavailable", "research_reason": "not_executed", "research_degraded": false, "research_rounds": 0, "research_calls": 0, "research_tools": "", "research_confirmed": 0, "research_unresolved": 0, "research_continuations": 0, "research_evidence_ref_count": 0, "research_continuation_available": false, "latency_ms": 0, "report_chars": 27, "metrics_included": false, "input_truncated": false, "input_chars": 42, "input_tokens": 6, "input_omitted_lines": 0, "input_budget_basis": "operator+physical", "input_budget_chars": 12000, "input_budget_tokens": 781377, "input_window": 1000000, "input_window_source": "estimated_unknown", "budgets_enabled": true, "report_length_setting": 3000, "used_fallback": false, "chat_scoped": true, "report_chunks": 1, "delivery_channel": "rich_markdown", "research_verdict": "not_executed", "bundle_delivered": false}
+[catalog] json-значение не парсится (оставлено как есть) | key=limits.summary_aliases
+[catalog] json-значение не парсится (оставлено как есть) | key=limits.summary_aliases
+[catalog] json-значение не парсится (оставлено как есть) | key=limits.summary_aliases
+[catalog] json-значение не парсится (оставлено как есть) | key=limits.summary_aliases
+[catalog] json-значение не парсится (оставлено как есть) | key=limits.summary_aliases
+[catalog] json-значение не парсится (оставлено как есть) | key=limits.summary_aliases
+[catalog] json-значение не парсится (оставлено как есть) | key=limits.summary_aliases
+[diag-policy] access_for недоступен | user=7001
+Traceback (most recent call last):
+  File "/scratch/worktrees/b09e23f3a1543f6e/SHOP-RELEASE-2-58-379-2aa991357b13-3e4c0bd2/services/diagnostic_policy.py", line 360, in resolve_actor
+    ctx = await roles_srv.access_for(int(telegram_id), chat_id, cache=cache)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/scratch/worktrees/b09e23f3a1543f6e/SHOP-RELEASE-2-58-379-2aa991357b13-3e4c0bd2/services/roles.py", line 263, in access_for
+    perms_global = _user_permissions(cache, telegram_id)
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/scratch/worktrees/b09e23f3a1543f6e/SHOP-RELEASE-2-58-379-2aa991357b13-3e4c0bd2/services/roles.py", line 207, in _user_permissions
+    perms = cache.get_permissions_by_telegram_id(telegram_id)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AttributeError: 'Hot' object has no attribute 'get_permissions_by_telegram_id'
+[prompt_registry] persisted speech value withheld | key=prompts.checkup_system_prompt | block=checkup.base.system | reason=provenance_missing | class=unclassified | stored_sha=ebf38efd78f6 | stored_chars=26
+mca_event=style_policy | ts=1797989033 | event_name=style_policy | outcome=success | level=WARN | component=style_policy | stage=checkup_pre_send | chat_id=-1005778012842 | duration_ms=0.272 | usage_json={"context": "regular", "applied": true, "skip_reason": "style_policy_absent", "policy_revision": "", "policy_source": "default", "styled": true, "denied": false, "counts": {"pass": 1, "repaired": 1, "exempted": 0, "conflict": 0, "failed": 0, "denied": 0, "not_applicable": 0}, "conflicts": [], "failed": [], "exempted": 0, "repaired": 1, "extent": {}, "repetition": [{"kind": "whole_message", "severity": "critical", "words": 18}], "payload": false, "payload_status": "", "elapsed_ms": 0.272, "repair_used": 0, "text_chars": 152, "text_sha12": "c2e615fa551c", "notes": [], "rules": [{"rule_id": "dash.hard.factory", "kind": "dash", "status": "repaired", "reason": "dash_replaced", "source": "factory"}]}
+[diag-policy] access_for недоступен | user=7001
+Traceback (most recent call last):
+  File "/scratch/worktrees/b09e23f3a1543f6e/SHOP-RELEASE-2-58-379-2aa991357b13-3e4c0bd2/services/diagnostic_policy.py", line 360, in resolve_actor
+    ctx = await roles_srv.access_for(int(telegram_id), chat_id, cache=cache)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/scratch/worktrees/b09e23f3a1543f6e/SHOP-RELEASE-2-58-379-2aa991357b13-3e4c0bd2/services/roles.py", line 263, in access_for
+    perms_global = _user_permissions(cache, telegram_id)
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/scratch/worktrees/b09e23f3a1543f6e/SHOP-RELEASE-2-58-379-2aa991357b13-3e4c0bd2/services/roles.py", line 207, in _user_permissions
+    perms = cache.get_permissions_by_telegram_id(telegram_id)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AttributeError: 'Hot' object has no attribute 'get_permissions_by_telegram_id'
+mca_event=checkup_triggered | ts=1797989033 | event_name=checkup_triggered | outcome=success | level=WARN | component=checkup | stage=final | status=report_sent_unresearched | duration_ms=3 | chat_id=-1005778012842 | source_ref_json={"log_state": "ok", "journal_state": "ok", "prompt_source": "default", "prompt_hash": "52f607a765cc5d68", "prompt_version_used": "default:52f607a765cc", "prompt_chars": 5015, "prompt_layer": "default", "prompt_base_hash": "3140bb3640446797", "prompt_base_chars": 3462, "prompt_withheld": true, "prompt_provenance_reason": "provenance_missing", "research_status": "not_executed", "research_cause": "diagnostic_runtime_unavailable", "research_reason": "not_executed", "research_degraded": false, "research_rounds": 0, "research_calls": 0, "research_tools": "", "research_confirmed": 0, "research_unresolved": 0, "research_continuations": 0, "research_evidence_ref_count": 0, "research_continuation_available": false, "latency_ms": 0, "report_chars": 27, "metrics_included": false, "input_truncated": false, "input_chars": 42, "input_tokens": 6, "input_omitted_lines": 0, "input_budget_basis": "operator+physical", "input_budget_chars": 12000, "input_budget_tokens": 781377, "input_window": 1000000, "input_window_source": "estimated_unknown", "budgets_enabled": true, "report_length_setting": 3000, "used_fallback": false, "chat_scoped": true, "report_chunks": 1, "delivery_channel": "rich_markdown", "research_verdict": "not_executed", "bundle_delivered": false}
+[catalog] json-значение не парсится (оставлено как есть) | key=limits.summary_aliases
+[catalog] json-значение не парсится (оставлено как есть) | key=limits.summary_aliases
+[catalog] json-значение не парсится (оставлено как есть) | key=limits.summary_aliases
+[catalog] json-значение не парсится (оставлено как есть) | key=limits.summary_aliases
+[catalog] json-значение не парсится (оставлено как есть) | key=limits.summary_aliases
+[catalog] json-значение не парсится (оставлено как есть) | key=limits.summary_aliases
+[catalog] json-значение не парсится (оставлено как есть) | key=limits.summary_aliases
+[diag-policy] access_for недоступен | user=7001
+Traceback (most recent call last):
+  File "/scratch/worktrees/b09e23f3a1543f6e/SHOP-RELEASE-2-58-379-2aa991357b13-3e4c0bd2/services/diagnostic_policy.py", line 360, in resolve_actor
+    ctx = await roles_srv.access_for(int(telegram_id), chat_id, cache=cache)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/scratch/worktrees/b09e23f3a1543f6e/SHOP-RELEASE-2-58-379-2aa991357b13-3e4c0bd2/services/roles.py", line 263, in access_for
+    perms_global = _user_permissions(cache, telegram_id)
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/scratch/worktrees/b09e23f3a1543f6e/SHOP-RELEASE-2-58-379-2aa991357b13-3e4c0bd2/services/roles.py", line 207, in _user_permissions
+    perms = cache.get_permissions_by_telegram_id(telegram_id)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AttributeError: 'Hot' object has no attribute 'get_permissions_by_telegram_id'
+[prompt_registry] persisted speech value withheld | key=prompts.checkup_system_prompt | block=checkup.base.system | reason=provenance_missing | class=unclassified | stored_sha=ebf38efd78f6 | stored_chars=26
+mca_event=style_policy | ts=1797989033 | event_name=style_policy | outcome=success | level=WARN | component=style_policy | stage=checkup_pre_send | chat_id=-1005778012842 | duration_ms=0.315 | usage_json={"context": "regular", "applied": true, "skip_reason": "style_policy_absent", "policy_revision": "", "policy_source": "default", "styled": true, "denied": false, "counts": {"pass": 1, "repaired": 1, "exempted": 0, "conflict": 0, "failed": 0, "denied": 0, "not_applicable": 0}, "conflicts": [], "failed": [], "exempted": 0, "repaired": 1, "extent": {}, "repetition": [{"kind": "whole_message", "severity": "critical", "words": 18}, {"kind": "whole_message", "severity": "critical", "words": 18}], "payload": false, "payload_status": "", "elapsed_ms": 0.315, "repair_used": 0, "text_chars": 152, "text_sha12": "c2e615fa551c", "notes": [], "rules": [{"rule_id": "dash.hard.factory", "kind": "dash", "status": "repaired", "reason": "dash_replaced", "source": "factory"}]}
+[diag-policy] access_for недоступен | user=7001
+Traceback (most recent call last):
+  File "/scratch/worktrees/b09e23f3a1543f6e/SHOP-RELEASE-2-58-379-2aa991357b13-3e4c0bd2/services/diagnostic_policy.py", line 360, in resolve_actor
+    ctx = await roles_srv.access_for(int(telegram_id), chat_id, cache=cache)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/scratch/worktrees/b09e23f3a1543f6e/SHOP-RELEASE-2-58-379-2aa991357b13-3e4c0bd2/services/roles.py", line 263, in access_for
+    perms_global = _user_permissions(cache, telegram_id)
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/scratch/worktrees/b09e23f3a1543f6e/SHOP-RELEASE-2-58-379-2aa991357b13-3e4c0bd2/services/roles.py", line 207, in _user_permissions
+    perms = cache.get_permissions_by_telegram_id(telegram_id)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AttributeError: 'Hot' object has no attribute 'get_permissions_by_telegram_id'
+mca_event=checkup_triggered | ts=1797989033 | event_name=checkup_triggered | outcome=success | level=WARN | component=checkup | stage=final | status=report_sent_unresearched | duration_ms=3 | chat_id=-1005778012842 | source_ref_json={"log_state": "ok", "journal_state": "ok", "prompt_source": "default", "prompt_hash": "52f607a765cc5d68", "prompt_version_used": "default:52f607a765cc", "prompt_chars": 5015, "prompt_layer": "default", "prompt_base_hash": "3140bb3640446797", "prompt_base_chars": 3462, "prompt_withheld": true, "prompt_provenance_reason": "provenance_missing", "research_status": "not_executed", "research_cause": "diagnostic_runtime_unavailable", "research_reason": "not_executed", "research_degraded": false, "research_rounds": 0, "research_calls": 0, "research_tools": "", "research_confirmed": 0, "research_unresolved": 0, "research_continuations": 0, "research_evidence_ref_count": 0, "research_continuation_available": false, "latency_ms": 0, "report_chars": 27, "metrics_included": false, "input_truncated": false, "input_chars": 42, "input_tokens": 6, "input_omitted_lines": 0, "input_budget_basis": "operator+physical", "input_budget_chars": 12000, "input_budget_tokens": 781377, "input_window": 1000000, "input_window_source": "estimated_unknown", "budgets_enabled": true, "report_length_setting": 3000, "used_fallback": false, "chat_scoped": true, "report_chunks": 1, "delivery_channel": "rich_markdown", "research_verdict": "not_executed", "bundle_delivered": false}
+RES P08 O True []
+RES P08 A True []
+RES P08 B True []
+NOTICE_LOG [('notice:-1005778012842:7101:m1001', True, '', 'None'), ('notice:-1005778012842:7101:m1002', True, '', 'None'), ('notice:-1005778012842:7101:m1003', True, '', 'None'), ('notice:-1005778012842:7101:m1005', True, '', 'None'), ('notice:-1005778012842:7101:m1006', True, '', 'None'), ('notice:-1005778012842:7101:m1007', True, '', 'None'), ('notice:-1005778012842:7101:m1009', True, '', 'None'), ('notice:-1005778012842:7101:m1010', True, '', 'None'), ('notice:-1005778012842:7101:m1011', True, '', 'None')]
+/scratch/r05-venv312/lib/python3.12/site-packages/urllib3/contrib/socks.py:50: DependencyWarning: SOCKS support in urllib3 requires the installation of optional dependencies: specifically, PySocks.  For more information, see https://urllib3.readthedocs.io/en/latest/advanced-usage.html#socks-proxies
+  warnings.warn(
+[catalog] json-значение не парсится (оставлено как есть) | key=limits.summary_aliases
+[catalog] json-значение не парсится (оставлено как есть) | key=limits.summary_aliases
+MODEL_CAPACITY_UNKNOWN_ESTIMATE | provider=nanogpt | model=deepseek-v4-flash | planning_window=unknown | planning_estimate_tokens=1000000 | source=estimated_unknown — НЕ provider-verified (каталог/реестр не дали значения; это планировочная оценка, а не подтверждённый лимит)
+[catalog] json-значение не парсится (оставлено как есть) | key=limits.summary_aliases
+[catalog] json-значение не парсится (оставлено как есть) | key=limits.summary_aliases
+[catalog] json-значение не парсится (оставлено как есть) | key=limits.summary_aliases
+[catalog] json-значение не парсится (оставлено как есть) | key=limits.summary_aliases
+[catalog] json-значение не парсится (оставлено как есть) | key=limits.summary_aliases
+[diag-policy] access_for недоступен | user=7001
+Traceback (most recent call last):
+  File "/scratch/worktrees/b09e23f3a1543f6e/SHOP-RELEASE-2-58-379-2aa991357b13-3e4c0bd2/services/diagnostic_policy.py", line 360, in resolve_actor
+    ctx = await roles_srv.access_for(int(telegram_id), chat_id, cache=cache)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/scratch/worktrees/b09e23f3a1543f6e/SHOP-RELEASE-2-58-379-2aa991357b13-3e4c0bd2/services/roles.py", line 263, in access_for
+    perms_global = _user_permissions(cache, telegram_id)
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/scratch/worktrees/b09e23f3a1543f6e/SHOP-RELEASE-2-58-379-2aa991357b13-3e4c0bd2/services/roles.py", line 207, in _user_permissions
+    perms = cache.get_permissions_by_telegram_id(telegram_id)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AttributeError: 'Hot' object has no attribute 'get_permissions_by_telegram_id'
+[prompt_registry] persisted speech value withheld | key=prompts.checkup_system_prompt | block=checkup.base.system | reason=provenance_missing | class=unclassified | stored_sha=ebf38efd78f6 | stored_chars=26
+mca_event=style_policy | ts=1797989040 | event_name=style_policy | outcome=success | level=WARN | component=style_policy | stage=checkup_pre_send | chat_id=-1005778012842 | duration_ms=0.27 | usage_json={"context": "regular", "applied": true, "skip_reason": "style_policy_absent", "policy_revision": "", "policy_source": "default", "styled": true, "denied": false, "counts": {"pass": 1, "repaired": 1, "exempted": 0, "conflict": 0, "failed": 0, "denied": 0, "not_applicable": 0}, "conflicts": [], "failed": [], "exempted": 0, "repaired": 1, "extent": {}, "repetition": [], "payload": false, "payload_status": "", "elapsed_ms": 0.27, "repair_used": 0, "text_chars": 152, "text_sha12": "c2e615fa551c", "notes": [], "rules": [{"rule_id": "dash.hard.factory", "kind": "dash", "status": "repaired", "reason": "dash_replaced", "source": "factory"}]}
+[diag-policy] access_for недоступен | user=7001
+Traceback (most recent call last):
+  File "/scratch/worktrees/b09e23f3a1543f6e/SHOP-RELEASE-2-58-379-2aa991357b13-3e4c0bd2/services/diagnostic_policy.py", line 360, in resolve_actor
+    ctx = await roles_srv.access_for(int(telegram_id), chat_id, cache=cache)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/scratch/worktrees/b09e23f3a1543f6e/SHOP-RELEASE-2-58-379-2aa991357b13-3e4c0bd2/services/roles.py", line 263, in access_for
+    perms_global = _user_permissions(cache, telegram_id)
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/scratch/worktrees/b09e23f3a1543f6e/SHOP-RELEASE-2-58-379-2aa991357b13-3e4c0bd2/services/roles.py", line 207, in _user_permissions
+    perms = cache.get_permissions_by_telegram_id(telegram_id)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AttributeError: 'Hot' object has no attribute 'get_permissions_by_telegram_id'
+mca_event=checkup_triggered | ts=1797989040 | event_name=checkup_triggered | outcome=success | level=WARN | component=checkup | stage=final | status=report_sent_unresearched | duration_ms=24 | chat_id=-1005778012842 | source_ref_json={"log_state": "ok", "journal_state": "ok", "prompt_source": "default", "prompt_hash": "52f607a765cc5d68", "prompt_version_used": "default:52f607a765cc", "prompt_chars": 5015, "prompt_layer": "default", "prompt_base_hash": "3140bb3640446797", "prompt_base_chars": 3462, "prompt_withheld": true, "prompt_provenance_reason": "provenance_missing", "research_status": "not_executed", "research_cause": "diagnostic_runtime_unavailable", "research_reason": "not_executed", "research_degraded": false, "research_rounds": 0, "research_calls": 0, "research_tools": "", "research_confirmed": 0, "research_unresolved": 0, "research_continuations": 0, "research_evidence_ref_count": 0, "research_continuation_available": false, "latency_ms": 0, "report_chars": 27, "metrics_included": false, "input_truncated": false, "input_chars": 42, "input_tokens": 6, "input_omitted_lines": 0, "input_budget_basis": "operator+physical", "input_budget_chars": 12000, "input_budget_tokens": 781377, "input_window": 1000000, "input_window_source": "estimated_unknown", "budgets_enabled": true, "report_length_setting": 3000, "used_fallback": false, "chat_scoped": true, "report_chunks": 1, "delivery_channel": "rich_markdown", "research_verdict": "not_executed", "bundle_delivered": false}
+[catalog] json-значение не парсится (оставлено как есть) | key=limits.summary_aliases
+[catalog] json-значение не парсится (оставлено как есть) | key=limits.summary_aliases
+[catalog] json-значение не парсится (оставлено как есть) | key=limits.summary_aliases
+[catalog] json-значение не парсится (оставлено как есть) | key=limits.summary_aliases
+[catalog] json-значение не парсится (оставлено как есть) | key=limits.summary_aliases
+[catalog] json-значение не парсится (оставлено как есть) | key=limits.summary_aliases
+[catalog] json-значение не парсится (оставлено как есть) | key=limits.summary_aliases
+[diag-policy] access_for недоступен | user=7001
+Traceback (most recent call last):
+  File "/scratch/worktrees/b09e23f3a1543f6e/SHOP-RELEASE-2-58-379-2aa991357b13-3e4c0bd2/services/diagnostic_policy.py", line 360, in resolve_actor
+    ctx = await roles_srv.access_for(int(telegram_id), chat_id, cache=cache)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/scratch/worktrees/b09e23f3a1543f6e/SHOP-RELEASE-2-58-379-2aa991357b13-3e4c0bd2/services/roles.py", line 263, in access_for
+    perms_global = _user_permissions(cache, telegram_id)
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/scratch/worktrees/b09e23f3a1543f6e/SHOP-RELEASE-2-58-379-2aa991357b13-3e4c0bd2/services/roles.py", line 207, in _user_permissions
+    perms = cache.get_permissions_by_telegram_id(telegram_id)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AttributeError: 'Hot' object has no attribute 'get_permissions_by_telegram_id'
+[prompt_registry] persisted speech value withheld | key=prompts.checkup_system_prompt | block=checkup.base.system | reason=provenance_missing | class=unclassified | stored_sha=ebf38efd78f6 | stored_chars=26
+mca_event=style_policy | ts=1797989040 | event_name=style_policy | outcome=success | level=WARN | component=style_policy | stage=checkup_pre_send | chat_id=-1005778012842 | duration_ms=0.35 | usage_json={"context": "regular", "applied": true, "skip_reason": "style_policy_absent", "policy_revision": "", "policy_source": "default", "styled": true, "denied": false, "counts": {"pass": 1, "repaired": 1, "exempted": 0, "conflict": 0, "failed": 0, "denied": 0, "not_applicable": 0}, "conflicts": [], "failed": [], "exempted": 0, "repaired": 1, "extent": {}, "repetition": [{"kind": "whole_message", "severity": "critical", "words": 18}], "payload": false, "payload_status": "", "elapsed_ms": 0.35, "repair_used": 0, "text_chars": 152, "text_sha12": "c2e615fa551c", "notes": [], "rules": [{"rule_id": "dash.hard.factory", "kind": "dash", "status": "repaired", "reason": "dash_replaced", "source": "factory"}]}
+[diag-policy] access_for недоступен | user=7001
+Traceback (most recent call last):
+  File "/scratch/worktrees/b09e23f3a1543f6e/SHOP-RELEASE-2-58-379-2aa991357b13-3e4c0bd2/services/diagnostic_policy.py", line 360, in resolve_actor
+    ctx = await roles_srv.access_for(int(telegram_id), chat_id, cache=cache)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/scratch/worktrees/b09e23f3a1543f6e/SHOP-RELEASE-2-58-379-2aa991357b13-3e4c0bd2/services/roles.py", line 263, in access_for
+    perms_global = _user_permissions(cache, telegram_id)
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/scratch/worktrees/b09e23f3a1543f6e/SHOP-RELEASE-2-58-379-2aa991357b13-3e4c0bd2/services/roles.py", line 207, in _user_permissions
+    perms = cache.get_permissions_by_telegram_id(telegram_id)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AttributeError: 'Hot' object has no attribute 'get_permissions_by_telegram_id'
+mca_event=checkup_triggered | ts=1797989040 | event_name=checkup_triggered | outcome=success | level=WARN | component=checkup | stage=final | status=report_sent_unresearched | duration_ms=3 | chat_id=-1005778012842 | source_ref_json={"log_state": "ok", "journal_state": "ok", "prompt_source": "default", "prompt_hash": "52f607a765cc5d68", "prompt_version_used": "default:52f607a765cc", "prompt_chars": 5015, "prompt_layer": "default", "prompt_base_hash": "3140bb3640446797", "prompt_base_chars": 3462, "prompt_withheld": true, "prompt_provenance_reason": "provenance_missing", "research_status": "not_executed", "research_cause": "diagnostic_runtime_unavailable", "research_reason": "not_executed", "research_degraded": false, "research_rounds": 0, "research_calls": 0, "research_tools": "", "research_confirmed": 0, "research_unresolved": 0, "research_continuations": 0, "research_evidence_ref_count": 0, "research_continuation_available": false, "latency_ms": 0, "report_chars": 27, "metrics_included": false, "input_truncated": false, "input_chars": 42, "input_tokens": 6, "input_omitted_lines": 0, "input_budget_basis": "operator+physical", "input_budget_chars": 12000, "input_budget_tokens": 781377, "input_window": 1000000, "input_window_source": "estimated_unknown", "budgets_enabled": true, "report_length_setting": 3000, "used_fallback": false, "chat_scoped": true, "report_chunks": 1, "delivery_channel": "rich_markdown", "research_verdict": "not_executed", "bundle_delivered": false}
+[catalog] json-значение не парсится (оставлено как есть) | key=limits.summary_aliases
+[catalog] json-значение не парсится (оставлено как есть) | key=limits.summary_aliases
+[catalog] json-значение не парсится (оставлено как есть) | key=limits.summary_aliases
+[catalog] json-значение не парсится (оставлено как есть) | key=limits.summary_aliases
+[catalog] json-значение не парсится (оставлено как есть) | key=limits.summary_aliases
+[catalog] json-значение не парсится (оставлено как есть) | key=limits.summary_aliases
+[catalog] json-значение не парсится (оставлено как есть) | key=limits.summary_aliases
+[diag-policy] access_for недоступен | user=7001
+Traceback (most recent call last):
+  File "/scratch/worktrees/b09e23f3a1543f6e/SHOP-RELEASE-2-58-379-2aa991357b13-3e4c0bd2/services/diagnostic_policy.py", line 360, in resolve_actor
+    ctx = await roles_srv.access_for(int(telegram_id), chat_id, cache=cache)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/scratch/worktrees/b09e23f3a1543f6e/SHOP-RELEASE-2-58-379-2aa991357b13-3e4c0bd2/services/roles.py", line 263, in access_for
+    perms_global = _user_permissions(cache, telegram_id)
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/scratch/worktrees/b09e23f3a1543f6e/SHOP-RELEASE-2-58-379-2aa991357b13-3e4c0bd2/services/roles.py", line 207, in _user_permissions
+    perms = cache.get_permissions_by_telegram_id(telegram_id)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AttributeError: 'Hot' object has no attribute 'get_permissions_by_telegram_id'
+[prompt_registry] persisted speech value withheld | key=prompts.checkup_system_prompt | block=checkup.base.system | reason=provenance_missing | class=unclassified | stored_sha=ebf38efd78f6 | stored_chars=26
+mca_event=style_policy | ts=1797989040 | event_name=style_policy | outcome=success | level=WARN | component=style_policy | stage=checkup_pre_send | chat_id=-1005778012842 | duration_ms=0.276 | usage_json={"context": "regular", "applied": true, "skip_reason": "style_policy_absent", "policy_revision": "", "policy_source": "default", "styled": true, "denied": false, "counts": {"pass": 1, "repaired": 1, "exempted": 0, "conflict": 0, "failed": 0, "denied": 0, "not_applicable": 0}, "conflicts": [], "failed": [], "exempted": 0, "repaired": 1, "extent": {}, "repetition": [{"kind": "whole_message", "severity": "critical", "words": 18}, {"kind": "whole_message", "severity": "critical", "words": 18}], "payload": false, "payload_status": "", "elapsed_ms": 0.276, "repair_used": 0, "text_chars": 152, "text_sha12": "c2e615fa551c", "notes": [], "rules": [{"rule_id": "dash.hard.factory", "kind": "dash", "status": "repaired", "reason": "dash_replaced", "source": "factory"}]}
+[diag-policy] access_for недоступен | user=7001
+Traceback (most recent call last):
+  File "/scratch/worktrees/b09e23f3a1543f6e/SHOP-RELEASE-2-58-379-2aa991357b13-3e4c0bd2/services/diagnostic_policy.py", line 360, in resolve_actor
+    ctx = await roles_srv.access_for(int(telegram_id), chat_id, cache=cache)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/scratch/worktrees/b09e23f3a1543f6e/SHOP-RELEASE-2-58-379-2aa991357b13-3e4c0bd2/services/roles.py", line 263, in access_for
+    perms_global = _user_permissions(cache, telegram_id)
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/scratch/worktrees/b09e23f3a1543f6e/SHOP-RELEASE-2-58-379-2aa991357b13-3e4c0bd2/services/roles.py", line 207, in _user_permissions
+    perms = cache.get_permissions_by_telegram_id(telegram_id)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AttributeError: 'Hot' object has no attribute 'get_permissions_by_telegram_id'
+mca_event=checkup_triggered | ts=1797989040 | event_name=checkup_triggered | outcome=success | level=WARN | component=checkup | stage=final | status=report_sent_unresearched | duration_ms=3 | chat_id=-1005778012842 | source_ref_json={"log_state": "ok", "journal_state": "ok", "prompt_source": "default", "prompt_hash": "52f607a765cc5d68", "prompt_version_used": "default:52f607a765cc", "prompt_chars": 5015, "prompt_layer": "default", "prompt_base_hash": "3140bb3640446797", "prompt_base_chars": 3462, "prompt_withheld": true, "prompt_provenance_reason": "provenance_missing", "research_status": "not_executed", "research_cause": "diagnostic_runtime_unavailable", "research_reason": "not_executed", "research_degraded": false, "research_rounds": 0, "research_calls": 0, "research_tools": "", "research_confirmed": 0, "research_unresolved": 0, "research_continuations": 0, "research_evidence_ref_count": 0, "research_continuation_available": false, "latency_ms": 0, "report_chars": 27, "metrics_included": false, "input_truncated": false, "input_chars": 42, "input_tokens": 6, "input_omitted_lines": 0, "input_budget_basis": "operator+physical", "input_budget_chars": 12000, "input_budget_tokens": 781377, "input_window": 1000000, "input_window_source": "estimated_unknown", "budgets_enabled": true, "report_length_setting": 3000, "used_fallback": false, "chat_scoped": true, "report_chunks": 1, "delivery_channel": "rich_markdown", "research_verdict": "not_executed", "bundle_delivered": false}
+RES P08 O True []
+RES P08 A True []
+RES P08 B True []
+NOTICE_LOG [('notice:-1005778012842:7101:m1001', True, '', 'None'), ('notice:-1005778012842:7101:m1002', True, '', 'None'), ('notice:-1005778012842:7101:m1003', True, '', 'None'), ('notice:-1005778012842:7101:m1005', True, '', 'None'), ('notice:-1005778012842:7101:m1006', True, '', 'None'), ('notice:-1005778012842:7101:m1007', True, '', 'None'), ('notice:-1005778012842:7101:m1009', True, '', 'None'), ('notice:-1005778012842:7101:m1010', True, '', 'None'), ('notice:-1005778012842:7101:m1011', True, '', 'None')]

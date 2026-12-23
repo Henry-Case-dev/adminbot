@@ -1,0 +1,152 @@
+/scratch/r05-venv312/lib/python3.12/site-packages/pytest_asyncio/plugin.py:306: PytestDeprecationWarning: The configuration option "asyncio_default_fixture_loop_scope" is unset.
+The event loop scope for asynchronous fixtures will default to the fixture scope. Future versions of pytest-asyncio will default the loop scope for asynchronous fixtures to "function" scope. Set the default fixture loop scope explicitly in order to avoid unexpected behavior in the future. Valid fixture loop scopes are: "function", "class", "module", "package", "session". Set it to "fixture-scope" to keep the current behavior.
+
+  warnings.warn(PytestDeprecationWarning(_DEFAULT_FIXTURE_LOOP_SCOPE_UNSET))
+........................................................................ [  2%]
+........................................................................ [  5%]
+........................................................................ [  8%]
+........................................................................ [ 11%]
+........................................................................ [ 14%]
+........................................................................ [ 17%]
+........................................................................ [ 20%]
+........................................................................ [ 23%]
+........................................................................ [ 26%]
+.......................................................F................ [ 29%]
+........................................................................ [ 32%]
+........................................................................ [ 35%]
+........................................................................ [ 38%]
+........................................................................ [ 41%]
+........................................................................ [ 44%]
+........................................................................ [ 47%]
+........................................................................ [ 50%]
+...............................................F........................ [ 53%]
+........................................................................ [ 56%]
+........................................................................ [ 59%]
+........................................................................ [ 61%]
+........................................................................ [ 64%]
+........................................................................ [ 67%]
+........................................................................ [ 70%]
+........................................................................ [ 73%]
+........................................................................ [ 76%]
+........................................................................ [ 79%]
+........................................................................ [ 82%]
+........................................................................ [ 85%]
+........................................................................ [ 88%]
+........................................................................ [ 91%]
+........................................................................ [ 94%]
+........................................................................ [ 97%]
+...............................................................          [100%]
+WARNING: closed 2 leaked aiosqlite connection(s)
+
+=================================== FAILURES ===================================
+___ test_moderation_tier_plan_writes_shared_grid_and_rejects_indefinite_only ___
+
+    def test_moderation_tier_plan_writes_shared_grid_and_rejects_indefinite_only():
+        spec = PRODUCT_SPECS[ProductKey.MODERATION]
+        mixed = CatalogUpdateRequest(
+            mode="set", pricing={"mode": "tiers"}, tiers=[
+                {"id": "f30", "name": "30 мин", "duration_seconds": 1800,
+                 "price_xtr": 12, "order": 0},
+                {"id": "inf", "name": "Навсегда", "indefinite": True,
+                 "price_xtr": 0, "order": 1},
+            ])
+        items, _removed = _pricing_write_plan(spec, mixed, chat_id=None)
+        keys = [key for key, _value, _cat in items]
+        assert "shop.products.moderation.tiers" in keys
+        # The old product pricing mode/price are removed, not written as a second
+        # source; long actions own their modes and one-shots own their prices.
+        assert "shop.products.moderation.pricing_mode" not in keys
+        assert "shop.products.moderation.price_xtr" not in keys
+    
+        only_indefinite = CatalogUpdateRequest(
+            mode="set", pricing={"mode": "tiers"}, tiers=[
+                {"id": "inf", "name": "Навсегда", "indefinite": True,
+                 "price_xtr": 0, "order": 0},
+            ])
+>       with pytest.raises(HTTPException) as exc:
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       Failed: DID NOT RAISE HTTPException
+
+tests/test_shop_live_corrective_01.py:126: Failed
+___________ test_edit_stage_plain_correction_keeps_the_same_checkout ___________
+
+tmp_path = PosixPath('/scratch/temp/intelligence/adminbot-3c68d624037f/tmp/pytest-of-node/pytest-1110/test_edit_stage_plain_correcti0')
+
+    @pytest.mark.asyncio
+    async def test_edit_stage_plain_correction_keeps_the_same_checkout(tmp_path):
+        """Real Dispatcher + real moderation intake: a plain correction edits the
+        open preview instead of becoming a new request."""
+        stack = await _stack(tmp_path, values=moderation_values())
+        intake = make_intake(stack, payload=[
+            json.dumps({
+                "capability": "mute", "duration_seconds": 3600,
+                "target_ref": "reply", "target_mention": "U",
+                "needs_clarification": False}),
+            json.dumps({
+                "capability": "kick", "duration_seconds": None,
+                "target_ref": "reply", "target_mention": "U",
+                "needs_clarification": False}),
+        ])
+        llm = _FakeL1(plans=[
+            _admin_plan("mute", description="мут Target на 1 час"),
+            _admin_plan("kick", relation="edit",
+                        description="лучше просто исключи его"),
+        ])
+        _wire_direct(stack, llm)
+        try:
+            target = _message("сообщение цели", FOREIGN, 300)
+            start = _message("бот, мут Target на 1 час", BUYER, 361,
+                             reply_to=target)
+            await _feed(stack, start, 361)
+    
+            session = panel_handler._sessions.get(DEFAULT_CHAT, BUYER)
+            assert session is not None
+            token = session.token
+            assert session.stage == "intake_preview"
+            assert session.intake_session_id
+            stored = stack.intake_store.session(session.intake_session_id)
+            assert stored is not None
+            assert stored.intent["capability"] == "mute"
+    
+            # The user chose "Изменить действие" in the existing panel.  The next
+            # ordinary message (no reply, no address) is the answer to that prompt.
+            session.stage = "awaiting_edit_action"
+            panel_handler._sessions.save(session)
+            await _feed(stack, _message("лучше просто исключи его", BUYER, 362),
+                        362)
+    
+            same = panel_handler._sessions.get(DEFAULT_CHAT, BUYER)
+            assert same is not None and same.token == token
+            assert same.stage == "intake_preview"
+            edited = stack.intake_store.session(same.intake_session_id)
+>           assert edited.intent["capability"] == "kick"
+E           AssertionError: assert 'mute' == 'kick'
+E             
+E             - kick
+E             + mute
+
+tests/test_shop_pending_input_plain_2026_12_12.py:812: AssertionError
+------------------------------ Captured log call -------------------------------
+WARNING  services.worker_settings:worker_settings.py:95 [settings] chat layer unavailable — source=error | key=flags.budgets_enabled | chat=-1005778012842
+WARNING  services.budget_gate:budget_gate.py:168 [budget_gate] chat layer unavailable — global value used | chat=-1005778012842 | enabled=True | source=default
+WARNING  services.worker_settings:worker_settings.py:95 [settings] chat layer unavailable — source=error | key=flags.budgets_enabled | chat=-1005778012842
+WARNING  services.budget_gate:budget_gate.py:168 [budget_gate] chat layer unavailable — global value used | chat=-1005778012842 | enabled=True | source=default
+=============================== warnings summary ===============================
+../../../r05-venv312/lib/python3.12/site-packages/urllib3/contrib/socks.py:50
+  /scratch/r05-venv312/lib/python3.12/site-packages/urllib3/contrib/socks.py:50: DependencyWarning: SOCKS support in urllib3 requires the installation of optional dependencies: specifically, PySocks.  For more information, see https://urllib3.readthedocs.io/en/latest/advanced-usage.html#socks-proxies
+    warnings.warn(
+
+../../../r05-venv312/lib/python3.12/site-packages/fastapi/testclient.py:1
+  /scratch/r05-venv312/lib/python3.12/site-packages/fastapi/testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+tests/test_shop_auction.py: 3 warnings
+tests/test_shop_web.py: 14 warnings
+  /scratch/worktrees/b09e23f3a1543f6e/SHOP-RELEASE-2-58-379-2aa991357b13-3e4c0bd2/web/api/shop.py:1568: DeprecationWarning: datetime.datetime.utcfromtimestamp() is deprecated and scheduled for removal in a future version. Use timezone-aware objects to represent datetimes in UTC: datetime.datetime.fromtimestamp(timestamp, datetime.UTC).
+    return datetime.utcfromtimestamp(numeric).replace(
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED tests/test_shop_live_corrective_01.py::test_moderation_tier_plan_writes_shared_grid_and_rejects_indefinite_only
+FAILED tests/test_shop_pending_input_plain_2026_12_12.py::test_edit_stage_plain_correction_keeps_the_same_checkout
+2 failed, 2437 passed, 19 warnings in 309.87s (0:05:09)

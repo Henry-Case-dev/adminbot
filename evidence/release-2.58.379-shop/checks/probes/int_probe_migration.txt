@@ -1,0 +1,6 @@
+PASS rewind_v65_preserves_old_rows_and_drops_v66_tables :: {'uv': 65, 'old_order': True, 'old_draft': True, 'old_window': True}
+PASS migration_v65_to_v66_creates_tables_and_single_steps :: {'uv': 66, 'rows': [(65, 'incident_job_evidence_v65'), (66, 'shop_window_deliveries_v66')], 'tables': ['shop_panel_deliveries', 'shop_panel_links']}
+PASS old_order_terms_draft_ids_window_preserved_after_migration :: {'order': True, 'terms': {'duration_seconds': 3600, 'indefinite': False, 'label': '1 час'}, 'draft': 701, 'legacy': [{'kind': 'window', 'chat_id': -1005778012842, 'user_id': 7001, 'thread_id': None, 'message_id': 777, 'token': ''}, {'kind': 'draft', 'token': '16c7fc47', 'chat_id': -1005778012842, 'user_id': 7001, 'thread_id': None, 'session_message_id': 778, 'panel_message_id': 701, 'message_id': 0}]}
+PASS migration_startup_closes_old_public_not_rollback_and_preserves_order :: {'closed': {'closed': 2, 'keyboard_removed': 0, 'deferred': 0, 'skipped': 0}, 'kept_revoked': True, 'orders': 0, 'invoices': 0, 'old_ans': [{'text': 'Кнопка устарела. Открой /shop заново.', 'show_alert': True}], 'closed2': {'closed': 0, 'keyboard_removed': 0, 'deferred': 0, 'skipped': 0}, 'after_order': True}
+PASS second_initialize_idempotent :: {'uv': 66, 'c66': 1}
+SUMMARY {'total': 5, 'passed': 5, 'failed': 0}

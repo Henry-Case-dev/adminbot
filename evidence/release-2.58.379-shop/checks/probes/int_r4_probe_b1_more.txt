@@ -1,0 +1,6 @@
+mention_only_conflict status= clarification missing= ('target_ambiguous', 'target') target= None options= [] dur= 259200 orders= 0 inv= 0
+username_only_conflict status= clarification missing= ('target_ambiguous', 'target') target= None options= [] dur= 259200 orders= 0 inv= 0
+mention_only_same status= preview missing= () target= 9412 options= [] dur= 259200 orders= 0 inv= 0
+username_only_same status= preview missing= () target= 9412 options= [] dur= 259200 orders= 0 inv= 0
+display_and_handle_same_valid status= preview missing= () target= 9412 options= [] dur= 259200 orders= 0 inv= 0
+display_and_other_handle_username_field status= clarification missing= ('target_ambiguous', 'target') target= None options= [] dur= 259200 orders= 0 inv= 0
