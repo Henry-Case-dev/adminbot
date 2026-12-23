@@ -1381,7 +1381,7 @@
   },
   "new_agents_or_orchestrators_in_self_diag": "none (single DiagnosticCollector, single ToolRouter, single chat_with_tools loop in services/tool_loop.py; no second telemetry store)"
  },
- "missing_historical_artifact_note": "31 referenced historical paths are absent from the current 2.58.379 tree. Of these, 28 have a sha256 matching the map in Git history (including all 10 review/binding/deploy artifacts enumerated by independent review). 3 (d0-discovery.md, plan.md, slice-graph.json) were not found/matched in available Git refs. Historical records were preserved; no artifacts were fabricated or copied.",
+ "missing_historical_artifact_note": "31 referenced historical paths are absent from the current 2.58.379 tree. 30/31 match the map sha256 at the exact path in Git history (including all 10 review/binding/deploy artifacts enumerated by independent review; plus plan.md and slice-graph.json at e0ab96f5...); the 31st (plans/features/self-diag-01/evidence/d0-discovery.md, map sha256 4f891cd2...) content-matches plans/features/self-diag-01/d0-discovery.md in Git history 33812f43..., so 31/31 match content in Git history. Historical records were preserved; no artifacts were fabricated or copied.",
  "review_fix_captured_utc": "2026-12-23T02:42:47Z",
  "prior_code_fix_commit": "2dd98332b10bef7e50909c2c1ca3b5eab0f164ac",
  "product_code_commits": [
@@ -1409,9 +1409,15 @@
  "missing_historical_artifact_paths": [
   {
    "path": "plans/features/self-diag-01/evidence/d0-discovery.md",
-   "sha_match_in_git_history": false,
-   "ref": null,
-   "actual_sha256": null
+   "sha_match_in_git_history": true,
+   "ref": "33812f43",
+   "actual_sha256": null,
+   "map_sha256": "4f891cd21061a3779e0a84a23eca9734038a450eafa03f2636034575c1b7e276",
+   "exact_path_match": false,
+   "content_match": true,
+   "content_match_path": "plans/features/self-diag-01/d0-discovery.md",
+   "content_match_ref": "33812f43",
+   "note": "map path has extra evidence/; content matches at plans/features/self-diag-01/d0-discovery.md in Git history 33812f43..."
   },
   {
    "path": "plans/features/self-diag-01/evidence/d0/review-d0-2026-11-13.md",
@@ -1553,9 +1559,13 @@
   },
   {
    "path": "plans/features/self-diag-01/plan.md",
-   "sha_match_in_git_history": false,
-   "ref": null,
-   "actual_sha256": "0bd9891842a9c2f99c595c56585588a1de8e0ff3e4bb2ed183d597024cbf5065"
+   "sha_match_in_git_history": true,
+   "ref": "e0ab96f5",
+   "actual_sha256": "0bd9891842a9c2f99c595c56585588a1de8e0ff3e4bb2ed183d597024cbf5065",
+   "map_sha256": "8cd4a0ff9e7ac5c07d366511213f7e1136313e757f007d6fb870a94031aea8ab",
+   "exact_path_match": true,
+   "content_match": true,
+   "note": "exact path in Git history e0ab96f5... has map sha256; actual_sha256 is later blob d7e43d0b..."
   },
   {
    "path": "plans/features/self-diag-01/release-258198/deploy.md",
@@ -1589,9 +1599,20 @@
   },
   {
    "path": "plans/features/self-diag-01/slice-graph.json",
-   "sha_match_in_git_history": false,
-   "ref": null,
-   "actual_sha256": "1f555a05c755d54550bf6473d815f4e4b7beba7972c37b6d29cdad0022c30156"
+   "sha_match_in_git_history": true,
+   "ref": "e0ab96f5",
+   "actual_sha256": "1f555a05c755d54550bf6473d815f4e4b7beba7972c37b6d29cdad0022c30156",
+   "map_sha256": "2cb5197b3044bd0d52202d135d4e22dae2a062dd94f1e94390ef52aa21376957",
+   "exact_path_match": true,
+   "content_match": true,
+   "note": "exact path in Git history e0ab96f5... has map sha256; actual_sha256 is later blob d7e43d0b..."
+  }
+ ],
+ "review_followup_notes": [
+  {
+   "id": "legacy_describe_source_marker",
+   "status": "nonblocking_hardening_no_product_change_in_release",
+   "observation": "Fallback in web/api/routes.py _self_diag_log_backend calls fetcher.describe_source() when backend_identity is absent/raises; a synthetic legacy fetcher returning container env marker in describe_source could echo it in source. Production path always uses CheckupLogsFetcher with backend_identity() and internal exception handling (review round2 PASS). No product code changed in release 2.58.380; follow-up hardening only."
   }
  ]
 }
