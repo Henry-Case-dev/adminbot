@@ -266,9 +266,14 @@ def add_effect(effects, product=ProductKey.PERSONALITY, calls=None):
     return handler
 
 
+_FAKE_MESSAGE_SEQ = [700]
+
+
 def fake_message(text, *, user_id=BUYER, chat_id=CHAT):
     answers = []
     answer_kwargs = []
+    _FAKE_MESSAGE_SEQ[0] += 1
+    message_id = _FAKE_MESSAGE_SEQ[0]
 
     async def answer(value, **kwargs):
         answers.append(value)
@@ -296,7 +301,7 @@ def fake_message(text, *, user_id=BUYER, chat_id=CHAT):
         text=text,
         from_user=SimpleNamespace(id=user_id),
         chat=SimpleNamespace(id=chat_id),
-        message_id=700,
+        message_id=message_id,
         bot=_Bot(),
         answers=answers,
         answer_kwargs=answer_kwargs,

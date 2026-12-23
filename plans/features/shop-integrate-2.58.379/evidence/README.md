@@ -85,11 +85,11 @@
 
 | Проверка | Результат |
 |---|---|
-| `pytest -q tests/test_shop*.py` | **2436 passed, 2 failed** — только 2 известных исторических дефекта базы: `test_shop_live_corrective_01::test_moderation_tier_plan_writes_shared_grid_and_rejects_indefinite_only`, `test_shop_pending_input_plain_2026_12_12::test_edit_stage_plain_correction_keeps_the_same_checkout` |
-| `pytest -q tests/test_shop_private_windows_2026_12_23.py` | **53 passed** (включая B1 exact edge, B3/B11 old-public-with-active-delivery, M01–M22) |
+| `pytest -q tests/test_shop*.py` | **2437 passed, 2 failed** — только 2 известных исторических дефекта базы: `test_shop_live_corrective_01::test_moderation_tier_plan_writes_shared_grid_and_rejects_indefinite_only`, `test_shop_pending_input_plain_2026_12_12::test_edit_stage_plain_correction_keeps_the_same_checkout` |
+| `pytest -q tests/test_shop_private_windows_2026_12_23.py` | **54 passed** (включая B1 exact edge, B3/B11 old-public-with-active-delivery, M01–M22, stable repeated-notice event keys) |
 | `pytest -q tests/test_r06_personality_all_replies.py` | **26 passed**, включая 73-ID/231 матрицу |
 | `python evidence/r06-personality-all-replies/scripts/run_r06_sim.py --out-dir /tmp/...` | **73 IDs / 231 runs / 231 PASS / 0 FAIL** |
-| `python evidence/r06-personality-all-replies/scripts/owner_audit_probe.py . --out /tmp/...` | JSON **идентичен** reviewed `owner-audit-probe.json` |
+| `python evidence/r06-personality-all-replies/scripts/owner_audit_probe.py . --out /tmp/...` | семантически совпадает с reviewed `owner-audit-probe.json` (отличается только измеренный timing float) |
 | `python evidence/r06-personality-all-replies/scripts/baseline_compare.py` | **7/7 baseline fixed, 0 candidate failures** |
 | `python evidence/r06-personality-all-replies/scripts/collect_invariance.py` | owner prompt files unchanged; shop-only `prompt_registry` seals changed by reviewed shop candidate; против базы 2.58.378 `handle_initiative`/`plan_initiative_decision` — 0 изменённых строк |
 | `python evidence/r06-personality-all-replies/scripts/behavioral_eval.py` | честный **`blocked_no_product_llm`** (72 samples, no configured product LLM) |
@@ -101,6 +101,52 @@
 | `python -m compileall -q .`; `node --check web/app.js`; `git diff --check` | OK |
 | Рендер Chromium fixed/tier-grid (1280×900, 390×844) | **PASS** (`planned features/shop-private-windows-2026-12-23/evidence/ui-fixed-price-check.json`, перезапуск на интегрированной ветке, 4 сценария ok=true) |
 | Schema probe v65→v66 + state preservation | PASS (`user_version=66`, таблицы созданы, старая строка `shop_panel_windows` сохранена) |
+
+## Release-validation blocker fix (после `4f4681e10`)
+
+Release validation остановил выкладку на дефекте `handlers/shop_panel.py`:
+`_reply` формировал `notice:{chat}:{user}:{id(message)}`, а CPython повторно
+использует адрес объекта после GC. Разные запросы отмены/уведомления в том же
+чате/пользователе получали один `logical_window`, и `deliver_owner` правил
+предыдущее активное уведомление (или возвращал `not_modified`) вместо нового
+сообщения; R06 P08 `repeat_cancel_notifications` падал недетерминированно.
+
+Исправление на границе владельца:
+
+- `handlers/shop_panel.py::_event_delivery_key` строит стабильный ключ
+  события из доверенной идентичности Telegram: `callback.id` (хеш), затем
+  `message_id`, `ephemeral_message_id`, `update_id`, а при отсутствии
+  транспортной идентичности — уникальный серверный nonce (`uuid4`);
+  `id(obj)` не используется.
+- `_reply` использует `notice:<chat>:<user>:m<message_id>` (или иной
+  стабильный ключ события): отдельные сообщения создают отдельные доставки,
+  повторная доставка того же события с тем же `message_id` сохраняет
+  идемпотентность (редактирование/без второго видимого сообщения).
+- Аналогичный `logical_suffix or id(target)` в `send_personal_message`
+  заменён на тот же `_event_delivery_key(target)`.
+- Регрессия
+  `tests/test_shop_private_windows_2026_12_23.py::test_repeated_shop_notices_use_stable_event_keys_not_object_ids`:
+  реальный путь `shop_service_cancel.cancel_active_service` ×3 для одного
+  chat/user с искусственно зафиксированным reused Python id даёт 3 разных
+  `logical_window`, 3 новых ephemeral-сообщения и ни одного `edited`;
+  отдельные уведомления и `send_personal_message` без suffix также различны;
+  true duplicate того же `message_id` не создаёт второго сообщения.
+- `tests/test_shop_ui_backend.py::fake_message` теперь выдаёт уникальный
+  `message_id` на сообщение (инвариант Telegram: id сообщения уникален в
+  чате), чтобы разные тестовые события не выглядели true duplicate.
+
+Проверки после исправления:
+
+- Focused P08 (`run_all_scenarios only={'P08'}`): **5/5 прогонов + ещё 3/3**
+  все `P08 O/A/B` PASS, ключи `notice:...:m1001/m1002/...` различны.
+- Полная R06 матрица `run_r06_sim.py`: **73 IDs / 231 runs / 231 PASS /
+  0 FAIL**; `tests/test_r06_personality_all_replies.py`: **26 passed**.
+- Targeted shop private/window/cancel/panel/votes/natural: **265 passed**;
+  `test_shop_private_windows_2026_12_23.py` + `test_shop_cancel_intent.py`:
+  **86 passed**; `test_shop_ui_backend.py`: **33 passed**.
+- Полный `pytest -q tests/test_shop*.py`: **2437 passed, 2 failed** (только
+  те же два исторических дефекта базы).
+- `compileall`, `node --check`, JS 12/12, `git diff --check` — OK.
 
 ## Известные/внешние ограничения и residual
 

@@ -1971,6 +1971,100 @@ async def test_service_cancel_reply_is_personal_not_public():
 
 
 @pytest.mark.asyncio
+async def test_repeated_shop_notices_use_stable_event_keys_not_object_ids(
+        monkeypatch):
+    """Repeated cancel/notice replies same chat/user stay separate messages.
+
+    CPython may reuse a Message object's address after GC.  The delivery
+    logical window must come from the Telegram event identity, not id(obj),
+    while a true duplicate delivery of the same message edits/does not
+    duplicate the visible notice.
+    """
+    from handlers import shop_service_cancel
+    from services.direct_l1 import normalize_l1_plan
+
+    bot = RecordingAdminBot()
+    stack = _stack(bot=bot)
+    calls = []
+    orig_deliver = delivery.deliver_owner
+
+    async def recording_deliver(*args, **kwargs):
+        out = await orig_deliver(*args, **kwargs)
+        calls.append({
+            "logical_window": kwargs.get("logical_window"),
+            "text": str(kwargs.get("text") or ""),
+            "purpose": kwargs.get("purpose"),
+            "ok": bool(out.ok),
+            "reason": str(out.reason or ""),
+        })
+        return out
+
+    monkeypatch.setattr(
+        panel_handler.window_delivery, "deliver_owner", recording_deliver)
+    # Simulate Python reusing one object address for every new Message.
+    monkeypatch.setattr(panel_handler, "id", lambda _obj: 424242,
+                        raising=False)
+    plan = normalize_l1_plan({
+        "action": "reply", "request_kind": "managed_service",
+        "service_id": "personality", "service_action": "cancel"})
+    assert plan is not None
+
+    before = len(bot.sent)
+    for message_id in (1101, 1102, 1103):
+        message = FakeMessage(
+            "Бот, отмени смену личности", bot=bot, user_id=BUYER,
+            chat_id=CHAT, message_id=message_id)
+        assert await shop_service_cancel.cancel_active_service(
+            plan, message) is True
+    notices = [item for item in calls if item["purpose"] == "notice"]
+    assert len(notices) == 3
+    assert len({item["logical_window"] for item in notices}) == 3
+    assert all(item["ok"] for item in notices)
+    assert not any(item["reason"] in ("edited", "not_modified")
+                   for item in notices)
+    assert all("Активной смена личности сейчас нет." in item["text"]
+               for item in notices)
+    sent_notices = [
+        item for item in bot.sent[before:]
+        if _ephemeral_receiver(item) == BUYER
+        and "Активной смена личности сейчас нет." in str(
+            item.get("text") or "")]
+    assert len(sent_notices) == 3
+    assert bot.edited == []
+
+    # Distinct notice texts and send_personal_message defaults also stay
+    # separate for separate events with an identical simulated object id.
+    calls.clear()
+    before = len(bot.sent)
+    first = FakeMessage("...", bot=bot, user_id=BUYER, chat_id=CHAT,
+                        message_id=1201)
+    second = FakeMessage("...", bot=bot, user_id=BUYER, chat_id=CHAT,
+                         message_id=1202)
+    await panel_handler._reply(first, "Первое уведомление")
+    await panel_handler._reply(second, "Второе уведомление")
+    await panel_handler.send_personal_message(first, "Личная карточка один")
+    await panel_handler.send_personal_message(second, "Личная карточка два")
+    assert len(calls) == 4
+    assert len({item["logical_window"] for item in calls}) == 4
+    owner_new = [
+        item for item in bot.sent[before:]
+        if _ephemeral_receiver(item) == BUYER]
+    assert [str(item.get("text") or "") for item in owner_new] == [
+        "Первое уведомление", "Второе уведомление",
+        "Личная карточка один", "Личная карточка два"]
+
+    # True duplicate delivery of the same Telegram message keeps its window
+    # and does not create a second visible notice.
+    duplicate = FakeMessage("...", bot=bot, user_id=BUYER, chat_id=CHAT,
+                            message_id=1202)
+    before_dup = len(bot.sent)
+    await panel_handler._reply(duplicate, "Второе уведомление")
+    assert calls[-1]["logical_window"] == calls[1]["logical_window"]
+    assert not [item for item in bot.sent[before_dup:]
+                if _ephemeral_receiver(item) == BUYER]
+
+
+@pytest.mark.asyncio
 async def test_avatar_preview_delivery_failure_gives_neutral_personal_hint(
         monkeypatch):
     from handlers import shop as shop_handler

@@ -12,9 +12,11 @@ from __future__ import annotations
 
 import asyncio
 import contextlib
+import hashlib
 import json
 import logging
 import re
+import uuid
 from collections.abc import Mapping
 from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
@@ -8883,7 +8885,7 @@ async def send_personal_message(target, text: str, *,
         else _thread_id_of(target))
     deadline = _store_now() + resolve_panel_window_ttl(
         int(chat_id) if int(chat_id) < 0 else int(user.id))
-    suffix = str(logical_suffix or id(target))
+    suffix = str(logical_suffix or _event_delivery_key(target))
     logical = f"legacy:{int(chat_id)}:{int(user.id)}:{suffix}"
     outcome = await window_delivery.deliver_owner(
         _sessions, bot, logical_window=logical, generation=1,
@@ -8994,6 +8996,49 @@ async def _send_neutral_shop_entry(target) -> None:
         pass
 
 
+def _event_delivery_key(target) -> str:
+    """Stable per-event key for an ephemeral shop notice/legacy card.
+
+    Telegram message/callback identities are stable across duplicate delivery
+    and unique across separate user events.  A Python object address is never
+    used: CPython reuses addresses after GC and would merge unrelated notices.
+    Synthetic transport-less doubles without Telegram ids get a fresh server
+    nonce, so they can never collide either.
+    """
+    if _is_callback_like(target):
+        callback_id = str(
+            getattr(target, "id", "") or
+            getattr(target, "callback_query_id", "") or "").strip()
+        if callback_id:
+            digest = hashlib.sha256(
+                callback_id.encode("utf-8")).hexdigest()[:24]
+            return f"q{digest}"
+        message = getattr(target, "message", None)
+    else:
+        message = target
+    if message is not None:
+        for name, prefix in (("message_id", "m"),
+                             ("ephemeral_message_id", "e")):
+            raw = getattr(message, name, None)
+            try:
+                value = int(raw) if raw is not None else 0
+            except (TypeError, ValueError):
+                value = 0
+            if value > 0:
+                return f"{prefix}{value}"
+    for holder in (message, target):
+        if holder is None:
+            continue
+        raw = getattr(holder, "update_id", None)
+        try:
+            value = int(raw) if raw is not None else 0
+        except (TypeError, ValueError):
+            value = 0
+        if value > 0:
+            return f"u{value}"
+    return f"n{uuid.uuid4().hex}"
+
+
 async def _reply(message: types.Message, text: str) -> None:
     """Short personal reply through the same private delivery mechanism."""
     bot = _bot_of(message)
@@ -9002,7 +9047,8 @@ async def _reply(message: types.Message, text: str) -> None:
         return
     source_event = _source_event(message)
     chat_id = _source_chat_id(message) or int(getattr(user, "id", 0) or 0)
-    logical = f"notice:{int(chat_id)}:{int(user.id)}:{id(message)}"
+    event_key = _event_delivery_key(message)
+    logical = f"notice:{int(chat_id)}:{int(user.id)}:{event_key}"
     deadline = _store_now() + resolve_panel_window_ttl(
         int(chat_id) if int(chat_id) < 0 else int(user.id))
     outcome = await window_delivery.deliver_owner(
