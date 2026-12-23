@@ -27,9 +27,10 @@ from services import mca_random_source as mrs
 ROOT = Path(__file__).resolve().parent.parent
 _SRC = (ROOT / "services" / "mca_random_source.py").read_text(encoding="utf-8")
 
-STAGES = ("activate", "receive", "buffer", "draw", "select", "fallback",
-          "result")
-NOTABLE_EVENTS = ("random_activation", "random_batch", "random_fallback")
+STAGES = ("activate", "receive", "buffer", "draw", "select", "demand",
+          "fallback", "result")
+NOTABLE_EVENTS = ("random_activation", "random_batch",
+                  "random_ibm_demand", "random_fallback")
 
 
 def _process() -> reg.ProcessDefinition:
@@ -60,11 +61,12 @@ def test_notable_events_only_no_per_draw_spam():
     p = _process()
     assert p.stages_to_events == {"activate": "random_activation",
                                   "receive": "random_batch",
+                                  "demand": "random_ibm_demand",
                                   "fallback": "random_fallback"}
-    assert p.instrumentation == ("activate", "receive", "fallback")
+    assert p.instrumentation == ("activate", "receive", "demand", "fallback")
     assert p.event_names == NOTABLE_EVENTS
-    # draw/select/result — durable-журнал, НЕ событийный поток (без шума).
-    for stage in ("draw", "select", "result"):
+    # draw/result — durable-журнал, НЕ событийный поток (без шума).
+    for stage in ("draw", "result"):
         assert stage not in p.stages_to_events
         assert stage not in p.instrumentation
 

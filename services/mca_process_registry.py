@@ -709,7 +709,7 @@ PROCESS_REGISTRY: tuple[ProcessDefinition, ...] = (
         inputs=("refill job", "draw request"),
         outputs=("mca_random_draws", "mca_random_batches"),
         stages=("activate", "receive", "buffer", "draw", "select",
-                "fallback", "result"),
+                "demand", "fallback", "result"),
         trigger_kind="background",
         settings_ref=("MCA_RANDOM_SOURCE_ENABLED", "MCA_RANDOM_QUANTUM_ENABLED",
                       "MCA_RANDOM_REFILL_ENABLED",
@@ -721,15 +721,18 @@ PROCESS_REGISTRY: tuple[ProcessDefinition, ...] = (
         widget_id="Источник случайности",
         stages_to_events={"activate": "random_activation",
                           "receive": "random_batch",
+                          "demand": "random_ibm_demand",
                           "fallback": "random_fallback"},
-        instrumentation=("activate", "receive", "fallback"),
+        instrumentation=("activate", "receive", "demand", "fallback"),
         owner_feature="mca-10a",
         enabled_gate="MCA_RANDOM_SOURCE_ENABLED",
-        event_names=("random_activation", "random_batch", "random_fallback"),
-        note="draw/select/result — durable-журнал (не событийный поток; "
-             "per-draw событий нет); widget-ID — контракт mca-17c (UI не "
-             "делается); K1 OFF → событий/стадий нет (честный disabled/"
-             "not_run); ключ ANU в события/стадии не попадает (R17)",
+        event_names=("random_activation", "random_batch",
+                     "random_ibm_demand", "random_fallback"),
+        note="draw/result — durable-журнал (per-draw событий нет; "
+             "random_ibm_demand — notable Q-03 on-demand-first решение "
+             "primary=IBM, только коды/id/счётчики); widget-ID — контракт "
+             "mca-17c (UI не делается); K1 OFF → событий/стадий нет (честный "
+             "disabled/not_run); ключ ANU в события/стадии не попадает (R17)",
     ),
     # ── mca-02: safe_fetch (реальное событие safe_fetch) ────────────────────
     ProcessDefinition(

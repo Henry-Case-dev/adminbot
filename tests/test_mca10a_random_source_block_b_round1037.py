@@ -536,7 +536,11 @@ async def test_fallback_on_transition_event_once_and_recovery(tmp_path, mem,
         again = await svc.draw_index(3, chat_id=1, purpose="p")
         assert again.source == "pseudorandom"
         fallbacks = [e for e in events if e["event_name"] == "random_fallback"]
-        assert len(fallbacks) == 2
+        assert len(fallbacks) == 3
+        # Q-02: восстановление на квантовый fallback-провайдер (ANU) даёт
+        # отдельный provider-transition, PRNG-переходы остаются один раз.
+        assert [e["entity_ids"]["transition"] for e in fallbacks] == [
+            "prng", "provider", "prng"]
     finally:
         await db.close()
 

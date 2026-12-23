@@ -2513,7 +2513,8 @@ class IbmQuantumRuntimeClient:
                     job_store=None, supervisor=None, deposit=None,
                     account_key: str = "", config_fp: str = "",
                     fence: Callable | None = None,
-                    max_inflight: int = 1) -> AnuBatch:
+                    max_inflight: int = 1,
+                    on_submitted: Callable | None = None) -> AnuBatch:
         key, crn_text, instance_text, region_text, channel_text = \
             self._validated(api_key, crn, instance, region, channel)
         try:
@@ -2548,7 +2549,7 @@ class IbmQuantumRuntimeClient:
                     plan=_ibm_plan_from_instances(
                         instances, crn_text or instance_text),
                     crn=crn_text, region=region_text, channel=channel_text,
-                    instance=instance_text)
+                    instance=instance_text, on_submitted=on_submitted)
             except IbmError as exc:
                 self._note_failure(self._clock(), exc.code)
                 raise
@@ -2562,7 +2563,7 @@ class IbmQuantumRuntimeClient:
                 region=region_text, channel=channel_text, length=length,
                 job_store=job_store, supervisor=supervisor, deposit=deposit,
                 account_key=account_key, config_fp=config_fp, fence=fence,
-                max_inflight=max_inflight)
+                max_inflight=max_inflight, on_submitted=on_submitted)
         except IbmError as exc:
             self._note_failure(self._clock(), exc.code)
             raise
@@ -2576,7 +2577,8 @@ class IbmQuantumRuntimeClient:
                            smoke: bool = False,
                            shots_override: int | None = None,
                            fence: Callable | None = None,
-                           max_inflight: int = 1) -> AnuBatch:
+                           max_inflight: int = 1,
+                           on_submitted: Callable | None = None) -> AnuBatch:
         from services.task_supervisor import (JOB_CANCELLED, JOB_COMPLETED,
                                               JOB_FAILED, JobHeartbeat,
                                               get_task_supervisor)
@@ -2714,7 +2716,8 @@ class IbmQuantumRuntimeClient:
                 checkpoint_job_id=claim_id, job_store=job_store,
                 purpose=("smoke" if smoke else "refill"),
                 shots_override=(shots_override if smoke else None),
-                fencing_token=fence_token)
+                fencing_token=fence_token,
+                on_submitted=on_submitted)
             current = await job_store.get(claim_id) or {}
             if (str(current.get("status") or "") != "running"
                     or int(current.get("fencing_token") or 0)
@@ -2808,7 +2811,8 @@ class IbmQuantumRuntimeClient:
                                length: int, checkpoint_job_id: str | None,
                                job_store=None, purpose: str = "refill",
                                shots_override: int | None = None,
-                               fencing_token: int | None = None
+                               fencing_token: int | None = None,
+                               on_submitted: Callable | None = None
                                ) -> AnuBatch:
         service = await self._service(
             api_key=api_key, crn=crn, instance=instance, region=region,
@@ -2829,7 +2833,8 @@ class IbmQuantumRuntimeClient:
             requested=length, plan=plan, crn=crn, region=region,
             channel=channel, instance=instance, api_key=api_key,
             job_store=job_store, checkpoint_job_id=checkpoint_job_id,
-            purpose=purpose, fencing_token=fencing_token)
+            purpose=purpose, fencing_token=fencing_token,
+            on_submitted=on_submitted)
 
     async def _wait_job(self, *, job, job_id: str, backend,
                         backend_info: dict, shots: int,
@@ -3049,7 +3054,8 @@ class IbmQuantumRuntimeClient:
                               api_key: str = "", job_store=None,
                               checkpoint_job_id: str | None = None,
                               purpose: str = "refill",
-                              fencing_token: int | None = None) -> AnuBatch:
+                              fencing_token: int | None = None,
+                              on_submitted: Callable | None = None) -> AnuBatch:
         num_qubits = int(backend_info.get("num_qubits") or 0)
         circuit = self._circuit_factory(num_qubits)
         try:
@@ -3124,6 +3130,17 @@ class IbmQuantumRuntimeClient:
             "plan": plan, "config_fp": cfg_fp, "purpose": purpose,
             "job_tag": job_tag or None,
         }
+        if on_submitted is not None:
+            try:
+                on_submitted({
+                    "job_id": job_id,
+                    "backend": backend_info.get("name"),
+                    "submitted_at": submitted_at,
+                    "requested": requested,
+                    "purpose": purpose,
+                })
+            except Exception:      # прагматика наблюдаемости: не рвать job
+                pass
         submitted_ok = await self._checkpoint(
             job_store, checkpoint_job_id, fencing_token=fencing_token,
             **cursor_base)
@@ -4416,6 +4433,9 @@ class RandomSourceService:
         self._check_key: str | None = None
         self._last_latency_ms: int | None = None
         self._last_refill_reason: str | None = None
+        # Q-03: причина, по которой последний вызов _schedule_refill не создал
+        # фоновую задачу (для честного not_submitted в demand-first решении).
+        self._last_refill_schedule_skip: str | None = None
         # QRNG P1 (G14/D8): cooldown ручных проверок — расширение
         # существующего singleflight, отдельного планировщика нет.
         self._clock = clock or time.monotonic
@@ -5003,19 +5023,215 @@ class RandomSourceService:
             return
 
     def _note_transition(self, *, key: str, reason: str,
-                         deferred: bool = False) -> None:
-        """Один notable-переход (не на каждый draw): random_fallback."""
+                         deferred: bool = False,
+                         selection=None) -> None:
+        """Один notable-переход (не на каждый draw): random_fallback.
+
+        Q-02: событие перехода несёт зафиксированные selected/effective
+        провайдер/порядок (если вызывающий передал ProviderResolution) —
+        история не переписывается, значения только из текущего решения."""
         if self._transition_key == key:
             return
         self._transition_key = key
+        transition = ("defer" if deferred
+                      else ("provider" if key.startswith("provider:")
+                            else "prng"))
+        entity = {"blocker": reason, "deferred": bool(deferred),
+                  "transition": transition}
+        if selection is not None:
+            entity.update({
+                "selected_source": str(
+                    getattr(selection, "selected_mode", "") or ""),
+                "effective_source": str(
+                    getattr(selection, "mode", "") or ""),
+                "primary_provider": getattr(
+                    selection, "primary_provider", None),
+                "resolved_primary": getattr(
+                    selection, "resolved_primary", None),
+                "effective_provider": getattr(
+                    selection, "effective_provider", None),
+                "effective_order": list(
+                    getattr(selection, "effective_order", ()) or ()),
+                "fallback_order": list(
+                    getattr(selection, "fallback_order", ()) or ()),
+                "fallback_order_mode": getattr(
+                    selection, "fallback_order_mode", None),
+                "fallback_reason": getattr(
+                    selection, "fallback_reason", None),
+                "skip_reasons": [
+                    {"provider": str(item.get("provider") or ""),
+                     "reason": str(item.get("reason") or "")}
+                    for item in (getattr(selection, "skip_reasons", ()) or ())
+                    if isinstance(item, dict)],
+            })
         self._emit("random_fallback", outcome=mca_events.OUTCOME_SILENT,
-                   level=mca_events.LEVEL_WARN,
-                   reason_code="random_fallback" if not deferred else reason,
+                   level=(mca_events.LEVEL_WARN
+                          if transition != "provider"
+                          else mca_events.LEVEL_INFO),
+                   reason_code=("fallback_engaged"
+                                if transition == "provider"
+                                else ("random_fallback" if not deferred
+                                      else reason)),
                    stage="fallback",
-                   entity_ids={"blocker": reason, "deferred": bool(deferred)})
+                   chat_id=getattr(selection, "chat_id", None),
+                   entity_ids=entity)
 
     def _note_quantum_success(self) -> None:
         self._transition_key = None
+
+    # ── Q-03: IBM on-demand-first decision (primary=IBM) ───────────────────
+    def _emit_ibm_demand(self, *, decision: str, reason: str | None = None,
+                         selection=None, purpose: str = "",
+                         chat_id=None, job_id: str | None = None,
+                         task_job_id: str | None = None,
+                         requested_at: int | None = None,
+                         pool_ready: int | None = None,
+                         origin: str = "operation") -> None:
+        """Durable notable-событие решения on-demand-first (R17-safe).
+
+        `decision`: attempted_fresh | job_submitted | joined_inflight |
+        not_submitted. Секреты/CRN/значения сюда не попадают — только
+        канонические id, коды и счётчики."""
+        entity: dict[str, Any] = {
+            "decision": str(decision or "")[:40],
+            "reason": (str(reason)[:80] if reason else None),
+            "origin": str(origin or "operation")[:32],
+            "purpose": (str(purpose)[:64] if purpose else None),
+            "job_id": (str(job_id)[:120] if job_id else None),
+            "task_job_id": (str(task_job_id)[:120] if task_job_id else None),
+            "requested_at": (int(requested_at)
+                             if requested_at is not None else None),
+            "pool_ready": (int(pool_ready)
+                           if pool_ready is not None else None),
+        }
+        if selection is not None:
+            entity.update({
+                "primary_provider": getattr(
+                    selection, "primary_provider", None),
+                "resolved_primary": getattr(
+                    selection, "resolved_primary", None),
+                "effective_provider": getattr(
+                    selection, "effective_provider", None),
+                "effective_source": str(
+                    getattr(selection, "mode", "") or ""),
+                "effective_order": list(
+                    getattr(selection, "effective_order", ()) or ()),
+                "fallback_order_mode": getattr(
+                    selection, "fallback_order_mode", None),
+                "skip_reasons": [
+                    {"provider": str(item.get("provider") or ""),
+                     "reason": str(item.get("reason") or "")}
+                    for item in (getattr(selection, "skip_reasons", ()) or ())
+                    if isinstance(item, dict)],
+            })
+        if decision == "attempted_fresh":
+            outcome = mca_events.OUTCOME_PENDING_EXTERNAL
+            level = mca_events.LEVEL_INFO
+        elif decision == "not_submitted":
+            outcome = mca_events.OUTCOME_SKIPPED
+            level = mca_events.LEVEL_INFO
+        elif decision == "job_submitted":
+            outcome = mca_events.OUTCOME_SUCCESS
+            level = mca_events.LEVEL_INFO
+        else:
+            outcome = mca_events.OUTCOME_SUCCESS
+            level = mca_events.LEVEL_INFO
+        fields: dict[str, Any] = {
+            "stage": "demand", "provider": PROVIDER_ID_IBM,
+            "entity_ids": entity,
+        }
+        if chat_id is not None:
+            fields["chat_id"] = int(chat_id)
+        self._emit("random_ibm_demand", outcome=outcome, level=level,
+                   **fields)
+
+    async def _ibm_demand_first(self, selection, *, chat_id=None,
+                                purpose: str = "") -> bool:
+        """Q-03: on-demand-first решение для eligible draw при primary=IBM.
+
+        Автоматически (без ручного переключателя): при выбранном квантовом
+        режиме и primary IBM операция либо инициирует новое реальное QPU
+        задание через существующий фоновый refill/TaskSupervisor (без
+        ожидания QPU в чате), либо атомарно присоединяется к уже идущему
+        заданию/recovery (`joined_inflight`), либо фиксирует
+        `not_submitted` с причиной. Возвращает True только если новое
+        задание поставлено в существующую фоновую очередь; иначе вызывающий
+        сохраняет обычный путь refill/fallback."""
+        if (selection.selected_mode != MODE_QUANTUM
+                or selection.primary_provider != PROVIDER_ID_IBM):
+            return False
+        if not self._auto_refill or self.db is None or self._store is None:
+            return False
+        pool_ready = int(
+            (getattr(selection, "provider_reserve", {}) or {}).get(
+                PROVIDER_ID_IBM, 0) or 0)
+        requested_at = int(time.time())
+
+        def _record(decision: str, *, reason: str | None = None,
+                    job_id: str | None = None,
+                    task_job_id: str | None = None) -> None:
+            self._emit_ibm_demand(
+                decision=decision, reason=reason, selection=selection,
+                purpose=purpose, chat_id=chat_id, job_id=job_id,
+                task_job_id=task_job_id, requested_at=requested_at,
+                pool_ready=pool_ready)
+
+        if not self._ibm_configured():
+            _record("not_submitted", reason="provider_unconfigured")
+            return False
+        active = await self._ibm_active_jobs()
+        if active or self._ibm_recovering:
+            job_id = None
+            task_job_id = None
+            if active:
+                row = active[0]
+                task_job_id = str(row.get("job_id") or "") or None
+                job_id = str(self._ibm_cursor(row).get("job") or "") or None
+            elif self._ibm_recovering:
+                job_id = next(iter(self._ibm_recovering), None)
+            _record("joined_inflight", reason="job_in_progress",
+                    job_id=job_id, task_job_id=task_job_id)
+            return False
+        if self._refill_task is not None and not self._refill_task.done():
+            _record("joined_inflight", reason="refill_in_progress")
+            return False
+        blocker = await self._ibm_skip_reason()
+        if blocker:
+            # _ibm_skip_reason мог поднять recovery для unresolved-строки:
+            # это присоединение к уже идущей работе, не отказ submit.
+            active = await self._ibm_active_jobs()
+            if blocker == "job_in_progress" or active or self._ibm_recovering:
+                job_id = None
+                task_job_id = None
+                if active:
+                    row = active[0]
+                    task_job_id = str(row.get("job_id") or "") or None
+                    job_id = str(
+                        self._ibm_cursor(row).get("job") or "") or None
+                elif self._ibm_recovering:
+                    job_id = next(iter(self._ibm_recovering), None)
+                _record("joined_inflight", reason="job_in_progress",
+                        job_id=job_id, task_job_id=task_job_id)
+                return False
+            _record("not_submitted", reason=blocker)
+            return False
+        demand = {
+            "chat_id": (int(chat_id) if chat_id is not None else None),
+            "purpose": str(purpose or "")[:64],
+            "requested_at": requested_at,
+            "pool_ready": pool_ready,
+            "effective_order": list(
+                getattr(selection, "effective_order", ()) or ()),
+        }
+        scheduled = self._schedule_refill(
+            selection, force=True, demand=demand)
+        if scheduled is False:
+            _record("not_submitted",
+                    reason=(self._last_refill_schedule_skip
+                            or "scheduling_unavailable"))
+            return False
+        _record("attempted_fresh")
+        return True
 
     # ── резолв selected/effective (без расхода значений) ───────────────────
     def _current_fingerprint(self) -> str:
@@ -5043,6 +5259,18 @@ class RandomSourceService:
             return "lfdr-public-v1"
         return ""
 
+    async def _has_stale_provider_stock(self, pid: str, *,
+                                        store=None) -> bool:
+        """Есть ли у провайдера физический запас ТОЛЬКО старой конфигурации."""
+        st = self._store if store is None else store
+        if st is None:
+            return False
+        try:
+            stock = await st.provider_reserve()
+        except Exception:
+            return False
+        return int((stock or {}).get(pid, 0) or 0) > 0
+
     async def _no_stock_skip_reason(self, pid: str, *, configured: bool,
                                     has_reserve: bool,
                                     store=None) -> str:
@@ -5063,6 +5291,10 @@ class RandomSourceService:
                 client = self._ibm_client
                 if client is not None and not client.available():
                     return "circuit_open"
+            if (configured
+                    and await self._has_stale_provider_stock(
+                        pid, store=store)):
+                return "stale_config"
             return "reserve_empty"
         if pid == PROVIDER_ID_ANU:
             key = self._resolve_key()
@@ -5076,11 +5308,15 @@ class RandomSourceService:
             client = self._client
             if client is not None and not client.available():
                 return "circuit_open"
+            if await self._has_stale_provider_stock(pid, store=store):
+                return "stale_config"
             return "reserve_empty"
         if pid == PROVIDER_ID_LFDR:
             state = str(self._lfdr_health.get("state") or "")
             if state == ANU_STATE_DEGRADED                     and self._lfdr_health.get("last_error"):
                 return str(self._lfdr_health.get("last_error"))[:80]
+            if await self._has_stale_provider_stock(pid, store=store):
+                return "stale_config"
             return "reserve_empty"
         return "provider_unavailable"
 
@@ -5340,7 +5576,10 @@ class RandomSourceService:
             return DrawResult(index=None, deferred=True, reason="disabled",
                               selected_source=selected, policy_version=pv)
         selection = await self.resolve_selection(chat_id)
-        self._maybe_schedule_refill(selection)
+        handled = await self._ibm_demand_first(
+            selection, chat_id=chat_id, purpose=purpose)
+        if not handled:
+            self._maybe_schedule_refill(selection)
         blocker = selection.blocker
         if selection.mode == MODE_QUANTUM:
             result = await self._quantum_index_draw(
@@ -5348,14 +5587,22 @@ class RandomSourceService:
                 policy_version=pv, candidates=candidates,
                 probability=probability)
             if result is not None:
-                self._note_quantum_success()
+                if selection.skip_reasons and selection.fallback_reason:
+                    self._note_transition(
+                        key=(f"provider:{selection.effective_provider}:"
+                             f"{selection.fallback_reason}"),
+                        reason=selection.fallback_reason,
+                        selection=selection)
+                else:
+                    self._note_quantum_success()
                 return result
             blocker = await self._resolution_blocker(
                 selection.resolved_primary)
         fallback = await self.fallback_enabled(chat_id)
         if blocker is None or fallback:
             if blocker is not None:
-                self._note_transition(key=f"prng:{blocker}", reason=blocker)
+                self._note_transition(key=f"prng:{blocker}", reason=blocker,
+                                      selection=selection)
                 await self._mark_fallback(blocker,
                                           provider=selection.resolved_primary)
             return await self._prng_index_draw(
@@ -5363,7 +5610,7 @@ class RandomSourceService:
                 fallback_reason=blocker, candidates=candidates,
                 probability=probability)
         self._note_transition(key=f"defer:{blocker}", reason=blocker,
-                              deferred=True)
+                              deferred=True, selection=selection)
         return DrawResult(index=None, deferred=True, reason=blocker,
                           source=MODE_PSEUDORANDOM, selected_source=selected,
                           fallback_reason=blocker, policy_version=pv)
@@ -5380,28 +5627,39 @@ class RandomSourceService:
             return DrawResult(value=None, deferred=True, reason="disabled",
                               selected_source=selected, policy_version=pv)
         selection = await self.resolve_selection(chat_id)
-        self._maybe_schedule_refill(selection)
+        handled = await self._ibm_demand_first(
+            selection, chat_id=chat_id, purpose=purpose)
+        if not handled:
+            self._maybe_schedule_refill(selection)
         blocker = selection.blocker
         if selection.mode == MODE_QUANTUM:
             result = await self._quantum_probability_draw(
                 selection=selection, chat_id=chat_id, purpose=purpose,
                 policy_version=pv, probability=probability)
             if result is not None:
-                self._note_quantum_success()
+                if selection.skip_reasons and selection.fallback_reason:
+                    self._note_transition(
+                        key=(f"provider:{selection.effective_provider}:"
+                             f"{selection.fallback_reason}"),
+                        reason=selection.fallback_reason,
+                        selection=selection)
+                else:
+                    self._note_quantum_success()
                 return result
             blocker = await self._resolution_blocker(
                 selection.resolved_primary)
         fallback = await self.fallback_enabled(chat_id)
         if blocker is None or fallback:
             if blocker is not None:
-                self._note_transition(key=f"prng:{blocker}", reason=blocker)
+                self._note_transition(key=f"prng:{blocker}", reason=blocker,
+                                      selection=selection)
                 await self._mark_fallback(blocker,
                                           provider=selection.resolved_primary)
             return await self._prng_probability_draw(
                 chat_id=chat_id, purpose=purpose, policy_version=pv,
                 fallback_reason=blocker, probability=probability)
         self._note_transition(key=f"defer:{blocker}", reason=blocker,
-                              deferred=True)
+                              deferred=True, selection=selection)
         return DrawResult(value=None, deferred=True, reason=blocker,
                           source=MODE_PSEUDORANDOM, selected_source=selected,
                           fallback_reason=blocker, policy_version=pv)
@@ -5611,7 +5869,8 @@ class RandomSourceService:
     # ── ANU/LfDR: fetch/активация/refill/квота ─────────────────────────────
     async def _fetch_batch(self, key: str, *, manual: bool,
                            provider: str = PROVIDER_ID_ANU,
-                           deposit=None) -> AnuBatch:
+                           deposit=None,
+                           on_submitted: Callable | None = None) -> AnuBatch:
         """Один запрос к выбранному провайдеру (P3: ANU + LfDR; P5: IBM).
 
         ANU — существующий клиент/контракт (ключ, endpoint, data_type).
@@ -5639,7 +5898,8 @@ class RandomSourceService:
                 account_key=self._ibm_account_key(),
                 config_fp=self._ibm_config_fingerprint(),
                 fence=self._ibm_submit_fence,
-                max_inflight=self._ibm_max_inflight())
+                max_inflight=self._ibm_max_inflight(),
+                on_submitted=on_submitted)
             batch.latency_ms = int((time.monotonic() - started) * 1000)
             self._last_latency_ms = batch.latency_ms
             return batch
@@ -6517,7 +6777,8 @@ class RandomSourceService:
         queue, _skipped = await self._refill_plan()
         return queue[0] if queue else None
 
-    async def refill_if_needed(self, *, force: bool = False) -> dict:
+    async def refill_if_needed(self, *, force: bool = False,
+                               demand: dict | None = None) -> dict:
         """Фоновое пополнение партиями (не запрос на каждый draw).
 
         Singleflight через `TaskSupervisor.run(owner="random.source",
@@ -6530,7 +6791,11 @@ class RandomSourceService:
         с открытым breaker/постоянным блокером пропускается; при неудачном
         fetch (auth/rate/5xx/timeout) — следующий. `completed` возвращается
         только при реально зачисленной партии; полностью провалившийся проход
-        — честный `failed` с причиной и списком попыток."""
+        — честный `failed` с причиной и списком попыток.
+
+        `demand` (Q-03) — контекст on-demand-first решения primary=IBM:
+        передаётся в IBM-пополнение только для событий решения, не меняет
+        лимиты/квоты/источник и не создаёт отдельный планировщик."""
         if not mca_gates.random_source_enabled() or \
                 not mca_gates.random_quantum_enabled():
             return {"status": "disabled"}
@@ -6546,17 +6811,58 @@ class RandomSourceService:
             logger.warning("[random_source] ibm recovery before refill "
                            "failed", exc_info=True)
         queue, attempts = await self._refill_plan()
+        if demand:
+            skipped_ibm = next(
+                (item for item in attempts
+                 if item.get("provider") == PROVIDER_ID_IBM), None)
+            if skipped_ibm:
+                reason = str(skipped_ibm.get("reason") or "")
+                decision = ("joined_inflight"
+                            if reason == "job_in_progress"
+                            else "not_submitted")
+                self._emit_ibm_demand(
+                    decision=decision, reason=reason or None,
+                    purpose=str(demand.get("purpose") or ""),
+                    chat_id=demand.get("chat_id"),
+                    requested_at=demand.get("requested_at"),
+                    pool_ready=demand.get("pool_ready"),
+                    origin="on_demand")
         if not queue:
             if self._ibm_configured() and \
                     not self._ibm_dependency_available():
+                if demand:
+                    self._emit_ibm_demand(
+                        decision="not_submitted", reason="dependency_missing",
+                        purpose=str(demand.get("purpose") or ""),
+                        chat_id=demand.get("chat_id"),
+                        requested_at=demand.get("requested_at"),
+                        pool_ready=demand.get("pool_ready"),
+                        origin="on_demand")
                 return {"status": "blocked",
                         "reason": "dependency_missing",
                         "attempts": attempts}
             if not self._resolve_key() and not attempts:
                 await self._mark_state_failure("provider_unconfigured")
+                if demand:
+                    self._emit_ibm_demand(
+                        decision="not_submitted",
+                        reason="provider_unconfigured",
+                        purpose=str(demand.get("purpose") or ""),
+                        chat_id=demand.get("chat_id"),
+                        requested_at=demand.get("requested_at"),
+                        pool_ready=demand.get("pool_ready"),
+                        origin="on_demand")
                 return {"status": "blocked", "reason": "provider_unconfigured",
                         "attempts": attempts}
             last = attempts[-1]["reason"] if attempts else "provider_unavailable"
+            if demand and not skipped_ibm:
+                self._emit_ibm_demand(
+                    decision="not_submitted", reason=last,
+                    purpose=str(demand.get("purpose") or ""),
+                    chat_id=demand.get("chat_id"),
+                    requested_at=demand.get("requested_at"),
+                    pool_ready=demand.get("pool_ready"),
+                    origin="on_demand")
             return {"status": "blocked", "reason": last,
                     "attempts": attempts}
         if self._store is None or self.db is None:
@@ -6589,7 +6895,7 @@ class RandomSourceService:
             outcome: dict = {}
 
             async def _job(pid: str = target, box: dict = outcome) -> str:
-                box["result"] = await self._do_refill(pid)
+                box["result"] = await self._do_refill(pid, demand=demand)
                 return "ok" if box["result"].get("ok") else "fail"
 
             try:
@@ -6634,7 +6940,8 @@ class RandomSourceService:
         return {"status": "failed", "reason": last.get("reason"),
                 "provider": last.get("provider"), "attempts": attempts}
 
-    async def _do_refill(self, provider: str) -> dict:
+    async def _do_refill(self, provider: str, *,
+                         demand: dict | None = None) -> dict:
         """Одна партия выбранного провайдера.
 
         ANU — прежний путь (квота, durable state/активация, fingerprint ключа).
@@ -6644,7 +6951,7 @@ class RandomSourceService:
         if provider == PROVIDER_ID_LFDR:
             return await self._do_lfdr_refill()
         if provider == PROVIDER_ID_IBM:
-            return await self._do_ibm_refill()
+            return await self._do_ibm_refill(demand=demand)
         if provider != PROVIDER_ID_ANU:
             return {"ok": False, "reason": "provider_unconfigured"}
         key = self._resolve_key()
@@ -6716,20 +7023,38 @@ class RandomSourceService:
         await self._prune_bounded()
         return {"ok": True, "batch_id": batch_id, "length": len(batch.values)}
 
-    async def _do_ibm_refill(self) -> dict:
+    async def _do_ibm_refill(self, *, demand: dict | None = None) -> dict:
         """IBM-партия через реальный QPU + durable job lifecycle.
 
         Зачисление выполняется внутри job-корутины (deposit), поэтому
         `completed` в `task_jobs` означает реально записанную партию; поздний
-        результат после рестарта зачисляется recovery-путём без дубля."""
+        результат после рестарта зачисляется recovery-путём без дубля.
+        `demand` (Q-03): контекст on-demand-first решения — отдельные события
+        решения (`job_submitted`/`not_submitted`/`joined_inflight`) рядом с
+        существующим `random_batch`; поведение refill/лимитов не меняется."""
+        def _demand_emit(decision: str, *, reason: str | None = None,
+                         job_id: str | None = None,
+                         task_job_id: str | None = None) -> None:
+            if not demand:
+                return
+            self._emit_ibm_demand(
+                decision=decision, reason=reason,
+                purpose=str(demand.get("purpose") or ""),
+                chat_id=demand.get("chat_id"),
+                job_id=job_id, task_job_id=task_job_id,
+                requested_at=demand.get("requested_at"),
+                pool_ready=demand.get("pool_ready"), origin="on_demand")
+
         if not self._ibm_configured():
             self._note_ibm_refill_evidence(
                 outcome="skipped", code="provider_unconfigured", stage="key")
+            _demand_emit("not_submitted", reason="provider_unconfigured")
             return {"ok": False, "reason": "provider_unconfigured"}
         if not self._ibm_dependency_available():
             self._note_ibm_refill_evidence(
                 outcome="skipped", code="dependency_missing",
                 stage="dependency")
+            _demand_emit("not_submitted", reason="dependency_missing")
             return {"ok": False, "reason": "dependency_missing"}
         # Fence: unresolved IBM job/recovery запрещает новый платный submit.
         blocker = await self._ibm_skip_reason()
@@ -6739,8 +7064,29 @@ class RandomSourceService:
             self._note_ibm_refill_evidence(
                 outcome="skipped", code=blocker,
                 stage=_ibm_stage_for_code(blocker))
+            if blocker == "job_in_progress":
+                active = await self._ibm_active_jobs()
+                job_id = None
+                task_job_id = None
+                if active:
+                    row = active[0]
+                    task_job_id = str(row.get("job_id") or "") or None
+                    job_id = str(
+                        self._ibm_cursor(row).get("job") or "") or None
+                elif self._ibm_recovering:
+                    job_id = next(iter(self._ibm_recovering), None)
+                _demand_emit("joined_inflight", reason="job_in_progress",
+                             job_id=job_id, task_job_id=task_job_id)
+            else:
+                _demand_emit("not_submitted", reason=blocker)
             return {"ok": False, "reason": blocker}
         fingerprint = self._ibm_config_fingerprint()
+        submitted_box = {"submitted": False}
+
+        def _on_submitted(meta: dict) -> None:
+            submitted_box["submitted"] = True
+            _demand_emit("job_submitted",
+                         job_id=str(meta.get("job_id") or "") or None)
 
         async def _deposit(batch: AnuBatch) -> str:
             return await self._ibm_deposit_batch(batch, fingerprint)
@@ -6748,7 +7094,7 @@ class RandomSourceService:
         try:
             batch = await self._fetch_batch(
                 "", manual=False, provider=PROVIDER_ID_IBM,
-                deposit=_deposit)
+                deposit=_deposit, on_submitted=_on_submitted)
         except AnuError as exc:
             meta = _ibm_exception_meta(exc)
             stage = getattr(exc, "stage", None)
@@ -6759,6 +7105,10 @@ class RandomSourceService:
                 retryable=exc.retryable, sent=exc.sent,
                 config_fp=fingerprint)
             self._last_refill_reason = exc.code
+            if exc.code == "job_in_progress":
+                _demand_emit("joined_inflight", reason="job_in_progress")
+            elif not submitted_box["submitted"]:
+                _demand_emit("not_submitted", reason=exc.code)
             self._emit("random_batch", outcome=mca_events.OUTCOME_FAILED,
                        level=mca_events.LEVEL_WARN, reason_code=exc.code,
                        stage="receive", provider=PROVIDER_ID_IBM,
@@ -6784,14 +7134,20 @@ class RandomSourceService:
             if provenance.get("usage_seconds") is not None else None)
         self._note_quantum_success()
         batch_id = provenance.get("batch_id")
+        job_id = provenance.get("job_id")
         self._note_ibm_refill_evidence(
             outcome="success", code=None, stage="receive",
             config_fp=fingerprint, length=len(batch.values),
             batch_id=batch_id)
+        if demand and not submitted_box["submitted"]:
+            # Не-дуrable/синтетический путь без callback: receipt всё равно
+            # фиксируем отдельным событием (job_submitted) по provenance.
+            _demand_emit("job_submitted", job_id=job_id)
         self._emit("random_batch", outcome=mca_events.OUTCOME_SUCCESS,
                    reason_code=None, stage="receive",
                    provider=PROVIDER_ID_IBM,
                    entity_ids={"batch_id": batch_id,
+                               "job_id": job_id,
                                "length": len(batch.values),
                                "config_fp": fingerprint},
                    duration_ms=batch.latency_ms)
@@ -8106,6 +8462,10 @@ class RandomSourceService:
         которого есть расходуемый запас (не из «самой старой партии» вообще)."""
         await self.flush_journal()
         selection = await self.resolve_selection(chat_id)
+        # Q-03: глубокий сон/потребитель — тоже eligible-операция; при
+        # primary=IBM фиксируем demand-first решение, не блокируя ожиданием QPU.
+        handled = await self._ibm_demand_first(
+            selection, chat_id=chat_id, purpose=PURPOSE_LESS_STUDIED)
         if selection.selected_mode == MODE_PSEUDORANDOM:
             return CoreDreamRandomSource(
                 pipeline_run_id=pipeline_run_id, chat_id=chat_id,
@@ -8113,7 +8473,8 @@ class RandomSourceService:
                 journal_sink=self._enqueue_journal)
         if not mca_gates.random_quantum_enabled():
             return await self._dream_fallback(pipeline_run_id, chat_id,
-                                              "disabled")
+                                              "disabled",
+                                              selection=selection)
         chunk_size = min(max(2 * int(k_hint) + 4, DREAM_CHUNK_MIN),
                          DREAM_CHUNK_MAX)
         if self._store is not None and selection.mode == MODE_QUANTUM:
@@ -8141,16 +8502,18 @@ class RandomSourceService:
                         journal_sink=self._enqueue_journal)
         blocker = selection.blocker or await self._resolution_blocker(
             selection.resolved_primary)
-        if self._auto_refill:
+        if self._auto_refill and not handled:
             self._schedule_refill()
         return await self._dream_fallback(
             pipeline_run_id, chat_id, blocker,
-            provider=selection.resolved_primary)
+            provider=selection.resolved_primary, selection=selection)
 
     async def _dream_fallback(self, pipeline_run_id, chat_id, blocker,
-                              *, provider: str | None = None):
+                              *, provider: str | None = None,
+                              selection=None):
         if await self.fallback_enabled(chat_id):
-            self._note_transition(key=f"prng:{blocker}", reason=blocker)
+            self._note_transition(key=f"prng:{blocker}", reason=blocker,
+                                  selection=selection)
             await self._mark_fallback(blocker, provider=provider)
             return CoreDreamRandomSource(
                 pipeline_run_id=pipeline_run_id, chat_id=chat_id,
@@ -8158,10 +8521,10 @@ class RandomSourceService:
                 fallback=True, fallback_reason=blocker,
                 journal_sink=self._enqueue_journal)
         self._note_transition(key=f"defer:{blocker}", reason=blocker,
-                              deferred=True)
+                              deferred=True, selection=selection)
         return None
 
-    def _maybe_schedule_refill(self, selection) -> None:
+    def _maybe_schedule_refill(self, selection) -> bool:
         """R05B §3.3: неблокирующий refill по порогу КАЖДОГО источника.
 
         Прежний триггер смотрел только на IBM и СУММАРНЫЙ запас: большой
@@ -8170,9 +8533,9 @@ class RandomSourceService:
         действующим `low_watermark` конкретного доступного источника; draw
         не ждёт QPU, singleflight/throttle/recovery/квоты сохранены."""
         if not self._auto_refill:
-            return
+            return False
         if self.db is None or self._store is None:
-            return
+            return False
         reserves = getattr(selection, "provider_reserve", None)
         order = tuple(getattr(selection, "effective_order", ()) or ())
         low = self._low_watermark()
@@ -8184,38 +8547,56 @@ class RandomSourceService:
             first = next((pid for pid in order
                           if self._provider_can_fetch(pid)), None)
             if first is None or int(reserves.get(first, 0) or 0) >= low:
-                return
+                return False
         else:
             remaining = getattr(selection, "reserve_reachable", None)
             if remaining is None:
                 remaining = getattr(selection, "reserve_remaining", 0)
             if (str(getattr(selection, "mode", "")) == MODE_QUANTUM
                     and int(remaining or 0) >= low):
-                return
-        self._schedule_refill(selection)
+                return False
+        return self._schedule_refill(selection)
 
-    def _schedule_refill(self, selection=None) -> None:
+    def _schedule_refill(self, selection=None, *, force: bool = False,
+                         demand: dict | None = None) -> bool:
+        """Поставить фоновую refill-задачу (существующий TaskSupervisor).
+
+        `force=True` (Q-03 on-demand-first IBM): не отсекать по watermark/
+        buffer — решение о допустимости уже принято demand-путём; фоновый
+        запуск всё равно проходит через `refill_if_needed(force=True)` и
+        существующие durable-лимиты/singleflight. Возвращает True, если
+        задача создана; причина отказа доступна в `_last_refill_schedule_skip`."""
+        self._last_refill_schedule_skip = None
         if not (mca_gates.random_source_enabled()
-                and mca_gates.random_quantum_enabled()
-                and mca_gates.random_refill_enabled()):
-            return
+                and mca_gates.random_quantum_enabled()):
+            self._last_refill_schedule_skip = "disabled"
+            return False
+        if not mca_gates.random_refill_enabled():
+            self._last_refill_schedule_skip = "refill_disabled"
+            return False
         if self._store is None or self.db is None:
-            return
+            self._last_refill_schedule_skip = "store_unavailable"
+            return False
         if self._refill_task is not None and not self._refill_task.done():
-            return
+            self._last_refill_schedule_skip = "refill_in_progress"
+            return False
         # Один watermark не должен создавать задачу на каждый draw: тот же
         # refill_if_needed сам решает по watermark/buffer и health.
         now = self._clock()
         if (self._last_refill_scheduled
                 and now - self._last_refill_scheduled
                 < IBM_REFILL_MIN_INTERVAL_SECONDS):
-            return
+            self._last_refill_schedule_skip = "throttled"
+            return False
         self._last_refill_scheduled = now
         # QRNG P3: наличие ANU-ключа больше не единственное условие — цель
         # (ANU/LfDR) выбирает refill_if_needed по действующему порядку; нет
         # запрашиваемого провайдера → честный blocked, без сети.
         async def _runner():
             try:
+                if force:
+                    await self.refill_if_needed(force=True, demand=demand)
+                    return
                 if selection is not None:
                     queue, _skipped = await self._refill_plan()
                     if not queue:
@@ -8234,6 +8615,9 @@ class RandomSourceService:
             self._refill_task = asyncio.create_task(_runner())
         except RuntimeError:       # нет running loop (sync-контекст)
             self._refill_task = None
+            self._last_refill_schedule_skip = "no_running_loop"
+            return False
+        return True
 
 
 # ── Q-07: статистика поля допустимых фокусов (VMQ-Q0) ───────────────────────
