@@ -3,9 +3,9 @@
 Branch: `feature/audit-r06-closure-2026-12-23` (worktree `AUDIT-R06-CLOSURE-2026-12-23`).
 Base production HEAD: `ef156bd5ca0dc79eef1039b8a0af48c26b24fecd`
 (2.58.381, deployed `f04fb2cd`). Candidate code/tests/evidence commits:
-`eb4a587ef` and round-1 independent-review corrective `97a325c63` (plus
-this docs checkpoint). No deploy, version bump or production write is
-performed by this candidate.
+`eb4a587ef`, round-1 independent-review corrective `97a325c63`, and
+round-2 B3 catalog corrective `a492b1720` (plus this docs checkpoint). No
+deploy, version bump or production write is performed by this candidate.
 
 ## Round-1 independent review corrective (2026-12-23)
 
