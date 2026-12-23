@@ -142,6 +142,83 @@ async def run_probe() -> dict:
         finally:
             await db.close()
 
+        # 3b) lifecycle archive-shape path: verified chat/purpose/trace are
+        # emitted and attributed consistently across chat/global/restricted.
+        mca_events.reset_pending()
+        db = await _fresh_db(tmp, "lifecycle.db")
+        try:
+            await mx.record_lifecycle(
+                db, "job-archive-1", stage=mx.LIFE_ACCEPTED,
+                reason_code="exploration_stored_only",
+                pipeline_run_id="pr-1", chat_id=100,
+                purpose=mx.PURPOSE_ARCHIVE_SAMPLE,
+                operation_id="draw-archive-op-1",
+                entity={
+                    "type": mx.PURPOSE_ARCHIVE_SAMPLE,
+                    "operation_id": "draw-archive-op-1",
+                    "influence_stage": mx.INFLUENCE_STAGE_PERSISTED,
+                    "decision_delivered": True,
+                    "published_or_persisted": True,
+                    "evidence_count": 2,
+                    "final": mx.FINAL_STORED_ONLY,
+                },
+                outcome=mca_events.OUTCOME_SUCCESS)
+            await mx.record_lifecycle(
+                db, "job-archive-2", stage=mx.LIFE_ACCEPTED,
+                reason_code="exploration_not_used",
+                pipeline_run_id="pr-2", chat_id=100,
+                purpose=mx.PURPOSE_ARCHIVE_SAMPLE,
+                operation_id="draw-archive-op-2",
+                entity={
+                    "type": mx.PURPOSE_ARCHIVE_SAMPLE,
+                    "operation_id": "draw-archive-op-2",
+                    "influence_stage": mx.INFLUENCE_STAGE_NOT_PERSISTED,
+                    "decision_delivered": False,
+                    "published_or_persisted": False,
+                    "rejection_reason": "exploration_not_used",
+                    "final": mx.FINAL_NOT_USED,
+                },
+                outcome=mca_events.OUTCOME_SKIPPED)
+            await mca_events.flush_events(db)
+            cur = await db.db.execute(
+                f"SELECT run_key, chat_id, purpose, suggested, accepted, "
+                f"persisted_or_published, not_persisted FROM "
+                f"{mx.RANDOM_FUNNEL_TABLE} ORDER BY run_key")
+            rows = [dict(r) for r in await cur.fetchall()]
+            cur = await db.db.execute(
+                "SELECT chat_id, trace_id, entity_ids FROM mca_events "
+                "WHERE event_name='random_uses_lifecycle' ORDER BY rowid")
+            evrows = [dict(r) for r in await cur.fetchall()]
+            chat100 = await mx.random_funnel_snapshot(
+                db, chat_id=100, chat_scope_allowed=True)
+            glob = await mx.random_funnel_snapshot(
+                db, chat_id=None, is_global_admin=True)
+            restricted = await mx.random_funnel_snapshot(
+                db, chat_id=None, is_global_admin=False)
+            scenarios["lifecycle_archive_shape"] = {
+                "rows": rows,
+                "events": evrows,
+                "chat100": {
+                    "scope": chat100.get("scope"),
+                    "state": chat100.get("state"),
+                    "counts": chat100.get("counts"),
+                    "denominators": chat100.get("denominators"),
+                    "detail_replay": chat100.get("detail_replay"),
+                },
+                "global": {
+                    "scope": glob.get("scope"),
+                    "state": glob.get("state"),
+                    "counts": glob.get("counts"),
+                },
+                "restricted": {
+                    "scope": restricted.get("scope"),
+                    "state": restricted.get("state"),
+                    "counts": restricted.get("counts"),
+                },
+            }
+        finally:
+            await db.close()
+
         # 4) scope isolation + master OFF truthful disabled.
         mca_events.reset_pending()
         db = await _fresh_db(tmp, "scope.db")

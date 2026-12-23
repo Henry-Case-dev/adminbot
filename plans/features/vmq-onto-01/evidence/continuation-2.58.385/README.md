@@ -59,3 +59,63 @@ Probe artifacts (reproducible via `python plans/features/vmq-onto-01/evidence/co
 - S-01/S-02 provider-health/sample-age/probe-log and IBM quota/jobs/queue/ready-pool/fallback split UI, U-01/U-02 Status/Analytics network↔DB/trace/filters, Q-02/Q-03/Q-05/Q-06 live, Q-04/QM-08 hardware `blocked_external`, QM live rows, R-01..R-04 and VMQ-V/MEM/TIME live rows remain on their existing map rows.
 - Counts after slice: **27 VERIFIED / 17 REVIEW / 7 READY_FOR_LIVE / 21 PENDING** (72 additional rows); `slice-graph.json` remains absent.
 - No deploy, production writes, version bump, real Telegram/Stars/QPU/LLM, secrets or other worktrees touched.
+
+## 6. Independent review round 7 fix (lifecycle attribution)
+
+Review: `/workspace/adminbot/evidence/review-source-inputs-vmq/round7-s03-funnel/REVIEW.md`
+on candidate `dff433ba5` / HEAD `f65ae305e`: one blocker — real
+`random_uses_lifecycle` events from `record_lifecycle` lost chat scope and
+actual purpose (`chat_id=NULL`, fallback `purpose="accepted"`), so chat-scoped
+funnel snapshots omitted real archive lifecycle runs while global showed them.
+
+**Root cause:** `record_lifecycle` accepted no chat/purpose/operation context
+and archive/belief/association lifecycle callers emitted entities without
+`chat_id`/`purpose`/trace; `record_funnel_event` fell back to lifecycle stage
+name (`accepted`) and never resolved job payload/context. The archive-sample
+path has no preceding aggregated `random_uses` event to supply chat later.
+
+**Fix at owning boundary (product `c3fc817e8d51c8c5722ffd3b49cdabb0cc7ca0d0`):**
+
+- `services/mca_exploration.record_lifecycle` now accepts verified
+  `chat_id`, `purpose`, `operation_id` context, emits `chat_id` + `trace_id`
+  on the event row and preserves `purpose`/`operation_id`/`chat_id` in the
+  safe entity payload; if a caller omits context it resolves it from the
+  durable `task_jobs.payload` for that job (verified chat/type/draw/package
+  run), never from the lifecycle stage name.
+- All production lifecycle callers updated to pass verified context:
+  archive-sample (`chat_id`/`archive_sample`/draw or package run),
+  belief-review, association-pair, and stale-queued cleanup (resolved from
+  job payload); `record_lifecycle` also derives from `entity.type`/payload
+  when older lifecycle-shaped callers omit it.
+- `record_funnel_event` uses actual purpose (`purpose`/`type` for lifecycle;
+  event stage only for `random_uses` where stage is purpose), resolves
+  chat/purpose/operation from job payload when missing, treats generic
+  `final` stored/used outcomes as persisted/published, and **refuses to
+  create a durable row without verified chat_id and purpose** — no global-only
+  chatless row, no cross-chat leak, no stage-name purpose fallback.
+
+**Regression coverage (`tests/test_vmq_s03_run_funnel.py`, now 7 passed):**
+
+- actual `record_lifecycle`→`flush_events`→chat/global/restricted snapshot
+  with production archive lifecycle payload shape: rows `(draw-archive-op-1,
+  chat=100, purpose=archive_sample)`, events carry `chat_id=100`,
+  `trace_id=operation_id`, entity `purpose/chat_id`; chat100 counts 2 runs /
+  1 accepted / 1 persisted / 1 not_persisted with rates 0.5/1.0, global counts
+  identical, restricted 0, other chat `no_data`;
+- lifecycle-shaped call omitting explicit context resolves chat/purpose/op from
+  durable `task_jobs.payload` and attributes correctly;
+- real end-to-end archive job handler `_archive_sample_select_and_enqueue` →
+  `execute_archive_sample_job` → flush → chat/global/restricted funnel:
+  single run `draw-s03-archive-real`, `chat_id=-100`,
+  `purpose=archive_sample`, suggested/accepted/persisted 1/1/1, other chat no
+  leak;
+- prior 4 funnel tests preserved (counts/denominators, no-denominator/dupes,
+  TTL/replay unavailable, scope/master-off/lightweight status).
+
+**Checks after fix (candidate `c3fc817e8`):** new S-03 suite **7 passed**;
+focused affected 31 files **556 passed, 7 failed** (same pre-existing baseline
+classes, candidate-induced 0); combined audit **358 passed**; R06 focused
+**614 passed**, matrix **231/231**, baseline **7 fixed/0 candidate failures**;
+smoke **338 passed**; migration v67→v68 idempotence **ok=true**; JS/compile/diff
+clean; no schema version change (kept v68 additive). S-03 remains **REVIEW**
+(no VERIFIED); live/preprod evidence and independent re-review pending.

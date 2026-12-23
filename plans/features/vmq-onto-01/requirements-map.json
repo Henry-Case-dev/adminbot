@@ -3841,6 +3841,16 @@
      "candidate_commit": "dff433ba50ad295479f241710e0c6f0e5460ee75",
      "candidate_deployed": false,
      "payment_or_qpu_jobs": false
+    },
+    {
+     "type": "test",
+     "ref": "tests/test_vmq_s03_run_funnel.py (7 passed) + plans/features/vmq-onto-01/evidence/continuation-2.58.385/README.md (round7 fix)",
+     "observation": "Review round7 fixed: record_lifecycle/lifecycle callers persist verified chat_id/purpose/operation_id/trace_id; archive/belief/association/stale paths resolve from job payload when needed; record_funnel_event attributes chat/purpose consistently and refuses unverifiable chatless rows. Regression covers real record_lifecycle->flush->chat/global/restricted snapshot, job payload fallback, and real archive job handler end-to-end.",
+     "artifact_path": "plans/features/vmq-onto-01/evidence/vmq-o/funnel-denominators.json",
+     "artifact_sha256": "ae6f2b6ee67855d424a9ddabd666fdc35e2f965ee64d857bd9b32ad1f9a40bce",
+     "candidate_commit": "c3fc817e8d51c8c5722ffd3b49cdabb0cc7ca0d0",
+     "candidate_deployed": false,
+     "payment_or_qpu_jobs": false
     }
    ],
    "expected_evidence": [
@@ -3880,7 +3890,7 @@
      "services/status_service.py: additive StatusService.random_funnel_snapshot wrapper (master OFF disabled, fail-open) and additive funnel block in /api/status.random; lightweight summary defers heavy funnel read; random.uses contract unchanged"
     ],
     "tests": [
-     "tests/test_vmq_s03_run_funnel.py (4 passed: counts/rates, no denominator/idempotence, TTL prune/replay unavailable, scope/master-off/status)"
+     "tests/test_vmq_s03_run_funnel.py (7 passed incl. real record_lifecycle archive path, job payload fallback, real archive job end-to-end)"
     ],
     "probe_artifacts": [
      {
@@ -3894,7 +3904,25 @@
       "description": "raw probe output"
      }
     ],
-    "residual": "live_required/preprod real retention/window evidence and independent review pending; S-03 REVIEW only, not VERIFIED"
+    "residual": "live_required/preprod real retention/window evidence and independent review pending; S-03 REVIEW only, not VERIFIED",
+    "product_candidate": "c3fc817e8d51c8c5722ffd3b49cdabb0cc7ca0d0",
+    "review_round7_fix": {
+     "review_ref": "/workspace/adminbot/evidence/review-source-inputs-vmq/round7-s03-funnel/REVIEW.md",
+     "verdict_before": "FAIL — one blocker: real random_uses_lifecycle archive runs lost chat_id/purpose (chat_id=NULL, purpose=\"accepted\"), chat snapshots no_data while global counted them",
+     "fixed_in_candidate": "c3fc817e8d51c8c5722ffd3b49cdabb0cc7ca0d0",
+     "root_cause": "record_lifecycle had no chat/purpose/operation context args; lifecycle callers emitted entities without chat/purpose/trace; record_funnel_event fell back purpose to lifecycle stage and did not resolve job/entity context",
+     "fix": "record_lifecycle accepts/persists verified chat_id/purpose/operation_id and trace_id, resolves missing context from durable task_jobs.payload; all archive/belief/association/stale cleanup callers pass verified context; record_funnel_event uses actual purpose/chat/operation (job payload fallback), handles final stored/used persisted flags, refuses unverifiable chatless/purposeless rows (no global-only leak); no stage-name fallback",
+     "tests": [
+      "tests/test_vmq_s03_run_funnel.py 7 passed incl. lifecycle archive shape record_lifecycle->flush->chat/global/restricted, job-payload fallback, real archive job end-to-end"
+     ],
+     "evidence_refs": [
+      "plans/features/vmq-onto-01/evidence/continuation-2.58.385/README.md",
+      "plans/features/vmq-onto-01/evidence/continuation-2.58.385/probe-funnel.json",
+      "plans/features/vmq-onto-01/evidence/vmq-o/funnel-denominators.json",
+      "tests/test_vmq_s03_run_funnel.py"
+     ],
+     "status_effect": "none (S-03 stays REVIEW; map counts unchanged)"
+    }
    }
   },
   {
@@ -24685,7 +24713,7 @@
   "author_role": "Builder (continuation task vmq-onto-01)",
   "base_commit": "4ca7ea6f07f97ca1148653d16625b1392bcc2627",
   "base_version": "2.58.385",
-  "product_candidate": "dff433ba50ad295479f241710e0c6f0e5460ee75",
+  "product_candidate": "c3fc817e8d51c8c5722ffd3b49cdabb0cc7ca0d0",
   "branch": "feature/vmq-onto-01-next2",
   "scope": "S-03 durable QAN run funnel (suggested -> accepted -> persisted/published), honest denominators/rates, outcomes, TTL-safe aggregates/replay availability; map reconciliation against current 2.58.385 code",
   "status_counts_before": {
@@ -24734,32 +24762,32 @@
   "artifacts": {
    "probe_json": {
     "path": "plans/features/vmq-onto-01/evidence/continuation-2.58.385/probe-funnel.json",
-    "sha256": "bc3de55e141aebb9ecbd1288e0ebeaa5b2a78ae98f40b7410c8f6a4c6cd57582"
+    "sha256": "43a77761d91d28d7639ed0cca44caa29f0df8dcd670905f2024664d574a4ff28"
    },
    "probe_script": {
     "path": "plans/features/vmq-onto-01/evidence/continuation-2.58.385/probe_s03_funnel.py",
-    "sha256": "21c2278b6ae1614f6dbd175f17bf6856b7b1191a718539413eb328f9da1af7a7"
+    "sha256": "3792acd80904388285edbefd498ce1f54a9ef1c9a1017bfe7612d4a66a65f5bb"
    },
    "funnel_denominators": {
     "path": "plans/features/vmq-onto-01/evidence/vmq-o/funnel-denominators.json",
-    "sha256": "26ad3f44f34743069ae7418c48d1a4a3a2c5e3fd866e0d99eed932dffdcf3e3f"
+    "sha256": "ae6f2b6ee67855d424a9ddabd666fdc35e2f965ee64d857bd9b32ad1f9a40bce"
    },
    "test": {
     "path": "tests/test_vmq_s03_run_funnel.py",
-    "sha256": "a7970bbfa67b88fd42c2ca6ced7700cbd7ee92e267ac7b45e4977f5c3da36ead"
+    "sha256": "47241cf1a79fe0ae45fa3ce185d7d2c17b3d0e0520a6bd97edd1f9360096c129"
    },
    "readme": {
     "path": "plans/features/vmq-onto-01/evidence/continuation-2.58.385/README.md",
-    "sha256": "4a068a7cc33b7ba135c294ab72cf114310fd06cbee4a447f2202f7be8e7afede"
+    "sha256": "1717c3f46b99abf32361124cd74ae710106e240a082a5fa2cf3a6d2abf97f8bf"
    },
    "summary": {
     "path": "plans/features/vmq-onto-01/evidence/continuation-2.58.385/summary.json",
-    "sha256": "7760c50aec044dab5f052e67b5b95b739fd8a47f6422ae78c8ce1883ad9e38ca"
+    "sha256": "9d7b65bad95d768ca776ca1352f67cd8f85b72fcc03f8c1166d7fb7eddcfb060"
    }
   },
   "checks": {
-   "new_test_file": "tests/test_vmq_s03_run_funnel.py: 4 passed",
-   "focused_affected_31_files": "553 passed, 7 failed — all pre-existing baseline classes (p1 migration hardcoded 48 x2; stale status/catalog fixtures x4; pinned reason-code count x1); candidate-induced 0",
+   "new_test_file": "tests/test_vmq_s03_run_funnel.py: 7 passed (round7 lifecycle attribution regressions added)",
+   "focused_affected_31_files": "556 passed, 7 failed — all pre-existing baseline classes (p1 migration hardcoded 48 x2; stale status/catalog fixtures x4; pinned reason-code count x1); candidate-induced 0",
    "combined_audit_10_files": "358 passed (includes rendered test_chat_links_ui_e2e.py)",
    "r06_focused_15_files": "614 passed",
    "r06_matrix": "73 IDs / 231 runs: 231 passed, 0 failed",
@@ -24806,7 +24834,25 @@
    "plans/features/vmq-onto-01/evidence/continuation-2.58.385/summary.json",
    "plans/features/vmq-onto-01/evidence/vmq-o/funnel-denominators.json",
    "plans/features/vmq-onto-01/requirements-map.json"
-  ]
+  ],
+  "initial_product_candidate": "dff433ba50ad295479f241710e0c6f0e5460ee75",
+  "review_round7": {
+   "review_ref": "/workspace/adminbot/evidence/review-source-inputs-vmq/round7-s03-funnel/REVIEW.md",
+   "verdict_before": "FAIL — one blocker: real random_uses_lifecycle archive runs lost chat_id/purpose (chat_id=NULL, purpose=\"accepted\"), chat snapshots no_data while global counted them",
+   "fixed_in_candidate": "c3fc817e8d51c8c5722ffd3b49cdabb0cc7ca0d0",
+   "root_cause": "record_lifecycle had no chat/purpose/operation context args; lifecycle callers emitted entities without chat/purpose/trace; record_funnel_event fell back purpose to lifecycle stage and did not resolve job/entity context",
+   "fix": "record_lifecycle accepts/persists verified chat_id/purpose/operation_id and trace_id, resolves missing context from durable task_jobs.payload; all archive/belief/association/stale cleanup callers pass verified context; record_funnel_event uses actual purpose/chat/operation (job payload fallback), handles final stored/used persisted flags, refuses unverifiable chatless/purposeless rows (no global-only leak); no stage-name fallback",
+   "tests": [
+    "tests/test_vmq_s03_run_funnel.py 7 passed incl. lifecycle archive shape record_lifecycle->flush->chat/global/restricted, job-payload fallback, real archive job end-to-end"
+   ],
+   "evidence_refs": [
+    "plans/features/vmq-onto-01/evidence/continuation-2.58.385/README.md",
+    "plans/features/vmq-onto-01/evidence/continuation-2.58.385/probe-funnel.json",
+    "plans/features/vmq-onto-01/evidence/vmq-o/funnel-denominators.json",
+    "tests/test_vmq_s03_run_funnel.py"
+   ],
+   "status_effect": "none (S-03 stays REVIEW; map counts unchanged)"
+  }
  },
  "counts_2026_12_23_vmq_2_58_385": {
   "recorded_at": "2026-12-23",
@@ -24821,6 +24867,6 @@
   "delta": {
    "S-03": "PENDING -> REVIEW"
   },
-  "basis": "local durable funnel/denominator/TTL probe+tests added for S-03; live/preprod and independent review remain pending; no external/live row moved to VERIFIED"
+  "basis": "S-03 local durable funnel/denominator/TTL evidence + round7 lifecycle attribution fix; live/preprod and independent review remain pending; no VERIFIED inflation"
  }
 }
