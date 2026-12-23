@@ -1,0 +1,418 @@
+{
+  "schema": "vmq-continuation-evidence-v1",
+  "date": "2026-12-23",
+  "task": "vmq-onto-01 continuation on production 2.58.380",
+  "base_commit": "535b38f598bdd9c6568ef2a080b13dc7f9c5cc0c",
+  "base_version": "2.58.380",
+  "product_candidate": "cd57fbc1b58a48c7f8f35182ba247a4b2fcaea5e",
+  "branch": "feature/vmq-onto-01-continuation",
+  "map_status_counts_before": {
+    "REVIEW": 7,
+    "VERIFIED": 28,
+    "READY_FOR_LIVE": 7,
+    "PENDING": 31
+  },
+  "map_status_counts_after": {
+    "REVIEW": 7,
+    "VERIFIED": 28,
+    "READY_FOR_LIVE": 7,
+    "PENDING": 31
+  },
+  "map_note": "statuses intentionally unchanged: implementation/local evidence added; no VERIFIED/REVIEW inflation without independent review/live evidence",
+  "reconciliation": {
+    "existing_later_work_reused_not_reimplemented": [
+      "QRNG P3/P4/P5 provider registry/selector/admin/IBM lifecycle and R04-04/R05B provider diagnostics/fallback/reserve work",
+      "VMQ-TIME-09 per-run year coverage UI and VMQ-TIME-01..03/07/09 statuses",
+      "VMQ-NEXT-01..05 existing implementation/evidence and MEM07 backlog-only findings",
+      "R06/shop/self-diag/P0/R05B paths untouched"
+    ],
+    "rows_still_real_local_or_external_work": {
+      "Q-03/Q-02": "addressed in this slice (local code/evidence; status preserved)",
+      "Q-04/QM-07/QM-08": "blocked_external IBM credentials/quota/hardware",
+      "Q-05/Q-06/Q-09": "require dedicated pool race/purity replay/same-pool influence evidence",
+      "I-01..I-06": "QAN consumer content-effect evidence/integration remains (R05B Q11 covers schedule/memory draw journal subset only)",
+      "S-01/S-02/S-03": "provider health freshness/probe TTL, IBM queue/pool split status, run funnel durable aggregates remain",
+      "U-01/U-02": "Status/Analytics network-vs-DB and clickable trace/filters browser acceptance remain",
+      "QM-01..QM-06/QM-09": "provider-management implemented by P3-P5/R04-04/R05B and QRNG recovery evidence; main map row status stale, not re-inflated here",
+      "R-01..R-04": "production/default-ON/baseline comparison/DevOps manifest/PM reconciliation live or evidence steps remain",
+      "V-01..V-04/O-04/MEM-01/TIME-04/05/08/09": "prior evidence/independent review/live archive steps unchanged"
+    }
+  },
+  "artifacts": {
+    "demand_first_events": {
+      "path": "plans/features/vmq-onto-01/evidence/vmq-q0-ibm/demand-first-events.json",
+      "sha256": "9555a346d0a69ce327bf5fbce3aa70b7c8c477dfded7806fab6442d5e4c9813e"
+    },
+    "failover_matrix": {
+      "path": "plans/features/vmq-onto-01/evidence/vmq-q0/failover-matrix.json",
+      "sha256": "fc8865dfbd5537fac63b0b0a9859f77e877f0d039f0f59099f438b82735c451b"
+    },
+    "readme": {
+      "path": "plans/features/vmq-onto-01/evidence/continuation-2.58.380/README.md",
+      "sha256": "6ba5a4193488fc92ed3f5554b5e6df5559ca87b52e90e1dc867c50e4405ff631"
+    },
+    "probe_script": {
+      "path": "plans/features/vmq-onto-01/evidence/continuation-2.58.380/probe_continuation.py",
+      "sha256": "b3b21dbd23ad3b2e6b1db207a320bfeb078ce33d1042cfacbc994575f3bb0093"
+    }
+  },
+  "checks": {
+    "focused_python_suite": {
+      "passed": 253,
+      "failed": 1,
+      "failed_test": "tests/test_mca10a_random_source_block_e_round1037.py::test_reason_codes_additive_only",
+      "failed_class": "pre-existing pinned REASON_CODES count 360 vs IBM P5 literals; not introduced by this slice"
+    },
+    "new_test_file": "tests/test_vmq_q03_ibm_demand.py (8 passed)",
+    "py_compile": "services/mca_random_source.py services/mca_process_registry.py OK",
+    "git_diff_check": "clean",
+    "ui_js": "unchanged; pure backend slice, no visual gate applicable"
+  },
+  "residual_external": {
+    "ibm_hardware_live": "NOT_VERIFIED: no owner IBM credentials/QPU; Q-04/QM-08 remain blocked_external; Q-03 probe explicit external_hardware_live=false",
+    "live_provider_matrix": "NOT_VERIFIED: Q-02 controlled local failover matrix only; real external provider matrix live preprod pending",
+    "next_resume": "independent review of candidate cd57fbc1b; then live preprod/provider verification and remaining local slices (S/U observability, QAN consumer influence, IBM adaptive-wait/fresh usage classes)"
+  },
+  "rows": {
+    "V-01": {
+      "slice": "VMQ-V",
+      "status": "REVIEW",
+      "live_required": true,
+      "live_when": "preprod",
+      "continuation_disposition": "not_in_this_slice_reconciled_to_existing_or_remaining_work"
+    },
+    "V-02": {
+      "slice": "VMQ-V",
+      "status": "REVIEW",
+      "live_required": true,
+      "live_when": "preprod",
+      "continuation_disposition": "not_in_this_slice_reconciled_to_existing_or_remaining_work"
+    },
+    "V-03": {
+      "slice": "VMQ-V",
+      "status": "REVIEW",
+      "live_required": true,
+      "live_when": "preprod",
+      "continuation_disposition": "not_in_this_slice_reconciled_to_existing_or_remaining_work"
+    },
+    "V-04": {
+      "slice": "VMQ-V",
+      "status": "REVIEW",
+      "live_required": true,
+      "live_when": "preprod",
+      "continuation_disposition": "not_in_this_slice_reconciled_to_existing_or_remaining_work"
+    },
+    "O-04": {
+      "slice": "VMQ-M2",
+      "status": "READY_FOR_LIVE",
+      "live_required": true,
+      "live_when": "postdeploy",
+      "continuation_disposition": "not_in_this_slice_reconciled_to_existing_or_remaining_work"
+    },
+    "Q-02": {
+      "slice": "VMQ-Q0",
+      "status": "PENDING",
+      "live_required": true,
+      "live_when": "preprod",
+      "continuation_disposition": "event_and_stale_reason_extended_local_pending_live_matrix",
+      "implemented": [
+        "services/mca_random_source.py::_note_transition(selection) event fields",
+        "provider transition event (reason_code=fallback_engaged)",
+        "stale_config reason for quarantined old-config stock",
+        "failover matrix controlled probe"
+      ],
+      "evidence": [
+        "plans/features/vmq-onto-01/evidence/vmq-q0/failover-matrix.json",
+        "plans/features/vmq-onto-01/evidence/continuation-2.58.380/README.md",
+        "tests/test_vmq_q03_ibm_demand.py"
+      ],
+      "residual": "real external provider matrix is live preprod; status left PENDING with local evidence appended"
+    },
+    "Q-03": {
+      "slice": "VMQ-Q0-IBM",
+      "status": "PENDING",
+      "live_required": true,
+      "live_when": "preprod",
+      "continuation_disposition": "implemented_local_pending_independent_review_and_live",
+      "implemented": [
+        "services/mca_random_source.py::RandomSourceService._ibm_demand_first",
+        "services/mca_random_source.py::_emit_ibm_demand",
+        "services/mca_random_source.py::_schedule_refill(force/demand)",
+        "services/mca_random_source.py::IbmQuantumRuntimeClient.fetch/_run_durable/_submit_and_wait/_run_on_backend on_submitted callback",
+        "services/mca_process_registry.py random.source demand stage/random_ibm_demand"
+      ],
+      "evidence": [
+        "plans/features/vmq-onto-01/evidence/vmq-q0-ibm/demand-first-events.json",
+        "plans/features/vmq-onto-01/evidence/continuation-2.58.380/README.md",
+        "tests/test_vmq_q03_ibm_demand.py"
+      ],
+      "residual": "local controlled probe only; IBM credentials/QPU blocked_external; bounded adaptive wait/fresh_used/inflight_shared_used/pooled_used/deadline accounting remains; status left PENDING for independent review"
+    },
+    "Q-04": {
+      "slice": "VMQ-Q0-IBM",
+      "status": "PENDING",
+      "live_required": true,
+      "live_when": "preprod",
+      "continuation_disposition": "not_in_this_slice_reconciled_to_existing_or_remaining_work"
+    },
+    "Q-05": {
+      "slice": "VMQ-Q0-IBM",
+      "status": "PENDING",
+      "live_required": true,
+      "live_when": "preprod",
+      "continuation_disposition": "not_in_this_slice_reconciled_to_existing_or_remaining_work"
+    },
+    "Q-06": {
+      "slice": "VMQ-Q0-IBM",
+      "status": "PENDING",
+      "live_required": true,
+      "live_when": "preprod",
+      "continuation_disposition": "not_in_this_slice_reconciled_to_existing_or_remaining_work"
+    },
+    "I-01": {
+      "slice": "VMQ-Q1",
+      "status": "PENDING",
+      "live_required": true,
+      "live_when": "preprod",
+      "continuation_disposition": "not_in_this_slice_reconciled_to_existing_or_remaining_work"
+    },
+    "I-02": {
+      "slice": "VMQ-Q1",
+      "status": "PENDING",
+      "live_required": true,
+      "live_when": "preprod",
+      "continuation_disposition": "not_in_this_slice_reconciled_to_existing_or_remaining_work"
+    },
+    "I-03": {
+      "slice": "VMQ-Q1",
+      "status": "PENDING",
+      "live_required": true,
+      "live_when": "preprod",
+      "continuation_disposition": "not_in_this_slice_reconciled_to_existing_or_remaining_work"
+    },
+    "I-04": {
+      "slice": "VMQ-Q1",
+      "status": "PENDING",
+      "live_required": true,
+      "live_when": "preprod",
+      "continuation_disposition": "not_in_this_slice_reconciled_to_existing_or_remaining_work"
+    },
+    "I-05": {
+      "slice": "VMQ-Q1",
+      "status": "PENDING",
+      "live_required": true,
+      "live_when": "preprod",
+      "continuation_disposition": "not_in_this_slice_reconciled_to_existing_or_remaining_work"
+    },
+    "I-06": {
+      "slice": "VMQ-Q1",
+      "status": "PENDING",
+      "live_required": true,
+      "live_when": "preprod",
+      "continuation_disposition": "not_in_this_slice_reconciled_to_existing_or_remaining_work"
+    },
+    "Q-09": {
+      "slice": "VMQ-Q1",
+      "status": "PENDING",
+      "live_required": true,
+      "live_when": "preprod",
+      "continuation_disposition": "not_in_this_slice_reconciled_to_existing_or_remaining_work"
+    },
+    "S-01": {
+      "slice": "VMQ-O",
+      "status": "PENDING",
+      "live_required": true,
+      "live_when": "preprod",
+      "continuation_disposition": "not_in_this_slice_reconciled_to_existing_or_remaining_work"
+    },
+    "S-02": {
+      "slice": "VMQ-O",
+      "status": "PENDING",
+      "live_required": true,
+      "live_when": "preprod",
+      "continuation_disposition": "not_in_this_slice_reconciled_to_existing_or_remaining_work"
+    },
+    "S-03": {
+      "slice": "VMQ-O",
+      "status": "PENDING",
+      "live_required": true,
+      "live_when": "preprod",
+      "continuation_disposition": "not_in_this_slice_reconciled_to_existing_or_remaining_work"
+    },
+    "U-01": {
+      "slice": "VMQ-U",
+      "status": "PENDING",
+      "live_required": true,
+      "live_when": "preprod",
+      "continuation_disposition": "not_in_this_slice_reconciled_to_existing_or_remaining_work"
+    },
+    "U-02": {
+      "slice": "VMQ-U",
+      "status": "PENDING",
+      "live_required": true,
+      "live_when": "preprod",
+      "continuation_disposition": "not_in_this_slice_reconciled_to_existing_or_remaining_work"
+    },
+    "R-01": {
+      "slice": "VMQ-R",
+      "status": "PENDING",
+      "live_required": true,
+      "live_when": "postdeploy",
+      "continuation_disposition": "not_in_this_slice_reconciled_to_existing_or_remaining_work"
+    },
+    "R-02": {
+      "slice": "VMQ-R",
+      "status": "PENDING",
+      "live_required": true,
+      "live_when": "preprod",
+      "continuation_disposition": "not_in_this_slice_reconciled_to_existing_or_remaining_work"
+    },
+    "R-03": {
+      "slice": "VMQ-R",
+      "status": "PENDING",
+      "live_required": true,
+      "live_when": "postdeploy",
+      "continuation_disposition": "not_in_this_slice_reconciled_to_existing_or_remaining_work"
+    },
+    "R-04": {
+      "slice": "VMQ-R",
+      "status": "PENDING",
+      "live_required": false,
+      "live_when": "preprod",
+      "continuation_disposition": "not_in_this_slice_reconciled_to_existing_or_remaining_work"
+    },
+    "QM-01": {
+      "slice": "VMQ-Q0",
+      "status": "PENDING",
+      "live_required": true,
+      "live_when": "preprod",
+      "continuation_disposition": "not_in_this_slice_reconciled_to_existing_or_remaining_work"
+    },
+    "QM-02": {
+      "slice": "VMQ-Q0",
+      "status": "PENDING",
+      "live_required": true,
+      "live_when": "preprod",
+      "continuation_disposition": "not_in_this_slice_reconciled_to_existing_or_remaining_work"
+    },
+    "QM-03": {
+      "slice": "VMQ-Q0",
+      "status": "PENDING",
+      "live_required": true,
+      "live_when": "preprod",
+      "continuation_disposition": "not_in_this_slice_reconciled_to_existing_or_remaining_work"
+    },
+    "QM-04": {
+      "slice": "VMQ-Q0",
+      "status": "PENDING",
+      "live_required": true,
+      "live_when": "preprod",
+      "continuation_disposition": "not_in_this_slice_reconciled_to_existing_or_remaining_work"
+    },
+    "QM-05": {
+      "slice": "VMQ-Q0",
+      "status": "PENDING",
+      "live_required": false,
+      "live_when": "preprod",
+      "continuation_disposition": "not_in_this_slice_reconciled_to_existing_or_remaining_work"
+    },
+    "QM-06": {
+      "slice": "VMQ-Q0",
+      "status": "PENDING",
+      "live_required": false,
+      "live_when": "preprod",
+      "continuation_disposition": "not_in_this_slice_reconciled_to_existing_or_remaining_work"
+    },
+    "QM-07": {
+      "slice": "VMQ-Q0-IBM",
+      "status": "PENDING",
+      "live_required": true,
+      "live_when": "preprod",
+      "continuation_disposition": "not_in_this_slice_reconciled_to_existing_or_remaining_work"
+    },
+    "QM-08": {
+      "slice": "VMQ-Q0-IBM",
+      "status": "PENDING",
+      "live_required": true,
+      "live_when": "preprod",
+      "continuation_disposition": "not_in_this_slice_reconciled_to_existing_or_remaining_work"
+    },
+    "QM-09": {
+      "slice": "VMQ-Q0",
+      "status": "PENDING",
+      "live_required": true,
+      "live_when": "preprod",
+      "continuation_disposition": "not_in_this_slice_reconciled_to_existing_or_remaining_work"
+    },
+    "VMQ-MEM-01": {
+      "slice": "VMQ-MEM",
+      "status": "REVIEW",
+      "live_required": true,
+      "live_when": "preprod",
+      "continuation_disposition": "not_in_this_slice_reconciled_to_existing_or_remaining_work"
+    },
+    "VMQ-TIME-01": {
+      "slice": "VMQ-MEM-TIME",
+      "status": "READY_FOR_LIVE",
+      "live_required": true,
+      "live_when": "postdeploy",
+      "continuation_disposition": "not_in_this_slice_reconciled_to_existing_or_remaining_work"
+    },
+    "VMQ-TIME-02": {
+      "slice": "VMQ-MEM-TIME",
+      "status": "READY_FOR_LIVE",
+      "live_required": true,
+      "live_when": "postdeploy",
+      "continuation_disposition": "not_in_this_slice_reconciled_to_existing_or_remaining_work"
+    },
+    "VMQ-TIME-03": {
+      "slice": "VMQ-MEM-TIME",
+      "status": "READY_FOR_LIVE",
+      "live_required": true,
+      "live_when": "postdeploy",
+      "continuation_disposition": "not_in_this_slice_reconciled_to_existing_or_remaining_work"
+    },
+    "VMQ-TIME-04": {
+      "slice": "VMQ-MEM-TIME",
+      "status": "REVIEW",
+      "live_required": false,
+      "live_when": "preprod",
+      "continuation_disposition": "not_in_this_slice_reconciled_to_existing_or_remaining_work"
+    },
+    "VMQ-TIME-05": {
+      "slice": "VMQ-MEM-TIME",
+      "status": "REVIEW",
+      "live_required": false,
+      "live_when": "preprod",
+      "continuation_disposition": "not_in_this_slice_reconciled_to_existing_or_remaining_work"
+    },
+    "VMQ-TIME-07": {
+      "slice": "VMQ-MEM-TIME",
+      "status": "READY_FOR_LIVE",
+      "live_required": true,
+      "live_when": "postdeploy",
+      "continuation_disposition": "not_in_this_slice_reconciled_to_existing_or_remaining_work"
+    },
+    "VMQ-TIME-08": {
+      "slice": "VMQ-MEM-TIME",
+      "status": "PENDING",
+      "live_required": true,
+      "live_when": "preprod",
+      "continuation_disposition": "not_in_this_slice_reconciled_to_existing_or_remaining_work"
+    },
+    "VMQ-TIME-09": {
+      "slice": "VMQ-MEM-TIME",
+      "status": "READY_FOR_LIVE",
+      "live_required": true,
+      "live_when": "postdeploy",
+      "continuation_disposition": "not_in_this_slice_reconciled_to_existing_or_remaining_work"
+    },
+    "VMQ-NEXT-01": {
+      "slice": "VMQ-MEM-NEXT",
+      "status": "READY_FOR_LIVE",
+      "live_required": true,
+      "live_when": "postdeploy",
+      "continuation_disposition": "not_in_this_slice_reconciled_to_existing_or_remaining_work"
+    }
+  }
+}

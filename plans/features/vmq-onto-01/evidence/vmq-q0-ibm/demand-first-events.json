@@ -1,0 +1,264 @@
+{
+  "schema": "vmq-continuation-q03-probe-v1",
+  "date": "2026-12-23",
+  "base_version": "2.58.380",
+  "mode": "controlled_local_adapter_no_network_no_real_ibm_credentials",
+  "external_hardware_live": false,
+  "external_blocker": "IBM Quantum real QPU verification (Q-04/QM-08) requires owner credentials/quota; this probe proves decision/event mechanics.",
+  "scenarios": [
+    {
+      "scenario": "unconfigured",
+      "events": [
+        {
+          "event_name": "random_ibm_demand",
+          "outcome": "skipped",
+          "level": "INFO",
+          "component": "random",
+          "stage": "demand",
+          "provider": "ibm_quantum",
+          "chat_id": "42",
+          "entity_ids": {
+            "decision": "not_submitted",
+            "reason": "provider_unconfigured",
+            "origin": "operation",
+            "purpose": "nostalgia_schedule",
+            "job_id": null,
+            "task_job_id": null,
+            "requested_at": 1797997221,
+            "pool_ready": 0,
+            "primary_provider": "ibm_quantum",
+            "resolved_primary": null,
+            "effective_provider": null,
+            "effective_source": "deferred",
+            "effective_order": [
+              "ibm_quantum"
+            ],
+            "fallback_order_mode": "primary_only",
+            "skip_reasons": [
+              {
+                "provider": "ibm_quantum",
+                "reason": "provider_unconfigured"
+              }
+            ]
+          }
+        }
+      ],
+      "tasks": 0
+    },
+    {
+      "scenario": "auth_failed",
+      "events": [
+        {
+          "event_name": "random_ibm_demand",
+          "outcome": "skipped",
+          "level": "INFO",
+          "component": "random",
+          "stage": "demand",
+          "provider": "ibm_quantum",
+          "chat_id": "42",
+          "entity_ids": {
+            "decision": "not_submitted",
+            "reason": "auth_failed",
+            "origin": "operation",
+            "purpose": "initiative_schedule",
+            "job_id": null,
+            "task_job_id": null,
+            "requested_at": 1797997221,
+            "pool_ready": 0,
+            "primary_provider": "ibm_quantum",
+            "resolved_primary": "ibm_quantum",
+            "effective_provider": null,
+            "effective_source": "deferred",
+            "effective_order": [
+              "ibm_quantum"
+            ],
+            "fallback_order_mode": "primary_only",
+            "skip_reasons": [
+              {
+                "provider": "ibm_quantum",
+                "reason": "auth_failed"
+              }
+            ]
+          }
+        }
+      ],
+      "tasks": 0
+    },
+    {
+      "scenario": "daily_job_limit",
+      "events": [
+        {
+          "event_name": "random_ibm_demand",
+          "outcome": "skipped",
+          "level": "INFO",
+          "component": "random",
+          "stage": "demand",
+          "provider": "ibm_quantum",
+          "chat_id": "42",
+          "entity_ids": {
+            "decision": "not_submitted",
+            "reason": "daily_job_limit",
+            "origin": "operation",
+            "purpose": "initiative_schedule",
+            "job_id": null,
+            "task_job_id": null,
+            "requested_at": 1797997221,
+            "pool_ready": 0,
+            "primary_provider": "ibm_quantum",
+            "resolved_primary": "ibm_quantum",
+            "effective_provider": null,
+            "effective_source": "deferred",
+            "effective_order": [
+              "ibm_quantum"
+            ],
+            "fallback_order_mode": "primary_only",
+            "skip_reasons": [
+              {
+                "provider": "ibm_quantum",
+                "reason": "reserve_empty"
+              }
+            ]
+          }
+        }
+      ],
+      "tasks": 0
+    },
+    {
+      "scenario": "attempted_fresh",
+      "draw": {
+        "source": "pseudorandom",
+        "provider_id": null
+      },
+      "refill_calls": [
+        {
+          "force": true,
+          "purpose": "nostalgia_schedule"
+        }
+      ],
+      "events": [
+        {
+          "event_name": "random_ibm_demand",
+          "outcome": "pending_external",
+          "level": "INFO",
+          "component": "random",
+          "stage": "demand",
+          "provider": "ibm_quantum",
+          "chat_id": "42",
+          "entity_ids": {
+            "decision": "attempted_fresh",
+            "reason": null,
+            "origin": "operation",
+            "purpose": "nostalgia_schedule",
+            "job_id": null,
+            "task_job_id": null,
+            "requested_at": 1797997222,
+            "pool_ready": 0,
+            "primary_provider": "ibm_quantum",
+            "resolved_primary": "ibm_quantum",
+            "effective_provider": null,
+            "effective_source": "pseudorandom",
+            "effective_order": [
+              "ibm_quantum",
+              "anu",
+              "lfdr"
+            ],
+            "fallback_order_mode": "automatic",
+            "skip_reasons": [
+              {
+                "provider": "ibm_quantum",
+                "reason": "reserve_empty"
+              },
+              {
+                "provider": "anu",
+                "reason": "provider_unconfigured"
+              },
+              {
+                "provider": "lfdr",
+                "reason": "reserve_empty"
+              }
+            ]
+          }
+        }
+      ],
+      "tasks": 0
+    },
+    {
+      "scenario": "joined_inflight",
+      "events": [
+        {
+          "event_name": "random_ibm_demand",
+          "outcome": "success",
+          "level": "INFO",
+          "component": "random",
+          "stage": "demand",
+          "provider": "ibm_quantum",
+          "chat_id": "42",
+          "entity_ids": {
+            "decision": "joined_inflight",
+            "reason": "job_in_progress",
+            "origin": "operation",
+            "purpose": "initiative_schedule",
+            "job_id": "IBM-ACTIVE-PROBE",
+            "task_job_id": "7e3f3f08931042daa372d9d21cc20c17",
+            "requested_at": 1797997222,
+            "pool_ready": 0,
+            "primary_provider": "ibm_quantum",
+            "resolved_primary": "ibm_quantum",
+            "effective_provider": null,
+            "effective_source": "deferred",
+            "effective_order": [
+              "ibm_quantum"
+            ],
+            "fallback_order_mode": "primary_only",
+            "skip_reasons": [
+              {
+                "provider": "ibm_quantum",
+                "reason": "reserve_empty"
+              }
+            ]
+          }
+        }
+      ],
+      "tasks": 1
+    },
+    {
+      "scenario": "job_submitted",
+      "events": [
+        {
+          "event_name": "random_ibm_demand",
+          "outcome": "success",
+          "level": "INFO",
+          "component": "random",
+          "stage": "demand",
+          "provider": "ibm_quantum",
+          "chat_id": "42",
+          "entity_ids": {
+            "decision": "job_submitted",
+            "reason": null,
+            "origin": "on_demand",
+            "purpose": "deep_sleep",
+            "job_id": "IBM-JOB-PROBE",
+            "task_job_id": null,
+            "requested_at": 1001,
+            "pool_ready": 0
+          }
+        },
+        {
+          "event_name": "random_batch",
+          "outcome": "success",
+          "level": "INFO",
+          "component": "random",
+          "stage": "receive",
+          "provider": "ibm_quantum",
+          "entity_ids": {
+            "batch_id": "batch-probe",
+            "job_id": "IBM-JOB-PROBE",
+            "length": 4,
+            "config_fp": "778416fe26e6"
+          }
+        }
+      ],
+      "tasks": 0
+    }
+  ]
+}

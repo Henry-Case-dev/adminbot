@@ -1,0 +1,403 @@
+{
+  "schema": "vmq-continuation-q02-failover-matrix-v1",
+  "date": "2026-12-23",
+  "base_version": "2.58.380",
+  "mode": "controlled_local_providers_no_network",
+  "live_provider_matrix_completed": false,
+  "external_residual": "Real external provider matrix (IBM/ANU/LfDR) still requires live provider access; local controlled responses prove reason codes, persisted selection and event fields.",
+  "prng_last": true,
+  "scenarios": [
+    {
+      "scenario": "unconfigured",
+      "expected_reason": "provider_unconfigured",
+      "draw": {
+        "source": "pseudorandom",
+        "provider_id": null,
+        "fallback_reason": "provider_unavailable"
+      },
+      "event": {
+        "event_name": "random_fallback",
+        "outcome": "silent",
+        "level": "WARN",
+        "component": "random",
+        "stage": "fallback",
+        "reason_code": "random_fallback",
+        "entity_ids": {
+          "blocker": "provider_unavailable",
+          "deferred": false,
+          "transition": "prng",
+          "selected_source": "quantum",
+          "effective_source": "pseudorandom",
+          "primary_provider": "ibm_quantum",
+          "resolved_primary": "lfdr",
+          "effective_provider": null,
+          "effective_order": [
+            "ibm_quantum",
+            "anu",
+            "lfdr"
+          ],
+          "fallback_order": [
+            "anu",
+            "lfdr"
+          ],
+          "fallback_order_mode": "manual",
+          "fallback_reason": null,
+          "skip_reasons": [
+            {
+              "provider": "ibm_quantum",
+              "reason": "provider_unconfigured"
+            },
+            {
+              "provider": "anu",
+              "reason": "provider_unconfigured"
+            },
+            {
+              "provider": "lfdr",
+              "reason": "reserve_empty"
+            }
+          ]
+        }
+      },
+      "demand_event": null,
+      "checks": {
+        "selected_source": "quantum",
+        "effective_source": "pseudorandom",
+        "effective_provider": null,
+        "effective_order": [
+          "ibm_quantum",
+          "anu",
+          "lfdr"
+        ],
+        "fallback_order": [
+          "anu",
+          "lfdr"
+        ],
+        "skip_reasons": [
+          {
+            "provider": "ibm_quantum",
+            "reason": "provider_unconfigured"
+          },
+          {
+            "provider": "anu",
+            "reason": "provider_unconfigured"
+          },
+          {
+            "provider": "lfdr",
+            "reason": "reserve_empty"
+          }
+        ],
+        "prng_is_not_provider": true
+      }
+    },
+    {
+      "scenario": "auth_failed",
+      "expected_reason": "auth_failed",
+      "draw": {
+        "source": "quantum",
+        "provider_id": "lfdr",
+        "fallback_reason": "auth_failed"
+      },
+      "event": {
+        "event_name": "random_fallback",
+        "outcome": "silent",
+        "level": "INFO",
+        "component": "random",
+        "stage": "fallback",
+        "reason_code": "fallback_engaged",
+        "entity_ids": {
+          "blocker": "auth_failed",
+          "deferred": false,
+          "transition": "provider",
+          "selected_source": "quantum",
+          "effective_source": "quantum",
+          "primary_provider": "anu",
+          "resolved_primary": "anu",
+          "effective_provider": "lfdr",
+          "effective_order": [
+            "anu",
+            "lfdr"
+          ],
+          "fallback_order": [
+            "lfdr"
+          ],
+          "fallback_order_mode": "manual",
+          "fallback_reason": "auth_failed",
+          "skip_reasons": [
+            {
+              "provider": "anu",
+              "reason": "auth_failed"
+            }
+          ]
+        }
+      },
+      "demand_event": null,
+      "checks": {
+        "selected_source": "quantum",
+        "effective_source": "quantum",
+        "effective_provider": "lfdr",
+        "effective_order": [
+          "anu",
+          "lfdr"
+        ],
+        "fallback_order": [
+          "lfdr"
+        ],
+        "skip_reasons": [
+          {
+            "provider": "anu",
+            "reason": "auth_failed"
+          }
+        ],
+        "prng_is_not_provider": true
+      }
+    },
+    {
+      "scenario": "quota_exhausted",
+      "expected_reason": "quota_exhausted",
+      "draw": {
+        "source": "quantum",
+        "provider_id": "lfdr",
+        "fallback_reason": "quota_exhausted"
+      },
+      "event": {
+        "event_name": "random_fallback",
+        "outcome": "silent",
+        "level": "INFO",
+        "component": "random",
+        "stage": "fallback",
+        "reason_code": "fallback_engaged",
+        "entity_ids": {
+          "blocker": "quota_exhausted",
+          "deferred": false,
+          "transition": "provider",
+          "selected_source": "quantum",
+          "effective_source": "quantum",
+          "primary_provider": "anu",
+          "resolved_primary": "anu",
+          "effective_provider": "lfdr",
+          "effective_order": [
+            "anu",
+            "lfdr"
+          ],
+          "fallback_order": [
+            "lfdr"
+          ],
+          "fallback_order_mode": "manual",
+          "fallback_reason": "quota_exhausted",
+          "skip_reasons": [
+            {
+              "provider": "anu",
+              "reason": "quota_exhausted"
+            }
+          ]
+        }
+      },
+      "demand_event": null,
+      "checks": {
+        "selected_source": "quantum",
+        "effective_source": "quantum",
+        "effective_provider": "lfdr",
+        "effective_order": [
+          "anu",
+          "lfdr"
+        ],
+        "fallback_order": [
+          "lfdr"
+        ],
+        "skip_reasons": [
+          {
+            "provider": "anu",
+            "reason": "quota_exhausted"
+          }
+        ],
+        "prng_is_not_provider": true
+      }
+    },
+    {
+      "scenario": "validation_failed",
+      "expected_reason": "validation_failed",
+      "draw": {
+        "source": "quantum",
+        "provider_id": "lfdr",
+        "fallback_reason": "validation_failed"
+      },
+      "event": {
+        "event_name": "random_fallback",
+        "outcome": "silent",
+        "level": "INFO",
+        "component": "random",
+        "stage": "fallback",
+        "reason_code": "fallback_engaged",
+        "entity_ids": {
+          "blocker": "validation_failed",
+          "deferred": false,
+          "transition": "provider",
+          "selected_source": "quantum",
+          "effective_source": "quantum",
+          "primary_provider": "anu",
+          "resolved_primary": "anu",
+          "effective_provider": "lfdr",
+          "effective_order": [
+            "anu",
+            "lfdr"
+          ],
+          "fallback_order": [
+            "lfdr"
+          ],
+          "fallback_order_mode": "manual",
+          "fallback_reason": "validation_failed",
+          "skip_reasons": [
+            {
+              "provider": "anu",
+              "reason": "validation_failed"
+            }
+          ]
+        }
+      },
+      "demand_event": null,
+      "checks": {
+        "selected_source": "quantum",
+        "effective_source": "quantum",
+        "effective_provider": "lfdr",
+        "effective_order": [
+          "anu",
+          "lfdr"
+        ],
+        "fallback_order": [
+          "lfdr"
+        ],
+        "skip_reasons": [
+          {
+            "provider": "anu",
+            "reason": "validation_failed"
+          }
+        ],
+        "prng_is_not_provider": true
+      }
+    },
+    {
+      "scenario": "timeout",
+      "expected_reason": "timeout",
+      "draw": {
+        "source": "quantum",
+        "provider_id": "lfdr",
+        "fallback_reason": "timeout"
+      },
+      "event": {
+        "event_name": "random_fallback",
+        "outcome": "silent",
+        "level": "INFO",
+        "component": "random",
+        "stage": "fallback",
+        "reason_code": "fallback_engaged",
+        "entity_ids": {
+          "blocker": "timeout",
+          "deferred": false,
+          "transition": "provider",
+          "selected_source": "quantum",
+          "effective_source": "quantum",
+          "primary_provider": "anu",
+          "resolved_primary": "anu",
+          "effective_provider": "lfdr",
+          "effective_order": [
+            "anu",
+            "lfdr"
+          ],
+          "fallback_order": [
+            "lfdr"
+          ],
+          "fallback_order_mode": "manual",
+          "fallback_reason": "timeout",
+          "skip_reasons": [
+            {
+              "provider": "anu",
+              "reason": "timeout"
+            }
+          ]
+        }
+      },
+      "demand_event": null,
+      "checks": {
+        "selected_source": "quantum",
+        "effective_source": "quantum",
+        "effective_provider": "lfdr",
+        "effective_order": [
+          "anu",
+          "lfdr"
+        ],
+        "fallback_order": [
+          "lfdr"
+        ],
+        "skip_reasons": [
+          {
+            "provider": "anu",
+            "reason": "timeout"
+          }
+        ],
+        "prng_is_not_provider": true
+      }
+    },
+    {
+      "scenario": "stale_config",
+      "expected_reason": "stale_config",
+      "draw": {
+        "source": "quantum",
+        "provider_id": "lfdr",
+        "fallback_reason": "stale_config"
+      },
+      "event": {
+        "event_name": "random_fallback",
+        "outcome": "silent",
+        "level": "INFO",
+        "component": "random",
+        "stage": "fallback",
+        "reason_code": "fallback_engaged",
+        "entity_ids": {
+          "blocker": "stale_config",
+          "deferred": false,
+          "transition": "provider",
+          "selected_source": "quantum",
+          "effective_source": "quantum",
+          "primary_provider": "anu",
+          "resolved_primary": "anu",
+          "effective_provider": "lfdr",
+          "effective_order": [
+            "anu",
+            "lfdr"
+          ],
+          "fallback_order": [
+            "lfdr"
+          ],
+          "fallback_order_mode": "manual",
+          "fallback_reason": "stale_config",
+          "skip_reasons": [
+            {
+              "provider": "anu",
+              "reason": "stale_config"
+            }
+          ]
+        }
+      },
+      "demand_event": null,
+      "checks": {
+        "selected_source": "quantum",
+        "effective_source": "quantum",
+        "effective_provider": "lfdr",
+        "effective_order": [
+          "anu",
+          "lfdr"
+        ],
+        "fallback_order": [
+          "lfdr"
+        ],
+        "skip_reasons": [
+          {
+            "provider": "anu",
+            "reason": "stale_config"
+          }
+        ],
+        "prng_is_not_provider": true
+      }
+    }
+  ]
+}
