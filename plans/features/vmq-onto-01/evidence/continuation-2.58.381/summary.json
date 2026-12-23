@@ -4,7 +4,7 @@
   "task": "vmq-onto-01 continuation on production 2.58.381 (QAN consumer influence I-01..I-06/Q-09)",
   "base_commit": "ef156bd5ca0dc79eef1039b8a0af48c26b24fecd",
   "base_version": "2.58.381",
-  "product_candidate": "f325da69eeae4e1619e764393d1ffd3a656b2237",
+  "product_candidate": "deb5874d36b3c465b017a990ad307ec53d3d7798",
   "branch": "feature/vmq-onto-01-continuation",
   "map_status_counts_before": {
     "REVIEW": 7,
@@ -26,19 +26,19 @@
   "artifacts": {
     "readme": {
       "path": "plans/features/vmq-onto-01/evidence/continuation-2.58.381/README.md",
-      "sha256": "3fcfd397dc12c7f39e44722a6708b457efd8c05547ba7332e729821da3ffba6e"
+      "sha256": "d728626053cb593d99aae41849ca2d12cdb213260319bd3e2a5bc808c986db53"
     },
     "consumer_influence_probe": {
       "path": "plans/features/vmq-onto-01/evidence/continuation-2.58.381/consumer-influence-probe.json",
-      "sha256": "1c1793302e277a8820daf847680a4b3f1f114e483beb12ec01080fdc547d50ea"
+      "sha256": "8ed01abbb70acca9c293f88f4d635bcbbe8bb75141f2ef6df9b898c7d8e304d3"
     },
     "probe_script": {
       "path": "plans/features/vmq-onto-01/evidence/continuation-2.58.381/probe_consumer_influence.py",
-      "sha256": "1252ac4b98475c0062e2a80e3e199325db2f0ab64a70c68684f75d97c028f74f"
+      "sha256": "6c894fa6cc56a05b44b8bf75763571515a4e599e330bea80b900ac5d598ffc8c"
     },
     "tests": {
       "path": "tests/test_vmq_q1_consumer_influence.py",
-      "sha256": "1038a5f92e8c3d43806d31ce9eae406cd0a964f5a9a7371b5aebe5cabecab02e"
+      "sha256": "2cfa5ee752495abfd634c62240554b920e787b43d52756e93c044e57f774404f"
     }
   },
   "rows": {
@@ -164,14 +164,15 @@
       "status_after": "REVIEW",
       "live_required": true,
       "live_when": "preprod",
-      "local_disposition": "implemented_local_review_round3_fixed_ready_for_review_live_pending",
+      "local_disposition": "implemented_local_review_round3_no_change_fixed_ready_for_review_live_pending",
       "implemented": [
-        "services/nostalgia_worker.py::_pick_candidate applies chosen episode to actual shown candidate for all eligible pool sizes (2-4 and >4)",
-        "selection event decision_delivered=false until applied; separate decision_delivered event after candidate/prompt grounding built",
-        "single-eligible/deferred paths emit no false selection/delivery; _emit_qan_persisted after confirmed send"
+        "services/nostalgia_worker.py::_pick_candidate applies chosen episode only when it changes episode/order/output for all pool sizes 2-4 and >4",
+        "no-change baseline draw (index0) keeps selection_changed=false/decision_delivered=false and emits no decision_delivered/published event; _emit_qan_persisted skips no-change candidates",
+        "single-eligible and deferred paths make no false influence/delivery claims; changed draws still produce different shown_refs/year_lines/text/prompt and truthful decision event"
       ],
       "tests": [
         "tests/test_vmq_q1_consumer_influence.py::test_i02_pick_candidate_applies_qan_focus_for_all_pool_sizes",
+        "tests/test_vmq_q1_consumer_influence.py::test_i02_pick_candidate_deferred_draw_no_false_influence",
         "tests/test_vmq_q1_consumer_influence.py::test_i02_single_eligible_episode_does_not_claim_influence",
         "tests/test_vmq_q1_consumer_influence.py::test_i02_nostalgia_direction_uses_qan_focus_with_truthful_trace"
       ],
@@ -202,7 +203,7 @@
               "chosen_focus_ref": "episode:ep-3",
               "deterministic_reference_choice": "episode:ep-3",
               "selection_changed": false,
-              "decision_delivered": true,
+              "decision_delivered": false,
               "operation_id": "p1"
             },
             "events": [
@@ -212,13 +213,6 @@
                 "baseline": "episode:ep-3",
                 "selection_changed": false,
                 "decision_delivered": false
-              },
-              {
-                "stage": "decision_delivered",
-                "chosen": "episode:ep-3",
-                "baseline": "episode:ep-3",
-                "selection_changed": false,
-                "decision_delivered": true
               }
             ]
           },
@@ -267,6 +261,8 @@
           }
         ],
         "different_output": true,
+        "no_change_truthful": true,
+        "changed_truthful": true,
         "single_no_influence": {
           "u": 0.99,
           "pool_size": 1,
@@ -688,12 +684,12 @@
   "checks": {
     "new_test_file": {
       "path": "tests/test_vmq_q1_consumer_influence.py",
-      "passed": 13,
+      "passed": 14,
       "failed": 0
     },
     "targeted_archive_qnd_status_initiative": {
       "files": 9,
-      "passed": 130,
+      "passed": 131,
       "failed": 0
     },
     "mca10a_block_a_e": {
@@ -722,31 +718,29 @@
     },
     "independent_probe_clean_rerun": {
       "i02_same_pool": {
-        "draw0_shown": [
-          "episode:ep-3",
-          "episode:ep-2",
-          "episode:ep-1",
-          "episode:ep-0"
-        ],
-        "draw1_shown": [
+        "draw0_decision_delivered": false,
+        "draw0_events_only_selected": true,
+        "draw1_selection_changed": true,
+        "draw1_decision_delivered": true,
+        "draw1_shown_refs": [
           "episode:ep-1",
           "episode:ep-3",
           "episode:ep-2",
           "episode:ep-0"
-        ],
-        "decision_event_after_apply": true
+        ]
       },
       "i02_deferred": {
         "selection_changed": false,
         "decision_delivered": false
       },
-      "result": "B1 fixed (output/year_lines/text differ; decision event truthful)"
+      "result": "no-change truthful confirmed (B1/B2 fixes preserved)"
     },
     "probe_script": "plans/features/vmq-onto-01/evidence/continuation-2.58.381/probe_consumer_influence.py ran OK (I-01 zero/success, I-02 same_pool_4/single, I-03..I-06/Q-09)",
     "js": "node --check web/app.js OK; 7 focused QRNG/R04-04 JS tests PASS",
     "py_compile": "changed modules/probes/test OK",
     "git_diff_check": "clean",
-    "ui": "no web/UI/JS changes; pure backend/telemetry; visual gate not applicable"
+    "ui": "no web/UI/JS changes; pure backend/telemetry; visual gate not applicable",
+    "new_probe": "plans/features/vmq-onto-01/evidence/continuation-2.58.381/probe_consumer_influence.py ran OK; I-02 no_change_truthful=true changed_truthful=true"
   },
   "environment_note": "slice-graph.json absent from base/branch/workspace; requirements_gate plan still reports only that missing historical graph file; no fabricated slice-graph added",
   "external_residual": {
@@ -771,7 +765,8 @@
   ],
   "product_candidates": [
     "fdf931e4669bb8ca6c84029a598e82276278e916",
-    "f325da69eeae4e1619e764393d1ffd3a656b2237"
+    "f325da69eeae4e1619e764393d1ffd3a656b2237",
+    "deb5874d36b3c465b017a990ad307ec53d3d7798"
   ],
   "review_round3": {
     "review_ref": "/workspace/adminbot/evidence/review-source-inputs-vmq/round3-consumer-influence/REVIEW.md",
@@ -789,5 +784,33 @@
       "tests/test_vmq_q1_consumer_influence.py"
     ],
     "status_effect": "none: I-01..I-06/Q-09 remain REVIEW; counts 14 REVIEW / 28 VERIFIED / 7 READY_FOR_LIVE / 24 PENDING"
+  },
+  "review_round3_followup": {
+    "scope": "targeted recheck blocker I-02 no-change baseline-index0 draw",
+    "fixed_in_candidate": "deb5874d36b3c465b017a990ad307ec53d3d7798",
+    "fix": "when chosen episode/content/order/prompt equal baseline: selection_changed=false, decision_delivered=false, no decision_delivered/published event; _emit_qan_persisted skips no-change candidates; changed draws still emit truthful selection_changed/decision_delivered; single/deferred truthful",
+    "evidence_refs": [
+      "plans/features/vmq-onto-01/evidence/continuation-2.58.381/README.md",
+      "plans/features/vmq-onto-01/evidence/continuation-2.58.381/consumer-influence-probe.json",
+      "plans/features/vmq-onto-01/evidence/continuation-2.58.381/probe_consumer_influence.py",
+      "tests/test_vmq_q1_consumer_influence.py"
+    ],
+    "independent_probe_clean_rerun": {
+      "i02_same_pool": {
+        "draw0_decision_delivered": false,
+        "draw0_events": [
+          "selected(decision=false)"
+        ],
+        "draw1_selection_changed": true,
+        "draw1_decision_delivered": true,
+        "draw1_output_changed": true
+      },
+      "i02_deferred": {
+        "selection_changed": false,
+        "decision_delivered": false
+      },
+      "result": "no-change truthful confirmed"
+    },
+    "status_effect": "none (I-01..I-06/Q-09 remain REVIEW; counts 14/28/7/24)"
   }
 }

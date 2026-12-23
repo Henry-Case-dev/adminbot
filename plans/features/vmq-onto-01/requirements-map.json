@@ -3152,8 +3152,8 @@
      "ref": "tests/test_vmq_q1_consumer_influence.py:: test_i01_archive_focus_selection_persisted_success_and_retry / test_i01_archive_zero_written_reports_not_persisted_honestly + plans/features/vmq-onto-01/evidence/continuation-2.58.381/consumer-influence-probe.json (I-01)",
      "observation": "Local success/zero archive evidence fixed in review round3: real episode_ids/count/refs on persisted success; zero/duplicate FINAL_NOT_USED reports not_persisted/count0/no evidence refs/skipped, coverage-only separated; preprod consumer-memory.json pending",
      "artifact_path": "plans/features/vmq-onto-01/evidence/continuation-2.58.381/consumer-influence-probe.json",
-     "artifact_sha256": "1c1793302e277a8820daf847680a4b3f1f114e483beb12ec01080fdc547d50ea",
-     "candidate_commit": "f325da69eeae4e1619e764393d1ffd3a656b2237",
+     "artifact_sha256": "8ed01abbb70acca9c293f88f4d635bcbbe8bb75141f2ef6df9b898c7d8e304d3",
+     "candidate_commit": "deb5874d36b3c465b017a990ad307ec53d3d7798",
      "candidate_deployed": false,
      "covers_row_acceptance": false,
      "live_evidence_pending": true,
@@ -3190,7 +3190,7 @@
    },
    "continuation_2_58_381": {
     "recorded_at": "2026-12-23",
-    "candidate_commit": "f325da69eeae4e1619e764393d1ffd3a656b2237",
+    "candidate_commit": "deb5874d36b3c465b017a990ad307ec53d3d7798",
     "previous_status": "PENDING",
     "status_after": "REVIEW",
     "status_basis": "local implementation + deterministic production-handler tests/probe complete; independent review and live preprod evidence pending",
@@ -3227,15 +3227,16 @@
     {
      "type": "test",
      "continuation_2_58_381": true,
-     "ref": "tests/test_vmq_q1_consumer_influence.py:: test_i02_pick_candidate_applies_qan_focus_for_all_pool_sizes / test_i02_single_eligible_episode_does_not_claim_influence + plans/features/vmq-onto-01/evidence/continuation-2.58.381/consumer-influence-probe.json (I-02)",
-     "observation": "Local consumer-level QAN focus fixed in review round3: _pick_candidate applies chosen episode for pool 2-4 and >4 (shown_refs/year_lines/text/prompt differ), decision event only after apply, single/deferred no false influence; preprod consumer-nostalgia.json/publication live pending",
+     "ref": "tests/test_vmq_q1_consumer_influence.py:: test_i02_pick_candidate_applies_qan_focus_for_all_pool_sizes / test_i02_pick_candidate_deferred_draw_no_false_influence / test_i02_single_eligible_episode_does_not_claim_influence + plans/features/vmq-onto-01/evidence/continuation-2.58.381/consumer-influence-probe.json (I-02)",
+     "observation": "nostalgia consumer-level QAN focus: baseline u=0.0 no-change reports selection_changed=false/decision_delivered=false with no decision/published event; changed draws change actual shown_refs/year_lines/text/prompt and emit truthful decision event; single/deferred no false influence; preprod consumer-nostalgia.json publication live pending",
      "artifact_path": "plans/features/vmq-onto-01/evidence/continuation-2.58.381/consumer-influence-probe.json",
-     "artifact_sha256": "1c1793302e277a8820daf847680a4b3f1f114e483beb12ec01080fdc547d50ea",
-     "candidate_commit": "f325da69eeae4e1619e764393d1ffd3a656b2237",
+     "artifact_sha256": "8ed01abbb70acca9c293f88f4d635bcbbe8bb75141f2ef6df9b898c7d8e304d3",
+     "candidate_commit": "deb5874d36b3c465b017a990ad307ec53d3d7798",
      "candidate_deployed": false,
      "covers_row_acceptance": false,
      "live_evidence_pending": true,
-     "review_round3_fix": true
+     "review_round3_fix": true,
+     "review_round3_followup": true
     }
    ],
    "expected_evidence": [
@@ -3268,13 +3269,14 @@
    },
    "continuation_2_58_381": {
     "recorded_at": "2026-12-23",
-    "candidate_commit": "f325da69eeae4e1619e764393d1ffd3a656b2237",
+    "candidate_commit": "deb5874d36b3c465b017a990ad307ec53d3d7798",
     "previous_status": "PENDING",
     "status_after": "REVIEW",
     "status_basis": "local implementation + deterministic production-handler tests/probe complete; independent review and live preprod evidence pending",
     "area": "nostalgia",
     "tests": [
      "tests/test_vmq_q1_consumer_influence.py::test_i02_pick_candidate_applies_qan_focus_for_all_pool_sizes",
+     "tests/test_vmq_q1_consumer_influence.py::test_i02_pick_candidate_deferred_draw_no_false_influence",
      "tests/test_vmq_q1_consumer_influence.py::test_i02_single_eligible_episode_does_not_claim_influence",
      "tests/test_vmq_q1_consumer_influence.py::test_i02_nostalgia_direction_uses_qan_focus_with_truthful_trace"
     ],
@@ -3285,8 +3287,9 @@
      "plans/features/vmq-onto-01/evidence/continuation-2.58.381/summary.json",
      "tests/test_vmq_q1_consumer_influence.py"
     ],
-    "residual": "direction baseline/chosen + truthful QAN event; preprod consumer-nostalgia.json/publication live pending",
-    "review_round3_fix": "Local consumer-level QAN focus fixed in review round3: _pick_candidate applies chosen episode for pool 2-4 and >4 (shown_refs/year_lines/text/prompt differ), decision event only after apply, single/deferred no false influence; preprod consumer-nostalgia.json/publication live pending"
+    "residual": "real preprod consumer-nostalgia.json publication/anti-spam evidence pending; independent review re-check pending",
+    "review_round3_fix": "Local consumer-level QAN focus fixed in review round3: _pick_candidate applies chosen episode for pool 2-4 and >4 (shown_refs/year_lines/text/prompt differ), decision event only after apply, single/deferred no false influence; preprod consumer-nostalgia.json/publication live pending",
+    "review_round3_followup": "no-change baseline draw selection_changed=false/decision_delivered=false/no decision or published event; changed draws alter candidate/prompt and emit truthful decision event; single/deferred truthful"
    }
   },
   {
@@ -3309,8 +3312,8 @@
      "ref": "tests/test_vmq_q1_consumer_influence.py:: test_i03_ordinary_sleep_qan_focus_persists_truthful_influence + plans/features/vmq-onto-01/evidence/continuation-2.58.381/consumer-influence-probe.json (I-03)",
      "observation": "ordinary sleep: cluster focus QAN selection + real belief persist + watermark/idempotent retry; preprod consumer-sleep.json pending. Controlled local production handlers with scripted external provider/model/transport boundary and temporary SQLite; no QPU/network/prod writes.",
      "artifact_path": "plans/features/vmq-onto-01/evidence/continuation-2.58.381/consumer-influence-probe.json",
-     "artifact_sha256": "1c1793302e277a8820daf847680a4b3f1f114e483beb12ec01080fdc547d50ea",
-     "candidate_commit": "f325da69eeae4e1619e764393d1ffd3a656b2237",
+     "artifact_sha256": "8ed01abbb70acca9c293f88f4d635bcbbe8bb75141f2ef6df9b898c7d8e304d3",
+     "candidate_commit": "deb5874d36b3c465b017a990ad307ec53d3d7798",
      "candidate_deployed": false,
      "covers_row_acceptance": false,
      "live_evidence_pending": true
@@ -3346,7 +3349,7 @@
    },
    "continuation_2_58_381": {
     "recorded_at": "2026-12-23",
-    "candidate_commit": "f325da69eeae4e1619e764393d1ffd3a656b2237",
+    "candidate_commit": "deb5874d36b3c465b017a990ad307ec53d3d7798",
     "previous_status": "PENDING",
     "status_after": "REVIEW",
     "status_basis": "local implementation + deterministic production-handler tests/probe complete; independent review and live preprod evidence pending",
@@ -3384,8 +3387,8 @@
      "ref": "tests/test_vmq_q1_consumer_influence.py:: test_i04_deep_selection_meta_keeps_reference_choice_and_changed + plans/features/vmq-onto-01/evidence/continuation-2.58.381/consumer-influence-probe.json (I-04)",
      "observation": "deep sleep: selection refs/influence in deep report + persisted graph_fact event; preprod consumer-deep-sleep.json pending. Controlled local production handlers with scripted external provider/model/transport boundary and temporary SQLite; no QPU/network/prod writes.",
      "artifact_path": "plans/features/vmq-onto-01/evidence/continuation-2.58.381/consumer-influence-probe.json",
-     "artifact_sha256": "1c1793302e277a8820daf847680a4b3f1f114e483beb12ec01080fdc547d50ea",
-     "candidate_commit": "f325da69eeae4e1619e764393d1ffd3a656b2237",
+     "artifact_sha256": "8ed01abbb70acca9c293f88f4d635bcbbe8bb75141f2ef6df9b898c7d8e304d3",
+     "candidate_commit": "deb5874d36b3c465b017a990ad307ec53d3d7798",
      "candidate_deployed": false,
      "covers_row_acceptance": false,
      "live_evidence_pending": true
@@ -3421,7 +3424,7 @@
    },
    "continuation_2_58_381": {
     "recorded_at": "2026-12-23",
-    "candidate_commit": "f325da69eeae4e1619e764393d1ffd3a656b2237",
+    "candidate_commit": "deb5874d36b3c465b017a990ad307ec53d3d7798",
     "previous_status": "PENDING",
     "status_after": "REVIEW",
     "status_basis": "local implementation + deterministic production-handler tests/probe complete; independent review and live preprod evidence pending",
@@ -3459,8 +3462,8 @@
      "ref": "tests/test_vmq_q1_consumer_influence.py:: test_i05_initiative_selection_changed_and_delivered_without_forced_publish + plans/features/vmq-onto-01/evidence/continuation-2.58.381/consumer-influence-probe.json (I-05)",
      "observation": "ordinary initiative: selection_changed -> decision_delivered -> actual ledger publish; silent gate no forced publish; preprod consumer-initiative.json pending. Controlled local production handlers with scripted external provider/model/transport boundary and temporary SQLite; no QPU/network/prod writes.",
      "artifact_path": "plans/features/vmq-onto-01/evidence/continuation-2.58.381/consumer-influence-probe.json",
-     "artifact_sha256": "1c1793302e277a8820daf847680a4b3f1f114e483beb12ec01080fdc547d50ea",
-     "candidate_commit": "f325da69eeae4e1619e764393d1ffd3a656b2237",
+     "artifact_sha256": "8ed01abbb70acca9c293f88f4d635bcbbe8bb75141f2ef6df9b898c7d8e304d3",
+     "candidate_commit": "deb5874d36b3c465b017a990ad307ec53d3d7798",
      "candidate_deployed": false,
      "covers_row_acceptance": false,
      "live_evidence_pending": true
@@ -3496,7 +3499,7 @@
    },
    "continuation_2_58_381": {
     "recorded_at": "2026-12-23",
-    "candidate_commit": "f325da69eeae4e1619e764393d1ffd3a656b2237",
+    "candidate_commit": "deb5874d36b3c465b017a990ad307ec53d3d7798",
     "previous_status": "PENDING",
     "status_after": "REVIEW",
     "status_basis": "local implementation + deterministic production-handler tests/probe complete; independent review and live preprod evidence pending",
@@ -3534,8 +3537,8 @@
      "ref": "tests/test_vmq_q1_consumer_influence.py:: test_i06_meme_focus_changes_summary_input_keeps_prompts_and_ledger + plans/features/vmq-onto-01/evidence/continuation-2.58.381/consumer-influence-probe.json (I-06)",
      "observation": "meme initiative: QAN focus in real window changes summary input; prompts/ledger/dedup intact; preprod consumer-meme.json pending. Controlled local production handlers with scripted external provider/model/transport boundary and temporary SQLite; no QPU/network/prod writes.",
      "artifact_path": "plans/features/vmq-onto-01/evidence/continuation-2.58.381/consumer-influence-probe.json",
-     "artifact_sha256": "1c1793302e277a8820daf847680a4b3f1f114e483beb12ec01080fdc547d50ea",
-     "candidate_commit": "f325da69eeae4e1619e764393d1ffd3a656b2237",
+     "artifact_sha256": "8ed01abbb70acca9c293f88f4d635bcbbe8bb75141f2ef6df9b898c7d8e304d3",
+     "candidate_commit": "deb5874d36b3c465b017a990ad307ec53d3d7798",
      "candidate_deployed": false,
      "covers_row_acceptance": false,
      "live_evidence_pending": true
@@ -3571,7 +3574,7 @@
    },
    "continuation_2_58_381": {
     "recorded_at": "2026-12-23",
-    "candidate_commit": "f325da69eeae4e1619e764393d1ffd3a656b2237",
+    "candidate_commit": "deb5874d36b3c465b017a990ad307ec53d3d7798",
     "previous_status": "PENDING",
     "status_after": "REVIEW",
     "status_basis": "local implementation + deterministic production-handler tests/probe complete; independent review and live preprod evidence pending",
@@ -3609,8 +3612,8 @@
      "ref": "tests/test_vmq_q1_consumer_influence.py:: test_q09_same_pool_different_draws_change_admissible_focus + plans/features/vmq-onto-01/evidence/continuation-2.58.381/consumer-influence-probe.json (Q-09)",
      "observation": "same-pool influence: same eligible pool different QAN draws choose different admissible focus; baseline saved; no forced publish proven in negative initiative test; preprod same-pool-influence.json pending. Controlled local production handlers with scripted external provider/model/transport boundary and temporary SQLite; no QPU/network/prod writes.",
      "artifact_path": "plans/features/vmq-onto-01/evidence/continuation-2.58.381/consumer-influence-probe.json",
-     "artifact_sha256": "1c1793302e277a8820daf847680a4b3f1f114e483beb12ec01080fdc547d50ea",
-     "candidate_commit": "f325da69eeae4e1619e764393d1ffd3a656b2237",
+     "artifact_sha256": "8ed01abbb70acca9c293f88f4d635bcbbe8bb75141f2ef6df9b898c7d8e304d3",
+     "candidate_commit": "deb5874d36b3c465b017a990ad307ec53d3d7798",
      "candidate_deployed": false,
      "covers_row_acceptance": false,
      "live_evidence_pending": true
@@ -3647,7 +3650,7 @@
    },
    "continuation_2_58_381": {
     "recorded_at": "2026-12-23",
-    "candidate_commit": "f325da69eeae4e1619e764393d1ffd3a656b2237",
+    "candidate_commit": "deb5874d36b3c465b017a990ad307ec53d3d7798",
     "previous_status": "PENDING",
     "status_after": "REVIEW",
     "status_basis": "local implementation + deterministic production-handler tests/probe complete; independent review and live preprod evidence pending",
@@ -24285,7 +24288,7 @@
   "author_role": "Builder (continuation task vmq-onto-01)",
   "base_commit": "ef156bd5ca0dc79eef1039b8a0af48c26b24fecd",
   "base_version": "2.58.381",
-  "product_candidate": "f325da69eeae4e1619e764393d1ffd3a656b2237",
+  "product_candidate": "deb5874d36b3c465b017a990ad307ec53d3d7798",
   "branch": "feature/vmq-onto-01-continuation",
   "scope": "QAN consumer influence traces and truthful selection_changed/decision_delivered/published_or_persisted for I-01..I-06/Q-09; same-pool comparison",
   "status_counts_before": {
@@ -24303,27 +24306,27 @@
   "status_effect": "I-01..I-06,Q-09 PENDING->REVIEW (local implementation + deterministic tests/probe); VERIFIED/READY_FOR_LIVE counts unchanged; independent review/live preprod evidence pending",
   "evidence_dir": "plans/features/vmq-onto-01/evidence/continuation-2.58.381/README.md",
   "machine_summary": "plans/features/vmq-onto-01/evidence/continuation-2.58.381/summary.json",
-  "machine_summary_sha256": "a67c7707f25db28c97b4238aaf48b63727da7dad1fc647b04232c9f7f1429356",
+  "machine_summary_sha256": "d1033e2642f63d5758dd0885429692938239255f1f5387af554b65319462824a",
   "artifacts": {
    "readme": {
     "path": "plans/features/vmq-onto-01/evidence/continuation-2.58.381/README.md",
-    "sha256": "3fcfd397dc12c7f39e44722a6708b457efd8c05547ba7332e729821da3ffba6e"
+    "sha256": "d728626053cb593d99aae41849ca2d12cdb213260319bd3e2a5bc808c986db53"
    },
    "probe_json": {
     "path": "plans/features/vmq-onto-01/evidence/continuation-2.58.381/consumer-influence-probe.json",
-    "sha256": "1c1793302e277a8820daf847680a4b3f1f114e483beb12ec01080fdc547d50ea"
+    "sha256": "8ed01abbb70acca9c293f88f4d635bcbbe8bb75141f2ef6df9b898c7d8e304d3"
    },
    "probe_script": {
     "path": "plans/features/vmq-onto-01/evidence/continuation-2.58.381/probe_consumer_influence.py",
-    "sha256": "1252ac4b98475c0062e2a80e3e199325db2f0ab64a70c68684f75d97c028f74f"
+    "sha256": "6c894fa6cc56a05b44b8bf75763571515a4e599e330bea80b900ac5d598ffc8c"
    },
    "summary": {
     "path": "plans/features/vmq-onto-01/evidence/continuation-2.58.381/summary.json",
-    "sha256": "a67c7707f25db28c97b4238aaf48b63727da7dad1fc647b04232c9f7f1429356"
+    "sha256": "d1033e2642f63d5758dd0885429692938239255f1f5387af554b65319462824a"
    },
    "test": {
     "path": "tests/test_vmq_q1_consumer_influence.py",
-    "sha256": "1038a5f92e8c3d43806d31ce9eae406cd0a964f5a9a7371b5aebe5cabecab02e"
+    "sha256": "2cfa5ee752495abfd634c62240554b920e787b43d52756e93c044e57f774404f"
    }
   },
   "rows_addressed": [
@@ -24336,17 +24339,18 @@
    "Q-09"
   ],
   "checks": {
-   "new_test_file": "tests/test_vmq_q1_consumer_influence.py: 13 passed",
-   "targeted_archive_qnd_status_initiative": "130 passed",
+   "new_test_file": "tests/test_vmq_q1_consumer_influence.py: 14 passed",
+   "targeted_archive_qnd_status_initiative": "131 passed",
    "mca10a_block_a_e": "76 passed, 4 failed (pre-existing baseline reproduced on ef156bd5c)",
    "sleep_meme_smoke": "176 passed, 3 failed (pre-existing baseline reproduced)",
    "mca05_episode_contract": "86 passed, 11 failed (pre-existing baseline fake-LLM signature reproduced)",
    "prior_status_r04_r05b_r06_shop_selfdiag_smoke": "146 passed",
-   "independent_probe_clean_rerun": "B1 fixed: draw0/draw1 different shown_refs/year_lines/text/prompt; decision_delivered event only after candidate application; deferred path decision false",
+   "independent_probe_clean_rerun": "I-02 no-change draw decision_delivered=false/no decision event; changed draw output changed + decision_delivered=true; deferred decision=false; B1/B2 preserved",
    "js": "node --check web/app.js OK; 7 QRNG/R04-04 JS tests PASS",
    "py_compile": "OK",
    "git_diff_check": "clean",
-   "ui": "no web/UI/JS changes; pure backend/telemetry; visual gate not applicable"
+   "ui": "no web/UI/JS changes; pure backend/telemetry; visual gate not applicable",
+   "new_probe": "consumer-influence-probe.json: no_change_truthful=true changed_truthful=true"
   },
   "changed_files": [
    "services/mca_exploration.py",
@@ -24371,7 +24375,8 @@
   "environment_note": "slice-graph.json absent from base/branch/workspace; no fabricated graph added",
   "product_candidates": [
    "fdf931e4669bb8ca6c84029a598e82276278e916",
-   "f325da69eeae4e1619e764393d1ffd3a656b2237"
+   "f325da69eeae4e1619e764393d1ffd3a656b2237",
+   "deb5874d36b3c465b017a990ad307ec53d3d7798"
   ],
   "review_round3": {
    "review_ref": "/workspace/adminbot/evidence/review-source-inputs-vmq/round3-consumer-influence/REVIEW.md",
@@ -24390,6 +24395,19 @@
     "tests/test_vmq_q1_consumer_influence.py"
    ],
    "status_effect": "none (I-01..I-06/Q-09 remain REVIEW; counts unchanged 14/28/7/24)"
+  },
+  "review_round3_followup": {
+   "scope": "targeted recheck blocker I-02 no-change baseline-index0 draw",
+   "fixed_in_candidate": "deb5874d36b3c465b017a990ad307ec53d3d7798",
+   "fix": "no-change baseline draw (same episode/content/order/prompt) reports selection_changed=false, decision_delivered=false, no decision_delivered/published event; _emit_qan_persisted skips no-change; changed draws still emit truthful selection/decision and alter output; single/deferred truthful",
+   "evidence_refs": [
+    "plans/features/vmq-onto-01/evidence/continuation-2.58.381/README.md",
+    "plans/features/vmq-onto-01/evidence/continuation-2.58.381/consumer-influence-probe.json",
+    "plans/features/vmq-onto-01/evidence/continuation-2.58.381/probe_consumer_influence.py",
+    "tests/test_vmq_q1_consumer_influence.py"
+   ],
+   "independent_probe_clean_rerun": "draw0 u=0.1 baseline: decision_delivered=false, only selected event; draw1 u=0.6: shown_refs [ep1,ep3,ep2,ep0], decision_delivered=true; deferred false",
+   "status_effect": "none (I rows remain REVIEW; counts unchanged 14/28/7/24)"
   }
  }
 }

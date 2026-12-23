@@ -3,7 +3,8 @@
 - **Worktree/branch:** `feature/vmq-onto-01-continuation`
 - **Base:** `ef156bd5ca0dc79eef1039b8a0af48c26b24fecd` (production 2.58.381 evidence HEAD; deployed runtime `f04fb2cd`)
 - **Product candidates:** initial `fdf931e4669bb8ca6c84029a598e82276278e916`;
-  review-round-3 fixes `f325da69eeae4e1619e764393d1ffd3a656b2237`
+  review-round-3 fixes `f325da69eeae4e1619e764393d1ffd3a656b2237`;
+  round-3 follow-up no-change draw truth `deb5874d36b3c465b017a990ad307ec53d3d7798`
 - **Scope:** next bounded local slice from `requirements-map.json`: truthful
   QAN consumer influence for memory/archive exploration (I-01), nostalgia
   (I-02), ordinary sleep (I-03), deep sleep (I-04), ordinary initiative
@@ -62,10 +63,13 @@ scheduler, or random source; no hardcoded provider/event shortcuts):
 - `services/nostalgia_worker.py`: `_direction_pick` records the chosen
   direction (`decision_delivered=false`); `_pick_candidate` applies the chosen
   episode to the actual shown candidate for **all** eligible pool sizes (2–4
-  and >4), sets `decision_delivered=true` only after reordering/building the
-  candidate, and emits a separate decision-delivered event; single-episode or
-  deferred paths do not claim influence/delivery; publication event emitted
-  only after confirmed send/memory-use stamp.
+  and >4) only when it actually changes chosen episode/order/output, sets
+  `decision_delivered=true` and emits the separate decision-delivered event
+  only after that change; baseline-index-0 no-change draws keep
+  `selection_changed=false`, `decision_delivered=false` and emit no
+  decision/published event; single-episode and deferred paths make no false
+  influence/delivery claims; publication event emitted only after confirmed
+  send/memory-use stamp.
 - `services/meme_initiative.py`: QAN chooses a focus message among the real
   current window before the existing summary stage; focused input is ordered
   first but the full window, editable prompts, budget, placeholder/image
@@ -81,7 +85,7 @@ scheduler, or random source; no hardcoded provider/event shortcuts):
 | Row | Local implementation | Local tests | Probe scenario | Residual / honest status |
 |---|---|---|---|---|
 | **I-01** | `mca_exploration.select_archive_sample`, `_archive_sample_select_and_enqueue`, `execute_archive_sample_job`; baseline/chosen archive period, job payload, real episode IDs/count/refs on success; zero/FINAL_NOT_USED is `not_persisted` with count 0 and no evidence refs | `test_vmq_q1_consumer_influence.py::test_i01_archive_focus_selection_persisted_success_and_retry`, `test_i01_archive_zero_written_reports_not_persisted_honestly` | `consumer-influence-probe.json` I-01: `zero_written_duplicate` → `not_persisted`, evidence_count 0, persisted_refs [], outcome skipped/FINAL_NOT_USED, coverage-only state separated; `success_written` → 2 real episodes, persisted true, evidence_count 2, episode refs + coverage ref, retry terminal/no duplicates | Real preprod `consumer-memory.json` artifact and independent review pending; direct fact-answer completeness/provenance regression evidence not re-run here (existing R04/R05B suites passed). Map stays below VERIFIED. |
-| **I-02** | `nostalgia_worker._pick_candidate` applies QAN focus to actual shown candidate for 2–4 and >4 pools (chosen episode moved first; dates/lines/prompt genuinely vary), separate decision-delivered event only after application; `_emit_qan_persisted` after actual send | `test_i02_pick_candidate_applies_qan_focus_for_all_pool_sizes` (pool 2/3/4/5), `test_i02_single_eligible_episode_does_not_claim_influence`, `test_i02_nostalgia_direction_uses_qan_focus_with_truthful_trace` | I-02: `same_pool_4` draws `0.1`/`0.6` produce different `shown_refs`, `year_lines`, `text` and prompt sha12; selected event delivery false, decision event delivery true; `single_no_influence` no events/no change | Real publication/anti-spam live preprod `consumer-nostalgia.json` pending; existing nostalgia publication suite has pre-existing container baseline failures reproduced on base archive, not caused by this slice. |
+| **I-02** | `nostalgia_worker._pick_candidate` applies QAN focus to actual shown candidate for 2–4 and >4 pools only when focus changes episode/order/output; no-change baseline draw keeps selection_changed=false/decision_delivered=false with no decision/published event; `_emit_qan_persisted` after actual send only | `test_i02_pick_candidate_applies_qan_focus_for_all_pool_sizes` (pool 2/3/4/5, baseline u=0.0 + changed), `test_i02_pick_candidate_deferred_draw_no_false_influence`, `test_i02_single_eligible_episode_does_not_claim_influence`, `test_i02_nostalgia_direction_uses_qan_focus_with_truthful_trace` | I-02: `same_pool_4` draw `0.1` baseline no-change -> `no_change_truthful=true` (selection=false, decision=false, only selected event); draw `0.6` changes shown_refs/year_lines/text/prompt with truthful decision event; `single_no_influence` and deferred no false delivery | Real publication/anti-spam live preprod `consumer-nostalgia.json` pending; existing nostalgia publication suite has pre-existing container baseline failures reproduced on base archive, not caused by this slice. |
 | **I-03** | `dream_worker._process_chat` ordinary sleep focus draw among eligible top clusters, reorder focus first preserving leftover/watermark, persisted `graph_fact` evidence only after real belief write | `test_vmq_q1_consumer_influence.py::test_i03_ordinary_sleep_qan_focus_persists_truthful_influence` | I-03: two clusters, index 1 selects `cluster:1,2` vs baseline `cluster:3,4`; two beliefs persisted, watermark `4`, second run `distilled=0` (idempotent, no new belief), persisted event `graph_fact:5` | Real preprod `consumer-sleep.json` and independent review pending; pre-existing `test_dream_worker`/smoke fake-LLM signature failures confirmed identical on base archive. |
 | **I-04** | `mca_dream_history.select_historical_candidates` reference vs chosen refs; `dream_worker` deep report `anchors.selection` + `anchors.influence`, selected/persisted events, real `_write_paradigm`; existing `sleep.deep` report keeps exactly 8 top-level groups | `test_vmq_q1_consumer_influence.py::test_i04_deep_selection_meta_keeps_reference_choice_and_changed` | I-04: 3 historical anchors, shifted pick changes focus `tg:-100:11 -> tg:-100:12`, deep run `written` writes `graph_fact:1`, report `anchors.influence.published_or_persisted=true`, persisted event ref `graph_fact:1` | Real multi-year preprod `consumer-deep-sleep.json` pending; Q-04/QM-08 hardware remains blocked_external; baseline `test_mca06_sleep_h` explore wiring failure reproduced on base archive. |
 | **I-05** | `direct_chat_service.handle_initiative` + `mca_exploration` conversation selection; baseline primary, changed focus -> decision_delivered -> actual send + ledger ref; silence gate no forced publish | `test_vmq_q1_consumer_influence.py::test_i05_initiative_selection_changed_and_delivered_without_forced_publish` | I-05: real `handle_initiative` delivered `probe-q09-ok`, ledger row `mca_bot_outputs:1` (`initiative_reply`, `delivered`), events selected/decision/published; `sensitive_moment` run silent, zero extra sends/ledger rows, `decision_delivered=false` | Live preprod `consumer-initiative.json` and real Telegram/broadcast verification pending; no forced publish proven locally. |
@@ -97,14 +101,17 @@ Review: `/workspace/adminbot/evidence/review-source-inputs-vmq/round3-consumer-i
   `_direction_pick` now only emits selection-stage event with
   `decision_delivered=false`; `_pick_candidate` applies the chosen episode to
   the actual candidate/order for every pool size (`[chosen] + rest`, shown cap
-  preserved), updates direction metadata and emits a separate
-  `decision_delivered` event only after candidate/prompt grounding is built.
-  Different valid draws now change `shown_refs`, `year_lines`, `text` and the
-  rendered nostalgia prompt on 2–4 and larger pools; single-eligible and
-  deferred cases do not emit false influence/delivery. Added real
-  `_pick_candidate` consumer tests for pool sizes 2/3/4/5, single episode, and
-  probe `same_pool_4`/`single_no_influence`; independent reviewer probe rerun
-  now shows changed output for draw `0.6` vs `0.1`.
+  preserved) only if it changes chosen episode/order/output, updates direction
+  metadata and emits a separate `decision_delivered` event only after
+  candidate/prompt grounding actually changes. **Targeted recheck follow-up:**
+  when draw selects deterministic baseline index 0 (same candidate/order/prompt),
+  `selection_changed=false`, `decision_delivered=false`, no decision-delivered
+  or published event is emitted, and `_emit_qan_persisted` skips no-change
+  candidates. Added real `_pick_candidate` consumer tests for baseline u=0.0
+  and changed draws on pools 2/3/4/5, single episode, and deferred draw; probe
+  now reports `no_change_truthful=true` and `changed_truthful=true`; clean
+  independent probe rerun shows draw `0.1` decision false/no decision event,
+  draw `0.6` changed output + decision event, deferred decision false.
 - **B2 — I-01 archive persisted event overstated zero-episode runs:**
   `EpisodeService.process_batch` now returns additive `episode_ids`;
   `execute_archive_sample_job` derives `episodes_written`/`evidence_count`
@@ -131,14 +138,14 @@ Review: `/workspace/adminbot/evidence/review-source-inputs-vmq/round3-consumer-i
   tests covering the rows, including B1/B2 regressions.
 - `summary.json` — row evidence map, counts, checks and residual blockers.
 
-## 5. Checks and results (current candidate `f325da69e`)
+## 5. Checks and results (current candidate `deb5874d3`)
 
-- `tests/test_vmq_q1_consumer_influence.py` → **13 passed** (7 original + 1
-  direction update + 4 pool-size B1 + single/no-influence B1 + archive
-  success/retry + archive zero).
+- `tests/test_vmq_q1_consumer_influence.py` → **14 passed** (includes baseline
+  u=0.0 no-change and changed draws for pool 2/3/4/5, deferred and single
+  consumer-level tests, archive success/zero/retry).
 - Targeted archive/QND/status/initiative regression:
   `test_mca10b block_a/b/c/d` + `test_status_service` + `test_qnd_event_path`
-  + `test_qnd_publication` + nostalgia direction + new file → **130 passed**.
+  + `test_qnd_publication` + nostalgia direction + new file → **131 passed**.
 - MCA-10a block a–e: **76 passed, 4 failed**; failures are the same
   pre-existing baseline classes on `ef156bd5c` (block_c/d catalog/status
   fixtures 3; `test_reason_codes_additive_only` pinned count vs IBM P5
@@ -167,6 +174,6 @@ Review: `/workspace/adminbot/evidence/review-source-inputs-vmq/round3-consumer-i
   race/purity dedicated evidence and remaining S/U observability live work
   remain on the map. `slice-graph.json` remains absent from base/branch/workspace;
   no fabricated graph added.
-- Next: independent Reviewer re-check of candidate `f325da69e` and the
+- Next: independent Reviewer re-check of candidate `deb5874d3` and the
   updated probe/tests, then live preprod consumer evidence; separate approved
   increments for remaining QAN consumers/observability/IBM adaptive-wait.
