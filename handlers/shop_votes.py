@@ -715,12 +715,24 @@ async def shop_vote_message(message: types.Message) -> Any:
     if (not _ingress_active and lifecycle is not None
             and message.from_user is not None
             and int(message.chat.id) < 0):
+        event_time = None
+        date = getattr(message, "date", None)
+        stamp = getattr(date, "timestamp", None)
+        if callable(stamp):
+            try:
+                event_time = int(stamp())
+            except (TypeError, ValueError, OSError):
+                event_time = None
+        kwargs = {
+            "chat_id": int(message.chat.id),
+            "user_id": int(message.from_user.id),
+            "message_id": int(message.message_id),
+            "media_kind": message_media_kind(message),
+        }
+        if event_time is not None:
+            kwargs["event_time"] = event_time
         try:
-            await lifecycle.handle_message(
-                chat_id=int(message.chat.id),
-                user_id=int(message.from_user.id),
-                message_id=int(message.message_id),
-                media_kind=message_media_kind(message))
+            await lifecycle.handle_message(**kwargs)
         except Exception:      # noqa: BLE001 — правило не ломает обработку
             logger.warning("[shop-vote] rule handling failed", exc_info=True)
     return UNHANDLED

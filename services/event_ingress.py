@@ -517,13 +517,12 @@ async def _process_record(db, record: Mapping, *, now: int) -> None:
                 await _persist_membership_payload(
                     db, left_payload, status="left", is_member=False)
             return
-        from services import managed_directives as md
-        await md.notify_event(
-            db, payload, now=now, semantic_llm=_RUNTIME.get("llm"),
-            bot_user_id=_RUNTIME.get("bot_user_id"))
         chat_id = _int(payload.get("chat_id"))
         user_id = _int(payload.get("user_id"))
         message_id = _int(payload.get("message_id"))
+        # Deletion priority: apply the standing moderation rule first so its
+        # durable deletion intent/outcome is authoritative before directive
+        # publication is even scheduled for the same source message.
         if (chat_id is not None and chat_id < 0 and user_id is not None
                 and message_id is not None and user_id > 0):
             try:
@@ -539,6 +538,10 @@ async def _process_record(db, record: Mapping, *, now: int) -> None:
                     event_key=str(record.get("event_key") or ""),
                     event_time=int(record.get("event_time") or now),
                     media_group_id=str(payload.get("media_group_id") or ""))
+        from services import managed_directives as md
+        await md.notify_event(
+            db, payload, now=now, semantic_llm=_RUNTIME.get("llm"),
+            bot_user_id=_RUNTIME.get("bot_user_id"))
         return
     if event_type == "chat_member":
         chat_id = _int(record.get("chat_id") or payload.get("chat_id"))

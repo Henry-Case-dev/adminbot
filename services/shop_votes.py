@@ -3294,6 +3294,31 @@ class ShopVoteStore:
                 "WHERE vote_id=?", (str(vote_id),)).fetchone()
         return self._rule_from_row(row) if row is not None else None
 
+    def _ensure_rule_deletion_tx(self, rule: ModerationRule, *,
+                                 message_id: int, moment: int) -> None:
+        """Create the shared deletion ground/row inside the caller transaction.
+
+        Matching a rule and registering the physical deletion intent are one
+        durable fact: a crash immediately after the match cannot lose the
+        obligation, and a later retry only needs to claim the already-written
+        row (never blind-repeat an unrecorded Telegram call).
+        """
+        ground_key = f"rule:{rule.rule_id}"
+        self._conn.execute(
+            f"INSERT INTO {SHOP_MESSAGE_DELETION_GROUNDS_TABLE} "
+            "(chat_id, message_id, ground_key, rule_id, state, reason, "
+            "updated_at) VALUES (?,?,?,?,'pending','',?) "
+            "ON CONFLICT(chat_id, message_id, ground_key) DO UPDATE SET "
+            "updated_at=excluded.updated_at",
+            (int(rule.chat_id), int(message_id), ground_key,
+             str(rule.rule_id), int(moment)))
+        self._conn.execute(
+            f"INSERT OR IGNORE INTO {SHOP_MESSAGE_DELETIONS_TABLE} "
+            "(chat_id, message_id, state, attempts, retry_after_at, "
+            "reason, result_json, updated_at) "
+            "VALUES (?,?,'pending',0,0,'','{}',?)",
+            (int(rule.chat_id), int(message_id), int(moment)))
+
     def record_rule_message(self, rule_id: str, *, chat_id: int,
                             target_user_id: int, message_id: int,
                             media_kind: str = "", event_time: int = 0,
@@ -3304,9 +3329,16 @@ class ShopVoteStore:
         The unique ``(rule_id, message_id)`` row is the durable seen fact;
         the ordinal is obtained after incrementing inside the same write
         transaction, so concurrent messages cannot both observe the same
-        old count.  Duplicate delivery and cancellation races change nothing.
+        old count. Duplicate delivery and cancellation races change nothing.
+
+        ``event_time`` is the original publication instant: a delayed or
+        recovered update before activation/after expiry is never counted or
+        scheduled, while ``now`` remains the processing/attempt instant.
+        A match writes its shared physical-deletion intent in this same
+        transaction, so a crash before the network step is recoverable.
         """
-        moment = int(now or self._now())
+        moment = int(event_time or now or self._now())
+        processing = int(now or self._now())
         kind = str(media_kind or "").strip().lower()
         group = str(media_group_id or "").strip()
         with self.atomic():
@@ -3318,7 +3350,18 @@ class ShopVoteStore:
             rule = self._rule_from_row(rule_row)
             if rule.state != RULE_ACTIVE:
                 return {"inserted": False, "reason": "rule_inactive"}
+            if int(rule.activated_at) > 0 and moment < int(rule.activated_at):
+                return {"inserted": False, "reason": "before_activation"}
             if int(rule.expires_at) > 0 and int(rule.expires_at) <= moment:
+                self._conn.execute(
+                    f"UPDATE {SHOP_MODERATION_RULES_TABLE} SET state=? "
+                    "WHERE rule_id=? AND state=?",
+                    (RULE_COMPLETED, str(rule_id), RULE_ACTIVE))
+                return {"inserted": False, "reason": "rule_expired"}
+            if int(rule.expires_at) > 0 \
+                    and int(rule.expires_at) <= processing:
+                # The publication was inside the term but processing/recovery
+                # happens after the rule already ended: never delete late.
                 self._conn.execute(
                     f"UPDATE {SHOP_MODERATION_RULES_TABLE} SET state=? "
                     "WHERE rule_id=? AND state=?",
@@ -3368,6 +3411,9 @@ class ShopVoteStore:
                     f"UPDATE {SHOP_MODERATION_RULES_TABLE} "
                     "SET last_message_id=? WHERE rule_id=? AND state=?",
                     (int(message_id), str(rule_id), RULE_ACTIVE))
+                if matched:
+                    self._ensure_rule_deletion_tx(
+                        rule, message_id=int(message_id), moment=processing)
                 return {"inserted": True, "ordinal": ordinal,
                         "matched": matched, "album_member": True,
                         "state": "matched" if matched else "seen",
@@ -3397,6 +3443,8 @@ class ShopVoteStore:
                     f"UPDATE {SHOP_MODERATION_RULES_TABLE} SET "
                     "matched_count=matched_count+1 WHERE rule_id=?",
                     (str(rule_id),))
+                self._ensure_rule_deletion_tx(
+                    rule, message_id=int(message_id), moment=processing)
             return {"inserted": True, "ordinal": ordinal,
                     "matched": matched, "state": "matched" if matched else "seen",
                     "reason": ""}
@@ -3414,7 +3462,13 @@ class ShopVoteStore:
             rule = self._rule_from_row(rule_row)
             if rule.state != RULE_ACTIVE:
                 return {"allowed": False, "reason": "rule_inactive"}
+            if int(rule.activated_at) > 0 and moment < int(rule.activated_at):
+                return {"allowed": False, "reason": "rule_not_started"}
             if int(rule.expires_at) > 0 and int(rule.expires_at) <= moment:
+                self._conn.execute(
+                    f"UPDATE {SHOP_MODERATION_RULES_TABLE} SET state=? "
+                    "WHERE rule_id=? AND state=?",
+                    (RULE_COMPLETED, str(rule_id), RULE_ACTIVE))
                 return {"allowed": False, "reason": "rule_expired"}
             ground_key = f"rule:{rule_id}"
             existing_event = self._conn.execute(
@@ -3473,7 +3527,27 @@ class ShopVoteStore:
                             ("rule_inactive", moment, int(chat_id),
                              int(message_id), ground_key))
                     return {"claim": False, "reason": "rule_inactive"}
+                if int(rule.activated_at) > 0 and moment < int(rule.activated_at):
+                    if ground_key:
+                        self._conn.execute(
+                            f"UPDATE {SHOP_MESSAGE_DELETION_GROUNDS_TABLE} "
+                            "SET state='cancelled', reason=?, updated_at=? "
+                            "WHERE chat_id=? AND message_id=? AND ground_key=?",
+                            ("rule_not_started", moment, int(chat_id),
+                             int(message_id), ground_key))
+                    return {"claim": False, "reason": "rule_not_started"}
                 if int(rule.expires_at) > 0 and int(rule.expires_at) <= moment:
+                    self._conn.execute(
+                        f"UPDATE {SHOP_MODERATION_RULES_TABLE} SET state=? "
+                        "WHERE rule_id=? AND state=?",
+                        (RULE_COMPLETED, str(rule_id), RULE_ACTIVE))
+                    if ground_key:
+                        self._conn.execute(
+                            f"UPDATE {SHOP_MESSAGE_DELETION_GROUNDS_TABLE} "
+                            "SET state='cancelled', reason=?, updated_at=? "
+                            "WHERE chat_id=? AND message_id=? AND ground_key=?",
+                            ("rule_expired", moment, int(chat_id),
+                             int(message_id), ground_key))
                     return {"claim": False, "reason": "rule_expired"}
             row = self._conn.execute(
                 f"SELECT * FROM {SHOP_MESSAGE_DELETIONS_TABLE} "
@@ -3578,6 +3652,18 @@ class ShopVoteStore:
                         (RULE_PAUSED, str(reason)[:200], str(rule_id),
                          RULE_ACTIVE))
 
+    def settle_rule_event(self, rule_id: str, message_id: int, *,
+                          state: str, reason: str = "", now: int = 0) -> None:
+        """Converge one rule event to an honest outcome without a new call."""
+        moment = int(now or self._now())
+        with self.atomic():
+            self._conn.execute(
+                f"UPDATE {SHOP_MODERATION_RULE_EVENTS_TABLE} SET "
+                "state=?, reason=?, updated_at=? "
+                "WHERE rule_id=? AND message_id=?",
+                (str(state), str(reason)[:200], moment, str(rule_id),
+                 int(message_id)))
+
     def message_deletion(self, chat_id: int, message_id: int) -> dict | None:
         with self._read_ctx() as conn:
             row = conn.execute(
@@ -3608,9 +3694,9 @@ class ShopVoteStore:
                                limit: int | None = None) -> list[dict]:
         moment = int(now or self._now())
         sql = (f"SELECT e.* FROM {SHOP_MODERATION_RULE_EVENTS_TABLE} e "
-               "WHERE e.state='pending' AND (e.retry_after_at=0 OR "
-               "e.retry_after_at<=?) ORDER BY e.updated_at ASC, "
-               "e.message_id ASC")
+               "WHERE e.state IN ('matched','pending') AND "
+               "(e.retry_after_at=0 OR e.retry_after_at<=?) "
+               "ORDER BY e.updated_at ASC, e.message_id ASC")
         params: list[Any] = [moment]
         if limit is not None:
             sql += " LIMIT ?"
