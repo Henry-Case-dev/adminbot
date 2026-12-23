@@ -148,6 +148,12 @@ class ExplorationResult:
     lifecycle: str = LIFE_CANDIDATE
     final_outcome: str | None = None   # used_in_reply|stored_only|not_used
     deferred: bool = False
+    # VMQ-Q1/Q-09 (QAN influence): сохранённый детерминированный ориентир и
+    # факт реального влияния на выбранный фокус; аддитивно, draw не меняет.
+    baseline_ref: str | None = None
+    selection_changed: bool = False
+    decision_delivered: bool = False
+    published_or_persisted: bool = False
 
     def to_random_metadata(self) -> dict | None:
         """Read-only копия для `CoordinatorDecision.random_metadata` (v22;
@@ -180,6 +186,165 @@ def _emit(event_name: str, *, outcome: str, level: str = mca_events.LEVEL_INFO,
 def _short(value, limit: int = 64) -> str | None:
     text = str(value or "").strip()
     return text[:limit] if text else None
+
+
+# ── VMQ-Q1/Q-09: фактическое влияние QAN (selection_changed /
+# decision_delivered / published_or_persisted) ──────────────────────────────
+# Единая нормализованная форма для всех шести потребителей QAN. События идут
+# в существующий `random_uses` (mca-13/mca-10b, тот же компонент `random`),
+# с R17-safe ID/кодами/числами; выбранный фокус — ref, не свободный текст.
+# Детерминированный reference choice сохраняется рядом для сравнения; это не
+# SHADOW-режим и не второй draw.
+INFLUENCE_STAGE_SELECTED = "selected"
+INFLUENCE_STAGE_DECISION = "decision_delivered"
+INFLUENCE_STAGE_PERSISTED = "persisted"
+INFLUENCE_STAGE_PUBLISHED = "published"
+
+
+def focus_ref(value) -> str | None:
+    return _short(value)
+
+
+def selection_influence(chosen_focus_ref, baseline_focus_ref) -> dict:
+    chosen = focus_ref(chosen_focus_ref)
+    baseline = focus_ref(baseline_focus_ref)
+    return {
+        "chosen_focus_ref": chosen,
+        "baseline_focus_ref": baseline,
+        "deterministic_reference_choice": baseline,
+        "selection_changed": bool(chosen and baseline and chosen != baseline),
+    }
+
+
+def emit_influence(*, purpose: str, chat_id, operation_id,
+                   chosen_focus_ref=None, baseline_focus_ref=None,
+                   stage: str = INFLUENCE_STAGE_SELECTED,
+                   decision_delivered: bool = False,
+                   published_or_persisted: bool = False,
+                   evidence_count: int = 0, persisted_refs=(),
+                   rejection_reason: str | None = None,
+                   actual_source: str | None = None,
+                   actual_provider: str | None = None,
+                   fallback_reason: str | None = None,
+                   draw_ids=(), outcome: str | None = None,
+                   reason_code: str | None = None,
+                   level: str | None = None,
+                   pipeline_run_id: str | None = None,
+                   entity_extra: dict | None = None) -> None:
+    """Записать один честный этап влияния QAN в существующий журнал."""
+    inf = selection_influence(chosen_focus_ref, baseline_focus_ref)
+    entity = {
+        "operation_id": _short(operation_id),
+        "purpose": _short(purpose, 48),
+        "influence_stage": _short(stage, 32),
+        "chosen_focus_ref": inf["chosen_focus_ref"],
+        "baseline_focus_ref": inf["baseline_focus_ref"],
+        "deterministic_reference_choice": inf[
+            "deterministic_reference_choice"],
+        "selection_changed": inf["selection_changed"],
+        "decision_delivered": bool(decision_delivered),
+        "published_or_persisted": bool(published_or_persisted),
+        "evidence_count": max(0, int(evidence_count or 0)),
+        "actual_source": _short(actual_source, 32),
+        "actual_provider": _short(actual_provider, 32),
+    }
+    if fallback_reason:
+        entity["fallback_reason"] = _short(fallback_reason, 48)
+    if rejection_reason:
+        entity["rejection_reason"] = _short(rejection_reason, 48)
+    draw_list = [_short(d) for d in (draw_ids or ()) if _short(d)]
+    if draw_list:
+        entity["draw_ids"] = draw_list[:8]
+        entity["draw_id"] = draw_list[0]
+    refs = [_short(r) for r in (persisted_refs or ()) if _short(r)]
+    if refs:
+        entity["persisted_refs"] = refs[:20]
+    if entity_extra:
+        for key, value in list(entity_extra.items())[:30]:
+            if key not in entity and isinstance(
+                    value, (str, int, float, bool, list, dict)):
+                entity[str(key)[:64]] = value
+    resolved_outcome = outcome or (
+        mca_events.OUTCOME_SUCCESS
+        if (decision_delivered or published_or_persisted
+            or stage == INFLUENCE_STAGE_SELECTED)
+        else mca_events.OUTCOME_SILENT)
+    if reason_code and reason_code not in mca_events.REASON_CODES:
+        reason_code = None
+    _emit("random_uses", outcome=resolved_outcome,
+          level=level or mca_events.LEVEL_INFO,
+          reason_code=reason_code, stage=_short(purpose, 48),
+          chat_id=(int(chat_id) if chat_id is not None else None),
+          trace_id=_short(operation_id), pipeline_run_id=pipeline_run_id,
+          entity_ids=entity)
+
+
+async def select_focus_index(db, *, purpose: str, candidates,
+                             chat_id=None, baseline_index: int = 0,
+                             source=None,
+                             policy_version: str | None = None,
+                             require_master: bool = True) -> dict | None:
+    """Один QAN draw индекса среди допустимых фокусов (общий механизм для
+    сна/мема/архива и т.п.). Возвращает фактический выбор + reference choice;
+    None — выбор не выполнялся (пул <2 / гейт OFF). Внешний провайдер/ошибка
+    не подменяются выдуманным успехом: `deferred=True` с реальной причиной."""
+    pool = list(candidates or ())
+    if len(pool) < 2:
+        return None
+    if require_master and not master_enabled():
+        return None
+    try:
+        if not mca_gates.random_source_enabled():
+            return None
+    except Exception:
+        return None
+    # PERMISSION: тот же канонический per-chat резолвер random-модуля.
+    if chat_id is not None:
+        try:
+            if not await mca_gates.random_source_enabled_for_chat(chat_id):
+                return None
+        except Exception:
+            pass
+    src = source or get_source(db)
+    if src is None:
+        return None
+    try:
+        from services import mca_random_source as _mrs
+        if str(purpose or "") not in _mrs.SANCTIONED_DRAW_PURPOSES:
+            return None
+        draw = await src.draw_index(
+            len(pool), chat_id=chat_id, purpose=str(purpose),
+            policy_version=str(policy_version or POLICY_VERSION_10B),
+            candidates=[focus_ref(c) for c in pool])
+    except Exception:
+        logger.warning("[mca10b] focus draw failed — no selection",
+                       exc_info=True)
+        return None
+    if draw is None:
+        return {"deferred": True, "index": None,
+                "baseline_index": int(baseline_index),
+                "selection_changed": False, "candidates": len(pool),
+                "source": None, "provider": None, "fallback_reason": None,
+                "draw_id": None}
+    base = max(0, min(int(baseline_index or 0), len(pool) - 1))
+    raw_index = getattr(draw, "index", None)
+    deferred = bool(getattr(draw, "deferred", False)) or raw_index is None
+    out = {
+        "deferred": deferred,
+        "index": None if deferred else max(0, min(int(raw_index),
+                                                  len(pool) - 1)),
+        "baseline_index": base,
+        "selection_changed": bool(
+            not deferred and max(0, min(int(raw_index), len(pool) - 1)) != base),
+        "candidates": len(pool),
+        "source": _short(getattr(draw, "source", None), 32),
+        "provider": _short(getattr(draw, "provider_id", None)
+                           or getattr(draw, "provider", None), 32),
+        "fallback_reason": _short(getattr(draw, "fallback_reason", None)
+                                  or getattr(draw, "reason", None), 48),
+        "draw_id": _short(getattr(draw, "draw_id", None), 64),
+    }
+    return out
 
 
 def journal_exploration(result: ExplorationResult, *,
@@ -222,6 +387,14 @@ def journal_exploration(result: ExplorationResult, *,
                               for cid, rc in req.excluded[:50]]
     if req.context_version:
         entity["context_version"] = _short(req.context_version, 120)
+    chosen_ref = _short(getattr(result.selected, "candidate_id",
+                                result.selected) if result.selected
+                        is not None else None)
+    baseline_ref = _short(result.baseline_ref or req.primary_id)
+    entity.update(selection_influence(chosen_ref, baseline_ref))
+    entity["influence_stage"] = INFLUENCE_STAGE_SELECTED
+    entity["decision_delivered"] = bool(result.decision_delivered)
+    entity["published_or_persisted"] = bool(result.published_or_persisted)
     _emit("random_uses",
           outcome=(mca_events.OUTCOME_SILENT
                    if result.outcome in (OUTCOME_DISABLED, OUTCOME_NOT_RUN,
@@ -372,10 +545,13 @@ async def choose_conversation_alternative(db, *, chat_id: int,
         eligible_ids=tuple(_candidate_id(c) for c in admissible),
         excluded=excluded, policy_version=POLICY_VERSION_10B,
         requested_source=_short(requested_source, 120))
+    baseline_ref = _short(_candidate_id(primary)) if primary is not None \
+        else None
     if not allowed:
         result = ExplorationResult(
             request=request, selected=primary, outcome=OUTCOME_DISABLED,
-            explanation=reason)
+            explanation=reason, baseline_ref=baseline_ref,
+            selection_changed=False)
         if master_enabled():
             # per-use OFF или K1/K4 OFF — честное событие (без draw).
             journal_exploration(result, pipeline_run_id=pipeline_run_id)
@@ -387,7 +563,8 @@ async def choose_conversation_alternative(db, *, chat_id: int,
         result = ExplorationResult(
             request=request, selected=primary,
             outcome=OUTCOME_NO_ALTERNATIVE,
-            explanation="empty_pool")
+            explanation="empty_pool", baseline_ref=baseline_ref,
+            selection_changed=False)
         journal_exploration(result, pipeline_run_id=pipeline_run_id)
         await trace_finish(db, pipeline_run_id, outcome="succeeded",
                            reason_code="no_eligible_alternative")
@@ -427,6 +604,8 @@ async def choose_conversation_alternative(db, *, chat_id: int,
                 # Честный отказ draw → выбранный политикой кандидат
                 # сохраняется; повторную выборку не крутим (D5).
                 pass
+    chosen_ref = _short(_candidate_id(selected)) if selected is not None \
+        else baseline_ref
     result = ExplorationResult(
         request=request, selected=selected,
         actual_source=policy_choice.source,
@@ -437,7 +616,11 @@ async def choose_conversation_alternative(db, *, chat_id: int,
         explanation=policy_choice.reason, outcome=outcome,
         lifecycle=(LIFE_SELECTED if policy_choice.explored
                    else LIFE_CANDIDATE),
-        deferred=bool(policy_choice.deferred))
+        deferred=bool(policy_choice.deferred),
+        baseline_ref=baseline_ref,
+        selection_changed=bool(policy_choice.explored and chosen_ref
+                               and baseline_ref
+                               and chosen_ref != baseline_ref))
     journal_exploration(result, pipeline_run_id=pipeline_run_id)
     await trace_finish(
         db, pipeline_run_id,
@@ -627,6 +810,10 @@ async def after_sleep_direction(db, *, package_run_id: str = "",
         return {"status": "failed", "type": job_type}
     entity.update({k: v for k, v in (outcome or {}).items()
                    if isinstance(v, (str, int, float, bool))})
+    if (outcome or {}).get("chosen_focus_ref"):
+        entity.setdefault("influence_stage", INFLUENCE_STAGE_SELECTED)
+        entity.setdefault("deterministic_reference_choice",
+                          outcome.get("baseline_focus_ref"))
     # Rework F-1 (reviewer): честный исход постановки — ветвление по
     # статусу выбора. selected → accepted/enqueued; not_run/deferred →
     # skipped с конкретной причиной (причина выбора остаётся в entity),
@@ -838,6 +1025,8 @@ async def select_archive_sample(db, source, *, package_run_id: str = "",
                 db, periods, extractor_version):
             return {"status": "not_run", "reason": "fully_covered"}
     lowest = [p for p in periods if p["share"] <= min_share + 1e-9]
+    baseline_ref = focus_ref(
+        f"archive:{lowest[0]['chat_id']}:{lowest[0]['period']}")
     draw = await source.draw_index(
         len(lowest), purpose=PURPOSE_ARCHIVE_SAMPLE,
         policy_version=POLICY_VERSION_10B,
@@ -845,8 +1034,11 @@ async def select_archive_sample(db, source, *, package_run_id: str = "",
     if draw is None or draw.deferred or draw.index is None:
         return {"status": "deferred",
                 "reason": (draw.reason if draw is not None
-                           else "provider_unavailable")}
+                           else "provider_unavailable"),
+                "baseline_focus_ref": baseline_ref}
     pick = lowest[max(0, int(draw.index))]
+    chosen_ref = focus_ref(
+        f"archive:{pick['chat_id']}:{pick['period']}")
     rng = await _uncovered_range(db, pick["chat_id"], pick["period"],
                                  pick["min_id"], pick["max_id"],
                                  extractor_version=str(extractor_version or ""))
@@ -863,7 +1055,19 @@ async def select_archive_sample(db, source, *, package_run_id: str = "",
                                               "episodes", "share")},
             "draw_id": draw.draw_id, "package_run_id": run_id,
             "reason": "lowest_coverage", "additional_research": True,
-            "extractor_version": str(extractor_version or "")}
+            "extractor_version": str(extractor_version or ""),
+            "baseline_focus_ref": baseline_ref,
+            "chosen_focus_ref": chosen_ref,
+            "deterministic_reference_choice": baseline_ref,
+            "selection_changed": bool(chosen_ref and baseline_ref
+                                      and chosen_ref != baseline_ref),
+            "candidates": len(lowest),
+            "actual_source": _short(getattr(draw, "source", None), 32),
+            "actual_provider": _short(
+                getattr(draw, "provider_id", None)
+                or getattr(draw, "provider", None), 32),
+            "fallback_reason": _short(
+                getattr(draw, "fallback_reason", None), 48)}
 
 
 async def _any_version_differs(db, periods, extractor_version: str) -> bool:
@@ -997,6 +1201,12 @@ async def _archive_sample_select_and_enqueue(db, source, *,
         "extractor_version": selection.get("extractor_version") or "",
         "package_run_id": selection.get("package_run_id") or "",
         "draw_id": selection.get("draw_id") or "",
+        "baseline_focus_ref": selection.get("baseline_focus_ref") or "",
+        "chosen_focus_ref": selection.get("chosen_focus_ref") or "",
+        "selection_changed": bool(selection.get("selection_changed")),
+        "actual_source": selection.get("actual_source") or "",
+        "actual_provider": selection.get("actual_provider") or "",
+        "fallback_reason": selection.get("fallback_reason") or "",
         "cursor_id": 0,
         "counters": {"processed": 0, "episodes": 0, "empty_scans": 0},
     }, ensure_ascii=False)
@@ -1010,7 +1220,18 @@ async def _archive_sample_select_and_enqueue(db, source, *,
     return {"status": "selected", "job_id": job_id,
             "period": selection["period"],
             "range": [selection["id_from"], selection["id_to"]],
-            "chat_id": chat_id}
+            "chat_id": chat_id,
+            "baseline_focus_ref": selection.get("baseline_focus_ref"),
+            "chosen_focus_ref": selection.get("chosen_focus_ref"),
+            "deterministic_reference_choice":
+                selection.get("baseline_focus_ref"),
+            "selection_changed": bool(selection.get("selection_changed")),
+            "decision_delivered": True,
+            "candidates": selection.get("candidates"),
+            "actual_source": selection.get("actual_source"),
+            "actual_provider": selection.get("actual_provider"),
+            "fallback_reason": selection.get("fallback_reason"),
+            "draw_id": selection.get("draw_id") or ""}
 
 
 async def _active_job_for_run(db, package_run_id: str, job_type: str) -> str | None:
@@ -1160,6 +1381,12 @@ async def execute_archive_sample_job(db, job_id: str, llm=None,
                        reason_code="exploration_stored_only")
     # Исходы → память (эпизоды); Telegram НЕ затрагивается (CA-10B-3);
     # координатор решает сам, использовать ли материал.
+    persisted_refs = [
+        f"mca_archive_coverage:{chat_id}:{period}",
+        f"task_jobs:{job_id}",
+    ]
+    gen = selection_influence(payload.get("chosen_focus_ref"),
+                              payload.get("baseline_focus_ref"))
     await record_lifecycle(
         db, job_id, stage=LIFE_ACCEPTED,
         reason_code=("exploration_accepted" if episodes_written
@@ -1167,6 +1394,21 @@ async def execute_archive_sample_job(db, job_id: str, llm=None,
         pipeline_run_id=pipeline_run_id,
         entity={"type": PURPOSE_ARCHIVE_SAMPLE, "episodes": episodes_written,
                 "messages": len(portion), "period": _short(period, 16),
+                "operation_id": _short(payload.get("draw_id")
+                                       or payload.get("package_run_id")),
+                "chosen_focus_ref": gen["chosen_focus_ref"],
+                "baseline_focus_ref": gen["baseline_focus_ref"],
+                "deterministic_reference_choice":
+                    gen["deterministic_reference_choice"],
+                "selection_changed": gen["selection_changed"],
+                "influence_stage": INFLUENCE_STAGE_PERSISTED,
+                "decision_delivered": True,
+                "published_or_persisted": True,
+                "evidence_count": len(portion),
+                "persisted_refs": persisted_refs,
+                "actual_source": _short(payload.get("actual_source"), 32),
+                "actual_provider": _short(payload.get("actual_provider"), 32),
+                "fallback_reason": _short(payload.get("fallback_reason"), 48),
                 "final": FINAL_STORED_ONLY if episodes_written
                 else FINAL_NOT_USED})
     await trace_finish(db, pipeline_run_id, outcome="succeeded",

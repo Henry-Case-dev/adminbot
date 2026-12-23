@@ -24361,11 +24361,69 @@ async def handle_initiative(*, bot, chat_id: int, situation, candidates,        
             except Exception:
                 logger.warning("[mca10b] conversation exploration failed — "
                                "primary path", exc_info=True)
+        influence_ctx = None
+        if exploration_result is not None and \
+                exploration_result.outcome == "explored":
+            chosen_obj = getattr(exploration_choice, "selected", None) \
+                if exploration_choice is not None else None
+            chosen_ref = None
+            if chosen_obj is not None:
+                chosen_ref = str(getattr(chosen_obj, "candidate_id", None)
+                                 or chosen_obj)[:64]
+            baseline_ref = (exploration_result.baseline_ref
+                            or exploration_result.request.primary_id)
+            influence_ctx = {
+                "operation_id": exploration_result.request.operation_id,
+                "chosen_focus_ref": chosen_ref,
+                "baseline_focus_ref": baseline_ref,
+                "actual_source": exploration_result.actual_source,
+                "actual_provider": exploration_result.actual_provider,
+                "fallback_reason": exploration_result.fallback_reason,
+                "draw_ids": tuple(exploration_result.draw_ids or ()),
+                "selection_changed": bool(exploration_result.selection_changed),
+            }
         decision = _mca_intents.decide_initiative(
             situation=situation,
             candidates=(pool_items if exploration_choice is not None
                         else decision_candidates),
             random_choice=exploration_choice)
+        if influence_ctx is not None:
+            try:
+                from services import mca_exploration as _mx
+                delivered = bool(
+                    decision.selected_candidate
+                    and influence_ctx.get("chosen_focus_ref")
+                    and decision.selected_candidate
+                    == influence_ctx.get("chosen_focus_ref"))
+                silent = str(getattr(decision, "action", "") or "") == "silent"
+                reason = (str(getattr(decision, "reason_code", "") or "")
+                          or None)
+                _mx.emit_influence(
+                    purpose=_mx.PURPOSE_CONVERSATION_VARIANT,
+                    chat_id=int(chat_id),
+                    operation_id=influence_ctx["operation_id"],
+                    chosen_focus_ref=influence_ctx.get("chosen_focus_ref"),
+                    baseline_focus_ref=influence_ctx.get("baseline_focus_ref"),
+                    stage=_mx.INFLUENCE_STAGE_DECISION,
+                    decision_delivered=delivered,
+                    published_or_persisted=False,
+                    actual_source=influence_ctx.get("actual_source"),
+                    actual_provider=influence_ctx.get("actual_provider"),
+                    fallback_reason=influence_ctx.get("fallback_reason"),
+                    draw_ids=influence_ctx.get("draw_ids") or (),
+                    outcome=("silent" if silent else "success"),
+                    reason_code=reason,
+                    rejection_reason=(None if delivered
+                                      else (reason or "decision_silent")),
+                    entity_extra={
+                        "action": str(getattr(decision, "action", "")
+                                      or "")[:32],
+                        "selected_candidate": str(
+                            decision.selected_candidate or "")[:64] or None,
+                        "silent": silent})
+            except Exception:
+                logger.warning("[mca10b] influence decision event failed — "
+                               "fail-open", exc_info=True)
         kind = _mca_intents.initiative_delivery_kind(decision)
         if kind == _mca_intents.DELIVERY_SILENT:
             # F6: silent по решению — серверное планирование (не re-decide
@@ -24899,9 +24957,10 @@ async def handle_initiative(*, bot, chat_id: int, situation, candidates,        
             except Exception:
                 logger.warning("[mca09] initiative attempt mark failed",
                                exc_info=True)
+        output_id = None
         if db is not None and sent_id is not None:
             try:
-                await _ledger.record_delivered_output(
+                output_id = await _ledger.record_delivered_output(
                     db, chat_id=chat_id, tg_message_id=sent_id,
                     text=str(prepared_text),
                     bot_user_id=getattr(bot, "id", None),
@@ -24913,6 +24972,33 @@ async def handle_initiative(*, bot, chat_id: int, situation, candidates,        
             except Exception:
                 logger.warning("[mca09] initiative ledger failed",
                                exc_info=True)
+        if influence_ctx is not None:
+            try:
+                from services import mca_exploration as _mx
+                _mx.emit_influence(
+                    purpose=_mx.PURPOSE_CONVERSATION_VARIANT,
+                    chat_id=int(chat_id),
+                    operation_id=influence_ctx["operation_id"],
+                    chosen_focus_ref=influence_ctx.get("chosen_focus_ref"),
+                    baseline_focus_ref=influence_ctx.get("baseline_focus_ref"),
+                    stage=_mx.INFLUENCE_STAGE_PUBLISHED,
+                    decision_delivered=True,
+                    published_or_persisted=bool(sent_id),
+                    evidence_count=1 if output_id else 0,
+                    persisted_refs=([f"mca_bot_outputs:{output_id}"]
+                                    if output_id else []),
+                    actual_source=influence_ctx.get("actual_source"),
+                    actual_provider=influence_ctx.get("actual_provider"),
+                    fallback_reason=influence_ctx.get("fallback_reason"),
+                    draw_ids=influence_ctx.get("draw_ids") or (),
+                    outcome="success", reason_code="initiative_sent",
+                    entity_extra={
+                        "selected_candidate": str(
+                            decision.selected_candidate or "")[:64] or None,
+                        "tg_message_id": sent_id})
+            except Exception:
+                logger.warning("[mca10b] influence published event failed — "
+                               "fail-open", exc_info=True)
         if decision.intent_id:
             # F6 (§13.3): доставка состоялась — событие для funnel `sent`.
             _mca_intents.note_initiative_sent(chat_id=chat_id,
