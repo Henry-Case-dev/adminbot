@@ -387,6 +387,10 @@ def _directive_event_payload(message: types.Message, user, text: str) -> dict:
         "is_bot": bool(getattr(user, "is_bot", False)
                        or getattr(user, "id", None) == _bot_id),
         "text": text or "",
+        "thread_id": getattr(message, "message_thread_id", None),
+        "media_group_id": str(getattr(message, "media_group_id", "") or ""),
+        "event_at": int(getattr(getattr(message, "date", None), "timestamp",
+                                lambda: 0)() or 0) or None,
         "event_key": "msg:%s:%s:%s" % (message.chat.id, message_id,
                                        media_kind or "message"),
     }
@@ -415,6 +419,15 @@ async def _notify_directive_event(message: types.Message, user,
     except Exception:
         logger.debug("[direct] media reference registry skipped — fail-open",
                      exc_info=True)
+    try:
+        from services import event_ingress as _event_ingress
+        if _event_ingress.configured():
+            # The early durable ingress registered this update before any
+            # handler; the ordered drain delivers it to directives exactly
+            # once, so the late handler must not race with that stream.
+            return
+    except Exception:
+        pass
     try:
         from services import managed_directives as _directives
         # The existing project LLM client is the real semantic path for a

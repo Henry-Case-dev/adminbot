@@ -288,7 +288,15 @@ _VOTE_REASON_TEXT: dict[str, str] = {
     "target_banned": "Участник уже заблокирован в беседе.",
     "already_indefinite": "Участник уже ограничен бессрочно.",
     "not_restricted": "Участник сейчас не ограничен; снимать нечего.",
-    "message_already_deleted": "Сообщение уже удалено.",
+    "message_already_deleted": "Сообщение уже отсутствует или было удалено.",
+    "message_not_found": "Сообщение не найдено в беседе.",
+    "message_too_old": (
+        "Сообщение старше 48 часов: Telegram уже не позволяет его удалить."),
+    "message_invalid": "Ссылка указывает на некорректный идентификатор сообщения.",
+    "message_undeletable": "Это сообщение Telegram удалить нельзя.",
+    "message_outcome_unknown": (
+        "Результат удаления пока не подтверждён; повторно продавать его нельзя."),
+    "thread_mismatch": "Сообщение относится к другой теме беседы.",
     "shorter_term_requires_confirmation": (
         "Новый срок короче действующего ограничения; укажи срок явно."),
     "partial_cancel_requires_confirmation": (

@@ -112,6 +112,9 @@ async def send_message(router, arguments: dict, ctx) -> str:
     kwargs = {}
     if reply_to is not None:
         kwargs["reply_to_message_id"] = reply_to
+    thread_id = getattr(ctx, "message_thread_id", None)
+    if thread_id:
+        kwargs["message_thread_id"] = int(thread_id)
     try:
         sent = await _tg.send_text(getattr(ctx, "bot"), chat_id, text,
                                    **kwargs)
@@ -957,10 +960,15 @@ async def send_media(router, arguments: dict, ctx) -> str:
                 "source_mismatch",
                 "Для внешнего запроса нужен результат внешнего поиска или "
                 "скачанный файл текущего запроса, а не медиа из истории чата")
+        media_send_kwargs = {
+            "path": path, "mime": mime, "kind": kind, "filename": filename,
+            "reply_to": reply_to, "caption": caption,
+        }
+        thread_id = getattr(ctx, "message_thread_id", None)
+        if thread_id:
+            media_send_kwargs["message_thread_id"] = int(thread_id)
         sent = await media_send.send_media_asset(
-            getattr(ctx, "bot"), chat_id, path=path,
-            mime=mime, kind=kind, filename=filename, reply_to=reply_to,
-            caption=caption)
+            getattr(ctx, "bot"), chat_id, **media_send_kwargs)
     except _MediaFetchError as exc:
         return _error(exc.reason, exc.message)
     except Exception as exc:
@@ -1158,7 +1166,7 @@ class _ToolMessageAdapter:
             self.message_id = int(getattr(ctx, "reply_to_message_id", 0) or 0)
         except (TypeError, ValueError):
             self.message_id = 0
-        self.message_thread_id = None
+        self.message_thread_id = getattr(ctx, "message_thread_id", None)
         self.reply_to_message = None
         # Preserve the turn's current/reply/event media references so a tool
         # route into the shop checkout keeps the same attachment context.
@@ -1184,6 +1192,59 @@ class _ToolMessageAdapter:
             except (TypeError, ValueError):
                 pass
         return sent
+
+
+async def render_chart(router, arguments: dict, ctx) -> str:
+    """Render verified numeric series to a deterministic PNG artifact.
+
+    No generative model, arbitrary code or hidden publication: the result is a
+    durable chat-scoped artifact that can be sent by ``send_media`` or bound
+    into a following step/order.
+    """
+    from services import chart_renderer as _charts
+    from services import media_artifacts as _store
+
+    args = arguments if isinstance(arguments, dict) else {}
+    chat_id = _chat_id(ctx)
+    if chat_id is None:
+        return _error("no_chat", "Не определён текущий чат")
+    spec, reason = _charts.normalize_spec(args)
+    if spec is None:
+        return _error(reason or "invalid_chart", "Некорректные данные графика")
+    try:
+        png = _charts.render_png(spec)
+    except Exception as exc:
+        logger.warning("[universal] chart render failed | error=%s",
+                       type(exc).__name__)
+        return _error("render_failed", "Не удалось построить график")
+    db = getattr(getattr(router, "deps", None), "db", None)
+    try:
+        artifact = await _store.persist_bytes_async(
+            chat_id, png, filename="chart.png", mime="image/png",
+            kind="photo", db=db, origin=_store.ORIGIN_GENERATED)
+    except Exception as exc:
+        logger.warning("[universal] chart store failed | error=%s",
+                       type(exc).__name__)
+        return _error("store_failed", "Не удалось сохранить график")
+    artifact_ref = artifact.as_ref()
+    media_ref = artifact.media_ref()
+    _publish(ctx, "render_chart", media=(media_ref,),
+             artifacts=(artifact_ref,))
+    return _json({
+        "status": "ok",
+        "chart_type": spec["chart_type"],
+        "series": [
+            {"label": s["label"], "unit": s["unit"],
+             "points": [
+                 {"x": p["x"], "y": p["y"],
+                  **({"source": p["source"]} if p.get("source") else {})}
+                 for p in s["points"]]}
+            for s in spec["series"]
+        ],
+        "artifact": artifact.as_dict(),
+        "artifact_ref": _ar.encode_ref_token(artifact_ref),
+        "media_ref": _ar.encode_ref_token(media_ref),
+    })
 
 
 async def shop_service_request(router, arguments: dict, ctx) -> str:
@@ -1271,6 +1332,29 @@ async def shop_service_request(router, arguments: dict, ctx) -> str:
                 int(chat_id), int(user_id)) or "")
         except Exception:
             summary = ""
+    continuation_id = ""
+    remaining_steps = getattr(ctx, "remaining_plan_steps", None) or []
+    if service_action != _l1.SERVICE_ACTION_CANCEL and remaining_steps:
+        try:
+            from services import action_continuations as _continuations
+            db = getattr(getattr(router, "deps", None), "db", None)
+            saved_results = {}
+            for step_id, typed in (
+                    getattr(ctx, "step_outputs", None) or {}).items():
+                if hasattr(typed, "as_dict"):
+                    saved_results[str(step_id)] = typed.as_dict()
+            continuation_id = await _continuations.register_continuation(
+                db, chat_id=int(chat_id), user_id=int(user_id),
+                remaining_steps=remaining_steps,
+                goal_text=str(getattr(ctx, "query", "") or ""),
+                pending_tool="shop_service_request", service_id=service_id,
+                results=saved_results,
+                thread_id=getattr(ctx, "message_thread_id", None))
+            if continuation_id:
+                setattr(ctx, "goal_continuation_pending", True)
+        except Exception:
+            logger.warning("[universal] continuation register failed",
+                           exc_info=True)
     if adapter.last_message_id is not None:
         _set_delivery_receipt(ctx, chat_id, adapter.last_message_id,
                               "shop_service_request")
@@ -1292,6 +1376,8 @@ async def shop_service_request(router, arguments: dict, ctx) -> str:
         "message_id": adapter.last_message_id,
         "checkout_summary": summary,
         "effects_applied": False,
+        "awaiting_confirmation": bool(continuation_id),
+        "continuation_id": continuation_id or None,
     })
 
 
@@ -3190,5 +3276,5 @@ __all__ = [
     "send_message", "fetch_media", "send_media", "resolve_participants",
     "get_parameters", "set_parameter", "get_behavior_modules",
     "set_behavior_module", "get_chat_analytics", "summarize_chat",
-    "shop_service_request", "execute_parameter_step",
+    "shop_service_request", "render_chart", "execute_parameter_step",
 ]

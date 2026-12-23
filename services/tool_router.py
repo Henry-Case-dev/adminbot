@@ -2257,6 +2257,7 @@ class ToolContext:
                  reply_to_message_id=None, user_id=None,
                  reply_source_message_id=None, reply_source_text="",
                  media_target_message_id=None,
+                 message_thread_id: int | None = None,
                  external_media_required: bool = False,
                  lore_verbatim_instruction: bool = True,
                  correlation_id: str | None = None,
@@ -2286,6 +2287,8 @@ class ToolContext:
         self.reply_source_message_id = reply_source_message_id
         self.reply_source_text = str(reply_source_text or "")
         self.media_target_message_id = media_target_message_id
+        self.message_thread_id = (int(message_thread_id)
+                                  if message_thread_id else None)
         #: Typed turn requirement: when the L1 plan asks for external
         #: search/download of media, chat-history/context images are not a
         #: valid substitute for a missing external result.  Set from the

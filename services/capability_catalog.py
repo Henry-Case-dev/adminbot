@@ -1005,6 +1005,72 @@ def _builtin_declarations() -> tuple[CapabilityDeclaration, ...]:
         restore_supported=False,
         handler="services.universal_capabilities:summarize_chat",
     )
+    chart_render = CapabilityDeclaration(
+        capability_id="render_chart",
+        tool_name="render_chart",
+        title="График из данных",
+        label="построение графика",
+        schema=_tool_schema(
+            "render_chart",
+            "Render verified numeric rows as a deterministic PNG chart "
+            "(bar or line) without generative image cost. Provide typed "
+            "series with points; returns a durable artifact ref suitable for "
+            "send_media or a following step. Nonexistent values are not "
+            "invented; missing data returns an honest error.",
+            {
+                "chart_type": {"type": "string",
+                               "enum": ["bar", "line"]},
+                "title": {"type": "string"},
+                "x_label": {"type": "string"},
+                "y_label": {"type": "string"},
+                "unit": {"type": "string"},
+                "series": {
+                    "type": "array",
+                    "minItems": 1,
+                    "items": {
+                        "type": "object",
+                        "properties": {
+                            "label": {"type": "string"},
+                            "unit": {"type": "string"},
+                            "points": {
+                                "type": "array",
+                                "minItems": 1,
+                                "items": {
+                                    "type": "object",
+                                    "properties": {
+                                        "x": {},
+                                        "y": {"type": "number"},
+                                        "source": {"type": "string"},
+                                    },
+                                    "required": ["x", "y"],
+                                },
+                            },
+                        },
+                        "required": ["points"],
+                    },
+                },
+            },
+            ["series"]),
+        auth_class="external_read",
+        effect="read",
+        output_types=("artifact", "media", "text"),
+        idempotent=True,
+        retryable=True,
+        category="external_read",
+
+        purpose=("Построить точный график из проверенных числовых рядов "
+                 "без расхода художественной генерации."),
+        input_forms=("natural_message", "tool_call", "data", "artifact"),
+        execution_kinds=("one_shot",),
+        composable=True,
+        confirmation="none",
+        payment="none",
+        result_semantics=("Возвращает PNG-артефакт и исходные точки; "
+                          "не публикует файл сам и не выдумывает значения."),
+        cancel_supported=False, modify_supported=False,
+        restore_supported=False,
+        handler="services.universal_capabilities:render_chart",
+    )
     shop_request = CapabilityDeclaration(
         capability_id="shop_service_request",
         tool_name="shop_service_request",
@@ -1273,6 +1339,7 @@ def _builtin_declarations() -> tuple[CapabilityDeclaration, ...]:
         behavior_modules_write,
         chat_analytics,
         chat_summary,
+        chart_render,
         shop_request,
         browser_use,
     )

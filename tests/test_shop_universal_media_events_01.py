@@ -684,28 +684,37 @@ def test_planner_event_author_resolves_roster_ref_and_rejects_invented():
     plan = {
         "steps": [{"action": "deliver", "text": "ответ"}],
         "trigger": {"kind": "event", "event": "message",
-                    "author": "u7002"},
+                    "author_mention": "Славика"},
         "limits": {"max_runs": 3},
         "expires_at": MONDAY_10 + 7 * 86400,
         "targets": {"addressed_user_id": 7002},
     }
-    val = stp.validate_plan(plan, allowed_tools=[], now=MONDAY_10,
-                            timezone="Europe/Moscow", roster=_Roster())
+    val = stp.validate_plan(
+        plan, allowed_tools=[], now=MONDAY_10,
+        timezone="Europe/Moscow", roster=_Roster(),
+        request_text="отвечай на сообщения Славика",
+        selected_addressee_user_id=7002)
     assert val.ok, val.detail
     assert val.plan["trigger"]["user_id"] == 7002
-    assert "author" not in val.plan["trigger"]
+    assert "author_mention" not in val.plan["trigger"]
     by_ref = json.loads(json.dumps(plan))
-    by_ref["trigger"].pop("author")
-    by_ref["trigger"]["author_ref"] = "u7003"
-    val2 = stp.validate_plan(by_ref, allowed_tools=[], now=MONDAY_10,
-                             timezone="Europe/Moscow", roster=_Roster())
+    by_ref["trigger"] = {"kind": "event", "event": "message",
+                         "author_mention": "Лёхи"}
+    val2 = stp.validate_plan(
+        by_ref, allowed_tools=[], now=MONDAY_10,
+        timezone="Europe/Moscow", roster=_Roster(),
+        request_text="отвечай на сообщения Лёхи",
+        selected_addressee_user_id=7002)
     assert val2.ok and val2.plan["trigger"]["user_id"] == 7003
     unknown = json.loads(json.dumps(plan))
-    unknown["trigger"]["author"] = "u9999"
-    val3 = stp.validate_plan(unknown, allowed_tools=[], now=MONDAY_10,
-                             timezone="Europe/Moscow", roster=_Roster())
-    assert val3.plan is None and val3.repairable
-    assert val3.reason == stp.REASON_TRIGGER_INVALID
+    unknown["trigger"] = {"kind": "event", "event": "message",
+                          "author_mention": "Неизвестного"}
+    val3 = stp.validate_plan(
+        unknown, allowed_tools=[], now=MONDAY_10,
+        timezone="Europe/Moscow", roster=_Roster(),
+        request_text="отвечай на сообщения Неизвестного",
+        selected_addressee_user_id=7002)
+    assert val3.plan is None and val3.clarification is not None
 
 
 def test_planner_event_time_condition_requires_chat_timezone():

@@ -155,6 +155,35 @@ def _parse_search_query(raw: str) -> str | None:
     return "" if command_registry.matches_group("search", text) else None
 
 
+async def _delegate_full_goal_to_direct(message, bot, query: str) -> bool:
+    """Hand an addressed search turn to the full semantic Direct runtime.
+
+    The early search shortcut may finish only if the whole user goal is a
+    search.  When the canonical Direct service is present, it receives the
+    complete original message (not the stripped search remainder) so the
+    existing adaptive planner can combine search with any other available
+    operation; the simple command path remains the fallback when that runtime
+    is not wired (standalone module/tests).
+    """
+    if not str(query or "").strip():
+        return False
+    try:
+        from handlers import direct_chat as _direct_chat
+        service = getattr(_direct_chat, "_service", None)
+        user = getattr(message, "from_user", None)
+        if service is None or user is None \
+                or not callable(getattr(service, "handle", None)):
+            return False
+        await service.handle(bot, message, user)
+        return True
+    except Exception as exc:      # noqa: BLE001 — fall back to fast path
+        logger.warning("[smartsearch] direct full-goal delegation failed | "
+                       "chat=%s | error=%s",
+                       getattr(getattr(message, "chat", None), "id", None),
+                       type(exc).__name__)
+        return False
+
+
 @search_router.message()
 async def smartsearch_handler(message: types.Message, bot: Bot = None) -> None:
     if _service is None or bot is None:
@@ -169,6 +198,8 @@ async def smartsearch_handler(message: types.Message, bot: Bot = None) -> None:
     query = _parse_search_query(message.text or message.caption or "")
     if query is None:
         return UNHANDLED                       # не триггер
+    if await _delegate_full_goal_to_direct(message, bot, query):
+        return
     user_id = message.from_user.id if message.from_user else 0
     logger.info("[smartsearch] triggered | chat=%s user=%s", message.chat.id, user_id)
     # T-619: кулдаун — горячая точка (ConfigCache → settings-фолбек)

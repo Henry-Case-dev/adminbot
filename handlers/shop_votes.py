@@ -108,6 +108,11 @@ def _reply_target(message: types.Message) -> moderation.ReplyTarget | None:
         username=("" if untrusted else str(getattr(user, "username", "") or "")),
         name=("" if untrusted else name),
         message_id=int(getattr(reply, "message_id", 0) or 0) or None,
+        message_date=(int(reply.date.timestamp())
+                      if getattr(reply, "date", None) is not None
+                      and callable(getattr(reply.date, "timestamp", None))
+                      else None),
+        thread_id=(int(getattr(reply, "message_thread_id", 0) or 0) or None),
         is_bot=bool(getattr(user, "is_bot", False)))
 
 
@@ -701,7 +706,14 @@ async def shop_vote_message(message: types.Message) -> Any:
         if outcome is not None:
             await _send_outcome(message, outcome)
             return None
-    if (lifecycle is not None and message.from_user is not None
+    _ingress_active = False
+    try:
+        from services import event_ingress as _event_ingress
+        _ingress_active = bool(_event_ingress.configured())
+    except Exception:
+        _ingress_active = False
+    if (not _ingress_active and lifecycle is not None
+            and message.from_user is not None
             and int(message.chat.id) < 0):
         try:
             await lifecycle.handle_message(

@@ -1614,13 +1614,20 @@ async def trigger_deferred_for_target(
     processed: list[str] = []
     base_key = event_key or f"join:{int(chat_id)}:{int(user_id)}:{moment}"
     selected = matching if limit is None else matching[:max(1, int(limit))]
-    for index, directive in enumerate(selected):
+    try:
+        # One presence transition is published once; notify_event inserts at
+        # most one unique pending occurrence per matching obligation.  The old
+        # per-obligation loop re-published the same join to the whole list and
+        # produced duplicate pending rows.
+        await directives.notify_event(
+            db, {"kind": JOIN_EVENT, "chat_id": int(chat_id),
+                 "user_id": int(user_id), "event_key": base_key},
+            now=moment)
+    except Exception:
+        logger.warning("[moderation-deferred] join event publish failed",
+                       exc_info=True)
+    for directive in selected:
         try:
-            await directives.notify_event(
-                db, {"kind": JOIN_EVENT, "chat_id": int(chat_id),
-                     "user_id": int(user_id),
-                     "event_key": f"{base_key}:{index}"},
-                now=moment)
             await runner.run_directive(directive.directive_id, now=moment)
             processed.append(directive.directive_id)
             targets = (directive.targets

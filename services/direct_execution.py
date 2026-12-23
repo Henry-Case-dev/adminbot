@@ -1385,6 +1385,14 @@ async def _dispatch_step(step: dict, *, router, ctx, budget: ChainBudget,
             previous_plan_step = None
         try:
             output = await router.dispatch(name, arguments, ctx)
+            if getattr(ctx, "goal_continuation_pending", False):
+                try:
+                    setattr(ctx, "goal_continuation_pending", False)
+                except Exception:
+                    pass
+                limitations.append(
+                    "остальные шаги ждут подтверждения действия")
+                return "waiting_confirmation"
             if outputs_by_step is not None:
                 typed = _action_runtime.take_outputs(ctx, step_id)
                 if isinstance(typed, _action_runtime.TypedOutputs):

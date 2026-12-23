@@ -615,6 +615,8 @@ class IntentDraft:
     target_label: str = ""
     target_username: str = ""
     target_message_id: int | None = None
+    target_message_date: int | None = None
+    target_message_thread_id: int | None = None
     duration_seconds: int | None = None
     indefinite: bool = False
     cadence: int = 1
@@ -662,6 +664,10 @@ class IntentDraft:
                 self.target_label)[:128]
         if self.target_message_id is not None:
             params["message_id"] = int(self.target_message_id)
+        if self.target_message_date is not None:
+            params["message_date"] = int(self.target_message_date)
+        if self.target_message_thread_id is not None:
+            params["message_thread_id"] = int(self.target_message_thread_id)
         if self.indefinite:
             # Never a far-future duration or a 366-day substitute.
             params["indefinite"] = True
@@ -820,8 +826,7 @@ def _context_block(*, chat_title: str, reply_author: Mapping | None,
         lines.append(
             "Пользователь ответил на сообщение участника: "
             f"имя={reply_author.get('name', '')!r}, "
-            f"username={('@' + str(reply_author.get('username')))
-                        if reply_author.get('username') else 'нет'}, "
+            f"username={('@' + str(reply_author.get('username'))) if reply_author.get('username') else 'нет'}, "
             f"это сам покупатель={buyer_is_reply_author}.")
     else:
         lines.append("Пользователь НЕ ответил на сообщение участника.")
@@ -2400,6 +2405,8 @@ class ReplyTarget:
     username: str = ""
     name: str = ""
     message_id: int | None = None
+    message_date: int | None = None
+    thread_id: int | None = None
     is_bot: bool = False
     ref: str = ""
     source: str = ""
@@ -2408,6 +2415,8 @@ class ReplyTarget:
         return {
             "user_id": self.user_id, "username": self.username,
             "name": self.name, "message_id": self.message_id,
+            "message_date": self.message_date,
+            "thread_id": self.thread_id,
             "is_bot": bool(self.is_bot), "ref": self.ref,
             "source": self.source,
         }
@@ -2428,9 +2437,20 @@ class ReplyTarget:
             message_id = None
         if user_id is None and message_id is None:
             return None
+        def _opt_int(key):
+            raw = data.get(key)
+            if raw is None or isinstance(raw, bool):
+                return None
+            try:
+                return int(raw)
+            except (TypeError, ValueError):
+                return None
+
         return cls(
             user_id=user_id, username=str(data.get("username") or ""),
             name=str(data.get("name") or ""), message_id=message_id,
+            message_date=_opt_int("message_date"),
+            thread_id=_opt_int("thread_id"),
             is_bot=bool(data.get("is_bot", False)),
             ref=str(data.get("ref") or ""), source=str(data.get("source") or ""))
 
@@ -2439,6 +2459,8 @@ def _target_from_candidate(candidate: addressees.AddresseeCandidate) -> ReplyTar
     return ReplyTarget(
         user_id=candidate.user_id, username=candidate.username,
         name=candidate.name, message_id=candidate.message_id,
+        message_date=getattr(candidate, "message_date", None),
+        thread_id=getattr(candidate, "thread_id", None),
         is_bot=candidate.is_bot, ref=candidate.ref,
         source=(candidate.sources[0] if candidate.sources else ""))
 
@@ -2446,7 +2468,8 @@ def _target_from_candidate(candidate: addressees.AddresseeCandidate) -> ReplyTar
 def _target_from_reply(reply: ReplyTarget) -> ReplyTarget:
     return ReplyTarget(
         user_id=reply.user_id, username=reply.username, name=reply.name,
-        message_id=reply.message_id, is_bot=reply.is_bot,
+        message_id=reply.message_id, message_date=reply.message_date,
+        thread_id=reply.thread_id, is_bot=reply.is_bot,
         ref=reply.ref or "reply", source=reply.source or "ответ")
 
 
@@ -2557,6 +2580,10 @@ def _explicit_target(parsed: ParsedIntent, *, roster, reply: ReplyTarget | None,
             username=str(parsed.target_username or "").strip().lstrip("@"),
             name=str(parsed.target_mention or "").strip(),
             message_id=msg_id,
+            message_date=(reply.message_date if msg_id is not None
+                          and reply is not None else None),
+            thread_id=(reply.thread_id if msg_id is not None
+                       and reply is not None else None),
             ref=f"u{uid}", source="реестр"), ""
     status = str(parsed.target_resolution or "")
     if status:
@@ -2902,6 +2929,11 @@ def build_intent(parsed: ParsedIntent, *, reply: ReplyTarget | None,
         target_label=(target.name or target.username or ""),
         target_username=str(target.username or ""),
         target_message_id=(int(message_id) if message_id is not None else None),
+        target_message_date=(_positive_int(getattr(target, "message_date", None))
+                             if message_id is not None else None),
+        target_message_thread_id=(_positive_int(
+            getattr(target, "thread_id", None))
+            if message_id is not None else None),
         duration_seconds=duration,
         indefinite=indefinite,
         cadence=cadence,
@@ -3558,26 +3590,43 @@ async def verify_target(bot, *, chat_id: int, user_id: int | None,
     absent = False
     absent_allowed = bool(allow_absent) and (
         capability in ABSENCE_TOLERANT_CAPABILITIES)
+    confirmed_absent = False
     if status == "restricted":
-        if not bool(getattr(member, "is_member", False)) and not reverse:
+        raw_is_member = getattr(member, "is_member", None)
+        if isinstance(raw_is_member, bool):
+            member_flag = raw_is_member
+        else:
+            # Telegram omitted the membership fact in an incomplete
+            # ``restricted`` object: this is unknown, not confirmed absence.
+            return TargetFacts(False, "membership_unknown", status=status,
+                               username=username, name=name,
+                               chat_type=chat_type)
+        if not member_flag and not reverse:
             if not absent_allowed:
                 return TargetFacts(False, "target_not_member", status=status,
                                    username=username, name=name,
                                    chat_type=chat_type)
-            absent = True
+            confirmed_absent = True
     elif status in ("kicked", "banned"):
         # A ban target is exactly the inactive participant that unban lifts.
-        if not (reverse or allow_banned or (
-                absent_allowed and capability in ABSENCE_DEFERRABLE_CAPABILITIES)):
+        if not (reverse or allow_banned or absent_allowed):
             return TargetFacts(False, "target_not_member", status=status,
                                username=username, name=name,
                                chat_type=chat_type)
-    elif status not in ("member",):
-        if not (absent_allowed and status in ("left", "unknown", "")):
+        confirmed_absent = bool(absent_allowed and not reverse
+                                and not allow_banned)
+    elif status == "left":
+        if not absent_allowed:
             return TargetFacts(False, "target_not_member", status=status,
                                username=username, name=name,
                                chat_type=chat_type)
-        absent = True
+        confirmed_absent = True
+    elif status != "member":
+        # Unknown/empty/unsupported status is never evidence of absence.
+        return TargetFacts(False, "target_unavailable", status=status,
+                           username=username, name=name,
+                           chat_type=chat_type)
+    absent = bool(confirmed_absent)
     if int(user_id) == int(buyer_user_id):
         return TargetFacts(False, "target_self", status=status,
                            username=username, name=name, chat_type=chat_type)
@@ -4449,8 +4498,14 @@ async def read_moderation_state(bot, *, chat_id: int, user_id: int | None,
                 int(chat_id), int(message_id)),
             effect_kind=interaction.ACTION_DELETE_MESSAGE)
         if row is not None and str(row.get("state") or "") in (
-                obligations.EFFECT_APPLIED, obligations.EFFECT_UNKNOWN):
+                obligations.EFFECT_APPLIED,):
             deleted = (int(message_id),)
+        if not deleted:
+            coord = await coordinated_message_deletion(
+                db, int(chat_id), int(message_id))
+            if coord is not None and str(coord.get("state") or "") in (
+                    "applied", "absent"):
+                deleted = (int(message_id),)
     if user_id is None:
         return interaction.ModerationState(deleted_message_ids=deleted)
     try:
@@ -4931,6 +4986,140 @@ def _baseline_matches_intent(intent: Mapping[str, Any], state, fence) -> bool:
     return True
 
 
+async def _deletion_coord_conn(db):
+    conn = _conn_of(db)
+    if conn is None:
+        return None, None
+    try:
+        await conn.execute(
+            "CREATE TABLE IF NOT EXISTS shop_message_deletions ("
+            "chat_id INTEGER NOT NULL, message_id INTEGER NOT NULL, "
+            "state TEXT NOT NULL DEFAULT 'pending', attempts INTEGER NOT NULL "
+            "DEFAULT 0, retry_after_at INTEGER NOT NULL DEFAULT 0, reason TEXT "
+            "NOT NULL DEFAULT '', result_json TEXT NOT NULL DEFAULT '{}', "
+            "updated_at INTEGER NOT NULL, PRIMARY KEY (chat_id, message_id))")
+    except Exception:
+        pass
+    return conn, getattr(db, "write_transaction", None)
+
+
+async def coordinated_message_deletion(db, chat_id: int, message_id: int
+                                       ) -> dict | None:
+    if db is None or message_id is None:
+        return None
+    conn = _conn_of(db)
+    if conn is None:
+        return None
+    try:
+        cursor = await conn.execute(
+            "SELECT state, retry_after_at, reason, result_json FROM "
+            "shop_message_deletions WHERE chat_id=? AND message_id=?",
+            (int(chat_id), int(message_id)))
+        row = await cursor.fetchone()
+    except Exception:
+        return None
+    if row is None:
+        return None
+    return {
+        "state": str(_row_value(row, 0) or ""),
+        "retry_after_at": _positive_int(_row_value(row, 1)) or 0,
+        "reason": str(_row_value(row, 2) or ""),
+        "result": _row_value(row, 3) or "{}",
+    }
+
+
+def _row_value(row, index):
+    try:
+        return row[index]
+    except Exception:
+        try:
+            return row[0 if index == 0 else index]
+        except Exception:
+            return None
+
+
+async def coordinated_claim_deletion(db, *, chat_id: int, message_id: int,
+                                     now: int) -> tuple[bool, str, str]:
+    """Claim the single physical deletion for ``(chat_id, message_id)``.
+
+    Returns ``(claimed, state, reason)``; rule and one-off moderation paths use
+    one row so they cannot race each other into two Telegram calls.
+    """
+    conn, writer = await _deletion_coord_conn(db)
+    if conn is None:
+        return True, "", ""
+
+    async def op(c):
+        await c.execute(
+            "INSERT OR IGNORE INTO shop_message_deletions (chat_id, "
+            "message_id, state, attempts, retry_after_at, reason, "
+            "result_json, updated_at) VALUES (?,?,'pending',0,0,'','{}',?)",
+            (int(chat_id), int(message_id), int(now)))
+        cursor = await c.execute(
+            "SELECT state, retry_after_at FROM shop_message_deletions "
+            "WHERE chat_id=? AND message_id=?",
+            (int(chat_id), int(message_id)))
+        row = await cursor.fetchone()
+        state = str(_row_value(row, 0) or "") if row is not None else ""
+        retry_at = _positive_int(_row_value(row, 1)) or 0
+        if state in ("applied", "absent"):
+            return False, state, "already_settled"
+        if state in ("unknown", "in_flight"):
+            return False, "unknown", "outcome_unknown"
+        if retry_at and int(retry_at) > int(now):
+            return False, state, "retry_after"
+        upd = await c.execute(
+            "UPDATE shop_message_deletions SET state='in_flight', "
+            "attempts=attempts+1, updated_at=? WHERE chat_id=? AND "
+            "message_id=? AND state=?",
+            (int(now), int(chat_id), int(message_id), state))
+        if int(upd.rowcount or 0) != 1:
+            return False, state, "busy"
+        return True, "in_flight", ""
+
+    if callable(writer):
+        return await writer(op, op_name="coordinated_delete_claim")
+    try:
+        result = await op(conn)
+        if hasattr(conn, "commit"):
+            await conn.commit()
+        return result
+    except Exception:
+        return True, "", ""
+
+
+async def coordinated_settle_deletion(db, *, chat_id: int, message_id: int,
+                                      state: str, reason: str = "",
+                                      retry_after_at: int = 0, now: int = 0,
+                                      result: Mapping | None = None) -> None:
+    conn, writer = await _deletion_coord_conn(db)
+    if conn is None:
+        return
+
+    async def op(c):
+        await c.execute(
+            "INSERT INTO shop_message_deletions (chat_id, message_id, state, "
+            "attempts, retry_after_at, reason, result_json, updated_at) "
+            "VALUES (?,?,?,0,?,?,?,?) ON CONFLICT(chat_id, message_id) DO "
+            "UPDATE SET state=excluded.state, retry_after_at=excluded."
+            "retry_after_at, reason=excluded.reason, result_json=excluded."
+            "result_json, updated_at=excluded.updated_at",
+            (int(chat_id), int(message_id), str(state)[:32],
+             int(retry_after_at or 0), str(reason)[:200],
+             json.dumps(dict(result or {}), sort_keys=True), int(now)))
+
+    if callable(writer):
+        await writer(op, op_name="coordinated_delete_settle")
+        return
+    try:
+        await op(conn)
+        if hasattr(conn, "commit"):
+            await conn.commit()
+    except Exception:
+        logger.warning("[shop-moderation] coordinated delete settle failed",
+                       exc_info=True)
+
+
 async def assess_intent_detailed(bot, db, *, chat_id: int,
                                  intent: Mapping[str, Any],
                                  now: float | int | None = None
@@ -4960,6 +5149,54 @@ async def assess_intent_detailed(bot, db, *, chat_id: int,
     state = await with_durable_term(
         db, state, chat_id=int(chat_id), user_id=int(user_id or 0),
         capability=fold_capability, fence=fence, now=now)
+    if capability == CAP_DELETE_MESSAGE and message_id is not None:
+        moment = int(now if now is not None else time.time())
+        coord = await coordinated_message_deletion(
+            db, int(chat_id), int(message_id))
+        if coord is not None:
+            from services import moderation_interaction as interaction
+            cstate = str(coord.get("state") or "")
+            blocked_reason = ""
+            no_action = None
+            if cstate in ("applied", "absent"):
+                blocked_reason = interaction.REASON_MESSAGE_ALREADY_DELETED
+                no_action = "message_already_deleted"
+            elif cstate in ("unknown", "in_flight"):
+                blocked_reason = "message_outcome_unknown"
+            elif cstate == "too_old":
+                blocked_reason = "message_too_old"
+            elif cstate == "invalid":
+                blocked_reason = "message_invalid"
+            if blocked_reason:
+                decision = interaction.InteractionDecision(
+                    interaction.OUTCOME_INVALID_REPEAT, capability,
+                    reason=blocked_reason, reapply=False)
+                return ModerationAssessment(
+                    decision=decision, state=state,
+                    reason=(no_action or blocked_reason),
+                    capability=capability, applicable=False,
+                    no_action_reason=no_action)
+        message_date = _positive_int(intent.get("message_date"))
+        if message_date is not None and moment - int(message_date) >= (
+                48 * 3600):
+            from services import moderation_interaction as interaction
+            decision = interaction.InteractionDecision(
+                interaction.OUTCOME_INVALID_REPEAT, capability,
+                reason="message_too_old", reapply=False)
+            return ModerationAssessment(
+                decision=decision, state=state, reason="message_too_old",
+                capability=capability, applicable=False)
+        target_thread = _positive_int(intent.get("message_thread_id"))
+        request_thread = _positive_int(intent.get("thread_id"))
+        if target_thread is not None and request_thread is not None \
+                and int(target_thread) != int(request_thread):
+            from services import moderation_interaction as interaction
+            decision = interaction.InteractionDecision(
+                interaction.OUTCOME_INVALID_REPEAT, capability,
+                reason="thread_mismatch", reapply=False)
+            return ModerationAssessment(
+                decision=decision, state=state, reason="thread_mismatch",
+                capability=capability, applicable=False)
     # An unknown permission field on a restricted member cannot be treated as
     # an absent mute (Telegram exposes per-type rights).
     if capability == CAP_UNMUTE and bool(getattr(state, "restricted", False)) \
@@ -5745,6 +5982,27 @@ async def reconcile_execution(bot, db, *, operation_key: str, chat_id: int,
                 for name, value in baseline.items())
         elif capability == CAP_UNBAN:
             proven = not state.banned
+        elif capability == CAP_KICK:
+            stage = str(desired.get("kick_stage") or "")
+            if stage == "banned" and state.banned:
+                # A ban with a future/foreign term is not our intermediate
+                # permanent ban; never lift a newer administrator ban.
+                if state.ban_until is not None and int(state.ban_until) > int(now):
+                    return None
+                try:
+                    await bot.unban_chat_member(
+                        chat_id=int(chat_id),
+                        user_id=int(desired.get("target_user_id")),
+                        only_if_banned=True)
+                except Exception:
+                    return None
+                after = await read_moderation_state(
+                    bot, chat_id=chat_id,
+                    user_id=desired.get("target_user_id"),
+                    db=db, now=now)
+                proven = bool(after is not None and not after.banned)
+            elif stage == "unbanned" or not state.banned:
+                proven = not state.banned
         if not proven:
             return None
         await _settle_effect(db, key, obligations.EFFECT_APPLIED,
@@ -5958,6 +6216,33 @@ async def _record_pending(db, *, effect_key: str, authority, intent: Mapping,
     await _journal_write(db, op)
 
 
+async def _record_kick_stage(db, effect_key: str, *, stage: str,
+                             now: int) -> None:
+    if db is None or not effect_key:
+        return
+    from services import obligation_effects as effects
+
+    async def op(conn):
+        row = await effects.get_effect(conn, effect_key)
+        if row is None:
+            return
+        desired = json.loads(row.get("desired_json") or "{}")
+        if not isinstance(desired, dict):
+            desired = {}
+        desired["kick_stage"] = str(stage)
+        desired["kick_stage_at"] = int(now)
+        await conn.execute(
+            "UPDATE obligation_effects SET desired_json=?, updated_at=? "
+            "WHERE effect_key=?",
+            (json.dumps(desired, sort_keys=True), int(now), effect_key))
+    try:
+        await _journal_write(db, op)
+    except Exception:
+        logger.warning("[shop-moderation] kick stage marker failed | "
+                       "effect=%s | stage=%s", effect_key, stage,
+                       exc_info=True)
+
+
 async def _settle_effect(db, effect_key: str, state: str, *,
                          ref: str = "", until: int | None = None,
                          now: int) -> None:
@@ -6056,7 +6341,9 @@ def _telegram_retry_after(exc: BaseException) -> int | None:
 #: transport outcomes stay ``telegram_failed`` and are reconciled/attention.
 PERMANENT_TELEGRAM_FAILURE_REASONS = frozenset({
     "target_not_member", "target_banned", "chat_unavailable",
-    "message_already_deleted", "bot_unavailable", "bot_cannot_restrict",
+    "message_already_deleted", "message_not_found", "message_too_old",
+    "message_id_invalid", "message_invalid", "message_undeletable",
+    "bot_unavailable", "bot_cannot_restrict",
     "bot_cannot_delete", "telegram_rejected",
 })
 
@@ -6089,9 +6376,17 @@ def _telegram_bad_request_reason(exc: BaseException, capability: str) -> str:
             r"user not member|\bparticipant\b)", text):
         return "target_not_member"
     if re.search(
-            r"(message to delete not found|message can ?t be deleted|"
-            r"message id invalid|message not found)", text):
-        return "message_already_deleted"
+            r"(message is too old|message too old|too old to delete)", text):
+        return "message_too_old"
+    if re.search(r"(message id invalid|message_id_invalid|"
+                 r"invalid message id)", text):
+        return "message_id_invalid"
+    if re.search(r"(message to delete not found|message not found|"
+                 r"message does not exist)", text):
+        return "message_not_found"
+    if re.search(r"(message can ?t be deleted|can ?t delete message|"
+                 r"message cannot be deleted)", text):
+        return "message_undeletable"
     if re.search(
             r"(not enough rights|chat admin required|not an administrator|"
             r"have no rights|can ?t remove chat owner|can ?t restrict self|"
@@ -6684,6 +6979,25 @@ async def execute_capability(bot, *, chat_id: int, intent: Mapping[str, Any],
                 and not _pre_state.restricted):
             native_satisfied_ref = f"{capability}-absent:{int(user_id)}"
 
+    deletion_coord_claimed = False
+    if capability == CAP_DELETE_MESSAGE and isinstance(message_id, int):
+        if intent.get("message_date") is not None:
+            msg_date = _positive_int(intent.get("message_date"))
+            if msg_date is not None and int(moment) - int(msg_date) >= (
+                    48 * 3600):
+                return await _pre_send_failure("message_too_old")
+        target_thread = _positive_int(intent.get("message_thread_id"))
+        request_thread = _positive_int(intent.get("thread_id"))
+        if target_thread is not None and request_thread is not None \
+                and int(target_thread) != int(request_thread):
+            return await _pre_send_failure("thread_mismatch")
+        claimed, cstate, creason = await coordinated_claim_deletion(
+            db, chat_id=int(chat_id), message_id=int(message_id),
+            now=int(moment))
+        if not claimed:
+            return await _pre_send_failure(
+                creason or "message_already_deleted")
+        deletion_coord_claimed = True
     try:
         if native_satisfied_ref:
             ref = native_satisfied_ref
@@ -6796,9 +7110,15 @@ async def execute_capability(bot, *, chat_id: int, intent: Mapping[str, Any],
             await bot.ban_chat_member(chat_id=int(chat_id),
                                       user_id=int(user_id),
                                       revoke_messages=False)
+            if journal and effect_key:
+                await _record_kick_stage(
+                    db, effect_key, stage="banned", now=int(moment))
             await bot.unban_chat_member(chat_id=int(chat_id),
                                         user_id=int(user_id),
                                         only_if_banned=True)
+            if journal and effect_key:
+                await _record_kick_stage(
+                    db, effect_key, stage="unbanned", now=int(moment))
             ref = f"kick:{int(user_id)}"
         elif capability == CAP_BAN:
             if not isinstance(user_id, int):
@@ -6823,6 +7143,11 @@ async def execute_capability(bot, *, chat_id: int, intent: Mapping[str, Any],
             await bot.delete_message(chat_id=int(chat_id),
                                      message_id=int(message_id))
             ref = f"delete:{int(message_id)}"
+            if deletion_coord_claimed and db is not None:
+                await coordinated_settle_deletion(
+                    db, chat_id=int(chat_id), message_id=int(message_id),
+                    state="applied", reason="deleted", now=int(moment),
+                    result={"ref": ref})
         elif capability == CAP_DELETE_NEW:
             if not isinstance(user_id, int):
                 return await _pre_send_failure("intent_invalid")
@@ -6879,6 +7204,12 @@ async def execute_capability(bot, *, chat_id: int, intent: Mapping[str, Any],
                         logger.warning(
                             "[shop-moderation] retry disarm failed | "
                             "capability=%s", capability, exc_info=True)
+                if deletion_coord_claimed and db is not None:
+                    await coordinated_settle_deletion(
+                        db, chat_id=int(chat_id), message_id=int(message_id),
+                        state="retry_after", reason="telegram_retry_after",
+                        retry_after_at=int(moment) + int(retry_after),
+                        now=int(moment))
                 return replace(
                     _result(False, reason="telegram_retry_after"),
                     retry_after=retry_after,
@@ -6899,6 +7230,19 @@ async def execute_capability(bot, *, chat_id: int, intent: Mapping[str, Any],
                     logger.warning(
                         "[shop-moderation] effect failure settle failed | "
                         "capability=%s", capability, exc_info=True)
+            if deletion_coord_claimed and db is not None:
+                cstate = "unknown"
+                if reason in ("message_not_found", "message_already_deleted"):
+                    cstate = "absent"
+                elif reason in ("message_id_invalid", "message_invalid"):
+                    cstate = "invalid"
+                elif reason in ("message_too_old",):
+                    cstate = "too_old"
+                elif permanent and reason not in ("telegram_failed",):
+                    cstate = "failed"
+                await coordinated_settle_deletion(
+                    db, chat_id=int(chat_id), message_id=int(message_id),
+                    state=cstate, reason=reason, now=int(moment))
             return _result(False, reason=reason)
     if confirm_applied is None and isinstance(user_id, int) \
             and capability in _NATIVE_STATE_CONFIRM_CAPABILITIES:
@@ -7404,7 +7748,10 @@ def validate_frozen_intent(intent: Mapping[str, Any]) -> IntentDraft:
         capability=capability, target_user_id=user_id,
         target_label=sanitize_target_label(intent.get("target_label")),
         target_username=str(intent.get("target_username") or "").lstrip("@"),
-        target_message_id=message_id, duration_seconds=duration,
+        target_message_id=message_id,
+        target_message_date=_opt_int("message_date"),
+        target_message_thread_id=_opt_int("message_thread_id"),
+        duration_seconds=duration,
         indefinite=indefinite, cadence=cadence, match_media=match_media,
         schedule=schedule, effect_duration_seconds=effect_duration,
         reason=str(intent.get("reason") or ""),

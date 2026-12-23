@@ -131,6 +131,11 @@ TERMINAL_VOTE_STATES = frozenset({
 })
 
 RULE_ACTIVE = "active"
+RULE_PAUSED = "paused"
+
+SHOP_MODERATION_RULE_EVENTS_TABLE = "shop_moderation_rule_events"
+SHOP_MESSAGE_DELETIONS_TABLE = "shop_message_deletions"
+SHOP_MESSAGE_DELETION_GROUNDS_TABLE = "shop_message_deletion_grounds"
 RULE_COMPLETED = "completed"
 RULE_CANCELLED = "cancelled"
 RULE_FAILED = "failed"
@@ -1001,6 +1006,54 @@ CREATE TABLE IF NOT EXISTS shop_moderation_rules (
 )
 """
 
+SHOP_MODERATION_RULE_EVENTS_DDL = """
+CREATE TABLE IF NOT EXISTS shop_moderation_rule_events (
+    rule_id          TEXT NOT NULL,
+    message_id       INTEGER NOT NULL,
+    chat_id          INTEGER NOT NULL,
+    target_user_id   INTEGER NOT NULL,
+    media_group_id   TEXT NOT NULL DEFAULT '',
+    media_kind       TEXT NOT NULL DEFAULT '',
+    ordinal          INTEGER NOT NULL DEFAULT 0,
+    matched          INTEGER NOT NULL DEFAULT 0,
+    counted          INTEGER NOT NULL DEFAULT 0,
+    state            TEXT NOT NULL DEFAULT 'seen',
+    reason           TEXT NOT NULL DEFAULT '',
+    retry_after_at   INTEGER NOT NULL DEFAULT 0,
+    attempts         INTEGER NOT NULL DEFAULT 0,
+    created_at       INTEGER NOT NULL,
+    updated_at       INTEGER NOT NULL,
+    PRIMARY KEY (rule_id, message_id)
+)
+"""
+
+SHOP_MESSAGE_DELETIONS_DDL = """
+CREATE TABLE IF NOT EXISTS shop_message_deletions (
+    chat_id        INTEGER NOT NULL,
+    message_id     INTEGER NOT NULL,
+    state          TEXT NOT NULL DEFAULT 'pending',
+    attempts       INTEGER NOT NULL DEFAULT 0,
+    retry_after_at INTEGER NOT NULL DEFAULT 0,
+    reason         TEXT NOT NULL DEFAULT '',
+    result_json    TEXT NOT NULL DEFAULT '{}',
+    updated_at     INTEGER NOT NULL,
+    PRIMARY KEY (chat_id, message_id)
+)
+"""
+
+SHOP_MESSAGE_DELETION_GROUNDS_DDL = """
+CREATE TABLE IF NOT EXISTS shop_message_deletion_grounds (
+    chat_id    INTEGER NOT NULL,
+    message_id INTEGER NOT NULL,
+    ground_key TEXT NOT NULL,
+    rule_id    TEXT NOT NULL DEFAULT '',
+    state      TEXT NOT NULL DEFAULT 'pending',
+    reason     TEXT NOT NULL DEFAULT '',
+    updated_at INTEGER NOT NULL,
+    PRIMARY KEY (chat_id, message_id, ground_key)
+)
+"""
+
 SHOP_CHECKOUT_SESSIONS_DDL = """
 CREATE TABLE IF NOT EXISTS shop_checkout_sessions (
     session_id    TEXT PRIMARY KEY,
@@ -1045,6 +1098,12 @@ SHOP_VOTES_INDEX_DDL: tuple[str, ...] = (
     "ON shop_moderation_rules(chat_id, state, target_user_id)",
     "CREATE INDEX IF NOT EXISTS idx_shop_moderation_rules_due "
     "ON shop_moderation_rules(state, expires_at)",
+    "CREATE INDEX IF NOT EXISTS idx_shop_rule_events_state "
+    "ON shop_moderation_rule_events(state, chat_id, updated_at)",
+    "CREATE INDEX IF NOT EXISTS idx_shop_rule_events_group "
+    "ON shop_moderation_rule_events(rule_id, media_group_id)",
+    "CREATE INDEX IF NOT EXISTS idx_shop_message_deletions_state "
+    "ON shop_message_deletions(state, retry_after_at, updated_at)",
     "CREATE INDEX IF NOT EXISTS idx_shop_checkout_sessions_user "
     "ON shop_checkout_sessions(user_id, chat_id, state)",
     "CREATE INDEX IF NOT EXISTS idx_shop_checkout_sessions_due "
@@ -1056,6 +1115,9 @@ SHOP_VOTES_DDL_ALL: tuple[str, ...] = (
     SHOP_VOTE_BALLOTS_DDL,
     SHOP_VOTE_EVENTS_DDL,
     SHOP_MODERATION_RULES_DDL,
+    SHOP_MODERATION_RULE_EVENTS_DDL,
+    SHOP_MESSAGE_DELETIONS_DDL,
+    SHOP_MESSAGE_DELETION_GROUNDS_DDL,
     SHOP_CHECKOUT_SESSIONS_DDL,
 ) + SHOP_VOTES_INDEX_DDL
 
@@ -3224,6 +3286,338 @@ class ShopVoteStore:
                 (int(chat_id), int(target_user_id),
                  RULE_ACTIVE)).fetchall()
         return [self._rule_from_row(row) for row in rows]
+
+    def rule_for_vote(self, vote_id: str) -> ModerationRule | None:
+        with self._read_ctx() as conn:
+            row = conn.execute(
+                f"SELECT * FROM {SHOP_MODERATION_RULES_TABLE} "
+                "WHERE vote_id=?", (str(vote_id),)).fetchone()
+        return self._rule_from_row(row) if row is not None else None
+
+    def record_rule_message(self, rule_id: str, *, chat_id: int,
+                            target_user_id: int, message_id: int,
+                            media_kind: str = "", event_time: int = 0,
+                            media_group_id: str = "", now: int = 0
+                            ) -> dict:
+        """Atomically count one unique matching publication for one rule.
+
+        The unique ``(rule_id, message_id)`` row is the durable seen fact;
+        the ordinal is obtained after incrementing inside the same write
+        transaction, so concurrent messages cannot both observe the same
+        old count.  Duplicate delivery and cancellation races change nothing.
+        """
+        moment = int(now or self._now())
+        kind = str(media_kind or "").strip().lower()
+        group = str(media_group_id or "").strip()
+        with self.atomic():
+            rule_row = self._conn.execute(
+                f"SELECT * FROM {SHOP_MODERATION_RULES_TABLE} "
+                "WHERE rule_id=?", (str(rule_id),)).fetchone()
+            if rule_row is None:
+                return {"inserted": False, "reason": "rule_missing"}
+            rule = self._rule_from_row(rule_row)
+            if rule.state != RULE_ACTIVE:
+                return {"inserted": False, "reason": "rule_inactive"}
+            if int(rule.expires_at) > 0 and int(rule.expires_at) <= moment:
+                self._conn.execute(
+                    f"UPDATE {SHOP_MODERATION_RULES_TABLE} SET state=? "
+                    "WHERE rule_id=? AND state=?",
+                    (RULE_COMPLETED, str(rule_id), RULE_ACTIVE))
+                return {"inserted": False, "reason": "rule_expired"}
+            if rule.match_media and kind != str(rule.match_media).lower():
+                return {"inserted": False, "reason": "filter_mismatch"}
+            if int(message_id) <= 0:
+                return {"inserted": False, "reason": "invalid_message"}
+            # Album default: one publication per (chat, author, media_group).
+            group_row = None
+            if group:
+                group_row = self._conn.execute(
+                    f"SELECT * FROM {SHOP_MODERATION_RULE_EVENTS_TABLE} "
+                    "WHERE rule_id=? AND media_group_id=? "
+                    "AND media_group_id<>'' ORDER BY message_id ASC LIMIT 1",
+                    (str(rule_id), group)).fetchone()
+            insert = self._conn.execute(
+                f"INSERT OR IGNORE INTO {SHOP_MODERATION_RULE_EVENTS_TABLE} "
+                "(rule_id, message_id, chat_id, target_user_id, "
+                "media_group_id, media_kind, ordinal, matched, counted, "
+                "state, reason, retry_after_at, attempts, created_at, "
+                "updated_at) VALUES (?,?,?,?,?,?,0,0,0,'seen','',0,0,?,?)",
+                (str(rule_id), int(message_id), int(chat_id),
+                 int(target_user_id), group, kind, moment, moment))
+            if int(insert.rowcount or 0) == 0:
+                existing = self._conn.execute(
+                    f"SELECT * FROM {SHOP_MODERATION_RULE_EVENTS_TABLE} "
+                    "WHERE rule_id=? AND message_id=?",
+                    (str(rule_id), int(message_id))).fetchone()
+                return {"inserted": False, "duplicate": True,
+                        "ordinal": int(existing["ordinal"] or 0) if existing else 0,
+                        "matched": bool(existing["matched"]) if existing else False,
+                        "state": str(existing["state"] or "") if existing else "",
+                        "reason": "duplicate"}
+            if group_row is not None:
+                ordinal = int(group_row["ordinal"] or 0)
+                matched = bool(group_row["matched"])
+                self._conn.execute(
+                    f"UPDATE {SHOP_MODERATION_RULE_EVENTS_TABLE} SET "
+                    "ordinal=?, matched=?, counted=0, state=?, updated_at=? "
+                    "WHERE rule_id=? AND message_id=?",
+                    (ordinal, 1 if matched else 0,
+                     "matched" if matched else "seen", moment,
+                     str(rule_id), int(message_id)))
+                self._conn.execute(
+                    f"UPDATE {SHOP_MODERATION_RULES_TABLE} "
+                    "SET last_message_id=? WHERE rule_id=? AND state=?",
+                    (int(message_id), str(rule_id), RULE_ACTIVE))
+                return {"inserted": True, "ordinal": ordinal,
+                        "matched": matched, "album_member": True,
+                        "state": "matched" if matched else "seen",
+                        "reason": ""}
+            cursor = self._conn.execute(
+                f"UPDATE {SHOP_MODERATION_RULES_TABLE} SET "
+                "seen_count=seen_count+1, last_message_id=? "
+                "WHERE rule_id=? AND state=? AND expires_at=?",
+                (int(message_id), str(rule_id), RULE_ACTIVE,
+                 int(rule.expires_at)))
+            if int(cursor.rowcount or 0) != 1:
+                raise sqlite3.OperationalError("rule_state_changed")
+            row = self._conn.execute(
+                f"SELECT seen_count FROM {SHOP_MODERATION_RULES_TABLE} "
+                "WHERE rule_id=?", (str(rule_id),)).fetchone()
+            ordinal = int(row["seen_count"] or 0) if row is not None else 0
+            matched = (ordinal % max(1, int(rule.cadence))) == 0
+            self._conn.execute(
+                f"UPDATE {SHOP_MODERATION_RULE_EVENTS_TABLE} SET "
+                "ordinal=?, matched=?, counted=1, state=?, updated_at=? "
+                "WHERE rule_id=? AND message_id=?",
+                (ordinal, 1 if matched else 0,
+                 "matched" if matched else "seen", moment,
+                 str(rule_id), int(message_id)))
+            if matched:
+                self._conn.execute(
+                    f"UPDATE {SHOP_MODERATION_RULES_TABLE} SET "
+                    "matched_count=matched_count+1 WHERE rule_id=?",
+                    (str(rule_id),))
+            return {"inserted": True, "ordinal": ordinal,
+                    "matched": matched, "state": "matched" if matched else "seen",
+                    "reason": ""}
+
+    def prepare_rule_deletion(self, rule_id: str, *, message_id: int,
+                              now: int = 0) -> dict:
+        """Register a deletion ground and ensure one physical deletion row."""
+        moment = int(now or self._now())
+        with self.atomic():
+            rule_row = self._conn.execute(
+                f"SELECT * FROM {SHOP_MODERATION_RULES_TABLE} "
+                "WHERE rule_id=?", (str(rule_id),)).fetchone()
+            if rule_row is None:
+                return {"allowed": False, "reason": "rule_missing"}
+            rule = self._rule_from_row(rule_row)
+            if rule.state != RULE_ACTIVE:
+                return {"allowed": False, "reason": "rule_inactive"}
+            if int(rule.expires_at) > 0 and int(rule.expires_at) <= moment:
+                return {"allowed": False, "reason": "rule_expired"}
+            ground_key = f"rule:{rule_id}"
+            existing_event = self._conn.execute(
+                f"SELECT * FROM {SHOP_MODERATION_RULE_EVENTS_TABLE} "
+                "WHERE rule_id=? AND message_id=?",
+                (str(rule_id), int(message_id))).fetchone()
+            if existing_event is None:
+                return {"allowed": False, "reason": "event_missing"}
+            self._conn.execute(
+                f"INSERT INTO {SHOP_MESSAGE_DELETION_GROUNDS_TABLE} "
+                "(chat_id, message_id, ground_key, rule_id, state, reason, "
+                "updated_at) VALUES (?,?,?,?,'pending','',?) "
+                "ON CONFLICT(chat_id, message_id, ground_key) DO UPDATE SET "
+                "updated_at=excluded.updated_at",
+                (int(rule.chat_id), int(message_id), ground_key,
+                 str(rule_id), moment))
+            self._conn.execute(
+                f"INSERT OR IGNORE INTO {SHOP_MESSAGE_DELETIONS_TABLE} "
+                "(chat_id, message_id, state, attempts, retry_after_at, "
+                "reason, result_json, updated_at) "
+                "VALUES (?,?,'pending',0,0,'','{}',?)",
+                (int(rule.chat_id), int(message_id), moment))
+            row = self._conn.execute(
+                f"SELECT * FROM {SHOP_MESSAGE_DELETIONS_TABLE} "
+                "WHERE chat_id=? AND message_id=?",
+                (int(rule.chat_id), int(message_id))).fetchone()
+            return {
+                "allowed": True,
+                "chat_id": int(rule.chat_id),
+                "state": str(row["state"] or "pending") if row else "pending",
+                "attempts": int(row["attempts"] or 0) if row else 0,
+                "retry_after_at": int(row["retry_after_at"] or 0) if row else 0,
+                "reason": str(row["reason"] or "") if row else "",
+                "duration": int(rule.expires_at),
+            }
+
+    def claim_message_deletion(self, chat_id: int, message_id: int, *,
+                               ground_key: str = "", rule_id: str = "",
+                               now: int = 0) -> dict:
+        """Atomically take the single physical deletion attempt, if still valid."""
+        moment = int(now or self._now())
+        with self.atomic():
+            if rule_id:
+                rule_row = self._conn.execute(
+                    f"SELECT * FROM {SHOP_MODERATION_RULES_TABLE} "
+                    "WHERE rule_id=?", (str(rule_id),)).fetchone()
+                if rule_row is None:
+                    return {"claim": False, "reason": "rule_missing"}
+                rule = self._rule_from_row(rule_row)
+                if rule.state != RULE_ACTIVE:
+                    if ground_key:
+                        self._conn.execute(
+                            f"UPDATE {SHOP_MESSAGE_DELETION_GROUNDS_TABLE} "
+                            "SET state='cancelled', reason=?, updated_at=? "
+                            "WHERE chat_id=? AND message_id=? AND ground_key=?",
+                            ("rule_inactive", moment, int(chat_id),
+                             int(message_id), ground_key))
+                    return {"claim": False, "reason": "rule_inactive"}
+                if int(rule.expires_at) > 0 and int(rule.expires_at) <= moment:
+                    return {"claim": False, "reason": "rule_expired"}
+            row = self._conn.execute(
+                f"SELECT * FROM {SHOP_MESSAGE_DELETIONS_TABLE} "
+                "WHERE chat_id=? AND message_id=?",
+                (int(chat_id), int(message_id))).fetchone()
+            if row is None:
+                return {"claim": False, "reason": "deletion_missing"}
+            state = str(row["state"] or "")
+            retry_at = int(row["retry_after_at"] or 0)
+            if state in ("applied", "absent", "invalid", "too_old"):
+                return {"claim": False, "state": state,
+                        "reason": "already_settled"}
+            if state == "unknown":
+                return {"claim": False, "state": state,
+                        "reason": "outcome_unknown"}
+            if state == "in_flight":
+                return {"claim": False, "state": "unknown",
+                        "reason": "outcome_unknown"}
+            if retry_at and retry_at > moment:
+                return {"claim": False, "state": state,
+                        "reason": "retry_after"}
+            cursor = self._conn.execute(
+                f"UPDATE {SHOP_MESSAGE_DELETIONS_TABLE} SET "
+                "state='in_flight', attempts=attempts+1, updated_at=? "
+                "WHERE chat_id=? AND message_id=? AND state=?",
+                (moment, int(chat_id), int(message_id), state))
+            if int(cursor.rowcount or 0) != 1:
+                return {"claim": False, "reason": "busy"}
+            attempts = int(row["attempts"] or 0) + 1
+            return {"claim": True, "state": "in_flight",
+                    "attempts": attempts}
+
+    def settle_message_deletion(self, chat_id: int, message_id: int, *,
+                                state: str, reason: str = "",
+                                ground_key: str = "", rule_id: str = "",
+                                retry_after_at: int = 0, now: int = 0,
+                                result: Mapping[str, Any] | None = None
+                                ) -> None:
+        moment = int(now or self._now())
+        with self.atomic():
+            self._conn.execute(
+                f"UPDATE {SHOP_MESSAGE_DELETIONS_TABLE} SET state=?, "
+                "retry_after_at=?, reason=?, result_json=?, updated_at=? "
+                "WHERE chat_id=? AND message_id=?",
+                (str(state), int(retry_after_at or 0), str(reason)[:200],
+                 _json(dict(result or {})), moment, int(chat_id),
+                 int(message_id)))
+            if ground_key:
+                # Applied/absent settles every ground only when Telegram
+                # confirmed the object is gone; local errors keep other
+                # independent grounds intact.
+                if state in ("applied", "absent"):
+                    self._conn.execute(
+                        f"UPDATE {SHOP_MESSAGE_DELETION_GROUNDS_TABLE} SET "
+                        "state=?, reason=?, updated_at=? WHERE chat_id=? "
+                        "AND message_id=? AND state IN ('pending','failed')",
+                        (str(state), str(reason)[:200], moment,
+                         int(chat_id), int(message_id)))
+                else:
+                    self._conn.execute(
+                        f"UPDATE {SHOP_MESSAGE_DELETION_GROUNDS_TABLE} SET "
+                        "state=?, reason=?, updated_at=? WHERE chat_id=? "
+                        "AND message_id=? AND ground_key=?",
+                        (str(state), str(reason)[:200], moment,
+                         int(chat_id), int(message_id), str(ground_key)))
+            if rule_id:
+                if state == "applied":
+                    self._conn.execute(
+                        f"UPDATE {SHOP_MODERATION_RULE_EVENTS_TABLE} SET "
+                        "state='deleted', reason='', updated_at=? "
+                        "WHERE rule_id=? AND message_id=?",
+                        (moment, str(rule_id), int(message_id)))
+                    self._conn.execute(
+                        f"UPDATE {SHOP_MODERATION_RULES_TABLE} SET "
+                        "failure_reason='' WHERE rule_id=? AND state=?",
+                        (str(rule_id), RULE_ACTIVE))
+                elif state == "retry_after":
+                    self._conn.execute(
+                        f"UPDATE {SHOP_MODERATION_RULE_EVENTS_TABLE} SET "
+                        "state='pending', reason=?, retry_after_at=?, "
+                        "updated_at=? WHERE rule_id=? AND message_id=?",
+                        (str(reason)[:200], int(retry_after_at or 0), moment,
+                         str(rule_id), int(message_id)))
+                elif state in ("unknown", "in_flight"):
+                    self._conn.execute(
+                        f"UPDATE {SHOP_MODERATION_RULE_EVENTS_TABLE} SET "
+                        "state='unknown', reason=?, updated_at=? "
+                        "WHERE rule_id=? AND message_id=?",
+                        (str(reason)[:200], moment, str(rule_id),
+                         int(message_id)))
+                elif state in ("absent", "invalid", "too_old", "failed"):
+                    self._conn.execute(
+                        f"UPDATE {SHOP_MODERATION_RULE_EVENTS_TABLE} SET "
+                        "state=?, reason=?, updated_at=? "
+                        "WHERE rule_id=? AND message_id=?",
+                        (str(state), str(reason)[:200], moment,
+                         str(rule_id), int(message_id)))
+                elif state == "permission":
+                    self._conn.execute(
+                        f"UPDATE {SHOP_MODERATION_RULES_TABLE} SET "
+                        "state=?, failure_reason=? WHERE rule_id=? AND state=?",
+                        (RULE_PAUSED, str(reason)[:200], str(rule_id),
+                         RULE_ACTIVE))
+
+    def message_deletion(self, chat_id: int, message_id: int) -> dict | None:
+        with self._read_ctx() as conn:
+            row = conn.execute(
+                f"SELECT * FROM {SHOP_MESSAGE_DELETIONS_TABLE} "
+                "WHERE chat_id=? AND message_id=?",
+                (int(chat_id), int(message_id))).fetchone()
+        if row is None:
+            return None
+        return {
+            "chat_id": int(row["chat_id"]),
+            "message_id": int(row["message_id"]),
+            "state": str(row["state"] or ""),
+            "attempts": int(row["attempts"] or 0),
+            "retry_after_at": int(row["retry_after_at"] or 0),
+            "reason": str(row["reason"] or ""),
+            "result": _loads(row["result_json"], {}),
+        }
+
+    def rule_event(self, rule_id: str, message_id: int) -> dict | None:
+        with self._read_ctx() as conn:
+            row = conn.execute(
+                f"SELECT * FROM {SHOP_MODERATION_RULE_EVENTS_TABLE} "
+                "WHERE rule_id=? AND message_id=?",
+                (str(rule_id), int(message_id))).fetchone()
+        return dict(row) if row is not None else None
+
+    def rule_pending_deletions(self, *, now: int = 0,
+                               limit: int | None = None) -> list[dict]:
+        moment = int(now or self._now())
+        sql = (f"SELECT e.* FROM {SHOP_MODERATION_RULE_EVENTS_TABLE} e "
+               "WHERE e.state='pending' AND (e.retry_after_at=0 OR "
+               "e.retry_after_at<=?) ORDER BY e.updated_at ASC, "
+               "e.message_id ASC")
+        params: list[Any] = [moment]
+        if limit is not None:
+            sql += " LIMIT ?"
+            params.append(max(1, int(limit)))
+        with self._read_ctx() as conn:
+            rows = conn.execute(sql, tuple(params)).fetchall()
+        return [dict(row) for row in rows]
 
     def active_rules_for_chat(self, chat_id: int) -> list[ModerationRule]:
         with self._read_ctx() as conn:

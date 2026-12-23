@@ -850,6 +850,7 @@ _STEP_ACTIONS = frozenset({
 REF_KEY = "$ref"
 _REF_EVENT_FIELDS = frozenset({
     "chat_id", "user_id", "message_id", "media_asset_id", "media_kind",
+    "thread_id", "media_group_id", "event_at",
 })
 _REF_DIRECTIVE_FIELDS = frozenset(
     {"id", "chat_id", "order_id", "expires_at"})
@@ -867,7 +868,10 @@ _REF_STEP_FIELDS: dict[str, frozenset[str]] = {
     "loop": frozenset({"message_id", "message_ids", "text", "ok",
                        "artifact", "artifact_id", "media_asset_id"}),
     "tool": frozenset({"message_id", "tool", "ok", "artifact",
-                       "artifact_id", "media_asset_id", "media_kind"}),
+                       "artifact_id", "media_asset_id", "media_kind",
+                       "text"}),
+    "moderation": frozenset({"ok", "ref", "capability", "outcome",
+                             "reason"}),
     "behavior": frozenset({"ok"}),
     "noop": frozenset({"ok"}),
 }
@@ -890,7 +894,8 @@ LOOP_FORBIDDEN_TOOLS = frozenset({"prompt_readback"})
 #: only: no arbitrary caller keys, prompts, auth data or other chats.
 _EVENT_CONTENT_KEYS = frozenset({
     "text", "kind", "media_kind", "has_media", "reply_to_bot",
-    "source", "media",
+    "source", "media", "thread_id", "event_at", "media_group_id",
+    "sender_chat_id",
 })
 _EVENT_MEDIA_KEYS = frozenset({
     "asset_id", "kind", "mime", "filename", "file_id", "file_unique_id",
@@ -928,6 +933,11 @@ def _event_content(event: Mapping) -> dict:
     reply_to_bot = event.get("reply_to_bot")
     if isinstance(reply_to_bot, bool):
         content["reply_to_bot"] = reply_to_bot
+    for key in ("thread_id", "media_group_id", "event_at",
+                "sender_chat_id"):
+        value = _int_or_none(event.get(key))
+        if value is not None:
+            content[key] = value
     try:
         from services import media_references as _media_refs
         media = _media_refs.event_media_content(
@@ -1007,6 +1017,11 @@ def _event_projection(pending_event) -> dict | None:
         for key in ("has_media", "reply_to_bot"):
             value = content.get(key)
             if isinstance(value, bool):
+                projected[key] = value
+        for key in ("thread_id", "event_at", "media_group_id",
+                    "sender_chat_id"):
+            value = _int_or_none(content.get(key))
+            if value is not None:
                 projected[key] = value
         raw_media = content.get("media")
         if isinstance(raw_media, Mapping):
@@ -2356,6 +2371,13 @@ async def create_directive(
         revision = max(1, int(revision or 1))
     except (TypeError, ValueError):
         return DirectiveResult(False, reason_code=REASON_DIRECTIVE_INVALID)
+    if bool(indefinite):
+        if str(clean_trigger.get("kind") or "") not in (
+                TRIGGER_INTERVAL, TRIGGER_CALENDAR, TRIGGER_EVENT):
+            return DirectiveResult(False, reason_code=REASON_DIRECTIVE_INVALID)
+        if expires_at is not None or clean_trigger.get("until") is not None \
+                or clean_limits.get("max_runs"):
+            return DirectiveResult(False, reason_code=REASON_DIRECTIVE_INVALID)
     starts = _int_or_none(starts_at)
     if starts_at is not None and starts is None:
         return DirectiveResult(False, reason_code=REASON_DIRECTIVE_INVALID)
@@ -2471,9 +2493,9 @@ async def create_directive(
             "steps_json, limits_json, targets_json, grant_id, "
             "grant_generation, run_count, completed_steps, event_counter, "
             "event_pending, last_event_key, next_due_at, starts_at, "
-            "expires_at, lease_owner, lease_until, last_error, created_at, "
-            "updated_at, idempotency_key) "
-            "VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,"
+            "expires_at, indefinite, lease_owner, lease_until, last_error, "
+            "created_at, updated_at, idempotency_key) "
+            "VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,"
             "'',NULL,'',?,?,?)" % ACTION_DIRECTIVES_TABLE,
             (directive_id, owner, chat, scope_key,
              str(source_text or "").strip(),
@@ -2482,7 +2504,7 @@ async def create_directive(
              revision, 1, STATE_ACTIVE, "", trigger_json, steps_json,
              limits_json, targets_json, _clean(grant.grant_id),
              grant_generation, 0, 0, 0, 0, "", next_due, starts, expires,
-             ts, ts, idem))
+             1 if indefinite else 0, ts, ts, idem))
         if int(cursor.rowcount or 0) > 0:
             await _audit(
                 conn, directive_id=directive_id, revision=revision,
@@ -2490,7 +2512,7 @@ async def create_directive(
                 actor_user_id=owner, actor_source=actor_source,
                 detail={"steps": len(clean_steps),
                         "trigger": clean_trigger.get("kind"),
-                        "bounded": True}, ts=ts)
+                        "bounded": not bool(indefinite)}, ts=ts)
             await _apply_new_row_obligation(
                 conn, directive_id, obligation_id=str(resolved_obligation),
                 indefinite=bool(indefinite),
@@ -3273,6 +3295,29 @@ async def list_for_chat(db, chat_id, *, states=None,
             if _directive_from_row(row) is not None]
 
 
+async def active_event_directives(db, chat_id, *, now=None
+                                  ) -> list[ManagedDirective]:
+    """All active event directives applicable in this chat (no page cap)."""
+    conn = _conn_of(db)
+    if conn is None:
+        return []
+    scope_key = _normalize_scope_key(chat_id)
+    cursor = await conn.execute(
+        "SELECT * FROM %s WHERE state=? AND (scope_key=? OR scope_key=?) "
+        "ORDER BY created_at ASC, rowid ASC" % ACTION_DIRECTIVES_TABLE,
+        (STATE_ACTIVE, scope_key, _grants.SCOPE_GLOBAL))
+    rows = await cursor.fetchall()
+    out: list[ManagedDirective] = []
+    for row in rows:
+        directive = _directive_from_row(row)
+        if directive is None:
+            continue
+        if str(directive.trigger.get("kind") or "") != TRIGGER_EVENT:
+            continue
+        out.append(directive)
+    return out
+
+
 async def list_by_order(db, order_id, *, limit: int | None = None
                         ) -> list[ManagedDirective]:
     """Directives for one durable order, newest first.
@@ -3394,10 +3439,11 @@ async def _next_pending_event(db, directive_id, *, revision) -> dict | None:
         return None
     try:
         cursor = await conn.execute(
-            "SELECT event_key, chat_id, user_id, message_id, content_json "
+            "SELECT event_key, chat_id, user_id, message_id, content_json, "
+            "created_at, rowid "
             "FROM %s WHERE directive_id=? AND revision=? "
             "AND state='pending' "
-            "ORDER BY created_at ASC, event_key ASC LIMIT 1" % (
+            "ORDER BY created_at ASC, rowid ASC LIMIT 1" % (
                 ACTION_DIRECTIVE_EVENTS_TABLE),
             (_clean(directive_id), int(revision)))
         row = await cursor.fetchone()
@@ -4566,8 +4612,7 @@ async def notify_event(db, event: Mapping, *, now=None,
     if any(bool(event.get(flag)) for flag in (
             "is_bot", "from_bot", "author_is_bot", "sender_is_bot")) \
             or (bot_id is not None and event_user == bot_id):
-        directives = await list_for_chat(
-            db, chat_id, states=(STATE_ACTIVE,))
+        directives = await active_event_directives(db, chat_id)
         return EventNotifyResult(
             ignored=tuple(d.directive_id for d in directives))
     event_key = _clean(event.get("event_key"), 200)
@@ -4577,18 +4622,31 @@ async def notify_event(db, event: Mapping, *, now=None,
         event_key = "msg:%s:%s:%s" % (chat_id, message_id, kind)
     ts = _now(now)
     content_json = _event_content_json(event)
-    directives = await list_for_chat(
-        db, chat_id, states=(STATE_ACTIVE,))
+    directives = await active_event_directives(db, chat_id)
     scheduled: list[str] = []
     duplicates: list[str] = []
     ignored: list[str] = []
     conflicts: list[str] = []
     completed: list[str] = []
+    event_time = _int_or_none(event.get("event_at")) \
+        or _int_or_none(event.get("timestamp")) \
+        or _int_or_none(event.get("created_at")) \
+        or ts
     for directive in directives:
         trigger = directive.trigger
         condition = _trigger_condition(trigger)
         match_spec = condition if condition is not None else trigger
-        if not event_matches(match_spec, event, now=ts):
+        boundary = (_int_or_none(directive.starts_at)
+                    if directive.starts_at is not None
+                    else _int_or_none(directive.created_at))
+        if boundary is not None and int(event_time) < int(boundary):
+            ignored.append(directive.directive_id)
+            continue
+        expires = _int_or_none(directive.expires_at)
+        if expires is not None and int(event_time) > int(expires):
+            ignored.append(directive.directive_id)
+            continue
+        if not event_matches(match_spec, event, now=int(event_time)):
             ignored.append(directive.directive_id)
             continue
         if condition is not None:
@@ -4609,8 +4667,13 @@ async def notify_event(db, event: Mapping, *, now=None,
                            directive.directive_id)
             ignored.append(directive.directive_id)
             continue
+        group_id = _clean(event.get("media_group_id"), 64)
+        stored_event_key = event_key
+        if condition is None and group_id:
+            stored_event_key = "album:%s:%s:%s" % (
+                chat_id, _int_or_none(event.get("user_id")) or 0, group_id)
         if condition is None and await _event_row_exists(
-                db, directive, event_key=event_key):
+                db, directive, event_key=stored_event_key):
             duplicates.append(directive.directive_id)
             continue
         if semantic and not await semantic_event_matches(
@@ -4645,7 +4708,7 @@ async def notify_event(db, event: Mapping, *, now=None,
                 "state, created_at) VALUES (?,?,?,?,?,?,?,?,?)" % (
                     ACTION_DIRECTIVE_EVENTS_TABLE),
                 (directive.directive_id, int(directive.revision),
-                 event_key, chat_id, _int_or_none(event.get("user_id")),
+                 stored_event_key, chat_id, _int_or_none(event.get("user_id")),
                  _int_or_none(event.get("message_id")), content_json,
                  "pending", ts))
             if int(inserted.rowcount or 0) != 1:
@@ -4656,7 +4719,7 @@ async def notify_event(db, event: Mapping, *, now=None,
                 "last_event_key=?, updated_at=? "
                 "WHERE directive_id=? AND revision=? AND generation=? "
                 "AND state=?" % ACTION_DIRECTIVES_TABLE,
-                (event_key, ts, directive.directive_id,
+                (stored_event_key, ts, directive.directive_id,
                  int(directive.revision), int(directive.generation),
                  STATE_ACTIVE))
             if int(cursor.rowcount or 0) != 1:
@@ -4686,12 +4749,12 @@ async def notify_event(db, event: Mapping, *, now=None,
                     "AND revision=? AND event_key=?" % (
                         ACTION_DIRECTIVE_EVENTS_TABLE),
                     (directive.directive_id, int(directive.revision),
-                     event_key))
+                     stored_event_key))
             await _audit(
                 conn, directive_id=directive.directive_id,
                 revision=directive.revision, action="event",
                 state=STATE_ACTIVE, reason="",
-                detail={"event_key": event_key,
+                detail={"event_key": stored_event_key,
                         "scheduled": bool(should_schedule)}, ts=ts)
             return should_schedule
 
@@ -4899,7 +4962,8 @@ def _resolve_ref_source(source: str, ctx) -> object:
             if not text:
                 raise _RefError(REASON_DIRECTIVE_REF_UNAVAILABLE)
             return text
-        if field in ("tool", "text", "output", "media_kind"):
+        if field in ("tool", "text", "output", "media_kind", "ref",
+                     "capability", "outcome", "reason"):
             text = str(value or "")
             if not text.strip():
                 raise _RefError(REASON_DIRECTIVE_REF_UNAVAILABLE)
@@ -5267,7 +5331,8 @@ def _loop_data_block(ctx, media_candidates=None) -> str:
     return "\n".join(lines)
 
 
-async def _deliver_parts(parts, *, ctx, sender, reply_to, gate) -> dict:
+async def _deliver_parts(parts, *, ctx, sender, reply_to, gate,
+                         thread_id: int | None = None) -> dict:
     """Send logical parts in order, checkpointing after every physical message.
 
     ``parts`` is the user-visible sequence (one ``deliver`` list item, or one
@@ -5420,7 +5485,8 @@ async def _deliver_parts(parts, *, ctx, sender, reply_to, gate) -> dict:
                         len(units))}
         try:
             sent = await _send_unit(sender, int(ctx.chat_id),
-                                    units[unit_index], reply_to, gate)
+                                    units[unit_index], reply_to, gate,
+                                    thread_id=thread_id)
         except _LoopBlocked as exc:
             # The platform sender re-checked the durable gate after a FloodWait
             # and the directive stopped meanwhile: this unit was never sent.
@@ -5473,20 +5539,25 @@ async def _deliver_parts(parts, *, ctx, sender, reply_to, gate) -> dict:
     return {"ok": True, "delivered": True, "result": result}
 
 
-async def _send_unit(sender, chat_id, text, reply_to, gate):
-    """Send one physical unit, handing the step's live gate to the sender.
-
-    ``send_chunked_reply`` waits out a Telegram FloodWait and then retries. A
-    cancel/stop/revocation committed during that wait must stop the retry, so
-    the platform sender is given the step's durable gate (``with_live_gate``,
-    an optional sender protocol; ``gate.assert_live`` raises ``_LoopBlocked``
-    to abort the retry). A sender without the method keeps its existing
-    three-argument contract untouched.
-    """
+async def _send_unit(sender, chat_id, text, reply_to, gate,
+                     thread_id: int | None = None):
+    """Send one physical unit through the existing sender/gate protocol."""
     bind = getattr(sender, "with_live_gate", None)
     if gate is not None and callable(bind):
         sender = bind(gate)
+    if thread_id:
+        try:
+            return await sender(chat_id, text, reply_to,
+                                message_thread_id=int(thread_id))
+        except TypeError:
+            pass
     return await sender(chat_id, text, reply_to)
+
+
+def _event_thread_id(ctx) -> int | None:
+    event = getattr(ctx, "event", None) or {}
+    thread = _int_or_none(event.get("thread_id"))
+    return thread if thread and thread > 0 else None
 
 
 async def _event_media_descriptor(ctx, db) -> dict | None:
@@ -5796,11 +5867,16 @@ async def _deliver_media_step(step, ctx, *, bot, db, now_fn=None) -> dict:
         return {"ok": False, "reason": "delivery_checkpoint_failed"}
     try:
         from services import media_send
+        media_kwargs = {
+            "path": artifact.path, "mime": artifact.mime,
+            "kind": artifact.kind, "filename": artifact.filename,
+            "reply_to": reply_to, "caption": caption or None,
+        }
+        thread_id = _event_thread_id(ctx)
+        if thread_id:
+            media_kwargs["message_thread_id"] = thread_id
         sent = await media_send.send_media_asset(
-            bot, int(ctx.chat_id), path=artifact.path,
-            mime=artifact.mime, kind=artifact.kind,
-            filename=artifact.filename,
-            reply_to=reply_to, caption=caption or None)
+            bot, int(ctx.chat_id), **media_kwargs)
     except _LoopBlocked as exc:
         return {"ok": False, "reason": str(exc.reason or
                                            "directive_changed"),
@@ -6365,6 +6441,41 @@ async def _clear_parameter_effect(db, directive) -> None:
             exc_info=True)
 
 
+def _tool_output_text(output: str) -> str:
+    """Full user-visible text of a canonical tool result, kept across steps."""
+    raw = str(output or "")
+    if not raw.strip():
+        return ""
+    if not raw.strip().startswith("{"):
+        return raw
+    try:
+        payload = json.loads(raw.strip())
+    except Exception:
+        return raw
+    if not isinstance(payload, Mapping):
+        return raw
+    parts: list[str] = []
+
+    def _collect(value, depth=0):
+        if depth > 4 or value is None:
+            return
+        if isinstance(value, str):
+            if value.strip() and value.strip() not in parts:
+                parts.append(value.strip())
+            return
+        if isinstance(value, (list, tuple)):
+            for item in value:
+                _collect(item, depth + 1)
+            return
+        if isinstance(value, Mapping):
+            for key in ("text", "content", "snippet", "summary", "message",
+                        "result", "verdict", "description", "value", "label"):
+                if key in value:
+                    _collect(value.get(key), depth + 1)
+    _collect(payload)
+    return "\n".join(parts)
+
+
 def build_tool_executor(tool_router, bot, *, sender=None, db=None, llm=None,
                         overrides=None, now_fn=None) -> Executor:
     """Build the production step executor over the existing ToolRouter.
@@ -6441,7 +6552,8 @@ def build_tool_executor(tool_router, bot, *, sender=None, db=None, llm=None,
             # persists the per-part cursor so a restart resumes, not repeats.
             gate = _step_live_gate(ctx, db=db, now_fn=now_fn)
             return await _deliver_parts(
-                texts, ctx=ctx, sender=sender, reply_to=reply_to, gate=gate)
+                texts, ctx=ctx, sender=sender, reply_to=reply_to, gate=gate,
+                thread_id=_event_thread_id(ctx))
         if action == "behavior":
             # POLICY-DEFAULT-DENY (2026-12-04 §10): re-check the durable
             # grant's explicit effect capability before live personality
@@ -6550,6 +6662,7 @@ def build_tool_executor(tool_router, bot, *, sender=None, db=None, llm=None,
             message_id = _int_or_none(receipt.get("tg_message_id"))
         result = {"tool": tool,
                   "output": (output or "")[:500],
+                  "text": _tool_output_text(output or ""),
                   "message_id": message_id,
                   "ok": ok}
         artifact_facts = _tool_artifact_facts(tool_ctx, output or "")
@@ -8001,6 +8114,13 @@ def start_scheduler(db, *, executor=None, interval_seconds: float | None = None,
             delay = interval
             try:
                 tick = _now()
+                try:
+                    from services import event_ingress as _ingress
+                    if _ingress.configured():
+                        await _ingress.drain_pending(db, now=tick)
+                except Exception:
+                    logger.debug("[managed-directives] ingress drain deferred",
+                                 exc_info=True)
                 await runner.run_due(now=tick, limit=20)
                 await prune_event_dedup(db)
                 # A final occurrence can have just its scheduled second to

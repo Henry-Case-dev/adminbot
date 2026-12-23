@@ -1710,16 +1710,33 @@ def _resolve_step_bind(step, *, outputs_by_step, step_ids,
         if _expected_bind_kind(str(spec.get("type") or ""), output_kind) \
                 != output_kind:
             return action_runtime.REASON_TYPE_MISMATCH, None
-        reason, value = action_runtime.resolve_output(
-            outputs_by_step.get(from_step), output_kind,
-            chat_id=chat_id, allow_text=True)
+        selector_index = spec.get("index")
+        selector_ref_id = spec.get("ref_id")
+        want_all = bool(spec.get("all") is True)
+        if want_all:
+            reason, values = action_runtime.resolve_outputs(
+                outputs_by_step.get(from_step), output_kind,
+                chat_id=chat_id, allow_text=True,
+                index=selector_index, ref_id=selector_ref_id)
+        else:
+            reason, value = action_runtime.resolve_output(
+                outputs_by_step.get(from_step), output_kind,
+                chat_id=chat_id, allow_text=True,
+                index=selector_index, ref_id=selector_ref_id)
+            values = () if reason else (value,)
         if reason:
             return reason, None
-        if value is None or (isinstance(value, str) and not value):
+        encoded: list = []
+        for value in values:
+            if value is None or (isinstance(value, str) and not value):
+                return action_runtime.REASON_MISSING_OUTPUT, None
+            if isinstance(value, action_runtime.TypedRef):
+                value = action_runtime.encode_ref_token(value)
+            encoded.append(value)
+        if not encoded:
             return action_runtime.REASON_MISSING_OUTPUT, None
-        if isinstance(value, action_runtime.TypedRef):
-            value = action_runtime.encode_ref_token(value)
-        if not _set_arg(arguments, path, value):
+        resolved_value = encoded if want_all else encoded[0]
+        if not _set_arg(arguments, path, resolved_value):
             return action_runtime.REASON_INVALID_DEPENDENCY, None
     return "", arguments
 
@@ -1745,7 +1762,8 @@ def _emit_bind_provenance(*, ctx, correlation_id, chat_id, step, tool,
             declared_type = str(spec.get("type") or "").strip()
             reason, value = action_runtime.resolve_output(
                 outputs_by_step.get(from_step), output_kind,
-                chat_id=chat_id_scope, allow_text=True)
+                chat_id=chat_id_scope, allow_text=True,
+                index=spec.get("index"), ref_id=spec.get("ref_id"))
             if reason:
                 continue
             ref_kind = ref_id = producer = origin = ""
@@ -2448,9 +2466,22 @@ async def chat_with_tools(llm, messages: list[dict], *,
                     # AR-C2: id шага доступен производителю TypedOutputs.
                     try:
                         setattr(ctx, CURRENT_PLAN_STEP_ATTR, sid)
+                        ordered_index = _ordered.index(step)
+                        setattr(ctx, "remaining_plan_steps",
+                                [dict(item) for item in
+                                 _ordered[ordered_index + 1:]
+                                 if isinstance(item, Mapping)])
                     except Exception:
                         pass
                     output = await router.dispatch(name, arguments, ctx)
+                    if getattr(ctx, "goal_continuation_pending", False):
+                        try:
+                            setattr(ctx, "goal_continuation_pending", False)
+                        except Exception:
+                            pass
+                        plan_limitations.append(
+                            "остальные шаги ждут подтверждения действия")
+                        break
                     _typed = action_runtime.take_outputs(ctx, sid)
                     if isinstance(_typed, action_runtime.TypedOutputs):
                         _outputs_by_step[sid] = _typed

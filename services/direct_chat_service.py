@@ -8723,6 +8723,8 @@ class DirectChatService:
                                        _reply_message, "message_id", None),
                                    reply_source_text=_reply_text,
                                    media_target_message_id=_media_target_id,
+                                   message_thread_id=getattr(
+                                       message, "message_thread_id", None),
                                    external_media_required=(
                                        _external_media_required),
                                    user_id=user_id,

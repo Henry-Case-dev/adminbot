@@ -1609,6 +1609,11 @@ def _reply_target(message: types.Message):
         username=("" if untrusted else str(getattr(user, "username", "") or "")),
         name=("" if untrusted else name),
         message_id=int(getattr(reply, "message_id", 0) or 0) or None,
+        message_date=(int(reply.date.timestamp())
+                      if getattr(reply, "date", None) is not None
+                      and callable(getattr(reply.date, "timestamp", None))
+                      else None),
+        thread_id=(int(getattr(reply, "message_thread_id", 0) or 0) or None),
         is_bot=bool(getattr(user, "is_bot", False)))
 
 
@@ -5080,7 +5085,9 @@ async def _recompile_clarified_task(target, session: panel.PanelSession,
             buyer_user_id=session.user_id,
             media_refs=getattr(session, "media_refs", None),
             selected_addressee_user_id=getattr(
-                session, "task_addressee_user_id", None))
+                session, "task_addressee_user_id", None),
+            reply_target=getattr(session, "reply_target", None),
+            thread_id=getattr(session, "thread_id", None))
     except PlanClarificationRequired as exc:
         panel.set_session_task_plan_error(
             session, kind="clarification", parameter=exc.parameter,
@@ -5179,6 +5186,8 @@ def _session_reply_target(session: panel.PanelSession):
         return ReplyTarget(
             user_id=data.get("user_id"), username=data.get("username", ""),
             name=data.get("name", ""), message_id=data.get("message_id"),
+            message_date=data.get("message_date"),
+            thread_id=data.get("thread_id"),
             is_bot=bool(data.get("is_bot", False)))
     except Exception:      # noqa: BLE001
         return None
@@ -6724,7 +6733,9 @@ async def _handle_confirm(callback, service, user_id: int, chat_id: int,
                     buyer_user_id=user_id,
                     media_refs=getattr(session, "media_refs", None),
                     selected_addressee_user_id=getattr(
-                        session, "task_addressee_user_id", None))
+                        session, "task_addressee_user_id", None),
+                    reply_target=getattr(session, "reply_target", None),
+                    thread_id=getattr(session, "thread_id", None))
             except PlanClarificationRequired as exc:
                 await _ask_task_clarification(callback.bot, session, offer, exc)
                 hint = "Нужно уточнить одну деталь. " + \
@@ -9131,7 +9142,9 @@ async def _ensure_task_plan(service, session: panel.PanelSession):
             buyer_user_id=session.user_id,
             media_refs=getattr(session, "media_refs", None),
             selected_addressee_user_id=getattr(
-                session, "task_addressee_user_id", None))
+                session, "task_addressee_user_id", None),
+            reply_target=getattr(session, "reply_target", None),
+            thread_id=getattr(session, "thread_id", None))
     except PlanClarificationRequired as exc:
         panel.set_session_task_plan_error(
             session, kind="clarification", parameter=exc.parameter,

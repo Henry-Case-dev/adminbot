@@ -435,7 +435,7 @@ FACTORY_REVISION_LABELS: dict[str, str] = {
     # interval/calendar task with ``indefinite`` (no fabricated far date).
     # SHOP-PRIVATE-WINDOWS-2026-12-23: targets.addressed_mention and
     # universal duplicate-name clarification contract.
-    "shop.task_plan": "shop-task-plan-11",
+    "shop.task_plan": "shop-task-plan-12",
     # SHOP-AGENTIC-EXECUTION-01 R8: semantic event meaning check.
     "shop.task_event.semantic": "shop-task-event-semantic-01",
     # LP-VOTING-POLICY-01's ``shop.vote_policy`` block was removed by the
@@ -691,7 +691,7 @@ FACTORY_REVISION_SEALS: dict[str, tuple[str, str]] = {
     # ADDRESSEE-RESOLUTION-01: roster refs / explicit target fields in the
     # moderation intent → its own label/seal pair.
     # EDITABLE-PRECONFIRM: one-field correction prompt → its own pair.
-    "shop.task_plan": ("shop-task-plan-11", "52b2ce71af3d"),
+    "shop.task_plan": ("shop-task-plan-12", "d1e10dd1ca57"),
     "shop.task_event.semantic": ("shop-task-event-semantic-01",
                                  "832ba84cd286"),
     # ``shop.vote_policy`` seal was removed with the inactive planner prompt
@@ -3451,7 +3451,7 @@ def factory_set_fingerprint() -> str:
 #: schema removes artificial goal-length wording -> set pin recomputed.
 #: SHOP-PRIVATE-WINDOWS-2026-12-23: task plan/moderation intent ambiguity
 #: schema fields (intent-11/task-plan-11) -> set pin recomputed.
-FACTORY_SET_SHA256_12 = "0926fa66c65f"
+FACTORY_SET_SHA256_12 = "7a703acc0b6b"
 
 
 

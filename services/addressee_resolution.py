@@ -103,6 +103,8 @@ class AddresseeCandidate:
     is_bot: bool = False
     aliases: tuple[str, ...] = ()
     sources: tuple[str, ...] = ()
+    message_date: int | None = None
+    thread_id: int | None = None
     # Actual chat membership status when known (member/administrator/left/...).
     # Identity resolution does not treat "known" as "currently a member";
     # verify_target still checks membership before an irreversible action.
@@ -908,9 +910,25 @@ async def _message_link_candidates(*, text: str, chat_id: int, db, bot,
         # A message link identifies a message, not a participant: forwarded
         # messages may carry the original author's id, which is not the member
         # to moderate in this chat.  Only the display name is kept for context.
+        raw_stamp = _row_get(row, "sent_at")
+        if raw_stamp in (None, ""):
+            raw_stamp = _row_get(row, "timestamp")
+        message_date = None
+        if isinstance(raw_stamp, (int, float)) and not isinstance(raw_stamp, bool):
+            message_date = int(raw_stamp)
+        elif isinstance(raw_stamp, str) and raw_stamp.strip():
+            try:
+                from datetime import datetime
+                parsed = datetime.fromisoformat(
+                    raw_stamp.strip().replace("Z", "+00:00"))
+                message_date = int(parsed.timestamp())
+            except Exception:
+                message_date = None
         out.append({
             "message_id": int(message_id),
             "name": _text(_row_get(row, "author_name")),
+            "message_date": message_date,
+            "thread_id": _as_int(_row_get(row, "thread_id")),
         })
     return out
 
@@ -1169,6 +1187,8 @@ async def build_roster(*, chat_id: int, db=None, bot=None, reply=None,
             is_bot=reply_is_bot,
             aliases=tuple(entry.get("aliases") or ()),
             sources=tuple(entry.get("sources") or ("ответ",)),
+            message_date=_as_int(getattr(reply, "message_date", None)),
+            thread_id=_as_int(getattr(reply, "thread_id", None)),
             membership_status=_text(entry.get("membership_status"))))
         used_refs.add("reply")
 
@@ -1186,7 +1206,9 @@ async def build_roster(*, chat_id: int, db=None, bot=None, reply=None,
         seen_message_ids.add(mid)
         candidates.append(AddresseeCandidate(
             ref=f"m{mid}", message_id=mid,
-            name=_text(item.get("name")), sources=("ссылка",)))
+            name=_text(item.get("name")), sources=("ссылка",),
+            message_date=item.get("message_date"),
+            thread_id=item.get("thread_id")))
         used_refs.add(f"m{mid}")
 
     index = 0
