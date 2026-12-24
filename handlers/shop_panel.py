@@ -1721,6 +1721,14 @@ def _reset_clarify_guard(session: panel.PanelSession) -> None:
         session.clarify_guard = None
 
 
+def _reset_task_role_selections(session: panel.PanelSession) -> None:
+    """Discard role choices bound to a previous request text edition."""
+    if getattr(session, "task_addressee_user_id", None) is not None:
+        session.task_addressee_user_id = None
+    if getattr(session, "task_author_user_id", None) is not None:
+        session.task_author_user_id = None
+
+
 async def _touch_session_activity(session: panel.PanelSession | None) -> bool:
     """Renew the checkout wait only for this buyer's meaningful action."""
     if session is None:
@@ -3463,6 +3471,7 @@ async def _shop_panel_pending_input_active(message, session: panel.PanelSession
             return False
         if session.content_required:
             session.description = text
+            _reset_task_role_selections(session)
             session.stage = "awaiting_content_confirm"
             session.content_confirmed = False
             session.duration_seconds = 0
@@ -3481,6 +3490,7 @@ async def _shop_panel_pending_input_active(message, session: panel.PanelSession
         if session.product_key in INTAKE_PRODUCTS:
             return bool(await _handle_intake_describe(message, session, text))
         session.description = text
+        _reset_task_role_selections(session)
         session.stage = "preview"
         _reset_clarify_guard(session)
         saved = await _save_pending_transition(
@@ -4948,6 +4958,7 @@ async def _consume_pending_session(message, session: panel.PanelSession,
             return False
         if session.content_required:
             session.description = body
+            _reset_task_role_selections(session)
             session.stage = "awaiting_content_confirm"
             session.content_confirmed = False
             session.duration_seconds = 0
@@ -4972,6 +4983,7 @@ async def _consume_pending_session(message, session: panel.PanelSession,
             return bool(delivered)
         previous_stage = session.stage
         session.description = body
+        _reset_task_role_selections(session)
         session.stage = "preview"
         _reset_clarify_guard(session)
         saved = await _save_pending_transition(
@@ -6572,6 +6584,7 @@ async def _handle_content_edit(callback, user_id: int, chat_id: int,
         await _answer(callback, "Это оформление уже изменилось.", alert=True)
         return
     session.content_confirmed = False
+    _reset_task_role_selections(session)
     session.stage = "awaiting_description"
     session.duration_seconds = 0
     session.tier_id = None
@@ -7025,6 +7038,7 @@ async def _handle_edit(callback, service, user_id: int, chat_id: int,
         session.duration_seconds = 0
         session.tier_id = None
         session.tariff_deadline_epoch = None
+    _reset_task_role_selections(session)
     session.stage = ("awaiting_image"
                      if session.product_key is ProductKey.AVATAR
                      else "awaiting_description")

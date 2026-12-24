@@ -330,14 +330,91 @@ def test_role_selection_contexts_do_not_overwrite_each_other():
     assert result.plan["targets"]["addressed_user_id"] == 102
     assert result.plan["trigger"]["thread_id"] == 10
 
-    # Reversed choices stay in their own roles too.
+    # A stale author selection that contradicts the current request text is
+    # discarded: the newly named participant (or the grounded reply evidence)
+    # decides the author role instead of the old id.
     result2 = stp.validate_plan(
         raw, allowed_tools=set(), now=now, roster=roster,
         request_text=request, reply_user_id=101,
         selected_author_user_id=102, selected_addressee_user_id=101)
     assert result2.ok, result2.detail
-    assert result2.plan["trigger"]["user_id"] == 102
+    assert result2.plan["trigger"]["user_id"] == 101
     assert result2.plan["targets"]["addressed_user_id"] == 101
+
+
+def test_stale_selection_recovery_and_named_role_ambiguity():
+    roster = _roster(101, "member_1", "Иван", 102, "member_2", "Пётр")
+    now = 1000
+    base = {
+        "kind": "event", "event": "message", "source": "message",
+        "every_n": 5,
+    }
+
+    def validate(trigger, *, text, targets=None, **kwargs):
+        raw = _event_plan(MEDIA_A, trigger=trigger)
+        if targets is not None:
+            raw["targets"] = targets
+        return stp.validate_plan(
+            raw, allowed_tools=set(), now=now, roster=roster,
+            request_text=text, **kwargs)
+
+    # Previously confirmed author 101, then text is edited to name the other
+    # participant: the stale selection must not keep author 101.
+    changed = validate(
+        {**base, "thread_id": 10},
+        text="Бот, отвечай на сообщения @member_2 в этой теме",
+        selected_author_user_id=101)
+    assert changed.ok, changed.detail
+    assert changed.plan["trigger"]["user_id"] == 102
+
+    # Two explicitly named author candidates: neither a model-supplied id
+    # nor a single mention may silently pick one.
+    two_named = "Отвечай на сообщения @member_1 и @member_2 на каждое пятое"
+    for trigger in ({**base, "user_id": 101},
+                    {**base, "author_mention": "@member_1"}):
+        ambiguous = validate(trigger, text=two_named)
+        assert ambiguous.plan is None
+        assert ambiguous.clarification is not None
+        assert ambiguous.clarification.parameter == EVENT_AUTHOR_PARAMETER
+        assert {item["id"] for item in ambiguous.clarification.options} == {
+            "101", "102"}
+
+    # A named recipient is not proof of the event author role: a model-supplied
+    # id equal to that recipient must be clarified, not grounded.
+    recipient_text = "Отвечай @member_2 на каждое пятое сообщение"
+    leakage = validate(
+        {**base, "user_id": 102}, text=recipient_text,
+        targets={"addressed_mention": "@member_2"})
+    assert leakage.plan is None
+    assert leakage.clarification is not None
+    assert leakage.clarification.parameter == EVENT_AUTHOR_PARAMETER
+
+    # Omitted recipient role with another explicitly named participant is not
+    # silently dropped: it requires clarification first, then recovers the
+    # recipient once the author role is confirmed, without copying the author
+    # into the recipient role.
+    two_roles_text = "Отвечай @member_2 на сообщения @member_1"
+    clarify = validate(
+        {**base, "author_mention": "@member_1"}, text=two_roles_text,
+        targets={})
+    assert clarify.plan is None
+    assert clarify.clarification is not None
+    assert clarify.clarification.parameter == EVENT_AUTHOR_PARAMETER
+    recovered = validate(
+        {**base, "author_mention": "@member_1"}, text=two_roles_text,
+        targets={}, selected_author_user_id=101)
+    assert recovered.ok, recovered.detail
+    assert recovered.plan["trigger"]["user_id"] == 101
+    assert recovered.plan["targets"]["addressed_user_id"] == 102
+
+    # A sole named event author with no recipient named keeps the legitimate
+    # broad recipient scope instead of inventing a recipient.
+    sole = validate(
+        {**base, "author_mention": "@member_1"},
+        text="Отвечай на каждое пятое сообщение @member_1", targets={})
+    assert sole.ok, sole.detail
+    assert sole.plan["trigger"]["user_id"] == 101
+    assert "addressed_user_id" not in sole.plan["targets"]
 
 
 @pytest.mark.asyncio
@@ -509,6 +586,109 @@ async def _fake_resolve_identity(value, kind, *, chat_id, db=None, bot=None,
     return addrs.AddresseeCandidate(
         ref=f"u{uid}", user_id=uid, name=f"У{uid}",
         username=f"user{uid}", membership_status="member"), "resolved"
+
+
+@pytest.mark.asyncio
+async def test_panel_edit_invalidates_previous_role_selection(monkeypatch):
+    from handlers import shop_panel as handler
+    from tests.test_shop_panel import setup
+
+    monkeypatch.setattr(
+        addrs, "resolve_explicit_identity",
+        _fake_resolve_identity)
+    roster = _roster(101, "member_1", "Иван", 102, "member_2", "Пётр")
+    first_request = ("Бот, на каждое пятое сообщение @member_1 в этой теме "
+                     "отвечай этим фото до отмены")
+    edited_request = ("Бот, на каждое пятое сообщение @member_2 в этой теме "
+                      "отвечай этим фото до отмены")
+    wrong = {
+        "steps": [{"action": "deliver", "text": "фото",
+                   "reply_to": {"$ref": "event.message_id"}}],
+        "trigger": {"kind": "event", "event": "message", "source": "message",
+                    "every_n": 5, "user_id": 102, "thread_id": 10},
+        "indefinite": True,
+        "targets": {},
+    }
+    omitted = {
+        "steps": [{"action": "deliver", "text": "фото",
+                   "reply_to": {"$ref": "event.message_id"}}],
+        "trigger": {"kind": "event", "event": "message", "source": "message",
+                    "every_n": 5, "thread_id": 10},
+        "indefinite": True,
+        "targets": {},
+    }
+    calls = {"count": 0}
+    seen_orders = []
+
+    async def planner(*, order, text):
+        seen_orders.append((text, order.selected_author_user_id,
+                            order.selected_addressee_user_id))
+        calls["count"] += 1
+        payload = wrong if calls["count"] == 1 else omitted
+        outcome = await stp.compile_plan_outcome(
+            llm=_PanelCompilerLLM(payload), order=order, text=text,
+            tools=[], now=10_000, timezone="Europe/Moscow", roster=roster)
+        if outcome.clarification is not None:
+            raise PlanClarificationRequired(outcome.clarification)
+        if outcome.plan is None:
+            raise stp.TaskPlanUnavailable(outcome.reason)
+        return outcome.plan
+
+    handler._panel_service = None
+    handler._sessions = panel.SessionStore()
+    stack = _panel_task_stack()
+    setup(stack)
+    stack.service.set_task_planner(planner)
+    try:
+        await _panel_preview(stack, first_request)
+        session = handler._sessions.get(CHAT, BUYER)
+        assert session is not None
+        token = session.token
+        await handler.shop_panel_callback(
+            FakeCallback(f"sp:c:{token}", bot=stack.bot))
+        fresh = handler._sessions.by_token(token, CHAT, BUYER)
+        assert fresh is not None and fresh.stage == "awaiting_clarification"
+        assert panel.clarification_parameter(fresh) == EVENT_AUTHOR_PARAMETER
+
+        await handler.shop_panel_callback(
+            FakeCallback(f"sp:tst:{token}:101", bot=stack.bot))
+        chosen = handler._sessions.by_token(token, CHAT, BUYER)
+        assert chosen is not None
+        assert chosen.task_author_user_id == 101
+        assert chosen.stage == "preview"
+
+        # Natural edit flow: leave the preview, answer with a new description
+        # naming the other participant.  The old confirmed role selection
+        # belongs to the previous text edition and must not survive.
+        await handler.shop_panel_callback(
+            FakeCallback(f"sp:e:{token}", bot=stack.bot))
+        editing = handler._sessions.by_token(token, CHAT, BUYER)
+        assert editing is not None
+        assert editing.stage == "awaiting_description"
+        assert editing.task_author_user_id is None
+        assert editing.task_addressee_user_id is None
+
+        await handler.shop_panel_pending_input(
+            pending_answer(edited_request, bot=stack.bot))
+        edited = handler._sessions.by_token(token, CHAT, BUYER)
+        assert edited is not None
+        assert edited.description == edited_request
+        assert edited.task_author_user_id is None
+        assert edited.task_addressee_user_id is None
+        assert seen_orders[-1] == (edited_request, None, None)
+
+        await handler.shop_panel_callback(
+            FakeCallback(f"sp:c:{token}", bot=stack.bot))
+        orders = stack.store.list_by_user(BUYER)
+        assert len(orders) == 1
+        frozen = orders[0].quote.terms["target"]["plan"]
+        assert frozen["trigger"]["user_id"] == 102
+        assert frozen["trigger"]["thread_id"] == 10
+        assert frozen["trigger"]["every_n"] == 5
+    finally:
+        stack.store.close()
+        handler._panel_service = None
+        handler.reset_shop_panel_state()
 
 
 @pytest.mark.asyncio
