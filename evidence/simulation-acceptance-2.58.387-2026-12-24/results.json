@@ -1,0 +1,19 @@
+{
+  "task": "P0-SIM-ACCEPTANCE-2.58.387-2026-12-24",
+  "branch": "sim/2026-12-24-acceptance-2.58.387",
+  "production_base": "9b40e023b656be90a71430a0c03035b498f3eabd",
+  "test_candidate": "e734f7712dee62a7d73250cc35a21e9033e3189a",
+  "product_code_changed": false,
+  "simulation_fix": {
+    "repro_before_fix": "tests/test_virtual_telegram_sim_populated.py::test_populated_chat_parallel_votes_stars_and_viewer failed at 9b40e023b: DEFAULT_TARGET(5005) had username=None while moderation_target()/policy used target_username=u5005; product correctly rejected target_identity_changed, so vote failed and order/ledger checks failed.",
+    "root_cause": "Fixture identity mismatch in tests/test_virtual_telegram_sim_populated.py and tests/test_virtual_telegram_sim_vote.py (same DEFAULT_TARGET username=None mismatch also caused 12 baseline failures in the virtual vote suite).",
+    "fix": "Set DEFAULT_TARGET username to u5005 in populated and vote fixtures; keep username-less participant coverage via SECOND_BUYER(7002) username=None in populated fixture. Product identity-change validation unchanged.",
+    "identity_change_regressions": "3 passed (test_typed_username_status_is_reported_without_reasking, test_exact_username_and_same_id_conflict_rules, test_confirm_revalidates_changed_username_binding)"
+  },
+  "pytest": {
+    "command": "PLAYWRIGHT_BROWSERS_PATH=/tmp/opencode/pw-browsers /scratch/r05-venv312/bin/pytest -q <16 listed files>",
+    "summary": "261 passed, 1 skipped, 2 warnings in 63.24s",
+    "skipped": "tests/test_virtual_sim_viewer.py::test_real_semantic_log_renders_ingress_and_title (no local semantic run evidence available)",
+    "environment_note": "Cached Playwright browsers in /scratch/cache/xdg/ms-playwright are revisions 1248/1259 while installed package expects 1260; local symlink directory /tmp/opencode/pw-browsers mapped revision 1260 to existing 1259 files. No repo change."
+  }
+}
