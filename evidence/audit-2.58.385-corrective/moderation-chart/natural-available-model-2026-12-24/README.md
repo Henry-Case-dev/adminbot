@@ -2,6 +2,8 @@
 
 - Branch: `audit/2026-12-24-c1c2-available-model`
 - Base production: `2.58.387` (`9b40e023b656be90a71430a0c03035b498f3eabd`)
+- Code fix commit: `aa2e13eab24f8f1e9f6652adbe1f6f5f6eaf75db`
+  (`fix(evidence): respect conversation-only plan axis for user data charts`)
 - Model used for semantic decisions (L1 plan, Tool Orchestrator steps, L2 text):
   **DeepSeek V4.1 Flash** (`deepseek-flash`), agent-in-the-loop.
 - Owner corrective source: `plans/owner_inputs/2026-12-23-audit-2.58.385-corrective.md`
@@ -31,42 +33,60 @@ The model decisions are not `_scenario_llm` plans: the agent read the real
 product prompts, wrote answers in `responses/*.jsonl` (only fields from the
 prompt schema), and the replay feeds those answers back through the real
 `llm.generate(...)` seam. See `summary.json` (`meta.model`) and the full
-requests/responses in `transcripts/*.transcript.json`.
+requests/responses in `transcripts/*.transcript.json`. Recorded answers were
+not rewritten for the fix; only the product's behavior changed.
 
 This is **not** a check of a production LLM provider call or live Telegram
 delivery.
 
 ## Verdict
 
-| Scenario | Result | Failing checks |
+| Scenario | Result | Checks |
 |---|---|---|
-| `scenario-a-research` — natural research → search → fetch → chart → send, second turn with changed value/URL | **PASS** | — |
-| `scenario-b-unit-conflict` — RUB + kg on one chart | **FAIL** (product defect) | `no_search` |
-| `scenario-c-gap` — 2021=10, 2022=no data, 2023=15 | **FAIL** (product defect) | `no_search` |
-| `scenario-d-user-data` — bar chart from user's own A/B/C values | **FAIL** (product defect) | `no_execute_web_search`, `no_search_or_extractor_calls` |
+| `scenario-a-research` — natural research → search → fetch → chart → send, second turn with changed value/URL | **PASS** | all checks true (`llm_calls=14`) |
+| `scenario-b-unit-conflict` — RUB + kg on one chart | **PASS** | `chart_unit_conflict`, no artifact/media/PNG, `no_search=true`, `no_fetch=true` |
+| `scenario-c-gap` — 2021=10, 2022=no data, 2023=15 | **PASS** | gap preserved as null point, gap pixels=0 vs control 557, `no_search=true` |
+| `scenario-d-user-data` — bar chart from user's own A/B/C values | **PASS** | bar values ok, no `execute_web_search`/`fetch_article`, no search/extractor calls |
 
-C1–C2 chart data-integrity behavior itself works in these runs:
+All four replay scenarios exit `PASS` (CLI exit code `0`), `summary.json`
+records `failed_checks=[]` for every scenario.
 
-- **Scenario A:** first turn chart value `12.5` with source
-  `https://data.example/key-rate-2024`; second turn after the source article
-  changed — value `16.0`, source `https://data.example/key-rate-2024?v=2`.
-  The chart artifact, PNG SHA-256 and delivered bytes all changed.
-- **Scenario B:** `render_chart` returned
-  `{"status":"error","reason":"chart_unit_conflict"}`; no artifact was
-  created, no media sent, no PNG persisted.
-- **Scenario C:** the missing 2022 point is preserved as
-  `{"x":"2022","y":null,"missing":true}`; an independent decode of the
-  rendered PNG found `0` series-colored pixels in the gap region `x=248..762`
-  versus `557` in the continuous control render. The line does not connect
-  across the gap.
-- **Scenario D:** the bar chart was rendered from user data (`A=3, B=7, C=5`);
-  no `fetch_article` or `generate_image`.
+## Fix applied to the root cause
 
-However, all three user-data / no-research scenarios fail the owner's
-explicit requirement “Не вводить обязательный веб-поиск для графика из данных
-самого пользователя”: when web search is configured, the product executes
-`execute_web_search` even though L1 declared `knowledge_origin=conversation_only`
-and `search_intent=not_applicable` and requested only `render_chart`.
+Requirement: “Проверять происхождение данных там, где пользователь просит
+исследование. Не вводить обязательный веб-поиск для графика из данных самого
+пользователя.”
+
+Root cause and fix:
+
+1. `services/evidence_policy.py::evaluate_evidence_need` treated
+   `response_act=answer` (plus chat structure) as an external factual act even
+   when the L1 plan explicitly declared `knowledge_origin=conversation_only`
+   and `search_intent=not_applicable`. It returned
+   `required_caps=("web_search",)` with note `factual_plan_act`.
+2. `_evidence_preflight` passed those caps into `run_tool_phase`;
+   `direct_l1.resolve_search_axis` prioritized `runtime_evidence` over the
+   model's `not_applicable`, so `execute_web_search` ran on user-supplied data
+   whenever web search was configured (the old regression passed only because
+   the Tavily key was absent in the test).
+3. Fixed in the shared policy: in `evidence_policy._evaluate`, before the
+   factual-act branch, a plan that explicitly declares
+   `knowledge_origin=conversation_only` + `search_intent=not_applicable`, has
+   no `external_claims`, and declares no external read-only capability
+   (`source_code`/`web_search`/`fetch_url`) returns
+   `required=False`, `required_caps=()`,
+   `skip_reason=NO_NEW_EXTERNAL_CLAIM`, `note=plan_conversation_only`.
+   Explicit `search`/`verify`/`recheck` requests are handled earlier and still
+   require search; external claims, planned external reads, `open_world`/
+   `mixed` research plans, and the normal evidence path are unchanged.
+4. Regression test added in
+   `tests/test_audit_combined_round1_fixes_2026_12_23.py`:
+   `test_user_data_chart_with_configured_search_neither_searches_nor_blocks_research`.
+   It runs the real Direct path with search capability configured, asserts a
+   user-data bar chart renders and delivers a PNG with no search/extractor
+   calls, then asserts a research/verify turn on the same stack still performs
+   a real search. Verified RED on the unfixed base (`pytest` failed) and GREEN
+   after the fix.
 
 ## Actual observed results
 
@@ -99,7 +119,7 @@ calls, two user turns).
   artifact/SHA, changed delivered bytes, and delivered bytes/SHA equal to the
   stored artifacts.
 
-### B. Unit conflict (`chart_unit_conflict` correct; search defect)
+### B. Unit conflict (`PASS`)
 
 `render_chart` arguments:
 
@@ -112,14 +132,11 @@ calls, two user turns).
 ```
 
 Result: `{"status":"error","reason":"chart_unit_conflict", ...}`, no artifact
-in result, no media sent, no PNG persisted.
+in result, no media sent, no PNG persisted. Tool trace has no
+`execute_web_search` and no `fetch_article`; `search_calls=[]`,
+`extractor_calls=[]`.
 
-But the tool trace contains an unnecessary search before the chart call:
-`execute_web_search` with query
-`бот построй график этим выручка рублей вес 2024 80`
-(returned `unused search`), so `no_search=false`.
-
-### C. Gap (`null` preserved; search defect)
+### C. Gap (`PASS`)
 
 `render_chart` arguments: line chart with points
 `2021=10`, `2022=null`, `2023=15`. Result:
@@ -131,68 +148,49 @@ sha256 `a506d231a78d70ea913a4ee3831271026d7057e791a452232d93709d3f4f95d5`.
 
 Independent pixel check in `summary.json.gap_pixel_check`: gap region
 `x=248..762` has `0` series pixels; continuous control render has `557`.
+Tool trace contains only `render_chart`; no search or extractor calls.
 
-But the tool trace also contains `execute_web_search` with query
-`бот построй линейный график годам 2021 2022 данных 2023 10 15`, so
-`no_search=false`.
-
-### D. Chart from user data (`no search` defect)
+### D. Chart from user data (`PASS`)
 
 `render_chart` arguments: bar chart with user values `A=3, B=7, C=5`.
 Result `status=ok`, artifact `med_d685ee7c06391a3372f747eb4318c7c3`, PNG 6516
 bytes, sha256
 `8aaf9cc0e778430b8260209fba1f3ef3ed5f5574372dad643927270bc81f3f3a`.
+Tool trace contains only `render_chart`; `execute_web_search` and
+`fetch_article` were not called, `search_calls=[]`, `extractor_calls=[]`.
 
-`execute_web_search` was called with query
-`бот построй столбчатый график моим 3 7 5`; `fetch_article` was not called
-and `generate_image` was not called. Thus `no_execute_web_search=false` and
-`no_search_or_extractor_calls=false`.
+## Checks run on the fix
 
-## Real product defect found (not modified in this task)
+```text
+/scratch/r05-venv312/bin/python -m pytest -q \
+  tests/test_audit_combined_round1_fixes_2026_12_23.py
+# -> 17 passed (includes the new configured-search regression)
 
-Requirement: “Проверять происхождение данных там, где пользователь просит
-исследование. Не вводить обязательный веб-поиск для графика из данных самого
-пользователя.”
+/scratch/r05-venv312/bin/python -m pytest -q \
+  tests/test_evol_evidence_routing.py \
+  tests/test_source_reader_evidence_policy.py \
+  tests/test_unified_reply_ur_b_search_first.py \
+  tests/test_ur_b_live_wiring.py
+# -> 216 passed
 
-First wrong decision and causal chain:
+/scratch/r05-venv312/bin/python -m pytest -q \
+  tests/test_bgs02_egress_observation.py \
+  tests/test_evol_evidence_corpus.py \
+  tests/test_evol_evidence_window.py \
+  tests/test_evol_w17_small_canon_reqs.py \
+  tests/test_search_source_dates.py \
+  tests/test_evol_source_reader.py
+# -> 195 passed
 
-1. `services/evidence_policy.py::evaluate_evidence_need` classifies a turn as
-   factually requiring external evidence from `response_act` alone:
-   `FACTUAL_ACTS = {"answer", "explanation", "disagreement", "research",
-   "comparison"}`, and `factual = bool(claims) or act in FACTUAL_ACTS or
-   structure in FACTUAL_STRUCTURES or ...`. It does not consult the plan's
-   `knowledge_origin=conversation_only` or `search_intent=not_applicable`.
-   For `response_act=answer`, `structure=chat`, no claims, it takes the
-   `else` branch of `_required_caps_for` (`evidence_class ==
-   "externally_factual"`), returning `required_caps=("web_search",)` with note
-   `factual_plan_act`.
-2. `services/direct_chat_service.py::_evidence_preflight` passes those
-   `required_caps` into tool-phase execution.
-3. `services/direct_l1.py::resolve_search_axis` checks
-   `runtime_required` before the model intent and returns
-   `SearchAxis(origin, "required", "runtime_evidence")`; the model's
-   `not_applicable` cannot lower that signal.
-4. `services/direct_execution.py::run_tool_phase` only suppresses search for
-   `axis_decided_off` when `axis.source == "llm"` and intent is
-   `not_applicable`. Because the source is `runtime_evidence`, search is not
-   suppressed, `execute_web_search` is derived and called with a query built
-   from the user's message; its output even enters the writer evidence as an
-   extra source although the chart is built from user data.
-
-Why the existing check did not catch it: in
-`tests/test_audit_combined_round1_fixes_2026_12_23.py::test_real_user_path_search_fetch_chart_delivery_provenance`
-the user-data bar chart turn runs without a configured search key, so the
-`web_search` capability is blocked (`capability_not_ready`) and the resulting
-`required_caps` is empty; no `execute_web_search` step is created and the
-`no search` assertion passes vacuously. With a configured search capability
-(simulated here without network), the same flow sends a web search.
-
-Expected property to restore: a chart request whose numbers come from the
-user's own message (plan `knowledge_origin=conversation_only`,
-`search_intent=not_applicable`, `render_chart` only) must not require or run
-web search merely because `response_act=answer`; the decision must be made in
-the shared evidence/search-axis policy, not by a phrase exception or by
-removing the search capability.
+/scratch/r05-venv312/bin/python -m tests.support.natural_agent_bridge \
+  --scenario scenario-a-research --scenario scenario-b-unit-conflict \
+  --scenario scenario-c-gap --scenario scenario-d-user-data \
+  --responses-dir evidence/audit-2.58.385-corrective/moderation-chart/natural-available-model-2026-12-24/responses \
+  --work-dir /tmp/opencode/c1c2-final-fixed --replay \
+  --transcript-dir evidence/audit-2.58.385-corrective/moderation-chart/natural-available-model-2026-12-24/transcripts \
+  --out-summary evidence/audit-2.58.385-corrective/moderation-chart/natural-available-model-2026-12-24/summary.json
+# -> COMPLETE all four PASS, exit 0
+```
 
 ## Reproduce
 
@@ -204,22 +202,21 @@ cd /scratch/worktrees/b09e23f3a1543f6e/AUDIT-385-C1C2-AVAILABLE-MODEL-9f4200c953
 
 /scratch/r05-venv312/bin/python -m tests.support.natural_agent_bridge \
   --scenario scenario-a-research \
+  --scenario scenario-b-unit-conflict \
+  --scenario scenario-c-gap \
+  --scenario scenario-d-user-data \
   --responses-dir evidence/audit-2.58.385-corrective/moderation-chart/natural-available-model-2026-12-24/responses \
-  --work-dir /tmp/opencode/c1c2-final-run \
+  --work-dir /tmp/opencode/c1c2-final-fixed \
   --replay \
   --transcript-dir evidence/audit-2.58.385-corrective/moderation-chart/natural-available-model-2026-12-24/transcripts \
   --out-summary evidence/audit-2.58.385-corrective/moderation-chart/natural-available-model-2026-12-24/summary.json
 ```
 
-(Repeat with `--scenario scenario-b-unit-conflict`, `scenario-c-gap`,
-`scenario-d-user-data`, or omit scenarios to run all four. In replay mode the
-CLI exits `2` when any scenario has failed checks and still writes the summary;
-exit `43` means recorded responses are incomplete.)
-
-Capture mode (used to author responses from real prompts): run without
-`--replay`; when a new prompt appears the script writes
-`pending-<scenario>.json/.txt` and exits `42`; after reading the prompt, append
-the agent answer with `--append-answer <file>` and rerun from a fresh stack.
+(Replay mode exits `2` if any scenario has failed checks and still writes the
+summary; exit `43` means recorded responses are incomplete. Capture mode: run
+without `--replay`; a new prompt is written to `pending-<scenario>.json/.txt`
+and exits `42`; after reading it, append the agent answer with
+`--append-answer <file>` and rerun from a fresh stack.)
 
 Artifacts in this directory:
 
@@ -234,15 +231,3 @@ Replay stderr also contains existing virtual-stand warnings (`settings` /
 `budget_gate` / `catalog`) and post-close background `_memorize_direct_reply`
 tracebacks after `sem.close()`; they are stand teardown noise and do not affect
 the scenario checks or recorded results.
-
-Additional checks run on the base:
-
-```text
-/scratch/r05-venv312/bin/python -m pytest -q \
-  tests/test_audit_combined_round1_fixes_2026_12_23.py::test_real_user_path_search_fetch_chart_delivery_provenance
-# -> 1 passed (7.39s; runs without configured Tavily key, hence no search call)
-/scratch/r05-venv312/bin/python -m py_compile tests/support/natural_agent_bridge.py
-# -> ok
-git diff --check
-# -> clean
-```

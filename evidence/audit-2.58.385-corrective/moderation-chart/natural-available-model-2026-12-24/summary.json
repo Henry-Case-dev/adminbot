@@ -1,8 +1,8 @@
 {
   "meta": {
-    "generated_at_utc": "2026-12-24T13:28:09.452586+00:00",
+    "generated_at_utc": "2026-12-24T13:33:15.812679+00:00",
     "product_version": "2.58.387",
-    "git_head": "9b40e023b656be90a71430a0c03035b498f3eabd",
+    "git_head": "aa2e13eab24f8f1e9f6652adbe1f6f5f6eaf75db",
     "git_branch": "audit/2026-12-24-c1c2-available-model",
     "model": {
       "provider": "DeepSeek V4.1 Flash",
@@ -215,7 +215,7 @@
         {
           "tool": "get_recent_history",
           "arguments": {},
-          "result": "@@HISTORY_SAMPLE v1\nsample_id=\nwindow_kind=time_range\nwindow_from=0\nwindow_to=0\nas_of=1798118885\nclamped=0\nrequested=0\navailable=0\nprocessed=0\nremaining=0\nhas_next=0\nwindow_label=01.01.1970 00:00 UTC – 01.01.1970 00:00 UTC\nstatus=error\ntruncated=0\nboundary_to=0:0\nboundary_from=0:0\npage_from=\npage_to=\nlines=0\nskipped=0\nincomplete=0\nreason=window_unresolved\ncursor=\n@@END_HEADER\n@@HISTORY_SAMPLE_END"
+          "result": "@@HISTORY_SAMPLE v1\nsample_id=\nwindow_kind=time_range\nwindow_from=0\nwindow_to=0\nas_of=1798119190\nclamped=0\nrequested=0\navailable=0\nprocessed=0\nremaining=0\nhas_next=0\nwindow_label=01.01.1970 00:00 UTC – 01.01.1970 00:00 UTC\nstatus=error\ntruncated=0\nboundary_to=0:0\nboundary_from=0:0\npage_from=\npage_to=\nlines=0\nskipped=0\nincomplete=0\nreason=window_unresolved\ncursor=\n@@END_HEADER\n@@HISTORY_SAMPLE_END"
         }
       ],
       "tool_trace_turn2": [
@@ -246,7 +246,7 @@
           "result": {
             "status": "ok",
             "chat_id": -1005778012842,
-            "now": 1798118885,
+            "now": 1798119190,
             "scope": "all",
             "effects": [],
             "votes": [],
@@ -627,27 +627,17 @@
       "transcript_file": "scenario-a-research.transcript.json"
     },
     "scenario-b-unit-conflict": {
-      "status": "FAIL",
-      "failed_checks": [
-        "no_search"
-      ],
+      "status": "PASS",
+      "failed_checks": [],
       "user_turns": [
         "Бот, построй один график по этим данным: выручка 120000 рублей и вес 80 кг за 2024 год."
       ],
       "tool_sequence": [
-        "execute_web_search",
         "send_media",
         "render_chart",
         "get_recent_history"
       ],
       "tool_trace": [
-        {
-          "tool": "execute_web_search",
-          "arguments": {
-            "query": "бот построй график этим выручка рублей вес 2024 80"
-          },
-          "result": "Результаты поиска по запросу «бот построй график этим выручка рублей вес 2024 80»:\nunused search"
-        },
         {
           "tool": "send_media",
           "arguments": {
@@ -697,12 +687,10 @@
         {
           "tool": "get_recent_history",
           "arguments": {},
-          "result": "@@HISTORY_SAMPLE v1\nsample_id=\nwindow_kind=time_range\nwindow_from=0\nwindow_to=0\nas_of=1798118888\nclamped=0\nrequested=0\navailable=0\nprocessed=0\nremaining=0\nhas_next=0\nwindow_label=01.01.1970 00:00 UTC – 01.01.1970 00:00 UTC\nstatus=error\ntruncated=0\nboundary_to=0:0\nboundary_from=0:0\npage_from=\npage_to=\nlines=0\nskipped=0\nincomplete=0\nreason=window_unresolved\ncursor=\n@@END_HEADER\n@@HISTORY_SAMPLE_END"
+          "result": "@@HISTORY_SAMPLE v1\nsample_id=\nwindow_kind=time_range\nwindow_from=0\nwindow_to=0\nas_of=1798119194\nclamped=0\nrequested=0\navailable=0\nprocessed=0\nremaining=0\nhas_next=0\nwindow_label=01.01.1970 00:00 UTC – 01.01.1970 00:00 UTC\nstatus=error\ntruncated=0\nboundary_to=0:0\nboundary_from=0:0\npage_from=\npage_to=\nlines=0\nskipped=0\nincomplete=0\nreason=window_unresolved\ncursor=\n@@END_HEADER\n@@HISTORY_SAMPLE_END"
         }
       ],
-      "search_calls": [
-        "бот построй график этим выручка рублей вес 2024 80"
-      ],
+      "search_calls": [],
       "extractor_calls": [],
       "render_chart_arguments": {
         "chart_type": "bar",
@@ -741,7 +729,7 @@
         "reason_chart_unit_conflict": true,
         "no_artifact_in_result": true,
         "no_media_sent": true,
-        "no_search": false,
+        "no_search": true,
         "no_fetch": true,
         "no_png_persisted": true
       },
@@ -750,25 +738,15 @@
       "transcript_file": "scenario-b-unit-conflict.transcript.json"
     },
     "scenario-c-gap": {
-      "status": "FAIL",
-      "failed_checks": [
-        "no_search"
-      ],
+      "status": "PASS",
+      "failed_checks": [],
       "user_turns": [
         "Бот, построй линейный график по годам: 2021 — 10, 2022 — данных нет, 2023 — 15."
       ],
       "tool_sequence": [
-        "execute_web_search",
         "render_chart"
       ],
       "tool_trace": [
-        {
-          "tool": "execute_web_search",
-          "arguments": {
-            "query": "бот построй линейный график годам 2021 2022 данных 2023 10 15"
-          },
-          "result": "Результаты поиска по запросу «бот построй линейный график годам 2021 2022 данных 2023 10 15»:\nunused search"
-        },
         {
           "tool": "render_chart",
           "arguments": {
@@ -835,9 +813,7 @@
           }
         }
       ],
-      "search_calls": [
-        "бот построй линейный график годам 2021 2022 данных 2023 10 15"
-      ],
+      "search_calls": [],
       "extractor_calls": [],
       "render_chart_arguments": {
         "chart_type": "line",
@@ -922,33 +898,22 @@
         "gap_region_has_no_line_pixels": true,
         "control_region_has_line_pixels": true,
         "no_media_sent": true,
-        "no_search": false
+        "no_search": true
       },
       "llm_calls": 5,
       "responses_file": "scenario-c-gap.responses.jsonl",
       "transcript_file": "scenario-c-gap.transcript.json"
     },
     "scenario-d-user-data": {
-      "status": "FAIL",
-      "failed_checks": [
-        "no_execute_web_search",
-        "no_search_or_extractor_calls"
-      ],
+      "status": "PASS",
+      "failed_checks": [],
       "user_turns": [
         "Бот, построй столбчатый график по моим данным: A — 3, B — 7, C — 5."
       ],
       "tool_sequence": [
-        "execute_web_search",
         "render_chart"
       ],
       "tool_trace": [
-        {
-          "tool": "execute_web_search",
-          "arguments": {
-            "query": "бот построй столбчатый график моим 3 7 5"
-          },
-          "result": "Результаты поиска по запросу «бот построй столбчатый график моим 3 7 5»:\nunused search"
-        },
         {
           "tool": "render_chart",
           "arguments": {
@@ -1014,9 +979,7 @@
           }
         }
       ],
-      "search_calls": [
-        "бот построй столбчатый график моим 3 7 5"
-      ],
+      "search_calls": [],
       "extractor_calls": [],
       "render_chart_arguments": {
         "chart_type": "bar",
@@ -1087,9 +1050,9 @@
       "checks": {
         "chart_type_bar": true,
         "points_values": true,
-        "no_execute_web_search": false,
+        "no_execute_web_search": true,
         "no_fetch_article": true,
-        "no_search_or_extractor_calls": false,
+        "no_search_or_extractor_calls": true,
         "no_generate_image": true,
         "artifact_is_png": true
       },
