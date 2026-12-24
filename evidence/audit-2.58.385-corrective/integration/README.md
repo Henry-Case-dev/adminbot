@@ -1,119 +1,151 @@
-# Audit 2.58.385 corrective — integration onto production 2.58.385
+# Audit 2.58.385 corrective — integration onto production 2.58.386 hotfix
 
 **Branch:** `release/2.58.386-audit`
-**Base production:** 2.58.385 `4ca7ea6f07f97ca1148653d16625b1392bcc2627`
-**Merged branches (all from base 4ca7ea6f0):**
-- `feature/audit-385-p0-attribution` = `9beb24af0cebb294072623dbcbc25ec648939a9a`
-- `feature/audit-385-p0-continuations` = `5a396a11332cdf217fe3dcc92768e5554c8aadee`
+**Base 2.58.385:** `4ca7ea6f07f97ca1148653d16625b1392bcc2627`
+**Production hotfix merged:** `9568103ae45a0e15623045dc577271fd38e99e15`
+(`release(2.58.386): P0 group delivery and free pricing hotfix metadata on
+2.58.385 base`, product runtime `1735c69c0`; `release/2.58.386-final` adds
+only deployment docs `c66c0e3f2`, not needed for product code).
+**Previous audit integration candidate:** `0c54bdd37ef0c2edd778777dd3522d77f43427ea`
+(superseded by this record; prior probe/evidence files kept below).
+
+## Merged branches / commits
+
+- `feature/audit-385-p0-attribution` = `c710b66c87d352415c27dc191e16cd6ef1809462`
+  (adds conflict/role-edition fixes on top of already-integrated `9beb24af0`).
+- `feature/audit-385-p0-continuations` = `beb0e2494a990ff717d5d44bf5fbe7f880012243`
+  (checkout confirmation verification, cross-chat link context, deferred M3
+  terminal-fact resume; on top of already-integrated `5a396a113`). Independent
+  review is still running; merged for joint verification and will be updated
+  if review returns findings.
 - `feature/audit-385-p0-deletion` = `84a92aca3c6661a2b0cd9bfefc2b8001afa7ec91`
-  (product `d99712f096e75d336343ddde2c1cc844fe909ad2`, docs `84a92aca3`)
-- `feature/audit-385-m3-c1c2` = `7f1184b46222b50b1c250307f6711dca193b81fa`
+  (already an ancestor of this branch; product `d99712f09`).
+- `feature/audit-385-m3-c1c2` = `09a6ab0b604bd8b66cdcb3360681f1bab0e95ce9`
+  (applied-effect proof before releasing deferred obligations; on top of
+  already-integrated `7f1184b46`). Natural-LLM remainder stays UNVERIFIED.
+- Production hotfix `9568103ae45a0e15623045dc577271fd38e99e15` (group delivery /
+  ephemeral personal menus + unified free pricing).
 
-**Merge sequence (no-ff integration commits):**
-- `ff1201873` — P0 attribution
-- `568feee1a` — P0 continuations
-- `b4a544cb7` — P0 deletion/publication
-- `5d901ccd1` — M3 + chart data integrity
-- Integration merge tree: `7a4c6cf852e767eb00dfa72fd9ab6f2834ce2d46`
+**Merge sequence (no-ff):**
+- `3a858007d` — attribution `c710b66`
+- `0feb2d242` — continuations `beb0e24`
+- `ee93b111f` — M3 `09a6ab0`
+- `c9df3586d` — production hotfix `9568103` (deletion `84a92ac` already merged)
+- Integration merge tree: `3ca35e027f5a3f8e5718005d1a6c9fd523293dca`
 
-## Conflict resolution
+Evidence/probe/README update is committed on top of `c9df3586d`.
 
-Git reported **no textual conflicts**; all four merges auto-merged. Because the
-branches touched overlapping modules, the combined code was inspected
-structurally and verified by the combined tests/probe below:
+## Conflict resolution (all merges auto-merged, no textual conflicts)
 
-- **`services/managed_directives.py` (attribution + deletion):**
-  attribution keeps `trigger.thread_id` in `_validate_event_fields` and compares
-  it in `event_matches`; deletion keeps publication-time deletion gate,
-  `notify_event` skip (`skipped` / `event_skipped` / `source_message_deleted`,
-  counter still advances), runner/step `source_message_deleted` handling and
-  `_GatedLoopRouter.assert_live`. Both coexist; D5 probe uses a
-  thread-scoped directive (`trigger.thread_id=10`) and confirms foreign
-  topics are excluded and the 5th deleted message yields `skipped`, no
-  publication while `event_counter=5`.
-- **`services/shop_vote_lifecycle.py` (continuations + deletion + M3):**
-  `_resume_goal_continuations` binds concrete order id / `proposal_ref` checkout
-  and passes explicit `action_result`; `handle_message` uses publication
-  `event_time` and atomic deletion intent; M3 `defer_until` branch creates the
-  durable deferred obligation instead of a premature media restrict and keeps
-  the active mute intact. All three mechanisms remain present in their owning
-  methods; continuation real-lifecycle and M3 expiry-order tests pass together.
-- **`services/universal_capabilities.py` (continuations + M3):**
-  `shop_service_request` keeps durable checkout binding,
-  `cancel_for_checkout`, and no orphan registration; `render_chart` keeps typed
-  unit/value/points errors, preserved `missing` points, and no search for
-  explicit user data. Both test sets pass.
-- **`tests/test_audit_combined_round1_fixes_2026_12_23.py` (continuations + M3):**
-  continuation target updates and M3 research-provenance/renamed-render-test
-  edits both retained; full combined file passes.
+Because hotfix and audit branches touch overlapping modules, the combined
+result was inspected structurally and verified by the tests/probes below:
+
+- **`handlers/shop_panel.py`:** hotfix group/topic ephemeral delivery and free
+  pricing remain; attribution adds task-author clarification choice/reset;
+  continuations add `checkout_confirmation` (`revision`/canonical action) to
+  the real `_handle_confirm` / intake purchase path. `_canonical_checkout_action`
+  and `claim_revision` remain defined in the hotfix panel code.
+- **`services/shop_catalog.py`:** hotfix unified price resolution/free
+  normalization/INVALID damaged values remain the single canonical calculator;
+  continuations only add `OfferContext.checkout_confirmation` and its
+  non-material `quote.terms["checkout_confirmation"]` snapshot.
+- **`services/shop_moderation_intake.py`:** hotfix price/availability/disclosure
+  rules remain; M3 adds media-over-mute defer and truthful texts; continuations
+  stamp confirmed action/revision into the order for later resume verification.
+- **`services/shop_vote_lifecycle.py`:** continuations/deferred resume,
+  deletion publication-time bounds/durable intent, and M3 defer branch coexist;
+  hotfix did not modify this module. Deferred terminal facts (`applied` /
+  `cancelled` / `expired` / `failed`) now resume a bound composite continuation
+  exactly once, including `deferred_after_mute` after restart, while
+  independent steps are preserved.
+- **`services/action_continuations.py`:** checkout confirmation verification is
+  fail-closed; cross-chat link context (`link_id`, `authorized_target_chat_id`,
+  `link_topic_id`, `link_data_class`) is restored on resume, target topic comes
+  from the link's target chat, and revoked/expired links cancel without
+  dispatch instead of silently redirecting to the source chat.
+- **`handlers/shop_votes.py` / `services/event_ingress.py` / `web/api/shop.py` /
+  `services/obligations_admin.py`:** deletion event-time/publication guard plus
+  continuation resume hooks on existing trigger/reconcile/admin-change/cancel
+  boundaries; no new scheduler/queue/router.
+- **`services/universal_capabilities.py` / `services/shop_task_plan.py` /
+  `services/moderation_deferred.py`:** attribution/continuation/M3 mechanisms
+  remain in their owning functions; no duplicate planner/payment/moderation
+  engine.
 - No duplicate router/planner/catalog/payment/executor was added; no owner
   prompts/personality/Style/settings/PERMsoc/prices/rights/schema constants or
-  `AGENTS.md` changed (`git diff 4ca7ea6f0 -- AGENTS.md config/settings.py
-  services/prompt_registry.py` empty).
+  `AGENTS.md` changed by this integration.
 
-## Combined checks (this integrated tree)
+## Combined checks on this exact integrated candidate
 
-- New audit test files (all four): **36 passed**
-  - attribution 10, continuations 9, deletion 7, moderation-chart 10.
-- Focused integrated old/affected set (combined audit round1 + directives
-  addendum + addressee-unmute + R06 closure + shop task plan/panel/events/
-  private windows + universal agency/params + managed directives + shop vote
-  store/handlers/periodic + moderation durable/production/media-scope + VMQ
-  Q-05/Q-06): **575 passed, 1 failed**.
-  - The one failure is the known pre-existing base failure documented in
-    `evidence/audit-2.58.385-corrective/moderation-chart/README.md`:
-    `tests/test_moderation_media_scope_01.py::test_panel_generic_media_preview_stays_whole_media`
-    (base resolves empty filter as `замутить`; reproduced on base by the M3
-    builder; untouched by integration).
-- `compileall` changed services/handlers/all four new audit tests: OK.
-- `git diff --check`: OK. `node --check web/app.js`: OK.
-- Cross-area probe `probe_integration.py` run against extracted base
-  `4ca7ea6f0` (`before_probe.json`) and integrated branch (`after_probe.json`):
+Python/venv: `/home/node/.venvs/adminbot/bin/python` (Python 3.12, aiogram 3.34
+test env). Telegram/Stars/LLM/external boundaries are controlled fakes; real
+handlers, catalog/pricing, intake, orders, vote lifecycle, continuation store,
+directives, moderation lifecycle and delivery code run.
 
-| Area | Before (base 4ca7) | After (integrated) |
-|---|---|---|
-| attribution: omitted author / conflict 102 / thread | `user_id=None`, conflict 102 accepted, thread dropped, foreign thread 77 matched | recovers `101`; conflict 102 → `event_author` clarification; `thread_id=10`, foreign thread 77 false; `every_n=5`, `indefinite=true` |
-| continuations: two unbound rows for order A | dispatched `A-after` + `B-after`, both done | only `A-after`; B not matched; orphan not adopted |
-| continuations: JSON error result | `done`, step `ok=true` | `failed`, step `ok=false` |
-| deletion: delayed `event_time=T-120` before activation | deleted 701, `seen=1/matched=1` | no delete, `seen=0/matched=0` |
-| deletion: crash after matched + SQLite reopen + retry | no deletion intent, `retried=0`, no calls | intent at match, `retried=1`, one delete for 721 |
-| D5 + attribution thread scope (5th message) | delete 5 called; directive event `pending`; published reply to 5; trigger thread lost | delete 5 called; event `skipped`; no publication; directive active `event_counter=5`; trigger `thread_id=10` |
-| M3 mute 1h + media 30m / media 2h | both rejected (`target_other_restriction`); no remainder | shorter rejected with `fully_covered_by_mute`; longer accepted `defer_until=+1h`, `effective_until=+2h`, `deferred_after_mute` |
-| M3 media 2h then mute 1h | accepted (`effective_until=+1h`) | accepted (`effective_until=+1h`), mute keeps text blocked until expiry in lifecycle test |
-| chart mixed RUB/kg | normalized and rendered on one scale | refused `chart_unit_conflict` before render |
-| chart null gap 2021/2022/2023 | 2022 dropped (`2021`,`2023`) | all 3 points preserved, middle `missing=true`; line renderer breaks segment in tests |
+- **Required focused subset** (all listed audit/hotfix files + shop panel/intake/
+  task-plan): **324 passed**.
+- **Expanded focused set** (83 files: hotfix + audit attribution/continuations/
+  deletion/M3 + combined round1/directives/addressee-unmute/R06 closure + shop
+  task plan/panel/events/private windows/windows + all shop_vote/lifecycle/
+  handlers/store/periodic + universal agency/params/media/scope + commercial
+  paths + moderation durable/production/authority/admin/media-scope/interaction
+  + managed directives + VMQ Q-05/Q-06 + unified pricing/group delivery +
+  integration probes): **1616 passed, 27 failed**.
+  Full log: `/workspace/adminbot/evidence/review-source-inputs-audit-385/integrate/focused_258386.log`
+  (also copied below in branch evidence via repo history).
+- **Baseline attribution:** the exact same 27 failures reproduce identically on
+  extracted production hotfix `9568103` with **27 failed, 32 passed**
+  (`baseline_hotfix_9568103.log`), confirming zero integration-induced failures:
+  - `test_shop_universal_agency_01.py`: 2 (alias/identity completion baseline)
+  - `test_shop_live_corrective_01.py`: 1 (tier grid baseline)
+  - `test_commercial_path_law13_e2e.py`: 10 and
+    `test_commercial_path_parity_01.py`: 3 (pre-existing participant directory
+    `target_source_unavailable` baseline documented in hotfix evidence)
+  - `test_moderation_media_scope_01.py`: 1
+  - `test_moderation_authority_priority_01.py`: 1
+  - `test_moderation_admin_rights_01.py`: 1
+  - `test_moderation_interaction_live_01.py`: 8
+- **Combined compatibility properties rechecked on merged code:** unified price
+  matrix including damaged `INVALID` values; group/topic ephemeral menu with no
+  automatic DM; legacy private window ids not edited/deleted in group; public
+  vote/result/initiator/target/action/execution remain public; free path 0 Stars
+  with no invoice/reserve/charge; attribution author/thread binding; deletion
+  publication bounds; M3 mute/media defer/applied-effect proof; continuation
+  checkout/link/deferred resume. All corresponding suites passed above.
+- **Cross-area probe** `probe_integration.py` (updated to seed the durable
+  confirmed-order evidence required by the new fail-closed checkout contract)
+  rerun on integrated tree — output identical to prior `after_probe.json`:
+  attribution recovers 101 / rejects conflict 102 / thread 10; continuations
+  dispatch only `A-after` for order A, JSON error fails; deletion no pre-activation
+  delete, crash recovery one delete, D5 `skipped` no publish; M3
+  `fully_covered_by_mute`/deferred after mute and chart unit conflict/missing
+  gap preserved.
+- **Delivery probe** `probe_before_after.py`: capability fields present;
+  current candidate uses ephemeral in group/topic with `private_sends=0` and
+  no edits of old private ids; technical impossibility yields one neutral
+  public hint (`private=0`).
+- `compileall` changed services/handlers/audit tests: OK; `node --check
+  web/app.js`: OK; `git diff --check`: clean.
 
-Research provenance: `tests/test_audit_combined_round1_fixes_2026_12_23.py::test_real_user_path_search_fetch_chart_delivery_provenance`
-passed on the integrated tree with controlled search/fetch transport boundaries
-(changed source URL/value propagates to chart/delivery; explicit data-only chart
-does not invoke search/fetch). No live web/model was used.
+## What is accepted vs isolation-only / residual
 
-## What is accepted vs isolation-only
-
-- **Deterministic real paths verified:** SQLite directive/vote/continuation
-  stores, real compiler/validator, panel handler/session/panel store path,
-  `event_ingress → handle_message/notify_event → DirectiveRunner → transport
-  fake`, moderation lifecycle with stateful Telegram fake and controlled clock,
-  real chart renderer/tool contract, research graph with controlled
-  search/fetch edges.
+- **Deterministic real paths verified:** SQLite directive/vote/continuation/
+  window/order stores, real compiler/validator/panel/intake/catalog/pricing,
+  event ingress → handle_message/notify_event → role/action runtime/runner with
+  stateful transport fake, moderation lifecycle with controlled clock, real
+  chart renderer/tool contract, research graph with controlled search/fetch
+  edges, group ephemeral menu + public vote/execution journey.
 - **Isolation-only / not performed:** no real Telegram/Stars/TMA, no live
-  product LLM or real web research, no production deployment; no full unrelated
-  suite rerun. R06 closure focused 5 tests passed; VMQ Q-05/Q-06 focused test
-  passed; full R06 72-sample evaluation remains blocked as in prior release.
-
-## Residual
-
-- Known base failure `test_panel_generic_media_preview_stays_whole_media`
-  remains unchanged as documented by M3 evidence.
-- Continuation legacy unbound/orphan rows are intentionally not auto-assigned;
-  only moderation completion has the production resume call site; deferred
-  M3 media obligation completion does not invoke continuation resume (same
-  limitation class as prior deferred obligations; continuation rows stay bound
-  and cannot cross-dispatch).
-- M3 deferred-after-mute activation uses the existing reconciliation/guard
-  runner; a technical scheduling/bot-down window remains at the mute boundary.
-- Chart incompatible units are refused honestly rather than multi-axis rendering;
-  all-isolated/live external acceptance remains out of scope for this
-  container.
-- Owner input file `plans/owner_inputs/2026-12-23-audit-2.58.385-corrective.md`
-  was present untracked in the worktree and left uncommitted.
+  product LLM or real web research, no production deployment or production
+  changes, no full unrelated suite rerun.
+- **M3/C1-C2 natural-LLM remainder remains UNVERIFIED** (do not claim proven);
+  deterministic unit/integration/provenance-boundary evidence is covered here.
+- **Continuations branch independent review is still running**; validation
+  follows in joint review; integration will absorb any returned findings.
+- **Known baseline failures** listed above remain unchanged/preexisting;
+  not caused by this integration. Full R06 72-sample evaluation remains blocked
+  as in prior release.
+- M3 deferred-after-mute activation still depends on the existing reconciliation/
+  guard runner boundary (technical scheduling/bot-down window remains).
+- Owner input `plans/owner_inputs/2026-12-23-audit-2.58.385-corrective.md`
+  remains untracked in the worktree and was not committed.

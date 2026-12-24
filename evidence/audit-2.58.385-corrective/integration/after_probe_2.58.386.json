@@ -1,0 +1,89 @@
+{
+  "attribution": {
+    "omitted_author_user_id": 101,
+    "omitted_thread_id": 10,
+    "every_n": 5,
+    "indefinite": true,
+    "conflict_102_accepted": false,
+    "conflict_clarification_parameter": "event_author",
+    "match_foreign_thread_77": false
+  },
+  "continuations": {
+    "two_rows_dispatched": [
+      "A-after"
+    ],
+    "order_a_state": "done",
+    "order_b_matched": false,
+    "orphan_matched": false,
+    "json_error_state": "failed",
+    "json_error_step_ok": false
+  },
+  "deletion_d5": {
+    "delayed_before_activation": {
+      "handled": false,
+      "delete_calls": [],
+      "seen_count": 0,
+      "matched_count": 0
+    },
+    "crash_recovery": {
+      "deletion_at_match": true,
+      "retried": 1,
+      "delete_calls": [
+        [
+          "delete",
+          {
+            "chat_id": -1001234567890,
+            "message_id": 721
+          }
+        ]
+      ]
+    },
+    "d5_thread_conflict": {
+      "trigger_thread_id": 10,
+      "delete_calls": [
+        [
+          "delete",
+          {
+            "chat_id": -1001234567890,
+            "message_id": 5
+          }
+        ]
+      ],
+      "event_states": [
+        "ignored",
+        "ignored",
+        "ignored",
+        "ignored",
+        "skipped"
+      ],
+      "published": [],
+      "directive_state": "active",
+      "event_counter": 5
+    }
+  },
+  "m3_chart": {
+    "media_shorter_than_mute_ok": false,
+    "media_shorter_reason": "target_other_restriction",
+    "media_shorter_disclosure": "fully_covered_by_mute",
+    "media_longer_than_mute_ok": true,
+    "media_longer_defer_until": 1700003600,
+    "media_longer_effective_until": 1700007200,
+    "media_longer_disclosure": "deferred_after_mute",
+    "mute_shorter_than_existing_media_ok": true,
+    "mute_over_media_disclosure": "",
+    "mute_over_media_effective_until": 1700003600,
+    "chart_mixed_unit_reason": "chart_unit_conflict",
+    "chart_mixed_rendered": false,
+    "chart_gap_reason": "",
+    "chart_gap_x": [
+      "2021",
+      "2022",
+      "2023"
+    ],
+    "chart_gap_missing_flags": [
+      false,
+      true,
+      false
+    ]
+  }
+}

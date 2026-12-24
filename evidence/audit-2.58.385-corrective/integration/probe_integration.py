@@ -100,6 +100,23 @@ class _Router:
                            "message_id": 500 + len(self.calls)})
 
 
+async def _seed_confirmation(db, order_id, *, revision=1, action="mute"):
+    from services.shop_store import SHOP_ORDERS_DDL
+    await db.db.execute(SHOP_ORDERS_DDL)
+    quote = json.dumps({
+        "terms": {"checkout_confirmation": {
+            "revision": int(revision), "action": str(action)}}})
+    stamp = "2026-12-23T00:00:00+00:00"
+    await db.db.execute(
+        "INSERT OR REPLACE INTO shop_orders (order_id, product_key, "
+        "buyer_user_id, chat_id, origin_chat_id, status, financial_state, "
+        "draft_revision, version, quote_json, created_at, updated_at) "
+        "VALUES (?,?,?,?,?,?,?,?,?,?,?,?)",
+        (str(order_id), "moderation", 7, CHAT, CHAT, "completed",
+         "zero_price", 0, 1, quote, stamp, stamp))
+    await db.db.commit()
+
+
 async def _run_continuations():
     with tempfile.TemporaryDirectory() as td:
         db = DatabaseService(str(Path(td) / "cont.db"))
@@ -129,6 +146,8 @@ async def _run_continuations():
                         "step_id": "after", "tool": "send_message",
                         "arguments": {"text": "orphan"}}],
                     **{**common, "now": 102})
+                await _seed_confirmation(db, "order-A")
+                await _seed_confirmation(db, "order-B")
             else:
                 a = await ac.register_continuation(
                     db, remaining_steps=[{
@@ -156,6 +175,7 @@ async def _run_continuations():
                     order_intent_id="order-E", checkout_chat_id=CHAT,
                     checkout_revision=1, checkout_action="mute",
                     **{**common, "now": 120})
+                await _seed_confirmation(db, "order-E")
             else:
                 err = await ac.register_continuation(
                     db, remaining_steps=[{
