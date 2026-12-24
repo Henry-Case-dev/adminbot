@@ -130,6 +130,10 @@ _REASON_LABELS: dict[str, str] = {
     UnavailableReason.TARGET_UNAVAILABLE.value: "не выбрана или недоступна цель",
     UnavailableReason.EXECUTOR_UNAVAILABLE.value: "исполнение сейчас недоступно",
     UnavailableReason.VOTE_UNAVAILABLE.value: "голосование сейчас недоступно",
+    UnavailableReason.CONFIG_INCOMPLETE.value:
+        "не удалось прочитать настройки магазина",
+    UnavailableReason.CONFIG_PENDING_MIGRATION.value:
+        "настройки магазина ещё обновляются",
 }
 
 _STATUS_LABELS: dict[str, str] = {
@@ -804,10 +808,15 @@ def _product_availability(effective, spec, chat_id: int | None, *,
     # Missing price is a valid free product (owner correction 2026-12-04).
     # Only an invalid stored value is a configuration error.
     if effective.price_state is PriceState.INVALID:
-        reasons.append(
-            UnavailableReason.ACTION_PRICE_MISSING.value
-            if effective.pricing_issue == "action_price_missing"
-            else UnavailableReason.INVALID_PRICE.value)
+        if effective.pricing_issue in ("config_unavailable",
+                                       "scope_unavailable"):
+            reasons.append(UnavailableReason.CONFIG_INCOMPLETE.value)
+        elif effective.pricing_issue == "config_pending_migration":
+            reasons.append(UnavailableReason.CONFIG_PENDING_MIGRATION.value)
+        elif effective.pricing_issue == "action_price_missing":
+            reasons.append(UnavailableReason.ACTION_PRICE_MISSING.value)
+        else:
+            reasons.append(UnavailableReason.INVALID_PRICE.value)
     elif (effective.price_state is PriceState.MISSING
           and getattr(effective, "pricing_issue", None) == "tiers_empty"):
         # A moderation reference row without a shared grid is a missing
@@ -830,8 +839,11 @@ def _product_availability(effective, spec, chat_id: int | None, *,
         voting_available = vote_ready
         if vote_ready is False:
             reasons.append(UnavailableReason.VOTE_UNAVAILABLE.value)
-    if (UnavailableReason.INVALID_PRICE.value in reasons
-            or UnavailableReason.ACTION_PRICE_MISSING.value in reasons):
+    if any(value in reasons for value in (
+            UnavailableReason.INVALID_PRICE.value,
+            UnavailableReason.ACTION_PRICE_MISSING.value,
+            UnavailableReason.CONFIG_INCOMPLETE.value,
+            UnavailableReason.CONFIG_PENDING_MIGRATION.value)):
         state = "not_configured"
     elif reasons:
         state = "unavailable"
@@ -6317,6 +6329,7 @@ def _moderation_write_plan(
     raw_mode = body.pricing_mode or pricing_body.get("mode")
     raw_mode_text = (str(raw_mode).strip().lower()
                      if raw_mode is not None else None)
+    legacy_free_toggle = False
     if raw_mode_text == "free" and body.payment_mode is None \
             and not body.reset:
         # Legacy free toggle from an old client: move it to the free layer
@@ -6327,6 +6340,7 @@ def _moderation_write_plan(
         removed.extend(p_removed)
         raw_mode_text = None
         pricing_body = {}
+        legacy_free_toggle = True
     tiers = (body.tiers if "tiers" in body.model_fields_set
              else pricing_body.get("tiers"))
     grid_written = False
@@ -6377,7 +6391,8 @@ def _moderation_write_plan(
     pricing_shape_written = bool(
         grid_written or pricing_touched
         or "tiers" in body.model_fields_set or "tiers" in pricing_body
-        or raw_mode_text is not None or body.pricing_mode is not None)
+        or raw_mode_text is not None
+        or (body.pricing_mode is not None and not legacy_free_toggle))
     if pricing_shape_written:
         removed.extend([
             f"shop.products.{spec.key.value}.pricing_mode",

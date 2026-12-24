@@ -246,6 +246,10 @@ _UNAVAILABLE_TEXT: dict[str, str] = {
         "Услуга временно недоступна."),
     UnavailableReason.VOTE_UNAVAILABLE.value: (
         "Модерация доступна только там, где я могу провести голосование."),
+    UnavailableReason.CONFIG_INCOMPLETE.value: (
+        "Не удалось прочитать настройки магазина. Попробуй позже."),
+    UnavailableReason.CONFIG_PENDING_MIGRATION.value: (
+        "Настройки магазина ещё обновляются. Попробуй позже."),
 }
 
 #: Specific, honest reasons for a vote that could not be arranged.  The old
@@ -3499,9 +3503,8 @@ class ShopModerationIntake:
                         expected_revision=expected_revision,
                         thread_id=thread_id)
             text = _UNAVAILABLE_TEXT.get(reason, "Услуга временно недоступна.")
-            if (product is ProductKey.MODERATION and reason in (
-                    UnavailableReason.INVALID_PRICE.value,
-                    UnavailableReason.ACTION_PRICE_MISSING.value)):
+            if (product is ProductKey.MODERATION
+                    and reason == UnavailableReason.ACTION_PRICE_MISSING.value):
                 specific = _fixed_action_price_text(intent)
                 if specific:
                     text = specific

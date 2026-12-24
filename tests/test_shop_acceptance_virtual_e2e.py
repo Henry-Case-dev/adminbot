@@ -45,6 +45,7 @@ from services.shop_catalog import (
     AuthorizationSource,
     OfferContext,
     PriceState,
+    PricingMode,
     ProductKey,
     UnavailableReason,
     ViewerContext,
@@ -551,25 +552,25 @@ def test_unset_price_regimes_are_explicit_not_implicit_zero(product):
         assert legacy_free.price_kind == "free"
         assert legacy_free.effective_price_xtr == 0
     else:
-        # Разовое действие модерации без собственной цены не наследует
-        # product-level free: цена действия обязательна.
+        # Known enabled one-shot action without its own price is free (0)
+        # by the owner 2026-12-24 rule (never uses the duration grid).
         kick = legacy_catalog.effective(ProductKey.MODERATION,
                                         action_key="kick")
-        assert kick.price_state is PriceState.INVALID
-        assert kick.pricing_issue == "action_price_missing"
+        assert kick.price_state is PriceState.CONFIGURED
+        assert kick.price_xtr == 0
+        assert kick.pricing_mode is PricingMode.FREE
 
-    # Но явно выбранный платный режим без цены — НЕ бесплатность: это
-    # незавершённая настройка, и продажа закрыта до исправления.
+    # Явно выбранный платный режим без цены не создаёт сумму/блокировку:
+    # известная включённая услуга без применимой цены стоит 0 Stars.
     values = settings_values()
     values.pop(f"shop.products.{product.value}.price_xtr")
     fixed_missing = _catalog_offer(catalog_for(values=values), product)
-    assert fixed_missing.can_purchase is False
-    assert fixed_missing.price_state is PriceState.INVALID
-    expected_missing_reason = (
-        UnavailableReason.ACTION_PRICE_MISSING
-        if product is ProductKey.MODERATION
-        else UnavailableReason.INVALID_PRICE)
-    assert expected_missing_reason in fixed_missing.reasons
+    assert fixed_missing.can_purchase is True
+    assert fixed_missing.price_state is PriceState.CONFIGURED
+    assert fixed_missing.effective_price_xtr == 0
+    assert fixed_missing.price_kind == "free"
+    assert fixed_missing.authorization_options == (
+        AuthorizationSource.ZERO_PRICE,)
 
     # Явная некорректная цена — тоже недоступность, не 0.
     values = settings_values()
@@ -580,8 +581,8 @@ def test_unset_price_regimes_are_explicit_not_implicit_zero(product):
     assert UnavailableReason.INVALID_PRICE in broken.reasons
 
 
-def test_missing_one_shot_action_price_is_not_free():
-    """Отсутствующая цена разового действия — не бесплатность."""
+def test_missing_one_shot_action_price_defaults_free():
+    """Известное включённое действие без применимой цены стоит 0 Stars."""
     values = {
         "shop.products.moderation.enabled": True,
         "shop.products.moderation.pricing_mode": "tiers",
@@ -590,8 +591,9 @@ def test_missing_one_shot_action_price_is_not_free():
     }
     catalog = catalog_for(values=values)
     kick = catalog.effective(ProductKey.MODERATION, action_key="kick")
-    assert kick.price_state is PriceState.INVALID
-    assert kick.pricing_issue == "action_price_missing"
+    assert kick.price_state is PriceState.CONFIGURED
+    assert kick.price_xtr == 0
+    assert kick.pricing_issue is None
     offer = catalog.evaluate(
         ProductKey.MODERATION,
         OfferContext(chat_id=DEFAULT_CHAT,
@@ -600,8 +602,11 @@ def test_missing_one_shot_action_price_is_not_free():
                              "needs_clarification": False,
                              "target_username": str(DEFAULT_TARGET)}),
         duration_seconds=3600)
-    assert offer.can_purchase is False
-    assert offer.price_kind == "unavailable"
+    assert offer.can_purchase is True
+    assert offer.price_kind == "free"
+    assert offer.price_xtr == 0
+    assert offer.authorization_options == (
+        AuthorizationSource.ZERO_PRICE,)
 
 
 @pytest.mark.parametrize("product", list(ProductKey))

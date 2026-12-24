@@ -10,6 +10,7 @@ from services.shop_catalog import (
     MappingSettings,
     OfferContext,
     PriceState,
+    PricingMode,
     ProductKey,
     ShopCatalog,
     ViewerContext,
@@ -165,12 +166,18 @@ def test_accumulation_prices_only_the_additional_term():
                   active=0).price_xtr == 5000
 
 
-def test_missing_one_shot_price_is_not_free_and_explicit_zero_is():
+def test_missing_one_shot_price_defaults_free_and_explicit_zero_is_free():
     missing = _catalog()
-    assert missing.effective(
-        ProductKey.MODERATION, action_key="delete_message").pricing_issue \
-        == "action_price_missing"
-    assert _offer(missing, "delete_message").can_purchase is False
+    kick = missing.effective(
+        ProductKey.MODERATION, action_key="kick")
+    # Missing one-shot price after successful read: the known enabled action
+    # costs 0 Stars for an ordinary user (owner 2026-12-24 §2).
+    assert kick.price_state is PriceState.CONFIGURED
+    assert kick.price_xtr == 0
+    assert kick.pricing_issue is None
+    assert _offer(missing, "delete_message").can_purchase is True
+    assert _offer(missing, "delete_message").price_xtr == 0
+    assert _offer(missing, "delete_message").price_kind == "free"
 
     explicit = _catalog(values=_settings({
         "shop.moderation.actions.delete_message.price_xtr": 0,
@@ -389,19 +396,23 @@ def test_migration_preserves_action_level_disabled_with_product_mode():
     assert _offer(catalog, "mute", seconds=HOUR).can_purchase is False
 
 
-def test_missing_one_shot_price_is_not_saved_as_free():
+def test_missing_one_shot_price_partial_save_keeps_tariff_untouched():
     from web.api.shop import CatalogUpdateRequest, _moderation_write_plan
     from services.shop_catalog import PRODUCT_SPECS
 
     values = _settings()
     values.pop("shop.moderation.actions.kick.price_xtr", None)
     catalog = _catalog(values=values)
+    # Availability-only partial update must not invent an explicit 0 tariff.
     body = CatalogUpdateRequest(
         action_pricing={"kick": {"enabled": True}})
-    with pytest.raises(Exception):
-        _moderation_write_plan(
-            PRODUCT_SPECS[ProductKey.MODERATION], body, chat_id=None,
-            catalog=catalog)
+    items, _removed = _moderation_write_plan(
+        PRODUCT_SPECS[ProductKey.MODERATION], body, chat_id=None,
+        catalog=catalog)
+    written = {key: value for key, value, _cat in items}
+    assert "shop.moderation.actions.kick.price_xtr" not in written
+    assert "shop.moderation.actions.kick.pricing_mode" not in written
+    assert written["shop.moderation.actions.kick.enabled"] is True
     # An explicit owner-entered 0 is a real free action.
     body = CatalogUpdateRequest(
         action_pricing={"kick": {"price_xtr": 0, "enabled": True}})
@@ -1031,21 +1042,25 @@ def test_zero_shared_grid_is_free_for_every_duration_action():
     for action in DURATION_ACTIONS:
         assert _offer(catalog, action, seconds=HOUR).price_xtr == 0
         assert _offer(catalog, action, seconds=DAY).price_xtr == 0
-    # A one-shot without its own configured price is not free.
-    assert _offer(catalog, "delete_message").can_purchase is False
+    # A one-shot without its own configured price is free (0) by the
+    # owner 2026-12-24 rule: known enabled action without applicable price.
+    assert _offer(catalog, "delete_message").can_purchase is True
+    assert _offer(catalog, "delete_message").price_xtr == 0
 
 
-def test_missing_shared_grid_keeps_paid_rules_unavailable_and_free_is_valid():
+def test_missing_shared_grid_defaults_free_and_free_is_valid():
     values = _settings()
     values.pop("shop.products.moderation.tiers")
     missing = _catalog(values=values)
-    # Paid tariff/free-upto rules still need a real grid.
+    # A tier rule without a tariff grid creates no amount/block: known
+    # enabled duration actions default to free (0), corrupt grids stay invalid.
     for action in ("mute", "temp_ban"):
         offer = _offer(missing, action, seconds=HOUR)
-        assert offer.can_purchase is False
-        assert offer.price_kind == "unavailable"
-        assert offer.effective.price_state is PriceState.INVALID
-        assert offer.effective.pricing_issue == "tiers_empty"
+        assert offer.can_purchase is True
+        assert offer.price_kind == "free"
+        assert offer.price_xtr == 0
+        assert offer.effective.price_state is PriceState.CONFIGURED
+        assert offer.effective.pricing_issue is None
     # An explicitly free action does not require any tariff grid and accepts
     # an arbitrary supported term.
     free_media = _offer(missing, "media_restrict", seconds=15 * 60)
@@ -1157,16 +1172,18 @@ def test_storefront_moderation_reference_grid_and_action_price():
     assert _offer(catalog, "delete_new_messages",
                   seconds=DAY).can_purchase is False
 
-    # No shared grid -> not free (missing, not an invented zero price).
+    # No shared grid and no applicable positive price -> free default, same
+    # as the action rows.
     values = _settings()
     values.pop("shop.products.moderation.tiers")
     missing = _storefront(_catalog(values=values))
     missing_product = next(item for item in missing["products"]
                            if item["key"] == "moderation")
-    assert missing_product["pricing_mode"] == "tiers"
-    assert missing_product["price_state"] != "configured"
+    assert missing_product["pricing_mode"] == "free"
+    assert missing_product["price_state"] == "configured"
+    assert missing_product["price_xtr"] == 0
     assert missing_product["tiers"] == []
-    assert missing_product["availability"]["state"] == "not_configured"
+    assert missing_product["availability"]["state"] == "available"
 
 
 def test_admin_overview_shared_tiers_come_from_the_reference_grid():
@@ -1218,20 +1235,22 @@ def test_admin_overview_shared_tiers_come_from_the_reference_grid():
         3600, 21600, 86400, 604800, None]
 
 
-def test_reference_row_without_a_grid_is_not_labelled_free():
+def test_reference_row_without_a_grid_is_free_by_default():
     from web.api.shop import _price_label, _storefront_price_label
 
     values = _settings()
     values.pop("shop.products.moderation.tiers")
     catalog = _catalog(values=values)
     reference = catalog.effective(ProductKey.MODERATION)
-    assert reference.pricing_issue == "tiers_empty"
-    assert _price_label(reference) != "Бесплатно"
-    assert _storefront_price_label(reference) != "Бесплатно"
-    # A concrete duration action without the shared grid is equally missing.
+    assert reference.price_state is PriceState.CONFIGURED
+    assert reference.price_xtr == 0
+    assert reference.pricing_mode is PricingMode.FREE
+    assert _price_label(reference) == "Бесплатно"
+    assert _storefront_price_label(reference) == "Бесплатно"
+    # A concrete duration action without the shared grid follows the same rule.
     action = catalog.effective(ProductKey.MODERATION, action_key="mute")
-    assert _price_label(action) != "Бесплатно"
-    assert _storefront_price_label(action) != "Бесплатно"
+    assert _price_label(action) == "Бесплатно"
+    assert _storefront_price_label(action) == "Бесплатно"
 
 
 def test_moderation_state_port_is_capability_specific(tmp_path):

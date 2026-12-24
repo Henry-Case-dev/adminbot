@@ -1,0 +1,101 @@
+{
+  "captured_at_utc": "2026-12-24T07:39:15Z",
+  "mode": "read-only production recon; identifiers anonymized; no secrets, chat content or payment data",
+  "deployed": {
+    "git_head": "e01594fa290e41404bebf38818541b4145aa97bd",
+    "release_branch": "release/2.58.385-final",
+    "version_manifest": "2.58.385",
+    "healthz_local_and_public": "HTTP 200 version 2.58.385",
+    "deployed_at": "2026-12-23T10:35:32.822508Z"
+  },
+  "schema": {
+    "sqlite_user_version": 67,
+    "schema_migrations_max": 67,
+    "schema_migrations_count": 56,
+    "shop_pricing_migration_state": "applied",
+    "moderation_pricing_migration_state": "applied"
+  },
+  "settings_loader_notes": "Values decoded from production bot_settings/chat_profiles and evaluated with the deployed ShopCatalog/ShopScope code (require_migration_for_legacy=true).",
+  "global_relevant": {
+    "shop.payment_mode": "absent",
+    "shop.products.moderation.pricing_mode": "absent (legacy marker removed by migration)",
+    "shop.products.moderation.payment_mode": "absent",
+    "shop.products.moderation.price_xtr": "absent",
+    "shop.products.moderation.tiers": null,
+    "shop.moderation.actions.kick.pricing_mode": "absent",
+    "shop.moderation.actions.kick.price_xtr": "absent",
+    "shop.moderation.actions.kick.enabled": "inherited/default enabled",
+    "shop.moderation.actions.mute.pricing_mode": "free",
+    "shop.moderation.actions.temp_ban.pricing_mode": "free",
+    "shop.moderation.actions.delete_new_messages.pricing_mode": "free",
+    "shop.moderation.actions.media_restrict.pricing_mode": "free"
+  },
+  "target_chat": {
+    "chat_alias": "bb8fd239",
+    "identified_as": "production moderation target chat (migration manifest target)",
+    "scope_source": "chat",
+    "scope_available": true,
+    "scope_updated_at": "2026-12-23T23:24:51.581768+00:00",
+    "scope_migration_state": "applied",
+    "selected_overrides": {
+      "shop.products.moderation.enabled": true,
+      "shop.moderation.actions.kick.enabled": true,
+      "shop.moderation.actions.unban.enabled": true,
+      "shop.moderation.actions.unmute.enabled": true,
+      "shop.moderation.actions.media_allow.enabled": true,
+      "shop.moderation.actions.delete_message.enabled": true
+    },
+    "absent_keys": [
+      "shop.products.moderation.pricing_mode",
+      "shop.products.moderation.payment_mode",
+      "shop.products.moderation.price_xtr",
+      "shop.moderation.actions.kick.pricing_mode",
+      "shop.moderation.actions.kick.price_xtr",
+      "shop.payment_mode"
+    ],
+    "kick_effective_before_fix": {
+      "enabled": true,
+      "price_state": "invalid",
+      "pricing_issue": "action_price_missing",
+      "price_xtr": null,
+      "pricing_source": "global_action",
+      "revision": "9161530e94ed62ef",
+      "payment_mode": "paid",
+      "payment_override": "inherit",
+      "saved_price_xtr": null
+    },
+    "ordinary_user_offer_before_fix": {
+      "can_purchase": false,
+      "price_kind": "unavailable",
+      "authorization_options": [],
+      "reasons": ["action_price_missing"]
+    }
+  },
+  "global_kick_before_fix": {
+    "enabled": true,
+    "price_state": "invalid",
+    "pricing_issue": "action_price_missing",
+    "price_xtr": null,
+    "pricing_source": "global_action",
+    "revision": "b718f888daa89152",
+    "payment_mode": "paid",
+    "payment_source": "global_action"
+  },
+  "incident_recovery": {
+    "logs": "sanitized journal scan 2026-12-23..2026-12-24 found no action_price_missing/moderation-refusal log line; incident actor/user_id and exact refusal time are not recoverable from logs; no chat content or payment data accessed",
+    "user_privilege": "runtime ACL of the incident requester was not recorded in chat config; the refusal path precedes order/privilege resolution. Ordinary no-privilege viewer was used for the reproduced effective/offer state.",
+    "nearest_recoverable_timing": "target chat scope updated_at 2026-12-23T23:24:51Z; deployed 2.58.385 since 2026-12-23T10:35:32Z"
+  },
+  "local_reproduction_vs_recovered": {
+    "recovered_production_facts": [
+      "deployed SHA/version/schema/migration markers",
+      "global and target-chat relevant shop/moderation/payment/pricing keys",
+      "target kick effective source/revision/state and ordinary-user offer refusal"
+    ],
+    "local_reproduction_only": [
+      "price matrix permutations and panel save/reopen flow",
+      "free intake/order/ledger/no-invoice assertions",
+      "rights/member/vote negative checks"
+    ]
+  }
+}

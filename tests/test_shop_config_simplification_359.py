@@ -774,8 +774,8 @@ def test_legacy_payment_marker_overridden_by_explicit_new_layer():
     assert paid.payment_mode == "paid"
     assert paid.pricing_mode is PricingMode.FIXED
     assert paid.price_xtr == 100
-    # Without any saved paid shape the paid layer is honestly unconfigured,
-    # never silently free from the legacy zero.
+    # Without any saved paid shape the paid layer creates no amount/block:
+    # a known enabled service without applicable price is free (0).
     unset = make_catalog(
         {"shop.products.personality.payment_mode": "paid"},
         chat_id=CHAT,
@@ -784,8 +784,9 @@ def test_legacy_payment_marker_overridden_by_explicit_new_layer():
         migration_state="applied")
     unset_eff = unset.effective(ProductKey.PERSONALITY)
     assert unset_eff.payment_mode == "paid"
-    assert unset_eff.price_state is PriceState.INVALID
-    assert unset_eff.price_xtr is None
+    assert unset_eff.price_state is PriceState.CONFIGURED
+    assert unset_eff.price_xtr == 0
+    assert unset_eff.pricing_mode is PricingMode.FREE
     # Global service free overrides a legacy local paid shape; payload shows
     # inherited mode instead of misleading "paid".
     global_free = {
@@ -994,14 +995,15 @@ def test_migration_applied_default_free_without_layer_is_not_paid_recovered():
     assert empty.effective(ProductKey.TASK).price_xtr == 0
     assert empty.effective(ProductKey.TASK).payment_mode == "free"
     # Empty free config still allows free work; a paid layer without any saved
-    # paid shape is honestly unconfigured rather than silently free.
+    # paid shape creates no amount/block (0 Stars for a known enabled service).
     paid = make_catalog(
         {"shop.products.task.payment_mode": "paid"},
         migration_state="applied")
     paid_eff = paid.effective(ProductKey.TASK)
     assert paid_eff.payment_mode == "paid"
-    assert paid_eff.price_state is PriceState.INVALID
-    assert paid_eff.price_xtr is None
+    assert paid_eff.price_state is PriceState.CONFIGURED
+    assert paid_eff.price_xtr == 0
+    assert paid_eff.pricing_mode is PricingMode.FREE
 
 
 def test_image_pack_price_key_does_not_make_other_products_paid():

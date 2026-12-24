@@ -692,14 +692,15 @@ def test_f_legacy_product_free_and_fixed_zero_are_real_free_regimes():
     assert kick.price_state is PriceState.CONFIGURED
     assert kick.price_xtr == 75
 
-    # A legacy no-setting product still reads as the old free product, while
-    # a one-shot action without its own explicit value fails closed rather
-    # than silently inheriting that product-level value.
+    # A legacy no-setting product still reads as the old free product, and a
+    # known enabled one-shot action without its own price is free (0 Stars)
+    # after the 2026-12-24 owner correction.
     legacy = make_catalog({}, migration_state="applied")
     assert legacy.effective(ProductKey.MODERATION).price_xtr == 0
     kick = legacy.effective(ProductKey.MODERATION, action_key="kick")
-    assert kick.price_state is PriceState.INVALID
-    assert kick.pricing_issue == "action_price_missing"
+    assert kick.price_state is PriceState.CONFIGURED
+    assert kick.price_xtr == 0
+    assert kick.pricing_issue is None
 
 
 # ═══════════════════════════════════════════════════════════════════════
@@ -756,7 +757,7 @@ async def test_g_price_change_before_confirm_needs_a_fresh_agreement(
 
 
 # ═══════════════════════════════════════════════════════════════════════
-# H — inheritance/override/disable across two chats; missing price ≠ free
+# H — inheritance/override/disable across two chats; missing price defaults free
 # ═══════════════════════════════════════════════════════════════════════
 CHAT_B = -1001234567890
 CHAT_C = -1009876543210
@@ -820,10 +821,16 @@ async def test_h_inheritance_override_disable_and_missing_price(
         assert preview_c.reason == "product_disabled"
         assert len(stack.session.invoices) == before
 
-        # Chat D has no one-shot price: missing is not free and is not sold.
+        # Chat D has no one-shot price: a known enabled action is free (0),
+        # confirmed without invoice or charge.
         preview_d = await _describe_kick(stack, intake, chat_id=CHAT_D)
-        assert preview_d.status == STATUS_UNAVAILABLE, preview_d.text
-        assert preview_d.reason == "action_price_missing"
+        assert preview_d.status == STATUS_PREVIEW, preview_d.text
+        assert preview_d.preview["price_xtr"] == 0
+        assert preview_d.preview["free"] is True
+        confirmed_d = await _confirm(stack, intake, preview_d, chat_id=CHAT_D)
+        assert confirmed_d.status == STATUS_PURCHASED, confirmed_d.text
+        assert confirmed_d.free_authorized is True
+        assert confirmed_d.invoice_sent is False
         assert len(stack.session.invoices) == before
     finally:
         await stack.close()
