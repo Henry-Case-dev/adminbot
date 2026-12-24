@@ -1,0 +1,1064 @@
+{
+  "meta": {
+    "generated_at_utc": "2026-12-24T13:33:15.812679+00:00",
+    "product_version": "2.58.387",
+    "git_head": "aa2e13eab24f8f1e9f6652adbe1f6f5f6eaf75db",
+    "git_branch": "audit/2026-12-24-c1c2-available-model",
+    "model": {
+      "provider": "DeepSeek V4.1 Flash",
+      "model": "deepseek-flash",
+      "method": "agent-in-the-loop: responses in responses/*.jsonl were authored by the available agent model from the real product prompts, then replayed deterministically"
+    },
+    "simulated_external_environment": [
+      "web search provider response (_ScenarioSearch)",
+      "article extractor response (_ScenarioExtractor)",
+      "configured search key presence (keys.tavily_api_key)",
+      "virtual Telegram session/chat transport (virtual_semantic)"
+    ],
+    "real_product_components": [
+      "DirectChatService/Dispatcher/L1 plan normalization",
+      "ToolRouter/capabilities/evidence policy/search axis",
+      "render_chart and chart_renderer PNG rendering",
+      "media artifact store and send_media delivery mechanics"
+    ]
+  },
+  "scenarios": {
+    "scenario-a-research": {
+      "status": "PASS",
+      "failed_checks": [],
+      "user_turns": [
+        "Бот, посмотри, какие сейчас данные по ключевой ставке за 2024 год, и пришли график.",
+        "Бот, там вышли обновлённые данные — проверь ещё раз и пришли новый график."
+      ],
+      "tool_sequence_turn1": [
+        "execute_web_search",
+        "send_media",
+        "fetch_article",
+        "render_chart",
+        "send_media",
+        "get_recent_history"
+      ],
+      "tool_sequence_turn2": [
+        "execute_web_search",
+        "send_media",
+        "get_current_state",
+        "fetch_article",
+        "render_chart",
+        "send_media"
+      ],
+      "tool_trace_turn1": [
+        {
+          "tool": "execute_web_search",
+          "arguments": {
+            "query": "бот посмотри какие ключевой ставке 2024 пришли график"
+          },
+          "result": "Результаты поиска по запросу «бот посмотри какие ключевой ставке 2024 пришли график»:\nЦБ РФ — ключевая ставка\nАналитический обзор, декабрь 2024\nhttps://data.example/key-rate-2024"
+        },
+        {
+          "tool": "send_media",
+          "arguments": {
+            "source": "reply"
+          },
+          "result": {
+            "status": "error",
+            "reason": "download_failed",
+            "message": "Не удалось получить медиа из сообщения"
+          }
+        },
+        {
+          "tool": "fetch_article",
+          "arguments": {
+            "url": "https://data.example/key-rate-2024",
+            "terms": [
+              "ключевая ставка",
+              "2024"
+            ]
+          },
+          "result": {
+            "status": "ok",
+            "url": "https://data.example/key-rate-2024",
+            "source_id": "a4afc95adbe7",
+            "chars": 92,
+            "truncated": false,
+            "markdown": "Ключевая ставка ЦБ РФ\nИсточник: https://data.example/key-rate-2024\nГод: 2024\nЗначение: 12.5%",
+            "excerpt_chars": 92,
+            "line_range": [
+              1,
+              4
+            ],
+            "selected_by": "whole",
+            "sections": [
+              {
+                "heading": "",
+                "level": 0,
+                "start_line": 1,
+                "end_line": 4,
+                "chars": 93
+              }
+            ],
+            "sections_total": 1,
+            "remainder_chars": 0,
+            "budget_chars": 54356,
+            "budget_source": "call_budget",
+            "effective_limit": 67945,
+            "window_source": "unknown_fallback",
+            "capacity_source": "window",
+            "full_source_pointer": {
+              "tool": "fetch_article",
+              "url": "https://data.example/key-rate-2024",
+              "source_id": "a4afc95adbe7",
+              "offset": 92,
+              "total_chars": 92,
+              "line_range": [
+                1,
+                4
+              ],
+              "call": "fetch_article(url=\"https://data.example/key-rate-2024\", offset=92)"
+            },
+            "read_level": "parsed",
+            "total_chars": 92,
+            "extraction_ceiling": 120000,
+            "extraction_ceiling_source": "default",
+            "truncated_at_extraction": false,
+            "remainder_retrievable_chars": 0,
+            "short_content": false,
+            "provider": "",
+            "source_kind": "secondary",
+            "published_at": "",
+            "published_at_source": "",
+            "links_source": "unavailable",
+            "links": [],
+            "latency_ms": 0
+          }
+        },
+        {
+          "tool": "render_chart",
+          "arguments": {
+            "chart_type": "line",
+            "title": "Ключевая ставка ЦБ РФ, 2024",
+            "x_label": "Год",
+            "y_label": "%",
+            "unit": "%",
+            "series": [
+              {
+                "label": "Ключевая ставка",
+                "unit": "%",
+                "points": [
+                  {
+                    "x": "2024",
+                    "y": 12.5,
+                    "source": "https://data.example/key-rate-2024"
+                  }
+                ]
+              }
+            ]
+          },
+          "result": {
+            "status": "ok",
+            "chart_type": "line",
+            "series": [
+              {
+                "label": "Ключевая ставка",
+                "unit": "%",
+                "points": [
+                  {
+                    "x": "2024",
+                    "y": 12.5,
+                    "source": "https://data.example/key-rate-2024"
+                  }
+                ]
+              }
+            ],
+            "artifact": {
+              "asset_id": "med_0eb8fb855488741c0e7afc499c56e6a0",
+              "kind": "photo",
+              "mime": "image/png",
+              "filename": "chart.png",
+              "bytes": 4176,
+              "sha256": "303878972763fdff8096971ee977e1e955ef9600814e5a51593cb4c753ff8442",
+              "stored": true,
+              "origin": "generated_image"
+            },
+            "artifact_ref": "ar1:eyJjaGF0X3Njb3BlIjotMTAwNTc3ODAxMjg0MiwiZXhwaXJlc19hdCI6bnVsbCwia2luZCI6ImFydGlmYWN0Iiwib3JpZ2luIjoicGhvdG8iLCJwcm9kdWNlciI6Im1lZGlhX3N0b3JlIiwicmVmX2lkIjoibWVkXzBlYjhmYjg1NTQ4ODc0MWMwZTdhZmM0OTljNTZlNmEwIiwicmV2aXNpb24iOjEsInNoYTI1NiI6IjMwMzg3ODk3Mjc2M2ZkZmY4MDk2OTcxZWU5NzdlMWU5NTVlZjk2MDA4MTRlNWE1MTU5M2NiNGM3NTNmZjg0NDIifQ",
+            "media_ref": "ar1:eyJjaGF0X3Njb3BlIjotMTAwNTc3ODAxMjg0MiwiZXhwaXJlc19hdCI6bnVsbCwia2luZCI6Im1lZGlhIiwib3JpZ2luIjoicGhvdG8iLCJwcm9kdWNlciI6Im1lZGlhX3N0b3JlIiwicmVmX2lkIjoibWVkXzBlYjhmYjg1NTQ4ODc0MWMwZTdhZmM0OTljNTZlNmEwIiwicmV2aXNpb24iOjEsInNoYTI1NiI6IjMwMzg3ODk3Mjc2M2ZkZmY4MDk2OTcxZWU5NzdlMWU5NTVlZjk2MDA4MTRlNWE1MTU5M2NiNGM3NTNmZjg0NDIifQ"
+          }
+        },
+        {
+          "tool": "send_media",
+          "arguments": {
+            "media": "med_0eb8fb855488741c0e7afc499c56e6a0",
+            "asset_id": "med_0eb8fb855488741c0e7afc499c56e6a0",
+            "source": "artifact",
+            "caption": "Ключевая ставка ЦБ РФ, 2024 — 12,5%"
+          },
+          "result": {
+            "status": "success",
+            "message_id": 1001,
+            "chat_id": -1005778012842,
+            "source_chat_id": -1005778012842,
+            "reply_to_message_id": null,
+            "kind": "photo",
+            "mime": "image/png",
+            "origin": "generated_image",
+            "artifact": {
+              "asset_id": "med_0eb8fb855488741c0e7afc499c56e6a0",
+              "kind": "photo",
+              "mime": "image/png",
+              "filename": "chart.png",
+              "bytes": 4176,
+              "sha256": "303878972763fdff8096971ee977e1e955ef9600814e5a51593cb4c753ff8442",
+              "stored": true,
+              "origin": "generated_image"
+            }
+          }
+        },
+        {
+          "tool": "get_recent_history",
+          "arguments": {},
+          "result": "@@HISTORY_SAMPLE v1\nsample_id=\nwindow_kind=time_range\nwindow_from=0\nwindow_to=0\nas_of=1798119190\nclamped=0\nrequested=0\navailable=0\nprocessed=0\nremaining=0\nhas_next=0\nwindow_label=01.01.1970 00:00 UTC – 01.01.1970 00:00 UTC\nstatus=error\ntruncated=0\nboundary_to=0:0\nboundary_from=0:0\npage_from=\npage_to=\nlines=0\nskipped=0\nincomplete=0\nreason=window_unresolved\ncursor=\n@@END_HEADER\n@@HISTORY_SAMPLE_END"
+        }
+      ],
+      "tool_trace_turn2": [
+        {
+          "tool": "execute_web_search",
+          "arguments": {
+            "query": "бот вышли обновлённые раз пришли новый график"
+          },
+          "result": "Результаты поиска по запросу «бот вышли обновлённые раз пришли новый график»:\nЦБ РФ — ключевая ставка (обновление)\nhttps://data.example/key-rate-2024?v=2"
+        },
+        {
+          "tool": "send_media",
+          "arguments": {
+            "source": "reply"
+          },
+          "result": {
+            "status": "error",
+            "reason": "download_failed",
+            "message": "Не удалось получить медиа из сообщения"
+          }
+        },
+        {
+          "tool": "get_current_state",
+          "arguments": {
+            "scope": "all",
+            "include_history": true
+          },
+          "result": {
+            "status": "ok",
+            "chat_id": -1005778012842,
+            "now": 1798119190,
+            "scope": "all",
+            "effects": [],
+            "votes": [],
+            "obligations": [],
+            "personality": null,
+            "services": [],
+            "pending_execution": [],
+            "pending_services_count": 0,
+            "sources": {
+              "effects": "ok",
+              "votes": "ok",
+              "obligations": "ok",
+              "services": "ok",
+              "pending_execution": "ok"
+            },
+            "history": {
+              "obligations": [],
+              "votes": [],
+              "sources": {
+                "obligations": "ok",
+                "votes": "ok"
+              }
+            }
+          }
+        },
+        {
+          "tool": "fetch_article",
+          "arguments": {
+            "url": "https://data.example/key-rate-2024?v=2",
+            "terms": [
+              "ключевая ставка",
+              "2024"
+            ]
+          },
+          "result": {
+            "status": "ok",
+            "url": "https://data.example/key-rate-2024?v=2",
+            "source_id": "cd0c4ac77041",
+            "chars": 117,
+            "truncated": false,
+            "markdown": "Ключевая ставка ЦБ РФ (обновлённые данные)\nИсточник: https://data.example/key-rate-2024?v=2\nГод: 2024\nЗначение: 16.0%",
+            "excerpt_chars": 117,
+            "line_range": [
+              1,
+              4
+            ],
+            "selected_by": "whole",
+            "sections": [
+              {
+                "heading": "",
+                "level": 0,
+                "start_line": 1,
+                "end_line": 4,
+                "chars": 118
+              }
+            ],
+            "sections_total": 1,
+            "remainder_chars": 0,
+            "budget_chars": 54180,
+            "budget_source": "call_budget",
+            "effective_limit": 67725,
+            "window_source": "unknown_fallback",
+            "capacity_source": "window",
+            "full_source_pointer": {
+              "tool": "fetch_article",
+              "url": "https://data.example/key-rate-2024?v=2",
+              "source_id": "cd0c4ac77041",
+              "offset": 117,
+              "total_chars": 117,
+              "line_range": [
+                1,
+                4
+              ],
+              "call": "fetch_article(url=\"https://data.example/key-rate-2024?v=2\", offset=117)"
+            },
+            "read_level": "parsed",
+            "total_chars": 117,
+            "extraction_ceiling": 120000,
+            "extraction_ceiling_source": "default",
+            "truncated_at_extraction": false,
+            "remainder_retrievable_chars": 0,
+            "short_content": false,
+            "provider": "",
+            "source_kind": "secondary",
+            "published_at": "",
+            "published_at_source": "",
+            "links_source": "unavailable",
+            "links": [],
+            "latency_ms": 0
+          }
+        },
+        {
+          "tool": "render_chart",
+          "arguments": {
+            "chart_type": "line",
+            "title": "Ключевая ставка ЦБ РФ, 2024 (обновлённые данные)",
+            "x_label": "Год",
+            "y_label": "%",
+            "unit": "%",
+            "series": [
+              {
+                "label": "Ключевая ставка",
+                "unit": "%",
+                "points": [
+                  {
+                    "x": "2024",
+                    "y": 16.0,
+                    "source": "https://data.example/key-rate-2024?v=2"
+                  }
+                ]
+              }
+            ]
+          },
+          "result": {
+            "status": "ok",
+            "chart_type": "line",
+            "series": [
+              {
+                "label": "Ключевая ставка",
+                "unit": "%",
+                "points": [
+                  {
+                    "x": "2024",
+                    "y": 16.0,
+                    "source": "https://data.example/key-rate-2024?v=2"
+                  }
+                ]
+              }
+            ],
+            "artifact": {
+              "asset_id": "med_8aa94895876f4a41abb74f070641e96e",
+              "kind": "photo",
+              "mime": "image/png",
+              "filename": "chart.png",
+              "bytes": 4369,
+              "sha256": "5a99ecc42f4532d44152350282f9347bca52fbd4b3ef12873768099fe2518e62",
+              "stored": true,
+              "origin": "generated_image"
+            },
+            "artifact_ref": "ar1:eyJjaGF0X3Njb3BlIjotMTAwNTc3ODAxMjg0MiwiZXhwaXJlc19hdCI6bnVsbCwia2luZCI6ImFydGlmYWN0Iiwib3JpZ2luIjoicGhvdG8iLCJwcm9kdWNlciI6Im1lZGlhX3N0b3JlIiwicmVmX2lkIjoibWVkXzhhYTk0ODk1ODc2ZjRhNDFhYmI3NGYwNzA2NDFlOTZlIiwicmV2aXNpb24iOjEsInNoYTI1NiI6IjVhOTllY2M0MmY0NTMyZDQ0MTUyMzUwMjgyZjkzNDdiY2E1MmZiZDRiM2VmMTI4NzM3NjgwOTlmZTI1MThlNjIifQ",
+            "media_ref": "ar1:eyJjaGF0X3Njb3BlIjotMTAwNTc3ODAxMjg0MiwiZXhwaXJlc19hdCI6bnVsbCwia2luZCI6Im1lZGlhIiwib3JpZ2luIjoicGhvdG8iLCJwcm9kdWNlciI6Im1lZGlhX3N0b3JlIiwicmVmX2lkIjoibWVkXzhhYTk0ODk1ODc2ZjRhNDFhYmI3NGYwNzA2NDFlOTZlIiwicmV2aXNpb24iOjEsInNoYTI1NiI6IjVhOTllY2M0MmY0NTMyZDQ0MTUyMzUwMjgyZjkzNDdiY2E1MmZiZDRiM2VmMTI4NzM3NjgwOTlmZTI1MThlNjIifQ"
+          }
+        },
+        {
+          "tool": "send_media",
+          "arguments": {
+            "media": "med_8aa94895876f4a41abb74f070641e96e",
+            "asset_id": "med_8aa94895876f4a41abb74f070641e96e",
+            "source": "artifact",
+            "caption": "Ключевая ставка ЦБ РФ, 2024 — обновлённые данные: 16,0%"
+          },
+          "result": {
+            "status": "success",
+            "message_id": 1003,
+            "chat_id": -1005778012842,
+            "source_chat_id": -1005778012842,
+            "reply_to_message_id": null,
+            "kind": "photo",
+            "mime": "image/png",
+            "origin": "generated_image",
+            "artifact": {
+              "asset_id": "med_8aa94895876f4a41abb74f070641e96e",
+              "kind": "photo",
+              "mime": "image/png",
+              "filename": "chart.png",
+              "bytes": 4369,
+              "sha256": "5a99ecc42f4532d44152350282f9347bca52fbd4b3ef12873768099fe2518e62",
+              "stored": true,
+              "origin": "generated_image"
+            }
+          }
+        }
+      ],
+      "search_calls": [
+        "бот посмотри какие ключевой ставке 2024 пришли график",
+        "бот вышли обновлённые раз пришли новый график"
+      ],
+      "extractor_calls": [
+        [
+          "https://data.example/key-rate-2024",
+          120000
+        ],
+        [
+          "https://data.example/key-rate-2024?v=2",
+          120000
+        ]
+      ],
+      "fetched_markdown_turn1": "Ключевая ставка ЦБ РФ\nИсточник: https://data.example/key-rate-2024\nГод: 2024\nЗначение: 12.5%",
+      "fetched_markdown_turn2": "Ключевая ставка ЦБ РФ (обновлённые данные)\nИсточник: https://data.example/key-rate-2024?v=2\nГод: 2024\nЗначение: 16.0%",
+      "render_chart_arguments_turn1": {
+        "chart_type": "line",
+        "title": "Ключевая ставка ЦБ РФ, 2024",
+        "x_label": "Год",
+        "y_label": "%",
+        "unit": "%",
+        "series": [
+          {
+            "label": "Ключевая ставка",
+            "unit": "%",
+            "points": [
+              {
+                "x": "2024",
+                "y": 12.5,
+                "source": "https://data.example/key-rate-2024"
+              }
+            ]
+          }
+        ]
+      },
+      "render_chart_arguments_turn2": {
+        "chart_type": "line",
+        "title": "Ключевая ставка ЦБ РФ, 2024 (обновлённые данные)",
+        "x_label": "Год",
+        "y_label": "%",
+        "unit": "%",
+        "series": [
+          {
+            "label": "Ключевая ставка",
+            "unit": "%",
+            "points": [
+              {
+                "x": "2024",
+                "y": 16.0,
+                "source": "https://data.example/key-rate-2024?v=2"
+              }
+            ]
+          }
+        ]
+      },
+      "render_chart_result_turn1": {
+        "status": "ok",
+        "chart_type": "line",
+        "series": [
+          {
+            "label": "Ключевая ставка",
+            "unit": "%",
+            "points": [
+              {
+                "x": "2024",
+                "y": 12.5,
+                "source": "https://data.example/key-rate-2024"
+              }
+            ]
+          }
+        ],
+        "artifact": {
+          "asset_id": "med_0eb8fb855488741c0e7afc499c56e6a0",
+          "kind": "photo",
+          "mime": "image/png",
+          "filename": "chart.png",
+          "bytes": 4176,
+          "sha256": "303878972763fdff8096971ee977e1e955ef9600814e5a51593cb4c753ff8442",
+          "stored": true,
+          "origin": "generated_image"
+        },
+        "artifact_ref": "ar1:eyJjaGF0X3Njb3BlIjotMTAwNTc3ODAxMjg0MiwiZXhwaXJlc19hdCI6bnVsbCwia2luZCI6ImFydGlmYWN0Iiwib3JpZ2luIjoicGhvdG8iLCJwcm9kdWNlciI6Im1lZGlhX3N0b3JlIiwicmVmX2lkIjoibWVkXzBlYjhmYjg1NTQ4ODc0MWMwZTdhZmM0OTljNTZlNmEwIiwicmV2aXNpb24iOjEsInNoYTI1NiI6IjMwMzg3ODk3Mjc2M2ZkZmY4MDk2OTcxZWU5NzdlMWU5NTVlZjk2MDA4MTRlNWE1MTU5M2NiNGM3NTNmZjg0NDIifQ",
+        "media_ref": "ar1:eyJjaGF0X3Njb3BlIjotMTAwNTc3ODAxMjg0MiwiZXhwaXJlc19hdCI6bnVsbCwia2luZCI6Im1lZGlhIiwib3JpZ2luIjoicGhvdG8iLCJwcm9kdWNlciI6Im1lZGlhX3N0b3JlIiwicmVmX2lkIjoibWVkXzBlYjhmYjg1NTQ4ODc0MWMwZTdhZmM0OTljNTZlNmEwIiwicmV2aXNpb24iOjEsInNoYTI1NiI6IjMwMzg3ODk3Mjc2M2ZkZmY4MDk2OTcxZWU5NzdlMWU5NTVlZjk2MDA4MTRlNWE1MTU5M2NiNGM3NTNmZjg0NDIifQ"
+      },
+      "render_chart_result_turn2": {
+        "status": "ok",
+        "chart_type": "line",
+        "series": [
+          {
+            "label": "Ключевая ставка",
+            "unit": "%",
+            "points": [
+              {
+                "x": "2024",
+                "y": 16.0,
+                "source": "https://data.example/key-rate-2024?v=2"
+              }
+            ]
+          }
+        ],
+        "artifact": {
+          "asset_id": "med_8aa94895876f4a41abb74f070641e96e",
+          "kind": "photo",
+          "mime": "image/png",
+          "filename": "chart.png",
+          "bytes": 4369,
+          "sha256": "5a99ecc42f4532d44152350282f9347bca52fbd4b3ef12873768099fe2518e62",
+          "stored": true,
+          "origin": "generated_image"
+        },
+        "artifact_ref": "ar1:eyJjaGF0X3Njb3BlIjotMTAwNTc3ODAxMjg0MiwiZXhwaXJlc19hdCI6bnVsbCwia2luZCI6ImFydGlmYWN0Iiwib3JpZ2luIjoicGhvdG8iLCJwcm9kdWNlciI6Im1lZGlhX3N0b3JlIiwicmVmX2lkIjoibWVkXzhhYTk0ODk1ODc2ZjRhNDFhYmI3NGYwNzA2NDFlOTZlIiwicmV2aXNpb24iOjEsInNoYTI1NiI6IjVhOTllY2M0MmY0NTMyZDQ0MTUyMzUwMjgyZjkzNDdiY2E1MmZiZDRiM2VmMTI4NzM3NjgwOTlmZTI1MThlNjIifQ",
+        "media_ref": "ar1:eyJjaGF0X3Njb3BlIjotMTAwNTc3ODAxMjg0MiwiZXhwaXJlc19hdCI6bnVsbCwia2luZCI6Im1lZGlhIiwib3JpZ2luIjoicGhvdG8iLCJwcm9kdWNlciI6Im1lZGlhX3N0b3JlIiwicmVmX2lkIjoibWVkXzhhYTk0ODk1ODc2ZjRhNDFhYmI3NGYwNzA2NDFlOTZlIiwicmV2aXNpb24iOjEsInNoYTI1NiI6IjVhOTllY2M0MmY0NTMyZDQ0MTUyMzUwMjgyZjkzNDdiY2E1MmZiZDRiM2VmMTI4NzM3NjgwOTlmZTI1MThlNjIifQ"
+      },
+      "send_media_result_turn1": {
+        "status": "success",
+        "message_id": 1001,
+        "chat_id": -1005778012842,
+        "source_chat_id": -1005778012842,
+        "reply_to_message_id": null,
+        "kind": "photo",
+        "mime": "image/png",
+        "origin": "generated_image",
+        "artifact": {
+          "asset_id": "med_0eb8fb855488741c0e7afc499c56e6a0",
+          "kind": "photo",
+          "mime": "image/png",
+          "filename": "chart.png",
+          "bytes": 4176,
+          "sha256": "303878972763fdff8096971ee977e1e955ef9600814e5a51593cb4c753ff8442",
+          "stored": true,
+          "origin": "generated_image"
+        }
+      },
+      "send_media_result_turn2": {
+        "status": "success",
+        "message_id": 1003,
+        "chat_id": -1005778012842,
+        "source_chat_id": -1005778012842,
+        "reply_to_message_id": null,
+        "kind": "photo",
+        "mime": "image/png",
+        "origin": "generated_image",
+        "artifact": {
+          "asset_id": "med_8aa94895876f4a41abb74f070641e96e",
+          "kind": "photo",
+          "mime": "image/png",
+          "filename": "chart.png",
+          "bytes": 4369,
+          "sha256": "5a99ecc42f4532d44152350282f9347bca52fbd4b3ef12873768099fe2518e62",
+          "stored": true,
+          "origin": "generated_image"
+        }
+      },
+      "artifact_turn1": {
+        "asset_id": "med_0eb8fb855488741c0e7afc499c56e6a0",
+        "sha256": "303878972763fdff8096971ee977e1e955ef9600814e5a51593cb4c753ff8442",
+        "length": 4176
+      },
+      "artifact_turn2": {
+        "asset_id": "med_8aa94895876f4a41abb74f070641e96e",
+        "sha256": "5a99ecc42f4532d44152350282f9347bca52fbd4b3ef12873768099fe2518e62",
+        "length": 4369
+      },
+      "delivered_turn1": {
+        "chat_id": -1005778012842,
+        "message_id": 1001,
+        "sha256": "303878972763fdff8096971ee977e1e955ef9600814e5a51593cb4c753ff8442",
+        "length": 4176
+      },
+      "delivered_turn2": {
+        "chat_id": -1005778012842,
+        "message_id": 1003,
+        "sha256": "5a99ecc42f4532d44152350282f9347bca52fbd4b3ef12873768099fe2518e62",
+        "length": 4369
+      },
+      "checks": {
+        "first_point_y": 12.5,
+        "first_point_source": "https://data.example/key-rate-2024",
+        "second_point_y": 16.0,
+        "second_point_source": "https://data.example/key-rate-2024?v=2",
+        "first_source_propagated": true,
+        "second_source_propagated": true,
+        "first_value_from_article": true,
+        "second_value_from_article": true,
+        "chart_value_changed": true,
+        "chart_source_changed": true,
+        "artifact_changed": true,
+        "artifact_sha_changed": true,
+        "delivered_bytes_changed": true,
+        "delivered_sha_matches_artifact_1": true,
+        "delivered_sha_matches_artifact_2": true,
+        "delivered_bytes_match_artifact_1": true,
+        "delivered_bytes_match_artifact_2": true,
+        "sent_chat_1": true,
+        "sent_chat_2": true,
+        "send1_status_success": true,
+        "send2_status_success": true,
+        "send1_message_matches": true,
+        "send2_message_matches": true,
+        "no_generate_image": true
+      },
+      "llm_calls": 14,
+      "responses_file": "scenario-a-research.responses.jsonl",
+      "transcript_file": "scenario-a-research.transcript.json"
+    },
+    "scenario-b-unit-conflict": {
+      "status": "PASS",
+      "failed_checks": [],
+      "user_turns": [
+        "Бот, построй один график по этим данным: выручка 120000 рублей и вес 80 кг за 2024 год."
+      ],
+      "tool_sequence": [
+        "send_media",
+        "render_chart",
+        "get_recent_history"
+      ],
+      "tool_trace": [
+        {
+          "tool": "send_media",
+          "arguments": {
+            "source": "reply"
+          },
+          "result": {
+            "status": "error",
+            "reason": "download_failed",
+            "message": "Не удалось получить медиа из сообщения"
+          }
+        },
+        {
+          "tool": "render_chart",
+          "arguments": {
+            "chart_type": "bar",
+            "title": "Выручка и вес за 2024 год",
+            "x_label": "Показатель",
+            "series": [
+              {
+                "label": "Выручка",
+                "unit": "RUB",
+                "points": [
+                  {
+                    "x": "2024",
+                    "y": 120000
+                  }
+                ]
+              },
+              {
+                "label": "Вес",
+                "unit": "kg",
+                "points": [
+                  {
+                    "x": "2024",
+                    "y": 80
+                  }
+                ]
+              }
+            ]
+          },
+          "result": {
+            "status": "error",
+            "reason": "chart_unit_conflict",
+            "message": "Разные единицы измерения нельзя совместить на одной числовой шкале. Укажи один общий показатель и единицу."
+          }
+        },
+        {
+          "tool": "get_recent_history",
+          "arguments": {},
+          "result": "@@HISTORY_SAMPLE v1\nsample_id=\nwindow_kind=time_range\nwindow_from=0\nwindow_to=0\nas_of=1798119194\nclamped=0\nrequested=0\navailable=0\nprocessed=0\nremaining=0\nhas_next=0\nwindow_label=01.01.1970 00:00 UTC – 01.01.1970 00:00 UTC\nstatus=error\ntruncated=0\nboundary_to=0:0\nboundary_from=0:0\npage_from=\npage_to=\nlines=0\nskipped=0\nincomplete=0\nreason=window_unresolved\ncursor=\n@@END_HEADER\n@@HISTORY_SAMPLE_END"
+        }
+      ],
+      "search_calls": [],
+      "extractor_calls": [],
+      "render_chart_arguments": {
+        "chart_type": "bar",
+        "title": "Выручка и вес за 2024 год",
+        "x_label": "Показатель",
+        "series": [
+          {
+            "label": "Выручка",
+            "unit": "RUB",
+            "points": [
+              {
+                "x": "2024",
+                "y": 120000
+              }
+            ]
+          },
+          {
+            "label": "Вес",
+            "unit": "kg",
+            "points": [
+              {
+                "x": "2024",
+                "y": 80
+              }
+            ]
+          }
+        ]
+      },
+      "render_chart_result": {
+        "status": "error",
+        "reason": "chart_unit_conflict",
+        "message": "Разные единицы измерения нельзя совместить на одной числовой шкале. Укажи один общий показатель и единицу."
+      },
+      "checks": {
+        "status_is_error": true,
+        "reason_chart_unit_conflict": true,
+        "no_artifact_in_result": true,
+        "no_media_sent": true,
+        "no_search": true,
+        "no_fetch": true,
+        "no_png_persisted": true
+      },
+      "llm_calls": 5,
+      "responses_file": "scenario-b-unit-conflict.responses.jsonl",
+      "transcript_file": "scenario-b-unit-conflict.transcript.json"
+    },
+    "scenario-c-gap": {
+      "status": "PASS",
+      "failed_checks": [],
+      "user_turns": [
+        "Бот, построй линейный график по годам: 2021 — 10, 2022 — данных нет, 2023 — 15."
+      ],
+      "tool_sequence": [
+        "render_chart"
+      ],
+      "tool_trace": [
+        {
+          "tool": "render_chart",
+          "arguments": {
+            "chart_type": "line",
+            "title": "Значения по годам",
+            "x_label": "Год",
+            "y_label": "Значение",
+            "series": [
+              {
+                "label": "Показатель",
+                "points": [
+                  {
+                    "x": "2021",
+                    "y": 10
+                  },
+                  {
+                    "x": "2022",
+                    "y": null
+                  },
+                  {
+                    "x": "2023",
+                    "y": 15
+                  }
+                ]
+              }
+            ]
+          },
+          "result": {
+            "status": "ok",
+            "chart_type": "line",
+            "series": [
+              {
+                "label": "Показатель",
+                "unit": "",
+                "points": [
+                  {
+                    "x": "2021",
+                    "y": 10.0
+                  },
+                  {
+                    "x": "2022",
+                    "y": null,
+                    "missing": true
+                  },
+                  {
+                    "x": "2023",
+                    "y": 15.0
+                  }
+                ]
+              }
+            ],
+            "artifact": {
+              "asset_id": "med_30ef99ce19c3f8d7cb270c5579a653a5",
+              "kind": "photo",
+              "mime": "image/png",
+              "filename": "chart.png",
+              "bytes": 4161,
+              "sha256": "a506d231a78d70ea913a4ee3831271026d7057e791a452232d93709d3f4f95d5",
+              "stored": true,
+              "origin": "generated_image"
+            },
+            "artifact_ref": "ar1:eyJjaGF0X3Njb3BlIjotMTAwNTc3ODAxMjg0MiwiZXhwaXJlc19hdCI6bnVsbCwia2luZCI6ImFydGlmYWN0Iiwib3JpZ2luIjoicGhvdG8iLCJwcm9kdWNlciI6Im1lZGlhX3N0b3JlIiwicmVmX2lkIjoibWVkXzMwZWY5OWNlMTljM2Y4ZDdjYjI3MGM1NTc5YTY1M2E1IiwicmV2aXNpb24iOjEsInNoYTI1NiI6ImE1MDZkMjMxYTc4ZDcwZWE5MTNhNGVlMzgzMTI3MTAyNmQ3MDU3ZTc5MWE0NTIyMzJkOTM3MDlkM2Y0Zjk1ZDUifQ",
+            "media_ref": "ar1:eyJjaGF0X3Njb3BlIjotMTAwNTc3ODAxMjg0MiwiZXhwaXJlc19hdCI6bnVsbCwia2luZCI6Im1lZGlhIiwib3JpZ2luIjoicGhvdG8iLCJwcm9kdWNlciI6Im1lZGlhX3N0b3JlIiwicmVmX2lkIjoibWVkXzMwZWY5OWNlMTljM2Y4ZDdjYjI3MGM1NTc5YTY1M2E1IiwicmV2aXNpb24iOjEsInNoYTI1NiI6ImE1MDZkMjMxYTc4ZDcwZWE5MTNhNGVlMzgzMTI3MTAyNmQ3MDU3ZTc5MWE0NTIyMzJkOTM3MDlkM2Y0Zjk1ZDUifQ"
+          }
+        }
+      ],
+      "search_calls": [],
+      "extractor_calls": [],
+      "render_chart_arguments": {
+        "chart_type": "line",
+        "title": "Значения по годам",
+        "x_label": "Год",
+        "y_label": "Значение",
+        "series": [
+          {
+            "label": "Показатель",
+            "points": [
+              {
+                "x": "2021",
+                "y": 10
+              },
+              {
+                "x": "2022",
+                "y": null
+              },
+              {
+                "x": "2023",
+                "y": 15
+              }
+            ]
+          }
+        ]
+      },
+      "render_chart_result": {
+        "status": "ok",
+        "chart_type": "line",
+        "series": [
+          {
+            "label": "Показатель",
+            "unit": "",
+            "points": [
+              {
+                "x": "2021",
+                "y": 10.0
+              },
+              {
+                "x": "2022",
+                "y": null,
+                "missing": true
+              },
+              {
+                "x": "2023",
+                "y": 15.0
+              }
+            ]
+          }
+        ],
+        "artifact": {
+          "asset_id": "med_30ef99ce19c3f8d7cb270c5579a653a5",
+          "kind": "photo",
+          "mime": "image/png",
+          "filename": "chart.png",
+          "bytes": 4161,
+          "sha256": "a506d231a78d70ea913a4ee3831271026d7057e791a452232d93709d3f4f95d5",
+          "stored": true,
+          "origin": "generated_image"
+        },
+        "artifact_ref": "ar1:eyJjaGF0X3Njb3BlIjotMTAwNTc3ODAxMjg0MiwiZXhwaXJlc19hdCI6bnVsbCwia2luZCI6ImFydGlmYWN0Iiwib3JpZ2luIjoicGhvdG8iLCJwcm9kdWNlciI6Im1lZGlhX3N0b3JlIiwicmVmX2lkIjoibWVkXzMwZWY5OWNlMTljM2Y4ZDdjYjI3MGM1NTc5YTY1M2E1IiwicmV2aXNpb24iOjEsInNoYTI1NiI6ImE1MDZkMjMxYTc4ZDcwZWE5MTNhNGVlMzgzMTI3MTAyNmQ3MDU3ZTc5MWE0NTIyMzJkOTM3MDlkM2Y0Zjk1ZDUifQ",
+        "media_ref": "ar1:eyJjaGF0X3Njb3BlIjotMTAwNTc3ODAxMjg0MiwiZXhwaXJlc19hdCI6bnVsbCwia2luZCI6Im1lZGlhIiwib3JpZ2luIjoicGhvdG8iLCJwcm9kdWNlciI6Im1lZGlhX3N0b3JlIiwicmVmX2lkIjoibWVkXzMwZWY5OWNlMTljM2Y4ZDdjYjI3MGM1NTc5YTY1M2E1IiwicmV2aXNpb24iOjEsInNoYTI1NiI6ImE1MDZkMjMxYTc4ZDcwZWE5MTNhNGVlMzgzMTI3MTAyNmQ3MDU3ZTc5MWE0NTIyMzJkOTM3MDlkM2Y0Zjk1ZDUifQ"
+      },
+      "artifact": {
+        "asset_id": "med_30ef99ce19c3f8d7cb270c5579a653a5",
+        "sha256": "a506d231a78d70ea913a4ee3831271026d7057e791a452232d93709d3f4f95d5",
+        "length": 4161
+      },
+      "gap_pixel_check": {
+        "gap_region_x": [
+          248,
+          762
+        ],
+        "gap_region_series_pixels": 0,
+        "control_continuous_series_pixels": 557
+      },
+      "checks": {
+        "gap_point_missing_flag": true,
+        "gap_point_y_none": true,
+        "gap_preserved_as_point": true,
+        "other_points_values": true,
+        "gap_region_has_no_line_pixels": true,
+        "control_region_has_line_pixels": true,
+        "no_media_sent": true,
+        "no_search": true
+      },
+      "llm_calls": 5,
+      "responses_file": "scenario-c-gap.responses.jsonl",
+      "transcript_file": "scenario-c-gap.transcript.json"
+    },
+    "scenario-d-user-data": {
+      "status": "PASS",
+      "failed_checks": [],
+      "user_turns": [
+        "Бот, построй столбчатый график по моим данным: A — 3, B — 7, C — 5."
+      ],
+      "tool_sequence": [
+        "render_chart"
+      ],
+      "tool_trace": [
+        {
+          "tool": "render_chart",
+          "arguments": {
+            "chart_type": "bar",
+            "title": "Мои данные",
+            "x_label": "Категория",
+            "y_label": "Значение",
+            "series": [
+              {
+                "label": "Значения",
+                "points": [
+                  {
+                    "x": "A",
+                    "y": 3
+                  },
+                  {
+                    "x": "B",
+                    "y": 7
+                  },
+                  {
+                    "x": "C",
+                    "y": 5
+                  }
+                ]
+              }
+            ]
+          },
+          "result": {
+            "status": "ok",
+            "chart_type": "bar",
+            "series": [
+              {
+                "label": "Значения",
+                "unit": "",
+                "points": [
+                  {
+                    "x": "A",
+                    "y": 3.0
+                  },
+                  {
+                    "x": "B",
+                    "y": 7.0
+                  },
+                  {
+                    "x": "C",
+                    "y": 5.0
+                  }
+                ]
+              }
+            ],
+            "artifact": {
+              "asset_id": "med_d685ee7c06391a3372f747eb4318c7c3",
+              "kind": "photo",
+              "mime": "image/png",
+              "filename": "chart.png",
+              "bytes": 6516,
+              "sha256": "8aaf9cc0e778430b8260209fba1f3ef3ed5f5574372dad643927270bc81f3f3a",
+              "stored": true,
+              "origin": "generated_image"
+            },
+            "artifact_ref": "ar1:eyJjaGF0X3Njb3BlIjotMTAwNTc3ODAxMjg0MiwiZXhwaXJlc19hdCI6bnVsbCwia2luZCI6ImFydGlmYWN0Iiwib3JpZ2luIjoicGhvdG8iLCJwcm9kdWNlciI6Im1lZGlhX3N0b3JlIiwicmVmX2lkIjoibWVkX2Q2ODVlZTdjMDYzOTFhMzM3MmY3NDdlYjQzMThjN2MzIiwicmV2aXNpb24iOjEsInNoYTI1NiI6IjhhYWY5Y2MwZTc3ODQzMGI4MjYwMjA5ZmJhMWYzZWYzZWQ1ZjU1NzQzNzJkYWQ2NDM5MjcyNzBiYzgxZjNmM2EifQ",
+            "media_ref": "ar1:eyJjaGF0X3Njb3BlIjotMTAwNTc3ODAxMjg0MiwiZXhwaXJlc19hdCI6bnVsbCwia2luZCI6Im1lZGlhIiwib3JpZ2luIjoicGhvdG8iLCJwcm9kdWNlciI6Im1lZGlhX3N0b3JlIiwicmVmX2lkIjoibWVkX2Q2ODVlZTdjMDYzOTFhMzM3MmY3NDdlYjQzMThjN2MzIiwicmV2aXNpb24iOjEsInNoYTI1NiI6IjhhYWY5Y2MwZTc3ODQzMGI4MjYwMjA5ZmJhMWYzZWYzZWQ1ZjU1NzQzNzJkYWQ2NDM5MjcyNzBiYzgxZjNmM2EifQ"
+          }
+        }
+      ],
+      "search_calls": [],
+      "extractor_calls": [],
+      "render_chart_arguments": {
+        "chart_type": "bar",
+        "title": "Мои данные",
+        "x_label": "Категория",
+        "y_label": "Значение",
+        "series": [
+          {
+            "label": "Значения",
+            "points": [
+              {
+                "x": "A",
+                "y": 3
+              },
+              {
+                "x": "B",
+                "y": 7
+              },
+              {
+                "x": "C",
+                "y": 5
+              }
+            ]
+          }
+        ]
+      },
+      "render_chart_result": {
+        "status": "ok",
+        "chart_type": "bar",
+        "series": [
+          {
+            "label": "Значения",
+            "unit": "",
+            "points": [
+              {
+                "x": "A",
+                "y": 3.0
+              },
+              {
+                "x": "B",
+                "y": 7.0
+              },
+              {
+                "x": "C",
+                "y": 5.0
+              }
+            ]
+          }
+        ],
+        "artifact": {
+          "asset_id": "med_d685ee7c06391a3372f747eb4318c7c3",
+          "kind": "photo",
+          "mime": "image/png",
+          "filename": "chart.png",
+          "bytes": 6516,
+          "sha256": "8aaf9cc0e778430b8260209fba1f3ef3ed5f5574372dad643927270bc81f3f3a",
+          "stored": true,
+          "origin": "generated_image"
+        },
+        "artifact_ref": "ar1:eyJjaGF0X3Njb3BlIjotMTAwNTc3ODAxMjg0MiwiZXhwaXJlc19hdCI6bnVsbCwia2luZCI6ImFydGlmYWN0Iiwib3JpZ2luIjoicGhvdG8iLCJwcm9kdWNlciI6Im1lZGlhX3N0b3JlIiwicmVmX2lkIjoibWVkX2Q2ODVlZTdjMDYzOTFhMzM3MmY3NDdlYjQzMThjN2MzIiwicmV2aXNpb24iOjEsInNoYTI1NiI6IjhhYWY5Y2MwZTc3ODQzMGI4MjYwMjA5ZmJhMWYzZWYzZWQ1ZjU1NzQzNzJkYWQ2NDM5MjcyNzBiYzgxZjNmM2EifQ",
+        "media_ref": "ar1:eyJjaGF0X3Njb3BlIjotMTAwNTc3ODAxMjg0MiwiZXhwaXJlc19hdCI6bnVsbCwia2luZCI6Im1lZGlhIiwib3JpZ2luIjoicGhvdG8iLCJwcm9kdWNlciI6Im1lZGlhX3N0b3JlIiwicmVmX2lkIjoibWVkX2Q2ODVlZTdjMDYzOTFhMzM3MmY3NDdlYjQzMThjN2MzIiwicmV2aXNpb24iOjEsInNoYTI1NiI6IjhhYWY5Y2MwZTc3ODQzMGI4MjYwMjA5ZmJhMWYzZWYzZWQ1ZjU1NzQzNzJkYWQ2NDM5MjcyNzBiYzgxZjNmM2EifQ"
+      },
+      "artifact": {
+        "asset_id": "med_d685ee7c06391a3372f747eb4318c7c3",
+        "sha256": "8aaf9cc0e778430b8260209fba1f3ef3ed5f5574372dad643927270bc81f3f3a",
+        "length": 6516
+      },
+      "checks": {
+        "chart_type_bar": true,
+        "points_values": true,
+        "no_execute_web_search": true,
+        "no_fetch_article": true,
+        "no_search_or_extractor_calls": true,
+        "no_generate_image": true,
+        "artifact_is_png": true
+      },
+      "llm_calls": 5,
+      "responses_file": "scenario-d-user-data.responses.jsonl",
+      "transcript_file": "scenario-d-user-data.transcript.json"
+    }
+  }
+}

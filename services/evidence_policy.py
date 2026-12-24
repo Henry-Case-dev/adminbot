@@ -789,6 +789,24 @@ def _evaluate(*, plan, task_kind, explicit, supplied, runtime_state,
             source_kind="runtime",
             skip_reason=EvidenceSkipReason.SUFFICIENT_RUNTIME_SOURCE,
             note="runtime_route_source")
+    # 5b. План явно объявил закрытый источник (`knowledge_origin=
+    #     conversation_only`) и ненужность поиска (`search_intent=
+    #     not_applicable`), без внешних claims и без собственного read-only
+    #     инструмента (source_code/web_search/fetch_url). Такой ответ — из
+    #     переписки/данных пользователя (например, график по его числам), а
+    #     не внешний факт: один только фактологический акт `answer` не должен
+    #     превращать его в обязательный веб-поиск. Явная просьба проверки/
+    #     поиска уже обработана выше (rule 2), claims и объявленный внешний
+    #     read сохраняют обязательную проверку ниже.
+    origin = str(_plan_attr(plan, "knowledge_origin", "") or "").strip().lower()
+    intent = str(_plan_attr(plan, "search_intent", "") or "").strip().lower()
+    if (origin == "conversation_only" and intent == "not_applicable"
+            and not claims and not planned_read):
+        return EvidenceDecision(
+            required=False, evidence_class="externally_factual",
+            claims=claims, source_kind="",
+            skip_reason=EvidenceSkipReason.NO_NEW_EXTERNAL_CLAIM,
+            required_caps=(), note="plan_conversation_only")
     # 6. Планируемое содержание несёт внешний факт.
     #    Инициативный ход БЕЗ входящей реплики — отдельная ветка ТОЛЬКО для
     #    нефактических актов: адресного запроса у него нет вовсе, единственный

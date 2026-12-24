@@ -660,6 +660,181 @@ async def test_real_user_path_search_fetch_chart_delivery_provenance(
 
 
 @pytest.mark.asyncio
+async def test_user_data_chart_with_configured_search_neither_searches_nor_blocks_research(
+        tmp_path):
+    """Owner C1-C2: a chart from the user's own data must not force web search.
+
+    The external search capability is configured and ready (simulated key +
+    controlled search provider), so the absence of a search call is real, not
+    a capability-missing side effect.  Same stack: a research/verify turn with
+    open-world origin still performs a real search.
+    """
+    from tests.support import virtual_semantic as vs
+    from tests.test_asap7_direct_l1 import _FakeLLM, _plan_json
+    from services import hot_config, media_artifacts as ma
+
+    class _ConfiguredSearchCache:
+        def get(self, key, default=None):
+            if key == "keys.tavily_api_key":
+                return "simulated-test-key-not-real"
+            return default
+
+        def get_role(self, telegram_id):
+            return None
+
+        def roles(self):
+            return {}
+
+        def get_permissions(self, role_name):
+            return None
+
+        def get_permissions_by_telegram_id(self, telegram_id):
+            return None
+
+    participants = (
+        vs.VirtualParticipant(9001, "owner", first_name="Владелец",
+                              username="owner"),
+        vs.VirtualParticipant(BUYER, "member", first_name="Ирина",
+                              username="irina"),
+        vs.VirtualParticipant(30000, "bot", first_name="Adminbot",
+                              username=vs.BOT_USERNAME),
+    )
+
+    user_data_plan = _plan_json(
+        request_kind="ordinary",
+        response_act="answer", structure="chat", tool_policy="auto",
+        capabilities_needed=["render_chart", "send_media"],
+        execution_mode="adaptive_tool_chain",
+        knowledge_origin="conversation_only",
+        search_intent="not_applicable")
+    research_plan = _plan_json(
+        request_kind="ordinary",
+        response_act="research", structure="chat", tool_policy="auto",
+        capabilities_needed=["web_search"],
+        execution_mode="adaptive_tool_chain",
+        knowledge_origin="open_world", search_intent="required")
+
+    class _ChartAndResearchLLM(_FakeLLM):
+        def __init__(self):
+            super().__init__(l1=user_data_plan, l2="Готово.")
+            self.mode = "user_data"
+            self.decisions = []
+
+        async def generate(self, messages, **kwargs):
+            step = str(kwargs.get("step") or "")
+            if step != "orchestrator":
+                return await super().generate(messages, **kwargs)
+            content = "\n".join(
+                str(m.get("content") or "") for m in (messages or ()))
+
+            def ok(tool):
+                return ("[%s | status=ok" % tool) in content
+
+            def allowed(tool):
+                return ("- %s:" % tool) in content
+
+            if self.mode == "user_data":
+                if not ok("render_chart") and allowed("render_chart"):
+                    decision = {
+                        "action": "call_tool", "tool": "render_chart",
+                        "arguments": {
+                            "chart_type": "bar", "title": "Мои данные",
+                            "series": [{"label": "Значения", "points": [
+                                {"x": "A", "y": 3}, {"x": "B", "y": 7},
+                                {"x": "C", "y": 5}]}],
+                        },
+                        "reason": "user_data_chart",
+                    }
+                elif not ok("send_media") and allowed("send_media"):
+                    assets = re.findall(
+                        r'"asset_id":\s*"([^"]+)"', content)
+                    decision = {
+                        "action": "call_tool", "tool": "send_media",
+                        "arguments": {
+                            "media": assets[0] if assets else "",
+                            "source": "artifact"},
+                        "reason": "deliver_chart",
+                    }
+                else:
+                    decision = {"action": "finish",
+                                "reason": "chart_delivered"}
+            else:
+                if not ok("execute_web_search") \
+                        and allowed("execute_web_search"):
+                    decision = {
+                        "action": "call_tool", "tool": "execute_web_search",
+                        "arguments": {"query": "ключевая ставка 2024"},
+                        "reason": "verify_fresh_data",
+                    }
+                else:
+                    decision = {"action": "finish",
+                                "reason": "verified"}
+            self.decisions.append(decision)
+            return json.dumps(decision, ensure_ascii=False)
+
+    search = _ScenarioSearch("Ключевая ставка 2024: 16%")
+    extractor = _ScenarioExtractor("не используется")
+    llm = _ChartAndResearchLLM()
+    previous_cache = hot_config.get_config_cache()
+    hot_config.set_config_cache(_ConfiguredSearchCache())
+    sem = await vs.build_semantic_stack(
+        tmp_path, participants=participants, llm=llm, price=0, seed=91,
+        enable_tool_router=True, tool_search=search)
+    try:
+        sem.direct.tool_router.deps.extractor = extractor
+        router = sem.direct.tool_router
+        trace = []
+        real_dispatch = router.dispatch
+
+        async def _record(name, arguments, ctx):
+            result = await real_dispatch(name, arguments, ctx)
+            trace.append({"tool": name, "arguments": dict(arguments or {}),
+                          "result": result})
+            return result
+
+        router.dispatch = _record
+        await sem.send_text(
+            BUYER,
+            "Бот, построй столбчатый график по моим данным: "
+            "A — 3, B — 7, C — 5.",
+            message_id=7201)
+        user_tools = [row["tool"] for row in trace]
+        assert "execute_web_search" not in user_tools, user_tools
+        assert "fetch_article" not in user_tools, user_tools
+        assert search.calls == [] and extractor.calls == []
+        chart_row = next(row for row in trace if row["tool"] == "render_chart")
+        chart = json.loads(chart_row["result"])
+        assert chart["status"] == "ok", chart
+        assert chart["chart_type"] == "bar"
+        assert [p["y"] for p in chart["series"][0]["points"]] == [3.0, 7.0, 5.0]
+        assert "send_media" in user_tools, user_tools
+        assert len(sem.stack.session.media_sent) == 1
+        sent_row = sem.stack.session.media_sent[0]
+        assert sent_row["chat_id"] == int(sem.chat_id)
+        asset_id = chart["artifact"]["asset_id"]
+        artifact = ma.load_artifact(asset_id, chat_id=int(sem.chat_id))
+        assert artifact is not None and artifact.stored
+        disk = Path(artifact.path).read_bytes()
+        assert disk.startswith(b"\x89PNG\r\n\x1a\n")
+        assert hashlib.sha256(disk).hexdigest() == artifact.sha256
+        assert sent_row["sha256"] == artifact.sha256
+        assert sent_row["data"] == disk
+        # Same configured search stack: a verify/research turn still searches.
+        before_research = len(trace)
+        llm.mode = "research"
+        llm.l1_reply = research_plan
+        await sem.send_text(
+            BUYER, "Бот, проверь свежие данные про ключевую ставку 2024",
+            message_id=7202)
+        research_tools = [row["tool"] for row in trace[before_research:]]
+        assert "execute_web_search" in research_tools, research_tools
+        assert search.calls, "research/verify turn did not call search"
+    finally:
+        await sem.close()
+        hot_config.set_config_cache(previous_cache)
+
+
+@pytest.mark.asyncio
 async def test_linked_chat_real_direct_user_path_and_revoke_flow(tmp_path):
     from tests.support import virtual_semantic as vs
     from tests.test_asap7_direct_l1 import _FakeLLM, _plan_json
