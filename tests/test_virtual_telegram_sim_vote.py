@@ -65,7 +65,7 @@ def _people(size: int) -> list[VirtualParticipant]:
         VirtualParticipant(DEFAULT_OWNER, "owner", first_name="Owner",
                            username="owner"),
         VirtualParticipant(DEFAULT_TARGET, "member", first_name="Target",
-                           username=None),
+                           username="u5005"),
     ]
     if size > 3:
         people.append(VirtualParticipant(30000, "administrator",
@@ -95,7 +95,7 @@ def _fixed_people() -> list[VirtualParticipant]:
         VirtualParticipant(13, "member", first_name="Third",
                            username="u13"),
         VirtualParticipant(DEFAULT_TARGET, "member", first_name="Target",
-                           username=None),
+                           username="u5005"),
         VirtualParticipant(5006, "member", first_name="Target2",
                            username="u5006"),
         VirtualParticipant(30000, "administrator", first_name="Admin",

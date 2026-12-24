@@ -1,0 +1,25 @@
+Command:
+PLAYWRIGHT_BROWSERS_PATH=/tmp/opencode/pw-browsers /scratch/r05-venv312/bin/pytest -q \
+ tests/test_p0_group_delivery_2026_12_24.py \
+ tests/test_p0_free_pricing_2026_12_24.py \
+ tests/test_p0_hotfix_integration_2026_12_24.py \
+ tests/test_audit_385_p0_attribution_2026_12_23.py \
+ tests/test_audit_385_continuations_2026_12_23.py \
+ tests/test_audit_385_deletion_p0_2026_12_23.py \
+ tests/test_audit_385_m3_c1c2_2026_12_23.py \
+ tests/test_audit_combined_round1_fixes_2026_12_23.py \
+ tests/test_audit_directives_addendum_2026_12_23.py \
+ tests/test_audit_addressee_unmute_shop_2026_12_23.py \
+ tests/test_virtual_telegram_sim_state.py \
+ tests/test_virtual_telegram_sim_populated.py \
+ tests/test_virtual_telegram_sim_vote.py \
+ tests/test_vote_simulation_acceptance.py \
+ tests/test_virtual_sim_viewer.py \
+ tests/test_virtual_sim_viewer_real_run.py
+
+Result (commit e734f7712dee62a7d73250cc35a21e9033e3189a, clean worktree):
+261 passed, 1 skipped, 2 warnings in 63.24s (0:01:03)
+Skipped: tests/test_virtual_sim_viewer.py::test_real_semantic_log_renders_ingress_and_title
+
+Targeted identity-change regressions (commit e734f7712):
+3 passed, 2 warnings in 4.30s

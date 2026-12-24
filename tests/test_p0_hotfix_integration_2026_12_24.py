@@ -137,6 +137,13 @@ async def test_integration_group_free_kick_full_journey(tmp_path):
             message=cb_message, register=False)
         await shop_votes_handler.shopmod_callback(callback)
 
+        # A repeated confirmation callback must not create a second order,
+        # invoice or vote for the same free request.
+        replay = FakeCallback(
+            confirm_data, bot=stack.bot, user_id=MEMBER, chat_id=CHAT,
+            message=cb_message, register=False)
+        await shop_votes_handler.shopmod_callback(replay)
+
         orders = stack.orders.store.list_by_user(MEMBER)
         assert len(orders) == 1
         order = orders[0]
@@ -155,6 +162,7 @@ async def test_integration_group_free_kick_full_journey(tmp_path):
         await stack.run_shop_worker()
         vote = latest_vote(stack, order.order_id)
         assert vote.state == votes.VOTE_OPEN
+        assert len(stack.session.polls) == 1
         public_poll = stack.session.polls[vote.poll_id]
         assert int(public_poll["chat_id"]) == CHAT
         assert "U5005" in public_poll["question"]
@@ -174,6 +182,21 @@ async def test_integration_group_free_kick_full_journey(tmp_path):
         assert [int(item["user_id"]) for item in stack.session.unbanned] == [
             TARGET]
         assert stack.orders.store.get(order.order_id).status.value == "delivered"
+
+        # Replaying the worker/update after the terminal vote must not apply
+        # the kick sanction again; absence is without a lingering ban.
+        await stack.run_vote_worker()
+        assert [int(item["user_id"]) for item in stack.session.banned] == [
+            TARGET]
+        assert [int(item["user_id"]) for item in stack.session.unbanned] == [
+            TARGET]
+        assert sum("Голосование прошло" in str(item["text"])
+                   for item in stack.session.messages) == 1
+        await stack.membership_transition(TARGET, joined=True)
+        rejoined = await stack.bot.get_chat_member(
+            chat_id=CHAT, user_id=TARGET)
+        status = getattr(rejoined, "status", "")
+        assert str(getattr(status, "value", status) or "") == "member"
 
         # Public consequences stay public in the group; no payment/menu leak.
         public = [item for item in stack.session.messages]

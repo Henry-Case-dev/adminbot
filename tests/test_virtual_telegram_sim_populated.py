@@ -72,7 +72,7 @@ def _people() -> list[VirtualParticipant]:
         VirtualParticipant(13, "administrator", first_name="Админ",
                            username="admin13"),
         VirtualParticipant(DEFAULT_TARGET, "member", first_name="Цель",
-                           username=None),
+                           username="u5005"),
         VirtualParticipant(SECOND_TARGET, "member", first_name="Цель-2",
                            username="u5006"),
         VirtualParticipant(30000, "bot", first_name="Бот", username="adminbot"),
