@@ -145,7 +145,10 @@ def _synthetic_moderation_values():
         "shop.moderation.actions.kick.price_xtr": 0,
         "shop.moderation.actions.delete_message.enabled": False,
         "shop.moderation.actions.delete_message.price_xtr": 0,
-        # media_allow has no compatible price -> unavailable, never advertised.
+        # Disabled action stays hidden; an enabled action without a price is
+        # free after the 2026-12-24 owner correction and is covered by the
+        # unified pricing matrix tests.
+        "shop.moderation.actions.media_allow.enabled": False,
         "shop.votes.poll_seconds": 600,
     }
 
@@ -313,22 +316,16 @@ def test_owner_task_500_shows_real_chat_price_everywhere_and_member_keeps_it():
     assert bad_member_card.text == bad_owner_card.text
 
 
-def test_invalid_and_missing_required_task_price_same_error_owner_member_surfaces(
-        monkeypatch):
-    """Telegram/Web/Mini App project the same cancellation for both roles.
+def test_invalid_task_price_same_error_owner_member_surfaces(monkeypatch):
+    """Telegram/Web/Mini App project the same configuration error for both roles.
 
-    Invalid fixed mode and a required fixed price missing both block the owner
-    exactly like an ordinary member: no privilege label, no free amount and
-    the same configuration error throughout the shared surfaces.
+    An invalid stored price blocks the owner exactly like an ordinary member:
+    no privilege label, no free amount and the same configuration error
+    throughout the shared surfaces.  A missing price is not corrupt data; the
+    enabled service defaults to free (0) for every ordinary user.
     """
     catalogs = {
         "invalid": _task_catalog(override_price="abc"),
-        "missing": make_catalog(
-            {
-                "shop.products.task.enabled": True,
-                "shop.products.task.pricing_mode": "fixed",
-            },
-            chat_id=CHAT, overrides={}, migration_state="applied"),
     }
     session_owner = PanelSession(
         token="owner-invalid", chat_id=CHAT, user_id=OWNER_ID,
@@ -432,6 +429,42 @@ def test_invalid_and_missing_required_task_price_same_error_owner_member_surface
             assert harness.store.list_by_user(ADMIN_ID) == []
             assert harness.store.list_by_user(USER_ID) == []
             assert harness.bot.invoices == []
+
+    # A missing fixed price on a known enabled service is free (0 Stars),
+    # never an INVALID_PRICE refusal, for both owner and ordinary member.
+    missing = make_catalog(
+        {
+            "shop.products.task.enabled": True,
+            "shop.products.task.pricing_mode": "fixed",
+        },
+        chat_id=CHAT, overrides={}, migration_state="applied")
+    missing_eff = missing.effective(ProductKey.TASK)
+    assert missing_eff.price_state is PriceState.CONFIGURED
+    assert missing_eff.price_xtr == 0
+    assert missing_eff.pricing_mode.value == "free"
+    for role, viewer, user_id in (
+            ("owner", _owner_viewer(), OWNER_ID),
+            ("member", _member_viewer(), MEMBER)):
+        offer = missing.evaluate(
+            ProductKey.TASK,
+            OfferContext(chat_id=CHAT, viewer=viewer,
+                         target={"text": "Напомни полить цветы"},
+                         executor_available=True))
+        assert offer.can_purchase is True, role
+        assert offer.price_xtr == 0, role
+        assert offer.effective_price_xtr == 0, role
+        assert offer.price_kind == "free", role
+    harness = _Harness(catalog=missing)
+    monkeypatch.setattr(handlers_shop, "_shop_service", harness.service)
+    with TestClient(harness.app(_Cache())) as client:
+        for role, user_id in (("owner", ADMIN_ID), ("member", USER_ID)):
+            payload = client.get(
+                "/api/shop/catalog",
+                headers=headers(user_id, chat_id=CHAT)).json()
+            product = {p["key"]: p for p in payload["products"]}["task"]
+            assert product["storefront_price_label"] == "Бесплатно", role
+            assert product["price_state"] == "configured", role
+            assert product["availability"]["state"] == "available", role
 
 
 @pytest.mark.asyncio

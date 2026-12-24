@@ -1839,19 +1839,81 @@ class SessionStore:
             self._links.clear()
             self._delivery_seq = 0
 
-    def legacy_public_windows(self) -> tuple[dict, ...]:
-        """Registered public group windows from before private delivery."""
+    def deliveries_by_telegram_id(self, telegram_message_id: int | None
+                                  ) -> tuple[WindowDelivery, ...]:
+        """All ordinary deliveries ever bound to one Telegram message id.
+
+        Historical/cleaned rows are retained as scope evidence: a message may
+        only be edited/deleted in the chat where its own delivery created it.
+        """
+        try:
+            mid = int(telegram_message_id or 0)
+        except (TypeError, ValueError):
+            return ()
+        if mid <= 0:
+            return ()
+        with self._lock:
+            rows = [row for row in self._deliveries.values()
+                    if str(row.transport) != "ephemeral"
+                    and row.telegram_message_id is not None
+                    and int(row.telegram_message_id) == mid]
+            rows.sort(key=lambda item: int(item.id or 0), reverse=True)
+            return tuple(WindowDelivery(**row.__dict__) for row in rows)
+
+    def telegram_id_scope_conflict(self, chat_id: int,
+                                   message_id: int | None) -> bool:
+        """True when the id belongs to an ordinary delivery in another chat."""
+        try:
+            cid = int(chat_id)
+            mid = int(message_id or 0)
+        except (TypeError, ValueError):
+            return True
+        if mid <= 0:
+            return False
+        rows = self.deliveries_by_telegram_id(mid)
+        for row in rows:
+            if str(row.transport) == "ephemeral":
+                continue
+            try:
+                row_mid = int(row.telegram_message_id or 0)
+                row_chat = int(row.delivery_chat_id)
+            except (TypeError, ValueError):
+                return True
+            if row_mid != mid or row_chat == 0:
+                return True
+            if row_chat != cid:
+                return True
+        return False
+
+    def legacy_public_windows(self, include_conflicts: bool = False
+                              ) -> tuple[dict, ...]:
+        """Registered public group windows from before private delivery.
+
+        Entries whose message id is owned by a delivery created in another
+        chat (for example an old private DM id persisted under a group window)
+        are inert for group cleanup.  They are omitted by default and marked
+        ``scope_conflict`` when requested explicitly for the migration skip
+        counter.
+        """
         with self._lock:
             out: list[dict] = []
             for key, window in self._windows.items():
                 base_kind, thread_id = _split_window_kind(key[2])
-                if (base_kind == "main" and int(window.chat_id) < 0
+                if not (base_kind == "main" and int(window.chat_id) < 0
                         and int(window.message_id) > 0):
-                    out.append({
-                        "kind": "window", "chat_id": int(window.chat_id),
-                        "user_id": int(window.user_id),
-                        "thread_id": thread_id,
-                        "message_id": int(window.message_id), "token": ""})
+                    continue
+                conflict = self.telegram_id_scope_conflict(
+                    int(window.chat_id), int(window.message_id))
+                if conflict and not include_conflicts:
+                    continue
+                entry = {
+                    "kind": "window", "chat_id": int(window.chat_id),
+                    "user_id": int(window.user_id),
+                    "thread_id": thread_id,
+                    "message_id": int(window.message_id), "token": ""}
+                if include_conflicts:
+                    entry["scope_conflict"] = bool(conflict)
+                out.append(entry)
             for session in self._items.values():
                 if int(session.chat_id) >= 0:
                     continue
@@ -1865,18 +1927,26 @@ class SessionStore:
                                  and int(session.panel_message_id) > 0)
                 if not (has_session or has_panel):
                     continue
-                out.append({
+                session_id = (int(session.session_message_id)
+                              if has_session else None)
+                panel_id = (int(session.panel_message_id)
+                            if has_panel else None)
+                conflict = any(
+                    self.telegram_id_scope_conflict(int(session.chat_id), mid)
+                    for mid in (session_id, panel_id) if mid is not None)
+                if conflict and not include_conflicts:
+                    continue
+                entry = {
                     "kind": "draft", "token": str(session.token),
                     "chat_id": int(session.chat_id),
                     "user_id": int(session.user_id),
                     "thread_id": session.thread_id,
-                    "session_message_id": (
-                        int(session.session_message_id)
-                        if has_session else None),
-                    "panel_message_id": (
-                        int(session.panel_message_id)
-                        if has_panel else None),
-                    "message_id": 0})
+                    "session_message_id": session_id,
+                    "panel_message_id": panel_id,
+                    "message_id": 0}
+                if include_conflicts:
+                    entry["scope_conflict"] = bool(conflict)
+                out.append(entry)
             return tuple(out)
 
     def clear_legacy_panel_anchor(self, token: str, message_id: int) -> bool:
@@ -2936,7 +3006,49 @@ class SQLitePanelDraftStore(SessionStore):
             self._conn.commit()
             return int(cursor.rowcount or 0) > 0
 
-    def legacy_public_windows(self) -> tuple[dict, ...]:
+    def deliveries_by_telegram_id(self, telegram_message_id: int | None
+                                  ) -> tuple[WindowDelivery, ...]:
+        """All ordinary deliveries ever bound to one Telegram message id."""
+        try:
+            mid = int(telegram_message_id or 0)
+        except (TypeError, ValueError):
+            return ()
+        if mid <= 0:
+            return ()
+        with self._lock:
+            rows = self._conn.execute(
+                f"SELECT * FROM {SHOP_WINDOW_DELIVERIES_TABLE} "
+                "WHERE telegram_message_id=? AND transport!='ephemeral' "
+                "ORDER BY id DESC", (mid,)).fetchall()
+            return tuple(self._row_to_delivery(row) for row in rows)
+
+    def telegram_id_scope_conflict(self, chat_id: int,
+                                   message_id: int | None) -> bool:
+        """True when the id belongs to an ordinary delivery in another chat."""
+        try:
+            cid = int(chat_id)
+            mid = int(message_id or 0)
+        except (TypeError, ValueError):
+            return True
+        if mid <= 0:
+            return False
+        rows = self.deliveries_by_telegram_id(mid)
+        for row in rows:
+            if str(row.transport) == "ephemeral":
+                continue
+            try:
+                row_mid = int(row.telegram_message_id or 0)
+                row_chat = int(row.delivery_chat_id)
+            except (TypeError, ValueError):
+                return True
+            if row_mid != mid or row_chat == 0:
+                return True
+            if row_chat != cid:
+                return True
+        return False
+
+    def legacy_public_windows(self, include_conflicts: bool = False
+                              ) -> tuple[dict, ...]:
         """Registered public group windows from before private delivery."""
         with self._lock:
             out: list[dict] = []
@@ -2947,11 +3059,18 @@ class SQLitePanelDraftStore(SessionStore):
                 window = self._row_to_window(row)
                 if window.kind != "main" or int(window.message_id) <= 0:
                     continue
-                out.append({
+                conflict = self.telegram_id_scope_conflict(
+                    int(window.chat_id), int(window.message_id))
+                if conflict and not include_conflicts:
+                    continue
+                entry = {
                     "kind": "window", "chat_id": int(window.chat_id),
                     "user_id": int(window.user_id),
                     "thread_id": window.thread_id,
-                    "message_id": int(window.message_id), "token": ""})
+                    "message_id": int(window.message_id), "token": ""}
+                if include_conflicts:
+                    entry["scope_conflict"] = bool(conflict)
+                out.append(entry)
             draft_rows = self._conn.execute(
                 f"SELECT * FROM {SHOP_PANEL_DRAFTS_TABLE} "
                 "WHERE chat_id < 0").fetchall()
@@ -2967,18 +3086,26 @@ class SQLitePanelDraftStore(SessionStore):
                                  and int(session.panel_message_id) > 0)
                 if not (has_session or has_panel):
                     continue
-                out.append({
+                session_id = (int(session.session_message_id)
+                              if has_session else None)
+                panel_id = (int(session.panel_message_id)
+                            if has_panel else None)
+                conflict = any(
+                    self.telegram_id_scope_conflict(int(session.chat_id), mid)
+                    for mid in (session_id, panel_id) if mid is not None)
+                if conflict and not include_conflicts:
+                    continue
+                entry = {
                     "kind": "draft", "token": str(session.token),
                     "chat_id": int(session.chat_id),
                     "user_id": int(session.user_id),
                     "thread_id": session.thread_id,
-                    "session_message_id": (
-                        int(session.session_message_id)
-                        if has_session else None),
-                    "panel_message_id": (
-                        int(session.panel_message_id)
-                        if has_panel else None),
-                    "message_id": 0})
+                    "session_message_id": session_id,
+                    "panel_message_id": panel_id,
+                    "message_id": 0}
+                if include_conflicts:
+                    entry["scope_conflict"] = bool(conflict)
+                out.append(entry)
             return tuple(out)
 
     def clear_legacy_panel_anchor(self, token: str, message_id: int) -> bool:

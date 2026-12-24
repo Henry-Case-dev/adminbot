@@ -202,6 +202,8 @@ BLOCKING_REASONS = frozenset({
     # INVALID_PRICE остаётся ошибкой конфигурации и не подменяется нулём.
     UnavailableReason.INVALID_PRICE,
     UnavailableReason.ACTION_PRICE_MISSING,
+    UnavailableReason.CONFIG_INCOMPLETE,
+    UnavailableReason.CONFIG_PENDING_MIGRATION,
     UnavailableReason.INVALID_SCOPE,
     UnavailableReason.INVALID_DURATION,
     UnavailableReason.INVALID_TIER,
@@ -1309,6 +1311,10 @@ def _reasons_text(reasons: Iterable[UnavailableReason]) -> str:
             "сейчас не удаётся выполнить действие",
         UnavailableReason.VOTE_UNAVAILABLE: "модерация доступна только там, "
                                              "где я могу провести голосование",
+        UnavailableReason.CONFIG_INCOMPLETE:
+            "не удалось прочитать настройки магазина",
+        UnavailableReason.CONFIG_PENDING_MIGRATION:
+            "настройки магазина ещё обновляются",
     }
     seen: list[str] = []
     for reason in reasons:
@@ -1326,6 +1332,8 @@ _WHOLE_PRODUCT_BLOCKERS = frozenset({
     UnavailableReason.PRODUCT_DISABLED,
     UnavailableReason.INVALID_PRICE,
     UnavailableReason.ACTION_PRICE_MISSING,
+    UnavailableReason.CONFIG_INCOMPLETE,
+    UnavailableReason.CONFIG_PENDING_MIGRATION,
     UnavailableReason.INVALID_SCOPE,
     UnavailableReason.NOT_PERMITTED,
     UnavailableReason.VOTE_UNAVAILABLE,
@@ -2543,6 +2551,8 @@ _REASON_PRIORITY: tuple[UnavailableReason, ...] = (
     UnavailableReason.SLOT_OCCUPIED,
     UnavailableReason.INVALID_PRICE,
     UnavailableReason.ACTION_PRICE_MISSING,
+    UnavailableReason.CONFIG_INCOMPLETE,
+    UnavailableReason.CONFIG_PENDING_MIGRATION,
     UnavailableReason.DIRECTIVE_NOT_ALLOWED,
     UnavailableReason.EXECUTOR_UNAVAILABLE,
     UnavailableReason.INVALID_TIER,

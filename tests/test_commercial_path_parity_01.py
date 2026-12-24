@@ -165,30 +165,34 @@ def test_migration_never_snapshots_a_tier_into_a_free_kick():
         "requires_configuration"]
 
 
-# ── paid kick must not become free through inheritance ──────────────────
-def test_paid_chat_kick_is_not_freed_by_an_inherited_zero():
+# ── paid kick must not take a price from the duration grid ──────────────
+def test_paid_chat_missing_kick_price_defaults_free_not_from_grid():
     catalog = _paid_chat_catalog()
-    # Global free 0 must not be inherited as a one-shot price in a chat that
-    # switched the product to its own paid duration grid.
+    # A missing one-shot price is 0 Stars for a known enabled action, never
+    # derived from the duration grid.
     kick = catalog.effective(ProductKey.MODERATION, action_key="kick")
-    assert kick.price_state is PriceState.INVALID
-    assert kick.pricing_issue == "action_price_missing"
-    assert kick.price_xtr is None
+    assert kick.price_state is PriceState.CONFIGURED
+    assert kick.price_xtr == 0
+    assert kick.pricing_source.value != "chat_action"
     # The real duration tariff of the chat is unaffected.
     assert catalog.price_for_duration(
         ProductKey.MODERATION, 3600, action_key="mute") == 100
     offer = catalog.evaluate(ProductKey.MODERATION, _kick_context())
-    assert offer.can_purchase is False
-    assert offer.authorization_options == ()
+    assert offer.can_purchase is True
+    assert offer.price_xtr == 0
+    assert offer.authorization_options == (AuthorizationSource.ZERO_PRICE,)
 
 
-def test_inactive_chat_base_zero_is_not_a_one_shot_price():
+def test_inactive_chat_base_zero_does_not_substitute_for_action_price():
     catalog = _paid_chat_catalog(extra_overrides={
         "shop.products.moderation.price_xtr": 0,
     })
     kick = catalog.effective(ProductKey.MODERATION, action_key="kick")
-    assert kick.price_state is PriceState.INVALID
-    assert kick.pricing_issue == "action_price_missing"
+    # The product base zero is not an action price; the missing action price
+    # defaults to 0 Stars without becoming an explicit action value.
+    assert kick.price_state is PriceState.CONFIGURED
+    assert kick.price_xtr == 0
+    assert kick.pricing_source.value != "chat_action"
 
 
 def test_explicit_paid_action_price_is_charged():
@@ -208,13 +212,16 @@ def test_explicit_paid_action_price_is_charged():
 
 # ── real free regimes keep working ──────────────────────────────────────
 def test_default_free_and_explicit_zero_still_work():
-    # The agreed NULL/free regime is an EXPLICIT free action setting, never a
-    # missing one-shot value. Migration applied with nothing configured is
-    # action_price_missing (fail closed), not a silent free kick.
+    # Migration applied with nothing configured: a known enabled action with
+    # no applicable price is free (0 Stars), not an error/blocked offer.
     null_catalog = make_catalog({}, migration_state="applied")
     kick = null_catalog.effective(ProductKey.MODERATION, action_key="kick")
-    assert kick.price_state is PriceState.INVALID
-    assert kick.pricing_issue == "action_price_missing"
+    assert kick.price_state is PriceState.CONFIGURED
+    assert kick.price_xtr == 0
+    assert kick.pricing_issue is None
+    offer = null_catalog.evaluate(ProductKey.MODERATION, _kick_context())
+    assert offer.can_purchase is True
+    assert offer.price_kind == "free"
     # Explicit product FIXED 0 = free.
     fixed_zero = make_catalog({
         "shop.products.moderation.pricing_mode": "fixed",

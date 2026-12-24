@@ -875,6 +875,11 @@ class OrderService:
             raise PaymentStateError(order_id, "quote_required")
         moment = self._now(now)
         ttl = reservation_ttl or self.reservation_ttl
+        # A zero-price/admin-bypass checkout has no Stars payment reservation
+        # to hold: the free path goes straight to authorization without an
+        # invoice, reserve or charge.
+        free_checkout = bool(order.quote is not None
+                             and not order.quote.requires_stars)
         return self._commit(
             order, OrderStatus.AWAITING_PAYMENT,
             expected_version=expected_version,
@@ -882,7 +887,7 @@ class OrderService:
             reason="checkout_started",
             now=moment,
             changes={
-                "reservation_until": moment + ttl,
+                "reservation_until": None if free_checkout else moment + ttl,
                 "financial_state": FinancialState.AWAITING_PAYMENT,
             },
         )
@@ -941,10 +946,18 @@ class OrderService:
                 self._release_pricing_reservation(order.order_id)
             return order
         moment = self._now(now)
-        if order.reservation_until is None or moment < order.reservation_until:
+        deadline = order.reservation_until
+        if deadline is None:
+            free_checkout = bool(
+                order.quote is not None and not order.quote.requires_stars
+                and order.financial_state is FinancialState.AWAITING_PAYMENT)
+            if not free_checkout:
+                return order
+            deadline = order.updated_at + self.reservation_ttl
+        if moment < deadline:
             return order
         key = idempotency_key or (
-            f"expire:{order.order_id}:{order.reservation_until.isoformat()}")
+            f"expire:{order.order_id}:{deadline.isoformat()}")
         expired = self._commit(
             order, OrderStatus.CANCELLED,
             expected_version=order.version,

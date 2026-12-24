@@ -224,6 +224,11 @@ def _action_legacy_price(catalog: ShopCatalog, action_key: str) -> int | None:
         return None
     if effective.has_tiers or effective.price_xtr is None:
         return None
+    # The runtime default-free fallback for an absent one-shot price is not
+    # an explicit legacy value and must never be snapshotted by the migration.
+    if getattr(getattr(effective, "pricing_source", None), "value", "") \
+            == "default_free":
+        return None
     value = int(effective.price_xtr)
     return value if value >= 0 else None
 

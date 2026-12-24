@@ -575,7 +575,15 @@ async def test_invoice_is_sent_only_to_buyer_private_chat_and_delivery_failure_i
         FakeMessage("", bot=bot2, user_id=BUYER, chat_id=CHAT,
                     message_id=702), session2, view2) is False
     assert bot2.invoices == []
-    assert bot2.sent == []
+    # Personal delivery failed both in-group and in DM: exactly one neutral
+    # public reply (no personal content, price, invoice or personal controls).
+    assert bot2.sent
+    neutral = bot2.sent[-1]
+    assert int(neutral.get("chat_id", 0)) == CHAT
+    assert neutral.get("ephemeral_message_parameters") is None
+    assert "Не получилось открыть меню здесь" in neutral["text"]
+    for leak in ("Будь добрым", "★", "Оплатить", "заказ", "sp:c:"):
+        assert leak not in neutral["text"]
 
 
 # ---------------------------------------------------------------------------
@@ -993,7 +1001,14 @@ async def test_aiogram_ephemeral_requests_serialize_supported_fields():
     )
     from aiogram.types import EphemeralMessageParameters, Message, Chat
 
-    assert tuple(int(part) for part in aiogram.__version__.split(".")[:2]) >= (3, 34)
+    from aiogram.methods import SendMessage
+    from aiogram.types import EphemeralMessageParameters
+    assert "ephemeral_message_parameters" in SendMessage.model_fields
+    assert "receiver_user_id" in EphemeralMessageParameters.model_fields
+    for name in ("send_message", "edit_ephemeral_message_text",
+                 "edit_ephemeral_message_reply_markup",
+                 "delete_ephemeral_message"):
+        assert callable(getattr(Bot, name, None))
 
     class CaptureSession(BaseSession):
         def __init__(self):
@@ -1457,15 +1472,20 @@ async def test_public_fallback_is_neutral_when_private_transport_unavailable():
               and int(item.get("chat_id", 0)) < 0]
     assert public, "public entry hint expected"
     hint = public[-1]
-    assert "Открой магазин в личных сообщениях" in hint["text"]
-    for leak in ("Личность", "Поручения", "sp:", "target", "★", "заказ"):
+    assert "Не получилось открыть меню здесь" in hint["text"]
+    for leak in ("Личность", "Поручения", "sp:c:", "target", "★", "заказ"):
         assert leak not in hint["text"]
+    assert hint.get("reply_to_message_id") == 601
     markup = hint.get("reply_markup")
-    urls = [button.url for row in (markup.inline_keyboard if markup else [])
-            for button in row if getattr(button, "url", None)]
-    assert urls
-    assert urls[0].endswith("?start=shop")
-    assert "start=shop_" not in urls[0]
+    buttons = [button for row in (markup.inline_keyboard if markup else [])
+               for button in row]
+    assert [button.text for button in buttons] == ["Открыть меню"]
+    # Retry is possible through a short-lived opaque callback key bound to
+    # the initiator/chat/topic; no private session token is placed publicly.
+    callbacks = [getattr(button, "callback_data", "") or ""
+                 for button in buttons]
+    assert callbacks[0].startswith("sp:open:")
+    assert "start=shop_" not in callbacks[0]
 
 
 @pytest.mark.asyncio
