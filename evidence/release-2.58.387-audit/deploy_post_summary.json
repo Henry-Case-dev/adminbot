@@ -1,0 +1,107 @@
+{
+  "captured_at_utc": "2026-12-24T10:39:55Z",
+  "mode": "post-deploy read-only verification; secrets, chat content and payment data excluded",
+  "restart": {
+    "command": "systemctl restart admin_bot (one controlled restart)",
+    "window_utc": "2026-12-24T10:38:47Z..2026-12-24T10:38:57Z",
+    "rc": 0,
+    "old_pid": 104068,
+    "new_pid": 130575,
+    "n_restarts": 0,
+    "exec_main_status": 0,
+    "start": "2026-12-24 10:38:57 UTC"
+  },
+  "git": {
+    "head": "1eeff34bc80e82d3479beb78683f0446c14bb0ae",
+    "tree": "9152d03c81624cbe2931576de959decd0e0e8b4f",
+    "branch": "release/2.58.387-final",
+    "tracked_dirty": 0,
+    "untracked_top_level": [".cache/", "Advanced", "App", "Apps"],
+    "app_version": "2.58.387",
+    "product_diff_vs_candidate_0496555b8": []
+  },
+  "manifest": {
+    "deployed_at": "2026-12-24T10:38:47.969534Z",
+    "deployed_sha": "1eeff34bc80e82d3479beb78683f0446c14bb0ae",
+    "version": "2.58.387",
+    "previous_sha": "9568103ae45a0e15623045dc577271fd38e99e15",
+    "previous_version": "2.58.386",
+    "release_branch": "release/2.58.387-final",
+    "dirty_tracked": false,
+    "effect": "deploy",
+    "schema": 1
+  },
+  "unit": {
+    "active_state": "active",
+    "sub_state": "running",
+    "main_pid": 130575,
+    "n_restarts": 0,
+    "exec_main_status": 0,
+    "start": "2026-12-24 10:38:57 UTC",
+    "user": "adminbot",
+    "working_directory": "/var/www/admin_bot"
+  },
+  "healthz": {
+    "local": {"http": 200, "body": {"status": "ok", "version": "2.58.387"}, "cache_control": "no-store"},
+    "public": {"http": 200, "body": {"status": "ok", "version": "2.58.387"}, "cache_control": "no-store"}
+  },
+  "schema": {
+    "sqlite_user_version": 67,
+    "user_tables": 179,
+    "filtered_schema_objects": 393,
+    "all_sqlite_master_objects": 515,
+    "schema_migrations": 56,
+    "schema_migrations_max": 67,
+    "pending_migrations": [],
+    "migration_log": "migrations: start | current user_version=67 | pending=[] -> complete | user_version=67"
+  },
+  "env_metadata": {"owner": "adminbot:adminbot", "mode": "600", "size": 8348, "mtime": 1796554147, "sha256": "cd9a6260b8e2e122924a2b493410e2d49beec9f49ad51ab1d723872b6d934442"},
+  "files_metadata": {"local_database.db": "adminbot:adminbot 640", "media": "adminbot:adminbot"},
+  "sqlite_counts": {
+    "action_directives": 69,
+    "obligation_effects": 32,
+    "shop_orders": 92,
+    "shop_order_events": 719,
+    "shop_panel_drafts": 217,
+    "shop_panel_windows": 0,
+    "shop_panel_deliveries": 4,
+    "shop_panel_links": 0,
+    "shop_votes": 49,
+    "shop_vote_ballots": 117,
+    "shop_vote_events": 313,
+    "shop_idempotency": 627,
+    "shop_ledger": 0,
+    "tg_chat_membership": 90,
+    "self_diag_samples": 7752,
+    "mca_random_batches": 15,
+    "mca_random_draws": 10326
+  },
+  "postgresql_counts": {
+    "bot_settings": 589,
+    "bot_roles": 4,
+    "bot_admins": 4,
+    "chat_admins": 1,
+    "chat_links": 1,
+    "personas": 2,
+    "prompt_revisions": 253,
+    "prompt_activations": 255,
+    "chat_profiles": 4,
+    "prompt_activations_max": "2026-12-23 08:36:49.103052+00:00"
+  },
+  "disk": {"filesystem": "/dev/vda1", "size": "99G", "used": "38G", "avail": "56G", "use_percent": "41%"},
+  "disk_maintenance": {
+    "audit_total_bytes": 2792548439,
+    "cleanup_apply": {"deleted": 0, "bytes_freed": 0, "skipped": 0, "errors": 0}
+  },
+  "logs": {
+    "window": "2026-12-24T10:38:40Z..10:40:19Z",
+    "lines": 898,
+    "changed_module_error_or_traceback_lines": 0,
+    "new_process_pid": 130575,
+    "new_process_start": "2026-12-24 10:38:57 UTC",
+    "known_preexisting_error": "IBM random.source TASK_FAILED (permission_denied / IBMInputValueError account/instance access) at 10:39:10; same category present in pre-restart journal (1 ERROR, 1 WARNING, 1 traceback-header in 7060 pre lines); external credential/provider, not introduced by release",
+    "shutdown_window_old_process": "pid 104068 during graceful stop 10:38:47-10:38:53 logged sqlite3.ProgrammingError 'Cannot operate on a closed database' / ValueError 'no active connection' on closing connections (ops b01_observe_checkpoint, task_jobs_finish, upsert_media_asset) and 2 aiogram update-processing exceptions for updates in flight; old process exited 10:38:53",
+    "new_process_other_events": "2 INCIDENT opened events (pipeline types qnd.event, asap8b01) at 10:40:15 in new pid 130575; no changed-module error/traceback; consistent with the two update-processing exceptions logged during old-process shutdown",
+    "late_window_after_104030": "1 line, 0 errors, 0 tracebacks at 10:40:19"
+  }
+}

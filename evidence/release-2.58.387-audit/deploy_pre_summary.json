@@ -1,0 +1,95 @@
+{
+  "captured_at_utc": "2026-12-24T10:38:20Z",
+  "mode": "read-only production recon; secrets, chat content and payment data excluded",
+  "git": {
+    "head": "9568103ae45a0e15623045dc577271fd38e99e15",
+    "tree": "e07f7968c72eb0061ba7f0aee917118f5be6ff90",
+    "branch": "release/2.58.386-final",
+    "tracked_dirty": 0,
+    "untracked_top_level": [".cache/", "Advanced", "App", "Apps"],
+    "app_version": "2.58.386"
+  },
+  "unit": {
+    "active_state": "active",
+    "sub_state": "running",
+    "main_pid": 104068,
+    "n_restarts": 0,
+    "exec_main_status": 0,
+    "start": "2026-12-24 09:16:05 UTC",
+    "user": "adminbot",
+    "working_directory": "/var/www/admin_bot"
+  },
+  "healthz": {
+    "local": {"http": 200, "body": {"status": "ok", "version": "2.58.386"}, "cache_control": "no-store"},
+    "public": {"note": "not re-probed during pre-deploy recon; previous 2.58.386 deploy evidence recorded HTTP 200 version 2.58.386"}
+  },
+  "disk": {"filesystem": "/dev/vda1", "size": "99G", "used": "38G", "avail": "56G", "use_percent": "41%"},
+  "env_metadata": {"owner": "adminbot:adminbot", "mode": "600", "size": 8348, "mtime": 1796554147, "sha256": "cd9a6260b8e2e122924a2b493410e2d49beec9f49ad51ab1d723872b6d934442"},
+  "files_metadata": {"local_database.db": "adminbot:adminbot 640", "media": "adminbot:adminbot"},
+  "release_manifest": {
+    "deployed_at": "2026-12-24T09:15:57.096629Z",
+    "deployed_sha": "9568103ae45a0e15623045dc577271fd38e99e15",
+    "version": "2.58.386",
+    "previous_sha": "e01594fa290e41404bebf38818541b4145aa97bd",
+    "previous_version": "2.58.385",
+    "release_branch": "release/2.58.386-final",
+    "dirty_tracked": false,
+    "effect": "deploy",
+    "schema": 1
+  },
+  "sqlite": {
+    "user_version": 67,
+    "user_tables": 179,
+    "filtered_schema_objects": 393,
+    "schema_migrations": 56,
+    "schema_migrations_max": 67,
+    "counts": {
+      "action_directives": 69,
+      "obligation_effects": 32,
+      "shop_orders": 92,
+      "shop_order_events": 719,
+      "shop_panel_drafts": 217,
+      "shop_panel_windows": 0,
+      "shop_panel_deliveries": 4,
+      "shop_panel_links": 0,
+      "shop_votes": 49,
+      "shop_vote_ballots": 117,
+      "shop_vote_events": 313,
+      "shop_idempotency": 627,
+      "shop_ledger": 0,
+      "tg_chat_membership": 90,
+      "self_diag_samples": 7752,
+      "mca_random_batches": 15,
+      "mca_random_draws": 10326
+    }
+  },
+  "postgresql_counts": {
+    "bot_settings": 589,
+    "bot_roles": 4,
+    "bot_admins": 4,
+    "chat_admins": 1,
+    "chat_links": 1,
+    "personas": 2,
+    "prompt_revisions": 253,
+    "prompt_activations": 255,
+    "chat_profiles": 4,
+    "prompt_activations_max": "2026-12-23 08:36:49.103052+00:00"
+  },
+  "backup": {
+    "current_filename": "local_database_current.db.zst",
+    "current_verified": true,
+    "purposes": ["daily"],
+    "created_at": "2026-12-24T00:14:12.573550Z",
+    "verified_at": "2026-12-24T00:14:12.573919Z",
+    "status": "verified",
+    "schema": 1,
+    "sqlite_user_version": 67,
+    "integrity_check": "ok",
+    "size_bytes": 2778109508,
+    "uncompressed_bytes": 15816744960,
+    "sha256": "5e2a3327876d60a1832dd8a1d1cf7325fa7b3f607dff63855c7741b97f8f5ab3",
+    "verify_error": "",
+    "free_bytes": 60010971136,
+    "note": "code-only release without schema changes; existing verified snapshot checked, no new snapshot required"
+  }
+}

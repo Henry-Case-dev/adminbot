@@ -1,0 +1,12 @@
+release_version=2.58.387
+release_branch=release/2.58.387-final
+release_commit=1eeff34bc80e82d3479beb78683f0446c14bb0ae
+release_tree=9152d03c81624cbe2931576de959decd0e0e8b4f
+reviewed_integration_candidate=0496555b8b07f65f9ee1cdceea535bbbe8cc5335
+product_code_commit=24a93c30fb05aa6c6f4485b8112e17efb24a3bb4
+production_base=9568103ae45a0e15623045dc577271fd38e99e15
+previous_deployed_product=9568103ae45a0e15623045dc577271fd38e99e15
+previous_version=2.58.386
+product_runtime_identical_to_candidate=yes
+metadata_only_changes=config/settings.py,CHANGELOG.md,README.md,plans/docs/param-registry-round1025.meta.md,tests/test_r04_04_qrng_matrix.py,evidence/
+schema_migration=none (67/56/55)

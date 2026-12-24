@@ -1,0 +1,32 @@
+{
+  "captured_at_utc": "2026-12-24T10:39Z",
+  "mode": "read-only deployed module import + audit symbol presence; no DB writes, no external effects",
+  "missing": [],
+  "modules": [
+    {"module": "services.shop_task_plan", "imported": true, "symbols_checked": ["compile_plan_outcome", "EVENT_AUTHOR_PARAMETER"]},
+    {"module": "services.managed_directives", "imported": true, "symbols_checked": []},
+    {"module": "services.moderation_deferred", "imported": true, "symbols_checked": ["deferred_applied_proof", "execute_deferred_step", "reconcile_deferred_obligations", "mark_window_applied"]},
+    {"module": "services.action_continuations", "imported": true, "symbols_checked": ["_verify_checkout_state", "_apply_link_context", "resume_for_target", "register_continuation"]},
+    {"module": "services.event_ingress", "imported": true, "symbols_checked": []},
+    {"module": "services.shop_vote_lifecycle", "imported": true, "symbols_checked": []},
+    {"module": "services.shop_moderation_intake", "imported": true, "symbols_checked": []},
+    {"module": "services.moderation_interaction", "imported": true, "symbols_checked": ["InteractionDecision"]},
+    {"module": "services.chart_renderer", "imported": true, "symbols_checked": ["normalize_spec", "render_png"]},
+    {"module": "services.shop_catalog", "imported": true, "symbols_checked": ["ShopCatalog", "OfferContext", "PriceState"]},
+    {"module": "services.shop_votes", "imported": true, "symbols_checked": []},
+    {"module": "services.universal_capabilities", "imported": true, "symbols_checked": []},
+    {"module": "services.obligations_admin", "imported": true, "symbols_checked": []},
+    {"module": "handlers.moderation_join", "imported": true, "symbols_checked": []},
+    {"module": "handlers.shop_panel", "imported": true, "symbols_checked": []},
+    {"module": "handlers.shop_votes", "imported": true, "symbols_checked": []},
+    {"module": "web.api.shop", "imported": true, "symbols_checked": []}
+  ],
+  "audit_test_files_present": {
+    "tests/test_audit_385_p0_attribution_2026_12_23.py": true,
+    "tests/test_audit_385_continuations_2026_12_23.py": true,
+    "tests/test_audit_385_deletion_p0_2026_12_23.py": true,
+    "tests/test_audit_385_m3_c1c2_2026_12_23.py": true,
+    "tests/test_p0_hotfix_integration_2026_12_24.py": true
+  },
+  "scope_note": "Verifies deployed modules load and audit mechanisms/symbols are present without writes or external effects. Full behavioral semantics are proven by the reviewed isolated evidence (evidence/audit-2.58.385-corrective/, evidence/p0-group-delivery-free-pricing/) and unchanged product runtime identity; natural-LLM C1-C2 remains UNVERIFIED."
+}

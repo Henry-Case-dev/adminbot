@@ -1,0 +1,32 @@
+{
+  "captured_at_utc": "2026-12-24T10:40:36Z",
+  "mode": "availability check for real Telegram E2E from this release-executor container",
+  "gateway_cli_status": {
+    "ok": false,
+    "error_code": "network_unavailable",
+    "details": {"reason": "endpoint_stale"},
+    "meaning": "no listener for browser_gateway serve on loopback (no authorized durable Telegram Web session running here)"
+  },
+  "environment_checks": {
+    "adminbot_e2e_browser_mode_set": false,
+    "adminbot_e2e_cdp_set": false,
+    "adminbot_e2e_tcp_set": false,
+    "display_set": false,
+    "wayland_display_set": false,
+    "loopback_8799_or_9222_listener": false
+  },
+  "live_telegram_flow": "UNVERIFIED",
+  "reason": "Authorized Telegram Web user session / test account and native OpenCode Desktop browser or running gateway with durable profile are not available to this subagent container (no DISPLAY, no E2E gateway listener/endpoint). Telethon/MTProto is retired and must not be used; owner personal session must not be imported; no bot-token spoofing or production chat writes attempted.",
+  "isolated_evidence_reused": {
+    "reviewed_integration_candidate": "0496555b8b07f65f9ee1cdceea535bbbe8cc5335",
+    "product_code_commit": "24a93c30fb05aa6c6f4485b8112e17efb24a3bb4",
+    "audit_evidence_dir": "evidence/audit-2.58.385-corrective/",
+    "p0_evidence_dir": "evidence/p0-group-delivery-free-pricing/",
+    "scope": "real SQLite stores, compiler/validator/panel/intake/catalog/pricing, event ingress -> role/action runtime with stateful transport fake, controlled clock, chart renderer/tool contract, research graph with controlled search/fetch; isolated simulation/probes, not live Telegram"
+  },
+  "required_next_safe_step_for_orchestrator": [
+    "In top-level OpenCode Desktop session with authenticated Telegram Web tab for canonical test chat «Тестовая» as the authorized test account, run a free moderation scenario on a disposable test target and verify reply in source chat/topic, ephemeral menu only for initiator, «Бесплатно»/0 Stars, public vote result/execution, duplicate callback idempotency, and audit attribution/deletion/continuation behavior through natural input.",
+    "Or start the existing browser_gateway serve on the owner machine with the durable authorized profile and point gateway_cli --mode local at it; do not create a new profile or use owner personal profile.",
+    "Natural-LLM C1-C2 research/chart scenario remains UNVERIFIED live and must not be claimed as proven by deterministic evidence."
+  ]
+}
