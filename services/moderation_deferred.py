@@ -360,26 +360,108 @@ async def _authority_priority_on(chat_id: int) -> bool:
         return True
 
 
-def _obligation_was_applied(directive, targets: Mapping[str, Any]) -> bool:
+def _journal_connection(db):
+    if db is None:
+        return None
+    conn = getattr(db, "db", None)
+    if conn is None and hasattr(db, "execute"):
+        conn = db
+    return conn if hasattr(conn, "execute") else None
+
+
+async def _directive_applied_effects(
+        db, directive_id: str, targets: Mapping[str, Any]) -> list[dict]:
+    """Applied moderation effects proven by the journal for this directive.
+
+    A deferred wait/holdoff occurrence completes the runner step but does not
+    apply the purchased restriction.  Generic ``delivery_confirmed`` step
+    completion is therefore never treated as an applied effect; only the
+    journal row recorded by a real application (keyed under this directive's
+    deferred operation) proves the effect.
+    """
+    from services import moderation_interaction as interaction
+    from services import obligation_effects as effects
+    from services import obligation_model as obligations
+    conn = _journal_connection(db)
+    if conn is None or not directive_id:
+        return []
+    capability = str(targets.get("capability") or "")
+    chat_id = _int(targets.get("chat_id"))
+    user_id = _int(targets.get("target_user_id"))
+    if chat_id is None or user_id is None or not capability:
+        return []
+    try:
+        rows = await effects.list_effects(
+            conn, resource_key=interaction.resource_key(
+                int(chat_id), int(user_id), capability),
+            effect_kind=capability,
+            states=(obligations.EFFECT_APPLIED,))
+    except Exception:      # noqa: BLE001 — no proof = not applied
+        return []
+    prefix = f"deferred:{str(directive_id)}:"
+    return [dict(row) for row in rows or ()
+            if str(row.get("logical_run_key") or "").startswith(prefix)]
+
+
+async def _directive_step_result_applied(db, directive_id: str) -> bool:
+    """Explicit durable ``result.applied`` fact from this directive's steps."""
+    conn = _journal_connection(db)
+    if conn is None or not directive_id:
+        return False
+    try:
+        cursor = await conn.execute(
+            "SELECT result_json FROM action_directive_steps "
+            "WHERE directive_id=? AND state='done'", (str(directive_id),))
+        rows = await cursor.fetchall()
+    except Exception:      # noqa: BLE001 — old schema/no proof
+        return False
+    for row in rows or ():
+        raw = row["result_json"] if hasattr(row, "keys") else row[0]
+        try:
+            payload = json.loads(raw or "{}")
+        except (TypeError, ValueError):
+            continue
+        if isinstance(payload, Mapping) and payload.get("applied") is True:
+            return True
+    return False
+
+
+async def _directive_preserved_snapshot(
+        db, directive_id: str, targets: Mapping[str, Any]) -> dict:
+    """Prior applied permission baseline for this directive, if journaled."""
+    from services import shop_moderation_intent as moderation
+    rows = await _directive_applied_effects(db, directive_id, targets)
+    for row in reversed(rows):
+        snapshot = moderation._effect_snapshot(row)
+        if snapshot:
+            return dict(snapshot)
+    return {}
+
+
+async def _directive_has_applied_effect(
+        db, directive_id: str, targets: Mapping[str, Any]) -> bool:
+    if await _directive_applied_effects(db, directive_id, targets):
+        return True
+    return await _directive_step_result_applied(db, directive_id)
+
+
+async def _obligation_was_applied(db, directive,
+                                  targets: Mapping[str, Any]) -> bool:
     """Whether this active row proves a previously applied restriction.
 
     Reconciliation under priority OFF accepts a mismatched live state for an
     already-applied obligation (manual admin change/technical loss) without
     restoring it.  A never-applied deferred duty (for example target absent
-    during the original vote) still executes normally when the target returns.
+    or waiting behind a mute) still executes normally when it can apply; a
+    deferred no-op step completion is not proof of an applied restriction.
     """
     if str(targets.get("kind") or "") in LEGACY_OBLIGATION_KINDS:
         return True
-    try:
-        from services import managed_directives as directives
-        if directives.delivery_confirmed(directive):
-            # The durable runner recorded a fully successful occurrence even
-            # when the original deferred reason was absence/mute wait.
-            return True
-    except Exception:      # noqa: BLE001 — old directive shape falls back
-        pass
-    return str(targets.get("deferred_reason") or "") in (
-        _APPLIED_GUARD_REASONS)
+    if str(targets.get("deferred_reason") or "") in (
+            _APPLIED_GUARD_REASONS):
+        return True
+    return await _directive_has_applied_effect(
+        db, str(getattr(directive, "directive_id", "") or ""), targets)
 
 
 async def _membership_absence_recorded(db, chat_id: int,
@@ -693,8 +775,9 @@ async def execute_deferred_step(step, ctx, *, db, bot, now_fn=None) -> dict:
             # The renewal directive owns this exact sub-window.  Do not issue
             # a second native call from the join guard; the existing runner
             # executes the renewal at its frozen start.
-            return {"ok": True,
-                    "result": {"deferred": True,
+            return {"ok": True, "step_state": "skipped",
+                    "result": {"deferred": True, "applied": False,
+                               "capability": capability,
                                "reason": "renewal_owns_window"}}
     window_ref = (f"window:0:indefinite" if indefinite else
                   f"window:{int(sub_index or 0)}:{int(expected_call_until)}")
@@ -775,14 +858,22 @@ async def execute_deferred_step(step, ctx, *, db, bot, now_fn=None) -> dict:
             if origin_snapshot:
                 preserved = origin_snapshot
         elif bool(targets.get("refresh_preserved_on_apply")):
-            current_directive = await directives.get_directive(
-                db, ctx.directive_id)
-            if not (current_directive is not None
-                    and directives.delivery_confirmed(current_directive)):
+            prior_applied = await _directive_has_applied_effect(
+                db, ctx.directive_id, targets)
+            if prior_applied:
+                # A previously applied deferred media restriction keeps its
+                # journaled pre-restriction baseline; only the first real
+                # application after the blocking mute refreshes it.
+                prior_snapshot = await _directive_preserved_snapshot(
+                    db, ctx.directive_id, targets)
+                if prior_snapshot:
+                    preserved = prior_snapshot
+            else:
                 # First real application after the blocking mute: the live
                 # state is the truthful pre-restriction baseline (including
                 # any admin restriction added meanwhile), not the muted
-                # all-false snapshot.
+                # all-false snapshot.  A deferred no-op/holdoff step never
+                # counts as an applied effect and cannot suppress this.
                 observed_perms = dict(
                     getattr(observed, "send_permissions", {}) or {})
                 if observed_perms and not bool(
@@ -826,7 +917,7 @@ async def execute_deferred_step(step, ctx, *, db, bot, now_fn=None) -> dict:
         # A stronger independent restriction already covers this obligation;
         # do not overwrite it or fail the durable directive.  The obligation
         # will be re-checked when the stronger restriction is removed.
-        return {"ok": True, "result": {
+        return {"ok": True, "step_state": "skipped", "result": {
             "deferred": True, "applied": False, "capability": capability,
             "reason": "target_other_restriction"}}
     intent_payload = {
@@ -922,12 +1013,13 @@ async def execute_deferred_step(step, ctx, *, db, bot, now_fn=None) -> dict:
     if outcome.reason in ("target_absent_deferred", "target_not_member"):
         # API accepted nothing / target is absent / state did not prove it:
         # keep the duty active (absence is deferrable for these actions).
-        return {"ok": True, "result": {
-            "deferred": True, "reason": outcome.reason or "target_absent_deferred"}}
+        return {"ok": True, "step_state": "skipped", "result": {
+            "deferred": True, "applied": False, "capability": capability,
+            "reason": outcome.reason or "target_absent_deferred"}}
     if outcome.reason == "target_other_restriction":
         # A stronger independent mute/ban covers this obligation right now;
         # keep it durable without overwriting that restriction.
-        return {"ok": True, "result": {
+        return {"ok": True, "step_state": "skipped", "result": {
             "deferred": True, "applied": False, "capability": capability,
             "reason": "target_other_restriction"}}
     if (outcome.reason == "telegram_retry_after"
@@ -947,7 +1039,7 @@ async def execute_deferred_step(step, ctx, *, db, bot, now_fn=None) -> dict:
         # Loss of the bot's own rights or a temporary Telegram/chat outage
         # must not destroy an authorized obligation or fight the revocation;
         # it stays durable for the next event/reconciliation attempt.
-        return {"ok": True, "result": {
+        return {"ok": True, "step_state": "skipped", "result": {
             "deferred": True, "applied": False, "capability": capability,
             "reason": outcome.reason}}
     if outcome.reason in ("effect_outcome_unknown", "telegram_failed"):
@@ -955,11 +1047,13 @@ async def execute_deferred_step(step, ctx, *, db, bot, now_fn=None) -> dict:
         # read-back proved the effect.  The active obligation stays durable;
         # reconciliation/next join re-checks the real state, never a blind
         # duplicate success.
-        return {"ok": True, "result": {
-            "deferred": True, "reason": outcome.reason}}
+        return {"ok": True, "step_state": "skipped", "result": {
+            "deferred": True, "applied": False, "capability": capability,
+            "reason": outcome.reason}}
     if outcome.reason == "moderation_resource_busy":
-        return {"ok": True, "result": {
-            "deferred": True, "reason": "moderation_resource_busy"}}
+        return {"ok": True, "step_state": "skipped", "result": {
+            "deferred": True, "applied": False, "capability": capability,
+            "reason": "moderation_resource_busy"}}
     if outcome.reason in ("effect_already_applied",
                           "effect_authority_replayed"):
         # Idempotent replay of a proven applied episode: treat as completed.
@@ -1360,7 +1454,8 @@ async def reconcile_deferred_obligations(
             # Under priority OFF that manual unban wins and retires the duty.
             if not present:
                 if not (capability == moderation.CAP_BAN
-                        and _obligation_was_applied(directive, targets)):
+                        and await _obligation_was_applied(
+                            db, directive, targets)):
                     continue
                 if not priority_on:
                     await _note_membership_present(
@@ -1425,7 +1520,8 @@ async def reconcile_deferred_obligations(
             # ON reconciliation attempts the approved ban once per directive
             # revision through the normal runner and the join event still
             # re-applies it on return if Telegram did not persist it.
-            applied_guard = _obligation_was_applied(directive, targets)
+            applied_guard = await _obligation_was_applied(
+                db, directive, targets)
             if capability == moderation.CAP_BAN and applied_guard:
                 if not priority_on:
                     await _note_membership_present(
@@ -1483,7 +1579,8 @@ async def reconcile_deferred_obligations(
         # the obligation and align active services/history.  A never-applied
         # deferred duty still executes on return because no admin change
         # cancelled it.
-        if not priority_on and _obligation_was_applied(directive, targets):
+        if not priority_on and await _obligation_was_applied(
+                db, directive, targets):
             missed_cycle = False
             if capability != moderation.CAP_BAN:
                 # A recorded absence before this present state is a missed
@@ -1610,7 +1707,7 @@ async def trigger_deferred_for_target(
             continue
         capability = str(targets.get("capability") or "")
         if (not priority_on and capability == "ban"
-                and _obligation_was_applied(directive, targets)):
+                and await _obligation_was_applied(db, directive, targets)):
             # A joined target cannot have a still-effective applied ban; the
             # absent state reflected a manual unban, which wins under OFF.
             if capability not in off_cancel_caps:

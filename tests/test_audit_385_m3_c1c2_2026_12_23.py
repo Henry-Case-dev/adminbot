@@ -13,7 +13,10 @@ from types import SimpleNamespace
 import pytest
 import pytest_asyncio
 
+from services import managed_directives as md
+from services import moderation_deferred
 from services import moderation_interaction as interaction
+from services import shop_config
 from services import shop_grants
 from services import shop_moderation_intent as mi
 from services.database import DatabaseService
@@ -193,6 +196,134 @@ async def test_media_longer_than_mute_applies_after_mute_expiry(media_stack):
     allow_call = _restrict_calls(stack)[-1]
     assert _permission(allow_call, "can_send_photos") is True
     assert _permission(allow_call, "can_send_messages") is True
+
+
+@pytest.mark.asyncio
+async def test_rejoin_during_mute_then_apply_refreshes_baseline_for_media_allow(
+        media_stack):
+    """Join/rejoin while the deferring mute is still active is a no-op wait.
+
+    It must not mark the obligation applied (which previously suppressed the
+    baseline refresh); after mute expiry the real media restriction applies
+    with the live post-mute permissions, and media_allow restores them
+    without restriction_provenance_missing.
+    """
+    stack = media_stack
+    stack.bot.seed_member(muted=True, until=NOW + HOUR)
+    vote, ok = await _apply(
+        stack, "rejoin-mute-media", "media_restrict",
+        duration=2 * HOUR, match_media="photo")
+    assert ok
+    assert stack.vote_store.get(vote.vote_id).result.get("effect_state") \
+        == "deferred"
+    assert _restrict_calls(stack) == []
+
+    # The target returns/rejoins while still muted: the deferred guard runs
+    # and answers target_other_restriction (no actual media restriction).
+    await moderation_deferred.trigger_deferred_for_target(
+        stack.db, stack.bot, chat_id=CHAT, user_id=TARGET,
+        event_key="join-during-mute", now=NOW + 60)
+    assert _restrict_calls(stack) == []
+    active = [
+        directive for directive in await md.list_directives(
+            stack.db, states=(md.STATE_ACTIVE,), limit=None)
+        if str((directive.targets or {}).get("capability") or "")
+        == "media_restrict"]
+    assert active, "no-op holdoff must keep the deferred obligation active"
+
+    # Mute expires; Telegram restores all send permissions. The real media
+    # application must capture that truthful baseline and succeed.
+    stack.clock["now"] = NOW + HOUR
+    stack.bot.members[TARGET] = {
+        "status": "member", "is_member": True, "until": 0,
+        "permissions": {name: True for name in (
+            "can_send_messages", *mi.SEND_PERMISSION_FIELDS)},
+    }
+    await stack.lifecycle.recover_stale(limit=10)
+    calls = _restrict_calls(stack)
+    assert len(calls) == 1, calls
+    assert int(calls[0]["until_date"]) == NOW + 2 * HOUR
+    assert _permission(calls[0], "can_send_messages") is True
+    assert _permission(calls[0], "can_send_photos") is False
+    assert _permission(calls[0], "can_send_videos") is True
+
+    # Reverse purchase restores the refreshed baseline instead of failing
+    # with restriction_provenance_missing (which an empty/wrong baseline did).
+    stack.clock["now"] = NOW + HOUR + 60
+    allow_vote, ok = await _apply(
+        stack, "rejoin-mute-media-allow", "media_allow", duration=None)
+    assert ok
+    stored_allow = stack.vote_store.get(allow_vote.vote_id)
+    assert stored_allow.state == VOTE_EXECUTED
+    assert stored_allow.result.get("effect_state") == "applied"
+    assert "restriction_provenance_missing" not in json.dumps(
+        stored_allow.result, ensure_ascii=False)
+    allow_call = _restrict_calls(stack)[-1]
+    assert _permission(allow_call, "can_send_messages") is True
+    assert _permission(allow_call, "can_send_photos") is True
+    assert _permission(allow_call, "can_send_videos") is True
+    assert stack.bot.members[TARGET]["permissions"]["can_send_photos"] \
+        is True
+
+
+@pytest.mark.asyncio
+async def test_priority_off_holdoff_noop_before_first_apply_is_not_cancelled(
+        media_stack, monkeypatch):
+    """Priority OFF must not treat a deferred no-op completion as an applied
+    restriction and cancel the never-applied obligation as external_admin_change.
+    """
+    async def _off(_chat_id):
+        return False
+
+    monkeypatch.setattr(shop_config, "admin_authority_priority", _off)
+    stack = media_stack
+    stack.bot.seed_member(muted=True, until=NOW + HOUR)
+    vote, ok = await _apply(
+        stack, "off-holdoff-media", "media_restrict",
+        duration=2 * HOUR, match_media="photo")
+    assert ok
+    assert stack.vote_store.get(vote.vote_id).result.get("effect_state") \
+        == "deferred"
+
+    # No-op holdoff while the blocking mute still covers the target.
+    await moderation_deferred.trigger_deferred_for_target(
+        stack.db, stack.bot, chat_id=CHAT, user_id=TARGET,
+        event_key="off-join-during-mute", now=NOW + 60)
+    assert _restrict_calls(stack) == []
+    active = [
+        directive for directive in await md.list_directives(
+            stack.db, states=(md.STATE_ACTIVE,), limit=None)
+        if str((directive.targets or {}).get("capability") or "")
+        == "media_restrict"]
+    assert active
+
+    # Mute expires; reconciliation under priority OFF must apply the still
+    # unapplied obligation instead of cancelling it as external_admin_change.
+    stack.clock["now"] = NOW + HOUR
+    stack.bot.members[TARGET] = {
+        "status": "member", "is_member": True, "until": 0,
+        "permissions": {name: True for name in (
+            "can_send_messages", *mi.SEND_PERMISSION_FIELDS)},
+    }
+    await stack.lifecycle.recover_stale(limit=10)
+    calls = _restrict_calls(stack)
+    assert len(calls) == 1, calls
+    assert int(calls[0]["until_date"]) == NOW + 2 * HOUR
+    assert _permission(calls[0], "can_send_messages") is True
+    assert _permission(calls[0], "can_send_photos") is False
+    assert stack.bot.members[TARGET]["permissions"]["can_send_photos"] \
+        is False
+    stored = stack.vote_store.get(vote.vote_id)
+    assert stored.result.get("effect_state") == "applied"
+    directives = [
+        directive for directive in await md.list_directives(
+            stack.db, states=(md.STATE_ACTIVE, md.STATE_CANCELLED),
+            limit=None)
+        if str((directive.targets or {}).get("capability") or "")
+        == "media_restrict"]
+    assert directives
+    assert all(directive.reason != "external_admin_change"
+               for directive in directives)
 
 
 @pytest.mark.asyncio

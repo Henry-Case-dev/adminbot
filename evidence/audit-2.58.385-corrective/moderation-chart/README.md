@@ -58,9 +58,20 @@ restriction (independent remainder after the mute) was never representable.
     restriction for the remaining logical end (or indefinite), using refreshed
     live post-mute permissions as the preserved baseline so a later
     `media_allow` restores the truthful state.
-  - `_obligation_was_applied` now also recognises the durable runner's
-    delivery-confirmed fact, preserving priority-OFF semantics for previously
-    deferred obligations.
+  - `_obligation_was_applied` no longer treats generic
+    `directives.delivery_confirmed` as an applied effect. It requires an
+    applied effect-journal row tied to this directive's deferred operation or
+    an explicit durable step `result.applied == true`.
+  - Deferred wait/holdoff outcomes (target other restriction, target absent,
+    renewal-owned window, temporary bot/chat unavailability, unknown outcome,
+    resource busy) return `step_state=skipped` with `applied=False`. The
+    runner therefore cannot mark them delivered/confirmed, cannot suppress
+    baseline capture, and cannot make priority-OFF reconciliation cancel a
+    never-applied obligation as `external_admin_change`.
+  - `refresh_preserved_on_apply` refreshes the live post-mute baseline only on
+    the first real application; a previously applied obligation carries
+    forward its journaled pre-restriction snapshot instead of relying on
+    `delivery_confirmed`.
   - User announcement for deferred-after-mute states it starts after the mute
     ends and does not open text earlier.
 
@@ -82,6 +93,16 @@ boundary, SQLite stores, controlled clock):**
 6. Panel preview: absorbed term refuses before invoice/order; longer term
    previews with the concrete mute + independent remainder text; confirm
    refuses if mute later absorbs the term, again with no invoice/order.
+7. Join/rejoin during the deferring mute: no-op holdoff keeps the obligation
+   active; at mute expiry the real media restriction captures the truthful
+   post-mute baseline and a later `media_allow` restores the rights without
+   `restriction_provenance_missing`.
+8. Priority OFF with a no-op holdoff before the first real apply: the
+   obligation stays active and actually applies at mute expiry instead of
+   being cancelled as `external_admin_change`.
+
+Both regression tests 7-8 were verified to FAIL on candidate `7f1184b` and
+PASS after the root-cause fix.
 
 ### C1–C2 — chart units, missing points, provenance test
 
@@ -116,41 +137,83 @@ boundary, SQLite stores, controlled clock):**
   nullable/missing `y` gaps, and keeps `x` required.
 - Renamed the misleading test to
   `test_render_chart_send_media_explicit_data_provenance` with a docstring
-  stating it covers explicit render/send data only. Strengthened the real
+  stating it covers explicit render/send data only. Strengthened the controlled
   research path test
   (`test_real_user_path_search_fetch_chart_delivery_provenance`) to assert the
   changed source URL is carried into the second chart point and that the
   user-supplied data-only chart turn does not invoke search/fetch.
+
+### C1-C2 real configured LLM natural research check - blocked in this container
+
+Probe performed without printing any secrets:
+
+```bash
+ADMINBOT_SKIP_DOTENV=1 /home/node/.venvs/adminbot/bin/python - <<'PY'
+import asyncio
+from tests.support.virtual_semantic import (
+    load_product_config_cache, product_llm_config, has_product_llm)
+async def main():
+    cache = await load_product_config_cache()
+    cfg = product_llm_config()
+    print('config_cache_loaded', cache is not None)
+    print('llm_fields_present', {k: bool(cfg.get(k))
+          for k in ('base_url', 'api_key', 'model')})
+    print('has_product_llm', has_product_llm())
+asyncio.run(main())
+PY
+```
+
+Observed result:
+
+- `POSTGRES_DSN` unset -> `[pg_db] POSTGRES_DSN пуст - PostgreSQL недоступен`;
+  `config_cache_loaded False`.
+- `LLM_API_KEY`, `LLM_BASE_URL`, `LLM_MODEL_NAME`, `OPENROUTER_API_KEY`,
+  `OPENAI_API_KEY`, `ADMINBOT_SEMANTIC_ENV_FILE` unset; no `.env` exists in
+  the worktree or `/workspace/adminbot`; `conftest.py` also forces
+  `ADMINBOT_SKIP_DOTENV=1` for tests.
+- `product_llm_config()` has default `base_url`/`model` but `api_key` is
+  absent; `has_product_llm False`. The provider host is reachable over HTTPS,
+  but no chat request was made without configured credentials.
+
+Therefore the natural Russian research request through the real configured
+product LLM (changed source article value, contradictory units, gaps,
+provenance when the user asks for research, and no mandatory search for a
+chart built from the user's own data) remains UNVERIFIED with a real model.
+`test_real_user_path_search_fetch_chart_delivery_provenance` uses
+`_scenario_llm` controlled plan decisions plus `_ScenarioSearch`/
+`_ScenarioExtractor`; it proves the real ToolRouter/render_chart/artifact/
+simulated-Telegram mechanics only and is NOT presented as real-dialogue proof.
+Deterministic renderer/validation coverage for incompatible units, gaps and
+missing points remains in `tests/test_audit_385_m3_c1c2_2026_12_23.py`.
 
 ## Tests and checks run
 
 Environment: `/home/node/.venvs/adminbot/bin/python` (Python 3.12.16).
 
 ```bash
-# New focused regressions (M3 classifier/lifecycle/preview + chart units/gaps/provenance)
-pytest -q tests/test_audit_385_m3_c1c2_2026_12_23.py
-# -> 10 passed
+# Focused M3 + C1-C2 (includes both new M3 follow-up regressions)
+/home/node/.venvs/adminbot/bin/python -m pytest -q \
+  tests/test_audit_385_m3_c1c2_2026_12_23.py
+# -> 12 passed
 
-# Affected existing tests (media scope + chart combined + new file)
-pytest -q tests/test_audit_385_m3_c1c2_2026_12_23.py \
+# Affected moderation lifecycle/hotfix/priority/join + media scope
+/home/node/.venvs/adminbot/bin/python -m pytest -q \
+  tests/test_audit_385_m3_c1c2_2026_12_23.py \
   tests/test_moderation_media_scope_01.py \
-  -k "not test_panel_generic_media_preview_stays_whole_media" \
-  tests/test_audit_combined_round1_fixes_2026_12_23.py::test_real_user_path_search_fetch_chart_delivery_provenance \
-  tests/test_audit_combined_round1_fixes_2026_12_23.py::test_render_chart_send_media_explicit_data_provenance \
-  tests/test_audit_directives_addendum_2026_12_23.py::test_chart_renderer_is_typed_and_changes_with_data
-# -> 66 passed (1 deselected baseline failure, see below)
+  tests/test_moderation_authority_priority_01.py \
+  tests/test_p0_moderation_durable_hotfix_01.py \
+  tests/test_p0_moderation_reentry_join_01.py \
+  tests/test_moderation_production_fix.py
+# -> 173 passed, 2 failed (pre-existing baseline failures listed below)
 
-# Adjacent moderation execution/deferred/event-ingress subset
-pytest -q tests/test_moderation_production_fix.py \
-  tests/test_audit_combined_round1_fixes_2026_12_23.py \
-  -k "test_moderation_production_fix or event_ingress or historical_unban or active_obligation or render_chart or real_user_path_search_fetch_chart"
-# -> 49 passed, 7 deselected
+# Combined round1 (includes controlled natural research-path fixture)
+/home/node/.venvs/adminbot/bin/python -m pytest -q \
+  tests/test_audit_combined_round1_fixes_2026_12_23.py
+# -> 16 passed
 
-python -m py_compile services/chart_renderer.py services/universal_capabilities.py \
-  services/capability_catalog.py services/moderation_interaction.py \
-  services/moderation_deferred.py services/shop_vote_lifecycle.py \
-  services/shop_moderation_intake.py tests/test_audit_385_m3_c1c2_2026_12_23.py \
-  tests/test_moderation_media_scope_01.py tests/test_audit_combined_round1_fixes_2026_12_23.py
+/home/node/.venvs/adminbot/bin/python -m py_compile \
+  services/moderation_deferred.py \
+  tests/test_audit_385_m3_c1c2_2026_12_23.py
 git diff --check
 ```
 
@@ -215,6 +278,10 @@ temporarily stashed; not touched by this scope):
 - Chart rendering now refuses incompatible units rather than implementing
   multi-axis panels; this is the allowed honest refusal path. No unsupported
   scale conversion is guessed.
+- Real configured product LLM natural research-request check is blocked in
+  this container (no `LLM_API_KEY`/`POSTGRES_DSN`/`.env`; `has_product_llm`
+  False). The controlled `_scenario_llm` + simulated search/extractor test
+  must not be read as real-dialogue proof; that residual remains open.
 - Owner input file `plans/owner_inputs/2026-12-23-audit-2.58.385-corrective.md`
   was present untracked in the worktree and left untouched/uncommitted by this
   scope.
