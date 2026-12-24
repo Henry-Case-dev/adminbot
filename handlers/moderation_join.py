@@ -147,6 +147,14 @@ async def _run(event, user_id: int, *, event_key: str) -> None:
         await moderation_deferred.trigger_deferred_for_target(
             _db, bot, chat_id=int(chat_id), user_id=int(user_id),
             event_key=event_key, now=now)
+        try:
+            from services.shop_vote_lifecycle import (
+                resume_deferred_moderation_continuations,
+            )
+            await resume_deferred_moderation_continuations(_db)
+        except Exception:
+            logger.warning("[moderation-join] continuation resume failed",
+                           exc_info=True)
     except Exception:      # noqa: BLE001 — join handler never breaks updates
         logger.warning("[moderation-join] trigger failed", exc_info=True)
 
@@ -185,6 +193,14 @@ async def _observe_external_admin_change(event) -> None:
             new_member=new_member,
             actor_source=("telegram_bot" if actor_is_bot
                           else "telegram_admin"), bot=bot)
+        try:
+            from services.shop_vote_lifecycle import (
+                resume_deferred_moderation_continuations,
+            )
+            await resume_deferred_moderation_continuations(_db)
+        except Exception:
+            logger.warning("[moderation-join] continuation resume failed",
+                           exc_info=True)
     except Exception:      # noqa: BLE001 — event handling must not break
         logger.warning(
             "[moderation-join] external admin change observation failed | "

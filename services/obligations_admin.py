@@ -30,12 +30,15 @@ from __future__ import annotations
 
 import dataclasses
 import json
+import logging
 from datetime import datetime, timezone
 from types import SimpleNamespace
 from typing import Any, Mapping
 
 from services import action_grants as grants
 from services import managed_directives as md
+
+logger = logging.getLogger(__name__)
 
 #: Human labels for the closed live-state enum.
 STATE_LABELS = {
@@ -1070,6 +1073,8 @@ async def cancel_obligation(db, *, directive_id: str, actor_user_id: int,
         await _finalize_cancelled_order(result.directive,
                                         actor_user_id=actor_user_id,
                                         now=now)
+        await _resume_deferred_continuations(
+            db, directive_id=str(result.directive.directive_id), now=now)
         return ObligationActionResult(True, REASON_CANCELLED, result.directive)
     # A concurrent tick/claim/cancel moved the generation: retry once while the
     # row is still live, otherwise report the actual terminal state.
@@ -1090,6 +1095,8 @@ async def cancel_obligation(db, *, directive_id: str, actor_user_id: int,
             await _finalize_cancelled_order(retry.directive,
                                             actor_user_id=actor_user_id,
                                             now=now)
+            await _resume_deferred_continuations(
+                db, directive_id=str(retry.directive.directive_id), now=now)
             return ObligationActionResult(True, REASON_CANCELLED,
                                           retry.directive)
         current = await load_owned(
@@ -1107,6 +1114,20 @@ async def cancel_obligation(db, *, directive_id: str, actor_user_id: int,
            or "") == md.REASON_DIRECTIVE_STORE_UNAVAILABLE:
         return ObligationActionResult(False, REASON_UNAVAILABLE, current)
     return ObligationActionResult(False, REASON_STALE, current)
+
+
+async def _resume_deferred_continuations(
+        db, *, directive_id: str = "", now: int | None = None) -> None:
+    """React to terminal directive cancellation through the lifecycle seam."""
+    try:
+        from services.shop_vote_lifecycle import (
+            resume_deferred_moderation_continuations,
+        )
+        await resume_deferred_moderation_continuations(
+            db, directive_id=directive_id, now=now)
+    except Exception:      # noqa: BLE001 — directive is already stopped
+        logger.warning("[obligations] deferred continuation resume failed | "
+                       "directive=%s", directive_id, exc_info=True)
 
 
 async def _finalize_cancelled_order(directive, *, actor_user_id: int,

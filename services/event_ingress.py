@@ -474,6 +474,14 @@ async def _trigger_presence(db, *, chat_id: int, user_id: int,
         logger.warning("[event-ingress] presence trigger failed | chat=%s | "
                        "user=%s", chat_id, user_id, exc_info=True)
         raise RuntimeError("presence_trigger_failed") from exc
+    try:
+        from services.shop_vote_lifecycle import (
+            resume_deferred_moderation_continuations,
+        )
+        await resume_deferred_moderation_continuations(db)
+    except Exception:
+        logger.warning("[event-ingress] deferred continuation resume failed",
+                       exc_info=True)
 
 
 async def _process_record(db, record: Mapping, *, now: int) -> None:
@@ -579,6 +587,14 @@ async def _process_record(db, record: Mapping, *, now: int) -> None:
                 logger.warning("[event-ingress] admin change observation "
                                "failed", exc_info=True)
                 raise RuntimeError("admin_change_observation_failed") from exc
+            try:
+                from services.shop_vote_lifecycle import (
+                    resume_deferred_moderation_continuations,
+                )
+                await resume_deferred_moderation_continuations(db)
+            except Exception:
+                logger.warning("[event-ingress] deferred continuation resume "
+                               "failed", exc_info=True)
         if old_state == "absent" and new_state == "present":
             from handlers.shop_votes import get_shop_lifecycle
             lifecycle = get_shop_lifecycle()

@@ -6314,6 +6314,17 @@ async def settle_moderation_resource(db, *, chat_id: int, user_id,
             "UPDATE obligation_effects SET observed_json=? WHERE effect_key=? AND state='applied'",
             (json.dumps(observed, sort_keys=True), effect_key))
     await _journal_write(db, settled)
+    if (capability in interaction.FINITE_ACTIONS
+            or capability == CAP_BAN
+            or capability in interaction.REVERSE_ACTIONS):
+        try:
+            from services.shop_vote_lifecycle import (
+                resume_deferred_moderation_continuations,
+            )
+            await resume_deferred_moderation_continuations(db, now=now)
+        except Exception:      # noqa: BLE001 — journal outcome stays primary
+            logger.warning("[shop-moderation] deferred continuation resume "
+                           "failed", exc_info=True)
 
 
 async def _record_pending(db, *, effect_key: str, authority, intent: Mapping,

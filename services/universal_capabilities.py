@@ -132,7 +132,8 @@ async def send_message(router, arguments: dict, ctx) -> str:
         kwargs["reply_to_message_id"] = reply_to
     thread_id = _positive_int(args.get("topic_id")) or (
         getattr(ctx, "message_thread_id", None)
-        if delivery_chat_id == chat_id else None)
+        if delivery_chat_id == chat_id
+        else getattr(ctx, "link_topic_id", None))
     if thread_id:
         kwargs["message_thread_id"] = int(thread_id)
     try:
@@ -1005,7 +1006,8 @@ async def send_media(router, arguments: dict, ctx) -> str:
         }
         thread_id = _positive_int(args.get("topic_id")) or (
             getattr(ctx, "message_thread_id", None)
-            if delivery_chat_id == chat_id else None)
+            if delivery_chat_id == chat_id
+            else getattr(ctx, "link_topic_id", None))
         if thread_id:
             media_send_kwargs["message_thread_id"] = int(thread_id)
         sent = await media_send.send_media_asset(
@@ -1653,6 +1655,12 @@ def _checkout_continuation_binding(delivery_chat_id: int, user_id: int,
             existing_order = str(getattr(session, "order_id", "") or "")
             if revision is None:
                 revision = int(getattr(session, "revision", 0) or 0)
+        action = str(action or product or "")
+        try:
+            from services import shop_moderation_intent as _intent
+            action = str(_intent.canonical_checkout_action(action) or action)
+        except Exception:
+            action = action.strip().lower()
         if intake_id:
             return {
                 "checkout_kind": "intake",
@@ -1848,7 +1856,9 @@ async def shop_service_request(router, arguments: dict, ctx) -> str:
                     source_chat_id=(int(chat_id) if cross_chat else None),
                     target_chat_id=(int(target_chat_id) if cross_chat else None),
                     data_class=(str(getattr(ctx, "link_data_class", "")
-                                    or "text") if cross_chat else ""))
+                                    or "text") if cross_chat else ""),
+                    link_topic_id=(getattr(ctx, "link_topic_id", None)
+                                   if cross_chat else None))
             else:
                 logger.info("[universal] continuation skipped: no durable "
                             "checkout binding | chat=%s | user=%s",

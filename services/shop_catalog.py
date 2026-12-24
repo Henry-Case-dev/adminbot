@@ -1033,6 +1033,10 @@ class OfferContext:
     #: order exists). Written into ``quote.terms["vote_policy_snapshot"]`` so
     #: the lifecycle can never re-plan after the buyer confirmed the card.
     vote_policy: Mapping[str, Any] | None = None
+    #: The exact preview card revision/action the buyer confirmed.  Persisted
+    #: only as non-material order metadata so a later resume can verify the
+    #: checkout it belongs to still matches the confirmed card.
+    checkout_confirmation: Mapping[str, Any] | None = None
     #: Actual remaining continuous restriction for the moderation target
     #: (owner §12). ``0`` = no active restriction; ``None`` = live state could
     #: not be established, so a free-upto term is never assumed free.
@@ -4180,6 +4184,24 @@ class ShopCatalog:
             # Additive snapshot; ``terms["vote_policy"]`` remains the refund
             # policy string and is not overwritten.
             terms["vote_policy_snapshot"] = dict(context.vote_policy)
+        if context.checkout_confirmation:
+            from collections.abc import Mapping as MappingABC
+            confirmation = context.checkout_confirmation
+            if isinstance(confirmation, MappingABC):
+                raw_revision = confirmation.get("revision")
+                try:
+                    confirm_revision = (
+                        int(raw_revision) if raw_revision is not None
+                        else None)
+                except (TypeError, ValueError):
+                    confirm_revision = None
+                confirm_action = str(
+                    confirmation.get("action") or "").strip().lower()
+                if confirm_revision is not None or confirm_action:
+                    terms["checkout_confirmation"] = {
+                        "revision": confirm_revision,
+                        "action": confirm_action,
+                    }
         if offer.product.key in TARGET_SCOPED_PRODUCTS:
             params = normalize_target_params(context.target,
                                              chat_id=context.chat_id)

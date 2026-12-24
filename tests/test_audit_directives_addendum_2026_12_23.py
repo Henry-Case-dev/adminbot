@@ -524,8 +524,22 @@ async def test_goal_continuation_resumes_remaining_steps_after_confirmed_action(
                               "arguments": {"text": "готово"}}],
             checkout_kind="intake", checkout_id="sess-cont",
             order_intent_id="order-cont", checkout_chat_id=CHAT,
+            checkout_revision=1, checkout_action="mute",
             now=NOW)
         assert cid
+        from services.shop_store import SHOP_ORDERS_DDL
+        await db.db.execute(SHOP_ORDERS_DDL)
+        await db.db.execute(
+            "INSERT OR REPLACE INTO shop_orders (order_id, product_key, "
+            "buyer_user_id, chat_id, origin_chat_id, status, financial_state, "
+            "draft_revision, version, quote_json, created_at, updated_at) "
+            "VALUES (?,?,?,?,?,?,?,?,?,?,?,?)",
+            ("order-cont", "moderation", BUYER, CHAT, CHAT, "completed",
+             "zero_price", 0, 1,
+             json.dumps({"terms": {"checkout_confirmation": {
+                 "revision": 1, "action": "mute"}}}),
+             "2026-12-23T00:00:00+00:00", "2026-12-23T00:00:00+00:00"))
+        await db.db.commit()
         calls = []
 
         class Router:

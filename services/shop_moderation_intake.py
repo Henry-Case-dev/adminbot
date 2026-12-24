@@ -5842,6 +5842,9 @@ class ShopModerationIntake:
                     reason=(scoped_reason or "chat_facts_unavailable"),
                     retryable=True)
         product = ProductKey(session.product_key)
+        checkout_action = moderation.canonical_checkout_action(
+            stored.get("capability") or params.get("capability")
+            or params.get("action") or product.value) or product.value
         spec = self._catalog.get_spec(product)
         duration = stored.get("duration_seconds")
         try:
@@ -6255,6 +6258,10 @@ class ShopModerationIntake:
                 vote_policy=(dict(frozen_policy)
                              if isinstance(frozen_policy, Mapping)
                              and frozen_policy else None),
+                checkout_confirmation={
+                    "revision": int(session_revision),
+                    "action": checkout_action,
+                },
                 claim_guard=_claim_current,
                 order_id=purchase_order_id)
         except PurchaseClaimLost:
