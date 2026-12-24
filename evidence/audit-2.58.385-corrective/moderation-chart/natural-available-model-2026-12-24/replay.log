@@ -1,0 +1,11 @@
+# Replay run 2026-12-24T13:28:21Z
+# Base: 9b40e023b656be90a71430a0c03035b498f3eabd
+# Command:
+/scratch/r05-venv312/bin/python -m tests.support.natural_agent_bridge --scenario scenario-a-research --scenario scenario-b-unit-conflict --scenario scenario-c-gap --scenario scenario-d-user-data --responses-dir evidence/audit-2.58.385-corrective/moderation-chart/natural-available-model-2026-12-24/responses --work-dir /tmp/opencode/c1c2-final-run2 --replay --transcript-dir evidence/audit-2.58.385-corrective/moderation-chart/natural-available-model-2026-12-24/transcripts --out-summary evidence/audit-2.58.385-corrective/moderation-chart/natural-available-model-2026-12-24/summary.json
+# Exit code: 2 (one PASS, three FAIL by no_search checks)
+# Output:
+COMPLETE scenario-a-research status=PASS llm_calls=14
+COMPLETE scenario-b-unit-conflict status=FAIL llm_calls=5
+COMPLETE scenario-c-gap status=FAIL llm_calls=5
+COMPLETE scenario-d-user-data status=FAIL llm_calls=5
+# stderr: 103 lines of existing stand warnings (settings/budget_gate/catalog, plus post-close background _memorize_direct_reply teardown tracebacks after sem.close()); does not affect scenario checks.
