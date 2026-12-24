@@ -3037,6 +3037,18 @@ class ShopVoteLifecycle:
                 directive = None
         if directive is None:
             return ("", "", None)
+        from services import moderation_deferred
+        proof = await moderation_deferred.deferred_applied_proof(
+            self._db, directive)
+        if proof is not None:
+            ref = str(proof.get("ref") or f"directive:{directive_id}")
+            until_ts = proof.get("until_ts")
+            await moderation_deferred.mark_window_applied(
+                self._db, vote_id=str(vote.vote_id), ref=ref,
+                until_ts=until_ts, now=int(self._now()))
+            return ("applied", ref, {
+                "status": "success", "order_id": str(vote.order_id),
+                "ref": ref, "text": ref})
         state = str(getattr(directive, "state", "") or "")
         if state == md.STATE_CANCELLED:
             return ("cancelled", "deferred_cancelled", {

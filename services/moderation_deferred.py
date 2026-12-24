@@ -403,27 +403,224 @@ async def _directive_applied_effects(
             if str(row.get("logical_run_key") or "").startswith(prefix)]
 
 
-async def _directive_step_result_applied(db, directive_id: str) -> bool:
-    """Explicit durable ``result.applied`` fact from this directive's steps."""
+async def _directive_step_applied_payload(
+        db, directive_id: str, *, renewal: bool,
+        capability: str = "") -> dict | None:
+    """Parse one done step into a durable applied-proof payload.
+
+    A deferred occurrence only counts when its explicit ``result.applied`` is
+    true.  A renewal step is different: its executor marks the step done only
+    after the approved window was actually applied (fresh call or idempotent
+    already-applied replay); recovery may leave an empty result after the
+    journal already proved the effect, which is still a durable proof.
+    """
     conn = _journal_connection(db)
     if conn is None or not directive_id:
-        return False
+        return None
     try:
         cursor = await conn.execute(
             "SELECT result_json FROM action_directive_steps "
-            "WHERE directive_id=? AND state='done'", (str(directive_id),))
+            "WHERE directive_id=? AND state='done' "
+            "ORDER BY updated_at ASC", (str(directive_id),))
         rows = await cursor.fetchall()
     except Exception:      # noqa: BLE001 — old schema/no proof
-        return False
+        return None
     for row in rows or ():
         raw = row["result_json"] if hasattr(row, "keys") else row[0]
         try:
             payload = json.loads(raw or "{}")
         except (TypeError, ValueError):
             continue
-        if isinstance(payload, Mapping) and payload.get("applied") is True:
-            return True
-    return False
+        if not isinstance(payload, Mapping):
+            continue
+        if capability and str(payload.get("capability") or "") not in (
+                "", str(capability)):
+            continue
+        if payload.get("deferred") is True \
+                or payload.get("applied") is False \
+                or payload.get("ok") is False:
+            continue
+        if renewal:
+            return dict(payload)
+        if payload.get("applied") is True:
+            return dict(payload)
+    return None
+
+
+async def _directive_step_result_applied(db, directive_id: str) -> bool:
+    """Explicit durable ``result.applied`` fact from this directive's steps."""
+    return await _directive_step_applied_payload(
+        db, directive_id, renewal=False) is not None
+
+
+def _proof_window_until(targets: Mapping[str, Any],
+                        sub_index: Any) -> int | None:
+    index = _int(sub_index)
+    if index is None:
+        return None
+    start = _int(targets.get("logical_start"))
+    end = _int(targets.get("logical_end"))
+    if start is None or end is None or end <= start:
+        return None
+    try:
+        from services import moderation_interaction as interaction
+        plan = interaction.plan_between(start, end)
+        return int(plan.sub(index).end)
+    except Exception:      # noqa: BLE001 — no derivable window proof
+        return None
+
+
+async def _directive_applied_proof(
+        db, directive_id: str, targets: Mapping[str, Any], *,
+        renewal: bool) -> dict[str, Any] | None:
+    """Durable applied proof for one directive (journal or applied step)."""
+    rows = await _directive_applied_effects(db, directive_id, targets)
+    if rows:
+        row = rows[-1]
+        ref = str(row.get("provider_receipt") or row.get("effect_key")
+                  or "").strip()
+        return {
+            "ref": ref or f"deferred:{directive_id}",
+            "until_ts": _int(row.get("expected_until")),
+            "source": "journal",
+            "directive_id": str(directive_id),
+        }
+    capability = str(targets.get("capability") or "")
+    payload = await _directive_step_applied_payload(
+        db, directive_id, renewal=renewal, capability=capability)
+    if payload is None:
+        return None
+    ref = str(payload.get("ref") or payload.get("effect_ref")
+              or "").strip() or f"directive:{directive_id}"
+    until = _int(payload.get("effect_until"))
+    if renewal and until is None:
+        until = (_int(targets.get("logical_end"))
+                 or _proof_window_until(targets, payload.get("sub_index")))
+    return {
+        "ref": ref,
+        "until_ts": until,
+        "source": "step",
+        "directive_id": str(directive_id),
+    }
+
+
+def _same_moderation_chain(base_directive, base_targets: Mapping[str, Any],
+                           candidate) -> bool:
+    """True when a candidate directive belongs to the same renewal chain."""
+    if candidate is None:
+        return False
+    base_id = str(getattr(base_directive, "directive_id", "") or "")
+    if str(getattr(candidate, "directive_id", "") or "") == base_id:
+        return False
+    ct = (candidate.targets if isinstance(candidate.targets, Mapping)
+          else {})
+    if str(ct.get("kind") or "") != "moderation_renewal":
+        return False
+    if str(ct.get("capability") or "") != str(
+            base_targets.get("capability") or ""):
+        return False
+    if _int(ct.get("target_user_id")) != _int(
+            base_targets.get("target_user_id")):
+        return False
+    base_chat = _int(base_targets.get("chat_id")) or _int(
+        getattr(base_directive, "chat_id", None))
+    cand_chat = _int(ct.get("chat_id")) or _int(
+        getattr(candidate, "chat_id", None))
+    if base_chat is not None and cand_chat is not None \
+            and base_chat != cand_chat:
+        return False
+    base_vote = str(base_targets.get("vote_id") or "").strip()
+    cand_vote = str(ct.get("vote_id") or "").strip()
+    if base_vote and cand_vote and base_vote != cand_vote:
+        return False
+    base_order = str(
+        getattr(base_directive, "order_id", "")
+        or base_targets.get("order_id") or "").strip()
+    cand_order = str(
+        getattr(candidate, "order_id", "")
+        or ct.get("order_id") or "").strip()
+    if base_order and cand_order and base_order != cand_order:
+        return False
+    base_obligation = str(
+        getattr(base_directive, "obligation_id", "") or "").strip()
+    cand_obligation = str(
+        getattr(candidate, "obligation_id", "") or "").strip()
+    if base_obligation and cand_obligation \
+            and base_obligation != cand_obligation:
+        return False
+    return bool(
+        (base_obligation and base_obligation == cand_obligation)
+        or (base_vote and base_vote == cand_vote)
+        or (base_order and base_order == cand_order))
+
+
+async def _moderation_chain_candidates(db, directive) -> list:
+    from services import managed_directives as directives
+    targets = (directive.targets if isinstance(directive.targets, Mapping)
+               else {})
+    order_id = str(
+        getattr(directive, "order_id", "") or targets.get("order_id")
+        or "").strip()
+    obligation_id = str(
+        getattr(directive, "obligation_id", "") or "").strip()
+    found: list = []
+    seen = {str(getattr(directive, "directive_id", "") or "")}
+    rows: list = []
+    if obligation_id:
+        try:
+            rows.extend(await directives.list_by_obligation(
+                db, obligation_id))
+        except Exception:      # noqa: BLE001 — no chain proof on read fail
+            pass
+    if order_id:
+        try:
+            rows.extend(await directives.list_by_order(db, order_id))
+        except Exception:      # noqa: BLE001 — no chain proof on read fail
+            pass
+    for item in rows:
+        directive_id = str(getattr(item, "directive_id", "") or "")
+        if not directive_id or directive_id in seen:
+            continue
+        seen.add(directive_id)
+        found.append(item)
+    return found
+
+
+async def deferred_applied_proof(db, directive, *,
+                                 targets: Mapping[str, Any] | None = None
+                                 ) -> dict[str, Any] | None:
+    """Durable proof that this deferred moderation obligation applied.
+
+    Trusted over a later terminal directive state (cancellation/expiry/failure)
+    and over a vote-result write that was lost after the external effect was
+    journaled or its step completed.  Renewal directives share the obligation
+    chain and carry their own applied-step proof.
+    """
+    if db is None or directive is None:
+        return None
+    directive_id = str(getattr(directive, "directive_id", "") or "")
+    if not directive_id:
+        return None
+    base_targets = dict(
+        targets if isinstance(targets, Mapping)
+        else (getattr(directive, "targets", None) or {}))
+    proof = await _directive_applied_proof(
+        db, directive_id, base_targets, renewal=False)
+    if proof is not None:
+        return proof
+    for candidate in await _moderation_chain_candidates(db, directive):
+        if not _same_moderation_chain(
+                directive, base_targets, candidate):
+            continue
+        candidate_targets = dict(
+            candidate.targets if isinstance(candidate.targets, Mapping)
+            else {})
+        proof = await _directive_applied_proof(
+            db, str(candidate.directive_id), candidate_targets,
+            renewal=True)
+        if proof is not None:
+            return proof
+    return None
 
 
 async def _directive_preserved_snapshot(
@@ -1056,7 +1253,13 @@ async def execute_deferred_step(step, ctx, *, db, bot, now_fn=None) -> dict:
             "reason": "moderation_resource_busy"}}
     if outcome.reason in ("effect_already_applied",
                           "effect_authority_replayed"):
-        # Idempotent replay of a proven applied episode: treat as completed.
+        # Idempotent replay of a proven applied episode: treat as completed
+        # and fix the vote result so the continuation fact is also applied.
+        ref = str(outcome.ref or window_ref)
+        await _mark_vote_deferred_applied(
+            db, vote_id=str(targets.get("vote_id") or ""), ref=ref,
+            until_ts=(None if indefinite else expected_call_until),
+            now=moment)
         return {"ok": True, "result": {
             "applied": True, "ref": str(outcome.ref or ""),
             "capability": capability, "finalize_directive": False}}

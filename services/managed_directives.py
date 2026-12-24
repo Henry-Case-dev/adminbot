@@ -3420,6 +3420,37 @@ async def list_by_order(db, order_id, *, limit: int | None = None
             if _directive_from_row(row) is not None]
 
 
+async def list_by_obligation(db, obligation_id,
+                             *, states=None) -> list[ManagedDirective]:
+    """All directives sharing one durable obligation id, newest first.
+
+    Renewal/continuation directives and their originating obligation share the
+    same external ``obligation_id``; this lookup keeps chain inspection scoped
+    to that identity rather than a chat-wide page window.
+    """
+    ref = _clean(obligation_id)
+    if not ref:
+        return []
+    conn = _conn_of(db)
+    if conn is None:
+        return []
+    sql = ("SELECT * FROM %s WHERE obligation_id=? "
+           "ORDER BY created_at DESC, revision DESC, directive_id DESC"
+           % ACTION_DIRECTIVES_TABLE)
+    params: list[Any] = [ref]
+    if states is not None:
+        values = tuple(str(state) for state in states)
+        if not values:
+            return []
+        sql = ("SELECT * FROM %s WHERE obligation_id=? AND state IN (%s) "
+               "ORDER BY created_at DESC, revision DESC, directive_id DESC"
+               % (ACTION_DIRECTIVES_TABLE, ",".join("?" * len(values))))
+        params.extend(values)
+    cursor = await conn.execute(sql, tuple(params))
+    return [_directive_from_row(row) for row in await cursor.fetchall()
+            if _directive_from_row(row) is not None]
+
+
 async def get_step(db, directive_id, *, revision, occurrence,
                    step_index) -> dict | None:
     conn = _conn_of(db)
@@ -8459,6 +8490,7 @@ __all__ = [
     "completed_run_count", "requested_run_shortfall",
     "pause_directive", "resume_directive", "cancel_directive",
     "expire_directive", "complete_directive", "list_directives", "list_for_chat", "list_by_order",
+    "list_by_obligation",
     "get_step",
     "claim_due", "claim_directive", "claim_step", "renew_step_lease",
     "release_step_lease", "step_lease_heartbeat", "complete_step",

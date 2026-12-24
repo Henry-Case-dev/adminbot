@@ -1366,3 +1366,226 @@ async def test_deferred_after_mute_reason_resumes_after_restart(
     await env.lifecycle.resume_deferred_continuations(
         vote_id=vote.vote_id)
     assert len(env.router.calls) == 1
+
+
+async def _restore_deferred_vote_result(env, vote_id: str, result):
+    payload = json.dumps(dict(result), ensure_ascii=False)
+
+    async def op(conn):
+        await conn.execute(
+            "UPDATE shop_votes SET result_json=?, updated_at=? "
+            "WHERE vote_id=?",
+            (payload, int(env.now_box["now"]), str(vote_id)))
+
+    await env.db.write_transaction(op, op_name="test_restore_deferred")
+
+
+@pytest.mark.asyncio
+async def test_applied_proof_beats_terminal_directive_for_continuation(
+        deferred_moderation_env):
+    from handlers import moderation_join
+    from services import managed_directives as md
+    from tests.test_moderation_production_fix import _make_vote
+
+    env = deferred_moderation_env
+    env.absent.add(env.target)
+    started = env.now_box["now"]
+    order, vote = await _make_vote(
+        env.stack, vote_id="defer-applied-expired-proof",
+        capability="mute", duration=3600)
+    assert await env.lifecycle._apply_moderation(
+        vote, {}, started) is True
+    deferred_result = dict(env.vote_store.get(vote.vote_id).result)
+    assert deferred_result.get("effect_state") == "deferred"
+    directive_id = str(deferred_result.get("deferred_directive_id") or "")
+    assert directive_id
+    # The target returns and the real directive applies the restriction while
+    # no continuation is bound yet.
+    env.absent.discard(env.target)
+    env.now_box["now"] = started + 10
+    await moderation_join.on_chat_member(_deferred_join_event(env))
+    applied = env.vote_store.get(vote.vote_id)
+    assert applied.result.get("effect_state") == "applied"
+    assert env.router.calls == []
+    cid = await _bind_deferred_continuation(env, order, [{
+        "step_id": "dep", "tool": "send_message",
+        "arguments": {"text": "после применённого ограничения"},
+        "depends_on": ["action"],
+    }])
+    # Simulate the lost vote-result write after the real applied proof was
+    # already durable, then expire the directive to a terminal state.
+    await _restore_deferred_vote_result(env, vote.vote_id, deferred_result)
+    env.now_box["now"] = started + 3600 + 60
+    await env.lifecycle.recover_stale(limit=10)
+    directive = await md.get_directive(env.db, directive_id)
+    assert directive is not None and directive.state == md.STATE_EXPIRED
+    fresh = env.vote_store.get(vote.vote_id)
+    assert fresh.result.get("effect_state") == "applied"
+    assert fresh.result.get("deferred_applied_at")
+    assert [c["arguments"]["text"] for c in env.router.calls] == [
+        "после применённого ограничения"]
+    row = await _continuation_row(env, cid)
+    assert row.state == "done"
+    # Repeated triggers and a restart use the durable terminal fact exactly
+    # once and never repeat the already-completed continuation.
+    await _restart_deferred_env(env)
+    env.now_box["now"] += 5
+    await env.lifecycle.recover_stale(limit=10)
+    await env.lifecycle.resume_deferred_continuations(
+        vote_id=vote.vote_id)
+    assert len(env.router.calls) == 1
+    assert (await _continuation_row(env, cid)).state == "done"
+
+
+@pytest.mark.asyncio
+async def test_deferred_replay_branch_fixes_vote_result_after_restart(
+        deferred_moderation_env):
+    from handlers import moderation_join
+    from services import action_grants as grants
+    from services import managed_directives as md
+    from tests.test_moderation_production_fix import _make_vote
+
+    env = deferred_moderation_env
+    env.absent.add(env.target)
+    order, vote = await _make_vote(
+        env.stack, vote_id="defer-replay-fix", capability="mute",
+        duration=3600)
+    cid = await _bind_deferred_continuation(env, order, [{
+        "step_id": "after", "tool": "send_message",
+        "arguments": {"text": "после replay"},
+    }])
+    assert await env.lifecycle._apply_moderation(
+        vote, {}, env.now_box["now"]) is True
+    fresh = env.vote_store.get(vote.vote_id)
+    deferred_result = dict(fresh.result)
+    directive_id = str(deferred_result.get("deferred_directive_id") or "")
+    assert directive_id
+    directive = await md.get_directive(env.db, directive_id)
+    assert directive is not None
+    operation_key = f"deferred:{directive_id}:0"
+
+    async def _single_use(conn):
+        await conn.execute(
+            "UPDATE action_grants SET max_uses=("
+            " SELECT COUNT(*)+1 FROM action_grant_usages WHERE grant_id=?"
+            ") WHERE grant_id=?",
+            (str(directive.grant_id), str(directive.grant_id)))
+
+    await env.db.write_transaction(_single_use, op_name="test_single_use_grant")
+    consumed = await grants.consume_for_action(
+        env.db, directive.grant_id, operation_key,
+        now=env.now_box["now"])
+    assert consumed is not None and consumed.already_consumed is False
+    assert consumed.ok is True
+    # Process restart between the consumed authority and the deferred retry.
+    await _restart_deferred_env(env)
+    env.absent.discard(env.target)
+    env.bot.seed_member(env.target)
+    env.now_box["now"] += 10
+    directive = await md.get_directive(env.db, directive_id)
+    assert directive is not None and directive.state == md.STATE_ACTIVE
+    restrict_before = len([
+        call for call in env.bot.calls
+        if call[0] == "restrict"
+        and int(call[1].get("user_id") or 0) == env.target])
+    ctx = md.DirectiveStepContext(
+        directive_id=directive.directive_id,
+        revision=directive.revision,
+        occurrence=0,
+        step_index=0,
+        scope_key=directive.scope_key,
+        chat_id=directive.chat_id,
+        owner_user_id=directive.owner_user_id,
+        grant_id=directive.grant_id,
+        action_key=f"md1:{directive.directive_id}:0:0:0",
+        targets=dict(directive.targets),
+        source_text="",
+        order_id=str(directive.order_id or ""),
+        obligation_id=str(directive.obligation_id or ""),
+        directive_chat_id=directive.chat_id,
+        expires_at=directive.expires_at,
+        grant_generation=directive.grant_generation,
+        directive_generation=directive.generation,
+        directive_revision=directive.revision,
+        now=int(env.now_box["now"]))
+    from services import moderation_deferred
+    result = await moderation_deferred.execute_deferred_step(
+        None, ctx, db=env.db, bot=env.bot,
+        now_fn=lambda: env.now_box["now"])
+    assert result.get("ok") is True and result["result"].get("applied") is True
+    # The replay path must fix the vote result instead of leaving it pending.
+    fresh = env.vote_store.get(vote.vote_id)
+    assert fresh.result.get("effect_state") == "applied"
+    assert fresh.result.get("deferred_applied_at")
+    await env.lifecycle.resume_deferred_continuations(vote_id=vote.vote_id)
+    assert [c["arguments"]["text"] for c in env.router.calls] == [
+        "после replay"]
+    row = await _continuation_row(env, cid)
+    assert row.state == "done"
+    # A repeated call after completion is idempotent and never duplicates the
+    # continuation or applies the native restriction.
+    again = await moderation_deferred.execute_deferred_step(
+        None, ctx, db=env.db, bot=env.bot,
+        now_fn=lambda: env.now_box["now"])
+    assert again.get("ok") is True
+    await env.lifecycle.resume_deferred_continuations(vote_id=vote.vote_id)
+    assert len(env.router.calls) == 1
+    assert (await _continuation_row(env, cid)).state == "done"
+    # No new native restrict call was made: this really exercised the
+    # idempotent replay branch, not a fresh application.
+    restrict_after = len([
+        call for call in env.bot.calls
+        if call[0] == "restrict"
+        and int(call[1].get("user_id") or 0) == env.target])
+    assert restrict_after == restrict_before
+
+
+@pytest.mark.asyncio
+async def test_indefinite_applied_proof_resumes_continuation_not_hang(
+        deferred_moderation_env):
+    from handlers import moderation_join
+    from services import managed_directives as md
+    from tests.test_moderation_production_fix import _make_vote
+
+    env = deferred_moderation_env
+    env.absent.add(env.target)
+    started = env.now_box["now"]
+    order, vote = await _make_vote(
+        env.stack, vote_id="defer-indefinite-proof",
+        capability="mute", indefinite=True)
+    assert await env.lifecycle._apply_moderation(
+        vote, {}, started) is True
+    deferred_result = dict(env.vote_store.get(vote.vote_id).result)
+    assert deferred_result.get("effect_state") == "deferred"
+    directive_id = str(deferred_result.get("deferred_directive_id") or "")
+    assert directive_id
+    env.absent.discard(env.target)
+    env.now_box["now"] = started + 10
+    await moderation_join.on_chat_member(_deferred_join_event(env))
+    assert env.vote_store.get(
+        vote.vote_id).result.get("effect_state") == "applied"
+    cid = await _bind_deferred_continuation(env, order, [{
+        "step_id": "after", "tool": "send_message",
+        "arguments": {"text": "после бессрочного"},
+    }])
+    await _restore_deferred_vote_result(env, vote.vote_id, deferred_result)
+    env.now_box["now"] += 5
+    resumed = await env.lifecycle.resume_deferred_continuations(
+        vote_id=vote.vote_id)
+    assert resumed
+    fresh = env.vote_store.get(vote.vote_id)
+    assert fresh.result.get("effect_state") == "applied"
+    assert fresh.result.get("deferred_applied_at")
+    directive = await md.get_directive(env.db, directive_id)
+    assert directive is not None and directive.state == md.STATE_ACTIVE
+    assert [c["arguments"]["text"] for c in env.router.calls] == [
+        "после бессрочного"]
+    row = await _continuation_row(env, cid)
+    assert row.state == "done"
+    await _restart_deferred_env(env)
+    env.now_box["now"] += 5
+    await env.lifecycle.recover_stale(limit=10)
+    await env.lifecycle.resume_deferred_continuations(
+        vote_id=vote.vote_id)
+    assert len(env.router.calls) == 1
+    assert (await _continuation_row(env, cid)).state == "done"
