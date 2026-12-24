@@ -127,6 +127,45 @@ directives, moderation lifecycle and delivery code run.
 - `compileall` changed services/handlers/audit tests: OK; `node --check
   web/app.js`: OK; `git diff --check`: clean.
 
+## Reviewer finding correction (commit `24a93c30fb05aa6c6f4485b8112e17efb24a3bb4`)
+
+- **Durable applied proof over directive state.** `_deferred_moderation_fact`
+  now checks durable applied proof before mapping the directive to active wait
+  or terminal `cancelled`/`expired`/`failed`: the deferred directive's applied
+  capability journal / step `result.applied`, and renewal-chain directives
+  sharing the same obligation/order/vote/capability/target (done renewal step
+  or applied journal). When proven it returns `applied` and idempotently
+  restores the vote result via `mark_window_applied` if the earlier vote write
+  was lost.
+- **Replay branch fixes the vote fact.** `execute_deferred_step` idempotent
+  replay branch (`effect_already_applied` / `effect_authority_replayed`) now
+  calls `_mark_vote_deferred_applied` with the proven ref/window term instead
+  of leaving `effect_state=deferred`.
+- **Regression tests added** in `tests/test_audit_385_continuations_2026_12_23.py`:
+  applied proof + terminal directive resumes finite continuation exactly once
+  across repeated trigger/restart; executor replay branch after restart fixes
+  the vote result and continuation without a second native effect; indefinite
+  applied proof resumes the continuation instead of waiting forever.
+- **Checks on corrected candidate `24a93c30f`:**
+  - Required focused subset (`test_audit_385_continuations`, `test_audit_385_m3_c1c2`,
+    `test_audit_combined_round1_fixes`, `test_audit_directives_addendum`,
+    `test_audit_385_deletion_p0`, `test_audit_385_p0_attribution`,
+    `test_moderation_production_fix`): **131 passed**.
+  - Adjacent moderation/directives/continuations/periodic/lifecycle subset
+    (`test_moderation_*.py`, `test_p0_moderation_*`, `test_p0ab_*`,
+    `test_managed_directives*`, `test_shop_moderation_*`, `test_shop_vote_lifecycle*`,
+    `test_shop_vote_periodic_obligation`, `test_systemic_moderation_membership_01`,
+    audit suites): **966 passed, 57 failed**. The same 12 failing files run on
+    pristine `4acc8ce88` produce the identical **57 failed, 223 passed** set
+    (pre-existing baseline outside the integration selection, including the
+    known moderation interaction/media/admin-rights/authority failures).
+  - Remaining known integration baseline files (`test_shop_universal_agency_01`,
+    `test_shop_live_corrective_01`, `test_commercial_path_law13_e2e`,
+    `test_commercial_path_parity_01`): **44 passed, 16 failed**, matching the
+    documented baseline; all 27 known baseline failures are unchanged.
+  - `py_compile` changed files: OK; `git diff --check`: clean;
+    `probe_integration.py`: output unchanged.
+
 ## What is accepted vs isolation-only / residual
 
 - **Deterministic real paths verified:** SQLite directive/vote/continuation/
