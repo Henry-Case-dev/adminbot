@@ -54,10 +54,20 @@ Additional pre-fix probe findings:
    - `trigger.thread_id` is an explicit formal event field (positive int) in
      the planner schema guidance (per-call `PLAN_SCOPE_GUIDANCE`, registered
      `SHOP_TASK_PLAN_SYSTEM_PROMPT` untouched) and survives `validate_plan`.
-   - `_resolve_addressee` no longer invents a recipient from request text when
-     the plan declares no recipient role; roles stay independent.
+   - `_resolve_addressee` never copies the confirmed event author into the
+     recipient role; when the model omitted the recipient role but the current
+     request names another concrete participant, that role is recovered (or
+     clarified when several remain) instead of being silently dropped. Roles
+     stay independent.
    - New server-verified `selected_author_user_id` is passed separately from
      `selected_addressee_user_id`; selecting one role never writes the other.
+   - Saved role selections are bound to the current request text edition:
+     panel edit/content-edit/new-description transitions clear them, and
+     `validate_plan` discards a stale selection that contradicts participants
+     explicitly named in the current text. Multiple explicitly named author
+     candidates require clarification even when the model supplies one of
+     them; a named recipient is never grounded as the event author from a
+     raw `trigger.user_id`.
 2. **`services/managed_directives.py`**
    - `_validate_event_fields` preserves `thread_id` (positive integer) in the
      durable trigger.
@@ -155,9 +165,10 @@ this work and not altered.
   content/projection already persists `thread_id` and executor delivery/tool
   context already uses `_event_thread_id`. Fixing trigger validation/matching
   covers the shared event-directive path for both entry points.
-- **Recipient role conflation** (`_resolve_addressee`) was fixed generally so
-  target resolution does not scan the request when no recipient role was
-  declared; recipient and author choices remain separately persisted.
+- **Recipient role conflation** (`_resolve_addressee`) was fixed generally:
+  the confirmed author is never auto-assigned as recipient, another named
+  participant is recovered/clarified when the recipient role is omitted, and
+  recipient and author choices remain separately persisted.
 - **Panel clarification re-ask** now retains stored options, so role selection
   remains actionable at confirmation.
 - **Residual adjacent gap:** legacy/direct `ShopPaymentService._task_target`
@@ -175,3 +186,105 @@ this work and not altered.
   scheduler output and verified roster, and the event path uses real SQLite
   directive storage + `notify_event`. Live product-model behavior remains
   unverified, as in the prior release.
+
+
+## Independent review corrections (2026-12-24)
+
+Review found four shared-mechanism defects; fixed without adding phrase/name
+fitting:
+
+1. **Stale persisted role selection after edit/reopen.** Panel edit,
+   content-edit and awaiting-description transitions discard
+   `task_author_user_id`/`task_addressee_user_id`; `validate_plan` also
+   discards a saved author/addressee choice that contradicts participants
+   explicitly named in the current request text (e.g. text edited to
+   `@member_2` no longer resolves to old author 101; it recovers 102). The
+   previous test that locked the stale override was corrected.
+2. **Several named author candidates with one model-supplied author.** Both
+   `trigger.user_id` and `author_mention`/numeric/plain author paths now
+   require clarification (`event_author` with both options) when multiple
+   participants are explicitly named for the author role.
+3. **Recipient-as-author leakage.** A raw model `trigger.user_id` equal to the
+   named recipient is no longer grounded as event author; it returns
+   `event_author` clarification. User clarification-button selection remains
+   accepted for the chosen role only.
+4. **Omitted recipient silently dropped.** With the author confirmed (or after
+   role clarification), another explicitly named participant is recovered as
+   recipient; several others produce an `addressee` clarification; a sole
+   named author never becomes recipient and broad/group tasks keep no
+   recipient restriction.
+
+Focused verification with `/home/node/.venvs/adminbot/bin/python`:
+
+```
+pytest -q tests/test_audit_385_p0_attribution_2026_12_23.py \
+  tests/test_shop_task_plan_contract_2026_12_12.py \
+  tests/test_audit_addressee_unmute_shop_2026_12_23.py \
+  tests/test_shop_panel.py
+```
+
+Result: **111 passed**. New/updated tests cover stale selection invalidation,
+natural panel preview→clarification→button→edit→new description→confirm,
+multiple named author candidates, recipient/author role conflict, omitted
+recipient recovery/clarification, and sole-author broad scope preservation.
+Environment note: `pymorphy3`/`cyrtranslit` were installed into the project
+venv from project requirements to run the morphology-dependent tests.
+
+
+## Second review correction (2026-12-24)
+
+The recipient→author leak also occurred through the recommended
+`trigger.author_mention` field when the recipient was the only named identity:
+`named_author_ids` became empty after excluding `target_id`, so a grounded
+`@recipient` mention (and consistent `author_ref`, numeric/plain author
+variants) was accepted as the event author.
+
+Fixed centrally in `_resolve_trigger_author` with one role guard applied to
+mention, numeric, ref-only and plain paths: a model-supplied author id equal
+to `target_id` or outside the confirmed named-author set (when the current
+request names participants) returns an author clarification/conflict; the
+legitimate broad scope and explicit user button selection
+(`selected_author_user_id`) are preserved. Added a regression matrix on the
+independent pair `@lin_qa`=501 / `@max_ops`=777 covering `author_mention`
+with/without `@`, `author_ref`, numeric, plain and raw `user_id`, plus valid
+split-role and explicit-button controls. Focused command above now reports
+**111 passed**; `py_compile` and `git diff --check` remain clean.
+
+
+## Third review correction (2026-12-24)
+
+The previous guard over-rejected an existing contract: a direct current
+`@username` author named in the request must stay authoritative when the
+model's recipient declaration conflicts with the resolved request target
+(e.g. `targets.addressed_ref` points at a different participant), or when the
+recipient was explicitly chosen by the user (`selected_addressee_user_id`)
+and the same sole participant is directly `@named` in the request.
+
+`_resolve_trigger_author` now distinguishes a *declared* recipient identity
+from the text-resolved target via `_declared_task_target_ids`. Recipient
+ownership applies only when the model-declared target agrees with the
+resolved target; a swapped/conflicting ref or id leaves the recipient role
+unconfirmed, so direct `@username` author evidence is accepted. Model-only
+recipient inference still rejects the recipient as event author across
+`author_mention` (with/without `@`), `author_ref`, numeric, plain and raw
+`user_id` paths, including `addressed_ref` pointing at the same recipient;
+the explicit author button selection (`selected_author_user_id`) is
+preserved. Added regression coverage on `@lin_qa`=501 / `@max_ops`=777 for
+same-recipient ref refusal, swapped-ref direct-author acceptance and thread
+scope; existing addendum and universal media-event tests cover the restored
+contract.
+
+Expanded focused verification with `/home/node/.venvs/adminbot/bin/python`:
+
+```
+pytest -q tests/test_audit_directives_addendum_2026_12_23.py \
+  tests/test_audit_385_p0_attribution_2026_12_23.py \
+  tests/test_shop_task_plan_contract_2026_12_12.py \
+  tests/test_shop_panel.py \
+  tests/test_shop_prepay_clarify_2026_12_04.py \
+  tests/test_shop_universal_media_events_01.py \
+  tests/test_audit_addressee_unmute_shop_2026_12_23.py \
+  tests/test_shop_web_prepay_clarify_2026_12_04.py
+```
+
+Result: **185 passed**; `py_compile` and `git diff --check` clean.
