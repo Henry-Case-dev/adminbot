@@ -1,0 +1,41 @@
+Pre/post production state comparison (sanitized)
+pre captured 2026-12-24T09:15:28Z; post captured 2026-12-24T09:17:34Z
+
+git:
+  pre  HEAD e01594fa290e41404bebf38818541b4145aa97bd / release/2.58.385-final / tracked dirty 0
+  post HEAD 9568103ae45a0e15623045dc577271fd38e99e15 / release/2.58.386-final / tracked dirty 0
+  untracked top-level entries unchanged: .cache/, Advanced, App, Apps
+
+version/health:
+  pre  2.58.385; local+public /healthz HTTP 200 {"status":"ok","version":"2.58.385"}
+  post 2.58.386; local+public /healthz HTTP 200 {"status":"ok","version":"2.58.386"}
+
+unit:
+  pre  active/running PID 3874343 NRestarts=0 ExecMainStatus=0 start 2026-12-23 10:35:52 UTC
+  post active/running PID 104068 NRestarts=0 ExecMainStatus=0 start 2026-12-24 09:16:05 UTC
+
+schema:
+  pre  user_version=67 tables=180 schema_objects=515 schema_migrations=56 max=67
+  post user_version=67 tables=180 schema_objects=515 schema_migrations=56 max=67
+  changed: none; no DDL / no migration executed (pending=[])
+
+SQLite counts pre==post:
+  action_directives=69 obligation_effects=32 shop_orders=92 shop_order_events=719
+  shop_panel_drafts=217 shop_panel_windows=0 shop_panel_deliveries=4 shop_panel_links=0
+  shop_votes=49 shop_vote_ballots=117 shop_vote_events=313 shop_idempotency=627
+  shop_ledger=0 tg_chat_membership=90 self_diag_samples=7736
+  mca_random_batches=15 mca_random_draws=10167
+
+files/metadata pre==post:
+  .env adminbot:adminbot 600 8348 mtime=1796554147 sha256=cd9a6260b8e2e122924a2b493410e2d49beec9f49ad51ab1d723872b6d934442
+  local_database.db adminbot:adminbot 640
+  media adminbot:adminbot
+
+PostgreSQL post counts (no migrations/writes by this release):
+  bot_settings=589 bot_roles=4 bot_admins=4 chat_admins=1 chat_links=1
+  personas=2 prompt_revisions=253 prompt_activations=255 chat_profiles=4
+  prompt_activations max unchanged 2026-12-23 08:36:49.103052+00:00
+
+disk:
+  pre  99G 38G used 56G avail 41%
+  post 99G 38G used 56G avail 41%; disk cleanup --apply deleted=0 bytes_freed=0

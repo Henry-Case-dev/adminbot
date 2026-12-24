@@ -1,0 +1,32 @@
+{
+  "captured_at_utc": "2026-12-24T09:17Z",
+  "mode": "LIVE read-only evaluation on production deployed commit 9568103ae using real production bot_settings/chat_profiles (PostgreSQL read-only SELECT) and deployed ShopCatalog; no writes, no messages, no Stars, identifiers anonymized",
+  "target_chat_alias": "bb8fd239",
+  "migration_state": "applied",
+  "kick_effective": {
+    "enabled": true,
+    "price_state": "PriceState.CONFIGURED",
+    "pricing_issue": null,
+    "price_xtr": 0,
+    "pricing_source": "ConfigSource.DEFAULT_FREE",
+    "payment_mode": "free",
+    "payment_override": "inherit"
+  },
+  "ordinary_user_offer": {
+    "can_purchase": true,
+    "price_kind": "free",
+    "price_xtr": 0,
+    "authorization_options": ["AuthorizationSource.ZERO_PRICE"],
+    "reasons": []
+  },
+  "global_kick": {
+    "price_state": "PriceState.CONFIGURED",
+    "price_xtr": 0,
+    "pricing_source": "ConfigSource.DEFAULT_FREE"
+  },
+  "comparison_before_fix_on_2.58.385": {
+    "kick_effective": "price_state=INVALID, pricing_issue=action_price_missing, price_xtr=null, payment_mode=paid",
+    "ordinary_user_offer": "can_purchase=false, reasons=[action_price_missing]"
+  },
+  "limitation": "Read-only server-side effective price/offer result on deployed code and real production config. Does not prove Telegram UI delivery, ephemeral rendering, vote/voting execution, fake-sender clicks or participant-visible messages; those remain UNVERIFIED live (see deploy_telegram_e2e_availability.json)."
+}

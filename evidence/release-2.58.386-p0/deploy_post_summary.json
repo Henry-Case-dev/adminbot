@@ -1,0 +1,84 @@
+{
+  "captured_at_utc": "2026-12-24T09:17:34Z",
+  "mode": "post-deploy read-only verification; secrets, chat content and payment data excluded",
+  "manifest": {
+    "deployed_at": "2026-12-24T09:15:57.096629Z",
+    "deployed_sha": "9568103ae45a0e15623045dc577271fd38e99e15",
+    "version": "2.58.386",
+    "previous_sha": "e01594fa290e41404bebf38818541b4145aa97bd",
+    "previous_version": "2.58.385",
+    "release_branch": "release/2.58.386-final",
+    "dirty_tracked": false,
+    "effect": "deploy",
+    "schema": 1
+  },
+  "restart": {
+    "command": "systemctl restart admin_bot (one controlled restart)",
+    "window_utc": "2026-12-24T09:16:01Z..2026-12-24T09:16:05Z",
+    "rc": 0,
+    "old_pid": 3874343,
+    "new_pid": 104068,
+    "n_restarts": 0,
+    "exec_main_status": 0,
+    "start": "2026-12-24 09:16:05 UTC"
+  },
+  "git": {
+    "head": "9568103ae45a0e15623045dc577271fd38e99e15",
+    "tree": "e07f7968c72eb0061ba7f0aee917118f5be6ff90",
+    "branch": "release/2.58.386-final",
+    "tracked_dirty": 0,
+    "untracked_top_level": [".cache/", "Advanced", "App", "Apps"],
+    "app_version": "2.58.386",
+    "runtime_diff_vs_candidate": []
+  },
+  "unit": {
+    "active_state": "active",
+    "sub_state": "running",
+    "main_pid": 104068,
+    "n_restarts": 0,
+    "exec_main_status": 0,
+    "start": "2026-12-24 09:16:05 UTC",
+    "user": "adminbot",
+    "working_directory": "/var/www/admin_bot"
+  },
+  "healthz": {
+    "local": {"http": 200, "body": {"status": "ok", "version": "2.58.386"}, "cache_control": "no-store"},
+    "public": {"http": 200, "body": {"status": "ok", "version": "2.58.386"}, "cache_control": "no-store"}
+  },
+  "schema": {
+    "sqlite_user_version": 67,
+    "tables": 180,
+    "schema_objects": 515,
+    "schema_migrations": 56,
+    "schema_migrations_max": 67,
+    "pending_migrations": [],
+    "migration_log": "migrations: start | current user_version=67 | pending=[] -> complete | user_version=67"
+  },
+  "env_metadata": {"owner": "adminbot:adminbot", "mode": "600", "size": 8348, "mtime": 1796554147, "sha256": "cd9a6260b8e2e122924a2b493410e2d49beec9f49ad51ab1d723872b6d934442"},
+  "files_metadata": {"local_database.db": "adminbot:adminbot 640", "media": "adminbot:adminbot"},
+  "postgresql_counts": {
+    "bot_settings": 589,
+    "bot_roles": 4,
+    "bot_admins": 4,
+    "chat_admins": 1,
+    "chat_links": 1,
+    "personas": 2,
+    "prompt_revisions": 253,
+    "prompt_activations": 255,
+    "chat_profiles": 4,
+    "prompt_activations_max": "2026-12-23 08:36:49.103052+00:00"
+  },
+  "disk": {"filesystem": "/dev/vda1", "size": "99G", "used": "38G", "avail": "56G", "use_percent": "41%"},
+  "disk_maintenance": {
+    "audit_total_bytes": 2792548439,
+    "cleanup_apply": {"deleted": 0, "bytes_freed": 0, "skipped": 0, "errors": 0}
+  },
+  "logs_since_restart": {
+    "lines": 338,
+    "traceback_headers": 3,
+    "error_lines": 1,
+    "warning_lines": 4,
+    "changed_module_error_lines": 0,
+    "known_preexisting_error": "IBM random.source TASK_FAILED (permission_denied); same operation_id appeared 10 times in pre-restart 2026-12-24 journal (8 ERROR lines, 5 traceback headers), unchanged external credential/provider category, not introduced by this release"
+  }
+}

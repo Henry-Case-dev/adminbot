@@ -1,0 +1,37 @@
+{
+  "captured_at_utc": "2026-12-24T09:16:47Z",
+  "mode": "availability check for real Telegram E2E from this release-executor container",
+  "gateway_cli_status": {
+    "ok": false,
+    "error_code": "network_unavailable",
+    "details": {"reason": "endpoint_stale"},
+    "meaning": "no listener for browser_gateway serve on loopback (no authorized durable Telegram Web session running here)"
+  },
+  "environment_checks": {
+    "adminbot_e2e_browser_mode_set": false,
+    "adminbot_e2e_cdp_set": false,
+    "adminbot_e2e_tcp_set": false,
+    "display_set": false,
+    "wayland_display_set": false,
+    "loopback_8799_or_9222_listener": false
+  },
+  "test_chat_recon_from_existing_evidence": {
+    "canonical_test_chat": "supergroup «Тестовая», alias cbb8fd239",
+    "is_forum": false,
+    "source_thread_id": null,
+    "note": "No forum topic available in the canonical test chat; topic scenario needs a separate authorized forum test group/chat"
+  },
+  "live_telegram_flow": "UNVERIFIED",
+  "reason": "Authorized Telegram Web user session / test account «LightBaller» and native OpenCode Desktop browser or running gateway with durable profile are not available to this subagent container (no DISPLAY, no E2E gateway listener/endpoint). Telethon/MTProto is retired and must not be used; owner personal session must not be imported; no bot-token spoofing or production chat writes attempted.",
+  "isolated_evidence_reused": {
+    "candidate": "1735c69c001c2639e517a599897b32d8b6929510",
+    "group_delivery_free_pricing_tests": 51,
+    "evidence_dir": "evidence/p0-group-delivery-free-pricing/",
+    "scope": "aiogram fake-session/real Dispatcher group ephemeral menu, zero DM auto-fallback, free 0 Stars order/zero ledger, vote outcome/execution, corrupt price INVALID, paid neighbor preserved; these are isolated simulation/probes, not live Telegram"
+  },
+  "required_next_safe_step_for_orchestrator": [
+    "In top-level OpenCode Desktop session with authenticated Telegram Web tab for canonical test chat «Тестовая» as LightBaller, run the free moderation scenario on a dedicated disposable test target (e.g. free kick), verify reply in source chat/topic, zero DM sends/edits, ephemeral menu only for initiator, «Бесплатно»/0 Stars, no indefinite ban, re-entry possible, duplicate update/callback idempotency, public vote result and execution; for topic coverage use an authorized forum test chat because canonical test chat is not a forum.",
+    "Or start the existing browser_gateway serve on the owner machine with the durable authorized profile and point gateway_cli --mode local at it; do not create a new profile or use owner personal profile.",
+    "If no real Stars/rights are available, do not run paid neighbor chat live; paid-neighbor preservation and negative vote path are covered only by isolated evidence and should be marked UNVERIFIED live."
+  ]
+}
