@@ -268,7 +268,14 @@ async def _make_vote(stack, *, vote_id: str, capability: str,
         authorization_source=(AuthorizationSource.STARS if paid
                               else AuthorizationSource.ZERO_PRICE),
         pricing_revision="p1", nonce=vote_id,
-        terms={"params": dict(params), "indefinite": bool(indefinite)},
+        terms={
+            "params": dict(params),
+            "indefinite": bool(indefinite),
+            "checkout_confirmation": {
+                "revision": 1,
+                "action": moderation.canonical_checkout_action(capability),
+            },
+        },
         frozen_at=now_dt, indefinite=bool(indefinite))
     order = Order(
         order_id=f"order-{vote_id}", product_key=ProductKey.MODERATION,

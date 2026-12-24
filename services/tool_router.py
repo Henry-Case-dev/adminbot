@@ -2635,12 +2635,37 @@ class ToolRouter:
             args_map = arguments if isinstance(arguments, dict) else {}
             target_raw = args_map.get("target_chat_id")
             if target_raw is not None:
+                try:
+                    target_num = int(target_raw)
+                except (TypeError, ValueError):
+                    target_num = None
+                source_num = int(getattr(ctx, "chat_id", 0) or 0)
+                # A resumed continuation carries the already-validated link
+                # context from its durable row.  The per-call link check still
+                # revalidates the active link, but the saved topic is the
+                # scope that was authorized for this exact source/target
+                # direction, so it is used when the step itself does not
+                # repeat a topic argument.  A different target never inherits
+                # it.
+                auth_args = args_map
+                saved_link_id = str(getattr(ctx, "link_id", "") or "")
+                saved_target = getattr(ctx, "link_target_chat_id", None)
+                if (saved_link_id and target_num is not None
+                        and target_num != source_num
+                        and saved_target is not None
+                        and int(saved_target) == target_num
+                        and not any(key in args_map for key in (
+                            "topic_id", "thread_id", "message_thread_id"))):
+                    saved_topic = getattr(ctx, "link_topic_id", None)
+                    if saved_topic is not None:
+                        auth_args = dict(args_map)
+                        auth_args["topic_id"] = saved_topic
                 link_db = getattr(self.deps, "db", None) \
                     or _lore_runtime.get_lore_db()
                 (ok_link, link_reason, active_link, link_action,
                  link_class, link_topic) = await _chat_links.authorize_tool_call(
-                        link_db, source_chat_id=int(getattr(ctx, "chat_id", 0) or 0),
-                        tool_name=name, arguments=args_map,
+                        link_db, source_chat_id=source_num,
+                        tool_name=name, arguments=auth_args,
                         user_id=getattr(ctx, "user_id", None),
                         bot=getattr(ctx, "bot", None))
                 if not ok_link:
@@ -2654,10 +2679,6 @@ class ToolRouter:
                         "message": "Действие с другим чатом отклонено: нет "
                                    "действующей разрешённой связи.",
                     }, ensure_ascii=False)
-                try:
-                    target_num = int(target_raw)
-                except (TypeError, ValueError):
-                    target_num = None
                 if active_link is not None and target_num is not None:
                     link_context = {
                         "authorized_target_chat_id": target_num,

@@ -6896,6 +6896,11 @@ async def _handle_confirm(callback, service, user_id: int, chat_id: int,
                                    if price_xtr is not None else None),
                 expected_price_xtr=price_xtr,
                 task_plan=task_plan,
+                checkout_confirmation={
+                    "revision": int(claim_revision) - 1,
+                    "action": _canonical_checkout_action(
+                        session.product_key.value),
+                },
                 claim_guard=lambda: _sessions.claim_current(
                     session.token, claim_revision),
                 order_id=purchase_order_id)

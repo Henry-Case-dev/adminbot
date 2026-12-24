@@ -51,7 +51,8 @@ CREATE TABLE IF NOT EXISTS action_goal_continuations (
     order_intent_id TEXT NOT NULL DEFAULT '',
     claim_token     TEXT NOT NULL DEFAULT '',
     executed_json   TEXT NOT NULL DEFAULT '[]',
-    inflight_json   TEXT NOT NULL DEFAULT ''
+    inflight_json   TEXT NOT NULL DEFAULT '',
+    link_topic_id   INTEGER
 )
 """
 
@@ -65,6 +66,7 @@ _NEW_COLUMNS = (
     ("claim_token", "TEXT NOT NULL DEFAULT ''"),
     ("executed_json", "TEXT NOT NULL DEFAULT '[]'"),
     ("inflight_json", "TEXT NOT NULL DEFAULT ''"),
+    ("link_topic_id", "INTEGER"),
 )
 
 #: Process-local liveness of claimed continuations.  Durable state + token
@@ -147,6 +149,12 @@ def _row(row) -> dict:
                             if checkout_chat_id is not None else None)
     except (TypeError, ValueError):
         checkout_chat_id = None
+    try:
+        link_topic_id = get("link_topic_id", None)
+        link_topic_id = (int(link_topic_id)
+                         if link_topic_id is not None else None)
+    except (TypeError, ValueError):
+        link_topic_id = None
     return {
         "continuation_id": str(get("continuation_id", 0) or ""),
         "chat_id": int(get("chat_id", 1) or 0),
@@ -165,6 +173,7 @@ def _row(row) -> dict:
         "source_chat_id": get("source_chat_id", 17),
         "target_chat_id": get("target_chat_id", 18),
         "data_class": str(get("data_class", 19) or ""),
+        "link_topic_id": link_topic_id,
         "state": str(get("state", 11) or ""),
         "last_error": str(get("last_error", 12) or ""),
         "created_at": int(get("created_at", 13) or 0),
@@ -213,6 +222,7 @@ async def register_continuation(db, *, chat_id: int, user_id: int,
                                 source_chat_id: int | None = None,
                                 target_chat_id: int | None = None,
                                 data_class: str = "",
+                                link_topic_id: int | None = None,
                                 order_intent_id: str = "",
                                 checkout_kind: str = "",
                                 checkout_id: str = "",
@@ -238,9 +248,10 @@ async def register_continuation(db, *, chat_id: int, user_id: int,
             "source_chat_id, target_chat_id, data_class, state, last_error, "
             "created_at, updated_at, checkout_kind, checkout_id, "
             "checkout_revision, checkout_chat_id, checkout_action, "
-            "order_intent_id, claim_token, executed_json, inflight_json) "
-            "VALUES (?,?,?,?,?,?,?,?,?,?,'{}',?,?,?,?,?,'waiting','',?,?,"
-            "?,?,?,?,?,?,'','[]','')" % CONTINUATIONS_TABLE,
+            "order_intent_id, claim_token, executed_json, inflight_json, "
+            "link_topic_id) VALUES "
+            "(?,?,?,?,?,?,?,?,?,?,'{}',?,?,?,?,?,'waiting','',?,?,"
+            "?,?,?,?,?,?,'','[]','',?)" % CONTINUATIONS_TABLE,
             (cid, int(chat_id), int(user_id),
              int(thread_id) if thread_id else None, str(goal_text or ""),
              str(pending_tool or ""), str(service_id or ""),
@@ -252,7 +263,8 @@ async def register_continuation(db, *, chat_id: int, user_id: int,
              str(checkout_kind or ""), str(checkout_id or ""),
              int(checkout_revision) if checkout_revision is not None else None,
              int(checkout_chat_id) if checkout_chat_id is not None else None,
-             str(checkout_action or ""), str(order_intent_id or "")))
+             str(checkout_action or ""), str(order_intent_id or ""),
+             int(link_topic_id) if link_topic_id is not None else None))
         return True
     try:
         await _write(db, op, op_name="continuation_register")
@@ -330,6 +342,38 @@ async def list_waiting(db, *, chat_id: int, user_id: int,
         db, chat_id=chat_id, user_id=user_id, order_id=order_id,
         order_checkout_id=order_checkout_id,
         continuation_id=continuation_id, states=("waiting",))
+
+
+async def list_pending_rows(db, *,
+                            states: tuple[str, ...] = ("waiting",
+                                                       "resuming")
+                            ) -> list[dict]:
+    """List non-terminal continuations for recovery scans only.
+
+    These rows are never addressed by chat+buyer alone: callers resolve their
+    concrete stored order/checkout identity before attempting a resume.
+    """
+    if db is None:
+        return []
+    # Read-only scan: a hot handler path (join/admin event) must not schedule
+    # DDL writes under an external SQLite write lock. Continuation rows exist
+    # only after register_continuation created the schema, so an absent table
+    # simply means there is nothing pending.
+    conn = _conn_of(db)
+    if conn is None:
+        return []
+    try:
+        values = tuple(str(state) for state in states)
+        if not values:
+            return []
+        cursor = await conn.execute(
+            "SELECT * FROM %s WHERE state IN (%s) ORDER BY created_at ASC, "
+            "continuation_id ASC" % (CONTINUATIONS_TABLE,
+                                     ",".join("?" for _ in values)),
+            values)
+        return [_row(r) for r in await cursor.fetchall()]
+    except Exception:
+        return []
 
 
 async def _claim(db, row: dict, token: str, now: int, *,
@@ -571,11 +615,35 @@ def _step_requires_delivery(name: str) -> bool:
 
 
 def _step_idempotent(name: str) -> bool:
+    """Whether a resumed/inflight step may be repeated after a crash.
+
+    A capability declaration's ``idempotent`` flag is authoritative.  Unknown
+    tools, missing declarations and any failure to read them fail closed
+    (non-idempotent) so a restart never repeats an external effect blindly.
+    """
+    tool = str(name or "").strip()
+    if not tool:
+        return False
+    try:
+        from services import capability_catalog as _catalog
+        decl = _catalog.declaration_for_tool(tool)
+    except Exception:
+        return False
+    if decl is not None:
+        try:
+            return bool(getattr(decl, "idempotent", False))
+        except Exception:
+            return False
     try:
         from services import tool_result as _tr
-        return bool(_tr.is_idempotent(name))
+        categories = getattr(_tr, "TOOL_CATEGORIES", None)
+        if not isinstance(categories, Mapping) or tool not in categories:
+            return False
+        idempotent_categories = set(
+            getattr(_tr, "IDEMPOTENT_CATEGORIES", ()) or ())
+        return str(categories.get(tool)) in idempotent_categories
     except Exception:
-        return True
+        return False
 
 
 def _classify_step_output(name: str, output, ctx, produced) -> tuple[bool, str, str]:
@@ -626,9 +694,162 @@ def _classify_step_output(name: str, output, ctx, produced) -> tuple[bool, str, 
     return status == _tr.STATUS_OK, status, reason
 
 
+def _canonical_checkout_action(value) -> str:
+    raw = str(value or "").strip().lower()
+    if not raw:
+        return ""
+    try:
+        from services import shop_moderation_intent as _intent
+        return str(_intent.canonical_checkout_action(raw) or raw)
+    except Exception:
+        return raw
+
+
+def _checkout_bound(row: Mapping) -> bool:
+    return bool(
+        str(row.get("pending_tool") or "") == "shop_service_request"
+        or row.get("checkout_kind")
+        or row.get("checkout_id")
+        or row.get("order_intent_id")
+        or row.get("checkout_chat_id") is not None
+        or row.get("checkout_action")
+        or row.get("checkout_revision") is not None
+        or row.get("order_id")
+    )
+
+
+async def _read_order_confirmation(db, order_id: str
+                                   ) -> tuple[dict | None, str]:
+    """Read the durable confirmed card revision/action of one order."""
+    oid = str(order_id or "").strip()
+    if not oid:
+        return None, "order_missing"
+    conn = _conn_of(db)
+    if conn is None:
+        return None, "order_store_unavailable"
+    try:
+        cursor = await conn.execute(
+            "SELECT quote_json FROM shop_orders WHERE order_id=?", (oid,))
+        row = await cursor.fetchone()
+    except Exception:
+        return None, "order_store_unavailable"
+    if row is None:
+        return None, "order_not_found"
+    try:
+        raw = row[0]
+    except Exception:
+        raw = None
+    if not raw:
+        return None, "quote_missing"
+    try:
+        payload = json.loads(raw)
+    except Exception:
+        return None, "quote_unreadable"
+    terms = payload.get("terms") if isinstance(payload, Mapping) else None
+    confirmation = (terms.get("checkout_confirmation")
+                    if isinstance(terms, Mapping) else None)
+    if not isinstance(confirmation, Mapping):
+        return None, "confirmation_missing"
+    try:
+        revision = int(confirmation.get("revision"))
+    except (TypeError, ValueError):
+        return None, "confirmation_incomplete"
+    action = _canonical_checkout_action(confirmation.get("action"))
+    if not action:
+        return None, "confirmation_incomplete"
+    return {"revision": revision, "action": action, "order_id": oid}, ""
+
+
+async def _verify_checkout_state(db, row: Mapping, *, order_id: str,
+                                 confirmed_revision: int | None = None,
+                                 confirmed_action: str = ""
+                                 ) -> tuple[bool, str, str]:
+    """Verify this continuation still belongs to the confirmed checkout card.
+
+    Returns ``(ok, state, reason)``.  A mismatch or an unverifiable bound row
+    is terminal: no follow-up external action may be dispatched for a checkout
+    whose confirmed revision/action no longer matches the card this plan
+    paused on.
+    """
+    if not _checkout_bound(row):
+        return True, "", ""
+    row_revision = row.get("checkout_revision")
+    row_action = _canonical_checkout_action(row.get("checkout_action"))
+    if row_revision is None or not row_action:
+        return False, "failed", "checkout_unverified"
+    explicit = None
+    if confirmed_revision is not None or str(confirmed_action or ""):
+        try:
+            exp_revision = (int(confirmed_revision)
+                            if confirmed_revision is not None else None)
+        except (TypeError, ValueError):
+            exp_revision = None
+        exp_action = _canonical_checkout_action(confirmed_action)
+        if exp_revision is None or not exp_action:
+            return False, "failed", "checkout_unverified"
+        explicit = {"revision": exp_revision, "action": exp_action}
+    lookup_id = str(order_id or "")
+    if not lookup_id:
+        lookup_id = str(row.get("order_id") or row.get("order_intent_id") or "")
+    durable, durable_reason = await _read_order_confirmation(db, lookup_id)
+    if durable is None:
+        if explicit is None:
+            logger.info("[continuation] checkout unverified | id=%s | "
+                        "order=%s | reason=%s",
+                        row.get("continuation_id"), lookup_id or "-",
+                        durable_reason or "order_missing")
+            return False, "failed", "checkout_unverified"
+        authoritative = explicit
+    else:
+        if explicit is not None and (
+                int(explicit["revision"]) != int(durable["revision"])
+                or explicit["action"] != durable["action"]):
+            return False, "failed", "checkout_unverified"
+        authoritative = durable
+    if row_action != authoritative["action"]:
+        return False, "failed", "checkout_changed"
+    if int(row_revision) != int(authoritative["revision"]):
+        return False, "failed", "revision_mismatch"
+    return True, "", ""
+
+
+def _apply_link_context(ctx, row: Mapping, arguments: Mapping | None) -> None:
+    """Restore the exact saved chat-link context for one resumed step.
+
+    The saved link is already validated; the foreign target is only exposed
+    on this step's context when the step actually addresses that saved target,
+    so a step meant for the source chat is never redirected to the linked
+    chat.
+    """
+    link_id = str(row.get("link_id") or "")
+    if not link_id:
+        return
+    source = int(row.get("source_chat_id") or row.get("chat_id") or 0)
+    saved_target = row.get("target_chat_id")
+    target = int(saved_target) if saved_target is not None else None
+    requested = None
+    if isinstance(arguments, Mapping):
+        raw_target = arguments.get("target_chat_id")
+        if raw_target is not None:
+            try:
+                requested = int(raw_target)
+            except (TypeError, ValueError):
+                requested = None
+    ctx.link_id = link_id
+    ctx.link_action = str(row.get("link_action") or "transfer")
+    ctx.link_data_class = str(row.get("data_class") or "")
+    ctx.link_topic_id = row.get("link_topic_id")
+    ctx.link_source_chat_id = source
+    ctx.link_target_chat_id = target
+    ctx.authorized_target_chat_id = (
+        target if (target is not None and requested is not None
+                   and requested != source and requested == target) else None)
+
+
 async def _resume_row(db, row: dict, *, token: str, router, bot,
                       order_id: str, action_result: Mapping | None,
-                      now: int) -> dict:
+                      now: int, confirmed_revision: int | None = None,
+                      confirmed_action: str = "") -> dict:
     from services import action_runtime as _ar
     from services import tool_loop as _tl
     from services import tool_result as _tr
@@ -673,7 +894,7 @@ async def _resume_row(db, row: dict, *, token: str, router, bot,
                 target_chat_id=int(row.get("target_chat_id") or 0),
                 action=str(row.get("link_action") or "transfer"),
                 user_id=int(row.get("user_id") or 0),
-                topic_id=row.get("thread_id"),
+                topic_id=row.get("link_topic_id"),
                 data_class=str(row.get("data_class") or ""), now=now)
         except Exception:
             link_ok, link_reason = False, "link_unavailable"
@@ -704,9 +925,24 @@ async def _resume_row(db, row: dict, *, token: str, router, bot,
         return {"continuation_id": cid, "state": "cancelled",
                 "reason": reason}
 
+    verified, verify_state, verify_reason = await _verify_checkout_state(
+        db, row, order_id=order_id,
+        confirmed_revision=confirmed_revision,
+        confirmed_action=confirmed_action)
+    if not verified:
+        await _update_claimed(
+            db, cid, token, now=now, state=verify_state or "failed",
+            error=verify_reason or "checkout_unverified",
+            action_result=action_result, remaining=remaining, results=results,
+            executed=rows_executed, inflight=None, clear_claim=True)
+        return {"continuation_id": cid,
+                "state": verify_state or "failed",
+                "reason": verify_reason or "checkout_unverified"}
+
     ctx = ToolContext(int(row["chat_id"]), str(row.get("goal_text") or ""),
                       bot=bot, user_id=int(row.get("user_id") or 0),
                       message_thread_id=row.get("thread_id"))
+    _apply_link_context(ctx, row, None)
     outputs_by_step: dict[str, Any] = {}
     for sid, raw in results.items():
         typed = _ar.TypedOutputs.from_dict(raw)
@@ -825,6 +1061,7 @@ async def _resume_row(db, row: dict, *, token: str, router, bot,
             setattr(ctx, "action_delivery_receipt", None)
         except Exception:
             pass
+        _apply_link_context(ctx, row, arguments)
         try:
             output = await router.dispatch(name, arguments, ctx)
         except Exception as exc:
@@ -907,13 +1144,22 @@ async def resume_for_target(db, *, chat_id: int, user_id: int, router,
                             order_checkout_id: str = "",
                             action_result: Mapping | None = None,
                             now: int | None = None,
-                            continuation_id: str = "") -> list[dict]:
+                            continuation_id: str = "",
+                            confirmed_revision: int | None = None,
+                            confirmed_action: str = "") -> list[dict]:
     """Execute waiting continuation steps through the existing ToolRouter.
 
     The target is a concrete continuation or concrete order/checkout identity;
     matching by chat+buyer is intentionally impossible.  Claiming is atomic,
     terminal confirmations are idempotent, and per-step progress is durable so
     a restart after an external action never repeats it blindly.
+
+    ``confirmed_revision``/``confirmed_action`` let a trusted caller supply
+    the confirmed card revision/action from its own durable order/task record;
+    it is cross-checked against the order quote when present and compared
+    exactly with the continuation's stored checkout identity.  A bound
+    continuation whose checkout cannot be verified fails closed before any
+    external step.
     """
     await _ensure_schema(db)
     moment = int(now if now is not None else time.time())
@@ -953,13 +1199,15 @@ async def resume_for_target(db, *, chat_id: int, user_id: int, router,
             outcomes.append(await _resume_row(
                 db, row, token=token, router=router, bot=bot,
                 order_id=str(order_id or ""),
-                action_result=action_result, now=moment))
+                action_result=action_result, now=moment,
+                confirmed_revision=confirmed_revision,
+                confirmed_action=confirmed_action))
         finally:
             _ACTIVE_CLAIMS.discard(token)
     return outcomes
 
 
 __all__ = [
-    "CONTINUATIONS_TABLE", "cancel_for_checkout", "list_waiting",
-    "register_continuation", "resume_for_target",
+    "CONTINUATIONS_TABLE", "cancel_for_checkout", "list_pending_rows",
+    "list_waiting", "register_continuation", "resume_for_target",
 ]

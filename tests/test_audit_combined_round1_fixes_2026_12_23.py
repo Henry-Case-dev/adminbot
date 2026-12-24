@@ -73,6 +73,28 @@ async def link_db(tmp_path, monkeypatch):
     await db.close()
 
 
+async def _seed_confirmation(db, order_id, *, revision=1, action="mute"):
+    from services.shop_store import SHOP_ORDERS_DDL
+    await db.db.execute(SHOP_ORDERS_DDL)
+    quote = json.dumps({
+        "terms": {
+            "checkout_confirmation": {
+                "revision": int(revision),
+                "action": str(action),
+            },
+        },
+    })
+    stamp = "2026-12-23T00:00:00+00:00"
+    await db.db.execute(
+        "INSERT OR REPLACE INTO shop_orders (order_id, product_key, "
+        "buyer_user_id, chat_id, origin_chat_id, status, financial_state, "
+        "draft_revision, version, quote_json, created_at, updated_at) "
+        "VALUES (?,?,?,?,?,?,?,?,?,?,?,?)",
+        (str(order_id), "moderation", 7, -1001, -1001, "completed",
+         "zero_price", 0, 1, quote, stamp, stamp))
+    await db.db.commit()
+
+
 @pytest.mark.asyncio
 async def test_chat_links_toolrouter_enforces_direction_scope_and_revocation(
         link_db):
@@ -159,15 +181,17 @@ async def test_link_revocation_cancels_dependent_continuation_after_restart(
                           "arguments": {"text": "dep"}}],
         link_id=link["link_id"], link_action="transfer",
         source_chat_id=-1001, target_chat_id=-1002, thread_id=5,
-        data_class="text", now=NOW)
+        link_topic_id=5, data_class="text", now=NOW)
     independent = await continuations.register_continuation(
         db, chat_id=-1001, user_id=7,
         remaining_steps=[{"step_id": "own", "tool": "send_message",
                           "arguments": {"text": "own"}}],
         checkout_kind="intake", checkout_id="own-checkout",
         order_intent_id="own-order", checkout_chat_id=-1001,
+        checkout_revision=1, checkout_action="mute",
         now=NOW)
     assert dep and independent
+    await _seed_confirmation(db, "own-order", revision=1, action="mute")
     assert await chat_links.revoke_link(
         db, link["link_id"], actor_user_id=9, reason="revoke", now=NOW + 2)
     # Fresh object/store sees cancellation persisted; reopen db after restart.
@@ -195,7 +219,9 @@ async def test_link_revocation_cancels_dependent_continuation_after_restart(
         remaining_steps=[{"step_id": "later", "tool": "send_message",
                           "arguments": {"text": "later"}}],
         checkout_kind="intake", checkout_id="late-checkout",
-        order_intent_id="late-order", checkout_chat_id=-1001, now=NOW + 4)
+        order_intent_id="late-order", checkout_chat_id=-1001,
+        checkout_revision=1, checkout_action="mute", now=NOW + 4)
+    await _seed_confirmation(db, "late-order", revision=1, action="mute")
     actions = await continuations.resume_for_target(
         db, chat_id=-1001, user_id=7, router=Router(), bot=bot,
         continuation_id=live,

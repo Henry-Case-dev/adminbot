@@ -2952,37 +2952,244 @@ class ShopVoteLifecycle:
             vote, outcome_ref=str(outcome.ref or ""))
         return True
 
-    async def _resume_goal_continuations(self, vote, *,
-                                         outcome_ref: str = "") -> None:
+    def _continuation_identity(self, vote) -> tuple[str, int | None, str]:
+        order_checkout_id = ""
+        confirmed_revision = None
+        confirmed_action = ""
+        order = _order_of(self._orders, str(vote.order_id))
+        if order is not None:
+            quote = getattr(order, "quote", None)
+            terms = getattr(quote, "terms", None)
+            params = (terms.get("params")
+                      if isinstance(terms, Mapping) else None)
+            if isinstance(params, Mapping):
+                order_checkout_id = str(params.get("proposal_ref") or "")
+            confirmation = (terms.get("checkout_confirmation")
+                            if isinstance(terms, Mapping) else None)
+            if isinstance(confirmation, Mapping):
+                raw_revision = confirmation.get("revision")
+                try:
+                    confirmed_revision = (
+                        int(raw_revision)
+                        if raw_revision is not None else None)
+                except (TypeError, ValueError):
+                    confirmed_revision = None
+                confirmed_action = str(confirmation.get("action") or "")
+        return order_checkout_id, confirmed_revision, confirmed_action
+
+    async def _resume_goal_continuations(
+            self, vote, *, outcome_ref: str = "",
+            action_result: Mapping[str, Any] | None = None) -> list[dict]:
         try:
             from services import action_continuations as _cont
             from handlers import direct_chat as _direct_chat
             service = getattr(_direct_chat, "_service", None)
             router = getattr(service, "tool_router", None)
             if router is None:
-                return
-            order_checkout_id = ""
-            order = _order_of(self._orders, str(vote.order_id))
-            if order is not None:
-                quote = getattr(order, "quote", None)
-                terms = getattr(quote, "terms", None)
-                params = (terms.get("params")
-                          if isinstance(terms, Mapping) else None)
-                if isinstance(params, Mapping):
-                    order_checkout_id = str(
-                        params.get("proposal_ref") or "")
-            await _cont.resume_for_target(
+                return []
+            (order_checkout_id, confirmed_revision,
+             confirmed_action) = self._continuation_identity(vote)
+            if action_result is None:
+                action_result = {
+                    "status": "success",
+                    "order_id": str(vote.order_id),
+                    "ref": str(outcome_ref or ""),
+                    "text": str(outcome_ref or ""),
+                }
+            return await _cont.resume_for_target(
                 self._db, chat_id=int(vote.chat_id),
                 user_id=int(vote.buyer_user_id), router=router,
                 bot=self._bot, order_id=str(vote.order_id),
                 order_checkout_id=order_checkout_id,
-                action_result={"status": "success",
-                               "order_id": str(vote.order_id),
-                               "ref": str(outcome_ref or ""),
-                               "text": str(outcome_ref or "")})
+                confirmed_revision=confirmed_revision,
+                confirmed_action=confirmed_action,
+                action_result=dict(action_result))
         except Exception:
             logger.warning("[shop-vote] continuation resume failed | vote=%s",
                            getattr(vote, "vote_id", "-"), exc_info=True)
+            return []
+
+    async def _deferred_moderation_fact(
+            self, vote) -> tuple[str, str, dict[str, Any] | None]:
+        """Resolve one deferred moderation vote to its terminal fact.
+
+        Applied is proven by the durable vote result (the deferred executor
+        marks it through the existing result seam); an un-applied terminal
+        directive is cancellation/expiry/failure.  A live directive waits.
+        """
+        from services import managed_directives as md
+        result = vote.result if isinstance(vote.result, Mapping) else {}
+        effect_state = str(result.get("effect_state") or "")
+        if effect_state == "applied" or result.get("deferred_applied_at"):
+            ref = str(result.get("effect_ref")
+                      or result.get("deferred_ref") or "")
+            return ("applied", ref, {
+                "status": "success", "order_id": str(vote.order_id),
+                "ref": ref, "text": ref})
+        if effect_state != "deferred":
+            return ("", "", None)
+        directive_id = str(result.get("deferred_directive_id") or "")
+        directive = None
+        if directive_id and self._db is not None:
+            try:
+                directive = await md.get_directive(self._db, directive_id)
+            except Exception:
+                directive = None
+        if directive is None:
+            return ("", "", None)
+        state = str(getattr(directive, "state", "") or "")
+        if state == md.STATE_CANCELLED:
+            return ("cancelled", "deferred_cancelled", {
+                "status": "cancelled", "order_id": str(vote.order_id),
+                "reason": "deferred_cancelled"})
+        if state in (md.STATE_EXPIRED, md.STATE_COMPLETED):
+            # The approved term elapsed without a proven effect.  The action
+            # did not happen; dependent steps must not claim its result.
+            return ("expired", "deferred_expired", {
+                "status": "failed", "order_id": str(vote.order_id),
+                "reason": "deferred_expired"})
+        if state == md.STATE_FAILED:
+            return ("failed", "deferred_failed", {
+                "status": "failed", "order_id": str(vote.order_id),
+                "reason": "deferred_failed"})
+        return ("", "", None)
+
+    async def _votes_for_continuation_row(
+            self, row: Mapping[str, Any]) -> list[VoteRecord]:
+        candidates: list[str] = []
+
+        def add(value) -> None:
+            text = str(value or "").strip()
+            if text and text not in candidates:
+                candidates.append(text)
+
+        add(row.get("order_id"))
+        add(row.get("order_intent_id"))
+        checkout_id = str(row.get("checkout_id") or "").strip()
+        checkout_kind = str(row.get("checkout_kind") or "").strip().lower()
+        if checkout_id:
+            try:
+                from services import shop_checkout_claim as _claim
+                if checkout_kind == "intake":
+                    add(_claim.order_id_intake(checkout_id))
+                elif checkout_kind == "panel":
+                    add(_claim.order_id_panel(checkout_id))
+            except Exception:
+                pass
+        found: list[VoteRecord] = []
+        seen: set[str] = set()
+        for order_ref in list(candidates):
+            try:
+                votes = self._store.list_for_order(order_ref)
+            except Exception:
+                votes = []
+            for vote in votes or ():
+                if vote.kind != KIND_MODERATION or vote.vote_id in seen:
+                    continue
+                seen.add(vote.vote_id)
+                found.append(vote)
+        if found:
+            return found
+        # A continuation may carry only a pre-order generation intent; match
+        # the user's durable orders by the saved checkout/proposal identity.
+        user_id = _int_or_none(row.get("user_id"))
+        store = getattr(self._orders, "store", self._orders)
+        lister = getattr(store, "list_by_user", None)
+        if user_id is None or not callable(lister):
+            return []
+        try:
+            orders = lister(int(user_id))
+        except Exception:
+            orders = []
+        for order in orders or ():
+            order_id = str(getattr(order, "order_id", "") or "")
+            if not order_id:
+                continue
+            quote = getattr(order, "quote", None)
+            terms = getattr(quote, "terms", None)
+            params = (terms.get("params")
+                      if isinstance(terms, Mapping) else None)
+            proposal_ref = (str(params.get("proposal_ref") or "")
+                            if isinstance(params, Mapping) else "")
+            if order_id not in candidates and (
+                    not checkout_id or proposal_ref != checkout_id):
+                continue
+            try:
+                votes = self._store.list_for_order(order_id)
+            except Exception:
+                votes = []
+            for vote in votes or ():
+                if vote.kind != KIND_MODERATION or vote.vote_id in seen:
+                    continue
+                seen.add(vote.vote_id)
+                found.append(vote)
+        return found
+
+    async def resume_deferred_continuations(
+            self, *, vote_id: str = "", directive_id: str = "",
+            order_id: str = "", now: int | None = None) -> list[dict]:
+        """Resume waiting continuations from terminal deferred moderation facts.
+
+        The durable vote result and directive state are the source of truth;
+        repeated triggers, restarts and duplicate confirmations are idempotent
+        because the continuation itself records its terminal outcome.
+        """
+        del now
+        if self._db is None:
+            return []
+        from services import action_continuations as _cont
+        from services import managed_directives as md
+        votes_by_id: dict[str, VoteRecord] = {}
+
+        def add_vote(candidate) -> None:
+            if (candidate is not None
+                    and candidate.kind == KIND_MODERATION
+                    and candidate.vote_id not in votes_by_id):
+                votes_by_id[candidate.vote_id] = candidate
+
+        if directive_id:
+            directive = None
+            try:
+                directive = await md.get_directive(
+                    self._db, str(directive_id))
+            except Exception:
+                directive = None
+            if directive is not None:
+                targets = (directive.targets
+                           if isinstance(directive.targets, Mapping) else {})
+                direct_vote = str(targets.get("vote_id") or "")
+                direct_order = str(targets.get("order_id")
+                                   or directive.order_id or "")
+                if direct_vote:
+                    add_vote(self._store.get(direct_vote))
+                if direct_order:
+                    for vote in self._store.list_for_order(direct_order) or ():
+                        add_vote(vote)
+        if vote_id:
+            add_vote(self._store.get(str(vote_id)))
+        if order_id:
+            for vote in self._store.list_for_order(str(order_id)) or ():
+                add_vote(vote)
+        if not votes_by_id and not (directive_id or vote_id or order_id):
+            try:
+                rows = await _cont.list_pending_rows(self._db)
+            except Exception:
+                rows = []
+            for row in rows or ():
+                for vote in await self._votes_for_continuation_row(row):
+                    add_vote(vote)
+        outcomes: list[dict] = []
+        for vote in votes_by_id.values():
+            fact, reason, action_result = (
+                await self._deferred_moderation_fact(vote))
+            if not fact or action_result is None:
+                continue
+            resumed = await self._resume_goal_continuations(
+                vote, outcome_ref=reason, action_result=action_result)
+            for outcome in resumed or ():
+                outcomes.append({"vote_id": vote.vote_id, "fact": fact,
+                                 **dict(outcome)})
+        return outcomes
 
     @staticmethod
     def _admin_rights_result_note(execution_intent: Mapping[str, Any]) -> str:
@@ -3682,11 +3889,19 @@ class ShopVoteLifecycle:
             logger.warning("[shop-vote] deferred reconciliation failed",
                            exc_info=True)
             deferred = []
+        resumed_continuations: list[dict] = []
+        try:
+            resumed_continuations = await self.resume_deferred_continuations(
+                now=int(now))
+        except Exception:      # noqa: BLE001 — continuation is recovered next tick
+            logger.warning("[shop-vote] deferred continuation resume failed",
+                           exc_info=True)
         return {"expired": expired, "finalizing": finalizing,
                 "approved": approved,
                 "executing": executing, "periodic_pending": periodic_pending,
                 "settled": settled, "guards": guards,
                 "cleanup": cleanup, "deferred": deferred,
+                "deferred_continuations": resumed_continuations,
                 "sessions_expired": expired_sessions,
                 "sessions_purged": purged,
                 "ballot_spool": flushed_ballots}
@@ -4232,6 +4447,13 @@ class ShopVoteLifecycle:
                     logger.warning(
                         "[shop-vote] periodic moderation cancel failed | "
                         "directive=%s", directive.directive_id, exc_info=True)
+            try:
+                await self.resume_deferred_continuations(
+                    order_id=str(order_id))
+            except Exception:      # noqa: BLE001 — cancellation stays durable
+                logger.warning("[shop-vote] deferred continuation cancel "
+                               "resume failed | order=%s", order_id,
+                               exc_info=True)
         if stopped:
             for vote in self._store.list_for_order(str(order_id)):
                 if vote.kind == KIND_MODERATION \
@@ -6478,10 +6700,42 @@ class ShopVoteLifecycleWorker:
                 "metrics": self.last_tick_metrics}
 
 
+async def resume_deferred_moderation_continuations(
+        db, *, lifecycle=None, vote_id: str = "", directive_id: str = "",
+        order_id: str = "", now: int | None = None) -> list[dict]:
+    """Reconcile waiting continuations after a deferred moderation event.
+
+    Hooks at the existing trigger/reconcile/admin-change boundaries call this
+    helper; it resolves the active lifecycle and delegates to the same durable
+    scan.  Failures are logged and never break the caller's event handling;
+    the waiting continuation is picked up again by recovery.
+    """
+    if db is None:
+        return []
+    target = lifecycle
+    if target is None:
+        try:
+            from handlers.shop_votes import get_shop_lifecycle
+            target = get_shop_lifecycle()
+        except Exception:
+            target = None
+    resume = getattr(target, "resume_deferred_continuations", None)
+    if not callable(resume):
+        return []
+    try:
+        return list(await resume(vote_id=vote_id, directive_id=directive_id,
+                                 order_id=order_id, now=now) or [])
+    except Exception:
+        logger.warning("[shop-vote] deferred continuation hook failed",
+                       exc_info=True)
+        return []
+
+
 __all__ = [
     "ActionGrantsVotePort", "BotPersonaPort", "CancelResult", "DecisionResult",
     "GrantsPort", "PersonaConflict", "PersonaPort", "PublishResult",
     "ShopVoteLifecycle", "ShopVoteLifecycleWorker", "VOTE_REF_PREFIX",
+    "resume_deferred_moderation_continuations",
 ]
 
 

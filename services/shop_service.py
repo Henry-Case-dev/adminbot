@@ -1489,6 +1489,8 @@ class ShopPaymentService:
                              indefinite: bool = False,
                              task_plan=None,
                              vote_policy: Mapping[str, Any] | None = None,
+                             checkout_confirmation:
+                             Mapping[str, Any] | None = None,
                              claim_guard: Callable[[], bool] | None = None,
                              order_id: str | None = None,
                              now: datetime | None = None) -> PurchaseResult:
@@ -1560,6 +1562,12 @@ class ShopPaymentService:
             # The intake froze this record before the card was confirmed; the
             # quote carries it so the executor/lifecycle cannot re-plan.
             context = replace(context, vote_policy=dict(vote_policy))
+        if checkout_confirmation is not None:
+            # Non-material metadata: the confirmed card revision/action is
+            # durable on the order and can be verified when a continuation
+            # resumes after confirmation.
+            context = replace(context,
+                              checkout_confirmation=dict(checkout_confirmation))
         offer = catalog.evaluate(
             spec.key, context, duration_seconds=duration_seconds,
             tier_id=tier_id, indefinite=bool(indefinite))

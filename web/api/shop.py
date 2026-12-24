@@ -431,6 +431,15 @@ async def _reconcile_moderation_priority(chat_id: int | None, *,
                 now = None
         await moderation_deferred.reconcile_deferred_obligations(
             db, bot, now=now, lifecycle=lifecycle, chat_id=chat_id)
+        try:
+            from services.shop_vote_lifecycle import (
+                resume_deferred_moderation_continuations,
+            )
+            await resume_deferred_moderation_continuations(
+                db, lifecycle=lifecycle, now=now)
+        except Exception:
+            logger.warning("[shop-web] deferred continuation resume failed | "
+                           "chat=%s", chat_id, exc_info=True)
     except Exception:      # noqa: BLE001 — config save must not fail on reconcile
         logger.warning("[shop-web] moderation priority reconcile failed | "
                        "chat=%s", chat_id, exc_info=True)
