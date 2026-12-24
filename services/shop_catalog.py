@@ -44,12 +44,13 @@ from services import hot_config as hot
 from services import shop_claims
 from services.shop_config import (
     ConfigSource,
+    MIGRATION_APPLIED_STATES,
+    MIGRATION_MARKER_KEY,
     MODERATION_ADMIN_ALLOWED_SETTING_KEY,
     MODERATION_AUTHORITY_PRIORITY_SETTING_KEY,
     PricingMode,
     ShopConfigError,
     ShopScope,
-    migration_applied as _marker_is_applied,
     parse_migration_marker,
 )
 
@@ -198,6 +199,10 @@ def duration_is_representable(duration_seconds: Any, *,
 
 class ShopCatalogError(Exception):
     """Базовая ошибка каталога."""
+
+
+class _SettingsReadError(ShopConfigError):
+    """The hot settings backend could not be read (not the same as absent)."""
 
 
 class UnscopedShopCatalogError(ShopCatalogError):
@@ -2118,8 +2123,9 @@ class ShopCatalog:
     def _global(self, key: str, default: Any = None) -> Any:
         try:
             return self._settings.get(key, default)
-        except Exception:      # noqa: BLE001 — unreadable = default
-            return default
+        except Exception as exc:      # noqa: BLE001 — distinguish read failure
+            raise _SettingsReadError(
+                f"shop settings read failed: {key}") from exc
 
     def _raw(self, key: str, default: Any = None) -> Any:
         present, value = self._local(key)
@@ -2135,10 +2141,10 @@ class ShopCatalog:
     def _migration_applied(self) -> bool:
         if self._scope.migration_state is not None:
             return self._scope.migration_applied
-        try:
-            return _marker_is_applied(self._settings)
-        except Exception:      # noqa: BLE001
-            return False
+        raw = self._global(MIGRATION_MARKER_KEY, None)
+        parsed = parse_migration_marker(raw)
+        return bool(parsed and str(parsed.get("state") or "")
+                    in MIGRATION_APPLIED_STATES)
 
     # --- payment-mode layer (owner 2026-12-16) -------------------------
     @staticmethod
@@ -2162,6 +2168,11 @@ class ShopCatalog:
         raw_mode = self._global(mode_key, _MISSING)
         token = self._parse_payment_token(raw_mode)
         if token == "free":
+            # A product-level free marker does not override a more specific
+            # canonical action rule that actually carries a positive tariff.
+            if (spec.key is ProductKey.MODERATION
+                    and self._global_action_rule_overrides_product_free(spec)):
+                return PAYMENT_MODE_PAID
             return PAYMENT_MODE_FREE
         if token == "fixed":
             # Explicit fixed 0/NULL means free, matching the project 0 rule.
@@ -2176,8 +2187,11 @@ class ShopCatalog:
             # Invalid legacy mode is a configuration error, never free.
             return PAYMENT_MODE_PAID
         if self._migration_applied():
-            # _product_mode resolves DEFAULT_FREE; legacy keys are ignored.
-            return PAYMENT_MODE_FREE
+            # _product_mode resolves DEFAULT_FREE; legacy keys are ignored,
+            # but an explicit inherited positive tariff still applies.
+            return (PAYMENT_MODE_PAID
+                    if self._global_has_positive_applicable_price(spec)
+                    else PAYMENT_MODE_FREE)
         tier_state, tiers = _read_tiers(
             self._global(spec.tiers_setting_key, _MISSING),
             product_key=spec.key.value)
@@ -2201,9 +2215,197 @@ class ShopCatalog:
         # Pre-migration absent legacy keys resolved to the legacy free default.
         return PAYMENT_MODE_FREE
 
+    @staticmethod
+    def _product_price_keys(spec: ProductSpec) -> tuple[str, ...]:
+        keys = [spec.price_setting_key]
+        if spec.key is ProductKey.IMAGE_GENERATION:
+            keys.insert(0, "billing.image_pack_price_xtr")
+        return tuple(keys)
+
+    def _global_action_rule_overrides_product_free(
+            self, spec: ProductSpec) -> bool:
+        """Whether a canonical global action rule carries a positive price.
+
+        Used only for the inherited payment-mode regime when a legacy global
+        product ``pricing_mode=free`` marker coexists with action-level rules.
+        Action-level rules are resolved before the product fallback; their
+        inherited paid regime must match a chat's explicit ``inherit``.
+        """
+        if spec.key is not ProductKey.MODERATION:
+            return False
+        for action in MODERATION_ONESHOT_ACTIONS:
+            token = self._parse_payment_token(
+                self._global(moderation_mode_key(action), _MISSING))
+            if token in ("free", "disabled", "inherit"):
+                continue
+            if token not in (None, "fixed", "tiers", "free_upto"):
+                continue
+            state, price = _read_price(
+                self._global(moderation_price_key(action), _MISSING))
+            if state is PriceState.CONFIGURED and int(price or 0) > 0:
+                return True
+        grid_state, tiers = _read_tiers(
+            self._global(spec.tiers_setting_key, _MISSING),
+            product_key=spec.key.value)
+        grid_positive = bool(
+            grid_state is PriceState.CONFIGURED and any(
+                t.price_xtr is not None and int(t.price_xtr or 0) > 0
+                for t in tiers))
+        if not grid_positive:
+            return False
+        for action in MODERATION_DURATION_ACTIONS:
+            token = self._parse_payment_token(
+                self._global(moderation_mode_key(action), _MISSING))
+            if token in ("tiers", "free_upto"):
+                return True
+        return False
+
+    def _global_has_positive_applicable_price(self, spec: ProductSpec) -> bool:
+        """Whether global scope has a genuinely positive *applicable* tariff.
+
+        Used to distinguish an inherited paid tariff from the default-free
+        legacy regime after the migration.  A non-moderation product without
+        an explicit pricing_mode is default-free: its stale legacy price/tiers
+        are not a runtime source.  A one-shot moderation action never uses the
+        duration grid; only a canonical action price applies.  Corrupt values
+        stay INVALID in the resolver and are never treated as positive here.
+        """
+        if spec.key is not ProductKey.MODERATION:
+            # After the applied migration an absent product pricing_mode is
+            # the documented default-free regime; stale legacy keys are not a
+            # runtime paid source (see _global_effective_legacy_mode).
+            return False
+        for action in MODERATION_ONESHOT_ACTIONS:
+            mode_raw = self._global(moderation_mode_key(action), _MISSING)
+            token = self._parse_payment_token(mode_raw)
+            if token in ("free", "disabled", "inherit"):
+                continue
+            if token not in (None, "fixed", "tiers", "free_upto"):
+                continue
+            state, price = _read_price(
+                self._global(moderation_price_key(action), _MISSING))
+            if state is PriceState.CONFIGURED and int(price or 0) > 0:
+                return True
+        grid_state, tiers = _read_tiers(
+            self._global(spec.tiers_setting_key, _MISSING),
+            product_key=spec.key.value)
+        grid_positive = bool(
+            grid_state is PriceState.CONFIGURED and any(
+                t.price_xtr is not None and int(t.price_xtr or 0) > 0
+                for t in tiers))
+        if not grid_positive:
+            return False
+        for action in MODERATION_DURATION_ACTIONS:
+            mode_raw = self._global(moderation_mode_key(action), _MISSING)
+            token = self._parse_payment_token(mode_raw)
+            if token in ("free", "disabled", "inherit", "fixed"):
+                continue
+            if token in (None, "", "tiers", "free_upto"):
+                return True
+        return False
+
     def _global_legacy_payment_override(self, spec: ProductSpec) -> str:
         """Legacy editor/payment regime read from global pricing keys."""
         return self._global_effective_legacy_mode(spec)
+
+    def _local_payment_mode_explicit(self, spec: ProductSpec) -> bool:
+        """True when the chat has a newer explicit payment_mode decision."""
+        key = spec.payment_mode_setting_key
+        present, raw = self._local(key)
+        if not present or raw in (None, ""):
+            return False
+        token = self._parse_payment_token(raw)
+        return token in (PAYMENT_MODE_INHERIT, PAYMENT_MODE_FREE,
+                         PAYMENT_MODE_PAID)
+
+    @staticmethod
+    def _raw_is_explicit_zero(raw: Any) -> bool:
+        if raw is None or raw is _MISSING:
+            return raw is None
+        if isinstance(raw, str) and not raw.strip():
+            return True
+        state, value = _read_price(raw)
+        return state is PriceState.CONFIGURED and int(value or 0) == 0
+
+    def _local_product_legacy_free(self, spec: ProductSpec) -> bool:
+        """Explicit legacy local free marker/zero of the product unit.
+
+        A newer explicit chat payment_mode (free/paid/inherit) supersedes the
+        historical marker. A duration grid is never treated as a one-shot
+        price; an explicit product free mode still makes the product free.
+        """
+        if self._local_payment_mode_explicit(spec):
+            return False
+        mode_key = f"shop.products.{spec.key.value}.pricing_mode"
+        mode_present, mode_raw = self._local(mode_key)
+        token = (self._parse_payment_token(mode_raw)
+                 if mode_present else None)
+        if token == "free":
+            return True
+        if token == "inherit":
+            return False
+        if token in ("tiers", "free_upto", "disabled"):
+            return False
+        if token not in (None, "fixed"):
+            return False
+        price_present = False
+        price_raw: Any = _MISSING
+        for key in self._product_price_keys(spec):
+            present, raw = self._local(key)
+            if present:
+                price_present = True
+                price_raw = raw
+                break
+        if mode_present and token == "fixed":
+            if not price_present:
+                return False
+            return self._raw_is_explicit_zero(price_raw)
+        if mode_present and token is None and mode_raw not in (None, ""):
+            return False
+        # No explicit mode: only an explicit saved local zero/NULL price
+        # without an active shared duration grid is a legacy free marker.
+        if not price_present or not self._raw_is_explicit_zero(price_raw):
+            return False
+        grid_state, _tiers = self._shared_grid(spec)
+        return grid_state is not PriceState.CONFIGURED
+
+    def _global_product_legacy_free(self, spec: ProductSpec) -> bool:
+        """Explicit legacy global product free marker/zero."""
+        pm_raw = self._global(spec.payment_mode_setting_key, _MISSING)
+        pm_token = self._parse_payment_token(pm_raw)
+        if pm_token in (PAYMENT_MODE_PAID, PAYMENT_MODE_INHERIT):
+            return False
+        mode_key = f"shop.products.{spec.key.value}.pricing_mode"
+        mode_raw = self._global(mode_key, _MISSING)
+        token = self._parse_payment_token(mode_raw)
+        if token == "free":
+            return True
+        if token == "inherit":
+            return False
+        if token in ("tiers", "free_upto", "disabled"):
+            return False
+        if token not in (None, "fixed"):
+            return False
+        price_present = False
+        price_raw: Any = _MISSING
+        for key in self._product_price_keys(spec):
+            present, raw = self._present(ConfigSource.GLOBAL_PRODUCT, key)
+            if present:
+                price_present = True
+                price_raw = raw
+                break
+        if mode_raw not in (_MISSING, None, "") and token == "fixed":
+            if not price_present:
+                return False
+            return self._raw_is_explicit_zero(price_raw)
+        if mode_raw not in (_MISSING, None, "") and token is None:
+            return False
+        if not price_present or not self._raw_is_explicit_zero(price_raw):
+            return False
+        grid_state, _tiers = _read_tiers(
+            self._global(spec.tiers_setting_key, _MISSING),
+            product_key=spec.key.value)
+        return grid_state is not PriceState.CONFIGURED
 
     def _legacy_payment_override(self, spec: ProductSpec) -> str:
         """Editor mode for a scope that only has the historical pricing keys.
@@ -2513,7 +2715,12 @@ class ShopCatalog:
     def global_payment_mode(self) -> str:
         """Owner-level shop payment mode ("services" or "free")."""
         for spec in self._specs.values():
-            return self._payment_state(spec).shop_mode
+            try:
+                return self._payment_state(spec).shop_mode
+            except _SettingsReadError:
+                logger.warning("[shop-catalog] settings read failed | "
+                               "global payment mode", exc_info=True)
+                return GLOBAL_PAYMENT_MODE_SERVICES
         return GLOBAL_PAYMENT_MODE_SERVICES
 
     def _saved_tiers_absent(self, spec: ProductSpec) -> bool:
@@ -2615,58 +2822,170 @@ class ShopCatalog:
             else False
 
         if kind == "one_shot":
-            levels = (
-                (f"shop.moderation.actions.{canonical}.price_xtr",
-                 ConfigSource.CHAT_ACTION),
-                (f"shop.moderation.actions.{canonical}.price_xtr",
-                 ConfigSource.GLOBAL_ACTION),
-                # Compatibility with the pre-architecture explicit product
-                # fixed/free value.  A duration grid is never a one-shot price.
-                (spec.price_setting_key, ConfigSource.CHAT_PRODUCT),
-                (spec.price_setting_key, ConfigSource.GLOBAL_PRODUCT),
-            )
-            price: int | None = None
-            state = PriceState.MISSING
-            source = ConfigSource.GLOBAL_ACTION
-            seen_any = False
-            for key, level in levels:
-                present, raw = self._present(level, key)
+            action_mode_key = moderation_mode_key(canonical)
+            action_price_key = moderation_price_key(canonical)
+
+            def _action_mode_token(level: ConfigSource) -> tuple[bool, str | None, Any]:
+                if level is ConfigSource.CHAT_ACTION:
+                    present, raw = self._local(action_mode_key)
+                else:
+                    raw = self._global(action_mode_key, _MISSING)
+                    present = raw is not _MISSING
+                if not present or raw in (None, ""):
+                    return False, None, raw
+                return True, self._parse_payment_token(raw), raw
+
+            def _parse_action_level(level: ConfigSource) -> tuple[int | None, tuple[PriceTier, ...], PriceState, str | None, PricingMode, ConfigSource]:
+                mode_present, mode_token, mode_raw = _action_mode_token(level)
+                if mode_present and mode_token == "free":
+                    return 0, (), PriceState.CONFIGURED, None, PricingMode.FREE, level
+                if mode_present and mode_token == "disabled":
+                    return (None, (), PriceState.CONFIGURED, "disabled",
+                            PricingMode.DISABLED, level)
+                if mode_present and mode_token == "inherit":
+                    # Explicit inherit falls to the inherited level; a stored
+                    # NULL price placeholder is not an explicit free value.
+                    return None, (), PriceState.MISSING, None, PricingMode.FIXED, level
+                if mode_present and mode_token not in (
+                        None, "fixed", "tiers", "free_upto"):
+                    return (None, (), PriceState.INVALID, "invalid_mode",
+                            PricingMode.FIXED, level)
+                if level is ConfigSource.CHAT_ACTION:
+                    present, raw = self._local(action_price_key)
+                else:
+                    raw = self._global(action_price_key, _MISSING)
+                    present = raw is not _MISSING
                 if not present:
-                    continue
-                if level in (ConfigSource.CHAT_PRODUCT,
-                             ConfigSource.GLOBAL_PRODUCT):
-                    # Only an explicit fixed product value without a duration
-                    # grid is compatible; a product grid/paid duration is not
-                    # a one-shot price.
-                    grid_state, _grid = self._shared_grid(spec)
-                    if grid_state is PriceState.CONFIGURED:
-                        continue
-                    product_mode, _product_source, _product_issue = \
-                        self._product_mode(spec)
-                    if product_mode is not PricingMode.FIXED:
-                        continue
-                seen_any = True
-                source = level
+                    return None, (), PriceState.MISSING, None, PricingMode.FIXED, level
                 if raw is None or (isinstance(raw, str) and not raw.strip()):
-                    price, state = 0, PriceState.CONFIGURED
-                    break
+                    return 0, (), PriceState.CONFIGURED, None, PricingMode.FREE, level
                 parsed_state, parsed = _read_price(raw)
                 if parsed_state is PriceState.INVALID:
                     return (None, (), PriceState.INVALID, "invalid_price",
-                            PricingMode.FIXED, level, None, kind, False)
-                price = int(parsed or 0)
-                state = PriceState.CONFIGURED
-                break
-            if not seen_any or state is not PriceState.CONFIGURED:
-                return (None, (), PriceState.INVALID, "action_price_missing",
-                        PricingMode.FIXED, source, None, kind, False)
-            enabled_state, enabled_source = self._resolve_enabled(
-                spec, canonical)
-            mode = PricingMode.FREE if int(price or 0) == 0 else PricingMode.FIXED
-            return (price, (), PriceState.CONFIGURED, None, mode, source,
-                    None, kind, False)
+                            PricingMode.FIXED, level)
+                value = int(parsed or 0)
+                return (value, (), PriceState.CONFIGURED, None,
+                        (PricingMode.FREE if value == 0 else PricingMode.FIXED),
+                        level)
+
+            # 1. Chat action-level decision (most specific).
+            price, tiers, state, issue, mode, source = _parse_action_level(
+                ConfigSource.CHAT_ACTION)
+            if state is PriceState.INVALID or mode is PricingMode.DISABLED:
+                return (price, tiers, state, issue, mode, source, None, kind, False)
+            if state is PriceState.CONFIGURED:
+                return (price, tiers, state, issue, mode, source, None, kind, False)
+
+            # 2. Explicit local product free marker/zero. A one-shot action
+            # never inherits the duration grid or another action's price.
+            # A globally disabled action stays disabled: availability is not
+            # overridden by a legacy product-level free marker.
+            global_mode_present, global_mode_token, _global_mode_raw = (
+                _action_mode_token(ConfigSource.GLOBAL_ACTION))
+            if global_mode_present and global_mode_token == "disabled":
+                return (None, (), PriceState.CONFIGURED, "disabled",
+                        PricingMode.DISABLED, ConfigSource.GLOBAL_ACTION,
+                        None, kind, False)
+            if self._local_product_legacy_free(spec):
+                return (0, (), PriceState.CONFIGURED, None, PricingMode.FREE,
+                        ConfigSource.CHAT_PRODUCT, None, kind, False)
+
+            # 3. Compatible explicit fixed product value of the same chat,
+            # only without an active shared duration grid.
+            grid_state, _grid = self._shared_grid(spec)
+            product_mode, _product_source, _product_issue = \
+                self._product_mode(spec)
+            if grid_state is not PriceState.CONFIGURED \
+                    and product_mode is PricingMode.FIXED \
+                    and not self._local_payment_mode_explicit(spec):
+                for key in self._product_price_keys(spec):
+                    present, raw = self._local(key)
+                    if not present:
+                        continue
+                    if raw is None or (isinstance(raw, str)
+                                       and not raw.strip()):
+                        return (0, (), PriceState.CONFIGURED, None,
+                                PricingMode.FREE, ConfigSource.CHAT_PRODUCT,
+                                None, kind, False)
+                    parsed_state, parsed = _read_price(raw)
+                    if parsed_state is PriceState.INVALID:
+                        return (None, (), PriceState.INVALID, "invalid_price",
+                                PricingMode.FIXED, ConfigSource.CHAT_PRODUCT,
+                                None, kind, False)
+                    value = int(parsed or 0)
+                    return (value, (), PriceState.CONFIGURED, None,
+                            (PricingMode.FREE if value == 0
+                             else PricingMode.FIXED),
+                            ConfigSource.CHAT_PRODUCT, None, kind, False)
+
+            # 4. Global action-level decision.
+            price, tiers, state, issue, mode, source = _parse_action_level(
+                ConfigSource.GLOBAL_ACTION)
+            if state is PriceState.INVALID or mode is PricingMode.DISABLED:
+                return (price, tiers, state, issue, mode, source, None, kind, False)
+            if state is PriceState.CONFIGURED:
+                return (price, tiers, state, issue, mode, source, None, kind, False)
+
+            # 5. Global explicit product free marker/zero.
+            if self._global_product_legacy_free(spec):
+                return (0, (), PriceState.CONFIGURED, None, PricingMode.FREE,
+                        ConfigSource.GLOBAL_PRODUCT, None, kind, False)
+
+            # 6. Compatible global product fixed value without a grid.
+            grid_state, _grid = _read_tiers(
+                self._global(spec.tiers_setting_key, _MISSING),
+                product_key=spec.key.value)
+            if grid_state is not PriceState.CONFIGURED \
+                    and product_mode is PricingMode.FIXED:
+                for key in self._product_price_keys(spec):
+                    present, raw = self._present(
+                        ConfigSource.GLOBAL_PRODUCT, key)
+                    if not present:
+                        continue
+                    if raw is None or (isinstance(raw, str)
+                                       and not raw.strip()):
+                        return (0, (), PriceState.CONFIGURED, None,
+                                PricingMode.FREE, ConfigSource.GLOBAL_PRODUCT,
+                                None, kind, False)
+                    parsed_state, parsed = _read_price(raw)
+                    if parsed_state is PriceState.INVALID:
+                        return (None, (), PriceState.INVALID, "invalid_price",
+                                PricingMode.FIXED, ConfigSource.GLOBAL_PRODUCT,
+                                None, kind, False)
+                    value = int(parsed or 0)
+                    return (value, (), PriceState.CONFIGURED, None,
+                            (PricingMode.FREE if value == 0
+                             else PricingMode.FIXED),
+                            ConfigSource.GLOBAL_PRODUCT, None, kind, False)
+
+            # 7. Known enabled action without an applicable price after normal
+            # inheritance is free (0) for an ordinary user. Config read
+            # failures, incomplete mandatory migration and corrupt values are
+            # never turned into free authorization.
+            if not self._migration_applied():
+                return (None, (), PriceState.INVALID,
+                        "action_price_missing", PricingMode.FIXED,
+                        source, None, kind, False)
+            return (0, (), PriceState.CONFIGURED, None, PricingMode.FREE,
+                    ConfigSource.DEFAULT_FREE, None, kind, False)
 
         # --- long action: exactly four modes, one shared grid --------------
+        # Explicit local product free has priority over an inherited global
+        # action rule/price (old explicit free retains force). A same-chat
+        # action-level mode stays more specific.
+        local_action_present, local_action_raw = self._local(
+            moderation_mode_key(canonical))
+        local_action_empty = (not local_action_present
+                              or local_action_raw in (None, ""))
+        if local_action_empty and self._local_product_legacy_free(spec):
+            # A globally disabled action stays disabled; local legacy free
+            # price overrides inherited price/tariff rules, not availability.
+            raw_global_action_mode = self._global(
+                moderation_mode_key(canonical), _MISSING)
+            if self._parse_payment_token(raw_global_action_mode) \
+                    != "disabled":
+                return (0, (), PriceState.CONFIGURED, None, PricingMode.FREE,
+                        ConfigSource.CHAT_PRODUCT, None, kind, blocked)
         mode: ModerationPricingMode | None = None
         source = ConfigSource.GLOBAL_ACTION
         issue: str | None = None
@@ -2778,7 +3097,16 @@ class ShopCatalog:
             saved_tiers = tiers if tiers_state is PriceState.CONFIGURED else ()
             return (0, saved_tiers, PriceState.CONFIGURED, None,
                     PricingMode.FREE, source, None, kind, blocked)
-        if tiers_state is PriceState.MISSING or not tiers:
+        if tiers_state is PriceState.MISSING:
+            # A paid/tier rule without a configured tariff grid creates no
+            # amount and no block for a known enabled action: the effective
+            # price is free (0). A corrupt/empty grid stays INVALID above.
+            if not self._migration_applied():
+                return (None, (), PriceState.INVALID, "tiers_empty",
+                        mode_value, source, free_upto, kind, blocked)
+            return (0, (), PriceState.CONFIGURED, None, PricingMode.FREE,
+                    ConfigSource.DEFAULT_FREE, None, kind, blocked)
+        if not tiers:
             return (None, (), PriceState.INVALID, "tiers_empty",
                     mode_value, source, free_upto, kind, blocked)
         if mode is ModerationPricingMode.FREE_UPTO:
@@ -3077,7 +3405,8 @@ class ShopCatalog:
                     # configuration that returns when free ends.  Ignore
                     # dormant legacy local free/zero markers exactly like the
                     # paid branch and recover the actual saved paid shape.
-                    recovered = self._saved_paid_shape(spec)
+                    recovered = self._saved_paid_shape(
+                        spec, action_key=action_key, action_kind=action_kind)
                     if recovered is not None:
                         (saved_mode, saved_price, saved_source,
                          saved_state, saved_issue,
@@ -3113,7 +3442,8 @@ class ShopCatalog:
                 # of staying free.  An established zero tariff
                 # (pricing_mode=fixed/tiers with price 0) stays free because
                 # 0 means free; an action-level free rule stays free too.
-                saved = self._saved_paid_shape(spec)
+                saved = self._saved_paid_shape(
+                    spec, action_key=action_key, action_kind=action_kind)
                 if saved is not None:
                     price, tiers, state, issue, mode, source = saved
                     # The recovered paid shape is the active saved pricing
@@ -3132,6 +3462,29 @@ class ShopCatalog:
             payment_mode = (PAYMENT_MODE_FREE
                             if mode is PricingMode.FREE
                             else PAYMENT_MODE_PAID)
+        # A known enabled service/action without an applicable price after a
+        # successful config read is free (0) for an ordinary user. Corrupt
+        # values, disabled/unknown actions, migration blocks and unreadable
+        # configuration never reach this default (state stays INVALID).
+        absent_price = (
+            state is PriceState.MISSING
+            or (state is PriceState.INVALID
+                and issue in _FREE_ALLOWED_ABSENT_ISSUES)
+        )
+        migration_blocks_free = not self._migration_applied()
+        if (absent_price and enabled
+                and not migration_blocks_free
+                and mode is not PricingMode.DISABLED
+                and payment_issue is None):
+            price, tiers, state, issue = 0, (), PriceState.CONFIGURED, None
+            mode = PricingMode.FREE
+            source = ConfigSource.DEFAULT_FREE
+            free_upto = None
+            if ps.layer_mode is None and not ps.issue:
+                # No explicit payment-mode decision exists: report the actual
+                # effective regime (free) instead of a stale paid label.
+                payment_mode = PAYMENT_MODE_FREE
+                payment_source = source.value
         if mode is PricingMode.DISABLED:
             enabled = False
         revision = _revision(
@@ -3179,16 +3532,19 @@ class ShopCatalog:
             None,
         )
 
-    def _saved_paid_shape(self, spec: ProductSpec
-                          ) -> tuple[int | None, tuple[PriceTier, ...],
-                                     PriceState, str | None, PricingMode,
-                                     ConfigSource] | None:
+    def _saved_paid_shape(
+            self, spec: ProductSpec, *, action_key: str | None = None,
+            action_kind: str | None = None
+    ) -> tuple[int | None, tuple[PriceTier, ...],
+               PriceState, str | None, PricingMode,
+               ConfigSource] | None:
         """Recover the saved paid shape when a paid layer overrides old free.
 
         The legacy free marker (``pricing_mode=free`` / explicit legacy zero)
         is not a paid shape.  Tiers and a positive fixed price are checked in
         local scope first, then global scope; absent/corrupt values are never
-        silently converted to free.
+        silently converted to free.  A one-shot moderation action never takes
+        the duration grid as its saved price.
         """
         levels: list[tuple[str, ConfigSource]] = []
         if self._scope.chat_id is not None:
@@ -3201,23 +3557,74 @@ class ShopCatalog:
                 return raw if present else _MISSING
             return self._global(key, _MISSING)
 
-        for kind, source in levels:
-            raw = _read(spec.tiers_setting_key, kind)
-            if raw is _MISSING:
-                continue
-            tier_state, tiers = _read_tiers(
-                raw, product_key=spec.key.value)
-            if tier_state is PriceState.INVALID:
-                return (None, (), PriceState.INVALID, "invalid_tiers",
-                        PricingMode.TIERS, source)
-            if tier_state is PriceState.CONFIGURED and tiers:
-                return (None, tiers, PriceState.CONFIGURED, None,
-                        PricingMode.TIERS, source)
+        one_shot = (spec.key is ProductKey.MODERATION
+                    and action_kind == "one_shot")
+        if not one_shot:
+            for kind, source in levels:
+                raw = _read(spec.tiers_setting_key, kind)
+                if raw is _MISSING:
+                    continue
+                tier_state, tiers = _read_tiers(
+                    raw, product_key=spec.key.value)
+                if tier_state is PriceState.INVALID:
+                    return (None, (), PriceState.INVALID, "invalid_tiers",
+                            PricingMode.TIERS, source)
+                if tier_state is PriceState.CONFIGURED and tiers:
+                    return (None, tiers, PriceState.CONFIGURED, None,
+                            PricingMode.TIERS, source)
 
         price_keys = [spec.price_setting_key]
         if spec.key is ProductKey.IMAGE_GENERATION:
             price_keys.insert(0, "billing.image_pack_price_xtr")
+        if one_shot:
+            # A canonical action price is the saved paid shape of a one-shot
+            # action.  This restores a saved action tariff when a newer paid
+            # layer overrides an older product-level free marker.
+            for kind, source in reversed(levels):
+                action_mode_key = moderation_mode_key(
+                    moderation_pricing_action(action_key or "") or "")
+                if kind == "local":
+                    mode_present, mode_raw = self._local(action_mode_key)
+                    price_present, raw = self._local(
+                        moderation_price_key(
+                            moderation_pricing_action(action_key or "") or ""))
+                else:
+                    mode_raw = self._global(action_mode_key, _MISSING)
+                    mode_present = mode_raw is not _MISSING
+                    raw = self._global(
+                        moderation_price_key(
+                            moderation_pricing_action(action_key or "") or ""),
+                        _MISSING)
+                    price_present = raw is not _MISSING
+                token = (self._parse_payment_token(mode_raw)
+                         if mode_present and mode_raw not in (None, "")
+                         else None)
+                if token in ("free", "disabled", "inherit"):
+                    continue
+                if token not in (None, "fixed", "tiers", "free_upto"):
+                    return (None, (), PriceState.INVALID, "invalid_mode",
+                            PricingMode.FIXED, source)
+                if not price_present:
+                    continue
+                if raw is None or (isinstance(raw, str) and not raw.strip()):
+                    return None
+                state, value = _read_price(raw)
+                if state is PriceState.INVALID:
+                    return (None, (), PriceState.INVALID, "invalid_price",
+                            PricingMode.FIXED, source)
+                if state is PriceState.CONFIGURED:
+                    value = int(value or 0)
+                    if value > 0:
+                        return (value, (), PriceState.CONFIGURED, None,
+                                PricingMode.FIXED, source)
+                    return None
+            # A compatible product-level fixed price is only a paid shape
+            # when no duration grid is the active product tariff.
+            grid_state, _grid = self._shared_grid(spec)
+            if grid_state is PriceState.CONFIGURED:
+                return None
         saw_invalid = False
+        invalid_source = ConfigSource.GLOBAL_PRODUCT
         for kind, source in levels:
             for key in price_keys:
                 raw = _read(key, kind)
@@ -3226,6 +3633,7 @@ class ShopCatalog:
                 p_state, p_val = _read_price(raw)
                 if p_state is PriceState.INVALID:
                     saw_invalid = True
+                    invalid_source = source
                     continue
                 if p_state is PriceState.CONFIGURED:
                     value = int(p_val or 0)
@@ -3235,7 +3643,11 @@ class ShopCatalog:
                     # zero is the legacy free sentinel, not a paid shape.
         if saw_invalid:
             return (None, (), PriceState.INVALID, "invalid_price",
-                    PricingMode.FIXED, ConfigSource.GLOBAL_PRODUCT)
+                    PricingMode.FIXED, invalid_source)
+        if one_shot:
+            # No compatible saved paid one-shot price: leave the resolved
+            # free default (0) in place.
+            return None
         return (None, (), PriceState.INVALID, "fixed_price_missing",
                 PricingMode.FIXED, ConfigSource.GLOBAL_PRODUCT)
 
@@ -3346,6 +3758,34 @@ class ShopCatalog:
         canonical_action = None
         if spec.key is ProductKey.MODERATION and action_key:
             canonical_action = moderation_action_key({"action_key": action_key})
+        try:
+            result = self._effective_impl(spec, canonical_action)
+            return self._guard_incomplete_migration(
+                spec, canonical_action, result)
+        except _SettingsReadError:
+            logger.warning("[shop-catalog] settings read failed | product=%s | "
+                           "action=%s", spec.key.value, canonical_action,
+                           exc_info=True)
+            return self._unavailable_effective(
+                spec, canonical_action, "config_unavailable")
+
+    def _guard_incomplete_migration(
+            self, spec: ProductSpec, action_key: str | None,
+            effective: EffectiveProduct) -> EffectiveProduct:
+        """A mandatory migration not completed cannot authorize free use."""
+        if not self._scope.require_migration_for_legacy:
+            return effective
+        if self._migration_applied():
+            return effective
+        if (effective.enabled
+                and effective.price_state is PriceState.CONFIGURED
+                and effective.pricing_mode is PricingMode.FREE):
+            return self._unavailable_effective(
+                spec, action_key, "config_pending_migration")
+        return effective
+
+    def _effective_impl(self, spec: ProductSpec,
+                        canonical_action: str | None) -> EffectiveProduct:
         if (spec.key is ProductKey.MODERATION and canonical_action is None
                 and self._moderation_canonical_rules_present()):
             return self.moderation_reference()
@@ -3423,6 +3863,16 @@ class ShopCatalog:
     def moderation_reference(self) -> EffectiveProduct:
         """Reference view of the ONE shared moderation grid (no action chosen)."""
         spec = self.get_spec(ProductKey.MODERATION)
+        try:
+            result = self._moderation_reference_impl(spec)
+            return self._guard_incomplete_migration(spec, None, result)
+        except _SettingsReadError:
+            logger.warning("[shop-catalog] settings read failed | "
+                           "product=moderation | reference", exc_info=True)
+            return self._unavailable_effective(
+                spec, None, "config_unavailable")
+
+    def _moderation_reference_impl(self, spec: ProductSpec) -> EffectiveProduct:
         scope_unavailable = (self._scope.chat_id is not None
                              and not self._scope.available)
         if scope_unavailable:
@@ -3525,6 +3975,11 @@ class ShopCatalog:
             # capability.
             reasons.append(UnavailableReason.TARGET_UNAVAILABLE)
 
+        if effective.pricing_issue in ("config_unavailable",
+                                       "scope_unavailable"):
+            reasons.append(UnavailableReason.CONFIG_INCOMPLETE)
+        elif effective.pricing_issue == "config_pending_migration":
+            reasons.append(UnavailableReason.CONFIG_PENDING_MIGRATION)
         if not self._scope.available:
             # Paid decisions must fail closed when chat_params cannot be read.
             # Keep this separate from INVALID_PRICE so an admin bypass cannot
@@ -3541,7 +3996,10 @@ class ShopCatalog:
         if effective.price_state is PriceState.MISSING:
             reasons.append(UnavailableReason.PRICE_MISSING)
         elif effective.price_state is PriceState.INVALID:
-            if effective.pricing_issue == "config_pending_migration":
+            if effective.pricing_issue in (
+                    "config_unavailable", "scope_unavailable"):
+                reasons.append(UnavailableReason.CONFIG_INCOMPLETE)
+            elif effective.pricing_issue == "config_pending_migration":
                 reasons.append(UnavailableReason.CONFIG_PENDING_MIGRATION)
             elif effective.pricing_issue == "action_price_missing":
                 reasons.append(UnavailableReason.ACTION_PRICE_MISSING)
@@ -3938,15 +4396,26 @@ class ShopCatalog:
             params if isinstance(params, Mapping) else None)
         effective = self.effective(quote.product_key, action_key=action_key)
         reasons: list[UnavailableReason] = []
+        if effective.pricing_issue in ("config_unavailable",
+                                       "scope_unavailable"):
+            reasons.append(UnavailableReason.CONFIG_INCOMPLETE)
+        elif effective.pricing_issue == "config_pending_migration":
+            reasons.append(UnavailableReason.CONFIG_PENDING_MIGRATION)
         if not effective.enabled:
             reasons.append(UnavailableReason.PRODUCT_DISABLED)
         if effective.price_state is PriceState.MISSING:
             reasons.append(UnavailableReason.PRICE_MISSING)
         elif effective.price_state is PriceState.INVALID:
-            reasons.append(
-                UnavailableReason.ACTION_PRICE_MISSING
-                if effective.pricing_issue == "action_price_missing"
-                else UnavailableReason.INVALID_PRICE)
+            if effective.pricing_issue in (
+                    "config_unavailable", "scope_unavailable"):
+                reasons.append(UnavailableReason.CONFIG_INCOMPLETE)
+            elif effective.pricing_issue == "config_pending_migration":
+                reasons.append(UnavailableReason.CONFIG_PENDING_MIGRATION)
+            else:
+                reasons.append(
+                    UnavailableReason.ACTION_PRICE_MISSING
+                    if effective.pricing_issue == "action_price_missing"
+                    else UnavailableReason.INVALID_PRICE)
         auction_quote = isinstance(terms.get("replace"), Mapping)
         authorization_matches = True
         if context is not None:

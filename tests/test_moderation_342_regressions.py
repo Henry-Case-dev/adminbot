@@ -367,25 +367,31 @@ def test_zero_and_positive_one_shot_prices_are_configured_not_invalid():
     assert reference.price_xtr is None
     assert len(reference.tiers) == 5
 
-    # Negative boundary: a missing one-shot price stays a named configuration
-    # error and is not silently saved as free.
-    from fastapi import HTTPException
-
+    # Missing one-shot price default: 0 Stars for the known enabled action;
+    # corrupt values stay explicit configuration errors. A partial
+    # availability-only update keeps the tariff absent (does not invent 0).
     missing_values = dict(values)
     missing_values.pop("shop.moderation.actions.kick.price_xtr", None)
     missing_catalog = _catalog(missing_values, chat_id=None)
     missing = missing_catalog.effective(ProductKey.MODERATION,
                                         action_key="kick")
-    assert missing.price_state is PriceState.INVALID
-    assert missing.pricing_issue == "action_price_missing"
-    assert _offer(missing_catalog, "kick").can_purchase is False
-
-    with pytest.raises(HTTPException) as excinfo:
-        _moderation_write_plan(
-            PRODUCT_SPECS[ProductKey.MODERATION],
-            CatalogUpdateRequest(action_pricing={"kick": {"enabled": True}}),
-            chat_id=None, catalog=missing_catalog)
-    assert excinfo.value.status_code == 422
+    assert missing.price_state is PriceState.CONFIGURED
+    assert missing.price_xtr == 0
+    assert missing.pricing_issue is None
+    assert _offer(missing_catalog, "kick").can_purchase is True
+    items, _removed = _moderation_write_plan(
+        PRODUCT_SPECS[ProductKey.MODERATION],
+        CatalogUpdateRequest(action_pricing={"kick": {"enabled": True}}),
+        chat_id=None, catalog=missing_catalog)
+    assert "shop.moderation.actions.kick.price_xtr" not in {
+        key for key, _value, _cat in items}
+    corrupt_values = dict(values)
+    corrupt_values["shop.moderation.actions.kick.price_xtr"] = "bad"
+    corrupt_catalog = _catalog(corrupt_values, chat_id=None)
+    corrupt = corrupt_catalog.effective(ProductKey.MODERATION,
+                                        action_key="kick")
+    assert corrupt.price_state is PriceState.INVALID
+    assert corrupt.pricing_issue == "invalid_price"
 
 
 # ═══════════════════════════════════════════════════════════════════════
@@ -470,18 +476,18 @@ def test_storefront_payload_has_shared_grid_and_effective_action_prices():
         assert row["needs_action_price"] is False, row["key"]
 
 
-def test_storefront_without_grid_is_not_free():
+def test_storefront_without_grid_defaults_free():
     values = _saved_global()
     values.pop("shop.products.moderation.tiers")
     payload = _catalog_payload(values)
     product = next(row for row in payload["products"]
                    if row["key"] == "moderation")
-    # Missing shared grid is missing commercial configuration: never free.
-    assert product["pricing_mode"] == "tiers"
-    assert product["price_state"] != "configured"
-    assert product["price_xtr"] is None
+    # Missing shared grid without a paid price: known enabled service is free.
+    assert product["pricing_mode"] == "free"
+    assert product["price_state"] == "configured"
+    assert product["price_xtr"] == 0
     assert product["tiers"] == []
-    assert product["availability"]["state"] == "not_configured"
+    assert product["availability"]["state"] == "available"
 
 
 # ═══════════════════════════════════════════════════════════════════════

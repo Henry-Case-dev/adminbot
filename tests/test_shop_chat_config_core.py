@@ -399,7 +399,11 @@ def test_resolver_reads_chat_overrides_once_and_isolates_chats():
         a = await resolver.catalog(-100)
         b = await resolver.catalog(-200)
         assert a.price_for_duration(ProductKey.MODERATION, 3600) == 7
-        assert b.effective(ProductKey.MODERATION).price_xtr == 0
+        # Production resolver requires the mandatory pricing migration before
+        # authorizing free use: an unmarked scope is fail-closed.
+        b_eff = b.effective(ProductKey.MODERATION)
+        assert b_eff.price_xtr is None
+        assert b_eff.pricing_issue == "config_pending_migration"
         assert calls == [-100, -200]
 
         # The production resolver refuses an unmarked paid legacy moderation

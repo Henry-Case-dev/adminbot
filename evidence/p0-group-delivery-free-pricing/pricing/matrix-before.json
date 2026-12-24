@@ -1,0 +1,516 @@
+{
+  "chat_alias": "d52fc703",
+  "cases": [
+    {
+      "name": "no_price_no_markers",
+      "effective": {
+        "enabled": true,
+        "price_xtr": null,
+        "price_state": "invalid",
+        "pricing_mode": "fixed",
+        "pricing_source": "global_action",
+        "pricing_issue": "action_price_missing",
+        "payment_mode": "paid",
+        "payment_override": "inherit",
+        "payment_source": "global_action",
+        "saved_pricing_mode": "fixed",
+        "saved_price_xtr": null,
+        "revision": "9161530e94ed62ef"
+      },
+      "offer": {
+        "price_xtr": null,
+        "price_kind": "unavailable",
+        "can_purchase": false,
+        "can_execute": false,
+        "reasons": [
+          "action_price_missing"
+        ],
+        "authorization": [],
+        "effective_price_xtr": null,
+        "payment_required": false
+      }
+    },
+    {
+      "name": "legacy_free_alone",
+      "effective": {
+        "enabled": true,
+        "price_xtr": null,
+        "price_state": "invalid",
+        "pricing_mode": "fixed",
+        "pricing_source": "global_action",
+        "pricing_issue": "action_price_missing",
+        "payment_mode": "paid",
+        "payment_override": "free",
+        "payment_source": "global_action",
+        "saved_pricing_mode": "fixed",
+        "saved_price_xtr": null,
+        "revision": "b718f888daa89152"
+      },
+      "offer": {
+        "price_xtr": null,
+        "price_kind": "unavailable",
+        "can_purchase": false,
+        "can_execute": false,
+        "reasons": [
+          "action_price_missing"
+        ],
+        "authorization": [],
+        "effective_price_xtr": null,
+        "payment_required": false
+      }
+    },
+    {
+      "name": "legacy_free_product_0",
+      "effective": {
+        "enabled": true,
+        "price_xtr": null,
+        "price_state": "invalid",
+        "pricing_mode": "fixed",
+        "pricing_source": "global_action",
+        "pricing_issue": "action_price_missing",
+        "payment_mode": "paid",
+        "payment_override": "free",
+        "payment_source": "global_action",
+        "saved_pricing_mode": "fixed",
+        "saved_price_xtr": null,
+        "revision": "b718f888daa89152"
+      },
+      "offer": {
+        "price_xtr": null,
+        "price_kind": "unavailable",
+        "can_purchase": false,
+        "can_execute": false,
+        "reasons": [
+          "action_price_missing"
+        ],
+        "authorization": [],
+        "effective_price_xtr": null,
+        "payment_required": false
+      }
+    },
+    {
+      "name": "legacy_free_global_kick_60",
+      "effective": {
+        "enabled": true,
+        "price_xtr": 60,
+        "price_state": "configured",
+        "pricing_mode": "fixed",
+        "pricing_source": "global_action",
+        "pricing_issue": null,
+        "payment_mode": "paid",
+        "payment_override": "free",
+        "payment_source": "global_action",
+        "saved_pricing_mode": "fixed",
+        "saved_price_xtr": 60,
+        "revision": "27ca928b273c5b11"
+      },
+      "offer": {
+        "price_xtr": 60,
+        "price_kind": "paid",
+        "can_purchase": true,
+        "can_execute": true,
+        "reasons": [],
+        "authorization": [
+          "stars"
+        ],
+        "effective_price_xtr": 60,
+        "payment_required": true
+      }
+    },
+    {
+      "name": "payment_free_global_kick_60",
+      "effective": {
+        "enabled": true,
+        "price_xtr": 0,
+        "price_state": "configured",
+        "pricing_mode": "free",
+        "pricing_source": "chat_payment_mode",
+        "pricing_issue": null,
+        "payment_mode": "free",
+        "payment_override": "free",
+        "payment_source": "chat_payment_mode",
+        "saved_pricing_mode": "fixed",
+        "saved_price_xtr": 60,
+        "revision": "0ec873c0e9d0a8b7"
+      },
+      "offer": {
+        "price_xtr": 0,
+        "price_kind": "free",
+        "can_purchase": true,
+        "can_execute": true,
+        "reasons": [],
+        "authorization": [
+          "zero_price"
+        ],
+        "effective_price_xtr": 0,
+        "payment_required": false
+      }
+    },
+    {
+      "name": "payment_free_no_global",
+      "effective": {
+        "enabled": true,
+        "price_xtr": 0,
+        "price_state": "configured",
+        "pricing_mode": "free",
+        "pricing_source": "chat_payment_mode",
+        "pricing_issue": null,
+        "payment_mode": "free",
+        "payment_override": "free",
+        "payment_source": "chat_payment_mode",
+        "saved_pricing_mode": "fixed",
+        "saved_price_xtr": null,
+        "revision": "0ec873c0e9d0a8b7"
+      },
+      "offer": {
+        "price_xtr": 0,
+        "price_kind": "free",
+        "can_purchase": true,
+        "can_execute": true,
+        "reasons": [],
+        "authorization": [
+          "zero_price"
+        ],
+        "effective_price_xtr": 0,
+        "payment_required": false
+      }
+    },
+    {
+      "name": "payment_paid_no_tariff",
+      "effective": {
+        "enabled": true,
+        "price_xtr": null,
+        "price_state": "invalid",
+        "pricing_mode": "fixed",
+        "pricing_source": "global_action",
+        "pricing_issue": "action_price_missing",
+        "payment_mode": "paid",
+        "payment_override": "paid",
+        "payment_source": "chat_payment_mode",
+        "saved_pricing_mode": "fixed",
+        "saved_price_xtr": null,
+        "revision": "c10776e84f281af0"
+      },
+      "offer": {
+        "price_xtr": null,
+        "price_kind": "unavailable",
+        "can_purchase": false,
+        "can_execute": false,
+        "reasons": [
+          "action_price_missing"
+        ],
+        "authorization": [],
+        "effective_price_xtr": null,
+        "payment_required": false
+      }
+    },
+    {
+      "name": "kick_explicit_0",
+      "effective": {
+        "enabled": true,
+        "price_xtr": 0,
+        "price_state": "configured",
+        "pricing_mode": "free",
+        "pricing_source": "chat_action",
+        "pricing_issue": null,
+        "payment_mode": "free",
+        "payment_override": "inherit",
+        "payment_source": "chat_action",
+        "saved_pricing_mode": "free",
+        "saved_price_xtr": 0,
+        "revision": "f9644441d26d6823"
+      },
+      "offer": {
+        "price_xtr": 0,
+        "price_kind": "free",
+        "can_purchase": true,
+        "can_execute": true,
+        "reasons": [],
+        "authorization": [
+          "zero_price"
+        ],
+        "effective_price_xtr": 0,
+        "payment_required": false
+      }
+    },
+    {
+      "name": "kick_explicit_null",
+      "effective": {
+        "enabled": true,
+        "price_xtr": 0,
+        "price_state": "configured",
+        "pricing_mode": "free",
+        "pricing_source": "chat_action",
+        "pricing_issue": null,
+        "payment_mode": "free",
+        "payment_override": "inherit",
+        "payment_source": "chat_action",
+        "saved_pricing_mode": "free",
+        "saved_price_xtr": 0,
+        "revision": "f9644441d26d6823"
+      },
+      "offer": {
+        "price_xtr": 0,
+        "price_kind": "free",
+        "can_purchase": true,
+        "can_execute": true,
+        "reasons": [],
+        "authorization": [
+          "zero_price"
+        ],
+        "effective_price_xtr": 0,
+        "payment_required": false
+      }
+    },
+    {
+      "name": "kick_25_no_free",
+      "effective": {
+        "enabled": true,
+        "price_xtr": 25,
+        "price_state": "configured",
+        "pricing_mode": "fixed",
+        "pricing_source": "chat_action",
+        "pricing_issue": null,
+        "payment_mode": "paid",
+        "payment_override": "inherit",
+        "payment_source": "chat_action",
+        "saved_pricing_mode": "fixed",
+        "saved_price_xtr": 25,
+        "revision": "cafe55359fb4e6f5"
+      },
+      "offer": {
+        "price_xtr": 25,
+        "price_kind": "paid",
+        "can_purchase": true,
+        "can_execute": true,
+        "reasons": [],
+        "authorization": [
+          "stars"
+        ],
+        "effective_price_xtr": 25,
+        "payment_required": true
+      }
+    },
+    {
+      "name": "global_paid_kick60_chat_inherit",
+      "effective": {
+        "enabled": true,
+        "price_xtr": 60,
+        "price_state": "configured",
+        "pricing_mode": "fixed",
+        "pricing_source": "global_action",
+        "pricing_issue": null,
+        "payment_mode": "paid",
+        "payment_override": "inherit",
+        "payment_source": "global_payment_mode",
+        "saved_pricing_mode": "fixed",
+        "saved_price_xtr": 60,
+        "revision": "d78ffd8df662fe87"
+      },
+      "offer": {
+        "price_xtr": 60,
+        "price_kind": "paid",
+        "can_purchase": true,
+        "can_execute": true,
+        "reasons": [],
+        "authorization": [
+          "stars"
+        ],
+        "effective_price_xtr": 60,
+        "payment_required": true
+      }
+    },
+    {
+      "name": "global_only_kick60_chat_explicit_inherit",
+      "effective": {
+        "enabled": true,
+        "price_xtr": 0,
+        "price_state": "configured",
+        "pricing_mode": "free",
+        "pricing_source": "global_product",
+        "pricing_issue": null,
+        "payment_mode": "free",
+        "payment_override": "inherit",
+        "payment_source": "global_product",
+        "saved_pricing_mode": "fixed",
+        "saved_price_xtr": 60,
+        "revision": "e93270fd186584ec"
+      },
+      "offer": {
+        "price_xtr": 0,
+        "price_kind": "free",
+        "can_purchase": true,
+        "can_execute": true,
+        "reasons": [],
+        "authorization": [
+          "zero_price"
+        ],
+        "effective_price_xtr": 0,
+        "payment_required": false
+      }
+    },
+    {
+      "name": "global_only_kick60_no_local",
+      "effective": {
+        "enabled": true,
+        "price_xtr": 60,
+        "price_state": "configured",
+        "pricing_mode": "fixed",
+        "pricing_source": "global_action",
+        "pricing_issue": null,
+        "payment_mode": "paid",
+        "payment_override": "inherit",
+        "payment_source": "global_action",
+        "saved_pricing_mode": "fixed",
+        "saved_price_xtr": 60,
+        "revision": "b75c60b693830ef7"
+      },
+      "offer": {
+        "price_xtr": 60,
+        "price_kind": "paid",
+        "can_purchase": true,
+        "can_execute": true,
+        "reasons": [],
+        "authorization": [
+          "stars"
+        ],
+        "effective_price_xtr": 60,
+        "payment_required": true
+      }
+    },
+    {
+      "name": "corrupt_bad",
+      "effective": {
+        "enabled": true,
+        "price_xtr": null,
+        "price_state": "invalid",
+        "pricing_mode": "fixed",
+        "pricing_source": "chat_action",
+        "pricing_issue": "invalid_price",
+        "payment_mode": "paid",
+        "payment_override": "inherit",
+        "payment_source": "chat_action",
+        "saved_pricing_mode": "fixed",
+        "saved_price_xtr": null,
+        "revision": "96d89aec10375dc0"
+      },
+      "offer": {
+        "price_xtr": null,
+        "price_kind": "unavailable",
+        "can_purchase": false,
+        "can_execute": false,
+        "reasons": [
+          "invalid_price"
+        ],
+        "authorization": [],
+        "effective_price_xtr": null,
+        "payment_required": false
+      }
+    },
+    {
+      "name": "global_legacy_free_kick60",
+      "effective": {
+        "enabled": true,
+        "price_xtr": 60,
+        "price_state": "configured",
+        "pricing_mode": "fixed",
+        "pricing_source": "global_action",
+        "pricing_issue": null,
+        "payment_mode": "paid",
+        "payment_override": "inherit",
+        "payment_source": "global_action",
+        "saved_pricing_mode": "fixed",
+        "saved_price_xtr": 60,
+        "revision": "b75c60b693830ef7"
+      },
+      "offer": {
+        "price_xtr": 60,
+        "price_kind": "paid",
+        "can_purchase": true,
+        "can_execute": true,
+        "reasons": [],
+        "authorization": [
+          "stars"
+        ],
+        "effective_price_xtr": 60,
+        "payment_required": true
+      }
+    },
+    {
+      "name": "global_legacy_free_alone",
+      "effective": {
+        "enabled": true,
+        "price_xtr": null,
+        "price_state": "invalid",
+        "pricing_mode": "fixed",
+        "pricing_source": "global_action",
+        "pricing_issue": "action_price_missing",
+        "payment_mode": "paid",
+        "payment_override": "inherit",
+        "payment_source": "global_action",
+        "saved_pricing_mode": "fixed",
+        "saved_price_xtr": null,
+        "revision": "9161530e94ed62ef"
+      },
+      "offer": {
+        "price_xtr": null,
+        "price_kind": "unavailable",
+        "can_purchase": false,
+        "can_execute": false,
+        "reasons": [
+          "action_price_missing"
+        ],
+        "authorization": [],
+        "effective_price_xtr": null,
+        "payment_required": false
+      }
+    },
+    {
+      "name": "unsupported_free_upto_kick",
+      "effective": {
+        "enabled": true,
+        "price_xtr": null,
+        "price_state": "invalid",
+        "pricing_mode": "fixed",
+        "pricing_source": "global_action",
+        "pricing_issue": "action_price_missing",
+        "payment_mode": "paid",
+        "payment_override": "inherit",
+        "payment_source": "global_action",
+        "saved_pricing_mode": "fixed",
+        "saved_price_xtr": null,
+        "revision": "9161530e94ed62ef"
+      },
+      "offer": {
+        "price_xtr": null,
+        "price_kind": "unavailable",
+        "can_purchase": false,
+        "can_execute": false,
+        "reasons": [
+          "action_price_missing"
+        ],
+        "authorization": [],
+        "effective_price_xtr": null,
+        "payment_required": false
+      }
+    },
+    {
+      "name": "settings_read_failure",
+      "effective": {
+        "price_xtr": null,
+        "price_state": "invalid",
+        "pricing_mode": "fixed",
+        "pricing_issue": "action_price_missing",
+        "enabled": true
+      },
+      "offer": {
+        "price_xtr": null,
+        "can_purchase": false,
+        "reasons": [
+          "action_price_missing"
+        ],
+        "authorization": []
+      }
+    }
+  ]
+}
