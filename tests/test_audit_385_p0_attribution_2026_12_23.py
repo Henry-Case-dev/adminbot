@@ -417,6 +417,62 @@ def test_stale_selection_recovery_and_named_role_ambiguity():
     assert "addressed_user_id" not in sole.plan["targets"]
 
 
+def test_recipient_mention_and_author_variants_do_not_leak_author_role():
+    roster = _roster(501, "lin_qa", "Лина", 777, "max_ops", "Максим")
+    now = 1000
+    base = {
+        "kind": "event", "event": "message", "source": "message",
+        "every_n": 5, "thread_id": 10,
+    }
+
+    def validate(trigger, *, text, targets=None, **kwargs):
+        raw = _event_plan(MEDIA_A, trigger=trigger)
+        if targets is not None:
+            raw["targets"] = targets
+        return stp.validate_plan(
+            raw, allowed_tools=set(), now=now, roster=roster,
+            request_text=text, **kwargs)
+
+    recipient_text = "Отвечай @max_ops на каждое пятое сообщение"
+    targets = {"addressed_mention": "@max_ops"}
+    # Recommended author_mention naming the recipient, plus consistent
+    # direct-id/ref/numeric/plain variants, must clarify instead of grounding
+    # the recipient as the event author.
+    variants = (
+        ({**base, "author_mention": "@max_ops"}, recipient_text),
+        ({**base, "author_mention": "max_ops"}, recipient_text),
+        ({**base, "author_ref": "u777"}, recipient_text),
+        ({**base, "user_id": 777}, recipient_text),
+        ({**base, "author": "777"},
+         "Отвечай @max_ops на сообщения 777 на каждое пятое"),
+        ({**base, "author": "max_ops"}, recipient_text),
+    )
+    for trigger, text in variants:
+        result = validate(trigger, text=text, targets=targets)
+        assert result.plan is None, trigger
+        assert result.clarification is not None, trigger
+        assert result.clarification.parameter == EVENT_AUTHOR_PARAMETER
+
+    # Another explicitly named author still resolves independently of the
+    # recipient and keeps the thread scope.
+    split_text = ("Отвечай @max_ops на сообщения @lin_qa на каждое пятое "
+                  "сообщение")
+    split = validate(
+        {**base, "author_mention": "@lin_qa"}, text=split_text,
+        targets=targets)
+    assert split.ok, split.detail
+    assert split.plan["trigger"]["user_id"] == 501
+    assert split.plan["trigger"]["thread_id"] == 10
+    assert split.plan["targets"]["addressed_user_id"] == 777
+
+    # Explicit user button selection for the author role is preserved.
+    chosen = validate(
+        {**base}, text=recipient_text, targets=targets,
+        selected_author_user_id=777)
+    assert chosen.ok, chosen.detail
+    assert chosen.plan["trigger"]["user_id"] == 777
+
+
 @pytest.mark.asyncio
 async def test_compiled_thread_scope_persists_and_gates_event_cadence(tmp_path):
     db = DatabaseService(str(tmp_path / "thread-scope.db"))

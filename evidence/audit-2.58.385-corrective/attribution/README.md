@@ -223,9 +223,29 @@ pytest -q tests/test_audit_385_p0_attribution_2026_12_23.py \
   tests/test_shop_panel.py
 ```
 
-Result: **110 passed**. New/updated tests cover stale selection invalidation,
+Result: **111 passed**. New/updated tests cover stale selection invalidation,
 natural panel preview→clarification→button→edit→new description→confirm,
 multiple named author candidates, recipient/author role conflict, omitted
 recipient recovery/clarification, and sole-author broad scope preservation.
 Environment note: `pymorphy3`/`cyrtranslit` were installed into the project
 venv from project requirements to run the morphology-dependent tests.
+
+
+## Second review correction (2026-12-24)
+
+The recipient→author leak also occurred through the recommended
+`trigger.author_mention` field when the recipient was the only named identity:
+`named_author_ids` became empty after excluding `target_id`, so a grounded
+`@recipient` mention (and consistent `author_ref`, numeric/plain author
+variants) was accepted as the event author.
+
+Fixed centrally in `_resolve_trigger_author` with one role guard applied to
+mention, numeric, ref-only and plain paths: a model-supplied author id equal
+to `target_id` or outside the confirmed named-author set (when the current
+request names participants) returns an author clarification/conflict; the
+legitimate broad scope and explicit user button selection
+(`selected_author_user_id`) are preserved. Added a regression matrix on the
+independent pair `@lin_qa`=501 / `@max_ops`=777 covering `author_mention`
+with/without `@`, `author_ref`, numeric, plain and raw `user_id`, plus valid
+split-role and explicit-button controls. Focused command above now reports
+**111 passed**; `py_compile` and `git diff --check` remain clean.

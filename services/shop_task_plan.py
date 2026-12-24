@@ -1392,6 +1392,30 @@ def _resolve_trigger_author(trigger: Any, author_user_id: int | None,
             roster, tuple(matches) if matches else named_author_matches,
             question=question)
 
+    def _reject_recipient_author(
+            uid: int, matches: tuple = ()
+    ) -> PlanClarification | None:
+        """Reject a model-supplied author identity owned by another role.
+
+        The recipient role never proves the event-author role, and when the
+        current request names participants the author must come from the
+        confirmed author candidates (not from the recipient or an unrelated
+        model identity).  Explicit user button selection is handled above.
+        """
+        if roster is None:
+            return None
+        uid_int = int(uid)
+        if target_id is not None and uid_int == int(target_id):
+            return _clarify(tuple(matches) or named_matches,
+                            EVENT_AUTHOR_QUESTION)
+        if named_ids and uid_int not in named_author_ids:
+            if named_author_ids:
+                return _clarify(named_author_matches,
+                                AUTHOR_CONFLICT_QUESTION)
+            return _clarify(tuple(matches) or named_matches,
+                            EVENT_AUTHOR_QUESTION)
+        return None
+
     raw_ref_id = None
     if raw_text:
         getter = getattr(roster, "get", None)
@@ -1440,10 +1464,11 @@ def _resolve_trigger_author(trigger: Any, author_user_id: int | None,
             if roster is not None and _roster_user_id(roster, raw_number) is None:
                 return None, "", PlanClarification(
                     EVENT_AUTHOR_PARAMETER, ADDRESSEE_QUESTION)
-            if named_author_ids:
-                if int(raw_number) not in named_author_ids:
-                    return None, "", _clarify(
-                        named_author_matches, AUTHOR_CONFLICT_QUESTION)
+            if roster is not None:
+                rejected = _reject_recipient_author(
+                    int(raw_number), named_matches)
+                if rejected is not None:
+                    return None, "", rejected
                 if len(named_author_ids) > 1:
                     return None, "", _clarify(
                         named_author_matches,
@@ -1479,14 +1504,13 @@ def _resolve_trigger_author(trigger: Any, author_user_id: int | None,
         uid = _match_user_id(match)
         if uid is None:
             return None, "", _clarify((), EVENT_AUTHOR_QUESTION)
-        if named_author_ids:
-            if int(uid) not in named_author_ids:
-                return None, "", _clarify(
-                    named_author_matches, AUTHOR_CONFLICT_QUESTION)
-            if len(named_author_ids) > 1:
-                return None, "", _clarify(
-                    named_author_matches,
-                    AMBIGUOUS_EVENT_AUTHOR_QUESTION)
+        rejected = _reject_recipient_author(int(uid), named_matches)
+        if rejected is not None:
+            return None, "", rejected
+        if len(named_author_ids) > 1:
+            return None, "", _clarify(
+                named_author_matches,
+                AMBIGUOUS_EVENT_AUTHOR_QUESTION)
         candidate = _match_candidate(match)
         username = str(getattr(candidate, "username", "") or "")
         direct_username = bool(
@@ -1559,7 +1583,8 @@ def _resolve_trigger_author(trigger: Any, author_user_id: int | None,
                 return trig, "", None
             return None, "", _clarify(
                 named_author_matches, AMBIGUOUS_EVENT_AUTHOR_QUESTION)
-        return None, "", _clarify((), EVENT_AUTHOR_QUESTION)
+        return None, "", _clarify(
+            named_matches if named_ids else (), EVENT_AUTHOR_QUESTION)
 
     # A plain author string (not a registry handle): it still cannot pick a
     # person outside the user's own grounded named fragment.
