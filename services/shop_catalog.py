@@ -2167,6 +2167,12 @@ class ShopCatalog:
         mode_key = f"shop.products.{spec.key.value}.pricing_mode"
         raw_mode = self._global(mode_key, _MISSING)
         token = self._parse_payment_token(raw_mode)
+        if (raw_mode not in (_MISSING, None, "")
+                and not (isinstance(raw_mode, str)
+                         and not raw_mode.strip())
+                and token is None):
+            # Present non-string/unparseable mode is corrupt, never absent.
+            return PAYMENT_MODE_PAID
         if token == "free":
             # A product-level free marker does not override a more specific
             # canonical action rule that actually carries a positive tariff.
@@ -2436,6 +2442,12 @@ class ShopCatalog:
                 return PAYMENT_MODE_PAID
             if token == PAYMENT_MODE_INHERIT:
                 return PAYMENT_MODE_INHERIT
+            if (local_present and local_raw not in (None, "")
+                    and not (isinstance(local_raw, str)
+                             and not local_raw.strip())):
+                # Invalid stored local mode (bad token or non-string) is a
+                # configuration error, never the inherited free default.
+                return PAYMENT_MODE_PAID
             if self._migration_applied():
                 # No explicit chat pricing mode: migrated/default or global.
                 return PAYMENT_MODE_INHERIT
@@ -2695,14 +2707,20 @@ class ShopCatalog:
                       ) -> tuple[PricingMode, ConfigSource, str | None]:
         mode_key = f"shop.products.{spec.key.value}.pricing_mode"
         local_present, local_raw = self._local(mode_key)
-        if local_present and local_raw not in (None, ""):
+        local_blank = (local_raw is None
+                       or (isinstance(local_raw, str)
+                           and not local_raw.strip()))
+        if local_present and not local_blank:
             mode, invalid = _parse_mode(local_raw)
             if invalid:
                 return PricingMode.INHERIT, ConfigSource.CHAT_PRODUCT, "invalid_mode"
             if mode is not PricingMode.INHERIT:
                 return mode, ConfigSource.CHAT_PRODUCT, None
         global_raw = self._global(mode_key, None)
-        if global_raw not in (None, ""):
+        global_blank = (global_raw is None
+                        or (isinstance(global_raw, str)
+                            and not global_raw.strip()))
+        if not global_blank:
             mode, invalid = _parse_mode(global_raw)
             if invalid or mode is PricingMode.INHERIT:
                 return (PricingMode.INHERIT, ConfigSource.GLOBAL_PRODUCT,
@@ -2723,11 +2741,9 @@ class ShopCatalog:
                 return GLOBAL_PAYMENT_MODE_SERVICES
         return GLOBAL_PAYMENT_MODE_SERVICES
 
-    def _saved_tiers_absent(self, spec: ProductSpec) -> bool:
-        """True when the saved tariff key is missing/NULL/empty (not corrupt)."""
-        local_present, local_raw = self._local(spec.tiers_setting_key)
-        raw = local_raw if local_present else self._global(
-            spec.tiers_setting_key, _MISSING)
+    @staticmethod
+    def _tiers_absent_raw(raw: Any) -> bool:
+        """True when a stored tariff value is truly absent/empty (not corrupt)."""
         if raw is _MISSING or raw is None:
             return True
         if isinstance(raw, str):
@@ -2743,6 +2759,113 @@ class ShopCatalog:
         if isinstance(raw, (list, tuple)):
             return len(raw) == 0
         return False
+
+    def _saved_tiers_absent(self, spec: ProductSpec) -> bool:
+        """True when the saved tariff key is missing/NULL/empty (not corrupt)."""
+        local_present, local_raw = self._local(spec.tiers_setting_key)
+        raw = local_raw if local_present else self._global(
+            spec.tiers_setting_key, _MISSING)
+        return self._tiers_absent_raw(raw)
+
+    def _stored_product_pricing_issue(
+            self, spec: ProductSpec) -> tuple[str, ConfigSource] | None:
+        """Present-but-invalid stored product pricing fields fail closed.
+
+        A truly absent field (or a valid explicit 0/NULL/empty value) keeps
+        its documented free/absent/inherited semantics.  A stored value that
+        is present yet unparseable is damaged commercial configuration and
+        must surface as an error before any default-free/missing-price
+        normalization; valid stale legacy keys stay ignored as before.
+        """
+        mode_key = f"shop.products.{spec.key.value}.pricing_mode"
+        for source in (ConfigSource.CHAT_PRODUCT, ConfigSource.GLOBAL_PRODUCT):
+            present, raw = self._present(source, mode_key)
+            if not present or raw is _MISSING or raw is None:
+                continue
+            if isinstance(raw, str) and not raw.strip():
+                continue
+            mode, invalid = _parse_mode(raw)
+            if invalid:
+                return (
+                    "invalid_mode" if source is ConfigSource.CHAT_PRODUCT
+                    else "invalid_global_mode",
+                    source,
+                )
+            if mode is None:
+                continue
+            if (source is ConfigSource.GLOBAL_PRODUCT
+                    and mode is PricingMode.INHERIT):
+                return "invalid_global_mode", source
+        for source in (ConfigSource.CHAT_PRODUCT, ConfigSource.GLOBAL_PRODUCT):
+            for key in self._product_price_keys(spec):
+                present, raw = self._present(source, key)
+                if not present:
+                    continue
+                state, _value = _read_price(raw)
+                if state is PriceState.INVALID:
+                    return "invalid_price", source
+        for source in (ConfigSource.CHAT_PRODUCT, ConfigSource.GLOBAL_PRODUCT):
+            present, raw = self._present(source, spec.tiers_setting_key)
+            if not present:
+                continue
+            state, _tiers = _read_tiers(
+                raw, product_key=spec.key.value)
+            if (state is PriceState.INVALID
+                    and not self._tiers_absent_raw(raw)):
+                return "invalid_tiers", source
+        return None
+
+    def _stored_action_pricing_issue(
+            self, canonical: str, kind: str
+    ) -> tuple[str, ConfigSource] | None:
+        """Present-but-invalid stored moderation action fields fail closed.
+
+        Matches the product-level contract: a truly absent/blank value keeps
+        its absent/free/inherited semantics, while a present yet unparseable
+        stored commercial value is a configuration error before any
+        default-free normalization (including an explicit free/disabled/
+        inherit mode with a corrupt saved price or tariff list).
+        """
+        mode_key = moderation_mode_key(canonical)
+        price_key = moderation_price_key(canonical)
+        tiers_key = f"shop.moderation.actions.{canonical}.tiers"
+        for source in (ConfigSource.CHAT_ACTION, ConfigSource.GLOBAL_ACTION):
+            present, raw = self._present(source, mode_key)
+            if not present or raw is None or raw is _MISSING:
+                continue
+            if isinstance(raw, str) and not raw.strip():
+                continue
+            if isinstance(raw, (PricingMode, ModerationPricingMode)):
+                continue
+            if kind == "one_shot":
+                if not isinstance(raw, str):
+                    return "invalid_mode", source
+                token = self._parse_payment_token(raw)
+                if token not in ("free", "disabled", "inherit", "fixed",
+                                 "tiers", "free_upto"):
+                    return "invalid_mode", source
+            else:
+                candidate, invalid = self._mode_from_value(raw)
+                if invalid:
+                    return "invalid_mode", source
+                if candidate is None and str(raw).strip().lower() != "inherit":
+                    return "invalid_mode", source
+        for source in (ConfigSource.CHAT_ACTION, ConfigSource.GLOBAL_ACTION):
+            present, raw = self._present(source, price_key)
+            if present:
+                state, _value = _read_price(raw)
+                if state is PriceState.INVALID:
+                    return "invalid_price", source
+        for source in (ConfigSource.CHAT_ACTION, ConfigSource.GLOBAL_ACTION):
+            present, raw = self._present(source, tiers_key)
+            if not present:
+                continue
+            state, _tiers = _read_tiers(
+                raw, product_key="moderation", action_key=canonical)
+            if (state is PriceState.INVALID
+                    and not self._tiers_absent_raw(raw)):
+                return "invalid_tiers", source
+        return None
 
     def _present(self, source: ConfigSource, key: str) -> tuple[bool, Any]:
         """Whether a key exists at this level (even with NULL/empty value).
@@ -2820,6 +2943,16 @@ class ShopCatalog:
                     None, False)
         blocked = self._indefinite_conflict(canonical) if kind == "duration" \
             else False
+        stored_problem = self._stored_product_pricing_issue(spec)
+        if stored_problem is not None:
+            issue, source = stored_problem
+            return (None, (), PriceState.INVALID, issue, PricingMode.FIXED,
+                    source, None, kind, blocked)
+        action_problem = self._stored_action_pricing_issue(canonical, kind)
+        if action_problem is not None:
+            issue, source = action_problem
+            return (None, (), PriceState.INVALID, issue, PricingMode.FIXED,
+                    source, None, kind, blocked)
 
         if kind == "one_shot":
             action_mode_key = moderation_mode_key(canonical)
@@ -2831,8 +2964,15 @@ class ShopCatalog:
                 else:
                     raw = self._global(action_mode_key, _MISSING)
                     present = raw is not _MISSING
-                if not present or raw in (None, ""):
+                if not present or raw is None or raw is _MISSING:
                     return False, None, raw
+                if isinstance(raw, str) and not raw.strip():
+                    return False, None, raw
+                if isinstance(raw, (PricingMode, ModerationPricingMode)):
+                    return True, raw.value, raw
+                if not isinstance(raw, str):
+                    # Present non-string mode is invalid, not absent/fixed.
+                    return True, "__invalid__", raw
                 return True, self._parse_payment_token(raw), raw
 
             def _parse_action_level(level: ConfigSource) -> tuple[int | None, tuple[PriceTier, ...], PriceState, str | None, PricingMode, ConfigSource]:
@@ -3213,6 +3353,11 @@ class ShopCatalog:
                                     bool]:
         if spec.key is ProductKey.MODERATION and action_key:
             return self._resolve_moderation_pricing(spec, action_key)
+        stored_problem = self._stored_product_pricing_issue(spec)
+        if stored_problem is not None:
+            issue, source = stored_problem
+            return (None, (), PriceState.INVALID, issue, PricingMode.FIXED,
+                    source, None, None, False)
         mode, source, issue = self._action_mode(spec, action_key)
         if issue:
             return None, (), PriceState.INVALID, issue, mode, source, None, None, False
@@ -3669,7 +3814,12 @@ class ShopCatalog:
                 parsed_pack = int(raw_pack.strip()) or None
             pack_size = parsed_pack or image_credits.DEFAULT_PACK_SIZE
 
-        mode, source, issue = self._action_mode(spec, None)
+        stored_problem = self._stored_product_pricing_issue(spec)
+        if stored_problem is not None:
+            issue, source = stored_problem
+            mode = PricingMode.FIXED
+        else:
+            mode, source, issue = self._action_mode(spec, None)
         if issue:
             state, price, tiers = PriceState.INVALID, None, ()
         elif mode is PricingMode.FREE:
@@ -3885,6 +4035,10 @@ class ShopCatalog:
         if product_blocked or hard_blocked:
             return self._unavailable_effective(
                 spec, None, "config_pending_migration")
+        stored_problem = self._stored_product_pricing_issue(spec)
+        if stored_problem is not None:
+            issue, _source = stored_problem
+            return self._unavailable_effective(spec, None, issue)
         enabled, enabled_source = self._resolve_enabled(spec, None)
         local_present, _local_raw = self._local(spec.tiers_setting_key)
         source = (ConfigSource.CHAT_PRODUCT if local_present

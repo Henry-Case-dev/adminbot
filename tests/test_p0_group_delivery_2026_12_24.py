@@ -19,6 +19,7 @@ from aiogram.types import Chat, Message, Update, User
 from handlers import shop_panel as panel_handler
 from handlers import shop_votes as shop_votes_handler
 from services import shop_panel as panel
+from services.shop_catalog import ProductKey
 from services import shop_window_delivery as delivery
 from services.shop_panel_store import SQLitePanelDraftStore, WindowDelivery
 from tests.test_shop_panel import (
@@ -624,3 +625,131 @@ async def test_real_dispatcher_update_group_topic_with_old_private_window(
         assert stored is not None and stored.cleanup_state == "active"
     finally:
         await stack.close()
+
+
+@pytest.mark.asyncio
+async def test_legacy_private_window_under_group_is_inert_and_same_scope_cleanup_works():
+    """A private DM delivery id stored under a group main window never retires
+    an ordinary group message; the same id stays retirable in private scope."""
+    bot = RecordingAdminBot()
+    _private_stack(bot=bot)
+    old = _seed_private_window(message_id=555)
+    panel_handler._sessions.register_window(
+        CHAT, BUYER, 555, kind="main", thread_id=TOPIC)
+    legacy = panel_handler._sessions.window(
+        CHAT, BUYER, kind="main", thread_id=TOPIC)
+    assert legacy is not None and int(legacy.message_id) == 555
+
+    first = _topic_message("/shop", message_id=601)
+    first.bot = bot
+    await panel_handler.open_shop_panel(first)
+    owner = [item for item in _ephemeral_rows(bot)
+             if _ephemeral_receiver(item) == BUYER]
+    assert owner and int(owner[-1]["chat_id"]) == CHAT
+    assert owner[-1].get("reply_markup") is not None
+
+    def _group_actions():
+        return (
+            [e for e in bot.edited
+             if int(e.get("chat_id", 0) or 0) == CHAT
+             and int(e.get("message_id", 0) or 0) == 555],
+            [e for e in bot.deactivated
+             if int(e.get("chat_id", 0) or 0) == CHAT
+             and int(e.get("message_id", 0) or 0) == 555],
+            [e for e in bot.deleted_ordinary
+             if int(e.get("chat_id", 0) or 0) == CHAT
+             and int(e.get("message_id", 0) or 0) == 555],
+        )
+    assert _group_actions() == ([], [], [])
+    assert panel_handler._sessions.get_delivery(old.id).cleanup_state == "active"
+    stored_window = panel_handler._sessions.window(
+        CHAT, BUYER, kind="main", thread_id=TOPIC)
+    assert stored_window is not None
+    assert int(stored_window.message_id) == 555
+
+    # A repeated group request also leaves the stale pointer inert.
+    bot.edited.clear()
+    bot.deactivated.clear()
+    bot.deleted_ordinary.clear()
+    second = _topic_message("/shop", message_id=602)
+    second.bot = bot
+    await panel_handler.open_shop_panel(second)
+    assert _group_actions() == ([], [], [])
+    assert panel_handler._sessions.get_delivery(old.id).cleanup_state == "active"
+
+    # Same-scope private cleanup is still allowed to retire id 555 in DM.
+    await panel_handler._retire_old_message(bot, BUYER, 555)
+    assert {"chat_id": BUYER, "message_id": 555} in bot.deleted_ordinary
+    assert not [e for e in bot.deleted_ordinary
+                if int(e.get("chat_id", 0) or 0) == CHAT
+                and int(e.get("message_id", 0) or 0) == 555]
+
+
+@pytest.mark.asyncio
+async def test_legacy_private_session_message_id_is_inert_in_group():
+    """A legacy private draft pointer under a group scope is not deleted or
+    keyboard-neutralized in the group even after its private delivery row was
+    cleaned; its private binding remains recorded as scope evidence."""
+    bot = RecordingAdminBot()
+    _private_stack(bot=bot)
+    old = _seed_private_window(message_id=556)
+    panel_handler._sessions.update_delivery(old.id, cleanup_state="deleted")
+    session = panel_handler._sessions.create(
+        chat_id=CHAT, user_id=BUYER, product_key=ProductKey.MODERATION,
+        duration_seconds=3600, stage="preview",
+        panel_message_id=556, panel_message_from_bot=True, thread_id=TOPIC)
+    session.session_message_id = 556
+    panel_handler._sessions.save(session)
+
+    counts = await panel_handler.close_legacy_public_windows()
+    assert counts["skipped"] >= 1
+    assert not any(
+        int(e.get("chat_id", 0) or 0) == CHAT
+        and int(e.get("message_id", 0) or 0) == 556
+        for e in (*bot.edited, *bot.deactivated, *bot.deleted_ordinary))
+    # Direct session-surface closure uses the same guard.
+    await panel_handler._close_session_surface(bot, session)
+    assert not any(
+        int(e.get("chat_id", 0) or 0) == CHAT
+        and int(e.get("message_id", 0) or 0) == 556
+        for e in (*bot.edited, *bot.deactivated, *bot.deleted_ordinary))
+
+
+@pytest.mark.asyncio
+async def test_same_scope_legacy_group_window_and_session_cleanup_still_works():
+    bot = RecordingAdminBot()
+    _private_stack(bot=bot)
+    panel_handler._sessions.register_window(
+        CHAT, BUYER, 559, kind="main", thread_id=TOPIC)
+    session = panel_handler._sessions.create(
+        chat_id=CHAT, user_id=OTHER, product_key=ProductKey.MODERATION,
+        duration_seconds=3600, stage="preview",
+        panel_message_id=558, panel_message_from_bot=True, thread_id=TOPIC)
+    session.session_message_id = 558
+    panel_handler._sessions.save(session)
+
+    counts = await panel_handler.close_legacy_public_windows()
+    assert counts["closed"] >= 2
+    deleted = {(int(e["chat_id"]), int(e["message_id"]))
+               for e in bot.deleted_ordinary}
+    assert (CHAT, 559) in deleted
+    assert (CHAT, 558) in deleted
+
+
+@pytest.mark.asyncio
+async def test_sweep_skips_conflicting_legacy_group_pointer_and_keeps_private_delivery():
+    bot = RecordingAdminBot()
+    _private_stack(bot=bot)
+    old = _seed_private_window(message_id=557)
+    panel_handler._sessions.register_window(
+        CHAT, BUYER, 557, kind="main", thread_id=TOPIC)
+    result = await panel_handler._sweep_shop_windows_impl(
+        now=panel_handler._store_now() + timedelta(minutes=3))
+    assert result["skipped"] >= 1
+    assert not any(
+        int(e.get("chat_id", 0) or 0) == CHAT
+        and int(e.get("message_id", 0) or 0) == 557
+        for e in (*bot.edited, *bot.deactivated, *bot.deleted_ordinary))
+    assert panel_handler._sessions.get_delivery(old.id).cleanup_state == "active"
+    assert panel_handler._sessions.window(
+        CHAT, BUYER, kind="main", thread_id=TOPIC) is None

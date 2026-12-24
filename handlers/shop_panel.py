@@ -405,10 +405,86 @@ def _owns_this_chat_event(delivery, user_id: int) -> bool:
                 and int(delivery.owner_user_id) == int(user_id))
 
 
+def _delivery_scope_conflict(chat_id, message_id) -> bool:
+    """True when this ordinary message id was created in another chat.
+
+    A delivery row is durable scope evidence: legacy window/session pointers
+    may only be edited/deleted/keyboard-neutralized in the exact chat where
+    their own delivery created the message.  Unreadable evidence fails closed.
+    """
+    if message_id is None:
+        return False
+    try:
+        mid = int(message_id)
+    except (TypeError, ValueError):
+        return True
+    if mid <= 0:
+        return False
+    try:
+        cid = int(chat_id)
+    except (TypeError, ValueError):
+        return True
+    getter = getattr(_sessions, "telegram_id_scope_conflict", None)
+    if callable(getter):
+        try:
+            return bool(getter(cid, mid))
+        except Exception:      # noqa: BLE001 — unknown ownership = no action
+            logger.info("[shop-panel] delivery scope lookup failed",
+                        exc_info=True)
+            return True
+    rows_getter = getattr(_sessions, "deliveries_by_telegram_id", None)
+    if not callable(rows_getter):
+        return False
+    try:
+        rows = rows_getter(mid)
+    except Exception:      # noqa: BLE001
+        logger.info("[shop-panel] delivery scope lookup failed", exc_info=True)
+        return True
+    if rows is None:
+        return True
+    try:
+        for row in rows:
+            if str(getattr(row, "transport", "") or "") == "ephemeral":
+                continue
+            row_mid = int(getattr(row, "telegram_message_id", 0) or 0)
+            row_chat = int(getattr(row, "delivery_chat_id", 0) or 0)
+            if row_mid != mid or row_chat == 0 or row_chat != cid:
+                return True
+    except Exception:      # noqa: BLE001
+        return True
+    return False
+
+
+def _delivery_registry_scope(delivery, fallback_chat_id: int,
+                             fallback_thread_id: int | None
+                             ) -> tuple[int, int | None]:
+    """Registry/retirement scope of the message a delivery actually created."""
+    fallback_chat = int(fallback_chat_id)
+    if delivery is None:
+        return fallback_chat, fallback_thread_id
+    try:
+        transport = str(getattr(delivery, "transport", "") or "")
+        delivery_chat = int(getattr(delivery, "delivery_chat_id", 0) or 0)
+    except (TypeError, ValueError):
+        return fallback_chat, fallback_thread_id
+    if transport == "private":
+        return (delivery_chat or fallback_chat), None
+    if transport in ("ephemeral", "public_incident"):
+        source_thread = getattr(delivery, "source_thread_id", None)
+        thread = (source_thread if source_thread is not None
+                  else fallback_thread_id)
+        return (delivery_chat or fallback_chat), thread
+    return (delivery_chat or fallback_chat), fallback_thread_id
+
+
 async def _retire_old_message(bot, chat_id: int,
                               message_id: int | None) -> None:
     """Close a legacy/public bot card by its registered id, never id 0."""
     if message_id is None or int(message_id) <= 0:
+        return
+    if _delivery_scope_conflict(chat_id, message_id):
+        logger.info("[shop-panel] legacy retire skipped: delivery scope "
+                    "conflict | chat=%s | message=%s", chat_id, message_id)
         return
     await _retire_message(bot, int(chat_id), int(message_id))
 
@@ -430,10 +506,23 @@ async def close_legacy_public_windows(*, now=None) -> dict[str, int]:
     if bot is None or not callable(reader):
         return counts
     try:
-        entries = await asyncio.to_thread(reader)
+        try:
+            entries = await asyncio.to_thread(reader, include_conflicts=True)
+        except TypeError:
+            entries = await asyncio.to_thread(reader)
     except Exception:      # noqa: BLE001 — unreadable registry = no action
         logger.info("[shop-panel] legacy window read failed", exc_info=True)
         return counts
+
+    def _entry_scope_conflict(entry: dict) -> bool:
+        if entry.get("scope_conflict"):
+            return True
+        chat_id = int(entry.get("chat_id", 0) or 0)
+        for key in ("message_id", "session_message_id", "panel_message_id"):
+            mid = entry.get(key)
+            if mid is not None and _delivery_scope_conflict(chat_id, mid):
+                return True
+        return False
 
     def _has_active_delivery(logical_window: str) -> bool:
         try:
@@ -476,6 +565,11 @@ async def close_legacy_public_windows(*, now=None) -> dict[str, int]:
         kind = str(entry.get("kind") or "")
         chat_id = int(entry.get("chat_id", 0) or 0)
         if chat_id >= 0:
+            continue
+        if _entry_scope_conflict(entry):
+            # A persisted pointer whose message id belongs to another chat
+            # (e.g. old private DM id under a group window) stays inert.
+            counts["skipped"] += 1
             continue
         if kind == "window":
             user_id = int(entry.get("user_id", 0) or 0)
@@ -602,14 +696,17 @@ async def _close_session_surface(bot, session, *, clear_panel: bool = False
 
 async def _close_main_surface(bot, chat_id: int, user_id: int,
                               thread_id: int | None,
-                              legacy_message_id: int | None = None) -> None:
+                              legacy_message_id: int | None = None,
+                              legacy_chat_id: int | None = None) -> None:
     logical = _main_logical(chat_id, user_id, thread_id)
     before = _sessions.active_deliveries(logical)
     await window_delivery.revoke_logical_window(
         _sessions, bot, logical, delete_now=True)
     if not before and legacy_message_id is not None \
             and int(legacy_message_id) > 0:
-        await _retire_old_message(bot, chat_id, legacy_message_id)
+        target_chat = (int(legacy_chat_id) if legacy_chat_id is not None
+                       else int(chat_id))
+        await _retire_old_message(bot, target_chat, legacy_message_id)
 #: Optional LLM for the shop outcome-reaction contour (LP-SHOP-REACTION-01).
 #: The model's L1 plan classifies requests; this client is only the
 #: in-character line next to a confirmed shop outcome and never authorizes.
@@ -2838,10 +2935,15 @@ async def _handle_pick_session(callback, user_id: int, token: str) -> None:
         chat = getattr(message, "chat", None)
         cid = int(getattr(chat, "id", 0) or 0)
         if mid > 0 and cid > 0 and bot is not None:
-            try:
-                await bot.delete_message(chat_id=cid, message_id=mid)
-            except Exception:      # noqa: BLE001
-                pass
+            if _delivery_scope_conflict(cid, mid):
+                logger.info("[shop-panel] menu cleanup skipped: delivery "
+                            "scope conflict | chat=%s | message=%s",
+                            cid, mid)
+            else:
+                try:
+                    await bot.delete_message(chat_id=cid, message_id=mid)
+                except Exception:      # noqa: BLE001
+                    pass
     else:
         await _answer(callback, "Не удалось открыть оформление.",
                       alert=True)
@@ -7801,6 +7903,8 @@ async def _edit_private_surface(bot, user_id: int, message_id: int,
                                 view: panel.PanelView) -> bool:
     if bot is None:
         return False
+    if _delivery_scope_conflict(int(user_id), int(message_id)):
+        return False
     kwargs: dict[str, Any] = {
         "chat_id": int(user_id), "message_id": int(message_id),
         "text": view.text, "parse_mode": "HTML",
@@ -7888,6 +7992,7 @@ async def _handle_close(callback) -> None:
     chat_id = _source_chat_id(callback)
     user_id = int(user.id)
     message_id = getattr(message, "message_id", None)
+    actual_chat_id = int(getattr(chat, "id", 0) or 0)
     thread_id = _thread_id_of(callback)
     ownership = _window_ownership(callback, chat_id, user_id)
     if ownership == "foreign":
@@ -7919,10 +8024,16 @@ async def _handle_close(callback) -> None:
                 and str(delivery.logical_window).startswith("panel:")))
         bot = _bot_of(callback)
         if is_main:
+            if delivery is not None:
+                registry_chat, registry_thread = _delivery_registry_scope(
+                    delivery, chat_id, thread_id)
+            else:
+                registry_chat, registry_thread = chat_id, thread_id
             await asyncio.to_thread(
-                _forget_main_window, chat_id, user_id, thread_id)
-            await _close_main_surface(bot, chat_id, user_id, thread_id,
-                                      message_id)
+                _forget_main_window, registry_chat, user_id, registry_thread)
+            await _close_main_surface(
+                bot, chat_id, user_id, thread_id, message_id,
+                legacy_chat_id=actual_chat_id)
             if session is not None and session.session_message_id is not None \
                     and not (delivery is not None
                              and str(delivery.logical_window).startswith(
@@ -8106,8 +8217,8 @@ def thread_scope_of(source) -> int | None:
 _thread_id_of = thread_scope_of
 
 
-def _main_window(chat_id: int, user_id: int,
-                 thread_id: int | None = None):
+def _raw_main_window(chat_id: int, user_id: int,
+                     thread_id: int | None = None):
     if not _supports_windows(_sessions):
         return None
     try:
@@ -8118,13 +8229,39 @@ def _main_window(chat_id: int, user_id: int,
         return None
 
 
+def _main_window(chat_id: int, user_id: int,
+                 thread_id: int | None = None):
+    window = _raw_main_window(chat_id, user_id, thread_id)
+    if window is None:
+        return None
+    try:
+        mid = int(getattr(window, "message_id", 0) or 0)
+    except (TypeError, ValueError):
+        return None
+    if mid <= 0:
+        return None
+    if _delivery_scope_conflict(chat_id, mid):
+        return None
+    return window
+
+
 def _register_main_window(chat_id: int, user_id: int, message_id: int | None,
                           thread_id: int | None = None):
     if message_id is None or not _supports_windows(_sessions):
         return None
     try:
+        mid = int(message_id)
+    except (TypeError, ValueError):
+        return None
+    if mid <= 0:
+        return None
+    if _delivery_scope_conflict(chat_id, mid):
+        logger.info("[shop-panel] window register skipped: delivery scope "
+                    "conflict | chat=%s | message=%s", chat_id, mid)
+        return None
+    try:
         return _sessions.register_window(
-            int(chat_id), int(user_id), int(message_id), kind="main",
+            int(chat_id), int(user_id), mid, kind="main",
             thread_id=thread_id)
     except Exception:      # noqa: BLE001
         logger.info("[shop-panel] window register failed", exc_info=True)
@@ -8136,8 +8273,14 @@ def _touch_main_window(chat_id: int, user_id: int, message_id: int | None,
     if message_id is None or not _supports_windows(_sessions):
         return
     try:
+        mid = int(message_id)
+    except (TypeError, ValueError):
+        return
+    if mid <= 0 or _delivery_scope_conflict(chat_id, mid):
+        return
+    try:
         _sessions.touch_window(
-            int(chat_id), int(user_id), int(message_id), kind="main",
+            int(chat_id), int(user_id), mid, kind="main",
             thread_id=thread_id)
     except Exception:      # noqa: BLE001
         logger.info("[shop-panel] window touch failed", exc_info=True)
@@ -8159,11 +8302,17 @@ def _window_owner(chat_id: int, thread_id: int | None,
                   message_id: int | None) -> int | None:
     if message_id is None or not _supports_windows(_sessions):
         return None
+    try:
+        mid = int(message_id)
+    except (TypeError, ValueError):
+        return None
+    if mid <= 0 or _delivery_scope_conflict(chat_id, mid):
+        return None
     getter = getattr(_sessions, "window_owner", None)
     if not callable(getter):
         return None
     try:
-        return getter(int(chat_id), thread_id, int(message_id))
+        return getter(int(chat_id), thread_id, mid)
     except Exception:      # noqa: BLE001 — unknown owner ≠ foreign
         logger.info("[shop-panel] window owner lookup failed", exc_info=True)
         return None
@@ -8173,10 +8322,16 @@ def _session_owns_message(chat_id: int, user_id: int,
                           message_id: int | None) -> bool:
     if message_id is None:
         return False
+    try:
+        mid = int(message_id)
+    except (TypeError, ValueError):
+        return False
+    if mid <= 0 or _delivery_scope_conflict(chat_id, mid):
+        return False
     session = _sessions.get(chat_id, user_id)
     return (session is not None
             and session.session_message_id is not None
-            and int(session.session_message_id) == int(message_id))
+            and int(session.session_message_id) == mid)
 
 
 def _window_ownership(callback, chat_id: int, user_id: int) -> str:
@@ -8189,12 +8344,23 @@ def _window_ownership(callback, chat_id: int, user_id: int) -> str:
     thread_id = _thread_id_of(callback)
     message = getattr(callback, "message", None)
     message_id = getattr(message, "message_id", None)
+    actual_chat = getattr(message, "chat", None)
+    try:
+        actual_chat_id = int(getattr(actual_chat, "id", 0) or 0)
+    except (TypeError, ValueError):
+        actual_chat_id = 0
     delivery = getattr(callback, "_shop_delivery", None)
     if delivery is not None:
         if delivery.recipient_role != "buyer":
             return "foreign"
+        try:
+            delivery_chat = int(getattr(delivery, "delivery_chat_id", 0) or 0)
+        except (TypeError, ValueError):
+            delivery_chat = 0
         if int(delivery.owner_user_id) == int(user_id) \
-                and int(delivery.source_chat_id) == int(chat_id):
+                and int(delivery.source_chat_id) == int(chat_id) \
+                and (not actual_chat_id or not delivery_chat
+                     or delivery_chat == actual_chat_id):
             if str(delivery.logical_window).startswith("main:"):
                 return "own"
             if str(delivery.logical_window).startswith("panel:"):
@@ -8317,6 +8483,8 @@ async def _disable_keyboard(bot, chat_id: int,
     """Remove an inline keyboard and classify the outcome."""
     if bot is None or message_id is None or int(message_id) <= 0:
         return _RETIRE_PERMANENT, None
+    if _delivery_scope_conflict(chat_id, message_id):
+        return _RETIRE_PERMANENT, None
     deactivator = getattr(bot, "edit_message_reply_markup", None)
     if not callable(deactivator):
         return _RETIRE_PERMANENT, None
@@ -8338,6 +8506,8 @@ async def _delete_message_outcome(bot, chat_id: int,
     """Delete a shop window and classify the outcome."""
     if bot is None or message_id is None or int(message_id) <= 0:
         return _RETIRE_PERMANENT, None
+    if _delivery_scope_conflict(chat_id, message_id):
+        return _RETIRE_PERMANENT, None
     try:
         await bot.delete_message(chat_id=int(chat_id),
                                  message_id=int(message_id))
@@ -8355,6 +8525,8 @@ async def _replace_with_neutral(bot, chat_id: int,
                                 message_id: int | None) -> bool:
     """Replace an undeletable public bot card with brief neutral text."""
     if bot is None or message_id is None or int(message_id) <= 0:
+        return False
+    if _delivery_scope_conflict(chat_id, message_id):
         return False
     editor = getattr(bot, "edit_message_text", None)
     if not callable(editor):
@@ -8380,6 +8552,8 @@ async def _retire_message_outcome(bot, chat_id: int, message_id: int | None, *,
     neutral text replacement are separate outcomes.
     """
     if message_id is None or int(message_id) <= 0:
+        return _RETIRE_PERMANENT, None
+    if _delivery_scope_conflict(chat_id, message_id):
         return _RETIRE_PERMANENT, None
     keyboard_gone = False
     if deactivate_first and bot is not None:
@@ -8432,6 +8606,10 @@ async def _retire_message(bot, chat_id: int, message_id: int | None, *,
     removed; False only means Telegram rejected both actions.
     """
     if message_id is None or int(message_id) <= 0:
+        return False
+    if _delivery_scope_conflict(chat_id, message_id):
+        logger.info("[shop-panel] retire skipped: delivery scope conflict | "
+                    "chat=%s | message=%s", chat_id, message_id)
         return False
     deactivated = False
     if deactivate_first and bot is not None:
@@ -8625,12 +8803,51 @@ async def _deliver_main_view(source, bot, chat_id: int, user_id: int,
         return None, None, None
     delivery = outcome.delivery
     new_id = _registry_message_id(delivery)
+    registry_chat, registry_thread = _delivery_registry_scope(
+        delivery, chat_id, thread_id)
     if new_id:
-        _note_chat_message(chat_id, thread_id, new_id)
-    previous = await asyncio.to_thread(
-        _register_main_window, chat_id, user_id, new_id, thread_id)
-    await asyncio.to_thread(_touch_main_window, chat_id, user_id, new_id,
-                            thread_id)
+        _note_chat_message(registry_chat, registry_thread, new_id)
+    previous = None
+    if new_id:
+        existing = await asyncio.to_thread(
+            _raw_main_window, registry_chat, user_id, registry_thread)
+        if existing is not None:
+            try:
+                old_mid = int(getattr(existing, "message_id", 0) or 0)
+            except (TypeError, ValueError):
+                old_mid = 0
+            if old_mid > 0 and _delivery_scope_conflict(
+                    registry_chat, old_mid):
+                # A stale pointer to a message created in another chat is
+                # dropped internally (no Telegram action on that message).
+                await asyncio.to_thread(
+                    _forget_main_window, registry_chat, user_id,
+                    registry_thread)
+        previous = await asyncio.to_thread(
+            _register_main_window, registry_chat, user_id, new_id,
+            registry_thread)
+        await asyncio.to_thread(
+            _touch_main_window, registry_chat, user_id, new_id,
+            registry_thread)
+    else:
+        # Ephemeral/ordinary-zero delivery: never register id 0.  Close a
+        # genuine same-scope legacy row once; leave a conflicting pointer
+        # (private DM id under a group key) completely inert.
+        existing = await asyncio.to_thread(
+            _raw_main_window, registry_chat, user_id, registry_thread)
+        if existing is not None:
+            try:
+                old_mid = int(getattr(existing, "message_id", 0) or 0)
+            except (TypeError, ValueError):
+                old_mid = 0
+            if old_mid <= 0:
+                await asyncio.to_thread(
+                    _forget_main_window, registry_chat, user_id,
+                    registry_thread)
+            elif not _delivery_scope_conflict(registry_chat, old_mid):
+                previous = await asyncio.to_thread(
+                    _forget_main_window, registry_chat, user_id,
+                    registry_thread)
     await _sync_main_observers(
         event, bot, chat_id=chat_id, user_id=user_id, thread_id=thread_id,
         view=view, delivery=delivery, deadline=deadline,
@@ -8655,7 +8872,9 @@ async def _send_main_panel(source, bot, chat_id: int, user_id: int,
                        if previous is not None else None)
         if (previous_id is not None and int(previous_id) > 0
                 and int(previous_id) != int(message_id)):
-            await _retire_old_message(bot, chat_id, previous_id)
+            previous_chat, _ = _delivery_registry_scope(
+                _delivery, chat_id, thread_id)
+            await _retire_old_message(bot, previous_chat, previous_id)
         return message_id, previous_id
 
 
@@ -8681,7 +8900,9 @@ async def _render_main_window(source, bot, chat_id: int, user_id: int,
         if (retire_on_failure and previous_id is not None
                 and int(previous_id) > 0
                 and int(previous_id) != int(new_id or 0)):
-            await _retire_old_message(bot, chat_id, previous_id)
+            previous_chat, _ = _delivery_registry_scope(
+                delivery, chat_id, thread_id)
+            await _retire_old_message(bot, previous_chat, previous_id)
         return new_id if new_id is not None else 0
 
 
@@ -8704,7 +8925,10 @@ async def _show_main_panel(callback, chat_id: int, user_id: int,
                        if previous is not None else None)
         if (previous_id is not None and int(previous_id) > 0
                 and int(previous_id) != int(_registry_message_id(delivery))):
-            await _retire_old_message(_bot_of(callback), chat_id, previous_id)
+            previous_chat, _ = _delivery_registry_scope(
+                delivery, chat_id, thread_id)
+            await _retire_old_message(
+                _bot_of(callback), previous_chat, previous_id)
         new_id = _registry_message_id(delivery)
         await _release_checkout_surface(chat_id, user_id, new_id, message_id)
         return True
@@ -8783,6 +9007,9 @@ async def _edit_message(message, view: panel.PanelView, *,
     if chat_id < 0:
         return None
     message_id = getattr(message, "message_id", None)
+    if message_id is not None and _delivery_scope_conflict(chat_id,
+                                                           message_id):
+        return None
     try:
         await message.edit_text(view.text, parse_mode="HTML",
                                 reply_markup=_keyboard(view))
@@ -9424,6 +9651,12 @@ async def clear_personal_buttons(target) -> None:
     # Legacy unbound public card: only strip its stale keyboard, never edit
     # it with personal content.  This is a neutral cleanup, not a delivery.
     holder = getattr(target, "message", None) or target
+    message_id = getattr(holder, "message_id", None)
+    chat = getattr(holder, "chat", None)
+    chat_id = int(getattr(chat, "id", 0) or 0)
+    if message_id is not None and _delivery_scope_conflict(chat_id,
+                                                           message_id):
+        return
     marker = getattr(holder, "edit_reply_markup", None)
     if callable(marker):
         try:
@@ -9433,9 +9666,6 @@ async def clear_personal_buttons(target) -> None:
         return
     if bot is None:
         return
-    message_id = getattr(holder, "message_id", None)
-    chat = getattr(holder, "chat", None)
-    chat_id = int(getattr(chat, "id", 0) or 0)
     if not chat_id or not message_id:
         return
     try:
@@ -9503,6 +9733,8 @@ async def _clear_public_hint(bot, *, chat_id: int, user_id: int,
     if window is None or int(getattr(window, "message_id", 0) or 0) <= 0:
         return False
     mid = int(window.message_id)
+    if _delivery_scope_conflict(cid, mid):
+        return False
     ok = False
     try:
         deleter = getattr(bot, "delete_message", None)
@@ -9790,7 +10022,7 @@ async def _sweep_shop_windows_impl(*, now=None) -> dict[str, int]:
     moment = now if now is not None else _now()
     result = {"windows": 0, "drafts": 0, "stale": 0, "panels": 0,
               "done": 0, "tiers": 0, "retired": 0, "deferred": 0,
-              "retried": 0, "expired": 0, "timed_out": 0,
+              "retried": 0, "expired": 0, "timed_out": 0, "skipped": 0,
               "deliveries": 0, "already_gone": 0, "keyboard_removed": 0,
               "unavailable": 0}
     service = get_shop_panel_service()
@@ -10009,8 +10241,43 @@ async def _sweep_shop_windows_impl(*, now=None) -> dict[str, int]:
                     thread_id=window.thread_id)
             if claimed is None:
                 continue
+            if _delivery_scope_conflict(claimed.chat_id,
+                                        claimed.message_id):
+                # A persisted pointer to a message created in another chat
+                # must never trigger a Telegram action here; drop only the
+                # stale registry pointer.
+                if callable(finish_window):
+                    await asyncio.to_thread(
+                        finish_window, claimed.chat_id, claimed.user_id,
+                        claimed.message_id, thread_id=claimed.thread_id)
+                result["skipped"] += 1
+                continue
             main_logical = _main_logical(
                 claimed.chat_id, claimed.user_id, claimed.thread_id)
+            exact_lookup = getattr(_sessions, "delivery_by_event", None)
+            exact_delivery = None
+            if callable(exact_lookup):
+                try:
+                    exact_delivery = await asyncio.to_thread(
+                        exact_lookup,
+                        delivery_chat_id=int(claimed.chat_id),
+                        telegram_message_id=int(claimed.message_id))
+                except Exception:      # noqa: BLE001
+                    exact_delivery = None
+            if exact_delivery is not None:
+                counts = await window_delivery.revoke_logical_window(
+                    _sessions, bot, str(exact_delivery.logical_window),
+                    delete_now=True)
+                if callable(finish_window):
+                    await asyncio.to_thread(
+                        finish_window, claimed.chat_id, claimed.user_id,
+                        claimed.message_id, thread_id=claimed.thread_id)
+                result["windows"] += 1
+                if counts.get("deleted") or counts.get("already_gone"):
+                    result["retired"] += 1
+                if counts.get("keyboard_removed"):
+                    result["keyboard_removed"] += 1
+                continue
             logical_rows = getattr(_sessions, "logical_deliveries", None)
             has_main_delivery = False
             if callable(logical_rows):

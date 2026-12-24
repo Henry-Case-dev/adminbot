@@ -608,3 +608,211 @@ def test_price_change_invalidates_consent_and_paid_snapshot_survives():
     assert _kick_offer(free_catalog).price_xtr == 0
     assert paid_quote.actual_price_xtr == 25
     assert paid_quote.list_price_xtr == 25
+
+
+# ── stored configuration corruption: present-invalid vs truly absent ─────
+
+def _with_level(where, key, value):
+    if where == "local":
+        return {}, {key: value}
+    return {key: value}, {}
+
+
+@pytest.mark.parametrize("where", ["local", "global"])
+def test_corrupt_product_fields_block_all_moderation_paths(where):
+    corrupt_tiers = [{"duration_seconds": 3600, "price_xtr": "bad"}]
+    mode_issue = "invalid_mode" if where == "local" else "invalid_global_mode"
+    cases = [
+        ("shop.products.moderation.price_xtr", "bad", "invalid_price"),
+        ("shop.products.moderation.price_xtr", -5, "invalid_price"),
+        ("shop.products.moderation.pricing_mode", "bad", mode_issue),
+        ("shop.products.moderation.tiers", corrupt_tiers, "invalid_tiers"),
+    ]
+    for key, value, expected_issue in cases:
+        globals_, overrides = _with_level(where, key, value)
+        catalog = _catalog(globals_, overrides)
+        for action_key, duration in (("kick", 0), ("mute", 3600)):
+            eff = catalog.effective(ProductKey.MODERATION,
+                                    action_key=action_key)
+            assert eff.price_state is PriceState.INVALID, (where, key)
+            assert eff.pricing_issue == expected_issue, (
+                where, key, eff.pricing_issue)
+            assert eff.price_xtr is None
+            context = OfferContext(
+                chat_id=CHAT, viewer=ViewerContext(user_id=MEMBER),
+                target={"action": action_key, "target_user_id": TARGET,
+                        "chat_id": CHAT},
+                target_available=True, executor_available=True,
+                vote_available=True, module_enabled=True,
+                user_allowed=True)
+            offer = catalog.evaluate(ProductKey.MODERATION, context,
+                                     duration_seconds=duration)
+            assert offer.can_purchase is False, (where, key, action_key)
+            assert offer.authorization_options == ()
+            assert UnavailableReason.INVALID_PRICE in offer.reasons
+        reference = catalog.moderation_reference()
+        assert reference.price_state is PriceState.INVALID, (where, key)
+        assert reference.pricing_issue == expected_issue, (
+            where, key, reference.pricing_issue)
+
+        # An explicit free payment-mode layer must not hide corrupt saved data.
+        g_free, o_free = _with_level(where, key, value)
+        if where == "local":
+            o_free = {**o_free, G_PAYMODE: "free"}
+        else:
+            g_free = {**g_free, G_PAYMODE: "free"}
+        free_catalog = _catalog(g_free, o_free)
+        eff = free_catalog.effective(ProductKey.MODERATION,
+                                     action_key="kick")
+        assert eff.price_state is PriceState.INVALID, (where, key, "free")
+        assert eff.pricing_issue == expected_issue
+        assert _kick_offer(free_catalog).can_purchase is False
+        assert _kick_offer(free_catalog).authorization_options == ()
+
+
+@pytest.mark.parametrize("where", ["local", "global"])
+@pytest.mark.parametrize("product_key", [
+    ProductKey.PERSONALITY,
+    ProductKey.TASK,
+    ProductKey.PERSONALITY_VOTE,
+    ProductKey.AVATAR,
+    ProductKey.IMAGE_GENERATION,
+])
+def test_corrupt_product_fields_block_non_moderation_products(where, product_key):
+    base = f"shop.products.{product_key.value}"
+    mode_issue = "invalid_mode" if where == "local" else "invalid_global_mode"
+    cases = [
+        (f"{base}.price_xtr", "bad", "invalid_price"),
+        (f"{base}.pricing_mode", "bad", mode_issue),
+        (f"{base}.tiers", [{"duration_seconds": 3600, "price_xtr": -1}],
+         "invalid_tiers"),
+    ]
+    if product_key is ProductKey.IMAGE_GENERATION:
+        cases.append(("billing.image_pack_price_xtr", "bad", "invalid_price"))
+    for key, value, expected_issue in cases:
+        globals_, overrides = _with_level(where, key, value)
+        catalog = _catalog(globals_, overrides, chat_id=None)
+        eff = catalog.effective(product_key)
+        assert eff.price_state is PriceState.INVALID, (where, key)
+        assert eff.pricing_issue == expected_issue, (
+            where, key, eff.pricing_issue)
+        assert eff.price_xtr is None
+        # Explicit free mode also never authorizes corrupt stored config.
+        g_free, o_free = _with_level(where, key, value)
+        if where == "local":
+            o_free = {**o_free,
+                      f"shop.products.{product_key.value}.payment_mode": "free"}
+        else:
+            g_free = {**g_free,
+                      f"shop.products.{product_key.value}.payment_mode": "free"}
+        free_catalog = _catalog(g_free, o_free, chat_id=None)
+        free_eff = free_catalog.effective(product_key)
+        assert free_eff.price_state is PriceState.INVALID, (where, key, "free")
+        assert free_eff.pricing_issue == expected_issue
+
+
+def test_absent_and_legacy_valid_fields_remain_free():
+    # Truly absent product pricing keeps the documented 0 Stars behavior.
+    for product_key in (ProductKey.TASK, ProductKey.PERSONALITY):
+        for values in ({}, {f"shop.products.{product_key.value}.price_xtr": 0},
+                       {f"shop.products.{product_key.value}.price_xtr": None},
+                       {f"shop.products.{product_key.value}.price_xtr": " "}):
+            catalog = _catalog(values)
+            eff = catalog.effective(product_key)
+            assert eff.price_state is PriceState.CONFIGURED, (product_key, values)
+            assert eff.price_xtr == 0
+            assert eff.pricing_mode is PricingMode.FREE
+    # Valid stale legacy price/tiers after migration are not corrupt data.
+    stale = _catalog({
+        "shop.products.personality.price_xtr": 40,
+        "shop.products.personality.tiers": [
+            {"duration_seconds": 3600, "price_xtr": 25}],
+    })
+    stale_eff = stale.effective(ProductKey.PERSONALITY)
+    assert stale_eff.price_state is PriceState.CONFIGURED
+    assert stale_eff.price_xtr == 0
+    assert stale_eff.pricing_source.value == "default_free"
+    # Explicit free moderation action with absent/NULL/empty price stays free.
+    for price in (None, "", 0):
+        catalog = _catalog({}, {G_KICK: price})
+        offer = _kick_offer(catalog)
+        assert offer.can_purchase is True and offer.price_xtr == 0
+        assert offer.authorization_options == (AuthorizationSource.ZERO_PRICE,)
+
+
+@pytest.mark.parametrize("where", ["local", "global"])
+def test_corrupt_action_fields_are_not_hidden_by_free_mode(where):
+    g, o = _with_level(where, G_KICK, "bad")
+    mode_key = "shop.moderation.actions.kick.pricing_mode"
+    g_mode, o_mode = _with_level(where, mode_key, "free")
+    g = {**g, **g_mode}
+    o = {**o, **o_mode}
+    catalog = _catalog(g, o)
+    eff = _effective_kick(catalog)
+    assert eff.price_state is PriceState.INVALID
+    assert eff.pricing_issue == "invalid_price"
+    assert _kick_offer(catalog).can_purchase is False
+    assert _kick_offer(catalog).authorization_options == ()
+
+    # Present non-string action mode is invalid, not absent/fixed.
+    g2, o2 = _with_level(where, mode_key, 123)
+    bad_mode = _catalog(g2, o2)
+    eff2 = _effective_kick(bad_mode)
+    assert eff2.price_state is PriceState.INVALID
+    assert eff2.pricing_issue == "invalid_mode"
+
+    # Corrupt saved action tiers are not hidden by an explicit free action.
+    g3, o3 = _with_level(
+        where, "shop.moderation.actions.kick.tiers",
+        [{"duration_seconds": 3600, "price_xtr": "bad"}])
+    g3 = {**g3, **g_mode}
+    o3 = {**o3, **o_mode}
+    bad_tiers = _catalog(g3, o3)
+    eff3 = _effective_kick(bad_tiers)
+    assert eff3.price_state is PriceState.INVALID
+    assert eff3.pricing_issue == "invalid_tiers"
+
+    # A valid saved dormant action price with explicit free stays free.
+    g4, o4 = _with_level(where, G_KICK, 25)
+    g4 = {**g4, **g_mode}
+    o4 = {**o4, **o_mode}
+    dormant = _catalog(g4, o4)
+    assert _kick_offer(dormant).price_xtr == 0
+    assert _kick_offer(dormant).authorization_options == (
+        AuthorizationSource.ZERO_PRICE,)
+
+
+@pytest.mark.asyncio
+async def test_corrupt_product_config_through_production_resolver():
+    marker = {"state": "applied", "version": 1, "blocked_products": []}
+
+    class _LiveSettings:
+        def __init__(self, values):
+            self.values = dict(values)
+
+        def get(self, key, default=None):
+            return self.values.get(key, default)
+
+    async def reader_for(overrides):
+        async def read(chat_id):
+            return {"overrides": dict(overrides)}, "rev-1", True
+        return read
+
+    for global_values, overrides in (
+        ({"shop.products.moderation.price_xtr": "bad"}, {}),
+        ({}, {"shop.products.moderation.price_xtr": "bad"}),
+        ({}, {"shop.products.moderation.pricing_mode": "bad"}),
+        ({G_KICK: 25},
+         {G_MODE: "free", G_KICK: "bad"}),
+    ):
+        resolver = ShopConfigResolver(
+            settings=_LiveSettings({
+                "shop.pricing.migration_2026_12_05": marker,
+                **global_values,
+            }),
+            chat_params_reader=await reader_for(overrides))
+        catalog = await resolver.catalog(CHAT)
+        offer = _kick_offer(catalog)
+        assert offer.can_purchase is False, (global_values, overrides)
+        assert offer.authorization_options == ()
+        assert UnavailableReason.INVALID_PRICE in offer.reasons
