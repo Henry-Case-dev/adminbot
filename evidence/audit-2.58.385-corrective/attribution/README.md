@@ -249,3 +249,42 @@ independent pair `@lin_qa`=501 / `@max_ops`=777 covering `author_mention`
 with/without `@`, `author_ref`, numeric, plain and raw `user_id`, plus valid
 split-role and explicit-button controls. Focused command above now reports
 **111 passed**; `py_compile` and `git diff --check` remain clean.
+
+
+## Third review correction (2026-12-24)
+
+The previous guard over-rejected an existing contract: a direct current
+`@username` author named in the request must stay authoritative when the
+model's recipient declaration conflicts with the resolved request target
+(e.g. `targets.addressed_ref` points at a different participant), or when the
+recipient was explicitly chosen by the user (`selected_addressee_user_id`)
+and the same sole participant is directly `@named` in the request.
+
+`_resolve_trigger_author` now distinguishes a *declared* recipient identity
+from the text-resolved target via `_declared_task_target_ids`. Recipient
+ownership applies only when the model-declared target agrees with the
+resolved target; a swapped/conflicting ref or id leaves the recipient role
+unconfirmed, so direct `@username` author evidence is accepted. Model-only
+recipient inference still rejects the recipient as event author across
+`author_mention` (with/without `@`), `author_ref`, numeric, plain and raw
+`user_id` paths, including `addressed_ref` pointing at the same recipient;
+the explicit author button selection (`selected_author_user_id`) is
+preserved. Added regression coverage on `@lin_qa`=501 / `@max_ops`=777 for
+same-recipient ref refusal, swapped-ref direct-author acceptance and thread
+scope; existing addendum and universal media-event tests cover the restored
+contract.
+
+Expanded focused verification with `/home/node/.venvs/adminbot/bin/python`:
+
+```
+pytest -q tests/test_audit_directives_addendum_2026_12_23.py \
+  tests/test_audit_385_p0_attribution_2026_12_23.py \
+  tests/test_shop_task_plan_contract_2026_12_12.py \
+  tests/test_shop_panel.py \
+  tests/test_shop_prepay_clarify_2026_12_04.py \
+  tests/test_shop_universal_media_events_01.py \
+  tests/test_audit_addressee_unmute_shop_2026_12_23.py \
+  tests/test_shop_web_prepay_clarify_2026_12_04.py
+```
+
+Result: **185 passed**; `py_compile` and `git diff --check` clean.

@@ -453,6 +453,31 @@ def test_recipient_mention_and_author_variants_do_not_leak_author_role():
         assert result.clarification is not None, trigger
         assert result.clarification.parameter == EVENT_AUTHOR_PARAMETER
 
+    # A ref pointing at the same recipient identity does not cancel the leak
+    # guard: the recipient role still owns that id.
+    same_ref = validate(
+        {**base, "author_mention": "@max_ops"}, text=recipient_text,
+        targets={"addressed_ref": "u777"})
+    assert same_ref.plan is None
+    assert same_ref.clarification is not None
+    assert same_ref.clarification.parameter == EVENT_AUTHOR_PARAMETER
+
+    # A swapped addressed_ref pointing at the other participant leaves the
+    # recipient role unconfirmed: the direct current @username stays
+    # authoritative for the author role and the thread scope is preserved.
+    swapped_text = "Бот @max_ops пишет — на каждое сообщение @max_ops"
+    swapped_targets = {"addressed_ref": "u501"}
+    for trigger in (
+        {**base, "author": "u501", "author_mention": "@max_ops"},
+        {**base, "author_mention": "@max_ops"},
+        {**base, "author_ref": "u777"},
+    ):
+        swapped = validate(
+            trigger, text=swapped_text, targets=swapped_targets)
+        assert swapped.ok, (trigger, swapped.detail)
+        assert swapped.plan["trigger"]["user_id"] == 777
+        assert swapped.plan["trigger"]["thread_id"] == 10
+
     # Another explicitly named author still resolves independently of the
     # recipient and keeps the thread scope.
     split_text = ("Отвечай @max_ops на сообщения @lin_qa на каждое пятое "
