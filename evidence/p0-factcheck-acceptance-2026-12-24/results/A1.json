@@ -1,0 +1,429 @@
+{
+  "case_id": "A1",
+  "started_at_utc": "2026-12-25T00:05:07.345182+00:00",
+  "run_date": "2026-12-21T12:00:00+00:00",
+  "status": "completed",
+  "errors": [],
+  "photo_registration": [],
+  "finished_at_utc": "2026-12-25T00:05:07.969220+00:00",
+  "delivered": {
+    "raw_text": "<b>Подтверждается</b>\n\nТут разносить нечего: друг прав, а ты споришь с фактом. 12 апреля 1961 года Юрий Гагарин первым в истории человечества совершил орбитальный полёт вокруг Земли — <a href=\"https://www.un.org/en/observances/human-spaceflight-day\">un.org</a> — первоисточник (пресс-релиз). Это подтверждает официальная страница ООН: там прямо сказано, что 12 апреля 1961 года - дата первого полёта человека в космос, выполненного Юрием Гагариным. Так что \"первым облетел Землю в 1961 году\" - верно.",
+    "visible_text": "Подтверждается\n\nТут разносить нечего: друг прав, а ты споришь с фактом. 12 апреля 1961 года Юрий Гагарин первым в истории человечества совершил орбитальный полёт вокруг Земли — un.org — первоисточник (пресс-релиз). Это подтверждает официальная страница ООН: там прямо сказано, что 12 апреля 1961 года - дата первого полёта человека в космос, выполненного Юрием Гагариным. Так что \"первым облетел Землю в 1961 году\" - верно.",
+    "chunks": [
+      "<b>Подтверждается</b>\n\nТут разносить нечего: друг прав, а ты споришь с фактом. 12 апреля 1961 года Юрий Гагарин первым в истории человечества совершил орбитальный полёт вокруг Земли — <a href=\"https://www.un.org/en/observances/human-spaceflight-day\">un.org</a> — первоисточник (пресс-релиз). Это подтверждает официальная страница ООН: там прямо сказано, что 12 апреля 1961 года - дата первого полёта человека в космос, выполненного Юрием Гагариным. Так что \"первым облетел Землю в 1961 году\" - верно."
+    ],
+    "bot_calls": [
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendMessage",
+        "chat_id": -1005778012842,
+        "text": "<b>Подтверждается</b>\n\nТут разносить нечего: друг прав, а ты споришь с фактом. 12 апреля 1961 года Юрий Гагарин первым в истории человечества совершил орбитальный полёт вокруг Земли — <a href=\"https://www.un.org/en/observances/human-spaceflight-day\">un.org</a> — первоисточник (пресс-релиз). Это подтверждает официальная страница ООН: там прямо сказано, что 12 апреля 1961 года - дата первого полёта человека в космос, выполненного Юрием Гагариным. Так что \"первым облетел Землю в 1961 году\" - верно.",
+        "parse_mode": "HTML",
+        "reply_to_message_id": 5000,
+        "sent_message_id": 1001
+      }
+    ],
+    "ledger_rows": [
+      {
+        "output_id": 1,
+        "bot_user_id": 42,
+        "chat_id": -1005778012842,
+        "tg_message_id": 1001,
+        "revision_no": 1,
+        "sent_at": 1797854400,
+        "parent_message_ref": "tg:5000",
+        "output_kind": "rich_message",
+        "content_text": "Подтверждается\n\nТут разносить нечего: друг прав, а ты споришь с фактом. 12 апреля 1961 года Юрий Гагарин первым в истории человечества совершил орбитальный полёт вокруг Земли — un.org — первоисточник (пресс-релиз). Это подтверждает официальная страница ООН: там прямо сказано, что 12 апреля 1961 года - дата первого полёта человека в космос, выполненного Юрием Гагариным. Так что \"первым облетел Землю в 1961 году\" - верно.",
+        "content_ref": null,
+        "content_hash": "1b3dd0271b5cebc19c114e69967babddb814dea2048bd4e7a6f07f723d7274ff",
+        "correlation_id": "f9c01e9c2c8e4269b7836d598910006f",
+        "source_feature": "factcheck",
+        "delivery_status": "delivered",
+        "created_at": 1797854400
+      }
+    ]
+  },
+  "factcheck_runs": [
+    {
+      "run_id": "tfr-f86d701ab2ac4a3e",
+      "access_scope": "chat:-1005778012842",
+      "chat_id": -1005778012842,
+      "trigger_tg_message_id": 5000,
+      "target_tg_message_id": 5000,
+      "target_revision": 1,
+      "target_content_hash": "61a7acae6e2c6ebf5ac85d23254bdc0e5a5acbb676d5e067b1329ea017108ae1",
+      "claim_text": "Друг утверждает, что Юрий Гагарин первым облетел Землю в космосе в 1961 году. Юрий Гагарин первым облетел Землю в космосе в 1961 году",
+      "claim_span": null,
+      "source_type": "text",
+      "attribution": {
+        "author": "Пользователь"
+      },
+      "origin_type": null,
+      "repost_received_at": 1797854400,
+      "original_published_at": 1797854400,
+      "original_published_precision": "day",
+      "claim_period_from": null,
+      "claim_period_to": null,
+      "date_source": "telegram_message",
+      "date_timezone": null,
+      "date_uncertainty": {},
+      "requested_mode": "contextual",
+      "assessment_mode": "contextual",
+      "analysis_as_of": 1797854400,
+      "related_asset_id": null,
+      "related_analysis_revision": null,
+      "factual_verdict": "supported",
+      "temporal_status": "old_but_valid",
+      "evaluated_period": {
+        "from": -283996800,
+        "precision": "year",
+        "to": -283996800
+      },
+      "verdict_text": "Тут разносить нечего: друг прав, а ты споришь с фактом. 12 апреля 1961 года Юрий Гагарин первым в истории человечества совершил орбитальный полёт вокруг Земли. Это подтверждает официальная страница ООН: там прямо сказано, что 12 апреля 1961 года - дата первого полёта человека в космос, выполненного Юрием Гагариным. Так что \"первым облетел Землю в 1961 году\" - верно.",
+      "verdict_uncertainty": {
+        "summary": "Подтверждено официальной страницей ООН; дата 12 апреля 1961 года и первенство Юрия Гагарина названы прямо. Оценка относится к историческому событию 1961 года.",
+        "verified_blocks": [
+          {
+            "claim_ids": [],
+            "evidence_ids": [],
+            "non_factual": true,
+            "text": "Тут разносить нечего: друг прав, а ты споришь с фактом. "
+          },
+          {
+            "claim_ids": [
+              "c1"
+            ],
+            "evidence_ids": [
+              "ev-1"
+            ],
+            "non_factual": false,
+            "text": "12 апреля 1961 года Юрий Гагарин первым в истории человечества совершил орбитальный полёт вокруг Земли. "
+          },
+          {
+            "claim_ids": [
+              "c1"
+            ],
+            "evidence_ids": [
+              "ev-1"
+            ],
+            "non_factual": false,
+            "text": "Это подтверждает официальная страница ООН: там прямо сказано, что 12 апреля 1961 года - дата первого полёта человека в космос, выполненного Юрием Гагариным. "
+          },
+          {
+            "claim_ids": [
+              "c1"
+            ],
+            "evidence_ids": [
+              "ev-1"
+            ],
+            "non_factual": false,
+            "text": "Так что \"первым облетел Землю в 1961 году\" - верно."
+          }
+        ]
+      },
+      "stage_trace": [
+        {
+          "outcome": "success",
+          "stage": "target_resolve"
+        },
+        {
+          "outcome": "success",
+          "stage": "origin_date_resolve"
+        },
+        {
+          "outcome": "success",
+          "stage": "claim_decompose"
+        },
+        {
+          "outcome": "success",
+          "reason": "unified_retrieval",
+          "stage": "temporal_search"
+        },
+        {
+          "outcome": "success",
+          "stage": "evidence_validate"
+        },
+        {
+          "outcome": "success",
+          "stage": "verdict"
+        },
+        {
+          "outcome": "validated",
+          "stage": "verdict"
+        },
+        {
+          "outcome": "success",
+          "stage": "verbalize"
+        },
+        {
+          "calls": [
+            {
+              "outcome": "ok",
+              "provider": "controlled_search",
+              "query": "Юрий Гагарин первый полёт человека в космос 12 апреля 1961 официальный сайт ООН site:un.org",
+              "reason": "ok"
+            },
+            {
+              "outcome": "ok",
+              "provider": "controlled_search",
+              "query": "Yuri Gagarin first human space flight 1961 official space agency",
+              "reason": "ok"
+            }
+          ],
+          "outcome": "success",
+          "search_status": "provider_ok",
+          "stage": "provider_calls"
+        },
+        {
+          "stage": "deliver",
+          "outcome": "success"
+        }
+      ],
+      "fallback_used": 0,
+      "cache_hit": 0,
+      "pipeline_version": "tf3",
+      "tz_resolution_version": "tzr1",
+      "reason": null,
+      "revision": 1,
+      "created_at": 1797854400,
+      "updated_at": 1797854400,
+      "correlation_id": "f9c01e9c2c8e4269b7836d598910006f"
+    }
+  ],
+  "factcheck_evidence": [
+    {
+      "id": 1,
+      "run_id": "tfr-f86d701ab2ac4a3e",
+      "claim_part": "c1",
+      "url": "https://www.un.org/en/observances/human-spaceflight-day",
+      "support": "The beginning of the space era for mankind\n\nThe General Assembly, in its resolution A/RES/65/271 of 7 April 2011, declared 12 April as the International Day of Human Space Flight “to celebrate each year at the international level the beginning of the space era for mankind, reaffirming the important contribution of space science and technology in achieving sustainable development goals and increasing the well-being of States and peoples, as well as ensuring the realization of their aspiration to maintain outer space for peaceful purposes.”\n\n12 April 1961 was the date of the first human space flight, carried out by Yuri Gagarin, a Soviet citizen. This historic event opened the way for space exploration for the benefit of all humanity.\n\nThe General Assembly expressed its deep conviction of the common interest of mankind in promoting and expanding the exploration and use of outer space, as the province of all mankind, for peaceful purposes and in continuing efforts to extend to all States the benefits derived there from.\n\nThe Voyager Golden Record: A reminder that we are all connected\n\nThe Voyager Golden Record shot into space in 1977 with a message from humanity to the cosmos – and decades later, it stands as a reminder that we are all connected. The United Nations displays a replica of the Golden Record at its Headquarters, and shares a deep connection to the process of creating it. A NASA committee asked the UN to provide materials to include on the playlist, and the first words on the Record itself are those of the then-UN Secretary-General expressing hope for peace and friendship with whoever discovers and plays it. Bill Nye “The Science Guy,” CEO of the Planetary Society, walks viewers through how to decipher the Golden Record, its significance today, and how reverence for the universe can inspire action for our planet. This aligns with the ongoing work of the United Nations to promote international cooperation in the peaceful use and exploration of space. The Director of the UN Office for Outer Space Affairs, Simonetta Di Pippo, explains the significance of the Golden Record in our world now. “The undertaking of the Voyager project reminds us of who we are, where we came from, and that we should treat each other with care.”\n\nBackground\n\nOn 4 October 1957 the first human-made Earth satellite Sputnik I was launched into outer space, thus opening the way for space exploration. On 12 April 1961, Yuri Gagarin became the first human to orbit the Earth, opening a new chapter of human endeavour in outer space.\n\nThe Declaration further recalls “the amazing history of human presence in outer space and the remarkable achievements since the first human spaceflight, in particular Valentina Tereshkova becoming the first woman to orbit the Earth on 16 June 1963, Neil Armstrong becoming the first human to set foot upon the surface of the Moon on 20 July 1969, and the docking of the Apollo and Soyuz spacecrafts on 17 July 1975, being the first international human mission in space, and recall that for the past decade humanity has maintained a multinational permanent human presence in outer space aboard the International Space Station.”\n\nUN and Space\n\nFrom the very beginning of the Space Age, the United Nations recognized that outer space added a new dimension to humanity's existence. The United Nations family strives continuously to utilize the unique benefits of outer space for the betterment of all humankind.\n\nRecognizing the common interest of humankind in outer space and seeking to answer questions on how outer space can help benefit the people's of Earth, the General Asssembly adopted its first resolution related to outer space, resolution 1348 (XIII) entitled \"Question of the Peaceful Use of Outer Space\".\n\nOn 10 October 1967, the \"Magna Carta of Space\", also known as the Treaty on Principles Governing the Activities of States in the Exploration and Use of Outer Space, including the Moon and Other Celestial Bodies entered into force.\n\nToday, the United Nations Office for Outer Space Affairs (UNOOSA) is the United Nations office responsible for promoting international cooperation in the peaceful uses of outer space. UNOOSA serves as the secretariat for the General Assembly's only committee dealing exclusively with international cooperation in the peaceful uses of outer space: the United Nations Committee on the Peaceful Uses of Outer Space(COPUOS).\n\nUNOOSA is also responsible for implementing the Secretary-General's responsibilities under international space law and maintaining the United Nations Register of Objects Launched into Outer Space.\n\nTo learn more, view the timeline.\n\nOur Planet Earth\n\nIn an awestruck manner, seventeen astronauts and cosmonauts from ten countries describe their perceptions of Earth as seen from space. Watch the documentary produced in July 1990.\n\nResources\n\nInternational Instruments\n\nPrinciples Adopted by the UN General Assembly\n\n- Declaration on the Fiftieth Anniversary of Human Space Flight and the Fiftieth Anniversary of the Committee on the Peaceful Uses of Outer Space\n\n- Declaration on International Cooperation in the Exploration and Use of Outer Space for the Benefit and in the Interest of All States, Taking into Particular Account the Needs of Developing Countries\n\n- Principles relevant to the Use of Nuclear Power Sources in Outer Space\n\n- Principles relating to Remote Sensing of the Earth from Outer Space\n\n- Principles Governing the Use by States of Artificial Earth Satellites for International Direct Television Broadcasting\n\n- Declaration of Legal Principles Governing the Activities of States in the Exploration and Use of Outer Space\n\nUN System\n\n- United Nations Office for Outer Space Affairs\n\n- United Nations Committee on the Peaceful Uses of Outer Space\n\nRelated Observances\n\n- World Space Week (4 - 10 October)\n\n- International Asteroid Day (30 June)\n\n- International Moon Day (20 July)\n\n- International Space Year (1992)\n\nInternational Day of Human Space Flight\n\nUnited Nations Champion for Space Scott Kelly and UNOOSA Director Simonetta Di Pippo discuss International Day of Human Space Flight and UNOOSA's work.",
+      "source_ref": null,
+      "published_at": 1797811200,
+      "published_at_source": "planner_fetch",
+      "retrieved_at": 1797854400,
+      "temporal_relevance": null,
+      "relation": "supports",
+      "source_kind": "primary",
+      "created_at": 1797854400,
+      "evidence_id": "ev-1",
+      "opened": 1,
+      "strength": "direct"
+    },
+    {
+      "id": 2,
+      "run_id": "tfr-f86d701ab2ac4a3e",
+      "claim_part": null,
+      "url": "https://www.nasa.gov/mission/apollo-11/",
+      "support": "Apollo 11\n\nThe primary objective of Apollo 11 was to complete a national goal set by President John F. Kennedy on May 25, 1961: perform a crewed lunar landing and return to Earth.\n\nMission Type\n\nastronauts\n\nLaunch\n\nSPLASHDOWN\n\nNeil Armstrong\n\nFirst human to set foot on the Moon.\n\nNeil A. Armstrong is probably best known as the commander for the Apollo 11 mission. He joined NASA’s predecessor, the NACA, as an aeronautical research scientist and pilot in 1955. Armstrong was one of nine men chosen of NASA’s second astronaut group in 1962, and flew to space on the Gemini 8 mission in 1966 before being assigned to the Apollo 11 mission.\n\nEdwin “Buzz” Aldrin\n\nThe second human to set foot on the Moon\n\nAn engineer and fighter pilot in the Korean War, Dr. Edwin E. “Buzz” Aldrin was selected in NASA’s third astronaut class in 1963 and went to space on Gemini XII before becoming the lunar module pilot for Apollo 11.\n\nMichael Collins\n\nCollins served as command module pilot on Apollo 11.\n\nMichael Collins was one of the third group of astronauts named by NASA in October 1963. He first flew to space on Gemini X in 1966 before his assignment to the Apollo 11 mission. He logged over 266 hours in space.\n\nApollo 11 on NASA+\n\nWatch highlights from the Apollo 11 mission including the launch on July 16, 1969, the landing of the lunar module, Neil Armstrong’s first steps on the Moon, splashdown, and more.\n\nWatch on NASA+\n\nApollo 11 Mission Overview\n\nApollo 11 launched on July 16, 1969, carrying Neil Armstrong, Michael Collins and Edwin “Buzz” Aldrin for the first crewed…\n\nRead the Story\n\nJuly 20, 1969: One Giant Leap For Mankind\n\nJuly 1969. It’s a little over eight years since the flights of Gagarin and Shepard, followed quickly by President Kennedy’s challenge to put a man on the moon before the decade is out.\n\nLearn More\n\nWho Was Neil Armstrong? (Grades K-4)\n\nNeil Armstrong was the first person to walk on the moon. He was an astronaut. He flew on two space missions. One was Apollo 11. That mission landed on the moon. He was also an engineer, a pilot and a college professor.\n\nWho Was Neil Armstrong? (Grades 5-8)\n\nNeil Armstrong was the first human to walk on the surface of the moon. He was an astronaut who flew on two space missions. The first was Gemini 8. The second was Apollo 11, which landed on the moon in 1969. Armstrong was also an engineer, a pilot and a college professor.\n\nWhat Was the Apollo Program? (Grades K-4)\n\nApollo was a NASA program that sent people to the moon. There were 11 Apollo flights. The first Apollo flight was in 1968.\n\nWhat Was the Apollo Program? (Grades 5-8)\n\nApollo was the NASA program that resulted in American astronauts’ making a total of 11 spaceflights and walking on the moon.\n\nApollo 11 Resources\n\nApollo 11 Flight Journal and Lunar Surface Journal\n\nThe Apollo Flight Journal is a detailed resource relating the parts of the Apollo missions not on the lunar surface, while the Apollo Lunar Surface Journal records the lunar surface operations conducted by Neil Armstrong and Buzz Aldrin on the Moon.\n\nApollo 11 Articles\n\nRead about the details of this landmark mission to the Moon.\n\nIn September 1969, celebrations continued to mark the successful first human Moon landing two months earlier, and NASA prepared for the next visit to the Moon. The hometowns of the Apollo 11 astronauts held parades in their honor, the postal…\n\nOn Aug. 10, 1969, Apollo 11 astronauts Neil A. Armstrong, Michael Collins, and Edwin E. “Buzz” Aldrin completed their 21-day quarantine after returning from the Moon. The historic nature of their mission resulted in a very busy postflight schedule for…\n\n“Houston, Tranquility Base here, the Eagle has landed.” “That’s one small step for [a] man, one giant leap for mankind.” “Magnificent desolation.” Three phrases that recall humanity’s first landing on and exploration of the lunar surface. In July 1969, Apollo…",
+      "source_ref": null,
+      "published_at": 1797811200,
+      "published_at_source": "planner_fetch",
+      "retrieved_at": 1797854400,
+      "temporal_relevance": null,
+      "relation": "background_only",
+      "source_kind": "primary",
+      "created_at": 1797854400,
+      "evidence_id": "ev-2",
+      "opened": 1,
+      "strength": "indirect"
+    }
+  ],
+  "provenance_source_refs": [],
+  "provenance_evidence_links": [],
+  "mca_events": [],
+  "search_calls": [
+    {
+      "provider": "controlled_search",
+      "query": "Юрий Гагарин первый полёт человека в космос 12 апреля 1961 официальный сайт ООН site:un.org",
+      "max_symbols": 2500,
+      "relevance_terms": null,
+      "timeout_budget": 119.99998924403917,
+      "returned_urls": [
+        "https://www.un.org/en/observances/human-spaceflight-day",
+        "https://www.nasa.gov/mission/apollo-11/"
+      ],
+      "returned_files": [
+        "a1_un_spaceflight.html",
+        "a2_nasa_apollo11.html"
+      ],
+      "out_chars": 544
+    },
+    {
+      "method": "search",
+      "query": "Юрий Гагарин первый полёт человека в космос 12 апреля 1961 официальный сайт ООН site:un.org",
+      "status": "ok",
+      "out_chars": 544,
+      "duration_ms": 1,
+      "trace": {
+        "provider": "controlled_search",
+        "reason": "ok",
+        "attempts": [
+          {
+            "provider": "controlled_search",
+            "outcome": "ok",
+            "reason": "ok",
+            "latency_ms": 1
+          }
+        ]
+      }
+    },
+    {
+      "provider": "controlled_search",
+      "query": "Yuri Gagarin first human space flight 1961 official space agency",
+      "max_symbols": 2500,
+      "relevance_terms": null,
+      "timeout_budget": 119.99868786206935,
+      "returned_urls": [
+        "https://www.un.org/en/observances/human-spaceflight-day",
+        "https://www.nasa.gov/mission/apollo-11/"
+      ],
+      "returned_files": [
+        "a1_un_spaceflight.html",
+        "a2_nasa_apollo11.html"
+      ],
+      "out_chars": 544
+    },
+    {
+      "method": "search",
+      "query": "Yuri Gagarin first human space flight 1961 official space agency",
+      "status": "ok",
+      "out_chars": 544,
+      "duration_ms": 0,
+      "trace": {
+        "provider": "controlled_search",
+        "reason": "ok",
+        "attempts": [
+          {
+            "provider": "controlled_search",
+            "outcome": "ok",
+            "reason": "ok",
+            "latency_ms": 1
+          }
+        ]
+      }
+    }
+  ],
+  "fetch_calls": [
+    {
+      "url": "https://www.un.org/en/observances/human-spaceflight-day",
+      "status": "ok",
+      "file": "a1_un_spaceflight.html",
+      "bytes": 81014,
+      "sha256": "e12fb6347f03713c30926b46855bf15e15ae368ccbfafdb2b42f384a6f6327ff",
+      "encoding": "utf-8",
+      "duration_ms": 0
+    },
+    {
+      "url": "https://www.nasa.gov/mission/apollo-11/",
+      "status": "ok",
+      "file": "a2_nasa_apollo11.html",
+      "bytes": 400584,
+      "sha256": "90b0a0f6ab3f9512c2e871fabf314636678a2262f8ff8875ae3b20ff331cdbce",
+      "encoding": "utf-8",
+      "duration_ms": 0
+    }
+  ],
+  "llm_call_count": 7,
+  "virtual_state": {
+    "chat_id": -1005778012842,
+    "chat_type": "supergroup",
+    "owner_id": 9001,
+    "member_count": 4,
+    "virtual_time": 1797854400,
+    "users": [
+      {
+        "user_id": 7001,
+        "role": "member",
+        "first_name": "Пользователь",
+        "last_name": "",
+        "username": "user7001",
+        "nickname": "",
+        "is_bot": false,
+        "status": "member",
+        "is_member": true,
+        "until_date": 0,
+        "permissions": {}
+      },
+      {
+        "user_id": 7101,
+        "role": "member",
+        "first_name": "Друг",
+        "last_name": "",
+        "username": "friend7101",
+        "nickname": "",
+        "is_bot": false,
+        "status": "member",
+        "is_member": true,
+        "until_date": 0,
+        "permissions": {}
+      },
+      {
+        "user_id": 9001,
+        "role": "owner",
+        "first_name": "Владелец",
+        "last_name": "",
+        "username": "owner",
+        "nickname": "",
+        "is_bot": false,
+        "status": "creator",
+        "is_member": true,
+        "until_date": 0,
+        "permissions": {}
+      },
+      {
+        "user_id": 30000,
+        "role": "bot",
+        "first_name": "Бот",
+        "last_name": "",
+        "username": "adminbot",
+        "nickname": "",
+        "is_bot": true,
+        "status": "administrator",
+        "is_member": true,
+        "until_date": 0,
+        "permissions": {}
+      }
+    ],
+    "messages": [
+      {
+        "chat_id": -1005778012842,
+        "message_id": 1001,
+        "text": "<b>Подтверждается</b>\n\nТут разносить нечего: друг прав, а ты споришь с фактом. 12 апреля 1961 года Юрий Гагарин первым в истории человечества совершил орбитальный полёт вокруг Земли — <a href=\"https://www.un.org/en/observances/human-spaceflight-day\">un.org</a> — первоисточник (пресс-релиз). Это подтверждает официальная страница ООН: там прямо сказано, что 12 апреля 1961 года - дата первого полёта человека в космос, выполненного Юрием Гагариным. Так что \"первым облетел Землю в 1961 году\" - верно.",
+        "reply_markup": null,
+        "seq": 1,
+        "delivery": {
+          "segments": [
+            {
+              "kind": "verdict",
+              "start": 0,
+              "end": 21
+            },
+            {
+              "kind": "authorial",
+              "start": 23,
+              "end": 500
+            }
+          ]
+        },
+        "reply_to_message_id": 5000
+      }
+    ],
+    "ephemeral_messages": [],
+    "rich_messages": [],
+    "polls": [],
+    "pinned": [],
+    "media_sent": [],
+    "files": [],
+    "logs": {
+      "restricted": [],
+      "banned": [],
+      "unbanned": [],
+      "deleted": [],
+      "unpins": []
+    }
+  }
+}

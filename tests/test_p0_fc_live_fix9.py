@@ -513,3 +513,67 @@ def test_uncovered_substantive_part_is_still_disclosed_beside_verified_block():
     assert "Основной тезис подтверждён." in out
     assert "Проверяемое числовое утверждение." in out
     assert "источники не подтверждают этот пункт" in out
+
+
+def test_opinion_and_forecast_parts_are_not_rendered_as_missing_fact_evidence():
+    """A14 acceptance regression (general class): semantic opinion/forecast
+    claims are not fact-checkable; their residual part rows must not claim
+    «данных недостаточно / источники не подтверждают / проверяемой ссылки нет»,
+    while an ordinary unconfirmed factual part keeps that honest disclosure."""
+    opinion = fsp.ClaimUnit(
+        claim_id="c1", text="По-моему, новый шрифт в меню отвратителен.",
+        semantic_role="opinion")
+    forecast = fsp.ClaimUnit(
+        claim_id="c2", text="Через десять лет такие меню исчезнут.",
+        semantic_role="forecast")
+    fact = fsp.ClaimUnit(
+        claim_id="c3", text="Новый шрифт выпущен в прошлом году.")
+    def _missing(claim):
+        return fsp.ClaimCoverage(
+            claim=claim, search_status=fsp.CLAIM_SEARCH_SOURCE_READ,
+            status_detail=fsp.CLAIM_STATUS_NO_RELEVANT_SOURCES,
+            outcome=fsp.CLAIM_OUTCOME_INSUFFICIENT,
+            gap_note="источники не подтверждают этот пункт")
+    covs = (_missing(opinion), _missing(forecast), _missing(fact))
+    env = _env(
+        "По-моему, новый шрифт в меню отвратителен. Через десять лет такие "
+        "меню исчезнут. Новый шрифт выпущен в прошлом году.")
+    model = tf.verdict_from_payload({
+        "factual_verdict": "insufficient_evidence",
+        "temporal_status": "unknown", "evaluated_period": {},
+        "parts": [
+            {"part_id": "c1", "factual_verdict": "insufficient_evidence"},
+            {"part_id": "c2", "factual_verdict": "insufficient_evidence"},
+            {"part_id": "c3", "factual_verdict": "insufficient_evidence"},
+        ],
+    }, env)
+    merged = fsvc.merge_claim_coverage(model, covs, ())
+    by_id = {str(p.get("claim_id")): p for p in merged.parts}
+    assert by_id["c1"]["semantic_role"] == "opinion"
+    assert by_id["c2"]["semantic_role"] == "forecast"
+    vd = orch.CheckedVerdict(
+        verdict_text="", route="envelope_temporal",
+        factual_verdict=merged.factual_verdict,
+        temporal_status=merged.temporal_status, evaluated_period={},
+        evidence=orch.EvidenceMap(refs=(), allowlist=()),
+        claims=covs, parts=tuple(merged.parts),
+        uncertainty={"verified_blocks": [{
+            "text": "Это мнение и прогноз, а не фактические утверждения.",
+            "claim_ids": [], "evidence_ids": [], "non_factual": True}]})
+    out = fr._serialize(
+        orch.FactcheckPresentation(text="", links=()), vd, html_mode=False)
+    assert "Это мнение и прогноз, а не фактические утверждения." in out
+    lines = out.splitlines()
+    opinion_line = next(x for x in lines if "отвратителен" in x)
+    forecast_line = next(x for x in lines if "исчезнут" in x)
+    fact_line = next(x for x in lines if "выпущен в прошлом году" in x)
+    assert "мнение" in opinion_line.lower()
+    assert "данных недостаточно" not in opinion_line
+    assert "источники не подтверждают" not in opinion_line
+    assert "проверяемой ссылки нет" not in opinion_line
+    assert "прогноз" in forecast_line.lower()
+    assert "данных недостаточно" not in forecast_line
+    assert "источники не подтверждают" not in forecast_line
+    assert "проверяемой ссылки нет" not in forecast_line
+    assert "данных недостаточно" in fact_line
+    assert "источники не подтверждают" in fact_line

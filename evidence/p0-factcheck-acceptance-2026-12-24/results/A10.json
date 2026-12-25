@@ -1,0 +1,478 @@
+{
+  "case_id": "A10",
+  "started_at_utc": "2026-12-25T00:05:50.319461+00:00",
+  "run_date": "2026-12-21T12:00:00+00:00",
+  "status": "completed",
+  "errors": [],
+  "photo_registration": [],
+  "finished_at_utc": "2026-12-25T00:05:51.042403+00:00",
+  "delivered": {
+    "raw_text": "Пересказ неверный: Алексей сказал, что мост могут закрыть, а не что он подтвердил его закрытие. Официального объявления о закрытии Тауэрского моста на сегодняшний день в открытых источниках нет: сайт моста пишет, что он открыт ежедневно, а плановые закрытия указаны только на рождественские дни в конце декабря — <a href=\"https://www.towerbridge.org.uk/plan-your-visit\">towerbridge.org.uk</a> — первоисточник. Поиск остановился по лимиту, так что часть кандидатов не проверена.",
+    "visible_text": "Пересказ неверный: Алексей сказал, что мост могут закрыть, а не что он подтвердил его закрытие. Официального объявления о закрытии Тауэрского моста на сегодняшний день в открытых источниках нет: сайт моста пишет, что он открыт ежедневно, а плановые закрытия указаны только на рождественские дни в конце декабря — towerbridge.org.uk — первоисточник. Поиск остановился по лимиту, так что часть кандидатов не проверена.",
+    "chunks": [
+      "Пересказ неверный: Алексей сказал, что мост могут закрыть, а не что он подтвердил его закрытие. Официального объявления о закрытии Тауэрского моста на сегодняшний день в открытых источниках нет: сайт моста пишет, что он открыт ежедневно, а плановые закрытия указаны только на рождественские дни в конце декабря — <a href=\"https://www.towerbridge.org.uk/plan-your-visit\">towerbridge.org.uk</a> — первоисточник. Поиск остановился по лимиту, так что часть кандидатов не проверена."
+    ],
+    "bot_calls": [
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendMessage",
+        "chat_id": -1005778012842,
+        "text": "Пересказ неверный: Алексей сказал, что мост могут закрыть, а не что он подтвердил его закрытие. Официального объявления о закрытии Тауэрского моста на сегодняшний день в открытых источниках нет: сайт моста пишет, что он открыт ежедневно, а плановые закрытия указаны только на рождественские дни в конце декабря — <a href=\"https://www.towerbridge.org.uk/plan-your-visit\">towerbridge.org.uk</a> — первоисточник. Поиск остановился по лимиту, так что часть кандидатов не проверена.",
+        "parse_mode": "HTML",
+        "reply_to_message_id": 1102,
+        "sent_message_id": 1001
+      }
+    ],
+    "ledger_rows": [
+      {
+        "output_id": 1,
+        "bot_user_id": 42,
+        "chat_id": -1005778012842,
+        "tg_message_id": 1001,
+        "revision_no": 1,
+        "sent_at": 1797854400,
+        "parent_message_ref": "tg:1102",
+        "output_kind": "rich_message",
+        "content_text": "Пересказ неверный: Алексей сказал, что мост могут закрыть, а не что он подтвердил его закрытие. Официального объявления о закрытии Тауэрского моста на сегодняшний день в открытых источниках нет: сайт моста пишет, что он открыт ежедневно, а плановые закрытия указаны только на рождественские дни в конце декабря — towerbridge.org.uk — первоисточник. Поиск остановился по лимиту, так что часть кандидатов не проверена.",
+        "content_ref": null,
+        "content_hash": "d092a0c25d325f6406dfa8ebd2a725e8d55ecdd900223eec2cece0c3f8d4e75e",
+        "correlation_id": "a24b529c1abd436cb1fba96970c7c4bf",
+        "source_feature": "factcheck",
+        "delivery_status": "delivered",
+        "created_at": 1797854400
+      }
+    ]
+  },
+  "factcheck_runs": [
+    {
+      "run_id": "tfr-75198c380e3a456c",
+      "access_scope": "chat:-1005778012842",
+      "chat_id": -1005778012842,
+      "trigger_tg_message_id": 5000,
+      "target_tg_message_id": 1102,
+      "target_revision": 1,
+      "target_content_hash": "b7e26c427b6ef6ecc3e658a06ed5b57ba20ec5652111ce504465b5dde7d85ca6",
+      "claim_text": "Пересказ «Он подтвердил закрытие моста» и наличие официального объявления о закрытии Тауэрского моста",
+      "claim_span": null,
+      "source_type": "text",
+      "attribution": {
+        "author": "Марина"
+      },
+      "origin_type": null,
+      "repost_received_at": 1797852700,
+      "original_published_at": 1797852700,
+      "original_published_precision": "day",
+      "claim_period_from": null,
+      "claim_period_to": null,
+      "date_source": "telegram_message",
+      "date_timezone": null,
+      "date_uncertainty": {},
+      "requested_mode": "contextual",
+      "assessment_mode": "contextual",
+      "analysis_as_of": 1797854400,
+      "related_asset_id": null,
+      "related_analysis_revision": null,
+      "factual_verdict": "insufficient_evidence",
+      "temporal_status": "current",
+      "evaluated_period": {
+        "from": 1797811200,
+        "precision": "day",
+        "to": 1797811200
+      },
+      "verdict_text": "Пересказ неверный: Алексей сказал, что мост могут закрыть, а не что он подтвердил его закрытие. Официального объявления о закрытии Тауэрского моста на сегодняшний день в открытых источниках нет: сайт моста пишет, что он открыт ежедневно, а плановые закрытия указаны только на рождественские дни в конце декабря. Поиск остановился по лимиту, так что часть кандидатов не проверена.",
+      "verdict_uncertainty": {
+        "search_boundary": "внешний поиск остановлен ограничением бюджета/времени — часть доступных источников не проверена",
+        "summary": "Пересказ Марины опровергается точной репликой Алексея в чате (он говорил о возможности, а не о подтверждённом закрытии). Официальный сайт Тауэрского моста не содержит объявления о закрытии 21.12.2026; мост по расписанию открыт ежедневно, плановые закрытия указаны на 24–26 декабря. Часть поисковых кандидатов не открыта из-за остановки поиска по бюджету/времени.",
+        "verified_blocks": [
+          {
+            "claim_ids": [
+              "c1"
+            ],
+            "evidence_ids": [],
+            "non_factual": false,
+            "text": "Пересказ неверный: Алексей сказал, что мост могут закрыть, а не что он подтвердил его закрытие. "
+          },
+          {
+            "claim_ids": [
+              "c2"
+            ],
+            "evidence_ids": [
+              "ev-2"
+            ],
+            "non_factual": false,
+            "text": "Официального объявления о закрытии Тауэрского моста на сегодняшний день в открытых источниках нет: сайт моста пишет, что он открыт ежедневно, а плановые закрытия указаны только на рождественские дни в конце декабря. "
+          },
+          {
+            "claim_ids": [],
+            "evidence_ids": [],
+            "non_factual": true,
+            "text": "Поиск остановился по лимиту, так что часть кандидатов не проверена."
+          }
+        ]
+      },
+      "stage_trace": [
+        {
+          "outcome": "success",
+          "stage": "target_resolve"
+        },
+        {
+          "outcome": "success",
+          "stage": "origin_date_resolve"
+        },
+        {
+          "outcome": "success",
+          "stage": "claim_decompose"
+        },
+        {
+          "outcome": "success",
+          "reason": "unified_retrieval",
+          "stage": "temporal_search"
+        },
+        {
+          "outcome": "success",
+          "stage": "evidence_validate"
+        },
+        {
+          "outcome": "success",
+          "stage": "verdict"
+        },
+        {
+          "outcome": "validated",
+          "stage": "verdict"
+        },
+        {
+          "outcome": "success",
+          "stage": "verbalize"
+        },
+        {
+          "calls": [
+            {
+              "outcome": "ok",
+              "provider": "controlled_search",
+              "query": "Tower Bridge official closure announcement December 2026 site:towerbridge.org.uk",
+              "reason": "ok"
+            },
+            {
+              "outcome": "ok",
+              "provider": "controlled_search",
+              "query": "Tower Bridge открытие и закрытие 21 декабря 2026 официальный сайт towerbridge.org.uk site:towerbridge.org.uk",
+              "reason": "ok"
+            },
+            {
+              "outcome": "ok",
+              "provider": "controlled_search",
+              "query": "Tower Bridge closed today 21 December 2026 official notice closure site:towerbridge.org.uk",
+              "reason": "ok"
+            }
+          ],
+          "outcome": "success",
+          "search_status": "provider_ok",
+          "stage": "provider_calls"
+        },
+        {
+          "stage": "deliver",
+          "outcome": "success"
+        }
+      ],
+      "fallback_used": 0,
+      "cache_hit": 0,
+      "pipeline_version": "tf3",
+      "tz_resolution_version": "tzr1",
+      "reason": null,
+      "revision": 1,
+      "created_at": 1797854400,
+      "updated_at": 1797854400,
+      "correlation_id": "a24b529c1abd436cb1fba96970c7c4bf"
+    }
+  ],
+  "factcheck_evidence": [
+    {
+      "id": 1,
+      "run_id": "tfr-75198c380e3a456c",
+      "claim_part": null,
+      "url": "https://www.towerbridge.org.uk/bridge-lifts",
+      "support": "Bridge Lifts\n\nTower Bridge lifts more than 500 times a year. This page details upcoming Bridge Lift times, which vessels will pass through, and the direction of their travel.\n\nDecember\n\nThursday 31 December 2026\n\n19:15 Upriver\n\nPaddle Steamer\n\nDixie Queen\n\n19:45 Downriver\n\nPaddle Steamer\n\nDixie Queen\n\n- 1",
+      "source_ref": null,
+      "published_at": 1797811200,
+      "published_at_source": "planner_fetch",
+      "retrieved_at": 1797854400,
+      "temporal_relevance": null,
+      "relation": "background_only",
+      "source_kind": "primary",
+      "created_at": 1797854400,
+      "evidence_id": "ev-1",
+      "opened": 1,
+      "strength": "indirect"
+    },
+    {
+      "id": 2,
+      "run_id": "tfr-75198c380e3a456c",
+      "claim_part": "c2",
+      "url": "https://www.towerbridge.org.uk/plan-your-visit",
+      "support": "Opening hours\n\nOpen daily: 09:30 to 18:00\n\nLast entry is 17:00.\n\nAnnual closures and late openings\n\n- Closed on 24 December (Christmas Eve) every year\n\n- Closed on 25 December (Christmas Day) every year\n\n- Closed on 26 December (Boxing Day) every year\n\n- Open at 10:00 on 1 January (New Year's Day) every year\n\nScheduled maintenance\n\n11-24 and 26-27 January\n\nPlease note the West Walkway will be closed on these dates. Discounted tickets are available.\n\n11-27 January\n\nThe North Tower lift (from the Ticket Office entrance to the Walkways) will be out of service on these dates.\n\nStairs to the Walkways will be available as normal. There will be an alternative accessible route available using the lift at the South Tower which is 350 metres away and you will need to cross the road. Please see the map below to view the accessible route.\n\nIf you have access needs, please speak to a member of staff when you arrive or visit our Access page for more information:\n\nRelaxed Opening\n\nRelaxed Opening is a dedicated, low-capacity session created specifically with neurodivergent visitors in mind. Held on the second Saturday of each month, it offers visitors a calm, stress-reduced environment to explore Tower Bridge at their own pace - aiming to create a more comfortable environment to make everyone feel at ease.\n\nRelaxed Opening is available between 09:30 and 11:30 on the second Saturday of each month, with last entry at 11:10.\n\nGetting here\n\nThe Ticket Office and entrance is located on the northwest side of the Bridge. All visitors must queue on arrival, we suggest pre-booking and arriving in plenty of time to take photographs of the beautiful surroundings.\n\nThe queue to enter is outside, so check the weather in advance. Please wear comfortable shoes for walking up the Towers (lifts are available) but for the best experience, we recommend walking up the Towers.\n\nTo find the best route to Tower Bridge, visit the Transport for London Journey Planner or read below.\n\nFancy a bit of sight-seeing? Walking or cycling along the Thames is a great way to get to Tower Bridge.\n\nThere are many different routes to walk to Tower Bridge, including along the Thames Path, which starts at the sources of the River Thames, passing through Central London, and finishing at the Thames Barrier to the east.\n\nCycling to Tower Bridge has been made easier by the installation of new and improved cycling routes across Greater London.\n\nSantander Cycle\n\nSantander Cycle Hire docking stations near Tower Bridge can be found on Tooley Street, Tanner Street, Curlew Street, St Katharine’s Way and Tower Gardens. See the Santander Cycle map for more details\n\nBrompton Bikes\n\nFolding Brompton Bikes are also available to hire from over 70 lockers in train stations, near public buildings and places of work.\n\nDockless bikes\n\nThe City is served by two dockless cycle hire operators: Lime and Forest. Their bikes can be located, hired and unlocked using a smartphone app and may be ridden and parked in the City.\n\nBike racks\n\nBike racks can be found on Duchess Walk, outside 210 Tower Bridge Road, on Butler's Wharf, on St Katharine’s Way and Lower Thames Street. A map of cycle racks can be found on the Stolen Ride website below.\n\nTower Bridge is close to both London Bridge and Fenchurch Street National Rail stations, or Tower Gateway DLR Station. If you are up for a nice walk along the Thames, you can also walk to Tower Bridge from Blackfriars, Cannon Street or City Thameslink stations.\n\nTower Hill station is a seven-minute walk from Tower Bridge. It can be can be accessed from the District, and Circle lines. It has step-free access from platform to street, walking distance 500m (0.32 miles) to the Ticket Office.\n\nLondon Bridge station is served by the Northern, and Jubilee lines. Tower Bridge is just a short walk away. It has step-free access from train to street, walking distance 1km (0.62 miles) to the Engine Rooms entrance.\n\nRiverboats stop at Tower Pier to the north of the Bridge, and at London Bridge City Pier on the southern side of the Thames. Both are a short walk from Tower Bridge. We advise checking the riverboat providers’ website for their latest schedules.\n\nThe following bus routes will take you to Tower Bridge: 15, 42, 78, 100, 343.\n\nStep free access is available from Tower Bridge City Hall bus stop (routes 42, 78 and 343), walking distance 280m (0.17 miles) to the Ticket Office.\n\nStep free access is available from Tooley Street bus stop (routes 47, 343 and 381), walking distance 450m (0.28 miles) to the Engine Room entrance.\n\nPlease note, the Tower of London bus stop is currently closed.\n\nLimited on-street parking is available in the areas around the Bridge. Please see individual bays for timings and charges.\n\nNote: Tower Bridge Road is a designated Red Route and there can be no stopping or parking at any time.\n\nTower Hill Coach and Car Park\n\n- 50 Lower Thames Street, EC3R 6DT\n\n- An accessible car park with allocated bays for Blue Badge holders\n\n- Coaches can drop-off and collect from it, free of charge for 15 minutes\n\nThe Circle Car Park\n\n- Queen Elizabeth Street, SE1 WJE\n\nMinories Car Park\n\n- Mansell Street, E1 8AA\n\n- An accessible car park with allocated bays for Blue Badge holders\n\n- Step free access from Minories Car Park, walking distance of 500m (0.32 miles) to the Ticket Office\n\nNCP car parks\n\n- Various locations\n\nThere are a number of electric vehicle (EV) charging points near Tower Bridge. The closest ones are listed below:\n\n- 36 Horselydown Lane - Source London\n\n- 46-50 Gainsford Street - Source London\n\n- 16A Gainsford Street - BP Pulse\n\n- 45 Curfew Street - BP Pulse\n\n- 12 Cloysters Green - Ubitricity\n\n- 26 Kennet Street - Ubitricity\n\n- Wapping High Street - Source London\n\nYou can find more EV charging stations near Tower Bridge on Google maps.\n\nSafety and security\n\nThe safety and security of our visitors to Tower Bridge is paramount. We currently operate a 100% searching policy meaning all bags, prams, pushchairs and wheelchairs are subject to search.\n\n- Permitted: Shoulder bags and backpacks no bigger than 45x35x20 cm.\n\n- Not permitted: Suitcases, wheeled bags and oversize items.\n\nAny item posing a possible threat, harm, or risk to visitors, staff or the attraction is subject to seizure by our staff.\n\nPlease note that glass items such as bottles are not permitted near the Glass Floors for health and safety reasons.\n\nAccess and accessibility\n\nTower Bridge is open and accessible to all visitors. Discover the access services and facilities that help make your visit comfortable, welcoming and inclusive.\n\nSeating\n\nTake your time exploring Tower Bridge. Benches are available throughout the Towers, High-Level Walkways and Engine Rooms, so you can sit down and enjoy a break whenever you need one. Portable stools are also available to borrow.\n\nQuiet spaces\n\nLooking for somewhere quieter during your visit? We have designated quiet spaces where you can take a break from the busier areas of the attraction.\n\nLift access\n\nLift access is available to the High-level Walkways in the Towers and the Engine Rooms.\n\nToilets\n\nAccessible toilets are available inside the attraction.\n\nMore access information\n\nPlease plan your route in advance. If you have further questions, contact our Bookings team via email at bookings@towerbridge.org.uk or by calling 020 7407 9191 between Monday to Friday from 9am to 5pm.\n\nSee our Access page for more details:\n\nVisiting as a group?\n\nAll groups of 15 or more qualify for a group discount and must pre-book their tickets by emailing bookings@towerbridge.org.uk or by calling us on +44 020 7407 9191.\n\nFood and drink\n\nEating and drinking is allowed inside the attraction, however, do make sure that any rubbish is disposed of, and any spillages are reported to staff. Please refrain from consuming nuts or alcohol.\n\nThere are no water dispensers, café or restaurant on-site, please prepare your own food and drinks if you require any. Tower Bridge is near open spaces such as Potters Field Park where you can sit down and have your lunch or make a picnic with your family. Otherwise, there are a number of places to eat out in the vicinity.\n\nPets\n\nWe are proud to welcome well-behaved dogs (and their owners!) to Tower Bridge.\n\nWe ask that dogs are kept on their lead and supervised at all times during their visit. Please note that at busy times, we may restrict the number of dogs allowed into the attraction. Assistance dogs are allowed in at all times.\n\nConditions of entry\n\nTower Bridge aims to provide an enjoyable and safe visit for everyone.\n\n- All visitors entering Tower Bridge agree to abide by these Conditions of Entry.\n\n- We reserve the right to vary or alter these conditions without prior notice.",
+      "source_ref": null,
+      "published_at": 1797811200,
+      "published_at_source": "planner_fetch",
+      "retrieved_at": 1797854400,
+      "temporal_relevance": null,
+      "relation": "qualifies",
+      "source_kind": "primary",
+      "created_at": 1797854400,
+      "evidence_id": "ev-2",
+      "opened": 1,
+      "strength": "direct"
+    }
+  ],
+  "provenance_source_refs": [],
+  "provenance_evidence_links": [],
+  "mca_events": [],
+  "search_calls": [
+    {
+      "provider": "controlled_search",
+      "query": "Tower Bridge official closure announcement December 2026 site:towerbridge.org.uk",
+      "max_symbols": 2500,
+      "relevance_terms": null,
+      "timeout_budget": 179.99998536903877,
+      "returned_urls": [
+        "https://www.towerbridge.org.uk/bridge-lifts",
+        "https://www.towerbridge.org.uk/plan-your-visit",
+        "https://www.cbr.ru/currency_base/daily/?UniDbQuery.Posted=True&UniDbQuery.To=21.12.2026",
+        "https://www.cbr.ru/currency_base/daily/?UniDbQuery.Posted=True&UniDbQuery.To=18.12.2026",
+        "https://www.garant.ru/news/2325398/",
+        "https://www.nobelprize.org/prizes/peace/"
+      ],
+      "returned_files": [
+        "a10_towerbridge_lifts.html",
+        "a10_towerbridge_visit.html",
+        "a7_cbr_21_12_2026.html",
+        "cbr_daily_18_12_2026.html",
+        "a13_garant.html",
+        "a4_nobel_peace.html"
+      ],
+      "out_chars": 2021
+    },
+    {
+      "method": "search",
+      "query": "Tower Bridge official closure announcement December 2026 site:towerbridge.org.uk",
+      "status": "ok",
+      "out_chars": 2021,
+      "duration_ms": 1,
+      "trace": {
+        "provider": "controlled_search",
+        "reason": "ok",
+        "attempts": [
+          {
+            "provider": "controlled_search",
+            "outcome": "ok",
+            "reason": "ok",
+            "latency_ms": 1
+          }
+        ]
+      }
+    },
+    {
+      "provider": "controlled_search",
+      "query": "Tower Bridge открытие и закрытие 21 декабря 2026 официальный сайт towerbridge.org.uk site:towerbridge.org.uk",
+      "max_symbols": 2500,
+      "relevance_terms": null,
+      "timeout_budget": 179.99851451802533,
+      "returned_urls": [
+        "https://www.towerbridge.org.uk/plan-your-visit",
+        "https://www.towerbridge.org.uk/bridge-lifts",
+        "https://www.cbr.ru/currency_base/daily/?UniDbQuery.Posted=True&UniDbQuery.To=21.12.2026",
+        "https://www.garant.ru/news/2325398/",
+        "https://www.cbr.ru/press/event?id=33026",
+        "https://www.vedomosti.ru/finance/news/2026/11/30/1416641-ogranichil-operatsii"
+      ],
+      "returned_files": [
+        "a10_towerbridge_visit.html",
+        "a10_towerbridge_lifts.html",
+        "a7_cbr_21_12_2026.html",
+        "a13_garant.html",
+        "a13_cbr_primary.html",
+        "a13_vedomosti.html"
+      ],
+      "out_chars": 2472
+    },
+    {
+      "method": "search",
+      "query": "Tower Bridge открытие и закрытие 21 декабря 2026 официальный сайт towerbridge.org.uk site:towerbridge.org.uk",
+      "status": "ok",
+      "out_chars": 2472,
+      "duration_ms": 0,
+      "trace": {
+        "provider": "controlled_search",
+        "reason": "ok",
+        "attempts": [
+          {
+            "provider": "controlled_search",
+            "outcome": "ok",
+            "reason": "ok",
+            "latency_ms": 1
+          }
+        ]
+      }
+    },
+    {
+      "provider": "controlled_search",
+      "query": "Tower Bridge closed today 21 December 2026 official notice closure site:towerbridge.org.uk",
+      "max_symbols": 2500,
+      "relevance_terms": null,
+      "timeout_budget": 179.99738759105094,
+      "returned_urls": [
+        "https://www.towerbridge.org.uk/plan-your-visit",
+        "https://www.towerbridge.org.uk/bridge-lifts",
+        "https://www.cbr.ru/currency_base/daily/?UniDbQuery.Posted=True&UniDbQuery.To=21.12.2026",
+        "https://www.cbr.ru/currency_base/daily/?UniDbQuery.Posted=True&UniDbQuery.To=18.12.2026",
+        "https://www.garant.ru/news/2325398/",
+        "https://www.nobelprize.org/prizes/peace/"
+      ],
+      "returned_files": [
+        "a10_towerbridge_visit.html",
+        "a10_towerbridge_lifts.html",
+        "a7_cbr_21_12_2026.html",
+        "cbr_daily_18_12_2026.html",
+        "a13_garant.html",
+        "a4_nobel_peace.html"
+      ],
+      "out_chars": 2021
+    },
+    {
+      "method": "search",
+      "query": "Tower Bridge closed today 21 December 2026 official notice closure site:towerbridge.org.uk",
+      "status": "ok",
+      "out_chars": 2021,
+      "duration_ms": 1,
+      "trace": {
+        "provider": "controlled_search",
+        "reason": "ok",
+        "attempts": [
+          {
+            "provider": "controlled_search",
+            "outcome": "ok",
+            "reason": "ok",
+            "latency_ms": 1
+          }
+        ]
+      }
+    }
+  ],
+  "fetch_calls": [
+    {
+      "url": "https://www.towerbridge.org.uk/bridge-lifts",
+      "status": "ok",
+      "file": "a10_towerbridge_lifts.html",
+      "bytes": 38149,
+      "sha256": "40c661a345f85857db24924eb2f3fd8e1f4eb01b96e35613505a45b436a8bcbd",
+      "encoding": "utf-8",
+      "duration_ms": 0
+    },
+    {
+      "url": "https://www.towerbridge.org.uk/plan-your-visit",
+      "status": "ok",
+      "file": "a10_towerbridge_visit.html",
+      "bytes": 80861,
+      "sha256": "16b6a27053f85a9c76f1a3b16fee76e1f2d0d04c6a2ad74c42a76492cc4df0c0",
+      "encoding": "utf-8",
+      "duration_ms": 0
+    }
+  ],
+  "llm_call_count": 7,
+  "virtual_state": {
+    "chat_id": -1005778012842,
+    "chat_type": "supergroup",
+    "owner_id": 9001,
+    "member_count": 4,
+    "virtual_time": 1797854400,
+    "users": [
+      {
+        "user_id": 7001,
+        "role": "member",
+        "first_name": "Пользователь",
+        "last_name": "",
+        "username": "user7001",
+        "nickname": "",
+        "is_bot": false,
+        "status": "member",
+        "is_member": true,
+        "until_date": 0,
+        "permissions": {}
+      },
+      {
+        "user_id": 7101,
+        "role": "member",
+        "first_name": "Друг",
+        "last_name": "",
+        "username": "friend7101",
+        "nickname": "",
+        "is_bot": false,
+        "status": "member",
+        "is_member": true,
+        "until_date": 0,
+        "permissions": {}
+      },
+      {
+        "user_id": 9001,
+        "role": "owner",
+        "first_name": "Владелец",
+        "last_name": "",
+        "username": "owner",
+        "nickname": "",
+        "is_bot": false,
+        "status": "creator",
+        "is_member": true,
+        "until_date": 0,
+        "permissions": {}
+      },
+      {
+        "user_id": 30000,
+        "role": "bot",
+        "first_name": "Бот",
+        "last_name": "",
+        "username": "adminbot",
+        "nickname": "",
+        "is_bot": true,
+        "status": "administrator",
+        "is_member": true,
+        "until_date": 0,
+        "permissions": {}
+      }
+    ],
+    "messages": [
+      {
+        "chat_id": -1005778012842,
+        "message_id": 1001,
+        "text": "Пересказ неверный: Алексей сказал, что мост могут закрыть, а не что он подтвердил его закрытие. Официального объявления о закрытии Тауэрского моста на сегодняшний день в открытых источниках нет: сайт моста пишет, что он открыт ежедневно, а плановые закрытия указаны только на рождественские дни в конце декабря — <a href=\"https://www.towerbridge.org.uk/plan-your-visit\">towerbridge.org.uk</a> — первоисточник. Поиск остановился по лимиту, так что часть кандидатов не проверена.",
+        "reply_markup": null,
+        "seq": 1,
+        "delivery": {
+          "segments": [
+            {
+              "kind": "authorial",
+              "start": 0,
+              "end": 477
+            }
+          ]
+        },
+        "reply_to_message_id": 1102
+      }
+    ],
+    "ephemeral_messages": [],
+    "rich_messages": [],
+    "polls": [],
+    "pinned": [],
+    "media_sent": [],
+    "files": [],
+    "logs": {
+      "restricted": [],
+      "banned": [],
+      "unbanned": [],
+      "deleted": [],
+      "unpins": []
+    }
+  }
+}

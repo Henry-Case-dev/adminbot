@@ -1,0 +1,23 @@
+Environment: Python 3.12.16 venv /scratch/r05-venv312/bin/python, ADMINBOT_SKIP_DOTENV=1
+Acceptance runner (each case isolated, simulated Telegram, controlled search/fetch responses, real product modules):
+  /scratch/r05-venv312/bin/python evidence/p0-factcheck-acceptance-2026-12-24/run_factcheck_available_model.py --case <A1..A14,A2_recheck,H1,H1_reverse>
+  LLM decisions authored by the available agent model via FileBridgeLLM replay per case (responses/<ID>.responses.jsonl); real requests/responses preserved in transcripts/<ID>.transcript.json and responses/<ID>.responses.jsonl.
+Focused deterministic/P0 factcheck suite after fix:
+  ADMINBOT_SKIP_DOTENV=1 /scratch/r05-venv312/bin/python -m pytest -q \
+    tests/test_p0_r05_fc_semantics.py tests/test_p0_r05_fc_live.py \
+    tests/test_p0_r05_fc_round4_numeric.py tests/test_p0_fc_release_contract.py \
+    tests/test_p0_fc_live_fix.py tests/test_p0_fc_live_fix3.py \
+    tests/test_p0_fc_live_fix4.py tests/test_p0_fc_live_fix5.py \
+    tests/test_p0_fc_live_fix6.py tests/test_p0_fc_live_fix7.py \
+    tests/test_p0_fc_live_fix9.py tests/test_p0_fc_live_fix10.py \
+    tests/test_p0_fc_live_fix11.py tests/test_factcheck_p0_fc.py \
+    tests/test_factcheck_post_release_w1.py tests/test_factcheck_post_release_w2.py \
+    tests/test_fc_trust_s1_contract.py tests/test_fc_trust_render.py \
+    tests/test_fc_trust_verdict.py tests/test_factcheck_renderer_cfg06.py \
+    tests/factcheck_acceptance/test_s17_subject_acceptance.py
+  Result: 486 passed, 2 skipped, 1 warning in 95.94s (see pytest_focused_after_fix.txt).
+A14 regression RED on base / GREEN on fix:
+  see a14_red_on_base.txt (1 failed) and a14_green_on_fix.txt (1 passed).
+A14 regression file:
+  ADMINBOT_SKIP_DOTENV=1 /scratch/r05-venv312/bin/python -m pytest -q tests/test_p0_fc_live_fix9.py
+  Result: 15 passed (see pytest_fix9_final.txt).

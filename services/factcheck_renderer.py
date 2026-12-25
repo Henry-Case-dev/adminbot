@@ -143,6 +143,13 @@ _PART_LABELS = {
     "insufficient_evidence": "данных недостаточно",
 }
 
+#: Model-owned semantic roles that are not fact-checkable by meaning.
+#: Structured role comes from the scope analysis, not lexical guessing.
+_NON_FACTUAL_ROLE_LABELS = {
+    "opinion": "мнение (не проверяется как факт)",
+    "forecast": "прогноз (не проверяется как факт)",
+}
+
 #: Reviewer F3: технический исход части НЕ называется «данных недостаточно» —
 #: иначе сбой поиска читается как отсутствие фактов (§ 4 задания).
 _TECHNICAL_PART_LABELS = {
@@ -643,14 +650,19 @@ def _part_bindings(verdict: CheckedVerdict | None) -> list:
                     if all(r.evidence_id != x.evidence_id for x in merged_refs):
                         merged_refs.append(r)
                 out[idx] = (prev[0], prev[1], merged_refs, prev[3], prev[4],
-                            prev[5], prev[6])
+                            prev[5], prev[6], prev[7])
             continue
         text_index[text_key] = len(out)
+        role = str(part.get("semantic_role") or "").strip().lower()
+        if not role and str(part.get("claim_type") or "").strip().lower() == (
+                "forecast"):
+            role = "forecast"
         out.append((text, str(part.get("factual_verdict") or ""), part_refs,
                     str(part.get("gap_note") or ""),
                     str(part.get("status_detail") or ""),
                     bool(part.get("unverified_media")),
-                    str(part.get("media_note") or "")))
+                    str(part.get("media_note") or ""),
+                    role))
     return out
 
 
@@ -709,9 +721,14 @@ def _binding_line(binding, pub_by_url, *, esc, esc_attr, html_mode: bool,
     """Одна строка разбора/вывода с конкретной причиной, медиа-оговоркой и
     ссылкой рядом с утверждением."""
     (text, part_verdict, part_refs, gap_note, status_detail,
-     media_unverified, media_note) = binding
-    label = _TECHNICAL_PART_LABELS.get(status_detail) \
-        or _PART_LABELS.get(part_verdict)
+     media_unverified, media_note, semantic_role) = binding
+    role_label = _NON_FACTUAL_ROLE_LABELS.get(
+        str(semantic_role or "").strip().lower())
+    technical_label = _TECHNICAL_PART_LABELS.get(status_detail)
+    if role_label and not technical_label:
+        label = role_label
+    else:
+        label = technical_label or _PART_LABELS.get(part_verdict)
     shown_refs = [
         ref for ref in part_refs
         if not (getattr(ref, "url", None)
@@ -724,7 +741,7 @@ def _binding_line(binding, pub_by_url, *, esc, esc_attr, html_mode: bool,
     label_part = f" — {esc(label)}" if (label and html_mode) else \
         (f" — {label}" if label else "")
     gap = " ".join(str(gap_note or "").split())
-    if status_detail in _TECHNICAL_PART_LABELS and gap:
+    if (status_detail in _TECHNICAL_PART_LABELS and gap) or role_label:
         gap = ""
     gap_part = (f" ({esc(gap)})" if html_mode else f" ({gap})") \
         if gap else ""
@@ -741,7 +758,7 @@ def _binding_line(binding, pub_by_url, *, esc, esc_attr, html_mode: bool,
     if cites_text:
         line = (f"{body_line}{label_part}{gap_part}{media_part}: "
                 f"{cites_text}")
-    elif suppressed_all:
+    elif suppressed_all or role_label:
         line = f"{body_line}{label_part}{gap_part}{media_part}"
     else:
         line = (f"{body_line}{label_part}{gap_part}{media_part} "

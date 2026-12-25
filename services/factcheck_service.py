@@ -3176,6 +3176,9 @@ def merge_claim_coverage(verdict: tf.TemporalVerdict, coverage, evidence
                     "evidence_refs": bound,
                     "claim_type": str(getattr(claim, "claim_type", "")
                                       or base.get("claim_type", "")),
+                    "semantic_role": str(
+                        getattr(claim, "semantic_role", "")
+                        or base.get("semantic_role", "")),
                     "assertion_kind": str(
                         getattr(claim, "assertion_kind", "")
                         or base.get("assertion_kind", "unknown")),
@@ -3215,6 +3218,8 @@ def merge_claim_coverage(verdict: tf.TemporalVerdict, coverage, evidence
                     "factual_verdict": verdict_for_part,
                     "evidence_refs": bound,
                     "claim_type": str(getattr(claim, "claim_type", "") or ""),
+                    "semantic_role": str(
+                        getattr(claim, "semantic_role", "") or ""),
                     "assertion_kind": str(getattr(claim, "assertion_kind", "")
                                           or "unknown"),
                     "anchor_tg_message_id": getattr(
@@ -3256,6 +3261,8 @@ def merge_claim_coverage(verdict: tf.TemporalVerdict, coverage, evidence
             "factual_verdict": part_verdict,
             "evidence_refs": bound,
             "claim_type": str(getattr(claim, "claim_type", "") or ""),
+            "semantic_role": str(
+                getattr(claim, "semantic_role", "") or ""),
             "assertion_kind": str(getattr(claim, "assertion_kind", "")
                                   or "unknown"),
             "anchor_tg_message_id": getattr(claim, "anchor_tg_message_id", None),
