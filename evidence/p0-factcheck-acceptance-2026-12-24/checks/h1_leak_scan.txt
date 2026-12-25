@@ -1,0 +1,2 @@
+Command: grep -rInE "Sydney|Сидней|Opera House" services/ tests/
+Result: no matches. Hidden Reviewer theme H1 appears only in evidence/p0-factcheck-acceptance-2026-12-24/scenarios_p0_full.json and public materials, not in product code, prompts, settings or tests.

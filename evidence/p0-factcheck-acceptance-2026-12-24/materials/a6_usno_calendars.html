@@ -1,0 +1,893 @@
+<!doctype html>
+<html lang="en">
+
+<head>
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Introduction to Calendars</title>
+    <meta name="description" content="Provides description of the six principal calendars in
+current use; Gregorian, Jewish, Islamic, Indian,
+Chinese, and Julian Calendars">
+    <meta name="keywords" content="Calendars, USNO FAQ, Gregorian calendar, Julian calendar">
+
+    <link rel="stylesheet" href="/uswds/css/uswds.min.css">
+    <link rel="stylesheet" href="/css/styles.css">
+    <link rel="stylesheet" href="/css/aa.css">
+    <link rel="shortcut icon" href="/img/favicon.ico">
+    <script src="/uswds/js/uswds-init.min.js"></script>
+    <script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>   
+</head>
+
+<body>
+    
+
+<a class="usa-skipnav" href="#main-content">Skip to main content</a>
+
+
+
+<div class="site-banner usa-banner">
+    <div class="usa-accordion">
+        <header class="usa-banner__header">
+            <div class="usa-banner__inner">
+                <div class="grid-col-auto">
+                    <img class="usa-banner__header-flag" src="/uswds/img/us_flag_small.png" alt="U.S. flag">
+                </div>
+                <div class="grid-col-fill tablet:grid-col-auto">
+                    <p class="usa-banner__header-text">An official website of the United States government</p>
+                    <p class="usa-banner__header-action" aria-hidden="true">Here’s how you know</p>
+                </div>
+                <button class="usa-accordion__button usa-banner__button" aria-expanded="false" aria-controls="gov-banner">
+            <span class="usa-banner__button-text">Here’s how you know</span>
+            </button>
+            </div>
+        </header>
+        <div class="usa-banner__content usa-accordion__content" id="gov-banner">
+            <div class="grid-row grid-gap-lg">
+                <div class="usa-banner__guidance tablet:grid-col-6">
+                    <img class="usa-banner__icon usa-media-block__img" src="/uswds/img/icon-dot-gov.svg" alt="Dot gov">
+                    <div class="usa-media-block__body">
+                        <p>
+                            <strong>The .gov means it’s official.</strong>
+                            <br> Federal government websites often end in .gov or .mil. Before sharing sensitive information, make sure you’re on a federal government site.
+                        </p>
+                    </div>
+                </div>
+                <div class="usa-banner__guidance tablet:grid-col-6">
+                    <img class="usa-banner__icon usa-media-block__img" src="/uswds/img/icon-https.svg" alt="Https">
+                    <div class="usa-media-block__body">
+                        <p>
+                            <strong>The site is secure.</strong>
+                            <br> The <strong>https://</strong> ensures that you are connecting to the official website and that any information you provide is encrypted and transmitted securely.
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+
+<div class="usa-overlay"></div>
+<header class="usa-header site-header site-header-dark" role="banner">
+    <div class="usa-navbar site-header-navbar">
+        <div class="usa-logo site-logo" id="logo">
+            <em class="usa-logo__text">
+                <a class="margin-right-05" href="/" title="Home" aria-label="USNO Astronomical Applications Home">
+                <span aria-hidden="true" class="site-title-short">AA Dept</span>
+                <span class="site-title">Astronomical Applications Department</span>
+                </a>
+            </em>
+        </div>
+        <div class="urania-logo-container">
+            <a href="https://www.cnmoc.usff.navy.mil/usno/">
+                <img class="urania-logo" src="/graphics/urania_logo_circle.png" alt="Urania Logo">
+            </a>
+        </div>
+        <button class="usa-menu-btn">Menu</button>
+    </div>
+
+</header>
+<nav class="site-nav-secondary sticky">
+    <ul>
+        
+        <li class="usa-nav__primary-item " >
+        <a class="" href="/index"><span>Main</span></a>
+        </li>
+        
+        <li class="usa-nav__primary-item " >
+        <a class="" href="/data/index"><span>Data Services</span></a>
+        </li>
+        
+        <li class="usa-nav__primary-item is-current" >
+        <a class="usa-current" href="/faq/index"><span>Information Center</span></a>
+        </li>
+        
+        <li class="usa-nav__primary-item " >
+        <a class="" href="/publications/index"><span>Publications</span></a>
+        </li>
+        
+        <li class="usa-nav__primary-item " >
+        <a class="" href="/software/index"><span>Software</span></a>
+        </li>
+        
+        <li class="usa-nav__primary-item " >
+        <a class="" href="/about/index"><span>About Us</span></a>
+        </li>
+        
+        <li class="usa-nav__primary-item " >
+        <a class="" href="/sitemap/"><span>Site Map</span></a>
+        </li>
+        
+    </ul>
+</nav>
+    
+
+<nav role="navigation" aria-label="Mobile Navigation" class="usa-nav site-nav sidenav-mobile">
+    <div class="usa-nav__inner"><button class="usa-nav__close"><img src="/uswds/img/close.svg" role="img" alt="close"></button>
+    <ul class="usa-nav__primary">
+        
+        <li class="usa-nav__primary-item " >
+        <a class="" href="/index"><span>Main</span></a>
+        </li>
+        
+        <li class="usa-nav__primary-item " >
+        <a class="" href="/data/index"><span>Data Services</span></a>
+        </li>
+        
+        <li class="usa-nav__primary-item is-current" >
+        <a class="usa-current" href="/faq/index"><span>Information Center</span></a>
+        </li>
+        
+        <li class="usa-nav__primary-item " >
+        <a class="" href="/publications/index"><span>Publications</span></a>
+        </li>
+        
+        <li class="usa-nav__primary-item " >
+        <a class="" href="/software/index"><span>Software</span></a>
+        </li>
+        
+        <li class="usa-nav__primary-item " >
+        <a class="" href="/about/index"><span>About Us</span></a>
+        </li>
+        
+        <li class="usa-nav__primary-item " >
+        <a class="" href="/sitemap/"><span>Site Map</span></a>
+        </li>
+        
+    </ul>
+</nav>
+
+
+<main class="usa-layout-docs usa-section" id="main-content">
+    <div class="grid-container">
+        <div class="grid-row grid-gap">
+            <aside class="usa-layout-docs__sidenav desktop:grid-col-3">
+                <nav aria-label="Secondary navigation">
+                    <ul class="usa-sidenav"> 
+                         
+
+    
+
+
+ 
+    
+    
+    <li class="usa-sidenav__item">
+        
+            <a class="" 
+            href="/faq/index">
+            <span><strong>Astronomical Information Center</strong></span></a>
+        
+    </li>
+    
+
+ 
+    
+    
+    <li class="usa-sidenav__item">
+        
+            <strong><span>Terms used on this website</span></strong>
+        
+    </li>
+    
+
+ 
+    
+    
+    <li class="usa-sidenav__item">
+        
+            <a class="" 
+            href="/faq/asa_glossary">
+            <span>Astronomical Almanac Glossary</span></a>
+        
+        
+    </li>
+    
+
+ 
+    
+    
+    <li class="usa-sidenav__item">
+        
+            <strong><span>Phenomena of the Sun and Moon</span></strong>
+        
+    </li>
+    
+
+ 
+    
+    
+    <li class="usa-sidenav__item">
+        
+            <a class="" 
+            href="/faq/RST_defs">
+            <span>Rise, Set and Twilight Definitions</span></a>
+        
+        
+    </li>
+    
+
+ 
+    
+    
+    <li class="usa-sidenav__item">
+        
+            <a class="" 
+            href="/faq/longest_day">
+            <span>Comparative Lengths of Days and Nights</span></a>
+        
+        
+    </li>
+    
+
+ 
+    
+    
+    <li class="usa-sidenav__item">
+        
+            <a class="" 
+            href="/faq/equinoxes">
+            <span>Length of Day and Night at the Equinoxes</span></a>
+        
+        
+    </li>
+    
+
+ 
+    
+    
+    <li class="usa-sidenav__item">
+        
+            <a class="" 
+            href="/faq/rs_solstices">
+            <span>Sunrise and Sunset Times Near the Solstices</span></a>
+        
+        
+    </li>
+    
+
+ 
+    
+    
+    <li class="usa-sidenav__item">
+        
+            <a class="" 
+            href="/faq/crescent">
+            <span>Visibility of the Crescent Moon</span></a>
+        
+        
+    </li>
+    
+
+ 
+    
+    
+    <li class="usa-sidenav__item">
+        
+            <a class="" 
+            href="/faq/eclipse_ref">
+            <span>References on Eclipses</span></a>
+        
+        
+    </li>
+    
+
+ 
+    
+    
+    <li class="usa-sidenav__item">
+        
+            <a class="" 
+            href="/faq/moon_phases">
+            <span>Phases of the Moon and Percent of the Moon Illuminated</span></a>
+        
+        
+    </li>
+    
+
+ 
+    
+    
+    <li class="usa-sidenav__item">
+        
+            <strong><span>Time</span></strong>
+        
+    </li>
+    
+
+ 
+    
+    
+    <li class="usa-sidenav__item">
+        
+            <a class="" 
+            href="/faq/UT">
+            <span>Universal Time</span></a>
+        
+        
+    </li>
+    
+
+ 
+    
+    
+    <li class="usa-sidenav__item">
+        
+            <a class="" 
+            href="/faq/TT">
+            <span>Terrestrial Time</span></a>
+        
+        
+    </li>
+    
+
+ 
+    
+    
+    <li class="usa-sidenav__item">
+        
+            <a class="" 
+            href="/faq/GAST">
+            <span>Approximate Sidereal Time</span></a>
+        
+        
+    </li>
+    
+
+ 
+    
+    
+    <li class="usa-sidenav__item">
+        
+            <a class="" 
+            href="/faq/us_tzones">
+            <span>U.S. Time Zones</span></a>
+        
+        
+    </li>
+    
+
+ 
+    
+    
+    <li class="usa-sidenav__item">
+        
+            <a class="" 
+            href="/faq/world_tzones">
+            <span>World Time Zone Map</span></a>
+        
+        
+    </li>
+    
+
+ 
+    
+    
+    <li class="usa-sidenav__item">
+        
+            <a class="" 
+            href="/faq/daylight_time">
+            <span>Daylight Saving Time</span></a>
+        
+        
+    </li>
+    
+
+ 
+    
+    
+    <li class="usa-sidenav__item">
+        
+            <a class="" 
+            href="/faq/eqtime">
+            <span>The Equation of Time</span></a>
+        
+        
+    </li>
+    
+
+ 
+    
+    
+    <li class="usa-sidenav__item">
+        
+            <strong><span>Calendars and Historical Events</span></strong>
+        
+    </li>
+    
+
+ 
+    
+    
+    <li class="usa-sidenav__item">
+        
+            <a class="usa-current" 
+            href="/faq/calendars">
+            <span>Introduction to Calendars</span></a>
+        
+        
+    </li>
+    
+
+ 
+    
+    
+    <li class="usa-sidenav__item">
+        
+            <a class="" 
+            href="/faq/leap_years">
+            <span>Leap Years</span></a>
+        
+        
+    </li>
+    
+
+ 
+    
+    
+    <li class="usa-sidenav__item">
+        
+            <a class="" 
+            href="/faq/holidays">
+            <span>U.S. Holidays</span></a>
+        
+        
+    </li>
+    
+
+ 
+    
+    
+    <li class="usa-sidenav__item">
+        
+            <a class="" 
+            href="/faq/international_date">
+            <span>International Date Line</span></a>
+        
+        
+    </li>
+    
+
+ 
+    
+    
+    <li class="usa-sidenav__item">
+        
+            <a class="" 
+            href="/faq/millennium">
+            <span>The 21st Century and the 3rd Millennium</span></a>
+        
+        
+    </li>
+    
+
+ 
+    
+    
+    <li class="usa-sidenav__item">
+        
+            <a class="" 
+            href="/faq/first_sunrise">
+            <span>The First Sunrise of the New Year</span></a>
+        
+        
+    </li>
+    
+
+ 
+    
+    
+    <li class="usa-sidenav__item">
+        
+            <strong><span>Computing Astronomical Data and Phenomena</span></strong>
+        
+    </li>
+    
+
+ 
+    
+    
+    <li class="usa-sidenav__item">
+        
+            <a class="" 
+            href="/faq/JD_formula">
+            <span>Converting Between Julian Dates and Gregorian Calendar Dates</span></a>
+        
+        
+    </li>
+    
+
+ 
+    
+    
+    <li class="usa-sidenav__item">
+        
+            <a class="" 
+            href="/faq/rs_algor">
+            <span>Computing Times of Rise, Set, and Twilight</span></a>
+        
+        
+    </li>
+    
+
+ 
+    
+    
+    <li class="usa-sidenav__item">
+        
+            <a class="" 
+            href="/faq/sun_approx">
+            <span>Computing Approximate Solar Coordinates</span></a>
+        
+        
+    </li>
+    
+
+ 
+    
+    
+    <li class="usa-sidenav__item">
+        
+            <a class="" 
+            href="/faq/alt_az">
+            <span>Computing Altitude and Azimuth</span></a>
+        
+        
+    </li>
+    
+
+ 
+    
+    
+    <li class="usa-sidenav__item">
+        
+            <strong><span>Celestial Navigation</span></strong>
+        
+    </li>
+    
+
+ 
+    
+        
+          
+    
+    
+    <li class="usa-sidenav__item">
+        
+            <a class="" 
+            href="/publications/celnav">
+            <span>Celestial Navigation Algorithms</span></a>
+        
+        
+    </li>
+    
+
+ 
+    
+    
+    <li class="usa-sidenav__item">
+        
+            <a class="" 
+            href="/faq/celnav">
+            <span>Celestial Navigation Resources</span></a>
+        
+        
+    </li>
+    
+
+ 
+    
+    
+    <li class="usa-sidenav__item">
+        
+            <strong><span>Other Topics</span></strong>
+        
+    </li>
+    
+
+ 
+    
+    
+    <li class="usa-sidenav__item">
+        
+            <a class="" 
+            href="/faq/lawyers">
+            <span>Astronomical Data Used for Litigation</span></a>
+        
+        
+    </li>
+    
+
+ 
+    
+    
+    <li class="usa-sidenav__item">
+        
+            <a class="" 
+            href="/faq/seasons_orbit">
+            <span>The Seasons and the Earth&#39;s Orbit</span></a>
+        
+        
+    </li>
+    
+
+ 
+    
+    
+    <li class="usa-sidenav__item">
+        
+            <a class="" 
+            href="/faq/apsides">
+            <span>Variation in Times of Perihelion and Aphelion</span></a>
+        
+        
+    </li>
+    
+
+ 
+    
+    
+    <li class="usa-sidenav__item">
+        
+            <a class="" 
+            href="/faq/ICRS_doc">
+            <span>International Celestial Reference System (ICRS)</span></a>
+        
+        
+    </li>
+    
+
+ 
+    
+    
+    <li class="usa-sidenav__item">
+        
+            <a class="" 
+            href="/faq/minorplanets">
+            <span>When Did the Asteroids Become Minor Planets?</span></a>
+        
+        
+    </li>
+    
+
+
+
+
+
+         
+                     </ul>
+                </nav>
+            </aside>
+            <div class="usa-layout-docs__main desktop:grid-col-9 usa-prose">
+                <div>
+                
+<h1>Introduction to Calendars</h1>
+
+<h3>Introduction:</h3>
+
+<p>A calendar is a system of organizing units of time for the purpose of
+reckoning time over extended periods.</p>
+
+<p> There are six
+<a href="/downloads/c15_usb_online.pdf" target="blank">
+principal calendars</a> in current use.  These are the Gregorian, Jewish,
+Islamic, Indian, Chinese, and Julian Calendars. These calendars replicate
+astronomical cycles according to fixed rules. The data and information on
+our web site are limited to the astronomical issues for these calendars.</p>
+
+<p>The principal astronomical cycles are the <b>day</b>
+(based on the rotation of the Earth on its axis), the <b>year</b>
+ (based on the revolution of the Earth around the Sun), and the
+<b>month</b> (based on the revolution of the Moon around the
+Earth). The complexity of calendars arises because the year does not
+ comprise an integral number of days or an integral number of lunar months.</p>
+
+<p>The civil calendar in use around the world (Gregorian calendar) is a <b>solar
+calendar</b>. Solar calendars are based on the progression through
+<a href="/data/Earth_Seasons">the seasons</a>
+as the Earth revolves
+around the Sun, but neglect any attempt to keep the months
+synchronous with the lunar phases. A <b>lunar
+calendar</b> bases each month on a full cycle of the
+<a href="/data/MoonPhases">
+Moon's phases</a> (called a lunation
+or synodic month) without regard to the solar year. Lunar calendars usually start each
+month with a New Moon or
+the first visible crescent moon after New Moon.  <b>Luni-solar</b> calendars try to remain synchronous
+with both the solar year and the moon phases. However, a solar year
+does not contain an integral number of days or an integral number of lunar months.
+To compensate for this, many luni-solar calendars adjust the length of
+their years and months.  Without such an adjustment the seasons will steadily drift
+through the months.</p>
+
+<h3>Intercalation:</h3>
+
+<p>
+Historical records from around the world show continued efforts to build
+reliable luni-solar calendars.  One of the methods used most often was to
+insert (intercalate) an extra month every few years.  It might be done
+randomly, but usually it is not. In the fifth century&nbsp;BC, the Greek astronomer
+Meton of Athens set down specific rules for inserting these extra months. If one picks a
+year that starts with a New Moon and lets the months run in sequence, how many
+lunar months pass before another year comes that starts on a New Moon?  The answer
+is 235 lunar months - or 19 years. In other words the Full Moon appears on the same
+day in that year as it did 19 years earlier. This 19-year period defines the
+<b>Metonic Cycle</b>.  This cycle is useful for calendar
+makers. The same pattern of lunar phase and date in the year repeats every 19 years.
+The number of the year within the Metonic Cycle (from 1 to 19) was so important
+to ancient calendar makers that the Greeks inscribed
+this number in golden letters on a temple in Athens - hence the term
+<b>The Golden Number, G</b>. Today's almanacs, including
+<a href="/publications/asa"><i> The Astronomical Almanac</i></a>, provide
+The Golden Number. As it turns out, the Metonic Cycle is not quite exactly
+19 years. It is off by about 2 hours per cycle.</p>
+
+<h3>Principal Solar Calendars:</h3>
+<a id="julian"></a>
+<p><b>The Julian Calendar</b> was introduced by Julius
+Caesar in 45&nbsp;BC.  It eventually standardized 21 March as
+the date of the vernal equinox and introduced a simple leap year rule: insert an extra day
+every four years.  Although this leap year rule is straightforward,
+it does not produce a precise match to the solar year.  Over the centuries,
+the date of the astronomical vernal equinox slowly drifted away from the date of
+21 March. The ecclesiastical rules to compute the date of Easter defined 21 March
+as the date of the vernal equinox. The Gregorian Calendar resulted from a
+perceived need to reform the <a href="/faq/easter">calculation method for
+the dates of Easter</a>.
+Nonetheless, the Julian Calendar and variations of it are still in use by some
+groups to set the dates for liturgical events.</p>
+
+<a id="gregorian"></a>
+<p><b>The Gregorian Calendar</b>, first introduced in 1582 by Pope Gregory XIII,
+has become the internationally accepted civil calendar. The leap year rule for the Gregorian
+Calendar differs slightly from one for the Julian Calendar.  The Gregorian leap
+year rule is: Every year that is exactly divisible by four is a leap year, except
+for years that are exactly divisible by 100, but these centurial years are leap
+years if they are exactly divisible by 400.  For example, the years 1700, 1800, and
+1900 are not leap years, but the year 2000 is.  The
+<a href="/data/christian_observances">Gregorian dates for Easter</a> are computed
+from a set of ecclesiastical rules and tables.</p>
+
+<h3>Principal Lunar Calendars:</h3>
+
+<p><b>The Islamic Calendar</b> is a purely lunar calendar in which months
+correspond to the lunar phase cycle. Thus the twelve months of the Islamic
+Calendar systematically shift with respect to the months of the
+international civil calendar. The cycle of twelve months regresses through
+the seasons over a period of about 33 years. For religious purposes, Muslims
+begin each month with the first visibility of the lunar crescent after
+conjunction. For civil purposes, a tabulated calendar that approximates the
+lunar phase cycle is often used, which is discussed further in our
+<a href="/faq/islamic">Islamic Calendar</a> page with projected
+dates for the beginning of the year and Ramadan.</p>
+
+<p>The astronomical date and time of each New Moon can be computed exactly;
+however, the time an observer first sees that young Moon cannot be computed
+exactly.  The <a href="/faq/crescent">Crescent Moon
+Visibility</a>  page discusses the difficulties associated with visual
+sightings of the young Moon. 
+
+
+<a href='https://www.gov.uk/government/organisations/hm-nautical-almanac-office' target="_blank" rel="noreferrer">His Majesty's Nautical Almanac Office</a>
+
+
+ computes the time of New Moon and
+provides information sheets that give the date of earliest visibility of the
+new crescent Moon for each lunar month for a selection of cities in the UK
+and around the world.</p>
+
+<h3>Luni-solar Calendars:</h3>
+
+<p><b>The Jewish Calendar</b> that dates from the time of Hillel II (359 CE, AM4119) is the official calendar of the State of Israel (though variations on the calendar exist). It is a luni-solar calendar
+based on calculation rather than observation (visual observations of the young crescent Moon were used in ancient times). The
+<a href="/faq/jewish">dates for Passover</a>
+are computed from a set of defined rules; Passover begins on the same liturgical date, Nisan 15, each year </p>
+
+<p><b>The National Calendar of India</b> is a formalized
+luni-solar calendar in which leap years coincide with those of the Gregorian
+calendar.  The Gregorian Calendar is used for administrative purposes.
+The Indian religious calendars require calculations of the motions of the
+Sun and Moon. Tabulations of the religious holidays are prepared by the
+
+
+<a href='http://www.packolkata.gov.in/' target="_blank" rel="noreferrer">India Meteorological Department</a>
+
+
+ and published annually in <i>The Indian Astronomical Ephemeris</i>.
+ Many local variations exist.</p>
+
+<p><b>The Chinese Calendar</b> is a luni-solar calendar based on
+calculations of the positions of the Sun and Moon. Since this calendar uses
+the true positions of the Sun and Moon, its accuracy depends on the accuracy
+of the astronomical theories and calculations.</p>
+
+<h3>Special purpose calendars:</h3>
+
+<p>There are also many special purpose calendars.
+Some are based on abstract, perpetually repeating cycles of no astronomical
+significance. Some calendars are regulated by observations (not computed or
+tabulated times) of celestial events. Some calendars are codified in
+written laws;
+others are transmitted by oral tradition.  Many of these calendars provide dates
+for religious events and depend upon, for example, the occurrence of a specific
+religious, cultural, or agricultural event.
+They may or may not tie this to a date on the international civil
+calendar. They may or may not tie this to other astronomical events such as the
+astronomical vernal equinox.  Those calendars are outside the scope of this website.</p>
+
+
+   
+<p>For further information on calendars, see Richards, E.G. 2012,
+<a href="/downloads/c15_usb_online.pdf">"Calendars,"</a> from the 
+<em><a href="/publications/exp_supp">Explanatory
+   Supplement to the Astronomical Almanac, 3rd edition</a></em>, S.E Urban
+   and  P.K. Seidelmann eds., (Mill Valley, CA: University Science Books),
+   Chapter 15, pp. 585-624.</p>
+
+
+
+
+
+                </div>
+            </div>
+        </div> 
+    </div>
+</main>
+ 
+
+<footer class="usa-footer usa-footer--slim">
+    <div class="usa-footer">
+      <div class="usa-footer grid-row">
+        <div class="mobile-lg:grid-col-12 bg-gold padding-y-1 line-height-sans-3 font-lang-4">
+          <nav class="usa-footer__nav" aria-label="Footer navigation">
+            <ul class="grid-row grid-gap">
+              <li class="mobile-lg:grid-col-6 desktop:grid-col-3 usa-footer">
+                <p class="usa-footer">This is an official 
+
+<a href='https://www.navy.mil' target="_blank" rel="noreferrer">U.S. Navy</a>
+
+ Web site</p>
+              </li>
+              <li class="mobile-lg:grid-col-6 desktop:grid-col-7 usa-footer">
+                <p class="usa-footer">
+                  Hyperlinks do not constitute endorsement by the U.S. Navy of non-U.S.Government sites or the information, products, or services contained therein.
+                </p>
+              </li>
+              <li class="mobile-lg:grid-col-6 desktop:grid-col-2 usa-footer">
+                <p><a class="usa-footer" href="/about/PrivacyNotice">Privacy and Security Notice</a></p>
+              </li>
+            </ul>
+          </nav>
+        </div>
+      </div>
+    </div>
+  </footer> 
+
+
+
+<script src="/js/aa.js"></script>
+<script src="/uswds/js/uswds.min.js"></script>
+</body>
+
+</html>

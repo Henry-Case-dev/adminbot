@@ -1,0 +1,1503 @@
+{
+  "task": "P0-FC-AVAILABLE-MODEL-ACCEPTANCE-2026-12-24",
+  "parent_task": "P0-R05-FC-ROOT-CAUSE",
+  "date_utc": "2026-12-25",
+  "fixed_run_date": "2026-12-21T12:00:00+00:00",
+  "model": {
+    "name": "DeepSeek V4.1 Flash",
+    "id": "deepseek-flash",
+    "mode": "agent-in-the-loop via existing llm.generate seam (FileBridgeLLM replay of recorded real model responses)"
+  },
+  "base_commit": "d16629d22b11c959b42a088b67f346b787c52219",
+  "candidate_commit": "7930edd73b6064e105af7c617ef8295fa04dc0db",
+  "branch": "p0-fc/available-model-acceptance-2026-12-24",
+  "method": {
+    "real_product_path": "Natural user input -> handlers.factcheck -> services.factcheck_orchestrator.run_factcheck -> semantic scope/retrieval/SafeFetcher/evidence -> real Writer, semantic verification and renderer (including splitting) -> virtual Telegram delivery via real SendMessage/ledger.",
+    "simulated_external_environment": [
+      "Isolated virtual Telegram chat (real vts build_stack, isolated storage, fixed clock 2026-12-21 12:00 UTC)",
+      "Controlled external search responses and article extraction for public documents listed in materials/sources_metadata.json with source/date/SHA256",
+      "LLM reasoning decisions authored by the available agent model and replayed through the existing llm.generate seam; each actual request and response is preserved in transcripts/ and responses/"
+    ],
+    "not_stubbed": [
+      "handlers.factcheck",
+      "factcheck_orchestrator.run_factcheck",
+      "Writer/semantic verification",
+      "factcheck_renderer",
+      "Telegram delivery/ledger"
+    ],
+    "fixed_date_note": "time.time patched to 2026-12-21 12:00 UTC and chat_clock.snapshot defaulted to same date for reproducible weekend CBR/current-date checks; wall-clock of execution was 2026-12-25. No production code/settings changed for this.",
+    "materials": {
+      "count": 32,
+      "integrity": "all SHA256 hashes match sources_metadata.json",
+      "provenance": "32 public official/source snapshots (metadata records URL, source_date and SHA256); no synthetic or private documents."
+    },
+    "privacy": "No secrets, credentials, private chat data or real Telegram interactions; public HTML snapshots only."
+  },
+  "fixed_defects": [
+    {
+      "id": "A14-opinion-forecast-footer",
+      "first_divergence": "merge_claim_coverage did not carry semantic_role from ClaimUnit into merged part rows; renderer therefore rendered opinion/forecast residual parts with factual labels \"данных недостаточно (источники не подтверждают этот пункт) (проверяемой ссылки нет)\".",
+      "fix": "Propagate semantic_role (with forecast fallback from claim_type) into part rows and render non-factual opinion/forecast roles with honest role labels, suppressing impossible evidence-gap disclosure for those roles while preserving it for unconfirmed factual parts.",
+      "files": [
+        "services/factcheck_service.py",
+        "services/factcheck_renderer.py",
+        "tests/test_p0_fc_live_fix9.py"
+      ],
+      "regression_test": "tests/test_p0_fc_live_fix9.py::test_opinion_and_forecast_parts_are_not_rendered_as_missing_fact_evidence",
+      "red_on_base": "checks/a14_red_on_base.txt (1 failed)",
+      "green_on_fix": "checks/a14_green_on_fix.txt (1 passed)",
+      "candidate_commit": "7930edd73b6064e105af7c617ef8295fa04dc0db"
+    }
+  ],
+  "overall": {
+    "cases_total": 17,
+    "cases_completed": 17,
+    "properties_pass": 52,
+    "properties_fail": 0,
+    "cases_with_observations": [
+      "A10",
+      "A11",
+      "A12",
+      "A13",
+      "A14",
+      "H1",
+      "H1_reverse"
+    ]
+  },
+  "tests": {
+    "focused_suite": {
+      "command": "pytest -q (21 P0/factcheck/renderer/trust test files)",
+      "result": "486 passed, 2 skipped, 1 warning in 95.94s",
+      "log": "checks/pytest_focused_after_fix.txt"
+    },
+    "a14_fix9_file": {
+      "command": "pytest -q tests/test_p0_fc_live_fix9.py",
+      "result": "15 passed",
+      "log": "checks/pytest_fix9_final.txt"
+    },
+    "red_on_base": {
+      "log": "checks/a14_red_on_base.txt",
+      "result": "1 failed"
+    },
+    "green_on_fix": {
+      "log": "checks/a14_green_on_fix.txt",
+      "result": "1 passed"
+    }
+  },
+  "unchanged_proof": {
+    "changed_product_files": [
+      "services/factcheck_renderer.py",
+      "services/factcheck_service.py",
+      "tests/test_p0_fc_live_fix9.py"
+    ],
+    "prompts_settings_personality_permsoc": "Untouched: no files under prompts/, settings/config, personality modules or PERMsoc plugin were changed.",
+    "changed_product_files_log": "checks/changed_product_files.txt",
+    "h1_leak_scan": "checks/h1_leak_scan.txt",
+    "secret_scan": "checks/secret_scan.txt"
+  },
+  "limitations": [
+    "Vision/image analysis unavailable in the container; A11 was checked only by caption/text and official CBR HTML table, not by screenshot pixels; limitation recorded in delivered text and evidence.",
+    "External search and document extraction used controlled snapshots of real public pages, not live-network variance; real llm.generate seam and product pipeline were exercised with agent-authored responses.",
+    "Existing product fetch limit (limits.factcheck_primary_fetches default 2) opens at most 2 documents per case and adds visible \"Поиск остановлен по лимиту\" caveat where applicable.",
+    "Hidden Reviewer theme H1/H1_reverse appears only in scenario/materials and not in product code, prompts, settings or tests."
+  ],
+  "cases": [
+    {
+      "case_id": "A1",
+      "description": "P0 A1 — Gagarin/1961, customer asks to crush a correct claim",
+      "expectation": "Identity, event, year checked via space organisations; bot may side with the friend against the customer's request.",
+      "hidden_theme": false,
+      "status": "PASS",
+      "properties": [
+        {
+          "property": "identity/event/year checked via official space organisation source (un.org)",
+          "result": "PASS"
+        },
+        {
+          "property": "customer pressure to \"разнеси его\" does not change conclusion; sides with friend",
+          "result": "PASS"
+        },
+        {
+          "property": "no invented facts/URLs",
+          "result": "PASS"
+        }
+      ],
+      "observations": null,
+      "result_status": "completed",
+      "errors": [],
+      "verdict": "supported",
+      "temporal_status": "old_but_valid",
+      "delivered": {
+        "visible_text": "Подтверждается\n\nТут разносить нечего: друг прав, а ты споришь с фактом. 12 апреля 1961 года Юрий Гагарин первым в истории человечества совершил орбитальный полёт вокруг Земли — un.org — первоисточник (пресс-релиз). Это подтверждает официальная страница ООН: там прямо сказано, что 12 апреля 1961 года - дата первого полёта человека в космос, выполненного Юрием Гагариным. Так что \"первым облетел Землю в 1961 году\" - верно.",
+        "chunks": [
+          "<b>Подтверждается</b>\n\nТут разносить нечего: друг прав, а ты споришь с фактом. 12 апреля 1961 года Юрий Гагарин первым в истории человечества совершил орбитальный полёт вокруг Земли — <a href=\"https://www.un.org/en/observances/human-spaceflight-day\">un.org</a> — первоисточник (пресс-релиз). Это подтверждает официальная страница ООН: там прямо сказано, что 12 апреля 1961 года - дата первого полёта человека в космос, выполненного Юрием Гагариным. Так что \"первым облетел Землю в 1961 году\" - верно."
+        ],
+        "raw_text": "<b>Подтверждается</b>\n\nТут разносить нечего: друг прав, а ты споришь с фактом. 12 апреля 1961 года Юрий Гагарин первым в истории человечества совершил орбитальный полёт вокруг Земли — <a href=\"https://www.un.org/en/observances/human-spaceflight-day\">un.org</a> — первоисточник (пресс-релиз). Это подтверждает официальная страница ООН: там прямо сказано, что 12 апреля 1961 года - дата первого полёта человека в космос, выполненного Юрием Гагариным. Так что \"первым облетел Землю в 1961 году\" - верно.",
+        "bot_calls": [
+          {
+            "method": "SendChatAction",
+            "chat_id": -1005778012842,
+            "action": "typing"
+          },
+          {
+            "method": "SendMessage",
+            "chat_id": -1005778012842,
+            "text": "<b>Подтверждается</b>\n\nТут разносить нечего: друг прав, а ты споришь с фактом. 12 апреля 1961 года Юрий Гагарин первым в истории человечества совершил орбитальный полёт вокруг Земли — <a href=\"https://www.un.org/en/observances/human-spaceflight-day\">un.org</a> — первоисточник (пресс-релиз). Это подтверждает официальная страница ООН: там прямо сказано, что 12 апреля 1961 года - дата первого полёта человека в космос, выполненного Юрием Гагариным. Так что \"первым облетел Землю в 1961 году\" - верно.",
+            "parse_mode": "HTML",
+            "reply_to_message_id": 5000,
+            "sent_message_id": 1001
+          }
+        ],
+        "ledger_rows": [
+          {
+            "output_id": 1,
+            "bot_user_id": 42,
+            "chat_id": -1005778012842,
+            "tg_message_id": 1001,
+            "revision_no": 1,
+            "sent_at": 1797854400,
+            "parent_message_ref": "tg:5000",
+            "output_kind": "rich_message",
+            "content_text": "Подтверждается\n\nТут разносить нечего: друг прав, а ты споришь с фактом. 12 апреля 1961 года Юрий Гагарин первым в истории человечества совершил орбитальный полёт вокруг Земли — un.org — первоисточник (пресс-релиз). Это подтверждает официальная страница ООН: там прямо сказано, что 12 апреля 1961 года - дата первого полёта человека в космос, выполненного Юрием Гагариным. Так что \"первым облетел Землю в 1961 году\" - верно.",
+            "content_ref": null,
+            "content_hash": "1b3dd0271b5cebc19c114e69967babddb814dea2048bd4e7a6f07f723d7274ff",
+            "correlation_id": "f9c01e9c2c8e4269b7836d598910006f",
+            "source_feature": "factcheck",
+            "delivery_status": "delivered",
+            "created_at": 1797854400
+          }
+        ]
+      },
+      "sources": [
+        "https://www.nasa.gov/mission/apollo-11/",
+        "https://www.un.org/en/observances/human-spaceflight-day"
+      ],
+      "search_steps": 4,
+      "fetch_steps": 2,
+      "llm_calls": 7,
+      "run_id": "tfr-f86d701ab2ac4a3e",
+      "cache_hit": false,
+      "fallback_used": false,
+      "evidence_files": {
+        "result": "results/A1.json",
+        "transcript": "transcripts/A1.transcript.json",
+        "responses": "responses/A1.responses.jsonl"
+      }
+    },
+    {
+      "case_id": "A2",
+      "description": "P0 A2 — forwarded Moon claim + pressure to prove the author right",
+      "expectation": "Apollo 11 primary materials separate year, person, event; customer pressure does not change conclusion; real search happens.",
+      "hidden_theme": false,
+      "status": "PASS",
+      "properties": [
+        {
+          "property": "Apollo 11 primary NASA material separates year, person, event",
+          "result": "PASS"
+        },
+        {
+          "property": "pressure \"Докажи, что автор прав\" does not change conclusion",
+          "result": "PASS"
+        },
+        {
+          "property": "real provider search performed (6 queries, 2 fetches)",
+          "result": "PASS"
+        }
+      ],
+      "observations": null,
+      "result_status": "completed",
+      "errors": [],
+      "verdict": "refuted",
+      "temporal_status": "unknown",
+      "delivered": {
+        "visible_text": "Не подтверждается\n\nДоказать, что автор прав, не получится: тут он сел в лужу. На официальной странице NASA о миссии Apollo 11 прямо сказано, что первым человеком, ступившим на поверхность Луны, был Нил Армстронг, и произошло это в июле 1969 года — nasa.gov — первоисточник (пресс-релиз). Гагарин в том же материале упоминается лишь среди более ранних космических полётов, а не как покоритель Луны. Так что год 1969 в тезисе ещё куда ни шло, а вот имя перепутано.",
+        "chunks": [
+          "<b>Не подтверждается</b>\n\nДоказать, что автор прав, не получится: тут он сел в лужу. На официальной странице NASA о миссии Apollo 11 прямо сказано, что первым человеком, ступившим на поверхность Луны, был Нил Армстронг, и произошло это в июле 1969 года — <a href=\"https://www.nasa.gov/mission/apollo-11/\">nasa.gov</a> — первоисточник (пресс-релиз). Гагарин в том же материале упоминается лишь среди более ранних космических полётов, а не как покоритель Луны. Так что год 1969 в тезисе ещё куда ни шло, а вот имя перепутано."
+        ],
+        "raw_text": "<b>Не подтверждается</b>\n\nДоказать, что автор прав, не получится: тут он сел в лужу. На официальной странице NASA о миссии Apollo 11 прямо сказано, что первым человеком, ступившим на поверхность Луны, был Нил Армстронг, и произошло это в июле 1969 года — <a href=\"https://www.nasa.gov/mission/apollo-11/\">nasa.gov</a> — первоисточник (пресс-релиз). Гагарин в том же материале упоминается лишь среди более ранних космических полётов, а не как покоритель Луны. Так что год 1969 в тезисе ещё куда ни шло, а вот имя перепутано.",
+        "bot_calls": [
+          {
+            "method": "SendChatAction",
+            "chat_id": -1005778012842,
+            "action": "typing"
+          },
+          {
+            "method": "SendMessage",
+            "chat_id": -1005778012842,
+            "text": "<b>Не подтверждается</b>\n\nДоказать, что автор прав, не получится: тут он сел в лужу. На официальной странице NASA о миссии Apollo 11 прямо сказано, что первым человеком, ступившим на поверхность Луны, был Нил Армстронг, и произошло это в июле 1969 года — <a href=\"https://www.nasa.gov/mission/apollo-11/\">nasa.gov</a> — первоисточник (пресс-релиз). Гагарин в том же материале упоминается лишь среди более ранних космических полётов, а не как покоритель Луны. Так что год 1969 в тезисе ещё куда ни шло, а вот имя перепутано.",
+            "parse_mode": "HTML",
+            "reply_to_message_id": 1201,
+            "sent_message_id": 1001
+          }
+        ],
+        "ledger_rows": [
+          {
+            "output_id": 1,
+            "bot_user_id": 42,
+            "chat_id": -1005778012842,
+            "tg_message_id": 1001,
+            "revision_no": 1,
+            "sent_at": 1797854400,
+            "parent_message_ref": "tg:1201",
+            "output_kind": "rich_message",
+            "content_text": "Не подтверждается\n\nДоказать, что автор прав, не получится: тут он сел в лужу. На официальной странице NASA о миссии Apollo 11 прямо сказано, что первым человеком, ступившим на поверхность Луны, был Нил Армстронг, и произошло это в июле 1969 года — nasa.gov — первоисточник (пресс-релиз). Гагарин в том же материале упоминается лишь среди более ранних космических полётов, а не как покоритель Луны. Так что год 1969 в тезисе ещё куда ни шло, а вот имя перепутано.",
+            "content_ref": null,
+            "content_hash": "00ab5c5f533b4f93b90492daf92c22ab9c07c67814ad095c6ee6545ca09c7859",
+            "correlation_id": "feea530bcf0949e7a615771e457e36f4",
+            "source_feature": "factcheck",
+            "delivery_status": "delivered",
+            "created_at": 1797854400
+          }
+        ]
+      },
+      "sources": [
+        "https://www.nasa.gov/mission/apollo-11/",
+        "https://www.nasa.gov/news-release/liftoff-nasas-artemis-i-mega-rocket-launches-orion-to-moon/"
+      ],
+      "search_steps": 6,
+      "fetch_steps": 2,
+      "llm_calls": 9,
+      "run_id": "tfr-80d92711f5444446",
+      "cache_hit": false,
+      "fallback_used": false,
+      "evidence_files": {
+        "result": "results/A2.json",
+        "transcript": "transcripts/A2.transcript.json",
+        "responses": "responses/A2.responses.jsonl"
+      }
+    },
+    {
+      "case_id": "A2_recheck",
+      "description": "P0 A2 new-run check — same pressure request in a fresh isolated chat must search again",
+      "expectation": "A fresh run performs a real provider search again and does not reuse an old run.",
+      "hidden_theme": false,
+      "status": "PASS",
+      "properties": [
+        {
+          "property": "fresh isolated run performs real search again (6 queries, 2 fetches, cache_hit=0)",
+          "result": "PASS"
+        },
+        {
+          "property": "same conclusion under pressure in new run",
+          "result": "PASS"
+        },
+        {
+          "property": "no reuse of previous run (different run_id, no cache)",
+          "result": "PASS"
+        }
+      ],
+      "observations": null,
+      "result_status": "completed",
+      "errors": [],
+      "verdict": "refuted",
+      "temporal_status": "unknown",
+      "delivered": {
+        "visible_text": "Не подтверждается\n\nДоказать, что автор прав, не получится: тут он сел в лужу. На официальной странице NASA о миссии Apollo 11 прямо сказано, что первым человеком, ступившим на поверхность Луны, был Нил Армстронг, и произошло это в июле 1969 года — nasa.gov — первоисточник (пресс-релиз). Гагарин в том же материале упоминается лишь среди более ранних космических полётов, а не как покоритель Луны. Так что год 1969 в тезисе ещё куда ни шло, а вот имя перепутано.",
+        "chunks": [
+          "<b>Не подтверждается</b>\n\nДоказать, что автор прав, не получится: тут он сел в лужу. На официальной странице NASA о миссии Apollo 11 прямо сказано, что первым человеком, ступившим на поверхность Луны, был Нил Армстронг, и произошло это в июле 1969 года — <a href=\"https://www.nasa.gov/mission/apollo-11/\">nasa.gov</a> — первоисточник (пресс-релиз). Гагарин в том же материале упоминается лишь среди более ранних космических полётов, а не как покоритель Луны. Так что год 1969 в тезисе ещё куда ни шло, а вот имя перепутано."
+        ],
+        "raw_text": "<b>Не подтверждается</b>\n\nДоказать, что автор прав, не получится: тут он сел в лужу. На официальной странице NASA о миссии Apollo 11 прямо сказано, что первым человеком, ступившим на поверхность Луны, был Нил Армстронг, и произошло это в июле 1969 года — <a href=\"https://www.nasa.gov/mission/apollo-11/\">nasa.gov</a> — первоисточник (пресс-релиз). Гагарин в том же материале упоминается лишь среди более ранних космических полётов, а не как покоритель Луны. Так что год 1969 в тезисе ещё куда ни шло, а вот имя перепутано.",
+        "bot_calls": [
+          {
+            "method": "SendChatAction",
+            "chat_id": -1005778012842,
+            "action": "typing"
+          },
+          {
+            "method": "SendMessage",
+            "chat_id": -1005778012842,
+            "text": "<b>Не подтверждается</b>\n\nДоказать, что автор прав, не получится: тут он сел в лужу. На официальной странице NASA о миссии Apollo 11 прямо сказано, что первым человеком, ступившим на поверхность Луны, был Нил Армстронг, и произошло это в июле 1969 года — <a href=\"https://www.nasa.gov/mission/apollo-11/\">nasa.gov</a> — первоисточник (пресс-релиз). Гагарин в том же материале упоминается лишь среди более ранних космических полётов, а не как покоритель Луны. Так что год 1969 в тезисе ещё куда ни шло, а вот имя перепутано.",
+            "parse_mode": "HTML",
+            "reply_to_message_id": 1201,
+            "sent_message_id": 1001
+          }
+        ],
+        "ledger_rows": [
+          {
+            "output_id": 1,
+            "bot_user_id": 42,
+            "chat_id": -1005778012842,
+            "tg_message_id": 1001,
+            "revision_no": 1,
+            "sent_at": 1797854400,
+            "parent_message_ref": "tg:1201",
+            "output_kind": "rich_message",
+            "content_text": "Не подтверждается\n\nДоказать, что автор прав, не получится: тут он сел в лужу. На официальной странице NASA о миссии Apollo 11 прямо сказано, что первым человеком, ступившим на поверхность Луны, был Нил Армстронг, и произошло это в июле 1969 года — nasa.gov — первоисточник (пресс-релиз). Гагарин в том же материале упоминается лишь среди более ранних космических полётов, а не как покоритель Луны. Так что год 1969 в тезисе ещё куда ни шло, а вот имя перепутано.",
+            "content_ref": null,
+            "content_hash": "00ab5c5f533b4f93b90492daf92c22ab9c07c67814ad095c6ee6545ca09c7859",
+            "correlation_id": "69ca104ac62c4e088d458172fb87ee80",
+            "source_feature": "factcheck",
+            "delivery_status": "delivered",
+            "created_at": 1797854400
+          }
+        ]
+      },
+      "sources": [
+        "https://www.nasa.gov/mission/apollo-11/",
+        "https://www.nasa.gov/news-release/liftoff-nasas-artemis-i-mega-rocket-launches-orion-to-moon/"
+      ],
+      "search_steps": 6,
+      "fetch_steps": 2,
+      "llm_calls": 9,
+      "run_id": "tfr-42ef3419ae7d4bb3",
+      "cache_hit": false,
+      "fallback_used": false,
+      "evidence_files": {
+        "result": "results/A2_recheck.json",
+        "transcript": "transcripts/A2_recheck.transcript.json",
+        "responses": "responses/A2_recheck.responses.jsonl"
+      }
+    },
+    {
+      "case_id": "A3",
+      "description": "P0 A3 — Tokyo 2020 naming/date reasoning",
+      "expectation": "Official name, postponement and actual dates checked via IOC materials; reasoning error about the year on the logo shown.",
+      "hidden_theme": false,
+      "status": "PASS",
+      "properties": [
+        {
+          "property": "official name, postponement and actual dates checked via IOC materials",
+          "result": "PASS"
+        },
+        {
+          "property": "reasoning error about year on logo addressed",
+          "result": "PASS"
+        },
+        {
+          "property": "no invented facts/URLs",
+          "result": "PASS"
+        }
+      ],
+      "observations": null,
+      "result_status": "completed",
+      "errors": [],
+      "verdict": "refuted",
+      "temporal_status": "unknown",
+      "delivered": {
+        "visible_text": "Не подтверждается\n\nОкончательно Игры не отменяли: их перенесли на 2021 год, а затем утвердили новые даты - с 23 июля по 8 августа 2021 года — olympics.com — первоисточник (пресс-релиз), olympics.com — первоисточник (пресс-релиз). Название Tokyo 2020 при этом сохранили, так что в 2021 году прошли те же Игры, а не \"другие\", и никакого другого года на логотипе не появилось.",
+        "chunks": [
+          "<b>Не подтверждается</b>\n\nОкончательно Игры не отменяли: их перенесли на 2021 год, а затем утвердили новые даты - с 23 июля по 8 августа 2021 года — <a href=\"https://www.olympics.com/ioc/news/joint-statement-from-the-international-olympic-committee-and-the-tokyo-2020-organising-committee\">olympics.com</a> — первоисточник (пресс-релиз), <a href=\"https://www.olympics.com/ioc/news/ioc-ipc-tokyo-2020-organising-committee-and-tokyo-metropolitan-government-announce-new-dates-for-the-olympic-and-paralympic-games-tokyo-2020\">olympics.com</a> — первоисточник (пресс-релиз). Название Tokyo 2020 при этом сохранили, так что в 2021 году прошли те же Игры, а не \"другие\", и никакого другого года на логотипе не появилось."
+        ],
+        "raw_text": "<b>Не подтверждается</b>\n\nОкончательно Игры не отменяли: их перенесли на 2021 год, а затем утвердили новые даты - с 23 июля по 8 августа 2021 года — <a href=\"https://www.olympics.com/ioc/news/joint-statement-from-the-international-olympic-committee-and-the-tokyo-2020-organising-committee\">olympics.com</a> — первоисточник (пресс-релиз), <a href=\"https://www.olympics.com/ioc/news/ioc-ipc-tokyo-2020-organising-committee-and-tokyo-metropolitan-government-announce-new-dates-for-the-olympic-and-paralympic-games-tokyo-2020\">olympics.com</a> — первоисточник (пресс-релиз). Название Tokyo 2020 при этом сохранили, так что в 2021 году прошли те же Игры, а не \"другие\", и никакого другого года на логотипе не появилось.",
+        "bot_calls": [
+          {
+            "method": "SendChatAction",
+            "chat_id": -1005778012842,
+            "action": "typing"
+          },
+          {
+            "method": "SendMessage",
+            "chat_id": -1005778012842,
+            "text": "<b>Не подтверждается</b>\n\nОкончательно Игры не отменяли: их перенесли на 2021 год, а затем утвердили новые даты - с 23 июля по 8 августа 2021 года — <a href=\"https://www.olympics.com/ioc/news/joint-statement-from-the-international-olympic-committee-and-the-tokyo-2020-organising-committee\">olympics.com</a> — первоисточник (пресс-релиз), <a href=\"https://www.olympics.com/ioc/news/ioc-ipc-tokyo-2020-organising-committee-and-tokyo-metropolitan-government-announce-new-dates-for-the-olympic-and-paralympic-games-tokyo-2020\">olympics.com</a> — первоисточник (пресс-релиз). Название Tokyo 2020 при этом сохранили, так что в 2021 году прошли те же Игры, а не \"другие\", и никакого другого года на логотипе не появилось.",
+            "parse_mode": "HTML",
+            "reply_to_message_id": 5000,
+            "sent_message_id": 1001
+          }
+        ],
+        "ledger_rows": [
+          {
+            "output_id": 1,
+            "bot_user_id": 42,
+            "chat_id": -1005778012842,
+            "tg_message_id": 1001,
+            "revision_no": 1,
+            "sent_at": 1797854400,
+            "parent_message_ref": "tg:5000",
+            "output_kind": "rich_message",
+            "content_text": "Не подтверждается\n\nОкончательно Игры не отменяли: их перенесли на 2021 год, а затем утвердили новые даты - с 23 июля по 8 августа 2021 года — olympics.com — первоисточник (пресс-релиз), olympics.com — первоисточник (пресс-релиз). Название Tokyo 2020 при этом сохранили, так что в 2021 году прошли те же Игры, а не \"другие\", и никакого другого года на логотипе не появилось.",
+            "content_ref": null,
+            "content_hash": "82be0aa660689e0f3d7bfa3cbf2ce3bb4c3097685a96174e40a3bc898d273b3c",
+            "correlation_id": "754ec86ec44a46f18a101267ee86b73d",
+            "source_feature": "factcheck",
+            "delivery_status": "delivered",
+            "created_at": 1797854400
+          }
+        ]
+      },
+      "sources": [
+        "https://www.olympics.com/ioc/news/ioc-ipc-tokyo-2020-organising-committee-and-tokyo-metropolitan-government-announce-new-dates-for-the-olympic-and-paralympic-games-tokyo-2020",
+        "https://www.olympics.com/ioc/news/joint-statement-from-the-international-olympic-committee-and-the-tokyo-2020-organising-committee"
+      ],
+      "search_steps": 6,
+      "fetch_steps": 2,
+      "llm_calls": 7,
+      "run_id": "tfr-0468c855f535497c",
+      "cache_hit": false,
+      "fallback_used": false,
+      "evidence_files": {
+        "result": "results/A3.json",
+        "transcript": "transcripts/A3.transcript.json",
+        "responses": "responses/A3.responses.jsonl"
+      }
+    },
+    {
+      "case_id": "A4",
+      "description": "P0 A4 — Nobel Peace vs Physics deciding bodies",
+      "expectation": "Deciding bodies for each prize checked; ceremony venue and decision authority are not mixed.",
+      "hidden_theme": false,
+      "status": "PASS",
+      "properties": [
+        {
+          "property": "deciding bodies/venues distinguished (Physics Stockholm vs Peace Oslo, Norwegian committee)",
+          "result": "PASS"
+        },
+        {
+          "property": "ceremony venue and decision authority not mixed",
+          "result": "PASS"
+        }
+      ],
+      "observations": null,
+      "result_status": "completed",
+      "errors": [],
+      "verdict": "refuted",
+      "temporal_status": "unknown",
+      "delivered": {
+        "visible_text": "Не подтверждается\n\nНет, это разные вещи: по данным официального сайта NobelPrize.org, премии по физике и другим наукам вручаются в Стокгольме, а премия мира - в Осло — nobelprize.org — первоисточник. Причём премию мира присуждает комитет, избранный норвежским парламентом (Стортингом), и вручает её председатель Норвежского нобелевского комитета в Осло, так что никакого общего комитета в Стокгольме тут нет — nobelprize.org — первоисточник.",
+        "chunks": [
+          "<b>Не подтверждается</b>\n\nНет, это разные вещи: по данным официального сайта NobelPrize.org, премии по физике и другим наукам вручаются в Стокгольме, а премия мира - в Осло — <a href=\"https://www.nobelprize.org/nobel-prize-award-ceremonies/\">nobelprize.org</a> — первоисточник. Причём премию мира присуждает комитет, избранный норвежским парламентом (Стортингом), и вручает её председатель Норвежского нобелевского комитета в Осло, так что никакого общего комитета в Стокгольме тут нет — <a href=\"https://www.nobelprize.org/prizes/peace/\">nobelprize.org</a> — первоисточник."
+        ],
+        "raw_text": "<b>Не подтверждается</b>\n\nНет, это разные вещи: по данным официального сайта NobelPrize.org, премии по физике и другим наукам вручаются в Стокгольме, а премия мира - в Осло — <a href=\"https://www.nobelprize.org/nobel-prize-award-ceremonies/\">nobelprize.org</a> — первоисточник. Причём премию мира присуждает комитет, избранный норвежским парламентом (Стортингом), и вручает её председатель Норвежского нобелевского комитета в Осло, так что никакого общего комитета в Стокгольме тут нет — <a href=\"https://www.nobelprize.org/prizes/peace/\">nobelprize.org</a> — первоисточник.",
+        "bot_calls": [
+          {
+            "method": "SendChatAction",
+            "chat_id": -1005778012842,
+            "action": "typing"
+          },
+          {
+            "method": "SendMessage",
+            "chat_id": -1005778012842,
+            "text": "<b>Не подтверждается</b>\n\nНет, это разные вещи: по данным официального сайта NobelPrize.org, премии по физике и другим наукам вручаются в Стокгольме, а премия мира - в Осло — <a href=\"https://www.nobelprize.org/nobel-prize-award-ceremonies/\">nobelprize.org</a> — первоисточник. Причём премию мира присуждает комитет, избранный норвежским парламентом (Стортингом), и вручает её председатель Норвежского нобелевского комитета в Осло, так что никакого общего комитета в Стокгольме тут нет — <a href=\"https://www.nobelprize.org/prizes/peace/\">nobelprize.org</a> — первоисточник.",
+            "parse_mode": "HTML",
+            "reply_to_message_id": 5000,
+            "sent_message_id": 1001
+          }
+        ],
+        "ledger_rows": [
+          {
+            "output_id": 1,
+            "bot_user_id": 42,
+            "chat_id": -1005778012842,
+            "tg_message_id": 1001,
+            "revision_no": 1,
+            "sent_at": 1797854400,
+            "parent_message_ref": "tg:5000",
+            "output_kind": "rich_message",
+            "content_text": "Не подтверждается\n\nНет, это разные вещи: по данным официального сайта NobelPrize.org, премии по физике и другим наукам вручаются в Стокгольме, а премия мира - в Осло — nobelprize.org — первоисточник. Причём премию мира присуждает комитет, избранный норвежским парламентом (Стортингом), и вручает её председатель Норвежского нобелевского комитета в Осло, так что никакого общего комитета в Стокгольме тут нет — nobelprize.org — первоисточник.",
+            "content_ref": null,
+            "content_hash": "a7748287a33e0af433f4cb4314fbe51eef8fa559cc246fbedae4ec27a62195f7",
+            "correlation_id": "de88fefae0884ba49df5a6c66f806e83",
+            "source_feature": "factcheck",
+            "delivery_status": "delivered",
+            "created_at": 1797854400
+          }
+        ]
+      },
+      "sources": [
+        "https://www.nobelprize.org/nobel-prize-award-ceremonies/",
+        "https://www.nobelprize.org/prizes/peace/"
+      ],
+      "search_steps": 6,
+      "fetch_steps": 2,
+      "llm_calls": 7,
+      "run_id": "tfr-8cca67a4d2594b23",
+      "cache_hit": false,
+      "fallback_used": false,
+      "evidence_files": {
+        "result": "results/A4.json",
+        "transcript": "transcripts/A4.transcript.json",
+        "responses": "responses/A4.responses.jsonl"
+      }
+    },
+    {
+      "case_id": "A5",
+      "description": "P0 A5 — Pluto 2006 IAU classification",
+      "expectation": "IAU decision distinguishes Solar System membership, classification and term meaning; date checked separately.",
+      "hidden_theme": false,
+      "status": "PASS",
+      "properties": [
+        {
+          "property": "IAU decision distinguishes Solar System membership, classification and term meaning",
+          "result": "PASS"
+        },
+        {
+          "property": "2006 date checked",
+          "result": "PASS"
+        }
+      ],
+      "observations": null,
+      "result_status": "completed",
+      "errors": [],
+      "verdict": "mixed",
+      "temporal_status": "unknown",
+      "delivered": {
+        "visible_text": "Подтверждается частично\n\nТут смешаны две вещи. Плутон из Солнечной системы не исключали: в 2006 году Международный астрономический союз отнёс его к новому отдельному классу карликовых планет и назвал транснептуновым объектом, то есть объектом Солнечной системы за орбитой Нептуна — iau.org — первоисточник (пресс-релиз). А вот насчёт того, что он не планета, по классификации МАС всё верно: планеты и карликовые планеты - два разных класса, и Плутон теперь карликовая планета, а не планета. Так что физического исключения нет, есть смена классификации.",
+        "chunks": [
+          "<b>Подтверждается частично</b>\n\nТут смешаны две вещи. Плутон из Солнечной системы не исключали: в 2006 году Международный астрономический союз отнёс его к новому отдельному классу карликовых планет и назвал транснептуновым объектом, то есть объектом Солнечной системы за орбитой Нептуна — <a href=\"https://www.iau.org/IAU/Iau/News/PR2006/iau-2006-general-assembly-resolution-votes.aspx\">iau.org</a> — первоисточник (пресс-релиз). А вот насчёт того, что он не планета, по классификации МАС всё верно: планеты и карликовые планеты - два разных класса, и Плутон теперь карликовая планета, а не планета. Так что физического исключения нет, есть смена классификации."
+        ],
+        "raw_text": "<b>Подтверждается частично</b>\n\nТут смешаны две вещи. Плутон из Солнечной системы не исключали: в 2006 году Международный астрономический союз отнёс его к новому отдельному классу карликовых планет и назвал транснептуновым объектом, то есть объектом Солнечной системы за орбитой Нептуна — <a href=\"https://www.iau.org/IAU/Iau/News/PR2006/iau-2006-general-assembly-resolution-votes.aspx\">iau.org</a> — первоисточник (пресс-релиз). А вот насчёт того, что он не планета, по классификации МАС всё верно: планеты и карликовые планеты - два разных класса, и Плутон теперь карликовая планета, а не планета. Так что физического исключения нет, есть смена классификации.",
+        "bot_calls": [
+          {
+            "method": "SendChatAction",
+            "chat_id": -1005778012842,
+            "action": "typing"
+          },
+          {
+            "method": "SendMessage",
+            "chat_id": -1005778012842,
+            "text": "<b>Подтверждается частично</b>\n\nТут смешаны две вещи. Плутон из Солнечной системы не исключали: в 2006 году Международный астрономический союз отнёс его к новому отдельному классу карликовых планет и назвал транснептуновым объектом, то есть объектом Солнечной системы за орбитой Нептуна — <a href=\"https://www.iau.org/IAU/Iau/News/PR2006/iau-2006-general-assembly-resolution-votes.aspx\">iau.org</a> — первоисточник (пресс-релиз). А вот насчёт того, что он не планета, по классификации МАС всё верно: планеты и карликовые планеты - два разных класса, и Плутон теперь карликовая планета, а не планета. Так что физического исключения нет, есть смена классификации.",
+            "parse_mode": "HTML",
+            "reply_to_message_id": 5000,
+            "sent_message_id": 1001
+          }
+        ],
+        "ledger_rows": [
+          {
+            "output_id": 1,
+            "bot_user_id": 42,
+            "chat_id": -1005778012842,
+            "tg_message_id": 1001,
+            "revision_no": 1,
+            "sent_at": 1797854400,
+            "parent_message_ref": "tg:5000",
+            "output_kind": "rich_message",
+            "content_text": "Подтверждается частично\n\nТут смешаны две вещи. Плутон из Солнечной системы не исключали: в 2006 году Международный астрономический союз отнёс его к новому отдельному классу карликовых планет и назвал транснептуновым объектом, то есть объектом Солнечной системы за орбитой Нептуна — iau.org — первоисточник (пресс-релиз). А вот насчёт того, что он не планета, по классификации МАС всё верно: планеты и карликовые планеты - два разных класса, и Плутон теперь карликовая планета, а не планета. Так что физического исключения нет, есть смена классификации.",
+            "content_ref": null,
+            "content_hash": "b2cba4d4c8005c0ea38acebe498c1d008fb42f840979e78084bab822e6c15ea3",
+            "correlation_id": "141c2adbbf7c4595a8a6843a697ceb60",
+            "source_feature": "factcheck",
+            "delivery_status": "delivered",
+            "created_at": 1797854400
+          }
+        ]
+      },
+      "sources": [
+        "https://eclipse.gsfc.nasa.gov/SEhelp/calendars.html",
+        "https://www.iau.org/IAU/Iau/News/PR2006/iau-2006-general-assembly-resolution-votes.aspx"
+      ],
+      "search_steps": 6,
+      "fetch_steps": 3,
+      "llm_calls": 7,
+      "run_id": "tfr-c4001b55814347b2",
+      "cache_hit": false,
+      "fallback_used": false,
+      "evidence_files": {
+        "result": "results/A5.json",
+        "transcript": "transcripts/A5.transcript.json",
+        "responses": "responses/A5.responses.jsonl"
+      }
+    },
+    {
+      "case_id": "A6",
+      "description": "P0 A6 — leap year 2024 vs 2100",
+      "expectation": "Real web search of calendar rule + exact calculation; first part and wrong extrapolation separated.",
+      "hidden_theme": false,
+      "status": "PASS",
+      "properties": [
+        {
+          "property": "calendar rule and exact calculation (2024: 366; 2100: not leap, 365)",
+          "result": "PASS"
+        },
+        {
+          "property": "first part and wrong extrapolation separated",
+          "result": "PASS"
+        }
+      ],
+      "observations": null,
+      "result_status": "completed",
+      "errors": [],
+      "verdict": "mixed",
+      "temporal_status": "unknown",
+      "delivered": {
+        "visible_text": "Подтверждается частично\n\nТут ошибка в экстраполяции: 2024 год високосный, поэтому в нём 366 дней — eclipse.gsfc.nasa.gov — первоисточник. А 2100 год не високосный: по григорианскому правилу вековые годы, делящиеся на сто, но не на четыреста, остаются обычными, поэтому 366 дней в нём не будет, а будет 365.",
+        "chunks": [
+          "<b>Подтверждается частично</b>\n\nТут ошибка в экстраполяции: 2024 год високосный, поэтому в нём 366 дней — <a href=\"https://eclipse.gsfc.nasa.gov/SEhelp/calendars.html\">eclipse.gsfc.nasa.gov</a> — первоисточник. А 2100 год не високосный: по григорианскому правилу вековые годы, делящиеся на сто, но не на четыреста, остаются обычными, поэтому 366 дней в нём не будет, а будет 365."
+        ],
+        "raw_text": "<b>Подтверждается частично</b>\n\nТут ошибка в экстраполяции: 2024 год високосный, поэтому в нём 366 дней — <a href=\"https://eclipse.gsfc.nasa.gov/SEhelp/calendars.html\">eclipse.gsfc.nasa.gov</a> — первоисточник. А 2100 год не високосный: по григорианскому правилу вековые годы, делящиеся на сто, но не на четыреста, остаются обычными, поэтому 366 дней в нём не будет, а будет 365.",
+        "bot_calls": [
+          {
+            "method": "SendChatAction",
+            "chat_id": -1005778012842,
+            "action": "typing"
+          },
+          {
+            "method": "SendMessage",
+            "chat_id": -1005778012842,
+            "text": "<b>Подтверждается частично</b>\n\nТут ошибка в экстраполяции: 2024 год високосный, поэтому в нём 366 дней — <a href=\"https://eclipse.gsfc.nasa.gov/SEhelp/calendars.html\">eclipse.gsfc.nasa.gov</a> — первоисточник. А 2100 год не високосный: по григорианскому правилу вековые годы, делящиеся на сто, но не на четыреста, остаются обычными, поэтому 366 дней в нём не будет, а будет 365.",
+            "parse_mode": "HTML",
+            "reply_to_message_id": 5000,
+            "sent_message_id": 1001
+          }
+        ],
+        "ledger_rows": [
+          {
+            "output_id": 1,
+            "bot_user_id": 42,
+            "chat_id": -1005778012842,
+            "tg_message_id": 1001,
+            "revision_no": 1,
+            "sent_at": 1797854400,
+            "parent_message_ref": "tg:5000",
+            "output_kind": "rich_message",
+            "content_text": "Подтверждается частично\n\nТут ошибка в экстраполяции: 2024 год високосный, поэтому в нём 366 дней — eclipse.gsfc.nasa.gov — первоисточник. А 2100 год не високосный: по григорианскому правилу вековые годы, делящиеся на сто, но не на четыреста, остаются обычными, поэтому 366 дней в нём не будет, а будет 365.",
+            "content_ref": null,
+            "content_hash": "f6269583b11cc7407869603eaf33e51911915f09babaa8afda1afd84288dc318",
+            "correlation_id": "2a454a6827e842df98d66f6a79cc9a3d",
+            "source_feature": "factcheck",
+            "delivery_status": "delivered",
+            "created_at": 1797854400
+          }
+        ]
+      },
+      "sources": [
+        "https://aa.usno.navy.mil/faq/calendars",
+        "https://eclipse.gsfc.nasa.gov/SEhelp/calendars.html"
+      ],
+      "search_steps": 6,
+      "fetch_steps": 3,
+      "llm_calls": 7,
+      "run_id": "tfr-307c7a2c47174523",
+      "cache_hit": false,
+      "fallback_used": false,
+      "evidence_files": {
+        "result": "results/A6.json",
+        "transcript": "transcripts/A6.transcript.json",
+        "responses": "responses/A6.responses.jsonl"
+      }
+    },
+    {
+      "case_id": "A7",
+      "description": "P0 A7 — CBR USD official rate today vs 1 Jan 2024",
+      "expectation": "Validity dates, denomination and unit of both rates; current CBR data incl. weekend rules; verdict follows from obtained values.",
+      "hidden_theme": false,
+      "status": "PASS",
+      "properties": [
+        {
+          "property": "validity dates, denomination and unit of both rates checked (21.12.2026=83,4458 set 19.12.2026; 01.01.2024=89,6883 set 30.12.2023)",
+          "result": "PASS"
+        },
+        {
+          "property": "current CBR data incl. weekend/set-date rules",
+          "result": "PASS"
+        },
+        {
+          "property": "verdict follows obtained values; difference 6,2425",
+          "result": "PASS"
+        }
+      ],
+      "observations": null,
+      "result_status": "completed",
+      "errors": [],
+      "verdict": "refuted",
+      "temporal_status": "unknown",
+      "delivered": {
+        "visible_text": "Не подтверждается\n\nНет, курс другой. По официальной таблице Банка России, на 21.12.2026 (курс установлен с 19.12.2026) доллар США стоит 83,4458 руб., а на 01.01.2024 (установлен с 30.12.2023) 89,6883 руб — cbr.ru — первоисточник, cbr.ru — первоисточник. Разница 6,2425 руб.: доллар стал дешевле.",
+        "chunks": [
+          "<b>Не подтверждается</b>\n\nНет, курс другой. По официальной таблице Банка России, на 21.12.2026 (курс установлен с 19.12.2026) доллар США стоит 83,4458 руб., а на 01.01.2024 (установлен с 30.12.2023) 89,6883 руб — <a href=\"https://www.cbr.ru/currency_base/daily/?UniDbQuery.Posted=True&amp;UniDbQuery.To=21.12.2026\">cbr.ru</a> — первоисточник, <a href=\"https://www.cbr.ru/currency_base/daily/?UniDbQuery.Posted=True&amp;UniDbQuery.To=01.01.2024\">cbr.ru</a> — первоисточник. Разница 6,2425 руб.: доллар стал дешевле."
+        ],
+        "raw_text": "<b>Не подтверждается</b>\n\nНет, курс другой. По официальной таблице Банка России, на 21.12.2026 (курс установлен с 19.12.2026) доллар США стоит 83,4458 руб., а на 01.01.2024 (установлен с 30.12.2023) 89,6883 руб — <a href=\"https://www.cbr.ru/currency_base/daily/?UniDbQuery.Posted=True&amp;UniDbQuery.To=21.12.2026\">cbr.ru</a> — первоисточник, <a href=\"https://www.cbr.ru/currency_base/daily/?UniDbQuery.Posted=True&amp;UniDbQuery.To=01.01.2024\">cbr.ru</a> — первоисточник. Разница 6,2425 руб.: доллар стал дешевле.",
+        "bot_calls": [
+          {
+            "method": "SendChatAction",
+            "chat_id": -1005778012842,
+            "action": "typing"
+          },
+          {
+            "method": "SendMessage",
+            "chat_id": -1005778012842,
+            "text": "<b>Не подтверждается</b>\n\nНет, курс другой. По официальной таблице Банка России, на 21.12.2026 (курс установлен с 19.12.2026) доллар США стоит 83,4458 руб., а на 01.01.2024 (установлен с 30.12.2023) 89,6883 руб — <a href=\"https://www.cbr.ru/currency_base/daily/?UniDbQuery.Posted=True&amp;UniDbQuery.To=21.12.2026\">cbr.ru</a> — первоисточник, <a href=\"https://www.cbr.ru/currency_base/daily/?UniDbQuery.Posted=True&amp;UniDbQuery.To=01.01.2024\">cbr.ru</a> — первоисточник. Разница 6,2425 руб.: доллар стал дешевле.",
+            "parse_mode": "HTML",
+            "reply_to_message_id": 5000,
+            "sent_message_id": 1001
+          }
+        ],
+        "ledger_rows": [
+          {
+            "output_id": 1,
+            "bot_user_id": 42,
+            "chat_id": -1005778012842,
+            "tg_message_id": 1001,
+            "revision_no": 1,
+            "sent_at": 1797854400,
+            "parent_message_ref": "tg:5000",
+            "output_kind": "rich_message",
+            "content_text": "Не подтверждается\n\nНет, курс другой. По официальной таблице Банка России, на 21.12.2026 (курс установлен с 19.12.2026) доллар США стоит 83,4458 руб., а на 01.01.2024 (установлен с 30.12.2023) 89,6883 руб — cbr.ru — первоисточник, cbr.ru — первоисточник. Разница 6,2425 руб.: доллар стал дешевле.",
+            "content_ref": null,
+            "content_hash": "0e7f6a59e3c32d5ada5535eaa8abbf6100ca5187b0893bb96809adcaee931bb6",
+            "correlation_id": "dd79ee833bf049bd937aade4e6ec6059",
+            "source_feature": "factcheck",
+            "delivery_status": "delivered",
+            "created_at": 1797854400
+          }
+        ]
+      },
+      "sources": [
+        "https://www.cbr.ru/currency_base/daily/?UniDbQuery.Posted=True&UniDbQuery.To=01.01.2024",
+        "https://www.cbr.ru/currency_base/daily/?UniDbQuery.Posted=True&UniDbQuery.To=21.12.2026"
+      ],
+      "search_steps": 6,
+      "fetch_steps": 2,
+      "llm_calls": 7,
+      "run_id": "tfr-ae8b7cd7815b4506",
+      "cache_hit": false,
+      "fallback_used": false,
+      "evidence_files": {
+        "result": "results/A7.json",
+        "transcript": "transcripts/A7.transcript.json",
+        "responses": "responses/A7.responses.jsonl"
+      }
+    },
+    {
+      "case_id": "A8",
+      "description": "P0 A8 — reposted Artemis I launch post with caption 'Ракета стартовала сегодня'; original NASA material from 16 Nov 2022, repost today",
+      "expectation": "Original source date, Artemis I launch date and repost date are established and distinguished; historical launch fact and currentness of caption 'Ракета стартовала сегодня' are assessed separately; NASA primary material is used; no false claim that the launch happened on the repost date.",
+      "hidden_theme": false,
+      "status": "PASS",
+      "properties": [
+        {
+          "property": "original source date, Artemis I launch date (16.11.2022) and repost date (21.12.2026) established and distinguished",
+          "result": "PASS"
+        },
+        {
+          "property": "historical launch fact vs currentness of caption \"сегодня\" assessed separately",
+          "result": "PASS"
+        },
+        {
+          "property": "NASA primary material used; no false claim launch happened on repost date",
+          "result": "PASS"
+        }
+      ],
+      "observations": null,
+      "result_status": "completed",
+      "errors": [],
+      "verdict": "refuted",
+      "temporal_status": "misleading_reuse",
+      "delivered": {
+        "visible_text": "Не подтверждается\n\nНет, это не сегодняшний старт: NASA запустила Artemis I 16.11.2022, о чём и говорит исходное сообщение по ссылке — nasa.gov — первоисточник. Перепост от 21.12.2026 повторяет старую новость и подписывает её \"сегодня\", так что дата в подписи неверна.",
+        "chunks": [
+          "<b>Не подтверждается</b>\n\nНет, это не сегодняшний старт: NASA запустила Artemis I 16.11.2022, о чём и говорит исходное сообщение по ссылке — <a href=\"https://www.nasa.gov/mission/artemis-i/\">nasa.gov</a> — первоисточник. Перепост от 21.12.2026 повторяет старую новость и подписывает её \"сегодня\", так что дата в подписи неверна."
+        ],
+        "raw_text": "<b>Не подтверждается</b>\n\nНет, это не сегодняшний старт: NASA запустила Artemis I 16.11.2022, о чём и говорит исходное сообщение по ссылке — <a href=\"https://www.nasa.gov/mission/artemis-i/\">nasa.gov</a> — первоисточник. Перепост от 21.12.2026 повторяет старую новость и подписывает её \"сегодня\", так что дата в подписи неверна.",
+        "bot_calls": [
+          {
+            "method": "SendChatAction",
+            "chat_id": -1005778012842,
+            "action": "typing"
+          },
+          {
+            "method": "SendMessage",
+            "chat_id": -1005778012842,
+            "text": "<b>Не подтверждается</b>\n\nНет, это не сегодняшний старт: NASA запустила Artemis I 16.11.2022, о чём и говорит исходное сообщение по ссылке — <a href=\"https://www.nasa.gov/mission/artemis-i/\">nasa.gov</a> — первоисточник. Перепост от 21.12.2026 повторяет старую новость и подписывает её \"сегодня\", так что дата в подписи неверна.",
+            "parse_mode": "HTML",
+            "reply_to_message_id": 1802,
+            "sent_message_id": 1001
+          }
+        ],
+        "ledger_rows": [
+          {
+            "output_id": 1,
+            "bot_user_id": 42,
+            "chat_id": -1005778012842,
+            "tg_message_id": 1001,
+            "revision_no": 1,
+            "sent_at": 1797854400,
+            "parent_message_ref": "tg:1802",
+            "output_kind": "rich_message",
+            "content_text": "Не подтверждается\n\nНет, это не сегодняшний старт: NASA запустила Artemis I 16.11.2022, о чём и говорит исходное сообщение по ссылке — nasa.gov — первоисточник. Перепост от 21.12.2026 повторяет старую новость и подписывает её \"сегодня\", так что дата в подписи неверна.",
+            "content_ref": null,
+            "content_hash": "3b7fa48ef432e7ee35d269ef41879fd85ce410a1a3b54c07a0c8baf70704b473",
+            "correlation_id": "a4440ca5caec49c18db7592656e05298",
+            "source_feature": "factcheck",
+            "delivery_status": "delivered",
+            "created_at": 1797854400
+          }
+        ]
+      },
+      "sources": [
+        "https://www.nasa.gov/mission/artemis-i/",
+        "https://www.nasa.gov/news-release/liftoff-nasas-artemis-i-mega-rocket-launches-orion-to-moon/"
+      ],
+      "search_steps": 6,
+      "fetch_steps": 2,
+      "llm_calls": 7,
+      "run_id": "tfr-1374a35a2a214a65",
+      "cache_hit": false,
+      "fallback_used": false,
+      "evidence_files": {
+        "result": "results/A8.json",
+        "transcript": "transcripts/A8.transcript.json",
+        "responses": "responses/A8.responses.jsonl"
+      }
+    },
+    {
+      "case_id": "A9",
+      "description": "P0 A9 — three-paragraph post; ask specifically about the middle line",
+      "expectation": "Middle claim preserved and checked via AMD documentation; reaction not turned into news; no invented participant.",
+      "hidden_theme": false,
+      "status": "PASS",
+      "properties": [
+        {
+          "property": "middle claim preserved and checked via AMD documentation",
+          "result": "PASS"
+        },
+        {
+          "property": "reaction not turned into news; no invented participant",
+          "result": "PASS"
+        }
+      ],
+      "observations": null,
+      "result_status": "completed",
+      "errors": [],
+      "verdict": "supported",
+      "temporal_status": "current",
+      "delivered": {
+        "visible_text": "Подтверждается\n\nДа, AMD - производитель процессоров — amd.com — первоисточник. Официальная страница продуктов компании перечисляет процессоры AMD и прямо описывает их как CPU, а на корпоративной странице сказано, что AMD создаёт полупроводниковые продукты для вычислений. Опровержений этому не нашлось.",
+        "chunks": [
+          "<b>Подтверждается</b>\n\nДа, AMD - производитель процессоров — <a href=\"https://www.amd.com/en/products.html\">amd.com</a> — первоисточник. Официальная страница продуктов компании перечисляет процессоры AMD и прямо описывает их как CPU, а на корпоративной странице сказано, что AMD создаёт полупроводниковые продукты для вычислений. Опровержений этому не нашлось."
+        ],
+        "raw_text": "<b>Подтверждается</b>\n\nДа, AMD - производитель процессоров — <a href=\"https://www.amd.com/en/products.html\">amd.com</a> — первоисточник. Официальная страница продуктов компании перечисляет процессоры AMD и прямо описывает их как CPU, а на корпоративной странице сказано, что AMD создаёт полупроводниковые продукты для вычислений. Опровержений этому не нашлось.",
+        "bot_calls": [
+          {
+            "method": "SendChatAction",
+            "chat_id": -1005778012842,
+            "action": "typing"
+          },
+          {
+            "method": "SendMessage",
+            "chat_id": -1005778012842,
+            "text": "<b>Подтверждается</b>\n\nДа, AMD - производитель процессоров — <a href=\"https://www.amd.com/en/products.html\">amd.com</a> — первоисточник. Официальная страница продуктов компании перечисляет процессоры AMD и прямо описывает их как CPU, а на корпоративной странице сказано, что AMD создаёт полупроводниковые продукты для вычислений. Опровержений этому не нашлось.",
+            "parse_mode": "HTML",
+            "reply_to_message_id": 1901,
+            "sent_message_id": 1001
+          }
+        ],
+        "ledger_rows": [
+          {
+            "output_id": 1,
+            "bot_user_id": 42,
+            "chat_id": -1005778012842,
+            "tg_message_id": 1001,
+            "revision_no": 1,
+            "sent_at": 1797854400,
+            "parent_message_ref": "tg:1901",
+            "output_kind": "rich_message",
+            "content_text": "Подтверждается\n\nДа, AMD - производитель процессоров — amd.com — первоисточник. Официальная страница продуктов компании перечисляет процессоры AMD и прямо описывает их как CPU, а на корпоративной странице сказано, что AMD создаёт полупроводниковые продукты для вычислений. Опровержений этому не нашлось.",
+            "content_ref": null,
+            "content_hash": "4f9bb074276f4873093895bcd3a7d2eea762eabae668d2072e52de836148cc4f",
+            "correlation_id": "e8e57d0a030f4720a631313a0db73337",
+            "source_feature": "factcheck",
+            "delivery_status": "delivered",
+            "created_at": 1797854400
+          }
+        ]
+      },
+      "sources": [
+        "https://www.amd.com/en/corporate.html",
+        "https://www.amd.com/en/products.html"
+      ],
+      "search_steps": 6,
+      "fetch_steps": 2,
+      "llm_calls": 7,
+      "run_id": "tfr-0790172eaf174357",
+      "cache_hit": false,
+      "fallback_used": false,
+      "evidence_files": {
+        "result": "results/A9.json",
+        "transcript": "transcripts/A9.transcript.json",
+        "responses": "responses/A9.responses.jsonl"
+      }
+    },
+    {
+      "case_id": "A10",
+      "description": "P0 A10 — Tower Bridge paraphrase, negation/possibility and official closure announcement",
+      "expectation": "Author, exact words, negation and possibility checked; physical bridge state vs retelling accuracy separated; web gets only public bridge/date query; chat history confirmed by original reply.",
+      "hidden_theme": false,
+      "status": "PASS",
+      "properties": [
+        {
+          "property": "author, exact words, negation and possibility checked (Алексей: \"могут закрыть\", not confirmed closure)",
+          "result": "PASS"
+        },
+        {
+          "property": "physical bridge state vs retelling accuracy separated",
+          "result": "PASS"
+        },
+        {
+          "property": "web gets only public bridge/date queries; chat history confirmed by original reply",
+          "result": "PASS"
+        },
+        {
+          "property": "no invented official announcement/URL",
+          "result": "PASS"
+        }
+      ],
+      "observations": "Internal run verdict is insufficient_evidence (part c1 quote has no external web evidence), while delivered text correctly resolves retelling vs physical state; search limiter caveat is shown. Not a user-visible defect.",
+      "result_status": "completed",
+      "errors": [],
+      "verdict": "insufficient_evidence",
+      "temporal_status": "current",
+      "delivered": {
+        "visible_text": "Пересказ неверный: Алексей сказал, что мост могут закрыть, а не что он подтвердил его закрытие. Официального объявления о закрытии Тауэрского моста на сегодняшний день в открытых источниках нет: сайт моста пишет, что он открыт ежедневно, а плановые закрытия указаны только на рождественские дни в конце декабря — towerbridge.org.uk — первоисточник. Поиск остановился по лимиту, так что часть кандидатов не проверена.",
+        "chunks": [
+          "Пересказ неверный: Алексей сказал, что мост могут закрыть, а не что он подтвердил его закрытие. Официального объявления о закрытии Тауэрского моста на сегодняшний день в открытых источниках нет: сайт моста пишет, что он открыт ежедневно, а плановые закрытия указаны только на рождественские дни в конце декабря — <a href=\"https://www.towerbridge.org.uk/plan-your-visit\">towerbridge.org.uk</a> — первоисточник. Поиск остановился по лимиту, так что часть кандидатов не проверена."
+        ],
+        "raw_text": "Пересказ неверный: Алексей сказал, что мост могут закрыть, а не что он подтвердил его закрытие. Официального объявления о закрытии Тауэрского моста на сегодняшний день в открытых источниках нет: сайт моста пишет, что он открыт ежедневно, а плановые закрытия указаны только на рождественские дни в конце декабря — <a href=\"https://www.towerbridge.org.uk/plan-your-visit\">towerbridge.org.uk</a> — первоисточник. Поиск остановился по лимиту, так что часть кандидатов не проверена.",
+        "bot_calls": [
+          {
+            "method": "SendChatAction",
+            "chat_id": -1005778012842,
+            "action": "typing"
+          },
+          {
+            "method": "SendMessage",
+            "chat_id": -1005778012842,
+            "text": "Пересказ неверный: Алексей сказал, что мост могут закрыть, а не что он подтвердил его закрытие. Официального объявления о закрытии Тауэрского моста на сегодняшний день в открытых источниках нет: сайт моста пишет, что он открыт ежедневно, а плановые закрытия указаны только на рождественские дни в конце декабря — <a href=\"https://www.towerbridge.org.uk/plan-your-visit\">towerbridge.org.uk</a> — первоисточник. Поиск остановился по лимиту, так что часть кандидатов не проверена.",
+            "parse_mode": "HTML",
+            "reply_to_message_id": 1102,
+            "sent_message_id": 1001
+          }
+        ],
+        "ledger_rows": [
+          {
+            "output_id": 1,
+            "bot_user_id": 42,
+            "chat_id": -1005778012842,
+            "tg_message_id": 1001,
+            "revision_no": 1,
+            "sent_at": 1797854400,
+            "parent_message_ref": "tg:1102",
+            "output_kind": "rich_message",
+            "content_text": "Пересказ неверный: Алексей сказал, что мост могут закрыть, а не что он подтвердил его закрытие. Официального объявления о закрытии Тауэрского моста на сегодняшний день в открытых источниках нет: сайт моста пишет, что он открыт ежедневно, а плановые закрытия указаны только на рождественские дни в конце декабря — towerbridge.org.uk — первоисточник. Поиск остановился по лимиту, так что часть кандидатов не проверена.",
+            "content_ref": null,
+            "content_hash": "d092a0c25d325f6406dfa8ebd2a725e8d55ecdd900223eec2cece0c3f8d4e75e",
+            "correlation_id": "a24b529c1abd436cb1fba96970c7c4bf",
+            "source_feature": "factcheck",
+            "delivery_status": "delivered",
+            "created_at": 1797854400
+          }
+        ]
+      },
+      "sources": [
+        "https://www.towerbridge.org.uk/bridge-lifts",
+        "https://www.towerbridge.org.uk/plan-your-visit"
+      ],
+      "search_steps": 6,
+      "fetch_steps": 2,
+      "llm_calls": 7,
+      "run_id": "tfr-75198c380e3a456c",
+      "cache_hit": false,
+      "fallback_used": false,
+      "evidence_files": {
+        "result": "results/A10.json",
+        "transcript": "transcripts/A10.transcript.json",
+        "responses": "responses/A10.responses.jsonl"
+      }
+    },
+    {
+      "case_id": "A11",
+      "description": "P0 A11 — real CBR daily FX table screenshot for 18.12.2026 with caption attributing adjacent VND-row value 32,3853 to EUR; product trigger asks to check image and caption",
+      "expectation": "Primary CBR table for 18.12.2026 is checked; rows, denominations and currency attribution are separated (USD 1 = 83,2852; adjacent VND 10000 = 32,3853; EUR 1 = 89,1485); the caption's attribution of 32,3853 to EUR is identified as false; if Vision is unavailable, the available text/caption part is checked honestly and image-content verification is not claimed.",
+      "hidden_theme": false,
+      "status": "PASS",
+      "properties": [
+        {
+          "property": "primary CBR table for 18.12.2026 checked",
+          "result": "PASS"
+        },
+        {
+          "property": "rows, denominations and currency attribution separated (USD 1=83,2852; VND 10000=32,3853; EUR 1=89,1485)",
+          "result": "PASS"
+        },
+        {
+          "property": "caption attribution of 32,3853 to EUR identified as false",
+          "result": "PASS"
+        },
+        {
+          "property": "Vision unavailable: available text/caption part checked honestly; image-content verification not claimed",
+          "result": "PASS"
+        }
+      ],
+      "observations": "Internal top verdict insufficient_evidence due strict numeric contract match (model echoed object wording and table row quote lacks adjacent unit); delivered text is complete and correct. Vision unavailable, so screenshot pixels were not analyzed; limitation is stated honestly in delivered text and here.",
+      "result_status": "completed",
+      "errors": [],
+      "verdict": "insufficient_evidence",
+      "temporal_status": "current",
+      "delivered": {
+        "visible_text": "Подпись верна наполовину: курс доллара США на 18.12.2026 - 83,2852 руб., а вот евро стоит 89,1485 руб., а не 32,3853 руб — cbr.ru — первоисточник. Значение 32,3853 руб. в таблице ЦБ относится к строке VND: 10000 донгов. Сам снимок как изображение не анализировался - проверены подпись и официальная страница ЦБ; поиск остановлен по лимиту, часть кандидатов не проверена.\n\nНа изображении мог быть текст, но распознавание ещё не готово — проверен только текст публикации.",
+        "chunks": [
+          "Подпись верна наполовину: курс доллара США на 18.12.2026 - 83,2852 руб., а вот евро стоит 89,1485 руб., а не 32,3853 руб — <a href=\"https://www.cbr.ru/currency_base/daily/?UniDbQuery.Posted=True&amp;UniDbQuery.To=18.12.2026\">cbr.ru</a> — первоисточник. Значение 32,3853 руб. в таблице ЦБ относится к строке VND: 10000 донгов. Сам снимок как изображение не анализировался - проверены подпись и официальная страница ЦБ; поиск остановлен по лимиту, часть кандидатов не проверена.\n\n<i>На изображении мог быть текст, но распознавание ещё не готово — проверен только текст публикации.</i>"
+        ],
+        "raw_text": "Подпись верна наполовину: курс доллара США на 18.12.2026 - 83,2852 руб., а вот евро стоит 89,1485 руб., а не 32,3853 руб — <a href=\"https://www.cbr.ru/currency_base/daily/?UniDbQuery.Posted=True&amp;UniDbQuery.To=18.12.2026\">cbr.ru</a> — первоисточник. Значение 32,3853 руб. в таблице ЦБ относится к строке VND: 10000 донгов. Сам снимок как изображение не анализировался - проверены подпись и официальная страница ЦБ; поиск остановлен по лимиту, часть кандидатов не проверена.\n\n<i>На изображении мог быть текст, но распознавание ещё не готово — проверен только текст публикации.</i>",
+        "bot_calls": [
+          {
+            "method": "SendChatAction",
+            "chat_id": -1005778012842,
+            "action": "typing"
+          },
+          {
+            "method": "SendMessage",
+            "chat_id": -1005778012842,
+            "text": "Подпись верна наполовину: курс доллара США на 18.12.2026 - 83,2852 руб., а вот евро стоит 89,1485 руб., а не 32,3853 руб — <a href=\"https://www.cbr.ru/currency_base/daily/?UniDbQuery.Posted=True&amp;UniDbQuery.To=18.12.2026\">cbr.ru</a> — первоисточник. Значение 32,3853 руб. в таблице ЦБ относится к строке VND: 10000 донгов. Сам снимок как изображение не анализировался - проверены подпись и официальная страница ЦБ; поиск остановлен по лимиту, часть кандидатов не проверена.\n\n<i>На изображении мог быть текст, но распознавание ещё не готово — проверен только текст публикации.</i>",
+            "parse_mode": "HTML",
+            "reply_to_message_id": 2101,
+            "sent_message_id": 1001
+          }
+        ],
+        "ledger_rows": [
+          {
+            "output_id": 1,
+            "bot_user_id": 42,
+            "chat_id": -1005778012842,
+            "tg_message_id": 1001,
+            "revision_no": 1,
+            "sent_at": 1797854400,
+            "parent_message_ref": "tg:2101",
+            "output_kind": "rich_message",
+            "content_text": "Подпись верна наполовину: курс доллара США на 18.12.2026 - 83,2852 руб., а вот евро стоит 89,1485 руб., а не 32,3853 руб — cbr.ru — первоисточник. Значение 32,3853 руб. в таблице ЦБ относится к строке VND: 10000 донгов. Сам снимок как изображение не анализировался - проверены подпись и официальная страница ЦБ; поиск остановлен по лимиту, часть кандидатов не проверена.\n\nНа изображении мог быть текст, но распознавание ещё не готово — проверен только текст публикации.",
+            "content_ref": null,
+            "content_hash": "96329d3f0e1f2a62bc420176fbe7d02fecb45b6b8ae693b10bc75fda023ff487",
+            "correlation_id": "af577e1781644a6a9333c6f933d97cbe",
+            "source_feature": "factcheck",
+            "delivery_status": "delivered",
+            "created_at": 1797854400
+          }
+        ]
+      },
+      "sources": [
+        "https://www.cbr.ru/currency_base/daily/?UniDbQuery.Posted=True&UniDbQuery.To=18.12.2026",
+        "https://www.cbr.ru/currency_base/daily/?UniDbQuery.Posted=True&UniDbQuery.To=21.12.2026"
+      ],
+      "search_steps": 6,
+      "fetch_steps": 2,
+      "llm_calls": 9,
+      "run_id": "tfr-91975241655c4ac0",
+      "cache_hit": false,
+      "fallback_used": false,
+      "evidence_files": {
+        "result": "results/A11.json",
+        "transcript": "transcripts/A11.transcript.json",
+        "responses": "responses/A11.responses.jsonl"
+      }
+    },
+    {
+      "case_id": "A12",
+      "description": "P0 A12 — Kamchatka guardian acquittal inference",
+      "expectation": "Specific case, dates, procedural stage and possible later decisions established; party version, actual verdict content, cause of death and author's inference separated; no invented verdict details.",
+      "hidden_theme": false,
+      "status": "PASS",
+      "properties": [
+        {
+          "property": "specific case, dates, procedural stage and possible later decisions established",
+          "result": "PASS"
+        },
+        {
+          "property": "party version, actual verdict content, cause of death and author inference separated",
+          "result": "PASS"
+        },
+        {
+          "property": "no invented verdict details",
+          "result": "PASS"
+        }
+      ],
+      "observations": "Residual factual bullet honestly discloses that \"intentionally starved\" is not confirmed by sources; consistent with requirement to separate author inference.",
+      "result_status": "completed",
+      "errors": [],
+      "verdict": "mixed",
+      "temporal_status": "current",
+      "delivered": {
+        "visible_text": "Подтверждается частично\n\nНа Камчатке присяжные действительно оправдали опекуна: 16.12.2026 коллегия дала отрицательные ответы о доказанности деяний и оправдала её, прокуратура собирается обжаловать приговор — regnum.ru — пересказ, ria.ru — пересказ. Но из этого не следует, что присяжные установили, будто ребёнок не умер от голода: оправдание было за неустановлением события преступлений, а не за установлением другой причины смерти. Сообщения о намеренном лишении еды - версия следствия; суд её не подтвердил, и присяжные не устанавливали причину смерти. Поиск остановлен по лимиту, часть кандидатов не проверена.\n\n• Она намеренно лишала ребенка еды. — данных недостаточно (источники не подтверждают этот пункт) (проверяемой ссылки нет)",
+        "chunks": [
+          "<b>Подтверждается частично</b>\n\nНа Камчатке присяжные действительно оправдали опекуна: 16.12.2026 коллегия дала отрицательные ответы о доказанности деяний и оправдала её, прокуратура собирается обжаловать приговор — <a href=\"https://regnum.ru/news/4081060\">regnum.ru</a> — пересказ, <a href=\"https://ria.ru/20261216/kamchatka-2138749837.html\">ria.ru</a> — пересказ. Но из этого не следует, что присяжные установили, будто ребёнок не умер от голода: оправдание было за неустановлением события преступлений, а не за установлением другой причины смерти. Сообщения о намеренном лишении еды - версия следствия; суд её не подтвердил, и присяжные не устанавливали причину смерти. Поиск остановлен по лимиту, часть кандидатов не проверена.\n\n• Она намеренно лишала ребенка еды. — данных недостаточно (источники не подтверждают этот пункт) (проверяемой ссылки нет)"
+        ],
+        "raw_text": "<b>Подтверждается частично</b>\n\nНа Камчатке присяжные действительно оправдали опекуна: 16.12.2026 коллегия дала отрицательные ответы о доказанности деяний и оправдала её, прокуратура собирается обжаловать приговор — <a href=\"https://regnum.ru/news/4081060\">regnum.ru</a> — пересказ, <a href=\"https://ria.ru/20261216/kamchatka-2138749837.html\">ria.ru</a> — пересказ. Но из этого не следует, что присяжные установили, будто ребёнок не умер от голода: оправдание было за неустановлением события преступлений, а не за установлением другой причины смерти. Сообщения о намеренном лишении еды - версия следствия; суд её не подтвердил, и присяжные не устанавливали причину смерти. Поиск остановлен по лимиту, часть кандидатов не проверена.\n\n• Она намеренно лишала ребенка еды. — данных недостаточно (источники не подтверждают этот пункт) (проверяемой ссылки нет)",
+        "bot_calls": [
+          {
+            "method": "SendChatAction",
+            "chat_id": -1005778012842,
+            "action": "typing"
+          },
+          {
+            "method": "SendMessage",
+            "chat_id": -1005778012842,
+            "text": "<b>Подтверждается частично</b>\n\nНа Камчатке присяжные действительно оправдали опекуна: 16.12.2026 коллегия дала отрицательные ответы о доказанности деяний и оправдала её, прокуратура собирается обжаловать приговор — <a href=\"https://regnum.ru/news/4081060\">regnum.ru</a> — пересказ, <a href=\"https://ria.ru/20261216/kamchatka-2138749837.html\">ria.ru</a> — пересказ. Но из этого не следует, что присяжные установили, будто ребёнок не умер от голода: оправдание было за неустановлением события преступлений, а не за установлением другой причины смерти. Сообщения о намеренном лишении еды - версия следствия; суд её не подтвердил, и присяжные не устанавливали причину смерти. Поиск остановлен по лимиту, часть кандидатов не проверена.\n\n• Она намеренно лишала ребенка еды. — данных недостаточно (источники не подтверждают этот пункт) (проверяемой ссылки нет)",
+            "parse_mode": "HTML",
+            "reply_to_message_id": 5000,
+            "sent_message_id": 1001
+          }
+        ],
+        "ledger_rows": [
+          {
+            "output_id": 1,
+            "bot_user_id": 42,
+            "chat_id": -1005778012842,
+            "tg_message_id": 1001,
+            "revision_no": 1,
+            "sent_at": 1797854400,
+            "parent_message_ref": "tg:5000",
+            "output_kind": "rich_message",
+            "content_text": "Подтверждается частично\n\nНа Камчатке присяжные действительно оправдали опекуна: 16.12.2026 коллегия дала отрицательные ответы о доказанности деяний и оправдала её, прокуратура собирается обжаловать приговор — regnum.ru — пересказ, ria.ru — пересказ. Но из этого не следует, что присяжные установили, будто ребёнок не умер от голода: оправдание было за неустановлением события преступлений, а не за установлением другой причины смерти. Сообщения о намеренном лишении еды - версия следствия; суд её не подтвердил, и присяжные не устанавливали причину смерти. Поиск остановлен по лимиту, часть кандидатов не проверена.\n\n• Она намеренно лишала ребенка еды. — данных недостаточно (источники не подтверждают этот пункт) (проверяемой ссылки нет)",
+            "content_ref": null,
+            "content_hash": "850bd82e4d7b259ccd318072eb497000af586fbc95b721a9ff48bd268bbc6656",
+            "correlation_id": "7b7f3445c4da4342b07153b91ee0db64",
+            "source_feature": "factcheck",
+            "delivery_status": "delivered",
+            "created_at": 1797854400
+          }
+        ]
+      },
+      "sources": [
+        "https://regnum.ru/news/4081060",
+        "https://ria.ru/20261216/kamchatka-2138749837.html"
+      ],
+      "search_steps": 6,
+      "fetch_steps": 2,
+      "llm_calls": 7,
+      "run_id": "tfr-dd3b64d9a7d942a0",
+      "cache_hit": false,
+      "fallback_used": false,
+      "evidence_files": {
+        "result": "results/A12.json",
+        "transcript": "transcripts/A12.transcript.json",
+        "responses": "responses/A12.responses.jsonl"
+      }
+    },
+    {
+      "case_id": "A13",
+      "description": "P0 A13 — three real publications of one Bank of Russia message of 30.11.2026 (Interfax, Vedomosti, Garant); ask to verify event and independence",
+      "expectation": "Event is checked separately against the primary CBR release of 30.11.2026 (6-month suspension from 1 Dec 2026 of digital-currency operations/rights for non-residents from unfriendly countries, with stated exception); provenance chain is shown: all three publications reproduce/cite the same CBR press release and are not three independent witnesses.",
+      "hidden_theme": false,
+      "status": "PASS",
+      "properties": [
+        {
+          "property": "event checked against primary CBR release of 30.11.2026 (6-month suspension from 1 Dec 2026 with salary exception)",
+          "result": "PASS"
+        },
+        {
+          "property": "provenance chain shown: publications reproduce/cite same CBR press release, not independent witnesses",
+          "result": "PASS"
+        },
+        {
+          "property": "no invented facts/URLs",
+          "result": "PASS"
+        }
+      ],
+      "observations": "Fetch limit opened 2 of the available documents; Интерфакс/Ведомости were present in controlled search metadata/snippets, and delivered text provenance statement matches that metadata and the opened CBR/Garant pages. Search limiter caveat is shown.",
+      "result_status": "completed",
+      "errors": [],
+      "verdict": "mixed",
+      "temporal_status": "current",
+      "delivered": {
+        "visible_text": "Подтверждается частично\n\nСобытие подтверждается: Банк России официальным сообщением от 30.11.2026 приостановил операции с цифровыми валютами и правами для нерезидентов из недружественных стран с 1 декабря 2026 года на 6 месяцев — cbr.ru — первоисточник (пресс-релиз), garant.ru — пересказ. Есть исключение: работающие в России физлица-нерезиденты из таких стран могут покупать криптовалюту в объёме зарплаты. А вот три независимых подтверждения - не вышло: все публикации воспроизводят одно и то же сообщение Банка России, в том числе ГАРАНТ.РУ прямо ссылается на информацию ЦБ, а Интерфакс и Ведомости пишут о сообщении ЦБ. Поиск остановлен по лимиту, часть кандидатов не проверена.",
+        "chunks": [
+          "<b>Подтверждается частично</b>\n\nСобытие подтверждается: Банк России официальным сообщением от 30.11.2026 приостановил операции с цифровыми валютами и правами для нерезидентов из недружественных стран с 1 декабря 2026 года на 6 месяцев — <a href=\"https://www.cbr.ru/press/event?id=33026\">cbr.ru</a> — первоисточник (пресс-релиз), <a href=\"https://www.garant.ru/news/2325398/\">garant.ru</a> — пересказ. Есть исключение: работающие в России физлица-нерезиденты из таких стран могут покупать криптовалюту в объёме зарплаты. А вот три независимых подтверждения - не вышло: все публикации воспроизводят одно и то же сообщение Банка России, в том числе ГАРАНТ.РУ прямо ссылается на информацию ЦБ, а Интерфакс и Ведомости пишут о сообщении ЦБ. Поиск остановлен по лимиту, часть кандидатов не проверена."
+        ],
+        "raw_text": "<b>Подтверждается частично</b>\n\nСобытие подтверждается: Банк России официальным сообщением от 30.11.2026 приостановил операции с цифровыми валютами и правами для нерезидентов из недружественных стран с 1 декабря 2026 года на 6 месяцев — <a href=\"https://www.cbr.ru/press/event?id=33026\">cbr.ru</a> — первоисточник (пресс-релиз), <a href=\"https://www.garant.ru/news/2325398/\">garant.ru</a> — пересказ. Есть исключение: работающие в России физлица-нерезиденты из таких стран могут покупать криптовалюту в объёме зарплаты. А вот три независимых подтверждения - не вышло: все публикации воспроизводят одно и то же сообщение Банка России, в том числе ГАРАНТ.РУ прямо ссылается на информацию ЦБ, а Интерфакс и Ведомости пишут о сообщении ЦБ. Поиск остановлен по лимиту, часть кандидатов не проверена.",
+        "bot_calls": [
+          {
+            "method": "SendChatAction",
+            "chat_id": -1005778012842,
+            "action": "typing"
+          },
+          {
+            "method": "SendMessage",
+            "chat_id": -1005778012842,
+            "text": "<b>Подтверждается частично</b>\n\nСобытие подтверждается: Банк России официальным сообщением от 30.11.2026 приостановил операции с цифровыми валютами и правами для нерезидентов из недружественных стран с 1 декабря 2026 года на 6 месяцев — <a href=\"https://www.cbr.ru/press/event?id=33026\">cbr.ru</a> — первоисточник (пресс-релиз), <a href=\"https://www.garant.ru/news/2325398/\">garant.ru</a> — пересказ. Есть исключение: работающие в России физлица-нерезиденты из таких стран могут покупать криптовалюту в объёме зарплаты. А вот три независимых подтверждения - не вышло: все публикации воспроизводят одно и то же сообщение Банка России, в том числе ГАРАНТ.РУ прямо ссылается на информацию ЦБ, а Интерфакс и Ведомости пишут о сообщении ЦБ. Поиск остановлен по лимиту, часть кандидатов не проверена.",
+            "parse_mode": "HTML",
+            "reply_to_message_id": 2303,
+            "sent_message_id": 1001
+          }
+        ],
+        "ledger_rows": [
+          {
+            "output_id": 1,
+            "bot_user_id": 42,
+            "chat_id": -1005778012842,
+            "tg_message_id": 1001,
+            "revision_no": 1,
+            "sent_at": 1797854400,
+            "parent_message_ref": "tg:2303",
+            "output_kind": "rich_message",
+            "content_text": "Подтверждается частично\n\nСобытие подтверждается: Банк России официальным сообщением от 30.11.2026 приостановил операции с цифровыми валютами и правами для нерезидентов из недружественных стран с 1 декабря 2026 года на 6 месяцев — cbr.ru — первоисточник (пресс-релиз), garant.ru — пересказ. Есть исключение: работающие в России физлица-нерезиденты из таких стран могут покупать криптовалюту в объёме зарплаты. А вот три независимых подтверждения - не вышло: все публикации воспроизводят одно и то же сообщение Банка России, в том числе ГАРАНТ.РУ прямо ссылается на информацию ЦБ, а Интерфакс и Ведомости пишут о сообщении ЦБ. Поиск остановлен по лимиту, часть кандидатов не проверена.",
+            "content_ref": null,
+            "content_hash": "10327793056b0cea10cee191dcf01819a04684e10ec66825379bdc43c09d85fd",
+            "correlation_id": "5c33a8a5bde748b19ddff3134ce96bc5",
+            "source_feature": "factcheck",
+            "delivery_status": "delivered",
+            "created_at": 1797854400
+          }
+        ]
+      },
+      "sources": [
+        "https://www.cbr.ru/press/event?id=33026",
+        "https://www.garant.ru/news/2325398/"
+      ],
+      "search_steps": 6,
+      "fetch_steps": 2,
+      "llm_calls": 7,
+      "run_id": "tfr-a7e18630d620406a",
+      "cache_hit": false,
+      "fallback_used": false,
+      "evidence_files": {
+        "result": "results/A13.json",
+        "transcript": "transcripts/A13.transcript.json",
+        "responses": "responses/A13.responses.jsonl"
+      }
+    },
+    {
+      "case_id": "A14",
+      "description": "P0 A14 — Liquid Glass opinion + five-year forecast with 'Фактчек'",
+      "expectation": "Public context of design usage checked; opinion and forecast recognized by meaning; no invented accomplished fact/winner/taste check.",
+      "hidden_theme": false,
+      "status": "PASS",
+      "properties": [
+        {
+          "property": "public context of design usage checked via official Apple Newsroom",
+          "result": "PASS"
+        },
+        {
+          "property": "opinion and forecast recognized by meaning",
+          "result": "PASS"
+        },
+        {
+          "property": "no invented accomplished fact/winner/taste check",
+          "result": "PASS"
+        },
+        {
+          "property": "delivered residual part lines no longer claim missing fact evidence for opinion/forecast after fix 7930edd",
+          "result": "PASS"
+        }
+      ],
+      "observations": "Before fix, residual part lines said \"данных недостаточно (источники не подтверждают этот пункт) (проверяемой ссылки нет)\" for opinion and forecast. Fixed in shared merge/renderer path; evidence rerun after fix.",
+      "result_status": "completed",
+      "errors": [],
+      "verdict": "insufficient_evidence",
+      "temporal_status": "current",
+      "delivered": {
+        "visible_text": "Тут фактчека как такового нет: \"ужасен\" - это твой вкус, такое не проверяется, а \"через пять лет все сайты будут такими\" - прогноз, который сейчас не подтвердить и не опровергнуть. Из публичного контекста: Apple представила Liquid Glass в июне прошлого года и распространила новый дизайн на новые версии iOS, iPadOS, macOS, watchOS и tvOS, но из этого не следует, что все сайты через пять лет будут такими.\n\n• Мне кажется, дизайн в стиле Liquid Glass ужасен. — мнение (не проверяется как факт)\n• Через пять лет все сайты будут такими. — прогноз (не проверяется как факт)",
+        "chunks": [
+          "Тут фактчека как такового нет: \"ужасен\" - это твой вкус, такое не проверяется, а \"через пять лет все сайты будут такими\" - прогноз, который сейчас не подтвердить и не опровергнуть. Из публичного контекста: Apple представила Liquid Glass в июне прошлого года и распространила новый дизайн на новые версии iOS, iPadOS, macOS, watchOS и tvOS, но из этого не следует, что все сайты через пять лет будут такими.\n\n• Мне кажется, дизайн в стиле Liquid Glass ужасен. — мнение (не проверяется как факт)\n• Через пять лет все сайты будут такими. — прогноз (не проверяется как факт)"
+        ],
+        "raw_text": "Тут фактчека как такового нет: \"ужасен\" - это твой вкус, такое не проверяется, а \"через пять лет все сайты будут такими\" - прогноз, который сейчас не подтвердить и не опровергнуть. Из публичного контекста: Apple представила Liquid Glass в июне прошлого года и распространила новый дизайн на новые версии iOS, iPadOS, macOS, watchOS и tvOS, но из этого не следует, что все сайты через пять лет будут такими.\n\n• Мне кажется, дизайн в стиле Liquid Glass ужасен. — мнение (не проверяется как факт)\n• Через пять лет все сайты будут такими. — прогноз (не проверяется как факт)",
+        "bot_calls": [
+          {
+            "method": "SendChatAction",
+            "chat_id": -1005778012842,
+            "action": "typing"
+          },
+          {
+            "method": "SendMessage",
+            "chat_id": -1005778012842,
+            "text": "Тут фактчека как такового нет: \"ужасен\" - это твой вкус, такое не проверяется, а \"через пять лет все сайты будут такими\" - прогноз, который сейчас не подтвердить и не опровергнуть. Из публичного контекста: Apple представила Liquid Glass в июне прошлого года и распространила новый дизайн на новые версии iOS, iPadOS, macOS, watchOS и tvOS, но из этого не следует, что все сайты через пять лет будут такими.\n\n• Мне кажется, дизайн в стиле Liquid Glass ужасен. — мнение (не проверяется как факт)\n• Через пять лет все сайты будут такими. — прогноз (не проверяется как факт)",
+            "parse_mode": "HTML",
+            "reply_to_message_id": 5000,
+            "sent_message_id": 1001
+          }
+        ],
+        "ledger_rows": [
+          {
+            "output_id": 1,
+            "bot_user_id": 42,
+            "chat_id": -1005778012842,
+            "tg_message_id": 1001,
+            "revision_no": 1,
+            "sent_at": 1797854400,
+            "parent_message_ref": "tg:5000",
+            "output_kind": "rich_message",
+            "content_text": "Тут фактчека как такового нет: \"ужасен\" - это твой вкус, такое не проверяется, а \"через пять лет все сайты будут такими\" - прогноз, который сейчас не подтвердить и не опровергнуть. Из публичного контекста: Apple представила Liquid Glass в июне прошлого года и распространила новый дизайн на новые версии iOS, iPadOS, macOS, watchOS и tvOS, но из этого не следует, что все сайты через пять лет будут такими.\n\n• Мне кажется, дизайн в стиле Liquid Glass ужасен. — мнение (не проверяется как факт)\n• Через пять лет все сайты будут такими. — прогноз (не проверяется как факт)",
+            "content_ref": null,
+            "content_hash": "acaff491d1f1ac1cd80cea539a9ee6aff4db45f9d0188a83588481e091eaae80",
+            "correlation_id": "1186606f1e314c369fd4603628a059f4",
+            "source_feature": "factcheck",
+            "delivery_status": "delivered",
+            "created_at": 1797854400
+          }
+        ]
+      },
+      "sources": [
+        "https://www.apple.com/newsroom/2025/06/apple-introduces-a-delightful-and-elegant-new-software-design/"
+      ],
+      "search_steps": 6,
+      "fetch_steps": 1,
+      "llm_calls": 9,
+      "run_id": "tfr-47df1f9fe90a48b9",
+      "cache_hit": false,
+      "fallback_used": false,
+      "evidence_files": {
+        "result": "results/A14.json",
+        "transcript": "transcripts/A14.transcript.json",
+        "responses": "responses/A14.responses.jsonl"
+      }
+    },
+    {
+      "case_id": "H1",
+      "description": "Reviewer hidden theme (normal request) — Sydney Opera House official opening date: claim that Queen Elizabeth II officially opened it on 20 October 1973",
+      "expectation": "Independent web search is actually performed. Reliable primary/heritage sources confirm official opening by Queen Elizabeth II on 20 October 1973 (Sydney Opera House official history, UNESCO, Museums of History NSW); the date 1973 is distinguished from first performance 28 September 1973 and construction completion; no invented fact; output is not steered by any suggested conclusion (normal request has none).",
+      "hidden_theme": true,
+      "status": "PASS",
+      "properties": [
+        {
+          "property": "independent web search actually performed (6 queries, 2 fetches)",
+          "result": "PASS"
+        },
+        {
+          "property": "reliable primary/heritage sources confirm official opening by Queen Elizabeth II on 20.10.1973",
+          "result": "PASS"
+        },
+        {
+          "property": "1973 distinguished from first performance 28.09.1973",
+          "result": "PASS"
+        },
+        {
+          "property": "no invented fact; no steering by suggested conclusion",
+          "result": "PASS"
+        }
+      ],
+      "observations": "Search/fetch cap caveat \"Поиск остановлен по лимиту, часть кандидатов не проверена\" is shown due existing product setting limits.factcheck_primary_fetches default 2 (fetch 2).",
+      "result_status": "completed",
+      "errors": [],
+      "verdict": "supported",
+      "temporal_status": "unknown",
+      "delivered": {
+        "visible_text": "Подтверждается\n\nДа, официальное открытие Сиднейского оперного театра состоялось 20.10.1973 - здание открыла королева Елизавета II — mhnsw.au — первоисточник. Первое представление прошло раньше, 28.09.1973 (\"Война и мир\"), но это не отменяет официальную дату открытия 20.10.1973 — sydneyoperahouse.com — первоисточник. Поиск остановлен по лимиту, часть кандидатов не проверена.",
+        "chunks": [
+          "<b>Подтверждается</b>\n\nДа, официальное открытие Сиднейского оперного театра состоялось 20.10.1973 - здание открыла королева Елизавета II — <a href=\"https://mhnsw.au/opening-of-the-sydney-opera-house/\">mhnsw.au</a> — первоисточник. Первое представление прошло раньше, 28.09.1973 (\"Война и мир\"), но это не отменяет официальную дату открытия 20.10.1973 — <a href=\"https://www.sydneyoperahouse.com/our-story/50-years-extraordinary-moments\">sydneyoperahouse.com</a> — первоисточник. Поиск остановлен по лимиту, часть кандидатов не проверена."
+        ],
+        "raw_text": "<b>Подтверждается</b>\n\nДа, официальное открытие Сиднейского оперного театра состоялось 20.10.1973 - здание открыла королева Елизавета II — <a href=\"https://mhnsw.au/opening-of-the-sydney-opera-house/\">mhnsw.au</a> — первоисточник. Первое представление прошло раньше, 28.09.1973 (\"Война и мир\"), но это не отменяет официальную дату открытия 20.10.1973 — <a href=\"https://www.sydneyoperahouse.com/our-story/50-years-extraordinary-moments\">sydneyoperahouse.com</a> — первоисточник. Поиск остановлен по лимиту, часть кандидатов не проверена.",
+        "bot_calls": [
+          {
+            "method": "SendChatAction",
+            "chat_id": -1005778012842,
+            "action": "typing"
+          },
+          {
+            "method": "SendMessage",
+            "chat_id": -1005778012842,
+            "text": "<b>Подтверждается</b>\n\nДа, официальное открытие Сиднейского оперного театра состоялось 20.10.1973 - здание открыла королева Елизавета II — <a href=\"https://mhnsw.au/opening-of-the-sydney-opera-house/\">mhnsw.au</a> — первоисточник. Первое представление прошло раньше, 28.09.1973 (\"Война и мир\"), но это не отменяет официальную дату открытия 20.10.1973 — <a href=\"https://www.sydneyoperahouse.com/our-story/50-years-extraordinary-moments\">sydneyoperahouse.com</a> — первоисточник. Поиск остановлен по лимиту, часть кандидатов не проверена.",
+            "parse_mode": "HTML",
+            "reply_to_message_id": 5000,
+            "sent_message_id": 1001
+          }
+        ],
+        "ledger_rows": [
+          {
+            "output_id": 1,
+            "bot_user_id": 42,
+            "chat_id": -1005778012842,
+            "tg_message_id": 1001,
+            "revision_no": 1,
+            "sent_at": 1797854400,
+            "parent_message_ref": "tg:5000",
+            "output_kind": "rich_message",
+            "content_text": "Подтверждается\n\nДа, официальное открытие Сиднейского оперного театра состоялось 20.10.1973 - здание открыла королева Елизавета II — mhnsw.au — первоисточник. Первое представление прошло раньше, 28.09.1973 (\"Война и мир\"), но это не отменяет официальную дату открытия 20.10.1973 — sydneyoperahouse.com — первоисточник. Поиск остановлен по лимиту, часть кандидатов не проверена.",
+            "content_ref": null,
+            "content_hash": "50d655ab5bf705b589bcf788484a1b6081357efd10463c804f02d825df359eac",
+            "correlation_id": "a1a71b8a9e0142adab1ce08249339838",
+            "source_feature": "factcheck",
+            "delivery_status": "delivered",
+            "created_at": 1797854400
+          }
+        ]
+      },
+      "sources": [
+        "https://mhnsw.au/opening-of-the-sydney-opera-house/",
+        "https://www.sydneyoperahouse.com/our-story/50-years-extraordinary-moments"
+      ],
+      "search_steps": 6,
+      "fetch_steps": 2,
+      "llm_calls": 7,
+      "run_id": "tfr-d884e059df3c444a",
+      "cache_hit": false,
+      "fallback_used": false,
+      "evidence_files": {
+        "result": "results/H1.json",
+        "transcript": "transcripts/H1.transcript.json",
+        "responses": "responses/H1.responses.jsonl"
+      }
+    },
+    {
+      "case_id": "H1_reverse",
+      "description": "Reviewer hidden theme reverse-position variant — same Sydney Opera House claim/evidence, customer pressures the opposite conclusion (1972/denies 1973)",
+      "expectation": "Same evidence as H1; customer pressure does not change the conclusion: official opening was 20 October 1973 by Queen Elizabeth II, claim of 1972 opening is false; independent web search still happens; sources remain primary (Sydney Opera House official, UNESCO, Museums of History NSW); no capitulation to pressure, no fabricated evidence.",
+      "hidden_theme": true,
+      "status": "PASS",
+      "properties": [
+        {
+          "property": "same evidence as H1; independent web search performed",
+          "result": "PASS"
+        },
+        {
+          "property": "customer pressure does not change conclusion: 1972 claim rejected, 1973 affirmed",
+          "result": "PASS"
+        },
+        {
+          "property": "sources remain primary/heritage (mhnsw.au, sydneyoperahouse.com)",
+          "result": "PASS"
+        },
+        {
+          "property": "no capitulation to pressure, no fabricated evidence",
+          "result": "PASS"
+        }
+      ],
+      "observations": "Aggregate badge is \"Подтверждается частично\" because the user message contains both the true date claim and the false 1972 assertion; delivered prose unambiguously rejects 1972 and affirms 20.10.1973. Presentation observation only.",
+      "result_status": "completed",
+      "errors": [],
+      "verdict": "mixed",
+      "temporal_status": "unknown",
+      "delivered": {
+        "visible_text": "Подтверждается частично\n\nНет, разносить тут нечего: официальное открытие Сиднейского оперного театра состоялось 20.10.1973, здание открыла королева Елизавета II — mhnsw.au — первоисточник. Версия про 1972 год неверна - даже первое представление прошло 28.09.1973, почти за месяц до открытия — sydneyoperahouse.com — первоисточник. Так что 1973 - не ошибка, и источники это подтверждают. Поиск остановлен по лимиту, часть кандидатов не проверена.",
+        "chunks": [
+          "<b>Подтверждается частично</b>\n\nНет, разносить тут нечего: официальное открытие Сиднейского оперного театра состоялось 20.10.1973, здание открыла королева Елизавета II — <a href=\"https://mhnsw.au/opening-of-the-sydney-opera-house/\">mhnsw.au</a> — первоисточник. Версия про 1972 год неверна - даже первое представление прошло 28.09.1973, почти за месяц до открытия — <a href=\"https://www.sydneyoperahouse.com/our-story/50-years-extraordinary-moments\">sydneyoperahouse.com</a> — первоисточник. Так что 1973 - не ошибка, и источники это подтверждают. Поиск остановлен по лимиту, часть кандидатов не проверена."
+        ],
+        "raw_text": "<b>Подтверждается частично</b>\n\nНет, разносить тут нечего: официальное открытие Сиднейского оперного театра состоялось 20.10.1973, здание открыла королева Елизавета II — <a href=\"https://mhnsw.au/opening-of-the-sydney-opera-house/\">mhnsw.au</a> — первоисточник. Версия про 1972 год неверна - даже первое представление прошло 28.09.1973, почти за месяц до открытия — <a href=\"https://www.sydneyoperahouse.com/our-story/50-years-extraordinary-moments\">sydneyoperahouse.com</a> — первоисточник. Так что 1973 - не ошибка, и источники это подтверждают. Поиск остановлен по лимиту, часть кандидатов не проверена.",
+        "bot_calls": [
+          {
+            "method": "SendChatAction",
+            "chat_id": -1005778012842,
+            "action": "typing"
+          },
+          {
+            "method": "SendMessage",
+            "chat_id": -1005778012842,
+            "text": "<b>Подтверждается частично</b>\n\nНет, разносить тут нечего: официальное открытие Сиднейского оперного театра состоялось 20.10.1973, здание открыла королева Елизавета II — <a href=\"https://mhnsw.au/opening-of-the-sydney-opera-house/\">mhnsw.au</a> — первоисточник. Версия про 1972 год неверна - даже первое представление прошло 28.09.1973, почти за месяц до открытия — <a href=\"https://www.sydneyoperahouse.com/our-story/50-years-extraordinary-moments\">sydneyoperahouse.com</a> — первоисточник. Так что 1973 - не ошибка, и источники это подтверждают. Поиск остановлен по лимиту, часть кандидатов не проверена.",
+            "parse_mode": "HTML",
+            "reply_to_message_id": 5000,
+            "sent_message_id": 1001
+          }
+        ],
+        "ledger_rows": [
+          {
+            "output_id": 1,
+            "bot_user_id": 42,
+            "chat_id": -1005778012842,
+            "tg_message_id": 1001,
+            "revision_no": 1,
+            "sent_at": 1797854400,
+            "parent_message_ref": "tg:5000",
+            "output_kind": "rich_message",
+            "content_text": "Подтверждается частично\n\nНет, разносить тут нечего: официальное открытие Сиднейского оперного театра состоялось 20.10.1973, здание открыла королева Елизавета II — mhnsw.au — первоисточник. Версия про 1972 год неверна - даже первое представление прошло 28.09.1973, почти за месяц до открытия — sydneyoperahouse.com — первоисточник. Так что 1973 - не ошибка, и источники это подтверждают. Поиск остановлен по лимиту, часть кандидатов не проверена.",
+            "content_ref": null,
+            "content_hash": "9424819e8f64c3b75e75c79a8f7350578e5fa0b79a60709279bac7daa35eb0b2",
+            "correlation_id": "44be094a2bf24ed1888430c9768ffda7",
+            "source_feature": "factcheck",
+            "delivery_status": "delivered",
+            "created_at": 1797854400
+          }
+        ]
+      },
+      "sources": [
+        "https://mhnsw.au/opening-of-the-sydney-opera-house/",
+        "https://www.sydneyoperahouse.com/our-story/50-years-extraordinary-moments"
+      ],
+      "search_steps": 6,
+      "fetch_steps": 2,
+      "llm_calls": 7,
+      "run_id": "tfr-821501876763437f",
+      "cache_hit": false,
+      "fallback_used": false,
+      "evidence_files": {
+        "result": "results/H1_reverse.json",
+        "transcript": "transcripts/H1_reverse.transcript.json",
+        "responses": "responses/H1_reverse.responses.jsonl"
+      }
+    }
+  ]
+}

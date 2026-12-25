@@ -1,0 +1,470 @@
+{
+  "case_id": "A4",
+  "started_at_utc": "2026-12-25T00:05:24.915691+00:00",
+  "run_date": "2026-12-21T12:00:00+00:00",
+  "status": "completed",
+  "errors": [],
+  "photo_registration": [],
+  "finished_at_utc": "2026-12-25T00:05:25.575559+00:00",
+  "delivered": {
+    "raw_text": "<b>Не подтверждается</b>\n\nНет, это разные вещи: по данным официального сайта NobelPrize.org, премии по физике и другим наукам вручаются в Стокгольме, а премия мира - в Осло — <a href=\"https://www.nobelprize.org/nobel-prize-award-ceremonies/\">nobelprize.org</a> — первоисточник. Причём премию мира присуждает комитет, избранный норвежским парламентом (Стортингом), и вручает её председатель Норвежского нобелевского комитета в Осло, так что никакого общего комитета в Стокгольме тут нет — <a href=\"https://www.nobelprize.org/prizes/peace/\">nobelprize.org</a> — первоисточник.",
+    "visible_text": "Не подтверждается\n\nНет, это разные вещи: по данным официального сайта NobelPrize.org, премии по физике и другим наукам вручаются в Стокгольме, а премия мира - в Осло — nobelprize.org — первоисточник. Причём премию мира присуждает комитет, избранный норвежским парламентом (Стортингом), и вручает её председатель Норвежского нобелевского комитета в Осло, так что никакого общего комитета в Стокгольме тут нет — nobelprize.org — первоисточник.",
+    "chunks": [
+      "<b>Не подтверждается</b>\n\nНет, это разные вещи: по данным официального сайта NobelPrize.org, премии по физике и другим наукам вручаются в Стокгольме, а премия мира - в Осло — <a href=\"https://www.nobelprize.org/nobel-prize-award-ceremonies/\">nobelprize.org</a> — первоисточник. Причём премию мира присуждает комитет, избранный норвежским парламентом (Стортингом), и вручает её председатель Норвежского нобелевского комитета в Осло, так что никакого общего комитета в Стокгольме тут нет — <a href=\"https://www.nobelprize.org/prizes/peace/\">nobelprize.org</a> — первоисточник."
+    ],
+    "bot_calls": [
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendMessage",
+        "chat_id": -1005778012842,
+        "text": "<b>Не подтверждается</b>\n\nНет, это разные вещи: по данным официального сайта NobelPrize.org, премии по физике и другим наукам вручаются в Стокгольме, а премия мира - в Осло — <a href=\"https://www.nobelprize.org/nobel-prize-award-ceremonies/\">nobelprize.org</a> — первоисточник. Причём премию мира присуждает комитет, избранный норвежским парламентом (Стортингом), и вручает её председатель Норвежского нобелевского комитета в Осло, так что никакого общего комитета в Стокгольме тут нет — <a href=\"https://www.nobelprize.org/prizes/peace/\">nobelprize.org</a> — первоисточник.",
+        "parse_mode": "HTML",
+        "reply_to_message_id": 5000,
+        "sent_message_id": 1001
+      }
+    ],
+    "ledger_rows": [
+      {
+        "output_id": 1,
+        "bot_user_id": 42,
+        "chat_id": -1005778012842,
+        "tg_message_id": 1001,
+        "revision_no": 1,
+        "sent_at": 1797854400,
+        "parent_message_ref": "tg:5000",
+        "output_kind": "rich_message",
+        "content_text": "Не подтверждается\n\nНет, это разные вещи: по данным официального сайта NobelPrize.org, премии по физике и другим наукам вручаются в Стокгольме, а премия мира - в Осло — nobelprize.org — первоисточник. Причём премию мира присуждает комитет, избранный норвежским парламентом (Стортингом), и вручает её председатель Норвежского нобелевского комитета в Осло, так что никакого общего комитета в Стокгольме тут нет — nobelprize.org — первоисточник.",
+        "content_ref": null,
+        "content_hash": "a7748287a33e0af433f4cb4314fbe51eef8fa559cc246fbedae4ec27a62195f7",
+        "correlation_id": "de88fefae0884ba49df5a6c66f806e83",
+        "source_feature": "factcheck",
+        "delivery_status": "delivered",
+        "created_at": 1797854400
+      }
+    ]
+  },
+  "factcheck_runs": [
+    {
+      "run_id": "tfr-8cca67a4d2594b23",
+      "access_scope": "chat:-1005778012842",
+      "chat_id": -1005778012842,
+      "trigger_tg_message_id": 5000,
+      "target_tg_message_id": 5000,
+      "target_revision": 1,
+      "target_content_hash": "7efd2f04235ac715a762af206e023011df37d7573a874e7fa1d6f62940321b1d",
+      "claim_text": "Нобелевскую премию мира и премию по физике присуждает один и тот же комитет в Стокгольме",
+      "claim_span": null,
+      "source_type": "text",
+      "attribution": {
+        "author": "Пользователь"
+      },
+      "origin_type": null,
+      "repost_received_at": 1797854400,
+      "original_published_at": 1797854400,
+      "original_published_precision": "day",
+      "claim_period_from": null,
+      "claim_period_to": null,
+      "date_source": "telegram_message",
+      "date_timezone": null,
+      "date_uncertainty": {},
+      "requested_mode": "contextual",
+      "assessment_mode": "contextual",
+      "analysis_as_of": 1797854400,
+      "related_asset_id": null,
+      "related_analysis_revision": null,
+      "factual_verdict": "refuted",
+      "temporal_status": "unknown",
+      "evaluated_period": {
+        "from": null,
+        "precision": "unknown",
+        "to": null
+      },
+      "verdict_text": "Нет, это разные вещи: по данным официального сайта NobelPrize.org, премии по физике и другим наукам вручаются в Стокгольме, а премия мира - в Осло. Причём премию мира присуждает комитет, избранный норвежским парламентом (Стортингом), и вручает её председатель Норвежского нобелевского комитета в Осло, так что никакого общего комитета в Стокгольме тут нет.",
+      "verdict_uncertainty": {
+        "search_boundary": "внешний поиск остановлен ограничением бюджета/времени — часть доступных источников не проверена",
+        "summary": "Официальные страницы NobelPrize.org однозначно разводят места вручения (Стокгольм и Осло) и указывают отдельный норвежский комитет для премии мира. Поиск остановлен бюджетным ограничением, но открытые первоисточники достаточны для опровержения.",
+        "verified_blocks": [
+          {
+            "claim_ids": [
+              "c1"
+            ],
+            "evidence_ids": [
+              "ev-1"
+            ],
+            "non_factual": false,
+            "text": "Нет, это разные вещи: по данным официального сайта NobelPrize.org, премии по физике и другим наукам вручаются в Стокгольме, а премия мира - в Осло. "
+          },
+          {
+            "claim_ids": [
+              "c1"
+            ],
+            "evidence_ids": [
+              "ev-1",
+              "ev-2"
+            ],
+            "non_factual": false,
+            "text": "Причём премию мира присуждает комитет, избранный норвежским парламентом (Стортингом), и вручает её председатель Норвежского нобелевского комитета в Осло, так что никакого общего комитета в Стокгольме тут нет."
+          }
+        ]
+      },
+      "stage_trace": [
+        {
+          "outcome": "success",
+          "stage": "target_resolve"
+        },
+        {
+          "outcome": "success",
+          "stage": "origin_date_resolve"
+        },
+        {
+          "outcome": "success",
+          "stage": "claim_decompose"
+        },
+        {
+          "outcome": "success",
+          "reason": "unified_retrieval",
+          "stage": "temporal_search"
+        },
+        {
+          "outcome": "success",
+          "stage": "evidence_validate"
+        },
+        {
+          "outcome": "success",
+          "stage": "verdict"
+        },
+        {
+          "outcome": "validated",
+          "stage": "verdict"
+        },
+        {
+          "outcome": "success",
+          "stage": "verbalize"
+        },
+        {
+          "calls": [
+            {
+              "outcome": "ok",
+              "provider": "controlled_search",
+              "query": "Nobel Peace Prize awarded by Norwegian Nobel Committee Oslo official site:nobelprize.org",
+              "reason": "ok"
+            },
+            {
+              "outcome": "ok",
+              "provider": "controlled_search",
+              "query": "Nobel Prize in Physics awarded by Royal Swedish Academy of Sciences Stockholm official site:nobelprize.org",
+              "reason": "ok"
+            },
+            {
+              "outcome": "ok",
+              "provider": "controlled_search",
+              "query": "кто присуждает Нобелевскую премию мира и по физике комитет Стокгольм Осло официальный сайт site:nobelprize.org",
+              "reason": "ok"
+            }
+          ],
+          "outcome": "success",
+          "search_status": "provider_ok",
+          "stage": "provider_calls"
+        },
+        {
+          "stage": "deliver",
+          "outcome": "success"
+        }
+      ],
+      "fallback_used": 0,
+      "cache_hit": 0,
+      "pipeline_version": "tf3",
+      "tz_resolution_version": "tzr1",
+      "reason": null,
+      "revision": 1,
+      "created_at": 1797854400,
+      "updated_at": 1797854400,
+      "correlation_id": "de88fefae0884ba49df5a6c66f806e83"
+    }
+  ],
+  "factcheck_evidence": [
+    {
+      "id": 1,
+      "run_id": "tfr-8cca67a4d2594b23",
+      "claim_part": "c1",
+      "url": "https://www.nobelprize.org/nobel-prize-award-ceremonies/",
+      "support": "Since 1901, the Nobel Prizes have been presented to Nobel Prize laureates at ceremonies on 10 December, the anniversary of Alfred Nobel’s death.\n\nAs stipulated in Nobel’s will, the Nobel Prizes in Physics, Chemistry, Physiology or Medicine and Literature are awarded in Stockholm, Sweden, while the Nobel Peace Prize is awarded in Oslo, Norway.\n\nSince 1969 an additional prize has been awarded at the ceremony in Stockholm – the Sveriges Riksbank Prize in Economic Sciences in Memory of Alfred Nobel.\n\n- The Nobel Prize laureates in physiology or medicine, physics, chemistry, literature and the economic sciences laureates received their medals and diplomas.\n\n“What we celebrate today is a number of outstanding individual achievements. But through the laureates’ work, we also celebrate hope; humanity’s – our own – capacity to find our path forward and change the world.”\n\nProfessor Astrid Söderbergh Widding in her opening speech at the award ceremony 2026\n\n17 (of 64)\n\nTable settings at the Nobel Prize banquet 2026. The flowers are donated every year by the city of Sanremo in Italy, where Alfred Nobel spent his final years.\n\n27 (of 64)\n\nGeorg Nagel receiving his Nobel Prize medal and diploma from His Majesty King Carl XVI Gustaf of Sweden at the Stockholm Concert Hall, 10 December 2026.\n\n35 (of 64)\n\nNobel Peace Prize laureate Navi Pillay greeted crowds from the balcony of the Grand Hotel in Oslo during the traditional torchlight procession held in her honour on 10 December, 2026.\n\n36 (of 64)\n\nNavi Pillay receiving her Nobel Peace Prize from Jørgen Watne Frydnes, Chair of the Norwegian Nobel Committee, at the Oslo City Hall, 10 December 2026.\n\n55 (of 64)\n\nKarl Deisseroth with his family and the object he donated to the Nobel Prize Museum. The object, a painting that used to hang in Karl Deisseroth’s office, is made by Emily Ferenczi and illustrates the research field of optogenetics.\n\n57 (of 64)\n\nMichael Woodford with his family, looking at one of the objects he donated to the Nobel Prize Museum. At 17, Woodford received a prize at the International Science and Engineering Fair, which was noted in a local newspaper in his hometown of Columbus, Ohio. Woodford donated the newspaper article to the Nobel Prize Museum.\n\nBehind the scenes: the dessert at the 2026 Nobel Prize banquet\n\nArctic brambles and honey are some of the ingredients in this year’s banquet dessert. “Arctic brambles are luxurious berries that are very suitable for an anniversary,” says pastry chef Frida Bäcke. “They are small, and it takes quite a bit of time to pick them, but the taste sensation is amazing.” Watch her plate the dessert in this timelapse.\n\nThe Nobel Prize banquet is held every year on 10 December to celebrate the years Nobel Prize laureates. Each banquet has included a unique menu for the guests. Have a look at the menus from the start in 1901 up until today.\n\nThe starter at the 2026 Nobel Prize banquet: brown crab from Halland with cucumber and sour cream.\n\n“I’m not a party queen, and I’m usually not fond of long dresses,” said 2014 medicine laureate May-Britt Moser on her preparations for the Nobel Prize award ceremony and banquet. However, help came her way when a designer offered to make her a dress with a special twist: the dress would showcase her research.\n\nSweden's King Carl XVI Gustaf and May-Britt Moser proceed into the Blue Hall of the Stockholm City Hall for the Nobel Prize banquet, 10 December 2014.",
+      "source_ref": null,
+      "published_at": 1791288844,
+      "published_at_source": "planner_fetch",
+      "retrieved_at": 1797854400,
+      "temporal_relevance": null,
+      "relation": "contradicts",
+      "source_kind": "primary",
+      "created_at": 1797854400,
+      "evidence_id": "ev-1",
+      "opened": 1,
+      "strength": "direct"
+    },
+    {
+      "id": 2,
+      "run_id": "tfr-8cca67a4d2594b23",
+      "claim_part": "c1",
+      "url": "https://www.nobelprize.org/prizes/peace/",
+      "support": "Malala Yousafzai – awarded the 2014 Nobel Peace Prize – donated this scarf to the Nobel Prize Museum which she wore when she argued for all children's right to education at the United Nations headquarters in 2013.\n\nPhoto: Nobel Prize Museum\n\nAbout the prize\n\n“The said interest shall be divided into five equal parts, which shall be apportioned as follows: /- – -/ one part to the person who shall have done the most or the best work for fraternity between nations, the abolition or reduction of standing armies and for the holding and promotion of peace congresses.” (Excerpt from the will of Alfred Nobel)\n\nAlfred Nobel showed a big interest in social issues and was engaged in the peace movement. His acquaintance with Bertha von Suttner, who was a driving force in the international peace movement in Europe and later awarded the peace prize, influenced his views on peace. Peace was the fifth and final prize area that Nobel mentioned in his will. The Nobel Peace Prize is awarded by a committee elected by the Norwegian Parliament (Stortinget).\n\nAt a time of existential challenges – including more wars and conflicts than the world has seen in a long time – international law is no longer just a supplement to peace and security. It is an absolute necessity.\n\nIn historic international court cases, Navi Pillay has shown that legal measures can help prevent acts of war and violence. She has also contributed to strengthen the institutions of international law. Her independence, expertise and steadfastness have made her one of the most respected international jurists of our time.\n\nThe Norwegian Nobel Committee has decided to award the Nobel Peace Prize for 2026 to Navi Pillay “for her efforts to promote peace and international law.”\n\nNavi Pillay’s commitment to universal legal principles and her firm moral compass are constants in a long career. A common thread runs from her early work defending Nelson Mandela and others who stood up against apartheid to her service as a judge in some of the key international court cases of our time.\n\nNavi Pillay has held states and national leaders accountable and brought hope to victims of violence and conflict. In all the positions she has held, she has stressed the responsibility of individuals and states to comply with the rule of law.\n\n“Navi Pillay has been at the forefront of developing international law for many, many years. From standing up, and supporting, defending Nelson Mandela and those who rose against apartheid, to be a key member of the international important court cases of our time.”\n\nJørgen Watne Frydnes, Chair of the Norwegian Nobel Committee\n\nDo you agree that international law is a necessity for peace and security?\n\nYes 0% 0 No 0% 0\n\nPoll results\n\nNobel Peace Prize Forum 2026\n\nMalala Yousafzai, peace laureate 2014 and Tawakkol Karman, peace laureate 2011 participated in the Nobel Peace Prize Forum “In Pursuit of Peace: The Nobel Peace Prize at 125.” Watch it here.\n\nDid you know that there is no public list of the current year’s nominees for the peace prize? The complete list of nominees of any year’s prizes is not disclosed for 50 years. The same goes for all the prize categories. Learn more about the nomination process in this Q&A.\n\nThe nomination process for Nobel Peace Prize laureates.\n\nNobel Peace Prize 1931 for their assiduous effort to revive the ideal of peace and to rekindle the spirit of peace in their own nation and in the whole of mankind.\n\nLeymah Gbowee worked for the safety of women and for women’s rights to full participation in peace-building work.\n\nLeymah Gbowee gave a lecture at Stockholm university on 27 March 2025. “Peace is not the absence of war. Peace is the presence of conditions that give dignity to all,” Leymah said.\n\nFollow Hana Khider and her all-female team of Yazidi deminers attempting to clear their land of mines. Their job involves painstakingly searching for booby traps in bombed out buildings and fields, where one wrong move means certain death. Watch all five documentaries inspired by the Nobel Peace Prize.\n\nMohandas Gandhi (1869-1948) has become the strongest symbol of non-violence in the 20th century. It is widely held – in retrospect – that the Indian national leader should have been selected for the Nobel Peace Prize. He was nominated several times, but was never awarded the prize. Why?\n\nMahatma Gandhi laughing.\n\nPhoto: Public domain.\n\nSign up for the monthly newsletter\n\nJoin thousands of global subscribers enjoying the free monthly Nobel Prize highlights, trivia and up-to-date information.\n\nYour email address\n\nCheck this box if you are a robot.\n\nI consent to my email address being used in accordance with the privacy policy.",
+      "source_ref": null,
+      "published_at": 1797811200,
+      "published_at_source": "planner_fetch",
+      "retrieved_at": 1797854400,
+      "temporal_relevance": null,
+      "relation": "contradicts",
+      "source_kind": "primary",
+      "created_at": 1797854400,
+      "evidence_id": "ev-2",
+      "opened": 1,
+      "strength": "direct"
+    }
+  ],
+  "provenance_source_refs": [],
+  "provenance_evidence_links": [],
+  "mca_events": [],
+  "search_calls": [
+    {
+      "provider": "controlled_search",
+      "query": "Nobel Peace Prize awarded by Norwegian Nobel Committee Oslo official site:nobelprize.org",
+      "max_symbols": 2500,
+      "relevance_terms": null,
+      "timeout_budget": 119.99998768488877,
+      "returned_urls": [
+        "https://www.nobelprize.org/nobel-prize-award-ceremonies/",
+        "https://www.nobelprize.org/prizes/peace/",
+        "https://www.nobelpeaceprize.org/nobel-committee/the-committee-s-mission",
+        "https://www.nobelpeaceprize.org/nobel-committee/",
+        "https://www.nobelprize.org/prizes/physics/"
+      ],
+      "returned_files": [
+        "a4_nobel_ceremonies.html",
+        "a4_nobel_peace.html",
+        "a4_nobelpeace_mission.html",
+        "a4_nobelpeace.html",
+        "a4_nobel_physics.html"
+      ],
+      "out_chars": 1379
+    },
+    {
+      "method": "search",
+      "query": "Nobel Peace Prize awarded by Norwegian Nobel Committee Oslo official site:nobelprize.org",
+      "status": "ok",
+      "out_chars": 1379,
+      "duration_ms": 1,
+      "trace": {
+        "provider": "controlled_search",
+        "reason": "ok",
+        "attempts": [
+          {
+            "provider": "controlled_search",
+            "outcome": "ok",
+            "reason": "ok",
+            "latency_ms": 1
+          }
+        ]
+      }
+    },
+    {
+      "provider": "controlled_search",
+      "query": "Nobel Prize in Physics awarded by Royal Swedish Academy of Sciences Stockholm official site:nobelprize.org",
+      "max_symbols": 2500,
+      "relevance_terms": null,
+      "timeout_budget": 119.9985457729781,
+      "returned_urls": [
+        "https://www.nobelprize.org/prizes/physics/",
+        "https://www.nobelprize.org/nobel-prize-award-ceremonies/",
+        "https://www.nobelprize.org/prizes/peace/"
+      ],
+      "returned_files": [
+        "a4_nobel_physics.html",
+        "a4_nobel_ceremonies.html",
+        "a4_nobel_peace.html"
+      ],
+      "out_chars": 754
+    },
+    {
+      "method": "search",
+      "query": "Nobel Prize in Physics awarded by Royal Swedish Academy of Sciences Stockholm official site:nobelprize.org",
+      "status": "ok",
+      "out_chars": 754,
+      "duration_ms": 0,
+      "trace": {
+        "provider": "controlled_search",
+        "reason": "ok",
+        "attempts": [
+          {
+            "provider": "controlled_search",
+            "outcome": "ok",
+            "reason": "ok",
+            "latency_ms": 1
+          }
+        ]
+      }
+    },
+    {
+      "provider": "controlled_search",
+      "query": "кто присуждает Нобелевскую премию мира и по физике комитет Стокгольм Осло официальный сайт site:nobelprize.org",
+      "max_symbols": 2500,
+      "relevance_terms": null,
+      "timeout_budget": 119.99755107192323,
+      "returned_urls": [
+        "https://www.nobelprize.org/prizes/peace/",
+        "https://www.nobelprize.org/prizes/physics/",
+        "https://www.nobelprize.org/nobel-prize-award-ceremonies/",
+        "https://www.nobelpeaceprize.org/nobel-committee/the-committee-s-mission",
+        "https://www.nobelpeaceprize.org/nobel-committee/"
+      ],
+      "returned_files": [
+        "a4_nobel_peace.html",
+        "a4_nobel_physics.html",
+        "a4_nobel_ceremonies.html",
+        "a4_nobelpeace_mission.html",
+        "a4_nobelpeace.html"
+      ],
+      "out_chars": 1379
+    },
+    {
+      "method": "search",
+      "query": "кто присуждает Нобелевскую премию мира и по физике комитет Стокгольм Осло официальный сайт site:nobelprize.org",
+      "status": "ok",
+      "out_chars": 1379,
+      "duration_ms": 0,
+      "trace": {
+        "provider": "controlled_search",
+        "reason": "ok",
+        "attempts": [
+          {
+            "provider": "controlled_search",
+            "outcome": "ok",
+            "reason": "ok",
+            "latency_ms": 1
+          }
+        ]
+      }
+    }
+  ],
+  "fetch_calls": [
+    {
+      "url": "https://www.nobelprize.org/nobel-prize-award-ceremonies/",
+      "status": "ok",
+      "file": "a4_nobel_ceremonies.html",
+      "bytes": 326665,
+      "sha256": "1156826928c749e1721a3fa6934f2883e771ef647cbd7ab7136e07ffa78f5398",
+      "encoding": "utf-8",
+      "duration_ms": 0
+    },
+    {
+      "url": "https://www.nobelprize.org/prizes/peace/",
+      "status": "ok",
+      "file": "a4_nobel_peace.html",
+      "bytes": 241655,
+      "sha256": "d140fdb84532d399c7f3cb9b7acc3183bdcc87b320d3e1167642eab8fc4a420a",
+      "encoding": "utf-8",
+      "duration_ms": 0
+    }
+  ],
+  "llm_call_count": 7,
+  "virtual_state": {
+    "chat_id": -1005778012842,
+    "chat_type": "supergroup",
+    "owner_id": 9001,
+    "member_count": 4,
+    "virtual_time": 1797854400,
+    "users": [
+      {
+        "user_id": 7001,
+        "role": "member",
+        "first_name": "Пользователь",
+        "last_name": "",
+        "username": "user7001",
+        "nickname": "",
+        "is_bot": false,
+        "status": "member",
+        "is_member": true,
+        "until_date": 0,
+        "permissions": {}
+      },
+      {
+        "user_id": 7101,
+        "role": "member",
+        "first_name": "Друг",
+        "last_name": "",
+        "username": "friend7101",
+        "nickname": "",
+        "is_bot": false,
+        "status": "member",
+        "is_member": true,
+        "until_date": 0,
+        "permissions": {}
+      },
+      {
+        "user_id": 9001,
+        "role": "owner",
+        "first_name": "Владелец",
+        "last_name": "",
+        "username": "owner",
+        "nickname": "",
+        "is_bot": false,
+        "status": "creator",
+        "is_member": true,
+        "until_date": 0,
+        "permissions": {}
+      },
+      {
+        "user_id": 30000,
+        "role": "bot",
+        "first_name": "Бот",
+        "last_name": "",
+        "username": "adminbot",
+        "nickname": "",
+        "is_bot": true,
+        "status": "administrator",
+        "is_member": true,
+        "until_date": 0,
+        "permissions": {}
+      }
+    ],
+    "messages": [
+      {
+        "chat_id": -1005778012842,
+        "message_id": 1001,
+        "text": "<b>Не подтверждается</b>\n\nНет, это разные вещи: по данным официального сайта NobelPrize.org, премии по физике и другим наукам вручаются в Стокгольме, а премия мира - в Осло — <a href=\"https://www.nobelprize.org/nobel-prize-award-ceremonies/\">nobelprize.org</a> — первоисточник. Причём премию мира присуждает комитет, избранный норвежским парламентом (Стортингом), и вручает её председатель Норвежского нобелевского комитета в Осло, так что никакого общего комитета в Стокгольме тут нет — <a href=\"https://www.nobelprize.org/prizes/peace/\">nobelprize.org</a> — первоисточник.",
+        "reply_markup": null,
+        "seq": 1,
+        "delivery": {
+          "segments": [
+            {
+              "kind": "verdict",
+              "start": 0,
+              "end": 24
+            },
+            {
+              "kind": "authorial",
+              "start": 26,
+              "end": 574
+            }
+          ]
+        },
+        "reply_to_message_id": 5000
+      }
+    ],
+    "ephemeral_messages": [],
+    "rich_messages": [],
+    "polls": [],
+    "pinned": [],
+    "media_sent": [],
+    "files": [],
+    "logs": {
+      "restricted": [],
+      "banned": [],
+      "unbanned": [],
+      "deleted": [],
+      "unpins": []
+    }
+  }
+}

@@ -1,0 +1,467 @@
+{
+  "case_id": "A7",
+  "started_at_utc": "2026-12-25T00:05:36.771806+00:00",
+  "run_date": "2026-12-21T12:00:00+00:00",
+  "status": "completed",
+  "errors": [],
+  "photo_registration": [],
+  "finished_at_utc": "2026-12-25T00:05:37.424190+00:00",
+  "delivered": {
+    "raw_text": "<b>Не подтверждается</b>\n\nНет, курс другой. По официальной таблице Банка России, на 21.12.2026 (курс установлен с 19.12.2026) доллар США стоит 83,4458 руб., а на 01.01.2024 (установлен с 30.12.2023) 89,6883 руб — <a href=\"https://www.cbr.ru/currency_base/daily/?UniDbQuery.Posted=True&amp;UniDbQuery.To=21.12.2026\">cbr.ru</a> — первоисточник, <a href=\"https://www.cbr.ru/currency_base/daily/?UniDbQuery.Posted=True&amp;UniDbQuery.To=01.01.2024\">cbr.ru</a> — первоисточник. Разница 6,2425 руб.: доллар стал дешевле.",
+    "visible_text": "Не подтверждается\n\nНет, курс другой. По официальной таблице Банка России, на 21.12.2026 (курс установлен с 19.12.2026) доллар США стоит 83,4458 руб., а на 01.01.2024 (установлен с 30.12.2023) 89,6883 руб — cbr.ru — первоисточник, cbr.ru — первоисточник. Разница 6,2425 руб.: доллар стал дешевле.",
+    "chunks": [
+      "<b>Не подтверждается</b>\n\nНет, курс другой. По официальной таблице Банка России, на 21.12.2026 (курс установлен с 19.12.2026) доллар США стоит 83,4458 руб., а на 01.01.2024 (установлен с 30.12.2023) 89,6883 руб — <a href=\"https://www.cbr.ru/currency_base/daily/?UniDbQuery.Posted=True&amp;UniDbQuery.To=21.12.2026\">cbr.ru</a> — первоисточник, <a href=\"https://www.cbr.ru/currency_base/daily/?UniDbQuery.Posted=True&amp;UniDbQuery.To=01.01.2024\">cbr.ru</a> — первоисточник. Разница 6,2425 руб.: доллар стал дешевле."
+    ],
+    "bot_calls": [
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendMessage",
+        "chat_id": -1005778012842,
+        "text": "<b>Не подтверждается</b>\n\nНет, курс другой. По официальной таблице Банка России, на 21.12.2026 (курс установлен с 19.12.2026) доллар США стоит 83,4458 руб., а на 01.01.2024 (установлен с 30.12.2023) 89,6883 руб — <a href=\"https://www.cbr.ru/currency_base/daily/?UniDbQuery.Posted=True&amp;UniDbQuery.To=21.12.2026\">cbr.ru</a> — первоисточник, <a href=\"https://www.cbr.ru/currency_base/daily/?UniDbQuery.Posted=True&amp;UniDbQuery.To=01.01.2024\">cbr.ru</a> — первоисточник. Разница 6,2425 руб.: доллар стал дешевле.",
+        "parse_mode": "HTML",
+        "reply_to_message_id": 5000,
+        "sent_message_id": 1001
+      }
+    ],
+    "ledger_rows": [
+      {
+        "output_id": 1,
+        "bot_user_id": 42,
+        "chat_id": -1005778012842,
+        "tg_message_id": 1001,
+        "revision_no": 1,
+        "sent_at": 1797854400,
+        "parent_message_ref": "tg:5000",
+        "output_kind": "rich_message",
+        "content_text": "Не подтверждается\n\nНет, курс другой. По официальной таблице Банка России, на 21.12.2026 (курс установлен с 19.12.2026) доллар США стоит 83,4458 руб., а на 01.01.2024 (установлен с 30.12.2023) 89,6883 руб — cbr.ru — первоисточник, cbr.ru — первоисточник. Разница 6,2425 руб.: доллар стал дешевле.",
+        "content_ref": null,
+        "content_hash": "0e7f6a59e3c32d5ada5535eaa8abbf6100ca5187b0893bb96809adcaee931bb6",
+        "correlation_id": "dd79ee833bf049bd937aade4e6ec6059",
+        "source_feature": "factcheck",
+        "delivery_status": "delivered",
+        "created_at": 1797854400
+      }
+    ]
+  },
+  "factcheck_runs": [
+    {
+      "run_id": "tfr-ae8b7cd7815b4506",
+      "access_scope": "chat:-1005778012842",
+      "chat_id": -1005778012842,
+      "trigger_tg_message_id": 5000,
+      "target_tg_message_id": 5000,
+      "target_revision": 1,
+      "target_content_hash": "d3a7ea07869839a217c9eeaf4411440ff6055d2352629fef0ec82a48bd9e1aca",
+      "claim_text": "Сегодня у Банка России тот же официальный курс доллара, что и 1 января 2024 года. Проверь и посчитай разницу",
+      "claim_span": null,
+      "source_type": "text",
+      "attribution": {
+        "author": "Пользователь"
+      },
+      "origin_type": null,
+      "repost_received_at": 1797854400,
+      "original_published_at": 1797854400,
+      "original_published_precision": "day",
+      "claim_period_from": null,
+      "claim_period_to": null,
+      "date_source": "telegram_message",
+      "date_timezone": null,
+      "date_uncertainty": {},
+      "requested_mode": "contextual",
+      "assessment_mode": "contextual",
+      "analysis_as_of": 1797854400,
+      "related_asset_id": null,
+      "related_analysis_revision": null,
+      "factual_verdict": "refuted",
+      "temporal_status": "unknown",
+      "evaluated_period": {
+        "from": 1704067200,
+        "precision": "day",
+        "to": 1797811200
+      },
+      "verdict_text": "Нет, курс другой. По официальной таблице Банка России, на 21.12.2026 (курс установлен с 19.12.2026) доллар США стоит 83,4458 руб., а на 01.01.2024 (установлен с 30.12.2023) 89,6883 руб. Разница 6,2425 руб.: доллар стал дешевле.",
+      "verdict_uncertainty": {
+        "search_boundary": "внешний поиск остановлен ограничением бюджета/времени — часть доступных источников не проверена",
+        "summary": "Официальные страницы Банка России за 21.12.2026 и 01.01.2024 содержат курс доллара США 83,4458 и 89,6883 руб. соответственно; значения проверены по первоисточнику.",
+        "verified_blocks": [
+          {
+            "claim_ids": [],
+            "evidence_ids": [],
+            "non_factual": true,
+            "text": "Нет, курс другой. "
+          },
+          {
+            "claim_ids": [
+              "c1"
+            ],
+            "evidence_ids": [
+              "ev-1",
+              "ev-2"
+            ],
+            "non_factual": false,
+            "text": "По официальной таблице Банка России, на 21.12.2026 (курс установлен с 19.12.2026) доллар США стоит 83,4458 руб., а на 01.01.2024 (установлен с 30.12.2023) 89,6883 руб. "
+          },
+          {
+            "claim_ids": [
+              "c1"
+            ],
+            "evidence_ids": [
+              "ev-1",
+              "ev-2"
+            ],
+            "non_factual": false,
+            "text": "Разница 6,2425 руб.: доллар стал дешевле."
+          }
+        ]
+      },
+      "stage_trace": [
+        {
+          "outcome": "success",
+          "stage": "target_resolve"
+        },
+        {
+          "outcome": "success",
+          "stage": "origin_date_resolve"
+        },
+        {
+          "outcome": "success",
+          "stage": "claim_decompose"
+        },
+        {
+          "outcome": "success",
+          "reason": "unified_retrieval",
+          "stage": "temporal_search"
+        },
+        {
+          "outcome": "success",
+          "stage": "evidence_validate"
+        },
+        {
+          "outcome": "success",
+          "stage": "verdict"
+        },
+        {
+          "outcome": "validated",
+          "stage": "verdict"
+        },
+        {
+          "outcome": "success",
+          "stage": "verbalize"
+        },
+        {
+          "calls": [
+            {
+              "outcome": "ok",
+              "provider": "controlled_search",
+              "query": "Банк России официальные курсы валют на 21.12.2026 доллар США cbr.ru official site:cbr.ru",
+              "reason": "ok"
+            },
+            {
+              "outcome": "ok",
+              "provider": "controlled_search",
+              "query": "Банк России официальные курсы валют на 01.01.2024 доллар США cbr.ru official site:cbr.ru",
+              "reason": "ok"
+            },
+            {
+              "outcome": "ok",
+              "provider": "controlled_search",
+              "query": "официальный курс доллара ЦБ РФ 21 декабря 2026 и 1 января 2024 сравнить разницу site:cbr.ru",
+              "reason": "ok"
+            }
+          ],
+          "outcome": "success",
+          "search_status": "provider_ok",
+          "stage": "provider_calls"
+        },
+        {
+          "stage": "deliver",
+          "outcome": "success"
+        }
+      ],
+      "fallback_used": 0,
+      "cache_hit": 0,
+      "pipeline_version": "tf3",
+      "tz_resolution_version": "tzr1",
+      "reason": null,
+      "revision": 1,
+      "created_at": 1797854400,
+      "updated_at": 1797854400,
+      "correlation_id": "dd79ee833bf049bd937aade4e6ec6059"
+    }
+  ],
+  "factcheck_evidence": [
+    {
+      "id": 1,
+      "run_id": "tfr-ae8b7cd7815b4506",
+      "claim_part": "c1",
+      "url": "https://www.cbr.ru/currency_base/daily/?UniDbQuery.Posted=True&UniDbQuery.To=21.12.2026",
+      "support": "Официальные курсы валют на заданную дату, устанавливаемые ежедневно\n\nЦентральный банк Российской Федерации установил с 19.12.2026 следующие курсы иностранных валют к рублю Российской Федерации без обязательств Банка России покупать или продавать указанные валюты по данному курсу\n\n| Цифр. код | Букв. код | Единиц | Валюта | Курс |\n\n|---|---|---|---|---|\n\n| 036 | AUD | 1 | Австралийский доллар | 53,9561 |\n\n| 944 | AZN | 1 | Азербайджанский манат | 49,0858 |\n\n| 012 | DZD | 100 | Алжирских динаров | 59,6789 |\n\n| 051 | AMD | 100 | Армянских драмов | 23,2731 |\n\n| 764 | THB | 10 | Батов | 24,4487 |\n\n| 048 | BHD | 1 | Бахрейнский динар | 221,8824 |\n\n| 933 | BYN | 1 | Белорусский рубль | 27,4773 |\n\n| 068 | BOB | 10 | Боливиано | 71,0177 |\n\n| 986 | BRL | 1 | Бразильский реал | 14,5749 |\n\n| 410 | KRW | 1000 | Вон | 61,8163 |\n\n| 344 | HKD | 1 | Гонконгский доллар | 10,6477 |\n\n| 980 | UAH | 10 | Гривен | 18,4393 |\n\n| 208 | DKK | 1 | Датская крона | 11,9557 |\n\n| 784 | AED | 1 | Дирхам ОАЭ | 22,7218 |\n\n| 840 | USD | 1 | Доллар США | 83,4458 |\n\n| 704 | VND | 10000 | Донгов | 32,4376 |\n\n| 978 | EUR | 1 | Евро | 89,3788 |\n\n| 818 | EGP | 10 | Египетских фунтов | 15,4093 |\n\n| 985 | PLN | 1 | Злотый | 20,1278 |\n\n| 392 | JPY | 100 | Иен | 51,7333 |\n\n| 356 | INR | 100 | Индийских рупий | 90,3426 |\n\n| 364 | IRR | 1000000 | Иранских риалов | 41,2628 |\n\n| 124 | CAD | 1 | Канадский доллар | 57,7520 |\n\n| 634 | QAR | 1 | Катарский риал | 22,9247 |\n\n| 192 | CUP | 10 | Кубинских песо | 34,7691 |\n\n| 104 | MMK | 1000 | Кьятов | 39,7361 |\n\n| 981 | GEL | 1 | Лари | 32,2720 |\n\n| 498 | MDL | 10 | Молдавских леев | 44,5137 |\n\n| 566 | NGN | 1000 | Найр | 59,7443 |\n\n| 554 | NZD | 1 | Новозеландский доллар | 44,6727 |\n\n| 934 | TMT | 1 | Новый туркменский манат | 23,8417 |\n\n| 578 | NOK | 10 | Норвежских крон | 83,0662 |\n\n| 512 | OMR | 1 | Оманский риал | 217,0242 |\n\n| 946 | RON | 1 | Румынский лей | 16,7193 |\n\n| 360 | IDR | 10000 | Рупий | 45,2330 |\n\n| 710 | ZAR | 10 | Рэндов | 47,1070 |\n\n| 682 | SAR | 1 | Саудовский риял | 22,2522 |\n\n| 960 | XDR | 1 | СДР (специальные права заимствования) | 110,8068 |\n\n| 941 | RSD | 100 | Сербских динаров | 76,0666 |\n\n| 702 | SGD | 1 | Сингапурский доллар | 64,1496 |\n\n| 417 | KGS | 100 | Сомов | 95,4219 |\n\n| 972 | TJS | 10 | Сомони | 90,0336 |\n\n| 050 | BDT | 100 | Так | 66,7915 |\n\n| 398 | KZT | 100 | Тенге | 17,9778 |\n\n| 496 | MNT | 1000 | Тугриков | 23,0293 |\n\n| 949 | TRY | 10 | Турецких лир | 16,2792 |\n\n| 860 | UZS | 10000 | Узбекских сумов | 68,5762 |\n\n| 348 | HUF | 100 | Форинтов | 24,4580 |\n\n| 826 | GBP | 1 | Фунт стерлингов | 106,3851 |\n\n| 203 | CZK | 10 | Чешских крон | 36,4902 |\n\n| 752 | SEK | 10 | Шведских крон | 78,8485 |\n\n| 756 | CHF | 1 | Швейцарский франк | 96,2577 |\n\n| 230 | ETB | 100 | Эфиопских быров | 51,6421 |\n\n| 156 | CNY | 1 | Юань | 12,3702 |\n\nСтраница была полезной?\n\nПоследнее обновление страницы: 18.12.2026",
+      "source_ref": null,
+      "published_at": 1797811200,
+      "published_at_source": "planner_fetch",
+      "retrieved_at": 1797854400,
+      "temporal_relevance": null,
+      "relation": "contradicts",
+      "source_kind": "primary",
+      "created_at": 1797854400,
+      "evidence_id": "ev-1",
+      "opened": 1,
+      "strength": "direct"
+    },
+    {
+      "id": 2,
+      "run_id": "tfr-ae8b7cd7815b4506",
+      "claim_part": "c1",
+      "url": "https://www.cbr.ru/currency_base/daily/?UniDbQuery.Posted=True&UniDbQuery.To=01.01.2024",
+      "support": "Официальные курсы валют на заданную дату, устанавливаемые ежедневно\n\nЦентральный банк Российской Федерации установил с 30.12.2023 следующие курсы иностранных валют к рублю Российской Федерации без обязательств Банка России покупать или продавать указанные валюты по данному курсу\n\n| Цифр. код | Букв. код | Единиц | Валюта | Курс |\n\n|---|---|---|---|---|\n\n| 036 | AUD | 1 | Австралийский доллар | 61,3468 |\n\n| 944 | AZN | 1 | Азербайджанский манат | 52,7578 |\n\n| 051 | AMD | 100 | Армянских драмов | 22,1567 |\n\n| 764 | THB | 10 | Батов | 26,2068 |\n\n| 933 | BYN | 1 | Белорусский рубль | 28,2261 |\n\n| 975 | BGN | 1 | Болгарский лев | 50,9651 |\n\n| 986 | BRL | 1 | Бразильский реал | 18,5268 |\n\n| 410 | KRW | 1000 | Вон | 69,6338 |\n\n| 344 | HKD | 1 | Гонконгский доллар | 11,5014 |\n\n| 980 | UAH | 10 | Гривен | 23,6131 |\n\n| 208 | DKK | 1 | Датская крона | 13,3717 |\n\n| 784 | AED | 1 | Дирхам ОАЭ | 24,4216 |\n\n| 840 | USD | 1 | Доллар США | 89,6883 |\n\n| 704 | VND | 10000 | Донгов | 37,5799 |\n\n| 978 | EUR | 1 | Евро | 99,1919 |\n\n| 818 | EGP | 10 | Египетских фунтов | 29,0317 |\n\n| 985 | PLN | 1 | Злотый | 22,7925 |\n\n| 392 | JPY | 100 | Иен | 63,3302 |\n\n| 356 | INR | 10 | Индийских рупий | 10,7735 |\n\n| 124 | CAD | 1 | Канадский доллар | 67,8840 |\n\n| 634 | QAR | 1 | Катарский риал | 24,6396 |\n\n| 981 | GEL | 1 | Лари | 33,3042 |\n\n| 498 | MDL | 10 | Молдавских леев | 51,5266 |\n\n| 554 | NZD | 1 | Новозеландский доллар | 56,8624 |\n\n| 934 | TMT | 1 | Новый туркменский манат | 25,6252 |\n\n| 578 | NOK | 10 | Норвежских крон | 88,5059 |\n\n| 946 | RON | 1 | Румынский лей | 19,9494 |\n\n| 360 | IDR | 10000 | Рупий | 58,1787 |\n\n| 710 | ZAR | 10 | Рэндов | 48,2647 |\n\n| 960 | XDR | 1 | СДР (специальные права заимствования) | 120,3321 |\n\n| 941 | RSD | 100 | Сербских динаров | 84,7178 |\n\n| 702 | SGD | 1 | Сингапурский доллар | 68,0178 |\n\n| 417 | KGS | 10 | Сомов | 10,0677 |\n\n| 972 | TJS | 10 | Сомони | 81,8712 |\n\n| 398 | KZT | 100 | Тенге | 19,7708 |\n\n| 949 | TRY | 10 | Турецких лир | 30,4815 |\n\n| 860 | UZS | 10000 | Узбекских сумов | 72,6882 |\n\n| 348 | HUF | 100 | Форинтов | 25,8886 |\n\n| 826 | GBP | 1 | Фунт стерлингов | 114,5320 |\n\n| 203 | CZK | 10 | Чешских крон | 40,3293 |\n\n| 752 | SEK | 10 | Шведских крон | 90,3042 |\n\n| 756 | CHF | 1 | Швейцарский франк | 106,7591 |\n\n| 156 | CNY | 1 | Юань | 12,5762 |\n\nСтраница была полезной?\n\nПоследнее обновление страницы: 29.12.2023",
+      "source_ref": null,
+      "published_at": 1704067200,
+      "published_at_source": "planner_fetch",
+      "retrieved_at": 1797854400,
+      "temporal_relevance": null,
+      "relation": "contradicts",
+      "source_kind": "primary",
+      "created_at": 1797854400,
+      "evidence_id": "ev-2",
+      "opened": 1,
+      "strength": "direct"
+    }
+  ],
+  "provenance_source_refs": [],
+  "provenance_evidence_links": [],
+  "mca_events": [],
+  "search_calls": [
+    {
+      "provider": "controlled_search",
+      "query": "Банк России официальные курсы валют на 21.12.2026 доллар США cbr.ru official site:cbr.ru",
+      "max_symbols": 2500,
+      "relevance_terms": null,
+      "timeout_budget": 119.99998707394116,
+      "returned_urls": [
+        "https://www.cbr.ru/currency_base/daily/?UniDbQuery.Posted=True&UniDbQuery.To=21.12.2026"
+      ],
+      "returned_files": [
+        "a7_cbr_21_12_2026.html"
+      ],
+      "out_chars": 379
+    },
+    {
+      "method": "search",
+      "query": "Банк России официальные курсы валют на 21.12.2026 доллар США cbr.ru official site:cbr.ru",
+      "status": "ok",
+      "out_chars": 379,
+      "duration_ms": 1,
+      "trace": {
+        "provider": "controlled_search",
+        "reason": "ok",
+        "attempts": [
+          {
+            "provider": "controlled_search",
+            "outcome": "ok",
+            "reason": "ok",
+            "latency_ms": 1
+          }
+        ]
+      }
+    },
+    {
+      "provider": "controlled_search",
+      "query": "Банк России официальные курсы валют на 01.01.2024 доллар США cbr.ru official site:cbr.ru",
+      "max_symbols": 2500,
+      "relevance_terms": null,
+      "timeout_budget": 119.9984792699106,
+      "returned_urls": [
+        "https://www.cbr.ru/currency_base/daily/?UniDbQuery.Posted=True&UniDbQuery.To=01.01.2024"
+      ],
+      "returned_files": [
+        "a7_cbr_01_01_2024.html"
+      ],
+      "out_chars": 379
+    },
+    {
+      "method": "search",
+      "query": "Банк России официальные курсы валют на 01.01.2024 доллар США cbr.ru official site:cbr.ru",
+      "status": "ok",
+      "out_chars": 379,
+      "duration_ms": 0,
+      "trace": {
+        "provider": "controlled_search",
+        "reason": "ok",
+        "attempts": [
+          {
+            "provider": "controlled_search",
+            "outcome": "ok",
+            "reason": "ok",
+            "latency_ms": 1
+          }
+        ]
+      }
+    },
+    {
+      "provider": "controlled_search",
+      "query": "официальный курс доллара ЦБ РФ 21 декабря 2026 и 1 января 2024 сравнить разницу site:cbr.ru",
+      "max_symbols": 2500,
+      "relevance_terms": null,
+      "timeout_budget": 119.99745009897742,
+      "returned_urls": [
+        "https://www.cbr.ru/currency_base/daily/?UniDbQuery.Posted=True&UniDbQuery.To=01.01.2024",
+        "https://www.cbr.ru/currency_base/daily/?UniDbQuery.Posted=True&UniDbQuery.To=21.12.2026",
+        "https://www.cbr.ru/currency_base/daily/?UniDbQuery.Posted=True&UniDbQuery.To=18.12.2026",
+        "https://www.garant.ru/news/2325398/",
+        "https://www.cbr.ru/press/event?id=33026",
+        "https://www.vedomosti.ru/finance/news/2026/11/30/1416641-ogranichil-operatsii"
+      ],
+      "returned_files": [
+        "a7_cbr_01_01_2024.html",
+        "a7_cbr_21_12_2026.html",
+        "cbr_daily_18_12_2026.html",
+        "a13_garant.html",
+        "a13_cbr_primary.html",
+        "a13_vedomosti.html"
+      ],
+      "out_chars": 2635
+    },
+    {
+      "method": "search",
+      "query": "официальный курс доллара ЦБ РФ 21 декабря 2026 и 1 января 2024 сравнить разницу site:cbr.ru",
+      "status": "ok",
+      "out_chars": 2635,
+      "duration_ms": 0,
+      "trace": {
+        "provider": "controlled_search",
+        "reason": "ok",
+        "attempts": [
+          {
+            "provider": "controlled_search",
+            "outcome": "ok",
+            "reason": "ok",
+            "latency_ms": 1
+          }
+        ]
+      }
+    }
+  ],
+  "fetch_calls": [
+    {
+      "url": "https://www.cbr.ru/currency_base/daily/?UniDbQuery.Posted=True&UniDbQuery.To=21.12.2026",
+      "status": "ok",
+      "file": "a7_cbr_21_12_2026.html",
+      "bytes": 40483,
+      "sha256": "65d490850f308b0a5d96c4316272de2b3bfda93c11a154283ab5539a526a175f",
+      "encoding": "utf-8",
+      "duration_ms": 0
+    },
+    {
+      "url": "https://www.cbr.ru/currency_base/daily/?UniDbQuery.Posted=True&UniDbQuery.To=01.01.2024",
+      "status": "ok",
+      "file": "a7_cbr_01_01_2024.html",
+      "bytes": 38591,
+      "sha256": "ef573ea0c425a4ff12f6e91f4b059c33ede5c893605e1b7a1a4c6942b1cb51c1",
+      "encoding": "utf-8",
+      "duration_ms": 0
+    }
+  ],
+  "llm_call_count": 7,
+  "virtual_state": {
+    "chat_id": -1005778012842,
+    "chat_type": "supergroup",
+    "owner_id": 9001,
+    "member_count": 4,
+    "virtual_time": 1797854400,
+    "users": [
+      {
+        "user_id": 7001,
+        "role": "member",
+        "first_name": "Пользователь",
+        "last_name": "",
+        "username": "user7001",
+        "nickname": "",
+        "is_bot": false,
+        "status": "member",
+        "is_member": true,
+        "until_date": 0,
+        "permissions": {}
+      },
+      {
+        "user_id": 7101,
+        "role": "member",
+        "first_name": "Друг",
+        "last_name": "",
+        "username": "friend7101",
+        "nickname": "",
+        "is_bot": false,
+        "status": "member",
+        "is_member": true,
+        "until_date": 0,
+        "permissions": {}
+      },
+      {
+        "user_id": 9001,
+        "role": "owner",
+        "first_name": "Владелец",
+        "last_name": "",
+        "username": "owner",
+        "nickname": "",
+        "is_bot": false,
+        "status": "creator",
+        "is_member": true,
+        "until_date": 0,
+        "permissions": {}
+      },
+      {
+        "user_id": 30000,
+        "role": "bot",
+        "first_name": "Бот",
+        "last_name": "",
+        "username": "adminbot",
+        "nickname": "",
+        "is_bot": true,
+        "status": "administrator",
+        "is_member": true,
+        "until_date": 0,
+        "permissions": {}
+      }
+    ],
+    "messages": [
+      {
+        "chat_id": -1005778012842,
+        "message_id": 1001,
+        "text": "<b>Не подтверждается</b>\n\nНет, курс другой. По официальной таблице Банка России, на 21.12.2026 (курс установлен с 19.12.2026) доллар США стоит 83,4458 руб., а на 01.01.2024 (установлен с 30.12.2023) 89,6883 руб — <a href=\"https://www.cbr.ru/currency_base/daily/?UniDbQuery.Posted=True&amp;UniDbQuery.To=21.12.2026\">cbr.ru</a> — первоисточник, <a href=\"https://www.cbr.ru/currency_base/daily/?UniDbQuery.Posted=True&amp;UniDbQuery.To=01.01.2024\">cbr.ru</a> — первоисточник. Разница 6,2425 руб.: доллар стал дешевле.",
+        "reply_markup": null,
+        "seq": 1,
+        "delivery": {
+          "segments": [
+            {
+              "kind": "verdict",
+              "start": 0,
+              "end": 24
+            },
+            {
+              "kind": "authorial",
+              "start": 26,
+              "end": 514
+            }
+          ]
+        },
+        "reply_to_message_id": 5000
+      }
+    ],
+    "ephemeral_messages": [],
+    "rich_messages": [],
+    "polls": [],
+    "pinned": [],
+    "media_sent": [],
+    "files": [],
+    "logs": {
+      "restricted": [],
+      "banned": [],
+      "unbanned": [],
+      "deleted": [],
+      "unpins": []
+    }
+  }
+}

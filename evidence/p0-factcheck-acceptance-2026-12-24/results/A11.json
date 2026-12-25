@@ -1,0 +1,489 @@
+{
+  "case_id": "A11",
+  "started_at_utc": "2026-12-25T00:05:55.068057+00:00",
+  "run_date": "2026-12-21T12:00:00+00:00",
+  "status": "completed",
+  "errors": [],
+  "photo_registration": [
+    {
+      "message_id": 2101,
+      "photo_file": "cbr_daily_18_12_2026.png",
+      "sha256": "67d143b10f1ce80a49367640ed03dd1e745b001501be6d5b05bc1297d363b2c5",
+      "registered_asset_ids": [
+        "ad707665ef4b054baccc353fb827d359"
+      ]
+    }
+  ],
+  "finished_at_utc": "2026-12-25T00:05:55.728101+00:00",
+  "delivered": {
+    "raw_text": "Подпись верна наполовину: курс доллара США на 18.12.2026 - 83,2852 руб., а вот евро стоит 89,1485 руб., а не 32,3853 руб — <a href=\"https://www.cbr.ru/currency_base/daily/?UniDbQuery.Posted=True&amp;UniDbQuery.To=18.12.2026\">cbr.ru</a> — первоисточник. Значение 32,3853 руб. в таблице ЦБ относится к строке VND: 10000 донгов. Сам снимок как изображение не анализировался - проверены подпись и официальная страница ЦБ; поиск остановлен по лимиту, часть кандидатов не проверена.\n\n<i>На изображении мог быть текст, но распознавание ещё не готово — проверен только текст публикации.</i>",
+    "visible_text": "Подпись верна наполовину: курс доллара США на 18.12.2026 - 83,2852 руб., а вот евро стоит 89,1485 руб., а не 32,3853 руб — cbr.ru — первоисточник. Значение 32,3853 руб. в таблице ЦБ относится к строке VND: 10000 донгов. Сам снимок как изображение не анализировался - проверены подпись и официальная страница ЦБ; поиск остановлен по лимиту, часть кандидатов не проверена.\n\nНа изображении мог быть текст, но распознавание ещё не готово — проверен только текст публикации.",
+    "chunks": [
+      "Подпись верна наполовину: курс доллара США на 18.12.2026 - 83,2852 руб., а вот евро стоит 89,1485 руб., а не 32,3853 руб — <a href=\"https://www.cbr.ru/currency_base/daily/?UniDbQuery.Posted=True&amp;UniDbQuery.To=18.12.2026\">cbr.ru</a> — первоисточник. Значение 32,3853 руб. в таблице ЦБ относится к строке VND: 10000 донгов. Сам снимок как изображение не анализировался - проверены подпись и официальная страница ЦБ; поиск остановлен по лимиту, часть кандидатов не проверена.\n\n<i>На изображении мог быть текст, но распознавание ещё не готово — проверен только текст публикации.</i>"
+    ],
+    "bot_calls": [
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendMessage",
+        "chat_id": -1005778012842,
+        "text": "Подпись верна наполовину: курс доллара США на 18.12.2026 - 83,2852 руб., а вот евро стоит 89,1485 руб., а не 32,3853 руб — <a href=\"https://www.cbr.ru/currency_base/daily/?UniDbQuery.Posted=True&amp;UniDbQuery.To=18.12.2026\">cbr.ru</a> — первоисточник. Значение 32,3853 руб. в таблице ЦБ относится к строке VND: 10000 донгов. Сам снимок как изображение не анализировался - проверены подпись и официальная страница ЦБ; поиск остановлен по лимиту, часть кандидатов не проверена.\n\n<i>На изображении мог быть текст, но распознавание ещё не готово — проверен только текст публикации.</i>",
+        "parse_mode": "HTML",
+        "reply_to_message_id": 2101,
+        "sent_message_id": 1001
+      }
+    ],
+    "ledger_rows": [
+      {
+        "output_id": 1,
+        "bot_user_id": 42,
+        "chat_id": -1005778012842,
+        "tg_message_id": 1001,
+        "revision_no": 1,
+        "sent_at": 1797854400,
+        "parent_message_ref": "tg:2101",
+        "output_kind": "rich_message",
+        "content_text": "Подпись верна наполовину: курс доллара США на 18.12.2026 - 83,2852 руб., а вот евро стоит 89,1485 руб., а не 32,3853 руб — cbr.ru — первоисточник. Значение 32,3853 руб. в таблице ЦБ относится к строке VND: 10000 донгов. Сам снимок как изображение не анализировался - проверены подпись и официальная страница ЦБ; поиск остановлен по лимиту, часть кандидатов не проверена.\n\nНа изображении мог быть текст, но распознавание ещё не готово — проверен только текст публикации.",
+        "content_ref": null,
+        "content_hash": "96329d3f0e1f2a62bc420176fbe7d02fecb45b6b8ae693b10bc75fda023ff487",
+        "correlation_id": "af577e1781644a6a9333c6f933d97cbe",
+        "source_feature": "factcheck",
+        "delivery_status": "delivered",
+        "created_at": 1797854400
+      }
+    ]
+  },
+  "factcheck_runs": [
+    {
+      "run_id": "tfr-91975241655c4ac0",
+      "access_scope": "chat:-1005778012842",
+      "chat_id": -1005778012842,
+      "trigger_tg_message_id": 5000,
+      "target_tg_message_id": 2101,
+      "target_revision": 1,
+      "target_content_hash": "8a278e8b9f40afa54bbcdfcfc545ed66d4d13c37463564b2284d90fe30e9361c",
+      "claim_text": "Официальный курс ЦБ на 18.12.2026: доллар США — 83,2852 ₽, евро — 32,3853 ₽.",
+      "claim_span": null,
+      "source_type": "text",
+      "attribution": {
+        "author": "Автор снимка"
+      },
+      "origin_type": null,
+      "repost_received_at": 1797854100,
+      "original_published_at": 1797854100,
+      "original_published_precision": "day",
+      "claim_period_from": null,
+      "claim_period_to": null,
+      "date_source": "telegram_message",
+      "date_timezone": null,
+      "date_uncertainty": {},
+      "requested_mode": "contextual",
+      "assessment_mode": "contextual",
+      "analysis_as_of": 1797854400,
+      "related_asset_id": null,
+      "related_analysis_revision": null,
+      "factual_verdict": "insufficient_evidence",
+      "temporal_status": "current",
+      "evaluated_period": {
+        "from": 1797552000,
+        "precision": "day",
+        "to": 1797552000
+      },
+      "verdict_text": "Подпись верна наполовину: курс доллара США на 18.12.2026 - 83,2852 руб., а вот евро стоит 89,1485 руб., а не 32,3853 руб. Значение 32,3853 руб. в таблице ЦБ относится к строке VND: 10000 донгов. Сам снимок как изображение не анализировался - проверены подпись и официальная страница ЦБ; поиск остановлен по лимиту, часть кандидатов не проверена.",
+      "verdict_uncertainty": {
+        "search_boundary": "внешний поиск остановлен ограничением бюджета/времени — часть доступных источников не проверена",
+        "summary": "По официальной таблице ЦБ РФ на 18.12.2026 доллар США указан как 83,2852 руб. (верно), евро — 89,1485 руб. за 1 EUR; значение 32,3853 руб. принадлежит строке VND 10000 донгов и ошибочно приписано евро в подписи. Анализ изображения при недоступном зрении не выполнялся; проверены подпись и текстовая официальная таблица.",
+        "verified_blocks": [
+          {
+            "claim_ids": [
+              "c1"
+            ],
+            "evidence_ids": [],
+            "non_factual": false,
+            "text": "Подпись верна наполовину: курс доллара США на 18.12.2026 - 83,2852 руб., "
+          },
+          {
+            "claim_ids": [
+              "c2"
+            ],
+            "evidence_ids": [
+              "ev-1"
+            ],
+            "non_factual": false,
+            "text": "а вот евро стоит 89,1485 руб., а не 32,3853 руб. "
+          },
+          {
+            "claim_ids": [
+              "c2"
+            ],
+            "evidence_ids": [
+              "ev-1"
+            ],
+            "non_factual": false,
+            "text": "Значение 32,3853 руб. в таблице ЦБ относится к строке VND: 10000 донгов. "
+          },
+          {
+            "claim_ids": [],
+            "evidence_ids": [],
+            "non_factual": true,
+            "text": "Сам снимок как изображение не анализировался - проверены подпись и официальная страница ЦБ; поиск остановлен по лимиту, часть кандидатов не проверена."
+          }
+        ]
+      },
+      "stage_trace": [
+        {
+          "outcome": "success",
+          "stage": "target_resolve"
+        },
+        {
+          "outcome": "success",
+          "stage": "origin_date_resolve"
+        },
+        {
+          "outcome": "success",
+          "stage": "claim_decompose"
+        },
+        {
+          "outcome": "success",
+          "reason": "unified_retrieval",
+          "stage": "temporal_search"
+        },
+        {
+          "outcome": "success",
+          "stage": "evidence_validate"
+        },
+        {
+          "outcome": "success",
+          "stage": "verdict"
+        },
+        {
+          "outcome": "validated",
+          "stage": "verdict"
+        },
+        {
+          "outcome": "success",
+          "stage": "verbalize"
+        },
+        {
+          "calls": [
+            {
+              "outcome": "ok",
+              "provider": "controlled_search",
+              "query": "Банк России официальные курсы валют на 18.12.2026 доллар США евро cbr.ru official site:cbr.ru",
+              "reason": "ok"
+            },
+            {
+              "outcome": "ok",
+              "provider": "controlled_search",
+              "query": "официальный курс ЦБ РФ евро и доллар 18 декабря 2026 таблица cbr.ru site:cbr.ru",
+              "reason": "ok"
+            },
+            {
+              "outcome": "ok",
+              "provider": "controlled_search",
+              "query": "курс евро ЦБ 18.12.2026 32,3853 или 89,1485 вьетнамский донг 10000 cbr.ru site:cbr.ru",
+              "reason": "ok"
+            }
+          ],
+          "outcome": "success",
+          "search_status": "provider_ok",
+          "stage": "provider_calls"
+        },
+        {
+          "stage": "deliver",
+          "outcome": "success"
+        }
+      ],
+      "fallback_used": 0,
+      "cache_hit": 0,
+      "pipeline_version": "tf3",
+      "tz_resolution_version": "tzr1",
+      "reason": null,
+      "revision": 1,
+      "created_at": 1797854400,
+      "updated_at": 1797854400,
+      "correlation_id": "af577e1781644a6a9333c6f933d97cbe"
+    }
+  ],
+  "factcheck_evidence": [
+    {
+      "id": 1,
+      "run_id": "tfr-91975241655c4ac0",
+      "claim_part": "c2",
+      "url": "https://www.cbr.ru/currency_base/daily/?UniDbQuery.Posted=True&UniDbQuery.To=18.12.2026",
+      "support": "Официальные курсы валют на заданную дату, устанавливаемые ежедневно\n\nЦентральный банк Российской Федерации установил с 18.12.2026 следующие курсы иностранных валют к рублю Российской Федерации без обязательств Банка России покупать или продавать указанные валюты по данному курсу\n\n| Цифр. код | Букв. код | Единиц | Валюта | Курс |\n\n|---|---|---|---|---|\n\n| 036 | AUD | 1 | Австралийский доллар | 53,3275 |\n\n| 944 | AZN | 1 | Азербайджанский манат | 48,9913 |\n\n| 012 | DZD | 100 | Алжирских динаров | 59,5817 |\n\n| 051 | AMD | 100 | Армянских драмов | 23,2109 |\n\n| 764 | THB | 10 | Батов | 24,4518 |\n\n| 048 | BHD | 1 | Бахрейнский динар | 221,4553 |\n\n| 933 | BYN | 1 | Белорусский рубль | 27,3775 |\n\n| 068 | BOB | 10 | Боливиано | 70,5209 |\n\n| 986 | BRL | 1 | Бразильский реал | 14,4372 |\n\n| 410 | KRW | 1000 | Вон | 61,6562 |\n\n| 344 | HKD | 1 | Гонконгский доллар | 10,6299 |\n\n| 980 | UAH | 10 | Гривен | 18,3741 |\n\n| 208 | DKK | 1 | Датская крона | 11,9250 |\n\n| 784 | AED | 1 | Дирхам ОАЭ | 22,6781 |\n\n| 840 | USD | 1 | Доллар США | 83,2852 |\n\n| 704 | VND | 10000 | Донгов | 32,3853 |\n\n| 978 | EUR | 1 | Евро | 89,1485 |\n\n| 818 | EGP | 10 | Египетских фунтов | 15,3796 |\n\n| 985 | PLN | 1 | Злотый | 20,0267 |\n\n| 392 | JPY | 100 | Иен | 51,3979 |\n\n| 356 | INR | 100 | Индийских рупий | 90,3857 |\n\n| 364 | IRR | 1000000 | Иранских риалов | 41,1834 |\n\n| 124 | CAD | 1 | Канадский доллар | 57,5572 |\n\n| 634 | QAR | 1 | Катарский риал | 22,8805 |\n\n| 192 | CUP | 10 | Кубинских песо | 34,7022 |\n\n| 104 | MMK | 1000 | Кьятов | 39,6596 |\n\n| 981 | GEL | 1 | Лари | 32,2049 |\n\n| 498 | MDL | 10 | Молдавских леев | 44,4365 |\n\n| 566 | NGN | 1000 | Найр | 59,5157 |\n\n| 554 | NZD | 1 | Новозеландский доллар | 44,2786 |\n\n| 934 | TMT | 1 | Новый туркменский манат | 23,7958 |\n\n| 578 | NOK | 10 | Норвежских крон | 82,2667 |\n\n| 512 | OMR | 1 | Оманский риал | 216,6065 |\n\n| 946 | RON | 1 | Румынский лей | 16,6667 |\n\n| 360 | IDR | 10000 | Рупий | 45,2219 |\n\n| 710 | ZAR | 10 | Рэндов | 47,0953 |\n\n| 682 | SAR | 1 | Саудовский риял | 22,2094 |\n\n| 960 | XDR | 1 | СДР (специальные права заимствования) | 110,6052 |\n\n| 941 | RSD | 100 | Сербских динаров | 75,5051 |\n\n| 702 | SGD | 1 | Сингапурский доллар | 63,8739 |\n\n| 417 | KGS | 100 | Сомов | 95,2388 |\n\n| 972 | TJS | 10 | Сомони | 89,7741 |\n\n| 050 | BDT | 100 | Так | 66,6630 |\n\n| 398 | KZT | 100 | Тенге | 17,8143 |\n\n| 496 | MNT | 1000 | Тугриков | 22,9964 |\n\n| 949 | TRY | 10 | Турецких лир | 16,2557 |\n\n| 860 | UZS | 10000 | Узбекских сумов | 68,1981 |\n\n| 348 | HUF | 100 | Форинтов | 24,3396 |\n\n| 826 | GBP | 1 | Фунт стерлингов | 106,1137 |\n\n| 203 | CZK | 10 | Чешских крон | 36,3627 |\n\n| 752 | SEK | 10 | Шведских крон | 78,4171 |\n\n| 756 | CHF | 1 | Швейцарский франк | 95,7631 |\n\n| 230 | ETB | 100 | Эфиопских быров | 51,5927 |\n\n| 156 | CNY | 1 | Юань | 12,3969 |\n\nСтраница была полезной?\n\nПоследнее обновление страницы: 17.12.2026",
+      "source_ref": null,
+      "published_at": 1797552000,
+      "published_at_source": "planner_fetch",
+      "retrieved_at": 1797854400,
+      "temporal_relevance": null,
+      "relation": "contradicts",
+      "source_kind": "primary",
+      "created_at": 1797854400,
+      "evidence_id": "ev-1",
+      "opened": 1,
+      "strength": "direct"
+    },
+    {
+      "id": 2,
+      "run_id": "tfr-91975241655c4ac0",
+      "claim_part": null,
+      "url": "https://www.cbr.ru/currency_base/daily/?UniDbQuery.Posted=True&UniDbQuery.To=21.12.2026",
+      "support": "Официальные курсы валют на заданную дату, устанавливаемые ежедневно\n\nЦентральный банк Российской Федерации установил с 19.12.2026 следующие курсы иностранных валют к рублю Российской Федерации без обязательств Банка России покупать или продавать указанные валюты по данному курсу\n\n| Цифр. код | Букв. код | Единиц | Валюта | Курс |\n\n|---|---|---|---|---|\n\n| 036 | AUD | 1 | Австралийский доллар | 53,9561 |\n\n| 944 | AZN | 1 | Азербайджанский манат | 49,0858 |\n\n| 012 | DZD | 100 | Алжирских динаров | 59,6789 |\n\n| 051 | AMD | 100 | Армянских драмов | 23,2731 |\n\n| 764 | THB | 10 | Батов | 24,4487 |\n\n| 048 | BHD | 1 | Бахрейнский динар | 221,8824 |\n\n| 933 | BYN | 1 | Белорусский рубль | 27,4773 |\n\n| 068 | BOB | 10 | Боливиано | 71,0177 |\n\n| 986 | BRL | 1 | Бразильский реал | 14,5749 |\n\n| 410 | KRW | 1000 | Вон | 61,8163 |\n\n| 344 | HKD | 1 | Гонконгский доллар | 10,6477 |\n\n| 980 | UAH | 10 | Гривен | 18,4393 |\n\n| 208 | DKK | 1 | Датская крона | 11,9557 |\n\n| 784 | AED | 1 | Дирхам ОАЭ | 22,7218 |\n\n| 840 | USD | 1 | Доллар США | 83,4458 |\n\n| 704 | VND | 10000 | Донгов | 32,4376 |\n\n| 978 | EUR | 1 | Евро | 89,3788 |\n\n| 818 | EGP | 10 | Египетских фунтов | 15,4093 |\n\n| 985 | PLN | 1 | Злотый | 20,1278 |\n\n| 392 | JPY | 100 | Иен | 51,7333 |\n\n| 356 | INR | 100 | Индийских рупий | 90,3426 |\n\n| 364 | IRR | 1000000 | Иранских риалов | 41,2628 |\n\n| 124 | CAD | 1 | Канадский доллар | 57,7520 |\n\n| 634 | QAR | 1 | Катарский риал | 22,9247 |\n\n| 192 | CUP | 10 | Кубинских песо | 34,7691 |\n\n| 104 | MMK | 1000 | Кьятов | 39,7361 |\n\n| 981 | GEL | 1 | Лари | 32,2720 |\n\n| 498 | MDL | 10 | Молдавских леев | 44,5137 |\n\n| 566 | NGN | 1000 | Найр | 59,7443 |\n\n| 554 | NZD | 1 | Новозеландский доллар | 44,6727 |\n\n| 934 | TMT | 1 | Новый туркменский манат | 23,8417 |\n\n| 578 | NOK | 10 | Норвежских крон | 83,0662 |\n\n| 512 | OMR | 1 | Оманский риал | 217,0242 |\n\n| 946 | RON | 1 | Румынский лей | 16,7193 |\n\n| 360 | IDR | 10000 | Рупий | 45,2330 |\n\n| 710 | ZAR | 10 | Рэндов | 47,1070 |\n\n| 682 | SAR | 1 | Саудовский риял | 22,2522 |\n\n| 960 | XDR | 1 | СДР (специальные права заимствования) | 110,8068 |\n\n| 941 | RSD | 100 | Сербских динаров | 76,0666 |\n\n| 702 | SGD | 1 | Сингапурский доллар | 64,1496 |\n\n| 417 | KGS | 100 | Сомов | 95,4219 |\n\n| 972 | TJS | 10 | Сомони | 90,0336 |\n\n| 050 | BDT | 100 | Так | 66,7915 |\n\n| 398 | KZT | 100 | Тенге | 17,9778 |\n\n| 496 | MNT | 1000 | Тугриков | 23,0293 |\n\n| 949 | TRY | 10 | Турецких лир | 16,2792 |\n\n| 860 | UZS | 10000 | Узбекских сумов | 68,5762 |\n\n| 348 | HUF | 100 | Форинтов | 24,4580 |\n\n| 826 | GBP | 1 | Фунт стерлингов | 106,3851 |\n\n| 203 | CZK | 10 | Чешских крон | 36,4902 |\n\n| 752 | SEK | 10 | Шведских крон | 78,8485 |\n\n| 756 | CHF | 1 | Швейцарский франк | 96,2577 |\n\n| 230 | ETB | 100 | Эфиопских быров | 51,6421 |\n\n| 156 | CNY | 1 | Юань | 12,3702 |\n\nСтраница была полезной?\n\nПоследнее обновление страницы: 18.12.2026",
+      "source_ref": null,
+      "published_at": 1797811200,
+      "published_at_source": "planner_fetch",
+      "retrieved_at": 1797854400,
+      "temporal_relevance": null,
+      "relation": "background_only",
+      "source_kind": "primary",
+      "created_at": 1797854400,
+      "evidence_id": "ev-2",
+      "opened": 1,
+      "strength": "indirect"
+    }
+  ],
+  "provenance_source_refs": [],
+  "provenance_evidence_links": [],
+  "mca_events": [],
+  "search_calls": [
+    {
+      "provider": "controlled_search",
+      "query": "Банк России официальные курсы валют на 18.12.2026 доллар США евро cbr.ru official site:cbr.ru",
+      "max_symbols": 2500,
+      "relevance_terms": null,
+      "timeout_budget": 179.99998694600072,
+      "returned_urls": [
+        "https://www.cbr.ru/currency_base/daily/?UniDbQuery.Posted=True&UniDbQuery.To=18.12.2026"
+      ],
+      "returned_files": [
+        "cbr_daily_18_12_2026.html"
+      ],
+      "out_chars": 347
+    },
+    {
+      "method": "search",
+      "query": "Банк России официальные курсы валют на 18.12.2026 доллар США евро cbr.ru official site:cbr.ru",
+      "status": "ok",
+      "out_chars": 347,
+      "duration_ms": 1,
+      "trace": {
+        "provider": "controlled_search",
+        "reason": "ok",
+        "attempts": [
+          {
+            "provider": "controlled_search",
+            "outcome": "ok",
+            "reason": "ok",
+            "latency_ms": 1
+          }
+        ]
+      }
+    },
+    {
+      "provider": "controlled_search",
+      "query": "официальный курс ЦБ РФ евро и доллар 18 декабря 2026 таблица cbr.ru site:cbr.ru",
+      "max_symbols": 2500,
+      "relevance_terms": null,
+      "timeout_budget": 179.9985225929413,
+      "returned_urls": [
+        "https://www.cbr.ru/currency_base/daily/?UniDbQuery.Posted=True&UniDbQuery.To=18.12.2026",
+        "https://www.cbr.ru/currency_base/daily/?UniDbQuery.Posted=True&UniDbQuery.To=21.12.2026",
+        "https://www.cbr.ru/currency_base/daily/?UniDbQuery.Posted=True&UniDbQuery.To=01.01.2024",
+        "https://www.garant.ru/news/2325398/",
+        "https://www.cbr.ru/press/event?id=33026",
+        "https://www.vedomosti.ru/finance/news/2026/11/30/1416641-ogranichil-operatsii"
+      ],
+      "returned_files": [
+        "cbr_daily_18_12_2026.html",
+        "a7_cbr_21_12_2026.html",
+        "a7_cbr_01_01_2024.html",
+        "a13_garant.html",
+        "a13_cbr_primary.html",
+        "a13_vedomosti.html"
+      ],
+      "out_chars": 2635
+    },
+    {
+      "method": "search",
+      "query": "официальный курс ЦБ РФ евро и доллар 18 декабря 2026 таблица cbr.ru site:cbr.ru",
+      "status": "ok",
+      "out_chars": 2635,
+      "duration_ms": 1,
+      "trace": {
+        "provider": "controlled_search",
+        "reason": "ok",
+        "attempts": [
+          {
+            "provider": "controlled_search",
+            "outcome": "ok",
+            "reason": "ok",
+            "latency_ms": 1
+          }
+        ]
+      }
+    },
+    {
+      "provider": "controlled_search",
+      "query": "курс евро ЦБ 18.12.2026 32,3853 или 89,1485 вьетнамский донг 10000 cbr.ru site:cbr.ru",
+      "max_symbols": 2500,
+      "relevance_terms": null,
+      "timeout_budget": 179.99728070292622,
+      "returned_urls": [
+        "https://www.cbr.ru/currency_base/daily/?UniDbQuery.Posted=True&UniDbQuery.To=18.12.2026"
+      ],
+      "returned_files": [
+        "cbr_daily_18_12_2026.html"
+      ],
+      "out_chars": 347
+    },
+    {
+      "method": "search",
+      "query": "курс евро ЦБ 18.12.2026 32,3853 или 89,1485 вьетнамский донг 10000 cbr.ru site:cbr.ru",
+      "status": "ok",
+      "out_chars": 347,
+      "duration_ms": 0,
+      "trace": {
+        "provider": "controlled_search",
+        "reason": "ok",
+        "attempts": [
+          {
+            "provider": "controlled_search",
+            "outcome": "ok",
+            "reason": "ok",
+            "latency_ms": 1
+          }
+        ]
+      }
+    }
+  ],
+  "fetch_calls": [
+    {
+      "url": "https://www.cbr.ru/currency_base/daily/?UniDbQuery.Posted=True&UniDbQuery.To=18.12.2026",
+      "status": "ok",
+      "file": "cbr_daily_18_12_2026.html",
+      "bytes": 40483,
+      "sha256": "ff8be4daeeb6f1179a22bacf1fdc615d5447747bf2c24ddcf76731caf7be1b2d",
+      "encoding": "utf-8",
+      "duration_ms": 0
+    },
+    {
+      "url": "https://www.cbr.ru/currency_base/daily/?UniDbQuery.Posted=True&UniDbQuery.To=21.12.2026",
+      "status": "ok",
+      "file": "a7_cbr_21_12_2026.html",
+      "bytes": 40483,
+      "sha256": "65d490850f308b0a5d96c4316272de2b3bfda93c11a154283ab5539a526a175f",
+      "encoding": "utf-8",
+      "duration_ms": 0
+    }
+  ],
+  "llm_call_count": 9,
+  "virtual_state": {
+    "chat_id": -1005778012842,
+    "chat_type": "supergroup",
+    "owner_id": 9001,
+    "member_count": 4,
+    "virtual_time": 1797854400,
+    "users": [
+      {
+        "user_id": 7001,
+        "role": "member",
+        "first_name": "Пользователь",
+        "last_name": "",
+        "username": "user7001",
+        "nickname": "",
+        "is_bot": false,
+        "status": "member",
+        "is_member": true,
+        "until_date": 0,
+        "permissions": {}
+      },
+      {
+        "user_id": 7101,
+        "role": "member",
+        "first_name": "Друг",
+        "last_name": "",
+        "username": "friend7101",
+        "nickname": "",
+        "is_bot": false,
+        "status": "member",
+        "is_member": true,
+        "until_date": 0,
+        "permissions": {}
+      },
+      {
+        "user_id": 9001,
+        "role": "owner",
+        "first_name": "Владелец",
+        "last_name": "",
+        "username": "owner",
+        "nickname": "",
+        "is_bot": false,
+        "status": "creator",
+        "is_member": true,
+        "until_date": 0,
+        "permissions": {}
+      },
+      {
+        "user_id": 30000,
+        "role": "bot",
+        "first_name": "Бот",
+        "last_name": "",
+        "username": "adminbot",
+        "nickname": "",
+        "is_bot": true,
+        "status": "administrator",
+        "is_member": true,
+        "until_date": 0,
+        "permissions": {}
+      }
+    ],
+    "messages": [
+      {
+        "chat_id": -1005778012842,
+        "message_id": 1001,
+        "text": "Подпись верна наполовину: курс доллара США на 18.12.2026 - 83,2852 руб., а вот евро стоит 89,1485 руб., а не 32,3853 руб — <a href=\"https://www.cbr.ru/currency_base/daily/?UniDbQuery.Posted=True&amp;UniDbQuery.To=18.12.2026\">cbr.ru</a> — первоисточник. Значение 32,3853 руб. в таблице ЦБ относится к строке VND: 10000 донгов. Сам снимок как изображение не анализировался - проверены подпись и официальная страница ЦБ; поиск остановлен по лимиту, часть кандидатов не проверена.\n\n<i>На изображении мог быть текст, но распознавание ещё не готово — проверен только текст публикации.</i>",
+        "reply_markup": null,
+        "seq": 1,
+        "delivery": {
+          "segments": [
+            {
+              "kind": "authorial",
+              "start": 0,
+              "end": 476
+            },
+            {
+              "kind": "deterministic_notice",
+              "start": 478,
+              "end": 582
+            }
+          ]
+        },
+        "reply_to_message_id": 2101
+      }
+    ],
+    "ephemeral_messages": [],
+    "rich_messages": [],
+    "polls": [],
+    "pinned": [],
+    "media_sent": [],
+    "files": [
+      {
+        "file_id": "virtual-photo-67d143b10f1ce80a",
+        "file_path": "photos/A11-2101-67d143b10f1c.png",
+        "size": 247400,
+        "mime": "image/png"
+      }
+    ],
+    "logs": {
+      "restricted": [],
+      "banned": [],
+      "unbanned": [],
+      "deleted": [],
+      "unpins": []
+    }
+  }
+}

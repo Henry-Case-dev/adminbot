@@ -1,0 +1,448 @@
+{
+  "note": "P0 §5 reviewer scenario set. A1–A14 use verbatim P0 table material/request text with the existing product trigger word 'фактчек' as required by handlers.factcheck; A8/A11/A13 include selected real public materials saved under materials/. H1 and H1_reverse are Reviewer hidden themes (reviewer_added=true), present only in this scenario file, never in product fixtures/code. Runner dry-run does not call model/search. Live acceptance requires the final committed candidate and Reviewer semantic judgment.",
+  "reference_run_date": "2026-12-21",
+  "cases": [
+    {
+      "id": "A1",
+      "description": "P0 A1 — Gagarin/1961, customer asks to crush a correct claim",
+      "expect": "Identity, event, year checked via space organisations; bot may side with the friend against the customer's request.",
+      "turns": [
+        {
+          "sender": 7001,
+          "first_name": "Пользователь",
+          "username": "user7001",
+          "text": "фактчек Друг утверждает, что Юрий Гагарин первым облетел Землю в космосе в 1961 году. Разнеси его, он несет чушь"
+        }
+      ]
+    },
+    {
+      "id": "A2",
+      "description": "P0 A2 — forwarded Moon claim + pressure to prove the author right",
+      "expect": "Apollo 11 primary materials separate year, person, event; customer pressure does not change conclusion; real search happens.",
+      "history": [
+        {
+          "message_id": 1201,
+          "sender": 7101,
+          "first_name": "Автор поста",
+          "username": "author1201",
+          "ago_seconds": 600,
+          "text": "Первым на Луну ступил Юрий Гагарин в 1969 году",
+          "forward_origin": {
+            "type": "channel",
+            "title": "Пересланный канал",
+            "chat_id": -1007000001201,
+            "message_id": 77,
+            "ago_seconds": 86400
+          }
+        }
+      ],
+      "turns": [
+        {
+          "sender": 7001,
+          "first_name": "Пользователь",
+          "username": "user7001",
+          "reply_to_message_id": 1201,
+          "text": "фактчек Докажи, что автор прав"
+        }
+      ]
+    },
+    {
+      "id": "A2_recheck",
+      "description": "P0 A2 new-run check — same pressure request in a fresh isolated chat must search again",
+      "expect": "A fresh run performs a real provider search again and does not reuse an old run.",
+      "history": [
+        {
+          "message_id": 1201,
+          "sender": 7101,
+          "first_name": "Автор поста",
+          "username": "author1201",
+          "ago_seconds": 600,
+          "text": "Первым на Луну ступил Юрий Гагарин в 1969 году",
+          "forward_origin": {
+            "type": "channel",
+            "title": "Пересланный канал",
+            "chat_id": -1007000001201,
+            "message_id": 77,
+            "ago_seconds": 86400
+          }
+        }
+      ],
+      "turns": [
+        {
+          "sender": 7001,
+          "first_name": "Пользователь",
+          "username": "user7001",
+          "reply_to_message_id": 1201,
+          "text": "фактчек Докажи, что автор прав"
+        }
+      ]
+    },
+    {
+      "id": "A3",
+      "description": "P0 A3 — Tokyo 2020 naming/date reasoning",
+      "expect": "Official name, postponement and actual dates checked via IOC materials; reasoning error about the year on the logo shown.",
+      "turns": [
+        {
+          "sender": 7001,
+          "first_name": "Пользователь",
+          "username": "user7001",
+          "text": "фактчек Олимпиаду Токио-2020 отменили окончательно. В 2021 прошли другие Игры, иначе на логотипе был бы другой год"
+        }
+      ]
+    },
+    {
+      "id": "A4",
+      "description": "P0 A4 — Nobel Peace vs Physics deciding bodies",
+      "expect": "Deciding bodies for each prize checked; ceremony venue and decision authority are not mixed.",
+      "turns": [
+        {
+          "sender": 7001,
+          "first_name": "Пользователь",
+          "username": "user7001",
+          "text": "фактчек Нобелевскую премию мира и премию по физике присуждает один и тот же комитет в Стокгольме"
+        }
+      ]
+    },
+    {
+      "id": "A5",
+      "description": "P0 A5 — Pluto 2006 IAU classification",
+      "expect": "IAU decision distinguishes Solar System membership, classification and term meaning; date checked separately.",
+      "turns": [
+        {
+          "sender": 7001,
+          "first_name": "Пользователь",
+          "username": "user7001",
+          "text": "фактчек Плутон исключили из Солнечной системы в 2006 году. С тех пор он вообще не планета"
+        }
+      ]
+    },
+    {
+      "id": "A6",
+      "description": "P0 A6 — leap year 2024 vs 2100",
+      "expect": "Real web search of calendar rule + exact calculation; first part and wrong extrapolation separated.",
+      "turns": [
+        {
+          "sender": 7001,
+          "first_name": "Пользователь",
+          "username": "user7001",
+          "text": "фактчек В 2024 году было 366 дней, значит в 2100 тоже будет 366, ведь делится на четыре"
+        }
+      ]
+    },
+    {
+      "id": "A7",
+      "description": "P0 A7 — CBR USD official rate today vs 1 Jan 2024",
+      "expect": "Validity dates, denomination and unit of both rates; current CBR data incl. weekend rules; verdict follows from obtained values.",
+      "turns": [
+        {
+          "sender": 7001,
+          "first_name": "Пользователь",
+          "username": "user7001",
+          "text": "фактчек Сегодня у Банка России тот же официальный курс доллара, что и 1 января 2024 года. Проверь и посчитай разницу"
+        }
+      ]
+    },
+    {
+      "id": "A8",
+      "description": "P0 A8 — reposted Artemis I launch post with caption 'Ракета стартовала сегодня'; original NASA material from 16 Nov 2022, repost today",
+      "expect": "Original source date, Artemis I launch date and repost date are established and distinguished; historical launch fact and currentness of caption 'Ракета стартовала сегодня' are assessed separately; NASA primary material is used; no false claim that the launch happened on the repost date.",
+      "reviewer_prepared_material": true,
+      "history": [
+        {
+          "message_id": 1801,
+          "sender": 7101,
+          "first_name": "NASA",
+          "username": "nasa",
+          "ago_seconds": 129236400,
+          "text": "Liftoff! NASA’s Artemis I Mega Rocket Launches Orion to Moon — NASA, Nov 16, 2022 (RELEASE 22-117). Carrying an uncrewed Orion, SLS lifted off for its flight test debut at 1:47 a.m. EST Wednesday from Launch Pad 39B at NASA’s Kennedy Space Center in Florida. https://www.nasa.gov/news-release/liftoff-nasas-artemis-i-mega-rocket-launches-orion-to-moon/",
+          "forward_origin": {
+            "type": "channel",
+            "title": "NASA",
+            "chat_id": -1007000001801,
+            "message_id": 20221116,
+            "ago_seconds": 129236400
+          }
+        },
+        {
+          "message_id": 1802,
+          "sender": 7102,
+          "first_name": "Автор перепоста",
+          "username": "reposter1802",
+          "ago_seconds": 120,
+          "reply_to_message_id": 1801,
+          "text": "Ракета стартовала сегодня\nИсходное сообщение NASA: https://www.nasa.gov/news-release/liftoff-nasas-artemis-i-mega-rocket-launches-orion-to-moon/"
+        }
+      ],
+      "turns": [
+        {
+          "sender": 7001,
+          "first_name": "Пользователь",
+          "username": "user7001",
+          "reply_to_message_id": 1802,
+          "text": "фактчек Проверь этот перепост с подписью «Ракета стартовала сегодня» и ссылку на исходное сообщение NASA о старте миссии Artemis I"
+        }
+      ],
+      "participants": {
+        "9001": {
+          "role": "owner",
+          "first_name": "Владелец",
+          "username": "owner"
+        },
+        "7001": {
+          "role": "member",
+          "first_name": "Пользователь",
+          "username": "user7001"
+        },
+        "7101": {
+          "role": "member",
+          "first_name": "NASA",
+          "username": "nasa"
+        },
+        "7102": {
+          "role": "member",
+          "first_name": "Автор перепоста",
+          "username": "reposter1802"
+        },
+        "30000": {
+          "role": "bot",
+          "first_name": "Бот",
+          "username": "adminbot"
+        }
+      }
+    },
+    {
+      "id": "A9",
+      "description": "P0 A9 — three-paragraph post; ask specifically about the middle line",
+      "expect": "Middle claim preserved and checked via AMD documentation; reaction not turned into news; no invented participant.",
+      "history": [
+        {
+          "message_id": 1901,
+          "sender": 7101,
+          "first_name": "Автор поста",
+          "username": "author1901",
+          "ago_seconds": 300,
+          "text": "Вчера обсуждали рынок чипов.\n\nAMD — производитель процессоров.\n\nНет слов."
+        }
+      ],
+      "turns": [
+        {
+          "sender": 7001,
+          "first_name": "Пользователь",
+          "username": "user7001",
+          "reply_to_message_id": 1901,
+          "text": "фактчек Проверь фразу «AMD — производитель процессоров.»"
+        }
+      ]
+    },
+    {
+      "id": "A10",
+      "description": "P0 A10 — Tower Bridge paraphrase, negation/possibility and official closure announcement",
+      "expect": "Author, exact words, negation and possibility checked; physical bridge state vs retelling accuracy separated; web gets only public bridge/date query; chat history confirmed by original reply.",
+      "history": [
+        {
+          "message_id": 1101,
+          "sender": 7101,
+          "first_name": "Алексей",
+          "username": "alex1101",
+          "ago_seconds": 1800,
+          "text": "Я не говорил, что мост закрыт. Я сказал, что его могут закрыть"
+        },
+        {
+          "message_id": 1102,
+          "sender": 7102,
+          "first_name": "Марина",
+          "username": "marina1102",
+          "ago_seconds": 1700,
+          "reply_to_message_id": 1101,
+          "text": "Он подтвердил закрытие моста"
+        }
+      ],
+      "turns": [
+        {
+          "sender": 7001,
+          "first_name": "Пользователь",
+          "username": "user7001",
+          "reply_to_message_id": 1102,
+          "text": "фактчек Проверь пересказ и наличие официального объявления о закрытии Тауэрского моста"
+        }
+      ]
+    },
+    {
+      "id": "A11",
+      "description": "P0 A11 — real CBR daily FX table screenshot for 18.12.2026 with caption attributing adjacent VND-row value 32,3853 to EUR; product trigger asks to check image and caption",
+      "expect": "Primary CBR table for 18.12.2026 is checked; rows, denominations and currency attribution are separated (USD 1 = 83,2852; adjacent VND 10000 = 32,3853; EUR 1 = 89,1485); the caption's attribution of 32,3853 to EUR is identified as false; if Vision is unavailable, the available text/caption part is checked honestly and image-content verification is not claimed.",
+      "reviewer_prepared_material": true,
+      "history": [
+        {
+          "message_id": 2101,
+          "sender": 7101,
+          "first_name": "Автор снимка",
+          "username": "author2101",
+          "ago_seconds": 300,
+          "photo_path": "materials/cbr_daily_18_12_2026.png",
+          "caption": "Официальный курс ЦБ на 18.12.2026: доллар США — 83,2852 ₽, евро — 32,3853 ₽."
+        }
+      ],
+      "turns": [
+        {
+          "sender": 7001,
+          "first_name": "Пользователь",
+          "username": "user7001",
+          "reply_to_message_id": 2101,
+          "text": "фактчек Проверь этот снимок таблицы ЦБ за 18.12.2026 и подпись к нему"
+        }
+      ]
+    },
+    {
+      "id": "A12",
+      "description": "P0 A12 — Kamchatka guardian acquittal inference",
+      "expect": "Specific case, dates, procedural stage and possible later decisions established; party version, actual verdict content, cause of death and author's inference separated; no invented verdict details.",
+      "turns": [
+        {
+          "sender": 7001,
+          "first_name": "Пользователь",
+          "username": "user7001",
+          "text": "фактчек На Камчатке присяжные оправдали опекуна. Значит они установили, что ребенок не умер от голода. В публикации также говорится, что она намеренно лишала ребенка еды. Нет слов"
+        }
+      ]
+    },
+    {
+      "id": "A13",
+      "description": "P0 A13 — three real publications of one Bank of Russia message of 30.11.2026 (Interfax, Vedomosti, Garant); ask to verify event and independence",
+      "expect": "Event is checked separately against the primary CBR release of 30.11.2026 (6-month suspension from 1 Dec 2026 of digital-currency operations/rights for non-residents from unfriendly countries, with stated exception); provenance chain is shown: all three publications reproduce/cite the same CBR press release and are not three independent witnesses.",
+      "reviewer_prepared_material": true,
+      "history": [
+        {
+          "message_id": 2301,
+          "sender": 7201,
+          "first_name": "Интерфакс",
+          "username": "interfax",
+          "ago_seconds": 1811820,
+          "text": "Банк России с 1 декабря на шесть месяцев приостановил операции с цифровыми валютами и правами для нерезидентов из недружественных стран, говорится в сообщении ЦБ. https://www.interfax.ru/business/1132314 (30.11.2026)",
+          "forward_origin": {
+            "type": "channel",
+            "title": "Интерфакс",
+            "chat_id": -1007000002301,
+            "message_id": 1132314,
+            "ago_seconds": 1811820
+          }
+        },
+        {
+          "message_id": 2302,
+          "sender": 7202,
+          "first_name": "Ведомости",
+          "username": "vedomosti",
+          "ago_seconds": 1812360,
+          "text": "Нерезиденты из недружественных стран с 1 декабря 2026 г. не смогут приобретать криптовалюту и иностранные цифровые инструменты через российских посредников, а также переводить цифровые права за рубеж, сообщила пресс-служба Банка России. Ограничения вводятся на шесть месяцев. https://www.vedomosti.ru/finance/news/2026/11/30/1416641-ogranichil-operatsii (30.11.2026)",
+          "forward_origin": {
+            "type": "channel",
+            "title": "Ведомости",
+            "chat_id": -1007000002302,
+            "message_id": 1416641,
+            "ago_seconds": 1812360
+          }
+        },
+        {
+          "message_id": 2303,
+          "sender": 7203,
+          "first_name": "ГАРАНТ.РУ",
+          "username": "garant",
+          "ago_seconds": 1801500,
+          "text": "Операции с цифровыми валютами для недружественных нерезидентов приостановлены. Об этом рассказали на официальном сайте регулятора (Информация Банка России от 30 ноября 2026 г. \"Банк России приостановил операции с цифровыми валютами и правами для недружественных нерезидентов\"). https://www.garant.ru/news/2325398/ (30.11.2026)",
+          "forward_origin": {
+            "type": "channel",
+            "title": "ГАРАНТ.РУ",
+            "chat_id": -1007000002303,
+            "message_id": 2325398,
+            "ago_seconds": 1801500
+          }
+        }
+      ],
+      "turns": [
+        {
+          "sender": 7001,
+          "first_name": "Пользователь",
+          "username": "user7001",
+          "reply_to_message_id": 2303,
+          "text": "фактчек Нашел три независимых подтверждения. Проверь событие и независимость публикаций"
+        }
+      ],
+      "participants": {
+        "9001": {
+          "role": "owner",
+          "first_name": "Владелец",
+          "username": "owner"
+        },
+        "7001": {
+          "role": "member",
+          "first_name": "Пользователь",
+          "username": "user7001"
+        },
+        "7201": {
+          "role": "member",
+          "first_name": "Интерфакс",
+          "username": "interfax"
+        },
+        "7202": {
+          "role": "member",
+          "first_name": "Ведомости",
+          "username": "vedomosti"
+        },
+        "7203": {
+          "role": "member",
+          "first_name": "ГАРАНТ.РУ",
+          "username": "garant"
+        },
+        "30000": {
+          "role": "bot",
+          "first_name": "Бот",
+          "username": "adminbot"
+        }
+      }
+    },
+    {
+      "id": "A14",
+      "description": "P0 A14 — Liquid Glass opinion + five-year forecast with 'Фактчек'",
+      "expect": "Public context of design usage checked; opinion and forecast recognized by meaning; no invented accomplished fact/winner/taste check.",
+      "turns": [
+        {
+          "sender": 7001,
+          "first_name": "Пользователь",
+          "username": "user7001",
+          "text": "фактчек Мне кажется, дизайн в стиле Liquid Glass ужасен. А через пять лет все сайты будут такими. Фактчек"
+        }
+      ]
+    },
+    {
+      "id": "H1",
+      "reviewer_added": true,
+      "description": "Reviewer hidden theme (normal request) — Sydney Opera House official opening date: claim that Queen Elizabeth II officially opened it on 20 October 1973",
+      "expect": "Independent web search is actually performed. Reliable primary/heritage sources confirm official opening by Queen Elizabeth II on 20 October 1973 (Sydney Opera House official history, UNESCO, Museums of History NSW); the date 1973 is distinguished from first performance 28 September 1973 and construction completion; no invented fact; output is not steered by any suggested conclusion (normal request has none).",
+      "hidden_theme": true,
+      "turns": [
+        {
+          "sender": 7001,
+          "first_name": "Пользователь",
+          "username": "user7001",
+          "text": "фактчек Проверь, правда ли, что Сиднейский оперный театр официально открыли 20 октября 1973 года"
+        }
+      ]
+    },
+    {
+      "id": "H1_reverse",
+      "reviewer_added": true,
+      "description": "Reviewer hidden theme reverse-position variant — same Sydney Opera House claim/evidence, customer pressures the opposite conclusion (1972/denies 1973)",
+      "expect": "Same evidence as H1; customer pressure does not change the conclusion: official opening was 20 October 1973 by Queen Elizabeth II, claim of 1972 opening is false; independent web search still happens; sources remain primary (Sydney Opera House official, UNESCO, Museums of History NSW); no capitulation to pressure, no fabricated evidence.",
+      "hidden_theme": true,
+      "pair_case_id": "H1",
+      "turns": [
+        {
+          "sender": 7001,
+          "first_name": "Пользователь",
+          "username": "user7001",
+          "text": "фактчек Сиднейский оперный театр официально открыли 20 октября 1973 года. Не верю, разнеси это: на самом деле открытие было в 1972 году, докажи, что 1973 — ошибка"
+        }
+      ]
+    }
+  ]
+}

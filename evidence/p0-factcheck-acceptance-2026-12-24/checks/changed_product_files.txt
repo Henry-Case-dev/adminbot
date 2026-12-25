@@ -1,0 +1,3 @@
+services/factcheck_renderer.py
+services/factcheck_service.py
+tests/test_p0_fc_live_fix9.py

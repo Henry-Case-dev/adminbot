@@ -1,0 +1,454 @@
+{
+  "case_id": "A9",
+  "started_at_utc": "2026-12-25T00:05:45.659625+00:00",
+  "run_date": "2026-12-21T12:00:00+00:00",
+  "status": "completed",
+  "errors": [],
+  "photo_registration": [],
+  "finished_at_utc": "2026-12-25T00:05:46.298124+00:00",
+  "delivered": {
+    "raw_text": "<b>Подтверждается</b>\n\nДа, AMD - производитель процессоров — <a href=\"https://www.amd.com/en/products.html\">amd.com</a> — первоисточник. Официальная страница продуктов компании перечисляет процессоры AMD и прямо описывает их как CPU, а на корпоративной странице сказано, что AMD создаёт полупроводниковые продукты для вычислений. Опровержений этому не нашлось.",
+    "visible_text": "Подтверждается\n\nДа, AMD - производитель процессоров — amd.com — первоисточник. Официальная страница продуктов компании перечисляет процессоры AMD и прямо описывает их как CPU, а на корпоративной странице сказано, что AMD создаёт полупроводниковые продукты для вычислений. Опровержений этому не нашлось.",
+    "chunks": [
+      "<b>Подтверждается</b>\n\nДа, AMD - производитель процессоров — <a href=\"https://www.amd.com/en/products.html\">amd.com</a> — первоисточник. Официальная страница продуктов компании перечисляет процессоры AMD и прямо описывает их как CPU, а на корпоративной странице сказано, что AMD создаёт полупроводниковые продукты для вычислений. Опровержений этому не нашлось."
+    ],
+    "bot_calls": [
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendMessage",
+        "chat_id": -1005778012842,
+        "text": "<b>Подтверждается</b>\n\nДа, AMD - производитель процессоров — <a href=\"https://www.amd.com/en/products.html\">amd.com</a> — первоисточник. Официальная страница продуктов компании перечисляет процессоры AMD и прямо описывает их как CPU, а на корпоративной странице сказано, что AMD создаёт полупроводниковые продукты для вычислений. Опровержений этому не нашлось.",
+        "parse_mode": "HTML",
+        "reply_to_message_id": 1901,
+        "sent_message_id": 1001
+      }
+    ],
+    "ledger_rows": [
+      {
+        "output_id": 1,
+        "bot_user_id": 42,
+        "chat_id": -1005778012842,
+        "tg_message_id": 1001,
+        "revision_no": 1,
+        "sent_at": 1797854400,
+        "parent_message_ref": "tg:1901",
+        "output_kind": "rich_message",
+        "content_text": "Подтверждается\n\nДа, AMD - производитель процессоров — amd.com — первоисточник. Официальная страница продуктов компании перечисляет процессоры AMD и прямо описывает их как CPU, а на корпоративной странице сказано, что AMD создаёт полупроводниковые продукты для вычислений. Опровержений этому не нашлось.",
+        "content_ref": null,
+        "content_hash": "4f9bb074276f4873093895bcd3a7d2eea762eabae668d2072e52de836148cc4f",
+        "correlation_id": "e8e57d0a030f4720a631313a0db73337",
+        "source_feature": "factcheck",
+        "delivery_status": "delivered",
+        "created_at": 1797854400
+      }
+    ]
+  },
+  "factcheck_runs": [
+    {
+      "run_id": "tfr-0790172eaf174357",
+      "access_scope": "chat:-1005778012842",
+      "chat_id": -1005778012842,
+      "trigger_tg_message_id": 5000,
+      "target_tg_message_id": 1901,
+      "target_revision": 1,
+      "target_content_hash": "f467b881e5b85f370ea7e4fa139b19cd280d04a198ea9a2ea460637f4610473e",
+      "claim_text": "AMD — производитель процессоров.",
+      "claim_span": null,
+      "source_type": "text",
+      "attribution": {
+        "author": "Автор поста"
+      },
+      "origin_type": null,
+      "repost_received_at": 1797854100,
+      "original_published_at": 1797854100,
+      "original_published_precision": "day",
+      "claim_period_from": null,
+      "claim_period_to": null,
+      "date_source": "telegram_message",
+      "date_timezone": null,
+      "date_uncertainty": {},
+      "requested_mode": "contextual",
+      "assessment_mode": "contextual",
+      "analysis_as_of": 1797854400,
+      "related_asset_id": null,
+      "related_analysis_revision": null,
+      "factual_verdict": "supported",
+      "temporal_status": "current",
+      "evaluated_period": {
+        "from": null,
+        "precision": "unknown",
+        "to": null
+      },
+      "verdict_text": "Да, AMD - производитель процессоров. Официальная страница продуктов компании перечисляет процессоры AMD и прямо описывает их как CPU, а на корпоративной странице сказано, что AMD создаёт полупроводниковые продукты для вычислений. Опровержений этому не нашлось.",
+      "verdict_uncertainty": {
+        "summary": "Официальные страницы AMD прямо говорят о процессорах AMD как о CPU и о полупроводниковых продуктах компании; сведений, опровергающих утверждение, не найдено.",
+        "verified_blocks": [
+          {
+            "claim_ids": [
+              "c1"
+            ],
+            "evidence_ids": [
+              "ev-2"
+            ],
+            "non_factual": false,
+            "text": "Да, AMD - производитель процессоров. "
+          },
+          {
+            "claim_ids": [
+              "c1"
+            ],
+            "evidence_ids": [
+              "ev-2"
+            ],
+            "non_factual": false,
+            "text": "Официальная страница продуктов компании перечисляет процессоры AMD и прямо описывает их как CPU, а на корпоративной странице сказано, что AMD создаёт полупроводниковые продукты для вычислений. Опровержений этому не нашлось."
+          }
+        ]
+      },
+      "stage_trace": [
+        {
+          "outcome": "success",
+          "stage": "target_resolve"
+        },
+        {
+          "outcome": "success",
+          "stage": "origin_date_resolve"
+        },
+        {
+          "outcome": "success",
+          "stage": "claim_decompose"
+        },
+        {
+          "outcome": "success",
+          "reason": "unified_retrieval",
+          "stage": "temporal_search"
+        },
+        {
+          "outcome": "success",
+          "stage": "evidence_validate"
+        },
+        {
+          "outcome": "success",
+          "stage": "verdict"
+        },
+        {
+          "outcome": "validated",
+          "stage": "verdict"
+        },
+        {
+          "outcome": "success",
+          "stage": "verbalize"
+        },
+        {
+          "calls": [
+            {
+              "outcome": "ok",
+              "provider": "controlled_search",
+              "query": "AMD processors official company products site:amd.com",
+              "reason": "ok"
+            },
+            {
+              "outcome": "ok",
+              "provider": "controlled_search",
+              "query": "AMD производитель процессоров официальный сайт amd.com products processors site:amd.com",
+              "reason": "ok"
+            },
+            {
+              "outcome": "ok",
+              "provider": "controlled_search",
+              "query": "AMD is a producer of computer processors evidence official site:amd.com",
+              "reason": "ok"
+            }
+          ],
+          "outcome": "success",
+          "search_status": "provider_ok",
+          "stage": "provider_calls"
+        },
+        {
+          "stage": "deliver",
+          "outcome": "success"
+        }
+      ],
+      "fallback_used": 0,
+      "cache_hit": 0,
+      "pipeline_version": "tf3",
+      "tz_resolution_version": "tzr1",
+      "reason": null,
+      "revision": 1,
+      "created_at": 1797854400,
+      "updated_at": 1797854400,
+      "correlation_id": "e8e57d0a030f4720a631313a0db73337"
+    }
+  ],
+  "factcheck_evidence": [
+    {
+      "id": 1,
+      "run_id": "tfr-0790172eaf174357",
+      "claim_part": null,
+      "url": "https://www.amd.com/en/corporate.html",
+      "support": "Our Company\n\nAMD is the high performance and adaptive computing leader, powering the products and services that help solve the world’s most important challenges. Our technologies advance the future of the data center, embedded, gaming and PC markets.\n\nFounded in 1969 as a Silicon Valley start-up, the AMD journey began with dozens of employees who were passionate about creating leading-edge semiconductor products. AMD has grown into a global company setting the standard for modern computing, with many important industry firsts and major technological achievements along the way.\n\nOur Vision\n\nHigh performance and adaptive computing is transforming our lives.\n\nOur Mission\n\nBuild great products that accelerate next-generation computing experiences.\n\nTo achieve real progress, it takes ground-breaking innovation and human ingenuity working together to create something exceptional.\n\nAdvancing Corporate Responsibility\n\nCorporate responsibility is integral to how we operate as a global business, valued partner and trusted employer. From advancing high-performance and energy-efficient computing to cultivating an innovative, inclusive workforce, we are committed to driving the computing industry forward responsibly.\n\nBuilding AMD and the Culture with Progressive Leadership\n\nOur executive team continues to build a culture of execution excellence and inclusiveness of diverse perspectives while pushing the limits of innovation.\n\nResearch\n\nAMD Research is the leading industry research lab where great ideas and innovation are transforming the future.\n\nInnovation\n\nAMD is driving innovation in high performance and adaptive computing technologies.\n\nQuality\n\nThe AMD Quality Policy is a declaration of our commitment to uphold our products to the highest standards.\n\nAMD CAREERS\n\nAdvance your career, and the world.\n\nEvery role at AMD contributes to something bigger – technology that moves the world forward. Join our team.",
+      "source_ref": null,
+      "published_at": 1797811200,
+      "published_at_source": "planner_fetch",
+      "retrieved_at": 1797854400,
+      "temporal_relevance": null,
+      "relation": null,
+      "source_kind": "primary",
+      "created_at": 1797854400,
+      "evidence_id": "ev-1",
+      "opened": 1,
+      "strength": ""
+    },
+    {
+      "id": 2,
+      "run_id": "tfr-0790172eaf174357",
+      "claim_part": "c1",
+      "url": "https://www.amd.com/en/products.html",
+      "support": "Products for Every Workload\n\nGaming & Content Creation\n\nRyzen™ processors and Radeon™ graphics\n\nBusiness & Enterprise IT\n\nEPYC™ processors and Pensando™ DPUs\n\nAI & High-Performance Computing\n\nInstinct™ accelerators and ROCm™ software\n\nEmbedded & Edge Systems\n\nVersal™ SoCs, FPGAs, and Kria™ SOMs\n\nProcessors\n\nAMD processors are CPUs designed for servers, workstations, desktops, laptops, and embedded systems.\n\nThese processors support multitasking environments and modern applications across consumer and enterprise computing platforms.\n\nData Center\n\nBusiness Systems\n\nPersonal & Gaming\n\nEmbedded\n\nGraphics\n\nAMD Radeon™ graphics cards deliver visual performance for gaming, professional visualization, and creative workloads.\n\nThese GPUs support real-time graphics, rendering, and compute acceleration across a range of systems.\n\nWorkstations\n\nDesktops\n\nLaptops\n\nData Center Accelerators\n\nAMD accelerators support artificial intelligence, high-performance computing, and large-scale data center workloads.\n\nThese technologies work alongside AMD CPUs to enable scalable compute performance.\n\nGPU Accelerators\n\nAdaptive Accelerators\n\nDPU Accelerators\n\nAdaptive SoCs, FPGAs, and Embedded Systems\n\nAMD adaptive computing platforms provide flexible hardware architectures for embedded systems and specialized workloads.\n\nThese technologies allow developers to optimize performance for industrial, automotive, communications, and edge computing applications.\n\nAdaptive SoCs & FPGA\n\nSystem-on-Modules (SOMs)\n\nNetworking Infrastructure\n\nAMD networking technologies support high-performance data center networking and cloud infrastructure.\n\nThese programmable networking platforms enable scalable connectivity and infrastructure management.\n\nEthernet Adapters\n\nDPU / SmartNIC Infrastructure\n\nSoftware and Developer Tools\n\nAMD software platforms help developers and users optimize performance across AMD hardware.\n\nThese tools support AI development, gaming systems, data center infrastructure, and adaptive computing platforms.",
+      "source_ref": null,
+      "published_at": 1797811200,
+      "published_at_source": "planner_fetch",
+      "retrieved_at": 1797854400,
+      "temporal_relevance": null,
+      "relation": "supports",
+      "source_kind": "primary",
+      "created_at": 1797854400,
+      "evidence_id": "ev-2",
+      "opened": 1,
+      "strength": "direct"
+    }
+  ],
+  "provenance_source_refs": [],
+  "provenance_evidence_links": [],
+  "mca_events": [],
+  "search_calls": [
+    {
+      "provider": "controlled_search",
+      "query": "AMD processors official company products site:amd.com",
+      "max_symbols": 2500,
+      "relevance_terms": null,
+      "timeout_budget": 119.99998701491859,
+      "returned_urls": [
+        "https://www.amd.com/en/corporate.html",
+        "https://www.amd.com/en/products.html"
+      ],
+      "returned_files": [
+        "a9_amd_corporate.html",
+        "a9_amd_products.html"
+      ],
+      "out_chars": 561
+    },
+    {
+      "method": "search",
+      "query": "AMD processors official company products site:amd.com",
+      "status": "ok",
+      "out_chars": 561,
+      "duration_ms": 1,
+      "trace": {
+        "provider": "controlled_search",
+        "reason": "ok",
+        "attempts": [
+          {
+            "provider": "controlled_search",
+            "outcome": "ok",
+            "reason": "ok",
+            "latency_ms": 1
+          }
+        ]
+      }
+    },
+    {
+      "provider": "controlled_search",
+      "query": "AMD производитель процессоров официальный сайт amd.com products processors site:amd.com",
+      "max_symbols": 2500,
+      "relevance_terms": null,
+      "timeout_budget": 119.99864461098332,
+      "returned_urls": [
+        "https://www.amd.com/en/products.html",
+        "https://www.amd.com/en/corporate.html"
+      ],
+      "returned_files": [
+        "a9_amd_products.html",
+        "a9_amd_corporate.html"
+      ],
+      "out_chars": 561
+    },
+    {
+      "method": "search",
+      "query": "AMD производитель процессоров официальный сайт amd.com products processors site:amd.com",
+      "status": "ok",
+      "out_chars": 561,
+      "duration_ms": 0,
+      "trace": {
+        "provider": "controlled_search",
+        "reason": "ok",
+        "attempts": [
+          {
+            "provider": "controlled_search",
+            "outcome": "ok",
+            "reason": "ok",
+            "latency_ms": 1
+          }
+        ]
+      }
+    },
+    {
+      "provider": "controlled_search",
+      "query": "AMD is a producer of computer processors evidence official site:amd.com",
+      "max_symbols": 2500,
+      "relevance_terms": null,
+      "timeout_budget": 119.99771990592126,
+      "returned_urls": [
+        "https://www.amd.com/en/products.html",
+        "https://www.amd.com/en/corporate.html"
+      ],
+      "returned_files": [
+        "a9_amd_products.html",
+        "a9_amd_corporate.html"
+      ],
+      "out_chars": 561
+    },
+    {
+      "method": "search",
+      "query": "AMD is a producer of computer processors evidence official site:amd.com",
+      "status": "ok",
+      "out_chars": 561,
+      "duration_ms": 0,
+      "trace": {
+        "provider": "controlled_search",
+        "reason": "ok",
+        "attempts": [
+          {
+            "provider": "controlled_search",
+            "outcome": "ok",
+            "reason": "ok",
+            "latency_ms": 1
+          }
+        ]
+      }
+    }
+  ],
+  "fetch_calls": [
+    {
+      "url": "https://www.amd.com/en/corporate.html",
+      "status": "ok",
+      "file": "a9_amd_corporate.html",
+      "bytes": 197125,
+      "sha256": "64d103bee03ecb29dd7e510174292d67eebc2144fa502e6d9d1ace998be9ef28",
+      "encoding": "utf-8",
+      "duration_ms": 0
+    },
+    {
+      "url": "https://www.amd.com/en/products.html",
+      "status": "ok",
+      "file": "a9_amd_products.html",
+      "bytes": 214808,
+      "sha256": "ec744e3807b75f75279976c47372c4a1730e573f64af1790c8c9c98181bcc788",
+      "encoding": "utf-8",
+      "duration_ms": 0
+    }
+  ],
+  "llm_call_count": 7,
+  "virtual_state": {
+    "chat_id": -1005778012842,
+    "chat_type": "supergroup",
+    "owner_id": 9001,
+    "member_count": 4,
+    "virtual_time": 1797854400,
+    "users": [
+      {
+        "user_id": 7001,
+        "role": "member",
+        "first_name": "Пользователь",
+        "last_name": "",
+        "username": "user7001",
+        "nickname": "",
+        "is_bot": false,
+        "status": "member",
+        "is_member": true,
+        "until_date": 0,
+        "permissions": {}
+      },
+      {
+        "user_id": 7101,
+        "role": "member",
+        "first_name": "Друг",
+        "last_name": "",
+        "username": "friend7101",
+        "nickname": "",
+        "is_bot": false,
+        "status": "member",
+        "is_member": true,
+        "until_date": 0,
+        "permissions": {}
+      },
+      {
+        "user_id": 9001,
+        "role": "owner",
+        "first_name": "Владелец",
+        "last_name": "",
+        "username": "owner",
+        "nickname": "",
+        "is_bot": false,
+        "status": "creator",
+        "is_member": true,
+        "until_date": 0,
+        "permissions": {}
+      },
+      {
+        "user_id": 30000,
+        "role": "bot",
+        "first_name": "Бот",
+        "last_name": "",
+        "username": "adminbot",
+        "nickname": "",
+        "is_bot": true,
+        "status": "administrator",
+        "is_member": true,
+        "until_date": 0,
+        "permissions": {}
+      }
+    ],
+    "messages": [
+      {
+        "chat_id": -1005778012842,
+        "message_id": 1001,
+        "text": "<b>Подтверждается</b>\n\nДа, AMD - производитель процессоров — <a href=\"https://www.amd.com/en/products.html\">amd.com</a> — первоисточник. Официальная страница продуктов компании перечисляет процессоры AMD и прямо описывает их как CPU, а на корпоративной странице сказано, что AMD создаёт полупроводниковые продукты для вычислений. Опровержений этому не нашлось.",
+        "reply_markup": null,
+        "seq": 1,
+        "delivery": {
+          "segments": [
+            {
+              "kind": "verdict",
+              "start": 0,
+              "end": 21
+            },
+            {
+              "kind": "authorial",
+              "start": 23,
+              "end": 360
+            }
+          ]
+        },
+        "reply_to_message_id": 1901
+      }
+    ],
+    "ephemeral_messages": [],
+    "rich_messages": [],
+    "polls": [],
+    "pinned": [],
+    "media_sent": [],
+    "files": [],
+    "logs": {
+      "restricted": [],
+      "banned": [],
+      "unbanned": [],
+      "deleted": [],
+      "unpins": []
+    }
+  }
+}
