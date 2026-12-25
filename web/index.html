@@ -9135,6 +9135,11 @@
                                   data-random-provider-summary-limit>
                               из лимита источника {{ randomActivityView.bufferMax }}</span>
                           </div>
+                          <div class="random-provider-row__health text-xs text-gray-500 min-w-0"
+                               :data-random-provider-summary-health="p.id">
+                            последний валидный sample: {{ randomProviderHealthView(p.id).lastValidSampleLabel }}
+                            <span class="text-gray-600"> · возраст: {{ randomProviderHealthView(p.id).sampleAgeLabel }}</span>
+                          </div>
                         </div>
                       </div>
                       <div class="text-xs text-gray-500 mt-3" data-random-last-draw-line>
@@ -9181,6 +9186,144 @@
                       </div>
                       <div class="text-xs text-gray-500" data-random-ibm-last-refill>
                         Последнее пополнение: {{ randomProviderCard('ibm_quantum').lastRefill }}
+                      </div>
+                      <div class="mt-2 text-xs space-y-1"
+                           data-random-provider-health="ibm_quantum">
+                        <div class="flex items-center gap-2 flex-wrap">
+                          <span class="text-gray-400">Здоровье:</span>
+                          <span class="badge"
+                                :class="randomProviderHealthView('ibm_quantum').serviceCls"
+                                data-random-health-status>{{ randomProviderHealthView('ibm_quantum').serviceLabel }}</span>
+                          <span class="text-gray-500" data-random-health-sample>
+                            sample: {{ randomProviderHealthView('ibm_quantum').lastValidSampleLabel }}
+                            · возраст: {{ randomProviderHealthView('ibm_quantum').sampleAgeLabel }}
+                          </span>
+                          <span v-if="randomProviderHealthView('ibm_quantum').ttlLabel"
+                                class="text-gray-600">· {{ randomProviderHealthView('ibm_quantum').ttlLabel }}</span>
+                        </div>
+                        <div class="text-gray-500" data-random-health-details>
+                          проверка: {{ randomProviderHealthView('ibm_quantum').lastCheckedLabel }}
+                          ({{ randomProviderHealthView('ibm_quantum').probeAgeLabel }})
+                          · ответ: {{ randomProviderHealthView('ibm_quantum').latencyLabel }}
+                          · p95: {{ randomProviderHealthView('ibm_quantum').p95Label }}
+                          · ошибок подряд: {{ randomProviderHealthView('ibm_quantum').failures }}
+                          <span v-if="randomProviderHealthView('ibm_quantum').circuitLabel !== '—'">
+                            · предохранитель: {{ randomProviderHealthView('ibm_quantum').circuitLabel }}</span>
+                          <span v-if="randomProviderHealthView('ibm_quantum').nextProbeLabel !== '—'">
+                            · следующая попытка: {{ randomProviderHealthView('ibm_quantum').nextProbeLabel }}</span>
+                          <span v-if="randomProviderHealthView('ibm_quantum').errorLabel !== '—'">
+                            · ошибка: {{ randomProviderHealthView('ibm_quantum').errorLabel }}</span>
+                        </div>
+                        <div class="text-gray-500" data-random-health-extra>
+                          ready pool: {{ randomProviderHealthView('ibm_quantum').bytesReadyLabel }} байт
+                        </div>
+                        <details v-if="randomProviderHealthView('ibm_quantum').probeLog.length"
+                                 class="mt-1" data-random-probe-log>
+                          <summary class="cursor-pointer select-none text-gray-400">Журнал проверок ({{ randomProviderHealthView('ibm_quantum').probeLog.length }})</summary>
+                          <div v-for="(item, idx) in randomProviderHealthView('ibm_quantum').probeLog"
+                               :key="'pl-ibm-' + idx" class="text-gray-500"
+                               data-random-probe-entry>
+                            {{ item.checkedAtLabel }} ·
+                            <span class="badge" :class="item.cls">{{ item.outcomeLabel }}</span>
+                            · {{ item.latencyLabel }} · значений: {{ item.lengthLabel }}
+                            · {{ item.validationLabel }}
+                            <span v-if="item.blockerLabel"> · {{ item.blockerLabel }}</span>
+                            <span v-if="item.cached"> · кэш</span>
+                          </div>
+                        </details>
+                      </div>
+                      <div v-if="randomIbmRuntimeCard().present"
+                           class="mt-2 rounded-lg bg-white/5 px-2 py-1 text-xs space-y-1"
+                           data-random-ibm-runtime>
+                        <div class="flex items-center gap-2 flex-wrap"
+                             data-random-ibm-runtime-states>
+                          <span>Доступ:
+                            <span class="badge"
+                                  :class="randomIbmRuntimeCard().connected.cls"
+                                  data-random-ibm-connected>{{ randomIbmRuntimeCard().connected.label }}</span>
+                            <span class="text-gray-600 ml-1">{{ randomIbmRuntimeCard().connectedAtLabel }}</span>
+                          </span>
+                          <span>Backend:
+                            <span class="badge"
+                                  :class="randomIbmRuntimeCard().backendOperational.cls"
+                                  data-random-ibm-backend>{{ randomIbmRuntimeCard().backendOperational.label }}</span>
+                          </span>
+                          <span>Последнее измерение QPU:
+                            <span class="badge"
+                                  :class="randomIbmRuntimeCard().lastQpu.cls"
+                                  data-random-ibm-last-qpu>{{ randomIbmRuntimeCard().lastQpu.label }}</span>
+                            <span class="text-gray-600 ml-1">{{ randomIbmRuntimeCard().lastQpuAtLabel }}</span>
+                          </span>
+                        </div>
+                        <div class="text-gray-500" data-random-ibm-queue>
+                          backend: {{ randomIbmRuntimeCard().selectedBackend }}
+                          · очередь выбранного: {{ randomIbmRuntimeCard().selectedQueue }}
+                          <span v-if="randomIbmRuntimeCard().queues.length"> · очереди:
+                            <span v-for="q in randomIbmRuntimeCard().queues"
+                                  :key="'ibm-q-' + q.name">{{ q.name }}: {{ q.pendingLabel }}{{ q.selected ? ' (выбран)' : '' }}; </span>
+                          </span>
+                        </div>
+                        <div class="text-gray-500" data-random-ibm-jobs>
+                          активная задача: {{ randomIbmRuntimeCard().activeJobLabel }}
+                          · в работе: {{ randomIbmRuntimeCard().inflightJobs }}
+                          (лимит {{ randomIbmRuntimeCard().maxInflight }})
+                          <div v-for="j in randomIbmRuntimeCard().jobs"
+                               :key="'ibm-job-' + j.jobId" class="text-gray-600">
+                            · {{ j.jobId }} · {{ j.status }} · {{ j.backend }}
+                            · {{ j.createdAtLabel }}
+                            <span v-if="j.errorLabel"> · {{ j.errorLabel }}</span>
+                          </div>
+                        </div>
+                        <div class="text-gray-500" data-random-ibm-quota>
+                          тариф: {{ randomIbmRuntimeCard().plan }}
+                          · остаток квоты: {{ randomIbmRuntimeCard().quotaRemainingLabel }}
+                          · задачи за сутки: {{ randomIbmRuntimeCard().jobsTodayLabel }}
+                          · QPU за сутки: {{ randomIbmRuntimeCard().qpuTodayLabel }}
+                          <span v-if="randomIbmRuntimeCard().usageRemainingRuLabel !== 'нет данных'">
+                            · usage RU: {{ randomIbmRuntimeCard().usageRemainingRuLabel }}</span>
+                          <span v-if="randomIbmRuntimeCard().usageRemainingSecLabel !== 'нет данных'">
+                            · usage сек: {{ randomIbmRuntimeCard().usageRemainingSecLabel }}</span>
+                          <span v-if="randomIbmRuntimeCard().usageLimitReached"
+                                class="text-amber-300"> · лимит usage достигнут</span>
+                        </div>
+                        <div class="text-gray-500" data-random-ibm-pool>
+                          ready pool: {{ randomIbmRuntimeCard().poolBitsReady }} бит
+                          ({{ randomIbmRuntimeCard().poolBitsClaimed }} занято)
+                          · claims: {{ randomIbmRuntimeCard().poolClaims }}
+                          · пулов: {{ randomIbmRuntimeCard().poolPools }}
+                          · поздно в пул: {{ randomIbmRuntimeCard().poolLateToPool }}
+                          ({{ randomIbmRuntimeCard().poolLateRateLabel }})
+                          · последнее измерение: {{ randomIbmRuntimeCard().poolLastMeasuredLabel }}
+                          <span v-if="randomIbmRuntimeCard().poolLastClaimLabel !== '—'">
+                            · последнее использование: {{ randomIbmRuntimeCard().poolLastClaimLabel }}</span>
+                        </div>
+                        <div class="text-gray-500" data-random-ibm-rates>
+                          свежие попытки: {{ randomIbmRuntimeCard().freshAttemptRateLabel }}
+                          · успевшие в срок: {{ randomIbmRuntimeCard().freshDeadlineRateLabel }}
+                          · поздно в пул: {{ randomIbmRuntimeCard().lateToPoolRateLabel }}
+                          · адаптивное ожидание: {{ randomIbmRuntimeCard().adaptiveWaitLabel }}
+                        </div>
+                        <div class="text-gray-500" data-random-ibm-fallback>
+                          fallback: {{ randomIbmRuntimeCard().fallbackEnabled }}
+                          · порядок: {{ randomIbmRuntimeCard().fallbackOrder }}
+                          ({{ randomIbmRuntimeCard().fallbackOrderMode }})
+                          · причина: {{ randomIbmRuntimeCard().fallbackReason }}
+                          · блокер: {{ randomIbmRuntimeCard().fallbackBlocker }}
+                          · резервный провайдер: {{ randomIbmRuntimeCard().fallbackProvider }}
+                          · локальный откат разрешён: {{ randomIbmRuntimeCard().fallbackLocalAllowed }}
+                          <span v-if="randomIbmRuntimeCard().fallbackLastReason !== '—'">
+                            · последний откат: {{ randomIbmRuntimeCard().fallbackLastReason }}
+                            ({{ randomIbmRuntimeCard().fallbackLastAtLabel }})</span>
+                          <div v-if="randomIbmRuntimeCard().fallbackSkipped.length"
+                               class="text-gray-600">
+                            пропущены: {{ randomIbmRuntimeCard().fallbackSkipped.join('; ') }}
+                          </div>
+                        </div>
+                        <div class="text-gray-600" data-random-ibm-runtime-config>
+                          ключ: {{ randomIbmRuntimeCard().keyPresent ? 'настроен' : 'не настроен' }}
+                          · CRN/instance: {{ randomIbmRuntimeCard().crnPresent ? 'настроен' : 'не настроен' }}
+                          · SDK: {{ randomIbmRuntimeCard().dependencyAvailable ? 'доступен' : 'недоступен' }}
+                        </div>
                       </div>
                       <div v-if="randomIbmDiagnosisView().available"
                            class="text-xs mt-1" data-random-ibm-diagnosis>
@@ -9341,6 +9484,51 @@
                       <div class="text-xs text-gray-500" data-random-anu-last-refill>
                         Последнее пополнение: {{ randomProviderCard('anu').lastRefill }}
                       </div>
+                      <div class="mt-2 text-xs space-y-1"
+                           data-random-provider-health="anu">
+                        <div class="flex items-center gap-2 flex-wrap">
+                          <span class="text-gray-400">Здоровье:</span>
+                          <span class="badge"
+                                :class="randomProviderHealthView('anu').serviceCls"
+                                data-random-health-status>{{ randomProviderHealthView('anu').serviceLabel }}</span>
+                          <span class="text-gray-500" data-random-health-sample>
+                            sample: {{ randomProviderHealthView('anu').lastValidSampleLabel }}
+                            · возраст: {{ randomProviderHealthView('anu').sampleAgeLabel }}
+                          </span>
+                          <span v-if="randomProviderHealthView('anu').ttlLabel"
+                                class="text-gray-600">· {{ randomProviderHealthView('anu').ttlLabel }}</span>
+                        </div>
+                        <div class="text-gray-500" data-random-health-details>
+                          проверка: {{ randomProviderHealthView('anu').lastCheckedLabel }}
+                          ({{ randomProviderHealthView('anu').probeAgeLabel }})
+                          · ответ: {{ randomProviderHealthView('anu').latencyLabel }}
+                          · p95: {{ randomProviderHealthView('anu').p95Label }}
+                          · ошибок подряд: {{ randomProviderHealthView('anu').failures }}
+                          <span v-if="randomProviderHealthView('anu').circuitLabel !== '—'">
+                            · предохранитель: {{ randomProviderHealthView('anu').circuitLabel }}</span>
+                          <span v-if="randomProviderHealthView('anu').nextProbeLabel !== '—'">
+                            · следующая попытка: {{ randomProviderHealthView('anu').nextProbeLabel }}</span>
+                          <span v-if="randomProviderHealthView('anu').errorLabel !== '—'">
+                            · ошибка: {{ randomProviderHealthView('anu').errorLabel }}</span>
+                        </div>
+                        <div class="text-gray-500" data-random-health-extra>
+                          остаток квоты: {{ randomProviderHealthView('anu').quotaLabel }}
+                        </div>
+                        <details v-if="randomProviderHealthView('anu').probeLog.length"
+                                 class="mt-1" data-random-probe-log>
+                          <summary class="cursor-pointer select-none text-gray-400">Журнал проверок ({{ randomProviderHealthView('anu').probeLog.length }})</summary>
+                          <div v-for="(item, idx) in randomProviderHealthView('anu').probeLog"
+                               :key="'pl-anu-' + idx" class="text-gray-500"
+                               data-random-probe-entry>
+                            {{ item.checkedAtLabel }} ·
+                            <span class="badge" :class="item.cls">{{ item.outcomeLabel }}</span>
+                            · {{ item.latencyLabel }} · значений: {{ item.lengthLabel }}
+                            · {{ item.validationLabel }}
+                            <span v-if="item.blockerLabel"> · {{ item.blockerLabel }}</span>
+                            <span v-if="item.cached"> · кэш</span>
+                          </div>
+                        </details>
+                      </div>
                       <template v-if="isGlobalAdmin && randomAnuKeyItem()">
                         <secret-field class="mt-2"
                           :title="randomAnuKeyItem().title"
@@ -9426,6 +9614,51 @@
                       </div>
                       <div class="text-xs text-gray-500" data-random-lfdr-last-refill>
                         Последнее пополнение: {{ randomProviderCard('lfdr').lastRefill }}
+                      </div>
+                      <div class="mt-2 text-xs space-y-1"
+                           data-random-provider-health="lfdr">
+                        <div class="flex items-center gap-2 flex-wrap">
+                          <span class="text-gray-400">Здоровье:</span>
+                          <span class="badge"
+                                :class="randomProviderHealthView('lfdr').serviceCls"
+                                data-random-health-status>{{ randomProviderHealthView('lfdr').serviceLabel }}</span>
+                          <span class="text-gray-500" data-random-health-sample>
+                            sample: {{ randomProviderHealthView('lfdr').lastValidSampleLabel }}
+                            · возраст: {{ randomProviderHealthView('lfdr').sampleAgeLabel }}
+                          </span>
+                          <span v-if="randomProviderHealthView('lfdr').ttlLabel"
+                                class="text-gray-600">· {{ randomProviderHealthView('lfdr').ttlLabel }}</span>
+                        </div>
+                        <div class="text-gray-500" data-random-health-details>
+                          проверка: {{ randomProviderHealthView('lfdr').lastCheckedLabel }}
+                          ({{ randomProviderHealthView('lfdr').probeAgeLabel }})
+                          · ответ: {{ randomProviderHealthView('lfdr').latencyLabel }}
+                          · p95: {{ randomProviderHealthView('lfdr').p95Label }}
+                          · ошибок подряд: {{ randomProviderHealthView('lfdr').failures }}
+                          <span v-if="randomProviderHealthView('lfdr').circuitLabel !== '—'">
+                            · предохранитель: {{ randomProviderHealthView('lfdr').circuitLabel }}</span>
+                          <span v-if="randomProviderHealthView('lfdr').nextProbeLabel !== '—'">
+                            · следующая попытка: {{ randomProviderHealthView('lfdr').nextProbeLabel }}</span>
+                          <span v-if="randomProviderHealthView('lfdr').errorLabel !== '—'">
+                            · ошибка: {{ randomProviderHealthView('lfdr').errorLabel }}</span>
+                        </div>
+                        <div class="text-gray-500" data-random-health-extra>
+                          возраст seed: {{ randomProviderHealthView('lfdr').seedAgeLabel }}
+                        </div>
+                        <details v-if="randomProviderHealthView('lfdr').probeLog.length"
+                                 class="mt-1" data-random-probe-log>
+                          <summary class="cursor-pointer select-none text-gray-400">Журнал проверок ({{ randomProviderHealthView('lfdr').probeLog.length }})</summary>
+                          <div v-for="(item, idx) in randomProviderHealthView('lfdr').probeLog"
+                               :key="'pl-lfdr-' + idx" class="text-gray-500"
+                               data-random-probe-entry>
+                            {{ item.checkedAtLabel }} ·
+                            <span class="badge" :class="item.cls">{{ item.outcomeLabel }}</span>
+                            · {{ item.latencyLabel }} · значений: {{ item.lengthLabel }}
+                            · {{ item.validationLabel }}
+                            <span v-if="item.blockerLabel"> · {{ item.blockerLabel }}</span>
+                            <span v-if="item.cached"> · кэш</span>
+                          </div>
+                        </details>
                       </div>
                       <button type="button" class="btn-ghost text-xs mt-2"
                               :disabled="!randomProviderCard('lfdr').canCheck || randomCheckBusy"
@@ -12084,7 +12317,11 @@
                   <div v-else data-mca17c="runs-list" class="space-y-1 max-h-96 overflow-y-auto">
                     <div v-for="r in mca17cRuns" :key="'run' + r.pipeline_run_id"
                          class="flex items-center gap-2 flex-wrap rounded px-1 py-0.5 cursor-pointer hover:bg-white/5"
-                         @click="oversightOpenRun(r.pipeline_run_id)">
+                         role="button" tabindex="0"
+                         :aria-label="'Открыть трассу ' + r.pipeline_run_id"
+                         @click="oversightOpenRun(r.pipeline_run_id)"
+                         @keydown.enter.prevent="oversightOpenRun(r.pipeline_run_id)"
+                         @keydown.space.prevent="oversightOpenRun(r.pipeline_run_id)">
                       <span class="badge" :class="oversightRunBadge(r)">
                         {{ oversightRunStatusLabel(r) }}
                       </span>
@@ -23022,6 +23259,61 @@
                 Источник случайности выключен — новых записей, запросов и событий нет.
               </div>
               <template v-else-if="randomSource.ready">
+                <!-- S-01/S-02/U-01: измеренное здоровье провайдеров и
+                     durable-воронка QAN из серверного /api/status.random.
+                     Никаких сетевых вызовов при открытии/refresh; мёртвые
+                     или устаревшие карточки не зеленеют. -->
+                <div class="mt-2 text-xs space-y-1" data-random-health-summary>
+                  <div class="flex items-center gap-2 flex-wrap"
+                       data-random-health-providers>
+                    <span class="text-gray-400">Провайдеры:</span>
+                    <span v-for="p in randomSource.providers"
+                          :key="'rnd-health-' + p.id"
+                          class="inline-flex items-center gap-1 flex-wrap"
+                          :data-random-health-provider="p.id">
+                      <span>{{ randomProviderLabel(p.id) }}</span>
+                      <span class="badge"
+                            :class="randomProviderHealthView(p.id).serviceCls"
+                            data-random-health-state>{{ randomProviderHealthView(p.id).serviceLabel }}</span>
+                      <span class="text-gray-500" data-random-health-sample>
+                        sample: {{ randomProviderHealthView(p.id).lastValidSampleLabel }}
+                        <span class="text-gray-600">({{ randomProviderHealthView(p.id).sampleAgeLabel }})</span>
+                      </span>
+                    </span>
+                  </div>
+                  <div data-random-funnel-block
+                       :data-random-funnel-state="randomFunnelView().state">
+                    <span class="text-gray-400">Воронка случайности<span v-if="randomFunnelView().windowDays"> · окно {{ randomFunnelView().windowDays }} дн</span>:</span>
+                    <span class="badge ml-1"
+                          :class="randomFunnelView().stateCls"
+                          data-random-funnel-state-badge>{{ randomFunnelView().stateLabel }}</span>
+                    <span v-if="randomFunnelView().ready" class="text-gray-500 ml-1"
+                          data-random-funnel-counts>
+                      прогонов {{ randomFunnelView().counts.runs == null ? '—' : randomFunnelView().counts.runs }}
+                      · предложено {{ randomFunnelView().counts.suggested == null ? '—' : randomFunnelView().counts.suggested }}
+                      · принято {{ randomFunnelView().counts.accepted == null ? '—' : randomFunnelView().counts.accepted }}
+                      · сохранено/опубликовано {{ randomFunnelView().counts.persisted_or_published == null ? '—' : randomFunnelView().counts.persisted_or_published }}
+                    </span>
+                  </div>
+                  <div v-if="randomFunnelView().ready"
+                       class="flex flex-wrap gap-2 text-gray-500"
+                       data-random-funnel-denominators>
+                    <span v-for="d in randomFunnelView().denominators"
+                          :key="'rnd-fd-' + d.key"
+                          :data-random-funnel-denominator="d.key">
+                      {{ d.label }}: {{ d.numerator == null ? '—' : d.numerator }}
+                      / {{ d.denominator == null ? '—' : d.denominator }}
+                      · {{ d.rateLabel }}
+                    </span>
+                  </div>
+                  <div v-if="randomFunnelView().ready"
+                       class="text-gray-600" data-random-funnel-replay>
+                    {{ randomFunnelView().replayLabel }}
+                  </div>
+                  <a :href="randomRunsLink(randomFunnelView().windowDays || 30)"
+                     class="underline text-violet-300 inline-block"
+                     data-random-funnel-runs-link>Прогоны случайности в Аналитике →</a>
+                </div>
                 <!-- Wave 2: техно-детали спрятаны в <details>, но доступны
                      (честность > скрытие); ленты решений/применений живут тут же. -->
                 <details class="mt-1 text-xs" data-random-details>

@@ -3841,10 +3841,13 @@ class RandomStore:
 
         Bounded read последних партий (история не переписывается); канонический
         id определяется `canonical_provider_id`, легаси-написания суммируются
-        к своему id. Возвращает {pid: {created_at, length, batch_id}}."""
+        к своему id. Возвращает {pid: {created_at, length, batch_id,
+        config_fingerprint}}; fingerprint используется только для сверки
+        конфигурации внутри сервиса и наружу не отдаётся."""
         try:
             cursor = await self._db.db.execute(
-                "SELECT batch_id, provider, length, created_at "
+                "SELECT batch_id, provider, length, created_at, "
+                "config_fingerprint "
                 "FROM mca_random_batches "
                 "ORDER BY created_at DESC, batch_id DESC LIMIT ?",
                 (max(1, int(limit)),))
@@ -3861,6 +3864,7 @@ class RandomStore:
                 "batch_id": d.get("batch_id"),
                 "length": int(d.get("length") or 0),
                 "created_at": d.get("created_at"),
+                "config_fingerprint": d.get("config_fingerprint"),
             }
         return out
 
@@ -3896,14 +3900,14 @@ class RandomStore:
             "purpose": d.get("purpose"),
         }
 
-    async def last_check_events(self, *, limit: int = 40) -> dict:
-        """Последняя ручная проверка доступа по провайдеру из durable mca_events.
+    async def last_check_log(self, *, limit: int = 60) -> list[dict]:
+        """Durable probe-журнал `random_check` по провайдерам (bounded).
 
-        R04-04 live 2.58.372: обычный `WHERE event_name=... ORDER BY ts`
-        заставлял SQLite сканировать весь `mca_events` по idx_ts (миллионы
-        строк) в поисках редких random_check. Манипуляции проверяют только
-        глобальные события component=random (chat_id IS NULL), поэтому
-        существующий индекс `(chat_id, component)` даёт bounded lookup.
+        Тот же индекс `(chat_id, component)`, что и `last_check_events`:
+        только глобальные события component=random (chat_id IS NULL). Возвращает
+        плоский список безопасных записей (без ключей/сырых ответов); caller
+        сопоставляет `config_fp` с действующей конфигурацией и не отдаёт
+        fingerprint наружу.
         """
         try:
             cursor = await self._db.db.execute(
@@ -3915,12 +3919,12 @@ class RandomStore:
                 (max(1, int(limit)),))
             rows = await cursor.fetchall()
         except Exception:
-            return {}
-        out: dict = {}
+            return []
+        out: list[dict] = []
         for row in rows:
             d = dict(row)
             pid = canonical_provider_id(d.get("provider"))
-            if not pid or pid in out:
+            if not pid:
                 continue
             details = {}
             raw = d.get("entity_ids")
@@ -3931,9 +3935,8 @@ class RandomStore:
                         details = parsed
                 except Exception:
                     details = {}
-            if details.get("persisted") is False:
-                continue
-            out[pid] = {
+            out.append({
+                "provider_id": pid,
                 "checked_at": int(d.get("ts") or 0) or None,
                 "healthy": bool(details.get("healthy")),
                 "blocker": d.get("reason_code") or details.get("blocker"),
@@ -3941,7 +3944,7 @@ class RandomStore:
                 "reason": details.get("reason"),
                 "latency_ms": details.get("latency_ms"),
                 "length": details.get("length"),
-                "persisted": True,
+                "persisted": bool(details.get("persisted", True)),
                 "deposited": bool(details.get("deposited")),
                 "config_fp": str(details.get("config_fp") or ""),
                 "http_status": details.get("http_status"),
@@ -3950,7 +3953,30 @@ class RandomStore:
                 "retryable": details.get("retryable"),
                 "retry_state": details.get("retry_state"),
                 "cached_response": bool(details.get("cached_response")),
-            }
+                "payload_validated": details.get("payload_validated"),
+                "selected_backend": details.get("selected_backend"),
+                "queue": details.get("queue"),
+                "queues": details.get("queues"),
+            })
+        return out
+
+    async def last_check_events(self, *, limit: int = 40) -> dict:
+        """Последняя ручная проверка доступа по провайдеру из durable mca_events.
+
+        R04-04 live 2.58.372: обычный `WHERE event_name=... ORDER BY ts`
+        заставлял SQLite сканировать весь `mca_events` по idx_ts (миллионы
+        строк) в поисках редких random_check. Манипуляции проверяют только
+        глобальные события component=random (chat_id IS NULL), поэтому
+        существующий индекс `(chat_id, component)` даёт bounded lookup.
+        """
+        out: dict = {}
+        for entry in await self.last_check_log(limit=limit):
+            pid = entry["provider_id"]
+            if pid in out or not entry.get("persisted", True):
+                continue
+            item = {k: v for k, v in entry.items() if k != "provider_id"}
+            item["persisted"] = True
+            out[pid] = item
         return out
 
     async def last_refill_events(self, *, provider: str | None = None,
@@ -5135,7 +5161,10 @@ class RandomSourceService:
     def _note_ibm_success(self, *, latency_ms: int | None = None,
                           job: dict | None = None,
                           plan: str | None = None,
-                          usage: dict | None = None) -> None:
+                          usage: dict | None = None,
+                          selected_backend: str | None = None,
+                          queue: dict | None = None,
+                          queues: dict | None = None) -> None:
         # Частичный usage (refill/smoke: только usage_seconds) не должен
         # стирать полный ответ usage() с remaining RU/seconds из проверки.
         merged_usage = dict(self._ibm_health.get("usage") or {})
@@ -5153,6 +5182,13 @@ class RandomSourceService:
             "plan": plan if plan is not None
             else self._ibm_health.get("plan"),
             "usage": merged_usage or None,
+            "selected_backend": (
+                selected_backend if selected_backend is not None
+                else self._ibm_health.get("selected_backend")),
+            "queue": (dict(queue) if isinstance(queue, dict)
+                      else self._ibm_health.get("queue")),
+            "queues": (dict(queues) if isinstance(queues, dict)
+                       else self._ibm_health.get("queues")),
             "config_fp": self._ibm_config_fingerprint(),
         }
 
@@ -5170,6 +5206,9 @@ class RandomSourceService:
             "last_job": self._ibm_health.get("last_job"),
             "plan": self._ibm_health.get("plan"),
             "usage": self._ibm_health.get("usage"),
+            "selected_backend": self._ibm_health.get("selected_backend"),
+            "queue": self._ibm_health.get("queue"),
+            "queues": self._ibm_health.get("queues"),
             "config_fp": self._ibm_config_fingerprint(),
         }
 
@@ -5290,6 +5329,9 @@ class RandomSourceService:
                      self._ibm_config_fingerprint())
                 if check.get("config_fp") else None),
             "config_stale": bool(check.get("stale")),
+            "selected_backend": check.get("selected_backend"),
+            "queue": check.get("queue"),
+            "queues": check.get("queues"),
         }
         out["classification"] = classify_ibm_diagnosis(
             code=out.get("blocker") or out.get("reason"),
@@ -6648,6 +6690,30 @@ class RandomSourceService:
                       if result.get("retryable") is not None else None)),
             "cached_response": bool(result.get("cached_response")),
             "stale": bool(result.get("stale")),
+            "payload_validated": (
+                result.get("payload_validated")
+                if result.get("payload_validated") is not None else (
+                    True if (pid in (PROVIDER_ID_ANU, PROVIDER_ID_LFDR)
+                             and result.get("healthy") is True)
+                    else (False if (
+                        pid in (PROVIDER_ID_ANU, PROVIDER_ID_LFDR)
+                        and str(blocker or "") == "validation_failed")
+                        else None))),
+            # IBM read-only access metadata: queue/backends are safe public
+            # facts (no keys/CRN/tokens); kept durable so status after reload
+            # can show queue/backend separately from health.
+            "selected_backend": (
+                str(result.get("selected_backend"))[:120]
+                if result.get("selected_backend") else None),
+            "queue": (dict(result.get("queue"))
+                      if isinstance(result.get("queue"), dict) else None),
+            "queues": ({
+                str(name)[:120]: (int(pending)
+                                  if isinstance(pending, (int, float))
+                                  and not isinstance(pending, bool) else None)
+                for name, pending in (result.get("queues") or {}).items()
+                if str(name)
+            } if isinstance(result.get("queues"), dict) else None),
         }
         if persisted:
             self._last_checks[pid] = dict(info)
@@ -6675,6 +6741,10 @@ class RandomSourceService:
                 "retryable": info["retryable"],
                 "retry_state": info["retry_state"],
                 "cached_response": info["cached_response"],
+                "payload_validated": info["payload_validated"],
+                "selected_backend": info["selected_backend"],
+                "queue": info["queue"],
+                "queues": info["queues"],
             })
 
     def _apply_lfdr_check_health(self, result: dict) -> None:
@@ -6941,9 +7011,12 @@ class RandomSourceService:
                 # для ТЕКУЩЕЙ конфигурации (без замены ключа); история
                 # остаётся в mca_events/task_jobs.
                 self._note_ibm_success(
+                    latency_ms=result.get("latency_ms"),
                     job={"backend": result.get("selected_backend"),
                          "state": "access_checked"},
-                    plan=result.get("plan"), usage=result.get("usage"))
+                    plan=result.get("plan"), usage=result.get("usage"),
+                    selected_backend=result.get("selected_backend"),
+                    queue=result.get("queue"), queues=result.get("queues"))
                 self._ibm_refill_evidence_clear_current_blocker()
             else:
                 self._note_ibm_failure(
@@ -7816,8 +7889,10 @@ class RandomSourceService:
                                  db=None) -> list[dict]:
         rows = await self._ibm_task_rows(limit=limit, db=db)
         out: list[dict] = []
+        current_fp = self._ibm_config_fingerprint()
         for row in rows:
             cursor = self._ibm_cursor(row)
+            cursor_fp = str(cursor.get("config_fp") or "").strip()
             out.append({
                 "job_id": row.get("job_id"),
                 "ibm_job_id": cursor.get("job"),
@@ -7829,6 +7904,13 @@ class RandomSourceService:
                 "created_at": row.get("created_at"),
                 "updated_at": row.get("updated_at"),
                 "finished_at": row.get("finished_at"),
+                "config_matches": (
+                    bool(cursor_fp == current_fp)
+                    if cursor_fp else None),
+                "usage": cursor.get("usage"),
+                "usage_seconds": (
+                    (cursor.get("usage") or {}).get("usage_seconds")
+                    if isinstance(cursor.get("usage"), dict) else None),
             })
         return out
 
@@ -8446,6 +8528,475 @@ class RandomSourceService:
             return ANU_STATE_DEGRADED
         return ANU_STATE_ACTIVE
 
+    def _provider_breaker_view(self, pid: str) -> tuple[str, int | None]:
+        """Честное состояние breaker'а без создания клиента/сети.
+
+        `circuit_open_until`/`next_allowed_at` — monotonic-время клиента;
+        возвращаем состояние и UTC epoch следующей попытки (или None)."""
+        if pid == PROVIDER_ID_ANU:
+            client = self._client
+        elif pid == PROVIDER_ID_LFDR:
+            client = self._lfdr_client
+        elif pid == PROVIDER_ID_IBM:
+            client = self._ibm_client
+        else:
+            client = None
+        if client is None:
+            return "closed", None
+        try:
+            stats = client.status() or {}
+            now = float(self._clock())
+            until = float(stats.get("circuit_open_until") or 0.0)
+            next_allowed = float(stats.get("next_allowed_at") or 0.0)
+            probe_used = bool(getattr(client, "_probe_used", False))
+        except Exception:
+            return "closed", None
+        epoch = int(time.time())
+        if until > now:
+            return "open", epoch + int(math.ceil(until - now))
+        if next_allowed > now:
+            return "backoff", epoch + int(math.ceil(next_allowed - now))
+        if until > 0.0 and not probe_used:
+            return "half_open", None
+        return "closed", None
+
+    @staticmethod
+    def _probe_p95(values) -> int | None:
+        nums = sorted(
+            int(v) for v in values
+            if isinstance(v, (int, float)) and not isinstance(v, bool)
+            and v >= 0)
+        if not nums:
+            return None
+        idx = max(0, int(math.ceil(0.95 * len(nums))) - 1)
+        return int(nums[min(idx, len(nums) - 1)])
+
+    async def _ibm_runtime_snapshot(
+            self, *, check: dict | None, pool: dict, jobs: list,
+            selection, prng_setting, state: dict, now: int,
+            db_obj=None) -> dict:
+        """S-02: раздельные факты IBM — connected / backend_operational /
+        last_qpu_job_completed, quota/usage, jobs/queue, ready pool, fallback.
+
+        Все значения — из durable API/DB-событий/существующих клиентов; ничего
+        не запускает и не тратит квоту. Read-only access check НЕ считается
+        последним hardware sample."""
+        health = dict(self._ibm_health or {})
+        current_fp = self._ibm_config_fingerprint()
+        health_fp = str(health.get("config_fp") or "")
+        fp_ok = (not health_fp) or health_fp == current_fp
+        check_ok = bool(
+            check and (not check.get("config_fp")
+                       or str(check.get("config_fp")) == current_fp))
+        chk = check if check_ok else None
+        check_healthy = chk.get("healthy") if chk else None
+        blocker = chk.get("blocker") if chk else None
+        connected: bool | None
+        if chk is None:
+            connected = None
+        elif check_healthy is True:
+            connected = True
+        elif str(blocker or "") in {
+                "auth_failed", "permission_denied", "invalid_instance",
+                "invalid_region", "invalid_channel", "invalid_url",
+                "scheme_not_allowed", "timeout", "provider_unavailable",
+                "dependency_missing"}:
+            connected = False
+        elif str(blocker or "") in {
+                "no_backend", "quota_exhausted", "rate_limit"}:
+            # Учётные данные/сеть подтверждены, но backend/квота отдельно.
+            connected = True
+        else:
+            connected = None
+        selected_backend = (chk.get("selected_backend")
+                            if chk else None)
+        if not selected_backend and fp_ok:
+            selected_backend = health.get("selected_backend")
+        if chk is None:
+            backend_operational = None
+        elif check_healthy is True:
+            backend_operational = bool(selected_backend)
+        elif str(blocker or "") == "no_backend":
+            backend_operational = False
+        else:
+            backend_operational = None
+        queues = None
+        queue = None
+        if chk:
+            raw_queues = chk.get("queues")
+            if isinstance(raw_queues, dict):
+                queues = {
+                    str(k): (int(v) if isinstance(v, (int, float))
+                             and not isinstance(v, bool) else None)
+                    for k, v in raw_queues.items() if str(k)}
+            raw_queue = chk.get("queue")
+            if isinstance(raw_queue, dict):
+                pending = raw_queue.get("pending_jobs")
+                queue = (int(pending)
+                         if isinstance(pending, (int, float))
+                         and not isinstance(pending, bool) else None)
+        if queues is None and fp_ok and isinstance(
+                health.get("queues"), dict):
+            queues = dict(health.get("queues"))
+        if queue is None and fp_ok and isinstance(health.get("queue"), dict):
+            pending = health.get("queue").get("pending_jobs")
+            queue = (int(pending)
+                     if isinstance(pending, (int, float))
+                     and not isinstance(pending, bool) else None)
+        if queue is None and queues and selected_backend:
+            queue = queues.get(selected_backend)
+        # Последний завершённый проверенный QPU job/pool sample (не access).
+        hardware_times: list[int] = []
+        pool_last = pool.get("last_measured_at") if isinstance(pool, dict) else None
+        if pool_last is not None:
+            hardware_times.append(int(pool_last))
+        for job in (jobs or []):
+            if not isinstance(job, dict):
+                continue
+            if job.get("config_matches") is False:
+                continue
+            state_text = str(job.get("state") or "").strip().lower()
+            status_text = str(job.get("status") or "").strip().lower()
+            if state_text == IBM_JOB_COMPLETED or status_text == "completed":
+                stamps = [job.get(k) for k in
+                          ("finished_at", "updated_at", "created_at")]
+                for stamp in stamps:
+                    if isinstance(stamp, (int, float)) and not isinstance(
+                            stamp, bool) and stamp > 0:
+                        hardware_times.append(int(stamp))
+                        break
+        last_job = health.get("last_job")
+        if (fp_ok and isinstance(last_job, dict)
+                and str(last_job.get("state") or "") == IBM_JOB_COMPLETED
+                and health.get("last_success_at")):
+            hardware_times.append(int(health.get("last_success_at")))
+        last_qpu_completed_at = max(hardware_times) if hardware_times else None
+        known_job_history = (
+            bool((pool or {}).get("pools"))
+            or ((pool or {}).get("last_measured_at") is not None)
+            or bool(jobs) or bool(last_job))
+        last_qpu_completed = (
+            bool(last_qpu_completed_at) if known_job_history else None)
+        active_rows: list[dict] = []
+        try:
+            if self.db is not None:
+                active_rows = await self._ibm_active_jobs()
+        except Exception:
+            active_rows = []
+        if not active_rows:
+            active_rows = [
+                j for j in (jobs or [])
+                if str(j.get("status") or "") in
+                ("queued", "running", "interrupted")]
+        active_job = None
+        if active_rows:
+            row = active_rows[0]
+            active_job = {
+                "job_id": row.get("job_id") or row.get("job_id"),
+                "ibm_job_id": row.get("ibm_job_id")
+                or self._ibm_cursor(row).get("job"),
+                "status": row.get("status"),
+                "state": row.get("state")
+                or self._ibm_cursor(row).get("state"),
+                "backend": row.get("backend")
+                or self._ibm_cursor(row).get("backend"),
+            }
+        jobs_today = None
+        usage_today = None
+        try:
+            if self.db is not None:
+                jobs_today = await self._ibm_jobs_today()
+                usage_today = await self._ibm_usage_today()
+        except Exception:
+            jobs_today = None
+            usage_today = None
+        max_jobs = self._ibm_max_jobs_per_day()
+        max_qpu = self._ibm_max_qpu_seconds_per_day()
+        usage = health.get("usage") if fp_ok else None
+        usage_dict = dict(usage) if isinstance(usage, dict) else {}
+        remaining_jobs = (max(0, int(max_jobs) - int(jobs_today))
+                          if jobs_today is not None else None)
+        remaining_qpu_seconds = (
+            round(max(0.0, float(max_qpu) - float(usage_today)), 3)
+            if usage_today is not None else None)
+        quota_remaining = None
+        if usage_dict.get("usage_remaining_ru") is not None:
+            quota_remaining = usage_dict.get("usage_remaining_ru")
+        elif remaining_qpu_seconds is not None:
+            quota_remaining = remaining_qpu_seconds
+        pools_n = int((pool or {}).get("pools") or 0)
+        late_pools = int((pool or {}).get("late_to_pool_pools") or 0)
+        late_rate = (round(float(late_pools) / float(pools_n), 4)
+                     if pools_n > 0 else None)
+        fallback_enabled = bool(getattr(selection, "fallback_enabled", True))
+        skip_reasons = list(getattr(selection, "skip_reasons", ()) or ())
+        fallback_provider = (skip_reasons[0].get("provider")
+                             if skip_reasons and isinstance(
+                                 skip_reasons[0], dict) else None)
+        last_reason = str(state.get("last_fallback_reason") or "")
+        return {
+            "provider_id": PROVIDER_ID_IBM,
+            "connected": connected,
+            "connected_at": (chk.get("checked_at") if chk else None),
+            "backend_operational": backend_operational,
+            "selected_backend": selected_backend,
+            "queues": queues,
+            "selected_queue": queue,
+            "last_access_check_at": (chk.get("checked_at") if chk else None),
+            "last_access_check_healthy": check_healthy,
+            "last_qpu_job_completed": last_qpu_completed,
+            "last_qpu_job_completed_at": last_qpu_completed_at,
+            "active_job": active_job,
+            "inflight_jobs": len(active_rows),
+            "jobs": list(jobs or []),
+            "last_job": last_job if fp_ok else None,
+            "plan": health.get("plan") if fp_ok else None,
+            "usage": usage,
+            "quota": {
+                "daily_jobs_used": jobs_today,
+                "daily_jobs_limit": max_jobs,
+                "daily_jobs_remaining": remaining_jobs,
+                "daily_qpu_seconds_used": usage_today,
+                "daily_qpu_seconds_limit": max_qpu,
+                "daily_qpu_seconds_remaining": remaining_qpu_seconds,
+                "plan": health.get("plan") if fp_ok else None,
+                "usage_remaining_ru": usage_dict.get("usage_remaining_ru"),
+                "usage_remaining_seconds": usage_dict.get(
+                    "usage_remaining_seconds"),
+                "usage_limit_reached": usage_dict.get("usage_limit_reached"),
+                "remaining_if_known": quota_remaining,
+            },
+            "pool": dict(pool or {}),
+            "fallback": {
+                "enabled": fallback_enabled,
+                "order": list(getattr(selection, "effective_order", ()) or ()),
+                "order_mode": getattr(selection, "fallback_order_mode", None),
+                "fallback_reason": getattr(selection, "fallback_reason", None),
+                "blocker": getattr(selection, "blocker", None),
+                "fallback_provider": fallback_provider,
+                "skipped": skip_reasons,
+                "local_fallback_allowed": bool(prng_setting),
+                "last_fallback_reason": (last_reason or None),
+                "last_fallback_at": (state.get("last_fallback_at")
+                                     if last_reason else None),
+            },
+            "rates": {
+                "fresh_attempt": None,
+                "fresh_in_deadline": None,
+                "late_to_pool": late_rate,
+            },
+            "adaptive_wait_budget_ms": None,
+            "max_inflight": self._ibm_max_inflight(),
+            "key_present": bool(self._ibm_api_key()),
+            "crn_present": bool(self._ibm_crn()),
+            "dependency": self._ibm_dependency_available(),
+        }
+
+    def _provider_health_snapshot(
+            self, *, pid: str, configured: bool, check: dict | None,
+            refill: dict | None, probe_logs: list[dict],
+            selection, quota_remaining, ibm_runtime: dict | None,
+            pool: dict, now: int) -> dict:
+        """S-01: честный measured health + возраст sample по провайдеру.
+
+        `healthy` — только свежий валидный sample в пределах TTL и без более
+        нового отказа; `unconfigured`/`unknown`/`stale`/`degraded`/... явно
+        различимы. Никаких сетевых вызовов/записи."""
+        runtime = ibm_runtime or {}
+        ttl = int(mca_gates.random_ibm_probe_ttl_seconds()
+                  if pid == PROVIDER_ID_IBM
+                  else mca_gates.random_provider_probe_ttl_seconds())
+        source_on = bool(mca_gates.random_source_enabled())
+        quantum_on = bool(mca_gates.random_quantum_enabled())
+        breaker_state, next_probe_at = self._provider_breaker_view(pid)
+        current_fp = self._provider_fingerprint(pid)
+        matched_logs: list[dict] = []
+        for entry in probe_logs:
+            fp = str(entry.get("config_fp") or "")
+            cm = (config_matches(fp, current_fp) if fp
+                  else bool(entry.get("config_matches", True)))
+            if not cm:
+                continue
+            public = {k: v for k, v in entry.items()
+                      if k not in ("config_fp", "provider_id")}
+            public["config_matches"] = True
+            matched_logs.append(public)
+        last_checked_at = (check.get("checked_at") if check else None)
+        if last_checked_at is None and matched_logs:
+            last_checked_at = matched_logs[0].get("checked_at")
+        if pid == PROVIDER_ID_IBM:
+            valid_at = runtime.get("last_qpu_job_completed_at")
+            last_failure_at = (self._ibm_health.get("last_failure_at")
+                               if (not self._ibm_health.get("config_fp")
+                                   or self._ibm_health.get("config_fp")
+                                   == current_fp) else None)
+            last_error_code = (self._ibm_health.get("last_error")
+                               if (not self._ibm_health.get("config_fp")
+                                   or self._ibm_health.get("config_fp")
+                                   == current_fp) else None)
+            latency = ((check or {}).get("latency_ms")
+                       if check else None)
+            if latency is None:
+                latency = self._ibm_health.get("latency_ms")
+        else:
+            valid_times: list[int] = []
+            if check and check.get("healthy") is True:
+                ts = check.get("checked_at")
+                if isinstance(ts, (int, float)) and ts > 0:
+                    valid_times.append(int(ts))
+            if refill and isinstance(refill, dict):
+                fp = refill.get("config_fingerprint")
+                if config_matches(fp, current_fp):
+                    ts = refill.get("created_at")
+                    if isinstance(ts, (int, float)) and ts > 0:
+                        valid_times.append(int(ts))
+            valid_at = max(valid_times) if valid_times else None
+            health = self._lfdr_health if pid == PROVIDER_ID_LFDR else {}
+            last_failure_at = None
+            for stamp in (
+                    (check or {}).get("checked_at")
+                    if check and check.get("healthy") is False else None,
+                    health.get("last_failure_at")
+                    if isinstance(health, dict) else None):
+                if isinstance(stamp, (int, float)) and stamp > 0:
+                    last_failure_at = max(last_failure_at or 0, int(stamp))
+            last_error_code = None
+            if check and check.get("healthy") is False:
+                last_error_code = check.get("blocker")
+            if not last_error_code and isinstance(health, dict):
+                last_error_code = health.get("last_error")
+            latency = ((check or {}).get("latency_ms")
+                       if check else None)
+            if latency is None and isinstance(health, dict):
+                latency = health.get("latency_ms")
+        failures_from_log = [e.get("checked_at") for e in matched_logs
+                             if e.get("healthy") is False
+                             and e.get("checked_at")]
+        for stamp in failures_from_log:
+            if isinstance(stamp, (int, float)) and stamp > 0:
+                last_failure_at = max(last_failure_at or 0, int(stamp))
+        if not last_error_code:
+            for entry in matched_logs:
+                if entry.get("healthy") is False and entry.get("blocker"):
+                    last_error_code = entry.get("blocker")
+                    break
+        consecutive_failures = 0
+        for entry in matched_logs:
+            if entry.get("healthy") is True:
+                break
+            consecutive_failures += 1
+        probe_age = (max(0, int(now) - int(last_checked_at))
+                     if last_checked_at else None)
+        sample_age = (max(0, int(now) - int(valid_at))
+                      if valid_at else None)
+        fresh = bool(valid_at is not None and sample_age is not None
+                     and sample_age <= ttl)
+        active_failure = bool(
+            last_failure_at is not None
+            and (valid_at is None or int(last_failure_at) > int(valid_at)))
+        config_status = "configured"
+        if not configured:
+            config_status = "unconfigured"
+        elif not source_on or not quantum_on:
+            config_status = "disabled"
+        blocker_norm = str(last_error_code or "")
+        if config_status == "unconfigured":
+            service_status = "unconfigured"
+        elif config_status == "disabled":
+            service_status = "disabled"
+        elif breaker_state == "open":
+            service_status = "circuit_open"
+        elif active_failure:
+            if blocker_norm in {"auth_failed", "permission_denied",
+                                "invalid_instance", "invalid_channel",
+                                "invalid_region"}:
+                service_status = "auth_failed"
+            elif blocker_norm in {"quota_exhausted", "daily_job_limit",
+                                  "daily_usage_limit"}:
+                service_status = "quota_exhausted"
+            elif blocker_norm in {"rate_limit", "rate_limited"}:
+                service_status = "rate_limited"
+            elif blocker_norm == "circuit_open":
+                service_status = "circuit_open"
+            elif valid_at is not None:
+                service_status = "degraded"
+            else:
+                service_status = "unavailable"
+        elif fresh:
+            service_status = "healthy"
+        elif valid_at is not None:
+            service_status = "stale"
+        else:
+            service_status = "unknown"
+        active_job = runtime.get("active_job") if pid == PROVIDER_ID_IBM \
+            else None
+        quota_val = quota_remaining if pid == PROVIDER_ID_ANU else (
+            (runtime.get("quota") or {}).get("remaining_if_known")
+            if pid == PROVIDER_ID_IBM else None)
+        bytes_ready = None
+        if pid == PROVIDER_ID_IBM and isinstance(pool, dict):
+            bits = pool.get("bits_ready")
+            bytes_ready = (int(bits) // 8
+                           if isinstance(bits, (int, float))
+                           and not isinstance(bits, bool) else None)
+        latency_values = [e.get("latency_ms") for e in matched_logs]
+        if latency is not None:
+            latency_values.append(latency)
+        p95 = self._probe_p95(latency_values)
+        return {
+            "provider_id": pid,
+            "selected": bool(
+                getattr(selection, "primary_provider", None) == pid),
+            "effective": bool(
+                getattr(selection, "effective_provider", None) == pid),
+            "config_status": config_status,
+            "service_status": service_status,
+            "healthy": service_status == "healthy",
+            "last_checked_at": last_checked_at,
+            "last_valid_sample_at": valid_at,
+            "probe_age_sec": probe_age,
+            "sample_age_sec": sample_age,
+            "response_latency_ms": (int(latency)
+                                    if isinstance(latency, (int, float))
+                                    and not isinstance(latency, bool)
+                                    else None),
+            "latency_p95": p95,
+            "consecutive_failures": consecutive_failures,
+            "circuit_state": breaker_state,
+            "next_probe_at": next_probe_at,
+            "last_error_code": last_error_code,
+            "quota_remaining_if_known": quota_val,
+            "bytes_ready": bytes_ready,
+            "seed_age_sec_if_known": None,
+            "active_job_id": (active_job or {}).get("job_id")
+            if isinstance(active_job, dict) else None,
+            "active_job_status": (active_job or {}).get("status")
+            if isinstance(active_job, dict) else None,
+            "ibm_pool_bits_ready": (
+                (pool or {}).get("bits_ready")
+                if pid == PROVIDER_ID_IBM else None),
+            "ibm_last_hardware_measurement_at": (
+                runtime.get("last_qpu_job_completed_at")
+                if pid == PROVIDER_ID_IBM else None),
+            "ibm_last_pooled_use_at": (
+                (pool or {}).get("last_claim_at")
+                if pid == PROVIDER_ID_IBM else None),
+            "ibm_fresh_attempt_rate": (
+                (runtime.get("rates") or {}).get("fresh_attempt")
+                if pid == PROVIDER_ID_IBM else None),
+            "ibm_fresh_in_deadline_rate": (
+                (runtime.get("rates") or {}).get("fresh_in_deadline")
+                if pid == PROVIDER_ID_IBM else None),
+            "ibm_late_to_pool_rate": (
+                (runtime.get("rates") or {}).get("late_to_pool")
+                if pid == PROVIDER_ID_IBM else None),
+            "adaptive_wait_budget_ms": (
+                runtime.get("adaptive_wait_budget_ms")
+                if pid == PROVIDER_ID_IBM else None),
+            "probe_ttl_seconds": ttl,
+            "probe_stale": bool(valid_at is not None and not fresh),
+        }, matched_logs
+
     async def status_snapshot(self, chat_id=None, *, store=None, db=None,
                               include_ibm_jobs: bool = True) -> dict:
         """R17-safe статус (без ключа/сырого текста/отпечатков): selected/
@@ -8483,6 +9034,7 @@ class RandomSourceService:
         stock: dict = {}
         last_refills: dict = {}
         check_events: dict = {}
+        probe_logs_all: list = []
         refill_events: dict = {}
         ibm_pool: dict = {}
         if st is not None:
@@ -8505,6 +9057,10 @@ class RandomSourceService:
                 check_events = await st.last_check_events()
             except Exception:
                 check_events = {}
+            try:
+                probe_logs_all = await st.last_check_log()
+            except Exception:
+                probe_logs_all = []
             try:
                 refill_events = await st.last_refill_events(
                     provider=PROVIDER_ID_IBM)
@@ -8548,6 +9104,14 @@ class RandomSourceService:
                         await self._ibm_jobs_snapshot())
         else:
             ibm_jobs = []
+        prng_setting = await self.fallback_enabled(chat_id)
+        now = int(time.time())
+        anu_quota_remaining = None
+        try:
+            anu_quota_remaining = (await self.quota_snapshot(
+                store=st)).get("remaining")
+        except Exception:
+            anu_quota_remaining = None
         providers = []
         for pid in PROVIDER_IDS:
             spec = PROVIDERS[pid]
@@ -8574,6 +9138,12 @@ class RandomSourceService:
             if pid == PROVIDER_ID_IBM and check:
                 check = dict(check)
                 check.pop("reason", None)
+            ibm_runtime = None
+            if pid == PROVIDER_ID_IBM:
+                ibm_runtime = await self._ibm_runtime_snapshot(
+                    check=check, pool=ibm_pool, jobs=ibm_jobs,
+                    selection=selection, prng_setting=prng_setting,
+                    state=state, now=now, db_obj=db_obj)
             refill = last_refills.get(pid) or {}
             extra.update({
                 "last_check": check,
@@ -8682,6 +9252,21 @@ class RandomSourceService:
                         "last_access": access_ev,
                     },
                 })
+            # S-01/S-02: измеренное здоровье и возраст sample по провайдеру
+            # (читается только из durable/существующего состояния; сеть/квота
+            # не расходуются, IBM product sample — только подтверждённый QPU
+            # job, не access check).
+            health_view, matched_logs = self._provider_health_snapshot(
+                pid=pid, configured=bool(configured), check=check,
+                refill=refill, probe_logs=probe_logs_all,
+                selection=selection,
+                quota_remaining=(anu_quota_remaining
+                                 if pid == PROVIDER_ID_ANU else None),
+                ibm_runtime=ibm_runtime, pool=ibm_pool, now=now)
+            extra["health"] = health_view
+            extra["probe_log"] = matched_logs[:20]
+            if pid == PROVIDER_ID_IBM:
+                extra["ibm_runtime"] = ibm_runtime
             # Свежая (совпадающая с текущим fingerprint) ручная проверка
             # доступа даёт согласованное состояние провайдера после reload;
             # устаревшая отсечена выше и в история остаётся только в events.
@@ -8710,7 +9295,6 @@ class RandomSourceService:
                 "state": provider_state,
                 **extra,
             })
-        prng_setting = await self.fallback_enabled(chat_id)
         state_reason = str(state.get("last_fallback_reason") or "")
         if state_reason not in _ANU_BLOCKER_CODES:
             # Устаревший/чужой код (напр. IBM invalid_instance в ANU-scoped
@@ -8823,6 +9407,13 @@ class RandomSourceService:
             "source_kind": source_kind_for(
                 effective, selection.effective_provider),
             "ibm_pool": ibm_pool,
+            "ibm_runtime": (
+                next((p.get("ibm_runtime") for p in providers
+                      if p.get("id") == PROVIDER_ID_IBM), None)),
+            "provider_probe_ttl_seconds": {
+                "default": mca_gates.random_provider_probe_ttl_seconds(),
+                PROVIDER_ID_IBM: mca_gates.random_ibm_probe_ttl_seconds(),
+            },
             "python_version": platform.python_version(),
         }
 
@@ -8837,7 +9428,7 @@ class RandomSourceService:
         except Exception:
             return None
 
-    async def quota_snapshot(self) -> dict:
+    async def quota_snapshot(self, *, store=None) -> dict:
         """Квота ANU (глобальная, не per-chat): локальный учёт; точный остаток
         — только при авторитетных данных, иначе честная «оценка».
 
@@ -8846,10 +9437,11 @@ class RandomSourceService:
         записи) — «оценка» не залипает на исчерпании прошлого месяца."""
         plan = self._plan()
         period = _utc_period()
+        st = self._store if store is None else store
         row = None
-        if self._store is not None:
+        if st is not None:
             try:
-                row = await self._store.quota_get(
+                row = await st.quota_get(
                     account_key=self._account_key())
             except Exception:
                 row = None
