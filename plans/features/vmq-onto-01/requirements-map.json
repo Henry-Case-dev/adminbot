@@ -4149,10 +4149,10 @@
     {
      "type": "test",
      "ref": "plans/features/vmq-onto-01/evidence/resume-2026-12-25/vmq-o/provider-probe-logs.json + tests/test_vmq_s01_s02_provider_health.py",
-     "observation": "Local real StatusService.random_source_snapshot over temp SQLite (no provider HTTP/QPU calls): measured health/sample age/freshness TTL split for ibm_quantum/anu/lfdr; probe log entries parse persisted / payload validation / validation_failed; unconfigured/stale/unknown distinguished; probe_ttl_seconds default 60, ibm 300; no config_fp exposed; 4 focused provider-health tests passed. Live external provider checks/independent review pending.",
+     "observation": "Local real StatusService.random_source_snapshot over temp SQLite (no provider HTTP/QPU calls): measured health/sample age/freshness TTL split for ibm_quantum/anu/lfdr; probe log entries parse persisted / payload validation / validation_failed; active_failure/active_error_code separated from historical last_error_code/last_failure_at (healthy LFDR with prior invalid probe stays healthy+historical); unconfigured/unknown circuit_state=null and no invented failures; probe_ttl_seconds default 60, ibm 300; no config_fp exposed; 7 focused provider-health tests passed. Live external provider checks/independent review pending.",
      "artifact_path": "plans/features/vmq-onto-01/evidence/resume-2026-12-25/vmq-o/provider-probe-logs.json",
-     "artifact_sha256": "aea5ba86a6cfa1356a707fd9f779e286402e793f0d2947a7488971775228ff81",
-     "candidate_commit": "b7b7573343ce77cf94eeefa93285d87e48fc3588",
+     "artifact_sha256": "c3ac335d7af8aedaca010a4d58d53825f45d9a2d5ad730105aeb9c3e3109c92e",
+     "candidate_commit": "516b6227e81c3213fca29ff70b55f1bda6398091",
      "candidate_deployed": false,
      "payment_or_qpu_jobs": false
     }
@@ -4188,7 +4188,7 @@
     "recorded_at": "2026-12-25",
     "status_before": "PENDING",
     "status_after": "REVIEW",
-    "basis": "implemented locally at b7b757334 with real-snapshot temp SQLite probe evidence and focused backend/JS tests",
+    "basis": "implemented locally in b7b757334 and reconciliation fixes in 516b6227e with real-snapshot temp SQLite probe evidence and focused backend/JS tests",
     "remaining": [
      "independent Reviewer acceptance pending",
      "real external provider live probes pending; not VERIFIED"
@@ -4212,10 +4212,10 @@
     {
      "type": "test",
      "ref": "plans/features/vmq-onto-01/evidence/resume-2026-12-25/vmq-o/ibm-quota-pool.json + tests/test_vmq_s01_s02_provider_health.py",
-     "observation": "Local real StatusService.random_source_snapshot over temp SQLite: phase1 access-only (connected=true, backend_operational=true, last_qpu_job_completed=null) vs phase2 after QPU job (last_qpu_job_completed=true, quota/jobs/queue/pool fields separate, pool 1/32 bits, late_to_pool=1) compared with DB rows; no merged single green counter; no external API/QPU calls; focused tests passed. Live IBM QPU/quota acceptance remains Q-04/QM-08.",
+     "observation": "Local real StatusService.random_source_snapshot over temp SQLite: phase1 access-only (connected=true, backend_operational=true, last_qpu_job_completed=null) vs phase2 after QPU job (last_qpu_job_completed=true, quota/jobs/queue/pool fields separate, pool 1/32 bits, late_to_pool=1) compared with DB rows; IBM runtime reads supplied read-only DB connection (covered by separate read-only DB test); single consistent bit pool unit and no duplicate health ready-pool line; no merged single green counter; no external API/QPU calls; focused tests passed. Live IBM QPU/quota acceptance remains Q-04/QM-08.",
      "artifact_path": "plans/features/vmq-onto-01/evidence/resume-2026-12-25/vmq-o/ibm-quota-pool.json",
-     "artifact_sha256": "e3820f040845240e28ecd06c219f213983287384619772d4ea8d10a6bfb9065b",
-     "candidate_commit": "b7b7573343ce77cf94eeefa93285d87e48fc3588",
+     "artifact_sha256": "b25d3004a54dc7883409ca594c88c41802524507ad33f8afe02e871fe1b20eae",
+     "candidate_commit": "516b6227e81c3213fca29ff70b55f1bda6398091",
      "candidate_deployed": false,
      "payment_or_qpu_jobs": false
     }
@@ -4251,7 +4251,7 @@
     "recorded_at": "2026-12-25",
     "status_before": "PENDING",
     "status_after": "REVIEW",
-    "basis": "implemented locally at b7b757334 with split IBM runtime/DB comparison evidence and tests",
+    "basis": "implemented locally in b7b757334 and reconciliation fixes in 516b6227e with split IBM runtime/DB comparison evidence and tests",
     "remaining": [
      "independent Reviewer acceptance pending",
      "real IBM QPU/quota live observation pending (Q-04/QM-08); not VERIFIED"
@@ -4406,10 +4406,10 @@
     {
      "type": "test",
      "ref": "plans/features/vmq-onto-01/evidence/resume-2026-12-25/vmq-u/network-vs-db.json + vmq-u/browser_raw.json + tests/js/vmq_s01_s02_ui_test.js",
-     "observation": "Local Playwright web UI over real handlers and seeded temp SQLite: network /api/status.random providers, funnel counts/denominators and ibm_runtime match SQL counts; DB unchanged after browser (random_check_events=4, ibm pool 1/32/late 1, pipeline_run_events=5, funnel runs 4/suggested 4/accepted 3/persisted 1); empty/unconfigured snapshot renders no_data/null rates/muted cards; 32/32 checks, 0 console errors. Local only; Browser Use not run; live production/independent review pending.",
+     "observation": "Local Playwright web UI over real handlers and seeded temp SQLite: network /api/status.random providers, funnel counts/denominators and ibm_runtime match SQL counts; DB unchanged after browser (random_check_events=4, ibm pool 1/32/late 1, pipeline_run_events=5, funnel runs 4/suggested 4/accepted 3/persisted 1); empty/unconfigured snapshot renders no_data/null rates/muted cards with no fabricated breaker/failure/circuit data; 44/44 checks, 0 console errors. Local only; Browser Use not run; live production/independent review pending.",
      "artifact_path": "plans/features/vmq-onto-01/evidence/resume-2026-12-25/vmq-u/network-vs-db.json",
-     "artifact_sha256": "5b7d8a7aa1cbe59dadfe2340ef3ea1d25fe24b241cfce7fa793f47ccfeca5ef9",
-     "candidate_commit": "b7b7573343ce77cf94eeefa93285d87e48fc3588",
+     "artifact_sha256": "eaa5e7018d996bee8ac7820309e7d9fe51301c8d4a258ecaa5e67b5524f4a916",
+     "candidate_commit": "516b6227e81c3213fca29ff70b55f1bda6398091",
      "candidate_deployed": false,
      "payment_or_qpu_jobs": false
     }
@@ -4446,7 +4446,7 @@
     "recorded_at": "2026-12-25",
     "status_before": "PENDING",
     "status_after": "REVIEW",
-    "basis": "implemented locally at b7b757334 with Playwright seeded network-vs-DB evidence and JS test",
+    "basis": "implemented locally in b7b757334 and reconciliation fixes in 516b6227e with Playwright seeded network-vs-DB evidence and JS test",
     "remaining": [
      "independent Reviewer acceptance pending",
      "live production observation pending; local Playwright only; not VERIFIED"
@@ -4470,10 +4470,10 @@
     {
      "type": "test",
      "ref": "plans/features/vmq-onto-01/evidence/resume-2026-12-25/vmq-u/browser-acceptance.md + vmq-u/shots/*.png + vmq-u/browser_raw.json",
-     "observation": "Local Playwright rendered acceptance desktop 1280x900 and mobile 390x844: clickable run trace select->decide->deliver, server-side chat/days filters, visible focus ring, touch targets 44px, no horizontal overflow, refresh issued no provider probe calls (88 requests, forbidden provider requests empty), 32/32 checks, 0 console errors; 8 screenshots saved. Browser Use not run; live Telegram/production and independent review pending.",
+     "observation": "Local Playwright rendered acceptance desktop 1280x900 and mobile 390x844: clickable run trace select->decide->deliver; clearing chat filter shows both seeded rows then applying chat_id=-1001234567890 removes run-chat-other and keeps run-chat-ui (result-set update verified); days filter updates metadata; visible focus ring solid 2px on DIV role=button tabindex=0 rows with aria-label and Enter/Space handlers; mobile visible period trigger .cui-ps-trigger 96x44px and chat filter input 306x44px; no horizontal overflow; refresh issued 88 requests with no provider probe calls (forbidden provider requests empty); 44/44 checks, 0 console errors; 8 screenshots saved. Browser Use not run; live Telegram/production and independent review pending.",
      "artifact_path": "plans/features/vmq-onto-01/evidence/resume-2026-12-25/vmq-u/browser-acceptance.md",
-     "artifact_sha256": "9eea7342e4c266f995d0aa20054a683ce0f327dc4d0f8677d962b637c839489b",
-     "candidate_commit": "b7b7573343ce77cf94eeefa93285d87e48fc3588",
+     "artifact_sha256": "65b86da47feb3c1ea49881d2e9c8cd0aa03b74dc7fbd4c4636c1858a984d1663",
+     "candidate_commit": "516b6227e81c3213fca29ff70b55f1bda6398091",
      "candidate_deployed": false,
      "payment_or_qpu_jobs": false
     }
@@ -4510,7 +4510,7 @@
     "recorded_at": "2026-12-25",
     "status_before": "PENDING",
     "status_after": "REVIEW",
-    "basis": "implemented locally at b7b757334 with rendered Playwright desktop/mobile acceptance evidence",
+    "basis": "implemented locally in b7b757334 and reconciliation fixes in 516b6227e with rendered Playwright desktop/mobile acceptance evidence",
     "remaining": [
      "Browser Use not run in environment",
      "independent Reviewer acceptance pending",

@@ -1,8 +1,8 @@
 {
   "schema": "vmq-u-network-vs-db/1",
-  "generated_at": 1798166993,
-  "candidate_commit": "b7b7573343ce77cf94eeefa93285d87e48fc3588",
-  "scope": "U-01/U-02 local rendered acceptance: Playwright web UI against real app handlers over seeded temp SQLite (StatusService.random_source_snapshot, oversight_runs, random check/IBM pool/pipeline_run tables).",
+  "generated_at": 1798170485,
+  "candidate_commit": "516b6227e81c3213fca29ff70b55f1bda6398091",
+  "scope": "U-01/U-02 local rendered acceptance: Playwright web UI against real app handlers over seeded temp SQLite (StatusService.random_source_snapshot, oversight_runs, random check/IBM pool/pipeline_run tables); includes F1/F2/F3/F5/F6 reconciliation observations.",
   "snapshot_source": "StatusService.random_source_snapshot + real oversight_runs handler over seeded temp SQLite (no product mocks)",
   "seeded": {
     "network_random": {
@@ -12,27 +12,45 @@
           "configured": true,
           "state": "active",
           "service_status": "healthy",
-          "last_valid_sample_at": 1798166987,
+          "last_valid_sample_at": 1798170423,
           "sample_age_sec": 5,
-          "last_error_code": null
+          "last_error_code": null,
+          "active_error_code": null,
+          "active_failure": false,
+          "last_failure_at": null,
+          "consecutive_failures": 0,
+          "circuit_state": null,
+          "has_bytes_ready_key": false
         },
         {
           "id": "anu",
           "configured": true,
           "state": "active",
           "service_status": "stale",
-          "last_valid_sample_at": 1798163392,
+          "last_valid_sample_at": 1798166828,
           "sample_age_sec": 3600,
-          "last_error_code": null
+          "last_error_code": null,
+          "active_error_code": null,
+          "active_failure": false,
+          "last_failure_at": null,
+          "consecutive_failures": 0,
+          "circuit_state": null,
+          "has_bytes_ready_key": false
         },
         {
           "id": "lfdr",
           "configured": true,
           "state": "active",
           "service_status": "healthy",
-          "last_valid_sample_at": 1798166988,
+          "last_valid_sample_at": 1798170424,
           "sample_age_sec": 4,
-          "last_error_code": "validation_failed"
+          "last_error_code": "validation_failed",
+          "active_error_code": null,
+          "active_failure": false,
+          "last_failure_at": 1798170398,
+          "consecutive_failures": 0,
+          "circuit_state": null,
+          "has_bytes_ready_key": false
         }
       ],
       "funnel_state": "ok",
@@ -83,7 +101,7 @@
           "bits_ready": 32,
           "claims": 0,
           "late_to_pool_pools": 1,
-          "last_measured_at": 1798166987,
+          "last_measured_at": 1798170423,
           "last_job_id": "IBM-EVIDENCE-1",
           "last_backend": "ibm_hw_1",
           "last_claim_at": null,
@@ -156,7 +174,7 @@
         "runs": true,
         "suggested": true,
         "accepted": true,
-        "persisted_or_published": true
+        "persisted_or_published": false
       },
       "ibm_pool_counts_match_sql": {
         "pools": true,
@@ -228,43 +246,57 @@
         "denominator": 0,
         "rate": null
       }
-    }
+    },
+    "health_details_have_no_failures_or_circuit": true,
+    "ibm_runtime_text": "Доступ: не проверено —\nBackend: не проверено\nПоследнее измерение QPU: не проверено —\nbackend: — · очередь выбранного: нет данных\nактивная задача: нет · в работе: 0 (лимит 1)\nтариф: — · остаток квоты: 120 · задачи за сутки: 0 / 4 (осталось 4) · QPU за сутки: 0 с / 120 с (осталось 120 с)\nready pool: нет данных · claims: 0 · пулов: 0 · поздно в пул: 0 (нет данных) · последнее измерение: —\nсвежие попытки: нет данных · успевшие в срок: нет данных · поздно в пул: нет данных · адаптивное ожидание: не рассчитан\nfallback: разрешён · порядок: IBM Quantum → ANU Quantum Numbers → LfDR QRNG (automatic) · причина: — · блокер: источник недоступен · резервный провайдер: IBM Quantum · локальный откат разрешён: нет\nпропущены: ibm_quantum: источник не настроен; anu: источник не настроен; lfdr: запас выбранного источника пуст\nключ: не настроен · CRN/instance: не настроен · SDK: доступен"
   },
   "checks": {
-    "total": 32,
-    "passed": 32,
+    "total": 44,
+    "passed": 44,
     "all_passed": true,
     "names": [
       "db_unchanged_by_browser",
       "desktop_analytics_chat_filter",
       "desktop_analytics_days_filter",
       "desktop_analytics_trace",
+      "desktop_chat_filter_rows_updated",
       "desktop_funnel_link",
       "desktop_funnel_ok",
+      "desktop_health_has_measured_breaker",
       "desktop_health_summary",
       "desktop_ibm_connected",
       "desktop_ibm_last_qpu",
       "desktop_ibm_runtime",
       "desktop_ibm_separate_states",
+      "desktop_lfdr_historical_error_not_active",
       "desktop_module_overflow",
       "desktop_overflow",
       "desktop_probe_log",
       "desktop_probe_log_invalid",
       "desktop_probe_log_validated",
       "desktop_provider_health_blocks",
+      "desktop_run_row_focus_ring",
+      "desktop_run_row_keyboard_enter",
       "desktop_run_rows_accessible",
       "desktop_stale_module_not_green",
       "desktop_stale_not_green",
       "empty_funnel_no_data",
+      "empty_no_fabricated_breaker_failures",
+      "empty_runtime_no_spacing_glitch",
       "empty_states_no_green",
+      "ibm_health_no_duplicate_byte_pool",
+      "ibm_runtime_pool_bits",
       "mobile_analytics_chat_filter",
       "mobile_analytics_trace",
+      "mobile_chat_filter_rows_updated",
       "mobile_funnel_ok",
       "mobile_health_summary",
       "mobile_ibm_runtime",
       "mobile_module_overflow",
       "mobile_overflow",
       "mobile_overflow_analytics",
+      "mobile_period_trigger_44px",
+      "mobile_run_row_focus_ring",
       "no_console_errors",
       "refresh_no_provider_calls"
     ]
@@ -280,36 +312,6 @@
     ],
     "console_errors": [],
     "forbidden_provider_requests": [],
-    "request_paths_sample": [
-      "/api/access/chat_links",
-      "/api/access/chats",
-      "/api/access/me",
-      "/api/analytics/usage/latest",
-      "/api/analytics/viz/activity",
-      "/api/config",
-      "/api/config/keys/status",
-      "/api/direct/context-diagnostics",
-      "/api/direct/turn-diagnostics",
-      "/api/experience/pipeline",
-      "/api/factcheck/temporal/runs",
-      "/api/me",
-      "/api/memory/cognition/status",
-      "/api/memory/cognitive-map",
-      "/api/memory/embedding-change",
-      "/api/memory/lessons",
-      "/api/oversight/dossier_feed",
-      "/api/oversight/experience/funnel",
-      "/api/persona/self-model",
-      "/api/status",
-      "/api/status/logs",
-      "/api/status/summary",
-      "/api/stories/feed",
-      "/api/stories/summary",
-      "/api/vision/state",
-      "/api/workers/budget"
-    ],
-    "provider_endpoint_calls_in_sample": [],
-    "refresh_no_provider_calls_check_passed": true,
     "refresh_tabs": {
       "requests_after_initial": 88,
       "forbidden_provider_requests": []
@@ -324,46 +326,109 @@
       "shots/mobile_status.png",
       "shots/mobile_status_module.png"
     ],
-    "viewports": {
-      "desktop": [
-        1280,
-        900
-      ],
-      "mobile": [
-        390,
-        844
-      ]
-    },
     "desktop_analytics": {
       "errors": [],
       "overflow": true,
-      "keys": [
+      "run_row_focus": {
+        "outline": "solid 2px",
+        "focusVisible": true,
+        "active": true
+      },
+      "preset_link_initial_rows": [
+        {
+          "text": "успешно\nrun-chat-ui\nrandom.uses · Случайность\nстадии 3✓/0✕\nобновлено 66 с назад",
+          "tabIndex": 0,
+          "aria": "Открыть трассу run-chat-ui",
+          "tag": "DIV",
+          "role": "button"
+        }
+      ],
+      "filter_meta_chat_cleared": "Активные фильтры: тип: random.uses · период: 30 дней",
+      "chat_cleared_showed_other_and_ui": true,
+      "wire_filter_meta_removed_chat_when_cleared": true,
+      "filter_meta_after_chat": "Активные фильтры: тип: random.uses · chat_id: -1001234567890 · период: 30 дней",
+      "filter_meta_after_days": "Активные фильтры: тип: random.uses · chat_id: -1001234567890 · период: 7 дней",
+      "rows_after_chat_filter": [
+        {
+          "text": "успешно\nrun-chat-ui\nrandom.uses · Случайность\nстадии 3✓/0✕\nобновлено 68 с назад",
+          "tabIndex": 0,
+          "aria": "Открыть трассу run-chat-ui",
+          "tag": "DIV",
+          "role": "button"
+        }
+      ],
+      "rows_chat_filter_removed_other": true,
+      "run_timeline_present": true,
+      "raw_keys": [
         "detail_text",
         "errors",
         "filter_meta_after_chat",
         "filter_meta_after_days",
+        "filter_meta_chat_cleared",
         "focus_visible",
         "hash_after_link",
         "overflow",
+        "run_row_focus",
         "run_rows",
+        "run_rows_chat",
         "run_timeline_present",
         "run_timeline_text",
         "runs_text",
-        "runs_text_chat"
+        "runs_text_chat",
+        "runs_text_chat_cleared"
       ]
     },
     "mobile_analytics": {
       "errors": [],
       "overflow": true,
-      "keys": [
+      "run_row_focus": {
+        "outline": "solid 2px",
+        "focusVisible": true,
+        "active": true
+      },
+      "initial_rows_included_other_and_ui": true,
+      "filter_meta_after_chat": "Активные фильтры: тип: random.uses · chat_id: -1001234567890 · период: 30 дней",
+      "rows_after_chat_filter": [
+        {
+          "text": "успешно\nrun-chat-ui\nrandom.uses · Случайность\nстадии 3✓/0✕\nобновлено 78 с назад",
+          "tabIndex": 0,
+          "aria": "Открыть трассу run-chat-ui",
+          "tag": "DIV",
+          "role": "button"
+        }
+      ],
+      "rows_chat_filter_removed_other": true,
+      "period_combobox_trigger": [
+        {
+          "tag": "BUTTON",
+          "text": "30 дней",
+          "w": 96,
+          "h": 44,
+          "cls": "cui-ps-trigger"
+        }
+      ],
+      "filter_inputs": [
+        {
+          "tag": "INPUT",
+          "aria": "Фильтр: chat_id",
+          "w": 306,
+          "h": 44
+        }
+      ],
+      "run_timeline_present": true,
+      "raw_keys": [
         "errors",
         "filter_meta_after_chat",
         "overflow",
+        "run_row_focus",
         "run_rows",
         "run_timeline_present",
         "run_timeline_text",
         "runs_text",
-        "touch"
+        "runs_text_chat",
+        "touch",
+        "visible_ps_triggers",
+        "visible_ps_triggers_all"
       ]
     },
     "empty_states": {
@@ -375,6 +440,8 @@
       "funnel_state_attr": "no_data",
       "funnel_text": "Воронка случайности · окно 30 дн:прогонов нет прогонов 0 · предложено 0 · принято 0 · сохранено/опубликовано 0",
       "overflow": true,
+      "module_overflow": true,
+      "ibm_runtime_text": "Доступ: не проверено —\nBackend: не проверено\nПоследнее измерение QPU: не проверено —\nbackend: — · очередь выбранного: нет данных\nактивная задача: нет · в работе: 0 (лимит 1)\nтариф: — · остаток квоты: 120 · задачи за сутки: 0 / 4 (осталось 4) · QPU за сутки: 0 с / 120 с (осталось 120 с)\nready pool: нет данных · claims: 0 · пулов: 0 · поздно в пул: 0 (нет данных) · последнее измерение: —\nсвежие попытки: нет данных · успевшие в срок: нет данных · поздно в пул: нет данных · адаптивное ожидание: не рассчитан\nfallback: разрешён · порядок: IBM Quantum → ANU Quantum Numbers → LfDR QRNG (automatic) · причина: — · блокер: источник недоступен · резервный провайдер: IBM Quantum · локальный откат разрешён: нет\nпропущены: ibm_quantum: источник не настроен; anu: источник не настроен; lfdr: запас выбранного источника пуст\nключ: не настроен · CRN/instance: не настроен · SDK: доступен",
       "keys": [
         "details_link_href",
         "errors",
@@ -385,7 +452,9 @@
         "health_summary_text",
         "ibm_backend",
         "ibm_connected",
+        "ibm_connected_row_text",
         "ibm_last_qpu",
+        "ibm_last_qpu_row_text",
         "ibm_runtime_present",
         "ibm_runtime_text",
         "interactive",
@@ -399,11 +468,18 @@
         "provider_badge_classes",
         "viewport"
       ]
+    },
+    "f1_f2_f6_rendered": {
+      "lfdr_health_text": "Здоровье:\nздоров\nsample: 25.12.2026, 03:47:08 · возраст: 4 с\n· порог свежести 60 с\nпроверка: 25.12.2026, 03:47:08 (4 с) · ответ: 42 мс · p95: 42 мс · ошибок подряд: 0 · последняя ошибка: ответ не прошёл проверку (25.12.2026, 03:46:42)\nвозраст seed: нет данных\nЖурнал проверок (2)\n25.12.2026, 03:47:08 · валидно · 42 мс · значений: 4 · payload проверен\n25.12.2026, 03:46:42 · ошибка · 15 мс · значений: — · payload не проверен · ответ не прошёл проверку",
+      "ibm_health_text": "Здоровье:\nздоров\nsample: 25.12.2026, 03:47:07 · возраст: 5 с\n· порог свежести 300 с\nпроверка: 25.12.2026, 03:47:00 (12 с) · ответ: 77 мс · p95: 77 мс · ошибок подряд: 0\nЖурнал проверок (1)\n25.12.2026, 03:47:00 · валидно · 77 мс · значений: — · payload не проверялся",
+      "ibm_runtime_text": "Доступ: доступ подтверждён 25.12.2026, 03:47:00\nBackend: backend отвечает\nПоследнее измерение QPU: измерение было 25.12.2026, 03:47:07\nbackend: ibm_hw_1 · очередь выбранного: 3 · очереди: ibm_hw_1: 3 (выбран); ibm_hw_2: 0;\nактивная задача: нет · в работе: 0 (лимит 1)\nтариф: — · остаток квоты: 120 · задачи за сутки: 0 / 4 (осталось 4) · QPU за сутки: 0 с / 120 с (осталось 120 с)\nready pool: 32 бит (0 занято) · claims: 0 · пулов: 1 · поздно в пул: 1 (100%) · последнее измерение: 25.12.2026, 03:47:07\nсвежие попытки: нет данных · успевшие в срок: нет данных · поздно в пул: 100% · адаптивное ожидание: не рассчитан\nfallback: разрешён · порядок: IBM Quantum → ANU Quantum Numbers → LfDR QRNG (manual) · причина: — · блокер: — · резервный провайдер: — · локальный откат разрешён: нет\nключ: настроен · CRN/instance: настроен · SDK: доступен",
+      "empty_runtime_text": "Доступ: не проверено —\nBackend: не проверено\nПоследнее измерение QPU: не проверено —\nbackend: — · очередь выбранного: нет данных\nактивная задача: нет · в работе: 0 (лимит 1)\nтариф: — · остаток квоты: 120 · задачи за сутки: 0 / 4 (осталось 4) · QPU за сутки: 0 с / 120 с (осталось 120 с)\nready pool: нет данных · claims: 0 · пулов: 0 · поздно в пул: 0 (нет данных) · последнее измерение: —\nсвежие попытки: нет данных · успевшие в срок: нет данных · поздно в пул: нет данных · адаптивное ожидание: не рассчитан\nfallback: разрешён · порядок: IBM Quantum → ANU Quantum Numbers → LfDR QRNG (automatic) · причина: — · блокер: источник недоступен · резервный провайдер: IBM Quantum · локальный откат разрешён: нет\nпропущены: ibm_quantum: источник не настроен; anu: источник не настроен; lfdr: запас выбранного источника пуст\nключ: не настроен · CRN/instance: не настроен · SDK: доступен"
     }
   },
   "honest_limits": [
     "Local Playwright acceptance only; NOT live Telegram or production observation.",
     "Browser Use was not run in this environment.",
-    "Seeded synthetic SQLite state; no real IBM QPU/credentials and no external provider network calls."
+    "Seeded synthetic SQLite state; no real IBM QPU/credentials and no external provider network calls.",
+    "Run rows are DIV[role=button][tabindex=0] with aria-label and Enter/Space handlers (not native buttons); keyboard focus ring is CSS :focus-visible solid 2px."
   ]
 }
