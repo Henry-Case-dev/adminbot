@@ -1,0 +1,467 @@
+{
+  "task": "AUDIT-390-VOTE-OPEN",
+  "verifier": "independent non-authoring subagent (Verifier/Reviewer check executor)",
+  "candidate_head": "35369f11c8bad09a80118b03c1b72f1d970a6538",
+  "product_test_commit": "5c5ef1a2ea735964ffa4274313dd9a561b1122bd",
+  "base": "1ceaeb57a8ae954cb6da58eff2e3cee441024e67",
+  "worktree": "/scratch/worktrees/b09e23f3a1543f6e/audit-390-vote-open-57562679ff77-d81944bb",
+  "scope": {
+    "head_equals_product_commit_plus_evidence": true,
+    "base_is_ancestor": true,
+    "worktree_clean": true,
+    "changed_files_vs_base": [
+      "A evidence/audit-2.58.390-corrective/vote-open/README.md",
+      "M services/shop_moderation_intake.py",
+      "M services/shop_moderation_intent.py",
+      "M services/shop_vote_effects.py",
+      "M services/shop_vote_lifecycle.py",
+      "M tests/support/virtual_semantic.py",
+      "M tests/support/vote_simulation.py",
+      "A tests/test_audit_390_vote_open_2026_12_25.py"
+    ],
+    "base_commit_1ceaeb57a_owner_input": "A plans/owner_inputs/2026-12-25-audit-release-2.58.386-390.md",
+    "protected_path_matches": [],
+    "py_compile_changed_python": "exit 0 (7 files)",
+    "git_diff_check": "exit 0"
+  },
+  "commands": {
+    "focused_pytest": {
+      "command": "ADMINBOT_SKIP_DOTENV=1 /scratch/r05-venv312/bin/python -m pytest -q <13 files from evidence README>",
+      "result": "359 passed, 2 warnings in 56.07s",
+      "exit": 0
+    },
+    "simulator_3_files": {
+      "command": "ADMINBOT_SKIP_DOTENV=1 /scratch/r05-venv312/bin/python -m pytest -q tests/test_virtual_telegram_sim_vote.py tests/test_virtual_telegram_sim_populated.py tests/test_vote_simulation_acceptance.py",
+      "result": "42 passed, 1 warning in 32.09s",
+      "exit": 0
+    },
+    "new_test_only": {
+      "result": "6 passed, 1 warning in 9.65s",
+      "exit": 0
+    },
+    "baseline_commercial_law13": {
+      "base_archive": "git archive 1ceaeb57a extracted to /tmp/opencode/vote-base (read-only source, no worktree writes)",
+      "base_result": "10 failed, 4 passed, 1 warning in 9.39s; KeyError tests/test_commercial_path_law13_e2e.py:225",
+      "candidate_result": "10 failed, 4 passed, 1 warning in 9.35s; same 10 test names and KeyError line 225",
+      "same_failures": true
+    },
+    "baseline_owner_free_stale_offer": {
+      "test": "tests/test_owner_free_stale_offer_01.py::test_legacy_shop_buy_free_error_texts",
+      "base_result": "1 failed: IndexError at tests/test_owner_free_stale_offer_01.py:1021",
+      "candidate_result": "1 failed: same IndexError line 1021"
+    }
+  },
+  "properties": [
+    {
+      "id": "scope_identity",
+      "status": "PASS"
+    },
+    {
+      "id": "initiator_from_trusted_order_data_single_block",
+      "status": "PASS"
+    },
+    {
+      "id": "source_thread_flow_poll_terms_result",
+      "status": "PASS"
+    },
+    {
+      "id": "lost_reply_target_keeps_source_topic",
+      "status": "PASS"
+    },
+    {
+      "id": "natural_request_without_slash_or_reply",
+      "status": "PASS",
+      "limitation": "external LLM payload scripted/frozen; Dispatcher+intake+lifecycle real"
+    },
+    {
+      "id": "optional_model_remark_disabled_not_required",
+      "status": "PASS"
+    },
+    {
+      "id": "observer_public_view_and_no_private_leak",
+      "status": "PASS"
+    },
+    {
+      "id": "personal_payment_only_initiator_private_invoice_dm",
+      "status": "PASS"
+    },
+    {
+      "id": "personality_vote_initiator_and_topic",
+      "status": "PASS"
+    },
+    {
+      "id": "owner_confirmation_contract_without_and_with_initiator",
+      "status": "PASS",
+      "limitation": "formatter contract + call-site inspection; owner-mode send not executed end-to-end in added test"
+    },
+    {
+      "id": "no_duplicate_public_notifications",
+      "status": "PASS"
+    },
+    {
+      "id": "failure_and_rejection_honest_public_outcome",
+      "status": "PASS"
+    },
+    {
+      "id": "test_simulator_policy_no_assertion_weakening",
+      "status": "PASS"
+    }
+  ],
+  "independent_scenario": {
+    "script": "/tmp/opencode/verify_vote_open.py",
+    "description": "Different topic 42, initiator 555 Мария (@maria555), target 202 Пётр (@u202), action mute indefinite (Замутить @u202 навсегда), observer 888, votes 712/713; plus reject, bot_cannot_restrict failure, lost-reply fallback on same topic.",
+    "results": {
+      "independent_mute_approve": {
+        "preview_text": "Замутить @u202 бессрочно?\n\nБесплатно. Решает голосование.\nГолосование идёт 6 ч. Решение: «За» больше «Против»; при равенстве или без голосов — отклонено. Одного голоса «За» при отсутствии «Против» достаточно.",
+        "preview_buttons": [
+          {
+            "text": "Начать голосование",
+            "data": "sp:ic:63abd52e:ecce514751e9"
+          },
+          {
+            "text": "Изменить",
+            "data": "sp:ie:63abd52e"
+          },
+          {
+            "text": "Отмена",
+            "data": "sp:ix:63abd52e"
+          }
+        ],
+        "preview_thread_id": 42,
+        "observer_ephemeral": 0,
+        "leaked_buttons_non_initiator": [],
+        "order_thread_id": 42,
+        "vote_intent_thread_id": 42,
+        "vote_intent_initiator": 555,
+        "poll_request_thread_id": 42,
+        "poll_question": "Замутить Пётр бессрочно?",
+        "public_count_after_open": 1,
+        "terms_text": "Инициатор: Мария (#555)\n\nБесплатно. Одобрено, если «За» больше «Против».",
+        "terms_thread_id": 42,
+        "terms_buttons": [
+          {
+            "text": "Отменить предложение",
+            "data": "shopmod:cancel:3902006e7d6e458bbf463fea94b3f679"
+          }
+        ],
+        "final_state": "executed",
+        "failure_reason": "",
+        "final_result": {
+          "approval": {
+            "comparison": "strictly_greater",
+            "denominator": 2,
+            "numerator": 1
+          },
+          "approved": true,
+          "closed_source": "stop_poll",
+          "effect_applied_at": 1798190320,
+          "effect_capability": "mute",
+          "effect_indefinite": true,
+          "effect_periodic": false,
+          "effect_ref": "mute-permanent:202",
+          "effect_state": "applied",
+          "effect_term_seconds": null,
+          "effect_until": null,
+          "eligible": 2,
+          "excluded_joined_after_start": 0,
+          "native_options": [
+            2,
+            0
+          ],
+          "native_total": 2,
+          "no": 0,
+          "period_recorded": 2,
+          "poll_cleanup_done_at": 1798190320,
+          "poll_cleanup_outcome": "unpinned",
+          "public_result": {
+            "attempts": 1,
+            "claimed_at": 1798190320,
+            "message_id": 1003,
+            "presented_effect_ref": "mute-permanent:202",
+            "presented_effect_state": "applied",
+            "sent_at": 1798190320,
+            "state": "sent",
+            "token": "0cf053fc7ea546a3a40de88c7de40d8d"
+          },
+          "reason": "",
+          "recorded": 2,
+          "stopped": true,
+          "valid": 2,
+          "yes": 2
+        },
+        "banned": [],
+        "restricted": [
+          {
+            "chat_id": -1005778012842,
+            "user_id": 202,
+            "until_date": 0,
+            "permissions": "can_send_messages=False can_send_audios=False can_send_documents=False can_send_photos=False can_send_videos=False can_send_video_notes=False can_send_voice_notes=False can_send_polls=False can_send_other_messages=False can_add_web_page_previews=False can_react_to_messages=None can_edit_tag=None can_change_info=False can_invite_users=False can_pin_messages=False can_manage_topics=None",
+            "virtual_permissions": {
+              "can_send_messages": false,
+              "can_send_audios": false,
+              "can_send_documents": false,
+              "can_send_photos": false,
+              "can_send_videos": false,
+              "can_send_video_notes": false,
+              "can_send_voice_notes": false,
+              "can_send_polls": false,
+              "can_send_other_messages": false,
+              "can_add_web_page_previews": false
+            }
+          }
+        ],
+        "muted": null,
+        "restricted_after": [
+          {
+            "chat_id": -1005778012842,
+            "user_id": 202,
+            "until_date": 0,
+            "permissions": "can_send_messages=False can_send_audios=False can_send_documents=False can_send_photos=False can_send_videos=False can_send_video_notes=False can_send_voice_notes=False can_send_polls=False can_send_other_messages=False can_add_web_page_previews=False can_react_to_messages=None can_edit_tag=None can_change_info=False can_invite_users=False can_pin_messages=False can_manage_topics=None",
+            "virtual_permissions": {
+              "can_send_messages": false,
+              "can_send_audios": false,
+              "can_send_documents": false,
+              "can_send_photos": false,
+              "can_send_videos": false,
+              "can_send_video_notes": false,
+              "can_send_voice_notes": false,
+              "can_send_polls": false,
+              "can_send_other_messages": false,
+              "can_add_web_page_previews": false
+            }
+          }
+        ],
+        "public_count_final": 1,
+        "public_final_texts": [
+          {
+            "thread": 42,
+            "text": "Голосование прошло: 2 за, 0 против. Действие выполнено. <b>Инициатор:</b> Мария (#555). <b>Покупатель:</b> Мария (#555). <b>Цель:</b> Пётр (#202). <b>Действие:</b> Мут. <b>Срок:</b> бессрочно. <b>Окончание:</b> срок окончания не установлен (бессрочно). <b>Голосование:</b> 2 за, 0 против."
+          }
+        ],
+        "result_text": "Голосование прошло: 2 за, 0 против. Действие выполнено. <b>Инициатор:</b> Мария (#555). <b>Покупатель:</b> Мария (#555). <b>Цель:</b> Пётр (#202). <b>Действие:</b> Мут. <b>Срок:</b> бессрочно. <b>Окончание:</b> срок окончания не установлен (бессрочно). <b>Голосование:</b> 2 за, 0 против.",
+        "result_thread_id": 42,
+        "result_reply_to": 1001,
+        "all_public_thread_ids": [
+          42
+        ],
+        "initiator_ephemeral_threads": [
+          42
+        ],
+        "observer_ephemeral_final": 0,
+        "leaks_in_public": []
+      },
+      "independent_reject_failure_fallback": {
+        "reject_state": "rejected",
+        "reject_result_approved": false,
+        "reject_text": "Голосование не прошло: 0 за, 2 против. Действие не выполнено. <b>Инициатор:</b> Мария (#555). <b>Покупатель:</b> Мария (#555). <b>Цель:</b> Пётр (#202). <b>Действие:</b> Мут. <b>Срок:</b> бессрочно. <b>Окончание:</b> срок окончания не установлен (бессрочно). <b>Голосование:</b> 0 за, 2 против.",
+        "reject_thread_id": 42,
+        "reject_order_status": "cancelled",
+        "failure_state": "failed",
+        "failure_reason": "target:bot_cannot_restrict",
+        "failure_text": "Голосование прошло: 2 за, 0 против. Действие не применено. <b>Инициатор:</b> Мария (#555). <b>Покупатель:</b> Мария (#555). <b>Цель:</b> Пётр (#202). <b>Действие:</b> Мут. <b>Срок:</b> бессрочно. <b>Окончание:</b> срок окончания не установлен (бессрочно). <b>Голосование:</b> 2 за, 0 против.",
+        "failure_thread_id": 42,
+        "failure_order_status": "cancelled",
+        "failure_muted": null,
+        "fallback_failed_first": true,
+        "fallback_calls": [
+          {
+            "reply_to": 1001,
+            "thread": 42,
+            "chat": -1005778012842,
+            "text_head": "Голосование прошло: 2 за, 0 против. Действие выполнено. <b>Инициатор:</b> Мария "
+          },
+          {
+            "reply_to": null,
+            "thread": 42,
+            "chat": -1005778012842,
+            "text_head": "Голосование прошло: 2 за, 0 против. Действие выполнено. <b>Инициатор:</b> Мария "
+          }
+        ],
+        "fallback_state": "executed",
+        "fallback_thread_id": true,
+        "fallback_events": [
+          "poll_pinned",
+          "published",
+          "finalizing",
+          "approved",
+          "executing",
+          "executed",
+          "poll_unpinned",
+          "public_result_reply_lost",
+          "public_result_sent"
+        ],
+        "fallback_result_messages": [
+          {
+            "thread": 42,
+            "reply_to": null,
+            "text": "Голосование прошло: 2 за, 0 против. Действие выполнено. <b>Инициатор:</b> Мария (#555). <b>Покупатель:</b> Мария (#555). <b>Цель:</b> Пётр (#202). <b>Действие:</b> Мут. <b>Срок:</b> бессрочно. <b>Окончание:</b> срок окончания не установлен (бессрочно). <b>Голосование:</b> 2 за, 0 против."
+          }
+        ]
+      },
+      "rendered_texts": {
+        "paid_preview_card_text": "Кикнуть @u101?\n\n1 ★. При отклонении голосования — возврат.\nГолосование идёт 1 ч. Решение: «За» больше «Против»; при равенстве или без голосов — отклонено. Одного голоса «За» при отсутствии «Против» достаточно.",
+        "paid_preview_buttons": [
+          {
+            "text": "Оплатить 1 ★",
+            "data": "sp:ic:09081d74:909893acd7cc"
+          },
+          {
+            "text": "Изменить",
+            "data": "sp:ie:09081d74"
+          },
+          {
+            "text": "Отмена",
+            "data": "sp:ix:09081d74"
+          }
+        ],
+        "paid_after_confirm_ephemeral": [
+          {
+            "thread": 7,
+            "text": "Ожидаю оплату в личном чате с ботом.",
+            "buttons": [
+              {
+                "text": "Проверить статус",
+                "data": "sp:st:30d885085cffe0a38da2e32096d7da9b"
+              },
+              {
+                "text": "Мои покупки",
+                "data": "sp:mine"
+              },
+              {
+                "text": "Закрыть",
+                "data": "sp:close"
+              }
+            ]
+          }
+        ],
+        "paid_invoices": [
+          {
+            "chat_id": 500,
+            "payload": "v1|30d885085cffe0a38da2e32096d7da9b|4R6N_cKfskNcwuV4|1|9V9qsrYkkBkjbJEYvKWsEg",
+            "amount": 1
+          }
+        ],
+        "paid_public_messages": [],
+        "approve_terms_text": "Инициатор: Иван (#500)\n\nБесплатно. Одобрено, если «За» больше «Против».",
+        "approve_terms_buttons": [
+          {
+            "text": "Отменить предложение",
+            "data": "shopmod:cancel:03b5f537181e4329b96f889fae90ebe0"
+          }
+        ],
+        "free_preview_card_text": "⚖️ <b>Модерация</b>\nЗапущено",
+        "free_preview_buttons": [
+          {
+            "text": "Обновить",
+            "data": "sp:o:ac22f8503da4897a026cb5abe2891527"
+          },
+          {
+            "text": "Мои покупки",
+            "data": "sp:mine"
+          },
+          {
+            "text": "Закрыть",
+            "data": "sp:close"
+          }
+        ],
+        "approve_result_text": "Голосование прошло: 2 за, 0 против. Действие выполнено. <b>Инициатор:</b> Иван (#500). <b>Покупатель:</b> Иван (#500). <b>Цель:</b> Test1 (#101). <b>Действие:</b> Кик. <b>Голосование:</b> 2 за, 0 против.",
+        "reject_result_text": "Голосование не прошло: 0 за, 2 против. Действие не выполнено. <b>Инициатор:</b> Иван (#500). <b>Покупатель:</b> Иван (#500). <b>Цель:</b> Test1 (#101). <b>Действие:</b> Кик. <b>Голосование:</b> 0 за, 2 против.",
+        "failure_result_text": "Голосование прошло: 2 за, 0 против. Действие не применено. <b>Инициатор:</b> Иван (#500). <b>Покупатель:</b> Иван (#500). <b>Цель:</b> Test1 (#101). <b>Действие:</b> Кик. <b>Голосование:</b> 2 за, 0 против.",
+        "owner_confirm_without_initiator": "Предложение действия\nДействие: мут.\nУчастник: Пётр.\nСрок: 10 мин.\nСтоимость: Бесплатно.\nРешение подтверждает владелец группы: он может подтвердить или отклонить действие в этом чате.",
+        "owner_confirm_with_initiator": "Инициатор: Мария (#555)\n\nПредложение действия\nДействие: мут.\nУчастник: Пётр.\nСрок: 10 мин.\nСтоимость: Бесплатно.\nРешение подтверждает владелец группы: он может подтвердить или отклонить действие в этом чате.",
+        "personality_owner_confirm_without": "Предложение новой личности\nЛичность: Новая личность\nОбласть: этот чат.\nСрок роли: 1 ч.\nСтоимость: Бесплатно.\nРешение подтверждает владелец группы: он может подтвердить или отклонить действие в этом чате.",
+        "personality_owner_confirm_with": "Инициатор: Мария (#555)\n\nПредложение новой личности\nЛичность: Новая личность\nОбласть: этот чат.\nСрок роли: 1 ч.\nСтоимость: Бесплатно.\nРешение подтверждает владелец группы: он может подтвердить или отклонить действие в этом чате."
+      }
+    }
+  },
+  "ui_copy_evidence": {
+    "public_terms_free_kick": "Инициатор: Иван (#500)\n\nБесплатно. Одобрено, если «За» больше «Против».",
+    "public_terms_buttons": [
+      {
+        "text": "Отменить предложение",
+        "data": "shopmod:cancel:03b5f537181e4329b96f889fae90ebe0"
+      }
+    ],
+    "public_result_approved": "Голосование прошло: 2 за, 0 против. Действие выполнено. <b>Инициатор:</b> Иван (#500). <b>Покупатель:</b> Иван (#500). <b>Цель:</b> Test1 (#101). <b>Действие:</b> Кик. <b>Голосование:</b> 2 за, 0 против.",
+    "public_result_rejected": "Голосование не прошло: 0 за, 2 против. Действие не выполнено. <b>Инициатор:</b> Иван (#500). <b>Покупатель:</b> Иван (#500). <b>Цель:</b> Test1 (#101). <b>Действие:</b> Кик. <b>Голосование:</b> 0 за, 2 против.",
+    "public_result_execution_failure": "Голосование прошло: 2 за, 0 против. Действие не применено. <b>Инициатор:</b> Иван (#500). <b>Покупатель:</b> Иван (#500). <b>Цель:</b> Test1 (#101). <b>Действие:</b> Кик. <b>Голосование:</b> 2 за, 0 против.",
+    "paid_preview_card_text": "Кикнуть @u101?\n\n1 ★. При отклонении голосования — возврат.\nГолосование идёт 1 ч. Решение: «За» больше «Против»; при равенстве или без голосов — отклонено. Одного голоса «За» при отсутствии «Против» достаточно.",
+    "paid_preview_buttons": [
+      {
+        "text": "Оплатить 1 ★",
+        "data": "sp:ic:09081d74:909893acd7cc"
+      },
+      {
+        "text": "Изменить",
+        "data": "sp:ie:09081d74"
+      },
+      {
+        "text": "Отмена",
+        "data": "sp:ix:09081d74"
+      }
+    ],
+    "paid_after_confirm_ephemeral": [
+      {
+        "thread": 7,
+        "text": "Ожидаю оплату в личном чате с ботом.",
+        "buttons": [
+          {
+            "text": "Проверить статус",
+            "data": "sp:st:30d885085cffe0a38da2e32096d7da9b"
+          },
+          {
+            "text": "Мои покупки",
+            "data": "sp:mine"
+          },
+          {
+            "text": "Закрыть",
+            "data": "sp:close"
+          }
+        ]
+      }
+    ],
+    "paid_invoices": [
+      {
+        "chat_id": 500,
+        "payload": "v1|30d885085cffe0a38da2e32096d7da9b|4R6N_cKfskNcwuV4|1|9V9qsrYkkBkjbJEYvKWsEg",
+        "amount": 1
+      }
+    ],
+    "owner_confirm_without_initiator": "Предложение действия\nДействие: мут.\nУчастник: Пётр.\nСрок: 10 мин.\nСтоимость: Бесплатно.\nРешение подтверждает владелец группы: он может подтвердить или отклонить действие в этом чате.",
+    "owner_confirm_with_initiator": "Инициатор: Мария (#555)\n\nПредложение действия\nДействие: мут.\nУчастник: Пётр.\nСрок: 10 мин.\nСтоимость: Бесплатно.\nРешение подтверждает владелец группы: он может подтвердить или отклонить действие в этом чате.",
+    "personality_owner_confirm_without": "Предложение новой личности\nЛичность: Новая личность\nОбласть: этот чат.\nСрок роли: 1 ч.\nСтоимость: Бесплатно.\nРешение подтверждает владелец группы: он может подтвердить или отклонить действие в этом чате.",
+    "personality_owner_confirm_with": "Инициатор: Мария (#555)\n\nПредложение новой личности\nЛичность: Новая личность\nОбласть: этот чат.\nСрок роли: 1 ч.\nСтоимость: Бесплатно.\nРешение подтверждает владелец группы: он может подтвердить или отклонить действие в этом чате.",
+    "free_mute_preview_text": "Замутить @u202 бессрочно?\n\nБесплатно. Решает голосование.\nГолосование идёт 6 ч. Решение: «За» больше «Против»; при равенстве или без голосов — отклонено. Одного голоса «За» при отсутствии «Против» достаточно.",
+    "free_mute_preview_buttons": [
+      {
+        "text": "Начать голосование",
+        "data": "sp:ic:63abd52e:ecce514751e9"
+      },
+      {
+        "text": "Изменить",
+        "data": "sp:ie:63abd52e"
+      },
+      {
+        "text": "Отмена",
+        "data": "sp:ix:63abd52e"
+      }
+    ],
+    "independent_mute_terms_text": "Инициатор: Мария (#555)\n\nБесплатно. Одобрено, если «За» больше «Против».",
+    "independent_mute_terms_buttons": [
+      {
+        "text": "Отменить предложение",
+        "data": "shopmod:cancel:3902006e7d6e458bbf463fea94b3f679"
+      }
+    ],
+    "independent_mute_result_text": "Голосование прошло: 2 за, 0 против. Действие выполнено. <b>Инициатор:</b> Мария (#555). <b>Покупатель:</b> Мария (#555). <b>Цель:</b> Пётр (#202). <b>Действие:</b> Мут. <b>Срок:</b> бессрочно. <b>Окончание:</b> срок окончания не установлен (бессрочно). <b>Голосование:</b> 2 за, 0 против."
+  },
+  "observations_and_limits": [
+    "No live Telegram client rendering, no real Stars payment, no live LLM call: transport and external LLM output are simulated/frozen; optional outcome remark disabled (outcome_notifier=None).",
+    "Public terms block shows initiator but not target/action; observer sees target/action via poll question in same topic; result repeats initiator/target/action/votes/outcome.",
+    "Public terms message carries 'Отменить предложение' button visible to group; callback ACL denies non-initiator ('Отменить может только покупатель, создавший предложение.'); not a private/payment leak, pre-existing control.",
+    "User-facing labels include display name + numeric id: 'Иван (#500)' / 'Мария (#555)' via existing _identity_label; fallback 'участник #555' when identity directory lacks name; concrete but exposes numeric id publicly.",
+    "Result shows both 'Инициатор:' and 'Покупатель:' (same person in moderation); pre-existing formatter, unchanged by candidate.",
+    "Out-of-scope observation: finite timed mute scenario (duration shorter than poll/remaining grant) ends failed with grant:grant_expired / effect_authority_duration_exceeded and honest public 'Действие не применено'; paths untouched by this diff, not treated as regression.",
+    "New test freezes external L1/intent JSON; real product routing/intake/lifecycle are exercised, but natural-language understanding by live model is not proven (disclosed)."
+  ]
+}
