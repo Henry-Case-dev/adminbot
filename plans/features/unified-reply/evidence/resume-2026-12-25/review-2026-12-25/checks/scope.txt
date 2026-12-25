@@ -1,0 +1,47 @@
+Date: 2026-12-25 UTC
+Worktree: /scratch/worktrees/b09e23f3a1543f6e/unified-reply-resume-2026-12-2-d3cd624890ff-ab134e08
+HEAD: d3b90fbf7daa9eb2ba9fcd272a62fbf3e5344616
+Tests commit: 720ad5d449fa6d247abd03529d6b5f8eda0368c4
+Base: 58faeb54c26427776b8c2d4135cf98453d986b98
+ancestry base->HEAD: YES
+ancestry tests->HEAD: YES
+git status:
+?? plans/features/unified-reply/requirements-map-p0-2026-11-25.json
+?? plans/features/unified-reply/requirements-map-p0-trigger-2026-11-26.json
+--- base..tests changed files ---
+tests/js/ur_f_inspector_step3_test.js
+tests/test_ur_10_no_pre_truncation.py
+tests/test_ur_12_summary_watermark.py
+tests/test_ur_13_memory_types_scale.py
+tests/test_ur_acceptance_trace.py
+tests/test_ur_b_live_wiring.py
+tests/test_ur_c_clock.py
+tests/test_ur_d_writer.py
+tests/test_ur_f_inspector_step1.py
+--- non-tests/plans in base..tests ---
+none
+--- tests..HEAD files ---
+plans/features/unified-reply/evidence/resume-2026-12-25/README.md
+plans/features/unified-reply/evidence/resume-2026-12-25/full-ur-pytest.txt
+plans/features/unified-reply/evidence/resume-2026-12-25/js-checks.txt
+plans/features/unified-reply/evidence/resume-2026-12-25/urf-direct-settings-desktop-1440.png
+plans/features/unified-reply/evidence/resume-2026-12-25/urf-direct-settings-mobile-390.png
+plans/features/unified-reply/evidence/resume-2026-12-25/urf-inspector-step3-expanded-desktop-1440.png
+plans/features/unified-reply/evidence/resume-2026-12-25/urf-inspector-step3-expanded-mobile-390.png
+plans/features/unified-reply/evidence/resume-2026-12-25/urf-time-desktop-1440.png
+plans/features/unified-reply/evidence/resume-2026-12-25/urf-time-mobile-390.png
+plans/features/unified-reply/evidence/resume-2026-12-25/urf-visual-report.json
+plans/features/unified-reply/requirements-map.json
+--- protected paths in base..HEAD ---
+none
+--- diffstat base..tests ---
+ tests/js/ur_f_inspector_step3_test.js  |   8 +-
+ tests/test_ur_10_no_pre_truncation.py  |   2 +-
+ tests/test_ur_12_summary_watermark.py  |   2 +-
+ tests/test_ur_13_memory_types_scale.py |  29 +++++++
+ tests/test_ur_acceptance_trace.py      |  14 +++-
+ tests/test_ur_b_live_wiring.py         |  31 ++++++++
+ tests/test_ur_c_clock.py               | 140 +++++++++++++++++++++++++++++----
+ tests/test_ur_d_writer.py              |   7 +-
+ tests/test_ur_f_inspector_step1.py     |  28 ++++---
+ 9 files changed, 225 insertions(+), 36 deletions(-)

@@ -1,0 +1,21 @@
+missing quoted test identifiers: 14
+  ('UR-RES-07', 'test_ur_f_inspector_step3_ui', 'tests/test_ur_f_inspector_step1.py')
+  ('UR-10', 'test_live_l1_uses_selection_not_legacy_allocators', 'tests/test_ur_10_no_pre_truncation.py')
+  ('UR-20', 'test_ur_f_inspector_step3_ui', 'tests/test_ur_f_inspector_step3_ui.py')
+  ('UR-20', 'test_ur_f_inspector_step3_test', 'tests/test_ur_f_inspector_step3_ui.py')
+  ('UR-24', 'test_no_second_summary_timezone_setting', 'tests/test_ur_c_clock.py')
+  ('UR-24', 'test_ur_per_chat_schedule', 'tests/test_ur_ui_effective_config.py')
+  ('UR-26', 'test_ur26_other_routes_payloads', 'tests/test_ur26_other_routes_payloads.py')
+  ('UR-26.6', 'test_ur26_other_routes_payloads', 'tests/test_ur26_other_routes_payloads.py')
+  ('UR-26.6', 'test_ur26_init_fc_payloads', 'tests/test_ur26_init_fc_payloads.py')
+  ('UR-26.6', 'test_ur26_summary_payloads', 'tests/test_ur26_summary_payloads.py')
+  ('UR-30.5', 'test_missed_slot_expired', 'tests/test_ur_c_sched.py')
+  ('UR-ACC-E6', 'TestCanonicalChain', 'tests/test_ur_per_chat_schedule.py')
+  ('UR-ACC-E6', 'test_ur_c_clock', 'tests/test_ur_per_chat_schedule.py')
+  ('UR-BAN-01', 'test_observer_source_has_no_tool_or_search_path', 'tests/test_ur_b_observer_no_search.py')
+pending evidence diff UR-ACC-B2 ev 1 fields ['artifact_sha256', 'candidate_commit']
+  old {'artifact_sha256': '30d40a103962e0cf34251380e8e5052aaebb265425527e4b087886c5847dec2c', 'candidate_commit': '7edcb2b4'}
+  new {'artifact_sha256': '654943396a8ede199bcb737e316148f51ec31a2ac2749d797150de161cf07bd1', 'candidate_commit': '720ad5d44'}
+pending evidence diff UR-ACC-D6 ev 1 fields ['artifact_sha256', 'candidate_commit']
+  old {'artifact_sha256': '3b4b4f58aee68d124adbe40b3cf6745a6e06436440a4c55b231c539a0298b5ce', 'candidate_commit': '7edcb2b4'}
+  new {'artifact_sha256': '7fae6dfa6212d2fa38029bef6fd6c9b7f73133e3d29b4e443804d05a64a9071a', 'candidate_commit': '720ad5d44'}

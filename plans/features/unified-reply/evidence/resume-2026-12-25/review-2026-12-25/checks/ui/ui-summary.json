@@ -1,0 +1,29 @@
+{
+  "independent_probe_count": 14,
+  "all_probes_ok": true,
+  "console_errors": [],
+  "console_error_count": 0,
+  "horizontal_scroll_probes": [],
+  "probe_names": [
+    "checkup-limits-desktop-1440",
+    "checkup-limits-mobile-390",
+    "direct-limits-desktop-1440",
+    "direct-limits-mobile-390",
+    "direct-settings-desktop-1440",
+    "direct-settings-mobile-390",
+    "inspector-desktop-1440",
+    "inspector-mobile-390",
+    "inspector3-desktop-1440",
+    "inspector3-mobile-390",
+    "modes-desktop-1440",
+    "modes-mobile-390",
+    "time-desktop-1440",
+    "time-mobile-390"
+  ],
+  "committed_probe_count": 14,
+  "committed_all_probes_ok": true,
+  "committed_console_errors": [],
+  "committed_console_error_count": 0,
+  "same_probe_names": true,
+  "result_line": "URF-VISUAL-OK"
+}

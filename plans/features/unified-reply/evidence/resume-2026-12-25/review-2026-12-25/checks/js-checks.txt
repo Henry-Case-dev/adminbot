@@ -1,0 +1,15 @@
+== node --check web/app.js ==
+exit=0
+== tests/js/ur_f_inspector_step3_test.js ==
+UR-F-STEP3-OK
+exit=0
+== tests/js/ur_ban08_ui_test.js ==
+UR-BAN-08: три уровня, порядок, подписи, раскладка групп и read-only legacy проверены на реальном web/app.js
+UR-BAN08-UI-OK
+exit=0
+== tests/js/ur_ui_settings_test.js ==
+UR-F-UI-OK
+exit=0
+== tests/js/unified_ui21_test.js ==
+UNIFIED-UI21-OK
+exit=0
