@@ -272,3 +272,15 @@ class TestNoLocalAdminCopy:
         assert "user_is_global_admin" in src
         # все memory-эндпоинты идут через единый враппер
         assert src.count("_require_global_admin(request, user)") >= 15
+
+    def test_routes_admin_helper_delegates_to_canonical_guard(self):
+        from pathlib import Path
+        src = (Path(__file__).resolve().parents[1] /
+               "web" / "api" / "routes.py").read_text(encoding="utf-8")
+        start = src.index("def _is_global_admin(")
+        end = src.index("\n\n", start)
+        body = src[start:end]
+        assert "user_is_global_admin(get_cache(request), user.id)" in body
+        # локального разбора роли больше нет — только канон
+        assert "role_type_of" not in body
+        assert 'role == "admin"' not in body

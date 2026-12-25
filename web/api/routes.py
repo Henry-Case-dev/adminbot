@@ -5771,22 +5771,10 @@ async def get_status_logs(
 
 
 def _is_global_admin(request: Request, user: WebAppUser) -> bool:
-    """F11: глобальный админ (wildcard/role admin/global_admin) — REUSE логики
-    `requires_global_admin`; fail-closed (ошибка → False)."""
+    """F11: глобальный админ (wildcard/role admin/global_admin) — единый
+    канон `web.api.deps.user_is_global_admin`; fail-closed (ошибка → False)."""
     try:
-        cache = get_cache(request)
-        perms = cache.get_permissions_by_telegram_id(user.id)
-        if perms is not None and getattr(perms, "wildcard", False):
-            return True
-        role = cache.get_role(user.id)
-        if role == "admin":
-            return True
-        from services.roles import role_type_of
-        roles = cache.roles()
-        role_meta = roles.get(role) if role else None
-        rt = role_type_of(role, role_meta,
-                          role_meta.get("role_type") if role_meta else None)
-        return rt == "global_admin"
+        return user_is_global_admin(get_cache(request), user.id)
     except Exception:
         return False
 
