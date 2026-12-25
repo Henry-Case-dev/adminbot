@@ -107,6 +107,8 @@
       ],
       "write_scope": [
         "plans/features/web-search-quality-01/analysis/**",
+        "plans/features/web-search-quality-01/audit-2026-12-25-w0.md",
+        "plans/features/web-search-quality-01/architecture*.md",
         "tools/search_audit_probe.py",
         "tests/fixtures/web_search_quality/**"
       ],
