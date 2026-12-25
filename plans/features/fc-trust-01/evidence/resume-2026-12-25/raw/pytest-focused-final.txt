@@ -13,4 +13,4 @@ The event loop scope for asynchronous fixtures will default to the fixture scope
     from starlette.testclient import TestClient as TestClient  # noqa
 
 -- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
-55 passed, 7 skipped, 2 warnings in 7.88s
+55 passed, 7 skipped, 2 warnings in 8.18s

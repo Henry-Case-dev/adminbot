@@ -1,0 +1,1 @@
+node --check web/app.js: OK (rc 0)

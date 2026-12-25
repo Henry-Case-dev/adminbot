@@ -3,8 +3,9 @@
 ## Идентичность
 
 * Задача: `FC-TRUST-01-RESUME-2026-12-25` (P0, parent `fc-trust-01`).
-* Кандидат (локальный коммит с кодом/тестами):
-  `e8f3c253b650075dd8bbc26535d82064afbb0801`.
+* Кандидат (последний product-коммит с кодом/тестами):
+  `4b1e4ac0b089d3290437112400434351f37d75fd` (поверх
+  `e8f3c253b650075dd8bbc26535d82064afbb0801`; follow-up UI/render fix).
 * База: `58faeb54c26427776b8c2d4135cf98453d986b98` (deploy evidence 2.58.389).
 * Production 2.58.389: product commit
   `ab2b593493f696f68d4428effcf4dc09876a016c`, tree
@@ -18,11 +19,13 @@
 * **FCT-902 / trace**: durable `claim_trace` в `stage_trace` реального envelope:
   `target → claim_id → query → candidate → fetched passage → semantic relation
   → evidence_id → part verdict → final verdict → Writer payload anchors →
-  доставленный текст`. Хранятся digest/размеры/якоря/коды и разрешённые
-  выдержки, без сырого Writer payload и rationale; `deliver` получает digest и
-  длину фактически отправленного текста. Полная трасса доступна в приватной
-  диагностике global-admin (`claim_trace` в run JSON, поля evidence), компактный
-  список — без текста.
+  доставленный текст`. В трассе хранятся digest/размеры/якоря/коды,
+  разрешённый текст запросов и URL кандидатов/выдачи; сырые claim (только
+  digest/длина), Writer payload, rationale/quote и промпты в трассе не
+  сохраняются, секрет-подобное маскируется при записи; `deliver` получает
+  digest и длину фактически отправленного текста. Полная трасса доступна в
+  приватной диагностике global-admin (`claim_trace` в run JSON, поля
+  evidence), компактный список — без текста.
 * **FCT-901 / aggregate**: существующая сводка/UI показывает охват
   (извлечено/проверено/не проверено, запросы, нерелевантные/нечитаемые
   источники), провайдеров и причины отказов, открытые/прочитанные страницы,
@@ -40,9 +43,19 @@
   записи run/evidence/stage `extra`, при отдаче полного run/evidence API и при
   границе внешнего поиска (секрет-подобный запрос не отправляется). Добавлен
   storage-level тест секретов/приватного контекста/rationale и прав доступа.
+  Честно о существующем контракте: `record_factcheck_run` намеренно хранит
+  проверяемый `claim_text` (и итоговый `verdict_text`, evidence `support`) с
+  маскировкой секретов для админ-панели/аудита; сырой `claim_text` отсутствует
+  именно в `claim_trace` (там digest/длина); приватный chat context,
+  rationale и промпты не сохраняются, а секрет-подобные значения маскируются
+  при записи/отдаче и не отправляются во внешний поиск.
 * **UI**: существующая модалка/сводка фактчека дополнена компактной цепочкой
   проверки и полями evidence (`evidence_id`, прочитана/сниппет, strength);
-  `node --check web/app.js` проходит.
+  follow-up `4b1e4ac0b`: сводка использует реальный `whitespace-pre-wrap` +
+  `.fc-summary-lines`, семантические relation и evidence role получили
+  раздельные человекочитаемые мапперы, строки цепочки `.fc-trace-line` и URL
+  evidence переносятся (`overflow-wrap:anywhere`), без внутреннего
+  горизонтального скролла на 320 px; `node --check web/app.js` проходит.
 * Тесты: новый `tests/test_fc_trust_resume_observability.py`; добавлен
   `TestRunDetailApi` в `tests/test_fc_trust_s6_aggregate_api.py`; в
   `tests/test_fc_trust_s5_writer.py` исправлены устаревшие сигнатуры
@@ -53,8 +66,9 @@
 | Проверка | Результат | Лог/артефакт |
 |---|---|---|
 | Baseline до правок (focused suite) | 416 passed, 7 skipped, 2 warnings (96.17s) | `raw/pytest-focused-baseline.txt` |
-| Final focused suite на кандидате: `test_fc_trust_resume_observability.py`, `test_fc_trust_s6_aggregates.py`, `test_fc_trust_s6_aggregate_api.py`, `test_fc_trust_s6_run_link.py`, `test_fc_trust_s5_writer.py`, `test_fc_trust_acceptance.py` | **55 passed, 7 skipped, 2 warnings (7.88s)** | `raw/pytest-focused-final.txt` |
-| `node --check web/app.js` | rc 0 | `raw/node-check-app.txt` |
+| Final focused suite на кандидате `4b1e4ac0b`: `test_fc_trust_resume_observability.py`, `test_fc_trust_s6_aggregates.py`, `test_fc_trust_s6_aggregate_api.py`, `test_fc_trust_s6_run_link.py`, `test_fc_trust_s5_writer.py`, `test_fc_trust_acceptance.py` | **55 passed, 7 skipped, 2 warnings** | `raw/pytest-focused-final.txt` |
+| `node --check web/app.js`; `node tests/js/fc_trust_observability_labels_test.js`; `node tests/js/round1044_temporal_factcheck_ui_test.js`; targeted pytest `test_js_unit_fc_trust_observability_labels` | rc 0 / OK / OK / **1 passed** | `raw/node-check-app.txt`, `raw/js-fc-trust-labels.txt` |
+| Rendered UI check (real candidate `web/index.html` + static; stubbed `/api` aggregate/run detail) на 1440x900, 390x844, 320x568 | aggregate `white-space: pre-wrap` (13 строк), человеческие relation/role метки без сырых enum, trace `scrollWidth == clientWidth` (на 320: 276/276), модалка в viewport, 0 console/page errors | `ui-render/render-results.json`, `ui-render/*.png`, `raw/ui-render.txt` |
 | Available-agent-model simulation (новые R1–R4 + replay A1/A2/A14/H1_reverse) | все 8 `completed`, `errors=[]`, полная `claim_trace` и `deliver` digest | `available-model/README.md`, `raw/available-model-summary.json` |
 
 Команда final focused suite:
@@ -84,8 +98,11 @@ ADMINBOT_SKIP_DOTENV=1 /scratch/r05-venv312/bin/python -m pytest -q \
 * `R2_mironov_text_only`: тот же пост без изображения проверен не хуже;
   ложного медиа-ограничения нет.
 * `R3_future_rule_document`: публикация 21.12.2026 подтверждена, введение
-  сбора с 01.01.2028 не выдано за состоявшееся/решение; нерелевантный
-  USD/RUB-документ сохранён только как отвергнутое `no_relation` evidence.
+  сбора с 01.01.2028 не выдано за состоявшееся/решение. Нерелевантный
+  USD/RUB-документ `ev-2` имеет `relation=null` в evidence row; его отклонение
+  (`no_relation`) и digest rationale записаны в
+  `claim_trace.semantic_relations` (не в evidence row) и не попали в
+  вердикт/публичный ответ.
 * `R4_mironov_paraphrase`: независимая перефразировка нашла альтернативный
   материал и установила предложение (без хардкода новости/фразы).
 * Replay P0: A1 — правильный тезис не разнесён; A2 — ложный тезис опровергнут
@@ -106,12 +123,15 @@ services/factcheck_orchestrator.py
 services/factcheck_planner.py
 services/factcheck_service.py
 services/temporal_factcheck.py
+tests/js/fc_trust_observability_labels_test.js
 tests/test_fc_trust_resume_observability.py
 tests/test_fc_trust_s5_writer.py
 tests/test_fc_trust_s6_aggregate_api.py
+tests/test_webapp_js_unit.py
 web/api/routes.py
 web/app.js
 web/index.html
+web/static/app.css
 ```
 
 Нет изменений в owner prompts/Personality Core/Style/Expression, `config/`
@@ -122,10 +142,10 @@ web/index.html
 
 | Строка | Статус в карте | Что добавлено / причина |
 |---|---|---|
-| FCT-901 | REVIEW | код/UI/API + тесты; нужен независимый review |
-| FCT-902 | REVIEW | durable `claim_trace` + delivery digest + тесты/сценарии |
+| FCT-901 | REVIEW | код/UI/API + тесты; follow-up 4b1e4ac0b: pre-wrap и метки проверены в отрисованном UI 1440/390/320; нужен независимый review |
+| FCT-902 | REVIEW | durable `claim_trace` + delivery digest + тесты/сценарии; follow-up 4b1e4ac0b: обёртка строк/URL и метки проверены рендером; нужен независимый review |
 | FCT-903 | REVIEW | 10 счётчиков из durable-сигналов; `media_partial` добавлен; `entity_collision` — честный `null` |
-| FCT-905 | REVIEW (было PENDING) | маскировка/redaction + storage-level тест; доступ только global-admin для полного run |
+| FCT-905 | REVIEW (было PENDING) | маскировка/redaction + storage-level тест; доступ только global-admin для полного run; честно: run row хранит `claim_text`/`verdict_text`/`support` с маской секретов, `claim_trace` — digest/длины |
 | FCT-150 | REVIEW (было PENDING) | R1 controlled simulation; ждёт независимого review |
 | FCT-151 | REVIEW | R2 подтверждает отсутствие ухудшения |
 | FCT-169 | REVIEW (было PENDING) | R3 подтверждает разделение будущего правила и публикации |
@@ -152,3 +172,11 @@ web/index.html
 * FCT-224: в этой сессии не запускался полный набор всех смежных подсистем;
   подтверждены только затронутые focused-контракты и сохранённость прежних
   P0-доказательств.
+* Полный `tests/test_webapp_js_unit.py` содержит 12 прежних несвязанных
+  падений (устаревшие проверки версии 2.58.34/старого grid/CSP/analytics);
+  на базе `58faeb54c` подтверждено `12 failed, 44 passed`, на кандидате
+  `4b1e4ac0b` — `12 failed, 45 passed` (те же 12 + новый зелёный
+  `test_js_unit_fc_trust_observability_labels`); `round1044` проходит.
+* Available-agent-model результаты R1–R4/replay получены на product-коммите
+  `e8f3c253b`; follow-up `4b1e4ac0b` меняет только UI/CSS/docstring, логика
+  фактчека/агрегатов не менялась.

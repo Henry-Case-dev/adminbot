@@ -2,7 +2,7 @@
   "schema": "openworkflow-coverage-v1",
   "source_path": "plans/owner_inputs/2026-11-11-fc-trust-01-current-task-excerpt.md",
   "source_sha256": "7e25f03e5dac117659643144bda18ca5e4984e781583142952c6b311e401f041",
-  "candidate_commit": "e8f3c253b650075dd8bbc26535d82064afbb0801",
+  "candidate_commit": "4b1e4ac0b089d3290437112400434351f37d75fd",
   "deployed_commit": "ab2b593493f696f68d4428effcf4dc09876a016c",
   "strict_evidence": true,
   "slice_graph_path": "slice-graph.json",
@@ -4044,7 +4044,7 @@
           "type": "test",
           "candidate_commit": "e8f3c253b650075dd8bbc26535d82064afbb0801",
           "artifact_path": "plans/features/fc-trust-01/evidence/resume-2026-12-25/reconciliation.md",
-          "artifact_sha256": "0adb749882778a496baafc4f74da5a90cc9083b80611e19693aa270b2af9ce2b",
+          "artifact_sha256": "9cf727e42fb6419a178f91784be9d8f315920e4896e00decbea3aebe58d48f2c",
           "ref": "plans/features/fc-trust-01/evidence/resume-2026-12-25/reconciliation.md",
           "observation": "2026-12-25 resume candidate e8f3c253b: R1/R2 separate publication date, 2027 period and legal status; R3 separates published future-rule document from not-yet-effective action."
         }
@@ -4873,9 +4873,17 @@
           "type": "test",
           "candidate_commit": "e8f3c253b650075dd8bbc26535d82064afbb0801",
           "artifact_path": "plans/features/fc-trust-01/evidence/resume-2026-12-25/reconciliation.md",
-          "artifact_sha256": "0adb749882778a496baafc4f74da5a90cc9083b80611e19693aa270b2af9ce2b",
+          "artifact_sha256": "9cf727e42fb6419a178f91784be9d8f315920e4896e00decbea3aebe58d48f2c",
           "ref": "plans/features/fc-trust-01/evidence/resume-2026-12-25/reconciliation.md",
           "observation": "2026-12-25 resume candidate e8f3c253b: aggregate API/UI covers extracted/checked/unchecked claims, queries, providers/failure reasons, pages, accepted/rejected evidence with reasons, coverage, latency and measured model usage; absent signals stay null. Tests 55 passed. Awaiting independent review."
+        },
+        {
+          "type": "test",
+          "candidate_commit": "4b1e4ac0b089d3290437112400434351f37d75fd",
+          "artifact_path": "plans/features/fc-trust-01/evidence/resume-2026-12-25/reconciliation.md",
+          "artifact_sha256": "9cf727e42fb6419a178f91784be9d8f315920e4896e00decbea3aebe58d48f2c",
+          "ref": "plans/features/fc-trust-01/evidence/resume-2026-12-25/reconciliation.md",
+          "observation": "2026-12-25 follow-up 4b1e4ac0b: rendered UI fixes verified on real candidate page/static with stubbed API at 1440/390/320 — aggregate pre-wrap summary lines, separate semantic relation vs evidence role labels (no contradicts→контекст), trace/URL wrapping with no internal overflow (320: scrollWidth==clientWidth), modal inside viewport, no console errors; claim_trace docs now state query text/URLs retained alongside digests/anchors and R3 ev-2 relation=null + no_relation rationale digest in semantic_relations. Still REVIEW; awaiting independent review."
         }
       ],
       "current_task_line": 10920,
@@ -4895,7 +4903,7 @@
           "delta": "C4.14 требует трассу реального запроса, но не UI-панель."
         }
       ],
-      "status_note": "Re-verified on bfea4f164 (2026-12-03); open delta recorded in plans/features/fc-trust-01/evidence/fct-s8-2026-12-03/map-reconciliation.md. | 2026-12-25 resume candidate e8f3c253b implemented/tested; awaiting independent review."
+      "status_note": "Re-verified on bfea4f164 (2026-12-03); open delta recorded in plans/features/fc-trust-01/evidence/fct-s8-2026-12-03/map-reconciliation.md. | 2026-12-25 resume candidate e8f3c253b implemented/tested; awaiting independent review. | 2026-12-25 follow-up 4b1e4ac0b: pre-wrap summary lines and human relation/role labels verified in rendered UI 1440/390/320; awaiting independent review."
     },
     {
       "source_id": "L00183",
@@ -4964,9 +4972,17 @@
           "type": "test",
           "candidate_commit": "e8f3c253b650075dd8bbc26535d82064afbb0801",
           "artifact_path": "plans/features/fc-trust-01/evidence/resume-2026-12-25/reconciliation.md",
-          "artifact_sha256": "0adb749882778a496baafc4f74da5a90cc9083b80611e19693aa270b2af9ce2b",
+          "artifact_sha256": "9cf727e42fb6419a178f91784be9d8f315920e4896e00decbea3aebe58d48f2c",
           "ref": "plans/features/fc-trust-01/evidence/resume-2026-12-25/reconciliation.md",
           "observation": "2026-12-25 resume candidate e8f3c253b: durable claim_trace chain target→claim→query→candidate→passage→relation→evidence_id→part/final verdict→Writer payload anchors→delivered digest in R1-R4 and P0 replay; compact vs full API RBAC tested. Awaiting independent review."
+        },
+        {
+          "type": "test",
+          "candidate_commit": "4b1e4ac0b089d3290437112400434351f37d75fd",
+          "artifact_path": "plans/features/fc-trust-01/evidence/resume-2026-12-25/reconciliation.md",
+          "artifact_sha256": "9cf727e42fb6419a178f91784be9d8f315920e4896e00decbea3aebe58d48f2c",
+          "ref": "plans/features/fc-trust-01/evidence/resume-2026-12-25/reconciliation.md",
+          "observation": "2026-12-25 follow-up 4b1e4ac0b: rendered UI fixes verified on real candidate page/static with stubbed API at 1440/390/320 — aggregate pre-wrap summary lines, separate semantic relation vs evidence role labels (no contradicts→контекст), trace/URL wrapping with no internal overflow (320: scrollWidth==clientWidth), modal inside viewport, no console errors; claim_trace docs now state query text/URLs retained alongside digests/anchors and R3 ev-2 relation=null + no_relation rationale digest in semantic_relations. Still REVIEW; awaiting independent review."
         }
       ],
       "current_task_line": 10921,
@@ -4986,7 +5002,7 @@
           "delta": "UR-20.8 покрывает последовательность изменений текста для Direct."
         }
       ],
-      "status_note": "Re-verified on bfea4f164 (2026-12-03); open delta recorded in plans/features/fc-trust-01/evidence/fct-s8-2026-12-03/map-reconciliation.md. | 2026-12-25 resume candidate e8f3c253b implemented/tested; awaiting independent review."
+      "status_note": "Re-verified on bfea4f164 (2026-12-03); open delta recorded in plans/features/fc-trust-01/evidence/fct-s8-2026-12-03/map-reconciliation.md. | 2026-12-25 resume candidate e8f3c253b implemented/tested; awaiting independent review. | 2026-12-25 follow-up 4b1e4ac0b: trace/URL wrapping verified in rendered UI (320 scrollWidth==clientWidth; 0 errors); docs corrected (query text/URLs retained; R3 ev-2 relation=null, no_relation rationale digest in semantic_relations); awaiting independent review."
     },
     {
       "source_id": "L00184",
@@ -5055,7 +5071,7 @@
           "type": "test",
           "candidate_commit": "e8f3c253b650075dd8bbc26535d82064afbb0801",
           "artifact_path": "plans/features/fc-trust-01/evidence/resume-2026-12-25/reconciliation.md",
-          "artifact_sha256": "0adb749882778a496baafc4f74da5a90cc9083b80611e19693aa270b2af9ce2b",
+          "artifact_sha256": "9cf727e42fb6419a178f91784be9d8f315920e4896e00decbea3aebe58d48f2c",
           "ref": "plans/features/fc-trust-01/evidence/resume-2026-12-25/reconciliation.md",
           "observation": "2026-12-25 resume candidate e8f3c253b: ten counters/shares derive from durable run/evidence/event signals; real media_partial added from unverified_media; entity_collision remains honest null; tests pass. Awaiting independent review."
         }
@@ -5180,9 +5196,17 @@
           "type": "test",
           "candidate_commit": "e8f3c253b650075dd8bbc26535d82064afbb0801",
           "artifact_path": "plans/features/fc-trust-01/evidence/resume-2026-12-25/reconciliation.md",
-          "artifact_sha256": "0adb749882778a496baafc4f74da5a90cc9083b80611e19693aa270b2af9ce2b",
+          "artifact_sha256": "9cf727e42fb6419a178f91784be9d8f315920e4896e00decbea3aebe58d48f2c",
           "ref": "plans/features/fc-trust-01/evidence/resume-2026-12-25/reconciliation.md",
           "observation": "2026-12-25 resume candidate e8f3c253b: shared audit_redaction masks secrets at run/evidence/stage storage, full-detail API and external search-query boundary; storage-level test proves secrets/private context/raw rationale not stored and full run global-admin only. Awaiting independent review."
+        },
+        {
+          "type": "test",
+          "candidate_commit": "4b1e4ac0b089d3290437112400434351f37d75fd",
+          "artifact_path": "plans/features/fc-trust-01/evidence/resume-2026-12-25/reconciliation.md",
+          "artifact_sha256": "9cf727e42fb6419a178f91784be9d8f315920e4896e00decbea3aebe58d48f2c",
+          "ref": "plans/features/fc-trust-01/evidence/resume-2026-12-25/reconciliation.md",
+          "observation": "2026-12-25 follow-up 4b1e4ac0b: honest contract note — record_factcheck_run intentionally stores checked claim_text (and verdict_text/evidence support) with secret masking for admin panel/audit; raw claim_text is absent only from claim_trace (digest/length). Private chat context/rationale/prompts are not stored; secret-like inputs are masked at storage/API and blocked at the external-search boundary. Still REVIEW; awaiting independent review."
         }
       ],
       "current_task_line": 10924,
@@ -5195,7 +5219,7 @@
           "delta": "FC-07.1 требует не утекать приватный текст чата; правило про секреты, digest и выдержки — дельта."
         }
       ],
-      "status_note": "Re-verified on bfea4f164 (2026-12-03); the missing storage-level secret test is recorded in plans/features/fc-trust-01/evidence/fct-s8-2026-12-03/map-reconciliation.md. | 2026-12-25 resume candidate e8f3c253b implemented/tested with storage-level secret test; awaiting independent review."
+      "status_note": "Re-verified on bfea4f164 (2026-12-03); the missing storage-level secret test is recorded in plans/features/fc-trust-01/evidence/fct-s8-2026-12-03/map-reconciliation.md. | 2026-12-25 resume candidate e8f3c253b implemented/tested with storage-level secret test; awaiting independent review. | 2026-12-25 follow-up 4b1e4ac0b honest contract note: record_factcheck_run stores checked claim_text (masked for secrets) for admin panel/audit; raw claim_text is absent only from claim_trace (digest/length). Private chat context/rationale/prompts are not stored; secret-like inputs are masked at storage/API and blocked at the external-search boundary. Awaiting independent review."
     },
     {
       "source_id": "L00187",
@@ -6720,7 +6744,7 @@
           "type": "test",
           "candidate_commit": "e8f3c253b650075dd8bbc26535d82064afbb0801",
           "artifact_path": "plans/features/fc-trust-01/evidence/resume-2026-12-25/reconciliation.md",
-          "artifact_sha256": "0adb749882778a496baafc4f74da5a90cc9083b80611e19693aa270b2af9ce2b",
+          "artifact_sha256": "9cf727e42fb6419a178f91784be9d8f315920e4896e00decbea3aebe58d48f2c",
           "ref": "plans/features/fc-trust-01/evidence/resume-2026-12-25/reconciliation.md",
           "observation": "2026-12-25 resume candidate e8f3c253b: replay A1 correct claim not attacked; A2 false claim actively refuted; prompts/personality/style untouched per protected diff."
         }
@@ -7163,7 +7187,7 @@
           "type": "test",
           "candidate_commit": "e8f3c253b650075dd8bbc26535d82064afbb0801",
           "artifact_path": "plans/features/fc-trust-01/evidence/resume-2026-12-25/reconciliation.md",
-          "artifact_sha256": "0adb749882778a496baafc4f74da5a90cc9083b80611e19693aa270b2af9ce2b",
+          "artifact_sha256": "9cf727e42fb6419a178f91784be9d8f315920e4896e00decbea3aebe58d48f2c",
           "ref": "plans/features/fc-trust-01/evidence/resume-2026-12-25/reconciliation.md",
           "observation": "2026-12-25 resume candidate e8f3c253b: changed-path diff excludes owner prompts/Personality/Style/Expression/config/tariffs/PERMsoc; Git control preserved."
         }
@@ -7896,9 +7920,9 @@
     "tree": "a0b167ddd214514a528c01897b37e6ea367e81b1",
     "branch": "release/2.58.389-final",
     "base_commit": "58faeb54c26427776b8c2d4135cf98453d986b98",
-    "candidate_commit": "e8f3c253b650075dd8bbc26535d82064afbb0801",
+    "candidate_commit": "4b1e4ac0b089d3290437112400434351f37d75fd",
     "previous_deployed": "47aae425097ec22ed9a3a428ad1f891c8c982e87 / 2.58.388",
-    "scope": "FC-TRUST-01 resume slice on production 2.58.389 base: FCT-902 durable claim_trace + delivery digest, FCT-901 aggregate/UI coverage/providers/pages/evidence/latency/model usage, FCT-903 ten counters from durable signals including real media_partial, FCT-905 secret/private audit redaction and storage test, plus controlled available-agent-model scenarios R1-R4 and P0 replay.",
+    "scope": "FC-TRUST-01 resume slice on production 2.58.389 base: FCT-902 durable claim_trace + delivery digest, FCT-901 aggregate/UI coverage/providers/pages/evidence/latency/model usage, FCT-903 ten counters from durable signals including real media_partial, FCT-905 secret/private audit redaction and storage test, plus controlled available-agent-model scenarios R1-R4 and P0 replay. Follow-up 4b1e4ac0b: rendered-UI defects fixed (pre-wrap summary lines, separate semantic-relation/evidence-role label maps, long URL/trace wrapping at 320px) and honest docs for query/URL trace retention and stored masked claim_text; no logic changes.",
     "map_changes": {
       "moved_to_review": [
         "FCT-150",
@@ -7931,11 +7955,11 @@
     "evidence_refs": [
       {
         "path": "plans/features/fc-trust-01/evidence/resume-2026-12-25/reconciliation.md",
-        "sha256": "0adb749882778a496baafc4f74da5a90cc9083b80611e19693aa270b2af9ce2b"
+        "sha256": "9cf727e42fb6419a178f91784be9d8f315920e4896e00decbea3aebe58d48f2c"
       },
       {
         "path": "plans/features/fc-trust-01/evidence/resume-2026-12-25/available-model/README.md",
-        "sha256": "48d8c7fa83b592cad918c888f3334fb9cd309542be0d37ba149f40ee262aea03"
+        "sha256": "0f7155a6c66e8b9ab61321d57a40078040ff2d14b9445082d1f9446381ad6898"
       },
       {
         "path": "plans/features/fc-trust-01/evidence/resume-2026-12-25/raw/available-model-summary.json",
@@ -7943,18 +7967,49 @@
       },
       {
         "path": "plans/features/fc-trust-01/evidence/resume-2026-12-25/raw/pytest-focused-final.txt",
-        "sha256": "76aa0f28bb81ae7929a324d59a95f8b94b0265dd2a21afb8fa4b10e85e4cf1da"
+        "sha256": "2492f8eecbf785cd412d1bf8ee579a6193ab72f8bf91f0c44432c66d35514aaa"
       },
       {
         "path": "plans/features/fc-trust-01/evidence/resume-2026-12-25/raw/node-check-app.txt",
-        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        "sha256": "51758c4d8e49a92ae12313234361e45639e5420530d17a0776a9aaecd625ce8f"
+      },
+      {
+        "path": "plans/features/fc-trust-01/evidence/resume-2026-12-25/raw/js-fc-trust-labels.txt",
+        "sha256": "fbf04aa2e975efed0cbc44bca82c84609d560d9d5a0b2b2fc2c813a913b624e5"
+      },
+      {
+        "path": "plans/features/fc-trust-01/evidence/resume-2026-12-25/raw/ui-render.txt",
+        "sha256": "7259616b41a817a1d270c88258bd3b815b142271d340471160d485f639a2045a"
+      },
+      {
+        "path": "plans/features/fc-trust-01/evidence/resume-2026-12-25/ui-render/render-results.json",
+        "sha256": "fa372603c7de7278cfb2ae2c34cf84a9a60552ceef6179aebd2a1c7617211e53"
+      },
+      {
+        "path": "plans/features/fc-trust-01/evidence/resume-2026-12-25/ui-render/aggregate-320x568.png",
+        "sha256": "619a660e462df45b70d5c326c3c3e937b2a23629d0fc5667391255c207a8eebf"
+      },
+      {
+        "path": "plans/features/fc-trust-01/evidence/resume-2026-12-25/ui-render/modal-320x568.png",
+        "sha256": "8d0ced70274000285a09f5652c6e626b37a81389e2c31f37f0339caec4bd96b3"
+      },
+      {
+        "path": "plans/features/fc-trust-01/evidence/resume-2026-12-25/raw/pytest-webapp-js-unit-baseline-summary.txt",
+        "sha256": "765b25f019fe9f8ceb10d86eceb20cf7851808d010566bb06722edb5e3d096e1"
+      },
+      {
+        "path": "plans/features/fc-trust-01/evidence/resume-2026-12-25/raw/pytest-webapp-js-unit-summary.txt",
+        "sha256": "242dfc0c005e059e7deee6fc0f57d123821d856a6e947289febf851179899a83"
       }
     ],
     "checks": {
-      "focused_pytest": "55 passed, 7 skipped, 2 warnings in 7.88s",
+      "focused_pytest": "55 passed, 7 skipped, 2 warnings in 8.18s",
       "node_check_app": "rc 0",
-      "available_model_cases": "8 completed, errors=[]"
+      "js_fc_trust_labels": "FC-TRUST-OBSERVABILITY-LABELS-OK; MCA20-TEMPORAL-UI-OK; targeted pytest 1 passed",
+      "rendered_ui": "1440x900, 390x844, 320x568: summary white-space pre-wrap (13 lines), human relation/role labels, trace scrollWidth==clientWidth (320: 276/276), modal inside viewport, 0 console/page errors",
+      "available_model_cases": "8 completed, errors=[] (product commit e8f3c253b)"
     },
-    "live_limit": "No live external search provider keys or authorized live Telegram in this environment; controlled synthetic materials + agent-model replay are not claimed as live E2E."
+    "live_limit": "No live external search provider keys or authorized live Telegram in this environment; controlled synthetic materials + agent-model replay are not claimed as live E2E.",
+    "previous_candidate_commit": "e8f3c253b650075dd8bbc26535d82064afbb0801"
   }
 }
