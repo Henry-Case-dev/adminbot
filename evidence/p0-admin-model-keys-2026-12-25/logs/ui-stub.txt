@@ -1,0 +1,3 @@
+[matrix] config stub: items=668 groups=123
+[matrix] chat-вариант config: override items=128
+[p0-model-ui] failures = 0

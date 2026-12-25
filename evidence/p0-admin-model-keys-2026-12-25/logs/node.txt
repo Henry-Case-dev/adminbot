@@ -1,0 +1,18 @@
+=== p0_model_keys_ui_test.js
+P0-UI-OK
+EXIT:0
+=== r05_ux_screens_test.js
+R05-UX-SCREENS-OK
+EXIT:0
+=== round1024_image_key_test.js
+IMAGE-KEY-OK
+EXIT:0
+=== round1025_f9_secret_field_test.js
+F9-SECRET-OK
+EXIT:0
+=== evol_w12_internals_test.js
+EVOL-W12-INTERNALS-OK
+EXIT:0
+=== p0_vision_ui_test.js
+P0V-UI-OK
+EXIT:0

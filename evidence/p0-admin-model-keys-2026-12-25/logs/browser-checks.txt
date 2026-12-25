@@ -1,0 +1,92 @@
+ok   desktop 1440: no horizontal overflow
+ok   initial saved key shown as mask inside field
+ok   initial Save disabled, no dirty indicator, not verified
+ok   desktop labels aligned next to/above inputs
+ok   no model list loaded on form open
+ok   model picker loads provider list only on click using visible draft
+ok   model picker search filters list
+ok   model picker selection fills model field and marks dirty
+ok   saved check succeeds via real provider (draft=false path)
+ok   saved check shows latency/time and no raw secret/JSON
+ok   new key yields mask, hidden new input, eye inside field
+ok   dirty indicator and enabled Save on edit
+ok   eye reveals only new draft value
+ok   check draft sends visible base/model/key without saving
+ok   draft check shows Доступна and latency
+ok   mask/bullet string is never sent as API key in test requests
+ok   changing draft key/model invalidates successful check (Данные устарели)
+ok   Cancel resets drafts and restores saved values/mask
+ok   host change without new key rejected (422) with human error
+ok   host-change failure keeps draft and saved config unchanged
+ok   Save shows loading state and is disabled while saving
+ok   double-click Save sends only one POST /api/config
+ok   atomic save applies URL+model+key and updates mask, clears draft
+ok   after save result is not shown as fresh green for never-probed config
+OBS  state immediately after saving config that was never probed {"blockState": "○ Не проверено", "blockClass": "badge badge-muted", "detail": ""}
+ok   reload restores new mask, no raw secret returned/stored
+ok   saved check on P2 config succeeds (host-change + new key)
+ok   model edit without recheck must not keep green Доступна after save
+OBS  save without re-probe keeps previous successful check green {"before_save_state": "◌ Данные устарели", "after_save_state": "○ Не проверено", "after_save_class": "badge badge-muted", "detail": ""}
+ok   UI error distinguishable: auth
+ok   auth error remains visible inside form until next check
+ok   UI error distinguishable: balance
+ok   UI error distinguishable: rate
+ok   UI error distinguishable: model
+ok   UI error distinguishable: network
+ok   UI error distinguishable: bad_url
+ok   browser↔admin connection error shown distinctly, no raw JSON
+OBS  browser-to-admin fetch abort UI text {"state": "■ Нет связи с админкой", "detail": "Не удалось связаться с админкой. Проверьте сетевое соединение и повторите. · проверено 25.12.2026, 09:22:20"}
+ok   no raw synthetic secret in DOM/storage/URL/API responses (desktop flow)
+ok   desktop 1280: no overflow and form within viewport
+OBS  dirty state after editing model and reverting to saved value {"dirtyText": "", "saveDisabled": true, "modelValue": "local-model"}
+ok   Save disabled/dirty cleared when value reverted to saved
+OBS  secret field after typing then clearing new key {"typed_dirty": "Есть несохраненные изменения", "typed_saveDisabled": false, "cleared_secretValue": "••••••••1111", "cleared_dirty": "", "cleared_saveDisabled": true}
+ok   clearing new key restores mask and clears dirty/disabled Save
+OBS  mask insertion: typing inside field after caret placement {"selection_inside_mask": true, "value": "sk-INSIDE-1234", "type": "password", "dirty": "Есть несохраненные изменения", "saveDisabled": false}
+FAIL typing after placing caret in mask replaces mask (no tail appended) {"value": "sk-INSIDE-1234", "type": "password"}
+OBS  mask insertion saved: stored backend secret and displayed mask {"config_status": 200, "stored_key": "sk-INSIDE-1234", "ui_mask_after": "••••••••1234", "saved_key_mask": {"configured": true, "last4": "1234"}}
+ok   mask chars are never stored as the real API key
+ok   Check shows 'Проверка…' and is disabled while running
+ok   Save loading state + double click single request (clean state)
+ok   new connection form: dirty indicator and enabled Save
+ok   new connection form fields labels above
+ok   connection draft check uses visible draft and succeeds
+ok   connection create sends no raw key to browser/config
+ok   connection row shows masked key after reload
+ok   edit connection shows saved key mask inside field
+ok   connection host change without key rejected 422, draft preserved
+ok   connection draft check new host no key refused before network with human text
+ok   revoke key control present in connection editor
+ok   revoke key asks confirmation and clears mask
+ok   revoked connection shows key not set after close
+OBS  connection row status immediately after key revoke {"status": "○ Не настроено"}
+ok   revoked connection status persisted after reload
+ok   no raw synthetic secret leaked in connection flow
+ok   reserve active: banner + role + reserve card shown, primary not green
+ok   primary and reserve visually separate blocks with independent states
+OBS  runtime reserve UI after saving a new API key for primary {"config_status": 200, "runtimeBanner": "", "roleStatus": "Не проверено", "primaryBlockState": "○ Не проверено", "primaryDetail": "", "reserveState": "○ Не проверено"}
+ok   runtime reserve/probe status invalidated after key change saving
+ok   mobile 390: no horizontal overflow or control overlap
+ok   mobile 390: labels above fields, fields full width (primary+reserve)
+ok   mobile 390: form touch targets >= 40px (44 target)
+OBS  mobile 390 touch targets under 44px {"under44": [], "controls": [["Название модели", 308, 44], ["Адрес сервера", 308, 44], ["Модель", 308, 44], ["Выбрать из списка", 154, 44], ["Введите API-ключ", 308, 44], ["Отозвать ключ", 95, 44], ["Сохранить", 99, 44], ["Проверить", 96, 44]]}
+ok   mobile 390: new key hides, eye inside field, no overflow
+ok   mobile 390: long URL/model do not cause horizontal scroll
+ok   mobile 390: Save action reachable and visible without overlap
+ok   mobile 390: connection modal no overflow, fields full width, labels above
+ok   mobile 390: connection modal touch targets >= 40px (44 target)
+OBS  mobile 390 connection modal controls under 44px {"under44": []}
+ok   mobile 390: no raw secret leaked in DOM/storage/responses
+ok   mobile 320: no horizontal overflow or control overlap
+ok   mobile 320: labels above fields, fields full width (primary+reserve)
+ok   mobile 320: form touch targets >= 40px (44 target)
+OBS  mobile 320 touch targets under 44px {"under44": [], "controls": [["Название модели", 238, 44], ["Адрес сервера", 238, 44], ["Модель", 238, 44], ["Выбрать из списка", 154, 44], ["Введите API-ключ", 238, 44], ["Отозвать ключ", 95, 44], ["Сохранить", 99, 44], ["Проверить", 96, 44]]}
+ok   mobile 320: new key hides, eye inside field, no overflow
+ok   mobile 320: long URL/model do not cause horizontal scroll
+ok   mobile 320: Save action reachable and visible without overlap
+ok   mobile 320: connection modal no overflow, fields full width, labels above
+ok   mobile 320: connection modal touch targets >= 40px (44 target)
+OBS  mobile 320 connection modal controls under 44px {"under44": []}
+ok   mobile 320: no raw secret leaked in DOM/storage/responses
+TOTAL 77 FAILURES 1 OBSERVATIONS 13
+  - typing after placing caret in mask replaces mask (no tail appended)

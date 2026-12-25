@@ -1,0 +1,68 @@
+ok   non-admin denied POST /api/vision/test
+ok   non-admin denied POST /api/images/test
+ok   non-admin denied POST /api/model-routing/connections
+ok   non-admin denied GET /api/model-routing
+ok   non-admin denied POST /api/llm/models
+ok   non-admin denied POST /api/random/test
+ok   non-admin denied DELETE /api/config/keys/own/keys.llm_api_key
+ok   D1 server rejects mask via /api/config (ui_8+last4)
+ok   D1 server rejects mask via /api/config (12_bullets)
+ok   D1 server rejects mask via /api/config (embedded_run)
+ok   D1 server rejects mask via /api/config (4_bullets_tail)
+ok   D1 server rejects mask via /api/config (composite_mask+key)
+ok   D1 server rejects mask for keys.image_api_key
+ok   D1 server rejects mask for keys.llm_fallback_api_key
+ok   D1 server rejects mask via /api/config/keys/own (global)
+ok   D1 server rejects mask via /api/config/keys/own (chat scope)
+ok   D1 server rejects mask in connection create
+ok   connection create for mask-update test succeeded
+ok   D1 server rejects mask in connection update, key preserved
+ok   D1 server rejects mask in legacy task assignment
+ok   D1 server rejects mask in vision draft probe, no network
+ok   D1 server rejects mask in image draft probe, no network
+ok   D1 server rejects mask in /api/llm/test, no network
+ok   D1 server rejects mask in /api/llm/models, no network
+ok   D1 server rejects mask in random test
+ok   D1 exact mixed-case key is stored verbatim and masked in API
+ok   D1 saved probe sends exact mixed-case key to provider
+ok   D2 /api/llm/test echo key sanitized in error_code/type/message/request_id
+ok   D2 /api/llm/models echo key sanitized in all structured fields
+ok   D2 /api/images/test echo key sanitized in response
+ok   D2 normal provider request_id/code preserved safely
+ok   D4 bad_url classified in /api/llm/test (ftp://127.0.0.1/v1)
+ok   D4 bad_url classified in /api/llm/test (old.example/v1)
+ok   D4 bad_url classified in /api/llm/test (https://)
+ok   D4 bad_url classified in /api/llm/models with human message
+ok   D6 runtime reserve invalidated after saving keys.llm_api_key
+ok   D6 runtime reserve invalidated after saving models.llm_model_name
+ok   D6 runtime reserve invalidated after saving models.llm_display_name
+ok   D6 runtime reserve invalidated after saving keys.image_api_key
+ok   D7 global secret (image key) explicit DELETE clears stored secret
+ok   D7 explicit empty config write clears legacy model key
+ok   D7 after clearing legacy key saved probe refuses without network/key
+ok   D7 legacy task reset to inheritance clears its stored secret
+ok   D8 Vision draft with empty base/model inherits main route + key
+ok   D8 Vision draft new host without key -> missing_api_key, no network
+ok   D8 Vision draft same host different path reuses main key
+ok   D8 Vision draft explicit new host/key uses draft fields only
+ok   D8 Vision draft provider auth error is human/safe
+ok   D8 saved vision endpoint config set masks key
+ok   D8 empty Vision draft still inherits main route even with dedicated vision saved
+ok   D8 Vision draft at saved vision host inherits that profile key only
+ok   D8 Vision draft probes did not change saved config
+ok   D9 connection accepts Cyrillic/spaces/punctuation provider label
+ok   D9 connection update preserves human provider label and same-host path
+ok   D9 connection rejects invalid provider label (newline)
+ok   D9 connection rejects invalid provider label (tab)
+ok   D9 connection rejects invalid provider label (control)
+ok   D9 connection rejects invalid provider label (too long 121)
+ok   D9 connection accepts max-length Cyrillic provider label
+ok   D9 connection validates technical field base_url (ftp scheme)
+ok   D9 connection validates technical field base_url (credentials)
+ok   D9 connection validates technical field model (newline)
+ok   D9 connection validates technical field api_key (whitespace)
+ok   D9 connection validates technical field name (newline)
+ok   D9 connection delete works
+ok   API readback contains no raw synthetic secrets after extra flow
+ok   product server log contains no synthetic secrets (extra flow)
+TOTAL 67 FAILURES 0
