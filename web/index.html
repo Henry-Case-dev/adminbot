@@ -2083,9 +2083,9 @@
                             :disabled="blockTesting['direct_main']"
                             :aria-label="'Проверить стадию: ' + c.title"
                             @click="testDirectStage(c)">Проверить</button>
-                    <span v-if="blockResults['direct_main']" class="prov-test-status text-xs"
-                          :class="blockResults['direct_main'].ok ? 'text-green-400' : 'text-red-400'">
-                      {{ blockResults['direct_main'].text }}
+                    <span v-if="blockInlineResult('direct_main')" class="prov-test-status text-xs"
+                          :class="blockInlineResult('direct_main').ok ? 'text-green-400' : 'text-red-400'">
+                      {{ blockInlineResult('direct_main').text }}
                     </span>
                   </div>
                 </div>
@@ -4875,9 +4875,9 @@
                             :disabled="blockTesting[b.id]" @click="testBlock(b)">
                       {{ blockTesting[b.id] ? 'Проверка…' : 'Проверить' }}
                     </button>
-                    <span v-if="blockResults[b.id]" class="prov-test-status text-xs"
-                          :class="blockResults[b.id].ok ? 'text-green-400' : 'text-red-400'">
-                      {{ blockResults[b.id].text }}
+                    <span v-if="blockInlineResult(b)" class="prov-test-status text-xs"
+                          :class="blockInlineResult(b).ok ? 'text-green-400' : 'text-red-400'">
+                      {{ blockInlineResult(b).text }}
                     </span>
                   </div>
                 </div>
@@ -5844,7 +5844,9 @@
                               :draft="blockDrafts[f.key] || ''"
                               :disabled="!canEditConfig(f.key)"
                               placeholder="Введите API-ключ"
-                              @update:draft="blockDrafts[f.key] = $event"></secret-field>
+                              @update:draft="blockDrafts[f.key] = $event"
+                              :revokeable="blockFieldConfigured(f)"
+                              @revoke="deleteKeyItem(f.key)"></secret-field>
                             <input v-else class="field w-full"
                                    type="text"
                                    autocomplete="off" :placeholder="blockFieldPlaceholder(f)"
@@ -5876,10 +5878,6 @@
                           <button v-if="sb.testable !== false" class="btn-ghost prov-test-btn text-xs"
                                   :disabled="blockTesting[sb.id]"
                                   @click="testBlock(sb)">Проверить</button>
-                          <span v-if="blockResults[sb.id]" class="prov-test-status text-xs"
-                                :class="blockResults[sb.id].ok ? 'text-green-400' : 'text-red-400'">
-                            {{ blockResults[sb.id].text }}
-                          </span>
                         </div>
                         <div v-if="blockSaveError[sb.id]" class="prov-save-error text-xs"
                              role="alert" data-block-save-error>{{ blockSaveError[sb.id] }}</div>
@@ -5906,7 +5904,9 @@
                               :draft="blockDrafts[f.key] || ''"
                               :disabled="!canEditConfig(f.key) || blockDependsOn(f)"
                               placeholder="Введите API-ключ"
-                              @update:draft="blockDrafts[f.key] = $event"></secret-field>
+                              @update:draft="blockDrafts[f.key] = $event"
+                              :revokeable="blockFieldConfigured(f)"
+                              @revoke="deleteKeyItem(f.key)"></secret-field>
                             <input v-else class="field w-full"
                                    type="text"
                                    autocomplete="off" :placeholder="blockFieldPlaceholder(f)"
@@ -5932,10 +5932,6 @@
                                 @click="saveBlock(c.block)">{{ blockSaving[c.id] ? 'Сохранение…' : 'Сохранить' }}</button>
                         <button v-if="c.canTest" class="btn-ghost prov-test-btn text-xs"
                                 :disabled="blockTesting[c.id]" @click="testBlock(c.block)">Проверить</button>
-                        <span v-if="c.canTest && blockResults[c.id]" class="prov-test-status text-xs"
-                              :class="blockResults[c.id].ok ? 'text-green-400' : 'text-red-400'">
-                          {{ blockResults[c.id].text }}
-                        </span>
                       </div>
                     </template>
                   </div>
@@ -6586,7 +6582,9 @@
                             :draft="blockDrafts[f.key] || ''"
                             :disabled="!canEditConfig(f.key)"
                             placeholder="Введите API-ключ"
-                            @update:draft="blockDrafts[f.key] = $event"></secret-field>
+                            @update:draft="blockDrafts[f.key] = $event"
+                            :revokeable="blockFieldConfigured(f)"
+                            @revoke="deleteKeyItem(f.key)"></secret-field>
                           <input v-else class="field w-full" type="text"
                                  autocomplete="off" :placeholder="blockFieldPlaceholder(f)"
                                  :value="blockFieldValue(f)"
@@ -6619,10 +6617,6 @@
                                 :disabled="blockTesting[sb.id]" @click="testBlock(sb)">
                           {{ blockTesting[sb.id] ? 'Проверка…' : 'Проверить' }}
                         </button>
-                        <span v-if="blockResults[sb.id]" class="prov-test-status text-xs"
-                              :class="blockResults[sb.id].ok ? 'text-green-400' : 'text-red-400'">
-                          {{ blockResults[sb.id].text }}
-                        </span>
                       </div>
                       <div v-if="blockSaveError[sb.id]" class="prov-save-error text-xs"
                            role="alert" data-block-save-error>
@@ -6657,7 +6651,9 @@
                           :draft="blockDrafts[f.key] || ''"
                           :disabled="!canEditConfig(f.key) || blockDependsOn(f)"
                           placeholder="Введите API-ключ"
-                          @update:draft="blockDrafts[f.key] = $event"></secret-field>
+                          @update:draft="blockDrafts[f.key] = $event"
+                          :revokeable="blockFieldConfigured(f)"
+                          @revoke="deleteKeyItem(f.key)"></secret-field>
                         <input v-else class="field w-full" type="text"
                                autocomplete="off" :placeholder="blockFieldPlaceholder(f)"
                                :value="blockFieldValue(f)"
@@ -6691,10 +6687,10 @@
                               @click="testField(b, f)">
                         {{ blockTesting[f.probeTarget] ? '…' : 'Проверить' }}
                       </button>
-                      <span v-if="f.probeTarget && blockResults[f.probeTarget]"
+                      <span v-if="f.probeTarget && blockInlineResult(b, f.probeTarget)"
                             class="prov-test-status text-xs"
-                            :class="blockResults[f.probeTarget].ok ? 'text-green-400' : 'text-red-400'">
-                        {{ blockResults[f.probeTarget].text }}
+                            :class="blockInlineResult(b, f.probeTarget).ok ? 'text-green-400' : 'text-red-400'">
+                        {{ blockInlineResult(b, f.probeTarget).text }}
                       </span>
                     </div>
                     <div class="flex items-center gap-2 flex-wrap">
@@ -6709,10 +6705,6 @@
                            : (b.probeEndpoint ? 'Проверить подключение'
                                               : 'Проверить') }}
                       </button>
-                      <span v-if="!b.perFieldTest && blockResults[b.id]" class="prov-test-status text-xs"
-                            :class="blockResults[b.id].ok ? 'text-green-400' : 'text-red-400'">
-                        {{ blockResults[b.id].text }}
-                      </span>
                     </div>
                     <div v-if="blockSaveError[b.id]" class="prov-save-error text-xs"
                          role="alert" data-block-save-error>
@@ -7932,7 +7924,9 @@
                           :draft="blockDrafts[f.key] || ''"
                           :disabled="!canEditConfig(f.key)"
                           placeholder="Введите API-ключ"
-                          @update:draft="blockDrafts[f.key] = $event"></secret-field>
+                          @update:draft="blockDrafts[f.key] = $event"
+                          :revokeable="blockFieldConfigured(f)"
+                          @revoke="deleteKeyItem(f.key)"></secret-field>
                         <input v-else class="field w-full" type="text"
                                autocomplete="off" :placeholder="blockFieldPlaceholder(f)"
                                :value="blockFieldValue(f)"
@@ -7947,10 +7941,10 @@
                               @click="testField(b, f)">
                         {{ blockTesting[f.probeTarget] ? '…' : 'Проверить' }}
                       </button>
-                      <span v-if="f.probeTarget && blockResults[f.probeTarget]"
+                      <span v-if="f.probeTarget && blockInlineResult(b, f.probeTarget)"
                             class="prov-test-status text-xs"
-                            :class="blockResults[f.probeTarget].ok ? 'text-green-400' : 'text-red-400'">
-                        {{ blockResults[f.probeTarget].text }}
+                            :class="blockInlineResult(b, f.probeTarget).ok ? 'text-green-400' : 'text-red-400'">
+                        {{ blockInlineResult(b, f.probeTarget).text }}
                       </span>
                     </div>
                     <div class="flex items-center gap-2 flex-wrap">
@@ -7965,10 +7959,6 @@
                            : (b.probeEndpoint ? 'Проверить подключение'
                                               : 'Проверить') }}
                       </button>
-                      <span v-if="!b.perFieldTest && blockResults[b.id]" class="prov-test-status text-xs"
-                            :class="blockResults[b.id].ok ? 'text-green-400' : 'text-red-400'">
-                        {{ blockResults[b.id].text }}
-                      </span>
                     </div>
                     <div v-if="blockSaveError[b.id]" class="prov-save-error text-xs"
                          role="alert" data-block-save-error>{{ blockSaveError[b.id] }}</div>
@@ -9397,7 +9387,9 @@
                             :last4="last4(randomIbmKeyItem())"
                             :draft="keyDrafts['keys.random_ibm_api_key'] || ''"
                             placeholder="Введите API-ключ IBM"
-                            @update:draft="onKeyDraft(randomIbmKeyItem(), $event)"></secret-field>
+                            @update:draft="onKeyDraft(randomIbmKeyItem(), $event)"
+                            :revokeable="isKeyConfigured(randomIbmKeyItem())"
+                            @revoke="deleteKeyItem(randomIbmKeyItem())"></secret-field>
                         </template>
                         <template v-if="randomIbmCrnItem()">
                           <secret-field class="mt-2" data-random-ibm-crn
@@ -9408,7 +9400,9 @@
                             :last4="last4(randomIbmCrnItem())"
                             :draft="keyDrafts['keys.random_ibm_crn'] || ''"
                             placeholder="CRN Quantum Compute (заменить)…"
-                            @update:draft="onKeyDraft(randomIbmCrnItem(), $event)"></secret-field>
+                            @update:draft="onKeyDraft(randomIbmCrnItem(), $event)"
+                            :revokeable="isKeyConfigured(randomIbmCrnItem())"
+                            @revoke="deleteKeyItem(randomIbmCrnItem())"></secret-field>
                         </template>
                         <div class="flex items-center gap-2 flex-wrap mt-2">
                           <button type="button" class="btn-ghost text-xs"
@@ -9532,7 +9526,9 @@
                           :last4="last4(randomAnuKeyItem())"
                           :draft="keyDrafts['keys.random_quantum_api_key'] || ''"
                           placeholder="Введите API-ключ"
-                          @update:draft="onKeyDraft(randomAnuKeyItem(), $event)"></secret-field>
+                          @update:draft="onKeyDraft(randomAnuKeyItem(), $event)"
+                          :revokeable="isKeyConfigured(randomAnuKeyItem())"
+                          @revoke="deleteKeyItem(randomAnuKeyItem())"></secret-field>
                         <div class="flex items-center gap-2 flex-wrap mt-2">
                           <button type="button" class="btn-ghost text-xs shrink-0"
                                   :disabled="randomCheckBusy || !canEditConfig('keys.random_quantum_api_key')"
@@ -10030,7 +10026,9 @@
                         :draft="keyDrafts[item.key] || ''"
                         :disabled="!canEditConfig(item.key)"
                         placeholder="Введите API-ключ"
-                        @update:draft="onKeyDraft(item, $event)"></secret-field>
+                        @update:draft="onKeyDraft(item, $event)"
+                        :revokeable="isKeyConfigured(item)"
+                        @revoke="deleteKeyItem(item)"></secret-field>
                     </template>
                     <template v-else-if="item.widget === 'select'">
                       <div class="text-sm font-semibold">{{ item.title }}</div>
@@ -10366,7 +10364,9 @@
                           :draft="keyDrafts[item.key] || ''"
                           :disabled="!canEditConfig(item.key)"
                           placeholder="Введите API-ключ"
-                          @update:draft="keyDrafts[item.key] = $event"></secret-field>
+                          @update:draft="keyDrafts[item.key] = $event"
+                          :revokeable="isKeyConfigured(item)"
+                          @revoke="deleteKeyItem(item)"></secret-field>
                       </div>
                       <div v-else-if="item.widget === 'select'" class="mt-2">
                         <!-- Раунд 10.4 (B-10): выпадающий список — автосейв -->
@@ -10821,7 +10821,9 @@
                               :draft="keyDrafts[item.key] || ''"
                               :disabled="!canEditConfig(item.key)"
                               placeholder="Введите API-ключ"
-                              @update:draft="keyDrafts[item.key] = $event"></secret-field>
+                              @update:draft="keyDrafts[item.key] = $event"
+                              :revokeable="isKeyConfigured(item)"
+                              @revoke="deleteKeyItem(item)"></secret-field>
                           </template>
                           <template v-else-if="item.type === 'json' || item.category === 'prompts' || item.category === 'content'">
                             <div class="text-sm font-semibold">{{ item.title }}</div>
@@ -25263,6 +25265,11 @@
         </button>
       </div>
       <div v-if="error" class="secret-field__error" role="alert">{{ error }}</div>
+      <div v-if="configured && revokeable && !disabled"
+           class="secret-field__actions">
+        <button type="button" class="secret-field__revoke"
+                @click="onRevoke">{{ revokeLabel }}</button>
+      </div>
     </div>
   </script>
 

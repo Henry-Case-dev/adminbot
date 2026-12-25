@@ -36,6 +36,7 @@ from urllib.parse import urlsplit
 
 from config.settings import settings
 from services import hot_config as hot
+from services import secret_mask as _secret_mask
 
 logger = logging.getLogger(__name__)
 
@@ -912,16 +913,38 @@ class ProviderErrorInfo:
     ui_state: str = "error"
 
 
-def _safe_request_id(value) -> str:
+def _safe_request_id(value, secrets=()) -> str:
     text = str(value or "").strip()
     if not text or len(text) > 120:
         return ""
     if not re.fullmatch(r"[A-Za-z0-9._:\-]+", text):
         return ""
+    # Provider-origin id must never carry echoed credentials or generic
+    # secret-like tokens.
+    if _secret_mask.contains_secret_material(text, *secrets):
+        return ""
     return text
 
 
-def extract_request_id(headers, body: str | None = None) -> str:
+def _safe_provider_code(value, secrets=()) -> str:
+    """Bounded safe identifier from a provider code/type field.
+
+    Provider bodies are untrusted data: a gateway can echo the submitted key
+    into ``error.code``. Redact first, then cut any redacted suffix and keep
+    only identifier characters. Standard protocol codes remain unchanged.
+    """
+    text = str(value or "").strip().lower()
+    if not text:
+        return ""
+    text = _secret_mask.redact_secret_text(text, *secrets)
+    if "***" in text:
+        text = text.split("***", 1)[0]
+    text = text.strip(" _-.:/")
+    text = re.sub(r"[^a-z0-9_.:\-]", "", text)
+    return text[:80]
+
+
+def extract_request_id(headers, body: str | None = None, secrets=()) -> str:
     """Best-effort safe provider request id from headers or JSON body."""
     if headers is not None:
         for name in ("x-request-id", "request-id", "x-amzn-requestid",
@@ -931,7 +954,7 @@ def extract_request_id(headers, body: str | None = None) -> str:
                 raw = headers.get(name)
             except Exception:
                 raw = None
-            rid = _safe_request_id(raw)
+            rid = _safe_request_id(raw, secrets)
             if rid:
                 return rid
     if body:
@@ -941,20 +964,25 @@ def extract_request_id(headers, body: str | None = None) -> str:
             data = None
         if isinstance(data, dict):
             rid = _safe_request_id(data.get("request_id")
-                                   or data.get("requestId"))
+                                   or data.get("requestId"), secrets)
             if rid:
                 return rid
             err = data.get("error")
             if isinstance(err, dict):
                 rid = _safe_request_id(err.get("request_id")
-                                       or err.get("requestId"))
+                                       or err.get("requestId"), secrets)
                 if rid:
                     return rid
     return ""
 
 
-def _error_fields(body: str) -> dict:
-    """Structured provider error parts (code/type/message/request_id)."""
+def _error_fields(body: str, secrets=()) -> dict:
+    """Structured provider error parts (code/type/message/request_id).
+
+    Every field is sanitized before it leaves this boundary: provider bodies
+    are untrusted and may echo the submitted key into code/type/message or
+    request_id.
+    """
     out = {"code": "", "type": "", "message": "", "request_id": ""}
     if not body:
         return out
@@ -970,7 +998,7 @@ def _error_fields(body: str) -> dict:
             out["type"] = str(err.get("type") or "").strip()
             out["message"] = str(err.get("message") or "").strip()
             out["request_id"] = _safe_request_id(
-                err.get("request_id") or err.get("requestId"))
+                err.get("request_id") or err.get("requestId"), secrets)
         elif isinstance(err, str):
             out["message"] = err.strip()
         if not out["code"]:
@@ -981,7 +1009,7 @@ def _error_fields(body: str) -> dict:
             out["message"] = str(data.get("message") or "").strip()
         if not out["request_id"]:
             out["request_id"] = _safe_request_id(
-                data.get("request_id") or data.get("requestId"))
+                data.get("request_id") or data.get("requestId"), secrets)
     if not out["code"]:
         match = re.search(r'["\']code["\']\s*:\s*["\']([^"\']+)["\']', text)
         if match:
@@ -990,9 +1018,11 @@ def _error_fields(body: str) -> dict:
     # phrase; keep the bounded lower-cased text as the message.
     if not out["message"] and data is None:
         out["message"] = text.strip()[:400]
-    out["code"] = out["code"].lower()[:80]
-    out["type"] = out["type"].lower()[:80]
-    out["message"] = out["message"].lower()[:400]
+    out["code"] = _safe_provider_code(out["code"], secrets)
+    out["type"] = _safe_provider_code(out["type"], secrets)
+    out["message"] = _secret_mask.redact_secret_text(
+        str(out["message"] or "").lower(), *secrets)[:400]
+    out["request_id"] = _safe_request_id(out["request_id"], secrets)
     return out
 
 
@@ -1001,6 +1031,20 @@ def _parse_error_body(body: str) -> tuple[str, str]:
     fields = _error_fields(body)
     code = fields["code"] or fields["type"]
     return code, fields["message"]
+
+
+def _seconds_ru(seconds: int) -> str:
+    """Correct Russian plural for a whole number of seconds (1 секунду,
+    2 секунды, 5 секунд, 11 секунд, 21 секунду)."""
+    n = abs(int(seconds))
+    if 11 <= (n % 100) <= 14:
+        return "секунд"
+    tail = n % 10
+    if tail == 1:
+        return "секунду"
+    if 2 <= tail <= 4:
+        return "секунды"
+    return "секунд"
 
 
 def provider_user_message(category: str,
@@ -1013,7 +1057,7 @@ def provider_user_message(category: str,
     if (category == CATEGORY_RATE_LIMIT and retry_after_seconds is not None
             and retry_after_seconds >= 0):
         seconds = max(1, int(round(float(retry_after_seconds))))
-        return f"{base} Повторите попытку через {seconds} секунд."
+        return f"{base} Повторите попытку через {seconds} {_seconds_ru(seconds)}."
     if category == CATEGORY_RATE_LIMIT:
         return f"{base} Повторите попытку позже."
     if category in (CATEGORY_SERVER_ERROR, CATEGORY_BAD_RESPONSE):
@@ -1090,7 +1134,9 @@ def classify_transport_error(exc: BaseException | None) -> ProviderErrorInfo:
 def classify_provider_error(status: int | None, *, body: str | None = None,
                             headers=None,
                             request_id: str | None = None,
-                            model: str | None = None
+                            model: str | None = None,
+                            api_key: str | None = None,
+                            secrets=()
                             ) -> ProviderErrorInfo:
     """Classify one provider HTTP error response into a stable category.
 
@@ -1100,17 +1146,20 @@ def classify_provider_error(status: int | None, *, body: str | None = None,
     rather than by the HTTP code alone. ``body`` is only inspected as data and
     is never returned to the UI; safe fields are attached separately.
     """
+    all_secrets = tuple(dict.fromkeys(
+        s for s in (api_key, *(secrets or ()))
+        if isinstance(s, str) and s.strip()))
     try:
         st = int(status) if status is not None else None
     except (TypeError, ValueError):
         st = None
-    fields = _error_fields(body or "")
+    fields = _error_fields(body or "", all_secrets)
     code = fields["code"] or fields["type"]
     message = fields["message"]
     text = f"{code} {fields['type']} {message}".strip()
     model_hint = str(model or "").strip().lower()
-    rid = (_safe_request_id(request_id) or fields["request_id"]
-           or extract_request_id(headers, body))
+    rid = (_safe_request_id(request_id, all_secrets) or fields["request_id"]
+           or extract_request_id(headers, body, all_secrets))
     retry_after = parse_retry_after(headers) if headers is not None else None
 
     def _info(category: str, *, scope: str = "route",

@@ -107,6 +107,15 @@ assert(comp, 'secret-field должен быть зарегистрирован'
     assert.strictEqual(emitted.pop(), '', 'чистая маска не становится ключом');
     comp.methods.onInput.call(ctx, { target: { value: mask + 'typed' } });
     assert.strictEqual(emitted.pop(), 'typed', 'композит маски очищается');
+    // D1: курсор внутри маски + ввод заменяет маску целиком, без пуль и
+    // хвоста, сохраняя регистр введённого ключа.
+    const insideRaw = mask.slice(0, 4) + 'sk-INSIDE-1234'
+      + mask.slice(4);
+    comp.methods.onInput.call(ctx, { target: { value: insideRaw } });
+    assert.strictEqual(emitted.pop(), 'sk-INSIDE-1234',
+      'ввод внутри маски даёт только введённый ключ (регистр сохранён)');
+    comp.methods.onInput.call(ctx, { target: { value: '\u2022'.repeat(8) } });
+    assert.strictEqual(emitted.pop(), '', 'только пули — не ключ');
     ctx.reveal = true;
     comp.methods.onInput.call(ctx, { target: { value: 'sk-brand-new' } });
     assert.strictEqual(emitted.pop(), 'sk-brand-new');
@@ -191,6 +200,8 @@ assert(comp, 'secret-field должен быть зарегистрирован'
       return i.key === 'keys.llm_api_key';
     }), false, 'пустой ввод при сохранённом ключе не меняет ключ');
 
+    let maskPersistCalls = 0;
+    let maskApiCalls = 0;
     const maskCtx = Object.assign({}, methods, {
       blockDrafts: { 'keys.llm_api_key':
         '\u2022\u2022\u2022\u2022\u2022\u2022\u2022\u2022' + '349c' },
@@ -198,13 +209,40 @@ assert(comp, 'secret-field должен быть зарегистрирован'
       configItems: [{ key: 'keys.llm_api_key', secret: true,
                       per_chat: false }],
       toast: function () {},
-      async persistItems() { throw new Error('маска не должна сохраняться'); },
+      async api() { maskApiCalls++; return {}; },
+      async persistItems() { maskPersistCalls++; return {}; },
       loadConfig: function () {},
     });
     await methods.saveBlock.call(maskCtx, {
       id: 'direct_main', title: 'Основная',
       fields: [{ key: 'keys.llm_api_key', role: 'api_key', secret: true }],
     });
+    assert.strictEqual(maskPersistCalls, 0,
+      'маска не уходит в persistItems');
+    assert.strictEqual(maskApiCalls, 0,
+      'маска не уходит ни в один API-вызов');
+
+    let emptyPersistCalls = 0;
+    let emptyApiCalls = 0;
+    const emptySecretCtx = Object.assign({}, methods, {
+      blockDrafts: { 'keys.llm_api_key': '' },
+      blockSaving: {}, blockSaveError: {}, blockFieldErrors: {},
+      configItems: [{ key: 'keys.llm_api_key', secret: true,
+                      per_chat: false,
+                      value: { configured: true, last4: '349c' } }],
+      toast: function () {},
+      async api() { emptyApiCalls++; return {}; },
+      async persistItems() { emptyPersistCalls++; return {}; },
+      loadConfig: function () {},
+    });
+    await methods.saveBlock.call(emptySecretCtx, {
+      id: 'direct_main', title: 'Основная',
+      fields: [{ key: 'keys.llm_api_key', role: 'api_key', secret: true }],
+    });
+    assert.strictEqual(emptyPersistCalls, 0,
+      'пустой секретный черновик не создаёт «Нет изменений»-запрос');
+    assert.strictEqual(emptyApiCalls, 0,
+      'пустой секретный черновик не вызывает API');
   }
 
   // ── 5. Runtime «Работает резерв» в карточках и статусе ──────────────────
@@ -457,6 +495,166 @@ assert(comp, 'secret-field должен быть зарегистрирован'
     assert.strictEqual(methods.connectionRowStatus.call(ctx, conn).text,
       'Данные устарели',
       'несохранённый ключ/адрес не превращают сохранённую строку в «Доступна»');
+  }
+
+  // ── 10. D5: dirty/Save по фактическому diff с сохранённым ───────────────
+  {
+    const block = {
+      id: 'direct_main', title: 'Основная',
+      fields: [
+        { key: 'models.llm_model_name', role: 'model' },
+        { key: 'keys.llm_api_key', role: 'api_key', secret: true },
+      ],
+    };
+    const ctx = Object.assign({}, methods, {
+      blockDrafts: {
+        'models.llm_model_name': 'local-model',
+        'keys.llm_api_key': '',
+      },
+      configItems: [
+        { key: 'models.llm_model_name', value: 'local-model' },
+        { key: 'keys.llm_api_key', secret: true,
+          value: { configured: true, last4: '1111' } },
+      ],
+    });
+    assert.strictEqual(methods.blockHasDraft.call(ctx, block), false,
+      'возврат модели к сохранённой и пустой секрет = нет изменений');
+    ctx.blockDrafts['keys.llm_api_key'] = '\u2022\u2022\u2022\u2022\u2022\u2022\u2022\u2022' + '1111';
+    assert.strictEqual(methods.blockHasDraft.call(ctx, block), false,
+      'маска в черновике = нет изменений');
+    ctx.blockDrafts['models.llm_model_name'] = 'other-model';
+    assert.strictEqual(methods.blockHasDraft.call(ctx, block), true,
+      'реально изменённое значение = есть изменения');
+    ctx.blockDrafts['models.llm_model_name'] = 'local-model';
+    ctx.blockDrafts['keys.llm_api_key'] = 'sk-new-value';
+    assert.strictEqual(methods.blockHasDraft.call(ctx, block), true,
+      'новый непустой ключ = есть изменения');
+  }
+
+  // ── 11. D2: post-save перенос результата только для того же черновика ────
+  {
+    const block = {
+      id: 'direct_main', title: 'Основная',
+      fields: [{ key: 'models.llm_model_name', role: 'model' },
+               { key: 'models.llm_base_url', role: 'base_url' }],
+    };
+    const ctx = Object.assign({}, methods, {
+      runtimeRouting: null, blockDrafts: {}, blockTesting: {},
+      blockResults: { direct_main: { ok: true, text: 'OK', category: '' } },
+      blockTestMeta: { direct_main: { at: 10, ok: true, text: 'OK' } },
+      configItems: [
+        { key: 'models.llm_model_name', value: 'm1' },
+        { key: 'models.llm_base_url', value: 'https://a.example/v1' },
+      ],
+    });
+    const fp = methods.blockDraftFingerprint.call(ctx, block);
+    ctx.blockResults.direct_main.fingerprint = fp;
+    ctx.blockTestMeta.direct_main.fingerprint = fp;
+    const pre = methods._blockCheckPreSaveState.call(ctx, block);
+    assert.strictEqual(pre.direct_main.verified, true);
+    methods._rebaseBlockCheckAfterSave.call(ctx, block, pre);
+    assert.ok(ctx.blockResults.direct_main,
+      'проверенный тот же черновик сохраняет результат');
+
+    ctx.blockDrafts['models.llm_model_name'] = 'm2';
+    const pre2 = methods._blockCheckPreSaveState.call(ctx, block);
+    assert.strictEqual(pre2.direct_main.verified, false);
+    methods._rebaseBlockCheckAfterSave.call(ctx, block, pre2);
+    assert.strictEqual(ctx.blockResults.direct_main, undefined,
+      'непроверенная новая конфигурация не получает зелёный результат');
+    assert.strictEqual(ctx.blockTestMeta.direct_main, undefined);
+
+    // Inline-результат скрывается при изменении черновика.
+    ctx.blockResults.direct_main = { ok: true, text: 'OK',
+      fingerprint: methods.blockDraftFingerprint.call(ctx, block) };
+    ctx.blockTestMeta.direct_main = { at: 10, ok: true,
+      fingerprint: ctx.blockResults.direct_main.fingerprint };
+    ctx.providerBlocks = [block];
+    assert.ok(methods.blockInlineResult.call(ctx, block),
+      'свежий inline-результат виден');
+    ctx.blockDrafts['models.llm_model_name'] = 'm3';
+    assert.strictEqual(methods.blockInlineResult.call(ctx, block), null,
+      'устаревший inline-результат скрыт');
+  }
+
+  // ── 12. D6: UI синхронизирует runtimeRouting и statusData.llm_runtime ────
+  {
+    const ctx = Object.assign({}, methods, {
+      statusData: { llm: [], llm_runtime: { active: 'reserve',
+        active_reserve: true, model: 'reserve-model' } },
+      runtimeRouting: { active: 'reserve', active_reserve: true },
+      modelTaskId: '', modelTaskDraft: null, modelTaskEditorTask: null,
+      textRouting: null, textTasks: [],
+    });
+    methods.applyRoutingSnapshot.call(ctx, {
+      runtime: { active: '', active_reserve: false, model: '' },
+      text_routing: null, text_tasks: [],
+    });
+    assert.strictEqual(ctx.runtimeRouting.active, '');
+    assert.strictEqual(ctx.statusData.llm_runtime.active, '',
+      'сброшенный runtime-снимок согласованно виден в статусе');
+  }
+
+  // ── 13. D8: ошибка связи браузер↔админка отличается от ошибки провайдера
+  {
+    const ctx = Object.assign({}, methods, {
+      runtimeRouting: null, blockTestMeta: {}, blockTesting: {},
+      blockResults: {},
+      api: async function () {
+        const e = { name: 'ApiError', status: 0, message: 'network' };
+        throw e;
+      },
+    });
+    const block = { id: 'direct_main', title: 'Основная', fields: [] };
+    await methods.testBlock.call(ctx, block);
+    const r = ctx.blockResults.direct_main;
+    assert.strictEqual(r.category, 'admin_connection');
+    assert.ok(r.text.indexOf('Не удалось связаться с админкой') >= 0);
+    const state = methods.providerBlockState.call(ctx, block);
+    assert.strictEqual(state.text, 'Нет связи с админкой');
+    assert.ok(state.detail.indexOf('Не удалось связаться с админкой') >= 0,
+      'человеческий текст ошибки связи с админкой');
+  }
+
+  // ── 14. D7: отзыв ключа из secret-field и статус подключения после revoke ─
+  {
+    const emitted = [];
+    const ctx = Object.assign({}, comp.methods, {
+      disabled: false,
+      $emit: function (ev) { emitted.push(ev); },
+    });
+    ctx.onRevoke();
+    assert.deepStrictEqual(emitted, ['revoke'],
+      'кнопка отзыва эмитит подтверждаемое действие');
+    ctx.disabled = true;
+    ctx.onRevoke();
+    assert.deepStrictEqual(emitted, ['revoke'],
+      'disabled не инициирует отзыв');
+
+    const rowCtx = Object.assign({}, methods, {
+      blockResults: { 'connection:c1': { ok: true, text: 'OK 200' } },
+      blockTestMeta: { 'connection:c1': { ok: true, text: 'OK 200' } },
+    });
+    const revoked = { id: 'c1', name: 'N', provider: 'acme',
+      base_url: 'https://a.example/v1', model: 'm1', purpose: 'chat',
+      has_key: false, key_last4: '' };
+    assert.strictEqual(methods.connectionRowStatus.call(rowCtx, revoked).text,
+      'Не настроено', 'после отзыва ключа строка не «Данные устарели»');
+  }
+
+  // ── 15. D9: старый ошибочный тост снимается при успешном сохранении ─────
+  {
+    const ctx = {
+      toasts: [
+        { id: '1', text: 'Сохранено 0 из 2; не сохранено: Адрес, Ключ',
+          kind: 'err' },
+        { id: '2', text: 'Ошибка сохранения: network', kind: 'err' },
+        { id: '3', text: 'Другое предупреждение', kind: 'warn' },
+      ],
+    };
+    methods._dismissSaveFailureToasts.call(ctx);
+    assert.strictEqual(ctx.toasts.length, 1);
+    assert.strictEqual(ctx.toasts[0].id, '3');
   }
 
   console.log('P0-UI-OK');

@@ -215,14 +215,20 @@ def _intel_probe_fallback(block: str, base_url: str, model: str
 
 
 def sanitize_error(text: str | None, api_key: str | None) -> str:
-    """Убирает ключ из текста ошибки и обрезает (R17 — без эха)."""
+    """Убирает ключ и общие секрето-подобные фрагменты (R17 — без эха)."""
+    from services import secret_mask
     msg = (text or "").strip()
-    if api_key:
-        msg = msg.replace(api_key, "***")
+    if msg:
+        msg = secret_mask.redact_secret_text(msg, api_key or "")
     # Обрезаем длинные HTML-простыни провайдера.
     if len(msg) > 300:
         msg = msg[:300] + "…"
     return msg or "ошибка провайдера"
+
+
+def _masked_key_error() -> str:
+    from services import secret_mask
+    return secret_mask.SECRET_MASK_HINT_RU
 
 
 def _bearer(api_key: str) -> dict[str, str]:
@@ -371,12 +377,13 @@ def _transport_failure(exc, status: str, api_key: str, res_fn) -> dict:
                   sanitize_error(str(exc), api_key), **extra)
 
 
-def _response_request_id(resp) -> str:
+def _response_request_id(resp, api_key: str = "") -> str:
     try:
         from services import provider_routing as _routing
         return _routing.extract_request_id(
             getattr(resp, "headers", None),
-            getattr(resp, "text", "") or "")
+            getattr(resp, "text", "") or "",
+            secrets=(api_key,) if api_key else ())
     except Exception:
         return ""
 
@@ -422,7 +429,20 @@ async def probe_openai(base_url: str, api_key: str = "", model: str = "",
 
     base, base_error = _safe_base(base_url)
     if base_error:
-        return _res(False, "not_configured", None, base_error)
+        try:
+            from services import provider_routing as _routing
+            _cat = _routing.CATEGORY_BAD_URL
+            _msg = _routing.provider_user_message(_cat)
+        except Exception:
+            _cat = "bad_url"
+            _msg = "Проверьте адрес сервера и путь API."
+        return _res(False, "not_configured", None, base_error,
+                    error_category=_cat, user_message=_msg)
+    from services import secret_mask as _secret_mask
+    if _secret_mask.is_secret_mask_value(api_key):
+        return _res(False, "not_configured", None, _masked_key_error(),
+                    error_category="config_defect",
+                    user_message=_masked_key_error())
     if not (api_key or "").strip():
         return _res(False, "not_configured", None, "ключ не задан")
     if not (model or "").strip():
@@ -565,7 +585,7 @@ async def probe_openai(base_url: str, api_key: str = "", model: str = "",
         _body = getattr(resp, "text", "") or ""
         info = _routing.classify_provider_error(
             int(resp.status_code), body=_body, headers=_headers,
-            model=model)
+            model=model, api_key=api_key)
         extra["error_category"] = info.category
         if info.error_code:
             extra["error_code"] = info.error_code
@@ -688,6 +708,11 @@ async def probe_block(block: str, base_url: str = "", model: str = "",
             if search_provider not in ("tavily", "exa"):
                 return _result(False, None, "неизвестный блок")
         key = (api_key or "").strip() or _saved_api_key(block)
+        from services import secret_mask as _secret_mask
+        if _secret_mask.is_secret_mask_value(key):
+            msg = _masked_key_error()
+            return _result(False, None, msg, status="not_configured",
+                           error_category="config_defect", user_message=msg)
         if draft and not key:
             msg = "Укажите API-ключ подключения."
             return _result(False, None, msg, status="not_configured",
@@ -713,8 +738,9 @@ async def probe_block(block: str, base_url: str = "", model: str = "",
             resp.status_code,
             body=sanitize_error(resp.text, key),
             headers=dict(resp.headers or {}),
-            request_id=_routing.extract_request_id(resp.headers, resp.text),
-            model=model)
+            request_id=_routing.extract_request_id(
+                resp.headers, resp.text, secrets=(key,)),
+            model=model, api_key=key)
         return _result(
             False, resp.status_code, sanitize_error(resp.text, key),
             error_category=classified.category,
@@ -743,6 +769,11 @@ async def probe_block(block: str, base_url: str = "", model: str = "",
                            error_category="not_configured",
                            user_message=msg)
         base_url, model = base, mdl
+        from services import secret_mask as _secret_mask
+        if _secret_mask.is_secret_mask_value(api_key):
+            msg = _masked_key_error()
+            return _result(False, None, msg, status="not_configured",
+                           error_category="config_defect", user_message=msg)
         if not (api_key or "").strip():
             saved_base = _saved_base_url(block, profile)
             same_host = bool(saved_base
@@ -796,6 +827,11 @@ async def probe_block(block: str, base_url: str = "", model: str = "",
                        else _saved_api_key(block))
         if not (api_key or "").strip() and profile is not None:
             api_key = profile.api_key or ""
+        from services import secret_mask as _secret_mask
+        if _secret_mask.is_secret_mask_value(api_key):
+            msg = _masked_key_error()
+            return _result(False, None, msg, status="not_configured",
+                           error_category="config_defect", user_message=msg)
 
     kind_name = (str(kind or "").strip().lower() or None)
     if kind_name is None:
@@ -971,10 +1007,15 @@ async def list_models(block: str = "", base_url: str = "", api_key: str = "",
     safe_base, base_error = _safe_base(base)
     if base_error:
         from services import provider_routing as _routing
-        msg = "Проверьте адрес сервера и путь API."
+        msg = _routing.provider_user_message(_routing.CATEGORY_BAD_URL)
         return _res(
             False, error=base_error, status="not_configured",
             error_category=_routing.CATEGORY_BAD_URL, user_message=msg)
+    from services import secret_mask as _secret_mask
+    if _secret_mask.is_secret_mask_value(key):
+        msg = _masked_key_error()
+        return _res(False, error=msg, status="not_configured",
+                    error_category="config_defect", user_message=msg)
 
     try:
         async with httpx.AsyncClient(timeout=timeout) as client:
@@ -1013,7 +1054,8 @@ async def list_models(block: str = "", base_url: str = "", api_key: str = "",
         models = _extract_model_ids(data)
         return _res(
             True, models=models, http_status=int(resp.status_code),
-            latency_ms=latency_ms, request_id=_response_request_id(resp))
+            latency_ms=latency_ms,
+            request_id=_response_request_id(resp, key))
 
     from services import provider_routing as _routing
     headers = getattr(resp, "headers", None)
@@ -1021,7 +1063,8 @@ async def list_models(block: str = "", base_url: str = "", api_key: str = "",
     info = _routing.classify_provider_error(
         int(resp.status_code), body=sanitize_error(body, key),
         headers=headers,
-        request_id=_routing.extract_request_id(headers, body))
+        request_id=_routing.extract_request_id(headers, body, secrets=(key,)),
+        api_key=key)
     user_message = info.user_message
     status_code = int(resp.status_code)
     if status_code in (404, 405):

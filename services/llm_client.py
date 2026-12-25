@@ -796,7 +796,8 @@ def _response_body_text(response) -> str:
 
 def provider_status_error(status: int, *, body: str = "",
                           headers=None, url: str = "",
-                          base_url: str = "", model: str = "") -> LLMError:
+                          base_url: str = "", model: str = "",
+                          api_key: str = "") -> LLMError:
     """Shared HTTP status → typed LLM error taxonomy for every chat path
     (transport, fallback, streaming, supervised Summary fallback).
 
@@ -804,9 +805,12 @@ def provider_status_error(status: int, *, body: str = "",
     attaches Retry-After, provider error code/category/account-wide flags and
     never logs or returns unmasked secrets.
     """
-    info = routing.classify_provider_error(status, body=body,
-                                           headers=headers, model=model)
-    snippet = _sanitize_snippet(body) if body else ""
+    from services import secret_mask as _secret_mask
+    safe_body = _secret_mask.redact_secret_text(str(body or ""), api_key)
+    info = routing.classify_provider_error(status, body=safe_body,
+                                           headers=headers, model=model,
+                                           api_key=api_key or None)
+    snippet = _sanitize_snippet(safe_body) if body else ""
     retry_after = routing.parse_retry_after(
         headers, max_seconds=routing.ROUTE_CFG_RETRY_AFTER_MAX)
     suffix = f" | code={info.error_code}" if info.error_code else ""
@@ -835,7 +839,7 @@ def provider_status_error(status: int, *, body: str = "",
         err = LLMError(f"LLM HTTP {status}: {url}")
     _attach_provider_info(err, info)
     err.status = int(status)
-    err.body = str(body or "")[:4000]
+    err.body = safe_body[:4000]
     err.headers = headers
     err.retry_after_seconds = retry_after
     err.model = str(model or "")
@@ -1886,11 +1890,12 @@ class LLMClient:
 
     def _provider_status_error(self, status: int, response, *,
                                url: str = "", base_url: str = "",
-                               model: str = "") -> LLMError:
+                               model: str = "", api_key: str = "") -> LLMError:
         return provider_status_error(
             status, body=_response_body_text(response),
             headers=getattr(response, "headers", None), url=url,
-            base_url=base_url, model=model)
+            base_url=base_url, model=model,
+            api_key=(api_key or self._current_api_key()))
 
     def _filter_chat_profiles(self, profiles, *, role: str,
                               failures: list | None = None,
@@ -3353,7 +3358,7 @@ class LLMClient:
                             await resp.aread()
                             st_err = self._provider_status_error(
                                 int(status), resp, url=url, base_url=base,
-                                model=model_id)
+                                model=model_id, api_key=key)
                             if lease is not None:
                                 lease.failure(
                                     category=str(getattr(
@@ -3671,7 +3676,8 @@ class LLMClient:
                         st_err = self._provider_status_error(
                             status, response, url=url,
                             base_url=effective_base,
-                            model=str(fallback_payload.get("model") or ""))
+                            model=str(fallback_payload.get("model") or ""),
+                            api_key=self._current_fallback_key())
                         own_lease.failure(
                             category=str(getattr(st_err, "error_category", "")
                                          or routing.CATEGORY_UNKNOWN),
@@ -3824,7 +3830,8 @@ class LLMClient:
                 last_status = fb_resp.status_code
                 last_error = f"status={fb_resp.status_code}"
                 last_info = routing.classify_provider_error(
-                    fb_resp.status_code, body=fb_resp.text)
+                    fb_resp.status_code, body=fb_resp.text,
+                    api_key=self._current_fallback_key())
                 if not (fb_resp.status_code == 429 or 500 <= fb_resp.status_code < 600):
                     break
             total_ms = max(

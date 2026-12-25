@@ -117,15 +117,19 @@
 
   // UPD3 (T-1936/R31): sentinel маски секрета. Маска — НЕ значение: она не
   // сохраняется (guard в saveBlock/saveKeyItem) и не считается изменением.
+  // P0 25.12.2026: display-маска — `••••••••last4` (8 пуль) и любой
+  // другой прогон 4+ пуль, а не только 12-пулевый sentinel. Единый
+  // канонический детектор для всех guard'ов (display/draft/save).
   var SECRET_MASK = '\u2022\u2022\u2022\u2022\u2022\u2022\u2022\u2022\u2022\u2022\u2022\u2022';
-  function isSecretMask(v) { return v === SECRET_MASK; }
-  // UPD3-fix (Critical-1/R31/INV-3): клик в конец маски + ввод даёт КОМПОЗИТ
-  // (`••••••••••••<ввод>`). Любая строка, СОДЕРЖАЩАЯ сентинел, считается
-  // маской, а не новым секретом: иначе композит уйдёт в POST /api/config и
-  // перезапишет реальный ключ (порча BYOK). Guard'ы обязаны использовать
-  // ТОЛЬКО этот предикат (не строгое равенство `isSecretMask`).
+  var SECRET_MASK_BULLET = '\u2022';
+  var SECRET_MASK_RUN_RE = /\u2022{4,}/;
+  function isSecretMask(v) {
+    var s = String(v == null ? '' : v);
+    return /^\u2022{4,}[^\u2022]{0,4}$/.test(s);
+  }
   function hasSecretMask(v) {
-    return String(v == null ? '' : v).indexOf(SECRET_MASK) !== -1;
+    var s = String(v == null ? '' : v);
+    return SECRET_MASK_RUN_RE.test(s);
   }
   // P0 25.12.2026: отпечаток нового черновика секрета для инвалидации
   // проверки. Храним только необратимый хеш+длину, не сам секрет: после
@@ -207,6 +211,30 @@
     });
   }
 
+  // P0 25.12.2026/D8: ошибка соединения БРАУЗЕРА с админкой (запрос к
+  // /api/... не доставлен) — отдельная категория/текст, не равна ошибке
+  // Adminbot↔провайдер. Единый helper для всех проверок подключений.
+  var ADMIN_CONNECTION_CATEGORY = 'admin_connection';
+  var ADMIN_CONNECTION_HINT = 'Не удалось связаться с админкой. '
+    + 'Проверьте сетевое соединение и повторите.';
+  function isAdminConnectionError(e) {
+    if (!e) return false;
+    if (Number(e.status) === 0) return true;
+    var msg = String(e.message || '');
+    return !!e.name && e.name === 'ApiError'
+      && (msg === 'network' || msg === 'aborted' || msg === 'timeout');
+  }
+  function adminConnectionResultFragment(e) {
+    if (!isAdminConnectionError(e)) return null;
+    return {
+      ok: false,
+      category: ADMIN_CONNECTION_CATEGORY,
+      error_category: ADMIN_CONNECTION_CATEGORY,
+      user_message: ADMIN_CONNECTION_HINT,
+      text: ADMIN_CONNECTION_HINT,
+    };
+  }
+
   // P0 §7/§8: человеческое состояние доступности по результату probe.
   // Категория приходит с сервера (единая классификация); цвет — только
   // дополнительный признак, рядом всегда текст и глиф.
@@ -220,6 +248,10 @@
                cls: 'badge-ok', glyph: '●' };
     }
     var cat = String(res.category || res.error_category || '');
+    if (cat === 'admin_connection') {
+      return { state: 'admin_offline', text: 'Нет связи с админкой',
+               cls: 'badge-err', glyph: '■' };
+    }
     if (cat === 'auth') {
       return { state: 'auth_error', text: 'Ошибка авторизации',
                cls: 'badge-err', glyph: '■' };
@@ -239,7 +271,7 @@
       return { state: 'temporarily_unavailable',
                text: 'Временно недоступна', cls: 'badge-warn', glyph: '▲' };
     }
-    if (cat === 'bad_url' || cat === 'dns_error' || cat === 'tls_error'
+    if (cat === 'dns_error' || cat === 'tls_error'
         || cat === 'connection_error') {
       return { state: 'no_connection', text: 'Нет соединения',
                cls: 'badge-err', glyph: '■' };
@@ -248,7 +280,7 @@
       return { state: 'unconfigured', text: 'Не настроено',
                cls: 'badge-muted', glyph: '○' };
     }
-    if (cat === 'missing_api_key' || cat === 'config_defect'
+    if (cat === 'bad_url' || cat === 'missing_api_key' || cat === 'config_defect'
         || cat === 'unsupported_capability'
         || cat === 'incompatible_request' || cat === 'bad_request'
         || cat === 'context_overflow' || cat === 'model_not_found'
@@ -22800,7 +22832,12 @@
           this.effectiveSlots = data.effective_slots || null;
         }
         if (data && Object.prototype.hasOwnProperty.call(data, 'runtime')) {
-          this.runtimeRouting = data.runtime || null;
+          var nextRuntime = data.runtime || null;
+          this.runtimeRouting = nextRuntime;
+          if (this.statusData && typeof this.statusData === 'object') {
+            this.statusData = Object.assign({}, this.statusData,
+                                           { llm_runtime: nextRuntime });
+          }
         }
         if (this.modelTaskId && !this.modelTaskEditorTask) {
           this.modelTaskId = '';
@@ -23132,12 +23169,16 @@
             }
           }
         } catch (e) {
-          var msg = (e && e.message) || 'Ошибка проверки подключения';
+          var netFrag = adminConnectionResultFragment(e);
+          var msg = netFrag
+            ? ADMIN_CONNECTION_HINT
+            : ((e && e.message) || 'Ошибка проверки подключения');
           this.connectionTestResult = {
             ok: false,
             error: msg,
             user_message: msg,
-            error_category: 'connection_error',
+            error_category: netFrag
+              ? ADMIN_CONNECTION_CATEGORY : 'connection_error',
             checked_at: new Date().toISOString(),
           };
           this.connectionTestFingerprint = fp;
@@ -23166,6 +23207,7 @@
           if (this.connectionDraft) this.connectionDraft.api_key = '';
           this.connectionTestResult = null;
           this.connectionTestFingerprint = '';
+          this._clearConnectionBlockResult(editing);
           await this.applyRoutingMutation(data);
           this.toast('API-ключ отозван', 'ok');
         } catch (e) {
@@ -23194,6 +23236,7 @@
               && String(this.connectionEditingId) === String(conn.id)) {
             this.closeConnectionEditor(true);
           }
+          this._clearConnectionBlockResult(conn.id);
           await this.applyRoutingMutation(data);
           this.toast('Подключение удалено');
         } catch (e) {
@@ -23202,6 +23245,18 @@
           this.toast(this.connectionError, 'err');
         } finally {
           this.connectionSaving = false;
+        }
+      },
+      _clearConnectionBlockResult: function (id) {
+        if (id == null) return;
+        var key = 'connection:' + String(id);
+        if (this.blockResults && this.blockResults[key]) {
+          this.blockResults = Object.assign({}, this.blockResults);
+          delete this.blockResults[key];
+        }
+        if (this.blockTestMeta && this.blockTestMeta[key]) {
+          this.blockTestMeta = Object.assign({}, this.blockTestMeta);
+          delete this.blockTestMeta[key];
         }
       },
       connectionKeyState: function (conn) {
@@ -23216,6 +23271,10 @@
         if (!res && meta) {
           res = { ok: !!meta.ok, text: meta.text || '',
                   fingerprint: meta.fingerprint || null };
+        }
+        if (!conn.has_key || !conn.base_url || !conn.model) {
+          return { state: 'unconfigured', text: 'Не настроено',
+                   cls: 'badge-muted', glyph: '○' };
         }
         var fp = connectionFingerprintOf({
           name: conn.name || '',
@@ -23232,10 +23291,6 @@
                      cls: 'badge-muted', glyph: '◌' };
           }
           return providerResultStatus(res);
-        }
-        if (!conn.has_key || !conn.base_url || !conn.model) {
-          return { state: 'unconfigured', text: 'Не настроено',
-                   cls: 'badge-muted', glyph: '○' };
         }
         return providerResultStatus(null);
       },
@@ -34390,6 +34445,7 @@
       visionVisibleReason: function (probe) {
         var p = probe || {};
         if (p.visible_reason) return String(p.visible_reason);
+        if (p.user_message) return String(p.user_message);
         var cap = String(p.capability || '');
         var reason = String(p.reason || '');
         var det = String(p.detail || '').toLowerCase();
@@ -37394,6 +37450,36 @@
         return modelMatches(resModel, rt.reserve_model || rt.model)
           ? 'reserve' : '';
       },
+      _findProviderBlockById: function (id) {
+        var found = null;
+        function walk(list) {
+          (list || []).forEach(function (b) {
+            if (found || !b) return;
+            if (String(b.id) === String(id)) { found = b; return; }
+            if (b.subBlocks && b.subBlocks.length) walk(b.subBlocks);
+          });
+        }
+        walk(this.providerBlocks || []);
+        return found;
+      },
+      // Inline-результат возле кнопок: показывается только для актуального
+      // отпечатка черновика, иначе скрывается (не остаётся зелёным после
+      // изменения черновика/ошибки — D2/D9).
+      blockInlineResult: function (blockOrId, resultKey) {
+        var b = (blockOrId && typeof blockOrId === 'object')
+          ? blockOrId : this._findProviderBlockById(blockOrId);
+        var id = resultKey || (b ? b.id : String(blockOrId || ''));
+        var res = (this.blockResults && id) ? this.blockResults[id] : null;
+        if (!res) return null;
+        if (b) {
+          var meta = (this.blockTestMeta && this.blockTestMeta[id]) || null;
+          var resFp = (meta && meta.fingerprint) || res.fingerprint || null;
+          var fp = this.blockDraftFingerprint
+            ? this.blockDraftFingerprint(b) : '';
+          if (resFp && fp && resFp !== fp) return null;
+        }
+        return res;
+      },
       providerBlockState: function (b) {
         if (!b) {
           return { state: 'empty', text: 'Не настроено',
@@ -37439,10 +37525,12 @@
           var rtAt = rtInfo.at
             ? (Number(rtInfo.at) < 1e11
               ? Number(rtInfo.at) * 1000 : Number(rtInfo.at)) : 0;
-          var freshOk = !!(res && res.ok && meta && meta.at
+          // Любая более поздняя фактическая проверка (успех ИЛИ ошибка)
+          // точнее прежнего runtime-события для своей карточки.
+          var freshCheck = !!(res && meta && meta.at
             && rtAt && Number(meta.at) > rtAt);
           if (rtRole === 'reserve' || rtRole === 'mixed') {
-            if (!freshOk) {
+            if (!freshCheck) {
               var serving = String(rtInfo.model || rtInfo.reserve_model
                                    || 'резервная модель');
               var servingHost = rtInfo.provider || rtInfo.reserve_provider;
@@ -37461,7 +37549,7 @@
                 at: rtInfo.at || null, latency_ms: null, user_message: '',
               };
             }
-          } else if (rtRole === 'primary' && !freshOk) {
+          } else if (rtRole === 'primary' && !freshCheck) {
             var pst = providerResultStatus(
               { ok: false, error_category: rtInfo.reason_category });
             var pmsg = String(rtInfo.reason_message || '').trim() || pst.text;
@@ -37567,17 +37655,60 @@
         }
         return parts.join(' · ');
       },
+      _dismissSaveFailureToasts: function () {
+        if (!this.toasts || !this.toasts.length) return;
+        this.toasts = this.toasts.filter(function (t) {
+          var text = String((t && t.text) || '');
+          if (/^Сохранено \d+ из \d+; не сохранено/.test(text)
+              && t.kind !== 'ok') return false;
+          if (/^Ошибка сохранения:/.test(text) && t.kind !== 'ok') return false;
+          return true;
+        });
+      },
       blockHasDraft: function (b) {
         if (!b) return false;
         var drafts = this.blockDrafts || {};
+        var configItems = this.configItems || [];
         var found = false;
+        function savedValue(f) {
+          var it = configItems.find(function (i) {
+            return i && i.key === f.key;
+          });
+          if (!it) return '';
+          if (it.secret || f.secret) return '';
+          if (it.value && typeof it.value === 'object') return '';
+          if (typeof it.value === 'string') return it.value;
+          if (it.type === 'bool') {
+            return (it.value === true || it.value === 'true' || it.value === 1);
+          }
+          if (it.value != null) return it.value;
+          return '';
+        }
+        function differs(f) {
+          if (!f || !f.key) return false;
+          if (!Object.prototype.hasOwnProperty.call(drafts, f.key)) return false;
+          var d = drafts[f.key];
+          if (d === null || d === undefined) return false;
+          var it = configItems.find(function (i) {
+            return i && i.key === f.key;
+          });
+          var isSecret = !!(f.secret || (it && it.secret));
+          if (isSecret) {
+            var sv = String(d);
+            return sv !== '' && !hasSecretMask(sv);
+          }
+          if ((it && it.type === 'bool') || f.checkbox) {
+            var db = (d === true || d === 'true' || d === '1' || d === 1);
+            var savedBool = !!(it && (it.value === true || it.value === 'true'
+                                      || it.value === 1));
+            return db !== savedBool;
+          }
+          var saved = savedValue(f);
+          return String(d) !== String(saved == null ? '' : saved);
+        }
         function scan(fields) {
           (fields || []).forEach(function (f) {
-            if (!f || !f.key) return;
-            if (Object.prototype.hasOwnProperty.call(drafts, f.key)
-                && drafts[f.key] !== null && drafts[f.key] !== undefined) {
-              found = true;
-            }
+            if (!found && differs(f)) found = true;
           });
         }
         if (b.subBlocks && b.subBlocks.length) {
@@ -37602,13 +37733,14 @@
         }
         clearFields(b.fields);
       },
-      // После успешного сохранения проверенный черновик стал сохранённой
-      // конфигурацией: переносим отпечаток результата проверки на новое
-      // (уже без новых секретов) состояние, иначе свежий результат выглядел
-      // бы «устаревшим» сразу после сохранения.
-      _rebaseBlockCheckAfterSave: function (b) {
-        if (!b) return;
+      // Результат проверки переносится на сохранённое состояние ТОЛЬКО если
+      // до сохранения проверялся ровно тот же видимый черновик (совпал
+      // отпечаток). Иначе старый зелёный/ошибочный результат относится к
+      // другой конфигурации и удаляется, а не выдаётся за свежий.
+      _blockCheckPreSaveState: function (b) {
+        if (!b) return null;
         var self = this;
+        var out = {};
         var targets = [{ block: b, id: b.id }];
         (b.subBlocks || []).forEach(function (sb) {
           if (sb && sb.id) targets.push({ block: sb, id: sb.id });
@@ -37616,12 +37748,47 @@
         targets.forEach(function (t) {
           var fp = self.blockDraftFingerprint
             ? self.blockDraftFingerprint(t.block) : '';
+          var res = (self.blockResults && self.blockResults[t.id]) || null;
+          var meta = (self.blockTestMeta && self.blockTestMeta[t.id]) || null;
+          var resFp = (meta && meta.fingerprint)
+            || (res && res.fingerprint) || null;
+          out[t.id] = {
+            fingerprint: fp,
+            verified: !!(res && resFp && fp && resFp === fp)
+          };
+        });
+        return out;
+      },
+      _rebaseBlockCheckAfterSave: function (b, preState) {
+        if (!b) return;
+        var self = this;
+        var targets = [{ block: b, id: b.id }];
+        (b.subBlocks || []).forEach(function (sb) {
+          if (sb && sb.id) targets.push({ block: sb, id: sb.id });
+        });
+        targets.forEach(function (t) {
+          var info = preState && preState[t.id];
+          if (!info || !info.verified) {
+            if (self.blockResults && self.blockResults[t.id]) {
+              self.blockResults = Object.assign({}, self.blockResults);
+              delete self.blockResults[t.id];
+            }
+            if (self.blockTestMeta && self.blockTestMeta[t.id]) {
+              self.blockTestMeta = Object.assign({}, self.blockTestMeta);
+              delete self.blockTestMeta[t.id];
+            }
+            return;
+          }
+          var fp = self.blockDraftFingerprint
+            ? self.blockDraftFingerprint(t.block) : '';
           if (!fp) return;
           if (self.blockResults && self.blockResults[t.id]) {
+            self.blockResults = Object.assign({}, self.blockResults);
             self.blockResults[t.id] = Object.assign(
               {}, self.blockResults[t.id], { fingerprint: fp });
           }
           if (self.blockTestMeta && self.blockTestMeta[t.id]) {
+            self.blockTestMeta = Object.assign({}, self.blockTestMeta);
             self.blockTestMeta[t.id] = Object.assign(
               {}, self.blockTestMeta[t.id], { fingerprint: fp });
           }
@@ -37894,9 +38061,12 @@
             fingerprint: draftFp,
           };
         } catch (e) {
-          var msg = (e && e.message) || 'ошибка';
-          this.blockResults[b.id] = { ok: false, text: msg,
-                                      fingerprint: draftFp };
+          var netFrag = adminConnectionResultFragment(e);
+          var msg = netFrag
+            ? ADMIN_CONNECTION_HINT : ((e && e.message) || 'ошибка');
+          this.blockResults[b.id] = Object.assign({
+            ok: false, text: msg, fingerprint: draftFp,
+          }, netFrag || {});
         } finally {
           this.blockTesting[b.id] = false;
           if (typeof this._recordBlockCheck === 'function') {
@@ -37947,11 +38117,14 @@
             fingerprint: draftFp,
           };
         } catch (e) {
-          var msg = (e && e.status === 429)
-            ? 'Слишком часто — подождите 5 секунд'
-            : ((e && e.message) || 'ошибка');
-          this.blockResults[target] = { ok: false, text: msg,
-                                        fingerprint: draftFp };
+          var netFrag = adminConnectionResultFragment(e);
+          var msg = netFrag ? ADMIN_CONNECTION_HINT
+            : ((e && e.status === 429)
+              ? 'Слишком часто — подождите 5 секунд'
+              : ((e && e.message) || 'ошибка'));
+          this.blockResults[target] = Object.assign({
+            ok: false, text: msg, fingerprint: draftFp,
+          }, netFrag || {});
         } finally {
           this.blockTesting[target] = false;
           if (typeof this._recordBlockCheck === 'function') {
@@ -38353,6 +38526,8 @@
           };
           return;
         }
+        var preSaveCheckState = (typeof this._blockCheckPreSaveState === 'function')
+          ? this._blockCheckPreSaveState(b) : null;
         this.blockSaving[b.id] = true;
         var persistResult = null;
         try {
@@ -38413,9 +38588,18 @@
             if (allOk) {
               this._clearBlockDrafts(b);
               saveCompleted = true;
+              if (typeof this._dismissSaveFailureToasts === 'function') {
+                if (typeof this._dismissSaveFailureToasts === 'function') {
+                if (typeof this._dismissSaveFailureToasts === 'function') {
+              this._dismissSaveFailureToasts();
+            }
+              }
+              }
               this.toast('Сохранено: ' + b.title, 'ok');
               await this._preserveScroll(this.loadConfig);
-              this._rebaseBlockCheckAfterSave(b);
+              if (typeof this._rebaseBlockCheckAfterSave === 'function') {
+                this._rebaseBlockCheckAfterSave(b, preSaveCheckState);
+              }
             } else {
               var badKeys = failedKeys.concat(skippedKeys);
               var names = badKeys.map(function (k) {
@@ -38458,9 +38642,14 @@
           } else {
             this._clearBlockDrafts(b);
             saveCompleted = true;
+            if (typeof this._dismissSaveFailureToasts === 'function') {
+              this._dismissSaveFailureToasts();
+            }
             this.toast('Сохранено: ' + b.title, 'ok');
             await this._preserveScroll(this.loadConfig);
-            this._rebaseBlockCheckAfterSave(b);
+            if (typeof this._rebaseBlockCheckAfterSave === 'function') {
+              this._rebaseBlockCheckAfterSave(b, preSaveCheckState);
+            }
           }
           // P0 Vision (D12/P0V-UI-DISPLAY): после сохранения настроек Vision
           // факты секции (провайдер/модель/тип/результат) перечитываются —
@@ -51780,6 +51969,35 @@
       //   * иначе → F0 write-path empty-write: `persistItems([{key,value:'',…}])`
       //     → global POST /api/config. Пусто = «не настроен» (`_mask_secret`).
       // `DELETE /api/config/chat/{key}` НЕ используем (это сброс override).
+      _clearBlockResultsForKey: function (key) {
+        var self = this;
+        var ids = [];
+        function scan(block) {
+          if (!block) return;
+          var all = (block.fields || []).slice();
+          (block.subBlocks || []).forEach(function (sb) {
+            all = all.concat((sb && sb.fields) || []);
+            if (sb && (sb.fields || []).some(function (f) {
+              return f && f.key === key;
+            })) ids.push(sb.id);
+          });
+          if (all.some(function (f) { return f && f.key === key; })) {
+            ids.push(block.id);
+          }
+        }
+        (this.providerBlocks || []).forEach(scan);
+        if (!ids.length) return;
+        ids.forEach(function (id) {
+          if (self.blockResults && self.blockResults[id]) {
+            self.blockResults = Object.assign({}, self.blockResults);
+            delete self.blockResults[id];
+          }
+          if (self.blockTestMeta && self.blockTestMeta[id]) {
+            self.blockTestMeta = Object.assign({}, self.blockTestMeta);
+            delete self.blockTestMeta[id];
+          }
+        });
+      },
       deleteKeyItem: async function (item) {
         var key = (typeof item === 'string') ? item : (item && item.key);
         if (!key) return false;
@@ -51822,6 +52040,11 @@
           }
           if (this.keyDrafts) delete this.keyDrafts[key];
           if (this.blockDrafts) delete this.blockDrafts[key];
+          if (typeof this._clearBlockResultsForKey === 'function') {
+            if (typeof this._clearBlockResultsForKey === 'function') {
+            this._clearBlockResultsForKey(key);
+          }
+          }
           this.toast('Удалено: ' + title, 'ok');
           if (typeof this._preserveScroll === 'function' && this.loadConfig) {
             await this._preserveScroll(this.loadConfig);
@@ -51833,6 +52056,17 @@
             this.randomIbmSmoke = null;
             this.randomIbmStale = true;
             if (typeof this.loadStatus === 'function') await this.loadStatus();
+          }
+          if (key.indexOf('models.') === 0 || key.indexOf('keys.') === 0) {
+            if (typeof this.loadTextRouting === 'function') {
+              try { await this.loadTextRouting(); } catch (eRoute) {}
+            }
+          }
+          if (key.indexOf('vision') >= 0) {
+            this._visionStateAt = 0;
+            if (typeof this.maybeLoadVisionState === 'function') {
+              this.maybeLoadVisionState();
+            }
           }
           return true;
         } catch (e) {
@@ -68206,17 +68440,25 @@
       disabled: { type: Boolean, default: false },
       placeholder: { type: String, default: 'Введите API-ключ' },
       error: { type: String, default: '' },
+      revokeable: { type: Boolean, default: false },
+      revokeLabel: { type: String, default: 'Отозвать ключ' },
     },
     data: function () {
       return { reveal: false, focused: false };
     },
     computed: {
       maskText: function () {
+        // Полная визуальная маска sufficient, если last4 не задан; это
+        // по-прежнему представитель состояния, а не значение секрета.
+        if (this.configured && !this.last4) {
+          return '\u2022\u2022\u2022\u2022\u2022\u2022\u2022\u2022';
+        }
         return secretDisplayOf({ configured: this.configured, last4: this.last4 })
           .maskText;
       },
       hasNewValue: function () {
-        return String(this.draft == null ? '' : this.draft) !== '';
+        var v = String(this.draft == null ? '' : this.draft);
+        return v !== '' && !hasSecretMask(v);
       },
       // Маска — безопасное визуальное представление (не секрет). Новый ввод
       // скрыт, пока пользователь не попросит показать его глазом.
@@ -68250,19 +68492,41 @@
       onInput: function (e) {
         var raw = e && e.target
           ? String(e.target.value == null ? '' : e.target.value) : '';
-        if (this.configured && this.maskText) {
-          var mask = this.maskText;
-          if (raw === mask) raw = '';
-          else if (mask.indexOf(raw) === 0 && !this.hasNewValue) raw = '';
-          else if (raw.indexOf(mask) >= 0) raw = raw.split(mask).join('');
+        var mask = (this.configured && this.maskText)
+          ? String(this.maskText) : '';
+        if (mask && !this.hasNewValue) {
+          if (raw === mask) {
+            raw = '';
+          } else if (raw.indexOf(mask) >= 0) {
+            raw = raw.split(mask).join('');
+          } else if (mask.indexOf(raw) === 0) {
+            raw = '';
+          } else if (raw.indexOf(SECRET_MASK_BULLET) >= 0) {
+            // Caret inside the displayed mask: strip mask prefix/suffix and
+            // keep only the actually typed fragment (no mask tail appended).
+            var pre = 0;
+            while (pre < raw.length && pre < mask.length
+                   && raw.charAt(pre) === mask.charAt(pre)) pre++;
+            var suf = 0;
+            while (suf < raw.length - pre && suf < mask.length - pre
+                   && raw.charAt(raw.length - 1 - suf)
+                      === mask.charAt(mask.length - 1 - suf)) suf++;
+            raw = raw.slice(pre, raw.length - suf);
+          }
         }
-        if (hasSecretMask(raw)) raw = raw.split(SECRET_MASK).join('');
+        if (hasSecretMask(raw)) {
+          raw = '';
+        }
         this.reveal = this.reveal && raw !== '';
         this.$emit('update:draft', raw);
       },
       toggleReveal: function () {
         if (!this.canReveal) return;
         this.reveal = !this.reveal;
+      },
+      onRevoke: function () {
+        if (this.disabled) return;
+        this.$emit('revoke');
       },
       iconGlyph: function (name) {
         if (this.root && typeof this.root.iconGlyph === 'function') {

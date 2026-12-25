@@ -122,6 +122,9 @@ async def set_chat_key(pg, chat_id: int, key_name: str, value: str,
     """Insert-or-replace + история field='chat_keys'. Возвращает маску."""
     if not is_whitelisted(key_name):
         raise ValueError(f"ключ не в whitelist BYOK: {key_name}")
+    from services import secret_mask
+    if secret_mask.is_secret_mask_value(value):
+        raise ValueError(secret_mask.SECRET_MASK_HINT_RU)
     pool = _pool(pg)
     if pool is None:
         raise RuntimeError("PostgreSQL недоступен (пул отсутствует)")

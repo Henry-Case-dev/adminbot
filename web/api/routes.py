@@ -26,6 +26,7 @@ from config.settings import settings
 from services import access as access_srv
 from services import acl_audit
 from services import bot_persona, chat_clock, chat_keys, chat_params, chat_usage, param_catalog
+from services import secret_mask
 from services import hot_config as hot
 from services import prompt_text
 from services import roles as roles_srv
@@ -93,12 +94,34 @@ def _invalidate_provider_health(keys) -> None:
     кэш health (status_service._health_cache) — иначе ``/api/status`` до 60с
     отдаёт ``ok`` на старые base_url/model/key. ``keys`` — сохранённые
     pg-ключи; сброс затрагивает только ``models.*``/``keys.*``. Ошибка
-    инвалидации не должна ронять успешный save (best-effort)."""
+    инвалидации не должна ронять успешный save (best-effort).
+
+    P0 25.12.2026: смена модели/адреса/ключа делает недействительным и
+    снимок фактического runtime-маршрута («работает резерв» относился к
+    прежней конфигурации)."""
     try:
         from services.status_service import status as _status
         _status.invalidate_health_cache(keys)
     except Exception:
         logger.warning("[api] health cache invalidation failed", exc_info=True)
+    try:
+        key_list = list(keys) if keys is not None else None
+        if key_list is None or any(
+                str(k).startswith(("models.", "keys.")) for k in key_list):
+            from services import provider_routing as _routing
+            _routing.reset_runtime_route_state()
+    except Exception:
+        logger.warning("[api] runtime route invalidation failed",
+                       exc_info=True)
+
+
+def _reject_secret_mask_value(key: str, value) -> None:
+    """P0: маска сохранённого секрета не может быть записана как ключ."""
+    if secret_mask.is_secret_mask_value(value):
+        raise HTTPException(
+            status_code=422,
+            detail=f"{key}: маска сохранённого секрета не может быть "
+                   "значением ключа — введите реальный ключ")
 
 _RICH_TEXT_LIMIT = 32768   # лимит rich-HTML (53.3, T-447; 84.13.4)
 _GUIDE_LIMIT = 65536       # F6 (10.14): лимит Markdown-гайда (spec §2.3)
@@ -1383,6 +1406,8 @@ async def post_config(
         except ValueError as exc:
             raise HTTPException(status_code=422,
                                 detail=f"{item.key}: {exc}")
+        if spec.secret or spec.category == CATEGORY_KEYS:
+            _reject_secret_mask_value(item.key, value)
         # Раунд 10.4 (B-9): select-виджет — значение из набора опций
         if spec.widget == "select" and spec.select_options                 and value not in spec.select_options:
             raise HTTPException(
@@ -3327,6 +3352,7 @@ async def config_keys_own_put(
     cache: ConfigCache = get_cache(request)
     chat_id = _chat_id_or_none(x_chat_id)
     scope = _resolve_key_scope(payload.scope, chat_id, payload.key_name)
+    _reject_secret_mask_value(payload.key_name, payload.value)
     if scope == "global":
         ctx = await _ctx_global_admin(cache, user)
         if not ctx.is_global_admin:
@@ -3763,6 +3789,8 @@ async def _post_config_global(request: Request, payload: ConfigUpdateRequest,
         except ValueError as exc:
             raise HTTPException(status_code=422,
                                 detail=f"{item.key}: {exc}")
+        if spec.secret or spec.category == CATEGORY_KEYS:
+            _reject_secret_mask_value(item.key, value)
         # P5B-R2: key/CRN/instance вводятся как значения без ведущих/хвостовых
         # пробелов; whitespace-only — это пустое значение (clear/reset), а не
         # "configured". Иначе пробел сохранялся бы как секрет/instance.
@@ -6201,6 +6229,10 @@ async def post_random_test(
     backends/queue/usage, без Sampler и без job; результат называет стадию
     отказа и не эхо-ит секреты."""
     from services import lore_runtime, mca_random_source
+    if (secret_mask.is_secret_mask_value(payload.key)
+            or secret_mask.is_secret_mask_value(payload.crn)):
+        raise HTTPException(status_code=422,
+                            detail=secret_mask.SECRET_MASK_HINT_RU)
     provider = (mca_random_source.canonical_provider_id(payload.provider)
                 if str(payload.provider or "").strip()
                 else mca_random_source.PROVIDER_ID_ANU)
@@ -6234,6 +6266,10 @@ async def post_random_ibm_smoke(
     if not payload.confirm:
         raise HTTPException(status_code=422,
                             detail="confirmation_required: QPU job/квота")
+    if (secret_mask.is_secret_mask_value(payload.key)
+            or secret_mask.is_secret_mask_value(payload.crn)):
+        raise HTTPException(status_code=422,
+                            detail=secret_mask.SECRET_MASK_HINT_RU)
     from services import lore_runtime, mca_random_source
     service = mca_random_source.get_service(lore_runtime.get_lore_db())
     return await service.ibm_hardware_smoke(
@@ -6391,11 +6427,11 @@ async def post_vision_test(
     from services import lore_runtime, mca_vision
     if payload.draft:
         from services import llm_probe as _lp
-        draft_base = (payload.base_url or "").strip()
-        draft_model = (payload.model or "").strip()
         draft_key = (payload.api_key or "").strip()
-        draft_type = ((payload.api_type or "").strip()
-                      or mca_vision.DEFAULT_API_TYPE)
+        draft_route, inherited_key = mca_vision.resolve_draft_route(
+            base_url=payload.base_url or "",
+            model=payload.model or "",
+            api_type=payload.api_type or "")
 
         def _draft_error(msg: str, category: str) -> dict:
             from services import provider_routing as _routing
@@ -6403,41 +6439,40 @@ async def post_vision_test(
             return {
                 "ok": False, "capability": "misconfigured",
                 "image_input": False, "status_code": None,
-                "latency_ms": 0, "model": draft_model,
+                "latency_ms": 0, "model": draft_route.model,
                 "reason": category, "detail": msg, "visible_reason": msg,
                 "error_category": category, "error_code": category,
-                "user_message": msg, "provider": "", "api_type": draft_type,
+                "user_message": msg, "provider": "",
+                "api_type": draft_route.api_type,
                 "source": "draft", "state": None, "draft": True,
                 "ui_state": _routing.provider_ui_state(category),
                 "checked_at": datetime.now(timezone.utc).isoformat(
                     timespec="seconds"),
             }
 
-        if not draft_base or not draft_model:
-            return _draft_error(
-                "Укажите адрес сервера и идентификатор модели.",
-                "not_configured")
-        saved_route = mca_vision.resolve_route()
+        if secret_mask.is_secret_mask_value(draft_key):
+            return _draft_error(secret_mask.SECRET_MASK_HINT_RU,
+                                "config_defect")
         if not draft_key:
-            if saved_route.base_url and _lp._same_endpoint_host(
-                    saved_route.base_url, draft_base):
-                draft_key = mca_vision.api_key_for(saved_route)
-            if not draft_key:
-                if saved_route.base_url and not _lp._same_endpoint_host(
-                        saved_route.base_url, draft_base):
-                    return _draft_error(
-                        "Укажите API-ключ для нового адреса сервера.",
-                        "missing_api_key")
-                return _draft_error("Укажите API-ключ подключения.",
-                                    "missing_api_key")
+            draft_key = inherited_key
+        if not draft_key:
+            saved_route = mca_vision.resolve_route()
+            if saved_route.base_url and not _lp._same_endpoint_host(
+                    saved_route.base_url, draft_route.base_url):
+                return _draft_error(
+                    "Укажите API-ключ для нового адреса сервера.",
+                    "missing_api_key")
+            return _draft_error("Укажите API-ключ подключения.",
+                                "missing_api_key")
         revision = hashlib.sha256(
-            f"draft|{draft_base}|{draft_model}|{draft_type}|"
-            f"{mca_vision._key_fingerprint(draft_key)}".encode("utf-8")
+            f"draft|{draft_route.base_url}|{draft_route.model}|"
+            f"{draft_route.api_type}|{mca_vision._key_fingerprint(draft_key)}"
+            .encode("utf-8")
         ).hexdigest()[:16]
         draft_route = mca_vision.VisionRoute(
-            source="draft", base_url=draft_base, model=draft_model,
-            api_type=draft_type, api_key_present=True,
-            config_revision=revision)
+            source="draft", base_url=draft_route.base_url,
+            model=draft_route.model, api_type=draft_route.api_type,
+            api_key_present=True, config_revision=revision)
         _probe_started = time.monotonic()
         verdict = await mca_vision.probe_connection(
             draft_route, api_key=draft_key, store=False)
@@ -6449,11 +6484,14 @@ async def post_vision_test(
             "image_input": verdict.image_input,
             "status_code": None,
             "latency_ms": _latency,
-            "model": draft_model,
+            "model": draft_route.model,
             "reason": verdict.reason,
             "detail": (verdict.detail or ""),
+            "visible_reason": _extra.get("user_message")
+                or mca_vision.capability_visible_reason(
+                    verdict.capability, verdict.reason, verdict.detail),
             "provider": "",
-            "api_type": draft_type,
+            "api_type": draft_route.api_type,
             "source": "draft",
             "state": None,
             "draft": True,

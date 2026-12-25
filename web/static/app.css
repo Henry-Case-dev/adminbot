@@ -3310,6 +3310,27 @@
       margin-top: .25rem;
       overflow-wrap: anywhere;
     }
+    /* P0 D7: отзыв сохранённого секрета — отдельное подтверждаемое действие
+       вне поля ввода; не конкурирует с «Сохранить». */
+    .secret-field__actions { margin-top: .35rem; }
+    .secret-field__revoke {
+      background: transparent;
+      border: 0;
+      padding: .15rem 0;
+      color: var(--text-3);
+      font-size: var(--tx-tiny);
+      text-decoration: underline;
+      cursor: pointer;
+      min-height: 32px;
+    }
+    .secret-field__revoke:hover { color: #fca5a5; }
+    .secret-field__revoke:focus-visible {
+      outline: 2px solid var(--accent, #8b5cf6);
+      outline-offset: 2px;
+    }
+    @media (pointer: coarse) {
+      .secret-field__revoke { min-height: 44px; }
+    }
     /* P0 25.12.2026: выбор модели из списка провайдера с поиском.
        Панель встроена в поток (не абсолютная) — не ломает 320px. */
     .model-picker { min-width: 0; margin-top: .35rem; }

@@ -1734,6 +1734,15 @@ async def probe(*, chat_id: int | None = None,
         get_mode = _resolve_bool(KEY_GET_MODE, settings.IMAGE_GET_MODE)
         key = _resolve_str(KEY_API_KEY,
                            getattr(settings, "IMAGE_API_KEY", "") or "")
+    from services import secret_mask as _secret_mask
+    if _secret_mask.is_secret_mask_value(key):
+        msg = _secret_mask.SECRET_MASK_HINT_RU
+        return ProbeResult(
+            ok=False, status_code=None, reason="not_configured",
+            body_excerpt="", latency_ms=0, model=model,
+            mode="get" if get_mode else "post",
+            error_category="config_defect", user_message=msg,
+            ui_state="error", checked_at=_now())
     timeout = float(getattr(settings, "IMAGE_REQUEST_TIMEOUT_SECONDS", 90.0))
     mode = "get" if get_mode else "post"
     transport_exc = None
@@ -1769,7 +1778,7 @@ async def probe(*, chat_id: int | None = None,
                 info = _routing.classify_transport_error(transport_exc)
             elif status is not None:
                 info = _routing.classify_provider_error(
-                    int(status), body=body or "")
+                    int(status), body=body or "", api_key=key)
             else:
                 info = None
             if info is not None:

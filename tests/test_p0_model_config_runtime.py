@@ -426,6 +426,133 @@ def test_vision_route_config_problem_accepts_draft_key(monkeypatch):
     assert mv.route_config_problem(route, has_key=False) == "vision_key_missing"
 
 
+def test_rate_limit_message_uses_russian_seconds_forms():
+    for n, word in ((1, "секунду"), (2, "секунды"), (4, "секунды"),
+                    (5, "секунд"), (11, "секунд"), (12, "секунд"),
+                    (21, "секунду"), (30, "секунд")):
+        msg = pr.provider_user_message(
+            pr.CATEGORY_RATE_LIMIT, retry_after_seconds=n)
+        assert f"через {n} {word}" in msg, msg
+
+
+def test_probe_bad_url_is_classified_with_human_message(monkeypatch):
+    res = asyncio.run(llm_probe.probe_block(
+        "direct_main", "ftp://127.0.0.1/v1", "model-x", "sk-test-key",
+        draft=True))
+    assert res["ok"] is False
+    assert res["error_category"] == pr.CATEGORY_BAD_URL
+    assert "Проверьте адрес сервера" in res["user_message"]
+    assert "base_url должен" not in res.get("user_message", "")
+
+
+def test_provider_echoed_secret_is_sanitized_in_all_structured_fields():
+    secret = "sk-echo-SECRET-9876"
+    body = ('{"error":{"code":"invalid_key_' + secret + '",'
+            '"type":"' + secret + '",'
+            '"message":"Rejected key ' + secret + '",'
+            '"request_id":"' + secret + '"}}')
+    info = pr.classify_provider_error(
+        401, body=body, headers={"x-request-id": secret}, api_key=secret)
+    assert info.category == pr.CATEGORY_AUTH
+    dumped = " ".join(str(v) for v in (
+        info.error_code, info.request_id, info.user_message, info.category))
+    assert secret.lower() not in dumped.lower()
+    assert info.error_code == "invalid_key"
+
+
+def test_probe_echoed_key_never_returned_in_response(monkeypatch):
+    secret = "sk-echo-SECRET-9876"
+
+    class _EchoResp:
+        status_code = 401
+        headers = {"x-request-id": secret}
+        text = ('{"error":{"code":"invalid_key_' + secret + '",'
+                '"message":"Rejected key ' + secret + '"}}')
+
+        def json(self):
+            return {"error": {"code": "invalid_key_" + secret,
+                              "message": "Rejected key " + secret}}
+
+    async def fake_post(client, url, headers, body):
+        return _EchoResp()
+
+    monkeypatch.setattr(llm_probe, "_post_json", fake_post)
+    res = asyncio.run(llm_probe.probe_openai(
+        "https://provider.example/v1", secret, "model-x"))
+    assert res["ok"] is False
+    assert secret.lower() not in str(res).lower()
+    assert res["error_category"] == pr.CATEGORY_AUTH
+
+
+def test_server_rejects_secret_mask_as_new_key(client):
+    before = client.cache.get("keys.llm_api_key")
+    mask = "\u2022" * 8 + "1111"
+    r = client.post(
+        "/api/config", headers=_hdr(ADMIN_ID),
+        json={"items": [{"key": "keys.llm_api_key", "value": mask}]})
+    assert r.status_code == 422
+    assert client.cache.get("keys.llm_api_key") == before
+
+    image_before = client.cache.get("keys.image_api_key")
+    r2 = client.put(
+        "/api/config/keys/own", headers=_hdr(ADMIN_ID),
+        json={"key_name": "keys.image_api_key", "value": mask,
+              "scope": "global"})
+    assert r2.status_code == 422
+    assert client.cache.get("keys.image_api_key") == image_before
+
+    r3 = client.post(
+        "/api/model-routing/connections", headers=_hdr(ADMIN_ID),
+        json={"name": "Masked", "base_url": "https://provider.example/v1",
+              "model": "m1", "api_key": mask})
+    assert r3.status_code == 422
+
+
+def test_runtime_reserve_snapshot_invalidated_on_config_save(client):
+    pr.record_runtime_route(
+        active="reserve", model="reserve-model",
+        primary_model="local-model", reason_category=pr.CATEGORY_AUTH,
+        reason_message=pr.provider_user_message(pr.CATEGORY_AUTH),
+        source="test")
+    assert pr.runtime_route_snapshot()["active"] == "reserve"
+    r = client.post(
+        "/api/config", headers=_hdr(ADMIN_ID),
+        json={"items": [
+            {"key": "keys.llm_api_key", "value": "sk-rotated-9999"},
+            {"key": "models.llm_model_name", "value": "rotated-model"},
+        ]})
+    assert r.status_code == 200, r.text
+    assert pr.runtime_route_snapshot()["active"] == ""
+    runtime = client.get(
+        "/api/model-routing", headers=_hdr(ADMIN_ID)).json().get("runtime") or {}
+    assert runtime.get("active") != "reserve"
+    assert runtime.get("primary_model") != "local-model"
+
+
+def test_vision_draft_route_inherits_only_same_endpoint_credential(monkeypatch):
+    from services import mca_vision as mv
+    values = {
+        "models.llm_base_url": "https://main.example/v1",
+        "models.llm_model_name": "main-model",
+        "keys.llm_api_key": "saved-main-key",
+        "models.vision_api_base_url": "",
+        "models.vision_model": "",
+        "models.vision_api_type": "openai_compatible",
+        "keys.vision_api_key": "",
+    }
+    monkeypatch.setattr(
+        "services.hot_config.get",
+        lambda key, default=None: values.get(key, default))
+    route, inherited = mv.resolve_draft_route(base_url="", model="")
+    assert route.base_url == "https://main.example/v1"
+    assert route.model == "main-model"
+    assert inherited == "saved-main-key"
+    route2, inherited2 = mv.resolve_draft_route(
+        base_url="https://new.example/v1", model="other-model")
+    assert route2.base_url == "https://new.example/v1"
+    assert inherited2 == ""
+
+
 def test_llm_client_note_runtime_route_maps_reserve_and_primary():
     from services.llm_client import (LLMClient, LLMAuthError,
                                       get_default_chat_llm,

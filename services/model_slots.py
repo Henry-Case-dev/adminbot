@@ -110,7 +110,16 @@ _CONNECTION_MODEL_MAX = 200
 _CONNECTION_URL_MAX = 500
 _CONNECTION_KEY_MAX = 4096
 _CONNECTION_ID_RE = re.compile(r"[A-Za-z0-9_-]{1,64}")
-_CONNECTION_PROVIDER_RE = re.compile(r"[A-Za-z0-9_.\-]{1,64}")
+_CONNECTION_PROVIDER_MAX = 120
+
+
+def _valid_provider_label(text: str) -> bool:
+    """Пользовательская метка провайдера (произвольное безопасное название)."""
+    value = str(text or "").strip()
+    if not value or len(value) > _CONNECTION_PROVIDER_MAX:
+        return False
+    return not any(ch in "\r\n\t" or ord(ch) < 32 or ord(ch) == 127
+                   for ch in value)
 
 
 class ConnectionNotFound(LookupError):
@@ -159,7 +168,7 @@ def _connection_records(read) -> list[dict]:
         purpose, purpose_source = _routing.normalize_connection_purpose(
             item.get("purpose"))
         provider = str(item.get("provider") or "").strip()
-        if provider and not _CONNECTION_PROVIDER_RE.fullmatch(provider):
+        if provider and not _valid_provider_label(provider):
             provider = ""
         records.append({
             "id": cid,
@@ -1222,6 +1231,9 @@ def plan_text_task_assignment(task_id: str, payload: dict) -> list:
         base = str(payload.get("base_url") or "").strip()
         model = str(payload.get("model") or "").strip()
         secret = str(payload.get("secret") or "").strip()
+        from services import secret_mask
+        if secret and secret_mask.is_secret_mask_value(secret):
+            raise ValueError(secret_mask.SECRET_MASK_HINT_RU)
         display_name = str(payload.get("display_name") or "").strip()
         keys = legacy_task_keys(prefix)
         has_legacy = any(read(keys[field]) for field in
@@ -1389,10 +1401,13 @@ def _validate_connection_base_url(value) -> str:
 
 
 def _validate_connection_secret(value) -> str:
-    """Sane key format: non-empty, no whitespace, bounded length."""
+    """Sane key format: non-empty, no whitespace, bounded length, not a mask."""
     text = str(value or "").strip()
     if not text:
         return ""
+    from services import secret_mask
+    if secret_mask.is_secret_mask_value(text):
+        raise ValueError(secret_mask.SECRET_MASK_HINT_RU)
     if len(text) > _CONNECTION_KEY_MAX:
         raise ValueError("ключ подключения слишком длинный")
     if any(ch.isspace() for ch in text):
@@ -1405,7 +1420,7 @@ def _validate_connection_provider(value) -> str:
     text = str(value or "").strip()
     if not text:
         return ""
-    if len(text) > 64 or not _CONNECTION_PROVIDER_RE.fullmatch(text):
+    if not _valid_provider_label(text):
         raise ValueError("некорректное название провайдера")
     return text
 

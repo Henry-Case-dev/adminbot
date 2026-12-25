@@ -388,6 +388,45 @@ def resolve_route(chat_id: int | None = None) -> VisionRoute:
                        config_revision=revision)
 
 
+def resolve_draft_route(*, base_url: str = "", model: str = "",
+                        api_type: str = "") -> tuple[VisionRoute, str]:
+    """Effective route for the visible Vision draft (form fields may be empty).
+
+    Empty base/model inherit the main dialog route; an explicit base on another
+    endpoint becomes a dedicated draft route. The second result is the saved
+    credential that belongs to the effective endpoint profile (never a key from
+    a different host). The working config is not changed."""
+    from services.provider_routing import same_endpoint_host
+    main_base, main_model, _main_key_present = _main_route()
+    main_key = _hot_str(MAIN_KEY_CONFIGURED, settings.LLM_API_KEY)
+    vision_base = _vision_base_url()
+    vision_key = _hot_str(VISION_KEY_KEY, settings.VISION_API_KEY)
+    vision_type = _hot_str(VISION_API_TYPE_KEY, settings.VISION_API_TYPE)
+    draft_base = str(base_url or "").strip()
+    draft_model = str(model or "").strip()
+    draft_type = str(api_type or "").strip()
+    effective_base = draft_base or main_base
+    effective_model = draft_model or main_model
+    effective_type = draft_type or vision_type or DEFAULT_API_TYPE
+    if effective_base and main_base and same_endpoint_host(
+            effective_base, main_base):
+        inherited_key = main_key or vision_key
+    elif (effective_base and vision_base
+          and same_endpoint_host(effective_base, vision_base)):
+        inherited_key = vision_key
+    else:
+        inherited_key = ""
+    source = "draft"
+    revision = hashlib.sha256(
+        f"{source}|{effective_base}|{effective_model}|{effective_type}|"
+        f"{_key_fingerprint(inherited_key)}".encode("utf-8")
+    ).hexdigest()[:16]
+    return VisionRoute(
+        source=source, base_url=effective_base, model=effective_model,
+        api_type=effective_type, api_key_present=bool(inherited_key),
+        config_revision=revision), inherited_key
+
+
 def api_key_for(route: VisionRoute) -> str:
     """Ключ СТРОГО по профилю endpoint'а (D2/D4) — единственный резолвер.
 
@@ -1066,6 +1105,9 @@ async def probe_connection(route: VisionRoute | None = None, *,
 
     # 0) Конфигурация (D2/D13): чужой ключ/неподдерживаемый тип не уходят.
     resolved_key = api_key if api_key is not None else api_key_for(route)
+    from services import secret_mask as _secret_mask
+    if _secret_mask.is_secret_mask_value(resolved_key):
+        resolved_key = ""
     problem = route_config_problem(route, has_key=bool(resolved_key))
     if problem:
         return _finish(_transient(problem))
