@@ -1,0 +1,245 @@
+/home/node/.venvs/adminbot/lib/python3.12/site-packages/urllib3/contrib/socks.py:50: DependencyWarning: SOCKS support in urllib3 requires the installation of optional dependencies: specifically, PySocks.  For more information, see https://urllib3.readthedocs.io/en/latest/advanced-usage.html#socks-proxies
+  warnings.warn(
+[vision] render read failed | chat=-100777 tg=7700
+Traceback (most recent call last):
+  File "/scratch/worktrees/b09e23f3a1543f6e/R05-FC-4b9dbec86ddc-6cb15e4b/services/mca_vision.py", line 5299, in render_media_context_async
+    assets = await db.get_media_assets_for_message(int(chat_id),
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AttributeError: 'FakeDb' object has no attribute 'get_media_assets_for_message'
+model_capacity: unknown model 'deepseek-v4-flash' — planning window=1000000 (CHAT_UNKNOWN_MODEL_WINDOW, estimated, НЕ provider-verified); точное окно даст каталог провайдера/реестр
+[vision] render read failed | chat=-100777 tg=7700
+Traceback (most recent call last):
+  File "/scratch/worktrees/b09e23f3a1543f6e/R05-FC-4b9dbec86ddc-6cb15e4b/services/mca_vision.py", line 5299, in render_media_context_async
+    assets = await db.get_media_assets_for_message(int(chat_id),
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AttributeError: 'FakeDb' object has no attribute 'get_media_assets_for_message'
+[vision] render read failed | chat=-100777 tg=7700
+Traceback (most recent call last):
+  File "/scratch/worktrees/b09e23f3a1543f6e/R05-FC-4b9dbec86ddc-6cb15e4b/services/mca_vision.py", line 5299, in render_media_context_async
+    assets = await db.get_media_assets_for_message(int(chat_id),
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AttributeError: 'FakeDb' object has no attribute 'get_media_assets_for_message'
+[vision] render read failed | chat=-100777 tg=7700
+Traceback (most recent call last):
+  File "/scratch/worktrees/b09e23f3a1543f6e/R05-FC-4b9dbec86ddc-6cb15e4b/services/mca_vision.py", line 5299, in render_media_context_async
+    assets = await db.get_media_assets_for_message(int(chat_id),
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AttributeError: 'FakeDb' object has no attribute 'get_media_assets_for_message'
+[vision] render read failed | chat=-100777 tg=7700
+Traceback (most recent call last):
+  File "/scratch/worktrees/b09e23f3a1543f6e/R05-FC-4b9dbec86ddc-6cb15e4b/services/mca_vision.py", line 5299, in render_media_context_async
+    assets = await db.get_media_assets_for_message(int(chat_id),
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AttributeError: 'FakeDb' object has no attribute 'get_media_assets_for_message'
+[vision] render read failed | chat=-100777 tg=7700
+Traceback (most recent call last):
+  File "/scratch/worktrees/b09e23f3a1543f6e/R05-FC-4b9dbec86ddc-6cb15e4b/services/mca_vision.py", line 5299, in render_media_context_async
+    assets = await db.get_media_assets_for_message(int(chat_id),
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AttributeError: 'FakeDb' object has no attribute 'get_media_assets_for_message'
+[vision] render read failed | chat=-100777 tg=7700
+Traceback (most recent call last):
+  File "/scratch/worktrees/b09e23f3a1543f6e/R05-FC-4b9dbec86ddc-6cb15e4b/services/mca_vision.py", line 5299, in render_media_context_async
+    assets = await db.get_media_assets_for_message(int(chat_id),
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AttributeError: 'FakeDb' object has no attribute 'get_media_assets_for_message'
+[vision] render read failed | chat=-100777 tg=7700
+Traceback (most recent call last):
+  File "/scratch/worktrees/b09e23f3a1543f6e/R05-FC-4b9dbec86ddc-6cb15e4b/services/mca_vision.py", line 5299, in render_media_context_async
+    assets = await db.get_media_assets_for_message(int(chat_id),
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AttributeError: 'FakeDb' object has no attribute 'get_media_assets_for_message'
+[vision] render read failed | chat=-100777 tg=7700
+Traceback (most recent call last):
+  File "/scratch/worktrees/b09e23f3a1543f6e/R05-FC-4b9dbec86ddc-6cb15e4b/services/mca_vision.py", line 5299, in render_media_context_async
+    assets = await db.get_media_assets_for_message(int(chat_id),
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AttributeError: 'FakeDb' object has no attribute 'get_media_assets_for_message'
+[vision] render read failed | chat=-100777 tg=7700
+Traceback (most recent call last):
+  File "/scratch/worktrees/b09e23f3a1543f6e/R05-FC-4b9dbec86ddc-6cb15e4b/services/mca_vision.py", line 5299, in render_media_context_async
+    assets = await db.get_media_assets_for_message(int(chat_id),
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AttributeError: 'FakeDb' object has no attribute 'get_media_assets_for_message'
+
+################ B1: lead-in/prose grounding ################
+
+=== B1 original generic token [first] ===
+• На Камчатке присяжные оправдали 44-летнюю опекуншу. — данных недостаточно: interfax-russia.ru — пересказ
+FORBIDDEN_PRESENT=[]
+
+=== B1 original generic token [middle] ===
+• На Камчатке присяжные оправдали 44-летнюю опекуншу. — данных недостаточно: interfax-russia.ru — пересказ
+FORBIDDEN_PRESENT=[]
+
+=== B1 original generic token [last] ===
+• На Камчатке присяжные оправдали 44-летнюю опекуншу. — данных недостаточно: interfax-russia.ru — пересказ
+FORBIDDEN_PRESENT=[]
+
+=== B1 two shared corpus tokens ===
+• На Камчатке присяжные оправдали 44-летнюю опекуншу. — данных недостаточно: interfax-russia.ru — пересказ
+FORBIDDEN_PRESENT=[]
+
+=== B1 shared tokens with negation word ===
+• На Камчатке присяжные оправдали 44-летнюю опекуншу. — данных недостаточно: interfax-russia.ru — пересказ
+FORBIDDEN_PRESENT=[]
+
+=== B1 positive conclusion + не подтверждено ===
+• На Камчатке присяжные оправдали 44-летнюю опекуншу. — данных недостаточно: interfax-russia.ru — пересказ
+FORBIDDEN_PRESENT=[]
+
+=== B1 negative dictionary word beside positive conclusion ===
+• На Камчатке присяжные оправдали 44-летнюю опекуншу. — данных недостаточно: interfax-russia.ru — пересказ
+FORBIDDEN_PRESENT=[]
+
+=== B1 long lead-in (>16 chars) with grounded framing ===
+• На Камчатке присяжные оправдали 44-летнюю опекуншу. — данных недостаточно: interfax-russia.ru — пересказ
+FORBIDDEN_PRESENT=[]
+
+=== B1 prose attribution + grounded framing + ungrounded verdict ===
+• На Камчатке присяжные оправдали 44-летнюю опекуншу. — данных недостаточно: interfax-russia.ru — пересказ
+FORBIDDEN_PRESENT=[]
+
+=== B1 grounded lead-in preserved ===
+Подтверждается
+
+Коротко: по сообщению пресс-службы судов, присяжные оправдали 44-летнюю опекуншу — interfax-russia.ru — пересказ.
+FORBIDDEN_PRESENT=[]
+
+################ B2: claim boundaries ################
+-- genuine single-fragment claims kept? --
+KEPT: 'Илон Маск — основатель Tesla.' -> ['Илон Маск — основатель Tesla.']
+KEPT: 'OpenAI — разработчик ChatGPT.' -> ['OpenAI — разработчик ChatGPT.']
+KEPT: 'Apple — американская компания.' -> ['Apple — американская компания.']
+KEPT: 'Москва — столица России.' -> ['Москва — столица России.']
+KEPT: 'Работы завершены.' -> ['Работы завершены.']
+KEPT: 'Маша' -> ['Маша']
+KEPT: 'Маша.' -> ['Маша.']
+KEPT: 'Встреча завтра.' -> ['Встреча завтра.']
+KEPT: 'Сегодня дождь.' -> ['Сегодня дождь.']
+KEPT: 'Завтра дождь.' -> ['Завтра дождь.']
+KEPT: 'Цены выросли.' -> ['Цены выросли.']
+KEPT: 'Курс доллара вырос.' -> ['Курс доллара вырос.']
+KEPT: 'Иван студент.' -> ['Иван студент.']
+KEPT: 'Пожар потушен.' -> ['Пожар потушен.']
+KEPT: 'Дом построен.' -> ['Дом построен.']
+KEPT: 'Матч отменён.' -> ['Матч отменён.']
+KEPT: 'Поезд опаздывает.' -> ['Поезд опаздывает.']
+KEPT: 'Договор подписан.' -> ['Договор подписан.']
+KEPT: 'Собрание в среду.' -> ['Собрание в среду.']
+KEPT: 'Он врач.' -> ['Он врач.']
+KEPT: 'Завод закрыт.' -> ['Завод закрыт.']
+KEPT: 'Встреча перенесена.' -> ['Встреча перенесена.']
+KEPT: 'Погода хорошая.' -> ['Погода хорошая.']
+KEPT: 'Дождь закончился.' -> ['Дождь закончился.']
+POS trailing KEPT: 'Илон Маск — основатель Tesla.' -> ['На Камчатке присяжные оправдали мать девочки.', 'Илон Маск — основатель Tesla.']
+POS trailing KEPT: 'OpenAI — разработчик ChatGPT.' -> ['На Камчатке присяжные оправдали мать девочки.', 'OpenAI — разработчик ChatGPT.']
+POS trailing KEPT: 'Apple — американская компания.' -> ['На Камчатке присяжные оправдали мать девочки.', 'Apple — американская компания.']
+POS trailing KEPT: 'Москва — столица России.' -> ['На Камчатке присяжные оправдали мать девочки.', 'Москва — столица России.']
+POS trailing KEPT: 'Работы завершены.' -> ['На Камчатке присяжные оправдали мать девочки.', 'Работы завершены.']
+POS trailing KEPT: 'Маша' -> ['На Камчатке присяжные оправдали мать девочки.', 'Маша']
+POS trailing KEPT: 'Маша.' -> ['На Камчатке присяжные оправдали мать девочки.', 'Маша.']
+POS trailing KEPT: 'Встреча завтра.' -> ['На Камчатке присяжные оправдали мать девочки.', 'Встреча завтра.']
+POS trailing KEPT: 'Сегодня дождь.' -> ['На Камчатке присяжные оправдали мать девочки.', 'Сегодня дождь.']
+POS trailing KEPT: 'Завтра дождь.' -> ['На Камчатке присяжные оправдали мать девочки.', 'Завтра дождь.']
+POS trailing KEPT: 'Цены выросли.' -> ['На Камчатке присяжные оправдали мать девочки.', 'Цены выросли.']
+POS trailing KEPT: 'Курс доллара вырос.' -> ['На Камчатке присяжные оправдали мать девочки.', 'Курс доллара вырос.']
+POS trailing KEPT: 'Иван студент.' -> ['На Камчатке присяжные оправдали мать девочки.', 'Иван студент.']
+POS trailing KEPT: 'Пожар потушен.' -> ['На Камчатке присяжные оправдали мать девочки.', 'Пожар потушен.']
+POS trailing KEPT: 'Дом построен.' -> ['На Камчатке присяжные оправдали мать девочки.', 'Дом построен.']
+POS trailing KEPT: 'Матч отменён.' -> ['На Камчатке присяжные оправдали мать девочки.', 'Матч отменён.']
+POS trailing KEPT: 'Поезд опаздывает.' -> ['На Камчатке присяжные оправдали мать девочки.', 'Поезд опаздывает.']
+POS trailing KEPT: 'Договор подписан.' -> ['На Камчатке присяжные оправдали мать девочки.', 'Договор подписан.']
+POS trailing KEPT: 'Собрание в среду.' -> ['На Камчатке присяжные оправдали мать девочки.', 'Собрание в среду.']
+POS trailing KEPT: 'Он врач.' -> ['На Камчатке присяжные оправдали мать девочки.', 'Он врач.']
+POS trailing KEPT: 'Завод закрыт.' -> ['На Камчатке присяжные оправдали мать девочки.', 'Завод закрыт.']
+POS trailing KEPT: 'Встреча перенесена.' -> ['На Камчатке присяжные оправдали мать девочки.', 'Встреча перенесена.']
+POS trailing KEPT: 'Погода хорошая.' -> ['На Камчатке присяжные оправдали мать девочки.', 'Погода хорошая.']
+POS trailing KEPT: 'Дождь закончился.' -> ['На Камчатке присяжные оправдали мать девочки.', 'Дождь закончился.']
+-- standalone reactions/signatures/slogans excluded? --
+EXCLUDED [lead]: 'Нет слов.'
+EXCLUDED [middle]: 'Нет слов.'
+EXCLUDED [trail]: 'Нет слов.'
+EXCLUDED [lead]: 'Увы.'
+EXCLUDED [middle]: 'Увы.'
+EXCLUDED [trail]: 'Увы.'
+EXCLUDED [lead]: 'Круто!'
+EXCLUDED [middle]: 'Круто!'
+EXCLUDED [trail]: 'Круто!'
+EXCLUDED [lead]: 'Отлично!'
+EXCLUDED [middle]: 'Отлично!'
+EXCLUDED [trail]: 'Отлично!'
+EXCLUDED [lead]: 'Супер!'
+EXCLUDED [middle]: 'Супер!'
+EXCLUDED [trail]: 'Супер!'
+EXCLUDED [lead]: 'Браво!'
+EXCLUDED [middle]: 'Браво!'
+EXCLUDED [trail]: 'Браво!'
+EXCLUDED [lead]: 'Класс!'
+EXCLUDED [middle]: 'Класс!'
+EXCLUDED [trail]: 'Класс!'
+EXCLUDED [lead]: 'Ужас!'
+EXCLUDED [middle]: 'Ужас!'
+EXCLUDED [trail]: 'Ужас!'
+EXCLUDED [lead]: 'Живи ярко!'
+EXCLUDED [middle]: 'Живи ярко!'
+EXCLUDED [trail]: 'Живи ярко!'
+EXCLUDED [lead]: 'Всё будет хорошо!'
+EXCLUDED [middle]: 'Всё будет хорошо!'
+EXCLUDED [trail]: 'Всё будет хорошо!'
+EXCLUDED [lead]: '😡'
+EXCLUDED [middle]: '😡'
+EXCLUDED [trail]: '😡'
+EXCLUDED [lead]: '⚪'
+EXCLUDED [middle]: '⚪'
+EXCLUDED [trail]: '⚪'
+EXCLUDED [lead]: 'W — значит White.'
+EXCLUDED [middle]: 'W — значит White.'
+EXCLUDED [trail]: 'W — значит White.'
+EXCLUDED [lead]: 'Подпишись!'
+EXCLUDED [middle]: 'Подпишись!'
+EXCLUDED [trail]: 'Подпишись!'
+-- explicit ask --
+ASK 'Кто автор подписи канала?': ['На Камчатке присяжные оправдали мать девочки.', 'W — значит White.', 'Кто автор подписи канала?']
+  decompose: ['На Камчатке присяжные оправдали мать девочки.', 'W — значит White.', 'Кто автор подписи канала?']
+ASK 'Что за подпись канала «Нет слов.»?': ['На Камчатке присяжные оправдали мать девочки.', 'Нет слов.', 'Что за подпись канала «Нет слов.»?']
+  decompose: ['На Камчатке присяжные оправдали мать девочки.', 'Нет слов.', 'Что за подпись канала «Нет слов.»?']
+
+################ B3: opened page relevance ################
+-- direct matcher --
+MATCH=True: 'Компания снизила выбросы на 10%.' <- 'Предприятие уменьшило выбросы на 10 процентов.'
+MATCH=True: 'Компания снизила выбросы на 10%.' <- 'Снижение составило 10 процентов.'
+MATCH=False: 'Компания снизила выбросы на 10%.' <- 'Компания увеличила расходы на 10 процентов.'
+MATCH=False: 'Компания снизила выбросы на 10%.' <- 'Другая компания открыла офис в 2026 году на 10 этаже.'
+MATCH=True: 'Полиция задержала подозреваемого в краже.' <- 'Сотрудники полиции задержали подозреваемого в хищении.'
+MATCH=False: 'Полиция задержала подозреваемого в краже.' <- 'Полиция задержала водителя без прав.'
+MATCH=False: 'На Камчатке присяжные оправдали 44-летнюю опекуншу.' <- 'На Камчатке почти пять лет назад верфь спустила судно для северного завоза.'
+MATCH=False: 'На Камчатке присяжные оправдали 44-летнюю опекуншу.' <- 'На Камчатке произошло 44 извержения вулканов за год.'
+MATCH=False: '44-летняя приемная мать почти год намеренно лишала еды 5-летнего ребенка.' <- 'Почти два года на верфи строят танкер; мать заказчика сообщила о сроках.'
+-- real run_retrieval --
+
+=== OPEN genuine paraphrase ===
+CLAIM: Компания снизила выбросы на 10%.
+OUTCOME: partially_confirmed OPENED: 1
+EVIDENCE: [('https://news.example/eco', True, False, 'supports', 46)]
+PASSAGE: Предприятие уменьшило выбросы на 10 процентов.
+
+=== OPEN unrelated company+10 ===
+CLAIM: Компания снизила выбросы на 10%.
+OUTCOME: insufficient_evidence OPENED: 0
+EVIDENCE: []
+
+=== OPEN unrelated Kamchatka+44 ===
+CLAIM: На Камчатке присяжные оправдали 44-летнюю опекуншу.
+OUTCOME: insufficient_evidence OPENED: 0
+EVIDENCE: []
+
+=== OPEN English anchor bridge ===
+CLAIM: Tesla выпустила 12 электромобилей Model Y в 2026 году.
+OUTCOME: confirmed OPENED: 1
+EVIDENCE: [('https://news.example/tesla-12', True, False, 'supports', 58)]
+PASSAGE: Tesla shipped 12 electric cars in 2026; Model Y led sales.
+
+=== OPEN snippet-only offline ===
+OUTCOME: partially_confirmed OPENED: 0
+EVIDENCE: [('https://news.example/eco2', False, True, 'supports')]

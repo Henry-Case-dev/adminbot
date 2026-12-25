@@ -1,0 +1,47 @@
+/home/node/.venvs/adminbot/lib/python3.12/site-packages/pytest_asyncio/plugin.py:306: PytestDeprecationWarning: The configuration option "asyncio_default_fixture_loop_scope" is unset.
+The event loop scope for asynchronous fixtures will default to the fixture scope. Future versions of pytest-asyncio will default the loop scope for asynchronous fixtures to "function" scope. Set the default fixture loop scope explicitly in order to avoid unexpected behavior in the future. Valid fixture loop scopes are: "function", "class", "module", "package", "session". Set it to "fixture-scope" to keep the current behavior.
+
+  warnings.warn(PytestDeprecationWarning(_DEFAULT_FIXTURE_LOOP_SCOPE_UNSET))
+F                                                                        [100%]
+=================================== FAILURES ===================================
+____________________ test_live_search_and_open_are_separate ____________________
+
+    @pytest.mark.skipif(
+        os.environ.get("ADMINBOT_R05_FC_LIVE_SEARCH") != "1",
+        reason="set ADMINBOT_R05_FC_LIVE_SEARCH=1 for real search/fetch")
+    def test_live_search_and_open_are_separate():
+        plan = _plan()
+        limits = fsp.FactcheckLimits(
+            budgets_enabled=False, budget_source="test", budget_known=True,
+            base_seconds=None, max_seconds=None, refine_calls=None,
+            total_queries=None, search_text_chars=None, page_size=20,
+            primary_fetches=None, excerpt_chars=1500)
+        outcome = asyncio.run(fsp.run_retrieval(
+            plan, aggregator=sa.SearchAggregator(), limits=limits))
+        assert outcome.queries_attempted > 0
+        # выдача и открытие документов — отдельные наблюдаемые факты
+        assert outcome.queries_used > 0
+>       assert outcome.refs_collected > 0, outcome
+E       AssertionError: RetrievalOutcome(evidence_map=None, search_text='', queries_attempted=6, queries_used=6, refs_collected=0, fetch_error...ext_truncated=False, provider_timeouts=0, rate_limits=0, cancelled=False, source_unreadable=0, source_extract_failed=0)
+E       assert 0 > 0
+E        +  where 0 = RetrievalOutcome(evidence_map=None, search_text='', queries_attempted=6, queries_used=6, refs_collected=0, fetch_error...ext_truncated=False, provider_timeouts=0, rate_limits=0, cancelled=False, source_unreadable=0, source_extract_failed=0).refs_collected
+
+tests/test_r05_fc_live.py:80: AssertionError
+=============================== warnings summary ===============================
+../../../../home/node/.venvs/adminbot/lib/python3.12/site-packages/urllib3/contrib/socks.py:50
+  /home/node/.venvs/adminbot/lib/python3.12/site-packages/urllib3/contrib/socks.py:50: DependencyWarning: SOCKS support in urllib3 requires the installation of optional dependencies: specifically, PySocks.  For more information, see https://urllib3.readthedocs.io/en/latest/advanced-usage.html#socks-proxies
+    warnings.warn(
+
+tests/test_r05_fc_live.py::test_live_search_and_open_are_separate
+tests/test_r05_fc_live.py::test_live_search_and_open_are_separate
+tests/test_r05_fc_live.py::test_live_search_and_open_are_separate
+tests/test_r05_fc_live.py::test_live_search_and_open_are_separate
+tests/test_r05_fc_live.py::test_live_search_and_open_are_separate
+tests/test_r05_fc_live.py::test_live_search_and_open_are_separate
+  /scratch/worktrees/b09e23f3a1543f6e/R05-FC-4b9dbec86ddc-6cb15e4b/services/search_aggregator.py:1372: RuntimeWarning: This package (`duckduckgo_search`) has been renamed to `ddgs`! Use `pip install ddgs` instead.
+    with DDGS(timeout=int(max(1.0, timeout))) as ddgs:
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED tests/test_r05_fc_live.py::test_live_search_and_open_are_separate - As...
+1 failed, 7 warnings in 17.74s

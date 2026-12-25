@@ -1,4 +1,93 @@
-# R05-FC — фактчек (FC-01..FC-05): evidence (fix round 7 / live 2.58.375)
+# R05-FC — фактчек (FC-01..FC-05): evidence (round 10 / live 2.58.375)
+
+## Раунд 10 — blocking `fc-envelope-round3` (snippet-only и opened relevance)
+
+- Продуктовый кандидат: `f2e599531d3ee5184e3335d16e55c9e75b0d1313`
+  (предыдущий `fc1a8a376c989ae8f94ad8d95e878ca68346dc01`; база
+  `090e3257`).
+- Вход проверки:
+  `/workspace/adminbot/evidence/review-source-inputs-adminbot-r05/fc-envelope-round3/`
+  (`scripts/{independent_probes,verify_envelope,verify_adversarial_round8,probe_opening_variant}.py`).
+
+### Исправления
+
+- **Planner:**
+  * `_is_standalone_commentary`: короткая восклицательная реплика/слоган/CTA
+    без имён, чисел и тире с `<=1` содержательным ключом — структурная
+    реакция, а не тезис; фактические короткие утверждения с `!` сохраняются.
+  * `_passage_matches_claim`: существенный пересказ требует покрытия
+    `>=0.7`; ведущий субъект и анкеры исключены из содержательного
+    совпадения; два именованных/метрических анкера или анкер + метрика
+    принимаются; документ об именованном субъекте без заявленной метрики
+    даёт конкретный пробел «сумма/число»; страница о другом действии/объекте
+    отклоняется.
+  * `_finalize_claim`: подтверждение и опровержение требуют URL из
+    `run.opened_urls`; противоречие и числовое расхождение сниппета остаются
+    сигналом conflict/пробела, но не доказанным фактом; смешанные
+    сниппет-конфликты честно показываются как `conflicting_evidence`.
+  * `run_retrieval`: если открытая тематически подходящая страница не
+    совпадает с тезисом по существу, ранее привязанный сниппет этого URL
+    снимается (`off_topic`); полностью посторонняя страница-заглушка не
+    отменяет сниппет как навигацию, но открытой опорой он не становится.
+- **Renderer:** colon lead-in отбрасывается, если он не подтверждён
+  проверенным корпусом, не является авторской критикой и не согласованной
+  сводкой вердикта/пробела; сводка `insufficient_evidence` разрешена только
+  при наличии supported-части.
+- **Тесты:** `tests/test_r05_fc_factcheck.py` — **92 passed** (+3 теста
+  round 10: реакции vs фактические восклицания, matcher-негативы,
+  snippet-only не подтверждает, чужие открытые страницы без supports,
+  конкретный number-gap). В 5 существующих контрактных файлах ожидания
+  подтверждения переведены на открытый документ, а conflict/расхождение
+  сниппета сохранены (FC-03).
+
+### Проверки кандидата `f2e599531`
+
+- `tests/test_r05_fc_factcheck.py`: **92 passed** (файл в
+  `round10_focused_contracts_candidate.txt` вместе с focused-набором).
+- Сфокусированные контракты (`r05_fc + factcheck_subject_contract +
+  fc_trust_render + fc_trust_acceptance + factcheck_fc_r1_fix +
+  evol_fc_evidence_style + rlr_numeric + ur26`): **265 passed, 7 skipped**
+  (`round10_focused_contracts_candidate.txt`).
+- Adjacent A (`round8_adjacent_A_files.txt`, 52 файла): **1258 passed,
+  9 skipped, 0 failed** (`round10_adjacent_A_candidate.txt`).
+- Adjacent B (`round8_adjacent_B_files.txt`, 62 файла): **1405 passed,
+  12 failed, 9 skipped** (`round10_adjacent_B_candidate.txt`; summary —
+  `round10_adjacent_summary.txt`). Все 12 падений совпадают с baseline
+  `round9_adjacent_B_baseline_4ea3.txt`: 6 voice01, 1 admission, 3 rlr
+  numeric, 2 ur26.
+- `verify_envelope.py`: **42 PASS, 0 FAIL, OVERALL: PASS**
+  (`round10_verify_envelope.txt`), включая snippet-only not confirmed и
+  non-court open article confirmed.
+- `independent_probes.py`: все `FORBIDDEN_PRESENT=[]`; matcher pairs
+  соответствуют ожиданию; `unrelated company+10` и `Kamchatka+44` —
+  `insufficient_evidence opened=0 evidence=[]`; `snippet-only offline` —
+  `partially_confirmed opened=0`; `genuine paraphrase` —
+  `partially_confirmed opened=1`; `English anchor bridge` — `confirmed
+  opened=1` (`round10_independent_probes.txt`).
+- `verify_adversarial_round8.py`: exit 0; `CONTRADICTORY_PROSE_PRESENT=[]`,
+  реакции исключены, genuine claims сохранены, eastrussia `opened=0`,
+  English bridge открыт (`round10_adversarial.txt`).
+- `probe_opening_variant.py`: police — `insufficient_evidence opened=0`,
+  eco — `partially_confirmed opened=1 supports` (`round10_opening_probe.txt`).
+- Live search (`ADMINBOT_R05_FC_LIVE_SEARCH=1`): 2 попытки завершились
+  внешним `ddg: empty results` / `refs_collected=0` при `queries_used>0`
+  (`round10_live_search_attempt1_failed.txt`,
+  `round10_live_search_attempt2_failed.txt`); это внешняя недоступность
+  поисковой выдачи, не изменённый обработчик. Live model — **1 skipped**
+  (нет LLM-конфигурации в контейнере, `round10_live_model_blocked.txt`);
+  обычный запуск — 2 skipped (`round10_live_skipped.txt`).
+- `git diff --check`, `py_compile` изменённых файлов — OK.
+
+### Остаточные ограничения
+
+- Production real-model live для `envelope_temporal` — **pending** до deploy
+  `2.58.376` (deploy/version bump не выполнялись).
+- Vision provider external server error остаётся внешним ограничением;
+  живой Telegram/Mini App, gateway/profile/root evidence не запускались.
+- Внешняя нестабильность поисковой выдачи в контейнере не позволила
+  подтвердить live-search в этом раунде; детерминированные и независимые
+  проверки открытия/релевантности пройдены, прежний live-search PASS
+  сохранён в `round9_live_search_candidate.txt`.
 
 ## Раунд 9 — blocking B1/B2/B3 по `fc-envelope-round2`
 

@@ -7,7 +7,50 @@
   `b4f2239a2783449fccde44be940c5a587067e1df`.
 - Кандидат раунда 9 (blocking B1/B2/B3 `fc-envelope-round2`):
   `fc1a8a376c989ae8f94ad8d95e878ca68346dc01`.
+- Кандидат раунда 10 (blocking `fc-envelope-round3`):
+  `f2e599531d3ee5184e3335d16e55c9e75b0d1313`.
 - Ветка проверки: `feature/r05-fc-factcheck`.
+
+## Раунд 10 — `fc-envelope-round3` residuals
+
+- Planner:
+  * короткие восклицательные реакции/слоганы/CTA без имён, чисел и тире с
+    `<=1` содержательным ключом исключаются как standalone commentary;
+    фактические восклицательные утверждения (`Пожар потушен!`,
+    `Цены выросли!`, `Работы завершены!`) сохраняются;
+  * `_passage_matches_claim`: порог существенного пересказа `>=0.7`;
+    ведущий субъект и анкеры не считаются содержательным совпадением;
+    именованный анкер вместе с заявленной метрикой/числом принимается;
+    страница с именованным субъектом без заявленной метрики даёт конкретный
+    пробел «сумма/число»;
+  * `_finalize_claim`: `confirmed`/`refuted` требуют открытого URL;
+    противоречие и числовое расхождение сниппета дают честный
+    conflict/пробел, но не подтверждение/опровержение; snippet-only offline
+    больше не `confirmed`;
+  * `run_retrieval`: при открытии тематически подходящей, но не совпадающей с
+    тезисом страницы старый сниппет этого URL снимается и не остаётся
+    `supports`; полностью посторонняя заглушка сохраняет сниппет только как
+    навигацию.
+- Renderer: colon lead-in отбрасывается, если он не grounded проверенным
+  корпусом, не авторская критика и не согласованная сводка вердикта; сводка
+  `insufficient_evidence` допускается только при наличии supported-части.
+- Тесты: `test_r05_fc_factcheck.py` — **92 passed** (+3 round-10 теста).
+  Обновлены 5 существующих контрактных файлов под FC-03 «сниппет —
+  навигация»: подтверждение проверяется через открытый документ, а
+  conflict/числовое расхождение сниппета сохранены.
+- Проверки кандидата `f2e599531`: focused contracts — **265 passed/7 skipped**;
+  adjacent A — **1258 passed/9 skipped/0 failed**; adjacent B — **1405
+  passed/12 failed/9 skipped** (те же 12 baseline-падений); `verify_envelope`
+  — **42 PASS/0 FAIL**; `independent_probes` — без LEAK, matcher pairs
+  ожидаемы, snippet-only `partially_confirmed opened=0`, unrelated pages
+  `insufficient_evidence opened=0`, genuine paraphrase `partially_confirmed
+  opened=1`, Tesla bridge confirmed; adversarial exit 0; opening probe
+  `partially_confirmed opened=1 supports`. Live search: 2 попытки не получили
+  выдачу из-за внешнего `empty_results`/`refs_collected=0`; live model —
+  skipped (нет LLM-конфигурации), обычный запуск — 2 skipped. Evidence:
+  `evidence/round10_*`.
+- Production real-model live — pending deploy `2.58.376`; Vision external error
+  остаётся внешним ограничением.
 
 ## Раунд 9 — B1/B2/B3 `fc-envelope-round2`
 

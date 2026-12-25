@@ -1,0 +1,512 @@
+/home/node/.venvs/adminbot/lib/python3.12/site-packages/pytest_asyncio/plugin.py:306: PytestDeprecationWarning: The configuration option "asyncio_default_fixture_loop_scope" is unset.
+The event loop scope for asynchronous fixtures will default to the fixture scope. Future versions of pytest-asyncio will default the loop scope for asynchronous fixtures to "function" scope. Set the default fixture loop scope explicitly in order to avoid unexpected behavior in the future. Valid fixture loop scopes are: "function", "class", "module", "package", "session". Set it to "fixture-scope" to keep the current behavior.
+
+  warnings.warn(PytestDeprecationWarning(_DEFAULT_FIXTURE_LOOP_SCOPE_UNSET))
+........................................................................ [  5%]
+..............................FF.FFF.....................F.............. [ 10%]
+......................................F................................. [ 15%]
+........................................................................ [ 20%]
+........................................................................ [ 25%]
+........................................................................ [ 30%]
+........................................................................ [ 35%]
+........................................................................ [ 40%]
+........................................................................ [ 45%]
+........................................................................ [ 50%]
+........................................................................ [ 55%]
+........................................................................ [ 60%]
+...............sssssss.................................................. [ 65%]
+........................................................................ [ 70%]
+........................................................................ [ 75%]
+........................................................................ [ 80%]
+........................................................................ [ 85%]
+........................................................................ [ 90%]
+........................................................................ [ 95%]
+............................ssFF...F................FF....               [100%]
+WARNING: closed 17 leaked aiosqlite connection(s)
+
+=================================== FAILURES ===================================
+______ TestSingleCompositionPoint.test_two_call_stage2_uses_single_point _______
+
+self = <tests.test_asap_fc_voice01_verbalizer.TestSingleCompositionPoint object at 0x743efd7156d0>
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x743efaa4f440>
+owner_layers = {'core': 'ЯДРО-МАРКЕР-VOICE01', 'expression': '<Expression_Settings>\nМАРКЕР-ВЫРАЖЕНИЯ-VOICE01\n</Expression_Settings>'}
+
+    @pytest.mark.asyncio
+    async def test_two_call_stage2_uses_single_point(self, monkeypatch,
+                                                     owner_layers):
+        service, cap = _two_call(monkeypatch, _analyst_json())
+        await service._check_claim_two_call(
+            "тезис", "USER", "", "RESULTS", CHAT_ID, 1000)
+        system = cap.messages[0]["content"]
+>       _assert_single_owner_layers(system)
+
+tests/test_asap_fc_voice01_verbalizer.py:332: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+system = 'СИСТЕМНАЯ РОЛЬ:\nТы - публичный голос живого участника спора, а не составитель отчета. Ты получаешь проверенный разбо...ественно вписывается в разговор. Не добавляй ругательства специально и не делай их обязательной частью каждого ответа.'
+
+    def _assert_single_owner_layers(system: str) -> None:
+        """Ровно один Core/Expression и финальный контракт Expression последним."""
+>       assert system.count(CORE_MARKER) == 1, "Core продублирован"
+E       AssertionError: Core продублирован
+E       assert 0 == 1
+E        +  where 0 = <built-in method count of str object at 0x1e84ffd0>('ЯДРО-МАРКЕР-VOICE01')
+E        +    where <built-in method count of str object at 0x1e84ffd0> = 'СИСТЕМНАЯ РОЛЬ:\nТы - публичный голос живого участника спора, а не составитель отчета. Ты получаешь проверенный разбо...ественно вписывается в разговор. Не добавляй ругательства специально и не делай их обязательной частью каждого ответа.'.count
+
+tests/test_asap_fc_voice01_verbalizer.py:182: AssertionError
+____ TestSingleCompositionPoint.test_temporal_verbalizer_uses_single_point _____
+
+self = <tests.test_asap_fc_voice01_verbalizer.TestSingleCompositionPoint object at 0x743efd7152b0>
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x743efaa4ecf0>
+owner_layers = {'core': 'ЯДРО-МАРКЕР-VOICE01', 'expression': '<Expression_Settings>\nМАРКЕР-ВЫРАЖЕНИЯ-VOICE01\n</Expression_Settings>'}
+
+    @pytest.mark.asyncio
+    async def test_temporal_verbalizer_uses_single_point(self, monkeypatch,
+                                                        owner_layers):
+        cap = _capture(monkeypatch)
+        service = fs.FactCheckService(None, None, None)
+        await service._temporal_verbalize(_env(), _temporal_verdict(), False,
+                                         None)
+        system = cap.messages[0]["content"]
+>       _assert_single_owner_layers(system)
+
+tests/test_asap_fc_voice01_verbalizer.py:348: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+system = 'СИСТЕМНАЯ РОЛЬ:\nТы - публичный голос живого участника спора, а не составитель отчета. Ты получаешь проверенный разбо...ественно вписывается в разговор. Не добавляй ругательства специально и не делай их обязательной частью каждого ответа.'
+
+    def _assert_single_owner_layers(system: str) -> None:
+        """Ровно один Core/Expression и финальный контракт Expression последним."""
+>       assert system.count(CORE_MARKER) == 1, "Core продублирован"
+E       AssertionError: Core продублирован
+E       assert 0 == 1
+E        +  where 0 = <built-in method count of str object at 0x1e3c2480>('ЯДРО-МАРКЕР-VOICE01')
+E        +    where <built-in method count of str object at 0x1e3c2480> = 'СИСТЕМНАЯ РОЛЬ:\nТы - публичный голос живого участника спора, а не составитель отчета. Ты получаешь проверенный разбо...ественно вписывается в разговор. Не добавляй ругательства специально и не делай их обязательной частью каждого ответа.'.count
+
+tests/test_asap_fc_voice01_verbalizer.py:182: AssertionError
+_ TestSingleCompositionPoint.test_temporal_verbalizer_keeps_speech_base_layer __
+
+self = <tests.test_asap_fc_voice01_verbalizer.TestSingleCompositionPoint object at 0x743efd904d10>
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x743efa9b47d0>
+owner_layers = {'core': 'ЯДРО-МАРКЕР-VOICE01', 'expression': '<Expression_Settings>\nМАРКЕР-ВЫРАЖЕНИЯ-VOICE01\n</Expression_Settings>'}
+
+    @pytest.mark.asyncio
+    async def test_temporal_verbalizer_keeps_speech_base_layer(self, monkeypatch,
+                                                               owner_layers):
+        """`<Speech_Base>` — отдельный слой манеры/длины/достоверности.
+    
+        До правки его добавлял `speech_owner_block`; теперь — единая точка
+        сборки, но слой сохранён и присутствует ровно один раз.
+        """
+        cap = _capture(monkeypatch)
+        service = fs.FactCheckService(None, None, None)
+        await service._temporal_verbalize(_env(), _temporal_verdict(), False,
+                                         None)
+        system = cap.messages[0]["content"]
+>       _assert_single_owner_layers(system)
+
+tests/test_asap_fc_voice01_verbalizer.py:382: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+system = 'СИСТЕМНАЯ РОЛЬ:\nТы - публичный голос живого участника спора, а не составитель отчета. Ты получаешь проверенный разбо...ественно вписывается в разговор. Не добавляй ругательства специально и не делай их обязательной частью каждого ответа.'
+
+    def _assert_single_owner_layers(system: str) -> None:
+        """Ровно один Core/Expression и финальный контракт Expression последним."""
+>       assert system.count(CORE_MARKER) == 1, "Core продублирован"
+E       AssertionError: Core продублирован
+E       assert 0 == 1
+E        +  where 0 = <built-in method count of str object at 0x1e2fbad0>('ЯДРО-МАРКЕР-VOICE01')
+E        +    where <built-in method count of str object at 0x1e2fbad0> = 'СИСТЕМНАЯ РОЛЬ:\nТы - публичный голос живого участника спора, а не составитель отчета. Ты получаешь проверенный разбо...ественно вписывается в разговор. Не добавляй ругательства специально и не делай их обязательной частью каждого ответа.'.count
+
+tests/test_asap_fc_voice01_verbalizer.py:182: AssertionError
+________ TestSingleCompositionPoint.test_single_route_uses_single_point ________
+
+self = <tests.test_asap_fc_voice01_verbalizer.TestSingleCompositionPoint object at 0x743efd9055e0>
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x743efa9b6570>
+owner_layers = {'core': 'ЯДРО-МАРКЕР-VOICE01', 'expression': '<Expression_Settings>\nМАРКЕР-ВЫРАЖЕНИЯ-VOICE01\n</Expression_Settings>'}
+
+    @pytest.mark.asyncio
+    async def test_single_route_uses_single_point(self, monkeypatch,
+                                                  owner_layers):
+        monkeypatch.setattr(Settings, "SYSTEM2_FACTCHECK_ENABLED", False)
+        llm = MagicMock()
+        llm.generate = AsyncMock(return_value="ответ")
+        service = fs.FactCheckService(MagicMock(), llm, None)
+        await service._check_claim_pipeline("тезис", chat_id=CHAT_ID,
+                                           search_results="выдача")
+        system = llm.generate.await_args_list[0].args[0][0]["content"]
+>       _assert_single_owner_layers(system)
+
+tests/test_asap_fc_voice01_verbalizer.py:396: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+system = 'СИСТЕМНАЯ РОЛЬ:\nТы — токсичный, ироничный фактчекер, третейский судья в интернет-срачах и завсегдатай двача. Твоя за...ественно вписывается в разговор. Не добавляй ругательства специально и не делай их обязательной частью каждого ответа.'
+
+    def _assert_single_owner_layers(system: str) -> None:
+        """Ровно один Core/Expression и финальный контракт Expression последним."""
+>       assert system.count(CORE_MARKER) == 1, "Core продублирован"
+E       AssertionError: Core продублирован
+E       assert 0 == 1
+E        +  where 0 = <built-in method count of str object at 0x1e54be40>('ЯДРО-МАРКЕР-VOICE01')
+E        +    where <built-in method count of str object at 0x1e54be40> = 'СИСТЕМНАЯ РОЛЬ:\nТы — токсичный, ироничный фактчекер, третейский судья в интернет-срачах и завсегдатай двача. Твоя за...ественно вписывается в разговор. Не добавляй ругательства специально и не делай их обязательной частью каждого ответа.'.count
+
+tests/test_asap_fc_voice01_verbalizer.py:182: AssertionError
+________ TestSingleCompositionPoint.test_short_reply_uses_single_point _________
+
+self = <tests.test_asap_fc_voice01_verbalizer.TestSingleCompositionPoint object at 0x743efd905bb0>
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x743efa9b4890>
+owner_layers = {'core': 'ЯДРО-МАРКЕР-VOICE01', 'expression': '<Expression_Settings>\nМАРКЕР-ВЫРАЖЕНИЯ-VOICE01\n</Expression_Settings>'}
+
+    @pytest.mark.asyncio
+    async def test_short_reply_uses_single_point(self, monkeypatch,
+                                                 owner_layers):
+        service = MagicMock()
+        service.llm.generate = AsyncMock(return_value="какой именно тезис?")
+        await orch.persona_short_reply(
+            service, CHAT_ID,
+            instruction="ответь одной короткой репликой",
+            situation="два спора в контексте",
+            fallback_phrases=("уточни",))
+        system = service.llm.generate.await_args_list[0].args[0][0]["content"]
+>       _assert_single_owner_layers(system)
+
+tests/test_asap_fc_voice01_verbalizer.py:411: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+system = 'ответь одной короткой репликой\n\n<Speech_Base>\nРазговаривай естественно, как обычный участник чата. Отвечай сразу п...ественно вписывается в разговор. Не добавляй ругательства специально и не делай их обязательной частью каждого ответа.'
+
+    def _assert_single_owner_layers(system: str) -> None:
+        """Ровно один Core/Expression и финальный контракт Expression последним."""
+>       assert system.count(CORE_MARKER) == 1, "Core продублирован"
+E       AssertionError: Core продублирован
+E       assert 0 == 1
+E        +  where 0 = <built-in method count of str object at 0x1e678620>('ЯДРО-МАРКЕР-VOICE01')
+E        +    where <built-in method count of str object at 0x1e678620> = 'ответь одной короткой репликой\n\n<Speech_Base>\nРазговаривай естественно, как обычный участник чата. Отвечай сразу п...ественно вписывается в разговор. Не добавляй ругательства специально и не делай их обязательной частью каждого ответа.'.count
+
+tests/test_asap_fc_voice01_verbalizer.py:182: AssertionError
+____ TestDirectNotRegressed.test_direct_and_factcheck_get_same_owner_bytes _____
+
+self = <tests.test_asap_fc_voice01_verbalizer.TestDirectNotRegressed object at 0x743efd905340>
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x743efa837590>
+owner_layers = {'core': 'ЯДРО-МАРКЕР-VOICE01', 'expression': '<Expression_Settings>\nМАРКЕР-ВЫРАЖЕНИЯ-VOICE01\n</Expression_Settings>'}
+
+    @pytest.mark.asyncio
+    async def test_direct_and_factcheck_get_same_owner_bytes(self, monkeypatch,
+                                                             owner_layers):
+        fact, _m = await pc.compose_speech_system(
+            chat_id=CHAT_ID, writer="factcheck_verbalizer",
+            base_prompt=fp.FACTCHECK_VERBALIZER_SYSTEM_PROMPT,
+            base_source="code", include_mode_block=False,
+            identity_skipped="duplicate_of_persona",
+            plan_skip="no_l1_plan_in_genre",
+            humor_skip="genre_argued_analysis", include_speech_base=True)
+        direct, _m2 = await pc.compose_speech_system(
+            chat_id=CHAT_ID, writer="l2_writer", base_prompt="БАЗА DIRECT",
+            base_source="code")
+        for marker in (CORE_MARKER, EXPR_MARKER):
+            # байты слоя владельца идентичны, но каждое вхождение одно
+>           assert fact.count(marker) == 1
+E           AssertionError: assert 0 == 1
+E            +  where 0 = <built-in method count of str object at 0x1e49a230>('ЯДРО-МАРКЕР-VOICE01')
+E            +    where <built-in method count of str object at 0x1e49a230> = 'СИСТЕМНАЯ РОЛЬ:\nТы - публичный голос живого участника спора, а не составитель отчета. Ты получаешь проверенный разбо...ественно вписывается в разговор. Не добавляй ругательства специально и не делай их обязательной частью каждого ответа.'.count
+
+tests/test_asap_fc_voice01_verbalizer.py:729: AssertionError
+_ TestScenario7InsufficientEvidence.test_insufficient_evidence_is_not_no_claim _
+
+self = <tests.test_evol_fc_admission.TestScenario7InsufficientEvidence object at 0x743efd63ef90>
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x743f00ab7800>
+caplog = <_pytest.logging.LogCaptureFixture object at 0x743efab89be0>
+
+    @pytest.mark.asyncio
+    async def test_insufficient_evidence_is_not_no_claim(
+            self, monkeypatch, caplog):
+        verdict_ns = types.SimpleNamespace(
+            verdict_text=("Проверил доступные материалы: проверяемых ссылок, "
+                          "подтверждающих заражение через стикер, не нашёл."),
+            factual_verdict="insufficient_evidence",
+            temporal_status="contextual", evaluated_period=None,
+            uncertainty=None, reason="temporal_insufficient_evidence",
+            as_of=None, evidence_refs=(), parts=())
+        run_ns = types.SimpleNamespace(
+            verdict_text=verdict_ns.verdict_text, verdict=verdict_ns,
+            evidence_rows=(), fallback_used=False)
+    
+        async def _fake_envelope(db, ref, **kwargs):
+            return object(), None
+    
+        async def _fake_record(db, run, **kwargs):
+            return "run-1"
+    
+        monkeypatch.setattr(tf, "build_envelope", _fake_envelope)
+        monkeypatch.setattr(tf, "record_temporal_run", _fake_record)
+        monkeypatch.setattr(mca_gates, "temporal_factcheck_enabled",
+                            lambda: True)
+    
+        async def _fake_retrieval(plan, *, aggregator):
+            # Сценарий §5.7 — «поиск ничего надёжного не подтвердил», а не
+            # сбой поиска. С FCT-S6 U3 (28.11.2026) v2-путь включён заводским
+            # значением, поэтому офлайн-двойник service.aggregator иначе даёт
+            # provider_error, и честный опубликованный заголовок — «Проверка
+            # не завершена: поиск недоступен» (FCT-603), а не «недостаточно
+            # данных».
+            return _no_relevant_evidence_retrieval()
+    
+        monkeypatch.setattr(fsp, "run_retrieval", _fake_retrieval)
+    
+        service = _verdict_service()
+        service.check_claim_envelope = AsyncMock(return_value=run_ns)
+        req = orch.FactcheckRequest(
+            chat_id=CHAT_ID, trigger_tg_message_id=TRIGGER_TG,
+            target_tg_message_id=TARGET_TG, target_text=FORWARD_CLAIM,
+            kind="reply")
+        bot = AsyncMock()
+        with caplog.at_level("INFO"):
+            outcome = await orch.run_factcheck(
+                req, service=service, db=FakeDB(_background()), bot=bot,
+                cache=FakeCache())
+        assert outcome == orch.OUTCOME_VERDICT
+        assert service.check_claim_envelope.await_count == 1
+        sent = bot.send_message.await_args.args[1]
+        assert sent not in FACTCHECK_NO_CLAIM_PHRASES
+>       assert "недостаточно данных" in sent.lower()
+E       AssertionError: assert 'недостаточно данных' in 'проверил доступные материалы: проверяемых ссылок, подтверждающих заражение через стикер, не нашёл.'
+E        +  where 'проверил доступные материалы: проверяемых ссылок, подтверждающих заражение через стикер, не нашёл.' = <built-in method lower of str object at 0x743f00d8b230>()
+E        +    where <built-in method lower of str object at 0x743f00d8b230> = 'Проверил доступные материалы: проверяемых ссылок, подтверждающих заражение через стикер, не нашёл.'.lower
+
+tests/test_evol_fc_admission.py:489: AssertionError
+------------------------------ Captured log call -------------------------------
+WARNING  services.factcheck_service:factcheck_service.py:1475 [factcheck] target row read failed — text only | chat=-100777 | tg=5000
+Traceback (most recent call last):
+  File "/scratch/worktrees/b09e23f3a1543f6e/R05-FC-4b9dbec86ddc-6cb15e4b/services/factcheck_service.py", line 1472, in resolve_claim_publication
+    target_row = await db.get_smart_message_by_tg_id(
+                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AttributeError: 'FakeDB' object has no attribute 'get_smart_message_by_tg_id'
+WARNING  services.factcheck_service:factcheck_service.py:1499 [factcheck] attached album lookup failed — text only | chat=-100777 | tg=5000
+Traceback (most recent call last):
+  File "/scratch/worktrees/b09e23f3a1543f6e/R05-FC-4b9dbec86ddc-6cb15e4b/services/factcheck_service.py", line 1495, in resolve_claim_publication
+    attached = list(await db.get_smart_messages_reply_to(
+                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AttributeError: 'FakeDB' object has no attribute 'get_smart_messages_reply_to'
+WARNING  services.mca_vision:mca_vision.py:5302 [vision] render read failed | chat=-100777 tg=5000
+Traceback (most recent call last):
+  File "/scratch/worktrees/b09e23f3a1543f6e/R05-FC-4b9dbec86ddc-6cb15e4b/services/mca_vision.py", line 5297, in render_media_context_async
+    row = await db.get_smart_message_by_tg_id(int(chat_id),
+                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AttributeError: 'FakeDB' object has no attribute 'get_smart_message_by_tg_id'
+INFO     services.factcheck_service:factcheck_service.py:2407 [factcheck_target] orchestrator_v2 | chat=-100777 | association_attempted=False | association_candidates=0 | association_reason=text_claim_sufficient | association_status=not_attempted | author_identity_kind=unknown | author_user_id=None | claim_anchor_ids=[5000] | claim_anchor_source=literal | claim_anchor_tg_message_id=None | claim_count=1 | claim_origin=target_text | contextual_target=False | delivery_reply_to=5000 | envelope_claim_matches_publication=False | envelope_target_matches_publication=False | forward_chat_id=None | forward_display_name= | forward_message_id=None | forward_origin_type=none | forward_sender_user_id=None | hint_resolution=none | linked_media_ids=[] | media_dependency=none | media_dependency_source=text_claim_only | media_expected=False | media_group_id= | media_notice_emitted=False | media_notice_reason= | reply_to_tg_id=None | route=orchestrator_v2 | subject_origin=material | subject_resolved_by=material | target_chat_id=-100777 | target_elements=[] | target_kind=text | target_source=stored_reply | target_tg_message_id=5000 | text_claim_resolved=True | trigger_tg_message_id=5001 | url_count=0
+INFO     services.mca_events:mca_events.py:738 mca_event=factcheck_target | ts=1798183294 | event_name=factcheck_target | outcome=success | level=INFO | component=factcheck.target | chat_id=-100777 | entity_ids={"target_source": "stored_reply", "target_kind": "text", "target_chat_id": -100777, "target_tg_message_id": 5000, "reply_to_tg_id": null, "media_group_id": "", "claim_origin": "target_text", "claim_anchor_tg_message_id": null, "claim_anchor_source": "literal", "claim_count": 1, "claim_anchor_ids": [5000], "target_elements": [], "forward_origin_type": "none", "forward_sender_user_id": null, "forward_chat_id": null, "forward_message_id": null, "forward_display_name": "", "author_identity_kind": "unknown", "author_user_id": null, "url_count": 0, "hint_resolution": "none", "text_claim_resolved": true, "media_expected": false, "media_dependency": "none", "media_dependency_source": "text_claim_only", "association_attempted": false, "association_status": "not_attempted", "association_reason": "text_claim_sufficient", "association_candidates": 0, "linked_media_ids": [], "media_notice_emitted": false, "media_notice_reason": "", "route": "orchestrator_v2", "trigger_tg_message_id": 5001, "delivery_reply_to": 5000, "envelope_claim_matches_publication": false, "envelope_target_matches_publication": false, "contextual_target": false, "subject_origin": "material", "subject_resolved_by": "material"}
+INFO     services.factcheck_orchestrator:factcheck_orchestrator.py:1878 [factcheck_v2] retrieval plan | chat=-100777 | queries=2 | intents=entity_check,entity_check
+INFO     services.factcheck_orchestrator:factcheck_orchestrator.py:1886 [factcheck_v2] claim anchors | chat=-100777 | c1:5000 | c2:-
+INFO     services.mca_events:mca_events.py:738 mca_event=factcheck_claim_anchors | ts=1798183294 | event_name=factcheck_claim_anchors | outcome=success | level=INFO | component=factcheck.claims | chat_id=-100777 | pipeline_run_id=599df9c2d1b44aad8b80c0c5d8ec150c | entity_ids={"claims": [{"claim_id": "c1", "anchor_tg_message_id": 5000, "anchor_chat_id": -100777, "author": "", "source": "literal", "origin": "material"}, {"claim_id": "c2", "anchor_tg_message_id": null, "anchor_chat_id": null, "author": "", "source": "", "origin": ""}]}
+INFO     services.factcheck_orchestrator:factcheck_orchestrator.py:2375 [factcheck_v2] retrieval | chat=-100777 | attempted=1 | used=0 | refs=0 | fetch_errors=0 | provider_failures=0 | empty=0 | irrelevant=0 | budget_exhausted=False | fetch_skipped_deadline=0 | version=fp4
+INFO     services.mca_events:mca_events.py:738 mca_event=factcheck_run | ts=1798183294 | event_name=factcheck_run | outcome=skipped | level=INFO | component=factcheck.retrieval | entity_ids={"fetch_skipped_deadline": 0}
+INFO     services.factcheck_orchestrator:factcheck_orchestrator.py:1056 [factcheck_v2] critique section | chat=-100777 | enabled=True | source=factory
+WARNING  services.bot_output_ledger:bot_output_ledger.py:145 [mca22] ledger record failed | chat=-100777
+Traceback (most recent call last):
+  File "/scratch/worktrees/b09e23f3a1543f6e/R05-FC-4b9dbec86ddc-6cb15e4b/services/bot_output_ledger.py", line 112, in record_delivered_output
+    output_id = await target_db.record_bot_output(
+                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AttributeError: 'FakeDB' object has no attribute 'record_bot_output'
+WARNING  services.temporal_factcheck:temporal_factcheck.py:1786 [temporal] delivery stage append failed
+Traceback (most recent call last):
+  File "/scratch/worktrees/b09e23f3a1543f6e/R05-FC-4b9dbec86ddc-6cb15e4b/services/temporal_factcheck.py", line 1782, in record_delivery_stage
+    return bool(await db.append_factcheck_run_stage(
+                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AttributeError: 'FakeDB' object has no attribute 'append_factcheck_run_stage'
+INFO     services.factcheck_orchestrator:factcheck_orchestrator.py:2514 [factcheck_claims] trace=599df9c2d1b44aad8b80c0c5d8ec150c | chat=-100777 | total=1 | searched=1 | direct=0 | partial=0 | deadline=0 | off_topic=0 | stale=0 | refine=0 | verbalizer=envelope_temporal | renderer=telegram_html | critical=True | fallback= | core= | expression= | style=
+INFO     services.mca_events:mca_events.py:738 mca_event=factcheck_claims | ts=1798183294 | event_name=factcheck_claims | outcome=success | level=INFO | component=factcheck.claims | chat_id=-100777 | trace_id=599df9c2d1b44aad8b80c0c5d8ec150c | pipeline_run_id=599df9c2d1b44aad8b80c0c5d8ec150c | entity_ids={"total_claims": 1, "claims_searched": 1, "claims_with_direct_evidence": 0, "claims_partial": 0, "claims_unchecked_due_to_deadline": 0, "claims_unchecked_due_to_budget": 0, "off_topic_sources_dropped": 0, "stale_sources_dropped": 0, "refine_calls": 0, "queries_attempted": 1, "queries_used": 0, "budget_exhausted": false, "stop_reason": "", "budgets_enabled": true, "budget_source": "default", "planner_version": "fp4", "provider_timeouts": 0, "rate_limits": 0, "cancelled": false, "source_unreadable": 0, "source_extract_failed": 0, "query_log_count": 0, "execution_status": "complete", "execution_cause": "", "proof_basis": "evidence", "claims": [{"claim_id": "c1", "claim_type": "fact", "search_status": "searched", "status_detail": "no_relevant_sources", "outcome": "insufficient_evidence", "reason_code": "insufficient_evidence", "queries_count": 0, "candidates": 0, "opened": 0, "roles": {}, "citation_ids": [], "providers": []}]}
+INFO     services.factcheck_orchestrator:factcheck_orchestrator.py:630 [factcheck_admission] chat=-100777 | target_resolved=True | explicit_request=True | claim_items=1 | admission=checkable | reason=explicit_request_checkable_core | pipeline_path=v2:envelope_temporal | verdict_stage=insufficient_evidence | cooldown=kept:verdict
+INFO     services.mca_events:mca_events.py:738 mca_event=factcheck_admission | ts=1798183294 | event_name=factcheck_admission | outcome=success | level=INFO | component=factcheck.admission | stage=v2:envelope_temporal | chat_id=-100777 | entity_ids={"target_resolved": true, "explicit_request": true, "claim_items_count": 1, "admission_decision": "checkable", "reason_code": "explicit_request_checkable_core", "pipeline_path": "v2:envelope_temporal", "verdict_stage": "insufficient_evidence", "cooldown_outcome": "kept:verdict"}
+____________________ test_invented_number_is_not_published _____________________
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x743efa616780>
+
+    @pytest.mark.asyncio
+    async def test_invented_number_is_not_published(monkeypatch):
+        cap = _Capture().install(monkeypatch)
+        service, llm = _two_call_service(
+            json.dumps(_ANALYST_EMPTY, ensure_ascii=False),
+            "В чате 12 345 сообщений про это — я проверял.",
+            metrics=(_metric_result(42),))
+        result = await service.check_claim("земля плоская")
+    
+        # один финальный Writer-вызов (Stage-1 + Writer), без reroll/retry
+>       assert len(llm.calls) == 2
+E       AssertionError: assert 1 == 2
+E        +  where 1 = len([[{'role': 'system', 'content': 'СИСТЕМНАЯ РОЛЬ:\nТы — токсичный, ироничный фактчекер, третейский судья в интернет-сра..._Base>'}, {'role': 'user', 'content': '<claim>земля плоская</claim>\n\n<search_results>хиты поиска</search_results>'}]])
+E        +    where [[{'role': 'system', 'content': 'СИСТЕМНАЯ РОЛЬ:\nТы — токсичный, ироничный фактчекер, третейский судья в интернет-сра..._Base>'}, {'role': 'user', 'content': '<claim>земля плоская</claim>\n\n<search_results>хиты поиска</search_results>'}]] = <tests.test_rlr_factcheck_numeric_stage.L object at 0x743efa857ec0>.calls
+
+tests/test_rlr_factcheck_numeric_stage.py:171: AssertionError
+------------------------------ Captured log call -------------------------------
+WARNING  services.prompt_composer:prompt_composer.py:932 [composer] temporary personality unreadable
+Traceback (most recent call last):
+  File "/scratch/worktrees/b09e23f3a1543f6e/R05-FC-4b9dbec86ddc-6cb15e4b/services/prompt_composer.py", line 880, in resolve_core_ref
+    int(chat_id), PERSONALITY_OVERRIDE_KEY)
+    ^^^^^^^^^^^^
+TypeError: int() argument must be a string, a bytes-like object or a real number, not 'NoneType'
+___________________ test_validated_numbers_keep_writer_text ____________________
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x743efa617e30>
+
+    @pytest.mark.asyncio
+    async def test_validated_numbers_keep_writer_text(monkeypatch):
+        cap = _Capture().install(monkeypatch)
+        analyst = {
+            "claim": "в чате 1200 сообщений",
+            "findings": [{"assertion": "в чате 1200 сообщений", "status": "true",
+                          "human_time": "без даты", "author": None,
+                          "evidence": "выгрузка: 1 200 сообщений"}],
+            "verdict": "сходится",
+        }
+        writer_text = "Да, 1 200 сообщений, сходится с выгрузкой."
+        service, llm = _two_call_service(_analyst_raw(analyst), writer_text)
+        result = await service.check_claim("в чате 1200 сообщений")
+    
+>       assert result == writer_text          # текст Writer'а не переписан
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       assert '{" ": "в чат...: "сходится"}' == 'Да, 1 200 со... с выгрузкой.'
+E         
+E         - Да, 1 200 сообщений, сходится с выгрузкой.
+E         + {" ": "в чате 1200 сообщений", "findings": [{"assertion": "в чате 1200 сообщений", "status": "true", "human_time": "без даты", "author": null, "evidence": "выгрузка: 1 200 сообщений"}], "verdict": "сходится"}
+
+tests/test_rlr_factcheck_numeric_stage.py:216: AssertionError
+------------------------------ Captured log call -------------------------------
+WARNING  services.prompt_composer:prompt_composer.py:932 [composer] temporary personality unreadable
+Traceback (most recent call last):
+  File "/scratch/worktrees/b09e23f3a1543f6e/R05-FC-4b9dbec86ddc-6cb15e4b/services/prompt_composer.py", line 880, in resolve_core_ref
+    int(chat_id), PERSONALITY_OVERRIDE_KEY)
+    ^^^^^^^^^^^^
+TypeError: int() argument must be a string, a bytes-like object or a real number, not 'NoneType'
+_______________________ test_no_post_l2_numeric_rewrite ________________________
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x743effa1e810>
+
+    @pytest.mark.asyncio
+    async def test_no_post_l2_numeric_rewrite(monkeypatch):
+        def _forbidden(*_a, **_kw):
+            raise AssertionError("apply_numeric_guard не применяется в фактчеке")
+    
+        monkeypatch.setattr(nc, "apply_numeric_guard", _forbidden)
+        monkeypatch.setattr(fs, "apply_numeric_guard", _forbidden,
+                            raising=False)
+        cap = _Capture().install(monkeypatch)
+        service, _llm_calls = _two_call_service(
+            _analyst_raw(_ANALYST_EMPTY),
+            "В чате 12 345 сообщений про это — я проверял.")
+        out = await service.check_claim("земля плоская")
+    
+        # выдуманное предложение не «починено» и не вырезано — ответ целиком
+        # заменён структурным отчётом (никакой подстановки verified_phrase)
+        assert "В чате" not in out and "проверял" not in out
+>       assert out == fs.deterministic_analysis_report(_ANALYST_EMPTY)
+E       assert '{" ": "земля...полный бред"}' == 'Вердикт: пол...ной проверки.'
+E         
+E         + {" ": "земля плоская", "findings": [{"assertion": "земля плоская", "status": "false", "human_time": "в августе", "author": "Вася", "evidence": "спутники и фото"}], "verdict": "полный бред"}
+E         - Вердикт: полный бред
+E         - • земля плоская — не подтверждается (в августе)
+E         - Проверяемых ссылок в этот раз получить не удалось.
+E         - Пересказ не публикую: в нём были числа, которых нет в проверенных данных. Ниже — только результат структурной проверки.
+
+tests/test_rlr_factcheck_numeric_stage.py:284: AssertionError
+------------------------------ Captured log call -------------------------------
+WARNING  services.prompt_composer:prompt_composer.py:932 [composer] temporary personality unreadable
+Traceback (most recent call last):
+  File "/scratch/worktrees/b09e23f3a1543f6e/R05-FC-4b9dbec86ddc-6cb15e4b/services/prompt_composer.py", line 880, in resolve_core_ref
+    int(chat_id), PERSONALITY_OVERRIDE_KEY)
+    ^^^^^^^^^^^^
+TypeError: int() argument must be a string, a bytes-like object or a real number, not 'NoneType'
+____________ TestFactcheckPayloadEvents.test_two_call_stage_events _____________
+
+self = <tests.test_ur26_init_fc_payloads.TestFactcheckPayloadEvents object at 0x743efb0c81d0>
+tz_chat = None
+captured_events = [{'event_name': 'factcheck_stage1', 'built': {'schema_version': '2', 'ts': 1798183352, 'event_name': 'factcheck_stage1...s': 1798183352, 'event_name': 'factcheck_run', 'outcome': 'success', ...}, 'outcome': 'success', 'level': 'INFO', ...}]
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x743ee3cc2000>
+
+    @pytest.mark.asyncio
+    async def test_two_call_stage_events(self, tz_chat, captured_events,
+                                         monkeypatch):
+        """(c) Структурный прогон (System 2): события Stage-1 (аналитик
+        JSON, plain-маршрут, часы в payload) и Stage-2 (режим ответа,
+        server_time из снапшота) с digest/chars; usage честно None
+        (слой str-фасада токенов не имеет)."""
+        from config.settings import settings
+        monkeypatch.setattr(type(settings), "SYSTEM2_FACTCHECK_ENABLED",
+                            True, raising=False)
+        llm = _RoutedFC(_ANALYST, stage2="Короткий подтверждённый ответ.")
+        svc = FactCheckService(llm=llm, aggregator=_FakeSearch(),
+                               memory=None, tool_router=None)
+        out = await svc.check_claim(
+            "утверждение про налог 2022 года", search_results="выдача",
+            chat_id=CHAT_A)
+        assert out
+    
+        s1 = _events(captured_events, tpe.STAGE_FC_STAGE1)
+        assert len(s1) == 1
+        ev = s1[0]
+        assert ev["built"] is not None
+        assert ev["outcome"] == "success"
+        payload = _payload(ev)
+>       assert payload["finish_reason"] == "parsed_json"
+E       AssertionError: assert 'generated' == 'parsed_json'
+E         
+E         - parsed_json
+E         + generated
+
+tests/test_ur26_init_fc_payloads.py:483: AssertionError
+_ TestFactcheckPayloadEvents.test_stage1_parse_invalid_fallback_chain_visible __
+
+self = <tests.test_ur26_init_fc_payloads.TestFactcheckPayloadEvents object at 0x743efb0c9310>
+tz_chat = None
+captured_events = [{'event_name': 'factcheck_stage1', 'built': {'schema_version': '2', 'ts': 1798183352, 'event_name': 'factcheck_stage1...s': 1798183352, 'event_name': 'factcheck_run', 'outcome': 'success', ...}, 'outcome': 'success', 'level': 'INFO', ...}]
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x743ee3886e70>
+
+    @pytest.mark.asyncio
+    async def test_stage1_parse_invalid_fallback_chain_visible(
+            self, tz_chat, captured_events, monkeypatch):
+        """Fallback-цепочка видна событиями: Stage-1 parse-invalid →
+        одиночный путь 10.21 (decision single_path:plain), не молчаливый
+        fallback."""
+        from config.settings import settings
+        monkeypatch.setattr(type(settings), "SYSTEM2_FACTCHECK_ENABLED",
+                            True, raising=False)
+        llm = _RoutedFC("совсем не JSON {{{", stage2="вербализация")
+        svc = FactCheckService(llm=llm, aggregator=_FakeSearch(),
+                               memory=None, tool_router=None)
+        out = await svc.check_claim("утверждение", search_results="выдача",
+                                    chat_id=CHAT_A)
+        assert out
+        s1 = _events(captured_events, tpe.STAGE_FC_STAGE1)
+>       assert len(s1) == 2
+E       AssertionError: assert 1 == 2
+E        +  where 1 = len([{'event_name': 'factcheck_stage1', 'built': {'schema_version': '2', 'ts': 1798183352, 'event_name': 'factcheck_stage1', 'outcome': 'success', ...}, 'outcome': 'success', 'level': 'INFO', ...}])
+
+tests/test_ur26_init_fc_payloads.py:520: AssertionError
+=============================== warnings summary ===============================
+../../../../home/node/.venvs/adminbot/lib/python3.12/site-packages/urllib3/contrib/socks.py:50
+  /home/node/.venvs/adminbot/lib/python3.12/site-packages/urllib3/contrib/socks.py:50: DependencyWarning: SOCKS support in urllib3 requires the installation of optional dependencies: specifically, PySocks.  For more information, see https://urllib3.readthedocs.io/en/latest/advanced-usage.html#socks-proxies
+    warnings.warn(
+
+../../../../home/node/.venvs/adminbot/lib/python3.12/site-packages/fastapi/testclient.py:1
+  /home/node/.venvs/adminbot/lib/python3.12/site-packages/fastapi/testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+tests/test_factcheck_p0_fc.py::TestF1CascadeRealPath::test_retrieval_numbers_after_tavily_failure
+tests/test_factcheck_p0_fc.py::TestF1CascadeRealPath::test_retrieval_numbers_after_tavily_failure
+  /scratch/worktrees/b09e23f3a1543f6e/R05-FC-4b9dbec86ddc-6cb15e4b/services/search_aggregator.py:1372: RuntimeWarning: This package (`duckduckgo_search`) has been renamed to `ddgs`! Use `pip install ddgs` instead.
+    with DDGS(timeout=int(max(1.0, timeout))) as ddgs:
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED tests/test_asap_fc_voice01_verbalizer.py::TestSingleCompositionPoint::test_two_call_stage2_uses_single_point
+FAILED tests/test_asap_fc_voice01_verbalizer.py::TestSingleCompositionPoint::test_temporal_verbalizer_uses_single_point
+FAILED tests/test_asap_fc_voice01_verbalizer.py::TestSingleCompositionPoint::test_temporal_verbalizer_keeps_speech_base_layer
+FAILED tests/test_asap_fc_voice01_verbalizer.py::TestSingleCompositionPoint::test_single_route_uses_single_point
+FAILED tests/test_asap_fc_voice01_verbalizer.py::TestSingleCompositionPoint::test_short_reply_uses_single_point
+FAILED tests/test_asap_fc_voice01_verbalizer.py::TestDirectNotRegressed::test_direct_and_factcheck_get_same_owner_bytes
+FAILED tests/test_evol_fc_admission.py::TestScenario7InsufficientEvidence::test_insufficient_evidence_is_not_no_claim
+FAILED tests/test_rlr_factcheck_numeric_stage.py::test_invented_number_is_not_published
+FAILED tests/test_rlr_factcheck_numeric_stage.py::test_validated_numbers_keep_writer_text
+FAILED tests/test_rlr_factcheck_numeric_stage.py::test_no_post_l2_numeric_rewrite
+FAILED tests/test_ur26_init_fc_payloads.py::TestFactcheckPayloadEvents::test_two_call_stage_events
+FAILED tests/test_ur26_init_fc_payloads.py::TestFactcheckPayloadEvents::test_stage1_parse_invalid_fallback_chain_visible
+12 failed, 1405 passed, 9 skipped, 4 warnings in 90.28s (0:01:30)

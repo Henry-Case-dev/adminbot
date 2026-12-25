@@ -1,0 +1,9 @@
+R05-FC round 10 adjacent parity summary
+- Adjacent A (round8_adjacent_A_files.txt): 1258 passed, 9 skipped, 0 failed.
+- Adjacent B (round8_adjacent_B_files.txt): 1405 passed, 12 failed, 9 skipped.
+- The 12 B failures are the same pre-existing baseline list from round9
+  (round9_adjacent_B_baseline_4ea3.txt / round9_adjacent_B_candidate.txt):
+  6 voice01 verbalizer composition, 1 admission scenario7, 3 rlr numeric
+  aggregate-order, 2 ur26 payload aggregate-order.
+- Candidate test additions: tests/test_r05_fc_factcheck.py 92 passed (+3
+  round-10 tests over round9's 89).
