@@ -162,12 +162,12 @@
         "tests/test_search_strategy.py"
       ],
       "factcheck_call_sites": [
-        "services/factcheck_service.py:445 — aggregator.search(target_text, max_symbols) в check_claim",
-        "services/factcheck_service.py:776-780 — aggregator.search_relevant / aggregator.search(q, 2500) при доборе доказательств",
-        "services/factcheck_planner.py:603 — aggregator.search(query.text, query.max_symbols) по сгенерированным запросам",
-        "services/factcheck_orchestrator.py:55 и services/temporal_factcheck.py:51 — импорт/потребители search_aggregator (AllSearchEnginesFailedException, classify_source_kind), которые обязаны остаться совместимы после перевода на typed API"
+        "services/factcheck_service.py:4582-4588 — aggregator.search(target_text, max_symbols) и raw memorize_facts в check_claim (базовая линия 2.58.390)",
+        "services/factcheck_service.py:5220-5225 — aggregator.search/search_relevant при доборе доказательств (базовая линия 2.58.390)",
+        "services/factcheck_planner.py:2589-2620 — _invoke_search: aggregator.search/search_relevant с query.max_symbols по сгенерированным запросам (базовая линия 2.58.390)",
+        "services/factcheck_orchestrator.py:65 и services/temporal_factcheck.py:51-52 — импорт/потребители search_aggregator (AllSearchEnginesFailedException, classify_source_kind), которые обязаны остаться совместимы после перевода на typed API"
       ],
-      "acceptance": "Один SearchAggregator использует адаптеры и SearchHit, не делает ранний возврат и показывает в трассе выбранные индексы и причину остановки; ключ из админки применяется без рестарта; реальные 429/Retry-After/timeout/circuit breaker соблюдены, искусственных квот нет; keyless-путь работает при пустых Tavily/Exa; второй поиск разрешён по обоснованию и уточняющий запрос находит первоисточник; стратегия выбирает индексы по классу вопроса; запрет пользователя и SafeFetch соблюдены; Initiative формулирует публичный запрос; ФАКТЧЕК переведён на тот же typed-результат в перечисленных фактических точках (factcheck_service.py:445 и 776-780, factcheck_planner.py:603) при сохранении его канона FC-TRUST-01, а не остаётся на старом text-wrapper; совместимость factcheck_orchestrator.py / temporal_factcheck.py проверена.",
+      "acceptance": "Один SearchAggregator использует адаптеры и SearchHit, не делает ранний возврат и показывает в трассе выбранные индексы и причину остановки; ключ из админки применяется без рестарта; реальные 429/Retry-After/timeout/circuit breaker соблюдены, искусственных квот нет; keyless-путь работает при пустых Tavily/Exa; второй поиск разрешён по обоснованию и уточняющий запрос находит первоисточник; стратегия выбирает индексы по классу вопроса; запрет пользователя и SafeFetch соблюдены; Initiative формулирует публичный запрос; ФАКТЧЕК переведён на тот же typed-результат в перечисленных фактических точках (factcheck_service.py:4582-4588 и 5220-5225, factcheck_planner.py:2589-2620) при сохранении его канона FC-TRUST-01, а не остаётся на старом text-wrapper; совместимость factcheck_orchestrator.py / temporal_factcheck.py проверена.",
       "parallel_safe_with": [],
       "joins": ["WQ-S4-READ", "WQ-S5-CONTRACT-MEMORY", "WQ-S6-LIMITS"],
       "risk": "R2",
@@ -317,7 +317,7 @@
       "write_scope": [
         "plans/features/web-search-quality-01/release/**"
       ],
-      "acceptance": "Интеграция прошла штатные тесты, независимое ревью и живые UI/провайдерские проверки; прод-деплой выполнен, keyless и сохранённые Tavily/Exa проверены на живом окружении; на задеплоенном кандидате подтверждено, что фактические точки вызова FactCheck (factcheck_service.py:445, :776-780, factcheck_planner.py:603) работают через тот же typed-результат, а не через старый text-wrapper; пригодные функции включены заводски без перезаписи сохранённых настроек; очередь продолжена; финальный отчёт содержит реальные дефекты и состояние $0 без owner-QA шагов.",
+      "acceptance": "Интеграция прошла штатные тесты, независимое ревью и живые UI/провайдерские проверки; прод-деплой выполнен, keyless и сохранённые Tavily/Exa проверены на живом окружении; на задеплоенном кандидате подтверждено, что фактические точки вызова FactCheck (factcheck_service.py:4582-4588, :5220-5225, factcheck_planner.py:2589-2620) работают через тот же typed-результат, а не через старый text-wrapper; пригодные функции включены заводски без перезаписи сохранённых настроек; очередь продолжена; финальный отчёт содержит реальные дефекты и состояние $0 без owner-QA шагов.",
       "note": "Срез не переписывает продуктовые файлы сам: найденные на интеграции дефекты возвращаются в срез-владелец файла (WQ-S1…WQ-S9), здесь фиксируются только релизные артефакты и итоговая приёмка.",
       "parallel_safe_with": [],
       "joins": [],

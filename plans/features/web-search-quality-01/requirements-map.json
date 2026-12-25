@@ -1,6 +1,6 @@
 {
   "schema": "openworkflow-coverage-v1",
-  "source_path": "C:\\Code\\Python\\adminbot\\plans\\owner_inputs\\2026-11-11-web-search-quality-01-current-task-excerpt.md",
+  "source_path": "plans/owner_inputs/2026-11-11-web-search-quality-01-current-task-excerpt.md",
   "source_sha256": "9cd0b44a26163b0ce4c0de5d8f055c4042870c54deee572a1504f1c30c1bd963",
   "candidate_commit": "",
   "deployed_commit": "",
