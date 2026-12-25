@@ -7786,7 +7786,7 @@ class RandomSourceService:
         return bool(str(cursor.get("job") or "").strip()
                     or str(cursor.get("job_tag") or "").strip())
 
-    async def _ibm_active_jobs(self) -> list[dict]:
+    async def _ibm_active_jobs(self, *, db=None) -> list[dict]:
         """IBM job'ы, считающиеся «в работе» для fence/max_inflight.
 
         Включает queued/running/interrupted и unresolved expired/failed/
@@ -7795,7 +7795,7 @@ class RandomSourceService:
         """
         rows = await self._ibm_task_rows(
             statuses=("queued", "running", "interrupted", "failed",
-                      "expired", "cancelled"))
+                      "expired", "cancelled"), db=db)
         current_fp = self._ibm_config_fingerprint()
         out: list[dict] = []
         for row in rows:
@@ -7837,13 +7837,13 @@ class RandomSourceService:
         return await self._ibm_inflight_count(exclude_job_id) >= \
             self._ibm_max_inflight()
 
-    async def _ibm_jobs_today(self) -> int:
-        rows = await self._ibm_task_rows(since=self._utc_day_start())
+    async def _ibm_jobs_today(self, *, db=None) -> int:
+        rows = await self._ibm_task_rows(since=self._utc_day_start(), db=db)
         return len(rows)
 
-    async def _ibm_usage_today(self) -> float:
+    async def _ibm_usage_today(self, *, db=None) -> float:
         rows = await self._ibm_task_rows(
-            statuses=("completed",), since=self._utc_day_start())
+            statuses=("completed",), since=self._utc_day_start(), db=db)
         total = 0.0
         for row in rows:
             ref = row.get("result_ref")
@@ -8528,11 +8528,17 @@ class RandomSourceService:
             return ANU_STATE_DEGRADED
         return ANU_STATE_ACTIVE
 
-    def _provider_breaker_view(self, pid: str) -> tuple[str, int | None]:
+    def _provider_breaker_view(
+            self, pid: str,
+            *, configured: bool = True) -> tuple[str | None, int | None]:
         """Честное состояние breaker'а без создания клиента/сети.
 
         `circuit_open_until`/`next_allowed_at` — monotonic-время клиента;
-        возвращаем состояние и UTC epoch следующей попытки (или None)."""
+        возвращаем состояние и UTC epoch следующей попытки (или None).
+        Без настроенного провайдера/реального клиента состояние неизвестно
+        (`None`), а не выдуманный `closed`."""
+        if not configured:
+            return None, None
         if pid == PROVIDER_ID_ANU:
             client = self._client
         elif pid == PROVIDER_ID_LFDR:
@@ -8542,7 +8548,7 @@ class RandomSourceService:
         else:
             client = None
         if client is None:
-            return "closed", None
+            return None, None
         try:
             stats = client.status() or {}
             now = float(self._clock())
@@ -8550,7 +8556,7 @@ class RandomSourceService:
             next_allowed = float(stats.get("next_allowed_at") or 0.0)
             probe_used = bool(getattr(client, "_probe_used", False))
         except Exception:
-            return "closed", None
+            return None, None
         epoch = int(time.time())
         if until > now:
             return "open", epoch + int(math.ceil(until - now))
@@ -8581,6 +8587,7 @@ class RandomSourceService:
         Все значения — из durable API/DB-событий/существующих клиентов; ничего
         не запускает и не тратит квоту. Read-only access check НЕ считается
         последним hardware sample."""
+        db_obj = self.db if db_obj is None else db_obj
         health = dict(self._ibm_health or {})
         current_fp = self._ibm_config_fingerprint()
         health_fp = str(health.get("config_fp") or "")
@@ -8679,8 +8686,8 @@ class RandomSourceService:
             bool(last_qpu_completed_at) if known_job_history else None)
         active_rows: list[dict] = []
         try:
-            if self.db is not None:
-                active_rows = await self._ibm_active_jobs()
+            if db_obj is not None:
+                active_rows = await self._ibm_active_jobs(db=db_obj)
         except Exception:
             active_rows = []
         if not active_rows:
@@ -8704,9 +8711,9 @@ class RandomSourceService:
         jobs_today = None
         usage_today = None
         try:
-            if self.db is not None:
-                jobs_today = await self._ibm_jobs_today()
-                usage_today = await self._ibm_usage_today()
+            if db_obj is not None:
+                jobs_today = await self._ibm_jobs_today(db=db_obj)
+                usage_today = await self._ibm_usage_today(db=db_obj)
         except Exception:
             jobs_today = None
             usage_today = None
@@ -8808,7 +8815,8 @@ class RandomSourceService:
                   else mca_gates.random_provider_probe_ttl_seconds())
         source_on = bool(mca_gates.random_source_enabled())
         quantum_on = bool(mca_gates.random_quantum_enabled())
-        breaker_state, next_probe_at = self._provider_breaker_view(pid)
+        breaker_state, next_probe_at = self._provider_breaker_view(
+            pid, configured=bool(configured))
         current_fp = self._provider_fingerprint(pid)
         matched_logs: list[dict] = []
         for entry in probe_logs:
@@ -8880,11 +8888,15 @@ class RandomSourceService:
                 if entry.get("healthy") is False and entry.get("blocker"):
                     last_error_code = entry.get("blocker")
                     break
-        consecutive_failures = 0
-        for entry in matched_logs:
-            if entry.get("healthy") is True:
-                break
-            consecutive_failures += 1
+        has_probe_evidence = bool(configured
+                                  and (check is not None or matched_logs))
+        consecutive_failures = None
+        if has_probe_evidence:
+            consecutive_failures = 0
+            for entry in matched_logs:
+                if entry.get("healthy") is True:
+                    break
+                consecutive_failures += 1
         probe_age = (max(0, int(now) - int(last_checked_at))
                      if last_checked_at else None)
         sample_age = (max(0, int(now) - int(valid_at))
@@ -8894,6 +8906,7 @@ class RandomSourceService:
         active_failure = bool(
             last_failure_at is not None
             and (valid_at is None or int(last_failure_at) > int(valid_at)))
+        active_error_code = last_error_code if active_failure else None
         config_status = "configured"
         if not configured:
             config_status = "unconfigured"
@@ -8933,12 +8946,6 @@ class RandomSourceService:
         quota_val = quota_remaining if pid == PROVIDER_ID_ANU else (
             (runtime.get("quota") or {}).get("remaining_if_known")
             if pid == PROVIDER_ID_IBM else None)
-        bytes_ready = None
-        if pid == PROVIDER_ID_IBM and isinstance(pool, dict):
-            bits = pool.get("bits_ready")
-            bytes_ready = (int(bits) // 8
-                           if isinstance(bits, (int, float))
-                           and not isinstance(bits, bool) else None)
         latency_values = [e.get("latency_ms") for e in matched_logs]
         if latency is not None:
             latency_values.append(latency)
@@ -8965,8 +8972,10 @@ class RandomSourceService:
             "circuit_state": breaker_state,
             "next_probe_at": next_probe_at,
             "last_error_code": last_error_code,
+            "active_error_code": active_error_code,
+            "active_failure": active_failure,
+            "last_failure_at": last_failure_at,
             "quota_remaining_if_known": quota_val,
-            "bytes_ready": bytes_ready,
             "seed_age_sec_if_known": None,
             "active_job_id": (active_job or {}).get("job_id")
             if isinstance(active_job, dict) else None,

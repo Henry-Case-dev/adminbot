@@ -11297,3 +11297,10 @@ body > .sticky-save[data-save-panel] {
   .random-provider-row { grid-template-columns:1fr; align-items:start; }
   .random-provider-row__state { justify-self:start; justify-content:flex-start; }
 }
+
+/* U-02: clickable run rows in Oversight analytics keep a visible keyboard ring. */
+.oversight-run-row:focus-visible {
+  outline: var(--focus-ring, 2px solid var(--indigo-300));
+  outline-offset: var(--focus-ring-offset, 2px);
+  border-radius: 6px;
+}

@@ -204,6 +204,86 @@ function makeCtx(st) {
   assert.strictEqual(lf.ttlLabel, 'порог свежести 60 с');
 }
 
+// ── F1: healthy provider shows old failure only as historical, not active ──
+{
+  const st = status();
+  const lf = st.providers.find(function (p) { return p.id === 'lfdr'; });
+  lf.health.last_error_code = 'validation_failed';
+  lf.health.last_failure_at = 150;
+  lf.health.active_failure = false;
+  lf.health.active_error_code = null;
+  const ctx = makeCtx(st);
+  const hv = methods.randomProviderHealthView.call(ctx, 'lfdr');
+  assert.strictEqual(hv.serviceLabel, 'здоров');
+  assert.strictEqual(hv.errorLabel, '—');
+  assert.strictEqual(hv.pastErrorLabel, 'ответ не прошёл проверку');
+  assert.strictEqual(hv.lastFailureAtLabel, 'T150');
+
+  const st2 = status();
+  const anu2 = st2.providers.find(function (p) { return p.id === 'anu'; });
+  anu2.health.last_error_code = 'validation_failed';
+  anu2.health.last_failure_at = 210;
+  anu2.health.active_failure = true;
+  anu2.health.active_error_code = 'validation_failed';
+  const hv2 = methods.randomProviderHealthView.call(makeCtx(st2), 'anu');
+  assert.strictEqual(hv2.errorLabel, 'ответ не прошёл проверку');
+  assert.strictEqual(hv2.pastErrorLabel, '—');
+}
+
+// ── F3: unconfigured/unknown does not fabricate breaker or failures ─────────
+{
+  const st = status();
+  st.providers.concat([]).forEach(function (p) {
+    p.health.consecutive_failures = null;
+    p.health.circuit_state = null;
+  });
+  const ctx = makeCtx(st);
+  const hv = methods.randomProviderHealthView.call(ctx, 'ibm_quantum');
+  assert.strictEqual(hv.failures, null);
+  assert.strictEqual(hv.circuitLabel, '—');
+  const absent = methods.randomProviderHealthView.call(ctx, 'unknown');
+  assert.strictEqual(absent.present, false);
+  assert.strictEqual(absent.failures, null);
+  assert.strictEqual(absent.circuitLabel, '—');
+}
+
+// ── F2/F6: one pool unit, no unit when value absent, spaced timestamps ──────
+{
+  const ctx = makeCtx(status());
+  const rt = methods.randomProviderHealthView.call(ctx, 'ibm_quantum').runtime;
+  assert.strictEqual(rt.poolReadyLabel, 'нет данных');
+  assert.strictEqual(rt.poolClaimedLabel, '—');
+  assert.strictEqual(rt.poolBitsReady, '—');
+  const stMeasured = status();
+  stMeasured.providers[0].ibm_runtime = Object.assign(
+    {}, stMeasured.providers[0].ibm_runtime, {
+      pool: { pools: 1, bits_ready: 32, bits_claimed: 4, claims: 1,
+              late_to_pool_pools: 0, last_measured_at: 280,
+              last_claim_at: 281 },
+    });
+  const rtMeasured = methods.randomProviderHealthView.call(
+    makeCtx(stMeasured), 'ibm_quantum').runtime;
+  assert.strictEqual(rtMeasured.poolReadyLabel, '32 бит');
+  assert.strictEqual(rtMeasured.poolClaimedLabel, '4 занято');
+  assert.strictEqual(rtMeasured.poolBitsReady, '32');
+  const stMissing = status();
+  stMissing.providers[0].ibm_runtime = Object.assign(
+    {}, stMissing.providers[0].ibm_runtime, {
+      pool: { pools: 0, bits_ready: null, bits_claimed: null, claims: null,
+              late_to_pool_pools: 0, last_measured_at: null,
+              last_claim_at: null },
+    });
+  const rtMissing = methods.randomProviderHealthView.call(
+    makeCtx(stMissing), 'ibm_quantum').runtime;
+  assert.strictEqual(rtMissing.poolReadyLabel, 'нет данных');
+  assert.strictEqual(rtMissing.poolClaimedLabel, '—');
+  assert.strictEqual(rtMissing.poolBitsReady, '—');
+  assert(INDEX.indexOf('bytesReadyLabel') < 0);
+  assert(INDEX.indexOf("ready pool: {{ randomProviderHealthView") < 0);
+  assert(INDEX.indexOf("{{ ' ' + randomIbmRuntimeCard().connectedAtLabel }}") >= 0);
+  assert(INDEX.indexOf("{{ ' ' + randomIbmRuntimeCard().lastQpuAtLabel }}") >= 0);
+}
+
 // ── S-01: provider card state cannot be green for stale/unknown ─────────────
 {
   const ctx = makeCtx(status({
@@ -348,4 +428,63 @@ for (const marker of [
 assert(INDEX.indexOf('randomIbmRuntimeCard().lastQpu') >= 0);
 assert(INDEX.indexOf('randomFunnelView().stateCls') >= 0);
 
-console.log('VMQ-S01-S02-UI-OK');
+// ── F5/U-02: run row focus ring + mobile period select >=44px markup ────────
+{
+  const APP_CSS = fs.readFileSync(
+    path.join(ROOT, 'web', 'static', 'app.css'), 'utf8');
+  const NEURAL_CSS = fs.readFileSync(
+    path.join(ROOT, 'web', 'static', 'neural', 'neural.css'), 'utf8');
+  assert(INDEX.indexOf('oversight-run-row') >= 0);
+  assert(APP_CSS.indexOf('.oversight-run-row:focus-visible') >= 0);
+  assert(APP_CSS.indexOf('outline: var(--focus-ring') >= 0);
+  assert(/\(max-width:\s*767px\)\s*\{[^}]*\.cui-ps-trigger[^}]*min-height:\s*44px/
+    .test(NEURAL_CSS.replace(/\n/g, ' ')));
+}
+
+// ── U-02: a filter change during in-flight runs load is not dropped ─────────
+(async function () {
+  const calls = [];
+  let resolveFirst = null;
+  const ctx = Object.assign({}, methods, {
+    mca17cRunsBusy: false,
+    mca17cRunsReloadPending: false,
+    mca17cRunF: { status: '', pipeline_type: '', component: '',
+                  chat_id: '777', days: '7' },
+    mca17cRuns: [],
+    mca17cRunCounts: {},
+    mca17cRunsNext: null,
+    mca17cRunsError: '',
+    mca17cRunsScroll: 0,
+    oversightSyncHash: function () {},
+    $nextTick: function (fn) { fn(); },
+    api: function (url) {
+      calls.push(url);
+      if (calls.length === 1) {
+        return new Promise(function (resolve) { resolveFirst = resolve; });
+      }
+      return Promise.resolve({
+        runs: [{ pipeline_run_id: 'run-chat-ui' }],
+        counts: { total: 1 }, next_cursor: null,
+      });
+    },
+  });
+  const p1 = methods.oversightLoadRuns.call(ctx, true);
+  assert.strictEqual(ctx.mca17cRunsBusy, true);
+  ctx.mca17cRunF.chat_id = '999';
+  methods.oversightApplyRunFilters.call(ctx);
+  assert.strictEqual(ctx.mca17cRunsReloadPending, true);
+  assert.strictEqual(calls.length, 1);
+  resolveFirst({ enabled: false });
+  await p1;
+  await new Promise(function (resolve) { setTimeout(resolve, 0); });
+  assert.strictEqual(calls.length, 2);
+  assert(calls[1].indexOf('chat_id=999') >= 0, calls[1]);
+  assert.strictEqual(ctx.mca17cRunsReloadPending, false);
+  assert.strictEqual(ctx.mca17cRunsBusy, false);
+  assert.strictEqual(ctx.mca17cRuns.length, 1);
+  assert.strictEqual(ctx.mca17cRuns[0].pipeline_run_id, 'run-chat-ui');
+  console.log('VMQ-S01-S02-UI-OK');
+})().catch(function (e) {
+  console.error(e);
+  process.exit(1);
+});

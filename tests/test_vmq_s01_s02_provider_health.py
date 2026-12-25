@@ -1,14 +1,19 @@
 """S-01/S-02 (VMQ-O): honest measured provider health/sample age/probe log
 and separated IBM runtime facts (connected/backend/QPU/quota/jobs/queue/pool/
 fallback), computed read-only from real DB/events without network probes."""
+import json
 import time
 from unittest.mock import patch
+
+import aiosqlite
 
 import pytest
 
 from services import mca_events, mca_gates
 from services import mca_random_source as mrs
 from services.database import DatabaseService
+from services.status_service import _ReadOnlyDbView
+from services.task_supervisor import TaskJobStore
 
 
 class FakeClock:
@@ -173,6 +178,9 @@ async def test_s01_http_200_validation_failure_is_not_healthy(
         assert ah["healthy"] is False
         assert ah["service_status"] == "unavailable", ah
         assert ah["last_error_code"] == "validation_failed"
+        assert ah["active_failure"] is True
+        assert ah["active_error_code"] == "validation_failed"
+        assert ah["last_failure_at"] is not None
         assert ah["consecutive_failures"] == 1
         # HTTP 200 сам по себе не даёт healthy и валидного sample.
         assert ah["last_valid_sample_at"] is None
@@ -286,3 +294,109 @@ async def test_status_snapshot_never_triggers_provider_http(tmp_path, cfg, mem):
         assert len(snap["providers"]) == 3
     finally:
         await db.close()
+
+
+@pytest.mark.asyncio
+async def test_s01_healthy_provider_with_historical_failure_has_no_active_error(
+        tmp_path, cfg, mem):
+    db = await fresh_db(tmp_path / "s01_hist.db")
+    try:
+        now = int(time.time())
+        cfg[mrs.SETTING_KEY] = "anu-test-key"
+        anu_fp = mrs.key_fingerprint("anu-test-key")
+        failed_at = now - 20
+        healthy_at = now - 5
+        await _insert_batch(db, mrs.PROVIDER_ID_ANU, [5, 6, 7],
+                            fp=anu_fp, created_at=healthy_at)
+        _emit_check(mrs.PROVIDER_ID_ANU, healthy=False, ts=failed_at,
+                    latency=15, length=None, payload_validated=False,
+                    blocker="validation_failed", stage="parse",
+                    fp=anu_fp)
+        _emit_check(mrs.PROVIDER_ID_ANU, healthy=True, ts=healthy_at,
+                    latency=90, length=3, payload_validated=True,
+                    fp=anu_fp)
+        await mca_events.flush_events(db)
+        snap = await make_service(db).status_snapshot(1)
+        ah = _provider(snap, mrs.PROVIDER_ID_ANU)["health"]
+        assert ah["service_status"] == "healthy", ah
+        assert ah["healthy"] is True
+        assert ah["active_failure"] is False
+        assert ah["active_error_code"] is None
+        # Historical failure remains available separately, not as active error.
+        assert ah["last_error_code"] == "validation_failed"
+        assert ah["last_failure_at"] == failed_at
+        assert ah["consecutive_failures"] == 0
+        # F2: health snapshot does not duplicate pool units in bytes.
+        assert "bytes_ready" not in ah
+    finally:
+        await db.close()
+
+
+@pytest.mark.asyncio
+async def test_s01_unconfigured_and_unprobed_have_no_invented_circuit_or_failures(
+        tmp_path, cfg, mem):
+    db = await fresh_db(tmp_path / "s01_unconf.db")
+    try:
+        svc = make_service(db)
+        snap = await svc.status_snapshot(1)
+        for pid in (mrs.PROVIDER_ID_IBM, mrs.PROVIDER_ID_ANU,
+                    mrs.PROVIDER_ID_LFDR):
+            h = _provider(snap, pid)["health"]
+            assert h["circuit_state"] is None, (pid, h)
+            assert h["consecutive_failures"] is None, (pid, h)
+            assert h["active_failure"] is False, (pid, h)
+            assert h["active_error_code"] is None, (pid, h)
+        _ibm_ready(cfg)
+        snap2 = await svc.status_snapshot(1)
+        ih = _provider(snap2, mrs.PROVIDER_ID_IBM)["health"]
+        assert ih["service_status"] == "unknown", ih
+        assert ih["circuit_state"] is None, ih
+        assert ih["consecutive_failures"] is None, ih
+        assert ih["last_error_code"] is None, ih
+    finally:
+        await db.close()
+
+
+@pytest.mark.asyncio
+async def test_s02_ibm_runtime_uses_supplied_readonly_db_connection(
+        tmp_path, cfg, mem):
+    main = await fresh_db(tmp_path / "s02_main.db")
+    alt_path = tmp_path / "s02_alt.db"
+    alt = await fresh_db(alt_path)
+    ro_conn = None
+    try:
+        store = TaskJobStore(alt)
+        expired_id = await store.enqueue(
+            owner=mrs.IBM_JOB_OWNER, kind=mrs.IBM_JOB_KIND,
+            coalesce_key="random.ibm.active.0",
+            payload=json.dumps({"probe": True}))
+        await store.save_checkpoint(
+            expired_id,
+            cursor_token=json.dumps({
+                "job": "IBM-ALT-EXPIRED", "state": "submitted"}),
+            processed=0)
+        await store.finish(expired_id, status="failed",
+                           reason_code="expired", recovery=True)
+        done_id = await store.enqueue(
+            owner=mrs.IBM_JOB_OWNER, kind=mrs.IBM_JOB_KIND,
+            coalesce_key="random.ibm.active.1",
+            payload=json.dumps({"probe": True}))
+        await store.finish(done_id, status="completed",
+                           result_ref=json.dumps({"usage": 7.5}))
+        await alt.close()
+        ro_conn = await aiosqlite.connect(str(alt_path))
+        ro_conn.row_factory = aiosqlite.Row
+        await ro_conn.execute("PRAGMA query_only = ON")
+        ro_view = _ReadOnlyDbView(ro_conn)
+        snap = await make_service(main).status_snapshot(1, db=ro_view)
+        rt = _provider(snap, mrs.PROVIDER_ID_IBM)["ibm_runtime"]
+        assert rt["inflight_jobs"] == 1, rt
+        assert rt["active_job"] is not None
+        assert rt["active_job"]["ibm_job_id"] == "IBM-ALT-EXPIRED"
+        assert rt["quota"]["daily_jobs_used"] == 2
+        assert rt["quota"]["daily_qpu_seconds_used"] == 7.5
+        assert {j["job_id"] for j in rt["jobs"]} == {expired_id, done_id}
+    finally:
+        if ro_conn is not None:
+            await ro_conn.close()
+        await main.close()

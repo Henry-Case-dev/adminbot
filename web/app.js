@@ -8985,6 +8985,7 @@
         mca17cRunDetailBusy: false,
         mca17cRunOpen: {},            // A54: раскрытые узлы переживают refresh
         mca17cRunsScroll: 0,
+        mca17cRunsReloadPending: false, // фильтр менялся во время загрузки
         mca17cRunsTimer: null,        // поллинг 12с (только активная view)
         mca17cJobBusy: '',            // защита дубль-клика действий (A56)
         mca17cJobNote: '',
@@ -30750,6 +30751,10 @@
             ? this.loreErrText(e) : 'ошибка загрузки';
         } finally {
           this.mca17cRunsBusy = false;
+          if (this.mca17cRunsReloadPending) {
+            this.mca17cRunsReloadPending = false;
+            this.oversightLoadRuns(true);
+          }
           if (listEl && savedScroll) {
             var self = this;
             this.$nextTick(function () {
@@ -30764,6 +30769,10 @@
       oversightApplyRunFilters: function () {
         this.mca17cRunsNext = null;
         this.oversightSyncHash();
+        if (this.mca17cRunsBusy) {
+          this.mca17cRunsReloadPending = true;
+          return;
+        }
         this.oversightLoadRuns(true);
       },
 
@@ -49445,9 +49454,10 @@
           serviceLabel: 'не проверено', serviceCls: 'badge-muted',
           sampleAgeLabel: 'нет данных', probeAgeLabel: 'нет данных',
           lastCheckedLabel: '—', lastValidSampleLabel: '—',
-          latencyLabel: '—', p95Label: '—', failures: 0,
+          latencyLabel: '—', p95Label: '—', failures: null,
           circuitLabel: '—', nextProbeLabel: '—', errorLabel: '—',
-          quotaLabel: 'нет данных', bytesReadyLabel: '—',
+          pastErrorLabel: '—', lastFailureAtLabel: '—',
+          quotaLabel: 'нет данных',
           seedAgeLabel: 'нет данных', ttlLabel: '',
           stale: false, probeLog: [], runtime: null,
         };
@@ -49498,6 +49508,14 @@
         var quotaLabel = (quota === null || quota === undefined)
           ? 'нет данных' : String(quota);
         var seed = h.seed_age_sec_if_known;
+        var failuresKnown = (h.consecutive_failures !== null
+          && h.consecutive_failures !== undefined
+          && h.consecutive_failures !== '');
+        var activeFailure = h.active_failure === true;
+        var activeErrorLabel = (activeFailure && h.last_error_code)
+          ? this.randomSwitchReasonLabel(h.last_error_code) : '—';
+        var pastErrorLabel = (!activeFailure && h.last_error_code)
+          ? this.randomSwitchReasonLabel(h.last_error_code) : '—';
         return {
           present: true,
           serviceKey: key,
@@ -49511,17 +49529,17 @@
           lastValidSampleLabel: this.randomFmtTs(h.last_valid_sample_at),
           latencyLabel: this.randomFmtMs(h.response_latency_ms),
           p95Label: this.randomFmtMs(h.latency_p95),
-          failures: Number(h.consecutive_failures) || 0,
-          circuitLabel: circuitMap[h.circuit_state]
-            || String(h.circuit_state || '—'),
+          failures: failuresKnown ? Number(h.consecutive_failures) : null,
+          circuitLabel: h.circuit_state
+            ? (circuitMap[h.circuit_state] || String(h.circuit_state))
+            : '—',
           nextProbeLabel: h.next_probe_at
             ? this.randomFmtTs(h.next_probe_at) : '—',
-          errorLabel: h.last_error_code
-            ? this.randomSwitchReasonLabel(h.last_error_code) : '—',
+          errorLabel: activeErrorLabel,
+          pastErrorLabel: pastErrorLabel,
+          lastFailureAtLabel: h.last_failure_at
+            ? this.randomFmtTs(h.last_failure_at) : '—',
           quotaLabel: quotaLabel,
-          bytesReadyLabel: (h.bytes_ready === null
-            || h.bytes_ready === undefined)
-            ? '—' : String(h.bytes_ready),
           seedAgeLabel: (seed === null || seed === undefined)
             ? 'нет данных' : this.randomAgeLabel(seed),
           ttlLabel: h.probe_ttl_seconds
@@ -49593,6 +49611,16 @@
           if (!isFinite(n)) return 'нет данных';
           return String(Math.round(n * 1000) / 10) + '%';
         };
+        var hasPool = ((pool.pools !== null && pool.pools !== undefined
+                        && Number(pool.pools) > 0)
+                       || (pool.last_measured_at !== null
+                           && pool.last_measured_at !== undefined));
+        var bitsReady = (!hasPool || pool.bits_ready === null
+          || pool.bits_ready === undefined)
+          ? null : String(pool.bits_ready);
+        var bitsClaimed = (!hasPool || pool.bits_claimed === null
+          || pool.bits_claimed === undefined)
+          ? null : String(pool.bits_claimed);
         return {
           present: true,
           connected: connected,
@@ -49637,12 +49665,12 @@
           usageRemainingSecLabel: self.randomFmtNumber(
             q.usage_remaining_seconds, 'с'),
           usageLimitReached: q.usage_limit_reached === true,
-          poolBitsReady: (pool.bits_ready === null
-            || pool.bits_ready === undefined)
-            ? '—' : String(pool.bits_ready),
-          poolBitsClaimed: (pool.bits_claimed === null
-            || pool.bits_claimed === undefined)
-            ? '—' : String(pool.bits_claimed),
+          poolBitsReady: bitsReady === null ? '—' : bitsReady,
+          poolBitsClaimed: bitsClaimed === null ? '—' : bitsClaimed,
+          poolReadyLabel: bitsReady === null
+            ? 'нет данных' : (bitsReady + ' бит'),
+          poolClaimedLabel: bitsClaimed === null
+            ? '—' : (bitsClaimed + ' занято'),
           poolClaims: (pool.claims === null || pool.claims === undefined)
             ? '—' : String(pool.claims),
           poolPools: (pool.pools === null || pool.pools === undefined)

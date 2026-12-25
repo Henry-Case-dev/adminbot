@@ -9206,16 +9206,16 @@
                           ({{ randomProviderHealthView('ibm_quantum').probeAgeLabel }})
                           · ответ: {{ randomProviderHealthView('ibm_quantum').latencyLabel }}
                           · p95: {{ randomProviderHealthView('ibm_quantum').p95Label }}
-                          · ошибок подряд: {{ randomProviderHealthView('ibm_quantum').failures }}
+                          <span v-if="randomProviderHealthView('ibm_quantum').failures !== null">
+                            · ошибок подряд: {{ randomProviderHealthView('ibm_quantum').failures }}</span>
                           <span v-if="randomProviderHealthView('ibm_quantum').circuitLabel !== '—'">
                             · предохранитель: {{ randomProviderHealthView('ibm_quantum').circuitLabel }}</span>
                           <span v-if="randomProviderHealthView('ibm_quantum').nextProbeLabel !== '—'">
                             · следующая попытка: {{ randomProviderHealthView('ibm_quantum').nextProbeLabel }}</span>
                           <span v-if="randomProviderHealthView('ibm_quantum').errorLabel !== '—'">
                             · ошибка: {{ randomProviderHealthView('ibm_quantum').errorLabel }}</span>
-                        </div>
-                        <div class="text-gray-500" data-random-health-extra>
-                          ready pool: {{ randomProviderHealthView('ibm_quantum').bytesReadyLabel }} байт
+                          <span v-if="randomProviderHealthView('ibm_quantum').pastErrorLabel !== '—'">
+                            · последняя ошибка: {{ randomProviderHealthView('ibm_quantum').pastErrorLabel }}<span v-if="randomProviderHealthView('ibm_quantum').lastFailureAtLabel !== '—'"> ({{ randomProviderHealthView('ibm_quantum').lastFailureAtLabel }})</span></span>
                         </div>
                         <details v-if="randomProviderHealthView('ibm_quantum').probeLog.length"
                                  class="mt-1" data-random-probe-log>
@@ -9241,7 +9241,7 @@
                             <span class="badge"
                                   :class="randomIbmRuntimeCard().connected.cls"
                                   data-random-ibm-connected>{{ randomIbmRuntimeCard().connected.label }}</span>
-                            <span class="text-gray-600 ml-1">{{ randomIbmRuntimeCard().connectedAtLabel }}</span>
+                            <span class="text-gray-600">{{ ' ' + randomIbmRuntimeCard().connectedAtLabel }}</span>
                           </span>
                           <span>Backend:
                             <span class="badge"
@@ -9252,7 +9252,7 @@
                             <span class="badge"
                                   :class="randomIbmRuntimeCard().lastQpu.cls"
                                   data-random-ibm-last-qpu>{{ randomIbmRuntimeCard().lastQpu.label }}</span>
-                            <span class="text-gray-600 ml-1">{{ randomIbmRuntimeCard().lastQpuAtLabel }}</span>
+                            <span class="text-gray-600">{{ ' ' + randomIbmRuntimeCard().lastQpuAtLabel }}</span>
                           </span>
                         </div>
                         <div class="text-gray-500" data-random-ibm-queue>
@@ -9287,8 +9287,7 @@
                                 class="text-amber-300"> · лимит usage достигнут</span>
                         </div>
                         <div class="text-gray-500" data-random-ibm-pool>
-                          ready pool: {{ randomIbmRuntimeCard().poolBitsReady }} бит
-                          ({{ randomIbmRuntimeCard().poolBitsClaimed }} занято)
+                          ready pool: {{ randomIbmRuntimeCard().poolReadyLabel }}<span v-if="randomIbmRuntimeCard().poolClaimedLabel !== '—'"> ({{ randomIbmRuntimeCard().poolClaimedLabel }})</span>
                           · claims: {{ randomIbmRuntimeCard().poolClaims }}
                           · пулов: {{ randomIbmRuntimeCard().poolPools }}
                           · поздно в пул: {{ randomIbmRuntimeCard().poolLateToPool }}
@@ -9503,13 +9502,16 @@
                           ({{ randomProviderHealthView('anu').probeAgeLabel }})
                           · ответ: {{ randomProviderHealthView('anu').latencyLabel }}
                           · p95: {{ randomProviderHealthView('anu').p95Label }}
-                          · ошибок подряд: {{ randomProviderHealthView('anu').failures }}
+                          <span v-if="randomProviderHealthView('anu').failures !== null">
+                            · ошибок подряд: {{ randomProviderHealthView('anu').failures }}</span>
                           <span v-if="randomProviderHealthView('anu').circuitLabel !== '—'">
                             · предохранитель: {{ randomProviderHealthView('anu').circuitLabel }}</span>
                           <span v-if="randomProviderHealthView('anu').nextProbeLabel !== '—'">
                             · следующая попытка: {{ randomProviderHealthView('anu').nextProbeLabel }}</span>
                           <span v-if="randomProviderHealthView('anu').errorLabel !== '—'">
                             · ошибка: {{ randomProviderHealthView('anu').errorLabel }}</span>
+                          <span v-if="randomProviderHealthView('anu').pastErrorLabel !== '—'">
+                            · последняя ошибка: {{ randomProviderHealthView('anu').pastErrorLabel }}<span v-if="randomProviderHealthView('anu').lastFailureAtLabel !== '—'"> ({{ randomProviderHealthView('anu').lastFailureAtLabel }})</span></span>
                         </div>
                         <div class="text-gray-500" data-random-health-extra>
                           остаток квоты: {{ randomProviderHealthView('anu').quotaLabel }}
@@ -9634,13 +9636,16 @@
                           ({{ randomProviderHealthView('lfdr').probeAgeLabel }})
                           · ответ: {{ randomProviderHealthView('lfdr').latencyLabel }}
                           · p95: {{ randomProviderHealthView('lfdr').p95Label }}
-                          · ошибок подряд: {{ randomProviderHealthView('lfdr').failures }}
+                          <span v-if="randomProviderHealthView('lfdr').failures !== null">
+                            · ошибок подряд: {{ randomProviderHealthView('lfdr').failures }}</span>
                           <span v-if="randomProviderHealthView('lfdr').circuitLabel !== '—'">
                             · предохранитель: {{ randomProviderHealthView('lfdr').circuitLabel }}</span>
                           <span v-if="randomProviderHealthView('lfdr').nextProbeLabel !== '—'">
                             · следующая попытка: {{ randomProviderHealthView('lfdr').nextProbeLabel }}</span>
                           <span v-if="randomProviderHealthView('lfdr').errorLabel !== '—'">
                             · ошибка: {{ randomProviderHealthView('lfdr').errorLabel }}</span>
+                          <span v-if="randomProviderHealthView('lfdr').pastErrorLabel !== '—'">
+                            · последняя ошибка: {{ randomProviderHealthView('lfdr').pastErrorLabel }}<span v-if="randomProviderHealthView('lfdr').lastFailureAtLabel !== '—'"> ({{ randomProviderHealthView('lfdr').lastFailureAtLabel }})</span></span>
                         </div>
                         <div class="text-gray-500" data-random-health-extra>
                           возраст seed: {{ randomProviderHealthView('lfdr').seedAgeLabel }}
@@ -12316,7 +12321,7 @@
                   </div>
                   <div v-else data-mca17c="runs-list" class="space-y-1 max-h-96 overflow-y-auto">
                     <div v-for="r in mca17cRuns" :key="'run' + r.pipeline_run_id"
-                         class="flex items-center gap-2 flex-wrap rounded px-1 py-0.5 cursor-pointer hover:bg-white/5"
+                         class="oversight-run-row flex items-center gap-2 flex-wrap rounded px-1 py-0.5 cursor-pointer hover:bg-white/5"
                          role="button" tabindex="0"
                          :aria-label="'Открыть трассу ' + r.pipeline_run_id"
                          @click="oversightOpenRun(r.pipeline_run_id)"

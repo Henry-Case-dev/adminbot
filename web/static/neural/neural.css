@@ -3450,6 +3450,12 @@ html[data-neural-ui] .nc-native-select-root.viz-heat__select {
   min-width: 8rem;
   margin-left: auto;
 }
+@media (max-width: 767px) {
+  html[data-neural-ui] .nc-native-select-root .cui-ps-trigger {
+    min-height: 44px !important;
+  }
+}
+
 
 /* ── Round-2 independent verification corrective pass ──────────────────── */
 /* U08: visible typography floor ≥12 CSS px across remaining status, ribbon,
