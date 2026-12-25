@@ -183,6 +183,15 @@ async def _intent_for_order(order, *, store, llm, bot) -> moderation.IntentDraft
         proposal_text=proposal)
     if intent is None:
         raise ShopEffectFailed(reason or INTENT_MISSING)
+    if intent.thread_id is None:
+        raw_thread_id = params.get("thread_id")
+        if not isinstance(raw_thread_id, bool) and raw_thread_id is not None:
+            try:
+                thread_id = int(raw_thread_id)
+            except (TypeError, ValueError):
+                thread_id = 0
+            if thread_id > 0:
+                intent = replace(intent, thread_id=thread_id)
     return intent
 
 
@@ -245,21 +254,10 @@ def build_moderation_handler(*, bot, store: votes.ShopVoteStore,
         if not facts.ok:
             raise ShopEffectFailed(f"target:{facts.reason}")
         if facts.username and not intent.target_username:
-            intent = moderation.IntentDraft(
-                capability=intent.capability,
-                target_user_id=intent.target_user_id,
-                target_label=intent.target_label or facts.name,
+            intent = replace(
+                intent,
                 target_username=facts.username,
-                target_message_id=intent.target_message_id,
-                duration_seconds=intent.duration_seconds,
-                indefinite=intent.indefinite,
-                cadence=intent.cadence,
-                match_media=intent.match_media,
-                schedule=intent.schedule,
-                effect_duration_seconds=intent.effect_duration_seconds,
-                reason=intent.reason,
-                proposal_text=intent.proposal_text,
-                revision=intent.revision)
+                target_label=intent.target_label or facts.name)
         document = _vote_policy_snapshot(order)
         result = await lifecycle.publish_moderation(
             order=order, grant_id=str(grant_id), intent=intent,

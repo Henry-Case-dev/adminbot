@@ -1656,7 +1656,8 @@ class ShopModerationIntake:
 
     def _target_params(self, *, product_key: str, session_id: str,
                        intent: moderation.IntentDraft | None,
-                       proposal_text: str, chat_id: int) -> dict:
+                       proposal_text: str, chat_id: int,
+                       thread_id: int | None = None) -> dict:
         if product_key == ProductKey.MODERATION.value and intent is not None:
             params = intent.as_params()
         else:
@@ -1673,6 +1674,8 @@ class ShopModerationIntake:
             params["schedule"] = json.dumps(
                 dict(params["schedule"]), sort_keys=True,
                 separators=(",", ":"))
+        if thread_id is not None and "thread_id" not in params:
+            params["thread_id"] = int(thread_id)
         params["proposal_ref"] = session_id
         params["chat_id"] = int(chat_id)
         return params
@@ -3469,7 +3472,8 @@ class ShopModerationIntake:
             intent = replace(intent, thread_id=int(thread_id))
         params = self._target_params(
             product_key=product.value, session_id=session_id, intent=intent,
-            proposal_text=proposal_text, chat_id=int(chat_id))
+            proposal_text=proposal_text, chat_id=int(chat_id),
+            thread_id=thread_id)
         if (not indefinite and duration_seconds is not None and not tier_id):
             catalog = await self._scoped_catalog(int(chat_id))
             action_key = (moderation_action_key(params)
@@ -3609,7 +3613,7 @@ class ShopModerationIntake:
                 params = self._target_params(
                     product_key=product.value, session_id=session_id,
                     intent=intent, proposal_text=proposal_text,
-                    chat_id=int(chat_id))
+                    chat_id=int(chat_id), thread_id=thread_id)
         price_display = offer_price_display(offer)
         price_text = price_display.public_label
         owner_free = _owner_free(offer)

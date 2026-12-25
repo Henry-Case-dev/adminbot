@@ -327,6 +327,34 @@ def _order_of(orders, order_id: str) -> Order | None:
         return None
 
 
+def _source_thread_id(*, intent: Mapping[str, Any] | None = None,
+                      order: Order | None = None) -> int | None:
+    """Durable source forum topic of the vote (never inferred from text).
+
+    The checkout carries its source topic in the frozen typed intent/quote
+    params.  A missing/unreadable value simply leaves the vote in the chat's
+    general topic instead of inventing another thread.
+    """
+    candidates: list[Any] = []
+    if isinstance(intent, Mapping):
+        candidates.append(intent.get("thread_id"))
+        nested = intent.get("params")
+        if isinstance(nested, Mapping):
+            candidates.append(nested.get("thread_id"))
+    quote = getattr(order, "quote", None) if order is not None else None
+    terms = getattr(quote, "terms", None) if quote is not None else None
+    if isinstance(terms, Mapping):
+        candidates.append(terms.get("thread_id"))
+        nested = terms.get("params")
+        if isinstance(nested, Mapping):
+            candidates.append(nested.get("thread_id"))
+    for raw in candidates:
+        value = _int_or_none(raw)
+        if value is not None and value > 0:
+            return value
+    return None
+
+
 def _freeze_question(question: str, *, fallback: str) -> str:
     text = " ".join(str(question or "").split())
     if 0 < len(text) <= 300:
@@ -690,6 +718,9 @@ class ShopVoteLifecycle:
             early_allowed = False
             validity = 0
         stored_intent = dict(intent)
+        source_thread_id = _source_thread_id(intent=intent, order=order)
+        if source_thread_id is not None:
+            stored_intent["thread_id"] = int(source_thread_id)
         stored_intent["decision_mode"] = mode
         stored_intent["single_rule"] = True
         # Publication under the write-ahead spool + durable update gate is a
@@ -826,12 +857,16 @@ class ShopVoteLifecycle:
             # poll itself is published silently so Telegram does not emit two
             # consecutive mass notifications for the same poll.  Owner
             # contract: the pin notification is never disabled.
-            message = await self._bot.send_poll(
-                chat_id=chat_id, question=row.question,
-                options=["За", "Против"], is_anonymous=False,
-                type="regular", allows_multiple_answers=False,
-                open_period=int(policy.poll_seconds),
-                disable_notification=True)
+            poll_kwargs: dict[str, Any] = {
+                "chat_id": chat_id, "question": row.question,
+                "options": ["За", "Против"], "is_anonymous": False,
+                "type": "regular", "allows_multiple_answers": False,
+                "open_period": int(policy.poll_seconds),
+                "disable_notification": True,
+            }
+            if source_thread_id is not None:
+                poll_kwargs["message_thread_id"] = int(source_thread_id)
+            message = await self._bot.send_poll(**poll_kwargs)
         except Exception as exc:      # noqa: BLE001 — честный исход
             logger.warning("[shop-vote] send_poll failed | order=%s | "
                            "error=%s", order.order_id, exc.__class__.__name__)
@@ -1029,6 +1064,11 @@ class ShopVoteLifecycle:
         owner_is_initiator = bool(
             decision is not None and getattr(decision,
                                              "initiator_is_owner", False))
+        initiator_user_id = _int_or_none(
+            intent.get("initiator_user_id")
+            or getattr(order, "buyer_user_id", None))
+        initiator_label = (await self._identity_label(initiator_user_id)
+                           if initiator_user_id is not None else "")
         if kind == KIND_MODERATION:
             draft = moderation.IntentDraft(
                 capability=str(intent.get("capability") or ""),
@@ -1049,7 +1089,8 @@ class ShopVoteLifecycle:
             if owner_mode:
                 text = moderation.build_owner_confirmation_text(
                     draft, price_text=price_text, free=is_free,
-                    initiator_is_owner=owner_is_initiator)
+                    initiator_is_owner=owner_is_initiator,
+                    initiator=initiator_label)
             else:
                 approval = (intent.get("approval")
                             if isinstance(intent.get("approval"),
@@ -1063,7 +1104,8 @@ class ShopVoteLifecycle:
                     effective_quorum=effective_quorum,
                     eligible_voters=eligible_voters,
                     approval_text=(conditions.threshold_text(approval)
-                                   if approval else ""))
+                                   if approval else ""),
+                    initiator=initiator_label)
         else:
             if owner_mode:
                 duration = 0
@@ -1074,7 +1116,8 @@ class ShopVoteLifecycle:
                 text = moderation.build_personality_owner_confirmation_text(
                     proposal_text=proposal_text, duration_seconds=duration,
                     price_text=price_text, free=is_free,
-                    initiator_is_owner=owner_is_initiator)
+                    initiator_is_owner=owner_is_initiator,
+                    initiator=initiator_label)
             else:
                 effective = (int(policy.quorum) if effective_quorum is None
                              else int(effective_quorum))
@@ -1100,7 +1143,11 @@ class ShopVoteLifecycle:
                                if not is_free else "")
                 price_line = ("Бесплатно." if is_free
                               else f"Цена: {price_text}.")
+                initiator_prefix = (
+                    f"Инициатор: {initiator_label}\n\n"
+                    if initiator_label else "")
                 text = (
+                    f"{initiator_prefix}"
                     "Предложение новой личности для этого чата.\n\n"
                     f"{proposal_text}\n\n"
                     f"{price_line} Голосование открытое, один голос "
@@ -1109,10 +1156,16 @@ class ShopVoteLifecycle:
                     f"{_human_seconds(int(policy.poll_seconds))}."
                     f" {refund_text}")
         try:
-            message = await self._bot.send_message(
-                chat_id=int(chat_id), text=text[:4000],
-                reply_markup=keyboard,
-                disable_web_page_preview=True)
+            send_kwargs: dict[str, Any] = {
+                "chat_id": int(chat_id), "text": text[:4000],
+                "reply_markup": keyboard,
+                "disable_web_page_preview": True,
+            }
+            source_thread_id = _source_thread_id(
+                intent=intent, order=order)
+            if source_thread_id is not None:
+                send_kwargs["message_thread_id"] = int(source_thread_id)
+            message = await self._bot.send_message(**send_kwargs)
         except Exception:      # noqa: BLE001 — условия не критичны для poll
             logger.warning("[shop-vote] control message failed | vote=%s",
                            vote_id, exc_info=True)
@@ -5780,12 +5833,19 @@ class ShopVoteLifecycle:
 
     async def _send_result_message(self, vote: VoteRecord, text: str):
         parts, parse_mode = self._render_result_payload(text)
+        order = (_order_of(self._orders, vote.order_id)
+                 if getattr(vote, "order_id", None) else None)
+        source_thread_id = _source_thread_id(
+            intent=(vote.intent if isinstance(vote.intent, Mapping) else None),
+            order=order)
         first = None
         for index, part in enumerate(parts):
             kwargs: dict[str, Any] = {
                 "chat_id": int(vote.chat_id), "text": part}
             if parse_mode is not None:
                 kwargs["parse_mode"] = parse_mode
+            if source_thread_id is not None:
+                kwargs["message_thread_id"] = int(source_thread_id)
             reply_to = (int(vote.message_id)
                         if index == 0 and vote.message_id else None)
             if reply_to is not None:

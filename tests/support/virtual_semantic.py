@@ -254,20 +254,24 @@ class SemanticStack:
                                       tz=timezone.utc)
 
     async def send_text(self, user_id: int, text: str, *,
-                        run_log: Any = None, message_id: int | None = None
-                        ) -> Message:
+                        run_log: Any = None, message_id: int | None = None,
+                        thread_id: int | None = None) -> Message:
         """Deliver one natural participant message through the real dispatcher."""
         participant = self._participant(user_id)
         mid = int(message_id) if message_id is not None else self._message_id()
+        chat = Chat(id=int(self.chat_id), type="supergroup",
+                    title="Виртуальная тестовая",
+                    **({"is_forum": True} if thread_id is not None else {}))
         message = Message(
-            message_id=mid, date=self._clock(),
-            chat=Chat(id=int(self.chat_id), type="supergroup",
-                      title="Виртуальная тестовая"),
+            message_id=mid, date=self._clock(), chat=chat,
             from_user=User(id=int(user_id), is_bot=False,
                            first_name=participant.first_name or f"U{int(user_id)}",
                            last_name=participant.last_name or "",
                            username=participant.username),
-            text=str(text))
+            text=str(text),
+            **({"message_thread_id": int(thread_id),
+                "is_topic_message": True}
+               if thread_id is not None else {}))
         if run_log is not None:
             run_log.event(
                 "user_message", source="virtual_participant",
@@ -277,15 +281,19 @@ class SemanticStack:
         return message
 
     async def click(self, user_id: int, data: str, *, message_id: int,
-                    run_log: Any = None) -> None:
+                    run_log: Any = None,
+                    thread_id: int | None = None) -> None:
         """Deliver a real inline-button callback through the dispatcher."""
         participant = self._participant(user_id)
         ephemeral_id = None
+        ephemeral_thread = None
         if int(message_id) == 0:
             for item in reversed(self.stack.session.ephemeral_messages):
                 if int(item.get("receiver_user_id") or 0) == int(user_id):
                     ephemeral_id = int(
                         item.get("ephemeral_message_id") or 0)
+                    ephemeral_thread = int(
+                        item.get("message_thread_id") or 0) or None
                     break
         else:
             for item in self.stack.session.ephemeral_messages:
@@ -293,15 +301,25 @@ class SemanticStack:
                         and int(item.get("ephemeral_message_id") or 0)
                         == int(message_id)):
                     ephemeral_id = int(item["ephemeral_message_id"])
+                    ephemeral_thread = int(
+                        item.get("message_thread_id") or 0) or None
                     message_id = 0
                     break
+        if thread_id is None:
+            thread_id = ephemeral_thread
+        bot_chat = Chat(
+            id=int(self.chat_id), type="supergroup",
+            title="Виртуальная тестовая",
+            **({"is_forum": True} if thread_id is not None else {}))
         bot_message = Message(
             message_id=int(message_id), date=self._clock(),
-            chat=Chat(id=int(self.chat_id), type="supergroup",
-                      title="Виртуальная тестовая"),
+            chat=bot_chat,
             from_user=User(id=int(self.stack.bot.id), is_bot=True,
                            first_name="Бот", username=BOT_USERNAME),
             text="",
+            **({"message_thread_id": int(thread_id),
+                "is_topic_message": True}
+               if thread_id is not None else {}),
             **({"ephemeral_message_id": ephemeral_id}
                if ephemeral_id else {}))
         callback = CallbackQuery(

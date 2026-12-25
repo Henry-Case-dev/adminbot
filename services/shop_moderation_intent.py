@@ -3484,15 +3484,19 @@ def _canonical_price_text(price_text: str) -> str:
 
 def build_owner_confirmation_text(intent: IntentDraft, *, price_text: str,
                                   free: bool,
-                                  initiator_is_owner: bool) -> str:
+                                  initiator_is_owner: bool,
+                                  initiator: str = "") -> str:
     """Условия микрогруппы: решение принимает фактический владелец.
 
     Ни срок действия, ни цена не подменяются тарифом или длительностью
     голосования: опроса здесь нет.
     """
     price_text = _canonical_price_text(price_text)
-    lines = ["Предложение действия", *_action_details_lines(intent),
-             f"Участник: {target_label(intent)}."]
+    lines: list[str] = []
+    if str(initiator or "").strip():
+        lines.extend([f"Инициатор: {str(initiator).strip()}", ""])
+    lines += ["Предложение действия", *_action_details_lines(intent),
+              f"Участник: {target_label(intent)}."]
     note = admin_demotion_note(intent)
     if note:
         lines.append(note)
@@ -3518,9 +3522,13 @@ def build_owner_confirmation_text(intent: IntentDraft, *, price_text: str,
 def build_personality_owner_confirmation_text(*, proposal_text: str,
                                               duration_seconds: int | None,
                                               price_text: str, free: bool,
-                                              initiator_is_owner: bool) -> str:
+                                              initiator_is_owner: bool,
+                                              initiator: str = "") -> str:
     price_text = _canonical_price_text(price_text)
-    lines = [
+    lines = []
+    if str(initiator or "").strip():
+        lines.extend([f"Инициатор: {str(initiator).strip()}", ""])
+    lines += [
         "Предложение новой личности",
         # Полный текст предложения без обрезки: доставка расщепляет его по
         # физическому лимиту Telegram на стороне транспорта, а не здесь.

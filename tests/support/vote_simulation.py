@@ -289,6 +289,7 @@ class FakeTelegramSession(BaseSession):
             poll_id = f"poll-{self.next_poll}"
             message_id = self._next_id()
             options = [getattr(o, "text", str(o)) for o in method.options]
+            thread_id = getattr(method, "message_thread_id", None)
             self.poll_requests.append({
                 "chat_id": int(method.chat_id),
                 "message_id": message_id,
@@ -296,6 +297,7 @@ class FakeTelegramSession(BaseSession):
                 "disable_notification": bool(getattr(
                     method, "disable_notification", False)),
                 "open_period": getattr(method, "open_period", None),
+                "message_thread_id": thread_id,
             })
             self.polls[poll_id] = {
                 "chat_id": int(method.chat_id),
@@ -303,13 +305,15 @@ class FakeTelegramSession(BaseSession):
                 "question": str(method.question),
                 "options": options,
                 "ballots": {},
+                "message_thread_id": thread_id,
             }
             self.poll_by_message[message_id] = poll_id
             poll = self.make_poll(poll_id, closed=False)
-            return Message(message_id=message_id, date=self._now_dt(),
-                           chat=Chat(id=int(method.chat_id),
-                                     type=self.chat_type),
-                           poll=poll)
+            return Message(
+                message_id=message_id, date=self._now_dt(),
+                chat=Chat(id=int(method.chat_id), type=self.chat_type),
+                poll=poll,
+                message_thread_id=thread_id)
         if name == "StopPoll":
             if self.stop_poll_raises:
                 raise RuntimeError("message to stop_poll not found")
@@ -375,17 +379,22 @@ class FakeTelegramSession(BaseSession):
                               type=self.chat_type), text=text)
             message_id = self._next_id()
             self.next_event_seq += 1
+            thread_id = getattr(method, "message_thread_id", None)
             entry = {"chat_id": int(method.chat_id),
                      "message_id": message_id, "text": text,
                      "reply_markup": getattr(
                          method, "reply_markup", None),
+                     "reply_to_message_id": getattr(
+                         method, "reply_to_message_id", None),
+                     "message_thread_id": thread_id,
                      "seq": self.next_event_seq}
             if meta:
                 entry["delivery"] = meta
             self.messages.append(entry)
-            return Message(message_id=message_id, date=self._now_dt(),
-                           chat=Chat(id=int(method.chat_id),
-                                     type=self.chat_type), text=text)
+            return Message(
+                message_id=message_id, date=self._now_dt(),
+                chat=Chat(id=int(method.chat_id), type=self.chat_type),
+                text=text, message_thread_id=thread_id)
         if name == "EditEphemeralMessageText":
             return self._edit_ephemeral_text(method)
         if name == "EditEphemeralMessageReplyMarkup":
