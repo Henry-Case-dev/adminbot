@@ -134,14 +134,54 @@
   // P0 25.12.2026: отпечаток нового черновика секрета для инвалидации
   // проверки. Храним только необратимый хеш+длину, не сам секрет: после
   // сохранения значение очищается из состояния, а след в памяти не остаётся.
+  // Четыре независимые 32-битные полосы с финальным перемешиванием (128 бит)
+  // дают достаточный запас против коллизий для UI-отпечатка свежести; это не
+  // хранилище секрета и не криптографическая защита пароля.
+  function _mixDigest(h, mul) {
+    h = (h ^ (h >>> 16)) >>> 0;
+    h = Math.imul(h, mul) >>> 0;
+    h = (h ^ (h >>> 13)) >>> 0;
+    return h >>> 0;
+  }
   function secretDraftDigest(v) {
     var s = String(v == null ? '' : v);
-    var h = 2166136261 >>> 0;
+    var h1 = 2166136261 >>> 0;
+    var h2 = 5381 >>> 0;
+    var h3 = 0x9e3779b9 >>> 0;
+    var h4 = 0x85ebca6b >>> 0;
     for (var i = 0; i < s.length; i++) {
-      h ^= s.charCodeAt(i);
-      h = Math.imul(h, 16777619) >>> 0;
+      var c = s.charCodeAt(i);
+      h1 = Math.imul(h1 ^ c, 16777619) >>> 0;
+      h2 = (Math.imul(h2, 33) + c) >>> 0;
+      h3 = Math.imul(h3 ^ (c + i), 2246822519) >>> 0;
+      h4 = Math.imul(h4 ^ ((c << 16) | i), 3266489917) >>> 0;
     }
-    return h.toString(36) + ':' + s.length;
+    h1 = _mixDigest(h1, 2654435761);
+    h2 = _mixDigest(h2, 2246822519);
+    h3 = _mixDigest(h3, 3266489917);
+    h4 = _mixDigest(h4, 668265263);
+    return [h1, h2, h3, h4].map(function (h) {
+      return h.toString(36);
+    }).join(':') + ':' + s.length;
+  }
+  // Маска — только визуальное состояние поля, а не часть значения.
+  // Реальные typing/paste/delete перехватываются в beforeinput/paste и
+  // заменяют маску целиком точным введённым текстом. Fallback ниже нужен
+  // лишь для событий без точных метаданных: убираем только целую строку
+  // маски; любой остаток маски означает отсутствие нового значения.
+  // Никакого сопоставления/обрезки символов по префиксу или суффиксу маски
+  // (ключ может совпадать с last4 или начинаться с тех же символов).
+  function maskEditedInputValue(mask, raw) {
+    var m = String(mask == null ? '' : mask);
+    var r = String(raw == null ? '' : raw);
+    if (!m || !r) return r;
+    if (r === m) return '';
+    if (r.indexOf(m) >= 0) {
+      var out = r.split(m).join('');
+      return hasSecretMask(out) ? '' : out;
+    }
+    if (hasSecretMask(r)) return '';
+    return r;
   }
   // UPD3-fix (L-2): подсказка, когда в поле — маска/композит секрета.
   // Значение НЕ сохранено — сообщение объясняет, что делать (иначе «Уже
@@ -201,13 +241,15 @@
 
   function connectionFingerprintOf(draft) {
     var d = draft || {};
+    var key = String(d.api_key == null ? '' : d.api_key);
     return JSON.stringify({
       name: String(d.name == null ? '' : d.name).trim(),
       provider: String(d.provider == null ? '' : d.provider).trim(),
       base_url: String(d.base_url == null ? '' : d.base_url).trim(),
       model: String(d.model == null ? '' : d.model).trim(),
       purpose: String(d.purpose == null ? '' : d.purpose).trim() || 'chat',
-      api_key: String(d.api_key == null ? '' : d.api_key),
+      api_key: key ? secretDraftDigest(key) : '',
+      api_key_present: !!key,
     });
   }
 
@@ -233,6 +275,23 @@
       user_message: ADMIN_CONNECTION_HINT,
       text: ADMIN_CONNECTION_HINT,
     };
+  }
+  function humanActionErrorText(e, fallback) {
+    if (isAdminConnectionError(e)) return ADMIN_CONNECTION_HINT;
+    if (e && e.name === 'ApiError') {
+      var m = String(e.message == null ? '' : e.message);
+      if (m === 'network' || m === 'aborted' || m === 'timeout') {
+        return ADMIN_CONNECTION_HINT;
+      }
+    }
+    if (!e) return fallback || 'Не удалось выполнить действие';
+    if (typeof e === 'string') return e;
+    var msg = e.message;
+    if (msg && typeof msg === 'object') {
+      msg = msg.message || msg.detail || msg.reason || msg.code || '';
+    }
+    if (msg != null && String(msg).trim() !== '') return String(msg);
+    return fallback || 'Не удалось выполнить действие';
   }
 
   // P0 §7/§8: человеческое состояние доступности по результату probe.
@@ -22564,6 +22623,9 @@
           if (typeof this._clearBlockDrafts === 'function') {
             this._clearBlockDrafts(block);
           }
+          if (typeof this._pruneDiscardedBlockResults === 'function') {
+            this._pruneDiscardedBlockResults(block);
+          }
           var ids = [block.id];
           (block.subBlocks || []).forEach(function (sb) {
             if (sb && sb.id) ids.push(sb.id);
@@ -22588,6 +22650,55 @@
           return;
         }
         this.connectionSettingsOpen[b.id] = !this.connectionSettingsOpen[b.id];
+      },
+      // P0 §3: «Отмена» для не-ролевых форм (включая изображения/vision):
+      // сбрасывает несохранённые черновики и ошибки и закрывает редактор.
+      _pruneDiscardedBlockResults: function (b) {
+        if (!b) return;
+        var self = this;
+        var targets = [{ block: b, id: b.id }];
+        (b.subBlocks || []).forEach(function (sb) {
+          if (sb && sb.id) targets.push({ block: sb, id: sb.id });
+        });
+        targets.forEach(function (t) {
+          var res = (self.blockResults && self.blockResults[t.id]) || null;
+          var meta = (self.blockTestMeta && self.blockTestMeta[t.id]) || null;
+          var resFp = (meta && meta.fingerprint)
+            || (res && res.fingerprint) || null;
+          if (!resFp) return;
+          var fp = self.blockDraftFingerprint
+            ? self.blockDraftFingerprint(t.block) : '';
+          if (fp && resFp === fp) return;
+          if (self.blockResults && self.blockResults[t.id]) {
+            self.blockResults = Object.assign({}, self.blockResults);
+            delete self.blockResults[t.id];
+          }
+          if (self.blockTestMeta && self.blockTestMeta[t.id]) {
+            self.blockTestMeta = Object.assign({}, self.blockTestMeta);
+            delete self.blockTestMeta[t.id];
+          }
+        });
+      },
+      cancelProviderBlockEdit: function (b) {
+        if (!b || !b.id) return;
+        var self = this;
+        if (typeof this._clearBlockDrafts === 'function') {
+          this._clearBlockDrafts(b);
+        }
+        if (typeof this._pruneDiscardedBlockResults === 'function') {
+          this._pruneDiscardedBlockResults(b);
+        }
+        var ids = [b.id];
+        (b.subBlocks || []).forEach(function (sb) {
+          if (sb && sb.id) ids.push(sb.id);
+        });
+        ids.forEach(function (id) {
+          if (self.blockFieldErrors) delete self.blockFieldErrors[id];
+          if (self.blockSaveError) delete self.blockSaveError[id];
+        });
+        this.connectionSettingsOpen = Object.assign(
+          {}, this.connectionSettingsOpen || {});
+        this.connectionSettingsOpen[b.id] = false;
       },
       // ── MODEL-ROUTING-UX-01: секции и группы страницы ───────────────────
       selectModelSection: function (id) {
@@ -22927,6 +23038,7 @@
       closeConnectionEditor: function (force) {
         if (!force && (this.connectionSaving || this.connectionTesting)) return;
         var back = this.connectionReturnFocus || null;
+        var editing = this.connectionEditingId;
         this.connectionEditorOpen = false;
         this.connectionEditingId = null;
         this.connectionDraft = null;
@@ -22937,6 +23049,7 @@
         this.connectionTestFingerprint = '';
         this.connectionTesting = false;
         this.connectionReturnFocus = null;
+        if (editing != null) this._clearConnectionBlockResult(editing);
         if (back) _restoreOverlayFocus(back);
       },
       onConnectionFieldInput: function (field) {
@@ -23072,6 +23185,7 @@
             } else {
               this.connectionTestResult = null;
               this.connectionTestFingerprint = '';
+              this._clearConnectionBlockResult(saved.id);
             }
             this.connectionEditorOpen = true;
             this.toast('Подключение сохранено', 'ok');
@@ -23079,13 +23193,15 @@
           }
           this.connectionTestResult = null;
           this.connectionTestFingerprint = '';
+          this._clearConnectionBlockResult(editing != null ? editing : 'draft');
           this.toast(editing ? 'Подключение обновлено'
                              : 'Подключение добавлено', 'ok');
           this.closeConnectionEditor(true);
         } catch (e) {
           // Не теряем введённые данные: черновик остаётся в форме.
           this.connectionDraft = snapshot;
-          var msg = (e && e.message) || 'Не удалось сохранить подключение';
+          var msg = humanActionErrorText(
+            e, 'Не удалось сохранить подключение');
           this.connectionError = msg;
           this._connectionMapServerError(msg);
         } finally {
@@ -23172,7 +23288,7 @@
           var netFrag = adminConnectionResultFragment(e);
           var msg = netFrag
             ? ADMIN_CONNECTION_HINT
-            : ((e && e.message) || 'Ошибка проверки подключения');
+            : humanActionErrorText(e, 'Ошибка проверки подключения');
           this.connectionTestResult = {
             ok: false,
             error: msg,
@@ -23211,8 +23327,8 @@
           await this.applyRoutingMutation(data);
           this.toast('API-ключ отозван', 'ok');
         } catch (e) {
-          this.connectionError = (e && e.message)
-            || 'Не удалось отозвать API-ключ';
+          this.connectionError = humanActionErrorText(
+            e, 'Не удалось отозвать API-ключ');
         } finally {
           this.connectionSaving = false;
         }
@@ -23240,8 +23356,8 @@
           await this.applyRoutingMutation(data);
           this.toast('Подключение удалено');
         } catch (e) {
-          this.connectionError = (e && e.message)
-            || 'Не удалось удалить подключение';
+          this.connectionError = humanActionErrorText(
+            e, 'Не удалось удалить подключение');
           this.toast(this.connectionError, 'err');
         } finally {
           this.connectionSaving = false;
@@ -23445,12 +23561,49 @@
         this.modelTaskReturnFocus = null;
         if (back) _restoreOverlayFocus(back);
       },
+      modelTaskDraftDirty: function () {
+        var task = this.modelTaskEditorTask;
+        var d = this.modelTaskDraft;
+        if (!task || !d) return false;
+        var baseMode = task.source === 'inherited' ? 'inherit' : 'own';
+        var mode = String(d.mode || baseMode);
+        if (mode !== baseMode) return true;
+        if (mode === 'inherit') return false;
+        if (task.legacy) {
+          var legacy = task.legacy || {};
+          var fields = ['base_url', 'model', 'display_name'];
+          for (var i = 0; i < fields.length; i++) {
+            var f = fields[i];
+            var cur = String(d[f] == null ? '' : d[f]).trim();
+            var prev = String(legacy[f] == null ? '' : legacy[f]).trim();
+            if (cur !== prev) return true;
+          }
+          var sec = String(d.secret == null ? '' : d.secret);
+          return !!(sec && !hasSecretMask(sec));
+        }
+        var asg = task.assignment || {};
+        if (String(d.primary == null ? '' : d.primary).trim()
+            !== String(asg.primary == null ? '' : asg.primary).trim()) {
+          return true;
+        }
+        if (String(d.reserve == null ? '' : d.reserve).trim()
+            !== String(asg.reserve == null ? '' : asg.reserve).trim()) {
+          return true;
+        }
+        return false;
+      },
       modelTaskDraftChanged: function () {
-        this.modelTaskDirty = true;
-        // P0 25.12.2026: любое изменение видимого черновика (модель, адрес,
-        // ключ, назначение) делает прежний результат проверки неактуальным.
-        this.modelTaskCheck = null;
-        this.modelTaskError = '';
+        // P0 25.12.2026: dirty — фактический diff с сохранённым назначением;
+        // возврат к сохранённому очищает dirty/блокировку Save и подтверждение
+        // отмены не показывается.
+        var dirty = this.modelTaskDraftDirty();
+        this.modelTaskDirty = dirty;
+        // Реальное изменение видимого черновика делает прежний результат
+        // проверки неактуальным.
+        if (dirty) {
+          this.modelTaskCheck = null;
+          this.modelTaskError = '';
+        }
       },
       modelTaskTestDetail: function () {
         var c = this.modelTaskCheck;
@@ -23574,13 +23727,32 @@
             checked_saved: payload.draft ? false : true,
           };
         } catch (e) {
-          var msg = (e && e.status === 429)
-            ? 'Слишком часто — подождите 5 секунд'
-            : ((e && e.message) || 'Не удалось выполнить проверку');
-          this.modelTaskCheck = {
-            ok: false, text: msg, user_message: msg,
-            error_category: 'transport_error',
-          };
+          var netFrag = adminConnectionResultFragment(e);
+          if (netFrag) {
+            this.modelTaskCheck = {
+              ok: false, text: netFrag.text,
+              user_message: netFrag.user_message,
+              error_category: netFrag.error_category,
+              category: netFrag.category,
+              at: Date.now(),
+              checked_saved: payload.draft ? false : true,
+            };
+          } else if (e && e.status === 429) {
+            var tooOften = 'Слишком часто — подождите 5 секунд';
+            this.modelTaskCheck = {
+              ok: false, text: tooOften, user_message: tooOften,
+              error_category: 'rate_limit', at: Date.now(),
+              checked_saved: payload.draft ? false : true,
+            };
+          } else {
+            var msg = humanActionErrorText(
+              e, 'Не удалось выполнить проверку');
+            this.modelTaskCheck = {
+              ok: false, text: msg, user_message: msg,
+              error_category: 'connection_error', at: Date.now(),
+              checked_saved: payload.draft ? false : true,
+            };
+          }
         } finally {
           this.modelTaskTesting = false;
         }
@@ -23591,12 +23763,14 @@
         if (!task) return null;
         if (d.mode === 'inherit') return { mode: 'inherit' };
         if (task.legacy) {
+          var taskSecret = String(d.secret || '').trim();
+          if (taskSecret && hasSecretMask(taskSecret)) taskSecret = '';
           return {
             mode: 'own',
             base_url: String(d.base_url || '').trim(),
             model: String(d.model || '').trim(),
             display_name: String(d.display_name || '').trim(),
-            secret: String(d.secret || '').trim(),
+            secret: taskSecret,
           };
         }
         var payload = {
@@ -23628,8 +23802,8 @@
           this.toast('Назначение сохранено');
           this.closeModelTaskEditor(true);
         } catch (e) {
-          this.modelTaskError = (e && e.message)
-            || 'Не удалось сохранить назначение';
+          this.modelTaskError = humanActionErrorText(
+            e, 'Не удалось сохранить назначение');
         } finally {
           this.modelTaskSaving = false;
         }
@@ -23659,8 +23833,8 @@
           this.toast('Задача снова наследует группу');
           this.closeModelTaskEditor(true);
         } catch (e) {
-          this.modelTaskError = (e && e.message)
-            || 'Не удалось сбросить назначение';
+          this.modelTaskError = humanActionErrorText(
+            e, 'Не удалось сбросить назначение');
         } finally {
           this.modelTaskSaving = false;
         }
@@ -38589,11 +38763,7 @@
               this._clearBlockDrafts(b);
               saveCompleted = true;
               if (typeof this._dismissSaveFailureToasts === 'function') {
-                if (typeof this._dismissSaveFailureToasts === 'function') {
-                if (typeof this._dismissSaveFailureToasts === 'function') {
-              this._dismissSaveFailureToasts();
-            }
-              }
+                this._dismissSaveFailureToasts();
               }
               this.toast('Сохранено: ' + b.title, 'ok');
               await this._preserveScroll(this.loadConfig);
@@ -38676,9 +38846,15 @@
             catchMsg = 'Конфликт версии (409) — конфигурация обновлена. Правки в форме сохранены; проверьте значения и повторите сохранение.';
             this.toast('Конфликт версии (409) — конфигурация обновлена', 'warn');
           } else {
-            catchMsg = 'Ошибка сохранения: ' + (e.message || e)
-              + '. Правки сохранены в форме — проверьте ввод и нажмите «Сохранить» ещё раз.';
-            this.toast('Ошибка сохранения: ' + (e.message || e), 'err');
+            var saveErrText = humanActionErrorText(e, 'ошибка');
+            if (saveErrText === ADMIN_CONNECTION_HINT) {
+              catchMsg = ADMIN_CONNECTION_HINT + ' Правки сохранены в форме — проверьте соединение и повторите сохранение.';
+              this.toast(ADMIN_CONNECTION_HINT, 'err');
+            } else {
+              catchMsg = 'Ошибка сохранения: ' + saveErrText
+                + '. Правки сохранены в форме — проверьте ввод и нажмите «Сохранить» ещё раз.';
+              this.toast('Ошибка сохранения: ' + saveErrText, 'err');
+            }
           }
           if (!saveCompleted) {
             // Never reload configs on a failed block save: reload clears
@@ -48957,7 +49133,9 @@
               saved.push(grp.items[s].key);
             }
           } catch (e) {
-            var detail = (e && e.message) || null;
+            var netDetail = adminConnectionResultFragment(e);
+            var detail = netDetail
+              ? ADMIN_CONNECTION_HINT : ((e && e.message) || null);
             var isConflict = (e && e.status === 409 && detail
                               && detail.code === 'conflict');
             var conflicting = isConflict
@@ -52026,7 +52204,15 @@
               { operationId: opId, silent: true });
             if (!res || res.state !== 'saved'
                 || (res.failed || []).length || (res.skipped || []).length) {
-              this.toast('Не удалось удалить: ' + title, 'err');
+              var failReason = ((res && res.failed) || []).map(function (f) {
+                return String((f && f.reason) || '').trim();
+              }).filter(Boolean)[0] || '';
+              if (failReason.indexOf('Не удалось связаться с админкой') >= 0) {
+                this.toast(ADMIN_CONNECTION_HINT, 'err');
+              } else {
+                this.toast('Не удалось удалить: ' + title
+                  + (failReason ? ' — ' + failReason : ''), 'err');
+              }
               return false;
             }
           } else {
@@ -52041,9 +52227,7 @@
           if (this.keyDrafts) delete this.keyDrafts[key];
           if (this.blockDrafts) delete this.blockDrafts[key];
           if (typeof this._clearBlockResultsForKey === 'function') {
-            if (typeof this._clearBlockResultsForKey === 'function') {
             this._clearBlockResultsForKey(key);
-          }
           }
           this.toast('Удалено: ' + title, 'ok');
           if (typeof this._preserveScroll === 'function' && this.loadConfig) {
@@ -52070,7 +52254,9 @@
           }
           return true;
         } catch (e) {
-          this.toast('Ошибка удаления: ' + ((e && e.message) || e), 'err');
+          var delMsg = humanActionErrorText(
+            e, 'Не удалось удалить: ' + title);
+          this.toast('Ошибка удаления: ' + delMsg, 'err');
           return false;
         }
       },
@@ -68488,34 +68674,134 @@
           try { el.select(); } catch (eSel) { /* noop */ }
         }
       },
-      onBlur: function () { this.focused = false; },
-      onInput: function (e) {
-        var raw = e && e.target
-          ? String(e.target.value == null ? '' : e.target.value) : '';
+      onBlur: function (e) {
+        this.focused = false;
+        var mask = (this.configured && this.maskText && !this.hasNewValue)
+          ? String(this.maskText) : '';
+        var el = (e && e.target) || this.$refs.secretInput;
+        if (el && mask && el.value !== mask) {
+          try { el.value = mask; } catch (eBlur) { /* noop */ }
+        }
+      },
+      _applyNewSecretInput: function (text, el) {
+        var raw = String(text == null ? '' : text).replace(/[\r\n]+/g, '');
         var mask = (this.configured && this.maskText)
           ? String(this.maskText) : '';
-        if (mask && !this.hasNewValue) {
-          if (raw === mask) {
+        if (hasSecretMask(raw)) {
+          if (el && mask) {
+            try { el.value = mask; } catch (_e) { /* noop */ }
+          }
+          this.reveal = false;
+          this.$emit('update:draft', '');
+          return;
+        }
+        if (el) {
+          try {
+            el.value = raw;
+            if (typeof el.setSelectionRange === 'function') {
+              el.setSelectionRange(raw.length, raw.length);
+            }
+          } catch (_e) { /* noop */ }
+        }
+        // Ввод поверх маски — новый ключ по умолчанию скрыт; последующий
+        // ввод в уже начатое значение сохраняет выбранный пользователем
+        // режим показа.
+        this.reveal = false;
+        this.$emit('update:draft', raw);
+      },
+      onBeforeInput: function (e) {
+        if (!e) return;
+        var mask = (this.configured && this.maskText && !this.hasNewValue)
+          ? String(this.maskText) : '';
+        if (!mask) return;
+        var el = e.target || this.$refs.secretInput;
+        if (!el || String(el.value == null ? '' : el.value) !== mask) return;
+        var inputType = String(e.inputType || '');
+        if (/^(delete|history)/i.test(inputType)) {
+          if (typeof e.preventDefault === 'function') e.preventDefault();
+          try { el.value = mask; } catch (_e) { /* noop */ }
+          return;
+        }
+        if (!/^insert/i.test(inputType)) return;
+        var text = null;
+        if (typeof e.data === 'string' && e.data !== '') {
+          text = e.data;
+        } else if (e.dataTransfer
+                   && typeof e.dataTransfer.getData === 'function') {
+          try { text = e.dataTransfer.getData('text/plain'); }
+          catch (_e2) { text = null; }
+        }
+        if (text === null || text === undefined || text === '') {
+          // Clipboard paste without inline data is handled by onPaste;
+          // line-break/empty edits must not turn the mask into a new key.
+          if (inputType !== 'insertFromPaste'
+              && typeof e.preventDefault === 'function') {
+            e.preventDefault();
+          }
+          return;
+        }
+        if (typeof e.preventDefault === 'function') e.preventDefault();
+        this._applyNewSecretInput(String(text), el);
+      },
+      onPaste: function (e) {
+        if (!e) return;
+        var mask = (this.configured && this.maskText && !this.hasNewValue)
+          ? String(this.maskText) : '';
+        if (!mask) return;
+        var el = e.target || this.$refs.secretInput;
+        if (!el || String(el.value == null ? '' : el.value) !== mask) return;
+        var text = '';
+        try {
+          if (e.clipboardData
+              && typeof e.clipboardData.getData === 'function') {
+            text = e.clipboardData.getData('text/plain') || '';
+            if (!text) text = e.clipboardData.getData('text') || '';
+          }
+        } catch (_e) { text = ''; }
+        if (!text) return;
+        if (typeof e.preventDefault === 'function') e.preventDefault();
+        this._applyNewSecretInput(String(text), el);
+      },
+      onInput: function (e) {
+        var target = e && e.target ? e.target : null;
+        var raw = target
+          ? String(target.value == null ? '' : target.value) : '';
+        var mask = (this.configured && this.maskText && !this.hasNewValue)
+          ? String(this.maskText) : '';
+        if (mask) {
+          var inputType = String((e && e.inputType) || '');
+          var data = (e && typeof e.data === 'string') ? e.data : null;
+          if (/^(delete|history)/i.test(inputType)) {
             raw = '';
-          } else if (raw.indexOf(mask) >= 0) {
-            raw = raw.split(mask).join('');
-          } else if (mask.indexOf(raw) === 0) {
+            if (target) {
+              try { target.value = mask; } catch (_e) { /* noop */ }
+            }
+          } else if (raw === '' || raw === mask) {
             raw = '';
-          } else if (raw.indexOf(SECRET_MASK_BULLET) >= 0) {
-            // Caret inside the displayed mask: strip mask prefix/suffix and
-            // keep only the actually typed fragment (no mask tail appended).
-            var pre = 0;
-            while (pre < raw.length && pre < mask.length
-                   && raw.charAt(pre) === mask.charAt(pre)) pre++;
-            var suf = 0;
-            while (suf < raw.length - pre && suf < mask.length - pre
-                   && raw.charAt(raw.length - 1 - suf)
-                      === mask.charAt(mask.length - 1 - suf)) suf++;
-            raw = raw.slice(pre, raw.length - suf);
+            if (target && target.value !== mask) {
+              try { target.value = mask; } catch (_e) { /* noop */ }
+            }
+          } else if (data !== null && data !== '' && hasSecretMask(raw)) {
+            // Browser supplied exact inserted text while the mask was shown.
+            raw = data;
+            if (target && target.value !== raw) {
+              try { target.value = raw; } catch (_e) { /* noop */ }
+            }
+          } else if (hasSecretMask(raw)) {
+            raw = maskEditedInputValue(mask, raw);
+            if (target) {
+              var restore = raw === '' ? mask : raw;
+              if (target.value !== restore) {
+                try { target.value = restore; } catch (_e) { /* noop */ }
+              }
+            }
           }
         }
         if (hasSecretMask(raw)) {
           raw = '';
+          if (mask && target) {
+            try { target.value = mask; } catch (_e) { /* noop */ }
+          }
         }
         this.reveal = this.reveal && raw !== '';
         this.$emit('update:draft', raw);
@@ -68614,13 +68900,15 @@
         }
         this.loading = true;
         this.errorMessage = '';
+        var apiKey = String(this.apiKey || '').trim();
+        if (apiKey && hasSecretMask(apiKey)) apiKey = '';
         try {
           var res = await this.root.api('/api/llm/models', {
             method: 'POST',
             body: JSON.stringify({
               block: this.block || '',
               base_url: base,
-              api_key: String(this.apiKey || '').trim(),
+              api_key: apiKey,
               provider: this.provider || '',
               purpose: this.purpose || 'chat',
               draft: true,
@@ -68637,8 +68925,8 @@
             this.loaded = false;
           }
         } catch (e) {
-          this.errorMessage = (e && e.message)
-            || 'Не удалось получить список моделей';
+          this.errorMessage = humanActionErrorText(
+            e, 'Не удалось получить список моделей');
         } finally {
           this.loading = false;
         }

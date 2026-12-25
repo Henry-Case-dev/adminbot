@@ -913,19 +913,14 @@ def _first_image_item(data) -> dict:
 
 
 def _redact_secret(text, secret: str | None) -> str:
-    """Явно вырезает резолвнутый секрет из текста ДО общей санитизации (R17).
+    """Вырезает резолвнутый секрет из текста общим helper'ом (R17).
 
-    ``safe_text`` маскирует только известные префиксы (`sk-`/`gsk`/…) и
-    секреты из env/``settings``. Ключ провайдера, сохранённый через UI в PG
-    (`keys.image_api_key` через ``hot.get``), в ``settings.IMAGE_API_KEY``
-    может отсутствовать и в этот набор не попадает — поэтому вырезаем его
-    буквальной заменой (образец: ``services.llm_probe.sanitize_error``), а
-    затем прогоняем через ``safe_text`` (пробелы/усечение)."""
+    ``secret_mask.redact_secret_text`` маскирует и точное значение ключа
+    (без учёта регистра), и общие секрето-подобные формы; затем ``safe_text``
+    нормализует пробелы/усечение."""
+    from services import secret_mask
     raw = "" if text is None else str(text)
-    secret = (secret or "").strip()
-    if secret:
-        raw = raw.replace(secret, "***")
-    return safe_text(raw)
+    return safe_text(secret_mask.redact_secret_text(raw, secret or ""))
 
 
 def _host_from_base(base_url: str) -> str:

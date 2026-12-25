@@ -584,3 +584,280 @@ def test_llm_client_note_runtime_route_maps_reserve_and_primary():
     assert snap["active"] == "primary"
     assert snap["active_reserve"] is False
     assert snap["reason_message"] == ""
+
+def test_vision_saved_foreign_host_key_is_not_inherited_by_main_draft(monkeypatch):
+    from services import mca_vision as mv
+    values = {
+        "models.vision_api_base_url": "https://vision.example/v1",
+        "keys.vision_api_key": "sk-vision-secret",
+        "models.vision_model": "vision-model",
+        "models.vision_api_type": "openai_compatible",
+        "models.llm_base_url": "https://main.example/v1",
+        "models.llm_model_name": "main-model",
+        "keys.llm_api_key": "",
+    }
+    monkeypatch.setattr(
+        "services.hot_config.get",
+        lambda key, default=None: values.get(key, default))
+    saved = mv.resolve_route()
+    assert saved.source == "dedicated"
+    assert saved.base_url == "https://vision.example/v1"
+    assert saved.api_key_present is True
+    assert mv.api_key_for(saved) == "sk-vision-secret"
+
+    # Draft cleared to inherit main: the foreign-host Vision key must not be
+    # sent to the main host.
+    draft, inherited = mv.resolve_draft_route(base_url="", model="")
+    assert draft.base_url == "https://main.example/v1"
+    assert draft.model == "main-model"
+    assert draft.api_key_present is False
+    assert inherited == ""
+    assert mv.api_key_for(draft) == ""
+
+    draft_main, inherited_main = mv.resolve_draft_route(
+        base_url="https://main.example/v1", model="vision-model")
+    assert draft_main.base_url == "https://main.example/v1"
+    assert inherited_main == ""
+    assert mv.api_key_for(draft_main) == ""
+
+    # Dedicated endpoint comparison is aligned with host/port (not raw path).
+    assert mv._vision_endpoint_is_dedicated(
+        "https://vision.example/v1", "https://main.example/v1") is True
+    assert mv._vision_endpoint_is_dedicated(
+        "https://main.example/v1", "https://main.example/v2") is False
+    assert mv._vision_endpoint_is_dedicated(
+        "http://127.0.0.1:8000/v1", "http://127.0.0.1:8000/v2") is False
+    assert mv._vision_endpoint_is_dedicated(
+        "http://127.0.0.1:8001/v1", "http://127.0.0.1:8000/v1") is True
+
+
+def test_vision_test_draft_foreign_key_missing_without_network(
+        client, monkeypatch):
+    from services import mca_vision as mv
+    from web.api import routes
+    values = {
+        "models.vision_api_base_url": "https://vision.example/v1",
+        "keys.vision_api_key": "sk-vision-secret",
+        "models.vision_model": "vision-model",
+        "models.vision_api_type": "openai_compatible",
+        "models.llm_base_url": "https://main.example/v1",
+        "models.llm_model_name": "main-model",
+        "keys.llm_api_key": "",
+    }
+    monkeypatch.setattr(
+        "services.hot_config.get",
+        lambda key, default=None: values.get(key, default))
+    called = []
+
+    async def _no_network(*args, **kwargs):
+        called.append((args, kwargs))
+        raise AssertionError("vision probe must not call network")
+
+    monkeypatch.setattr(mv, "probe_connection", _no_network)
+    routes.reset_vision_test_rate_limit()
+    resp = client.post(
+        "/api/vision/test",
+        json={"draft": True, "base_url": "https://main.example/v1",
+              "model": "vision-model", "api_key": ""},
+        headers=_hdr(ADMIN_ID))
+    assert resp.status_code == 200, resp.text
+    body = resp.json()
+    assert body["ok"] is False
+    assert body["error_category"] == "missing_api_key"
+    assert body["user_message"] == "Укажите API-ключ для нового адреса сервера."
+    assert called == []
+
+
+@pytest.mark.parametrize("block", [
+    "intel_history_main", "intel_background_main", "intel_reflection_main",
+])
+def test_probe_draft_inherited_intel_resolves_main_base_model_key(
+        monkeypatch, block):
+    values = {
+        "models.llm_base_url": "https://main.example/v1",
+        "models.llm_model_name": "main-model",
+        "keys.llm_api_key": "main-key",
+    }
+    monkeypatch.setattr(
+        "services.hot_config.get",
+        lambda key, default=None: values.get(key, default))
+    calls = []
+
+    async def fake_openai(base_url, api_key="", model="", kind="chat",
+                          timeout=None, **kwargs):
+        calls.append((base_url, api_key, model, kind))
+        return {"ok": True, "status": "ok", "http_status": 200,
+                "latency_ms": 1, "checked_at": "2026-12-25T00:00:00Z"}
+
+    monkeypatch.setattr(llm_probe, "probe_openai", fake_openai)
+    res = asyncio.run(llm_probe.probe_block(block, "", "", "", draft=True))
+    assert res["ok"] is True, res
+    assert calls == [("https://main.example/v1", "main-key", "main-model",
+                      "chat")]
+    # Draft probe never mutates working values.
+    assert values["models.llm_base_url"] == "https://main.example/v1"
+
+
+def test_probe_draft_inherited_embeddings_fallback_rules(monkeypatch):
+    values = {
+        "models.embedding_model_name": "primary-model",
+        "models.embedding_fallback_base_url": "https://legacy.example/v1",
+        "models.embedding_fallback_model": "legacy-model",
+        "models.embedding_fallback1_base_url": "https://fb1.example/v1",
+        "models.embedding_fallback1_model": "fb1-model",
+        "keys.embedding_fallback_api_key": "legacy-key",
+        "keys.embedding_fallback_api_key_2": "key2",
+    }
+    monkeypatch.setattr(
+        "services.hot_config.get",
+        lambda key, default=None: values.get(key, default))
+    calls = []
+
+    async def fake_openai(base_url, api_key="", model="", kind="chat",
+                          timeout=None, **kwargs):
+        calls.append((base_url, api_key, model, kind))
+        return {"ok": True, "status": "ok", "http_status": 200,
+                "latency_ms": 1, "checked_at": "2026-12-25T00:00:00Z"}
+
+    monkeypatch.setattr(llm_probe, "probe_openai", fake_openai)
+
+    res1 = asyncio.run(llm_probe.probe_block(
+        "embeddings_fallback1", "", "", "", draft=True))
+    assert res1["ok"] is True, res1
+    assert calls[-1] == ("https://legacy.example/v1", "legacy-key",
+                         "legacy-model", "embeddings")
+
+    res2 = asyncio.run(llm_probe.probe_block(
+        "embeddings_fallback2", "", "", "", draft=True))
+    assert res2["ok"] is True, res2
+    assert calls[-1] == ("https://fb1.example/v1", "key2",
+                         "fb1-model", "embeddings")
+
+    # New host without a key: honest missing_api_key, no network.
+    calls.clear()
+    blocked = asyncio.run(llm_probe.probe_block(
+        "embeddings_fallback2", "https://new.example/v1", "", "", draft=True))
+    assert blocked["ok"] is False
+    assert blocked["error_category"] == "missing_api_key"
+    assert blocked["user_message"] == "Укажите API-ключ для нового адреса сервера."
+    assert calls == []
+
+
+def test_probe_draft_inherited_intel_new_host_requires_key(monkeypatch):
+    values = {
+        "models.llm_base_url": "https://main.example/v1",
+        "models.llm_model_name": "main-model",
+        "keys.llm_api_key": "main-key",
+        "models.intel_history_base_url": "https://intel.example/v1",
+        "models.intel_history_model_name": "intel-model",
+        "keys.intel_history_api_key": "intel-key",
+    }
+    monkeypatch.setattr(
+        "services.hot_config.get",
+        lambda key, default=None: values.get(key, default))
+    calls = []
+
+    async def fake_openai(*args, **kwargs):
+        calls.append((args, kwargs))
+        return {"ok": True, "status": "ok", "http_status": 200,
+                "latency_ms": 1}
+
+    monkeypatch.setattr(llm_probe, "probe_openai", fake_openai)
+    # Empty draft inherits main base/model + main key (not the foreign intel key).
+    res = asyncio.run(llm_probe.probe_block(
+        "intel_history_main", "", "", "", draft=True))
+    assert res["ok"] is True, res
+    assert calls[-1][0][:3] == ("https://main.example/v1", "main-key",
+                                "main-model")
+    # Explicit new host without key is refused before network.
+    calls.clear()
+    blocked = asyncio.run(llm_probe.probe_block(
+        "intel_history_main", "https://new.example/v1", "new-model", "",
+        draft=True))
+    assert blocked["ok"] is False
+    assert blocked["error_category"] == "missing_api_key"
+    assert blocked["user_message"] == "Укажите API-ключ для нового адреса сервера."
+    assert calls == []
+
+
+def test_early_probe_refusals_always_have_category_and_human_message(
+        monkeypatch):
+    monkeypatch.setattr(
+        "services.hot_config.get", lambda key, default=None: "")
+    monkeypatch.setattr(
+        llm_probe, "_resolve_reference_profile", lambda block: None)
+
+    class _NoNet:
+        def __init__(self, *args, **kwargs):
+            raise AssertionError("network must not be called")
+
+    monkeypatch.setattr(llm_probe.httpx, "AsyncClient", _NoNet)
+
+    for result in (
+        asyncio.run(llm_probe.probe_openai("", "sk-x", "m")),
+        asyncio.run(llm_probe.probe_block("direct_main", "", "", "")),
+        asyncio.run(llm_probe.list_models("direct_main", "", "", draft=True)),
+    ):
+        assert result["ok"] is False
+        assert result.get("error_category") == "not_configured", result
+        assert "Укажите адрес сервера" in result.get("user_message", ""), result
+
+    missing_key = asyncio.run(
+        llm_probe.probe_block("direct_fallback", "https://api.example/v1",
+                              "m", ""))
+    assert missing_key["error_category"] == "not_configured"
+    assert missing_key["user_message"] == "Укажите API-ключ подключения."
+
+    bad_url = asyncio.run(llm_probe.probe_block(
+        "direct_main", "ftp://127.0.0.1/v1", "m", "sk-x", draft=True))
+    assert bad_url["error_category"] == pr.CATEGORY_BAD_URL
+    assert "Проверьте адрес сервера" in bad_url["user_message"]
+
+    mask = "\u2022" * 8 + "1111"
+    masked = asyncio.run(llm_probe.probe_openai(
+        "https://api.example/v1", mask, "m"))
+    assert masked["error_category"] == "config_defect"
+    assert masked["user_message"]
+    masked_models = asyncio.run(llm_probe.list_models(
+        "direct_main", "https://api.example/v1", mask, draft=True))
+    assert masked_models["error_category"] == "config_defect"
+    assert masked_models["user_message"]
+
+    search = asyncio.run(llm_probe.probe_block("search_keys:bad", "", "", ""))
+    assert search["error_category"] == "config_defect"
+    assert search["user_message"] == "Неизвестный блок проверки."
+
+    share = asyncio.run(llm_probe.probe_block("media_share", "", "", ""))
+    assert share["error_category"] == "not_configured"
+    assert share["user_message"] == "Укажите ключ доступа."
+
+
+def test_revoke_key_flow_reports_unified_config_error_without_network(
+        client, monkeypatch):
+    from web.api import routes
+    monkeypatch.setattr(
+        "services.hot_config.get", lambda key, default=None: "")
+    called = []
+
+    async def _no_network(*args, **kwargs):
+        called.append((args, kwargs))
+        raise AssertionError("network must not be called")
+
+    monkeypatch.setattr(llm_probe, "_post_json", _no_network)
+    cleared = client.post(
+        "/api/config",
+        json={"items": [{"key": "keys.llm_api_key", "value": ""}]},
+        headers=_hdr(ADMIN_ID))
+    assert cleared.status_code == 200, cleared.text
+    routes.reset_llm_test_rate_limit()
+    resp = client.post(
+        "/api/llm/test",
+        json={"block": "direct_main", "base_url": "https://api.example/v1",
+              "model": "m", "api_key": ""},
+        headers=_hdr(ADMIN_ID))
+    assert resp.status_code == 200, resp.text
+    body = resp.json()
+    assert body["ok"] is False
+    assert body["error_category"] == "not_configured"
+    assert "Укажите API-ключ" in body.get("user_message", "")
+    assert called == []

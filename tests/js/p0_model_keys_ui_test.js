@@ -92,30 +92,97 @@ assert(comp, 'secret-field должен быть зарегистрирован'
   // ── 2. Ввод заменяет маску, композит не уходит как ключ ─────────────────
   {
     const emitted = [];
-    const ctx = Object.assign({}, comp.computed, {
-      configured: true, last4: '349c', draft: '', reveal: true,
-      $emit: function (ev, v) { emitted.push(v); },
-    });
-    Object.defineProperty(ctx, 'maskText', {
-      get: function () { return comp.computed.maskText.call(this); },
-    });
-    Object.defineProperty(ctx, 'hasNewValue', {
-      get: function () { return comp.computed.hasNewValue.call(this); },
-    });
+    function makeCtx(last4) {
+      const c = Object.assign({}, comp.methods, {
+        configured: true, last4: last4, draft: '', reveal: false,
+        $emit: function (ev, v) { emitted.push(v); },
+      });
+      Object.defineProperty(c, 'maskText', {
+        get: function () { return comp.computed.maskText.call(this); },
+      });
+      Object.defineProperty(c, 'hasNewValue', {
+        get: function () { return comp.computed.hasNewValue.call(this); },
+      });
+      Object.defineProperty(c, 'displayValue', {
+        get: function () { return comp.computed.displayValue.call(this); },
+      });
+      Object.defineProperty(c, 'inputType', {
+        get: function () { return comp.computed.inputType.call(this); },
+      });
+      return c;
+    }
+    const ctx = makeCtx('349c');
     const mask = ctx.maskText;
+    assert.strictEqual(mask, '\u2022'.repeat(8) + '349c');
     comp.methods.onInput.call(ctx, { target: { value: mask } });
     assert.strictEqual(emitted.pop(), '', 'чистая маска не становится ключом');
-    comp.methods.onInput.call(ctx, { target: { value: mask + 'typed' } });
-    assert.strictEqual(emitted.pop(), 'typed', 'композит маски очищается');
-    // D1: курсор внутри маски + ввод заменяет маску целиком, без пуль и
-    // хвоста, сохраняя регистр введённого ключа.
-    const insideRaw = mask.slice(0, 4) + 'sk-INSIDE-1234'
-      + mask.slice(4);
-    comp.methods.onInput.call(ctx, { target: { value: insideRaw } });
+    // Real typing while mask is shown: beforeinput replaces the mask wholly
+    // with the exact typed value, preserves case, no bullets/tail.
+    const el = { value: mask, setSelectionRange: function (a, b) { this.sel = [a, b]; } };
+    let prevented = false;
+    comp.methods.onBeforeInput.call(ctx, {
+      target: el, inputType: 'insertText', data: 'sk-INSIDE-1234',
+      preventDefault: function () { prevented = true; },
+    });
+    assert.strictEqual(prevented, true, 'beforeinput перехватывает ввод поверх маски');
     assert.strictEqual(emitted.pop(), 'sk-INSIDE-1234',
       'ввод внутри маски даёт только введённый ключ (регистр сохранён)');
+    assert.strictEqual(el.value, 'sk-INSIDE-1234');
+    assert.deepStrictEqual(el.sel, [14, 14], 'курсор после точного ключа');
+
+    // Mask suffix collision: key ending with the same last4 and starting with
+    // the same chars must not be trimmed/matched against mask characters.
+    const ctx2 = makeCtx('1234');
+    const mask2 = ctx2.maskText;
+    const el2 = { value: mask2, setSelectionRange: function () {} };
+    comp.methods.onBeforeInput.call(ctx2, {
+      target: el2, inputType: 'insertText', data: 'sk-1234',
+      preventDefault: function () {},
+    });
+    assert.strictEqual(emitted.pop(), 'sk-1234',
+      'ключ с суффиксом last4 сохраняется полностью');
+    assert.strictEqual(el2.value, 'sk-1234');
+
+    const el3 = { value: mask2, setSelectionRange: function () {} };
+    let pastePrevented = false;
+    comp.methods.onPaste.call(ctx2, {
+      target: el3,
+      clipboardData: { getData: function () { return 'sk-1234'; } },
+      preventDefault: function () { pastePrevented = true; },
+    });
+    assert.strictEqual(pastePrevented, true, 'paste поверх маски перехвачен');
+    assert.strictEqual(emitted.pop(), 'sk-1234', 'вставка сохраняется точно');
+    assert.strictEqual(el3.value, 'sk-1234');
+
+    // Fallback input (programmatic fill): direct key without mask chars is
+    // accepted as-is (no suffix trimming); composite with residual mask is
+    // rejected rather than guessed.
+    comp.methods.onInput.call(ctx, { target: { value: 'sk-1234' } });
+    assert.strictEqual(emitted.pop(), 'sk-1234',
+      'прямой ввод без символов маски не обрезается по last4');
+    comp.methods.onInput.call(ctx, {
+      target: { value: mask.slice(0, 4) + 'sk-NEW' + mask.slice(4) },
+    });
+    assert.strictEqual(emitted.pop(), '',
+      'остаток маски в fallback не превращается в ключ');
     comp.methods.onInput.call(ctx, { target: { value: '\u2022'.repeat(8) } });
     assert.strictEqual(emitted.pop(), '', 'только пули — не ключ');
+
+    emitted.length = 0;
+    const el4 = { value: mask };
+    let delPrevented = false;
+    comp.methods.onBeforeInput.call(ctx, {
+      target: el4, inputType: 'deleteContentBackward',
+      preventDefault: function () { delPrevented = true; },
+    });
+    assert.strictEqual(delPrevented, true, 'удаление внутри маски перехвачено');
+    assert.strictEqual(el4.value, mask, 'маска восстановлена после удаления');
+    assert.strictEqual(emitted.length, 0, 'удаление не создаёт черновик ключа');
+
+    const el5 = { value: '' };
+    comp.methods.onBlur.call(ctx, { target: el5 });
+    assert.strictEqual(el5.value, mask, 'blur восстанавливает отображение маски');
+
     ctx.reveal = true;
     comp.methods.onInput.call(ctx, { target: { value: 'sk-brand-new' } });
     assert.strictEqual(emitted.pop(), 'sk-brand-new');
@@ -123,6 +190,14 @@ assert(comp, 'secret-field должен быть зарегистрирован'
     comp.methods.onInput.call(ctx, { target: { value: '' } });
     assert.strictEqual(emitted.pop(), '');
     assert.strictEqual(ctx.reveal, false, 'очистка сбрасывает reveal');
+
+    const typedCtx = makeCtx('349c');
+    typedCtx.draft = 'sk-new';
+    assert.strictEqual(typedCtx.displayValue, 'sk-new');
+    assert.strictEqual(typedCtx.inputType, 'password',
+      'новый ключ по умолчанию скрыт');
+    assert.strictEqual(comp.computed.canReveal.call(typedCtx), true,
+      'глаз доступен только для нового ввода');
   }
 
   // ── 3. Атомарное сохранение: адрес+модель+ключ в одном пакете ───────────
@@ -452,6 +527,23 @@ assert(comp, 'secret-field должен быть зарегистрирован'
     });
     await mp.methods.loadModels.call(noBase);
     assert.strictEqual(noBase.errorMessage, 'Сначала укажите адрес сервера.');
+
+    // Saved-secret mask must never be sent to models endpoint.
+    const maskCalls = [];
+    const maskCtx = Object.assign({}, mp.methods, {
+      baseUrl: 'https://api.example/v1', apiKey: '\u2022'.repeat(8) + '1234',
+      block: 'direct_main', provider: '', purpose: 'chat', loading: false,
+      loaded: false, open: false, models: [], filter: '', errorMessage: '',
+      root: { api: async function (url, opts) {
+        maskCalls.push({ url: url, opts: opts });
+        return { ok: true, models: ['m1'] };
+      } },
+      $emit: function () {}, $nextTick: function (fn) { fn(); },
+    });
+    await mp.methods.loadModels.call(maskCtx);
+    const maskBody = JSON.parse(maskCalls[0].opts.body);
+    assert.strictEqual(maskBody.api_key, '', 'маска не уходит в список моделей');
+    assert.strictEqual(JSON.stringify(maskBody).indexOf('\u2022'), -1);
   }
 
   // ── 9. Статус подключения инвалидируется при изменении черновика ───────
@@ -459,28 +551,38 @@ assert(comp, 'secret-field должен быть зарегистрирован'
     const conn = { id: 'c1', name: 'Свой провайдер', provider: 'custom',
       base_url: 'https://a.example/v1', model: 'm1', purpose: 'chat',
       has_key: true, key_last4: '1234' };
-    const savedFp = JSON.stringify({ name: conn.name,
-      provider: conn.provider, base_url: conn.base_url, model: conn.model,
-      purpose: conn.purpose, api_key: '' });
+    const okApi = async function () {
+      return { ok: true, http_status: 200, latency_ms: 12,
+               error_category: '', checked_at: '2026-12-25T07:00:00Z' };
+    };
+    // Fingerprint of the saved connection (empty draft key): computed via
+    // testConnectionDraft so the test never depends on a hand-copied shape.
+    const savedCtxx = Object.assign({}, methods, {
+      connectionDraft: { name: conn.name, provider: conn.provider,
+        base_url: conn.base_url, model: conn.model, purpose: conn.purpose,
+        api_key: '' },
+      connectionEditingId: 'c1', connectionTesting: false,
+      connectionSaving: false, connectionFieldErrors: {}, connectionError: '',
+      blockResults: {}, blockTestMeta: {}, api: okApi,
+    });
+    await methods.testConnectionDraft.call(savedCtxx);
+    const savedFp = savedCtxx.connectionTestFingerprint;
+    assert.ok(savedFp.indexOf('"api_key_present":false') >= 0,
+      'отпечаток сохранённого подключения не содержит raw api_key');
     const ctx = Object.assign({}, methods, {
-      blockResults: { 'connection:c1': { ok: true, text: 'OK 200',
-        fingerprint: savedFp } },
-      blockTestMeta: { 'connection:c1': { ok: true, text: 'OK 200',
-        fingerprint: savedFp } },
+      blockResults: savedCtxx.blockResults,
+      blockTestMeta: savedCtxx.blockTestMeta,
     });
     assert.strictEqual(methods.connectionRowStatus.call(ctx, conn).text,
       'Доступна');
+    // Non-empty saved key: fingerprint uses digest+presence, never raw key.
     const draftCtxx = Object.assign({}, methods, {
       connectionDraft: { name: conn.name, provider: conn.provider,
         base_url: conn.base_url, model: conn.model, purpose: conn.purpose,
         api_key: 'sk-new' },
       connectionEditingId: 'c1', connectionTesting: false,
       connectionSaving: false, connectionFieldErrors: {}, connectionError: '',
-      blockResults: {}, blockTestMeta: {},
-      api: async function () {
-        return { ok: true, http_status: 200, latency_ms: 12,
-                 error_category: '', checked_at: '2026-12-25T07:00:00Z' };
-      },
+      blockResults: {}, blockTestMeta: {}, api: okApi,
     });
     await methods.testConnectionDraft.call(draftCtxx);
     assert.strictEqual(
@@ -490,11 +592,25 @@ assert(comp, 'secret-field должен быть зарегистрирован'
     assert.strictEqual(
       draftCtxx.blockTestMeta['connection:c1'].fingerprint,
       draftCtxx.connectionTestFingerprint);
+    assert.strictEqual(draftCtxx.connectionTestFingerprint.indexOf('sk-new'), -1,
+      'отпечаток нового ключа не хранит raw секрет');
+    assert.ok(draftCtxx.connectionTestFingerprint.indexOf('"api_key_present":true') >= 0,
+      'отпечаток различает наличие нового ключа');
     ctx.blockResults = draftCtxx.blockResults;
     ctx.blockTestMeta = draftCtxx.blockTestMeta;
     assert.strictEqual(methods.connectionRowStatus.call(ctx, conn).text,
       'Данные устарели',
       'несохранённый ключ/адрес не превращают сохранённую строку в «Доступна»');
+    // Two similar keys produce different fingerprints (collision resistance).
+    const other = Object.assign({}, draftCtxx, {
+      connectionDraft: Object.assign({}, draftCtxx.connectionDraft,
+                                     { api_key: 'sk-neX' }),
+      blockResults: {}, blockTestMeta: {}, connectionTestResult: null,
+    });
+    await methods.testConnectionDraft.call(other);
+    assert.notStrictEqual(other.connectionTestFingerprint,
+      draftCtxx.connectionTestFingerprint,
+      'разные ключи дают разные отпечатки');
   }
 
   // ── 10. D5: dirty/Save по фактическому diff с сохранённым ───────────────
@@ -655,6 +771,345 @@ assert(comp, 'secret-field должен быть зарегистрирован'
     methods._dismissSaveFailureToasts.call(ctx);
     assert.strictEqual(ctx.toasts.length, 1);
     assert.strictEqual(ctx.toasts[0].id, '3');
+  }
+
+  // ── 16. Отмена не-ролевой формы (image/vision) сбрасывает черновики ──────
+  {
+    const block = {
+      id: 'vision', title: 'Распознавание изображений',
+      fields: [
+        { key: 'models.vision_api_base_url', role: 'base_url' },
+        { key: 'models.vision_model', role: 'model' },
+        { key: 'keys.vision_api_key', role: 'api_key', secret: true },
+      ],
+    };
+    const savedFp = methods.blockDraftFingerprint.call({
+      blockDrafts: {}, configItems: [
+        { key: 'models.vision_api_base_url',
+          value: 'https://main.example/v1' },
+        { key: 'models.vision_model', value: 'main-model' },
+        { key: 'keys.vision_api_key', secret: true,
+          value: { configured: true, last4: '1111' } },
+      ],
+      blockFieldConfigured: methods.blockFieldConfigured,
+      blockFieldValue: methods.blockFieldValue,
+    }, block);
+    const ctx = Object.assign({}, methods, {
+      blockDrafts: {
+        'models.vision_api_base_url': 'https://new.example/v1',
+        'models.vision_model': 'other-model',
+        'keys.vision_api_key': 'sk-draft',
+      },
+      blockFieldErrors: { vision: { x: 'err' } },
+      blockSaveError: { vision: 'save err' },
+      connectionSettingsOpen: { vision: true },
+      blockResults: { vision: { ok: true, text: 'draft', fingerprint: 'draft-fp' } },
+      blockTestMeta: { vision: { ok: true, fingerprint: 'draft-fp' } },
+      configItems: [
+        { key: 'models.vision_api_base_url',
+          value: 'https://main.example/v1' },
+        { key: 'models.vision_model', value: 'main-model' },
+        { key: 'keys.vision_api_key', secret: true,
+          value: { configured: true, last4: '1111' } },
+      ],
+    });
+    ctx._clearBlockDrafts = methods._clearBlockDrafts;
+    methods.cancelProviderBlockEdit.call(ctx, block);
+    assert.strictEqual(ctx.blockDrafts['models.vision_api_base_url'], undefined);
+    assert.strictEqual(ctx.blockDrafts['models.vision_model'], undefined);
+    assert.strictEqual(ctx.blockDrafts['keys.vision_api_key'], undefined);
+    assert.strictEqual(ctx.blockFieldErrors.vision, undefined);
+    assert.strictEqual(ctx.blockSaveError.vision, undefined);
+    assert.strictEqual(ctx.connectionSettingsOpen.vision, false);
+    assert.strictEqual(ctx.blockResults.vision, undefined,
+      'результат отброшенного черновика снят при отмене');
+    assert.strictEqual(ctx.blockTestMeta.vision, undefined);
+    // Saved config is untouched.
+    assert.strictEqual(ctx.configItems[0].value, 'https://main.example/v1');
+    assert.strictEqual(ctx.configItems[2].value.configured, true);
+    assert.ok(savedFp.length > 0);
+  }
+
+  // ── 17. modelTaskDraftDirty: фактический diff, маска, revert ──────────────
+  {
+    const legacyTask = {
+      id: 'task.legacy', source: 'legacy',
+      legacy: { base_url: 'https://a.example/v1', model: 'm1',
+                display_name: 'Старое' },
+      assignment: null, role: 'answers',
+    };
+    const ctx = Object.assign({}, methods, {
+      modelTaskId: 'task.legacy', textTasks: [legacyTask],
+      modelTaskEditorTask: legacyTask,
+      modelTaskDraft: { mode: 'own', primary: '', reserve: '',
+        base_url: 'https://a.example/v1', model: 'm1',
+        display_name: 'Старое', secret: '' },
+      modelTaskDirty: false, modelTaskCheck: { ok: true, text: 'OK' },
+      modelTaskError: '',
+    });
+    methods.modelTaskDraftChanged.call(ctx);
+    assert.strictEqual(ctx.modelTaskDirty, false,
+      'неизменённый legacy-черновик не dirty');
+    assert.ok(ctx.modelTaskCheck, 'check сохраняется без реального изменения');
+    ctx.modelTaskDraft.model = 'm2';
+    methods.modelTaskDraftChanged.call(ctx);
+    assert.strictEqual(ctx.modelTaskDirty, true);
+    assert.strictEqual(ctx.modelTaskCheck, null,
+      'реальное изменение сбрасывает результат проверки');
+    ctx.modelTaskDraft.model = 'm1';
+    methods.modelTaskDraftChanged.call(ctx);
+    assert.strictEqual(ctx.modelTaskDirty, false,
+      'возврат к сохранённому снимает dirty');
+    ctx.modelTaskDraft.secret = '\u2022'.repeat(8) + '1111';
+    methods.modelTaskDraftChanged.call(ctx);
+    assert.strictEqual(ctx.modelTaskDirty, false, 'маска не считается новым ключом');
+    ctx.modelTaskDraft.secret = 'sk-new';
+    methods.modelTaskDraftChanged.call(ctx);
+    assert.strictEqual(ctx.modelTaskDirty, true, 'новый секрет = изменение');
+    ctx.modelTaskDraft.secret = '';
+    methods.modelTaskDraftChanged.call(ctx);
+    assert.strictEqual(ctx.modelTaskDirty, false, 'очистка секрета возвращает сохранённое');
+
+    const ownTask = {
+      id: 'task.own', source: 'own', role: 'answers',
+      assignment: { mode: 'own', primary: 'answers.primary', reserve: '' },
+    };
+    const ownCtx = Object.assign({}, methods, {
+      modelTaskId: 'task.own', textTasks: [ownTask],
+      modelTaskEditorTask: ownTask,
+      modelTaskDraft: { mode: 'own', primary: 'answers.primary',
+        reserve: '', base_url: '', model: '', display_name: '', secret: '' },
+      modelTaskDirty: false, modelTaskCheck: null, modelTaskError: '',
+    });
+    methods.modelTaskDraftChanged.call(ownCtx);
+    assert.strictEqual(ownCtx.modelTaskDirty, false);
+    ownCtx.modelTaskDraft.primary = 'connection:c1';
+    methods.modelTaskDraftChanged.call(ownCtx);
+    assert.strictEqual(ownCtx.modelTaskDirty, true);
+    ownCtx.modelTaskDraft.primary = 'answers.primary';
+    methods.modelTaskDraftChanged.call(ownCtx);
+    assert.strictEqual(ownCtx.modelTaskDirty, false, 'revert primary снимает dirty');
+    ownCtx.modelTaskDraft.reserve = 'service.primary';
+    methods.modelTaskDraftChanged.call(ownCtx);
+    assert.strictEqual(ownCtx.modelTaskDirty, true, 'reserve учитывается');
+    ownCtx.modelTaskDraft.reserve = '';
+    ownCtx.modelTaskDraft.mode = 'inherit';
+    methods.modelTaskDraftChanged.call(ownCtx);
+    assert.strictEqual(ownCtx.modelTaskDirty, true, 'смена режима на inherit = изменение');
+    ownCtx.modelTaskDraft.mode = 'own';
+    methods.modelTaskDraftChanged.call(ownCtx);
+    assert.strictEqual(ownCtx.modelTaskDirty, false, 'возврат режима снимает dirty');
+
+    const inheritedTask = {
+      id: 'task.inh', source: 'inherited', role: 'answers',
+      assignment: null,
+    };
+    const inhCtx = Object.assign({}, methods, {
+      modelTaskId: 'task.inh', textTasks: [inheritedTask],
+      modelTaskEditorTask: inheritedTask,
+      modelTaskDraft: { mode: 'inherit', primary: '', reserve: '',
+        base_url: '', model: '', display_name: '', secret: '' },
+      modelTaskDirty: false, modelTaskCheck: null, modelTaskError: '',
+    });
+    methods.modelTaskDraftChanged.call(inhCtx);
+    assert.strictEqual(inhCtx.modelTaskDirty, false);
+    inhCtx.modelTaskDraft.mode = 'own';
+    methods.modelTaskDraftChanged.call(inhCtx);
+    assert.strictEqual(inhCtx.modelTaskDirty, true);
+    inhCtx.modelTaskDraft.mode = 'inherit';
+    methods.modelTaskDraftChanged.call(inhCtx);
+    assert.strictEqual(inhCtx.modelTaskDirty, false);
+  }
+
+  // ── 18. testModelTask: admin_connection категория и человеческий текст ────
+  {
+    const task = {
+      id: 'task.own', source: 'own', role: 'answers',
+      assignment: { mode: 'own', primary: 'connection:c1', reserve: '' },
+      supports_reserve: false,
+    };
+    const ctx = Object.assign({}, methods, {
+      modelTaskId: 'task.own', textTasks: [task],
+      modelTaskEditorTask: task,
+      modelTaskDraft: { mode: 'own', primary: 'connection:c1',
+        reserve: '', base_url: '', model: '', display_name: '', secret: '' },
+      modelTaskDirty: false, modelTaskTesting: false, modelTaskSaving: false,
+      modelTaskCheck: null, modelTaskError: '',
+      api: async function () {
+        const e = { name: 'ApiError', status: 0, message: 'network' };
+        throw e;
+      },
+    });
+    await methods.testModelTask.call(ctx);
+    const chk = ctx.modelTaskCheck;
+    assert.strictEqual(chk.ok, false);
+    assert.strictEqual(chk.error_category, 'admin_connection',
+      'сетевая ошибка админки классифицирована как admin_connection');
+    assert.ok(chk.text.indexOf('Не удалось связаться с админкой') >= 0);
+    assert.ok(chk.at > 0);
+    assert.strictEqual(methods.modelTaskStatus.call(ctx).text,
+      'Нет связи с админкой',
+      'состояние отличается от ошибки провайдера');
+    assert.strictEqual(chk.error_category === 'transport_error', false);
+
+    // modelTaskPayload never sends a mask as a new legacy secret.
+    const legacy = { id: 'task.legacy', source: 'legacy', role: 'answers',
+      legacy: { base_url: 'https://a.example/v1', model: 'm1',
+                display_name: 'Старое' } };
+    const pctx = Object.assign({}, methods, {
+      modelTaskId: 'task.legacy', textTasks: [legacy],
+      modelTaskEditorTask: legacy,
+      modelTaskDraft: { mode: 'own', primary: '', reserve: '',
+        base_url: 'https://a.example/v1', model: 'm1', display_name: 'Старое',
+        secret: '\u2022'.repeat(8) + '1111' },
+    });
+    assert.strictEqual(methods.modelTaskPayload.call(pctx).secret, '',
+      'маска не уходит как секрет');
+    pctx.modelTaskDraft.secret = 'sk-exact';
+    assert.strictEqual(methods.modelTaskPayload.call(pctx).secret, 'sk-exact');
+  }
+
+  // ── 19. Сетевые ошибки сохранения: человеческое сообщение админки ─────────
+  {
+    function netError() {
+      return { name: 'ApiError', status: 0, message: 'network' };
+    }
+    const block = { id: 'direct_main', title: 'Основная', fields: [
+      { key: 'models.llm_model_name', role: 'model' },
+    ] };
+    const toasts = [];
+    const saveCtx = Object.assign({}, methods, {
+      blockDrafts: { 'models.llm_model_name': 'm2' },
+      blockSaving: {}, blockSaveError: {}, blockFieldErrors: {},
+      configItems: [{ key: 'models.llm_model_name', per_chat: false }],
+      toast: function (m, k) { toasts.push([m, k]); },
+      persistItems: async function () { throw netError(); },
+    });
+    await methods.saveBlock.call(saveCtx, block);
+    assert.ok(saveCtx.blockSaveError.direct_main.indexOf(
+      'Не удалось связаться с админкой') >= 0,
+      'saveBlock показывает человеческую ошибку админки');
+    assert.strictEqual(saveCtx.blockSaveError.direct_main.indexOf('network'), -1);
+    assert.ok(toasts.some(function (t) {
+      return t[0].indexOf('Не удалось связаться с админкой') >= 0;
+    }), 'тост saveBlock без сырого network');
+    assert.strictEqual(saveCtx.blockDrafts['models.llm_model_name'], 'm2',
+      'черновик сохранён при ошибке');
+
+    // Real persistItems classifies network failure reason as human message.
+    const pctx = Object.assign({}, methods, {
+      api: async function () { throw netError(); },
+      saving: new Set(), configChatUpdatedAt: null, activeChatId: null,
+      _opSeq: 0, _scopeGuard: function () { return true; },
+      _serializeValue: function (v) { return JSON.stringify(v); },
+      toast: function () {},
+    });
+    const pres = await methods.persistItems.call(pctx, [{
+      key: 'models.llm_model_name', value: 'm2', per_chat: false,
+    }], { silent: true });
+    assert.strictEqual(pres.state, 'error');
+    assert.ok(pres.failed[0].reason.indexOf('Не удалось связаться с админкой') >= 0,
+      'persistItems не отдаёт сырой network как причину');
+    assert.strictEqual(pres.failed[0].reason.indexOf('network'), -1);
+
+    // saveConnection network error: human hint, draft preserved.
+    const cToasts = [];
+    const cctx = Object.assign({}, methods, {
+      connectionDraft: { name: 'N', provider: 'custom',
+        base_url: 'https://a.example/v1', model: 'm1', purpose: 'chat',
+        api_key: 'sk-new' },
+      connectionEditingId: null, connectionSaving: false,
+      connectionTesting: false, connectionError: '',
+      connectionFieldErrors: {},
+      toast: function (m, k) { cToasts.push([m, k]); },
+      api: async function () { throw netError(); },
+    });
+    await methods.saveConnection.call(cctx);
+    assert.ok(cctx.connectionError.indexOf('Не удалось связаться с админкой') >= 0,
+      'saveConnection показывает человеческую ошибку админки');
+    assert.strictEqual(cctx.connectionError.indexOf('network'), -1);
+    assert.strictEqual(cctx.connectionDraft.api_key, 'sk-new',
+      'введённый ключ не теряется при сетевой ошибке');
+
+    // deleteKeyItem network error human message (no raw network).
+    const dToasts = [];
+    const dctx = Object.assign({}, methods, {
+      keyDrafts: {}, blockDrafts: {}, configItems: [
+        { key: 'keys.llm_api_key', title: 'Ключ LLM', secret: true },
+      ],
+      _findConfigItem: methods._findConfigItem,
+      toast: function (m, k) { dToasts.push([m, k]); },
+      api: async function () { throw netError(); },
+    });
+    const removed = await methods.deleteKeyItem.call(dctx, 'keys.llm_api_key');
+    assert.strictEqual(removed, false);
+    assert.ok(dToasts[dToasts.length - 1][0].indexOf(
+      'Не удалось связаться с админкой') >= 0,
+      'deleteKeyItem показывает человеческую ошибку админки');
+    assert.strictEqual(dToasts[dToasts.length - 1][0].indexOf('network'), -1);
+  }
+
+  // ── 20. Отмена/сохранение подключения очищает connection:<id> результат ───
+  {
+    const conn = { id: 'c1', name: 'N', provider: 'custom',
+      base_url: 'https://a.example/v1', model: 'm1', purpose: 'chat',
+      api_key: '' };
+    const ctx = Object.assign({}, methods, {
+      connectionEditorOpen: true, connectionEditingId: 'c1',
+      connectionDraft: Object.assign({}, conn), connectionDraftBase: conn,
+      connectionSaving: false, connectionTesting: false,
+      connectionError: '', connectionFieldErrors: {},
+      connectionTestResult: { ok: true }, connectionTestFingerprint: 'fp',
+      connectionReturnFocus: null,
+      blockResults: { 'connection:c1': { ok: true, text: 'OK',
+        fingerprint: 'fp' } },
+      blockTestMeta: { 'connection:c1': { ok: true, fingerprint: 'fp' } },
+    });
+    methods.closeConnectionEditor.call(ctx);
+    assert.strictEqual(ctx.connectionEditorOpen, false);
+    assert.strictEqual(ctx.connectionDraft, null);
+    assert.strictEqual(ctx.blockResults['connection:c1'], undefined,
+      'cancel очищает connection result');
+    assert.strictEqual(ctx.blockTestMeta['connection:c1'], undefined,
+      'cancel очищает connection meta');
+
+    // Save without matching tested result clears stale connection result and
+    // raw key from reactive draft.
+    const snap = {
+      connections: [{ id: 'c1', name: 'N', provider: 'custom',
+        base_url: 'https://a.example/v1', model: 'm1', purpose: 'chat',
+        has_key: true, key_last4: '2222' }],
+      text_routing: null, text_tasks: [],
+    };
+    const sctx = Object.assign({}, methods, {
+      connectionEditorOpen: true, connectionEditingId: 'c1',
+      connectionDraft: { name: 'N', provider: 'custom',
+        base_url: 'https://a.example/v1', model: 'm1', purpose: 'chat',
+        api_key: 'sk-saved-secret' },
+      connectionDraftBase: { name: 'N', provider: 'custom',
+        base_url: 'https://a.example/v1', model: 'm1', purpose: 'chat' },
+      connectionSaving: false, connectionTesting: false,
+      connectionError: '', connectionFieldErrors: {},
+      connectionTestResult: null, connectionTestFingerprint: '',
+      modelConnections: [], blockResults: {
+        'connection:c1': { ok: true, text: 'OLD', fingerprint: 'old-fp' },
+      },
+      blockTestMeta: {
+        'connection:c1': { ok: true, fingerprint: 'old-fp' },
+      },
+      toast: function () {},
+      api: async function () { return snap; },
+      applyRoutingMutation: async function (data) {
+        this.modelConnections = data.connections || [];
+      },
+    });
+    await methods.saveConnection.call(sctx);
+    assert.strictEqual(sctx.connectionDraft.api_key, '',
+      'сырой новый ключ очищен из состояния после сохранения');
+    assert.strictEqual(sctx.blockResults['connection:c1'], undefined,
+      'без переноса результата связи старый result снят');
+    assert.strictEqual(sctx.blockTestMeta['connection:c1'], undefined,
+      'без переноса результата связи старый meta снят');
   }
 
   console.log('P0-UI-OK');

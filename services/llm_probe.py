@@ -189,25 +189,160 @@ _INTEL_BLOCK_SLUG = {
     # 10.14 (F8, UPD п.3): LLM саморефлексии (Экстрактор сути).
     "intel_reflection_main": "intel_reflection",
 }
+_INTEL_SETTINGS_PREFIX = {
+    "intel_history_main": "INTEL_HISTORY",
+    "intel_background_main": "INTEL_BG",
+    "intel_reflection_main": "INTEL_REFLECTION",
+}
+_EMBEDDING_FALLBACK_BLOCKS = frozenset({
+    "embeddings_fallback1", "embeddings_fallback2",
+})
+
+
+def _setting_default(attr: str) -> str:
+    try:
+        from config.settings import settings
+        return str(getattr(settings, attr, "") or "").strip()
+    except Exception:
+        return ""
+
+
+def _hot_cfg(key: str, default: str = "") -> str:
+    try:
+        from services import hot_config as hot
+        return str(hot.get(key, default) or "").strip()
+    except Exception:
+        return str(default or "").strip()
+
+
+def _raw_saved_secret(pg_key: str, settings_attr: str = "") -> str:
+    """Raw saved secret by pg key + settings default, never logged/returned."""
+    try:
+        from config.settings import settings
+        from services import hot_config as hot
+        default = (str(getattr(settings, settings_attr, "") or "")
+                   if settings_attr else "")
+        return str(hot.get(pg_key, default) or "").strip()
+    except Exception:
+        return ""
+
+
+def _first_secret_for_host(effective_base: str,
+                           candidates: list[tuple[str, str]]) -> str:
+    if not (effective_base or "").strip():
+        return ""
+    for saved_base, secret in candidates:
+        if secret and saved_base and _same_endpoint_host(effective_base,
+                                                         saved_base):
+            return secret
+    return ""
+
+
+def _intel_draft_effective(block: str, base_url: str, model: str
+                           ) -> tuple[str, str, str, str]:
+    """Draft inheritance for intel_*: empty base/model follow the main model
+    (runtime shared chain), empty key follows a saved key only when its
+    profile host matches the effective endpoint (no foreign-host credential
+    transfer)."""
+    slug = _INTEL_BLOCK_SLUG.get(block)
+    if slug is None:
+        return base_url, model, "", ""
+    sp = _INTEL_SETTINGS_PREFIX.get(block, slug.upper())
+    main_base = _hot_cfg("models.llm_base_url", _setting_default("LLM_BASE_URL"))
+    main_model = _hot_cfg("models.llm_model_name",
+                          _setting_default("LLM_MODEL_NAME"))
+    main_key = _raw_saved_secret("keys.llm_api_key", "LLM_API_KEY")
+    draft_base = (base_url or "").strip()
+    draft_model = (model or "").strip()
+    base = draft_base or main_base
+    mdl = draft_model or main_model
+    own_base = _hot_cfg(f"models.{slug}_base_url",
+                        _setting_default(f"{sp}_BASE_URL"))
+    own_key = _raw_saved_secret(f"keys.{slug}_api_key", f"{sp}_API_KEY")
+    # Empty base/model means the block inherits the main runtime chain, so
+    # its credential is the main-profile key; a dedicated key is only valid
+    # for its own saved endpoint (when that endpoint is known).
+    if not draft_base and not draft_model:
+        candidates = [(main_base, main_key)]
+    else:
+        candidates = []
+        if own_base:
+            candidates.append((own_base, own_key))
+        candidates.append((main_base, main_key))
+    # Сохранённый endpoint блока сохраняем для честной диагностики смены
+    # адреса: пустой черновик наследует main, но прежний ключ чужого host
+    # не должен туда переноситься (missing_api_key для нового адреса).
+    saved_endpoint = own_base or main_base
+    key = _first_secret_for_host(base, candidates)
+    return base, mdl, saved_endpoint, key
+
+
+def _embedding_fallback_draft_effective(block: str, base_url: str, model: str
+                                        ) -> tuple[str, str, str, str]:
+    """Draft inheritance for embeddings_fallback*: fallback1 -> legacy,
+    fallback2 -> effective fallback1; key bound to its saved endpoint host."""
+    primary_model = _hot_cfg("models.embedding_model_name",
+                             _setting_default("EMBEDDING_MODEL_NAME"))
+    legacy_base = _hot_cfg("models.embedding_fallback_base_url",
+                           _setting_default("EMBEDDING_FALLBACK_BASE_URL"))
+    legacy_model = (_hot_cfg("models.embedding_fallback_model",
+                             _setting_default("EMBEDDING_FALLBACK_MODEL"))
+                    or primary_model)
+    fb1_new_base = _hot_cfg("models.embedding_fallback1_base_url")
+    fb1_new_model = _hot_cfg("models.embedding_fallback1_model")
+    fb1_base = fb1_new_base or legacy_base
+    fb1_model = fb1_new_model or legacy_model
+    if block == "embeddings_fallback1":
+        draft_base = (base_url or "").strip()
+        draft_model = (model or "").strip()
+        base = draft_base or legacy_base
+        mdl = draft_model or legacy_model
+        saved_base = fb1_base
+        key = _raw_saved_secret("keys.embedding_fallback_api_key",
+                                "EMBEDDING_FALLBACK_API_KEY")
+        # The shared fallback credential belongs to both the legacy fallback
+        # endpoint and a saved fallback1 endpoint (matching runtime profiles),
+        # but never to a new/foreign host.
+        candidates = []
+        if draft_base or draft_model:
+            if fb1_new_base:
+                candidates.append((fb1_new_base, key))
+        if legacy_base:
+            candidates.append((legacy_base, key))
+        if fb1_new_base and fb1_new_base != legacy_base:
+            candidates.append((fb1_new_base, key))
+        return base, mdl, saved_base, _first_secret_for_host(base, candidates)
+    fb2_new_base = _hot_cfg("models.embedding_fallback2_base_url")
+    fb2_new_model = _hot_cfg("models.embedding_fallback2_model")
+    saved_base = fb2_new_base or fb1_base
+    base = (base_url or "").strip() or fb1_base
+    mdl = (model or "").strip() or fb1_model
+    key2 = _raw_saved_secret("keys.embedding_fallback_api_key_2",
+                             "EMBEDDING_FALLBACK_API_KEY_2")
+    return base, mdl, saved_base, _first_secret_for_host(
+        base, [(saved_base, key2)])
 
 
 def _intel_probe_fallback(block: str, base_url: str, model: str
                           ) -> tuple[str, str]:
     """Зеркалит runtime-фолбэк `LLMClient._worker_profile`: для выделенных
-    LLM Интеллекта пустые base_url/model подставляются значениями основной
-    модели (иначе «Проверить» даёт ложный not_configured/error)."""
+    LLM Интеллекта пустые base_url/model подставляются сохранёнными полями
+    блока, затем значениями основной модели."""
     slug = _INTEL_BLOCK_SLUG.get(block)
     if slug is None:
         return base_url, model
     try:
-        from config.settings import settings
-        from services import hot_config as hot
+        sp = _INTEL_SETTINGS_PREFIX.get(block, slug.upper())
         if not (base_url or "").strip():
-            base_url = (hot.get("models.llm_base_url",
-                                settings.LLM_BASE_URL) or "")
+            base_url = (_hot_cfg(f"models.{slug}_base_url",
+                                 _setting_default(f"{sp}_BASE_URL"))
+                        or _hot_cfg("models.llm_base_url",
+                                    _setting_default("LLM_BASE_URL")))
         if not (model or "").strip():
-            model = (hot.get("models.llm_model_name",
-                             settings.LLM_MODEL_NAME) or "")
+            model = (_hot_cfg(f"models.{slug}_model_name",
+                              _setting_default(f"{sp}_MODEL_NAME"))
+                     or _hot_cfg("models.llm_model_name",
+                                 _setting_default("LLM_MODEL_NAME")))
     except Exception:
         logger.warning("[llm_probe] intel fallback резолв не удался",
                        exc_info=True)
@@ -229,6 +364,20 @@ def sanitize_error(text: str | None, api_key: str | None) -> str:
 def _masked_key_error() -> str:
     from services import secret_mask
     return secret_mask.SECRET_MASK_HINT_RU
+
+
+def _local_probe_refusal(category: str, message: str | None = None) -> dict:
+    """Uniform classification for probes refused before any network I/O.
+
+    Every probe branch (including non-draft legacy blocks and early validation
+    in ``probe_openai``/``probe_block``/``list_models``) must carry a
+    machine-readable ``error_category`` and a human ``user_message``; the raw
+    technical ``error`` stays available for diagnostics.
+    """
+    from services import provider_routing as _routing
+    cat = str(category or _routing.CATEGORY_CONFIG_DEFECT)
+    msg = str(message or _routing.provider_user_message(cat))
+    return {"error_category": cat, "user_message": msg}
 
 
 def _bearer(api_key: str) -> dict[str, str]:
@@ -427,6 +576,12 @@ async def probe_openai(base_url: str, api_key: str = "", model: str = "",
         out.update(extra)
         return out
 
+    base_raw = str(base_url or "").strip()
+    if not base_raw:
+        return _res(
+            False, "not_configured", None, "не задан base_url",
+            **_local_probe_refusal("not_configured",
+                                   "Укажите адрес сервера подключения."))
     base, base_error = _safe_base(base_url)
     if base_error:
         try:
@@ -437,16 +592,20 @@ async def probe_openai(base_url: str, api_key: str = "", model: str = "",
             _cat = "bad_url"
             _msg = "Проверьте адрес сервера и путь API."
         return _res(False, "not_configured", None, base_error,
-                    error_category=_cat, user_message=_msg)
+                    **_local_probe_refusal(_cat, _msg))
     from services import secret_mask as _secret_mask
     if _secret_mask.is_secret_mask_value(api_key):
-        return _res(False, "not_configured", None, _masked_key_error(),
-                    error_category="config_defect",
-                    user_message=_masked_key_error())
+        _mask_msg = _masked_key_error()
+        return _res(False, "not_configured", None, _mask_msg,
+                    **_local_probe_refusal("config_defect", _mask_msg))
     if not (api_key or "").strip():
-        return _res(False, "not_configured", None, "ключ не задан")
+        return _res(False, "not_configured", None, "ключ не задан",
+                    **_local_probe_refusal("not_configured",
+                                           "Укажите API-ключ подключения."))
     if not (model or "").strip():
-        return _res(False, "not_configured", None, "модель не задана")
+        return _res(False, "not_configured", None, "модель не задана",
+                    **_local_probe_refusal("not_configured",
+                                           "Укажите идентификатор модели."))
     if kind == "chat":
         deny_reason = _chat_capability_denial(
             base, model=model, purpose=purpose or "chat", slot=slot,
@@ -454,17 +613,21 @@ async def probe_openai(base_url: str, api_key: str = "", model: str = "",
             connection_id=connection_id,
             purpose_evidence=purpose_evidence)
         if deny_reason:
+            from services import provider_routing as _routing
             return _res(
                 False, "unsupported_capability", None,
                 f"эндпоинт настроен только для эмбеддингов ({deny_reason}) — "
                 "chat-запрос не отправлен",
-                error_category="unsupported_capability",
                 error_code=deny_reason,
                 capability_reason=deny_reason,
                 capability_denied=True,
                 synthetic=True,
                 result_source="config_denial",
-                probe_skipped=True)
+                probe_skipped=True,
+                **_local_probe_refusal(
+                    _routing.CATEGORY_UNSUPPORTED,
+                    _routing.provider_user_message(
+                        _routing.CATEGORY_UNSUPPORTED)))
 
     try:
         async with httpx.AsyncClient(timeout=timeout) as client:
@@ -616,7 +779,7 @@ _BLOCK_SAVED_BASE: dict[str, str] = {
     "embeddings": "models.embedding_base_url",
     "embeddings_main": "models.embedding_base_url",
     "embeddings_fallback1": "models.embedding_fallback_base_url",
-    "embeddings_fallback2": "models.embedding_fallback_base_url_2",
+    "embeddings_fallback2": "models.embedding_fallback2_base_url",
     "intel_history_main": "models.intel_history_base_url",
     "intel_background_main": "models.intel_bg_base_url",
     "intel_reflection_main": "models.intel_reflection_base_url",
@@ -628,6 +791,11 @@ _BLOCK_SAVED_BASE: dict[str, str] = {
 def _saved_base_url(block: str, profile=None) -> str:
     if profile is not None and getattr(profile, "base_url", ""):
         return str(profile.base_url or "").strip()
+    if block in _EMBEDDING_FALLBACK_BLOCKS:
+        # Saved effective endpoint of the inherited embedding profile.
+        _, _, saved_base, _ = _embedding_fallback_draft_effective(
+            block, "", "")
+        return saved_base
     pg_key = _BLOCK_SAVED_BASE.get(block)
     if not pg_key:
         return ""
@@ -692,11 +860,17 @@ async def probe_block(block: str, base_url: str = "", model: str = "",
         key = (api_key or "").strip()
         if not key:
             key = _saved_api_key(block)
+        from services import secret_mask as _secret_mask
+        if _secret_mask.is_secret_mask_value(key):
+            msg = _masked_key_error()
+            return _result(
+                False, None, msg, status="not_configured",
+                **_local_probe_refusal("config_defect", msg))
         if key:
             return _result(True, 200)
         msg = "Укажите ключ доступа."
         return _result(False, None, msg, status="not_configured",
-                       error_category="not_configured", user_message=msg)
+                       **_local_probe_refusal("not_configured", msg))
 
     # MAJOR-1: search_keys НЕ требует base_url — ходит на фиксированные
     # Exa/Tavily; ветка обрабатывается ДО проверки base_url.
@@ -706,17 +880,20 @@ async def probe_block(block: str, base_url: str = "", model: str = "",
         if ":" in block:
             search_provider = block.split(":", 1)[1]
             if search_provider not in ("tavily", "exa"):
-                return _result(False, None, "неизвестный блок")
+                return _result(
+                    False, None, "неизвестный блок",
+                    **_local_probe_refusal("config_defect",
+                                           "Неизвестный блок проверки."))
         key = (api_key or "").strip() or _saved_api_key(block)
         from services import secret_mask as _secret_mask
         if _secret_mask.is_secret_mask_value(key):
             msg = _masked_key_error()
             return _result(False, None, msg, status="not_configured",
-                           error_category="config_defect", user_message=msg)
-        if draft and not key:
+                           **_local_probe_refusal("config_defect", msg))
+        if not key:
             msg = "Укажите API-ключ подключения."
             return _result(False, None, msg, status="not_configured",
-                           error_category="not_configured", user_message=msg)
+                           **_local_probe_refusal("not_configured", msg))
         try:
             async with httpx.AsyncClient(timeout=_TIMEOUT_SECONDS) as client:
                 resp = await _probe_search(client, (base_url or "").strip(),
@@ -754,31 +931,47 @@ async def probe_block(block: str, base_url: str = "", model: str = "",
     if draft:
         if not legacy:
             profile = _resolve_reference_profile(block)
+            if profile is None:
+                return _result(
+                    False, None, "неизвестный блок",
+                    status="config_defect",
+                    **_local_probe_refusal("config_defect",
+                                           "Неизвестный блок проверки."))
         elif block in _LLM_BLOCKS or block in _EMBEDDING_BLOCKS:
             profile = _resolve_reference_profile(block)
         base = (base_url or "").strip()
         mdl = (model or "").strip()
+        inherited_key = None
+        inherited_saved_base = None
+        if block in _INTEL_BLOCK_SLUG:
+            base, mdl, inherited_saved_base, inherited_key = (
+                _intel_draft_effective(block, base, mdl))
+        elif block in _EMBEDDING_FALLBACK_BLOCKS:
+            base, mdl, inherited_saved_base, inherited_key = (
+                _embedding_fallback_draft_effective(block, base, mdl))
         if not base:
             msg = "Укажите адрес сервера подключения."
             return _result(False, None, msg, status="not_configured",
-                           error_category="not_configured",
-                           user_message=msg)
+                           **_local_probe_refusal("not_configured", msg))
         if not mdl:
             msg = "Укажите идентификатор модели."
             return _result(False, None, msg, status="not_configured",
-                           error_category="not_configured",
-                           user_message=msg)
+                           **_local_probe_refusal("not_configured", msg))
         base_url, model = base, mdl
         from services import secret_mask as _secret_mask
         if _secret_mask.is_secret_mask_value(api_key):
             msg = _masked_key_error()
             return _result(False, None, msg, status="not_configured",
-                           error_category="config_defect", user_message=msg)
+                           **_local_probe_refusal("config_defect", msg))
         if not (api_key or "").strip():
-            saved_base = _saved_base_url(block, profile)
+            saved_base = (inherited_saved_base
+                          if inherited_saved_base is not None
+                          else _saved_base_url(block, profile))
             same_host = bool(saved_base
                              and _same_endpoint_host(saved_base, base))
-            if same_host:
+            if inherited_key is not None:
+                api_key = inherited_key
+            elif same_host:
                 api_key = (_saved_api_key(block, profile)
                            if profile is not None else _saved_api_key(block))
                 if not api_key and profile is not None:
@@ -789,18 +982,32 @@ async def probe_block(block: str, base_url: str = "", model: str = "",
                        else "Укажите API-ключ подключения.")
                 return _result(
                     False, None, msg, status="not_configured",
-                    error_category=("missing_api_key" if saved_base
-                                    else "not_configured"),
-                    user_message=msg)
+                    **_local_probe_refusal(
+                        "missing_api_key" if saved_base
+                        else "not_configured", msg))
+        if _secret_mask.is_secret_mask_value(api_key):
+            msg = _masked_key_error()
+            return _result(False, None, msg, status="not_configured",
+                           **_local_probe_refusal("config_defect", msg))
     else:
         if legacy:
             # S10.13-10: выделенные LLM Интеллекта при пустых base/model
-            # зеркалят runtime-фолбэк на основную модель (до резолва ключа).
+            # зеркалят runtime-фолбэк на сохранённые поля/основную модель.
             base_url, model = _intel_probe_fallback(block, base_url, model)
+            if block in _EMBEDDING_FALLBACK_BLOCKS:
+                eff_base, eff_model, _, _ = (
+                    _embedding_fallback_draft_effective(block, "", ""))
+                if not (base_url or "").strip():
+                    base_url = eff_base
+                if not (model or "").strip():
+                    model = eff_model
         else:
             profile = _resolve_reference_profile(block)
             if profile is None:
-                return _result(False, None, "неизвестный блок")
+                return _result(
+                    False, None, "неизвестный блок",
+                    **_local_probe_refusal("config_defect",
+                                           "Неизвестный блок проверки."))
             # Переданные UI несохранённые значения не перетираем.
             if not (base_url or "").strip():
                 base_url = profile.base_url
@@ -831,7 +1038,7 @@ async def probe_block(block: str, base_url: str = "", model: str = "",
         if _secret_mask.is_secret_mask_value(api_key):
             msg = _masked_key_error()
             return _result(False, None, msg, status="not_configured",
-                           error_category="config_defect", user_message=msg)
+                           **_local_probe_refusal("config_defect", msg))
 
     kind_name = (str(kind or "").strip().lower() or None)
     if kind_name is None:
@@ -969,26 +1176,41 @@ async def list_models(block: str = "", base_url: str = "", api_key: str = "",
     base = (base_url or "").strip()
     key = (api_key or "").strip()
     if draft:
+        inherited_key = None
+        inherited_saved_base = None
+        if block in _INTEL_BLOCK_SLUG:
+            base, _mdl, inherited_saved_base, inherited_key = (
+                _intel_draft_effective(block, base, ""))
+        elif block in _EMBEDDING_FALLBACK_BLOCKS:
+            base, _mdl, inherited_saved_base, inherited_key = (
+                _embedding_fallback_draft_effective(block, base, ""))
         if not base:
             msg = "Укажите адрес сервера подключения."
             return _res(False, error=msg, status="not_configured",
-                        error_category="not_configured", user_message=msg)
+                        **_local_probe_refusal("not_configured", msg))
         if not key:
-            saved_base = _saved_base_url(block, profile) if block else ""
-            if saved_base and _same_endpoint_host(saved_base, base):
+            saved_base = (inherited_saved_base
+                          if inherited_saved_base is not None
+                          else (_saved_base_url(block, profile)
+                                if block else ""))
+            same_host = bool(saved_base
+                             and _same_endpoint_host(saved_base, base))
+            if inherited_key is not None:
+                key = inherited_key
+            elif same_host:
                 key = (_saved_api_key(block, profile)
                        if profile is not None else _saved_api_key(block))
                 if not key and profile is not None:
                     key = profile.api_key or ""
             if not key:
                 msg = ("Укажите API-ключ для нового адреса сервера."
-                       if saved_base and not _same_endpoint_host(saved_base, base)
+                       if saved_base and not same_host
                        else "Укажите API-ключ подключения.")
                 return _res(
                     False, error=msg, status="not_configured",
-                    error_category=("missing_api_key" if saved_base
-                                    else "not_configured"),
-                    user_message=msg)
+                    **_local_probe_refusal(
+                        "missing_api_key" if saved_base
+                        else "not_configured", msg))
     else:
         if not base and block:
             base = _saved_base_url(block, profile)
@@ -998,11 +1220,11 @@ async def list_models(block: str = "", base_url: str = "", api_key: str = "",
         if not base:
             msg = "Укажите адрес сервера подключения."
             return _res(False, error=msg, status="not_configured",
-                        error_category="not_configured", user_message=msg)
+                        **_local_probe_refusal("not_configured", msg))
         if not key:
             msg = "Укажите API-ключ подключения."
             return _res(False, error=msg, status="not_configured",
-                        error_category="not_configured", user_message=msg)
+                        **_local_probe_refusal("not_configured", msg))
 
     safe_base, base_error = _safe_base(base)
     if base_error:
@@ -1010,12 +1232,12 @@ async def list_models(block: str = "", base_url: str = "", api_key: str = "",
         msg = _routing.provider_user_message(_routing.CATEGORY_BAD_URL)
         return _res(
             False, error=base_error, status="not_configured",
-            error_category=_routing.CATEGORY_BAD_URL, user_message=msg)
+            **_local_probe_refusal(_routing.CATEGORY_BAD_URL, msg))
     from services import secret_mask as _secret_mask
     if _secret_mask.is_secret_mask_value(key):
         msg = _masked_key_error()
         return _res(False, error=msg, status="not_configured",
-                    error_category="config_defect", user_message=msg)
+                    **_local_probe_refusal("config_defect", msg))
 
     try:
         async with httpx.AsyncClient(timeout=timeout) as client:

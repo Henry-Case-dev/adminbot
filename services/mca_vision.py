@@ -317,8 +317,57 @@ def _main_route() -> tuple[str, str, bool]:
 
 
 def _vision_endpoint_is_dedicated(vision_base: str, main_base: str) -> bool:
-    """True — Vision-профиль использует ОТДЕЛЬНЫЙ endpoint (не основной)."""
-    return bool(vision_base) and vision_base != main_base
+    """True — Vision-профиль использует ОТДЕЛЬНЫЙ endpoint (другой host/port).
+
+    Сравнение согласовано с draft-проверкой (`same_endpoint_host`): тот же
+    host/port — тот же профиль endpoint'а, даже если путь отличается."""
+    vision = str(vision_base or "").strip()
+    main = str(main_base or "").strip()
+    if not vision:
+        return False
+    if not main:
+        return True
+    if vision == main:
+        return False
+    try:
+        from services.provider_routing import same_endpoint_host
+        return not same_endpoint_host(vision, main)
+    except Exception:
+        return True
+
+
+def _saved_key_for_vision_endpoint(effective_base: str, *,
+                                   main_base: str, main_key: str,
+                                   vision_base: str,
+                                   vision_key: str) -> str:
+    """Сохранённый ключ только от профиля с совпадающим host/port.
+
+    Если сохранённый Vision endpoint на другом хосте, его ключ не
+    наследуется эффективным основным endpoint'ом (и наоборот)."""
+    base = str(effective_base or "").strip()
+    if not base:
+        return ""
+    main_base_s = str(main_base or "").strip()
+    vision_base_s = str(vision_base or "").strip()
+    try:
+        from services.provider_routing import same_endpoint_host
+    except Exception:
+        return ""
+    main_matches = bool(main_base_s and same_endpoint_host(base, main_base_s))
+    vision_matches = bool(vision_base_s
+                          and same_endpoint_host(base, vision_base_s))
+    if main_matches:
+        if main_key:
+            return str(main_key)
+        # Явный Vision-ключ допустим на основном endpoint только как
+        # резерв того же профиля: либо Vision endpoint не задан (legacy),
+        # либо его host совпадает с эффективным.
+        if vision_key and (not vision_base_s or vision_matches):
+            return str(vision_key)
+        return ""
+    if vision_matches and vision_key:
+        return str(vision_key)
+    return ""
 
 
 def _key_fingerprint(key_value: str) -> str:
@@ -364,10 +413,12 @@ def resolve_route(chat_id: int | None = None) -> VisionRoute:
     else:
         # Отдельная модель на инфраструктуре основного профиля (или пусто).
         dedicated_ok = bool(vision_model) or bool(vision_base)
-        base_url = main_base
-        # Тот же endpoint = тот же профиль: основной ключ; явно заданный
-        # Vision-ключ — только как резерв при отсутствии основного.
-        key_value = main_key or vision_key
+        base_url = vision_base or main_base
+        # Тот же endpoint host = тот же профиль: основной ключ; явно заданный
+        # Vision-ключ — только как резерв того же endpoint host.
+        key_value = _saved_key_for_vision_endpoint(
+            base_url, main_base=main_base, main_key=main_key,
+            vision_base=vision_base, vision_key=vision_key)
     if dedicated_ok:
         source = "dedicated"
         model = vision_model or main_model
@@ -408,14 +459,9 @@ def resolve_draft_route(*, base_url: str = "", model: str = "",
     effective_base = draft_base or main_base
     effective_model = draft_model or main_model
     effective_type = draft_type or vision_type or DEFAULT_API_TYPE
-    if effective_base and main_base and same_endpoint_host(
-            effective_base, main_base):
-        inherited_key = main_key or vision_key
-    elif (effective_base and vision_base
-          and same_endpoint_host(effective_base, vision_base)):
-        inherited_key = vision_key
-    else:
-        inherited_key = ""
+    inherited_key = _saved_key_for_vision_endpoint(
+        effective_base, main_base=main_base, main_key=main_key,
+        vision_base=vision_base, vision_key=vision_key)
     source = "draft"
     revision = hashlib.sha256(
         f"{source}|{effective_base}|{effective_model}|{effective_type}|"
@@ -436,20 +482,35 @@ def api_key_for(route: VisionRoute) -> str:
       основной ключ на чужой endpoint);
     * маршрут на инфраструктуре основного профиля (`main_model` или отдельная
       модель на основном endpoint): основной ключ; если он не задан, но
-      явно задан Vision-ключ — тот же профиль (тот же endpoint) допускает
-      его использование;
+      явно задан Vision-ключ — тот же профиль (тот же endpoint host)
+      допускает его использование;
     * `main_model` без ключа → '' (маршрут не сконфигурирован).
     """
     vision_base = _vision_base_url()
     main_base, _main_model, _main_present = _main_route()
+    main_key = _hot_str(MAIN_KEY_CONFIGURED, settings.LLM_API_KEY)
+    vision_key = _hot_str(VISION_KEY_KEY, settings.VISION_API_KEY)
+    route_base = str(getattr(route, "base_url", "") or "").strip()
+    if route_base:
+        if route.source == "main_model":
+            try:
+                from services.provider_routing import same_endpoint_host
+                if (main_base and main_key
+                        and same_endpoint_host(route_base, main_base)):
+                    return main_key
+            except Exception:
+                pass
+            return ""
+        return _saved_key_for_vision_endpoint(
+            route_base, main_base=main_base, main_key=main_key,
+            vision_base=vision_base, vision_key=vision_key)
     if route.source == "dedicated" and \
             _vision_endpoint_is_dedicated(vision_base, main_base):
-        return _hot_str(VISION_KEY_KEY, settings.VISION_API_KEY)
-    main_key = _hot_str(MAIN_KEY_CONFIGURED, settings.LLM_API_KEY)
+        return vision_key
     if main_key:
         return main_key
     if route.source == "dedicated":
-        return _hot_str(VISION_KEY_KEY, settings.VISION_API_KEY)
+        return vision_key
     return ""
 
 
