@@ -33898,7 +33898,9 @@
           Object.keys(bp).forEach(function (name) { provs.push(name + ' ×' + bp[name]); });
           var pline = 'провайдеры: ' + (provs.length ? provs.join(', ') : 'нет вызовов');
           var fr = ps.failure_reasons || {};
-          var reasons = Object.keys(fr).map(function (k) { return k + ' ×' + fr[k]; });
+          var reasons = Object.keys(fr).map(function (k) {
+            return this.temporalProviderFailureReasonLabel(k) + ' ×' + fr[k];
+          }, this);
           if (reasons.length) pline += '; отказы: ' + reasons.join(', ');
           parts.push(pline);
         } else {
@@ -33926,7 +33928,9 @@
           }, this);
           if (roleText.length) eline += ' (' + roleText.join(', ') + ')';
           var reasons = ed.part_reasons || {};
-          var reasonText = Object.keys(reasons).map(function (k) { return k + ' ×' + reasons[k]; });
+          var reasonText = Object.keys(reasons).map(function (k) {
+            return this.temporalPartReasonLabel(k) + ' ×' + reasons[k];
+          }, this);
           if (reasonText.length) eline += '; причины: ' + reasonText.join(', ');
           eline += '; проверка текста: принято блоков ' + (ed.accepted_blocks || 0);
           if (ed.rejected_writer_runs) eline += ', отклонено прогонов ' + ed.rejected_writer_runs;
@@ -34255,6 +34259,48 @@
           irrelevant: 'нерелевантно'
         };
         return map[v] || 'неизвестно';
+      },
+      temporalPartReasonLabel: function (v) {
+        var map = {
+          verified: 'подтверждено', refuted: 'опровергнуто',
+          partial: 'частично подтверждено',
+          no_relevant_sources: 'нет релевантных источников',
+          evidence_insufficient_for_exact_number:
+            'недостаточно данных для точного числа',
+          evidence_conflicting: 'противоречивые доказательства',
+          contradictory_evidence: 'противоречивые доказательства',
+          source_extract_failed: 'не удалось извлечь текст источника',
+          source_unreadable: 'источник недоступен для чтения',
+          source_missing: 'источник не найден',
+          provider_error: 'ошибка провайдера',
+          provider_unavailable: 'провайдер недоступен',
+          provider_timeout: 'провайдер не ответил вовремя',
+          rate_limit: 'превышен лимит запросов провайдера',
+          resource_limit: 'исчерпан лимит поисковых запросов',
+          deadline_exceeded: 'время проверки истекло',
+          search_not_started: 'поиск не запускался',
+          claim_unidentified: 'не удалось выделить тезис',
+          cancelled: 'проверка отменена',
+          insufficient_evidence: 'недостаточно доказательств',
+          no_relation: 'не относится к тезису',
+          unknown: 'причина не установлена',
+          not_attempted: 'поиск не выполнялся',
+          source_failed: 'не удалось прочитать источник'
+        };
+        return map[v] || 'другая причина';
+      },
+      temporalProviderFailureReasonLabel: function (v) {
+        var map = {
+          timeout: 'провайдер не ответил вовремя',
+          rate_limit: 'превышен лимит запросов провайдера',
+          empty_results: 'пустая выдача',
+          irrelevant_results: 'нерелевантная выдача',
+          provider_error: 'ошибка провайдера',
+          provider_unavailable: 'провайдер недоступен',
+          budget: 'не хватило времени на запрос',
+          low_overlap_fallback: 'мало совпадений с запросом'
+        };
+        return map[v] || 'другая причина';
       },
       temporalPeriodLabel: function (run) {
         if (!run) return '—';

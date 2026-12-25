@@ -81,9 +81,53 @@ assert.strictEqual(vm.temporalEvidenceRoleLabel('weird'), 'неизвестно'
 assert.notStrictEqual(vm.temporalEvidenceRoleLabel('contradicts'), 'контекст');
 assert.notStrictEqual(vm.temporalEvidenceRoleLabel('background_only'), 'контекст');
 
+// Backend part-reason/status-detail codes and search-provider failure codes:
+// explicit human labels; unknown values get a neutral fallback, never raw code.
+assert.strictEqual(vm.temporalPartReasonLabel('insufficient_evidence'),
+                   'недостаточно доказательств');
+assert.strictEqual(vm.temporalPartReasonLabel('no_relation'),
+                   'не относится к тезису');
+assert.strictEqual(vm.temporalPartReasonLabel('provider_timeout'),
+                   'провайдер не ответил вовремя');
+assert.strictEqual(vm.temporalPartReasonLabel('rate_limit'),
+                   'превышен лимит запросов провайдера');
+assert.strictEqual(vm.temporalPartReasonLabel('source_unreadable'),
+                   'источник недоступен для чтения');
+assert.strictEqual(vm.temporalPartReasonLabel('weird_reason'),
+                   'другая причина');
+assert.notStrictEqual(vm.temporalPartReasonLabel('weird_reason'),
+                      'weird_reason');
+assert.notStrictEqual(vm.temporalPartReasonLabel('weird_reason'), 'контекст');
+assert.strictEqual(vm.temporalProviderFailureReasonLabel('rate_limit'),
+                   'превышен лимит запросов провайдера');
+assert.strictEqual(vm.temporalProviderFailureReasonLabel('timeout'),
+                   'провайдер не ответил вовремя');
+assert.strictEqual(vm.temporalProviderFailureReasonLabel('provider_error'),
+                   'ошибка провайдера');
+assert.strictEqual(vm.temporalProviderFailureReasonLabel('empty_results'),
+                   'пустая выдача');
+assert.strictEqual(vm.temporalProviderFailureReasonLabel('irrelevant_results'),
+                   'нерелевантная выдача');
+assert.strictEqual(vm.temporalProviderFailureReasonLabel('budget'),
+                   'не хватило времени на запрос');
+assert.strictEqual(vm.temporalProviderFailureReasonLabel('weird_failure'),
+                   'другая причина');
+assert.notStrictEqual(vm.temporalProviderFailureReasonLabel('weird_failure'),
+                      'weird_failure');
+assert.notStrictEqual(vm.temporalProviderFailureReasonLabel('weird_failure'),
+                      'контекст');
+
 vm.temporalAggregate = {
   runs: 2,
   execution_status: { complete: 1, partial: 1, technical_unverified: 0 },
+  provider_stats: {
+    calls: 6,
+    by_provider: { tavily: 4, controlled_search: 2 },
+    outcomes: {},
+    failure_reasons: {
+      rate_limit: 2, timeout: 1, provider_error: 1, empty_results: 1,
+    },
+  },
   evidence_decisions: {
     relations: {
       support: 1, refute: 2, partial: 1, context: 1,
@@ -93,7 +137,10 @@ vm.temporalAggregate = {
       supports: 1, contradicts: 1, qualifies: 1,
       background_only: 2, irrelevant: 1,
     },
-    part_reasons: { provider_timeout: 1 },
+    part_reasons: {
+      insufficient_evidence: 3, no_relation: 1,
+      provider_timeout: 1, source_unreadable: 1,
+    },
     accepted_blocks: 2, rejected_writer_runs: 1,
   },
   latency: null,
@@ -103,7 +150,9 @@ const aggregateText = vm.temporalAggregateText();
 assert.ok(aggregateText.indexOf('\n') >= 0,
           'aggregate text must keep newline-separated lines');
 for (const raw of ['no_relation', 'background_only', 'contradicts',
-                   'irrelevant']) {
+                   'irrelevant', 'insufficient_evidence', 'provider_timeout',
+                   'source_unreadable', 'rate_limit', 'timeout',
+                   'provider_error', 'empty_results']) {
   assert.strictEqual(aggregateText.indexOf(raw), -1,
     'raw enum "' + raw + '" must not be shown in aggregate text: ' +
     aggregateText);
@@ -116,6 +165,33 @@ assert.ok(aggregateText.indexOf('нерелевантно ×1') >= 0,
           'irrelevant role mapped: ' + aggregateText);
 assert.ok(aggregateText.indexOf('опровергает ×2') >= 0,
           'refute relation mapped: ' + aggregateText);
+assert.ok(aggregateText.indexOf('недостаточно доказательств ×3') >= 0,
+          'insufficient_evidence part reason mapped: ' + aggregateText);
+assert.ok(aggregateText.indexOf('не относится к тезису ×1') >= 0,
+          'no_relation part reason mapped: ' + aggregateText);
+assert.ok(aggregateText.indexOf('провайдер не ответил вовремя ×1') >= 0,
+          'provider_timeout part reason mapped: ' + aggregateText);
+assert.ok(aggregateText.indexOf('источник недоступен для чтения ×1') >= 0,
+          'source_unreadable part reason mapped: ' + aggregateText);
+assert.ok(aggregateText.indexOf('превышен лимит запросов провайдера ×2') >= 0,
+          'rate_limit failure reason mapped: ' + aggregateText);
+assert.ok(aggregateText.indexOf('ошибка провайдера ×1') >= 0,
+          'provider_error failure reason mapped: ' + aggregateText);
+assert.ok(aggregateText.indexOf('пустая выдача ×1') >= 0,
+          'empty_results failure reason mapped: ' + aggregateText);
+
+// Unknown reason codes must use the neutral readable fallback, not raw key.
+vm.temporalAggregate.provider_stats.failure_reasons = { zebra_raw_failure: 1 };
+vm.temporalAggregate.evidence_decisions.part_reasons = { zebra_raw_part: 1 };
+const fallbackText = vm.temporalAggregateText();
+assert.strictEqual(fallbackText.indexOf('zebra_raw_failure'), -1,
+                   'unknown failure reason raw key leaked: ' + fallbackText);
+assert.strictEqual(fallbackText.indexOf('zebra_raw_part'), -1,
+                   'unknown part reason raw key leaked: ' + fallbackText);
+assert.ok(fallbackText.indexOf('отказы: другая причина ×1') >= 0,
+          'unknown failure reason fallback: ' + fallbackText);
+assert.ok(fallbackText.indexOf('причины: другая причина ×1') >= 0,
+          'unknown part reason fallback: ' + fallbackText);
 
 vm.temporalDetail = {
   run: {
