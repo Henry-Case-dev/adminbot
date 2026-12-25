@@ -14,7 +14,7 @@
 - `web/api/avatars.py` `ca9b7006d566e4f7e0d8eeb61868c50c77bd63fe`
 - `web/api/chat_links.py` `ed348bd74259f692118e787f68ae987732dc7f66`
 - `web/app.js` `d0fb1056e20efdfcb049dd4aee173db288751da6`
-- `web/static/boot-watchdog.js` `a5eaacadba7de82950d283ea6c0be93dd37b8ce`
+- `web/static/boot-watchdog.js` `a5eaacadba7de82950d283ea77c0be93dd37b8ce`
 - `tests/js/evol_glass_seam_test.js` `f5c95ea716390bfe816bae2dd18d64b5210b98ed`
 - `tests/js/p0_admin_boot_resilience_test.js` `01479716f29b022c5f0eaa894a08557879499a24`
 - `tests/test_asap7_chat_lifecycle.py` `0b82ee793940fa55b44455b4ed2a06f5ac4f965a`
