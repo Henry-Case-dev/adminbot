@@ -1,0 +1,1096 @@
+{
+  "schema": "audit-390-vmq-funnel-probe-v1",
+  "mode": "controlled local production handlers + temporary SQLite",
+  "network_used": false,
+  "scenarios": {
+    "conflict_cross_chat": {
+      "row_before_chat2_event": {
+        "run_key": "op-conflict",
+        "first_ts": 1798167338,
+        "last_ts": 1798167338,
+        "chat_id": 1,
+        "operation_id": "op-conflict",
+        "trace_id": "op-conflict",
+        "purpose": "archive_sample",
+        "actual_source": "quantum",
+        "actual_provider": "anu",
+        "suggested": 1,
+        "accepted": 0,
+        "persisted_or_published": 0,
+        "not_persisted": 0,
+        "silent": 0,
+        "failed": 0,
+        "skipped": 0,
+        "no_draw": 0,
+        "event_count": 1,
+        "last_stage": "selected",
+        "last_outcome": "success",
+        "last_reason": null,
+        "updated_at": 1798167338
+      },
+      "row_after_chat2_event": {
+        "run_key": "op-conflict",
+        "first_ts": 1798167338,
+        "last_ts": 1798167338,
+        "chat_id": 1,
+        "operation_id": "op-conflict",
+        "trace_id": "op-conflict",
+        "purpose": "archive_sample",
+        "actual_source": "quantum",
+        "actual_provider": "anu",
+        "suggested": 1,
+        "accepted": 1,
+        "persisted_or_published": 1,
+        "not_persisted": 0,
+        "silent": 0,
+        "failed": 0,
+        "skipped": 0,
+        "no_draw": 0,
+        "event_count": 2,
+        "last_stage": "persisted",
+        "last_outcome": "success",
+        "last_reason": null,
+        "updated_at": 1798167338
+      },
+      "row_unchanged": false,
+      "all_rows": [
+        {
+          "run_key": "op-conflict",
+          "first_ts": 1798167338,
+          "last_ts": 1798167338,
+          "chat_id": 1,
+          "operation_id": "op-conflict",
+          "trace_id": "op-conflict",
+          "purpose": "archive_sample",
+          "actual_source": "quantum",
+          "actual_provider": "anu",
+          "suggested": 1,
+          "accepted": 1,
+          "persisted_or_published": 1,
+          "not_persisted": 0,
+          "silent": 0,
+          "failed": 0,
+          "skipped": 0,
+          "no_draw": 0,
+          "event_count": 2,
+          "last_stage": "persisted",
+          "last_outcome": "success",
+          "last_reason": null,
+          "updated_at": 1798167338
+        }
+      ],
+      "chat1": {
+        "scope": "chat",
+        "state": "ok",
+        "counts": {
+          "runs": 1,
+          "suggested": 1,
+          "accepted": 1,
+          "persisted_or_published": 1,
+          "not_persisted": 0,
+          "silent": 0,
+          "failed": 0,
+          "skipped": 0,
+          "no_draw": 0
+        },
+        "denominators": {
+          "accepted": {
+            "numerator": 1,
+            "denominator": 1,
+            "rate": 1.0
+          },
+          "persisted_or_published": {
+            "numerator": 1,
+            "denominator": 1,
+            "rate": 1.0
+          }
+        },
+        "funnel": [
+          {
+            "stage": "suggested",
+            "count": 1,
+            "denominator": 1,
+            "rate": 1.0
+          },
+          {
+            "stage": "accepted",
+            "count": 1,
+            "denominator": 1,
+            "rate": 1.0
+          },
+          {
+            "stage": "persisted_or_published",
+            "count": 1,
+            "denominator": 1,
+            "rate": 1.0
+          }
+        ],
+        "inconsistent": null,
+        "outcomes": {
+          "success": 1
+        },
+        "detail_replay": {
+          "available": true,
+          "reason": null,
+          "events_count": 1,
+          "oldest_event_ts": 1798167338,
+          "oldest_run_ts": 1798167338
+        }
+      },
+      "chat2": {
+        "scope": "chat",
+        "state": "no_data",
+        "counts": {
+          "runs": 0,
+          "suggested": 0,
+          "accepted": 0,
+          "persisted_or_published": 0,
+          "not_persisted": 0,
+          "silent": 0,
+          "failed": 0,
+          "skipped": 0,
+          "no_draw": 0
+        },
+        "denominators": {
+          "accepted": {
+            "numerator": 0,
+            "denominator": 0,
+            "rate": null
+          },
+          "persisted_or_published": {
+            "numerator": 0,
+            "denominator": 0,
+            "rate": null
+          }
+        },
+        "funnel": [
+          {
+            "stage": "suggested",
+            "count": 0,
+            "denominator": 0,
+            "rate": null
+          },
+          {
+            "stage": "accepted",
+            "count": 0,
+            "denominator": 0,
+            "rate": null
+          },
+          {
+            "stage": "persisted_or_published",
+            "count": 0,
+            "denominator": 0,
+            "rate": null
+          }
+        ],
+        "inconsistent": null,
+        "outcomes": {},
+        "detail_replay": {
+          "available": false,
+          "reason": "no_runs",
+          "events_count": 1,
+          "oldest_event_ts": 1798167338,
+          "oldest_run_ts": null
+        }
+      },
+      "global": {
+        "scope": "global",
+        "state": "ok",
+        "counts": {
+          "runs": 1,
+          "suggested": 1,
+          "accepted": 1,
+          "persisted_or_published": 1,
+          "not_persisted": 0,
+          "silent": 0,
+          "failed": 0,
+          "skipped": 0,
+          "no_draw": 0
+        },
+        "denominators": {
+          "accepted": {
+            "numerator": 1,
+            "denominator": 1,
+            "rate": 1.0
+          },
+          "persisted_or_published": {
+            "numerator": 1,
+            "denominator": 1,
+            "rate": 1.0
+          }
+        },
+        "funnel": [
+          {
+            "stage": "suggested",
+            "count": 1,
+            "denominator": 1,
+            "rate": 1.0
+          },
+          {
+            "stage": "accepted",
+            "count": 1,
+            "denominator": 1,
+            "rate": 1.0
+          },
+          {
+            "stage": "persisted_or_published",
+            "count": 1,
+            "denominator": 1,
+            "rate": 1.0
+          }
+        ],
+        "inconsistent": null,
+        "outcomes": {
+          "success": 1
+        },
+        "detail_replay": {
+          "available": true,
+          "reason": null,
+          "events_count": 2,
+          "oldest_event_ts": 1798167338,
+          "oldest_run_ts": 1798167338
+        }
+      },
+      "events": [
+        {
+          "chat_id": 1,
+          "trace_id": "op-conflict",
+          "entity_ids": "{\"operation_id\": \"op-conflict\", \"purpose\": \"archive_sample\", \"influence_stage\": \"selected\", \"chosen_focus_ref\": \"ep-2\", \"baseline_focus_ref\": \"ep-1\", \"deterministic_reference_choice\": \"ep-1\", \"selection_changed\": true, \"decision_delivered\": false, \"published_or_persisted\": false, \"evidence_count\": 0, \"actual_source\": \"quantum\", \"actual_provider\": \"anu\"}"
+        },
+        {
+          "chat_id": 2,
+          "trace_id": "op-conflict",
+          "entity_ids": "{\"operation_id\": \"op-conflict\", \"purpose\": \"archive_sample\", \"influence_stage\": \"persisted\", \"chosen_focus_ref\": \"ep-2\", \"baseline_focus_ref\": \"ep-1\", \"deterministic_reference_choice\": \"ep-1\", \"selection_changed\": true, \"decision_delivered\": true, \"published_or_persisted\": true, \"evidence_count\": 1, \"actual_source\": \"quantum\", \"actual_provider\": \"anu\", \"persisted_refs\": [\"ep-2\"]}"
+        }
+      ]
+    },
+    "conversion_inconsistent": {
+      "rows": [
+        {
+          "run_key": "run-1",
+          "first_ts": 1798167338,
+          "last_ts": 1798167338,
+          "chat_id": 3,
+          "operation_id": "run-1",
+          "trace_id": "run-1",
+          "purpose": "archive_sample",
+          "actual_source": "quantum",
+          "actual_provider": "anu",
+          "suggested": 1,
+          "accepted": 1,
+          "persisted_or_published": 1,
+          "not_persisted": 0,
+          "silent": 0,
+          "failed": 0,
+          "skipped": 0,
+          "no_draw": 0,
+          "event_count": 1,
+          "last_stage": "persisted",
+          "last_outcome": "success",
+          "last_reason": null,
+          "updated_at": 1798167338
+        },
+        {
+          "run_key": "run-2",
+          "first_ts": 1798167338,
+          "last_ts": 1798167338,
+          "chat_id": 3,
+          "operation_id": "run-2",
+          "trace_id": "run-2",
+          "purpose": "archive_sample",
+          "actual_source": "quantum",
+          "actual_provider": "anu",
+          "suggested": 1,
+          "accepted": 0,
+          "persisted_or_published": 1,
+          "not_persisted": 0,
+          "silent": 0,
+          "failed": 0,
+          "skipped": 0,
+          "no_draw": 0,
+          "event_count": 1,
+          "last_stage": "persisted",
+          "last_outcome": "success",
+          "last_reason": null,
+          "updated_at": 1798167338
+        }
+      ],
+      "chat3": {
+        "scope": "chat",
+        "state": "ok",
+        "counts": {
+          "runs": 2,
+          "suggested": 2,
+          "accepted": 1,
+          "persisted_or_published": 2,
+          "not_persisted": 0,
+          "silent": 0,
+          "failed": 0,
+          "skipped": 0,
+          "no_draw": 0
+        },
+        "denominators": {
+          "accepted": {
+            "numerator": 1,
+            "denominator": 2,
+            "rate": 0.5
+          },
+          "persisted_or_published": {
+            "numerator": 2,
+            "denominator": 1,
+            "rate": 2.0
+          }
+        },
+        "funnel": [
+          {
+            "stage": "suggested",
+            "count": 2,
+            "denominator": 2,
+            "rate": 1.0
+          },
+          {
+            "stage": "accepted",
+            "count": 1,
+            "denominator": 2,
+            "rate": 0.5
+          },
+          {
+            "stage": "persisted_or_published",
+            "count": 2,
+            "denominator": 1,
+            "rate": 2.0
+          }
+        ],
+        "inconsistent": null,
+        "outcomes": {
+          "success": 2
+        },
+        "detail_replay": {
+          "available": true,
+          "reason": null,
+          "events_count": 2,
+          "oldest_event_ts": 1798167338,
+          "oldest_run_ts": 1798167338
+        }
+      }
+    },
+    "duplicate_events": {
+      "rows": [
+        {
+          "run_key": "op-dup",
+          "first_ts": 1798167338,
+          "last_ts": 1798167338,
+          "chat_id": 4,
+          "operation_id": "op-dup",
+          "trace_id": "op-dup",
+          "purpose": "archive_sample",
+          "actual_source": "quantum",
+          "actual_provider": "anu",
+          "suggested": 1,
+          "accepted": 1,
+          "persisted_or_published": 0,
+          "not_persisted": 0,
+          "silent": 0,
+          "failed": 0,
+          "skipped": 0,
+          "no_draw": 0,
+          "event_count": 4,
+          "last_stage": "decision_delivered",
+          "last_outcome": "success",
+          "last_reason": null,
+          "updated_at": 1798167338
+        }
+      ],
+      "chat4": {
+        "scope": "chat",
+        "state": "ok",
+        "counts": {
+          "runs": 1,
+          "suggested": 1,
+          "accepted": 1,
+          "persisted_or_published": 0,
+          "not_persisted": 0,
+          "silent": 0,
+          "failed": 0,
+          "skipped": 0,
+          "no_draw": 0
+        },
+        "denominators": {
+          "accepted": {
+            "numerator": 1,
+            "denominator": 1,
+            "rate": 1.0
+          },
+          "persisted_or_published": {
+            "numerator": 0,
+            "denominator": 1,
+            "rate": 0.0
+          }
+        },
+        "funnel": [
+          {
+            "stage": "suggested",
+            "count": 1,
+            "denominator": 1,
+            "rate": 1.0
+          },
+          {
+            "stage": "accepted",
+            "count": 1,
+            "denominator": 1,
+            "rate": 1.0
+          },
+          {
+            "stage": "persisted_or_published",
+            "count": 0,
+            "denominator": 1,
+            "rate": 0.0
+          }
+        ],
+        "inconsistent": null,
+        "outcomes": {
+          "success": 1
+        },
+        "detail_replay": {
+          "available": true,
+          "reason": null,
+          "events_count": 4,
+          "oldest_event_ts": 1798167338,
+          "oldest_run_ts": 1798167338
+        }
+      }
+    },
+    "reverse_order": {
+      "rows": [
+        {
+          "run_key": "op-reverse",
+          "first_ts": 1798167338,
+          "last_ts": 1798167338,
+          "chat_id": 5,
+          "operation_id": "op-reverse",
+          "trace_id": "op-reverse",
+          "purpose": "archive_sample",
+          "actual_source": "quantum",
+          "actual_provider": "anu",
+          "suggested": 1,
+          "accepted": 1,
+          "persisted_or_published": 1,
+          "not_persisted": 0,
+          "silent": 0,
+          "failed": 0,
+          "skipped": 0,
+          "no_draw": 0,
+          "event_count": 2,
+          "last_stage": "selected",
+          "last_outcome": "success",
+          "last_reason": null,
+          "updated_at": 1798167338
+        }
+      ],
+      "chat5": {
+        "scope": "chat",
+        "state": "ok",
+        "counts": {
+          "runs": 1,
+          "suggested": 1,
+          "accepted": 1,
+          "persisted_or_published": 1,
+          "not_persisted": 0,
+          "silent": 0,
+          "failed": 0,
+          "skipped": 0,
+          "no_draw": 0
+        },
+        "denominators": {
+          "accepted": {
+            "numerator": 1,
+            "denominator": 1,
+            "rate": 1.0
+          },
+          "persisted_or_published": {
+            "numerator": 1,
+            "denominator": 1,
+            "rate": 1.0
+          }
+        },
+        "funnel": [
+          {
+            "stage": "suggested",
+            "count": 1,
+            "denominator": 1,
+            "rate": 1.0
+          },
+          {
+            "stage": "accepted",
+            "count": 1,
+            "denominator": 1,
+            "rate": 1.0
+          },
+          {
+            "stage": "persisted_or_published",
+            "count": 1,
+            "denominator": 1,
+            "rate": 1.0
+          }
+        ],
+        "inconsistent": null,
+        "outcomes": {
+          "success": 1
+        },
+        "detail_replay": {
+          "available": true,
+          "reason": null,
+          "events_count": 2,
+          "oldest_event_ts": 1798167338,
+          "oldest_run_ts": 1798167338
+        }
+      }
+    },
+    "late_reconciliation": {
+      "before_late_accepted": {
+        "scope": "chat",
+        "state": "ok",
+        "counts": {
+          "runs": 1,
+          "suggested": 1,
+          "accepted": 0,
+          "persisted_or_published": 1,
+          "not_persisted": 0,
+          "silent": 0,
+          "failed": 0,
+          "skipped": 0,
+          "no_draw": 0
+        },
+        "denominators": {
+          "accepted": {
+            "numerator": 0,
+            "denominator": 1,
+            "rate": 0.0
+          },
+          "persisted_or_published": {
+            "numerator": 1,
+            "denominator": 0,
+            "rate": null
+          }
+        },
+        "funnel": [
+          {
+            "stage": "suggested",
+            "count": 1,
+            "denominator": 1,
+            "rate": 1.0
+          },
+          {
+            "stage": "accepted",
+            "count": 0,
+            "denominator": 1,
+            "rate": 0.0
+          },
+          {
+            "stage": "persisted_or_published",
+            "count": 1,
+            "denominator": 0,
+            "rate": null
+          }
+        ],
+        "inconsistent": null,
+        "outcomes": {
+          "success": 1
+        },
+        "detail_replay": {
+          "available": true,
+          "reason": null,
+          "events_count": 1,
+          "oldest_event_ts": 1798167339,
+          "oldest_run_ts": 1798167339
+        }
+      },
+      "after_late_accepted": {
+        "scope": "chat",
+        "state": "ok",
+        "counts": {
+          "runs": 1,
+          "suggested": 1,
+          "accepted": 1,
+          "persisted_or_published": 1,
+          "not_persisted": 0,
+          "silent": 0,
+          "failed": 0,
+          "skipped": 0,
+          "no_draw": 0
+        },
+        "denominators": {
+          "accepted": {
+            "numerator": 1,
+            "denominator": 1,
+            "rate": 1.0
+          },
+          "persisted_or_published": {
+            "numerator": 1,
+            "denominator": 1,
+            "rate": 1.0
+          }
+        },
+        "funnel": [
+          {
+            "stage": "suggested",
+            "count": 1,
+            "denominator": 1,
+            "rate": 1.0
+          },
+          {
+            "stage": "accepted",
+            "count": 1,
+            "denominator": 1,
+            "rate": 1.0
+          },
+          {
+            "stage": "persisted_or_published",
+            "count": 1,
+            "denominator": 1,
+            "rate": 1.0
+          }
+        ],
+        "inconsistent": null,
+        "outcomes": {
+          "success": 1
+        },
+        "detail_replay": {
+          "available": true,
+          "reason": null,
+          "events_count": 2,
+          "oldest_event_ts": 1798167339,
+          "oldest_run_ts": 1798167339
+        }
+      },
+      "rows": [
+        {
+          "run_key": "op-late",
+          "first_ts": 1798167339,
+          "last_ts": 1798167339,
+          "chat_id": 6,
+          "operation_id": "op-late",
+          "trace_id": "op-late",
+          "purpose": "archive_sample",
+          "actual_source": "quantum",
+          "actual_provider": "anu",
+          "suggested": 1,
+          "accepted": 1,
+          "persisted_or_published": 1,
+          "not_persisted": 0,
+          "silent": 0,
+          "failed": 0,
+          "skipped": 0,
+          "no_draw": 0,
+          "event_count": 2,
+          "last_stage": "decision_delivered",
+          "last_outcome": "success",
+          "last_reason": null,
+          "updated_at": 1798167339
+        }
+      ]
+    },
+    "retention_prune": {
+      "events_pruned": 2,
+      "events_left": 0,
+      "rows": [
+        {
+          "run_key": "op-old-inconsistent",
+          "first_ts": 1787799339,
+          "last_ts": 1787799339,
+          "chat_id": 7,
+          "operation_id": "op-old-inconsistent",
+          "trace_id": "op-old-inconsistent",
+          "purpose": "archive_sample",
+          "actual_source": "quantum",
+          "actual_provider": "anu",
+          "suggested": 1,
+          "accepted": 0,
+          "persisted_or_published": 1,
+          "not_persisted": 0,
+          "silent": 0,
+          "failed": 0,
+          "skipped": 0,
+          "no_draw": 0,
+          "event_count": 1,
+          "last_stage": "persisted",
+          "last_outcome": "success",
+          "last_reason": null,
+          "updated_at": 1787799339
+        },
+        {
+          "run_key": "op-old-ok",
+          "first_ts": 1787799339,
+          "last_ts": 1787799339,
+          "chat_id": 7,
+          "operation_id": "op-old-ok",
+          "trace_id": "op-old-ok",
+          "purpose": "archive_sample",
+          "actual_source": "quantum",
+          "actual_provider": "anu",
+          "suggested": 1,
+          "accepted": 1,
+          "persisted_or_published": 1,
+          "not_persisted": 0,
+          "silent": 0,
+          "failed": 0,
+          "skipped": 0,
+          "no_draw": 0,
+          "event_count": 1,
+          "last_stage": "persisted",
+          "last_outcome": "success",
+          "last_reason": null,
+          "updated_at": 1787799339
+        }
+      ],
+      "chat7": {
+        "scope": "chat",
+        "state": "ok",
+        "counts": {
+          "runs": 2,
+          "suggested": 2,
+          "accepted": 1,
+          "persisted_or_published": 2,
+          "not_persisted": 0,
+          "silent": 0,
+          "failed": 0,
+          "skipped": 0,
+          "no_draw": 0
+        },
+        "denominators": {
+          "accepted": {
+            "numerator": 1,
+            "denominator": 2,
+            "rate": 0.5
+          },
+          "persisted_or_published": {
+            "numerator": 2,
+            "denominator": 1,
+            "rate": 2.0
+          }
+        },
+        "funnel": [
+          {
+            "stage": "suggested",
+            "count": 2,
+            "denominator": 2,
+            "rate": 1.0
+          },
+          {
+            "stage": "accepted",
+            "count": 1,
+            "denominator": 2,
+            "rate": 0.5
+          },
+          {
+            "stage": "persisted_or_published",
+            "count": 2,
+            "denominator": 1,
+            "rate": 2.0
+          }
+        ],
+        "inconsistent": null,
+        "outcomes": {
+          "success": 2
+        },
+        "detail_replay": {
+          "available": false,
+          "reason": "events_expired_after_retention",
+          "events_count": 0,
+          "oldest_event_ts": null,
+          "oldest_run_ts": 1787799339
+        }
+      }
+    },
+    "scope_isolation": {
+      "chat100": {
+        "scope": "chat",
+        "state": "ok",
+        "counts": {
+          "runs": 1,
+          "suggested": 1,
+          "accepted": 1,
+          "persisted_or_published": 1,
+          "not_persisted": 0,
+          "silent": 0,
+          "failed": 0,
+          "skipped": 0,
+          "no_draw": 0
+        },
+        "denominators": {
+          "accepted": {
+            "numerator": 1,
+            "denominator": 1,
+            "rate": 1.0
+          },
+          "persisted_or_published": {
+            "numerator": 1,
+            "denominator": 1,
+            "rate": 1.0
+          }
+        },
+        "funnel": [
+          {
+            "stage": "suggested",
+            "count": 1,
+            "denominator": 1,
+            "rate": 1.0
+          },
+          {
+            "stage": "accepted",
+            "count": 1,
+            "denominator": 1,
+            "rate": 1.0
+          },
+          {
+            "stage": "persisted_or_published",
+            "count": 1,
+            "denominator": 1,
+            "rate": 1.0
+          }
+        ],
+        "inconsistent": null,
+        "outcomes": {
+          "success": 1
+        },
+        "detail_replay": {
+          "available": true,
+          "reason": null,
+          "events_count": 1,
+          "oldest_event_ts": 1798167339,
+          "oldest_run_ts": 1798167339
+        }
+      },
+      "chat200": {
+        "scope": "chat",
+        "state": "ok",
+        "counts": {
+          "runs": 1,
+          "suggested": 1,
+          "accepted": 0,
+          "persisted_or_published": 0,
+          "not_persisted": 0,
+          "silent": 0,
+          "failed": 0,
+          "skipped": 0,
+          "no_draw": 0
+        },
+        "denominators": {
+          "accepted": {
+            "numerator": 0,
+            "denominator": 1,
+            "rate": 0.0
+          },
+          "persisted_or_published": {
+            "numerator": 0,
+            "denominator": 0,
+            "rate": null
+          }
+        },
+        "funnel": [
+          {
+            "stage": "suggested",
+            "count": 1,
+            "denominator": 1,
+            "rate": 1.0
+          },
+          {
+            "stage": "accepted",
+            "count": 0,
+            "denominator": 1,
+            "rate": 0.0
+          },
+          {
+            "stage": "persisted_or_published",
+            "count": 0,
+            "denominator": 0,
+            "rate": null
+          }
+        ],
+        "inconsistent": null,
+        "outcomes": {
+          "success": 1
+        },
+        "detail_replay": {
+          "available": true,
+          "reason": null,
+          "events_count": 1,
+          "oldest_event_ts": 1798167339,
+          "oldest_run_ts": 1798167339
+        }
+      },
+      "chat300": {
+        "scope": "chat",
+        "state": "ok",
+        "counts": {
+          "runs": 1,
+          "suggested": 1,
+          "accepted": 0,
+          "persisted_or_published": 1,
+          "not_persisted": 0,
+          "silent": 0,
+          "failed": 0,
+          "skipped": 0,
+          "no_draw": 0
+        },
+        "denominators": {
+          "accepted": {
+            "numerator": 0,
+            "denominator": 1,
+            "rate": 0.0
+          },
+          "persisted_or_published": {
+            "numerator": 1,
+            "denominator": 0,
+            "rate": null
+          }
+        },
+        "funnel": [
+          {
+            "stage": "suggested",
+            "count": 1,
+            "denominator": 1,
+            "rate": 1.0
+          },
+          {
+            "stage": "accepted",
+            "count": 0,
+            "denominator": 1,
+            "rate": 0.0
+          },
+          {
+            "stage": "persisted_or_published",
+            "count": 1,
+            "denominator": 0,
+            "rate": null
+          }
+        ],
+        "inconsistent": null,
+        "outcomes": {
+          "success": 1
+        },
+        "detail_replay": {
+          "available": true,
+          "reason": null,
+          "events_count": 1,
+          "oldest_event_ts": 1798167339,
+          "oldest_run_ts": 1798167339
+        }
+      },
+      "chat999": {
+        "scope": "chat",
+        "state": "no_data",
+        "counts": {
+          "runs": 0,
+          "suggested": 0,
+          "accepted": 0,
+          "persisted_or_published": 0,
+          "not_persisted": 0,
+          "silent": 0,
+          "failed": 0,
+          "skipped": 0,
+          "no_draw": 0
+        },
+        "denominators": {
+          "accepted": {
+            "numerator": 0,
+            "denominator": 0,
+            "rate": null
+          },
+          "persisted_or_published": {
+            "numerator": 0,
+            "denominator": 0,
+            "rate": null
+          }
+        },
+        "funnel": [
+          {
+            "stage": "suggested",
+            "count": 0,
+            "denominator": 0,
+            "rate": null
+          },
+          {
+            "stage": "accepted",
+            "count": 0,
+            "denominator": 0,
+            "rate": null
+          },
+          {
+            "stage": "persisted_or_published",
+            "count": 0,
+            "denominator": 0,
+            "rate": null
+          }
+        ],
+        "inconsistent": null,
+        "outcomes": {},
+        "detail_replay": {
+          "available": false,
+          "reason": "no_runs",
+          "events_count": 0,
+          "oldest_event_ts": null,
+          "oldest_run_ts": null
+        }
+      },
+      "global": {
+        "scope": "global",
+        "state": "ok",
+        "counts": {
+          "runs": 3,
+          "suggested": 3,
+          "accepted": 1,
+          "persisted_or_published": 2,
+          "not_persisted": 0,
+          "silent": 0,
+          "failed": 0,
+          "skipped": 0,
+          "no_draw": 0
+        },
+        "denominators": {
+          "accepted": {
+            "numerator": 1,
+            "denominator": 3,
+            "rate": 0.3333
+          },
+          "persisted_or_published": {
+            "numerator": 2,
+            "denominator": 1,
+            "rate": 2.0
+          }
+        },
+        "funnel": [
+          {
+            "stage": "suggested",
+            "count": 3,
+            "denominator": 3,
+            "rate": 1.0
+          },
+          {
+            "stage": "accepted",
+            "count": 1,
+            "denominator": 3,
+            "rate": 0.3333
+          },
+          {
+            "stage": "persisted_or_published",
+            "count": 2,
+            "denominator": 1,
+            "rate": 2.0
+          }
+        ],
+        "inconsistent": null,
+        "outcomes": {
+          "success": 3
+        },
+        "detail_replay": {
+          "available": true,
+          "reason": null,
+          "events_count": 3,
+          "oldest_event_ts": 1798167339,
+          "oldest_run_ts": 1798167339
+        }
+      }
+    }
+  }
+}
