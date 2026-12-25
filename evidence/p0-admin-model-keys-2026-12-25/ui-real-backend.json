@@ -1,0 +1,33 @@
+{
+  "product_commit": "af46327de0101f985819537e2b005d6fdbb4e3a9",
+  "generated_at": "2026-12-25T07:46:21Z",
+  "command": "timeout 150 /scratch/r05-venv312/bin/python -u /scratch/temp/p0_local_ui_e2e.py",
+  "exit_code": 0,
+  "result": "LOCAL REAL BACKEND FAILURES = 0",
+  "failures": [],
+  "environment": {
+    "backend": "real FastAPI create_app from worktree (p0_local_server.py), real /api routes",
+    "frontend": "real web/index.html + web/app.js in Chromium via Playwright",
+    "database": "in-memory fake PG/ConfigCache from tests/test_webapp_api.py -- isolated test harness, not production data",
+    "external_provider": "controlled fake HTTP provider on http://127.0.0.1:8891/v1 -- simulation of provider boundary, no real provider/Starts calls",
+    "production_touched": false,
+    "viewports": ["desktop 1280x900", "mobile 320x640 (touch, DSF 2)"]
+  },
+  "scenario": [
+    "initial saved key shown only as mask from real backend; raw saved key not in API bodies or DOM",
+    "POST /api/llm/test with visible draft key -> provider 401 -> status 'Ошибка авторизации', human detail",
+    "provider 402 -> status 'Недостаточно средств', human detail",
+    "provider 429 Retry-After: 30 -> status 'Превышен лимит', detail includes 30 seconds",
+    "provider 404 model_not_found -> status 'Ошибка конфигурации', detail includes 'не найдена'",
+    "success 200 + POST /api/llm/models -> list loaded, search 'v2' filters to local-model-v2, selection applied",
+    "POST /api/config atomic save -> reload shows new mask ••••••••9999; raw key absent from DOM/API",
+    "host change without new key -> backend 422; UI error contains 'новый API-ключ'; draft preserved in form",
+    "mobile 320x640 -> labels above fields, fields full width, no horizontal overflow"
+  ],
+  "notes": "Local fake-PG harness does not implement unrelated background endpoints (/api/access/chat_links, /api/memory/embedding-change -> 503); their resource-load console noise was ignored by the harness console filter. pageerror exceptions were collected and none occurred.",
+  "screenshots": [
+    "screenshots/desktop-real-backend.png",
+    "screenshots/mobile-320-real-backend.png"
+  ],
+  "log": "logs/ui-real-backend.txt"
+}

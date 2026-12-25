@@ -1,0 +1,615 @@
+{
+  "failures": [],
+  "cases": {
+    "desktop-initial": {
+      "innerWidth": 1280,
+      "docScrollWidth": 1280,
+      "mainScrollWidth": 1056,
+      "mainClientWidth": 1056,
+      "overflow": false,
+      "mainOverflow": false,
+      "controlIssues": [],
+      "hasRawSecret": false,
+      "secretValue": "••••••••349c",
+      "secretType": "text",
+      "revealVisible": false,
+      "revealInside": false,
+      "dirtyText": "",
+      "saveDisabled": true,
+      "saveText": "Сохранить",
+      "testText": "Проверить",
+      "primaryState": {
+        "text": "○ Не проверено",
+        "cls": "badge badge-muted"
+      },
+      "primaryDetail": "",
+      "reserveState": {
+        "text": "○ Не проверено",
+        "cls": "badge badge-muted"
+      },
+      "reserveDetail": "",
+      "roleEditorState": "○ Не проверено",
+      "fieldLayout": {
+        "issues": [
+          "label-not-above:Название модели",
+          "label-not-above:Адрес сервера",
+          "label-not-above:Модель",
+          "label-not-above:Ключ"
+        ],
+        "widths": [
+          794,
+          794,
+          794,
+          794
+        ]
+      },
+      "touchIssues": [
+        "Название модели:40",
+        "Адрес сервера:40",
+        "Модель:40",
+        "Введите API-ключ:40"
+      ],
+      "modelPickerToggle": true,
+      "roleStatus": "Не проверено",
+      "roleDetail": "",
+      "runtimeBanner": "",
+      "technical": "",
+      "modelValue": "old-model",
+      "baseValue": "https://old.example/v1",
+      "hasJson": false
+    },
+    "desktop-tested": {
+      "innerWidth": 1280,
+      "docScrollWidth": 1280,
+      "mainScrollWidth": 1056,
+      "mainClientWidth": 1056,
+      "overflow": false,
+      "mainOverflow": false,
+      "controlIssues": [],
+      "hasRawSecret": false,
+      "secretValue": "sk-p0-very-secret-7777",
+      "secretType": "password",
+      "revealVisible": true,
+      "revealInside": true,
+      "dirtyText": "Есть несохраненные изменения",
+      "saveDisabled": false,
+      "saveText": "Сохранить",
+      "testText": "Проверить",
+      "primaryState": {
+        "text": "● Доступна",
+        "cls": "badge badge-ok"
+      },
+      "primaryDetail": "OK 200 · 128 мс · new-model · задержка 128 мс · проверено 25.12.2026, 07:43:37",
+      "reserveState": {
+        "text": "○ Не проверено",
+        "cls": "badge badge-muted"
+      },
+      "reserveDetail": "",
+      "roleEditorState": "● Доступна",
+      "fieldLayout": {
+        "issues": [
+          "label-not-above:Название модели",
+          "label-not-above:Адрес сервера",
+          "label-not-above:Модель",
+          "label-not-above:Ключ"
+        ],
+        "widths": [
+          794,
+          794,
+          794,
+          794
+        ]
+      },
+      "touchIssues": [
+        "Название модели:40",
+        "Адрес сервера:40",
+        "Модель:40",
+        "Введите API-ключ:40",
+        ":40"
+      ],
+      "modelPickerToggle": true,
+      "roleStatus": "Доступна",
+      "roleDetail": "OK 200 · 128 мс · new-model · задержка 128 мс · проверено 25.12.2026, 07:43:37",
+      "runtimeBanner": "",
+      "technical": "HTTP 200 · проверено: 25.12.2026, 07:43:37",
+      "modelValue": "new-model",
+      "baseValue": "https://new.example/v1",
+      "hasJson": false
+    },
+    "desktop-saved": {
+      "innerWidth": 1280,
+      "docScrollWidth": 1280,
+      "mainScrollWidth": 1056,
+      "mainClientWidth": 1056,
+      "overflow": false,
+      "mainOverflow": false,
+      "controlIssues": [],
+      "hasRawSecret": false,
+      "secretValue": "••••••••7777",
+      "secretType": "text",
+      "revealVisible": false,
+      "revealInside": false,
+      "dirtyText": "",
+      "saveDisabled": true,
+      "saveText": "Сохранить",
+      "testText": "Проверить",
+      "primaryState": {
+        "text": "● Доступна",
+        "cls": "badge badge-ok"
+      },
+      "primaryDetail": "OK 200 · 128 мс · new-model · задержка 128 мс · проверено 25.12.2026, 07:43:37",
+      "reserveState": {
+        "text": "○ Не проверено",
+        "cls": "badge badge-muted"
+      },
+      "reserveDetail": "",
+      "roleEditorState": "● Доступна",
+      "fieldLayout": {
+        "issues": [
+          "label-not-above:Название модели",
+          "label-not-above:Адрес сервера",
+          "label-not-above:Модель",
+          "label-not-above:Ключ"
+        ],
+        "widths": [
+          794,
+          794,
+          794,
+          794
+        ]
+      },
+      "touchIssues": [
+        "Название модели:40",
+        "Адрес сервера:40",
+        "Модель:40",
+        "Введите API-ключ:40"
+      ],
+      "modelPickerToggle": true,
+      "roleStatus": "Доступна",
+      "roleDetail": "OK 200 · 128 мс · new-model · задержка 128 мс · проверено 25.12.2026, 07:43:37",
+      "runtimeBanner": "",
+      "technical": "HTTP 200 · проверено: 25.12.2026, 07:43:37",
+      "modelValue": "new-model",
+      "baseValue": "https://new.example/v1",
+      "hasJson": false
+    },
+    "desktop-reloaded": {
+      "innerWidth": 1280,
+      "docScrollWidth": 1280,
+      "mainScrollWidth": 1056,
+      "mainClientWidth": 1056,
+      "overflow": false,
+      "mainOverflow": false,
+      "controlIssues": [],
+      "hasRawSecret": false,
+      "secretValue": "••••••••7777",
+      "secretType": "text",
+      "revealVisible": false,
+      "revealInside": false,
+      "dirtyText": "",
+      "saveDisabled": true,
+      "saveText": "Сохранить",
+      "testText": "Проверить",
+      "primaryState": {
+        "text": "○ Не проверено",
+        "cls": "badge badge-muted"
+      },
+      "primaryDetail": "",
+      "reserveState": {
+        "text": "○ Не проверено",
+        "cls": "badge badge-muted"
+      },
+      "reserveDetail": "",
+      "roleEditorState": "○ Не проверено",
+      "fieldLayout": {
+        "issues": [
+          "label-not-above:Название модели",
+          "label-not-above:Адрес сервера",
+          "label-not-above:Модель",
+          "label-not-above:Ключ"
+        ],
+        "widths": [
+          794,
+          794,
+          794,
+          794
+        ]
+      },
+      "touchIssues": [
+        "Название модели:40",
+        "Адрес сервера:40",
+        "Модель:40",
+        "Введите API-ключ:40"
+      ],
+      "modelPickerToggle": true,
+      "roleStatus": "Не проверено",
+      "roleDetail": "",
+      "runtimeBanner": "",
+      "technical": "",
+      "modelValue": "new-model",
+      "baseValue": "https://new.example/v1",
+      "hasJson": false
+    },
+    "desktop-cancelled": {
+      "innerWidth": 1280,
+      "docScrollWidth": 1280,
+      "mainScrollWidth": 1056,
+      "mainClientWidth": 1056,
+      "overflow": false,
+      "mainOverflow": false,
+      "controlIssues": [],
+      "hasRawSecret": false,
+      "secretValue": "••••••••7777",
+      "secretType": "text",
+      "revealVisible": false,
+      "revealInside": false,
+      "dirtyText": "",
+      "saveDisabled": true,
+      "saveText": "Сохранить",
+      "testText": "Проверить",
+      "primaryState": {
+        "text": "○ Не проверено",
+        "cls": "badge badge-muted"
+      },
+      "primaryDetail": "",
+      "reserveState": {
+        "text": "○ Не проверено",
+        "cls": "badge badge-muted"
+      },
+      "reserveDetail": "",
+      "roleEditorState": "○ Не проверено",
+      "fieldLayout": {
+        "issues": [
+          "label-not-above:Название модели",
+          "label-not-above:Адрес сервера",
+          "label-not-above:Модель",
+          "label-not-above:Ключ"
+        ],
+        "widths": [
+          794,
+          794,
+          794,
+          794
+        ]
+      },
+      "touchIssues": [
+        "Название модели:40",
+        "Адрес сервера:40",
+        "Модель:40",
+        "Введите API-ключ:40"
+      ],
+      "modelPickerToggle": true,
+      "roleStatus": "Не проверено",
+      "roleDetail": "",
+      "runtimeBanner": "",
+      "technical": "",
+      "modelValue": "new-model",
+      "baseValue": "https://new.example/v1",
+      "hasJson": false
+    },
+    "desktop-errors": {
+      "innerWidth": 1280,
+      "docScrollWidth": 1280,
+      "mainScrollWidth": 1056,
+      "mainClientWidth": 1056,
+      "overflow": false,
+      "mainOverflow": false,
+      "controlIssues": [],
+      "hasRawSecret": false,
+      "secretValue": "••••••••7777",
+      "secretType": "text",
+      "revealVisible": false,
+      "revealInside": false,
+      "dirtyText": "",
+      "saveDisabled": true,
+      "saveText": "Сохранить",
+      "testText": "Проверить",
+      "primaryState": {
+        "text": "▲ Временно недоступна",
+        "cls": "badge badge-warn"
+      },
+      "primaryDetail": "На стороне провайдера произошла ошибка. Повторите попытку позже. · задержка 210 мс · проверено 25.12.2026, 07:43:54",
+      "reserveState": {
+        "text": "○ Не проверено",
+        "cls": "badge badge-muted"
+      },
+      "reserveDetail": "",
+      "roleEditorState": "▲ Временно недоступна",
+      "fieldLayout": {
+        "issues": [
+          "label-not-above:Название модели",
+          "label-not-above:Адрес сервера",
+          "label-not-above:Модель",
+          "label-not-above:Ключ"
+        ],
+        "widths": [
+          794,
+          794,
+          794,
+          794
+        ]
+      },
+      "touchIssues": [
+        "Название модели:40",
+        "Адрес сервера:40",
+        "Модель:40",
+        "Введите API-ключ:40"
+      ],
+      "modelPickerToggle": true,
+      "roleStatus": "Временно недоступна",
+      "roleDetail": "На стороне провайдера произошла ошибка. Повторите попытку позже. · задержка 210 мс · проверено 25.12.2026, 07:43:54",
+      "runtimeBanner": "",
+      "technical": "категория: server_error · код: upstream_503 · HTTP 503 · запрос: req-503-1 · проверено: 25.12.2026, 07:43:54",
+      "modelValue": "new-model",
+      "baseValue": "https://new.example/v1",
+      "hasJson": false
+    },
+    "desktop-reserve": {
+      "innerWidth": 1280,
+      "docScrollWidth": 1280,
+      "mainScrollWidth": 1056,
+      "mainClientWidth": 1056,
+      "overflow": false,
+      "mainOverflow": false,
+      "controlIssues": [],
+      "hasRawSecret": false,
+      "secretValue": "••••••••7777",
+      "secretType": "text",
+      "revealVisible": false,
+      "revealInside": false,
+      "dirtyText": "",
+      "saveDisabled": true,
+      "saveText": "Сохранить",
+      "testText": "Проверить",
+      "primaryState": {
+        "text": "▲ Превышен лимит",
+        "cls": "badge badge-warn"
+      },
+      "primaryDetail": "Превышен лимит запросов. Повторите попытку через 30 секунд. · проверено 23.12.2026, 04:26:40",
+      "reserveState": {
+        "text": "↺ Работает резерв",
+        "cls": "badge badge-warn"
+      },
+      "reserveDetail": "Основная модель недоступна: Превышен лимит запросов. Повторите попытку через 30 секунд. · запросы обслуживает reserve-model (reserve.example) · проверено 23.12.2026, 04:26:40",
+      "roleEditorState": "↺ Работает резерв",
+      "fieldLayout": {
+        "issues": [
+          "label-not-above:Название модели",
+          "label-not-above:Адрес сервера",
+          "label-not-above:Модель",
+          "label-not-above:Ключ"
+        ],
+        "widths": [
+          794,
+          794,
+          794,
+          794
+        ]
+      },
+      "touchIssues": [
+        "Название модели:40",
+        "Адрес сервера:40",
+        "Модель:40",
+        "Введите API-ключ:40"
+      ],
+      "modelPickerToggle": true,
+      "roleStatus": "Работает резерв",
+      "roleDetail": "Работает резерв: reserve-model (reserve.example) · основная new-model недоступна: Превышен лимит запросов. Повторите попытку через 30 секунд. · с 23.12.2026, 04:26:40",
+      "runtimeBanner": "↺ Работает резервРаботает резерв: reserve-model (reserve.example) · основная new-model недоступна: Превышен лимит запросов. Повторите попытку через 30 секунд. · с 23.12.2026, 04:26:40",
+      "technical": "",
+      "modelValue": "new-model",
+      "baseValue": "https://new.example/v1",
+      "hasJson": false
+    },
+    "desktop-connection": {
+      "innerWidth": 1280,
+      "docScrollWidth": 1280,
+      "mainScrollWidth": 1056,
+      "mainClientWidth": 1056,
+      "overflow": false,
+      "mainOverflow": false,
+      "controlIssues": [],
+      "hasRawSecret": false,
+      "secretValue": "••••••••7777",
+      "secretType": "text",
+      "revealVisible": false,
+      "revealInside": false,
+      "dirtyText": "",
+      "saveDisabled": true,
+      "saveText": "Сохранить",
+      "testText": "Проверить",
+      "primaryState": {
+        "text": "○ Не проверено",
+        "cls": "badge badge-muted"
+      },
+      "primaryDetail": "",
+      "reserveState": {
+        "text": "○ Не проверено",
+        "cls": "badge badge-muted"
+      },
+      "reserveDetail": "",
+      "roleEditorState": "○ Не проверено",
+      "fieldLayout": {
+        "issues": [
+          "label-not-above:Название модели",
+          "label-not-above:Адрес сервера",
+          "label-not-above:Модель",
+          "label-not-above:Ключ"
+        ],
+        "widths": [
+          794,
+          794,
+          794,
+          794
+        ]
+      },
+      "touchIssues": [
+        "Название модели:40",
+        "Адрес сервера:40",
+        "Модель:40",
+        "Введите API-ключ:40"
+      ],
+      "modelPickerToggle": true,
+      "roleStatus": "Не проверено",
+      "roleDetail": "",
+      "runtimeBanner": "",
+      "technical": "",
+      "modelValue": "new-model",
+      "baseValue": "https://new.example/v1",
+      "hasJson": false
+    },
+    "mobile-320x640": {
+      "innerWidth": 320,
+      "docScrollWidth": 320,
+      "mainScrollWidth": 320,
+      "mainClientWidth": 320,
+      "overflow": false,
+      "mainOverflow": false,
+      "controlIssues": [],
+      "hasRawSecret": false,
+      "secretValue": "••••••••349c",
+      "secretType": "text",
+      "revealVisible": false,
+      "revealInside": false,
+      "dirtyText": "Есть несохраненные изменения",
+      "saveDisabled": false,
+      "saveText": "Сохранить",
+      "testText": "Проверить",
+      "primaryState": {
+        "text": "● Доступна",
+        "cls": "badge badge-ok"
+      },
+      "primaryDetail": "OK 200 · 128 мс · mobile-model · задержка 128 мс · проверено 25.12.2026, 07:44:19",
+      "reserveState": {
+        "text": "○ Не проверено",
+        "cls": "badge badge-muted"
+      },
+      "reserveDetail": "",
+      "roleEditorState": "● Доступна",
+      "fieldLayout": {
+        "issues": [],
+        "widths": [
+          238,
+          238,
+          238,
+          238
+        ]
+      },
+      "touchIssues": [],
+      "modelPickerToggle": true,
+      "roleStatus": "Доступна",
+      "roleDetail": "OK 200 · 128 мс · mobile-model · задержка 128 мс · проверено 25.12.2026, 07:44:19",
+      "runtimeBanner": "",
+      "technical": "HTTP 200 · проверено: 25.12.2026, 07:44:19",
+      "modelValue": "mobile-model",
+      "baseValue": "https://old.example/v1",
+      "hasJson": false
+    },
+    "mobile-320x640-connection": {
+      "overflow": false,
+      "issues": []
+    },
+    "mobile-360x740": {
+      "innerWidth": 360,
+      "docScrollWidth": 360,
+      "mainScrollWidth": 360,
+      "mainClientWidth": 360,
+      "overflow": false,
+      "mainOverflow": false,
+      "controlIssues": [],
+      "hasRawSecret": false,
+      "secretValue": "••••••••349c",
+      "secretType": "text",
+      "revealVisible": false,
+      "revealInside": false,
+      "dirtyText": "Есть несохраненные изменения",
+      "saveDisabled": false,
+      "saveText": "Сохранить",
+      "testText": "Проверить",
+      "primaryState": {
+        "text": "● Доступна",
+        "cls": "badge badge-ok"
+      },
+      "primaryDetail": "OK 200 · 128 мс · mobile-model · задержка 128 мс · проверено 25.12.2026, 07:44:27",
+      "reserveState": {
+        "text": "○ Не проверено",
+        "cls": "badge badge-muted"
+      },
+      "reserveDetail": "",
+      "roleEditorState": "● Доступна",
+      "fieldLayout": {
+        "issues": [],
+        "widths": [
+          278,
+          278,
+          278,
+          278
+        ]
+      },
+      "touchIssues": [],
+      "modelPickerToggle": true,
+      "roleStatus": "Доступна",
+      "roleDetail": "OK 200 · 128 мс · mobile-model · задержка 128 мс · проверено 25.12.2026, 07:44:27",
+      "runtimeBanner": "",
+      "technical": "HTTP 200 · проверено: 25.12.2026, 07:44:27",
+      "modelValue": "mobile-model",
+      "baseValue": "https://old.example/v1",
+      "hasJson": false
+    },
+    "mobile-360x740-connection": {
+      "overflow": false,
+      "issues": []
+    },
+    "mobile-390x844": {
+      "innerWidth": 390,
+      "docScrollWidth": 390,
+      "mainScrollWidth": 390,
+      "mainClientWidth": 390,
+      "overflow": false,
+      "mainOverflow": false,
+      "controlIssues": [],
+      "hasRawSecret": false,
+      "secretValue": "••••••••349c",
+      "secretType": "text",
+      "revealVisible": false,
+      "revealInside": false,
+      "dirtyText": "Есть несохраненные изменения",
+      "saveDisabled": false,
+      "saveText": "Сохранить",
+      "testText": "Проверить",
+      "primaryState": {
+        "text": "● Доступна",
+        "cls": "badge badge-ok"
+      },
+      "primaryDetail": "OK 200 · 128 мс · mobile-model · задержка 128 мс · проверено 25.12.2026, 07:44:36",
+      "reserveState": {
+        "text": "○ Не проверено",
+        "cls": "badge badge-muted"
+      },
+      "reserveDetail": "",
+      "roleEditorState": "● Доступна",
+      "fieldLayout": {
+        "issues": [],
+        "widths": [
+          308,
+          308,
+          308,
+          308
+        ]
+      },
+      "touchIssues": [],
+      "modelPickerToggle": true,
+      "roleStatus": "Доступна",
+      "roleDetail": "OK 200 · 128 мс · mobile-model · задержка 128 мс · проверено 25.12.2026, 07:44:36",
+      "runtimeBanner": "",
+      "technical": "HTTP 200 · проверено: 25.12.2026, 07:44:36",
+      "modelValue": "mobile-model",
+      "baseValue": "https://old.example/v1",
+      "hasJson": false
+    },
+    "mobile-390x844-connection": {
+      "overflow": false,
+      "issues": []
+    }
+  }
+}

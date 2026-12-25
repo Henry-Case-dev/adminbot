@@ -1,0 +1,33 @@
+{
+  "product_commit": "af46327de0101f985819537e2b005d6fdbb4e3a9",
+  "generated_at": "2026-12-25T07:46:21Z",
+  "environment": "isolated Linux container; Chromium /usr/bin/chromium; /scratch/r05-venv312; no production, no SSH/deploy",
+  "commands": [
+    {
+      "name": "pytest-targeted",
+      "command": "/scratch/r05-venv312/bin/python -m pytest -q tests/test_p0_model_config_runtime.py tests/test_status_service.py tests/test_model_connections.py tests/test_model_task_routing.py tests/test_model_routing_ui.py tests/test_p0_model_ui.py tests/test_p0c_provider_routing_recovery.py tests/test_llm_probe_routing.py tests/test_llm_circuit_breaker.py tests/test_model_provider_compatibility.py",
+      "result": "200 passed, 2 warnings in 12.77s",
+      "exit_code": 0
+    },
+    {
+      "name": "node-contracts",
+      "command": "node tests/js/p0_model_keys_ui_test.js && node tests/js/r05_ux_screens_test.js && node tests/js/round1024_image_key_test.js && node tests/js/round1025_f9_secret_field_test.js",
+      "result": "P0-UI-OK; R05-UX-SCREENS-OK; IMAGE-KEY-OK; F9-SECRET-OK",
+      "exit_code": 0
+    },
+    {
+      "name": "ui-stub",
+      "command": "timeout 220 /scratch/r05-venv312/bin/python -u tools/ui_p0_model_keys_e2e.py --port 8885 --shots /scratch/temp/p0shots_final --json /scratch/temp/p0ui_final.json",
+      "result": "failures = 0; cases = 14; EXIT:0",
+      "exit_code": 0,
+      "simulation": "Playwright + stubbed API responses from tools/ui_p0_model_keys_e2e.py"
+    },
+    {
+      "name": "ui-real-backend-local",
+      "command": "timeout 150 /scratch/r05-venv312/bin/python -u /scratch/temp/p0_local_ui_e2e.py",
+      "result": "LOCAL REAL BACKEND FAILURES = 0; EXIT:0",
+      "exit_code": 0,
+      "simulation": "real FastAPI backend and real web UI; external provider simulated on 127.0.0.1:8891; in-memory fake PG/cache for isolated test; production untouched"
+    }
+  ]
+}
