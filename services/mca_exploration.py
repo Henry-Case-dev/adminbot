@@ -341,7 +341,14 @@ async def record_funnel_event(conn, ev: dict) -> bool:
     events with a stable run identity (`operation_id`/`trace_id`/`draw_id`)
     are aggregated; an unstable event never creates a phantom suggested run.
     Idempotent-ish per stage flags: repeated delivery does not double-count a
-    run in denominators (flags are OR-ed per run row)."""
+    run in denominators (flags are OR-ed per run row).
+
+    Uniqueness boundary: `operation_id` (durable `run_key`) is globally unique
+    across chats in the product callers (draw/journal UUIDs, job UUIDs,
+    correlation UUIDs, or chat-prefixed time ids). A conflicting event for the
+    same global operation id in another chat is inconsistent, not a reason to
+    transfer facts: the existing chat row is left untouched (event detail
+    remains in `mca_events` under its own chat scope)."""
     if str(ev.get("component") or "") != "random":
         return False
     name = str(ev.get("event_name") or "")
@@ -443,6 +450,15 @@ async def record_funnel_event(conn, ev: dict) -> bool:
         existing = None
     if existing is not None:
         row = dict(existing)
+        existing_chat = row.get("chat_id")
+        if existing_chat is not None and int(existing_chat) != chat_id:
+            # Global operation identity conflict across chats: never merge
+            # facts into (or move them out of) the first chat's row.
+            logger.warning(
+                "[mca10b] random funnel cross-chat operation conflict | "
+                "operation_id=%s existing_chat=%s incoming_chat=%s",
+                operation_id, existing_chat, chat_id)
+            return False
         first_ts = min(int(row.get("first_ts") or ts), ts)
         last_ts = max(int(row.get("last_ts") or ts), ts)
         newer = ts >= int(row.get("last_ts") or 0)
@@ -544,6 +560,12 @@ async def random_funnel_snapshot(
     they survive `mca_events` TTL/prune. If event detail for an included run
     window was pruned, detailed replay is explicitly marked unavailable; the
     aggregate remains honest and no rate is shown when its denominator is 0.
+
+    Conversion (`persisted_or_published` denominator/numerator and funnel
+    stage) counts only accepted runs (same run set for numerator/denominator);
+    runs carrying a persisted flag without accepted are reported separately
+    under `inconsistent.persisted_without_accepted` and excluded from that
+    conversion, never clamped or silently dropped.
     """
     generated = int(now if now is not None else time.time())
     base = {
@@ -559,6 +581,7 @@ async def random_funnel_snapshot(
             "persisted_or_published": {
                 "numerator": 0, "denominator": 0, "rate": None},
         },
+        "inconsistent": {"persisted_without_accepted": 0},
         "outcomes": {},
         "detail_replay": {"available": False,
                           "reason": "scope_restricted"},
@@ -593,6 +616,12 @@ async def random_funnel_snapshot(
             "COALESCE(SUM(suggested), 0) AS suggested, "
             "COALESCE(SUM(accepted), 0) AS accepted, "
             "COALESCE(SUM(persisted_or_published), 0) AS persisted, "
+            "COALESCE(SUM(CASE WHEN accepted = 1 "
+            "AND persisted_or_published = 1 THEN 1 ELSE 0 END), 0) "
+            "AS accepted_persisted, "
+            "COALESCE(SUM(CASE WHEN accepted = 0 "
+            "AND persisted_or_published = 1 THEN 1 ELSE 0 END), 0) "
+            "AS persisted_without_accepted, "
             "COALESCE(SUM(not_persisted), 0) AS not_persisted, "
             "COALESCE(SUM(silent), 0) AS silent, "
             "COALESCE(SUM(failed), 0) AS failed, "
@@ -642,13 +671,20 @@ async def random_funnel_snapshot(
         }
     suggested = counts["suggested"]
     accepted = counts["accepted"]
-    persisted = counts["persisted_or_published"]
+    accepted_persisted = (int(row["accepted_persisted"] or 0)
+                          if row is not None else 0)
+    persisted_without_accepted = (
+        int(row["persisted_without_accepted"] or 0)
+        if row is not None else 0)
+    # Conversion uses the same accepted-run set for numerator and denominator;
+    # persisted-without-accepted runs are accounted separately, never added to
+    # the accepted conversion numerator and never clamped.
     rates = {
         "accepted": {"numerator": accepted, "denominator": suggested,
                      "rate": _funnel_rate(accepted, suggested)},
         "persisted_or_published": {
-            "numerator": persisted, "denominator": accepted,
-            "rate": _funnel_rate(persisted, accepted)},
+            "numerator": accepted_persisted, "denominator": accepted,
+            "rate": _funnel_rate(accepted_persisted, accepted)},
     }
     oldest_run_ts = (int(row["oldest_run_ts"])
                      if row is not None and row["oldest_run_ts"] is not None
@@ -678,7 +714,7 @@ async def random_funnel_snapshot(
         {"stage": "accepted", "count": accepted,
          "denominator": suggested,
          "rate": rates["accepted"]["rate"]},
-        {"stage": "persisted_or_published", "count": persisted,
+        {"stage": "persisted_or_published", "count": accepted_persisted,
          "denominator": accepted,
          "rate": rates["persisted_or_published"]["rate"]},
     ]
@@ -688,6 +724,8 @@ async def random_funnel_snapshot(
         "counts": counts,
         "funnel": funnel,
         "denominators": rates,
+        "inconsistent": {
+            "persisted_without_accepted": persisted_without_accepted},
         "outcomes": outcomes,
         "oldest_run_ts": oldest_run_ts,
         "newest_run_ts": newest_run_ts,

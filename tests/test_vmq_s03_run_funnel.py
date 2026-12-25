@@ -211,6 +211,7 @@ async def test_s03_scope_isolation_master_off_and_lightweight_status(
         off = await StatusService.random_funnel_snapshot(
             chat_id=100, chat_scope_allowed=True, db=db)
         assert off["enabled"] is False and off["state"] == "disabled"
+        assert off["inconsistent"] == {"persisted_without_accepted": 0}
         assert off["detail_replay"]["reason"] == "disabled"
 
         # Status payload carries funnel; lightweight summary defers heavy read.
@@ -450,5 +451,258 @@ async def test_s03_real_archive_job_lifecycle_funnel_chat_scope(tmp_path):
             db, chat_id=-200, chat_scope_allowed=True)
         assert other["state"] == "no_data"
         assert other["counts"]["runs"] == 0
+    finally:
+        await db.close()
+
+
+def _assert_rates_bounded(snap):
+    for rate in snap["denominators"].values():
+        value = rate["rate"]
+        assert value is None or 0.0 <= value <= 1.0
+    for row in snap["funnel"]:
+        value = row["rate"]
+        assert value is None or 0.0 <= value <= 1.0
+
+
+@pytest.mark.asyncio
+async def test_s03_cross_chat_operation_conflict_does_not_mutate_first_row(
+        tmp_path):
+    """Same global operation_id recorded in two chats: the conflicting event
+    never merges into/moves facts out of the first chat's durable row or
+    creates a phantom row for the second chat (owner audit 2.58.390 §3)."""
+    db = await _fresh_db(tmp_path, "s03_conflict.db")
+    try:
+        # Chat 1 recorded only the suggestion.
+        _run("op-cross-chat", chat_id=1)
+        await mca_events.flush_events(db)
+        cur = await db.db.execute(
+            f"SELECT * FROM {mx.RANDOM_FUNNEL_TABLE} WHERE run_key = ?",
+            ("op-cross-chat",))
+        before = dict(await cur.fetchone())
+        assert (int(before["suggested"]), int(before["accepted"]),
+                int(before["persisted_or_published"]),
+                int(before["event_count"])) == (1, 0, 0, 1)
+
+        # Chat 2 records accepted+persisted with the same operation_id.
+        _run("op-cross-chat", chat_id=2,
+             stage=mx.INFLUENCE_STAGE_PERSISTED, decision=True,
+             persisted=True, outcome=mca_events.OUTCOME_SUCCESS)
+        await mca_events.flush_events(db)
+
+        cur = await db.db.execute(
+            f"SELECT * FROM {mx.RANDOM_FUNNEL_TABLE}")
+        rows = [dict(r) for r in await cur.fetchall()]
+        assert len(rows) == 1
+        assert rows[0] == before
+
+        chat1 = await mx.random_funnel_snapshot(
+            db, chat_id=1, chat_scope_allowed=True)
+        assert chat1["counts"]["runs"] == 1
+        assert chat1["counts"]["suggested"] == 1
+        assert chat1["counts"]["accepted"] == 0
+        assert chat1["counts"]["persisted_or_published"] == 0
+        _assert_rates_bounded(chat1)
+
+        chat2 = await mx.random_funnel_snapshot(
+            db, chat_id=2, chat_scope_allowed=True)
+        assert chat2["state"] == "no_data"
+        assert chat2["counts"]["runs"] == 0
+
+        global_admin = await mx.random_funnel_snapshot(
+            db, chat_id=None, is_global_admin=True)
+        assert global_admin["scope"] == "global"
+        assert global_admin["counts"]["runs"] == 1
+        assert global_admin["counts"]["accepted"] == 0
+        assert global_admin["counts"]["persisted_or_published"] == 0
+
+        # Raw conflicting event detail stays in mca_events under chat 2's scope.
+        cur = await db.db.execute(
+            "SELECT chat_id, trace_id FROM mca_events "
+            "WHERE component = 'random' AND event_name = 'random_uses' "
+            "AND trace_id = ? ORDER BY rowid", ("op-cross-chat",))
+        events = [dict(r) for r in await cur.fetchall()]
+        assert [e["chat_id"] for e in events] == [1, 2]
+    finally:
+        await db.close()
+
+
+@pytest.mark.asyncio
+async def test_s03_conversion_uses_accepted_runs_and_separates_inconsistent(
+        tmp_path):
+    """Owner audit §3 conversion: persisted-without-accepted is excluded from
+    the accepted conversion denominator/numerator (same run set) and exposed
+    separately; no 200% and no clamping."""
+    db = await _fresh_db(tmp_path, "s03_conversion.db")
+    try:
+        _run("run-ok", chat_id=3, stage=mx.INFLUENCE_STAGE_PERSISTED,
+             decision=True, persisted=True,
+             outcome=mca_events.OUTCOME_SUCCESS)
+        _run("run-inconsistent", chat_id=3,
+             stage=mx.INFLUENCE_STAGE_PERSISTED, decision=False,
+             persisted=True, outcome=mca_events.OUTCOME_SUCCESS)
+        await mca_events.flush_events(db)
+        snap = await mx.random_funnel_snapshot(
+            db, chat_id=3, chat_scope_allowed=True)
+        counts = snap["counts"]
+        assert counts["runs"] == 2
+        assert counts["suggested"] == 2
+        assert counts["accepted"] == 1
+        # Raw persisted flags are still counted truthfully (1 accepted + 1
+        # contradictory persisted-without-accepted).
+        assert counts["persisted_or_published"] == 2
+        assert snap["inconsistent"] == {"persisted_without_accepted": 1}
+        assert snap["denominators"]["accepted"] == {
+            "numerator": 1, "denominator": 2, "rate": 0.5}
+        assert snap["denominators"]["persisted_or_published"] == {
+            "numerator": 1, "denominator": 1, "rate": 1.0}
+        stages = {row["stage"]: row for row in snap["funnel"]}
+        assert stages["persisted_or_published"] == {
+            "stage": "persisted_or_published", "count": 1,
+            "denominator": 1, "rate": 1.0}
+        _assert_rates_bounded(snap)
+        global_admin = await mx.random_funnel_snapshot(
+            db, chat_id=None, is_global_admin=True)
+        assert global_admin["counts"] == counts
+        assert global_admin["inconsistent"] == snap["inconsistent"]
+        _assert_rates_bounded(global_admin)
+    finally:
+        await db.close()
+
+
+@pytest.mark.asyncio
+async def test_s03_inconsistent_first_event_late_accepted_and_duplicates(
+        tmp_path):
+    """Contradictory first event (persisted, accepted=false) is accounted
+    separately; repeated events are idempotent; a late accepted event makes
+    the run consistent and conversion truthful."""
+    db = await _fresh_db(tmp_path, "s03_late.db")
+    try:
+        _run("op-late", chat_id=6, stage=mx.INFLUENCE_STAGE_PERSISTED,
+             decision=False, persisted=True,
+             outcome=mca_events.OUTCOME_SUCCESS)
+        _run("op-late", chat_id=6, stage=mx.INFLUENCE_STAGE_PERSISTED,
+             decision=False, persisted=True,
+             outcome=mca_events.OUTCOME_SUCCESS)
+        await mca_events.flush_events(db)
+        before = await mx.random_funnel_snapshot(
+            db, chat_id=6, chat_scope_allowed=True)
+        assert before["counts"]["runs"] == 1
+        assert before["counts"]["suggested"] == 1
+        assert before["counts"]["accepted"] == 0
+        assert before["counts"]["persisted_or_published"] == 1
+        assert before["inconsistent"] == {"persisted_without_accepted": 1}
+        assert before["denominators"]["persisted_or_published"] == {
+            "numerator": 0, "denominator": 0, "rate": None}
+        assert before["funnel"][2]["count"] == 0
+        _assert_rates_bounded(before)
+
+        # Late accepted event for the same run reconciles it.
+        _run("op-late", chat_id=6, stage=mx.INFLUENCE_STAGE_DECISION,
+             decision=True, persisted=False,
+             outcome=mca_events.OUTCOME_SUCCESS)
+        _run("op-late", chat_id=6, stage=mx.INFLUENCE_STAGE_DECISION,
+             decision=True, persisted=False,
+             outcome=mca_events.OUTCOME_SUCCESS)
+        await mca_events.flush_events(db)
+        after = await mx.random_funnel_snapshot(
+            db, chat_id=6, chat_scope_allowed=True)
+        assert after["counts"]["runs"] == 1
+        assert after["counts"]["suggested"] == 1
+        assert after["counts"]["accepted"] == 1
+        assert after["counts"]["persisted_or_published"] == 1
+        assert after["inconsistent"] == {"persisted_without_accepted": 0}
+        assert after["denominators"]["persisted_or_published"] == {
+            "numerator": 1, "denominator": 1, "rate": 1.0}
+        assert after["funnel"][2]["count"] == 1
+        _assert_rates_bounded(after)
+        cur = await db.db.execute(
+            f"SELECT event_count FROM {mx.RANDOM_FUNNEL_TABLE} "
+            "WHERE run_key = ?", ("op-late",))
+        assert int((await cur.fetchone())["event_count"]) == 4
+    finally:
+        await db.close()
+
+
+@pytest.mark.asyncio
+async def test_s03_reverse_stage_order_and_duplicate_flags_are_idempotent(
+        tmp_path):
+    """Out-of-order/repeated events keep one run, truthful flags, and
+    bounded conversion rates."""
+    db = await _fresh_db(tmp_path, "s03_reverse.db")
+    try:
+        # Accepted+persisted arrives before the selected/suggested event.
+        _run("op-reverse", chat_id=5,
+             stage=mx.INFLUENCE_STAGE_PERSISTED, decision=True,
+             persisted=True, outcome=mca_events.OUTCOME_SUCCESS)
+        _run("op-reverse", chat_id=5)
+        _run("op-reverse", chat_id=5,
+             stage=mx.INFLUENCE_STAGE_PERSISTED, decision=True,
+             persisted=True, outcome=mca_events.OUTCOME_SUCCESS)
+        await mca_events.flush_events(db)
+        snap = await mx.random_funnel_snapshot(
+            db, chat_id=5, chat_scope_allowed=True)
+        assert snap["counts"]["runs"] == 1
+        assert snap["counts"]["suggested"] == 1
+        assert snap["counts"]["accepted"] == 1
+        assert snap["counts"]["persisted_or_published"] == 1
+        assert snap["inconsistent"] == {"persisted_without_accepted": 0}
+        assert snap["denominators"]["accepted"] == {
+            "numerator": 1, "denominator": 1, "rate": 1.0}
+        assert snap["denominators"]["persisted_or_published"] == {
+            "numerator": 1, "denominator": 1, "rate": 1.0}
+        _assert_rates_bounded(snap)
+        cur = await db.db.execute(
+            f"SELECT event_count FROM {mx.RANDOM_FUNNEL_TABLE} "
+            "WHERE run_key = ?", ("op-reverse",))
+        assert int((await cur.fetchone())["event_count"]) == 3
+    finally:
+        await db.close()
+
+
+@pytest.mark.asyncio
+async def test_s03_inconsistent_and_conversion_survive_events_prune(
+        tmp_path, monkeypatch):
+    """Durable funnel keeps the valid conversion and the separately accounted
+    inconsistent run after mca_events retention prune."""
+    db = await _fresh_db(tmp_path, "s03_retention_conv.db")
+    try:
+        _run("op-old-ok", chat_id=7, stage=mx.INFLUENCE_STAGE_PERSISTED,
+             decision=True, persisted=True,
+             outcome=mca_events.OUTCOME_SUCCESS)
+        _run("op-old-inconsistent", chat_id=7,
+             stage=mx.INFLUENCE_STAGE_PERSISTED, decision=False,
+             persisted=True, outcome=mca_events.OUTCOME_SUCCESS)
+        await mca_events.flush_events(db)
+        now = int(time.time())
+        old = now - 120 * 86400
+        await db.db.execute(
+            "UPDATE mca_events SET ts = ? WHERE component = 'random' "
+            "AND event_name IN ('random_uses','random_uses_lifecycle')",
+            (old,))
+        await db.db.execute(
+            f"UPDATE {mx.RANDOM_FUNNEL_TABLE} SET first_ts = ?, last_ts = ?, "
+            "updated_at = ?", (old, old, old))
+        await db.db.commit()
+        monkeypatch.setattr(
+            mca_gates, "terminal_event_retention_days", lambda: 90)
+        removed = await mca_events.prune_events(db)
+        assert removed >= 1
+        cur = await db.db.execute(
+            "SELECT COUNT(*) AS c FROM mca_events WHERE component = 'random' "
+            "AND event_name IN ('random_uses','random_uses_lifecycle')")
+        assert int((await cur.fetchone())["c"]) == 0
+        snap = await mx.random_funnel_snapshot(
+            db, chat_id=7, chat_scope_allowed=True, window_days=365, now=now)
+        assert snap["state"] == "ok"
+        assert snap["counts"]["runs"] == 2
+        assert snap["counts"]["accepted"] == 1
+        assert snap["counts"]["persisted_or_published"] == 2
+        assert snap["inconsistent"] == {"persisted_without_accepted": 1}
+        assert snap["denominators"]["persisted_or_published"] == {
+            "numerator": 1, "denominator": 1, "rate": 1.0}
+        _assert_rates_bounded(snap)
+        assert snap["detail_replay"]["available"] is False
+        assert snap["detail_replay"]["reason"] == (
+            "events_expired_after_retention")
     finally:
         await db.close()

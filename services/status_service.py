@@ -780,6 +780,7 @@ class StatusService:
                                      "rate": None},
                         "persisted_or_published": {
                             "numerator": 0, "denominator": 0, "rate": None}},
+                    "inconsistent": {"persisted_without_accepted": 0},
                     "funnel": [], "outcomes": {},
                     "detail_replay": {"available": False,
                                       "reason": "disabled"}}
@@ -806,7 +807,9 @@ class StatusService:
                                "persisted_or_published": 0,
                                "not_persisted": 0, "silent": 0, "failed": 0,
                                "skipped": 0, "no_draw": 0},
-                    "denominators": {}, "funnel": [], "outcomes": {},
+                    "denominators": {},
+                    "inconsistent": {"persisted_without_accepted": 0},
+                    "funnel": [], "outcomes": {},
                     "detail_replay": {"available": False,
                                       "reason": "store_unavailable"}}
 
