@@ -1,0 +1,33 @@
+{
+  "candidate_head": "9b0ffd2ca96d8132aca6c2cbe400dcd02e5497eb",
+  "previous_head": "ea5cf1b49a9c3f4128dd8412cb113567efd07ee6",
+  "base": "69676d2b273f499c3a795a53ac79a9998b2e0b68",
+  "identity_scope": "PASS: clean worktree; delta only evidence/probe/map; diff --check and show --check clean; bundle diffs match git",
+  "probe": "PASS: real FactCheckService.check_claim active path; independent rerun exit 0, 18 PASS/0 FAIL, ALL CHECKS PASSED, body equals raw; hot 555 / fallback 4000 in Writer system prompt, no placeholder; budgets+cooldown separate",
+  "fct317_limits_antispam": "2 failed/119 passed recorded; stale non-JSON mocks in test_hot_config, not used as proof/pass",
+  "counts_required": {
+    "before": {
+      "PENDING": 15,
+      "READY_FOR_LIVE": 10,
+      "REVIEW": 58,
+      "VERIFIED": 58,
+      "total": 141
+    },
+    "after": {
+      "PENDING": 12,
+      "READY_FOR_LIVE": 10,
+      "REVIEW": 55,
+      "VERIFIED": 64,
+      "total": 141
+    }
+  },
+  "map_evidence": "PASS: all evidence sha256 match; FCT-317 VERIFIED has probe+127 suite+historical review; FCT-224 wording narrowed; other rows unchanged",
+  "focused_suite": "127 passed, exit 0 (fresh rerun)",
+  "status": "PASS per properties; no ship/fix verdict",
+  "limits": [
+    "probe stubs resolve_factcheck_limits during active run; cooldown enforcement covered by focused suite",
+    "probe raw heading notes checkout ea5cf1b49; rerun at 9b0ffd2ca identical",
+    "pre-existing requirements_gate plan errors (FCT-211 duplicate, missing slice-graph.json) unchanged",
+    "no live providers/Telegram claimed"
+  ]
+}

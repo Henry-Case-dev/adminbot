@@ -1,0 +1,147 @@
+{
+  "identity": {
+    "head": "ea5cf1b49a9c3f4128dd8412cb113567efd07ee6",
+    "base": "69676d2b273f499c3a795a53ac79a9998b2e0b68",
+    "ancestor_ok": true,
+    "worktree_clean": true,
+    "scope_only_plans_map_evidence_owner_input": true,
+    "diff_check": "FAIL: trailing whitespace only in added raw evidence .txt logs (fct135/fct222/fct224_groups/fct317_limits_antispam)"
+  },
+  "counts_before": {
+    "items": {
+      "total": 161,
+      "required": 106,
+      "required_status": {
+        "VERIFIED": 40,
+        "REVIEW": 54,
+        "READY_FOR_LIVE": 9,
+        "PENDING": 3
+      }
+    },
+    "additional_requirements": {
+      "total": 47,
+      "required": 35,
+      "required_status": {
+        "VERIFIED": 18,
+        "PENDING": 12,
+        "REVIEW": 4,
+        "READY_FOR_LIVE": 1
+      }
+    },
+    "required_total": 141,
+    "required_status": {
+      "VERIFIED": 58,
+      "REVIEW": 58,
+      "READY_FOR_LIVE": 10,
+      "PENDING": 15
+    }
+  },
+  "counts_after": {
+    "items": {
+      "total": 161,
+      "required": 106,
+      "required_status": {
+        "VERIFIED": 44,
+        "REVIEW": 53,
+        "READY_FOR_LIVE": 9
+      }
+    },
+    "additional_requirements": {
+      "total": 47,
+      "required": 35,
+      "required_status": {
+        "VERIFIED": 20,
+        "PENDING": 12,
+        "READY_FOR_LIVE": 1,
+        "REVIEW": 2
+      }
+    },
+    "required_total": 141,
+    "required_status": {
+      "VERIFIED": 64,
+      "REVIEW": 55,
+      "READY_FOR_LIVE": 10,
+      "PENDING": 12
+    }
+  },
+  "status_changes": [
+    [
+      "items",
+      "L00033",
+      "FCT-011",
+      "REVIEW",
+      "VERIFIED"
+    ],
+    [
+      "items",
+      "L00034",
+      "FCT-011",
+      "REVIEW",
+      "VERIFIED"
+    ],
+    [
+      "items",
+      "L00035",
+      "FCT-011",
+      "REVIEW",
+      "VERIFIED"
+    ],
+    [
+      "items",
+      "L00036",
+      "FCT-011",
+      "REVIEW",
+      "VERIFIED"
+    ],
+    [
+      "items",
+      "L00243",
+      "FCT-175",
+      "PENDING",
+      "REVIEW"
+    ],
+    [
+      "items",
+      "L00282",
+      "FCT-223",
+      "PENDING",
+      "REVIEW"
+    ],
+    [
+      "items",
+      "L00283",
+      "FCT-224",
+      "PENDING",
+      "REVIEW"
+    ],
+    [
+      "additional_requirements",
+      "MAN-FCT-11",
+      "FCT-011",
+      "REVIEW",
+      "VERIFIED"
+    ],
+    [
+      "additional_requirements",
+      "MAN-FCT-26",
+      "FCT-317",
+      "REVIEW",
+      "VERIFIED"
+    ]
+  ],
+  "new_evidence_entries": 23,
+  "new_evidence_hashes_ok": true,
+  "gate_plan_errors": [
+    "FCT-211 duplicate req_id inconsistent status (pre-existing)",
+    "slice-graph.json unreadable/missing (pre-existing)"
+  ],
+  "reproductions": {
+    "fc_trust_all": "330 passed, 7 skipped",
+    "fct011_probe": "3 passed",
+    "fct317_focused": "127 passed",
+    "fct175_search": "54 passed",
+    "fct135_context": "176 passed, 1 failed",
+    "fct222_probe": "2 failed",
+    "fct223_simulation": "8/8 completed errors=[] (independently rerun; only nondeterministic IDs/timestamps/durations differ)"
+  }
+}
