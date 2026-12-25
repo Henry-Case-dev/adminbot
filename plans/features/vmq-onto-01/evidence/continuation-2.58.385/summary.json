@@ -1,0 +1,142 @@
+{
+  "recorded_at": "2026-12-23",
+  "author_role": "Builder (continuation task vmq-onto-01)",
+  "base_commit": "4ca7ea6f07f97ca1148653d16625b1392bcc2627",
+  "base_version": "2.58.385",
+  "product_candidate": "c3fc817e8d51c8c5722ffd3b49cdabb0cc7ca0d0",
+  "branch": "feature/vmq-onto-01-next2",
+  "scope": "S-03 durable QAN run funnel (suggested -> accepted -> persisted/published), honest denominators/rates, outcomes, TTL-safe aggregates/replay availability; map reconciliation against current 2.58.385 code",
+  "status_counts_before": {
+    "PENDING": 22,
+    "READY_FOR_LIVE": 7,
+    "REVIEW": 16,
+    "VERIFIED": 27
+  },
+  "status_counts_after": {
+    "PENDING": 21,
+    "READY_FOR_LIVE": 7,
+    "REVIEW": 17,
+    "VERIFIED": 27
+  },
+  "rows_addressed": [
+    "S-03"
+  ],
+  "row_evidence": {
+    "S-03": {
+      "status_before": "PENDING",
+      "status_after": "REVIEW",
+      "implemented": [
+        "services/mca_exploration.py: v68 owner DDL mca_random_funnel_runs/indexes; record_funnel_event(conn, ev) per-run OR-flags from random_uses/random_uses_lifecycle with stable operation_id/trace_id/draw_id; random_funnel_snapshot with chat/global/restricted scope, window/since/until, counts/funnel/denominators/rates/outcomes and TTL-aware detail_replay availability",
+        "services/mca_events.py: flush hook aggregates random-use events in the same write transaction (fail-open per event)",
+        "services/database.py: additive migration v68 random_funnel_v68 applying owner DDL; existing tables/events/rows untouched",
+        "services/status_service.py: additive StatusService.random_funnel_snapshot wrapper (master OFF disabled, fail-open) and additive funnel block in /api/status.random; lightweight summary defers heavy funnel read; random.uses contract unchanged"
+      ],
+      "tests": [
+        "tests/test_vmq_s03_run_funnel.py (4 passed: counts/rates, no denominator/idempotence, TTL prune/replay unavailable, scope/master-off/status)"
+      ],
+      "probe_artifacts": [
+        {
+          "path": "plans/features/vmq-onto-01/evidence/vmq-o/funnel-denominators.json",
+          "artifact_sha256": "26ad3f44f34743069ae7418c48d1a4a3a2c5e3fd866e0d99eed932dffdcf3e3f",
+          "description": "local S-03 reconciliation scenarios with controlled production handlers"
+        },
+        {
+          "path": "plans/features/vmq-onto-01/evidence/continuation-2.58.385/probe-funnel.json",
+          "artifact_sha256": "bc3de55e141aebb9ecbd1288e0ebeaa5b2a78ae98f40b7410c8f6a4c6cd57582",
+          "description": "raw probe output"
+        }
+      ],
+      "residual": "live_required/preprod real retention/window evidence and independent review pending; S-03 REVIEW only, not VERIFIED"
+    }
+  },
+  "artifacts": {
+    "probe_json": {
+      "path": "plans/features/vmq-onto-01/evidence/continuation-2.58.385/probe-funnel.json",
+      "sha256": "43a77761d91d28d7639ed0cca44caa29f0df8dcd670905f2024664d574a4ff28"
+    },
+    "probe_script": {
+      "path": "plans/features/vmq-onto-01/evidence/continuation-2.58.385/probe_s03_funnel.py",
+      "sha256": "3792acd80904388285edbefd498ce1f54a9ef1c9a1017bfe7612d4a66a65f5bb"
+    },
+    "funnel_denominators": {
+      "path": "plans/features/vmq-onto-01/evidence/vmq-o/funnel-denominators.json",
+      "sha256": "ae6f2b6ee67855d424a9ddabd666fdc35e2f965ee64d857bd9b32ad1f9a40bce"
+    },
+    "test": {
+      "path": "tests/test_vmq_s03_run_funnel.py",
+      "sha256": "47241cf1a79fe0ae45fa3ce185d7d2c17b3d0e0520a6bd97edd1f9360096c129"
+    },
+    "readme": {
+      "path": "plans/features/vmq-onto-01/evidence/continuation-2.58.385/README.md",
+      "sha256": "1717c3f46b99abf32361124cd74ae710106e240a082a5fa2cf3a6d2abf97f8bf"
+    }
+  },
+  "checks": {
+    "new_test_file": "tests/test_vmq_s03_run_funnel.py: 7 passed (round7 lifecycle attribution regressions added)",
+    "focused_affected_31_files": "556 passed, 7 failed — all pre-existing baseline classes (p1 migration hardcoded 48 x2; stale status/catalog fixtures x4; pinned reason-code count x1); candidate-induced 0",
+    "combined_audit_10_files": "358 passed (includes rendered test_chat_links_ui_e2e.py)",
+    "r06_focused_15_files": "614 passed",
+    "r06_matrix": "73 IDs / 231 runs: 231 passed, 0 failed",
+    "r06_baseline_compare": "7 fixed, 0 candidate failures",
+    "smoke_status_qnd_r05b_qrng_shop_selfdiag_prompts": "338 passed",
+    "migration_affected": "41 passed (lp_combined updated for additive v68, ur_sched, mca14 additive schema, startup migrations); direct v67->v68 idempotence ok=true",
+    "js": "node --check web/app.js OK; 7 focused QRNG/R04-04 JS tests passed",
+    "py_compile": "changed modules/test/probe OK",
+    "git_diff_check": "clean",
+    "ui": "no web/UI/JS files changed; pure backend/additive status payload; rendered chat-links suite passed; visual gate not applicable"
+  },
+  "reconciliation": {
+    "existing_2_58_385_work_reused_not_reimplemented": [
+      "Q-02/Q-03 local demand/failover and Q-05/Q-06 IBM pool/purity (REVIEW), QAN influence I-01..I-06/Q-09",
+      "combined audit 23.12, Action Router, R06 2.58.382, R04/R05B QRNG provider UI/status/pools and IBM P5",
+      "random.uses live event feed and influence fields; no second event store/runtime"
+    ],
+    "rows_still_local_or_external": {
+      "Q-02/Q-03/Q-05/Q-06": "live/preprod external provider/hardware evidence and independent review pending; statuses preserved (PENDING/REVIEW)",
+      "Q-04/QM-08": "blocked_external real IBM credentials/QPU/hardware",
+      "S-01/S-02": "measured provider health/sample age + probe logs and IBM quota/jobs/queue/ready-pool/fallback separated UI remain PENDING",
+      "S-03": "moved PENDING -> REVIEW with durable funnel/denominators/TTL replay evidence; live preprod and independent review pending",
+      "U-01/U-02": "Status/Analytics network-vs-DB parity and clickable trace/filters/browser acceptance remain PENDING",
+      "QM-01..QM-09/R-01..R-04/VMQ-V/MEM/TIME": "current map statuses preserved; live/owner/DevOps evidence not claimed here"
+    }
+  },
+  "external_residual": {
+    "live_preprod": "S-03 live retention/window reconciliation evidence and independent review pending; REVIEW only",
+    "ibm_hardware_live": "NOT_VERIFIED; Q-04/QM-08 blocked_external (no credentials/QPU)",
+    "review": "independent Reviewer check of candidate dff433ba50ad295479f241710e0c6f0e5460ee75 pending",
+    "environment_note": "slice-graph.json absent from base/branch/workspace; no fabricated graph added"
+  },
+  "status_effect": "S-03 PENDING -> REVIEW; counts 27 VERIFIED / 17 REVIEW / 7 READY_FOR_LIVE / 21 PENDING (72 additional rows)",
+  "changed_files": [
+    "services/mca_exploration.py",
+    "services/mca_events.py",
+    "services/database.py",
+    "services/status_service.py",
+    "tests/test_vmq_s03_run_funnel.py",
+    "tests/test_lp_combined_integration_01.py",
+    "plans/features/vmq-onto-01/evidence/continuation-2.58.385/README.md",
+    "plans/features/vmq-onto-01/evidence/continuation-2.58.385/probe_s03_funnel.py",
+    "plans/features/vmq-onto-01/evidence/continuation-2.58.385/probe-funnel.json",
+    "plans/features/vmq-onto-01/evidence/continuation-2.58.385/summary.json",
+    "plans/features/vmq-onto-01/evidence/vmq-o/funnel-denominators.json",
+    "plans/features/vmq-onto-01/requirements-map.json"
+  ],
+  "initial_product_candidate": "dff433ba50ad295479f241710e0c6f0e5460ee75",
+  "review_round7": {
+    "review_ref": "/workspace/adminbot/evidence/review-source-inputs-vmq/round7-s03-funnel/REVIEW.md",
+    "verdict_before": "FAIL — one blocker: real random_uses_lifecycle archive runs lost chat_id/purpose (chat_id=NULL, purpose=\"accepted\"), chat snapshots no_data while global counted them",
+    "fixed_in_candidate": "c3fc817e8d51c8c5722ffd3b49cdabb0cc7ca0d0",
+    "root_cause": "record_lifecycle had no chat/purpose/operation context args; lifecycle callers emitted entities without chat/purpose/trace; record_funnel_event fell back purpose to lifecycle stage and did not resolve job/entity context",
+    "fix": "record_lifecycle accepts/persists verified chat_id/purpose/operation_id and trace_id, resolves missing context from durable task_jobs.payload; all archive/belief/association/stale cleanup callers pass verified context; record_funnel_event uses actual purpose/chat/operation (job payload fallback), handles final stored/used persisted flags, refuses unverifiable chatless/purposeless rows (no global-only leak); no stage-name fallback",
+    "tests": [
+      "tests/test_vmq_s03_run_funnel.py 7 passed incl. lifecycle archive shape record_lifecycle->flush->chat/global/restricted, job-payload fallback, real archive job end-to-end"
+    ],
+    "evidence_refs": [
+      "plans/features/vmq-onto-01/evidence/continuation-2.58.385/README.md",
+      "plans/features/vmq-onto-01/evidence/continuation-2.58.385/probe-funnel.json",
+      "plans/features/vmq-onto-01/evidence/vmq-o/funnel-denominators.json",
+      "tests/test_vmq_s03_run_funnel.py"
+    ],
+    "status_effect": "none (S-03 stays REVIEW; map counts unchanged)"
+  }
+}

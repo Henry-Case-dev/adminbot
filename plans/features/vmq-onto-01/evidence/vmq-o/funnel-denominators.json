@@ -1,0 +1,252 @@
+{
+  "schema": "vmq-s03-funnel-denominators-v1",
+  "date": "2026-12-23",
+  "task": "vmq-onto-01 continuation on production 2.58.385",
+  "mode": "controlled local production handlers + temporary SQLite",
+  "network_used": false,
+  "external_live": false,
+  "real_provider_calls": 0,
+  "scenarios": {
+    "funnel_counts_denominators": {
+      "state": "ok",
+      "scope": "chat",
+      "counts": {
+        "runs": 4,
+        "suggested": 4,
+        "accepted": 2,
+        "persisted_or_published": 1,
+        "not_persisted": 1,
+        "silent": 0,
+        "failed": 0,
+        "skipped": 1,
+        "no_draw": 0
+      },
+      "denominators": {
+        "accepted": {
+          "numerator": 2,
+          "denominator": 4,
+          "rate": 0.5
+        },
+        "persisted_or_published": {
+          "numerator": 1,
+          "denominator": 2,
+          "rate": 0.5
+        }
+      },
+      "funnel": [
+        {
+          "stage": "suggested",
+          "count": 4,
+          "denominator": 4,
+          "rate": 1.0
+        },
+        {
+          "stage": "accepted",
+          "count": 2,
+          "denominator": 4,
+          "rate": 0.5
+        },
+        {
+          "stage": "persisted_or_published",
+          "count": 1,
+          "denominator": 2,
+          "rate": 0.5
+        }
+      ],
+      "outcomes": {
+        "skipped": 1,
+        "success": 3
+      },
+      "detail_replay": {
+        "available": true,
+        "reason": null,
+        "events_count": 4,
+        "oldest_event_ts": 1798023688,
+        "oldest_run_ts": 1798023688
+      }
+    },
+    "no_denominator_and_idempotence": {
+      "empty_state": "no_data",
+      "empty_accepted_rate": null,
+      "empty_persisted_rate": null,
+      "after_duplicate_counts": {
+        "runs": 1,
+        "suggested": 1,
+        "accepted": 0,
+        "persisted_or_published": 0,
+        "not_persisted": 0,
+        "silent": 0,
+        "failed": 0,
+        "skipped": 0,
+        "no_draw": 0
+      },
+      "after_duplicate_denominators": {
+        "accepted": {
+          "numerator": 0,
+          "denominator": 1,
+          "rate": 0.0
+        },
+        "persisted_or_published": {
+          "numerator": 0,
+          "denominator": 0,
+          "rate": null
+        }
+      },
+      "run_row": {
+        "event_count": 2,
+        "suggested": 1
+      }
+    },
+    "ttl_prune_durable_aggregate": {
+      "events_pruned": 1,
+      "events_left": 0,
+      "state": "ok",
+      "counts": {
+        "runs": 1,
+        "suggested": 1,
+        "accepted": 1,
+        "persisted_or_published": 1,
+        "not_persisted": 0,
+        "silent": 0,
+        "failed": 0,
+        "skipped": 0,
+        "no_draw": 0
+      },
+      "denominators": {
+        "accepted": {
+          "numerator": 1,
+          "denominator": 1,
+          "rate": 1.0
+        },
+        "persisted_or_published": {
+          "numerator": 1,
+          "denominator": 1,
+          "rate": 1.0
+        }
+      },
+      "detail_replay": {
+        "available": false,
+        "reason": "events_expired_after_retention",
+        "events_count": 0,
+        "oldest_event_ts": null,
+        "oldest_run_ts": 1787655688
+      }
+    },
+    "lifecycle_archive_shape": {
+      "rows": [
+        {
+          "run_key": "draw-archive-op-1",
+          "chat_id": 100,
+          "purpose": "archive_sample",
+          "suggested": 1,
+          "accepted": 1,
+          "persisted_or_published": 1,
+          "not_persisted": 0
+        },
+        {
+          "run_key": "draw-archive-op-2",
+          "chat_id": 100,
+          "purpose": "archive_sample",
+          "suggested": 1,
+          "accepted": 0,
+          "persisted_or_published": 0,
+          "not_persisted": 1
+        }
+      ],
+      "events": [
+        {
+          "chat_id": 100,
+          "trace_id": "draw-archive-op-1",
+          "entity_ids": "{\"type\": \"archive_sample\", \"operation_id\": \"draw-archive-op-1\", \"influence_stage\": \"persisted\", \"decision_delivered\": true, \"published_or_persisted\": true, \"evidence_count\": 2, \"final\": \"stored_only\", \"purpose\": \"archive_sample\", \"chat_id\": 100}"
+        },
+        {
+          "chat_id": 100,
+          "trace_id": "draw-archive-op-2",
+          "entity_ids": "{\"type\": \"archive_sample\", \"operation_id\": \"draw-archive-op-2\", \"influence_stage\": \"not_persisted\", \"decision_delivered\": false, \"published_or_persisted\": false, \"rejection_reason\": \"exploration_not_used\", \"final\": \"not_used\", \"purpose\": \"archive_sample\", \"chat_id\": 100}"
+        }
+      ],
+      "chat100": {
+        "scope": "chat",
+        "state": "ok",
+        "counts": {
+          "runs": 2,
+          "suggested": 2,
+          "accepted": 1,
+          "persisted_or_published": 1,
+          "not_persisted": 1,
+          "silent": 0,
+          "failed": 0,
+          "skipped": 1,
+          "no_draw": 0
+        },
+        "denominators": {
+          "accepted": {
+            "numerator": 1,
+            "denominator": 2,
+            "rate": 0.5
+          },
+          "persisted_or_published": {
+            "numerator": 1,
+            "denominator": 1,
+            "rate": 1.0
+          }
+        },
+        "detail_replay": {
+          "available": true,
+          "reason": null,
+          "events_count": 2,
+          "oldest_event_ts": 1798023689,
+          "oldest_run_ts": 1798023689
+        }
+      },
+      "global": {
+        "scope": "global",
+        "state": "ok",
+        "counts": {
+          "runs": 2,
+          "suggested": 2,
+          "accepted": 1,
+          "persisted_or_published": 1,
+          "not_persisted": 1,
+          "silent": 0,
+          "failed": 0,
+          "skipped": 1,
+          "no_draw": 0
+        }
+      },
+      "restricted": {
+        "scope": "restricted",
+        "state": "restricted",
+        "counts": {
+          "runs": 0,
+          "suggested": 0,
+          "accepted": 0,
+          "persisted_or_published": 0,
+          "not_persisted": 0,
+          "silent": 0,
+          "failed": 0,
+          "skipped": 0,
+          "no_draw": 0
+        }
+      }
+    },
+    "scope_and_disabled": {
+      "own_scope": "chat",
+      "own_runs": 1,
+      "other_state": "no_data",
+      "other_runs": 0,
+      "global_scope": "global",
+      "global_runs": 2,
+      "restricted_scope": "restricted",
+      "restricted_state": "restricted",
+      "off_enabled": false,
+      "off_state": "disabled",
+      "off_replay": {
+        "available": false,
+        "reason": "disabled"
+      }
+    }
+  },
+  "source_probe": "plans/features/vmq-onto-01/evidence/continuation-2.58.385/probe_s03_funnel.py",
+  "source_probe_output": "plans/features/vmq-onto-01/evidence/continuation-2.58.385/probe-funnel.json"
+}

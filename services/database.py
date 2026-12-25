@@ -1989,6 +1989,10 @@ _SCHEMA_VERSION_SHOP_WINDOW_DELIVERIES = 66
 #: (`mca_ibm_bit_claims`). DDL lives in the owner module
 #: `services.mca_random_source`; no existing table/row is rewritten.
 _SCHEMA_VERSION_IBM_BIT_POOL = 67
+#: VMQ-ONTO-01 S-03: v68 — additive durable QAN run-funnel aggregate rows
+#: (`mca_random_funnel_runs`), owned by `services.mca_exploration`; survives
+#: mca_events TTL/prune without rewriting existing tables/events.
+_SCHEMA_VERSION_RANDOM_FUNNEL = 68
 
 #: SYS-WATCHDOG-INCIDENT-RECONCILE-01: v65 — additive incident job-evidence
 #: (``mca_incidents.job_evidence_json``). Retention prunes terminal task_jobs
@@ -3637,6 +3641,11 @@ class DatabaseService:
                 _SCHEMA_VERSION_IBM_BIT_POOL,
                 "ibm_bit_pool_v67",
                 lambda svc: svc._migrate_ibm_bit_pool_v67()),
+            # VMQ-ONTO-01 S-03: v68 — durable QAN run funnel rows.
+            MigrationStep(
+                _SCHEMA_VERSION_RANDOM_FUNNEL,
+                "random_funnel_v68",
+                lambda svc: svc._migrate_random_funnel_v68()),
         ]
 
     async def _guard_shop_requires_grants(self, current: int) -> None:
@@ -4322,6 +4331,21 @@ class DatabaseService:
         await self.db.commit()
         await self.db.execute(
             f"PRAGMA user_version = {_SCHEMA_VERSION_RANDOM_BATCH_PROVENANCE}")
+        await self.db.commit()
+
+    async def _migrate_random_funnel_v68(self) -> None:
+        """v68 (VMQ-ONTO-01 S-03): durable QAN run-funnel aggregate table.
+
+        Additive only (`CREATE TABLE/INDEX IF NOT EXISTS`; DDL owned by
+        `services.mca_exploration`), existing tables/events are not rewritten;
+        repeated initialization is a no-op; PG — no-op."""
+        from services import mca_exploration
+        for statement in mca_exploration.RANDOM_FUNNEL_DDL_SQLITE_STATEMENTS:
+            await self.db.execute(statement)
+        await self.db.commit()
+        logger.info("[database] migration v68: random funnel ready")
+        await self.db.execute(
+            f"PRAGMA user_version = {_SCHEMA_VERSION_RANDOM_FUNNEL}")
         await self.db.commit()
 
     async def _migrate_ibm_bit_pool_v67(self) -> None:

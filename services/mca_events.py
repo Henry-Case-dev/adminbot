@@ -850,6 +850,18 @@ async def flush_events(db) -> int:
             written += 1
             if ev.get("level") == LEVEL_ERROR and ev.get("error_json"):
                 await _upsert_aggregate(conn, ev)
+            # S-03: durable QAN run funnel aggregates in the same transaction
+            # as event persistence (survives event TTL/prune). Fail-open per
+            # event so an old/partial DB cannot block event delivery.
+            if (str(ev.get("component") or "") == "random"
+                    and str(ev.get("event_name") or "").startswith(
+                        "random_uses")):
+                try:
+                    from services import mca_exploration as _mx
+                    await _mx.record_funnel_event(conn, ev)
+                except Exception:
+                    logger.debug("[mca_events] funnel aggregate skipped",
+                                 exc_info=True)
         return written
 
     try:
