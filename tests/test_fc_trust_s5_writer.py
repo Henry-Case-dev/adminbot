@@ -71,7 +71,7 @@ async def _writer_payload(monkeypatch, evidence=(), env=None):
     cap = _Capture()
     monkeypatch.setattr(fs, "verbalize_validated", cap)
 
-    async def _compose(chat_id, *, writer, base_prompt):
+    async def _compose(chat_id, *, writer, base_prompt, run_id=None):
         return base_prompt
 
     async def _no_critique(chat_id, policy):
@@ -215,7 +215,7 @@ class TestPromptCanonUntouched:
         cap = _Capture()
         monkeypatch.setattr(fs, "verbalize_validated", cap)
 
-        async def _compose(chat_id, *, writer, base_prompt):
+        async def _compose(chat_id, *, writer, base_prompt, run_id=None):
             return base_prompt
 
         async def _no_critique(chat_id, policy):

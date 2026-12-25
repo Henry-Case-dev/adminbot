@@ -17,6 +17,7 @@ from pathlib import Path
 
 from config.settings import settings
 from services import hot_config as hot
+from services import audit_redaction as _audit_redaction
 from services import sqlite_write_gate as _write_gate
 from services.sqlite_write_gate import get_write_gate
 from services.mca_gates import (
@@ -4807,12 +4808,14 @@ class DatabaseService:
         await self.db.commit()
 
     async def append_factcheck_run_stage(self, *, correlation_id: str,
-                                         stage: str, outcome: str) -> bool:
+                                         stage: str, outcome: str,
+                                         extra: dict | None = None) -> bool:
         """Дописать стадию в `stage_trace` прогона по correlation_id.
 
         FCT-S6 U1: `deliver` становится известен только после фактической
         отправки, поэтому run пишется до доставки, а трасса дополняется
-        append-only строкой (вердикт/текст/evidence не меняются)."""
+        append-only строкой (вердикт/текст/evidence не меняются). FCT-902:
+        ``extra`` — additive R17-safe якоря стадии (digest/размер без текста)."""
         if not correlation_id:
             return False
 
@@ -4830,7 +4833,10 @@ class DatabaseService:
                 trace = []
             if not isinstance(trace, list):
                 trace = []
-            trace.append({"stage": str(stage), "outcome": str(outcome)})
+            entry = {"stage": str(stage), "outcome": str(outcome)}
+            if isinstance(extra, dict):
+                entry.update(_audit_redaction.mask_value(extra))
+            trace.append(entry)
             await conn.execute(
                 "UPDATE mca_factcheck_runs SET stage_trace = ?, "
                 "updated_at = ? WHERE run_id = ?",
@@ -5991,6 +5997,7 @@ class DatabaseService:
         False (no-op, без перезаписи — честный аудит прогонов)."""
         run_id = str(rec["run_id"])
         now = int(time.time())
+        rec = _audit_redaction.mask_value(rec)
 
         async def _body(conn):
             cur = await conn.execute(
@@ -6052,7 +6059,8 @@ class DatabaseService:
         async def _body(conn):
             inserted = 0
             now = int(time.time())
-            for row in rows[:max(0, int(max_rows))]:
+            for raw_row in rows[:max(0, int(max_rows))]:
+                row = _audit_redaction.mask_value(raw_row)
                 await conn.execute(
                     "INSERT INTO mca_factcheck_evidence (run_id, evidence_id, "
                     "claim_part, "

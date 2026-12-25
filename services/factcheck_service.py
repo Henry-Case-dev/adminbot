@@ -3348,6 +3348,314 @@ def merge_claim_coverage(verdict: tf.TemporalVerdict, coverage, evidence
                                parts=tuple(merged_parts), reason=reason,
                                uncertainty=uncertainty)
 
+def _trace_digest(text) -> str:
+    """R17-safe якорь содержимого для trace (исходный текст не дублируется)."""
+    return hashlib.sha256(str(text or "").encode("utf-8")).hexdigest()
+
+
+def _writer_payload_anchors(payload: dict) -> dict:
+    """Минимальные якоря реального Writer payload (без секретов/сырого текста)."""
+    claim_ids: set[str] = set()
+    for row in (payload.get("claims") or ()):
+        if isinstance(row, dict):
+            cid = str(row.get("claim_id") or "")
+            if cid:
+                claim_ids.add(cid)
+    evidence_ids: set[str] = set()
+    for row in (payload.get("evidence") or ()):
+        if isinstance(row, dict):
+            eid = str(row.get("evidence_id") or "")
+            if eid:
+                evidence_ids.add(eid)
+    return {
+        "keys": sorted(str(k) for k in payload.keys()),
+        "claim_ids": sorted(claim_ids),
+        "evidence_ids": sorted(evidence_ids),
+        "evidence_count": len(payload.get("evidence") or ()),
+        "has_partial": bool(payload.get("partial")),
+        "has_limit_note": bool(payload.get("limit_note")),
+        "has_fallback_note": bool(payload.get("fallback_note")),
+    }
+
+
+def _trace_row_claim_ids(row: dict) -> set[str]:
+    raw_ids = row.get("claim_ids")
+    if isinstance(raw_ids, (list, tuple)) and raw_ids:
+        return {str(x) for x in raw_ids if str(x)}
+    raw_part = row.get("claim_part")
+    if not raw_part:
+        return set()
+    text = str(raw_part)
+    if text.startswith("["):
+        try:
+            parsed = json.loads(text)
+            if isinstance(parsed, list):
+                return {str(x) for x in parsed if str(x)}
+        except (TypeError, ValueError):
+            pass
+    return {text}
+
+
+def _build_claim_trace(*, env, retrieval, verdict, evidence_rows,
+                       verification_out, verdict_text, writer_generated,
+                       fallback_used) -> dict:
+    """FCT-902: durable цепочка target → claim → query → candidate →
+    passage → relation → evidence_id → part/final verdict → Writer payload →
+    отправленный текст. Только якоря/digest/коды; без секретов и промптов."""
+    coverage = tuple(getattr(retrieval, "claims", ()) or ()) \
+        if retrieval is not None else ()
+    assessments = tuple(getattr(retrieval, "assessments", ()) or ()) \
+        if retrieval is not None else ()
+    documents = tuple(getattr(retrieval, "documents", ()) or ()) \
+        if retrieval is not None else ()
+    provider_calls = tuple(getattr(retrieval, "provider_calls", ()) or ()) \
+        if retrieval is not None else ()
+    docs_by_id = {
+        str(getattr(doc, "doc_id", "") or ""): doc
+        for doc in documents if getattr(doc, "doc_id", "")}
+    assessments_by_claim: dict[str, list] = {}
+    for assessment in assessments:
+        cid = str(getattr(assessment, "claim_id", "") or "")
+        if cid:
+            assessments_by_claim.setdefault(cid, []).append(assessment)
+    ev_rows = [row for row in (evidence_rows or ()) if isinstance(row, dict)]
+    parts_by_claim = {
+        str(part.get("claim_id") or part.get("part_id") or ""): part
+        for part in (verdict.parts or ()) if isinstance(part, dict)}
+
+    def _doc_row(doc) -> dict:
+        if doc is None:
+            return {}
+        return {
+            "doc_id": str(getattr(doc, "doc_id", "") or ""),
+            "url": getattr(doc, "url", None),
+            "opened": bool(getattr(doc, "opened", False)),
+            "version": str(getattr(doc, "version", "") or ""),
+            "parts_count": len(getattr(doc, "parts", ()) or ()),
+            "title_digest": _trace_digest(getattr(doc, "title", "")),
+            "title_chars": len(str(getattr(doc, "title", "") or "")),
+            "support_digest": _trace_digest(getattr(doc, "support", "")),
+            "support_chars": len(str(getattr(doc, "support", "") or "")),
+        }
+
+    def _query_row(raw: dict) -> dict:
+        attempts = []
+        for att in (raw.get("attempts") or ()):
+            if isinstance(att, dict):
+                attempts.append({
+                    "provider": str(att.get("provider") or ""),
+                    "outcome": str(att.get("outcome") or ""),
+                    "reason": str(att.get("reason") or ""),
+                })
+        return {
+            "text": str(raw.get("text") or raw.get("query") or ""),
+            "intent": str(raw.get("intent") or ""),
+            "purpose": str(raw.get("purpose") or ""),
+            "provider": str(raw.get("provider") or ""),
+            "outcome": str(raw.get("outcome") or ""),
+            "cause": str(raw.get("cause") or ""),
+            "latency_ms": raw.get("latency_ms"),
+            "attempts": attempts,
+        }
+
+    def _part_row(part: dict, cov=None) -> dict:
+        part = part or {}
+        return {
+            "factual_verdict": str(part.get("factual_verdict") or ""),
+            "status_detail": str(
+                part.get("status_detail")
+                or getattr(cov, "status_detail", "") or ""),
+            "claim_outcome": str(
+                part.get("claim_outcome")
+                or getattr(cov, "outcome", "") or ""),
+            "claim_reason": str(
+                part.get("claim_reason")
+                or getattr(cov, "reason_code", "") or ""),
+            "gap_note": str(
+                part.get("gap_note")
+                or getattr(cov, "gap_note", "") or ""),
+            "search_status": str(
+                part.get("search_status")
+                or getattr(cov, "search_status", "") or ""),
+            "evidence_refs": [str(x) for x in
+                              (part.get("evidence_refs")
+                               or getattr(cov, "citation_ids", ()) or ())],
+            "provider_status": [str(x) for x in
+                                (getattr(cov, "provider_status", ()) or ())],
+            "budget_exhausted": bool(getattr(cov, "budget_exhausted", False)),
+        }
+
+    claim_rows: list[dict] = []
+    seen_cids: set[str] = set()
+    for cov in coverage:
+        claim = getattr(cov, "claim", None)
+        if claim is None:
+            continue
+        cid = str(getattr(claim, "claim_id", "") or "")
+        if not cid:
+            continue
+        seen_cids.add(cid)
+        raw_queries = tuple(getattr(cov, "queries", ()) or ())
+        if raw_queries:
+            queries = [_query_row(q) for q in raw_queries
+                       if isinstance(q, dict)]
+        else:
+            queries = []
+            for call in provider_calls:
+                if not isinstance(call, dict):
+                    continue
+                call_cids = {str(x) for x in (call.get("claim_ids") or ())}
+                if call_cids and cid not in call_cids:
+                    continue
+                if not call_cids and len(coverage) > 1:
+                    continue
+                queries.append(_query_row(call))
+        related_assessments = assessments_by_claim.get(cid, [])
+        related_doc_ids = {
+            str(getattr(a, "doc_id", "") or "")
+            for a in related_assessments
+            if getattr(a, "doc_id", "")}
+        linked_ev_rows = [
+            row for row in ev_rows
+            if cid in _trace_row_claim_ids(row)
+            or str(row.get("claim_part") or "") == cid]
+        cov_evidence = tuple(getattr(cov, "evidence", ()) or ())
+        for ev in cov_evidence:
+            eid = str(getattr(ev, "evidence_id", "") or "")
+            if eid and not any(
+                    str(r.get("evidence_id") or "") == eid
+                    for r in linked_ev_rows):
+                linked_ev_rows.append({
+                    "evidence_id": eid,
+                    "url": getattr(ev, "url", None),
+                    "support": getattr(ev, "passage", ""),
+                    "opened": bool(getattr(ev, "opened", False)),
+                    "strength": str(getattr(ev, "strength", "") or ""),
+                    "relation": str(getattr(ev, "role", "") or ""),
+                    "published_at": getattr(ev, "published_at", None),
+                })
+        for row in linked_ev_rows:
+            for did, doc in docs_by_id.items():
+                if doc.url and row.get("url") and doc.url == row.get("url"):
+                    related_doc_ids.add(did)
+        candidates = [
+            _doc_row(docs_by_id[did]) for did in sorted(related_doc_ids)
+            if did in docs_by_id]
+        passages = []
+        for row in linked_ev_rows:
+            eid = str(row.get("evidence_id") or "")
+            doc_id = ""
+            url = row.get("url")
+            for did, doc in docs_by_id.items():
+                if url and doc.url == url:
+                    doc_id = did
+                    break
+            support = str(row.get("support") or "")
+            passages.append({
+                "evidence_id": eid,
+                "doc_id": doc_id,
+                "url": url,
+                "opened": bool(row.get("opened", False))
+                if row.get("opened") is not None else None,
+                "strength": str(row.get("strength") or ""),
+                "relation": str(row.get("relation") or ""),
+                "published_at": row.get("published_at"),
+                "passage_digest": _trace_digest(support),
+                "passage_chars": len(support),
+            })
+        relations = []
+        for a in related_assessments:
+            relations.append({
+                "doc_id": str(getattr(a, "doc_id", "") or ""),
+                "part_id": str(getattr(a, "part_id", "") or ""),
+                "relation": str(getattr(a, "relation", "") or ""),
+                "rationale_digest": _trace_digest(
+                    getattr(a, "rationale", "")),
+                "rationale_chars": len(
+                    str(getattr(a, "rationale", "") or "")),
+                "quote_digest": _trace_digest(getattr(a, "quote", "")),
+                "quote_chars": len(str(getattr(a, "quote", "") or "")),
+                "source_dates": str(getattr(a, "source_dates", "") or ""),
+                "origin_chain": str(getattr(a, "origin_chain", "") or ""),
+                "negation": getattr(a, "negation", None),
+                "modality": str(getattr(a, "modality", "") or ""),
+                "assertion_type": str(getattr(a, "assertion_type", "") or ""),
+                "material_role": str(getattr(a, "material_role", "") or ""),
+                "publication_kind": str(
+                    getattr(a, "publication_kind", "") or ""),
+            })
+        claim_text = str(getattr(claim, "text", "") or "")
+        claim_rows.append({
+            "claim_id": cid,
+            "claim_digest": _trace_digest(claim_text),
+            "claim_chars": len(claim_text),
+            "claim_type": str(getattr(claim, "claim_type", "") or ""),
+            "queries": queries,
+            "provider_status": [str(x) for x in
+                                (getattr(cov, "provider_status", ()) or ())],
+            "candidates": candidates,
+            "fetched_passages": passages,
+            "semantic_relations": relations,
+            "part_verdict": _part_row(parts_by_claim.get(cid, {}), cov),
+        })
+
+    for cid, part in parts_by_claim.items():
+        if not cid or cid in seen_cids:
+            continue
+        claim_text = str(part.get("text", "") or "")
+        claim_rows.append({
+            "claim_id": cid,
+            "claim_digest": _trace_digest(claim_text),
+            "claim_chars": len(claim_text),
+            "claim_type": str(part.get("claim_type", "") or ""),
+            "queries": [],
+            "provider_status": [],
+            "candidates": [],
+            "fetched_passages": [],
+            "semantic_relations": [],
+            "part_verdict": _part_row(part),
+        })
+
+    blocks = verification_out.get("blocks") or ()
+    anchors = verification_out.get("payload_anchors") or {}
+    writer = {
+        "payload_digest": str(verification_out.get("payload_digest") or ""),
+        "payload_chars": int(verification_out.get("payload_chars") or 0),
+        "payload_anchors": anchors if isinstance(anchors, dict) else {},
+        "accepted_blocks": len(blocks),
+        "rejected": bool(verification_out.get("rejected")),
+        "verdict_text_digest": _trace_digest(verdict_text),
+        "verdict_text_chars": len(str(verdict_text or "")),
+        "text_source": ("writer" if writer_generated
+                        else "deterministic_fallback"),
+    }
+    return {
+        "target": {
+            "chat_id": getattr(env, "chat_id", None),
+            "target_tg_message_id": getattr(env, "target_tg_message_id", None),
+            "trigger_tg_message_id": getattr(
+                env, "trigger_tg_message_id", None),
+            "claim_digest": _trace_digest(getattr(env, "claim_text", "")),
+            "claim_chars": len(str(getattr(env, "claim_text", "") or "")),
+            "source_type": str(getattr(env, "source_type", "") or ""),
+        },
+        "search_status": str(
+            getattr(retrieval, "search_status", "") or "")
+        if retrieval is not None else "",
+        "claims": claim_rows,
+        "final_verdict": {
+            "factual_verdict": str(verdict.factual_verdict or ""),
+            "temporal_status": str(verdict.temporal_status or ""),
+            "reason": verdict.reason,
+            "fallback_used": bool(fallback_used),
+            "parts_count": len(verdict.parts or ()),
+            "uncertainty_keys": sorted(
+                str(k) for k in (verdict.uncertainty or {}).keys()),
+        },
+        "writer": writer,
+    }
+
+
 def _claim_coverage_payload(coverage) -> str:
     """`<claim_coverage>` для analyst-payload (§3.1): статус каждой части ДО
     вердикта — чтобы анализ не смешивал «не проверено технически» с «нет
@@ -4786,6 +5094,10 @@ class FactCheckService:
                 if getattr(_q, "public_safe", None) is not True:
                     _unsafe_skipped += 1
                     continue
+                from services import audit_redaction as _audit_redaction
+                if _audit_redaction.contains_secret(_qt):
+                    _unsafe_skipped += 1
+                    continue
                 if _qt.casefold() in _seen:
                     continue
                 _seen.add(_qt.casefold())
@@ -5354,6 +5666,7 @@ class FactCheckService:
             verification_out=verification_out,
             semantic_assessments=semantic_assessments,
             verification_evidence=full_evidence)
+        _writer_generated = bool(verdict_text)
         if verification_out.get("blocks"):
             _unc = dict(verdict.uncertainty or {})
             _unc["verified_blocks"] = list(verification_out["blocks"])
@@ -5404,7 +5717,19 @@ class FactCheckService:
                     "outcome": str(c.get("outcome") or ""),
                     "reason": str(c.get("reason") or ""),
                     "query": str(c.get("query") or "")[:160],
+                    "latency_ms": c.get("latency_ms"),
                 } for c in _provider_calls if isinstance(c, dict)]})
+        _trace_list.append({
+            "stage": "claim_trace",
+            "outcome": "success",
+            **(_build_claim_trace(
+                env=env, retrieval=retrieval, verdict=verdict,
+                evidence_rows=full_evidence,
+                verification_out=verification_out,
+                verdict_text=verdict_text,
+                writer_generated=_writer_generated,
+                fallback_used=fallback_used)),
+        })
         return tf.TemporalRunResult(
             envelope=env, verdict=verdict, verdict_text=verdict_text,
             evidence_rows=evidence, stage_trace=_trace_list,
@@ -5854,6 +6179,12 @@ class FactCheckService:
         system = await _compose_genre_speech(
             _chat, writer="factcheck_temporal_verbalizer", base_prompt=base,
             run_id=correlation_id)
+        if verification_out is not None:
+            _payload_json = json.dumps(payload, ensure_ascii=False)
+            verification_out["payload_digest"] = _trace_digest(_payload_json)
+            verification_out["payload_chars"] = len(_payload_json)
+            verification_out["payload_anchors"] = _writer_payload_anchors(
+                payload)
         messages = [
             {"role": "system", "content": system},
             {"role": "user", "content": "ВЕРДИКТ (JSON):\n" + json.dumps(

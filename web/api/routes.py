@@ -6272,6 +6272,7 @@ def _factcheck_run_json(raw: dict, *, compact: bool) -> dict:
         except (TypeError, ValueError):
             return None
 
+    from services import audit_redaction as _audit_redaction
     payload = {
         "run_id": raw.get("run_id"),
         "created_at": raw.get("created_at"),
@@ -6302,19 +6303,27 @@ def _factcheck_run_json(raw: dict, *, compact: bool) -> dict:
     if compact:
         return payload
     payload.update({
-        "claim_text": raw.get("claim_text"),
+        "claim_text": _audit_redaction.mask_text(raw.get("claim_text")),
         "claim_span": _j("claim_span"),
-        "attribution": _j("attribution"),
+        "attribution": _audit_redaction.mask_value(_j("attribution")),
         "date_timezone": raw.get("date_timezone"),
         "date_uncertainty": _j("date_uncertainty"),
         "related_asset_id": raw.get("related_asset_id"),
         "related_analysis_revision": raw.get("related_analysis_revision"),
         "evaluated_period": _j("evaluated_period"),
-        "verdict_text": raw.get("verdict_text"),
-        "verdict_uncertainty": _j("verdict_uncertainty"),
-        "stage_trace": _j("stage_trace") or [],
+        "verdict_text": _audit_redaction.mask_text(
+            raw.get("verdict_text")),
+        "verdict_uncertainty": _audit_redaction.mask_value(
+            _j("verdict_uncertainty")),
+        "stage_trace": _audit_redaction.mask_value(
+            _j("stage_trace") or []),
         "revision": raw.get("revision"),
     })
+    trace_list = payload.get("stage_trace") or []
+    payload["claim_trace"] = next(
+        (item for item in reversed(trace_list)
+         if isinstance(item, dict) and item.get("stage") == "claim_trace"),
+        None)
     return payload
 
 
@@ -6331,17 +6340,22 @@ def _factcheck_evidence_json(rows: list[dict]) -> list[dict]:
         except (TypeError, ValueError):
             return None
 
+    from services import audit_redaction as _audit_redaction
     return [{
+        "evidence_id": r.get("evidence_id"),
         "claim_part": r.get("claim_part"),
-        "url": r.get("url"),
-        "support": r.get("support"),
-        "source_ref": _j(r.get("source_ref")),
+        "url": _audit_redaction.mask_text(r.get("url")),
+        "support": _audit_redaction.mask_text(r.get("support")),
+        "source_ref": _audit_redaction.mask_value(
+            _j(r.get("source_ref"))),
         "published_at": r.get("published_at"),
         "published_at_source": r.get("published_at_source"),
         "retrieved_at": r.get("retrieved_at"),
         "temporal_relevance": r.get("temporal_relevance"),
         "relation": r.get("relation"),
         "source_kind": r.get("source_kind"),
+        "opened": r.get("opened"),
+        "strength": r.get("strength"),
     } for r in rows]
 
 

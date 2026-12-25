@@ -2323,10 +2323,12 @@ async def _run_inner(req: FactcheckRequest, *, service, db, bot,
         # доставку; verdict/content pipeline не затронут.
         if delivered_first_id is not None:
             from services import bot_output_ledger as _bol
+            delivered_text = (visible_text(presentation.text)
+                              if presentation.parse_mode
+                              else presentation.text)
             await _bol.record_factcheck_output(
                 db, chat_id=req.chat_id, tg_message_id=delivered_first_id,
-                text=(visible_text(presentation.text)
-                      if presentation.parse_mode else presentation.text),
+                text=delivered_text,
                 bot_user_id=getattr(bot, "id", None),
                 parent_message_ref=(f"tg:{presentation.reply_to_message_id}"
                                     if presentation.reply_to_message_id
@@ -2334,9 +2336,11 @@ async def _run_inner(req: FactcheckRequest, *, service, db, bot,
                 correlation_id=pipeline_run_id)
             # FCT-S6 U1: `deliver` — фактическая стадия после подтверждённой
             # отправки; дописывается в stage_trace того же прогона.
+            # FCT-902: digest/размер фактически отправленного текста.
             from services import temporal_factcheck as _tf_deliver
             await _tf_deliver.record_delivery_stage(
-                db, correlation_id=pipeline_run_id)
+                db, correlation_id=pipeline_run_id,
+                sent_text=delivered_text)
     # P0-FACTCHECK-CORRECTIVE (§6): кеш готовых вердиктов (legacy slug
     # `factcheck`) удалён — повторная проверка всегда выполняется заново.
     # Защита от двойной доставки того же Telegram update — уже СУЩЕСТВУЮЩАЯ

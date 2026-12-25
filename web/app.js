@@ -33830,8 +33830,8 @@
       },
       // FCT-S6 U3 (28.11.2026): компактная сводка сохранённых прогонов
       // (`GET /api/factcheck/temporal/aggregate`, global-admin, read-only).
-      // Сигнал без durable-поля (entity_collision/media_partial) API отдаёт
-      // null — UI честно пишет «не измеряется», без выдуманных нулей.
+      // Сигнал без durable-поля (entity_collision) API отдаёт null — UI
+      // честно пишет «не измеряется», без выдуманных нулей.
       temporalSharePct: function (value) {
         if (value === null || value === undefined) return null;
         var n = Number(value);
@@ -33867,7 +33867,177 @@
         var mp = this.temporalSharePct(a.media_partial_share);
         parts.push(mp === null ? 'частичное медиа: не измеряется'
                                : 'частичное медиа: ' + mp);
-        return parts.join(' · ');
+        var cov = a.coverage;
+        if (cov && typeof cov === 'object') {
+          var cparts = [];
+          if (cov.extracted_claims != null) cparts.push('извлечено ' + cov.extracted_claims);
+          if (cov.checked_claims != null) cparts.push('проверено ' + cov.checked_claims);
+          if (cov.unchecked_claims != null) cparts.push('не проверено ' + cov.unchecked_claims);
+          if (cov.queries_attempted != null) {
+            var q = 'запросов ' + cov.queries_attempted;
+            if (cov.queries_used != null && cov.queries_used !== cov.queries_attempted) {
+              q += ' (использовано ' + cov.queries_used + ')';
+            }
+            cparts.push(q);
+          }
+          if (cov.off_topic_sources_dropped != null) {
+            cparts.push('нерелевантных источников ' + cov.off_topic_sources_dropped);
+          }
+          if (cov.source_unreadable != null || cov.source_extract_failed != null) {
+            cparts.push('нечитаемых источников '
+              + ((cov.source_unreadable || 0) + (cov.source_extract_failed || 0)));
+          }
+          parts.push(cparts.length ? 'охват: ' + cparts.join(', ') : 'охват: не измеряется');
+        } else {
+          parts.push('охват: не измеряется');
+        }
+        var ps = a.provider_stats;
+        if (ps && ps.calls != null) {
+          var provs = [];
+          var bp = ps.by_provider || {};
+          Object.keys(bp).forEach(function (name) { provs.push(name + ' ×' + bp[name]); });
+          var pline = 'провайдеры: ' + (provs.length ? provs.join(', ') : 'нет вызовов');
+          var fr = ps.failure_reasons || {};
+          var reasons = Object.keys(fr).map(function (k) { return k + ' ×' + fr[k]; });
+          if (reasons.length) pline += '; отказы: ' + reasons.join(', ');
+          parts.push(pline);
+        } else {
+          parts.push('провайдеры: не измеряется');
+        }
+        var pages = a.pages;
+        if (pages && pages.evidence_rows != null) {
+          var pg = 'страницы: открыто ' + (pages.opened || 0)
+            + ' из ' + (pages.known_opened || 0);
+          if (pages.opened_unknown) pg += ', статус неизвестен у ' + pages.opened_unknown;
+          parts.push(pg);
+        } else {
+          parts.push('страницы: не измеряется');
+        }
+        var ed = a.evidence_decisions;
+        if (ed) {
+          var rels = ed.relations || {};
+          var relText = Object.keys(rels).map(function (k) { return k + ' ×' + rels[k]; });
+          var eline = 'доказательства: ' + (relText.length ? relText.join(', ') : 'связей нет');
+          var roles = ed.roles || {};
+          var roleText = Object.keys(roles).map(function (k) {
+            return this.temporalRelationLabel(k) + ' ×' + roles[k];
+          }, this);
+          if (roleText.length) eline += ' (' + roleText.join(', ') + ')';
+          var reasons = ed.part_reasons || {};
+          var reasonText = Object.keys(reasons).map(function (k) { return k + ' ×' + reasons[k]; });
+          if (reasonText.length) eline += '; причины: ' + reasonText.join(', ');
+          eline += '; проверка текста: принято блоков ' + (ed.accepted_blocks || 0);
+          if (ed.rejected_writer_runs) eline += ', отклонено прогонов ' + ed.rejected_writer_runs;
+          parts.push(eline);
+        } else {
+          parts.push('доказательства: не измеряется');
+        }
+        var lat = a.latency;
+        if (lat && lat.samples) {
+          parts.push('латентность: средняя ' + Math.round(lat.avg_ms)
+            + ' мс, медиана ' + Math.round(lat.median_ms)
+            + ' мс, максимум ' + Math.round(lat.max_ms)
+            + ' мс (замеров ' + lat.samples + ')');
+        } else {
+          parts.push('латентность: не измеряется');
+        }
+        var mu = a.model_usage;
+        if (mu && mu.calls) {
+          parts.push('расход модели: вызовов ' + mu.calls
+            + ', вход ' + mu.input + ', выход ' + mu.output
+            + ', всего ' + mu.total + ' токенов');
+        } else {
+          parts.push('расход модели: не измеряется');
+        }
+        return parts.join('\n');
+      },
+      temporalClaimTrace: function () {
+        var d = this.temporalDetail;
+        var run = d && d.run;
+        if (!run) return null;
+        if (run.claim_trace && typeof run.claim_trace === 'object') return run.claim_trace;
+        var trace = run.stage_trace || [];
+        for (var i = trace.length - 1; i >= 0; i--) {
+          var item = trace[i];
+          if (item && item.stage === 'claim_trace') {
+            var copy = {};
+            Object.keys(item).forEach(function (k) {
+              if (k !== 'stage' && k !== 'outcome') copy[k] = item[k];
+            });
+            return copy;
+          }
+        }
+        return null;
+      },
+      temporalShortDigest: function (v) {
+        if (!v) return '—';
+        var s = String(v);
+        return s.length > 12 ? s.slice(0, 12) + '…' : s;
+      },
+      temporalTraceLines: function () {
+        var ct = this.temporalClaimTrace();
+        if (!ct) return [];
+        var self = this;
+        var out = [];
+        var t = ct.target || {};
+        out.push('Цель: чат ' + (t.chat_id != null ? t.chat_id : '—')
+          + ', сообщение ' + (t.target_tg_message_id != null ? t.target_tg_message_id : '—')
+          + ', digest ' + self.temporalShortDigest(t.claim_digest)
+          + ' (' + (t.claim_chars || 0) + ' симв.)'
+          + (t.source_type ? ', источник: ' + t.source_type : ''));
+        (ct.claims || []).forEach(function (c) {
+          var pv = c.part_verdict || {};
+          out.push('Тезис ' + (c.claim_id || '—') + ': '
+            + self.temporalFactualLabel(pv.factual_verdict)
+            + ' · ' + (pv.status_detail || pv.claim_outcome || '—')
+            + (pv.claim_reason ? ' · причина: ' + pv.claim_reason : '')
+            + ' · digest ' + self.temporalShortDigest(c.claim_digest));
+          (c.queries || []).forEach(function (q) {
+            var qline = '  запрос: ' + (q.text || '—');
+            if (q.provider) qline += ' → ' + q.provider;
+            if (q.outcome) qline += ' (' + q.outcome + ')';
+            if (q.cause) qline += ' · причина: ' + q.cause;
+            if (q.latency_ms != null) qline += ' · ' + Math.round(q.latency_ms) + ' мс';
+            out.push(qline);
+          });
+          (c.candidates || []).forEach(function (doc) {
+            out.push('  кандидат: ' + (doc.doc_id || '—')
+              + (doc.url ? ' · ' + doc.url : '')
+              + (doc.opened ? ' · открыт' : ' · только сниппет'));
+          });
+          (c.fetched_passages || []).forEach(function (p) {
+            out.push('  выдержка: ' + (p.evidence_id || '—')
+              + ' · ' + self.temporalRelationLabel(p.relation)
+              + (p.strength ? ' · ' + p.strength : '')
+              + (p.opened ? ' · прочитана' : ' · не прочитана')
+              + ' · digest ' + self.temporalShortDigest(p.passage_digest)
+              + ' (' + (p.passage_chars || 0) + ' симв.)');
+          });
+          (c.semantic_relations || []).forEach(function (r) {
+            out.push('  связь: ' + (r.relation || '—')
+              + ' · документ ' + (r.doc_id || '—')
+              + ' · обоснование digest ' + self.temporalShortDigest(r.rationale_digest)
+              + ' (' + (r.rationale_chars || 0) + ' симв.)');
+          });
+        });
+        var w = ct.writer || {};
+        out.push('Текст ответа: '
+          + (w.text_source === 'writer' ? 'Writer' : 'детерминированный')
+          + ' · payload digest ' + self.temporalShortDigest(w.payload_digest)
+          + ' (' + (w.payload_chars || 0) + ' симв.)'
+          + ' · принято блоков ' + (w.accepted_blocks || 0)
+          + (w.rejected ? ' · отклонён' : '')
+          + ' · digest ответа ' + self.temporalShortDigest(w.verdict_text_digest));
+        var stageTrace = (self.temporalDetail && self.temporalDetail.run
+          && self.temporalDetail.run.stage_trace) || [];
+        for (var i = 0; i < stageTrace.length; i++) {
+          var st = stageTrace[i];
+          if (st && st.stage === 'deliver' && st.sent) {
+            out.push('Отправлено: digest ' + self.temporalShortDigest(st.sent.text_digest)
+              + ' (' + (st.sent.chars || 0) + ' симв.)');
+          }
+        }
+        return out;
       },
       loadTemporalAggregate: function (force) {
         if (!this.isGlobalAdmin) return;
