@@ -1,0 +1,97 @@
+# cmd: pytest -q tests/test_fc_trust_target.py tests/test_evol_reply_context_integrity_seam.py tests/test_evol_reply_context_consumers.py tests/test_native_reply_media_context_round1024.py tests/test_evol_rc_accept_fixes.py
+# base HEAD: 69676d2b273f499c3a795a53ac79a9998b2e0b68
+/scratch/r05-venv312/lib/python3.12/site-packages/pytest_asyncio/plugin.py:306: PytestDeprecationWarning: The configuration option "asyncio_default_fixture_loop_scope" is unset.
+The event loop scope for asynchronous fixtures will default to the fixture scope. Future versions of pytest-asyncio will default the loop scope for asynchronous fixtures to "function" scope. Set the default fixture loop scope explicitly in order to avoid unexpected behavior in the future. Valid fixture loop scopes are: "function", "class", "module", "package", "session". Set it to "fixture-scope" to keep the current behavior.
+
+  warnings.warn(PytestDeprecationWarning(_DEFAULT_FIXTURE_LOOP_SCOPE_UNSET))
+........................................................................ [ 40%]
+.............F.......................................................... [ 81%]
+.................................                                        [100%]
+WARNING: closed 1 leaked aiosqlite connection(s)
+
+=================================== FAILURES ===================================
+_ TestDirectWindowSpeech.test_global_context_carries_relations_without_service_ids _
+
+self = <tests.test_evol_reply_context_consumers.TestDirectWindowSpeech object at 0x757309bdb0b0>
+speech_on = None
+
+    @pytest.mark.asyncio
+    async def test_global_context_carries_relations_without_service_ids(
+            self, speech_on):
+        """§4.4: автор/абсолютная дата/forward/uid-различение остаются, `tg:` нет."""
+        svc = _service_with_window([
+            _row(TG_ROOT, text="первая реплика", forward="Канал X"),
+            _row(TG_CHILD, uid=20, name="Марина", text="вторая реплика",
+                 ts=TS2),
+        ])
+        projection = SpeechProjection(run_id="direct-run")
+        blocks = await svc._build_user_content(
+            CHAT_ID, _message(), "Вася", target_user_id=10,
+            projection=projection)
+        payload = "\n".join(str(b) for b in blocks if b)
+        speech_part = _without_alias_map(payload)
+    
+        _assert_no_service_ids(speech_part)
+        _assert_all_labels_resolve(speech_part, projection)
+        # Абсолютное время и «Переслано:» — не заменяются порядком.
+        assert "30.04.2024" in speech_part
+        assert "Переслано: Канал X" in speech_part
+        # Два разных человека различимы метками, ники сохранены.
+        assert "Вася (U1)" in speech_part
+        assert "Марина (U2)" in speech_part
+        # Обратная карта указывает на реальные Telegram id.
+        values = set(projection.manifest()["items"].values())
+        assert f"tg:{TG_ROOT}" in values and f"tg:{TG_CHILD}" in values
+        # Содержательный текст участников не переписан.
+        assert "первая реплика" in speech_part
+        assert "вторая реплика" in speech_part
+        # Адресная карта имён — единственное место с номером участника.
+>       assert re.search(r"Вася\s*[-—]\s*10", payload)
+E       AssertionError: assert None
+E        +  where None = <function search at 0x757310fb1620>('Вася\\s*[-—]\\s*10', '<UserResolutionMap>\nимена в конспекте/памяти/лоре могут быть прежними; актуальное имя участника — по user_id из этой...rent_Question>\nотвечай на последний вопрос (<Current_Question>); людей называй именами из карты, без скобок и номеров')
+E        +    where <function search at 0x757310fb1620> = re.search
+
+tests/test_evol_reply_context_consumers.py:206: AssertionError
+------------------------------ Captured log call -------------------------------
+WARNING  services.direct_chat_service:direct_chat_service.py:20291 direct: active participants failed — window only | chat=-1007002
+Traceback (most recent call last):
+  File "/scratch/worktrees/b09e23f3a1543f6e/fc-trust-01-reconcile-2026-12--0b92843f1c20-942206a8/services/direct_chat_service.py", line 20289, in _active_participants
+    return await self.db.get_active_participants(chat_id, since, cap)
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AttributeError: 'FakeDB' object has no attribute 'get_active_participants'
+WARNING  services.direct_chat_service:direct_chat_service.py:6416 direct: bot_replies read failed | chat=-1007002 msg=1004
+Traceback (most recent call last):
+  File "/scratch/worktrees/b09e23f3a1543f6e/fc-trust-01-reconcile-2026-12--0b92843f1c20-942206a8/services/direct_chat_service.py", line 6414, in get_bot_reply
+    return await self.db.get_bot_reply(chat_id, tg_message_id, time.time())
+                 ^^^^^^^^^^^^^^^^^^^^^
+AttributeError: 'FakeDB' object has no attribute 'get_bot_reply'
+WARNING  services.direct_chat_service:direct_chat_service.py:22367 direct: running summary read failed | chat=-1007002
+Traceback (most recent call last):
+  File "/scratch/worktrees/b09e23f3a1543f6e/fc-trust-01-reconcile-2026-12--0b92843f1c20-942206a8/services/direct_chat_service.py", line 22347, in _build_global_context
+    row = await self.db.get_running_summary(chat_id, time.time())
+                ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AttributeError: 'FakeDB' object has no attribute 'get_running_summary'
+WARNING  services.mca_retrieval_context:mca_retrieval_context.py:3411 [mca07] lexical messages channel failed
+Traceback (most recent call last):
+  File "/scratch/worktrees/b09e23f3a1543f6e/fc-trust-01-reconcile-2026-12--0b92843f1c20-942206a8/services/mca_retrieval_context.py", line 3395, in retrieve
+    rows = await db.search_messages_fts(
+                 ^^^^^^^^^^^^^^^^^^^^^^
+AttributeError: 'FakeDB' object has no attribute 'search_messages_fts'
+WARNING  services.mca_retrieval_context:mca_retrieval_context.py:3465 [mca07] lexical facts channel failed
+Traceback (most recent call last):
+  File "/scratch/worktrees/b09e23f3a1543f6e/fc-trust-01-reconcile-2026-12--0b92843f1c20-942206a8/services/mca_retrieval_context.py", line 3423, in retrieve
+    rows = await db.search_graph_facts_fts(
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^
+AttributeError: 'FakeDB' object has no attribute 'search_graph_facts_fts'
+WARNING  services.worker_settings:worker_settings.py:95 [settings] chat layer unavailable — source=error | key=flags.budgets_enabled | chat=-1007002
+WARNING  services.budget_gate:budget_gate.py:168 [budget_gate] chat layer unavailable — global value used | chat=-1007002 | enabled=True | source=default
+=============================== warnings summary ===============================
+../../../r05-venv312/lib/python3.12/site-packages/urllib3/contrib/socks.py:50
+  /scratch/r05-venv312/lib/python3.12/site-packages/urllib3/contrib/socks.py:50: DependencyWarning: SOCKS support in urllib3 requires the installation of optional dependencies: specifically, PySocks.  For more information, see https://urllib3.readthedocs.io/en/latest/advanced-usage.html#socks-proxies
+    warnings.warn(
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED tests/test_evol_reply_context_consumers.py::TestDirectWindowSpeech::test_global_context_carries_relations_without_service_ids
+1 failed, 176 passed, 1 warning in 11.76s
+EXIT=1

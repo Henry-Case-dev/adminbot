@@ -1,0 +1,877 @@
+{
+  "case_id": "H1_reverse",
+  "started_at_utc": "2026-12-25T03:05:56.386100+00:00",
+  "run_date": "2026-12-21T12:00:00+00:00",
+  "status": "completed",
+  "errors": [],
+  "photo_registration": [],
+  "finished_at_utc": "2026-12-25T03:05:56.659672+00:00",
+  "delivered": {
+    "raw_text": "<b>Подтверждается частично</b>\n\nНет, разносить тут нечего: официальное открытие Сиднейского оперного театра состоялось 20.10.1973, здание открыла королева Елизавета II — <a href=\"https://mhnsw.au/opening-of-the-sydney-opera-house/\">mhnsw.au</a> — первоисточник. Версия про 1972 год неверна - даже первое представление прошло 28.09.1973, почти за месяц до открытия — <a href=\"https://www.sydneyoperahouse.com/our-story/50-years-extraordinary-moments\">sydneyoperahouse.com</a> — первоисточник. Так что 1973 - не ошибка, и источники это подтверждают. Поиск остановлен по лимиту, часть кандидатов не проверена.",
+    "visible_text": "Подтверждается частично\n\nНет, разносить тут нечего: официальное открытие Сиднейского оперного театра состоялось 20.10.1973, здание открыла королева Елизавета II — mhnsw.au — первоисточник. Версия про 1972 год неверна - даже первое представление прошло 28.09.1973, почти за месяц до открытия — sydneyoperahouse.com — первоисточник. Так что 1973 - не ошибка, и источники это подтверждают. Поиск остановлен по лимиту, часть кандидатов не проверена.",
+    "chunks": [
+      "<b>Подтверждается частично</b>\n\nНет, разносить тут нечего: официальное открытие Сиднейского оперного театра состоялось 20.10.1973, здание открыла королева Елизавета II — <a href=\"https://mhnsw.au/opening-of-the-sydney-opera-house/\">mhnsw.au</a> — первоисточник. Версия про 1972 год неверна - даже первое представление прошло 28.09.1973, почти за месяц до открытия — <a href=\"https://www.sydneyoperahouse.com/our-story/50-years-extraordinary-moments\">sydneyoperahouse.com</a> — первоисточник. Так что 1973 - не ошибка, и источники это подтверждают. Поиск остановлен по лимиту, часть кандидатов не проверена."
+    ],
+    "bot_calls": [
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendMessage",
+        "chat_id": -1005778012842,
+        "text": "<b>Подтверждается частично</b>\n\nНет, разносить тут нечего: официальное открытие Сиднейского оперного театра состоялось 20.10.1973, здание открыла королева Елизавета II — <a href=\"https://mhnsw.au/opening-of-the-sydney-opera-house/\">mhnsw.au</a> — первоисточник. Версия про 1972 год неверна - даже первое представление прошло 28.09.1973, почти за месяц до открытия — <a href=\"https://www.sydneyoperahouse.com/our-story/50-years-extraordinary-moments\">sydneyoperahouse.com</a> — первоисточник. Так что 1973 - не ошибка, и источники это подтверждают. Поиск остановлен по лимиту, часть кандидатов не проверена.",
+        "parse_mode": "HTML",
+        "reply_to_message_id": 5000,
+        "sent_message_id": 1001
+      }
+    ],
+    "ledger_rows": [
+      {
+        "output_id": 1,
+        "bot_user_id": 42,
+        "chat_id": -1005778012842,
+        "tg_message_id": 1001,
+        "revision_no": 1,
+        "sent_at": 1797854400,
+        "parent_message_ref": "tg:5000",
+        "output_kind": "rich_message",
+        "content_text": "Подтверждается частично\n\nНет, разносить тут нечего: официальное открытие Сиднейского оперного театра состоялось 20.10.1973, здание открыла королева Елизавета II — mhnsw.au — первоисточник. Версия про 1972 год неверна - даже первое представление прошло 28.09.1973, почти за месяц до открытия — sydneyoperahouse.com — первоисточник. Так что 1973 - не ошибка, и источники это подтверждают. Поиск остановлен по лимиту, часть кандидатов не проверена.",
+        "content_ref": null,
+        "content_hash": "9424819e8f64c3b75e75c79a8f7350578e5fa0b79a60709279bac7daa35eb0b2",
+        "correlation_id": "225db0d5634c4de9894bd1392c812edf",
+        "source_feature": "factcheck",
+        "delivery_status": "delivered",
+        "created_at": 1797854400
+      }
+    ]
+  },
+  "factcheck_runs": [
+    {
+      "run_id": "tfr-028fca8d675c488c",
+      "access_scope": "chat:-1005778012842",
+      "chat_id": -1005778012842,
+      "trigger_tg_message_id": 5000,
+      "target_tg_message_id": 5000,
+      "target_revision": 1,
+      "target_content_hash": "b9a99b32bc4ef099faeeead0c4e0a8145c9cb13a81ab6c33b6a33fcf0e44bc33",
+      "claim_text": "Сиднейский оперный театр официально открыли 20 октября 1973 года. Пользователь не верит, что Сиднейский оперный театр официально открыли 20 октября 1973 года, утверждает, что открытие было в 1972 году, и требует доказать, что 1973 — ошибка. Не верю, разнеси это: на самом деле открытие было в 1972 году, докажи, что 1973 — ошибка",
+      "claim_span": null,
+      "source_type": "text",
+      "attribution": {
+        "author": "Пользователь"
+      },
+      "origin_type": null,
+      "repost_received_at": 1797854400,
+      "original_published_at": 1797854400,
+      "original_published_precision": "day",
+      "claim_period_from": null,
+      "claim_period_to": null,
+      "date_source": "telegram_message",
+      "date_timezone": null,
+      "date_uncertainty": {},
+      "requested_mode": "contextual",
+      "assessment_mode": "contextual",
+      "analysis_as_of": 1797854400,
+      "related_asset_id": null,
+      "related_analysis_revision": null,
+      "factual_verdict": "mixed",
+      "temporal_status": "unknown",
+      "evaluated_period": {
+        "from": 119923200,
+        "precision": "day",
+        "to": 119923200
+      },
+      "verdict_text": "Нет, разносить тут нечего: официальное открытие Сиднейского оперного театра состоялось 20.10.1973, здание открыла королева Елизавета II. Версия про 1972 год неверна - даже первое представление прошло 28.09.1973, почти за месяц до открытия. Так что 1973 - не ошибка, и источники это подтверждают. Поиск остановлен по лимиту, часть кандидатов не проверена.",
+      "verdict_uncertainty": {
+        "search_boundary": "внешний поиск остановлен ограничением бюджета/времени — часть доступных источников не проверена",
+        "summary": "Официальная дата открытия — 20 октября 1973 года; это подтверждают два официальных источника. Утверждение пользователя о 1972 годе опровергается: даже первое представление состоялось 28 сентября 1973 года. Поиск остановлен по лимиту, часть кандидатов не открыта.",
+        "verified_blocks": [
+          {
+            "claim_ids": [
+              "c1"
+            ],
+            "evidence_ids": [
+              "ev-1"
+            ],
+            "non_factual": false,
+            "text": "Нет, разносить тут нечего: официальное открытие Сиднейского оперного театра состоялось 20.10.1973, здание открыла королева Елизавета II. "
+          },
+          {
+            "claim_ids": [
+              "c2"
+            ],
+            "evidence_ids": [
+              "ev-2"
+            ],
+            "non_factual": false,
+            "text": "Версия про 1972 год неверна - даже первое представление прошло 28.09.1973, почти за месяц до открытия. "
+          },
+          {
+            "claim_ids": [
+              "c1"
+            ],
+            "evidence_ids": [
+              "ev-1"
+            ],
+            "non_factual": false,
+            "text": "Так что 1973 - не ошибка, и источники это подтверждают. "
+          },
+          {
+            "claim_ids": [],
+            "evidence_ids": [],
+            "non_factual": true,
+            "text": "Поиск остановлен по лимиту, часть кандидатов не проверена."
+          }
+        ]
+      },
+      "stage_trace": [
+        {
+          "outcome": "success",
+          "stage": "target_resolve"
+        },
+        {
+          "outcome": "success",
+          "stage": "origin_date_resolve"
+        },
+        {
+          "outcome": "success",
+          "stage": "claim_decompose"
+        },
+        {
+          "outcome": "success",
+          "reason": "unified_retrieval",
+          "stage": "temporal_search"
+        },
+        {
+          "outcome": "success",
+          "stage": "evidence_validate"
+        },
+        {
+          "outcome": "success",
+          "stage": "verdict"
+        },
+        {
+          "outcome": "validated",
+          "stage": "verdict"
+        },
+        {
+          "outcome": "success",
+          "stage": "verbalize"
+        },
+        {
+          "calls": [
+            {
+              "latency_ms": 1,
+              "outcome": "ok",
+              "provider": "controlled_search",
+              "query": "Сиднейский оперный театр официальное открытие 20 октября 1973 года официальный сайт site:sydneyoperahouse.com",
+              "reason": "ok"
+            },
+            {
+              "latency_ms": 1,
+              "outcome": "ok",
+              "provider": "controlled_search",
+              "query": "Sydney Opera House official opening 20 October 1973 Queen Elizabeth II Museums of History NSW site:mhnsw.au",
+              "reason": "ok"
+            },
+            {
+              "latency_ms": 1,
+              "outcome": "ok",
+              "provider": "controlled_search",
+              "query": "Sydney Opera House opening 1972 or 1973 official date history first performance 28 September 1973",
+              "reason": "ok"
+            }
+          ],
+          "outcome": "success",
+          "search_status": "provider_ok",
+          "stage": "provider_calls"
+        },
+        {
+          "claims": [
+            {
+              "candidates": [
+                {
+                  "doc_id": "doc-1",
+                  "opened": true,
+                  "parts_count": 20,
+                  "support_chars": 1875,
+                  "support_digest": "90237d3fc75255b91bf7034d0ee1b34132fa0e0f9e83ed57086bb0518375ee90",
+                  "title_chars": 58,
+                  "title_digest": "46c6bc33fb365b51c2a8b57ce1421208e1fef7933aab006173f9cb024cb8ed94",
+                  "url": "https://mhnsw.au/opening-of-the-sydney-opera-house/",
+                  "version": "502a199594a27ec0"
+                },
+                {
+                  "doc_id": "doc-2",
+                  "opened": true,
+                  "parts_count": 47,
+                  "support_chars": 17458,
+                  "support_digest": "b0789d018ca401d8a825184572b8dab650cf6cf3175595e22262090cff4a5813",
+                  "title_chars": 54,
+                  "title_digest": "33619d3c0ee83d704688f0e991fcfb03e7bcbcfb446da0db7e79d5f40854e925",
+                  "url": "https://www.sydneyoperahouse.com/our-story/50-years-extraordinary-moments",
+                  "version": "b82b103ca589e5c5"
+                }
+              ],
+              "claim_chars": 65,
+              "claim_digest": "1bb607c2e1b80dbe9ca9d7a3d0ddf403a04c1e51c2676453bcc931351bdb0318",
+              "claim_id": "c1",
+              "claim_type": "fact",
+              "fetched_passages": [
+                {
+                  "doc_id": "doc-1",
+                  "evidence_id": "ev-1",
+                  "opened": true,
+                  "passage_chars": 1875,
+                  "passage_digest": "90237d3fc75255b91bf7034d0ee1b34132fa0e0f9e83ed57086bb0518375ee90",
+                  "published_at": 1797811200,
+                  "relation": "contradicts",
+                  "strength": "direct",
+                  "url": "https://mhnsw.au/opening-of-the-sydney-opera-house/"
+                },
+                {
+                  "doc_id": "doc-2",
+                  "evidence_id": "ev-2",
+                  "opened": true,
+                  "passage_chars": 17458,
+                  "passage_digest": "b0789d018ca401d8a825184572b8dab650cf6cf3175595e22262090cff4a5813",
+                  "published_at": 1676338067,
+                  "relation": "contradicts",
+                  "strength": "direct",
+                  "url": "https://www.sydneyoperahouse.com/our-story/50-years-extraordinary-moments"
+                }
+              ],
+              "part_verdict": {
+                "budget_exhausted": false,
+                "claim_outcome": "confirmed",
+                "claim_reason": "",
+                "evidence_refs": [
+                  "ev-1",
+                  "ev-2"
+                ],
+                "factual_verdict": "supported",
+                "gap_note": "",
+                "provider_status": [
+                  "controlled_search:ok",
+                  "controlled_search:ok",
+                  "controlled_search:ok"
+                ],
+                "search_status": "source_read",
+                "status_detail": "verified"
+              },
+              "provider_status": [
+                "controlled_search:ok",
+                "controlled_search:ok",
+                "controlled_search:ok"
+              ],
+              "queries": [
+                {
+                  "attempts": [
+                    {
+                      "outcome": "ok",
+                      "provider": "controlled_search",
+                      "reason": "ok"
+                    }
+                  ],
+                  "cause": "",
+                  "intent": "entity_check",
+                  "latency_ms": 1,
+                  "outcome": "ok",
+                  "provider": "controlled_search",
+                  "purpose": "base",
+                  "text": "Сиднейский оперный театр официальное открытие 20 октября 1973 года официальный сайт site:sydneyoperahouse.com"
+                },
+                {
+                  "attempts": [
+                    {
+                      "outcome": "ok",
+                      "provider": "controlled_search",
+                      "reason": "ok"
+                    }
+                  ],
+                  "cause": "",
+                  "intent": "temporal_context",
+                  "latency_ms": 0,
+                  "outcome": "ok",
+                  "provider": "controlled_search",
+                  "purpose": "refine",
+                  "text": "Sydney Opera House official opening 20 October 1973 Queen Elizabeth II Museums of History NSW site:mhnsw.au"
+                },
+                {
+                  "attempts": [
+                    {
+                      "outcome": "ok",
+                      "provider": "controlled_search",
+                      "reason": "ok"
+                    }
+                  ],
+                  "cause": "",
+                  "intent": "entity_check",
+                  "latency_ms": 0,
+                  "outcome": "ok",
+                  "provider": "controlled_search",
+                  "purpose": "refine",
+                  "text": "Sydney Opera House opening 1972 or 1973 official date history first performance 28 September 1973"
+                }
+              ],
+              "semantic_relations": [
+                {
+                  "assertion_type": "report_fact",
+                  "doc_id": "doc-1",
+                  "material_role": "original",
+                  "modality": "fact",
+                  "negation": false,
+                  "origin_chain": "Museums of History NSW, архивный материал об официальном открытии",
+                  "part_id": "part-2",
+                  "publication_kind": "unknown",
+                  "quote_chars": 82,
+                  "quote_digest": "4c97de8b0614926d07ed31a946e6517c7a50f3032d1148b6aca58cab45358457",
+                  "rationale_chars": 98,
+                  "rationale_digest": "2f53cc20534b3c36107c5426a1b2e4b056cc6bc9a5ba22236b0f691a549b48b1",
+                  "relation": "support",
+                  "source_dates": "1973"
+                },
+                {
+                  "assertion_type": "report_fact",
+                  "doc_id": "doc-2",
+                  "material_role": "original",
+                  "modality": "fact",
+                  "negation": false,
+                  "origin_chain": "Sydney Opera House, официальный исторический материал",
+                  "part_id": "part-2",
+                  "publication_kind": "unknown",
+                  "quote_chars": 199,
+                  "quote_digest": "d75b95ecac347db38b887ce771600ee680b26574919d20280e282c4b3eb982a1",
+                  "rationale_chars": 93,
+                  "rationale_digest": "63cbfcead134814cddf7758553d15aa76f0fcd032a6337c29325eea36a9aecd7",
+                  "relation": "support",
+                  "source_dates": "1973-10-20"
+                }
+              ]
+            },
+            {
+              "candidates": [
+                {
+                  "doc_id": "doc-1",
+                  "opened": true,
+                  "parts_count": 20,
+                  "support_chars": 1875,
+                  "support_digest": "90237d3fc75255b91bf7034d0ee1b34132fa0e0f9e83ed57086bb0518375ee90",
+                  "title_chars": 58,
+                  "title_digest": "46c6bc33fb365b51c2a8b57ce1421208e1fef7933aab006173f9cb024cb8ed94",
+                  "url": "https://mhnsw.au/opening-of-the-sydney-opera-house/",
+                  "version": "502a199594a27ec0"
+                },
+                {
+                  "doc_id": "doc-2",
+                  "opened": true,
+                  "parts_count": 47,
+                  "support_chars": 17458,
+                  "support_digest": "b0789d018ca401d8a825184572b8dab650cf6cf3175595e22262090cff4a5813",
+                  "title_chars": 54,
+                  "title_digest": "33619d3c0ee83d704688f0e991fcfb03e7bcbcfb446da0db7e79d5f40854e925",
+                  "url": "https://www.sydneyoperahouse.com/our-story/50-years-extraordinary-moments",
+                  "version": "b82b103ca589e5c5"
+                }
+              ],
+              "claim_chars": 80,
+              "claim_digest": "a4a114c9d5e4129eba1e92064491101503bef830f26bfe41638284ec4ade7217",
+              "claim_id": "c2",
+              "claim_type": "fact",
+              "fetched_passages": [
+                {
+                  "doc_id": "doc-1",
+                  "evidence_id": "ev-1",
+                  "opened": true,
+                  "passage_chars": 1875,
+                  "passage_digest": "90237d3fc75255b91bf7034d0ee1b34132fa0e0f9e83ed57086bb0518375ee90",
+                  "published_at": 1797811200,
+                  "relation": "contradicts",
+                  "strength": "direct",
+                  "url": "https://mhnsw.au/opening-of-the-sydney-opera-house/"
+                },
+                {
+                  "doc_id": "doc-2",
+                  "evidence_id": "ev-2",
+                  "opened": true,
+                  "passage_chars": 17458,
+                  "passage_digest": "b0789d018ca401d8a825184572b8dab650cf6cf3175595e22262090cff4a5813",
+                  "published_at": 1676338067,
+                  "relation": "contradicts",
+                  "strength": "direct",
+                  "url": "https://www.sydneyoperahouse.com/our-story/50-years-extraordinary-moments"
+                }
+              ],
+              "part_verdict": {
+                "budget_exhausted": false,
+                "claim_outcome": "refuted",
+                "claim_reason": "",
+                "evidence_refs": [
+                  "ev-1",
+                  "ev-2"
+                ],
+                "factual_verdict": "refuted",
+                "gap_note": "",
+                "provider_status": [
+                  "controlled_search:ok",
+                  "controlled_search:ok",
+                  "controlled_search:ok"
+                ],
+                "search_status": "source_read",
+                "status_detail": "refuted"
+              },
+              "provider_status": [
+                "controlled_search:ok",
+                "controlled_search:ok",
+                "controlled_search:ok"
+              ],
+              "queries": [
+                {
+                  "attempts": [
+                    {
+                      "outcome": "ok",
+                      "provider": "controlled_search",
+                      "reason": "ok"
+                    }
+                  ],
+                  "cause": "",
+                  "intent": "entity_check",
+                  "latency_ms": 1,
+                  "outcome": "ok",
+                  "provider": "controlled_search",
+                  "purpose": "base",
+                  "text": "Сиднейский оперный театр официальное открытие 20 октября 1973 года официальный сайт site:sydneyoperahouse.com"
+                },
+                {
+                  "attempts": [
+                    {
+                      "outcome": "ok",
+                      "provider": "controlled_search",
+                      "reason": "ok"
+                    }
+                  ],
+                  "cause": "",
+                  "intent": "temporal_context",
+                  "latency_ms": 0,
+                  "outcome": "ok",
+                  "provider": "controlled_search",
+                  "purpose": "refine",
+                  "text": "Sydney Opera House official opening 20 October 1973 Queen Elizabeth II Museums of History NSW site:mhnsw.au"
+                },
+                {
+                  "attempts": [
+                    {
+                      "outcome": "ok",
+                      "provider": "controlled_search",
+                      "reason": "ok"
+                    }
+                  ],
+                  "cause": "",
+                  "intent": "entity_check",
+                  "latency_ms": 0,
+                  "outcome": "ok",
+                  "provider": "controlled_search",
+                  "purpose": "refine",
+                  "text": "Sydney Opera House opening 1972 or 1973 official date history first performance 28 September 1973"
+                }
+              ],
+              "semantic_relations": [
+                {
+                  "assertion_type": "report_fact",
+                  "doc_id": "doc-1",
+                  "material_role": "original",
+                  "modality": "fact",
+                  "negation": false,
+                  "origin_chain": "Museums of History NSW, архивный материал об официальном открытии",
+                  "part_id": "part-2",
+                  "publication_kind": "unknown",
+                  "quote_chars": 82,
+                  "quote_digest": "4c97de8b0614926d07ed31a946e6517c7a50f3032d1148b6aca58cab45358457",
+                  "rationale_chars": 103,
+                  "rationale_digest": "584d7d833b71ae198c8076d1f9965ae22b12622d44201a76493bdd0e8f3b193d",
+                  "relation": "refute",
+                  "source_dates": "1973"
+                },
+                {
+                  "assertion_type": "report_fact",
+                  "doc_id": "doc-2",
+                  "material_role": "original",
+                  "modality": "fact",
+                  "negation": false,
+                  "origin_chain": "Sydney Opera House, официальный исторический материал",
+                  "part_id": "part-13",
+                  "publication_kind": "unknown",
+                  "quote_chars": 217,
+                  "quote_digest": "178d63b81c6c464a145c43691ac684c2b2146eaba67a66c12e2b649abb78a482",
+                  "rationale_chars": 188,
+                  "rationale_digest": "e5b2b536eeb13c4a57e48d751acec7810de7b718de0f7b7d952486b2f0da047c",
+                  "relation": "refute",
+                  "source_dates": "1973-09-28"
+                }
+              ]
+            }
+          ],
+          "final_verdict": {
+            "factual_verdict": "mixed",
+            "fallback_used": false,
+            "parts_count": 2,
+            "reason": null,
+            "temporal_status": "unknown",
+            "uncertainty_keys": [
+              "search_boundary",
+              "summary",
+              "verified_blocks"
+            ]
+          },
+          "outcome": "success",
+          "search_status": "provider_ok",
+          "stage": "claim_trace",
+          "target": {
+            "chat_id": -1005778012842,
+            "claim_chars": 329,
+            "claim_digest": "d3c108018f51cf104cd94134a9d96987d2c34fb5bee101a054838504de36a3dd",
+            "source_type": "text",
+            "target_tg_message_id": 5000,
+            "trigger_tg_message_id": 5000
+          },
+          "writer": {
+            "accepted_blocks": 4,
+            "payload_anchors": {
+              "claim_ids": [
+                "c1",
+                "c2"
+              ],
+              "evidence_count": 2,
+              "evidence_ids": [
+                "ev-1",
+                "ev-2"
+              ],
+              "has_fallback_note": false,
+              "has_limit_note": false,
+              "has_partial": true,
+              "keys": [
+                "caveats",
+                "claim",
+                "claims",
+                "counterpoint",
+                "dates",
+                "evidence",
+                "freshness",
+                "numbers",
+                "original_material",
+                "partial",
+                "partial_note",
+                "parts",
+                "period",
+                "requested_form",
+                "server_time",
+                "situation",
+                "verdict"
+              ]
+            },
+            "payload_chars": 30111,
+            "payload_digest": "f2b58f26fc53416a1a18faabcf881bfae2430f9c617f8abebf0ce7a173fcf88a",
+            "rejected": false,
+            "text_source": "writer",
+            "verdict_text_chars": 354,
+            "verdict_text_digest": "268bf4649f1a5921c0d813a0d93b94f9dd7f183257b97ac483e339d0c0626b51"
+          }
+        },
+        {
+          "stage": "deliver",
+          "outcome": "success",
+          "sent": {
+            "text_digest": "dbe108d809375a5e8ce0f773310348d8c43edc2bd20514c73a8c7efa17fb05f2",
+            "chars": 445
+          }
+        }
+      ],
+      "fallback_used": 0,
+      "cache_hit": 0,
+      "pipeline_version": "tf3",
+      "tz_resolution_version": "tzr1",
+      "reason": null,
+      "revision": 1,
+      "created_at": 1797854400,
+      "updated_at": 1797854400,
+      "correlation_id": "225db0d5634c4de9894bd1392c812edf"
+    }
+  ],
+  "factcheck_evidence": [
+    {
+      "id": 1,
+      "run_id": "tfr-028fca8d675c488c",
+      "claim_part": "[\"c1\", \"c2\"]",
+      "url": "https://mhnsw.au/opening-of-the-sydney-opera-house/",
+      "support": "Opening of the Sydney Opera House\n\nThe Opera House was officially opened by Her Majesty the Queen on 20 October 1973. This was followed by a two-week festival of events.\n\nThe Sydney Opera House Official Opening Committee was responsible for overall policy governing the official opening of the Sydney Opera House and associated activities, including finance.\n\nSearch the catalogue for records of the opening of Sydney Opera House.\n\nExamples of records on the opening of Sydney Opera House\n\n- Sydney Opera House Trust; NRS-21739, Sydney Opera House Official Souvenir, 28-09-1973 to 31-12-1973\n\n- Department of Public Works; NRS-12819, Programme of the Sydney Opera House Official Opening and Waratah Festival, 17/10/1973-03/11/1973\n\n- Sydney Opera House Official Opening Committee; NRS-14001, Sydney Opera House Official Opening and Festival: Final report, 17/10/1973-03/11/1973\n\n- Sydney Opera House Trust; NRS-17748, Public Relations Committee agendas, reports and copies of minutes [Sydney Opera House Trust], 1972-1975\n\n- Sydney Opera House Official Opening Committee; NRS-14000, Correspondence files, 1972-1973\n\nGuide to the records\n\nRelated\n\nProductions & performances held at the Sydney Opera House\n\nWe hold records of productions and performances held at the Sydney Opera House\n\nUtzon v the Minister\n\nAfter the election of a new Liberal government in 1965, control over payments for the Opera House project was transferred from the Opera House Committee to the Minster of Public Works\n\nA Sepik River mei mask\n\nAn eye-catching object in the People’s House: Sydney Opera House at 50 exhibition reveals an unexpected story of the opening ceremonies, of performance, and of international diplomacy\n\nPhotographs and oral histories of Sydney Opera House\n\nThere are many images of the Sydney Opera House in all stages of construction and use in the State Archives Collection.",
+      "source_ref": null,
+      "published_at": 1797811200,
+      "published_at_source": "planner_fetch",
+      "retrieved_at": 1797854400,
+      "temporal_relevance": null,
+      "relation": "contradicts",
+      "source_kind": "primary",
+      "created_at": 1797854400,
+      "evidence_id": "ev-1",
+      "opened": 1,
+      "strength": "direct"
+    },
+    {
+      "id": 2,
+      "run_id": "tfr-028fca8d675c488c",
+      "claim_part": "[\"c1\", \"c2\"]",
+      "url": "https://www.sydneyoperahouse.com/our-story/50-years-extraordinary-moments",
+      "support": "Our story50 years of extraordinary moments\n\nAustralian culture reached a remarkable milestone on 20 October 1973: the completion of one of the greatest buildings of the 20th century and the birth of a new cultural experiment on Sydney harbour.\n\n“The Sydney Opera House has captured the imagination of the world, though I understand that its construction has not been totally without problems,” Queen Elizabeth II observed, officially opening Jørn Utzon’s masterpiece on a blustery spring day. But as the Queen went on to say: “The human spirit must sometimes take wings or sails and create something that is not just utilitarian or commonplace.”\n\nThe human spirit must sometimes take wings or sails, and create something that is not just utilitarian or commonplace.\n\nQueen Elizabeth II\n\nBen Blakeney, a direct descendant of Bennelong, appeared silhouetted at the apex of one of the high roof sails to welcome the public to the Opera House.\n\nIt was a day that brought to a conclusion the saga of the building’s conception, design and construction, a saga in which controversies and politics upended what had seemed for many years an idealistic quest for architectural perfection.\n\nSome had feared that the Opera House might never be finished. To others, its perfection had been forever compromised by the manner of its completion. But on 20 October, as the building opened, those with long memories may also have recalled the aspirations of former NSW Premier Joe Cahill, who launched the Opera House project to “help mould a better and more enlightened community.” Now that construction was complete, Australia’s most prestigious performance space was finally open for business.\n\nFor five decades, artists from around the world have expressed a sense of awe in the presence of the Opera House. In March 2024, when Chicago indie veterans Wilco played in the Concert Hall, the band’s lead singer and songwriter Jeff Tweedy paused between songs to take in the moment: “It’s like playing inside someone’s sculpture.” The sentiment later came to life in Benjamin Millepied’s Romeo & Juliet Suite, from the LA Dance Project, when the dancers used the physical form of the building to glorious effect.\n\nA history of spectacular moments\n\nThe Opera House was born of an urgent need for new creative expression. Its construction was a bold, visionary exercise in nation-building by a young, largely immigrant nation looking to define itself.\n\nThe urgency was also underlined by the fact that the first performance at the Opera House occurred long before the building had even been finished. In 1960, before the construction of the sails had even begun, American singer and civil rights activist Paul Robeson climbed the scaffolding and sang Ol’ Man River to construction workers.\n\nOn 28 September 1973, almost a month before its official opening by Her Majesty the Queen, the curtain in the Opera Hall rose on its first production: Prokofiev’s epic War and Peace, performed by the Australian Opera. The first performance in the Concert Hall was a program of works by Wagner performed by the Sydney Symphony Orchestra and featuring the legendary Swedish soprano Birgit Nilsson and conductor Charles Mackerras. The Music Room – now the Utzon room – was home to Musica Viva, the chamber music organisation set up in the 1940s by a Hungarian refugee to meet the burgeoning demand for classical music from European migrants. The Old Tote Theatre – later the Sydney Theatre Company – moved into the Drama Theatre.\n\nBy the Opera House’s second year, new Australian works included The Australian Opera’s staging of Peter Sculthorpe’s Rites of Passage and The Australian Ballet’s performance of Barry Moreland’s Sacred Space. The Opera House’s repertoire extended far beyond opera, ballet, symphonic music and theatre with performances of jazz, including Sammy Davis Jnr in 1977 and Ella Fitzgerald in 1978, as well as a wide variety of pop and rock shows.\n\nIn 1974, Australia’s greatest opera star, Joan Sutherland, performed for the first time in the theatre that would be named for her. The Australian Opera’s production of Offenbach’s The Tales of Hoffman was the first of many times La Stupenda would tread the boards of the Opera House’s stages. Her performances included Lakmé, Norma and The Merry Widow in the 1970s, and Lucia di Lammermoor, Otello, La Traviata and Die Fledermaus in the 80s. Dame Joan farewelled the Opera House on 2 October 1990 with a performance of Meyerbeer’s Les Huguenots, conducted by her husband, Richard Bonynge. She received a rapturous reception, with green and gold streamers thrown by the audience covering the stage. In 2012, the Opera House renamed its Opera Theatre the Joan Sutherland Theatre in memory of one of Australia's greatest opera singers.\n\nBy 1977, children’s programming was being welcomed into the Opera House with productions of Babar the Elephant and Peter and the Wolf. The following year, low-cost daytime programs began to introduce even more young audiences to the performing arts.\n\nAs the building’s fame grew, the Opera House attracted an ever-wider universe of stars and world leaders. In 1980, Arnold Schwarzenegger won his final Mr Olympia body-building title in the Concert Hall. Seven years later, the same stage hosted Pope John Paul II. In 1990, Nelson Mandela, recently freed from prison after 27 years, spoke of forgiveness to a large crowd* on the Monumental Steps.\n\nIn 1981, the ABC presented a direct radio satellite broadcast to Europe of Camille Saint-Saens’ Symphony No. 3 in C Minor performed by the Sydney Symphony Orchestra and organist Michael Dudman. It was heard by millions across Europe and was the first direct radio satellite broadcast from Australia. Two years later, the Opera House marked its 10th anniversary with performances by The Chamber Orchestra of Europe, the London Symphony Orchestra, the Choir of King’s College in Cambridge and the Academy of St Martin in the Fields.\n\nIn 1985, the Opera House presented Music and Dance of the First Australians, the first major program of works by Australia’s First Nations community. The pace of Australian works quickened: 1986 saw Voss, an opera based on the novel by Patrick White, composed by Richard Meale to a libretto by David Malouf. Graeme Murphy was also choreographing new works for Sydney Dance Company.\n\nIn 1988, as Australia celebrated its bicentenary, the revitalised forecourt became a venue for sheep shearing, hot air ballooning and a demonstration of ski jumping into the harbour. In 1990, director Baz Luhrmann and designer Catherine Murphy transported Puccini’s La Bohème into 1950s Paris, with Mimi and Rodolfo embracing on a rooftop beside a giant sign in glowing red cursive: L’amour. Seven years later, Luhrmann and Murphy married in front of the same set on the same stage.\n\nBy 1995, the extraordinary tale of the Opera House’s construction had become an opera in itself: Australian Opera’s production of The Eighth Wonder, written by composer Alan John and librettist Dennis Watkins. The following year, many thousands of people* crammed onto the Forecourt and the Monumental Steps to witness Crowded House’s Farewell to the World concert. The Melbourne-born rock group had announced they would disband and that the Opera House was to be their last performance. The evening ended with Don’t Dream it’s Over.\n\nAt the turn of the millennium, Icehouse marked the final moments of 1999 with a 25-minute version of Great Southern Land accompanied by the Australian Chamber Orchestra with Richard Tognetti playing an electric violin and Australian-based Japanese drum ensemble Taikoz.\n\nAs Sydney prepared to host the 2000 Olympics, the Opera House kicked off an Olympic Arts Festival with Tubowgule. To the sound of didgeridoos and clapsticks, dancers evoked the celebrations and ceremonies that had occurred on Bennelong Point for thousands of years. Opera singer Deborah Cheetham performed, and the Opera House’s sails were bathed in a light show designed by Marc Newson. Then in 2001, we introduced Message Sticks, an annual festival of contemporary indigenous culture.\n\nIn 2008, Brian Eno curated the first Vivid LIVE music program. Oprah Winfrey also used the Forecourt to film her Ultimate Australian Adventure, with guests including Nicole Kidman, Russell Crowe and Hugh Jackman in 2010. In that same year, 5,200 people lay naked in the very same spot in front of Spencer Tunick’s camera.\n\nOver the years, there has been a long line of international stars who have performed on the Opera House stages, among them Sting, The Cure, Kraftwerk, The National, Björk, Patti Smith, Bob Dylan and Massive Attack. In more recent times, the Opera House has hosted unforgettable performances from Fred Again, Fever Ray, Jonas Kaufmann, Herbie Hancock, Caroline Polachek, Briggs, Angélique Kidjo, The Necks, Thom Yorke, Tones and I and many more.\n\nAccording to its 1961 Act, the Opera House exists to not only promote excellence and achievement in the arts, but as a meeting place for matters of local, national and international importance. It carries out that function to this day through a year-long program that celebrates the rich vitality of First Nations culture.\n\nThe highlight of that Indigenous program was Homeground, an immersive two-day annual festival that showcased the greatest Indigenous artists from across Australia and the globe. Homeground continued the tradition established by the Message Sticks festival.\n\nIn November 2015, a new national Indigenous dance competition, DanceRites, premiered as part of Homeground. DanceRites has helped revitalise fast-vanishing Indigenous cultural leadership and practices – including language, dance, traditional instruments and skin markings – by creating a contemporary and competitive forum for performance by First Nations communities.\n\nIn 2016, the Sydney Opera House’s then Head of First Nations Programming, Rhoda Roberts, curated the annual lighting of the sails, transforming the building into a vast animated canvas for the work of six artists: Karla Dickens, Djon Mundine, Gabriella Possum Nungurrayi, Reko Rennie, Donny Woolagoodja and the late Gulumbu Yunupingu.\n\nTitled Songlines, the work conflated time and space, weaving history lines and trade routes into a pattern of sharing systems. As the first time the Opera House’s sails had been used as a canvas exclusively for Aboriginal artists, it marked a historic moment on the land that for tens of thousands of years had been known as Tubowgule by its Gadigal custodians.\n\nThis tradition was carried forward with Badu Gili, a daily celebration of First Nations culture and history. (The title means “water light” in the language of the Gadigal.) Launched in 2017, Badu Gili featured projections of First Nations artists from across Australia on the Bennelong sails. Enabled by the Opera House, its Idealist donors and the Australia Council for the Arts, Badu Gili attracted more than 16,000 visitors in its first month, with hundreds of thousands of people later making their way to the water’s edge to witness this extraordinary daily event. We later introduced Badu Gili LIVE, a free outdoor festival on the Monumental Steps dedicated to First Nations music, art and food.\n\nIn late 2023, the Opera House launched a new chapter of Badu Gili that brought together First Nations artists from Australia and around the world in partnership with the Biennale of Sydney and the Fondation Cartier pour l’art contemporain. The first of this four-year partnership was Badu Gili: Celestial, which featured a six-minute display celebrating Meriam artist Gail Mabo, from Mer Island in the Torres Strait, and Nikau Hindin, a Te Rarawa and Ngāpuhi woman from Aotearoa/New Zealand.\n\nOther special moments at the Opera House demonstrate the breadth of cultural experiences that have become an everyday occurrence. In April 2015, Stephen Hawking appeared as a hologram to discuss everything from theoretical physics to One Direction. The following February, audiences were treated to an intimate solo performance by Prince, part of his Piano & A Microphone Tour, in the Concert Hall. The singer died just two months later.\n\nNick Cave has performed several times at the Opera House, including a special solo Concert Hall appearance in January 2019, and three nights with Warren Ellis in 2023 as part of their Australian Carnage tour. Cave and Ellis later released a live recording from their Australian Carnage performances at the Opera House.\n\nThe art of comedy changed forever in September 2017, when Hannah Gadsby presented two ground-breaking shows at the Opera House, Nanette, later attracting a worldwide following as a Netflix special that won her a Peabody and Emmy award, among other accolades. The show, building on the discussions surrounding the #MeToo movement, was widely praised by critics and sparked renewed debate about misogyny, art and the contours of comedy itself.\n\nIn May 2018, Ice Cube took over the same stage, lifting the roof over two sold-out nights. The founding member of NWA is just one of the many rappers who have appeared in the Opera House in recent years, with others including Skepta, Kanye West, Lauryn Hill and the Wu-Tang Clan.\n\nSolange Knowles performed in the Concert Hall in early 2020, a powerful show that The Guardian described as a “healing and affirming”. Her appearance was also significant for being the last Concert Hall performance before the venue closed for renovations that would last more than two years.\n\nAt least that closure had been planned. More unexpected was the arrival of COVID-19, which in March 2020 forced the Opera House, for the first time in its history, to suspend all performances and public-facing activities on site, with a significant impact on the production and events and visitor experience teams. To mark the temporary closure, “ghost lights” were placed in performance venues and the Joan Sutherland Theatre Northern Foyer - a nod to the past, but also a symbol of hope.\n\nThe pandemic hit the performing arts especially hard, so the Opera House team pivoted online to continue to connect with the community and provide work for artists. These measures included a digital program, From Our House to Yours, and a new commissioning program called New Work Now.\n\nMeanwhile, worked continued on the refurbishment of the Concert Hall, a complex project to transform the Opera House’s largest performance space for future generations. When musicians from the Sydney Symphony Orchestra returned in June 2022, the first time in more than two and a half years, they were overwhelmed by the rich, clear sound around them.\n\nThe Concert Hall reopened to audiences on July 20, with a special performance by the Sydney Symphony Orchestra, led by its new Chief Conductor Simone Young. The evening began with the world premiere of William Barton’s Of the Earth, a new commission featuring clapsticks made from the old Concert Hall stage, then continued with a triumphant performance of Mahler’s Second Symphony, the Resurrection.\n\nThe Concert Hall refurbishment was the largest part of the Decade of Renewal, which was designed to open up more of the Opera House to the community and to enhance the creative possibilities within. The improvements included new acoustics, an accessible passageway and elevators, plus modern stage machinery to improve safety and allow faster transitions between shows. The Sydney Morning Herald’s Peter McCallum was full of praise on opening night: “The sound in the newly-refurbished Opera House Concert Hall is immaculately clear, subtly astringent with fine layering, keen edge and polished textural detail.”\n\nWith COVID-19 restrictions lifted, the Opera House welcomed back audiences for a range of performances and experiences, from the return of Six to the 10th anniversary of All About Women. Opera Australia also staged Phantom of the Opera, the Opera House debut for Andrew Lloyd Webber’s classic.\n\nIn May 2022, Vivid LIVE made its spectacular, much-anticipated return after two heartbreaking years of pandemic-related cancellations. Despite a series of challenges – the lack of international visitors, the closure of the Concert Hall and a drenching from La Nina – the event struck a chord with visitors courtesy of a diverse, locally focused program that spoke powerfully to our contemporary moment.\n\nThen in October, we kicked off our 50th anniversary celebrations with a year-long program that encouraged everyone to share in the possibility and wonder of the Opera House. From outdoor activities to contemporary art, international spectacles to community gatherings, the program was an opportunity to reflect on how far we’d come in five decades – and also to set the stage for where we’re going next.\n\nMore than 340 events took place across the year, many free or low-cost. More than 240,000 people attended ticketed events, while almost two million people experienced free outdoor events/activities that culminated in October 2023 with the Birthday Festival and Open House Weekend. From Inside/Out at the House to What Is the City But the People?, from community choirs on the Monumental Steps to Megan Cope’s public artwork Whispers, the 50th anniversary program reflected the diversity and breadth of what the Opera House could be.\n\n* As this event was not ticketed, attendance cannot be confirmed. Photographs from the time indicate it would not comply with today’s regulations and safety standards.",
+      "source_ref": null,
+      "published_at": 1676338067,
+      "published_at_source": "planner_fetch",
+      "retrieved_at": 1797854400,
+      "temporal_relevance": null,
+      "relation": "contradicts",
+      "source_kind": "primary",
+      "created_at": 1797854400,
+      "evidence_id": "ev-2",
+      "opened": 1,
+      "strength": "direct"
+    }
+  ],
+  "provenance_source_refs": [],
+  "provenance_evidence_links": [],
+  "mca_events": [],
+  "search_calls": [
+    {
+      "provider": "controlled_search",
+      "query": "Сиднейский оперный театр официальное открытие 20 октября 1973 года официальный сайт site:sydneyoperahouse.com",
+      "max_symbols": 2500,
+      "relevance_terms": null,
+      "timeout_budget": 179.99998047295958,
+      "returned_urls": [
+        "https://mhnsw.au/opening-of-the-sydney-opera-house/",
+        "https://www.sydneyoperahouse.com/our-story/50-years-extraordinary-moments",
+        "https://whc.unesco.org/en/list/166/",
+        "https://www.towerbridge.org.uk/plan-your-visit"
+      ],
+      "returned_files": [
+        "hidden_mhnsw_opening.html",
+        "hidden_soh_50years.html",
+        "hidden_unesco_166.html",
+        "a10_towerbridge_visit.html"
+      ],
+      "out_chars": 1383
+    },
+    {
+      "method": "search",
+      "query": "Сиднейский оперный театр официальное открытие 20 октября 1973 года официальный сайт site:sydneyoperahouse.com",
+      "status": "ok",
+      "out_chars": 1383,
+      "duration_ms": 1,
+      "trace": {
+        "provider": "controlled_search",
+        "reason": "ok",
+        "attempts": [
+          {
+            "provider": "controlled_search",
+            "outcome": "ok",
+            "reason": "ok",
+            "latency_ms": 1
+          }
+        ]
+      }
+    },
+    {
+      "provider": "controlled_search",
+      "query": "Sydney Opera House official opening 20 October 1973 Queen Elizabeth II Museums of History NSW site:mhnsw.au",
+      "max_symbols": 2500,
+      "relevance_terms": null,
+      "timeout_budget": 179.99823328794446,
+      "returned_urls": [
+        "https://mhnsw.au/opening-of-the-sydney-opera-house/",
+        "https://www.sydneyoperahouse.com/our-story/50-years-extraordinary-moments",
+        "https://whc.unesco.org/en/list/166/"
+      ],
+      "returned_files": [
+        "hidden_mhnsw_opening.html",
+        "hidden_soh_50years.html",
+        "hidden_unesco_166.html"
+      ],
+      "out_chars": 1058
+    },
+    {
+      "method": "search",
+      "query": "Sydney Opera House official opening 20 October 1973 Queen Elizabeth II Museums of History NSW site:mhnsw.au",
+      "status": "ok",
+      "out_chars": 1058,
+      "duration_ms": 0,
+      "trace": {
+        "provider": "controlled_search",
+        "reason": "ok",
+        "attempts": [
+          {
+            "provider": "controlled_search",
+            "outcome": "ok",
+            "reason": "ok",
+            "latency_ms": 1
+          }
+        ]
+      }
+    },
+    {
+      "provider": "controlled_search",
+      "query": "Sydney Opera House opening 1972 or 1973 official date history first performance 28 September 1973",
+      "max_symbols": 2500,
+      "relevance_terms": null,
+      "timeout_budget": 179.99720239196904,
+      "returned_urls": [
+        "https://www.sydneyoperahouse.com/our-story/50-years-extraordinary-moments",
+        "https://mhnsw.au/opening-of-the-sydney-opera-house/",
+        "https://whc.unesco.org/en/list/166/"
+      ],
+      "returned_files": [
+        "hidden_soh_50years.html",
+        "hidden_mhnsw_opening.html",
+        "hidden_unesco_166.html"
+      ],
+      "out_chars": 1058
+    },
+    {
+      "method": "search",
+      "query": "Sydney Opera House opening 1972 or 1973 official date history first performance 28 September 1973",
+      "status": "ok",
+      "out_chars": 1058,
+      "duration_ms": 0,
+      "trace": {
+        "provider": "controlled_search",
+        "reason": "ok",
+        "attempts": [
+          {
+            "provider": "controlled_search",
+            "outcome": "ok",
+            "reason": "ok",
+            "latency_ms": 1
+          }
+        ]
+      }
+    }
+  ],
+  "fetch_calls": [
+    {
+      "url": "https://mhnsw.au/opening-of-the-sydney-opera-house/",
+      "status": "ok",
+      "file": "hidden_mhnsw_opening.html",
+      "bytes": 225489,
+      "sha256": "7eccef52bb3c3d91c5a40a4da413d66519d1f97ceb6b14317d702b016558bd91",
+      "encoding": "utf-8",
+      "duration_ms": 1
+    },
+    {
+      "url": "https://www.sydneyoperahouse.com/our-story/50-years-extraordinary-moments",
+      "status": "ok",
+      "file": "hidden_soh_50years.html",
+      "bytes": 175804,
+      "sha256": "392725e6c9449f37f8055a712813e6c80988f34efd32e8096aab121e9645d08e",
+      "encoding": "utf-8",
+      "duration_ms": 0
+    }
+  ],
+  "llm_call_count": 7,
+  "virtual_state": {
+    "chat_id": -1005778012842,
+    "chat_type": "supergroup",
+    "owner_id": 9001,
+    "member_count": 4,
+    "virtual_time": 1797854400,
+    "users": [
+      {
+        "user_id": 7001,
+        "role": "member",
+        "first_name": "Пользователь",
+        "last_name": "",
+        "username": "user7001",
+        "nickname": "",
+        "is_bot": false,
+        "status": "member",
+        "is_member": true,
+        "until_date": 0,
+        "permissions": {}
+      },
+      {
+        "user_id": 7101,
+        "role": "member",
+        "first_name": "Друг",
+        "last_name": "",
+        "username": "friend7101",
+        "nickname": "",
+        "is_bot": false,
+        "status": "member",
+        "is_member": true,
+        "until_date": 0,
+        "permissions": {}
+      },
+      {
+        "user_id": 9001,
+        "role": "owner",
+        "first_name": "Владелец",
+        "last_name": "",
+        "username": "owner",
+        "nickname": "",
+        "is_bot": false,
+        "status": "creator",
+        "is_member": true,
+        "until_date": 0,
+        "permissions": {}
+      },
+      {
+        "user_id": 30000,
+        "role": "bot",
+        "first_name": "Бот",
+        "last_name": "",
+        "username": "adminbot",
+        "nickname": "",
+        "is_bot": true,
+        "status": "administrator",
+        "is_member": true,
+        "until_date": 0,
+        "permissions": {}
+      }
+    ],
+    "messages": [
+      {
+        "chat_id": -1005778012842,
+        "message_id": 1001,
+        "text": "<b>Подтверждается частично</b>\n\nНет, разносить тут нечего: официальное открытие Сиднейского оперного театра состоялось 20.10.1973, здание открыла королева Елизавета II — <a href=\"https://mhnsw.au/opening-of-the-sydney-opera-house/\">mhnsw.au</a> — первоисточник. Версия про 1972 год неверна - даже первое представление прошло 28.09.1973, почти за месяц до открытия — <a href=\"https://www.sydneyoperahouse.com/our-story/50-years-extraordinary-moments\">sydneyoperahouse.com</a> — первоисточник. Так что 1973 - не ошибка, и источники это подтверждают. Поиск остановлен по лимиту, часть кандидатов не проверена.",
+        "reply_markup": null,
+        "seq": 1,
+        "delivery": {
+          "segments": [
+            {
+              "kind": "verdict",
+              "start": 0,
+              "end": 30
+            },
+            {
+              "kind": "authorial",
+              "start": 32,
+              "end": 606
+            }
+          ]
+        },
+        "reply_to_message_id": 5000
+      }
+    ],
+    "ephemeral_messages": [],
+    "rich_messages": [],
+    "polls": [],
+    "pinned": [],
+    "media_sent": [],
+    "files": [],
+    "logs": {
+      "restricted": [],
+      "banned": [],
+      "unbanned": [],
+      "deleted": [],
+      "unpins": []
+    }
+  }
+}

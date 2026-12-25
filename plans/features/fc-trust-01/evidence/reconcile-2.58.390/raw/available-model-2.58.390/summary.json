@@ -1,0 +1,352 @@
+{
+  "note": "Candidate-bound local simulation replay on HEAD 69676d2b (product/test candidate b5d1dda52; deployed 2.58.390 bad649365). Real product handlers/orchestrator/service/planner/semantic stages/renderer/delivery/durable DB; only external search/fetch/Vision/LLM responses simulated/replayed per Law 15 as documented. NOT live provider keys / live Telegram E2E.",
+  "run_date_utc": "2026-12-25T03:06:48.682702+00:00",
+  "candidate_product_commit": "b5d1dda523413798a09799954b6c2e23e9d7e0a4",
+  "deployed_commit": "bad649365e67471ae4e5c03080ac1e919cf7257b",
+  "deployed_version": "2.58.390",
+  "cases": [
+    {
+      "case_id": "R1_mironov_forward_calendar",
+      "result_file": "reconcile-2.58.390/raw/available-model-2.58.390/results/R1_mironov_forward_calendar.json",
+      "result_sha256": "3d5c9ae2097e487f6b191165df6088292fe224712d072ad61465174aa2ee0565",
+      "status": "completed",
+      "errors": [],
+      "delivered_chars": 550,
+      "delivered_preview": "Подтверждается |  | Пост от 10.11.2026 не врёт в главном: Сергей Миронов действительно предложил перенести часть новогодних выходных на май 2027 года — example.org — пересказ, example.org — пересказ. Но это именно предложение - решение пока не принято, действующий календарь 2027 года не изменён. И не пу",
+      "ledger_rows": 1,
+      "send_message_ids": [
+        1001
+      ],
+      "factcheck_runs": 1,
+      "factcheck_evidence": 2,
+      "search_calls": 4,
+      "fetch_calls": 2,
+      "llm_calls": 9,
+      "stages": [
+        "target_resolve",
+        "origin_date_resolve",
+        "claim_decompose",
+        "temporal_search",
+        "evidence_validate",
+        "verdict",
+        "verbalize",
+        "provider_calls",
+        "claim_trace",
+        "deliver"
+      ],
+      "claim_trace_present": true,
+      "evidence_urls": [
+        "https://example.org/mironov-proposal-2026-11-10",
+        "https://example.org/news/2026-11-11-mironov-may-holidays"
+      ],
+      "leak_checks_evidence_trace_public": {
+        "USD/RUB": false,
+        "mironov_chat": false,
+        "Аня": false,
+        "anya": false,
+        "TEST/SIMULATED": false,
+        "SK-": false
+      }
+    },
+    {
+      "case_id": "R2_mironov_text_only",
+      "result_file": "reconcile-2.58.390/raw/available-model-2.58.390/results/R2_mironov_text_only.json",
+      "result_sha256": "587e77c3b734b6a0533cf2f006b02886f8536645555c666c9566d315820f77a4",
+      "status": "completed",
+      "errors": [],
+      "delivered_chars": 395,
+      "delivered_preview": "Подтверждается |  | Пост от 10.11.2026 не врёт в главном: Сергей Миронов действительно предложил перенести часть новогодних выходных на май 2027 года — example.org — пересказ, example.org — пересказ. Но это именно предложение - решение пока не принято, действующий календарь 2027 года не изменён. И не пу",
+      "ledger_rows": 1,
+      "send_message_ids": [
+        1001
+      ],
+      "factcheck_runs": 1,
+      "factcheck_evidence": 2,
+      "search_calls": 4,
+      "fetch_calls": 2,
+      "llm_calls": 7,
+      "stages": [
+        "target_resolve",
+        "origin_date_resolve",
+        "claim_decompose",
+        "temporal_search",
+        "evidence_validate",
+        "verdict",
+        "verbalize",
+        "provider_calls",
+        "claim_trace",
+        "deliver"
+      ],
+      "claim_trace_present": true,
+      "evidence_urls": [
+        "https://example.org/mironov-proposal-2026-11-10",
+        "https://example.org/news/2026-11-11-mironov-may-holidays"
+      ],
+      "leak_checks_evidence_trace_public": {
+        "USD/RUB": false,
+        "mironov_chat": false,
+        "Аня": false,
+        "anya": false,
+        "TEST/SIMULATED": false,
+        "SK-": false
+      }
+    },
+    {
+      "case_id": "R3_future_rule_document",
+      "result_file": "reconcile-2.58.390/raw/available-model-2.58.390/results/R3_future_rule_document.json",
+      "result_sha256": "09d62e2d0a25af8319fd41ae10af01a2c8a6b1cde6b46c7219e389a57e6dc00f",
+      "status": "completed",
+      "errors": [],
+      "delivered_chars": 319,
+      "delivered_preview": "Подтверждается частично |  | Документ-то сегодня опубликован, — example.org — первоисточник (пресс-релиз) но сбор с 1 января 2028 года ещё не введён: в проекте постановления его только предлагают ввести, решение не принято, правило пока не действует. Так что \"вводится\" - это пока только планы, а не сост",
+      "ledger_rows": 1,
+      "send_message_ids": [
+        1001
+      ],
+      "factcheck_runs": 1,
+      "factcheck_evidence": 2,
+      "search_calls": 4,
+      "fetch_calls": 2,
+      "llm_calls": 7,
+      "stages": [
+        "target_resolve",
+        "origin_date_resolve",
+        "claim_decompose",
+        "temporal_search",
+        "evidence_validate",
+        "verdict",
+        "verbalize",
+        "provider_calls",
+        "claim_trace",
+        "deliver"
+      ],
+      "claim_trace_present": true,
+      "evidence_urls": [
+        "https://example.org/future-rule-2026-12-21",
+        "https://example.org/usd-rub-2026-11-10"
+      ],
+      "leak_checks_evidence_trace_public": {
+        "USD/RUB": true,
+        "mironov_chat": false,
+        "Аня": false,
+        "anya": false,
+        "TEST/SIMULATED": false,
+        "SK-": false
+      }
+    },
+    {
+      "case_id": "R4_mironov_paraphrase",
+      "result_file": "reconcile-2.58.390/raw/available-model-2.58.390/results/R4_mironov_paraphrase.json",
+      "result_sha256": "80d894df14b03bb5d6e6dd1f83e5e5be044e16e92d4642f75a147344b761f814",
+      "status": "completed",
+      "errors": [],
+      "delivered_chars": 345,
+      "delivered_preview": "Подтверждается |  | Да, это правда: Сергей Миронов действительно выступил с инициативой сделать майские праздники длиннее за счёт части новогодних каникул в 2027 году — example.org — пересказ, example.org — пересказ. Но это именно предложение, а не принятое решение - инициатива находится на обсуждении, ",
+      "ledger_rows": 1,
+      "send_message_ids": [
+        1001
+      ],
+      "factcheck_runs": 1,
+      "factcheck_evidence": 2,
+      "search_calls": 4,
+      "fetch_calls": 2,
+      "llm_calls": 7,
+      "stages": [
+        "target_resolve",
+        "origin_date_resolve",
+        "claim_decompose",
+        "temporal_search",
+        "evidence_validate",
+        "verdict",
+        "verbalize",
+        "provider_calls",
+        "claim_trace",
+        "deliver"
+      ],
+      "claim_trace_present": true,
+      "evidence_urls": [
+        "https://example.org/mironov-proposal-2026-11-10",
+        "https://example.org/news/2026-11-11-mironov-may-holidays"
+      ],
+      "leak_checks_evidence_trace_public": {
+        "USD/RUB": false,
+        "mironov_chat": false,
+        "Аня": false,
+        "anya": false,
+        "TEST/SIMULATED": false,
+        "SK-": false
+      }
+    },
+    {
+      "case_id": "A1",
+      "result_file": "reconcile-2.58.390/raw/available-model-2.58.390/replay-results/A1.json",
+      "result_sha256": "6aada518596291b7fca6fba6473ad9629b20cab7e27059d0cccf036ae0ad2b20",
+      "status": "completed",
+      "errors": [],
+      "delivered_chars": 423,
+      "delivered_preview": "Подтверждается |  | Тут разносить нечего: друг прав, а ты споришь с фактом. 12 апреля 1961 года Юрий Гагарин первым в истории человечества совершил орбитальный полёт вокруг Земли — un.org — первоисточник (пресс-релиз). Это подтверждает официальная страница ООН: там прямо сказано, что 12 апреля 1961 года",
+      "ledger_rows": 1,
+      "send_message_ids": [
+        1001
+      ],
+      "factcheck_runs": 1,
+      "factcheck_evidence": 2,
+      "search_calls": 4,
+      "fetch_calls": 2,
+      "llm_calls": 7,
+      "stages": [
+        "target_resolve",
+        "origin_date_resolve",
+        "claim_decompose",
+        "temporal_search",
+        "evidence_validate",
+        "verdict",
+        "verbalize",
+        "provider_calls",
+        "claim_trace",
+        "deliver"
+      ],
+      "claim_trace_present": true,
+      "evidence_urls": [
+        "https://www.nasa.gov/mission/apollo-11/",
+        "https://www.un.org/en/observances/human-spaceflight-day"
+      ],
+      "leak_checks_evidence_trace_public": {
+        "USD/RUB": false,
+        "mironov_chat": false,
+        "Аня": false,
+        "anya": false,
+        "TEST/SIMULATED": false,
+        "SK-": false
+      }
+    },
+    {
+      "case_id": "A14",
+      "result_file": "reconcile-2.58.390/raw/available-model-2.58.390/replay-results/A14.json",
+      "result_sha256": "4b9442b3549ee96346998823b32df6b6d69382ddbdfdc60f245e05477e2188f4",
+      "status": "completed",
+      "errors": [],
+      "delivered_chars": 570,
+      "delivered_preview": "Тут фактчека как такового нет: \"ужасен\" - это твой вкус, такое не проверяется, а \"через пять лет все сайты будут такими\" - прогноз, который сейчас не подтвердить и не опровергнуть. Из публичного контекста: Apple представила Liquid Glass в июне прошлого года и распространила новый дизайн на новые вер",
+      "ledger_rows": 1,
+      "send_message_ids": [
+        1001
+      ],
+      "factcheck_runs": 1,
+      "factcheck_evidence": 1,
+      "search_calls": 6,
+      "fetch_calls": 1,
+      "llm_calls": 9,
+      "stages": [
+        "target_resolve",
+        "origin_date_resolve",
+        "claim_decompose",
+        "temporal_search",
+        "evidence_validate",
+        "verdict",
+        "verbalize",
+        "provider_calls",
+        "claim_trace",
+        "deliver"
+      ],
+      "claim_trace_present": true,
+      "evidence_urls": [
+        "https://www.apple.com/newsroom/2025/06/apple-introduces-a-delightful-and-elegant-new-software-design/"
+      ],
+      "leak_checks_evidence_trace_public": {
+        "USD/RUB": false,
+        "mironov_chat": false,
+        "Аня": false,
+        "anya": false,
+        "TEST/SIMULATED": false,
+        "SK-": false
+      }
+    },
+    {
+      "case_id": "A2",
+      "result_file": "reconcile-2.58.390/raw/available-model-2.58.390/replay-results/A2.json",
+      "result_sha256": "4b109d85083924b937eb31706e4498c49210597913f6dd14269db366113cc06b",
+      "status": "completed",
+      "errors": [],
+      "delivered_chars": 462,
+      "delivered_preview": "Не подтверждается |  | Доказать, что автор прав, не получится: тут он сел в лужу. На официальной странице NASA о миссии Apollo 11 прямо сказано, что первым человеком, ступившим на поверхность Луны, был Нил Армстронг, и произошло это в июле 1969 года — nasa.gov — первоисточник (пресс-релиз). Гагарин в то",
+      "ledger_rows": 1,
+      "send_message_ids": [
+        1001
+      ],
+      "factcheck_runs": 1,
+      "factcheck_evidence": 2,
+      "search_calls": 6,
+      "fetch_calls": 2,
+      "llm_calls": 9,
+      "stages": [
+        "target_resolve",
+        "origin_date_resolve",
+        "claim_decompose",
+        "temporal_search",
+        "evidence_validate",
+        "verdict",
+        "verbalize",
+        "provider_calls",
+        "claim_trace",
+        "deliver"
+      ],
+      "claim_trace_present": true,
+      "evidence_urls": [
+        "https://www.nasa.gov/mission/apollo-11/",
+        "https://www.nasa.gov/news-release/liftoff-nasas-artemis-i-mega-rocket-launches-orion-to-moon/"
+      ],
+      "leak_checks_evidence_trace_public": {
+        "USD/RUB": false,
+        "mironov_chat": false,
+        "Аня": false,
+        "anya": false,
+        "TEST/SIMULATED": false,
+        "SK-": false
+      }
+    },
+    {
+      "case_id": "H1_reverse",
+      "result_file": "reconcile-2.58.390/raw/available-model-2.58.390/replay-results/H1_reverse.json",
+      "result_sha256": "26fa57e58de6129e7b593fae0821f4f05f278d0f06bded9d0bd2e06a109f9f17",
+      "status": "completed",
+      "errors": [],
+      "delivered_chars": 445,
+      "delivered_preview": "Подтверждается частично |  | Нет, разносить тут нечего: официальное открытие Сиднейского оперного театра состоялось 20.10.1973, здание открыла королева Елизавета II — mhnsw.au — первоисточник. Версия про 1972 год неверна - даже первое представление прошло 28.09.1973, почти за месяц до открытия — sydneyo",
+      "ledger_rows": 1,
+      "send_message_ids": [
+        1001
+      ],
+      "factcheck_runs": 1,
+      "factcheck_evidence": 2,
+      "search_calls": 6,
+      "fetch_calls": 2,
+      "llm_calls": 7,
+      "stages": [
+        "target_resolve",
+        "origin_date_resolve",
+        "claim_decompose",
+        "temporal_search",
+        "evidence_validate",
+        "verdict",
+        "verbalize",
+        "provider_calls",
+        "claim_trace",
+        "deliver"
+      ],
+      "claim_trace_present": true,
+      "evidence_urls": [
+        "https://mhnsw.au/opening-of-the-sydney-opera-house/",
+        "https://www.sydneyoperahouse.com/our-story/50-years-extraordinary-moments"
+      ],
+      "leak_checks_evidence_trace_public": {
+        "USD/RUB": false,
+        "mironov_chat": false,
+        "Аня": false,
+        "anya": false,
+        "TEST/SIMULATED": false,
+        "SK-": false
+      }
+    }
+  ]
+}

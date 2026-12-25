@@ -1,0 +1,10 @@
+# available-model local simulation replay on HEAD 69676d2b273f499c3a795a53ac79a9998b2e0b68 (product candidate b5d1dda52, deployed 2.58.390 bad649365)
+# date 2026-12-25T03:04:42Z
+# cmd: run_factcheck_available_model.py --scenarios .../scenarios_resume.json ... --case R1..R4
+/scratch/r05-venv312/lib/python3.12/site-packages/urllib3/contrib/socks.py:50: DependencyWarning: SOCKS support in urllib3 requires the installation of optional dependencies: specifically, PySocks.  For more information, see https://urllib3.readthedocs.io/en/latest/advanced-usage.html#socks-proxies
+  warnings.warn(
+COMPLETED R1_mironov_forward_calendar llm_calls=9 delivered_chars=550 runs=1 evidence=2 search=4 fetch=2
+COMPLETED R2_mironov_text_only llm_calls=7 delivered_chars=395 runs=1 evidence=2 search=4 fetch=2
+COMPLETED R3_future_rule_document llm_calls=7 delivered_chars=319 runs=1 evidence=2 search=4 fetch=2
+COMPLETED R4_mironov_paraphrase llm_calls=7 delivered_chars=345 runs=1 evidence=2 search=4 fetch=2
+EXIT=0

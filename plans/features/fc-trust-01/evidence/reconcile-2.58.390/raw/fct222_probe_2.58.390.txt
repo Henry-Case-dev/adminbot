@@ -1,0 +1,136 @@
+# FCT-222 probe on HEAD 69676d2b273f499c3a795a53ac79a9998b2e0b68 (product candidate b5d1dda52, deployed 2.58.390 bad649365)
+# cmd: pytest -q plans/features/fc-trust-01/evidence/fct-s0-s6-evidence-2026-11-29/probes/test_fct_s0_s6_evidence.py::TestFCT222FiveDistinctions
+/scratch/r05-venv312/lib/python3.12/site-packages/pytest_asyncio/plugin.py:306: PytestDeprecationWarning: The configuration option "asyncio_default_fixture_loop_scope" is unset.
+The event loop scope for asynchronous fixtures will default to the fixture scope. Future versions of pytest-asyncio will default the loop scope for asynchronous fixtures to "function" scope. Set the default fixture loop scope explicitly in order to avoid unexpected behavior in the future. Valid fixture loop scopes are: "function", "class", "module", "package", "session". Set it to "fixture-scope" to keep the current behavior.
+
+  warnings.warn(PytestDeprecationWarning(_DEFAULT_FIXTURE_LOOP_SCOPE_UNSET))
+FF                                                                       [100%]
+=================================== FAILURES ===================================
+_________ TestFCT222FiveDistinctions.test_storage_keeps_all_five_codes _________
+
+self = <test_fct_s0_s6_evidence.TestFCT222FiveDistinctions object at 0x7ce9561adb80>
+tmp_path = PosixPath('/scratch/temp/intelligence/adminbot-3c68d624037f/tmp/pytest-of-node/pytest-1797/test_storage_keeps_all_five_co0')
+
+    def test_storage_keeps_all_five_codes(self, tmp_path):
+        """Хранение: durable событие + durable run-строка различают 5 классов.
+    
+        Два реальных носителя: `mca_events.entity_ids` (execution_status/
+        execution_cause/proof_basis) и `mca_factcheck_runs` (factual_verdict/
+        verdict_uncertainty) — объединение различает все пять состояний.
+        """
+        states = _five_states()
+        db = DatabaseService(str(tmp_path / "fct222.db"))
+    
+        async def run() -> tuple[list[dict], list[dict]]:
+            await db.initialize()
+            try:
+                for name, verdict in states.items():
+                    await orch._emit_claim_coverage(
+                        chat_id=-100900, outcome=_FakeOutcome(), verdict=verdict,
+                        verbalizer_path="probe", renderer_path="probe",
+                        critical_section_enabled=False, trace_id=f"probe-{name}")
+                    await tf.record_temporal_run(
+                        db,
+                        tf.TemporalRunResult(
+                            envelope=_fake_envelope("проба"),
+                            verdict=tf.TemporalVerdict(
+                                factual_verdict=verdict.factual_verdict,
+                                temporal_status="unknown", evaluated_period={},
+                                assessment_mode="data_only", as_of=0,
+                                uncertainty=dict(verdict.uncertainty or {}),
+                                parts=tuple(verdict.parts)),
+                            verdict_text="Разбор."),
+                        correlation_id=f"probe-{name}")
+                await mca_events.flush_events(db)
+                ev = await db.db.execute(
+                    "SELECT pipeline_run_id, entity_ids FROM mca_events "
+                    "WHERE event_name=?", ("factcheck_claims",))
+                events = [dict(r) for r in await ev.fetchall()]
+                rr = await db.db.execute(
+                    "SELECT correlation_id, factual_verdict, "
+                    "verdict_uncertainty FROM mca_factcheck_runs")
+                runs = [dict(r) for r in await rr.fetchall()]
+                return events, runs
+            finally:
+                await db.close()
+    
+        events, runs = asyncio.run(run())
+        assert len(events) == 5 and len(runs) == 5, (len(events), len(runs))
+        runs_by_corr = {r["correlation_id"]: r for r in runs}
+        matrix = {}
+        for row in events:
+            payload = json.loads(row["entity_ids"])
+            corr = row["pipeline_run_id"]
+            run_row = runs_by_corr[corr]
+            uncertainty = json.loads(run_row["verdict_uncertainty"] or "{}")
+            key = (
+                payload.get("execution_status"),
+                payload.get("execution_cause") or "",
+                payload.get("proof_basis"),
+                run_row["factual_verdict"],
+                tuple(sorted(k for k in uncertainty if str(k).startswith("basis"))),
+            )
+            matrix[corr] = key
+        print("FCT222_STORAGE=" + json.dumps(
+            {k: list(v) for k, v in sorted(matrix.items())},
+            ensure_ascii=False, sort_keys=True))
+        # все пять состояний различимы объединением durable-носителей
+        assert len(set(matrix.values())) == 5, matrix
+        assert matrix["probe-technical"][:3] == (
+            orch.EXECUTION_TECHNICAL_UNVERIFIED, "provider_error", "evidence")
+        assert matrix["probe-content_refutation"][3] == "refuted"
+        assert matrix["probe-source_conflict"][3] == "mixed"
+>       assert matrix["probe-logical_proof"][2:] == ("logical", "supported",
+                                                    ("basis",))
+E       AssertionError: assert ('evidence', 'supported', ()) == ('logical', '...', ('basis',))
+E         
+E         At index 0 diff: 'evidence' != 'logical'
+E         Use -v to get more diff
+
+plans/features/fc-trust-01/evidence/fct-s0-s6-evidence-2026-11-29/probes/test_fct_s0_s6_evidence.py:393: AssertionError
+----------------------------- Captured stdout call -----------------------------
+FCT222_STORAGE={"probe-content_refutation": ["complete", "", "evidence", "refuted", []], "probe-logical_proof": ["complete", "", "evidence", "supported", []], "probe-source_conflict": ["complete", "", "evidence", "mixed", []], "probe-technical": ["technical_unverified", "provider_error", "evidence", "insufficient_evidence", []], "probe-unknown": ["unknown", "", "evidence", "insufficient_evidence", []]}
+_____ TestFCT222FiveDistinctions.test_user_text_distinguishes_five_states ______
+
+self = <test_fct_s0_s6_evidence.TestFCT222FiveDistinctions object at 0x7ce9561b7590>
+
+    def test_user_text_distinguishes_five_states(self):
+        """Текст: у пяти классов разные пользовательские заголовки."""
+        states = _five_states()
+        texts = {}
+        for name, verdict in states.items():
+            presentation = orch.build_presentation(verdict)
+            rendered = fr.render_factcheck(presentation, verdict)
+            visible = fr.visible_text(rendered.text)
+            headline = visible.split("\n")[0].strip()
+            texts[name] = headline
+            # внутренние коды не публикуются
+            for token in ("provider_error", "proof_basis", "execution_status",
+                          "factual_verdict", "insufficient_evidence"):
+                assert token not in visible, (name, token)
+        print("FCT222_TEXT=" + json.dumps(texts, ensure_ascii=False,
+                                          sort_keys=True))
+        assert texts["technical"].startswith("Проверка не завершена")
+        assert texts["content_refutation"] == "Не подтверждается"
+        assert texts["source_conflict"] == "Подтверждается частично"
+        assert texts["logical_proof"] == "Подтверждается"
+>       assert texts["unknown"] == "Недостаточно данных для проверки"
+E       AssertionError: assert 'Разбор.' == 'Недостаточно... для проверки'
+E         
+E         - Недостаточно данных для проверки
+E         + Разбор.
+
+plans/features/fc-trust-01/evidence/fct-s0-s6-evidence-2026-11-29/probes/test_fct_s0_s6_evidence.py:460: AssertionError
+----------------------------- Captured stdout call -----------------------------
+FCT222_TEXT={"content_refutation": "Не подтверждается", "logical_proof": "Подтверждается", "source_conflict": "Подтверждается частично", "technical": "Проверка не завершена: поиск недоступен", "unknown": "Разбор."}
+=============================== warnings summary ===============================
+../../../r05-venv312/lib/python3.12/site-packages/urllib3/contrib/socks.py:50
+  /scratch/r05-venv312/lib/python3.12/site-packages/urllib3/contrib/socks.py:50: DependencyWarning: SOCKS support in urllib3 requires the installation of optional dependencies: specifically, PySocks.  For more information, see https://urllib3.readthedocs.io/en/latest/advanced-usage.html#socks-proxies
+    warnings.warn(
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED plans/features/fc-trust-01/evidence/fct-s0-s6-evidence-2026-11-29/probes/test_fct_s0_s6_evidence.py::TestFCT222FiveDistinctions::test_storage_keeps_all_five_codes
+FAILED plans/features/fc-trust-01/evidence/fct-s0-s6-evidence-2026-11-29/probes/test_fct_s0_s6_evidence.py::TestFCT222FiveDistinctions::test_user_text_distinguishes_five_states
+2 failed, 1 warning in 2.61s
+EXIT=1

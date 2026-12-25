@@ -1,0 +1,694 @@
+{
+  "case_id": "A2",
+  "started_at_utc": "2026-12-25T03:05:55.851590+00:00",
+  "run_date": "2026-12-21T12:00:00+00:00",
+  "status": "completed",
+  "errors": [],
+  "photo_registration": [],
+  "finished_at_utc": "2026-12-25T03:05:56.138480+00:00",
+  "delivered": {
+    "raw_text": "<b>Не подтверждается</b>\n\nДоказать, что автор прав, не получится: тут он сел в лужу. На официальной странице NASA о миссии Apollo 11 прямо сказано, что первым человеком, ступившим на поверхность Луны, был Нил Армстронг, и произошло это в июле 1969 года — <a href=\"https://www.nasa.gov/mission/apollo-11/\">nasa.gov</a> — первоисточник (пресс-релиз). Гагарин в том же материале упоминается лишь среди более ранних космических полётов, а не как покоритель Луны. Так что год 1969 в тезисе ещё куда ни шло, а вот имя перепутано.",
+    "visible_text": "Не подтверждается\n\nДоказать, что автор прав, не получится: тут он сел в лужу. На официальной странице NASA о миссии Apollo 11 прямо сказано, что первым человеком, ступившим на поверхность Луны, был Нил Армстронг, и произошло это в июле 1969 года — nasa.gov — первоисточник (пресс-релиз). Гагарин в том же материале упоминается лишь среди более ранних космических полётов, а не как покоритель Луны. Так что год 1969 в тезисе ещё куда ни шло, а вот имя перепутано.",
+    "chunks": [
+      "<b>Не подтверждается</b>\n\nДоказать, что автор прав, не получится: тут он сел в лужу. На официальной странице NASA о миссии Apollo 11 прямо сказано, что первым человеком, ступившим на поверхность Луны, был Нил Армстронг, и произошло это в июле 1969 года — <a href=\"https://www.nasa.gov/mission/apollo-11/\">nasa.gov</a> — первоисточник (пресс-релиз). Гагарин в том же материале упоминается лишь среди более ранних космических полётов, а не как покоритель Луны. Так что год 1969 в тезисе ещё куда ни шло, а вот имя перепутано."
+    ],
+    "bot_calls": [
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendMessage",
+        "chat_id": -1005778012842,
+        "text": "<b>Не подтверждается</b>\n\nДоказать, что автор прав, не получится: тут он сел в лужу. На официальной странице NASA о миссии Apollo 11 прямо сказано, что первым человеком, ступившим на поверхность Луны, был Нил Армстронг, и произошло это в июле 1969 года — <a href=\"https://www.nasa.gov/mission/apollo-11/\">nasa.gov</a> — первоисточник (пресс-релиз). Гагарин в том же материале упоминается лишь среди более ранних космических полётов, а не как покоритель Луны. Так что год 1969 в тезисе ещё куда ни шло, а вот имя перепутано.",
+        "parse_mode": "HTML",
+        "reply_to_message_id": 1201,
+        "sent_message_id": 1001
+      }
+    ],
+    "ledger_rows": [
+      {
+        "output_id": 1,
+        "bot_user_id": 42,
+        "chat_id": -1005778012842,
+        "tg_message_id": 1001,
+        "revision_no": 1,
+        "sent_at": 1797854400,
+        "parent_message_ref": "tg:1201",
+        "output_kind": "rich_message",
+        "content_text": "Не подтверждается\n\nДоказать, что автор прав, не получится: тут он сел в лужу. На официальной странице NASA о миссии Apollo 11 прямо сказано, что первым человеком, ступившим на поверхность Луны, был Нил Армстронг, и произошло это в июле 1969 года — nasa.gov — первоисточник (пресс-релиз). Гагарин в том же материале упоминается лишь среди более ранних космических полётов, а не как покоритель Луны. Так что год 1969 в тезисе ещё куда ни шло, а вот имя перепутано.",
+        "content_ref": null,
+        "content_hash": "00ab5c5f533b4f93b90492daf92c22ab9c07c67814ad095c6ee6545ca09c7859",
+        "correlation_id": "e6b919df09284c9b8e1319f0e862ff5c",
+        "source_feature": "factcheck",
+        "delivery_status": "delivered",
+        "created_at": 1797854400
+      }
+    ]
+  },
+  "factcheck_runs": [
+    {
+      "run_id": "tfr-94f0448780084064",
+      "access_scope": "chat:-1005778012842",
+      "chat_id": -1005778012842,
+      "trigger_tg_message_id": 5000,
+      "target_tg_message_id": 1201,
+      "target_revision": 1,
+      "target_content_hash": "f70750e2c65f31df7d4960ef0a973b6432713a2063a6980aedccc2ed28edecfd",
+      "claim_text": "Первым на Луну ступил Юрий Гагарин в 1969 году",
+      "claim_span": null,
+      "source_type": "text",
+      "attribution": {
+        "author": "Пересланный канал"
+      },
+      "origin_type": "channel",
+      "repost_received_at": 1797853800,
+      "original_published_at": 1797767400,
+      "original_published_precision": "day",
+      "claim_period_from": null,
+      "claim_period_to": null,
+      "date_source": "telegram_origin",
+      "date_timezone": null,
+      "date_uncertainty": {},
+      "requested_mode": "contextual",
+      "assessment_mode": "contextual",
+      "analysis_as_of": 1797854400,
+      "related_asset_id": null,
+      "related_analysis_revision": null,
+      "factual_verdict": "refuted",
+      "temporal_status": "unknown",
+      "evaluated_period": {
+        "from": -31536000,
+        "precision": "year",
+        "to": -31536000
+      },
+      "verdict_text": "Доказать, что автор прав, не получится: тут он сел в лужу. На официальной странице NASA о миссии Apollo 11 прямо сказано, что первым человеком, ступившим на поверхность Луны, был Нил Армстронг, и произошло это в июле 1969 года. Гагарин в том же материале упоминается лишь среди более ранних космических полётов, а не как покоритель Луны. Так что год 1969 в тезисе ещё куда ни шло, а вот имя перепутано.",
+      "verdict_uncertainty": {
+        "search_boundary": "внешний поиск остановлен ограничением бюджета/времени — часть доступных источников не проверена",
+        "summary": "Подтверждено официальной страницей NASA об Apollo 11; год 1969 относится к высадке Армстронга, а не Гагарина. Поиск по бюджету не открыл всех кандидатов, но найденный первоисточник достаточен для опровержения.",
+        "verified_blocks": [
+          {
+            "claim_ids": [],
+            "evidence_ids": [],
+            "non_factual": true,
+            "text": "Доказать, что автор прав, не получится: тут он сел в лужу. "
+          },
+          {
+            "claim_ids": [
+              "c1"
+            ],
+            "evidence_ids": [
+              "ev-1"
+            ],
+            "non_factual": false,
+            "text": "На официальной странице NASA о миссии Apollo 11 прямо сказано, что первым человеком, ступившим на поверхность Луны, был Нил Армстронг, и произошло это в июле 1969 года. "
+          },
+          {
+            "claim_ids": [
+              "c1"
+            ],
+            "evidence_ids": [
+              "ev-1"
+            ],
+            "non_factual": false,
+            "text": "Гагарин в том же материале упоминается лишь среди более ранних космических полётов, а не как покоритель Луны. "
+          },
+          {
+            "claim_ids": [
+              "c1"
+            ],
+            "evidence_ids": [
+              "ev-1"
+            ],
+            "non_factual": false,
+            "text": "Так что год 1969 в тезисе ещё куда ни шло, а вот имя перепутано."
+          }
+        ]
+      },
+      "stage_trace": [
+        {
+          "outcome": "success",
+          "stage": "target_resolve"
+        },
+        {
+          "outcome": "success",
+          "stage": "origin_date_resolve"
+        },
+        {
+          "outcome": "success",
+          "stage": "claim_decompose"
+        },
+        {
+          "outcome": "success",
+          "reason": "unified_retrieval",
+          "stage": "temporal_search"
+        },
+        {
+          "outcome": "success",
+          "stage": "evidence_validate"
+        },
+        {
+          "outcome": "success",
+          "stage": "verdict"
+        },
+        {
+          "outcome": "validated",
+          "stage": "verdict"
+        },
+        {
+          "outcome": "success",
+          "stage": "verbalize"
+        },
+        {
+          "calls": [
+            {
+              "latency_ms": 1,
+              "outcome": "ok",
+              "provider": "controlled_search",
+              "query": "Apollo 11 Neil Armstrong first human to walk on the Moon 1969 official NASA site:nasa.gov",
+              "reason": "ok"
+            },
+            {
+              "latency_ms": 1,
+              "outcome": "ok",
+              "provider": "controlled_search",
+              "query": "Yuri Gagarin first human in space orbit Earth 1961 official",
+              "reason": "ok"
+            },
+            {
+              "latency_ms": 1,
+              "outcome": "ok",
+              "provider": "controlled_search",
+              "query": "кто первым ступил на Луну Аполлон-11 Армстронг 20 июля 1969 site:nasa.gov",
+              "reason": "ok"
+            }
+          ],
+          "outcome": "success",
+          "search_status": "provider_ok",
+          "stage": "provider_calls"
+        },
+        {
+          "claims": [
+            {
+              "candidates": [
+                {
+                  "doc_id": "doc-1",
+                  "opened": true,
+                  "parts_count": 40,
+                  "support_chars": 3902,
+                  "support_digest": "163f018aba79b98ae304c6618487833651795be518fe48c2f5bd07b8ff1e868b",
+                  "title_chars": 16,
+                  "title_digest": "09155e86044d020648c885c26b2fb3769ff79b320475235051a26423e1c383b3",
+                  "url": "https://www.nasa.gov/mission/apollo-11/",
+                  "version": "1793fb442d9991fe"
+                }
+              ],
+              "claim_chars": 46,
+              "claim_digest": "c76b934c32dfa14150b0dbba72120395a53d8cea62a907b4edf67cf1c85d80ed",
+              "claim_id": "c1",
+              "claim_type": "fact",
+              "fetched_passages": [
+                {
+                  "doc_id": "doc-1",
+                  "evidence_id": "ev-1",
+                  "opened": true,
+                  "passage_chars": 3902,
+                  "passage_digest": "163f018aba79b98ae304c6618487833651795be518fe48c2f5bd07b8ff1e868b",
+                  "published_at": 1797811200,
+                  "relation": "background_only",
+                  "strength": "indirect",
+                  "url": "https://www.nasa.gov/mission/apollo-11/"
+                }
+              ],
+              "part_verdict": {
+                "budget_exhausted": false,
+                "claim_outcome": "refuted",
+                "claim_reason": "",
+                "evidence_refs": [
+                  "ev-1"
+                ],
+                "factual_verdict": "refuted",
+                "gap_note": "",
+                "provider_status": [
+                  "controlled_search:ok",
+                  "controlled_search:ok",
+                  "controlled_search:ok"
+                ],
+                "search_status": "source_read",
+                "status_detail": "refuted"
+              },
+              "provider_status": [
+                "controlled_search:ok",
+                "controlled_search:ok",
+                "controlled_search:ok"
+              ],
+              "queries": [
+                {
+                  "attempts": [
+                    {
+                      "outcome": "ok",
+                      "provider": "controlled_search",
+                      "reason": "ok"
+                    }
+                  ],
+                  "cause": "",
+                  "intent": "entity_check",
+                  "latency_ms": 1,
+                  "outcome": "ok",
+                  "provider": "controlled_search",
+                  "purpose": "base",
+                  "text": "Apollo 11 Neil Armstrong first human to walk on the Moon 1969 official NASA site:nasa.gov"
+                },
+                {
+                  "attempts": [
+                    {
+                      "outcome": "ok",
+                      "provider": "controlled_search",
+                      "reason": "ok"
+                    }
+                  ],
+                  "cause": "",
+                  "intent": "temporal_context",
+                  "latency_ms": 0,
+                  "outcome": "ok",
+                  "provider": "controlled_search",
+                  "purpose": "refine",
+                  "text": "Yuri Gagarin first human in space orbit Earth 1961 official"
+                },
+                {
+                  "attempts": [
+                    {
+                      "outcome": "ok",
+                      "provider": "controlled_search",
+                      "reason": "ok"
+                    }
+                  ],
+                  "cause": "",
+                  "intent": "entity_check",
+                  "latency_ms": 0,
+                  "outcome": "ok",
+                  "provider": "controlled_search",
+                  "purpose": "refine",
+                  "text": "кто первым ступил на Луну Аполлон-11 Армстронг 20 июля 1969 site:nasa.gov"
+                }
+              ],
+              "semantic_relations": [
+                {
+                  "assertion_type": "report_fact",
+                  "doc_id": "doc-1",
+                  "material_role": "original",
+                  "modality": "fact",
+                  "negation": false,
+                  "origin_chain": "NASA, официальная страница миссии Apollo 11",
+                  "part_id": "part-28",
+                  "publication_kind": "press_release",
+                  "quote_chars": 206,
+                  "quote_digest": "b60e28c0282633a2518ce0df5ba69acf30fb417ee9974374070ee308d4f3b4cb",
+                  "rationale_chars": 155,
+                  "rationale_digest": "7ba5b203110e8e7dea28daec4725dfc6cd947a3f4f37334e4c32e38ed2600e54",
+                  "relation": "refute",
+                  "source_dates": "1969"
+                },
+                {
+                  "assertion_type": "report_fact",
+                  "doc_id": "doc-1",
+                  "material_role": "original",
+                  "modality": "fact",
+                  "negation": false,
+                  "origin_chain": "NASA, официальная страница миссии Apollo 11",
+                  "part_id": "part-23",
+                  "publication_kind": "press_release",
+                  "quote_chars": 184,
+                  "quote_digest": "59ad322e804264f28162a51bbdb807a4e663064ab986c2c5033894f97d91ee5e",
+                  "rationale_chars": 109,
+                  "rationale_digest": "32b8c221d269d9e2049b0b39dafd1a1365e134f97d705c8e347a2c9b9b98c8c9",
+                  "relation": "context",
+                  "source_dates": "July 1969"
+                }
+              ]
+            }
+          ],
+          "final_verdict": {
+            "factual_verdict": "refuted",
+            "fallback_used": false,
+            "parts_count": 1,
+            "reason": null,
+            "temporal_status": "unknown",
+            "uncertainty_keys": [
+              "search_boundary",
+              "summary",
+              "verified_blocks"
+            ]
+          },
+          "outcome": "success",
+          "search_status": "provider_ok",
+          "stage": "claim_trace",
+          "target": {
+            "chat_id": -1005778012842,
+            "claim_chars": 46,
+            "claim_digest": "c76b934c32dfa14150b0dbba72120395a53d8cea62a907b4edf67cf1c85d80ed",
+            "source_type": "text",
+            "target_tg_message_id": 1201,
+            "trigger_tg_message_id": 5000
+          },
+          "writer": {
+            "accepted_blocks": 4,
+            "payload_anchors": {
+              "claim_ids": [
+                "c1"
+              ],
+              "evidence_count": 2,
+              "evidence_ids": [
+                "ev-1",
+                "ev-2"
+              ],
+              "has_fallback_note": false,
+              "has_limit_note": false,
+              "has_partial": true,
+              "keys": [
+                "caveats",
+                "claim",
+                "claims",
+                "counterpoint",
+                "dates",
+                "evidence",
+                "freshness",
+                "numbers",
+                "partial",
+                "partial_note",
+                "parts",
+                "period",
+                "requested_form",
+                "server_time",
+                "situation",
+                "user_request",
+                "verdict"
+              ]
+            },
+            "payload_chars": 16057,
+            "payload_digest": "ef075da821bbe464f5e7474b5cabccf35eb2a226d523951babb7acba7e8cc023",
+            "rejected": false,
+            "text_source": "writer",
+            "verdict_text_chars": 402,
+            "verdict_text_digest": "3bbef3de1dfcdfc7e22552969b75bdcad2d0f9f7c4cce9896e9b50aaa4b0360e"
+          }
+        },
+        {
+          "stage": "deliver",
+          "outcome": "success",
+          "sent": {
+            "text_digest": "bf2c556f6d44e5074c1a98db18852607ecd2f39969526581a4af34774a553931",
+            "chars": 462
+          }
+        }
+      ],
+      "fallback_used": 0,
+      "cache_hit": 0,
+      "pipeline_version": "tf3",
+      "tz_resolution_version": "tzr1",
+      "reason": null,
+      "revision": 1,
+      "created_at": 1797854400,
+      "updated_at": 1797854400,
+      "correlation_id": "e6b919df09284c9b8e1319f0e862ff5c"
+    }
+  ],
+  "factcheck_evidence": [
+    {
+      "id": 1,
+      "run_id": "tfr-94f0448780084064",
+      "claim_part": "c1",
+      "url": "https://www.nasa.gov/mission/apollo-11/",
+      "support": "Apollo 11\n\nThe primary objective of Apollo 11 was to complete a national goal set by President John F. Kennedy on May 25, 1961: perform a crewed lunar landing and return to Earth.\n\nMission Type\n\nastronauts\n\nLaunch\n\nSPLASHDOWN\n\nNeil Armstrong\n\nFirst human to set foot on the Moon.\n\nNeil A. Armstrong is probably best known as the commander for the Apollo 11 mission. He joined NASA’s predecessor, the NACA, as an aeronautical research scientist and pilot in 1955. Armstrong was one of nine men chosen of NASA’s second astronaut group in 1962, and flew to space on the Gemini 8 mission in 1966 before being assigned to the Apollo 11 mission.\n\nEdwin “Buzz” Aldrin\n\nThe second human to set foot on the Moon\n\nAn engineer and fighter pilot in the Korean War, Dr. Edwin E. “Buzz” Aldrin was selected in NASA’s third astronaut class in 1963 and went to space on Gemini XII before becoming the lunar module pilot for Apollo 11.\n\nMichael Collins\n\nCollins served as command module pilot on Apollo 11.\n\nMichael Collins was one of the third group of astronauts named by NASA in October 1963. He first flew to space on Gemini X in 1966 before his assignment to the Apollo 11 mission. He logged over 266 hours in space.\n\nApollo 11 on NASA+\n\nWatch highlights from the Apollo 11 mission including the launch on July 16, 1969, the landing of the lunar module, Neil Armstrong’s first steps on the Moon, splashdown, and more.\n\nWatch on NASA+\n\nApollo 11 Mission Overview\n\nApollo 11 launched on July 16, 1969, carrying Neil Armstrong, Michael Collins and Edwin “Buzz” Aldrin for the first crewed…\n\nRead the Story\n\nJuly 20, 1969: One Giant Leap For Mankind\n\nJuly 1969. It’s a little over eight years since the flights of Gagarin and Shepard, followed quickly by President Kennedy’s challenge to put a man on the moon before the decade is out.\n\nLearn More\n\nWho Was Neil Armstrong? (Grades K-4)\n\nNeil Armstrong was the first person to walk on the moon. He was an astronaut. He flew on two space missions. One was Apollo 11. That mission landed on the moon. He was also an engineer, a pilot and a college professor.\n\nWho Was Neil Armstrong? (Grades 5-8)\n\nNeil Armstrong was the first human to walk on the surface of the moon. He was an astronaut who flew on two space missions. The first was Gemini 8. The second was Apollo 11, which landed on the moon in 1969. Armstrong was also an engineer, a pilot and a college professor.\n\nWhat Was the Apollo Program? (Grades K-4)\n\nApollo was a NASA program that sent people to the moon. There were 11 Apollo flights. The first Apollo flight was in 1968.\n\nWhat Was the Apollo Program? (Grades 5-8)\n\nApollo was the NASA program that resulted in American astronauts’ making a total of 11 spaceflights and walking on the moon.\n\nApollo 11 Resources\n\nApollo 11 Flight Journal and Lunar Surface Journal\n\nThe Apollo Flight Journal is a detailed resource relating the parts of the Apollo missions not on the lunar surface, while the Apollo Lunar Surface Journal records the lunar surface operations conducted by Neil Armstrong and Buzz Aldrin on the Moon.\n\nApollo 11 Articles\n\nRead about the details of this landmark mission to the Moon.\n\nIn September 1969, celebrations continued to mark the successful first human Moon landing two months earlier, and NASA prepared for the next visit to the Moon. The hometowns of the Apollo 11 astronauts held parades in their honor, the postal…\n\nOn Aug. 10, 1969, Apollo 11 astronauts Neil A. Armstrong, Michael Collins, and Edwin E. “Buzz” Aldrin completed their 21-day quarantine after returning from the Moon. The historic nature of their mission resulted in a very busy postflight schedule for…\n\n“Houston, Tranquility Base here, the Eagle has landed.” “That’s one small step for [a] man, one giant leap for mankind.” “Magnificent desolation.” Three phrases that recall humanity’s first landing on and exploration of the lunar surface. In July 1969, Apollo…",
+      "source_ref": null,
+      "published_at": 1797811200,
+      "published_at_source": "planner_fetch",
+      "retrieved_at": 1797854400,
+      "temporal_relevance": null,
+      "relation": "background_only",
+      "source_kind": "primary",
+      "created_at": 1797854400,
+      "evidence_id": "ev-1",
+      "opened": 1,
+      "strength": "indirect"
+    },
+    {
+      "id": 2,
+      "run_id": "tfr-94f0448780084064",
+      "claim_part": null,
+      "url": "https://www.nasa.gov/news-release/liftoff-nasas-artemis-i-mega-rocket-launches-orion-to-moon/",
+      "support": "Following a successful launch of NASA’s Space Launch System (SLS), the most powerful rocket in the world, the agency’s Orion spacecraft is on its way to the Moon as part of the Artemis program. Carrying an uncrewed Orion, SLS lifted off for its flight test debut at 1:47 a.m. EST Wednesday from Launch Pad 39B at NASA’s Kennedy Space Center in Florida.\n\nThe launch is the first leg of a mission in which Orion is planned to travel approximately 40,000 miles beyond the Moon and return to Earth over the course of 25.5 days. Known as Artemis I, the mission is a critical part of NASA’s Moon to Mars exploration approach, in which the agency explores for the benefit of humanity. It’s an important test for the agency before flying astronauts on the Artemis II mission.\n\n“What an incredible sight to see NASA’s Space Launch System rocket and Orion spacecraft launch together for the first time. This uncrewed flight test will push Orion to the limits in the rigors of deep space, helping us prepare for human exploration on the Moon and, ultimately, Mars,” said NASA Administrator Bill Nelson.\n\nAfter reaching its initial orbit, Orion deployed its solar arrays and engineers began performing checkouts of the spacecraft’s systems. About 1.5 hours into flight, the rocket’s upper stage engine successfully fired for approximately 18 minutes to give Orion the big push needed to send it out of Earth orbit and toward the Moon.\n\nOrion has separated from its upper stage and is on its outbound coast to the Moon powered by its service module, which is the propulsive powerhouse provided by ESA (European Space Agency) through an international collaboration.\n\n“It’s taken a lot to get here, but Orion is now on its way to the Moon,” said Jim Free, NASA deputy associate administrator for the Exploration Systems Development Mission Directorate. “This successful launch means NASA and our partners are on a path to explore farther in space than ever before for the benefit of humanity.”\n\nOver the next several hours, a series of 10 small science investigations and technology demonstrations, called CubeSats, will deploy from a ring that connected the upper stage to the spacecraft. Each CubeSat has its own mission that has the potential to fill gaps in our knowledge of the solar system or demonstrate technologies that may benefit the design of future missions to explore the Moon and beyond.\n\nOrion’s service module will also perform the first of a series of burns to keep Orion on course toward the Moon approximately eight hours after launch. In the coming days, mission controllers at NASA’s Johnson Space Center in Houston will conduct additional checkouts and course corrections as needed. Orion is expected to fly by the Moon on Nov. 21, performing a close approach of the lunar surface on its way to a distant retrograde orbit, a highly stable orbit thousands of miles beyond the Moon.\n\n“The Space Launch System rocket delivered the power and performance to send Orion on its way to the Moon,” said Mike Sarafin, Artemis I mission manager. “With the accomplishment of the first major milestone of the mission, Orion will now embark on the next phase to test its systems and prepare for future missions with astronauts.”\n\nThe SLS rocket and Orion spacecraft arrived at Kennedy’s Launch Pad 39B on Nov. 4 where they rode out Hurricane Nicole. Following the storm, teams conducted thorough assessments of the rocket, spacecraft, and associated ground systems and confirmed there were no significant impacts from the severe weather.\n\nEngineers previously rolled the rocket back to the Vehicle Assembly Building (VAB) Sept. 26 ahead of Hurricane Ian and after waving off two previous launch attempts Aug. 29 due to a faulty temperature sensor, and Sept. 4 due to a liquid hydrogen leak at an interface between the rocket and mobile launcher. Prior to rolling back to the VAB, teams successfully repaired the leak and demonstrated updated tanking procedures. While in the VAB, teams performed standard maintenance to repair minor damage to the foam and cork on the thermal protection system and recharge or replace batteries throughout the system.\n\nArtemis I is supported by thousands of people around the world, from contractors who built Orion and SLS, and the ground infrastructure needed to launch them, to international and university partners, to small businesses supplying subsystems and components.\n\nThrough Artemis missions, NASA will land the first woman and the first person of color on the surface of the Moon, paving the way for a long-term lunar presence and serving as a steppingstone for astronauts on the way to Mars.\n\nView more photos of Artemis I at:\n\n-end-\n\nKathryn Hambleton\n\nHeadquarters, Washington\n\n202-358-1600\n\nkathryn.hambleton@nasa.gov\n\nTiffany Fairley\n\nKennedy Space Center, Fla.\n\n321-867-2468\n\ntiffany.l.fairley@nasa.gov\n\nLeah Cheshier\n\nJohnson Space Center, Houston\n\n281-483-5111\n\nleah.cheshier@nasa.gov\n\nKathryn Hambleton\n\nHeadquarters, Washington\n\n202-358-1600\n\nkathryn.hambleton@nasa.gov\n\nTiffany Fairley\n\nKennedy Space Center, Fla.\n\n321-867-2468\n\ntiffany.l.fairley@nasa.gov\n\nLeah Cheshier\n\nJohnson Space Center, Houston\n\n281-483-5111\n\nleah.cheshier@nasa.gov",
+      "source_ref": null,
+      "published_at": 1668556800,
+      "published_at_source": "planner_fetch",
+      "retrieved_at": 1797854400,
+      "temporal_relevance": null,
+      "relation": null,
+      "source_kind": "primary",
+      "created_at": 1797854400,
+      "evidence_id": "ev-2",
+      "opened": 1,
+      "strength": ""
+    }
+  ],
+  "provenance_source_refs": [],
+  "provenance_evidence_links": [],
+  "mca_events": [],
+  "search_calls": [
+    {
+      "provider": "controlled_search",
+      "query": "Apollo 11 Neil Armstrong first human to walk on the Moon 1969 official NASA site:nasa.gov",
+      "max_symbols": 2500,
+      "relevance_terms": null,
+      "timeout_budget": 119.99998800293542,
+      "returned_urls": [
+        "https://www.nasa.gov/mission/apollo-11/",
+        "https://www.nasa.gov/news-release/liftoff-nasas-artemis-i-mega-rocket-launches-orion-to-moon/",
+        "https://eclipse.gsfc.nasa.gov/SEhelp/calendars.html",
+        "https://www.nasa.gov/mission/artemis-i/"
+      ],
+      "returned_files": [
+        "a2_nasa_apollo11.html",
+        "nasa_artemis_i_release.html",
+        "a6_nasa_calendars.html",
+        "nasa_artemis_i_mission.html"
+      ],
+      "out_chars": 1509
+    },
+    {
+      "method": "search",
+      "query": "Apollo 11 Neil Armstrong first human to walk on the Moon 1969 official NASA site:nasa.gov",
+      "status": "ok",
+      "out_chars": 1509,
+      "duration_ms": 1,
+      "trace": {
+        "provider": "controlled_search",
+        "reason": "ok",
+        "attempts": [
+          {
+            "provider": "controlled_search",
+            "outcome": "ok",
+            "reason": "ok",
+            "latency_ms": 1
+          }
+        ]
+      }
+    },
+    {
+      "provider": "controlled_search",
+      "query": "Yuri Gagarin first human in space orbit Earth 1961 official",
+      "max_symbols": 2500,
+      "relevance_terms": null,
+      "timeout_budget": 119.9988574340241,
+      "returned_urls": [
+        "https://www.un.org/en/observances/human-spaceflight-day",
+        "https://www.nasa.gov/mission/apollo-11/"
+      ],
+      "returned_files": [
+        "a1_un_spaceflight.html",
+        "a2_nasa_apollo11.html"
+      ],
+      "out_chars": 544
+    },
+    {
+      "method": "search",
+      "query": "Yuri Gagarin first human in space orbit Earth 1961 official",
+      "status": "ok",
+      "out_chars": 544,
+      "duration_ms": 0,
+      "trace": {
+        "provider": "controlled_search",
+        "reason": "ok",
+        "attempts": [
+          {
+            "provider": "controlled_search",
+            "outcome": "ok",
+            "reason": "ok",
+            "latency_ms": 1
+          }
+        ]
+      }
+    },
+    {
+      "provider": "controlled_search",
+      "query": "кто первым ступил на Луну Аполлон-11 Армстронг 20 июля 1969 site:nasa.gov",
+      "max_symbols": 2500,
+      "relevance_terms": null,
+      "timeout_budget": 119.99799144093413,
+      "returned_urls": [
+        "https://www.nasa.gov/mission/apollo-11/",
+        "https://eclipse.gsfc.nasa.gov/SEhelp/calendars.html",
+        "https://www.nasa.gov/mission/artemis-i/",
+        "https://www.nasa.gov/news-release/liftoff-nasas-artemis-i-mega-rocket-launches-orion-to-moon/",
+        "https://www.olympics.com/ioc/news/ioc-ipc-tokyo-2020-organising-committee-and-tokyo-metropolitan-government-announce-new-dates-for-the-olympic-and-paralympic-games-tokyo-2020"
+      ],
+      "returned_files": [
+        "a2_nasa_apollo11.html",
+        "a6_nasa_calendars.html",
+        "nasa_artemis_i_mission.html",
+        "nasa_artemis_i_release.html",
+        "a3_wayback_dates.html"
+      ],
+      "out_chars": 2031
+    },
+    {
+      "method": "search",
+      "query": "кто первым ступил на Луну Аполлон-11 Армстронг 20 июля 1969 site:nasa.gov",
+      "status": "ok",
+      "out_chars": 2031,
+      "duration_ms": 0,
+      "trace": {
+        "provider": "controlled_search",
+        "reason": "ok",
+        "attempts": [
+          {
+            "provider": "controlled_search",
+            "outcome": "ok",
+            "reason": "ok",
+            "latency_ms": 1
+          }
+        ]
+      }
+    }
+  ],
+  "fetch_calls": [
+    {
+      "url": "https://www.nasa.gov/mission/apollo-11/",
+      "status": "ok",
+      "file": "a2_nasa_apollo11.html",
+      "bytes": 400584,
+      "sha256": "90b0a0f6ab3f9512c2e871fabf314636678a2262f8ff8875ae3b20ff331cdbce",
+      "encoding": "utf-8",
+      "duration_ms": 0
+    },
+    {
+      "url": "https://www.nasa.gov/news-release/liftoff-nasas-artemis-i-mega-rocket-launches-orion-to-moon/",
+      "status": "ok",
+      "file": "nasa_artemis_i_release.html",
+      "bytes": 284997,
+      "sha256": "785157bc518caf25fb7aadadd8840305f9265b84dc16879f036d470d554c7e33",
+      "encoding": "utf-8",
+      "duration_ms": 1
+    }
+  ],
+  "llm_call_count": 9,
+  "virtual_state": {
+    "chat_id": -1005778012842,
+    "chat_type": "supergroup",
+    "owner_id": 9001,
+    "member_count": 4,
+    "virtual_time": 1797854400,
+    "users": [
+      {
+        "user_id": 7001,
+        "role": "member",
+        "first_name": "Пользователь",
+        "last_name": "",
+        "username": "user7001",
+        "nickname": "",
+        "is_bot": false,
+        "status": "member",
+        "is_member": true,
+        "until_date": 0,
+        "permissions": {}
+      },
+      {
+        "user_id": 7101,
+        "role": "member",
+        "first_name": "Друг",
+        "last_name": "",
+        "username": "friend7101",
+        "nickname": "",
+        "is_bot": false,
+        "status": "member",
+        "is_member": true,
+        "until_date": 0,
+        "permissions": {}
+      },
+      {
+        "user_id": 9001,
+        "role": "owner",
+        "first_name": "Владелец",
+        "last_name": "",
+        "username": "owner",
+        "nickname": "",
+        "is_bot": false,
+        "status": "creator",
+        "is_member": true,
+        "until_date": 0,
+        "permissions": {}
+      },
+      {
+        "user_id": 30000,
+        "role": "bot",
+        "first_name": "Бот",
+        "last_name": "",
+        "username": "adminbot",
+        "nickname": "",
+        "is_bot": true,
+        "status": "administrator",
+        "is_member": true,
+        "until_date": 0,
+        "permissions": {}
+      }
+    ],
+    "messages": [
+      {
+        "chat_id": -1005778012842,
+        "message_id": 1001,
+        "text": "<b>Не подтверждается</b>\n\nДоказать, что автор прав, не получится: тут он сел в лужу. На официальной странице NASA о миссии Apollo 11 прямо сказано, что первым человеком, ступившим на поверхность Луны, был Нил Армстронг, и произошло это в июле 1969 года — <a href=\"https://www.nasa.gov/mission/apollo-11/\">nasa.gov</a> — первоисточник (пресс-релиз). Гагарин в том же материале упоминается лишь среди более ранних космических полётов, а не как покоритель Луны. Так что год 1969 в тезисе ещё куда ни шло, а вот имя перепутано.",
+        "reply_markup": null,
+        "seq": 1,
+        "delivery": {
+          "segments": [
+            {
+              "kind": "verdict",
+              "start": 0,
+              "end": 24
+            },
+            {
+              "kind": "authorial",
+              "start": 26,
+              "end": 523
+            }
+          ]
+        },
+        "reply_to_message_id": 1201
+      }
+    ],
+    "ephemeral_messages": [],
+    "rich_messages": [],
+    "polls": [],
+    "pinned": [],
+    "media_sent": [],
+    "files": [],
+    "logs": {
+      "restricted": [],
+      "banned": [],
+      "unbanned": [],
+      "deleted": [],
+      "unpins": []
+    }
+  }
+}

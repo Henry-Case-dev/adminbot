@@ -1,0 +1,29 @@
+# cmd: pytest -q plans/features/fc-trust-01/evidence/fct-s0-s6-evidence-2026-11-29/probes/test_fct_s0_s6_evidence.py::TestFCT011ControlBase -v
+# base HEAD: 69676d2b273f499c3a795a53ac79a9998b2e0b68
+# product bytes: bad649365e67471ae4e5c03080ac1e919cf7257b
+/scratch/r05-venv312/lib/python3.12/site-packages/pytest_asyncio/plugin.py:306: PytestDeprecationWarning: The configuration option "asyncio_default_fixture_loop_scope" is unset.
+The event loop scope for asynchronous fixtures will default to the fixture scope. Future versions of pytest-asyncio will default the loop scope for asynchronous fixtures to "function" scope. Set the default fixture loop scope explicitly in order to avoid unexpected behavior in the future. Valid fixture loop scopes are: "function", "class", "module", "package", "session". Set it to "fixture-scope" to keep the current behavior.
+
+  warnings.warn(PytestDeprecationWarning(_DEFAULT_FIXTURE_LOOP_SCOPE_UNSET))
+============================= test session starts ==============================
+platform linux -- Python 3.12.16, pytest-9.2.0, pluggy-1.7.0
+rootdir: /scratch/worktrees/b09e23f3a1543f6e/fc-trust-01-reconcile-2026-12--0b92843f1c20-942206a8
+configfile: pytest.ini
+plugins: aiogram-3.34.0, anyio-4.16.0, asyncio-1.5.0, timeout-2.4.0
+asyncio: mode=Mode.STRICT, debug=False, asyncio_default_fixture_loop_scope=None, asyncio_default_test_loop_scope=function
+timeout: 60.0s
+timeout method: thread
+timeout func_only: False
+collected 3 items
+
+plans/features/fc-trust-01/evidence/fct-s0-s6-evidence-2026-11-29/probes/test_fct_s0_s6_evidence.py . [ 33%]
+..                                                                       [100%]
+
+=============================== warnings summary ===============================
+../../../r05-venv312/lib/python3.12/site-packages/urllib3/contrib/socks.py:50
+  /scratch/r05-venv312/lib/python3.12/site-packages/urllib3/contrib/socks.py:50: DependencyWarning: SOCKS support in urllib3 requires the installation of optional dependencies: specifically, PySocks.  For more information, see https://urllib3.readthedocs.io/en/latest/advanced-usage.html#socks-proxies
+    warnings.warn(
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+========================= 3 passed, 1 warning in 2.49s =========================
+EXIT=0

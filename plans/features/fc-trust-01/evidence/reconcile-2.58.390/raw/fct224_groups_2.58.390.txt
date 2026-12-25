@@ -1,0 +1,770 @@
+# FCT-224 adjacent-subsystem regression groups on HEAD 69676d2b273f499c3a795a53ac79a9998b2e0b68 (product candidate b5d1dda52, deployed 2.58.390 bad649365)
+==================== direct ====================
+# cmd: pytest -q tests/test_direct_chat.py tests/test_direct_chat_handlers.py tests/test_asap7_direct_l1.py
+/scratch/r05-venv312/lib/python3.12/site-packages/pytest_asyncio/plugin.py:306: PytestDeprecationWarning: The configuration option "asyncio_default_fixture_loop_scope" is unset.
+The event loop scope for asynchronous fixtures will default to the fixture scope. Future versions of pytest-asyncio will default the loop scope for asynchronous fixtures to "function" scope. Set the default fixture loop scope explicitly in order to avoid unexpected behavior in the future. Valid fixture loop scopes are: "function", "class", "module", "package", "session". Set it to "fixture-scope" to keep the current behavior.
+
+  warnings.warn(PytestDeprecationWarning(_DEFAULT_FIXTURE_LOOP_SCOPE_UNSET))
+........................FF.............................................. [ 26%]
+........................................................................ [ 52%]
+........................................................................ [ 78%]
+...........................................................              [100%]
+WARNING: closed 2 leaked aiosqlite connection(s)
+
+=================================== FAILURES ===================================
+_ TestRound8RendersAndParticipants.test_active_participant_outside_window_in_map _
+
+self = <tests.test_direct_chat.TestRound8RendersAndParticipants object at 0x737d0eff3290>
+fake_time = {'now': 1000.0}
+
+    @pytest.mark.asyncio
+    async def test_active_participant_outside_window_in_map(self, fake_time):
+        """C2/T-793: участник, молчавший дольше окна, но в пределах периода
+        (limits.chat_map_participants_hours) — есть в карте."""
+        d = await self._db()
+        await d.save_smart_message(
+            user_id=10, chat_id=CHAT_ID, text="привет", reply_to_id=None,
+            timestamp=100, media_type="text", author_name="вася", message_id=1)
+        await d.save_smart_message(
+            user_id=20, chat_id=CHAT_ID, text="давно писал", reply_to_id=None,
+            timestamp=50, media_type="text", author_name="петя", message_id=2)
+        # окно (FakeMemory) знает только васю — петя вне окна
+        window = [_window_row(user_id=10, author_name="вася", text="привет")]
+        service = _make_service(db=d, memory=FakeMemory(window=window))
+        blocks = await service._build_user_content(CHAT_ID, _message(), "вася")
+        assert blocks[0].startswith("<UserResolutionMap>")
+>       assert "вася — 10" in blocks[0]
+E       AssertionError: assert 'вася — 10' in '<UserResolutionMap>\nимена в конспекте/памяти/лоре могут быть прежними; актуальное имя участника — по user_id из этой карты\nВася Пупкин — 10\nпетя — 20\n</UserResolutionMap>'
+
+tests/test_direct_chat.py:742: AssertionError
+------------------------------ Captured log call -------------------------------
+WARNING  services.worker_settings:worker_settings.py:95 [settings] chat layer unavailable — source=error | key=flags.budgets_enabled | chat=-1001234567890
+WARNING  services.budget_gate:budget_gate.py:168 [budget_gate] chat layer unavailable — global value used | chat=-1001234567890 | enabled=True | source=default
+_ TestRound8RendersAndParticipants.test_active_participants_ordered_by_activity _
+
+self = <tests.test_direct_chat.TestRound8RendersAndParticipants object at 0x737d0eff3650>
+fake_time = {'now': 1000.0}
+
+    @pytest.mark.asyncio
+    async def test_active_participants_ordered_by_activity(self, fake_time):
+        """C2.3: порядок карты — по убыванию активности (cnt DESC, uid ASC)."""
+        d = await self._db()
+        await d.save_smart_message(
+            user_id=10, chat_id=CHAT_ID, text="1", reply_to_id=None,
+            timestamp=100, media_type="text", author_name="вася", message_id=1)
+        for i in range(3):
+            await d.save_smart_message(
+                user_id=20, chat_id=CHAT_ID, text=f"петя {i}", reply_to_id=None,
+                timestamp=100 + i, media_type="text", author_name="петя",
+                message_id=10 + i)
+        window = [_window_row(user_id=10, author_name="вася", text="1")]
+        service = _make_service(db=d, memory=FakeMemory(window=window))
+        blocks = await service._build_user_content(CHAT_ID, _message(), "вася")
+>       assert blocks[0].index("петя — 20") < blocks[0].index("вася — 10")
+                                              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       ValueError: substring not found
+
+tests/test_direct_chat.py:761: ValueError
+------------------------------ Captured log call -------------------------------
+WARNING  services.worker_settings:worker_settings.py:95 [settings] chat layer unavailable — source=error | key=flags.budgets_enabled | chat=-1001234567890
+WARNING  services.budget_gate:budget_gate.py:168 [budget_gate] chat layer unavailable — global value used | chat=-1001234567890 | enabled=True | source=default
+=============================== warnings summary ===============================
+../../../r05-venv312/lib/python3.12/site-packages/urllib3/contrib/socks.py:50
+  /scratch/r05-venv312/lib/python3.12/site-packages/urllib3/contrib/socks.py:50: DependencyWarning: SOCKS support in urllib3 requires the installation of optional dependencies: specifically, PySocks.  For more information, see https://urllib3.readthedocs.io/en/latest/advanced-usage.html#socks-proxies
+    warnings.warn(
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED tests/test_direct_chat.py::TestRound8RendersAndParticipants::test_active_participant_outside_window_in_map
+FAILED tests/test_direct_chat.py::TestRound8RendersAndParticipants::test_active_participants_ordered_by_activity
+2 failed, 273 passed, 1 warning in 27.91s
+GROUP_EXIT=1
+==================== search ====================
+# cmd: pytest -q tests/test_search_aggregator.py tests/test_search_source_dates.py tests/test_smartsearch_service.py tests/test_ur_search_first.py
+/scratch/r05-venv312/lib/python3.12/site-packages/pytest_asyncio/plugin.py:306: PytestDeprecationWarning: The configuration option "asyncio_default_fixture_loop_scope" is unset.
+The event loop scope for asynchronous fixtures will default to the fixture scope. Future versions of pytest-asyncio will default the loop scope for asynchronous fixtures to "function" scope. Set the default fixture loop scope explicitly in order to avoid unexpected behavior in the future. Valid fixture loop scopes are: "function", "class", "module", "package", "session". Set it to "fixture-scope" to keep the current behavior.
+
+  warnings.warn(PytestDeprecationWarning(_DEFAULT_FIXTURE_LOOP_SCOPE_UNSET))
+........................................................................ [ 98%]
+.                                                                        [100%]
+=============================== warnings summary ===============================
+../../../r05-venv312/lib/python3.12/site-packages/urllib3/contrib/socks.py:50
+  /scratch/r05-venv312/lib/python3.12/site-packages/urllib3/contrib/socks.py:50: DependencyWarning: SOCKS support in urllib3 requires the installation of optional dependencies: specifically, PySocks.  For more information, see https://urllib3.readthedocs.io/en/latest/advanced-usage.html#socks-proxies
+    warnings.warn(
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+73 passed, 1 warning in 7.14s
+GROUP_EXIT=0
+==================== vision ====================
+# cmd: pytest -q tests/test_evol019_vision_recognition.py tests/test_vision_adapt.py tests/test_sys_vision_sweep_timeout_01.py
+/scratch/r05-venv312/lib/python3.12/site-packages/pytest_asyncio/plugin.py:306: PytestDeprecationWarning: The configuration option "asyncio_default_fixture_loop_scope" is unset.
+The event loop scope for asynchronous fixtures will default to the fixture scope. Future versions of pytest-asyncio will default the loop scope for asynchronous fixtures to "function" scope. Set the default fixture loop scope explicitly in order to avoid unexpected behavior in the future. Valid fixture loop scopes are: "function", "class", "module", "package", "session". Set it to "fixture-scope" to keep the current behavior.
+
+  warnings.warn(PytestDeprecationWarning(_DEFAULT_FIXTURE_LOOP_SCOPE_UNSET))
+............sss.ssssssssssssssssssss.s..sss.sssssssssss........          [100%]
+=============================== warnings summary ===============================
+tests/test_evol019_vision_recognition.py::test_real_fixture_recognition_returns_content
+  /scratch/r05-venv312/lib/python3.12/site-packages/urllib3/contrib/socks.py:50: DependencyWarning: SOCKS support in urllib3 requires the installation of optional dependencies: specifically, PySocks.  For more information, see https://urllib3.readthedocs.io/en/latest/advanced-usage.html#socks-proxies
+    warnings.warn(
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+25 passed, 38 skipped, 1 warning in 5.38s
+GROUP_EXIT=0
+==================== reply_media ====================
+# cmd: pytest -q tests/test_evol_reply_context_consumers.py tests/test_evol_reply_context_integrity_seam.py tests/test_action_runtime_media.py tests/test_youtube_video_media.py
+/scratch/r05-venv312/lib/python3.12/site-packages/pytest_asyncio/plugin.py:306: PytestDeprecationWarning: The configuration option "asyncio_default_fixture_loop_scope" is unset.
+The event loop scope for asynchronous fixtures will default to the fixture scope. Future versions of pytest-asyncio will default the loop scope for asynchronous fixtures to "function" scope. Set the default fixture loop scope explicitly in order to avoid unexpected behavior in the future. Valid fixture loop scopes are: "function", "class", "module", "package", "session". Set it to "fixture-scope" to keep the current behavior.
+
+  warnings.warn(PytestDeprecationWarning(_DEFAULT_FIXTURE_LOOP_SCOPE_UNSET))
+F....................................................................... [ 46%]
+..................................................................F..... [ 92%]
+...F...F..F.                                                             [100%]
+WARNING: closed 1 leaked aiosqlite connection(s)
+
+=================================== FAILURES ===================================
+_ TestDirectWindowSpeech.test_global_context_carries_relations_without_service_ids _
+
+self = <tests.test_evol_reply_context_consumers.TestDirectWindowSpeech object at 0x74e9dce78080>
+speech_on = None
+
+    @pytest.mark.asyncio
+    async def test_global_context_carries_relations_without_service_ids(
+            self, speech_on):
+        """§4.4: автор/абсолютная дата/forward/uid-различение остаются, `tg:` нет."""
+        svc = _service_with_window([
+            _row(TG_ROOT, text="первая реплика", forward="Канал X"),
+            _row(TG_CHILD, uid=20, name="Марина", text="вторая реплика",
+                 ts=TS2),
+        ])
+        projection = SpeechProjection(run_id="direct-run")
+        blocks = await svc._build_user_content(
+            CHAT_ID, _message(), "Вася", target_user_id=10,
+            projection=projection)
+        payload = "\n".join(str(b) for b in blocks if b)
+        speech_part = _without_alias_map(payload)
+    
+        _assert_no_service_ids(speech_part)
+        _assert_all_labels_resolve(speech_part, projection)
+        # Абсолютное время и «Переслано:» — не заменяются порядком.
+        assert "30.04.2024" in speech_part
+        assert "Переслано: Канал X" in speech_part
+        # Два разных человека различимы метками, ники сохранены.
+        assert "Вася (U1)" in speech_part
+        assert "Марина (U2)" in speech_part
+        # Обратная карта указывает на реальные Telegram id.
+        values = set(projection.manifest()["items"].values())
+        assert f"tg:{TG_ROOT}" in values and f"tg:{TG_CHILD}" in values
+        # Содержательный текст участников не переписан.
+        assert "первая реплика" in speech_part
+        assert "вторая реплика" in speech_part
+        # Адресная карта имён — единственное место с номером участника.
+>       assert re.search(r"Вася\s*[-—]\s*10", payload)
+E       AssertionError: assert None
+E        +  where None = <function search at 0x74e9e1c75620>('Вася\\s*[-—]\\s*10', '<UserResolutionMap>\nимена в конспекте/памяти/лоре могут быть прежними; актуальное имя участника — по user_id из этой...rent_Question>\nотвечай на последний вопрос (<Current_Question>); людей называй именами из карты, без скобок и номеров')
+E        +    where <function search at 0x74e9e1c75620> = re.search
+
+tests/test_evol_reply_context_consumers.py:206: AssertionError
+------------------------------ Captured log call -------------------------------
+WARNING  services.direct_chat_service:direct_chat_service.py:20291 direct: active participants failed — window only | chat=-1007002
+Traceback (most recent call last):
+  File "/scratch/worktrees/b09e23f3a1543f6e/fc-trust-01-reconcile-2026-12--0b92843f1c20-942206a8/services/direct_chat_service.py", line 20289, in _active_participants
+    return await self.db.get_active_participants(chat_id, since, cap)
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AttributeError: 'FakeDB' object has no attribute 'get_active_participants'
+WARNING  services.direct_chat_service:direct_chat_service.py:6416 direct: bot_replies read failed | chat=-1007002 msg=1004
+Traceback (most recent call last):
+  File "/scratch/worktrees/b09e23f3a1543f6e/fc-trust-01-reconcile-2026-12--0b92843f1c20-942206a8/services/direct_chat_service.py", line 6414, in get_bot_reply
+    return await self.db.get_bot_reply(chat_id, tg_message_id, time.time())
+                 ^^^^^^^^^^^^^^^^^^^^^
+AttributeError: 'FakeDB' object has no attribute 'get_bot_reply'
+WARNING  services.direct_chat_service:direct_chat_service.py:22367 direct: running summary read failed | chat=-1007002
+Traceback (most recent call last):
+  File "/scratch/worktrees/b09e23f3a1543f6e/fc-trust-01-reconcile-2026-12--0b92843f1c20-942206a8/services/direct_chat_service.py", line 22347, in _build_global_context
+    row = await self.db.get_running_summary(chat_id, time.time())
+                ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AttributeError: 'FakeDB' object has no attribute 'get_running_summary'
+WARNING  services.mca_retrieval_context:mca_retrieval_context.py:3411 [mca07] lexical messages channel failed
+Traceback (most recent call last):
+  File "/scratch/worktrees/b09e23f3a1543f6e/fc-trust-01-reconcile-2026-12--0b92843f1c20-942206a8/services/mca_retrieval_context.py", line 3395, in retrieve
+    rows = await db.search_messages_fts(
+                 ^^^^^^^^^^^^^^^^^^^^^^
+AttributeError: 'FakeDB' object has no attribute 'search_messages_fts'
+WARNING  services.mca_retrieval_context:mca_retrieval_context.py:3465 [mca07] lexical facts channel failed
+Traceback (most recent call last):
+  File "/scratch/worktrees/b09e23f3a1543f6e/fc-trust-01-reconcile-2026-12--0b92843f1c20-942206a8/services/mca_retrieval_context.py", line 3423, in retrieve
+    rows = await db.search_graph_facts_fts(
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^
+AttributeError: 'FakeDB' object has no attribute 'search_graph_facts_fts'
+WARNING  services.worker_settings:worker_settings.py:95 [settings] chat layer unavailable — source=error | key=flags.budgets_enabled | chat=-1007002
+WARNING  services.budget_gate:budget_gate.py:168 [budget_gate] chat layer unavailable — global value used | chat=-1007002 | enabled=True | source=default
+________________ TestMediaLimits.test_document_checks_size_only ________________
+
+self = <tests.test_youtube_video_media.TestMediaLimits object at 0x74e9d94a3620>
+yv_cleanup = None
+tmp_file_path = ['/scratch/temp/intelligence/adminbot-3c68d624037f/tmp/pytest-of-node/pytest-1772/test_document_checks_size_only0/yv_x.mp4']
+
+    @pytest.mark.asyncio
+    async def test_document_checks_size_only(self, yv_cleanup, tmp_file_path):
+        """Document: длительности нет — гейт только по размеру (в лимите)."""
+        db = MagicMock()
+        db.update_smart_message_text = AsyncMock(return_value=1)
+        memory = MagicMock()
+        memory.memorize_facts = AsyncMock()
+        svc, transcriber = _setup(db=db, memory=memory)
+        doc = _media(file_id="f", file_size=5 * 1024 * 1024, duration=None,
+                     mime_type="video/mp4", file_name="x.mp4")
+        msg = _make_media_msg(text="Бот, транскрипт", document=doc)
+        bot = _make_bot()
+        await youtube_mod.youtube_handler(msg, bot=bot)
+>       bot.download.assert_awaited()
+
+tests/test_youtube_video_media.py:291: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <AsyncMock name='mock.download' id='128547532642960'>
+
+    def assert_awaited(self):
+        """
+        Assert that the mock was awaited at least once.
+        """
+        if self.await_count == 0:
+            msg = f"Expected {self._mock_name or 'mock'} to have been awaited."
+>           raise AssertionError(msg)
+E           AssertionError: Expected download to have been awaited.
+
+/home/node/.local/share/uv/python/cpython-3.12.16-linux-x86_64-gnu/lib/python3.12/unittest/mock.py:2325: AssertionError
+________________ TestMediaDegradation.test_fetch_failure_phrase ________________
+
+self = <tests.test_youtube_video_media.TestMediaDegradation object at 0x74e9d94a72c0>
+yv_cleanup = None
+tmp_file_path = ['/scratch/temp/intelligence/adminbot-3c68d624037f/tmp/pytest-of-node/pytest-1772/test_fetch_failure_phrase0/yv_x.mp4']
+
+    @pytest.mark.asyncio
+    async def test_fetch_failure_phrase(self, yv_cleanup, tmp_file_path):
+        db = MagicMock()
+        db.update_smart_message_text = AsyncMock(return_value=1)
+        memory = MagicMock()
+        memory.memorize_facts = AsyncMock()
+        svc, transcriber = _setup(db=db, memory=memory)
+        bot = _make_bot()
+    
+        async def _boom(file_id, destination=None):
+            raise RuntimeError("сеть упала")
+    
+        bot.download = AsyncMock(side_effect=_boom)
+        msg = _make_media_msg(text="Бот, транскрипт", video=_media(file_id="f"))
+        await youtube_mod.youtube_handler(msg, bot=bot)
+        sent = bot.send_message.await_args.args[1]
+>       assert sent in VIDEO_MEDIA_UNAVAILABLE_PHRASES
+E       AssertionError: assert '<b>Вася</b> 🗣: <i>текст расшифровки, которого достаточно для честной выжимки, потому что в ролике реально что-то говорят без умолку и пересказывать есть из чего, вот.</i>' in ('нейронки не смогли разобрать видео, попробуй переслать еще раз', 'не вышло выдрать звук из видоса, сервера отказали', 'транскрибация видео сдохла на обеих моделях, я пас')
+
+tests/test_youtube_video_media.py:461: AssertionError
+____________ TestDocumentMedia.test_document_video_mime_transcribed ____________
+
+self = <tests.test_youtube_video_media.TestDocumentMedia object at 0x74e9d94a58e0>
+yv_cleanup = None
+tmp_file_path = ['/scratch/temp/intelligence/adminbot-3c68d624037f/tmp/pytest-of-node/pytest-1772/test_document_video_mime_trans0/yv_x.mp4']
+
+    @pytest.mark.asyncio
+    async def test_document_video_mime_transcribed(self, yv_cleanup,
+                                                   tmp_file_path):
+        db = MagicMock()
+        db.update_smart_message_text = AsyncMock(return_value=1)
+        memory = MagicMock()
+        memory.memorize_facts = AsyncMock()
+        svc, transcriber = _setup(db=db, memory=memory)
+        doc = _media(file_id="f", mime_type="video/mp4", file_name="ролик.mp4")
+        msg = _make_media_msg(text="Бот, транскрипт", document=doc)
+        bot = _make_bot()
+        await youtube_mod.youtube_handler(msg, bot=bot)
+        transcriber.transcribe_voice.assert_awaited_once()
+>       bot.download.assert_awaited()
+
+tests/test_youtube_video_media.py:548: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <AsyncMock name='mock.download' id='128547568467696'>
+
+    def assert_awaited(self):
+        """
+        Assert that the mock was awaited at least once.
+        """
+        if self.await_count == 0:
+            msg = f"Expected {self._mock_name or 'mock'} to have been awaited."
+>           raise AssertionError(msg)
+E           AssertionError: Expected download to have been awaited.
+
+/home/node/.local/share/uv/python/cpython-3.12.16-linux-x86_64-gnu/lib/python3.12/unittest/mock.py:2325: AssertionError
+______ TestReactionIsolation.test_media_trigger_consumed_before_reactions ______
+
+self = <tests.test_youtube_video_media.TestReactionIsolation object at 0x74e9d94a3890>
+reaction_env = (<Dispatcher '0x74e9ce3eea20'>, <AsyncMock id='128547536435872'>)
+
+    @pytest.mark.asyncio
+    async def test_media_trigger_consumed_before_reactions(self, reaction_env):
+        """Медиа-триггер консьюмится роутером 0e → апдейт НЕ доходит до
+        реакций (slavik catch-all молчит, ровно один ответ — транскрипт)."""
+        from aiogram.types import Update, Video
+    
+        dp, bot = reaction_env
+        video = Video(file_id="fid", file_unique_id="fu", width=320,
+                      height=240, duration=10, file_size=1000)
+        msg = _make_reaction_msg("Бот, транскрипт", video=video)
+        await dp.feed_update(bot, Update(update_id=1, message=msg))
+    
+        sent = _sent_texts(bot)
+        assert len(sent) == 1, sent
+>       assert sent[0].startswith("<b>Славик</b> 🗣:")
+E       AssertionError: assert False
+E        +  where False = <built-in method startswith of str object at 0x74e9ce204670>('<b>Славик</b> 🗣:')
+E        +    where <built-in method startswith of str object at 0x74e9ce204670> = 'транскрибация видео сдохла на обеих моделях, я пас'.startswith
+
+tests/test_youtube_video_media.py:679: AssertionError
+------------------------------ Captured log call -------------------------------
+WARNING  services.media_download:media_download.py:842 [media] transport validation failed (attempt 1/3) | id_prefix=fid | class=provider_error
+WARNING  services.media_download:media_download.py:842 [media] transport validation failed (attempt 2/3) | id_prefix=fid | class=provider_error
+WARNING  services.media_download:media_download.py:842 [media] transport validation failed (attempt 3/3) | id_prefix=fid | class=provider_error
+WARNING  handlers.youtube:youtube.py:1473 [youtube] video-file fetch failed | chat=-1001234567890 | MediaDownloadError | cloud_download:provider_error
+=============================== warnings summary ===============================
+../../../r05-venv312/lib/python3.12/site-packages/urllib3/contrib/socks.py:50
+  /scratch/r05-venv312/lib/python3.12/site-packages/urllib3/contrib/socks.py:50: DependencyWarning: SOCKS support in urllib3 requires the installation of optional dependencies: specifically, PySocks.  For more information, see https://urllib3.readthedocs.io/en/latest/advanced-usage.html#socks-proxies
+    warnings.warn(
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED tests/test_evol_reply_context_consumers.py::TestDirectWindowSpeech::test_global_context_carries_relations_without_service_ids
+FAILED tests/test_youtube_video_media.py::TestMediaLimits::test_document_checks_size_only
+FAILED tests/test_youtube_video_media.py::TestMediaDegradation::test_fetch_failure_phrase
+FAILED tests/test_youtube_video_media.py::TestDocumentMedia::test_document_video_mime_transcribed
+FAILED tests/test_youtube_video_media.py::TestReactionIsolation::test_media_trigger_consumed_before_reactions
+5 failed, 151 passed, 1 warning in 11.08s
+GROUP_EXIT=1
+==================== commands_admin ====================
+# cmd: pytest -q tests/test_bot_commands.py tests/test_command_registry_round1015.py tests/test_acl_global_admin_role_permission_gate.py tests/test_admin_commands.py tests/test_admin_ui_r2_corrective_02.py
+/scratch/r05-venv312/lib/python3.12/site-packages/pytest_asyncio/plugin.py:306: PytestDeprecationWarning: The configuration option "asyncio_default_fixture_loop_scope" is unset.
+The event loop scope for asynchronous fixtures will default to the fixture scope. Future versions of pytest-asyncio will default the loop scope for asynchronous fixtures to "function" scope. Set the default fixture loop scope explicitly in order to avoid unexpected behavior in the future. Valid fixture loop scopes are: "function", "class", "module", "package", "session". Set it to "fixture-scope" to keep the current behavior.
+
+  warnings.warn(PytestDeprecationWarning(_DEFAULT_FIXTURE_LOOP_SCOPE_UNSET))
+........................................................................ [ 67%]
+..................................                                       [100%]
+=============================== warnings summary ===============================
+../../../r05-venv312/lib/python3.12/site-packages/urllib3/contrib/socks.py:50
+  /scratch/r05-venv312/lib/python3.12/site-packages/urllib3/contrib/socks.py:50: DependencyWarning: SOCKS support in urllib3 requires the installation of optional dependencies: specifically, PySocks.  For more information, see https://urllib3.readthedocs.io/en/latest/advanced-usage.html#socks-proxies
+    warnings.warn(
+
+../../../r05-venv312/lib/python3.12/site-packages/fastapi/testclient.py:1
+  /scratch/r05-venv312/lib/python3.12/site-packages/fastapi/testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+106 passed, 2 warnings in 8.90s
+GROUP_EXIT=0
+==================== style_qrng ====================
+# cmd: pytest -q tests/test_soul1_style_payload.py tests/test_soul1_style_policy.py tests/test_asap8_f3_style_preservation.py tests/test_r04_04_qrng_matrix.py tests/test_r04_04_qrng_api.py tests/test_qrng_p1_isolation.py tests/test_qrng_f01_activation_batch_scope.py tests/test_r05b_qrng_consumers.py
+/scratch/r05-venv312/lib/python3.12/site-packages/pytest_asyncio/plugin.py:306: PytestDeprecationWarning: The configuration option "asyncio_default_fixture_loop_scope" is unset.
+The event loop scope for asynchronous fixtures will default to the fixture scope. Future versions of pytest-asyncio will default the loop scope for asynchronous fixtures to "function" scope. Set the default fixture loop scope explicitly in order to avoid unexpected behavior in the future. Valid fixture loop scopes are: "function", "class", "module", "package", "session". Set it to "fixture-scope" to keep the current behavior.
+
+  warnings.warn(PytestDeprecationWarning(_DEFAULT_FIXTURE_LOOP_SCOPE_UNSET))
+........................................................................ [ 46%]
+...............................................FF...................F... [ 92%]
+...........                                                              [100%]
+=================================== FAILURES ===================================
+______ TestRandomBatchProvenanceMigration.test_columns_and_step_registry _______
+
+self = <tests.test_qrng_p1_isolation.TestRandomBatchProvenanceMigration object at 0x7de665198ad0>
+tmp_path = PosixPath('/scratch/temp/intelligence/adminbot-3c68d624037f/tmp/pytest-of-node/pytest-1773/test_columns_and_step_registry0')
+
+    @pytest.mark.asyncio
+    async def test_columns_and_step_registry(self, tmp_path):
+        db = await _fresh_db(tmp_path)
+        try:
+            cur = await db.db.execute("PRAGMA user_version")
+>           assert int((await cur.fetchone())[0]) == 48
+E           assert 68 == 48
+E            +  where 68 = int(68)
+
+tests/test_qrng_p1_isolation.py:142: AssertionError
+_ TestRandomBatchProvenanceMigration.test_idempotent_and_legacy_rows_preserved _
+
+self = <tests.test_qrng_p1_isolation.TestRandomBatchProvenanceMigration object at 0x7de665198260>
+tmp_path = PosixPath('/scratch/temp/intelligence/adminbot-3c68d624037f/tmp/pytest-of-node/pytest-1773/test_idempotent_and_legacy_row0')
+
+    @pytest.mark.asyncio
+    async def test_idempotent_and_legacy_rows_preserved(self, tmp_path):
+        """Повтор шага — no-op; ALTER на «до-v48» БД сохраняет строки."""
+        path = str(tmp_path / "legacy.db")
+        db = DatabaseService(path)
+        await db.initialize()
+        svc = mrs.RandomSourceService(db, auto_refill=False)
+        legacy_batch = mrs.AnuBatch(values=[1, 2, 3], data_type="uint16",
+                                    length=3, provider=mrs.PROVIDER_ANU)
+        await svc._store.insert_batch(legacy_batch)
+        await db.close()
+        # Откат к состоянию «до v48»: колонок нет, версия 47, книга без 48.
+        raw = sqlite3.connect(path)
+        raw.execute("ALTER TABLE mca_random_batches "
+                    "DROP COLUMN config_fingerprint")
+        raw.execute("ALTER TABLE mca_random_batches DROP COLUMN external_ref")
+        raw.execute("PRAGMA user_version = 47")
+        raw.execute("DELETE FROM schema_migrations WHERE version = 48")
+        raw.commit()
+        cols = {r[1] for r in raw.execute(
+            "PRAGMA table_info(mca_random_batches)")}
+        assert "config_fingerprint" not in cols and "external_ref" not in cols
+        assert raw.execute("SELECT COUNT(*) FROM mca_random_batches"
+                           ).fetchone()[0] == 1
+        raw.close()
+        # Повторная инициализация применяет ТОЛЬКО v48 (аддитивно).
+        db2 = DatabaseService(path)
+        await db2.initialize()
+        try:
+            cur = await db2.db.execute("PRAGMA user_version")
+>           assert int((await cur.fetchone())[0]) == 48
+E           assert 68 == 48
+E            +  where 68 = int(68)
+
+tests/test_qrng_p1_isolation.py:188: AssertionError
+_______ TestProviderOperationRbac.test_api_status_has_no_key_fingerprint _______
+
+self = <tests.test_qrng_p1_isolation.TestProviderOperationRbac object at 0x7de665f1bb00>
+api_env = <starlette.testclient.TestClient object at 0x7de5cd541e80>
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7de5cd9ee180>
+tmp_path = PosixPath('/scratch/temp/intelligence/adminbot-3c68d624037f/tmp/pytest-of-node/pytest-1773/test_api_status_has_no_key_fin0')
+
+    def test_api_status_has_no_key_fingerprint(self, api_env, monkeypatch,
+                                               tmp_path):
+        """F2 (R17): `/api/status` не отдаёт `*_fingerprint` и значение
+        `state.key_fingerprint`; `last_batch` — только `config_matches`."""
+        from services.status_service import StatusService
+    
+        async def _no_health(self, module_id, base_url, key, model="",
+                             kind="chat"):
+            return {"ok": False, "status": "not_configured",
+                    "http_status": None, "latency_ms": None,
+                    "checked_at": None}
+    
+        async def _no_uptime(self, pg):
+            return []
+    
+        monkeypatch.setattr(StatusService, "_check_health", _no_health)
+        monkeypatch.setattr(StatusService, "fetch_uptime_rows", _no_uptime)
+        svc, fingerprint = self._bind_status_service(monkeypatch, tmp_path)
+        try:
+>           resp = api_env.get("/api/status", headers=_hdr())
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_qrng_p1_isolation.py:847: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+/scratch/r05-venv312/lib/python3.12/site-packages/httpx/_client.py:1053: in get
+    return self.request(
+/scratch/r05-venv312/lib/python3.12/site-packages/starlette/testclient.py:518: in request
+    return super().request(
+/scratch/r05-venv312/lib/python3.12/site-packages/httpx/_client.py:825: in request
+    return self.send(request, auth=auth, follow_redirects=follow_redirects)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/scratch/r05-venv312/lib/python3.12/site-packages/httpx/_client.py:928: in send
+    raise exc
+/scratch/r05-venv312/lib/python3.12/site-packages/httpx/_client.py:922: in send
+    response.read()
+/scratch/r05-venv312/lib/python3.12/site-packages/httpx/_models.py:881: in read
+    self._content = b"".join(self.iter_bytes())
+                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/scratch/r05-venv312/lib/python3.12/site-packages/httpx/_models.py:897: in iter_bytes
+    for raw_bytes in self.iter_raw():
+                     ^^^^^^^^^^^^^^^
+/scratch/r05-venv312/lib/python3.12/site-packages/httpx/_models.py:951: in iter_raw
+    for raw_stream_bytes in self.stream:
+                            ^^^^^^^^^^^
+/scratch/r05-venv312/lib/python3.12/site-packages/httpx/_client.py:153: in __iter__
+    for chunk in self._stream:
+                 ^^^^^^^^^^^^
+/scratch/r05-venv312/lib/python3.12/site-packages/starlette/testclient.py:384: in iter_body
+    exit_stack.close()
+/home/node/.local/share/uv/python/cpython-3.12.16-linux-x86_64-gnu/lib/python3.12/contextlib.py:618: in close
+    self.__exit__(None, None, None)
+/home/node/.local/share/uv/python/cpython-3.12.16-linux-x86_64-gnu/lib/python3.12/contextlib.py:610: in __exit__
+    raise exc_details[1]
+/home/node/.local/share/uv/python/cpython-3.12.16-linux-x86_64-gnu/lib/python3.12/contextlib.py:595: in __exit__
+    if cb(*exc_details):
+       ^^^^^^^^^^^^^^^^
+/scratch/r05-venv312/lib/python3.12/site-packages/starlette/testclient.py:399: in close_app
+    raise exception
+/scratch/r05-venv312/lib/python3.12/site-packages/anyio/from_thread.py:272: in _call_func
+    retval = await retval_or_awaitable
+             ^^^^^^^^^^^^^^^^^^^^^^^^^
+/scratch/r05-venv312/lib/python3.12/site-packages/starlette/testclient.py:366: in run_app
+    await self.app(scope, receive, send)
+/scratch/r05-venv312/lib/python3.12/site-packages/fastapi/applications.py:1222: in __call__
+    await super().__call__(scope, receive, send)
+/scratch/r05-venv312/lib/python3.12/site-packages/starlette/applications.py:96: in __call__
+    await self.middleware_stack(scope, receive, send)
+/scratch/r05-venv312/lib/python3.12/site-packages/starlette/middleware/errors.py:186: in __call__
+    raise exc
+/scratch/r05-venv312/lib/python3.12/site-packages/starlette/middleware/errors.py:164: in __call__
+    await self.app(scope, receive, _send)
+/scratch/r05-venv312/lib/python3.12/site-packages/fastapi/telemetry/_asgi.py:164: in __call__
+    await self.app(scope, receive, send)
+/scratch/r05-venv312/lib/python3.12/site-packages/fastapi/_body_limit.py:80: in __call__
+    await self.app(scope, receive, send)
+web/app.py:296: in __call__
+    await self.app(scope, receive, send)
+web/app.py:280: in __call__
+    await self.app(scope, receive, send_no_store)
+web/request_status.py:170: in __call__
+    await self.app(scope, receive, _send)
+/scratch/r05-venv312/lib/python3.12/site-packages/starlette/middleware/exceptions.py:63: in __call__
+    await wrap_app_handling_exceptions(self.app, conn)(scope, receive, send)
+/scratch/r05-venv312/lib/python3.12/site-packages/starlette/_exception_handler.py:53: in wrapped_app
+    raise exc
+/scratch/r05-venv312/lib/python3.12/site-packages/starlette/_exception_handler.py:42: in wrapped_app
+    await app(scope, receive, sender)
+/scratch/r05-venv312/lib/python3.12/site-packages/fastapi/middleware/asyncexitstack.py:18: in __call__
+    await self.app(scope, receive, send)
+/scratch/r05-venv312/lib/python3.12/site-packages/starlette/routing.py:697: in __call__
+    await self.middleware_stack(scope, receive, send)
+/scratch/r05-venv312/lib/python3.12/site-packages/fastapi/routing.py:2965: in app
+    await route.handle(scope, receive, send)
+/scratch/r05-venv312/lib/python3.12/site-packages/fastapi/routing.py:1922: in handle
+    await self.original_router.handle(scope, receive, send)
+/scratch/r05-venv312/lib/python3.12/site-packages/fastapi/routing.py:3051: in handle
+    await included_router._handle_selected(scope, receive, send)
+/scratch/r05-venv312/lib/python3.12/site-packages/fastapi/routing.py:1951: in _handle_selected
+    await original_route.handle(scope, receive, send)
+/scratch/r05-venv312/lib/python3.12/site-packages/fastapi/routing.py:1379: in handle
+    await effective_context.app(scope, receive, send)
+/scratch/r05-venv312/lib/python3.12/site-packages/fastapi/routing.py:179: in app
+    await wrap_app_handling_exceptions(app, request)(scope, receive, send)
+/scratch/r05-venv312/lib/python3.12/site-packages/starlette/_exception_handler.py:53: in wrapped_app
+    raise exc
+/scratch/r05-venv312/lib/python3.12/site-packages/starlette/_exception_handler.py:42: in wrapped_app
+    await app(scope, receive, sender)
+/scratch/r05-venv312/lib/python3.12/site-packages/fastapi/routing.py:165: in app
+    response = await f(request)
+               ^^^^^^^^^^^^^^^^
+/scratch/r05-venv312/lib/python3.12/site-packages/fastapi/routing.py:769: in app
+    raw_response = await run_endpoint_function(
+/scratch/r05-venv312/lib/python3.12/site-packages/fastapi/routing.py:388: in run_endpoint_function
+    return await dependant.call(**values)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+web/api/routes.py:4658: in get_status
+    return await status.build_snapshot(
+services/status_service.py:1593: in build_snapshot
+    cards = await asyncio.gather(
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <services.status_service.StatusService object at 0x7de667d77680>
+provider = {'module_id': 'llm_main', 'module_title': 'Прямые ответы', 'group_id': 'llm_functions', 'group_title': 'Основные функции ИИ', ...}
+is_global_admin = True, use_cached = False
+
+    async def _build_llm_card(self, provider: dict, *,
+                              is_global_admin: bool = False,
+                              use_cached: bool = False) -> dict:
+        """Карточка провайдера: group/display + key-маска + реальный health.
+    
+        ADR-109-3: health — POST probe, кэш по module_id. B1/OD8: module_id/
+        module_title/model_source + запись сэмпла в leak-safe историю."""
+        module_id = provider.get("module_id") or provider["provider"]
+        capability_denied = bool(provider.get("capability_denied"))
+        capability_reason = str(provider.get("capability_reason") or "")
+        cache_key = self._health_cache_key(
+            module_id, provider["base_url"], provider["key"] or "",
+            provider.get("model") or "", provider.get("kind", "chat"),
+            purpose=provider.get("purpose") or (
+                "embeddings" if provider.get("kind") == "embeddings"
+                else "chat"),
+            connection_id=provider.get("connection_id") or "",
+            config_revision=provider.get("config_revision") or "")
+        if capability_denied:
+            # No network probe: a locally denied assignment is not a
+            # provider response. Keep it visibly synthetic (no checked_at,
+            # provider_checked=false) so UI never shows OK/real result from
+            # configuration alone.
+            health = {
+                "ok": False,
+                "status": "unsupported_capability",
+                "http_status": None,
+                "latency_ms": None,
+                "checked_at": None,
+                "error_category": "unsupported_capability",
+                "error_code": capability_reason or "embedding_only_endpoint",
+                "capability_reason": capability_reason,
+                "capability_denied": True,
+                "synthetic": True,
+                "result_source": "config_denial",
+                "provider_checked": False,
+                "probe_skipped": True,
+            }
+        elif use_cached:
+            cached = self._health_cache.get(cache_key)
+            if cached and not cached[1].get("synthetic"):
+                health = cached[1]
+            else:
+                health = {
+                    "ok": None,
+                    "status": "pending",
+                    "http_status": None,
+                    "latency_ms": None,
+                    "checked_at": None,
+                    "result_source": "pending",
+                }
+        else:
+>           health = await self._check_health(
+                module_id, provider["base_url"], provider["key"] or "",
+                provider.get("model") or "", provider.get("kind", "chat"),
+                purpose=provider.get("purpose") or "",
+                connection_id=provider.get("connection_id") or "",
+                config_revision=provider.get("config_revision") or "")
+E           TypeError: TestProviderOperationRbac.test_api_status_has_no_key_fingerprint.<locals>._no_health() got an unexpected keyword argument 'purpose'
+
+services/status_service.py:1833: TypeError
+------------------------------ Captured log call -------------------------------
+WARNING  web.request_status:request_status.py:137 [api-status] method=GET path=/api/status status=500 user=5885953495 exc=TypeError
+=============================== warnings summary ===============================
+../../../r05-venv312/lib/python3.12/site-packages/urllib3/contrib/socks.py:50
+  /scratch/r05-venv312/lib/python3.12/site-packages/urllib3/contrib/socks.py:50: DependencyWarning: SOCKS support in urllib3 requires the installation of optional dependencies: specifically, PySocks.  For more information, see https://urllib3.readthedocs.io/en/latest/advanced-usage.html#socks-proxies
+    warnings.warn(
+
+../../../r05-venv312/lib/python3.12/site-packages/fastapi/testclient.py:1
+  /scratch/r05-venv312/lib/python3.12/site-packages/fastapi/testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED tests/test_qrng_p1_isolation.py::TestRandomBatchProvenanceMigration::test_columns_and_step_registry
+FAILED tests/test_qrng_p1_isolation.py::TestRandomBatchProvenanceMigration::test_idempotent_and_legacy_rows_preserved
+FAILED tests/test_qrng_p1_isolation.py::TestProviderOperationRbac::test_api_status_has_no_key_fingerprint
+3 failed, 152 passed, 2 warnings in 23.91s
+GROUP_EXIT=1
+==================== selfdiag ====================
+# cmd: pytest -q tests/test_diagnostic_policy.py tests/test_self_diag_golden.py tests/test_smart_exec_selfdiag.py tests/test_selfdiag_ac11_config_uptime.py
+/scratch/r05-venv312/lib/python3.12/site-packages/pytest_asyncio/plugin.py:306: PytestDeprecationWarning: The configuration option "asyncio_default_fixture_loop_scope" is unset.
+The event loop scope for asynchronous fixtures will default to the fixture scope. Future versions of pytest-asyncio will default the loop scope for asynchronous fixtures to "function" scope. Set the default fixture loop scope explicitly in order to avoid unexpected behavior in the future. Valid fixture loop scopes are: "function", "class", "module", "package", "session". Set it to "fixture-scope" to keep the current behavior.
+
+  warnings.warn(PytestDeprecationWarning(_DEFAULT_FIXTURE_LOOP_SCOPE_UNSET))
+........................................................................ [ 50%]
+......................................................................   [100%]
+=============================== warnings summary ===============================
+../../../r05-venv312/lib/python3.12/site-packages/urllib3/contrib/socks.py:50
+  /scratch/r05-venv312/lib/python3.12/site-packages/urllib3/contrib/socks.py:50: DependencyWarning: SOCKS support in urllib3 requires the installation of optional dependencies: specifically, PySocks.  For more information, see https://urllib3.readthedocs.io/en/latest/advanced-usage.html#socks-proxies
+    warnings.warn(
+
+../../../r05-venv312/lib/python3.12/site-packages/fastapi/testclient.py:1
+  /scratch/r05-venv312/lib/python3.12/site-packages/fastapi/testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+142 passed, 2 warnings in 15.97s
+GROUP_EXIT=0
+==================== memory_history ====================
+# cmd: pytest -q tests/test_ur_13_memory_types_scale.py tests/test_memory_unified_retrieval.py tests/test_evol009_memory_diagnostics.py tests/test_ur_14_bot_output_history.py tests/test_ur_bot_output_history.py tests/test_asap_prompt_history_integrity.py tests/test_recent_history_tool_round1015.py tests/test_ur_17_historical_dialog.py
+/scratch/r05-venv312/lib/python3.12/site-packages/pytest_asyncio/plugin.py:306: PytestDeprecationWarning: The configuration option "asyncio_default_fixture_loop_scope" is unset.
+The event loop scope for asynchronous fixtures will default to the fixture scope. Future versions of pytest-asyncio will default the loop scope for asynchronous fixtures to "function" scope. Set the default fixture loop scope explicitly in order to avoid unexpected behavior in the future. Valid fixture loop scopes are: "function", "class", "module", "package", "session". Set it to "fixture-scope" to keep the current behavior.
+
+  warnings.warn(PytestDeprecationWarning(_DEFAULT_FIXTURE_LOOP_SCOPE_UNSET))
+..................................................................s..... [ 74%]
+.........................                                                [100%]
+=============================== warnings summary ===============================
+../../../r05-venv312/lib/python3.12/site-packages/urllib3/contrib/socks.py:50
+  /scratch/r05-venv312/lib/python3.12/site-packages/urllib3/contrib/socks.py:50: DependencyWarning: SOCKS support in urllib3 requires the installation of optional dependencies: specifically, PySocks.  For more information, see https://urllib3.readthedocs.io/en/latest/advanced-usage.html#socks-proxies
+    warnings.warn(
+
+../../../r05-venv312/lib/python3.12/site-packages/fastapi/testclient.py:1
+  /scratch/r05-venv312/lib/python3.12/site-packages/fastapi/testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+96 passed, 1 skipped, 2 warnings in 17.02s
+GROUP_EXIT=0
+==================== summary_memory ====================
+# cmd: pytest -q tests/test_summary_memory.py
+/scratch/r05-venv312/lib/python3.12/site-packages/pytest_asyncio/plugin.py:306: PytestDeprecationWarning: The configuration option "asyncio_default_fixture_loop_scope" is unset.
+The event loop scope for asynchronous fixtures will default to the fixture scope. Future versions of pytest-asyncio will default the loop scope for asynchronous fixtures to "function" scope. Set the default fixture loop scope explicitly in order to avoid unexpected behavior in the future. Valid fixture loop scopes are: "function", "class", "module", "package", "session". Set it to "fixture-scope" to keep the current behavior.
+
+  warnings.warn(PytestDeprecationWarning(_DEFAULT_FIXTURE_LOOP_SCOPE_UNSET))
+.............+++++++++++++++++++++++++++++++++++ Timeout ++++++++++++++++++++++++++++++++++++
+~~~~~~~~~~~~~~~~~~~~ Stack of MainThread (135787600369472) ~~~~~~~~~~~~~~~~~~~~~
+  File "<frozen runpy>", line 198, in _run_module_as_main
+  File "<frozen runpy>", line 88, in _run_code
+  File "/scratch/r05-venv312/lib/python3.12/site-packages/pytest/__main__.py", line 9, in <module>
+    raise SystemExit(_console_main())
+  File "/scratch/r05-venv312/lib/python3.12/site-packages/_pytest/config/__init__.py", line 286, in _console_main
+    code = _main(prog=_get_prog_name(sys.argv))
+  File "/scratch/r05-venv312/lib/python3.12/site-packages/_pytest/config/__init__.py", line 262, in _main
+    ret: ExitCode | int = config.hook.pytest_cmdline_main(config=config)
+  File "/scratch/r05-venv312/lib/python3.12/site-packages/pluggy/_caller.py", line 197, in __call__
+    return self._hookexec(
+  File "/scratch/r05-venv312/lib/python3.12/site-packages/pluggy/_manager.py", line 183, in _hookexec
+    return self._inner_hookexec(hook_name, methods, kwargs, firstresult)
+  File "/scratch/r05-venv312/lib/python3.12/site-packages/pluggy/_execution.py", line 147, in _multicall
+    res = hook_impl.function(*args)
+  File "/scratch/r05-venv312/lib/python3.12/site-packages/_pytest/main.py", line 380, in pytest_cmdline_main
+    return wrap_session(config, _main)
+  File "/scratch/r05-venv312/lib/python3.12/site-packages/_pytest/main.py", line 333, in wrap_session
+    session.exitstatus = doit(config, session) or 0
+  File "/scratch/r05-venv312/lib/python3.12/site-packages/_pytest/main.py", line 387, in _main
+    config.hook.pytest_runtestloop(session=session)
+  File "/scratch/r05-venv312/lib/python3.12/site-packages/pluggy/_caller.py", line 197, in __call__
+    return self._hookexec(
+  File "/scratch/r05-venv312/lib/python3.12/site-packages/pluggy/_manager.py", line 183, in _hookexec
+    return self._inner_hookexec(hook_name, methods, kwargs, firstresult)
+  File "/scratch/r05-venv312/lib/python3.12/site-packages/pluggy/_execution.py", line 147, in _multicall
+    res = hook_impl.function(*args)
+  File "/scratch/r05-venv312/lib/python3.12/site-packages/_pytest/main.py", line 411, in pytest_runtestloop
+    item.config.hook.pytest_runtest_protocol(item=item, nextitem=nextitem)
+  File "/scratch/r05-venv312/lib/python3.12/site-packages/pluggy/_caller.py", line 197, in __call__
+    return self._hookexec(
+  File "/scratch/r05-venv312/lib/python3.12/site-packages/pluggy/_manager.py", line 183, in _hookexec
+    return self._inner_hookexec(hook_name, methods, kwargs, firstresult)
+  File "/scratch/r05-venv312/lib/python3.12/site-packages/pluggy/_execution.py", line 147, in _multicall
+    res = hook_impl.function(*args)
+  File "/scratch/r05-venv312/lib/python3.12/site-packages/_pytest/runner.py", line 118, in pytest_runtest_protocol
+    runtestprotocol(item, nextitem=nextitem)
+  File "/scratch/r05-venv312/lib/python3.12/site-packages/_pytest/runner.py", line 144, in runtestprotocol
+    reports.append(call_and_report(item, "teardown", log, nextitem=nextitem))
+  File "/scratch/r05-venv312/lib/python3.12/site-packages/_pytest/runner.py", line 249, in call_and_report
+    call = CallInfo.from_call(
+  File "/scratch/r05-venv312/lib/python3.12/site-packages/_pytest/runner.py", line 361, in from_call
+    result: TResult | None = func()
+  File "/scratch/r05-venv312/lib/python3.12/site-packages/_pytest/runner.py", line 250, in <lambda>
+    lambda: runtest_hook(item=item, **kwds),
+  File "/scratch/r05-venv312/lib/python3.12/site-packages/pluggy/_caller.py", line 197, in __call__
+    return self._hookexec(
+  File "/scratch/r05-venv312/lib/python3.12/site-packages/pluggy/_manager.py", line 183, in _hookexec
+    return self._inner_hookexec(hook_name, methods, kwargs, firstresult)
+  File "/scratch/r05-venv312/lib/python3.12/site-packages/pluggy/_execution.py", line 147, in _multicall
+    res = hook_impl.function(*args)
+  File "/scratch/r05-venv312/lib/python3.12/site-packages/_pytest/runner.py", line 199, in pytest_runtest_teardown
+    item.session._setupstate.teardown_exact(nextitem)
+  File "/scratch/r05-venv312/lib/python3.12/site-packages/_pytest/runner.py", line 568, in teardown_exact
+    fin()
+  File "/scratch/r05-venv312/lib/python3.12/site-packages/_pytest/fixtures.py", line 1225, in finish
+    fin()
+  File "/scratch/r05-venv312/lib/python3.12/site-packages/_pytest/fixtures.py", line 1083, in _teardown_yield_fixture
+    next(it)
+  File "/scratch/worktrees/b09e23f3a1543f6e/fc-trust-01-reconcile-2026-12--0b92843f1c20-942206a8/tests/test_summary_memory.py", line 39, in db
+    loop.run_until_complete(d.close())
+  File "/home/node/.local/share/uv/python/cpython-3.12.16-linux-x86_64-gnu/lib/python3.12/asyncio/base_events.py", line 678, in run_until_complete
+    self.run_forever()
+  File "/home/node/.local/share/uv/python/cpython-3.12.16-linux-x86_64-gnu/lib/python3.12/asyncio/base_events.py", line 645, in run_forever
+    self._run_once()
+  File "/home/node/.local/share/uv/python/cpython-3.12.16-linux-x86_64-gnu/lib/python3.12/asyncio/base_events.py", line 1961, in _run_once
+    event_list = self._selector.select(timeout)
+  File "/home/node/.local/share/uv/python/cpython-3.12.16-linux-x86_64-gnu/lib/python3.12/selectors.py", line 468, in select
+    fd_event_list = self._selector.poll(timeout, max_ev)
++++++++++++++++++++++++++++++++++++ Timeout ++++++++++++++++++++++++++++++++++++
+GROUP_EXIT=1
+==================== pg ====================
+# cmd: pytest -q tests/test_pg_db.py tests/test_relations_pg.py
+/scratch/r05-venv312/lib/python3.12/site-packages/pytest_asyncio/plugin.py:306: PytestDeprecationWarning: The configuration option "asyncio_default_fixture_loop_scope" is unset.
+The event loop scope for asynchronous fixtures will default to the fixture scope. Future versions of pytest-asyncio will default the loop scope for asynchronous fixtures to "function" scope. Set the default fixture loop scope explicitly in order to avoid unexpected behavior in the future. Valid fixture loop scopes are: "function", "class", "module", "package", "session". Set it to "fixture-scope" to keep the current behavior.
+
+  warnings.warn(PytestDeprecationWarning(_DEFAULT_FIXTURE_LOOP_SCOPE_UNSET))
+...............................................                          [100%]
+=============================== warnings summary ===============================
+tests/test_pg_db.py::TestDdl::test_tables_created_idempotently
+  /scratch/r05-venv312/lib/python3.12/site-packages/urllib3/contrib/socks.py:50: DependencyWarning: SOCKS support in urllib3 requires the installation of optional dependencies: specifically, PySocks.  For more information, see https://urllib3.readthedocs.io/en/latest/advanced-usage.html#socks-proxies
+    warnings.warn(
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+47 passed, 1 warning in 3.13s
+GROUP_EXIT=0

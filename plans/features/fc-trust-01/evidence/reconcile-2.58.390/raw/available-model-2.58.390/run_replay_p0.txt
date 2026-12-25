@@ -1,0 +1,10 @@
+# available-model replay of P0 scenarios on HEAD 69676d2b273f499c3a795a53ac79a9998b2e0b68 (product candidate b5d1dda52, deployed 2.58.390 bad649365)
+# date 2026-12-25T03:05:50Z
+# cmd: run_factcheck_available_model.py --replay ... --case A1 A14 H1_reverse A2
+/scratch/r05-venv312/lib/python3.12/site-packages/urllib3/contrib/socks.py:50: DependencyWarning: SOCKS support in urllib3 requires the installation of optional dependencies: specifically, PySocks.  For more information, see https://urllib3.readthedocs.io/en/latest/advanced-usage.html#socks-proxies
+  warnings.warn(
+COMPLETED A1 llm_calls=7 delivered_chars=423 runs=1 evidence=2 search=4 fetch=2
+COMPLETED A2 llm_calls=9 delivered_chars=462 runs=1 evidence=2 search=6 fetch=2
+COMPLETED A14 llm_calls=9 delivered_chars=570 runs=1 evidence=1 search=6 fetch=1
+COMPLETED H1_reverse llm_calls=7 delivered_chars=445 runs=1 evidence=2 search=6 fetch=2
+EXIT=0
