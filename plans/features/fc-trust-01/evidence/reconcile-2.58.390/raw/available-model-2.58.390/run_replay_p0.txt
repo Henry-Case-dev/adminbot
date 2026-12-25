@@ -1,4 +1,5 @@
 # available-model replay of P0 scenarios on HEAD 69676d2b273f499c3a795a53ac79a9998b2e0b68 (product candidate b5d1dda52, deployed 2.58.390 bad649365)
+# identity note: product/test bytes match between candidate b5d1dda523413798a09799954b6c2e23e9d7e0a4 and deployed 2.58.390 bad649365e67471ae4e5c03080ac1e919cf7257b except version pin (config/settings.py, tests/test_r04_04_qrng_matrix.py); deployed commit also carries release evidence/map metadata.
 # date 2026-12-25T03:05:50Z
 # cmd: run_factcheck_available_model.py --replay ... --case A1 A14 H1_reverse A2
 /scratch/r05-venv312/lib/python3.12/site-packages/urllib3/contrib/socks.py:50: DependencyWarning: SOCKS support in urllib3 requires the installation of optional dependencies: specifically, PySocks.  For more information, see https://urllib3.readthedocs.io/en/latest/advanced-usage.html#socks-proxies

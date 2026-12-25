@@ -1,5 +1,8 @@
 # cmd: pytest -q tests/test_fc_trust_retrieval.py tests/test_evol_fc_admission.py tests/test_hot_config.py tests/test_debug_config.py
 # base HEAD: 69676d2b273f499c3a795a53ac79a9998b2e0b68
+# product candidate: b5d1dda523413798a09799954b6c2e23e9d7e0a4
+# deployed commit: bad649365e67471ae4e5c03080ac1e919cf7257b (2.58.390)
+# identity note: product/test bytes match between candidate b5d1dda523413798a09799954b6c2e23e9d7e0a4 and deployed 2.58.390 bad649365e67471ae4e5c03080ac1e919cf7257b except version pin (config/settings.py, tests/test_r04_04_qrng_matrix.py); deployed commit also carries release evidence/map metadata.
 /scratch/r05-venv312/lib/python3.12/site-packages/pytest_asyncio/plugin.py:306: PytestDeprecationWarning: The configuration option "asyncio_default_fixture_loop_scope" is unset.
 The event loop scope for asynchronous fixtures will default to the fixture scope. Future versions of pytest-asyncio will default the loop scope for asynchronous fixtures to "function" scope. Set the default fixture loop scope explicitly in order to avoid unexpected behavior in the future. Valid fixture loop scopes are: "function", "class", "module", "package", "session". Set it to "fixture-scope" to keep the current behavior.
 
@@ -23,15 +26,15 @@ raw = 'вердикт'
 >           payload = json.loads(text)
                       ^^^^^^^^^^^^^^^^
 
-services/factcheck_semantics.py:991: 
-_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+services/factcheck_semantics.py:991:
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
 /home/node/.local/share/uv/python/cpython-3.12.16-linux-x86_64-gnu/lib/python3.12/json/__init__.py:346: in loads
     return _default_decoder.decode(s)
            ^^^^^^^^^^^^^^^^^^^^^^^^^^
 /home/node/.local/share/uv/python/cpython-3.12.16-linux-x86_64-gnu/lib/python3.12/json/decoder.py:338: in decode
     obj, end = self.raw_decode(s, idx=_w(s, 0).end())
                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
 
 self = <json.decoder.JSONDecoder object at 0x7dc49e3fe720>, s = 'вердикт'
 idx = 0
@@ -40,10 +43,10 @@ idx = 0
         """Decode a JSON document from ``s`` (a ``str`` beginning with
         a JSON document) and return a 2-tuple of the Python
         representation and the index in ``s`` where the document ended.
-    
+
         This can be used to decode a JSON document from a string that may
         have extraneous data at the end.
-    
+
         """
         try:
             obj, end = self.scan_once(s, idx)
@@ -73,10 +76,10 @@ chat_context = None, search_results = None, retrieval = None
         contract: scope -> real semantic retrieval -> assessments -> Writer
         verification -> accepted text/verified-only.  No raw draft fallback."""
         started = time.monotonic()
-    
+
         def duration_ms() -> int:
             return int((time.monotonic() - started) * 1000)
-    
+
         try:
             from services import factcheck_semantics as sem
             scope = (getattr(retrieval, "semantic_scope", None)
@@ -91,8 +94,8 @@ chat_context = None, search_results = None, retrieval = None
                     private_chat=(chat_id is not None and int(chat_id) > 0),
                     correlation_id=None, chat_id=chat_id)
 
-services/factcheck_service.py:4492: 
-_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+services/factcheck_service.py:4492:
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
 services/factcheck_service.py:4267: in analyze_factcheck_scope
     return await sem.analyze_scope(
 services/factcheck_semantics.py:1172: in analyze_scope
@@ -100,7 +103,7 @@ services/factcheck_semantics.py:1172: in analyze_scope
 services/factcheck_semantics.py:1025: in _call_json
     return _parse_json_object(raw)
            ^^^^^^^^^^^^^^^^^^^^^^^
-_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
 
 raw = 'вердикт'
 
@@ -127,44 +130,44 @@ self = <tests.test_hot_config.TestServiceHotPoints object at 0x7dc49777cda0>
     @pytest.mark.asyncio
     async def test_factcheck_uses_cached_max_symbols_and_prompt(self):
         """Промпт из hot-слоя применяется без рестарта.
-    
+
         SOUL-1 (W1 fix-pass, review-w1 BLOCKER-1): значение канона старой
         личности становится действующим слоем только если записано через API
         реестра (`prompt_factory.write_speech_value`) — иначе оно удерживается.
         """
         from services import prompt_factory as pf
         from services.factcheck_service import FactCheckService
-    
+
         cache = _FakeCache({
             "limits.factcheck_max_symbols": 555,
         })
         hot.set_config_cache(cache)
         await pf.write_speech_value("factcheck.base.single",
                                     "ПРОМПТ-ИЗ-БД {max_symbols}", cache=cache)
-    
+
         class _Agg:
             def __init__(self):
                 self.last_max = None
-    
+
             async def search(self, text, max_symbols):
                 self.last_max = max_symbols
                 return "выдача"
-    
+
         class _Llm:
             def __init__(self):
                 self.last_system = None
-    
+
             async def generate(self, messages, temperature=None, **kwargs):
                 self.last_system = messages[0]["content"]
                 return "вердикт"
-    
+
         agg = _Agg()
         llm = _Llm()
         service = FactCheckService(agg, llm)
 >       await service.check_claim("цель")
 
-tests/test_hot_config.py:169: 
-_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/test_hot_config.py:169:
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
 
 self = <services.factcheck_service.FactCheckService object at 0x7dc495f63b90>
 target_text = 'цель', user_hint = None, forward_source = None, chat_id = None
@@ -184,10 +187,10 @@ chat_context = None, search_results = None, retrieval = None
         contract: scope -> real semantic retrieval -> assessments -> Writer
         verification -> accepted text/verified-only.  No raw draft fallback."""
         started = time.monotonic()
-    
+
         def duration_ms() -> int:
             return int((time.monotonic() - started) * 1000)
-    
+
         try:
             from services import factcheck_semantics as sem
             scope = (getattr(retrieval, "semantic_scope", None)
@@ -250,15 +253,15 @@ raw = 'ок'
 >           payload = json.loads(text)
                       ^^^^^^^^^^^^^^^^
 
-services/factcheck_semantics.py:991: 
-_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+services/factcheck_semantics.py:991:
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
 /home/node/.local/share/uv/python/cpython-3.12.16-linux-x86_64-gnu/lib/python3.12/json/__init__.py:346: in loads
     return _default_decoder.decode(s)
            ^^^^^^^^^^^^^^^^^^^^^^^^^^
 /home/node/.local/share/uv/python/cpython-3.12.16-linux-x86_64-gnu/lib/python3.12/json/decoder.py:338: in decode
     obj, end = self.raw_decode(s, idx=_w(s, 0).end())
                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
 
 self = <json.decoder.JSONDecoder object at 0x7dc49e3fe720>, s = 'ок', idx = 0
 
@@ -266,10 +269,10 @@ self = <json.decoder.JSONDecoder object at 0x7dc49e3fe720>, s = 'ок', idx = 0
         """Decode a JSON document from ``s`` (a ``str`` beginning with
         a JSON document) and return a 2-tuple of the Python
         representation and the index in ``s`` where the document ended.
-    
+
         This can be used to decode a JSON document from a string that may
         have extraneous data at the end.
-    
+
         """
         try:
             obj, end = self.scan_once(s, idx)
@@ -299,10 +302,10 @@ chat_context = None, search_results = None, retrieval = None
         contract: scope -> real semantic retrieval -> assessments -> Writer
         verification -> accepted text/verified-only.  No raw draft fallback."""
         started = time.monotonic()
-    
+
         def duration_ms() -> int:
             return int((time.monotonic() - started) * 1000)
-    
+
         try:
             from services import factcheck_semantics as sem
             scope = (getattr(retrieval, "semantic_scope", None)
@@ -317,8 +320,8 @@ chat_context = None, search_results = None, retrieval = None
                     private_chat=(chat_id is not None and int(chat_id) > 0),
                     correlation_id=None, chat_id=chat_id)
 
-services/factcheck_service.py:4492: 
-_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+services/factcheck_service.py:4492:
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
 services/factcheck_service.py:4267: in analyze_factcheck_scope
     return await sem.analyze_scope(
 services/factcheck_semantics.py:1172: in analyze_scope
@@ -326,7 +329,7 @@ services/factcheck_semantics.py:1172: in analyze_scope
 services/factcheck_semantics.py:1025: in _call_json
     return _parse_json_object(raw)
            ^^^^^^^^^^^^^^^^^^^^^^^
-_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
 
 raw = 'ок'
 
@@ -354,22 +357,22 @@ self = <tests.test_hot_config.TestServiceHotPoints object at 0x7dc49777dc70>
     async def test_factcheck_falls_back_to_settings_without_cache(self):
         from services.factcheck_service import FactCheckService
         from config.settings import settings
-    
+
         class _Agg:
             async def search(self, text, max_symbols):
                 self.last_max = max_symbols
                 return ""
-    
+
         class _Llm:
             async def generate(self, messages, temperature=None, **kwargs):
                 return "ок"
-    
+
         agg = _Agg()
         service = FactCheckService(agg, _Llm())
 >       await service.check_claim("цель")
 
-tests/test_hot_config.py:192: 
-_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/test_hot_config.py:192:
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
 
 self = <services.factcheck_service.FactCheckService object at 0x7dc495b7eb10>
 target_text = 'цель', user_hint = None, forward_source = None, chat_id = None
@@ -389,10 +392,10 @@ chat_context = None, search_results = None, retrieval = None
         contract: scope -> real semantic retrieval -> assessments -> Writer
         verification -> accepted text/verified-only.  No raw draft fallback."""
         started = time.monotonic()
-    
+
         def duration_ms() -> int:
             return int((time.monotonic() - started) * 1000)
-    
+
         try:
             from services import factcheck_semantics as sem
             scope = (getattr(retrieval, "semantic_scope", None)

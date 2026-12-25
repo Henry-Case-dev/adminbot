@@ -1,4 +1,5 @@
 # FCT-224 adjacent-subsystem regression groups on HEAD 69676d2b273f499c3a795a53ac79a9998b2e0b68 (product candidate b5d1dda52, deployed 2.58.390 bad649365)
+# identity note: product/test bytes match between candidate b5d1dda523413798a09799954b6c2e23e9d7e0a4 and deployed 2.58.390 bad649365e67471ae4e5c03080ac1e919cf7257b except version pin (config/settings.py, tests/test_r04_04_qrng_matrix.py); deployed commit also carries release evidence/map metadata.
 ==================== direct ====================
 # cmd: pytest -q tests/test_direct_chat.py tests/test_direct_chat_handlers.py tests/test_asap7_direct_l1.py
 /scratch/r05-venv312/lib/python3.12/site-packages/pytest_asyncio/plugin.py:306: PytestDeprecationWarning: The configuration option "asyncio_default_fixture_loop_scope" is unset.
@@ -142,7 +143,7 @@ speech_on = None
             projection=projection)
         payload = "\n".join(str(b) for b in blocks if b)
         speech_part = _without_alias_map(payload)
-    
+
         _assert_no_service_ids(speech_part)
         _assert_all_labels_resolve(speech_part, projection)
         # Абсолютное время и «Переслано:» — не заменяются порядком.
@@ -218,8 +219,8 @@ tmp_file_path = ['/scratch/temp/intelligence/adminbot-3c68d624037f/tmp/pytest-of
         await youtube_mod.youtube_handler(msg, bot=bot)
 >       bot.download.assert_awaited()
 
-tests/test_youtube_video_media.py:291: 
-_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/test_youtube_video_media.py:291:
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
 
 self = <AsyncMock name='mock.download' id='128547532642960'>
 
@@ -247,10 +248,10 @@ tmp_file_path = ['/scratch/temp/intelligence/adminbot-3c68d624037f/tmp/pytest-of
         memory.memorize_facts = AsyncMock()
         svc, transcriber = _setup(db=db, memory=memory)
         bot = _make_bot()
-    
+
         async def _boom(file_id, destination=None):
             raise RuntimeError("сеть упала")
-    
+
         bot.download = AsyncMock(side_effect=_boom)
         msg = _make_media_msg(text="Бот, транскрипт", video=_media(file_id="f"))
         await youtube_mod.youtube_handler(msg, bot=bot)
@@ -280,8 +281,8 @@ tmp_file_path = ['/scratch/temp/intelligence/adminbot-3c68d624037f/tmp/pytest-of
         transcriber.transcribe_voice.assert_awaited_once()
 >       bot.download.assert_awaited()
 
-tests/test_youtube_video_media.py:548: 
-_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/test_youtube_video_media.py:548:
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
 
 self = <AsyncMock name='mock.download' id='128547568467696'>
 
@@ -305,13 +306,13 @@ reaction_env = (<Dispatcher '0x74e9ce3eea20'>, <AsyncMock id='128547536435872'>)
         """Медиа-триггер консьюмится роутером 0e → апдейт НЕ доходит до
         реакций (slavik catch-all молчит, ровно один ответ — транскрипт)."""
         from aiogram.types import Update, Video
-    
+
         dp, bot = reaction_env
         video = Video(file_id="fid", file_unique_id="fu", width=320,
                       height=240, duration=10, file_size=1000)
         msg = _make_reaction_msg("Бот, транскрипт", video=video)
         await dp.feed_update(bot, Update(update_id=1, message=msg))
-    
+
         sent = _sent_texts(bot)
         assert len(sent) == 1, sent
 >       assert sent[0].startswith("<b>Славик</b> 🗣:")
@@ -436,16 +437,16 @@ tmp_path = PosixPath('/scratch/temp/intelligence/adminbot-3c68d624037f/tmp/pytes
         """F2 (R17): `/api/status` не отдаёт `*_fingerprint` и значение
         `state.key_fingerprint`; `last_batch` — только `config_matches`."""
         from services.status_service import StatusService
-    
+
         async def _no_health(self, module_id, base_url, key, model="",
                              kind="chat"):
             return {"ok": False, "status": "not_configured",
                     "http_status": None, "latency_ms": None,
                     "checked_at": None}
-    
+
         async def _no_uptime(self, pg):
             return []
-    
+
         monkeypatch.setattr(StatusService, "_check_health", _no_health)
         monkeypatch.setattr(StatusService, "fetch_uptime_rows", _no_uptime)
         svc, fingerprint = self._bind_status_service(monkeypatch, tmp_path)
@@ -453,8 +454,8 @@ tmp_path = PosixPath('/scratch/temp/intelligence/adminbot-3c68d624037f/tmp/pytes
 >           resp = api_env.get("/api/status", headers=_hdr())
                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
-tests/test_qrng_p1_isolation.py:847: 
-_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/test_qrng_p1_isolation.py:847:
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
 /scratch/r05-venv312/lib/python3.12/site-packages/httpx/_client.py:1053: in get
     return self.request(
 /scratch/r05-venv312/lib/python3.12/site-packages/starlette/testclient.py:518: in request
@@ -550,7 +551,7 @@ web/api/routes.py:4658: in get_status
     return await status.build_snapshot(
 services/status_service.py:1593: in build_snapshot
     cards = await asyncio.gather(
-_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
 
 self = <services.status_service.StatusService object at 0x7de667d77680>
 provider = {'module_id': 'llm_main', 'module_title': 'Прямые ответы', 'group_id': 'llm_functions', 'group_title': 'Основные функции ИИ', ...}
@@ -560,7 +561,7 @@ is_global_admin = True, use_cached = False
                               is_global_admin: bool = False,
                               use_cached: bool = False) -> dict:
         """Карточка провайдера: group/display + key-маска + реальный health.
-    
+
         ADR-109-3: health — POST probe, кэш по module_id. B1/OD8: module_id/
         module_title/model_source + запись сэмпла в leak-safe историю."""
         module_id = provider.get("module_id") or provider["provider"]

@@ -1,0 +1,49 @@
+# cmd: ADMINBOT_SKIP_DOTENV=1 PYTHONDONTWRITEBYTECODE=1 /scratch/r05-venv312/bin/python plans/features/fc-trust-01/evidence/reconcile-2.58.390/probes/probe_fct317_max_symbols.py
+# run checkout HEAD: ea5cf1b49a9c3f4128dd8412cb113567efd07ee6 (docs/evidence reconciliation branch; product/test files match product candidate)
+# product candidate: b5d1dda523413798a09799954b6c2e23e9d7e0a4
+# deployed commit: bad649365e67471ae4e5c03080ac1e919cf7257b (2.58.390)
+# identity note: product/test bytes match between candidate b5d1dda52 and deployed bad649365 except version pin (config/settings.py, tests/test_r04_04_qrng_matrix.py); deployed commit also carries release evidence/map metadata.
+/scratch/r05-venv312/lib/python3.12/site-packages/urllib3/contrib/socks.py:50: DependencyWarning: SOCKS support in urllib3 requires the installation of optional dependencies: specifically, PySocks.  For more information, see https://urllib3.readthedocs.io/en/latest/advanced-usage.html#socks-proxies
+  warnings.warn(
+model_capacity: unknown model 'deepseek-v4-flash' — planning window=1000000 (CHAT_UNKNOWN_MODEL_WINDOW, estimated, НЕ provider-verified); точное окно даст каталог провайдера/реестр
+[composer] temporary personality unreadable
+Traceback (most recent call last):
+  File "/scratch/worktrees/b09e23f3a1543f6e/fc-trust-01-reconcile-2026-12--0b92843f1c20-942206a8/services/prompt_composer.py", line 961, in resolve_core_ref
+    int(chat_id), PERSONALITY_OVERRIDE_KEY)
+    ^^^^^^^^^^^^
+TypeError: int() argument must be a string, a bytes-like object or a real number, not 'NoneType'
+[composer] personality unavailable — safe base resolved | chat=None | reason=overlay_error
+[composer] temporary personality unreadable
+Traceback (most recent call last):
+  File "/scratch/worktrees/b09e23f3a1543f6e/fc-trust-01-reconcile-2026-12--0b92843f1c20-942206a8/services/prompt_composer.py", line 961, in resolve_core_ref
+    int(chat_id), PERSONALITY_OVERRIDE_KEY)
+    ^^^^^^^^^^^^
+TypeError: int() argument must be a string, a bytes-like object or a real number, not 'NoneType'
+[composer] personality unavailable — safe base resolved | chat=None | reason=overlay_error
+APP_VERSION=2.58.390
+settings.FACTCHECK_MAX_SYMBOLS=4000
+PASS: active verbalizer prompt has runtime {max_symbols} placeholder
+case=hot_cache result='дерзкий вердикт' steps=['semantic_scope_analyze', 'semantic_assess_evidence', 'temporal_verdict', 'temporal_validator', 'temporal_verbalize', 'semantic_verify_writer']
+case=hot_cache search_calls=['проверка земля плоская'] max_args=[2500]
+PASS: hot_cache: active check_claim returned verified writer text
+PASS: hot_cache: temporal_verbalize system prompt captured
+PASS: hot cache 555 substituted into real Writer system prompt
+PASS: hot cache path leaves no {max_symbols} placeholder
+PASS: hot cache path does not silently use settings default 4000
+PASS: max_symbols-only hot cache leaves cooldown at settings default
+case=settings_fallback result='дерзкий вердикт' steps=['semantic_scope_analyze', 'semantic_assess_evidence', 'temporal_verdict', 'temporal_validator', 'temporal_verbalize', 'semantic_verify_writer']
+case=settings_fallback search_calls=['проверка земля плоская'] max_args=[2500]
+PASS: settings_fallback: active check_claim returned verified writer text
+PASS: settings_fallback: temporal_verbalize system prompt captured
+PASS: no-cache fallback substitutes settings 4000
+PASS: fallback path leaves no {max_symbols} placeholder
+PASS: fallback path does not retain hot cache value
+separation_limits={"base_seconds": 120.0, "budget_known": true, "budget_source": "default", "budgets_enabled": true, "claim_portion": 32, "excerpt_chars": 600, "max_seconds": 600.0, "page_size": 20, "primary_fetches": 2, "refine_calls": 24, "search_text_chars": 100000, "sources": {"flags.budgets_enabled": "default", "limits.factcheck_claim_portion": "default", "limits.factcheck_excerpt_chars": "default", "limits.factcheck_max_queries_total": "default", "limits.factcheck_page_size": "default", "limits.factcheck_primary_fetches": "default", "limits.factcheck_refine_calls": "default", "limits.factcheck_retrieval_seconds": "default", "limits.factcheck_retrieval_seconds_max": "default", "limits.factcheck_search_text_chars": "default"}, "total_queries": 64}
+PASS: search_text_chars evidence budget stays separate from max_symbols
+PASS: retrieval time budgets stay separate from max_symbols
+PASS: query-count budget stays separate from max_symbols
+PASS: hot max_symbols value is read independently
+PASS: cooldown key is independently read from hot cache
+PASS: cooldown value is not conflated with answer length
+ALL CHECKS PASSED
+EXIT=0

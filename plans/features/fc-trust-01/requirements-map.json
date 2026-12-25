@@ -417,8 +417,8 @@
           "type": "test",
           "candidate_commit": "b5d1dda523413798a09799954b6c2e23e9d7e0a4",
           "artifact_path": "plans/features/fc-trust-01/evidence/reconcile-2.58.390/raw/fct011_control_base_2.58.390.txt",
-          "artifact_sha256": "f24d4b1d20a806ae027a26a7b84ed3cc9268e32f9823e973e1f6cff231fc3280",
-          "ref": "plans/features/fc-trust-01/evidence/reconcile-2.58.390/raw/fct011_control_base_2.58.390.txt sha256=f24d4b1d20a806ae027a26a7b84ed3cc9268e32f9823e973e1f6cff231fc3280",
+          "artifact_sha256": "06a27ec882032b537abe20fd58b93bfd87d932ac89c8f2bb486abc88c09f7a18",
+          "ref": "plans/features/fc-trust-01/evidence/reconcile-2.58.390/raw/fct011_control_base_2.58.390.txt sha256=06a27ec882032b537abe20fd58b93bfd87d932ac89c8f2bb486abc88c09f7a18",
           "observation": "Candidate-bound rerun on HEAD 69676d2b273f499c3a795a53ac79a9998b2e0b68 (product/test candidate b5d1dda52; deployed 2.58.390 bad649365): TestFCT011ControlBase 3 passed, exit 0 — control markers absent from product, semantic retrieval finds material without control links, off-topic material not prebaked answer. No live provider/Telegram claimed."
         }
       ],
@@ -962,12 +962,20 @@
           "type": "test",
           "candidate_commit": "b5d1dda523413798a09799954b6c2e23e9d7e0a4",
           "artifact_path": "plans/features/fc-trust-01/evidence/reconcile-2.58.390/raw/fct317_clean_2.58.390.txt",
-          "artifact_sha256": "54573cce65cab356d6d69aab2bb53a5df796e3a1c5e479eb55760626d6bebdd4",
-          "ref": "plans/features/fc-trust-01/evidence/reconcile-2.58.390/raw/fct317_clean_2.58.390.txt sha256=54573cce65cab356d6d69aab2bb53a5df796e3a1c5e479eb55760626d6bebdd4",
-          "observation": "Candidate-bound rerun on HEAD 69676d2b273f499c3a795a53ac79a9998b2e0b68 (product/test candidate b5d1dda52; deployed 2.58.390 bad649365): tests/test_fc_trust_retrieval.py, test_factcheck_resources.py, test_evol_fc_admission.py, test_debug_config.py = 127 passed, exit 0. Answer length (limits.factcheck_max_symbols), search-evidence budget/retrieval limits, cooldown and single-flight/antispam remain separate and configurable. Unrelated stale test_hot_config non-JSON mocks (2 failures) are recorded in fct317_limits_antispam_2.58.390.txt and are not claimed as FC-TRUST regression."
+          "artifact_sha256": "7df0495d2e81a8d7f173785e52fe43b3653d0cf1787a27be520d132d9acbdd1f",
+          "ref": "plans/features/fc-trust-01/evidence/reconcile-2.58.390/raw/fct317_clean_2.58.390.txt sha256=7df0495d2e81a8d7f173785e52fe43b3653d0cf1787a27be520d132d9acbdd1f",
+          "observation": "Candidate-bound rerun on HEAD 69676d2b273f499c3a795a53ac79a9998b2e0b68 (product/test candidate b5d1dda52; deployed 2.58.390 bad649365): tests/test_fc_trust_retrieval.py, test_factcheck_resources.py, test_evol_fc_admission.py, test_debug_config.py = 127 passed, exit 0. Covers search-evidence/retrieval limits, cooldown/single-flight antispam, and factcheck param registration/seeding; this suite alone does not assert active max_symbols Writer-prompt wiring (proved by the probe entry below). In the combined run tests/test_hot_config.py has 2 failures because its mocks return non-JSON to the active structured scope before legacy assertions; recorded in fct317_limits_antispam_2.58.390.txt and not used as FCT-317 active-wiring proof."
+        },
+        {
+          "type": "test",
+          "candidate_commit": "b5d1dda523413798a09799954b6c2e23e9d7e0a4",
+          "artifact_path": "plans/features/fc-trust-01/evidence/reconcile-2.58.390/raw/fct317_max_symbols_wiring_2.58.390.txt",
+          "artifact_sha256": "bc5105c85251bcc8a20ad93c806a3f6d9592a8f54f595c43777c37c21380300d",
+          "ref": "plans/features/fc-trust-01/evidence/reconcile-2.58.390/raw/fct317_max_symbols_wiring_2.58.390.txt sha256=bc5105c85251bcc8a20ad93c806a3f6d9592a8f54f595c43777c37c21380300d",
+          "observation": "Candidate-bound deterministic active-path probe (source: plans/features/fc-trust-01/evidence/reconcile-2.58.390/probes/probe_fct317_max_symbols.py) on checkout HEAD ea5cf1b49a9c3f4128dd8412cb113567efd07ee6 (product/test bytes match candidate b5d1dda52; deployed 2.58.390 bad649365): real FactCheckService.check_claim -> check_claim_envelope -> _temporal_verbalize; hot cache limits.factcheck_max_symbols=555 is substituted into the Writer system prompt ('ОБЪЕМ: не более 555 символов', no {max_symbols} placeholder), no-cache fallback uses settings FACTCHECK_MAX_SYMBOLS=4000; search-evidence budgets (search_text_chars=100000, retrieval 120/600s, total_queries=64) and limits.factcheck_cooldown_seconds remain separate; ALL CHECKS PASSED, exit 0. Active structured search passes legacy compatibility arg 2500 to SearchAggregator (which no longer slices results); answer length is governed by the Writer prompt, not search-evidence budget."
         }
       ],
-      "status_note": "Reconciled 2026-12-25 against 2.58.390: historical independent review-r2 approved VERIFIED on 2.58.275; candidate-bound focused suite 127 passed on 2.58.390 product bytes. Stale test_hot_config failures excluded and documented; old raw evidence paths absent from current HEAD are historical gaps."
+      "status_note": "Reconciled 2026-12-25 against 2.58.390: historical independent review-r2 approved VERIFIED on 2.58.275; candidate-bound focused suite 127 passed and deterministic active-path probe ALL CHECKS PASSED on product bytes b5d1dda52 / deployed bad649365 (hot cache 555 and settings fallback 4000 substituted into real Writer system prompt; evidence budgets and cooldown remain separate). 2 failing test_hot_config legacy-mock tests remain visible and are not used as proof; old raw evidence paths absent from current HEAD are historical gaps."
     },
     {
       "source_id": "MAN-FCT-27",
@@ -1828,8 +1836,8 @@
           "type": "test",
           "candidate_commit": "b5d1dda523413798a09799954b6c2e23e9d7e0a4",
           "artifact_path": "plans/features/fc-trust-01/evidence/reconcile-2.58.390/raw/fct011_control_base_2.58.390.txt",
-          "artifact_sha256": "f24d4b1d20a806ae027a26a7b84ed3cc9268e32f9823e973e1f6cff231fc3280",
-          "ref": "plans/features/fc-trust-01/evidence/reconcile-2.58.390/raw/fct011_control_base_2.58.390.txt sha256=f24d4b1d20a806ae027a26a7b84ed3cc9268e32f9823e973e1f6cff231fc3280",
+          "artifact_sha256": "06a27ec882032b537abe20fd58b93bfd87d932ac89c8f2bb486abc88c09f7a18",
+          "ref": "plans/features/fc-trust-01/evidence/reconcile-2.58.390/raw/fct011_control_base_2.58.390.txt sha256=06a27ec882032b537abe20fd58b93bfd87d932ac89c8f2bb486abc88c09f7a18",
           "observation": "Candidate-bound rerun on HEAD 69676d2b273f499c3a795a53ac79a9998b2e0b68 (product/test candidate b5d1dda52; deployed 2.58.390 bad649365): TestFCT011ControlBase 3 passed, exit 0 — control markers absent from product, semantic retrieval finds material without control links, off-topic material not prebaked answer. No live provider/Telegram claimed."
         }
       ],
@@ -1879,8 +1887,8 @@
           "type": "test",
           "candidate_commit": "b5d1dda523413798a09799954b6c2e23e9d7e0a4",
           "artifact_path": "plans/features/fc-trust-01/evidence/reconcile-2.58.390/raw/fct011_control_base_2.58.390.txt",
-          "artifact_sha256": "f24d4b1d20a806ae027a26a7b84ed3cc9268e32f9823e973e1f6cff231fc3280",
-          "ref": "plans/features/fc-trust-01/evidence/reconcile-2.58.390/raw/fct011_control_base_2.58.390.txt sha256=f24d4b1d20a806ae027a26a7b84ed3cc9268e32f9823e973e1f6cff231fc3280",
+          "artifact_sha256": "06a27ec882032b537abe20fd58b93bfd87d932ac89c8f2bb486abc88c09f7a18",
+          "ref": "plans/features/fc-trust-01/evidence/reconcile-2.58.390/raw/fct011_control_base_2.58.390.txt sha256=06a27ec882032b537abe20fd58b93bfd87d932ac89c8f2bb486abc88c09f7a18",
           "observation": "Candidate-bound rerun on HEAD 69676d2b273f499c3a795a53ac79a9998b2e0b68 (product/test candidate b5d1dda52; deployed 2.58.390 bad649365): TestFCT011ControlBase 3 passed, exit 0 — control markers absent from product, semantic retrieval finds material without control links, off-topic material not prebaked answer. No live provider/Telegram claimed."
         }
       ],
@@ -1930,8 +1938,8 @@
           "type": "test",
           "candidate_commit": "b5d1dda523413798a09799954b6c2e23e9d7e0a4",
           "artifact_path": "plans/features/fc-trust-01/evidence/reconcile-2.58.390/raw/fct011_control_base_2.58.390.txt",
-          "artifact_sha256": "f24d4b1d20a806ae027a26a7b84ed3cc9268e32f9823e973e1f6cff231fc3280",
-          "ref": "plans/features/fc-trust-01/evidence/reconcile-2.58.390/raw/fct011_control_base_2.58.390.txt sha256=f24d4b1d20a806ae027a26a7b84ed3cc9268e32f9823e973e1f6cff231fc3280",
+          "artifact_sha256": "06a27ec882032b537abe20fd58b93bfd87d932ac89c8f2bb486abc88c09f7a18",
+          "ref": "plans/features/fc-trust-01/evidence/reconcile-2.58.390/raw/fct011_control_base_2.58.390.txt sha256=06a27ec882032b537abe20fd58b93bfd87d932ac89c8f2bb486abc88c09f7a18",
           "observation": "Candidate-bound rerun on HEAD 69676d2b273f499c3a795a53ac79a9998b2e0b68 (product/test candidate b5d1dda52; deployed 2.58.390 bad649365): TestFCT011ControlBase 3 passed, exit 0 — control markers absent from product, semantic retrieval finds material without control links, off-topic material not prebaked answer. No live provider/Telegram claimed."
         }
       ],
@@ -1981,8 +1989,8 @@
           "type": "test",
           "candidate_commit": "b5d1dda523413798a09799954b6c2e23e9d7e0a4",
           "artifact_path": "plans/features/fc-trust-01/evidence/reconcile-2.58.390/raw/fct011_control_base_2.58.390.txt",
-          "artifact_sha256": "f24d4b1d20a806ae027a26a7b84ed3cc9268e32f9823e973e1f6cff231fc3280",
-          "ref": "plans/features/fc-trust-01/evidence/reconcile-2.58.390/raw/fct011_control_base_2.58.390.txt sha256=f24d4b1d20a806ae027a26a7b84ed3cc9268e32f9823e973e1f6cff231fc3280",
+          "artifact_sha256": "06a27ec882032b537abe20fd58b93bfd87d932ac89c8f2bb486abc88c09f7a18",
+          "ref": "plans/features/fc-trust-01/evidence/reconcile-2.58.390/raw/fct011_control_base_2.58.390.txt sha256=06a27ec882032b537abe20fd58b93bfd87d932ac89c8f2bb486abc88c09f7a18",
           "observation": "Candidate-bound rerun on HEAD 69676d2b273f499c3a795a53ac79a9998b2e0b68 (product/test candidate b5d1dda52; deployed 2.58.390 bad649365): TestFCT011ControlBase 3 passed, exit 0 — control markers absent from product, semantic retrieval finds material without control links, off-topic material not prebaked answer. No live provider/Telegram claimed."
         }
       ],
@@ -5747,8 +5755,8 @@
           "type": "test",
           "candidate_commit": "b5d1dda523413798a09799954b6c2e23e9d7e0a4",
           "artifact_path": "plans/features/fc-trust-01/evidence/reconcile-2.58.390/raw/fct135_context_regression_2.58.390.txt",
-          "artifact_sha256": "81096b486e600a075fd84fc6e82814f8ef5cc6ec6dfedfdf8484717d803a7d09",
-          "ref": "plans/features/fc-trust-01/evidence/reconcile-2.58.390/raw/fct135_context_regression_2.58.390.txt sha256=81096b486e600a075fd84fc6e82814f8ef5cc6ec6dfedfdf8484717d803a7d09",
+          "artifact_sha256": "e8e6359d7687173a65a8201066cf2d143d42d430ceadda338b514b86786757d8",
+          "ref": "plans/features/fc-trust-01/evidence/reconcile-2.58.390/raw/fct135_context_regression_2.58.390.txt sha256=e8e6359d7687173a65a8201066cf2d143d42d430ceadda338b514b86786757d8",
           "observation": "Candidate-bound focused regression on HEAD 69676d2b273f499c3a795a53ac79a9998b2e0b68: tests/test_evol_reply_context_consumers.py = 176 passed, 1 failed (exit 1). Failure is TestDirectWindowSpeech.test_global_context_carries_relations_without_service_ids: stale MagicMock message double has no from_user.first_name, so live_names puts \"<MagicMock ...>\" into UserResolutionMap instead of \"Вася — 10\"; product uses real Telegram first_name. Files unchanged 2.58.389→2.58.390; not an FC-TRUST regression, but row not VERIFIED."
         }
       ],
@@ -6914,8 +6922,8 @@
           "type": "test",
           "candidate_commit": "b5d1dda523413798a09799954b6c2e23e9d7e0a4",
           "artifact_path": "plans/features/fc-trust-01/evidence/reconcile-2.58.390/raw/fct175_search_aggregator_2.58.390.txt",
-          "artifact_sha256": "a3292602ed84d961a76177c625f84f8142097f9ea58aada5d7af2754226fae3f",
-          "ref": "plans/features/fc-trust-01/evidence/reconcile-2.58.390/raw/fct175_search_aggregator_2.58.390.txt sha256=a3292602ed84d961a76177c625f84f8142097f9ea58aada5d7af2754226fae3f",
+          "artifact_sha256": "1ee771a3b5271164a32a94f1137c0aa8dd547a7a6720abbffc6a6098f5f70820",
+          "ref": "plans/features/fc-trust-01/evidence/reconcile-2.58.390/raw/fct175_search_aggregator_2.58.390.txt sha256=1ee771a3b5271164a32a94f1137c0aa8dd547a7a6720abbffc6a6098f5f70820",
           "observation": "Candidate-bound check on HEAD 69676d2b273f499c3a795a53ac79a9998b2e0b68 (product/test candidate b5d1dda52; deployed 2.58.390 bad649365): env TAVILY_API_KEY/EXA_API_KEY presence booleans false (values never read/printed); real services.search_aggregator.SearchAggregator instantiated with no configured provider keys; tests/test_search_aggregator.py + tests/test_search_source_dates.py = 54 passed, exit 0 using real SearchAggregator class and real provider URLs with httpx.MockTransport (not fake SearchAggregator). No live provider/key E2E is claimed."
         },
         {
@@ -7259,8 +7267,8 @@
           "type": "test",
           "candidate_commit": "b5d1dda523413798a09799954b6c2e23e9d7e0a4",
           "artifact_path": "plans/features/fc-trust-01/evidence/reconcile-2.58.390/raw/fct222_probe_2.58.390.txt",
-          "artifact_sha256": "e29a2af39284628693b837d88559663b7b2f35fba27aadcb6019129c79111240",
-          "ref": "plans/features/fc-trust-01/evidence/reconcile-2.58.390/raw/fct222_probe_2.58.390.txt sha256=e29a2af39284628693b837d88559663b7b2f35fba27aadcb6019129c79111240",
+          "artifact_sha256": "fa4454e203de2de457776b093df287bbfaec96989c7d659ace5bb32be165650d",
+          "ref": "plans/features/fc-trust-01/evidence/reconcile-2.58.390/raw/fct222_probe_2.58.390.txt sha256=fa4454e203de2de457776b093df287bbfaec96989c7d659ace5bb32be165650d",
           "observation": "Candidate-bound probe on HEAD 69676d2b273f499c3a795a53ac79a9998b2e0b68: TestFCT222FiveDistinctions 2 failed (exit 1) on two intentionally changed contracts after 2.58.275 — structured proof basis requires {\"kind\":\"calculation\",\"claim_ids\":[...]} and R05-FC renderer no longer auto-emits \"Недостаточно данных для проверки\" (unknown visible text begins \"Разбор.\"). Storage still keeps all five distinct codes; no product change made in reconciliation."
         }
       ],
@@ -7320,21 +7328,21 @@
           "type": "test",
           "candidate_commit": "b5d1dda523413798a09799954b6c2e23e9d7e0a4",
           "artifact_path": "plans/features/fc-trust-01/evidence/reconcile-2.58.390/raw/fct224_groups_2.58.390.txt",
-          "artifact_sha256": "676a269a524f02e5c843fa9eeb06c0bfb04e33b921d447b796b1c67b9dc7434f",
-          "ref": "plans/features/fc-trust-01/evidence/reconcile-2.58.390/raw/fct224_groups_2.58.390.txt sha256=676a269a524f02e5c843fa9eeb06c0bfb04e33b921d447b796b1c67b9dc7434f",
-          "observation": "Candidate-bound broad adjacent-subsystem regression on HEAD 69676d2b273f499c3a795a53ac79a9998b2e0b68 (product candidate b5d1dda52; deployed 2.58.390 bad649365): direct 273 passed/2 failed; search 73 passed; vision 25 passed/38 skipped; reply_media 151 passed/5 failed; commands_admin 106 passed; style_qrng 152 passed/3 failed; selfdiag 142 passed; memory_history 96 passed/1 skipped; pg 47 passed; summary_memory timed out in fixture teardown. All failing files are unchanged between deployed 2.58.389 and 2.58.390; failures are stale/pre-existing test expectations (live_names, media trigger phrases, QRNG schema count 68 vs 48, status_service signature, MagicMock first_name), not FC-TRUST changed files. Regression executed; failures remain visible and row is not declared VERIFIED."
+          "artifact_sha256": "7a0b663edbe33f197ae790efedb817996c4fa4c87ac8cbd64477ff09895788a9",
+          "ref": "plans/features/fc-trust-01/evidence/reconcile-2.58.390/raw/fct224_groups_2.58.390.txt sha256=7a0b663edbe33f197ae790efedb817996c4fa4c87ac8cbd64477ff09895788a9",
+          "observation": "Candidate-bound broad adjacent-subsystem regression on HEAD 69676d2b273f499c3a795a53ac79a9998b2e0b68 (product candidate b5d1dda52; deployed 2.58.390 bad649365): direct 273 passed/2 failed; search 73 passed; vision 25 passed/38 skipped; reply_media 151 passed/5 failed; commands_admin 106 passed; style_qrng 152 passed/3 failed; selfdiag 142 passed; memory_history 96 passed/1 skipped; pg 47 passed; summary_memory timed out in fixture teardown. Files of all failing/timeout tests are unchanged between deployed 2.58.389 and 2.58.390 (git diff empty). Observed failures/timeout remain; per-failure root-cause classification and green PASS are not claimed. Row is not declared VERIFIED."
         },
         {
           "type": "test",
           "candidate_commit": "b5d1dda523413798a09799954b6c2e23e9d7e0a4",
           "artifact_path": "plans/features/fc-trust-01/evidence/reconcile-2.58.390/raw/fct224_summary_memory_rerun_2.58.390.txt",
-          "artifact_sha256": "bd4607e3309ee73a2ffb2422f0f4e7782a0145c491c546974f330ebeedbdabe9",
-          "ref": "plans/features/fc-trust-01/evidence/reconcile-2.58.390/raw/fct224_summary_memory_rerun_2.58.390.txt sha256=bd4607e3309ee73a2ffb2422f0f4e7782a0145c491c546974f330ebeedbdabe9",
-          "observation": "Standalone rerun of tests/test_summary_memory.py on HEAD 69676d2b273f499c3a795a53ac79a9998b2e0b68: individual previously hanging test passed in isolation (1 passed), while full file rerun reproduced the pre-existing fixture teardown timeout/exit 1. Files unchanged between 2.58.389 and 2.58.390; no green PASS claimed for the timed-out file."
+          "artifact_sha256": "09460e5e1363c3aca1cf0908eaf950db565e6bcb87c11aa98b67a8f86ee03493",
+          "ref": "plans/features/fc-trust-01/evidence/reconcile-2.58.390/raw/fct224_summary_memory_rerun_2.58.390.txt sha256=09460e5e1363c3aca1cf0908eaf950db565e6bcb87c11aa98b67a8f86ee03493",
+          "observation": "Standalone rerun of tests/test_summary_memory.py on HEAD 69676d2b273f499c3a795a53ac79a9998b2e0b68: individual previously hanging test passed in isolation (1 passed), while full file rerun reproduced the fixture teardown timeout/exit 1. Files unchanged between 2.58.389 and 2.58.390; no green PASS claimed for the timed-out file and per-failure root cause is not classified."
         }
       ],
       "current_task_line": 11021,
-      "status_note": "Reconciled 2026-12-25 against 2.58.390 (split requested by owner audit 2026-12-25): (1) mandatory local regression over adjacent domains actually executed on candidate bytes (direct/search/vision/reply-media/commands/admin/style/QRNG/selfdiag/memory/history/PG/summary-memory) — see raw results with honest failures/timeouts; (2) delivered code confirmed in 2.58.390 (bad649365; product candidate b5d1dda52); (3) no external observation applies. Failures are pre-existing stale tests in files unchanged 2.58.389→2.58.390; no fake PASS, row REVIEW pending independent regression assessment."
+      "status_note": "Reconciled 2026-12-25 against 2.58.390 (split requested by owner audit 2026-12-25): (1) mandatory local regression over adjacent domains actually executed on candidate bytes (direct/search/vision/reply-media/commands/admin/style/QRNG/selfdiag/memory/history/PG/summary-memory) — see raw results with observed failures/timeouts; (2) delivered code confirmed in 2.58.390 (bad649365; product candidate b5d1dda52); (3) no external observation applies. Files of failing/timeout tests are unchanged 2.58.389→2.58.390; root causes were not separately classified, no fake PASS, row REVIEW pending independent regression assessment."
     },
     {
       "source_id": "L00284",
@@ -8249,7 +8257,7 @@
     "candidate_commit": "b5d1dda523413798a09799954b6c2e23e9d7e0a4",
     "head_commit": "69676d2b273f499c3a795a53ac79a9998b2e0b68",
     "previous_deployed": "ab2b593493f696f68d4428effcf4dc09876a016c / 2.58.389",
-    "scope": "Reconcile FC-TRUST-01 requirements map against deployed production 2.58.390 and owner audit 2026-12-25: separate mandatory simulation verification, delivered code confirmation and optional external observation; do not fake PASS for FCT-175/FCT-223/FCT-224; move only historically independently approved and currently candidate-verified FCT-011 x4 + MAN-FCT-11 and FCT-317 to VERIFIED. No product behavior changes; owner prompts/Personality/Style/Expression/settings/tariffs/PERMsoc untouched.",
+    "scope": "Reconcile FC-TRUST-01 requirements map against deployed production 2.58.390 and owner audit 2026-12-25: separate mandatory simulation verification, delivered code confirmation and optional external observation; do not fake PASS for FCT-175/FCT-223/FCT-224; move only historically independently approved and currently candidate-verified FCT-011 x4 + MAN-FCT-11 and FCT-317 to VERIFIED. Correction 2026-12-25: FCT-317 active max_symbols Writer-prompt wiring proved by deterministic probe; raw-log candidate headings/whitespace cleaned; FCT-224 wording narrowed to observed facts. No product behavior changes; owner prompts/Personality/Style/Expression/settings/tariffs/PERMsoc untouched.",
     "owner_input": {
       "path": "plans/owner_inputs/2026-12-25-audit-release-2.58.386-390.md",
       "sha256": "521a49adccd963b4ca0cef8917453c298e08e9ab747e9836aab4e087d47e864c"
@@ -8294,7 +8302,7 @@
     "evidence_refs": [
       {
         "path": "plans/features/fc-trust-01/evidence/reconcile-2.58.390/reconciliation.md",
-        "sha256": "eed1404bad2fb18394317e7f325401fe48283cdf2f343b34f212f1563da3b36b"
+        "sha256": "07c11eeae24c88ae68b79461f8a28e62b1fc2ceedf5397de1a932d80c1e6a529"
       },
       {
         "path": "plans/owner_inputs/2026-12-25-audit-release-2.58.386-390.md",
@@ -8306,15 +8314,19 @@
       },
       {
         "path": "plans/features/fc-trust-01/evidence/reconcile-2.58.390/raw/fct011_control_base_2.58.390.txt",
-        "sha256": "f24d4b1d20a806ae027a26a7b84ed3cc9268e32f9823e973e1f6cff231fc3280"
+        "sha256": "06a27ec882032b537abe20fd58b93bfd87d932ac89c8f2bb486abc88c09f7a18"
       },
       {
         "path": "plans/features/fc-trust-01/evidence/reconcile-2.58.390/raw/fct317_clean_2.58.390.txt",
-        "sha256": "54573cce65cab356d6d69aab2bb53a5df796e3a1c5e479eb55760626d6bebdd4"
+        "sha256": "7df0495d2e81a8d7f173785e52fe43b3653d0cf1787a27be520d132d9acbdd1f"
+      },
+      {
+        "path": "plans/features/fc-trust-01/evidence/reconcile-2.58.390/raw/fct317_max_symbols_wiring_2.58.390.txt",
+        "sha256": "bc5105c85251bcc8a20ad93c806a3f6d9592a8f54f595c43777c37c21380300d"
       },
       {
         "path": "plans/features/fc-trust-01/evidence/reconcile-2.58.390/raw/fct175_search_aggregator_2.58.390.txt",
-        "sha256": "a3292602ed84d961a76177c625f84f8142097f9ea58aada5d7af2754226fae3f"
+        "sha256": "1ee771a3b5271164a32a94f1137c0aa8dd547a7a6720abbffc6a6098f5f70820"
       },
       {
         "path": "plans/features/fc-trust-01/evidence/reconcile-2.58.390/raw/available-model-2.58.390/summary.json",
@@ -8322,19 +8334,19 @@
       },
       {
         "path": "plans/features/fc-trust-01/evidence/reconcile-2.58.390/raw/fct224_groups_2.58.390.txt",
-        "sha256": "676a269a524f02e5c843fa9eeb06c0bfb04e33b921d447b796b1c67b9dc7434f"
+        "sha256": "7a0b663edbe33f197ae790efedb817996c4fa4c87ac8cbd64477ff09895788a9"
       },
       {
         "path": "plans/features/fc-trust-01/evidence/reconcile-2.58.390/raw/fct224_summary_memory_rerun_2.58.390.txt",
-        "sha256": "bd4607e3309ee73a2ffb2422f0f4e7782a0145c491c546974f330ebeedbdabe9"
+        "sha256": "09460e5e1363c3aca1cf0908eaf950db565e6bcb87c11aa98b67a8f86ee03493"
       },
       {
         "path": "plans/features/fc-trust-01/evidence/reconcile-2.58.390/raw/fct135_context_regression_2.58.390.txt",
-        "sha256": "81096b486e600a075fd84fc6e82814f8ef5cc6ec6dfedfdf8484717d803a7d09"
+        "sha256": "e8e6359d7687173a65a8201066cf2d143d42d430ceadda338b514b86786757d8"
       },
       {
         "path": "plans/features/fc-trust-01/evidence/reconcile-2.58.390/raw/fct222_probe_2.58.390.txt",
-        "sha256": "e29a2af39284628693b837d88559663b7b2f35fba27aadcb6019129c79111240"
+        "sha256": "fa4454e203de2de457776b093df287bbfaec96989c7d659ace5bb32be165650d"
       },
       {
         "path": "evidence/release-2.58.390-fc-trust/DEPLOY_FINAL.md",
@@ -8343,16 +8355,17 @@
     ],
     "checks": {
       "fct011_control_base": "TestFCT011ControlBase 3 passed, exit 0",
-      "fct317_clean_suite": "127 passed, exit 0 (test_fc_trust_retrieval, test_factcheck_resources, test_evol_fc_admission, test_debug_config)",
-      "fct317_stale_hot_config": "2 failed / 119 passed, exit 1 (stale non-JSON mock in test_hot_config; documented, not FC-TRUST regression)",
+      "fct317_clean_suite": "127 passed, exit 0 (test_fc_trust_retrieval, test_factcheck_resources, test_evol_fc_admission, test_debug_config): retrieval evidence budgets, cooldown/single-flight antispam, param registration; active max_symbols wiring proved separately by probe",
+      "fct317_stale_hot_config": "2 failed / 119 passed, exit 1: test_hot_config mocks return non-JSON in active structured scope before legacy assertions; failure documented and not used as active-wiring proof",
       "fct175_search_aggregator": "54 passed, exit 0; TAVILY/EXA key booleans false; no live provider claim",
       "fct223_available_model_simulation": "8/8 completed errors=[] (R1-R4 + A1/A14/A2/H1); real product path, simulated external boundary; no live claim",
-      "fct224_adjacent_regression": "groups passed/failed/timeout recorded in raw/fct224_groups_2.58.390.txt; failures/timeouts in files unchanged 2.58.389→2.58.390; no green PASS claimed",
+      "fct224_adjacent_regression": "groups passed/failed/timeout recorded in raw/fct224_groups_2.58.390.txt; files of failing/timeout tests unchanged 2.58.389→2.58.390; causes not separately classified; no green PASS claimed",
       "fct135_focused": "176 passed / 1 failed (stale MagicMock first_name fixture); exit 1",
       "fct222_probe": "2 failed (intentionally changed basis/renderer contracts); exit 1",
       "fc_trust_all": "330 passed, 7 skipped, exit 0 on product candidate b5d1dda52 / deployed bad649365",
       "fct113_fct192_assertion_relation": "176 passed, exit 0",
-      "baseline_confirmed": "Files failing adjacent tests are unchanged between deployed 2.58.389 (ab2b5934) and 2.58.390 (bad649365) per git diff; no product change in reconciliation slice."
+      "baseline_confirmed": "Files failing adjacent tests are unchanged between deployed 2.58.389 (ab2b5934) and 2.58.390 (bad649365) per git diff; no product change in reconciliation slice.",
+      "fct317_max_symbols_wiring": "ALL CHECKS PASSED, exit 0 — active check_claim Writer system prompt gets hot 555 / settings fallback 4000 with {max_symbols} substituted; search evidence budgets and cooldown remain separate"
     },
     "live_limit": "No real search provider keys, live LLM/vision providers or authorized live Telegram in this environment; current live external observation NOT performed and not claimed. Historical 2026-11-29 live record exists for 2.58.275 in fct-s7-live-accept-2026-11-29; optional external observation under owner directive 2026-12-24/Law 15 is non-blocking.",
     "previous_candidate_commit": "e8f3c253b650075dd8bbc26535d82064afbb0801"

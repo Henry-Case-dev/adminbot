@@ -1,4 +1,5 @@
 # FCT-222 probe on HEAD 69676d2b273f499c3a795a53ac79a9998b2e0b68 (product candidate b5d1dda52, deployed 2.58.390 bad649365)
+# identity note: product/test bytes match between candidate b5d1dda523413798a09799954b6c2e23e9d7e0a4 and deployed 2.58.390 bad649365e67471ae4e5c03080ac1e919cf7257b except version pin (config/settings.py, tests/test_r04_04_qrng_matrix.py); deployed commit also carries release evidence/map metadata.
 # cmd: pytest -q plans/features/fc-trust-01/evidence/fct-s0-s6-evidence-2026-11-29/probes/test_fct_s0_s6_evidence.py::TestFCT222FiveDistinctions
 /scratch/r05-venv312/lib/python3.12/site-packages/pytest_asyncio/plugin.py:306: PytestDeprecationWarning: The configuration option "asyncio_default_fixture_loop_scope" is unset.
 The event loop scope for asynchronous fixtures will default to the fixture scope. Future versions of pytest-asyncio will default the loop scope for asynchronous fixtures to "function" scope. Set the default fixture loop scope explicitly in order to avoid unexpected behavior in the future. Valid fixture loop scopes are: "function", "class", "module", "package", "session". Set it to "fixture-scope" to keep the current behavior.
@@ -13,14 +14,14 @@ tmp_path = PosixPath('/scratch/temp/intelligence/adminbot-3c68d624037f/tmp/pytes
 
     def test_storage_keeps_all_five_codes(self, tmp_path):
         """Хранение: durable событие + durable run-строка различают 5 классов.
-    
+
         Два реальных носителя: `mca_events.entity_ids` (execution_status/
         execution_cause/proof_basis) и `mca_factcheck_runs` (factual_verdict/
         verdict_uncertainty) — объединение различает все пять состояний.
         """
         states = _five_states()
         db = DatabaseService(str(tmp_path / "fct222.db"))
-    
+
         async def run() -> tuple[list[dict], list[dict]]:
             await db.initialize()
             try:
@@ -53,7 +54,7 @@ tmp_path = PosixPath('/scratch/temp/intelligence/adminbot-3c68d624037f/tmp/pytes
                 return events, runs
             finally:
                 await db.close()
-    
+
         events, runs = asyncio.run(run())
         assert len(events) == 5 and len(runs) == 5, (len(events), len(runs))
         runs_by_corr = {r["correlation_id"]: r for r in runs}
@@ -83,7 +84,7 @@ tmp_path = PosixPath('/scratch/temp/intelligence/adminbot-3c68d624037f/tmp/pytes
 >       assert matrix["probe-logical_proof"][2:] == ("logical", "supported",
                                                     ("basis",))
 E       AssertionError: assert ('evidence', 'supported', ()) == ('logical', '...', ('basis',))
-E         
+E
 E         At index 0 diff: 'evidence' != 'logical'
 E         Use -v to get more diff
 
@@ -116,7 +117,7 @@ self = <test_fct_s0_s6_evidence.TestFCT222FiveDistinctions object at 0x7ce9561b7
         assert texts["logical_proof"] == "Подтверждается"
 >       assert texts["unknown"] == "Недостаточно данных для проверки"
 E       AssertionError: assert 'Разбор.' == 'Недостаточно... для проверки'
-E         
+E
 E         - Недостаточно данных для проверки
 E         + Разбор.
 
