@@ -76,5 +76,108 @@
     "outcome": "clarification",
     "parameter": "event_author",
     "question": "В обращении назван конкретный участник, но выбран другой автор события. Уточни, чьи сообщения должны запускать поручение: выбери из списка или напиши @username."
+  },
+  "action_router_current_topic": {
+    "dispatch_status": "handled",
+    "trusted_context_supplied": true,
+    "raw_message_thread_id": 10,
+    "trusted_forum_topic": 10,
+    "session_thread_id": 10,
+    "planner_seen_thread_ids": [
+      10
+    ],
+    "stage": "preview",
+    "clarification_parameter": null,
+    "question": null,
+    "plan_trigger": {
+      "kind": "event",
+      "event": "message",
+      "user_id": 101,
+      "thread_id": 10,
+      "every_n": 5,
+      "source": "message"
+    },
+    "orders": 0,
+    "invoices": 0,
+    "matches": {
+      "topic_10": true,
+      "topic_77": false,
+      "no_topic": false
+    }
+  },
+  "action_router_omitted_topic": {
+    "dispatch_status": "handled",
+    "trusted_context_supplied": true,
+    "raw_message_thread_id": 10,
+    "trusted_forum_topic": 10,
+    "session_thread_id": 10,
+    "planner_seen_thread_ids": [
+      10
+    ],
+    "stage": "preview",
+    "clarification_parameter": "topic",
+    "question": "Уточни, к какой теме чата относится поручение: в эту тему (№10), во весь чат или в другую тему — напиши её номер.",
+    "plan_trigger": null,
+    "orders": 0,
+    "invoices": 0
+  },
+  "action_router_ungrounded_other_77": {
+    "dispatch_status": "handled",
+    "trusted_context_supplied": true,
+    "raw_message_thread_id": 10,
+    "trusted_forum_topic": 10,
+    "session_thread_id": 10,
+    "planner_seen_thread_ids": [
+      10
+    ],
+    "stage": "preview",
+    "clarification_parameter": "topic",
+    "question": "Уточни, к какой теме чата относится поручение: в эту тему (№10), во весь чат или в другую тему — напиши её номер.",
+    "plan_trigger": null,
+    "orders": 0,
+    "invoices": 0
+  },
+  "action_router_non_forum_reply_current": {
+    "dispatch_status": "handled",
+    "trusted_context_supplied": true,
+    "raw_message_thread_id": 10,
+    "trusted_forum_topic": null,
+    "session_thread_id": null,
+    "planner_seen_thread_ids": [
+      null
+    ],
+    "stage": "preview",
+    "clarification_parameter": "topic",
+    "question": "Уточни, к какой теме чата относится поручение: во весь чат или в конкретную тему — напиши её номер.",
+    "plan_trigger": null,
+    "orders": 0,
+    "invoices": 0
+  },
+  "action_router_non_forum_reply_chat": {
+    "dispatch_status": "handled",
+    "trusted_context_supplied": true,
+    "raw_message_thread_id": 10,
+    "trusted_forum_topic": null,
+    "session_thread_id": null,
+    "planner_seen_thread_ids": [
+      null
+    ],
+    "stage": "preview",
+    "clarification_parameter": null,
+    "question": null,
+    "plan_trigger": {
+      "kind": "event",
+      "event": "message",
+      "user_id": 101,
+      "every_n": 5,
+      "source": "message"
+    },
+    "orders": 0,
+    "invoices": 0,
+    "matches": {
+      "topic_10": true,
+      "topic_77": true,
+      "no_topic": true
+    }
   }
 }
