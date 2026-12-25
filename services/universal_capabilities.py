@@ -1209,9 +1209,18 @@ class _ToolMessageAdapter:
             id=int(chat_id if chat_id is not None else getattr(ctx, "chat_id")),
             type="supergroup", title="")
         if chat_id is not None:
+            # Cross-chat delivery: the target scope is the saved link topic
+            # (or the target's General scope), never the source chat topic.
             self._shop_source_chat_id = int(chat_id)
-            if thread_id:
-                self._shop_source_thread_id = int(thread_id)
+            self._shop_source_thread_id = _positive_int(thread_id)
+        else:
+            # Same-chat source scope comes from the trusted normalized forum
+            # topic on ToolContext, not from raw message_thread_id (which is
+            # also set for non-forum reply chains).  Explicit ``None`` still
+            # suppresses that raw value in thread_scope_of.
+            self._shop_source_thread_id = _positive_int(
+                thread_id if thread_id is not None
+                else getattr(ctx, "forum_topic_id", None))
         self.text = str(getattr(ctx, "query", "") or "")
         try:
             self.message_id = int(getattr(ctx, "reply_to_message_id", 0) or 0)
@@ -1800,7 +1809,7 @@ async def shop_service_request(router, arguments: dict, ctx) -> str:
     adapter = _ToolMessageAdapter(
         ctx, chat_id=delivery_chat_id if cross_chat else None,
         thread_id=(getattr(ctx, "link_topic_id", None)
-                   if cross_chat else None))
+                   if cross_chat else getattr(ctx, "forum_topic_id", None)))
     cancel_binding = (
         _checkout_continuation_binding(delivery_chat_id, int(user_id),
                                        adapter)
@@ -1868,6 +1877,7 @@ async def shop_service_request(router, arguments: dict, ctx) -> str:
                         binding.get("checkout_action") or ""),
                     results=saved_results,
                     thread_id=getattr(ctx, "message_thread_id", None),
+                    forum_topic_id=getattr(ctx, "forum_topic_id", None),
                     link_id=(str(getattr(ctx, "link_id", "") or "")
                              if cross_chat else ""),
                     link_action=("moderate" if cross_chat else ""),

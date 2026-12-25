@@ -14,6 +14,7 @@ fixtures.
 from __future__ import annotations
 
 import json
+from unittest.mock import MagicMock
 
 import pytest
 
@@ -716,3 +717,346 @@ def test_web_payload_drops_client_supplied_topic():
     assert normalized is not None
     assert "thread_id" not in normalized
     assert normalized["text"] == "поручение"
+
+
+def _action_router():
+    from services.tool_router import ToolDeps, ToolRouter
+
+    return ToolRouter(ToolDeps(search=MagicMock(), memory=MagicMock()))
+
+
+def _action_answer(trigger):
+    return {
+        "steps": [{"action": "deliver", "text": "готово"}],
+        "trigger": trigger,
+        "indefinite": True,
+        "targets": {},
+    }
+
+
+def _action_planner(roster, answers, seen=None):
+    llm = _SeqPanelLLM(answers)
+
+    async def planner(*, order, text):
+        if seen is not None:
+            seen.append(order.thread_id)
+        outcome = await stp.compile_plan_outcome(
+            llm=llm, order=order, text=text, tools=[], now=10_000,
+            timezone="Europe/Moscow", roster=roster)
+        if outcome.clarification is not None:
+            raise PlanClarificationRequired(outcome.clarification)
+        if outcome.plan is None:
+            raise stp.TaskPlanUnavailable(outcome.reason)
+        return outcome.plan
+
+    return planner, llm
+
+
+async def _action_shop_task(stack, text, *, forum_topic_id,
+                            raw_thread_id=None):
+    from services.tool_router import ToolContext
+
+    raw = forum_topic_id if raw_thread_id is None else raw_thread_id
+    ctx = ToolContext(
+        CHAT, text, bot=stack.bot, user_id=BUYER,
+        message_thread_id=raw, forum_topic_id=forum_topic_id)
+    out = json.loads(await _action_router().dispatch(
+        "shop_service_request",
+        {"service_id": "task", "description": text, "indefinite": True},
+        ctx))
+    return out, ctx
+
+
+@pytest.mark.asyncio
+async def test_action_router_shop_request_topic_current_persists_and_counts(
+        monkeypatch, tmp_path):
+    monkeypatch.setattr(
+        addrs, "resolve_explicit_identity", _fake_resolve_identity)
+    roster = _roster(101, "member_1", "Иван", 102, "member_2", "Пётр")
+    text = ("Бот, на каждое пятое сообщение @member_1 в этой теме "
+            "отвечай до отмены")
+    answer = _action_answer({
+        "kind": "event", "event": "message", "source": "message",
+        "every_n": 5, "author_mention": "@member_1",
+        "topic_scope": "current",
+    })
+    handler._panel_service = None
+    handler._sessions = panel.SessionStore()
+    stack = _panel_task_stack()
+    setup(stack)
+    planner, llm = _action_planner(roster, [answer, answer])
+    stack.service.set_task_planner(planner)
+    db = None
+    try:
+        out, _ctx = await _action_shop_task(
+            stack, text, forum_topic_id=10, raw_thread_id=10)
+        assert out["status"] == "handled", out
+        assert out["effects_applied"] is False
+        session = handler._sessions.get(CHAT, BUYER)
+        assert session is not None and session.thread_id == 10
+        stored_plan = panel.session_task_plan(session)
+        assert stored_plan is not None
+        trigger = stored_plan["trigger"]
+        assert trigger["thread_id"] == 10
+        assert "topic_scope" not in trigger
+        prompt = "\n".join(str(m.get("content") or "")
+                           for m in llm.messages[0])
+        assert "Тема чата: 10" in prompt
+        assert stack.store.list_by_user(BUYER) == []
+        assert stack.bot.invoices == []
+        assert _matches(trigger, user_id=101, thread_id=10) is True
+        assert _matches(trigger, user_id=101, thread_id=77) is False
+        assert _matches(trigger, user_id=101, thread_id=None) is False
+        assert _matches(trigger, user_id=102, thread_id=10) is False
+
+        # Persist the exact plan compiled through the Action Router entry and
+        # verify the durable trigger/counter count only in-scope events.
+        db = DatabaseService(str(tmp_path / "router-topic.db"))
+        await db.initialize()
+        grant = await _issue(db, chat=CHAT, owner=BUYER, now=1000)
+        created = await md.create_directive(
+            db, owner_user_id=BUYER, chat_id=CHAT,
+            steps=[{"action": "deliver", "text": "готово"}],
+            trigger=trigger, grant_id=grant.grant_id,
+            grant_generation=grant.generation, indefinite=True,
+            idempotency_key="audit-390-router-topic", now=1000)
+        assert created.ok, created.reason_code
+        directive_id = created.directive.directive_id
+        stored = await md.get_directive(db, directive_id)
+        assert stored is not None
+        assert stored.trigger["thread_id"] == 10
+
+        def event(message_id, *, user_id=101, thread_id=10):
+            return {
+                "event_key": f"msg:{CHAT}:{message_id}:message",
+                "kind": "message", "kinds": ["message"], "chat_id": CHAT,
+                "user_id": user_id, "message_id": message_id,
+                "thread_id": thread_id, "has_media": False,
+                "media_kind": "", "reply_to_bot": False, "text": "x",
+            }
+
+        for mid, kwargs in (
+            (90, {"thread_id": 77}),
+            (91, {"user_id": 102}),
+            (92, {"thread_id": None}),
+        ):
+            result = await md.notify_event(
+                db, event(mid, **kwargs), now=1001 + mid)
+            assert directive_id not in result.scheduled
+        assert (await md.get_directive(
+            db, directive_id)).event_counter == 0
+
+        for mid in range(1, 6):
+            result = await md.notify_event(db, event(mid), now=1100 + mid)
+            if mid < 5:
+                assert directive_id not in result.scheduled
+            else:
+                assert result.scheduled == (directive_id,)
+        assert (await md.get_directive(
+            db, directive_id)).event_counter == 5
+
+        replay = await md.notify_event(db, event(5), now=1200)
+        assert directive_id in replay.duplicates
+        assert directive_id not in replay.scheduled
+        foreign = await md.notify_event(
+            db, event(93, thread_id=77), now=1201)
+        assert directive_id not in foreign.scheduled
+        assert (await md.get_directive(
+            db, directive_id)).event_counter == 5
+    finally:
+        if db is not None:
+            await db.close()
+        stack.store.close()
+        handler._panel_service = None
+        handler.reset_shop_panel_state()
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("trigger", [
+    {
+        "kind": "event", "event": "message", "source": "message",
+        "every_n": 5, "author_mention": "@member_1",
+    },
+    {
+        "kind": "event", "event": "message", "source": "message",
+        "every_n": 5, "author_mention": "@member_1",
+        "topic_scope": "other", "thread_id": 77,
+    },
+], ids=["omitted", "foreign"])
+async def test_action_router_shop_request_ambiguous_topic_clarifies(
+        monkeypatch, trigger):
+    monkeypatch.setattr(
+        addrs, "resolve_explicit_identity", _fake_resolve_identity)
+    roster = _roster(101, "member_1", "Иван", 102, "member_2", "Пётр")
+    text = ("Бот, на каждое пятое сообщение @member_1 в этой теме "
+            "отвечай до отмены")
+    answer = _action_answer(trigger)
+    handler._panel_service = None
+    handler._sessions = panel.SessionStore()
+    stack = _panel_task_stack()
+    setup(stack)
+    planner, _llm = _action_planner(roster, [answer, answer])
+    stack.service.set_task_planner(planner)
+    try:
+        out, _ctx = await _action_shop_task(
+            stack, text, forum_topic_id=10, raw_thread_id=10)
+        assert out["status"] == "handled", out
+        session = handler._sessions.get(CHAT, BUYER)
+        assert session is not None and session.thread_id == 10
+        assert panel.session_task_plan(session) is None
+        assert stack.store.list_by_user(BUYER) == []
+        assert stack.bot.invoices == []
+
+        # Confirming the shown preview asks the existing topic clarification
+        # before any order/invoice is created.
+        await handler.shop_panel_callback(
+            FakeCallback(f"sp:c:{session.token}", bot=stack.bot))
+        fresh = handler._sessions.by_token(session.token, CHAT, BUYER)
+        assert fresh is not None
+        assert fresh.stage == "awaiting_clarification"
+        assert panel.clarification_parameter(fresh) == stp.TOPIC_PARAMETER
+        question = (panel.session_task_plan_error(fresh) or {}).get(
+            "question", "")
+        assert "№10" in question
+        assert panel.session_task_plan(fresh) is None
+        assert stack.store.list_by_user(BUYER) == []
+        assert stack.bot.invoices == []
+        card = stack.bot.edited[-1] if stack.bot.edited \
+            else stack.bot.sent[-1]
+        assert "№10" in str(card.get("text") or "")
+    finally:
+        stack.store.close()
+        handler._panel_service = None
+        handler.reset_shop_panel_state()
+
+
+@pytest.mark.asyncio
+async def test_action_router_shop_request_non_forum_reply_thread_control(
+        monkeypatch):
+    monkeypatch.setattr(
+        addrs, "resolve_explicit_identity", _fake_resolve_identity)
+    roster = _roster(101, "member_1", "Иван", 102, "member_2", "Пётр")
+    text = ("Бот, на каждое пятое сообщение @member_1 в этой теме "
+            "отвечай до отмены")
+    base = {
+        "kind": "event", "event": "message", "source": "message",
+        "every_n": 5, "author_mention": "@member_1",
+    }
+
+    # Non-forum reply chain sets raw message_thread_id=10 but no trusted
+    # forum topic: "current" must not resolve to topic 10, it asks instead.
+    handler._panel_service = None
+    handler._sessions = panel.SessionStore()
+    stack = _panel_task_stack()
+    setup(stack)
+    planner, _llm = _action_planner(
+        roster, [_action_answer({**base, "topic_scope": "current"})] * 2)
+    stack.service.set_task_planner(planner)
+    try:
+        out, _ctx = await _action_shop_task(
+            stack, text, forum_topic_id=None, raw_thread_id=10)
+        assert out["status"] == "handled", out
+        session = handler._sessions.get(CHAT, BUYER)
+        assert session is not None and session.thread_id is None
+        await handler.shop_panel_callback(
+            FakeCallback(f"sp:c:{session.token}", bot=stack.bot))
+        fresh = handler._sessions.by_token(session.token, CHAT, BUYER)
+        assert fresh is not None
+        assert fresh.stage == "awaiting_clarification"
+        assert panel.clarification_parameter(fresh) == stp.TOPIC_PARAMETER
+        question = (panel.session_task_plan_error(fresh) or {}).get(
+            "question", "")
+        assert "№10" not in question
+        assert stack.store.list_by_user(BUYER) == []
+        assert stack.bot.invoices == []
+    finally:
+        stack.store.close()
+        handler._panel_service = None
+        handler.reset_shop_panel_state()
+
+    # Explicit whole-chat scope in the same non-forum reply chain is accepted
+    # and does not persist the raw reply-thread root as a forum topic.
+    handler._panel_service = None
+    handler._sessions = panel.SessionStore()
+    stack = _panel_task_stack()
+    setup(stack)
+    chat_text = ("Бот, на каждое пятое сообщение @member_1 во всём чате "
+                 "отвечай до отмены")
+    planner, _llm = _action_planner(
+        roster, [_action_answer({
+            **base, "topic_scope": "chat", "thread_id": 10})])
+    stack.service.set_task_planner(planner)
+    try:
+        out, _ctx = await _action_shop_task(
+            stack, chat_text, forum_topic_id=None, raw_thread_id=10)
+        assert out["status"] == "handled", out
+        session = handler._sessions.get(CHAT, BUYER)
+        assert session is not None and session.thread_id is None
+        stored_plan = panel.session_task_plan(session)
+        assert stored_plan is not None
+        assert "thread_id" not in stored_plan["trigger"]
+        assert stack.store.list_by_user(BUYER) == []
+        assert stack.bot.invoices == []
+    finally:
+        stack.store.close()
+        handler._panel_service = None
+        handler.reset_shop_panel_state()
+
+
+@pytest.mark.asyncio
+async def test_resumed_continuation_restores_topic_without_raw_thread(
+        tmp_path):
+    from services import action_continuations as ac
+
+    db = DatabaseService(str(tmp_path / "continuation-topic.db"))
+    await db.initialize()
+    try:
+        cid = await ac.register_continuation(
+            db, chat_id=CHAT, user_id=BUYER,
+            thread_id=55, forum_topic_id=10,
+            pending_tool="test_step",
+            remaining_steps=[{
+                "step_id": "after", "tool": "send_message",
+                "arguments": {"text": "после"},
+            }], now=100)
+        assert cid
+        cursor = await db.db.execute(
+            "SELECT thread_id, forum_topic_id FROM action_goal_continuations "
+            "WHERE continuation_id=?", (cid,))
+        row = await cursor.fetchone()
+        assert row is not None
+        assert int(row[0]) == 55
+        assert int(row[1]) == 10
+        seen = []
+
+        class _Recorder:
+            async def dispatch(self, name, arguments, context):
+                seen.append((name, dict(arguments),
+                             getattr(context, "message_thread_id", None),
+                             getattr(context, "forum_topic_id", None)))
+                return json.dumps({"status": "success", "message_id": 777})
+
+        outcomes = await ac.resume_for_target(
+            db, chat_id=CHAT, user_id=BUYER, router=_Recorder(),
+            continuation_id=cid,
+            action_result={"status": "confirmed"}, now=110)
+        assert outcomes and outcomes[0]["state"] == "done", outcomes
+        assert seen and seen[0][0] == "send_message"
+        assert seen[0][2] == 55
+        assert seen[0][3] == 10
+    finally:
+        await db.close()
+
+
+def test_direct_chat_trusted_topic_helper_rejects_reply_chain():
+    from services import direct_chat_service as direct_chat
+
+    forum = FakeMessage("привет", bot=None, message_id=17)
+    forum.message_thread_id = 10
+    forum.is_topic_message = True
+    forum.chat.is_forum = True
+    assert direct_chat._checkout_thread_scope(forum) == 10
+
+    reply_chain = FakeMessage("привет", bot=None, message_id=18)
+    reply_chain.message_thread_id = 10
+    assert direct_chat._checkout_thread_scope(reply_chain) is None

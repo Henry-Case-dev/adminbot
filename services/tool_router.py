@@ -2258,6 +2258,7 @@ class ToolContext:
                  reply_source_message_id=None, reply_source_text="",
                  media_target_message_id=None,
                  message_thread_id: int | None = None,
+                 forum_topic_id: int | None = None,
                  external_media_required: bool = False,
                  lore_verbatim_instruction: bool = True,
                  correlation_id: str | None = None,
@@ -2289,6 +2290,17 @@ class ToolContext:
         self.media_target_message_id = media_target_message_id
         self.message_thread_id = (int(message_thread_id)
                                   if message_thread_id else None)
+        #: Normalized trusted forum-topic scope of the source event (``None``
+        #: for non-forum chats and reply chains).  Unlike raw
+        #: ``message_thread_id``, a reply-chain root in a non-forum group is
+        #: never stored here: shop/directive planning must resolve relative
+        #: "this topic" only from a real forum topic.
+        try:
+            _topic = int(forum_topic_id) if forum_topic_id else None
+        except (TypeError, ValueError):
+            _topic = None
+        self.forum_topic_id = (_topic if _topic is not None and _topic > 0
+                               else None)
         #: Typed turn requirement: when the L1 plan asks for external
         #: search/download of media, chat-history/context images are not a
         #: valid substitute for a missing external result.  Set from the
