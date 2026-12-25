@@ -843,6 +843,15 @@
     "remaining": "реальный входящий Telegram voice/video_note Update не наблюдался (в окне 2.58.216 — только photo-трафик); клауза «/transcript не создаёт реплику» не упражнялась",
     "why_not_verified": "acceptance говорит про реальное голосовое; replay — не Update, §4 replay прямо это запрещает",
     "owner_action_required": false
+   },
+   "reconciliation_2026_12_25": {
+    "recorded_at": "2026-12-25",
+    "status_before": "REVIEW",
+    "status_after": "REVIEW",
+    "basis": "historical candidate-bound Approved entry retained; present recovery replay evidence; no new live evidence",
+    "remaining": [
+     "real incoming Telegram voice live observation pending; historical review artifact path absent in current lineage"
+    ]
    }
   },
   {
@@ -914,6 +923,15 @@
     "next_evidence": "реальное голосовое в рабочем чате → read-only проверка transcript_status/revision/текста в прод-БД и captured Writer payload (агент, не владелец)",
     "owner_action_required": false,
     "gate_effect": "scoped review-гейт VMQ-V остаётся красным на live-проверке этих строк — это ожидаемый структурный остаток, а не дефект привязки"
+   },
+   "reconciliation_2026_12_25": {
+    "recorded_at": "2026-12-25",
+    "status_before": "REVIEW",
+    "status_after": "REVIEW",
+    "basis": "historical candidate-bound Approved entry retained; present recovery replay evidence; no new live evidence",
+    "remaining": [
+     "real Telegram voice bundle live observation pending; historical review artifact path absent in current lineage"
+    ]
    }
   },
   {
@@ -1015,6 +1033,15 @@
     "remaining": "финальный Writer payload реального хода не снят (send attempts 0, провайдер не вызывался)",
     "why_not_verified": "acceptance требует зафиксированный финальный payload хода, а не блок на сохранённых объектах",
     "owner_action_required": false
+   },
+   "reconciliation_2026_12_25": {
+    "recorded_at": "2026-12-25",
+    "status_before": "REVIEW",
+    "status_after": "REVIEW",
+    "basis": "historical candidate-bound Approved entry retained; present recovery replay evidence; no new live evidence",
+    "remaining": [
+     "real live Writer payload with incoming voice pending; historical review artifact path absent in current lineage"
+    ]
    }
   },
   {
@@ -1105,6 +1132,15 @@
     "remaining": "live-аналог гонки входящего пути (pending→ready при реальном Update) не наблюдался",
     "why_not_verified": "идемпотентность на сохранённых объектах не заменяет live-переход входящего voice",
     "owner_action_required": false
+   },
+   "reconciliation_2026_12_25": {
+    "recorded_at": "2026-12-25",
+    "status_before": "REVIEW",
+    "status_after": "REVIEW",
+    "basis": "historical candidate-bound Approved entry retained; present recovery replay evidence; no new live evidence",
+    "remaining": [
+     "live pending/failed/restart race analogue pending; historical review artifact path absent in current lineage"
+    ]
    }
   },
   {
@@ -2547,6 +2583,15 @@
     "new_caveat_2026_11_18": "2.58.205 (Slice D) изменил периодную ногу внутри того же retrieve() уже после маршрутной трассы 2.58.204; на 5046090c7 инвариант «один retrieval» отдельно не перемерялся. По коду второго роутера/search-движка/БД нет: services/mca_retrieval_context.py — единственная реализация retrieve(), блок памяти вызывает её через _rag_retrieve (основной срез + существующая периодная нога)",
     "why_not_verified": "клауза «исправления/версии применяются к последующим запросам» не наблюдалась на живых данных",
     "owner_action_required": false
+   },
+   "reconciliation_2026_12_25": {
+    "recorded_at": "2026-12-25",
+    "status_before": "READY_FOR_LIVE",
+    "status_after": "READY_FOR_LIVE",
+    "basis": "existing READY_FOR_LIVE status/evidence retained; no new live evidence",
+    "remaining": [
+     "postdeploy live trace observation pending"
+    ]
    }
   },
   {
@@ -2645,7 +2690,7 @@
    "acceptance": "selected/effective provider и порядок fallback персистентны и видны в событиях; локальный PRNG всегда последний и не выбирается как «квантовый провайдер»; failover-матрица показывает переход по цепочке с reason codes (unconfigured/auth/429/invalid/timeout/stale).",
    "live_required": true,
    "live_when": "preprod",
-   "status": "PENDING",
+   "status": "REVIEW",
    "evidence": [
     {
      "type": "provider",
@@ -2684,6 +2729,28 @@
      "artifact_sha256": "60f995909feadf32adfcb1a8ae347a751a311ea0f6953e84220a818772e87ff6",
      "candidate_commit": "1b4f1590d2f321b32e7155da41237b011ca05814",
      "candidate_deployed": false
+    },
+    {
+     "type": "review",
+     "ref": "evidence/release-2.58.381-vmq/independent-review/round2/REVIEW.md — independent round-2 review, Verdict: PASS for candidate cd4116b38 / fix 1b4f1590d; release 2.58.381 deployed f04fb2cd1",
+     "observation": "Independent Reviewer round-2 PASS (engineering release readiness) for Q-02/Q-03 code fix 1b4f1590d and candidate cd4116b38; all B1-B3 independently reproduced fixed; focused 14-file suite 263 passed / 1 known pre-existing failure; Q-02/Q-03 stayed honestly PENDING until live evidence. Verdict is PASS, not gate APPROVALS approval; no live provider matrix.",
+     "artifact_path": "evidence/release-2.58.381-vmq/independent-review/round2/REVIEW.md",
+     "artifact_sha256": "d54bf8c8dd07ba377d62be71c10b79c5c329cc1624f0368947ddbe49ab93bf4b",
+     "candidate_commit": "cd4116b3801921c663e0541dadd54dcff3c58463",
+     "deployed_commit": "f04fb2cd18b54e0c87895fe8302ced9f8c2646c0",
+     "reviewer_role": "Reviewer",
+     "verdict": "PASS",
+     "candidate_deployed": true
+    },
+    {
+     "type": "production",
+     "ref": "evidence/release-2.58.381-vmq/DEPLOY_FINAL.md — 2.58.381 production deployment record",
+     "observation": "Deployment record: 2.58.381 deployed f04fb2cd18b54e0c87895fe8302ced9f8c2646c0 identical to reviewed candidate cd4116b38; release metadata/docs only beyond product; health//healthz 2.58.381; no 2.58.381 live external provider matrix claimed.",
+     "artifact_path": "evidence/release-2.58.381-vmq/DEPLOY_FINAL.md",
+     "artifact_sha256": "b048810baa2052221986b53799887e523c875f72fb3b6ca7bc6571f1747efdeb",
+     "candidate_commit": "cd4116b3801921c663e0541dadd54dcff3c58463",
+     "deployed_commit": "f04fb2cd18b54e0c87895fe8302ced9f8c2646c0",
+     "candidate_deployed": true
     }
    ],
    "expected_evidence": [
@@ -2749,6 +2816,16 @@
      ],
      "residual": "independent re-review and live preprod/provider evidence pending; real IBM hardware blocked_external; adaptive wait/fresh usage classes remain"
     }
+   },
+   "reconciliation_2026_12_25": {
+    "recorded_at": "2026-12-25",
+    "status_before": "PENDING",
+    "status_after": "REVIEW",
+    "basis": "independent round-2 PASS + deployed 2.58.381 f04fb2cd1 + local failover matrix/tests",
+    "remaining": [
+     "live external provider failover matrix not executed",
+     "live/preprod evidence pending; not VERIFIED"
+    ]
    }
   },
   {
@@ -2763,7 +2840,7 @@
    "acceptance": "При primary=ibm_qiskit каждая eligible-операция выполняет on-demand-first решение в момент операции (новый реальный job либо атомарное присоединение к уже запущенному общему job) и фиксирует not_submitted с причиной при невозможности; ручного переключателя режима нет.",
    "live_required": true,
    "live_when": "preprod",
-   "status": "PENDING",
+   "status": "REVIEW",
    "evidence": [
     {
      "type": "provider",
@@ -2803,6 +2880,28 @@
      "artifact_sha256": "60f995909feadf32adfcb1a8ae347a751a311ea0f6953e84220a818772e87ff6",
      "candidate_commit": "1b4f1590d2f321b32e7155da41237b011ca05814",
      "candidate_deployed": false
+    },
+    {
+     "type": "review",
+     "ref": "evidence/release-2.58.381-vmq/independent-review/round2/REVIEW.md — independent round-2 review, Verdict: PASS for candidate cd4116b38 / fix 1b4f1590d; release 2.58.381 deployed f04fb2cd1",
+     "observation": "Independent Reviewer round-2 PASS (engineering release readiness) for Q-02/Q-03 code fix 1b4f1590d and candidate cd4116b38; all B1-B3 independently reproduced fixed; focused 14-file suite 263 passed / 1 known pre-existing failure; Q-02/Q-03 stayed honestly PENDING until live evidence. Verdict is PASS, not gate APPROVALS approval; no live provider matrix.",
+     "artifact_path": "evidence/release-2.58.381-vmq/independent-review/round2/REVIEW.md",
+     "artifact_sha256": "d54bf8c8dd07ba377d62be71c10b79c5c329cc1624f0368947ddbe49ab93bf4b",
+     "candidate_commit": "cd4116b3801921c663e0541dadd54dcff3c58463",
+     "deployed_commit": "f04fb2cd18b54e0c87895fe8302ced9f8c2646c0",
+     "reviewer_role": "Reviewer",
+     "verdict": "PASS",
+     "candidate_deployed": true
+    },
+    {
+     "type": "production",
+     "ref": "evidence/release-2.58.381-vmq/DEPLOY_FINAL.md — 2.58.381 production deployment record",
+     "observation": "Deployment record: 2.58.381 deployed f04fb2cd18b54e0c87895fe8302ced9f8c2646c0 identical to reviewed candidate cd4116b38; release metadata/docs only beyond product; health//healthz 2.58.381; no 2.58.381 live external provider matrix claimed.",
+     "artifact_path": "evidence/release-2.58.381-vmq/DEPLOY_FINAL.md",
+     "artifact_sha256": "b048810baa2052221986b53799887e523c875f72fb3b6ca7bc6571f1747efdeb",
+     "candidate_commit": "cd4116b3801921c663e0541dadd54dcff3c58463",
+     "deployed_commit": "f04fb2cd18b54e0c87895fe8302ced9f8c2646c0",
+     "candidate_deployed": true
     }
    ],
    "expected_evidence": [
@@ -2868,6 +2967,17 @@
      ],
      "residual": "independent re-review and live preprod/provider evidence pending; real IBM hardware blocked_external; adaptive wait/fresh usage classes remain"
     }
+   },
+   "reconciliation_2026_12_25": {
+    "recorded_at": "2026-12-25",
+    "status_before": "PENDING",
+    "status_after": "REVIEW",
+    "basis": "independent round-2 PASS + deployed 2.58.381 f04fb2cd1 + local demand/event probes/tests",
+    "remaining": [
+     "real IBM QPU/credentials blocked_external (Q-04/QM-08)",
+     "bounded adaptive wait and late/fresh usage classes incomplete",
+     "live/preprod evidence pending; not VERIFIED"
+    ]
    }
   },
   {
@@ -2904,6 +3014,15 @@
     "trigger": "IBM Quantum API token + instance + доступная квота Open Plan",
     "needs_code": true,
     "unit": "VMQ-Q0-IBM (external)"
+   },
+   "reconciliation_2026_12_25": {
+    "recorded_at": "2026-12-25",
+    "status_before": "PENDING",
+    "status_after": "PENDING",
+    "basis": "no real IBM QPU job acceptance evidence; local demand/events evidence is not hardware proof",
+    "remaining": [
+     "requires real IBM credentials/QPU; stays blocked_external and never VERIFIED on simulation"
+    ]
    }
   },
   {
@@ -2929,6 +3048,28 @@
      "candidate_commit": "704e394164fc824799d48f92dd6f2f5db5cee46c",
      "candidate_deployed": false,
      "payment_or_qpu_jobs": false
+    },
+    {
+     "type": "review",
+     "ref": "evidence/release-2.58.385-vmq/independent-review/round6-q05-q06/REVIEW.md — independent round-6 review, Verdict: PASS for candidate 704e39416 / branch HEAD 61376bbc; release 2.58.385 deployed e01594fa2",
+     "observation": "Independent Reviewer round-6 PASS (engineering release readiness) for Q-05/Q-06 candidate product 704e394164fc824799d48f92dd6f2f5db5cee46c (branch HEAD 61376bbcc482e274ecf86bbd5037af282d45440b); pool, atomic claims, concurrency/restart/cancel rollback, purity/replay passed independent probes; live preprod/QPU and Q-04/QM-08 remain external; verdict is PASS, not gate APPROVALS approval.",
+     "artifact_path": "evidence/release-2.58.385-vmq/independent-review/round6-q05-q06/REVIEW.md",
+     "artifact_sha256": "aafed296c6a5e397f9bb5be0df79f6d9d657efd54da011178d31f6baaf1c8fb7",
+     "candidate_commit": "704e394164fc824799d48f92dd6f2f5db5cee46c",
+     "deployed_commit": "e01594fa290e41404bebf38818541b4145aa97bd",
+     "reviewer_role": "Reviewer",
+     "verdict": "PASS",
+     "candidate_deployed": true
+    },
+    {
+     "type": "production",
+     "ref": "evidence/release-2.58.385-vmq/DEPLOY_FINAL.md — 2.58.385 production deployment record",
+     "observation": "Deployment record: 2.58.385 deployed e01594fa290e41404bebf38818541b4145aa97bd, product runtime identical to reviewed candidate 262da40c2 / VMQ 704e39416; health 2.58.385; no live IBM QPU claimed.",
+     "artifact_path": "evidence/release-2.58.385-vmq/DEPLOY_FINAL.md",
+     "artifact_sha256": "b3d15a64c0e18cf7c5e16eb70834a7213c15ecd4cf0fe7af9a3de370083a98f4",
+     "candidate_commit": "704e394164fc824799d48f92dd6f2f5db5cee46c",
+     "deployed_commit": "e01594fa290e41404bebf38818541b4145aa97bd",
+     "candidate_deployed": true
     }
    ],
    "expected_evidence": [
@@ -2982,6 +3123,15 @@
      }
     ],
     "residual": "live_required/preprod external evidence and independent review pending; real IBM credentials/QPU remain blocked_external (Q-04/QM-08); map REVIEW only, not VERIFIED"
+   },
+   "reconciliation_2026_12_25": {
+    "recorded_at": "2026-12-25",
+    "status_before": "REVIEW",
+    "status_after": "REVIEW",
+    "basis": "independent round-6 PASS + deployed 2.58.385 e01594fa2 + local pool/purity evidence",
+    "remaining": [
+     "live preprod/QPU evidence and real IBM hardware remain external; not VERIFIED"
+    ]
    }
   },
   {
@@ -3007,6 +3157,28 @@
      "candidate_commit": "704e394164fc824799d48f92dd6f2f5db5cee46c",
      "candidate_deployed": false,
      "payment_or_qpu_jobs": false
+    },
+    {
+     "type": "review",
+     "ref": "evidence/release-2.58.385-vmq/independent-review/round6-q05-q06/REVIEW.md — independent round-6 review, Verdict: PASS for candidate 704e39416 / branch HEAD 61376bbc; release 2.58.385 deployed e01594fa2",
+     "observation": "Independent Reviewer round-6 PASS (engineering release readiness) for Q-05/Q-06 candidate product 704e394164fc824799d48f92dd6f2f5db5cee46c (branch HEAD 61376bbcc482e274ecf86bbd5037af282d45440b); pool, atomic claims, concurrency/restart/cancel rollback, purity/replay passed independent probes; live preprod/QPU and Q-04/QM-08 remain external; verdict is PASS, not gate APPROVALS approval.",
+     "artifact_path": "evidence/release-2.58.385-vmq/independent-review/round6-q05-q06/REVIEW.md",
+     "artifact_sha256": "aafed296c6a5e397f9bb5be0df79f6d9d657efd54da011178d31f6baaf1c8fb7",
+     "candidate_commit": "704e394164fc824799d48f92dd6f2f5db5cee46c",
+     "deployed_commit": "e01594fa290e41404bebf38818541b4145aa97bd",
+     "reviewer_role": "Reviewer",
+     "verdict": "PASS",
+     "candidate_deployed": true
+    },
+    {
+     "type": "production",
+     "ref": "evidence/release-2.58.385-vmq/DEPLOY_FINAL.md — 2.58.385 production deployment record",
+     "observation": "Deployment record: 2.58.385 deployed e01594fa290e41404bebf38818541b4145aa97bd, product runtime identical to reviewed candidate 262da40c2 / VMQ 704e39416; health 2.58.385; no live IBM QPU claimed.",
+     "artifact_path": "evidence/release-2.58.385-vmq/DEPLOY_FINAL.md",
+     "artifact_sha256": "b3d15a64c0e18cf7c5e16eb70834a7213c15ecd4cf0fe7af9a3de370083a98f4",
+     "candidate_commit": "704e394164fc824799d48f92dd6f2f5db5cee46c",
+     "deployed_commit": "e01594fa290e41404bebf38818541b4145aa97bd",
+     "candidate_deployed": true
     }
    ],
    "expected_evidence": [
@@ -3056,6 +3228,15 @@
      }
     ],
     "residual": "live_required/preprod external evidence and independent review pending; real IBM hardware remains blocked_external; map REVIEW only, not VERIFIED"
+   },
+   "reconciliation_2026_12_25": {
+    "recorded_at": "2026-12-25",
+    "status_before": "REVIEW",
+    "status_after": "REVIEW",
+    "basis": "independent round-6 PASS + deployed 2.58.385 e01594fa2 + local pool/purity evidence",
+    "remaining": [
+     "live preprod/QPU evidence and real IBM hardware remain external; not VERIFIED"
+    ]
    }
   },
   {
@@ -3224,6 +3405,28 @@
      "covers_row_acceptance": false,
      "live_evidence_pending": true,
      "review_round3_fix": true
+    },
+    {
+     "type": "review",
+     "ref": "evidence/release-2.58.384-vmq/independent-review/round5-consumer-nochange/REVIEW.md — independent round-5 review, Verdict: PASS for candidate deb5874d3 / branch HEAD 797786ef8; release 2.58.384 deployed 38c4ecb0b",
+     "observation": "Independent Reviewer round-5 PASS for VMQ consumer candidate deb5874d36b3c465b017a990ad307ec53d3d7798 (branch HEAD 797786ef802b6d500e7be3f1091fdfd5ea95f9dd); no-change I-02 draw keeps baseline and emits no decision_delivered/published; prior I-01/I-03..I-06/Q-09 PASS rechecked; verdict PASS, not gate APPROVALS approval; live preprod consumer files remain external.",
+     "artifact_path": "evidence/release-2.58.384-vmq/independent-review/round5-consumer-nochange/REVIEW.md",
+     "artifact_sha256": "d6b52adb5694ec403abed1b0e424609e63780ddd3cd4176d78aa9db1e4baad68",
+     "candidate_commit": "deb5874d36b3c465b017a990ad307ec53d3d7798",
+     "deployed_commit": "38c4ecb0b9b9e7fa0b406273fbd4ebe941b22b4f",
+     "reviewer_role": "Reviewer",
+     "verdict": "PASS",
+     "candidate_deployed": true
+    },
+    {
+     "type": "production",
+     "ref": "evidence/release-2.58.384-vmq/DEPLOY_FINAL.md — 2.58.384 production deployment record",
+     "observation": "Deployment record: 2.58.384 deployed 38c4ecb0b9b9e7fa0b406273fbd4ebe941b22b4f; product runtime identical to reviewed candidate; health 2.58.384; no live preprod consumer JSON claimed.",
+     "artifact_path": "evidence/release-2.58.384-vmq/DEPLOY_FINAL.md",
+     "artifact_sha256": "f16f9f8bde6cbbb841aaf2b924cd40b27821da9d14bce562a3098934eee25c1b",
+     "candidate_commit": "deb5874d36b3c465b017a990ad307ec53d3d7798",
+     "deployed_commit": "38c4ecb0b9b9e7fa0b406273fbd4ebe941b22b4f",
+     "candidate_deployed": true
     }
    ],
    "expected_evidence": [
@@ -3274,6 +3477,15 @@
     ],
     "residual": "local select/enqueue/execute archive evidence + persisted coverage refs; preprod consumer-memory.json pending",
     "review_round3_fix": "Local success/zero archive evidence fixed in review round3: real episode_ids/count/refs on persisted success; zero/duplicate FINAL_NOT_USED reports not_persisted/count0/no evidence refs/skipped, coverage-only separated; preprod consumer-memory.json pending"
+   },
+   "reconciliation_2026_12_25": {
+    "recorded_at": "2026-12-25",
+    "status_before": "REVIEW",
+    "status_after": "REVIEW",
+    "basis": "independent round-5 PASS + deployed 2.58.384 38c4ecb0b + local consumer-influence probe",
+    "remaining": [
+     "live/preprod consumer evidence pending; not VERIFIED"
+    ]
    }
   },
   {
@@ -3303,6 +3515,28 @@
      "live_evidence_pending": true,
      "review_round3_fix": true,
      "review_round3_followup": true
+    },
+    {
+     "type": "review",
+     "ref": "evidence/release-2.58.384-vmq/independent-review/round5-consumer-nochange/REVIEW.md — independent round-5 review, Verdict: PASS for candidate deb5874d3 / branch HEAD 797786ef8; release 2.58.384 deployed 38c4ecb0b",
+     "observation": "Independent Reviewer round-5 PASS for VMQ consumer candidate deb5874d36b3c465b017a990ad307ec53d3d7798 (branch HEAD 797786ef802b6d500e7be3f1091fdfd5ea95f9dd); no-change I-02 draw keeps baseline and emits no decision_delivered/published; prior I-01/I-03..I-06/Q-09 PASS rechecked; verdict PASS, not gate APPROVALS approval; live preprod consumer files remain external.",
+     "artifact_path": "evidence/release-2.58.384-vmq/independent-review/round5-consumer-nochange/REVIEW.md",
+     "artifact_sha256": "d6b52adb5694ec403abed1b0e424609e63780ddd3cd4176d78aa9db1e4baad68",
+     "candidate_commit": "deb5874d36b3c465b017a990ad307ec53d3d7798",
+     "deployed_commit": "38c4ecb0b9b9e7fa0b406273fbd4ebe941b22b4f",
+     "reviewer_role": "Reviewer",
+     "verdict": "PASS",
+     "candidate_deployed": true
+    },
+    {
+     "type": "production",
+     "ref": "evidence/release-2.58.384-vmq/DEPLOY_FINAL.md — 2.58.384 production deployment record",
+     "observation": "Deployment record: 2.58.384 deployed 38c4ecb0b9b9e7fa0b406273fbd4ebe941b22b4f; product runtime identical to reviewed candidate; health 2.58.384; no live preprod consumer JSON claimed.",
+     "artifact_path": "evidence/release-2.58.384-vmq/DEPLOY_FINAL.md",
+     "artifact_sha256": "f16f9f8bde6cbbb841aaf2b924cd40b27821da9d14bce562a3098934eee25c1b",
+     "candidate_commit": "deb5874d36b3c465b017a990ad307ec53d3d7798",
+     "deployed_commit": "38c4ecb0b9b9e7fa0b406273fbd4ebe941b22b4f",
+     "candidate_deployed": true
     }
    ],
    "expected_evidence": [
@@ -3356,6 +3590,15 @@
     "residual": "real preprod consumer-nostalgia.json publication/anti-spam evidence pending; independent review re-check pending",
     "review_round3_fix": "Local consumer-level QAN focus fixed in review round3: _pick_candidate applies chosen episode for pool 2-4 and >4 (shown_refs/year_lines/text/prompt differ), decision event only after apply, single/deferred no false influence; preprod consumer-nostalgia.json/publication live pending",
     "review_round3_followup": "no-change baseline draw selection_changed=false/decision_delivered=false/no decision or published event; changed draws alter candidate/prompt and emit truthful decision event; single/deferred truthful"
+   },
+   "reconciliation_2026_12_25": {
+    "recorded_at": "2026-12-25",
+    "status_before": "REVIEW",
+    "status_after": "REVIEW",
+    "basis": "independent round-5 PASS + deployed 2.58.384 38c4ecb0b + local consumer-influence probe",
+    "remaining": [
+     "live/preprod consumer evidence pending; not VERIFIED"
+    ]
    }
   },
   {
@@ -3383,6 +3626,28 @@
      "candidate_deployed": false,
      "covers_row_acceptance": false,
      "live_evidence_pending": true
+    },
+    {
+     "type": "review",
+     "ref": "evidence/release-2.58.384-vmq/independent-review/round5-consumer-nochange/REVIEW.md — independent round-5 review, Verdict: PASS for candidate deb5874d3 / branch HEAD 797786ef8; release 2.58.384 deployed 38c4ecb0b",
+     "observation": "Independent Reviewer round-5 PASS for VMQ consumer candidate deb5874d36b3c465b017a990ad307ec53d3d7798 (branch HEAD 797786ef802b6d500e7be3f1091fdfd5ea95f9dd); no-change I-02 draw keeps baseline and emits no decision_delivered/published; prior I-01/I-03..I-06/Q-09 PASS rechecked; verdict PASS, not gate APPROVALS approval; live preprod consumer files remain external.",
+     "artifact_path": "evidence/release-2.58.384-vmq/independent-review/round5-consumer-nochange/REVIEW.md",
+     "artifact_sha256": "d6b52adb5694ec403abed1b0e424609e63780ddd3cd4176d78aa9db1e4baad68",
+     "candidate_commit": "deb5874d36b3c465b017a990ad307ec53d3d7798",
+     "deployed_commit": "38c4ecb0b9b9e7fa0b406273fbd4ebe941b22b4f",
+     "reviewer_role": "Reviewer",
+     "verdict": "PASS",
+     "candidate_deployed": true
+    },
+    {
+     "type": "production",
+     "ref": "evidence/release-2.58.384-vmq/DEPLOY_FINAL.md — 2.58.384 production deployment record",
+     "observation": "Deployment record: 2.58.384 deployed 38c4ecb0b9b9e7fa0b406273fbd4ebe941b22b4f; product runtime identical to reviewed candidate; health 2.58.384; no live preprod consumer JSON claimed.",
+     "artifact_path": "evidence/release-2.58.384-vmq/DEPLOY_FINAL.md",
+     "artifact_sha256": "f16f9f8bde6cbbb841aaf2b924cd40b27821da9d14bce562a3098934eee25c1b",
+     "candidate_commit": "deb5874d36b3c465b017a990ad307ec53d3d7798",
+     "deployed_commit": "38c4ecb0b9b9e7fa0b406273fbd4ebe941b22b4f",
+     "candidate_deployed": true
     }
    ],
    "expected_evidence": [
@@ -3431,6 +3696,15 @@
      "tests/test_vmq_q1_consumer_influence.py"
     ],
     "residual": "cluster focus QAN selection + real belief persist + watermark/idempotent retry; preprod consumer-sleep.json pending"
+   },
+   "reconciliation_2026_12_25": {
+    "recorded_at": "2026-12-25",
+    "status_before": "REVIEW",
+    "status_after": "REVIEW",
+    "basis": "independent round-5 PASS + deployed 2.58.384 38c4ecb0b + local consumer-influence probe",
+    "remaining": [
+     "live/preprod consumer evidence pending; not VERIFIED"
+    ]
    }
   },
   {
@@ -3458,6 +3732,28 @@
      "candidate_deployed": false,
      "covers_row_acceptance": false,
      "live_evidence_pending": true
+    },
+    {
+     "type": "review",
+     "ref": "evidence/release-2.58.384-vmq/independent-review/round5-consumer-nochange/REVIEW.md — independent round-5 review, Verdict: PASS for candidate deb5874d3 / branch HEAD 797786ef8; release 2.58.384 deployed 38c4ecb0b",
+     "observation": "Independent Reviewer round-5 PASS for VMQ consumer candidate deb5874d36b3c465b017a990ad307ec53d3d7798 (branch HEAD 797786ef802b6d500e7be3f1091fdfd5ea95f9dd); no-change I-02 draw keeps baseline and emits no decision_delivered/published; prior I-01/I-03..I-06/Q-09 PASS rechecked; verdict PASS, not gate APPROVALS approval; live preprod consumer files remain external.",
+     "artifact_path": "evidence/release-2.58.384-vmq/independent-review/round5-consumer-nochange/REVIEW.md",
+     "artifact_sha256": "d6b52adb5694ec403abed1b0e424609e63780ddd3cd4176d78aa9db1e4baad68",
+     "candidate_commit": "deb5874d36b3c465b017a990ad307ec53d3d7798",
+     "deployed_commit": "38c4ecb0b9b9e7fa0b406273fbd4ebe941b22b4f",
+     "reviewer_role": "Reviewer",
+     "verdict": "PASS",
+     "candidate_deployed": true
+    },
+    {
+     "type": "production",
+     "ref": "evidence/release-2.58.384-vmq/DEPLOY_FINAL.md — 2.58.384 production deployment record",
+     "observation": "Deployment record: 2.58.384 deployed 38c4ecb0b9b9e7fa0b406273fbd4ebe941b22b4f; product runtime identical to reviewed candidate; health 2.58.384; no live preprod consumer JSON claimed.",
+     "artifact_path": "evidence/release-2.58.384-vmq/DEPLOY_FINAL.md",
+     "artifact_sha256": "f16f9f8bde6cbbb841aaf2b924cd40b27821da9d14bce562a3098934eee25c1b",
+     "candidate_commit": "deb5874d36b3c465b017a990ad307ec53d3d7798",
+     "deployed_commit": "38c4ecb0b9b9e7fa0b406273fbd4ebe941b22b4f",
+     "candidate_deployed": true
     }
    ],
    "expected_evidence": [
@@ -3506,6 +3802,15 @@
      "tests/test_vmq_q1_consumer_influence.py"
     ],
     "residual": "selection refs/influence in deep report + persisted graph_fact event; preprod consumer-deep-sleep.json pending"
+   },
+   "reconciliation_2026_12_25": {
+    "recorded_at": "2026-12-25",
+    "status_before": "REVIEW",
+    "status_after": "REVIEW",
+    "basis": "independent round-5 PASS + deployed 2.58.384 38c4ecb0b + local consumer-influence probe",
+    "remaining": [
+     "live/preprod consumer evidence pending; not VERIFIED"
+    ]
    }
   },
   {
@@ -3533,6 +3838,28 @@
      "candidate_deployed": false,
      "covers_row_acceptance": false,
      "live_evidence_pending": true
+    },
+    {
+     "type": "review",
+     "ref": "evidence/release-2.58.384-vmq/independent-review/round5-consumer-nochange/REVIEW.md — independent round-5 review, Verdict: PASS for candidate deb5874d3 / branch HEAD 797786ef8; release 2.58.384 deployed 38c4ecb0b",
+     "observation": "Independent Reviewer round-5 PASS for VMQ consumer candidate deb5874d36b3c465b017a990ad307ec53d3d7798 (branch HEAD 797786ef802b6d500e7be3f1091fdfd5ea95f9dd); no-change I-02 draw keeps baseline and emits no decision_delivered/published; prior I-01/I-03..I-06/Q-09 PASS rechecked; verdict PASS, not gate APPROVALS approval; live preprod consumer files remain external.",
+     "artifact_path": "evidence/release-2.58.384-vmq/independent-review/round5-consumer-nochange/REVIEW.md",
+     "artifact_sha256": "d6b52adb5694ec403abed1b0e424609e63780ddd3cd4176d78aa9db1e4baad68",
+     "candidate_commit": "deb5874d36b3c465b017a990ad307ec53d3d7798",
+     "deployed_commit": "38c4ecb0b9b9e7fa0b406273fbd4ebe941b22b4f",
+     "reviewer_role": "Reviewer",
+     "verdict": "PASS",
+     "candidate_deployed": true
+    },
+    {
+     "type": "production",
+     "ref": "evidence/release-2.58.384-vmq/DEPLOY_FINAL.md — 2.58.384 production deployment record",
+     "observation": "Deployment record: 2.58.384 deployed 38c4ecb0b9b9e7fa0b406273fbd4ebe941b22b4f; product runtime identical to reviewed candidate; health 2.58.384; no live preprod consumer JSON claimed.",
+     "artifact_path": "evidence/release-2.58.384-vmq/DEPLOY_FINAL.md",
+     "artifact_sha256": "f16f9f8bde6cbbb841aaf2b924cd40b27821da9d14bce562a3098934eee25c1b",
+     "candidate_commit": "deb5874d36b3c465b017a990ad307ec53d3d7798",
+     "deployed_commit": "38c4ecb0b9b9e7fa0b406273fbd4ebe941b22b4f",
+     "candidate_deployed": true
     }
    ],
    "expected_evidence": [
@@ -3581,6 +3908,15 @@
      "tests/test_vmq_q1_consumer_influence.py"
     ],
     "residual": "selection_changed -> decision_delivered -> actual ledger publish; silent gate no forced publish; preprod consumer-initiative.json pending"
+   },
+   "reconciliation_2026_12_25": {
+    "recorded_at": "2026-12-25",
+    "status_before": "REVIEW",
+    "status_after": "REVIEW",
+    "basis": "independent round-5 PASS + deployed 2.58.384 38c4ecb0b + local consumer-influence probe",
+    "remaining": [
+     "live/preprod consumer evidence pending; not VERIFIED"
+    ]
    }
   },
   {
@@ -3608,6 +3944,28 @@
      "candidate_deployed": false,
      "covers_row_acceptance": false,
      "live_evidence_pending": true
+    },
+    {
+     "type": "review",
+     "ref": "evidence/release-2.58.384-vmq/independent-review/round5-consumer-nochange/REVIEW.md — independent round-5 review, Verdict: PASS for candidate deb5874d3 / branch HEAD 797786ef8; release 2.58.384 deployed 38c4ecb0b",
+     "observation": "Independent Reviewer round-5 PASS for VMQ consumer candidate deb5874d36b3c465b017a990ad307ec53d3d7798 (branch HEAD 797786ef802b6d500e7be3f1091fdfd5ea95f9dd); no-change I-02 draw keeps baseline and emits no decision_delivered/published; prior I-01/I-03..I-06/Q-09 PASS rechecked; verdict PASS, not gate APPROVALS approval; live preprod consumer files remain external.",
+     "artifact_path": "evidence/release-2.58.384-vmq/independent-review/round5-consumer-nochange/REVIEW.md",
+     "artifact_sha256": "d6b52adb5694ec403abed1b0e424609e63780ddd3cd4176d78aa9db1e4baad68",
+     "candidate_commit": "deb5874d36b3c465b017a990ad307ec53d3d7798",
+     "deployed_commit": "38c4ecb0b9b9e7fa0b406273fbd4ebe941b22b4f",
+     "reviewer_role": "Reviewer",
+     "verdict": "PASS",
+     "candidate_deployed": true
+    },
+    {
+     "type": "production",
+     "ref": "evidence/release-2.58.384-vmq/DEPLOY_FINAL.md — 2.58.384 production deployment record",
+     "observation": "Deployment record: 2.58.384 deployed 38c4ecb0b9b9e7fa0b406273fbd4ebe941b22b4f; product runtime identical to reviewed candidate; health 2.58.384; no live preprod consumer JSON claimed.",
+     "artifact_path": "evidence/release-2.58.384-vmq/DEPLOY_FINAL.md",
+     "artifact_sha256": "f16f9f8bde6cbbb841aaf2b924cd40b27821da9d14bce562a3098934eee25c1b",
+     "candidate_commit": "deb5874d36b3c465b017a990ad307ec53d3d7798",
+     "deployed_commit": "38c4ecb0b9b9e7fa0b406273fbd4ebe941b22b4f",
+     "candidate_deployed": true
     }
    ],
    "expected_evidence": [
@@ -3656,6 +4014,15 @@
      "tests/test_vmq_q1_consumer_influence.py"
     ],
     "residual": "QAN focus in real window changes summary input; prompts/ledger/dedup intact; preprod consumer-meme.json pending"
+   },
+   "reconciliation_2026_12_25": {
+    "recorded_at": "2026-12-25",
+    "status_before": "REVIEW",
+    "status_after": "REVIEW",
+    "basis": "independent round-5 PASS + deployed 2.58.384 38c4ecb0b + local consumer-influence probe",
+    "remaining": [
+     "live/preprod consumer evidence pending; not VERIFIED"
+    ]
    }
   },
   {
@@ -3683,6 +4050,28 @@
      "candidate_deployed": false,
      "covers_row_acceptance": false,
      "live_evidence_pending": true
+    },
+    {
+     "type": "review",
+     "ref": "evidence/release-2.58.384-vmq/independent-review/round5-consumer-nochange/REVIEW.md — independent round-5 review, Verdict: PASS for candidate deb5874d3 / branch HEAD 797786ef8; release 2.58.384 deployed 38c4ecb0b",
+     "observation": "Independent Reviewer round-5 PASS for VMQ consumer candidate deb5874d36b3c465b017a990ad307ec53d3d7798 (branch HEAD 797786ef802b6d500e7be3f1091fdfd5ea95f9dd); no-change I-02 draw keeps baseline and emits no decision_delivered/published; prior I-01/I-03..I-06/Q-09 PASS rechecked; verdict PASS, not gate APPROVALS approval; live preprod consumer files remain external.",
+     "artifact_path": "evidence/release-2.58.384-vmq/independent-review/round5-consumer-nochange/REVIEW.md",
+     "artifact_sha256": "d6b52adb5694ec403abed1b0e424609e63780ddd3cd4176d78aa9db1e4baad68",
+     "candidate_commit": "deb5874d36b3c465b017a990ad307ec53d3d7798",
+     "deployed_commit": "38c4ecb0b9b9e7fa0b406273fbd4ebe941b22b4f",
+     "reviewer_role": "Reviewer",
+     "verdict": "PASS",
+     "candidate_deployed": true
+    },
+    {
+     "type": "production",
+     "ref": "evidence/release-2.58.384-vmq/DEPLOY_FINAL.md — 2.58.384 production deployment record",
+     "observation": "Deployment record: 2.58.384 deployed 38c4ecb0b9b9e7fa0b406273fbd4ebe941b22b4f; product runtime identical to reviewed candidate; health 2.58.384; no live preprod consumer JSON claimed.",
+     "artifact_path": "evidence/release-2.58.384-vmq/DEPLOY_FINAL.md",
+     "artifact_sha256": "f16f9f8bde6cbbb841aaf2b924cd40b27821da9d14bce562a3098934eee25c1b",
+     "candidate_commit": "deb5874d36b3c465b017a990ad307ec53d3d7798",
+     "deployed_commit": "38c4ecb0b9b9e7fa0b406273fbd4ebe941b22b4f",
+     "candidate_deployed": true
     }
    ],
    "expected_evidence": [
@@ -3732,6 +4121,15 @@
      "tests/test_vmq_q1_consumer_influence.py"
     ],
     "residual": "same eligible pool different QAN draws choose different admissible focus; baseline saved; no forced publish proven in negative initiative test; preprod same-pool-influence.json pending"
+   },
+   "reconciliation_2026_12_25": {
+    "recorded_at": "2026-12-25",
+    "status_before": "REVIEW",
+    "status_after": "REVIEW",
+    "basis": "independent round-5 PASS + deployed 2.58.384 38c4ecb0b + local consumer-influence probe",
+    "remaining": [
+     "live/preprod consumer evidence pending; not VERIFIED"
+    ]
    }
   },
   {
@@ -3746,8 +4144,19 @@
    "acceptance": "Каждый provider имеет честный измеренный health и возраст последнего валидного sample с реальными probe-логами; healthy не выставляется по одному HTTP 200 или кэшу без TTL, а unconfigured/stale/unknown различимы.",
    "live_required": true,
    "live_when": "preprod",
-   "status": "PENDING",
-   "evidence": [],
+   "status": "REVIEW",
+   "evidence": [
+    {
+     "type": "test",
+     "ref": "plans/features/vmq-onto-01/evidence/resume-2026-12-25/vmq-o/provider-probe-logs.json + tests/test_vmq_s01_s02_provider_health.py",
+     "observation": "Local real StatusService.random_source_snapshot over temp SQLite (no provider HTTP/QPU calls): measured health/sample age/freshness TTL split for ibm_quantum/anu/lfdr; probe log entries parse persisted / payload validation / validation_failed; unconfigured/stale/unknown distinguished; probe_ttl_seconds default 60, ibm 300; no config_fp exposed; 4 focused provider-health tests passed. Live external provider checks/independent review pending.",
+     "artifact_path": "plans/features/vmq-onto-01/evidence/resume-2026-12-25/vmq-o/provider-probe-logs.json",
+     "artifact_sha256": "aea5ba86a6cfa1356a707fd9f779e286402e793f0d2947a7488971775228ff81",
+     "candidate_commit": "b7b7573343ce77cf94eeefa93285d87e48fc3588",
+     "candidate_deployed": false,
+     "payment_or_qpu_jobs": false
+    }
+   ],
    "expected_evidence": [
     {
      "type": "provider",
@@ -3774,6 +4183,16 @@
     "mandatory": true,
     "grounding": "owner_clause",
     "note": "Реестр §14 + §8 (метрики и знаменатели, честный health, без фиктивных зелёных)."
+   },
+   "reconciliation_2026_12_25": {
+    "recorded_at": "2026-12-25",
+    "status_before": "PENDING",
+    "status_after": "REVIEW",
+    "basis": "implemented locally at b7b757334 with real-snapshot temp SQLite probe evidence and focused backend/JS tests",
+    "remaining": [
+     "independent Reviewer acceptance pending",
+     "real external provider live probes pending; not VERIFIED"
+    ]
    }
   },
   {
@@ -3788,8 +4207,19 @@
    "acceptance": "IBM quota, jobs, queue, ready pool и fallback показаны раздельно и берутся из API и DB-событий; connected/backend_operational/last_qpu_job_completed не сливаются в один зелёный счётчик.",
    "live_required": true,
    "live_when": "preprod",
-   "status": "PENDING",
-   "evidence": [],
+   "status": "REVIEW",
+   "evidence": [
+    {
+     "type": "test",
+     "ref": "plans/features/vmq-onto-01/evidence/resume-2026-12-25/vmq-o/ibm-quota-pool.json + tests/test_vmq_s01_s02_provider_health.py",
+     "observation": "Local real StatusService.random_source_snapshot over temp SQLite: phase1 access-only (connected=true, backend_operational=true, last_qpu_job_completed=null) vs phase2 after QPU job (last_qpu_job_completed=true, quota/jobs/queue/pool fields separate, pool 1/32 bits, late_to_pool=1) compared with DB rows; no merged single green counter; no external API/QPU calls; focused tests passed. Live IBM QPU/quota acceptance remains Q-04/QM-08.",
+     "artifact_path": "plans/features/vmq-onto-01/evidence/resume-2026-12-25/vmq-o/ibm-quota-pool.json",
+     "artifact_sha256": "e3820f040845240e28ecd06c219f213983287384619772d4ea8d10a6bfb9065b",
+     "candidate_commit": "b7b7573343ce77cf94eeefa93285d87e48fc3588",
+     "candidate_deployed": false,
+     "payment_or_qpu_jobs": false
+    }
+   ],
    "expected_evidence": [
     {
      "type": "provider",
@@ -3816,6 +4246,16 @@
     "mandatory": true,
     "grounding": "owner_clause",
     "note": "Реестр §14 + §8 (метрики и знаменатели, честный health, без фиктивных зелёных)."
+   },
+   "reconciliation_2026_12_25": {
+    "recorded_at": "2026-12-25",
+    "status_before": "PENDING",
+    "status_after": "REVIEW",
+    "basis": "implemented locally at b7b757334 with split IBM runtime/DB comparison evidence and tests",
+    "remaining": [
+     "independent Reviewer acceptance pending",
+     "real IBM QPU/quota live observation pending (Q-04/QM-08); not VERIFIED"
+    ]
    }
   },
   {
@@ -3851,6 +4291,18 @@
      "candidate_commit": "c3fc817e8d51c8c5722ffd3b49cdabb0cc7ca0d0",
      "candidate_deployed": false,
      "payment_or_qpu_jobs": false
+    },
+    {
+     "type": "review",
+     "ref": "evidence/release-2.58.389-vmq/REVIEW_PREDEPLOY.md + evidence/release-2.58.389-vmq/README.md — independent predeploy READY_TO_SHIP for exact candidate ab2b59349; round-8 PASS for c3fc817e8; deployed 2.58.389 ab2b59349",
+     "observation": "Independent round-8 PASS for reviewed VMQ S-03 candidate c3fc817e8d51c8c5722ffd3b49cdabb0cc7ca0d0 and predeploy READY_TO_SHIP for exact candidate ab2b593493f696f68d4428effcf4dc09876a016c; 2.58.389 deployed ab2b59349 with additive v67->v68 mca_random_funnel_runs, S-03 suite 7 passed. Owner audit 2026-12-25 found real funnel aggregation defects in services/mca_exploration.py (cross-chat operation_id merge; contradictory flags 2/1=200%) assigned to separate AUDIT-390-VMQ-FUNNEL; S-03 remains REVIEW with known defect residual, not VERIFIED/PASS. Verdict READY_TO_SHIP is not a gate APPROVALS string.",
+     "artifact_path": "evidence/release-2.58.389-vmq/REVIEW_PREDEPLOY.md",
+     "artifact_sha256": "dc1a663076277afc8d25ff437f1c58807979128932e5f0df779f363c6d7f20f3",
+     "candidate_commit": "ab2b593493f696f68d4428effcf4dc09876a016c",
+     "deployed_commit": "ab2b593493f696f68d4428effcf4dc09876a016c",
+     "reviewer_role": "Reviewer",
+     "verdict": "READY_TO_SHIP",
+     "candidate_deployed": true
     }
    ],
    "expected_evidence": [
@@ -3923,6 +4375,18 @@
      ],
      "status_effect": "none (S-03 stays REVIEW; map counts unchanged)"
     }
+   },
+   "status_note_2026_12_25": "Supersedes stale \"awaiting independent review\" wording: independent round-8 PASS and predeploy READY_TO_SHIP are recorded in evidence/release-2.58.389-vmq/, deployed 2.58.389 ab2b59349. Remains REVIEW because owner audit 2026-12-25 found real aggregation defects assigned to separate AUDIT-390-VMQ-FUNNEL; live preprod retention/window and real IBM hardware also remain external.",
+   "reconciliation_2026_12_25": {
+    "recorded_at": "2026-12-25",
+    "status_before": "REVIEW",
+    "status_after": "REVIEW",
+    "basis": "review/deploy facts recorded; stale awaiting-review note superseded; remains REVIEW due AUDIT-390-VMQ-FUNNEL residual",
+    "remaining": [
+     "AUDIT-390-VMQ-FUNNEL aggregation defects in services/mca_exploration.py are real and assigned separately",
+     "live preprod retention/window and real IBM hardware remain external",
+     "not VERIFIED/PASS"
+    ]
    }
   },
   {
@@ -3937,8 +4401,19 @@
    "acceptance": "«Статус» и «Аналитика» читают серверные события/БД, а не моки: сравнение network-ответов и записей БД совпадает, состояния 0/unknown/no_data/unconfigured/stale различаются, мёртвые карточки не зеленеют.",
    "live_required": true,
    "live_when": "preprod",
-   "status": "PENDING",
-   "evidence": [],
+   "status": "REVIEW",
+   "evidence": [
+    {
+     "type": "test",
+     "ref": "plans/features/vmq-onto-01/evidence/resume-2026-12-25/vmq-u/network-vs-db.json + vmq-u/browser_raw.json + tests/js/vmq_s01_s02_ui_test.js",
+     "observation": "Local Playwright web UI over real handlers and seeded temp SQLite: network /api/status.random providers, funnel counts/denominators and ibm_runtime match SQL counts; DB unchanged after browser (random_check_events=4, ibm pool 1/32/late 1, pipeline_run_events=5, funnel runs 4/suggested 4/accepted 3/persisted 1); empty/unconfigured snapshot renders no_data/null rates/muted cards; 32/32 checks, 0 console errors. Local only; Browser Use not run; live production/independent review pending.",
+     "artifact_path": "plans/features/vmq-onto-01/evidence/resume-2026-12-25/vmq-u/network-vs-db.json",
+     "artifact_sha256": "5b7d8a7aa1cbe59dadfe2340ef3ea1d25fe24b241cfce7fa793f47ccfeca5ef9",
+     "candidate_commit": "b7b7573343ce77cf94eeefa93285d87e48fc3588",
+     "candidate_deployed": false,
+     "payment_or_qpu_jobs": false
+    }
+   ],
    "expected_evidence": [
     {
      "type": "ui",
@@ -3966,6 +4441,16 @@
     "mandatory": true,
     "grounding": "owner_clause",
     "note": "Реестр §14 + §9 (живые виджеты, сравнение network↔DB, desktop/mobile)."
+   },
+   "reconciliation_2026_12_25": {
+    "recorded_at": "2026-12-25",
+    "status_before": "PENDING",
+    "status_after": "REVIEW",
+    "basis": "implemented locally at b7b757334 with Playwright seeded network-vs-DB evidence and JS test",
+    "remaining": [
+     "independent Reviewer acceptance pending",
+     "live production observation pending; local Playwright only; not VERIFIED"
+    ]
    }
   },
   {
@@ -3980,8 +4465,19 @@
    "acceptance": "Кликабельная трасса run и фильтры по периоду/чату работают на desktop и mobile, проходят browser-проверки и базовые требования доступности; обновление экрана не создаёт дополнительных provider-probes или платных job.",
    "live_required": true,
    "live_when": "preprod",
-   "status": "PENDING",
-   "evidence": [],
+   "status": "REVIEW",
+   "evidence": [
+    {
+     "type": "test",
+     "ref": "plans/features/vmq-onto-01/evidence/resume-2026-12-25/vmq-u/browser-acceptance.md + vmq-u/shots/*.png + vmq-u/browser_raw.json",
+     "observation": "Local Playwright rendered acceptance desktop 1280x900 and mobile 390x844: clickable run trace select->decide->deliver, server-side chat/days filters, visible focus ring, touch targets 44px, no horizontal overflow, refresh issued no provider probe calls (88 requests, forbidden provider requests empty), 32/32 checks, 0 console errors; 8 screenshots saved. Browser Use not run; live Telegram/production and independent review pending.",
+     "artifact_path": "plans/features/vmq-onto-01/evidence/resume-2026-12-25/vmq-u/browser-acceptance.md",
+     "artifact_sha256": "9eea7342e4c266f995d0aa20054a683ce0f327dc4d0f8677d962b637c839489b",
+     "candidate_commit": "b7b7573343ce77cf94eeefa93285d87e48fc3588",
+     "candidate_deployed": false,
+     "payment_or_qpu_jobs": false
+    }
+   ],
    "expected_evidence": [
     {
      "type": "ui",
@@ -4009,6 +4505,17 @@
     "mandatory": true,
     "grounding": "owner_clause",
     "note": "Реестр §14 + §9 (живые виджеты, сравнение network↔DB, desktop/mobile)."
+   },
+   "reconciliation_2026_12_25": {
+    "recorded_at": "2026-12-25",
+    "status_before": "PENDING",
+    "status_after": "REVIEW",
+    "basis": "implemented locally at b7b757334 with rendered Playwright desktop/mobile acceptance evidence",
+    "remaining": [
+     "Browser Use not run in environment",
+     "independent Reviewer acceptance pending",
+     "live/production observation pending; not VERIFIED"
+    ]
    }
   },
   {
@@ -4051,6 +4558,15 @@
     "mandatory": true,
     "grounding": "owner_clause",
     "note": "Реестр §14 + §11/§12 (default ON effective, baseline vs new, DevOps-манифест)."
+   },
+   "reconciliation_2026_12_25": {
+    "recorded_at": "2026-12-25",
+    "status_before": "PENDING",
+    "status_after": "PENDING",
+    "basis": "no postdeploy effective-flag check recorded",
+    "remaining": [
+     "production postdeploy effective flags/restart verification pending"
+    ]
    }
   },
   {
@@ -4097,6 +4613,15 @@
     "mandatory": true,
     "grounding": "owner_clause",
     "note": "Реестр §14 + §11/§12 (default ON effective, baseline vs new, DevOps-манифест)."
+   },
+   "reconciliation_2026_12_25": {
+    "recorded_at": "2026-12-25",
+    "status_before": "PENDING",
+    "status_after": "PENDING",
+    "basis": "no baseline-vs-new report recorded",
+    "remaining": [
+     "identical-snapshot measurement and independent Reviewer report pending"
+    ]
    }
   },
   {
@@ -4139,6 +4664,15 @@
     "mandatory": true,
     "grounding": "owner_clause",
     "note": "Реестр §14 + §11/§12 (default ON effective, baseline vs new, DevOps-манифест)."
+   },
+   "reconciliation_2026_12_25": {
+    "recorded_at": "2026-12-25",
+    "status_before": "PENDING",
+    "status_after": "PENDING",
+    "basis": "existing 2.58.381-390 deploy records exist but no R-03 whole-epic DevOps manifest recorded",
+    "remaining": [
+     "postdeploy health/restart/rollback/external-blocker manifest pending"
+    ]
    }
   },
   {
@@ -4153,8 +4687,19 @@
    "acceptance": "Существующие acceptance-строки current_task, контракты MEMORY-07/08 и workflow не изменены без решения; PM-сверка показывает отсутствие дублей MEMORY-06/07/08 и потери задач.",
    "live_required": false,
    "live_when": "preprod",
-   "status": "PENDING",
-   "evidence": [],
+   "status": "REVIEW",
+   "evidence": [
+    {
+     "type": "inspection",
+     "ref": "plans/features/vmq-onto-01/evidence/resume-2026-12-25/vmq-r/pm-reconciliation.md",
+     "observation": "Read-only PM reconciliation: no plans/current_task.md present in worktree/main; workflow.db 386 tasks, zero duplicate IDs, vmq-onto-01 IN_PROGRESS, epic-memory-cognitive-02 PENDING; memory map 146 rows (PENDING 120/VERIFIED 25/READY_FOR_LIVE 1), exactly one MEMORY-06/07/08 each PENDING; MEMORY-07 default-OFF/legacy-quality correction preserved inside memory epic; no duplicates or task loss introduced; live_required=false.",
+     "artifact_path": "plans/features/vmq-onto-01/evidence/resume-2026-12-25/vmq-r/pm-reconciliation.md",
+     "artifact_sha256": "5e1fd3809901864eff50ce24c209f40b28a725e5af591c7c424bcd83d085582e",
+     "candidate_commit": "b7b7573343ce77cf94eeefa93285d87e48fc3588",
+     "candidate_deployed": false,
+     "live_required": false
+    }
+   ],
    "expected_evidence": [
     {
      "type": "test",
@@ -4173,6 +4718,15 @@
     ],
     "owner": "Reviewer (binding) / PM",
     "needs_code": false
+   },
+   "reconciliation_2026_12_25": {
+    "recorded_at": "2026-12-25",
+    "status_before": "PENDING",
+    "status_after": "REVIEW",
+    "basis": "read-only PM reconciliation completed at b7b757334; no queue/map/contract edits",
+    "remaining": [
+     "independent Reviewer evidence pending; not VERIFIED"
+    ]
    }
   },
   {
@@ -4187,8 +4741,29 @@
    "acceptance": "В существующем модуле квантового рандома выбор ANU/Lizaonair/LfDR/IBM динамически показывает все необходимые именно этому провайдеру поля (ключи, токены, instance, endpoint), и штатное подключение через админку не требует ручных правок .env или конфигов; отдельный параллельный модуль настроек не создан.",
    "live_required": true,
    "live_when": "preprod",
-   "status": "PENDING",
-   "evidence": [],
+   "status": "REVIEW",
+   "evidence": [
+    {
+     "type": "review",
+     "ref": "plans/features/vmq-onto-01/evidence/provider-admin-2026-11-29/review-r3.md — independent corrective re-review R3, Verdict: APPROVED_FOR_RELEASE_PREPARATION for candidate da9c12b1d",
+     "observation": "Independent provider-admin re-review R3: verdict APPROVED_FOR_RELEASE_PREPARATION for candidate da9c12b1d2c709eeb44e61644304d6530cf0b262 (base 07eb6302d); explicit release-preparation-only, NOT deployment approval or production verification; Browser Use retry NOT_PASS (No module named oci); QM-08 remains explicitly incomplete; canonical Playwright lfdr visual recovery ok=true at 1440x900 and 390x844.",
+     "artifact_path": "plans/features/vmq-onto-01/evidence/provider-admin-2026-11-29/review-r3.md",
+     "artifact_sha256": "8b1c6ef2a376728e7870b1e4e311c440d3848ead8e96969847b1cec1623d8884",
+     "candidate_commit": "da9c12b1d2c709eeb44e61644304d6530cf0b262",
+     "reviewer_role": "Reviewer",
+     "verdict": "APPROVED_FOR_RELEASE_PREPARATION",
+     "candidate_deployed": false
+    },
+    {
+     "type": "inspection",
+     "ref": "plans/features/vmq-onto-01/evidence/qrng-recovery/p4/implementation.md + provider-admin review R3 / Playwright r3",
+     "observation": "P4 admin UI/provider selector dynamically renders fields for current 3-provider registry (ibm_quantum/anu/lfdr) with no parallel settings module; P5A/P5B add IBM key/CRN/instance/region fields and read-only access check. Later owner input 2026-11-17 removed Lizaonair; registry remains 3 providers and Lizaonair is not reintroduced.",
+     "artifact_path": "plans/features/vmq-onto-01/evidence/qrng-recovery/p4/implementation.md",
+     "artifact_sha256": "5269ede4486644a2bdd7088b5eda658dfcc4a90634ad028df87064dd278a27ee",
+     "candidate_commit": "52662927ff51d0276eb1cef41dba9417cf01abee",
+     "candidate_deployed": false
+    }
+   ],
    "expected_evidence": [
     {
      "type": "ui",
@@ -4219,7 +4794,17 @@
     "grounding": "owner_clause",
     "note": "Прямая owner-поправка 09.11.2026; в карте продублирована через amendment_ref."
    },
-   "status_note": "2026-11-27 amendment note (text not rewritten): the provider list in the acceptance is superseded by the owner exclusion of 2026-11-17; deployed registry is ibm_quantum / anu / lfdr."
+   "status_note": "2026-11-27 amendment note (text not rewritten): the provider list in the acceptance is superseded by the owner exclusion of 2026-11-17; deployed registry is ibm_quantum / anu / lfdr.",
+   "reconciliation_2026_12_25": {
+    "recorded_at": "2026-12-25",
+    "status_before": "PENDING",
+    "status_after": "REVIEW",
+    "basis": "local provider-admin/QRNG implementation and evidence exists; provider-admin R3 release-prep review (not deployment approval)",
+    "remaining": [
+     "live provider admin connection not independently observed on production",
+     "provider-admin R3 is release-prep approval only, not deployment approval; not VERIFIED"
+    ]
+   }
   },
   {
    "source_id": "MAN-QM-02",
@@ -4233,8 +4818,29 @@
    "acceptance": "Сохранённый ключ показывается замаскированным (••••••••) и маска отражает реальное сохранённое значение; замена и удаление работают, повторное сохранение неизменной маски не перезаписывает секрет, открытый текст не возвращается во frontend/API/логи; используется существующее хранилище секретов.",
    "live_required": true,
    "live_when": "preprod",
-   "status": "PENDING",
-   "evidence": [],
+   "status": "REVIEW",
+   "evidence": [
+    {
+     "type": "review",
+     "ref": "plans/features/vmq-onto-01/evidence/provider-admin-2026-11-29/review-r3.md — independent corrective re-review R3, Verdict: APPROVED_FOR_RELEASE_PREPARATION for candidate da9c12b1d",
+     "observation": "Independent provider-admin re-review R3: verdict APPROVED_FOR_RELEASE_PREPARATION for candidate da9c12b1d2c709eeb44e61644304d6530cf0b262 (base 07eb6302d); explicit release-preparation-only, NOT deployment approval or production verification; Browser Use retry NOT_PASS (No module named oci); QM-08 remains explicitly incomplete; canonical Playwright lfdr visual recovery ok=true at 1440x900 and 390x844.",
+     "artifact_path": "plans/features/vmq-onto-01/evidence/provider-admin-2026-11-29/review-r3.md",
+     "artifact_sha256": "8b1c6ef2a376728e7870b1e4e311c440d3848ead8e96969847b1cec1623d8884",
+     "candidate_commit": "da9c12b1d2c709eeb44e61644304d6530cf0b262",
+     "reviewer_role": "Reviewer",
+     "verdict": "APPROVED_FOR_RELEASE_PREPARATION",
+     "candidate_deployed": false
+    },
+    {
+     "type": "inspection",
+     "ref": "plans/features/vmq-onto-01/evidence/qrng-recovery/p4/implementation.md + provider-admin review R3 / Playwright r3",
+     "observation": "Existing secret storage/masking implementation: stored provider keys display masked/••••, unchanged mask does not overwrite stored secret, open text is not returned by frontend/API/logs; P5B admin tests cover masked save/clear/no echo and 422 never echoes submitted secret; provider-admin R3 confirms POST-body-only draft-key handling and no key echo. Local tests/evidence only.",
+     "artifact_path": "plans/features/vmq-onto-01/evidence/qrng-recovery/p4/implementation.md",
+     "artifact_sha256": "5269ede4486644a2bdd7088b5eda658dfcc4a90634ad028df87064dd278a27ee",
+     "candidate_commit": "52662927ff51d0276eb1cef41dba9417cf01abee",
+     "candidate_deployed": false
+    }
+   ],
    "expected_evidence": [
     {
      "type": "ui",
@@ -4264,6 +4870,15 @@
     "mandatory": true,
     "grounding": "owner_clause",
     "note": "Прямая owner-поправка 09.11.2026; в карте продублирована через amendment_ref."
+   },
+   "reconciliation_2026_12_25": {
+    "recorded_at": "2026-12-25",
+    "status_before": "PENDING",
+    "status_after": "REVIEW",
+    "basis": "local provider-admin/QRNG implementation and evidence exists; provider-admin R3 release-prep review (not deployment approval)",
+    "remaining": [
+     "live admin save/replace/delete round-trip not independently observed; not VERIFIED"
+    ]
    }
   },
   {
@@ -4278,8 +4893,29 @@
    "acceptance": "Изменение параметров через админку сохраняется, применяется к работающему сервису и переживает рестарт: изменение ключа, удаление, смена провайдера и автоматический fallback проверены, ранее рабочие настройки и ключи не потеряны.",
    "live_required": true,
    "live_when": "preprod",
-   "status": "PENDING",
-   "evidence": [],
+   "status": "REVIEW",
+   "evidence": [
+    {
+     "type": "review",
+     "ref": "plans/features/vmq-onto-01/evidence/provider-admin-2026-11-29/review-r3.md — independent corrective re-review R3, Verdict: APPROVED_FOR_RELEASE_PREPARATION for candidate da9c12b1d",
+     "observation": "Independent provider-admin re-review R3: verdict APPROVED_FOR_RELEASE_PREPARATION for candidate da9c12b1d2c709eeb44e61644304d6530cf0b262 (base 07eb6302d); explicit release-preparation-only, NOT deployment approval or production verification; Browser Use retry NOT_PASS (No module named oci); QM-08 remains explicitly incomplete; canonical Playwright lfdr visual recovery ok=true at 1440x900 and 390x844.",
+     "artifact_path": "plans/features/vmq-onto-01/evidence/provider-admin-2026-11-29/review-r3.md",
+     "artifact_sha256": "8b1c6ef2a376728e7870b1e4e311c440d3848ead8e96969847b1cec1623d8884",
+     "candidate_commit": "da9c12b1d2c709eeb44e61644304d6530cf0b262",
+     "reviewer_role": "Reviewer",
+     "verdict": "APPROVED_FOR_RELEASE_PREPARATION",
+     "candidate_deployed": false
+    },
+    {
+     "type": "inspection",
+     "ref": "plans/features/vmq-onto-01/evidence/qrng-recovery/p3/implementation.md + provider-admin review R3 / Playwright r3",
+     "observation": "P3 selector settings save/validate/preserve saved values and runtime never rewrites selector settings; tests cover valid batch save, saved fallback/primary preservation and saved flag preservation; provider-admin R3 review retains settings/fallback contracts. Local tests only.",
+     "artifact_path": "plans/features/vmq-onto-01/evidence/qrng-recovery/p3/implementation.md",
+     "artifact_sha256": "163c72942788d1457d9d15486d5709b461ffeb6ae6a649da55cf3885a9cea5b6",
+     "candidate_commit": "835b24334553d6659abc5d084926091d4c88e522",
+     "candidate_deployed": false
+    }
+   ],
    "expected_evidence": [
     {
      "type": "live",
@@ -4309,6 +4945,15 @@
     "mandatory": true,
     "grounding": "owner_clause",
     "note": "Прямая owner-поправка 09.11.2026; в карте продублирована через amendment_ref."
+   },
+   "reconciliation_2026_12_25": {
+    "recorded_at": "2026-12-25",
+    "status_before": "PENDING",
+    "status_after": "REVIEW",
+    "basis": "local provider-admin/QRNG implementation and evidence exists; provider-admin R3 release-prep review (not deployment approval)",
+    "remaining": [
+     "live admin apply to running service and process restart persistence not independently observed; not VERIFIED"
+    ]
    }
   },
   {
@@ -4323,8 +4968,39 @@
    "acceptance": "Каждый провайдер показывает фактический статус (unconfigured/checking/healthy/degraded/unavailable/quota_exhausted), время последней успешной проверки, задержку и понятную причину ошибки; кнопка «Проверить подключение» выполняет реальный запрос с валидацией данных и не запускает дорогой QPU job без явного действия.",
    "live_required": true,
    "live_when": "preprod",
-   "status": "PENDING",
-   "evidence": [],
+   "status": "REVIEW",
+   "evidence": [
+    {
+     "type": "review",
+     "ref": "plans/features/vmq-onto-01/evidence/provider-admin-2026-11-29/review-r3.md — independent corrective re-review R3, Verdict: APPROVED_FOR_RELEASE_PREPARATION for candidate da9c12b1d",
+     "observation": "Independent provider-admin re-review R3: verdict APPROVED_FOR_RELEASE_PREPARATION for candidate da9c12b1d2c709eeb44e61644304d6530cf0b262 (base 07eb6302d); explicit release-preparation-only, NOT deployment approval or production verification; Browser Use retry NOT_PASS (No module named oci); QM-08 remains explicitly incomplete; canonical Playwright lfdr visual recovery ok=true at 1440x900 and 390x844.",
+     "artifact_path": "plans/features/vmq-onto-01/evidence/provider-admin-2026-11-29/review-r3.md",
+     "artifact_sha256": "8b1c6ef2a376728e7870b1e4e311c440d3848ead8e96969847b1cec1623d8884",
+     "candidate_commit": "da9c12b1d2c709eeb44e61644304d6530cf0b262",
+     "reviewer_role": "Reviewer",
+     "verdict": "APPROVED_FOR_RELEASE_PREPARATION",
+     "candidate_deployed": false
+    },
+    {
+     "type": "inspection",
+     "ref": "plans/features/vmq-onto-01/evidence/qrng-p5-ui/p5b-implementation-2026-11-24.md + provider-admin review R3 / Playwright r3",
+     "observation": "Per-provider status/last check/latency/error and check-button flows implemented across P4/P5B/provider-admin; read-only LfDR check verified healthy/key_present=false/deposited=false/no QPU path; provider-admin R3 Playwright lfdr success/error rendered at 1440x900 and 390x844 (ok=true, no overflow/console errors); no paid QPU job from check.",
+     "artifact_path": "plans/features/vmq-onto-01/evidence/qrng-p5-ui/p5b-implementation-2026-11-24.md",
+     "artifact_sha256": "0f27b60aa38f92085ee8c362067438ff5628382b9f4ddc48e7c532763aea38a5",
+     "candidate_commit": "968eec6c07f874b132490763746bc715140706e8",
+     "candidate_deployed": false
+    },
+    {
+     "type": "test",
+     "ref": "plans/features/vmq-onto-01/evidence/provider-admin-2026-11-29/playwright-r3/lfdr-visual-report.json — canonical Playwright LfDR success/error visual recovery (1440x900, 390x844)",
+     "observation": "Playwright rendered LfDR success and error states on candidate web assets: result visible, card visible, no horizontal overflow, empty page/console errors; ok=true for all four focused cases. Local Playwright only; Browser Use NOT_PASS.",
+     "artifact_path": "plans/features/vmq-onto-01/evidence/provider-admin-2026-11-29/playwright-r3/lfdr-visual-report.json",
+     "artifact_sha256": "aa6552baa6113aef666dc3cce3e73329474ae77f77bd9a1717d6df243520c6d6",
+     "candidate_commit": "da9c12b1d2c709eeb44e61644304d6530cf0b262",
+     "candidate_deployed": false,
+     "payment_or_qpu_jobs": false
+    }
+   ],
    "expected_evidence": [
     {
      "type": "ui",
@@ -4354,6 +5030,16 @@
     "mandatory": true,
     "grounding": "owner_clause",
     "note": "Прямая owner-поправка 09.11.2026; в карте продублирована через amendment_ref."
+   },
+   "reconciliation_2026_12_25": {
+    "recorded_at": "2026-12-25",
+    "status_before": "PENDING",
+    "status_after": "REVIEW",
+    "basis": "local provider-admin/QRNG implementation and evidence exists; provider-admin R3 release-prep review (not deployment approval)",
+    "remaining": [
+     "Browser Use NOT_PASS (No module named oci)",
+     "live real provider checks and independent final acceptance pending; not VERIFIED"
+    ]
    }
   },
   {
@@ -4399,6 +5085,15 @@
     "mandatory": true,
     "grounding": "owner_clause",
     "note": "Прямая owner-поправка 09.11.2026; в карте продублирована через amendment_ref."
+   },
+   "reconciliation_2026_12_25": {
+    "recorded_at": "2026-12-25",
+    "status_before": "PENDING",
+    "status_after": "PENDING",
+    "basis": "no new qualifying acceptance evidence; status preserved honestly",
+    "remaining": [
+     "No reports/provider-docs-verification.md artifact found; official provider documentation verification with dated links/conclusions is not recorded in present evidence; honest PENDING, not PASS."
+    ]
    }
   },
   {
@@ -4444,6 +5139,15 @@
     "mandatory": true,
     "grounding": "owner_clause",
     "note": "Прямая owner-поправка 09.11.2026; в карте продублирована через amendment_ref."
+   },
+   "reconciliation_2026_12_25": {
+    "recorded_at": "2026-12-25",
+    "status_before": "PENDING",
+    "status_after": "PENDING",
+    "basis": "no new qualifying acceptance evidence; status preserved honestly",
+    "remaining": [
+     "No reports/owner-credentials-request.md artifact found; owner-facing credential request with step-by-step instructions is not established by present artifacts; honest PENDING."
+    ]
    }
   },
   {
@@ -4489,6 +5193,15 @@
     "mandatory": true,
     "grounding": "owner_clause",
     "note": "Прямая owner-поправка 09.11.2026; в карте продублирована через amendment_ref."
+   },
+   "reconciliation_2026_12_25": {
+    "recorded_at": "2026-12-25",
+    "status_before": "PENDING",
+    "status_after": "PENDING",
+    "basis": "no new qualifying acceptance evidence; status preserved honestly",
+    "remaining": [
+     "Local failover/provider checks exist but all-configured-provider real-request acceptance (missing/invalid/expired/replaced key, API errors, restart, selector change) is not recorded; requires real external keys; honest PENDING."
+    ]
    }
   },
   {
@@ -4527,6 +5240,16 @@
     "trigger": "IBM Quantum API token + instance + доступная квота Open Plan",
     "needs_code": true,
     "unit": "VMQ-Q0-IBM (external)"
+   },
+   "reconciliation_2026_12_25": {
+    "recorded_at": "2026-12-25",
+    "status_before": "PENDING",
+    "status_after": "PENDING",
+    "basis": "no new qualifying acceptance evidence; status preserved honestly",
+    "remaining": [
+     "Real IBM QPU job/queue/pool acceptance not recorded; blocked_external on IBM credentials/quota; simulation does not count; honest PENDING."
+    ],
+    "external_dependency": "IBM Quantum: тот же внешний блокер (credentials/quota). Регистрация job/очередь/пул проверяются реальным QPU job после получения реквизитов; симуляция не засчитывается."
    }
   },
   {
@@ -4541,8 +5264,29 @@
    "acceptance": "Провайдер без ключа отображается как unconfigured и не блокирует остальные источники и общий fallback; все доступные функции включены заводским ON, явные пользовательские значения не перезаписаны.",
    "live_required": true,
    "live_when": "preprod",
-   "status": "PENDING",
-   "evidence": [],
+   "status": "REVIEW",
+   "evidence": [
+    {
+     "type": "review",
+     "ref": "plans/features/vmq-onto-01/evidence/provider-admin-2026-11-29/review-r3.md — independent corrective re-review R3, Verdict: APPROVED_FOR_RELEASE_PREPARATION for candidate da9c12b1d",
+     "observation": "Independent provider-admin re-review R3: verdict APPROVED_FOR_RELEASE_PREPARATION for candidate da9c12b1d2c709eeb44e61644304d6530cf0b262 (base 07eb6302d); explicit release-preparation-only, NOT deployment approval or production verification; Browser Use retry NOT_PASS (No module named oci); QM-08 remains explicitly incomplete; canonical Playwright lfdr visual recovery ok=true at 1440x900 and 390x844.",
+     "artifact_path": "plans/features/vmq-onto-01/evidence/provider-admin-2026-11-29/review-r3.md",
+     "artifact_sha256": "8b1c6ef2a376728e7870b1e4e311c440d3848ead8e96969847b1cec1623d8884",
+     "candidate_commit": "da9c12b1d2c709eeb44e61644304d6530cf0b262",
+     "reviewer_role": "Reviewer",
+     "verdict": "APPROVED_FOR_RELEASE_PREPARATION",
+     "candidate_deployed": false
+    },
+    {
+     "type": "inspection",
+     "ref": "plans/features/vmq-onto-01/evidence/qrng-recovery/p3/implementation.md + provider-admin review R3 / Playwright r3",
+     "observation": "P3 selector tests cover unconfigured provider non-blocking fallback, factory defaults with no DB row, all-unavailable deferral (no hidden PRNG), saved true preserved and runtime never writes selector settings; P4/P5B UI shows unconfigured honestly without blocking others; provider-admin R3 retains fallback_order=[] valid state and no fallback mutation.",
+     "artifact_path": "plans/features/vmq-onto-01/evidence/qrng-recovery/p3/implementation.md",
+     "artifact_sha256": "163c72942788d1457d9d15486d5709b461ffeb6ae6a649da55cf3885a9cea5b6",
+     "candidate_commit": "835b24334553d6659abc5d084926091d4c88e522",
+     "candidate_deployed": false
+    }
+   ],
    "expected_evidence": [
     {
      "type": "live",
@@ -4572,6 +5316,15 @@
     "mandatory": true,
     "grounding": "owner_clause",
     "note": "Прямая owner-поправка 09.11.2026; в карте продублирована через amendment_ref."
+   },
+   "reconciliation_2026_12_25": {
+    "recorded_at": "2026-12-25",
+    "status_before": "PENDING",
+    "status_after": "REVIEW",
+    "basis": "local provider-admin/QRNG implementation and evidence exists; provider-admin R3 release-prep review (not deployment approval)",
+    "remaining": [
+     "live provider behavior and independent final acceptance pending; not VERIFIED"
+    ]
    }
   },
   {
@@ -4716,6 +5469,15 @@
     "remaining": "Пятиклассовая матрица формулировок (класс + запрос + dataset_ref + run_id) на deployed-поколении не переснималась; в JSON нет текстов запросов (они в harness measure.py, sha256 b3f91446…da2445), и A2 не подписывает классы как пять формулировок. Независимый Reviewer close-out отсутствует.",
     "why_not_verified": "acceptance требует матрицу пяти классов на одном наборе; частичный повтор классов на deployed-поколении её не заменяет.",
     "owner_action_required": false
+   },
+   "reconciliation_2026_12_25": {
+    "recorded_at": "2026-12-25",
+    "status_before": "REVIEW",
+    "status_after": "REVIEW",
+    "basis": "existing REVIEW status/evidence retained; historical artifacts absent in current lineage",
+    "remaining": [
+     "real 2.07M archive formulation matrix/independent review not present here; no fake PASS"
+    ]
    }
   },
   {
@@ -5849,6 +6611,15 @@
     "deployed_sha": "1defb4e05fc3ed5cd1566b46af4eac0abd73a814",
     "covers_row_acceptance": false,
     "remaining": "распределение годов по каждому блоку на реальных вопросах без года (история и человек) и контрпример «элемент 2023-2024 заменён более свежим при более низкой релевантности» — не измерены"
+   },
+   "reconciliation_2026_12_25": {
+    "recorded_at": "2026-12-25",
+    "status_before": "READY_FOR_LIVE",
+    "status_after": "READY_FOR_LIVE",
+    "basis": "existing READY_FOR_LIVE status/evidence retained",
+    "remaining": [
+     "postdeploy live observation only"
+    ]
    }
   },
   {
@@ -6000,6 +6771,15 @@
     "deployed_sha": "1defb4e05fc3ed5cd1566b46af4eac0abd73a814",
     "covers_row_acceptance": false,
     "remaining": "подтверждённые источники 2023/2024 по каждому делу (≥3 участника, включая топ-автора) с релевантностью по оригиналу сообщения и not_applicable-дела — не оформлены"
+   },
+   "reconciliation_2026_12_25": {
+    "recorded_at": "2026-12-25",
+    "status_before": "READY_FOR_LIVE",
+    "status_after": "READY_FOR_LIVE",
+    "basis": "existing READY_FOR_LIVE status/evidence retained",
+    "remaining": [
+     "postdeploy live observation only"
+    ]
    }
   },
   {
@@ -6330,7 +7110,16 @@
    },
    "live_when_reason_2026_11_17": "production — единственная live-среда; preprod-контура нет. Прежнее live_when=preprod было таймингом без площадки, а не отдельным требованием.",
    "status_reason_2026_11_17": "REVIEW → READY_FOR_LIVE: независимое ревью кандидата d159ea8a сохранено; оставшееся обязательное доказательство — живой L1/Writer-ход, а не доработка кода. VERIFIED не заявляется.",
-   "status_reason_2026_11_20": "RELEASE_WITH_BACKLOG (release_blocker=false, verified=false): S2/S3 not_executed/reference_unreachable; S1/S4/S5/S6 residuals nonblocking; REVIEW not set because requirements_gate.py rejects REVIEW for live_when=postdeploy at predeploy stages; READY_FOR_LIVE retained, no wait change, no VERIFIED."
+   "status_reason_2026_11_20": "RELEASE_WITH_BACKLOG (release_blocker=false, verified=false): S2/S3 not_executed/reference_unreachable; S1/S4/S5/S6 residuals nonblocking; REVIEW not set because requirements_gate.py rejects REVIEW for live_when=postdeploy at predeploy stages; READY_FOR_LIVE retained, no wait change, no VERIFIED.",
+   "reconciliation_2026_12_25": {
+    "recorded_at": "2026-12-25",
+    "status_before": "READY_FOR_LIVE",
+    "status_after": "READY_FOR_LIVE",
+    "basis": "existing READY_FOR_LIVE status/evidence retained",
+    "remaining": [
+     "postdeploy live observation only"
+    ]
+   }
   },
   {
    "source_id": "MAN-TIME-04",
@@ -6497,7 +7286,16 @@
    "current_state_observation_2026_11_15": "Postdeploy e2e current-state pre-plan блок: 7×2026 + 3 старые history_import строки (в pre-deploy corpus-замере было 10×2026, потому что векторная нога была недоступна; здесь она активна). Это наблюдение ОТКРЫТОГО memory-эпика (MEM/TIME), не блокер M-04/O-04; строки не закрываются",
    "slice_d_binding_2026_11_15": "Строка переведена PENDING → REVIEW на кандидате 456cf769 (evidence tip 69b5c9f9) по независимому арбитражу Reviewer. Это НЕ приёмка строки: `covers_row_acceptance=false`, остаток — инструментальные источники в трассе и N8; VERIFIED не заявляется.",
    "status_reason_2026_11_15": "Остаётся REVIEW после выкладки: production-факт подтверждает, что код трассы Slice D выложен на bca18c1e, но приёмка требует машинно-читаемую трассу блоков и инструментальных источников (Летописец, dig) со ступенями кандидат → принят потребителем → отрендерен в блок → дошёл до Writer и причинами по категориям (квота/статус/давность/релевантность/бюджет). Slice D даёт `policy`/`replace_allowed`/`period_skipped`/`intent_source`, `memory_period` и годы по блокам, но не инструментальные источники и не полную четырёхступенчатую разбивку; после рестарта 0 реальных ходов, живая трасса не снята. Переводить в VERIFIED — инфляция.",
-   "status_reason_2026_11_17": "Остаётся REVIEW. Выложенный a3262403 не добавляет инструментальных источников (Летописец, dig) и полной четырёхступенчатой трассы с категориями (квота/статус/давность/релевантность/бюджет). Recent-window фикс даёт только окно/счётчики инструмента, не трассу блоков. Закрывать без источников запрещено."
+   "status_reason_2026_11_17": "Остаётся REVIEW. Выложенный a3262403 не добавляет инструментальных источников (Летописец, dig) и полной четырёхступенчатой трассы с категориями (квота/статус/давность/релевантность/бюджет). Recent-window фикс даёт только окно/счётчики инструмента, не трассу блоков. Закрывать без источников запрещено.",
+   "reconciliation_2026_12_25": {
+    "recorded_at": "2026-12-25",
+    "status_before": "REVIEW",
+    "status_after": "REVIEW",
+    "basis": "existing REVIEW status/evidence retained",
+    "remaining": [
+     "open as previously recorded"
+    ]
+   }
   },
   {
    "source_id": "MAN-TIME-05",
@@ -6641,6 +7439,15 @@
     ],
     "why_not_review": "acceptance требует воспроизводимый вердикт по каждой ветви; B2/B8/G1 — отсутствующие измерения, а не только формулировка",
     "owner_action_required": false
+   },
+   "reconciliation_2026_12_25": {
+    "recorded_at": "2026-12-25",
+    "status_before": "REVIEW",
+    "status_after": "REVIEW",
+    "basis": "existing REVIEW status/evidence retained",
+    "remaining": [
+     "open as previously recorded"
+    ]
    }
   },
   {
@@ -7007,6 +7814,15 @@
     "remaining": "Порог строки не подтверждён: под auto материал 2023–2024 по человеку/событию не появился; labeled relevance, число непроверяемых refs, контрпример и сравнение с baseline 2.58.179 не считались; реальный L1 memory_scope не наблюдался; копия ≠ live. time-scope-remeasurement.md не создан.",
     "why_not_verified": "READY_FOR_LIVE — postdeploy-only строка; для VERIFIED нужен pass по labeled-эталону и TIME-02/03, которых нет.",
     "owner_action_required": false
+   },
+   "reconciliation_2026_12_25": {
+    "recorded_at": "2026-12-25",
+    "status_before": "READY_FOR_LIVE",
+    "status_after": "READY_FOR_LIVE",
+    "basis": "existing READY_FOR_LIVE status/evidence retained",
+    "remaining": [
+     "postdeploy live observation only"
+    ]
    }
   },
   {
@@ -7115,7 +7931,16 @@
     "grounding": "owner_clause",
     "note": "source_line строки (эпос L464) — общая клауза ONTO-R о ревью; точная клауза — уточнение L21."
    },
-   "status_reason_2026_11_17": "Остаётся PENDING: независимый прогон Reviewer на реальном архиве (свои вопросы, source ref нескольких лет, current-state негатив, контрпример) не выполнен; recent-window фикс его не заменяет."
+   "status_reason_2026_11_17": "Остаётся PENDING: независимый прогон Reviewer на реальном архиве (свои вопросы, source ref нескольких лет, current-state негатив, контрпример) не выполнен; recent-window фикс его не заменяет.",
+   "reconciliation_2026_12_25": {
+    "recorded_at": "2026-12-25",
+    "status_before": "PENDING",
+    "status_after": "PENDING",
+    "basis": "no independent Reviewer real-archive run recorded",
+    "remaining": [
+     "independent Reviewer on real 2.07M archive copy pending; cannot be self-issued"
+    ]
+   }
   },
   {
    "source_id": "MAN-TIME-09",
@@ -7384,6 +8209,15 @@
     "owner": "DevOps/Reviewer agent (owner is not QA)",
     "status_effect": "none: VMQ-TIME-09 остаётся READY_FOR_LIVE; approved postrelease_wait не менялся; VERIFIED не заявлен",
     "no_live_claim": true
+   },
+   "reconciliation_2026_12_25": {
+    "recorded_at": "2026-12-25",
+    "status_before": "READY_FOR_LIVE",
+    "status_after": "READY_FOR_LIVE",
+    "basis": "existing 2.58.219 release evidence present; READY_FOR_LIVE status retained",
+    "remaining": [
+     "postdeploy live status/analytics observation pending"
+    ]
    }
   },
   {
@@ -7492,6 +8326,15 @@
     "next_check": "Read-only: durable period_fill этого хода несёт vector_leg/vector_rows/vector_pool_miss/subject_proxy и period_kept на строке хода, без второй ноги на блок.",
     "owner": "agents",
     "contract_ref": "VMQ-NEXT-01: ровно одна периодная векторная нога + честные period_kept/subject_proxy"
+   },
+   "reconciliation_2026_12_25": {
+    "recorded_at": "2026-12-25",
+    "status_before": "READY_FOR_LIVE",
+    "status_after": "READY_FOR_LIVE",
+    "basis": "existing READY_FOR_LIVE status/evidence retained",
+    "remaining": [
+     "postdeploy live direct-turn observation pending"
+    ]
    }
   },
   {
@@ -24868,5 +25711,84 @@
    "S-03": "PENDING -> REVIEW"
   },
   "basis": "S-03 local durable funnel/denominator/TTL evidence + round7 lifecycle attribution fix; live/preprod and independent review remain pending; no VERIFIED inflation"
+ },
+ "reconciliation_2026_12_25": {
+  "recorded_at": "2026-12-25",
+  "author_role": "Builder",
+  "branch": "vmq-onto-reconcile-2026-12-25",
+  "candidate_commit": "b7b7573343ce77cf94eeefa93285d87e48fc3588",
+  "base_commit": "58faeb54c",
+  "scope": "Read-only audit and truthful reconciliation of all 45 non-VERIFIED rows against delivered releases/evidence; no push/deploy/workflow write; no product changes for AUDIT-390-VMQ-FUNNEL.",
+  "owner_input_ref": "plans/owner_inputs/2026-12-25-audit-release-2.58.386-390.md",
+  "owner_input_sha256": "521a49adccd963b4ca0cef8917453c298e08e9ab747e9836aab4e087d47e864c",
+  "evidence_readme": "plans/features/vmq-onto-01/evidence/resume-2026-12-25/README.md",
+  "evidence_readme_sha256": "bff072b4cc11b02e88281223ca88741bbdc11f6bfceb3a09bc1ba01346555fc9",
+  "total_required": 73,
+  "total_additional_rows": 72,
+  "statuses_before": {
+   "VERIFIED": 27,
+   "REVIEW": 17,
+   "READY_FOR_LIVE": 7,
+   "PENDING": 21
+  },
+  "statuses_after": {
+   "VERIFIED": 27,
+   "REVIEW": 29,
+   "READY_FOR_LIVE": 7,
+   "PENDING": 9
+  },
+  "moved_rows": {
+   "Q-02": "PENDING -> REVIEW",
+   "Q-03": "PENDING -> REVIEW",
+   "S-01": "PENDING -> REVIEW",
+   "S-02": "PENDING -> REVIEW",
+   "U-01": "PENDING -> REVIEW",
+   "U-02": "PENDING -> REVIEW",
+   "R-04": "PENDING -> REVIEW",
+   "QM-01": "PENDING -> REVIEW",
+   "QM-02": "PENDING -> REVIEW",
+   "QM-03": "PENDING -> REVIEW",
+   "QM-04": "PENDING -> REVIEW",
+   "QM-09": "PENDING -> REVIEW"
+  },
+  "release_facts_cited_existing": {
+   "2.58.381": {
+    "deployed": "f04fb2cd18b54e0c87895fe8302ced9f8c2646c0",
+    "rows": "Q-02,Q-03",
+    "review": "evidence/release-2.58.381-vmq/independent-review/round2/REVIEW.md (PASS)"
+   },
+   "2.58.384": {
+    "deployed": "38c4ecb0b9b9e7fa0b406273fbd4ebe941b22b4f",
+    "rows": "I-01..I-06,Q-09",
+    "review": "evidence/release-2.58.384-vmq/independent-review/round5-consumer-nochange/REVIEW.md (PASS)"
+   },
+   "2.58.385": {
+    "deployed": "e01594fa290e41404bebf38818541b4145aa97bd",
+    "rows": "Q-05,Q-06",
+    "review": "evidence/release-2.58.385-vmq/independent-review/round6-q05-q06/REVIEW.md (PASS)"
+   },
+   "2.58.389": {
+    "deployed": "ab2b593493f696f68d4428effcf4dc09876a016c",
+    "rows": "S-03",
+    "review": "evidence/release-2.58.389-vmq/REVIEW_PREDEPLOY.md (READY_TO_SHIP); README round-8 PASS"
+   },
+   "2.58.390": {
+    "deployed": "bad649365",
+    "rows": "release-line context only",
+    "review": "no new VMQ live acceptance claimed"
+   }
+  },
+  "s03_audit_overlap": {
+   "task": "AUDIT-390-VMQ-FUNNEL",
+   "defects": [
+    "services/mca_exploration.py cross-chat operation_id merge",
+    "contradictory flags yielding persisted 2/1=200% (not clamped)"
+   ],
+   "action_here": "none (separate task; no product code edit in this task)",
+   "status_effect": "S-03 remains REVIEW with known defect residual; not VERIFIED/PASS"
+  },
+  "qm_supersession": "Owner input 2026-11-17-qrng-recovery-lizaonair-exclusion.md supersedes QM-01 wording mentioning Lizaonair; current provider registry has 3 providers (ibm_quantum, anu, lfdr); Lizaonair not reintroduced.",
+  "provider_admin_review_fact": "review-r3 verdict APPROVED_FOR_RELEASE_PREPARATION is release-preparation-only, not deployment approval; Browser Use NOT_PASS (No module named oci); canonical Playwright r3 passed.",
+  "honest_limit": "VERIFIED count unchanged; no new Reviewer approvals or live evidence fabricated. Missing historical artifacts are noted as absent in current lineage, not claimed present."
  }
 }
