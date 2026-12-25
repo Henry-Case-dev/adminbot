@@ -9,8 +9,12 @@
 **Base:** `58faeb54c26427776b8c2d4135cf98453d986b98` (2.58.389 deploy
 evidence); production 2.58.389 product
 `ab2b593493f696f68d4428effcf4dc09876a016c`.
-**Release metadata/evidence commit:** commit on `release/2.58.390`
-containing this record (version 2.58.390 and release docs/evidence only).
+**Release metadata/evidence commit:** `bad649365e67471ae4e5c03080ac1e919cf7257b`
+on `release/2.58.390` (version 2.58.390 and release docs/evidence only);
+deployed to production. Independent predeploy review
+`ca35a5caf` **READY_TO_SHIP** ([REVIEW_PREDEPLOY.md](REVIEW_PREDEPLOY.md)),
+production deployment/verification recorded in
+[DEPLOY_FINAL.md](DEPLOY_FINAL.md).
 **Production base / rollback target:** production 2.58.389
 `ab2b593493f696f68d4428effcf4dc09876a016c` (new code only; schema unchanged
 v68); previous base 2.58.388 `47aae425097ec22ed9a3a428ad1f891c8c982e87`.
@@ -83,9 +87,12 @@ Reviewed candidate commits in this release (`58faeb54c..ca35a5caf`):
   available-agent-model simulation R1–R4 + replay A1/A2/A14/H1_reverse and
   Playwright render at 1440x900/390x844/320x568 were already produced on the
   reviewed candidate (`plans/features/fc-trust-01/evidence/resume-2026-12-25/`).
-- Independent predeploy review of the assembled release delta (2.58.389 base
-  + FC-TRUST candidate + metadata/evidence) is **pending**; no production
-  deployment, push or SSH was performed.
+- Independent predeploy review returned **READY_TO_SHIP**, no blockers
+  (`REVIEW_PREDEPLOY.md`). Production deployment of
+  `bad649365e67471ae4e5c03080ac1e919cf7257b` on branch
+  `release/2.58.390-final` completed and verified healthy at version 2.58.390
+  (`DEPLOY_FINAL.md`); schema unchanged v68, fresh verified v68 backup
+  snapshot available, rollback target 2.58.389 `ab2b59349`.
 - Remaining honest gaps from FC-TRUST map: FCT-175/FCT-223/FCT-224 stay
   PENDING (live providers/keys and full cross-subsystem regression not
   available in this slice), FCT-901/902/903/905 remain REVIEW until
