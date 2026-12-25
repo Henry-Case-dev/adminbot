@@ -469,8 +469,14 @@ def main() -> int:
             page.wait_for_timeout(150)
             tech = page.inner_text('[data-exec-technical]')
             check("data_correlation_id", "corr-b2" in tech)
-            check("data_trace_gap_honest",
-                  "Отдельной страницы полной трассы" in tech)
+            check("data_trace_link_text",
+                  "Полная трасса этого вызова" in tech)
+            trace_link = page.query_selector('[data-exec-trace-link]')
+            check("data_trace_link_href",
+                  trace_link is not None
+                  and "tab=models" in (trace_link.get_attribute("href") or "")
+                  and "correlation=corr-b2"
+                  in (trace_link.get_attribute("href") or ""))
             check("data_console_clean", not errors)
             ctx.close()
 
