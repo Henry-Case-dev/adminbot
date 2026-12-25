@@ -1930,6 +1930,12 @@ def normalize_product_payload(target: Any, *, chat_id: int | None) -> dict | Non
                 or message_id <= 0:
             return None
         result["message_id"] = int(message_id)
+    thread_id = target.get("thread_id")
+    if thread_id is not None:
+        if isinstance(thread_id, bool) or not isinstance(thread_id, int) \
+                or thread_id <= 0:
+            return None
+        result["thread_id"] = int(thread_id)
     # Public durable media refs attached to a task checkout must survive quote
     # normalization (otherwise media_refs vanish after the first quote). Only
     # public fields are copied; raw Telegram file ids are never persisted.

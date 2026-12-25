@@ -103,11 +103,23 @@ SCHEDULE_STALE = "task_schedule_unreachable"
 #: a person for one role (recipient vs event author) must never populate the
 #: other role's server-verified choice.
 EVENT_AUTHOR_PARAMETER = "event_author"
+#: Clarification parameter for an unconfirmed forum-topic scope.
+TOPIC_PARAMETER = "topic"
+#: Explicit semantic choices for the event topic scope.  The model chooses the
+#: meaning; code resolves "current" from the trusted source message/topic,
+#: validates "other" against the user's explicit topic number, and keeps
+#: "chat" unrestricted.  A relative scope never silently widens to the chat.
+TOPIC_SCOPE_CURRENT = "current"
+TOPIC_SCOPE_OTHER = "other"
+TOPIC_SCOPE_CHAT = "chat"
+TOPIC_SCOPES = frozenset({
+    TOPIC_SCOPE_CURRENT, TOPIC_SCOPE_OTHER, TOPIC_SCOPE_CHAT,
+})
 #: Closed set of parameters a plan may ask the user for. The model returns one
 #: of these ids; it never returns a free-form instruction to execute.
 CLARIFICATION_PARAMETERS = frozenset({
     "addressee", "time", "timezone", "duration", "target_message",
-    "content", "media", "event_author", "other",
+    "content", "media", "event_author", "topic", "other",
 })
 
 #: Neutral server question for an addressee the shared resolver could not
@@ -129,6 +141,9 @@ AUTHOR_CONFLICT_QUESTION = (
     "В обращении назван конкретный участник, но выбран другой автор "
     "события. Уточни, чьи сообщения должны запускать поручение: выбери "
     "из списка или напиши @username.")
+TOPIC_QUESTION = (
+    "Уточни, к какой теме чата относится поручение: во весь чат или в "
+    "конкретную тему — напиши её номер.")
 
 #: Neutral server question when there is no task text at all (nothing to plan).
 CONTENT_QUESTION = "Опиши, что именно нужно сделать."
@@ -156,10 +171,15 @@ PLAN_SCOPE_GUIDANCE = (
     "события, НЕ адресат ответа (targets.addressed_user_id задаётся "
     "отдельно). Если названный автор события отсутствует в списке "
     "кандидатов или неоднозначен — верни needs, не выдумывай id.\n"
-    "- event thread/author: если условие ограничено темой чата, укажи "
-    "trigger.thread_id числом темы из контекста «Тема чата: N»; без него "
-    "событие относится ко всему чату. trigger.user_id — автор события, "
-    "не адресат ответа.\n"
+    "- event topic: если условие ограничено темой чата, верни "
+    "trigger.topic_scope: \"current\" — «в этой теме»/«здесь» (сервер "
+    "подставит тему исходного сообщения из контекста «Тема чата: N»); "
+    "\"other\" — явно выбранная другая тема, тогда trigger.thread_id — "
+    "положительное число только из явно названного номера темы в "
+    "обращении; \"chat\" — все сообщения чата. Без ограничения по теме "
+    "ставь topic_scope=\"chat\". Не выдумывай номер темы: если тема "
+    "названа без номера или номер не назван явно, верни needs с "
+    "parameter=\"topic\".\n"
     "- event time/content: для условий по дням недели укажи "
     "trigger.weekdays=[0..6] (0=понедельник), для окна времени — "
     "trigger.time_window={\"start\":\"HH:MM\",\"end\":\"HH:MM\"} по "
@@ -1322,6 +1342,99 @@ def _recover_addressee_from_request(
         "addressee", question, options=options)
 
 
+def _topic_grounded_in_text(request_text: str, topic_id: int) -> bool:
+    """True when the user's own text explicitly names this topic number.
+
+    The model chooses the semantic scope ("other topic"); code only checks
+    that the concrete numeric id has a formal textual source instead of
+    accepting an invented scheduler number.  Matching is a whole numeric
+    token (optionally inside a Telegram topic link), never a phrase rule.
+    """
+    if topic_id <= 0:
+        return False
+    text = str(request_text or "")
+    if not text:
+        return False
+    return bool(re.search(
+        rf"(?<![\w@])(?<!\d\.){re.escape(str(int(topic_id)))}(?![\w]|\.\d)",
+        text))
+
+
+def _topic_question(source_thread_id: int | None) -> str:
+    if source_thread_id is None:
+        return TOPIC_QUESTION
+    return (
+        "Уточни, к какой теме чата относится поручение: в эту тему "
+        f"(№{int(source_thread_id)}), во весь чат или в другую тему — "
+        "напиши её номер.")
+
+
+def _resolve_event_topic(
+    trigger: Mapping,
+    *,
+    source_thread_id: int | None,
+    request_text: str,
+) -> tuple[dict | None, PlanClarification | None, str]:
+    """Resolve the model's semantic topic scope to a trusted numeric filter.
+
+    ``current`` resolves only from the server-known source topic; ``other``
+    accepts a positive id only when it matches that source or is explicitly
+    named in the user's request; ``chat`` drops any topic filter.  A missing
+    semantic scope in a topic-scoped source message is ambiguous and asks
+    before pricing instead of silently widening to the whole chat.
+    """
+    trig = dict(trigger)
+    raw_scope = trig.pop("topic_scope", None)
+    scope = ""
+    if raw_scope is not None:
+        if not isinstance(raw_scope, str):
+            return None, None, (
+                "trigger.topic_scope должен быть current|other|chat.")
+        scope = raw_scope.strip().casefold()
+        if scope not in TOPIC_SCOPES:
+            return None, None, (
+                "trigger.topic_scope должен быть current|other|chat.")
+    if scope == TOPIC_SCOPE_CHAT:
+        trig.pop("thread_id", None)
+        return trig, None, ""
+    if scope == TOPIC_SCOPE_CURRENT:
+        # A relative "this topic" reference resolves only from the trusted
+        # source message/thread; a model-supplied number is never the source.
+        trig.pop("thread_id", None)
+        if source_thread_id is None:
+            return None, PlanClarification(
+                TOPIC_PARAMETER, _topic_question(None)), ""
+        trig["thread_id"] = int(source_thread_id)
+        return trig, None, ""
+    raw_thread = trig.get("thread_id")
+    model_thread = _positive_int(raw_thread)
+    if raw_thread is not None and model_thread is None:
+        return None, None, "trigger.thread_id должен быть положительным целым."
+    grounded = (
+        model_thread is not None
+        and (model_thread == source_thread_id
+             or _topic_grounded_in_text(request_text, model_thread)))
+    if scope == TOPIC_SCOPE_OTHER:
+        if model_thread is None or not grounded:
+            return None, PlanClarification(
+                TOPIC_PARAMETER, _topic_question(source_thread_id)), ""
+        trig["thread_id"] = int(model_thread)
+        return trig, None, ""
+    # Legacy/omitted semantic scope: keep explicit numeric matching when it is
+    # grounded, otherwise do not silently widen a topic-scoped request.
+    if model_thread is not None:
+        if grounded:
+            trig["thread_id"] = int(model_thread)
+            return trig, None, ""
+        return None, PlanClarification(
+            TOPIC_PARAMETER, _topic_question(source_thread_id)), ""
+    if source_thread_id is not None:
+        return None, PlanClarification(
+            TOPIC_PARAMETER, _topic_question(source_thread_id)), ""
+    trig.pop("thread_id", None)
+    return trig, None, ""
+
+
 def _resolve_trigger_author(trigger: Any, author_user_id: int | None,
                             roster: Any = None,
                             request_text: str = "",
@@ -1987,7 +2100,8 @@ def validate_plan(raw: Any, *, allowed_tools: Iterable[str] | set[str] | None,
                   request_text: str = "",
                   selected_addressee_user_id: int | None = None,
                   selected_author_user_id: int | None = None,
-                  reply_user_id: int | None = None
+                  reply_user_id: int | None = None,
+                  source_thread_id: int | None = None
                   ) -> PlanValidation:
     """Validate a model plan against the v54 contract.  Never throws.
 
@@ -2034,6 +2148,35 @@ def validate_plan(raw: Any, *, allowed_tools: Iterable[str] | set[str] | None,
         logger.info("[shop-task-plan] event author scope rejected")
         return PlanValidation(reason=REASON_TRIGGER_INVALID,
                               detail=author_error, repairable=True)
+    source_topic = _positive_int(source_thread_id)
+    if isinstance(trigger, Mapping):
+        kind = str(trigger.get("kind") or "").strip()
+        if kind == managed_directives.TRIGGER_EVENT:
+            trigger, topic_clar, topic_error = _resolve_event_topic(
+                trigger, source_thread_id=source_topic,
+                request_text=request_text)
+            if topic_clar is not None:
+                return PlanValidation(reason=REASON_CLARIFICATION,
+                                      clarification=topic_clar)
+            if topic_error:
+                logger.info("[shop-task-plan] event topic scope rejected")
+                return PlanValidation(reason=REASON_TRIGGER_INVALID,
+                                      detail=topic_error, repairable=True)
+        elif kind == managed_directives.TRIGGER_AT \
+                and isinstance(trigger.get("condition"), Mapping):
+            condition, topic_clar, topic_error = _resolve_event_topic(
+                trigger["condition"], source_thread_id=source_topic,
+                request_text=request_text)
+            if topic_clar is not None:
+                return PlanValidation(reason=REASON_CLARIFICATION,
+                                      clarification=topic_clar)
+            if topic_error:
+                logger.info("[shop-task-plan] condition topic scope "
+                            "rejected")
+                return PlanValidation(
+                    reason=REASON_TRIGGER_INVALID, detail=topic_error,
+                    repairable=True)
+            trigger = {**trigger, "condition": condition}
     if isinstance(trigger, Mapping):
         kind = str(trigger.get("kind") or "")
         needs_zone = kind == managed_directives.TRIGGER_CALENDAR \
@@ -2288,7 +2431,8 @@ def parse_plan(raw: Any, *, allowed_tools: Iterable[str] | set[str] | None,
                timezone: str = "", roster: Any = None,
                request_text: str = "",
                selected_addressee_user_id: int | None = None,
-               selected_author_user_id: int | None = None
+               selected_author_user_id: int | None = None,
+               source_thread_id: int | None = None
                ) -> dict | None:
     """Validate a model plan and return it, or ``None`` (compatibility API)."""
     return validate_plan(
@@ -2296,7 +2440,8 @@ def parse_plan(raw: Any, *, allowed_tools: Iterable[str] | set[str] | None,
         default_expires_at=default_expires_at, timezone=timezone,
         roster=roster, request_text=request_text,
         selected_addressee_user_id=selected_addressee_user_id,
-        selected_author_user_id=selected_author_user_id).plan
+        selected_author_user_id=selected_author_user_id,
+        source_thread_id=source_thread_id).plan
 
 
 # ── bounded compile loop (validation repair; transport owns transients) ────
@@ -2341,7 +2486,7 @@ def _order_reply_fields(order) -> dict:
         "reply_message_id": getattr(order, "reply_message_id", None),
         "reply_username": getattr(order, "reply_username", ""),
         "reply_name": getattr(order, "reply_name", ""),
-        "thread_id": getattr(order, "thread_id", None),
+        "thread_id": _positive_int(getattr(order, "thread_id", None)),
     }
     if not any(fields[key] not in (None, "") for key in (
             "reply_user_id", "reply_message_id", "thread_id")):
@@ -2354,8 +2499,9 @@ def _order_reply_fields(order) -> dict:
             for key in ("user_id", "message_id", "username", "name"):
                 if source.get(key) not in (None, ""):
                     fields["reply_" + key] = source.get(key)
-            if target.get("thread_id") is not None:
-                fields["thread_id"] = target.get("thread_id")
+            thread_id = _positive_int(target.get("thread_id"))
+            if thread_id is not None:
+                fields["thread_id"] = thread_id
     return fields
 
 
@@ -2509,6 +2655,7 @@ async def compile_plan_outcome(*, llm, order, text: str,
             return PlanOutcome(
                 reason=REASON_PROVIDER_ERROR, detail=type(exc).__name__,
                 attempts=attempts)
+        reply_fields = _order_reply_fields(order)
         validation = validate_plan(
             raw, allowed_tools=allowed, now=int(now),
             default_expires_at=default_expires, timezone=timezone,
@@ -2521,8 +2668,8 @@ async def compile_plan_outcome(*, llm, order, text: str,
                 getattr(order, "selected_addressee_user_id", None)),
             selected_author_user_id=_positive_int(
                 getattr(order, "selected_author_user_id", None)),
-            reply_user_id=_positive_int(
-                _order_reply_fields(order).get("reply_user_id")))
+            reply_user_id=_positive_int(reply_fields.get("reply_user_id")),
+            source_thread_id=_positive_int(reply_fields.get("thread_id")))
         if validation.plan is not None:
             return PlanOutcome(plan=validation.plan, attempts=attempts,
                                repaired=repaired)

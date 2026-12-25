@@ -147,7 +147,8 @@ def test_event_role_and_thread_are_confirmed_and_preserved(case):
     # Thread scope survives validation and matching.
     scoped = validate({**base_trigger,
                        "author_mention": f"@{case['author_login']}",
-                       "thread_id": case["thread_id"]})
+                       "thread_id": case["thread_id"]},
+                      source_thread_id=case["thread_id"])
     assert scoped.ok, scoped.detail
     assert scoped.plan["trigger"]["thread_id"] == case["thread_id"]
     validated_trigger, reason = md._validate_trigger(
@@ -324,7 +325,8 @@ def test_role_selection_contexts_do_not_overwrite_each_other():
     result = stp.validate_plan(
         raw, allowed_tools=set(), now=now, roster=roster,
         request_text=request, reply_user_id=102,
-        selected_author_user_id=101, selected_addressee_user_id=102)
+        selected_author_user_id=101, selected_addressee_user_id=102,
+        source_thread_id=10)
     assert result.ok, result.detail
     assert result.plan["trigger"]["user_id"] == 101
     assert result.plan["targets"]["addressed_user_id"] == 102
@@ -336,7 +338,8 @@ def test_role_selection_contexts_do_not_overwrite_each_other():
     result2 = stp.validate_plan(
         raw, allowed_tools=set(), now=now, roster=roster,
         request_text=request, reply_user_id=101,
-        selected_author_user_id=102, selected_addressee_user_id=101)
+        selected_author_user_id=102, selected_addressee_user_id=101,
+        source_thread_id=10)
     assert result2.ok, result2.detail
     assert result2.plan["trigger"]["user_id"] == 101
     assert result2.plan["targets"]["addressed_user_id"] == 101
@@ -363,7 +366,7 @@ def test_stale_selection_recovery_and_named_role_ambiguity():
     changed = validate(
         {**base, "thread_id": 10},
         text="Бот, отвечай на сообщения @member_2 в этой теме",
-        selected_author_user_id=101)
+        selected_author_user_id=101, source_thread_id=10)
     assert changed.ok, changed.detail
     assert changed.plan["trigger"]["user_id"] == 102
 
@@ -429,6 +432,7 @@ def test_recipient_mention_and_author_variants_do_not_leak_author_role():
         raw = _event_plan(MEDIA_A, trigger=trigger)
         if targets is not None:
             raw["targets"] = targets
+        kwargs.setdefault("source_thread_id", 10)
         return stp.validate_plan(
             raw, allowed_tools=set(), now=now, roster=roster,
             request_text=text, **kwargs)
@@ -514,7 +518,8 @@ async def test_compiled_thread_scope_persists_and_gates_event_cadence(tmp_path):
             }),
             allowed_tools=set(), now=1000, roster=roster,
             request_text="Бот, на каждое пятое сообщение @source_user в этой "
-                         "теме отвечай фото до отмены")
+                         "теме отвечай фото до отмены",
+            source_thread_id=10)
         assert plan.ok, plan.detail
         created = await md.create_directive(
             db, owner_user_id=BUYER, chat_id=chat,
@@ -572,12 +577,22 @@ def _panel_task_stack():
     return make_stack(effects=effects, values=settings_values())
 
 
-async def _panel_preview(stack, text):
+async def _panel_preview(stack, text, *, thread_id=10):
     from handlers import shop_panel as handler
+    from tests.test_shop_panel import FakeMessage
+
+    start_message = FakeMessage("", bot=stack.bot, message_id=499)
+    start_message.message_thread_id = int(thread_id)
+    start_message.is_topic_message = True
+    start_message.chat.is_forum = True
     await handler.shop_panel_callback(
-        FakeCallback("sp:start:task:0", bot=stack.bot))
-    await handler.shop_panel_pending_input(
-        pending_answer(text, bot=stack.bot))
+        FakeCallback("sp:start:task:0", bot=stack.bot,
+                     message=start_message))
+    answer = pending_answer(text, bot=stack.bot)
+    answer.message_thread_id = int(thread_id)
+    answer.is_topic_message = True
+    answer.chat.is_forum = True
+    await handler.shop_panel_pending_input(answer)
     return handler._sessions.get(CHAT, BUYER)
 
 
@@ -749,8 +764,11 @@ async def test_panel_edit_invalidates_previous_role_selection(monkeypatch):
         assert editing.task_author_user_id is None
         assert editing.task_addressee_user_id is None
 
-        await handler.shop_panel_pending_input(
-            pending_answer(edited_request, bot=stack.bot))
+        edited_answer = pending_answer(edited_request, bot=stack.bot)
+        edited_answer.message_thread_id = 10
+        edited_answer.is_topic_message = True
+        edited_answer.chat.is_forum = True
+        await handler.shop_panel_pending_input(edited_answer)
         edited = handler._sessions.by_token(token, CHAT, BUYER)
         assert edited is not None
         assert edited.description == edited_request

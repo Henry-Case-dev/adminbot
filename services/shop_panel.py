@@ -2772,6 +2772,12 @@ def session_target(session: PanelSession) -> dict:
         if session.description:
             target["text"] = session.description
         if session.product_key is ProductKey.TASK:
+            # Preserve the trusted source topic for the order/quote so a
+            # fallback plan compilation or restart sees the same context.
+            thread_id = getattr(session, "thread_id", None)
+            if isinstance(thread_id, int) and not isinstance(thread_id, bool) \
+                    and thread_id > 0:
+                target["thread_id"] = int(thread_id)
             # The shown preview and the confirmed order use the same compiled
             # plan; it is never re-derived from the natural-language text.
             plan = session_task_plan(session)

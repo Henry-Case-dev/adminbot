@@ -699,10 +699,16 @@ class ShopPaymentService:
         reply_data = reply_target if isinstance(reply_target, MappingABC) else {}
 
         def _opt_int(value):
+            if isinstance(value, bool):
+                return None
             try:
                 return int(value) if value is not None else None
             except (TypeError, ValueError):
                 return None
+
+        def _opt_positive_int(value):
+            number = _opt_int(value)
+            return number if number is not None and number > 0 else None
 
         request = TaskPlanRequest(
             chat_id=(int(chat_id) if chat_id is not None else None),
@@ -721,7 +727,7 @@ class ShopPaymentService:
             reply_message_id=_opt_int(reply_data.get("message_id")),
             reply_username=str(reply_data.get("username") or ""),
             reply_name=str(reply_data.get("name") or ""),
-            thread_id=_opt_int(thread_id))
+            thread_id=_opt_positive_int(thread_id))
         try:
             plan = await planner(order=request, text=text)
         except Exception as exc:      # noqa: BLE001 — typed outcomes pass on
@@ -773,7 +779,8 @@ class ShopPaymentService:
         plan = await self.compile_task_plan(
             chat_id=chat_id, text=text, duration_seconds=duration_seconds,
             buyer_user_id=user_id,
-            media_refs=current.get("media_refs"))
+            media_refs=current.get("media_refs"),
+            thread_id=current.get("thread_id"))
         current["plan"] = plan
         return current
 

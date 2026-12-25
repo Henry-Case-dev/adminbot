@@ -267,6 +267,10 @@ def _map_web_payload(target: Any) -> Any:
     if not isinstance(target, Mapping):
         return target
     mapped = dict(target)
+    # A Telegram forum topic is server context from the source message, never
+    # a client-supplied web payload field: stripping it keeps an untrusted
+    # number from becoming the planner's trusted "this topic" source.
+    mapped.pop("thread_id", None)
     if "core_text" in mapped and "text" not in mapped:
         mapped["text"] = mapped["core_text"]
     if "request" in mapped and "text" not in mapped:
