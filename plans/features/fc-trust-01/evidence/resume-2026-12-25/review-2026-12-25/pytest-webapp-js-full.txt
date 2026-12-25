@@ -1,0 +1,685 @@
+/scratch/r05-venv312/lib/python3.12/site-packages/pytest_asyncio/plugin.py:306: PytestDeprecationWarning: The configuration option "asyncio_default_fixture_loop_scope" is unset.
+The event loop scope for asynchronous fixtures will default to the fixture scope. Future versions of pytest-asyncio will default the loop scope for asynchronous fixtures to "function" scope. Set the default fixture loop scope explicitly in order to avoid unexpected behavior in the future. Valid fixture loop scopes are: "function", "class", "module", "package", "session". Set it to "fixture-scope" to keep the current behavior.
+
+  warnings.warn(PytestDeprecationWarning(_DEFAULT_FIXTURE_LOOP_SCOPE_UNSET))
+F..F...F....F....FFFF...F..F................FF...........                [100%]
+=================================== FAILURES ===================================
+_____________________ test_js_unit_routing_and_scope_guard _____________________
+
+    def test_js_unit_routing_and_scope_guard():
+>       _run_js(os.path.join("tests", "js", "routing_test.js"))
+
+tests/test_webapp_js_unit.py:35: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+script = 'tests/js/routing_test.js', ok_marker = 'JS-UNIT-OK'
+
+    def _run_js(script: str, ok_marker: str = "JS-UNIT-OK"):
+        node = _node()
+        assert os.path.exists(script)
+        res = subprocess.run(
+            [node, script],
+            capture_output=True, text=True, timeout=60,
+            cwd=os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+>       assert res.returncode == 0, (
+            "JS-UNIT провалился (%s):\nSTDOUT:\n%s\nSTDERR:\n%s"
+            % (script, res.stdout, res.stderr))
+E       AssertionError: JS-UNIT провалился (tests/js/routing_test.js):
+E         STDOUT:
+E         
+E         STDERR:
+E         [adminbot] DOMPurify недоступен — текст без HTML
+E         AssertionError [ERR_ASSERTION]: 2.2/F5: шаблон итерирует computed providerGrouped (политика + 6 групп)
+E             at /scratch/worktrees/b09e23f3a1543f6e/fc-trust-01-resume-2026-12-25-80bb45b902e4-3eccb681/tests/js/routing_test.js:1042:12
+E             at process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+E         
+E       assert 1 == 0
+E        +  where 1 = CompletedProcess(args=['/usr/local/bin/node', 'tests/js/routing_test.js'], returncode=1, stdout='', stderr='[adminbot]...ests/js/routing_test.js:1042:12\n    at process.processTicksAndRejections (node:internal/process/task_queues:103:5)\n').returncode
+
+tests/test_webapp_js_unit.py:28: AssertionError
+_______________________ test_js_unit_round1021_ui_audit ________________________
+
+    def test_js_unit_round1021_ui_audit():
+        """F6 round 10.21 (T-1990…T-2000): регресс-зонды UI-аудита —
+        glass/grid/mask/gradient/sticky + инвариант меню + регресс
+        `_syntheticGroup` (метод, а не computed)."""
+>       _run_js(os.path.join("tests", "js", "round1021_ui_audit_test.js"))
+
+tests/test_webapp_js_unit.py:56: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+script = 'tests/js/round1021_ui_audit_test.js', ok_marker = 'JS-UNIT-OK'
+
+    def _run_js(script: str, ok_marker: str = "JS-UNIT-OK"):
+        node = _node()
+        assert os.path.exists(script)
+        res = subprocess.run(
+            [node, script],
+            capture_output=True, text=True, timeout=60,
+            cwd=os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+>       assert res.returncode == 0, (
+            "JS-UNIT провалился (%s):\nSTDOUT:\n%s\nSTDERR:\n%s"
+            % (script, res.stdout, res.stderr))
+E       AssertionError: JS-UNIT провалился (tests/js/round1021_ui_audit_test.js):
+E         STDOUT:
+E         
+E         STDERR:
+E         node:internal/assert/utils:77
+E             throw err;
+E             ^
+E         
+E         AssertionError [ERR_ASSERTION]: grid: ветка «ИИ» использует prov-grid
+E             at Object.<anonymous> (/scratch/worktrees/b09e23f3a1543f6e/fc-trust-01-resume-2026-12-25-80bb45b902e4-3eccb681/tests/js/round1021_ui_audit_test.js:152:10)
+E             at Module._compile (node:internal/modules/cjs/loader:1781:14)
+E             at Object..js (node:internal/modules/cjs/loader:1913:10)
+E             at Module.load (node:internal/modules/cjs/loader:1505:32)
+E             at Function._load (node:internal/modules/cjs/loader:1309:12)
+E             at wrapModuleLoad (node:internal/modules/cjs/loader:254:19)
+E             at Function.executeUserEntryPoint [as runMain] (node:internal/modules/run_main:171:5)
+E             at node:internal/main/run_main_module:36:49 {
+E           generatedMessage: false,
+E           code: 'ERR_ASSERTION',
+E           actual: false,
+E           expected: true,
+E           operator: '==',
+E           diff: 'simple'
+E         }
+E         
+E         Node.js v22.24.0
+E         
+E       assert 1 == 0
+E        +  where 1 = CompletedProcess(args=['/usr/local/bin/node', 'tests/js/round1021_ui_audit_test.js'], returncode=1, stdout='', stderr=...: 'ERR_ASSERTION',\n  actual: false,\n  expected: true,\n  operator: '==',\n  diff: 'simple'\n}\n\nNode.js v22.24.0\n").returncode
+
+tests/test_webapp_js_unit.py:28: AssertionError
+_______________________ test_js_unit_round1024_nodeflow ________________________
+
+    def test_js_unit_round1024_nodeflow():
+        """F3 round 10.24 (ADR-1024-7): визуальное дерево вызова (Node Flow) —
+        проекция steps[] (двухслойный/tool/single/image/пусто), нейминг,
+        kill-switch uiFlag (OFF → бейджи), CSP/no-CDN."""
+>       _run_js(os.path.join("tests", "js", "round1024_nodeflow_test.js"),
+                ok_marker="NODEFLOW-UNIT-OK")
+
+tests/test_webapp_js_unit.py:84: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+script = 'tests/js/round1024_nodeflow_test.js', ok_marker = 'NODEFLOW-UNIT-OK'
+
+    def _run_js(script: str, ok_marker: str = "JS-UNIT-OK"):
+        node = _node()
+        assert os.path.exists(script)
+        res = subprocess.run(
+            [node, script],
+            capture_output=True, text=True, timeout=60,
+            cwd=os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+>       assert res.returncode == 0, (
+            "JS-UNIT провалился (%s):\nSTDOUT:\n%s\nSTDERR:\n%s"
+            % (script, res.stdout, res.stderr))
+E       AssertionError: JS-UNIT провалился (tests/js/round1024_nodeflow_test.js):
+E         STDOUT:
+E         
+E         STDERR:
+E         node:internal/assert/utils:77
+E             throw err;
+E             ^
+E         
+E         AssertionError [ERR_ASSERTION]: The expression evaluated to a falsy value:
+E         
+E           assert(INDEX.indexOf('http://') === -1 && INDEX.indexOf('https://') === -1)
+E         
+E             at /scratch/worktrees/b09e23f3a1543f6e/fc-trust-01-resume-2026-12-25-80bb45b902e4-3eccb681/tests/js/round1024_nodeflow_test.js:295:3
+E             at Object.<anonymous> (/scratch/worktrees/b09e23f3a1543f6e/fc-trust-01-resume-2026-12-25-80bb45b902e4-3eccb681/tests/js/round1024_nodeflow_test.js:296:3)
+E             at Module._compile (node:internal/modules/cjs/loader:1781:14)
+E             at Object..js (node:internal/modules/cjs/loader:1913:10)
+E             at Module.load (node:internal/modules/cjs/loader:1505:32)
+E             at Function._load (node:internal/modules/cjs/loader:1309:12)
+E             at wrapModuleLoad (node:internal/modules/cjs/loader:254:19)
+E             at Function.executeUserEntryPoint [as runMain] (node:internal/modules/run_main:171:5)
+E             at node:internal/main/run_main_module:36:49 {
+E           generatedMessage: true,
+E           code: 'ERR_ASSERTION',
+E           actual: false,
+E           expected: true,
+E           operator: '==',
+E           diff: 'simple'
+E         }
+E         
+E         Node.js v22.24.0
+E         
+E       assert 1 == 0
+E        +  where 1 = CompletedProcess(args=['/usr/local/bin/node', 'tests/js/round1024_nodeflow_test.js'], returncode=1, stdout='', stderr=...: 'ERR_ASSERTION',\n  actual: false,\n  expected: true,\n  operator: '==',\n  diff: 'simple'\n}\n\nNode.js v22.24.0\n").returncode
+
+tests/test_webapp_js_unit.py:28: AssertionError
+_____________________ test_js_unit_round1024_dossier_feed ______________________
+
+    def test_js_unit_round1024_dossier_feed():
+        """F4 round 10.24 (ADR-1024-8): вертикальная кликабельная «Живая лента
+        досье» — dossierFeedLoop/скорость, клик-путь GLOBAL→чат→досье (UPD3 №9),
+        a11y (клоны aria-hidden/без таб-стопа), kill-switch uiFlag."""
+>       _run_js(os.path.join("tests", "js", "round1024_dossier_feed_test.js"),
+                ok_marker="DOSSIER-FEED-OK")
+
+tests/test_webapp_js_unit.py:123: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+script = 'tests/js/round1024_dossier_feed_test.js'
+ok_marker = 'DOSSIER-FEED-OK'
+
+    def _run_js(script: str, ok_marker: str = "JS-UNIT-OK"):
+        node = _node()
+        assert os.path.exists(script)
+        res = subprocess.run(
+            [node, script],
+            capture_output=True, text=True, timeout=60,
+            cwd=os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+>       assert res.returncode == 0, (
+            "JS-UNIT провалился (%s):\nSTDOUT:\n%s\nSTDERR:\n%s"
+            % (script, res.stdout, res.stderr))
+E       AssertionError: JS-UNIT провалился (tests/js/round1024_dossier_feed_test.js):
+E         STDOUT:
+E         
+E         STDERR:
+E         node:internal/assert/utils:77
+E             throw err;
+E             ^
+E         
+E         AssertionError [ERR_ASSERTION]: без внешних ресурсов (CSP): https://
+E             at /scratch/worktrees/b09e23f3a1543f6e/fc-trust-01-resume-2026-12-25-80bb45b902e4-3eccb681/tests/js/round1024_dossier_feed_test.js:356:5
+E             at Object.<anonymous> (/scratch/worktrees/b09e23f3a1543f6e/fc-trust-01-resume-2026-12-25-80bb45b902e4-3eccb681/tests/js/round1024_dossier_feed_test.js:358:3)
+E             at Module._compile (node:internal/modules/cjs/loader:1781:14)
+E             at Object..js (node:internal/modules/cjs/loader:1913:10)
+E             at Module.load (node:internal/modules/cjs/loader:1505:32)
+E             at Function._load (node:internal/modules/cjs/loader:1309:12)
+E             at wrapModuleLoad (node:internal/modules/cjs/loader:254:19)
+E             at Function.executeUserEntryPoint [as runMain] (node:internal/modules/run_main:171:5)
+E             at node:internal/main/run_main_module:36:49 {
+E           generatedMessage: false,
+E           code: 'ERR_ASSERTION',
+E           actual: false,
+E           expected: true,
+E           operator: '==',
+E           diff: 'simple'
+E         }
+E         
+E         Node.js v22.24.0
+E         
+E       assert 1 == 0
+E        +  where 1 = CompletedProcess(args=['/usr/local/bin/node', 'tests/js/round1024_dossier_feed_test.js'], returncode=1, stdout='', std...: 'ERR_ASSERTION',\n  actual: false,\n  expected: true,\n  operator: '==',\n  diff: 'simple'\n}\n\nNode.js v22.24.0\n").returncode
+
+tests/test_webapp_js_unit.py:28: AssertionError
+_____________ test_js_unit_round1025_hotfix7_shell_glass_heartbeat _____________
+
+    def test_js_unit_round1025_hotfix7_shell_glass_heartbeat():
+        """hotfix7 round 10.25 (ADR-1025-13, T-2658…T-2694): единый `--shell-h` +
+        два режима normal/fullscreen (legacy-откат UI_SHELL_LAYOUT_V2), premium
+        ECG sweep-wipe (нет pulseX, off-путь canvas-legacy UI_HEARTBEAT_PREMIUM),
+        серо-графитовый `--shell-*`-слой + specular/texture (UI_SHELL_GLASS_V2),
+        env-only флаги в settings/routes, матрица 5 режимов."""
+>       _run_js(os.path.join("tests", "js",
+                             "round1025_hotfix7_shell_glass_heartbeat_test.js"),
+                ok_marker="HOTFIX7-SHELL-GLASS-HEARTBEAT-OK")
+
+tests/test_webapp_js_unit.py:175: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+script = 'tests/js/round1025_hotfix7_shell_glass_heartbeat_test.js'
+ok_marker = 'HOTFIX7-SHELL-GLASS-HEARTBEAT-OK'
+
+    def _run_js(script: str, ok_marker: str = "JS-UNIT-OK"):
+        node = _node()
+        assert os.path.exists(script)
+        res = subprocess.run(
+            [node, script],
+            capture_output=True, text=True, timeout=60,
+            cwd=os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+>       assert res.returncode == 0, (
+            "JS-UNIT провалился (%s):\nSTDOUT:\n%s\nSTDERR:\n%s"
+            % (script, res.stdout, res.stderr))
+E       AssertionError: JS-UNIT провалился (tests/js/round1025_hotfix7_shell_glass_heartbeat_test.js):
+E         STDOUT:
+E         
+E         STDERR:
+E         node:internal/assert/utils:77
+E             throw err;
+E             ^
+E         
+E         AssertionError [ERR_ASSERTION]: D: APP_VERSION 2.58.34
+E             at Object.<anonymous> (/scratch/worktrees/b09e23f3a1543f6e/fc-trust-01-resume-2026-12-25-80bb45b902e4-3eccb681/tests/js/round1025_hotfix7_shell_glass_heartbeat_test.js:252:10)
+E             at Module._compile (node:internal/modules/cjs/loader:1781:14)
+E             at Object..js (node:internal/modules/cjs/loader:1913:10)
+E             at Module.load (node:internal/modules/cjs/loader:1505:32)
+E             at Function._load (node:internal/modules/cjs/loader:1309:12)
+E             at wrapModuleLoad (node:internal/modules/cjs/loader:254:19)
+E             at Function.executeUserEntryPoint [as runMain] (node:internal/modules/run_main:171:5)
+E             at node:internal/main/run_main_module:36:49 {
+E           generatedMessage: false,
+E           code: 'ERR_ASSERTION',
+E           actual: false,
+E           expected: true,
+E           operator: '==',
+E           diff: 'simple'
+E         }
+E         
+E         Node.js v22.24.0
+E         
+E       assert 1 == 0
+E        +  where 1 = CompletedProcess(args=['/usr/local/bin/node', 'tests/js/round1025_hotfix7_shell_glass_heartbeat_test.js'], returncode=...: 'ERR_ASSERTION',\n  actual: false,\n  expected: true,\n  operator: '==',\n  diff: 'simple'\n}\n\nNode.js v22.24.0\n").returncode
+
+tests/test_webapp_js_unit.py:28: AssertionError
+_________________ test_js_unit_round1025_hotfix8_shell_aurora __________________
+
+    def test_js_unit_round1025_hotfix8_shell_aurora():
+        """hotfix8 round 10.25 (ADR-1025-16, T-2748…T-2782): shell v3 §4
+        (`data-glass="shell"`, снятие цветной линзы A, sidebar 208–224px),
+        aurora/mesh (5 blob + legacy `bg-wash-legacy`), env-only флаги."""
+>       _run_js(os.path.join("tests", "js",
+                             "round1025_hotfix8_shell_aurora_test.js"),
+                ok_marker="HOTFIX8-SHELL-AURORA-OK")
+
+tests/test_webapp_js_unit.py:184: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+script = 'tests/js/round1025_hotfix8_shell_aurora_test.js'
+ok_marker = 'HOTFIX8-SHELL-AURORA-OK'
+
+    def _run_js(script: str, ok_marker: str = "JS-UNIT-OK"):
+        node = _node()
+        assert os.path.exists(script)
+        res = subprocess.run(
+            [node, script],
+            capture_output=True, text=True, timeout=60,
+            cwd=os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+>       assert res.returncode == 0, (
+            "JS-UNIT провалился (%s):\nSTDOUT:\n%s\nSTDERR:\n%s"
+            % (script, res.stdout, res.stderr))
+E       AssertionError: JS-UNIT провалился (tests/js/round1025_hotfix8_shell_aurora_test.js):
+E         STDOUT:
+E         
+E         STDERR:
+E         node:internal/assert/utils:77
+E             throw err;
+E             ^
+E         
+E         AssertionError [ERR_ASSERTION]: C: без data-URI ассетов
+E             at Object.<anonymous> (/scratch/worktrees/b09e23f3a1543f6e/fc-trust-01-resume-2026-12-25-80bb45b902e4-3eccb681/tests/js/round1025_hotfix8_shell_aurora_test.js:202:10)
+E             at Module._compile (node:internal/modules/cjs/loader:1781:14)
+E             at Object..js (node:internal/modules/cjs/loader:1913:10)
+E             at Module.load (node:internal/modules/cjs/loader:1505:32)
+E             at Function._load (node:internal/modules/cjs/loader:1309:12)
+E             at wrapModuleLoad (node:internal/modules/cjs/loader:254:19)
+E             at Function.executeUserEntryPoint [as runMain] (node:internal/modules/run_main:171:5)
+E             at node:internal/main/run_main_module:36:49 {
+E           generatedMessage: false,
+E           code: 'ERR_ASSERTION',
+E           actual: false,
+E           expected: true,
+E           operator: '==',
+E           diff: 'simple'
+E         }
+E         
+E         Node.js v22.24.0
+E         
+E       assert 1 == 0
+E        +  where 1 = CompletedProcess(args=['/usr/local/bin/node', 'tests/js/round1025_hotfix8_shell_aurora_test.js'], returncode=1, stdout...: 'ERR_ASSERTION',\n  actual: false,\n  expected: true,\n  operator: '==',\n  diff: 'simple'\n}\n\nNode.js v22.24.0\n").returncode
+
+tests/test_webapp_js_unit.py:28: AssertionError
+____________ test_js_unit_round1025_hotfix9_shell_flex_glass_aurora ____________
+
+    def test_js_unit_round1025_hotfix9_shell_flex_glass_aurora():
+        """hotfix9 round 10.25 (ADR-1025-17, T-2793…T-2836): единый источник
+        `--app-usable-height` (+ алиас `--shell-h`), flex-колонка shell-mobile/
+        fullscreen, nav в потоке (не fixed), модалка modal-actions, полное удаление
+        `--shell-texture`, графитовые токены §8, vendored Liquid Glass/OGL
+        (same-origin, CSP-safe), Dark Aurora Flow, env-only флаги, APP_VERSION."""
+>       _run_js(os.path.join("tests", "js",
+                             "round1025_hotfix9_shell_flex_glass_aurora_test.js"),
+                ok_marker="HOTFIX9-SHELL-FLEX-GLASS-AURORA-OK")
+
+tests/test_webapp_js_unit.py:195: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+script = 'tests/js/round1025_hotfix9_shell_flex_glass_aurora_test.js'
+ok_marker = 'HOTFIX9-SHELL-FLEX-GLASS-AURORA-OK'
+
+    def _run_js(script: str, ok_marker: str = "JS-UNIT-OK"):
+        node = _node()
+        assert os.path.exists(script)
+        res = subprocess.run(
+            [node, script],
+            capture_output=True, text=True, timeout=60,
+            cwd=os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+>       assert res.returncode == 0, (
+            "JS-UNIT провалился (%s):\nSTDOUT:\n%s\nSTDERR:\n%s"
+            % (script, res.stdout, res.stderr))
+E       AssertionError: JS-UNIT провалился (tests/js/round1025_hotfix9_shell_flex_glass_aurora_test.js):
+E         STDOUT:
+E         
+E         STDERR:
+E         node:internal/assert/utils:77
+E             throw err;
+E             ^
+E         
+E         AssertionError [ERR_ASSERTION]: G: same-origin подключение Liquid Glass
+E             at Object.<anonymous> (/scratch/worktrees/b09e23f3a1543f6e/fc-trust-01-resume-2026-12-25-80bb45b902e4-3eccb681/tests/js/round1025_hotfix9_shell_flex_glass_aurora_test.js:171:10)
+E             at Module._compile (node:internal/modules/cjs/loader:1781:14)
+E             at Object..js (node:internal/modules/cjs/loader:1913:10)
+E             at Module.load (node:internal/modules/cjs/loader:1505:32)
+E             at Function._load (node:internal/modules/cjs/loader:1309:12)
+E             at wrapModuleLoad (node:internal/modules/cjs/loader:254:19)
+E             at Function.executeUserEntryPoint [as runMain] (node:internal/modules/run_main:171:5)
+E             at node:internal/main/run_main_module:36:49 {
+E           generatedMessage: false,
+E           code: 'ERR_ASSERTION',
+E           actual: false,
+E           expected: true,
+E           operator: '==',
+E           diff: 'simple'
+E         }
+E         
+E         Node.js v22.24.0
+E         
+E       assert 1 == 0
+E        +  where 1 = CompletedProcess(args=['/usr/local/bin/node', 'tests/js/round1025_hotfix9_shell_flex_glass_aurora_test.js'], returncod...: 'ERR_ASSERTION',\n  actual: false,\n  expected: true,\n  operator: '==',\n  diff: 'simple'\n}\n\nNode.js v22.24.0\n").returncode
+
+tests/test_webapp_js_unit.py:28: AssertionError
+______________ test_js_unit_round1025_hotfix10_glass_geometry_bg _______________
+
+    def test_js_unit_round1025_hotfix10_glass_geometry_bg():
+        """hotfix10 round 10.25 (ADR-1025-18, T-2843…T-2864): откат стекла с
+        функциональных целей + GlassSurface, единая рабочая поверхность Main, единая
+        высота без двойного safe-area, resize OGL-фона (fullscreen/viewport),
+        APP_VERSION (bumped hotfix10→F6 2.58.14)."""
+>       _run_js(os.path.join("tests", "js",
+                             "round1025_hotfix10_glass_geometry_bg_test.js"),
+                ok_marker="HOTFIX10-GLASS-GEOMETRY-BG-OK")
+
+tests/test_webapp_js_unit.py:205: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+script = 'tests/js/round1025_hotfix10_glass_geometry_bg_test.js'
+ok_marker = 'HOTFIX10-GLASS-GEOMETRY-BG-OK'
+
+    def _run_js(script: str, ok_marker: str = "JS-UNIT-OK"):
+        node = _node()
+        assert os.path.exists(script)
+        res = subprocess.run(
+            [node, script],
+            capture_output=True, text=True, timeout=60,
+            cwd=os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+>       assert res.returncode == 0, (
+            "JS-UNIT провалился (%s):\nSTDOUT:\n%s\nSTDERR:\n%s"
+            % (script, res.stdout, res.stderr))
+E       AssertionError: JS-UNIT провалился (tests/js/round1025_hotfix10_glass_geometry_bg_test.js):
+E         STDOUT:
+E         
+E         STDERR:
+E         node:internal/assert/utils:77
+E             throw err;
+E             ^
+E         
+E         AssertionError [ERR_ASSERTION]: G: APP_VERSION 2.58.34
+E             at Object.<anonymous> (/scratch/worktrees/b09e23f3a1543f6e/fc-trust-01-resume-2026-12-25-80bb45b902e4-3eccb681/tests/js/round1025_hotfix10_glass_geometry_bg_test.js:282:10)
+E             at Module._compile (node:internal/modules/cjs/loader:1781:14)
+E             at Object..js (node:internal/modules/cjs/loader:1913:10)
+E             at Module.load (node:internal/modules/cjs/loader:1505:32)
+E             at Function._load (node:internal/modules/cjs/loader:1309:12)
+E             at wrapModuleLoad (node:internal/modules/cjs/loader:254:19)
+E             at Function.executeUserEntryPoint [as runMain] (node:internal/modules/run_main:171:5)
+E             at node:internal/main/run_main_module:36:49 {
+E           generatedMessage: false,
+E           code: 'ERR_ASSERTION',
+E           actual: false,
+E           expected: true,
+E           operator: '==',
+E           diff: 'simple'
+E         }
+E         
+E         Node.js v22.24.0
+E         
+E       assert 1 == 0
+E        +  where 1 = CompletedProcess(args=['/usr/local/bin/node', 'tests/js/round1025_hotfix10_glass_geometry_bg_test.js'], returncode=1, ...: 'ERR_ASSERTION',\n  actual: false,\n  expected: true,\n  operator: '==',\n  diff: 'simple'\n}\n\nNode.js v22.24.0\n").returncode
+
+tests/test_webapp_js_unit.py:28: AssertionError
+_______________________ test_js_unit_round1025_f5_models _______________________
+
+    def test_js_unit_round1025_f5_models():
+        """F5 round 10.25 (ADR-1025-15 D4/§49) + P0 SMART transport: группы
+        «Моделей и подключений» (каждый блок ровно раз; «Время ответа и защита»
+        первой, llm_guard не advanced), workspace-модели модуля, «Проверить» →
+        /api/llm/test,/api/images/test, §49 «сохранённая модель не подменяется»
+        (0 POST при открытии), R17."""
+>       _run_js(os.path.join("tests", "js",
+                             "round1025_f5_models_test.js"),
+                ok_marker="MODELS-GROUPS-OK")
+
+tests/test_webapp_js_unit.py:246: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+script = 'tests/js/round1025_f5_models_test.js', ok_marker = 'MODELS-GROUPS-OK'
+
+    def _run_js(script: str, ok_marker: str = "JS-UNIT-OK"):
+        node = _node()
+        assert os.path.exists(script)
+        res = subprocess.run(
+            [node, script],
+            capture_output=True, text=True, timeout=60,
+            cwd=os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+>       assert res.returncode == 0, (
+            "JS-UNIT провалился (%s):\nSTDOUT:\n%s\nSTDERR:\n%s"
+            % (script, res.stdout, res.stderr))
+E       AssertionError: JS-UNIT провалился (tests/js/round1025_f5_models_test.js):
+E         STDOUT:
+E         
+E         STDERR:
+E         AssertionError [ERR_ASSERTION]: a: 7 групп витрины (§49 + политика)
+E         
+E         9 !== 7
+E         
+E             at run (/scratch/worktrees/b09e23f3a1543f6e/fc-trust-01-resume-2026-12-25-80bb45b902e4-3eccb681/tests/js/round1025_f5_models_test.js:96:12)
+E             at Object.<anonymous> (/scratch/worktrees/b09e23f3a1543f6e/fc-trust-01-resume-2026-12-25-80bb45b902e4-3eccb681/tests/js/round1025_f5_models_test.js:342:3)
+E             at Module._compile (node:internal/modules/cjs/loader:1781:14)
+E             at Object..js (node:internal/modules/cjs/loader:1913:10)
+E             at Module.load (node:internal/modules/cjs/loader:1505:32)
+E             at Function._load (node:internal/modules/cjs/loader:1309:12)
+E             at wrapModuleLoad (node:internal/modules/cjs/loader:254:19)
+E             at Function.executeUserEntryPoint [as runMain] (node:internal/modules/run_main:171:5)
+E             at node:internal/main/run_main_module:36:49
+E         
+E       assert 1 == 0
+E        +  where 1 = CompletedProcess(args=['/usr/local/bin/node', 'tests/js/round1025_f5_models_test.js'], returncode=1, stdout='', stderr...UserEntryPoint [as runMain] (node:internal/modules/run_main:171:5)\n    at node:internal/main/run_main_module:36:49\n').returncode
+
+tests/test_webapp_js_unit.py:28: AssertionError
+__________________ test_js_unit_round1025_f6_analytics_memory __________________
+
+    def test_js_unit_round1025_f6_analytics_memory():
+        """F6 round 10.25 (ADR-1025-19 D2–D8, §21–§29/§52–§59/§75/§76/§116):
+        4 режима карты, фильтры L1/L2/модель/модуль, честные состояния §28,
+        превью Статуса §21, mobile §29, мониторинг §76, одна система §116."""
+>       _run_js(os.path.join("tests", "js",
+                             "round1025_f6_analytics_memory_test.js"),
+                ok_marker="F6-ANALYTICS-MEMORY-OK")
+
+tests/test_webapp_js_unit.py:273: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+script = 'tests/js/round1025_f6_analytics_memory_test.js'
+ok_marker = 'F6-ANALYTICS-MEMORY-OK'
+
+    def _run_js(script: str, ok_marker: str = "JS-UNIT-OK"):
+        node = _node()
+        assert os.path.exists(script)
+        res = subprocess.run(
+            [node, script],
+            capture_output=True, text=True, timeout=60,
+            cwd=os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+>       assert res.returncode == 0, (
+            "JS-UNIT провалился (%s):\nSTDOUT:\n%s\nSTDERR:\n%s"
+            % (script, res.stdout, res.stderr))
+E       AssertionError: JS-UNIT провалился (tests/js/round1025_f6_analytics_memory_test.js):
+E         STDOUT:
+E         
+E         STDERR:
+E         node:internal/assert/utils:77
+E             throw err;
+E             ^
+E         
+E         AssertionError [ERR_ASSERTION]: обычная ветка лимита
+E             at /scratch/worktrees/b09e23f3a1543f6e/fc-trust-01-resume-2026-12-25-80bb45b902e4-3eccb681/tests/js/round1025_f6_analytics_memory_test.js:170:3
+E             at Object.<anonymous> (/scratch/worktrees/b09e23f3a1543f6e/fc-trust-01-resume-2026-12-25-80bb45b902e4-3eccb681/tests/js/round1025_f6_analytics_memory_test.js:171:3)
+E             at Module._compile (node:internal/modules/cjs/loader:1781:14)
+E             at Object..js (node:internal/modules/cjs/loader:1913:10)
+E             at Module.load (node:internal/modules/cjs/loader:1505:32)
+E             at Function._load (node:internal/modules/cjs/loader:1309:12)
+E             at wrapModuleLoad (node:internal/modules/cjs/loader:254:19)
+E             at Function.executeUserEntryPoint [as runMain] (node:internal/modules/run_main:171:5)
+E             at node:internal/main/run_main_module:36:49 {
+E           generatedMessage: false,
+E           code: 'ERR_ASSERTION',
+E           actual: false,
+E           expected: true,
+E           operator: '==',
+E           diff: 'simple'
+E         }
+E         
+E         Node.js v22.24.0
+E         
+E       assert 1 == 0
+E        +  where 1 = CompletedProcess(args=['/usr/local/bin/node', 'tests/js/round1025_f6_analytics_memory_test.js'], returncode=1, stdout=...: 'ERR_ASSERTION',\n  actual: false,\n  expected: true,\n  operator: '==',\n  diff: 'simple'\n}\n\nNode.js v22.24.0\n").returncode
+
+tests/test_webapp_js_unit.py:28: AssertionError
+_______________________ test_js_unit_prompt_version_card _______________________
+
+    def test_js_unit_prompt_version_card():
+        """PVR-S4 (EPIC-PROMPT-VERSIONING-UX-01): единый компонент версий промпта.
+    
+        Человеческое состояние карточки (§2.1), гейты «Применить» с честными
+        причинами (§2.2 п.8), назначение базовой без смены действующего текста
+        (§4), догрузка истории по курсору без потолка 50 (§3.5) и подсказка
+        {joke} в трёх режимах (§6.4 arch).
+        """
+>       _run_js(os.path.join("tests", "js", "prompt_version_card_test.js"),
+                ok_marker="PVR-S4-CARD-OK")
+
+tests/test_webapp_js_unit.py:459: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+script = 'tests/js/prompt_version_card_test.js', ok_marker = 'PVR-S4-CARD-OK'
+
+    def _run_js(script: str, ok_marker: str = "JS-UNIT-OK"):
+        node = _node()
+        assert os.path.exists(script)
+        res = subprocess.run(
+            [node, script],
+            capture_output=True, text=True, timeout=60,
+            cwd=os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+>       assert res.returncode == 0, (
+            "JS-UNIT провалился (%s):\nSTDOUT:\n%s\nSTDERR:\n%s"
+            % (script, res.stdout, res.stderr))
+E       AssertionError: JS-UNIT провалился (tests/js/prompt_version_card_test.js):
+E         STDOUT:
+E         
+E         STDERR:
+E         /scratch/worktrees/b09e23f3a1543f6e/fc-trust-01-resume-2026-12-25-80bb45b902e4-3eccb681/tests/js/prompt_version_card_test.js:150
+E             self[name] = methodsBag[name].bind(self);
+E                        ^
+E         
+E         TypeError: Cannot set property heartbeatPremium of #<Object> which has only a getter
+E             at /scratch/worktrees/b09e23f3a1543f6e/fc-trust-01-resume-2026-12-25-80bb45b902e4-3eccb681/tests/js/prompt_version_card_test.js:150:16
+E             at Array.forEach (<anonymous>)
+E             at makeCtx (/scratch/worktrees/b09e23f3a1543f6e/fc-trust-01-resume-2026-12-25-80bb45b902e4-3eccb681/tests/js/prompt_version_card_test.js:148:33)
+E             at jokeCtx (/scratch/worktrees/b09e23f3a1543f6e/fc-trust-01-resume-2026-12-25-80bb45b902e4-3eccb681/tests/js/prompt_version_card_test.js:547:10)
+E             at Object.<anonymous> (/scratch/worktrees/b09e23f3a1543f6e/fc-trust-01-resume-2026-12-25-80bb45b902e4-3eccb681/tests/js/prompt_version_card_test.js:556:9)
+E             at Module._compile (node:internal/modules/cjs/loader:1781:14)
+E             at Object..js (node:internal/modules/cjs/loader:1913:10)
+E             at Module.load (node:internal/modules/cjs/loader:1505:32)
+E             at Function._load (node:internal/modules/cjs/loader:1309:12)
+E             at wrapModuleLoad (node:internal/modules/cjs/loader:254:19)
+E         
+E         Node.js v22.24.0
+E         
+E       assert 1 == 0
+E        +  where 1 = CompletedProcess(args=['/usr/local/bin/node', 'tests/js/prompt_version_card_test.js'], returncode=1, stdout='', stderr...al/modules/cjs/loader:1309:12)\n    at wrapModuleLoad (node:internal/modules/cjs/loader:254:19)\n\nNode.js v22.24.0\n').returncode
+
+tests/test_webapp_js_unit.py:28: AssertionError
+______________________ test_js_unit_ur_f_inspector_step3 _______________________
+
+    def test_js_unit_ur_f_inspector_step3():
+        """UR-F шаг 3 (контракт §5): карточки инспектора хода и расшифровка кодов.
+    
+        Проверяется на РЕАЛЬНОМ web/app.js: подписи block-kind (включая
+        MAP/Branch/Anchor/TTL), ops, решение/итог поиска, статусы и причины
+        правил стиля, fallback «код: <значение>» для неизвестного кода, честная
+        пустота «нет данных (трасса старше версии)» вместо нуля, однострочники
+        бюджета/счётчиков, даты в поясе чата, id без обрезки, сворачивание
+        длинных списков (5/3/4) и объяснение `truncated` словами.
+        """
+>       _run_js(os.path.join("tests", "js", "ur_f_inspector_step3_test.js"),
+                ok_marker="UR-F-STEP3-OK")
+
+tests/test_webapp_js_unit.py:473: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+script = 'tests/js/ur_f_inspector_step3_test.js', ok_marker = 'UR-F-STEP3-OK'
+
+    def _run_js(script: str, ok_marker: str = "JS-UNIT-OK"):
+        node = _node()
+        assert os.path.exists(script)
+        res = subprocess.run(
+            [node, script],
+            capture_output=True, text=True, timeout=60,
+            cwd=os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+>       assert res.returncode == 0, (
+            "JS-UNIT провалился (%s):\nSTDOUT:\n%s\nSTDERR:\n%s"
+            % (script, res.stdout, res.stderr))
+E       AssertionError: JS-UNIT провалился (tests/js/ur_f_inspector_step3_test.js):
+E         STDOUT:
+E         
+E         STDERR:
+E         node:internal/assert/utils:77
+E             throw err;
+E             ^
+E         
+E         AssertionError [ERR_ASSERTION]: ни одного truncate на id/датах в инспекторе
+E             at /scratch/worktrees/b09e23f3a1543f6e/fc-trust-01-resume-2026-12-25-80bb45b902e4-3eccb681/tests/js/ur_f_inspector_step3_test.js:358:3
+E             at Object.<anonymous> (/scratch/worktrees/b09e23f3a1543f6e/fc-trust-01-resume-2026-12-25-80bb45b902e4-3eccb681/tests/js/ur_f_inspector_step3_test.js:367:3)
+E             at Module._compile (node:internal/modules/cjs/loader:1781:14)
+E             at Object..js (node:internal/modules/cjs/loader:1913:10)
+E             at Module.load (node:internal/modules/cjs/loader:1505:32)
+E             at Function._load (node:internal/modules/cjs/loader:1309:12)
+E             at wrapModuleLoad (node:internal/modules/cjs/loader:254:19)
+E             at Function.executeUserEntryPoint [as runMain] (node:internal/modules/run_main:171:5)
+E             at node:internal/main/run_main_module:36:49 {
+E           generatedMessage: false,
+E           code: 'ERR_ASSERTION',
+E           actual: false,
+E           expected: true,
+E           operator: '==',
+E           diff: 'simple'
+E         }
+E         
+E         Node.js v22.24.0
+E         
+E       assert 1 == 0
+E        +  where 1 = CompletedProcess(args=['/usr/local/bin/node', 'tests/js/ur_f_inspector_step3_test.js'], returncode=1, stdout='', stder...: 'ERR_ASSERTION',\n  actual: false,\n  expected: true,\n  operator: '==',\n  diff: 'simple'\n}\n\nNode.js v22.24.0\n").returncode
+
+tests/test_webapp_js_unit.py:28: AssertionError
+=============================== warnings summary ===============================
+tests/test_webapp_js_unit.py::test_js_unit_routing_and_scope_guard
+  /scratch/r05-venv312/lib/python3.12/site-packages/urllib3/contrib/socks.py:50: DependencyWarning: SOCKS support in urllib3 requires the installation of optional dependencies: specifically, PySocks.  For more information, see https://urllib3.readthedocs.io/en/latest/advanced-usage.html#socks-proxies
+    warnings.warn(
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED tests/test_webapp_js_unit.py::test_js_unit_routing_and_scope_guard - A...
+FAILED tests/test_webapp_js_unit.py::test_js_unit_round1021_ui_audit - Assert...
+FAILED tests/test_webapp_js_unit.py::test_js_unit_round1024_nodeflow - Assert...
+FAILED tests/test_webapp_js_unit.py::test_js_unit_round1024_dossier_feed - As...
+FAILED tests/test_webapp_js_unit.py::test_js_unit_round1025_hotfix7_shell_glass_heartbeat
+FAILED tests/test_webapp_js_unit.py::test_js_unit_round1025_hotfix8_shell_aurora
+FAILED tests/test_webapp_js_unit.py::test_js_unit_round1025_hotfix9_shell_flex_glass_aurora
+FAILED tests/test_webapp_js_unit.py::test_js_unit_round1025_hotfix10_glass_geometry_bg
+FAILED tests/test_webapp_js_unit.py::test_js_unit_round1025_f5_models - Asser...
+FAILED tests/test_webapp_js_unit.py::test_js_unit_round1025_f6_analytics_memory
+FAILED tests/test_webapp_js_unit.py::test_js_unit_prompt_version_card - Asser...
+FAILED tests/test_webapp_js_unit.py::test_js_unit_ur_f_inspector_step3 - Asse...
+12 failed, 45 passed, 1 warning in 9.49s

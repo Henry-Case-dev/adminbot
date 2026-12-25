@@ -1,0 +1,110 @@
+Date: 2026-12-25 UTC
+Worktree: /scratch/worktrees/b09e23f3a1543f6e/fc-trust-01-resume-2026-12-25-80bb45b902e4-3eccb681
+HEAD: a8147549ef683afa8c1da989d1f6d4737325f9cb
+Product/test commit: b5d1dda523413798a09799954b6c2e23e9d7e0a4
+Previous product: 4b1e4ac0b089d3290437112400434351f37d75fd
+Base: 58faeb54c26427776b8c2d4135cf98453d986b98
+ancestry base->HEAD:
+YES
+ancestry product->HEAD:
+YES
+status lines: 0
+--- previous product (4b1e4ac0b)..new product (b5d1dda52) files ---
+plans/features/fc-trust-01/evidence/resume-2026-12-25/available-model/README.md
+plans/features/fc-trust-01/evidence/resume-2026-12-25/raw/js-fc-trust-labels.txt
+plans/features/fc-trust-01/evidence/resume-2026-12-25/raw/node-check-app.txt
+plans/features/fc-trust-01/evidence/resume-2026-12-25/raw/pytest-focused-final.txt
+plans/features/fc-trust-01/evidence/resume-2026-12-25/raw/pytest-webapp-js-unit-baseline-summary.txt
+plans/features/fc-trust-01/evidence/resume-2026-12-25/raw/pytest-webapp-js-unit-summary.txt
+plans/features/fc-trust-01/evidence/resume-2026-12-25/raw/ui-render.txt
+plans/features/fc-trust-01/evidence/resume-2026-12-25/reconciliation.md
+plans/features/fc-trust-01/evidence/resume-2026-12-25/ui-render/aggregate-1440x900.png
+plans/features/fc-trust-01/evidence/resume-2026-12-25/ui-render/aggregate-320x568.png
+plans/features/fc-trust-01/evidence/resume-2026-12-25/ui-render/aggregate-390x844.png
+plans/features/fc-trust-01/evidence/resume-2026-12-25/ui-render/check_ui_render.py
+plans/features/fc-trust-01/evidence/resume-2026-12-25/ui-render/modal-1440x900.png
+plans/features/fc-trust-01/evidence/resume-2026-12-25/ui-render/modal-320x568.png
+plans/features/fc-trust-01/evidence/resume-2026-12-25/ui-render/modal-390x844.png
+plans/features/fc-trust-01/evidence/resume-2026-12-25/ui-render/render-results.json
+plans/features/fc-trust-01/requirements-map.json
+tests/js/fc_trust_observability_labels_test.js
+web/app.js
+--- base..product files ---
+plans/features/fc-trust-01/evidence/resume-2026-12-25/available-model/README.md
+plans/features/fc-trust-01/evidence/resume-2026-12-25/available-model/materials/future_rule_2026_12_21.html
+plans/features/fc-trust-01/evidence/resume-2026-12-25/available-model/materials/mironov_calendar_2027.png
+plans/features/fc-trust-01/evidence/resume-2026-12-25/available-model/materials/mironov_proposal_2026_11_10.html
+plans/features/fc-trust-01/evidence/resume-2026-12-25/available-model/materials/mironov_proposal_alt_2026_11_11.html
+plans/features/fc-trust-01/evidence/resume-2026-12-25/available-model/materials/mironov_usd_rub_unrelated.html
+plans/features/fc-trust-01/evidence/resume-2026-12-25/available-model/materials/sources_metadata.json
+plans/features/fc-trust-01/evidence/resume-2026-12-25/available-model/replay-results/A1.json
+plans/features/fc-trust-01/evidence/resume-2026-12-25/available-model/replay-results/A14.json
+plans/features/fc-trust-01/evidence/resume-2026-12-25/available-model/replay-results/A2.json
+plans/features/fc-trust-01/evidence/resume-2026-12-25/available-model/replay-results/H1_reverse.json
+plans/features/fc-trust-01/evidence/resume-2026-12-25/available-model/replay-transcripts/A1.transcript.json
+plans/features/fc-trust-01/evidence/resume-2026-12-25/available-model/replay-transcripts/A14.transcript.json
+plans/features/fc-trust-01/evidence/resume-2026-12-25/available-model/replay-transcripts/A2.transcript.json
+plans/features/fc-trust-01/evidence/resume-2026-12-25/available-model/replay-transcripts/H1_reverse.transcript.json
+plans/features/fc-trust-01/evidence/resume-2026-12-25/available-model/responses/R1_mironov_forward_calendar.responses.jsonl
+plans/features/fc-trust-01/evidence/resume-2026-12-25/available-model/responses/R2_mironov_text_only.responses.jsonl
+plans/features/fc-trust-01/evidence/resume-2026-12-25/available-model/responses/R3_future_rule_document.responses.jsonl
+plans/features/fc-trust-01/evidence/resume-2026-12-25/available-model/responses/R4_mironov_paraphrase.responses.jsonl
+plans/features/fc-trust-01/evidence/resume-2026-12-25/available-model/results/R1_mironov_forward_calendar.json
+plans/features/fc-trust-01/evidence/resume-2026-12-25/available-model/results/R2_mironov_text_only.json
+plans/features/fc-trust-01/evidence/resume-2026-12-25/available-model/results/R3_future_rule_document.json
+plans/features/fc-trust-01/evidence/resume-2026-12-25/available-model/results/R4_mironov_paraphrase.json
+plans/features/fc-trust-01/evidence/resume-2026-12-25/available-model/run_factcheck_available_model.py
+plans/features/fc-trust-01/evidence/resume-2026-12-25/available-model/scenarios_resume.json
+plans/features/fc-trust-01/evidence/resume-2026-12-25/available-model/transcripts/R1_mironov_forward_calendar.transcript.json
+plans/features/fc-trust-01/evidence/resume-2026-12-25/available-model/transcripts/R2_mironov_text_only.transcript.json
+plans/features/fc-trust-01/evidence/resume-2026-12-25/available-model/transcripts/R3_future_rule_document.transcript.json
+plans/features/fc-trust-01/evidence/resume-2026-12-25/available-model/transcripts/R4_mironov_paraphrase.transcript.json
+plans/features/fc-trust-01/evidence/resume-2026-12-25/raw/available-model-summary.json
+plans/features/fc-trust-01/evidence/resume-2026-12-25/raw/js-fc-trust-labels.txt
+plans/features/fc-trust-01/evidence/resume-2026-12-25/raw/node-check-app.txt
+plans/features/fc-trust-01/evidence/resume-2026-12-25/raw/pytest-focused-baseline.txt
+plans/features/fc-trust-01/evidence/resume-2026-12-25/raw/pytest-focused-final.txt
+plans/features/fc-trust-01/evidence/resume-2026-12-25/raw/pytest-webapp-js-unit-baseline-summary.txt
+plans/features/fc-trust-01/evidence/resume-2026-12-25/raw/pytest-webapp-js-unit-summary.txt
+plans/features/fc-trust-01/evidence/resume-2026-12-25/raw/ui-render.txt
+plans/features/fc-trust-01/evidence/resume-2026-12-25/reconciliation.md
+plans/features/fc-trust-01/evidence/resume-2026-12-25/ui-render/aggregate-1440x900.png
+plans/features/fc-trust-01/evidence/resume-2026-12-25/ui-render/aggregate-320x568.png
+plans/features/fc-trust-01/evidence/resume-2026-12-25/ui-render/aggregate-390x844.png
+plans/features/fc-trust-01/evidence/resume-2026-12-25/ui-render/check_ui_render.py
+plans/features/fc-trust-01/evidence/resume-2026-12-25/ui-render/modal-1440x900.png
+plans/features/fc-trust-01/evidence/resume-2026-12-25/ui-render/modal-320x568.png
+plans/features/fc-trust-01/evidence/resume-2026-12-25/ui-render/modal-390x844.png
+plans/features/fc-trust-01/evidence/resume-2026-12-25/ui-render/render-results.json
+plans/features/fc-trust-01/requirements-map.json
+services/audit_redaction.py
+services/database.py
+services/factcheck_orchestrator.py
+services/factcheck_planner.py
+services/factcheck_service.py
+services/temporal_factcheck.py
+tests/js/fc_trust_observability_labels_test.js
+tests/test_fc_trust_resume_observability.py
+tests/test_fc_trust_s5_writer.py
+tests/test_fc_trust_s6_aggregate_api.py
+tests/test_webapp_js_unit.py
+web/api/routes.py
+web/app.js
+web/index.html
+web/static/app.css
+--- product..HEAD files ---
+plans/features/fc-trust-01/evidence/resume-2026-12-25/available-model/README.md
+plans/features/fc-trust-01/evidence/resume-2026-12-25/raw/js-fc-trust-labels.txt
+plans/features/fc-trust-01/evidence/resume-2026-12-25/raw/pytest-focused-final.txt
+plans/features/fc-trust-01/evidence/resume-2026-12-25/reconciliation.md
+plans/features/fc-trust-01/evidence/resume-2026-12-25/ui-render/aggregate-1440x900.png
+plans/features/fc-trust-01/evidence/resume-2026-12-25/ui-render/aggregate-320x568.png
+plans/features/fc-trust-01/evidence/resume-2026-12-25/ui-render/aggregate-390x844.png
+plans/features/fc-trust-01/evidence/resume-2026-12-25/ui-render/check_ui_render.py
+plans/features/fc-trust-01/evidence/resume-2026-12-25/ui-render/modal-1440x900.png
+plans/features/fc-trust-01/evidence/resume-2026-12-25/ui-render/modal-320x568.png
+plans/features/fc-trust-01/evidence/resume-2026-12-25/ui-render/modal-390x844.png
+plans/features/fc-trust-01/evidence/resume-2026-12-25/ui-render/render-results.json
+plans/features/fc-trust-01/requirements-map.json
+--- protected paths in base..product ---
+none
