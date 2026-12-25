@@ -45,8 +45,8 @@ from services import meme_initiative as mi
 from services.config_cache import ConfigCache
 from tests.test_evol016_prompt_activation import FactoryEdition
 from tests.test_mod_acl_ux_m4c_acl_hardening import (  # noqa: F401 — ids
-    LOCAL_ADMIN_ID, OWNER_ID, PLAIN_USER_ID, ROLES, TEST_TOKEN, _Conn, _Db,
-    _Pg, _seed, make_init_data,
+    GLOBAL_TYPE_ID, LOCAL_ADMIN_ID, OWNER_ID, PLAIN_USER_ID, ROLES,
+    TEST_TOKEN, _Conn, _Db, _Pg, _seed, make_init_data,
 )
 from web.api import deps as deps_mod
 from web.api import routes as routes_mod
@@ -989,3 +989,90 @@ class TestInspectorCachedTextRestricted:
             pr.set_release_policy_active(False)
         assert resp.status_code == 200, resp.text[:300]
         assert MARK in resp.text
+
+
+# ═══════════════════════════════════════════════════════════════════════════
+# MAC-DEF-02: role_type=global_admin без wildcard сохраняет глобальный
+# параметр и активирует глобальный промпт; секрет остаётся строго закрыт.
+# ═══════════════════════════════════════════════════════════════════════════
+
+class TestDef02GlobalAdminEditsWithoutWildcard:
+    """Идентичность global_admin (role_type) без wildcard не получает 403
+    на записи глобального параметра/промпта; кастом без права — получает;
+    полное значение секрета по-прежнему не отдаётся."""
+
+    def test_post_config_global_param_and_get_returns_value(
+            self, monkeypatch, edition):
+        client = make_client(monkeypatch)
+        key = "limits.search_max_symbols"
+        resp = client.post(
+            "/api/config",
+            json={"items": [{"key": key, "value": 42}]},
+            headers=_hdr(GLOBAL_TYPE_ID))
+        assert resp.status_code == 200, resp.text[:300]
+        assert key in (resp.json().get("updated") or [])
+        got = client.get("/api/config", headers=_hdr(GLOBAL_TYPE_ID))
+        assert got.status_code == 200, got.text[:300]
+        items = {it["key"]: it for it in got.json().get("items") or []}
+        assert key in items and items[key]["value"] == 42
+
+    def test_custom_role_without_param_right_gets_403(self, monkeypatch,
+                                                      edition):
+        client = make_client(monkeypatch)
+        resp = client.post(
+            "/api/config",
+            json={"items": [{"key": "limits.search_max_symbols", "value": 42}]},
+            headers=_hdr(PLAIN_USER_ID))
+        assert resp.status_code == 403, resp.text[:300]
+
+    def test_global_prompt_activation_without_chat_id(
+            self, monkeypatch, edition):
+        client = make_client(monkeypatch)
+        rev = pr.revision_id_for(BLOCK, "global", None, "manual",
+                                 pr.sha12(FACTORY_B))
+        client.journal.revisions[rev] = prp.RevisionRow(
+            revision_id=rev, block_id=BLOCK, scope="global", origin="manual",
+            content_sha12=pr.sha12(FACTORY_B), body=FACTORY_B,
+            pg_key=PG_KEY, chat_id=None,
+            created_at="2026-11-26T00:00:00+00:00")
+        resp = client.post(f"/api/prompts/{PG_KEY}/activate",
+                           json={"revision_id": rev},
+                           headers=_hdr(GLOBAL_TYPE_ID))
+        assert resp.status_code == 200, resp.text[:300]
+        assert resp.json().get("applied") is True
+
+    def test_custom_role_cannot_activate_global_prompt(
+            self, monkeypatch, edition):
+        client = make_client(monkeypatch)
+        resp = client.post(f"/api/prompts/{PG_KEY}/activate",
+                           json={"revision_id": "rev:doesnotexist"},
+                           headers=_hdr(PLAIN_USER_ID))
+        assert resp.status_code == 403, resp.text[:300]
+
+    def test_secret_value_stays_masked_and_not_editable(self, monkeypatch,
+                                                        edition):
+        client = make_client(monkeypatch)
+        secret_key = "keys.summary_l1_api_key"
+        client.cache._settings[secret_key] = "FULL-SECRET-VALUE"
+        got = client.get("/api/config", headers=_hdr(GLOBAL_TYPE_ID))
+        assert got.status_code == 200, got.text[:300]
+        items = {it["key"]: it for it in got.json().get("items") or []}
+        assert secret_key in items
+        assert items[secret_key].get("secret") is True
+        assert items[secret_key].get("value") != "FULL-SECRET-VALUE"
+        # запись секрета через глобальный POST требует права на ключ, а не
+        # только глобальной идентичности (граница видимости не расширена)
+        post = client.post(
+            "/api/config",
+            json={"items": [{"key": secret_key, "value": "NEW-SECRET"}]},
+            headers=_hdr(GLOBAL_TYPE_ID))
+        assert post.status_code == 403, post.text[:300]
+        assert client.cache.get(secret_key) == "FULL-SECRET-VALUE"
+
+    def test_401_not_blurred_with_403(self, monkeypatch, edition):
+        client = make_client(monkeypatch)
+        assert client.post("/api/config", json={"items": []}).status_code == 401
+        assert client.post(
+            "/api/config",
+            json={"items": [{"key": "limits.search_max_symbols", "value": 1}]},
+            headers=_hdr(PLAIN_USER_ID)).status_code == 403

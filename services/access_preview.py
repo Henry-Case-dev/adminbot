@@ -540,8 +540,13 @@ def _param_key_layers(ctx, cache, actor_id: int, parsed: dict,
                 guard="web.api.routes.get_config (global, non-secret)",
                 consumers=("GET /api/config",), source="default"))
             return layers, _ALLOWED, overrides
-        # global edit: только право param.<key> (F-C2-2: без admin-bypass)
+        # global edit (MAC-DEF-02): право param.<key> ИЛИ канон глобального
+        # админа (role_type global_admin / legacy admin / wildcard) — ровно
+        # как web.api.deps.can_edit_param. Секретное значение это не открывает.
         allowed, matched, reason = _match_detail(perms_global, f"param.{key}")
+        if not allowed and canon:
+            allowed, matched, reason = (
+                True, "role_type:global_admin", "role_type")
         layers.append(_layer(
             "role", "Права роли", _ALLOWED if allowed else _DENIED,
             applies_to="guard", reason=reason, required=f"param.{key}",

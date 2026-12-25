@@ -486,7 +486,12 @@ class TestEffectiveLayers:
         assert role["reason"] == "no_match"
 
     def test_role_type_global_admin_without_wildcard(self, monkey_settings):
-        """role_type=global_admin проходит section-гейты, но не param.<key>."""
+        """role_type=global_admin проходит section-гейты и редактирует param.<key>.
+
+        MAC-DEF-02: идентичность глобального админа может сохранять параметр
+        без явного param.*; видимость полного значения секрета при этом
+        остаётся строгой (проверяется отдельно).
+        """
         client = _client(_live_cache(), monkey_settings)
         sec = _effective_actor(client, GLOBAL_ROLE_ID,
                                resource="section.access").json()
@@ -495,7 +500,7 @@ class TestEffectiveLayers:
         param = _effective_actor(
             client, GLOBAL_ROLE_ID, resource="param." + CONTENT_KEY,
             operation="edit").json()
-        assert param["decision"] == "denied"
+        assert param["decision"] == "allowed"
         allowed = _effective_actor(
             client, GLOBAL_ROLE_ID, resource="param.limits.summary_hybrid_context_tokens",
             operation="edit").json()

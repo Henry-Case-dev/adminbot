@@ -315,6 +315,14 @@ def can_edit_param(cache: ConfigCache, telegram_id: int,
                    pg_key: str) -> bool:
     """F2 (84.14.2): право на РЕДАКТИРОВАНИЕ параметра (POST /api/config).
     Для категорий кроме keys — param.<category>.<key> (конкретное право в
-    params или покрытие секцией категории); для keys — key.<category>.<key>."""
+    params или покрытие секцией категории); для keys — key.<category>.<key>.
+
+    MAC-DEF-02: идентичность глобального админа (role_type `global_admin`,
+    legacy `admin`, wildcard — тот же канон `user_is_global_admin`) может
+    сохранять глобальные параметры и без явного `param.*`. Видимость полного
+    значения секрета (`can_view_key_value`) этим не расширяется: она
+    по-прежнему требует права на конкретный ключ."""
     perms = _user_permissions(cache, telegram_id)
-    return match_permission(perms, f"param.{pg_key}")
+    if match_permission(perms, f"param.{pg_key}"):
+        return True
+    return user_is_global_admin(cache, telegram_id)
