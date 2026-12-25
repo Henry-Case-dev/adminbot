@@ -1,0 +1,41 @@
+/scratch/r05-venv312/lib/python3.12/site-packages/pytest_asyncio/plugin.py:306: PytestDeprecationWarning: The configuration option "asyncio_default_fixture_loop_scope" is unset.
+The event loop scope for asynchronous fixtures will default to the fixture scope. Future versions of pytest-asyncio will default the loop scope for asynchronous fixtures to "function" scope. Set the default fixture loop scope explicitly in order to avoid unexpected behavior in the future. Valid fixture loop scopes are: "function", "class", "module", "package", "session". Set it to "fixture-scope" to keep the current behavior.
+
+  warnings.warn(PytestDeprecationWarning(_DEFAULT_FIXTURE_LOOP_SCOPE_UNSET))
+..........F....                                                          [100%]
+=================================== FAILURES ===================================
+______ TestSingleToolLoopPolicy.test_no_progress_stops_identical_repeats _______
+
+self = <tests.test_smart_exec_ab_round1114.TestSingleToolLoopPolicy object at 0x746f8f9849e0>
+
+    @pytest.mark.asyncio
+    async def test_no_progress_stops_identical_repeats(self):
+        answers = [_round(f"r{r}", [("execute_web_search", {"query": "same"})])
+                   for r in range(6)]
+        llm = FakeLLM(answers)
+        router = FakeRouter()
+        out = await chat_with_tools(llm, MESSAGES, tools=TOOLS,
+                                    router=router, ctx=MagicMock(),
+                                    chat_id=CHAT_ID)
+        assert out.degraded is True and out.reason == "no_progress"
+        assert len(router.calls) == 1             # повтор из кэша
+>       assert len(llm.all_messages) == 3         # раунд + 2 без прогресса
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       assert 2 == 3
+E        +  where 2 = len([[{'role': 'user', 'content': 'исследуй'}], [{'role': 'user', 'content': 'исследуй'}, {'role': 'assistant', 'content':...arguments': '{"query": "same"}'}}]}, {'role': 'tool', 'tool_call_id': 'r0_0', 'content': 'данные:execute_web_search'}]])
+E        +    where [[{'role': 'user', 'content': 'исследуй'}], [{'role': 'user', 'content': 'исследуй'}, {'role': 'assistant', 'content':...arguments': '{"query": "same"}'}}]}, {'role': 'tool', 'tool_call_id': 'r0_0', 'content': 'данные:execute_web_search'}]] = <tests.test_smart_exec_ab_round1114.FakeLLM object at 0x746f8e181550>.all_messages
+
+tests/test_smart_exec_ab_round1114.py:367: AssertionError
+------------------------------ Captured log call -------------------------------
+WARNING  services.worker_settings:worker_settings.py:95 [settings] chat layer unavailable — source=error | key=flags.budgets_enabled | chat=-1001234567890
+WARNING  services.budget_gate:budget_gate.py:168 [budget_gate] chat layer unavailable — global value used | chat=-1001234567890 | enabled=True | source=default
+WARNING  services.tool_loop:tool_loop.py:1024 [tools] degraded | reason=no_progress | rounds_used=2 | calls=2 | budgets_on=True | tools=execute_web_search | partial_chars=13 | finalize=llm
+=============================== warnings summary ===============================
+tests/test_smart_exec_ab_round1114.py::TestBudgetsOffContract::test_budgets_off_from_global_layer
+  /scratch/r05-venv312/lib/python3.12/site-packages/urllib3/contrib/socks.py:50: DependencyWarning: SOCKS support in urllib3 requires the installation of optional dependencies: specifically, PySocks.  For more information, see https://urllib3.readthedocs.io/en/latest/advanced-usage.html#socks-proxies
+    warnings.warn(
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED tests/test_smart_exec_ab_round1114.py::TestSingleToolLoopPolicy::test_no_progress_stops_identical_repeats
+1 failed, 14 passed, 1 warning in 2.58s

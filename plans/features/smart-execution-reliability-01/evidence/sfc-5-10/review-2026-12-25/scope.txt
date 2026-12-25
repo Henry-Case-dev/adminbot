@@ -1,0 +1,33 @@
+Date: 2026-12-25 UTC
+Worktree: /scratch/worktrees/b09e23f3a1543f6e/smart-exec-resume-2026-12-25-7282869d6023-5e5739dd
+HEAD: 83315c3a274ce13f60e9b06c3b6abd6eedfebf10
+Candidate evidence/map commit: 83315c3a274ce13f60e9b06c3b6abd6eedfebf10
+Base: 58faeb54c26427776b8c2d4135cf98453d986b98
+ancestry base->HEAD:
+YES
+ancestry candidate->HEAD:
+YES
+git status --short lines: 0
+--- diff --name-only base..candidate ---
+plans/features/smart-execution-reliability-01/evidence/sfc-5-10/binding-2026-12-25-258389.md
+plans/features/smart-execution-reliability-01/evidence/sfc-5-10/production-effective-config-2026-12-25.md
+plans/features/smart-execution-reliability-01/evidence/sfc-5-10/real-path-simulation-2026-12-25.md
+plans/features/smart-execution-reliability-01/evidence/sfc-5-10/real_path_probe.py
+plans/features/smart-execution-reliability-01/evidence/sfc-5-10/real_path_probe_output.json
+plans/features/smart-execution-reliability-01/requirements-map-exp-amendment.json
+plans/features/smart-execution-reliability-01/requirements-map-fc-amendment.json
+plans/features/smart-execution-reliability-01/requirements-map-p0-2026-11-25.json
+plans/features/smart-execution-reliability-01/requirements-map.json
+--- diffstat ---
+ .../evidence/sfc-5-10/binding-2026-12-25-258389.md |    60 +
+ .../production-effective-config-2026-12-25.md      |   147 +
+ .../sfc-5-10/real-path-simulation-2026-12-25.md    |    79 +
+ .../evidence/sfc-5-10/real_path_probe.py           |   355 +
+ .../evidence/sfc-5-10/real_path_probe_output.json  |   309 +
+ .../requirements-map-exp-amendment.json            |   546 +
+ .../requirements-map-fc-amendment.json             | 42538 +++++++++++++++++
+ .../requirements-map-p0-2026-11-25.json            |   839 +
+ .../requirements-map.json                          | 45714 +++++++++++++++++++
+ 9 files changed, 90587 insertions(+)
+--- non-evidence/map changed paths ---
+none

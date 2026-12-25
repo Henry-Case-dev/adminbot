@@ -1,0 +1,156 @@
+{
+  "chat_profiles_total": 4,
+  "chat_relevant_overrides": {
+    "-1002661910336": {
+      "flags.budgets_enabled": false,
+      "limits.factcheck_context_after": 48,
+      "limits.factcheck_context_before": 50
+    },
+    "-1004482340693": {
+      "flags.budgets_enabled": false
+    }
+  },
+  "constants": {
+    "base": 120.0,
+    "chars": 100000,
+    "excerpt": 600,
+    "fetches": 2,
+    "max": 600.0,
+    "page": 20,
+    "portion": 32,
+    "refine": 24,
+    "total": 64
+  },
+  "resolved": {
+    "-1002661910336": {
+      "base_seconds": null,
+      "budget_known": true,
+      "budget_source": "chat",
+      "budgets_enabled": false,
+      "claim_portion": 32,
+      "excerpt_chars": null,
+      "max_seconds": null,
+      "page_size": 20,
+      "primary_fetches": null,
+      "refine_calls": null,
+      "search_text_chars": null,
+      "sources": {
+        "flags.budgets_enabled": "chat",
+        "limits.factcheck_claim_portion": "global",
+        "limits.factcheck_excerpt_chars": "global",
+        "limits.factcheck_max_queries_total": "global",
+        "limits.factcheck_page_size": "global",
+        "limits.factcheck_primary_fetches": "global",
+        "limits.factcheck_refine_calls": "global",
+        "limits.factcheck_retrieval_seconds": "global",
+        "limits.factcheck_retrieval_seconds_max": "global",
+        "limits.factcheck_search_text_chars": "global"
+      },
+      "total_queries": null
+    },
+    "-1004482340693": {
+      "base_seconds": null,
+      "budget_known": true,
+      "budget_source": "chat",
+      "budgets_enabled": false,
+      "claim_portion": 32,
+      "excerpt_chars": null,
+      "max_seconds": null,
+      "page_size": 20,
+      "primary_fetches": null,
+      "refine_calls": null,
+      "search_text_chars": null,
+      "sources": {
+        "flags.budgets_enabled": "chat",
+        "limits.factcheck_claim_portion": "global",
+        "limits.factcheck_excerpt_chars": "global",
+        "limits.factcheck_max_queries_total": "global",
+        "limits.factcheck_page_size": "global",
+        "limits.factcheck_primary_fetches": "global",
+        "limits.factcheck_refine_calls": "global",
+        "limits.factcheck_retrieval_seconds": "global",
+        "limits.factcheck_retrieval_seconds_max": "global",
+        "limits.factcheck_search_text_chars": "global"
+      },
+      "total_queries": null
+    },
+    "None": {
+      "base_seconds": null,
+      "budget_known": true,
+      "budget_source": "global",
+      "budgets_enabled": false,
+      "claim_portion": 32,
+      "excerpt_chars": null,
+      "max_seconds": null,
+      "page_size": 20,
+      "primary_fetches": null,
+      "refine_calls": null,
+      "search_text_chars": null,
+      "sources": {
+        "flags.budgets_enabled": "global",
+        "limits.factcheck_claim_portion": "global",
+        "limits.factcheck_excerpt_chars": "global",
+        "limits.factcheck_max_queries_total": "global",
+        "limits.factcheck_page_size": "global",
+        "limits.factcheck_primary_fetches": "global",
+        "limits.factcheck_refine_calls": "global",
+        "limits.factcheck_retrieval_seconds": "global",
+        "limits.factcheck_retrieval_seconds_max": "global",
+        "limits.factcheck_search_text_chars": "global"
+      },
+      "total_queries": null
+    }
+  },
+  "settings_rows": {
+    "flags.budgets_enabled": {
+      "category": "flags",
+      "updated_at": "2026-10-25 06:13:07.439995+00:00",
+      "value": false
+    },
+    "limits.factcheck_claim_portion": {
+      "category": "limits",
+      "updated_at": "2026-11-27 21:48:55.891609+00:00",
+      "value": 32
+    },
+    "limits.factcheck_excerpt_chars": {
+      "category": "limits",
+      "updated_at": "2026-11-27 21:48:55.892740+00:00",
+      "value": 600
+    },
+    "limits.factcheck_max_queries_total": {
+      "category": "limits",
+      "updated_at": "2026-11-27 21:48:55.889918+00:00",
+      "value": 64
+    },
+    "limits.factcheck_page_size": {
+      "category": "limits",
+      "updated_at": "2026-11-27 21:48:55.891088+00:00",
+      "value": 20
+    },
+    "limits.factcheck_primary_fetches": {
+      "category": "limits",
+      "updated_at": "2026-11-27 21:48:55.892121+00:00",
+      "value": 2
+    },
+    "limits.factcheck_refine_calls": {
+      "category": "limits",
+      "updated_at": "2026-11-27 21:48:55.889345+00:00",
+      "value": 24
+    },
+    "limits.factcheck_retrieval_seconds": {
+      "category": "limits",
+      "updated_at": "2026-11-27 21:48:55.885508+00:00",
+      "value": 120.0
+    },
+    "limits.factcheck_retrieval_seconds_max": {
+      "category": "limits",
+      "updated_at": "2026-11-27 21:48:55.888706+00:00",
+      "value": 600.0
+    },
+    "limits.factcheck_search_text_chars": {
+      "category": "limits",
+      "updated_at": "2026-11-27 21:48:55.890542+00:00",
+      "value": 100000
+    }
+  }
+}

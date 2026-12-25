@@ -1,0 +1,311 @@
+/scratch/r05-venv312/lib/python3.12/site-packages/fastapi/testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+  from starlette.testclient import TestClient as TestClient  # noqa
+[
+  {
+    "chat_id": -1004482340693,
+    "expected_budgets_enabled": false,
+    "limits": {
+      "base_seconds": null,
+      "budget_known": true,
+      "budget_source": "chat",
+      "budgets_enabled": false,
+      "claim_portion": 32,
+      "excerpt_chars": null,
+      "max_seconds": null,
+      "page_size": 20,
+      "primary_fetches": null,
+      "refine_calls": null,
+      "search_text_chars": null,
+      "sources": {
+        "flags.budgets_enabled": "chat",
+        "limits.factcheck_claim_portion": "global",
+        "limits.factcheck_excerpt_chars": "global",
+        "limits.factcheck_max_queries_total": "global",
+        "limits.factcheck_page_size": "global",
+        "limits.factcheck_primary_fetches": "global",
+        "limits.factcheck_refine_calls": "global",
+        "limits.factcheck_retrieval_seconds": "global",
+        "limits.factcheck_retrieval_seconds_max": "global",
+        "limits.factcheck_search_text_chars": "global"
+      },
+      "total_queries": null
+    },
+    "run40": {
+      "budget_exhausted": false,
+      "budget_known": true,
+      "budget_seconds": null,
+      "budget_source": "chat",
+      "budgets_enabled": false,
+      "limit_sources": {
+        "flags.budgets_enabled": "chat",
+        "limits.factcheck_claim_portion": "global",
+        "limits.factcheck_excerpt_chars": "global",
+        "limits.factcheck_max_queries_total": "global",
+        "limits.factcheck_page_size": "global",
+        "limits.factcheck_primary_fetches": "global",
+        "limits.factcheck_refine_calls": "global",
+        "limits.factcheck_retrieval_seconds": "global",
+        "limits.factcheck_retrieval_seconds_max": "global",
+        "limits.factcheck_search_text_chars": "global"
+      },
+      "queries_attempted": 80,
+      "refine_queries": 40,
+      "stop_reason": "paths_exhausted"
+    },
+    "scenario": "PROD_EFFECTIVE_OFF"
+  },
+  {
+    "chat_id": -1004482340693,
+    "expected_budgets_enabled": true,
+    "limits": {
+      "base_seconds": 120.0,
+      "budget_known": true,
+      "budget_source": "global",
+      "budgets_enabled": true,
+      "claim_portion": 32,
+      "excerpt_chars": 600,
+      "max_seconds": 600.0,
+      "page_size": 20,
+      "primary_fetches": 2,
+      "refine_calls": 24,
+      "search_text_chars": 100000,
+      "sources": {
+        "flags.budgets_enabled": "global",
+        "limits.factcheck_claim_portion": "global",
+        "limits.factcheck_excerpt_chars": "global",
+        "limits.factcheck_max_queries_total": "global",
+        "limits.factcheck_page_size": "global",
+        "limits.factcheck_primary_fetches": "global",
+        "limits.factcheck_refine_calls": "global",
+        "limits.factcheck_retrieval_seconds": "global",
+        "limits.factcheck_retrieval_seconds_max": "global",
+        "limits.factcheck_search_text_chars": "global"
+      },
+      "total_queries": 64
+    },
+    "run40": {
+      "budget_exhausted": true,
+      "budget_known": true,
+      "budget_seconds": 600.0,
+      "budget_source": "global",
+      "budgets_enabled": true,
+      "limit_sources": {
+        "flags.budgets_enabled": "global",
+        "limits.factcheck_claim_portion": "global",
+        "limits.factcheck_excerpt_chars": "global",
+        "limits.factcheck_max_queries_total": "global",
+        "limits.factcheck_page_size": "global",
+        "limits.factcheck_primary_fetches": "global",
+        "limits.factcheck_refine_calls": "global",
+        "limits.factcheck_retrieval_seconds": "global",
+        "limits.factcheck_retrieval_seconds_max": "global",
+        "limits.factcheck_search_text_chars": "global"
+      },
+      "queries_attempted": 64,
+      "refine_queries": 24,
+      "stop_reason": "resource_limit"
+    },
+    "scenario": "PROD_SAVED_NEW_VALUES_ON"
+  },
+  {
+    "chat_id": -100777,
+    "expected_budgets_enabled": true,
+    "limits": {
+      "base_seconds": 120.0,
+      "budget_known": true,
+      "budget_source": "default",
+      "budgets_enabled": true,
+      "claim_portion": 32,
+      "excerpt_chars": 600,
+      "max_seconds": 600.0,
+      "page_size": 20,
+      "primary_fetches": 2,
+      "refine_calls": 24,
+      "search_text_chars": 100000,
+      "sources": {
+        "flags.budgets_enabled": "default",
+        "limits.factcheck_claim_portion": "default",
+        "limits.factcheck_excerpt_chars": "default",
+        "limits.factcheck_max_queries_total": "default",
+        "limits.factcheck_page_size": "default",
+        "limits.factcheck_primary_fetches": "default",
+        "limits.factcheck_refine_calls": "default",
+        "limits.factcheck_retrieval_seconds": "default",
+        "limits.factcheck_retrieval_seconds_max": "default",
+        "limits.factcheck_search_text_chars": "default"
+      },
+      "total_queries": 64
+    },
+    "run40": {
+      "budget_exhausted": true,
+      "budget_seconds": 600.0,
+      "budget_source": "default",
+      "budgets_enabled": true,
+      "queries_attempted": 64,
+      "refine_queries": 24,
+      "stop_reason": "resource_limit"
+    },
+    "scenario": "FACTORY_NEW_VALUES_ON_DEFAULT"
+  },
+  {
+    "chat_id": -100777,
+    "expected_budgets_enabled": false,
+    "limits": {
+      "base_seconds": null,
+      "budget_known": true,
+      "budget_source": "global",
+      "budgets_enabled": false,
+      "claim_portion": 8,
+      "excerpt_chars": null,
+      "max_seconds": null,
+      "page_size": 4,
+      "primary_fetches": null,
+      "refine_calls": null,
+      "search_text_chars": null,
+      "sources": {
+        "flags.budgets_enabled": "global",
+        "limits.factcheck_claim_portion": "chat",
+        "limits.factcheck_excerpt_chars": "chat",
+        "limits.factcheck_max_queries_total": "chat",
+        "limits.factcheck_page_size": "chat",
+        "limits.factcheck_primary_fetches": "chat",
+        "limits.factcheck_refine_calls": "chat",
+        "limits.factcheck_retrieval_seconds": "chat",
+        "limits.factcheck_retrieval_seconds_max": "chat",
+        "limits.factcheck_search_text_chars": "chat"
+      },
+      "total_queries": null
+    },
+    "off_text": {
+      "portions": 1,
+      "search_text_total_chars": 26766,
+      "search_text_truncated": false
+    },
+    "run40": {
+      "budget_exhausted": false,
+      "budget_known": true,
+      "budget_seconds": null,
+      "budget_source": "global",
+      "budgets_enabled": false,
+      "limit_sources": {
+        "flags.budgets_enabled": "global",
+        "limits.factcheck_claim_portion": "chat",
+        "limits.factcheck_excerpt_chars": "chat",
+        "limits.factcheck_max_queries_total": "chat",
+        "limits.factcheck_page_size": "chat",
+        "limits.factcheck_primary_fetches": "chat",
+        "limits.factcheck_refine_calls": "chat",
+        "limits.factcheck_retrieval_seconds": "chat",
+        "limits.factcheck_retrieval_seconds_max": "chat",
+        "limits.factcheck_search_text_chars": "chat"
+      },
+      "queries_attempted": 80,
+      "refine_queries": 40,
+      "stop_reason": "paths_exhausted"
+    },
+    "scenario": "SAVED_OLD_OFF_GLOBAL"
+  },
+  {
+    "chat_id": -100777,
+    "expected_budgets_enabled": false,
+    "limits": {
+      "base_seconds": null,
+      "budget_known": true,
+      "budget_source": "chat",
+      "budgets_enabled": false,
+      "claim_portion": 8,
+      "excerpt_chars": null,
+      "max_seconds": null,
+      "page_size": 4,
+      "primary_fetches": null,
+      "refine_calls": null,
+      "search_text_chars": null,
+      "sources": {
+        "flags.budgets_enabled": "chat",
+        "limits.factcheck_claim_portion": "chat",
+        "limits.factcheck_excerpt_chars": "chat",
+        "limits.factcheck_max_queries_total": "chat",
+        "limits.factcheck_page_size": "chat",
+        "limits.factcheck_primary_fetches": "chat",
+        "limits.factcheck_refine_calls": "chat",
+        "limits.factcheck_retrieval_seconds": "chat",
+        "limits.factcheck_retrieval_seconds_max": "chat",
+        "limits.factcheck_search_text_chars": "chat"
+      },
+      "total_queries": null
+    },
+    "off_text": {
+      "portions": 1,
+      "search_text_total_chars": 26766,
+      "search_text_truncated": false
+    },
+    "run40": {
+      "budget_exhausted": false,
+      "budget_known": true,
+      "budget_seconds": null,
+      "budget_source": "chat",
+      "budgets_enabled": false,
+      "limit_sources": {
+        "flags.budgets_enabled": "chat",
+        "limits.factcheck_claim_portion": "chat",
+        "limits.factcheck_excerpt_chars": "chat",
+        "limits.factcheck_max_queries_total": "chat",
+        "limits.factcheck_page_size": "chat",
+        "limits.factcheck_primary_fetches": "chat",
+        "limits.factcheck_refine_calls": "chat",
+        "limits.factcheck_retrieval_seconds": "chat",
+        "limits.factcheck_retrieval_seconds_max": "chat",
+        "limits.factcheck_search_text_chars": "chat"
+      },
+      "queries_attempted": 80,
+      "refine_queries": 40,
+      "stop_reason": "paths_exhausted"
+    },
+    "scenario": "SAVED_OLD_OFF_CHAT"
+  },
+  {
+    "chat_id": -100777,
+    "limits": {
+      "base_seconds": 10.0,
+      "budget_known": true,
+      "budget_source": "global",
+      "budgets_enabled": true,
+      "claim_portion": 8,
+      "excerpt_chars": 600,
+      "max_seconds": 45.0,
+      "page_size": 4,
+      "primary_fetches": 2,
+      "refine_calls": 3,
+      "search_text_chars": 8000,
+      "sources": {
+        "flags.budgets_enabled": "global",
+        "limits.factcheck_claim_portion": "chat",
+        "limits.factcheck_excerpt_chars": "chat",
+        "limits.factcheck_max_queries_total": "chat",
+        "limits.factcheck_page_size": "chat",
+        "limits.factcheck_primary_fetches": "chat",
+        "limits.factcheck_refine_calls": "chat",
+        "limits.factcheck_retrieval_seconds": "chat",
+        "limits.factcheck_retrieval_seconds_max": "chat",
+        "limits.factcheck_search_text_chars": "chat"
+      },
+      "total_queries": 12
+    },
+    "on_text": {
+      "portions": 4,
+      "search_text_chars": 8000,
+      "search_text_truncated": true
+    },
+    "run4": {
+      "queries_attempted": 7,
+      "refine_queries": 3
+    },
+    "run40": {
+      "budget_exhausted": true,
+      "budget_seconds": 45.0,
+      "queries_attempted": 12
+    },
+    "scenario": "SAVED_OLD_ON_CONTROL"
+  }
+]
+RESULT: PASS 6 scenarios
