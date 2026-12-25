@@ -20,7 +20,8 @@ import pytest
 
 from services import llm_probe
 from services import provider_routing as pr
-from tests.test_webapp_api import ADMIN_ID, _hdr, client  # noqa: F401
+from tests.test_webapp_api import (  # noqa: F401
+    ADMIN_ID, USER_ID, _hdr, client)
 
 
 @pytest.fixture(autouse=True)
@@ -275,6 +276,139 @@ def test_image_probe_draft_does_not_borrow_saved_key_for_new_host(monkeypatch):
     # Working configuration is untouched by the draft probe.
     assert values["models.image_base_url"] == "https://old-image.example/v1"
     assert values["models.image_model"] == "old-image-model"
+
+
+def test_provider_error_classification_uses_structured_codes_and_context():
+    # HTTP status alone is not the decision for ambiguous cases.
+    quota_429 = pr.classify_provider_error(
+        429, body='{"error":{"code":"insufficient_quota"}}')
+    assert quota_429.category == pr.CATEGORY_INSUFFICIENT_QUOTA
+    assert "квота" in quota_429.user_message
+
+    auth_400 = pr.classify_provider_error(
+        400, body='{"error":{"code":"invalid_api_key"}}')
+    assert auth_400.category == pr.CATEGORY_AUTH
+
+    bare_404 = pr.classify_provider_error(404, body="404 page not found")
+    assert bare_404.category == pr.CATEGORY_BAD_URL
+    assert "адрес" in bare_404.user_message
+
+    model_404 = pr.classify_provider_error(
+        404, body='{"error":{"message":"model \"m-404\" does not exist"}}',
+        model="m-404")
+    assert model_404.category == pr.CATEGORY_MODEL_NOT_FOUND
+
+    context_400 = pr.classify_provider_error(
+        400, body='{"error":{"code":"context_length_exceeded"}}')
+    assert context_400.category == pr.CATEGORY_CONTEXT_OVERFLOW
+
+    assert pr.classify_provider_error(403, body="").category == \
+        pr.CATEGORY_UNKNOWN
+    forbidden = pr.classify_provider_error(403, body="forbidden")
+    assert forbidden.category == pr.CATEGORY_AUTH
+
+    tls = pr.classify_transport_error(
+        OSError("[SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed"))
+    assert tls.category == pr.CATEGORY_TLS
+    timeout = pr.classify_transport_error(TimeoutError("timed out"))
+    assert timeout.category == pr.CATEGORY_TIMEOUT
+
+
+def test_list_models_uses_visible_draft_and_never_returns_secret(monkeypatch):
+    values = {
+        "models.llm_base_url": "https://old.example/v1",
+        "keys.llm_api_key": "saved-key",
+        "models.llm_model_name": "old-model",
+    }
+    monkeypatch.setattr(
+        "services.hot_config.get",
+        lambda key, default=None: values.get(key, default))
+    calls = []
+
+    class _FakeResp:
+        def __init__(self, status=200, payload=None, text="", headers=None):
+            self.status_code = status
+            self._payload = payload
+            self.text = text
+            self.headers = headers or {}
+
+        def json(self):
+            if isinstance(self._payload, Exception):
+                raise self._payload
+            return self._payload
+
+    class _FakeAsyncClient:
+        def __init__(self, *, timeout=None):
+            pass
+
+        async def __aenter__(self):
+            return self
+
+        async def __aexit__(self, *args):
+            return False
+
+        async def get(self, url, headers=None):
+            calls.append({"url": url, "headers": headers or {}})
+            if url.startswith("https://new.example"):
+                return _FakeResp(
+                    401, text='{"error":{"code":"invalid_api_key"}}',
+                    headers={"x-request-id": "req-models-1"})
+            return _FakeResp(
+                200, payload={"data": [{"id": "models/zeta"},
+                                       {"id": "alpha"}]})
+
+    monkeypatch.setattr(llm_probe.httpx, "AsyncClient", _FakeAsyncClient)
+
+    # Same host (different path): saved credential belongs to this recipient.
+    same = asyncio.run(llm_probe.list_models(
+        "direct_main", "https://old.example/v2", "", draft=True))
+    assert same["ok"] is True
+    assert same["models"] == ["alpha", "zeta"]
+    assert calls[0]["url"] == "https://old.example/v2/models"
+    assert calls[0]["headers"]["Authorization"] == "Bearer saved-key"
+    assert "saved-key" not in str(same)
+
+    # New host without a key: refuse before any network request.
+    blocked = asyncio.run(llm_probe.list_models(
+        "direct_main", "https://new.example/v1", "", draft=True))
+    assert blocked["ok"] is False
+    assert blocked["error_category"] == "missing_api_key"
+    assert "нового адреса" in blocked["user_message"]
+    assert len(calls) == 1
+
+    # New host with explicit new key: provider auth error is classified safely.
+    auth = asyncio.run(llm_probe.list_models(
+        "connection:draft", "https://new.example/v1", "sk-new-secret",
+        draft=True))
+    assert auth["ok"] is False
+    assert auth["error_category"] == pr.CATEGORY_AUTH
+    assert "API-ключ" in auth["user_message"]
+    assert auth["request_id"] == "req-models-1"
+    assert "sk-new-secret" not in str(auth)
+
+
+def test_llm_models_route_requires_admin_and_is_safe(monkeypatch, client):
+    captured = {}
+
+    async def fake_list(block, base_url, api_key, **kwargs):
+        captured.update({"block": block, "base_url": base_url,
+                         "api_key": api_key, "kwargs": kwargs})
+        return {"ok": True, "models": ["m1"], "http_status": 200}
+
+    monkeypatch.setattr("services.llm_probe.list_models", fake_list)
+    ok = client.post(
+        "/api/llm/models",
+        json={"block": "connection:c1", "base_url": "https://api.example/v1",
+              "api_key": "sk-body-secret", "provider": "custom"},
+        headers=_hdr(ADMIN_ID))
+    assert ok.status_code == 200
+    assert ok.json()["models"] == ["m1"]
+    assert captured["kwargs"].get("draft") is True
+    denied = client.post(
+        "/api/llm/models",
+        json={"block": "connection:c1", "base_url": "https://api.example/v1"},
+        headers=_hdr(USER_ID))
+    assert denied.status_code == 403
 
 
 def test_vision_route_config_problem_accepts_draft_key(monkeypatch):

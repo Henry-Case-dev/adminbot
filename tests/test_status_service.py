@@ -172,9 +172,11 @@ class TestSnapshot:
         # MCA-09 (ADR-1028-16 D9/T-5040): аддитивное поле `intents` (§16.3).
         # QND-NONDET (10.11.2026): аддитивный блок `quantum` (фактическая
         # недетерминистика по механизмам; правила честности внутри блока).
-        assert set(snapshot) == {"bot", "server", "llm", "uptime", "permsoc",
-                                 "context", "llm_stats", "random",
-                                 "experience", "intents", "quantum"}
+        # P0 25.12.2026: аддитивный блок фактического маршрута LLM
+        # (работает основная/резерв) для согласованного статуса.
+        assert set(snapshot) == {"bot", "server", "llm", "llm_runtime",
+                                 "uptime", "permsoc", "context", "llm_stats",
+                                 "random", "experience", "intents", "quantum"}
         bot = snapshot["bot"]
         assert bot["state"] == "polling"
         assert bot["mode"] == "polling"

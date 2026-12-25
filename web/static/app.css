@@ -839,6 +839,45 @@
       }
       .prov-row > .flex-1 { width: 100%; }
     }
+    /* P0 25.12.2026 (§9): мобильная форма в «Моделях» (редактор роли вне
+       .prov-grid) — одна колонка, подписи НАД полями, поля во всю ширину. */
+    @media (max-width: 767px) {
+      .model-center .prov-row {
+        flex-direction: column;
+        align-items: stretch;
+        gap: .25rem;
+      }
+      .model-center .prov-row > .prov-label {
+        width: auto;
+        max-width: 100%;
+        padding-top: 0;
+      }
+      .model-center .prov-row > .flex-1 {
+        width: 100%;
+        flex: 0 0 auto;
+      }
+      .model-center .prov-block .field,
+      .model-center .prov-block .secret-field,
+      .model-center .prov-block .secret-field__input {
+        width: 100%;
+        min-width: 0;
+        min-height: 44px;
+      }
+      .model-connection-modal .field,
+      .model-task-drawer .field { min-height: 44px; }
+      .model-center .prov-block .btn-accent,
+      .model-center .prov-block .btn-ghost,
+      .model-center .model-role-card .btn-accent,
+      .model-center .model-role-card .btn-ghost {
+        min-height: 44px;
+      }
+      .model-connection-modal__actions .btn-accent,
+      .model-connection-modal__actions .btn-ghost,
+      .model-task-drawer__actions .btn-accent,
+      .model-task-drawer__actions .btn-ghost {
+        min-height: 44px;
+      }
+    }
     /* 10.11 (2.1): карточки центрируются и ограничены по ширине
        (fullscreen не растягивает на всю ширину; mobile — 1 колонка). */
     .hub-head {
@@ -3270,6 +3309,65 @@
       color: #f87171;
       margin-top: .25rem;
       overflow-wrap: anywhere;
+    }
+    /* P0 25.12.2026: выбор модели из списка провайдера с поиском.
+       Панель встроена в поток (не абсолютная) — не ломает 320px. */
+    .model-picker { min-width: 0; margin-top: .35rem; }
+    .model-picker__toggle { min-width: 0; }
+    .model-picker__panel {
+      margin-top: .35rem;
+      min-width: 0;
+      display: grid;
+      gap: .35rem;
+      padding: .5rem;
+      border: var(--card-hairline, 1px solid var(--surface-border));
+      border-radius: var(--radius-md, .5rem);
+      background: rgba(255, 255, 255, .03);
+    }
+    .model-picker__search {
+      width: 100%;
+      min-width: 0;
+    }
+    .model-picker__list {
+      display: grid;
+      gap: 2px;
+      max-height: 220px;
+      overflow-y: auto;
+      min-width: 0;
+    }
+    .model-picker__item {
+      display: block;
+      width: 100%;
+      min-width: 0;
+      min-height: 36px;
+      padding: .35rem .5rem;
+      border: 0;
+      border-radius: var(--radius-md, .5rem);
+      background: transparent;
+      color: var(--text-1);
+      text-align: left;
+      font-size: var(--tx-small, .8rem);
+      overflow-wrap: anywhere;
+      cursor: pointer;
+    }
+    .model-picker__item:hover { background: rgba(255, 255, 255, .08); }
+    .model-picker__item:focus-visible,
+    .model-picker__toggle:focus-visible,
+    .model-picker__search:focus-visible {
+      outline: 2px solid var(--accent, #8b5cf6);
+      outline-offset: 1px;
+    }
+    .model-picker__hint { color: var(--text-3); font-size: var(--tx-tiny); }
+    .model-picker__error {
+      color: #fca5a5;
+      overflow-wrap: anywhere;
+      display: flex;
+      align-items: center;
+      gap: .5rem;
+      flex-wrap: wrap;
+    }
+    @media (pointer: coarse) {
+      .model-picker__item { min-height: 44px; }
     }
     @media (pointer: coarse) {
       .secret-field__reveal { width: 44px; min-width: 44px; }

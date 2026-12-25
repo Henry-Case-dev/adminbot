@@ -804,26 +804,27 @@ def provider_status_error(status: int, *, body: str = "",
     attaches Retry-After, provider error code/category/account-wide flags and
     never logs or returns unmasked secrets.
     """
-    info = routing.classify_provider_error(status, body=body)
+    info = routing.classify_provider_error(status, body=body,
+                                           headers=headers, model=model)
     snippet = _sanitize_snippet(body) if body else ""
     retry_after = routing.parse_retry_after(
         headers, max_seconds=routing.ROUTE_CFG_RETRY_AFTER_MAX)
     suffix = f" | code={info.error_code}" if info.error_code else ""
     body_part = f" | body={snippet}" if snippet else ""
-    if int(status) == 429:
-        err: LLMError = LLMRateLimitError(
-            f"LLM rate limited (429): {url}")
-        err.retryable = True
-    elif 500 <= int(status) < 600:
-        err = LLMServerError(f"LLM server error {status}: {url}")
-        err.retryable = True
-    elif info.category == routing.CATEGORY_INSUFFICIENT_BALANCE:
-        err = LLMBalanceError(
+    if info.category == routing.CATEGORY_INSUFFICIENT_BALANCE:
+        err: LLMError = LLMBalanceError(
             f"LLM insufficient balance ({status}): {url}{suffix}{body_part}")
     elif info.category in (routing.CATEGORY_INSUFFICIENT_QUOTA,
                            routing.CATEGORY_QUOTA):
         err = LLMQuotaError(
             f"LLM quota exceeded ({status}): {url}{suffix}{body_part}")
+    elif int(status) == 429:
+        err = LLMRateLimitError(
+            f"LLM rate limited (429): {url}")
+        err.retryable = True
+    elif 500 <= int(status) < 600:
+        err = LLMServerError(f"LLM server error {status}: {url}")
+        err.retryable = True
     elif int(status) in (401, 403):
         err = LLMAuthError(
             f"LLM auth failed ({status}): {url}{body_part}")

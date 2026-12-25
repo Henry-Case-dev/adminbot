@@ -19,3 +19,18 @@ def _run_js(script: str, marker: str) -> None:
 
 def test_p0_model_keys_ui_contract():
     _run_js("p0_model_keys_ui_test.js", "P0-UI-OK")
+
+
+def test_model_picker_template_and_component_registered():
+    index = (ROOT / "web" / "index.html").read_text(encoding="utf-8")
+    js = (ROOT / "web" / "app.js").read_text(encoding="utf-8")
+    assert 'id="model-picker-tpl"' in index
+    assert "app.component('model-picker'" in js
+    assert "template: '#model-picker-tpl'" in js
+    assert "data-model-picker-search" in index
+    assert "data-model-picker-option" in index
+    assert "/api/llm/models" in js
+    assert "data-model-connection-model-picker" in index
+    assert "data-model-task-model-picker" in index
+    # Список грузится только по явному нажатию (не на mounted/open формы).
+    assert "if (!this.loaded) this.loadModels();" in js

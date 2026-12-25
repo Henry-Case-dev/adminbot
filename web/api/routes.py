@@ -205,6 +205,15 @@ class LlmTestRequest(BaseModel):
     provider: str = ""
 
 
+class LlmModelsRequest(BaseModel):
+    """P0 25.12.2026: список моделей провайдера для видимого черновика формы."""
+    block: str = ""
+    base_url: str = ""
+    api_key: str = ""
+    draft: bool = True
+    provider: str = ""
+
+
 class ImageTestRequest(BaseModel):
     """Раунд 10.24 (F12, ADR-1024-4 D3): тест подключения image-провайдера.
 
@@ -3834,10 +3843,9 @@ async def _post_config_global(request: Request, payload: ConfigUpdateRequest,
             first = host_conflicts[0]
             raise HTTPException(
                 status_code=422,
-                detail=(f"{first['secret_key']}: адрес сервера изменён на "
-                        "другой хост — укажите новый API-ключ для нового "
-                        "сервера. Сохранённый ключ не передаётся другому "
-                        "получателю."))
+                detail=("Адрес сервера изменён на другой хост — укажите новый "
+                        "API-ключ для нового сервера. Сохранённый ключ не "
+                        "передаётся другому получателю."))
     global_secret_old: dict[str, object] = {}
     for entry in prepared:
         if (entry.get("mode") == "set"
@@ -6016,6 +6024,21 @@ async def post_llm_test(
         **extra)
 
 
+@api_router.post("/llm/models")
+async def post_llm_models(
+    payload: LlmModelsRequest,
+    user: Annotated[WebAppUser, Depends(requires_global_admin())],
+):
+    """P0 25.12.2026: список моделей провайдера для выбора в форме.
+
+    Проверяет видимый черновик (или сохранённый профиль), не меняет
+    конфигурацию и не возвращает ключ/сырое тело ответа провайдера.
+    """
+    from services import llm_probe
+    return await llm_probe.list_models(
+        payload.block, payload.base_url, payload.api_key, draft=True)
+
+
 # ── Раунд 10.24 (F12, ADR-1024-4 D3): POST /api/images/test ─────────────────
 # «Проверить подключение»: global admin шлёт тестовый промпт image-провайдеру
 # и получает ProbeResult (успех или сырой безопасный текст ошибки). Rate-limit
@@ -6282,6 +6305,56 @@ async def _vision_chat_scope(cache: ConfigCache, user: WebAppUser,
     return await _scoped_chat_or_none(cache, user, chat_id, x_chat_id)
 
 
+def _vision_probe_extra(verdict, *, latency_ms=None) -> dict:
+    """P0 25.12.2026: unified classification + honest confirmation fields for
+    the vision connection probe (draft or saved)."""
+    from services import mca_vision as _mv
+    from services import provider_routing as _routing
+    from datetime import datetime, timezone
+    ok = bool(verdict.capability == "ok" and verdict.image_input)
+    visible = _mv.capability_visible_reason(
+        verdict.capability, verdict.reason, verdict.detail)
+    category = ""
+    if not ok:
+        cap = str(verdict.capability or "")
+        det = str(verdict.detail or "").lower()
+        if cap == "access_error":
+            category = _routing.CATEGORY_AUTH
+        elif cap == "rate_limited":
+            category = _routing.CATEGORY_RATE_LIMIT
+        elif cap == "no_vision":
+            category = _routing.CATEGORY_UNSUPPORTED
+        elif det.startswith(("vision_key_missing", "not_configured",
+                             "api_type_unsupported")):
+            category = _routing.CATEGORY_CONFIG_DEFECT
+        elif det.startswith("timeout"):
+            category = _routing.CATEGORY_TIMEOUT
+        elif det.startswith("transport"):
+            category = _routing.CATEGORY_CONNECTION
+        elif det.startswith("model_not_found"):
+            category = _routing.CATEGORY_MODEL_NOT_FOUND
+        elif det.startswith("image_modality"):
+            category = _routing.CATEGORY_UNSUPPORTED
+        elif det.startswith(("empty_completion", "provider_error")):
+            category = _routing.CATEGORY_BAD_RESPONSE
+        elif det.startswith("http_5"):
+            category = _routing.CATEGORY_SERVER_ERROR
+        elif det.startswith("http_404"):
+            category = _routing.CATEGORY_BAD_URL
+        elif det.startswith(("bad_request", "image_rejected")):
+            category = _routing.CATEGORY_BAD_REQUEST
+        else:
+            category = _routing.CATEGORY_UNKNOWN
+    return {
+        "error_category": category,
+        "error_code": (str(verdict.detail or "")[:120] or None),
+        "user_message": ("" if ok else visible),
+        "ui_state": (_routing.provider_ui_state(category) if category
+                     else "ok"),
+        "checked_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+    }
+
+
 @api_router.post("/vision/test")
 async def post_vision_test(
     request: Request,
@@ -6325,14 +6398,19 @@ async def post_vision_test(
                       or mca_vision.DEFAULT_API_TYPE)
 
         def _draft_error(msg: str, category: str) -> dict:
+            from services import provider_routing as _routing
+            from datetime import datetime, timezone
             return {
                 "ok": False, "capability": "misconfigured",
                 "image_input": False, "status_code": None,
-                "latency_ms": None, "model": draft_model,
+                "latency_ms": 0, "model": draft_model,
                 "reason": category, "detail": msg, "visible_reason": msg,
                 "error_category": category, "error_code": category,
                 "user_message": msg, "provider": "", "api_type": draft_type,
                 "source": "draft", "state": None, "draft": True,
+                "ui_state": _routing.provider_ui_state(category),
+                "checked_at": datetime.now(timezone.utc).isoformat(
+                    timespec="seconds"),
             }
 
         if not draft_base or not draft_model:
@@ -6360,45 +6438,52 @@ async def post_vision_test(
             source="draft", base_url=draft_base, model=draft_model,
             api_type=draft_type, api_key_present=True,
             config_revision=revision)
+        _probe_started = time.monotonic()
         verdict = await mca_vision.probe_connection(
             draft_route, api_key=draft_key, store=False)
+        _latency = int((time.monotonic() - _probe_started) * 1000)
+        _extra = _vision_probe_extra(verdict, latency_ms=_latency)
         return {
             "ok": bool(verdict.capability == "ok" and verdict.image_input),
             "capability": verdict.capability,
             "image_input": verdict.image_input,
             "status_code": None,
-            "latency_ms": None,
+            "latency_ms": _latency,
             "model": draft_model,
             "reason": verdict.reason,
             "detail": (verdict.detail or ""),
-            "visible_reason": mca_vision.capability_visible_reason(
-                verdict.capability, verdict.reason, verdict.detail),
             "provider": "",
             "api_type": draft_type,
             "source": "draft",
             "state": None,
             "draft": True,
+            **_extra,
         }
+    _probe_started = time.monotonic()
     verdict = await mca_vision.probe_connection()
+    _latency = int((time.monotonic() - _probe_started) * 1000)
     state = await mca_vision.runtime_snapshot(lore_runtime.get_lore_db(),
                                               chat_id=scope_chat)
+    _extra = _vision_probe_extra(verdict, latency_ms=_latency)
     return {
         "ok": bool(verdict.capability == "ok" and verdict.image_input),
         "capability": verdict.capability,
         "image_input": verdict.image_input,
         "status_code": None,          # R17: сырой статус не раскрываем
-        "latency_ms": None,
+        "latency_ms": _latency,
         "model": state.get("model") or "",
         "reason": verdict.reason,
         "detail": (verdict.detail or ""),   # класс ошибки, без тела/ключа
         # P0 (recon D11/D12): понятная причина + фактический
         # провайдер/модель/тип — витрина UI-фазы (код остаётся в reason).
-        "visible_reason": mca_vision.capability_visible_reason(
-            verdict.capability, verdict.reason, verdict.detail),
+        "visible_reason": _extra.get("user_message")
+            or mca_vision.capability_visible_reason(
+                verdict.capability, verdict.reason, verdict.detail),
         "provider": state.get("provider") or "",
         "api_type": state.get("api_type") or "",
         "source": state.get("source") or "",
         "state": state,
+        **_extra,
     }
 
 

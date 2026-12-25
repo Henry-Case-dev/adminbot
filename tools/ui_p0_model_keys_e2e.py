@@ -138,7 +138,9 @@ ROUTING = {
 
 STATE = {
     "probe": "ok",           # ok|auth|balance|rate|timeout
+    "models_mode": "ok",     # ok|error
     "llm_calls": [],
+    "models_calls": [],
     "config_posts": [],
     "connection_posts": [],
 }
@@ -245,6 +247,24 @@ def make_api_handler():
             CONNECTIONS.append(conn)
             route.fulfill(status=201, content_type="application/json",
                           body=json.dumps(ROUTING, ensure_ascii=False))
+            return
+        if url.endswith("/api/llm/models") and method == "POST":
+            try:
+                body = json.loads(req.post_data or "{}")
+            except Exception:
+                body = {}
+            STATE["models_calls"].append(body)
+            if STATE.get("models_mode") == "error":
+                res = {"ok": False, "models": [],
+                       "error_category": "model_access",
+                       "user_message": "У этого ключа нет доступа к выбранной модели."}
+            else:
+                res = {"ok": True, "models": ["gpt-4o", "deepseek-chat",
+                                             "qwen-max", "custom/model-x"],
+                       "http_status": 200, "latency_ms": 42,
+                       "checked_at": "2026-12-25T06:00:00+00:00"}
+            route.fulfill(status=200, content_type="application/json",
+                          body=json.dumps(res, ensure_ascii=False))
             return
         if url.endswith("/api/llm/test") and method == "POST":
             try:
@@ -355,6 +375,39 @@ CAPTURE_JS = r"""
     primaryDetail: detail(block),
     reserveState: stateBadge(reserve),
     reserveDetail: detail(reserve),
+    roleEditorState: (() => {
+      const re = document.querySelector('[data-block="direct"]');
+      const el = re ? re.querySelector('header [data-provider-state]') : null;
+      return el ? strip(el.textContent) : '';
+    })(),
+    fieldLayout: (() => {
+      if (!block) return {issues: [], widths: []};
+      const issues = [];
+      const widths = [];
+      block.querySelectorAll('.prov-row').forEach((row) => {
+        const lab = row.querySelector('.prov-label');
+        const inp = row.querySelector('.field, .secret-field__input');
+        if (!lab || !inp) return;
+        const lr = lab.getBoundingClientRect();
+        const ir = inp.getBoundingClientRect();
+        const rr = row.getBoundingClientRect();
+        widths.push(Math.round(ir.width));
+        if (lr.bottom > ir.top + 3) issues.push('label-not-above:' + strip(lab.textContent));
+        if (rr.width > 120 && ir.width < rr.width * 0.55) issues.push('narrow-field:' + Math.round(ir.width) + '/' + Math.round(rr.width));
+      });
+      return {issues: issues, widths: widths};
+    })(),
+    touchIssues: (() => {
+      if (!block) return [];
+      const out = [];
+      block.querySelectorAll('button, input, select').forEach((el) => {
+        const r = el.getBoundingClientRect();
+        if (r.width <= 0 && r.height <= 0) return;
+        if (r.height < 40) out.push((el.textContent || el.placeholder || el.tagName).trim().slice(0, 24) + ':' + Math.round(r.height));
+      });
+      return out;
+    })(),
+    modelPickerToggle: !!(block && block.querySelector('[data-model-picker-toggle]')),
     roleStatus: roleStatus ? strip(roleStatus.textContent) : '',
     roleDetail: roleDetail ? strip(roleDetail.textContent) : '',
     runtimeBanner: (() => {
@@ -375,6 +428,50 @@ CAPTURE_JS = r"""
 
 failures = []
 CASES = {}
+
+
+def check_mobile_fields(label, c):
+    lay = c.get("fieldLayout") or {}
+    if lay.get("issues"):
+        fail(label, "mobile field layout: %s" % lay["issues"][:5])
+    if c.get("touchIssues"):
+        fail(label, "touch targets < 40px: %s" % c["touchIssues"][:5])
+
+
+def check_picker_desktop(page, label):
+    """Open the provider model list, filter with search, select an option."""
+    block = page.locator('[data-block="direct_main"]').first
+    before = len(STATE["models_calls"])
+    if block.locator('[data-model-picker-toggle]').count() == 0:
+        fail(label, "нет кнопки выбора модели из списка")
+        return
+    block.locator('[data-model-picker-toggle]').click()
+    page.wait_for_timeout(400)
+    if len(STATE["models_calls"]) == before + 1:
+        call = STATE["models_calls"][-1]
+        if not call.get("draft") or call.get("base_url") != "https://old.example/v1":
+            fail(label, "picker запрос не по видимому черновику: %r" % call)
+        if "\u2022" in json.dumps(call, ensure_ascii=False):
+            fail(label, "picker передал маску как ключ")
+    else:
+        fail(label, "picker не запросил /api/llm/models по нажатию")
+    opts = block.locator('[data-model-picker-option]')
+    if opts.count() < 4:
+        fail(label, "picker не показал список моделей")
+    search = block.locator('[data-model-picker-search]')
+    search.fill("deep")
+    page.wait_for_timeout(150)
+    opts = block.locator('[data-model-picker-option]')
+    texts = [opts.nth(i).inner_text().strip() for i in range(opts.count())]
+    if texts != ["deepseek-chat"]:
+        fail(label, "picker поиск не фильтрует: %r" % texts)
+    opts.first.click()
+    page.wait_for_timeout(200)
+    model_val = block.locator('input[placeholder="Модель"]').input_value()
+    if model_val != "deepseek-chat":
+        fail(label, "picker не подставил модель: %r" % model_val)
+    if len(STATE["models_calls"]) != before + 1:
+        fail(label, "picker сделал лишние запросы")
 
 
 def fail(label, msg):
@@ -442,7 +539,9 @@ def run_desktop(browser, shots=None):
               {"configured": True, "last4": OLD_LAST4})
     ROUTING["runtime"] = {"active": "", "active_reserve": False}
     STATE["probe"] = "ok"
+    STATE["models_mode"] = "ok"
     STATE["llm_calls"].clear()
+    STATE["models_calls"].clear()
     STATE["config_posts"].clear()
     STATE["connection_posts"].clear()
 
@@ -462,6 +561,24 @@ def run_desktop(browser, shots=None):
             fail(label, "индикатор изменений виден без правок: %r"
                  % c0["dirtyText"])
         CASES[label + "-initial"] = c0
+        if STATE["models_calls"]:
+            fail(label, "список моделей запрошен при открытии формы")
+        # Без изменений «Проверить» проверяет сохранённое подключение
+        # (draft=false, сервер сам резолвит сохранённый ключ).
+        page.locator('[data-block="direct_main"] button:has-text("Проверить")').click()
+        page.wait_for_timeout(450)
+        if not STATE["llm_calls"]:
+            fail(label, "проверка без изменений не вызвала /api/llm/test")
+        else:
+            saved_call = STATE["llm_calls"][-1]
+            if saved_call.get("draft"):
+                fail(label, "без изменений проверка помечена draft=true")
+            if saved_call.get("base_url") or saved_call.get("model") or saved_call.get("api_key"):
+                fail(label, "без изменений переданы поля вместо сохранённого: %r"
+                     % saved_call)
+        if "Доступна" not in cap(page)["primaryState"]["text"]:
+            fail(label, "проверка сохранённого подключения не показала статус")
+        check_picker_desktop(page, label)
 
         # 3) правка адреса/модели/ключа + проверка черновика без сохранения.
         page.fill('[data-block="direct_main"] input[placeholder="Адрес сервера"]',
@@ -545,6 +662,9 @@ def run_desktop(browser, shots=None):
                  % c3["secretValue"])
         if c3["hasRawSecret"]:
             fail(label, "новый ключ остался в DOM после сохранения")
+        if "Доступна" not in (c3["roleEditorState"] or ""):
+            fail(label, "заголовок роли после сохранения: %r"
+                 % c3["roleEditorState"])
         CASES[label + "-saved"] = c3
         if shots:
             page.screenshot(path=os.path.join(shots, label + "-saved.png"))
@@ -673,6 +793,27 @@ def run_desktop(browser, shots=None):
             page.fill('[data-model-connection-base-url]',
                       "https://custom.example/v1")
             page.fill('[data-model-connection-model]', "custom/model-1")
+            mp_toggle = page.locator('[data-model-connection-editor] [data-model-picker-toggle]').first
+            if mp_toggle.count() == 0:
+                fail(label, "нет выбора модели в подключении")
+            else:
+                before_m = len(STATE["models_calls"])
+                mp_toggle.click()
+                page.wait_for_timeout(350)
+                if len(STATE["models_calls"]) != before_m + 1:
+                    fail(label, "подключение: список моделей не запрошен")
+                else:
+                    mcall = STATE["models_calls"][-1]
+                    if (not mcall.get("draft")
+                            or mcall.get("base_url") != "https://custom.example/v1"):
+                        fail(label, "подключение: picker не по черновику: %r" % mcall)
+                opts = page.locator('[data-model-connection-editor] [data-model-picker-option]')
+                if opts.count():
+                    opts.filter(has_text="custom/model-x").first.click()
+                    page.wait_for_timeout(200)
+                    if (page.locator('[data-model-connection-model]').input_value()
+                            != "custom/model-x"):
+                        fail(label, "подключение: picker не подставил модель")
             sec = page.locator('[data-model-connection-editor] .secret-field__input').first
             if sec.count() == 0:
                 sec = page.locator('.model-connection-modal .secret-field__input').first
@@ -712,6 +853,7 @@ def run_mobile(browser, shots=None):
         try:
             c = cap(page)
             check_layout(label, c)
+            check_mobile_fields(label, c)
             if c["secretValue"] != "\u2022" * 8 + OLD_LAST4:
                 fail(label, "маска не показана: %r" % c["secretValue"])
             if not c["revealInside"] and c["revealVisible"]:
@@ -724,11 +866,50 @@ def run_mobile(browser, shots=None):
             page.wait_for_timeout(450)
             cm = cap(page)
             check_layout(label + "-edited", cm)
+            check_mobile_fields(label + "-edited", cm)
             if "Доступна" not in cm["primaryState"]["text"]:
                 fail(label, "проверка на mobile: %r" % cm["primaryState"])
             CASES[label] = cm
             if shots:
                 page.screenshot(path=os.path.join(shots, label + ".png"))
+            # Мобильная форма произвольного подключения: одна колонка,
+            # поля во всю ширину, без overflow; скриншот для ревью.
+            create = page.locator('[data-model-connection-create]').first
+            if create.count():
+                create.scroll_into_view_if_needed()
+                create.click()
+                page.wait_for_timeout(300)
+                conn_c = page.evaluate("""() => {
+                  const de = document.documentElement;
+                  const modal = document.querySelector('.model-connection-modal');
+                  const panel = modal ? modal.querySelector('[role="dialog"]') : null;
+                  const issues = [];
+                  if (panel) {
+                    panel.querySelectorAll('.model-task-drawer__field').forEach((f) => {
+                      const inp = f.querySelector(
+                        'input:not(.nc-native-select-hidden), ' +
+                        'select:not(.nc-native-select-hidden), ' +
+                        'textarea, .secret-field__input');
+                      if (!inp) return;
+                      const fr = f.getBoundingClientRect();
+                      const ir = inp.getBoundingClientRect();
+                      if (ir.width < fr.width * 0.8) issues.push(Math.round(ir.width) + '/' + Math.round(fr.width));
+                      if (ir.right > window.innerWidth + 1) issues.push('offscreen');
+                    });
+                  }
+                  return {overflow: de.scrollWidth > window.innerWidth + 1,
+                          issues: issues};
+                }""")
+                if conn_c["overflow"]:
+                    fail(label + "-connection", "горизонтальная прокрутка модалки")
+                if conn_c["issues"]:
+                    fail(label + "-connection",
+                         "поля подключения уже колонки: %r" % conn_c["issues"])
+                CASES[label + "-connection"] = conn_c
+                if shots:
+                    page.screenshot(path=os.path.join(shots, label + "-connection.png"))
+                page.locator('[data-model-connection-cancel]').click()
+                page.wait_for_timeout(150)
             if errors:
                 fail(label, "console_errors=%r" % errors[:3])
         finally:

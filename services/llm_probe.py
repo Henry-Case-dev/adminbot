@@ -36,6 +36,7 @@ MODEL-PROVIDER-COMPATIBILITY (2026-12-05): идентификатор модел
 ответа (валидный JSON/choices/content/embedding нужной размерности).
 """
 import logging
+import time
 
 import httpx
 
@@ -90,7 +91,14 @@ _BLOCK_SAVED_KEY: dict[str, str] = {
     "intel_background_main": "keys.intel_bg_api_key",
     # 10.14 (F8, UPD п.3): LLM саморефлексии (Экстрактор сути).
     "intel_reflection_main": "keys.intel_reflection_api_key",
+    # P0 25.12.2026: model picker для медиа-подключений (тот же контекст
+    # формы; ключ никогда не возвращается).
+    "image_generation": "keys.image_api_key",
+    "vision": "keys.vision_api_key",
 }
+# Keep the block maps above symmetric with KNOWN_BLOCKS only for the blocks
+# that are actual network probes; list_models resolves saved key/base for any
+# block in these maps without adding them to probe_block's KNOWN_BLOCKS.
 
 _TIMEOUT_SECONDS = 15.0
 
@@ -556,7 +564,8 @@ async def probe_openai(base_url: str, api_key: str = "", model: str = "",
         _headers = getattr(resp, "headers", None)
         _body = getattr(resp, "text", "") or ""
         info = _routing.classify_provider_error(
-            int(resp.status_code), body=_body, headers=_headers)
+            int(resp.status_code), body=_body, headers=_headers,
+            model=model)
         extra["error_category"] = info.category
         if info.error_code:
             extra["error_code"] = info.error_code
@@ -591,6 +600,8 @@ _BLOCK_SAVED_BASE: dict[str, str] = {
     "intel_history_main": "models.intel_history_base_url",
     "intel_background_main": "models.intel_bg_base_url",
     "intel_reflection_main": "models.intel_reflection_base_url",
+    "image_generation": "models.image_base_url",
+    "vision": "models.vision_api_base_url",
 }
 
 
@@ -702,7 +713,8 @@ async def probe_block(block: str, base_url: str = "", model: str = "",
             resp.status_code,
             body=sanitize_error(resp.text, key),
             headers=dict(resp.headers or {}),
-            request_id=_routing.extract_request_id(resp.headers, resp.text))
+            request_id=_routing.extract_request_id(resp.headers, resp.text),
+            model=model)
         return _result(
             False, resp.status_code, sanitize_error(resp.text, key),
             error_category=classified.category,
@@ -844,6 +856,189 @@ async def probe_block(block: str, base_url: str = "", model: str = "",
         extra["draft"] = True
     return _result(result["ok"], result["http_status"],
                    result.get("error"), **extra)
+
+
+def _extract_model_ids(payload) -> list[str]:
+    """Model identifiers from common OpenAI-compatible list shapes."""
+    items = payload
+    if isinstance(payload, dict):
+        for key in ("data", "models", "result"):
+            if isinstance(payload.get(key), list):
+                items = payload[key]
+                break
+        else:
+            if isinstance(payload.get("id"), str):
+                items = [payload]
+            else:
+                items = []
+    if not isinstance(items, list):
+        return []
+    out: list[str] = []
+    seen: set[str] = set()
+    for item in items:
+        if isinstance(item, str):
+            mid = item.strip()
+        elif isinstance(item, dict):
+            raw = (item.get("id") or item.get("name")
+                   or item.get("model") or "")
+            mid = str(raw).strip()
+        else:
+            mid = ""
+        if not mid:
+            continue
+        if len(mid) > 300:
+            continue
+        if mid.startswith("models/"):
+            mid = mid[len("models/"):].strip()
+        if not mid:
+            continue
+        if mid in seen:
+            continue
+        seen.add(mid)
+        out.append(mid)
+    out.sort(key=lambda value: value.casefold())
+    return out
+
+
+async def list_models(block: str = "", base_url: str = "", api_key: str = "",
+                      *, draft: bool = True, provider: str = "",
+                      timeout: float = _TIMEOUT_SECONDS) -> dict:
+    """Fetch provider model list for the visible form draft.
+
+    Uses only the same endpoint/key rules as ``probe_block(draft=True)``: a
+    saved key is reused only for the same endpoint host; a new host requires
+    a new key. Never returns the key or raw provider body.
+    """
+    started = time.monotonic()
+
+    def _res(ok: bool, *, error: str = "", http_status=None,
+             **extra) -> dict:
+        out = {
+            "ok": ok,
+            "models": [],
+            "http_status": http_status,
+            "latency_ms": int((time.monotonic() - started) * 1000.0),
+            "checked_at": _utc_now_iso(),
+        }
+        if error:
+            out["error"] = error
+        out.update(extra)
+        return out
+
+    profile = None
+    legacy = block in KNOWN_BLOCKS
+    if block:
+        if not legacy or block in _LLM_BLOCKS or block in _EMBEDDING_BLOCKS:
+            profile = _resolve_reference_profile(block)
+    base = (base_url or "").strip()
+    key = (api_key or "").strip()
+    if draft:
+        if not base:
+            msg = "Укажите адрес сервера подключения."
+            return _res(False, error=msg, status="not_configured",
+                        error_category="not_configured", user_message=msg)
+        if not key:
+            saved_base = _saved_base_url(block, profile) if block else ""
+            if saved_base and _same_endpoint_host(saved_base, base):
+                key = (_saved_api_key(block, profile)
+                       if profile is not None else _saved_api_key(block))
+                if not key and profile is not None:
+                    key = profile.api_key or ""
+            if not key:
+                msg = ("Укажите API-ключ для нового адреса сервера."
+                       if saved_base and not _same_endpoint_host(saved_base, base)
+                       else "Укажите API-ключ подключения.")
+                return _res(
+                    False, error=msg, status="not_configured",
+                    error_category=("missing_api_key" if saved_base
+                                    else "not_configured"),
+                    user_message=msg)
+    else:
+        if not base and block:
+            base = _saved_base_url(block, profile)
+        if not key and block:
+            key = (_saved_api_key(block, profile) if profile is not None
+                   else _saved_api_key(block))
+        if not base:
+            msg = "Укажите адрес сервера подключения."
+            return _res(False, error=msg, status="not_configured",
+                        error_category="not_configured", user_message=msg)
+        if not key:
+            msg = "Укажите API-ключ подключения."
+            return _res(False, error=msg, status="not_configured",
+                        error_category="not_configured", user_message=msg)
+
+    safe_base, base_error = _safe_base(base)
+    if base_error:
+        from services import provider_routing as _routing
+        msg = "Проверьте адрес сервера и путь API."
+        return _res(
+            False, error=base_error, status="not_configured",
+            error_category=_routing.CATEGORY_BAD_URL, user_message=msg)
+
+    try:
+        async with httpx.AsyncClient(timeout=timeout) as client:
+            resp = await client.get(f"{safe_base}/models",
+                                    headers=_bearer(key))
+    except httpx.TimeoutException as exc:
+        from services import provider_routing as _routing
+        info = _routing.classify_transport_error(exc)
+        return _res(False, error=sanitize_error(str(exc), key),
+                    error_category=info.category,
+                    error_code=info.error_code or None,
+                    user_message=info.user_message,
+                    status="timeout")
+    except Exception as exc:
+        from services import provider_routing as _routing
+        info = _routing.classify_transport_error(exc)
+        return _res(False, error=sanitize_error(str(exc), key),
+                    error_category=info.category,
+                    error_code=info.error_code or None,
+                    user_message=info.user_message,
+                    status="unreachable")
+
+    latency_ms = int((time.monotonic() - started) * 1000.0)
+    if resp.status_code < 400:
+        try:
+            data = resp.json()
+        except Exception:
+            from services import provider_routing as _routing
+            msg = "Провайдер вернул неожиданный ответ на запрос списка моделей."
+            return _res(
+                False, status="invalid_response",
+                error="провайдер вернул не-JSON ответ",
+                error_category=_routing.CATEGORY_BAD_RESPONSE,
+                user_message=msg, http_status=int(resp.status_code),
+                latency_ms=latency_ms)
+        models = _extract_model_ids(data)
+        return _res(
+            True, models=models, http_status=int(resp.status_code),
+            latency_ms=latency_ms, request_id=_response_request_id(resp))
+
+    from services import provider_routing as _routing
+    headers = getattr(resp, "headers", None)
+    body = getattr(resp, "text", "") or ""
+    info = _routing.classify_provider_error(
+        int(resp.status_code), body=sanitize_error(body, key),
+        headers=headers,
+        request_id=_routing.extract_request_id(headers, body))
+    user_message = info.user_message
+    status_code = int(resp.status_code)
+    if status_code in (404, 405):
+        user_message = ("Провайдер не предоставил список моделей. "
+                        "Введите идентификатор модели вручную.")
+    ra = info.retry_after_seconds
+    if ra is not None and info.category == _routing.CATEGORY_RATE_LIMIT:
+        user_message = _routing.provider_user_message(
+            info.category, retry_after_seconds=ra)
+    return _res(
+        False, error=user_message, status="error",
+        http_status=status_code, latency_ms=latency_ms,
+        error_category=info.category,
+        error_code=(info.error_code or None),
+        user_message=user_message,
+        retry_after_seconds=ra,
+        request_id=info.request_id)
 
 
 async def _probe_search(client: httpx.AsyncClient, base: str,

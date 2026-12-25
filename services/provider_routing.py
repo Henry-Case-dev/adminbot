@@ -802,6 +802,25 @@ _MODEL_ACCESS_CODES = frozenset({
     "model_access_denied", "model_not_accessible", "model_not_allowed",
     "model_permission_denied", "no_model_access",
 })
+_AUTH_ERROR_CODES = frozenset({
+    "invalid_api_key", "incorrect_api_key", "invalid_key", "api_key_invalid",
+    "authentication_error", "unauthorized", "invalid_token", "token_expired",
+    "no_api_key", "missing_api_key",
+})
+_QUOTA_ERROR_CODES = frozenset({
+    "insufficient_quota", "insufficient_user_quota", "quota_exceeded",
+    "quota_exhausted", "insufficient_quota_error", "monthly_quota_exceeded",
+    "usage_quota_exhausted",
+})
+_RATE_LIMIT_ERROR_CODES = frozenset({
+    "rate_limit_exceeded", "rate_limit_error", "too_many_requests",
+    "requests_per_minute_exceeded", "tokens_per_minute_exceeded",
+    "throttling_exception",
+})
+_CONTEXT_OVERFLOW_ERROR_CODES = frozenset({
+    "context_length_exceeded", "context_overflow", "max_context_length_exceeded",
+    "prompt_too_long", "context_window_exceeded", "too_many_tokens",
+})
 _QUOTA_ERROR_CODE_HINTS = ("quota", "insufficient_user_quota",
                            "quota_exceeded")
 _ACCOUNT_WIDE_RATE_HINTS = ("daily", "per day", "monthly", "spend", "billing",
@@ -861,9 +880,9 @@ _CATEGORY_UI_STATE = {
     CATEGORY_UNSUPPORTED: "warn",
     CATEGORY_AUTH: "error",
     CATEGORY_INSUFFICIENT_BALANCE: "error",
-    CATEGORY_INSUFFICIENT_QUOTA: "error",
-    CATEGORY_QUOTA: "error",
-    CATEGORY_BUDGET_LIMIT: "error",
+    CATEGORY_INSUFFICIENT_QUOTA: "warn",
+    CATEGORY_QUOTA: "warn",
+    CATEGORY_BUDGET_LIMIT: "warn",
     CATEGORY_MODEL_NOT_FOUND: "error",
     CATEGORY_MODEL_ACCESS: "error",
     CATEGORY_CONFIG_DEFECT: "error",
@@ -967,6 +986,10 @@ def _error_fields(body: str) -> dict:
         match = re.search(r'["\']code["\']\s*:\s*["\']([^"\']+)["\']', text)
         if match:
             out["code"] = match.group(1).strip()
+    # Non-JSON plain-text provider replies still carry a safe diagnostic
+    # phrase; keep the bounded lower-cased text as the message.
+    if not out["message"] and data is None:
+        out["message"] = text.strip()[:400]
     out["code"] = out["code"].lower()[:80]
     out["type"] = out["type"].lower()[:80]
     out["message"] = out["message"].lower()[:400]
@@ -1027,48 +1050,55 @@ def _looks_model_access(code: str, text: str) -> bool:
 
 def classify_transport_error(exc: BaseException | None) -> ProviderErrorInfo:
     """Classify a client-side transport failure (DNS/TLS/timeout/connection)."""
-    name = type(exc).__name__ if exc is not None else ""
-    low_name = name.lower()
-    text = str(exc or "").lower()
-    code = ""
-    if name in ("InvalidURL", "UnsupportedProtocol", "LocalProtocolError"):
+    names: list[str] = []
+    texts: list[str] = []
+    cur = exc
+    seen = set()
+    while cur is not None and id(cur) not in seen and len(seen) < 6:
+        seen.add(id(cur))
+        names.append(type(cur).__name__.lower())
+        texts.append(str(cur or "").lower())
+        cur = cur.__cause__ or cur.__context__
+    low_names = " ".join(names)
+    text = " ".join(texts)
+    if any(n in ("invalidurl", "unsupportedprotocol", "localprotocolerror")
+           for n in names):
         category = CATEGORY_BAD_URL
-    elif ("timeout" in low_name or "timed out" in text
-          or "timeout" in text):
+    elif "timeout" in low_names or "timed out" in text or "timeout" in text:
         category = CATEGORY_TIMEOUT
-    elif ("proxyerror" in low_name or "ssl" in low_name
-          or "certificate" in text or "ssl" in text
+    elif ("ssl" in low_names or "certificateerror" in low_names
+          or "ssl" in text or "certificate" in text
           or "tls" in text or "handshake" in text):
         category = CATEGORY_TLS
-    elif ("gaierror" in low_name or "getaddrinfo" in text
+    elif ("gaierror" in low_names or "getaddrinfo" in text
           or "name or service not known" in text
           or "nodename nor servname" in text
           or "temporary failure in name resolution" in text
           or "failed to resolve" in text or "dns" in text):
         category = CATEGORY_DNS
-    elif ("invalidurl" in low_name or "no scheme" in text
-          or "invalid url" in text or "unsupported protocol" in text):
+    elif ("no scheme" in text or "invalid url" in text
+          or "unsupported protocol" in text):
         category = CATEGORY_BAD_URL
-    elif ("connect" in low_name or "network" in low_name
-          or "connection" in text or "connect" in text):
-        category = CATEGORY_CONNECTION
     else:
         category = CATEGORY_CONNECTION
     return ProviderErrorInfo(
-        category, error_code=code, scope="route", retryable=False,
+        category, error_code="", scope="route", retryable=False,
         http_status=None, user_message=provider_user_message(category),
         ui_state=provider_ui_state(category))
 
 
 def classify_provider_error(status: int | None, *, body: str | None = None,
                             headers=None,
-                            request_id: str | None = None
+                            request_id: str | None = None,
+                            model: str | None = None
                             ) -> ProviderErrorInfo:
     """Classify one provider HTTP error response into a stable category.
 
-    Uses status + structured code/type/message + rate-limit headers; never a
-    single HTTP code or word alone. ``body`` is only inspected as data and is
-    never returned to the UI; safe fields are attached separately.
+    Uses status together with structured code/type/message, bounded body
+    hints, the requested model id and rate-limit headers. Ambiguous statuses
+    (400/403/404/429) are separated by structured codes or message content
+    rather than by the HTTP code alone. ``body`` is only inspected as data and
+    is never returned to the UI; safe fields are attached separately.
     """
     try:
         st = int(status) if status is not None else None
@@ -1078,6 +1108,7 @@ def classify_provider_error(status: int | None, *, body: str | None = None,
     code = fields["code"] or fields["type"]
     message = fields["message"]
     text = f"{code} {fields['type']} {message}".strip()
+    model_hint = str(model or "").strip().lower()
     rid = (_safe_request_id(request_id) or fields["request_id"]
            or extract_request_id(headers, body))
     retry_after = parse_retry_after(headers) if headers is not None else None
@@ -1095,11 +1126,60 @@ def classify_provider_error(status: int | None, *, body: str | None = None,
                 category, retry_after_seconds=ra),
             ui_state=provider_ui_state(category))
 
+    def _model_not_found_text() -> bool:
+        if _looks_model_not_found(code, text):
+            return True
+        if (model_hint and model_hint in text
+                and any(h in text for h in (
+                    "not found", "does not exist", "unknown", "invalid",
+                    "no such", "unavailable", "not available"))):
+            return True
+        return False
+
+    def _context_overflow_text() -> bool:
+        if code in _CONTEXT_OVERFLOW_ERROR_CODES:
+            return True
+        return any(h in text for h in (
+            "context length", "context_length", "maximum context",
+            "max context", "too many tokens", "prompt is too long",
+            "input is too long", "token limit exceeded",
+            "context window"))
+
+    # 1) Explicit structured codes are decisive regardless of HTTP status
+    #    (e.g. 400 invalid_api_key, 429 insufficient_quota, 400 model_not_found).
     if code in _BUDGET_ERROR_CODES:
         return _info(CATEGORY_BUDGET_LIMIT, scope="account",
                      account_wide=True, retryable=False)
+    if code in _AUTH_ERROR_CODES:
+        return _info(CATEGORY_AUTH, scope="account", account_wide=True,
+                     retryable=False)
+    if code in _BALANCE_ERROR_CODES or (
+            "balance" in code and "quota" not in code):
+        return _info(CATEGORY_INSUFFICIENT_BALANCE, scope="account",
+                     account_wide=True, retryable=False)
+    if code in _MODEL_NOT_FOUND_CODES:
+        return _info(CATEGORY_MODEL_NOT_FOUND, scope="route",
+                     retryable=False)
+    if code in _MODEL_ACCESS_CODES:
+        return _info(CATEGORY_MODEL_ACCESS, scope="route", retryable=False)
+    if code in _RATE_LIMIT_ERROR_CODES:
+        account_wide = any(h in text for h in _ACCOUNT_WIDE_RATE_HINTS)
+        return _info(CATEGORY_RATE_LIMIT,
+                     scope=("account" if account_wide else "route"),
+                     account_wide=account_wide, retryable=True)
+    if (code in _QUOTA_ERROR_CODES
+            or ("quota" in code and "rate" not in code)
+            or code == "insufficient_user_quota"):
+        return _info(CATEGORY_INSUFFICIENT_QUOTA, scope="account",
+                     account_wide=True, retryable=False)
+    if _context_overflow_text():
+        return _info(CATEGORY_CONTEXT_OVERFLOW, scope="request",
+                     retryable=False)
+
+    # 2) HTTP status + structured content/hints (never status alone for
+    #    ambiguous cases: 400/403/404/429).
     if st == 402:
-        if "quota" in code:
+        if "quota" in code or "quota" in text:
             return _info(CATEGORY_INSUFFICIENT_QUOTA, scope="account",
                          account_wide=True, retryable=False)
         return _info(CATEGORY_INSUFFICIENT_BALANCE, scope="account",
@@ -1108,30 +1188,43 @@ def classify_provider_error(status: int | None, *, body: str | None = None,
         return _info(CATEGORY_AUTH, scope="account", account_wide=True,
                      retryable=False)
     if st == 403:
-        if code in _BALANCE_ERROR_CODES or (
-                "balance" in code and "quota" not in code):
-            return _info(CATEGORY_INSUFFICIENT_BALANCE, scope="account",
-                         account_wide=True, retryable=False)
-        if code and (any(h in code for h in _QUOTA_ERROR_CODE_HINTS)
-                     or code == "insufficient_user_quota"):
-            return _info(CATEGORY_INSUFFICIENT_QUOTA, scope="account",
-                         account_wide=True, retryable=False)
         if _looks_model_access(code, text):
             return _info(CATEGORY_MODEL_ACCESS, scope="route",
                          retryable=False)
+        if _model_not_found_text():
+            return _info(CATEGORY_MODEL_NOT_FOUND, scope="route",
+                         retryable=False)
+        if any(h in text for h in (
+                "forbidden", "permission", "not allowed", "access denied",
+                "api key", "api_key", "token", "credential")):
+            return _info(CATEGORY_AUTH, scope="account", account_wide=True,
+                         retryable=False)
+        if not text:
+            return _info(CATEGORY_UNKNOWN, scope="route", retryable=False)
         return _info(CATEGORY_AUTH, scope="account", account_wide=True,
                      retryable=False)
     if st == 429:
-        account_wide = any(h in text for h in _ACCOUNT_WIDE_RATE_HINTS)
-        return _info(CATEGORY_RATE_LIMIT,
-                     scope=("account" if account_wide else "route"),
-                     account_wide=account_wide, retryable=True)
+        if "quota" in text:
+            return _info(CATEGORY_INSUFFICIENT_QUOTA, scope="account",
+                         account_wide=True, retryable=False)
+        if any(h in text for h in _ACCOUNT_WIDE_RATE_HINTS):
+            return _info(CATEGORY_RATE_LIMIT, scope="account",
+                         account_wide=True, retryable=True)
+        return _info(CATEGORY_RATE_LIMIT, scope="route", retryable=True)
     if st is not None and 500 <= st < 600:
         return _info(CATEGORY_SERVER_ERROR, scope="route", retryable=True)
     if st in (408, 425):
         return _info(CATEGORY_TIMEOUT, scope="route", retryable=True)
-    if st in (400, 404, 409, 415, 422):
-        if _looks_model_not_found(code, text) or st == 404:
+    if st == 404:
+        if _model_not_found_text():
+            return _info(CATEGORY_MODEL_NOT_FOUND, scope="route",
+                         retryable=False)
+        if _looks_model_access(code, text):
+            return _info(CATEGORY_MODEL_ACCESS, scope="route",
+                         retryable=False)
+        return _info(CATEGORY_BAD_URL, scope="request", retryable=False)
+    if st in (400, 409, 415, 422):
+        if _model_not_found_text():
             return _info(CATEGORY_MODEL_NOT_FOUND, scope="route",
                          retryable=False)
         if _looks_model_access(code, text):

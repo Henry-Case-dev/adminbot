@@ -5851,7 +5851,14 @@
                                    :value="blockFieldValue(f)"
                                    @input="blockDrafts[f.key] = $event.target.value"
                                    :disabled="!canEditConfig(f.key)">
-                            <!-- ASAP 6 §7: пояснение квота-групп + честная
+                            <model-picker v-if="f.role === 'model' && !f.secret"
+                              :base-url="blockRoleValue(sb, 'base_url')"
+                              :api-key="blockRoleValue(sb, 'api_key')"
+                              :block="sb.id"
+                              :purpose="blockModelPurpose(sb)"
+                              :disabled="!canEditConfig(f.key)"
+                              @pick="blockDrafts[f.key] = $event"></model-picker>
+                          <!-- ASAP 6 §7: пояснение квота-групп + честная
                                  effective-подпись наследования (пустое поле). -->
                             <div v-if="f.hint && !f.secret"
                                  class="text-[10px] text-gray-500 mt-0.5">{{ f.hint }}</div>
@@ -5907,6 +5914,13 @@
                                    @input="blockDrafts[f.key] = $event.target.value"
                                    :disabled="!canEditConfig(f.key) || blockDependsOn(f)">
                           </template>
+                          <model-picker v-if="f.role === 'model' && !f.secret"
+                            :base-url="blockRoleValue(c.block, 'base_url')"
+                            :api-key="blockRoleValue(c.block, 'api_key')"
+                            :block="c.block.id"
+                            :purpose="blockModelPurpose(c.block)"
+                            :disabled="!canEditConfig(f.key)"
+                            @pick="blockDrafts[f.key] = $event"></model-picker>
                           <div v-if="blockFieldError(c.block, f)"
                                class="field-error text-xs text-red-400 mt-1"
                                role="alert" data-field-error>{{ blockFieldError(c.block, f) }}</div>
@@ -6578,6 +6592,13 @@
                                  :value="blockFieldValue(f)"
                                  @input="blockDrafts[f.key] = $event.target.value"
                                  :disabled="!canEditConfig(f.key)">
+                          <model-picker v-if="f.role === 'model' && !f.secret"
+                            :base-url="blockRoleValue(sb, 'base_url')"
+                            :api-key="blockRoleValue(sb, 'api_key')"
+                            :block="sb.id"
+                            :purpose="blockModelPurpose(sb)"
+                            :disabled="!canEditConfig(f.key)"
+                            @pick="blockDrafts[f.key] = $event"></model-picker>
                           <!-- ASAP 6 §7: пояснение квота-групп + честная
                                effective-подпись наследования (пустое поле). -->
                           <div v-if="f.hint && !f.secret"
@@ -6642,6 +6663,13 @@
                                :value="blockFieldValue(f)"
                                @input="blockDrafts[f.key] = $event.target.value"
                                :disabled="!canEditConfig(f.key) || blockDependsOn(f)">
+                        <model-picker v-if="f.role === 'model' && !f.secret"
+                          :base-url="blockRoleValue(b, 'base_url')"
+                          :api-key="blockRoleValue(b, 'api_key')"
+                          :block="b.id"
+                          :purpose="blockModelPurpose(b)"
+                          :disabled="!canEditConfig(f.key) || blockDependsOn(f)"
+                          @pick="blockDrafts[f.key] = $event"></model-picker>
                         <!-- F11 (ADR-1024-12): глобальный секрет правит только
                              глобальный админ — паритет с safe-эндпоинтом (403). -->
                         <div v-if="f.globalSecret && !canEditConfig(f.key)"
@@ -6788,8 +6816,11 @@
                           Назначение: {{ connectionPurposeLabel(c.purpose) }}
                         </div>
                         <div class="model-connection-row__state">
-                          <span class="badge" :class="c.has_key ? 'badge-ok' : 'badge-warn'" data-fx-part="ink">
-                            {{ c.has_key ? 'Ключ настроен' : 'Ключ не задан' }}
+                          <span class="badge"
+                                :class="connectionRowStatus(c).cls"
+                                :title="connectionRowStatus(c).text"
+                                data-model-connection-state data-fx-part="ink">
+                            {{ connectionRowStatus(c).glyph }} {{ connectionRowStatus(c).text }}
                           </span>
                         </div>
                         <div class="model-connection-row__actions">
@@ -6886,16 +6917,25 @@
                           <small v-if="connectionFieldErrors.base_url" class="field-error"
                                  role="alert">{{ connectionFieldErrors.base_url }}</small>
                         </label>
-                        <label class="model-task-drawer__field">
+                        <div class="model-task-drawer__field">
                           <span>Модель (фактический идентификатор)</span>
                           <input class="field" type="text" autocomplete="off"
                                  data-model-connection-model
                                  v-model="connectionDraft.model"
                                  placeholder="Например, deepseek-chat"
                                  @input="onConnectionFieldInput('model')">
+                          <model-picker
+                            data-model-connection-model-picker
+                            :base-url="connectionDraft.base_url"
+                            :api-key="connectionDraft.api_key"
+                            :block="connectionEditingId ? ('connection:' + connectionEditingId) : 'connection:draft'"
+                            :provider="connectionDraft.provider"
+                            :purpose="connectionDraft.purpose"
+                            :disabled="connectionSaving || connectionTesting"
+                            @pick="pickConnectionModel"></model-picker>
                           <small v-if="connectionFieldErrors.model" class="field-error"
                                  role="alert">{{ connectionFieldErrors.model }}</small>
-                        </label>
+                        </div>
                         <label class="model-task-drawer__field">
                           <span>Назначение</span>
                           <select class="field model-connection-purpose"
@@ -7109,12 +7149,20 @@
                                    v-model="modelTaskDraft.base_url"
                                    @input="modelTaskDraftChanged()">
                           </label>
-                          <label class="model-task-drawer__field">
+                          <div class="model-task-drawer__field">
                             <span>Модель</span>
                             <input class="field" type="text" autocomplete="off"
+                                   data-model-task-model
                                    v-model="modelTaskDraft.model"
                                    @input="modelTaskDraftChanged()">
-                          </label>
+                            <model-picker
+                              data-model-task-model-picker
+                              :base-url="modelTaskDraft.base_url"
+                              :api-key="modelTaskDraft.secret"
+                              :block="'task:' + modelTaskEditorTask.id"
+                              :disabled="modelTaskSaving"
+                              @pick="modelTaskDraft.model = $event; modelTaskDraftChanged()"></model-picker>
+                          </div>
                           <div class="model-task-drawer__field">
                             <span>Ключ</span>
                             <secret-field
@@ -25215,6 +25263,50 @@
         </button>
       </div>
       <div v-if="error" class="secret-field__error" role="alert">{{ error }}</div>
+    </div>
+  </script>
+
+  <!-- P0 25.12.2026: выбор модели из списка провайдера с поиском. Ручной
+       ввод остаётся основным; список грузится только по нажатию. -->
+  <script type="text/x-template" id="model-picker-tpl">
+    <div class="model-picker" :data-model-picker-open="open ? '1' : '0'">
+      <button type="button" class="btn-ghost text-xs model-picker__toggle"
+              data-model-picker-toggle
+              :disabled="disabled || loading"
+              :aria-expanded="open ? 'true' : 'false'"
+              @click="toggle">{{ loading ? 'Загрузка списка…' : (open ? 'Скрыть список' : label) }}</button>
+      <div v-if="open" class="model-picker__panel" role="region"
+           aria-label="Список моделей провайдера" data-model-picker-panel
+           @keydown.esc.stop="close">
+        <div v-if="loading" class="model-picker__hint" role="status"
+             data-model-picker-loading>Загрузка списка моделей…</div>
+        <div v-else-if="errorMessage" class="model-picker__error text-xs"
+             role="alert" data-model-picker-error>
+          <span>{{ errorMessage }}</span>
+          <button type="button" class="btn-ghost text-xs"
+                  @click="retry">Повторить</button>
+        </div>
+        <div v-else-if="showEmpty" class="model-picker__hint"
+             data-model-picker-empty>
+          Провайдер вернул пустой список моделей — введите идентификатор вручную.
+        </div>
+        <template v-else-if="loaded">
+          <input ref="search" class="field model-picker__search" type="search"
+                 autocomplete="off" v-model="filter"
+                 placeholder="Поиск модели…" aria-label="Поиск модели"
+                 data-model-picker-search>
+          <div v-if="filteredModels.length" class="model-picker__list"
+               role="listbox" data-model-picker-list>
+            <button v-for="m in filteredModels" :key="m" type="button"
+                    class="model-picker__item" role="option"
+                    :title="m" :data-model-picker-option="m"
+                    @click="pick(m)">{{ m }}</button>
+          </div>
+          <div v-else class="model-picker__hint" data-model-picker-no-match>
+            Ничего не найдено — уточните поиск или введите идентификатор вручную.
+          </div>
+        </template>
+      </div>
     </div>
   </script>
 

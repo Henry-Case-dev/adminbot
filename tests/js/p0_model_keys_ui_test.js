@@ -320,6 +320,145 @@ assert(comp, 'secret-field должен быть зарегистрирован'
       'изменение нового ключа меняет отпечаток проверки');
   }
 
+  // ── 7. Проверка сохранённого состояния в заголовке роли после сохранения ─
+  {
+    const mainBlock = {
+      id: 'direct_main', title: 'Основная',
+      fields: [{ key: 'models.llm_base_url', role: 'base_url' },
+               { key: 'models.llm_model_name', role: 'model' }],
+    };
+    const fbBlock = {
+      id: 'direct_fallback', title: 'Запасная',
+      fields: [{ key: 'models.llm_fallback_base_url', role: 'base_url' },
+               { key: 'models.llm_fallback_model', role: 'model' }],
+    };
+    const host = { id: 'direct', title: 'Ответы', subBlocks: [mainBlock, fbBlock] };
+    const ctx = Object.assign({}, methods, {
+      runtimeRouting: null,
+      blockDrafts: {},
+      blockResults: { direct_main: { ok: true, text: 'OK 200', latency_ms: 12,
+                                     category: '' } },
+      blockTestMeta: { direct_main: { at: 2000, ok: true, text: 'OK 200' } },
+      blockTesting: {},
+      providerBlocks: [host],
+      configItems: [
+        { key: 'models.llm_base_url', value: 'https://main.example/v1' },
+        { key: 'models.llm_model_name', value: 'main-model' },
+        { key: 'models.llm_fallback_base_url', value: 'https://fb.example/v1' },
+        { key: 'models.llm_fallback_model', value: 'fb-model' },
+      ],
+    });
+    const fpMain = methods.blockDraftFingerprint.call(ctx, mainBlock);
+    ctx.blockTestMeta.direct_main.fingerprint = fpMain;
+    ctx.blockResults.direct_main.fingerprint = fpMain;
+    assert.strictEqual(methods.providerBlockState.call(ctx, host).text,
+      'Доступна',
+      'заголовок роли не становится «Данные устарели» после сохранения');
+    assert.strictEqual(methods.modelRoleCheckStatus.call(ctx, 'answers').text,
+      'Доступна');
+    ctx.blockDrafts['models.llm_model_name'] = 'changed-model';
+    assert.strictEqual(methods.providerBlockState.call(ctx, host).text,
+      'Данные устарели');
+    assert.strictEqual(methods.modelRoleCheckStatus.call(ctx, 'answers').text,
+      'Данные устарели');
+  }
+
+  // ── 8. Выбор модели из списка провайдера с поиском (только по кнопке) ───
+  {
+    const mp = global.__components && global.__components['model-picker'];
+    assert(mp, 'model-picker должен быть зарегистрирован');
+    const calls = [];
+    const emitted = [];
+    const ctx = Object.assign({}, mp.methods, {
+      baseUrl: 'https://api.example/v1', apiKey: 'sk-draft-key',
+      block: 'connection:draft', provider: 'custom', purpose: 'chat',
+      disabled: false, open: false, loading: false, loaded: false,
+      models: [], filter: '', errorMessage: '',
+      root: { api: async function (url, opts) {
+        calls.push({ url: url, opts: opts });
+        return { ok: true, models: ['deepseek-chat', 'gpt-4o', 'Qwen/Qwen2'] };
+      } },
+      $emit: function (ev, val) { emitted.push([ev, val]); },
+      $nextTick: function (fn) { fn(); },
+    });
+    Object.defineProperty(ctx, 'filteredModels', {
+      get: function () { return mp.computed.filteredModels.call(this); },
+    });
+    mp.methods.toggle.call(ctx);
+    await new Promise(function (r) { setImmediate(r); });
+    assert.strictEqual(calls.length, 1, 'список грузится только по нажатию');
+    assert.strictEqual(calls[0].url, '/api/llm/models');
+    const body = JSON.parse(calls[0].opts.body);
+    assert.strictEqual(body.base_url, 'https://api.example/v1');
+    assert.strictEqual(body.api_key, 'sk-draft-key');
+    assert.strictEqual(body.draft, true);
+    assert.strictEqual(calls[0].url.indexOf('sk-draft-key'), -1,
+      'ключ не передаётся в URL');
+    assert.strictEqual(ctx.models.length, 3);
+    ctx.filter = 'DEEP';
+    assert.deepStrictEqual(Array.prototype.slice.call(ctx.filteredModels),
+      ['deepseek-chat']);
+    ctx.filter = 'qwen';
+    assert.deepStrictEqual(Array.prototype.slice.call(ctx.filteredModels),
+      ['Qwen/Qwen2']);
+    mp.methods.pick.call(ctx, 'gpt-4o');
+    assert.deepStrictEqual(emitted[emitted.length - 1], ['pick', 'gpt-4o']);
+    assert.strictEqual(ctx.open, false);
+
+    const noBase = Object.assign({}, mp.methods, {
+      baseUrl: '', apiKey: '', block: '', provider: '', purpose: 'chat',
+      loading: false, loaded: false, open: false, models: [],
+      filter: '', errorMessage: '',
+      root: { api: async function () { throw new Error('no network'); } },
+      $emit: function () {}, $nextTick: function (fn) { fn(); },
+    });
+    await mp.methods.loadModels.call(noBase);
+    assert.strictEqual(noBase.errorMessage, 'Сначала укажите адрес сервера.');
+  }
+
+  // ── 9. Статус подключения инвалидируется при изменении черновика ───────
+  {
+    const conn = { id: 'c1', name: 'Свой провайдер', provider: 'custom',
+      base_url: 'https://a.example/v1', model: 'm1', purpose: 'chat',
+      has_key: true, key_last4: '1234' };
+    const savedFp = JSON.stringify({ name: conn.name,
+      provider: conn.provider, base_url: conn.base_url, model: conn.model,
+      purpose: conn.purpose, api_key: '' });
+    const ctx = Object.assign({}, methods, {
+      blockResults: { 'connection:c1': { ok: true, text: 'OK 200',
+        fingerprint: savedFp } },
+      blockTestMeta: { 'connection:c1': { ok: true, text: 'OK 200',
+        fingerprint: savedFp } },
+    });
+    assert.strictEqual(methods.connectionRowStatus.call(ctx, conn).text,
+      'Доступна');
+    const draftCtxx = Object.assign({}, methods, {
+      connectionDraft: { name: conn.name, provider: conn.provider,
+        base_url: conn.base_url, model: conn.model, purpose: conn.purpose,
+        api_key: 'sk-new' },
+      connectionEditingId: 'c1', connectionTesting: false,
+      connectionSaving: false, connectionFieldErrors: {}, connectionError: '',
+      blockResults: {}, blockTestMeta: {},
+      api: async function () {
+        return { ok: true, http_status: 200, latency_ms: 12,
+                 error_category: '', checked_at: '2026-12-25T07:00:00Z' };
+      },
+    });
+    await methods.testConnectionDraft.call(draftCtxx);
+    assert.strictEqual(
+      draftCtxx.blockResults['connection:c1'].fingerprint,
+      draftCtxx.connectionTestFingerprint,
+      'результат проверки подключения привязан к отпечатку черновика');
+    assert.strictEqual(
+      draftCtxx.blockTestMeta['connection:c1'].fingerprint,
+      draftCtxx.connectionTestFingerprint);
+    ctx.blockResults = draftCtxx.blockResults;
+    ctx.blockTestMeta = draftCtxx.blockTestMeta;
+    assert.strictEqual(methods.connectionRowStatus.call(ctx, conn).text,
+      'Данные устарели',
+      'несохранённый ключ/адрес не превращают сохранённую строку в «Доступна»');
+  }
+
   console.log('P0-UI-OK');
   process.exit(0);
 })().catch(function (e) {
