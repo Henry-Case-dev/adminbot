@@ -1,0 +1,19 @@
+candidate=720ad5d449fa6d247abd03529d6b5f8eda0368c4
+date_utc=2026-12-25T02:39:27Z
+=== tests/js/ur_f_inspector_step3_test.js
+node --check: OK
+UR-F-STEP3-OK
+rc=0
+=== tests/js/ur_ban08_ui_test.js
+node --check: OK
+UR-BAN-08: три уровня, порядок, подписи, раскладка групп и read-only legacy проверены на реальном web/app.js
+UR-BAN08-UI-OK
+rc=0
+=== tests/js/ur_ui_settings_test.js
+node --check: OK
+UR-F-UI-OK
+rc=0
+=== tests/js/unified_ui21_test.js
+node --check: OK
+UNIFIED-UI21-OK
+rc=0
