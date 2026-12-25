@@ -22723,12 +22723,11 @@
                     {{ s.result }} · {{ s.latency }} · стоимость: {{ s.cost }}
                   </div>
                   <div class="text-gray-600">
-                    Отдельной страницы полной трассы LLM-вызова нет;
-                    correlation_id и карта вызова доступны в Аналитике →
-                    Модели и расходы.
+                    Полная трасса этого вызова (все шаги карты вызова)
+                    открывается в Аналитике → Модели и расходы.
                   </div>
-                  <a href="#/oversight?tab=models"
-                     class="underline text-violet-300">Открыть Аналитику →</a>
+                  <a :href="execPreviewTraceHref" data-exec-trace-link
+                     class="underline text-violet-300">Открыть полную трассу →</a>
                 </details>
               </template>
             </div>

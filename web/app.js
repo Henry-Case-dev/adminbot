@@ -8840,6 +8840,7 @@
         tokenAnalyticsLatest: null,     // GET /api/analytics/usage/latest
         tokenAnalyticsSummary: null,    // GET /api/analytics/usage/summary
         tokenAnalyticsExecution: null,  // S8: GET /api/analytics/execution/latest
+        tokenAnalyticsCorrelation: '',  // M4B D2: явная трасса вызова из ссылки
         tokenAnalyticsPeriod: 'day',    // day|week|month
         tokenAnalyticsBusy: false,
         // M4B B2: «Последний вызов» — момент фактической проверки и причина
@@ -11915,6 +11916,14 @@
       // вызова. State: ok | empty | unavailable. Пустой/неизвестный ответ
       // не выдаётся за «нет вызова», стоимость — только при price_known,
       // изображение отделяется от текстового LLM-вызова.
+      execPreviewTraceHref: function () {
+        var p = this.execPreview || {};
+        var href = '#/oversight?tab=models';
+        if (p.correlationId) {
+          href += '&correlation=' + encodeURIComponent(p.correlationId);
+        }
+        return href;
+      },
       execPreview: function () {
         var self = this;
         var checked = this.execPreviewCheckedAt
@@ -20626,8 +20635,13 @@
           var period = this.tokenAnalyticsPeriod || 'day';
           // S8 (ADR-1026-10 D3): граф прогона Саммари — отдельный аддитивный
           // источник; его отказ не должен ронять аналитику F6 (fail-open).
+          var latestUrl = '/api/analytics/usage/latest';
+          if (this.tokenAnalyticsCorrelation) {
+            latestUrl += '?correlation_id='
+              + encodeURIComponent(this.tokenAnalyticsCorrelation);
+          }
           var res = await Promise.all([
-            this.api('/api/analytics/usage/latest'),
+            this.api(latestUrl),
             this.api('/api/analytics/usage/summary?period=' + period),
             this.api('/api/analytics/execution/latest')
               .catch(function () { return null; }),
@@ -21554,6 +21568,7 @@
         this.execSelected = null;
         this.execDetailOpen = false;
         if (mode !== 'latest') this.tokenAnalyticsPeriod = mode;
+        this.tokenAnalyticsCorrelation = '';
         this.loadTokenAnalytics();
       },
       setExecFilter: function (name, value) {
@@ -29604,10 +29619,22 @@
           this.mca17cFunnelDays = p.days;
         }
         if (p.run_id) this.oversightOpenRun(String(p.run_id).slice(0, 120));
-        if (link.view || link.tab || p.run_id) {
+        var traceCorr = p.correlation ? String(p.correlation) : '';
+        if (traceCorr) {
+          this.tokenAnalyticsCorrelation = traceCorr;
+          this.execMode = 'latest';
+          this.execSelected = null;
+          this.execDetailOpen = false;
+        } else if (link.tab === 'models' && this.tokenAnalyticsCorrelation) {
+          this.tokenAnalyticsCorrelation = '';
+        }
+        if (link.view || link.tab || p.run_id || traceCorr) {
           this.mca17cDeepLinkDone = true;
           this.oversightViewEnter();
           this.oversightTabEnter();
+          if (traceCorr && typeof this.loadTokenAnalytics === 'function') {
+            this.loadTokenAnalytics();
+          }
         }
         // U04 (v6.3): `?scroll=logs` в oversight-хеше больше не скроллит
         // здесь — applyRoute нормализует ссылку к канону «Статус + скролл»

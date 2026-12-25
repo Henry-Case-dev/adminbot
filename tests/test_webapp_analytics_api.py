@@ -77,6 +77,12 @@ class _FakeConn:
         return "OK"
 
     async def fetchrow(self, sql, *args):
+        if "WHERE correlation_id = $1" in sql:
+            wanted = args[0] if args else ""
+            if wanted == "cid-missing":
+                return None
+            return {"correlation_id": wanted,
+                    "ts": "2026-09-19T12:00:00+00:00"}
         if "ORDER BY ts DESC" in sql:
             return {"correlation_id": "cid-1",
                     "ts": "2026-09-19T12:00:00+00:00"}
@@ -169,6 +175,28 @@ class TestAnalyticsRbac:
         assert body["correlation_id"] == "cid-1"
         assert body["steps"][0]["step"] == "stage1"
         assert body["total"]["input_tokens"] == 4000
+
+    def test_admin_latest_by_correlation_200(self, client):
+        resp = client.get("/api/analytics/usage/latest?correlation_id=cid-9",
+                          headers=_hdr(ADMIN_ID))
+        assert resp.status_code == 200
+        body = resp.json()
+        assert body["correlation_id"] == "cid-9"
+        assert body["steps"][0]["step"] == "stage1"
+
+    def test_admin_latest_missing_correlation_is_honest_empty(self, client):
+        resp = client.get(
+            "/api/analytics/usage/latest?correlation_id=cid-missing",
+            headers=_hdr(ADMIN_ID))
+        assert resp.status_code == 200
+        body = resp.json()
+        assert body["correlation_id"] == "cid-missing"
+        assert body["steps"] == []
+        assert body["ts"] is None
+
+    def test_correlation_lookup_still_requires_global_admin(self, client):
+        assert client.get("/api/analytics/usage/latest?correlation_id=cid-1",
+                          headers=_hdr(USER_NO_ROLE)).status_code == 403
 
     def test_admin_summary_200(self, client):
         resp = client.get("/api/analytics/usage/summary?period=day",

@@ -48,6 +48,10 @@ _SELECT_LATEST_SQL = (
     "SELECT correlation_id, ts FROM llm_usage_events "
     "ORDER BY ts DESC, id DESC LIMIT 1"
 )
+_SELECT_HEAD_BY_CORRELATION_SQL = (
+    "SELECT correlation_id, MAX(ts) AS ts FROM llm_usage_events "
+    "WHERE correlation_id = $1 GROUP BY correlation_id"
+)
 _SELECT_STEPS_SQL = (
     "SELECT ts, module, step, tool_name, source, model, input_tokens, "
     "output_tokens, tokens_estimated, cost_usd, price_known, "
@@ -340,17 +344,35 @@ def _capability_meta() -> dict:
 async def usage_latest(
     request: Request,
     user: Annotated[WebAppUser, Depends(requires_global_admin())],
+    correlation_id: str | None = Query(default=None),
 ):
-    """Последний `correlation_id` и все его события по `ts` (Flow node)."""
+    """Последний `correlation_id` и все его события по `ts` (Flow node).
+
+    `correlation_id` — явная ссылка на полную трассу конкретного вызова
+    (переход из «Последнего вызова» на «Статусе»). Без него — последний.
+    """
     cache = get_cache(request)
     pool = _pool(cache)
+    wanted = (correlation_id or "").strip()
     if pool is None or not usage_events.is_enabled():
+        if wanted:
+            return {"correlation_id": wanted,
+                    "ts": None, "steps": [],
+                    "total": dict(_EMPTY_TOTAL)}
         return _empty_latest()
     try:
         async with pool.acquire() as conn:
-            head = await conn.fetchrow(_SELECT_LATEST_SQL)
-            if head is None:
-                return _empty_latest()
+            if wanted:
+                head = await conn.fetchrow(
+                    _SELECT_HEAD_BY_CORRELATION_SQL, wanted)
+                if head is None:
+                    return {"correlation_id": wanted,
+                            "ts": None, "steps": [],
+                            "total": dict(_EMPTY_TOTAL)}
+            else:
+                head = await conn.fetchrow(_SELECT_LATEST_SQL)
+                if head is None:
+                    return _empty_latest()
             corr = str(head["correlation_id"])
             rows = await conn.fetch(_SELECT_STEPS_SQL, corr)
     except Exception:

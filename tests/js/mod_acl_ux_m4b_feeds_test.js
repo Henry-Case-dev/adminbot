@@ -386,6 +386,7 @@ assert.ok(methods.dossierPeopleAriaLabel.call({}, unknown)
   {
     const calls = [];
     const ctx = {
+      isGlobalAdmin: true,
       activeChatId: -100, dossierFeedBusy: false, dossierFeed: [],
       dossierFeedError: '', dossierFeedLoaded: false, dossierFeedAt: 0,
       scopeEpoch: 1,
@@ -412,6 +413,7 @@ assert.ok(methods.dossierPeopleAriaLabel.call({}, unknown)
   {
     let resolveApi;
     const ctx = {
+      isGlobalAdmin: true,
       activeChatId: -100, dossierFeedBusy: false, dossierFeed: [],
       dossierFeedError: '', dossierFeedLoaded: false, dossierFeedAt: 0,
       scopeEpoch: 1,
@@ -433,6 +435,7 @@ assert.ok(methods.dossierPeopleAriaLabel.call({}, unknown)
   // 7c. Ошибка текущей области — честный error, не нули/чужие данные.
   {
     const ctx = {
+      isGlobalAdmin: true,
       activeChatId: -100, dossierFeedBusy: false, dossierFeed: [],
       dossierFeedError: '', dossierFeedLoaded: false, dossierFeedAt: 0,
       scopeEpoch: 3,
@@ -495,6 +498,7 @@ assert.ok(methods.dossierPeopleAriaLabel.call({}, unknown)
   {
     const calls = [];
     const ctx = {
+      isGlobalAdmin: true,
       activeChatId: -100, dossierFeedBusy: false, dossierFeed: [],
       dossierFeedError: '', dossierFeedLoaded: false, dossierFeedAt: 0,
       scopeEpoch: 1, dossierFeedSeq: 0,

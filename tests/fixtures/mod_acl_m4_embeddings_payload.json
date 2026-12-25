@@ -89,6 +89,7 @@
       "runtime_gate": "per_chat",
       "settings_groups": [
         "flags_module_search",
+        "flags_social_sources",
         "limits_search"
       ],
       "model_slots": [],
@@ -606,6 +607,38 @@
         }
       },
       {
+        "key": "keys.service_primary_api_key",
+        "category": "keys",
+        "group": "keys_llm",
+        "title": "Ключ служебной основной модели",
+        "description": "Пустое значение не активирует профиль.",
+        "type": "str",
+        "secret": true,
+        "per_chat": false,
+        "widget": "",
+        "progressive_level": "basic",
+        "value": {
+          "configured": true,
+          "last4": "0000"
+        }
+      },
+      {
+        "key": "keys.service_reserve_api_key",
+        "category": "keys",
+        "group": "keys_llm",
+        "title": "Ключ служебной резервной модели",
+        "description": "Пустое значение не активирует профиль.",
+        "type": "str",
+        "secret": true,
+        "per_chat": false,
+        "widget": "",
+        "progressive_level": "basic",
+        "value": {
+          "configured": true,
+          "last4": "0000"
+        }
+      },
+      {
         "key": "models.embedding_base_url",
         "category": "models",
         "group": "models_embeddings",
@@ -945,6 +978,13 @@
         "order": 6
       },
       {
+        "id": "models_service",
+        "category": "models",
+        "title": "Служебная модель",
+        "description": "Основная и резервная модели для планирования, анализа, памяти и прочих внутренних текстовых задач.",
+        "order": 7
+      },
+      {
         "id": "keys_media",
         "category": "keys",
         "title": "Медиа-шара",
@@ -975,8 +1015,8 @@
       {
         "id": "keys_random",
         "category": "keys",
-        "title": "Случайность: подключение ANU",
-        "description": "Подключение квантового источника чисел ANU: адрес, ключ, размер и тип партии, таймаут и границы запаса. Ключ хранится маской; подписка не оформляется автоматически.",
+        "title": "Случайность: подключение источников",
+        "description": "Подключение квантовых источников: ANU (адрес, ключ, партия) и IBM Quantum Platform (отдельные key/CRN, instance/region, канал). Секреты хранятся маской; подписка не оформляется автоматически, конкретный QPU не задаётся.",
         "order": 9
       },
       {
@@ -1364,6 +1404,13 @@
         "order": 6
       },
       {
+        "id": "models_service",
+        "category": "models",
+        "title": "Служебная модель",
+        "description": "Основная и резервная модели для планирования, анализа, памяти и прочих внутренних текстовых задач.",
+        "order": 7
+      },
+      {
         "id": "keys_media",
         "category": "keys",
         "title": "Медиа-шара",
@@ -1394,8 +1441,8 @@
       {
         "id": "keys_random",
         "category": "keys",
-        "title": "Случайность: подключение ANU",
-        "description": "Подключение квантового источника чисел ANU: адрес, ключ, размер и тип партии, таймаут и границы запаса. Ключ хранится маской; подписка не оформляется автоматически.",
+        "title": "Случайность: подключение источников",
+        "description": "Подключение квантовых источников: ANU (адрес, ключ, партия) и IBM Quantum Platform (отдельные key/CRN, instance/region, канал). Секреты хранятся маской; подписка не оформляется автоматически, конкретный QPU не задаётся.",
         "order": 9
       },
       {

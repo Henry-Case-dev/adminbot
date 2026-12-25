@@ -207,13 +207,15 @@ const keyItems = itemsOfGroup(CATALOG_ADMIN, 'keys_llm');
 {
   ok(DECLARED.length >= 2,
     'реестр объявляет группы параметров модуля (settings_groups+model_slots)');
-  // Контракт владельца: 16 параметров эмбеддингов + 9 ключей = 25 на странице.
+  // Контракт владельца: полный набор declared-групп (16 параметров
+  // эмбеддингов + 11 ключей keys_llm = 27 на странице; keys_llm включает
+  // intel/service ключи, добавленные позже в тот же каталоговый блок).
   eq(embItems.length, 16,
     'каталог отдаёт админу 16 параметров models_embeddings (без фильтра прав)');
-  eq(keyItems.length, 9,
-    'каталог отдаёт админу 9 ключей keys_llm (паритет с витриной провайдеров)');
-  eq(embItems.length + keyItems.length, 25,
-    'страница «Основные настройки» показывает 25 параметров');
+  eq(keyItems.length, 11,
+    'каталог отдаёт админу 11 ключей keys_llm (паритет с витриной провайдеров)');
+  eq(embItems.length + keyItems.length, 27,
+    'страница «Основные настройки» показывает 27 параметров');
   ok(itemsOfGroup(CATALOG_ADMIN, 'models_main').length > 0,
     'в снимке есть соседняя группа models_main (для проверки поиска)');
 

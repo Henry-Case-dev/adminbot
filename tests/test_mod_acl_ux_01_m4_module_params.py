@@ -216,17 +216,29 @@ def _items_of(body, group):
 def test_global_admin_receives_embeddings_groups(client):
     """Причина (B) отклонена: глобальному админу сервер НЕ режет параметры.
 
-    Реальный набор страницы: models_embeddings 16 параметров + keys_llm 9
-    ключей = 25 — ровно то, что рендерится на «Основных настройках».
+    Реальный набор страницы: models_embeddings 16 параметров + keys_llm 11
+    ключей = 27 — ровно то, что рендерится на «Основных настройках».
+    (К прежним 9 ключам keys_llm позже добавлены intel/service key-поля —
+    каталог является источником истины, снимок обязан совпадать с ним.)
     """
+    from services import param_catalog as pc
+    expected_emb = sum(
+        1 for s in pc.REGISTRY.values()
+        if s.group == EMB_GROUP and not s.hidden and s.pg_key)
+    expected_keys = sum(
+        1 for s in pc.REGISTRY.values()
+        if s.group == KEYS_GROUP and not s.hidden and s.pg_key)
     resp = client.get("/api/config", headers=_hdr(ADMIN_ID))
     assert resp.status_code == 200
     body = resp.json()
     emb = _items_of(body, EMB_GROUP)
     keys = _items_of(body, KEYS_GROUP)
-    assert len(emb) == 16, "каталог объявляет 16 параметров models_embeddings"
-    assert len(keys) == 9, "каталог объявляет 9 ключей keys_llm"
-    assert len(emb) + len(keys) == 25, "страница модуля показывает 25 параметров"
+    assert len(emb) == expected_emb, (
+        "каталог объявляет %d параметров models_embeddings" % expected_emb)
+    assert len(keys) == expected_keys, (
+        "каталог объявляет %d ключей keys_llm" % expected_keys)
+    assert len(emb) + len(keys) == expected_emb + expected_keys, (
+        "страница модуля показывает полный набор каталога")
     # Категории реальные (источники вкладки строятся по ним, не по догадке).
     assert {it["category"] for it in emb} == {"models"}
     assert {it["category"] for it in keys} == {"keys"}

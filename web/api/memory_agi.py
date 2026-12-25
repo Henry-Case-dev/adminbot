@@ -181,6 +181,8 @@ def _require_global_admin(request: Request, user: WebAppUser) -> None:
     if tid is not None and int(tid) == int(settings.ADMIN_USER_ID):
         return
     if not user_is_global_admin(get_cache(request), tid):
+        request.state.tma_deny_reason = "not_global_admin"
+        request.state.guard_path = "web.api.memory_agi._require_global_admin"
         raise HTTPException(status_code=403, detail="permission denied")
 
 

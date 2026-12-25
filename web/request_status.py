@@ -9,14 +9,17 @@
 Контракт (минимальный патч, без включения полного access-log uvicorn):
   * логируются ТОЛЬКО пути под `/api` и ТОЛЬКО не-2xx ответы;
   * 2xx — ноль работы: ни строки, ни форматирования, ни сериализации;
-  * поля ровно такие: method, path (шаблон маршрута — без query string),
-    status, user (telegram_id, если запрос был аутентифицирован, иначе `-`),
+  * поля ровно такие: request_id (backend id запроса; отдаётся также
+    заголовком X-Request-ID), method, path (шаблон маршрута — без query
+    string), status, user (telegram_id, если запрос был аутентифицирован,
+    иначе `-`), auth (ok|fail|-), role (эффективная роль или `-`), scope
+    (chat|global|-), guard (путь backend guard'а или endpoint, либо `-`),
     reason (короткий код из allowlist) либо exc (только имя класса для 5xx);
   * НИКОГДА не логируются: initData, заголовки, cookie, тела запросов,
     токены, полные payload'ы пользователя и query string (жёсткое
     требование проекта — секреты не утекают ни в журнал, ни владельцу);
   * middleware не зависит от того, отработала ли auth-зависимость: если её
-    не было, `user=-`.
+    не было, `user=- auth=- role=- scope=- guard=-`.
 
 ГРАНИЦА НАБЛЮДАЕМОСТИ (важно для чтения журнала, а не для кода):
   * middleware видит ТОЛЬКО ASGI-запросы: только HTTP-запросы под `/api/*`,
@@ -30,9 +33,10 @@
     клиентом или завершиться на прокси/серверном слое до middleware.
     Обратное верно всегда: строка есть ⇒ middleware видел запрос и ответил
     указанным статусом;
-  * в строку попадают только allowlisted-поля (method, шаблон path, status,
-    user, reason либо exc); текст `HTTPException.detail` и сообщение
-    исключения НИКОГДА не пишутся — только имя класса для 5xx.
+  * в строку попадают только allowlisted-поля (request_id, method, шаблон
+    path, status, user, auth, role, scope, guard, reason либо exc); текст
+    `HTTPException.detail` и сообщение исключения НИКОГДА не пишутся —
+    только имя класса для 5xx.
 
 Префикс прокси: Mini App вызывает `/api/...` от корня; Starlette кладёт
 внешний путь в `scope["path"]` (root_path выносится отдельно), поэтому
@@ -40,6 +44,7 @@
 """
 import logging
 import re
+import uuid
 
 logger = logging.getLogger("web.request_status")
 
@@ -57,6 +62,17 @@ _REASON_ALLOWLIST = frozenset({
     "permission_denied",
     "not_global_admin",
 })
+
+_AUTH_DENY_REASONS = frozenset({
+    "missing_init_data",
+    "invalid_init_data",
+    "no_user_in_init_data",
+    "init_data_expired",
+})
+
+_SCOPE_ALLOWLIST = frozenset({"chat", "global"})
+_GUARD_RE = re.compile(r"^[A-Za-z0-9_.-]{1,120}$")
+_ROLE_RE = re.compile(r"^[A-Za-z0-9_.-]{1,64}$")
 
 # Path: только безопасный алфавит (шаблоны маршрутов — ASCII; цифры/буквы
 # сохраняются). Символы вне алфавита вырезаются — это исключает log-injection
@@ -112,11 +128,61 @@ def _telegram_id(state) -> str:
     return "-"
 
 
-def _reason(state) -> str:
+def _reason_code(state) -> str:
     value = (state or {}).get("tma_deny_reason")
     if isinstance(value, str) and value in _REASON_ALLOWLIST:
         return value
     return "-"
+
+
+def _reason(state) -> str:
+    return _reason_code(state)
+
+
+def _request_id(scope, state) -> str:
+    value = (state or {}).get("request_id")
+    if not isinstance(value, str) or not _SAFE_TOKEN_RE.match(value):
+        value = scope.get("request_id")
+    return value if isinstance(value, str) and _SAFE_TOKEN_RE.match(value) else "-"
+
+
+def _auth_state(state) -> str:
+    if (state or {}).get("auth_ok") is True:
+        return "ok"
+    if _reason_code(state) in _AUTH_DENY_REASONS:
+        return "fail"
+    return "-"
+
+
+def _role(state) -> str:
+    value = (state or {}).get("role_name")
+    if isinstance(value, str) and _ROLE_RE.match(value):
+        return value
+    return "-"
+
+
+def _scope(state) -> str:
+    value = (state or {}).get("request_scope")
+    if isinstance(value, str) and value in _SCOPE_ALLOWLIST:
+        return value
+    return "-"
+
+
+def _endpoint_guard(scope) -> str:
+    endpoint = scope.get("endpoint")
+    if endpoint is None:
+        return "-"
+    module = getattr(endpoint, "__module__", "") or ""
+    name = getattr(endpoint, "__name__", "") or ""
+    raw = f"{module}.{name}" if module else name
+    return raw if raw and _GUARD_RE.match(raw) else "-"
+
+
+def _guard(scope, state) -> str:
+    value = (state or {}).get("guard_path")
+    if isinstance(value, str) and _GUARD_RE.match(value):
+        return value
+    return _endpoint_guard(scope)
 
 
 def _safe_exc_name(exc: BaseException) -> str:
@@ -129,16 +195,25 @@ def _emit(scope, status: int, exc: BaseException | None = None) -> None:
     state = scope.get("state") or {}
     method = str(scope.get("method") or "-")
     path = _safe_path(scope)
+    rid = _request_id(scope, state)
     user = _telegram_id(state)
+    auth = _auth_state(state)
+    role = _role(state)
+    scope_name = _scope(state)
+    guard = _guard(scope, state)
     log = logger.warning if status >= 500 else logger.info
     if exc is not None:
         # 5xx: только тип исключения — трейсбек уже логируется uvicorn'ом,
         # текст исключения может содержать данные/PII (не дублируем).
-        log("[api-status] method=%s path=%s status=%s user=%s exc=%s",
-            method, path, status, user, _safe_exc_name(exc))
+        log("[api-status] request_id=%s method=%s path=%s status=%s "
+            "user=%s auth=%s role=%s scope=%s guard=%s exc=%s",
+            rid, method, path, status, user, auth, role, scope_name, guard,
+            _safe_exc_name(exc))
         return
-    log("[api-status] method=%s path=%s status=%s user=%s reason=%s",
-        method, path, status, user, _reason(state))
+    log("[api-status] request_id=%s method=%s path=%s status=%s "
+        "user=%s auth=%s role=%s scope=%s guard=%s reason=%s",
+        rid, method, path, status, user, auth, role, scope_name, guard,
+        _reason_code(state))
 
 
 class ApiStatusLogMiddleware:
@@ -158,12 +233,23 @@ class ApiStatusLogMiddleware:
                 scope.get("path") or ""):
             await self.app(scope, receive, send)
             return
+        rid = uuid.uuid4().hex
+        state = scope.get("state")
+        if not isinstance(state, dict):
+            state = {}
+            scope["state"] = state
+        state["request_id"] = rid
+        scope["request_id"] = rid
         status: int | None = None
 
         async def _send(message):
             nonlocal status
             if message.get("type") == "http.response.start":
                 status = message.get("status")
+                headers = list(message.get("headers") or [])
+                if not any(k.lower() == b"x-request-id" for k, _ in headers):
+                    headers.append((b"x-request-id", rid.encode("ascii")))
+                message = {**message, "headers": headers}
             await send(message)
 
         try:

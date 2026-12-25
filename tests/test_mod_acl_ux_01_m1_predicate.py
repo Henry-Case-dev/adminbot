@@ -113,9 +113,11 @@ def cache():
         hot.set_config_cache(old)
 
 
-def make_init_data(user_id: int, *, hash_ok: bool = True) -> str:
+def make_init_data(user_id: int, *, hash_ok: bool = True,
+                   auth_date: int | None = None) -> str:
     fields = {
-        "auth_date": str(int(time.time())),
+        "auth_date": str(auth_date if auth_date is not None
+                         else int(time.time())),
         "query_id": "AAHkFg",
         "user": json.dumps({"id": user_id, "first_name": "A"},
                            separators=(",", ":")),
@@ -299,6 +301,30 @@ class TestAccessStates:
             json={"view_min_role": "moderator"})
         assert resp.status_code == 503, resp.text
         assert "PostgreSQL" in resp.json()["detail"]
+
+    def test_401_stale_tma_auth_date(self, client):
+        """Stale TMA (auth_date старше 24ч) — 401 expired, не 403 и не 200."""
+        stale = make_init_data(GLOBAL_ADMIN_ID,
+                               auth_date=int(time.time()) - 90000)
+        resp = client.get("/api/admins",
+                          headers={"X-Telegram-Init-Data": stale})
+        assert resp.status_code == 401
+        assert resp.json()["detail"] == "init data expired"
+
+    @pytest.mark.parametrize("path", [
+        "/api/analytics/usage/latest",
+        "/api/analytics/usage/summary",
+        "/api/analytics/prices",
+        "/api/oversight/summary",
+        "/api/oversight/processes",
+    ])
+    def test_analytics_and_oversight_endpoints_require_global_admin(
+            self, client, path):
+        """AC-06/S4-161: каждый защищённый endpoint, а не только меню."""
+        ok = client.get(path, headers=_hdr(GLOBAL_ADMIN_ID))
+        assert ok.status_code == 200, (path, ok.text)
+        denied = client.get(path, headers=_hdr(PLAIN_USER_ID))
+        assert denied.status_code == 403, (path, denied.text)
 
     def test_four_states_are_pairwise_distinct(self, client):
         """Собираем четыре отказа в одном прогоне и сравниваем тела."""

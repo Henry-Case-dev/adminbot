@@ -91,6 +91,7 @@ async def get_tma_user(
         init_data = await _init_data_from_json_body(request)
     if not init_data:
         request.state.tma_deny_reason = "missing_init_data"
+        request.state.guard_path = "web.api.deps.get_tma_user"
         _tma_trace(valid=False, err="missing init data",
                    init_data_len=0, src="none",
                    path=request.url.path)
@@ -100,6 +101,7 @@ async def get_tma_user(
             token=settings.API_TOKEN, init_data=init_data)
     except ValueError:
         request.state.tma_deny_reason = "invalid_init_data"
+        request.state.guard_path = "web.api.deps.get_tma_user"
         _tma_trace(valid=False, err="invalid init data",
                    init_data_len=len(init_data),
                    src=_init_data_src(request, x_telegram_init_data),
@@ -107,6 +109,7 @@ async def get_tma_user(
         raise HTTPException(status_code=401, detail="invalid init data")
     if parsed.user is None:
         request.state.tma_deny_reason = "no_user_in_init_data"
+        request.state.guard_path = "web.api.deps.get_tma_user"
         _tma_trace(valid=False, err="no user in init data",
                    init_data_len=len(init_data),
                    src=_init_data_src(request, x_telegram_init_data),
@@ -123,6 +126,7 @@ async def get_tma_user(
     max_age = _tma_auth_max_age()
     if max_age > 0 and age > max_age:
         request.state.tma_deny_reason = "init_data_expired"
+        request.state.guard_path = "web.api.deps.get_tma_user"
         _tma_trace(valid=False, err="expired", age=age,
                    init_data_len=len(init_data),
                    src=_init_data_src(request, x_telegram_init_data),
@@ -138,6 +142,11 @@ async def get_tma_user(
         perm = "wildcard" if perms.wildcard else (
             "actions" if perms.actions else
             ("sections" if perms.sections else "none"))
+    request.state.auth_ok = True
+    request.state.role_name = role or "user"
+    request.state.request_scope = (
+        "chat" if (request.headers.get("x-chat-id")
+                   or request.query_params.get("chat_id")) else "global")
     _tma_trace(valid=True, user=parsed.user.id,
                age=age, init_data_len=len(init_data),
                src=src, role=role, perm=perm)
@@ -232,6 +241,7 @@ def requires_permission(required: str):
         cache: ConfigCache = get_cache(request)
         if not user_has_permission(cache, user.id, required):
             request.state.tma_deny_reason = "permission_denied"
+            request.state.guard_path = "web.api.deps.requires_permission"
             raise HTTPException(status_code=403, detail="permission denied")
         return user
 
@@ -285,6 +295,7 @@ def requires_global_admin():
     ) -> WebAppUser:
         if not user_is_global_admin(get_cache(request), user.id):
             request.state.tma_deny_reason = "not_global_admin"
+            request.state.guard_path = "web.api.deps.requires_global_admin"
             raise HTTPException(status_code=403,
                                 detail="только для глобального админа")
         return user

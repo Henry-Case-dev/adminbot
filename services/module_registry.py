@@ -481,7 +481,8 @@ _register(ModuleSpec(
                  "источники."),
     master_param="flags.search_enabled",
     runtime_gate="per_chat",
-    settings_groups=("flags_module_search", "limits_search"),
+    settings_groups=("flags_module_search", "flags_social_sources",
+                     "limits_search"),
     model_slots=(),
     status_source=("нет отдельного блока статуса: «Обзор» даёт checked-at + "
                    "последние direct.reply события"),

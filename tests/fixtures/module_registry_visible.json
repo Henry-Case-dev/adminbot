@@ -97,6 +97,7 @@
     "classification": "product_module",
     "settings_groups": [
       "flags_module_search",
+      "flags_social_sources",
       "limits_search"
     ],
     "model_slots": [],
@@ -502,4 +503,4 @@
     "tab": "mod_time",
     "route": "#/modules/time"
   }
-]
+]

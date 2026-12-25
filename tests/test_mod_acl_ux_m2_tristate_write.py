@@ -40,6 +40,13 @@ class _Conn:
                 "chat_params": json.dumps(rec["params"]),
                 "gates_opt_in": rec.get("opt_in", False)}
 
+    async def fetch(self, sql, *args):
+        """C3 strict recheck читает param_permissions_snapshot через fetch.
+
+        В этом стенде override'ов матрицы нет — пустой список."""
+        self.queries.append((sql, tuple(args)))
+        return []
+
     async def fetchrow(self, sql, *args):
         self.queries.append((sql, tuple(args)))
         if "SELECT chat_id, updated_at, chat_params" in sql:

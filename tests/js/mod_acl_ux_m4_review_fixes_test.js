@@ -129,17 +129,30 @@ function mkCtx(overrides) {
 
 (async function run() {
   try {
-    // ── D1: hit-area только вертикальная ───────────────────────────────
+    // ── D1 (r2): кликабельная площадь = реальный 44-px бокс кнопки ─────
+    // Псевдоэлементы рисуют только визуальную пилюлю/разделитель
+    // (pointer-events: none), а не расширяют hit-area поверх соседей.
     {
-      const m = CSS.match(
-        /\.module-card \.module-tristate-btn::after \{([^}]*)\}/);
-      ok(m, 'D1: нет правила hit-area для tri-state в карточке');
-      ok(/inset:\s*-?\d+px\s+0/.test(m[1]),
-        'D1: hit-area tri-state должна быть inset: -Npx 0 (без горизонтали)');
-      ok(!/inset:\s*-10px\s*;/.test(m[1]),
-        'D1: горизонтальный inset -10px перекрывает соседнюю кнопку');
-      ok(CSS.indexOf('.module-tristate-btn::after') >= 0,
-        'D1: hit-area объявлена у tri-state');
+      const wrapRules = CSS.match(
+        /\.module-card \.module-tristate \{[^}]*\}/g) || [];
+      ok(wrapRules.length > 0,
+        'D1: нет правила контейнера tri-state в карточке');
+      ok(wrapRules.some(function (r) { return /min-height:\s*44px/.test(r); }),
+        'D1: контейнер tri-state — реальные 44 px');
+      const btnRules = CSS.match(
+        /\.module-card \.module-tristate-btn \{[^}]*\}/g) || [];
+      ok(btnRules.length > 0,
+        'D1: нет правила кнопки tri-state в карточке');
+      ok(btnRules.some(function (r) { return /min-height:\s*44px/.test(r); }),
+        'D1: кнопка tri-state — реальный 44-px бокс');
+      ok(!/\.module-card \.module-tristate-btn::after \{[^}]*inset:/.test(CSS),
+        'D1: нет hit-area overlay (inset) у кнопки в карточке');
+      ok(/\.module-card \.module-tristate::before \{[^}]*pointer-events:\s*none/
+        .test(CSS),
+        'D1: визуальная пилюля контейнера не перехватывает клики');
+      ok(/\.module-card \.module-tristate-btn \+ \.module-tristate-btn::after \{[^}]*pointer-events:\s*none/
+        .test(CSS),
+        'D1: разделитель соседней кнопки не перехватывает клики');
     }
 
     // ── D2: читаемая подпись (двухстрочный контрол, без ellipsis) ──────
@@ -257,10 +270,12 @@ function mkCtx(overrides) {
 
     // ── D9: длинная причина доступна (title/aria-label) ────────────────
     {
-      const cardStateAt = INDEX.indexOf('data-module-state',
-        INDEX.indexOf('!moduleConflictFor(m) && !m.noToggle'));
-      const cardState = INDEX.slice(cardStateAt, cardStateAt + 400);
-      ok(/ :title="moduleStateText\(m\)"/.test(cardState) &&
+      const stateStart = INDEX.indexOf('class="module-state text-xs"',
+        INDEX.indexOf('data-module-conflict'));
+      const cardState = stateStart >= 0
+        ? INDEX.slice(stateStart, stateStart + 400) : '';
+      ok(cardState.indexOf('data-module-state') >= 0 &&
+        / :title="moduleStateText\(m\)"/.test(cardState) &&
         / :aria-label="moduleStateText\(m\)"/.test(cardState),
         'D9: причина доступна через title и aria-label');
     }
@@ -417,19 +432,26 @@ function mkCtx(overrides) {
       const cardStart = INDEX.indexOf('class="module-card-body"');
       const cardEnd = INDEX.indexOf('class="module-card-footer"', cardStart);
       const CARD = INDEX.slice(cardStart, cardEnd);
-      ok(/v-else-if="!m\.noToggle"[^>]*class="module-state/.test(CARD) ||
-        /class="module-state text-xs"\s*\n\s*data-module-state/.test(CARD),
-        'R3: строка состояния не рендерится для no-master');
-      ok(CARD.indexOf('!moduleConflictFor(m) && !m.noToggle') >= 0,
-        'R3: no-master (time) — только подпись контроля');
+      // 3bcdc2936 (admin-ui corrective): no-master карточка показывает
+      // честную строку состояния (готово / не работает / emergency), а не
+      // скрывает её; при этом контрол-тумблера у неё нет.
+      ok(/<div v-if="!moduleConflictFor\(m\)"[\s\S]{0,120}data-module-state[\s\S]{0,300}:title="moduleStateText\(m\)"[\s\S]{0,120}:aria-label="moduleStateText\(m\)"/
+        .test(CARD),
+        'R3: no-master строка состояния рендерится с честной причиной');
+      ok(/v-else-if="m\.noToggle"[\s\S]{0,160}data-module-scope-readonly/
+        .test(CARD),
+        'R3: no-master (time) — подпись контроля без тумблера');
+      ok(/if \(m\.noToggle\) \{[\s\S]{0,400}baseLabel/.test(APP_JS),
+        'R3: moduleStateText для no-master даёт baseLabel/оси (без дубля GLOBAL)');
     }
 
     // ── R4: workspace tri-state — реальные 44 px ───────────────────────
     {
       ok(/@media \(pointer: coarse\), \(max-width: 767px\) \{[^}]*\[data-workspace-chat-tristate\]\s*\{[^}]*min-height:\s*44px/
         .test(CSS), 'R4: workspace tri-state 44 px на coarse/mobile');
-      ok(CSS.indexOf('.module-card .module-tristate-btn::after') >= 0,
-        'R4: hit-area карточки остаётся scoped (без перекрытия workspace)');
+      ok((CSS.match(/\.module-card \.module-tristate-btn \{[^}]*\}/g) || [])
+        .some(function (r) { return /min-height:\s*44px/.test(r); }),
+        'R4: кнопка карточки — реальный 44-px бокс (без overlay-hit-area)');
       ok(/\.workspace-control\[data-workspace-chat-control\] \{[^}]*flex-wrap:\s*wrap/
         .test(CSS), 'D1: workspace chat-control переносит label/tri-state');
       ok(/@media \(pointer: coarse\), \(max-width: 767px\) \{[^}]*\[data-workspace-chat-control\] \{[^}]*flex-direction:\s*column/

@@ -128,6 +128,10 @@ function vm(init) {
   'ноль изображений не подаётся как доказательство');
   assert.ok(BLOCK.indexOf('loadExecPreview(true)') >= 0,
     'кнопка обновления реально перезапрашивает данные');
+  assert.ok(BLOCK.indexOf('data-exec-trace-link') >= 0,
+    'ссылка на полную трассу вызова есть в блоке');
+  assert.ok(BLOCK.indexOf('execPreviewTraceHref') >= 0,
+    'ссылка ведёт в трассу конкретного correlation_id');
 
   const rule = /\.exec-preview \{([^}]*)\}/.exec(CSS);
   assert.ok(rule, '.exec-preview правило найдено');
@@ -291,6 +295,35 @@ function step(over) {
     assert.ok(v.execPreviewCheckedAt, 'unknown тоже имеет время проверки');
     const p = computed.execPreview.call(v);
     assert.strictEqual(p.state, 'unavailable');
+  }
+  {
+    const v = vm({
+      tokenAnalyticsLatest: { correlation_id: 'corr/abc+1', ts: TS,
+        steps: [step()], total: { calls: 1 } },
+      tokenAnalyticsCorrelation: '',
+    });
+    const href = computed.execPreviewTraceHref.call(v);
+    assert.ok(href.indexOf('#/oversight?tab=models') === 0, href);
+    assert.ok(href.indexOf('correlation=corr%2Fabc%2B1') > 0,
+      'ссылка содержит correlation_id вызова: ' + href);
+  }
+  {
+    const urls = [];
+    const v = vm({
+      tokenAnalyticsBusy: false, tokenAnalyticsPeriod: 'day',
+      tokenAnalyticsCorrelation: 'corr-42',
+      tokenAnalyticsLatest: null, tokenAnalyticsSummary: null,
+      tokenAnalyticsExecution: null, execPreviewCheckedAt: null,
+      execPreviewError: '',
+    });
+    v.api = async function (url) {
+      urls.push(url);
+      return {};
+    };
+    await methods.loadTokenAnalytics.call(v);
+    assert.ok(urls[0] ===
+      '/api/analytics/usage/latest?correlation_id=corr-42', urls[0]);
+    assert.ok(v.execPreviewCheckedAt, 'checked-at выставлен');
   }
   console.log('MOD-ACL-UX-M4B-B2-LASTCALL-OK');
 })();

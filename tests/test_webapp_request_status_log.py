@@ -36,8 +36,9 @@ PREFIX = "[api-status]"
 
 # Строгий формат строки 4xx: только allowlisted поля, ничего свободного.
 _LINE_RE = re.compile(
-    r"^\[api-status\] method=[A-Z]+ path=/api/\S* status=4\d\d "
-    r"user=(-|\d+) reason=[a-z_]+$")
+    r"^\[api-status\] request_id=[0-9a-f]{32} method=[A-Z]+ path=/api/\S* "
+    r"status=4\d\d user=(-|\d+) auth=(ok|fail|-) role=[A-Za-z0-9_.-]+ "
+    r"scope=(chat|global|-) guard=[A-Za-z0-9_.-]+ reason=[a-z_]+$")
 
 
 def make_init_data(token: str, user_id: int = USER_ID,
@@ -99,9 +100,43 @@ def lines(caplog):
     return _collect
 
 
+class _FakeConn:
+    async def fetch(self, *args, **kwargs):
+        return []
+
+    async def fetchrow(self, *args, **kwargs):
+        return None
+
+
+class _FakePool:
+    def acquire(self):
+        return self
+
+    async def __aenter__(self):
+        return _FakeConn()
+
+    async def __aexit__(self, *exc):
+        return False
+
+
+class _StubCacheWithPg(_StubCache):
+    """Тот же стаб, но со строгим chat-скоупом (пул без строк)."""
+
+    def __init__(self):
+        super().__init__()
+        self.pg = types.SimpleNamespace(pool=_FakePool())
+
+
 @pytest.fixture
 def client():
     app = create_app(_StubCache())
+    with TestClient(app) as test_client:
+        yield test_client
+
+
+@pytest.fixture
+def chat_client():
+    app = create_app(_StubCacheWithPg())
     with TestClient(app) as test_client:
         yield test_client
 
@@ -131,7 +166,14 @@ class TestDenialsAreVisible:
         assert "path=/api/admins" in line
         assert "status=403" in line
         assert f"user={USER_ID}" in line
+        assert "auth=ok" in line
+        assert "role=user" in line
+        assert "scope=global" in line
+        assert "guard=web.api.deps.requires_permission" in line
         assert "reason=permission_denied" in line
+        # Заголовок X-Request-ID совпадает с request_id в строке журнала.
+        rid = line.split("request_id=", 1)[1].split()[0]
+        assert resp.headers.get("x-request-id") == rid
         # Redaction: ни initData, ни hash/подписи, ни токена бота/носителя,
         # ни cookie, ни query string.
         assert init_data not in line
@@ -156,6 +198,10 @@ class TestDenialsAreVisible:
         assert "path=/api/me" in line
         assert "status=401" in line
         assert "user=-" in line
+        assert "auth=fail" in line
+        assert "role=-" in line
+        assert "scope=-" in line
+        assert "guard=web.api.deps.get_tma_user" in line
         assert "reason=missing_init_data" in line
 
     def test_401_invalid_init_data_has_reason(self, client, lines):
@@ -166,6 +212,18 @@ class TestDenialsAreVisible:
         assert "reason=invalid_init_data" in line
         assert "user=-" in line
 
+    def test_401_expired_init_data_has_reason(self, client, lines,
+                                              monkeypatch):
+        old = make_init_data(TEST_TOKEN, auth_date=int(time.time()) - 90000)
+        resp = client.get("/api/me", headers=_hdr(old))
+        assert resp.status_code == 401
+        line = lines()[0]
+        assert "status=401" in line
+        assert f"user={USER_ID}" in line
+        assert "auth=fail" in line
+        assert "guard=web.api.deps.get_tma_user" in line
+        assert "reason=init_data_expired" in line
+
     def test_403_not_global_admin_reason(self, client, lines):
         """requires_global_admin: свой reason-код, отличимый от permission_denied."""
         init_data = make_init_data(TEST_TOKEN)
@@ -174,7 +232,30 @@ class TestDenialsAreVisible:
         line = lines()[0]
         assert f"user={USER_ID}" in line
         assert "status=403" in line
+        assert "auth=ok" in line
+        assert "role=user" in line
+        assert "scope=global" in line
+        assert "guard=web.api.deps.requires_global_admin" in line
         assert "reason=not_global_admin" in line
+
+    def test_403_vector_memory_guard_and_chat_scope(self, chat_client, lines):
+        """Локальный guard `/api/memory/embeddings` и chat-скоуп запроса."""
+        other_id = 770001
+        init_data = make_init_data(TEST_TOKEN, user_id=other_id)
+        resp = chat_client.get(
+            "/api/memory/embeddings",
+            headers={**_hdr(init_data), "X-Chat-Id": "-1001234567890"})
+        assert resp.status_code == 403
+        line = lines()[0]
+        assert _LINE_RE.match(line), line
+        assert f"user={other_id}" in line
+        assert "auth=ok" in line
+        assert "role=user" in line
+        assert "scope=chat" in line
+        assert "guard=web.api.memory_agi._require_global_admin" in line
+        assert "reason=not_global_admin" in line
+        rid = line.split("request_id=", 1)[1].split()[0]
+        assert resp.headers.get("x-request-id") == rid
 
 
 class TestHealthyPathIsSilent:
