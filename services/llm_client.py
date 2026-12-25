@@ -2145,6 +2145,52 @@ class LLMClient:
                 module=module, step=step, correlation_id=correlation_id,
                 chat_id=chat_id, status=status, error=error, task_id=task_id)
 
+    def _note_runtime_route(self, *, reserve: bool, model: str = "",
+                            provider: str = "", primary_model: str = "",
+                            primary_provider: str = "",
+                            reserve_model: str = "",
+                            reserve_provider: str = "",
+                            reason_category: str = "", reason_exc=None,
+                            retry_after_seconds=None,
+                            source: str = "runtime_call") -> None:
+        """Зафиксировать фактический маршрут последнего рабочего вызова (§7).
+
+        R17-safe: только хосты/идентификаторы моделей, категория ошибки и
+        нормализованное пользовательское сообщение. Наблюдаемость не должна
+        влиять на вызов модели — ошибки проглатываются.
+        """
+        try:
+            from services import provider_routing as _routing
+            cat = str(reason_category or "")
+            if not cat and reason_exc is not None:
+                cat = str(getattr(reason_exc, "error_category", "") or "")
+            if not cat and reserve and reason_exc is not None:
+                cat = _routing.CATEGORY_UNKNOWN
+            retry_after = retry_after_seconds
+            if retry_after is None and reason_exc is not None:
+                retry_after = getattr(reason_exc, "retry_after_seconds", None)
+            message = ""
+            if reserve and cat:
+                message = _routing.provider_user_message(
+                    cat, retry_after_seconds=retry_after)
+            _routing.record_runtime_route(
+                active="reserve" if reserve else "primary",
+                model=model or (self._fallback_model if reserve
+                                else self._chat_model),
+                provider=provider or _provider_host(
+                    self._fallback_base_url if reserve else self._base_url),
+                primary_model=primary_model or self._chat_model,
+                primary_provider=primary_provider or _provider_host(
+                    self._base_url),
+                reserve_model=reserve_model or self._fallback_model,
+                reserve_provider=reserve_provider or _provider_host(
+                    self._fallback_base_url),
+                reason_category=cat if reserve else "",
+                reason_message=message if reserve else "",
+                source=source)
+        except Exception:       # pragma: no cover - наблюдаемость fail-open
+            pass
+
     def _record_sent_call(self, sent, *, payload: dict, messages, module,
                           step, correlation_id, chat_id, status: str = "ok",
                           error: str = "", task_id: str = ""):
@@ -4094,7 +4140,10 @@ class LLMClient:
                 channel="primary", model=str(self._chat_model),
                 provider=_provider_host(self._base_url),
                 error_type=type(exc).__name__,
-                error=_safe_exc_text(exc)))
+                error=_safe_exc_text(exc),
+                error_category=(str(getattr(exc, "error_category", "") or "")
+                                or classify_llm_failure(exc)),
+                error_code=str(getattr(exc, "error_code", "") or "") or None))
             logger.warning(
                 "LLM fallback attempt | primary_error=%s | provider=%s | "
                 "category=%s | error_code=%s | retry_after=%s | circuit=%s",
@@ -4211,6 +4260,17 @@ class LLMClient:
             self._fallback_base_url if sent_channel == "fallback"
             else self._base_url)
         model = str(sent_body.get("model") or used_model)
+        if sent_channel == "fallback":
+            reason_cat = ""
+            for _att in fallback_chain:
+                if _att.channel == "primary" and _att.error_category:
+                    reason_cat = _att.error_category
+            self._note_runtime_route(
+                reserve=True, model=model, provider=provider,
+                reason_category=reason_cat or routing.CATEGORY_UNKNOWN)
+        else:
+            self._note_runtime_route(
+                reserve=False, model=model, provider=provider)
         return LLMCompletion(
             text=content,
             finish_reason=finish_reason,
@@ -4437,6 +4497,26 @@ class LLMClient:
                 step=step, correlation_id=correlation_id, chat_id=chat_id,
                 model=profile.model)
             finish_reason, finish_reason_raw = _choice_finish_reason(data)
+            _reason_cat = ""
+            if profile_index > 0:
+                for _fail in reversed(failures):
+                    if getattr(_fail, "error_category", ""):
+                        _reason_cat = str(_fail.error_category)
+                        break
+                if not _reason_cat:
+                    _reason_cat = routing.CATEGORY_UNKNOWN
+            _fb_profile = profiles[1] if len(profiles) > 1 else None
+            self._note_runtime_route(
+                reserve=profile_index > 0, model=profile.model,
+                provider=_provider_host(profile.base_url),
+                primary_model=profiles[0].model,
+                primary_provider=_provider_host(profiles[0].base_url),
+                reserve_model=(_fb_profile.model if _fb_profile
+                               else self._fallback_model),
+                reserve_provider=(
+                    _provider_host(_fb_profile.base_url) if _fb_profile
+                    else _provider_host(self._fallback_base_url)),
+                reason_category=_reason_cat)
             return LLMCompletion(
                 text=content, finish_reason=finish_reason,
                 provider=_provider_host(profile.base_url), model=profile.model,
@@ -4721,6 +4801,7 @@ class LLMClient:
                 payload["max_tokens"] = _max_out
         # F7 (review iter1): фактически использованная модель (фоллбэк).
         used_model = self._chat_model
+        primary_failure: BaseException | None = None
         # INS-EXACT/INS-TRACE: тот же bounded-журнал, что у generate().
         sent: list = []
         try:
@@ -4731,6 +4812,7 @@ class LLMClient:
         except NoApiKeyForChat:
             raise
         except LLMError as exc:
+            primary_failure = exc
             # INS-TRACE: все фактические попытки primary (ретраи видны),
             # а не только последнее тело — как в generate().
             self._record_sent_attempts(
@@ -4878,6 +4960,21 @@ class LLMClient:
                                      correlation_id=correlation_id,
                                      chat_id=chat_id, model=used_model,
                                      tool_name=tool_name)
+        _chat_channel, _chat_body = _sent_body(sent, payload)
+        _chat_provider = _provider_host(
+            self._fallback_base_url if _chat_channel == "fallback"
+            else self._base_url)
+        _chat_model = str(_chat_body.get("model") or used_model)
+        if _chat_channel == "fallback":
+            self._note_runtime_route(
+                reserve=True, model=_chat_model, provider=_chat_provider,
+                reason_exc=primary_failure,
+                reason_category=(
+                    str(getattr(primary_failure, "error_category", "") or "")
+                    or routing.CATEGORY_UNKNOWN))
+        else:
+            self._note_runtime_route(
+                reserve=False, model=_chat_model, provider=_chat_provider)
         return LLMChatResult(
             content=content_text,
             tool_calls=tool_calls,
@@ -5040,6 +5137,26 @@ class LLMClient:
                 messages, content, source=source, module=module, step=step,
                 correlation_id=correlation_id, chat_id=chat_id,
                 model=profile.model, tool_name=tool_name)
+            _reason_cat = ""
+            if index > 0:
+                for _fail in reversed(failures):
+                    if getattr(_fail, "error_category", ""):
+                        _reason_cat = str(_fail.error_category)
+                        break
+                if not _reason_cat:
+                    _reason_cat = routing.CATEGORY_UNKNOWN
+            _fb_profile = profiles[1] if len(profiles) > 1 else None
+            self._note_runtime_route(
+                reserve=index > 0, model=profile.model,
+                provider=_provider_host(profile.base_url),
+                primary_model=profiles[0].model,
+                primary_provider=_provider_host(profiles[0].base_url),
+                reserve_model=(_fb_profile.model if _fb_profile
+                               else self._fallback_model),
+                reserve_provider=(
+                    _provider_host(_fb_profile.base_url) if _fb_profile
+                    else _provider_host(self._fallback_base_url)),
+                reason_category=_reason_cat)
             return LLMChatResult(
                 content=content,
                 tool_calls=list(classified.tool_calls) or None,

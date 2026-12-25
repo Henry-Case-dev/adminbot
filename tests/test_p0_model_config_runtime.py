@@ -1,0 +1,325 @@
+"""P0 25.12.2026 — единая диагностика провайдеров, безопасное сохранение
+секретов, проверка черновика и реальный статус «работает резерв».
+
+Контракт:
+  * ошибки провайдера классифицируются по статусу/структурным кодам/заголовкам
+    и дают человеческое сообщение (§8), не раскрывая тело/ключ;
+  * смена хоста без нового ключа в том же атомарном пакете отклоняется (422),
+    сохранённый секрет не передаётся другому получателю;
+  * новая конфигурация и ключ сохраняются одной транзакцией;
+  * draft-проверка использует видимые поля и не берёт сохранённый ключ для
+    другого хоста;
+  * фактический маршрут последнего вызова (primary/reserve) доступен
+    админке без секретов.
+"""
+from __future__ import annotations
+
+import asyncio
+
+import pytest
+
+from services import llm_probe
+from services import provider_routing as pr
+from tests.test_webapp_api import ADMIN_ID, _hdr, client  # noqa: F401
+
+
+@pytest.fixture(autouse=True)
+def _reset_runtime_route():
+    pr.reset_runtime_route_state()
+    yield
+    pr.reset_runtime_route_state()
+
+
+class _Resp:
+    def __init__(self, status_code=200, payload=None, text=""):
+        self.status_code = status_code
+        self._payload = payload
+        self.text = text
+        self.headers = {}
+
+    def json(self):
+        if isinstance(self._payload, Exception):
+            raise self._payload
+        return self._payload
+
+
+def _chat_payload(model, content="pong"):
+    return {"model": model,
+            "choices": [{"message": {"content": content}}]}
+
+
+def test_provider_error_classification_user_messages_are_specific():
+    auth = pr.classify_provider_error(
+        401, body='{"error":{"message":"Incorrect API key sk-raw-secret"}}')
+    assert auth.category == pr.CATEGORY_AUTH
+    assert "отклонил API-ключ" in auth.user_message
+    assert "sk-raw-secret" not in auth.user_message
+    assert "Incorrect" not in auth.user_message
+
+    balance = pr.classify_provider_error(
+        402, body='{"error":{"code":"insufficient_balance"}}')
+    assert balance.category == pr.CATEGORY_INSUFFICIENT_BALANCE
+    assert "недостаточно средств" in balance.user_message
+
+    rate = pr.classify_provider_error(
+        429, headers={"Retry-After": "30"}, body="slow down")
+    assert rate.category == pr.CATEGORY_RATE_LIMIT
+    assert rate.retry_after_seconds == 30
+    assert "30 секунд" in rate.user_message
+
+    budget = pr.classify_provider_error(
+        400, body='{"error":{"code":"budget_exhausted"}}')
+    assert budget.category == pr.CATEGORY_BUDGET_LIMIT
+    assert "лимит расходов" in budget.user_message
+
+    missing = pr.classify_provider_error(
+        404, body='{"error":{"code":"model_not_found"}}')
+    assert missing.category == pr.CATEGORY_MODEL_NOT_FOUND
+    assert "не найдена" in missing.user_message
+
+    denied = pr.classify_provider_error(
+        403, body='{"error":{"code":"model_access_denied"}}')
+    assert denied.category == pr.CATEGORY_MODEL_ACCESS
+    assert "нет доступа" in denied.user_message
+
+    upstream = pr.classify_provider_error(503, body="unavailable")
+    assert upstream.category == pr.CATEGORY_SERVER_ERROR
+    assert "повторите попытку позже" in upstream.user_message.lower()
+
+    dns = pr.classify_transport_error(
+        OSError("getaddrinfo failed: Name or service not known"))
+    assert dns.category == pr.CATEGORY_DNS
+    assert "определить адрес" in dns.user_message
+
+
+def test_legacy_host_change_requires_new_key_for_new_host():
+    values = {
+        "models.llm_base_url": "https://old.example/v1",
+        "keys.llm_api_key": "saved-key",
+        "models.llm_fallback_base_url": "",
+        "keys.llm_fallback_api_key": "",
+    }
+    hot_get = lambda key, default=None: values.get(key, default)
+
+    conflicts = pr.legacy_host_change_conflicts(
+        {"models.llm_base_url": "https://new.example/v1"}, hot_get=hot_get)
+    assert len(conflicts) == 1
+    assert conflicts[0]["secret_key"] == "keys.llm_api_key"
+
+    # Same host, different path — the credential stays with the recipient.
+    assert pr.legacy_host_change_conflicts(
+        {"models.llm_base_url": "https://old.example/v2"},
+        hot_get=hot_get) == []
+
+    # New key (or explicit clear) in the same batch is safe.
+    assert pr.legacy_host_change_conflicts(
+        {"models.llm_base_url": "https://new.example/v1",
+         "keys.llm_api_key": "new-key"}, hot_get=hot_get) == []
+    assert pr.legacy_host_change_conflicts(
+        {"models.llm_base_url": "https://new.example/v1",
+         "keys.llm_api_key": ""}, hot_get=hot_get) == []
+
+
+def test_atomic_config_save_applies_provider_model_and_key_together(client):
+    response = client.post(
+        "/api/config",
+        json={"items": [
+            {"key": "models.llm_base_url",
+             "value": "https://new.example/v1"},
+            {"key": "models.llm_model_name", "value": "new-model"},
+            {"key": "keys.llm_api_key", "value": "sk-new-atomic"},
+        ]},
+        headers=_hdr(ADMIN_ID))
+    assert response.status_code == 200, response.text
+    assert client.cache.get("models.llm_base_url") == "https://new.example/v1"
+    assert client.cache.get("models.llm_model_name") == "new-model"
+    assert client.cache.get("keys.llm_api_key") == "sk-new-atomic"
+
+    # Another host without a key in the same batch is rejected before write.
+    rejected = client.post(
+        "/api/config",
+        json={"items": [
+            {"key": "models.llm_base_url",
+             "value": "https://other.example/v1"},
+            {"key": "models.llm_model_name", "value": "other-model"},
+        ]},
+        headers=_hdr(ADMIN_ID))
+    assert rejected.status_code == 422
+    assert "новый API-ключ" in rejected.text
+    assert client.cache.get("models.llm_base_url") == "https://new.example/v1"
+    assert client.cache.get("models.llm_model_name") == "new-model"
+    assert client.cache.get("keys.llm_api_key") == "sk-new-atomic"
+
+    # GET /api/config never returns the raw secret.
+    readback = client.get("/api/config", headers=_hdr(ADMIN_ID))
+    assert readback.status_code == 200
+    assert "sk-new-atomic" not in readback.text
+
+
+def test_draft_probe_never_sends_saved_key_to_new_host(monkeypatch):
+    values = {
+        "models.llm_base_url": "https://old.example/v1",
+        "models.llm_model_name": "old-model",
+        "keys.llm_api_key": "saved-key",
+        "models.llm_fallback_base_url": "",
+        "models.llm_fallback_model": "",
+        "keys.llm_fallback_api_key": "",
+    }
+    monkeypatch.setattr(
+        "services.hot_config.get",
+        lambda key, default=None: values.get(key, default))
+    calls = []
+
+    async def fake_post(client, url, headers, body):
+        calls.append({"url": url, "headers": headers, "body": body})
+        return _Resp(payload=_chat_payload(body.get("model") or "m"))
+
+    monkeypatch.setattr(llm_probe, "_post_json", fake_post)
+
+    # New host, empty key: refuse before any provider call.
+    res = asyncio.run(llm_probe.probe_block(
+        "direct_main", "https://new.example/v1", "new-model", "",
+        draft=True))
+    assert res["ok"] is False
+    assert res["error_category"] == "missing_api_key"
+    assert "API-ключ" in res["error"]
+    assert calls == []
+
+    # Same host, empty key: saved credential belongs to this recipient.
+    res = asyncio.run(llm_probe.probe_block(
+        "direct_main", "https://old.example/v2", "new-model", "",
+        draft=True))
+    assert res["ok"] is True, res
+    assert len(calls) == 1
+    assert calls[0]["url"] == "https://old.example/v2/chat/completions"
+    assert calls[0]["headers"]["Authorization"] == "Bearer saved-key"
+    assert calls[0]["body"]["model"] == "new-model"
+    # Probe does not modify working configuration.
+    assert values["models.llm_base_url"] == "https://old.example/v1"
+    assert values["models.llm_model_name"] == "old-model"
+
+
+def test_runtime_route_state_is_recorded_and_exposed_without_secrets(client):
+    pr.record_runtime_route(
+        active="reserve", model="reserve-model",
+        provider="https://user:pass@reserve.example/v1",
+        primary_model="main-model",
+        primary_provider="https://main.example/v1",
+        reserve_model="reserve-model",
+        reserve_provider="https://reserve.example/v1",
+        reason_category=pr.CATEGORY_RATE_LIMIT,
+        reason_message="Превышен лимит запросов. Повторите попытку через 30 секунд.",
+        source="test")
+    snap = pr.runtime_route_snapshot()
+    assert snap["active"] == "reserve"
+    assert snap["active_reserve"] is True
+    assert snap["provider"] == "reserve.example"
+    assert "user" not in snap["provider"] and "pass" not in snap["provider"]
+    assert snap["reason_category"] == pr.CATEGORY_RATE_LIMIT
+    assert "30 секунд" in snap["reason_message"]
+
+    response = client.get("/api/model-routing", headers=_hdr(ADMIN_ID))
+    assert response.status_code == 200
+    runtime = response.json()["runtime"]
+    assert runtime["active"] == "reserve"
+    assert runtime["reserve_model"] == "reserve-model"
+    assert "main-model" in runtime["primary_model"]
+    assert "pass" not in response.text
+
+    # A successful primary call clears the reserve reason.
+    pr.record_runtime_route(
+        active="primary", model="main-model",
+        provider="https://main.example/v1",
+        primary_model="main-model",
+        primary_provider="https://main.example/v1")
+    cleared = pr.runtime_route_snapshot()
+    assert cleared["active"] == "primary"
+    assert cleared["active_reserve"] is False
+    assert cleared["reason_message"] == ""
+
+
+def test_image_probe_draft_does_not_borrow_saved_key_for_new_host(monkeypatch):
+    from services import image_generation as ig
+    values = {
+        "models.image_base_url": "https://old-image.example/v1",
+        "models.image_model": "old-image-model",
+        "keys.image_api_key": "saved-image-key",
+        "models.image_get_mode": False,
+    }
+    monkeypatch.setattr(
+        "services.hot_config.get",
+        lambda key, default=None: values.get(key, default))
+    calls = []
+
+    async def fake_probe_post(base_url, model, prompt, key, timeout):
+        calls.append((base_url, model, key))
+        return 200, "ok", ""
+
+    monkeypatch.setattr(ig, "_probe_post", fake_probe_post)
+
+    blocked = asyncio.run(ig.probe(
+        draft=True, base_url="https://new-image.example/v1",
+        model="new-image-model", api_key=""))
+    assert blocked.ok is False
+    assert blocked.error_category == "missing_api_key"
+    assert "нового адреса" in blocked.user_message
+    assert calls == []
+
+    same_host = asyncio.run(ig.probe(
+        draft=True, base_url="https://old-image.example/v2",
+        model="new-image-model", api_key=""))
+    assert same_host.ok is True, same_host.as_dict()
+    assert len(calls) == 1
+    assert calls[0] == ("https://old-image.example/v2",
+                        "new-image-model", "saved-image-key")
+    # Working configuration is untouched by the draft probe.
+    assert values["models.image_base_url"] == "https://old-image.example/v1"
+    assert values["models.image_model"] == "old-image-model"
+
+
+def test_vision_route_config_problem_accepts_draft_key(monkeypatch):
+    from services import mca_vision as mv
+    monkeypatch.setattr(mv, "_vision_base_url",
+                        lambda: "https://vision.example/v1")
+    monkeypatch.setattr(mv, "_main_route", lambda chat_id=None: (
+        "https://main.example/v1", "main-model", True))
+    route = mv.VisionRoute(
+        source="dedicated", base_url="https://vision.example/v1",
+        model="vision-model", api_type="openai_compatible",
+        api_key_present=False, config_revision="rev")
+    assert mv.route_config_problem(route) == "vision_key_missing"
+    assert mv.route_config_problem(route, has_key=True) == ""
+    assert mv.route_config_problem(route, has_key=False) == "vision_key_missing"
+
+
+def test_llm_client_note_runtime_route_maps_reserve_and_primary():
+    from services.llm_client import (LLMClient, LLMAuthError,
+                                      get_default_chat_llm,
+                                      set_default_chat_llm)
+
+    class _Exc(LLMAuthError):
+        error_category = pr.CATEGORY_AUTH
+
+    client = LLMClient.__new__(LLMClient)
+    client._chat_model = "main-model"
+    client._base_url = "https://main.example/v1"
+    client._fallback_model = "reserve-model"
+    client._fallback_base_url = "https://reserve.example/v1"
+    err = _Exc("auth failed")
+    client._note_runtime_route(
+        reserve=True, model="reserve-model",
+        provider="reserve.example", reason_exc=err)
+    snap = pr.runtime_route_snapshot()
+    assert snap["active"] == "reserve"
+    assert snap["active_reserve"] is True
+    assert snap["model"] == "reserve-model"
+    assert snap["primary_model"] == "main-model"
+    assert snap["reason_category"] == pr.CATEGORY_AUTH
+    assert "отклонил API-ключ" in snap["reason_message"]
+
+    client._note_runtime_route(
+        reserve=False, model="main-model", provider="main.example")
+    snap = pr.runtime_route_snapshot()
+    assert snap["active"] == "primary"
+    assert snap["active_reserve"] is False
+    assert snap["reason_message"] == ""

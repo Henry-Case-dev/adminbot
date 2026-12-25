@@ -191,18 +191,32 @@ class ChatKeysStatus(BaseModel):
 
 
 class LlmTestRequest(BaseModel):
-    """Раунд 10.6 (T-1210/A4): per-block test провайдера (можно до сохранения)."""
+    """Раунд 10.6 (T-1210/A4): per-block test провайдера (можно до сохранения).
+
+    P0 25.12.2026: ``draft=True`` — проверка видимого черновика без подстановки
+    сохранённых base/model и без изменения рабочей конфигурации."""
     block: str
     base_url: str = ""
     model: str = ""
     api_key: str = ""
+    draft: bool = False
+    purpose: str = ""
+    kind: str = ""
+    provider: str = ""
 
 
 class ImageTestRequest(BaseModel):
     """Раунд 10.24 (F12, ADR-1024-4 D3): тест подключения image-провайдера.
 
-    ``prompt`` пуст → нейтральный тестовый промпт на бэкенде (R17)."""
+    ``prompt`` пуст → нейтральный тестовый промпт на бэкенде (R17).
+    P0 25.12.2026: необязательные поля черновика проверяются без изменения
+    сохранённой конфигурации."""
     prompt: str = ""
+    base_url: str = ""
+    model: str = ""
+    api_key: str = ""
+    get_mode: bool | None = None
+    draft: bool = False
 
 
 class RandomTestRequest(BaseModel):
@@ -232,8 +246,16 @@ class RandomIbmSmokeRequest(BaseModel):
 class VisionTestRequest(BaseModel):
     """MCA-19 (round 10.43, ADR-1028-19 D4/T-5103): проверка подключения
     модели распознавания изображений. ``prompt`` игнорируется (проба —
-    нейтральное 1×1 PNG на бэкенде, не текст пользователя; R17)."""
+    нейтральное 1×1 PNG на бэкенде, не текст пользователя; R17).
+
+    P0 25.12.2026: ``draft`` — проверка видимого черновика формы без
+    изменения сохранённой конфигурации (base_url/model/api_type/api_key)."""
     prompt: str = ""
+    base_url: str = ""
+    model: str = ""
+    api_type: str = ""
+    api_key: str = ""
+    draft: bool = False
 
 
 class PersonaUpdate(BaseModel):
@@ -956,7 +978,8 @@ async def get_model_routing(
     return {"text_routing": collect_text_routing(),
             "text_tasks": collect_text_task_routing(),
             "connections": collect_text_connections(),
-            "effective_slots": provider_routing.collect_effective_slots()}
+            "effective_slots": provider_routing.collect_effective_slots(),
+            "runtime": provider_routing.runtime_route_snapshot()}
 
 
 class TextTaskAssignmentRequest(BaseModel):
@@ -986,7 +1009,8 @@ def _routing_snapshot() -> dict:
     return {"text_routing": collect_text_routing(),
             "text_tasks": collect_text_task_routing(),
             "connections": collect_text_connections(),
-            "effective_slots": provider_routing.collect_effective_slots()}
+            "effective_slots": provider_routing.collect_effective_slots(),
+            "runtime": provider_routing.runtime_route_snapshot()}
 
 
 async def _write_routing_entries(cache: ConfigCache, entries: list) -> None:
@@ -1073,6 +1097,7 @@ class TextConnectionCreateRequest(BaseModel):
     model: str
     api_key: str | None = None
     purpose: str | None = None
+    provider: str | None = None
 
 
 class TextConnectionUpdateRequest(BaseModel):
@@ -1083,6 +1108,8 @@ class TextConnectionUpdateRequest(BaseModel):
     model: str | None = None
     api_key: str | None = None
     purpose: str | None = None
+    provider: str | None = None
+    revoke_api_key: bool = False
 
 
 @api_router.post("/model-routing/connections", status_code=201)
@@ -3696,6 +3723,15 @@ async def _post_config_global(request: Request, payload: ConfigUpdateRequest,
                         detail=f"{item.key}: операция провайдера — только для "
                                "глобального админа")
                 allowed = True
+            elif chat_keys.is_global_secret(item.key):
+                # Паритет с PUT /api/config/keys/own (scope=global): глобальный
+                # секрет-провайдер правит только глобальный администратор.
+                if not user_is_global_admin(cache, user.id):
+                    raise HTTPException(
+                        status_code=403,
+                        detail=f"{item.key}: глобальный секрет — только для "
+                               "глобального администратора")
+                allowed = True
             else:
                 allowed = can_view_key_value(cache, user.id, item.key)
         else:
@@ -3784,6 +3820,33 @@ async def _post_config_global(request: Request, payload: ConfigUpdateRequest,
                          "token": getattr(item, "updated_at", None)})
     if not prepared:
         raise HTTPException(status_code=422, detail="items пуст")
+    # P0 25.12.2026: сохранённый секрет прежнего провайдера не передаётся
+    # новому хосту. Смена base_url без нового ключа в ТОМ ЖЕ атомарном пакете
+    # → явная ошибка до любой записи (пользователь вводит ключ для нового
+    # сервера либо очищает прежний).
+    from services import provider_routing as _provider_routing
+    batch_values = {entry["key"]: entry["value"] for entry in prepared
+                    if entry.get("mode") == "set"}
+    if batch_values:
+        host_conflicts = _provider_routing.legacy_host_change_conflicts(
+            batch_values, hot_get=cache.get)
+        if host_conflicts:
+            first = host_conflicts[0]
+            raise HTTPException(
+                status_code=422,
+                detail=(f"{first['secret_key']}: адрес сервера изменён на "
+                        "другой хост — укажите новый API-ключ для нового "
+                        "сервера. Сохранённый ключ не передаётся другому "
+                        "получателю."))
+    global_secret_old: dict[str, object] = {}
+    for entry in prepared:
+        if (entry.get("mode") == "set"
+                and entry.get("category") == CATEGORY_KEYS
+                and chat_keys.is_global_secret(entry["key"])):
+            try:
+                global_secret_old[entry["key"]] = cache.get(entry["key"])
+            except Exception:
+                global_secret_old[entry["key"]] = None
     # QRNG P3 (arch D4/D5): кросс-полевой инвариант селектора проверяется на
     # ИТОГОВОМ состоянии пакета ДО атомарной записи (primary ∉ fallback_order).
     reset_selector_keys = frozenset(
@@ -3894,6 +3957,20 @@ async def _post_config_global(request: Request, payload: ConfigUpdateRequest,
                                      for row in to_write],
                         "prompt_snapshots":
                             list(prompt_result.get("prompt_snapshots") or [])})
+    if global_secret_old:
+        # F11 паритет: глобальный секрет, сохранённый атомарным пакетом
+        # /api/config, получает тот же аудит (fail-open), что и safe-эндпоинт.
+        for gkey, old_value in global_secret_old.items():
+            if gkey not in updated:
+                continue
+            try:
+                await chat_keys.record_global_secret_audit(
+                    getattr(cache, "pg", None), gkey, user.id, old_value,
+                    batch_values.get(gkey, ""))
+            except Exception:
+                logger.warning(
+                    "[api] global secret audit failed — fail-open | key=%s",
+                    gkey, exc_info=True)
     for key in updated:
         logger.info("[api] config updated | key=%s | by=%s", key, user.id)
     # R10.9-4 (F5 round1014): смена base_url/model/key → health переспрашивается.
@@ -5914,9 +5991,29 @@ async def post_llm_test(
     if now - last < _LLM_TEST_MIN_INTERVAL:
         raise HTTPException(status_code=429, detail="повтор блока чаще 5 секунд")
     _LLM_TEST_LAST[rl_key] = now
-    from services.llm_probe import probe_block
-    return await probe_block(payload.block, payload.base_url, payload.model,
-                             payload.api_key)
+    from services import llm_probe
+    extra = {}
+    if payload.draft:
+        extra["draft"] = True
+    if payload.purpose:
+        extra["purpose"] = payload.purpose
+    if payload.kind:
+        extra["kind"] = payload.kind
+    if payload.provider:
+        extra["provider"] = payload.provider
+    # Compatibility with narrow test doubles that only accept the original
+    # 4-argument probe_block signature.
+    try:
+        import inspect
+        params = inspect.signature(llm_probe.probe_block).parameters
+        has_var = any(p.kind == inspect.Parameter.VAR_KEYWORD
+                      for p in params.values())
+        extra = {k: v for k, v in extra.items() if has_var or k in params}
+    except Exception:
+        extra = {}
+    return await llm_probe.probe_block(
+        payload.block, payload.base_url, payload.model, payload.api_key,
+        **extra)
 
 
 # ── Раунд 10.24 (F12, ADR-1024-4 D3): POST /api/images/test ─────────────────
@@ -5959,8 +6056,31 @@ async def post_images_test(
         raise HTTPException(status_code=429,
                             detail="повтор теста чаще 10 секунд")
     _IMAGES_TEST_LAST[user.id] = now
-    from services.image_generation import probe
-    result = await probe(prompt=payload.prompt)
+    from services import image_generation
+    draft_kwargs = {}
+    if (payload.base_url or payload.model or payload.api_key
+            or payload.get_mode is not None or payload.draft):
+        draft_kwargs = {
+            "base_url": payload.base_url,
+            "model": payload.model,
+            "api_key": payload.api_key,
+            "get_mode": payload.get_mode,
+            "draft": bool(payload.draft),
+        }
+        try:
+            import inspect
+            params = inspect.signature(image_generation.probe).parameters
+            has_var = any(p.kind == inspect.Parameter.VAR_KEYWORD
+                          for p in params.values())
+            draft_kwargs = {k: v for k, v in draft_kwargs.items()
+                            if has_var or k in params}
+        except Exception:
+            draft_kwargs = {}
+    if draft_kwargs:
+        result = await image_generation.probe(prompt=payload.prompt,
+                                              **draft_kwargs)
+    else:
+        result = await image_generation.probe(prompt=payload.prompt)
     return result.as_dict()
 
 
@@ -6196,6 +6316,69 @@ async def post_vision_test(
     _VISION_TEST_LAST[user.id] = now
     scope_chat = await _vision_chat_scope(cache, user, chat_id, x_chat_id)
     from services import lore_runtime, mca_vision
+    if payload.draft:
+        from services import llm_probe as _lp
+        draft_base = (payload.base_url or "").strip()
+        draft_model = (payload.model or "").strip()
+        draft_key = (payload.api_key or "").strip()
+        draft_type = ((payload.api_type or "").strip()
+                      or mca_vision.DEFAULT_API_TYPE)
+
+        def _draft_error(msg: str, category: str) -> dict:
+            return {
+                "ok": False, "capability": "misconfigured",
+                "image_input": False, "status_code": None,
+                "latency_ms": None, "model": draft_model,
+                "reason": category, "detail": msg, "visible_reason": msg,
+                "error_category": category, "error_code": category,
+                "user_message": msg, "provider": "", "api_type": draft_type,
+                "source": "draft", "state": None, "draft": True,
+            }
+
+        if not draft_base or not draft_model:
+            return _draft_error(
+                "Укажите адрес сервера и идентификатор модели.",
+                "not_configured")
+        saved_route = mca_vision.resolve_route()
+        if not draft_key:
+            if saved_route.base_url and _lp._same_endpoint_host(
+                    saved_route.base_url, draft_base):
+                draft_key = mca_vision.api_key_for(saved_route)
+            if not draft_key:
+                if saved_route.base_url and not _lp._same_endpoint_host(
+                        saved_route.base_url, draft_base):
+                    return _draft_error(
+                        "Укажите API-ключ для нового адреса сервера.",
+                        "missing_api_key")
+                return _draft_error("Укажите API-ключ подключения.",
+                                    "missing_api_key")
+        revision = hashlib.sha256(
+            f"draft|{draft_base}|{draft_model}|{draft_type}|"
+            f"{mca_vision._key_fingerprint(draft_key)}".encode("utf-8")
+        ).hexdigest()[:16]
+        draft_route = mca_vision.VisionRoute(
+            source="draft", base_url=draft_base, model=draft_model,
+            api_type=draft_type, api_key_present=True,
+            config_revision=revision)
+        verdict = await mca_vision.probe_connection(
+            draft_route, api_key=draft_key, store=False)
+        return {
+            "ok": bool(verdict.capability == "ok" and verdict.image_input),
+            "capability": verdict.capability,
+            "image_input": verdict.image_input,
+            "status_code": None,
+            "latency_ms": None,
+            "model": draft_model,
+            "reason": verdict.reason,
+            "detail": (verdict.detail or ""),
+            "visible_reason": mca_vision.capability_visible_reason(
+                verdict.capability, verdict.reason, verdict.detail),
+            "provider": "",
+            "api_type": draft_type,
+            "source": "draft",
+            "state": None,
+            "draft": True,
+        }
     verdict = await mca_vision.probe_connection()
     state = await mca_vision.runtime_snapshot(lore_runtime.get_lore_db(),
                                               chat_id=scope_chat)

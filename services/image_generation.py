@@ -225,6 +225,11 @@ class ProbeResult:
     latency_ms: int
     model: str
     mode: str
+    error_category: str = ""
+    user_message: str = ""
+    ui_state: str = ""
+    checked_at: str = ""
+    request_id: str = ""
 
     def as_dict(self) -> dict:
         return {
@@ -235,6 +240,11 @@ class ProbeResult:
             "latency_ms": self.latency_ms,
             "model": self.model,
             "mode": self.mode,
+            "error_category": self.error_category,
+            "user_message": self.user_message,
+            "ui_state": self.ui_state,
+            "checked_at": self.checked_at,
+            "request_id": self.request_id,
         }
 
 
@@ -1654,7 +1664,12 @@ async def _probe_get(host: str, model: str, prompt: str,
 
 
 async def probe(*, chat_id: int | None = None,
-                prompt: str | None = None) -> ProbeResult:
+                prompt: str | None = None,
+                base_url: str | None = None,
+                model: str | None = None,
+                api_key: str | None = None,
+                get_mode: bool | None = None,
+                draft: bool = False) -> ProbeResult:
     """Диагностика подключения провайдера (ADR-1024-4 D3).
 
     Идёт тем же универсальным путём, что генерация, но **не** отправляет в
@@ -1663,15 +1678,65 @@ async def probe(*, chat_id: int | None = None,
     вырезан резолвнутый ключ** и который дополнительно обезврежен
     ``external_log.safe_text`` (R17: ключ не возвращается ни в JSON, ни в лог).
 
-    ``chat_id`` — контекст вызова для лога (per-chat бюджет здесь не тратится)."""
+    ``chat_id`` — контекст вызова для лога (per-chat бюджет здесь не тратится).
+
+    P0 25.12.2026: ``draft=True`` проверяет переданные поля формы без
+    изменения сохранённой конфигурации. Сохранённый ключ используется только
+    для того же host; новый адрес требует новый ключ."""
+    from datetime import datetime, timezone
+
+    def _now() -> str:
+        return datetime.now(timezone.utc).isoformat(timespec="seconds")
+
+    def _host_of(url: str) -> str:
+        try:
+            from urllib.parse import urlsplit
+            parts = urlsplit(str(url or "").strip())
+            scheme = (parts.scheme or "https").lower()
+            port = parts.port or (443 if scheme == "https" else 80)
+            return f"{scheme}://{(parts.hostname or '').lower()}:{port}"
+        except Exception:
+            return ""
+
     text = str(prompt or "").strip() or PROBE_PROMPT
-    base_url = _resolve_str(KEY_BASE_URL, settings.IMAGE_BASE_URL)
-    model = _resolve_str(KEY_MODEL, settings.IMAGE_MODEL)
-    get_mode = _resolve_bool(KEY_GET_MODE, settings.IMAGE_GET_MODE)
-    key = _resolve_str(KEY_API_KEY, getattr(settings, "IMAGE_API_KEY", "") or "")
+    started = time.monotonic()
+    if draft:
+        base_url = str(base_url or "").strip()
+        model = str(model or "").strip()
+        key = str(api_key or "").strip()
+        get_mode = bool(get_mode) if get_mode is not None else False
+        if not base_url or not model:
+            msg = "Укажите адрес сервера и идентификатор модели."
+            return ProbeResult(
+                ok=False, status_code=None, reason="not_configured",
+                body_excerpt="", latency_ms=0, model=model,
+                mode=("get" if get_mode else "post"),
+                error_category="not_configured", user_message=msg,
+                ui_state="error", checked_at=_now())
+        if not get_mode and not key:
+            saved_base = _resolve_str(KEY_BASE_URL, settings.IMAGE_BASE_URL)
+            saved_key = _resolve_str(
+                KEY_API_KEY, getattr(settings, "IMAGE_API_KEY", "") or "")
+            if (_host_of(saved_base) == _host_of(base_url) and saved_key):
+                key = saved_key
+            else:
+                msg = ("Укажите API-ключ для нового адреса сервера."
+                       if saved_base and _host_of(saved_base) != _host_of(base_url)
+                       else "Укажите API-ключ подключения.")
+                return ProbeResult(
+                    ok=False, status_code=None, reason="not_configured",
+                    body_excerpt="", latency_ms=0, model=model, mode="post",
+                    error_category="missing_api_key", user_message=msg,
+                    ui_state="error", checked_at=_now())
+    else:
+        base_url = _resolve_str(KEY_BASE_URL, settings.IMAGE_BASE_URL)
+        model = _resolve_str(KEY_MODEL, settings.IMAGE_MODEL)
+        get_mode = _resolve_bool(KEY_GET_MODE, settings.IMAGE_GET_MODE)
+        key = _resolve_str(KEY_API_KEY,
+                           getattr(settings, "IMAGE_API_KEY", "") or "")
     timeout = float(getattr(settings, "IMAGE_REQUEST_TIMEOUT_SECONDS", 90.0))
     mode = "get" if get_mode else "post"
-    started = time.monotonic()
+    transport_exc = None
     from services import image_provider_sim as _sim
     with _sim.operation_chat(chat_id):
         try:
@@ -1681,15 +1746,46 @@ async def probe(*, chat_id: int | None = None,
             else:
                 status, reason, body = await _probe_post(
                     base_url, model, text, key, timeout)
-        except httpx.TimeoutException:
+        except httpx.TimeoutException as exc:
+            transport_exc = exc
             status, reason, body = None, "timeout", ""
         except httpx.HTTPError as exc:
+            transport_exc = exc
             status, reason, body = None, "unreachable", \
                 _redact_secret(str(exc), key)
         except Exception as exc:  # pragma: no cover — defensive
+            transport_exc = exc
             status, reason, body = None, "unreachable", \
                 _redact_secret(str(exc), key)
     latency_ms = int((time.monotonic() - started) * 1000)
+    error_category = ""
+    user_message = ""
+    ui_state = ""
+    request_id = ""
+    if reason != "ok":
+        try:
+            from services import provider_routing as _routing
+            if transport_exc is not None:
+                info = _routing.classify_transport_error(transport_exc)
+            elif status is not None:
+                info = _routing.classify_provider_error(
+                    int(status), body=body or "")
+            else:
+                info = None
+            if info is not None:
+                error_category = info.category
+                user_message = info.user_message
+                ui_state = info.ui_state
+                request_id = info.request_id
+        except Exception:
+            pass
+        if not user_message:
+            user_message = {
+                "not_configured": "Подключение не настроено.",
+                "timeout": "Сервер провайдера не ответил вовремя.",
+                "unreachable": "Не удалось подключиться к серверу провайдера.",
+            }.get(reason, "Не удалось проверить подключение.")
+            ui_state = ui_state or "error"
     logger.info(
         "[image] probe | mode=%s | model=%s | status=%s | reason=%s | "
         "chat_id=%s | latency_ms=%d", mode, model, status, reason, chat_id,
@@ -1703,7 +1799,9 @@ async def probe(*, chat_id: int | None = None,
         level=logging.INFO if reason == "ok" else logging.ERROR)
     return ProbeResult(ok=reason == "ok", status_code=status, reason=reason,
                        body_excerpt=body, latency_ms=latency_ms, model=model,
-                       mode=mode)
+                       mode=mode, error_category=error_category,
+                       user_message=user_message, ui_state=ui_state,
+                       checked_at=_now(), request_id=request_id)
 
 
 def _pg():

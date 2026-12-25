@@ -234,15 +234,25 @@ def test_plan_saved_connection_is_edited_in_place_and_reset_clears_it(
     })
     _patch_hot(monkeypatch, values)
 
+    # P0 25.12.2026: смена host без нового ключа отклоняется — сохранённый
+    # секрет прежнего провайдера не передаётся новому серверу.
+    with pytest.raises(ValueError, match="новый ключ"):
+        model_slots.plan_text_task_assignment(
+            "intel.reflection",
+            {"mode": "own", "base_url": "https://new.example/v1",
+             "model": "new-model", "display_name": "Новое имя"})
+
     entries = model_slots.plan_text_task_assignment(
         "intel.reflection",
         {"mode": "own", "base_url": "https://new.example/v1",
-         "model": "new-model", "display_name": "Новое имя"})
+         "model": "new-model", "display_name": "Новое имя",
+         "secret": "new-key"})
     written = {entry["key"]: entry["value"] for entry in entries}
     assert written == {
         "models.intel_reflection_base_url": "https://new.example/v1",
         "models.intel_reflection_model_name": "new-model",
         "models.intel_reflection_display_name": "Новое имя",
+        "keys.intel_reflection_api_key": "new-key",
     }
     assert all(entry["category"] in {"models", "keys"} for entry in entries)
 

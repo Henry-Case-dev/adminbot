@@ -792,6 +792,13 @@
        тип карточки на одной странице. */
     .prov-block { border: var(--card-hairline); border-radius: var(--card-radius); }
     .prov-test-btn:disabled { opacity: .5; cursor: not-allowed; }
+    /* P0 25.12.2026: строка статуса блока, ошибка поля под ним и общий блок
+       ошибки сохранения — читаемы и не распирают мобильную колонку. */
+    .prov-status-detail { overflow-wrap: anywhere; min-width: 0; }
+    .prov-save-error, .field-error {
+      margin-top: .375rem; color: #fca5a5; overflow-wrap: anywhere;
+      min-width: 0; line-height: 1.35;
+    }
     /* ═══ P0 Vision (§4 / P0V-UI-OVERFLOW): контракт раскладки форм
        провайдеров — первопричина, не симптом. ═══
        Раньше `.prov-row/.prov-label/.prov-head` жили ТОЛЬКО на Tailwind-
@@ -3212,8 +3219,9 @@
       scroll-margin-bottom: calc(var(--sticky-save-h) + var(--kb-offset, 0px) + 4px);
     }
 
-    /* F9 (ADR-1025-22 D1/D4): единый вид секрет-поля (display-индикатор маски
-       + пустой ввод + «Заменить»/«Удалить»). Zero-build, без библиотек. */
+    /* P0 25.12.2026: единое поле API-ключа — маска сохранённого секрета
+       отображается ВНУТРИ поля; иконка глаза встроена в правую часть поля
+       (только для временного просмотра нового значения). Zero-build. */
     .secret-field { min-width: 0; }
     .secret-field__title { font-size: 0.875rem; font-weight: 600; }
     .secret-field__key {
@@ -3225,20 +3233,59 @@
       white-space: nowrap;
     }
     .secret-field__desc { font-size: var(--tx-tiny); color: var(--text-3); margin-bottom: .35rem; }
-    .secret-field__mask { display: inline-block; margin-bottom: .35rem; }
-    /* EVOL-033 (W13): поле ввода секрета не должно сжиматься до нерабочих
-       24 px в узкой колонке (замер на 768: rect 24×44, область нажатия 2 px).
-       Флекс-базис 12rem задаёт рабочую ширину, а перенос строки уводит
-       кнопку «показать» вниз, если места мало; на десктопе поле растягивается
-       как раньше. */
-    .secret-field__row { display: flex; gap: .5rem; align-items: center; flex-wrap: wrap; }
-    .secret-field__input { flex: 1 1 12rem; min-width: 8rem; }
-    .secret-field__reveal { flex: 0 0 auto; }
-    .secret-field__actions {
+    .secret-field__wrap {
+      position: relative;
       display: flex;
-      gap: .5rem;
-      flex-wrap: wrap;
-      margin-top: .35rem;
+      align-items: center;
+      min-width: 0;
+    }
+    .secret-field__input {
+      width: 100%;
+      min-width: 0;
+      padding-right: 2.75rem;
+    }
+    .secret-field__reveal {
+      position: absolute;
+      right: 0;
+      top: 0;
+      bottom: 0;
+      width: 2.75rem;
+      min-width: 2.75rem;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      background: transparent;
+      border: 0;
+      border-radius: var(--radius-md, .5rem);
+      color: var(--text-3);
+      cursor: pointer;
+    }
+    .secret-field__reveal:hover { color: var(--text-1); }
+    .secret-field__reveal:focus-visible {
+      outline: 2px solid var(--accent, #8b5cf6);
+      outline-offset: -2px;
+    }
+    .secret-field__error {
+      font-size: var(--tx-tiny);
+      color: #f87171;
+      margin-top: .25rem;
+      overflow-wrap: anywhere;
+    }
+    @media (pointer: coarse) {
+      .secret-field__reveal { width: 44px; min-width: 44px; }
+      .secret-field__input { padding-right: 3rem; }
+    }
+    /* P0 25.12.2026: безопасные технические детали — раскрываемые, не
+       распирают колонку. */
+    .prov-tech-details,
+    .model-task-drawer__tech,
+    .connection-test-result__tech {
+      min-width: 0; overflow-wrap: anywhere; margin-top: .35rem;
+    }
+    .prov-tech-details > summary,
+    .model-task-drawer__tech > summary,
+    .connection-test-result__tech > summary {
+      cursor: pointer; color: var(--text-3);
     }
 
     /* M4B B1: отдельный тикер досье удалён вместе с нижней карточкой.
@@ -10276,6 +10323,14 @@ body > .sticky-save[data-save-panel] {
 .model-center__own-count {
   color: var(--text-3); font-size: var(--tx-tiny); white-space: nowrap;
 }
+.model-center__runtime-reserve {
+  display: flex; align-items: flex-start; gap: 8px; flex-wrap: wrap;
+  margin: 8px 0; padding: 8px 10px; min-width: 0;
+  border: 1px solid rgba(245, 158, 11, 0.35);
+  border-radius: var(--radius-md, 10px);
+  background: rgba(245, 158, 11, 0.08);
+  overflow-wrap: anywhere;
+}
 .model-center__tabs {
   display: flex; gap: 8px; flex-wrap: wrap;
   margin: 14px 0 12px; padding-bottom: 8px;
@@ -10461,6 +10516,11 @@ body > .sticky-save[data-save-panel] {
 }
 .model-task-drawer__head-text { min-width: 0; }
 .model-task-drawer__title { font-size: 1rem; font-weight: 650; }
+.model-task-drawer__title-row {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 6px;
+  min-width: 0;
+}
+.model-task-drawer__check { overflow-wrap: anywhere; margin-top: 4px; }
 .model-task-drawer__desc {
   margin-top: 4px; color: var(--text-3);
   font-size: var(--tx-tiny); line-height: 1.45;

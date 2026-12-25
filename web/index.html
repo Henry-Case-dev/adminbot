@@ -5843,9 +5843,8 @@
                               :configured="blockFieldConfigured(f)" :last4="last4ByKey(f.key)"
                               :draft="blockDrafts[f.key] || ''"
                               :disabled="!canEditConfig(f.key)"
-                              placeholder="Новый ключ (заменить)…"
-                              @update:draft="blockDrafts[f.key] = $event"
-                              @delete="deleteKeyItem(f.key)"></secret-field>
+                              placeholder="Введите API-ключ"
+                              @update:draft="blockDrafts[f.key] = $event"></secret-field>
                             <input v-else class="field w-full"
                                    type="text"
                                    autocomplete="off" :placeholder="blockFieldPlaceholder(f)"
@@ -5859,12 +5858,15 @@
                             <div v-if="blockEffectiveNote(f)"
                                  class="text-[10px] text-violet-300/80 mt-0.5"
                                  data-effective-note>{{ blockEffectiveNote(f) }}</div>
+                            <div v-if="blockFieldError(sb, f)" class="field-error text-xs text-red-400 mt-1"
+                                 role="alert" data-field-error>{{ blockFieldError(sb, f) }}</div>
                           </div>
                         </div>
                         <div class="flex items-center gap-2 flex-wrap">
-                          <button class="btn-ghost text-xs" :disabled="blockSaving[sb.id]"
+                          <button class="btn-accent text-xs"
+                                  :disabled="blockSaving[sb.id] || !blockHasDraft(sb)"
                                   @click="saveBlock(sb)">{{ blockSaving[sb.id] ? 'Сохранение…' : 'Сохранить' }}</button>
-                          <button v-if="sb.testable !== false" class="btn-accent prov-test-btn text-xs"
+                          <button v-if="sb.testable !== false" class="btn-ghost prov-test-btn text-xs"
                                   :disabled="blockTesting[sb.id]"
                                   @click="testBlock(sb)">Проверить</button>
                           <span v-if="blockResults[sb.id]" class="prov-test-status text-xs"
@@ -5872,6 +5874,8 @@
                             {{ blockResults[sb.id].text }}
                           </span>
                         </div>
+                        <div v-if="blockSaveError[sb.id]" class="prov-save-error text-xs"
+                             role="alert" data-block-save-error>{{ blockSaveError[sb.id] }}</div>
                       </div>
                     </template>
                     <template v-else>
@@ -5894,9 +5898,8 @@
                               :configured="blockFieldConfigured(f)" :last4="last4ByKey(f.key)"
                               :draft="blockDrafts[f.key] || ''"
                               :disabled="!canEditConfig(f.key) || blockDependsOn(f)"
-                              placeholder="Новый ключ (заменить)…"
-                              @update:draft="blockDrafts[f.key] = $event"
-                              @delete="deleteKeyItem(f.key)"></secret-field>
+                              placeholder="Введите API-ключ"
+                              @update:draft="blockDrafts[f.key] = $event"></secret-field>
                             <input v-else class="field w-full"
                                    type="text"
                                    autocomplete="off" :placeholder="blockFieldPlaceholder(f)"
@@ -5904,12 +5907,16 @@
                                    @input="blockDrafts[f.key] = $event.target.value"
                                    :disabled="!canEditConfig(f.key) || blockDependsOn(f)">
                           </template>
+                          <div v-if="blockFieldError(c.block, f)"
+                               class="field-error text-xs text-red-400 mt-1"
+                               role="alert" data-field-error>{{ blockFieldError(c.block, f) }}</div>
                         </div>
                       </div>
                       <div class="flex items-center gap-2 flex-wrap">
-                        <button class="btn-ghost text-xs" :disabled="blockSaving[c.id]"
+                        <button class="btn-accent text-xs"
+                                :disabled="blockSaving[c.id] || !blockHasDraft(c.block)"
                                 @click="saveBlock(c.block)">{{ blockSaving[c.id] ? 'Сохранение…' : 'Сохранить' }}</button>
-                        <button v-if="c.canTest" class="btn-accent prov-test-btn text-xs"
+                        <button v-if="c.canTest" class="btn-ghost prov-test-btn text-xs"
                                 :disabled="blockTesting[c.id]" @click="testBlock(c.block)">Проверить</button>
                         <span v-if="c.canTest && blockResults[c.id]" class="prov-test-status text-xs"
                               :class="blockResults[c.id].ok ? 'text-green-400' : 'text-red-400'">
@@ -6333,10 +6340,16 @@
                       </div>
                       <div v-if="isGlobalAdmin && modelRoleCheckStatus(roleId).detail"
                            class="prov-test-status text-xs"
-                           :class="modelRoleCheckStatus(roleId).state === 'ok'
-                             ? 'text-green-400' : 'text-red-400'"
+                           :class="modelRoleCheckStatus(roleId).detail_cls
+                             || (modelRoleCheckStatus(roleId).state === 'ok'
+                               ? 'text-green-400' : 'text-red-400')"
                            :data-model-role-check-detail="roleId" data-fx-part="ink">
                         {{ modelRoleCheckStatus(roleId).detail }}
+                      </div>
+                      <div v-if="roleId === 'answers' && runtimeReserveLine()"
+                           class="prov-test-status text-xs text-amber-300"
+                           data-model-role-runtime-reserve data-fx-part="ink">
+                        {{ runtimeReserveDetail() }}
                       </div>
                     </article>
                   </div>
@@ -6346,6 +6359,12 @@
                   </div>
                   <div v-show="modelCenterSection === 'text'" v-if="textRoutingError" class="text-xs text-amber-300" role="alert">
                     Эффективная цепочка временно недоступна — показаны сохранённые значения.
+                  </div>
+                  <div v-show="modelCenterSection === 'text'" v-if="runtimeReserveLine()"
+                       class="model-center__runtime-reserve text-xs"
+                       data-model-runtime-reserve role="status">
+                    <span class="badge badge-warn">↺ Работает резерв</span>
+                    <span data-fx-part="ink">{{ runtimeReserveDetail() }}</span>
                   </div>
                   <div v-show="modelCenterSection === 'text'" v-if="!isGlobalAdmin" class="text-xs text-gray-500"
                        data-model-routing-admin-only>
@@ -6377,8 +6396,8 @@
                   <header class="prov-head flex items-center gap-2 mb-2 flex-wrap">
                     <template v-if="isRoleHostedBlock(b)">
                       <span class="prov-title text-sm font-bold" data-fx-part="ink">{{ roleEditorTitleForBlock(b) }}</span>
-                      <span class="badge" :class="providerBlockState(b).cls" data-provider-state data-fx-part="ink">{{ providerBlockState(b).text }}</span>
-                      <span v-if="blockHasDraft(b)" class="badge badge-warn" data-role-editor-dirty data-fx-part="ink">Есть несохранённые правки</span>
+                      <span class="badge" :class="providerBlockState(b).cls" data-provider-state data-fx-part="ink">{{ providerBlockState(b).glyph }} {{ providerBlockState(b).text }}</span>
+                      <span v-if="blockHasDraft(b)" class="badge badge-warn" data-role-editor-dirty data-fx-part="ink">Есть несохраненные изменения</span>
                       <button type="button" class="btn-ghost text-xs ml-auto"
                               data-role-editor-close
                               @click="closeRoleSettings(roleEditorRoleId(b.id))">Отмена</button>
@@ -6388,7 +6407,7 @@
                         <span class="prov-title text-sm font-bold" data-fx-part="ink">{{ b.title }}</span>
                         <span class="prov-purpose text-xs text-gray-500" data-fx-part="ink">{{ providerBlockPurpose(b) }}</span>
                         <span class="badge" :class="providerBlockState(b).cls" data-fx-part="ink"
-                              data-provider-state :title="providerBlockState(b).detail || null">{{ providerBlockState(b).text }}</span>
+                              data-provider-state :title="providerBlockStatusDetail(b) || providerBlockState(b).detail || null">{{ providerBlockState(b).glyph }} {{ providerBlockState(b).text }}</span>
                         <button type="button" class="btn-ghost text-xs shrink-0" data-fx-part="ink"
                                 data-provider-edit
                                 :aria-expanded="connectionSettingsOpen[b.id] ? 'true' : 'false'"
@@ -6399,6 +6418,12 @@
                     </template>
                   </header>
                   <div class="prov-body" v-if="connectionSettingsOpen[b.id]">
+                  <div v-if="providerBlockStatusDetail(b)" class="prov-status-detail text-xs text-gray-400 mb-2" data-provider-status-detail>{{ providerBlockStatusDetail(b) }}</div>
+                  <details v-if="blockTechnicalDetail(b)"
+                           class="prov-tech-details text-xs text-gray-500 mb-2">
+                    <summary>Технические детали</summary>
+                    <span data-block-technical>{{ blockTechnicalDetail(b) }}</span>
+                  </details>
                   <div v-if="b.note" class="text-xs text-gray-500 mb-2">{{ b.note }}</div>
                   <!-- MODEL-SWAP-01..05: предупреждение и прогресс смены
                        модели — в самом разделе «Модели и подключения». -->
@@ -6521,10 +6546,21 @@
                   <template v-if="b.subBlocks">
                     <div v-for="sb in b.subBlocks" :key="sb.id"
                          class="mb-4" :data-block="sb.id">
-                      <div class="text-xs font-bold text-gray-300 mb-1">
-                        {{ sb.title }}
-                        <span v-if="blockDisplayName(sb)" class="prov-modules text-gray-500 font-normal">{{ blockDisplayName(sb) }}</span>
+                      <div class="text-xs font-bold text-gray-300 mb-1 flex items-center gap-2 flex-wrap">
+                        <span>{{ sb.title }}
+                          <span v-if="blockDisplayName(sb)" class="prov-modules text-gray-500 font-normal">{{ blockDisplayName(sb) }}</span>
+                        </span>
+                        <span class="badge" :class="providerBlockState(sb).cls"
+                              data-provider-state :data-provider-state-block="sb.id"
+                              :title="providerBlockStatusDetail(sb) || providerBlockState(sb).detail || null">{{ providerBlockState(sb).glyph }} {{ providerBlockState(sb).text }}</span>
                       </div>
+                      <div v-if="providerBlockStatusDetail(sb)" class="prov-status-detail text-xs text-gray-400 mb-1"
+                           :data-provider-status-detail="sb.id">{{ providerBlockStatusDetail(sb) }}</div>
+                      <details v-if="blockTechnicalDetail(sb)"
+                               class="prov-tech-details text-xs text-gray-500 mb-1">
+                        <summary>Технические детали</summary>
+                        <span :data-block-technical="sb.id">{{ blockTechnicalDetail(sb) }}</span>
+                      </details>
                       <div v-if="sb.note" class="text-xs text-gray-500 mb-1">{{ sb.note }}</div>
                       <div class="prov-row flex items-start gap-2 mb-2" v-for="f in sb.fields" :key="f.key">
                         <label class="prov-label text-xs w-36 shrink-0 pt-2">{{ f.label }}</label>
@@ -6535,9 +6571,8 @@
                             :configured="blockFieldConfigured(f)" :last4="last4ByKey(f.key)"
                             :draft="blockDrafts[f.key] || ''"
                             :disabled="!canEditConfig(f.key)"
-                            placeholder="Новый ключ (заменить)…"
-                            @update:draft="blockDrafts[f.key] = $event"
-                            @delete="deleteKeyItem(f.key)"></secret-field>
+                            placeholder="Введите API-ключ"
+                            @update:draft="blockDrafts[f.key] = $event"></secret-field>
                           <input v-else class="field w-full" type="text"
                                  autocomplete="off" :placeholder="blockFieldPlaceholder(f)"
                                  :value="blockFieldValue(f)"
@@ -6550,14 +6585,16 @@
                           <div v-if="blockEffectiveNote(f)"
                                class="text-[10px] text-violet-300/80 mt-0.5"
                                data-effective-note>{{ blockEffectiveNote(f) }}</div>
+                          <div v-if="blockFieldError(sb, f)" class="field-error text-xs text-red-400 mt-1"
+                               role="alert" data-field-error>{{ blockFieldError(sb, f) }}</div>
                         </div>
                       </div>
                       <div class="flex items-center gap-2 flex-wrap">
-                        <button class="btn-ghost text-xs shrink-0"
-                                :disabled="blockSaving[sb.id]" @click="saveBlock(sb)">
+                        <button class="btn-accent text-xs shrink-0"
+                                :disabled="blockSaving[sb.id] || !blockHasDraft(sb)" @click="saveBlock(sb)">
                           {{ blockSaving[sb.id] ? 'Сохранение…' : 'Сохранить' }}
                         </button>
-                        <button v-if="sb.testable !== false" class="btn-accent prov-test-btn text-xs"
+                        <button v-if="sb.testable !== false" class="btn-ghost prov-test-btn text-xs"
                                 :disabled="blockTesting[sb.id]" @click="testBlock(sb)">
                           {{ blockTesting[sb.id] ? 'Проверка…' : 'Проверить' }}
                         </button>
@@ -6598,9 +6635,8 @@
                           :configured="blockFieldConfigured(f)" :last4="last4ByKey(f.key)"
                           :draft="blockDrafts[f.key] || ''"
                           :disabled="!canEditConfig(f.key) || blockDependsOn(f)"
-                          placeholder="Новый ключ (заменить)…"
-                          @update:draft="blockDrafts[f.key] = $event"
-                          @delete="deleteKeyItem(f.key)"></secret-field>
+                          placeholder="Введите API-ключ"
+                          @update:draft="blockDrafts[f.key] = $event"></secret-field>
                         <input v-else class="field w-full" type="text"
                                autocomplete="off" :placeholder="blockFieldPlaceholder(f)"
                                :value="blockFieldValue(f)"
@@ -6617,6 +6653,8 @@
                           GET-режим: ключ не используется
                         </div>
                         </template>
+                        <div v-if="blockFieldError(b, f)" class="field-error text-xs text-red-400 mt-1"
+                             role="alert" data-field-error>{{ blockFieldError(b, f) }}</div>
                       </div>
                       <!-- MINOR-2: раздельный тест каждого поискового ключа -->
                       <button v-if="f.probeTarget" class="btn-accent prov-test-btn text-xs shrink-0"
@@ -6632,12 +6670,12 @@
                       </span>
                     </div>
                     <div class="flex items-center gap-2 flex-wrap">
-                      <button class="btn-ghost text-xs shrink-0"
-                              :disabled="blockSaving[b.id]" @click="saveBlock(b)">
+                      <button class="btn-accent text-xs shrink-0"
+                              :disabled="blockSaving[b.id] || !blockHasDraft(b)" @click="saveBlock(b)">
                         {{ blockSaving[b.id] ? 'Сохранение…' : 'Сохранить' }}
                       </button>
                       <button v-if="b.testable !== false && !b.perFieldTest"
-                              class="btn-accent prov-test-btn text-xs"
+                              class="btn-ghost prov-test-btn text-xs"
                               :disabled="blockTesting[b.id]" @click="testBlock(b)">
                         {{ blockTesting[b.id] ? 'Проверка…'
                            : (b.probeEndpoint ? 'Проверить подключение'
@@ -6790,9 +6828,17 @@
                           <div class="model-connection-modal__title">
                             {{ connectionEditingId ? 'Изменить подключение' : 'Новое подключение' }}
                           </div>
-                          <div class="model-connection-modal__desc">
-                            Подключение переиспользуется в назначениях задач.
-                            Пустой ключ при редактировании сохраняет прежний.
+                          <div class="model-connection-modal__meta">
+                            <span class="badge" :class="connectionEditorStatus.cls"
+                                  data-model-connection-editor-status>
+                              {{ connectionEditorStatus.text }}
+                            </span>
+                            <span class="model-connection-modal__purpose">
+                              {{ connectionPurposeLabel(connectionDraft ? connectionDraft.purpose : 'chat') }}
+                            </span>
+                            <span v-if="connectionEditorCheckWhen" class="model-connection-modal__when">
+                              Проверено: {{ connectionEditorCheckWhen }}
+                            </span>
                           </div>
                         </div>
                         <button type="button" class="btn-ghost text-xs shrink-0"
@@ -6802,52 +6848,96 @@
                       </header>
                       <div class="model-connection-modal__body">
                         <label class="model-task-drawer__field">
-                          <span>Название</span>
+                          <span>Название подключения</span>
                           <input class="field" type="text" autocomplete="off"
                                  data-model-connection-name
                                  v-model="connectionDraft.name"
                                  placeholder="Например, «Быстрый провайдер»"
-                                 @input="connectionError = ''">
+                                 @input="onConnectionFieldInput('name')">
+                          <small v-if="connectionFieldErrors.name" class="field-error"
+                                 role="alert">{{ connectionFieldErrors.name }}</small>
                         </label>
                         <label class="model-task-drawer__field">
-                          <span>Адрес сервера (base_url)</span>
+                          <span>Провайдер</span>
+                          <input class="field" type="text" autocomplete="off"
+                                 list="model-provider-suggestions"
+                                 data-model-connection-provider
+                                 v-model="connectionDraft.provider"
+                                 placeholder="Например, openai, openrouter или своё имя"
+                                 @input="onConnectionFieldInput('provider')">
+                          <datalist id="model-provider-suggestions">
+                            <option value="openai"></option>
+                            <option value="anthropic"></option>
+                            <option value="openrouter"></option>
+                            <option value="google"></option>
+                            <option value="deepseek"></option>
+                            <option value="groq"></option>
+                            <option value="mistral"></option>
+                            <option value="xai"></option>
+                          </datalist>
+                        </label>
+                        <label class="model-task-drawer__field">
+                          <span>Адрес сервера (Base URL)</span>
                           <input class="field" type="text" autocomplete="off"
                                  data-model-connection-base-url
                                  v-model="connectionDraft.base_url"
                                  placeholder="https://provider.example/v1"
-                                 @input="connectionError = ''">
+                                 @input="onConnectionFieldInput('base_url')">
+                          <small v-if="connectionFieldErrors.base_url" class="field-error"
+                                 role="alert">{{ connectionFieldErrors.base_url }}</small>
                         </label>
                         <label class="model-task-drawer__field">
-                          <span>Модель</span>
+                          <span>Модель (фактический идентификатор)</span>
                           <input class="field" type="text" autocomplete="off"
                                  data-model-connection-model
                                  v-model="connectionDraft.model"
-                                 placeholder="Название модели у провайдера"
-                                 @input="connectionError = ''">
+                                 placeholder="Например, deepseek-chat"
+                                 @input="onConnectionFieldInput('model')">
+                          <small v-if="connectionFieldErrors.model" class="field-error"
+                                 role="alert">{{ connectionFieldErrors.model }}</small>
                         </label>
                         <label class="model-task-drawer__field">
                           <span>Назначение</span>
                           <select class="field model-connection-purpose"
                                   data-model-connection-purpose
                                   v-model="connectionDraft.purpose"
-                                  @change="connectionError = ''">
+                                  @change="onConnectionFieldInput('purpose')">
                             <option value="chat">Ответы в чате</option>
                             <option value="embeddings">Память (эмбеддинги)</option>
                           </select>
                         </label>
-                        <label class="model-task-drawer__field">
+                        <div class="model-task-drawer__field">
                           <span>API-ключ</span>
-                          <input class="field" type="password" autocomplete="new-password"
-                                 data-model-connection-key
-                                 v-model="connectionDraft.api_key"
-                                 :placeholder="connectionEditingId
-                                   ? 'Оставьте пустым, чтобы не менять'
-                                   : 'Ключ доступа к модели'"
-                                 @input="connectionError = ''">
-                        </label>
-                        <div class="model-task-drawer__note">
-                          После сохранения ключ не показывается — только
-                          последние четыре символа.
+                          <secret-field
+                            data-model-connection-key
+                            :configured="connectionEditorSavedKey.configured"
+                            :last4="connectionEditorSavedKey.last4"
+                            :draft="connectionDraft.api_key"
+                            :disabled="connectionSaving || connectionTesting"
+                            placeholder="Введите API-ключ"
+                            :error="connectionFieldErrors.api_key"
+                            @update:draft="onConnectionKeyInput"></secret-field>
+                        </div>
+                        <div v-if="connectionEditingId && connectionEditorSavedKey.configured"
+                             class="model-task-drawer__note">
+                          Пустой ввод сохраняет прежний ключ. Отзыв ключа —
+                          отдельное подтверждаемое действие.
+                        </div>
+                        <div v-if="connectionTestFresh"
+                             class="connection-test-result"
+                             :class="connectionTestFresh.ok ? 'is-ok' : 'is-err'"
+                             data-model-connection-test-result>
+                          <span class="connection-test-result__text">
+                            {{ connectionTestFresh.text }}
+                          </span>
+                          <span v-if="connectionTestFresh.meta" class="connection-test-result__meta">
+                            {{ connectionTestFresh.meta }}
+                          </span>
+                          <details v-if="connectionTestFresh.technical"
+                                   class="connection-test-result__tech text-xs">
+                            <summary>Технические детали</summary>
+                            <span data-model-connection-technical>{{ connectionTestFresh.technical }}</span>
+                          </details>
                         </div>
                         <div v-if="connectionError" class="text-xs text-red-300"
                              role="alert" data-model-connection-error>
@@ -6857,15 +6947,27 @@
                       <footer class="model-task-drawer__actions">
                         <button type="button" class="btn-accent text-xs" data-fx-part="ink"
                                 data-model-connection-save
-                                :disabled="connectionSaving"
+                                :disabled="connectionSaving || connectionTesting || !connectionDraftDirty"
                                 @click="saveConnection()">
-                          {{ connectionSaving ? 'Сохранение…'
-                            : (connectionEditingId ? 'Сохранить' : 'Добавить') }}
+                          {{ connectionSaving ? 'Сохранение…' : 'Сохранить' }}
+                        </button>
+                        <button type="button" class="btn-ghost text-xs" data-fx-part="ink"
+                                data-model-connection-test
+                                :disabled="connectionSaving || connectionTesting"
+                                @click="testConnectionDraft()">
+                          {{ connectionTesting ? 'Проверка…' : 'Проверить' }}
                         </button>
                         <button type="button" class="btn-ghost text-xs" data-fx-part="ink"
                                 data-model-connection-cancel
                                 :disabled="connectionSaving"
                                 @click="closeConnectionEditor()">Отмена</button>
+                        <span v-if="connectionDraftDirty" class="connection-dirty"
+                              data-model-connection-dirty>Есть несохраненные изменения</span>
+                        <button v-if="connectionEditingId && connectionEditorSavedKey.configured"
+                                type="button" class="btn-ghost text-xs ml-auto"
+                                data-fx-part="ink" data-model-connection-revoke
+                                :disabled="connectionSaving || connectionTesting"
+                                @click="revokeConnectionKey()">Отозвать ключ</button>
                       </footer>
                     </div>
                   </div>
@@ -6952,7 +7054,13 @@
                          :aria-label="'Настройка: ' + modelTaskDisplayLabel(modelTaskEditorTask)">
                     <header class="model-task-drawer__head">
                       <div class="model-task-drawer__head-text">
-                        <div class="model-task-drawer__title">{{ modelTaskDisplayLabel(modelTaskEditorTask) }}</div>
+                        <div class="model-task-drawer__title-row">
+                          <span class="model-task-drawer__title">{{ modelTaskDisplayLabel(modelTaskEditorTask) }}</span>
+                          <span class="badge" :class="modelTaskStatus().cls"
+                                data-model-task-status>{{ modelTaskStatus().glyph }} {{ modelTaskStatus().text }}</span>
+                          <span v-if="modelTaskDirty" class="badge badge-warn"
+                                data-model-task-dirty>Есть несохраненные изменения</span>
+                        </div>
                         <div class="model-task-drawer__desc">{{ modelTaskEditorTask.description }}</div>
                         <div class="model-task-drawer__id">
                           {{ modelTaskEditorTask.group }} · <code>{{ modelTaskEditorTask.id }}</code>
@@ -6961,6 +7069,10 @@
                           </template>
                           · наследует {{ modelTaskEditorTask.inherited_label }}
                         </div>
+                        <div v-if="modelTaskRuntimeLine()" class="model-task-drawer__check text-xs text-amber-300"
+                             data-model-task-runtime role="status">{{ modelTaskRuntimeLine() }}</div>
+                        <div v-if="modelTaskTestDetail()" class="model-task-drawer__check text-xs text-gray-400"
+                             data-model-task-check-detail>{{ modelTaskTestDetail() }}</div>
                       </div>
                       <button type="button" class="btn-ghost text-xs shrink-0"
                               aria-label="Закрыть" @click="closeModelTaskEditor()">✕</button>
@@ -7010,7 +7122,7 @@
                               :last4="modelTaskEditorTask.legacy.secret_last4"
                               :draft="modelTaskDraft.secret"
                               :disabled="modelTaskSaving"
-                              placeholder="Новый ключ (заменить)…"
+                              placeholder="Введите API-ключ"
                               @update:draft="modelTaskDraft.secret = $event; modelTaskDraftChanged()"></secret-field>
                             <div v-if="modelTaskEditorTask.legacy.secret_inherited"
                                  class="model-task-drawer__hint">
@@ -7065,6 +7177,21 @@
                           Цепочка: {{ modelTaskOwnLine }}
                         </div>
                       </template>
+                      <div v-if="modelTaskCheck" class="model-task-drawer__note text-xs"
+                           data-model-task-check-note>
+                        <span :class="modelTaskCheck.ok ? 'text-green-400' : 'text-red-400'">{{ modelTaskCheck.text }}</span>
+                        <template v-if="!modelTaskCheck.checked_saved">
+                          · проверен черновик, настройки не сохранены
+                        </template>
+                        <template v-if="modelTaskCheck.error_code">
+                          · <code>{{ modelTaskCheck.error_code }}</code>
+                        </template>
+                      </div>
+                      <details v-if="modelTaskTechnicalDetail()"
+                               class="model-task-drawer__tech text-xs text-gray-500">
+                        <summary>Технические детали</summary>
+                        <span data-model-task-technical-detail>{{ modelTaskTechnicalDetail() }}</span>
+                      </details>
                       <div v-if="modelTaskError" class="text-xs text-red-300"
                            role="alert" data-model-task-error>{{ modelTaskError }}</div>
                     </div>
@@ -7074,6 +7201,12 @@
                               :disabled="modelTaskSaving || !modelTaskDirty"
                               @click="saveModelTask()">
                         {{ modelTaskSaving ? 'Сохранение…' : 'Сохранить' }}
+                      </button>
+                      <button type="button" class="btn-ghost text-xs" data-fx-part="ink"
+                              data-model-task-test
+                              :disabled="modelTaskTesting || modelTaskSaving"
+                              @click="testModelTask()">
+                        {{ modelTaskTesting ? 'Проверка…' : 'Проверить' }}
                       </button>
                       <button type="button" class="btn-ghost text-xs" data-fx-part="ink"
                               data-model-task-cancel
@@ -7750,14 +7883,15 @@
                           :configured="blockFieldConfigured(f)" :last4="last4ByKey(f.key)"
                           :draft="blockDrafts[f.key] || ''"
                           :disabled="!canEditConfig(f.key)"
-                          placeholder="Новый ключ (заменить)…"
-                          @update:draft="blockDrafts[f.key] = $event"
-                          @delete="deleteKeyItem(f.key)"></secret-field>
+                          placeholder="Введите API-ключ"
+                          @update:draft="blockDrafts[f.key] = $event"></secret-field>
                         <input v-else class="field w-full" type="text"
                                autocomplete="off" :placeholder="blockFieldPlaceholder(f)"
                                :value="blockFieldValue(f)"
                                @input="blockDrafts[f.key] = $event.target.value"
                                :disabled="!canEditConfig(f.key)">
+                        <div v-if="blockFieldError(b, f)" class="field-error text-xs text-red-400 mt-1"
+                             role="alert" data-field-error>{{ blockFieldError(b, f) }}</div>
                       </div>
                       <button v-if="f.probeTarget" class="btn-accent prov-test-btn text-xs shrink-0"
                               :data-block="f.probeTarget"
@@ -7772,12 +7906,12 @@
                       </span>
                     </div>
                     <div class="flex items-center gap-2 flex-wrap">
-                      <button class="btn-ghost text-xs shrink-0"
-                              :disabled="blockSaving[b.id]" @click="saveBlock(b)">
+                      <button class="btn-accent text-xs shrink-0"
+                              :disabled="blockSaving[b.id] || !blockHasDraft(b)" @click="saveBlock(b)">
                         {{ blockSaving[b.id] ? 'Сохранение…' : 'Сохранить' }}
                       </button>
                       <button v-if="b.testable !== false && !b.perFieldTest"
-                              class="btn-accent prov-test-btn text-xs"
+                              class="btn-ghost prov-test-btn text-xs"
                               :disabled="blockTesting[b.id]" @click="testBlock(b)">
                         {{ blockTesting[b.id] ? 'Проверка…'
                            : (b.probeEndpoint ? 'Проверить подключение'
@@ -7788,6 +7922,8 @@
                         {{ blockResults[b.id].text }}
                       </span>
                     </div>
+                    <div v-if="blockSaveError[b.id]" class="prov-save-error text-xs"
+                         role="alert" data-block-save-error>{{ blockSaveError[b.id] }}</div>
                   </section>
                 </div>
               <!-- F-13 (AC-3): v-for и v-if на ОДНОМ узле — Vue 3 вычисляет
@@ -9212,9 +9348,8 @@
                             :configured="isKeyConfigured(randomIbmKeyItem())"
                             :last4="last4(randomIbmKeyItem())"
                             :draft="keyDrafts['keys.random_ibm_api_key'] || ''"
-                            placeholder="API key IBM (заменить)…"
-                            @update:draft="onKeyDraft(randomIbmKeyItem(), $event)"
-                            @delete="deleteKeyItem(randomIbmKeyItem())"></secret-field>
+                            placeholder="Введите API-ключ IBM"
+                            @update:draft="onKeyDraft(randomIbmKeyItem(), $event)"></secret-field>
                         </template>
                         <template v-if="randomIbmCrnItem()">
                           <secret-field class="mt-2" data-random-ibm-crn
@@ -9225,8 +9360,7 @@
                             :last4="last4(randomIbmCrnItem())"
                             :draft="keyDrafts['keys.random_ibm_crn'] || ''"
                             placeholder="CRN Quantum Compute (заменить)…"
-                            @update:draft="onKeyDraft(randomIbmCrnItem(), $event)"
-                            @delete="deleteKeyItem(randomIbmCrnItem())"></secret-field>
+                            @update:draft="onKeyDraft(randomIbmCrnItem(), $event)"></secret-field>
                         </template>
                         <div class="flex items-center gap-2 flex-wrap mt-2">
                           <button type="button" class="btn-ghost text-xs"
@@ -9349,9 +9483,8 @@
                           :configured="isKeyConfigured(randomAnuKeyItem())"
                           :last4="last4(randomAnuKeyItem())"
                           :draft="keyDrafts['keys.random_quantum_api_key'] || ''"
-                          placeholder="Новый ключ (заменить)…"
-                          @update:draft="onKeyDraft(randomAnuKeyItem(), $event)"
-                          @delete="deleteKeyItem(randomAnuKeyItem())"></secret-field>
+                          placeholder="Введите API-ключ"
+                          @update:draft="onKeyDraft(randomAnuKeyItem(), $event)"></secret-field>
                         <div class="flex items-center gap-2 flex-wrap mt-2">
                           <button type="button" class="btn-ghost text-xs shrink-0"
                                   :disabled="randomCheckBusy || !canEditConfig('keys.random_quantum_api_key')"
@@ -9848,9 +9981,8 @@
                         :configured="isKeyConfigured(item)" :last4="last4(item)"
                         :draft="keyDrafts[item.key] || ''"
                         :disabled="!canEditConfig(item.key)"
-                        placeholder="Новый ключ (заменить)…"
-                        @update:draft="onKeyDraft(item, $event)"
-                        @delete="deleteKeyItem(item)"></secret-field>
+                        placeholder="Введите API-ключ"
+                        @update:draft="onKeyDraft(item, $event)"></secret-field>
                     </template>
                     <template v-else-if="item.widget === 'select'">
                       <div class="text-sm font-semibold">{{ item.title }}</div>
@@ -10185,9 +10317,8 @@
                           :configured="isKeyConfigured(item)" :last4="last4(item)"
                           :draft="keyDrafts[item.key] || ''"
                           :disabled="!canEditConfig(item.key)"
-                          placeholder="Новый ключ (заменить)…"
-                          @update:draft="keyDrafts[item.key] = $event"
-                          @delete="deleteKeyItem(item)"></secret-field>
+                          placeholder="Введите API-ключ"
+                          @update:draft="keyDrafts[item.key] = $event"></secret-field>
                       </div>
                       <div v-else-if="item.widget === 'select'" class="mt-2">
                         <!-- Раунд 10.4 (B-10): выпадающий список — автосейв -->
@@ -10242,20 +10373,31 @@
               <div v-if="activeTab === 'llm_providers' && isChatContext() && !isGlobalAdmin"
                    class="card p-4" style="grid-column: 1 / -1;">
                 <div class="text-sm font-bold mb-1">Ключ чата (BYOK)</div>
-                <!-- F9 (ADR-1025-22 D4): BYOK — тот же компонент, scope='chat';
-                     статус {configured,last4} из keyStatusOwn, маска — индикатор. -->
+                <!-- P0 25.12.2026: BYOK — тот же компонент, scope='chat';
+                     маска сохранённого ключа внутри поля. Отзыв ключа чата —
+                     отдельное подтверждаемое действие вне поля ввода. -->
                 <secret-field
-                  :description="'Ваш ключ — ТОЛЬКО для этого чата (не виден глобальному прочтению; маска {configured, last4}). Глобальный ключ тратится общим суточным бюджетом.'"
+                  :description="'Ваш ключ — ТОЛЬКО для этого чата. Глобальный ключ тратится общим суточным бюджетом.'"
                   :configured="byokSecret.configured" :last4="byokSecret.last4"
                   :draft="ownKeyDraft" scope="chat" :disabled="ownKeySaving"
-                  placeholder="Ваш ключ чата…" replace-label="Использовать мой"
-                  @update:draft="ownKeyDraft = $event"
-                  @replace="saveOwnKey()"
-                  @delete="deleteOwnKey()"></secret-field>
-                <div v-if="keyStatusOwn" class="text-xs space-y-1">
-                  <div v-for="mask in Object.values(keyStatusOwn.own || {})" :key="mask.key_name">
-                    <span class="badge badge-ok">свой ключ: ••••{{ mask.last4 }}</span>
-                  </div>
+                  placeholder="Введите API-ключ"
+                  @update:draft="ownKeyDraft = $event; ownKeyError = ''"></secret-field>
+                <div v-if="ownKeyError" class="text-xs text-red-300 mt-1"
+                     role="alert" data-own-key-error>{{ ownKeyError }}</div>
+                <div class="flex items-center gap-2 flex-wrap mt-2">
+                  <button type="button" class="btn-accent text-xs"
+                          data-own-key-save
+                          :disabled="ownKeySaving || !ownKeyDraft"
+                          @click="saveOwnKey()">
+                    {{ ownKeySaving ? 'Сохранение…' : 'Сохранить ключ' }}
+                  </button>
+                  <button v-if="byokSecret.configured" type="button"
+                          class="btn-ghost text-xs" data-own-key-revoke
+                          :disabled="ownKeySaving" @click="deleteOwnKey()">
+                    Отозвать ключ чата
+                  </button>
+                </div>
+                <div v-if="keyStatusOwn" class="text-xs space-y-1 mt-2">
                   <div v-if="!Object.keys(keyStatusOwn.own || {}).length"
                        class="text-gray-500">
                     {{ keyStatusOwn.allow_global === false
@@ -10630,9 +10772,8 @@
                               :configured="isKeyConfigured(item)" :last4="last4(item)"
                               :draft="keyDrafts[item.key] || ''"
                               :disabled="!canEditConfig(item.key)"
-                              placeholder="Новый ключ (заменить)…"
-                              @update:draft="keyDrafts[item.key] = $event"
-                              @delete="deleteKeyItem(item)"></secret-field>
+                              placeholder="Введите API-ключ"
+                              @update:draft="keyDrafts[item.key] = $event"></secret-field>
                           </template>
                           <template v-else-if="item.type === 'json' || item.category === 'prompts' || item.category === 'content'">
                             <div class="text-sm font-semibold">{{ item.title }}</div>
@@ -25047,8 +25188,9 @@
     </div>
   </script>
 
-  <!-- F9 (10.25, ADR-1025-22 D1/D4): единый шаблон секрет-поля.
-       Маска/«Ключ установлен» — display-индикатор, НЕ значение input (§50).
+  <!-- P0 25.12.2026: единый шаблон поля API-ключа.
+       Маска сохранённого ключа показывается ВНУТРИ поля (не секрет);
+       новый ввод заменяет её и скрыт, глаз — только для нового значения.
        Компонент зарегистрирован в web/app.js (provide/inject: root). -->
   <script type="text/x-template" id="secret-field-tpl">
     <div class="secret-field" :data-secret-configured="configured ? '1' : '0'"
@@ -25056,28 +25198,23 @@
       <div v-if="title" class="secret-field__title">{{ title }}</div>
       <div v-if="techKey" class="secret-field__key">{{ techKey }}</div>
       <div v-if="description" class="secret-field__desc">{{ description }}</div>
-      <div class="secret-field__mask" :class="configured ? 'badge badge-ok' : 'badge badge-muted'">
-        {{ maskText }}
-      </div>
-      <div class="secret-field__row">
+      <div class="secret-field__wrap">
         <input ref="secretInput" class="field secret-field__input" autocomplete="off"
                :data-cfg-key="techKey"
-               :type="inputType" :value="draft" :placeholder="placeholder"
-               :disabled="disabled"
-               @input="onInput">
-        <button type="button" class="btn-ghost secret-field__reveal"
+               :type="inputType" :value="displayValue"
+               :placeholder="effectivePlaceholder"
+               :disabled="disabled" :aria-label="title || 'API-ключ'"
+               :aria-invalid="error ? 'true' : 'false'"
+               @focus="onFocus" @blur="onBlur" @input="onInput">
+        <button v-if="canReveal" type="button" class="secret-field__reveal"
                 :aria-pressed="reveal ? 'true' : 'false'"
+                :aria-label="reveal ? 'Скрыть вводимый ключ' : 'Показать вводимый ключ'"
                 :title="reveal ? 'Скрыть ключ' : 'Показать ключ'"
-                @click="toggleReveal">
+                @mousedown.prevent @click="toggleReveal">
           <span class="msr" aria-hidden="true">{{ iconGlyph(reveal ? 'visibility_off' : 'visibility') }}</span>
         </button>
       </div>
-      <div class="secret-field__actions">
-        <button type="button" class="btn-ghost text-xs"
-                :disabled="disabled" @click="replace">{{ replaceLabel }}</button>
-        <button type="button" class="btn-ghost text-xs"
-                :disabled="disabled || !configured" @click="onDelete">{{ deleteLabel }}</button>
-      </div>
+      <div v-if="error" class="secret-field__error" role="alert">{{ error }}</div>
     </div>
   </script>
 

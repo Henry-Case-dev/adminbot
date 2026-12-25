@@ -95,6 +95,29 @@ _BLOCK_SAVED_KEY: dict[str, str] = {
 _TIMEOUT_SECONDS = 15.0
 
 
+def _utc_now_iso() -> str:
+    from datetime import datetime, timezone
+    return datetime.now(timezone.utc).isoformat(timespec="seconds")
+
+
+def _same_endpoint_host(left: str, right: str) -> bool:
+    """True when two base URLs point at the same scheme/host/port."""
+    import urllib.parse
+    try:
+        a = urllib.parse.urlsplit(str(left or "").strip())
+        b = urllib.parse.urlsplit(str(right or "").strip())
+    except ValueError:
+        return False
+    if not a.hostname or not b.hostname:
+        return False
+    return ((a.scheme or "https").lower() == (b.scheme or "https").lower()
+            and a.hostname.lower() == b.hostname.lower()
+            and (a.port or 443 if (a.scheme or "https").lower() == "https"
+                 else a.port or 80)
+            == (b.port or 443 if (b.scheme or "https").lower() == "https"
+                else b.port or 80))
+
+
 def _saved_api_key(block: str, profile=None) -> str:
     """Сохранённый секрет блока из горячего конфига (R17: не логируется).
 
@@ -324,6 +347,32 @@ def _chat_capability_denial(base_url: str, *, model: str = "",
         return None
 
 
+def _transport_failure(exc, status: str, api_key: str, res_fn) -> dict:
+    """Classify a client-side transport failure into an honest category."""
+    extra: dict = {}
+    try:
+        from services import provider_routing as _routing
+        info = _routing.classify_transport_error(exc)
+        extra["error_category"] = info.category
+        if info.error_code:
+            extra["error_code"] = info.error_code
+        extra["user_message"] = info.user_message
+    except Exception:
+        pass
+    return res_fn(False, status, None,
+                  sanitize_error(str(exc), api_key), **extra)
+
+
+def _response_request_id(resp) -> str:
+    try:
+        from services import provider_routing as _routing
+        return _routing.extract_request_id(
+            getattr(resp, "headers", None),
+            getattr(resp, "text", "") or "")
+    except Exception:
+        return ""
+
+
 async def probe_openai(base_url: str, api_key: str = "", model: str = "",
                        kind: str = "chat",
                        timeout: float = _TIMEOUT_SECONDS,
@@ -356,6 +405,7 @@ async def probe_openai(base_url: str, api_key: str = "", model: str = "",
             "status": status,
             "http_status": http_status,
             "latency_ms": int((time.monotonic() - started) * 1000.0),
+            "checked_at": _utc_now_iso(),
         }
         if error:
             out["error"] = error
@@ -413,13 +463,11 @@ async def probe_openai(base_url: str, api_key: str = "", model: str = "",
                     {"model": model, "max_tokens": 256,
                      "messages": [{"role": "user", "content": "ping"}]})
     except httpx.TimeoutException as exc:
-        return _res(False, "timeout", None, sanitize_error(str(exc), api_key))
+        return _transport_failure(exc, "timeout", api_key, _res)
     except httpx.HTTPError as exc:
-        return _res(False, "unreachable", None,
-                    sanitize_error(str(exc), api_key))
+        return _transport_failure(exc, "unreachable", api_key, _res)
     except Exception as exc:   # защита от не-httpx сетевых ошибок
-        return _res(False, "unreachable", None,
-                    sanitize_error(str(exc), api_key))
+        return _transport_failure(exc, "unreachable", api_key, _res)
 
     if resp.status_code < 400:
         requested = (model or "").strip()
@@ -505,25 +553,74 @@ async def probe_openai(base_url: str, api_key: str = "", model: str = "",
     extra = {}
     try:
         from services import provider_routing as _routing
+        _headers = getattr(resp, "headers", None)
+        _body = getattr(resp, "text", "") or ""
         info = _routing.classify_provider_error(
-            int(resp.status_code), body=getattr(resp, "text", "") or "")
+            int(resp.status_code), body=_body, headers=_headers)
         extra["error_category"] = info.category
         if info.error_code:
             extra["error_code"] = info.error_code
+        if info.request_id:
+            extra["request_id"] = info.request_id
+        if info.user_message:
+            extra["user_message"] = info.user_message
+        _ra = None
         if int(resp.status_code) == 429 or 500 <= int(resp.status_code) < 600:
             _ra = _routing.parse_retry_after(
                 getattr(resp, "headers", None),
                 max_seconds=_routing.ROUTE_CFG_RETRY_AFTER_MAX)
             if _ra is not None:
                 extra["retry_after_seconds"] = _ra
+        # Recompute the message with the clamped reliable Retry-After value.
+        if _ra is not None:
+            extra["user_message"] = _routing.provider_user_message(
+                info.category, retry_after_seconds=_ra)
     except Exception:
         pass
     return _res(False, "error", resp.status_code,
                 sanitize_error(getattr(resp, "text", ""), api_key), **extra)
 
 
+_BLOCK_SAVED_BASE: dict[str, str] = {
+    "direct_main": "models.llm_base_url",
+    "direct_fallback": "models.llm_fallback_base_url",
+    "embeddings": "models.embedding_base_url",
+    "embeddings_main": "models.embedding_base_url",
+    "embeddings_fallback1": "models.embedding_fallback_base_url",
+    "embeddings_fallback2": "models.embedding_fallback_base_url_2",
+    "intel_history_main": "models.intel_history_base_url",
+    "intel_background_main": "models.intel_bg_base_url",
+    "intel_reflection_main": "models.intel_reflection_base_url",
+}
+
+
+def _saved_base_url(block: str, profile=None) -> str:
+    if profile is not None and getattr(profile, "base_url", ""):
+        return str(profile.base_url or "").strip()
+    pg_key = _BLOCK_SAVED_BASE.get(block)
+    if not pg_key:
+        return ""
+    try:
+        from services import hot_config as hot
+        return str(hot.get(pg_key, "") or "").strip()
+    except Exception:
+        return ""
+
+
+def _kind_from_purpose(purpose: str | None) -> str:
+    low = str(purpose or "").strip().lower()
+    if "embed" in low:
+        return "embeddings"
+    if low in ("stt", "audio", "transcribe", "transcription", "speech"):
+        return "stt"
+    return "chat"
+
+
 async def probe_block(block: str, base_url: str = "", model: str = "",
-                      api_key: str = "") -> dict:
+                      api_key: str = "", *, draft: bool = False,
+                      purpose: str | None = None,
+                      kind: str | None = None,
+                      provider: str | None = None) -> dict:
     """Возвращает {"ok", "http_status", "latency_ms", "model"[, "error"]}.
 
     MODEL-ROUTING-UX-01: блок принимается, если он legacy-known ИЛИ разрешается
@@ -532,6 +629,12 @@ async def probe_block(block: str, base_url: str = "", model: str = "",
     base/model/key имеют приоритет (проба до сохранения), пустые поля
     добираются из разрешённого профиля; неполный профиль → честный
     ``not_configured``, а не ``неизвестный блок``.
+
+    P0 25.12.2026: ``draft=True`` — проверка именно видимого черновика. В
+    этом режиме НИКОГДА не подставляются сохранённые base_url/model; ключ
+    сохранённого профиля допустим только для того же host (смена сервера
+    не передаёт прежний секрет новому получателю). Рабочая конфигурация не
+    изменяется.
     """
     import time
     started = time.monotonic()
@@ -542,6 +645,7 @@ async def probe_block(block: str, base_url: str = "", model: str = "",
             "http_status": http_status,
             "latency_ms": int((time.monotonic() - started) * 1000),
             "model": model,
+            "checked_at": _utc_now_iso(),
         }
         if error:
             out["error"] = error
@@ -550,65 +654,149 @@ async def probe_block(block: str, base_url: str = "", model: str = "",
 
     legacy = block in KNOWN_BLOCKS
     profile = None
-    if legacy:
-        # S10.13-10: выделенные LLM Интеллекта при пустых base/model зеркалят
-        # runtime-фолбэк на основную модель (до резолва ключа/сети).
-        base_url, model = _intel_probe_fallback(block, base_url, model)
-    else:
-        profile = _resolve_reference_profile(block)
-        if profile is None:
-            return _result(False, None, "неизвестный блок")
-        # Переданные UI несохранённые значения не перетираем.
-        if not (base_url or "").strip():
-            base_url = profile.base_url
-        if not (model or "").strip():
-            model = profile.model
 
-    # Добираем недостающие base/model legacy-блока из резолвера (direct_*,
-    # intel_*), не трогая уже переданные поля. Профиль также несёт
-    # назначение/роль/подключение для единой проверки возможности чата.
-    if legacy:
-        resolved = profile or _resolve_reference_profile(block)
-        if resolved is not None:
-            profile = resolved
-            if not (base_url or "").strip():
-                base_url = resolved.base_url
-            if not (model or "").strip():
-                model = resolved.model
-
-    # 10.11 (ADR-1011-1): UI не перепечатывает сохранённый секрет (R17) —
-    # пустой api_key → сохранённый ключ legacy-блока либо канонического профиля.
-    if not (api_key or "").strip():
-        api_key = (_saved_api_key(block, profile) if profile is not None
-                   else _saved_api_key(block))
-    if not (api_key or "").strip() and profile is not None:
-        api_key = profile.api_key or ""
-
-    # media_share — не сетевой LLM: проверяем, что секрет задан.
+    # media_share — не сетевой LLM: проверяем, что секрет задан (видимый
+    # черновик в draft-режиме, иначе сохранённый секрет).
     if block == "media_share":
-        if api_key:
+        key = (api_key or "").strip()
+        if not key:
+            key = _saved_api_key(block)
+        if key:
             return _result(True, 200)
-        return _result(False, None, "секрет подписи не задан")
+        msg = "Укажите ключ доступа."
+        return _result(False, None, msg, status="not_configured",
+                       error_category="not_configured", user_message=msg)
 
     # MAJOR-1: search_keys НЕ требует base_url — ходит на фиксированные
     # Exa/Tavily; ветка обрабатывается ДО проверки base_url.
     # MINOR-2: суффикс `:tavily`/`:exa` тестирует КОНКРЕТНЫЙ ключ.
     if block.startswith("search_keys"):
-        provider = None
+        search_provider = None
         if ":" in block:
-            provider = block.split(":", 1)[1]
-            if provider not in ("tavily", "exa"):
+            search_provider = block.split(":", 1)[1]
+            if search_provider not in ("tavily", "exa"):
                 return _result(False, None, "неизвестный блок")
+        key = (api_key or "").strip() or _saved_api_key(block)
+        if draft and not key:
+            msg = "Укажите API-ключ подключения."
+            return _result(False, None, msg, status="not_configured",
+                           error_category="not_configured", user_message=msg)
         try:
             async with httpx.AsyncClient(timeout=_TIMEOUT_SECONDS) as client:
                 resp = await _probe_search(client, (base_url or "").strip(),
-                                           api_key, provider=provider)
-        except httpx.HTTPError as exc:
-            return _result(False, None, sanitize_error(str(exc), api_key))
+                                           key, provider=search_provider)
+        except Exception as exc:
+            from services import provider_routing as _routing
+            classified = _routing.classify_transport_error(exc)
+            return _result(
+                False, None, sanitize_error(str(exc), key),
+                error_category=classified.category,
+                error_code=(classified.error_code or ""),
+                user_message=(classified.user_message
+                              or _routing.provider_user_message(
+                                  classified.category)))
         if resp.status_code < 400:
             return _result(True, resp.status_code)
-        return _result(False, resp.status_code,
-                       sanitize_error(resp.text, api_key))
+        from services import provider_routing as _routing
+        classified = _routing.classify_provider_error(
+            resp.status_code,
+            body=sanitize_error(resp.text, key),
+            headers=dict(resp.headers or {}),
+            request_id=_routing.extract_request_id(resp.headers, resp.text))
+        return _result(
+            False, resp.status_code, sanitize_error(resp.text, key),
+            error_category=classified.category,
+            error_code=(classified.error_code or ""),
+            user_message=(classified.user_message
+                          or _routing.provider_user_message(
+                              classified.category)),
+            retry_after_seconds=classified.retry_after_seconds,
+            request_id=classified.request_id)
+
+    if draft:
+        if not legacy:
+            profile = _resolve_reference_profile(block)
+        elif block in _LLM_BLOCKS or block in _EMBEDDING_BLOCKS:
+            profile = _resolve_reference_profile(block)
+        base = (base_url or "").strip()
+        mdl = (model or "").strip()
+        if not base:
+            msg = "Укажите адрес сервера подключения."
+            return _result(False, None, msg, status="not_configured",
+                           error_category="not_configured",
+                           user_message=msg)
+        if not mdl:
+            msg = "Укажите идентификатор модели."
+            return _result(False, None, msg, status="not_configured",
+                           error_category="not_configured",
+                           user_message=msg)
+        base_url, model = base, mdl
+        if not (api_key or "").strip():
+            saved_base = _saved_base_url(block, profile)
+            same_host = bool(saved_base
+                             and _same_endpoint_host(saved_base, base))
+            if same_host:
+                api_key = (_saved_api_key(block, profile)
+                           if profile is not None else _saved_api_key(block))
+                if not api_key and profile is not None:
+                    api_key = profile.api_key or ""
+            if not (api_key or "").strip():
+                msg = ("Укажите API-ключ для нового адреса сервера."
+                       if saved_base and not same_host
+                       else "Укажите API-ключ подключения.")
+                return _result(
+                    False, None, msg, status="not_configured",
+                    error_category=("missing_api_key" if saved_base
+                                    else "not_configured"),
+                    user_message=msg)
+    else:
+        if legacy:
+            # S10.13-10: выделенные LLM Интеллекта при пустых base/model
+            # зеркалят runtime-фолбэк на основную модель (до резолва ключа).
+            base_url, model = _intel_probe_fallback(block, base_url, model)
+        else:
+            profile = _resolve_reference_profile(block)
+            if profile is None:
+                return _result(False, None, "неизвестный блок")
+            # Переданные UI несохранённые значения не перетираем.
+            if not (base_url or "").strip():
+                base_url = profile.base_url
+            if not (model or "").strip():
+                model = profile.model
+
+        # Добираем недостающие base/model legacy-блока из резолвера (direct_*,
+        # intel_*), не трогая уже переданные поля. Профиль также несёт
+        # назначение/роль/подключение для единой проверки возможности чата.
+        if legacy:
+            resolved = profile or _resolve_reference_profile(block)
+            if resolved is not None:
+                profile = resolved
+                if not (base_url or "").strip():
+                    base_url = resolved.base_url
+                if not (model or "").strip():
+                    model = resolved.model
+
+        # 10.11 (ADR-1011-1): UI не перепечатывает сохранённый секрет (R17) —
+        # пустой api_key → сохранённый ключ legacy-блока либо канонического
+        # профиля.
+        if not (api_key or "").strip():
+            api_key = (_saved_api_key(block, profile) if profile is not None
+                       else _saved_api_key(block))
+        if not (api_key or "").strip() and profile is not None:
+            api_key = profile.api_key or ""
+
+    kind_name = (str(kind or "").strip().lower() or None)
+    if kind_name is None:
+        if block == "transcribe_groq":
+            kind_name = "stt"
+        elif block in _EMBEDDING_BLOCKS:
+            kind_name = "embeddings"
+        elif purpose:
+            kind_name = _kind_from_purpose(purpose)
+        elif profile is not None and getattr(profile, "purpose", ""):
+            kind_name = _kind_from_purpose(profile.purpose)
+        else:
+            kind_name = "chat"
 
     # ADR-109-3: chat/embeddings/stt — единый probe_openai.
     #   * transcribe_groq — Whisper-модель принимает только
@@ -616,14 +804,10 @@ async def probe_block(block: str, base_url: str = "", model: str = "",
     #   * transcribe_openrouter — расшифровка идёт через chat.completions с
     #     input_audio (см. openrouter_transcriber), поэтому chat-probe корректен;
     #   * embeddings — POST /embeddings; остальные — POST /chat/completions.
-    if block == "transcribe_groq":
-        kind = "stt"
-    elif block in _EMBEDDING_BLOCKS:
-        kind = "embeddings"
-    else:
-        kind = "chat"
+    kind_value = kind_name or "chat"
     meta = {
-        "purpose": (profile.purpose if profile is not None else None),
+        "purpose": (purpose if purpose else
+                    (profile.purpose if profile is not None else None)),
         "slot": (profile.slot or profile.name if profile is not None else block),
         "role": (profile.role if profile is not None else ""),
         "task_id": (profile.task_id if profile is not None else ""),
@@ -644,16 +828,20 @@ async def probe_block(block: str, base_url: str = "", model: str = "",
     except Exception:
         call_meta = {}
     result = await probe_openai(
-        base_url, api_key, model, kind=kind,
+        base_url, api_key, model, kind=kind_value,
         timeout=_TIMEOUT_SECONDS, **call_meta)
     extra = {}
     for field in ("status", "requested_model", "returned_model", "dims",
                   "note", "error_category", "error_code",
                   "retry_after_seconds", "capability_reason",
                   "capability_denied", "synthetic", "result_source",
-                  "probe_skipped"):
+                  "probe_skipped", "request_id", "user_message", "checked_at"):
         if field in result:
             extra[field] = result[field]
+    if provider:
+        extra["provider"] = str(provider)
+    if draft:
+        extra["draft"] = True
     return _result(result["ok"], result["http_status"],
                    result.get("error"), **extra)
 

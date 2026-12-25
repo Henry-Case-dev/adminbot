@@ -457,16 +457,20 @@ def api_type_supported(route: VisionRoute) -> bool:
     return normalized_api_type(route) in SUPPORTED_API_TYPES
 
 
-def route_config_problem(route: VisionRoute) -> str:
+def route_config_problem(route: VisionRoute, *, has_key: bool | None = None) -> str:
     """Локальная (без сети) проверка конфигурации маршрута → класс проблемы.
 
     Классы (D5 «конфигурация» различима): '' | not_configured |
-    api_type_unsupported | vision_key_missing."""
+    api_type_unsupported | vision_key_missing.
+
+    P0 25.12.2026: ``has_key`` позволяет проверить черновик с переданным
+    ключом, не подменяя сохранённый профиль."""
     if not route.base_url or not route.model:
         return "not_configured"
     if not api_type_supported(route):
         return "api_type_unsupported"
-    if not api_key_for(route):
+    key_present = bool(api_key_for(route)) if has_key is None else bool(has_key)
+    if not key_present:
         main_base, _m, _p = _main_route()
         if route.source == "dedicated" and \
                 _vision_endpoint_is_dedicated(_vision_base_url(), main_base):
@@ -1009,7 +1013,8 @@ def _classify_success(body, route: VisionRoute) -> CapabilityVerdict:
 
 
 async def probe_connection(route: VisionRoute | None = None, *,
-                           transport=None) -> CapabilityVerdict:
+                           transport=None, api_key: str | None = None,
+                           store: bool = True) -> CapabilityVerdict:
     """«Проверить подключение» (D4/T-5103, ревизия P0 D3–D5): доступность
     модели и поддержка image input — РАЗДЕЛЬНЫЕ ступени по реальному ответу:
 
@@ -1050,7 +1055,8 @@ async def probe_connection(route: VisionRoute | None = None, *,
                 retry_after=min(VISION_RATE_LIMIT_RETRY_AFTER_MAX_SECONDS,
                                 float(cooldown)),
                 rate_limit_streak=streak)
-        store_capability(route, verdict)
+        if store:
+            store_capability(route, verdict)
         _emit_probe(verdict, route)
         return verdict
 
@@ -1059,12 +1065,13 @@ async def probe_connection(route: VisionRoute | None = None, *,
                                  time.monotonic(), detail)
 
     # 0) Конфигурация (D2/D13): чужой ключ/неподдерживаемый тип не уходят.
-    problem = route_config_problem(route)
+    resolved_key = api_key if api_key is not None else api_key_for(route)
+    problem = route_config_problem(route, has_key=bool(resolved_key))
     if problem:
         return _finish(_transient(problem))
 
     url = chat_completions_url(route.base_url)
-    key = api_key_for(route)
+    key = resolved_key
     headers = {"Authorization": f"Bearer {key}"} if key else {}
     images = probe_images()
 

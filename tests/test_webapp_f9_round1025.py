@@ -106,8 +106,10 @@ class TestD4SingleComponent:
         assert 'scope="chat"' in INDEX
 
     def test_css(self):
-        for cls in (".secret-field {", ".secret-field__mask",
-                    ".secret-field__actions"):
+        # P0 25.12.2026: маска внутри поля, глаз внутри поля, ошибка под полем.
+        for cls in (".secret-field {", ".secret-field__wrap",
+                    ".secret-field__input", ".secret-field__reveal",
+                    ".secret-field__error"):
             assert cls in CSS, cls
 
 

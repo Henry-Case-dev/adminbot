@@ -1709,6 +1709,11 @@ class StatusService:
                 chat_id=chat_id, chat_scope_allowed=chat_scope_allowed)
             intents_snap = await self.intent_snapshot(
                 chat_id=chat_id, chat_scope_allowed=chat_scope_allowed)
+        try:
+            from services import provider_routing as _pr_runtime
+            llm_runtime = _pr_runtime.runtime_route_snapshot()
+        except Exception:      # pragma: no cover - диагностика fail-open
+            llm_runtime = None
         return {
             "bot": {
                 "uptime_seconds": round(time.monotonic()
@@ -1728,6 +1733,9 @@ class StatusService:
             },
             "server": self._server_metrics(),
             "llm": cards,
+            # P0 25.12.2026 (§7): фактическое состояние маршрута (работает
+            # резерв/основная) для согласованного показа в разделе статуса.
+            "llm_runtime": llm_runtime,
             # Хотфикс-3 (T-2501): процессные числа LLM (таймауты/fallback).
             "llm_stats": llm_stats_field,
             "permsoc": permsoc,

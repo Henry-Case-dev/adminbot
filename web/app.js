@@ -127,6 +127,18 @@
   function hasSecretMask(v) {
     return String(v == null ? '' : v).indexOf(SECRET_MASK) !== -1;
   }
+  // P0 25.12.2026: отпечаток нового черновика секрета для инвалидации
+  // проверки. Храним только необратимый хеш+длину, не сам секрет: после
+  // сохранения значение очищается из состояния, а след в памяти не остаётся.
+  function secretDraftDigest(v) {
+    var s = String(v == null ? '' : v);
+    var h = 2166136261 >>> 0;
+    for (var i = 0; i < s.length; i++) {
+      h ^= s.charCodeAt(i);
+      h = Math.imul(h, 16777619) >>> 0;
+    }
+    return h.toString(36) + ':' + s.length;
+  }
   // UPD3-fix (L-2): подсказка, когда в поле — маска/композит секрета.
   // Значение НЕ сохранено — сообщение объясняет, что делать (иначе «Уже
   // сохранено» вводит в заблуждение и ввод молча теряется).
@@ -179,6 +191,71 @@
   // (last4 есть) / «Ключ установлен» (configured без last4) / «Не настроен».
   // Вход: `{configured,last4}` ЛИБО непустое не-объектное значение ЛИБО пусто.
   // Сырой секрет сюда не попадает (R17); маска — НЕ значение input (§50).
+  // P0 25.12.2026: отпечаток видимого черновика подключения — прежний
+  // результат проверки перестаёт относиться к конфигурации при изменении
+  // любого значимого поля.
+
+  function connectionFingerprintOf(draft) {
+    var d = draft || {};
+    return JSON.stringify({
+      name: String(d.name == null ? '' : d.name).trim(),
+      provider: String(d.provider == null ? '' : d.provider).trim(),
+      base_url: String(d.base_url == null ? '' : d.base_url).trim(),
+      model: String(d.model == null ? '' : d.model).trim(),
+      purpose: String(d.purpose == null ? '' : d.purpose).trim() || 'chat',
+      api_key: String(d.api_key == null ? '' : d.api_key),
+    });
+  }
+
+  // P0 §7/§8: человеческое состояние доступности по результату probe.
+  // Категория приходит с сервера (единая классификация); цвет — только
+  // дополнительный признак, рядом всегда текст и глиф.
+  function providerResultStatus(res) {
+    if (!res) {
+      return { state: 'unchecked', text: 'Не проверено',
+               cls: 'badge-muted', glyph: '○' };
+    }
+    if (res.ok) {
+      return { state: 'available', text: 'Доступна',
+               cls: 'badge-ok', glyph: '●' };
+    }
+    var cat = String(res.category || res.error_category || '');
+    if (cat === 'auth') {
+      return { state: 'auth_error', text: 'Ошибка авторизации',
+               cls: 'badge-err', glyph: '■' };
+    }
+    if (cat === 'insufficient_balance' || cat === 'insufficient_user_quota'
+        || cat === 'quota_exhausted') {
+      return { state: 'insufficient_funds', text: 'Недостаточно средств',
+               cls: 'badge-err', glyph: '■' };
+    }
+    if (cat === 'rate_limit' || cat === 'budget_limit') {
+      return { state: 'limit', text: 'Превышен лимит',
+               cls: 'badge-warn', glyph: '▲' };
+    }
+    if (cat === 'server_error' || cat === 'transient_transport'
+        || cat === 'timeout' || cat === 'circuit_open'
+        || cat === 'priority_deferred' || cat === 'bad_response') {
+      return { state: 'temporarily_unavailable',
+               text: 'Временно недоступна', cls: 'badge-warn', glyph: '▲' };
+    }
+    if (cat === 'bad_url' || cat === 'dns_error' || cat === 'tls_error'
+        || cat === 'connection_error') {
+      return { state: 'no_connection', text: 'Нет соединения',
+               cls: 'badge-err', glyph: '■' };
+    }
+    if (cat === 'not_configured' || cat === 'missing_api_key'
+        || cat === 'config_defect' || cat === 'unsupported_capability'
+        || cat === 'incompatible_request' || cat === 'bad_request'
+        || cat === 'context_overflow' || cat === 'model_not_found'
+        || cat === 'model_access') {
+      return { state: 'config_error', text: 'Ошибка конфигурации',
+               cls: 'badge-err', glyph: '■' };
+    }
+    return { state: 'error', text: 'Ошибка проверки',
+             cls: 'badge-err', glyph: '■' };
+  }
+
   function secretDisplayOf(v) {
     var configured = false;
     var tail = '';
@@ -8503,6 +8580,7 @@
       textRouting: null,
       textTasks: [],
       effectiveSlots: null,
+      runtimeRouting: null,
       neuralLlmExpanded: {},
       textRoutingLoading: false,
       textRoutingError: false,
@@ -8514,6 +8592,8 @@
         // R05-UX: persistent per-block save error (failure keeps inputs/drafts;
         // user can retry with the same «Сохранить» button).
         blockSaveError: {},
+        // P0 25.12.2026: ошибки полей блока (под полем) и статус секретов.
+        blockFieldErrors: {},
         // MODEL-SWAP-01..05: смена embedding-модели — предупреждение,
         // подтверждение и фоновая перестройка. Значения — только снимки
         // существующих API (GET /api/memory/embedding-change[/preview]);
@@ -8535,6 +8615,8 @@
         modelTaskDraft: null,
         modelTaskDirty: false,
         modelTaskSaving: false,
+        modelTaskTesting: false,
+        modelTaskCheck: null,
         modelTaskError: '',
         modelTaskReturnFocus: null,
         serviceRoleBusy: false,
@@ -8545,8 +8627,13 @@
         connectionEditorOpen: false,
         connectionEditingId: null,
         connectionDraft: null,
+        connectionDraftBase: null,
         connectionSaving: false,
+        connectionTesting: false,
         connectionError: '',
+        connectionFieldErrors: {},
+        connectionTestResult: null,
+        connectionTestFingerprint: '',
         connectionReturnFocus: null,
         // EVOL-044 (W11): перенос строк в редакторе длинного промпта.
         // По умолчанию перенос включён (как раньше); опция — только для
@@ -8805,6 +8892,7 @@
         // BYOK-UI (F-7 T-856): ключ чата — для локального админа
         ownKeyDraft: '',
         ownKeySaving: false,
+        ownKeyError: '',
         keyStatusOwn: null,           // GET /api/config/keys/status
         // «Доступы» (F-7 T-857): локальные админы активного чата
         chatLocalAdmins: [],
@@ -11148,6 +11236,110 @@
         if (!hosted.length) return [];
         return [{ id: 'role_editors', title: 'Редактор подключения',
                   section: 'text', blocks: hosted }];
+      },
+      // ── P0 25.12.2026: редактор подключения ────────────────────────────
+      connectionEditorSavedKey: function () {
+        var id = this.connectionEditingId;
+        if (!id) return { configured: false, last4: '' };
+        var conn = (this.modelConnections || []).filter(function (c) {
+          return String(c && c.id) === String(id);
+        })[0];
+        return {
+          configured: !!(conn && conn.has_key),
+          last4: (conn && conn.key_last4) || '',
+        };
+      },
+      connectionEditorFingerprint: function () {
+        return connectionFingerprintOf(this.connectionDraft);
+      },
+      connectionDraftDirty: function () {
+        var d = this.connectionDraft;
+        if (!d) return false;
+        var base = this.connectionDraftBase || {};
+        var fields = ['name', 'provider', 'base_url', 'model', 'purpose'];
+        for (var i = 0; i < fields.length; i++) {
+          var f = fields[i];
+          var a = String(d[f] == null ? '' : d[f]).trim();
+          var b = String(base[f] == null ? '' : base[f]).trim();
+          if (f === 'purpose') {
+            a = a || 'chat';
+            b = b || 'chat';
+          }
+          if (a !== b) return true;
+        }
+        return String(d.api_key || '') !== '';
+      },
+      connectionTestFresh: function () {
+        var r = this.connectionTestResult;
+        if (!r) return null;
+        if (!this.connectionTestFingerprint) return null;
+        if (this.connectionTestFingerprint
+            !== connectionFingerprintOf(this.connectionDraft)) {
+          return null;
+        }
+        var st = providerResultStatus(r);
+        var detail = String(r.user_message || '').trim();
+        var text = st.text;
+        if (!r.ok && detail && detail !== text) text = text + ' — ' + detail;
+        var meta = [];
+        if (r.latency_ms != null) meta.push(Number(r.latency_ms) + ' мс');
+        if (r.checked_at && this.fmtTs) meta.push(this.fmtTs(r.checked_at));
+        var tech = [];
+        if (r.error_code) tech.push('код: ' + r.error_code);
+        if (r.http_status != null) tech.push('HTTP ' + r.http_status);
+        if (r.request_id) tech.push('запрос: ' + r.request_id);
+        if (r.checked_at) tech.push('время: ' + r.checked_at);
+        return {
+          ok: !!r.ok,
+          text: text,
+          statusText: st.text,
+          meta: meta.join(' · '),
+          state: st.state,
+          cls: st.cls,
+          glyph: st.glyph,
+          category: r.error_category || r.category || '',
+          technical: tech.join(' · '),
+        };
+      },
+      connectionEditorStatus: function () {
+        if (this.connectionTesting) {
+          return { state: 'checking', cls: 'badge-info',
+                   text: 'Проверка…', glyph: '…' };
+        }
+        var fresh = this.connectionTestFresh;
+        if (fresh) {
+          return { state: fresh.state, cls: fresh.cls,
+                   text: fresh.statusText, glyph: fresh.glyph };
+        }
+        if (this.connectionDraftDirty) {
+          if (this.connectionTestResult) {
+            return { state: 'stale', cls: 'badge-muted',
+                     text: 'Данные устарели', glyph: '◌' };
+          }
+          return { state: 'changed', cls: 'badge-warn',
+                   text: 'Есть изменения', glyph: '●' };
+        }
+        if (this.connectionEditingId) {
+          if (!this.connectionEditorSavedKey.configured) {
+            return { state: 'unconfigured', cls: 'badge-muted',
+                     text: 'Не настроено', glyph: '○' };
+          }
+          return { state: 'unchecked', cls: 'badge-muted',
+                   text: 'Не проверено', glyph: '○' };
+        }
+        return { state: 'unconfigured', cls: 'badge-muted',
+                 text: 'Не настроено', glyph: '○' };
+      },
+      connectionEditorCheckWhen: function () {
+        var fresh = this.connectionTestFresh;
+        if (fresh && fresh.meta) return fresh.meta;
+        if (this.connectionEditingId) {
+          var meta = (this.blockTestMeta
+            && this.blockTestMeta['connection:' + this.connectionEditingId])
+            || null;
+          if (meta && meta.at && this.fmtTs) return this.fmtTs(meta.at);
+        }
+        return '';
       },
       modelTaskEditorTask: function () {
         var id = this.modelTaskId;
@@ -20349,9 +20541,15 @@
         }
       },
       saveOwnKey: async function () {
+        if (this.ownKeySaving) return;
         var value = (this.ownKeyDraft || '').trim();
+        this.ownKeyError = '';
         if (!value) {
-          this.toast('Введите новый ключ чата', 'warn');
+          this.ownKeyError = 'Введите API-ключ';
+          return;
+        }
+        if (hasSecretMask(value)) {
+          this.ownKeyError = SECRET_MASK_HINT;
           return;
         }
         this.ownKeySaving = true;
@@ -20361,23 +20559,29 @@
             body: JSON.stringify({ key_name: 'keys.llm_api_key', value: value }),
           });
           this.ownKeyDraft = '';
+          this.ownKeyError = '';
           this.toast('Ключ чата сохранён', 'ok');
           await this.loadKeyStatus();
         } catch (e) {
-          this.toast('Ошибка: ' + e.message, 'err');
+          this.ownKeyError = (e && e.message) || 'Не удалось сохранить ключ';
+          this.toast('Ошибка: ' + ((e && e.message) || e), 'err');
         } finally {
           this.ownKeySaving = false;
         }
       },
       deleteOwnKey: async function () {
-        if (!window.confirm('Удалить ключ чата? Чат вернётся к глобальному ключу (если разрешён).')) return;
+        if (this.ownKeySaving) return;
+        if (!window.confirm('Отозвать ключ чата? Чат вернётся к глобальному ключу (если разрешён).')) return;
         this.ownKeySaving = true;
+        this.ownKeyError = '';
         try {
           await this.api('/api/config/keys/own/keys.llm_api_key', { method: 'DELETE' });
-          this.toast('Ключ чата удалён', 'ok');
+          this.ownKeyDraft = '';
+          this.toast('Ключ чата отозван', 'ok');
           await this.loadKeyStatus();
         } catch (e) {
-          this.toast('Ошибка: ' + e.message, 'err');
+          this.ownKeyError = (e && e.message) || 'Не удалось отозвать ключ';
+          this.toast('Ошибка: ' + ((e && e.message) || e), 'err');
         } finally {
           this.ownKeySaving = false;
         }
@@ -22313,6 +22517,25 @@
       },
       closeRoleSettings: function (roleId) {
         var blockId = roleId === 'service' ? 'service_models' : 'direct';
+        // P0 §3: «Отмена» сбрасывает несохранённые правки и выходит из
+        // редактирования (сохранённые значения и маска ключа не меняются).
+        var self = this;
+        var block = (this.providerBlocks || []).filter(function (b) {
+          return b && b.id === blockId;
+        })[0];
+        if (block) {
+          if (typeof this._clearBlockDrafts === 'function') {
+            this._clearBlockDrafts(block);
+          }
+          var ids = [block.id];
+          (block.subBlocks || []).forEach(function (sb) {
+            if (sb && sb.id) ids.push(sb.id);
+          });
+          ids.forEach(function (id) {
+            if (self.blockFieldErrors) delete self.blockFieldErrors[id];
+            if (self.blockSaveError) delete self.blockSaveError[id];
+          });
+        }
         this.connectionSettingsOpen[blockId] = false;
         this.restoreRoleEditorFocus(roleId);
       },
@@ -22389,11 +22612,56 @@
           ? { cls: 'badge-ok', text: 'Настроено' }
           : { cls: 'badge-warn', text: 'Не настроено' };
       },
+      runtimeReserveInfo: function () {
+        var r = this.runtimeRouting;
+        if (!r || r.active !== 'reserve' || !r.active_reserve) return null;
+        return r;
+      },
+      runtimeReserveLine: function () {
+        var r = this.runtimeReserveInfo();
+        if (!r) return '';
+        var parts = [];
+        var serving = String(r.model || r.reserve_model || 'резервная модель');
+        if (r.provider || r.reserve_provider) {
+          serving += ' (' + (r.provider || r.reserve_provider) + ')';
+        }
+        parts.push('Работает резерв: ' + serving);
+        var reason = String(r.reason_message || '').trim();
+        if (!reason && r.reason_category) {
+          var st0 = providerResultStatus(
+            { ok: false, error_category: r.reason_category });
+          reason = st0.text;
+        }
+        var primary = String(r.primary_model || '').trim();
+        parts.push('основная' + (primary ? ' ' + primary : '')
+                   + ' недоступна' + (reason ? ': ' + reason : ''));
+        if (r.at && typeof this.fmtTs === 'function') {
+          var when = this.fmtTs(r.at);
+          if (when) parts.push('с ' + when);
+        }
+        return parts.join(' · ');
+      },
+      runtimeReserveDetail: function () {
+        return this.runtimeReserveLine();
+      },
       modelRoleCheckStatus: function (roleId) {
         var target = roleId === 'service' ? 'service_primary' : 'direct_main';
         var testing = !!(this.blockTesting && this.blockTesting[target]);
         if (testing) {
-          return { state: 'checking', cls: 'badge-muted', text: 'Проверка…', detail: '' };
+          return { state: 'checking', cls: 'badge-muted', text: 'Проверка…', detail: '', detail_cls: 'text-gray-400' };
+        }
+        // P0 §7: фактический рабочий запрос сообщил, что обслуживает резерв
+        // (основная недоступна). Это реальный факт runtime, а не проверка.
+        if (roleId === 'answers'
+            && typeof this.runtimeReserveInfo === 'function'
+            && this.runtimeReserveInfo()) {
+          return {
+            state: 'reserve_active', cls: 'badge-warn',
+            text: 'Работает резерв',
+            detail: this.runtimeReserveLine(),
+            detail_cls: 'text-amber-300',
+            at: this.runtimeReserveInfo().at || null,
+          };
         }
         var results = this.blockResults || {};
         var meta = (this.blockTestMeta && this.blockTestMeta[target]) || null;
@@ -22402,15 +22670,27 @@
             ? { ok: this.blockTestMeta[target].ok, text: this.blockTestMeta[target].text }
             : null);
         if (res) {
+          var st = providerResultStatus(res);
+          var parts = [];
+          var msg = String(res.user_message || res.text || '').trim();
+          if (msg) parts.push(msg);
+          if (res.latency_ms != null && isFinite(Number(res.latency_ms))) {
+            parts.push('задержка ' + Math.round(Number(res.latency_ms)) + ' мс');
+          }
+          if (meta && meta.at && typeof this.fmtTs === 'function') {
+            var when = this.fmtTs(meta.at);
+            if (when) parts.push('проверено ' + when);
+          }
           return {
-            state: res.ok ? 'ok' : 'error',
-            cls: res.ok ? 'badge-ok' : 'badge-err',
-            text: res.ok ? 'Проверено' : 'Ошибка проверки',
-            detail: res.text || '',
+            state: res.ok ? 'ok' : st.state,
+            cls: st.cls,
+            text: st.text,
+            detail: parts.join(' · '),
+            detail_cls: res.ok ? 'text-green-400' : 'text-red-400',
             at: meta && meta.at ? meta.at : null,
           };
         }
-        return { state: 'unchecked', cls: 'badge-muted', text: 'Не проверено', detail: '' };
+        return { state: 'unchecked', cls: 'badge-muted', text: 'Не проверено', detail: '', detail_cls: 'text-gray-400' };
       },
       modelRolePrimary: function (roleId) {
         var role = this.textRoutingRole(roleId);
@@ -22485,6 +22765,9 @@
         if (data && Object.prototype.hasOwnProperty.call(data, 'effective_slots')) {
           this.effectiveSlots = data.effective_slots || null;
         }
+        if (data && Object.prototype.hasOwnProperty.call(data, 'runtime')) {
+          this.runtimeRouting = data.runtime || null;
+        }
         if (this.modelTaskId && !this.modelTaskEditorTask) {
           this.modelTaskId = '';
           this.modelTaskDraft = null;
@@ -22525,7 +22808,7 @@
         return !!(data
           && Object.prototype.hasOwnProperty.call(data, 'connections'));
       },
-      // ── MR-COMPLETE-03: arbitrary connection CRUD ──────────────────────
+      // ── MR-COMPLETE-03 / P0: arbitrary connection CRUD ─────────────────
       openConnectionEditor: function (conn, ev) {
         // Programmatic modal opening while scope is open must not leave the
         // scope list/portal underneath the dialog.
@@ -22548,14 +22831,20 @@
         } catch (eBack) { back = null; }
         this.connectionReturnFocus = back || null;
         this.connectionEditingId = conn ? String(conn.id) : null;
-        this.connectionDraft = {
+        this.connectionDraftBase = {
           name: conn ? (conn.name || '') : '',
+          provider: conn ? (conn.provider || '') : '',
           base_url: conn ? (conn.base_url || '') : '',
           model: conn ? (conn.model || '') : '',
           purpose: conn ? (conn.purpose || 'chat') : 'chat',
-          api_key: '',
         };
+        this.connectionDraft = Object.assign({}, this.connectionDraftBase,
+                                             { api_key: '' });
         this.connectionError = '';
+        this.connectionFieldErrors = {};
+        this.connectionTestResult = null;
+        this.connectionTestFingerprint = '';
+        this.connectionTesting = false;
         this.connectionEditorOpen = true;
         if (typeof this.$nextTick === 'function') {
           this.$nextTick(function () {
@@ -22565,29 +22854,91 @@
         }
       },
       closeConnectionEditor: function (force) {
-        if (!force && this.connectionSaving) return;
+        if (!force && (this.connectionSaving || this.connectionTesting)) return;
         var back = this.connectionReturnFocus || null;
         this.connectionEditorOpen = false;
         this.connectionEditingId = null;
         this.connectionDraft = null;
+        this.connectionDraftBase = null;
         this.connectionError = '';
+        this.connectionFieldErrors = {};
+        this.connectionTestResult = null;
+        this.connectionTestFingerprint = '';
+        this.connectionTesting = false;
         this.connectionReturnFocus = null;
         if (back) _restoreOverlayFocus(back);
       },
+      onConnectionFieldInput: function (field) {
+        if (this.connectionFieldErrors && this.connectionFieldErrors[field]) {
+          var next = Object.assign({}, this.connectionFieldErrors);
+          delete next[field];
+          this.connectionFieldErrors = next;
+        }
+        if (this.connectionError) this.connectionError = '';
+      },
+      onConnectionKeyInput: function (value) {
+        if (!this.connectionDraft) return;
+        this.connectionDraft.api_key = String(value == null ? '' : value);
+        this.onConnectionFieldInput('api_key');
+      },
+      _connectionValidateDraft: function (draft) {
+        var errors = {};
+        if (!String(draft.name || '').trim()) {
+          errors.name = 'Укажите название подключения';
+        }
+        var url = String(draft.base_url || '').trim();
+        if (!url) {
+          errors.base_url = 'Укажите адрес сервера';
+        } else if (!/^https?:\/\//i.test(url)) {
+          errors.base_url = 'Адрес должен начинаться с http:// или https://';
+        }
+        if (!String(draft.model || '').trim()) {
+          errors.model = 'Укажите идентификатор модели';
+        }
+        if (!this.connectionEditingId && !String(draft.api_key || '').trim()) {
+          errors.api_key = 'Введите API-ключ';
+        }
+        return errors;
+      },
+      _connectionMapServerError: function (msg) {
+        var text = String(msg || '');
+        var errors = {};
+        if (/назван/i.test(text)) errors.name = text;
+        if (/адрес|url|https/i.test(text)) errors.base_url = text;
+        if (/модел/i.test(text)) errors.model = text;
+        if (/провайдер/i.test(text)) errors.provider = text;
+        if (/ключ|api-ключ/i.test(text)) errors.api_key = text;
+        if (Object.keys(errors).length) this.connectionFieldErrors = errors;
+        return Object.keys(errors).length > 0;
+      },
       saveConnection: async function () {
-        if (this.connectionSaving || !this.connectionDraft) return;
+        if (this.connectionSaving || this.connectionTesting
+            || !this.connectionDraft) return;
         var editing = this.connectionEditingId;
         var draft = this.connectionDraft;
+        var errors = this._connectionValidateDraft(draft);
+        if (Object.keys(errors).length) {
+          this.connectionFieldErrors = errors;
+          this.connectionError = 'Проверьте выделенные поля';
+          return;
+        }
+        var key = String(draft.api_key || '').trim();
+        if (key && hasSecretMask(key)) {
+          this.connectionFieldErrors = { api_key: SECRET_MASK_HINT };
+          return;
+        }
         var body = {
           name: String(draft.name || '').trim(),
           base_url: String(draft.base_url || '').trim(),
           model: String(draft.model || '').trim(),
           purpose: String(draft.purpose || 'chat').trim() || 'chat',
+          provider: String(draft.provider || '').trim(),
         };
-        var key = String(draft.api_key || '').trim();
         if (key) body.api_key = key;
+        var snapshot = Object.assign({}, draft);
         this.connectionSaving = true;
         this.connectionError = '';
+        this.connectionFieldErrors = {};
         try {
           var data;
           if (editing) {
@@ -22601,13 +22952,160 @@
               method: 'POST', global: true, body: JSON.stringify(body),
             });
           }
-          this.applyRoutingMutation(data);
+          // Сохранённое значение нового секрета больше не держим в
+          // состоянии фронтенда; маска придёт из перечитанного снимка.
+          if (this.connectionDraft) this.connectionDraft.api_key = '';
+          this.connectionTestResult = null;
+          this.connectionTestFingerprint = '';
+          await this.applyRoutingMutation(data);
+          var saved = null;
+          if (editing) {
+            saved = (this.modelConnections || []).filter(function (c) {
+              return String(c.id) === String(editing);
+            })[0];
+          }
+          if (editing && saved) {
+            this.connectionEditingId = String(saved.id);
+            this.connectionDraftBase = {
+              name: saved.name || '',
+              provider: saved.provider || '',
+              base_url: saved.base_url || '',
+              model: saved.model || '',
+              purpose: saved.purpose || 'chat',
+            };
+            this.connectionDraft = Object.assign({}, this.connectionDraftBase,
+                                                 { api_key: '' });
+            this.connectionEditorOpen = true;
+            this.toast('Подключение сохранено', 'ok');
+            return;
+          }
           this.toast(editing ? 'Подключение обновлено'
-                             : 'Подключение добавлено');
+                             : 'Подключение добавлено', 'ok');
           this.closeConnectionEditor(true);
         } catch (e) {
+          // Не теряем введённые данные: черновик остаётся в форме.
+          this.connectionDraft = snapshot;
+          var msg = (e && e.message) || 'Не удалось сохранить подключение';
+          this.connectionError = msg;
+          this._connectionMapServerError(msg);
+        } finally {
+          this.connectionSaving = false;
+        }
+      },
+      testConnectionDraft: async function () {
+        if (this.connectionTesting || this.connectionSaving
+            || !this.connectionDraft) return;
+        var d = this.connectionDraft;
+        var errors = {};
+        if (!String(d.base_url || '').trim()) {
+          errors.base_url = 'Укажите адрес сервера';
+        }
+        if (!String(d.model || '').trim()) {
+          errors.model = 'Укажите идентификатор модели';
+        }
+        var rawKey = String(d.api_key || '').trim();
+        var apiKey = rawKey;
+        if (hasSecretMask(rawKey)) {
+          errors.api_key = SECRET_MASK_HINT;
+        } else if (!this.connectionEditingId && !apiKey) {
+          errors.api_key = 'Введите API-ключ';
+        }
+        if (Object.keys(errors).length) {
+          this.connectionFieldErrors = errors;
+          return;
+        }
+        var fp = connectionFingerprintOf(d);
+        var block = this.connectionEditingId
+          ? ('connection:' + this.connectionEditingId) : 'connection:draft';
+        var purpose = String(d.purpose || 'chat').trim() || 'chat';
+        var payload = {
+          block: block,
+          base_url: String(d.base_url || '').trim(),
+          model: String(d.model || '').trim(),
+          api_key: apiKey,
+          purpose: purpose,
+          kind: purpose === 'embeddings' ? 'embeddings' : 'chat',
+          draft: true,
+        };
+        if (d.provider) payload.provider = String(d.provider).trim();
+        this.connectionTesting = true;
+        this.connectionError = '';
+        this.connectionFieldErrors = {};
+        try {
+          var res = await this.api('/api/llm/test', {
+            method: 'POST', body: JSON.stringify(payload),
+          });
+          var result = {
+            ok: !!(res && res.ok),
+            error: (res && res.error) || '',
+            error_category: (res && res.error_category) || '',
+            error_code: (res && res.error_code) || '',
+            http_status: res && res.http_status,
+            request_id: (res && res.request_id) || '',
+            retry_after_seconds: (res && res.retry_after_seconds) || null,
+            user_message: (res && res.user_message) || '',
+            latency_ms: res && res.latency_ms,
+            checked_at: (res && res.checked_at) || new Date().toISOString(),
+          };
+          this.connectionTestResult = result;
+          this.connectionTestFingerprint = fp;
+          if (this.connectionEditingId) {
+            this.blockResults = Object.assign({}, this.blockResults || {});
+            this.blockResults[block] = {
+              ok: result.ok,
+              text: result.ok
+                ? ('OK ' + (result.http_status || '') + ' · '
+                   + (result.latency_ms || 0) + ' мс')
+                : (result.user_message || result.error || 'ошибка'),
+              category: result.error_category,
+              errorCode: result.error_code,
+              latency_ms: result.latency_ms,
+              checked_at: result.checked_at,
+            };
+            if (typeof this._recordBlockCheck === 'function') {
+              this._recordBlockCheck(block, 'connection');
+            }
+          }
+        } catch (e) {
+          var msg = (e && e.message) || 'Ошибка проверки подключения';
+          this.connectionTestResult = {
+            ok: false,
+            error: msg,
+            user_message: msg,
+            error_category: 'connection_error',
+            checked_at: new Date().toISOString(),
+          };
+          this.connectionTestFingerprint = fp;
+        } finally {
+          this.connectionTesting = false;
+        }
+      },
+      revokeConnectionKey: async function () {
+        var editing = this.connectionEditingId;
+        if (!editing || this.connectionSaving || this.connectionTesting) return;
+        if (!window.confirm(
+            'Отозвать сохранённый API-ключ этого подключения? Подключение '
+            + 'останется без ключа до ввода нового.')) {
+          return;
+        }
+        this.connectionSaving = true;
+        this.connectionError = '';
+        this.connectionFieldErrors = {};
+        try {
+          var data = await this.api(
+            '/api/model-routing/connections/'
+              + encodeURIComponent(editing), {
+              method: 'PUT', global: true,
+              body: JSON.stringify({ revoke_api_key: true }),
+            });
+          if (this.connectionDraft) this.connectionDraft.api_key = '';
+          this.connectionTestResult = null;
+          this.connectionTestFingerprint = '';
+          await this.applyRoutingMutation(data);
+          this.toast('API-ключ отозван', 'ok');
+        } catch (e) {
           this.connectionError = (e && e.message)
-            || 'Не удалось сохранить подключение';
+            || 'Не удалось отозвать API-ключ';
         } finally {
           this.connectionSaving = false;
         }
@@ -22631,7 +23129,7 @@
               && String(this.connectionEditingId) === String(conn.id)) {
             this.closeConnectionEditor(true);
           }
-          this.applyRoutingMutation(data);
+          await this.applyRoutingMutation(data);
           this.toast('Подключение удалено');
         } catch (e) {
           this.connectionError = (e && e.message)
@@ -22640,6 +23138,10 @@
         } finally {
           this.connectionSaving = false;
         }
+      },
+      connectionKeyState: function (conn) {
+        if (!conn || !conn.has_key) return 'Ключ не задан';
+        return '••••••••' + (conn.key_last4 || '');
       },
       // ── Реестр задач: читаемые подписи ─────────────────────────────────
       modelTaskDisplayLabel: function (t) {
@@ -22712,10 +23214,6 @@
         return (c.model || 'модель') + ' · '
           + (c.provider || c.base_url || 'провайдер');
       },
-      connectionKeyState: function (conn) {
-        if (!conn || !conn.has_key) return 'Ключ не задан';
-        return 'Ключ: ••••' + (conn.key_last4 || '');
-      },
       connectionUsageLabel: function (conn) {
         var ids = (conn && conn.in_use_by) || [];
         if (!ids.length) return 'Не используется';
@@ -22762,6 +23260,8 @@
           secret: '',
         };
         this.modelTaskDirty = false;
+        this.modelTaskTesting = false;
+        this.modelTaskCheck = null;
         this.modelTaskError = '';
         if (typeof this.$nextTick === 'function') {
           var selfMt = this;
@@ -22788,13 +23288,151 @@
         this.modelTaskId = '';
         this.modelTaskDraft = null;
         this.modelTaskDirty = false;
+        this.modelTaskTesting = false;
+        this.modelTaskCheck = null;
         this.modelTaskError = '';
         this.modelTaskReturnFocus = null;
         if (back) _restoreOverlayFocus(back);
       },
       modelTaskDraftChanged: function () {
         this.modelTaskDirty = true;
+        // P0 25.12.2026: любое изменение видимого черновика (модель, адрес,
+        // ключ, назначение) делает прежний результат проверки неактуальным.
+        this.modelTaskCheck = null;
         this.modelTaskError = '';
+      },
+      modelTaskTestDetail: function () {
+        var c = this.modelTaskCheck;
+        if (!c) return '';
+        var parts = [];
+        var msg = String(c.user_message || c.text || '').trim();
+        if (msg) parts.push(msg);
+        if (c.latency_ms != null && isFinite(Number(c.latency_ms))) {
+          parts.push('задержка ' + Math.round(Number(c.latency_ms)) + ' мс');
+        }
+        var at = c.at || c.checked_at;
+        if (at) {
+          var when = (typeof this.fmtTs === 'function')
+            ? this.fmtTs(at) : String(at);
+          if (when) parts.push('проверено ' + when);
+        }
+        return parts.join(' · ');
+      },
+      modelTaskTechnicalDetail: function () {
+        var c = this.modelTaskCheck;
+        if (!c) return '';
+        var parts = [];
+        if (c.error_category) parts.push('категория: ' + c.error_category);
+        if (c.error_code) parts.push('код: ' + c.error_code);
+        if (c.http_status != null) parts.push('HTTP ' + c.http_status);
+        if (c.request_id) parts.push('запрос: ' + c.request_id);
+        if (c.checked_at || c.at) {
+          var t = c.checked_at || c.at;
+          if (typeof this.fmtTs === 'function') {
+            var when = this.fmtTs(t);
+            if (when) parts.push('проверено: ' + when);
+          }
+        }
+        return parts.join(' · ');
+      },
+      modelTaskRuntimeLine: function () {
+        var task = this.modelTaskEditorTask;
+        if (!task || task.role !== 'answers') return '';
+        var d = this.modelTaskDraft || {};
+        if (d.mode === 'own') return '';
+        return this.runtimeReserveLine();
+      },
+      modelTaskStatus: function () {
+        if (this.modelTaskTesting) {
+          return { state: 'checking', text: 'Проверка…',
+                   cls: 'badge-info', glyph: '…' };
+        }
+        if (this.modelTaskCheck) {
+          var st = providerResultStatus(this.modelTaskCheck);
+          return { state: st.state, text: st.text,
+                   cls: st.cls, glyph: st.glyph };
+        }
+        var task = this.modelTaskEditorTask;
+        if (this.modelTaskDirty) {
+          return { state: 'changed', text: 'Есть изменения',
+                   cls: 'badge-warn', glyph: '●' };
+        }
+        if (task && task.source === 'inherited') {
+          return { state: 'inherited', text: 'Наследует',
+                   cls: 'badge-muted', glyph: '↳' };
+        }
+        return { state: 'unchecked', text: 'Не проверено',
+                 cls: 'badge-muted', glyph: '○' };
+      },
+      modelTaskCheckBlock: function () {
+        var task = this.modelTaskEditorTask;
+        var d = this.modelTaskDraft || {};
+        if (!task) return '';
+        if (d.mode === 'inherit') {
+          // Проверяем основную модель группы-родителя, а не сохранённую
+          // индивидуальную настройку (черновик «Наследовать» ещё не сохранён).
+          return task.role === 'answers' ? 'direct' : 'service';
+        }
+        if (task.legacy) return 'task:' + task.id;
+        return String(d.primary || '').trim();
+      },
+      testModelTask: async function () {
+        if (this.modelTaskTesting || !this.modelTaskEditorTask) return;
+        var task = this.modelTaskEditorTask;
+        var d = this.modelTaskDraft || {};
+        var block = this.modelTaskCheckBlock();
+        if (!block) {
+          this.modelTaskError = (d.mode === 'own' && !task.legacy)
+            ? 'Выберите основное подключение для проверки'
+            : 'Не удалось определить подключение для проверки';
+          return;
+        }
+        var payload = { block: block };
+        if (d.mode === 'own' && task.legacy) {
+          if (!String(d.base_url || '').trim()
+              || !String(d.model || '').trim()) {
+            this.modelTaskError = 'Укажите адрес сервера и модель для проверки';
+            return;
+          }
+          payload.draft = true;
+          payload.base_url = String(d.base_url || '').trim();
+          payload.model = String(d.model || '').trim();
+          var sec = String(d.secret || '');
+          if (sec && !hasSecretMask(sec)) payload.api_key = sec;
+        }
+        this.modelTaskTesting = true;
+        this.modelTaskError = '';
+        try {
+          var res = await this.api('/api/llm/test', {
+            method: 'POST',
+            body: JSON.stringify(payload),
+          });
+          var st = providerResultStatus(res || {});
+          this.modelTaskCheck = {
+            ok: !!(res && res.ok),
+            text: (res && (res.user_message || res.error || st.text)) || st.text,
+            user_message: (res && (res.user_message || res.error)) || '',
+            latency_ms: (res && res.latency_ms != null) ? res.latency_ms : null,
+            checked_at: (res && res.checked_at) || null,
+            at: Date.now(),
+            error_category: (res && res.error_category) || '',
+            error_code: (res && res.error_code) || '',
+            http_status: (res && res.http_status != null)
+              ? res.http_status : null,
+            request_id: (res && res.request_id) || '',
+            checked_saved: payload.draft ? false : true,
+          };
+        } catch (e) {
+          var msg = (e && e.status === 429)
+            ? 'Слишком часто — подождите 5 секунд'
+            : ((e && e.message) || 'Не удалось выполнить проверку');
+          this.modelTaskCheck = {
+            ok: false, text: msg, user_message: msg,
+            error_category: 'transport_error',
+          };
+        } finally {
+          this.modelTaskTesting = false;
+        }
       },
       modelTaskPayload: function () {
         var task = this.modelTaskEditorTask;
@@ -22835,6 +23473,7 @@
             this.loadTextRouting();
           }
           this.modelTaskDirty = false;
+          this.modelTaskCheck = null;
           this.toast('Назначение сохранено');
           this.closeModelTaskEditor(true);
         } catch (e) {
@@ -22865,6 +23504,7 @@
             this.loadTextRouting();
           }
           this.modelTaskDirty = false;
+          this.modelTaskCheck = null;
           this.toast('Задача снова наследует группу');
           this.closeModelTaskEditor(true);
         } catch (e) {
@@ -36533,35 +37173,268 @@
         }
         return anyConfigured;
       },
+      // P0 25.12.2026: отпечаток видимого состояния блока (черновики +
+      // факт сохранённости секретов). Изменение любого поля или ключа делает
+      // прежний результат проверки неотносимым к новой конфигурации (§7).
+      blockDraftFingerprint: function (b) {
+        var self = this;
+        if (!b) return '';
+        var out = {};
+        var seen = {};
+        function collect(fields) {
+          (fields || []).forEach(function (f) {
+            if (!f || !f.key || seen[f.key]) return;
+            seen[f.key] = true;
+            if (f.secret) {
+              var d = self.blockDrafts ? self.blockDrafts[f.key] : '';
+              var val = (d && !hasSecretMask(d))
+                ? secretDraftDigest(d) : '';
+              out[f.key] = {
+                v: val,
+                c: (self.blockFieldConfigured
+                    && self.blockFieldConfigured(f)) ? 1 : 0
+              };
+            } else {
+              var v = self.blockFieldValue ? self.blockFieldValue(f) : '';
+              out[f.key] = (v == null ? '' : String(v));
+            }
+          });
+        }
+        if (b.subBlocks && b.subBlocks.length) {
+          b.subBlocks.forEach(function (sb) { collect(sb.fields); });
+        }
+        collect(b.fields);
+        return JSON.stringify(out);
+      },
+      runtimeBlockRole: function (b) {
+        var rt = this.runtimeReserveInfo();
+        if (!rt || !b) return '';
+        var self = this;
+        var keys = {};
+        function collect(fields) {
+          (fields || []).forEach(function (f) {
+            if (f && f.key) keys[f.key] = true;
+          });
+        }
+        collect(b.fields);
+        (b.subBlocks || []).forEach(function (sb) { collect(sb.fields); });
+        var hasPrimary = !!(keys['models.llm_model_name']
+                             || keys['models.llm_base_url']);
+        var hasReserve = !!(keys['models.llm_fallback_model']
+                             || keys['models.llm_fallback_base_url']);
+        if (!hasPrimary && !hasReserve) return '';
+        function fieldVal(key) {
+          var found = [];
+          function add(fs) {
+            (fs || []).forEach(function (f) {
+              if (f && f.key === key) found.push(f);
+            });
+          }
+          add(b.fields);
+          (b.subBlocks || []).forEach(function (sb) { add(sb.fields); });
+          for (var i = 0; i < found.length; i++) {
+            var v = self.blockFieldValue
+              ? self.blockFieldValue(found[i]) : '';
+            if (v != null && String(v).trim() !== '') {
+              return String(v).trim();
+            }
+          }
+          return '';
+        }
+        function hostOf(v) {
+          var raw = String(v || '').trim();
+          if (!raw) return '';
+          try { return new URL(raw).hostname.toLowerCase(); } catch (e) {}
+          try { return new URL('https://' + raw).hostname.toLowerCase(); } catch (e2) {}
+          return '';
+        }
+        function modelMatches(val, target) {
+          if (!val || !target) return true;
+          return String(val).trim().toLowerCase()
+            === String(target).trim().toLowerCase();
+        }
+        var primModel = fieldVal('models.llm_model_name');
+        var primBase = fieldVal('models.llm_base_url');
+        var resModel = fieldVal('models.llm_fallback_model');
+        var resBase = fieldVal('models.llm_fallback_base_url');
+        if (hasPrimary && hasReserve) {
+          var pOk = modelMatches(primModel, rt.primary_model);
+          var rOk = modelMatches(resModel, rt.reserve_model || rt.model);
+          return (pOk && rOk) ? 'mixed' : '';
+        }
+        if (hasPrimary) {
+          if (!modelMatches(primModel, rt.primary_model)) return '';
+          var h = hostOf(primBase);
+          if (h && rt.primary_provider
+              && h !== String(rt.primary_provider).toLowerCase()) {
+            return '';
+          }
+          return 'primary';
+        }
+        return modelMatches(resModel, rt.reserve_model || rt.model)
+          ? 'reserve' : '';
+      },
       providerBlockState: function (b) {
-        if (!b) return { state: 'empty', text: 'Не настроено', cls: 'badge-muted' };
+        if (!b) {
+          return { state: 'empty', text: 'Не настроено',
+                   cls: 'badge-muted', glyph: '○' };
+        }
         var targetIds = [b.id];
-        (b.subBlocks || []).forEach(function (sb) { if (sb && sb.id) targetIds.push(sb.id); });
-        var meta = null;
-        if (this.blockTestMeta) {
-          targetIds.forEach(function (id) {
-            if (!meta && this.blockTestMeta[id]) meta = this.blockTestMeta[id];
-          }, this);
-        }
-        var results = this.blockResults || {};
-        var res = null;
-        targetIds.forEach(function (id) {
-          if (!res && results[id]) res = results[id];
+        (b.subBlocks || []).forEach(function (sb) {
+          if (sb && sb.id) targetIds.push(sb.id);
         });
-        if (!res && meta) res = { ok: meta.ok, text: meta.text };
+        var meta = null;
+        var res = null;
+        var testing = false;
+        var results = this.blockResults || {};
+        var metaMap = this.blockTestMeta || {};
+        targetIds.forEach(function (id) {
+          if (this.blockTesting && this.blockTesting[id]) testing = true;
+          if (!res && results[id]) res = results[id];
+          if (!meta && metaMap[id]) meta = metaMap[id];
+        }, this);
+        if (testing) {
+          return { state: 'checking', text: 'Проверка…',
+                   cls: 'badge-info', glyph: '…' };
+        }
+        // P0 §7: фактические рабочие запросы бота. Если обслуживает резерв,
+        // основная карточка честно показывает причину недоступности, а
+        // резервная — «Работает резерв». Свежая успешная проверка (позже
+        // runtime-события) имеет приоритет только для своей карточки.
+        var rtInfo = (typeof this.runtimeReserveInfo === 'function')
+          ? this.runtimeReserveInfo() : null;
+        var rtRole = (rtInfo && typeof this.runtimeBlockRole === 'function')
+          ? this.runtimeBlockRole(b) : '';
+        if (rtRole) {
+          var rtAt = rtInfo.at
+            ? (Number(rtInfo.at) < 1e11
+              ? Number(rtInfo.at) * 1000 : Number(rtInfo.at)) : 0;
+          var freshOk = !!(res && res.ok && meta && meta.at
+            && rtAt && Number(meta.at) > rtAt);
+          if (rtRole === 'reserve' || rtRole === 'mixed') {
+            if (!freshOk) {
+              var serving = String(rtInfo.model || rtInfo.reserve_model
+                                   || 'резервная модель');
+              var servingHost = rtInfo.provider || rtInfo.reserve_provider;
+              if (servingHost) serving += ' (' + servingHost + ')';
+              var reasonText = String(rtInfo.reason_message || '').trim();
+              if (!reasonText && rtInfo.reason_category) {
+                reasonText = providerResultStatus(
+                  { ok: false, error_category: rtInfo.reason_category }).text;
+              }
+              return {
+                state: 'reserve_active', text: 'Работает резерв',
+                cls: 'badge-warn', glyph: '↺',
+                detail: 'Основная модель недоступна'
+                  + (reasonText ? ': ' + reasonText : '')
+                  + ' · запросы обслуживает ' + serving,
+                at: rtInfo.at || null, latency_ms: null, user_message: '',
+              };
+            }
+          } else if (rtRole === 'primary' && !freshOk) {
+            var pst = providerResultStatus(
+              { ok: false, error_category: rtInfo.reason_category });
+            var pmsg = String(rtInfo.reason_message || '').trim() || pst.text;
+            return {
+              state: pst.state, text: pst.text, cls: pst.cls,
+              glyph: pst.glyph, detail: pmsg,
+              at: rtInfo.at || null, latency_ms: null,
+              user_message: pmsg,
+            };
+          }
+        }
+        var fp = this.blockDraftFingerprint
+          ? this.blockDraftFingerprint(b) : '';
         if (res) {
-          return {
-            state: res.ok ? 'verified' : 'error',
-            cls: res.ok ? 'badge-ok' : 'badge-err',
-            text: res.ok ? 'Проверено' : 'Ошибка проверки',
-            detail: res.text || '',
-            at: meta && meta.at ? meta.at : null,
-          };
+          var resFp = (meta && meta.fingerprint) || res.fingerprint || null;
+          var fresh = !resFp || resFp === fp;
+          if (fresh) {
+            var st = providerResultStatus(res);
+            return {
+              state: st.state, text: st.text, cls: st.cls, glyph: st.glyph,
+              detail: res.text || res.user_message || '',
+              at: (meta && meta.at) ? meta.at : null,
+              latency_ms: (res.latency_ms != null ? res.latency_ms : null),
+              user_message: res.user_message || ''
+            };
+          }
+          if (this.blockHasDraft && this.blockHasDraft(b)) {
+            return { state: 'stale', text: 'Данные устарели',
+                     cls: 'badge-muted', glyph: '◌',
+                     detail: 'Черновик изменён — проверьте снова',
+                     at: (meta && meta.at) ? meta.at : null };
+          }
         }
-        if (this.providerBlockConfigured(b)) {
-          return { state: 'configured', text: 'Настроено', cls: 'badge-muted' };
+        if (this.blockHasDraft && this.blockHasDraft(b)) {
+          return { state: 'changed', text: 'Есть изменения',
+                   cls: 'badge-warn', glyph: '●' };
         }
-        return { state: 'empty', text: 'Не настроено', cls: 'badge-muted' };
+        if (this.providerBlockConfigured
+            && this.providerBlockConfigured(b)) {
+          if (meta || res) {
+            return { state: 'stale', text: 'Данные устарели',
+                     cls: 'badge-muted', glyph: '◌',
+                     at: (meta && meta.at) ? meta.at : null };
+          }
+          return { state: 'unchecked', text: 'Не проверено',
+                   cls: 'badge-muted', glyph: '○' };
+        }
+        return { state: 'empty', text: 'Не настроено',
+                 cls: 'badge-muted', glyph: '○' };
+      },
+      blockFieldError: function (block, f) {
+        if (!block || !f || !f.key) return '';
+        var map = (this.blockFieldErrors || {})[block.id] || {};
+        return map[f.key] || '';
+      },
+      blockTechnicalDetail: function (b) {
+        if (!b) return '';
+        var ids = [b.id];
+        (b.subBlocks || []).forEach(function (sb) {
+          if (sb && sb.id) ids.push(sb.id);
+        });
+        var res = null;
+        var meta = null;
+        ids.forEach(function (id) {
+          if (!res && this.blockResults && this.blockResults[id]) {
+            res = this.blockResults[id];
+          }
+          if (!meta && this.blockTestMeta && this.blockTestMeta[id]) {
+            meta = this.blockTestMeta[id];
+          }
+        }, this);
+        if (!res) return '';
+        var parts = [];
+        if (res.category) parts.push('категория: ' + res.category);
+        if (res.errorCode) parts.push('код: ' + res.errorCode);
+        if (res.http_status != null) parts.push('HTTP ' + res.http_status);
+        if (res.request_id) parts.push('запрос: ' + res.request_id);
+        if (res.retry_after_seconds != null) {
+          parts.push('повтор через '
+            + Math.max(1, Math.round(Number(res.retry_after_seconds))) + ' с');
+        }
+        if (meta && meta.at && typeof this.fmtTs === 'function') {
+          var when = this.fmtTs(meta.at);
+          if (when) parts.push('проверено: ' + when);
+        }
+        return parts.join(' · ');
+      },
+      providerBlockStatusDetail: function (b) {
+        if (!b) return '';
+        var st = this.providerBlockState(b);
+        var parts = [];
+        var msg = String(st.user_message || st.detail || '').trim();
+        if (msg) parts.push(msg);
+        if (st.latency_ms != null && st.latency_ms !== undefined
+            && isFinite(st.latency_ms)) {
+          parts.push('задержка ' + Math.round(Number(st.latency_ms)) + ' мс');
+        }
+        if (st.at) {
+          var when = (typeof this.fmtTs === 'function')
+            ? this.fmtTs(st.at) : String(st.at);
+          if (when) parts.push('проверено ' + when);
+        }
+        return parts.join(' · ');
       },
       blockHasDraft: function (b) {
         if (!b) return false;
@@ -36598,6 +37471,31 @@
         }
         clearFields(b.fields);
       },
+      // После успешного сохранения проверенный черновик стал сохранённой
+      // конфигурацией: переносим отпечаток результата проверки на новое
+      // (уже без новых секретов) состояние, иначе свежий результат выглядел
+      // бы «устаревшим» сразу после сохранения.
+      _rebaseBlockCheckAfterSave: function (b) {
+        if (!b) return;
+        var self = this;
+        var targets = [{ block: b, id: b.id }];
+        (b.subBlocks || []).forEach(function (sb) {
+          if (sb && sb.id) targets.push({ block: sb, id: sb.id });
+        });
+        targets.forEach(function (t) {
+          var fp = self.blockDraftFingerprint
+            ? self.blockDraftFingerprint(t.block) : '';
+          if (!fp) return;
+          if (self.blockResults && self.blockResults[t.id]) {
+            self.blockResults[t.id] = Object.assign(
+              {}, self.blockResults[t.id], { fingerprint: fp });
+          }
+          if (self.blockTestMeta && self.blockTestMeta[t.id]) {
+            self.blockTestMeta[t.id] = Object.assign(
+              {}, self.blockTestMeta[t.id], { fingerprint: fp });
+          }
+        });
+      },
       blockDisplayName: function (x) {
         if (!x) return '';
         var fields = x.fields || [];
@@ -36628,10 +37526,10 @@
         // что делать (заменить), а не показывает маску как значение.
         // P0 round1028: гейт без категории keys — не-секретные keys-параметры
         // получают обычную подсказку f.label.
-        if (it && (f.secret || it.secret)) {
-          var configured = !!(it.value && typeof it.value === 'object'
-                              && it.value.configured);
-          return configured ? 'Новый ключ (заменить)…' : 'Ключ…';
+        if ((it && (f.secret || it.secret)) || f.secret) {
+          // P0 25.12.2026: единая подсказка секретного поля; маска
+          // показывается ВНУТРИ поля значением, а не placeholder'ом.
+          return 'Введите API-ключ';
         }
         return f.placeholder || f.label;
       },
@@ -36713,116 +37611,215 @@
         if (!b || this.blockTesting[b.id]) return;
         this.blockTesting[b.id] = true;
         var self = this;
+        var draftFp = this.blockDraftFingerprint
+          ? this.blockDraftFingerprint(b) : '';
+        // P0 §6: проверяем ИМЕННО видимый черновик, без сохранения и без
+        // изменения рабочей конфигурации. Маску в пробу не отправляем.
+        var draftPayload = { base_url: '', model: '', api_key: '' };
+        var draftApiType = '';
+        (b.fields || []).forEach(function (f) {
+          var v = self.blockFieldValue ? self.blockFieldValue(f) : '';
+          if (f.role === 'base_url') draftPayload.base_url = v || '';
+          else if (f.role === 'model') draftPayload.model = v || '';
+          else if (f.role === 'api_key' && v && !hasSecretMask(v)) {
+            draftPayload.api_key = v;
+          } else if (f.key === 'models.vision_api_type') {
+            draftApiType = v || '';
+          }
+        });
+        var selfTest = this;
+        function _probeText(res, ok) {
+          if (ok) {
+            return 'Доступна · ' + (res.latency_ms || 0) + ' мс'
+              + (res.model ? (' · ' + res.model) : '');
+          }
+          var status = providerResultStatus(res);
+          return (res.user_message || res.visible_reason || res.body_excerpt
+                  || res.error || status.text || 'ошибка');
+        }
         try {
-          // 10.24 (F12, ADR-1024-4 D3): «Проверить подключение» в карточке
-          // изображений — бэкенд шлёт реальный тестовый промпт и возвращает
-          // ProbeResult; тост показывает успех или СЫРОЙ безопасный текст
-          // ошибки провайдера (R17: без ключа).
           if (b.probeEndpoint === '/api/vision/test') {
-            // MCA-19 (T-5103/T-5116): проверка модели распознавания —
-            // бэкенд шлёт нейтральное изображение (НЕ текст из формы) и
-            // возвращает capability + живую effective-линию (state).
-            // P0 (D11/P0V-UI-REASONS): тост/статус — человеческий текст
-            // (`visible_reason`), внутренние коды reason/detail наружу не
-            // печатаются; state из ответа — сразу в линию/факты (D12).
             var vprobe = await this.api(b.probeEndpoint, {
-              method: 'POST', body: JSON.stringify({ prompt: '' }),
+              method: 'POST',
+              body: JSON.stringify({
+                prompt: '', draft: true,
+                base_url: draftPayload.base_url,
+                model: draftPayload.model,
+                api_key: draftPayload.api_key,
+                api_type: draftApiType,
+              }),
             });
             var vres = this.visionProbeResult(vprobe);
-            if (vprobe && vprobe.state) {
+            if (vprobe && vprobe.state && !vprobe.draft) {
               self.visionState = vprobe.state;
               self._visionStateAt = Date.now();
             }
-            this.blockResults[b.id] = { ok: vres.ok, text: vres.text };
+            this.blockResults[b.id] = {
+              ok: vres.ok, text: vres.text,
+              category: (vprobe && (vprobe.error_category
+                                    || vprobe.category)) || '',
+              user_message: (vprobe && (vprobe.user_message
+                                        || vprobe.visible_reason)) || '',
+              latency_ms: (vprobe && vprobe.latency_ms) || null,
+              fingerprint: draftFp,
+            };
             this.toast(vres.ok ? ('Подключение OK: ' + vres.text)
                                : ('Ошибка подключения: ' + vres.text),
                        vres.ok ? 'ok' : 'err');
+            return;
+          }
+          if (b.probeEndpoint === '/api/images/test') {
+            var getField = (b.fields || []).filter(function (f) {
+              return f.key === 'models.image_get_mode';
+            })[0];
+            var iprobe = await this.api(b.probeEndpoint, {
+              method: 'POST',
+              body: JSON.stringify({
+                prompt: '', draft: true,
+                base_url: draftPayload.base_url,
+                model: draftPayload.model,
+                api_key: draftPayload.api_key,
+                get_mode: getField ? !!this.blockFieldBool(getField) : false,
+              }),
+            });
+            var iok = !!(iprobe && iprobe.ok);
+            var itext = _probeText(iprobe || {}, iok);
+            this.blockResults[b.id] = {
+              ok: iok, text: itext,
+              category: (iprobe && (iprobe.error_category
+                                    || iprobe.category)) || '',
+              user_message: (iprobe && iprobe.user_message) || '',
+              latency_ms: (iprobe && iprobe.latency_ms) || null,
+              fingerprint: draftFp,
+            };
+            this.toast(iok ? ('Подключение OK: ' + itext)
+                           : ('Ошибка подключения: ' + itext),
+                       iok ? 'ok' : 'err');
             return;
           }
           if (b.probeEndpoint) {
             var probe = await this.api(b.probeEndpoint, {
               method: 'POST', body: JSON.stringify({ prompt: '' }),
             });
-            var ok = !!(probe && probe.ok);
-            var info = ok
+            var pok = !!(probe && probe.ok);
+            var pinfo = pok
               ? ('OK ' + (probe.status_code != null ? probe.status_code : '')
                  + ' · ' + (probe.latency_ms || 0) + ' мс'
                  + (probe.model ? (' · ' + probe.model) : ''))
-              : ((probe && (probe.body_excerpt || probe.reason)) || 'ошибка');
-            this.blockResults[b.id] = { ok: ok, text: info };
-            this.toast(ok ? ('Подключение OK: ' + info)
-                          : ('Ошибка подключения: ' + info),
-                       ok ? 'ok' : 'err');
+              : ((probe && (probe.user_message || probe.body_excerpt
+                            || probe.reason)) || 'ошибка');
+            this.blockResults[b.id] = {
+              ok: pok, text: pinfo,
+              category: (probe && (probe.error_category
+                                   || probe.category)) || '',
+              user_message: (probe && probe.user_message) || '',
+              latency_ms: (probe && probe.latency_ms) || null,
+              fingerprint: draftFp,
+            };
+            this.toast(pok ? ('Подключение OK: ' + pinfo)
+                           : ('Ошибка подключения: ' + pinfo),
+                       pok ? 'ok' : 'err');
             return;
           }
-          var body = { block: b.id, base_url: '', model: '', api_key: '' };
-          b.fields.forEach(function (f) {
-            var v = self.blockFieldValue(f);
-            if (f.role === 'base_url') body.base_url = v || body.base_url;
-            else if (f.role === 'model') body.model = v || body.model;
-            // UPD3-fix/R31: маску и её композит в пробу не шлём (бэкенд
-            // резолвит сохранённый ключ по block).
-            else if (f.role === 'api_key' && v && !hasSecretMask(v)) body.api_key = v;
-          });
+          var body = {
+            block: b.id,
+            base_url: draftPayload.base_url,
+            model: draftPayload.model,
+            api_key: draftPayload.api_key,
+            draft: true,
+          };
+          if (b.id === 'transcription' || b.id === 'transcribe_groq') {
+            body.kind = 'stt';
+          } else if (String(b.id || '').indexOf('embeddings') === 0) {
+            body.kind = 'embeddings';
+          }
           var res = await this.api('/api/llm/test', {
             method: 'POST', body: JSON.stringify(body),
           });
           this.blockResults[b.id] = {
             ok: !!res.ok,
             text: res.ok
-              ? ('OK ' + (res.http_status || '') + ' · ' + (res.latency_ms || 0) + ' мс')
-              : (this.probeFailureLabel ? this.probeFailureLabel(res)
-                                        : (res.error || 'ошибка')),
+              ? ('OK ' + (res.http_status || '') + ' · '
+                 + (res.latency_ms || 0) + ' мс'
+                 + (res.model ? (' · ' + res.model) : ''))
+              : (res.user_message
+                 || (selfTest.probeFailureLabel
+                     ? selfTest.probeFailureLabel(res)
+                     : (res.error || 'ошибка'))),
             category: res.error_category || '',
             errorCode: res.error_code || '',
             capabilityReason: res.capability_reason || '',
+            user_message: res.user_message || '',
+            latency_ms: (res.latency_ms != null ? res.latency_ms : null),
+            http_status: res.http_status,
+            request_id: res.request_id || '',
+            retry_after_seconds: (res.retry_after_seconds != null
+              ? res.retry_after_seconds : null),
+            fingerprint: draftFp,
           };
         } catch (e) {
-          // F12 (10.24): серверный detail различается (llm/test 5с, images/test
-          // 10с) — показываем его как есть, без хардкода интервала.
           var msg = (e && e.message) || 'ошибка';
-          this.blockResults[b.id] = { ok: false, text: msg };
+          this.blockResults[b.id] = { ok: false, text: msg,
+                                      fingerprint: draftFp };
         } finally {
           this.blockTesting[b.id] = false;
           if (typeof this._recordBlockCheck === 'function') {
-            this._recordBlockCheck(b.id, 'connection');
+            this._recordBlockCheck(b.id, 'connection',
+                                   { fingerprint: draftFp });
           }
         }
       },
-      // MINOR-2: тест КОНКРЕТНОГО ключа блока (search_keys:tavily/exa).
+      // MINOR-2: тест КОНКРЕТНОГО ключа блока (search_keys:tavily/exa) —
+      // проверяет видимый черновик ключа (draft), не меняя сохранённый.
       testField: async function (b, f) {
-        if (!b || !f || !f.probeTarget || this.blockTesting[f.probeTarget]) return;
+        if (!b || !f || !f.probeTarget
+            || this.blockTesting[f.probeTarget]) return;
         var target = f.probeTarget;
         this.blockTesting[target] = true;
+        var draftFp = this.blockDraftFingerprint
+          ? this.blockDraftFingerprint(b) : '';
         try {
+          var val = this.blockFieldValue(f);
+          var keyValue = (val && !hasSecretMask(val)) ? val : '';
           var res = await this.api('/api/llm/test', {
             method: 'POST',
             body: JSON.stringify({
               block: target, base_url: '', model: '',
-              // UPD3/R31: маску/композит в пробу не шлём — бэкенд резолвит
-              // сохранённый ключ.
-              api_key: hasSecretMask(this.blockFieldValue(f))
-                ? '' : this.blockFieldValue(f),
+              api_key: keyValue,
+              draft: true,
             }),
           });
           this.blockResults[target] = {
             ok: !!res.ok,
             text: res.ok
-              ? ('OK ' + (res.http_status || '') + ' · ' + (res.latency_ms || 0) + ' мс')
-              : (this.probeFailureLabel ? this.probeFailureLabel(res)
-                                        : (res.error || 'ошибка')),
+              ? ('OK ' + (res.http_status || '') + ' · '
+                 + (res.latency_ms || 0) + ' мс')
+              : (res.user_message
+                 || (this.probeFailureLabel
+                     ? this.probeFailureLabel(res)
+                     : (res.error || 'ошибка'))),
             category: res.error_category || '',
             errorCode: res.error_code || '',
             capabilityReason: res.capability_reason || '',
+            user_message: res.user_message || '',
+            latency_ms: (res.latency_ms != null ? res.latency_ms : null),
+            http_status: res.http_status,
+            request_id: res.request_id || '',
+            retry_after_seconds: (res.retry_after_seconds != null
+              ? res.retry_after_seconds : null),
+            fingerprint: draftFp,
           };
         } catch (e) {
-          var msg = (e && e.status === 429) ? 'Слишком часто — подождите 5 секунд'
+          var msg = (e && e.status === 429)
+            ? 'Слишком часто — подождите 5 секунд'
             : ((e && e.message) || 'ошибка');
-          this.blockResults[target] = { ok: false, text: msg };
+          this.blockResults[target] = { ok: false, text: msg,
+                                        fingerprint: draftFp };
         } finally {
           this.blockTesting[target] = false;
           if (typeof this._recordBlockCheck === 'function') {
-            this._recordBlockCheck(target, 'connection');
+            this._recordBlockCheck(target, 'connection',
+                                   { fingerprint: draftFp });
           }
         }
       },
@@ -36831,13 +37828,15 @@
       //   connection — доступность HTTP/API (эта кнопка);
       //   function   — проверенный вызов/результат функции (если он есть
       //                отдельно; иначе честно говорим, что его нет).
-      _recordBlockCheck: function (blockId, kind) {
+      _recordBlockCheck: function (blockId, kind, extra) {
         if (!blockId) return;
         var res = (this.blockResults || {})[blockId];
         if (!res) return;
         var meta = Object.assign({}, this.blockTestMeta || {});
-        meta[blockId] = { at: Date.now(), kind: kind || 'connection',
-                          ok: !!res.ok, text: res.text || '' };
+        meta[blockId] = Object.assign({
+          at: Date.now(), kind: kind || 'connection',
+          ok: !!res.ok, text: res.text || ''
+        }, extra || {});
         this.blockTestMeta = meta;
       },
       // Метаданные проверки для карточки: сначала целевой подблок (его
@@ -37152,18 +38151,23 @@
         var self = this;
         var draftSnapshot = Object.assign({}, this.blockDrafts || {});
         var saveCompleted = false;
+        this.blockFieldErrors = this.blockFieldErrors || {};
+        this.blockFieldErrors[b.id] = {};
         if (this.blockSaveError) this.blockSaveError[b.id] = '';
         var items = [];
-        var secrets = [];
+        var invalidField = null;
         b.fields.forEach(function (f) {
           var it = self.configItems.find(function (i) { return i.key === f.key; });
           var draft = self.blockDrafts[f.key];
           if (f.secret) {
             // UPD3-fix/R31: маска-сентинел И её композит (`маска+ввод`) НЕ
             // отправляем — иначе перезапишем реальный секрет «остатком» ввода.
-            // F11: собранный секрет уходит отдельным безопасным запросом.
+            // P0 25.12.2026: новый секрет уходит в ТОМ ЖЕ атомарном пакете
+            // настроек, что адрес/модель/роль (одна транзакция set_many).
+            // Пустой ввод при сохранённом ключе — «оставить как есть».
             if (draft && !hasSecretMask(draft)) {
-              secrets.push({ key: f.key, value: draft });
+              items.push({ key: f.key, value: String(draft),
+                           per_chat: false });
             }
             return;
           }
@@ -37177,33 +38181,28 @@
           else if (it && it.type === 'float') v = parseFloat(v, 10);
           else if (it && it.type === 'bool') v = !!v;
           if (typeof v === 'number' && !isFinite(v)) {
-            self.toast('Некорректное значение: ' + f.key, 'err');
+            invalidField = f;
             return;
           }
           items.push({ key: f.key, value: v, per_chat: perChat });
         });
-        if (!items.length && !secrets.length) {
+        if (invalidField) {
+          this.blockFieldErrors[b.id][invalidField.key] =
+            'Введите корректное числовое значение.';
+          this.toast('Некорректное значение: ' + invalidField.label, 'err');
+          return;
+        }
+        if (!items.length) {
           this.toast('Нет изменений', 'warn');
           return;
         }
         // MODEL-SWAP-02: смена модели/размерности НЕ сохраняется молча.
         // Показываем предупреждение (старая/новая модель + причина) и ждём
-        // явного подтверждения; провайдер/ключ сохраняются как обычно.
+        // явного подтверждения; сохранение остальных полей и ключа — ПОСЛЕ
+        // подтверждения, одним атомарным пакетом (без частичной записи).
         var swapPreview = (typeof this._embedModelSwapGuard === 'function')
           ? await this._embedModelSwapGuard(items) : null;
         if (swapPreview) {
-          this.blockSaving[b.id] = true;
-          try {
-            for (var psi = 0; psi < secrets.length; psi++) {
-              await this.saveProviderSecret(secrets[psi].key,
-                                            secrets[psi].value,
-                                            { scope: 'global' });
-            }
-          } catch (e) {
-            this.toast('Ключ не сохранён: ' + (e.message || e), 'err');
-          } finally {
-            this.blockSaving[b.id] = false;
-          }
           this.embedModelSwapWarn = {
             old_model: swapPreview.old_model,
             old_dims: swapPreview.old_dims,
@@ -37220,12 +38219,6 @@
         this.blockSaving[b.id] = true;
         var persistResult = null;
         try {
-          // F11: секреты — ТОЛЬКО безопасным путём (по одному), никогда в
-          // теле общего запроса. Никакой `keys.*` в items не попадает.
-          for (var si = 0; si < secrets.length; si++) {
-            await this.saveProviderSecret(secrets[si].key, secrets[si].value,
-                                          { scope: 'global' });
-          }
           if (items.length) {
             if (typeof this.persistItems === 'function') {
               // F0.1 (ADR-1025-2 D2): единый write-path — persistItems сам
@@ -37285,6 +38278,7 @@
               saveCompleted = true;
               this.toast('Сохранено: ' + b.title, 'ok');
               await this._preserveScroll(this.loadConfig);
+              this._rebaseBlockCheckAfterSave(b);
             } else {
               var badKeys = failedKeys.concat(skippedKeys);
               var names = badKeys.map(function (k) {
@@ -37319,6 +38313,7 @@
             saveCompleted = true;
             this.toast('Сохранено: ' + b.title, 'ok');
             await this._preserveScroll(this.loadConfig);
+            this._rebaseBlockCheckAfterSave(b);
           }
           // P0 Vision (D12/P0V-UI-DISPLAY): после сохранения настроек Vision
           // факты секции (провайдер/модель/тип/результат) перечитываются —
@@ -54264,6 +55259,19 @@
         }
         var rows = [providerRow('Основная LLM', 'llm_functions'),
                     providerRow('Embeddings', 'embeddings')];
+        // P0 §7: фактическое состояние маршрута (работает резерв) в разделе
+        // статуса — тот же источник, что и в карточках/форме.
+        var rt = (self.statusData && self.statusData.llm_runtime) || null;
+        if (!rt && self.runtimeRouting) rt = self.runtimeRouting;
+        if (rt && rt.active === 'reserve' && rt.active_reserve) {
+          var rtText = String(rt.model || rt.reserve_model || 'резервная модель');
+          var rtReason = String(rt.reason_message || '').trim();
+          rows.push({
+            label: 'Работает резерв',
+            glyph: '↺', cls: 'badge-warn',
+            text: rtText + (rtReason ? ' · основная недоступна: ' + rtReason : ''),
+          });
+        }
         var r = this.randomSource;
         if (!this.statusData || !r.ready) {
           rows.push({ label: 'Quantum', glyph: '—', cls: 'badge-muted',
@@ -67030,12 +68038,13 @@
       + '</div>',
   });
 
-  // ═══ F9 (10.25, ADR-1025-22 D1/D3/D4): единый компонент секрет-поля ═══════
-  // Маска — DISPLAY-индикатор (не значение input, §50/R17): заголовок → тех.
-  // ключ → описание → индикатор → пустой password-инпут + reveal →
-  // «Заменить»/«Удалить». Zero-build (template: #secret-field-tpl), без
-  // библиотек. Используется и для generic-ключей (`scope='global'`), и для
-  // provider-блоков, и для BYOK (`scope='chat'`).
+  // ═══ P0 25.12.2026: единый компонент API-ключа (вместо старой плашки). ═══
+  // Одно поле: сохранённый ключ показывается маской ВНУТРИ поля (реальный
+  // секрет не возвращается браузеру), новый ввод заменяет маску и по
+  // умолчанию скрыт; иконка глаза — только для временного просмотра нового
+  // значения. Отдельной плашки, «Заменить» и «Удалить» в стандартной форме
+  // нет. Отзыв ключа — отдельный подтверждаемый механизм в управлении
+  // подключением/чатом. Zero-build (template: #secret-field-tpl).
   app.component('secret-field', {
     name: 'secret-field',
     inject: ['root'],
@@ -67048,38 +68057,66 @@
       draft: { type: String, default: '' },
       scope: { type: String, default: 'global' },
       disabled: { type: Boolean, default: false },
-      placeholder: { type: String, default: 'Ключ…' },
-      replaceLabel: { type: String, default: 'Заменить' },
+      placeholder: { type: String, default: 'Введите API-ключ' },
+      error: { type: String, default: '' },
     },
     data: function () {
-      return { reveal: false };
+      return { reveal: false, focused: false };
     },
     computed: {
-      // D1/D3: display-индикатор — `••••••••last4` / «Ключ установлен» /
-      // «Не настроен». Значение поля НИКОГДА не равно маске.
-      // L-F9S-1: единый источник форматирования — `secretDisplayOf`
-      // (дубль строки маски устранён; display-строка, не значение input).
       maskText: function () {
         return secretDisplayOf({ configured: this.configured, last4: this.last4 })
           .maskText;
       },
-      inputType: function () { return this.reveal ? 'text' : 'password'; },
-      deleteLabel: function () {
-        return this.scope === 'chat' ? 'Удалить ключ чата' : 'Удалить';
+      hasNewValue: function () {
+        return String(this.draft == null ? '' : this.draft) !== '';
+      },
+      // Маска — безопасное визуальное представление (не секрет). Новый ввод
+      // скрыт, пока пользователь не попросит показать его глазом.
+      inputType: function () {
+        return (this.hasNewValue && !this.reveal) ? 'password' : 'text';
+      },
+      displayValue: function () {
+        if (this.hasNewValue) return this.draft;
+        return this.configured ? this.maskText : '';
+      },
+      canReveal: function () { return this.hasNewValue && !this.disabled; },
+      effectivePlaceholder: function () {
+        return this.placeholder || 'Введите API-ключ';
       },
     },
+    watch: {
+      draft: function (v) { if (!v) this.reveal = false; },
+      configured: function () { this.reveal = false; },
+    },
     methods: {
+      onFocus: function (e) {
+        this.focused = true;
+        // Выделяем маску целиком: первый введённый/вставленный символ
+        // заменяет её, а не дописывается к ней.
+        var el = (e && e.target) || this.$refs.secretInput;
+        if (el && !this.hasNewValue && typeof el.select === 'function') {
+          try { el.select(); } catch (eSel) { /* noop */ }
+        }
+      },
+      onBlur: function () { this.focused = false; },
       onInput: function (e) {
-        this.$emit('update:draft', e && e.target ? e.target.value : '');
+        var raw = e && e.target
+          ? String(e.target.value == null ? '' : e.target.value) : '';
+        if (this.configured && this.maskText) {
+          var mask = this.maskText;
+          if (raw === mask) raw = '';
+          else if (mask.indexOf(raw) === 0 && !this.hasNewValue) raw = '';
+          else if (raw.indexOf(mask) >= 0) raw = raw.split(mask).join('');
+        }
+        if (hasSecretMask(raw)) raw = raw.split(SECRET_MASK).join('');
+        this.reveal = this.reveal && raw !== '';
+        this.$emit('update:draft', raw);
       },
-      // Замена = ввод нового значения + SaveBar; кнопка лишь фокусирует поле.
-      replace: function () {
-        var el = this.$refs.secretInput;
-        if (el && typeof el.focus === 'function') el.focus();
-        this.$emit('replace');
+      toggleReveal: function () {
+        if (!this.canReveal) return;
+        this.reveal = !this.reveal;
       },
-      onDelete: function () { this.$emit('delete'); },
-      toggleReveal: function () { this.reveal = !this.reveal; },
       iconGlyph: function (name) {
         if (this.root && typeof this.root.iconGlyph === 'function') {
           return this.root.iconGlyph(name);

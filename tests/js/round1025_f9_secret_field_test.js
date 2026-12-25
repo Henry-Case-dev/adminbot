@@ -303,13 +303,20 @@ function makeCtx(overrides) {
     assert.ok(comp.props.scope, 'D4: prop scope (BYOK chat)');
     assert.ok(INDEX.indexOf('id="secret-field-tpl"') >= 0,
       'D4: x-template #secret-field-tpl в index.html');
-    assert.ok(INDEX.indexOf('class="secret-field__mask"') >= 0,
-      'D4: display-индикатор маски в шаблоне');
+    assert.ok(INDEX.indexOf('class="field secret-field__input"') >= 0,
+      'P0: поле ввода содержит маску/новый ключ внутри input');
+    assert.ok(INDEX.indexOf('class="secret-field__reveal"') >= 0,
+      'P0: кнопка глаза внутри поля');
+    assert.ok(INDEX.indexOf(':value="displayValue"') >= 0,
+      'P0: маска отображается значением поля (не секрет)');
     assert.strictEqual(
       (INDEX.match(/v-model="keyDrafts\[item\.key\]"/g) || []).length, 0,
       'D4: прямых v-model keyDrafts в index.html нет');
-    assert.ok(INDEX.indexOf('@delete="deleteKeyItem(item)"') >= 0,
-      'D4: «Удалить» привязано к deleteKeyItem');
+    // P0: отзыв ключа — только специализированным действием с подтверждением.
+    assert.ok(INDEX.indexOf('data-model-connection-revoke') >= 0,
+      'P0: отзыв ключа подключения — отдельное действие');
+    assert.ok(INDEX.indexOf('data-own-key-revoke') >= 0,
+      'P0: отзыв собственного ключа чата — отдельное действие');
     assert.ok(INDEX.indexOf('scope="chat"') >= 0,
       'D4: BYOK использует scope="chat"');
   }
