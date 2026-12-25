@@ -1,0 +1,3711 @@
+{
+  "environment": {
+    "backend": "real FastAPI create_app + real routes from candidate",
+    "database": "in-memory fake PG/ConfigCache (tests/test_webapp_api helpers)",
+    "provider": "controlled fake HTTP provider servers on 127.0.0.1:19991 and :19993",
+    "frontend": "real candidate web/index.html + web/app.js + web/static/app.css in Chromium (/usr/bin/chromium)",
+    "production_touched": false,
+    "secrets": "all keys synthetic test strings",
+    "viewports": [
+      "1440x900",
+      "1280x900",
+      "390x844 touch",
+      "320x568 touch"
+    ]
+  },
+  "checks": [
+    {
+      "name": "desktop 1440: no horizontal overflow",
+      "passed": true,
+      "detail": {
+        "docScrollWidth": 1440,
+        "innerWidth": 1440,
+        "mainScrollWidth": 1216,
+        "mainClientWidth": 1216,
+        "controlOverflow": []
+      }
+    },
+    {
+      "name": "initial saved key shown as mask inside field",
+      "passed": true,
+      "detail": {
+        "secretValue": "••••••••1111",
+        "secretType": "text",
+        "revealVisible": false
+      }
+    },
+    {
+      "name": "initial Save disabled, no dirty indicator, not verified",
+      "passed": true,
+      "detail": {
+        "saveDisabled": true,
+        "dirtyText": "",
+        "blockState": "○ Не проверено",
+        "roleStatus": "Не проверено"
+      }
+    },
+    {
+      "name": "desktop labels aligned next to/above inputs",
+      "passed": true,
+      "detail": {
+        "rows": [
+          [
+            "Название модели",
+            {
+              "x": 279,
+              "y": 250,
+              "w": 144,
+              "h": 24,
+              "right": 423,
+              "bottom": 274
+            },
+            {
+              "x": 431,
+              "y": 250,
+              "w": 954,
+              "h": 40,
+              "right": 1385,
+              "bottom": 290
+            }
+          ],
+          [
+            "Адрес сервера",
+            {
+              "x": 279,
+              "y": 298,
+              "w": 144,
+              "h": 24,
+              "right": 423,
+              "bottom": 322
+            },
+            {
+              "x": 431,
+              "y": 298,
+              "w": 954,
+              "h": 40,
+              "right": 1385,
+              "bottom": 337
+            }
+          ],
+          [
+            "Модель",
+            {
+              "x": 279,
+              "y": 345,
+              "w": 144,
+              "h": 24,
+              "right": 423,
+              "bottom": 369
+            },
+            {
+              "x": 431,
+              "y": 345,
+              "w": 954,
+              "h": 40,
+              "right": 1385,
+              "bottom": 385
+            }
+          ],
+          [
+            "Ключ",
+            {
+              "x": 279,
+              "y": 439,
+              "w": 144,
+              "h": 24,
+              "right": 423,
+              "bottom": 463
+            },
+            {
+              "x": 431,
+              "y": 439,
+              "w": 954,
+              "h": 40,
+              "right": 1385,
+              "bottom": 478
+            }
+          ]
+        ]
+      }
+    },
+    {
+      "name": "no model list loaded on form open",
+      "passed": true,
+      "detail": []
+    },
+    {
+      "name": "model picker loads provider list only on click using visible draft",
+      "passed": true,
+      "detail": {
+        "api_models": [
+          "custom/model-x",
+          "local-model",
+          "local-model-v2",
+          "reserve-model"
+        ],
+        "options": [
+          "custom/model-x",
+          "local-model",
+          "local-model-v2",
+          "reserve-model"
+        ],
+        "provider": [
+          {
+            "port": 19991,
+            "host": "127.0.0.1:19991",
+            "method": "GET",
+            "path": "/v1/models",
+            "model": "",
+            "key": "sk-ok-1111",
+            "auth_present": true,
+            "ts": 1798187417.5329611
+          }
+        ]
+      }
+    },
+    {
+      "name": "model picker search filters list",
+      "passed": true,
+      "detail": {
+        "filtered": [
+          "local-model-v2"
+        ]
+      }
+    },
+    {
+      "name": "model picker selection fills model field and marks dirty",
+      "passed": true,
+      "detail": {
+        "modelValue": "local-model-v2",
+        "dirty": "Есть несохраненные изменения"
+      }
+    },
+    {
+      "name": "saved check succeeds via real provider (draft=false path)",
+      "passed": true,
+      "detail": {
+        "response": {
+          "ok": true,
+          "draft": null,
+          "http_status": 200,
+          "latency_ms": 7,
+          "model": "local-model"
+        },
+        "state": "● Доступна",
+        "detail": "OK 200 · 7 мс · local-model · задержка 7 мс · проверено 25.12.2026, 08:30:21",
+        "provider_calls": [
+          {
+            "port": 19991,
+            "host": "127.0.0.1:19991",
+            "method": "POST",
+            "path": "/v1/chat/completions",
+            "model": "local-model",
+            "key": "sk-ok-1111",
+            "auth_present": true,
+            "ts": 1798187421.6176207
+          }
+        ]
+      }
+    },
+    {
+      "name": "saved check shows latency/time and no raw secret/JSON",
+      "passed": true,
+      "detail": {
+        "detail": "OK 200 · 7 мс · local-model · задержка 7 мс · проверено 25.12.2026, 08:30:21",
+        "hasRawJSON": false
+      }
+    },
+    {
+      "name": "new key yields mask, hidden new input, eye inside field",
+      "passed": true,
+      "detail": {
+        "secretValue": "sk-draft-1234",
+        "secretType": "password",
+        "revealVisible": true,
+        "revealInside": true,
+        "revealLabel": "Показать вводимый ключ"
+      }
+    },
+    {
+      "name": "dirty indicator and enabled Save on edit",
+      "passed": true,
+      "detail": {
+        "dirty": "Есть несохраненные изменения",
+        "saveDisabled": false
+      }
+    },
+    {
+      "name": "eye reveals only new draft value",
+      "passed": true,
+      "detail": {
+        "secretType": "text",
+        "secretValue": "sk-draft-1234",
+        "revealPressed": "true"
+      }
+    },
+    {
+      "name": "check draft sends visible base/model/key without saving",
+      "passed": true,
+      "detail": {
+        "request_result": {
+          "ok": true,
+          "draft": true,
+          "model": "draft-model"
+        },
+        "provider_calls": [
+          {
+            "port": 19991,
+            "host": "127.0.0.1:19991",
+            "method": "POST",
+            "path": "/v1/chat/completions",
+            "model": "draft-model",
+            "key": "sk-draft-1234",
+            "auth_present": true,
+            "ts": 1798187427.2323732
+          }
+        ],
+        "saved_model": "local-model",
+        "saved_key_mask": {
+          "configured": true,
+          "last4": "1111"
+        }
+      }
+    },
+    {
+      "name": "draft check shows Доступна and latency",
+      "passed": true,
+      "detail": {
+        "state": "● Доступна",
+        "detail": "OK 200 · 9 мс · draft-model · задержка 9 мс · проверено 25.12.2026, 08:30:27"
+      }
+    },
+    {
+      "name": "mask/bullet string is never sent as API key in test requests",
+      "passed": true,
+      "detail": {
+        "bodies": [
+          {
+            "draft": false,
+            "base_url": "",
+            "model": "",
+            "api_key": ""
+          },
+          {
+            "draft": true,
+            "base_url": "http://127.0.0.1:19991/v1",
+            "model": "draft-model",
+            "api_key": "sk-draft-1234"
+          }
+        ]
+      }
+    },
+    {
+      "name": "changing draft key/model invalidates successful check (Данные устарели)",
+      "passed": true,
+      "detail": {
+        "state": "◌ Данные устарели",
+        "dirty": "Есть несохраненные изменения"
+      }
+    },
+    {
+      "name": "Cancel resets drafts and restores saved values/mask",
+      "passed": true,
+      "detail": {
+        "secretValue": "••••••••1111",
+        "dirtyText": ""
+      }
+    },
+    {
+      "name": "host change without new key rejected (422) with human error",
+      "passed": true,
+      "detail": {
+        "status": 422,
+        "ui_error": "Сохранено 0 из 2; не сохранено: Адрес основной нейросети, Модель основной нейросети. Причина: Адрес сервера изменён на другой хост — укажите новый API-ключ для нового сервера. Сохранённый ключ не передаётся другому получателю.. Правки сохранены в форме — проверьте ввод и нажмите «Сохранить» ещё раз."
+      }
+    },
+    {
+      "name": "host-change failure keeps draft and saved config unchanged",
+      "passed": true,
+      "detail": {
+        "draft_base": "http://127.0.0.1:19993/v1",
+        "saved_base": "http://127.0.0.1:19991/v1",
+        "provider_calls_since": [
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "name": "Save shows loading state and is disabled while saving",
+      "passed": true,
+      "detail": {
+        "loading_text": "Сохранение…",
+        "disabled": true
+      }
+    },
+    {
+      "name": "double-click Save sends only one POST /api/config",
+      "passed": true,
+      "detail": {
+        "config_posts_new": 1
+      }
+    },
+    {
+      "name": "atomic save applies URL+model+key and updates mask, clears draft",
+      "passed": true,
+      "detail": {
+        "saved_base": "http://127.0.0.1:19993/v1",
+        "saved_model": "host-change-model",
+        "saved_key_mask": {
+          "configured": true,
+          "last4": "7777"
+        },
+        "ui_mask": "••••••••7777",
+        "dirty": ""
+      }
+    },
+    {
+      "name": "after save result is not shown as fresh green for never-probed config",
+      "passed": true,
+      "detail": {
+        "state_after_save": "○ Не проверено",
+        "class": "badge badge-muted",
+        "detail": ""
+      }
+    },
+    {
+      "name": "reload restores new mask, no raw secret returned/stored",
+      "passed": true,
+      "detail": {
+        "mask": "••••••••7777",
+        "leak_resps": []
+      }
+    },
+    {
+      "name": "saved check on P2 config succeeds (host-change + new key)",
+      "passed": true,
+      "detail": {
+        "response": {
+          "ok": true,
+          "draft": null,
+          "model": "host-change-model",
+          "http_status": 200
+        },
+        "state": "● Доступна"
+      }
+    },
+    {
+      "name": "model edit without recheck must not keep green Доступна after save",
+      "passed": true,
+      "detail": {
+        "before_save_state": "◌ Данные устарели",
+        "after_save_state": "○ Не проверено",
+        "after_save_class": "badge badge-muted",
+        "detail": ""
+      }
+    },
+    {
+      "name": "UI error distinguishable: auth",
+      "passed": true,
+      "detail": {
+        "api": {
+          "ok": false,
+          "error_category": "auth",
+          "http_status": 401,
+          "user_message": "Провайдер отклонил API-ключ. Проверьте правильность ключа.",
+          "request_id": "req-auth-1",
+          "error_code": "invalid_api_key",
+          "error": "{\"error\": {\"code\": \"invalid_api_key\", \"message\": \"Incorrect API key provided\"}}"
+        },
+        "ui_state": "■ Ошибка авторизации",
+        "ui_detail": "Провайдер отклонил API-ключ. Проверьте правильность ключа. · задержка 7 мс · проверено 25.12.2026, 08:30:51",
+        "ui_tech": "категория: auth · код: invalid_api_key · HTTP 401 · запрос: req-auth-1 · проверено: 25.12.2026, 08:30:51",
+        "hasJSON": false
+      }
+    },
+    {
+      "name": "auth error remains visible inside form until next check",
+      "passed": true,
+      "detail": {
+        "state": "■ Ошибка авторизации",
+        "detail": "Провайдер отклонил API-ключ. Проверьте правильность ключа. · задержка 7 мс · проверено 25.12.2026, 08:30:51"
+      }
+    },
+    {
+      "name": "UI error distinguishable: balance",
+      "passed": true,
+      "detail": {
+        "api": {
+          "ok": false,
+          "error_category": "insufficient_balance",
+          "http_status": 402,
+          "user_message": "На балансе провайдера недостаточно средств. Пополните баланс.",
+          "request_id": "req-bal-1",
+          "error_code": "insufficient_balance",
+          "error": "{\"error\": {\"code\": \"insufficient_balance\"}}"
+        },
+        "ui_state": "■ Недостаточно средств",
+        "ui_detail": "На балансе провайдера недостаточно средств. Пополните баланс. · задержка 7 мс · проверено 25.12.2026, 08:30:59",
+        "ui_tech": "категория: insufficient_balance · код: insufficient_balance · HTTP 402 · запрос: req-bal-1 · проверено: 25.12.2026, 08:30:59",
+        "hasJSON": false
+      }
+    },
+    {
+      "name": "UI error distinguishable: rate",
+      "passed": true,
+      "detail": {
+        "api": {
+          "ok": false,
+          "error_category": "rate_limit",
+          "http_status": 429,
+          "user_message": "Превышен лимит запросов. Повторите попытку через 30 секунд.",
+          "request_id": "req-rate-1",
+          "error_code": "rate_limit_exceeded",
+          "error": "{\"error\": {\"code\": \"rate_limit_exceeded\"}}"
+        },
+        "ui_state": "▲ Превышен лимит",
+        "ui_detail": "Превышен лимит запросов. Повторите попытку через 30 секунд. · задержка 7 мс · проверено 25.12.2026, 08:31:07",
+        "ui_tech": "категория: rate_limit · код: rate_limit_exceeded · HTTP 429 · запрос: req-rate-1 · повтор через 30 с · проверено: 25.12.2026, 08:31:07",
+        "hasJSON": false
+      }
+    },
+    {
+      "name": "UI error distinguishable: model",
+      "passed": true,
+      "detail": {
+        "api": {
+          "ok": false,
+          "error_category": "model_not_found",
+          "http_status": 404,
+          "user_message": "Модель с указанным идентификатором не найдена.",
+          "request_id": "req-model-1",
+          "error_code": "model_not_found",
+          "error": "{\"error\": {\"code\": \"model_not_found\", \"message\": \"The model does not exist\"}}"
+        },
+        "ui_state": "■ Ошибка конфигурации",
+        "ui_detail": "Модель с указанным идентификатором не найдена. · задержка 7 мс · проверено 25.12.2026, 08:31:15",
+        "ui_tech": "категория: model_not_found · код: model_not_found · HTTP 404 · запрос: req-model-1 · проверено: 25.12.2026, 08:31:15",
+        "hasJSON": false
+      }
+    },
+    {
+      "name": "UI error distinguishable: network",
+      "passed": true,
+      "detail": {
+        "api": {
+          "ok": false,
+          "error_category": "connection_error",
+          "http_status": null,
+          "user_message": "Не удалось подключиться к серверу провайдера.",
+          "request_id": null,
+          "error_code": null,
+          "error": "All connection attempts failed"
+        },
+        "ui_state": "■ Нет соединения",
+        "ui_detail": "Не удалось подключиться к серверу провайдера. · задержка 5 мс · проверено 25.12.2026, 08:31:22",
+        "ui_tech": "категория: connection_error · проверено: 25.12.2026, 08:31:22",
+        "hasJSON": false
+      }
+    },
+    {
+      "name": "UI error distinguishable: bad_url",
+      "passed": true,
+      "detail": {
+        "api": {
+          "ok": false,
+          "error_category": "bad_url",
+          "http_status": null,
+          "user_message": "Проверьте адрес сервера и путь API.",
+          "request_id": null,
+          "error_code": null,
+          "error": "base_url должен начинаться с https://"
+        },
+        "ui_state": "■ Ошибка конфигурации",
+        "ui_detail": "Проверьте адрес сервера и путь API. · задержка 0 мс · проверено 25.12.2026, 08:31:29",
+        "ui_tech": "категория: bad_url · проверено: 25.12.2026, 08:31:29",
+        "hasJSON": false
+      }
+    },
+    {
+      "name": "browser↔admin connection error shown distinctly, no raw JSON",
+      "passed": true,
+      "detail": {
+        "state": "■ Нет связи с админкой",
+        "detail": "Не удалось связаться с админкой. Проверьте сетевое соединение и повторите. · проверено 25.12.2026, 08:31:36"
+      }
+    },
+    {
+      "name": "no raw synthetic secret in DOM/storage/URL/API responses (desktop flow)",
+      "passed": true,
+      "detail": []
+    },
+    {
+      "name": "desktop 1280: no overflow and form within viewport",
+      "passed": true,
+      "detail": {
+        "docScrollWidth": 1280,
+        "innerWidth": 1280,
+        "mainScrollWidth": 1056,
+        "mainClientWidth": 1056,
+        "controlOverflow": []
+      }
+    },
+    {
+      "name": "Save disabled/dirty cleared when value reverted to saved",
+      "passed": true,
+      "detail": {
+        "dirtyText": "",
+        "saveDisabled": true
+      }
+    },
+    {
+      "name": "clearing new key restores mask and clears dirty/disabled Save",
+      "passed": true,
+      "detail": {
+        "secretValue": "••••••••1111",
+        "dirtyText": "",
+        "saveDisabled": true
+      }
+    },
+    {
+      "name": "typing after placing caret in mask replaces mask (no tail appended)",
+      "passed": false,
+      "detail": {
+        "value": "sk-INSIDE-1234",
+        "type": "password"
+      }
+    },
+    {
+      "name": "mask chars are never stored as the real API key",
+      "passed": true,
+      "detail": {
+        "stored_key": "sk-INSIDE-1234",
+        "saved_key_mask": {
+          "configured": true,
+          "last4": "1234"
+        },
+        "ui_mask_after": "••••••••1234"
+      }
+    },
+    {
+      "name": "Check shows 'Проверка…' and is disabled while running",
+      "passed": true,
+      "detail": {
+        "loading_text": "Проверка…",
+        "disabled": true,
+        "final_state": "● Доступна"
+      }
+    },
+    {
+      "name": "Save loading state + double click single request (clean state)",
+      "passed": true,
+      "detail": {
+        "loading_text": "Сохранение…",
+        "config_posts": 1
+      }
+    },
+    {
+      "name": "new connection form: dirty indicator and enabled Save",
+      "passed": true,
+      "detail": {
+        "dirty": "Есть несохраненные изменения",
+        "status": "Есть изменения"
+      }
+    },
+    {
+      "name": "new connection form fields labels above",
+      "passed": true,
+      "detail": [
+        {
+          "label": "Название подключения",
+          "above": true,
+          "inputW": 486,
+          "fieldW": 486
+        },
+        {
+          "label": "Провайдер",
+          "above": true,
+          "inputW": 486,
+          "fieldW": 486
+        },
+        {
+          "label": "Адрес сервера (Base URL)",
+          "above": true,
+          "inputW": 486,
+          "fieldW": 486
+        },
+        {
+          "label": "Модель (фактический идентификатор)",
+          "above": true,
+          "inputW": 486,
+          "fieldW": 486
+        },
+        {
+          "label": "Назначение",
+          "above": true,
+          "inputW": 486,
+          "fieldW": 486
+        },
+        {
+          "label": "API-ключ",
+          "above": true,
+          "inputW": 486,
+          "fieldW": 486
+        }
+      ]
+    },
+    {
+      "name": "connection draft check uses visible draft and succeeds",
+      "passed": true,
+      "detail": {
+        "api": {
+          "ok": true,
+          "draft": true,
+          "model": "conn-model",
+          "http_status": 200
+        },
+        "provider": [
+          {
+            "port": 19991,
+            "host": "127.0.0.1:19991",
+            "method": "POST",
+            "path": "/v1/chat/completions",
+            "model": "conn-model",
+            "key": "sk-conn-1111",
+            "auth_present": true,
+            "ts": 1798187535.0364544
+          }
+        ]
+      }
+    },
+    {
+      "name": "connection create sends no raw key to browser/config",
+      "passed": true,
+      "detail": []
+    },
+    {
+      "name": "connection row shows masked key after reload",
+      "passed": true,
+      "detail": {
+        "row": "Подключения Дополнительные подключения к моделям. Назначьте их основной или резервной моделью конкретной задачи ниже. Ключ хранится на сервере — показываются только последние четыре символа.  Добавить подключение Свой провайдерconn-model · acmeНе используется Назначение: Ответы в чате○ Не провереноИзменитьУдалитьАдрес и ключhttp://127.0.0.1:19991/v1••••••••1111"
+      }
+    },
+    {
+      "name": "edit connection shows saved key mask inside field",
+      "passed": true,
+      "detail": {
+        "mask": "••••••••1111"
+      }
+    },
+    {
+      "name": "connection host change without key rejected 422, draft preserved",
+      "passed": true,
+      "detail": {
+        "status": 422,
+        "errors": [
+          "При смене адреса сервера укажите новый API-ключ: сохранённый ключ не передаётся другому серверу",
+          "При смене адреса сервера укажите новый API-ключ: сохранённый ключ не передаётся другому серверу",
+          "При смене адреса сервера укажите новый API-ключ: сохранённый ключ не передаётся другому серверу"
+        ],
+        "base_value": "http://127.0.0.1:19993/v1"
+      }
+    },
+    {
+      "name": "connection draft check new host no key refused before network with human text",
+      "passed": true,
+      "detail": {
+        "api": {
+          "ok": false,
+          "error_category": "missing_api_key",
+          "user_message": "Укажите API-ключ для нового адреса сервера."
+        },
+        "ui": "Ошибка конфигурации — Укажите API-ключ для нового адреса сервера.0 мс · 25.12.2026, 08:32:24\nТехнические детали",
+        "new_host_calls": 0
+      }
+    },
+    {
+      "name": "revoke key control present in connection editor",
+      "passed": true,
+      "detail": null
+    },
+    {
+      "name": "revoke key asks confirmation and clears mask",
+      "passed": true,
+      "detail": {
+        "dialogs": [
+          {
+            "type": "confirm",
+            "message": "Отозвать сохранённый API-ключ этого подключения? Подключение останется без ключа до ввода нового."
+          }
+        ],
+        "input": ""
+      }
+    },
+    {
+      "name": "revoked connection shows key not set after close",
+      "passed": true,
+      "detail": {
+        "row": "Подключения Дополнительные подключения к моделям. Назначьте их основной или резервной моделью конкретной задачи ниже. Ключ хранится на сервере — показываются только последние четыре символа.  Добавить подключение Свой провайдерconn-model · acmeНе используется Назначение: Ответы в чате○ Не настроеноИзменитьУдалитьАдрес и ключhttp://127.0.0.1:19991/v1Ключ не задан",
+        "status": "○ Не настроено"
+      }
+    },
+    {
+      "name": "revoked connection status persisted after reload",
+      "passed": true,
+      "detail": {
+        "row": "Подключения Дополнительные подключения к моделям. Назначьте их основной или резервной моделью конкретной задачи ниже. Ключ хранится на сервере — показываются только последние четыре символа.  Добавить подключение Свой провайдерconn-model · acmeНе используется Назначение: Ответы в чате○ Не настроеноИзменитьУдалитьАдрес и ключhttp://127.0.0.1:19991/v1Ключ не задан",
+        "status": "○ Не настроено",
+        "status_before_reload": "○ Не настроено"
+      }
+    },
+    {
+      "name": "no raw synthetic secret leaked in connection flow",
+      "passed": true,
+      "detail": []
+    },
+    {
+      "name": "reserve active: banner + role + reserve card shown, primary not green",
+      "passed": true,
+      "detail": {
+        "runtimeBanner": "↺ Работает резервРаботает резерв: reserve-model (127.0.0.1) · основная local-model недоступна: Провайдер отклонил API-ключ. Проверьте правильность ключа. · с 25.12.2026, 08:32:31",
+        "roleStatus": "Работает резерв",
+        "roleDetail": "Работает резерв: reserve-model (127.0.0.1) · основная local-model недоступна: Провайдер отклонил API-ключ. Проверьте правильность ключа. · с 25.12.2026, 08:32:31",
+        "reserveState": "↺ Работает резерв",
+        "reserveDetail": "Основная модель недоступна: Провайдер отклонил API-ключ. Проверьте правильность ключа. · запросы обслуживает reserve-model (127.0.0.1) · проверено 25.12.2026, 08:32:31",
+        "blockState": "■ Ошибка авторизации",
+        "blockDetail": "Провайдер отклонил API-ключ. Проверьте правильность ключа. · проверено 25.12.2026, 08:32:31"
+      }
+    },
+    {
+      "name": "primary and reserve visually separate blocks with independent states",
+      "passed": true,
+      "detail": {
+        "primary_state": "■ Ошибка авторизации",
+        "reserve_state": "↺ Работает резерв",
+        "reserve_visible": true
+      }
+    },
+    {
+      "name": "runtime reserve/probe status invalidated after key change saving",
+      "passed": true,
+      "detail": {
+        "runtimeBanner": "",
+        "roleStatus": "Не проверено",
+        "primaryBlockState": "○ Не проверено"
+      }
+    },
+    {
+      "name": "mobile 390: no horizontal overflow or control overlap",
+      "passed": true,
+      "detail": {
+        "innerWidth": 390,
+        "docScrollWidth": 390,
+        "mainScrollWidth": 390,
+        "mainClientWidth": 390,
+        "bodyScrollWidth": 390,
+        "controlOverflow": [],
+        "controlOverlaps": []
+      }
+    },
+    {
+      "name": "mobile 390: labels above fields, fields full width (primary+reserve)",
+      "passed": true,
+      "detail": {
+        "primary": [
+          [
+            "Название модели",
+            true,
+            true
+          ],
+          [
+            "Адрес сервера",
+            true,
+            true
+          ],
+          [
+            "Модель",
+            true,
+            true
+          ],
+          [
+            "Ключ",
+            true,
+            true
+          ]
+        ],
+        "reserve": [
+          [
+            "Название модели",
+            true,
+            true
+          ],
+          [
+            "Адрес сервера",
+            true,
+            true
+          ],
+          [
+            "Модель",
+            true,
+            true
+          ],
+          [
+            "Ключ",
+            true,
+            true
+          ]
+        ]
+      }
+    },
+    {
+      "name": "mobile 390: form touch targets >= 40px (44 target)",
+      "passed": true,
+      "detail": {
+        "under40": [],
+        "under44": [],
+        "controls": [
+          [
+            "Название модели",
+            308,
+            44
+          ],
+          [
+            "Адрес сервера",
+            308,
+            44
+          ],
+          [
+            "Модель",
+            308,
+            44
+          ],
+          [
+            "Выбрать из списка",
+            154,
+            44
+          ],
+          [
+            "Введите API-ключ",
+            308,
+            44
+          ],
+          [
+            "Отозвать ключ",
+            95,
+            44
+          ],
+          [
+            "Сохранить",
+            99,
+            44
+          ],
+          [
+            "Проверить",
+            96,
+            44
+          ]
+        ]
+      }
+    },
+    {
+      "name": "mobile 390: new key hides, eye inside field, no overflow",
+      "passed": true,
+      "detail": {
+        "secretType": "password",
+        "revealVisible": true,
+        "revealInside": true,
+        "revealRect": {
+          "x": 305,
+          "y": 629,
+          "w": 44,
+          "h": 44,
+          "right": 349,
+          "bottom": 673
+        },
+        "secretRect": {
+          "x": 41,
+          "y": 629,
+          "w": 308,
+          "h": 44,
+          "right": 349,
+          "bottom": 673
+        },
+        "overflow": false
+      }
+    },
+    {
+      "name": "mobile 390: long URL/model do not cause horizontal scroll",
+      "passed": true,
+      "detail": {
+        "docScrollWidth": 390,
+        "innerWidth": 390,
+        "mainScrollWidth": 390,
+        "mainClientWidth": 390,
+        "controlOverflow": []
+      }
+    },
+    {
+      "name": "mobile 390: Save action reachable and visible without overlap",
+      "passed": true,
+      "detail": {
+        "box": {
+          "x": 41,
+          "y": 710.328125,
+          "width": 99.03125,
+          "height": 44
+        },
+        "viewport_height": 844
+      }
+    },
+    {
+      "name": "mobile 390: connection modal no overflow, fields full width, labels above",
+      "passed": true,
+      "detail": {
+        "overflow": false,
+        "panel": {
+          "w": 390,
+          "right": 390
+        },
+        "modalScroll": false,
+        "controls": [
+          {
+            "tag": "BUTTON",
+            "text": "✕",
+            "w": 44,
+            "h": 44,
+            "right": 373,
+            "bottom": 61
+          },
+          {
+            "tag": "INPUT",
+            "text": "Например, «Быстрый провайдер»",
+            "w": 356,
+            "h": 44,
+            "right": 373,
+            "bottom": 144
+          },
+          {
+            "tag": "INPUT",
+            "text": "Например, openai, openrouter или своё им",
+            "w": 356,
+            "h": 44,
+            "right": 373,
+            "bottom": 220
+          },
+          {
+            "tag": "INPUT",
+            "text": "https://provider.example/v1",
+            "w": 356,
+            "h": 44,
+            "right": 373,
+            "bottom": 296
+          },
+          {
+            "tag": "INPUT",
+            "text": "Например, deepseek-chat",
+            "w": 356,
+            "h": 44,
+            "right": 373,
+            "bottom": 372
+          },
+          {
+            "tag": "BUTTON",
+            "text": "Выбрать из списка",
+            "w": 154,
+            "h": 44,
+            "right": 171,
+            "bottom": 425
+          },
+          {
+            "tag": "BUTTON",
+            "text": "Ответы в чатеПамять (эмбеддинги)Не выбра",
+            "w": 356,
+            "h": 44,
+            "right": 373,
+            "bottom": 501
+          },
+          {
+            "tag": "INPUT",
+            "text": "Введите API-ключ",
+            "w": 356,
+            "h": 44,
+            "right": 373,
+            "bottom": 577
+          },
+          {
+            "tag": "BUTTON",
+            "text": "Сохранить",
+            "w": 99,
+            "h": 44,
+            "right": 116,
+            "bottom": 644
+          },
+          {
+            "tag": "BUTTON",
+            "text": "Проверить",
+            "w": 96,
+            "h": 44,
+            "right": 220,
+            "bottom": 644
+          },
+          {
+            "tag": "BUTTON",
+            "text": "Отмена",
+            "w": 74,
+            "h": 44,
+            "right": 302,
+            "bottom": 644
+          }
+        ],
+        "touchUnder44": [],
+        "offscreen": [],
+        "fields": [
+          {
+            "label": "Название подключения",
+            "above": true,
+            "inputW": 356,
+            "fieldW": 356
+          },
+          {
+            "label": "Провайдер",
+            "above": true,
+            "inputW": 356,
+            "fieldW": 356
+          },
+          {
+            "label": "Адрес сервера (Base URL)",
+            "above": true,
+            "inputW": 356,
+            "fieldW": 356
+          },
+          {
+            "label": "Модель (фактический идентификатор)",
+            "above": true,
+            "inputW": 356,
+            "fieldW": 356
+          },
+          {
+            "label": "Назначение",
+            "above": true,
+            "inputW": 356,
+            "fieldW": 356
+          },
+          {
+            "label": "API-ключ",
+            "above": true,
+            "inputW": 356,
+            "fieldW": 356
+          }
+        ]
+      }
+    },
+    {
+      "name": "mobile 390: connection modal touch targets >= 40px (44 target)",
+      "passed": true,
+      "detail": {
+        "under40": [],
+        "under44": []
+      }
+    },
+    {
+      "name": "mobile 390: no raw secret leaked in DOM/storage/responses",
+      "passed": true,
+      "detail": []
+    },
+    {
+      "name": "mobile 320: no horizontal overflow or control overlap",
+      "passed": true,
+      "detail": {
+        "innerWidth": 320,
+        "docScrollWidth": 320,
+        "mainScrollWidth": 320,
+        "mainClientWidth": 320,
+        "bodyScrollWidth": 320,
+        "controlOverflow": [],
+        "controlOverlaps": []
+      }
+    },
+    {
+      "name": "mobile 320: labels above fields, fields full width (primary+reserve)",
+      "passed": true,
+      "detail": {
+        "primary": [
+          [
+            "Название модели",
+            true,
+            true
+          ],
+          [
+            "Адрес сервера",
+            true,
+            true
+          ],
+          [
+            "Модель",
+            true,
+            true
+          ],
+          [
+            "Ключ",
+            true,
+            true
+          ]
+        ],
+        "reserve": [
+          [
+            "Название модели",
+            true,
+            true
+          ],
+          [
+            "Адрес сервера",
+            true,
+            true
+          ],
+          [
+            "Модель",
+            true,
+            true
+          ],
+          [
+            "Ключ",
+            true,
+            true
+          ]
+        ]
+      }
+    },
+    {
+      "name": "mobile 320: form touch targets >= 40px (44 target)",
+      "passed": true,
+      "detail": {
+        "under40": [],
+        "under44": [],
+        "controls": [
+          [
+            "Название модели",
+            238,
+            44
+          ],
+          [
+            "Адрес сервера",
+            238,
+            44
+          ],
+          [
+            "Модель",
+            238,
+            44
+          ],
+          [
+            "Выбрать из списка",
+            154,
+            44
+          ],
+          [
+            "Введите API-ключ",
+            238,
+            44
+          ],
+          [
+            "Отозвать ключ",
+            95,
+            44
+          ],
+          [
+            "Сохранить",
+            99,
+            44
+          ],
+          [
+            "Проверить",
+            96,
+            44
+          ]
+        ]
+      }
+    },
+    {
+      "name": "mobile 320: new key hides, eye inside field, no overflow",
+      "passed": true,
+      "detail": {
+        "secretType": "password",
+        "revealVisible": true,
+        "revealInside": true,
+        "revealRect": {
+          "x": 235,
+          "y": 316,
+          "w": 44,
+          "h": 44,
+          "right": 279,
+          "bottom": 360
+        },
+        "secretRect": {
+          "x": 41,
+          "y": 316,
+          "w": 238,
+          "h": 44,
+          "right": 279,
+          "bottom": 360
+        },
+        "overflow": false
+      }
+    },
+    {
+      "name": "mobile 320: long URL/model do not cause horizontal scroll",
+      "passed": true,
+      "detail": {
+        "docScrollWidth": 320,
+        "innerWidth": 320,
+        "mainScrollWidth": 320,
+        "mainClientWidth": 320,
+        "controlOverflow": []
+      }
+    },
+    {
+      "name": "mobile 320: Save action reachable and visible without overlap",
+      "passed": true,
+      "detail": {
+        "box": {
+          "x": 41,
+          "y": 418.0625,
+          "width": 99.03125,
+          "height": 44
+        },
+        "viewport_height": 568
+      }
+    },
+    {
+      "name": "mobile 320: connection modal no overflow, fields full width, labels above",
+      "passed": true,
+      "detail": {
+        "overflow": false,
+        "panel": {
+          "w": 320,
+          "right": 320
+        },
+        "modalScroll": false,
+        "controls": [
+          {
+            "tag": "BUTTON",
+            "text": "✕",
+            "w": 44,
+            "h": 44,
+            "right": 303,
+            "bottom": 61
+          },
+          {
+            "tag": "INPUT",
+            "text": "Например, «Быстрый провайдер»",
+            "w": 286,
+            "h": 44,
+            "right": 303,
+            "bottom": 144
+          },
+          {
+            "tag": "INPUT",
+            "text": "Например, openai, openrouter или своё им",
+            "w": 286,
+            "h": 44,
+            "right": 303,
+            "bottom": 220
+          },
+          {
+            "tag": "INPUT",
+            "text": "https://provider.example/v1",
+            "w": 286,
+            "h": 44,
+            "right": 303,
+            "bottom": 296
+          },
+          {
+            "tag": "INPUT",
+            "text": "Например, deepseek-chat",
+            "w": 286,
+            "h": 44,
+            "right": 303,
+            "bottom": 372
+          },
+          {
+            "tag": "BUTTON",
+            "text": "Выбрать из списка",
+            "w": 154,
+            "h": 44,
+            "right": 171,
+            "bottom": 425
+          },
+          {
+            "tag": "BUTTON",
+            "text": "Ответы в чатеПамять (эмбеддинги)Не выбра",
+            "w": 286,
+            "h": 44,
+            "right": 303,
+            "bottom": 501
+          },
+          {
+            "tag": "INPUT",
+            "text": "Введите API-ключ",
+            "w": 286,
+            "h": 44,
+            "right": 303,
+            "bottom": 577
+          },
+          {
+            "tag": "BUTTON",
+            "text": "Сохранить",
+            "w": 99,
+            "h": 44,
+            "right": 116,
+            "bottom": 644
+          },
+          {
+            "tag": "BUTTON",
+            "text": "Проверить",
+            "w": 96,
+            "h": 44,
+            "right": 220,
+            "bottom": 644
+          },
+          {
+            "tag": "BUTTON",
+            "text": "Отмена",
+            "w": 74,
+            "h": 44,
+            "right": 302,
+            "bottom": 644
+          }
+        ],
+        "touchUnder44": [],
+        "offscreen": [],
+        "fields": [
+          {
+            "label": "Название подключения",
+            "above": true,
+            "inputW": 286,
+            "fieldW": 286
+          },
+          {
+            "label": "Провайдер",
+            "above": true,
+            "inputW": 286,
+            "fieldW": 286
+          },
+          {
+            "label": "Адрес сервера (Base URL)",
+            "above": true,
+            "inputW": 286,
+            "fieldW": 286
+          },
+          {
+            "label": "Модель (фактический идентификатор)",
+            "above": true,
+            "inputW": 286,
+            "fieldW": 286
+          },
+          {
+            "label": "Назначение",
+            "above": true,
+            "inputW": 286,
+            "fieldW": 286
+          },
+          {
+            "label": "API-ключ",
+            "above": true,
+            "inputW": 286,
+            "fieldW": 286
+          }
+        ]
+      }
+    },
+    {
+      "name": "mobile 320: connection modal touch targets >= 40px (44 target)",
+      "passed": true,
+      "detail": {
+        "under40": [],
+        "under44": []
+      }
+    },
+    {
+      "name": "mobile 320: no raw secret leaked in DOM/storage/responses",
+      "passed": true,
+      "detail": []
+    }
+  ],
+  "failures": [
+    "typing after placing caret in mask replaces mask (no tail appended)"
+  ],
+  "observations": [
+    {
+      "name": "state immediately after saving config that was never probed",
+      "detail": {
+        "blockState": "○ Не проверено",
+        "blockClass": "badge badge-muted",
+        "detail": ""
+      }
+    },
+    {
+      "name": "save without re-probe keeps previous successful check green",
+      "detail": {
+        "before_save_state": "◌ Данные устарели",
+        "after_save_state": "○ Не проверено",
+        "after_save_class": "badge badge-muted",
+        "detail": ""
+      }
+    },
+    {
+      "name": "browser-to-admin fetch abort UI text",
+      "detail": {
+        "state": "■ Нет связи с админкой",
+        "detail": "Не удалось связаться с админкой. Проверьте сетевое соединение и повторите. · проверено 25.12.2026, 08:31:36"
+      }
+    },
+    {
+      "name": "dirty state after editing model and reverting to saved value",
+      "detail": {
+        "dirtyText": "",
+        "saveDisabled": true,
+        "modelValue": "local-model"
+      }
+    },
+    {
+      "name": "secret field after typing then clearing new key",
+      "detail": {
+        "typed_dirty": "Есть несохраненные изменения",
+        "typed_saveDisabled": false,
+        "cleared_secretValue": "••••••••1111",
+        "cleared_dirty": "",
+        "cleared_saveDisabled": true
+      }
+    },
+    {
+      "name": "mask insertion: typing inside field after caret placement",
+      "detail": {
+        "selection_inside_mask": true,
+        "value": "sk-INSIDE-1234",
+        "type": "password",
+        "dirty": "Есть несохраненные изменения",
+        "saveDisabled": false
+      }
+    },
+    {
+      "name": "mask insertion saved: stored backend secret and displayed mask",
+      "detail": {
+        "config_status": 200,
+        "stored_key": "sk-INSIDE-1234",
+        "ui_mask_after": "••••••••1234",
+        "saved_key_mask": {
+          "configured": true,
+          "last4": "1234"
+        }
+      }
+    },
+    {
+      "name": "connection row status immediately after key revoke",
+      "detail": {
+        "status": "○ Не настроено"
+      }
+    },
+    {
+      "name": "runtime reserve UI after saving a new API key for primary",
+      "detail": {
+        "config_status": 200,
+        "runtimeBanner": "",
+        "roleStatus": "Не проверено",
+        "primaryBlockState": "○ Не проверено",
+        "primaryDetail": "",
+        "reserveState": "○ Не проверено"
+      }
+    },
+    {
+      "name": "mobile 390 touch targets under 44px",
+      "detail": {
+        "under44": [],
+        "controls": [
+          [
+            "Название модели",
+            308,
+            44
+          ],
+          [
+            "Адрес сервера",
+            308,
+            44
+          ],
+          [
+            "Модель",
+            308,
+            44
+          ],
+          [
+            "Выбрать из списка",
+            154,
+            44
+          ],
+          [
+            "Введите API-ключ",
+            308,
+            44
+          ],
+          [
+            "Отозвать ключ",
+            95,
+            44
+          ],
+          [
+            "Сохранить",
+            99,
+            44
+          ],
+          [
+            "Проверить",
+            96,
+            44
+          ]
+        ]
+      }
+    },
+    {
+      "name": "mobile 390 connection modal controls under 44px",
+      "detail": {
+        "under44": []
+      }
+    },
+    {
+      "name": "mobile 320 touch targets under 44px",
+      "detail": {
+        "under44": [],
+        "controls": [
+          [
+            "Название модели",
+            238,
+            44
+          ],
+          [
+            "Адрес сервера",
+            238,
+            44
+          ],
+          [
+            "Модель",
+            238,
+            44
+          ],
+          [
+            "Выбрать из списка",
+            154,
+            44
+          ],
+          [
+            "Введите API-ключ",
+            238,
+            44
+          ],
+          [
+            "Отозвать ключ",
+            95,
+            44
+          ],
+          [
+            "Сохранить",
+            99,
+            44
+          ],
+          [
+            "Проверить",
+            96,
+            44
+          ]
+        ]
+      }
+    },
+    {
+      "name": "mobile 320 connection modal controls under 44px",
+      "detail": {
+        "under44": []
+      }
+    }
+  ],
+  "sections": {
+    "desktop_main": {
+      "initial": {
+        "innerWidth": 1440,
+        "innerHeight": 900,
+        "docScrollWidth": 1440,
+        "docClientWidth": 1440,
+        "bodyScrollWidth": 1440,
+        "mainScrollWidth": 1216,
+        "mainClientWidth": 1216,
+        "overflow": false,
+        "bodyOverflow": false,
+        "mainOverflow": false,
+        "secretValue": "••••••••1111",
+        "secretType": "text",
+        "secretRect": {
+          "x": 431,
+          "y": 439,
+          "w": 954,
+          "h": 40,
+          "right": 1385,
+          "bottom": 478
+        },
+        "revealVisible": false,
+        "revealInside": false,
+        "revealRect": null,
+        "revealLabel": null,
+        "revealPressed": null,
+        "blockState": "○ Не проверено",
+        "blockStateClass": "badge badge-muted",
+        "blockDetail": "",
+        "blockTechnical": "",
+        "dirtyText": "",
+        "dirtyVisible": false,
+        "saveDisabled": true,
+        "saveText": "Сохранить",
+        "testDisabled": false,
+        "testText": "Проверить",
+        "roleStatus": "Не проверено",
+        "roleDetail": "",
+        "roleState": "Настроено",
+        "runtimeBanner": "",
+        "runtimeBannerVisible": false,
+        "reserveState": "○ Не проверено",
+        "reserveDetail": "",
+        "reserveSecret": "••••••••8888",
+        "reserveBlockVisible": true,
+        "rows": [
+          {
+            "label": "Название модели",
+            "above": false,
+            "labelRect": {
+              "x": 279,
+              "y": 250,
+              "w": 144,
+              "h": 24,
+              "right": 423,
+              "bottom": 274
+            },
+            "inputRect": {
+              "x": 431,
+              "y": 250,
+              "w": 954,
+              "h": 40,
+              "right": 1385,
+              "bottom": 290
+            },
+            "rowRect": {
+              "x": 279,
+              "y": 250,
+              "w": 1106,
+              "h": 40,
+              "right": 1385,
+              "bottom": 290
+            },
+            "fullWidth": true
+          },
+          {
+            "label": "Адрес сервера",
+            "above": false,
+            "labelRect": {
+              "x": 279,
+              "y": 298,
+              "w": 144,
+              "h": 24,
+              "right": 423,
+              "bottom": 322
+            },
+            "inputRect": {
+              "x": 431,
+              "y": 298,
+              "w": 954,
+              "h": 40,
+              "right": 1385,
+              "bottom": 337
+            },
+            "rowRect": {
+              "x": 279,
+              "y": 298,
+              "w": 1106,
+              "h": 40,
+              "right": 1385,
+              "bottom": 337
+            },
+            "fullWidth": true
+          },
+          {
+            "label": "Модель",
+            "above": false,
+            "labelRect": {
+              "x": 279,
+              "y": 345,
+              "w": 144,
+              "h": 24,
+              "right": 423,
+              "bottom": 369
+            },
+            "inputRect": {
+              "x": 431,
+              "y": 345,
+              "w": 954,
+              "h": 40,
+              "right": 1385,
+              "bottom": 385
+            },
+            "rowRect": {
+              "x": 279,
+              "y": 345,
+              "w": 1106,
+              "h": 85,
+              "right": 1385,
+              "bottom": 431
+            },
+            "fullWidth": true
+          },
+          {
+            "label": "Ключ",
+            "above": false,
+            "labelRect": {
+              "x": 279,
+              "y": 439,
+              "w": 144,
+              "h": 24,
+              "right": 423,
+              "bottom": 463
+            },
+            "inputRect": {
+              "x": 431,
+              "y": 439,
+              "w": 954,
+              "h": 40,
+              "right": 1385,
+              "bottom": 478
+            },
+            "rowRect": {
+              "x": 279,
+              "y": 439,
+              "w": 1106,
+              "h": 77,
+              "right": 1385,
+              "bottom": 516
+            },
+            "fullWidth": true
+          }
+        ],
+        "interactives": [
+          {
+            "tag": "INPUT",
+            "type": "text",
+            "text": "Название модели",
+            "rect": {
+              "x": 431,
+              "y": 250,
+              "w": 954,
+              "h": 40,
+              "right": 1385,
+              "bottom": 290
+            },
+            "disabled": false
+          },
+          {
+            "tag": "INPUT",
+            "type": "text",
+            "text": "Адрес сервера",
+            "rect": {
+              "x": 431,
+              "y": 298,
+              "w": 954,
+              "h": 40,
+              "right": 1385,
+              "bottom": 337
+            },
+            "disabled": false
+          },
+          {
+            "tag": "INPUT",
+            "type": "text",
+            "text": "Модель",
+            "rect": {
+              "x": 431,
+              "y": 345,
+              "w": 954,
+              "h": 40,
+              "right": 1385,
+              "bottom": 385
+            },
+            "disabled": false
+          },
+          {
+            "tag": "BUTTON",
+            "type": "button",
+            "text": "Выбрать из списка",
+            "rect": {
+              "x": 431,
+              "y": 391,
+              "w": 154,
+              "h": 40,
+              "right": 585,
+              "bottom": 431
+            },
+            "disabled": false
+          },
+          {
+            "tag": "INPUT",
+            "type": "text",
+            "text": "Введите API-ключ",
+            "rect": {
+              "x": 431,
+              "y": 439,
+              "w": 954,
+              "h": 40,
+              "right": 1385,
+              "bottom": 478
+            },
+            "disabled": false
+          },
+          {
+            "tag": "BUTTON",
+            "type": "button",
+            "text": "Отозвать ключ",
+            "rect": {
+              "x": 431,
+              "y": 484,
+              "w": 95,
+              "h": 32,
+              "right": 526,
+              "bottom": 516
+            },
+            "disabled": false
+          },
+          {
+            "tag": "BUTTON",
+            "type": "submit",
+            "text": "Сохранить",
+            "rect": {
+              "x": 279,
+              "y": 524,
+              "w": 99,
+              "h": 40,
+              "right": 378,
+              "bottom": 564
+            },
+            "disabled": true
+          },
+          {
+            "tag": "BUTTON",
+            "type": "submit",
+            "text": "Проверить",
+            "rect": {
+              "x": 386,
+              "y": 524,
+              "w": 96,
+              "h": 40,
+              "right": 482,
+              "bottom": 564
+            },
+            "disabled": false
+          }
+        ],
+        "touchIssues": [
+          "Отозвать ключ:32"
+        ],
+        "touchUnder44": [
+          "Название модели:40",
+          "Адрес сервера:40",
+          "Модель:40",
+          "Выбрать из списка:40",
+          "Введите API-ключ:40",
+          "Отозвать ключ:32",
+          "Сохранить:40",
+          "Проверить:40"
+        ],
+        "controlOverflow": [],
+        "controlOverlaps": [],
+        "hasRawJSON": false
+      },
+      "tested": {
+        "innerWidth": 1440,
+        "innerHeight": 900,
+        "docScrollWidth": 1440,
+        "docClientWidth": 1440,
+        "bodyScrollWidth": 1440,
+        "mainScrollWidth": 1216,
+        "mainClientWidth": 1216,
+        "overflow": false,
+        "bodyOverflow": false,
+        "mainOverflow": false,
+        "secretValue": "••••••••1111",
+        "secretType": "text",
+        "secretRect": {
+          "x": 431,
+          "y": 550,
+          "w": 954,
+          "h": 40,
+          "right": 1385,
+          "bottom": 589
+        },
+        "revealVisible": false,
+        "revealInside": false,
+        "revealRect": null,
+        "revealLabel": null,
+        "revealPressed": null,
+        "blockState": "● Доступна",
+        "blockStateClass": "badge badge-ok",
+        "blockDetail": "OK 200 · 7 мс · local-model · задержка 7 мс · проверено 25.12.2026, 08:30:21",
+        "blockTechnical": "HTTP 200 · проверено: 25.12.2026, 08:30:21",
+        "dirtyText": "",
+        "dirtyVisible": false,
+        "saveDisabled": true,
+        "saveText": "Сохранить",
+        "testDisabled": false,
+        "testText": "Проверить",
+        "roleStatus": "Доступна",
+        "roleDetail": "OK 200 · 7 мс · local-model · задержка 7 мс · проверено 25.12.2026, 08:30:21",
+        "roleState": "Настроено",
+        "runtimeBanner": "",
+        "runtimeBannerVisible": false,
+        "reserveState": "○ Не проверено",
+        "reserveDetail": "",
+        "reserveSecret": "••••••••8888",
+        "reserveBlockVisible": true,
+        "rows": [
+          {
+            "label": "Название модели",
+            "above": false,
+            "labelRect": {
+              "x": 279,
+              "y": 361,
+              "w": 144,
+              "h": 24,
+              "right": 423,
+              "bottom": 385
+            },
+            "inputRect": {
+              "x": 431,
+              "y": 361,
+              "w": 954,
+              "h": 40,
+              "right": 1385,
+              "bottom": 401
+            },
+            "rowRect": {
+              "x": 279,
+              "y": 361,
+              "w": 1106,
+              "h": 40,
+              "right": 1385,
+              "bottom": 401
+            },
+            "fullWidth": true
+          },
+          {
+            "label": "Адрес сервера",
+            "above": false,
+            "labelRect": {
+              "x": 279,
+              "y": 409,
+              "w": 144,
+              "h": 24,
+              "right": 423,
+              "bottom": 433
+            },
+            "inputRect": {
+              "x": 431,
+              "y": 409,
+              "w": 954,
+              "h": 40,
+              "right": 1385,
+              "bottom": 449
+            },
+            "rowRect": {
+              "x": 279,
+              "y": 409,
+              "w": 1106,
+              "h": 40,
+              "right": 1385,
+              "bottom": 449
+            },
+            "fullWidth": true
+          },
+          {
+            "label": "Модель",
+            "above": false,
+            "labelRect": {
+              "x": 279,
+              "y": 457,
+              "w": 144,
+              "h": 24,
+              "right": 423,
+              "bottom": 481
+            },
+            "inputRect": {
+              "x": 431,
+              "y": 457,
+              "w": 954,
+              "h": 40,
+              "right": 1385,
+              "bottom": 496
+            },
+            "rowRect": {
+              "x": 279,
+              "y": 457,
+              "w": 1106,
+              "h": 85,
+              "right": 1385,
+              "bottom": 542
+            },
+            "fullWidth": true
+          },
+          {
+            "label": "Ключ",
+            "above": false,
+            "labelRect": {
+              "x": 279,
+              "y": 550,
+              "w": 144,
+              "h": 24,
+              "right": 423,
+              "bottom": 574
+            },
+            "inputRect": {
+              "x": 431,
+              "y": 550,
+              "w": 954,
+              "h": 40,
+              "right": 1385,
+              "bottom": 589
+            },
+            "rowRect": {
+              "x": 279,
+              "y": 550,
+              "w": 1106,
+              "h": 77,
+              "right": 1385,
+              "bottom": 627
+            },
+            "fullWidth": true
+          }
+        ],
+        "interactives": [
+          {
+            "tag": "INPUT",
+            "type": "text",
+            "text": "Название модели",
+            "rect": {
+              "x": 431,
+              "y": 361,
+              "w": 954,
+              "h": 40,
+              "right": 1385,
+              "bottom": 401
+            },
+            "disabled": false
+          },
+          {
+            "tag": "INPUT",
+            "type": "text",
+            "text": "Адрес сервера",
+            "rect": {
+              "x": 431,
+              "y": 409,
+              "w": 954,
+              "h": 40,
+              "right": 1385,
+              "bottom": 449
+            },
+            "disabled": false
+          },
+          {
+            "tag": "INPUT",
+            "type": "text",
+            "text": "Модель",
+            "rect": {
+              "x": 431,
+              "y": 457,
+              "w": 954,
+              "h": 40,
+              "right": 1385,
+              "bottom": 496
+            },
+            "disabled": false
+          },
+          {
+            "tag": "BUTTON",
+            "type": "button",
+            "text": "Выбрать из списка",
+            "rect": {
+              "x": 431,
+              "y": 502,
+              "w": 154,
+              "h": 40,
+              "right": 585,
+              "bottom": 542
+            },
+            "disabled": false
+          },
+          {
+            "tag": "INPUT",
+            "type": "text",
+            "text": "Введите API-ключ",
+            "rect": {
+              "x": 431,
+              "y": 550,
+              "w": 954,
+              "h": 40,
+              "right": 1385,
+              "bottom": 589
+            },
+            "disabled": false
+          },
+          {
+            "tag": "BUTTON",
+            "type": "button",
+            "text": "Отозвать ключ",
+            "rect": {
+              "x": 431,
+              "y": 595,
+              "w": 95,
+              "h": 32,
+              "right": 526,
+              "bottom": 627
+            },
+            "disabled": false
+          },
+          {
+            "tag": "BUTTON",
+            "type": "submit",
+            "text": "Сохранить",
+            "rect": {
+              "x": 279,
+              "y": 635,
+              "w": 99,
+              "h": 40,
+              "right": 378,
+              "bottom": 675
+            },
+            "disabled": true
+          },
+          {
+            "tag": "BUTTON",
+            "type": "submit",
+            "text": "Проверить",
+            "rect": {
+              "x": 386,
+              "y": 635,
+              "w": 96,
+              "h": 40,
+              "right": 482,
+              "bottom": 675
+            },
+            "disabled": false
+          }
+        ],
+        "touchIssues": [
+          "Отозвать ключ:32"
+        ],
+        "touchUnder44": [
+          "Название модели:40",
+          "Адрес сервера:40",
+          "Модель:40",
+          "Выбрать из списка:40",
+          "Введите API-ключ:40",
+          "Отозвать ключ:32",
+          "Сохранить:40",
+          "Проверить:40"
+        ],
+        "controlOverflow": [],
+        "controlOverlaps": [],
+        "hasRawJSON": false
+      },
+      "after_save": {
+        "innerWidth": 1440,
+        "innerHeight": 900,
+        "docScrollWidth": 1440,
+        "docClientWidth": 1440,
+        "bodyScrollWidth": 1440,
+        "mainScrollWidth": 1216,
+        "mainClientWidth": 1216,
+        "overflow": false,
+        "bodyOverflow": false,
+        "mainOverflow": false,
+        "secretValue": "••••••••7777",
+        "secretType": "text",
+        "secretRect": {
+          "x": 431,
+          "y": 439,
+          "w": 954,
+          "h": 40,
+          "right": 1385,
+          "bottom": 478
+        },
+        "revealVisible": false,
+        "revealInside": false,
+        "revealRect": null,
+        "revealLabel": null,
+        "revealPressed": null,
+        "blockState": "○ Не проверено",
+        "blockStateClass": "badge badge-muted",
+        "blockDetail": "",
+        "blockTechnical": "",
+        "dirtyText": "",
+        "dirtyVisible": false,
+        "saveDisabled": true,
+        "saveText": "Сохранить",
+        "testDisabled": false,
+        "testText": "Проверить",
+        "roleStatus": "Не проверено",
+        "roleDetail": "",
+        "roleState": "Настроено",
+        "runtimeBanner": "",
+        "runtimeBannerVisible": false,
+        "reserveState": "○ Не проверено",
+        "reserveDetail": "",
+        "reserveSecret": "••••••••8888",
+        "reserveBlockVisible": true,
+        "rows": [
+          {
+            "label": "Название модели",
+            "above": false,
+            "labelRect": {
+              "x": 279,
+              "y": 250,
+              "w": 144,
+              "h": 24,
+              "right": 423,
+              "bottom": 274
+            },
+            "inputRect": {
+              "x": 431,
+              "y": 250,
+              "w": 954,
+              "h": 40,
+              "right": 1385,
+              "bottom": 290
+            },
+            "rowRect": {
+              "x": 279,
+              "y": 250,
+              "w": 1106,
+              "h": 40,
+              "right": 1385,
+              "bottom": 290
+            },
+            "fullWidth": true
+          },
+          {
+            "label": "Адрес сервера",
+            "above": false,
+            "labelRect": {
+              "x": 279,
+              "y": 298,
+              "w": 144,
+              "h": 24,
+              "right": 423,
+              "bottom": 322
+            },
+            "inputRect": {
+              "x": 431,
+              "y": 298,
+              "w": 954,
+              "h": 40,
+              "right": 1385,
+              "bottom": 337
+            },
+            "rowRect": {
+              "x": 279,
+              "y": 298,
+              "w": 1106,
+              "h": 40,
+              "right": 1385,
+              "bottom": 337
+            },
+            "fullWidth": true
+          },
+          {
+            "label": "Модель",
+            "above": false,
+            "labelRect": {
+              "x": 279,
+              "y": 345,
+              "w": 144,
+              "h": 24,
+              "right": 423,
+              "bottom": 369
+            },
+            "inputRect": {
+              "x": 431,
+              "y": 345,
+              "w": 954,
+              "h": 40,
+              "right": 1385,
+              "bottom": 385
+            },
+            "rowRect": {
+              "x": 279,
+              "y": 345,
+              "w": 1106,
+              "h": 85,
+              "right": 1385,
+              "bottom": 431
+            },
+            "fullWidth": true
+          },
+          {
+            "label": "Ключ",
+            "above": false,
+            "labelRect": {
+              "x": 279,
+              "y": 439,
+              "w": 144,
+              "h": 24,
+              "right": 423,
+              "bottom": 463
+            },
+            "inputRect": {
+              "x": 431,
+              "y": 439,
+              "w": 954,
+              "h": 40,
+              "right": 1385,
+              "bottom": 478
+            },
+            "rowRect": {
+              "x": 279,
+              "y": 439,
+              "w": 1106,
+              "h": 77,
+              "right": 1385,
+              "bottom": 516
+            },
+            "fullWidth": true
+          }
+        ],
+        "interactives": [
+          {
+            "tag": "INPUT",
+            "type": "text",
+            "text": "Название модели",
+            "rect": {
+              "x": 431,
+              "y": 250,
+              "w": 954,
+              "h": 40,
+              "right": 1385,
+              "bottom": 290
+            },
+            "disabled": false
+          },
+          {
+            "tag": "INPUT",
+            "type": "text",
+            "text": "Адрес сервера",
+            "rect": {
+              "x": 431,
+              "y": 298,
+              "w": 954,
+              "h": 40,
+              "right": 1385,
+              "bottom": 337
+            },
+            "disabled": false
+          },
+          {
+            "tag": "INPUT",
+            "type": "text",
+            "text": "Модель",
+            "rect": {
+              "x": 431,
+              "y": 345,
+              "w": 954,
+              "h": 40,
+              "right": 1385,
+              "bottom": 385
+            },
+            "disabled": false
+          },
+          {
+            "tag": "BUTTON",
+            "type": "button",
+            "text": "Выбрать из списка",
+            "rect": {
+              "x": 431,
+              "y": 391,
+              "w": 154,
+              "h": 40,
+              "right": 585,
+              "bottom": 431
+            },
+            "disabled": false
+          },
+          {
+            "tag": "INPUT",
+            "type": "text",
+            "text": "Введите API-ключ",
+            "rect": {
+              "x": 431,
+              "y": 439,
+              "w": 954,
+              "h": 40,
+              "right": 1385,
+              "bottom": 478
+            },
+            "disabled": false
+          },
+          {
+            "tag": "BUTTON",
+            "type": "button",
+            "text": "Отозвать ключ",
+            "rect": {
+              "x": 431,
+              "y": 484,
+              "w": 95,
+              "h": 32,
+              "right": 526,
+              "bottom": 516
+            },
+            "disabled": false
+          },
+          {
+            "tag": "BUTTON",
+            "type": "submit",
+            "text": "Сохранить",
+            "rect": {
+              "x": 279,
+              "y": 524,
+              "w": 99,
+              "h": 40,
+              "right": 378,
+              "bottom": 564
+            },
+            "disabled": true
+          },
+          {
+            "tag": "BUTTON",
+            "type": "submit",
+            "text": "Проверить",
+            "rect": {
+              "x": 386,
+              "y": 524,
+              "w": 96,
+              "h": 40,
+              "right": 482,
+              "bottom": 564
+            },
+            "disabled": false
+          }
+        ],
+        "touchIssues": [
+          "Отозвать ключ:32"
+        ],
+        "touchUnder44": [
+          "Название модели:40",
+          "Адрес сервера:40",
+          "Модель:40",
+          "Выбрать из списка:40",
+          "Введите API-ключ:40",
+          "Отозвать ключ:32",
+          "Сохранить:40",
+          "Проверить:40"
+        ],
+        "controlOverflow": [],
+        "controlOverlaps": [],
+        "hasRawJSON": false
+      },
+      "reprobe_after_save": {
+        "innerWidth": 1440,
+        "innerHeight": 900,
+        "docScrollWidth": 1440,
+        "docClientWidth": 1440,
+        "bodyScrollWidth": 1440,
+        "mainScrollWidth": 1216,
+        "mainClientWidth": 1216,
+        "overflow": false,
+        "bodyOverflow": false,
+        "mainOverflow": false,
+        "secretValue": "••••••••7777",
+        "secretType": "text",
+        "secretRect": {
+          "x": 431,
+          "y": 439,
+          "w": 954,
+          "h": 40,
+          "right": 1385,
+          "bottom": 478
+        },
+        "revealVisible": false,
+        "revealInside": false,
+        "revealRect": null,
+        "revealLabel": null,
+        "revealPressed": null,
+        "blockState": "○ Не проверено",
+        "blockStateClass": "badge badge-muted",
+        "blockDetail": "",
+        "blockTechnical": "",
+        "dirtyText": "",
+        "dirtyVisible": false,
+        "saveDisabled": true,
+        "saveText": "Сохранить",
+        "testDisabled": false,
+        "testText": "Проверить",
+        "roleStatus": "Не проверено",
+        "roleDetail": "",
+        "roleState": "Настроено",
+        "runtimeBanner": "",
+        "runtimeBannerVisible": false,
+        "reserveState": "○ Не проверено",
+        "reserveDetail": "",
+        "reserveSecret": "••••••••8888",
+        "reserveBlockVisible": true,
+        "rows": [
+          {
+            "label": "Название модели",
+            "above": false,
+            "labelRect": {
+              "x": 279,
+              "y": 250,
+              "w": 144,
+              "h": 24,
+              "right": 423,
+              "bottom": 274
+            },
+            "inputRect": {
+              "x": 431,
+              "y": 250,
+              "w": 954,
+              "h": 40,
+              "right": 1385,
+              "bottom": 290
+            },
+            "rowRect": {
+              "x": 279,
+              "y": 250,
+              "w": 1106,
+              "h": 40,
+              "right": 1385,
+              "bottom": 290
+            },
+            "fullWidth": true
+          },
+          {
+            "label": "Адрес сервера",
+            "above": false,
+            "labelRect": {
+              "x": 279,
+              "y": 298,
+              "w": 144,
+              "h": 24,
+              "right": 423,
+              "bottom": 322
+            },
+            "inputRect": {
+              "x": 431,
+              "y": 298,
+              "w": 954,
+              "h": 40,
+              "right": 1385,
+              "bottom": 337
+            },
+            "rowRect": {
+              "x": 279,
+              "y": 298,
+              "w": 1106,
+              "h": 40,
+              "right": 1385,
+              "bottom": 337
+            },
+            "fullWidth": true
+          },
+          {
+            "label": "Модель",
+            "above": false,
+            "labelRect": {
+              "x": 279,
+              "y": 345,
+              "w": 144,
+              "h": 24,
+              "right": 423,
+              "bottom": 369
+            },
+            "inputRect": {
+              "x": 431,
+              "y": 345,
+              "w": 954,
+              "h": 40,
+              "right": 1385,
+              "bottom": 385
+            },
+            "rowRect": {
+              "x": 279,
+              "y": 345,
+              "w": 1106,
+              "h": 85,
+              "right": 1385,
+              "bottom": 431
+            },
+            "fullWidth": true
+          },
+          {
+            "label": "Ключ",
+            "above": false,
+            "labelRect": {
+              "x": 279,
+              "y": 439,
+              "w": 144,
+              "h": 24,
+              "right": 423,
+              "bottom": 463
+            },
+            "inputRect": {
+              "x": 431,
+              "y": 439,
+              "w": 954,
+              "h": 40,
+              "right": 1385,
+              "bottom": 478
+            },
+            "rowRect": {
+              "x": 279,
+              "y": 439,
+              "w": 1106,
+              "h": 77,
+              "right": 1385,
+              "bottom": 516
+            },
+            "fullWidth": true
+          }
+        ],
+        "interactives": [
+          {
+            "tag": "INPUT",
+            "type": "text",
+            "text": "Название модели",
+            "rect": {
+              "x": 431,
+              "y": 250,
+              "w": 954,
+              "h": 40,
+              "right": 1385,
+              "bottom": 290
+            },
+            "disabled": false
+          },
+          {
+            "tag": "INPUT",
+            "type": "text",
+            "text": "Адрес сервера",
+            "rect": {
+              "x": 431,
+              "y": 298,
+              "w": 954,
+              "h": 40,
+              "right": 1385,
+              "bottom": 337
+            },
+            "disabled": false
+          },
+          {
+            "tag": "INPUT",
+            "type": "text",
+            "text": "Модель",
+            "rect": {
+              "x": 431,
+              "y": 345,
+              "w": 954,
+              "h": 40,
+              "right": 1385,
+              "bottom": 385
+            },
+            "disabled": false
+          },
+          {
+            "tag": "BUTTON",
+            "type": "button",
+            "text": "Выбрать из списка",
+            "rect": {
+              "x": 431,
+              "y": 391,
+              "w": 154,
+              "h": 40,
+              "right": 585,
+              "bottom": 431
+            },
+            "disabled": false
+          },
+          {
+            "tag": "INPUT",
+            "type": "text",
+            "text": "Введите API-ключ",
+            "rect": {
+              "x": 431,
+              "y": 439,
+              "w": 954,
+              "h": 40,
+              "right": 1385,
+              "bottom": 478
+            },
+            "disabled": false
+          },
+          {
+            "tag": "BUTTON",
+            "type": "button",
+            "text": "Отозвать ключ",
+            "rect": {
+              "x": 431,
+              "y": 484,
+              "w": 95,
+              "h": 32,
+              "right": 526,
+              "bottom": 516
+            },
+            "disabled": false
+          },
+          {
+            "tag": "BUTTON",
+            "type": "submit",
+            "text": "Сохранить",
+            "rect": {
+              "x": 279,
+              "y": 524,
+              "w": 99,
+              "h": 40,
+              "right": 378,
+              "bottom": 564
+            },
+            "disabled": true
+          },
+          {
+            "tag": "BUTTON",
+            "type": "submit",
+            "text": "Проверить",
+            "rect": {
+              "x": 386,
+              "y": 524,
+              "w": 96,
+              "h": 40,
+              "right": 482,
+              "bottom": 564
+            },
+            "disabled": false
+          }
+        ],
+        "touchIssues": [
+          "Отозвать ключ:32"
+        ],
+        "touchUnder44": [
+          "Название модели:40",
+          "Адрес сервера:40",
+          "Модель:40",
+          "Выбрать из списка:40",
+          "Введите API-ключ:40",
+          "Отозвать ключ:32",
+          "Сохранить:40",
+          "Проверить:40"
+        ],
+        "controlOverflow": [],
+        "controlOverlaps": [],
+        "hasRawJSON": false
+      },
+      "errors": {
+        "auth": {
+          "api": {
+            "ok": false,
+            "error_category": "auth",
+            "http_status": 401,
+            "user_message": "Провайдер отклонил API-ключ. Проверьте правильность ключа.",
+            "request_id": "req-auth-1",
+            "error_code": "invalid_api_key",
+            "error": "{\"error\": {\"code\": \"invalid_api_key\", \"message\": \"Incorrect API key provided\"}}"
+          },
+          "ui_state": "■ Ошибка авторизации",
+          "ui_detail": "Провайдер отклонил API-ключ. Проверьте правильность ключа. · задержка 7 мс · проверено 25.12.2026, 08:30:51",
+          "ui_tech": "категория: auth · код: invalid_api_key · HTTP 401 · запрос: req-auth-1 · проверено: 25.12.2026, 08:30:51",
+          "hasJSON": false
+        },
+        "balance": {
+          "api": {
+            "ok": false,
+            "error_category": "insufficient_balance",
+            "http_status": 402,
+            "user_message": "На балансе провайдера недостаточно средств. Пополните баланс.",
+            "request_id": "req-bal-1",
+            "error_code": "insufficient_balance",
+            "error": "{\"error\": {\"code\": \"insufficient_balance\"}}"
+          },
+          "ui_state": "■ Недостаточно средств",
+          "ui_detail": "На балансе провайдера недостаточно средств. Пополните баланс. · задержка 7 мс · проверено 25.12.2026, 08:30:59",
+          "ui_tech": "категория: insufficient_balance · код: insufficient_balance · HTTP 402 · запрос: req-bal-1 · проверено: 25.12.2026, 08:30:59",
+          "hasJSON": false
+        },
+        "rate": {
+          "api": {
+            "ok": false,
+            "error_category": "rate_limit",
+            "http_status": 429,
+            "user_message": "Превышен лимит запросов. Повторите попытку через 30 секунд.",
+            "request_id": "req-rate-1",
+            "error_code": "rate_limit_exceeded",
+            "error": "{\"error\": {\"code\": \"rate_limit_exceeded\"}}"
+          },
+          "ui_state": "▲ Превышен лимит",
+          "ui_detail": "Превышен лимит запросов. Повторите попытку через 30 секунд. · задержка 7 мс · проверено 25.12.2026, 08:31:07",
+          "ui_tech": "категория: rate_limit · код: rate_limit_exceeded · HTTP 429 · запрос: req-rate-1 · повтор через 30 с · проверено: 25.12.2026, 08:31:07",
+          "hasJSON": false
+        },
+        "model": {
+          "api": {
+            "ok": false,
+            "error_category": "model_not_found",
+            "http_status": 404,
+            "user_message": "Модель с указанным идентификатором не найдена.",
+            "request_id": "req-model-1",
+            "error_code": "model_not_found",
+            "error": "{\"error\": {\"code\": \"model_not_found\", \"message\": \"The model does not exist\"}}"
+          },
+          "ui_state": "■ Ошибка конфигурации",
+          "ui_detail": "Модель с указанным идентификатором не найдена. · задержка 7 мс · проверено 25.12.2026, 08:31:15",
+          "ui_tech": "категория: model_not_found · код: model_not_found · HTTP 404 · запрос: req-model-1 · проверено: 25.12.2026, 08:31:15",
+          "hasJSON": false
+        },
+        "network": {
+          "api": {
+            "ok": false,
+            "error_category": "connection_error",
+            "http_status": null,
+            "user_message": "Не удалось подключиться к серверу провайдера.",
+            "request_id": null,
+            "error_code": null,
+            "error": "All connection attempts failed"
+          },
+          "ui_state": "■ Нет соединения",
+          "ui_detail": "Не удалось подключиться к серверу провайдера. · задержка 5 мс · проверено 25.12.2026, 08:31:22",
+          "ui_tech": "категория: connection_error · проверено: 25.12.2026, 08:31:22",
+          "hasJSON": false
+        },
+        "bad_url": {
+          "api": {
+            "ok": false,
+            "error_category": "bad_url",
+            "http_status": null,
+            "user_message": "Проверьте адрес сервера и путь API.",
+            "request_id": null,
+            "error_code": null,
+            "error": "base_url должен начинаться с https://"
+          },
+          "ui_state": "■ Ошибка конфигурации",
+          "ui_detail": "Проверьте адрес сервера и путь API. · задержка 0 мс · проверено 25.12.2026, 08:31:29",
+          "ui_tech": "категория: bad_url · проверено: 25.12.2026, 08:31:29",
+          "hasJSON": false
+        }
+      },
+      "dialogs": [],
+      "pageerrors": [],
+      "console_errors_count": 12
+    },
+    "defects_dirty_mask": {
+      "revert": {
+        "dirtyText": "",
+        "saveDisabled": true
+      },
+      "clear": {
+        "secretValue": "••••••••1111",
+        "dirtyText": "",
+        "saveDisabled": true
+      },
+      "mask_insertion": {
+        "selection_inside_mask": true,
+        "composite": "sk-INSIDE-1234",
+        "stored_backend_key": "sk-INSIDE-1234",
+        "saved_key_mask": {
+          "configured": true,
+          "last4": "1234"
+        },
+        "ui_mask_after": "••••••••1234"
+      }
+    },
+    "connections": {
+      "modal_metrics_desktop": {
+        "overflow": false,
+        "modalScroll": false,
+        "controls": [
+          {
+            "tag": "BUTTON",
+            "text": "✕",
+            "w": 38,
+            "h": 40,
+            "right": 883
+          },
+          {
+            "tag": "INPUT",
+            "text": "Например, «Быстрый провайдер»",
+            "w": 486,
+            "h": 40,
+            "right": 883
+          },
+          {
+            "tag": "INPUT",
+            "text": "Например, openai, openrouter или своё им",
+            "w": 486,
+            "h": 40,
+            "right": 883
+          },
+          {
+            "tag": "INPUT",
+            "text": "https://provider.example/v1",
+            "w": 486,
+            "h": 40,
+            "right": 883
+          },
+          {
+            "tag": "INPUT",
+            "text": "Например, deepseek-chat",
+            "w": 486,
+            "h": 40,
+            "right": 883
+          },
+          {
+            "tag": "BUTTON",
+            "text": "Выбрать из списка",
+            "w": 154,
+            "h": 40,
+            "right": 551
+          },
+          {
+            "tag": "BUTTON",
+            "text": "Ответы в чатеПамять (эмбеддинги)Не выбра",
+            "w": 486,
+            "h": 44,
+            "right": 883
+          },
+          {
+            "tag": "INPUT",
+            "text": "Введите API-ключ",
+            "w": 486,
+            "h": 40,
+            "right": 883
+          },
+          {
+            "tag": "BUTTON",
+            "text": "",
+            "w": 44,
+            "h": 40,
+            "right": 883
+          },
+          {
+            "tag": "BUTTON",
+            "text": "Сохранить",
+            "w": 99,
+            "h": 40,
+            "right": 496
+          },
+          {
+            "tag": "BUTTON",
+            "text": "Проверить",
+            "w": 96,
+            "h": 40,
+            "right": 600
+          },
+          {
+            "tag": "BUTTON",
+            "text": "Отмена",
+            "w": 74,
+            "h": 40,
+            "right": 682
+          }
+        ],
+        "touchUnder44": [
+          "✕:40",
+          "Например, «Быстрый провайдер»:40",
+          "Например, openai, openrouter или своё им:40",
+          "https://provider.example/v1:40",
+          "Например, deepseek-chat:40",
+          "Выбрать из списка:40",
+          "Введите API-ключ:40",
+          ":40",
+          "Сохранить:40",
+          "Проверить:40",
+          "Отмена:40"
+        ],
+        "fields": [
+          {
+            "label": "Название подключения",
+            "above": true,
+            "inputW": 486,
+            "fieldW": 486
+          },
+          {
+            "label": "Провайдер",
+            "above": true,
+            "inputW": 486,
+            "fieldW": 486
+          },
+          {
+            "label": "Адрес сервера (Base URL)",
+            "above": true,
+            "inputW": 486,
+            "fieldW": 486
+          },
+          {
+            "label": "Модель (фактический идентификатор)",
+            "above": true,
+            "inputW": 486,
+            "fieldW": 486
+          },
+          {
+            "label": "Назначение",
+            "above": true,
+            "inputW": 486,
+            "fieldW": 486
+          },
+          {
+            "label": "API-ключ",
+            "above": true,
+            "inputW": 486,
+            "fieldW": 486
+          }
+        ],
+        "dirty": "Есть несохраненные изменения",
+        "status": "Есть изменения"
+      },
+      "row_after_reload": "Подключения Дополнительные подключения к моделям. Назначьте их основной или резервной моделью конкретной задачи ниже. Ключ хранится на сервере — показываются только последние четыре символа.  Добавить подключение Свой провайдерconn-model · acmeНе используется Назначение: Ответы в чате○ Не провереноИзменитьУдалитьАдрес и ключhttp://127.0.0.1:19991/v1••••••••1111",
+      "dialogs": [
+        {
+          "type": "confirm",
+          "message": "Отозвать сохранённый API-ключ этого подключения? Подключение останется без ключа до ввода нового."
+        }
+      ]
+    },
+    "runtime_reserve_ui": {
+      "initial": {
+        "runtimeBanner": "↺ Работает резервРаботает резерв: reserve-model (127.0.0.1) · основная local-model недоступна: Провайдер отклонил API-ключ. Проверьте правильность ключа. · с 25.12.2026, 08:32:31",
+        "roleStatus": "Работает резерв",
+        "roleDetail": "Работает резерв: reserve-model (127.0.0.1) · основная local-model недоступна: Провайдер отклонил API-ключ. Проверьте правильность ключа. · с 25.12.2026, 08:32:31",
+        "reserveState": "↺ Работает резерв",
+        "reserveDetail": "Основная модель недоступна: Провайдер отклонил API-ключ. Проверьте правильность ключа. · запросы обслуживает reserve-model (127.0.0.1) · проверено 25.12.2026, 08:32:31",
+        "blockState": "■ Ошибка авторизации",
+        "blockDetail": "Провайдер отклонил API-ключ. Проверьте правильность ключа. · проверено 25.12.2026, 08:32:31"
+      },
+      "after_key_save": {
+        "runtimeBanner": "",
+        "roleStatus": "Не проверено",
+        "reserveState": "○ Не проверено",
+        "blockState": "○ Не проверено",
+        "blockDetail": ""
+      },
+      "trigger": {
+        "id": "b029",
+        "ok": true,
+        "result": {
+          "ok": true,
+          "text": "pong"
+        }
+      }
+    },
+    "mobile_390": {
+      "initial": {
+        "innerWidth": 390,
+        "docScrollWidth": 390,
+        "mainScrollWidth": 390,
+        "mainClientWidth": 390,
+        "touchUnder44": [],
+        "rows": [
+          {
+            "label": "Название модели",
+            "above": true,
+            "labelRect": {
+              "x": 41,
+              "y": 310,
+              "w": 308,
+              "h": 16,
+              "right": 349,
+              "bottom": 326
+            },
+            "inputRect": {
+              "x": 41,
+              "y": 330,
+              "w": 308,
+              "h": 44,
+              "right": 349,
+              "bottom": 374
+            },
+            "rowRect": {
+              "x": 41,
+              "y": 310,
+              "w": 308,
+              "h": 64,
+              "right": 349,
+              "bottom": 374
+            },
+            "fullWidth": true
+          },
+          {
+            "label": "Адрес сервера",
+            "above": true,
+            "labelRect": {
+              "x": 41,
+              "y": 382,
+              "w": 308,
+              "h": 16,
+              "right": 349,
+              "bottom": 398
+            },
+            "inputRect": {
+              "x": 41,
+              "y": 402,
+              "w": 308,
+              "h": 44,
+              "right": 349,
+              "bottom": 446
+            },
+            "rowRect": {
+              "x": 41,
+              "y": 382,
+              "w": 308,
+              "h": 64,
+              "right": 349,
+              "bottom": 446
+            },
+            "fullWidth": true
+          },
+          {
+            "label": "Модель",
+            "above": true,
+            "labelRect": {
+              "x": 41,
+              "y": 454,
+              "w": 308,
+              "h": 16,
+              "right": 349,
+              "bottom": 470
+            },
+            "inputRect": {
+              "x": 41,
+              "y": 474,
+              "w": 308,
+              "h": 44,
+              "right": 349,
+              "bottom": 518
+            },
+            "rowRect": {
+              "x": 41,
+              "y": 454,
+              "w": 308,
+              "h": 114,
+              "right": 349,
+              "bottom": 568
+            },
+            "fullWidth": true
+          },
+          {
+            "label": "Ключ",
+            "above": true,
+            "labelRect": {
+              "x": 41,
+              "y": 576,
+              "w": 308,
+              "h": 16,
+              "right": 349,
+              "bottom": 592
+            },
+            "inputRect": {
+              "x": 41,
+              "y": 596,
+              "w": 308,
+              "h": 44,
+              "right": 349,
+              "bottom": 640
+            },
+            "rowRect": {
+              "x": 41,
+              "y": 576,
+              "w": 308,
+              "h": 114,
+              "right": 349,
+              "bottom": 690
+            },
+            "fullWidth": true
+          }
+        ]
+      },
+      "after_key": {
+        "secretType": "password",
+        "revealVisible": true,
+        "revealInside": true,
+        "revealRect": {
+          "x": 305,
+          "y": 629,
+          "w": 44,
+          "h": 44,
+          "right": 349,
+          "bottom": 673
+        },
+        "secretRect": {
+          "x": 41,
+          "y": 629,
+          "w": 308,
+          "h": 44,
+          "right": 349,
+          "bottom": 673
+        }
+      },
+      "long": {
+        "docScrollWidth": 390,
+        "innerWidth": 390,
+        "mainScrollWidth": 390,
+        "mainClientWidth": 390
+      },
+      "modal": {
+        "overflow": false,
+        "panel": {
+          "w": 390,
+          "right": 390
+        },
+        "modalScroll": false,
+        "controls": [
+          {
+            "tag": "BUTTON",
+            "text": "✕",
+            "w": 44,
+            "h": 44,
+            "right": 373,
+            "bottom": 61
+          },
+          {
+            "tag": "INPUT",
+            "text": "Например, «Быстрый провайдер»",
+            "w": 356,
+            "h": 44,
+            "right": 373,
+            "bottom": 144
+          },
+          {
+            "tag": "INPUT",
+            "text": "Например, openai, openrouter или своё им",
+            "w": 356,
+            "h": 44,
+            "right": 373,
+            "bottom": 220
+          },
+          {
+            "tag": "INPUT",
+            "text": "https://provider.example/v1",
+            "w": 356,
+            "h": 44,
+            "right": 373,
+            "bottom": 296
+          },
+          {
+            "tag": "INPUT",
+            "text": "Например, deepseek-chat",
+            "w": 356,
+            "h": 44,
+            "right": 373,
+            "bottom": 372
+          },
+          {
+            "tag": "BUTTON",
+            "text": "Выбрать из списка",
+            "w": 154,
+            "h": 44,
+            "right": 171,
+            "bottom": 425
+          },
+          {
+            "tag": "BUTTON",
+            "text": "Ответы в чатеПамять (эмбеддинги)Не выбра",
+            "w": 356,
+            "h": 44,
+            "right": 373,
+            "bottom": 501
+          },
+          {
+            "tag": "INPUT",
+            "text": "Введите API-ключ",
+            "w": 356,
+            "h": 44,
+            "right": 373,
+            "bottom": 577
+          },
+          {
+            "tag": "BUTTON",
+            "text": "Сохранить",
+            "w": 99,
+            "h": 44,
+            "right": 116,
+            "bottom": 644
+          },
+          {
+            "tag": "BUTTON",
+            "text": "Проверить",
+            "w": 96,
+            "h": 44,
+            "right": 220,
+            "bottom": 644
+          },
+          {
+            "tag": "BUTTON",
+            "text": "Отмена",
+            "w": 74,
+            "h": 44,
+            "right": 302,
+            "bottom": 644
+          }
+        ],
+        "touchUnder44": [],
+        "offscreen": [],
+        "fields": [
+          {
+            "label": "Название подключения",
+            "above": true,
+            "inputW": 356,
+            "fieldW": 356
+          },
+          {
+            "label": "Провайдер",
+            "above": true,
+            "inputW": 356,
+            "fieldW": 356
+          },
+          {
+            "label": "Адрес сервера (Base URL)",
+            "above": true,
+            "inputW": 356,
+            "fieldW": 356
+          },
+          {
+            "label": "Модель (фактический идентификатор)",
+            "above": true,
+            "inputW": 356,
+            "fieldW": 356
+          },
+          {
+            "label": "Назначение",
+            "above": true,
+            "inputW": 356,
+            "fieldW": 356
+          },
+          {
+            "label": "API-ключ",
+            "above": true,
+            "inputW": 356,
+            "fieldW": 356
+          }
+        ]
+      }
+    },
+    "mobile_320": {
+      "initial": {
+        "innerWidth": 320,
+        "docScrollWidth": 320,
+        "mainScrollWidth": 320,
+        "mainClientWidth": 320,
+        "touchUnder44": [],
+        "rows": [
+          {
+            "label": "Название модели",
+            "above": true,
+            "labelRect": {
+              "x": 41,
+              "y": 326,
+              "w": 238,
+              "h": 16,
+              "right": 279,
+              "bottom": 342
+            },
+            "inputRect": {
+              "x": 41,
+              "y": 346,
+              "w": 238,
+              "h": 44,
+              "right": 279,
+              "bottom": 390
+            },
+            "rowRect": {
+              "x": 41,
+              "y": 326,
+              "w": 238,
+              "h": 64,
+              "right": 279,
+              "bottom": 390
+            },
+            "fullWidth": true
+          },
+          {
+            "label": "Адрес сервера",
+            "above": true,
+            "labelRect": {
+              "x": 41,
+              "y": 398,
+              "w": 238,
+              "h": 16,
+              "right": 279,
+              "bottom": 414
+            },
+            "inputRect": {
+              "x": 41,
+              "y": 418,
+              "w": 238,
+              "h": 44,
+              "right": 279,
+              "bottom": 462
+            },
+            "rowRect": {
+              "x": 41,
+              "y": 398,
+              "w": 238,
+              "h": 64,
+              "right": 279,
+              "bottom": 462
+            },
+            "fullWidth": true
+          },
+          {
+            "label": "Модель",
+            "above": true,
+            "labelRect": {
+              "x": 41,
+              "y": 470,
+              "w": 238,
+              "h": 16,
+              "right": 279,
+              "bottom": 486
+            },
+            "inputRect": {
+              "x": 41,
+              "y": 490,
+              "w": 238,
+              "h": 44,
+              "right": 279,
+              "bottom": 534
+            },
+            "rowRect": {
+              "x": 41,
+              "y": 470,
+              "w": 238,
+              "h": 114,
+              "right": 279,
+              "bottom": 584
+            },
+            "fullWidth": true
+          },
+          {
+            "label": "Ключ",
+            "above": true,
+            "labelRect": {
+              "x": 41,
+              "y": 592,
+              "w": 238,
+              "h": 16,
+              "right": 279,
+              "bottom": 608
+            },
+            "inputRect": {
+              "x": 41,
+              "y": 612,
+              "w": 238,
+              "h": 44,
+              "right": 279,
+              "bottom": 656
+            },
+            "rowRect": {
+              "x": 41,
+              "y": 592,
+              "w": 238,
+              "h": 114,
+              "right": 279,
+              "bottom": 706
+            },
+            "fullWidth": true
+          }
+        ]
+      },
+      "after_key": {
+        "secretType": "password",
+        "revealVisible": true,
+        "revealInside": true,
+        "revealRect": {
+          "x": 235,
+          "y": 316,
+          "w": 44,
+          "h": 44,
+          "right": 279,
+          "bottom": 360
+        },
+        "secretRect": {
+          "x": 41,
+          "y": 316,
+          "w": 238,
+          "h": 44,
+          "right": 279,
+          "bottom": 360
+        }
+      },
+      "long": {
+        "docScrollWidth": 320,
+        "innerWidth": 320,
+        "mainScrollWidth": 320,
+        "mainClientWidth": 320
+      },
+      "modal": {
+        "overflow": false,
+        "panel": {
+          "w": 320,
+          "right": 320
+        },
+        "modalScroll": false,
+        "controls": [
+          {
+            "tag": "BUTTON",
+            "text": "✕",
+            "w": 44,
+            "h": 44,
+            "right": 303,
+            "bottom": 61
+          },
+          {
+            "tag": "INPUT",
+            "text": "Например, «Быстрый провайдер»",
+            "w": 286,
+            "h": 44,
+            "right": 303,
+            "bottom": 144
+          },
+          {
+            "tag": "INPUT",
+            "text": "Например, openai, openrouter или своё им",
+            "w": 286,
+            "h": 44,
+            "right": 303,
+            "bottom": 220
+          },
+          {
+            "tag": "INPUT",
+            "text": "https://provider.example/v1",
+            "w": 286,
+            "h": 44,
+            "right": 303,
+            "bottom": 296
+          },
+          {
+            "tag": "INPUT",
+            "text": "Например, deepseek-chat",
+            "w": 286,
+            "h": 44,
+            "right": 303,
+            "bottom": 372
+          },
+          {
+            "tag": "BUTTON",
+            "text": "Выбрать из списка",
+            "w": 154,
+            "h": 44,
+            "right": 171,
+            "bottom": 425
+          },
+          {
+            "tag": "BUTTON",
+            "text": "Ответы в чатеПамять (эмбеддинги)Не выбра",
+            "w": 286,
+            "h": 44,
+            "right": 303,
+            "bottom": 501
+          },
+          {
+            "tag": "INPUT",
+            "text": "Введите API-ключ",
+            "w": 286,
+            "h": 44,
+            "right": 303,
+            "bottom": 577
+          },
+          {
+            "tag": "BUTTON",
+            "text": "Сохранить",
+            "w": 99,
+            "h": 44,
+            "right": 116,
+            "bottom": 644
+          },
+          {
+            "tag": "BUTTON",
+            "text": "Проверить",
+            "w": 96,
+            "h": 44,
+            "right": 220,
+            "bottom": 644
+          },
+          {
+            "tag": "BUTTON",
+            "text": "Отмена",
+            "w": 74,
+            "h": 44,
+            "right": 302,
+            "bottom": 644
+          }
+        ],
+        "touchUnder44": [],
+        "offscreen": [],
+        "fields": [
+          {
+            "label": "Название подключения",
+            "above": true,
+            "inputW": 286,
+            "fieldW": 286
+          },
+          {
+            "label": "Провайдер",
+            "above": true,
+            "inputW": 286,
+            "fieldW": 286
+          },
+          {
+            "label": "Адрес сервера (Base URL)",
+            "above": true,
+            "inputW": 286,
+            "fieldW": 286
+          },
+          {
+            "label": "Модель (фактический идентификатор)",
+            "above": true,
+            "inputW": 286,
+            "fieldW": 286
+          },
+          {
+            "label": "Назначение",
+            "above": true,
+            "inputW": 286,
+            "fieldW": 286
+          },
+          {
+            "label": "API-ключ",
+            "above": true,
+            "inputW": 286,
+            "fieldW": 286
+          }
+        ]
+      }
+    }
+  },
+  "screenshots": [
+    "ui/shots/desktop-1440-initial.png",
+    "ui/shots/desktop-1440-tested.png",
+    "ui/shots/desktop-1440-host-error.png",
+    "ui/shots/desktop-1440-saved.png",
+    "ui/shots/desktop-1440-reprobe-bug.png",
+    "ui/shots/desktop-1440-error-auth.png",
+    "ui/shots/desktop-1440-error-rate.png",
+    "ui/shots/desktop-1280-initial.png",
+    "ui/shots/desktop-1440-dirty-after-clear.png",
+    "ui/shots/desktop-1440-mask-insertion.png",
+    "ui/shots/desktop-connection-host-error.png",
+    "ui/shots/desktop-connections.png",
+    "ui/shots/desktop-1440-reserve.png",
+    "ui/shots/desktop-1440-reserve-after-key-change.png",
+    "ui/shots/mobile-390-initial.png",
+    "ui/shots/mobile-390-long-values.png",
+    "ui/shots/mobile-390-connection.png",
+    "ui/shots/mobile-320-initial.png",
+    "ui/shots/mobile-320-long-values.png",
+    "ui/shots/mobile-320-connection.png"
+  ],
+  "secrets_leaks": {
+    "desktop-main": []
+  }
+}

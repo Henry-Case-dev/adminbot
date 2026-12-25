@@ -1,23 +1,64 @@
 {
-  "product_commit": "af46327de0101f985819537e2b005d6fdbb4e3a9",
-  "generated_at": "2026-12-25T07:46:21Z",
+  "product_commit": "4d7bfbe7a803de7d16a8ecbe1c90a946c79159d9",
+  "generated_at": "2026-12-25T08:43:00Z",
   "environment": "isolated Linux container; Chromium /usr/bin/chromium; /scratch/r05-venv312; no production, no SSH/deploy",
   "commands": [
     {
       "name": "pytest-targeted",
       "command": "/scratch/r05-venv312/bin/python -m pytest -q tests/test_p0_model_config_runtime.py tests/test_status_service.py tests/test_model_connections.py tests/test_model_task_routing.py tests/test_model_routing_ui.py tests/test_p0_model_ui.py tests/test_p0c_provider_routing_recovery.py tests/test_llm_probe_routing.py tests/test_llm_circuit_breaker.py tests/test_model_provider_compatibility.py",
-      "result": "200 passed, 2 warnings in 12.77s",
+      "result": "207 passed, 2 warnings in 11.75s",
       "exit_code": 0
     },
     {
-      "name": "node-contracts",
-      "command": "node tests/js/p0_model_keys_ui_test.js && node tests/js/r05_ux_screens_test.js && node tests/js/round1024_image_key_test.js && node tests/js/round1025_f9_secret_field_test.js",
+      "name": "node-contracts-p0",
+      "command": "node tests/js/p0_model_keys_ui_test.js; node tests/js/r05_ux_screens_test.js; node tests/js/round1024_image_key_test.js; node tests/js/round1025_f9_secret_field_test.js",
       "result": "P0-UI-OK; R05-UX-SCREENS-OK; IMAGE-KEY-OK; F9-SECRET-OK",
       "exit_code": 0
     },
     {
+      "name": "node-contracts-extra",
+      "command": "node tests/js/evol_w12_internals_test.js; node tests/js/p0_vision_ui_test.js",
+      "result": "EVOL-W12-INTERNALS-OK; P0V-UI-OK",
+      "exit_code": 0
+    },
+    {
+      "name": "reviewer-backend-checks",
+      "command": "/scratch/r05-venv312/bin/python /tmp/opencode/p0_fix_verify/backend_checks.py",
+      "result": "TOTAL 59 FAILURES 0",
+      "exit_code": 0,
+      "simulation": "real FastAPI create_app + real routes; in-memory fake PG/ConfigCache; controlled fake OpenAI-compatible providers on loopback; synthetic keys"
+    },
+    {
+      "name": "reviewer-browser-checks",
+      "command": "/scratch/r05-venv312/bin/python /tmp/opencode/p0_fix_verify/browser_checks.py",
+      "result": "TOTAL 77 FAILURES 1 OBSERVATIONS 13; one failure is harness lowercase typo (expected sk-inside-1234, actual/typed sk-INSIDE-1234)",
+      "exit_code": 1,
+      "simulation": "real FastAPI backend + fake providers; real candidate web UI in Chromium at 1440/1280/390/320 widths"
+    },
+    {
+      "name": "reviewer-extra-checks",
+      "command": "/scratch/r05-venv312/bin/python /tmp/opencode/p0_fix_verify/extra_checks.py",
+      "result": "TOTAL 8 FAILURES 0 OBS 2",
+      "exit_code": 0,
+      "simulation": "real FastAPI backend + fake providers; real candidate web UI; includes focus/keyboard/image-form checks"
+    },
+    {
+      "name": "fix-checks2",
+      "command": "/scratch/r05-venv312/bin/python /tmp/opencode/p0_fix_verify/fix_checks2.py",
+      "result": "TOTAL 6 FAILURES 0 (D1 exact-case/draft, D7 revoke, D9 stale toast, D6 status invalidation)",
+      "exit_code": 0,
+      "simulation": "real FastAPI backend + fake providers; real candidate web UI in Chromium"
+    },
+    {
+      "name": "status-page-check",
+      "command": "/scratch/r05-venv312/bin/python /tmp/opencode/p0_fix_verify/status_check.py",
+      "result": "exit 0; reserve model visible in status strip",
+      "exit_code": 0,
+      "simulation": "real FastAPI backend + fake providers; real candidate web UI"
+    },
+    {
       "name": "ui-stub",
-      "command": "timeout 220 /scratch/r05-venv312/bin/python -u tools/ui_p0_model_keys_e2e.py --port 8885 --shots /scratch/temp/p0shots_final --json /scratch/temp/p0ui_final.json",
+      "command": "timeout 220 /scratch/r05-venv312/bin/python -u tools/ui_p0_model_keys_e2e.py --port 8885 --shots /tmp/opencode/p0_fix_checks/ui-stub/shots --json /tmp/opencode/p0_fix_checks/ui-stub.json",
       "result": "failures = 0; cases = 14; EXIT:0",
       "exit_code": 0,
       "simulation": "Playwright + stubbed API responses from tools/ui_p0_model_keys_e2e.py"

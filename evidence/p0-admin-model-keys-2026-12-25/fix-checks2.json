@@ -1,0 +1,78 @@
+{
+  "checks": [
+    {
+      "name": "D1 mask insertion inside field yields exact typed key (case preserved, no bullets/tail)",
+      "passed": true,
+      "detail": {
+        "inserted": true,
+        "value": "sk-INSIDE-1234"
+      }
+    },
+    {
+      "name": "D1 saved backend key is exact typed key without mask characters",
+      "passed": true,
+      "detail": {
+        "status": 200,
+        "stored": "sk-INSIDE-1234"
+      }
+    },
+    {
+      "name": "D7 legacy model form has explicit revoke control outside input",
+      "passed": true,
+      "detail": {
+        "buttons": [
+          "Выбрать из списка",
+          "Отозвать ключ",
+          "Сохранить",
+          "Проверить"
+        ]
+      }
+    },
+    {
+      "name": "D7 revoke requires confirmation and clears saved key immediately",
+      "passed": true,
+      "detail": {
+        "dialogs": [
+          {
+            "type": "confirm",
+            "message": "Удалить секрет «Ключ основной нейросети»? Ключ станет «не настроен», отменить нельзя."
+          }
+        ],
+        "status": 200,
+        "stored": "",
+        "ui_mask_configured": {
+          "configured": false,
+          "last4": null
+        },
+        "input": "",
+        "state": "○ Не проверено",
+        "buttons": [
+          "Выбрать из списка",
+          "Сохранить",
+          "Проверить"
+        ]
+      }
+    },
+    {
+      "name": "D9 failed-save toast is dismissed after the next successful save",
+      "passed": true,
+      "detail": {
+        "before": [
+          "Сохранено 0 из 2; не сохранено: Адрес основной нейросети, Модель основной нейросети"
+        ],
+        "after": [
+          "Сохранено: Основная модель"
+        ]
+      }
+    },
+    {
+      "name": "D6 status section has no stale reserve row after key save",
+      "passed": true,
+      "detail": {
+        "status": 200,
+        "strip": " Доступность ключей\n⟳\nОсновная LLM\n●2 из 2 OK\nEmbeddings\n■Нет доступа · apinet.cloud\nQuantum\n▲псевдослучайный · запас всего 0 · по цепочке 0\nПодробнее в Аналитике →"
+      }
+    }
+  ],
+  "failures": []
+}

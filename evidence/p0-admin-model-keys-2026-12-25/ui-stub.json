@@ -47,7 +47,8 @@
         "Название модели:40",
         "Адрес сервера:40",
         "Модель:40",
-        "Введите API-ключ:40"
+        "Введите API-ключ:40",
+        "Отозвать ключ:32"
       ],
       "modelPickerToggle": true,
       "roleStatus": "Не проверено",
@@ -79,7 +80,7 @@
         "text": "● Доступна",
         "cls": "badge badge-ok"
       },
-      "primaryDetail": "OK 200 · 128 мс · new-model · задержка 128 мс · проверено 25.12.2026, 07:43:37",
+      "primaryDetail": "OK 200 · 128 мс · new-model · задержка 128 мс · проверено 25.12.2026, 08:34:23",
       "reserveState": {
         "text": "○ Не проверено",
         "cls": "badge badge-muted"
@@ -105,13 +106,14 @@
         "Адрес сервера:40",
         "Модель:40",
         "Введите API-ключ:40",
-        ":40"
+        ":40",
+        "Отозвать ключ:32"
       ],
       "modelPickerToggle": true,
       "roleStatus": "Доступна",
-      "roleDetail": "OK 200 · 128 мс · new-model · задержка 128 мс · проверено 25.12.2026, 07:43:37",
+      "roleDetail": "OK 200 · 128 мс · new-model · задержка 128 мс · проверено 25.12.2026, 08:34:23",
       "runtimeBanner": "",
-      "technical": "HTTP 200 · проверено: 25.12.2026, 07:43:37",
+      "technical": "HTTP 200 · проверено: 25.12.2026, 08:34:23",
       "modelValue": "new-model",
       "baseValue": "https://new.example/v1",
       "hasJson": false
@@ -137,7 +139,7 @@
         "text": "● Доступна",
         "cls": "badge badge-ok"
       },
-      "primaryDetail": "OK 200 · 128 мс · new-model · задержка 128 мс · проверено 25.12.2026, 07:43:37",
+      "primaryDetail": "OK 200 · 128 мс · new-model · задержка 128 мс · проверено 25.12.2026, 08:34:23",
       "reserveState": {
         "text": "○ Не проверено",
         "cls": "badge badge-muted"
@@ -162,13 +164,14 @@
         "Название модели:40",
         "Адрес сервера:40",
         "Модель:40",
-        "Введите API-ключ:40"
+        "Введите API-ключ:40",
+        "Отозвать ключ:32"
       ],
       "modelPickerToggle": true,
       "roleStatus": "Доступна",
-      "roleDetail": "OK 200 · 128 мс · new-model · задержка 128 мс · проверено 25.12.2026, 07:43:37",
+      "roleDetail": "OK 200 · 128 мс · new-model · задержка 128 мс · проверено 25.12.2026, 08:34:23",
       "runtimeBanner": "",
-      "technical": "HTTP 200 · проверено: 25.12.2026, 07:43:37",
+      "technical": "HTTP 200 · проверено: 25.12.2026, 08:34:23",
       "modelValue": "new-model",
       "baseValue": "https://new.example/v1",
       "hasJson": false
@@ -219,7 +222,8 @@
         "Название модели:40",
         "Адрес сервера:40",
         "Модель:40",
-        "Введите API-ключ:40"
+        "Введите API-ключ:40",
+        "Отозвать ключ:32"
       ],
       "modelPickerToggle": true,
       "roleStatus": "Не проверено",
@@ -276,7 +280,8 @@
         "Название модели:40",
         "Адрес сервера:40",
         "Модель:40",
-        "Введите API-ключ:40"
+        "Введите API-ключ:40",
+        "Отозвать ключ:32"
       ],
       "modelPickerToggle": true,
       "roleStatus": "Не проверено",
@@ -308,7 +313,7 @@
         "text": "▲ Временно недоступна",
         "cls": "badge badge-warn"
       },
-      "primaryDetail": "На стороне провайдера произошла ошибка. Повторите попытку позже. · задержка 210 мс · проверено 25.12.2026, 07:43:54",
+      "primaryDetail": "На стороне провайдера произошла ошибка. Повторите попытку позже. · задержка 210 мс · проверено 25.12.2026, 08:34:38",
       "reserveState": {
         "text": "○ Не проверено",
         "cls": "badge badge-muted"
@@ -333,13 +338,14 @@
         "Название модели:40",
         "Адрес сервера:40",
         "Модель:40",
-        "Введите API-ключ:40"
+        "Введите API-ключ:40",
+        "Отозвать ключ:32"
       ],
       "modelPickerToggle": true,
       "roleStatus": "Временно недоступна",
-      "roleDetail": "На стороне провайдера произошла ошибка. Повторите попытку позже. · задержка 210 мс · проверено 25.12.2026, 07:43:54",
+      "roleDetail": "На стороне провайдера произошла ошибка. Повторите попытку позже. · задержка 210 мс · проверено 25.12.2026, 08:34:38",
       "runtimeBanner": "",
-      "technical": "категория: server_error · код: upstream_503 · HTTP 503 · запрос: req-503-1 · проверено: 25.12.2026, 07:43:54",
+      "technical": "категория: server_error · код: upstream_503 · HTTP 503 · запрос: req-503-1 · проверено: 25.12.2026, 08:34:38",
       "modelValue": "new-model",
       "baseValue": "https://new.example/v1",
       "hasJson": false
@@ -390,7 +396,8 @@
         "Название модели:40",
         "Адрес сервера:40",
         "Модель:40",
-        "Введите API-ключ:40"
+        "Введите API-ключ:40",
+        "Отозвать ключ:32"
       ],
       "modelPickerToggle": true,
       "roleStatus": "Работает резерв",
@@ -447,7 +454,8 @@
         "Название модели:40",
         "Адрес сервера:40",
         "Модель:40",
-        "Введите API-ключ:40"
+        "Введите API-ключ:40",
+        "Отозвать ключ:32"
       ],
       "modelPickerToggle": true,
       "roleStatus": "Не проверено",
@@ -479,7 +487,7 @@
         "text": "● Доступна",
         "cls": "badge badge-ok"
       },
-      "primaryDetail": "OK 200 · 128 мс · mobile-model · задержка 128 мс · проверено 25.12.2026, 07:44:19",
+      "primaryDetail": "OK 200 · 128 мс · mobile-model · задержка 128 мс · проверено 25.12.2026, 08:35:04",
       "reserveState": {
         "text": "○ Не проверено",
         "cls": "badge badge-muted"
@@ -498,9 +506,9 @@
       "touchIssues": [],
       "modelPickerToggle": true,
       "roleStatus": "Доступна",
-      "roleDetail": "OK 200 · 128 мс · mobile-model · задержка 128 мс · проверено 25.12.2026, 07:44:19",
+      "roleDetail": "OK 200 · 128 мс · mobile-model · задержка 128 мс · проверено 25.12.2026, 08:35:04",
       "runtimeBanner": "",
-      "technical": "HTTP 200 · проверено: 25.12.2026, 07:44:19",
+      "technical": "HTTP 200 · проверено: 25.12.2026, 08:35:04",
       "modelValue": "mobile-model",
       "baseValue": "https://old.example/v1",
       "hasJson": false
@@ -530,7 +538,7 @@
         "text": "● Доступна",
         "cls": "badge badge-ok"
       },
-      "primaryDetail": "OK 200 · 128 мс · mobile-model · задержка 128 мс · проверено 25.12.2026, 07:44:27",
+      "primaryDetail": "OK 200 · 128 мс · mobile-model · задержка 128 мс · проверено 25.12.2026, 08:35:12",
       "reserveState": {
         "text": "○ Не проверено",
         "cls": "badge badge-muted"
@@ -549,9 +557,9 @@
       "touchIssues": [],
       "modelPickerToggle": true,
       "roleStatus": "Доступна",
-      "roleDetail": "OK 200 · 128 мс · mobile-model · задержка 128 мс · проверено 25.12.2026, 07:44:27",
+      "roleDetail": "OK 200 · 128 мс · mobile-model · задержка 128 мс · проверено 25.12.2026, 08:35:12",
       "runtimeBanner": "",
-      "technical": "HTTP 200 · проверено: 25.12.2026, 07:44:27",
+      "technical": "HTTP 200 · проверено: 25.12.2026, 08:35:12",
       "modelValue": "mobile-model",
       "baseValue": "https://old.example/v1",
       "hasJson": false
@@ -581,7 +589,7 @@
         "text": "● Доступна",
         "cls": "badge badge-ok"
       },
-      "primaryDetail": "OK 200 · 128 мс · mobile-model · задержка 128 мс · проверено 25.12.2026, 07:44:36",
+      "primaryDetail": "OK 200 · 128 мс · mobile-model · задержка 128 мс · проверено 25.12.2026, 08:35:22",
       "reserveState": {
         "text": "○ Не проверено",
         "cls": "badge badge-muted"
@@ -600,9 +608,9 @@
       "touchIssues": [],
       "modelPickerToggle": true,
       "roleStatus": "Доступна",
-      "roleDetail": "OK 200 · 128 мс · mobile-model · задержка 128 мс · проверено 25.12.2026, 07:44:36",
+      "roleDetail": "OK 200 · 128 мс · mobile-model · задержка 128 мс · проверено 25.12.2026, 08:35:22",
       "runtimeBanner": "",
-      "technical": "HTTP 200 · проверено: 25.12.2026, 07:44:36",
+      "technical": "HTTP 200 · проверено: 25.12.2026, 08:35:22",
       "modelValue": "mobile-model",
       "baseValue": "https://old.example/v1",
       "hasJson": false

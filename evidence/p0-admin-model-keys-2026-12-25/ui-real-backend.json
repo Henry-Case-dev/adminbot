@@ -1,6 +1,6 @@
 {
-  "product_commit": "af46327de0101f985819537e2b005d6fdbb4e3a9",
-  "generated_at": "2026-12-25T07:46:21Z",
+  "product_commit": "4d7bfbe7a803de7d16a8ecbe1c90a946c79159d9",
+  "generated_at": "2026-12-25T08:41:44Z",
   "command": "timeout 150 /scratch/r05-venv312/bin/python -u /scratch/temp/p0_local_ui_e2e.py",
   "exit_code": 0,
   "result": "LOCAL REAL BACKEND FAILURES = 0",
@@ -17,13 +17,14 @@
     "initial saved key shown only as mask from real backend; raw saved key not in API bodies or DOM",
     "POST /api/llm/test with visible draft key -> provider 401 -> status 'Ошибка авторизации', human detail",
     "provider 402 -> status 'Недостаточно средств', human detail",
-    "provider 429 Retry-After: 30 -> status 'Превышен лимит', detail includes 30 seconds",
+    "provider 429 Retry-After: 30 -> status 'Превышен лимит', detail includes '30 секунд'",
     "provider 404 model_not_found -> status 'Ошибка конфигурации', detail includes 'не найдена'",
     "success 200 + POST /api/llm/models -> list loaded, search 'v2' filters to local-model-v2, selection applied",
     "POST /api/config atomic save -> reload shows new mask ••••••••9999; raw key absent from DOM/API",
     "host change without new key -> backend 422; UI error contains 'новый API-ключ'; draft preserved in form",
     "mobile 320x640 -> labels above fields, fields full width, no horizontal overflow"
   ],
+  "additional_fix_coverage": "D1-D9 follow-up fixes are covered against the same isolated real FastAPI backend + fake-provider boundary by ui-browser-checks.json (76/77; one harness lowercase typo), ui-extra-checks.json (8/8), fix-checks2.json (6/6), and logs/backend-checks.txt (59/59).",
   "notes": "Local fake-PG harness does not implement unrelated background endpoints (/api/access/chat_links, /api/memory/embedding-change -> 503); their resource-load console noise was ignored by the harness console filter. pageerror exceptions were collected and none occurred.",
   "screenshots": [
     "screenshots/desktop-real-backend.png",
