@@ -373,6 +373,113 @@ async def test_activity_provider_fills_last_activity_and_fails_open(world):
     assert tolerant.desired is True            # решение не пострадало
 
 
+@pytest.mark.asyncio
+async def test_observed_axis_confirmed_by_real_event_not_effective_runtime(world):
+    """MAC-S2-AX-05: effective_runtime/desired не выводят observed; ось
+    подтверждается только реальным событием провайдера активности."""
+    key = "memory.experience_learning_enabled"
+    world.globals = {key: True}
+    _set_chat({-100: _root({})})
+    chat_params.set_activity_provider(None)
+
+    base = await chat_params.resolve_param_capability(
+        -100, key, capability="experience", with_observation=True)
+    assert base.desired is True and base.effective_runtime is True
+    assert base.observed is None and base.last_activity_at is None
+
+    async def _provider(chat_id, capability, provider_key):
+        assert (chat_id, capability, provider_key) == (-100, "experience", key)
+        return "2026-11-09T09:00:00+00:00"
+
+    chat_params.set_activity_provider(_provider)
+    seen = await chat_params.resolve_param_capability(
+        -100, key, capability="experience", with_observation=True)
+    assert seen.observed is True
+    assert seen.last_activity_at == "2026-11-09T09:00:00+00:00"
+    # Факт события остаётся observed даже при технической аварийной оси.
+    blocked = await chat_params.resolve_param_capability(
+        -100, key, capability="experience", with_observation=True,
+        emergency_block=True)
+    assert blocked.effective_runtime is False and blocked.observed is True
+
+
+@pytest.mark.asyncio
+async def test_new_completed_functions_default_on_and_saved_off_preserved(world):
+    """MAC-S0-09/MAC-AMD-02/MAC-S2-90: новая исправная функция без явного
+    значения ON по заводскому дефолту; сохранённый OFF не переписывается."""
+    world.globals = {}          # глобального ключа нет → PRODUCT_DEFAULTS
+    _set_chat({
+        -100: _root({}),
+        -200: _root({"flags.initiative_enabled": False,
+                     "memory.experience_learning_enabled": False}),
+    })
+    for module_id in ("initiative", "stories", "character", "experience",
+                      "random", "factcheck", "summary", "direct", "search",
+                      "web", "transcribe", "video_summary", "images",
+                      "checkup", "budgets"):
+        state = await chat_params.resolve_module_capability(-100, module_id)
+        assert state is not None, module_id
+        assert state.desired is True and state.effective_runtime is True, (
+            module_id, state.desired, state.effective_runtime)
+
+    initiative_off = await chat_params.resolve_module_capability(
+        -200, "initiative")
+    experience_off = await chat_params.resolve_module_capability(
+        -200, "experience")
+    for state in (initiative_off, experience_off):
+        assert state.desired is False and state.effective_runtime is False
+        assert state.source == "chat"
+        assert state.chat_state == chat_params.OFF
+
+
+@pytest.mark.asyncio
+async def test_new_chat_policy_consent_not_whole_catalog(world, monkeypatch):
+    """MAC-S2-109: политика нового чата не глушит весь каталог одним
+    gates_opt_in=false и не включает молча тяжёлые функции, требующие
+    явного согласия (dream/nostalgia/lore_auto)."""
+    from handlers import chat_lifecycle
+    captured = {}
+
+    monkeypatch.setattr(
+        chat_lifecycle, "_global_cache",
+        lambda: types.SimpleNamespace(pg=object()))
+
+    async def _get_root(chat_id):
+        return {"overrides": {}, "gates": {}}
+
+    async def _capture_set(chat_id, payload, **kwargs):
+        captured["chat_id"] = chat_id
+        captured["payload"] = payload
+
+    monkeypatch.setattr(chat_params, "get_all_chat_params", _get_root)
+    monkeypatch.setattr(chat_params, "set_chat_params", _capture_set)
+
+    await chat_lifecycle.ensure_gates_defaults(-300)
+    assert captured["chat_id"] == -300
+    payload = captured["payload"]
+    assert set(payload["gates"]) == {
+        "permsoc", "dream", "nostalgia", "lore_auto"}
+    assert all(value is False for value in payload["gates"].values())
+    assert "gates_opt_in" not in payload
+
+    world.globals = {
+        "memory.experience_learning_enabled": True,
+        "flags.initiative_enabled": True,
+    }
+    root = _root({}, payload["gates"])
+    _set_chat({-300: root})
+    # обычная продуктовая функция не выключена одним лишь gates_opt_in=false
+    initiative = await chat_params.resolve_module_capability(-300, "initiative")
+    assert initiative.desired is True and initiative.effective_runtime is True
+    # тяжёлые функции с явным согласием не включены молча
+    for feature in ("dream", "nostalgia", "lore_auto"):
+        state = await feature_gates.gate_state(
+            -300, feature, root=root, fallback=True, opt_in=False)
+        assert state is not None
+        assert state.desired is False and state.effective_runtime is False
+        assert state.chat_state == chat_params.OFF
+
+
 # ── Глобальная смена на лету (F) ───────────────────────────────────────────
 
 @pytest.mark.asyncio

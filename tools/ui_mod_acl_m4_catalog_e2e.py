@@ -164,6 +164,10 @@ def _state(module_id: str) -> dict:
     }
     if module_id == "summary":
         st.update(observed=True, last_activity_at="2026-11-17T09:58:00+00:00")
+    if module_id == "initiative":
+        # MAC-S2-81: desired ON, ready true, но живого сигнала нет →
+        # «Включено · измерение не подтверждено», не «Работает».
+        st.update(ready=True, observed=None, last_activity_at=None)
     if module_id == "web":
         st.update(desired=False, effective_runtime=False,
                   global_value=False, reason_code="capability_off")
@@ -464,11 +468,15 @@ PROBE_JS = r"""
     vw,
     catalogW: catalog ? Math.round(rect(catalog).w) : null,
     scrollWidth: document.documentElement.scrollWidth,
-    cards: cards.map((c) => Object.assign(
-      {id: c.getAttribute('data-mod'),
-       order: c.getAttribute('data-module-order'),
-       state: (c.querySelector('[data-module-state]') || {}).textContent || ''},
-      rect(c))),
+    cards: cards.map((c) => {
+      const stEl = c.querySelector('[data-module-state]') || null;
+      return Object.assign(
+        {id: c.getAttribute('data-mod'),
+         order: c.getAttribute('data-module-order'),
+         state: stEl ? (stEl.textContent || '') : '',
+         stateTitle: stEl ? (stEl.getAttribute('title') || '') : ''},
+        rect(c));
+    }),
     groupIds: groups.map((g) => g.getAttribute('data-module-group')),
     groupTitles: groups.map((g) => (g.querySelector('.module-group-title') || {})
       .textContent || ''),
@@ -507,6 +515,7 @@ def main() -> int:
     gets = []
     chat_scope = {"on": False}
     conflict_mode = {"on": False}
+    revoke_config = {"on": False}
 
     def check(cond, msg, bucket):
         if not cond:
@@ -546,6 +555,10 @@ def main() -> int:
             return
         if url.endswith("/api/config"):
             gets.append((req.headers or {}).get("x-chat-id"))
+            if revoke_config["on"]:
+                route.fulfill(status=403, content_type="application/json",
+                              body=json.dumps({"detail": "доступ отозван"}))
+                return
             payload = CONFIG_CHAT if (req.headers or {}).get("x-chat-id") \
                 else CONFIG_GLOBAL
             route.fulfill(status=200, content_type="application/json",
@@ -815,6 +828,15 @@ def main() -> int:
                 check("аварийным переключателем"
                       in by_id["mod_checkup"]["state"],
                       f"{w}: emergency_block не показан", bucket)
+                # MAC-S2-81: desired ON + ready true без живого сигнала.
+                # Карточка разделяет оси (enabled/work), полная строка
+                # moduleStateText доступна в title/aria-label.
+                init_title = by_id["mod_initiative"]["stateTitle"]
+                init_text = by_id["mod_initiative"]["state"]
+                check(init_title == "Включено · измерение не подтверждено"
+                      and "Работает" not in (init_title + init_text),
+                      f"{w}: desired ON+ready true без сигнала показан как "
+                      f"«{init_title}» / «{init_text.strip()}»", bucket)
             except Exception as exc:  # noqa: BLE001
                 failures.append(f"{w}: probe error {exc}")
             page.screenshot(path=os.path.join(SHOTS, f"catalog-{w}.png"),
@@ -901,6 +923,24 @@ def main() -> int:
                       bucket)
             failures.extend(bucket)
             page.screenshot(path=os.path.join(SHOTS, f"page-{slug}-1280.png"))
+
+        # MAC-S2-81: страница модуля показывает полную строку состояния.
+        page.goto("http://127.0.0.1:%d/web/index.html#/modules/initiative/overview"
+                  % PORT, wait_until="load")
+        try:
+            page.wait_for_selector("[data-workspace-state]", timeout=9000)
+            page.wait_for_timeout(300)
+            init_ws = page.evaluate(
+                "() => (document.querySelector("
+                "'[data-workspace-state]') || {}).textContent || ''")
+            report["flows"]["s2_81_initiative"] = init_ws.strip()
+            check(init_ws.strip() == "Включено · измерение не подтверждено"
+                  and "Работает" not in init_ws,
+                  f"S2-81: страница модуля показала «{init_ws.strip()}»",
+                  failures)
+            page.screenshot(path=os.path.join(SHOTS, "s2-81-initiative-1280.png"))
+        except Exception as exc:  # noqa: BLE001
+            failures.append(f"S2-81: страница initiative не отрендерилась: {exc}")
 
         # ── Клик по телу vs контрол ─────────────────────────────────────
         page.goto("http://127.0.0.1:%d/web/index.html#/modules" % PORT,
@@ -1156,10 +1196,23 @@ def main() -> int:
             badge = vpage.evaluate(
                 "() => (document.querySelector("
                 "'[data-workspace-effective]')||{}).innerText || ''")
-            report["flows"][fname] = badge
+            chat_ctrl = vpage.evaluate(
+                "() => { const els = Array.from(document.querySelectorAll("
+                "'[data-workspace-chat-tristate]'));"
+                "return {count: els.length,"
+                " active: els.filter(e => e.classList.contains('active'))"
+                ".map(e => e.getAttribute('data-workspace-chat-tristate')),"
+                " disabled: els.filter(e => e.disabled).length}; }")
+            report["flows"][fname] = {"badge": badge, "chat_ctrl": chat_ctrl}
             check(want in badge,
                   f"D6: badge «{want}» не показан («{badge.strip()}»)",
                   failures)
+            # AC-02: глобальное OFF не скрывает чатовый control.
+            if global_off:
+                check(chat_ctrl["count"] >= 3
+                      and "on" in chat_ctrl["active"],
+                      f"D6: GLOBAL OFF скрыл CHAT control ({chat_ctrl})",
+                      failures)
             vpage.screenshot(path=os.path.join(SHOTS, fname + ".png"))
             vctx.close()
 
@@ -1191,6 +1244,51 @@ def main() -> int:
         check(not denied["clear"], "D8: кнопка «Очистить поиск» при 403",
               failures)
         cctx.close()
+
+        # ── D9/S15-1-01: отзыв права на чтение скрывает ранее загруженное ──
+        # Каталог загружен (карточки на экране), затем та же сессия получает
+        # 403 на /api/config при смене области — прежние данные и кэш не
+        # остаются под баннером.
+        rctx = browser.new_context(viewport={"width": 1280, "height": 800})
+        rctx.add_init_script(TMA_STUB)
+        rctx.route("**/api/**", _route)
+        rpage = rctx.new_page()
+        rerrs = []
+        rpage.on("pageerror", lambda e, b=rerrs: b.append(str(e)[:200]))
+        rpage.goto("http://127.0.0.1:%d/web/index.html#/modules" % PORT,
+                   wait_until="load")
+        rpage.wait_for_selector(".module-catalog [data-mod]", timeout=9000)
+        rpage.wait_for_timeout(500)
+        before_revoke = rpage.evaluate(
+            "() => document.querySelectorAll("
+            "'.module-catalog [data-mod]').length")
+        revoke_config["on"] = True
+        rpage.click(".scope-trigger")
+        rpage.click(".scope-option:has-text('Весь бот')")
+        rpage.wait_for_timeout(900)
+        after_revoke = rpage.evaluate(
+            "() => { const e = document.querySelector('[data-module-empty]');"
+            "return {cards: document.querySelectorAll("
+            "'.module-catalog [data-mod]').length,"
+            " text: e ? e.innerText : '',"
+            " forbidden: !!document.querySelector("
+            "'[data-module-forbidden=\"true\"]')}; }")
+        report["flows"]["revoked_catalog"] = {
+            "before": before_revoke, "after": after_revoke,
+            "errors": rerrs}
+        check(before_revoke == 21,
+              f"D9: до отзыва показано {before_revoke} карточек", failures)
+        check(after_revoke["cards"] == 0,
+              f"D9: после 403 осталось {after_revoke['cards']} карточек",
+              failures)
+        check(after_revoke["forbidden"]
+              and "Нет доступа к разделу «Модули»" in after_revoke["text"],
+              f"D9: после отзыва нет отказа («{after_revoke['text'].strip()}»)",
+              failures)
+        failures.extend(["D9 pageerror: " + e for e in rerrs])
+        revoke_config["on"] = False
+        rpage.screenshot(path=os.path.join(SHOTS, "d9-revoked-403.png"))
+        rctx.close()
 
         # ── R1: badge-state — карточка/ряд 132–164 ──────────────────────
         def _measure_cards(vpage):

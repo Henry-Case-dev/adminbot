@@ -11440,6 +11440,9 @@
       // ОСИ состояния DTO, не догадка по `items`.
       filteredModules: function () {
         var self = this;
+        // D8/S15-1-01: отозванное право чтения (403 на /api/config) скрывает
+        // ранее загруженный каталог и его данные, а не показывает их под баннером.
+        if (this.configErrorStatus === 403) return [];
         var q = String(this.moduleSearch || '').trim().toLowerCase();
         var f = this.moduleFilter || 'all';
         var list = this.visibleModules.filter(function (m) {
@@ -46768,6 +46771,16 @@
           if (e.status === 401) {
             this.toast('Сессия Telegram недействительна — открой админку через кнопку меню в боте', 'warn');
           } else if (e.status === 403) {
+            // Отозванное право просмотра: скрываем прежде загруженные данные
+            // и клиентский кэш этой области (S15-1-01), не оставляя их под
+            // баннером. Следующий успешный loadConfig засеет их заново.
+            this.configItems = [];
+            this.configGroups = [];
+            this.configVersion++;
+            this.modules.length = 0;
+            this._f4Registry = {};
+            this._f3RegistryApplied = false;
+            this.moduleRunsCache = {};
             // api() уже тостит «Доступ запрещён: …» — здесь баннер-совет
             this.configError = 'Нет доступа к параметрам этого чата — выберите другой чат или глобальный режим.';
           } else if (e.status === 503) {

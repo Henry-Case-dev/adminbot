@@ -1528,6 +1528,11 @@ def resolve_capability(*, capability: str, key: str, domain: str,
         ready=ready, ready_reason=ready_reason, conflict=conflict,
         consent=consent)
     effective = bool(desired and not emergency_block and ready is not False)
+    # Ось observed подтверждается фактом события (провайдер отдал время
+    # последней реальной активности), а не вычисляется из effective_runtime
+    # или desired. Нет события/источника — честное None, не False.
+    if observed is None and last_activity_at:
+        observed = True
     return CapabilityState(
         capability=capability or key,
         key=key,

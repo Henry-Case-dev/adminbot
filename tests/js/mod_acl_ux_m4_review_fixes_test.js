@@ -461,6 +461,45 @@ function mkCtx(overrides) {
         'D1: tri-state ограничен шириной, а не обрезан');
     }
 
+    // ── D11/S15-1-01: 403 (отзыв права) скрывает прежние данные и кэш ──
+    {
+      const ctx = mkCtx({
+        configItems: [{ key: 'stub.item', value: 1 }],
+        configGroups: [{ name: 'g' }],
+        configVersion: 3,
+        configError: '',
+        configErrorStatus: 0,
+        configLoading: false,
+        moduleRunsCache: { 'oversight:summary': { at: 1 } },
+        _f4Registry: { summary: {} },
+        _f3RegistryApplied: true,
+        _scopeGuard: function () { return true; },
+        modules: MODULES.slice(),
+        visibleModules: MODULES.slice(),
+        __apiImpl: async function () {
+          const err = new Error('forbidden');
+          err.status = 403;
+          throw err;
+        },
+      });
+      ok(computed.filteredModules.call(ctx).length > 0,
+        'D11: до 403 каталог показывает карточки');
+      await methods.loadConfig.call(ctx);
+      eq(ctx.configItems.length, 0, 'D11: 403 очищает configItems');
+      eq(ctx.configGroups.length, 0, 'D11: 403 очищает configGroups');
+      eq(ctx.modules.length, 0, 'D11: 403 очищает каталог модулей');
+      eq(Object.keys(ctx._f4Registry).length, 0,
+        'D11: 403 очищает DTO-кэш');
+      eq(Object.keys(ctx.moduleRunsCache).length, 0,
+        'D11: 403 очищает кэш лент');
+      ok(ctx.configVersion > 3, 'D11: редакторы получают новую версию');
+      ok(ctx.configError && ctx.configError.indexOf('Нет доступа') >= 0,
+        'D11: баннер 403 объясняет отказ');
+      const forb = Object.assign({}, ctx, { configErrorStatus: 403 });
+      eq(computed.filteredModules.call(forb).length, 0,
+        'D11: при 403 каталог скрыт даже при старом массиве');
+    }
+
     console.log('M4-REVIEW-FIXES-OK — ' + checks + ' проверок');
   } catch (e) {
     console.error(e && e.stack ? e.stack : e);
