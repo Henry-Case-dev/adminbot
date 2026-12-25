@@ -11463,7 +11463,7 @@
                 <div v-if="temporalAggregateBusy"
                      class="text-xs text-gray-500 mb-1">сводка обновляется…</div>
                 <div v-else-if="temporalAggregate && temporalAggregate.runs !== undefined"
-                     class="text-xs text-gray-400 mb-2 whitespace-pre-line" data-fc-aggregate>
+                     class="text-xs text-gray-400 mb-2 whitespace-pre-wrap fc-summary-lines" data-fc-aggregate>
                   {{ temporalAggregateText() }}
                 </div>
                 <neural-ascii v-if="temporalRunsBusy" class="nc-ascii-spinner my-2" decorative recipe="spinners" :options="{ names: ['line'], labels: false, speed: 1 }" :fps="10"></neural-ascii>
@@ -24837,12 +24837,12 @@
             <div v-for="(ev, i) in temporalDetail.evidence" :key="'tev' + i"
                  class="text-xs rounded-lg border border-white/10 px-3 py-2">
               <div class="flex items-center gap-2 flex-wrap">
-                <span class="badge badge-muted">{{ temporalRelationLabel(ev.relation) }}</span>
+                <span class="badge badge-muted">{{ temporalEvidenceRoleLabel(ev.relation) }}</span>
                 <span v-if="ev.evidence_id" class="text-gray-500 font-mono">{{ ev.evidence_id }}</span>
                 <span class="badge" :class="ev.opened ? 'badge-ok' : 'badge-muted'">{{ ev.opened ? 'страница прочитана' : 'только сниппет' }}</span>
                 <span v-if="ev.strength" class="badge badge-muted">{{ ev.strength === 'direct' ? 'прямое' : (ev.strength === 'indirect' ? 'косвенное' : ev.strength) }}</span>
                 <a v-if="ev.url" :href="ev.url" target="_blank" rel="noopener"
-                   class="truncate max-w-[24rem] underline text-violet-300">{{ ev.url }}</a>
+                   class="underline text-violet-300 fc-break-anywhere">{{ ev.url }}</a>
                 <span v-if="ev.published_at" class="text-gray-500">публикация: {{ fmtTs(ev.published_at) }}
                   <span v-if="ev.published_at_source">({{ ev.published_at_source }})</span></span>
               </div>
@@ -24851,9 +24851,10 @@
           </div>
           <template v-if="temporalTraceLines().length">
             <div class="text-sm font-bold mb-1">Цепочка проверки</div>
-            <div class="text-xs rounded-lg border border-white/10 px-3 py-2 mb-3 whitespace-pre-wrap font-mono text-gray-300"
+            <div class="text-xs rounded-lg border border-white/10 px-3 py-2 mb-3 whitespace-pre-wrap font-mono text-gray-300 fc-trace-block"
                  data-fc-claim-trace>
-              <div v-for="(line, i) in temporalTraceLines()" :key="'ctr' + i">{{ line }}</div>
+              <div v-for="(line, i) in temporalTraceLines()" :key="'ctr' + i"
+                   class="fc-trace-line">{{ line }}</div>
             </div>
           </template>
           <div class="text-sm font-bold mb-1">Стадии и версии</div>

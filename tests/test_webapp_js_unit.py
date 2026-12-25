@@ -575,3 +575,9 @@ def test_js_unit_speech_core_scope_ctx():
             ok_marker="SPEECH-CORE-SCOPE-CTX-OK")
 
 
+def test_js_unit_fc_trust_observability_labels():
+    """FCT-901/902: semantically correct relation/role labels, newline lines
+    and wrapping markup/CSS for aggregate summary and claim trace."""
+    _run_js(os.path.join("tests", "js",
+                         "fc_trust_observability_labels_test.js"),
+            ok_marker="FC-TRUST-OBSERVABILITY-LABELS-OK")

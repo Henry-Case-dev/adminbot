@@ -33916,11 +33916,13 @@
         var ed = a.evidence_decisions;
         if (ed) {
           var rels = ed.relations || {};
-          var relText = Object.keys(rels).map(function (k) { return k + ' ×' + rels[k]; });
+          var relText = Object.keys(rels).map(function (k) {
+            return this.temporalRelationLabel(k) + ' ×' + rels[k];
+          }, this);
           var eline = 'доказательства: ' + (relText.length ? relText.join(', ') : 'связей нет');
           var roles = ed.roles || {};
           var roleText = Object.keys(roles).map(function (k) {
-            return this.temporalRelationLabel(k) + ' ×' + roles[k];
+            return this.temporalEvidenceRoleLabel(k) + ' ×' + roles[k];
           }, this);
           if (roleText.length) eline += ' (' + roleText.join(', ') + ')';
           var reasons = ed.part_reasons || {};
@@ -34007,14 +34009,16 @@
           });
           (c.fetched_passages || []).forEach(function (p) {
             out.push('  выдержка: ' + (p.evidence_id || '—')
-              + ' · ' + self.temporalRelationLabel(p.relation)
+              + ' · ' + (p.relation
+                ? self.temporalEvidenceRoleLabel(p.relation) : '—')
               + (p.strength ? ' · ' + p.strength : '')
               + (p.opened ? ' · прочитана' : ' · не прочитана')
               + ' · digest ' + self.temporalShortDigest(p.passage_digest)
               + ' (' + (p.passage_chars || 0) + ' симв.)');
           });
           (c.semantic_relations || []).forEach(function (r) {
-            out.push('  связь: ' + (r.relation || '—')
+            out.push('  связь: ' + (r.relation
+              ? self.temporalRelationLabel(r.relation) : '—')
               + ' · документ ' + (r.doc_id || '—')
               + ' · обоснование digest ' + self.temporalShortDigest(r.rationale_digest)
               + ' (' + (r.rationale_chars || 0) + ' симв.)');
@@ -34237,9 +34241,20 @@
         return map[v] || 'контекстный';
       },
       temporalRelationLabel: function (v) {
-        var map = { supports: 'подтверждает', refutes: 'опровергает',
-                    context: 'контекст' };
-        return map[v] || 'контекст';
+        var map = {
+          support: 'подтверждает', refute: 'опровергает',
+          partial: 'частично подтверждает', context: 'контекст',
+          no_relation: 'не относится к тезису', unknown: 'неизвестно'
+        };
+        return map[v] || 'неизвестно';
+      },
+      temporalEvidenceRoleLabel: function (v) {
+        var map = {
+          supports: 'подтверждает', contradicts: 'опровергает',
+          qualifies: 'уточняет', background_only: 'только фон',
+          irrelevant: 'нерелевантно'
+        };
+        return map[v] || 'неизвестно';
       },
       temporalPeriodLabel: function (run) {
         if (!run) return '—';

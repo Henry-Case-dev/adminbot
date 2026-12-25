@@ -11296,3 +11296,20 @@ body > .sticky-save[data-save-panel] {
   .random-provider-row { grid-template-columns:1fr; align-items:start; }
   .random-provider-row__reserve { text-align:left; }
 }
+
+/* FCT-901/902: сводка и цепочка проверки фактчека — сохраняют переносы
+   строк и переносят длинные URL/токены без внутреннего горизонтального
+   скролла на узких экранах. */
+.fc-summary-lines,
+.fc-trace-block,
+.fc-trace-line,
+.fc-break-anywhere {
+  min-width: 0;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+.fc-summary-lines,
+.fc-trace-block {
+  white-space: pre-wrap;
+}

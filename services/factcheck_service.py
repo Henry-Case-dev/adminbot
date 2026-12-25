@@ -3401,7 +3401,9 @@ def _build_claim_trace(*, env, retrieval, verdict, evidence_rows,
                        fallback_used) -> dict:
     """FCT-902: durable цепочка target → claim → query → candidate →
     passage → relation → evidence_id → part/final verdict → Writer payload →
-    отправленный текст. Только якоря/digest/коды; без секретов и промптов."""
+    отправленный текст. Хранит digest/размеры/якоря/коды, разрешённый текст
+    запросов и URL кандидатов/выдачи; сырые claim/Writer payload/rationale и
+    промпты не сохраняются, секрет-подобное маскируется при записи."""
     coverage = tuple(getattr(retrieval, "claims", ()) or ()) \
         if retrieval is not None else ()
     assessments = tuple(getattr(retrieval, "assessments", ()) or ()) \
