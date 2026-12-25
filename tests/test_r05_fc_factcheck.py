@@ -2892,6 +2892,33 @@ class TestR05EnvelopeRoundThreeResiduals:
                            request_text="Что за подпись канала «Нет слов.»?")
         assert any(u.text == "Нет слов." for u in ask_react)
 
+    def test_exclamatory_reactions_excluded_without_dropping_genuine_claims(
+            self):
+        base = "На Камчатке присяжные оправдали мать девочки."
+        other = "Присяжные изучили дело три месяца."
+        reactions = (
+            "Круто!", "Отлично!", "Супер!", "Браво!", "Класс!", "Ужас!",
+            "Всё будет хорошо!", "Подпишись!", "Живи ярко!", "Нет слов.",
+            "Увы.", "😡", "⚪", "W — значит White.",
+        )
+        for reaction in reactions:
+            stem = reaction.strip(" .!")
+            for text in (f"{reaction}\n\n{base}",
+                         f"{base}\n\n{reaction}\n\n{other}",
+                         f"{base}\n\n{reaction}"):
+                texts = [u.text for u in _units(text)]
+                joined = " ".join(texts)
+                assert stem not in joined, (reaction, texts)
+                assert any("оправдали мать девочки" in t for t in texts), (
+                    reaction, texts)
+        # фактические восклицательные утверждения не являются реакциями
+        for genuine in ("Пожар потушен!", "Цены выросли!",
+                        "Работы завершены!"):
+            assert [u.text for u in _units(genuine)] == [genuine]
+        assert any("W — значит White" in u.text for u in _units(
+            f"{base}\n\nW — значит White.",
+            request_text="Кто автор подписи канала?"))
+
     def test_passage_matcher_handles_paraphrase_inflection_and_anchors(self):
         pairs = (
             ("Компания снизила выбросы на 10%.",
@@ -2913,10 +2940,18 @@ class TestR05EnvelopeRoundThreeResiduals:
                 ("На Камчатке присяжные оправдали 44-летнюю опекуншу.",
                  "На Камчатке почти пять лет назад верфь спустила судно "
                  "для северного завоза."),
+                ("На Камчатке присяжные оправдали 44-летнюю опекуншу.",
+                 "На Камчатке произошло 44 извержения вулканов за год."),
                 ("44-летняя приемная мать почти год намеренно лишала еды "
                  "5-летнего ребенка.",
                  "Почти два года на верфи строят танкер; мать заказчика "
                  "сообщила о сроках."),
+                ("Компания снизила выбросы на 10%.",
+                 "Компания увеличила расходы на 10 процентов."),
+                ("Компания снизила выбросы на 10%.",
+                 "Другая компания открыла офис в 2026 году на 10 этаже."),
+                ("Полиция задержала подозреваемого в краже.",
+                 "Полиция задержала водителя без прав."),
         ):
             unit = fsp.build_claim_units([], claim_text)[0]
             assert not fsp._passage_matches_claim(passage, unit), (
@@ -2955,3 +2990,60 @@ class TestR05EnvelopeRoundThreeResiduals:
             limits=_off_limits())).claims[0]
         assert snippet.evidence and all(e.snippet_only for e in snippet.evidence)
         assert snippet.opened == 0
+        assert snippet.outcome not in (
+            fsp.CLAIM_OUTCOME_CONFIRMED, fsp.CLAIM_OUTCOME_REFUTED)
+        assert snippet.status_detail != fsp.CLAIM_STATUS_VERIFIED
+
+    def test_unrelated_opened_pages_yield_no_supports_or_confirmation(
+            self, monkeypatch):
+        cases = (
+            ("Компания снизила выбросы на 10%.",
+             "https://news.example/finance",
+             "Компания снизила выбросы на 10%",
+             "Компания увеличила расходы на 10 процентов."),
+            ("На Камчатке присяжные оправдали 44-летнюю опекуншу.",
+             "https://eastrussia.example/news/opekun",
+             "На Камчатке оправдали опекуншу по делу о смерти ребенка",
+             "На Камчатке произошло 44 извержения вулканов за год."),
+        )
+        for claim, url, title, body in cases:
+            block = _pack(title, claim, url, date="2026-12-16")
+            page = (f"<html><body><article><p>{body}</p></article>"
+                    "</body></html>")
+            monkeypatch.setattr(
+                safe_fetch.SafeFetcher, "fetch_text",
+                lambda self, u, **kw: _page_map_async({url: page})(u))
+            outcome = asyncio.run(fsp.run_retrieval(
+                _plan(claim), aggregator=PackAgg(default=block),
+                limits=_off_limits()))
+            cov = outcome.claims[0]
+            assert not any(ev.opened and ev.role == "supports"
+                           for ev in cov.evidence), (claim, cov.evidence)
+            assert all(not ev.opened for ev in cov.evidence), (
+                claim, cov.evidence)
+            assert cov.opened == 0
+            assert cov.outcome == fsp.CLAIM_OUTCOME_INSUFFICIENT, (
+                claim, cov.outcome, cov.status_detail)
+
+    def test_opened_entity_without_claimed_metric_is_concrete_number_gap(
+            self, monkeypatch):
+        claim = "Alphabet потеряла $658 млрд капитализации."
+        url = "https://markets.example.com/alphabet"
+        block = _pack(
+            "Alphabet shares fell on October 30",
+            "Alphabet (GOOGL) shares fell on October 30. Market wrap "
+            "without the claimed figure.",
+            url, date="2026-10-30")
+        page = ("<html><body><article><p>Alphabet (GOOGL) shares fell on "
+                "October 30. Market wrap without the claimed figure.</p>"
+                "</article></body></html>")
+        monkeypatch.setattr(
+            safe_fetch.SafeFetcher, "fetch_text",
+            lambda self, u, **kw: _page_map_async({url: page})(u))
+        outcome = asyncio.run(fsp.run_retrieval(
+            _plan(claim), aggregator=PackAgg(default=block),
+            limits=_off_limits()))
+        cov = outcome.claims[0]
+        assert cov.outcome == fsp.CLAIM_OUTCOME_INSUFFICIENT, cov
+        assert cov.status_detail == fsp.CLAIM_STATUS_EXACT_NUMBER, cov
+        assert "сумма/число" in (cov.gap_note or ""), cov.gap_note

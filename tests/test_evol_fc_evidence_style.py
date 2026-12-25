@@ -443,9 +443,11 @@ async def test_adaptive_refinement_only_for_uncovered_claim(planner_on):
     assert len(agg.calls) > len(base_queries)          # уточняющий вызов был
     assert len(agg.calls) == len(set(agg.calls))       # один и тот же не повтор
     by_id = {cov.claim.claim_id: cov for cov in outcome.claims}
-    # уточнение спасло часть, по которой базовая выдача была пустой
+    # уточнение спасло часть, по которой базовая выдача была пустой;
+    # R05-FC (FC-03): сниппет без открытого документа даёт частичный статус,
+    # а не подтверждение.
     assert by_id["c1"].evidence
-    assert by_id["c1"].status_detail == fsp.CLAIM_STATUS_VERIFIED
+    assert by_id["c1"].status_detail == fsp.CLAIM_STATUS_PARTIAL
     # часть без уточнения остаётся честно неподтверждённой, а не «данных нет»
     assert by_id["c2"].status_detail == fsp.CLAIM_STATUS_NO_RELEVANT_SOURCES
 
@@ -611,9 +613,11 @@ async def test_sc6_index_drop_headline_does_not_confirm_market_cap(planner_on):
     units = ("Индекс S&P 500 упал 30 октября 2026 года.",
              "Alphabet (GOOGL) потеряла $658 млрд капитализации.")
     plan = _plan(*units)
-    outcome = await _retrieve(
-        plan, RoutedAggregator((("s&p", BLOCK_SP),
-                                ("alphabet", BLOCK_ALPHABET_NO_NUMBER))))
+    agg = RoutedAggregator((("s&p", BLOCK_SP),
+                            ("alphabet", BLOCK_ALPHABET_NO_NUMBER)))
+    # Событийная часть подтверждается открытым источником; R05-FC (FC-03)
+    # требует для confirmed именно открытый документ.
+    outcome = await _retrieve(plan, agg, fetch=_open_blocks(agg))
     by_id = {cov.claim.claim_id: cov for cov in outcome.claims}
     assert by_id["c1"].status_detail == fsp.CLAIM_STATUS_VERIFIED
     assert by_id["c2"].status_detail == fsp.CLAIM_STATUS_EXACT_NUMBER
@@ -683,7 +687,9 @@ async def test_sc8_provider_and_deadline_are_technical(planner_on):
                            slow_needles=("золото",), sleep=0.2)
     outcome = await _retrieve(plan, agg, budget_seconds=0.05)
     by_id = {cov.claim.claim_id: cov for cov in outcome.claims}
-    assert by_id["c1"].status_detail == fsp.CLAIM_STATUS_VERIFIED
+    # R05-FC (FC-03): успешный поиск без открытия страницы — частичное
+    # покрытие, а не verified; технические коды c2/c3 остаются своими.
+    assert by_id["c1"].status_detail == fsp.CLAIM_STATUS_PARTIAL
     assert by_id["c2"].status_detail == fsp.CLAIM_STATUS_PROVIDER_ERROR
     # FCT-301: транспортный таймаут конкретного вызова — свой код, не
     # «провайдер недоступен» и не отсутствие фактов.
@@ -704,7 +710,11 @@ async def test_sc8_provider_and_deadline_are_technical(planner_on):
     # «данных недостаточно» (сбой поиска ≠ отсутствие фактов).
     assert "поиск не завершён: технический сбой" in visible or \
         "поиск не завершён: лимит времени" in visible
-    assert "данных недостаточно" not in visible
+    # Технические части (c2/c3) не маскируются под «данных недостаточно»;
+    # c1 по R05-FC — частично подтверждённый сниппет без открытого документа.
+    for line in visible.splitlines():
+        if "Nasdaq вырос" in line or "Золото подорожало" in line:
+            assert "данных недостаточно" not in line
     assert "в интернете данных нет" not in visible.lower()
     # успешная часть сохранилась вместе со своей ссылкой
     assert any("markets.example.com/sp500" in url for url in _hrefs(markup))
@@ -986,8 +996,8 @@ def test_review_f1b_server_does_not_upgrade_insufficient(planner_on):
     """
     unit = "Индекс S&P 500 упал 30 октября 2026 года."
     plan = _plan(unit)
-    outcome = asyncio_run(_retrieve(plan, RoutedAggregator(
-        (("s&p", BLOCK_SP),))))
+    agg = RoutedAggregator((("s&p", BLOCK_SP),))
+    outcome = asyncio_run(_retrieve(plan, agg, fetch=_open_blocks(agg)))
     assert outcome.claims[0].outcome == fsp.CLAIM_OUTCOME_CONFIRMED
     llm = StepLLM(verdict={"factual_verdict": "insufficient_evidence",
                            "temporal_status": "current"})
@@ -1062,13 +1072,14 @@ def test_review_f1e_currency_words_in_sources(planner_on):
     assert rel.number_mismatch is False
     assert rel.role == sa.EVIDENCE_ROLE_SUPPORTS and rel.strong is True
 
-    cov = asyncio_run(_retrieve(plan, RoutedAggregator(
-        (("alphabet", BLOCK_ALPHABET_DOLLARS),)))).claims[0]
+    agg = RoutedAggregator((("alphabet", BLOCK_ALPHABET_DOLLARS),))
+    cov = asyncio_run(_retrieve(plan, agg, fetch=_open_blocks(agg))).claims[0]
     assert cov.outcome == fsp.CLAIM_OUTCOME_CONFIRMED
     assert cov.status_detail == fsp.CLAIM_STATUS_VERIFIED
 
-    both = asyncio_run(_retrieve(plan, RoutedAggregator(
-        (("alphabet", BLOCK_ALPHABET + "\n\n" + BLOCK_ALPHABET_DOLLARS),))))
+    agg_both = RoutedAggregator(
+        (("alphabet", BLOCK_ALPHABET + "\n\n" + BLOCK_ALPHABET_DOLLARS),))
+    both = asyncio_run(_retrieve(plan, agg_both, fetch=_open_blocks(agg_both)))
     cov_both = both.claims[0]
     assert {e.role for e in cov_both.evidence} == {sa.EVIDENCE_ROLE_SUPPORTS}
     assert cov_both.outcome == fsp.CLAIM_OUTCOME_CONFIRMED
@@ -1186,7 +1197,15 @@ async def test_review_f5_qualifies_does_not_stop_refinement(planner_on):
                     "https://markets.example.com/filing")
 
     agg = NumberOnRefine()
-    outcome = await _retrieve(plan, agg)
+
+    async def fetch(url, max_bytes=None, timeout=None):
+        if "filing" not in str(url):
+            raise RuntimeError("offline test: no page")
+        return ("<html><body><p>Alphabet (GOOGL) market value fell by "
+                "658 billion dollars. Confirmed by the filing.</p>"
+                "</body></html>")
+
+    outcome = await _retrieve(plan, agg, fetch=fetch)
     assert outcome.refine_calls >= 1
     assert len(agg.calls) > len(base_queries)
     cov = outcome.claims[0]

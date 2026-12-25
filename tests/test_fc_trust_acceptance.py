@@ -956,9 +956,11 @@ def test_s7_07_units_scale_and_causality_do_not_confirm():
     assert wrong.merged.factual_verdict != "supported"
     assert "Подтверждается" not in wrong.public_text
 
-    control = _stage_chain(scale_claim,
-                           aggregator=PackAgg(default=same_unit_body),
-                           page=_no_network())
+    control = _stage_chain(
+        scale_claim, aggregator=PackAgg(default=same_unit_body),
+        page=_page("<html><body><p>Alphabet потеряла 658 млрд долларов "
+                   "капитализации за квартал. Компания отчиталась о падении "
+                   "капитализации.</p></body></html>"))
     assert control.claims[0].outcome == fsp.CLAIM_OUTCOME_CONFIRMED
     assert "supports" in _roles(control.claims[0])
 
@@ -1121,13 +1123,14 @@ def test_s7_08_per_claim_coverage_is_honest_and_mixed_is_real(monkeypatch):
             "октябре 2026 года, сообщил регулятор.</p></body></html>")}))
     refuted_outcomes = {c.claim.claim_id: c.outcome
                         for c in refuted.service.envelope_calls[0]["retrieval"].claims}
-    assert refuted_outcomes.get("c1") == fsp.CLAIM_OUTCOME_REFUTED
+    # R05-FC (FC-03/04): неоткрытый сниппет — не опровержение; coverage
+    # остаётся insufficient, а итоговая часть честно insufficient с gap.
+    assert refuted_outcomes.get("c1") != fsp.CLAIM_OUTCOME_REFUTED
     assert refuted.service.merged.factual_verdict != "mixed"
     # FCT-221 corrective (review r1 F1): планировщик открывает только
     # supports/qualifies; противоречащий кандидат остаётся неоткрытым
-    # сниппетом и прямым доказательством не является. Coverage может сказать
-    # «refuted», но итоговая часть честно insufficient с конкретным gap, а не
-    # ложное «не подтверждается».
+    # сниппетом и прямым доказательством не является. Итоговая часть честно
+    # insufficient с конкретным gap, а не ложное «не подтверждается».
     assert not [p for p in refuted.service.merged.parts
                 if p.get("factual_verdict") == "refuted"]
     refuted_c1 = next(p for p in refuted.service.merged.parts
@@ -1161,9 +1164,13 @@ def test_s7_08_per_claim_coverage_is_honest_and_mixed_is_real(monkeypatch):
     mixed_outcomes = {c.claim.claim_id: c.outcome
                       for c in mixed.service.envelope_calls[0]["retrieval"].claims}
     assert fsp.CLAIM_OUTCOME_CONFIRMED in mixed_outcomes.values()
-    assert fsp.CLAIM_OUTCOME_REFUTED in mixed_outcomes.values()
+    # R05-FC (FC-03/04): опровержение по неоткрытому сниппету не поднимает
+    # coverage до refuted; обе стороны без валидированного пассажа не дают
+    # ложного mixed.
+    assert fsp.CLAIM_OUTCOME_REFUTED not in mixed_outcomes.values()
+    assert fsp.CLAIM_OUTCOME_INSUFFICIENT in mixed_outcomes.values()
     # FCT-221 corrective (review r1 F1): обе стороны без валидированного
-    # пассажа (опровержение — неоткрытый сниппет) не дают ложного mixed.
+    # пассажа не дают ложного mixed.
     assert mixed.service.merged.factual_verdict != "mixed"
     assert "Подтверждается частично" not in mixed.visible
     for part in mixed.service.merged.parts:

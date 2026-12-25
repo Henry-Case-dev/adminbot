@@ -112,12 +112,17 @@ async def _reject_fetch(url, max_bytes=None, timeout=None):
 
 
 def _snippet_coverage(claim=CLAIM):
-    """Реальный retrieval без открытия страниц: supports только snippet_only."""
+    """Реальный retrieval без открытия страниц: supports только snippet_only.
+
+    R05-FC (FC-03/04): сниппет — навигация, а не прямое подтверждение, поэтому
+    coverage не становится `confirmed`; downstream-гейт merge по-прежнему
+    обязан понизить положительный вывод без открытого пассажа.
+    """
     outcome = asyncio.run(fsp.run_retrieval(
         _plan(claim), aggregator=_PackAggregator(), fetch_text=_reject_fetch,
         limits=fsp.FactcheckLimits(budgets_enabled=False, primary_fetches=0)))
     cov = outcome.claims[0]
-    assert cov.outcome == fsp.CLAIM_OUTCOME_CONFIRMED
+    assert cov.outcome != fsp.CLAIM_OUTCOME_CONFIRMED
     assert cov.displayable_evidence
     return cov
 

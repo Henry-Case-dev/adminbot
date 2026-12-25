@@ -735,8 +735,10 @@ async def test_claim_with_evidence_keeps_status_under_run_limit():
     assert outcome.stop_reason == fsp.STOP_RESOURCE_LIMIT
     got = outcome.claims[0]
     assert got.queries_count == 1
-    assert got.status_detail == fsp.CLAIM_STATUS_VERIFIED
-    assert got.outcome == fsp.CLAIM_OUTCOME_CONFIRMED
+    # R05-FC: сниппет без открытия даёт содержательный частичный статус,
+    # а не run-level лимит и не подтверждение внешнего факта.
+    assert got.status_detail == fsp.CLAIM_STATUS_PARTIAL
+    assert got.outcome == fsp.CLAIM_OUTCOME_PARTIAL
     assert got.budget_exhausted is False
     limited = outcome.claims[1]
     assert limited.status_detail == fsp.CLAIM_STATUS_RESOURCE_LIMIT

@@ -154,7 +154,8 @@ def test_unopened_snippet_refuted_top_is_honest_insufficient():
     retrieval, run = _run_envelope(pack, _no_fetch, primary_fetches=0)
 
     cov = retrieval.claims[0]
-    assert cov.outcome == fsp.CLAIM_OUTCOME_REFUTED
+    # R05-FC (FC-03/04): неоткрытый сниппет не даёт coverage-опровержения.
+    assert cov.outcome != fsp.CLAIM_OUTCOME_REFUTED
     evidence = cov.displayable_evidence[0]
     assert str(evidence.role) == "contradicts"
     assert evidence.opened is False and evidence.snippet_only is True
@@ -205,7 +206,8 @@ def test_supported_snippet_only_is_still_downgraded():
         factual="supported", part_verdict="supported")
 
     cov = retrieval.claims[0]
-    assert cov.outcome == fsp.CLAIM_OUTCOME_CONFIRMED
+    # R05-FC (FC-03/04): неоткрытый сниппет не подтверждает тезис.
+    assert cov.outcome != fsp.CLAIM_OUTCOME_CONFIRMED
     assert all(e.snippet_only for e in cov.displayable_evidence)
 
     assert run.verdict.factual_verdict == "insufficient_evidence"
@@ -219,7 +221,7 @@ def test_mixed_without_two_sided_parts_is_still_downgraded():
         pack, _no_fetch, primary_fetches=0,
         factual="mixed", part_verdict="mixed")
 
-    assert retrieval.claims[0].outcome == fsp.CLAIM_OUTCOME_CONFIRMED
+    assert retrieval.claims[0].outcome != fsp.CLAIM_OUTCOME_CONFIRMED
     assert run.verdict.factual_verdict == "insufficient_evidence"
     assert "positive_without_direct_support" in (
         run.verdict.uncertainty or {})

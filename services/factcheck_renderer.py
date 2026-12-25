@@ -1019,7 +1019,15 @@ def _final_body_items(text: str, verdict: CheckedVerdict | None,
         aligned_summary = bool(
             lead_in and (
                 (top == "supported" and aligned_voice and positive_voice)
-                or (top == "insufficient_evidence" and negative_voice)))
+                or (top == "insufficient_evidence" and negative_voice
+                    and has_supported)))
+        # R05-FC (FC-04): colon lead-in обязан быть substantively grounded
+        # проверенным корпусом; двух общих слов или отрицательного слова
+        # рядом с неподкреплённым выводом недостаточно. Исключения —
+        # авторская критика и согласованная сводка вердикта/пробела.
+        if lead_in and not grounded_lead_in and not author_critique \
+                and not aligned_summary:
+            continue
         if causal_bad and not author_critique:
             continue
         if speculation and novel and not author_critique:

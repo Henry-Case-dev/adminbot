@@ -1137,6 +1137,13 @@ def _is_standalone_commentary(text: str, request_text: str = "") -> bool:
     words = re.findall(r"[\wа-яёА-ЯЁ]+", rest.lower())
     if len(words) > 4:
         return False
+    # Короткое восклицание без имени/числа/тире с единственным содержательным
+    # термином — структурная реакция/слоган/CTA («Круто!», «Подпишись!»,
+    # «Всё будет хорошо!»), а не проверяемое утверждение (FC-02).
+    if (rest.endswith("!") and not _entities(rest)
+            and not re.search(r"\d|[—–]", rest)
+            and len(_content_keys(rest)) <= 1):
+        return True
     if (_has_predicate(rest) or _SHORT_PREDICATE_RE.search(rest)
             or re.search(r"[—–]", rest) or re.search(r"\d", rest)
             or _entities(rest) or _PRONOUN_SUBJECT_RE.match(rest)):
@@ -3120,20 +3127,30 @@ def _passage_matches_claim(passage: str, claim) -> bool:
     distinctive = {st for st in claim_stems if len(st) >= 5}
     active_stems = distinctive or {st for st in claim_stems if len(st) >= 3}
     anchor_stems: set[str] = set()
+    anchor_values: list[str] = []
     for source in (getattr(claim, "entities", ()) or (),
                    getattr(claim, "foreign_terms", ()) or ()):
         for value in source:
             value_low = (str(value or "").strip().lower()
                          .replace("ё", "е"))
             if len(value_low) >= 3:
+                if value_low not in anchor_values:
+                    anchor_values.append(value_low)
                 anchor_stems.add(stem_word(value_low))
     numeric_anchors: set[str] = set()
+    metric_numbers: set[str] = set()
     for metric in (getattr(claim, "metrics", ()) or ()):
         for number in re.findall(r"\d+(?:[.,]\d+)?", str(metric or "")):
-            numeric_anchors.add(number.replace(",", "."))
+            normalized = number.replace(",", ".")
+            numeric_anchors.add(normalized)
+            metric_numbers.add(normalized)
     for tok in tokens:
         if re.fullmatch(r"\d{2,}(?:[.,]\d+)?", str(tok)):
             numeric_anchors.add(str(tok).replace(",", "."))
+    # Ведущий содержательный термин обычно субъект («Компания», «Полиция»):
+    # совпадение одного субъекта с чужим числом не делает статью источником.
+    lead_stem = (stem_word(str(tokens[0]).lower().replace("ё", "е"))
+                 if tokens else "")
 
     low = str(passage or "").lower().replace("ё", "е").replace(",", ".")
     passage_stems = {
@@ -3165,25 +3182,42 @@ def _passage_matches_claim(passage: str, claim) -> bool:
         return False
 
     matched_active = {st for st in active_stems if _stem_matches(st)}
-    matched_anchor_stems = {
-        st for st in anchor_stems if _stem_matches(st)}
+    matched_anchor_values = [
+        value for value in anchor_values
+        if value in low or _stem_matches(stem_word(value))]
     matched_numbers = {num for num in numeric_anchors if num in low}
+    matched_metric_numbers = {num for num in metric_numbers if num in low}
     content_ratio = len(matched_active) / max(1, len(active_stems))
-    # 1) существенный пересказ/словоизменение самого тезиса;
-    if len(matched_active) >= 2 and content_ratio >= 0.5:
+    # Содержательное совпадение не сводится к ведущему субъекту/якорям
+    # («Компания» + «10» в чужой заметке о расходах, «Камчатка» + «44»).
+    non_anchor_content = {
+        st for st in matched_active
+        if st not in anchor_stems and st != lead_stem}
+    # 1) существенный пересказ/словоизменение самого тезиса; для 4 терминов
+    #    требуется 3 совпадения (иначе «Полиция задержала водителя»).
+    if len(matched_active) >= 2 and content_ratio >= 0.7:
         return True
-    # 2) два собственных структурных анкера (напр. Tesla + 12 / S&P + 2.1);
-    anchor_count = len(matched_anchor_stems) + len(matched_numbers)
-    if anchor_count >= 2:
+    # 2) собственные сильные анкеры: имена/метрики (3+) либо 2+ и
+    #    содержательный термин помимо анкеров. Регион+возраст без метрики
+    #    сюда не входят (44-летнюю не является измеряемой метрикой тезиса).
+    strong_anchor_count = (len(matched_anchor_values)
+                           + len(matched_metric_numbers))
+    if strong_anchor_count >= 2:
+        # именованный субъект/тикер + заявленная метрика в одном документе
+        # (в т.ч. англоязычный источник с переводом остального текста).
         return True
-    # 3) один собственный анкер + хотя бы один содержательный термин
-    #    тезиса (не сводится к самому анкеру/региону-контексту).
-    non_anchor_content = matched_active - anchor_stems
+    # 3) один собственный анкер + содержательный термин тезиса (не ведущий
+    #    субъект и не сам анкер/регион-контекст).
+    anchor_count = len(matched_anchor_values) + len(matched_numbers)
     if anchor_count >= 1 and non_anchor_content:
         return True
-    available = len(active_stems | anchor_stems) + len(numeric_anchors)
-    if available > 0:
-        return False
+    # 4) именованный собственный анкер в документе о том же субъекте, но без
+    #    заявленной метрики: страница относится к событию/субъекту тезиса и
+    #    даёт конкретный пробел «сумма/число», не подтверждая число (FC-03).
+    #    Обычный субъект без анкера («Компания», «Полиция») сюда не входит.
+    if (matched_anchor_values and getattr(claim, "metrics", ())
+            and not matched_metric_numbers):
+        return True
     return False
 
 
@@ -4297,9 +4331,22 @@ def _finalize_claim(run: _ClaimRun) -> ClaimCoverage:
                    == EVIDENCE_ROLE_CONTRADICTS]
     qualifies = [(r, n) for r, role, n in roles if role
                  == EVIDENCE_ROLE_QUALIFIES]
-    strong_supports = [r for r, _n in supports if _strong_binding(r, claim)]
-    strong_contradicts = [r for r, _n in contradicts
-                          if _strong_contradiction(r, claim)]
+    def _read_ref(ref) -> bool:
+        url = str(getattr(ref, "url", "") or "")
+        return bool(url) and url in run.opened_urls
+
+    # FC-03/04: сниппет — только навигация. Подтверждение и опровержение
+    # требуют реально прочитанного документа; расхождение сниппета остаётся
+    # сигналом конфликта/пробела, но не доказательством факта.
+    strong_supports_all = [r for r, _n in supports
+                           if _strong_binding(r, claim)]
+    strong_contradicts_all = [r for r, _n in contradicts
+                              if _strong_contradiction(r, claim)]
+    strong_supports = [r for r in strong_supports_all if _read_ref(r)]
+    strong_contradicts = [r for r in strong_contradicts_all if _read_ref(r)]
+    # Числовое расхождение в сниппете — сигнал конфликта/пробела, а не
+    # подтверждение или опровержение: показываем его честно, но confirmed/
+    # refuted по-прежнему требуют открытого документа.
     mismatched = any(_relevance_for(r, claim).number_mismatch
                      for r, _n in qualifies + supports)
     stale = run.stale_hit or any("старше" in (n or "")
@@ -4308,11 +4355,17 @@ def _finalize_claim(run: _ClaimRun) -> ClaimCoverage:
     # R05-FC (FC-03): порог доказательности симметричен для обеих сторон.
     # Слабое «противоречие» (другая дата/стадия/соседнее число) не завершает
     # поиск и не превращает тезис в опровергнутый.
-    if strong_supports and not strong_contradicts and not mismatched:
+    if strong_supports and not strong_contradicts_all and not mismatched:
         outcome, detail = CLAIM_OUTCOME_CONFIRMED, CLAIM_STATUS_VERIFIED
-    elif strong_supports and (strong_contradicts or mismatched):
+    elif strong_supports and (strong_contradicts_all or mismatched):
         outcome, detail = CLAIM_OUTCOME_CONFLICTING, CLAIM_STATUS_CONFLICTING
-    elif strong_contradicts and not strong_supports:
+    elif strong_contradicts and strong_supports_all:
+        outcome, detail = CLAIM_OUTCOME_CONFLICTING, CLAIM_STATUS_CONFLICTING
+    elif strong_supports_all and strong_contradicts_all:
+        # расхождение видно уже по сниппетам: честно сообщаем конфликт, не
+        # подтверждая тезис без открытого документа
+        outcome, detail = CLAIM_OUTCOME_CONFLICTING, CLAIM_STATUS_CONFLICTING
+    elif strong_contradicts and not strong_supports_all:
         outcome, detail = CLAIM_OUTCOME_REFUTED, CLAIM_STATUS_REFUTED
     elif mismatched:
         # Reviewer F2: расходящиеся оценки (2,8 % и 3,1 % против заявленных
@@ -4966,6 +5019,22 @@ async def run_retrieval(plan: RetrievalPlan, *, aggregator,
                     # становится «supports».
                     if document_html and not _passage_matches_claim(
                             passage, target_run.claim):
+                        # Открытая страница тематически относится к тезису,
+                        # но не содержит его существа (другое действие/объект):
+                        # старый «подходящий» сниппет этого URL не остаётся
+                        # доказательством. Полностью посторонняя страница
+                        # (ошибка/заглушка по URL) не отменяет сниппет как
+                        # навигацию, но открытой опорой он всё равно не станет.
+                        page_ref = dataclasses.replace(
+                            primary, support=passage,
+                            claims=(target_run.claim.claim_id,),
+                            event_at=target_run.claim.event_at)
+                        page_rel = _relevance_for(page_ref, target_run.claim)
+                        if (not page_rel.topic_miss
+                                and page_rel.role in DISPLAYABLE_EVIDENCE_ROLES):
+                            if target_run.bound.pop(str(ref.url or ""), None
+                                                    ) is not None:
+                                counters["off_topic"] += 1
                         continue
                     target_primary = dataclasses.replace(
                         primary, support=passage or primary.support,

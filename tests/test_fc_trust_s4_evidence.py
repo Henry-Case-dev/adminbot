@@ -201,8 +201,12 @@ class TestPublicationKind:
         assert kind != "press_release"
         assert basis == "default:secondary_report"
 
-    def test_news_url_keeps_confirmed_outcome(self):
-        """Мутация «news/YYYY → press_release» ломает вердикт — ловим."""
+    def test_news_url_stays_supports_but_snippet_does_not_confirm(self):
+        """Мутация «news/YYYY → press_release» ломает роль/силу — ловим.
+
+        R05-FC (FC-03/04): неоткрытый сниппет остаётся навигацией
+        (`supports`/не `direct`), но не поднимает coverage до `confirmed`.
+        """
         text = ("S&P 500 falls 2.1% on October 30\n"
                 "https://www.politico.com/news/2024/01/15/markets-fall")
         cov = _coverage_for(text).claims[0]
@@ -210,7 +214,7 @@ class TestPublicationKind:
         assert ev.publication_kind == "secondary_report"
         assert ev.role == "supports"
         assert ev.strength != "direct"          # неоткрытый сниппет
-        assert cov.outcome == fsp.CLAIM_OUTCOME_CONFIRMED
+        assert cov.outcome == fsp.CLAIM_OUTCOME_PARTIAL
 
     def test_opened_press_release_stays_qualifies(self):
         """RV-S4U1-01: открытая страница не обходит демоцию формы."""
