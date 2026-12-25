@@ -84,7 +84,7 @@ ADMINBOT_SKIP_DOTENV=1 /scratch/r05-venv312/bin/python -m pytest -q \
   tests/test_mod_acl_ux_01_m21_adapters.py
 ```
 
-Результат: `121 passed, 1 warning in 8.47s` (`logs/pytest-m2.txt`).
+Результат: `121 passed, 1 warning in 8.47s` (`test-output/pytest-m2.txt`).
 UI-прогон каталога: `ui/catalog/m4a-e2e-report.json` (целевые проверки
 S2-81/D9/D6 проходят; 55 старых design/copy-ожиданий перечислены в
 `reconciliation-2026-12-25.md`).

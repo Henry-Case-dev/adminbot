@@ -42,10 +42,10 @@ metadata-descendant и не меняет product bytes.
 
 | Что | Команда/инструмент | Результат | Артефакт |
 |---|---|---|---|
-| M1 ACL/роли/статусы | pytest 15 файлов/групп | `552 passed, 2 warnings in 61.23s` | `logs/pytest-m1.txt` |
-| M2 resolver/capability/inflight | pytest 8 файлов | `121 passed, 1 warning in 8.47s` | `logs/pytest-m2.txt` |
-| M6/M5/M4 registry/catalog/checkpoint | pytest 8 файлов | `89 passed, 5 skipped, 2 warnings in 15.30s` | `logs/pytest-m6-m5-m4.txt` |
-| JS MOD-ACL (включая D11 403-кэш) | `node --check web/app.js` + `tests/js/mod_acl_ux*.js` | все OK | `logs/node-mod-acl.txt` |
+| M1 ACL/роли/статусы | pytest 15 файлов/групп | `552 passed, 2 warnings in 61.23s` | `test-output/pytest-m1.txt` |
+| M2 resolver/capability/inflight | pytest 8 файлов | `121 passed, 1 warning in 8.47s` | `test-output/pytest-m2.txt` |
+| M6/M5/M4 registry/catalog/checkpoint | pytest 8 файлов | `89 passed, 5 skipped, 2 warnings in 15.30s` | `test-output/pytest-m6-m5-m4.txt` |
+| JS MOD-ACL (включая D11 403-кэш) | `node --check web/app.js` + `tests/js/mod_acl_ux*.js` | все OK | `test-output/node-mod-acl.txt` |
 | «Статус» rendered UI | `tools/ui_mod_acl_m4b2_status_e2e.py` | `ok=true`, 93 проверки, 0 failures | `ui/status-report.json` |
 | Каталог rendered UI | `tools/ui_mod_acl_m4_catalog_e2e.py` | целевые D6/D9/S2-81/emergency проходят; baseline 55 старых design/copy-ожиданий | `ui/catalog/m4a-e2e-report.json` |
 
@@ -58,13 +58,13 @@ metadata-descendant и не меняет product bytes.
 - `tests/test_webapp_deps.py::TestFrontNoContext::test_retry_binds_self_and_config`
   падает уже на базе `ab2b59349` и на родительских коммитах resume-прохода:
   `retryInitData` не вызывает `self.loadConfig()`, хотя старый тест этого
-  ожидает. Лог: `logs/pytest-baseline-failure.txt`. В M1-прогон включены
+  ожидает. Лог: `test-output/pytest-baseline-failure.txt`. В M1-прогон включены
   только относящиеся к ACL классы `TestInitDataValidation` и
   `TestGroupOriginLaunchContext`.
 - `tests/js/round1025_f6_analytics_memory_test.js` и
   `tests/js/round1024_nodeflow_test.js` падают на базе (устаревшие
   ожидания `memoryContext.limit` и отсутствия `https://` в `index.html`);
-  лог: `logs/js-baseline-failures.txt`.
+  лог: `test-output/js-baseline-failures.txt`.
 - Полный `tools/ui_mod_acl_m4_catalog_e2e.py` даёт 55 failures старых
   ожиданий (высота карточек 132–164 px, 4 колонки на 1440, пороги R1/R2/D2,
   дубль «Время» в R3, D1 320 overflow, W2a freshness/footer, W2b envelopes/B3,

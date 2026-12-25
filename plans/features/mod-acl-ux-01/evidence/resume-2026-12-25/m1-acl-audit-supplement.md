@@ -156,10 +156,10 @@ ADMINBOT_SKIP_DOTENV=1 /scratch/r05-venv312/bin/python -m pytest -q \
 ```
 
 Результат: `552 passed, 2 warnings in 61.23s` (логи приложены в
-`logs/pytest-m1.txt`). Отдельно зафиксирован известный baseline-сбой
+`test-output/pytest-m1.txt`). Отдельно зафиксирован известный baseline-сбой
 `tests/test_webapp_deps.py::TestFrontNoContext::test_retry_binds_self_and_config`
 — он не относится к ACL и отсутствует уже на родительском коммите и на базе
-`ab2b59349` (см. `logs/pytest-baseline-failure.txt`), поэтому в данный прогон
+`ab2b59349` (см. `test-output/pytest-baseline-failure.txt`), поэтому в данный прогон
 не включался как ложный зелёный.
 
 ## 6. Явные ограничения

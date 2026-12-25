@@ -51,7 +51,7 @@
 Backend-часть запроса по correlation подтверждена тестами
 `tests/test_webapp_analytics_api.py::TestAnalyticsLatest::test_admin_latest_by_correlation_200`,
 `test_admin_latest_missing_correlation_is_honest_empty`,
-`test_admin_latest_requires_admin` (в составе `logs/pytest-m1.txt`) на
+`test_admin_latest_requires_admin` (в составе `test-output/pytest-m1.txt`) на
 реальном FastAPI-приложении: корреляция возвращает вызов, отсутствующая —
 честный пустой ответ, обычный пользователь — 403.
 

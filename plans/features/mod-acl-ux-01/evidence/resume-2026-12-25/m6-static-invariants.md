@@ -18,7 +18,7 @@ production-наблюдение.
   `WS_MODULES` — рантайм-кэш ответа `registry_for_frontend`; статический
   массив `MODULES` удалён (см. комментарий `services/module_registry.py:411-413`
   и `web/app.js:25624-25627`).
-- Тесты реестра/каталога в `logs/pytest-m6-m5-m4.txt`:
+- Тесты реестра/каталога в `test-output/pytest-m6-m5-m4.txt`:
   `tests/test_asap8_v6_p1_d11_registry.py` (регистрация модулей и master,
   дефолты, kill-switch, отсутствие сотни карточек, payload для фронта) и
   `tests/test_asap8_f5_module_truth.py` (реальные runtime-гейты, отсутствие
@@ -40,7 +40,7 @@ production-наблюдение.
 - Межчатовые/consumer/inflight проверки: `test_mod_acl_ux_m2_consumers.py`,
   `test_mod_acl_ux_m2_runtime_edges.py`, `test_mod_acl_ux_m2_tristate_write.py`,
   `test_mod_acl_ux_m2_inflight.py`, `test_mod_acl_ux_01_m21_gates.py`,
-  `test_mod_acl_ux_01_m21_adapters.py` — 121 passed (`logs/pytest-m2.txt`).
+  `test_mod_acl_ux_01_m21_adapters.py` — 121 passed (`test-output/pytest-m2.txt`).
 
 ### Одна ролевая ACL
 
@@ -94,7 +94,7 @@ ADMINBOT_SKIP_DOTENV=1 /scratch/r05-venv312/bin/python -m pytest -q \
 ```
 
 Результат: `89 passed, 5 skipped, 2 warnings in 15.30s`
-(`logs/pytest-m6-m5-m4.txt`; 5 skipped — Playwright-браузерные тесты
+(`test-output/pytest-m6-m5-m4.txt`; 5 skipped — Playwright-браузерные тесты
 `m5c_corrective_e2e` в окружении без browser-фикстуры, они отдельно
 покрыты rendered-прогонами `ui/catalog` и `ui/status`).
 

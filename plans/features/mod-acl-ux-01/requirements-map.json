@@ -910,7 +910,7 @@
      "ref": "M2 truth table: TT-2",
      "observation": "GLOBAL OFF + CHAT INHERIT → OFF: test_six_case_table_global_module и test_six_case_table_per_chat_experience проверяют desired=False, effective_runtime=False, chat_state=\"inherit\", source=\"global\" (модуль initiative и per-chat experience/worker gate). Симуляция реального resolver/worker на изолированном профиле; production-пара не наблюдалась.",
      "artifact_path": "plans/features/mod-acl-ux-01/evidence/resume-2026-12-25/m2-runtime-simulation.md",
-     "artifact_sha256": "acc00bf7294e533cf793119c9e26f70fe5e08854736e8832c8e8ac91a976e1b3"
+     "artifact_sha256": "0d5bc6a6764be204404fea274f9fa581a801e08e5063cafc2e77bfca65ed3a7c"
     },
     {
      "candidate_commit": "e88bfd47a83020b5b0ea3e4cf736af210c15d995",
@@ -918,7 +918,7 @@
      "type": "test",
      "ref": "pytest M2 group",
      "observation": "121 passed; включает tests/test_mod_acl_ux_m2_resolver.py.",
-     "artifact_path": "plans/features/mod-acl-ux-01/evidence/resume-2026-12-25/logs/pytest-m2.txt",
+     "artifact_path": "plans/features/mod-acl-ux-01/evidence/resume-2026-12-25/test-output/pytest-m2.txt",
      "artifact_sha256": "6d217a17a9ed7a8eb38e864ec410a96777b3a7d8efcfee1c61394a9759cc858a"
     }
    ],
@@ -952,7 +952,7 @@
      "ref": "M2 truth table: TT-3",
      "observation": "GLOBAL ON + CHAT ON → ON с chat override: test_six_case_table_global_module и test_six_case_table_per_chat_experience проверяют desired=True, effective_runtime=True, chat_state=\"on\", source=\"chat\". В контракте резолвера фактическое значение source — \"chat\" (это и есть chat override; строка \"chat_override\" в acceptance трактуется как это поле, контракт не переименовывался). Симуляция; production-пара не наблюдалась.",
      "artifact_path": "plans/features/mod-acl-ux-01/evidence/resume-2026-12-25/m2-runtime-simulation.md",
-     "artifact_sha256": "acc00bf7294e533cf793119c9e26f70fe5e08854736e8832c8e8ac91a976e1b3"
+     "artifact_sha256": "0d5bc6a6764be204404fea274f9fa581a801e08e5063cafc2e77bfca65ed3a7c"
     },
     {
      "candidate_commit": "e88bfd47a83020b5b0ea3e4cf736af210c15d995",
@@ -960,7 +960,7 @@
      "type": "test",
      "ref": "pytest M2 group",
      "observation": "121 passed; включает tests/test_mod_acl_ux_m2_resolver.py.",
-     "artifact_path": "plans/features/mod-acl-ux-01/evidence/resume-2026-12-25/logs/pytest-m2.txt",
+     "artifact_path": "plans/features/mod-acl-ux-01/evidence/resume-2026-12-25/test-output/pytest-m2.txt",
      "artifact_sha256": "6d217a17a9ed7a8eb38e864ec410a96777b3a7d8efcfee1c61394a9759cc858a"
     }
    ],
@@ -1148,7 +1148,7 @@
      "ref": "M2 truth table: TT-6",
      "observation": "GLOBAL OFF + CHAT OFF → OFF по явному выключению чата: test_six_case_table_global_module и test_six_case_table_per_chat_experience проверяют desired=False, effective_runtime=False, chat_state=\"off\", source=\"chat\". Симуляция реального resolver на изолированном профиле; production-пара не наблюдалась.",
      "artifact_path": "plans/features/mod-acl-ux-01/evidence/resume-2026-12-25/m2-runtime-simulation.md",
-     "artifact_sha256": "acc00bf7294e533cf793119c9e26f70fe5e08854736e8832c8e8ac91a976e1b3"
+     "artifact_sha256": "0d5bc6a6764be204404fea274f9fa581a801e08e5063cafc2e77bfca65ed3a7c"
     },
     {
      "candidate_commit": "e88bfd47a83020b5b0ea3e4cf736af210c15d995",
@@ -1156,7 +1156,7 @@
      "type": "test",
      "ref": "pytest M2 group",
      "observation": "121 passed; включает tests/test_mod_acl_ux_m2_resolver.py.",
-     "artifact_path": "plans/features/mod-acl-ux-01/evidence/resume-2026-12-25/logs/pytest-m2.txt",
+     "artifact_path": "plans/features/mod-acl-ux-01/evidence/resume-2026-12-25/test-output/pytest-m2.txt",
      "artifact_sha256": "6d217a17a9ed7a8eb38e864ec410a96777b3a7d8efcfee1c61394a9759cc858a"
     }
    ],
@@ -1350,7 +1350,7 @@
      "ref": "M2 capability state: observed axis",
      "observation": "test_observed_axis_confirmed_by_real_event_not_effective_runtime: без activity provider desired=True и effective_runtime=True, но observed=None и last_activity_at=None (ось не выводится из runtime); при реальном last_activity_at от провайдера observed=True и время сохранено; при emergency_block=True effective_runtime=False, но observed=True остаётся фактом события. services/chat_params.py:resolve_capability выставляет observed только по фактическому событию. Симуляция; не production-событие.",
      "artifact_path": "plans/features/mod-acl-ux-01/evidence/resume-2026-12-25/m2-runtime-simulation.md",
-     "artifact_sha256": "acc00bf7294e533cf793119c9e26f70fe5e08854736e8832c8e8ac91a976e1b3"
+     "artifact_sha256": "0d5bc6a6764be204404fea274f9fa581a801e08e5063cafc2e77bfca65ed3a7c"
     },
     {
      "candidate_commit": "e88bfd47a83020b5b0ea3e4cf736af210c15d995",
@@ -1358,7 +1358,7 @@
      "type": "test",
      "ref": "pytest M2 group",
      "observation": "121 passed; включает tests/test_mod_acl_ux_m2_capability_state.py.",
-     "artifact_path": "plans/features/mod-acl-ux-01/evidence/resume-2026-12-25/logs/pytest-m2.txt",
+     "artifact_path": "plans/features/mod-acl-ux-01/evidence/resume-2026-12-25/test-output/pytest-m2.txt",
      "artifact_sha256": "6d217a17a9ed7a8eb38e864ec410a96777b3a7d8efcfee1c61394a9759cc858a"
     }
    ],
@@ -1689,7 +1689,7 @@
      "ref": "M1 audit supplement (report)",
      "observation": "Дополнение к аудиту M1 содержит требуемые разделы: ошибочные 401/403 с причиной и request id (воспроизведение на кандидате, симуляция), штатные отказы ролей, исправления guard/frontend, API-трассу Embeddings, негативные cross-chat/DM тесты и таблицу прав до/после; один 200 аудит не закрывает. Не заменяет production-лог и независимое ревью.",
      "artifact_path": "plans/features/mod-acl-ux-01/evidence/resume-2026-12-25/m1-acl-audit-supplement.md",
-     "artifact_sha256": "047963033f645d7ca0d8ff3beb80ce413ca4cd8f17daaf842494fb8378b979e9"
+     "artifact_sha256": "0108a560939044316ec0fe9f97c6d7d38c4315a5fe16ce1f5935dbeda33ee662"
     },
     {
      "candidate_commit": "e88bfd47a83020b5b0ea3e4cf736af210c15d995",
@@ -1697,7 +1697,7 @@
      "type": "test",
      "ref": "pytest M1 group",
      "observation": "552 passed; опора на реальные запросы и проверки из supplement.",
-     "artifact_path": "plans/features/mod-acl-ux-01/evidence/resume-2026-12-25/logs/pytest-m1.txt",
+     "artifact_path": "plans/features/mod-acl-ux-01/evidence/resume-2026-12-25/test-output/pytest-m1.txt",
      "artifact_sha256": "18c0a31bc8dcf7eaf1fba2bde9900c965e48459357d2379844fd4991988f3161"
     }
    ],
@@ -5356,7 +5356,7 @@
      "ref": "M2 aggregate: canonical resolver + consumers",
      "observation": "Сводная веха M2 подтверждена симуляционными проверками: canonical resolver (GLOBAL default → CHAT override, сохранение явных false, emergency отдельно), adapters/consumers/runtime edges/tristate/inflight, один resolver без второго gateway, межчатовая изоляция; 121 passed в logs/pytest-m2.txt. UI-часть D6/D9/S2-81 проверена rendered-прогоном (m2-s2-81...md, ui/catalog/m4a-e2e-report.json); baseline-ошибки инструмента не скрыты. Это functional acceptance по owner directive 2026-12-24, не production-наблюдение.",
      "artifact_path": "plans/features/mod-acl-ux-01/evidence/resume-2026-12-25/m2-runtime-simulation.md",
-     "artifact_sha256": "acc00bf7294e533cf793119c9e26f70fe5e08854736e8832c8e8ac91a976e1b3"
+     "artifact_sha256": "0d5bc6a6764be204404fea274f9fa581a801e08e5063cafc2e77bfca65ed3a7c"
     },
     {
      "candidate_commit": "e88bfd47a83020b5b0ea3e4cf736af210c15d995",
@@ -5364,7 +5364,7 @@
      "type": "test",
      "ref": "pytest M2 group",
      "observation": "121 passed, 1 warning in 8.47s.",
-     "artifact_path": "plans/features/mod-acl-ux-01/evidence/resume-2026-12-25/logs/pytest-m2.txt",
+     "artifact_path": "plans/features/mod-acl-ux-01/evidence/resume-2026-12-25/test-output/pytest-m2.txt",
      "artifact_sha256": "6d217a17a9ed7a8eb38e864ec410a96777b3a7d8efcfee1c61394a9759cc858a"
     },
     {
@@ -5374,7 +5374,7 @@
      "ref": "M2/M4A rendered checks",
      "observation": "Целевые D6/D9/S2-81 проверки проходят; 55 старых design/copy-ожиданий зафиксированы как baseline.",
      "artifact_path": "plans/features/mod-acl-ux-01/evidence/resume-2026-12-25/m2-s2-81-s15-1-01-ac-02-s2-90-rendered.md",
-     "artifact_sha256": "32eac267bbe3fe1361871f8ba78bd7a2853fdfbfe21c03c00e54160691873840"
+     "artifact_sha256": "cbe81375fc8c49d1a80a8ea0321dacbe985934142e36eaada5653b7212e2419d"
     }
    ],
    "expected_evidence": [
@@ -5696,7 +5696,7 @@
      "ref": "M6 defaults: only unconfigured scope / explicit OFF preserved",
      "observation": "Новая/исправная функция получает ON только как заводской default для ещё не настроенных scope; явные сохранённые OFF не переписываются (test_new_completed_functions_default_on_and_saved_off_preserved; test_stored_explicit_false_is_never_rewritten запрещает запись при чтении/резолве и сверяет снимок cache.by_chat до/после). Изолированная симуляция.",
      "artifact_path": "plans/features/mod-acl-ux-01/evidence/resume-2026-12-25/m6-defaults-consent.md",
-     "artifact_sha256": "f9ae941e5c12e36b8cebd7d9f32e2ba882333b82b15bf3716548e6fcaedc34e0"
+     "artifact_sha256": "f4d8d136085fb56685b45d7884c5f4ff0afefd3faf0b5ff9719bc8d634d92431"
     },
     {
      "candidate_commit": "e88bfd47a83020b5b0ea3e4cf736af210c15d995",
@@ -5704,7 +5704,7 @@
      "type": "test",
      "ref": "pytest M2 group",
      "observation": "121 passed.",
-     "artifact_path": "plans/features/mod-acl-ux-01/evidence/resume-2026-12-25/logs/pytest-m2.txt",
+     "artifact_path": "plans/features/mod-acl-ux-01/evidence/resume-2026-12-25/test-output/pytest-m2.txt",
      "artifact_sha256": "6d217a17a9ed7a8eb38e864ec410a96777b3a7d8efcfee1c61394a9759cc858a"
     }
    ],
@@ -6457,7 +6457,7 @@
      "ref": "M1 ACL audit supplement: MAC-DEF-02",
      "observation": "На кандидате e88bfd47a: role_type=global_admin без wildcard сохраняет глобальный не-секретный параметр через POST /api/config (200, новое значение в GET) и активирует глобальный промпт при chat_id=None без 403; полное значение секрета категории keys остаётся замаскированным; custom-роль без param.*/key.* получает 403; 401/403/503 различаются. Тесты TestDef02GlobalAdminEditsWithoutWildcard (M1C), TestCanonicalAdminGetsAccess/TestNonGlobalAdminStillDenied; изолированная симуляция на реальных FastAPI/deps/cache, не production.",
      "artifact_path": "plans/features/mod-acl-ux-01/evidence/resume-2026-12-25/m1-acl-audit-supplement.md",
-     "artifact_sha256": "047963033f645d7ca0d8ff3beb80ce413ca4cd8f17daaf842494fb8378b979e9"
+     "artifact_sha256": "0108a560939044316ec0fe9f97c6d7d38c4315a5fe16ce1f5935dbeda33ee662"
     },
     {
      "candidate_commit": "e88bfd47a83020b5b0ea3e4cf736af210c15d995",
@@ -6465,7 +6465,7 @@
      "type": "test",
      "ref": "pytest M1 group на e88bfd47a",
      "observation": "552 passed, 2 warnings in 61.23s; включает tests/test_mod_acl_ux_01_m1c_prompt_chat_acl.py, tests/test_webapp_access_effective.py, tests/test_acl_global_admin_role_permission_gate.py, tests/test_mod_acl_ux_01_m1_acl_false_403.py.",
-     "artifact_path": "plans/features/mod-acl-ux-01/evidence/resume-2026-12-25/logs/pytest-m1.txt",
+     "artifact_path": "plans/features/mod-acl-ux-01/evidence/resume-2026-12-25/test-output/pytest-m1.txt",
      "artifact_sha256": "18c0a31bc8dcf7eaf1fba2bde9900c965e48459357d2379844fd4991988f3161"
     }
    ],
@@ -10272,7 +10272,7 @@
      "ref": "M6 defaults: factory ON and saved OFF",
      "observation": "test_new_completed_functions_default_on_and_saved_off_preserved: при пустом глобальном ключе (world.globals={}) 15 новых/исправных функций каталога (initiative, stories, character, experience, random, factcheck, summary, direct, search, web, transcribe, video_summary, images, checkup, budgets) резолвятся desired=True, effective_runtime=True; для чата -200 сохранённые false в flags.initiative_enabled и memory.experience_learning_enabled дают desired=False, effective_runtime=False, source=\"chat\", chat_state=\"off\" — прежние значения владельца не переписываются. Симуляция реальных chat_params/registry/профиля.",
      "artifact_path": "plans/features/mod-acl-ux-01/evidence/resume-2026-12-25/m6-defaults-consent.md",
-     "artifact_sha256": "f9ae941e5c12e36b8cebd7d9f32e2ba882333b82b15bf3716548e6fcaedc34e0"
+     "artifact_sha256": "f4d8d136085fb56685b45d7884c5f4ff0afefd3faf0b5ff9719bc8d634d92431"
     },
     {
      "candidate_commit": "e88bfd47a83020b5b0ea3e4cf736af210c15d995",
@@ -10280,7 +10280,7 @@
      "type": "test",
      "ref": "pytest M2 group",
      "observation": "121 passed; включает tests/test_mod_acl_ux_m2_capability_state.py и test_stored_explicit_false_is_never_rewritten.",
-     "artifact_path": "plans/features/mod-acl-ux-01/evidence/resume-2026-12-25/logs/pytest-m2.txt",
+     "artifact_path": "plans/features/mod-acl-ux-01/evidence/resume-2026-12-25/test-output/pytest-m2.txt",
      "artifact_sha256": "6d217a17a9ed7a8eb38e864ec410a96777b3a7d8efcfee1c61394a9759cc858a"
     }
    ],
@@ -11010,7 +11010,7 @@
      "ref": "M2/M4A rendered checks (S2-81)",
      "observation": "Описание целевой проверки S2-81 и ограничений; фактическая строка D5 «Включено · измерение не подтверждено» принята в дизайне D5, не показывает успех «Работает».",
      "artifact_path": "plans/features/mod-acl-ux-01/evidence/resume-2026-12-25/m2-s2-81-s15-1-01-ac-02-s2-90-rendered.md",
-     "artifact_sha256": "32eac267bbe3fe1361871f8ba78bd7a2853fdfbfe21c03c00e54160691873840"
+     "artifact_sha256": "cbe81375fc8c49d1a80a8ea0321dacbe985934142e36eaada5653b7212e2419d"
     }
    ],
    "expected_evidence": [
@@ -11410,7 +11410,7 @@
      "ref": "M6 emergency axis and factory ON",
      "observation": "test_env_kill_switch_overrides_table: аварийный env-kill-switch даёт emergency_block=True, effective_runtime=False, сохраняя desired=True (global master/выбор пользователя не подменяются); test_new_completed_functions_default_on_and_saved_off_preserved подтверждает заводское ON исправной функции. JS mod_acl_ux_m4_catalog_test.js проверяет emergency_block ≠ OFF; rendered catalog report содержит карточку mod_checkup с «Заблокировано аварийным переключателем сервера», соответствующего failure в отчёте нет. Симуляция + rendered, не live.",
      "artifact_path": "plans/features/mod-acl-ux-01/evidence/resume-2026-12-25/m6-defaults-consent.md",
-     "artifact_sha256": "f9ae941e5c12e36b8cebd7d9f32e2ba882333b82b15bf3716548e6fcaedc34e0"
+     "artifact_sha256": "f4d8d136085fb56685b45d7884c5f4ff0afefd3faf0b5ff9719bc8d634d92431"
     },
     {
      "candidate_commit": "e88bfd47a83020b5b0ea3e4cf736af210c15d995",
@@ -11418,7 +11418,7 @@
      "type": "test",
      "ref": "pytest M2 group",
      "observation": "121 passed; включает tests/test_mod_acl_ux_m2_resolver.py::test_env_kill_switch_overrides_table.",
-     "artifact_path": "plans/features/mod-acl-ux-01/evidence/resume-2026-12-25/logs/pytest-m2.txt",
+     "artifact_path": "plans/features/mod-acl-ux-01/evidence/resume-2026-12-25/test-output/pytest-m2.txt",
      "artifact_sha256": "6d217a17a9ed7a8eb38e864ec410a96777b3a7d8efcfee1c61394a9759cc858a"
     }
    ],
@@ -11869,7 +11869,7 @@
      "ref": "M6 new-chat policy consent",
      "observation": "test_new_chat_policy_consent_not_whole_catalog: chat_lifecycle.ensure_gates_defaults(-300) записывает только явные gates (permsoc, dream, nostalgia, lore_auto)=false и не пишет gates_opt_in; при глобальном ON обычная функция initiative остаётся desired=True/effective_runtime=True; тяжёлые функции dream/nostalgia/lore_auto при opt_in=False остаются desired=False/effective_runtime=False/chat_state=\"off\" — молча не включаются. Симуляция реального chat_lifecycle/резолвера.",
      "artifact_path": "plans/features/mod-acl-ux-01/evidence/resume-2026-12-25/m6-defaults-consent.md",
-     "artifact_sha256": "f9ae941e5c12e36b8cebd7d9f32e2ba882333b82b15bf3716548e6fcaedc34e0"
+     "artifact_sha256": "f4d8d136085fb56685b45d7884c5f4ff0afefd3faf0b5ff9719bc8d634d92431"
     },
     {
      "candidate_commit": "e88bfd47a83020b5b0ea3e4cf736af210c15d995",
@@ -11877,7 +11877,7 @@
      "type": "test",
      "ref": "pytest M2 group",
      "observation": "121 passed; включает tests/test_mod_acl_ux_m2_capability_state.py.",
-     "artifact_path": "plans/features/mod-acl-ux-01/evidence/resume-2026-12-25/logs/pytest-m2.txt",
+     "artifact_path": "plans/features/mod-acl-ux-01/evidence/resume-2026-12-25/test-output/pytest-m2.txt",
      "artifact_sha256": "6d217a17a9ed7a8eb38e864ec410a96777b3a7d8efcfee1c61394a9759cc858a"
     }
    ],
@@ -12245,7 +12245,7 @@
      "ref": "Request-status log contract: 401/403 reproductions",
      "observation": "На реальном FastAPI-приложении через TestClient воспроизведён отказ с тем же Telegram ID: 403 /api/admins для роли user даёт ровно одну строку [api-status] с request_id (совпадает с X-Request-ID), method/path/status/user/auth=ok/role/scope/guard/reason=permission_denied; 403 not_global_admin с guard requires_global_admin; трасса Embeddings /api/memory/embeddings scope=chat guard web.api.memory_agi._require_global_admin reason=not_global_admin; 401 missing/expired с причиной; 2xx не логируется; initData/токен/cookie/query/bearer/подпись не попадают. Симуляция, не production-лог; исторические production-логи до request id отсутствуют.",
      "artifact_path": "plans/features/mod-acl-ux-01/evidence/resume-2026-12-25/m1-acl-audit-supplement.md",
-     "artifact_sha256": "047963033f645d7ca0d8ff3beb80ce413ca4cd8f17daaf842494fb8378b979e9"
+     "artifact_sha256": "0108a560939044316ec0fe9f97c6d7d38c4315a5fe16ce1f5935dbeda33ee662"
     },
     {
      "candidate_commit": "e88bfd47a83020b5b0ea3e4cf736af210c15d995",
@@ -12253,7 +12253,7 @@
      "type": "test",
      "ref": "pytest M1 group: test_webapp_request_status_log.py",
      "observation": "552 passed; tests/test_webapp_request_status_log.py входит в прогон (контракт 401/403/500 и редактирование секретов).",
-     "artifact_path": "plans/features/mod-acl-ux-01/evidence/resume-2026-12-25/logs/pytest-m1.txt",
+     "artifact_path": "plans/features/mod-acl-ux-01/evidence/resume-2026-12-25/test-output/pytest-m1.txt",
      "artifact_sha256": "18c0a31bc8dcf7eaf1fba2bde9900c965e48459357d2379844fd4991988f3161"
     }
    ],
@@ -12390,7 +12390,7 @@
      "ref": "M1 ACL audit supplement: Embeddings/analytics/oversight",
      "observation": "После исправления на кандидата role_type=global_admin без wildcard получает 200 на /api/memory/stats, /api/memory/embeddings и всех защищённых /api/analytics/* и /api/oversight/*; local admin, обычный user и чужой чат/DM по-прежнему получают 403; 401 и 503 отличимы. Тесты TestCanonicalAdminGetsAccess, TestNonGlobalAdminStillDenied, TestCrossChatIsolation, TestAccessStates.test_analytics_and_oversight_endpoints_require_global_admin, test_dm_access.py. Симуляция на реальных handlers/deps.",
      "artifact_path": "plans/features/mod-acl-ux-01/evidence/resume-2026-12-25/m1-acl-audit-supplement.md",
-     "artifact_sha256": "047963033f645d7ca0d8ff3beb80ce413ca4cd8f17daaf842494fb8378b979e9"
+     "artifact_sha256": "0108a560939044316ec0fe9f97c6d7d38c4315a5fe16ce1f5935dbeda33ee662"
     },
     {
      "candidate_commit": "e88bfd47a83020b5b0ea3e4cf736af210c15d995",
@@ -12398,7 +12398,7 @@
      "type": "test",
      "ref": "pytest M1 group",
      "observation": "552 passed, 2 warnings in 61.23s.",
-     "artifact_path": "plans/features/mod-acl-ux-01/evidence/resume-2026-12-25/logs/pytest-m1.txt",
+     "artifact_path": "plans/features/mod-acl-ux-01/evidence/resume-2026-12-25/test-output/pytest-m1.txt",
      "artifact_sha256": "18c0a31bc8dcf7eaf1fba2bde9900c965e48459357d2379844fd4991988f3161"
     }
    ],
@@ -15012,7 +15012,7 @@
      "ref": "M4B Status rendered report description",
      "observation": "Описание проверок/ограничений отчёта; секреты/промпты не рендерятся, console clean.",
      "artifact_path": "plans/features/mod-acl-ux-01/evidence/resume-2026-12-25/m4b-status-rendered.md",
-     "artifact_sha256": "67812aa096b62ec4a773d21d2e60816f3e3b603eaabca7a2a06b02c175e1590d"
+     "artifact_sha256": "6948888166fe760b21c37321b5932592720a79dd9d2d00bb1706032d2c34e260"
     },
     {
      "candidate_commit": "e88bfd47a83020b5b0ea3e4cf736af210c15d995",
@@ -15020,7 +15020,7 @@
      "type": "test",
      "ref": "pytest M1 group: analytics latest by correlation",
      "observation": "552 passed; tests/test_webapp_analytics_api.py::TestAnalyticsLatest тестирует реальный FastAPI endpoint: correlation возвращает вызов, отсутствующая — честный пустой ответ, обычный user 403.",
-     "artifact_path": "plans/features/mod-acl-ux-01/evidence/resume-2026-12-25/logs/pytest-m1.txt",
+     "artifact_path": "plans/features/mod-acl-ux-01/evidence/resume-2026-12-25/test-output/pytest-m1.txt",
      "artifact_sha256": "18c0a31bc8dcf7eaf1fba2bde9900c965e48459357d2379844fd4991988f3161"
     }
    ],
@@ -18348,7 +18348,7 @@
      "ref": "M1 ACL audit supplement: role inventory",
      "observation": "По отдельности проверены: role_type=global_admin (200 на защищённых endpoint, `admin` отсутствует и wildcard false), legacy role=admin, ADMIN_USER_ID shortcut (owner), wildcard custom role, custom role без права (403), stale TMA auth_date (401), backend 403. Тесты test_acl_global_admin_role_permission_gate.py, test_mod_acl_ux_01_m1_acl_false_403.py, test_mod_acl_ux_01_m1_predicate.py, test_webapp_deps.py::TestInitDataValidation. Изолированная симуляция, не live TMA.",
      "artifact_path": "plans/features/mod-acl-ux-01/evidence/resume-2026-12-25/m1-acl-audit-supplement.md",
-     "artifact_sha256": "047963033f645d7ca0d8ff3beb80ce413ca4cd8f17daaf842494fb8378b979e9"
+     "artifact_sha256": "0108a560939044316ec0fe9f97c6d7d38c4315a5fe16ce1f5935dbeda33ee662"
     },
     {
      "candidate_commit": "e88bfd47a83020b5b0ea3e4cf736af210c15d995",
@@ -18356,7 +18356,7 @@
      "type": "test",
      "ref": "pytest M1 group",
      "observation": "552 passed; включает TestInitDataValidation (valid/bad/missing/expired).",
-     "artifact_path": "plans/features/mod-acl-ux-01/evidence/resume-2026-12-25/logs/pytest-m1.txt",
+     "artifact_path": "plans/features/mod-acl-ux-01/evidence/resume-2026-12-25/test-output/pytest-m1.txt",
      "artifact_sha256": "18c0a31bc8dcf7eaf1fba2bde9900c965e48459357d2379844fd4991988f3161"
     }
    ],
@@ -18390,7 +18390,7 @@
      "ref": "M1 ACL audit supplement: X-Chat-Id/DM negatives",
      "observation": "Local admin не получает глобальный API при подмене селектора/X-Chat-Id: подписанный запуск с X-Chat-Id не расширяет доступ (TestGroupOriginLaunchContext: non-admin privileged write 403, чужой чат/DM не открываются, права local admin в группе и private launch совпадают); local admin чата A не получает чат B и глобальный memory API (TestCrossChatIsolation); чужой DM недоступен (test_dm_access.py). Синтетическая HMAC-подпись, имперсонация не выполнялась.",
      "artifact_path": "plans/features/mod-acl-ux-01/evidence/resume-2026-12-25/m1-acl-audit-supplement.md",
-     "artifact_sha256": "047963033f645d7ca0d8ff3beb80ce413ca4cd8f17daaf842494fb8378b979e9"
+     "artifact_sha256": "0108a560939044316ec0fe9f97c6d7d38c4315a5fe16ce1f5935dbeda33ee662"
     },
     {
      "candidate_commit": "e88bfd47a83020b5b0ea3e4cf736af210c15d995",
@@ -18398,7 +18398,7 @@
      "type": "test",
      "ref": "pytest M1 group",
      "observation": "552 passed; включает test_webapp_deps.py::TestGroupOriginLaunchContext и test_dm_access.py.",
-     "artifact_path": "plans/features/mod-acl-ux-01/evidence/resume-2026-12-25/logs/pytest-m1.txt",
+     "artifact_path": "plans/features/mod-acl-ux-01/evidence/resume-2026-12-25/test-output/pytest-m1.txt",
      "artifact_sha256": "18c0a31bc8dcf7eaf1fba2bde9900c965e48459357d2379844fd4991988f3161"
     }
    ],
@@ -18834,7 +18834,7 @@
      "ref": "M2 runtime simulation: deferred publication",
      "observation": "test_deferred_meme_not_published_after_chat_off: отложенный мем создан до выключения чата; после OFF deliver_deferred возвращает published=False, reason=SKIP_INITIATIVE_DISABLED; sender не вызывался (sent=[]); активная отложенная строка закрыта терминально (deferred_active_row=None), байты артефакта удалены. Реальные сервисы/хранилище с изолированным профилем; не production-событие.",
      "artifact_path": "plans/features/mod-acl-ux-01/evidence/resume-2026-12-25/m2-runtime-simulation.md",
-     "artifact_sha256": "acc00bf7294e533cf793119c9e26f70fe5e08854736e8832c8e8ac91a976e1b3"
+     "artifact_sha256": "0d5bc6a6764be204404fea274f9fa581a801e08e5063cafc2e77bfca65ed3a7c"
     },
     {
      "candidate_commit": "e88bfd47a83020b5b0ea3e4cf736af210c15d995",
@@ -18842,7 +18842,7 @@
      "type": "test",
      "ref": "pytest M2 group",
      "observation": "121 passed, 1 warning in 8.47s; включает tests/test_mod_acl_ux_m2_inflight.py.",
-     "artifact_path": "plans/features/mod-acl-ux-01/evidence/resume-2026-12-25/logs/pytest-m2.txt",
+     "artifact_path": "plans/features/mod-acl-ux-01/evidence/resume-2026-12-25/test-output/pytest-m2.txt",
      "artifact_sha256": "6d217a17a9ed7a8eb38e864ec410a96777b3a7d8efcfee1c61394a9759cc858a"
     }
    ],
@@ -18968,7 +18968,7 @@
      "ref": "M2 truth table + resolver",
      "observation": "TRUTH_TABLE все 6 пар GLOBAL×CHAT; test_six_case_table_global_module и test_six_case_table_per_chat_experience; GLOBAL OFF + CHAT ON реально исполняется worker (test_global_off_chat_on_worker_runs_and_selects), один resolver (test_one_resolver_no_second_gateway). Симуляция на реальном коде/хранилище.",
      "artifact_path": "plans/features/mod-acl-ux-01/evidence/resume-2026-12-25/m2-runtime-simulation.md",
-     "artifact_sha256": "acc00bf7294e533cf793119c9e26f70fe5e08854736e8832c8e8ac91a976e1b3"
+     "artifact_sha256": "0d5bc6a6764be204404fea274f9fa581a801e08e5063cafc2e77bfca65ed3a7c"
     },
     {
      "candidate_commit": "e88bfd47a83020b5b0ea3e4cf736af210c15d995",
@@ -18976,7 +18976,7 @@
      "type": "test",
      "ref": "pytest M2 group",
      "observation": "121 passed; включает tests/test_mod_acl_ux_m2_resolver.py и consumer/inflight тесты.",
-     "artifact_path": "plans/features/mod-acl-ux-01/evidence/resume-2026-12-25/logs/pytest-m2.txt",
+     "artifact_path": "plans/features/mod-acl-ux-01/evidence/resume-2026-12-25/test-output/pytest-m2.txt",
      "artifact_sha256": "6d217a17a9ed7a8eb38e864ec410a96777b3a7d8efcfee1c61394a9759cc858a"
     }
    ],
@@ -19215,7 +19215,7 @@
      "ref": "M1 ACL audit supplement: global admin matrix",
      "observation": "Global admin с валидной синтетической сессией получает Embeddings и Analytics; 401 (missing/invalid/expired initData), 403 (non-global/local admin/user), 503 (PG down) имеют истинные разные причины; чужие чаты, DM и секреты защищены; секрет keys маскируется. Тесты test_mod_acl_ux_01_m1_predicate.py, test_mod_acl_ux_01_m1_acl_false_403.py, test_webapp_access_write_safety.py, test_dm_access.py. Симуляция; production-сессия не использовалась.",
      "artifact_path": "plans/features/mod-acl-ux-01/evidence/resume-2026-12-25/m1-acl-audit-supplement.md",
-     "artifact_sha256": "047963033f645d7ca0d8ff3beb80ce413ca4cd8f17daaf842494fb8378b979e9"
+     "artifact_sha256": "0108a560939044316ec0fe9f97c6d7d38c4315a5fe16ce1f5935dbeda33ee662"
     },
     {
      "candidate_commit": "e88bfd47a83020b5b0ea3e4cf736af210c15d995",
@@ -19223,7 +19223,7 @@
      "type": "test",
      "ref": "pytest M1 group",
      "observation": "552 passed.",
-     "artifact_path": "plans/features/mod-acl-ux-01/evidence/resume-2026-12-25/logs/pytest-m1.txt",
+     "artifact_path": "plans/features/mod-acl-ux-01/evidence/resume-2026-12-25/test-output/pytest-m1.txt",
      "artifact_sha256": "18c0a31bc8dcf7eaf1fba2bde9900c965e48459357d2379844fd4991988f3161"
     }
    ],
@@ -19798,7 +19798,7 @@
      "ref": "M4B Status rendered report description",
      "observation": "Описание проверок и ограничений; rendered UI не live TMA.",
      "artifact_path": "plans/features/mod-acl-ux-01/evidence/resume-2026-12-25/m4b-status-rendered.md",
-     "artifact_sha256": "67812aa096b62ec4a773d21d2e60816f3e3b603eaabca7a2a06b02c175e1590d"
+     "artifact_sha256": "6948888166fe760b21c37321b5932592720a79dd9d2d00bb1706032d2c34e260"
     }
    ],
    "expected_evidence": [
@@ -21002,7 +21002,7 @@
      "ref": "M1 ACL audit supplement: wildcard vs global_admin / DM",
      "observation": "Wildcard и глобальный admin из role_type имеют одинаковый доступ (TestCanonicalAdminGetsAccess, test_acl_global_admin_role_permission_gate.py); обхода прав чужого личного чата нет: test_dm_access.py::test_global_admin_foreign_dm_denied (can_access_chat false для чужого DM), test_dm_not_owner_for_foreign_positive_chat; свой DM доступен. Симуляция на реальных AccessCtx/кэше.",
      "artifact_path": "plans/features/mod-acl-ux-01/evidence/resume-2026-12-25/m1-acl-audit-supplement.md",
-     "artifact_sha256": "047963033f645d7ca0d8ff3beb80ce413ca4cd8f17daaf842494fb8378b979e9"
+     "artifact_sha256": "0108a560939044316ec0fe9f97c6d7d38c4315a5fe16ce1f5935dbeda33ee662"
     },
     {
      "candidate_commit": "e88bfd47a83020b5b0ea3e4cf736af210c15d995",
@@ -21010,7 +21010,7 @@
      "type": "test",
      "ref": "pytest M1 group",
      "observation": "552 passed; включает test_dm_access.py.",
-     "artifact_path": "plans/features/mod-acl-ux-01/evidence/resume-2026-12-25/logs/pytest-m1.txt",
+     "artifact_path": "plans/features/mod-acl-ux-01/evidence/resume-2026-12-25/test-output/pytest-m1.txt",
      "artifact_sha256": "18c0a31bc8dcf7eaf1fba2bde9900c965e48459357d2379844fd4991988f3161"
     }
    ],
@@ -21443,7 +21443,7 @@
      "type": "test",
      "ref": "JS MOD-ACL tests incl. D11",
      "observation": "node --check web/app.js OK; все tests/js/mod_acl_ux*.js OK, incl. mod_acl_ux_m4_review_fixes_test.js (D11, 88 checks): при 403 /api/config очищаются configItems, configGroups, configVersion++, modules, _f4Registry, _f3RegistryApplied, moduleRunsCache; filteredModules возвращает [] при configErrorStatus===403.",
-     "artifact_path": "plans/features/mod-acl-ux-01/evidence/resume-2026-12-25/logs/node-mod-acl.txt",
+     "artifact_path": "plans/features/mod-acl-ux-01/evidence/resume-2026-12-25/test-output/node-mod-acl.txt",
      "artifact_sha256": "f81fa6d6dc82fd2292f9b066a7d7b1f85d010f349465468d3034c893af711f7f"
     },
     {
@@ -21453,7 +21453,7 @@
      "ref": "M2/M4A rendered checks (S15-1-01)",
      "observation": "Описание D9/D11 проверок и ограничений; rendered UI не является live TMA.",
      "artifact_path": "plans/features/mod-acl-ux-01/evidence/resume-2026-12-25/m2-s2-81-s15-1-01-ac-02-s2-90-rendered.md",
-     "artifact_sha256": "32eac267bbe3fe1361871f8ba78bd7a2853fdfbfe21c03c00e54160691873840"
+     "artifact_sha256": "cbe81375fc8c49d1a80a8ea0321dacbe985934142e36eaada5653b7212e2419d"
     }
    ],
    "expected_evidence": [
@@ -21933,7 +21933,7 @@
      "ref": "M6 static invariants: single owners",
      "observation": "Инвентарь активного кода: один серверный каталог MODULE_REGISTRY/registry_for_frontend (web/app.js WS_MODULES — рантайм-кэш, статический MODULES удалён); один resolver services/chat_params.py:resolve_capability с адаптерами module/gate и потребителями feature_gates/permsoc/mca_gates/routes; одна ролевая ACL web/api/deps.py (в кандидате routes._is_global_admin и memory_agi._require_global_admin делегируют в user_is_global_admin; chat_lore/shop/effect_authority — адаптеры общего канона); SQL-схема/миграции/services/database.py не менялись, storage существующий. Проверка чтением кода и тестами, не production-наблюдение.",
      "artifact_path": "plans/features/mod-acl-ux-01/evidence/resume-2026-12-25/m6-static-invariants.md",
-     "artifact_sha256": "72fc820a42258c2e3cdf4814f149c3d1c7b5ddf7d686af0d6f33135966a9d3a5"
+     "artifact_sha256": "7dc11943faf5d4ad734b5faf96c9abc00351aa83ad5b84cce7705740e1878bf5"
     },
     {
      "candidate_commit": "e88bfd47a83020b5b0ea3e4cf736af210c15d995",
@@ -21941,7 +21941,7 @@
      "type": "test",
      "ref": "pytest M6/M5/M4 group",
      "observation": "89 passed, 5 skipped, 2 warnings in 15.30s; включает test_asap8_v6_p1_d11_registry.py и test_asap8_f5_module_truth.py; 5 skipped — Playwright-тесты m5c без browser-фикстуры.",
-     "artifact_path": "plans/features/mod-acl-ux-01/evidence/resume-2026-12-25/logs/pytest-m6-m5-m4.txt",
+     "artifact_path": "plans/features/mod-acl-ux-01/evidence/resume-2026-12-25/test-output/pytest-m6-m5-m4.txt",
      "artifact_sha256": "905af94fe55e2833bd173e96e7f592ad7ffb9ce90b8aeacd60fb2775f81d2a64"
     },
     {
@@ -21950,7 +21950,7 @@
      "type": "test",
      "ref": "pytest M2 group",
      "observation": "121 passed; test_one_resolver_no_second_gateway и consumer/inflight проверки.",
-     "artifact_path": "plans/features/mod-acl-ux-01/evidence/resume-2026-12-25/logs/pytest-m2.txt",
+     "artifact_path": "plans/features/mod-acl-ux-01/evidence/resume-2026-12-25/test-output/pytest-m2.txt",
      "artifact_sha256": "6d217a17a9ed7a8eb38e864ec410a96777b3a7d8efcfee1c61394a9759cc858a"
     }
    ],
