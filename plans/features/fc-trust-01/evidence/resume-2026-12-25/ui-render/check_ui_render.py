@@ -46,9 +46,13 @@ AGGREGATE = {
                  "unchecked_claims": 0, "queries_attempted": 4,
                  "queries_used": 4, "off_topic_sources_dropped": 0,
                  "source_unreadable": 0, "source_extract_failed": 0},
-    "provider_stats": {"calls": 4, "by_provider": {"controlled_search": 4},
-                       "outcomes": {"controlled_search": {"ok": 4}},
-                       "failure_reasons": {}},
+    "provider_stats": {
+        "calls": 4,
+        "by_provider": {"tavily": 3, "controlled_search": 1},
+        "outcomes": {"tavily": {"ok": 2, "error": 1},
+                     "controlled_search": {"ok": 1}},
+        "failure_reasons": {"rate_limit": 2, "timeout": 1},
+    },
     "pages": {"evidence_rows": 2, "known_opened": 2, "opened": 2,
               "unopened": 0, "opened_unknown": 0},
     "evidence_decisions": {
@@ -56,7 +60,8 @@ AGGREGATE = {
                       "context": 1, "no_relation": 3, "unknown": 1},
         "roles": {"supports": 1, "contradicts": 1, "qualifies": 1,
                   "background_only": 2, "irrelevant": 1},
-        "part_reasons": {"provider_timeout": 1},
+        "part_reasons": {"insufficient_evidence": 3, "no_relation": 1,
+                         "source_unreadable": 1},
         "accepted_blocks": 2, "rejected_writer_runs": 1,
     },
     "latency": {"samples": 4, "avg_ms": 50.0, "median_ms": 50.0,
@@ -201,15 +206,30 @@ def main() -> int:
                     report["errors"].append("%dx%d aggregate lines=%s" %
                                             (w, h, agg["lineCount"]))
                 for label in ["частично подтверждает", "не относится к тезису",
-                              "только фон", "нерелевантно", "опровергает"]:
+                              "только фон", "нерелевантно", "опровергает",
+                              "недостаточно доказательств",
+                              "источник недоступен для чтения",
+                              "превышен лимит запросов провайдера",
+                              "провайдер не ответил вовремя"]:
                     if label not in agg_text:
                         report["errors"].append("%dx%d aggregate missing label %r" %
                                                 (w, h, label))
                 for raw in ["no_relation", "background_only", "contradicts",
-                            "irrelevant"]:
+                            "irrelevant", "insufficient_evidence",
+                            "source_unreadable", "rate_limit", "timeout",
+                            "provider_timeout"]:
                     if raw in agg_text:
                         report["errors"].append("%dx%d aggregate raw enum %r" %
                                                 (w, h, raw))
+                for expected in ["отказы: превышен лимит запросов провайдера ×2",
+                                 "провайдер не ответил вовремя ×1",
+                                 "причины: недостаточно доказательств ×3",
+                                 "не относится к тезису ×1",
+                                 "источник недоступен для чтения ×1"]:
+                    if expected not in agg_text:
+                        report["errors"].append(
+                            "%dx%d aggregate missing expected line fragment %r" %
+                            (w, h, expected))
                 if detail["trace_whiteSpace"] not in ("pre-wrap", "break-spaces"):
                     report["errors"].append("%dx%d trace white-space=%s" %
                                             (w, h, detail["trace_whiteSpace"]))

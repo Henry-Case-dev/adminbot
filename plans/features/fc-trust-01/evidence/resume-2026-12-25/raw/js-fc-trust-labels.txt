@@ -11,4 +11,4 @@ tests/test_webapp_js_unit.py::test_js_unit_fc_trust_observability_labels
     warnings.warn(
 
 -- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
-1 passed, 1 warning in 2.38s
+1 passed, 1 warning in 2.52s

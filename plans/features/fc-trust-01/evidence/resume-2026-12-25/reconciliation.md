@@ -4,8 +4,10 @@
 
 * Задача: `FC-TRUST-01-RESUME-2026-12-25` (P0, parent `fc-trust-01`).
 * Кандидат (последний product-коммит с кодом/тестами):
-  `4b1e4ac0b089d3290437112400434351f37d75fd` (поверх
-  `e8f3c253b650075dd8bbc26535d82064afbb0801`; follow-up UI/render fix).
+  `b5d1dda523413798a09799954b6c2e23e9d7e0a4` (поверх
+  `e8f3c253b650075dd8bbc26535d82064afbb0801` и UI/render follow-up
+  `4b1e4ac0b089d3290437112400434351f37d75fd`; исправление замечания
+  независимого Reviewer по visual-quality).
 * База: `58faeb54c26427776b8c2d4135cf98453d986b98` (deploy evidence 2.58.389).
 * Production 2.58.389: product commit
   `ab2b593493f696f68d4428effcf4dc09876a016c`, tree
@@ -56,6 +58,14 @@
   раздельные человекочитаемые мапперы, строки цепочки `.fc-trace-line` и URL
   evidence переносятся (`overflow-wrap:anywhere`), без внутреннего
   горизонтального скролла на 320 px; `node --check web/app.js` проходит.
+  Follow-up `b5d1dda52` по замечанию независимого Reviewer (visual-quality):
+  все категориальные ключи сводки (`relations`, `roles`, `part_reasons`,
+  `provider_stats.failure_reasons`) проходят через явные человекочитаемые
+  мапперы с нейтральным fallback «другая причина» для неизвестных значений;
+  сырые коды (`insufficient_evidence`, `no_relation`, `rate_limit`, `timeout`
+  и т.п.) больше не выводятся в сводке как подписи. Полная trace-диагностика
+  в модалке global-admin по-прежнему может показывать технические коды как
+  административную диагностику.
 * Тесты: новый `tests/test_fc_trust_resume_observability.py`; добавлен
   `TestRunDetailApi` в `tests/test_fc_trust_s6_aggregate_api.py`; в
   `tests/test_fc_trust_s5_writer.py` исправлены устаревшие сигнатуры
@@ -66,9 +76,9 @@
 | Проверка | Результат | Лог/артефакт |
 |---|---|---|
 | Baseline до правок (focused suite) | 416 passed, 7 skipped, 2 warnings (96.17s) | `raw/pytest-focused-baseline.txt` |
-| Final focused suite на кандидате `4b1e4ac0b`: `test_fc_trust_resume_observability.py`, `test_fc_trust_s6_aggregates.py`, `test_fc_trust_s6_aggregate_api.py`, `test_fc_trust_s6_run_link.py`, `test_fc_trust_s5_writer.py`, `test_fc_trust_acceptance.py` | **55 passed, 7 skipped, 2 warnings** | `raw/pytest-focused-final.txt` |
+| Final focused suite на кандидате `b5d1dda52`: `test_fc_trust_resume_observability.py`, `test_fc_trust_s6_aggregates.py`, `test_fc_trust_s6_aggregate_api.py`, `test_fc_trust_s6_run_link.py`, `test_fc_trust_s5_writer.py`, `test_fc_trust_acceptance.py` | **55 passed, 7 skipped, 2 warnings (10.04s)** | `raw/pytest-focused-final.txt` |
 | `node --check web/app.js`; `node tests/js/fc_trust_observability_labels_test.js`; `node tests/js/round1044_temporal_factcheck_ui_test.js`; targeted pytest `test_js_unit_fc_trust_observability_labels` | rc 0 / OK / OK / **1 passed** | `raw/node-check-app.txt`, `raw/js-fc-trust-labels.txt` |
-| Rendered UI check (real candidate `web/index.html` + static; stubbed `/api` aggregate/run detail) на 1440x900, 390x844, 320x568 | aggregate `white-space: pre-wrap` (13 строк), человеческие relation/role метки без сырых enum, trace `scrollWidth == clientWidth` (на 320: 276/276), модалка в viewport, 0 console/page errors | `ui-render/render-results.json`, `ui-render/*.png`, `raw/ui-render.txt` |
+| Rendered UI check (real candidate `web/index.html` + static; stubbed `/api` aggregate/run detail с `part_reasons` и `failure_reasons`) на 1440x900, 390x844, 320x568 | aggregate `white-space: pre-wrap` (13 строк), человеческие метки relation/role/part/failure без сырых enum, trace `scrollWidth == clientWidth` (на 320: 276/276), модалка в viewport, 0 console/page errors | `ui-render/render-results.json`, `ui-render/*.png`, `raw/ui-render.txt` |
 | Available-agent-model simulation (новые R1–R4 + replay A1/A2/A14/H1_reverse) | все 8 `completed`, `errors=[]`, полная `claim_trace` и `deliver` digest | `available-model/README.md`, `raw/available-model-summary.json` |
 
 Команда final focused suite:
@@ -178,5 +188,10 @@ web/static/app.css
   `4b1e4ac0b` — `12 failed, 45 passed` (те же 12 + новый зелёный
   `test_js_unit_fc_trust_observability_labels`); `round1044` проходит.
 * Available-agent-model результаты R1–R4/replay получены на product-коммите
-  `e8f3c253b`; follow-up `4b1e4ac0b` меняет только UI/CSS/docstring, логика
-  фактчека/агрегатов не менялась.
+  `e8f3c253b`; follow-up `4b1e4ac0b` (UI/CSS/docstring) и `b5d1dda52`
+  (человекочитаемые метки причин в сводке) логику фактчека/агрегатов не
+  меняют.
+* Независимый Reviewer ранее вернул NEEDS_FIXES по visual-quality (сырые
+  `part_reasons`/`failure_reasons` в сводке); исправлено в `b5d1dda52`,
+  повторный рендер и focused-проверки зелёные; статусы map остаются
+  `REVIEW`/`PENDING` до независимого re-review, без повышения до `VERIFIED`.
