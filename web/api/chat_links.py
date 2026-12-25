@@ -7,6 +7,7 @@ create/revoke links; listing never reveals unlinked/inaccessible chats.
 """
 from __future__ import annotations
 
+import asyncio
 from typing import Annotated, Any
 
 from aiogram.utils.web_app import WebAppUser
@@ -68,8 +69,11 @@ def _db():
 async def _both_admin(bot, user_id: int, source: int, target: int) -> bool:
     if bot is None:
         return False
-    return (await chat_links.is_chat_admin(bot, source, user_id)
-            and await chat_links.is_chat_admin(bot, target, user_id))
+    source_ok, target_ok = await asyncio.gather(
+        chat_links.is_chat_admin(bot, source, user_id),
+        chat_links.is_chat_admin(bot, target, user_id),
+    )
+    return bool(source_ok and target_ok)
 
 
 def _link_payload(link: dict, dependents: list[dict]) -> dict[str, Any]:
@@ -110,14 +114,20 @@ async def list_chat_links(
     await chat_links.ensure_schema(db)
     links = await chat_links.list_all_links(
         db, include_revoked=bool(include_revoked))
-    bot = web_runtime.get_web_bot()
+    if ctx.is_global_admin:
+        visible_links = list(links)
+    else:
+        bot = web_runtime.get_web_bot()
+        checks = await asyncio.gather(*[
+            _both_admin(bot, user.id, int(link["source_chat_id"]),
+                        int(link["target_chat_id"]))
+            for link in links
+        ], return_exceptions=True)
+        visible_links = [
+            link for link, ok in zip(links, checks) if ok is True
+        ]
     out = []
-    for link in links:
-        visible = bool(ctx.is_global_admin) or await _both_admin(
-            bot, user.id, int(link["source_chat_id"]),
-            int(link["target_chat_id"]))
-        if not visible:
-            continue
+    for link in visible_links:
         deps = await chat_links.list_link_dependents(
             db, str(link["link_id"]))
         out.append(_link_payload(link, deps))

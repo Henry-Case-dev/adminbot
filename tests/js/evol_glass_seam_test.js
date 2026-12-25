@@ -223,6 +223,10 @@ const ALLOWED = [
   // и без DDL. Это API-чтение, НЕ оптика: стекло/фон/линза защищены
   // побайтово выше.
   'web/api/access.py',
+  // P0-2 admin boot (25.12.2026): chat-list display enrichment is cache-first
+  // with bounded Bot API timeouts; chat-links checks are bounded too. This is
+  // API behavior only: protected glass/background/lens files stay byte-exact.
+  'web/api/avatars.py', 'web/api/chat_links.py',
   // LP-FINAL-UI-COPY-356-01 (16.12.2026): аддитивное поле `skip_origin` в
   // DTO строки `/api/memory/dream/log` для честной подписи исторических
   // пропусков сна. Это API-контракт, НЕ оптика: защищённые файлы стекла/

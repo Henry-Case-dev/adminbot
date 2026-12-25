@@ -55,61 +55,143 @@
     try { window.__adminbotBootStylesSettled = true; } catch (e2) {}
   }
 
+  var _ADMINBOT_BOOT_REQUEST_TIMEOUT_MS = 7000;
+
+  function _bootStageSet(key, label) {
+    try {
+      if (typeof window !== 'undefined') {
+        window.__adminbotBootStage = { key: key, label: label, at: Date.now() };
+      }
+    } catch (eStage) {}
+  }
+  _bootStageSet('init', 'запуск интерфейса');
+
+  // Boot requests are bounded: a stalled HTTP request must turn into a
+  // recoverable boot error instead of keeping the splash up forever. The
+  // outcome is structured (never rejects) so loadMe/loadAccessCtx can tell a
+  // timeout/network failure from an HTTP auth/permission status.
+  function _bootFetchWithTimeout(url, headers, timeoutMs) {
+    var startedAt = Date.now();
+    var ctl = (typeof AbortController === 'function') ? new AbortController() : null;
+    var timedOut = false;
+    var timer = null;
+    var init = { headers: headers };
+    if (ctl) init.signal = ctl.signal;
+    var timeoutOutcome = new Promise(function (resolve) {
+      timer = setTimeout(function () {
+        timedOut = true;
+        try { if (ctl) ctl.abort(); } catch (eAb) {}
+        resolve({
+          __adminbotBootFetch: true,
+          ok: false, status: 0, data: null,
+          timeout: true, aborted: true, networkError: false,
+          startedAt: startedAt, receivedAt: Date.now()
+        });
+      }, timeoutMs > 0 ? timeoutMs : 7000);
+    });
+    var fetchOutcome = fetch(url, init).then(function (resp) {
+      return resp.json().catch(function () { return null; }).then(function (data) {
+        if (timedOut || (ctl && ctl.signal && ctl.signal.aborted)) {
+          return {
+            __adminbotBootFetch: true,
+            ok: false, status: 0, data: null,
+            timeout: !!timedOut, aborted: true, networkError: false,
+            startedAt: startedAt, receivedAt: Date.now()
+          };
+        }
+        return {
+          __adminbotBootFetch: true,
+          ok: !!resp.ok, status: resp.status, data: data,
+          timeout: false, aborted: false, networkError: false,
+          startedAt: startedAt, receivedAt: Date.now()
+        };
+      });
+    }).catch(function (err) {
+      var aborted = !!(ctl && ctl.signal && ctl.signal.aborted);
+      return {
+        __adminbotBootFetch: true,
+        ok: false, status: 0, data: null, error: err,
+        timeout: !!timedOut, aborted: aborted,
+        networkError: !timedOut && !aborted,
+        startedAt: startedAt, receivedAt: Date.now()
+      };
+    });
+    return Promise.race([fetchOutcome, timeoutOutcome]).then(function (outcome) {
+      if (timer) { clearTimeout(timer); timer = null; }
+      return outcome;
+    });
+  }
+
   // R05-PERF: start the /api/me preflight before Vue compiles the large
   // in-DOM template so the auth RTT overlaps compilation instead of following
-  // it. The result is consumed by loadMe(); failures fall back to api() so the
-  // existing 401/authLocked handling stays authoritative.
+  // it. The result is consumed by loadMe(); HTTP failures fall back to api()
+  // so the existing 401/authLocked handling stays authoritative. Timeout or
+  // network failure is surfaced as a concrete boot-stage error instead of
+  // retrying the same stalled request blindly. Access context starts in
+  // parallel: it trusts the same signed initData and is still independently
+  // authorized by the server.
   var _r05BootMePromise = null;
-  try {
-    if (typeof window !== 'undefined' && typeof fetch === 'function') {
-      var _r05BootInitData = getInitData();
-      if (_r05BootInitData) {
-        _r05BootMePromise = fetch('/api/me', {
-          headers: { 'X-Telegram-Init-Data': _r05BootInitData }
-        }).then(function (resp) {
-          if (!resp || !resp.ok) return null;
-          return resp.json().catch(function () { return null; });
-        }).catch(function () { return null; });
-        window.__adminbotBootMe = _r05BootMePromise;
-        var _r05Hdr = { 'X-Telegram-Init-Data': _r05BootInitData };
-        window.__adminbotBootAccessCtx = Promise.all([
-          fetch('/api/access/me', { headers: _r05Hdr }).then(function (r) {
-            return (r && r.ok) ? r.json().catch(function () { return null; }) : null;
-          }).catch(function () { return null; }),
-          fetch('/api/access/chats', { headers: _r05Hdr }).then(function (r) {
-            return (r && r.ok) ? r.json().catch(function () { return null; }) : null;
-          }).catch(function () { return null; }),
-        ]);
-        // Fast summary preflight also overlaps Vue's large template compile.
-        // It resolves to an outcome (never rejects) and is consumed once by
-        // loadStatus with the same timeout/404/error semantics as api().
-        var _r05SumCtl = (typeof AbortController === 'function') ? new AbortController() : null;
-        var _r05SumTimedOut = false;
-        var _r05SumStartedAt = Date.now();
-        var _r05SumTimer = setTimeout(function () {
-          _r05SumTimedOut = true;
-          try { if (_r05SumCtl) _r05SumCtl.abort(); } catch (eAb) {}
-        }, 7000);
-        window.__adminbotBootSummaryAbort = _r05SumCtl;
-        window.__adminbotBootSummary = fetch('/api/status/summary', {
-          headers: _r05Hdr,
-          signal: _r05SumCtl ? _r05SumCtl.signal : null
-        }).then(function (resp) {
-          clearTimeout(_r05SumTimer);
-          return resp.json().catch(function () { return null; }).then(function (data) {
-            return { ok: !!resp.ok, status: resp.status, data: data,
-                     startedAt: _r05SumStartedAt, receivedAt: Date.now() };
-          });
-        }).catch(function (eErr) {
-          clearTimeout(_r05SumTimer);
-          return { ok: false, status: 0, error: eErr,
-                   aborted: !!(_r05SumCtl && _r05SumCtl.signal.aborted),
-                   timeout: _r05SumTimedOut,
+  function _startBootPreflight(force) {
+    try {
+      if (typeof window === 'undefined' || typeof fetch !== 'function') return null;
+      if (!force && (window.__adminbotBootMe || window.__adminbotBootAccessCtx)) {
+        return window.__adminbotBootMe || null;
+      }
+      if (force) {
+        // Retry must not reuse settled timeout outcomes from the failed run.
+        window.__adminbotBootMe = null;
+        window.__adminbotBootAccessCtx = null;
+      }
+      var initData = getInitData();
+      if (!initData) return null;
+      var hdr = { 'X-Telegram-Init-Data': initData };
+      _r05BootMePromise = _bootFetchWithTimeout('/api/me', hdr,
+        _ADMINBOT_BOOT_REQUEST_TIMEOUT_MS);
+      window.__adminbotBootMe = _r05BootMePromise;
+      window.__adminbotBootAccessCtx = Promise.all([
+        _bootFetchWithTimeout('/api/access/me', hdr,
+          _ADMINBOT_BOOT_REQUEST_TIMEOUT_MS),
+        _bootFetchWithTimeout('/api/access/chats', hdr,
+          _ADMINBOT_BOOT_REQUEST_TIMEOUT_MS),
+      ]);
+      // Fast summary preflight also overlaps Vue's large template compile.
+      // It resolves to an outcome (never rejects) and is consumed once by
+      // loadStatus with the same timeout/404/error semantics as api().
+      var oldSumAbort = window.__adminbotBootSummaryAbort;
+      if (oldSumAbort) {
+        try { oldSumAbort.abort(); } catch (eOldAbort) {}
+      }
+      var _r05SumCtl = (typeof AbortController === 'function') ? new AbortController() : null;
+      var _r05SumTimedOut = false;
+      var _r05SumStartedAt = Date.now();
+      var _r05SumTimer = setTimeout(function () {
+        _r05SumTimedOut = true;
+        try { if (_r05SumCtl) _r05SumCtl.abort(); } catch (eAb) {}
+      }, _ADMINBOT_BOOT_REQUEST_TIMEOUT_MS);
+      window.__adminbotBootSummaryAbort = _r05SumCtl;
+      window.__adminbotBootSummary = fetch('/api/status/summary', {
+        headers: hdr,
+        signal: _r05SumCtl ? _r05SumCtl.signal : null
+      }).then(function (resp) {
+        clearTimeout(_r05SumTimer);
+        return resp.json().catch(function () { return null; }).then(function (data) {
+          return { ok: !!resp.ok, status: resp.status, data: data,
                    startedAt: _r05SumStartedAt, receivedAt: Date.now() };
         });
-      }
+      }).catch(function (eErr) {
+        clearTimeout(_r05SumTimer);
+        return { ok: false, status: 0, error: eErr,
+                 aborted: !!(_r05SumCtl && _r05SumCtl.signal.aborted),
+                 timeout: _r05SumTimedOut,
+                 startedAt: _r05SumStartedAt, receivedAt: Date.now() };
+      });
+      return _r05BootMePromise;
+    } catch (_r05BootMeErr) {
+      _r05BootMePromise = null;
+      return null;
     }
-  } catch (_r05BootMeErr) { _r05BootMePromise = null; }
+  }
+  _startBootPreflight();
 
   // D05 (§18E.7/U8): минимум известных исходов для показа процента
   // полезности; меньше — «Недостаточно данных» (не 0%).
@@ -18048,6 +18130,11 @@
       // диагностика должны доставать корневой vm без хаков. Только чтение
       // ссылки, поведения не меняет.
       try { window.__adminbotVm = this; } catch (e) { /* не критично */ }
+      // Watchdog retry: re-run initialization in place instead of forcing an
+      // endless reload when the shell is already mounted.
+      try {
+        window.__adminbotBootRetry = function () { self.retryInitData(); };
+      } catch (eBootRetry) { /* не критично */ }
       this._neuralInit();
       // P1 (ревью, FIX 2): закрытие/перезагрузка страницы теряет черновик
       // мемов безвозвратно (он живёт только в памяти) — единственный случай,
@@ -18193,6 +18280,20 @@
       // измерение высоты шапки в `--header-h` (резерв контента).
       this.$nextTick(function () { self.startHeartbeatCanvas(); });
       this._initHeaderHeight();
+      // Опц. рекомендация ревью: контекст Telegram может появиться ПОЗЖЕ
+      // готовности WebView — подписываемся на событие ready (дебаунс —
+      // флаг retriedOnce, чтобы не дублировать запросы).
+      if (window.Telegram && Telegram.WebApp && Telegram.WebApp.onEvent) {
+        Telegram.WebApp.onEvent('ready', function () {
+          // R10.5-1: BackButton может стать доступен только к `ready` —
+          // переинициализируем (onClick — ровно один раз) + sync видимости.
+          self.initBackButton();
+          // F24 (C3): контекст Telegram может появиться ПОЗЖЕ монтирования —
+          // переинициализируем fullscreen (guard не даёт двойных подписок).
+          self.initFullscreen();
+          self.retryInitData();
+        });
+      }
       // Фин. доработка (DevOps): без Telegram-контекста — блокирующая
       // заглушка вместо бессмысленных 401 (ngrok-интерстициал ломал контекст).
       if (!this.hasInitData()) {
@@ -18200,6 +18301,8 @@
           + 'откройте админку через кнопку меню в боте');
         return;
       }
+      _bootStageSet('auth', 'проверка входа');
+      this._bootInFlight = true;
       this.loadMe().then(function () {
         if (!self.me) {
           // M1-C (MAC-S4-171): серверный 401 («нет данных входа» / «подпись не
@@ -18207,6 +18310,7 @@
           // срабатывала только при полностью отсутствующем initData. Теперь
           // показывается тот же блокирующий баннер с причиной, которую назвал
           // `api()`; неизвестная причина (сеть/иное) не выдаётся за 401.
+          self._bootInFlight = false;
           self.lockAuth(self.authError || self.accessErrorHint(0, 'auth'));
           return;
         }
@@ -18214,7 +18318,15 @@
         // Контекст чата (activeChatId) — ДО loadConfig/status: первый рендер
         // сразу в per-chat слое (F-7 T-854); права/область проверены до
         // появления навигации и данных, а summary стартует уже с нужным scope.
-        self.loadAccessCtx().then(function () {
+        _bootStageSet('access', 'права и список чатов');
+        self.loadAccessCtx().then(function (accessRes) {
+          self._bootInFlight = false;
+          if (accessRes && accessRes.failed) {
+            self.lockAuth(accessRes.message
+              || self.accessErrorHint(0, 'auth'));
+            return;
+          }
+          _bootStageSet('shell', 'подготовка разделов');
           loadScopeSettings(self);
           // LP-11-C: холодный старт/перезагрузка сразу на «Памяти» —
           // watcher activeTab мог сработать ДО прихода `me` (guard
@@ -18245,6 +18357,11 @@
             if (!self.hasPerm('section.chat_lore')) {
               self.loadChats(true);
             }
+            // Extended chat titles/photos are secondary: enrich after boot,
+            // never hold the shell or access context ready on Telegram.
+            if (typeof self.loadChatDisplayInfo === 'function') {
+              self.loadChatDisplayInfo();
+            }
           };
           if (typeof self._scheduleBootDeferred === 'function') {
             self._scheduleBootDeferred(bootDeferred);
@@ -18271,20 +18388,6 @@
           }
         });
       });
-      // Опц. рекомендация ревью: контекст Telegram может появиться ПОЗЖЕ
-      // готовности WebView — подписываемся на событие ready (дебаунс —
-      // флаг retriedOnce, чтобы не дублировать запросы).
-      if (window.Telegram && Telegram.WebApp && Telegram.WebApp.onEvent) {
-        Telegram.WebApp.onEvent('ready', function () {
-          // R10.5-1: BackButton может стать доступен только к `ready` —
-          // переинициализируем (onClick — ровно один раз) + sync видимости.
-          self.initBackButton();
-          // F24 (C3): контекст Telegram может появиться ПОЗЖЕ монтирования —
-          // переинициализируем fullscreen (guard не даёт двойных подписок).
-          self.initFullscreen();
-          self.retryInitData();
-        });
-      }
       this._scheduleNeuralBarFitSync();
       this._watchHeartbeatFonts();
     },
@@ -19026,6 +19129,7 @@
       // реальное состояние экрана (причина в баннере).
       lockAuth: function (text) {
         this.authLocked = true;
+        this._bootInFlight = false;
         if (text) this.authError = text;
         if (typeof this._abortStatusRequests === 'function') {
           this._abortStatusRequests('auth');
@@ -19073,8 +19177,14 @@
             + 'откройте админку через кнопку меню в боте');
           return;
         }
+        // Telegram 'ready' and user retry can fire while the first boot is
+        // still resolving; do not start a competing duplicate boot.
+        if (this._bootInFlight && !this.authLocked) return;
         this.authLocked = false;
         this.authError = null;
+        this._bootInFlight = true;
+        _bootStageSet('auth', 'проверка входа');
+        _startBootPreflight(true);
         this.loadMe().then(function () {
           var me = self.me;
           if (!me) {
@@ -19083,11 +19193,20 @@
             // M1-C (MAC-S4-171): если причина 401 уже названа в api()
             // (нет данных / подпись не принята), не заменяем её generic-
             // текстом — иначе различие состояний теряется на последнем шаге.
+            self._bootInFlight = false;
             self.lockAuth(self.authError
               || self.accessErrorHint(401, 'auth', 'unknown'));
             return;
           }
-          self.loadAccessCtx().then(function () {
+          _bootStageSet('access', 'права и список чатов');
+          self.loadAccessCtx().then(function (accessRes) {
+            self._bootInFlight = false;
+            if (accessRes && accessRes.failed) {
+              self.lockAuth(accessRes.message
+                || self.accessErrorHint(0, 'auth'));
+              return;
+            }
+            _bootStageSet('shell', 'подготовка разделов');
             loadScopeSettings(self);
             // SAC-REV-R2-F1: вкладку/её загрузчики запускаем ТОЛЬКО после
             // применения области — первый Core/overview/persona запрос уже
@@ -19107,6 +19226,9 @@
             // вкладка видна только при непустом списке (per-chat админ).
             if (!self.hasPerm('section.chat_lore')) {
               self.loadChats(true);
+            }
+            if (typeof self.loadChatDisplayInfo === 'function') {
+              self.loadChatDisplayInfo();
             }
           };
           if (typeof self._scheduleBootDeferred === 'function') {
@@ -19572,69 +19694,147 @@
         });
       },
       loadAccessCtx: async function () {
+        var data = null;
+        var chats = null;
+        var failure = null;
+        // Kept self-contained: tests extract this method source into Node.
+        var bootTimeoutMs = 7000;
         try {
-          var data = null;
-          var chats = null;
           var pre = (typeof window !== 'undefined')
             ? window.__adminbotBootAccessCtx : null;
           if (pre && typeof pre.then === 'function') {
             window.__adminbotBootAccessCtx = null;
             try {
               var prePair = await pre;
-              if (prePair && prePair[0] && Array.isArray(prePair[1])) {
-                data = prePair[0];
-                chats = prePair[1];
+              if (prePair && prePair.length === 2) {
+                var pMe = prePair[0];
+                var pChats = prePair[1];
+                if (pMe && pMe.__adminbotBootFetch
+                    && pChats && pChats.__adminbotBootFetch) {
+                  var meReady = !!(pMe.ok && pMe.data);
+                  var chatsReady = !!(pChats.ok
+                    && Array.isArray(pChats.data));
+                  if (meReady && chatsReady) {
+                    data = pMe.data;
+                    chats = pChats.data;
+                  } else if (pMe.status === 0) {
+                    // Timeout/network failure is already bounded; surface it
+                    // instead of repeating the same stalled request.
+                    failure = { stage: '/api/access/me', outcome: pMe };
+                  } else if (pChats.status === 0) {
+                    failure = { stage: '/api/access/chats', outcome: pChats };
+                  }
+                  // Non-zero HTTP status or malformed body falls through to
+                  // api() below so 401 detail/authLocked and legacy 403/404
+                  // semantics stay authoritative.
+                } else if (pMe && Array.isArray(pChats)) {
+                  data = pMe;
+                  chats = pChats;
+                }
               }
             } catch (ePre) { /* fall back to api() below */ }
           }
-          if (!data) {
+          if (!data && !failure) {
             // /api/access/me and /api/access/chats are independent; load in
-            // parallel so the fallback pays one RTT instead of two.
+            // parallel so the fallback pays one RTT instead of two. Both are
+            // mandatory rights/scope checks and are bounded on the boot path.
             var pair = await Promise.all([
-              this.api('/api/access/me'),
-              this.api('/api/access/chats'),
+              this.api('/api/access/me', {
+                timeoutMs: 7000
+              }).then(
+                function (v) { return { ok: true, value: v }; },
+                function (e) { return { ok: false, error: e }; }),
+              this.api('/api/access/chats', {
+                timeoutMs: 7000
+              }).then(
+                function (v) { return { ok: true, value: v }; },
+                function (e) { return { ok: false, error: e }; }),
             ]);
-            data = pair[0];
-            chats = pair[1];
+            var meRes = pair[0];
+            var chatsRes = pair[1];
+            if (!meRes.ok || !chatsRes.ok) {
+              var bad = !meRes.ok ? meRes.error : chatsRes.error;
+              var badStage = !meRes.ok ? '/api/access/me' : '/api/access/chats';
+              var badStatus = (bad && typeof bad.status === 'number')
+                ? bad.status : 0;
+              if (badStatus === 403 || badStatus === 404) {
+                // фолбэк: часть-1 не выкатана / 403 — глобальный режим (старое)
+                failure = { legacyFallback: true };
+              } else if (badStatus === 401) {
+                failure = { stage: badStage, error: bad, auth: true };
+              } else {
+                failure = { stage: badStage, error: bad };
+              }
+            } else {
+              data = meRes.value;
+              chats = chatsRes.value;
+            }
           }
-          this.accessMy = data;
-          this.accessChats = Array.isArray(chats) ? chats : [];
-          var saved = localStorage.getItem('adminbot.active_chat_id');
-          var savedOk = saved != null
-            && this.accessChats.some(function (c) {
-              return String(c.chat_id) === String(saved);
-            });
-          if (savedOk) {
-            this.activeChatId = parseInt(saved, 10);
-          } else if (saved != null) {
-            localStorage.removeItem('adminbot.active_chat_id');
-            this.activeChatId = null;
-          }
-          // Локальный админ/mod-грант без глобального режима → первый доступный
-          if (this.activeChatId == null && !data.is_global_admin
-              && this.accessChats.length) {
-            this.activeChatId = this.accessChats[0].chat_id;
-          }
-          this.syncActiveChatTitle();
-          // F1: scope мог восстановиться уже ПОСЛЕ первой загрузки pipeline
-          // (модуль успел прочитать глобальный снимок) — приводим к текущему.
-          if (typeof this._syncExperiencePipelineScope === 'function') {
-            this._syncExperiencePipelineScope();
+          if (!failure) {
+            this.accessMy = data;
+            this.accessChats = Array.isArray(chats) ? chats : [];
+            try {
+              var saved = localStorage.getItem('adminbot.active_chat_id');
+              var savedOk = saved != null
+                && this.accessChats.some(function (c) {
+                  return String(c.chat_id) === String(saved);
+                });
+              if (savedOk) {
+                this.activeChatId = parseInt(saved, 10);
+              } else if (saved != null) {
+                localStorage.removeItem('adminbot.active_chat_id');
+                this.activeChatId = null;
+              }
+            } catch (eStorage) { /* storage unavailable: keep current scope */ }
+            // Локальный админ/mod-грант без глобального режима → первый доступный
+            if (this.activeChatId == null && !data.is_global_admin
+                && this.accessChats.length) {
+              this.activeChatId = this.accessChats[0].chat_id;
+            }
+            this.syncActiveChatTitle();
+            // F1: scope мог восстановиться уже ПОСЛЕ первой загрузки pipeline
+            // (модуль успел прочитать глобальный снимок) — приводим к текущему.
+            if (typeof this._syncExperiencePipelineScope === 'function') {
+              this._syncExperiencePipelineScope();
+            }
           }
         } catch (e) {
-          // фолбэк: часть-1 не выкатана / 403 — глобальный режим (старое)
-          this.accessChats = [];
-          this.accessMy = null;
-          if (this.activeChatId != null) {
-            this.activeChatId = null;
+          failure = { stage: '/api/access/me', error: e };
+        }
+        if (failure) {
+          // A transient refresh failure must not erase an already verified
+          // access context (scope selector opens call this function again).
+          // On first boot there is no previous context to preserve.
+          if (!this.accessMy || failure.legacyFallback) {
+            this.accessChats = [];
+            this.accessMy = null;
+            if (this.activeChatId != null) {
+              this.activeChatId = null;
+            }
+            this.syncActiveChatTitle();
           }
-          this.syncActiveChatTitle();
+          if (failure.legacyFallback) {
+            // Old server without /api/access/* (or explicit 403/404) keeps
+            // the historical global-view compatibility.
+            if (typeof this._markChatCtxReady === 'function') {
+              this._markChatCtxReady();
+            }
+            return;
+          }
+          var failMessage = '';
+          if (failure.auth) {
+            failMessage = this.authError || 'Откройте Mini App заново из Telegram.';
+          } else if (typeof this._bootAccessFailureMessage === 'function') {
+            failMessage = this._bootAccessFailureMessage(
+              failure.stage, failure.error || failure.outcome);
+          } else {
+            failMessage = 'Не удалось получить доступы. Проверьте соединение '
+              + 'и нажмите «Попробовать снова».';
+          }
+          return { failed: true, stage: failure.stage, message: failMessage };
         }
-        // Chat links are part of the access hub; load alongside the access
-        // context without blocking ordinary boot when absent.
-        if (typeof this.loadChatLinks === 'function') {
-          try { await this.loadChatLinks(); } catch (e) { /* shown in panel */ }
-        }
+        // Chat links are a secondary access section loaded when the «Доступы»
+        // tab opens (and via its refresh button), not on the boot critical path.
         // Контекст области разрешён (в т.ч. честный fallback global) —
         // отпускаем ожидающие speech/persona-загрузки ровно один раз.
         if (typeof this._markChatCtxReady === 'function') {
@@ -19685,16 +19885,74 @@
         this.chatLinksLoading = true;
         this.chatLinksError = '';
         try {
-          var data = await this.api('/api/access/chat_links', { silent403: true });
+          var data = await this.api('/api/access/chat_links', {
+            silent403: true, timeoutMs: 8000
+          });
           this.chatLinks = Array.isArray(data && data.links)
             ? data.links : (Array.isArray(data) ? data : []);
         } catch (e) {
           if (e && e.status !== 401) {
-            this.chatLinksError = 'Не удалось загрузить связи чатов. ' +
-              (this.errText ? this.errText(e) : (e && e.message || ''));
+            var why = '';
+            if (e.timeout || e.aborted) {
+              why = 'сервер не ответил вовремя — нажмите «Обновить».';
+            } else if (e.status === 0) {
+              why = 'нет связи с сервером — проверьте соединение '
+                + 'и нажмите «Обновить».';
+            } else {
+              why = (this.errText ? this.errText(e) : (e.message || ''));
+            }
+            this.chatLinksError = 'Не удалось загрузить связи чатов: ' + why;
           }
         } finally {
           this.chatLinksLoading = false;
+        }
+      },
+      loadChatDisplayInfo: async function () {
+        if (this._chatDisplayLoading) return;
+        if (!Array.isArray(this.accessChats) || !this.accessChats.length) {
+          return;
+        }
+        this._chatDisplayLoading = true;
+        try {
+          var rows = await this.api('/api/access/chats?display=1', {
+            silent403: true, timeoutMs: 8000
+          });
+          if (Array.isArray(rows)) {
+            var byId = {};
+            rows.forEach(function (row) {
+              if (row && row.chat_id != null) {
+                byId[String(row.chat_id)] = row;
+              }
+            });
+            (this.accessChats || []).forEach(function (chat) {
+              var fresh = byId[String(chat.chat_id)];
+              if (!fresh) return;
+              var fallbackTitle = 'Чат ' + chat.chat_id;
+              var currentIsFallback = !chat.title
+                || chat.title === fallbackTitle;
+              // Never downgrade an already shown real title to the generic
+              // fallback when the secondary Bot API enrichment times out.
+              if (fresh.title && fresh.title !== chat.title
+                  && (fresh.title !== fallbackTitle || currentIsFallback)) {
+                chat.title = fresh.title;
+              }
+              if (fresh.photo_file_id !== undefined
+                  && fresh.photo_file_id !== chat.photo_file_id) {
+                chat.photo_file_id = fresh.photo_file_id;
+              }
+            });
+            if (typeof this.syncActiveChatTitle === 'function') {
+              this.syncActiveChatTitle();
+            }
+            if (typeof this.ensureScopeAvatars === 'function' && this.scopeOpen) {
+              this.ensureScopeAvatars();
+            }
+          }
+        } catch (e) {
+          // Secondary enrichment only: fallback chat titles remain usable and
+          // a later scope open retries this request without blocking the UI.
+        } finally {
+          this._chatDisplayLoading = false;
         }
       },
       createChatLink: async function () {
@@ -37423,7 +37681,13 @@
           // ASAP 7 F5 (P7-C-6): re-fetch списка чатов при открытии селектора
           // — новый чат появляется без переоткрытия MiniApp; stale saved-id
           // чистится внутри loadAccessCtx (контракт C8 сохранён).
-          this.loadAccessCtx();
+          var selfScope = this;
+          this.loadAccessCtx().then(function (res) {
+            if (res && res.failed) return;
+            if (typeof selfScope.loadChatDisplayInfo === 'function') {
+              selfScope.loadChatDisplayInfo();
+            }
+          });
           this.ensureScopeAvatars();
           this.positionScopePanel();
         } else {
@@ -37939,6 +38203,7 @@
           this.loadRoles();
           if (typeof this.loadLocalAdmins === 'function') this.loadLocalAdmins();
           if (this.isGlobalAdmin) this.loadMatrix();   // T-1130
+          if (typeof this.loadChatLinks === 'function') this.loadChatLinks();
         }
         // 3.10: «Лор чатов» — при первом показе грузим список чатов (для
         // ролей с секцией; per-chat админы уже прошли probe в mounted).
@@ -46792,21 +47057,43 @@
           var pre = (typeof window !== 'undefined') ? window.__adminbotBootMe : null;
           if (pre && typeof pre.then === 'function') {
             window.__adminbotBootMe = null;
-            var preData = await pre;
-            if (preData) {
-              this.me = preData;
+            var preOutcome = await pre;
+            if (preOutcome && preOutcome.__adminbotBootFetch) {
+              if (preOutcome.ok && preOutcome.data) {
+                this.me = preOutcome.data;
+                this.authError = null;
+                this.refreshMeAvatar();
+                return;
+              }
+              if (preOutcome.status === 0) {
+                var preErr = new ApiError(0, preOutcome.timeout
+                  ? 'timeout' : 'network');
+                preErr.aborted = !!preOutcome.aborted;
+                preErr.timeout = !!preOutcome.timeout;
+                throw preErr;
+              }
+              // Non-zero HTTP status/malformed body → api() below for exact
+              // 401 detail/authLocked semantics.
+            } else if (preOutcome) {
+              this.me = preOutcome;
               this.authError = null;
               this.refreshMeAvatar();
               return;
             }
           }
-          this.me = await this.api('/api/me');
+          this.me = await this.api('/api/me', {
+            timeoutMs: _ADMINBOT_BOOT_REQUEST_TIMEOUT_MS
+          });
           this.authError = null;
           // UI-полировка TMA: свежий аватар (CDN photo_url / blob-прокси);
           // после ошибок поле сбрасывается — img может появиться вновь
           this.refreshMeAvatar();
         } catch (e) {
-          if (e.status === 401) { /* authError уже выставлен */ }
+          if (e && e.status === 401) {
+            /* authError уже выставлен (missing/invalid init data) */
+          } else if (typeof this._bootAuthFailureMessage === 'function') {
+            this.authError = this._bootAuthFailureMessage(e);
+          }
           this.me = null;
         }
       },
@@ -50741,6 +51028,54 @@
         if (detail === 'missing init data') return 'missing';
         if (detail === 'invalid init data') return 'invalid';
         return 'unknown';
+      },
+      // Boot-stage errors: name the concrete failed request stage instead of a
+      // generic connection hint, and keep the existing retry button useful.
+      _bootAuthFailureMessage: function (err) {
+        var status = (err && typeof err.status === 'number') ? err.status : 0;
+        var timedOut = !!(err && (err.timeout || err.aborted));
+        if (status >= 500) {
+          return 'Не удалось проверить вход: сервер временно недоступен '
+            + '(HTTP ' + status + ', этап: данные пользователя). Нажмите '
+            + '«Попробовать снова».';
+        }
+        if (status > 0) {
+          return 'Не удалось проверить вход: сервер отклонил запрос '
+            + '(HTTP ' + status + ', этап: данные пользователя). Нажмите '
+            + '«Попробовать снова».';
+        }
+        if (timedOut) {
+          return 'Не удалось проверить вход: сервер не ответил вовремя '
+            + '(этап: данные пользователя). Проверьте соединение и нажмите '
+            + '«Попробовать снова».';
+        }
+        return 'Не удалось проверить вход: нет связи с сервером '
+          + '(этап: данные пользователя). Проверьте соединение и нажмите '
+          + '«Попробовать снова».';
+      },
+      _bootAccessFailureMessage: function (stage, err) {
+        var stageLabel = stage === '/api/access/chats'
+          ? 'список чатов' : 'права пользователя';
+        var status = (err && typeof err.status === 'number') ? err.status : 0;
+        var timedOut = !!(err && (err.timeout || err.aborted));
+        if (status >= 500) {
+          return 'Не удалось получить доступы: сервер временно недоступен '
+            + '(HTTP ' + status + ', этап: ' + stageLabel + '). Нажмите '
+            + '«Попробовать снова».';
+        }
+        if (status > 0) {
+          return 'Не удалось получить доступы: сервер отклонил запрос '
+            + '(HTTP ' + status + ', этап: ' + stageLabel + '). Нажмите '
+            + '«Попробовать снова».';
+        }
+        if (timedOut) {
+          return 'Не удалось получить доступы: сервер не ответил вовремя '
+            + '(этап: ' + stageLabel + '). Проверьте соединение и нажмите '
+            + '«Попробовать снова».';
+        }
+        return 'Не удалось получить доступы: нет связи с сервером '
+          + '(этап: ' + stageLabel + '). Проверьте соединение и нажмите '
+          + '«Попробовать снова».';
       },
       accessErrorTitle: function (status, cause) {
         if (status === 401) {

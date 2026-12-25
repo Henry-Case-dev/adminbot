@@ -33,6 +33,7 @@ chat_admins). Отказ — 403 permission_denied ДО Bot API (кэш байт
 трогаем). Кэш ответа — `private` (персональный гейт: shared-кэш не должен
 отдавать чужую картинку) + `Vary: X-Telegram-Init-Data`; TTL прежний.
 """
+import asyncio
 import io
 import logging
 import time
@@ -59,6 +60,9 @@ avatar_router = APIRouter()
 
 _TTL_SECONDS = 3600             # 1 час: и аватары, и обогащение
 _MAX_CACHE_ENTRIES = 500        # потолок записей RAM-кэша аватаров
+# Bounded Bot API enrichment: a stalled get_chat must not hold HTTP handlers
+# (chat selector, access hub) or the admin boot path indefinitely.
+_CHAT_INFO_TIMEOUT_SECONDS = 3.0
 
 _MISS = object()
 
@@ -100,6 +104,18 @@ def _cache_put(cache: dict, key, value) -> None:
         oldest = min(cache, key=lambda k: cache[k][0])
         cache.pop(oldest, None)
     cache[key] = (time.time(), value)
+
+
+def chat_display_info_cached(chat_id: int) -> dict:
+    """Cached title/photo only (no Bot API call) — safe for the boot chat list.
+
+    Returns an empty dict on a cache miss so callers fall back to a local
+    title without touching Telegram on the critical path.
+    """
+    hit = _cache_get(_chat_info_cache, chat_id)
+    if hit is _MISS:
+        return {}
+    return dict(hit)
 
 
 # ── helpers Bot API ─────────────────────────────────────────────────────────
@@ -234,12 +250,14 @@ async def chat_display_info(chat_id: int) -> dict:
         return info
     transient = False
     try:
-        chat = await bot.get_chat(chat_id)
+        chat = await asyncio.wait_for(
+            bot.get_chat(chat_id), timeout=_CHAT_INFO_TIMEOUT_SECONDS)
         info["title"] = getattr(chat, "title", None)
         photo = getattr(chat, "photo", None)
         if photo is not None:
             info["photo_file_id"] = getattr(photo, "big_file_id", None)
-    except (TelegramRetryAfter, TelegramNetworkError) as exc:
+    except (TelegramRetryAfter, TelegramNetworkError,
+            asyncio.TimeoutError) as exc:
         transient = True
         logger.warning("[avatar] chat transient — NOT cached | chat=%s err=%s",
                        chat_id, safe_exc_text(exc))
