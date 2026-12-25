@@ -798,7 +798,7 @@ async def test_thread_compressed_by_allocator_counts_only_rows_in_request(
     (та же техника, что у tail/middle), а вырезанное названо причиной."""
     llm = _StagedLLM()
     svc, bot, msg, user = _drive(monkeypatch, llm, window=_plain_rows(3),
-                                 model_window=11400)
+                                 model_window=8000)
     long_chain = _chain_items(40, chars=800)
 
     async def _fake_chain(chat_id, message, depth=None):
@@ -936,7 +936,7 @@ async def test_evicted_quoted_thread_line_reports_no_delivery(
     которой в запросе нет (репро ревью)."""
     llm = _StagedLLM()
     svc, bot, msg, user = _drive(monkeypatch, llm, window=_plain_rows(3),
-                                 model_window=11000)
+                                 model_window=8000)
     chain = _quoted_chain(40, quoted_item_id="tg:701", chars=800)
 
     async def _fake_chain(chat_id, message, depth=None):
@@ -1106,7 +1106,7 @@ async def test_identical_quotes_credit_only_the_surviving_item(
     (проверено мутацией): в payload одна аннотация, событий тоже одно."""
     llm = _StagedLLM()
     svc, bot, msg, user = _drive(monkeypatch, llm, window=_plain_rows(3),
-                                 model_window=11000)
+                                 model_window=8000)
     chain = _same_quote(_quoted_chain(40, quoted_item_id="tg:740", chars=800),
                         source_id="tg:740", target_id="tg:701")
 
@@ -1189,7 +1189,7 @@ async def test_raw_view_keeps_identity_attribution(monkeypatch, events):
                         lambda: False)
     llm = _StagedLLM()
     svc, bot, msg, user = _drive(monkeypatch, llm, window=_plain_rows(3),
-                                 model_window=11400)
+                                 model_window=8000)
     chain = _same_quote(_quoted_chain(40, quoted_item_id="tg:740", chars=800),
                         source_id="tg:740", target_id="tg:701")
 
@@ -2476,11 +2476,19 @@ class _FallbackClient(_llm_client.LLMClient):
 
 
 def _wire_failing_primary(client) -> None:
-    """Primary-нога транспорта падает, fallback-нога возвращает ответ."""
-    async def _down(*args, **kwargs):
-        captured = kwargs.get("payload")
-        if captured is None and len(args) > 1:
-            captured = args[1]
+    """Primary-нога транспорта падает, fallback-нога возвращает ответ.
+
+    Активный role-routing проходит обе ноги через ``_post`` с ``base_url``
+    профиля; legacy-путь (без role) использует ``_fallback_with_retries``.
+    Подменяем транспорт на границе провайдера: primary-нога падает, любая
+    fallback-нога (role или legacy) возвращает ответ и записывает своё тело."""
+    async def _post(path, payload=None, **kwargs):
+        captured = payload if payload is not None else kwargs.get("payload")
+        base = str(kwargs.get("base_url") or "")
+        model = str((captured or {}).get("model") or "")
+        if "api.fb" in base or model == "fb-model":
+            client.fallback_payload = captured
+            return _Response(client.answer)
         client.primary_payload = captured
         raise _llm_client.LLMTransportError("primary down")
 
@@ -2488,7 +2496,7 @@ def _wire_failing_primary(client) -> None:
         client.fallback_payload = payload
         return _Response(client.answer)
 
-    client._post = _down
+    client._post = _post
     client._fallback_with_retries = _fallback
 
 

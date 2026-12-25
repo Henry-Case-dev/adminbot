@@ -337,8 +337,12 @@ const vm = (extra) => Object.assign({
 (function () {
   const start = INDEX.indexOf('data-turn-inspector');
   assert(start > 0, 'секция инспектора на месте');
-  const section = INDEX.slice(start, INDEX.indexOf('</div>\n\n              <!-- ── B07',
-    start));
+  // Граница секции — следующий верхнеуровневый раздел шаблона (комментарий
+  // `<!-- ═══ ...`), а не прежний якорь B07: шаблон развивается, инвариант
+  // «в инспекторе нет truncate» проверяется ровно на его разметке.
+  const nextSection = INDEX.indexOf('<!-- ═══', start + 1);
+  assert(nextSection > start, 'граница секции инспектора найдена');
+  const section = INDEX.slice(start, nextSection);
   assert(section.length > 2000, 'секция инспектора найдена целиком');
   const titles = ['Планирование (L1)', 'Инструменты и поиск',
     'Что видел ответ', 'Операции и доставка'];

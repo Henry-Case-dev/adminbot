@@ -286,8 +286,8 @@ class TestUnifiedWriterPath:
         tiny = _ab.BudgetResult(
             stage="initiative.l2", model="unknown-model-xyz",
             context_window=16384, mandatory_tokens=0, output_reserve=1024,
-            safety_reserve=64, auto_input_budget=450, policy_mode="dynamic",
-            manual_cap=None, effective_input_budget=450, source="fallback")
+            safety_reserve=64, auto_input_budget=750, policy_mode="dynamic",
+            manual_cap=None, effective_input_budget=750, source="fallback")
 
         async def _tiny(stage, **kwargs):
             return tiny
@@ -305,7 +305,8 @@ class TestUnifiedWriterPath:
         payload2 = "".join(str(m.get("content"))
                            for m in l2_calls2[-1]["messages"])
         markers2 = set(re.findall(r"реплика номер (\d+)", payload2))
-        assert 0 < len(markers2) <= 12, sorted(markers2)
+        assert 0 < len(markers2) < len(markers), sorted(markers2)
+        assert markers2 <= markers, sorted(markers2)
 
     @pytest.mark.asyncio
     async def test_initiative_no_hidden_briefness_directive(

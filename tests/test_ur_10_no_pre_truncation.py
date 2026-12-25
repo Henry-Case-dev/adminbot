@@ -258,7 +258,7 @@ def test_preallocated_l1_keeps_full_p0_and_reply_id(monkeypatch):
     assert current in text
     assert reply in text
     assert "[user:77]" in text
-    assert "(ответ на msg:5)" in text
+    assert "(ответ на tg:5)" in text
     assert clip_calls == []
     assert status["window_preserved"] is True
     assert status["window_rows_raw"] == 6

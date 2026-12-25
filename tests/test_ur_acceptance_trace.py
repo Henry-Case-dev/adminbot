@@ -430,9 +430,11 @@ async def _publish_factcheck_turn(db, monkeypatch, *, verdict, tg_id):
         text="Проверяемый тезис", target_tg_message_id=77,
         target_source="explicit_reply", text_sufficient=True)
     try:
-        return await fh._factcheck_temporal(
-            msg, _FcBot(), target, "Проверяемый тезис", None, None,
+        bot = _FcBot()
+        outcome = await fh._factcheck_temporal(
+            msg, bot, target, "Проверяемый тезис", None, None,
             publication=publication, context_feed="ctx-feed")
+        return outcome, bot
     finally:
         fh._service = None
         fh._db = None
@@ -517,9 +519,15 @@ class TestUr302SelfOutputChain:
             # (3) Factcheck: длинный вердикт доставляется чанками, а в ledger
             # остаётся ОДНА строка с полным текстом и маркером ветки.
             long_verdict = "Вердикт: тезис не подтверждён. " * 400
-            outcome = await _publish_factcheck_turn(
+            outcome, fc_bot = await _publish_factcheck_turn(
                 db, monkeypatch, verdict=long_verdict, tg_id=7300)
             assert outcome == "verdict", outcome
+            # Несколько чанков реально отправлены в чат, а склейка чанков
+            # без потерь воспроизводит длинный вердикт; ledger при этом
+            # хранит ОДНУ строку с полным текстом (проверяется ниже).
+            assert len(fc_bot.sent) >= 2, fc_bot.sent
+            assert " ".join(text for _chat, text, _kw in fc_bot.sent
+                            ) == long_verdict
             rows = await _ledger_rows(db, CHAT)
             fc_rows = [r for r in rows
                        if r["source_feature"] == "factcheck"]

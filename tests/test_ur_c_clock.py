@@ -18,6 +18,7 @@ TEST-LIFECYCLE: CONTRACT owner=UNIFIED-REPLY/UR-C-CLOCK
 """
 import dataclasses
 import datetime
+import json
 from types import SimpleNamespace
 import zoneinfo
 
@@ -434,23 +435,118 @@ class _FakeSearch:
         return "источник\nфакт\nhttps://example.com/x"
 
 
+class _RoutedFactcheckLLM:
+    """Модельный двойник активного semantic-контура фактчека.
+
+    Публичный ``check_claim`` больше не одноразовый текстовый вызов: он
+    проходит scope -> assessments -> temporal verdict/validator -> Writer
+    verification -> verbalizer. Двойник отдаёт валидные JSON/текст по шагам и
+    сохраняет фактически отправленные сообщения каждого шага — тесты часов
+    проверяют реальный payload стадии оценки, а не старую одну реплику.
+    """
+
+    def __init__(self):
+        self.calls = []
+        self.by_step = {}
+        self.messages = None
+
+    def messages_for(self, step: str):
+        rows = self.by_step.get(str(step)) or []
+        return rows[-1] if rows else None
+
+    def all_message_sets(self):
+        return [messages for _step, messages in self.calls]
+
+    async def generate(self, messages, **kwargs):
+        step = str(kwargs.get("step") or "")
+        self.calls.append((step, messages))
+        self.by_step.setdefault(step, []).append(messages)
+        self.messages = messages
+        if step == "semantic_scope_analyze":
+            return json.dumps({
+                "claims": [{
+                    "fragment_ids": ["src-1"],
+                    "text": "некое утверждение",
+                    "role": "fact",
+                }],
+                "exclusions": [],
+                "queries": [{
+                    "text": "некое утверждение",
+                    "purpose": "base",
+                    "public_safe": True,
+                    "claim_ids": ["c1"],
+                }],
+                "public_search_blocked": False,
+                "block_reason": "",
+            }, ensure_ascii=False)
+        if step == "semantic_assess_evidence":
+            return json.dumps({
+                "assessments": [{
+                    "claim_id": "c1",
+                    "doc_id": "doc-1",
+                    "part_id": "part-1",
+                    "relation": "support",
+                    "rationale": "сниппет",
+                    "quote": "факт",
+                }],
+                "documents": [],
+            }, ensure_ascii=False)
+        if step in ("temporal_verdict", "temporal_fallback"):
+            return json.dumps({
+                "claim": "некое утверждение",
+                "verdict": "подтверждено",
+                "response_mode": "serious",
+                "findings": [{
+                    "assertion": "некое утверждение",
+                    "status": "true",
+                    "evidence": "факт",
+                    "human_time": "",
+                }],
+                "uncertainty": {},
+            }, ensure_ascii=False)
+        if step == "temporal_validator":
+            return json.dumps({
+                "agree": True,
+                "corrected_factual_verdict": None,
+                "corrected_temporal_status": None,
+                "note": "ок",
+            }, ensure_ascii=False)
+        if step == "semantic_verify_writer":
+            return json.dumps({
+                "ok": True,
+                "defects": [],
+                "segments": [{
+                    "text": "Подтверждено: факт.",
+                    "claim_ids": ["c1"],
+                    "evidence_ids": [],
+                }],
+            }, ensure_ascii=False)
+        if step in ("temporal_verbalize", "temporal_verbalize_repair"):
+            return "Подтверждено: факт."
+        return "Подтверждено: факт."
+
+
 class TestFactcheckClock:
     @pytest.mark.asyncio
     async def test_single_path_payload_has_evaluation_time(self, tz_env,
                                                            monkeypatch,
                                                            frozen_settings):
-        from tests.test_direct_chat import FakeLLM
         from services.factcheck_service import FactCheckService
         _set_chat_override(CHAT_A, {"limits.chat_timezone": "Europe/Moscow"})
         frozen_settings("SYSTEM2_FACTCHECK_ENABLED", False)
-        llm = FakeLLM(text="вердикт: подтверждено")
+        llm = _RoutedFactcheckLLM()
         svc = FactCheckService(llm=llm, aggregator=_FakeSearch(),
                                memory=None, tool_router=None)
         out = await svc.check_claim("некое утверждение",
                                     search_results="выдача",
                                     chat_id=CHAT_A)
         assert out
-        user_content = llm.messages[-1]["content"]
+        # Время оценки доезжает до реального аналитического payload стадии
+        # оценки (temporal_verdict); последний шаг — Writer verification —
+        # времени оценки не несёт и не должен использоваться как эталон.
+        verdict_messages = llm.messages_for("temporal_verdict")
+        assert verdict_messages, "стадия оценки фактчека не вызвана"
+        user_content = verdict_messages[-1]["content"]
         assert user_content.count("<Chat_Time_Context") == 1
         assert 'phase="answer"' in user_content
         assert "Europe/Moscow" in user_content
@@ -466,15 +562,16 @@ class TestFactcheckClock:
                                                   frozen_settings):
         """chat_id отсутствует (unit-вызов) → блока нет вовсе: не выдумываем
         пояс по умолчанию (UR-BAN-05)."""
-        from tests.test_direct_chat import FakeLLM
         from services.factcheck_service import FactCheckService
         frozen_settings("SYSTEM2_FACTCHECK_ENABLED", False)
-        llm = FakeLLM(text="вердикт")
+        llm = _RoutedFactcheckLLM()
         svc = FactCheckService(llm=llm, aggregator=_FakeSearch(),
                                memory=None, tool_router=None)
         await svc.check_claim("утверждение", search_results="выдача",
                               chat_id=None)
-        assert "<Chat_Time_Context" not in llm.messages[-1]["content"]
+        for _step, messages in llm.calls:
+            assert all("<Chat_Time_Context" not in str(m.get("content") or "")
+                       for m in messages), _step
 
 
 # ── UR-26.5: саммари получает время стадии ──────────────────────────────────
@@ -940,14 +1037,15 @@ class _HistoryClockDirect:
         return content[start:end + len("</Chat_Time_Context>")]
 
     @classmethod
-    async def _payload(cls, service, llm, window):
+    async def _payload(cls, service, llm, window, *, bot_replies=()):
         await service._plan_direct_l1(
             CHAT_A, __import__("tests.test_direct_chat",
                                fromlist=["_message"])._message(
                                    "привет", chat_id=CHAT_A),
             "привет", "corr-175", bundle=None, target_name="Вася",
             user_id=10, character_block="", lore_enabled=False,
-            image_enabled=False, force_required=True, reply_bot=False)
+            image_enabled=False, force_required=True, reply_bot=False,
+            bot_replies=tuple(bot_replies or ()))
         return llm.messages[-1]["content"]
 
 
@@ -976,18 +1074,25 @@ class TestHistoryIsNotClock:
             _HistoryClockDirect._window_row("я в Новосибирске, тут холодно"),
             _HistoryClockDirect._window_row("ну и шутки у тебя"),
         ]
-        clean: list = []
+        variants = (
+            (poisoned, ()),
+            # Прошлая реплика БОТА с тем же утверждением о времени — тоже
+            # только история разговора, а не источник текущего времени.
+            ([], ("сейчас 4 утра, я в Новосибирске",)),
+            ([], ()),
+        )
         blocks = []
-        for window in (poisoned, clean):
+        for window, bot_replies in variants:
             llm = FakeLLM(text='{"action":"reply","confidence":0.9}')
             service = _make_service(memory=FakeMemory(window=window), llm=llm)
             monkeypatch.setattr(service, "_history_partial",
                                 AsyncMock(return_value=False))
             content = await _HistoryClockDirect._payload(
-                service, llm, window)
+                service, llm, window, bot_replies=bot_replies)
             blocks.append(_HistoryClockDirect._block(content))
-        assert blocks[0] == blocks[1], (
-            "блок часов обязан быть идентичен независимо от прошлых реплик")
+        assert blocks[0] == blocks[1] == blocks[2], (
+            "блок часов обязан быть идентичен независимо от прошлых реплик "
+            "людей и бота")
         assert "21:05" in blocks[0]
         assert "as_of_utc: 2026-07-15T09:05:00+00:00" in blocks[0]
         assert "4 утра" not in blocks[0]
@@ -1141,13 +1246,16 @@ class TestUrRes08Matrix:
                       "reply_to_id": None}])
         captured["initiative"] = llm_init.messages[-1]["content"]
 
-        # 4) Фактчек — single-path вердикт.
+        # 4) Фактчек — активный semantic-контур; время оценки несёт payload
+        # аналитика (temporal_verdict).
         from services.factcheck_service import FactCheckService
-        llm_fc = FakeLLM(text="вердикт: подтверждено")
+        llm_fc = _RoutedFactcheckLLM()
         await FactCheckService(llm=llm_fc, aggregator=_FakeSearch(),
                                memory=None, tool_router=None).check_claim(
             "некое утверждение", search_results="выдача", chat_id=CHAT_A)
-        captured["factcheck"] = llm_fc.messages[-1]["content"]
+        fc_messages = llm_fc.messages_for("temporal_verdict")
+        assert fc_messages, "стадия оценки фактчека не вызвана"
+        captured["factcheck"] = fc_messages[-1]["content"]
 
         # 5) Саммари L1 — plan-шов кластеризатора.
         from services.summary_l1_clusterizer import run_l1

@@ -218,6 +218,35 @@ def test_identity_keeps_speaker_and_dedups_by_source_id():
     assert out[0].text == "цель"
 
 
+def test_retrieval_dedup_uses_entity_identity_not_source_message():
+    """UR-09.6/UR-13.6: повтор одного факта из разных каналов склеивается,
+    а разные факты одного сообщения (общий `id`-представление `tg:`) — нет."""
+    shared_ref = "tg:77"
+    fact_a_lex = rc.RetrievalCandidate(
+        id=shared_ref, entity_type="graph_fact", entity_id="fact:1",
+        dedup_id="fact:1", score=5.0, channel="lexical")
+    fact_b_vec = rc.RetrievalCandidate(
+        id=shared_ref, entity_type="graph_fact", entity_id="fact:2",
+        dedup_id="fact:2", score=4.0, channel="vector")
+    fact_a_best = rc.RetrievalCandidate(
+        id=shared_ref, entity_type="graph_fact", entity_id="fact:1",
+        dedup_id="fact:1", score=9.0, channel="graph")
+    msg_a = rc.RetrievalCandidate(
+        id="tg:88", entity_type="message", entity_id="m:88",
+        score=3.0, channel="lexical")
+    msg_a_again = rc.RetrievalCandidate(
+        id="tg:88", entity_type="message", entity_id="m:88",
+        score=7.0, channel="vector")
+
+    out = rc._dedup([fact_a_lex, fact_b_vec, fact_a_best, msg_a, msg_a_again])
+    by_identity = {rc._candidate_identity(c): c for c in out}
+    assert set(by_identity) == {"fact:1", "fact:2", "tg:88"}
+    # Из дублей остаётся лучший по score канал; оба факта сохранены.
+    assert by_identity["fact:1"].channel == "graph"
+    assert by_identity["fact:2"].channel == "vector"
+    assert by_identity["tg:88"].channel == "vector"
+
+
 # ── UR-13.8/UR-BAN-03: ≥20k seed, bounded reads/paging 500, old retrieval ──
 
 class _TracingConn:

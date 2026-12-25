@@ -165,7 +165,7 @@ class _BuildLLM:
     def __init__(self):
         self.prompts: list = []
 
-    async def generate(self, messages):
+    async def generate(self, messages, **kwargs):
         self.prompts.append(messages)
         return "конспект"
 

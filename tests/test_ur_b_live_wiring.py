@@ -273,6 +273,37 @@ class TestLiveDirectToolPhase:
         assert len(search.queries) == 1, "поиск выполнен более одного раза"
 
     @pytest.mark.asyncio
+    async def test_simple_paths_make_no_extra_llm_overseer_call(self, traces):
+        """UR-07.5: разговорная реплика и прямой веб-поиск исполняются без
+        добавочной LLM-модели «поисковик-надзиратель».
+
+        Простой путь (`run_simple_tools`) решает ось плана и технические
+        гейты кодом; модель L1 уже дала план, поэтому второй вызов LLM на
+        шаге tool-фазы не делается ни при пустом разговорном ходе, ни при
+        реальном поиске."""
+        search = _SearchProvider()
+        service = _service(search)
+        plan_chat = _plan(knowledge_origin="conversation_only",
+                          search_intent="not_applicable",
+                          capabilities_needed=["web_search"])
+        raw_chat = await _tool_phase(service, plan_chat,
+                                     "перескажи нашу шутку про 4 утра")
+        assert search.queries == []
+        assert raw_chat is None or not raw_chat.evidence_sources
+        assert service.llm.call_count == 0, (
+            "разговорный ход вызвал добавочную модель на tool-этапе")
+
+        plan_search = _plan(knowledge_origin="open_world",
+                            search_intent="required",
+                            capabilities_needed=["web_search"])
+        raw_search = await _tool_phase(service, plan_search,
+                                       "когда вышла новая модель?")
+        assert len(search.queries) == 1
+        assert raw_search is not None and raw_search.evidence_sources
+        assert service.llm.call_count == 0, (
+            "простой поиск вызвал добавочную модель «поисковик-надзиратель»")
+
+    @pytest.mark.asyncio
     async def test_adaptive_mode_does_not_repeat_the_search(self, monkeypatch):
         """Adaptive-ветка получает дет. поиск первым шагом без повтора."""
         monkeypatch.setenv("DIRECT_ADAPTIVE_ORCHESTRATOR_ENABLED", "1")
