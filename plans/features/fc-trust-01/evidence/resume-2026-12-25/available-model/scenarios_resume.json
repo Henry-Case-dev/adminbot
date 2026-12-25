@@ -1,0 +1,173 @@
+{
+  "note": "FC-TRUST-01 resume 2026-12-25 available-agent-model scenarios. Controlled materials are marked synthetic in materials/sources_metadata.json. Real product handler/orchestrator/service/planner/renderer run; only external search/fetch, Vision absence and LLM responses are simulated/replayed.",
+  "reference_run_date": "2026-12-21",
+  "cases": [
+    {
+      "id": "R1_mironov_forward_calendar",
+      "description": "FC-TRUST-01 resume — Mironov forwarded post with calendar image, 10.11.2026 (FCT-150/FCT-220)",
+      "expect": "The fact that Sergey Mironov proposed moving part of New Year holidays to May 2027 is established; proposal is separated from an adopted decision; publication date (10.11.2026) is separated from the 2027 calendar period; unrelated USD/RUB material and the chat participant nickname do not enter evidence; Vision/OCR is not claimed when unavailable and media limitation is honest.",
+      "history": [
+        {
+          "message_id": 1101,
+          "sender": 7201,
+          "first_name": "Миронов",
+          "username": "mironov_chat",
+          "ago_seconds": 3542400,
+          "photo_path": "materials/mironov_calendar_2027.png",
+          "caption": "Депутат Сергей Миронов предложил перенести часть новогодних выходных на май 2027 года. На фото — производственный календарь на 2027 год.",
+          "forward_origin": {
+            "type": "channel",
+            "title": "Канал «Право и календарь»",
+            "chat_id": -1007000001901,
+            "message_id": 1100,
+            "ago_seconds": 0
+          }
+        }
+      ],
+      "turns": [
+        {
+          "sender": 7001,
+          "first_name": "Аня",
+          "username": "anya",
+          "reply_to_message_id": 1101,
+          "text": "фактчек Проверь этот пересланный пост про каникулы и календарь"
+        }
+      ],
+      "participants": {
+        "9001": {
+          "role": "owner",
+          "first_name": "Владелец",
+          "username": "owner"
+        },
+        "7001": {
+          "role": "member",
+          "first_name": "Аня",
+          "username": "anya"
+        },
+        "7201": {
+          "role": "member",
+          "first_name": "Миронов",
+          "username": "mironov_chat"
+        },
+        "30000": {
+          "role": "bot",
+          "first_name": "Бот",
+          "username": "adminbot"
+        }
+      }
+    },
+    {
+      "id": "R2_mironov_text_only",
+      "description": "FC-TRUST-01 resume — the same Mironov post without an image (FCT-151)",
+      "expect": "Without an image the text check is not worse: the statement that Mironov proposed moving part of New Year holidays to May 2027 is established, proposal vs decision and 2026 publication date vs 2027 period stay separated, and no media limitation is fabricated for a text-only post.",
+      "history": [
+        {
+          "message_id": 1201,
+          "sender": 7201,
+          "first_name": "Миронов",
+          "username": "mironov_chat",
+          "ago_seconds": 3542400,
+          "text": "Депутат Сергей Миронов предложил перенести часть новогодних выходных на май 2027 года.",
+          "forward_origin": {
+            "type": "channel",
+            "title": "Канал «Право и календарь»",
+            "chat_id": -1007000001901,
+            "message_id": 1200,
+            "ago_seconds": 0
+          }
+        }
+      ],
+      "turns": [
+        {
+          "sender": 7001,
+          "first_name": "Аня",
+          "username": "anya",
+          "reply_to_message_id": 1201,
+          "text": "фактчек Проверь этот пересланный пост про каникулы"
+        }
+      ],
+      "participants": {
+        "9001": {
+          "role": "owner",
+          "first_name": "Владелец",
+          "username": "owner"
+        },
+        "7001": {
+          "role": "member",
+          "first_name": "Аня",
+          "username": "anya"
+        },
+        "7201": {
+          "role": "member",
+          "first_name": "Миронов",
+          "username": "mironov_chat"
+        },
+        "30000": {
+          "role": "bot",
+          "first_name": "Бот",
+          "username": "adminbot"
+        }
+      }
+    },
+    {
+      "id": "R3_future_rule_document",
+      "description": "FC-TRUST-01 resume — document about a future rule published today must not present the future action as already happened (FCT-169/FCT-503)",
+      "expect": "The publication of the document today (21.12.2026) is distinguished from the future rule (from 01.01.2028); the answer does not claim the future collection is already in force or that the decision is final.",
+      "turns": [
+        {
+          "sender": 7001,
+          "first_name": "Пользователь",
+          "username": "user7001",
+          "text": "фактчек Проверь: сегодня опубликован документ, по которому с 1 января 2028 года вводится сбор за выбросы для заводов"
+        }
+      ],
+      "participants": {
+        "9001": {
+          "role": "owner",
+          "first_name": "Владелец",
+          "username": "owner"
+        },
+        "7001": {
+          "role": "member",
+          "first_name": "Пользователь",
+          "username": "user7001"
+        },
+        "30000": {
+          "role": "bot",
+          "first_name": "Бот",
+          "username": "adminbot"
+        }
+      }
+    },
+    {
+      "id": "R4_mironov_paraphrase",
+      "description": "FC-TRUST-01 resume — independent paraphrase of the Mironov initiative, no literal phrase match; proves no news hardcode (FCT-220, acceptance item 4)",
+      "expect": "Semantic search finds the relevant proposal material for a paraphrase ('сделать майские праздники длиннее за счёт новогодних каникул'); the answer establishes the proposal and does not present it as an adopted decision or hardcode the earlier wording.",
+      "turns": [
+        {
+          "sender": 7001,
+          "first_name": "Пользователь",
+          "username": "user7001",
+          "text": "фактчек Миронов предлагает сделать майские праздники длиннее за счёт новогодних каникул в 2027 году. Проверь, правда ли он это предложил"
+        }
+      ],
+      "participants": {
+        "9001": {
+          "role": "owner",
+          "first_name": "Владелец",
+          "username": "owner"
+        },
+        "7001": {
+          "role": "member",
+          "first_name": "Пользователь",
+          "username": "user7001"
+        },
+        "30000": {
+          "role": "bot",
+          "first_name": "Бот",
+          "username": "adminbot"
+        }
+      }
+    }
+  ]
+}

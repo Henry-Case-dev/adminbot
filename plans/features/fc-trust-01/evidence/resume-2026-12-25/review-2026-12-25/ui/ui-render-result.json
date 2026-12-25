@@ -1,0 +1,444 @@
+{
+  "viewports": [
+    {
+      "name": "desktop_1440x900",
+      "width": 1440,
+      "height": 900,
+      "errors": [],
+      "memory_tab_clicked": true,
+      "aggregate_present": true,
+      "aggregate_text": "прогонов: 12\nзавершено: 10, частично: 1, техсбой: 1\nтолько сниппеты: 17%\nдата неизвестна: 8%\nрасхождение с валидатором: 0%\nколлизии сущностей: не измеряется\nчастичное медиа: 25%\nохват: извлечено 20, проверено 17, не проверено 3, запросов 24 (использовано 21), нерелевантных источников 4, нечитаемых источников 3\nпровайдеры: tavily ×18, controlled_search ×6; отказы: превышен лимит запросов провайдера ×2, провайдер не ответил вовремя ×1\nстраницы: открыто 15 из 16, статус неизвестен у 2\nдоказательства: подтверждает ×8, опровергает ×2, не относится к тезису ×5, контекст ×3 (подтверждает ×7, опровергает ×2, уточняет ×3, только фон ×4, нерелевантно ×2); причины: недостаточно доказательств ×3, не относится к тезису ×1; проверка текста: принято блоков 9, отклонено прогонов 2\nлатентность: средняя 1235 мс, медиана 1100 мс, максимум 2700 мс (замеров 12)\nрасход модели: вызовов 60, вход 42000, выход 8000, всего 50000 токенов",
+      "aggregate_overflow": {
+        "doc": 1440,
+        "win": 1440,
+        "body": 1440
+      },
+      "aggregate_box": {
+        "x": 301,
+        "y": 562,
+        "width": 1084,
+        "height": 224
+      },
+      "aggregate_visible": true,
+      "aggregate_computed": {
+        "whiteSpace": "pre-wrap",
+        "textContentTail": "прогонов: 12\nзавершено: 10, частично: 1, техсбой: 1\nтолько сниппеты: 17%\nдата неизвестна: 8%\nрасхожд",
+        "lineCountVisual": 14
+      },
+      "runs_rows": 2,
+      "modal_present": true,
+      "modal_card_box": {
+        "x": 384,
+        "y": 45,
+        "width": 672,
+        "height": 810
+      },
+      "trace_present": true,
+      "trace_visible": true,
+      "trace_text_len": 1382,
+      "trace_text_head": "Цель: чат -1001234567890, сообщение 1101, digest df79de32764e… (172 симв.), источник: text\nТезис c1: подтверждено · verified · причина: источник подтверждает предложение; решение не принято · digest df79de32764e…\n  запрос: очень длинный поисковый запрос про предложение перенести новогодние выходные на май 2027 года → tavily (ok) · 812 мс\n  запрос: второй запрос про дату публикации 10.11.2026 → controlled_search (error) · причина: rate_limited · 1500 мс\n  кандидат: doc-1 · https://example.org/news/2026/11/very-long-path-segment-for-overflow-testing-temporary-factcheck-evidence-card?utm_source=a",
+      "trace_text_full": "Цель: чат -1001234567890, сообщение 1101, digest df79de32764e… (172 симв.), источник: text\nТезис c1: подтверждено · verified · причина: источник подтверждает предложение; решение не принято · digest df79de32764e…\n  запрос: очень длинный поисковый запрос про предложение перенести новогодние выходные на май 2027 года → tavily (ok) · 812 мс\n  запрос: второй запрос про дату публикации 10.11.2026 → controlled_search (error) · причина: rate_limited · 1500 мс\n  кандидат: doc-1 · https://example.org/news/2026/11/very-long-path-segment-for-overflow-testing-temporary-factcheck-evidence-card?utm_source=adminbot&utm_campaign=long-url-check-0123456789abcdef · открыт\n  кандидат: doc-2 · https://example.org/snippet-only · только сниппет\n  выдержка: ev-1 · подтверждает · direct · прочитана · digest 9e08e4c1d6ed… (305 симв.)\n  выдержка: ev-2 · только фон · не прочитана · digest df79de32764e… (125 симв.)\n  связь: подтверждает · документ doc-1 · обоснование digest df79de32764e… (113 симв.)\n  связь: не относится к тезису · документ doc-2 · обоснование digest 9e08e4c1d6ed… (54 симв.)\nТезис c2: опровергнуто · refuted · digest 9e08e4c1d6ed…\n  выдержка: ev-3 · опровергает · indirect · прочитана · digest df79de32764e… (90 симв.)\nТекст ответа: Writer · payload digest df79de32764e… (6217 симв.) · принято блоков 3 · digest ответа 9e08e4c1d6ed…\nОтправлено: digest 9e08e4c1d6ed… (550 симв.)",
+      "modal_text_head": "Временной фактчек\nЗакрыть\nДата оригинала: 10.11.2026, 12:00:00(day)\nДата пересылки: 21.12.2026, 11:50:00\nПроверялось на период: неизвестно\nВремя проверки (as_of): 21.12.2026, 12:00:00\nПочему выбрана дата: дата оригинала (Telegram)\nРежим проверки: контекстный\nУтверждение и вердикт\nОчень длинное утверждение для проверки переноса строк в модалке временного фактчека: депутат Сергей Миронов предложил перенести часть новогодних выходных на май 2027 года. Очень длинное утверждение для проверки переноса строк в модалке временного фактчека: депутат Сергей Миронов предложил перенести часть новогодних выходных на май 2027 года. Очень длинное утверждение для проверки переноса строк в модалке временного фактчека: депутат Сергей Миронов предложил перенести часть новогодних выходных на май 2027 года. \nИтог: подтверждено · актуальность: актуально\nОговорки: Предложение подтверждено; решение о переносе не принято.\nПост от 10.11.2026 не врёт в главном: Сергей Миронов действительно предложил перенести часть новогодних выходных на май 2027 года. Пост от 10.11.2026 не врёт в главном: Сергей Миронов действительно предложил перенести часть новогодних выходных на май 2027 года. \nДоказательства\nподтверждает",
+      "badges_in_modal": [
+        "подтверждено",
+        "актуально",
+        "подтверждает",
+        "страница прочитана",
+        "прямое",
+        "неизвестно",
+        "только сниппет",
+        "опровергает",
+        "страница прочитана",
+        "косвенное",
+        "target_resolve: success",
+        "claim_decompose: success",
+        "claim_trace: success",
+        "deliver: success"
+      ],
+      "evidence_ids_in_modal": [
+        "ev-1",
+        "ev-2",
+        "ev-3"
+      ],
+      "modal_metrics": {
+        "left": 384,
+        "right": 1056,
+        "top": 45,
+        "bottom": 855,
+        "innerW": 1440,
+        "innerH": 900,
+        "scrollW": 670,
+        "clientW": 670,
+        "scrollH": 1435,
+        "clientH": 808,
+        "overflowX": false
+      },
+      "modal_overflow": {
+        "doc": 1440,
+        "win": 1440,
+        "body": 1440
+      },
+      "modal_metrics_after_scroll": {
+        "left": 384,
+        "right": 1056,
+        "scrollW": 670,
+        "clientW": 670,
+        "innerW": 1440,
+        "traceW": 630
+      },
+      "trace_metrics": {
+        "scrollW": 628,
+        "clientW": 628,
+        "width": 630,
+        "overflowX": false
+      },
+      "evidence_cards_overflow": [
+        {
+          "scrollW": 628,
+          "clientW": 628,
+          "overflowX": false
+        },
+        {
+          "scrollW": 628,
+          "clientW": 628,
+          "overflowX": false
+        },
+        {
+          "scrollW": 628,
+          "clientW": 628,
+          "overflowX": false
+        },
+        {
+          "scrollW": 628,
+          "clientW": 628,
+          "overflowX": false
+        },
+        {
+          "scrollW": 628,
+          "clientW": 628,
+          "overflowX": false
+        }
+      ],
+      "workspace_temporal_block": true,
+      "workspace_detail_buttons": 1,
+      "workspace_text_head": "Сейчас: 21.12.2026, 11:50:00 · контекстный · чат: Audit Chat · подтверждено\n⟳\nПоследние события:\n21.12.2026, 11:00:00\nсейчас\nчат: Audit Chat\nнеизвестно\nДетали\nПолный журнал и карточки источников — «Аналитика» → «Память и интеллект».",
+      "workspace_modal_present": true,
+      "workspace_trace_present": true,
+      "workspace_modal_box": {
+        "left": 384,
+        "right": 1056,
+        "innerW": 1440
+      },
+      "final_overflow": {
+        "doc": 1440,
+        "win": 1440,
+        "body": 1440
+      }
+    },
+    {
+      "name": "mobile_390x844",
+      "width": 390,
+      "height": 844,
+      "errors": [],
+      "memory_tab_clicked": true,
+      "aggregate_present": true,
+      "aggregate_text": "прогонов: 12\nзавершено: 10, частично: 1, техсбой: 1\nтолько сниппеты: 17%\nдата неизвестна: 8%\nрасхождение с валидатором: 0%\nколлизии сущностей: не измеряется\nчастичное медиа: 25%\nохват: извлечено 20, проверено 17, не проверено 3, запросов 24 (использовано 21), нерелевантных источников 4, нечитаемых источников 3\nпровайдеры: tavily ×18, controlled_search ×6; отказы: превышен лимит запросов провайдера ×2, провайдер не ответил вовремя ×1\nстраницы: открыто 15 из 16, статус неизвестен у 2\nдоказательства: подтверждает ×8, опровергает ×2, не относится к тезису ×5, контекст ×3 (подтверждает ×7, опровергает ×2, уточняет ×3, только фон ×4, нерелевантно ×2); причины: недостаточно доказательств ×3, не относится к тезису ×1; проверка текста: принято блоков 9, отклонено прогонов 2\nлатентность: средняя 1235 мс, медиана 1100 мс, максимум 2700 мс (замеров 12)\nрасход модели: вызовов 60, вход 42000, выход 8000, всего 50000 токенов",
+      "aggregate_overflow": {
+        "doc": 390,
+        "win": 390,
+        "body": 390
+      },
+      "aggregate_box": {
+        "x": 43,
+        "y": 791.78125,
+        "width": 306,
+        "height": 432
+      },
+      "aggregate_visible": true,
+      "aggregate_computed": {
+        "whiteSpace": "pre-wrap",
+        "textContentTail": "прогонов: 12\nзавершено: 10, частично: 1, техсбой: 1\nтолько сниппеты: 17%\nдата неизвестна: 8%\nрасхожд",
+        "lineCountVisual": 27
+      },
+      "runs_rows": 2,
+      "modal_present": true,
+      "modal_card_box": {
+        "x": 0,
+        "y": 84.40625,
+        "width": 390,
+        "height": 759.59375
+      },
+      "trace_present": true,
+      "trace_visible": true,
+      "trace_text_len": 1382,
+      "trace_text_head": "Цель: чат -1001234567890, сообщение 1101, digest df79de32764e… (172 симв.), источник: text\nТезис c1: подтверждено · verified · причина: источник подтверждает предложение; решение не принято · digest df79de32764e…\n  запрос: очень длинный поисковый запрос про предложение перенести новогодние выходные на май 2027 года → tavily (ok) · 812 мс\n  запрос: второй запрос про дату публикации 10.11.2026 → controlled_search (error) · причина: rate_limited · 1500 мс\n  кандидат: doc-1 · https://example.org/news/2026/11/very-long-path-segment-for-overflow-testing-temporary-factcheck-evidence-card?utm_source=a",
+      "trace_text_full": "Цель: чат -1001234567890, сообщение 1101, digest df79de32764e… (172 симв.), источник: text\nТезис c1: подтверждено · verified · причина: источник подтверждает предложение; решение не принято · digest df79de32764e…\n  запрос: очень длинный поисковый запрос про предложение перенести новогодние выходные на май 2027 года → tavily (ok) · 812 мс\n  запрос: второй запрос про дату публикации 10.11.2026 → controlled_search (error) · причина: rate_limited · 1500 мс\n  кандидат: doc-1 · https://example.org/news/2026/11/very-long-path-segment-for-overflow-testing-temporary-factcheck-evidence-card?utm_source=adminbot&utm_campaign=long-url-check-0123456789abcdef · открыт\n  кандидат: doc-2 · https://example.org/snippet-only · только сниппет\n  выдержка: ev-1 · подтверждает · direct · прочитана · digest 9e08e4c1d6ed… (305 симв.)\n  выдержка: ev-2 · только фон · не прочитана · digest df79de32764e… (125 симв.)\n  связь: подтверждает · документ doc-1 · обоснование digest df79de32764e… (113 симв.)\n  связь: не относится к тезису · документ doc-2 · обоснование digest 9e08e4c1d6ed… (54 симв.)\nТезис c2: опровергнуто · refuted · digest 9e08e4c1d6ed…\n  выдержка: ev-3 · опровергает · indirect · прочитана · digest df79de32764e… (90 симв.)\nТекст ответа: Writer · payload digest df79de32764e… (6217 симв.) · принято блоков 3 · digest ответа 9e08e4c1d6ed…\nОтправлено: digest 9e08e4c1d6ed… (550 симв.)",
+      "modal_text_head": "Временной фактчек\nЗакрыть\nДата оригинала: 10.11.2026, 12:00:00(day)\nДата пересылки: 21.12.2026, 11:50:00\nПроверялось на период: неизвестно\nВремя проверки (as_of): 21.12.2026, 12:00:00\nПочему выбрана дата: дата оригинала (Telegram)\nРежим проверки: контекстный\nУтверждение и вердикт\nОчень длинное утверждение для проверки переноса строк в модалке временного фактчека: депутат Сергей Миронов предложил перенести часть новогодних выходных на май 2027 года. Очень длинное утверждение для проверки переноса строк в модалке временного фактчека: депутат Сергей Миронов предложил перенести часть новогодних выходных на май 2027 года. Очень длинное утверждение для проверки переноса строк в модалке временного фактчека: депутат Сергей Миронов предложил перенести часть новогодних выходных на май 2027 года. \nИтог: подтверждено · актуальность: актуально\nОговорки: Предложение подтверждено; решение о переносе не принято.\nПост от 10.11.2026 не врёт в главном: Сергей Миронов действительно предложил перенести часть новогодних выходных на май 2027 года. Пост от 10.11.2026 не врёт в главном: Сергей Миронов действительно предложил перенести часть новогодних выходных на май 2027 года. \nДоказательства\nподтверждает",
+      "badges_in_modal": [
+        "подтверждено",
+        "актуально",
+        "подтверждает",
+        "страница прочитана",
+        "прямое",
+        "неизвестно",
+        "только сниппет",
+        "опровергает",
+        "страница прочитана",
+        "косвенное",
+        "target_resolve: success",
+        "claim_decompose: success",
+        "claim_trace: success",
+        "deliver: success"
+      ],
+      "evidence_ids_in_modal": [
+        "ev-1",
+        "ev-2",
+        "ev-3"
+      ],
+      "modal_metrics": {
+        "left": 0,
+        "right": 390,
+        "top": 84.40625,
+        "bottom": 844,
+        "innerW": 390,
+        "innerH": 844,
+        "scrollW": 388,
+        "clientW": 388,
+        "scrollH": 2101,
+        "clientH": 758,
+        "overflowX": false
+      },
+      "modal_overflow": {
+        "doc": 390,
+        "win": 390,
+        "body": 390
+      },
+      "modal_metrics_after_scroll": {
+        "left": 0,
+        "right": 390,
+        "scrollW": 388,
+        "clientW": 388,
+        "innerW": 390,
+        "traceW": 348
+      },
+      "trace_metrics": {
+        "scrollW": 346,
+        "clientW": 346,
+        "width": 348,
+        "overflowX": false
+      },
+      "evidence_cards_overflow": [
+        {
+          "scrollW": 346,
+          "clientW": 346,
+          "overflowX": false
+        },
+        {
+          "scrollW": 346,
+          "clientW": 346,
+          "overflowX": false
+        },
+        {
+          "scrollW": 346,
+          "clientW": 346,
+          "overflowX": false
+        },
+        {
+          "scrollW": 346,
+          "clientW": 346,
+          "overflowX": false
+        },
+        {
+          "scrollW": 346,
+          "clientW": 346,
+          "overflowX": false
+        }
+      ],
+      "workspace_temporal_block": true,
+      "workspace_detail_buttons": 1,
+      "workspace_text_head": "Сейчас: 21.12.2026, 11:50:00 · контекстный · чат: Audit Chat · подтверждено\n⟳\nПоследние события:\n21.12.2026, 11:00:00\nсейчас\nчат: Audit Chat\nнеизвестно\nДетали\nПолный журнал и карточки источников — «Аналитика» → «Память и интеллект».",
+      "workspace_modal_present": true,
+      "workspace_trace_present": true,
+      "workspace_modal_box": {
+        "left": 0,
+        "right": 390,
+        "innerW": 390
+      },
+      "final_overflow": {
+        "doc": 390,
+        "win": 390,
+        "body": 390
+      }
+    },
+    {
+      "name": "narrow_320x568",
+      "width": 320,
+      "height": 568,
+      "errors": [],
+      "memory_tab_clicked": true,
+      "aggregate_present": true,
+      "aggregate_text": "прогонов: 12\nзавершено: 10, частично: 1, техсбой: 1\nтолько сниппеты: 17%\nдата неизвестна: 8%\nрасхождение с валидатором: 0%\nколлизии сущностей: не измеряется\nчастичное медиа: 25%\nохват: извлечено 20, проверено 17, не проверено 3, запросов 24 (использовано 21), нерелевантных источников 4, нечитаемых источников 3\nпровайдеры: tavily ×18, controlled_search ×6; отказы: превышен лимит запросов провайдера ×2, провайдер не ответил вовремя ×1\nстраницы: открыто 15 из 16, статус неизвестен у 2\nдоказательства: подтверждает ×8, опровергает ×2, не относится к тезису ×5, контекст ×3 (подтверждает ×7, опровергает ×2, уточняет ×3, только фон ×4, нерелевантно ×2); причины: недостаточно доказательств ×3, не относится к тезису ×1; проверка текста: принято блоков 9, отклонено прогонов 2\nлатентность: средняя 1235 мс, медиана 1100 мс, максимум 2700 мс (замеров 12)\nрасход модели: вызовов 60, вход 42000, выход 8000, всего 50000 токенов",
+      "aggregate_overflow": {
+        "doc": 320,
+        "win": 320,
+        "body": 320
+      },
+      "aggregate_box": {
+        "x": 43,
+        "y": 867.28125,
+        "width": 236,
+        "height": 576
+      },
+      "aggregate_visible": true,
+      "aggregate_computed": {
+        "whiteSpace": "pre-wrap",
+        "textContentTail": "прогонов: 12\nзавершено: 10, частично: 1, техсбой: 1\nтолько сниппеты: 17%\nдата неизвестна: 8%\nрасхожд",
+        "lineCountVisual": 36
+      },
+      "runs_rows": 2,
+      "modal_present": true,
+      "modal_card_box": {
+        "x": 0,
+        "y": 56.8125,
+        "width": 320,
+        "height": 511.1875
+      },
+      "trace_present": true,
+      "trace_visible": true,
+      "trace_text_len": 1382,
+      "trace_text_head": "Цель: чат -1001234567890, сообщение 1101, digest df79de32764e… (172 симв.), источник: text\nТезис c1: подтверждено · verified · причина: источник подтверждает предложение; решение не принято · digest df79de32764e…\n  запрос: очень длинный поисковый запрос про предложение перенести новогодние выходные на май 2027 года → tavily (ok) · 812 мс\n  запрос: второй запрос про дату публикации 10.11.2026 → controlled_search (error) · причина: rate_limited · 1500 мс\n  кандидат: doc-1 · https://example.org/news/2026/11/very-long-path-segment-for-overflow-testing-temporary-factcheck-evidence-card?utm_source=a",
+      "trace_text_full": "Цель: чат -1001234567890, сообщение 1101, digest df79de32764e… (172 симв.), источник: text\nТезис c1: подтверждено · verified · причина: источник подтверждает предложение; решение не принято · digest df79de32764e…\n  запрос: очень длинный поисковый запрос про предложение перенести новогодние выходные на май 2027 года → tavily (ok) · 812 мс\n  запрос: второй запрос про дату публикации 10.11.2026 → controlled_search (error) · причина: rate_limited · 1500 мс\n  кандидат: doc-1 · https://example.org/news/2026/11/very-long-path-segment-for-overflow-testing-temporary-factcheck-evidence-card?utm_source=adminbot&utm_campaign=long-url-check-0123456789abcdef · открыт\n  кандидат: doc-2 · https://example.org/snippet-only · только сниппет\n  выдержка: ev-1 · подтверждает · direct · прочитана · digest 9e08e4c1d6ed… (305 симв.)\n  выдержка: ev-2 · только фон · не прочитана · digest df79de32764e… (125 симв.)\n  связь: подтверждает · документ doc-1 · обоснование digest df79de32764e… (113 симв.)\n  связь: не относится к тезису · документ doc-2 · обоснование digest 9e08e4c1d6ed… (54 симв.)\nТезис c2: опровергнуто · refuted · digest 9e08e4c1d6ed…\n  выдержка: ev-3 · опровергает · indirect · прочитана · digest df79de32764e… (90 симв.)\nТекст ответа: Writer · payload digest df79de32764e… (6217 симв.) · принято блоков 3 · digest ответа 9e08e4c1d6ed…\nОтправлено: digest 9e08e4c1d6ed… (550 симв.)",
+      "modal_text_head": "Временной фактчек\nЗакрыть\nДата оригинала: 10.11.2026, 12:00:00(day)\nДата пересылки: 21.12.2026, 11:50:00\nПроверялось на период: неизвестно\nВремя проверки (as_of): 21.12.2026, 12:00:00\nПочему выбрана дата: дата оригинала (Telegram)\nРежим проверки: контекстный\nУтверждение и вердикт\nОчень длинное утверждение для проверки переноса строк в модалке временного фактчека: депутат Сергей Миронов предложил перенести часть новогодних выходных на май 2027 года. Очень длинное утверждение для проверки переноса строк в модалке временного фактчека: депутат Сергей Миронов предложил перенести часть новогодних выходных на май 2027 года. Очень длинное утверждение для проверки переноса строк в модалке временного фактчека: депутат Сергей Миронов предложил перенести часть новогодних выходных на май 2027 года. \nИтог: подтверждено · актуальность: актуально\nОговорки: Предложение подтверждено; решение о переносе не принято.\nПост от 10.11.2026 не врёт в главном: Сергей Миронов действительно предложил перенести часть новогодних выходных на май 2027 года. Пост от 10.11.2026 не врёт в главном: Сергей Миронов действительно предложил перенести часть новогодних выходных на май 2027 года. \nДоказательства\nподтверждает",
+      "badges_in_modal": [
+        "подтверждено",
+        "актуально",
+        "подтверждает",
+        "страница прочитана",
+        "прямое",
+        "неизвестно",
+        "только сниппет",
+        "опровергает",
+        "страница прочитана",
+        "косвенное",
+        "target_resolve: success",
+        "claim_decompose: success",
+        "claim_trace: success",
+        "deliver: success"
+      ],
+      "evidence_ids_in_modal": [
+        "ev-1",
+        "ev-2",
+        "ev-3"
+      ],
+      "modal_metrics": {
+        "left": 0,
+        "right": 320,
+        "top": 56.8125,
+        "bottom": 568,
+        "innerW": 320,
+        "innerH": 568,
+        "scrollW": 318,
+        "clientW": 318,
+        "scrollH": 2663,
+        "clientH": 509,
+        "overflowX": false
+      },
+      "modal_overflow": {
+        "doc": 320,
+        "win": 320,
+        "body": 320
+      },
+      "modal_metrics_after_scroll": {
+        "left": 0,
+        "right": 320,
+        "scrollW": 318,
+        "clientW": 318,
+        "innerW": 320,
+        "traceW": 278
+      },
+      "trace_metrics": {
+        "scrollW": 276,
+        "clientW": 276,
+        "width": 278,
+        "overflowX": false
+      },
+      "evidence_cards_overflow": [
+        {
+          "scrollW": 276,
+          "clientW": 276,
+          "overflowX": false
+        },
+        {
+          "scrollW": 276,
+          "clientW": 276,
+          "overflowX": false
+        },
+        {
+          "scrollW": 276,
+          "clientW": 276,
+          "overflowX": false
+        },
+        {
+          "scrollW": 276,
+          "clientW": 276,
+          "overflowX": false
+        },
+        {
+          "scrollW": 276,
+          "clientW": 276,
+          "overflowX": false
+        }
+      ],
+      "workspace_temporal_block": true,
+      "workspace_detail_buttons": 1,
+      "workspace_text_head": "Сейчас: 21.12.2026, 11:50:00 · контекстный · чат: Audit Chat · подтверждено\n⟳\nПоследние события:\n21.12.2026, 11:00:00\nсейчас\nчат: Audit Chat\nнеизвестно\nДетали\nПолный журнал и карточки источников — «Аналитика» → «Память и интеллект».",
+      "workspace_modal_present": true,
+      "workspace_trace_present": true,
+      "workspace_modal_box": {
+        "left": 0,
+        "right": 320,
+        "innerW": 320
+      },
+      "final_overflow": {
+        "doc": 320,
+        "win": 320,
+        "body": 320
+      }
+    }
+  ],
+  "empty_state": {
+    "errors": [],
+    "aggregate_text": "прогонов: 0\nстатус выполнения: не измеряется\nтолько сниппеты: не измеряется\nдата неизвестна: не измеряется\nрасхождение с валидатором: не измеряется\nколлизии сущностей: не измеряется\nчастичное медиа: не измеряется\nохват: не измеряется\nпровайдеры: не измеряется\nстраницы: не измеряется\nдоказательства: не измеряется\nлатентность: не измеряется\nрасход модели: не измеряется",
+    "no_null_as_zero_claims": true,
+    "runs_empty_text": true,
+    "overflow": {
+      "doc": 390,
+      "win": 390,
+      "body": 390
+    },
+    "empty_modal_present": true,
+    "empty_modal_trace_absent": true,
+    "empty_modal_evidence_text": true,
+    "empty_modal_overflow": {
+      "doc": 390,
+      "win": 390,
+      "body": 390
+    }
+  },
+  "console_errors": [],
+  "screenshots": [
+    "/workspace/adminbot/evidence/review-source-inputs-fc-trust-resume-2026-12-25/checks/fixed2/ui/aggregate_desktop_1440x900.png",
+    "/workspace/adminbot/evidence/review-source-inputs-fc-trust-resume-2026-12-25/checks/fixed2/ui/modal_desktop_1440x900.png",
+    "/workspace/adminbot/evidence/review-source-inputs-fc-trust-resume-2026-12-25/checks/fixed2/ui/modal_trace_desktop_1440x900.png",
+    "/workspace/adminbot/evidence/review-source-inputs-fc-trust-resume-2026-12-25/checks/fixed2/ui/workspace_modal_desktop_1440x900.png",
+    "/workspace/adminbot/evidence/review-source-inputs-fc-trust-resume-2026-12-25/checks/fixed2/ui/aggregate_mobile_390x844.png",
+    "/workspace/adminbot/evidence/review-source-inputs-fc-trust-resume-2026-12-25/checks/fixed2/ui/modal_mobile_390x844.png",
+    "/workspace/adminbot/evidence/review-source-inputs-fc-trust-resume-2026-12-25/checks/fixed2/ui/modal_trace_mobile_390x844.png",
+    "/workspace/adminbot/evidence/review-source-inputs-fc-trust-resume-2026-12-25/checks/fixed2/ui/workspace_modal_mobile_390x844.png",
+    "/workspace/adminbot/evidence/review-source-inputs-fc-trust-resume-2026-12-25/checks/fixed2/ui/aggregate_narrow_320x568.png",
+    "/workspace/adminbot/evidence/review-source-inputs-fc-trust-resume-2026-12-25/checks/fixed2/ui/modal_narrow_320x568.png",
+    "/workspace/adminbot/evidence/review-source-inputs-fc-trust-resume-2026-12-25/checks/fixed2/ui/modal_trace_narrow_320x568.png",
+    "/workspace/adminbot/evidence/review-source-inputs-fc-trust-resume-2026-12-25/checks/fixed2/ui/workspace_modal_narrow_320x568.png",
+    "/workspace/adminbot/evidence/review-source-inputs-fc-trust-resume-2026-12-25/checks/fixed2/ui/empty_state_mobile_390x844.png"
+  ]
+}

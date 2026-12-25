@@ -1145,6 +1145,9 @@ def search_queries_for(parts: tuple[ClaimPart, ...],
         text = str(getattr(q, "text", "") or "").strip()
         if not text or not bool(getattr(q, "public_safe", True)):
             continue
+        from services import audit_redaction as _audit_redaction
+        if _audit_redaction.contains_secret(text):
+            continue
         key = text.casefold()
         if key in seen:
             continue
@@ -1746,18 +1749,28 @@ async def record_legacy_run(db, *, correlation_id: str | None,
 
 
 async def record_delivery_stage(db, *, correlation_id: str | None,
-                                outcome: str = "success") -> bool:
+                                outcome: str = "success",
+                                sent_text: str | None = None) -> bool:
     """FCT-S6 U1: дописать фактическую стадию `deliver` в run трассу.
 
     Вызывается ТОЛЬКО после подтверждённой отправки; fail-open, R17-safe
-    (только стадия/исход, без текста). Прогон ищется по `correlation_id` —
-    это же id связывает события и `mca_bot_outputs`."""
+    (только стадия/исход и digest/размер отправленного текста — без самого
+    текста). Прогон ищется по `correlation_id` — это же id связывает события
+    и `mca_bot_outputs`."""
     if db is None or not correlation_id:
         return False
+    extra = None
+    if sent_text is not None:
+        text = str(sent_text)
+        extra = {"sent": {
+            "text_digest": hashlib.sha256(
+                text.encode("utf-8")).hexdigest(),
+            "chars": len(text),
+        }}
     try:
         return bool(await db.append_factcheck_run_stage(
             correlation_id=str(correlation_id), stage="deliver",
-            outcome=str(outcome or "success")))
+            outcome=str(outcome or "success"), extra=extra))
     except Exception:
         logger.warning("[temporal] delivery stage append failed",
                        exc_info=True)
@@ -1813,9 +1826,29 @@ def _agg_trace_items(raw) -> list:
     return list(value) if isinstance(value, (list, tuple)) else []
 
 
+_AGG_PROVIDER_FAILURE_STATUSES = frozenset({
+    "provider_error", "provider_timeout", "rate_limit", "provider_failed",
+})
+_AGG_COVERAGE_FIELDS = (
+    "total_claims", "claims_searched", "claims_with_direct_evidence",
+    "claims_partial", "claims_unchecked_due_to_deadline",
+    "claims_unchecked_due_to_budget", "queries_attempted", "queries_used",
+    "off_topic_sources_dropped", "stale_sources_dropped", "refine_calls",
+    "provider_timeouts", "rate_limits", "source_unreadable",
+    "source_extract_failed", "media_partial",
+)
+
+
+def _agg_number(value):
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        return None
+    return value
+
+
 def aggregate_factcheck_snapshots(runs, evidence_rows=(), event_rows=(), *,
                                   limit: int | None = None,
-                                  truncated: bool = False) -> dict:
+                                  truncated: bool = False,
+                                  stage_rows=()) -> dict:
     """FCT-S6 U2: чистый детерминированный агрегат по снимкам хранилища.
 
     Без I/O и побочных эффектов: принимает уже прочитанные строки. `limit`
@@ -1833,8 +1866,11 @@ def aggregate_factcheck_snapshots(runs, evidence_rows=(), event_rows=(), *,
     * ``date_unknown_share`` — доля evidence без `published_at`;
     * ``verdict_mismatch_share`` — доля прогонов с ``verdict/corrected`` в
       `stage_trace` среди прогонов, где стадия verdict вообще записана;
-    * ``entity_collision_share``/``media_partial_share`` — ``None``: в
-      durable run/evidence такого поля нет, подставлять догадку запрещено.
+    * ``media_partial_share`` — доля прогонов с реальным сигналом
+      ``media_partial`` в событии `factcheck_claims` (сумма по частям с
+      необработанным медиа); без сигнала — ``None``;
+    * ``entity_collision_share`` — ``None``: в durable run/evidence такого
+      поля нет, подставлять догадку запрещено.
     """
     run_list = [_agg_mapping(row) for row in (runs or ())]
     truncated = bool(truncated)
@@ -1890,28 +1926,333 @@ def aggregate_factcheck_snapshots(runs, evidence_rows=(), event_rows=(), *,
 
     opened_known = [row for row in evidence
                     if row.get("opened") is not None]
-    snippet_only_share = (
+    snippet_only_count = (
         sum(1 for row in opened_known if not int(row.get("opened") or 0))
-        / len(opened_known)) if opened_known else None
-    date_unknown_share = (
+        if opened_known else None)
+    snippet_only_share = (
+        snippet_only_count / len(opened_known)) if opened_known else None
+    date_unknown_count = (
         sum(1 for row in evidence
-            if row.get("published_at") in (None, "")) / len(evidence)
-    ) if evidence else None
+            if row.get("published_at") in (None, ""))
+        if evidence else None)
+    date_unknown_share = (
+        date_unknown_count / len(evidence)) if evidence else None
 
     verdict_runs = 0
     verdict_mismatch = 0
+    provider_calls: list[dict] = []
+    claim_trace_rows: list[dict] = []
+    claim_trace_writer: list[dict] = []
+    trace_query_latencies: list[float] = []
     for row in run_list:
+        trace_items = _agg_trace_items(row.get("stage_trace"))
         outcomes = [str(item.get("outcome") or "")
-                    for item in _agg_trace_items(row.get("stage_trace"))
+                    for item in trace_items
                     if isinstance(item, dict)
                     and str(item.get("stage") or "") == "verdict"]
-        if not outcomes:
-            continue
-        verdict_runs += 1
-        if "corrected" in outcomes:
-            verdict_mismatch += 1
+        if outcomes:
+            verdict_runs += 1
+            if "corrected" in outcomes:
+                verdict_mismatch += 1
+        for item in trace_items:
+            if not isinstance(item, dict):
+                continue
+            stage = str(item.get("stage") or "")
+            if stage == "provider_calls":
+                for call in (item.get("calls") or ()):
+                    if isinstance(call, dict):
+                        provider_calls.append(call)
+                        latency = _agg_number(call.get("latency_ms"))
+                        if latency is not None:
+                            trace_query_latencies.append(latency)
+            elif stage == "claim_trace":
+                for claim_row in (item.get("claims") or ()):
+                    if isinstance(claim_row, dict):
+                        claim_trace_rows.append(claim_row)
+                        for query in (claim_row.get("queries") or ()):
+                            if not isinstance(query, dict):
+                                continue
+                            latency = _agg_number(query.get("latency_ms"))
+                            if latency is not None:
+                                trace_query_latencies.append(latency)
+                writer = item.get("writer")
+                if isinstance(writer, dict):
+                    claim_trace_writer.append(writer)
     verdict_mismatch_share = (
         verdict_mismatch / verdict_runs) if verdict_runs else None
+
+    event_payloads: list[dict] = []
+    for event in events:
+        if str(event.get("event_name") or "") != _AGGREGATE_EVENT:
+            continue
+        event_payloads.append(_agg_json_object(event.get("entity_ids")))
+
+    off_topic_signal = any(
+        "off_topic_sources_dropped" in payload
+        for payload in event_payloads)
+    off_topic_count = (
+        sum(int(payload.get("off_topic_sources_dropped") or 0)
+            for payload in event_payloads)
+        if off_topic_signal else None)
+    off_topic_runs = sum(
+        1 for payload in event_payloads
+        if int(payload.get("off_topic_sources_dropped") or 0) > 0) \
+        if off_topic_signal else None
+    off_topic_share = (
+        off_topic_runs / len(event_payloads)) \
+        if off_topic_signal and event_payloads else None
+
+    source_unreadable_signal = any(
+        "source_unreadable" in payload or "source_extract_failed" in payload
+        for payload in event_payloads)
+    source_unreadable_count = (
+        sum(int(payload.get("source_unreadable") or 0)
+            + int(payload.get("source_extract_failed") or 0)
+            for payload in event_payloads)
+        if source_unreadable_signal else None)
+    source_unreadable_runs = sum(
+        1 for payload in event_payloads
+        if int(payload.get("source_unreadable") or 0) > 0
+        or int(payload.get("source_extract_failed") or 0) > 0) \
+        if source_unreadable_signal else None
+    source_unreadable_share = (
+        source_unreadable_runs / len(event_payloads)) \
+        if source_unreadable_signal and event_payloads else None
+
+    budget_signal = any(
+        "budget_exhausted" in payload
+        or "claims_unchecked_due_to_budget" in payload
+        for payload in event_payloads)
+    budget_runs = sum(
+        1 for payload in event_payloads
+        if bool(payload.get("budget_exhausted"))
+        or int(payload.get("claims_unchecked_due_to_budget") or 0) > 0) \
+        if budget_signal else None
+    budget_exhausted_share = (
+        budget_runs / len(event_payloads)) \
+        if budget_signal and event_payloads else None
+
+    provider_failed_event_signal = any(
+        "provider_timeouts" in payload or "rate_limits" in payload
+        or "claims" in payload for payload in event_payloads)
+    provider_failed_runs = None
+    if provider_failed_event_signal:
+        provider_failed_runs = 0
+        for payload in event_payloads:
+            claim_failure = any(
+                isinstance(claim, dict)
+                and str(claim.get("status_detail") or "")
+                in _AGG_PROVIDER_FAILURE_STATUSES
+                for claim in (payload.get("claims") or ()))
+            if (int(payload.get("provider_timeouts") or 0) > 0
+                    or int(payload.get("rate_limits") or 0) > 0
+                    or claim_failure):
+                provider_failed_runs += 1
+    failed_provider_calls = [
+        call for call in provider_calls
+        if str(call.get("outcome") or "") in ("error", "failed")]
+    if provider_failed_event_signal and event_payloads:
+        provider_failed_count = provider_failed_runs
+        provider_failed_share = provider_failed_runs / len(event_payloads)
+        provider_failed_signal = True
+    elif provider_calls:
+        provider_failed_count = len(failed_provider_calls)
+        provider_failed_share = len(failed_provider_calls) / len(provider_calls)
+        provider_failed_signal = True
+    else:
+        provider_failed_count = None
+        provider_failed_share = None
+        provider_failed_signal = False
+
+    media_partial_signal = any(
+        "media_partial" in payload for payload in event_payloads)
+    media_partial_count = (
+        sum(int(payload.get("media_partial") or 0)
+            for payload in event_payloads)
+        if media_partial_signal else None)
+    media_partial_runs = sum(
+        1 for payload in event_payloads
+        if int(payload.get("media_partial") or 0) > 0) \
+        if media_partial_signal else None
+    media_partial_share = (
+        media_partial_runs / len(event_payloads)) \
+        if media_partial_signal and event_payloads else None
+
+    fallback_signal = any(
+        "fallback_used" in row and row.get("fallback_used") is not None
+        for row in run_list)
+    fallback_count = (
+        sum(1 for row in run_list
+            if bool(row.get("fallback_used")))
+        if fallback_signal else None)
+    fallback_share = (
+        fallback_count / len(run_list)) \
+        if fallback_signal and run_list else None
+
+    coverage: dict[str, int | None] = {}
+    for field in _AGG_COVERAGE_FIELDS:
+        present = any(field in payload for payload in event_payloads)
+        coverage[field] = (
+            sum(int(payload.get(field) or 0) for payload in event_payloads)
+            if present else None)
+    for alias, source in (("extracted_claims", "total_claims"),
+                          ("checked_claims", "claims_searched")):
+        coverage[alias] = coverage.get(source)
+    if coverage.get("total_claims") is not None \
+            and coverage.get("claims_searched") is not None:
+        coverage["unchecked_claims"] = max(
+            0, coverage["total_claims"] - coverage["claims_searched"])
+    else:
+        coverage["unchecked_claims"] = None
+
+    claim_rows: list[dict] = []
+    claim_rows_signal = False
+    for payload in event_payloads:
+        rows = payload.get("claims")
+        if not isinstance(rows, (list, tuple)):
+            continue
+        claim_rows_signal = True
+        for row in rows:
+            if isinstance(row, dict):
+                claim_rows.append(dict(row))
+    if not claim_rows_signal:
+        claim_rows = []
+
+    pages = None
+    if evidence:
+        opened = sum(1 for row in opened_known
+                     if int(row.get("opened") or 0))
+        pages = {
+            "evidence_rows": len(evidence),
+            "known_opened": len(opened_known),
+            "opened": opened,
+            "unopened": len(opened_known) - opened,
+            "opened_unknown": len(evidence) - len(opened_known),
+        }
+
+    provider_stats = None
+    if provider_calls:
+        by_provider: dict[str, int] = {}
+        outcomes: dict[str, dict[str, int]] = {}
+        failure_reasons: dict[str, int] = {}
+        for call in provider_calls:
+            name = str(call.get("provider") or "") or "unknown"
+            outcome = str(call.get("outcome") or "") or "unknown"
+            by_provider[name] = by_provider.get(name, 0) + 1
+            outcomes.setdefault(name, {})
+            outcomes[name][outcome] = outcomes[name].get(outcome, 0) + 1
+            reason = str(call.get("reason") or "")
+            if reason and outcome not in ("ok", "success"):
+                failure_reasons[reason] = failure_reasons.get(reason, 0) + 1
+        provider_stats = {
+            "calls": len(provider_calls),
+            "by_provider": by_provider,
+            "outcomes": outcomes,
+            "failure_reasons": failure_reasons,
+        }
+
+    evidence_decisions = None
+    if claim_trace_rows or claim_trace_writer or claim_rows:
+        relations: dict[str, int] = {}
+        for claim_row in claim_trace_rows:
+            for rel in (claim_row.get("semantic_relations") or ()):
+                if isinstance(rel, dict):
+                    name = str(rel.get("relation") or "") or "unknown"
+                    relations[name] = relations.get(name, 0) + 1
+        roles: dict[str, int] = {}
+        part_reasons: dict[str, int] = {}
+        for claim_row in claim_rows:
+            for name, count in (claim_row.get("roles") or {}).items():
+                roles[str(name)] = roles.get(str(name), 0) + int(count or 0)
+            reason = str(claim_row.get("reason_code")
+                         or claim_row.get("status_detail") or "")
+            if reason:
+                part_reasons[reason] = part_reasons.get(reason, 0) + 1
+        accepted_blocks = sum(
+            int(writer.get("accepted_blocks") or 0)
+            for writer in claim_trace_writer)
+        rejected_runs = sum(
+            1 for writer in claim_trace_writer if writer.get("rejected"))
+        evidence_decisions = {
+            "relations": relations or None,
+            "roles": roles or None,
+            "part_reasons": part_reasons or None,
+            "accepted_blocks": accepted_blocks,
+            "rejected_writer_runs": rejected_runs,
+        }
+
+    def _median(values: list[float]):
+        ordered = sorted(values)
+        mid = len(ordered) // 2
+        if len(ordered) % 2:
+            return ordered[mid]
+        return (ordered[mid - 1] + ordered[mid]) / 2
+
+    stage_latencies: list[float] = []
+    usage_input = 0
+    usage_output = 0
+    usage_calls = 0
+    for stage_row in (stage_rows or ()):
+        row = _agg_mapping(stage_row)
+        duration = _agg_number(row.get("duration_ms"))
+        if duration is not None:
+            stage_latencies.append(duration)
+        payload = _agg_json_object(row.get("usage_json"))
+        usage = _agg_json_object(payload.get("usage")) \
+            if isinstance(payload.get("usage"), dict) else payload
+        tokens_in = _agg_number(usage.get("input_tokens"))
+        tokens_out = _agg_number(usage.get("output_tokens"))
+        if tokens_in is None:
+            tokens_in = _agg_number(row.get("input_tokens"))
+        if tokens_out is None:
+            tokens_out = _agg_number(row.get("output_tokens"))
+        if tokens_in is not None or tokens_out is not None:
+            usage_calls += 1
+            usage_input += int(tokens_in or 0)
+            usage_output += int(tokens_out or 0)
+    latencies = trace_query_latencies + stage_latencies
+    latency = None
+    if latencies:
+        latency = {
+            "samples": len(latencies),
+            "total_ms": sum(latencies),
+            "avg_ms": sum(latencies) / len(latencies),
+            "median_ms": _median(latencies),
+            "max_ms": max(latencies),
+        }
+    model_usage = None
+    if usage_calls:
+        model_usage = {
+            "calls": usage_calls,
+            "input": usage_input,
+            "output": usage_output,
+            "total": usage_input + usage_output,
+        }
+
+    counters = {
+        "off_topic": off_topic_count,
+        "snippet_only": snippet_only_count,
+        "date_unknown": date_unknown_count,
+        "source_unreadable": source_unreadable_count,
+        "budget_exhausted": budget_runs,
+        "provider_failed": provider_failed_count,
+        "entity_collision": None,
+        "media_partial": media_partial_count,
+        "verdict_mismatch": verdict_mismatch if verdict_runs else None,
+        "fallback": fallback_count,
+    }
+    shares = {
+        "off_topic": off_topic_share,
+        "snippet_only": snippet_only_share,
+        "date_unknown": date_unknown_share,
+        "source_unreadable": source_unreadable_share,
+        "budget_exhausted": budget_exhausted_share,
+        "provider_failed": provider_failed_share,
+        "entity_collision": None,
+        "media_partial": media_partial_share,
+        "verdict_mismatch": verdict_mismatch_share,
+        "fallback": fallback_share,
+    }
 
     return {
         "runs": len(run_list),
@@ -1920,9 +2261,23 @@ def aggregate_factcheck_snapshots(runs, evidence_rows=(), event_rows=(), *,
         "execution_cause": execution_cause,
         "snippet_only_share": snippet_only_share,
         "date_unknown_share": date_unknown_share,
+        "off_topic_share": off_topic_share,
+        "source_unreadable_share": source_unreadable_share,
+        "budget_exhausted_share": budget_exhausted_share,
+        "provider_failed_share": provider_failed_share,
         "entity_collision_share": None,
-        "media_partial_share": None,
+        "media_partial_share": media_partial_share,
         "verdict_mismatch_share": verdict_mismatch_share,
+        "fallback_share": fallback_share,
+        "counters": counters,
+        "shares": shares,
+        "coverage": coverage,
+        "claim_rows": claim_rows if claim_rows_signal else None,
+        "pages": pages,
+        "provider_stats": provider_stats,
+        "evidence_decisions": evidence_decisions,
+        "latency": latency,
+        "model_usage": model_usage,
         "limit": limit,
         "truncated": truncated,
     }
@@ -1994,7 +2349,29 @@ async def summarize_factcheck_aggregates(db, *, since_ts: int | None = None,
             events = []
             break
 
+    stage_rows: list[dict] = []
+    stage_event_names = (
+        "temporal_verdict", "temporal_validator", "temporal_verbalize",
+        "factcheck_stage1", "factcheck_stage2", "factcheck_short_reply")
+    for chunk in _agg_chunks(correlation_ids):
+        placeholders = ",".join("?" for _ in chunk)
+        name_placeholders = ",".join("?" for _ in stage_event_names)
+        try:
+            cursor = await conn.execute(
+                "SELECT trace_id, duration_ms, usage_json FROM mca_events "
+                f"WHERE trace_id IN ({placeholders}) AND event_name IN "
+                f"({name_placeholders})",
+                (*chunk, *stage_event_names))
+            stage_rows.extend(dict(row) for row in await cursor.fetchall())
+        except Exception:
+            logger.debug(
+                "[temporal] aggregate: stage events read unavailable — "
+                "latency/usage signal absent")
+            stage_rows = []
+            break
+
     result = aggregate_factcheck_snapshots(
-        runs, evidence, events, limit=limit, truncated=truncated)
+        runs, evidence, events, limit=limit, truncated=truncated,
+        stage_rows=stage_rows)
     result["period"] = period
     return result

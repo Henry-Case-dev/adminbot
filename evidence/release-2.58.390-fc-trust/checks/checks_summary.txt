@@ -1,0 +1,43 @@
+Release 2.58.390 FC-TRUST-01 resume — focused checks on release candidate (base 58faeb54c, candidate ca35a5caf + metadata/evidence edits)
+
+Environment: /scratch/r05-venv312/bin/python (Python 3.12.16), node v22.24.0
+
+1. Focused 6 FC-TRUST test files:
+   pytest -q tests/test_fc_trust_resume_observability.py tests/test_fc_trust_s6_aggregates.py tests/test_fc_trust_s6_aggregate_api.py tests/test_fc_trust_s6_run_link.py tests/test_fc_trust_s5_writer.py tests/test_fc_trust_acceptance.py
+   RESULT: 55 passed, 7 skipped, 2 warnings in 10.09s (rc 0)
+
+2. JS targeted + syntax:
+   node --check web/app.js -> rc 0
+   node tests/js/fc_trust_observability_labels_test.js -> FC-TRUST-OBSERVABILITY-LABELS-OK (rc 0)
+   node tests/js/round1044_temporal_factcheck_ui_test.js -> MCA20-TEMPORAL-UI-OK (rc 0)
+   pytest -q tests/test_webapp_js_unit.py -k fc_trust_observability_labels -> 1 passed, 56 deselected, 1 warning in 2.36s
+
+3. Release tools + version fixture:
+   pytest -q tests/test_release_manifest.py tests/test_r04_04_qrng_matrix.py
+   First run concurrent with other commands: 1 failed, 48 passed
+   (test_release_manifest.py::test_moved_checkout_after_manifest_is_mismatch_with_both_shas
+   returned verified_running_checkout instead of mismatch).
+   Isolated run: 1 passed. Combined rerun: 49 passed, 1 warning in 28.17s (rc 0).
+
+4. Version contract:
+   python -c "from tests.version_contract import assert_version_contract; assert_version_contract()"
+   RESULT: VERSION_CONTRACT_OK
+
+5. Param registry:
+   python tools/gen_param_registry_round1025.py --check
+   RESULT: CHECK OK: реестр 768 == REGISTRY, карта полна, R17-чисто, TSV/map идемпотентны.
+
+6. Compile + diff check:
+   python -m compileall -q services/audit_redaction.py services/database.py services/factcheck_orchestrator.py services/factcheck_planner.py services/factcheck_service.py services/temporal_factcheck.py web/api/routes.py config/settings.py tests/test_r04_04_qrng_matrix.py
+   RESULT: COMPILE_OK
+   git diff --check -> DIFF_CHECK_OK
+
+7. Full tests/test_webapp_js_unit.py (baseline honesty):
+   RESULT: 12 failed, 45 passed, 1 warning in 8.39s (rc 1)
+   Same 12 pre-existing unrelated failures documented in candidate evidence
+   (version 2.58.34/old grid/CSP/analytics); new fc_trust observability test passes.
+
+8. Protected & scope audit:
+   git diff 58faeb54c..HEAD -- config/ -> only APP_VERSION line
+   No prompts/personality/Style/Expression/tariffs/PERMsoc/AGENTS changes;
+   no schema/DDL changes (schema v68 unchanged).

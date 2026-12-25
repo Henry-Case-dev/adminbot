@@ -1468,6 +1468,11 @@ def _build_plan_inner(decision, *, claim_text, max_queries,
             if not public_safe:
                 # unsafe/private query part removed; keep safe queries
                 continue
+            from services import audit_redaction as _audit_redaction
+            if _audit_redaction.contains_secret(qtext):
+                # FCT-905: секрет-подобный фрагмент не уходит во внешний поиск
+                block_reason = block_reason or "sensitive_query_blocked"
+                continue
             purpose = str(getattr(q, "purpose", "base") or "base")
             search_purpose = (QUERY_PURPOSE_REFINE
                               if purpose in ("alternative", "refutation")
@@ -2357,6 +2362,12 @@ class RetrievalOutcome:
             "cancelled": bool(self.cancelled),
             "source_unreadable": int(self.source_unreadable),
             "source_extract_failed": int(self.source_extract_failed),
+            # FCT-702/FCT-903: реальный признак частичной проверки медиа —
+            # часть тезиса из нераспознанного/непроверенного медиа-фрагмента.
+            "media_partial": sum(
+                1 for c in self.claims
+                if bool(getattr(getattr(c, "claim", None),
+                                "unverified_media", False))),
             "query_log_count": sum(len(getattr(c, "queries", ()) or ())
                                    for c in self.claims),
         }

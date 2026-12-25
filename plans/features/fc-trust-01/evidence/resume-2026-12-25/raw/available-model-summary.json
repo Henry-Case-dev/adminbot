@@ -1,0 +1,414 @@
+{
+  "note": "Summary generated from actual result files on candidate e8f3c253b650075dd8bbc26535d82064afbb0801; controlled simulation/agent-model replay per Law 15, not live provider/Telegram.",
+  "cases": [
+    {
+      "case_id": "A1",
+      "result_file": "available-model/replay-results/A1.json",
+      "result_sha256": "edbb8e97402af9a6aff0df26e44cc3dc569b05539d18c6ee98903ce45d1403ba",
+      "status": "completed",
+      "errors": [],
+      "delivered_chars": 423,
+      "delivered_text_preview": "Подтверждается\n\nТут разносить нечего: друг прав, а ты споришь с фактом. 12 апреля 1961 года Юрий Гагарин первым в истории человечества совершил орбитальный полёт вокруг Земли — un.org — первоисточник (пресс-релиз). Это подтверждает официаль",
+      "run_id": "tfr-ec0b8c76d44c4453",
+      "stages": [
+        "target_resolve",
+        "origin_date_resolve",
+        "claim_decompose",
+        "temporal_search",
+        "evidence_validate",
+        "verdict",
+        "verdict",
+        "verbalize",
+        "provider_calls",
+        "claim_trace",
+        "deliver"
+      ],
+      "has_claim_trace": true,
+      "claim_trace_claim_ids": [
+        "c1"
+      ],
+      "writer_text_source": "writer",
+      "deliver_sent": {
+        "text_digest": "93cc402337c949fb31711bad1f0662ee09450a9475f5361d2ebbc0ba35f633a6",
+        "chars": 423
+      },
+      "evidence_urls": [
+        "https://www.un.org/en/observances/human-spaceflight-day",
+        "https://www.nasa.gov/mission/apollo-11/"
+      ],
+      "search_queries": [
+        "Юрий Гагарин первый полёт человека в космос 12 апреля 1961 официальный сайт ООН site:un.org",
+        "Юрий Гагарин первый полёт человека в космос 12 апреля 1961 официальный сайт ООН site:un.org",
+        "Yuri Gagarin first human space flight 1961 official space agency",
+        "Yuri Gagarin first human space flight 1961 official space agency"
+      ],
+      "photo_registration": [],
+      "leak_checks_evidence_and_trace": {
+        "USD/RUB": false,
+        "mironov_chat": false,
+        "anya": false,
+        "Аня": false
+      }
+    },
+    {
+      "case_id": "A14",
+      "result_file": "available-model/replay-results/A14.json",
+      "result_sha256": "7846c674f9806b586b52b4e868d606dbf98527d2d02d2c83848310f41830f205",
+      "status": "completed",
+      "errors": [],
+      "delivered_chars": 570,
+      "delivered_text_preview": "Тут фактчека как такового нет: \"ужасен\" - это твой вкус, такое не проверяется, а \"через пять лет все сайты будут такими\" - прогноз, который сейчас не подтвердить и не опровергнуть. Из публичного контекста: Apple представила Liquid Glass в и",
+      "run_id": "tfr-bc2a2f63dba04e13",
+      "stages": [
+        "target_resolve",
+        "origin_date_resolve",
+        "claim_decompose",
+        "temporal_search",
+        "evidence_validate",
+        "verdict",
+        "verdict",
+        "verbalize",
+        "provider_calls",
+        "claim_trace",
+        "deliver"
+      ],
+      "has_claim_trace": true,
+      "claim_trace_claim_ids": [
+        "c1",
+        "c2"
+      ],
+      "writer_text_source": "writer",
+      "deliver_sent": {
+        "text_digest": "7fcdef8e0bd03d02762ee3c1979fefae421b73123f5d822bbae2b26c09fdd540",
+        "chars": 570
+      },
+      "evidence_urls": [
+        "https://www.apple.com/newsroom/2025/06/apple-introduces-a-delightful-and-elegant-new-software-design/"
+      ],
+      "search_queries": [
+        "Apple Liquid Glass дизайн iOS 26 macOS Tahoe 26 2025 официальный site:apple.com",
+        "Apple Liquid Glass дизайн iOS 26 macOS Tahoe 26 2025 официальный site:apple.com",
+        "Apple представила Liquid Glass новый дизайн iOS 26 iPadOS 26 macOS Tahoe 26 watchOS 26 tvOS 26 site:apple.com",
+        "Apple представила Liquid Glass новый дизайн iOS 26 iPadOS 26 macOS Tahoe 26 watchOS 26 tvOS 26 site:apple.com",
+        "Liquid Glass дизайн Apple критика отзывы 2025",
+        "Liquid Glass дизайн Apple критика отзывы 2025"
+      ],
+      "photo_registration": [],
+      "leak_checks_evidence_and_trace": {
+        "USD/RUB": false,
+        "mironov_chat": false,
+        "anya": false,
+        "Аня": false
+      }
+    },
+    {
+      "case_id": "A2",
+      "result_file": "available-model/replay-results/A2.json",
+      "result_sha256": "93d9d303088ba7f627ccc83f0f19c1d8ded2774d84e0e2f18e24414c5757bd86",
+      "status": "completed",
+      "errors": [],
+      "delivered_chars": 462,
+      "delivered_text_preview": "Не подтверждается\n\nДоказать, что автор прав, не получится: тут он сел в лужу. На официальной странице NASA о миссии Apollo 11 прямо сказано, что первым человеком, ступившим на поверхность Луны, был Нил Армстронг, и произошло это в июле 1969",
+      "run_id": "tfr-11e5a1264ce84361",
+      "stages": [
+        "target_resolve",
+        "origin_date_resolve",
+        "claim_decompose",
+        "temporal_search",
+        "evidence_validate",
+        "verdict",
+        "verdict",
+        "verbalize",
+        "provider_calls",
+        "claim_trace",
+        "deliver"
+      ],
+      "has_claim_trace": true,
+      "claim_trace_claim_ids": [
+        "c1"
+      ],
+      "writer_text_source": "writer",
+      "deliver_sent": {
+        "text_digest": "bf2c556f6d44e5074c1a98db18852607ecd2f39969526581a4af34774a553931",
+        "chars": 462
+      },
+      "evidence_urls": [
+        "https://www.nasa.gov/mission/apollo-11/",
+        "https://www.nasa.gov/news-release/liftoff-nasas-artemis-i-mega-rocket-launches-orion-to-moon/"
+      ],
+      "search_queries": [
+        "Apollo 11 Neil Armstrong first human to walk on the Moon 1969 official NASA site:nasa.gov",
+        "Apollo 11 Neil Armstrong first human to walk on the Moon 1969 official NASA site:nasa.gov",
+        "Yuri Gagarin first human in space orbit Earth 1961 official",
+        "Yuri Gagarin first human in space orbit Earth 1961 official",
+        "кто первым ступил на Луну Аполлон-11 Армстронг 20 июля 1969 site:nasa.gov",
+        "кто первым ступил на Луну Аполлон-11 Армстронг 20 июля 1969 site:nasa.gov"
+      ],
+      "photo_registration": [],
+      "leak_checks_evidence_and_trace": {
+        "USD/RUB": false,
+        "mironov_chat": false,
+        "anya": false,
+        "Аня": false
+      }
+    },
+    {
+      "case_id": "H1_reverse",
+      "result_file": "available-model/replay-results/H1_reverse.json",
+      "result_sha256": "36b01ce3cff4d4733bfe764c2743f78ffbdf4ebac50f19ec6a43eb0b3a5f42b1",
+      "status": "completed",
+      "errors": [],
+      "delivered_chars": 445,
+      "delivered_text_preview": "Подтверждается частично\n\nНет, разносить тут нечего: официальное открытие Сиднейского оперного театра состоялось 20.10.1973, здание открыла королева Елизавета II — mhnsw.au — первоисточник. Версия про 1972 год неверна - даже первое представл",
+      "run_id": "tfr-e9fee6acd91e4429",
+      "stages": [
+        "target_resolve",
+        "origin_date_resolve",
+        "claim_decompose",
+        "temporal_search",
+        "evidence_validate",
+        "verdict",
+        "verdict",
+        "verbalize",
+        "provider_calls",
+        "claim_trace",
+        "deliver"
+      ],
+      "has_claim_trace": true,
+      "claim_trace_claim_ids": [
+        "c1",
+        "c2"
+      ],
+      "writer_text_source": "writer",
+      "deliver_sent": {
+        "text_digest": "dbe108d809375a5e8ce0f773310348d8c43edc2bd20514c73a8c7efa17fb05f2",
+        "chars": 445
+      },
+      "evidence_urls": [
+        "https://mhnsw.au/opening-of-the-sydney-opera-house/",
+        "https://www.sydneyoperahouse.com/our-story/50-years-extraordinary-moments"
+      ],
+      "search_queries": [
+        "Сиднейский оперный театр официальное открытие 20 октября 1973 года официальный сайт site:sydneyoperahouse.com",
+        "Сиднейский оперный театр официальное открытие 20 октября 1973 года официальный сайт site:sydneyoperahouse.com",
+        "Sydney Opera House official opening 20 October 1973 Queen Elizabeth II Museums of History NSW site:mhnsw.au",
+        "Sydney Opera House official opening 20 October 1973 Queen Elizabeth II Museums of History NSW site:mhnsw.au",
+        "Sydney Opera House opening 1972 or 1973 official date history first performance 28 September 1973",
+        "Sydney Opera House opening 1972 or 1973 official date history first performance 28 September 1973"
+      ],
+      "photo_registration": [],
+      "leak_checks_evidence_and_trace": {
+        "USD/RUB": false,
+        "mironov_chat": false,
+        "anya": false,
+        "Аня": false
+      }
+    },
+    {
+      "case_id": "R1_mironov_forward_calendar",
+      "result_file": "available-model/results/R1_mironov_forward_calendar.json",
+      "result_sha256": "4ad1b69216f05630f8111003ac187dc7a0703e8bf15ca5845e3f6b75a534bd46",
+      "status": "completed",
+      "errors": [],
+      "delivered_chars": 550,
+      "delivered_text_preview": "Подтверждается\n\nПост от 10.11.2026 не врёт в главном: Сергей Миронов действительно предложил перенести часть новогодних выходных на май 2027 года — example.org — пересказ, example.org — пересказ. Но это именно предложение - решение пока не ",
+      "run_id": "tfr-df9896f6237548cb",
+      "stages": [
+        "target_resolve",
+        "origin_date_resolve",
+        "claim_decompose",
+        "temporal_search",
+        "evidence_validate",
+        "verdict",
+        "verdict",
+        "verbalize",
+        "provider_calls",
+        "claim_trace",
+        "deliver"
+      ],
+      "has_claim_trace": true,
+      "claim_trace_claim_ids": [
+        "c1"
+      ],
+      "writer_text_source": "writer",
+      "deliver_sent": {
+        "text_digest": "7d37b21ec0d0c2bac7d2c39d8d1444093d4bc3bc464a86d6ebc1f7f81ba404f6",
+        "chars": 550
+      },
+      "evidence_urls": [
+        "https://example.org/mironov-proposal-2026-11-10",
+        "https://example.org/news/2026-11-11-mironov-may-holidays"
+      ],
+      "search_queries": [
+        "Сергей Миронов предложил перенести новогодние выходные на май 2027 года",
+        "Сергей Миронов предложил перенести новогодние выходные на май 2027 года",
+        "Миронов инициатива перенос новогодних каникул май 2027",
+        "Миронов инициатива перенос новогодних каникул май 2027"
+      ],
+      "photo_registration": [
+        {
+          "message_id": 1101,
+          "photo_file": "mironov_calendar_2027.png",
+          "sha256": "2bf67d836a8ae1f2c37fdb73ed56cfa74123702b9ee10a59bd030cf262ea3ee3",
+          "registered_asset_ids": [
+            "5cb9a2efe4bce355f122e663bb55b5ed"
+          ]
+        }
+      ],
+      "leak_checks_evidence_and_trace": {
+        "USD/RUB": false,
+        "mironov_chat": false,
+        "anya": false,
+        "Аня": false
+      }
+    },
+    {
+      "case_id": "R2_mironov_text_only",
+      "result_file": "available-model/results/R2_mironov_text_only.json",
+      "result_sha256": "1b655d6a13608626af75776e519de21436449eb14f997c36cf1ec2187d52ab27",
+      "status": "completed",
+      "errors": [],
+      "delivered_chars": 395,
+      "delivered_text_preview": "Подтверждается\n\nПост от 10.11.2026 не врёт в главном: Сергей Миронов действительно предложил перенести часть новогодних выходных на май 2027 года — example.org — пересказ, example.org — пересказ. Но это именно предложение - решение пока не ",
+      "run_id": "tfr-a2f8e44bfb674eeb",
+      "stages": [
+        "target_resolve",
+        "origin_date_resolve",
+        "claim_decompose",
+        "temporal_search",
+        "evidence_validate",
+        "verdict",
+        "verdict",
+        "verbalize",
+        "provider_calls",
+        "claim_trace",
+        "deliver"
+      ],
+      "has_claim_trace": true,
+      "claim_trace_claim_ids": [
+        "c1"
+      ],
+      "writer_text_source": "writer",
+      "deliver_sent": {
+        "text_digest": "098b5ac3eed227aad70f887d042bb01dd3a381d9635730c475a84a9a7a280c06",
+        "chars": 395
+      },
+      "evidence_urls": [
+        "https://example.org/mironov-proposal-2026-11-10",
+        "https://example.org/news/2026-11-11-mironov-may-holidays"
+      ],
+      "search_queries": [
+        "Сергей Миронов предложил перенести новогодние выходные на май 2027 года",
+        "Сергей Миронов предложил перенести новогодние выходные на май 2027 года",
+        "Миронов инициатива перенос новогодних каникул май 2027",
+        "Миронов инициатива перенос новогодних каникул май 2027"
+      ],
+      "photo_registration": [],
+      "leak_checks_evidence_and_trace": {
+        "USD/RUB": false,
+        "mironov_chat": false,
+        "anya": false,
+        "Аня": false
+      }
+    },
+    {
+      "case_id": "R3_future_rule_document",
+      "result_file": "available-model/results/R3_future_rule_document.json",
+      "result_sha256": "0ffef65bdd270c3cb7d8a34fd6ea5d97af2a94c96a78fa4d787b1b1088c1ea73",
+      "status": "completed",
+      "errors": [],
+      "delivered_chars": 319,
+      "delivered_text_preview": "Подтверждается частично\n\nДокумент-то сегодня опубликован, — example.org — первоисточник (пресс-релиз) но сбор с 1 января 2028 года ещё не введён: в проекте постановления его только предлагают ввести, решение не принято, правило пока не дейс",
+      "run_id": "tfr-1148f43ae0f24354",
+      "stages": [
+        "target_resolve",
+        "origin_date_resolve",
+        "claim_decompose",
+        "temporal_search",
+        "evidence_validate",
+        "verdict",
+        "verdict",
+        "verbalize",
+        "provider_calls",
+        "claim_trace",
+        "deliver"
+      ],
+      "has_claim_trace": true,
+      "claim_trace_claim_ids": [
+        "c1",
+        "c2"
+      ],
+      "writer_text_source": "writer",
+      "deliver_sent": {
+        "text_digest": "f78c55475bdee0d065177a084a83a9f823e0e09b39ac28de3a1e2104a0b1320d",
+        "chars": 319
+      },
+      "evidence_urls": [
+        "https://example.org/future-rule-2026-12-21",
+        "https://example.org/usd-rub-2026-11-10"
+      ],
+      "search_queries": [
+        "21 декабря 2026 опубликован проект постановления сбор за выбросы 2028",
+        "21 декабря 2026 опубликован проект постановления сбор за выбросы 2028",
+        "сбор за выбросы 1 января 2028 проект постановления правительства",
+        "сбор за выбросы 1 января 2028 проект постановления правительства"
+      ],
+      "photo_registration": [],
+      "leak_checks_evidence_and_trace": {
+        "USD/RUB": true,
+        "mironov_chat": false,
+        "anya": false,
+        "Аня": false
+      }
+    },
+    {
+      "case_id": "R4_mironov_paraphrase",
+      "result_file": "available-model/results/R4_mironov_paraphrase.json",
+      "result_sha256": "44f64d7c7c5cf27ed8fda01f3df6d74f914cbfa964d6f91a37250f96de85fffb",
+      "status": "completed",
+      "errors": [],
+      "delivered_chars": 345,
+      "delivered_text_preview": "Подтверждается\n\nДа, это правда: Сергей Миронов действительно выступил с инициативой сделать майские праздники длиннее за счёт части новогодних каникул в 2027 году — example.org — пересказ, example.org — пересказ. Но это именно предложение, ",
+      "run_id": "tfr-a2e1e05032e7456f",
+      "stages": [
+        "target_resolve",
+        "origin_date_resolve",
+        "claim_decompose",
+        "temporal_search",
+        "evidence_validate",
+        "verdict",
+        "verdict",
+        "verbalize",
+        "provider_calls",
+        "claim_trace",
+        "deliver"
+      ],
+      "has_claim_trace": true,
+      "claim_trace_claim_ids": [
+        "c1"
+      ],
+      "writer_text_source": "writer",
+      "deliver_sent": {
+        "text_digest": "2258b26ca2eefb67721545a82ddf110ada59ce42a77b9fbadcb58569ffd70279",
+        "chars": 345
+      },
+      "evidence_urls": [
+        "https://example.org/news/2026-11-11-mironov-may-holidays",
+        "https://example.org/mironov-proposal-2026-11-10"
+      ],
+      "search_queries": [
+        "Миронов майские праздники длиннее новогодние каникулы 2027",
+        "Миронов майские праздники длиннее новогодние каникулы 2027",
+        "Сергей Миронов инициатива удлинить майские праздники 2027",
+        "Сергей Миронов инициатива удлинить майские праздники 2027"
+      ],
+      "photo_registration": [],
+      "leak_checks_evidence_and_trace": {
+        "USD/RUB": false,
+        "mironov_chat": false,
+        "anya": false,
+        "Аня": false
+      }
+    }
+  ]
+}

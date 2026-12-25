@@ -1,0 +1,22 @@
+candidate ca35a5caf (product b5d1dda52) -> release metadata/evidence commit on release/2.58.390
+base deploy-evidence 58faeb54c26427776b8c2d4135cf98453d986b98 (production 2.58.389 product ab2b59349)
+product/test diff vs base:
+ config/settings.py                             |   2 +-
+ services/audit_redaction.py                    |  52 +++
+ services/database.py                           |  16 +-
+ services/factcheck_orchestrator.py             |  10 +-
+ services/factcheck_planner.py                  |  11 +
+ services/factcheck_service.py                  | 333 +++++++++++++++
+ services/temporal_factcheck.py                 | 417 ++++++++++++++++++-
+ tests/js/fc_trust_observability_labels_test.js | 259 ++++++++++++
+ tests/test_fc_trust_resume_observability.py    | 549 +++++++++++++++++++++++++
+ tests/test_fc_trust_s5_writer.py               |   4 +-
+ tests/test_fc_trust_s6_aggregate_api.py        |  69 ++++
+ tests/test_r04_04_qrng_matrix.py               |   2 +-
+ tests/test_webapp_js_unit.py                   |   6 +
+ web/api/routes.py                              |  30 +-
+ web/app.js                                     | 243 ++++++++++-
+ web/index.html                                 |  17 +-
+ web/static/app.css                             |  17 +
+ 17 files changed, 1989 insertions(+), 48 deletions(-)
+protected paths diff vs base: 0 (config/ only APP_VERSION line; no prompts/personality/Style/Expression/tariffs/PERMsoc/AGENTS changes)

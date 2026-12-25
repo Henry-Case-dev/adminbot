@@ -231,6 +231,72 @@ class TestAggregateApi:
             db.close()
 
 
+class _FakeDetailDB:
+    """Минимальный read-only адаптер для detail-endpoint."""
+
+    def __init__(self, run, evidence):
+        self.run = run
+        self.evidence = evidence
+
+    async def get_factcheck_run(self, run_id):
+        if self.run and self.run.get("run_id") == run_id:
+            return self.run
+        return None
+
+    async def get_factcheck_evidence(self, run_id):
+        return list(self.evidence or [])
+
+
+class TestRunDetailApi:
+    def test_detail_requires_global_admin_and_masks_secrets(
+            self, monkeypatch):
+        secret = "api_key=LEAKCANARY777"
+        run = {
+            "run_id": "r-detail", "created_at": 200,
+            "claim_text": f"Тезис {secret}",
+            "verdict_text": f"Ответ {secret}",
+            "stage_trace": json.dumps([
+                {"stage": "verdict", "outcome": "success"},
+                {"stage": "claim_trace", "outcome": "success",
+                 "target": {"claim_digest": "a" * 64},
+                 "claims": [{"claim_id": "c1", "queries": [
+                     {"text": "безопасный запрос", "provider": "fake"}]}],
+                 "writer": {"payload_digest": "b" * 64,
+                            "payload_chars": 42,
+                            "accepted_blocks": 1, "rejected": False}},
+            ]),
+        }
+        evidence = [{
+            "evidence_id": "ev-1", "claim_part": "c1",
+            "url": "https://source.example/page",
+            "support": f"выдержка {secret}",
+            "relation": "supports", "opened": 1,
+            "strength": "direct",
+        }]
+        db = _FakeDetailDB(run, evidence)
+        client = _client(monkeypatch, db)
+        assert client.get(
+            "/api/factcheck/temporal/runs/r-detail").status_code == 401
+        denied = client.get(
+            "/api/factcheck/temporal/runs/r-detail",
+            headers=_hdr(USER_ID))
+        assert denied.status_code == 403
+        resp = client.get(
+            "/api/factcheck/temporal/runs/r-detail", headers=_hdr())
+        assert resp.status_code == 200
+        body = resp.text
+        assert "LEAKCANARY777" not in body
+        assert "***" in body
+        data = resp.json()
+        run_out = data["run"]
+        assert run_out["claim_trace"]["claims"][0]["claim_id"] == "c1"
+        assert run_out["claim_trace"]["writer"]["payload_digest"] == "b" * 64
+        ev = data["evidence"][0]
+        assert ev["evidence_id"] == "ev-1"
+        assert ev["opened"] == 1
+        assert ev["strength"] == "direct"
+
+
 class TestRoutesPin:
     def test_routes_contract_intact_with_new_endpoint(self):
         # routes.py не пинится sha256 (устранён механический re-pin
@@ -264,6 +330,9 @@ class TestUiStructure:
         assert "temporalAggregateText: function" in js
         assert "data-fc-aggregate" in html
         assert "temporalAggregateText()" in html
+        assert "temporalTraceLines: function" in js
+        assert "data-fc-claim-trace" in html
+        assert "temporalTraceLines()" in html
         # оговорка для отсутствующего сигнала — без выдуманного нуля
         assert "не измеряется" in js
 
