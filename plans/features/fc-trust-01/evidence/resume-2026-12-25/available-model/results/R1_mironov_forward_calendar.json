@@ -1,0 +1,682 @@
+{
+  "case_id": "R1_mironov_forward_calendar",
+  "started_at_utc": "2026-12-25T01:14:33.156172+00:00",
+  "run_date": "2026-12-21T12:00:00+00:00",
+  "status": "completed",
+  "errors": [],
+  "photo_registration": [
+    {
+      "message_id": 1101,
+      "photo_file": "mironov_calendar_2027.png",
+      "sha256": "2bf67d836a8ae1f2c37fdb73ed56cfa74123702b9ee10a59bd030cf262ea3ee3",
+      "registered_asset_ids": [
+        "5cb9a2efe4bce355f122e663bb55b5ed"
+      ]
+    }
+  ],
+  "finished_at_utc": "2026-12-25T01:14:33.862816+00:00",
+  "delivered": {
+    "raw_text": "<b>Подтверждается</b>\n\nПост от 10.11.2026 не врёт в главном: Сергей Миронов действительно предложил перенести часть новогодних выходных на май 2027 года — <a href=\"https://example.org/mironov-proposal-2026-11-10\">example.org</a> — пересказ, <a href=\"https://example.org/news/2026-11-11-mironov-may-holidays\">example.org</a> — пересказ. Но это именно предложение - решение пока не принято, действующий календарь 2027 года не изменён. И не путай дату публикации 10.11.2026 с маем 2027: речь о будущей инициативе, а не о принятом решении. Содержимое картинки с календарём отдельно не проверено.\n\n<i>На изображении мог быть текст, но распознавание ещё не готово — проверен только текст публикации.</i>",
+    "visible_text": "Подтверждается\n\nПост от 10.11.2026 не врёт в главном: Сергей Миронов действительно предложил перенести часть новогодних выходных на май 2027 года — example.org — пересказ, example.org — пересказ. Но это именно предложение - решение пока не принято, действующий календарь 2027 года не изменён. И не путай дату публикации 10.11.2026 с маем 2027: речь о будущей инициативе, а не о принятом решении. Содержимое картинки с календарём отдельно не проверено.\n\nНа изображении мог быть текст, но распознавание ещё не готово — проверен только текст публикации.",
+    "chunks": [
+      "<b>Подтверждается</b>\n\nПост от 10.11.2026 не врёт в главном: Сергей Миронов действительно предложил перенести часть новогодних выходных на май 2027 года — <a href=\"https://example.org/mironov-proposal-2026-11-10\">example.org</a> — пересказ, <a href=\"https://example.org/news/2026-11-11-mironov-may-holidays\">example.org</a> — пересказ. Но это именно предложение - решение пока не принято, действующий календарь 2027 года не изменён. И не путай дату публикации 10.11.2026 с маем 2027: речь о будущей инициативе, а не о принятом решении. Содержимое картинки с календарём отдельно не проверено.\n\n<i>На изображении мог быть текст, но распознавание ещё не готово — проверен только текст публикации.</i>"
+    ],
+    "bot_calls": [
+      {
+        "method": "SendChatAction",
+        "chat_id": -1005778012842,
+        "action": "typing"
+      },
+      {
+        "method": "SendMessage",
+        "chat_id": -1005778012842,
+        "text": "<b>Подтверждается</b>\n\nПост от 10.11.2026 не врёт в главном: Сергей Миронов действительно предложил перенести часть новогодних выходных на май 2027 года — <a href=\"https://example.org/mironov-proposal-2026-11-10\">example.org</a> — пересказ, <a href=\"https://example.org/news/2026-11-11-mironov-may-holidays\">example.org</a> — пересказ. Но это именно предложение - решение пока не принято, действующий календарь 2027 года не изменён. И не путай дату публикации 10.11.2026 с маем 2027: речь о будущей инициативе, а не о принятом решении. Содержимое картинки с календарём отдельно не проверено.\n\n<i>На изображении мог быть текст, но распознавание ещё не готово — проверен только текст публикации.</i>",
+        "parse_mode": "HTML",
+        "reply_to_message_id": 1101,
+        "sent_message_id": 1001
+      }
+    ],
+    "ledger_rows": [
+      {
+        "output_id": 1,
+        "bot_user_id": 42,
+        "chat_id": -1005778012842,
+        "tg_message_id": 1001,
+        "revision_no": 1,
+        "sent_at": 1797854400,
+        "parent_message_ref": "tg:1101",
+        "output_kind": "rich_message",
+        "content_text": "Подтверждается\n\nПост от 10.11.2026 не врёт в главном: Сергей Миронов действительно предложил перенести часть новогодних выходных на май 2027 года — example.org — пересказ, example.org — пересказ. Но это именно предложение - решение пока не принято, действующий календарь 2027 года не изменён. И не путай дату публикации 10.11.2026 с маем 2027: речь о будущей инициативе, а не о принятом решении. Содержимое картинки с календарём отдельно не проверено.\n\nНа изображении мог быть текст, но распознавание ещё не готово — проверен только текст публикации.",
+        "content_ref": null,
+        "content_hash": "2c481907e08256cc0060f3dbbf5266087b6b62b84297f6f4c7a55d98f2d453dc",
+        "correlation_id": "feda1436e87a46faa7a39b44bf486fe8",
+        "source_feature": "factcheck",
+        "delivery_status": "delivered",
+        "created_at": 1797854400
+      }
+    ]
+  },
+  "factcheck_runs": [
+    {
+      "run_id": "tfr-df9896f6237548cb",
+      "access_scope": "chat:-1005778012842",
+      "chat_id": -1005778012842,
+      "trigger_tg_message_id": 5000,
+      "target_tg_message_id": 1101,
+      "target_revision": 1,
+      "target_content_hash": "df79de32764e9c70b0ed3f21411bffdff5c00b509d65108f7acb4d0cf524da2c",
+      "claim_text": "Депутат Сергей Миронов предложил перенести часть новогодних выходных на май 2027 года. Депутат Сергей Миронов предложил перенести часть новогодних выходных на май 2027 года",
+      "claim_span": null,
+      "source_type": "text",
+      "attribution": {
+        "author": "Канал «Право и календарь»"
+      },
+      "origin_type": "channel",
+      "repost_received_at": 1794312000,
+      "original_published_at": 1794312000,
+      "original_published_precision": "day",
+      "claim_period_from": null,
+      "claim_period_to": null,
+      "date_source": "telegram_origin",
+      "date_timezone": null,
+      "date_uncertainty": {},
+      "requested_mode": "contextual",
+      "assessment_mode": "contextual",
+      "analysis_as_of": 1797854400,
+      "related_asset_id": null,
+      "related_analysis_revision": null,
+      "factual_verdict": "supported",
+      "temporal_status": "current",
+      "evaluated_period": {
+        "from": 1809129600,
+        "precision": "month",
+        "to": 1809129600
+      },
+      "verdict_text": "Пост от 10.11.2026 не врёт в главном: Сергей Миронов действительно предложил перенести часть новогодних выходных на май 2027 года. Но это именно предложение - решение пока не принято, действующий календарь 2027 года не изменён. И не путай дату публикации 10.11.2026 с маем 2027: речь о будущей инициативе, а не о принятом решении. Содержимое картинки с календарём отдельно не проверено.",
+      "verdict_uncertainty": {
+        "summary": "Установлено, что 10.11.2026 Миронов предложил перенести часть новогодних выходных на май 2027 года; это предложение, решение не принято. Дата публикации 10.11.2026 отделена от периода мая 2027 года. Содержимое изображения календаря отдельно не проверялось.",
+        "verified_blocks": [
+          {
+            "claim_ids": [
+              "c1"
+            ],
+            "evidence_ids": [
+              "ev-1",
+              "ev-2"
+            ],
+            "non_factual": false,
+            "text": "Пост от 10.11.2026 не врёт в главном: Сергей Миронов действительно предложил перенести часть новогодних выходных на май 2027 года. "
+          },
+          {
+            "claim_ids": [
+              "c1"
+            ],
+            "evidence_ids": [
+              "ev-1",
+              "ev-2"
+            ],
+            "non_factual": false,
+            "text": "Но это именно предложение - решение пока не принято, действующий календарь 2027 года не изменён. "
+          },
+          {
+            "claim_ids": [
+              "c1"
+            ],
+            "evidence_ids": [
+              "ev-1"
+            ],
+            "non_factual": false,
+            "text": "И не путай дату публикации 10.11.2026 с маем 2027: речь о будущей инициативе, а не о принятом решении. "
+          },
+          {
+            "claim_ids": [],
+            "evidence_ids": [],
+            "non_factual": true,
+            "text": "Содержимое картинки с календарём отдельно не проверено."
+          }
+        ]
+      },
+      "stage_trace": [
+        {
+          "outcome": "success",
+          "stage": "target_resolve"
+        },
+        {
+          "outcome": "success",
+          "stage": "origin_date_resolve"
+        },
+        {
+          "outcome": "success",
+          "stage": "claim_decompose"
+        },
+        {
+          "outcome": "success",
+          "reason": "unified_retrieval",
+          "stage": "temporal_search"
+        },
+        {
+          "outcome": "success",
+          "stage": "evidence_validate"
+        },
+        {
+          "outcome": "success",
+          "stage": "verdict"
+        },
+        {
+          "outcome": "validated",
+          "stage": "verdict"
+        },
+        {
+          "outcome": "success",
+          "stage": "verbalize"
+        },
+        {
+          "calls": [
+            {
+              "latency_ms": 1,
+              "outcome": "ok",
+              "provider": "controlled_search",
+              "query": "Сергей Миронов предложил перенести новогодние выходные на май 2027 года",
+              "reason": "ok"
+            },
+            {
+              "latency_ms": 1,
+              "outcome": "ok",
+              "provider": "controlled_search",
+              "query": "Миронов инициатива перенос новогодних каникул май 2027",
+              "reason": "ok"
+            }
+          ],
+          "outcome": "success",
+          "search_status": "provider_ok",
+          "stage": "provider_calls"
+        },
+        {
+          "claims": [
+            {
+              "candidates": [
+                {
+                  "doc_id": "doc-1",
+                  "opened": true,
+                  "parts_count": 4,
+                  "support_chars": 489,
+                  "support_digest": "968ac9bb4e59fce87dfe6fa3459feff0b576189e28765f665a73c62dbe7fd0c4",
+                  "title_chars": 70,
+                  "title_digest": "277fabb1534ec0537ba826515657f44d78f0e5928d76d63c551a5868505758bf",
+                  "url": "https://example.org/mironov-proposal-2026-11-10",
+                  "version": "dd3fa092b9545997"
+                },
+                {
+                  "doc_id": "doc-2",
+                  "opened": true,
+                  "parts_count": 3,
+                  "support_chars": 300,
+                  "support_digest": "96ece90d698c4caf1f14dbd611e1cc0b49f430a5f3c99525fbd1fb7dab228750",
+                  "title_chars": 83,
+                  "title_digest": "80d894dfa3fa3383d6582447513071e1c3788d3b402d02e05493fb589186ae6f",
+                  "url": "https://example.org/news/2026-11-11-mironov-may-holidays",
+                  "version": "5e8f28386a7af935"
+                }
+              ],
+              "claim_chars": 85,
+              "claim_digest": "de067fe8f6f51b7ba6333f7ada30daa3b589a7b51b43e0e1022527d42084b7fe",
+              "claim_id": "c1",
+              "claim_type": "fact",
+              "fetched_passages": [
+                {
+                  "doc_id": "doc-1",
+                  "evidence_id": "ev-1",
+                  "opened": true,
+                  "passage_chars": 489,
+                  "passage_digest": "968ac9bb4e59fce87dfe6fa3459feff0b576189e28765f665a73c62dbe7fd0c4",
+                  "published_at": 1794301200,
+                  "relation": "supports",
+                  "strength": "direct",
+                  "url": "https://example.org/mironov-proposal-2026-11-10"
+                },
+                {
+                  "doc_id": "doc-2",
+                  "evidence_id": "ev-2",
+                  "opened": true,
+                  "passage_chars": 300,
+                  "passage_digest": "96ece90d698c4caf1f14dbd611e1cc0b49f430a5f3c99525fbd1fb7dab228750",
+                  "published_at": 1794393000,
+                  "relation": "supports",
+                  "strength": "direct",
+                  "url": "https://example.org/news/2026-11-11-mironov-may-holidays"
+                }
+              ],
+              "part_verdict": {
+                "budget_exhausted": false,
+                "claim_outcome": "confirmed",
+                "claim_reason": "",
+                "evidence_refs": [
+                  "ev-1",
+                  "ev-1",
+                  "ev-2"
+                ],
+                "factual_verdict": "supported",
+                "gap_note": "",
+                "provider_status": [
+                  "controlled_search:ok",
+                  "controlled_search:ok"
+                ],
+                "search_status": "source_read",
+                "status_detail": "verified"
+              },
+              "provider_status": [
+                "controlled_search:ok",
+                "controlled_search:ok"
+              ],
+              "queries": [
+                {
+                  "attempts": [
+                    {
+                      "outcome": "ok",
+                      "provider": "controlled_search",
+                      "reason": "ok"
+                    }
+                  ],
+                  "cause": "",
+                  "intent": "entity_check",
+                  "latency_ms": 0,
+                  "outcome": "ok",
+                  "provider": "controlled_search",
+                  "purpose": "base",
+                  "text": "Сергей Миронов предложил перенести новогодние выходные на май 2027 года"
+                },
+                {
+                  "attempts": [
+                    {
+                      "outcome": "ok",
+                      "provider": "controlled_search",
+                      "reason": "ok"
+                    }
+                  ],
+                  "cause": "",
+                  "intent": "temporal_context",
+                  "latency_ms": 0,
+                  "outcome": "ok",
+                  "provider": "controlled_search",
+                  "purpose": "refine",
+                  "text": "Миронов инициатива перенос новогодних каникул май 2027"
+                }
+              ],
+              "semantic_relations": [
+                {
+                  "assertion_type": "report_fact",
+                  "doc_id": "doc-1",
+                  "material_role": "original",
+                  "modality": "fact",
+                  "negation": false,
+                  "origin_chain": "публикация о предложении депутата",
+                  "part_id": "part-2",
+                  "publication_kind": "secondary_report",
+                  "quote_chars": 106,
+                  "quote_digest": "5da2724f9d312ca8fc6e81eac029c178eaf567d41d53be091321c054063559b4",
+                  "rationale_chars": 133,
+                  "rationale_digest": "6f9430135d09c45f9860cd73ceed9ea1ded62b0781c57a8abc4cec569249af8b",
+                  "relation": "support",
+                  "source_dates": "2026-11-10"
+                },
+                {
+                  "assertion_type": "report_fact",
+                  "doc_id": "doc-1",
+                  "material_role": "original",
+                  "modality": "fact",
+                  "negation": false,
+                  "origin_chain": "публикация о предложении депутата",
+                  "part_id": "part-3",
+                  "publication_kind": "secondary_report",
+                  "quote_chars": 160,
+                  "quote_digest": "ec1e39941f6a86a0216e3d2633cb2e0de6223591110db07592dc1bd60a36336a",
+                  "rationale_chars": 103,
+                  "rationale_digest": "6617a8e301dfa07f8b4f407ff797f9ded6e66f8ce4c3d84461f0f7a2e9ac8d09",
+                  "relation": "support",
+                  "source_dates": "2026-11-10"
+                },
+                {
+                  "assertion_type": "report_fact",
+                  "doc_id": "doc-2",
+                  "material_role": "original",
+                  "modality": "fact",
+                  "negation": false,
+                  "origin_chain": "независимое издание о той же инициативе",
+                  "part_id": "part-2",
+                  "publication_kind": "secondary_report",
+                  "quote_chars": 131,
+                  "quote_digest": "506bb50f6e8c05eea2834dd02593f1a782c6ee78cb30e97fd3c57d94d7ba3165",
+                  "rationale_chars": 151,
+                  "rationale_digest": "5003d8962b1ecf9e8e1ad7e0a672faab34e210a71053829d12416f2f41a3eaf4",
+                  "relation": "support",
+                  "source_dates": "2026-11-11"
+                }
+              ]
+            }
+          ],
+          "final_verdict": {
+            "factual_verdict": "supported",
+            "fallback_used": false,
+            "parts_count": 1,
+            "reason": null,
+            "temporal_status": "current",
+            "uncertainty_keys": [
+              "summary",
+              "verified_blocks"
+            ]
+          },
+          "outcome": "success",
+          "search_status": "provider_ok",
+          "stage": "claim_trace",
+          "target": {
+            "chat_id": -1005778012842,
+            "claim_chars": 172,
+            "claim_digest": "c1bfe8464744bfc356a2374e17ab55bedce5ef24a8f566d82137ac15e3023efc",
+            "source_type": "text",
+            "target_tg_message_id": 1101,
+            "trigger_tg_message_id": 5000
+          },
+          "writer": {
+            "accepted_blocks": 4,
+            "payload_anchors": {
+              "claim_ids": [
+                "c1"
+              ],
+              "evidence_count": 2,
+              "evidence_ids": [
+                "ev-1",
+                "ev-2"
+              ],
+              "has_fallback_note": false,
+              "has_limit_note": false,
+              "has_partial": false,
+              "keys": [
+                "caveats",
+                "claim",
+                "claims",
+                "counterpoint",
+                "dates",
+                "evidence",
+                "freshness",
+                "numbers",
+                "original_material",
+                "parts",
+                "period",
+                "server_time",
+                "user_request",
+                "verdict"
+              ]
+            },
+            "payload_chars": 5409,
+            "payload_digest": "d102785bd558985b33d3c8146cd00511902ff243ad2b50599b53857c06bb59ab",
+            "rejected": false,
+            "text_source": "writer",
+            "verdict_text_chars": 386,
+            "verdict_text_digest": "a1a21beaa63706b4c929f395d637c99ffbd15e45c68913a67cb45e936693aa57"
+          }
+        },
+        {
+          "stage": "deliver",
+          "outcome": "success",
+          "sent": {
+            "text_digest": "7d37b21ec0d0c2bac7d2c39d8d1444093d4bc3bc464a86d6ebc1f7f81ba404f6",
+            "chars": 550
+          }
+        }
+      ],
+      "fallback_used": 0,
+      "cache_hit": 0,
+      "pipeline_version": "tf3",
+      "tz_resolution_version": "tzr1",
+      "reason": null,
+      "revision": 1,
+      "created_at": 1797854400,
+      "updated_at": 1797854400,
+      "correlation_id": "feda1436e87a46faa7a39b44bf486fe8"
+    }
+  ],
+  "factcheck_evidence": [
+    {
+      "id": 1,
+      "run_id": "tfr-df9896f6237548cb",
+      "claim_part": "c1",
+      "url": "https://example.org/mironov-proposal-2026-11-10",
+      "support": "Миронов предложил перенести часть новогодних выходных на май 2027 года\n\n10 ноября 2026 года депутат Сергей Миронов предложил перенести часть новогодних выходных на май 2027 года.\n\nПо словам авторов инициативы, речь идёт именно о предложении: решение о переносе пока не принято, действующий производственный календарь на 2027 год не изменён.\n\nДокумент с производственным календарём на 2027 год опубликован отдельно и показывает базовое распределение праздничных дней до возможных изменений.",
+      "source_ref": null,
+      "published_at": 1794301200,
+      "published_at_source": null,
+      "retrieved_at": 1797854400,
+      "temporal_relevance": null,
+      "relation": "supports",
+      "source_kind": "secondary",
+      "created_at": 1797854400,
+      "evidence_id": "ev-1",
+      "opened": 1,
+      "strength": "direct"
+    },
+    {
+      "id": 2,
+      "run_id": "tfr-df9896f6237548cb",
+      "claim_part": "c1",
+      "url": "https://example.org/news/2026-11-11-mironov-may-holidays",
+      "support": "Парламентарий Миронов выступил с инициативой удлинить майские праздники в 2027 году\n\nПарламентарий Сергей Миронов выступил с инициативой сделать майские праздники длиннее за счёт части новогодних каникул в 2027 году.\n\nИнициатива находится на обсуждении; окончательное решение по календарю не принято.",
+      "source_ref": null,
+      "published_at": 1794393000,
+      "published_at_source": null,
+      "retrieved_at": 1797854400,
+      "temporal_relevance": null,
+      "relation": "supports",
+      "source_kind": "secondary",
+      "created_at": 1797854400,
+      "evidence_id": "ev-2",
+      "opened": 1,
+      "strength": "direct"
+    }
+  ],
+  "provenance_source_refs": [],
+  "provenance_evidence_links": [],
+  "mca_events": [],
+  "search_calls": [
+    {
+      "provider": "controlled_search",
+      "query": "Сергей Миронов предложил перенести новогодние выходные на май 2027 года",
+      "max_symbols": 2500,
+      "relevance_terms": null,
+      "timeout_budget": 119.99998952704482,
+      "returned_urls": [
+        "https://example.org/mironov-proposal-2026-11-10",
+        "https://example.org/news/2026-11-11-mironov-may-holidays"
+      ],
+      "returned_files": [
+        "mironov_proposal_2026_11_10.html",
+        "mironov_proposal_alt_2026_11_11.html"
+      ],
+      "out_chars": 618
+    },
+    {
+      "method": "search",
+      "query": "Сергей Миронов предложил перенести новогодние выходные на май 2027 года",
+      "status": "ok",
+      "out_chars": 618,
+      "duration_ms": 0,
+      "trace": {
+        "provider": "controlled_search",
+        "reason": "ok",
+        "attempts": [
+          {
+            "provider": "controlled_search",
+            "outcome": "ok",
+            "reason": "ok",
+            "latency_ms": 1
+          }
+        ]
+      }
+    },
+    {
+      "provider": "controlled_search",
+      "query": "Миронов инициатива перенос новогодних каникул май 2027",
+      "max_symbols": 2500,
+      "relevance_terms": null,
+      "timeout_budget": 119.99936794606037,
+      "returned_urls": [
+        "https://example.org/mironov-proposal-2026-11-10",
+        "https://example.org/news/2026-11-11-mironov-may-holidays"
+      ],
+      "returned_files": [
+        "mironov_proposal_2026_11_10.html",
+        "mironov_proposal_alt_2026_11_11.html"
+      ],
+      "out_chars": 618
+    },
+    {
+      "method": "search",
+      "query": "Миронов инициатива перенос новогодних каникул май 2027",
+      "status": "ok",
+      "out_chars": 618,
+      "duration_ms": 0,
+      "trace": {
+        "provider": "controlled_search",
+        "reason": "ok",
+        "attempts": [
+          {
+            "provider": "controlled_search",
+            "outcome": "ok",
+            "reason": "ok",
+            "latency_ms": 1
+          }
+        ]
+      }
+    }
+  ],
+  "fetch_calls": [
+    {
+      "url": "https://example.org/mironov-proposal-2026-11-10",
+      "status": "ok",
+      "file": "mironov_proposal_2026_11_10.html",
+      "bytes": 1446,
+      "sha256": "0965d286923e5d97a747ff8f757a555497a63009d65e6286d455976bd39a2bcf",
+      "encoding": "utf-8",
+      "duration_ms": 0
+    },
+    {
+      "url": "https://example.org/news/2026-11-11-mironov-may-holidays",
+      "status": "ok",
+      "file": "mironov_proposal_alt_2026_11_11.html",
+      "bytes": 1137,
+      "sha256": "b22c3db32afb799ee2b084a9f604998e4a00c6969943030f4a347670ec37ee4e",
+      "encoding": "utf-8",
+      "duration_ms": 0
+    }
+  ],
+  "llm_call_count": 9,
+  "virtual_state": {
+    "chat_id": -1005778012842,
+    "chat_type": "supergroup",
+    "owner_id": 9001,
+    "member_count": 4,
+    "virtual_time": 1797854400,
+    "users": [
+      {
+        "user_id": 7001,
+        "role": "member",
+        "first_name": "Аня",
+        "last_name": "",
+        "username": "anya",
+        "nickname": "",
+        "is_bot": false,
+        "status": "member",
+        "is_member": true,
+        "until_date": 0,
+        "permissions": {}
+      },
+      {
+        "user_id": 7201,
+        "role": "member",
+        "first_name": "Миронов",
+        "last_name": "",
+        "username": "mironov_chat",
+        "nickname": "",
+        "is_bot": false,
+        "status": "member",
+        "is_member": true,
+        "until_date": 0,
+        "permissions": {}
+      },
+      {
+        "user_id": 9001,
+        "role": "owner",
+        "first_name": "Владелец",
+        "last_name": "",
+        "username": "owner",
+        "nickname": "",
+        "is_bot": false,
+        "status": "creator",
+        "is_member": true,
+        "until_date": 0,
+        "permissions": {}
+      },
+      {
+        "user_id": 30000,
+        "role": "bot",
+        "first_name": "Бот",
+        "last_name": "",
+        "username": "adminbot",
+        "nickname": "",
+        "is_bot": true,
+        "status": "administrator",
+        "is_member": true,
+        "until_date": 0,
+        "permissions": {}
+      }
+    ],
+    "messages": [
+      {
+        "chat_id": -1005778012842,
+        "message_id": 1001,
+        "text": "<b>Подтверждается</b>\n\nПост от 10.11.2026 не врёт в главном: Сергей Миронов действительно предложил перенести часть новогодних выходных на май 2027 года — <a href=\"https://example.org/mironov-proposal-2026-11-10\">example.org</a> — пересказ, <a href=\"https://example.org/news/2026-11-11-mironov-may-holidays\">example.org</a> — пересказ. Но это именно предложение - решение пока не принято, действующий календарь 2027 года не изменён. И не путай дату публикации 10.11.2026 с маем 2027: речь о будущей инициативе, а не о принятом решении. Содержимое картинки с календарём отдельно не проверено.\n\n<i>На изображении мог быть текст, но распознавание ещё не готово — проверен только текст публикации.</i>",
+        "reply_markup": null,
+        "seq": 1,
+        "delivery": {
+          "segments": [
+            {
+              "kind": "verdict",
+              "start": 0,
+              "end": 21
+            },
+            {
+              "kind": "authorial",
+              "start": 23,
+              "end": 591
+            },
+            {
+              "kind": "deterministic_notice",
+              "start": 593,
+              "end": 697
+            }
+          ]
+        },
+        "reply_to_message_id": 1101
+      }
+    ],
+    "ephemeral_messages": [],
+    "rich_messages": [],
+    "polls": [],
+    "pinned": [],
+    "media_sent": [],
+    "files": [
+      {
+        "file_id": "virtual-photo-2bf67d836a8ae1f2",
+        "file_path": "photos/R1_mironov_forward_calendar-1101-2bf67d836a8a.png",
+        "size": 100868,
+        "mime": "image/png"
+      }
+    ],
+    "logs": {
+      "restricted": [],
+      "banned": [],
+      "unbanned": [],
+      "deleted": [],
+      "unpins": []
+    }
+  }
+}

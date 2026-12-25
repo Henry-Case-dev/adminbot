@@ -1,0 +1,123 @@
+{
+  "reference_run_date": "2026-12-21",
+  "note": "FC-TRUST-01 resume acceptance controlled materials (Law 15 local simulation). Synthetic fixtures marked explicitly; not live web snapshots. No product data, private chat data or secrets.",
+  "materials": [
+    {
+      "file": "mironov_proposal_2026_11_10.html",
+      "url": "https://example.org/mironov-proposal-2026-11-10",
+      "source_date": "2026-11-10",
+      "provenance": "Controlled acceptance material (Law 15 local simulation, not live web): saved snapshot of a public-style report about Sergey Mironov's proposal, dated 2026-11-10. Synthetic fixture clearly identified as simulation.",
+      "title": "Миронов предложил перенести часть новогодних выходных на май 2027 года",
+      "snippet": "10 ноября 2026 года депутат Сергей Миронов предложил перенести часть новогодних выходных на май 2027 года. Это предложение, решение ещё не принято.",
+      "excerpt": "10 ноября 2026 года депутат Сергей Миронов предложил перенести часть новогодних выходных на май 2027 года. Инициатива носит характер предложения; решение о переносе не принято.",
+      "keywords": [
+        "Миронов",
+        "Сергей Миронов",
+        "новогодние каникулы",
+        "новогодние выходные",
+        "перенести",
+        "перенос",
+        "май",
+        "2027",
+        "выходные",
+        "праздники",
+        "депутат",
+        "предложение",
+        "инициатива",
+        "календарь"
+      ],
+      "sha256": "0965d286923e5d97a747ff8f757a555497a63009d65e6286d455976bd39a2bcf",
+      "bytes": 1446
+    },
+    {
+      "file": "mironov_proposal_alt_2026_11_11.html",
+      "url": "https://example.org/news/2026-11-11-mironov-may-holidays",
+      "source_date": "2026-11-11",
+      "provenance": "Controlled acceptance material (Law 15 local simulation, not live web): independent wording snapshot dated 2026-11-11 describing the same initiative without the literal phrase 'перенести новогодние каникулы'.",
+      "title": "Парламентарий Миронов выступил с инициативой удлинить майские праздники в 2027 году",
+      "snippet": "Сергей Миронов выступил с инициативой сделать майские праздники длиннее за счёт части новогодних каникул в 2027 году. Инициатива находится на обсуждении.",
+      "excerpt": "Парламентарий Сергей Миронов выступил с инициативой сделать майские праздники длиннее за счёт части новогодних каникул в 2027 году; предложение находится на обсуждении и не оформлено решением.",
+      "keywords": [
+        "Миронов",
+        "Сергей Миронов",
+        "майские праздники",
+        "майские",
+        "новогодние каникулы",
+        "каникулы",
+        "удлинить",
+        "длиннее",
+        "инициатива",
+        "обсуждение",
+        "2027",
+        "парламентарий",
+        "выходные"
+      ],
+      "sha256": "b22c3db32afb799ee2b084a9f604998e4a00c6969943030f4a347670ec37ee4e",
+      "bytes": 1137
+    },
+    {
+      "file": "mironov_usd_rub_unrelated.html",
+      "url": "https://example.org/usd-rub-2026-11-10",
+      "source_date": "2026-11-10",
+      "provenance": "Controlled acceptance material (Law 15 local simulation, not live web): unrelated USD/RUB rate page for the same date, used as a negative-control search candidate.",
+      "title": "Курс USD/RUB на 10 ноября 2026 года",
+      "snippet": "Курс доллара США к рублю на 10.11.2026 составил 92,5 рубля за доллар.",
+      "excerpt": "Таблица курса USD/RUB на 10.11.2026: доллар США — 92,5 рубля, евро — 99,1 рубля.",
+      "keywords": [
+        "USD/RUB",
+        "курс",
+        "курс доллара",
+        "доллар",
+        "рубль",
+        "валютный",
+        "10.11.2026",
+        "99,1",
+        "92,5"
+      ],
+      "sha256": "f6069c8f7e05eee37e9d82b21a283a5aac96d15a93b8860311a846dc5d1b384d",
+      "bytes": 452
+    },
+    {
+      "file": "future_rule_2026_12_21.html",
+      "url": "https://example.org/future-rule-2026-12-21",
+      "source_date": "2026-12-21",
+      "provenance": "Controlled acceptance material (Law 15 local simulation, not live web): a document published on 2026-12-21 about a rule proposed to take effect on 2028-01-01; the future action has not happened and the rule is not in force.",
+      "title": "Опубликован проект постановления о сборе за выбросы с 1 января 2028 года",
+      "snippet": "21 декабря 2026 года опубликован проект постановления: сбор за выбросы предлагается ввести с 1 января 2028 года. Решение не принято, правило не действует.",
+      "excerpt": "21 декабря 2026 года Правительство опубликовало проект постановления о новом сборе за выбросы. Согласно документу, сбор предлагается ввести с 1 января 2028 года; решение ещё не принято, правило пока не действует.",
+      "keywords": [
+        "сбор за выбросы",
+        "сбор",
+        "выбросы",
+        "проект постановления",
+        "постановление",
+        "2028",
+        "1 января 2028",
+        "21.12.2026",
+        "опубликован",
+        "документ",
+        "правило",
+        "вводится",
+        "планируется"
+      ],
+      "sha256": "b8073f4c9a1cd8dc3b857a863293af5cb4ddff0594cb83834b283410b28f8f1a",
+      "bytes": 1118
+    },
+    {
+      "file": "mironov_calendar_2027.png",
+      "url": "",
+      "source_date": "2026-11-10",
+      "provenance": "Synthetic controlled image (TEST/SIMULATED) representing a 2027 production calendar calendar grid for the Mironov forwarded post; not a live public image.",
+      "title": "Производственный календарь 2027 (тест/симуляция)",
+      "snippet": "Календарь 2027: новогодние каникулы 1–8 января, майские праздники 1–3 и 9–11 мая.",
+      "excerpt": "Синтетическое изображение производственного календаря 2027 (ТЕСТ/СИМУЛЯЦИЯ).",
+      "keywords": [
+        "календарь",
+        "2027",
+        "производственный календарь"
+      ],
+      "sha256": "2bf67d836a8ae1f2c37fdb73ed56cfa74123702b9ee10a59bd030cf262ea3ee3",
+      "bytes": 100868
+    }
+  ]
+}
