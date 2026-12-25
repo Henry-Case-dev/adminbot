@@ -1,0 +1,72 @@
+{
+  "task": "AUDIT-390-VMQ-FUNNEL",
+  "date": "2026-12-25",
+  "role": "non-authoring independent verification",
+  "worktree": "/scratch/worktrees/b09e23f3a1543f6e/audit-390-vmq-funnel-abcc7d80a2a7-02341a0b",
+  "candidate_head": "7bc2487c4e1019acb0673bf35f2714f282ed830c",
+  "product_test_commit": "bf6dcc52951222045422a5db3bff5f913d9e0f93",
+  "base": "69676d2b273f499c3a795a53ac79a9998b2e0b68",
+  "base_ancestor_of_head": true,
+  "product_commit_parent_is_owner_input": "057b52afe71469361d20b998e380bcbabb3f5253",
+  "evidence_commit_touches_only_evidence": true,
+  "diff_files_base_product": [
+    "plans/owner_inputs/2026-12-25-audit-release-2.58.386-390.md",
+    "services/mca_exploration.py",
+    "services/status_service.py",
+    "tests/test_vmq_s03_run_funnel.py"
+  ],
+  "diff_files_base_head_adds": [
+    "evidence/audit-2.58.390-corrective/vmq-funnel/README.md",
+    "evidence/audit-2.58.390-corrective/vmq-funnel/probe-postfix.json",
+    "evidence/audit-2.58.390-corrective/vmq-funnel/probe-prefix.json",
+    "evidence/audit-2.58.390-corrective/vmq-funnel/probe_funnel_audit.py"
+  ],
+  "protected_paths_touched": [],
+  "schema_database_py_diff_lines": 0,
+  "schema_version": 68,
+  "worktree_status_porcelain_count": 0,
+  "py_compile_changed_and_probe": "PASS",
+  "git_diff_check": "PASS",
+  "tests": {
+    "tests/test_vmq_s03_run_funnel.py": {"passed": 12, "failed": 0},
+    "focused_batch_11_files": {"passed": 185, "failed": 1, "failed_tests": ["tests/test_mca10a_random_source_block_d_round1037.py::test_build_snapshot_contains_random_block"]},
+    "status_qrng_batch_4_files": {"passed": 50, "failed": 0},
+    "baseline_single_test_on_base_69676d2b": {"passed": 0, "failed": 1, "same_typeerror_purpose": true, "file": "tests/test_mca10a_random_source_block_d_round1037.py::test_build_snapshot_contains_random_block", "note": "services/status_service.py:1833 on base; identical TypeError _no_health() unexpected keyword argument 'purpose'"}
+  },
+  "probes": {
+    "postfix_reproduced_equal_except_timestamps": true,
+    "prefix_reproduced_on_base_code_equal_except_timestamps": true,
+    "artifact_paths": [
+      "/tmp/opencode/audit390vmq/probe-verify.json",
+      "/tmp/opencode/audit390vmq/probe-prefix-verify.json",
+      "/tmp/opencode/audit390vmq/edge-probe.json"
+    ]
+  },
+  "properties": {
+    "scope_identity_and_clean_tree": "PASS",
+    "no_schema_ddl_migration_change": "PASS",
+    "protected_paths_untouched": "PASS",
+    "cross_chat_conflict_does_not_mutate_first_row_or_create_phantom": "PASS",
+    "conflict_guard_survives_event_prune": "PASS",
+    "conversion_same_accepted_run_set_no_over_100_or_clamping": "PASS",
+    "inconsistent_persisted_without_accepted_separate_and_honest_raw_counts": "PASS",
+    "late_events_reconcile_inconsistent_run": "PASS",
+    "duplicates_and_reverse_order_idempotent_stage_flags": "PASS",
+    "retention_prune_preserves_durable_funnel_and_inconsistent": "PASS",
+    "chat_global_restricted_scope_filtering": "PASS",
+    "disabled_unavailable_status_shapes_additive": "PASS",
+    "tests_use_real_handlers_sqlite_not_fixtures": "PASS",
+    "existing_tests_not_weakened": "PASS",
+    "global_operation_id_uniqueness_rationale_grounded": "PASS_PLAUSIBLE"
+  },
+  "edge_findings": [
+    "Legacy row with chat_id NULL (schema permits, normal handler never creates) is adopted by first incoming chat_id; no conflicting first-chat identity exists.",
+    "Stage flags remain monotonic OR-ed; an explicit late false after an earlier accepted does not retract accepted (documented S-03 semantics; avoids retracting on default-false later stage events).",
+    "Cross-chat conflict event remains in mca_events under incoming chat and warning log, but no durable conflict counter; after retention prune only log history remains. Acceptable for owner requirement that first chat row not change; residual observability limit.",
+    "Outer degraded funnel sub-shapes in StatusService.random_source_snapshot (lightweight deferred and outer exception) are pre-existing minimal shapes without counts/inconsistent; random_funnel_snapshot disabled/unavailable include inconsistent."
+  ],
+  "honest_limits": [
+    "No live Telegram, production DB, LLM, QRNG, or real events used; probes/tests are synthetic events through production handlers on temporary SQLite.",
+    "No independent live production deployment check was in scope."
+  ]
+}
