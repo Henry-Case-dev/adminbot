@@ -1,0 +1,13 @@
+candidate 951c13e3d9d2c1a0d4f6f40c4d5279dbbee53878 -> release 4d5fe6272914036b81c54cd273975c3013da478f
+product diff vs production 2.58.388 base d088d821e:
+ config/settings.py                       |   2 +-
+ services/database.py                     |  24 ++
+ services/mca_events.py                   |  12 +
+ services/mca_exploration.py              | 643 ++++++++++++++++++++++++++++---
+ services/status_service.py               |  77 +++-
+ tests/test_lp_combined_integration_01.py |  10 +-
+ tests/test_r04_04_qrng_matrix.py         |   2 +-
+ tests/test_vmq_s03_run_funnel.py         | 454 ++++++++++++++++++++++
+ 8 files changed, 1169 insertions(+), 55 deletions(-)
+protected diff vs base:
+0
