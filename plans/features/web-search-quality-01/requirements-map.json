@@ -4820,13 +4820,13 @@
     "no_duplicate_found_note": "Ни одна строка источника не признана полностью закрытой чужим эпиком: у каждой либо собственное обязательство, либо частичное пересечение с явным covered_by и delta. Клише «применить общий дизайн» не превращено в дубль, потому что доказательство обязано жить в этом эпике."
   },
   "open_provenance_gaps": [
-    "`source_reuse` — это НЕ «отсутствующий модуль», а provenance-разрыв линии кода. Проверено 11.11.2026 read-only: в рабочем checkout (master HEAD ecff708d) файла services/source_reuse.py нет и git grep пуст, но модуль существует в принятой production-линии — services/source_reuse.py в 77a63bc5 (release/2.58.184, задеплоенный SHA) и в integ/unify-release (7bc8545a/d0a31235): уровни чтения discovered/snippet/fetched/parsed/selected, claim_key LRU с TTL по классу claim, contested, namespace по чату, source_fetched ≠ verified_reuse. W5 обязан при аудите работать с фактическим механизмом на актуальной после FC-TRUST-01 линии и либо зафиксировать реальный контракт, либо явно объявить модуль отсутствующим в целевой линии; переносить API по памяти и придумывать его нельзя.",
+    "`source_reuse` — исторический provenance-разрыв 11.11.2026 (в master ecff708d файла не было). W0-аудит 25.12.2026 на 2.58.390/bad649365 подтвердил: services/source_reuse.py присутствует в базовой линии; уровни чтения discovered/snippet/fetched/parsed/selected, claim_key LRU с TTL по классу claim, contested, namespace по чату, source_fetched ≠ verified_reuse; reuse только по read-level записям. W5 работает с фактическим механизмом на актуальной после FC-TRUST-01/2.58.390 линии и закрепляет реальный контракт; переносить API по памяти и придумывать его нельзя.",
     "Скриншотные значения 8000/300/6 не совпадают с заводскими 4000/300/6 в config/settings.py; provenance (persisted vs factory) обязан быть установлен до изменения defaults (WQ-L7-PROVENANCE).",
     "Порядок исполнения задан владельцем текстом, а не очередью; при старте нужно сверить HEAD и состав релизов с состоянием после FC-TRUST-01."
   ],
   "verification_findings": [
-    "Предварительная сверка кода 11.11.2026 (read-only) подтвердила: SearchAggregator действительно идёт Tavily → Exa → DDG с ранним возвратом и max_results=5; memorize_facts(..., \"search_fact\") вызывается из services/search_service.py; SEARCH_RERANK_ENABLED существует. Это статус «правдоподобно», не production-дефект до воспроизведения (WQ-A1).",
-    "MOD-ACL-UX-01 PENDING (68 VERIFIED / 220 PENDING): общая оболочка модулей ещё не закрыта, поэтому search-specific UI обязан опираться на её контракт, но не ждать её полного завершения и не переписывать её работу."
+    "Сверка кода 25.12.2026 W0 (read-only) на 2.58.390/bad649365: SearchAggregator идёт Tavily → Exa → DDG с ранним возвратом, но max_results по умолчанию None (старый max_results=5 на 2.58.390 не является дефолтом); memorize_facts(..., \"search_fact\") вызывается из services/search_service.py:117-119 и services/factcheck_service.py:4586-4588; SEARCH_RERANK_ENABLED существует. Это код-подтверждённые факты базовой линии, не production-дефекты до воспроизведения (WQ-A1); persisted/живые данные не проверялись.",
+    "MOD-ACL-UX-01 на базе 2.58.390 отдельной requirements-map.json не имеет (есть m2-resolver/evidence/reports): общая оболочка/резолвер уже присутствуют, поэтому search-specific UI обязан опираться на её контракт, но не ждать полного закрытия и не переписывать её работу; ASAP-UI-02 в plans/features/evol/requirements-map.json: 135 строк, 107 VERIFIED / 28 PENDING."
   ],
   "slices": [
     {
@@ -4837,7 +4837,7 @@
     {
       "id": "WQ-S1-PROVIDERS",
       "title": "Провайдер-адаптеры и честный capability внутри существующего контура",
-      "outcome": "Адаптеры LangSearch/Diffbot/You.com MCP/DDGS/Parallel/Firecrawl возвращают нормализованный SearchHit и честно сообщают 401/429/timeout/empty; capability показывает keyless-доступность без Tavily/Exa; реестр ключей и запрет платных источников зафиксированы."
+      "outcome": "P1-адаптеры LangSearch/Diffbot/You.com free MCP/DDGS (+ сохранённые Tavily/Exa) возвращают нормализованный SearchHit и честно сообщают 401/429/timeout/empty; capability показывает keyless-доступность без Tavily/Exa; реестр ключей, имена env-переменных и запрет платных источников зафиксированы. P2 (Parallel/Firecrawl keyless) проверяется отдельным zero-cost admission benchmark в WQ-S11-BENCH и не блокирует P1; при принятии добавляется через повторное открытие WQ-S1-PROVIDERS до S12."
     },
     {
       "id": "WQ-S2-HITS-MERGE",
@@ -4847,7 +4847,7 @@
     {
       "id": "WQ-S3-STRATEGY",
       "title": "Единый каскад, адаптивная стратегия запроса и политика продолжения/остановки",
-      "outcome": "Один SearchAggregator использует адаптеры и SearchHit без раннего возврата; класс вопроса определяет индексы/язык/регион/свежесть; второй поиск разрешён по обоснованию; запрет пользователя соблюдён; Initiative формулирует публичный запрос; фактчек переведён на тот же typed-результат в своих реальных точках вызова — services/factcheck_service.py:445 и :776-780, services/factcheck_planner.py:603 (совместимость factcheck_orchestrator.py:55 и temporal_factcheck.py:51) — при сохранении канона FC-TRUST-01."
+      "outcome": "Один SearchAggregator использует адаптеры и SearchHit без раннего возврата; класс вопроса и измеренная/настраиваемая политика определяют индексы/язык/регион/свежесть без скрытого фиксированного лимита провайдеров/волн; >2 полезных волн уточнения продолжаются при новом каноническом варианте/пробеле и реальном прогрессе, остановка только по progress/реальным deadline/capacity/quota/retry_after/all_unavailable/user_forbidden; второй поиск разрешён по обоснованию; запрет пользователя соблюдён; Initiative формулирует публичный запрос; фактчек переведён на тот же typed-результат в своих реальных точках вызова 2.58.390 — services/factcheck_service.py:4582-4588 и :5220-5225, services/factcheck_planner.py:2589-2620 (совместимость factcheck_orchestrator.py:65 и temporal_factcheck.py:51-52) — при сохранении канона FC-TRUST-01."
     },
     {
       "id": "WQ-S4-READ",
@@ -4862,12 +4862,12 @@
     {
       "id": "WQ-S6-LIMITS",
       "title": "Семантика лимитов, адаптивные заводские режимы и честная миграция значений",
-      "outcome": "8000/300/6 получают scope и provenance, заводские режимы становятся адаптивными, сохранённые значения не перезаписаны, Auto/own/none одинаковы в UI и backend, provider limits не подменены."
+      "outcome": "8000/300/6 получают scope и provenance; заводские адаптивные режимы определены для подробности, паузы, контекста, кандидатов, ёмкости и дедлайна (nullable manual-only поля, явный factory default, legacy-семантика, UI-состояния); общий deadline согласован с provider/tool timeouts, наблюдаемы truncated/remainder; legacy 4000/8000/200000/0.40 и 5/10/15/25 проверены по Law 03/§0.3 с evidence, а не отложены/помечены ярлыком; сохранённые значения не перезаписаны; Auto/own/none одинаковы в UI и backend; WQ-S6 владеет config/settings.py, WQ-S7 регистрирует ключи в каталоге."
     },
     {
       "id": "WQ-S7-ADMIN-API",
       "title": "Серверная часть модуля «Поиск»: владельцы параметров, probe, трасса и телеметрия",
-      "outcome": "Единый источник параметров с поисковыми ключами внутри «Поиска», рабочий probe выбранного провайдера, runtime-применение без рестарта или честное сообщение, трасса и телеметрия на существующих событиях."
+      "outcome": "Единый источник параметров с поисковыми ключами внутри «Поиска» (param_catalog/routes/output_projection/llm_probe/module_registry и единый DI в bot.py в write_scope WQ-S7; config/settings.py остаётся за WQ-S6), рабочий probe выбранного провайдера через расширение llm_probe/адаптеры (ProbeOutcome), реальный status_source модуля, runtime-применение без рестарта или честное сообщение, трасса и телеметрия на существующих событиях."
     },
     {
       "id": "WQ-S8-UI-WORKSPACE",
@@ -4877,7 +4877,7 @@
     {
       "id": "WQ-S9-UI-PROMPT",
       "title": "Промпт только в библиотеке: кнопка, фокус, роль и отсутствие второго редактора",
-      "outcome": "Кнопка открывает ту же ревизию prompts.search_system_prompt в библиотеке, старый маршрут перенаправляет, второй редактор отсутствует, ключ и история не изменены."
+      "outcome": "Кнопка открывает ту же ревизию prompts.search_system_prompt по точному маршруту #/ai/prompts/search/verbalizer/prompts.search_system_prompt; legacy-редиректы точные (#/modules/search/prompts → канонический промпт; models → #/modules/direct/models; limits → новый limits; settings → strategy; social → providers с фокусом social_sources); второй редактор отсутствует, ключ и история не изменены."
     },
     {
       "id": "WQ-S10-UI-ACCEPT",
@@ -4887,12 +4887,12 @@
     {
       "id": "WQ-S11-BENCH",
       "title": "Независимый benchmark, метрики и мутационные проверки качества поиска",
-      "outcome": "Обезличенный набор кейсов по всем классам, метрики old vs new на одной выборке по маршрутам и типам вопроса, мутационные тесты ловят поломку независимости/дат/чтения, стоимость $0."
+      "outcome": "Обезличенный набор кейсов по всем классам, метрики old vs new на одной выборке по маршрутам и типам вопроса, проверка >2 полезных волн продолжения и реальных остановок, evidence-пересмотр legacy-границ, zero-cost P2 admission benchmark (Parallel/Firecrawl keyless; не блокирует P1, при принятии повторное открытие WQ-S1 до S12), мутационные тесты ловят поломку независимости/дат/чтения/многошагового прогресса, стоимость $0."
     },
     {
       "id": "WQ-S12-RELEASE",
       "title": "Интеграция, релиз, заводские значения и честный финальный отчёт",
-      "outcome": "Интеграция прошла ревью и живые UI/провайдерские проверки, прод-деплой выполнен, пригодные функции включены заводски, сохранённые настройки целы, очередь продолжена, отчёт без owner-QA."
+      "outcome": "Интеграция прошла ревью и живые UI/провайдерские проверки, прод-деплой выполнен, пригодные функции включены заводски, сохранённые настройки целы, очередь продолжена, отчёт без owner-QA; если P2 принят в WQ-S11-BENCH, его адаптерные изменения из повторно открытого WQ-S1 интегрированы до S12; S12 сам продуктовые файлы не переписывает."
     }
   ]
 }

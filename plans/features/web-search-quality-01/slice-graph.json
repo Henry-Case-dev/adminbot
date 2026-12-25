@@ -31,8 +31,8 @@
     "before": ["WQ-S1-PROVIDERS", "WQ-S2-HITS-MERGE"],
     "order": "обязательный шаг заморозки ДО параллельного старта двух писателей: SEARCH-TYPES-FREEZE → (WQ-S1-PROVIDERS ∥ WQ-S2-HITS-MERGE)",
     "owner": "Architect",
-    "frozen_artifact": "services/search_hits.py — общий тип SearchHit/SearchBatch и его поля/инварианты (hit_id, seen_via, index_identity, independence_known, document_cluster_id, syndication_state, epistemic_state)",
-    "exit": "тип зафиксирован в architecture.md/карте до первой строки адаптеров и merge-кода; после заморозки WQ-S1 и WQ-S2 не меняют общие поля, только свои модули и тесты",
+    "frozen_artifact": "services/search_hits.py — общий контракт §2.1–§2.5 architecture-2026-12-25.md: SearchRequest, SearchHit (hit_id, seen_via, index_identity, independence_known, document_cluster_id, syndication_state, epistemic_state), ProviderOutcome, QueryVariant, SearchRound, SearchBatch, SourceCluster, WebResearchResult и supporting Deadline, EvidenceCapacity, StrategyOverride, ExpectedAspect, Coverage, Novelty, ReadFailure, EvidenceSource, ProbeOutcome со всеми полями/инвариантами; включая документированный nullable-канон manual-only полей и отсутствие магических -1/0",
+    "exit": "все поля/инварианты §2.1–§2.5 зафиксированы в architecture-2026-12-25.md и services/search_hits.py до первой строки адаптеров и merge-кода; после заморозки WQ-S1 и WQ-S2 не меняют общие поля, только свои модули и тесты",
     "not_general_parallel_claim": "параллельность WQ-S1 ∥ WQ-S2 не является безусловной: она разрешена только после этой заморозки и не распространяется на другие пары срезов",
     "if_freeze_missing": "WQ-S1 и WQ-S2 исполняются последовательно (S0 → S1 → S2), параллельного старта нет"
   },
@@ -82,9 +82,19 @@
       "rule": "единственный писатель в этом эпике — WQ-S4-READ; контрактная часть fetch/tool не переписывается, только расширяется."
     },
     {
-      "file": "services/param_catalog.py, web/api/routes.py",
+      "file": "config/settings.py",
       "with": "mod-acl-ux-01 (M4C параметры/ACL), self-diag-01",
-      "rule": "единственный писатель — WQ-S7-ADMIN-API; регистрация поисковых параметров и владельцев идёт в существующий реестр."
+      "rule": "единственный писатель — WQ-S6-LIMITS: аддитивные defaults/validation/provenance новых режимов и технических параметров поиска; WQ-S7-ADMIN-API не редактирует этот файл, а потребляет замороженный контракт WQ-S6 для регистрации в каталоге."
+    },
+    {
+      "file": "services/param_catalog.py, web/api/routes.py, services/output_projection.py, services/llm_probe.py, services/module_registry.py",
+      "with": "mod-acl-ux-01 (M4C параметры/ACL), self-diag-01",
+      "rule": "единственный писатель — WQ-S7-ADMIN-API; регистрация поисковых параметров/владельцев в существующем реестре, env→config mapping новых keys по существующему шаблону, расширение probe pattern через адаптеры, реальный status_source Search в module_registry (остальные модули не менять); WQ-S7 не пишет config/settings.py."
+    },
+    {
+      "file": "bot.py",
+      "with": "fc-trust-01, unified-reply",
+      "rule": "единственный писатель — WQ-S7-ADMIN-API после S3/S5/S6: только порядок DI (один SearchAggregator, extractor/Router до внедрения в SearchService/FactCheckService) и shutdown close; перебазировать поверх остальных изменений startup без второго контейнера/агрегатора."
     }
   ],
   "slices": [
@@ -109,7 +119,7 @@
     },
     {
       "id": "WQ-S1-PROVIDERS",
-      "title": "Провайдер-адаптеры, keyless-capability и реестр ключей",
+      "title": "Провайдер-адаптеры (P1), keyless-capability и реестр ключей",
       "depends_on": ["WQ-S0-AUDIT"],
       "write_scope": [
         "services/search_providers/**",
@@ -117,7 +127,8 @@
         "requirements.txt",
         "tests/test_search_providers.py"
       ],
-      "acceptance": "Каждый адаптер (LangSearch, Diffbot, You.com free MCP, DDGS, опционально Parallel/Firecrawl keyless) возвращает нормализованный SearchHit и проходит тесты 401/403/429/timeout/empty/partial; web_search в capability доступен без Tavily/Exa; отсутствие ключа даёт not_configured только этому провайдеру; ни один платный endpoint не вызывается; реестр ключей и запрещённые источники зафиксированы.",
+      "acceptance": "Базовый P1 (LangSearch, Diffbot, You.com free MCP, DDGS + сохранённые Tavily/Exa) возвращает нормализованный SearchHit и проходит тесты 401/403/429/timeout/empty/partial; web_search в capability доступен без Tavily/Exa; отсутствие ключа даёт not_configured только этому провайдеру; ни один платный endpoint не вызывается; реестр ключей, имена env-переменных (фактическое env→config mapping в services/output_projection.py — write_scope WQ-S7-ADMIN-API) и запрещённые источники зафиксированы. P2 (Parallel keyless MCP, Firecrawl keyless) не входит в базовый P1 и не блокирует keyless-базу: допуск P2 решается отдельным zero-cost benchmark в WQ-S11-BENCH на той же выборке; при принятии — ограниченное повторное открытие WQ-S1-PROVIDERS в том же write_scope до WQ-S12-RELEASE, при отказе P2-код не добавляется.",
+      "p2_admission": "P2 кандидаты (Parallel keyless MCP, Firecrawl keyless) проверяются в WQ-S11-BENCH; P1/DDGS+You free MCP и остальные срезы не ждут P2. Принятый P2 добавляется только через повторное открытие WQ-S1-PROVIDERS (тот же write_scope) с evidence S11 до S12.",
       "parallel_safe_with": ["WQ-S2-HITS-MERGE"],
       "parallel_requires": "SEARCH-TYPES-FREEZE (общий тип SearchHit/SearchBatch заморожен до старта; без заморозки — только последовательно после WQ-S2)",
       "ordering_constraint": "WQ-S1 ∥ WQ-S2 разрешено ТОЛЬКО после шага SEARCH-TYPES-FREEZE (см. search_types_freeze); безусловной параллельности нет",
@@ -165,9 +176,9 @@
         "services/factcheck_service.py:4582-4588 — aggregator.search(target_text, max_symbols) и raw memorize_facts в check_claim (базовая линия 2.58.390)",
         "services/factcheck_service.py:5220-5225 — aggregator.search/search_relevant при доборе доказательств (базовая линия 2.58.390)",
         "services/factcheck_planner.py:2589-2620 — _invoke_search: aggregator.search/search_relevant с query.max_symbols по сгенерированным запросам (базовая линия 2.58.390)",
-        "services/factcheck_orchestrator.py:65 и services/temporal_factcheck.py:51-52 — импорт/потребители search_aggregator (AllSearchEnginesFailedException, classify_source_kind), которые обязаны остаться совместимы после перевода на typed API"
+        "services/factcheck_orchestrator.py:65 (импорт) и :1468 (catch-потребитель), services/temporal_factcheck.py:51-52 — импорт/потребители search_aggregator (AllSearchEnginesFailedException, classify_source_kind), которые обязаны остаться совместимы после перевода на typed API"
       ],
-      "acceptance": "Один SearchAggregator использует адаптеры и SearchHit, не делает ранний возврат и показывает в трассе выбранные индексы и причину остановки; ключ из админки применяется без рестарта; реальные 429/Retry-After/timeout/circuit breaker соблюдены, искусственных квот нет; keyless-путь работает при пустых Tavily/Exa; второй поиск разрешён по обоснованию и уточняющий запрос находит первоисточник; стратегия выбирает индексы по классу вопроса; запрет пользователя и SafeFetch соблюдены; Initiative формулирует публичный запрос; ФАКТЧЕК переведён на тот же typed-результат в перечисленных фактических точках (factcheck_service.py:4582-4588 и 5220-5225, factcheck_planner.py:2589-2620) при сохранении его канона FC-TRUST-01, а не остаётся на старом text-wrapper; совместимость factcheck_orchestrator.py / temporal_factcheck.py проверена.",
+      "acceptance": "Один SearchAggregator использует адаптеры и SearchHit, не делает ранний возврат и показывает в трассе выбранные индексы и причину остановки; ключ из админки применяется без рестарта; реальные 429/Retry-After/timeout/circuit breaker соблюдены, искусственных квот нет; keyless-путь работает при пустых Tavily/Exa; второй поиск разрешён по обоснованию и уточняющий запрос находит первоисточник; стратегия выбирает индексы по классу вопроса и измеренной/настраиваемой политике без скрытого фиксированного лимита провайдеров или волн; >2 полезных волн уточнения продолжаются, пока есть новый канонический вариант/пробел и реальный прогресс, и останавливаются только по sufficient/no_new_hits/no_coverage_gain/all_candidates_read или реальным deadline/capacity/quota/retry_after/all_unavailable/user_forbidden (не по фиксированному числу волн); запрет пользователя и SafeFetch соблюдены; Initiative формулирует публичный запрос; ФАКТЧЕК переведён на тот же typed-результат в перечисленных фактических точках (factcheck_service.py:4582-4588 и 5220-5225, factcheck_planner.py:2589-2620) при сохранении его канона FC-TRUST-01, а не остаётся на старом text-wrapper; совместимость factcheck_orchestrator.py / temporal_factcheck.py проверена.",
       "parallel_safe_with": [],
       "joins": ["WQ-S4-READ", "WQ-S5-CONTRACT-MEMORY", "WQ-S6-LIMITS"],
       "risk": "R2",
@@ -220,7 +231,7 @@
         "config/settings.py",
         "tests/test_search_limits.py"
       ],
-      "acceptance": "8000/300/6 имеют доказанные scope и provenance (factory/env/global/chat); заводские режимы становятся адаптивными (подробность, пауза, контекст, кандидаты, ёмкость, дедлайн); сохранённые значения и overrides не перезаписаны; Auto/own/none понимаются одинаково UI и backend; SmartSearch-настройки не влияют на Direct/Initiative; изменённые defaults не разрешают платные вызовы.",
+      "acceptance": "8000/300/6 имеют доказанные scope и provenance (factory/env/global/chat); контракт §8 architecture-2026-12-25.md реализован: адаптивные заводские режимы «Авто»/«своё значение»/«без прикладного кулдауна» для подробности (limits.search_response_mode), паузы (limits.search_cooldown_mode), контекста (limits.search_context_mode), кандидатов (limits.search_candidates_mode + nullable manual-only limits.search_candidates_limit), ёмкости (limits.search_capacity_mode + nullable manual-only limits.search_capacity_chars) и дедлайна (limits.search_deadline_mode + nullable manual-only limits.search_deadline_seconds) с явным factory default, legacy-совместимостью и UI-семантикой; общий deadline согласован с provider/tool timeouts (5/10/15 и _SEARCH_TOOL_TIMEOUT=25), child timeout не превышает остаток parent deadline, Retry-After больше остатка даёт честный retry_after/deadline; наблюдаемые truncated/remainder и источник каждого применённого bound; legacy 4000/8000/200000/0.40, 5/10/15/25 проверены по Law 03/§0.3 с evidence (реальный предел/причина/граница/альтернатива/тест), а не объявлены «техническими» по ярлыку и не отложены в W7/W11; сохранённые значения и overrides не перезаписаны; Auto/own/none понимаются одинаково UI и backend; SmartSearch-настройки не влияют на Direct/Initiative; изменённые defaults не разрешают платные вызовы. WQ-S6 владеет config/settings.py; WQ-S7 регистрирует ключи в param_catalog.py без редактирования settings.py.",
       "parallel_safe_with": ["WQ-S4-READ", "WQ-S5-CONTRACT-MEMORY", "WQ-S11-BENCH"],
       "joins": ["WQ-S7-ADMIN-API"],
       "risk": "R2",
@@ -236,9 +247,13 @@
         "web/api/search_admin.py",
         "services/param_catalog.py",
         "web/api/routes.py",
+        "services/output_projection.py",
+        "services/llm_probe.py",
+        "services/module_registry.py",
+        "bot.py",
         "tests/test_search_admin.py"
       ],
-      "acceptance": "Поисковые ключи зарегистрированы как собственность модуля «Поиск» с masked-контрактом и probe именно выбранного провайдера; сохранение применяется в runtime без рестарта или честно сообщает об обратном; трасса и телеметрия используют существующие tool_trace/Inspector/mca-events без второй БД; секреты и приватные тексты не попадают в ответы и метрики.",
+      "acceptance": "Поисковые ключи зарегистрированы как собственность модуля «Поиск» с masked-контрактом (включая env→config mapping новых keys в services/output_projection.py по существующему шаблону) и probe именно выбранного провайдера через расширение services/llm_probe.py и адаптеры (ProbeOutcome, без второго probe-механизма); module_registry показывает реальный search status_source вместо устаревшего «нет блока статуса» (остальные модули не меняются); bot.py сохраняет один SearchAggregator и выстраивает DI extractor/Router до SearchService/FactCheckService с shutdown close без второго агрегатора/контейнера; сохранение применяется в runtime без рестарта или честно сообщает об обратном; трасса и телеметрия используют существующие tool_trace/Inspector/mca-events без второй БД; секреты и приватные тексты не попадают в ответы и метрики; config/settings.py не редактируется (контракт WQ-S6 потребляется как есть).",
       "parallel_safe_with": [],
       "joins": ["WQ-S8-UI-WORKSPACE"],
       "risk": "R2",
@@ -271,7 +286,7 @@
         "web/index.html",
         "web/static/app.css"
       ],
-      "acceptance": "Кнопка из модуля открывает #/ai/prompts/search с фокусом на prompts.search_system_prompt в актуальном редакторе, возврат сохраняет чат и место; старый #/modules/search/prompts перенаправляет адресно; второго редактора и дублей «поиска по параметрам» нет; ключ, текст, factory/active версии и история не изменены.",
+      "acceptance": "Кнопка из модуля открывает точный канонический маршрут #/ai/prompts/search/verbalizer/prompts.search_system_prompt с фокусом на prompts.search_system_prompt в актуальном редакторе Prompt Library, возврат сохраняет чат и место; legacy-редиректы точные по §7.2 architecture-2026-12-25.md: #/modules/search/prompts (и суффиксы) → #/ai/prompts/search/verbalizer/prompts.search_system_prompt; #/modules/search/models (и суффиксы) → #/modules/direct/models; #/modules/search/limits остаётся канонической вкладкой limits (новый экран «Контекст и ограничения»); #/modules/search/settings → #/modules/search/strategy; #/modules/search/social → #/modules/search/providers с фокусом social_sources для разрешённых ролей; неизвестные пути используют существующее безопасное поведение parent; второго редактора и дублей «поиска по параметрам» нет; ключ, текст, factory/active версии и история не изменены.",
       "parallel_safe_with": [],
       "joins": ["WQ-S10-UI-ACCEPT"],
       "risk": "R1",
@@ -303,7 +318,7 @@
         "tools/search_benchmark.py",
         "plans/features/web-search-quality-01/bench/**"
       ],
-      "acceptance": "Обезличенный набор кейсов покрывает все обязательные классы; метрики считаются по маршрутам и типам вопроса на одной выборке old vs new; мутационные тесты адресно ловят поломку независимости индекса, даты, source_id, fetch, второго шага и keyless; contract tests реальных API не тратят деньги; стоимость $0 подтверждена.",
+      "acceptance": "Обезличенный набор кейсов покрывает все обязательные классы; метрики считаются по маршрутам и типам вопроса на одной выборке old vs new; проверяется продолжение >2 полезных волн уточнения при новом варианте/пробеле/прогрессе и корректная остановка по реальным deadline/capacity/quota/retry_after/no-progress; проверяется evidence-обоснованный пересмотр legacy-границ (4000/8000/200000/0.40, 5/10/15/25); мутационные тесты адресно ловят поломку независимости индекса, даты, source_id, fetch, второго шага, многошагового прогресса и keyless; contract tests реальных API не тратят деньги; стоимость $0 подтверждена; отдельно выполняется zero-cost P2 admission benchmark (Parallel keyless MCP, Firecrawl keyless) на той же выборке — он не блокирует P1 keyless-базу и при принятии передаёт ограниченное изменение в повторно открытый WQ-S1-PROVIDERS до S12, при отказе P2-код отсутствует.",
       "parallel_safe_with": ["WQ-S6-LIMITS", "WQ-S8-UI-WORKSPACE", "WQ-S10-UI-ACCEPT"],
       "joins": ["WQ-S12-RELEASE"],
       "risk": "R2",
@@ -318,7 +333,7 @@
         "plans/features/web-search-quality-01/release/**"
       ],
       "acceptance": "Интеграция прошла штатные тесты, независимое ревью и живые UI/провайдерские проверки; прод-деплой выполнен, keyless и сохранённые Tavily/Exa проверены на живом окружении; на задеплоенном кандидате подтверждено, что фактические точки вызова FactCheck (factcheck_service.py:4582-4588, :5220-5225, factcheck_planner.py:2589-2620) работают через тот же typed-результат, а не через старый text-wrapper; пригодные функции включены заводски без перезаписи сохранённых настроек; очередь продолжена; финальный отчёт содержит реальные дефекты и состояние $0 без owner-QA шагов.",
-      "note": "Срез не переписывает продуктовые файлы сам: найденные на интеграции дефекты возвращаются в срез-владелец файла (WQ-S1…WQ-S9), здесь фиксируются только релизные артефакты и итоговая приёмка.",
+      "note": "Срез не переписывает продуктовые файлы сам: найденные на интеграции дефекты возвращаются в срез-владелец файла (WQ-S1…WQ-S9), здесь фиксируются только релизные артефакты и итоговая приёмка. Если P2 принят в WQ-S11-BENCH, его адаптерные изменения вносятся ограниченным повторным открытием WQ-S1-PROVIDERS до этого среза; при отказе P2 ничего не добавляется.",
       "parallel_safe_with": [],
       "joins": [],
       "risk": "R3",
