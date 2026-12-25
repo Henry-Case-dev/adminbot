@@ -1,0 +1,80 @@
+{
+  "model_topic_10_legacy_number": {
+    "outcome": "plan",
+    "trigger": {
+      "kind": "event",
+      "event": "message",
+      "user_id": 101,
+      "thread_id": 10,
+      "every_n": 5,
+      "source": "message"
+    },
+    "matches": {
+      "topic_10": true,
+      "topic_77": false,
+      "no_topic": false
+    }
+  },
+  "model_topic_current_semantic": {
+    "outcome": "plan",
+    "trigger": {
+      "kind": "event",
+      "event": "message",
+      "user_id": 101,
+      "thread_id": 10,
+      "every_n": 5,
+      "source": "message"
+    },
+    "matches": {
+      "topic_10": true,
+      "topic_77": false,
+      "no_topic": false
+    }
+  },
+  "model_topic_omitted": {
+    "outcome": "clarification",
+    "parameter": "topic",
+    "question": "Уточни, к какой теме чата относится поручение: в эту тему (№10), во весь чат или в другую тему — напиши её номер."
+  },
+  "model_topic_77_invented": {
+    "outcome": "clarification",
+    "parameter": "topic",
+    "question": "Уточни, к какой теме чата относится поручение: в эту тему (№10), во весь чат или в другую тему — напиши её номер."
+  },
+  "model_other_topic_77_grounded": {
+    "outcome": "plan",
+    "trigger": {
+      "kind": "event",
+      "event": "message",
+      "user_id": 101,
+      "thread_id": 77,
+      "every_n": 5,
+      "source": "message"
+    },
+    "matches": {
+      "topic_10": false,
+      "topic_77": true,
+      "no_topic": false
+    }
+  },
+  "model_topic_chat_explicit": {
+    "outcome": "plan",
+    "trigger": {
+      "kind": "event",
+      "event": "message",
+      "user_id": 101,
+      "every_n": 5,
+      "source": "message"
+    },
+    "matches": {
+      "topic_10": true,
+      "topic_77": true,
+      "no_topic": true
+    }
+  },
+  "model_only_id_102": {
+    "outcome": "clarification",
+    "parameter": "event_author",
+    "question": "В обращении назван конкретный участник, но выбран другой автор события. Уточни, чьи сообщения должны запускать поручение: выбери из списка или напиши @username."
+  }
+}
