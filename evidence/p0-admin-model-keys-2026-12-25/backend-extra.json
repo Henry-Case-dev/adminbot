@@ -1,0 +1,855 @@
+{
+  "environment": {
+    "backend": "real FastAPI create_app + routes from candidate 4d7bfbe7a",
+    "database": "in-memory fake PG/ConfigCache",
+    "provider": "controlled fake HTTP OpenAI-compatible server on 127.0.0.1:24991/24993",
+    "production_touched": false,
+    "secrets": "synthetic only"
+  },
+  "checks": [
+    {
+      "name": "non-admin denied POST /api/vision/test",
+      "passed": true,
+      "detail": {
+        "status": 403,
+        "body": "{\"detail\":\"нет прав на управление ключом vision\"}"
+      }
+    },
+    {
+      "name": "non-admin denied POST /api/images/test",
+      "passed": true,
+      "detail": {
+        "status": 403,
+        "body": "{\"detail\":\"только для глобального админа\"}"
+      }
+    },
+    {
+      "name": "non-admin denied POST /api/model-routing/connections",
+      "passed": true,
+      "detail": {
+        "status": 403,
+        "body": "{\"detail\":\"только для глобального админа\"}"
+      }
+    },
+    {
+      "name": "non-admin denied GET /api/model-routing",
+      "passed": true,
+      "detail": {
+        "status": 403,
+        "body": "{\"detail\":\"только для глобального админа\"}"
+      }
+    },
+    {
+      "name": "non-admin denied POST /api/llm/models",
+      "passed": true,
+      "detail": {
+        "status": 403,
+        "body": "{\"detail\":\"только для глобального админа\"}"
+      }
+    },
+    {
+      "name": "non-admin denied POST /api/random/test",
+      "passed": true,
+      "detail": {
+        "status": 403,
+        "body": "{\"detail\":\"только для глобального админа\"}"
+      }
+    },
+    {
+      "name": "non-admin denied DELETE /api/config/keys/own/keys.llm_api_key",
+      "passed": true,
+      "detail": {
+        "status": 403,
+        "body": "{\"detail\":\"только для глобального админа\"}"
+      }
+    },
+    {
+      "name": "D1 server rejects mask via /api/config (ui_8+last4)",
+      "passed": true,
+      "detail": {
+        "status": 422,
+        "detail": "{\"detail\":\"keys.llm_api_key: маска сохранённого секрета не может быть значением ключа — введите реальный ключ\"}",
+        "stored": "sk-ok-1111"
+      }
+    },
+    {
+      "name": "D1 server rejects mask via /api/config (12_bullets)",
+      "passed": true,
+      "detail": {
+        "status": 422,
+        "detail": "{\"detail\":\"keys.llm_api_key: маска сохранённого секрета не может быть значением ключа — введите реальный ключ\"}",
+        "stored": "sk-ok-1111"
+      }
+    },
+    {
+      "name": "D1 server rejects mask via /api/config (embedded_run)",
+      "passed": true,
+      "detail": {
+        "status": 422,
+        "detail": "{\"detail\":\"keys.llm_api_key: маска сохранённого секрета не может быть значением ключа — введите реальный ключ\"}",
+        "stored": "sk-ok-1111"
+      }
+    },
+    {
+      "name": "D1 server rejects mask via /api/config (4_bullets_tail)",
+      "passed": true,
+      "detail": {
+        "status": 422,
+        "detail": "{\"detail\":\"keys.llm_api_key: маска сохранённого секрета не может быть значением ключа — введите реальный ключ\"}",
+        "stored": "sk-ok-1111"
+      }
+    },
+    {
+      "name": "D1 server rejects mask via /api/config (composite_mask+key)",
+      "passed": true,
+      "detail": {
+        "status": 422,
+        "detail": "{\"detail\":\"keys.llm_api_key: маска сохранённого секрета не может быть значением ключа — введите реальный ключ\"}",
+        "stored": "sk-ok-1111"
+      }
+    },
+    {
+      "name": "D1 server rejects mask for keys.image_api_key",
+      "passed": true,
+      "detail": {
+        "status": 422,
+        "detail": "{\"detail\":\"keys.image_api_key: маска сохранённого секрета не может быть значением ключа — введите реальный ключ\"}",
+        "stored_before": "sk-image-3333",
+        "stored_after": "sk-image-3333"
+      }
+    },
+    {
+      "name": "D1 server rejects mask for keys.llm_fallback_api_key",
+      "passed": true,
+      "detail": {
+        "status": 422,
+        "detail": "{\"detail\":\"keys.llm_fallback_api_key: маска сохранённого секрета не может быть значением ключа — введите реальный ключ\"}",
+        "stored_before": "sk-reserve-ok-8888",
+        "stored_after": "sk-reserve-ok-8888"
+      }
+    },
+    {
+      "name": "D1 server rejects mask via /api/config/keys/own (global)",
+      "passed": true,
+      "detail": {
+        "status": 422,
+        "detail": "{\"detail\":\"keys.llm_api_key: маска сохранённого секрета не может быть значением ключа — введите реальный ключ\"}"
+      }
+    },
+    {
+      "name": "D1 server rejects mask via /api/config/keys/own (chat scope)",
+      "passed": true,
+      "detail": {
+        "status": 422,
+        "detail": "{\"detail\":\"keys.llm_api_key: маска сохранённого секрета не может быть значением ключа — введите реальный ключ\"}"
+      }
+    },
+    {
+      "name": "D1 server rejects mask in connection create",
+      "passed": true,
+      "detail": {
+        "status": 422,
+        "detail": "{\"detail\":\"Поле содержит маску сохранённого секрета — введите значение ключа заново\"}"
+      }
+    },
+    {
+      "name": "connection create for mask-update test succeeded",
+      "passed": true,
+      "detail": {
+        "status": 201,
+        "view": {
+          "id": "c92c1deb7af",
+          "name": "Valid conn",
+          "provider": "Valid",
+          "model": "m1",
+          "base_url": "http://127.0.0.1:24991/v1",
+          "purpose": "chat",
+          "has_key": true,
+          "key_last4": "1111",
+          "in_use_by": []
+        }
+      }
+    },
+    {
+      "name": "D1 server rejects mask in connection update, key preserved",
+      "passed": true,
+      "detail": {
+        "status": 422,
+        "detail": "{\"detail\":\"Поле содержит маску сохранённого секрета — введите значение ключа заново\"}",
+        "conn": {
+          "id": "c92c1deb7af",
+          "name": "Valid conn",
+          "provider": "Valid",
+          "model": "m1",
+          "base_url": "http://127.0.0.1:24991/v1",
+          "purpose": "chat",
+          "has_key": true,
+          "key_last4": "1111",
+          "in_use_by": []
+        }
+      }
+    },
+    {
+      "name": "D1 server rejects mask in legacy task assignment",
+      "passed": true,
+      "detail": {
+        "status": 422,
+        "detail": "{\"detail\":\"Поле содержит маску сохранённого секрета — введите значение ключа заново\"}"
+      }
+    },
+    {
+      "name": "D1 server rejects mask in vision draft probe, no network",
+      "passed": true,
+      "detail": {
+        "status": 200,
+        "response": {
+          "ok": false,
+          "error_category": "config_defect",
+          "error_code": "config_defect",
+          "user_message": "Поле содержит маску сохранённого секрета — введите значение ключа заново",
+          "visible_reason": "Поле содержит маску сохранённого секрета — введите значение ключа заново"
+        },
+        "calls": 0
+      }
+    },
+    {
+      "name": "D1 server rejects mask in image draft probe, no network",
+      "passed": true,
+      "detail": {
+        "status": 200,
+        "response": {
+          "ok": false,
+          "error_category": "config_defect",
+          "user_message": "Поле содержит маску сохранённого секрета — введите значение ключа заново",
+          "reason": "not_configured"
+        },
+        "calls": 0
+      }
+    },
+    {
+      "name": "D1 server rejects mask in /api/llm/test, no network",
+      "passed": true,
+      "detail": {
+        "status": 200,
+        "response": {
+          "ok": false,
+          "error_category": "config_defect",
+          "user_message": "Поле содержит маску сохранённого секрета — введите значение ключа заново"
+        },
+        "calls": 0
+      }
+    },
+    {
+      "name": "D1 server rejects mask in /api/llm/models, no network",
+      "passed": true,
+      "detail": {
+        "status": 200,
+        "response": {
+          "ok": false,
+          "error_category": "config_defect",
+          "user_message": "Поле содержит маску сохранённого секрета — введите значение ключа заново"
+        },
+        "calls": 0
+      }
+    },
+    {
+      "name": "D1 server rejects mask in random test",
+      "passed": true,
+      "detail": {
+        "status": 422,
+        "detail": "{\"detail\":\"Поле содержит маску сохранённого секрета — введите значение ключа заново\"}"
+      }
+    },
+    {
+      "name": "D1 exact mixed-case key is stored verbatim and masked in API",
+      "passed": true,
+      "detail": {
+        "status": 200,
+        "stored": "sk-MiXeD-CaSe-4321",
+        "mask": {
+          "configured": true,
+          "last4": "4321"
+        }
+      }
+    },
+    {
+      "name": "D1 saved probe sends exact mixed-case key to provider",
+      "passed": true,
+      "detail": {
+        "status": 200,
+        "provider_keys": [
+          "sk-MiXeD-CaSe-4321"
+        ],
+        "response": {
+          "ok": true,
+          "model": "local-model",
+          "draft": null
+        }
+      }
+    },
+    {
+      "name": "D2 /api/llm/test echo key sanitized in error_code/type/message/request_id",
+      "passed": true,
+      "detail": {
+        "status": 200,
+        "response": {
+          "ok": false,
+          "error_category": "auth",
+          "error_code": "invalid_key",
+          "request_id": null,
+          "user_message": "Провайдер отклонил API-ключ. Проверьте правильность ключа.",
+          "error": "{\"error\": {\"code\": \"invalid_key_***\", \"type\": \"key_***\", \"message\": \"Rejected key ***\", \"request_id\": \"***\"}}"
+        },
+        "secret_lower_absent": true
+      }
+    },
+    {
+      "name": "D2 /api/llm/models echo key sanitized in all structured fields",
+      "passed": true,
+      "detail": {
+        "status": 200,
+        "response": {
+          "ok": false,
+          "error_category": "auth",
+          "error_code": "invalid_key",
+          "request_id": "",
+          "user_message": "Провайдер отклонил API-ключ. Проверьте правильность ключа.",
+          "error": "Провайдер отклонил API-ключ. Проверьте правильность ключа."
+        },
+        "secret_lower_absent": true
+      }
+    },
+    {
+      "name": "D2 /api/images/test echo key sanitized in response",
+      "passed": true,
+      "detail": {
+        "status": 200,
+        "response": {
+          "ok": false,
+          "error_category": "auth",
+          "error_code": null,
+          "request_id": "",
+          "user_message": "Провайдер отклонил API-ключ. Проверьте правильность ключа.",
+          "reason": "unauthorized"
+        },
+        "secret_lower_absent": true
+      }
+    },
+    {
+      "name": "D2 normal provider request_id/code preserved safely",
+      "passed": true,
+      "detail": {
+        "status": 200,
+        "response": {
+          "ok": false,
+          "error_category": "auth",
+          "error_code": "invalid_api_key",
+          "request_id": "req-auth-1",
+          "user_message": "Провайдер отклонил API-ключ. Проверьте правильность ключа."
+        }
+      }
+    },
+    {
+      "name": "D4 bad_url classified in /api/llm/test (ftp://127.0.0.1/v1)",
+      "passed": true,
+      "detail": {
+        "status": 200,
+        "response": {
+          "ok": false,
+          "error_category": "bad_url",
+          "user_message": "Проверьте адрес сервера и путь API.",
+          "error": "base_url должен начинаться с https://"
+        },
+        "calls": 0
+      }
+    },
+    {
+      "name": "D4 bad_url classified in /api/llm/test (old.example/v1)",
+      "passed": true,
+      "detail": {
+        "status": 200,
+        "response": {
+          "ok": false,
+          "error_category": "bad_url",
+          "user_message": "Проверьте адрес сервера и путь API.",
+          "error": "base_url должен начинаться с https://"
+        },
+        "calls": 0
+      }
+    },
+    {
+      "name": "D4 bad_url classified in /api/llm/test (https://)",
+      "passed": true,
+      "detail": {
+        "status": 200,
+        "response": {
+          "ok": false,
+          "error_category": "bad_url",
+          "user_message": "Проверьте адрес сервера и путь API.",
+          "error": "Request URL is missing an 'http://' or 'https://' protocol."
+        },
+        "calls": 0
+      }
+    },
+    {
+      "name": "D4 bad_url classified in /api/llm/models with human message",
+      "passed": true,
+      "detail": {
+        "status": 200,
+        "response": {
+          "ok": false,
+          "error_category": "bad_url",
+          "user_message": "Проверьте адрес сервера и путь API.",
+          "error": "base_url должен начинаться с https://"
+        }
+      }
+    },
+    {
+      "name": "D6 runtime reserve invalidated after saving keys.llm_api_key",
+      "passed": true,
+      "detail": {
+        "config_status": 200,
+        "runtime_before": {
+          "active": "reserve",
+          "active_reserve": true,
+          "model": "reserve-model",
+          "primary_model": "local-model",
+          "reason_category": "auth"
+        },
+        "runtime_after": {
+          "active": "",
+          "active_reserve": false,
+          "model": "",
+          "primary_model": "",
+          "reason_category": ""
+        },
+        "status_runtime_after": {
+          "active": "",
+          "active_reserve": false,
+          "model": "",
+          "primary_model": "",
+          "reason_category": ""
+        }
+      }
+    },
+    {
+      "name": "D6 runtime reserve invalidated after saving models.llm_model_name",
+      "passed": true,
+      "detail": {
+        "config_status": 200,
+        "runtime_before": {
+          "active": "reserve",
+          "active_reserve": true,
+          "model": "reserve-model",
+          "primary_model": "local-model",
+          "reason_category": "auth"
+        },
+        "runtime_after": {
+          "active": "",
+          "active_reserve": false,
+          "model": "",
+          "primary_model": "",
+          "reason_category": ""
+        },
+        "status_runtime_after": {
+          "active": "",
+          "active_reserve": false,
+          "model": "",
+          "primary_model": "",
+          "reason_category": ""
+        }
+      }
+    },
+    {
+      "name": "D6 runtime reserve invalidated after saving models.llm_display_name",
+      "passed": true,
+      "detail": {
+        "config_status": 200,
+        "runtime_before": {
+          "active": "reserve",
+          "active_reserve": true,
+          "model": "reserve-model",
+          "primary_model": "local-model",
+          "reason_category": "auth"
+        },
+        "runtime_after": {
+          "active": "",
+          "active_reserve": false,
+          "model": "",
+          "primary_model": "",
+          "reason_category": ""
+        },
+        "status_runtime_after": {
+          "active": "",
+          "active_reserve": false,
+          "model": "",
+          "primary_model": "",
+          "reason_category": ""
+        }
+      }
+    },
+    {
+      "name": "D6 runtime reserve invalidated after saving keys.image_api_key",
+      "passed": true,
+      "detail": {
+        "config_status": 200,
+        "runtime_before": {
+          "active": "reserve",
+          "active_reserve": true,
+          "model": "reserve-model",
+          "primary_model": "local-model",
+          "reason_category": "auth"
+        },
+        "runtime_after": {
+          "active": "",
+          "active_reserve": false,
+          "model": "",
+          "primary_model": "",
+          "reason_category": ""
+        },
+        "status_runtime_after": {
+          "active": "",
+          "active_reserve": false,
+          "model": "",
+          "primary_model": "",
+          "reason_category": ""
+        }
+      }
+    },
+    {
+      "name": "D7 global secret (image key) explicit DELETE clears stored secret",
+      "passed": true,
+      "detail": {
+        "status": 200,
+        "stored_empty": true,
+        "view": {
+          "configured": false,
+          "last4": null
+        }
+      }
+    },
+    {
+      "name": "D7 explicit empty config write clears legacy model key",
+      "passed": true,
+      "detail": {
+        "status": 200,
+        "stored_empty": true,
+        "view": {
+          "configured": false,
+          "last4": null
+        }
+      }
+    },
+    {
+      "name": "D7 after clearing legacy key saved probe refuses without network/key",
+      "passed": true,
+      "detail": {
+        "status": 200,
+        "response": {
+          "ok": false,
+          "error_category": "not_configured",
+          "user_message": "Укажите API-ключ подключения.",
+          "error": "ключ не задан",
+          "status": "not_configured"
+        },
+        "calls": 0
+      }
+    },
+    {
+      "name": "D7 legacy task reset to inheritance clears its stored secret",
+      "passed": true,
+      "detail": {
+        "set_status": 200,
+        "had_secret": true,
+        "masked_before": {
+          "keys.summary_l1_api_key": {
+            "configured": true,
+            "last4": "7777"
+          }
+        },
+        "reset_status": 200,
+        "secret_empty_after": true
+      }
+    },
+    {
+      "name": "D8 Vision draft with empty base/model inherits main route + key",
+      "passed": true,
+      "detail": {
+        "status": 200,
+        "response": {
+          "ok": true,
+          "capability": "ok",
+          "image_input": true,
+          "model": "local-model",
+          "source": "draft",
+          "draft": true,
+          "user_message": "",
+          "visible_reason": "Распознавание работает",
+          "error_category": ""
+        },
+        "provider_calls": [
+          {
+            "model": "local-model",
+            "path": "/v1/chat/completions"
+          }
+        ],
+        "reserve_calls": 0
+      }
+    },
+    {
+      "name": "D8 Vision draft new host without key -> missing_api_key, no network",
+      "passed": true,
+      "detail": {
+        "status": 200,
+        "response": {
+          "ok": false,
+          "error_category": "missing_api_key",
+          "user_message": "Укажите API-ключ для нового адреса сервера.",
+          "visible_reason": "Укажите API-ключ для нового адреса сервера.",
+          "detail": "Укажите API-ключ для нового адреса сервера."
+        },
+        "calls1": 0,
+        "calls2": 0
+      }
+    },
+    {
+      "name": "D8 Vision draft same host different path reuses main key",
+      "passed": true,
+      "detail": {
+        "status": 200,
+        "response": {
+          "ok": true,
+          "model": "draft-vision-model",
+          "capability": "ok",
+          "visible_reason": "Распознавание работает"
+        },
+        "provider_calls": [
+          {
+            "model": "draft-vision-model",
+            "path": "/v1/alt/chat/completions"
+          }
+        ]
+      }
+    },
+    {
+      "name": "D8 Vision draft explicit new host/key uses draft fields only",
+      "passed": true,
+      "detail": {
+        "status": 200,
+        "response": {
+          "ok": true,
+          "model": "new-vision-model",
+          "capability": "ok",
+          "visible_reason": "Распознавание работает"
+        },
+        "provider_calls": [
+          {
+            "model": "new-vision-model",
+            "path": "/v1/chat/completions"
+          }
+        ]
+      }
+    },
+    {
+      "name": "D8 Vision draft provider auth error is human/safe",
+      "passed": true,
+      "detail": {
+        "status": 200,
+        "response": {
+          "ok": false,
+          "capability": "access_error",
+          "error_category": "auth",
+          "error_code": "http_401",
+          "user_message": "Неверный ключ: провайдер отклонил авторизацию",
+          "visible_reason": "Неверный ключ: провайдер отклонил авторизацию",
+          "detail": "http_401"
+        }
+      }
+    },
+    {
+      "name": "D8 saved vision endpoint config set masks key",
+      "passed": true,
+      "detail": {
+        "status": 200,
+        "mask": {
+          "configured": true,
+          "last4": "6666"
+        }
+      }
+    },
+    {
+      "name": "D8 empty Vision draft still inherits main route even with dedicated vision saved",
+      "passed": true,
+      "detail": {
+        "status": 200,
+        "response": {
+          "ok": true,
+          "model": "local-model",
+          "capability": "ok"
+        },
+        "provider1_calls": 1,
+        "provider2_calls": 0
+      }
+    },
+    {
+      "name": "D8 Vision draft at saved vision host inherits that profile key only",
+      "passed": true,
+      "detail": {
+        "status": 200,
+        "response": {
+          "ok": true,
+          "model": "vision-same-host",
+          "capability": "ok"
+        },
+        "provider2_calls": [
+          {
+            "model": "vision-same-host",
+            "path": "/v1/chat/completions"
+          }
+        ]
+      }
+    },
+    {
+      "name": "D8 Vision draft probes did not change saved config",
+      "passed": true,
+      "detail": {
+        "main": "local-model",
+        "vision_model": "saved-vision-model"
+      }
+    },
+    {
+      "name": "D9 connection accepts Cyrillic/spaces/punctuation provider label",
+      "passed": true,
+      "detail": {
+        "status": 201,
+        "view": {
+          "id": "c27fa712ffa",
+          "name": "Мой провайдер — Тест / №1",
+          "provider": "Мой провайдер — Тест / №1",
+          "base_url": "http://127.0.0.1:24991/v1",
+          "model": "model-v1",
+          "has_key": true,
+          "key_last4": "1111"
+        }
+      }
+    },
+    {
+      "name": "D9 connection update preserves human provider label and same-host path",
+      "passed": true,
+      "detail": {
+        "status": 200,
+        "view": {
+          "id": "c27fa712ffa",
+          "name": "Переименовано: тест!",
+          "provider": "Провайдер (резерв) · v2, β",
+          "base_url": "http://127.0.0.1:24991/v1/alt",
+          "model": "model/v2:beta",
+          "has_key": true,
+          "key_last4": "1111"
+        }
+      }
+    },
+    {
+      "name": "D9 connection rejects invalid provider label (newline)",
+      "passed": true,
+      "detail": {
+        "status": 422,
+        "detail": "{\"detail\":\"некорректное название провайдера\"}"
+      }
+    },
+    {
+      "name": "D9 connection rejects invalid provider label (tab)",
+      "passed": true,
+      "detail": {
+        "status": 422,
+        "detail": "{\"detail\":\"некорректное название провайдера\"}"
+      }
+    },
+    {
+      "name": "D9 connection rejects invalid provider label (control)",
+      "passed": true,
+      "detail": {
+        "status": 422,
+        "detail": "{\"detail\":\"некорректное название провайдера\"}"
+      }
+    },
+    {
+      "name": "D9 connection rejects invalid provider label (too long 121)",
+      "passed": true,
+      "detail": {
+        "status": 422,
+        "detail": "{\"detail\":\"некорректное название провайдера\"}"
+      }
+    },
+    {
+      "name": "D9 connection accepts max-length Cyrillic provider label",
+      "passed": true,
+      "detail": {
+        "status": 201,
+        "len": 120
+      }
+    },
+    {
+      "name": "D9 connection validates technical field base_url (ftp scheme)",
+      "passed": true,
+      "detail": {
+        "status": 422,
+        "detail": "{\"detail\":\"адрес сервера должен быть http(s) URL\"}"
+      }
+    },
+    {
+      "name": "D9 connection validates technical field base_url (credentials)",
+      "passed": true,
+      "detail": {
+        "status": 422,
+        "detail": "{\"detail\":\"адрес сервера не должен содержать логин или пароль\"}"
+      }
+    },
+    {
+      "name": "D9 connection validates technical field model (newline)",
+      "passed": true,
+      "detail": {
+        "status": 422,
+        "detail": "{\"detail\":\"название модели содержит недопустимые символы\"}"
+      }
+    },
+    {
+      "name": "D9 connection validates technical field api_key (whitespace)",
+      "passed": true,
+      "detail": {
+        "status": 422,
+        "detail": "{\"detail\":\"ключ подключения содержит пробелы или переводы строк\"}"
+      }
+    },
+    {
+      "name": "D9 connection validates technical field name (newline)",
+      "passed": true,
+      "detail": {
+        "status": 422,
+        "detail": "{\"detail\":\"название подключения содержит недопустимые символы\"}"
+      }
+    },
+    {
+      "name": "D9 connection delete works",
+      "passed": true,
+      "detail": {
+        "status": 200
+      }
+    },
+    {
+      "name": "API readback contains no raw synthetic secrets after extra flow",
+      "passed": true,
+      "detail": {
+        "leaks": []
+      }
+    },
+    {
+      "name": "product server log contains no synthetic secrets (extra flow)",
+      "passed": true,
+      "detail": {
+        "leaks": []
+      }
+    }
+  ],
+  "failures": []
+}

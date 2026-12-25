@@ -1,6 +1,6 @@
 {
-  "product_commit": "4d7bfbe7a803de7d16a8ecbe1c90a946c79159d9",
-  "generated_at": "2026-12-25T08:41:44Z",
+  "product_commit": "87ffba54e2bf89e9febbb586dfbd4550f3ea7493",
+  "generated_at": "2026-12-25T09:27:00Z",
   "command": "timeout 150 /scratch/r05-venv312/bin/python -u /scratch/temp/p0_local_ui_e2e.py",
   "exit_code": 0,
   "result": "LOCAL REAL BACKEND FAILURES = 0",
@@ -11,7 +11,10 @@
     "database": "in-memory fake PG/ConfigCache from tests/test_webapp_api.py -- isolated test harness, not production data",
     "external_provider": "controlled fake HTTP provider on http://127.0.0.1:8891/v1 -- simulation of provider boundary, no real provider/Starts calls",
     "production_touched": false,
-    "viewports": ["desktop 1280x900", "mobile 320x640 (touch, DSF 2)"]
+    "viewports": [
+      "desktop 1280x900",
+      "mobile 320x640 (touch, DSF 2)"
+    ]
   },
   "scenario": [
     "initial saved key shown only as mask from real backend; raw saved key not in API bodies or DOM",
@@ -24,7 +27,7 @@
     "host change without new key -> backend 422; UI error contains 'новый API-ключ'; draft preserved in form",
     "mobile 320x640 -> labels above fields, fields full width, no horizontal overflow"
   ],
-  "additional_fix_coverage": "D1-D9 follow-up fixes are covered against the same isolated real FastAPI backend + fake-provider boundary by ui-browser-checks.json (76/77; one harness lowercase typo), ui-extra-checks.json (8/8), fix-checks2.json (6/6), and logs/backend-checks.txt (59/59).",
+  "additional_fix_coverage": "Round-3 fixes are covered by ui-browser-checks.json (76/77; one harness lowercase typo), ui-extra-review.json (36/36 incl D2 UI echo and D7 image revoke), vision-ui.json (3/3), ui-extra-checks.json (8/8), fix-checks2.json (6/6), new-checks.json (8/8), backend-checks.json (59/59), backend-extra.json (67/67).",
   "notes": "Local fake-PG harness does not implement unrelated background endpoints (/api/access/chat_links, /api/memory/embedding-change -> 503); their resource-load console noise was ignored by the harness console filter. pageerror exceptions were collected and none occurred.",
   "screenshots": [
     "screenshots/desktop-real-backend.png",

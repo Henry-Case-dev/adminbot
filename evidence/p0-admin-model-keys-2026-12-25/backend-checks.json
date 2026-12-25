@@ -1,0 +1,963 @@
+{
+  "environment": {
+    "backend": "real FastAPI create_app + real routes from candidate",
+    "database": "in-memory fake PG/ConfigCache (tests/test_webapp_api helpers)",
+    "provider": "controlled fake HTTP OpenAI-compatible server on 127.0.0.1:19991/19993",
+    "production_touched": false,
+    "secrets": "all keys are synthetic test strings",
+    "harness": "/scratch/temp/p0_r3_fix_verify/verify_server.py"
+  },
+  "checks": [
+    {
+      "name": "config readback masks saved key",
+      "passed": true,
+      "detail": {
+        "configured": true,
+        "last4": "1111"
+      }
+    },
+    {
+      "name": "GET /api/config has no raw synthetic secrets",
+      "passed": true,
+      "detail": []
+    },
+    {
+      "name": "GET /api/model-routing no raw secrets",
+      "passed": true,
+      "detail": {
+        "status": 200,
+        "leaks": []
+      }
+    },
+    {
+      "name": "GET /api/status no raw secrets",
+      "passed": true,
+      "detail": {
+        "status": 200,
+        "leaks": []
+      }
+    },
+    {
+      "name": "non-admin denied /api/llm/test block",
+      "passed": true,
+      "detail": {
+        "status": 403,
+        "body": "{\"detail\":\"только для глобального админа\"}"
+      }
+    },
+    {
+      "name": "non-admin denied /api/llm/models block",
+      "passed": true,
+      "detail": {
+        "status": 403,
+        "body": "{\"detail\":\"только для глобального админа\"}"
+      }
+    },
+    {
+      "name": "non-admin denied /api/config items",
+      "passed": true,
+      "detail": {
+        "status": 403,
+        "body": "{\"detail\":\"нет права на models.llm_model_name\"}"
+      }
+    },
+    {
+      "name": "non-admin denied /api/config items",
+      "passed": true,
+      "detail": {
+        "status": 403,
+        "body": "{\"detail\":\"нет права на keys.llm_api_key\"}"
+      }
+    },
+    {
+      "name": "saved probe succeeds via real provider boundary",
+      "passed": true,
+      "detail": {
+        "response": {
+          "ok": true,
+          "model": "local-model",
+          "http_status": 200,
+          "draft": null,
+          "error_category": null
+        },
+        "provider_calls": [
+          {
+            "port": 19991,
+            "host": "127.0.0.1:19991",
+            "method": "POST",
+            "path": "/v1/chat/completions",
+            "model": "local-model",
+            "key": "sk-ok-1111",
+            "auth_present": true,
+            "ts": 1798190408.4809961
+          }
+        ]
+      }
+    },
+    {
+      "name": "saved probe did not call reserve server",
+      "passed": true
+    },
+    {
+      "name": "saved probe response contains no secret",
+      "passed": true
+    },
+    {
+      "name": "saved probe does not change config",
+      "passed": true
+    },
+    {
+      "name": "draft probe uses visible draft fields and not saved config",
+      "passed": true,
+      "detail": {
+        "response": {
+          "ok": true,
+          "draft": true,
+          "model": "draft-model",
+          "http_status": 200,
+          "error_category": null
+        },
+        "provider_models": [
+          [
+            "draft-model",
+            "sk-draft-1234"
+          ]
+        ]
+      }
+    },
+    {
+      "name": "draft probe response no key",
+      "passed": true
+    },
+    {
+      "name": "draft probe did not call reserve",
+      "passed": true
+    },
+    {
+      "name": "draft probe leaves saved config unchanged",
+      "passed": true
+    },
+    {
+      "name": "draft probe new host without key is refused before network",
+      "passed": true,
+      "detail": {
+        "response": {
+          "ok": false,
+          "error_category": "missing_api_key",
+          "user_message": "Укажите API-ключ для нового адреса сервера.",
+          "error": "Укажите API-ключ для нового адреса сервера."
+        },
+        "new_host_calls": 0
+      }
+    },
+    {
+      "name": "unknown block draft without key refuses honestly",
+      "passed": true,
+      "detail": {
+        "ok": false,
+        "error_category": "not_configured",
+        "user_message": "Укажите API-ключ подключения.",
+        "error": "Укажите API-ключ подключения."
+      }
+    },
+    {
+      "name": "same host different path draft reuses saved credential",
+      "passed": true,
+      "detail": {
+        "ok": true,
+        "draft": true,
+        "error_category": null,
+        "user_message": null
+      }
+    },
+    {
+      "name": "draft probe missing model refuses before network",
+      "passed": true,
+      "detail": {
+        "ok": false,
+        "error_category": "not_configured",
+        "user_message": "Укажите идентификатор модели.",
+        "error": "Укажите идентификатор модели."
+      }
+    },
+    {
+      "name": "provider error classified: auth",
+      "passed": true,
+      "detail": {
+        "category": "auth",
+        "http": 401,
+        "user_message": "Провайдер отклонил API-ключ. Проверьте правильность ключа.",
+        "error": "{\"error\": {\"code\": \"invalid_api_key\", \"message\": \"Incorrect API key provided\"}}",
+        "retry_after": null,
+        "request_id": "req-auth-1"
+      }
+    },
+    {
+      "name": "provider error classified: balance",
+      "passed": true,
+      "detail": {
+        "category": "insufficient_balance",
+        "http": 402,
+        "user_message": "На балансе провайдера недостаточно средств. Пополните баланс.",
+        "error": "{\"error\": {\"code\": \"insufficient_balance\"}}",
+        "retry_after": null,
+        "request_id": "req-bal-1"
+      }
+    },
+    {
+      "name": "provider error classified: rate",
+      "passed": true,
+      "detail": {
+        "category": "rate_limit",
+        "http": 429,
+        "user_message": "Превышен лимит запросов. Повторите попытку через 30 секунд.",
+        "error": "{\"error\": {\"code\": \"rate_limit_exceeded\"}}",
+        "retry_after": 30.0,
+        "request_id": "req-rate-1"
+      }
+    },
+    {
+      "name": "provider error classified: down",
+      "passed": true,
+      "detail": {
+        "category": "server_error",
+        "http": 503,
+        "user_message": "На стороне провайдера произошла ошибка. Повторите попытку позже.",
+        "error": "{\"error\": {\"code\": \"upstream_unavailable\"}}",
+        "retry_after": null,
+        "request_id": "req-down-1"
+      }
+    },
+    {
+      "name": "provider error classified: model",
+      "passed": true,
+      "detail": {
+        "category": "model_not_found",
+        "http": 404,
+        "user_message": "Модель с указанным идентификатором не найдена.",
+        "error": "{\"error\": {\"code\": \"model_not_found\", \"message\": \"The model does not exist\"}}",
+        "retry_after": null,
+        "request_id": "req-model-1"
+      }
+    },
+    {
+      "name": "provider error classified: access",
+      "passed": true,
+      "detail": {
+        "category": "model_access",
+        "http": 403,
+        "user_message": "У этого ключа нет доступа к выбранной модели.",
+        "error": "{\"error\": {\"code\": \"model_access_denied\"}}",
+        "retry_after": null,
+        "request_id": "req-access-1"
+      }
+    },
+    {
+      "name": "provider error classified: network",
+      "passed": true,
+      "detail": {
+        "category": "connection_error",
+        "http": null,
+        "user_message": "Не удалось подключиться к серверу провайдера.",
+        "error": "All connection attempts failed",
+        "retry_after": null,
+        "request_id": null
+      }
+    },
+    {
+      "name": "provider error classified: bad_url",
+      "passed": true,
+      "detail": {
+        "category": "bad_url",
+        "http": null,
+        "user_message": "Проверьте адрес сервера и путь API.",
+        "error": "base_url должен начинаться с https://",
+        "retry_after": null,
+        "request_id": null
+      }
+    },
+    {
+      "name": "DANGER: provider-echoed key must not appear in probe response (error_code sanitized)",
+      "passed": true,
+      "detail": {
+        "error_code": "invalid_key",
+        "user_message": "Провайдер отклонил API-ключ. Проверьте правильность ключа.",
+        "error_sanitized": "{\"error\": {\"code\": \"invalid_key_***\", \"message\": \"Rejected key ***\"}}",
+        "raw_secret_found_in_response": false
+      }
+    },
+    {
+      "name": "atomic save applies base/model/key together",
+      "passed": true,
+      "detail": {
+        "status": 200,
+        "base": "http://127.0.0.1:19993/v1",
+        "model": "atomic-model",
+        "key_mask": {
+          "configured": true,
+          "last4": "7777"
+        }
+      }
+    },
+    {
+      "name": "hot_config runtime reads saved new config",
+      "passed": true
+    },
+    {
+      "name": "long-lived runtime LLMClient hot-applies newly saved base/model/key",
+      "passed": true,
+      "detail": {
+        "client_before": {
+          "id": "c018",
+          "ok": true,
+          "result": {
+            "ok": true,
+            "base_url": "http://127.0.0.1:19991/v1",
+            "chat_model": "local-model"
+          }
+        },
+        "control": {
+          "id": "c020",
+          "ok": true,
+          "result": {
+            "ok": true,
+            "text": "pong",
+            "base_url": "http://127.0.0.1:19993/v1",
+            "chat_model": "atomic-model"
+          }
+        },
+        "p2_calls": [
+          {
+            "port": 19993,
+            "host": "127.0.0.1:19993",
+            "method": "POST",
+            "path": "/v1/chat/completions",
+            "model": "atomic-model",
+            "key": "sk-atomic-7777",
+            "auth_present": true,
+            "ts": 1798190409.474954
+          }
+        ],
+        "p1_calls": []
+      }
+    },
+    {
+      "name": "model-routing reflects saved config after atomic save",
+      "passed": true
+    },
+    {
+      "name": "host change without new key rejected 422 and state unchanged",
+      "passed": true,
+      "detail": {
+        "status": 422,
+        "body": "{\"detail\":\"Адрес сервера изменён на другой хост — укажите новый API-ключ для нового сервера. Сохранённый ключ не передаётся другому получателю.\"}",
+        "base_after": "http://127.0.0.1:19991/v1",
+        "model_after": "local-model"
+      }
+    },
+    {
+      "name": "invalid item aborts whole batch (no partial write)",
+      "passed": true,
+      "detail": {
+        "status": 422,
+        "body": "{\"detail\":\"неизвестный ключ: nonexistent.key\"}",
+        "base_after": "http://127.0.0.1:19991/v1",
+        "model_after": "local-model",
+        "key_after": {
+          "configured": true,
+          "last4": "1111"
+        }
+      }
+    },
+    {
+      "name": "same host different path allowed without new key",
+      "passed": true,
+      "detail": {
+        "status": 200,
+        "body": "{\"updated\":[\"models.llm_base_url\",\"models.llm_model_name\"]}",
+        "base": "http://127.0.0.1:19991/v1/alt",
+        "key": {
+          "configured": true,
+          "last4": "1111"
+        }
+      }
+    },
+    {
+      "name": "explicit key clear + host change applied together (no old key left)",
+      "passed": true,
+      "detail": {
+        "status": 200,
+        "base": "http://127.0.0.1:19993/v1",
+        "key": {
+          "configured": false,
+          "last4": null
+        }
+      }
+    },
+    {
+      "name": "server rejects UI mask as new API key (defense in depth)",
+      "passed": true,
+      "detail": {
+        "status": 422,
+        "stored_key_is_mask": false,
+        "stored_key_len": 10
+      }
+    },
+    {
+      "name": "/api/llm/models returns sorted list and no secret",
+      "passed": true,
+      "detail": {
+        "status": 200,
+        "models": [
+          "custom/model-x",
+          "local-model",
+          "local-model-v2",
+          "reserve-model"
+        ],
+        "ok": true
+      }
+    },
+    {
+      "name": "/api/llm/models called provider GET /models",
+      "passed": true
+    },
+    {
+      "name": "models list same host reuses saved key",
+      "passed": true,
+      "detail": {
+        "ok": true,
+        "error_category": null,
+        "user_message": null
+      }
+    },
+    {
+      "name": "models list new host without key refuses before network",
+      "passed": true,
+      "detail": {
+        "ok": false,
+        "error_category": "missing_api_key",
+        "user_message": "Укажите API-ключ для нового адреса сервера."
+      }
+    },
+    {
+      "name": "models list provider 404 gives human message, no raw JSON/key",
+      "passed": true,
+      "detail": {
+        "ok": false,
+        "error_category": "bad_url",
+        "user_message": "Провайдер не предоставил список моделей. Введите идентификатор модели вручную."
+      }
+    },
+    {
+      "name": "models list auth error classified safely",
+      "passed": true,
+      "detail": {
+        "ok": false,
+        "error_category": "auth",
+        "user_message": "Провайдер отклонил API-ключ. Проверьте правильность ключа.",
+        "request_id": "req-auth-1"
+      }
+    },
+    {
+      "name": "connection create returns masked view, no secret",
+      "passed": true,
+      "detail": {
+        "status": 201,
+        "view": {
+          "id": "cf3118df1c5",
+          "provider": "acme",
+          "has_key": true,
+          "key_last4": "1111",
+          "base_url": "http://127.0.0.1:19991/v1",
+          "model": "m1"
+        }
+      }
+    },
+    {
+      "name": "connection host change without key rejected 422",
+      "passed": true,
+      "detail": {
+        "status": 422,
+        "body": "{\"detail\":\"При смене адреса сервера укажите новый API-ключ: сохранённый ключ не передаётся другому серверу\"}"
+      }
+    },
+    {
+      "name": "connection unchanged after rejected host change",
+      "passed": true
+    },
+    {
+      "name": "connection same host different path allowed",
+      "passed": true,
+      "detail": {
+        "status": 200,
+        "base": "http://127.0.0.1:19991/v1/alt"
+      }
+    },
+    {
+      "name": "connection host+model+provider+key atomic update",
+      "passed": true,
+      "detail": {
+        "status": 200,
+        "view": {
+          "base_url": "http://127.0.0.1:19993/v1",
+          "model": "m2",
+          "provider": "newprov",
+          "key_last4": "2222",
+          "has_key": true
+        }
+      }
+    },
+    {
+      "name": "connection simultaneous key+revoke rejected",
+      "passed": true
+    },
+    {
+      "name": "connection revoke clears key and reports has_key false",
+      "passed": true,
+      "detail": {
+        "status": 200,
+        "view": {
+          "has_key": false,
+          "key_last4": ""
+        }
+      }
+    },
+    {
+      "name": "connection delete returns snapshot without secrets",
+      "passed": true,
+      "detail": {
+        "status": 200,
+        "deleted": {
+          "id": "cf3118df1c5",
+          "name": "Свой провайдер",
+          "provider": "newprov",
+          "model": "m2",
+          "base_url": "http://127.0.0.1:19993/v1",
+          "purpose": "chat",
+          "has_key": false,
+          "key_last4": "",
+          "in_use_by": []
+        },
+        "leaks": []
+      }
+    },
+    {
+      "name": "image draft probe new host without key refuses before network",
+      "passed": true,
+      "detail": {
+        "status": 200,
+        "ok": false,
+        "error_category": "missing_api_key",
+        "user_message": "Укажите API-ключ для нового адреса сервера."
+      }
+    },
+    {
+      "name": "real LLMClient fallback: primary auth failed, reserve served",
+      "passed": true,
+      "detail": {
+        "control": {
+          "id": "c050",
+          "ok": true,
+          "result": {
+            "ok": true,
+            "text": "pong"
+          }
+        },
+        "primary_calls": 1,
+        "reserve_calls": 1
+      }
+    },
+    {
+      "name": "runtime snapshot shows reserve without secrets",
+      "passed": true,
+      "detail": {
+        "active": "reserve",
+        "active_reserve": true,
+        "model": "reserve-model",
+        "primary_model": "local-model",
+        "reserve_model": "reserve-model",
+        "reason_category": "auth",
+        "reason_message": "Провайдер отклонил API-ключ. Проверьте правильность ключа.",
+        "at": 1798190411.2980235
+      }
+    },
+    {
+      "name": "status snapshot exposes llm_runtime reserve without secrets",
+      "passed": true,
+      "detail": {
+        "status": 200,
+        "llm_runtime": {
+          "active": "reserve",
+          "active_reserve": true,
+          "model": "reserve-model",
+          "provider": "127.0.0.1",
+          "primary_model": "local-model",
+          "primary_provider": "127.0.0.1",
+          "reserve_model": "reserve-model",
+          "reserve_provider": "127.0.0.1",
+          "reason_category": "auth",
+          "reason_message": "Провайдер отклонил API-ключ. Проверьте правильность ключа.",
+          "at": 1798190411.2980235,
+          "source": "runtime_call"
+        }
+      }
+    },
+    {
+      "name": "OBSERVATION: runtime reserve snapshot invalidated after key/model change",
+      "passed": true,
+      "detail": {
+        "config_status": 200,
+        "runtime_after": {
+          "active": "",
+          "active_reserve": false,
+          "model": "",
+          "primary_model": "",
+          "reason_category": "",
+          "at": null
+        }
+      }
+    },
+    {
+      "name": "runtime primary success clears reserve reason",
+      "passed": true,
+      "detail": {
+        "control": {
+          "id": "c051",
+          "ok": true,
+          "result": {
+            "ok": true,
+            "text": "pong"
+          }
+        },
+        "active": "primary",
+        "active_reserve": false,
+        "model": "rotated-model",
+        "reason_message": ""
+      }
+    },
+    {
+      "name": "product server logs contain no synthetic API keys",
+      "passed": true,
+      "detail": {
+        "leaks": []
+      }
+    }
+  ],
+  "failures": [],
+  "provider1_log": [
+    {
+      "port": 19991,
+      "host": "127.0.0.1:19991",
+      "method": "POST",
+      "path": "/v1/chat/completions",
+      "model": "local-model",
+      "key": "sk-ok-1111",
+      "auth_present": true,
+      "ts": 1798190406.496273
+    },
+    {
+      "port": 19991,
+      "host": "127.0.0.1:19991",
+      "method": "POST",
+      "path": "/v1/chat/completions",
+      "model": "local-model",
+      "key": "sk-ok-1111",
+      "auth_present": true,
+      "ts": 1798190408.4809961
+    },
+    {
+      "port": 19991,
+      "host": "127.0.0.1:19991",
+      "method": "POST",
+      "path": "/v1/chat/completions",
+      "model": "draft-model",
+      "key": "sk-draft-1234",
+      "auth_present": true,
+      "ts": 1798190408.6624544
+    },
+    {
+      "port": 19991,
+      "host": "127.0.0.1:19991",
+      "method": "POST",
+      "path": "/v1/alt/chat/completions",
+      "model": "same-host-model",
+      "key": "sk-ok-1111",
+      "auth_present": true,
+      "ts": 1798190408.9001365
+    },
+    {
+      "port": 19991,
+      "host": "127.0.0.1:19991",
+      "method": "POST",
+      "path": "/v1/chat/completions",
+      "model": "local-model",
+      "key": "sk-auth-1111",
+      "auth_present": true,
+      "ts": 1798190409.1168773
+    },
+    {
+      "port": 19991,
+      "host": "127.0.0.1:19991",
+      "method": "POST",
+      "path": "/v1/chat/completions",
+      "model": "local-model",
+      "key": "sk-balance-1111",
+      "auth_present": true,
+      "ts": 1798190409.1257493
+    },
+    {
+      "port": 19991,
+      "host": "127.0.0.1:19991",
+      "method": "POST",
+      "path": "/v1/chat/completions",
+      "model": "local-model",
+      "key": "sk-rate-1111",
+      "auth_present": true,
+      "ts": 1798190409.1333365
+    },
+    {
+      "port": 19991,
+      "host": "127.0.0.1:19991",
+      "method": "POST",
+      "path": "/v1/chat/completions",
+      "model": "local-model",
+      "key": "sk-down-1111",
+      "auth_present": true,
+      "ts": 1798190409.1399589
+    },
+    {
+      "port": 19991,
+      "host": "127.0.0.1:19991",
+      "method": "POST",
+      "path": "/v1/chat/completions",
+      "model": "missing-model",
+      "key": "sk-ok-1111",
+      "auth_present": true,
+      "ts": 1798190409.1519501
+    },
+    {
+      "port": 19991,
+      "host": "127.0.0.1:19991",
+      "method": "POST",
+      "path": "/v1/chat/completions",
+      "model": "local-model",
+      "key": "sk-access-1111",
+      "auth_present": true,
+      "ts": 1798190409.1588917
+    },
+    {
+      "port": 19991,
+      "host": "127.0.0.1:19991",
+      "method": "POST",
+      "path": "/v1/chat/completions",
+      "model": "local-model",
+      "key": "sk-echo-SECRET-9876",
+      "auth_present": true,
+      "ts": 1798190409.1742866
+    },
+    {
+      "port": 19991,
+      "host": "127.0.0.1:19991",
+      "method": "GET",
+      "path": "/v1/models",
+      "model": "",
+      "key": "sk-ok-1111",
+      "auth_present": true,
+      "ts": 1798190410.6262407
+    },
+    {
+      "port": 19991,
+      "host": "127.0.0.1:19991",
+      "method": "GET",
+      "path": "/v1/alt/models",
+      "model": "",
+      "key": "sk-ok-1111",
+      "auth_present": true,
+      "ts": 1798190410.635175
+    },
+    {
+      "port": 19991,
+      "host": "127.0.0.1:19991",
+      "method": "GET",
+      "path": "/v1/models",
+      "model": "",
+      "key": "sk-nomodels-1111",
+      "auth_present": true,
+      "ts": 1798190410.6446426
+    },
+    {
+      "port": 19991,
+      "host": "127.0.0.1:19991",
+      "method": "GET",
+      "path": "/v1/models",
+      "model": "",
+      "key": "sk-auth-1111",
+      "auth_present": true,
+      "ts": 1798190410.6513355
+    },
+    {
+      "port": 19991,
+      "host": "127.0.0.1:19991",
+      "method": "POST",
+      "path": "/v1/chat/completions",
+      "model": "local-model",
+      "key": "sk-auth-main-0000",
+      "auth_present": true,
+      "ts": 1798190411.2853966
+    },
+    {
+      "port": 19991,
+      "host": "127.0.0.1:19991",
+      "method": "POST",
+      "path": "/v1/chat/completions",
+      "model": "local-model",
+      "key": "sk-ok-1111",
+      "auth_present": true,
+      "ts": 1798190411.379633
+    },
+    {
+      "port": 19991,
+      "host": "127.0.0.1:19991",
+      "method": "POST",
+      "path": "/v1/chat/completions",
+      "model": "rotated-model",
+      "key": "sk-rotated-9999",
+      "auth_present": true,
+      "ts": 1798190412.3830507
+    }
+  ],
+  "provider2_log": [
+    {
+      "port": 19993,
+      "host": "127.0.0.1:19993",
+      "method": "POST",
+      "path": "/v1/chat/completions",
+      "model": "reserve-model",
+      "key": "sk-reserve-ok-8888",
+      "auth_present": true,
+      "ts": 1798190406.4964855
+    },
+    {
+      "port": 19993,
+      "host": "127.0.0.1:19993",
+      "method": "POST",
+      "path": "/v1/chat/completions",
+      "model": "atomic-model",
+      "key": "sk-atomic-7777",
+      "auth_present": true,
+      "ts": 1798190409.474954
+    },
+    {
+      "port": 19993,
+      "host": "127.0.0.1:19993",
+      "method": "POST",
+      "path": "/v1/chat/completions",
+      "model": "reserve-model",
+      "key": "sk-reserve-ok-8888",
+      "auth_present": true,
+      "ts": 1798190411.296578
+    },
+    {
+      "port": 19993,
+      "host": "127.0.0.1:19993",
+      "method": "POST",
+      "path": "/v1/chat/completions",
+      "model": "reserve-model",
+      "key": "sk-reserve-ok-8888",
+      "auth_present": true,
+      "ts": 1798190411.3794923
+    }
+  ],
+  "error_classification_samples": {
+    "auth": {
+      "ok": false,
+      "error_category": "auth",
+      "http_status": 401,
+      "user_message": "Провайдер отклонил API-ключ. Проверьте правильность ключа.",
+      "retry_after_seconds": null,
+      "request_id": "req-auth-1",
+      "error_code": "invalid_api_key"
+    },
+    "balance": {
+      "ok": false,
+      "error_category": "insufficient_balance",
+      "http_status": 402,
+      "user_message": "На балансе провайдера недостаточно средств. Пополните баланс.",
+      "retry_after_seconds": null,
+      "request_id": "req-bal-1",
+      "error_code": "insufficient_balance"
+    },
+    "rate": {
+      "ok": false,
+      "error_category": "rate_limit",
+      "http_status": 429,
+      "user_message": "Превышен лимит запросов. Повторите попытку через 30 секунд.",
+      "retry_after_seconds": 30.0,
+      "request_id": "req-rate-1",
+      "error_code": "rate_limit_exceeded"
+    },
+    "down": {
+      "ok": false,
+      "error_category": "server_error",
+      "http_status": 503,
+      "user_message": "На стороне провайдера произошла ошибка. Повторите попытку позже.",
+      "retry_after_seconds": null,
+      "request_id": "req-down-1",
+      "error_code": "upstream_unavailable"
+    },
+    "model": {
+      "ok": false,
+      "error_category": "model_not_found",
+      "http_status": 404,
+      "user_message": "Модель с указанным идентификатором не найдена.",
+      "retry_after_seconds": null,
+      "request_id": "req-model-1",
+      "error_code": "model_not_found"
+    },
+    "access": {
+      "ok": false,
+      "error_category": "model_access",
+      "http_status": 403,
+      "user_message": "У этого ключа нет доступа к выбранной модели.",
+      "retry_after_seconds": null,
+      "request_id": "req-access-1",
+      "error_code": "model_access_denied"
+    },
+    "network": {
+      "ok": false,
+      "error_category": "connection_error",
+      "http_status": null,
+      "user_message": "Не удалось подключиться к серверу провайдера.",
+      "retry_after_seconds": null,
+      "request_id": null,
+      "error_code": null
+    },
+    "bad_url": {
+      "ok": false,
+      "error_category": "bad_url",
+      "http_status": null,
+      "user_message": "Проверьте адрес сервера и путь API.",
+      "retry_after_seconds": null,
+      "request_id": null,
+      "error_code": null
+    },
+    "echo": {
+      "ok": false,
+      "error_category": "auth",
+      "http_status": 401,
+      "user_message": "Провайдер отклонил API-ключ. Проверьте правильность ключа.",
+      "request_id": "req-echo-1",
+      "error_code": "invalid_key",
+      "error": "{\"error\": {\"code\": \"invalid_key_***\", \"message\": \"Rejected key ***\"}}"
+    }
+  },
+  "runtime_reserve": {
+    "active": "reserve",
+    "active_reserve": true,
+    "model": "reserve-model",
+    "primary_model": "local-model",
+    "reserve_model": "reserve-model",
+    "reason_category": "auth",
+    "reason_message": "Провайдер отклонил API-ключ. Проверьте правильность ключа."
+  }
+}

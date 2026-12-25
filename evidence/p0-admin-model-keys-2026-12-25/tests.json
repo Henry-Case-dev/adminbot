@@ -1,12 +1,12 @@
 {
-  "product_commit": "4d7bfbe7a803de7d16a8ecbe1c90a946c79159d9",
-  "previous_candidate_commit": "af46327de0101f985819537e2b005d6fdbb4e3a9",
-  "evidence_parent_commit": "7572eb15dda0e84f145996459d0ddee37ea54b39",
+  "product_commit": "87ffba54e2bf89e9febbb586dfbd4550f3ea7493",
+  "previous_candidate_commit": "4d7bfbe7a803de7d16a8ecbe1c90a946c79159d9",
+  "previous_evidence_tip": "a87807f77",
   "base_commit": "69676d2b2",
-  "generated_at": "2026-12-25T08:43:00Z",
+  "generated_at": "2026-12-25T09:35:00Z",
   "pytest": {
     "command": "cd <worktree> && /scratch/r05-venv312/bin/python -m pytest -q tests/test_p0_model_config_runtime.py tests/test_status_service.py tests/test_model_connections.py tests/test_model_task_routing.py tests/test_model_routing_ui.py tests/test_p0_model_ui.py tests/test_p0c_provider_routing_recovery.py tests/test_llm_probe_routing.py tests/test_llm_circuit_breaker.py tests/test_model_provider_compatibility.py",
-    "result": "207 passed, 2 warnings in 11.75s",
+    "result": "216 passed, 2 warnings in 12.27s",
     "exit_code": 0,
     "files": [
       "tests/test_p0_model_config_runtime.py",
@@ -20,79 +20,133 @@
       "tests/test_llm_circuit_breaker.py",
       "tests/test_model_provider_compatibility.py"
     ],
+    "new_regressions": [
+      "Vision saved foreign-host key is not inherited by main draft; resolve_draft_route/resolve_route/key resolution host+port bound; _vision_endpoint_is_dedicated aligned; missing_api_key without network",
+      "Vision /api/vision/test draft foreign key missing -> missing_api_key with 'Укажите API-ключ для нового адреса сервера.', no provider network",
+      "Draft inherited intel_history_main / intel_background_main / intel_reflection_main resolve effective main base/model/key",
+      "Draft inherited embeddings_fallback1 -> legacy and embeddings_fallback2 -> effective fallback1; foreign host without key -> missing_api_key",
+      "Early pre-network probe refusals in probe_openai/probe_block/list_models return unified error_category + human user_message (revoke-key flow included)"
+    ],
     "log": "logs/pytest.txt"
   },
   "node": {
-    "command": "node tests/js/p0_model_keys_ui_test.js; node tests/js/r05_ux_screens_test.js; node tests/js/round1024_image_key_test.js; node tests/js/round1025_f9_secret_field_test.js",
-    "output": ["P0-UI-OK", "R05-UX-SCREENS-OK", "IMAGE-KEY-OK", "F9-SECRET-OK"],
+    "command": "node tests/js/p0_model_keys_ui_test.js; node tests/js/r05_ux_screens_test.js; node tests/js/round1024_image_key_test.js; node tests/js/round1025_f9_secret_field_test.js; node tests/js/evol_w12_internals_test.js; node tests/js/p0_vision_ui_test.js",
+    "output": [
+      "P0-UI-OK",
+      "R05-UX-SCREENS-OK",
+      "IMAGE-KEY-OK",
+      "F9-SECRET-OK",
+      "EVOL-W12-INTERNALS-OK",
+      "P0V-UI-OK"
+    ],
     "exit_code": 0,
-    "log": "logs/node.txt"
+    "log": "logs/node.txt",
+    "new_regressions": [
+      "Secret mask beforeinput/paste/delete/blur replacement; suffix-collision preservation; mask never sent/stored",
+      "connectionFingerprintOf excludes raw api_key; cancel/save/revoke/delete prune connection:<id> results; no raw secret retained",
+      "saveBlock/saveConnection/deleteKeyItem network errors show human admin-connection hint; no raw 'network'",
+      "Non-role image/vision Cancel restores drafts/mask and clears stale results",
+      "modelTaskDraftChanged compares actual fields; clears modelTaskCheck only on real change; cancel/revert disables save; testModelTask network error category admin_connection + human text",
+      "Model picker strips mask api_key and uses human error text"
+    ]
   },
-  "node_extra": {
-    "command": "node tests/js/evol_w12_internals_test.js; node tests/js/p0_vision_ui_test.js",
-    "output": ["EVOL-W12-INTERNALS-OK", "P0V-UI-OK"],
-    "exit_code": 0,
-    "log": "logs/node-extra.txt"
-  },
-  "reviewer_harnesses": {
-    "backend": {
-      "command": "/scratch/r05-venv312/bin/python /tmp/opencode/p0_fix_verify/backend_checks.py",
+  "harnesses": {
+    "backend_checks": {
+      "command": "VERIFY_ROOT=<worktree> /scratch/r05-venv312/bin/python backend_checks.py",
       "result": "TOTAL 59 FAILURES 0",
       "exit_code": 0,
+      "json": "backend-checks.json",
       "log": "logs/backend-checks.txt",
-      "reports": ["backend-checks"],
       "notes": "Isolated real FastAPI backend + controlled fake OpenAI-compatible providers; synthetic keys only."
     },
-    "browser": {
-      "command": "/scratch/r05-venv312/bin/python /tmp/opencode/p0_fix_verify/browser_checks.py",
+    "backend_extra_r2": {
+      "command": "VERIFY_ROOT=<worktree> /scratch/r05-venv312/bin/python extra_backend.py",
+      "result": "TOTAL 67 FAILURES 0",
+      "exit_code": 0,
+      "json": "backend-extra.json",
+      "log": "logs/backend-extra.txt",
+      "notes": "D1 server mask rejection, D8 Vision draft inheritance/new-host, D9 validation, ACL, no secret logs."
+    },
+    "browser_checks": {
+      "command": "VERIFY_ROOT=<worktree> /scratch/r05-venv312/bin/python browser_checks.py",
       "result": "TOTAL 77 FAILURES 1 OBSERVATIONS 13; 76/77 checks passed",
       "exit_code": 1,
       "json": "ui-browser-checks.json",
       "log": "logs/browser-checks.txt",
       "known_failure": {
         "check": "typing after placing caret in mask replaces mask (no tail appended)",
-        "actual": "sk-INSIDE-1234 (value preserved exactly, type=password)",
+        "actual": "sk-INSIDE-1234 (case preserved exactly, type=password, no bullets)",
         "expected_by_harness": "sk-inside-1234",
-        "classification": "harness defect: browser_checks.py:847 hardcodes lowercase expectation while line 838 types sk-INSIDE-1234; product behavior preserves exact typed key and is verified by fix-checks2.json D1 checks (2/2 passed)."
-      },
-      "notes": "Real FastAPI backend + fake providers; real web/index.html, web/app.js, web/static/app.css in Chromium. Only the harness lowercase assertion failed; D1/D2/D5/D6/D8/revoke/mobile/desktop checks passed."
+        "classification": "harness defect: browser_checks.py:847 expects lowercase while line 838 types sk-INSIDE-1234; product preserves exact typed key (D1); separately verified by fix-checks2.json and new-checks.json"
+      }
     },
-    "extra": {
-      "command": "/scratch/r05-venv312/bin/python /tmp/opencode/p0_fix_verify/extra_checks.py",
+    "browser_extra_review": {
+      "command": "VERIFY_ROOT=<worktree> /scratch/r05-venv312/bin/python extra_browser.py",
+      "result": "TOTAL 36 FAILURES 0 OBS 1",
+      "exit_code": 0,
+      "json": "ui-extra-review.json",
+      "log": "logs/ui-extra-review.txt",
+      "notes": "D1 mask typing/deletion/clear/blur exact case; D2 echo sanitized UI result PASS; D7 primary/reserve/image revoke incl. image; D4 admin_connection vs provider network; D9 Cyrillic label; mobile 390/320."
+    },
+    "vision_ui": {
+      "command": "VERIFY_ROOT=<worktree> /scratch/r05-venv312/bin/python vision_ui_probe.py",
+      "result": "TOTAL 3 FAILURES 0",
+      "exit_code": 0,
+      "json": "ui-extra-vision.json",
+      "log": "logs/ui-extra-vision.txt",
+      "notes": "Real FastAPI + fake providers + Chromium: Vision UI inherited main route success, raw secret absent, new host without key missing_api_key/human message."
+    },
+    "browser_extra_checks": {
+      "command": "VERIFY_ROOT=<worktree> /scratch/r05-venv312/bin/python extra_checks.py",
       "result": "TOTAL 8 FAILURES 0 OBS 2",
       "exit_code": 0,
       "json": "ui-extra-checks.json",
-      "log": "logs/extra-checks.txt"
+      "log": "logs/extra-checks.txt",
+      "notes": "Focus/keyboard/image form/picker error/mobile modal."
     },
     "fix_checks2": {
-      "command": "/scratch/r05-venv312/bin/python /tmp/opencode/p0_fix_verify/fix_checks2.py",
+      "command": "VERIFY_ROOT=<worktree> /scratch/r05-venv312/bin/python fix_checks2.py",
       "result": "TOTAL 6 FAILURES 0",
       "exit_code": 0,
       "json": "fix-checks2.json",
       "log": "logs/fix-checks2.txt",
       "covers": [
-        "D1 exact typed key sk-INSIDE-1234 preserved and stored without mask bullets",
-        "D7 legacy model form explicit confirmed revoke clears saved key immediately",
-        "D9 failed-save toast dismissed after next successful save",
-        "D6 status page has no stale reserve row after key save"
+        "D1 exact mixed-case key sk-INSIDE-1234 stored without bullets",
+        "D7 legacy model form revoke with confirmation clears key",
+        "D9 stale failed-save toast dismissed after next successful save",
+        "D6 status strip no stale reserve row after key save"
+      ]
+    },
+    "new_checks": {
+      "command": "VERIFY_ROOT=<worktree> /scratch/r05-venv312/bin/python new_checks.py",
+      "result": "TOTAL 8 FAILURES 0",
+      "exit_code": 0,
+      "json": "new-checks.json",
+      "log": "logs/new-checks.txt",
+      "covers": [
+        "D1 suffix-collision typing into mask (sk-NEW-1111 ending same 1111 as mask) replaces mask wholly, saves/uses exact key",
+        "D1 paste onto displayed mask with same last4 replaces mask wholly, stores exact key",
+        "Image non-role form Cancel discards draft/mask edit, restores mask, no save request",
+        "Vision non-role form Cancel discards draft, restores empty state, no save request",
+        "saveConnection network abort shows human admin-connection text, no raw network"
       ]
     },
     "status_page": {
-      "command": "/scratch/r05-venv312/bin/python /tmp/opencode/p0_fix_verify/status_check.py",
-      "result": "exit 0; reserve model present in status strip",
+      "command": "VERIFY_ROOT=<worktree> /scratch/r05-venv312/bin/python status_check.py",
+      "result": "exit 0; reserve model visible in status strip",
       "exit_code": 0,
       "json": "status-page-check.json",
       "log": "logs/status-check.txt"
     }
   },
   "ui_stub": {
-    "command": "timeout 220 /scratch/r05-venv312/bin/python -u tools/ui_p0_model_keys_e2e.py --port 8885 --shots /tmp/opencode/p0_fix_checks/ui-stub/shots --json /tmp/opencode/p0_fix_checks/ui-stub.json",
+    "command": "/scratch/r05-venv312/bin/python -u tools/ui_p0_model_keys_e2e.py --port 8895 --shots /tmp/p0_r3_stub_shots --json /tmp/p0_r3_stub.json",
     "result": "failures = 0; cases = 14; EXIT:0",
     "json": "ui-stub.json",
     "log": "logs/ui-stub.txt"
   },
   "ui_real_backend_local": {
-    "command": "timeout 150 /scratch/r05-venv312/bin/python -u /scratch/temp/p0_local_ui_e2e.py",
+    "command": "/scratch/r05-venv312/bin/python -u /scratch/temp/p0_local_ui_e2e.py",
     "result": "LOCAL REAL BACKEND FAILURES = 0; EXIT:0",
     "summary": "ui-real-backend.json",
     "log": "logs/ui-real-backend.txt"

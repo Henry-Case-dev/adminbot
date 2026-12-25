@@ -1,0 +1,435 @@
+{
+  "environment": {
+    "backend": "real FastAPI create_app + routes from candidate 4d7bfbe7a",
+    "database": "in-memory fake PG/ConfigCache",
+    "provider": "controlled fake HTTP provider on 127.0.0.1:27991/27993",
+    "browser": "Chromium /usr/bin/chromium via Playwright",
+    "production_touched": false,
+    "secrets": "synthetic only"
+  },
+  "checks": [
+    {
+      "name": "D1 initial mask shown inside input, no dirty, Save disabled",
+      "passed": true,
+      "detail": {
+        "secretValue": "••••••••1111",
+        "secretType": "text",
+        "dirtyText": "",
+        "saveDisabled": true
+      }
+    },
+    {
+      "name": "D1 focus/blur on saved mask does not delete/save",
+      "passed": true,
+      "detail": {
+        "mutations": 0,
+        "input": "••••••••1111"
+      }
+    },
+    {
+      "name": "D1 clearing new key restores mask, clears dirty, no request, key kept",
+      "passed": true,
+      "detail": {
+        "typed_dirty": "Есть несохраненные изменения",
+        "cleared": {
+          "secretValue": "••••••••1111",
+          "dirtyText": "",
+          "saveDisabled": true
+        },
+        "mutations": 0
+      }
+    },
+    {
+      "name": "D1 typing inside mask yields exact key with case, no bullets/tail",
+      "passed": true,
+      "detail": {
+        "inserted": true,
+        "value": "sk-INSIDE-1234",
+        "type": "password",
+        "dirty": "Есть несохраненные изменения"
+      }
+    },
+    {
+      "name": "D1 saved exact key (case preserved) in backend, mask updated",
+      "passed": true,
+      "detail": {
+        "status": 200,
+        "stored": "sk-INSIDE-1234",
+        "mask": "••••••••1234"
+      }
+    },
+    {
+      "name": "D1 saved probe sends exact mixed-case saved key to provider",
+      "passed": true,
+      "detail": {
+        "status": 200,
+        "ok": true,
+        "provider_exact": [
+          true
+        ]
+      }
+    },
+    {
+      "name": "D1 no raw saved/new secret in DOM/storage/URL/API responses after save",
+      "passed": true,
+      "detail": []
+    },
+    {
+      "name": "D1 no mask/bullet string sent as key in UI config/test requests",
+      "passed": true,
+      "detail": []
+    },
+    {
+      "name": "D1 deletion inside mask does not create/save corrupted value",
+      "passed": true,
+      "detail": {
+        "inserted": true,
+        "value": "••••••••1111",
+        "dirty": "",
+        "mutations": 0
+      }
+    },
+    {
+      "name": "D1 clearing saved mask directly preserves key (no deletion/save)",
+      "passed": true,
+      "detail": {
+        "value_before_blur": "••••••••1111",
+        "value_after_blur": "••••••••1111",
+        "dirty": "",
+        "mutations": 0,
+        "stored_key_kept": true
+      }
+    },
+    {
+      "name": "D1 mask display restored or harmless while editing cleared field",
+      "passed": true,
+      "detail": {
+        "value_before_blur": "••••••••1111",
+        "value_after_blur": "••••••••1111",
+        "configured": "1"
+      }
+    },
+    {
+      "name": "D2 UI echo error human and secret absent from UI/technical/HTML/API",
+      "passed": true,
+      "detail": {
+        "api": {
+          "ok": false,
+          "error_category": "auth",
+          "error_code": "invalid_key",
+          "request_id": null,
+          "user_message": "Провайдер отклонил API-ключ. Проверьте правильность ключа."
+        },
+        "ui_state": "■ Ошибка авторизации",
+        "ui_detail": "Провайдер отклонил API-ключ. Проверьте правильность ключа. · задержка 8 мс · проверено 25.12.2026, 09:20:35",
+        "ui_tech": "категория: auth · код: invalid_key · HTTP 401 · проверено: 25.12.2026, 09:20:35",
+        "draft_value_present_in_input_attr": true
+      }
+    },
+    {
+      "name": "D4 bad_url draft shows human message/category, no raw technical string",
+      "passed": true,
+      "detail": {
+        "api": {
+          "ok": false,
+          "error_category": "bad_url",
+          "user_message": "Проверьте адрес сервера и путь API.",
+          "error": "base_url должен начинаться с https://"
+        },
+        "ui_state": "■ Ошибка конфигурации",
+        "ui_detail": "Проверьте адрес сервера и путь API. · задержка 0 мс · проверено 25.12.2026, 09:20:44",
+        "ui_tech": "категория: bad_url · проверено: 25.12.2026, 09:20:44"
+      }
+    },
+    {
+      "name": "D4 admin_connection abort shows distinct human state/detail",
+      "passed": true,
+      "detail": {
+        "state": "■ Нет связи с админкой",
+        "detail": "Не удалось связаться с админкой. Проверьте сетевое соединение и повторите. · проверено 25.12.2026, 09:20:50"
+      }
+    },
+    {
+      "name": "D4 provider network error differs from admin_connection",
+      "passed": true,
+      "detail": {
+        "api": {
+          "ok": false,
+          "error_category": "connection_error",
+          "user_message": "Не удалось подключиться к серверу провайдера."
+        },
+        "state": "■ Нет соединения",
+        "detail": "Не удалось подключиться к серверу провайдера. · задержка 6 мс · проверено 25.12.2026, 09:21:00",
+        "admin_state": "■ Нет связи с админкой",
+        "admin_detail": "Не удалось связаться с админкой. Проверьте сетевое соединение и повторите. · проверено 25.12.2026, 09:20:50"
+      }
+    },
+    {
+      "name": "D3 saved probe success is green with status/detail",
+      "passed": true,
+      "detail": {
+        "state": "● Доступна",
+        "detail": "OK 200 · 10 мс · local-model · задержка 10 мс · проверено 25.12.2026, 09:21:07",
+        "inline": []
+      }
+    },
+    {
+      "name": "D3 editing model invalidates green/inline result before save",
+      "passed": true,
+      "detail": {
+        "state": "◌ Данные устарели",
+        "inline": []
+      }
+    },
+    {
+      "name": "D3 saving unprobed config must not keep green Доступна/OK",
+      "passed": true,
+      "detail": {
+        "status": 200,
+        "state": "○ Не проверено",
+        "class": "badge badge-muted",
+        "detail": "",
+        "inline": []
+      }
+    },
+    {
+      "name": "D3 after reload saved unprobed config is not green",
+      "passed": true,
+      "detail": {
+        "state": "○ Не проверено",
+        "class": "badge badge-muted"
+      }
+    },
+    {
+      "name": "D5 model revert clears dirty and disables Save",
+      "passed": true,
+      "detail": {
+        "typed_dirty": "Есть несохраненные изменения",
+        "reverted": {
+          "dirty": "",
+          "saveDisabled": true
+        }
+      }
+    },
+    {
+      "name": "D5 base_url revert clears dirty and disables Save",
+      "passed": true,
+      "detail": {
+        "typed_dirty": "Есть несохраненные изменения",
+        "reverted": {
+          "dirty": "",
+          "saveDisabled": true
+        }
+      }
+    },
+    {
+      "name": "D5 key clear restores mask, clears dirty, Save disabled, no save request",
+      "passed": true,
+      "detail": {
+        "typed_dirty": "Есть несохраненные изменения",
+        "cleared": {
+          "mask": "••••••••1111",
+          "dirty": "",
+          "saveDisabled": true
+        },
+        "config_mutations": 0
+      }
+    },
+    {
+      "name": "D6 reserve initial UI reflects active reserve",
+      "passed": true,
+      "detail": {
+        "runtimeBanner": "↺ Работает резервРаботает резерв: reserve-model (127.0.0.1) · основная local-model недоступна: Провайдер отклонил API-ключ. Проверьте правильность ключа. · с 25.12.2026, 09:21:25",
+        "roleStatus": "Работает резерв",
+        "blockState": "■ Ошибка авторизации"
+      }
+    },
+    {
+      "name": "D6 status page before save shows Работает резерв",
+      "passed": true,
+      "detail": {
+        "strip": " Доступность ключей\n⟳\nОсновная LLM\n●2 из 2 OK\nEmbeddings\n■Нет доступа · apinet.cloud\nРаботает резерв\n↺reserve-model · основная недоступна: Провайдер отклонил API-ключ. Проверьте правильность ключа.\nQuantum\n▲псевдослучайный · запас всего 0 · по цепочке 0\nПодробнее в Аналитике →"
+      }
+    },
+    {
+      "name": "D6 saving new key invalidates reserve UI/API without reload",
+      "passed": true,
+      "detail": {
+        "config_status": 200,
+        "banner": "",
+        "role": "Не проверено",
+        "runtime": {
+          "active": "",
+          "active_reserve": false,
+          "model": "",
+          "primary_model": ""
+        },
+        "status_llm_runtime": {
+          "active": "",
+          "active_reserve": false,
+          "model": "",
+          "primary_model": ""
+        }
+      }
+    },
+    {
+      "name": "D6 status page after key save has no stale reserve row",
+      "passed": true,
+      "detail": {
+        "strip": " Доступность ключей\n⟳\nОсновная LLM\n●2 из 2 OK\nEmbeddings\n■Нет доступа · apinet.cloud\nQuantum\n▲псевдослучайный · запас всего 0 · по цепочке 0\nПодробнее в Аналитике →"
+      }
+    },
+    {
+      "name": "D7 primary model has explicit revoke control outside input",
+      "passed": true,
+      "detail": {
+        "count": 1,
+        "in_wrap": 0,
+        "texts": [
+          "Отозвать ключ"
+        ]
+      }
+    },
+    {
+      "name": "D7 revoke cancel keeps saved key and sends no request",
+      "passed": true,
+      "detail": {
+        "dialog": {
+          "type": "confirm",
+          "message": "Удалить секрет «Ключ основной нейросети»? Ключ станет «не настроен», отменить нельзя.",
+          "action": "dismiss"
+        },
+        "mutations": 0
+      }
+    },
+    {
+      "name": "D7 primary revoke confirm clears key, updates UI without reload",
+      "passed": true,
+      "detail": {
+        "status": 200,
+        "input": "",
+        "configured": "0",
+        "state": "○ Не проверено",
+        "revokeCount": 0,
+        "marker": 42
+      }
+    },
+    {
+      "name": "D7 fallback block exposes revoke control",
+      "passed": true,
+      "detail": {
+        "count": 1,
+        "texts": [
+          "Отозвать ключ"
+        ]
+      }
+    },
+    {
+      "name": "D7 fallback revoke clears key and updates UI without reload",
+      "passed": true,
+      "detail": {
+        "status": 200,
+        "stored_empty": true,
+        "input": ""
+      }
+    },
+    {
+      "name": "D7 image block exposes revoke control outside input",
+      "passed": true,
+      "detail": {
+        "count": 1,
+        "texts": [
+          "Отозвать ключ"
+        ]
+      }
+    },
+    {
+      "name": "D7 image key revoke clears global secret and UI without reload",
+      "passed": true,
+      "detail": {
+        "status": 200,
+        "stored_empty": true,
+        "input": ""
+      }
+    },
+    {
+      "name": "D9 connection modal accepts/display Cyrillic/spaces/punctuation label",
+      "passed": true,
+      "detail": {
+        "status": 201,
+        "provider": "Мой провайдер — Тест / №1",
+        "found": true,
+        "row_has_label": true
+      }
+    },
+    {
+      "name": "mobile 390: no overflow, revoke control visible >=44px",
+      "passed": true,
+      "detail": {
+        "overflow": false,
+        "bodyOverflow": false,
+        "revoke": [
+          "Отозвать ключ"
+        ],
+        "rects": [
+          {
+            "w": 95,
+            "h": 44
+          }
+        ]
+      }
+    },
+    {
+      "name": "mobile 320: no overflow, revoke control visible >=44px",
+      "passed": true,
+      "detail": {
+        "overflow": false,
+        "bodyOverflow": false,
+        "revoke": [
+          "Отозвать ключ"
+        ],
+        "rects": [
+          {
+            "w": 95,
+            "h": 44
+          }
+        ]
+      }
+    }
+  ],
+  "observations": [
+    {
+      "name": "D2 draft value in serialized input attribute",
+      "detail": {
+        "present": true,
+        "note": "user-typed draft remains in the input's DOM value while editing; server responses/error fields contain no echo secret"
+      }
+    }
+  ],
+  "failures": [],
+  "sections": {
+    "d1": {
+      "inserted": true,
+      "saved": "sk-INSIDE-1234",
+      "mask_after": "••••••••1234",
+      "leaks": []
+    }
+  },
+  "screenshots": [
+    "ui/shots/desktop-1440-d1-mask-exact-saved.png",
+    "ui/shots/desktop-1440-d1-mask-cleared-blur.png",
+    "ui/shots/desktop-1440-d2-echo-safe.png",
+    "ui/shots/desktop-1440-d4-bad-url.png",
+    "ui/shots/desktop-1440-d4-admin-connection.png",
+    "ui/shots/desktop-1440-d4-provider-network.png",
+    "ui/shots/desktop-1440-d3-after-save-unprobed.png",
+    "ui/shots/desktop-1440-d5-dirty-reverted.png",
+    "ui/shots/desktop-1440-d6-runtime-invalidated.png",
+    "ui/shots/desktop-1280-d6-status-after-save.png",
+    "ui/shots/desktop-1440-d7-revoked.png",
+    "ui/shots/desktop-1440-d7-image-revoked.png",
+    "ui/shots/desktop-1280-d9-provider-label.png",
+    "ui/shots/mobile-390-d7-revoke-control.png",
+    "ui/shots/mobile-320-d7-revoke-control.png"
+  ]
+}
