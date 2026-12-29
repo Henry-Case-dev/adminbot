@@ -9,6 +9,7 @@ never implied.
 """
 from __future__ import annotations
 
+import asyncio
 import json
 import logging
 import time
@@ -16,6 +17,10 @@ import uuid
 from typing import Any, Mapping
 
 logger = logging.getLogger(__name__)
+
+# Bounded Telegram admin probe: link list/create/revoke must not hang when the
+# Bot API is slow or unreachable; failure stays fail-closed (False).
+TELEGRAM_ADMIN_CHECK_TIMEOUT_SECONDS = 4.0
 
 CHAT_LINKS_TABLE = "chat_context_links"
 _LINKS_DDL = """
@@ -228,8 +233,10 @@ async def is_chat_admin(bot, chat_id: int, user_id: int) -> bool:
     if bot is None:
         return False
     try:
-        member = await bot.get_chat_member(chat_id=int(chat_id),
-                                           user_id=int(user_id))
+        member = await asyncio.wait_for(
+            bot.get_chat_member(chat_id=int(chat_id),
+                                user_id=int(user_id)),
+            timeout=TELEGRAM_ADMIN_CHECK_TIMEOUT_SECONDS)
     except Exception:
         return False
     status = getattr(member, "status", "")

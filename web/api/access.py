@@ -8,6 +8,8 @@ param_permissions — ТОЛЬКО global admin (403 иначе); 404 — про
 не найден; 422 — домен ролей/мусор; 409 — конфликт optimistic (нет в
 этом модуле — запись chat_params идёт через F-7 set_chat_params).
 """
+import asyncio
+import inspect
 import logging
 from typing import Annotated
 
@@ -25,7 +27,11 @@ from services.roles import (
     ROLE_LOCAL_ADMIN,
     ROLE_MODERATOR,
 )
-from web.api.avatars import chat_display_info, global_user_display_info
+from web.api.avatars import (
+    chat_display_info,
+    chat_display_info_cached,
+    global_user_display_info,
+)
 from web.api.deps import get_cache, get_tma_user
 
 logger = logging.getLogger(__name__)
@@ -33,6 +39,8 @@ logger = logging.getLogger(__name__)
 access_router = APIRouter()
 
 _CHAT_ROLE_DOMAIN = frozenset({ROLE_LOCAL_ADMIN, ROLE_MODERATOR})
+# Overall bound for the optional `display=1` Bot API enrichment request.
+_CHAT_DISPLAY_ENRICH_TIMEOUT_SECONDS = 4.0
 _ROLETYPE_DOMAIN = frozenset(access_srv.ROLE_TYPES)
 _FLAG_ROLE_DOMAIN = frozenset(access_srv.FLAG_ROLE_DOMAIN)
 
@@ -253,9 +261,14 @@ async def access_me(
 async def access_chats(
     request: Request,
     user: Annotated[WebAppUser, Depends(get_tma_user)],
+    display: bool = False,
 ):
-    """Список чатов для TMA-селектора (spec §6): title best-effort (кэш
-    chat_display_info), is_active, access"""
+    """Список чатов для TMA-селектора (spec §6): is_active, access.
+
+    Boot-critical default (`display=false`) is served from RAM-cached titles
+    only and never waits for Telegram. Extended titles/photos are loaded by
+    the secondary `display=1` request: missing entries are fetched
+    concurrently with the bounded Bot API timeout, still best-effort."""
     cache = get_cache(request)
     ctx = await roles_srv.access_for(user.id, cache=cache)
     pool = _pool(cache)
@@ -264,7 +277,7 @@ async def access_chats(
             db = await conn.fetch(CHATS_FOR_USER_SQL, user.id)
     except Exception:
         db = []
-    out = []
+    visible = []
     for r in db:
         if ctx.is_global_admin:
             access = "global_admin"
@@ -272,11 +285,44 @@ async def access_chats(
             access = r["chat_role"]
         else:
             continue
-        info = {}
-        try:
-            info = await chat_display_info(r["chat_id"])
-        except Exception:
-            pass
+        visible.append((r, access))
+    infos = {}
+    if display and visible:
+        sem = asyncio.Semaphore(5)
+
+        async def _display(chat_id: int) -> dict:
+            cached = chat_display_info_cached(chat_id)
+            if cached:
+                return cached
+            async with sem:
+                try:
+                    info = chat_display_info(chat_id)
+                    if inspect.isawaitable(info):
+                        info = await info
+                    return info if isinstance(info, dict) else {}
+                except Exception:
+                    return {}
+
+        tasks = [asyncio.ensure_future(_display(r["chat_id"]))
+                 for r, _ in visible]
+        done, pending = await asyncio.wait(
+            tasks, timeout=_CHAT_DISPLAY_ENRICH_TIMEOUT_SECONDS)
+        for task in pending:
+            task.cancel()
+        if pending:
+            await asyncio.gather(*pending, return_exceptions=True)
+        for (r, _), task in zip(visible, tasks):
+            if task in done and not task.cancelled():
+                try:
+                    infos[r["chat_id"]] = task.result()
+                except Exception:
+                    pass
+    out = []
+    for r, access in visible:
+        info = infos.get(r["chat_id"]) if display else \
+            chat_display_info_cached(r["chat_id"])
+        if not isinstance(info, dict):
+            info = {}
         out.append({
             "chat_id": r["chat_id"],
             "title": info.get("title") or f"Чат {r['chat_id']}",
