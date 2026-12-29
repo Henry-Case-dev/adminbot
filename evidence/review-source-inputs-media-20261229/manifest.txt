@@ -1,0 +1,92 @@
+commit 018e960c1f704eab7ce4de885788242086e2b8ab
+AuthorDate: Tue Dec 29 04:35:44 2026 +0000
+CommitDate: Tue Dec 29 04:35:44 2026 +0000
+
+    media(goodmorning): добавить фото и видео 15–19 из 8bd3605b2f2a70337deeaa610bd1e5f49f75a7ec
+
+ media/common/goodmorning/goodmorning_15.jpg | Bin 0 -> 112014 bytes
+ media/common/goodmorning/goodmorning_16.mp4 | Bin 0 -> 709680 bytes
+ media/common/goodmorning/goodmorning_17.jpg | Bin 0 -> 85911 bytes
+ media/common/goodmorning/goodmorning_18.mp4 | Bin 0 -> 1017665 bytes
+ media/common/goodmorning/goodmorning_19.jpg | Bin 0 -> 148734 bytes
+ 5 files changed, 0 insertions(+), 0 deletions(-)
+:000000 100644 0000000000000000000000000000000000000000 42b150cc748b22b3f34cd3cbed839e588b177320 A	media/common/goodmorning/goodmorning_15.jpg
+:000000 100644 0000000000000000000000000000000000000000 f4d2360dfc65196111c3a67df3a2560e0eb90da8 A	media/common/goodmorning/goodmorning_16.mp4
+:000000 100644 0000000000000000000000000000000000000000 a10166ee02ecc80b85ccf9810d0a743c50621875 A	media/common/goodmorning/goodmorning_17.jpg
+:000000 100644 0000000000000000000000000000000000000000 8bad5e3435d1c587af881b4c2e5c85754945cb3f A	media/common/goodmorning/goodmorning_18.mp4
+:000000 100644 0000000000000000000000000000000000000000 49afb54f8ab26bde720e06f4b5f13f701da12ea2 A	media/common/goodmorning/goodmorning_19.jpg
+7128f0e221b2df76db9cb041aadeab9be91f5118
+7128f0e221b2df76db9cb041aadeab9be91f5118
+A	evidence/release-2.58.391-admin-boot/DEPLOY_FINAL.md
+A	media/common/goodmorning/goodmorning_15.jpg
+A	media/common/goodmorning/goodmorning_16.mp4
+A	media/common/goodmorning/goodmorning_17.jpg
+A	media/common/goodmorning/goodmorning_18.mp4
+A	media/common/goodmorning/goodmorning_19.jpg
+debfdc5e0ebcb03ef472db7398b7ff799c3b5c2b4327d10276b93a19f3995b47  media/common/goodmorning/goodmorning_15.jpg
+mjpeg,736,772,0.040000
+2c76b398658ac15a3e8b0a26131b288e3650980175857d6f4c5e7b960b9a5093  media/common/goodmorning/goodmorning_16.mp4
+aac,14.418005
+hevc,720,726,14.400000
+1aad37c86969fb487d61750bac88faefe996f92fdc23cd34015d2f3e90a6a5cf  media/common/goodmorning/goodmorning_17.jpg
+mjpeg,938,938,0.040000
+8a6098249eb02a0cb1bd1ea0df7a51b8ba4263d1ca4087b3313d7e96ef8abe5e  media/common/goodmorning/goodmorning_18.mp4
+aac,28.096009
+h264,474,854,28.041667
+b57c2987911e5b651b4eadca061e489f50553e1951308d151f1e023680927453  media/common/goodmorning/goodmorning_19.jpg
+mjpeg,735,551,0.040000
+Previous ffmpeg -v error -xerror full decode: exit 0, all 5; no edits/transcoding.
+Other untracked in media (names only):
+media/common/goodmorning/IMG_38875.mp4:Zone.Identifier
+media/common/goodmorning/photo_2026-12-23_23-07-03.jpg:Zone.Identifier
+media/common/goodmorning/photo_2026-12-29_16-14-44.jpg:Zone.Identifier
+media/common/goodmorning/photo_2026-12-29_16-16-38.jpg:Zone.Identifier
+media/common/goodmorning/video_2026-12-29_16-14-00.mp4:Zone.Identifier
+
+_IMAGE_EXTENSIONS: set[str] = {".jpg", ".jpeg", ".png", ".webp", ".bmp"}
+_VIDEO_EXTENSIONS: set[str] = {".mp4", ".mov", ".webm"}
+_AUDIO_EXTENSIONS: set[str] = {".mp3"}
+_VOICE_EXTENSIONS: set[str] = {".ogg"}
+
+# Журнальные метки draw'ов (не exploration-purpose: probability-карта
+    def _detect_media_type(self, filepath: Path) -> str | None:
+        """Тип файла по расширению + gif-маркер в имени.
+
+        КОПИЯ логики CommonRelay (прецедент дублирования: OlyaRelay,
+        ARCHITECTURE 4.3; вынос в media_utils — будущий рефакторинг,
+        вне скоупа). suffix.lower() + word-boundary gif-детект (D93).
+        """
+        ext = filepath.suffix.lower()
+        if ext in _IMAGE_EXTENSIONS:
+            return MEDIA_PHOTO
+        if ext in _VIDEO_EXTENSIONS:
+            fname = filepath.name.lower()
+            if "_gif" in fname or fname.startswith("gif") or ".gif." in fname:
+                return MEDIA_ANIMATION
+            return MEDIA_VIDEO
+        if ext in _AUDIO_EXTENSIONS:
+            return MEDIA_AUDIO
+        if ext in _VOICE_EXTENSIONS:
+            return MEDIA_VOICE
+        return None
+        base = Path(self._media_dir)
+        if not base.exists() or not base.is_dir():
+            logger.warning(
+                "Goodmorning: media directory not found %s — рассылка без завтрака",
+                base,
+            )
+            return []
+
+        files: list[tuple[Path, str]] = []
+        skipped_dirs: list[str] = []
+        for entry in base.iterdir():
+            try:
+                if entry.is_dir():
+                    skipped_dirs.append(entry.name)
+                    continue
+                if not entry.is_file():
+                    continue
+                media_type = self._detect_media_type(entry)
+                if media_type in (MEDIA_PHOTO, MEDIA_VIDEO, MEDIA_ANIMATION):
+                    files.append((entry, media_type))
+                elif media_type in (MEDIA_AUDIO, MEDIA_VOICE):
