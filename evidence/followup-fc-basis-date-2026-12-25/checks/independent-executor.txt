@@ -1,0 +1,184 @@
+Independent non-authoring execution check — FOLLOWUP-FC-BASIS-DATE-2026-12-25
+=============================================================================
+Date (UTC): 2027-01-02
+Role: independent executor (read-only verification; no product/branch/workflow.db/production edits, no push/deploy)
+
+1. Identity / clean
+--------------------
+Worktree: /scratch/worktrees/b09e23f3a1543f6e/FOLLOWUP-FC-BASIS-DATE-2026-12-0c576226f337-f133da37
+  (confirmed via `git worktree list --porcelain`; the path in the assignment
+  abbreviated the 12-25 suffix and actual dir is ...2026-12-0c576226f337-f133da37)
+HEAD:   a3f7f33ac1d84cc2e18b9627c24d24a83e1bf602
+Branch: followup-fc-basis-date-2026-12-25
+Origin: a3f7f33ac1d84cc2e18b9627c24d24a83e1bf602 (origin/followup-fc-basis-date-2026-12-25)
+git status --porcelain before: empty
+git status --porcelain after runs: empty (clean)
+git log --oneline -3:
+  a3f7f33ac fix(factcheck): align structured basis contract and stop URL-derived dates
+  829a835a0 docs(release): map 2.58.392 acceptance scenarios to verified evidence
+  61c6bfd12 docs(release): record 2.58.392 P0 production deployment and verification
+
+Diff vs base 829a835a0..HEAD — exactly 9 declared files:
+  M services/factcheck_planner.py
+  M services/factcheck_service.py
+  M services/prompt_registry.py
+  M services/temporal_factcheck.py
+  M tests/test_asap8_v6_p1_d10_temporal.py
+  M tests/test_asap_fc_voice01_verbalizer.py
+  M tests/test_factcheck_post_release_w1.py
+  M tests/test_p0_fc_release_contract.py
+  M tests/test_p0_prompts_core.py
+Stat: 9 files changed, 215 insertions(+), 40 deletions(-)
+git diff --check: rc=0 (no whitespace errors)
+Secret scan of diff (api_key/secret/password/bearer/private key markers): no matches
+No unrelated files or secrets in diff.
+
+2. Targeted test commands / exit codes / counts
+-----------------------------------------------
+All commands run in the candidate worktree with
+PYTHONDONTWRITEBYTECODE=1 and `-p no:cacheprovider` (no writes to tree).
+
+CMD-A (modified tests except known composition-failure file):
+  PYTHONDONTWRITEBYTECODE=1 /scratch/r05-venv312/bin/pytest -q -p no:cacheprovider \
+    tests/test_asap8_v6_p1_d10_temporal.py \
+    tests/test_factcheck_post_release_w1.py \
+    tests/test_p0_fc_release_contract.py \
+    tests/test_p0_prompts_core.py
+  RESULT: exit 0 — 97 passed, 1 warning (PySocks DependencyWarning)
+
+CMD-B (full test_asap_fc_voice01_verbalizer.py):
+  PYTHONDONTWRITEBYTECODE=1 /scratch/r05-venv312/bin/pytest -q -p no:cacheprovider \
+    tests/test_asap_fc_voice01_verbalizer.py
+  RESULT: exit 1 — 34 passed, 6 failed, 1 warning
+  FAILED:
+    TestSingleCompositionPoint::test_two_call_stage2_uses_single_point
+    TestSingleCompositionPoint::test_temporal_verbalizer_uses_single_point
+    TestSingleCompositionPoint::test_temporal_verbalizer_keeps_speech_base_layer
+    TestSingleCompositionPoint::test_single_route_uses_single_point
+    TestSingleCompositionPoint::test_short_reply_uses_single_point
+    TestDirectNotRegressed::test_direct_and_factcheck_get_same_owner_bytes
+  Classification: pre-existing composition-fixture failure, unrelated to candidate:
+    - Assertion failure is missing CORE_MARKER in composed system; manifest shows
+      core skipped with reason "core_read_error".
+    - Prompt-composer probe confirms cause: test fixture patches
+      pc.resolve_core_ref with `async def fake_core(chat_id)`, while unchanged
+      `prompt_composer.turn_snapshot` calls
+      `resolve_core_ref(chat_id, speaker_user_id=...)` -> TypeError caught ->
+      CoreRef(skip_reason="core_read_error") -> core layer omitted.
+    - `git diff 829a835a0..HEAD -- services/prompt_composer.py` is empty; the
+      only change in this test file vs base is the temporal.analyst label
+      assertion line (TestVoiceCanonRevision).
+  Relevant subset:
+    PYTHONDONTWRITEBYTECODE=1 /scratch/r05-venv312/bin/pytest -q -p no:cacheprovider \
+      tests/test_asap_fc_voice01_verbalizer.py::TestVoiceCanonRevision
+    RESULT: exit 0 — 6 passed, 1 warning
+
+CMD-C (same 5-file invocation as assignment, corroboration):
+  RESULT: exit 1 — 131 passed, 6 failed, 1 warning in 6.34s
+  (97 + 34 = 131; identical 6 composition failures; no other failures)
+
+CMD-D (broad related factcheck / temporal / planner / semantics / prompt files, no full repo):
+  PYTHONDONTWRITEBYTECODE=1 /scratch/r05-venv312/bin/pytest -q -p no:cacheprovider \
+    tests/test_p0_r05_fc_semantics.py \
+    tests/test_r05_fc_factcheck.py \
+    tests/test_asap8_v63_b07_temporal_factcheck.py \
+    tests/test_mca20_temporal_round1044.py \
+    tests/test_p0_hc_temporal.py \
+    tests/test_factcheck_planner_cfg06.py \
+    tests/test_factcheck_service.py \
+    tests/test_factcheck_prompts.py \
+    tests/test_factcheck_post_release_w2.py \
+    tests/test_factcheck_evidence_delivery.py \
+    tests/test_factcheck_fc_r1_fix.py \
+    tests/test_prompt_migrations.py \
+    tests/test_prompt_baseline.py
+  RESULT: exit 0 — 309 passed, 2 warnings in 76.78s
+  (warnings: PySocks DependencyWarning, Starlette httpx deprecation; plus
+  pre-existing "closed 10 leaked aiosqlite connection(s)" log line)
+
+3. Code-path verification (local Python probes, no network/LLM)
+--------------------------------------------------------------------------------
+Prompt / structured basis contract:
+  - tf.FORMAL_BASIS_PROMPT_CONTRACT is present in tf.TEMPORAL_ANALYST_SYSTEM
+    (rule 25) and in active empty-evidence payload context
+    fs._analysis_context_for_empty_evidence("none").
+  - Contract explicitly specifies structured object
+    uncertainty.basis = {"kind": "calculation|logic|principle|contradiction|formal",
+    "claim_ids": ["<part_id>", ...]}; free text is explicitly descriptive only.
+  - Old string-basis instruction '"basis": "внутренняя проверка' is absent from
+    TEMPORAL_ANALYST_SYSTEM and from empty-evidence context.
+  - Repo-wide product-code grep: no remaining "внутренняя проверка" or "url_path"
+    / "из адреса страницы" in services/ (only historical plans/evidence docs).
+  - prompt_registry:
+      label temporal.analyst = temporal-analyst-fc-basis-date-2026-12-25
+      FACTORY_REVISION_LABELS matches seal label
+      sha12(factory_text("temporal.analyst")) == 9b29a8ce4d61 (seal matches)
+      seal_integrity() == {}
+      factory_set_fingerprint() == FACTORY_SET_SHA256_12 == c35fbd50a6dc
+  - factcheck_semantics.structured_basis_claim_ids unchanged in candidate diff
+    (factcheck_semantics.py not touched):
+      valid {"kind":"calculation","claim_ids":["c1"]} with known {"c1"} -> {'c1'}
+      rejected (empty frozenset): free-text string, "-", "", unknown claim id c9,
+      unknown kind "madeup", empty claim_ids, duplicate claim_ids.
+  - New active-payload / prompt-following verdict tests in
+    tests/test_factcheck_post_release_w1.py passed (CMD-A), including:
+    structured basis preserves refuted verdict; string/placeholder/unknown-id
+    bases are downgraded to insufficient_evidence with unbacked_positive.
+
+Publication date / provenance:
+  - parse_publication_date(html_without_date, url="/2024/05/12/") -> (None, None)
+    (URL path alone yields unknown; URL argument is retained for signature
+    compatibility only).
+  - Real content dates work:
+      meta article:published_time 2024-05-12T10:00:00+00:00 -> 1715508000, "html_meta"
+      JSON-LD datePublished -> 1715508000, "json_ld"
+      <time datetime="..."> -> 1715508000, "html_time"
+      RFC 2822 meta date -> 1665281800, "html_meta"
+      future date 2999 -> (None, None)
+      content date wins over conflicting URL path date (/2020/01/01/... -> html_meta 2024)
+  - fetch_primary_evidence probes:
+      page HTML with no date markup, URL /2024/05/12/: published_at=None,
+        meta.published_at_source="", meta.date_status="unknown"
+      page HTML with content meta date + URL /2020/01/01/: published_at=1715508000,
+        meta.published_at_source="page", meta.date_status="known"
+      cloud extractor returning no published_at, URL /2024/05/12/: published_at=None,
+        meta.published_at_source="", meta.date_status="unknown", fetch_provider="alt"
+      cloud extractor provider date 2024-05-12T10:00:00Z, source="provider":
+        published_at=1715508000, meta.published_at_source="provider", date_status="known"
+      cloud extractor provider date with empty source: published_at=1715508000,
+        meta.published_at_source="provider", date_status="known"
+  - Removed provenance mappings confirmed absent:
+      "url_path" not in fs._WRITER_DATE_SOURCE_HUMAN
+      "url_path" not in planner._TIMESTAMP_CONFIDENCE
+  - enrich_evidence_dates calls parse_publication_date(html) without URL
+    (verified in source; new test test_url_path_alone_never_becomes_parsed_date
+    passed in CMD-A).
+  - web_content_extractor._extract_published_at extracts only from page
+    meta/time markup; provider dates come from provider API fields; no URL-path
+    derivation found.
+
+4. Worktree / process hygiene
+-----------------------------
+After all runs: git status --porcelain empty; HEAD still a3f7f33ac1d84cc2e18b9627c24d24a83e1bf602;
+no modified/untracked files created by executor (PYTHONDONTWRITEBYTECODE=1, no cacheprovider).
+No background/lingering processes owned by this executor; all commands completed.
+Only file written by this executor: this evidence log.
+
+Anomalies / limitations:
+  - The 6 failures of tests/test_asap_fc_voice01_verbalizer.py are pre-existing
+    composition-fixture failures (fake_core signature vs turn_snapshot
+    speaker_user_id kwarg; prompt_composer unchanged from base). They are not
+    caused by the candidate diff; the only relevant test in that file
+    (TestVoiceCanonRevision) passes.
+  - The assignment worktree path string differed slightly from the actual
+    directory name; confirmed the intended worktree via git worktree list.
+  - Another agent's pytest process was observed running concurrently in the same
+    worktree (writing checks/pytest_related.txt). It was not modified, killed or
+    relied upon; this executor's evidence is from its own commands/runs.
+  - No live network/LLM/provider calls were made (probes are local and isolated);
+    live semantic behavior of a real model under the new prompt is not proven by
+    this execution check.
+
+Overall: identity/clean/scope OK; targeted behavior, prompt/seal/fingerprint
+consistency, structured-basis validation and date/provenance code paths PASS;
+only pre-existing unrelated composition-test failures observed.
