@@ -2,7 +2,7 @@
   "schema": "openworkflow-coverage-v1",
   "source_path": "plans/owner_inputs/2026-11-11-web-search-quality-01-current-task-excerpt.md",
   "source_sha256": "9cd0b44a26163b0ce4c0de5d8f055c4042870c54deee572a1504f1c30c1bd963",
-  "candidate_commit": "",
+  "candidate_commit": "26c6e5f0ff4ddcf1df33f06715e5e29a41bfe99f",
   "deployed_commit": "",
   "strict_evidence": true,
   "slice_graph_path": "slice-graph.json",
@@ -35,7 +35,16 @@
       "live_required": true,
       "live_when": "preprod",
       "status": "PENDING",
-      "evidence": [],
+      "evidence": [
+        {
+          "type": "unit",
+          "candidate_commit": "26c6e5f0ff4ddcf1df33f06715e5e29a41bfe99f",
+          "artifact_path": "plans/features/web-search-quality-01/analysis/2027-01-02-implementation-slice.md",
+          "artifact_sha256": "011838d3b569cfce9dfe0b0d8b661b804100bac6266f1003d00e7f2462c04126",
+          "ref": "tests/test_search_providers.py",
+          "observation": "Partial: LangSearch adapter/normalization/not_configured/quota handling covered by tests; live LANGSEARCH_API_KEY call not performed (live_required). Реализация/тест-проверка выполнена на candidate 26c6e5f0ff4d; независимое ревью, live/UI/benchmark-приёмка и релиз не выполнялись; статус оставлен PENDING согласно frozen architecture. Подробности: plans/features/web-search-quality-01/analysis/2027-01-02-implementation-slice.md."
+        }
+      ],
       "covered_by": [],
       "overlap_delta": ""
     },
@@ -52,7 +61,16 @@
       "live_required": true,
       "live_when": "preprod",
       "status": "PENDING",
-      "evidence": [],
+      "evidence": [
+        {
+          "type": "unit",
+          "candidate_commit": "26c6e5f0ff4ddcf1df33f06715e5e29a41bfe99f",
+          "artifact_path": "plans/features/web-search-quality-01/analysis/2027-01-02-implementation-slice.md",
+          "artifact_sha256": "011838d3b569cfce9dfe0b0d8b661b804100bac6266f1003d00e7f2462c04126",
+          "ref": "tests/test_search_providers.py",
+          "observation": "Partial: Diffbot adapter, 5 req/min gate, credit reporting and normalization covered by tests; live DIFFBOT_TOKEN call not performed (live_required). Реализация/тест-проверка выполнена на candidate 26c6e5f0ff4d; независимое ревью, live/UI/benchmark-приёмка и релиз не выполнялись; статус оставлен PENDING согласно frozen architecture. Подробности: plans/features/web-search-quality-01/analysis/2027-01-02-implementation-slice.md."
+        }
+      ],
       "covered_by": [],
       "overlap_delta": ""
     },
@@ -69,7 +87,16 @@
       "live_required": true,
       "live_when": "preprod",
       "status": "PENDING",
-      "evidence": [],
+      "evidence": [
+        {
+          "type": "unit",
+          "candidate_commit": "26c6e5f0ff4ddcf1df33f06715e5e29a41bfe99f",
+          "artifact_path": "plans/features/web-search-quality-01/analysis/2027-01-02-implementation-slice.md",
+          "artifact_sha256": "011838d3b569cfce9dfe0b0d8b661b804100bac6266f1003d00e7f2462c04126",
+          "ref": "tests/test_search_providers.py::TestYouFreeMcp",
+          "observation": "Partial: You free MCP JSON-RPC/free-tool/quota_exhausted adapter contract tested; live free-profile call not performed (live_required). Реализация/тест-проверка выполнена на candidate 26c6e5f0ff4d; независимое ревью, live/UI/benchmark-приёмка и релиз не выполнялись; статус оставлен PENDING согласно frozen architecture. Подробности: plans/features/web-search-quality-01/analysis/2027-01-02-implementation-slice.md."
+        }
+      ],
       "covered_by": [],
       "overlap_delta": ""
     },
@@ -86,7 +113,16 @@
       "live_required": true,
       "live_when": "preprod",
       "status": "PENDING",
-      "evidence": [],
+      "evidence": [
+        {
+          "type": "unit",
+          "candidate_commit": "26c6e5f0ff4ddcf1df33f06715e5e29a41bfe99f",
+          "artifact_path": "plans/features/web-search-quality-01/analysis/2027-01-02-implementation-slice.md",
+          "artifact_sha256": "011838d3b569cfce9dfe0b0d8b661b804100bac6266f1003d00e7f2462c04126",
+          "ref": "tests/test_search_providers.py::TestDdgs",
+          "observation": "Partial: DDGS adapter normalization/upstream metadata/429-captcha failure mapping tested with fakes; live RU/EN metapage call not performed (live_required). Реализация/тест-проверка выполнена на candidate 26c6e5f0ff4d; независимое ревью, live/UI/benchmark-приёмка и релиз не выполнялись; статус оставлен PENDING согласно frozen architecture. Подробности: plans/features/web-search-quality-01/analysis/2027-01-02-implementation-slice.md."
+        }
+      ],
       "covered_by": [],
       "overlap_delta": ""
     },
@@ -137,7 +173,16 @@
       "live_required": true,
       "live_when": "postdeploy",
       "status": "PENDING",
-      "evidence": [],
+      "evidence": [
+        {
+          "type": "unit",
+          "candidate_commit": "26c6e5f0ff4ddcf1df33f06715e5e29a41bfe99f",
+          "artifact_path": "plans/features/web-search-quality-01/analysis/2027-01-02-implementation-slice.md",
+          "artifact_sha256": "011838d3b569cfce9dfe0b0d8b661b804100bac6266f1003d00e7f2462c04126",
+          "ref": "tests/test_search_providers.py + tests/test_factcheck_fc_r1_fix.py",
+          "observation": "Partial: Tavily adapter path preserved and covered by contract tests; live keyed query/credit check not performed (live_required). Реализация/тест-проверка выполнена на candidate 26c6e5f0ff4d; независимое ревью, live/UI/benchmark-приёмка и релиз не выполнялись; статус оставлен PENDING согласно frozen architecture. Подробности: plans/features/web-search-quality-01/analysis/2027-01-02-implementation-slice.md."
+        }
+      ],
       "covered_by": [],
       "overlap_delta": ""
     },
@@ -154,7 +199,16 @@
       "live_required": true,
       "live_when": "postdeploy",
       "status": "PENDING",
-      "evidence": [],
+      "evidence": [
+        {
+          "type": "unit",
+          "candidate_commit": "26c6e5f0ff4ddcf1df33f06715e5e29a41bfe99f",
+          "artifact_path": "plans/features/web-search-quality-01/analysis/2027-01-02-implementation-slice.md",
+          "artifact_sha256": "011838d3b569cfce9dfe0b0d8b661b804100bac6266f1003d00e7f2462c04126",
+          "ref": "tests/test_search_providers.py + tests/test_factcheck_fc_r1_fix.py",
+          "observation": "Partial: Exa adapter path preserved and covered by contract tests; live keyed query/pricing check not performed (live_required). Реализация/тест-проверка выполнена на candidate 26c6e5f0ff4d; независимое ревью, live/UI/benchmark-приёмка и релиз не выполнялись; статус оставлен PENDING согласно frozen architecture. Подробности: plans/features/web-search-quality-01/analysis/2027-01-02-implementation-slice.md."
+        }
+      ],
       "covered_by": [],
       "overlap_delta": ""
     },
@@ -171,7 +225,16 @@
       "live_required": false,
       "live_when": "preprod",
       "status": "PENDING",
-      "evidence": [],
+      "evidence": [
+        {
+          "type": "unit",
+          "candidate_commit": "26c6e5f0ff4ddcf1df33f06715e5e29a41bfe99f",
+          "artifact_path": "plans/features/web-search-quality-01/analysis/2027-01-02-implementation-slice.md",
+          "artifact_sha256": "011838d3b569cfce9dfe0b0d8b661b804100bac6266f1003d00e7f2462c04126",
+          "ref": "tests/test_search_strategy.py::TestStrategySelection",
+          "observation": "Strategy selects provider/index set by intent/availability/health, not fixed P-list order; benchmark-driven tuning pending S11. Реализация/тест-проверка выполнена на candidate 26c6e5f0ff4d; независимое ревью, live/UI/benchmark-приёмка и релиз не выполнялись; статус оставлен PENDING согласно frozen architecture. Подробности: plans/features/web-search-quality-01/analysis/2027-01-02-implementation-slice.md."
+        }
+      ],
       "covered_by": [],
       "overlap_delta": ""
     },
@@ -203,7 +266,16 @@
       "live_required": false,
       "live_when": "preprod",
       "status": "PENDING",
-      "evidence": [],
+      "evidence": [
+        {
+          "type": "unit",
+          "candidate_commit": "26c6e5f0ff4ddcf1df33f06715e5e29a41bfe99f",
+          "artifact_path": "plans/features/web-search-quality-01/analysis/2027-01-02-implementation-slice.md",
+          "artifact_sha256": "011838d3b569cfce9dfe0b0d8b661b804100bac6266f1003d00e7f2462c04126",
+          "ref": "tests/test_search_limits.py + tests/test_search_contract.py",
+          "observation": "Partial: backend auto/manual mode, adaptive response ceiling from model capacity and test coverage done; UI mode display/editing pending S8. Реализация/тест-проверка выполнена на candidate 26c6e5f0ff4d; независимое ревью, live/UI/benchmark-приёмка и релиз не выполнялись; статус оставлен PENDING согласно frozen architecture. Подробности: plans/features/web-search-quality-01/analysis/2027-01-02-implementation-slice.md."
+        }
+      ],
       "covered_by": [
         "remove-legacy-rephrasing-01:R-01.4"
       ],
@@ -222,7 +294,16 @@
       "live_required": false,
       "live_when": "preprod",
       "status": "PENDING",
-      "evidence": [],
+      "evidence": [
+        {
+          "type": "unit",
+          "candidate_commit": "26c6e5f0ff4ddcf1df33f06715e5e29a41bfe99f",
+          "artifact_path": "plans/features/web-search-quality-01/analysis/2027-01-02-implementation-slice.md",
+          "artifact_sha256": "011838d3b569cfce9dfe0b0d8b661b804100bac6266f1003d00e7f2462c04126",
+          "ref": "tests/test_search_limits.py::TestHandlerCooldownAndContext",
+          "observation": "Partial: handler cooldown modes (none/auto/manual), empty/failed no-charge behavior covered; UI controls pending S8; live handler run pending. Реализация/тест-проверка выполнена на candidate 26c6e5f0ff4d; независимое ревью, live/UI/benchmark-приёмка и релиз не выполнялись; статус оставлен PENDING согласно frozen architecture. Подробности: plans/features/web-search-quality-01/analysis/2027-01-02-implementation-slice.md."
+        }
+      ],
       "covered_by": [],
       "overlap_delta": ""
     },
@@ -239,7 +320,16 @@
       "live_required": false,
       "live_when": "preprod",
       "status": "PENDING",
-      "evidence": [],
+      "evidence": [
+        {
+          "type": "unit",
+          "candidate_commit": "26c6e5f0ff4ddcf1df33f06715e5e29a41bfe99f",
+          "artifact_path": "plans/features/web-search-quality-01/analysis/2027-01-02-implementation-slice.md",
+          "artifact_sha256": "011838d3b569cfce9dfe0b0d8b661b804100bac6266f1003d00e7f2462c04126",
+          "ref": "tests/test_search_limits.py::TestHandlerCooldownAndContext",
+          "observation": "Partial: context auto uses shared composer/fresh-tail + relevance instead of fixed 6; manual uses saved value; UI mode and live conversation pending. Реализация/тест-проверка выполнена на candidate 26c6e5f0ff4d; независимое ревью, live/UI/benchmark-приёмка и релиз не выполнялись; статус оставлен PENDING согласно frozen architecture. Подробности: plans/features/web-search-quality-01/analysis/2027-01-02-implementation-slice.md."
+        }
+      ],
       "covered_by": [],
       "overlap_delta": ""
     },
@@ -256,7 +346,16 @@
       "live_required": false,
       "live_when": "preprod",
       "status": "PENDING",
-      "evidence": [],
+      "evidence": [
+        {
+          "type": "unit",
+          "candidate_commit": "26c6e5f0ff4ddcf1df33f06715e5e29a41bfe99f",
+          "artifact_path": "plans/features/web-search-quality-01/analysis/2027-01-02-implementation-slice.md",
+          "artifact_sha256": "011838d3b569cfce9dfe0b0d8b661b804100bac6266f1003d00e7f2462c04126",
+          "ref": "tests/test_search_limits.py::TestModesAndProvenance + tests/test_search_strategy.py",
+          "observation": "Partial: adaptive candidates/cap mode resolution and aggregator candidate collection covered; UI pending; benchmark tuning pending S11. Реализация/тест-проверка выполнена на candidate 26c6e5f0ff4d; независимое ревью, live/UI/benchmark-приёмка и релиз не выполнялись; статус оставлен PENDING согласно frozen architecture. Подробности: plans/features/web-search-quality-01/analysis/2027-01-02-implementation-slice.md."
+        }
+      ],
       "covered_by": [],
       "overlap_delta": ""
     },
@@ -273,7 +372,16 @@
       "live_required": false,
       "live_when": "preprod",
       "status": "PENDING",
-      "evidence": [],
+      "evidence": [
+        {
+          "type": "unit",
+          "candidate_commit": "26c6e5f0ff4ddcf1df33f06715e5e29a41bfe99f",
+          "artifact_path": "plans/features/web-search-quality-01/analysis/2027-01-02-implementation-slice.md",
+          "artifact_sha256": "011838d3b569cfce9dfe0b0d8b661b804100bac6266f1003d00e7f2462c04126",
+          "ref": "tests/test_search_limits.py::TestCapacityAndAdaptiveResponse + services/auto_budget.py",
+          "observation": "Partial backend: manual capacity bound/source integrated with evidence tool window; legacy bound review table recorded in analysis doc; live capacity/UI pending. Реализация/тест-проверка выполнена на candidate 26c6e5f0ff4d; независимое ревью, live/UI/benchmark-приёмка и релиз не выполнялись; статус оставлен PENDING согласно frozen architecture. Подробности: plans/features/web-search-quality-01/analysis/2027-01-02-implementation-slice.md."
+        }
+      ],
       "covered_by": [
         "unified-reply:UR-07.4"
       ],
@@ -292,7 +400,16 @@
       "live_required": false,
       "live_when": "preprod",
       "status": "PENDING",
-      "evidence": [],
+      "evidence": [
+        {
+          "type": "unit",
+          "candidate_commit": "26c6e5f0ff4ddcf1df33f06715e5e29a41bfe99f",
+          "artifact_path": "plans/features/web-search-quality-01/analysis/2027-01-02-implementation-slice.md",
+          "artifact_sha256": "011838d3b569cfce9dfe0b0d8b661b804100bac6266f1003d00e7f2462c04126",
+          "ref": "tests/test_search_limits.py + tests/test_search_strategy.py",
+          "observation": "Partial: Deadline source/model propagation and per-call timeout bounded by remaining deadline covered; live latency measurements pending S11. Реализация/тест-проверка выполнена на candidate 26c6e5f0ff4d; независимое ревью, live/UI/benchmark-приёмка и релиз не выполнялись; статус оставлен PENDING согласно frozen architecture. Подробности: plans/features/web-search-quality-01/analysis/2027-01-02-implementation-slice.md."
+        }
+      ],
       "covered_by": [],
       "overlap_delta": ""
     },
@@ -309,7 +426,16 @@
       "live_required": false,
       "live_when": "preprod",
       "status": "PENDING",
-      "evidence": [],
+      "evidence": [
+        {
+          "type": "unit",
+          "candidate_commit": "26c6e5f0ff4ddcf1df33f06715e5e29a41bfe99f",
+          "artifact_path": "plans/features/web-search-quality-01/analysis/2027-01-02-implementation-slice.md",
+          "artifact_sha256": "011838d3b569cfce9dfe0b0d8b661b804100bac6266f1003d00e7f2462c04126",
+          "ref": "tests/test_search_limits.py::test_provenance_snapshot_and_migration_never_rewrites_numerics",
+          "observation": "Partial: provenance snapshot for mode/values/source covered; UI provenance display and full screenshot/report comparison pending S8/S11. Реализация/тест-проверка выполнена на candidate 26c6e5f0ff4d; независимое ревью, live/UI/benchmark-приёмка и релиз не выполнялись; статус оставлен PENDING согласно frozen architecture. Подробности: plans/features/web-search-quality-01/analysis/2027-01-02-implementation-slice.md."
+        }
+      ],
       "covered_by": [
         "mod-acl-ux-01:MAC-S2-85",
         "fc-trust-01:FCT-906"
@@ -603,7 +729,16 @@
       "live_required": false,
       "live_when": "preprod",
       "status": "PENDING",
-      "evidence": [],
+      "evidence": [
+        {
+          "type": "unit",
+          "candidate_commit": "26c6e5f0ff4ddcf1df33f06715e5e29a41bfe99f",
+          "artifact_path": "plans/features/web-search-quality-01/analysis/2027-01-02-implementation-slice.md",
+          "artifact_sha256": "011838d3b569cfce9dfe0b0d8b661b804100bac6266f1003d00e7f2462c04126",
+          "ref": "tests/test_search_providers.py + services/search_providers/registry.py",
+          "observation": "Implemented keyless providers (You free MCP, DDGS) require no key and do not show not_configured; Parallel/Firecrawl/Jina remain P2/read-extractor decisions. Реализация/тест-проверка выполнена на candidate 26c6e5f0ff4d; независимое ревью, live/UI/benchmark-приёмка и релиз не выполнялись; статус оставлен PENDING согласно frozen architecture. Подробности: plans/features/web-search-quality-01/analysis/2027-01-02-implementation-slice.md."
+        }
+      ],
       "covered_by": [],
       "overlap_delta": ""
     },
@@ -878,7 +1013,16 @@
       "live_required": false,
       "live_when": "preprod",
       "status": "PENDING",
-      "evidence": [],
+      "evidence": [
+        {
+          "type": "unit",
+          "candidate_commit": "26c6e5f0ff4ddcf1df33f06715e5e29a41bfe99f",
+          "artifact_path": "plans/features/web-search-quality-01/analysis/2027-01-02-implementation-slice.md",
+          "artifact_sha256": "011838d3b569cfce9dfe0b0d8b661b804100bac6266f1003d00e7f2462c04126",
+          "ref": "tests/test_search_strategy.py::TestStrategySelection",
+          "observation": "Partial: multi-index/provider selection, variants and freshness/region/language filters covered; live observation of strategy reasoning in admin traces partially exercised by unit tests. Реализация/тест-проверка выполнена на candidate 26c6e5f0ff4d; независимое ревью, live/UI/benchmark-приёмка и релиз не выполнялись; статус оставлен PENDING согласно frozen architecture. Подробности: plans/features/web-search-quality-01/analysis/2027-01-02-implementation-slice.md."
+        }
+      ],
       "covered_by": [
         "unified-reply:UR-07.2"
       ],
@@ -897,7 +1041,16 @@
       "live_required": false,
       "live_when": "preprod",
       "status": "PENDING",
-      "evidence": [],
+      "evidence": [
+        {
+          "type": "unit",
+          "candidate_commit": "26c6e5f0ff4ddcf1df33f06715e5e29a41bfe99f",
+          "artifact_path": "plans/features/web-search-quality-01/analysis/2027-01-02-implementation-slice.md",
+          "artifact_sha256": "011838d3b569cfce9dfe0b0d8b661b804100bac6266f1003d00e7f2462c04126",
+          "ref": "tests/test_search_merge.py::TestMergeIndependence + TestRanking",
+          "observation": "RRF/configurable ranking, merge provenance and independence covered; benchmark coefficient tuning (S11) is pending. Реализация/тест-проверка выполнена на candidate 26c6e5f0ff4d; независимое ревью, live/UI/benchmark-приёмка и релиз не выполнялись; статус оставлен PENDING согласно frozen architecture. Подробности: plans/features/web-search-quality-01/analysis/2027-01-02-implementation-slice.md."
+        }
+      ],
       "covered_by": [
         "fc-trust-01:FCT-405"
       ],
@@ -916,7 +1069,16 @@
       "live_required": false,
       "live_when": "preprod",
       "status": "PENDING",
-      "evidence": [],
+      "evidence": [
+        {
+          "type": "unit",
+          "candidate_commit": "26c6e5f0ff4ddcf1df33f06715e5e29a41bfe99f",
+          "artifact_path": "plans/features/web-search-quality-01/analysis/2027-01-02-implementation-slice.md",
+          "artifact_sha256": "011838d3b569cfce9dfe0b0d8b661b804100bac6266f1003d00e7f2462c04126",
+          "ref": "tests/test_search_read.py + tests/test_search_contract.py::TestEvidenceHonesty",
+          "observation": "Partial: read levels/fetched/parsed/selected/snippet/failed and char remainder tested; PDF/JS handling relies on existing WebContentExtractor tests, not expanded in this slice. Реализация/тест-проверка выполнена на candidate 26c6e5f0ff4d; независимое ревью, live/UI/benchmark-приёмка и релиз не выполнялись; статус оставлен PENDING согласно frozen architecture. Подробности: plans/features/web-search-quality-01/analysis/2027-01-02-implementation-slice.md."
+        }
+      ],
       "covered_by": [
         "fc-trust-01:FCT-120",
         "fc-trust-01:FCT-404"
@@ -936,7 +1098,16 @@
       "live_required": false,
       "live_when": "preprod",
       "status": "PENDING",
-      "evidence": [],
+      "evidence": [
+        {
+          "type": "unit",
+          "candidate_commit": "26c6e5f0ff4ddcf1df33f06715e5e29a41bfe99f",
+          "artifact_path": "plans/features/web-search-quality-01/analysis/2027-01-02-implementation-slice.md",
+          "artifact_sha256": "011838d3b569cfce9dfe0b0d8b661b804100bac6266f1003d00e7f2462c04126",
+          "ref": "services/direct_execution.py + services/search_strategy.py + tests/test_search_strategy.py",
+          "observation": "Unconditional second-search removal and real stop/continuation policy covered by unit tests; full live Direct/Initiative conversation E2E pending. Реализация/тест-проверка выполнена на candidate 26c6e5f0ff4d; независимое ревью, live/UI/benchmark-приёмка и релиз не выполнялись; статус оставлен PENDING согласно frozen architecture. Подробности: plans/features/web-search-quality-01/analysis/2027-01-02-implementation-slice.md."
+        }
+      ],
       "covered_by": [
         "evol:ASAP-FC-ES-PLANNER",
         "asap-fc-voice-01:FCV-EV-05",
@@ -957,7 +1128,16 @@
       "live_required": false,
       "live_when": "preprod",
       "status": "PENDING",
-      "evidence": [],
+      "evidence": [
+        {
+          "type": "unit",
+          "candidate_commit": "26c6e5f0ff4ddcf1df33f06715e5e29a41bfe99f",
+          "artifact_path": "plans/features/web-search-quality-01/analysis/2027-01-02-implementation-slice.md",
+          "artifact_sha256": "011838d3b569cfce9dfe0b0d8b661b804100bac6266f1003d00e7f2462c04126",
+          "ref": "tests/test_search_contract.py::TestEvidenceHonesty + services/direct_chat_service.py",
+          "observation": "Partial: writer evidence honesty note/header forbids claims without real read/search; live L2 model wording not evaluated in this pass. Реализация/тест-проверка выполнена на candidate 26c6e5f0ff4d; независимое ревью, live/UI/benchmark-приёмка и релиз не выполнялись; статус оставлен PENDING согласно frozen architecture. Подробности: plans/features/web-search-quality-01/analysis/2027-01-02-implementation-slice.md."
+        }
+      ],
       "covered_by": [
         "remove-legacy-rephrasing-01:R-01.3",
         "remove-legacy-rephrasing-01:R-DOD.3",
@@ -979,7 +1159,16 @@
       "live_required": false,
       "live_when": "preprod",
       "status": "PENDING",
-      "evidence": [],
+      "evidence": [
+        {
+          "type": "unit",
+          "candidate_commit": "26c6e5f0ff4ddcf1df33f06715e5e29a41bfe99f",
+          "artifact_path": "plans/features/web-search-quality-01/analysis/2027-01-02-implementation-slice.md",
+          "artifact_sha256": "011838d3b569cfce9dfe0b0d8b661b804100bac6266f1003d00e7f2462c04126",
+          "ref": "tests/test_search_contract.py::TestMemoryBoundary + services/summary_memory.py",
+          "observation": "Legacy search_fact writes cannot confirm; search_fact reads excluded/labelled; raw hooks removed from SearchService/FactCheckService; existing graph/RAG tests used for compatibility. Реализация/тест-проверка выполнена на candidate 26c6e5f0ff4d; независимое ревью, live/UI/benchmark-приёмка и релиз не выполнялись; статус оставлен PENDING согласно frozen architecture. Подробности: plans/features/web-search-quality-01/analysis/2027-01-02-implementation-slice.md."
+        }
+      ],
       "covered_by": [
         "unified-reply:UR-BAN-04",
         "fc-trust-01:FCT-406"
@@ -999,7 +1188,16 @@
       "live_required": true,
       "live_when": "preprod",
       "status": "PENDING",
-      "evidence": [],
+      "evidence": [
+        {
+          "type": "unit",
+          "candidate_commit": "26c6e5f0ff4ddcf1df33f06715e5e29a41bfe99f",
+          "artifact_path": "plans/features/web-search-quality-01/analysis/2027-01-02-implementation-slice.md",
+          "artifact_sha256": "011838d3b569cfce9dfe0b0d8b661b804100bac6266f1003d00e7f2462c04126",
+          "ref": "tests/test_search_providers.py::TestDdgs + TestYouFreeMcp + TestHotKeyResolutionAndCapability",
+          "observation": "Partial: keyless path works in mocked provider contract tests; live $0 provider call and benchmark comparison pending S11. Реализация/тест-проверка выполнена на candidate 26c6e5f0ff4d; независимое ревью, live/UI/benchmark-приёмка и релиз не выполнялись; статус оставлен PENDING согласно frozen architecture. Подробности: plans/features/web-search-quality-01/analysis/2027-01-02-implementation-slice.md."
+        }
+      ],
       "covered_by": [],
       "overlap_delta": ""
     },
@@ -1509,7 +1707,16 @@
       "live_required": false,
       "live_when": "preprod",
       "status": "PENDING",
-      "evidence": [],
+      "evidence": [
+        {
+          "type": "unit",
+          "candidate_commit": "26c6e5f0ff4ddcf1df33f06715e5e29a41bfe99f",
+          "artifact_path": "plans/features/web-search-quality-01/analysis/2027-01-02-implementation-slice.md",
+          "artifact_sha256": "011838d3b569cfce9dfe0b0d8b661b804100bac6266f1003d00e7f2462c04126",
+          "ref": "tests/test_search_providers.py::TestKeyRegistry + services/search_providers/registry.py",
+          "observation": "Excluded/paid providers are not registered; DDGS honest failure/switch covered by adapter tests; live unstable-metapage behavior not exercised. Реализация/тест-проверка выполнена на candidate 26c6e5f0ff4d; независимое ревью, live/UI/benchmark-приёмка и релиз не выполнялись; статус оставлен PENDING согласно frozen architecture. Подробности: plans/features/web-search-quality-01/analysis/2027-01-02-implementation-slice.md."
+        }
+      ],
       "covered_by": [],
       "overlap_delta": ""
     },
@@ -1526,7 +1733,16 @@
       "live_required": false,
       "live_when": "preprod",
       "status": "PENDING",
-      "evidence": [],
+      "evidence": [
+        {
+          "type": "unit",
+          "candidate_commit": "26c6e5f0ff4ddcf1df33f06715e5e29a41bfe99f",
+          "artifact_path": "plans/features/web-search-quality-01/analysis/2027-01-02-implementation-slice.md",
+          "artifact_sha256": "011838d3b569cfce9dfe0b0d8b661b804100bac6266f1003d00e7f2462c04126",
+          "ref": "tests/test_search_providers.py::TestKeyRegistry + services/search_providers/registry.py",
+          "observation": "Excluded/paid providers are not registered; DDGS honest failure/switch covered by adapter tests; live unstable-metapage behavior not exercised. Реализация/тест-проверка выполнена на candidate 26c6e5f0ff4d; независимое ревью, live/UI/benchmark-приёмка и релиз не выполнялись; статус оставлен PENDING согласно frozen architecture. Подробности: plans/features/web-search-quality-01/analysis/2027-01-02-implementation-slice.md."
+        }
+      ],
       "covered_by": [],
       "overlap_delta": ""
     },
@@ -1543,7 +1759,16 @@
       "live_required": false,
       "live_when": "preprod",
       "status": "PENDING",
-      "evidence": [],
+      "evidence": [
+        {
+          "type": "unit",
+          "candidate_commit": "26c6e5f0ff4ddcf1df33f06715e5e29a41bfe99f",
+          "artifact_path": "plans/features/web-search-quality-01/analysis/2027-01-02-implementation-slice.md",
+          "artifact_sha256": "011838d3b569cfce9dfe0b0d8b661b804100bac6266f1003d00e7f2462c04126",
+          "ref": "tests/test_search_providers.py::TestKeyRegistry + services/search_providers/registry.py",
+          "observation": "Excluded/paid providers are not registered; DDGS honest failure/switch covered by adapter tests; live unstable-metapage behavior not exercised. Реализация/тест-проверка выполнена на candidate 26c6e5f0ff4d; независимое ревью, live/UI/benchmark-приёмка и релиз не выполнялись; статус оставлен PENDING согласно frozen architecture. Подробности: plans/features/web-search-quality-01/analysis/2027-01-02-implementation-slice.md."
+        }
+      ],
       "covered_by": [],
       "overlap_delta": ""
     },
@@ -1560,7 +1785,16 @@
       "live_required": false,
       "live_when": "preprod",
       "status": "PENDING",
-      "evidence": [],
+      "evidence": [
+        {
+          "type": "unit",
+          "candidate_commit": "26c6e5f0ff4ddcf1df33f06715e5e29a41bfe99f",
+          "artifact_path": "plans/features/web-search-quality-01/analysis/2027-01-02-implementation-slice.md",
+          "artifact_sha256": "011838d3b569cfce9dfe0b0d8b661b804100bac6266f1003d00e7f2462c04126",
+          "ref": "tests/test_search_providers.py::TestKeyRegistry + services/search_providers/registry.py",
+          "observation": "Excluded/paid providers are not registered; DDGS honest failure/switch covered by adapter tests; live unstable-metapage behavior not exercised. Реализация/тест-проверка выполнена на candidate 26c6e5f0ff4d; независимое ревью, live/UI/benchmark-приёмка и релиз не выполнялись; статус оставлен PENDING согласно frozen architecture. Подробности: plans/features/web-search-quality-01/analysis/2027-01-02-implementation-slice.md."
+        }
+      ],
       "covered_by": [],
       "overlap_delta": ""
     },
@@ -1718,7 +1952,16 @@
       "live_required": false,
       "live_when": "preprod",
       "status": "PENDING",
-      "evidence": [],
+      "evidence": [
+        {
+          "type": "unit",
+          "candidate_commit": "26c6e5f0ff4ddcf1df33f06715e5e29a41bfe99f",
+          "artifact_path": "plans/features/web-search-quality-01/analysis/2027-01-02-implementation-slice.md",
+          "artifact_sha256": "011838d3b569cfce9dfe0b0d8b661b804100bac6266f1003d00e7f2462c04126",
+          "ref": "services/search_aggregator.py + tests/test_search_strategy.py",
+          "observation": "Single aggregator/router typed path with adapters verified; legacy text wrappers retained for compatibility; DI preserved. Реализация/тест-проверка выполнена на candidate 26c6e5f0ff4d; независимое ревью, live/UI/benchmark-приёмка и релиз не выполнялись; статус оставлен PENDING согласно frozen architecture. Подробности: plans/features/web-search-quality-01/analysis/2027-01-02-implementation-slice.md."
+        }
+      ],
       "covered_by": [
         "fc-trust-01:FCT-115",
         "pvr-fc-corrective-01:A3.5"
@@ -1738,7 +1981,16 @@
       "live_required": true,
       "live_when": "preprod",
       "status": "PENDING",
-      "evidence": [],
+      "evidence": [
+        {
+          "type": "unit",
+          "candidate_commit": "26c6e5f0ff4ddcf1df33f06715e5e29a41bfe99f",
+          "artifact_path": "plans/features/web-search-quality-01/analysis/2027-01-02-implementation-slice.md",
+          "artifact_sha256": "011838d3b569cfce9dfe0b0d8b661b804100bac6266f1003d00e7f2462c04126",
+          "ref": "tests/test_search_providers.py",
+          "observation": "Partial: P1 adapters (LangSearch/Diffbot/You free MCP/DDGS/Tavily/Exa) implemented with failure-matrix tests; P2 (Parallel keyless MCP, Firecrawl keyless) intentionally absent pending S11 benchmark admission; live calls not performed. Реализация/тест-проверка выполнена на candidate 26c6e5f0ff4d; независимое ревью, live/UI/benchmark-приёмка и релиз не выполнялись; статус оставлен PENDING согласно frozen architecture. Подробности: plans/features/web-search-quality-01/analysis/2027-01-02-implementation-slice.md."
+        }
+      ],
       "covered_by": [],
       "overlap_delta": ""
     },
@@ -1755,7 +2007,16 @@
       "live_required": true,
       "live_when": "preprod",
       "status": "PENDING",
-      "evidence": [],
+      "evidence": [
+        {
+          "type": "unit",
+          "candidate_commit": "26c6e5f0ff4ddcf1df33f06715e5e29a41bfe99f",
+          "artifact_path": "plans/features/web-search-quality-01/analysis/2027-01-02-implementation-slice.md",
+          "artifact_sha256": "011838d3b569cfce9dfe0b0d8b661b804100bac6266f1003d00e7f2462c04126",
+          "ref": "tests/test_search_providers.py::TestYouFreeMcp",
+          "observation": "Partial: MCP Streamable HTTP adapter contract tested with mocked JSON-RPC/transport failures; live call from bot process not performed. Реализация/тест-проверка выполнена на candidate 26c6e5f0ff4d; независимое ревью, live/UI/benchmark-приёмка и релиз не выполнялись; статус оставлен PENDING согласно frozen architecture. Подробности: plans/features/web-search-quality-01/analysis/2027-01-02-implementation-slice.md."
+        }
+      ],
       "covered_by": [],
       "overlap_delta": ""
     },
@@ -1772,7 +2033,16 @@
       "live_required": false,
       "live_when": "preprod",
       "status": "PENDING",
-      "evidence": [],
+      "evidence": [
+        {
+          "type": "unit",
+          "candidate_commit": "26c6e5f0ff4ddcf1df33f06715e5e29a41bfe99f",
+          "artifact_path": "plans/features/web-search-quality-01/analysis/2027-01-02-implementation-slice.md",
+          "artifact_sha256": "011838d3b569cfce9dfe0b0d8b661b804100bac6266f1003d00e7f2462c04126",
+          "ref": "tests/test_search_providers.py::TestDdgs + requirements.txt",
+          "observation": "Partial: requirements swapped to ddgs and adapter/fallback logic tested with fakes; local venv lacks ddgs so actual installed-library execution is pending. Реализация/тест-проверка выполнена на candidate 26c6e5f0ff4d; независимое ревью, live/UI/benchmark-приёмка и релиз не выполнялись; статус оставлен PENDING согласно frozen architecture. Подробности: plans/features/web-search-quality-01/analysis/2027-01-02-implementation-slice.md."
+        }
+      ],
       "covered_by": [],
       "overlap_delta": ""
     },
@@ -1789,7 +2059,16 @@
       "live_required": true,
       "live_when": "preprod",
       "status": "PENDING",
-      "evidence": [],
+      "evidence": [
+        {
+          "type": "unit",
+          "candidate_commit": "26c6e5f0ff4ddcf1df33f06715e5e29a41bfe99f",
+          "artifact_path": "plans/features/web-search-quality-01/analysis/2027-01-02-implementation-slice.md",
+          "artifact_sha256": "011838d3b569cfce9dfe0b0d8b661b804100bac6266f1003d00e7f2462c04126",
+          "ref": "tests/test_search_providers.py::TestHotKeyResolutionAndCapability",
+          "observation": "Partial: per-call hot key resolution covered in-process without restart; live admin save + runtime check pending. Реализация/тест-проверка выполнена на candidate 26c6e5f0ff4d; независимое ревью, live/UI/benchmark-приёмка и релиз не выполнялись; статус оставлен PENDING согласно frozen architecture. Подробности: plans/features/web-search-quality-01/analysis/2027-01-02-implementation-slice.md."
+        }
+      ],
       "covered_by": [],
       "overlap_delta": ""
     },
@@ -1806,7 +2085,16 @@
       "live_required": true,
       "live_when": "preprod",
       "status": "PENDING",
-      "evidence": [],
+      "evidence": [
+        {
+          "type": "unit",
+          "candidate_commit": "26c6e5f0ff4ddcf1df33f06715e5e29a41bfe99f",
+          "artifact_path": "plans/features/web-search-quality-01/analysis/2027-01-02-implementation-slice.md",
+          "artifact_sha256": "011838d3b569cfce9dfe0b0d8b661b804100bac6266f1003d00e7f2462c04126",
+          "ref": "tests/test_search_providers.py::TestHotKeyResolutionAndCapability",
+          "observation": "Partial: capability truth for implemented keyless paths covered; Parallel/Firecrawl keyless (P2) not present; live provider recovery not run. Реализация/тест-проверка выполнена на candidate 26c6e5f0ff4d; независимое ревью, live/UI/benchmark-приёмка и релиз не выполнялись; статус оставлен PENDING согласно frozen architecture. Подробности: plans/features/web-search-quality-01/analysis/2027-01-02-implementation-slice.md."
+        }
+      ],
       "covered_by": [],
       "overlap_delta": ""
     },
@@ -1823,7 +2111,16 @@
       "live_required": false,
       "live_when": "preprod",
       "status": "PENDING",
-      "evidence": [],
+      "evidence": [
+        {
+          "type": "unit",
+          "candidate_commit": "26c6e5f0ff4ddcf1df33f06715e5e29a41bfe99f",
+          "artifact_path": "plans/features/web-search-quality-01/analysis/2027-01-02-implementation-slice.md",
+          "artifact_sha256": "011838d3b569cfce9dfe0b0d8b661b804100bac6266f1003d00e7f2462c04126",
+          "ref": "tests/test_search_strategy.py::TestAdaptiveWaves + tests/test_search_providers.py",
+          "observation": "Real 429/Retry-After/timeout/circuit/progress stops covered; stop reason visible via typed trace/admin events; live provider limits not exercised. Реализация/тест-проверка выполнена на candidate 26c6e5f0ff4d; независимое ревью, live/UI/benchmark-приёмка и релиз не выполнялись; статус оставлен PENDING согласно frozen architecture. Подробности: plans/features/web-search-quality-01/analysis/2027-01-02-implementation-slice.md."
+        }
+      ],
       "covered_by": [
         "fc-trust-01:FCT-1001",
         "unified-reply:UR-BAN-02"
@@ -1858,7 +2155,16 @@
       "live_required": false,
       "live_when": "preprod",
       "status": "PENDING",
-      "evidence": [],
+      "evidence": [
+        {
+          "type": "unit",
+          "candidate_commit": "26c6e5f0ff4ddcf1df33f06715e5e29a41bfe99f",
+          "artifact_path": "plans/features/web-search-quality-01/analysis/2027-01-02-implementation-slice.md",
+          "artifact_sha256": "011838d3b569cfce9dfe0b0d8b661b804100bac6266f1003d00e7f2462c04126",
+          "ref": "tests/test_search_merge.py::TestFrozenSchemas",
+          "observation": "Frozen SearchRequest/SearchHit/SearchBatch/EvidenceSource/... dataclasses and serialization are exercised; no live route E2E. Реализация/тест-проверка выполнена на candidate 26c6e5f0ff4d; независимое ревью, live/UI/benchmark-приёмка и релиз не выполнялись; статус оставлен PENDING согласно frozen architecture. Подробности: plans/features/web-search-quality-01/analysis/2027-01-02-implementation-slice.md."
+        }
+      ],
       "covered_by": [],
       "overlap_delta": ""
     },
@@ -1875,7 +2181,16 @@
       "live_required": false,
       "live_when": "preprod",
       "status": "PENDING",
-      "evidence": [],
+      "evidence": [
+        {
+          "type": "unit",
+          "candidate_commit": "26c6e5f0ff4ddcf1df33f06715e5e29a41bfe99f",
+          "artifact_path": "plans/features/web-search-quality-01/analysis/2027-01-02-implementation-slice.md",
+          "artifact_sha256": "011838d3b569cfce9dfe0b0d8b661b804100bac6266f1003d00e7f2462c04126",
+          "ref": "tests/test_search_merge.py::TestCanonicalization",
+          "observation": "Canonicalization mutations/distinct-document preservation covered; no live redirect/network fetch involved (by design). Реализация/тест-проверка выполнена на candidate 26c6e5f0ff4d; независимое ревью, live/UI/benchmark-приёмка и релиз не выполнялись; статус оставлен PENDING согласно frozen architecture. Подробности: plans/features/web-search-quality-01/analysis/2027-01-02-implementation-slice.md."
+        }
+      ],
       "covered_by": [],
       "overlap_delta": ""
     },
@@ -1892,7 +2207,16 @@
       "live_required": false,
       "live_when": "preprod",
       "status": "PENDING",
-      "evidence": [],
+      "evidence": [
+        {
+          "type": "unit",
+          "candidate_commit": "26c6e5f0ff4ddcf1df33f06715e5e29a41bfe99f",
+          "artifact_path": "plans/features/web-search-quality-01/analysis/2027-01-02-implementation-slice.md",
+          "artifact_sha256": "011838d3b569cfce9dfe0b0d8b661b804100bac6266f1003d00e7f2462c04126",
+          "ref": "tests/test_search_merge.py::TestMergeIndependence + TestRanking",
+          "observation": "RRF/configurable ranking, merge provenance and independence covered; benchmark coefficient tuning (S11) is pending. Реализация/тест-проверка выполнена на candidate 26c6e5f0ff4d; независимое ревью, live/UI/benchmark-приёмка и релиз не выполнялись; статус оставлен PENDING согласно frozen architecture. Подробности: plans/features/web-search-quality-01/analysis/2027-01-02-implementation-slice.md."
+        }
+      ],
       "covered_by": [
         "fc-trust-01:FCT-405"
       ],
@@ -1911,7 +2235,16 @@
       "live_required": false,
       "live_when": "preprod",
       "status": "PENDING",
-      "evidence": [],
+      "evidence": [
+        {
+          "type": "unit",
+          "candidate_commit": "26c6e5f0ff4ddcf1df33f06715e5e29a41bfe99f",
+          "artifact_path": "plans/features/web-search-quality-01/analysis/2027-01-02-implementation-slice.md",
+          "artifact_sha256": "011838d3b569cfce9dfe0b0d8b661b804100bac6266f1003d00e7f2462c04126",
+          "ref": "tests/test_search_merge.py::TestRanking + tests/test_search_contract.py",
+          "observation": "ID-only rerank and rejected unknown IDs covered; semantic rerank live model call not performed. Реализация/тест-проверка выполнена на candidate 26c6e5f0ff4d; независимое ревью, live/UI/benchmark-приёмка и релиз не выполнялись; статус оставлен PENDING согласно frozen architecture. Подробности: plans/features/web-search-quality-01/analysis/2027-01-02-implementation-slice.md."
+        }
+      ],
       "covered_by": [
         "fc-trust-01:FCT-401"
       ],
@@ -1930,7 +2263,16 @@
       "live_required": false,
       "live_when": "preprod",
       "status": "PENDING",
-      "evidence": [],
+      "evidence": [
+        {
+          "type": "unit",
+          "candidate_commit": "26c6e5f0ff4ddcf1df33f06715e5e29a41bfe99f",
+          "artifact_path": "plans/features/web-search-quality-01/analysis/2027-01-02-implementation-slice.md",
+          "artifact_sha256": "011838d3b569cfce9dfe0b0d8b661b804100bac6266f1003d00e7f2462c04126",
+          "ref": "tests/test_search_read.py + tests/test_tool_router.py",
+          "observation": "Discovery/dedupe does not cut legacy max_symbols; long-source/read remainder tests cover the typed path; full Direct/FC evidence-pack parity pending. Реализация/тест-проверка выполнена на candidate 26c6e5f0ff4d; независимое ревью, live/UI/benchmark-приёмка и релиз не выполнялись; статус оставлен PENDING согласно frozen architecture. Подробности: plans/features/web-search-quality-01/analysis/2027-01-02-implementation-slice.md."
+        }
+      ],
       "covered_by": [
         "unified-reply:UR-07.4",
         "fc-trust-01:FCT-304"
@@ -2020,7 +2362,16 @@
       "live_required": false,
       "live_when": "preprod",
       "status": "PENDING",
-      "evidence": [],
+      "evidence": [
+        {
+          "type": "unit",
+          "candidate_commit": "26c6e5f0ff4ddcf1df33f06715e5e29a41bfe99f",
+          "artifact_path": "plans/features/web-search-quality-01/analysis/2027-01-02-implementation-slice.md",
+          "artifact_sha256": "011838d3b569cfce9dfe0b0d8b661b804100bac6266f1003d00e7f2462c04126",
+          "ref": "tests/test_search_strategy.py::TestStrategySelection",
+          "observation": "Partial: multi-index/provider selection, variants and freshness/region/language filters covered; live observation of strategy reasoning in admin traces partially exercised by unit tests. Реализация/тест-проверка выполнена на candidate 26c6e5f0ff4d; независимое ревью, live/UI/benchmark-приёмка и релиз не выполнялись; статус оставлен PENDING согласно frozen architecture. Подробности: plans/features/web-search-quality-01/analysis/2027-01-02-implementation-slice.md."
+        }
+      ],
       "covered_by": [
         "unified-reply:UR-07.2"
       ],
@@ -2039,7 +2390,16 @@
       "live_required": false,
       "live_when": "preprod",
       "status": "PENDING",
-      "evidence": [],
+      "evidence": [
+        {
+          "type": "unit",
+          "candidate_commit": "26c6e5f0ff4ddcf1df33f06715e5e29a41bfe99f",
+          "artifact_path": "plans/features/web-search-quality-01/analysis/2027-01-02-implementation-slice.md",
+          "artifact_sha256": "011838d3b569cfce9dfe0b0d8b661b804100bac6266f1003d00e7f2462c04126",
+          "ref": "services/direct_execution.py + services/search_strategy.py + tests/test_search_strategy.py",
+          "observation": "Unconditional second-search removal and real stop/continuation policy covered by unit tests; full live Direct/Initiative conversation E2E pending. Реализация/тест-проверка выполнена на candidate 26c6e5f0ff4d; независимое ревью, live/UI/benchmark-приёмка и релиз не выполнялись; статус оставлен PENDING согласно frozen architecture. Подробности: plans/features/web-search-quality-01/analysis/2027-01-02-implementation-slice.md."
+        }
+      ],
       "covered_by": [
         "evol:ASAP-FC-ES-PLANNER",
         "asap-fc-voice-01:FCV-EV-05",
@@ -2060,7 +2420,16 @@
       "live_required": false,
       "live_when": "preprod",
       "status": "PENDING",
-      "evidence": [],
+      "evidence": [
+        {
+          "type": "unit",
+          "candidate_commit": "26c6e5f0ff4ddcf1df33f06715e5e29a41bfe99f",
+          "artifact_path": "plans/features/web-search-quality-01/analysis/2027-01-02-implementation-slice.md",
+          "artifact_sha256": "011838d3b569cfce9dfe0b0d8b661b804100bac6266f1003d00e7f2462c04126",
+          "ref": "tests/test_search_strategy.py + tests/test_search_read.py",
+          "observation": "user_forbidden stop/no provider call covered; SafeFetch SSRF checks remain existing tested contract, not re-run live. Реализация/тест-проверка выполнена на candidate 26c6e5f0ff4d; независимое ревью, live/UI/benchmark-приёмка и релиз не выполнялись; статус оставлен PENDING согласно frozen architecture. Подробности: plans/features/web-search-quality-01/analysis/2027-01-02-implementation-slice.md."
+        }
+      ],
       "covered_by": [
         "unified-reply:UR-07.1"
       ],
@@ -2079,7 +2448,16 @@
       "live_required": false,
       "live_when": "preprod",
       "status": "PENDING",
-      "evidence": [],
+      "evidence": [
+        {
+          "type": "unit",
+          "candidate_commit": "26c6e5f0ff4ddcf1df33f06715e5e29a41bfe99f",
+          "artifact_path": "plans/features/web-search-quality-01/analysis/2027-01-02-implementation-slice.md",
+          "artifact_sha256": "011838d3b569cfce9dfe0b0d8b661b804100bac6266f1003d00e7f2462c04126",
+          "ref": "tests/test_search_contract.py::TestEvidenceHonesty",
+          "observation": "Partial: public query helper uses claims/final_goal and unit-tested; full Initiative live path pending. Реализация/тест-проверка выполнена на candidate 26c6e5f0ff4d; независимое ревью, live/UI/benchmark-приёмка и релиз не выполнялись; статус оставлен PENDING согласно frozen architecture. Подробности: plans/features/web-search-quality-01/analysis/2027-01-02-implementation-slice.md."
+        }
+      ],
       "covered_by": [],
       "overlap_delta": ""
     },
@@ -2096,7 +2474,16 @@
       "live_required": false,
       "live_when": "preprod",
       "status": "PENDING",
-      "evidence": [],
+      "evidence": [
+        {
+          "type": "integration",
+          "candidate_commit": "26c6e5f0ff4ddcf1df33f06715e5e29a41bfe99f",
+          "artifact_path": "plans/features/web-search-quality-01/analysis/2027-01-02-implementation-slice.md",
+          "artifact_sha256": "011838d3b569cfce9dfe0b0d8b661b804100bac6266f1003d00e7f2462c04126",
+          "ref": "tests/test_factcheck_fc_r1_fix.py + tests/test_factcheck_post_release_w1.py + tests/test_fc_trust_retrieval.py",
+          "observation": "FC retrieval routed through typed search wrappers; FC verdict/evidence suites pass unchanged (no second verdict algorithm). Реализация/тест-проверка выполнена на candidate 26c6e5f0ff4d; независимое ревью, live/UI/benchmark-приёмка и релиз не выполнялись; статус оставлен PENDING согласно frozen architecture. Подробности: plans/features/web-search-quality-01/analysis/2027-01-02-implementation-slice.md."
+        }
+      ],
       "covered_by": [
         "fc-trust-01:FCT-601",
         "fc-trust-01:FCT-306"
@@ -2131,7 +2518,16 @@
       "live_required": false,
       "live_when": "preprod",
       "status": "PENDING",
-      "evidence": [],
+      "evidence": [
+        {
+          "type": "unit",
+          "candidate_commit": "26c6e5f0ff4ddcf1df33f06715e5e29a41bfe99f",
+          "artifact_path": "plans/features/web-search-quality-01/analysis/2027-01-02-implementation-slice.md",
+          "artifact_sha256": "011838d3b569cfce9dfe0b0d8b661b804100bac6266f1003d00e7f2462c04126",
+          "ref": "tests/test_search_read.py",
+          "observation": "Partial: read orchestration selects promising hits via existing extractor/SafeFetcher path and records ReadFailure/pointers; full Direct/Initiative/FC evidence-pack parity not yet wired to run_web_research. Реализация/тест-проверка выполнена на candidate 26c6e5f0ff4d; независимое ревью, live/UI/benchmark-приёмка и релиз не выполнялись; статус оставлен PENDING согласно frozen architecture. Подробности: plans/features/web-search-quality-01/analysis/2027-01-02-implementation-slice.md."
+        }
+      ],
       "covered_by": [],
       "overlap_delta": ""
     },
@@ -2165,7 +2561,16 @@
       "live_required": false,
       "live_when": "preprod",
       "status": "PENDING",
-      "evidence": [],
+      "evidence": [
+        {
+          "type": "unit",
+          "candidate_commit": "26c6e5f0ff4ddcf1df33f06715e5e29a41bfe99f",
+          "artifact_path": "plans/features/web-search-quality-01/analysis/2027-01-02-implementation-slice.md",
+          "artifact_sha256": "011838d3b569cfce9dfe0b0d8b661b804100bac6266f1003d00e7f2462c04126",
+          "ref": "tests/test_search_read.py + tests/test_search_contract.py::TestEvidenceHonesty",
+          "observation": "Partial: read levels/fetched/parsed/selected/snippet/failed and char remainder tested; PDF/JS handling relies on existing WebContentExtractor tests, not expanded in this slice. Реализация/тест-проверка выполнена на candidate 26c6e5f0ff4d; независимое ревью, live/UI/benchmark-приёмка и релиз не выполнялись; статус оставлен PENDING согласно frozen architecture. Подробности: plans/features/web-search-quality-01/analysis/2027-01-02-implementation-slice.md."
+        }
+      ],
       "covered_by": [
         "fc-trust-01:FCT-120",
         "fc-trust-01:FCT-404"
@@ -2185,7 +2590,16 @@
       "live_required": false,
       "live_when": "preprod",
       "status": "PENDING",
-      "evidence": [],
+      "evidence": [
+        {
+          "type": "unit",
+          "candidate_commit": "26c6e5f0ff4ddcf1df33f06715e5e29a41bfe99f",
+          "artifact_path": "plans/features/web-search-quality-01/analysis/2027-01-02-implementation-slice.md",
+          "artifact_sha256": "011838d3b569cfce9dfe0b0d8b661b804100bac6266f1003d00e7f2462c04126",
+          "ref": "tests/test_search_merge.py::TestMergeIndependence + tests/test_search_read.py",
+          "observation": "Per-hit published_at/source/discovered/retrieved dates tested; dates never copied across batch. Реализация/тест-проверка выполнена на candidate 26c6e5f0ff4d; независимое ревью, live/UI/benchmark-приёмка и релиз не выполнялись; статус оставлен PENDING согласно frozen architecture. Подробности: plans/features/web-search-quality-01/analysis/2027-01-02-implementation-slice.md."
+        }
+      ],
       "covered_by": [
         "fc-trust-01:FCT-502",
         "fc-trust-01:FCT-168"
@@ -2205,7 +2619,16 @@
       "live_required": false,
       "live_when": "preprod",
       "status": "PENDING",
-      "evidence": [],
+      "evidence": [
+        {
+          "type": "unit",
+          "candidate_commit": "26c6e5f0ff4ddcf1df33f06715e5e29a41bfe99f",
+          "artifact_path": "plans/features/web-search-quality-01/analysis/2027-01-02-implementation-slice.md",
+          "artifact_sha256": "011838d3b569cfce9dfe0b0d8b661b804100bac6266f1003d00e7f2462c04126",
+          "ref": "tests/test_search_merge.py::TestMergeIndependence",
+          "observation": "Partial: hard-merge/cluster independence and mirror vote rules tested; contradiction-triggered re-fetch flow not verified in this slice. Реализация/тест-проверка выполнена на candidate 26c6e5f0ff4d; независимое ревью, live/UI/benchmark-приёмка и релиз не выполнялись; статус оставлен PENDING согласно frozen architecture. Подробности: plans/features/web-search-quality-01/analysis/2027-01-02-implementation-slice.md."
+        }
+      ],
       "covered_by": [],
       "overlap_delta": ""
     },
@@ -2254,7 +2677,16 @@
       "live_required": false,
       "live_when": "preprod",
       "status": "PENDING",
-      "evidence": [],
+      "evidence": [
+        {
+          "type": "unit",
+          "candidate_commit": "26c6e5f0ff4ddcf1df33f06715e5e29a41bfe99f",
+          "artifact_path": "plans/features/web-search-quality-01/analysis/2027-01-02-implementation-slice.md",
+          "artifact_sha256": "011838d3b569cfce9dfe0b0d8b661b804100bac6266f1003d00e7f2462c04126",
+          "ref": "tests/test_search_contract.py::TestSourceReuseReadBoundary + services/source_reuse.py",
+          "observation": "Partial: reusable_read alias and snippet-never-read boundary tested; contested/changed-version/counterevidence bypass remains existing behavior, not newly proven end-to-end. Реализация/тест-проверка выполнена на candidate 26c6e5f0ff4d; независимое ревью, live/UI/benchmark-приёмка и релиз не выполнялись; статус оставлен PENDING согласно frozen architecture. Подробности: plans/features/web-search-quality-01/analysis/2027-01-02-implementation-slice.md."
+        }
+      ],
       "covered_by": [],
       "overlap_delta": ""
     },
@@ -2271,7 +2703,16 @@
       "live_required": false,
       "live_when": "preprod",
       "status": "PENDING",
-      "evidence": [],
+      "evidence": [
+        {
+          "type": "unit",
+          "candidate_commit": "26c6e5f0ff4ddcf1df33f06715e5e29a41bfe99f",
+          "artifact_path": "plans/features/web-search-quality-01/analysis/2027-01-02-implementation-slice.md",
+          "artifact_sha256": "011838d3b569cfce9dfe0b0d8b661b804100bac6266f1003d00e7f2462c04126",
+          "ref": "tests/test_search_contract.py::TestMemoryBoundary + services/summary_memory.py",
+          "observation": "Legacy search_fact writes cannot confirm; search_fact reads excluded/labelled; raw hooks removed from SearchService/FactCheckService; existing graph/RAG tests used for compatibility. Реализация/тест-проверка выполнена на candidate 26c6e5f0ff4d; независимое ревью, live/UI/benchmark-приёмка и релиз не выполнялись; статус оставлен PENDING согласно frozen architecture. Подробности: plans/features/web-search-quality-01/analysis/2027-01-02-implementation-slice.md."
+        }
+      ],
       "covered_by": [
         "unified-reply:UR-BAN-04",
         "fc-trust-01:FCT-406"
@@ -2291,7 +2732,16 @@
       "live_required": false,
       "live_when": "preprod",
       "status": "PENDING",
-      "evidence": [],
+      "evidence": [
+        {
+          "type": "unit",
+          "candidate_commit": "26c6e5f0ff4ddcf1df33f06715e5e29a41bfe99f",
+          "artifact_path": "plans/features/web-search-quality-01/analysis/2027-01-02-implementation-slice.md",
+          "artifact_sha256": "011838d3b569cfce9dfe0b0d8b661b804100bac6266f1003d00e7f2462c04126",
+          "ref": "tests/test_search_contract.py::TestEvidenceHonesty + services/direct_chat_service.py",
+          "observation": "Partial: writer evidence honesty note/header forbids claims without real read/search; live L2 model wording not evaluated in this pass. Реализация/тест-проверка выполнена на candidate 26c6e5f0ff4d; независимое ревью, live/UI/benchmark-приёмка и релиз не выполнялись; статус оставлен PENDING согласно frozen architecture. Подробности: plans/features/web-search-quality-01/analysis/2027-01-02-implementation-slice.md."
+        }
+      ],
       "covered_by": [
         "remove-legacy-rephrasing-01:R-01.3",
         "remove-legacy-rephrasing-01:R-DOD.3",
@@ -2313,7 +2763,16 @@
       "live_required": false,
       "live_when": "preprod",
       "status": "PENDING",
-      "evidence": [],
+      "evidence": [
+        {
+          "type": "unit",
+          "candidate_commit": "26c6e5f0ff4ddcf1df33f06715e5e29a41bfe99f",
+          "artifact_path": "plans/features/web-search-quality-01/analysis/2027-01-02-implementation-slice.md",
+          "artifact_sha256": "011838d3b569cfce9dfe0b0d8b661b804100bac6266f1003d00e7f2462c04126",
+          "ref": "tests/test_search_contract.py::TestEvidenceHonesty",
+          "observation": "Owner search prompt text/registry untouched and tested; no new prompt introduced in this slice. Реализация/тест-проверка выполнена на candidate 26c6e5f0ff4d; независимое ревью, live/UI/benchmark-приёмка и релиз не выполнялись; статус оставлен PENDING согласно frozen architecture. Подробности: plans/features/web-search-quality-01/analysis/2027-01-02-implementation-slice.md."
+        }
+      ],
       "covered_by": [
         "epic-prompt-versioning-ux-01:PVR-WRITE-08",
         "evol:EVOL-018"
@@ -2682,7 +3141,16 @@
       "live_required": true,
       "live_when": "preprod",
       "status": "PENDING",
-      "evidence": [],
+      "evidence": [
+        {
+          "type": "integration",
+          "candidate_commit": "26c6e5f0ff4ddcf1df33f06715e5e29a41bfe99f",
+          "artifact_path": "plans/features/web-search-quality-01/analysis/2027-01-02-implementation-slice.md",
+          "artifact_sha256": "011838d3b569cfce9dfe0b0d8b661b804100bac6266f1003d00e7f2462c04126",
+          "ref": "tests/test_search_admin.py + tests/test_round106_ia_smoke.py::TestLlmProbeService",
+          "observation": "Partial: probe contract routed through adapters/ProbeOutcome and covered by mocked API tests; live provider probe and UI button pending (live_required). Реализация/тест-проверка выполнена на candidate 26c6e5f0ff4d; независимое ревью, live/UI/benchmark-приёмка и релиз не выполнялись; статус оставлен PENDING согласно frozen architecture. Подробности: plans/features/web-search-quality-01/analysis/2027-01-02-implementation-slice.md."
+        }
+      ],
       "covered_by": [
         "mod-acl-ux-01:MAC-S4-172"
       ],
@@ -2701,7 +3169,16 @@
       "live_required": false,
       "live_when": "preprod",
       "status": "PENDING",
-      "evidence": [],
+      "evidence": [
+        {
+          "type": "unit",
+          "candidate_commit": "26c6e5f0ff4ddcf1df33f06715e5e29a41bfe99f",
+          "artifact_path": "plans/features/web-search-quality-01/analysis/2027-01-02-implementation-slice.md",
+          "artifact_sha256": "011838d3b569cfce9dfe0b0d8b661b804100bac6266f1003d00e7f2462c04126",
+          "ref": "tests/test_param_catalog.py + tests/test_round1025_f8_registry.py",
+          "observation": "Partial: server catalog ownership/search key grouping and module settings_groups updated and validated; UI tabs/link view not built yet (S8). Реализация/тест-проверка выполнена на candidate 26c6e5f0ff4d; независимое ревью, live/UI/benchmark-приёмка и релиз не выполнялись; статус оставлен PENDING согласно frozen architecture. Подробности: plans/features/web-search-quality-01/analysis/2027-01-02-implementation-slice.md."
+        }
+      ],
       "covered_by": [],
       "overlap_delta": ""
     },
@@ -2733,7 +3210,16 @@
       "live_required": false,
       "live_when": "preprod",
       "status": "PENDING",
-      "evidence": [],
+      "evidence": [
+        {
+          "type": "unit",
+          "candidate_commit": "26c6e5f0ff4ddcf1df33f06715e5e29a41bfe99f",
+          "artifact_path": "plans/features/web-search-quality-01/analysis/2027-01-02-implementation-slice.md",
+          "artifact_sha256": "011838d3b569cfce9dfe0b0d8b661b804100bac6266f1003d00e7f2462c04126",
+          "ref": "tests/test_search_limits.py::TestModesAndProvenance",
+          "observation": "Partial: persisted legacy numerics derived read-only legacy_manual without rewrite; saved values preserved; UI mode parity pending S8. Реализация/тест-проверка выполнена на candidate 26c6e5f0ff4d; независимое ревью, live/UI/benchmark-приёмка и релиз не выполнялись; статус оставлен PENDING согласно frozen architecture. Подробности: plans/features/web-search-quality-01/analysis/2027-01-02-implementation-slice.md."
+        }
+      ],
       "covered_by": [],
       "overlap_delta": ""
     },
@@ -2750,7 +3236,16 @@
       "live_required": false,
       "live_when": "preprod",
       "status": "PENDING",
-      "evidence": [],
+      "evidence": [
+        {
+          "type": "unit",
+          "candidate_commit": "26c6e5f0ff4ddcf1df33f06715e5e29a41bfe99f",
+          "artifact_path": "plans/features/web-search-quality-01/analysis/2027-01-02-implementation-slice.md",
+          "artifact_sha256": "011838d3b569cfce9dfe0b0d8b661b804100bac6266f1003d00e7f2462c04126",
+          "ref": "tests/test_search_limits.py::test_legacy_persisted_numeric_derived_as_legacy_manual",
+          "observation": "Partial: backend preserves materialized legacy values and derives legacy_manual; required UI display (\"сохранено: ...\") and \"Вернуться к Авто\" action are NOT implemented yet (S8/S9). Реализация/тест-проверка выполнена на candidate 26c6e5f0ff4d; независимое ревью, live/UI/benchmark-приёмка и релиз не выполнялись; статус оставлен PENDING согласно frozen architecture. Подробности: plans/features/web-search-quality-01/analysis/2027-01-02-implementation-slice.md."
+        }
+      ],
       "covered_by": [],
       "overlap_delta": ""
     },
@@ -2767,7 +3262,16 @@
       "live_required": false,
       "live_when": "preprod",
       "status": "PENDING",
-      "evidence": [],
+      "evidence": [
+        {
+          "type": "unit",
+          "candidate_commit": "26c6e5f0ff4ddcf1df33f06715e5e29a41bfe99f",
+          "artifact_path": "plans/features/web-search-quality-01/analysis/2027-01-02-implementation-slice.md",
+          "artifact_sha256": "011838d3b569cfce9dfe0b0d8b661b804100bac6266f1003d00e7f2462c04126",
+          "ref": "tests/test_search_limits.py::TestModesAndProvenance",
+          "observation": "Partial: persisted legacy numerics derived read-only legacy_manual without rewrite; saved values preserved; UI mode parity pending S8. Реализация/тест-проверка выполнена на candidate 26c6e5f0ff4d; независимое ревью, live/UI/benchmark-приёмка и релиз не выполнялись; статус оставлен PENDING согласно frozen architecture. Подробности: plans/features/web-search-quality-01/analysis/2027-01-02-implementation-slice.md."
+        }
+      ],
       "covered_by": [],
       "overlap_delta": ""
     },
@@ -2784,7 +3288,16 @@
       "live_required": false,
       "live_when": "preprod",
       "status": "PENDING",
-      "evidence": [],
+      "evidence": [
+        {
+          "type": "unit",
+          "candidate_commit": "26c6e5f0ff4ddcf1df33f06715e5e29a41bfe99f",
+          "artifact_path": "plans/features/web-search-quality-01/analysis/2027-01-02-implementation-slice.md",
+          "artifact_sha256": "011838d3b569cfce9dfe0b0d8b661b804100bac6266f1003d00e7f2462c04126",
+          "ref": "tests/test_search_limits.py::test_legacy_persisted_numeric_derived_as_legacy_manual",
+          "observation": "Partial: backend preserves materialized legacy values and derives legacy_manual; required UI display (\"сохранено: ...\") and \"Вернуться к Авто\" action are NOT implemented yet (S8/S9). Реализация/тест-проверка выполнена на candidate 26c6e5f0ff4d; независимое ревью, live/UI/benchmark-приёмка и релиз не выполнялись; статус оставлен PENDING согласно frozen architecture. Подробности: plans/features/web-search-quality-01/analysis/2027-01-02-implementation-slice.md."
+        }
+      ],
       "covered_by": [],
       "overlap_delta": ""
     },
@@ -2801,7 +3314,16 @@
       "live_required": false,
       "live_when": "preprod",
       "status": "PENDING",
-      "evidence": [],
+      "evidence": [
+        {
+          "type": "unit",
+          "candidate_commit": "26c6e5f0ff4ddcf1df33f06715e5e29a41bfe99f",
+          "artifact_path": "plans/features/web-search-quality-01/analysis/2027-01-02-implementation-slice.md",
+          "artifact_sha256": "011838d3b569cfce9dfe0b0d8b661b804100bac6266f1003d00e7f2462c04126",
+          "ref": "tests/test_search_providers.py::TestKeyRegistry + tests/test_search_limits.py",
+          "observation": "Partial: no paid/external bypass added; legacy bounds evaluated in analysis doc table; empirical resource measurements pending S11. Реализация/тест-проверка выполнена на candidate 26c6e5f0ff4d; независимое ревью, live/UI/benchmark-приёмка и релиз не выполнялись; статус оставлен PENDING согласно frozen architecture. Подробности: plans/features/web-search-quality-01/analysis/2027-01-02-implementation-slice.md."
+        }
+      ],
       "covered_by": [],
       "overlap_delta": ""
     },
@@ -3028,7 +3550,16 @@
       "live_required": false,
       "live_when": "preprod",
       "status": "PENDING",
-      "evidence": [],
+      "evidence": [
+        {
+          "type": "integration",
+          "candidate_commit": "26c6e5f0ff4ddcf1df33f06715e5e29a41bfe99f",
+          "artifact_path": "plans/features/web-search-quality-01/analysis/2027-01-02-implementation-slice.md",
+          "artifact_sha256": "011838d3b569cfce9dfe0b0d8b661b804100bac6266f1003d00e7f2462c04126",
+          "ref": "tests/test_search_admin.py",
+          "observation": "Partial: discovery run emits ordered events into existing mca_events/in-memory run registry; UI history/filter/drilldown pending S8; no second diagnostic DB. Реализация/тест-проверка выполнена на candidate 26c6e5f0ff4d; независимое ревью, live/UI/benchmark-приёмка и релиз не выполнялись; статус оставлен PENDING согласно frozen architecture. Подробности: plans/features/web-search-quality-01/analysis/2027-01-02-implementation-slice.md."
+        }
+      ],
       "covered_by": [
         "unified-reply:UR-20.7",
         "fc-trust-01:FCT-902",
@@ -3049,7 +3580,16 @@
       "live_required": false,
       "live_when": "preprod",
       "status": "PENDING",
-      "evidence": [],
+      "evidence": [
+        {
+          "type": "integration",
+          "candidate_commit": "26c6e5f0ff4ddcf1df33f06715e5e29a41bfe99f",
+          "artifact_path": "plans/features/web-search-quality-01/analysis/2027-01-02-implementation-slice.md",
+          "artifact_sha256": "011838d3b569cfce9dfe0b0d8b661b804100bac6266f1003d00e7f2462c04126",
+          "ref": "tests/test_search_admin.py + services/search_admin.py",
+          "observation": "Partial: discovery run telemetry includes run_id/route/query/provider events/hits/stopped reason; full groundedness/L2 delivery/route parity metrics pending S8/S11. Реализация/тест-проверка выполнена на candidate 26c6e5f0ff4d; независимое ревью, live/UI/benchmark-приёмка и релиз не выполнялись; статус оставлен PENDING согласно frozen architecture. Подробности: plans/features/web-search-quality-01/analysis/2027-01-02-implementation-slice.md."
+        }
+      ],
       "covered_by": [
         "fc-trust-01:FCT-903",
         "fc-trust-01:FCT-905"
@@ -3084,7 +3624,16 @@
       "live_required": false,
       "live_when": "preprod",
       "status": "PENDING",
-      "evidence": [],
+      "evidence": [
+        {
+          "type": "unit",
+          "candidate_commit": "26c6e5f0ff4ddcf1df33f06715e5e29a41bfe99f",
+          "artifact_path": "plans/features/web-search-quality-01/analysis/2027-01-02-implementation-slice.md",
+          "artifact_sha256": "011838d3b569cfce9dfe0b0d8b661b804100bac6266f1003d00e7f2462c04126",
+          "ref": "tests/test_param_catalog.py + tests/test_round1025_f8_registry.py",
+          "observation": "Partial: catalog registration/mode keys/ownership server-side verified by registry/F8 checks; UI single-source navigation/ownership presentation pending S8. Реализация/тест-проверка выполнена на candidate 26c6e5f0ff4d; независимое ревью, live/UI/benchmark-приёмка и релиз не выполнялись; статус оставлен PENDING согласно frozen architecture. Подробности: plans/features/web-search-quality-01/analysis/2027-01-02-implementation-slice.md."
+        }
+      ],
       "covered_by": [
         "mod-acl-ux-01:MAC-S0-08",
         "mod-acl-ux-01:MAC-S2-103",
@@ -3105,7 +3654,16 @@
       "live_required": true,
       "live_when": "preprod",
       "status": "PENDING",
-      "evidence": [],
+      "evidence": [
+        {
+          "type": "integration",
+          "candidate_commit": "26c6e5f0ff4ddcf1df33f06715e5e29a41bfe99f",
+          "artifact_path": "plans/features/web-search-quality-01/analysis/2027-01-02-implementation-slice.md",
+          "artifact_sha256": "011838d3b569cfce9dfe0b0d8b661b804100bac6266f1003d00e7f2462c04126",
+          "ref": "tests/test_search_providers.py::TestHotKeyResolutionAndCapability + tests/test_search_admin.py",
+          "observation": "Partial: in-process hot key resolution and API masking/status covered; full UI save→API→reload→restart comparison pending (live_required). Реализация/тест-проверка выполнена на candidate 26c6e5f0ff4d; независимое ревью, live/UI/benchmark-приёмка и релиз не выполнялись; статус оставлен PENDING согласно frozen architecture. Подробности: plans/features/web-search-quality-01/analysis/2027-01-02-implementation-slice.md."
+        }
+      ],
       "covered_by": [
         "mod-acl-ux-01:MAC-S2-85"
       ],
@@ -4249,7 +4807,16 @@
       "live_required": false,
       "live_when": "preprod",
       "status": "PENDING",
-      "evidence": [],
+      "evidence": [
+        {
+          "type": "unit",
+          "candidate_commit": "26c6e5f0ff4ddcf1df33f06715e5e29a41bfe99f",
+          "artifact_path": "plans/features/web-search-quality-01/analysis/2027-01-02-implementation-slice.md",
+          "artifact_sha256": "011838d3b569cfce9dfe0b0d8b661b804100bac6266f1003d00e7f2462c04126",
+          "ref": "tests/test_search_providers.py::TestKeyRegistry + services/search_providers/registry.py",
+          "observation": "Key registry metadata, env names and optional/keyless classification covered by tests and catalog/fixture checks. Реализация/тест-проверка выполнена на candidate 26c6e5f0ff4d; независимое ревью, live/UI/benchmark-приёмка и релиз не выполнялись; статус оставлен PENDING согласно frozen architecture. Подробности: plans/features/web-search-quality-01/analysis/2027-01-02-implementation-slice.md."
+        }
+      ],
       "covered_by": [],
       "overlap_delta": ""
     },
@@ -4266,7 +4833,16 @@
       "live_required": false,
       "live_when": "preprod",
       "status": "PENDING",
-      "evidence": [],
+      "evidence": [
+        {
+          "type": "unit",
+          "candidate_commit": "26c6e5f0ff4ddcf1df33f06715e5e29a41bfe99f",
+          "artifact_path": "plans/features/web-search-quality-01/analysis/2027-01-02-implementation-slice.md",
+          "artifact_sha256": "011838d3b569cfce9dfe0b0d8b661b804100bac6266f1003d00e7f2462c04126",
+          "ref": "tests/test_search_providers.py::TestKeyRegistry + services/search_providers/registry.py",
+          "observation": "Key registry metadata, env names and optional/keyless classification covered by tests and catalog/fixture checks. Реализация/тест-проверка выполнена на candidate 26c6e5f0ff4d; независимое ревью, live/UI/benchmark-приёмка и релиз не выполнялись; статус оставлен PENDING согласно frozen architecture. Подробности: plans/features/web-search-quality-01/analysis/2027-01-02-implementation-slice.md."
+        }
+      ],
       "covered_by": [],
       "overlap_delta": ""
     },
@@ -4283,7 +4859,16 @@
       "live_required": false,
       "live_when": "preprod",
       "status": "PENDING",
-      "evidence": [],
+      "evidence": [
+        {
+          "type": "unit",
+          "candidate_commit": "26c6e5f0ff4ddcf1df33f06715e5e29a41bfe99f",
+          "artifact_path": "plans/features/web-search-quality-01/analysis/2027-01-02-implementation-slice.md",
+          "artifact_sha256": "011838d3b569cfce9dfe0b0d8b661b804100bac6266f1003d00e7f2462c04126",
+          "ref": "tests/test_search_providers.py::TestKeyRegistry + services/search_providers/registry.py",
+          "observation": "Key registry metadata, env names and optional/keyless classification covered by tests and catalog/fixture checks. Реализация/тест-проверка выполнена на candidate 26c6e5f0ff4d; независимое ревью, live/UI/benchmark-приёмка и релиз не выполнялись; статус оставлен PENDING согласно frozen architecture. Подробности: plans/features/web-search-quality-01/analysis/2027-01-02-implementation-slice.md."
+        }
+      ],
       "covered_by": [],
       "overlap_delta": ""
     },
@@ -4300,7 +4885,16 @@
       "live_required": false,
       "live_when": "preprod",
       "status": "PENDING",
-      "evidence": [],
+      "evidence": [
+        {
+          "type": "unit",
+          "candidate_commit": "26c6e5f0ff4ddcf1df33f06715e5e29a41bfe99f",
+          "artifact_path": "plans/features/web-search-quality-01/analysis/2027-01-02-implementation-slice.md",
+          "artifact_sha256": "011838d3b569cfce9dfe0b0d8b661b804100bac6266f1003d00e7f2462c04126",
+          "ref": "tests/test_search_providers.py::TestKeyRegistry + services/search_providers/registry.py",
+          "observation": "Key registry metadata, env names and optional/keyless classification covered by tests and catalog/fixture checks. Реализация/тест-проверка выполнена на candidate 26c6e5f0ff4d; независимое ревью, live/UI/benchmark-приёмка и релиз не выполнялись; статус оставлен PENDING согласно frozen architecture. Подробности: plans/features/web-search-quality-01/analysis/2027-01-02-implementation-slice.md."
+        }
+      ],
       "covered_by": [],
       "overlap_delta": ""
     },
@@ -4317,7 +4911,16 @@
       "live_required": false,
       "live_when": "preprod",
       "status": "PENDING",
-      "evidence": [],
+      "evidence": [
+        {
+          "type": "unit",
+          "candidate_commit": "26c6e5f0ff4ddcf1df33f06715e5e29a41bfe99f",
+          "artifact_path": "plans/features/web-search-quality-01/analysis/2027-01-02-implementation-slice.md",
+          "artifact_sha256": "011838d3b569cfce9dfe0b0d8b661b804100bac6266f1003d00e7f2462c04126",
+          "ref": "tests/test_search_providers.py::TestKeyRegistry + services/search_providers/registry.py",
+          "observation": "Key registry metadata, env names and optional/keyless classification covered by tests and catalog/fixture checks. Реализация/тест-проверка выполнена на candidate 26c6e5f0ff4d; независимое ревью, live/UI/benchmark-приёмка и релиз не выполнялись; статус оставлен PENDING согласно frozen architecture. Подробности: plans/features/web-search-quality-01/analysis/2027-01-02-implementation-slice.md."
+        }
+      ],
       "covered_by": [],
       "overlap_delta": ""
     },
@@ -4334,7 +4937,16 @@
       "live_required": false,
       "live_when": "preprod",
       "status": "PENDING",
-      "evidence": [],
+      "evidence": [
+        {
+          "type": "unit",
+          "candidate_commit": "26c6e5f0ff4ddcf1df33f06715e5e29a41bfe99f",
+          "artifact_path": "plans/features/web-search-quality-01/analysis/2027-01-02-implementation-slice.md",
+          "artifact_sha256": "011838d3b569cfce9dfe0b0d8b661b804100bac6266f1003d00e7f2462c04126",
+          "ref": "tests/test_search_providers.py::TestKeyRegistry + services/search_providers/registry.py",
+          "observation": "Key registry metadata, env names and optional/keyless classification covered by tests and catalog/fixture checks. Реализация/тест-проверка выполнена на candidate 26c6e5f0ff4d; независимое ревью, live/UI/benchmark-приёмка и релиз не выполнялись; статус оставлен PENDING согласно frozen architecture. Подробности: plans/features/web-search-quality-01/analysis/2027-01-02-implementation-slice.md."
+        }
+      ],
       "covered_by": [],
       "overlap_delta": ""
     },
