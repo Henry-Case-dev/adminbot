@@ -1,0 +1,318 @@
+{
+  "candidate": "915f5d29a378f540cf2ba4b6ac5f4102e52dc05c",
+  "checks": [
+    {
+      "name": "mask field renders mask inside input as text",
+      "passed": true,
+      "detail": {
+        "mask": "••••••••1111",
+        "display": "••••••••1111",
+        "inputType": "text"
+      }
+    },
+    {
+      "name": "beforeinput insertText sk-NEW-1111 replaces mask exactly",
+      "passed": true,
+      "detail": {
+        "prevented": true,
+        "value": "sk-NEW-1111"
+      }
+    },
+    {
+      "name": "paste sk-PASTE-1111 over mask/selection replaces mask exactly",
+      "passed": true,
+      "detail": {
+        "prevented": true,
+        "value": "sk-PASTE-1111"
+      }
+    },
+    {
+      "name": "input fallback accepts exact key, rejects mask composite, mask-only empty",
+      "passed": true,
+      "detail": {
+        "direct": "sk-PASTE-1111",
+        "composite": "",
+        "maskOnly": ""
+      }
+    },
+    {
+      "name": "mask deleteContentBackward prevented and keeps mask",
+      "passed": true,
+      "detail": {
+        "prevented": true,
+        "value": "••••••••1111"
+      }
+    },
+    {
+      "name": "mask deleteContentForward prevented and keeps mask",
+      "passed": true,
+      "detail": {
+        "prevented": true,
+        "value": "••••••••1111"
+      }
+    },
+    {
+      "name": "mask deleteWordBackward prevented and keeps mask",
+      "passed": true,
+      "detail": {
+        "prevented": true,
+        "value": "••••••••1111"
+      }
+    },
+    {
+      "name": "mask input delete event emits empty draft and restores mask",
+      "passed": true,
+      "detail": {
+        "emitted": []
+      }
+    },
+    {
+      "name": "clearing new key emits empty draft; mask returns",
+      "passed": true,
+      "detail": {
+        "hasNew": false,
+        "display": "••••••••1111",
+        "inputType": "text"
+      }
+    },
+    {
+      "name": "blur restores mask display when draft is empty",
+      "passed": true,
+      "detail": {
+        "value": "••••••••1111"
+      }
+    },
+    {
+      "name": "new value is password and eye is available; mask reveal forbidden",
+      "passed": true,
+      "detail": {
+        "inputType": "password",
+        "canReveal": true
+      }
+    },
+    {
+      "name": "secret-field handlers never call persistItems/api themselves",
+      "passed": true,
+      "detail": {
+        "apiCalls": 0
+      }
+    },
+    {
+      "name": "connectionFingerprintOf has no raw key, includes digest/presence",
+      "passed": true,
+      "detail": {
+        "fingerprint": "{\"name\":\"N\",\"provider\":\"custom\",\"base_url\":\"https://a.example/v1\",\"model\":\"m1\",\"purpose\":\"chat\",\"api_key\":\"1gz2h3b:1uyhzkt:4wgptk:p3pbse:18\",\"api_key_present\":true}",
+        "other": "{\"name\":\"N\",\"provider\":\"custom\",\"base_url\":\"https://a.example/v1\",\"model\":\"m1\",\"purpose\":\"chat\",\"api_key\":\"1q4kod1:x38fhg:yu8cbr:inesby:18\",\"api_key_present\":true}",
+        "saved": "{\"name\":\"N\",\"provider\":\"custom\",\"base_url\":\"https://a.example/v1\",\"model\":\"m1\",\"purpose\":\"chat\",\"api_key\":\"\",\"api_key_present\":false}"
+      }
+    },
+    {
+      "name": "connectionFingerprintOf raw key absent from reactive result storage",
+      "passed": true,
+      "detail": null
+    },
+    {
+      "name": "testConnectionDraft stores no raw api_key in reactive/saved state",
+      "passed": true,
+      "detail": {
+        "calls": 1,
+        "snapshot": {
+          "fn": "{\"name\":\"N\",\"provider\":\"custom\",\"base_url\":\"https://a.example/v1\",\"model\":\"m1\",\"purpose\":\"chat\",\"api_key\":\"1gz2h3b:1uyhzkt:4wgptk:p3pbse:18\",\"api_key_present\":true}",
+          "result": {
+            "ok": true,
+            "error": "",
+            "error_category": "",
+            "error_code": "",
+            "http_status": 200,
+            "request_id": "",
+            "retry_after_seconds": null,
+            "user_message": "",
+            "latency_ms": 12,
+            "checked_at": "2026-12-25T07:00:00Z"
+          },
+          "blockResults": {
+            "connection:c1": {
+              "ok": true,
+              "text": "OK 200 · 12 мс",
+              "category": "",
+              "errorCode": "",
+              "latency_ms": 12,
+              "checked_at": "2026-12-25T07:00:00Z",
+              "fingerprint": "{\"name\":\"N\",\"provider\":\"custom\",\"base_url\":\"https://a.example/v1\",\"model\":\"m1\",\"purpose\":\"chat\",\"api_key\":\"1gz2h3b:1uyhzkt:4wgptk:p3pbse:18\",\"api_key_present\":true}"
+            }
+          },
+          "blockTestMeta": {
+            "connection:c1": {
+              "at": 1798875595417,
+              "kind": "connection",
+              "ok": true,
+              "text": "OK 200 · 12 мс",
+              "fingerprint": "{\"name\":\"N\",\"provider\":\"custom\",\"base_url\":\"https://a.example/v1\",\"model\":\"m1\",\"purpose\":\"chat\",\"api_key\":\"1gz2h3b:1uyhzkt:4wgptk:p3pbse:18\",\"api_key_present\":true}"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "cancel connection editor clears draft, result, blockResults/meta",
+      "passed": true,
+      "detail": {
+        "blockResults": {},
+        "blockTestMeta": {}
+      }
+    },
+    {
+      "name": "save connection without transfer clears old result/meta and raw draft key",
+      "passed": true,
+      "detail": {
+        "draftKey": "",
+        "blockResults": {},
+        "blockTestMeta": {}
+      }
+    },
+    {
+      "name": "revoke connection key clears result/meta and raw draft key",
+      "passed": true,
+      "detail": {
+        "blockResults": {}
+      }
+    },
+    {
+      "name": "delete connection clears result/meta",
+      "passed": true,
+      "detail": {
+        "blockResults": {}
+      }
+    },
+    {
+      "name": "saveConnection network error is human admin_connection, draft kept",
+      "passed": true,
+      "detail": {
+        "error": "Не удалось связаться с админкой. Проверьте сетевое соединение и повторите."
+      }
+    },
+    {
+      "name": "modelTask unchanged draft is not dirty",
+      "passed": true,
+      "detail": {
+        "dirty": false
+      }
+    },
+    {
+      "name": "reverting dirty draft to saved clears stale modelTaskCheck/status",
+      "passed": true,
+      "detail": {
+        "dirty": false,
+        "check": null,
+        "status": {
+          "state": "unchecked",
+          "text": "Не проверено",
+          "cls": "badge-muted",
+          "glyph": "○"
+        }
+      }
+    },
+    {
+      "name": "legacy modelTask revert clears stale check/status",
+      "passed": true,
+      "detail": {
+        "dirty": false,
+        "check": null,
+        "status": {
+          "state": "unchecked",
+          "text": "Не проверено",
+          "cls": "badge-muted",
+          "glyph": "○"
+        }
+      }
+    },
+    {
+      "name": "legacy secret mask is not dirty",
+      "passed": true,
+      "detail": {
+        "dirty": false
+      }
+    },
+    {
+      "name": "legacy new secret is dirty",
+      "passed": true,
+      "detail": {
+        "dirty": true
+      }
+    },
+    {
+      "name": "legacy modelTaskPayload strips mask and sends exact new secret",
+      "passed": true,
+      "detail": null
+    },
+    {
+      "name": "testModelTask network error -> admin_connection human status",
+      "passed": true,
+      "detail": {
+        "check": {
+          "ok": false,
+          "text": "Не удалось связаться с админкой. Проверьте сетевое соединение и повторите.",
+          "user_message": "Не удалось связаться с админкой. Проверьте сетевое соединение и повторите.",
+          "error_category": "admin_connection",
+          "category": "admin_connection",
+          "at": 1798875595422,
+          "checked_saved": true
+        },
+        "status": {
+          "state": "admin_offline",
+          "text": "Нет связи с админкой",
+          "cls": "badge-err",
+          "glyph": "■"
+        }
+      }
+    },
+    {
+      "name": "model-picker network error is human admin_connection, not raw network",
+      "passed": true,
+      "detail": {
+        "errorMessage": "Не удалось связаться с админкой. Проверьте сетевое соединение и повторите."
+      }
+    },
+    {
+      "name": "model-picker sends mask as empty api_key",
+      "passed": true,
+      "detail": {
+        "body": {
+          "block": "direct_main",
+          "base_url": "https://api.example/v1",
+          "api_key": "",
+          "provider": "",
+          "purpose": "chat",
+          "draft": true
+        }
+      }
+    },
+    {
+      "name": "saveBlock network error human, draft preserved",
+      "passed": true,
+      "detail": {
+        "err": "Не удалось связаться с админкой. Проверьте сетевое соединение и повторите. Правки сохранены в форме — проверьте соединение и повторите сохранение."
+      }
+    },
+    {
+      "name": "deleteKeyItem network error human, returns false",
+      "passed": true,
+      "detail": {
+        "removed": false,
+        "toasts": [
+          [
+            "Не удалось загрузить конфигурацию",
+            "err"
+          ],
+          [
+            "Не удалось связаться с админкой. Проверьте сетевое соединение и повторите.",
+            "err"
+          ]
+        ]
+      }
+    }
+  ],
+  "failures": [],
+  "total": 31,
+  "failed": 0
+}
