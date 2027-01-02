@@ -1,7 +1,7 @@
 # VMQ-ONTO-01 — reconciliation of non-VERIFIED rows against delivered releases and evidence
 
 - **Role:** Builder. **Date:** 2026-12-25.
-- **Branch / local lineage:** `vmq-onto-reconcile-2026-12-25`; product/tests commit `516b6227e81c3213fca29ff70b55f1bda6398091` (`Fix VMQ S-01/S-02/U-02 truthful health, IBM DB read and mobile/analytics regressions`) on top of prior map/evidence commit `0f3b5fa8e` and implementation `b7b757334` (`VMQ S-01/S-02/U-01/U-02: truthful provider health, IBM runtime split and status funnel UI`), base `58faeb54c` (2.58.389 lineage). **No push, no deploy, no production writes, no workflow.db writes.**
+- **Branch / local lineage:** `vmq-onto-reconcile-2026-12-25`; product/tests commit `516b6227e81c3213fca29ff70b55f1bda6398091` (`Fix VMQ S-01/S-02/U-02 truthful health, IBM DB read and mobile/analytics regressions`) on top of prior map/evidence commit `0f3b5fa8e` and implementation `b7b757334` (`VMQ S-01/S-02/U-01/U-02: truthful provider health, IBM runtime split and status funnel UI`), base `58faeb54c` (2.58.389 lineage). **No deploy, no production writes, no workflow.db writes; evidence/map commits are published to `origin/vmq-onto-reconcile-2026-12-25` for review.**
 - **Owner clarification:** `plans/owner_inputs/2026-12-25-audit-release-2.58.386-390.md` copied byte-identically into this branch (`sha256 521a49adccd963b4ca0cef8917453c298e08e9ab747e9836aab4e087d47e864c`).
 - **Scope:** audit/reconcile all 45 non-VERIFIED rows of `plans/features/vmq-onto-01/requirements-map.json` against actual delivered code/releases and existing evidence. No product changes for the S-03/QAN funnel defects; those are reported as overlap with the separate `AUDIT-390-VMQ-FUNNEL` task.
 

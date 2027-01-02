@@ -25,7 +25,7 @@ Viewports: desktop `1280x900`, mobile `390x844`, reduced-motion emulation, local
 
 - `vmq-u/network-vs-db.json` — compact seeded network-vs-DB comparison, empty-state facts, check summary, rendered F1/F2/F3/F5/F6 observations and screenshot list (`sha256` recorded in map).
 - `vmq-u/browser_raw.json` — raw Playwright run with full DOM text, request samples and check booleans (44/44).
-- `vmq-u/_status_random_snapshot.json` — real `StatusService.random_source_snapshot` payload used for the seeded run (scrubbed of `config_fp`).
+- `vmq-u/_status_random_snapshot.json` — real `StatusService.random_source_snapshot` payload used for the seeded run (legacy `providers[*].last_check.config_fp` scrubbed; `health`, `probe_log` and `ibm_runtime` contain no `config_fp`).
 - `vmq-u/shots/` — eight PNG captures: `desktop_status.png`, `desktop_status_module.png`, `desktop_analytics_trace.png`, `desktop_empty_states.png`, `desktop_empty_states_module.png`, `mobile_status.png`, `mobile_status_module.png`, `mobile_analytics_trace.png`.
 
 ## Remaining limits
