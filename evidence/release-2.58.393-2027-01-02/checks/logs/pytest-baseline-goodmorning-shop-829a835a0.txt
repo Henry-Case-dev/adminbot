@@ -1,0 +1,407 @@
+/scratch/r05-venv312/lib/python3.12/site-packages/pytest_asyncio/plugin.py:306: PytestDeprecationWarning: The configuration option "asyncio_default_fixture_loop_scope" is unset.
+The event loop scope for asynchronous fixtures will default to the fixture scope. Future versions of pytest-asyncio will default the loop scope for asynchronous fixtures to "function" scope. Set the default fixture loop scope explicitly in order to avoid unexpected behavior in the future. Valid fixture loop scopes are: "function", "class", "module", "package", "session". Set it to "fixture-scope" to keep the current behavior.
+
+  warnings.warn(PytestDeprecationWarning(_DEFAULT_FIXTURE_LOOP_SCOPE_UNSET))
+FFFFFFFFFF                                                               [100%]
+=================================== FAILURES ===================================
+_ TestGoodmorningQuantumSelection.test_new_media_file_is_discovered_without_restart _
+
+self = <tests.test_goodmorning.TestGoodmorningQuantumSelection object at 0x7771a02cac00>
+bot = <AsyncMock id='131329857888304'>
+media_dir = PosixPath('/scratch/temp/intelligence/adminbot-3c68d624037f/tmp/pytest-of-node/pytest-2063/test_new_media_file_is_discove0/gm')
+tmp_path = PosixPath('/scratch/temp/intelligence/adminbot-3c68d624037f/tmp/pytest-of-node/pytest-2063/test_new_media_file_is_discove0')
+caplog = <_pytest.logging.LogCaptureFixture object at 0x77719d876f30>
+
+    @pytest.mark.asyncio
+    async def test_new_media_file_is_discovered_without_restart(
+            self, bot, media_dir, tmp_path, caplog):
+        """Пул перечитывается на каждой отправке: новый файл виден сразу."""
+        source = FakeRandomSource(default_index=None)  # всегда последний allowed
+        relay = self._relay(bot, media_dir, source, tmp_path)
+    
+        with caplog.at_level(logging.INFO):
+            assert await relay.send_goodmorning(chat_id=1) is True
+        first = _sent_media_name(bot)
+>       assert first == "b.mp4"          # allowed=[a,b] → индекс n-1
+        ^^^^^^^^^^^^^^^^^^^^^^^
+E       AssertionError: assert 'a.jpg' == 'b.mp4'
+E         
+E         - b.mp4
+E         + a.jpg
+
+tests/test_goodmorning.py:388: AssertionError
+------------------------------ Captured log call -------------------------------
+INFO     services.goodmorning_relay:goodmorning_relay.py:166 Goodmorning: scanned /scratch/temp/intelligence/adminbot-3c68d624037f/tmp/pytest-of-node/pytest-2063/test_new_media_file_is_discove0/gm — found 2 files: [('b.mp4', 'video'), ('a.jpg', 'photo')]
+INFO     services.goodmorning_relay:goodmorning_relay.py:418 Goodmorning: sent | chat_id=1 | file=a.jpg | type=photo | caption='❗️❗️❗️ РАБОЧИЙ КЛАСС, ВЫКАТЫВАЙТЕСЬ ИЗ КРОВАТОК, ГОРОД ЖДЁТ ВАШИХ ПОДВИГОВ' | media_pool=2 media_index=1 media_source=quantum media_draw_id=draw-1 media_fallback=None media_cycle=False | caption_pool=6 caption_index=5 caption_source=quantum caption_draw_id=draw-2 caption_fallback=None caption_cycle=False
+_ TestGoodmorningQuantumSelection.test_media_and_caption_draws_are_separate_and_recorded _
+
+self = <tests.test_goodmorning.TestGoodmorningQuantumSelection object at 0x7771a02caf00>
+bot = <AsyncMock id='131329858006736'>
+media_dir = PosixPath('/scratch/temp/intelligence/adminbot-3c68d624037f/tmp/pytest-of-node/pytest-2063/test_media_and_caption_draws_a0/gm')
+tmp_path = PosixPath('/scratch/temp/intelligence/adminbot-3c68d624037f/tmp/pytest-of-node/pytest-2063/test_media_and_caption_draws_a0')
+caplog = <_pytest.logging.LogCaptureFixture object at 0x77719d895550>
+
+    @pytest.mark.asyncio
+    async def test_media_and_caption_draws_are_separate_and_recorded(
+            self, bot, media_dir, tmp_path, caplog):
+        source = FakeRandomSource([1, 4])
+        relay = self._relay(bot, media_dir, source, tmp_path)
+    
+        with caplog.at_level(logging.INFO):
+            assert await relay.send_goodmorning(chat_id=7) is True
+    
+        purposes = [call["purpose"] for call in source.calls]
+        assert purposes == ["goodmorning_media", "goodmorning_caption"]
+        assert all(call["chat_id"] == 7 for call in source.calls)
+        # draw управляет выбором: index=1 → второй файл, index=4 → 5-я подпись
+>       assert _sent_media_name(bot) == "b.mp4"
+E       AssertionError: assert 'a.jpg' == 'b.mp4'
+E         
+E         - b.mp4
+E         + a.jpg
+
+tests/test_goodmorning.py:414: AssertionError
+------------------------------ Captured log call -------------------------------
+INFO     services.goodmorning_relay:goodmorning_relay.py:166 Goodmorning: scanned /scratch/temp/intelligence/adminbot-3c68d624037f/tmp/pytest-of-node/pytest-2063/test_media_and_caption_draws_a0/gm — found 2 files: [('b.mp4', 'video'), ('a.jpg', 'photo')]
+INFO     services.goodmorning_relay:goodmorning_relay.py:418 Goodmorning: sent | chat_id=7 | file=a.jpg | type=photo | caption='❗️❗️❗️ ПЕРМЯКИ, ЗАВОД ПЛАЧЕТ БЕЗ ВАС, ПОДНИМАЙТЕ ЖОПЫ И ТОПАЙТЕ НА СМЕНУ' | media_pool=2 media_index=1 media_source=quantum media_draw_id=draw-1 media_fallback=None media_cycle=False | caption_pool=6 caption_index=4 caption_source=quantum caption_draw_id=draw-2 caption_fallback=None caption_cycle=False
+_ TestGoodmorningQuantumSelection.test_no_repeats_within_cycle_then_pool_genuinely_exhausted _
+
+self = <tests.test_goodmorning.TestGoodmorningQuantumSelection object at 0x7771a02cb800>
+bot = <AsyncMock id='131329858106192'>
+media_dir = PosixPath('/scratch/temp/intelligence/adminbot-3c68d624037f/tmp/pytest-of-node/pytest-2063/test_no_repeats_within_cycle_t0/gm')
+tmp_path = PosixPath('/scratch/temp/intelligence/adminbot-3c68d624037f/tmp/pytest-of-node/pytest-2063/test_no_repeats_within_cycle_t0')
+caplog = <_pytest.logging.LogCaptureFixture object at 0x77719d8b4920>
+
+    @pytest.mark.asyncio
+    async def test_no_repeats_within_cycle_then_pool_genuinely_exhausted(
+            self, bot, media_dir, tmp_path, caplog):
+        source = FakeRandomSource(default_index=0)   # всегда первый allowed
+        relay = self._relay(bot, media_dir, source, tmp_path)
+    
+        sent = []
+        captions = []
+        with caplog.at_level(logging.INFO):
+            for _ in range(4):
+                assert await relay.send_goodmorning(chat_id=9) is True
+                sent.append(_sent_media_name(bot))
+                captions.append(_sent_caption(bot))
+                _reset_bot(bot)
+        state = json.loads((tmp_path / "state.json").read_text(encoding="utf-8"))
+        cycles = state["media"]["cycles"]
+    
+        # 1-й цикл: каждый файл ровно один раз (без повторов) …
+>       assert sent[:2] == ["a.jpg", "b.mp4"], sent
+E       AssertionError: ['b.mp4', 'a.jpg', 'b.mp4', 'a.jpg']
+E       assert ['b.mp4', 'a.jpg'] == ['a.jpg', 'b.mp4']
+E         
+E         At index 0 diff: 'b.mp4' != 'a.jpg'
+E         Use -v to get more diff
+
+tests/test_goodmorning.py:441: AssertionError
+------------------------------ Captured log call -------------------------------
+INFO     services.goodmorning_relay:goodmorning_relay.py:166 Goodmorning: scanned /scratch/temp/intelligence/adminbot-3c68d624037f/tmp/pytest-of-node/pytest-2063/test_no_repeats_within_cycle_t0/gm — found 2 files: [('b.mp4', 'video'), ('a.jpg', 'photo')]
+INFO     services.goodmorning_relay:goodmorning_relay.py:418 Goodmorning: sent | chat_id=9 | file=b.mp4 | type=video | caption='❗️❗️❗️ПАДЪЕМ НИГЕРЫ, ПОРА ТРЯСТИСЬ И СУЕТИТЬСЯ' | media_pool=2 media_index=0 media_source=quantum media_draw_id=draw-1 media_fallback=None media_cycle=False | caption_pool=6 caption_index=0 caption_source=quantum caption_draw_id=draw-2 caption_fallback=None caption_cycle=False
+INFO     services.goodmorning_relay:goodmorning_relay.py:166 Goodmorning: scanned /scratch/temp/intelligence/adminbot-3c68d624037f/tmp/pytest-of-node/pytest-2063/test_no_repeats_within_cycle_t0/gm — found 2 files: [('b.mp4', 'video'), ('a.jpg', 'photo')]
+INFO     services.goodmorning_relay:goodmorning_relay.py:418 Goodmorning: sent | chat_id=9 | file=a.jpg | type=photo | caption='❗️❗️❗️ ПЕРМЯКИ, ПОДНИМАЕМ ЖОПКИ, ПОРА ТОП ТОП ТОП НА ЗАВОДИК, НЕ ЗАБУДЬТЕ ПОСРАТЬ' | media_pool=2 media_index=1 media_source=quantum media_draw_id=draw-3 media_fallback=None media_cycle=False | caption_pool=6 caption_index=1 caption_source=quantum caption_draw_id=draw-4 caption_fallback=None caption_cycle=False
+INFO     services.goodmorning_relay:goodmorning_relay.py:166 Goodmorning: scanned /scratch/temp/intelligence/adminbot-3c68d624037f/tmp/pytest-of-node/pytest-2063/test_no_repeats_within_cycle_t0/gm — found 2 files: [('b.mp4', 'video'), ('a.jpg', 'photo')]
+INFO     services.goodmorning_relay:goodmorning_relay.py:418 Goodmorning: sent | chat_id=9 | file=b.mp4 | type=video | caption='❗️❗️❗️ АХАХАХ ПЕРМЯКИ КРЯХТЯТ ПОДНИМАЮТСЯ С КРОВАТОК, ПОСМОТРИТЕ НА ЭТИХ ЛОШКОВ' | media_pool=2 media_index=0 media_source=quantum media_draw_id=draw-5 media_fallback=None media_cycle=True | caption_pool=6 caption_index=2 caption_source=quantum caption_draw_id=draw-6 caption_fallback=None caption_cycle=False
+INFO     services.goodmorning_relay:goodmorning_relay.py:166 Goodmorning: scanned /scratch/temp/intelligence/adminbot-3c68d624037f/tmp/pytest-of-node/pytest-2063/test_no_repeats_within_cycle_t0/gm — found 2 files: [('b.mp4', 'video'), ('a.jpg', 'photo')]
+INFO     services.goodmorning_relay:goodmorning_relay.py:418 Goodmorning: sent | chat_id=9 | file=a.jpg | type=photo | caption='❗️❗️❗️ ПОДЪЁМ, ЧУВАКИ, СОЛНЦЕ УЖЕ НАД ЗАВОДОМ, А ВЫ ВСЁ ДРЫХНЕТЕ' | media_pool=2 media_index=1 media_source=quantum media_draw_id=draw-7 media_fallback=None media_cycle=False | caption_pool=6 caption_index=3 caption_source=quantum caption_draw_id=draw-8 caption_fallback=None caption_cycle=False
+___ TestGoodmorningQuantumSelection.test_failed_send_does_not_consume_cycle ____
+
+self = <tests.test_goodmorning.TestGoodmorningQuantumSelection object at 0x7771a02c8c20>
+bot = <AsyncMock id='131329858171008'>
+media_dir = PosixPath('/scratch/temp/intelligence/adminbot-3c68d624037f/tmp/pytest-of-node/pytest-2063/test_failed_send_does_not_cons0/gm')
+tmp_path = PosixPath('/scratch/temp/intelligence/adminbot-3c68d624037f/tmp/pytest-of-node/pytest-2063/test_failed_send_does_not_cons0')
+
+    @pytest.mark.asyncio
+    async def test_failed_send_does_not_consume_cycle(self, bot, media_dir,
+                                                      tmp_path):
+        bot.send_photo.side_effect = RuntimeError("telegram down")
+        source = FakeRandomSource(default_index=0)
+        relay = self._relay(bot, media_dir, source, tmp_path)
+    
+>       assert await relay.send_goodmorning(chat_id=1) is False
+E       assert True is False
+
+tests/test_goodmorning.py:518: AssertionError
+_______ TestGoodmorningQuantumSelection.test_unreadable_state_falls_open _______
+
+self = <tests.test_goodmorning.TestGoodmorningQuantumSelection object at 0x7771a02ca4e0>
+bot = <AsyncMock id='131329858016544'>
+media_dir = PosixPath('/scratch/temp/intelligence/adminbot-3c68d624037f/tmp/pytest-of-node/pytest-2063/test_unreadable_state_falls_op0/gm')
+tmp_path = PosixPath('/scratch/temp/intelligence/adminbot-3c68d624037f/tmp/pytest-of-node/pytest-2063/test_unreadable_state_falls_op0')
+
+    @pytest.mark.asyncio
+    async def test_unreadable_state_falls_open(self, bot, media_dir, tmp_path):
+        state_path = tmp_path / "state.json"
+        state_path.write_text("{not json", encoding="utf-8")
+        relay = GoodmorningRelay(bot, str(media_dir),
+                                 random_source=FakeRandomSource(default_index=0),
+                                 state_path=state_path)
+    
+        assert await relay.send_goodmorning(chat_id=1) is True
+>       assert _sent_media_name(bot) == "a.jpg"
+E       AssertionError: assert 'b.mp4' == 'a.jpg'
+E         
+E         - a.jpg
+E         + b.mp4
+
+tests/test_goodmorning.py:534: AssertionError
+------------------------------ Captured log call -------------------------------
+WARNING  services.goodmorning_relay:goodmorning_relay.py:186 Goodmorning: rotation state unreadable — новый цикл | path=/scratch/temp/intelligence/adminbot-3c68d624037f/tmp/pytest-of-node/pytest-2063/test_unreadable_state_falls_op0/state.json
+_ TestGoodmorningQuantumSelection.test_default_source_is_project_random_service _
+
+self = <tests.test_goodmorning.TestGoodmorningQuantumSelection object at 0x7771a02ca030>
+bot = <AsyncMock id='131329858291856'>
+media_dir = PosixPath('/scratch/temp/intelligence/adminbot-3c68d624037f/tmp/pytest-of-node/pytest-2063/test_default_source_is_project0/gm')
+tmp_path = PosixPath('/scratch/temp/intelligence/adminbot-3c68d624037f/tmp/pytest-of-node/pytest-2063/test_default_source_is_project0')
+
+    @pytest.mark.asyncio
+    async def test_default_source_is_project_random_service(
+            self, bot, media_dir, tmp_path):
+        """Без DI relay берёт ЕДИНСТВЕННЫЙ контур — mca_random_source.get_service."""
+        fake = FakeRandomSource(default_index=1)
+        with patch("services.mca_random_source.get_service",
+                   return_value=fake) as getter:
+            relay = GoodmorningRelay(bot, str(media_dir),
+                                     state_path=tmp_path / "state.json")
+            assert await relay.send_goodmorning(chat_id=1) is True
+    
+        getter.assert_called()
+        assert [c["purpose"] for c in fake.calls] == [
+            "goodmorning_media", "goodmorning_caption"]
+        # в журнал уходят кандидаты пула (воспроизводимость выбора)
+>       assert fake.calls[0]["candidates"] == ["a.jpg", "b.mp4"]
+E       AssertionError: assert ['b.mp4', 'a.jpg'] == ['a.jpg', 'b.mp4']
+E         
+E         At index 0 diff: 'b.mp4' != 'a.jpg'
+E         Use -v to get more diff
+
+tests/test_goodmorning.py:553: AssertionError
+_ TestGoodmorningQuantumSelection.test_draw_candidates_exclude_used_items_in_cycle _
+
+self = <tests.test_goodmorning.TestGoodmorningQuantumSelection object at 0x7771a02c0290>
+bot = <AsyncMock id='131329858448336'>
+media_dir = PosixPath('/scratch/temp/intelligence/adminbot-3c68d624037f/tmp/pytest-of-node/pytest-2063/test_draw_candidates_exclude_u0/gm')
+tmp_path = PosixPath('/scratch/temp/intelligence/adminbot-3c68d624037f/tmp/pytest-of-node/pytest-2063/test_draw_candidates_exclude_u0')
+
+    @pytest.mark.asyncio
+    async def test_draw_candidates_exclude_used_items_in_cycle(
+            self, bot, media_dir, tmp_path):
+        source = FakeRandomSource(default_index=0)
+        relay = self._relay(bot, media_dir, source, tmp_path)
+    
+        assert await relay.send_goodmorning(chat_id=1) is True
+        _reset_bot(bot)
+        assert await relay.send_goodmorning(chat_id=1) is True
+        _reset_bot(bot)
+    
+>       assert source.calls[0]["candidates"] == ["a.jpg", "b.mp4"]
+E       AssertionError: assert ['b.mp4', 'a.jpg'] == ['a.jpg', 'b.mp4']
+E         
+E         At index 0 diff: 'b.mp4' != 'a.jpg'
+E         Use -v to get more diff
+
+tests/test_goodmorning.py:566: AssertionError
+_ TestGoodmorningRandomSourceIntegration.test_quantum_draw_is_journaled_for_media_and_caption _
+
+self = <tests.test_goodmorning.TestGoodmorningRandomSourceIntegration object at 0x7771a02c0710>
+tmp_path = PosixPath('/scratch/temp/intelligence/adminbot-3c68d624037f/tmp/pytest-of-node/pytest-2063/test_quantum_draw_is_journaled0')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x77719d8f7f50>
+
+    @pytest.mark.asyncio
+    async def test_quantum_draw_is_journaled_for_media_and_caption(
+            self, tmp_path, monkeypatch):
+        from services import mca_random_source as mrs
+        from services.database import DatabaseService
+    
+        db = DatabaseService(str(tmp_path / "gm.db"))
+        await db.initialize()
+        try:
+>           await self._assert_journaled(db, tmp_path, monkeypatch)
+
+tests/test_goodmorning.py:590: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <tests.test_goodmorning.TestGoodmorningRandomSourceIntegration object at 0x7771a02c0710>
+db = <services.database.DatabaseService object at 0x77719d901d00>
+tmp_path = PosixPath('/scratch/temp/intelligence/adminbot-3c68d624037f/tmp/pytest-of-node/pytest-2063/test_quantum_draw_is_journaled0')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x77719d8f7f50>
+
+    async def _assert_journaled(self, db, tmp_path, monkeypatch):
+        from services import mca_random_source as mrs
+    
+        store = mrs.RandomStore(db)
+        # ANU-партия: uint16 0 → индекс 0 (медиа), 40 → индекс 4 (подпись)
+        await store.insert_batch(
+            mrs.AnuBatch(values=[0, 40], data_type="uint16", length=2))
+    
+        async def fake_setting(key, chat_id, default):
+            return {"memory.random_source": "quantum",
+                    "memory.random_fallback_to_pseudorandom": True}.get(
+                        key, default)
+    
+        monkeypatch.setattr(mrs, "_read_memory_setting", fake_setting)
+        service = mrs.RandomSourceService(db, auto_refill=False)
+    
+        media_dir = tmp_path / "gm"
+        media_dir.mkdir()
+        (media_dir / "a.jpg").write_text("a")
+        (media_dir / "b.mp4").write_text("b")
+    
+        bot = AsyncMock()
+        bot.send_photo = AsyncMock(return_value=SimpleNamespace(message_id=1))
+        relay = GoodmorningRelay(bot, str(media_dir), random_source=service,
+                                 state_path=tmp_path / "state.json")
+    
+        assert await relay.send_goodmorning(chat_id=42) is True
+    
+        rows = await store.recent_draws(limit=10)
+        by_purpose = {r["purpose"]: r for r in rows}
+        assert set(by_purpose) == {"goodmorning_media", "goodmorning_caption"}
+    
+        media = by_purpose["goodmorning_media"]
+        assert media["source"] == "quantum"
+        # QRNG P1 (arch D1): новые записи пишутся каноническим provider id
+        # (`anu`); легаси-строка "ANU Quantum Numbers" остаётся читаемой.
+        assert media["provider"] == mrs.PROVIDER_ID_ANU
+        assert media["draw_id"]
+        assert media["created_at"] > 0
+        assert media["chat_id"] == 42
+        assert media["pool_size"] == 2
+>       assert json.loads(media["candidates_json"]) == ["a.jpg", "b.mp4"]
+E       AssertionError: assert ['b.mp4', 'a.jpg'] == ['a.jpg', 'b.mp4']
+E         
+E         At index 0 diff: 'b.mp4' != 'a.jpg'
+E         Use -v to get more diff
+
+tests/test_goodmorning.py:635: AssertionError
+_ TestGoodmorningRandomSourceIntegration.test_forced_single_candidate_with_gate_on_is_not_quantum _
+
+self = <tests.test_goodmorning.TestGoodmorningRandomSourceIntegration object at 0x7771a02c9370>
+tmp_path = PosixPath('/scratch/temp/intelligence/adminbot-3c68d624037f/tmp/pytest-of-node/pytest-2063/test_forced_single_candidate_w0')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x77719d227ad0>
+caplog = <_pytest.logging.LogCaptureFixture object at 0x77719c466210>
+
+    @pytest.mark.asyncio
+    async def test_forced_single_candidate_with_gate_on_is_not_quantum(
+            self, tmp_path, monkeypatch, caplog):
+        """Последний файл цикла (n == 1) — выбор без draw'а, метка честная.
+    
+        Капция при этом идёт настоящим quantum-draw'ом: понижение метки
+        точечное, а не «весь лог теперь pseudorandom».
+        """
+        from services import mca_random_source as mrs
+        from services.database import DatabaseService
+    
+        db = DatabaseService(str(tmp_path / "gm_forced.db"))
+        await db.initialize()
+        try:
+            store = mrs.RandomStore(db)
+            await store.insert_batch(
+                mrs.AnuBatch(values=[0, 40], data_type="uint16", length=2))
+            await self._quantum_selected(monkeypatch)
+            service = mrs.RandomSourceService(db, auto_refill=False)
+    
+            media_dir = tmp_path / "gm_single"
+            media_dir.mkdir()
+            (media_dir / "only.jpg").write_text("a")
+            bot = AsyncMock()
+            bot.send_photo = AsyncMock(
+                return_value=SimpleNamespace(message_id=1))
+            relay = GoodmorningRelay(bot, str(media_dir),
+                                     random_source=service,
+                                     state_path=tmp_path / "state.json")
+    
+            with caplog.at_level(logging.INFO):
+                assert await relay.send_goodmorning(chat_id=44) is True
+    
+            assert _sent_media_name(bot) == "only.jpg"
+            assert "media_source=pseudorandom" in caplog.text
+            assert "media_fallback=single_candidate" in caplog.text
+            assert "media_draw_id=None" in caplog.text
+            # подпись — реальный quantum-draw (пул 6), метка сохранена
+            assert "caption_source=quantum" in caplog.text
+>           assert "caption_fallback=None" in caplog.text
+E           AssertionError: assert 'caption_fallback=None' in 'INFO     services.goodmorning_relay:goodmorning_relay.py:166 Goodmorning: scanned /scratch/temp/intelligence/adminbot...=quantum caption_draw_id=869b6c39761a4d5eb18d7c51793099be caption_fallback=provider_unconfigured caption_cycle=False\n'
+E            +  where 'INFO     services.goodmorning_relay:goodmorning_relay.py:166 Goodmorning: scanned /scratch/temp/intelligence/adminbot...=quantum caption_draw_id=869b6c39761a4d5eb18d7c51793099be caption_fallback=provider_unconfigured caption_cycle=False\n' = <_pytest.logging.LogCaptureFixture object at 0x77719c466210>.text
+
+tests/test_goodmorning.py:742: AssertionError
+------------------------------ Captured log call -------------------------------
+INFO     services.goodmorning_relay:goodmorning_relay.py:166 Goodmorning: scanned /scratch/temp/intelligence/adminbot-3c68d624037f/tmp/pytest-of-node/pytest-2063/test_forced_single_candidate_w0/gm_single — found 1 files: [('only.jpg', 'photo')]
+INFO     services.mca_events:mca_events.py:738 mca_event=random_ibm_demand | ts=1798882979 | event_name=random_ibm_demand | outcome=skipped | level=INFO | component=random | stage=demand | provider=ibm_quantum | entity_ids={"decision": "not_submitted", "reason": "provider_unconfigured", "origin": "operation", "purpose": "goodmorning_caption", "job_id": null, "task_job_id": null, "requested_at": 1798882979, "pool_ready": 0, "primary_provider": "ibm_quantum", "resolved_primary": "anu", "effective_provider": "anu", "effective_source": "quantum", "effective_order": ["ibm_quantum", "anu", "lfdr"], "fallback_order_mode": "automatic", "skip_reasons": [{"provider": "ibm_quantum", "reason": "provider_unconfigured"}]} | chat_id=44
+INFO     services.mca_events:mca_events.py:738 mca_event=random_fallback | ts=1798882979 | event_name=random_fallback | outcome=silent | level=INFO | component=random | reason_code=fallback_engaged | stage=fallback | entity_ids={"blocker": "provider_unconfigured", "deferred": false, "transition": "provider", "effective_local_prng": false, "selected_source": "quantum", "effective_source": "quantum", "primary_provider": "ibm_quantum", "resolved_primary": "anu", "effective_provider": "anu", "effective_order": ["ibm_quantum", "anu", "lfdr"], "fallback_order": ["anu", "lfdr"], "fallback_order_mode": "automatic", "fallback_reason": "provider_unconfigured", "skip_reasons": [{"provider": "ibm_quantum", "reason": "provider_unconfigured"}]}
+INFO     services.goodmorning_relay:goodmorning_relay.py:418 Goodmorning: sent | chat_id=44 | file=only.jpg | type=photo | caption='❗️❗️❗️ПАДЪЕМ НИГЕРЫ, ПОРА ТРЯСТИСЬ И СУЕТИТЬСЯ' | media_pool=1 media_index=0 media_source=pseudorandom media_draw_id=None media_fallback=single_candidate media_cycle=False | caption_pool=6 caption_index=0 caption_source=quantum caption_draw_id=869b6c39761a4d5eb18d7c51793099be caption_fallback=provider_unconfigured caption_cycle=False
+____________________ test_f1_tool_cancel_respects_ownership ____________________
+
+    @pytest.mark.asyncio
+    async def test_f1_tool_cancel_respects_ownership():
+        from services import shop_personality_effect as personality_effect
+        from services import shop_panel as panel
+        from services.shop_catalog import ProductKey
+        from services.shop_execution import ShopEffectRegistry
+        from tests.test_shop_panel import (
+            BUYER, CHAT as SHOP_CHAT, OTHER, NOW, FakeEffect,
+            _free_personality_values, add_effect, make_stack, setup,
+        )
+    
+        _reset_f1_panel_and_effects()
+        effects = ShopEffectRegistry()
+        add_effect(effects, ProductKey.PERSONALITY)
+        stack = setup(make_stack(effects=effects,
+                                 values=_free_personality_values()))
+        fake = FakeEffect(live=True)
+        personality_effect.set_default_effect(fake)
+        try:
+            result = await stack.service.start_purchase(
+                ProductKey.PERSONALITY, user_id=OTHER, chat_id=SHOP_CHAT,
+                duration_seconds=30 * 86400,
+                target={"chat_id": SHOP_CHAT, "text": "Пират"})
+            foreign_order = stack.orders.start_execution(
+                result.order.order_id, expected_version=result.order.version,
+                idempotency_key="f1-foreign-exec", now=NOW)
+            foreign_order = stack.orders.mark_delivered(
+                foreign_order.order_id, expected_version=foreign_order.version,
+                idempotency_key="f1-foreign-deliver",
+                execution_ref=f"directive:{foreign_order.order_id}", now=NOW)
+            stack.bot.sent = []
+            stack.bot.edited = []
+            queue_before = list(stack.queue.orders)
+            router = _router(bot=stack.bot)
+            ctx = _ctx(bot=stack.bot, query="Бот, останови смену личности",
+                       chat_id=SHOP_CHAT, user_id=BUYER)
+            out = json.loads(await router.dispatch(
+                "shop_service_request",
+                {"service_id": "personality", "service_action": "cancel"}, ctx))
+            assert out["status"] == "handled", out
+            assert out["service_action"] == "cancel"
+            assert out["effects_applied"] is False
+            assert fake.calls == []
+            stored = stack.store.get(foreign_order.order_id)
+>           assert panel.is_active(stored) is True
+E           AssertionError: assert False is True
+E            +  where False = <function is_active at 0x77719d4937e0>(Order(order_id='3ab8c4ba86cb4daab0953042b83417b6', product_key=<ProductKey.PERSONALITY: 'personality'>, buyer_user_id=...datetime(2026, 12, 2, 12, 0, tzinfo=datetime.timezone.utc), reason='delivered', idempotency_key='f1-foreign-deliver'))))
+E            +    where <function is_active at 0x77719d4937e0> = <module 'services.shop_panel' from '/tmp/opencode/base-393/services/shop_panel.py'>.is_active
+
+tests/test_shop_universal_agency_01_followup.py:1609: AssertionError
+------------------------------ Captured log call -------------------------------
+WARNING  services.shop_service:shop_service.py:1094 [shop] claim schema unavailable; legacy slot path
+=============================== warnings summary ===============================
+../../../scratch/r05-venv312/lib/python3.12/site-packages/urllib3/contrib/socks.py:50
+  /scratch/r05-venv312/lib/python3.12/site-packages/urllib3/contrib/socks.py:50: DependencyWarning: SOCKS support in urllib3 requires the installation of optional dependencies: specifically, PySocks.  For more information, see https://urllib3.readthedocs.io/en/latest/advanced-usage.html#socks-proxies
+    warnings.warn(
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED tests/test_goodmorning.py::TestGoodmorningQuantumSelection::test_new_media_file_is_discovered_without_restart
+FAILED tests/test_goodmorning.py::TestGoodmorningQuantumSelection::test_media_and_caption_draws_are_separate_and_recorded
+FAILED tests/test_goodmorning.py::TestGoodmorningQuantumSelection::test_no_repeats_within_cycle_then_pool_genuinely_exhausted
+FAILED tests/test_goodmorning.py::TestGoodmorningQuantumSelection::test_failed_send_does_not_consume_cycle
+FAILED tests/test_goodmorning.py::TestGoodmorningQuantumSelection::test_unreadable_state_falls_open
+FAILED tests/test_goodmorning.py::TestGoodmorningQuantumSelection::test_default_source_is_project_random_service
+FAILED tests/test_goodmorning.py::TestGoodmorningQuantumSelection::test_draw_candidates_exclude_used_items_in_cycle
+FAILED tests/test_goodmorning.py::TestGoodmorningRandomSourceIntegration::test_quantum_draw_is_journaled_for_media_and_caption
+FAILED tests/test_goodmorning.py::TestGoodmorningRandomSourceIntegration::test_forced_single_candidate_with_gate_on_is_not_quantum
+FAILED tests/test_shop_universal_agency_01_followup.py::test_f1_tool_cancel_respects_ownership
+10 failed, 1 warning in 3.05s

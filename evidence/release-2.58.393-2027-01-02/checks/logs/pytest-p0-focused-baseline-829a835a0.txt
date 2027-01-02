@@ -1,0 +1,647 @@
+/scratch/r05-venv312/lib/python3.12/site-packages/pytest_asyncio/plugin.py:306: PytestDeprecationWarning: The configuration option "asyncio_default_fixture_loop_scope" is unset.
+The event loop scope for asynchronous fixtures will default to the fixture scope. Future versions of pytest-asyncio will default the loop scope for asynchronous fixtures to "function" scope. Set the default fixture loop scope explicitly in order to avoid unexpected behavior in the future. Valid fixture loop scopes are: "function", "class", "module", "package", "session". Set it to "fixture-scope" to keep the current behavior.
+
+  warnings.warn(PytestDeprecationWarning(_DEFAULT_FIXTURE_LOOP_SCOPE_UNSET))
+...F.F.....F.......FF.............F...F.....................F.F.FF....F. [ 22%]
+..F....F................................................................ [ 45%]
+.........FFF..F......................................................... [ 68%]
+........................................................................ [ 91%]
+...........................                                              [100%]
+=================================== FAILURES ===================================
+________________________ TestZonesAndLayout.test_zones _________________________
+
+self = <tests.test_webapp_round1011_ui.TestZonesAndLayout object at 0x7dc110d5d580>
+
+    def test_zones(self):
+        # F5 (10.25, §49): блоки-подключения рендерятся по 6 группам —
+        # computed `providerGrouped` (bare-ref), внутри `g.blocks`.
+>       assert "v-for=\"g in providerGrouped\"" in HTML
+E       assert 'v-for="g in providerGrouped"' in '<!DOCTYPE html>\n<html lang="ru" data-neural-ui>\n<head>\n  <meta charset="utf-8">\n  <!-- hotfix4 (T-2516, ADR-1025-...ow-wrap: anywhere;\n  word-break: break-word;\n}\n.fc-summary-lines,\n.fc-trace-block {\n  white-space: pre-wrap;\n}\n'
+
+tests/test_webapp_round1011_ui.py:67: AssertionError
+________________ TestZonesAndLayout.test_provider_blocks_zones _________________
+
+self = <tests.test_webapp_round1011_ui.TestZonesAndLayout object at 0x7dc110d5cf20>
+
+    def test_provider_blocks_zones(self):
+        i = JS.index("var PROVIDER_BLOCKS")
+        chunk = JS[i:JS.index("];", i)]
+        assert "zone: 'advanced'" in chunk
+        assert "subBlocks:" in chunk
+        # P0 SMART transport (2.58.206): llm_guard — ВИДИМАЯ группа политики
+        # («Время ответа и защита»), advanced остаются search_keys/media_share.
+        assert chunk.count("zone: 'advanced'") == 2
+>       assert "id: 'llm_guard', title: 'Таймауты и защита'" in chunk
+E       assert "id: 'llm_guard', title: 'Таймауты и защита'" in "var PROVIDER_BLOCKS = [\n    { id: 'service_models', title: 'Служебная модель',\n      zone: 'primary',\n      module... { key: 'keys.media_share_secret', label: 'Секрет ссылок',\n          role: 'api_key', secret: true },\n      ] },\n  "
+
+tests/test_webapp_round1011_ui.py:102: AssertionError
+__________________ TestCatalogDelta1011.test_counts_unchanged __________________
+
+self = <tests.test_webapp_round1011_ui.TestCatalogDelta1011 object at 0x7dc110d5c980>
+
+    def test_counts_unchanged(self):
+        from config.settings import Settings
+        from services import param_catalog as pc
+        # 10.13 (F8+F4): REGISTRY 427 / Settings 399; 10.14 (F1): 429/401;
+        # 10.14 (F2 persona-storage-core): +1/+1 → 430/402.
+        # 10.14 (F8 self-reflection-llm-provider): +4/+4 → 434/406.
+        # 10.14 (F6 help-guide-integration): +1 PG-only → 435/406.
+        # 10.18 (F1): +1 env-only BETTERSTACK_HOST (ADR-1018-1 D3) → 436/406.
+        # 10.19 (F3/ADR-1019-3 D3, UPD3 п.5): → 437/92/90/20/407.
+        # 10.23 (F5/ADR-1023-5 D5): +5/+3/+3 → 446/95/93/20/416.
+        # 10.24 (F21/ADR-1024-22 D8): +1/+1/+1 → 459/98/96/20/418.
+        assert len(pc.REGISTRY) == pc.EXPECTED_REGISTRY_SIZE
+        assert len(pc.GROUPS) == 123
+        assert len(pc._TAB_BY_GROUP) == 121
+        assert len(pc.TAB_RULES) == 23
+>       assert len({f.name for f in dataclasses.fields(Settings)}) == 478  # CFG-06 v2 (5af56d8b): +3 поля фактчек-конвейера, пересанкционировано 20.10 ; MENU-01 (f8f11a01): +3 MINI_APP_* (deep-link mode/registration confirmed/short name, env-only) -> 471
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       AssertionError: assert 479 == 478
+E        +  where 479 = len({'ADMIN_USER_ID', 'ALAN_GREETING_COOLDOWN', 'ALAN_GREETING_DIR', 'ALAN_MIMIC_ENABLED', 'ALAN_REPLIES_ENABLED', 'ALAN_REPLY_INTERVAL', ...})
+
+tests/test_webapp_round1011_ui.py:183: AssertionError
+___________ TestNavigationSnapshot.test_tabs_ids_and_order_unchanged ___________
+
+self = <tests.test_webapp_round1020_ui.TestNavigationSnapshot object at 0x7dc110fd2b10>
+
+    def test_tabs_ids_and_order_unchanged(self):
+        ids = re.findall(r"\{ id: '([a-z_0-9]+)'", _tabs_block())
+>       assert ids == self.EXPECTED_TABS
+E       AssertionError: assert ['llm_provide..._search', ...] == ['llm_provide..._search', ...]
+E         
+E         At index 17 diff: 'mod_random' != 'modules'
+E         Left contains 3 more items, first extra item: 'status'
+E         Use -v to get more diff
+
+tests/test_webapp_round1020_ui.py:54: AssertionError
+_______________ TestNavigationSnapshot.test_navbar_legacy_and_v2 _______________
+
+self = <tests.test_webapp_round1020_ui.TestNavigationSnapshot object at 0x7dc110fd3f80>
+
+    def test_navbar_legacy_and_v2(self):
+        # F1 (T-2393, SUPERSEDE): legacy NAV_ITEMS (6, OFF-режим) остаётся
+        # неизменным; новый NAV_ITEMS_V2 = 7 пунктов (+ «Память»).
+        legacy = re.findall(
+            r"id:\s*'(\w+)',\s*label:\s*'[^']+',\s*route:\s*'#/",
+            APP_JS[APP_JS.index("var NAV_ITEMS = ["):
+                   APP_JS.index("var NAV_ITEMS_V2")])
+        assert legacy == ["status", "how", "modules", "ai", "permsoc", "access"]
+        v2 = re.findall(
+            r"id:\s*'(\w+)',\s*label:\s*'[^']+',\s*route:\s*'#/",
+            APP_JS[APP_JS.index("var NAV_ITEMS_V2 = ["):])
+        assert v2[:8] == ["status", "how", "modules", "ai", "memory",
+                          "oversight", "access", "permsoc"]
+        # Состав MODULES («Генерация изображений» — F5 10.24; «Инициатива» —
+        # ASAP 7 F3 §3.2, осознанный репин frozen-contract).
+        mods = re.findall(r"\{ id: '(mod_[a-z_]+)',",
+>                         APP_JS[APP_JS.index("var MODULES = ["):])
+                                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       ValueError: substring not found
+
+tests/test_webapp_round1020_ui.py:72: ValueError
+________ TestStickySave.test_no_individual_save_buttons_left_in_config _________
+
+self = <tests.test_webapp_round1020_ui.TestStickySave object at 0x7dc111a35040>
+
+    def test_no_individual_save_buttons_left_in_config(self):
+        # В generic-ветке конфига больше нет точечных «Сохранить».
+        block = INDEX[INDEX.index("currentTabIsConfig"):
+                      INDEX.index("activeTab === 'modules'")]
+>       assert ">Сохранить<" not in block
+E       assert '>Сохранить<' not in 'currentTabI... v-else-if="'
+E         
+E         '>Сохранить<' is contained here:
+E           lyDraft()">Сохранить</button>
+E         ?           +++++++++++
+E                                     <button type="button" class="btn-ghost text-xs px-2"
+E                                             :disabled="randomPrimarySaveBusy"
+E                                             data-primary-draft-cancel...
+E         
+E         ...Full output truncated, use '-vv' to show
+
+tests/test_webapp_round1020_ui.py:223: AssertionError
+________________ TestHumanReadableLabels.test_examples_from_tz _________________
+
+self = <tests.test_webapp_round1020_ui.TestHumanReadableLabels object at 0x7dc111a346e0>
+
+    def test_examples_from_tz(self):
+        assert pc.REGISTRY["LLM_RETRY_BACKOFF_CAP"].title_ru == \
+            "Макс. пауза между попытками (сек)"
+>       assert pc.REGISTRY["CHAT_TEMPERATURE_CHATTY"].title_ru == \
+            "Креативность (Болтливый режим)"
+E       AssertionError: assert 'Свобода форм...ок: болтливый' == 'Креативность...тливый режим)'
+E         
+E         - Креативность (Болтливый режим)
+E         + Свобода формулировок: болтливый
+
+tests/test_webapp_round1020_ui.py:264: AssertionError
+____________________ TestInvariants.test_catalog_delta_zero ____________________
+
+self = <tests.test_webapp_f9_round1025.TestInvariants object at 0x7dc111a37770>
+
+    def test_catalog_delta_zero(self):
+        from services import param_catalog as pc
+        # MODEL-ROUTING-UX-01 §0.3: +6 REGISTRY/GROUPS(+1)/_TAB_BY_GROUP(+1)
+        # for the explicit Service primary/reserve pair → 674/122/120/23/477;
+        # LP-12-B: +2 flags / +1 group (flags_social_sources) →
+        # 692/123/121/23/478; EPIC-SHOP-01 +16 / shop enablement +3 →
+        # 695/123/121/23/478.
+        assert len(pc.REGISTRY) == pc.EXPECTED_REGISTRY_SIZE
+        assert len(pc.GROUPS) == 123
+        assert len(pc._TAB_BY_GROUP) == 121
+        assert len(pc.TAB_RULES) == 23
+>       assert len({f.name for f in dataclasses.fields(Settings)}) == 478  # CFG-06 v2 (5af56d8b): +3 поля фактчек-конвейера, пересанкционировано 20.10 ; MENU-01 (f8f11a01): +3 MINI_APP_* (deep-link mode/registration confirmed/short name, env-only) -> 471
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       AssertionError: assert 479 == 478
+E        +  where 479 = len({'ADMIN_USER_ID', 'ALAN_GREETING_COOLDOWN', 'ALAN_GREETING_DIR', 'ALAN_MIMIC_ENABLED', 'ALAN_REPLIES_ENABLED', 'ALAN_REPLY_INTERVAL', ...})
+
+tests/test_webapp_f9_round1025.py:174: AssertionError
+___________________ TestInvariants.test_app_version_contract ___________________
+
+self = <tests.test_webapp_f9_round1025.TestInvariants object at 0x7dc111a34dd0>
+
+    def test_app_version_contract(self):
+        # Текущий номер — канонический источник, а не литерал теста.
+        from tests.version_contract import assert_version_contract
+        assert_version_contract()
+        # Историческая отметка README (снимок F9) не является контрактом версии.
+        readme = (ROOT / "README.md").read_text(encoding="utf-8")
+>       assert "v2.58.34" in readme
+E       AssertionError: assert 'v2.58.34' in '# AdminBot\n\n*AI-powered Telegram community assistant*\n\nAdminBot — многофункциональный Telegram-ассистент с долгов...7); журнал коммитов доступен командой `git log`, а отчёты по релизам и приёмке — в [plans/reports/](plans/reports/).\n'
+
+tests/test_webapp_f9_round1025.py:209: AssertionError
+______________________ TestInvariants.test_csp_zero_build ______________________
+
+self = <tests.test_webapp_f9_round1025.TestInvariants object at 0x7dc110fd3710>
+
+    def test_csp_zero_build(self):
+        for host in ("unpkg.com", "cdn.jsdelivr.net", "cdn.tailwindcss.com",
+                     "http://", "https://"):
+>           assert host not in INDEX, host
+E           AssertionError: https://
+E           assert 'https://' not in '<!DOCTYPE h...>\n</html>\n'
+E             
+E             'https://' is contained here:
+E               ceholder="https://provider.example/v1"
+E             ?           ++++++++
+E                                                @input="onConnectionFieldInput('base_url')">
+E                                         <small v-if="connectionFieldErrors.base_url" class="field-error"
+E                                                role="alert">{{ connectionFieldErrors.base_url }}</small>...
+E             
+E             ...Full output truncated, use '-vv' to show
+
+tests/test_webapp_f9_round1025.py:221: AssertionError
+_____________________ TestCatalogInvariant106.test_counts ______________________
+
+self = <tests.test_round106_ia_smoke.TestCatalogInvariant106 object at 0x7dc111702ff0>
+
+    def test_counts(self):
+        # 10.13 (F1+F2+F3+F8+F4): REGISTRY 427 / GROUPS 90 / mapped 88 /
+        # Settings 399. 10.14 (F1 anti-echo-self-reply): +2 REGISTRY и +2
+        # Settings (GRAPH_FACT_WEIGHT_BOT, BOT_SELF_AWARENESS_ENABLED);
+        # SELF_ESSENCE_MAX_CHARS — ClassVar (в dataclass.fields не входит).
+        # 10.14 (F2 persona-storage-core): +1/+1 (PERSONA_ENABLED) →
+        # 430/402. GROUPS/mapped/TAB_RULES не меняются.
+        # 10.14 (F8 self-reflection-llm-provider): +4/+4 (INTEL_REFLECTION_*)
+        # → REGISTRY 434 / Settings 406. GROUPS/mapped/TAB_RULES не меняются.
+        # 10.14 (F6 help-guide-integration): +1 PG-only (Settings не растёт)
+        # → REGISTRY 435 / Settings 406. GROUPS/mapped/TAB_RULES не меняются.
+        # 10.18 (F1 betterstack-us-region): +1 env-only BETTERSTACK_HOST
+        # (ADR-1018-1 D3, Settings не растёт) → REGISTRY 436 / Settings 406.
+        # 10.19 (F3/ADR-1019-3 D3, UPD3 п.5): +1 REGISTRY/Settings
+        # (IMPORT_HISTORY_RETENTION_DAYS), +2 GROUPS, +2 mapped, +1 TAB_RULES
+        # → 437/92/90/20/407.
+        # 10.23 (F5/ADR-1023-5 D5): +5 REGISTRY/Settings, +3 GROUPS/mapped
+        # (models_images/keys_images/flags_module_images) → 446/95/93/20/416.
+        # 10.24 (F21/ADR-1024-22 D8): +1 REGISTRY/Settings,
+        # +1 GROUPS/mapped (flags_module_budgets → mod_budgets) →
+        # 459/98/96/20/418; TAB_RULES 20 — новых вкладок нет.
+        # 10.24 (F5/ADR-1024-9 D3): Δ REGISTRY/GROUPS/_TAB_BY_GROUP = 0
+        # (group переносит вкладку) → 459/98/96; TAB_RULES 20→21 (+mod_images).
+        # EVOL-031 (30.10.2026): −5 REGISTRY (smart cache ×3 + chat dedup ×2),
+        # −2 GROUPS/mapped, −1 TAB_RULES (вкладка «Умный кэш» удалена).
+        # Пин REGISTRY 587 дрейфовал на базе W1 (факт 586) — учтено.
+        # EVOL §4 (единое видео-намерение): +3 Settings-поля
+        # (VIDEO_INTENT_PENDING_TTL_SECONDS / _WINDOW_MESSAGES /
+        # _WINDOW_MAX_AGE_SECONDS); REGISTRY/GROUPS/TAB_RULES не растут
+        # (hot.get с settings-дефолтом, ΔDDL = 0) → Settings 465→468.
+        assert len(pc.REGISTRY) == pc.EXPECTED_REGISTRY_SIZE
+        assert len(pc.GROUPS) == 123
+        assert len(pc._TAB_BY_GROUP) == 121
+        assert len(pc.TAB_RULES) == 23
+        # Settings-поля: EVOL-031 все 5 smart/dedup-ключей СОХРАЕНЫ (no-op) —
+        # дрейф 466→465 внешний (закоммиченный EVOL-016/012), не этой задачи.
+>       assert len({f.name for f in dataclasses.fields(Settings)}) == 478  # MENU-01 (f8f11a01): +3 MINI_APP_* (deep-link mode/registration confirmed/short name, env-only) -> 471
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       AssertionError: assert 479 == 478
+E        +  where 479 = len({'ADMIN_USER_ID', 'ALAN_GREETING_COOLDOWN', 'ALAN_GREETING_DIR', 'ALAN_MIMIC_ENABLED', 'ALAN_REPLIES_ENABLED', 'ALAN_REPLY_INTERVAL', ...})
+
+tests/test_round106_ia_smoke.py:57: AssertionError
+_______________ TestRuntimeGates.test_youtube_gate_only_summary ________________
+
+self = <tests.test_round106_ia_smoke.TestRuntimeGates object at 0x7dc111703a10>
+
+    def test_youtube_gate_only_summary(self):
+        src = open("handlers/youtube.py", encoding="utf-8").read()
+        # EVOL §4.4: единая точка исполнения `_dispatch_video_request`;
+        # master-флаг гейтит ТОЛЬКО summary-ветки (транскрипт продолжает жить).
+>       assert 'getattr(request, "mode", "") == "summary" and not hot.get(' in src
+E       assert 'getattr(request, "mode", "") == "summary" and not hot.get(' in '"""Epic 37 — YouTube handler (R37-4, Section 46.9.1).\nРоутер 0e (после 0d search, ДО 0:admin). Триггер: YT-триггер-ф...(§4.2): анализ по окну/ожиданию, «скачай» — не наша ветка (4e).\n    return await _handle_unclassified(bot, message)\n'
+
+tests/test_round106_ia_smoke.py:102: AssertionError
+___________________ TestModulesAndAi.test_modules_exactly_11 ___________________
+
+self = <tests.test_round106_ia_smoke.TestModulesAndAi object at 0x7dc1117013a0>
+
+    def test_modules_exactly_11(self):
+        # 10.9: toggleKey теперь есть и в PERMSOC_OWNER_BLOCKS — считаем
+        # строго внутри массива MODULES.
+>       start = JS.index("var MODULES = [")
+                ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       ValueError: substring not found
+
+tests/test_round106_ia_smoke.py:139: ValueError
+________________________ TestA6A7A9.test_access_windows ________________________
+
+self = <tests.test_round106_ia_smoke.TestA6A7A9 object at 0x7dc111703890>
+
+    def test_access_windows(self):
+        # 10.8 (§4, ADR-001): route-driven модалки вместо аккордеона.
+        assert "accessOpen" in JS
+        assert "openAccessWindow: function (id)" in JS
+        assert "closeAccessWindow: function ()" in JS
+        assert "setAccess" not in JS
+        assert 'class="modal-backdrop"' in HTML
+        assert 'class="acc-head"' not in HTML
+>       assert 'role="tabpanel"' not in HTML
+E       assert 'role="tabpanel"' not in '<!DOCTYPE h...e-wrap;\n}\n'
+E         
+E         'role="tabpanel"' is contained here:
+E           ="rights" role="tabpanel">
+E                               <div v-if="!selectedRole()" class="roles-state text-sm text-gray-500 py-4">
+E                                 Выберите роль слева.
+E                               </div>
+E                               <template v-else>...
+E         
+E         ...Full output truncated, use '-vv' to show
+
+tests/test_round106_ia_smoke.py:195: AssertionError
+___________ TestMasterPriority.test_master_off_overrides_context_on ____________
+
+self = <tests.test_budget_global_toggle_round1024.TestMasterPriority object at 0x7dc110e546b0>
+
+    @pytest.mark.asyncio
+    async def test_master_off_overrides_context_on(self):
+        runner = _StubDirectChat()
+>       cap = await runner.run(-100, master=False, context_on=True)
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_budget_global_toggle_round1024.py:540: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/test_budget_global_toggle_round1024.py:530: in run
+    await self._stub._build_user_content(chat_id, _Msg(), "вася", None)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <tests.test_budget_global_toggle_round1024._StubDirectChat._make.<locals>._Svc object at 0x7dc108ba9a30>
+chat_id = -100
+message = <tests.test_budget_global_toggle_round1024._StubDirectChat.run.<locals>._Msg object at 0x7dc108ba9af0>
+target_name = 'вася', target_user_id = None, out_excluded = None
+out_fallback = None, style_directives = '', extra_media_markers = ()
+history_sample = None, projection = None, memory_scope = None
+out_rag_ctx = None, correlation_id = None, out_prepared = None
+out_window = None
+
+    async def _build_user_content(self, chat_id: int, message,
+                                  target_name: str,
+                                  target_user_id: int | None = None,
+                                  out_excluded: list | None = None,
+                                  out_fallback: dict | None = None,
+                                  style_directives: str = "",
+                                  extra_media_markers: tuple = (),
+                                  history_sample: dict | None = None,
+                                  projection=None,
+                                  memory_scope: str | None = None,
+                                  out_rag_ctx: dict | None = None,
+                                  correlation_id: str | None = None,
+                                  out_prepared: dict | None = None,
+                                  out_window: dict | None = None
+                                  ) -> list[str]:
+        """Порядок сборки user-контента (Раунд 8, B2/T-791, spec §3.B2) —
+        «важное к концу» (FR-22/п.24): map → branch → rag → global → thread →
+        target → relations → protected → lore → current → sandwich. Статика
+        вверх, критичное (target/relations/protected/current) ближе к концу.
+        Раунд 9 (T-819/B4, spec §3.1.4): блок
+        <user_relations> (kind "relations") — СРАЗУ ПОСЛЕ ("target", …), до
+        protected/lore; кап по символам — до инжекта; uncuttable (вне
+        контекст-бюджета). Раунд 8 (C5/T-796): <Target_User> с uid автора
+        запроса (NFR-2: скобки только в контекстных блоках direct_chat).
+        Порядок регистрации роутеров/хендлеров НЕ меняется — меняется только
+        эта сборка. Раунд 8 (F2/T-808): двухпроходность — <Global_Context>
+        собирается РАНЬШЕ <RAG_Memory> (текст фона нужен для словарного
+        дедупа RAG), контент-порядок blocks (rag → global) не меняется.
+        Раунд 9 (E1/T-826, spec §3.5.1): маркер «золотых» (kind "nostalgia")
+        встаёт ПОСЛЕ relations, до current (подсказка «важное к концу»).
+        UR-E (UNIFIED-REPLY, owner 2026-11-05): mood (65.9) и style_anchors
+        (65.4) НЕ добавляются — лексический mood-ярлык не подмешивается в L2
+        как инструкция (тон выбирает L1, UR-16), автоподражание прошлым
+        ответам бота снято (UR-14); реплики бота остаются обычными
+        фрагментами истории."""
+        window = await self.memory.get_window_messages(chat_id)
+        if out_window is not None:
+            try:
+                out_window["rows"] = list(window or ())
+            except Exception:
+                pass
+        # F1 r1 (2026-11-29): дословное сообщение входит в payload ОДИН раз.
+        # Ключи дословного слоя текущего хода сбрасываются на входе хода:
+        # иначе прошлый ход мог бы отфильтровать оригиналы этого
+        # (legacy-путь эпизодов не строит вовсе).
+        self._rag_verbatim_keys = frozenset()
+        # Раунд 10.23 (F1, ADR-1023-1): текущий пользовательский ход —
+        # триггер маркировки (сопоставление по Telegram message_id).
+        # R1023F1-01: маркер ставится РОВНО ОДИН раз на всю сборку.
+        # SPEECH-P0-A2 (§current-turn boundary): текущая реплика больше НЕ
+        # входит в историю (<Global_Context>), поэтому legacy-путь ставит
+        # маркер в <Current_Question>, а composer-путь — в thread (walk до
+        # триггера); вспомогательные блоки получают trigger_message_id=None.
+        trigger_message_id = getattr(message, "message_id", None)
+        # Раунд 8 (C2/T-793): карта по активным участникам (24 ч) + окно;
+        # суффиксы-дискриминаторы (C3/T-794) считаются один раз на рендер.
+        active = await self._active_participants(chat_id)
+        live_names: dict[int, str] = {}
+        for holder in (message, getattr(message, "reply_to_message", None)):
+            if holder is None:
+                continue
+            user_obj = getattr(holder, "from_user", None)
+            uid = getattr(user_obj, "id", None)
+            if uid is None:
+                continue
+            parts = [str(getattr(user_obj, attr, "") or "").strip()
+                     for attr in ("first_name", "last_name")]
+            name = " ".join(p for p in parts if p).strip()
+            if name:
+                try:
+                    live_names[int(uid)] = name
+                except (TypeError, ValueError):
+                    continue
+>       roster, suffix_map = self._participant_roster(
+            window, active, self._turn_usernames(message),
+            live_names=live_names)
+E       TypeError: _StubDirectChat._make.<locals>._Svc._participant_roster() got an unexpected keyword argument 'live_names'
+
+services/direct_chat_service.py:14732: TypeError
+________________ TestMasterPriority.test_master_on_context_off _________________
+
+self = <tests.test_budget_global_toggle_round1024.TestMasterPriority object at 0x7dc110e55400>
+
+    @pytest.mark.asyncio
+    async def test_master_on_context_off(self):
+        runner = _StubDirectChat()
+>       cap = await runner.run(-100, master=True, context_on=False)
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_budget_global_toggle_round1024.py:546: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/test_budget_global_toggle_round1024.py:530: in run
+    await self._stub._build_user_content(chat_id, _Msg(), "вася", None)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <tests.test_budget_global_toggle_round1024._StubDirectChat._make.<locals>._Svc object at 0x7dc108babe90>
+chat_id = -100
+message = <tests.test_budget_global_toggle_round1024._StubDirectChat.run.<locals>._Msg object at 0x7dc108babf50>
+target_name = 'вася', target_user_id = None, out_excluded = None
+out_fallback = None, style_directives = '', extra_media_markers = ()
+history_sample = None, projection = None, memory_scope = None
+out_rag_ctx = None, correlation_id = None, out_prepared = None
+out_window = None
+
+    async def _build_user_content(self, chat_id: int, message,
+                                  target_name: str,
+                                  target_user_id: int | None = None,
+                                  out_excluded: list | None = None,
+                                  out_fallback: dict | None = None,
+                                  style_directives: str = "",
+                                  extra_media_markers: tuple = (),
+                                  history_sample: dict | None = None,
+                                  projection=None,
+                                  memory_scope: str | None = None,
+                                  out_rag_ctx: dict | None = None,
+                                  correlation_id: str | None = None,
+                                  out_prepared: dict | None = None,
+                                  out_window: dict | None = None
+                                  ) -> list[str]:
+        """Порядок сборки user-контента (Раунд 8, B2/T-791, spec §3.B2) —
+        «важное к концу» (FR-22/п.24): map → branch → rag → global → thread →
+        target → relations → protected → lore → current → sandwich. Статика
+        вверх, критичное (target/relations/protected/current) ближе к концу.
+        Раунд 9 (T-819/B4, spec §3.1.4): блок
+        <user_relations> (kind "relations") — СРАЗУ ПОСЛЕ ("target", …), до
+        protected/lore; кап по символам — до инжекта; uncuttable (вне
+        контекст-бюджета). Раунд 8 (C5/T-796): <Target_User> с uid автора
+        запроса (NFR-2: скобки только в контекстных блоках direct_chat).
+        Порядок регистрации роутеров/хендлеров НЕ меняется — меняется только
+        эта сборка. Раунд 8 (F2/T-808): двухпроходность — <Global_Context>
+        собирается РАНЬШЕ <RAG_Memory> (текст фона нужен для словарного
+        дедупа RAG), контент-порядок blocks (rag → global) не меняется.
+        Раунд 9 (E1/T-826, spec §3.5.1): маркер «золотых» (kind "nostalgia")
+        встаёт ПОСЛЕ relations, до current (подсказка «важное к концу»).
+        UR-E (UNIFIED-REPLY, owner 2026-11-05): mood (65.9) и style_anchors
+        (65.4) НЕ добавляются — лексический mood-ярлык не подмешивается в L2
+        как инструкция (тон выбирает L1, UR-16), автоподражание прошлым
+        ответам бота снято (UR-14); реплики бота остаются обычными
+        фрагментами истории."""
+        window = await self.memory.get_window_messages(chat_id)
+        if out_window is not None:
+            try:
+                out_window["rows"] = list(window or ())
+            except Exception:
+                pass
+        # F1 r1 (2026-11-29): дословное сообщение входит в payload ОДИН раз.
+        # Ключи дословного слоя текущего хода сбрасываются на входе хода:
+        # иначе прошлый ход мог бы отфильтровать оригиналы этого
+        # (legacy-путь эпизодов не строит вовсе).
+        self._rag_verbatim_keys = frozenset()
+        # Раунд 10.23 (F1, ADR-1023-1): текущий пользовательский ход —
+        # триггер маркировки (сопоставление по Telegram message_id).
+        # R1023F1-01: маркер ставится РОВНО ОДИН раз на всю сборку.
+        # SPEECH-P0-A2 (§current-turn boundary): текущая реплика больше НЕ
+        # входит в историю (<Global_Context>), поэтому legacy-путь ставит
+        # маркер в <Current_Question>, а composer-путь — в thread (walk до
+        # триггера); вспомогательные блоки получают trigger_message_id=None.
+        trigger_message_id = getattr(message, "message_id", None)
+        # Раунд 8 (C2/T-793): карта по активным участникам (24 ч) + окно;
+        # суффиксы-дискриминаторы (C3/T-794) считаются один раз на рендер.
+        active = await self._active_participants(chat_id)
+        live_names: dict[int, str] = {}
+        for holder in (message, getattr(message, "reply_to_message", None)):
+            if holder is None:
+                continue
+            user_obj = getattr(holder, "from_user", None)
+            uid = getattr(user_obj, "id", None)
+            if uid is None:
+                continue
+            parts = [str(getattr(user_obj, attr, "") or "").strip()
+                     for attr in ("first_name", "last_name")]
+            name = " ".join(p for p in parts if p).strip()
+            if name:
+                try:
+                    live_names[int(uid)] = name
+                except (TypeError, ValueError):
+                    continue
+>       roster, suffix_map = self._participant_roster(
+            window, active, self._turn_usernames(message),
+            live_names=live_names)
+E       TypeError: _StubDirectChat._make.<locals>._Svc._participant_roster() got an unexpected keyword argument 'live_names'
+
+services/direct_chat_service.py:14732: TypeError
+_________________ TestMasterPriority.test_master_on_context_on _________________
+
+self = <tests.test_budget_global_toggle_round1024.TestMasterPriority object at 0x7dc110e541a0>
+
+    @pytest.mark.asyncio
+    async def test_master_on_context_on(self):
+        runner = _StubDirectChat()
+>       cap = await runner.run(-100, master=True, context_on=True)
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_budget_global_toggle_round1024.py:552: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/test_budget_global_toggle_round1024.py:530: in run
+    await self._stub._build_user_content(chat_id, _Msg(), "вася", None)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <tests.test_budget_global_toggle_round1024._StubDirectChat._make.<locals>._Svc object at 0x7dc108bacc20>
+chat_id = -100
+message = <tests.test_budget_global_toggle_round1024._StubDirectChat.run.<locals>._Msg object at 0x7dc108bacce0>
+target_name = 'вася', target_user_id = None, out_excluded = None
+out_fallback = None, style_directives = '', extra_media_markers = ()
+history_sample = None, projection = None, memory_scope = None
+out_rag_ctx = None, correlation_id = None, out_prepared = None
+out_window = None
+
+    async def _build_user_content(self, chat_id: int, message,
+                                  target_name: str,
+                                  target_user_id: int | None = None,
+                                  out_excluded: list | None = None,
+                                  out_fallback: dict | None = None,
+                                  style_directives: str = "",
+                                  extra_media_markers: tuple = (),
+                                  history_sample: dict | None = None,
+                                  projection=None,
+                                  memory_scope: str | None = None,
+                                  out_rag_ctx: dict | None = None,
+                                  correlation_id: str | None = None,
+                                  out_prepared: dict | None = None,
+                                  out_window: dict | None = None
+                                  ) -> list[str]:
+        """Порядок сборки user-контента (Раунд 8, B2/T-791, spec §3.B2) —
+        «важное к концу» (FR-22/п.24): map → branch → rag → global → thread →
+        target → relations → protected → lore → current → sandwich. Статика
+        вверх, критичное (target/relations/protected/current) ближе к концу.
+        Раунд 9 (T-819/B4, spec §3.1.4): блок
+        <user_relations> (kind "relations") — СРАЗУ ПОСЛЕ ("target", …), до
+        protected/lore; кап по символам — до инжекта; uncuttable (вне
+        контекст-бюджета). Раунд 8 (C5/T-796): <Target_User> с uid автора
+        запроса (NFR-2: скобки только в контекстных блоках direct_chat).
+        Порядок регистрации роутеров/хендлеров НЕ меняется — меняется только
+        эта сборка. Раунд 8 (F2/T-808): двухпроходность — <Global_Context>
+        собирается РАНЬШЕ <RAG_Memory> (текст фона нужен для словарного
+        дедупа RAG), контент-порядок blocks (rag → global) не меняется.
+        Раунд 9 (E1/T-826, spec §3.5.1): маркер «золотых» (kind "nostalgia")
+        встаёт ПОСЛЕ relations, до current (подсказка «важное к концу»).
+        UR-E (UNIFIED-REPLY, owner 2026-11-05): mood (65.9) и style_anchors
+        (65.4) НЕ добавляются — лексический mood-ярлык не подмешивается в L2
+        как инструкция (тон выбирает L1, UR-16), автоподражание прошлым
+        ответам бота снято (UR-14); реплики бота остаются обычными
+        фрагментами истории."""
+        window = await self.memory.get_window_messages(chat_id)
+        if out_window is not None:
+            try:
+                out_window["rows"] = list(window or ())
+            except Exception:
+                pass
+        # F1 r1 (2026-11-29): дословное сообщение входит в payload ОДИН раз.
+        # Ключи дословного слоя текущего хода сбрасываются на входе хода:
+        # иначе прошлый ход мог бы отфильтровать оригиналы этого
+        # (legacy-путь эпизодов не строит вовсе).
+        self._rag_verbatim_keys = frozenset()
+        # Раунд 10.23 (F1, ADR-1023-1): текущий пользовательский ход —
+        # триггер маркировки (сопоставление по Telegram message_id).
+        # R1023F1-01: маркер ставится РОВНО ОДИН раз на всю сборку.
+        # SPEECH-P0-A2 (§current-turn boundary): текущая реплика больше НЕ
+        # входит в историю (<Global_Context>), поэтому legacy-путь ставит
+        # маркер в <Current_Question>, а composer-путь — в thread (walk до
+        # триггера); вспомогательные блоки получают trigger_message_id=None.
+        trigger_message_id = getattr(message, "message_id", None)
+        # Раунд 8 (C2/T-793): карта по активным участникам (24 ч) + окно;
+        # суффиксы-дискриминаторы (C3/T-794) считаются один раз на рендер.
+        active = await self._active_participants(chat_id)
+        live_names: dict[int, str] = {}
+        for holder in (message, getattr(message, "reply_to_message", None)):
+            if holder is None:
+                continue
+            user_obj = getattr(holder, "from_user", None)
+            uid = getattr(user_obj, "id", None)
+            if uid is None:
+                continue
+            parts = [str(getattr(user_obj, attr, "") or "").strip()
+                     for attr in ("first_name", "last_name")]
+            name = " ".join(p for p in parts if p).strip()
+            if name:
+                try:
+                    live_names[int(uid)] = name
+                except (TypeError, ValueError):
+                    continue
+>       roster, suffix_map = self._participant_roster(
+            window, active, self._turn_usernames(message),
+            live_names=live_names)
+E       TypeError: _StubDirectChat._make.<locals>._Svc._participant_roster() got an unexpected keyword argument 'live_names'
+
+services/direct_chat_service.py:14732: TypeError
+___________________________ TestCatalog.test_counts ____________________________
+
+self = <tests.test_budget_global_toggle_round1024.TestCatalog object at 0x7dc110d50230>
+
+    def test_counts(self):
+        import dataclasses
+        from config.settings import Settings
+        assert len(pc.REGISTRY) == pc.EXPECTED_REGISTRY_SIZE
+        assert len(pc.GROUPS) == 123
+        assert len(pc._TAB_BY_GROUP) == 121
+        assert len(pc.TAB_RULES) == 23
+>       assert len({f.name for f in dataclasses.fields(Settings)}) == 478  # CFG-06 v2 (5af56d8b): +3 поля фактчек-конвейера, пересанкционировано 20.10 ; MENU-01 (f8f11a01): +3 MINI_APP_* (deep-link mode/registration confirmed/short name, env-only) -> 471
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       AssertionError: assert 479 == 478
+E        +  where 479 = len({'ADMIN_USER_ID', 'ALAN_GREETING_COOLDOWN', 'ALAN_GREETING_DIR', 'ALAN_MIMIC_ENABLED', 'ALAN_REPLIES_ENABLED', 'ALAN_REPLY_INTERVAL', ...})
+
+tests/test_budget_global_toggle_round1024.py:580: AssertionError
+=============================== warnings summary ===============================
+../../../scratch/r05-venv312/lib/python3.12/site-packages/fastapi/testclient.py:1
+  /scratch/r05-venv312/lib/python3.12/site-packages/fastapi/testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+tests/test_webapp_round1011_ui.py::TestProviderKeyHint::test_hint_marker
+  /scratch/r05-venv312/lib/python3.12/site-packages/urllib3/contrib/socks.py:50: DependencyWarning: SOCKS support in urllib3 requires the installation of optional dependencies: specifically, PySocks.  For more information, see https://urllib3.readthedocs.io/en/latest/advanced-usage.html#socks-proxies
+    warnings.warn(
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED tests/test_webapp_round1011_ui.py::TestZonesAndLayout::test_zones - as...
+FAILED tests/test_webapp_round1011_ui.py::TestZonesAndLayout::test_provider_blocks_zones
+FAILED tests/test_webapp_round1011_ui.py::TestCatalogDelta1011::test_counts_unchanged
+FAILED tests/test_webapp_round1020_ui.py::TestNavigationSnapshot::test_tabs_ids_and_order_unchanged
+FAILED tests/test_webapp_round1020_ui.py::TestNavigationSnapshot::test_navbar_legacy_and_v2
+FAILED tests/test_webapp_round1020_ui.py::TestStickySave::test_no_individual_save_buttons_left_in_config
+FAILED tests/test_webapp_round1020_ui.py::TestHumanReadableLabels::test_examples_from_tz
+FAILED tests/test_webapp_f9_round1025.py::TestInvariants::test_catalog_delta_zero
+FAILED tests/test_webapp_f9_round1025.py::TestInvariants::test_app_version_contract
+FAILED tests/test_webapp_f9_round1025.py::TestInvariants::test_csp_zero_build
+FAILED tests/test_round106_ia_smoke.py::TestCatalogInvariant106::test_counts
+FAILED tests/test_round106_ia_smoke.py::TestRuntimeGates::test_youtube_gate_only_summary
+FAILED tests/test_round106_ia_smoke.py::TestModulesAndAi::test_modules_exactly_11
+FAILED tests/test_round106_ia_smoke.py::TestA6A7A9::test_access_windows - ass...
+FAILED tests/test_budget_global_toggle_round1024.py::TestMasterPriority::test_master_off_overrides_context_on
+FAILED tests/test_budget_global_toggle_round1024.py::TestMasterPriority::test_master_on_context_off
+FAILED tests/test_budget_global_toggle_round1024.py::TestMasterPriority::test_master_on_context_on
+FAILED tests/test_budget_global_toggle_round1024.py::TestCatalog::test_counts
+18 failed, 297 passed, 2 warnings in 11.77s

@@ -1,0 +1,2 @@
+web/app.js rc=0
+web/static/boot-watchdog.js rc=0

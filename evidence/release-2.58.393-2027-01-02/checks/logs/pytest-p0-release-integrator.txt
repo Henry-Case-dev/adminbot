@@ -1,0 +1,468 @@
+/scratch/r05-venv312/lib/python3.12/site-packages/pytest_asyncio/plugin.py:306: PytestDeprecationWarning: The configuration option "asyncio_default_fixture_loop_scope" is unset.
+The event loop scope for asynchronous fixtures will default to the fixture scope. Future versions of pytest-asyncio will default the loop scope for asynchronous fixtures to "function" scope. Set the default fixture loop scope explicitly in order to avoid unexpected behavior in the future. Valid fixture loop scopes are: "function", "class", "module", "package", "session". Set it to "fixture-scope" to keep the current behavior.
+
+  warnings.warn(PytestDeprecationWarning(_DEFAULT_FIXTURE_LOOP_SCOPE_UNSET))
+.............F.F..FF..................................................   [100%]
+=================================== FAILURES ===================================
+____________________ test_toggle_save_chat_scope_roundtrip _____________________
+
+webapp = <starlette.testclient.TestClient object at 0x751b416bb980>
+
+    def test_toggle_save_chat_scope_roundtrip(webapp):
+        """Chat-scope: X-Chat-Id + updated_at → override чата, 200."""
+        chat_root = webapp.cp.seed(CHAT)
+>       resp = webapp.post("/api/config",
+                           json={"items": [{"key": FLAG_KEY, "value": True}],
+                                 "updated_at": chat_root["updated_at"]},
+                           headers=_hdr() | {"X-Chat-Id": str(CHAT)})
+
+tests/test_p0_admin_cache_toggle_save.py:260: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+/scratch/r05-venv312/lib/python3.12/site-packages/httpx/_client.py:1144: in post
+    return self.request(
+/scratch/r05-venv312/lib/python3.12/site-packages/starlette/testclient.py:518: in request
+    return super().request(
+/scratch/r05-venv312/lib/python3.12/site-packages/httpx/_client.py:825: in request
+    return self.send(request, auth=auth, follow_redirects=follow_redirects)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/scratch/r05-venv312/lib/python3.12/site-packages/httpx/_client.py:928: in send
+    raise exc
+/scratch/r05-venv312/lib/python3.12/site-packages/httpx/_client.py:922: in send
+    response.read()
+/scratch/r05-venv312/lib/python3.12/site-packages/httpx/_models.py:881: in read
+    self._content = b"".join(self.iter_bytes())
+                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/scratch/r05-venv312/lib/python3.12/site-packages/httpx/_models.py:897: in iter_bytes
+    for raw_bytes in self.iter_raw():
+                     ^^^^^^^^^^^^^^^
+/scratch/r05-venv312/lib/python3.12/site-packages/httpx/_models.py:951: in iter_raw
+    for raw_stream_bytes in self.stream:
+                            ^^^^^^^^^^^
+/scratch/r05-venv312/lib/python3.12/site-packages/httpx/_client.py:153: in __iter__
+    for chunk in self._stream:
+                 ^^^^^^^^^^^^
+/scratch/r05-venv312/lib/python3.12/site-packages/starlette/testclient.py:384: in iter_body
+    exit_stack.close()
+/home/node/.local/share/uv/python/cpython-3.12.16-linux-x86_64-gnu/lib/python3.12/contextlib.py:618: in close
+    self.__exit__(None, None, None)
+/home/node/.local/share/uv/python/cpython-3.12.16-linux-x86_64-gnu/lib/python3.12/contextlib.py:610: in __exit__
+    raise exc_details[1]
+/home/node/.local/share/uv/python/cpython-3.12.16-linux-x86_64-gnu/lib/python3.12/contextlib.py:595: in __exit__
+    if cb(*exc_details):
+       ^^^^^^^^^^^^^^^^
+/scratch/r05-venv312/lib/python3.12/site-packages/starlette/testclient.py:399: in close_app
+    raise exception
+/scratch/r05-venv312/lib/python3.12/site-packages/anyio/from_thread.py:272: in _call_func
+    retval = await retval_or_awaitable
+             ^^^^^^^^^^^^^^^^^^^^^^^^^
+/scratch/r05-venv312/lib/python3.12/site-packages/starlette/testclient.py:366: in run_app
+    await self.app(scope, receive, send)
+/scratch/r05-venv312/lib/python3.12/site-packages/fastapi/applications.py:1222: in __call__
+    await super().__call__(scope, receive, send)
+/scratch/r05-venv312/lib/python3.12/site-packages/starlette/applications.py:96: in __call__
+    await self.middleware_stack(scope, receive, send)
+/scratch/r05-venv312/lib/python3.12/site-packages/starlette/middleware/errors.py:186: in __call__
+    raise exc
+/scratch/r05-venv312/lib/python3.12/site-packages/starlette/middleware/errors.py:164: in __call__
+    await self.app(scope, receive, _send)
+/scratch/r05-venv312/lib/python3.12/site-packages/fastapi/telemetry/_asgi.py:164: in __call__
+    await self.app(scope, receive, send)
+/scratch/r05-venv312/lib/python3.12/site-packages/fastapi/_body_limit.py:80: in __call__
+    await self.app(scope, receive, send)
+web/app.py:296: in __call__
+    await self.app(scope, receive, send)
+web/app.py:280: in __call__
+    await self.app(scope, receive, send_no_store)
+web/request_status.py:170: in __call__
+    await self.app(scope, receive, _send)
+/scratch/r05-venv312/lib/python3.12/site-packages/starlette/middleware/exceptions.py:63: in __call__
+    await wrap_app_handling_exceptions(self.app, conn)(scope, receive, send)
+/scratch/r05-venv312/lib/python3.12/site-packages/starlette/_exception_handler.py:53: in wrapped_app
+    raise exc
+/scratch/r05-venv312/lib/python3.12/site-packages/starlette/_exception_handler.py:42: in wrapped_app
+    await app(scope, receive, sender)
+/scratch/r05-venv312/lib/python3.12/site-packages/fastapi/middleware/asyncexitstack.py:18: in __call__
+    await self.app(scope, receive, send)
+/scratch/r05-venv312/lib/python3.12/site-packages/starlette/routing.py:697: in __call__
+    await self.middleware_stack(scope, receive, send)
+/scratch/r05-venv312/lib/python3.12/site-packages/fastapi/routing.py:2965: in app
+    await route.handle(scope, receive, send)
+/scratch/r05-venv312/lib/python3.12/site-packages/fastapi/routing.py:1922: in handle
+    await self.original_router.handle(scope, receive, send)
+/scratch/r05-venv312/lib/python3.12/site-packages/fastapi/routing.py:3051: in handle
+    await included_router._handle_selected(scope, receive, send)
+/scratch/r05-venv312/lib/python3.12/site-packages/fastapi/routing.py:1951: in _handle_selected
+    await original_route.handle(scope, receive, send)
+/scratch/r05-venv312/lib/python3.12/site-packages/fastapi/routing.py:1379: in handle
+    await effective_context.app(scope, receive, send)
+/scratch/r05-venv312/lib/python3.12/site-packages/fastapi/routing.py:179: in app
+    await wrap_app_handling_exceptions(app, request)(scope, receive, send)
+/scratch/r05-venv312/lib/python3.12/site-packages/starlette/_exception_handler.py:53: in wrapped_app
+    raise exc
+/scratch/r05-venv312/lib/python3.12/site-packages/starlette/_exception_handler.py:42: in wrapped_app
+    await app(scope, receive, sender)
+/scratch/r05-venv312/lib/python3.12/site-packages/fastapi/routing.py:165: in app
+    response = await f(request)
+               ^^^^^^^^^^^^^^^^
+/scratch/r05-venv312/lib/python3.12/site-packages/fastapi/routing.py:769: in app
+    raw_response = await run_endpoint_function(
+/scratch/r05-venv312/lib/python3.12/site-packages/fastapi/routing.py:388: in run_endpoint_function
+    return await dependant.call(**values)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+web/api/routes.py:1520: in post_config
+    new_root = await _write_chat_overrides_with_retry(
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+chat_id = -100460000000
+new_overrides = {'flags.throttle_persistent_enabled': True}
+meta = {'updated_by': 5885953495}
+cache = <services.config_cache.ConfigCache object at 0x751b416c7e60>
+expected_updated_at = '2026-10-28T00:00:00+00:00', removed = set()
+recheck = <function post_config.<locals>._recheck_config_chat_rights at 0x751b40ea6520>
+explicit_keys = {'flags.throttle_persistent_enabled'}
+
+    async def _write_chat_overrides_with_retry(
+        chat_id: int,
+        new_overrides: dict,
+        meta: dict,
+        cache: ConfigCache,
+        *,
+        expected_updated_at: str | None,
+        removed: frozenset[str] | set[str] = frozenset(),
+        recheck=None,
+        explicit_keys: set[str] | frozenset[str] | None = None,
+    ) -> dict:
+        """P0 admin-toggle-save (28.10.2026): запись per-chat overrides с ОДНИМ
+        ограниченным ретраем на ``ChatParamsConflict``.
+    
+        Root cause бага «Сохранено 0 из 1; не сохранено: тумблер конфига»
+        (прод 2.58.139; исторический пример — снятая вкладка «Умный кэш»):
+        optimistic-токен UI
+        (``configChatUpdatedAt``) систематически устаревает — chat_params пишут
+        и другие потоки (гейты модулей, speech/persona правки, вторая вкладка
+        TMA на другом устройстве), а ``set_gates_opt_in`` сдвигает
+        ``chat_profiles.updated_at`` вообще без NOTIFY (исправлено там же).
+        Strict-409 превращал ЛЮБУЮ конкурентную мета-запись в полный провал
+        сохранения тумблера; recovery в UI сравнивал значения и оставлял
+        черновик dirty → повторное «Сохранить изменения» ловило 409 снова
+        (токен мог быть отдан снова устаревшим из ``ChatParamsCache`` TTL 120 с).
+    
+        Семантика ретрая: перечитываем СВЕЖИЙ root (напрямую PG, мимо кэша) и
+        мержим патч ПОВЕРХ него — чужие ключи не теряются (база merge свежая);
+        last-writer-wins только на пересекающихся ключах (приемлемо для
+        админ-UI владельца в 1-2 чатах). Первая попытка сохраняет честный
+        optimistic-протокол (включая идемпотентный short-circuit D-409-1).
+        Права/типизация проверены до записи; C3 добавляет обязательный
+        ``recheck`` перед recovery/повторной записью (S4-176/S10-17): отзыв
+        прав между первым конфликтом и retry не должен приводить к записи.
+        Профиль чата отсутствует (current_updated_at=None; join-событие
+        потеряно) → ensure дефолтного профиля, как DM-ветка F-14 выше.
+    
+        ``removed`` (MOD-ACL-UX-01 M2 §2.4-3): ключи, снятые явным INHERIT.
+        Merge поверх свежего root обязан ИХ УДАЛИТЬ: иначе при устаревшем токене
+        снятый override молча возвращался из свежих данных, и «наследовать»
+        переставало работать ровно в конкурентном случае."""
+        try:
+>           return await chat_params.set_chat_params(
+                chat_id, {"overrides": new_overrides, "meta": meta},
+                changed_by=meta.get("updated_by"), pg=cache.pg,
+                expected_updated_at=expected_updated_at, removed=removed,
+                explicit_keys=explicit_keys)
+E               TypeError: _FakeChatParams.set_chat_params() got an unexpected keyword argument 'removed'
+
+web/api/routes.py:1264: TypeError
+------------------------------ Captured log call -------------------------------
+WARNING  web.request_status:request_status.py:137 [api-status] method=POST path=/api/config status=500 user=5885953495 exc=TypeError
+________________ test_admin_reads_actual_state_after_chat_save _________________
+
+webapp = <starlette.testclient.TestClient object at 0x751b41684f20>
+
+    def test_admin_reads_actual_state_after_chat_save(webapp):
+        """GET с X-Chat-Id после chat-сохранения возвращает override-значение
+        (chat_source='chat') — иначе тумблер возвращает старое состояние."""
+        chat_root = webapp.cp.seed(CHAT)
+>       resp = webapp.post("/api/config",
+                           json={"items": [{"key": FLAG_KEY, "value": True}],
+                                 "updated_at": chat_root["updated_at"]},
+                           headers=_hdr() | {"X-Chat-Id": str(CHAT)})
+
+tests/test_p0_admin_cache_toggle_save.py:288: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+/scratch/r05-venv312/lib/python3.12/site-packages/httpx/_client.py:1144: in post
+    return self.request(
+/scratch/r05-venv312/lib/python3.12/site-packages/starlette/testclient.py:518: in request
+    return super().request(
+/scratch/r05-venv312/lib/python3.12/site-packages/httpx/_client.py:825: in request
+    return self.send(request, auth=auth, follow_redirects=follow_redirects)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/scratch/r05-venv312/lib/python3.12/site-packages/httpx/_client.py:928: in send
+    raise exc
+/scratch/r05-venv312/lib/python3.12/site-packages/httpx/_client.py:922: in send
+    response.read()
+/scratch/r05-venv312/lib/python3.12/site-packages/httpx/_models.py:881: in read
+    self._content = b"".join(self.iter_bytes())
+                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/scratch/r05-venv312/lib/python3.12/site-packages/httpx/_models.py:897: in iter_bytes
+    for raw_bytes in self.iter_raw():
+                     ^^^^^^^^^^^^^^^
+/scratch/r05-venv312/lib/python3.12/site-packages/httpx/_models.py:951: in iter_raw
+    for raw_stream_bytes in self.stream:
+                            ^^^^^^^^^^^
+/scratch/r05-venv312/lib/python3.12/site-packages/httpx/_client.py:153: in __iter__
+    for chunk in self._stream:
+                 ^^^^^^^^^^^^
+/scratch/r05-venv312/lib/python3.12/site-packages/starlette/testclient.py:384: in iter_body
+    exit_stack.close()
+/home/node/.local/share/uv/python/cpython-3.12.16-linux-x86_64-gnu/lib/python3.12/contextlib.py:618: in close
+    self.__exit__(None, None, None)
+/home/node/.local/share/uv/python/cpython-3.12.16-linux-x86_64-gnu/lib/python3.12/contextlib.py:610: in __exit__
+    raise exc_details[1]
+/home/node/.local/share/uv/python/cpython-3.12.16-linux-x86_64-gnu/lib/python3.12/contextlib.py:595: in __exit__
+    if cb(*exc_details):
+       ^^^^^^^^^^^^^^^^
+/scratch/r05-venv312/lib/python3.12/site-packages/starlette/testclient.py:399: in close_app
+    raise exception
+/scratch/r05-venv312/lib/python3.12/site-packages/anyio/from_thread.py:272: in _call_func
+    retval = await retval_or_awaitable
+             ^^^^^^^^^^^^^^^^^^^^^^^^^
+/scratch/r05-venv312/lib/python3.12/site-packages/starlette/testclient.py:366: in run_app
+    await self.app(scope, receive, send)
+/scratch/r05-venv312/lib/python3.12/site-packages/fastapi/applications.py:1222: in __call__
+    await super().__call__(scope, receive, send)
+/scratch/r05-venv312/lib/python3.12/site-packages/starlette/applications.py:96: in __call__
+    await self.middleware_stack(scope, receive, send)
+/scratch/r05-venv312/lib/python3.12/site-packages/starlette/middleware/errors.py:186: in __call__
+    raise exc
+/scratch/r05-venv312/lib/python3.12/site-packages/starlette/middleware/errors.py:164: in __call__
+    await self.app(scope, receive, _send)
+/scratch/r05-venv312/lib/python3.12/site-packages/fastapi/telemetry/_asgi.py:164: in __call__
+    await self.app(scope, receive, send)
+/scratch/r05-venv312/lib/python3.12/site-packages/fastapi/_body_limit.py:80: in __call__
+    await self.app(scope, receive, send)
+web/app.py:296: in __call__
+    await self.app(scope, receive, send)
+web/app.py:280: in __call__
+    await self.app(scope, receive, send_no_store)
+web/request_status.py:170: in __call__
+    await self.app(scope, receive, _send)
+/scratch/r05-venv312/lib/python3.12/site-packages/starlette/middleware/exceptions.py:63: in __call__
+    await wrap_app_handling_exceptions(self.app, conn)(scope, receive, send)
+/scratch/r05-venv312/lib/python3.12/site-packages/starlette/_exception_handler.py:53: in wrapped_app
+    raise exc
+/scratch/r05-venv312/lib/python3.12/site-packages/starlette/_exception_handler.py:42: in wrapped_app
+    await app(scope, receive, sender)
+/scratch/r05-venv312/lib/python3.12/site-packages/fastapi/middleware/asyncexitstack.py:18: in __call__
+    await self.app(scope, receive, send)
+/scratch/r05-venv312/lib/python3.12/site-packages/starlette/routing.py:697: in __call__
+    await self.middleware_stack(scope, receive, send)
+/scratch/r05-venv312/lib/python3.12/site-packages/fastapi/routing.py:2965: in app
+    await route.handle(scope, receive, send)
+/scratch/r05-venv312/lib/python3.12/site-packages/fastapi/routing.py:1922: in handle
+    await self.original_router.handle(scope, receive, send)
+/scratch/r05-venv312/lib/python3.12/site-packages/fastapi/routing.py:3051: in handle
+    await included_router._handle_selected(scope, receive, send)
+/scratch/r05-venv312/lib/python3.12/site-packages/fastapi/routing.py:1951: in _handle_selected
+    await original_route.handle(scope, receive, send)
+/scratch/r05-venv312/lib/python3.12/site-packages/fastapi/routing.py:1379: in handle
+    await effective_context.app(scope, receive, send)
+/scratch/r05-venv312/lib/python3.12/site-packages/fastapi/routing.py:179: in app
+    await wrap_app_handling_exceptions(app, request)(scope, receive, send)
+/scratch/r05-venv312/lib/python3.12/site-packages/starlette/_exception_handler.py:53: in wrapped_app
+    raise exc
+/scratch/r05-venv312/lib/python3.12/site-packages/starlette/_exception_handler.py:42: in wrapped_app
+    await app(scope, receive, sender)
+/scratch/r05-venv312/lib/python3.12/site-packages/fastapi/routing.py:165: in app
+    response = await f(request)
+               ^^^^^^^^^^^^^^^^
+/scratch/r05-venv312/lib/python3.12/site-packages/fastapi/routing.py:769: in app
+    raw_response = await run_endpoint_function(
+/scratch/r05-venv312/lib/python3.12/site-packages/fastapi/routing.py:388: in run_endpoint_function
+    return await dependant.call(**values)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+web/api/routes.py:1520: in post_config
+    new_root = await _write_chat_overrides_with_retry(
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+chat_id = -100460000000
+new_overrides = {'flags.throttle_persistent_enabled': True}
+meta = {'updated_by': 5885953495}
+cache = <services.config_cache.ConfigCache object at 0x751b40ed7e60>
+expected_updated_at = '2026-10-28T00:00:00+00:00', removed = set()
+recheck = <function post_config.<locals>._recheck_config_chat_rights at 0x751b462ba980>
+explicit_keys = {'flags.throttle_persistent_enabled'}
+
+    async def _write_chat_overrides_with_retry(
+        chat_id: int,
+        new_overrides: dict,
+        meta: dict,
+        cache: ConfigCache,
+        *,
+        expected_updated_at: str | None,
+        removed: frozenset[str] | set[str] = frozenset(),
+        recheck=None,
+        explicit_keys: set[str] | frozenset[str] | None = None,
+    ) -> dict:
+        """P0 admin-toggle-save (28.10.2026): запись per-chat overrides с ОДНИМ
+        ограниченным ретраем на ``ChatParamsConflict``.
+    
+        Root cause бага «Сохранено 0 из 1; не сохранено: тумблер конфига»
+        (прод 2.58.139; исторический пример — снятая вкладка «Умный кэш»):
+        optimistic-токен UI
+        (``configChatUpdatedAt``) систематически устаревает — chat_params пишут
+        и другие потоки (гейты модулей, speech/persona правки, вторая вкладка
+        TMA на другом устройстве), а ``set_gates_opt_in`` сдвигает
+        ``chat_profiles.updated_at`` вообще без NOTIFY (исправлено там же).
+        Strict-409 превращал ЛЮБУЮ конкурентную мета-запись в полный провал
+        сохранения тумблера; recovery в UI сравнивал значения и оставлял
+        черновик dirty → повторное «Сохранить изменения» ловило 409 снова
+        (токен мог быть отдан снова устаревшим из ``ChatParamsCache`` TTL 120 с).
+    
+        Семантика ретрая: перечитываем СВЕЖИЙ root (напрямую PG, мимо кэша) и
+        мержим патч ПОВЕРХ него — чужие ключи не теряются (база merge свежая);
+        last-writer-wins только на пересекающихся ключах (приемлемо для
+        админ-UI владельца в 1-2 чатах). Первая попытка сохраняет честный
+        optimistic-протокол (включая идемпотентный short-circuit D-409-1).
+        Права/типизация проверены до записи; C3 добавляет обязательный
+        ``recheck`` перед recovery/повторной записью (S4-176/S10-17): отзыв
+        прав между первым конфликтом и retry не должен приводить к записи.
+        Профиль чата отсутствует (current_updated_at=None; join-событие
+        потеряно) → ensure дефолтного профиля, как DM-ветка F-14 выше.
+    
+        ``removed`` (MOD-ACL-UX-01 M2 §2.4-3): ключи, снятые явным INHERIT.
+        Merge поверх свежего root обязан ИХ УДАЛИТЬ: иначе при устаревшем токене
+        снятый override молча возвращался из свежих данных, и «наследовать»
+        переставало работать ровно в конкурентном случае."""
+        try:
+>           return await chat_params.set_chat_params(
+                chat_id, {"overrides": new_overrides, "meta": meta},
+                changed_by=meta.get("updated_by"), pg=cache.pg,
+                expected_updated_at=expected_updated_at, removed=removed,
+                explicit_keys=explicit_keys)
+E               TypeError: _FakeChatParams.set_chat_params() got an unexpected keyword argument 'removed'
+
+web/api/routes.py:1264: TypeError
+------------------------------ Captured log call -------------------------------
+WARNING  web.request_status:request_status.py:137 [api-status] method=POST path=/api/config status=500 user=5885953495 exc=TypeError
+_____ test_stale_token_toggle_still_applies_and_preserves_concurrent_write _____
+
+webapp_sqlite = <starlette.testclient.TestClient object at 0x751b461f0c50>
+
+    def test_stale_token_toggle_still_applies_and_preserves_concurrent_write(
+            webapp_sqlite):
+        """Конкурентная запись сдвинула updated_at ПОСЛЕ loadConfig → тумблер со
+        старым токеном применяется (200), чужая конкурентная правка сохранена."""
+        import asyncio
+        client = webapp_sqlite
+        chat_headers = _hdr() | {"X-Chat-Id": str(CHAT)}
+        # 1) UI читает конфиг (токен T1)
+        token = client.get("/api/config", headers=chat_headers).json()["updated_at"]
+        # 2) «Бот»/вторая вкладка пишет ДРУГОЙ ключ (updated_at → T2)
+        from services import chat_params as cp_mod
+        asyncio.run(cp_mod.set_chat_params(
+            CHAT, {"overrides": {"limits.search_max_symbols": 555},
+                   "meta": {"note": "concurrent"}},
+            changed_by=None, pg=client.cache.pg))
+        # 3) Владелец переключает тумблер со СТАРЫМ токеном T1
+        resp = client.post("/api/config",
+                           json={"items": [{"key": FLAG_KEY, "value": True}],
+                                 "updated_at": token}, headers=chat_headers)
+>       assert resp.status_code == 200, resp.text
+E       AssertionError: {"detail":{"code":"access_storage_unavailable","message":"права не перечитаны перед повторной записью: PostgreSQL/кэш недоступен"}}
+E       assert 503 == 200
+E        +  where 503 = <Response [503 Service Unavailable]>.status_code
+
+tests/test_p0_admin_cache_toggle_save.py:623: AssertionError
+------------------------------ Captured log call -------------------------------
+WARNING  services.access:access.py:177 [access] param_permissions недоступны — fail-open
+Traceback (most recent call last):
+  File "/scratch/worktrees/b09e23f3a1543f6e/RELEASE-2-58-393-2027-01-02-1ab92ce7f3ef-5f6ec2be/services/access.py", line 163, in db_override_map
+    rows = await conn.fetch(SELECT_PERM_SQL)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/scratch/worktrees/b09e23f3a1543f6e/RELEASE-2-58-393-2027-01-02-1ab92ce7f3ef-5f6ec2be/tests/test_p0_admin_cache_toggle_save.py", line 421, in fetch
+    cur = self._db.execute(tsql, targs)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+sqlite3.OperationalError: no such table: param_permissions
+WARNING  services.access:access.py:177 [access] param_permissions недоступны — fail-open
+Traceback (most recent call last):
+  File "/scratch/worktrees/b09e23f3a1543f6e/RELEASE-2-58-393-2027-01-02-1ab92ce7f3ef-5f6ec2be/services/access.py", line 163, in db_override_map
+    rows = await conn.fetch(SELECT_PERM_SQL)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/scratch/worktrees/b09e23f3a1543f6e/RELEASE-2-58-393-2027-01-02-1ab92ce7f3ef-5f6ec2be/tests/test_p0_admin_cache_toggle_save.py", line 421, in fetch
+    cur = self._db.execute(tsql, targs)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+sqlite3.OperationalError: no such table: param_permissions
+WARNING  services.access:access.py:177 [access] param_permissions недоступны — fail-open
+Traceback (most recent call last):
+  File "/scratch/worktrees/b09e23f3a1543f6e/RELEASE-2-58-393-2027-01-02-1ab92ce7f3ef-5f6ec2be/services/access.py", line 163, in db_override_map
+    rows = await conn.fetch(SELECT_PERM_SQL)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/scratch/worktrees/b09e23f3a1543f6e/RELEASE-2-58-393-2027-01-02-1ab92ce7f3ef-5f6ec2be/tests/test_p0_admin_cache_toggle_save.py", line 421, in fetch
+    cur = self._db.execute(tsql, targs)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+sqlite3.OperationalError: no such table: param_permissions
+WARNING  services.access:access.py:177 [access] param_permissions недоступны — fail-open
+Traceback (most recent call last):
+  File "/scratch/worktrees/b09e23f3a1543f6e/RELEASE-2-58-393-2027-01-02-1ab92ce7f3ef-5f6ec2be/services/access.py", line 163, in db_override_map
+    rows = await conn.fetch(SELECT_PERM_SQL)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/scratch/worktrees/b09e23f3a1543f6e/RELEASE-2-58-393-2027-01-02-1ab92ce7f3ef-5f6ec2be/tests/test_p0_admin_cache_toggle_save.py", line 421, in fetch
+    cur = self._db.execute(tsql, targs)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+sqlite3.OperationalError: no such table: param_permissions
+WARNING  web.request_status:request_status.py:140 [api-status] method=POST path=/api/config status=503 user=5885953495 reason=-
+___________ test_missing_group_profile_first_write_ensures_and_saves ___________
+
+webapp_sqlite = <starlette.testclient.TestClient object at 0x751b23eb74a0>
+
+    def test_missing_group_profile_first_write_ensures_and_saves(webapp_sqlite):
+        """Групповой чат без chat_profiles-строки (join-событие потеряно):
+        первая запись создаёт профиль (как DM-ветка F-14) и сохраняет тумблер.
+        До фикса: вечный мусорный 409 «профиля нет»."""
+        client = webapp_sqlite
+        chat_headers = _hdr() | {"X-Chat-Id": str(CHAT)}
+        client.db.execute("DELETE FROM chat_profiles WHERE chat_id = ?", (CHAT,))
+        resp = client.post("/api/config",
+                           json={"items": [{"key": FLAG_KEY, "value": True}],
+                                 "updated_at": None}, headers=chat_headers)
+>       assert resp.status_code == 200, resp.text
+E       AssertionError: {"detail":{"code":"access_storage_unavailable","message":"права не перечитаны перед повторной записью: PostgreSQL/кэш недоступен"}}
+E       assert 503 == 200
+E        +  where 503 = <Response [503 Service Unavailable]>.status_code
+
+tests/test_p0_admin_cache_toggle_save.py:643: AssertionError
+------------------------------ Captured log call -------------------------------
+WARNING  services.access:access.py:177 [access] param_permissions недоступны — fail-open
+Traceback (most recent call last):
+  File "/scratch/worktrees/b09e23f3a1543f6e/RELEASE-2-58-393-2027-01-02-1ab92ce7f3ef-5f6ec2be/services/access.py", line 163, in db_override_map
+    rows = await conn.fetch(SELECT_PERM_SQL)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/scratch/worktrees/b09e23f3a1543f6e/RELEASE-2-58-393-2027-01-02-1ab92ce7f3ef-5f6ec2be/tests/test_p0_admin_cache_toggle_save.py", line 421, in fetch
+    cur = self._db.execute(tsql, targs)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+sqlite3.OperationalError: no such table: param_permissions
+WARNING  services.access:access.py:177 [access] param_permissions недоступны — fail-open
+Traceback (most recent call last):
+  File "/scratch/worktrees/b09e23f3a1543f6e/RELEASE-2-58-393-2027-01-02-1ab92ce7f3ef-5f6ec2be/services/access.py", line 163, in db_override_map
+    rows = await conn.fetch(SELECT_PERM_SQL)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/scratch/worktrees/b09e23f3a1543f6e/RELEASE-2-58-393-2027-01-02-1ab92ce7f3ef-5f6ec2be/tests/test_p0_admin_cache_toggle_save.py", line 421, in fetch
+    cur = self._db.execute(tsql, targs)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+sqlite3.OperationalError: no such table: param_permissions
+WARNING  web.request_status:request_status.py:140 [api-status] method=POST path=/api/config status=503 user=5885953495 reason=-
+=============================== warnings summary ===============================
+../../../r05-venv312/lib/python3.12/site-packages/fastapi/testclient.py:1
+  /scratch/r05-venv312/lib/python3.12/site-packages/fastapi/testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+tests/test_p0_admin_boot_resilience.py::test_chat_display_info_timeout_is_bounded_and_not_cached
+  /scratch/r05-venv312/lib/python3.12/site-packages/urllib3/contrib/socks.py:50: DependencyWarning: SOCKS support in urllib3 requires the installation of optional dependencies: specifically, PySocks.  For more information, see https://urllib3.readthedocs.io/en/latest/advanced-usage.html#socks-proxies
+    warnings.warn(
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED tests/test_p0_admin_cache_toggle_save.py::test_toggle_save_chat_scope_roundtrip
+FAILED tests/test_p0_admin_cache_toggle_save.py::test_admin_reads_actual_state_after_chat_save
+FAILED tests/test_p0_admin_cache_toggle_save.py::test_stale_token_toggle_still_applies_and_preserves_concurrent_write
+FAILED tests/test_p0_admin_cache_toggle_save.py::test_missing_group_profile_first_write_ensures_and_saves
+4 failed, 66 passed, 2 warnings in 73.00s (0:01:13)

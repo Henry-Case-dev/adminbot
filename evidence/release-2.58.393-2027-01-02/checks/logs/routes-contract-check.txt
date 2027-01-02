@@ -1,0 +1,2 @@
+CHECK OK: /scratch/worktrees/b09e23f3a1543f6e/RELEASE-2-58-393-2027-01-02-1ab92ce7f3ef-5f6ec2be/tests/fixtures/routes_contract.json соответствует web/api/routes.py
+CHECK OK: /scratch/worktrees/b09e23f3a1543f6e/RELEASE-2-58-393-2027-01-02-1ab92ce7f3ef-5f6ec2be/tests/fixtures/shop_routes_contract.json соответствует web/api/shop.py

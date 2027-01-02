@@ -1,0 +1,1 @@
+node-check rc=0

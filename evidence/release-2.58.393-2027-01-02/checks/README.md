@@ -18,6 +18,12 @@ Environment: Python `/scratch/r05-venv312/bin/python`, `ADMINBOT_SKIP_DOTENV=1`.
 - Additional integrator raw logs: `pytest-audit-focused-integrator.txt`, `pytest-factcheck-integrator.txt`, `pytest-vmq-focused-integrator.txt`, `pytest-p0-release-integrator.txt`, `pytest-p0-focused-integrator.txt`, `pytest-p0-focused-baseline-829a835a0.txt`.
 - `node-contracts.txt` / `node-vmq-ui.txt` / `node-check*.txt`: 9 JS contract files rc=0 + syntax checks.
 - `param-registry-check.txt`, `routes-contract-check.txt`, `version-contract.txt`: `CHECK OK` / `CHECK OK` / `VERSION_CONTRACT_OK` (2.58.393).
+- `results/playwright-vmq-status-analytics-candidate.json` and `...-base-829a835a0.json`:
+  `tests/ui_vmq_status_analytics_e2e.py` on candidate and clean base `829a835a0` —
+  both 62/66 checks true, 0 console errors, same 4 failed checks
+  (`diag_one_request_on_entry`, `analytics_shared_cache_no_second_request`,
+  `mobile_tabs_44_390`, `mobile_tabs_44_320`), pre-existing baseline; summary in
+  `results/playwright-vmq-status-analytics.txt`.
 
 ## Additional integrator commands and results
 

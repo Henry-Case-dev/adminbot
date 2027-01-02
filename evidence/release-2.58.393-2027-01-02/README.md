@@ -52,8 +52,13 @@ changed files vs base (excluding this evidence directory): `checks/changed-files
   text in panel test). Integration checks run `tests/js/vmq_s01_s02_ui_test.js`,
   `p0_model_keys_ui_test.js`, `p0_secret_uniform_ui_test.js`,
   `p0_admin_boot_resilience_test.js`, `round1025_f9_secret_field_test.js` (all OK)
-  and `node --check web/app.js`; independent Reviewer must still confirm the final
-  merged UI (including P0+VMQ interaction) in its review.
+  and `node --check web/app.js`. `tests/ui_vmq_status_analytics_e2e.py` on the
+  candidate: **62/66 checks true, 0 console errors**, 4 failed checks
+  (`diag_one_request_on_entry`, `analytics_shared_cache_no_second_request`,
+  `mobile_tabs_44_390`, `mobile_tabs_44_320`) are identical on extracted base
+  `829a835a0` (pre-existing baseline, not introduced by integration; result JSONs
+  for candidate and base in `checks/results/`). Independent Reviewer must still
+  confirm the final merged UI (including P0+VMQ interaction) in its review.
 
 ## Checks (actual runs on candidate; raw logs in `checks/logs/`)
 
@@ -68,6 +73,7 @@ changed files vs base (excluding this evidence directory): `checks/changed-files
 | P0 focused regression (15 files: UI model/secret, chat keys, BYOK image, embed fallback, probe routing, P0 runtime/UI/secret, model connections/routing) | **297 passed, 18 failures identical on base `829a835a0`** (pre-existing baseline: stale UI/layout snapshots, catalog counts, f9/round106, budget master-priority) | integration run verified against extracted base `829a835a0` |
 | P0 boot/cache/release run | **66 passed, 4 failures in `test_p0_admin_cache_toggle_save.py` identical on base `829a835a0`** (no `param_permissions` table fixture) | integration run verified against extracted base `829a835a0` |
 | Node UI contracts | 9 files rc=0: `p0_admin_boot_resilience_test.js`, `p0_model_keys_ui_test.js`, `p0_secret_uniform_ui_test.js`, `p0_vision_ui_test.js`, `round1028_anu_taxonomy_p0_test.js`, `vmq_s01_s02_ui_test.js`, `evol_glass_seam_test.js`, `round1025_f9_secret_field_test.js`, `round1024_image_key_test.js`; `node --check web/app.js` and `web/static/boot-watchdog.js` rc=0 | `checks/logs/node-contracts.txt`, `checks/logs/node-check.txt` |
+| Playwright VMQ status/analytics e2e | **62/66 checks true, 0 console errors**; 4 failed checks (`diag_one_request_on_entry`, `analytics_shared_cache_no_second_request`, `mobile_tabs_44_390`, `mobile_tabs_44_320`) identical on base `829a835a0` (pre-existing baseline) | `checks/results/playwright-vmq-status-analytics-candidate.json`, `checks/results/playwright-vmq-status-analytics-base-829a835a0.json`, `checks/results/playwright-vmq-status-analytics.txt` |
 | Syntax / diff / conflict / protected paths | `py_compile` 29 changed Python files OK; node syntax OK; `git diff --check` OK; no conflict markers; media/boot/owner prompts/personality/Style/Expression/PERMsoc unchanged | `checks/integrity.txt` |
 
 ### Pre-existing baseline failures (not regressions)
@@ -84,6 +90,10 @@ Confirmed on extracted clean base `829a835a0` in this isolated environment:
   fixture table in test setup)
 - 18 stale UI/layout/catalog/master-priority failures in the P0 focused batch
   (identical node IDs on base `829a835a0`)
+- 4 `tests/ui_vmq_status_analytics_e2e.py` checks (`diag_one_request_on_entry`,
+  `analytics_shared_cache_no_second_request`, `mobile_tabs_44_390`,
+  `mobile_tabs_44_320`) fail identically on base `829a835a0` (candidate and base
+  JSON results captured; 62/66 true, 0 console errors)
 No tests were weakened or skipped to pass; no paid external LLM/Telegram/YouTube/network
 calls were made. `tests/test_release_manifest.py` flaked once on the isolated
 post-deploy-mismatch test during concurrent runs and passed 3 consecutive reruns plus

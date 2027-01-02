@@ -1,0 +1,101 @@
+/scratch/r05-venv312/lib/python3.12/site-packages/pytest_asyncio/plugin.py:306: PytestDeprecationWarning: The configuration option "asyncio_default_fixture_loop_scope" is unset.
+The event loop scope for asynchronous fixtures will default to the fixture scope. Future versions of pytest-asyncio will default the loop scope for asynchronous fixtures to "function" scope. Set the default fixture loop scope explicitly in order to avoid unexpected behavior in the future. Valid fixture loop scopes are: "function", "class", "module", "package", "session". Set it to "fixture-scope" to keep the current behavior.
+
+  warnings.warn(PytestDeprecationWarning(_DEFAULT_FIXTURE_LOOP_SCOPE_UNSET))
+........................................................................ [ 19%]
+........................................................................ [ 38%]
+.................F...................................................... [ 58%]
+........................................................................ [ 77%]
+........................................................................ [ 96%]
+.......F....                                                             [100%]
+=================================== FAILURES ===================================
+______ test_active_personality_can_be_stopped_by_owner_and_foreign_denied ______
+
+    @pytest.mark.asyncio
+    async def test_active_personality_can_be_stopped_by_owner_and_foreign_denied():
+        effects = ShopEffectRegistry()
+        add_effect(effects)
+        stack = setup(make_stack(effects=effects,
+                                 values=_free_personality_values()))
+        order = await _deliver_free_personality(stack)
+        assert order.status is OrderStatus.DELIVERED
+>       assert panel.is_active(order) is True
+E       AssertionError: assert False is True
+E        +  where False = <function is_active at 0x73de0add2f20>(Order(order_id='b4b574aaef9c467f86ec559598fcdab0', product_key=<ProductKey.PERSONALITY: 'personality'>, buyer_user_id=...12, 0, tzinfo=datetime.timezone.utc), reason='delivered', idempotency_key='deliver:b4b574aaef9c467f86ec559598fcdab0'))))
+E        +    where <function is_active at 0x73de0add2f20> = panel.is_active
+
+tests/test_shop_panel.py:1475: AssertionError
+------------------------------ Captured log call -------------------------------
+WARNING  services.shop_service:shop_service.py:1101 [shop] claim schema unavailable; legacy slot path
+____________________ test_f1_tool_cancel_respects_ownership ____________________
+
+    @pytest.mark.asyncio
+    async def test_f1_tool_cancel_respects_ownership():
+        from services import shop_personality_effect as personality_effect
+        from services import shop_panel as panel
+        from services.shop_catalog import ProductKey
+        from services.shop_execution import ShopEffectRegistry
+        from tests.test_shop_panel import (
+            BUYER, CHAT as SHOP_CHAT, OTHER, NOW, FakeEffect,
+            _free_personality_values, add_effect, make_stack, setup,
+        )
+    
+        _reset_f1_panel_and_effects()
+        effects = ShopEffectRegistry()
+        add_effect(effects, ProductKey.PERSONALITY)
+        stack = setup(make_stack(effects=effects,
+                                 values=_free_personality_values()))
+        fake = FakeEffect(live=True)
+        personality_effect.set_default_effect(fake)
+        try:
+            result = await stack.service.start_purchase(
+                ProductKey.PERSONALITY, user_id=OTHER, chat_id=SHOP_CHAT,
+                duration_seconds=30 * 86400,
+                target={"chat_id": SHOP_CHAT, "text": "Пират"})
+            foreign_order = stack.orders.start_execution(
+                result.order.order_id, expected_version=result.order.version,
+                idempotency_key="f1-foreign-exec", now=NOW)
+            foreign_order = stack.orders.mark_delivered(
+                foreign_order.order_id, expected_version=foreign_order.version,
+                idempotency_key="f1-foreign-deliver",
+                execution_ref=f"directive:{foreign_order.order_id}", now=NOW)
+            stack.bot.sent = []
+            stack.bot.edited = []
+            queue_before = list(stack.queue.orders)
+            router = _router(bot=stack.bot)
+            ctx = _ctx(bot=stack.bot, query="Бот, останови смену личности",
+                       chat_id=SHOP_CHAT, user_id=BUYER)
+            out = json.loads(await router.dispatch(
+                "shop_service_request",
+                {"service_id": "personality", "service_action": "cancel"}, ctx))
+            assert out["status"] == "handled", out
+            assert out["service_action"] == "cancel"
+            assert out["effects_applied"] is False
+            assert fake.calls == []
+            stored = stack.store.get(foreign_order.order_id)
+>           assert panel.is_active(stored) is True
+E           AssertionError: assert False is True
+E            +  where False = <function is_active at 0x73de0add2f20>(Order(order_id='3e07a38d0c7f4845a5ab1785ea4e5903', product_key=<ProductKey.PERSONALITY: 'personality'>, buyer_user_id=...datetime(2026, 12, 2, 12, 0, tzinfo=datetime.timezone.utc), reason='delivered', idempotency_key='f1-foreign-deliver'))))
+E            +    where <function is_active at 0x73de0add2f20> = <module 'services.shop_panel' from '/scratch/worktrees/b09e23f3a1543f6e/RELEASE-2-58-393-2027-01-02-1ab92ce7f3ef-5f6ec2be/services/shop_panel.py'>.is_active
+
+tests/test_shop_universal_agency_01_followup.py:1609: AssertionError
+------------------------------ Captured log call -------------------------------
+WARNING  services.shop_service:shop_service.py:1101 [shop] claim schema unavailable; legacy slot path
+=============================== warnings summary ===============================
+../../../r05-venv312/lib/python3.12/site-packages/urllib3/contrib/socks.py:50
+  /scratch/r05-venv312/lib/python3.12/site-packages/urllib3/contrib/socks.py:50: DependencyWarning: SOCKS support in urllib3 requires the installation of optional dependencies: specifically, PySocks.  For more information, see https://urllib3.readthedocs.io/en/latest/advanced-usage.html#socks-proxies
+    warnings.warn(
+
+../../../r05-venv312/lib/python3.12/site-packages/fastapi/testclient.py:1
+  /scratch/r05-venv312/lib/python3.12/site-packages/fastapi/testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+tests/test_shop_web.py: 14 warnings
+  /scratch/worktrees/b09e23f3a1543f6e/RELEASE-2-58-393-2027-01-02-1ab92ce7f3ef-5f6ec2be/web/api/shop.py:1593: DeprecationWarning: datetime.datetime.utcfromtimestamp() is deprecated and scheduled for removal in a future version. Use timezone-aware objects to represent datetimes in UTC: datetime.datetime.fromtimestamp(timestamp, datetime.UTC).
+    return datetime.utcfromtimestamp(numeric).replace(
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED tests/test_shop_panel.py::test_active_personality_can_be_stopped_by_owner_and_foreign_denied
+FAILED tests/test_shop_universal_agency_01_followup.py::test_f1_tool_cancel_respects_ownership
+2 failed, 370 passed, 16 warnings in 62.98s (0:01:02)

@@ -1,0 +1,558 @@
+/scratch/r05-venv312/lib/python3.12/site-packages/pytest_asyncio/plugin.py:306: PytestDeprecationWarning: The configuration option "asyncio_default_fixture_loop_scope" is unset.
+The event loop scope for asynchronous fixtures will default to the fixture scope. Future versions of pytest-asyncio will default the loop scope for asynchronous fixtures to "function" scope. Set the default fixture loop scope explicitly in order to avoid unexpected behavior in the future. Valid fixture loop scopes are: "function", "class", "module", "package", "session". Set it to "fixture-scope" to keep the current behavior.
+
+  warnings.warn(PytestDeprecationWarning(_DEFAULT_FIXTURE_LOOP_SCOPE_UNSET))
+FFFFF....FFFF............FF.FFF.....................F.                   [100%]
+=================================== FAILURES ===================================
+______ test_active_personality_can_be_stopped_by_owner_and_foreign_denied ______
+
+    @pytest.mark.asyncio
+    async def test_active_personality_can_be_stopped_by_owner_and_foreign_denied():
+        effects = ShopEffectRegistry()
+        add_effect(effects)
+        stack = setup(make_stack(effects=effects,
+                                 values=_free_personality_values()))
+        order = await _deliver_free_personality(stack)
+        assert order.status is OrderStatus.DELIVERED
+>       assert panel.is_active(order) is True
+E       AssertionError: assert False is True
+E        +  where False = <function is_active at 0x73e61e37e480>(Order(order_id='deda006b15e14899b2f7210292e325a2', product_key=<ProductKey.PERSONALITY: 'personality'>, buyer_user_id=...12, 0, tzinfo=datetime.timezone.utc), reason='delivered', idempotency_key='deliver:deda006b15e14899b2f7210292e325a2'))))
+E        +    where <function is_active at 0x73e61e37e480> = panel.is_active
+
+tests/test_shop_panel.py:1475: AssertionError
+------------------------------ Captured log call -------------------------------
+WARNING  services.shop_service:shop_service.py:1094 [shop] claim schema unavailable; legacy slot path
+____________________ test_f1_tool_cancel_respects_ownership ____________________
+
+    @pytest.mark.asyncio
+    async def test_f1_tool_cancel_respects_ownership():
+        from services import shop_personality_effect as personality_effect
+        from services import shop_panel as panel
+        from services.shop_catalog import ProductKey
+        from services.shop_execution import ShopEffectRegistry
+        from tests.test_shop_panel import (
+            BUYER, CHAT as SHOP_CHAT, OTHER, NOW, FakeEffect,
+            _free_personality_values, add_effect, make_stack, setup,
+        )
+    
+        _reset_f1_panel_and_effects()
+        effects = ShopEffectRegistry()
+        add_effect(effects, ProductKey.PERSONALITY)
+        stack = setup(make_stack(effects=effects,
+                                 values=_free_personality_values()))
+        fake = FakeEffect(live=True)
+        personality_effect.set_default_effect(fake)
+        try:
+            result = await stack.service.start_purchase(
+                ProductKey.PERSONALITY, user_id=OTHER, chat_id=SHOP_CHAT,
+                duration_seconds=30 * 86400,
+                target={"chat_id": SHOP_CHAT, "text": "Пират"})
+            foreign_order = stack.orders.start_execution(
+                result.order.order_id, expected_version=result.order.version,
+                idempotency_key="f1-foreign-exec", now=NOW)
+            foreign_order = stack.orders.mark_delivered(
+                foreign_order.order_id, expected_version=foreign_order.version,
+                idempotency_key="f1-foreign-deliver",
+                execution_ref=f"directive:{foreign_order.order_id}", now=NOW)
+            stack.bot.sent = []
+            stack.bot.edited = []
+            queue_before = list(stack.queue.orders)
+            router = _router(bot=stack.bot)
+            ctx = _ctx(bot=stack.bot, query="Бот, останови смену личности",
+                       chat_id=SHOP_CHAT, user_id=BUYER)
+            out = json.loads(await router.dispatch(
+                "shop_service_request",
+                {"service_id": "personality", "service_action": "cancel"}, ctx))
+            assert out["status"] == "handled", out
+            assert out["service_action"] == "cancel"
+            assert out["effects_applied"] is False
+            assert fake.calls == []
+            stored = stack.store.get(foreign_order.order_id)
+>           assert panel.is_active(stored) is True
+E           AssertionError: assert False is True
+E            +  where False = <function is_active at 0x73e61e37e480>(Order(order_id='0ab29f4e97d1464ab4e941eb0b83c5a5', product_key=<ProductKey.PERSONALITY: 'personality'>, buyer_user_id=...datetime(2026, 12, 2, 12, 0, tzinfo=datetime.timezone.utc), reason='delivered', idempotency_key='f1-foreign-deliver'))))
+E            +    where <function is_active at 0x73e61e37e480> = <module 'services.shop_panel' from '/scratch/temp/intelligence/adminbot-3c68d624037f/tmp/opencode/base-829a835a0/services/shop_panel.py'>.is_active
+
+tests/test_shop_universal_agency_01_followup.py:1609: AssertionError
+------------------------------ Captured log call -------------------------------
+WARNING  services.shop_service:shop_service.py:1094 [shop] claim schema unavailable; legacy slot path
+_ TestGoodmorningQuantumSelection.test_new_media_file_is_discovered_without_restart _
+
+self = <tests.test_goodmorning.TestGoodmorningQuantumSelection object at 0x73e61d5ff920>
+bot = <AsyncMock id='127432171164528'>
+media_dir = PosixPath('/scratch/temp/intelligence/adminbot-3c68d624037f/tmp/pytest-of-node/pytest-2057/test_new_media_file_is_discove0/gm')
+tmp_path = PosixPath('/scratch/temp/intelligence/adminbot-3c68d624037f/tmp/pytest-of-node/pytest-2057/test_new_media_file_is_discove0')
+caplog = <_pytest.logging.LogCaptureFixture object at 0x73e61d4fa120>
+
+    @pytest.mark.asyncio
+    async def test_new_media_file_is_discovered_without_restart(
+            self, bot, media_dir, tmp_path, caplog):
+        """Пул перечитывается на каждой отправке: новый файл виден сразу."""
+        source = FakeRandomSource(default_index=None)  # всегда последний allowed
+        relay = self._relay(bot, media_dir, source, tmp_path)
+    
+        with caplog.at_level(logging.INFO):
+            assert await relay.send_goodmorning(chat_id=1) is True
+        first = _sent_media_name(bot)
+>       assert first == "b.mp4"          # allowed=[a,b] → индекс n-1
+        ^^^^^^^^^^^^^^^^^^^^^^^
+E       AssertionError: assert 'a.jpg' == 'b.mp4'
+E         
+E         - b.mp4
+E         + a.jpg
+
+tests/test_goodmorning.py:388: AssertionError
+------------------------------ Captured log call -------------------------------
+INFO     services.goodmorning_relay:goodmorning_relay.py:166 Goodmorning: scanned /scratch/temp/intelligence/adminbot-3c68d624037f/tmp/pytest-of-node/pytest-2057/test_new_media_file_is_discove0/gm — found 2 files: [('b.mp4', 'video'), ('a.jpg', 'photo')]
+INFO     services.goodmorning_relay:goodmorning_relay.py:418 Goodmorning: sent | chat_id=1 | file=a.jpg | type=photo | caption='❗️❗️❗️ РАБОЧИЙ КЛАСС, ВЫКАТЫВАЙТЕСЬ ИЗ КРОВАТОК, ГОРОД ЖДЁТ ВАШИХ ПОДВИГОВ' | media_pool=2 media_index=1 media_source=quantum media_draw_id=draw-1 media_fallback=None media_cycle=False | caption_pool=6 caption_index=5 caption_source=quantum caption_draw_id=draw-2 caption_fallback=None caption_cycle=False
+_ TestGoodmorningQuantumSelection.test_media_and_caption_draws_are_separate_and_recorded _
+
+self = <tests.test_goodmorning.TestGoodmorningQuantumSelection object at 0x73e61d5ffbf0>
+bot = <AsyncMock id='127432170540688'>
+media_dir = PosixPath('/scratch/temp/intelligence/adminbot-3c68d624037f/tmp/pytest-of-node/pytest-2057/test_media_and_caption_draws_a0/gm')
+tmp_path = PosixPath('/scratch/temp/intelligence/adminbot-3c68d624037f/tmp/pytest-of-node/pytest-2057/test_media_and_caption_draws_a0')
+caplog = <_pytest.logging.LogCaptureFixture object at 0x73e61d4c4200>
+
+    @pytest.mark.asyncio
+    async def test_media_and_caption_draws_are_separate_and_recorded(
+            self, bot, media_dir, tmp_path, caplog):
+        source = FakeRandomSource([1, 4])
+        relay = self._relay(bot, media_dir, source, tmp_path)
+    
+        with caplog.at_level(logging.INFO):
+            assert await relay.send_goodmorning(chat_id=7) is True
+    
+        purposes = [call["purpose"] for call in source.calls]
+        assert purposes == ["goodmorning_media", "goodmorning_caption"]
+        assert all(call["chat_id"] == 7 for call in source.calls)
+        # draw управляет выбором: index=1 → второй файл, index=4 → 5-я подпись
+>       assert _sent_media_name(bot) == "b.mp4"
+E       AssertionError: assert 'a.jpg' == 'b.mp4'
+E         
+E         - b.mp4
+E         + a.jpg
+
+tests/test_goodmorning.py:414: AssertionError
+------------------------------ Captured log call -------------------------------
+INFO     services.goodmorning_relay:goodmorning_relay.py:166 Goodmorning: scanned /scratch/temp/intelligence/adminbot-3c68d624037f/tmp/pytest-of-node/pytest-2057/test_media_and_caption_draws_a0/gm — found 2 files: [('b.mp4', 'video'), ('a.jpg', 'photo')]
+INFO     services.goodmorning_relay:goodmorning_relay.py:418 Goodmorning: sent | chat_id=7 | file=a.jpg | type=photo | caption='❗️❗️❗️ ПЕРМЯКИ, ЗАВОД ПЛАЧЕТ БЕЗ ВАС, ПОДНИМАЙТЕ ЖОПЫ И ТОПАЙТЕ НА СМЕНУ' | media_pool=2 media_index=1 media_source=quantum media_draw_id=draw-1 media_fallback=None media_cycle=False | caption_pool=6 caption_index=4 caption_source=quantum caption_draw_id=draw-2 caption_fallback=None caption_cycle=False
+_ TestGoodmorningQuantumSelection.test_no_repeats_within_cycle_then_pool_genuinely_exhausted _
+
+self = <tests.test_goodmorning.TestGoodmorningQuantumSelection object at 0x73e61d5fff20>
+bot = <AsyncMock id='127432139522224'>
+media_dir = PosixPath('/scratch/temp/intelligence/adminbot-3c68d624037f/tmp/pytest-of-node/pytest-2057/test_no_repeats_within_cycle_t0/gm')
+tmp_path = PosixPath('/scratch/temp/intelligence/adminbot-3c68d624037f/tmp/pytest-of-node/pytest-2057/test_no_repeats_within_cycle_t0')
+caplog = <_pytest.logging.LogCaptureFixture object at 0x73e61b6a5cd0>
+
+    @pytest.mark.asyncio
+    async def test_no_repeats_within_cycle_then_pool_genuinely_exhausted(
+            self, bot, media_dir, tmp_path, caplog):
+        source = FakeRandomSource(default_index=0)   # всегда первый allowed
+        relay = self._relay(bot, media_dir, source, tmp_path)
+    
+        sent = []
+        captions = []
+        with caplog.at_level(logging.INFO):
+            for _ in range(4):
+                assert await relay.send_goodmorning(chat_id=9) is True
+                sent.append(_sent_media_name(bot))
+                captions.append(_sent_caption(bot))
+                _reset_bot(bot)
+        state = json.loads((tmp_path / "state.json").read_text(encoding="utf-8"))
+        cycles = state["media"]["cycles"]
+    
+        # 1-й цикл: каждый файл ровно один раз (без повторов) …
+>       assert sent[:2] == ["a.jpg", "b.mp4"], sent
+E       AssertionError: ['b.mp4', 'a.jpg', 'b.mp4', 'a.jpg']
+E       assert ['b.mp4', 'a.jpg'] == ['a.jpg', 'b.mp4']
+E         
+E         At index 0 diff: 'b.mp4' != 'a.jpg'
+E         Use -v to get more diff
+
+tests/test_goodmorning.py:441: AssertionError
+------------------------------ Captured log call -------------------------------
+INFO     services.goodmorning_relay:goodmorning_relay.py:166 Goodmorning: scanned /scratch/temp/intelligence/adminbot-3c68d624037f/tmp/pytest-of-node/pytest-2057/test_no_repeats_within_cycle_t0/gm — found 2 files: [('b.mp4', 'video'), ('a.jpg', 'photo')]
+INFO     services.goodmorning_relay:goodmorning_relay.py:418 Goodmorning: sent | chat_id=9 | file=b.mp4 | type=video | caption='❗️❗️❗️ПАДЪЕМ НИГЕРЫ, ПОРА ТРЯСТИСЬ И СУЕТИТЬСЯ' | media_pool=2 media_index=0 media_source=quantum media_draw_id=draw-1 media_fallback=None media_cycle=False | caption_pool=6 caption_index=0 caption_source=quantum caption_draw_id=draw-2 caption_fallback=None caption_cycle=False
+INFO     services.goodmorning_relay:goodmorning_relay.py:166 Goodmorning: scanned /scratch/temp/intelligence/adminbot-3c68d624037f/tmp/pytest-of-node/pytest-2057/test_no_repeats_within_cycle_t0/gm — found 2 files: [('b.mp4', 'video'), ('a.jpg', 'photo')]
+INFO     services.goodmorning_relay:goodmorning_relay.py:418 Goodmorning: sent | chat_id=9 | file=a.jpg | type=photo | caption='❗️❗️❗️ ПЕРМЯКИ, ПОДНИМАЕМ ЖОПКИ, ПОРА ТОП ТОП ТОП НА ЗАВОДИК, НЕ ЗАБУДЬТЕ ПОСРАТЬ' | media_pool=2 media_index=1 media_source=quantum media_draw_id=draw-3 media_fallback=None media_cycle=False | caption_pool=6 caption_index=1 caption_source=quantum caption_draw_id=draw-4 caption_fallback=None caption_cycle=False
+INFO     services.goodmorning_relay:goodmorning_relay.py:166 Goodmorning: scanned /scratch/temp/intelligence/adminbot-3c68d624037f/tmp/pytest-of-node/pytest-2057/test_no_repeats_within_cycle_t0/gm — found 2 files: [('b.mp4', 'video'), ('a.jpg', 'photo')]
+INFO     services.goodmorning_relay:goodmorning_relay.py:418 Goodmorning: sent | chat_id=9 | file=b.mp4 | type=video | caption='❗️❗️❗️ АХАХАХ ПЕРМЯКИ КРЯХТЯТ ПОДНИМАЮТСЯ С КРОВАТОК, ПОСМОТРИТЕ НА ЭТИХ ЛОШКОВ' | media_pool=2 media_index=0 media_source=quantum media_draw_id=draw-5 media_fallback=None media_cycle=True | caption_pool=6 caption_index=2 caption_source=quantum caption_draw_id=draw-6 caption_fallback=None caption_cycle=False
+INFO     services.goodmorning_relay:goodmorning_relay.py:166 Goodmorning: scanned /scratch/temp/intelligence/adminbot-3c68d624037f/tmp/pytest-of-node/pytest-2057/test_no_repeats_within_cycle_t0/gm — found 2 files: [('b.mp4', 'video'), ('a.jpg', 'photo')]
+INFO     services.goodmorning_relay:goodmorning_relay.py:418 Goodmorning: sent | chat_id=9 | file=a.jpg | type=photo | caption='❗️❗️❗️ ПОДЪЁМ, ЧУВАКИ, СОЛНЦЕ УЖЕ НАД ЗАВОДОМ, А ВЫ ВСЁ ДРЫХНЕТЕ' | media_pool=2 media_index=1 media_source=quantum media_draw_id=draw-7 media_fallback=None media_cycle=False | caption_pool=6 caption_index=3 caption_source=quantum caption_draw_id=draw-8 caption_fallback=None caption_cycle=False
+___ TestGoodmorningQuantumSelection.test_failed_send_does_not_consume_cycle ____
+
+self = <tests.test_goodmorning.TestGoodmorningQuantumSelection object at 0x73e61d5ffc80>
+bot = <AsyncMock id='127432199174912'>
+media_dir = PosixPath('/scratch/temp/intelligence/adminbot-3c68d624037f/tmp/pytest-of-node/pytest-2057/test_failed_send_does_not_cons0/gm')
+tmp_path = PosixPath('/scratch/temp/intelligence/adminbot-3c68d624037f/tmp/pytest-of-node/pytest-2057/test_failed_send_does_not_cons0')
+
+    @pytest.mark.asyncio
+    async def test_failed_send_does_not_consume_cycle(self, bot, media_dir,
+                                                      tmp_path):
+        bot.send_photo.side_effect = RuntimeError("telegram down")
+        source = FakeRandomSource(default_index=0)
+        relay = self._relay(bot, media_dir, source, tmp_path)
+    
+>       assert await relay.send_goodmorning(chat_id=1) is False
+E       assert True is False
+
+tests/test_goodmorning.py:518: AssertionError
+_______ TestGoodmorningQuantumSelection.test_unreadable_state_falls_open _______
+
+self = <tests.test_goodmorning.TestGoodmorningQuantumSelection object at 0x73e61d5ff8c0>
+bot = <AsyncMock id='127432199172176'>
+media_dir = PosixPath('/scratch/temp/intelligence/adminbot-3c68d624037f/tmp/pytest-of-node/pytest-2057/test_unreadable_state_falls_op0/gm')
+tmp_path = PosixPath('/scratch/temp/intelligence/adminbot-3c68d624037f/tmp/pytest-of-node/pytest-2057/test_unreadable_state_falls_op0')
+
+    @pytest.mark.asyncio
+    async def test_unreadable_state_falls_open(self, bot, media_dir, tmp_path):
+        state_path = tmp_path / "state.json"
+        state_path.write_text("{not json", encoding="utf-8")
+        relay = GoodmorningRelay(bot, str(media_dir),
+                                 random_source=FakeRandomSource(default_index=0),
+                                 state_path=state_path)
+    
+        assert await relay.send_goodmorning(chat_id=1) is True
+>       assert _sent_media_name(bot) == "a.jpg"
+E       AssertionError: assert 'b.mp4' == 'a.jpg'
+E         
+E         - a.jpg
+E         + b.mp4
+
+tests/test_goodmorning.py:534: AssertionError
+------------------------------ Captured log call -------------------------------
+WARNING  services.goodmorning_relay:goodmorning_relay.py:186 Goodmorning: rotation state unreadable — новый цикл | path=/scratch/temp/intelligence/adminbot-3c68d624037f/tmp/pytest-of-node/pytest-2057/test_unreadable_state_falls_op0/state.json
+_ TestGoodmorningQuantumSelection.test_default_source_is_project_random_service _
+
+self = <tests.test_goodmorning.TestGoodmorningQuantumSelection object at 0x73e61d600bf0>
+bot = <AsyncMock id='127432196730960'>
+media_dir = PosixPath('/scratch/temp/intelligence/adminbot-3c68d624037f/tmp/pytest-of-node/pytest-2057/test_default_source_is_project0/gm')
+tmp_path = PosixPath('/scratch/temp/intelligence/adminbot-3c68d624037f/tmp/pytest-of-node/pytest-2057/test_default_source_is_project0')
+
+    @pytest.mark.asyncio
+    async def test_default_source_is_project_random_service(
+            self, bot, media_dir, tmp_path):
+        """Без DI relay берёт ЕДИНСТВЕННЫЙ контур — mca_random_source.get_service."""
+        fake = FakeRandomSource(default_index=1)
+        with patch("services.mca_random_source.get_service",
+                   return_value=fake) as getter:
+            relay = GoodmorningRelay(bot, str(media_dir),
+                                     state_path=tmp_path / "state.json")
+            assert await relay.send_goodmorning(chat_id=1) is True
+    
+        getter.assert_called()
+        assert [c["purpose"] for c in fake.calls] == [
+            "goodmorning_media", "goodmorning_caption"]
+        # в журнал уходят кандидаты пула (воспроизводимость выбора)
+>       assert fake.calls[0]["candidates"] == ["a.jpg", "b.mp4"]
+E       AssertionError: assert ['b.mp4', 'a.jpg'] == ['a.jpg', 'b.mp4']
+E         
+E         At index 0 diff: 'b.mp4' != 'a.jpg'
+E         Use -v to get more diff
+
+tests/test_goodmorning.py:553: AssertionError
+_ TestGoodmorningQuantumSelection.test_draw_candidates_exclude_used_items_in_cycle _
+
+self = <tests.test_goodmorning.TestGoodmorningQuantumSelection object at 0x73e61d600620>
+bot = <AsyncMock id='127432199171600'>
+media_dir = PosixPath('/scratch/temp/intelligence/adminbot-3c68d624037f/tmp/pytest-of-node/pytest-2057/test_draw_candidates_exclude_u0/gm')
+tmp_path = PosixPath('/scratch/temp/intelligence/adminbot-3c68d624037f/tmp/pytest-of-node/pytest-2057/test_draw_candidates_exclude_u0')
+
+    @pytest.mark.asyncio
+    async def test_draw_candidates_exclude_used_items_in_cycle(
+            self, bot, media_dir, tmp_path):
+        source = FakeRandomSource(default_index=0)
+        relay = self._relay(bot, media_dir, source, tmp_path)
+    
+        assert await relay.send_goodmorning(chat_id=1) is True
+        _reset_bot(bot)
+        assert await relay.send_goodmorning(chat_id=1) is True
+        _reset_bot(bot)
+    
+>       assert source.calls[0]["candidates"] == ["a.jpg", "b.mp4"]
+E       AssertionError: assert ['b.mp4', 'a.jpg'] == ['a.jpg', 'b.mp4']
+E         
+E         At index 0 diff: 'b.mp4' != 'a.jpg'
+E         Use -v to get more diff
+
+tests/test_goodmorning.py:566: AssertionError
+______ TestSingleCompositionPoint.test_two_call_stage2_uses_single_point _______
+
+self = <tests.test_asap_fc_voice01_verbalizer.TestSingleCompositionPoint object at 0x73e61ec08110>
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x73e61d876660>
+owner_layers = {'core': 'ЯДРО-МАРКЕР-VOICE01', 'expression': '<Expression_Settings>\nМАРКЕР-ВЫРАЖЕНИЯ-VOICE01\n</Expression_Settings>'}
+
+    @pytest.mark.asyncio
+    async def test_two_call_stage2_uses_single_point(self, monkeypatch,
+                                                     owner_layers):
+        service, cap = _two_call(monkeypatch, _analyst_json())
+        await service._check_claim_two_call(
+            "тезис", "USER", "", "RESULTS", CHAT_ID, 1000)
+        system = cap.messages[0]["content"]
+>       _assert_single_owner_layers(system)
+
+tests/test_asap_fc_voice01_verbalizer.py:332: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+system = 'СИСТЕМНАЯ РОЛЬ:\nТы - публичный голос живого участника спора, а не составитель отчета. Ты получаешь проверенный разбо...ественно вписывается в разговор. Не добавляй ругательства специально и не делай их обязательной частью каждого ответа.'
+
+    def _assert_single_owner_layers(system: str) -> None:
+        """Ровно один Core/Expression и финальный контракт Expression последним."""
+>       assert system.count(CORE_MARKER) == 1, "Core продублирован"
+E       AssertionError: Core продублирован
+E       assert 0 == 1
+E        +  where 0 = <built-in method count of str object at 0xa33f120>('ЯДРО-МАРКЕР-VOICE01')
+E        +    where <built-in method count of str object at 0xa33f120> = 'СИСТЕМНАЯ РОЛЬ:\nТы - публичный голос живого участника спора, а не составитель отчета. Ты получаешь проверенный разбо...ественно вписывается в разговор. Не добавляй ругательства специально и не делай их обязательной частью каждого ответа.'.count
+
+tests/test_asap_fc_voice01_verbalizer.py:182: AssertionError
+____ TestSingleCompositionPoint.test_temporal_verbalizer_uses_single_point _____
+
+self = <tests.test_asap_fc_voice01_verbalizer.TestSingleCompositionPoint object at 0x73e61ec08710>
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x73e61d877f80>
+owner_layers = {'core': 'ЯДРО-МАРКЕР-VOICE01', 'expression': '<Expression_Settings>\nМАРКЕР-ВЫРАЖЕНИЯ-VOICE01\n</Expression_Settings>'}
+
+    @pytest.mark.asyncio
+    async def test_temporal_verbalizer_uses_single_point(self, monkeypatch,
+                                                        owner_layers):
+        cap = _capture(monkeypatch)
+        service = fs.FactCheckService(None, None, None)
+        await service._temporal_verbalize(_env(), _temporal_verdict(), False,
+                                         None)
+        system = cap.messages[0]["content"]
+>       _assert_single_owner_layers(system)
+
+tests/test_asap_fc_voice01_verbalizer.py:348: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+system = 'СИСТЕМНАЯ РОЛЬ:\nТы - публичный голос живого участника спора, а не составитель отчета. Ты получаешь проверенный разбо...ественно вписывается в разговор. Не добавляй ругательства специально и не делай их обязательной частью каждого ответа.'
+
+    def _assert_single_owner_layers(system: str) -> None:
+        """Ровно один Core/Expression и финальный контракт Expression последним."""
+>       assert system.count(CORE_MARKER) == 1, "Core продублирован"
+E       AssertionError: Core продублирован
+E       assert 0 == 1
+E        +  where 0 = <built-in method count of str object at 0xa0878a0>('ЯДРО-МАРКЕР-VOICE01')
+E        +    where <built-in method count of str object at 0xa0878a0> = 'СИСТЕМНАЯ РОЛЬ:\nТы - публичный голос живого участника спора, а не составитель отчета. Ты получаешь проверенный разбо...ественно вписывается в разговор. Не добавляй ругательства специально и не делай их обязательной частью каждого ответа.'.count
+
+tests/test_asap_fc_voice01_verbalizer.py:182: AssertionError
+------------------------------ Captured log call -------------------------------
+WARNING  services.factcheck_service:factcheck_service.py:6361 [factcheck] writer semantic verify failed
+Traceback (most recent call last):
+  File "/scratch/temp/intelligence/adminbot-3c68d624037f/tmp/opencode/base-829a835a0/services/factcheck_service.py", line 6359, in _temporal_verbalize
+    vres = await verify_fn(**v_kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/scratch/temp/intelligence/adminbot-3c68d624037f/tmp/opencode/base-829a835a0/services/factcheck_service.py", line 4304, in verify_factcheck_writer
+    return await sem.verify_writer_text(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/scratch/temp/intelligence/adminbot-3c68d624037f/tmp/opencode/base-829a835a0/services/factcheck_semantics.py", line 4144, in verify_writer_text
+    payload = await _call_json(
+              ^^^^^^^^^^^^^^^^^
+  File "/scratch/temp/intelligence/adminbot-3c68d624037f/tmp/opencode/base-829a835a0/services/factcheck_semantics.py", line 1003, in _call_json
+    raise SemanticError("llm_unavailable")
+services.factcheck_semantics.SemanticError: llm_unavailable
+WARNING  services.factcheck_service:factcheck_service.py:6526 [factcheck] writer answer rejected by semantic verification | chat=-100900 | action=verified_only
+WARNING  services.mca_events:mca_events.py:736 mca_event=temporal_verbalize | ts=1798882827 | event_name=temporal_verbalize | outcome=failed | level=WARN | component=turn_payload | stage=temporal_verbalize | chat_id=-100900 | usage_json={"status": "error", "finish_reason": "semantic_verification_rejected", "clock": {"clock_included": false, "skip_reason": "no_time_block"}, "decision": "writer=rejected;unverified_draft=blocked"}
+_ TestSingleCompositionPoint.test_temporal_verbalizer_keeps_speech_base_layer __
+
+self = <tests.test_asap_fc_voice01_verbalizer.TestSingleCompositionPoint object at 0x73e61ec01670>
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x73e61d844290>
+owner_layers = {'core': 'ЯДРО-МАРКЕР-VOICE01', 'expression': '<Expression_Settings>\nМАРКЕР-ВЫРАЖЕНИЯ-VOICE01\n</Expression_Settings>'}
+
+    @pytest.mark.asyncio
+    async def test_temporal_verbalizer_keeps_speech_base_layer(self, monkeypatch,
+                                                               owner_layers):
+        """`<Speech_Base>` — отдельный слой манеры/длины/достоверности.
+    
+        До правки его добавлял `speech_owner_block`; теперь — единая точка
+        сборки, но слой сохранён и присутствует ровно один раз.
+        """
+        cap = _capture(monkeypatch)
+        service = fs.FactCheckService(None, None, None)
+        await service._temporal_verbalize(_env(), _temporal_verdict(), False,
+                                         None)
+        system = cap.messages[0]["content"]
+>       _assert_single_owner_layers(system)
+
+tests/test_asap_fc_voice01_verbalizer.py:382: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+system = 'СИСТЕМНАЯ РОЛЬ:\nТы - публичный голос живого участника спора, а не составитель отчета. Ты получаешь проверенный разбо...ественно вписывается в разговор. Не добавляй ругательства специально и не делай их обязательной частью каждого ответа.'
+
+    def _assert_single_owner_layers(system: str) -> None:
+        """Ровно один Core/Expression и финальный контракт Expression последним."""
+>       assert system.count(CORE_MARKER) == 1, "Core продублирован"
+E       AssertionError: Core продублирован
+E       assert 0 == 1
+E        +  where 0 = <built-in method count of str object at 0xa1a24e0>('ЯДРО-МАРКЕР-VOICE01')
+E        +    where <built-in method count of str object at 0xa1a24e0> = 'СИСТЕМНАЯ РОЛЬ:\nТы - публичный голос живого участника спора, а не составитель отчета. Ты получаешь проверенный разбо...ественно вписывается в разговор. Не добавляй ругательства специально и не делай их обязательной частью каждого ответа.'.count
+
+tests/test_asap_fc_voice01_verbalizer.py:182: AssertionError
+------------------------------ Captured log call -------------------------------
+WARNING  services.factcheck_service:factcheck_service.py:6361 [factcheck] writer semantic verify failed
+Traceback (most recent call last):
+  File "/scratch/temp/intelligence/adminbot-3c68d624037f/tmp/opencode/base-829a835a0/services/factcheck_service.py", line 6359, in _temporal_verbalize
+    vres = await verify_fn(**v_kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/scratch/temp/intelligence/adminbot-3c68d624037f/tmp/opencode/base-829a835a0/services/factcheck_service.py", line 4304, in verify_factcheck_writer
+    return await sem.verify_writer_text(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/scratch/temp/intelligence/adminbot-3c68d624037f/tmp/opencode/base-829a835a0/services/factcheck_semantics.py", line 4144, in verify_writer_text
+    payload = await _call_json(
+              ^^^^^^^^^^^^^^^^^
+  File "/scratch/temp/intelligence/adminbot-3c68d624037f/tmp/opencode/base-829a835a0/services/factcheck_semantics.py", line 1003, in _call_json
+    raise SemanticError("llm_unavailable")
+services.factcheck_semantics.SemanticError: llm_unavailable
+WARNING  services.factcheck_service:factcheck_service.py:6526 [factcheck] writer answer rejected by semantic verification | chat=-100900 | action=verified_only
+WARNING  services.mca_events:mca_events.py:736 mca_event=temporal_verbalize | ts=1798882827 | event_name=temporal_verbalize | outcome=failed | level=WARN | component=turn_payload | stage=temporal_verbalize | chat_id=-100900 | usage_json={"status": "error", "finish_reason": "semantic_verification_rejected", "clock": {"clock_included": false, "skip_reason": "no_time_block"}, "decision": "writer=rejected;unverified_draft=blocked"}
+________ TestSingleCompositionPoint.test_single_route_uses_single_point ________
+
+self = <tests.test_asap_fc_voice01_verbalizer.TestSingleCompositionPoint object at 0x73e61ec01cd0>
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x73e61d8f1850>
+owner_layers = {'core': 'ЯДРО-МАРКЕР-VOICE01', 'expression': '<Expression_Settings>\nМАРКЕР-ВЫРАЖЕНИЯ-VOICE01\n</Expression_Settings>'}
+
+    @pytest.mark.asyncio
+    async def test_single_route_uses_single_point(self, monkeypatch,
+                                                  owner_layers):
+        monkeypatch.setattr(Settings, "SYSTEM2_FACTCHECK_ENABLED", False)
+        llm = MagicMock()
+        llm.generate = AsyncMock(return_value="ответ")
+        service = fs.FactCheckService(MagicMock(), llm, None)
+>       await service._check_claim_pipeline("тезис", chat_id=CHAT_ID,
+                                           search_results="выдача")
+
+tests/test_asap_fc_voice01_verbalizer.py:393: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <services.factcheck_service.FactCheckService object at 0x73e61d83d220>
+target_text = 'тезис', user_hint = None, forward_source = None
+chat_id = -100900, chat_context = None, search_results = 'выдача'
+retrieval = None
+
+    async def _check_claim_pipeline(
+        self,
+        target_text: str,
+        user_hint: str | None = None,
+        forward_source: str | None = None,
+        chat_id: int | None = None,
+        chat_context: str | None = None,
+        search_results: str | None = None,
+        retrieval=None,
+    ) -> str:
+        """Фактчек-пайплайн (10.22, ADR-1022-3): агрегатор → (System 2:
+        Аналитик JSON → Вербализатор) либо одиночный путь 10.21.
+    
+        * ``SYSTEM2_FACTCHECK_ENABLED`` ON → два физических вызова; при
+          невалидном JSON/провале Stage-2/исчерпании validator-loop — fallback
+          на одиночный путь (пользователь ВСЕГДА получает ответ).
+        * OFF → байт-в-байт 10.21 (один вызов `self.llm.generate`/tool-loop).
+        * ``search_results`` (W6): готовая выдача единого retrieval-контура
+          v2 → агрегатор не вызывается; None → прежний поиск байт-в-байт.
+        Raises: AllSearchEnginesFailedException (поиск) / LLMError (LLM)."""
+        # F7 (ADR-1023-7 D4): один сквозной id на вердикт фактчека.
+        correlation_id = usage_events.new_correlation_id()
+        # T-619: лимит и промпт — горячие точки (ConfigCache с settings-фолбеком)
+        max_symbols = hot.get("limits.factcheck_max_symbols",
+                              settings.FACTCHECK_MAX_SYMBOLS)
+        # SOUL-1 (W1 fix-pass, BLOCKER-2): единый резолвер реестра —
+        # persisted-значение канона проходит провенанс/вычистку legacy-речи.
+        system_prompt = resolve_prompt("prompts.factcheck_system_prompt",
+                                       FACTCHECK_SYSTEM_PROMPT)
+        # P0-R05-FC: non-empty search_results alone is not proof of a fresh
+        # provider call.  Reuse in-run retrieval only when it carries an actual
+        # provider trace (or an explicit safe query block); otherwise search.
+        verified_reuse = False
+        if retrieval is not None:
+            provider_calls = tuple(getattr(retrieval, "provider_calls", ()) or ())
+            if provider_calls or bool(getattr(retrieval, "search_blocked", False)):
+                verified_reuse = True
+        if verified_reuse:
+            results = str(getattr(retrieval, "search_text", "") or "")
+        elif search_results is None or True:
+>           results = await self.aggregator.search(target_text, max_symbols)
+                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E           TypeError: object MagicMock can't be used in 'await' expression
+
+services/factcheck_service.py:4585: TypeError
+________ TestSingleCompositionPoint.test_short_reply_uses_single_point _________
+
+self = <tests.test_asap_fc_voice01_verbalizer.TestSingleCompositionPoint object at 0x73e61ec036e0>
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x73e61d843710>
+owner_layers = {'core': 'ЯДРО-МАРКЕР-VOICE01', 'expression': '<Expression_Settings>\nМАРКЕР-ВЫРАЖЕНИЯ-VOICE01\n</Expression_Settings>'}
+
+    @pytest.mark.asyncio
+    async def test_short_reply_uses_single_point(self, monkeypatch,
+                                                 owner_layers):
+        service = MagicMock()
+        service.llm.generate = AsyncMock(return_value="какой именно тезис?")
+        await orch.persona_short_reply(
+            service, CHAT_ID,
+            instruction="ответь одной короткой репликой",
+            situation="два спора в контексте",
+            fallback_phrases=("уточни",))
+        system = service.llm.generate.await_args_list[0].args[0][0]["content"]
+>       _assert_single_owner_layers(system)
+
+tests/test_asap_fc_voice01_verbalizer.py:411: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+system = 'ответь одной короткой репликой\n\n<Speech_Base>\nРазговаривай естественно, как обычный участник чата. Отвечай сразу п...ественно вписывается в разговор. Не добавляй ругательства специально и не делай их обязательной частью каждого ответа.'
+
+    def _assert_single_owner_layers(system: str) -> None:
+        """Ровно один Core/Expression и финальный контракт Expression последним."""
+>       assert system.count(CORE_MARKER) == 1, "Core продублирован"
+E       AssertionError: Core продублирован
+E       assert 0 == 1
+E        +  where 0 = <built-in method count of str object at 0xa393820>('ЯДРО-МАРКЕР-VOICE01')
+E        +    where <built-in method count of str object at 0xa393820> = 'ответь одной короткой репликой\n\n<Speech_Base>\nРазговаривай естественно, как обычный участник чата. Отвечай сразу п...ественно вписывается в разговор. Не добавляй ругательства специально и не делай их обязательной частью каждого ответа.'.count
+
+tests/test_asap_fc_voice01_verbalizer.py:182: AssertionError
+____ TestDirectNotRegressed.test_direct_and_factcheck_get_same_owner_bytes _____
+
+self = <tests.test_asap_fc_voice01_verbalizer.TestDirectNotRegressed object at 0x73e61ec007a0>
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x73e61efc36b0>
+owner_layers = {'core': 'ЯДРО-МАРКЕР-VOICE01', 'expression': '<Expression_Settings>\nМАРКЕР-ВЫРАЖЕНИЯ-VOICE01\n</Expression_Settings>'}
+
+    @pytest.mark.asyncio
+    async def test_direct_and_factcheck_get_same_owner_bytes(self, monkeypatch,
+                                                             owner_layers):
+        fact, _m = await pc.compose_speech_system(
+            chat_id=CHAT_ID, writer="factcheck_verbalizer",
+            base_prompt=fp.FACTCHECK_VERBALIZER_SYSTEM_PROMPT,
+            base_source="code", include_mode_block=False,
+            identity_skipped="duplicate_of_persona",
+            plan_skip="no_l1_plan_in_genre",
+            humor_skip="genre_argued_analysis", include_speech_base=True)
+        direct, _m2 = await pc.compose_speech_system(
+            chat_id=CHAT_ID, writer="l2_writer", base_prompt="БАЗА DIRECT",
+            base_source="code")
+        for marker in (CORE_MARKER, EXPR_MARKER):
+            # байты слоя владельца идентичны, но каждое вхождение одно
+>           assert fact.count(marker) == 1
+E           AssertionError: assert 0 == 1
+E            +  where 0 = <built-in method count of str object at 0xa0dc4c0>('ЯДРО-МАРКЕР-VOICE01')
+E            +    where <built-in method count of str object at 0xa0dc4c0> = 'СИСТЕМНАЯ РОЛЬ:\nТы - публичный голос живого участника спора, а не составитель отчета. Ты получаешь проверенный разбо...ественно вписывается в разговор. Не добавляй ругательства специально и не делай их обязательной частью каждого ответа.'.count
+
+tests/test_asap_fc_voice01_verbalizer.py:729: AssertionError
+=============================== warnings summary ===============================
+../../../../../../r05-venv312/lib/python3.12/site-packages/urllib3/contrib/socks.py:50
+  /scratch/r05-venv312/lib/python3.12/site-packages/urllib3/contrib/socks.py:50: DependencyWarning: SOCKS support in urllib3 requires the installation of optional dependencies: specifically, PySocks.  For more information, see https://urllib3.readthedocs.io/en/latest/advanced-usage.html#socks-proxies
+    warnings.warn(
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED tests/test_shop_panel.py::test_active_personality_can_be_stopped_by_owner_and_foreign_denied
+FAILED tests/test_shop_universal_agency_01_followup.py::test_f1_tool_cancel_respects_ownership
+FAILED tests/test_goodmorning.py::TestGoodmorningQuantumSelection::test_new_media_file_is_discovered_without_restart
+FAILED tests/test_goodmorning.py::TestGoodmorningQuantumSelection::test_media_and_caption_draws_are_separate_and_recorded
+FAILED tests/test_goodmorning.py::TestGoodmorningQuantumSelection::test_no_repeats_within_cycle_then_pool_genuinely_exhausted
+FAILED tests/test_goodmorning.py::TestGoodmorningQuantumSelection::test_failed_send_does_not_consume_cycle
+FAILED tests/test_goodmorning.py::TestGoodmorningQuantumSelection::test_unreadable_state_falls_open
+FAILED tests/test_goodmorning.py::TestGoodmorningQuantumSelection::test_default_source_is_project_random_service
+FAILED tests/test_goodmorning.py::TestGoodmorningQuantumSelection::test_draw_candidates_exclude_used_items_in_cycle
+FAILED tests/test_asap_fc_voice01_verbalizer.py::TestSingleCompositionPoint::test_two_call_stage2_uses_single_point
+FAILED tests/test_asap_fc_voice01_verbalizer.py::TestSingleCompositionPoint::test_temporal_verbalizer_uses_single_point
+FAILED tests/test_asap_fc_voice01_verbalizer.py::TestSingleCompositionPoint::test_temporal_verbalizer_keeps_speech_base_layer
+FAILED tests/test_asap_fc_voice01_verbalizer.py::TestSingleCompositionPoint::test_single_route_uses_single_point
+FAILED tests/test_asap_fc_voice01_verbalizer.py::TestSingleCompositionPoint::test_short_reply_uses_single_point
+FAILED tests/test_asap_fc_voice01_verbalizer.py::TestDirectNotRegressed::test_direct_and_factcheck_get_same_owner_bytes
+15 failed, 39 passed, 1 warning in 4.17s
