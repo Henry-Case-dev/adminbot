@@ -1,0 +1,20 @@
+### tests/js/round1025_f6_analytics_memory_test.js
+  code: 'ERR_ASSERTION',
+  actual: false,
+  expected: true,
+  operator: '==',
+  diff: 'simple'
+}
+
+Node.js v22.24.0
+rc=1
+### tests/js/round1024_nodeflow_test.js
+  code: 'ERR_ASSERTION',
+  actual: false,
+  expected: true,
+  operator: '==',
+  diff: 'simple'
+}
+
+Node.js v22.24.0
+rc=1
