@@ -18,7 +18,7 @@ deletions). Key blobs at release candidate:
 - `web/api/routes.py` `16572ee0874dc46ae1a6e0f7756a2c63f537816a`
 - `web/static/app.css` `e682e2e851b0916d3233985dbfbdb1e261fab528`
 - `services/llm_probe.py` `cdb3a1e57c2c2c6238061b36b0f912202dd7530e`
-- `services/llm_client.py` `e915785d103bcfb8a8c7d112bb55e4b710edda98`
+- `services/llm_client.py` `cc3fe7aa4d9cfa6cb7a1645feddab54f22e6fea7`
 - `services/chat_keys.py` `9a6e0712956e4f4dbc140c9a24c13168b6af1630`
 - `services/status_service.py` `cf8bdcd49067c963b6c9dba1c5d93dbb017af7c0`
 - `services/config_cache.py` `13f2263d143e9d729290dbd93a85b17d532b4752`
@@ -47,3 +47,17 @@ Release metadata commit additionally updates `CHANGELOG.md`, `README.md`,
   shared `provider_routing` resolver). `web/` unchanged; `APP_VERSION = "2.58.392"`.
 - Final verdict: `REVIEW_VERDICT.md` (APPROVED / READY_TO_SHIP); independent
   clean-candidate executor log: `checks/independent-delta-bb6ea.txt`.
+
+## Review delta fixes (NEEDS_FIXES closure)
+
+- Reviewer NEEDS_FIXES по `92b46f6f6`: (1) BYOK test double без `base_url` и широкий
+  `except Exception` fail-open, маскировавший `TypeError`; (2) устаревшие UI-ассерты
+  `secret-field__mask`.
+- Fix 1: `687a5903c63fa66103fb0d66b85a8508a8a9835e` — сужение fail-open, обновление
+  doubles, 2 регрессионных теста BYOK и UI-маркеров secret-field.
+- Fix 2: `bb6ea993003ed7889c8e61131331c97a3129890e` — `_byok_infrastructure_error_types`
+  (asyncpg/storage/cache классы) + 2 теста, синхронизация `test_embeddings_read_path_hot`
+  с общим `provider_routing`.
+- Итоговый продукт/тесты candidate: `bb6ea993003ed7889c8e61131331c97a3129890e`
+  (независимо одобрен; см. `REVIEW_VERDICT.md`). `services/llm_client.py` blob в
+  кандидате: `cc3fe7aa4d9cfa6cb7a1645feddab54f22e6fea7`.
