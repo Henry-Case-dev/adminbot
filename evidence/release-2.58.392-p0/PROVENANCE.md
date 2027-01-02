@@ -35,3 +35,15 @@ Release metadata commit additionally updates `CHANGELOG.md`, `README.md`,
 - P0-1 harness scripts copied from `/workspace/adminbot/evidence/review-source-inputs-p0-admin-model-keys-2026-12-25-r4/checks/scripts` (adapted only ROOT/output paths); P0-1 backend/browser scripts adapted from r3 review scripts into temporary run dirs with separate control dirs and synthetic keys.
 - P0-3 Playwright script: `evidence/p0-admin-secret-ux-2026-12-29/check_ui.py` (unchanged), output in `p03-ui/`.
 - Python `/scratch/r05-venv312/bin/python`, Chromium `/usr/bin/chromium`; all checks in isolated container; no production/SSH/deploy, no real secrets.
+
+## Final reviewed candidate after NEEDS_FIXES
+
+- Final reviewed product/test candidate (2.58.392, `release/2.58.392-p0`):
+  `bb6ea993003ed7889c8e61131331c97a3129890e`
+- Independent-review correction delta over `92b46f6f6` (5 files): `687a5903c`
+  (narrow BYOK fail-open, update doubles and UI secret-field contracts, add
+  regressions) and `bb6ea9930` (cover PG/storage/cache infra errors in fail-open
+  with contract-error propagation; align `test_embeddings_read_path_hot` with
+  shared `provider_routing` resolver). `web/` unchanged; `APP_VERSION = "2.58.392"`.
+- Final verdict: `REVIEW_VERDICT.md` (APPROVED / READY_TO_SHIP); independent
+  clean-candidate executor log: `checks/independent-delta-bb6ea.txt`.
