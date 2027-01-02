@@ -1,0 +1,65 @@
+{
+  "environment": {
+    "backend": "real FastAPI + fake PG + fake provider 31991/31993",
+    "browser": "Chromium /usr/bin/chromium",
+    "production_touched": false
+  },
+  "checks": [
+    {
+      "name": "Vision UI draft with empty base/key resolves inherited main route",
+      "passed": true,
+      "detail": {
+        "api": {
+          "ok": true,
+          "capability": "ok",
+          "model": "vision-ui-inherit-model",
+          "draft": true,
+          "source": "draft",
+          "visible_reason": "Распознавание работает",
+          "user_message": "",
+          "error_category": ""
+        },
+        "ui": {
+          "blockState": "● Доступна",
+          "blockDetail": "Распознавание работает · задержка 45 мс · проверено 25.12.2026, 09:34:47"
+        },
+        "provider_calls": [
+          {
+            "model": "vision-ui-inherit-model",
+            "path": "/v1/chat/completions"
+          }
+        ]
+      }
+    },
+    {
+      "name": "Vision UI displays success result without raw secret",
+      "passed": true,
+      "detail": {
+        "state": "● Доступна",
+        "detail": "Распознавание работает · задержка 45 мс · проверено 25.12.2026, 09:34:47",
+        "toasts": [
+          "Подключение OK: OK · vision-ui-inherit-model · изображение поддерживается"
+        ]
+      }
+    },
+    {
+      "name": "Vision UI draft new host without key shows user_message/visible_reason",
+      "passed": true,
+      "detail": {
+        "api": {
+          "ok": false,
+          "error_category": "missing_api_key",
+          "user_message": "Укажите API-ключ для нового адреса сервера.",
+          "visible_reason": "Укажите API-ключ для нового адреса сервера.",
+          "detail": "Укажите API-ключ для нового адреса сервера."
+        },
+        "ui_state": "■ Ошибка конфигурации",
+        "ui_detail": "Укажите API-ключ для нового адреса сервера. · проверено 25.12.2026, 09:34:56",
+        "toasts": [
+          "Ошибка подключения: Укажите API-ключ для нового адреса сервера."
+        ]
+      }
+    }
+  ],
+  "failures": []
+}

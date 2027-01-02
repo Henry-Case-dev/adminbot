@@ -1,0 +1,578 @@
+{
+  "candidate": "915f5d29a378f540cf2ba4b6ac5f4102e52dc05c",
+  "checks": [
+    {
+      "name": "initial embedding config save returns 200",
+      "passed": true,
+      "detail": {
+        "status": 200,
+        "text": "{\"updated\":[\"models.embedding_model_name\",\"models.embedding_base_url\",\"keys.embedding_api_key\",\"models.embedding_fallback_base_url\",\"models.embedding_fallback_model\",\"models.embedding_fallback1_base_url\",\"models.embedding_fallback1_model\",\"models.embedding_fallback2_base_url\",\"models.embedding_fallback2_model\",\"keys.embedding_fallback_api_key\",\"keys.embedding_fallback_api_key_2\"],\"secret_states\":{"
+      }
+    },
+    {
+      "name": "saved draft fb1 uses fb1 endpoint/model/key",
+      "passed": true,
+      "detail": {
+        "res": {
+          "ok": true,
+          "http_status": 200,
+          "latency_ms": 0,
+          "model": "fb1-model",
+          "checked_at": "2026-12-25T00:00:00Z",
+          "status": "ok",
+          "draft": true
+        },
+        "calls": []
+      }
+    },
+    {
+      "name": "saved non-draft fb1 uses fb1 endpoint/model/key",
+      "passed": true,
+      "detail": {
+        "res": {
+          "ok": true,
+          "http_status": 200,
+          "latency_ms": 0,
+          "model": "fb1-model",
+          "checked_at": "2026-12-25T00:00:00Z",
+          "status": "ok"
+        },
+        "calls": []
+      }
+    },
+    {
+      "name": "saved draft fb2 uses fb2 endpoint/model/key",
+      "passed": true,
+      "detail": {
+        "res": {
+          "ok": true,
+          "http_status": 200,
+          "latency_ms": 0,
+          "model": "fb2-model",
+          "checked_at": "2026-12-25T00:00:00Z",
+          "status": "ok",
+          "draft": true
+        },
+        "calls": []
+      }
+    },
+    {
+      "name": "saved non-draft fb2 uses fb2 endpoint/model/key",
+      "passed": true,
+      "detail": {
+        "res": {
+          "ok": true,
+          "http_status": 200,
+          "latency_ms": 0,
+          "model": "fb2-model",
+          "checked_at": "2026-12-25T00:00:00Z",
+          "status": "ok"
+        },
+        "calls": []
+      }
+    },
+    {
+      "name": "draft fb1 model override keeps fb1 base/key",
+      "passed": true,
+      "detail": {
+        "res": {
+          "ok": true,
+          "http_status": 200,
+          "latency_ms": 0,
+          "model": "override-model",
+          "checked_at": "2026-12-25T00:00:00Z",
+          "status": "ok",
+          "draft": true
+        },
+        "calls": []
+      }
+    },
+    {
+      "name": "draft fb1 same host different path inherits saved key",
+      "passed": true,
+      "detail": {
+        "res": {
+          "ok": true,
+          "http_status": 200,
+          "latency_ms": 0,
+          "model": "fb1-model",
+          "checked_at": "2026-12-25T00:00:00Z",
+          "status": "ok",
+          "draft": true
+        },
+        "calls": []
+      }
+    },
+    {
+      "name": "draft fb1 foreign legacy host refuses without key/network",
+      "passed": true,
+      "detail": {
+        "res": {
+          "ok": false,
+          "http_status": null,
+          "latency_ms": 0,
+          "model": "fb1-model",
+          "checked_at": "2027-01-02T07:39:59+00:00",
+          "error": "Укажите API-ключ для нового адреса сервера.",
+          "status": "not_configured",
+          "error_category": "missing_api_key",
+          "user_message": "Укажите API-ключ для нового адреса сервера."
+        },
+        "calls": []
+      }
+    },
+    {
+      "name": "draft fb1 explicit blank base_url does not send key to legacy",
+      "passed": true,
+      "detail": {
+        "res": {
+          "ok": false,
+          "http_status": null,
+          "latency_ms": 0,
+          "model": "fb1-model",
+          "checked_at": "2027-01-02T07:39:59+00:00",
+          "error": "Укажите API-ключ для нового адреса сервера.",
+          "status": "not_configured",
+          "error_category": "missing_api_key",
+          "user_message": "Укажите API-ключ для нового адреса сервера."
+        },
+        "calls": []
+      }
+    },
+    {
+      "name": "draft fb2 explicit blank base_url does not send key to fb1",
+      "passed": true,
+      "detail": {
+        "res": {
+          "ok": false,
+          "http_status": null,
+          "latency_ms": 0,
+          "model": "fb2-model",
+          "checked_at": "2027-01-02T07:39:59+00:00",
+          "error": "Укажите API-ключ для нового адреса сервера.",
+          "status": "not_configured",
+          "error_category": "missing_api_key",
+          "user_message": "Укажите API-ключ для нового адреса сервера."
+        },
+        "calls": []
+      }
+    },
+    {
+      "name": "runtime LLMClient profiles use fb1/fb2 endpoints/models/keys",
+      "passed": true,
+      "detail": {
+        "profiles": [
+          {
+            "alias": "fallback_1",
+            "base_url": "https://fb1.example/v1",
+            "model": "fb1-model",
+            "key": "fb1-secret-1111"
+          },
+          {
+            "alias": "fallback_2",
+            "base_url": "https://fb2.example/v1",
+            "model": "fb2-model",
+            "key": "fb2-secret-2222"
+          }
+        ]
+      }
+    },
+    {
+      "name": "resolve_embedding_profiles uses fb1/fb2 endpoints/models",
+      "passed": true,
+      "detail": {
+        "primary": {
+          "base": "https://primary-embed.example/v1",
+          "model": "primary-embed-model",
+          "inherited": false
+        },
+        "fallback_1": {
+          "base": "https://fb1.example/v1",
+          "model": "fb1-model",
+          "inherited": false
+        },
+        "fallback_2": {
+          "base": "https://fb2.example/v1",
+          "model": "fb2-model",
+          "inherited": false
+        }
+      }
+    },
+    {
+      "name": "save response does not contain raw embedding secrets",
+      "passed": true,
+      "detail": {
+        "text": "{\"updated\":[\"models.embedding_model_name\",\"models.embedding_base_url\",\"keys.embedding_api_key\",\"models.embedding_fallback_base_url\",\"models.embedding_fallback_model\",\"models.embedding_fallback1_base_url\",\"models.embedding_fallback1_model\",\"models.embedding_fallback2_base_url\",\"models.embedding_fallback2_model\",\"keys.embedding_fallback_api_key\",\"keys.embedding_fallback_api_key_2\"],\"secret_states\":{\"keys.embedding_api_key\":{\"configured\":true,\"last4\":\"-key\"},\"keys.embedding_fallback_api_key\":{\"conf"
+      }
+    },
+    {
+      "name": "GET config hides raw embedding secrets (configured+last4 only)",
+      "passed": true,
+      "detail": {
+        "status": 200,
+        "v1": {
+          "configured": true,
+          "last4": "1111"
+        },
+        "v2": {
+          "configured": true,
+          "last4": "2222"
+        }
+      }
+    },
+    {
+      "name": "mask value rejected 422 on /api/config",
+      "passed": true,
+      "detail": {
+        "status": 422,
+        "text": "{\"detail\":\"keys.embedding_fallback_api_key: маска сохранённого секрета не может быть значением ключа — введите реальный ключ\"}"
+      }
+    },
+    {
+      "name": "saved-only fb1 config save 200",
+      "passed": true,
+      "detail": {
+        "status": 200,
+        "text": "{\"updated\":[\"models.embedding_fallback_base_url\",\"models.embedding_fallback_model\",\"models.embedding_fallback1_base_url\",\"models.embedding_fallback1_model\",\"keys.embedding_fallback_api_key\"],\"secret_states\":{\"keys.embedding_fallback_api_key\":{\"configured\":true,\"last4\":\"-key\"}}}"
+      }
+    },
+    {
+      "name": "saved-only fb1 probe uses fb1 endpoint/model/key (not default)",
+      "passed": true,
+      "detail": {
+        "res": {
+          "ok": true,
+          "http_status": 200,
+          "latency_ms": 0,
+          "model": "only-fb1-model",
+          "checked_at": "2026-12-25T00:00:00Z",
+          "status": "ok",
+          "draft": true
+        },
+        "calls": [
+          {
+            "base_url": "https://onlyfb1.example/v1",
+            "api_key": "only-fb1-key",
+            "model": "only-fb1-model",
+            "kind": "embeddings"
+          }
+        ]
+      }
+    },
+    {
+      "name": "saved-only fb1 runtime profile uses fb1 endpoint/model",
+      "passed": true,
+      "detail": {
+        "profiles": [
+          {
+            "alias": "fallback_1",
+            "base_url": "https://onlyfb1.example/v1",
+            "model": "only-fb1-model",
+            "key": "only-fb1-key"
+          }
+        ]
+      }
+    },
+    {
+      "name": "saved-only fb1 does not send key to default primary endpoint",
+      "passed": true,
+      "detail": {
+        "calls": [
+          {
+            "base_url": "https://onlyfb1.example/v1",
+            "api_key": "only-fb1-key",
+            "model": "only-fb1-model",
+            "kind": "embeddings"
+          }
+        ]
+      }
+    },
+    {
+      "name": "inherited fb2 config save 200",
+      "passed": true,
+      "detail": {
+        "status": 200,
+        "text": "{\"updated\":[\"models.embedding_fallback_base_url\",\"models.embedding_fallback_model\",\"models.embedding_fallback1_base_url\",\"models.embedding_fallback1_model\",\"keys.embedding_fallback_api_key\",\"keys.embedding_fallback_api_key_2\"],\"secret_states\":{\"keys.embedding_fallback_api_key\":{\"configured\":true,\"la"
+      }
+    },
+    {
+      "name": "fb2 inheriting fb1 endpoint gets fb1 endpoint/model + own key",
+      "passed": true,
+      "detail": {
+        "res": {
+          "ok": true,
+          "http_status": 200,
+          "latency_ms": 0,
+          "model": "fb1-model",
+          "checked_at": "2026-12-25T00:00:00Z",
+          "status": "ok",
+          "draft": true
+        },
+        "calls": [
+          {
+            "base_url": "https://fb1.example/v1",
+            "api_key": "fb1-key-1111",
+            "model": "fb1-model",
+            "kind": "embeddings"
+          }
+        ]
+      }
+    },
+    {
+      "name": "fb1 uses key1 only (never fb2 key) at fb1 endpoint",
+      "passed": true,
+      "detail": {
+        "res": {
+          "ok": true,
+          "http_status": 200,
+          "latency_ms": 0,
+          "model": "fb1-model",
+          "checked_at": "2026-12-25T00:00:00Z",
+          "status": "ok",
+          "draft": true
+        },
+        "calls": [
+          {
+            "base_url": "https://fb1.example/v1",
+            "api_key": "fb1-key-1111",
+            "model": "fb1-model",
+            "kind": "embeddings"
+          }
+        ]
+      }
+    },
+    {
+      "name": "cascade setup save 200",
+      "passed": true,
+      "detail": {
+        "status": 200,
+        "text": "{\"updated\":[\"models.embedding_fallback_base_url\",\"models.embedding_fallback_model\",\"models.embedding_fallback1_base_url\",\"models.embedding_fallback1_model\",\"keys.embedding_fallback_api_key\",\"keys.embedding_fallback_api_key_2\"],\"secret_states\":{\"keys.embedding_fallback_api_key\":{\"configured\":true,\"la"
+      }
+    },
+    {
+      "name": "cascade setup profiles bound to first host",
+      "passed": true,
+      "detail": {
+        "profiles": [
+          {
+            "alias": "fallback_1",
+            "base_url": "https://first.example/v1",
+            "model": "fb1-model",
+            "key": "one-1111"
+          },
+          {
+            "alias": "fallback_2",
+            "base_url": "https://first.example/v1",
+            "model": "fb1-model",
+            "key": "two-2222"
+          }
+        ]
+      }
+    },
+    {
+      "name": "move fb1 host with saved fb1+fb2 keys -> 422, config unchanged",
+      "passed": true,
+      "detail": {
+        "status": 422,
+        "text": "{\"detail\":\"Адрес сервера изменён на другой хост — укажите новый API-ключ для нового сервера. Сохранённый ключ не передаётся другому получателю.\"}"
+      }
+    },
+    {
+      "name": "new fb1 key alone still blocked for fb2 key (422)",
+      "passed": true,
+      "detail": {
+        "status": 422,
+        "text": "{\"detail\":\"Запасная модель 2 унаследует другой сервер. Укажите для неё новый API-ключ или отзовите сохранённый ключ.\"}"
+      }
+    },
+    {
+      "name": "new fb2 key alone still blocked for fb1 key (422)",
+      "passed": true,
+      "detail": {
+        "status": 422,
+        "text": "{\"detail\":\"Адрес сервера изменён на другой хост — укажите новый API-ключ для нового сервера. Сохранённый ключ не передаётся другому получателю.\"}"
+      }
+    },
+    {
+      "name": "runtime profiles unchanged after rejected cascade saves",
+      "passed": true,
+      "detail": {
+        "profiles": [
+          {
+            "alias": "fallback_1",
+            "base_url": "https://first.example/v1",
+            "model": "fb1-model",
+            "key": "one-1111"
+          },
+          {
+            "alias": "fallback_2",
+            "base_url": "https://first.example/v1",
+            "model": "fb1-model",
+            "key": "two-2222"
+          }
+        ]
+      }
+    },
+    {
+      "name": "new fb1+fb2 keys in same batch allow host move (200)",
+      "passed": true,
+      "detail": {
+        "status": 200,
+        "text": "{\"updated\":[\"models.embedding_fallback1_base_url\",\"keys.embedding_fallback_api_key\",\"keys.embedding_fallback_api_key_2\"],\"secret_states\":{\"keys.embedding_fallback_api_key\":{\"configured\":true,\"last4\":\"3333\"},\"keys.embedding_fallback_api_key_2\":{\"configured\":true,\"last4\":\"4444\"}}}"
+      }
+    },
+    {
+      "name": "runtime profiles follow new second host/keys",
+      "passed": true,
+      "detail": {
+        "profiles": [
+          {
+            "alias": "fallback_1",
+            "base_url": "https://second.example/v1",
+            "model": "fb1-model",
+            "key": "new-one-3333"
+          },
+          {
+            "alias": "fallback_2",
+            "base_url": "https://second.example/v1",
+            "model": "fb1-model",
+            "key": "new-two-4444"
+          }
+        ]
+      }
+    },
+    {
+      "name": "revoke fallback keys allows host move (200)",
+      "passed": true,
+      "detail": {
+        "status": 200,
+        "text": "{\"updated\":[\"models.embedding_fallback1_base_url\",\"keys.embedding_fallback_api_key\",\"keys.embedding_fallback_api_key_2\"],\"secret_states\":{\"keys.embedding_fallback_api_key\":{\"configured\":false,\"last4\":null},\"keys.embedding_fallback_api_key_2\":{\"configured\":false,\"last4\":null}}}"
+      }
+    },
+    {
+      "name": "runtime profiles empty after revoke (no legacy/env key)",
+      "passed": true,
+      "detail": {
+        "profiles": []
+      }
+    },
+    {
+      "name": "new fb1 key + revoked fb2 key allows move (200)",
+      "passed": true,
+      "detail": {
+        "status": 200,
+        "text": "{\"updated\":[\"models.embedding_fallback_base_url\",\"models.embedding_fallback_model\",\"models.embedding_fallback1_base_url\",\"models.embedding_fallback1_model\",\"keys.embedding_fallback_api_key\",\"keys.embedding_fallback_api_key_2\"],\"secret_states\":{\"keys.embedding_fallback_api_key\":{\"configured\":true,\"last4\":\"5555\"},\"keys.embedding_fallback_api_key_2\":{\"configured\":false,\"last4\":null}}}"
+      }
+    },
+    {
+      "name": "runtime profiles only fb1 after fb2 revoke",
+      "passed": true,
+      "detail": {
+        "profiles": [
+          {
+            "alias": "fallback_1",
+            "base_url": "https://second.example/v1",
+            "model": "fb1-model",
+            "key": "final-one-5555"
+          }
+        ]
+      }
+    },
+    {
+      "name": "echo setup save 200",
+      "passed": true,
+      "detail": {
+        "status": 200
+      }
+    },
+    {
+      "name": "provider echo error classified auth, no raw secret in response",
+      "passed": true,
+      "detail": {
+        "status": 200,
+        "body": {
+          "ok": false,
+          "http_status": 401,
+          "latency_ms": 0,
+          "model": "m1",
+          "checked_at": "2027-01-02T07:39:59+00:00",
+          "error": "{\"error\":{\"message\":\"Incorrect API key provided: *** request_id=req-echo\",\"code\":\"invalid_api_key\",\"type\":\"auth_error\"}}",
+          "status": "error",
+          "error_category": "auth",
+          "error_code": "invalid_api_key",
+          "request_id": "req-echo",
+          "user_message": "Провайдер отклонил API-ключ. Проверьте правильность ключа."
+        }
+      }
+    },
+    {
+      "name": "no raw secret or mask leaked into probe response/logs",
+      "passed": true,
+      "detail": {
+        "secret_in_response": false,
+        "secret_in_logs": false,
+        "body_keys": [
+          "checked_at",
+          "error",
+          "error_category",
+          "error_code",
+          "http_status",
+          "latency_ms",
+          "model",
+          "ok",
+          "request_id",
+          "status",
+          "user_message"
+        ]
+      }
+    },
+    {
+      "name": "list_models setup save 200",
+      "passed": true,
+      "detail": {
+        "status": 200,
+        "text": "{\"updated\":[\"models.embedding_fallback_base_url\",\"models.embedding_fallback_model\",\"models.embedding_fallback1_base_url\",\"models.embedding_fallback1_model\",\"keys.embedding_fallback_api_key\"],\"secret_states\":{\"keys.embedding_fallback_api_key\":{\"configured\":true,\"last4\":\"1111\"}}}"
+      }
+    },
+    {
+      "name": "list_models draft fb1 uses fb1 host and key",
+      "passed": true,
+      "detail": {
+        "status": 200,
+        "body": {
+          "ok": true,
+          "models": [
+            "m1",
+            "m2"
+          ],
+          "http_status": 200,
+          "latency_ms": 0,
+          "checked_at": "2027-01-02T07:39:59+00:00",
+          "request_id": ""
+        },
+        "seen": []
+      }
+    },
+    {
+      "name": "list_models draft fb1 foreign host sends no key/network",
+      "passed": true,
+      "detail": {
+        "body": {
+          "ok": false,
+          "models": [],
+          "http_status": null,
+          "latency_ms": 0,
+          "checked_at": "2027-01-02T07:39:59+00:00",
+          "error": "Укажите API-ключ для нового адреса сервера.",
+          "status": "not_configured",
+          "error_category": "missing_api_key",
+          "user_message": "Укажите API-ключ для нового адреса сервера."
+        },
+        "seen": []
+      }
+    }
+  ],
+  "failures": [],
+  "total": 40,
+  "failed": 0
+}

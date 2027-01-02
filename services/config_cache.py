@@ -847,6 +847,16 @@ class ConfigCache:
                                     "SELECT pg_advisory_xact_lock($1)",
                                     int(advisory_lock_key))
                             for key, value, category in normalized:
+                                if key == 'models.llm_base_url':
+                                    # Bind pre-existing BYOK rows before the old origin
+                                    # disappears. Same transaction as the endpoint change.
+                                    from services.chat_keys import recipient_hint
+                                    from config.settings import settings
+                                    old = self.get(key, settings.LLM_BASE_URL)
+                                    await conn.execute(
+                                        "UPDATE chat_keys SET key_hint=$1 "
+                                        "WHERE key_name='keys.llm_api_key' AND key_hint=''",
+                                        recipient_hint(old))
                                 await conn.execute(
                                     _UPSERT_SETTING_SQL,
                                     key, json.dumps(value), category)

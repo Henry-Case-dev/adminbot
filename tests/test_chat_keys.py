@@ -20,7 +20,7 @@ class _FakeConn:
         if "FROM chat_keys" in sql:
             row = self.keys.get((args[0], args[1]))
             return {"chat_id": row[0], "key_name": row[1],
-                    "key_value": row[2], "key_hint": "", "updated_at": None} \
+                    "key_value": row[2], "key_hint": row[3], "updated_at": None} \
                 if row else None
         return None
 
@@ -33,7 +33,7 @@ class _FakeConn:
 
     async def execute(self, sql, *args):
         if "INSERT INTO chat_keys" in sql:
-            self.keys[(args[0], args[1])] = (args[0], args[1], args[2])
+            self.keys[(args[0], args[1])] = tuple(args)
         if "DELETE FROM chat_keys" in sql:
             existed = (args[0], args[1]) in self.keys
             self.keys.pop((args[0], args[1]), None)
@@ -105,6 +105,9 @@ async def test_set_and_mask(fake_pg):
                     "last4": "5xyz"}
     assert conn.history and conn.history[0]["field"] == "chat_keys"
     assert conn.history[0]["changed_by"] == 7
+    await chat_keys.set_chat_key(pg, -10001, "keys.llm_api_key",
+                                 "replacement", changed_by=7)
+    assert conn.history[1]["old_value"] == conn.history[1]["new_value"] == "***"
 
 
 @pytest.mark.asyncio
@@ -204,6 +207,70 @@ async def test_llm_resolve_failopen_global(monkeypatch):
 
 
 @pytest.mark.asyncio
+async def test_llm_resolve_infra_error_is_failopen(monkeypatch):
+    """Реальная недоступность PG (сетевая ошибка) остаётся fail-open."""
+    async def down_get_chat_key(pg, chat_id, key_name, *, strict=False,
+                                base_url=None):
+        raise ConnectionError("pg down")
+
+    monkeypatch.setattr("services.chat_keys.get_chat_key", down_get_chat_key)
+    client = LLMClient("http://x", "GLOBALKEY", "m", "")
+    monkeypatch.setattr(client, "_pg", lambda: object())
+    assert await client._resolve_api_key_and_source(-10001) == (
+        "GLOBALKEY", "global")
+
+
+@pytest.mark.asyncio
+async def test_llm_resolve_storage_unavailable_is_failopen(monkeypatch):
+    """Недоступность хранилища/кэша — инфраструктурный сбой, не дефект
+    контракта: сохраняет fail-open к глобальному ключу (spec §1.2-4)."""
+    from services.access_errors import AccessStorageUnavailable
+
+    async def unavailable_get_chat_key(pg, chat_id, key_name, *,
+                                       strict=False, base_url=None):
+        raise AccessStorageUnavailable("cache unavailable")
+
+    monkeypatch.setattr("services.chat_keys.get_chat_key",
+                        unavailable_get_chat_key)
+    client = LLMClient("http://x", "GLOBALKEY", "m", "")
+    monkeypatch.setattr(client, "_pg", lambda: object())
+    assert await client._resolve_api_key_and_source(-10001) == (
+        "GLOBALKEY", "global")
+
+
+@pytest.mark.asyncio
+async def test_llm_resolve_pg_error_is_failopen(monkeypatch):
+    """PG-ошибка asyncpg (пул/соединение) также остаётся fail-open."""
+    asyncpg = pytest.importorskip("asyncpg")
+
+    async def pg_error_get_chat_key(pg, chat_id, key_name, *,
+                                    strict=False, base_url=None):
+        raise asyncpg.InterfaceError("pool is closing")
+
+    monkeypatch.setattr("services.chat_keys.get_chat_key",
+                        pg_error_get_chat_key)
+    client = LLMClient("http://x", "GLOBALKEY", "m", "")
+    monkeypatch.setattr(client, "_pg", lambda: object())
+    assert await client._resolve_api_key_and_source(-10001) == (
+        "GLOBALKEY", "global")
+
+
+@pytest.mark.asyncio
+async def test_llm_resolve_contract_error_is_not_failopen(monkeypatch):
+    """Ошибка контракта (TypeError/несовпадение сигнатуры get_chat_key) не
+    превращается в разрешение глобального ключа."""
+    async def stale_signature_get_chat_key(pg, chat_id, key_name):
+        return None
+
+    monkeypatch.setattr("services.chat_keys.get_chat_key",
+                        stale_signature_get_chat_key)
+    client = LLMClient("http://x", "GLOBALKEY", "m", "")
+    monkeypatch.setattr(client, "_pg", lambda: object())
+    with pytest.raises(TypeError):
+        await client._resolve_api_key_and_source(-10001)
+
+
+@pytest.mark.asyncio
 async def test_parallel_generate_usage_attributed_per_chat(fake_pg, monkeypatch):
     """ФИКС R6 (F-7 §5.2): параллельные вызовы generate() разных чатов —
     usage-счётчик атрибутируется КАЖДОМУ своему chat_id (никаких
@@ -232,7 +299,7 @@ async def test_parallel_generate_usage_attributed_per_chat(fake_pg, monkeypatch)
         def json(self):
             return {"choices": [{"message": {"content": "привет"}}]}
 
-    async def fake_post(path, payload, api_key=None):
+    async def fake_post(path, payload, api_key=None, **kwargs):
         await asyncio.sleep(0.01)
         return _Resp()
 
@@ -247,6 +314,25 @@ async def test_parallel_generate_usage_attributed_per_chat(fake_pg, monkeypatch)
     # usage: РОВНО по одному вызову на каждый чат и НИКАКИХ чужих
     assert sorted(c[0] for c in captured) == [-1002, -1001]
     assert len(set(c[0] for c in captured)) == 2
+
+
+@pytest.mark.asyncio
+async def test_chat_key_bound_to_origin_and_audit_does_not_copy_values(fake_pg, monkeypatch):
+    conn, pg = fake_pg
+    key = 'keys.llm_api_key'
+    base = 'https://original.invalid/v1'
+    first = await chat_keys.set_chat_key(pg, -77, key, 'abc', base_url=base)
+    assert first['configured'] and first['last4'] is None
+    await chat_keys.set_chat_key(pg, -77, key, 'supplied-by-owner', base_url=base)
+    assert conn.history[-1]['old_value'] == conn.history[-1]['new_value'] == '***'
+    client = LLMClient(base, 'global', 'model', '')
+    monkeypatch.setattr(client, '_pg', lambda: pg)
+    assert await client._resolve_api_key_and_source(-77, base_url=base + '/chat') == ('supplied-by-owner', 'chat')
+    with pytest.raises(NoApiKeyForChat, match='recipient_changed'):
+        await client._resolve_api_key_and_source(-77, base_url='https://other.invalid')
+    with pytest.raises(ValueError):
+        await chat_keys.set_chat_key(pg, -77, key, '   ', base_url=base)
+    assert await chat_keys.get_chat_key(pg, -77, key) == 'supplied-by-owner'
 
 
 @pytest.mark.asyncio
@@ -297,7 +383,9 @@ async def test_llm_resolve_budget_own_key_fallback(fake_pg, monkeypatch):
         lambda pg_, chat_id, tokens_estimate=0: _aw({"exceeded": True}))
     calls = {"n": 0}
 
-    async def flaky_get_chat_key(pg_, chat_id, key_name):
+    async def flaky_get_chat_key(pg_, chat_id, key_name, *, strict=False,
+                                base_url=None):
+        assert base_url == 'http://x'
         calls["n"] += 1
         # первый вызов (шаг 1) — ключа ещё нет; второй (фоллбэк) — появился
         return "OWNKEY_FALLBACK" if calls["n"] >= 2 else None

@@ -1,0 +1,60 @@
+ok   config readback masks saved key
+ok   GET /api/config has no raw synthetic secrets
+ok   GET /api/model-routing no raw secrets
+ok   GET /api/status no raw secrets
+ok   non-admin denied /api/llm/test block
+ok   non-admin denied /api/llm/models block
+ok   non-admin denied /api/config items
+ok   non-admin denied /api/config items
+ok   saved probe succeeds via real provider boundary
+ok   saved probe did not call reserve server
+ok   saved probe response contains no secret
+ok   saved probe does not change config
+ok   draft probe uses visible draft fields and not saved config
+ok   draft probe response no key
+ok   draft probe did not call reserve
+ok   draft probe leaves saved config unchanged
+ok   draft probe new host without key is refused before network
+ok   unknown block draft without key refuses honestly
+ok   same host different path draft reuses saved credential
+ok   draft probe missing model refuses before network
+ok   provider error classified: auth
+ok   provider error classified: balance
+ok   provider error classified: rate
+ok   provider error classified: down
+ok   provider error classified: model
+ok   provider error classified: access
+ok   provider error classified: network
+ok   provider error classified: bad_url
+ok   DANGER: provider-echoed key must not appear in probe response (error_code sanitized)
+ok   atomic save applies base/model/key together
+ok   hot_config runtime reads saved new config
+ok   long-lived runtime LLMClient hot-applies newly saved base/model/key
+ok   model-routing reflects saved config after atomic save
+ok   host change without new key rejected 422 and state unchanged
+ok   invalid item aborts whole batch (no partial write)
+ok   same host different path allowed without new key
+ok   explicit key clear + host change applied together (no old key left)
+ok   server rejects UI mask as new API key (defense in depth)
+ok   /api/llm/models returns sorted list and no secret
+ok   /api/llm/models called provider GET /models
+ok   models list same host reuses saved key
+ok   models list new host without key refuses before network
+ok   models list provider 404 gives human message, no raw JSON/key
+ok   models list auth error classified safely
+ok   connection create returns masked view, no secret
+ok   connection host change without key rejected 422
+ok   connection unchanged after rejected host change
+ok   connection same host different path allowed
+ok   connection host+model+provider+key atomic update
+ok   connection simultaneous key+revoke rejected
+ok   connection revoke clears key and reports has_key false
+ok   connection delete returns snapshot without secrets
+ok   image draft probe new host without key refuses before network
+ok   real LLMClient fallback: primary auth failed, reserve served
+ok   runtime snapshot shows reserve without secrets
+ok   status snapshot exposes llm_runtime reserve without secrets
+ok   OBSERVATION: runtime reserve snapshot invalidated after key/model change
+ok   runtime primary success clears reserve reason
+ok   product server logs contain no synthetic API keys
+TOTAL 59 FAILURES 0

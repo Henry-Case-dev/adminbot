@@ -101,13 +101,16 @@ class TestD4SingleComponent:
     def test_templates_migrated(self):
         # прямых привязок keyDrafts в index.html больше нет (компонент).
         assert len(re.findall(r'v-model="keyDrafts\[item\.key\]"', INDEX)) == 0
-        assert "update:draft=\"keyDrafts[item.key] = $event\"" in INDEX
+        assert 'update:draft="onKeyDraft(item, $event)"' in INDEX
+        assert 'keyDrafts[item.key] = $event' not in INDEX
         # BYOK остаётся chat-scope.
         assert 'scope="chat"' in INDEX
 
     def test_css(self):
-        for cls in (".secret-field {", ".secret-field__mask",
-                    ".secret-field__actions"):
+        # P0 25.12.2026: маска внутри поля, глаз внутри поля, ошибка под полем.
+        for cls in (".secret-field {", ".secret-field__wrap",
+                    ".secret-field__input", ".secret-field__reveal",
+                    ".secret-field__error"):
             assert cls in CSS, cls
 
 

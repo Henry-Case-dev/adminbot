@@ -796,7 +796,8 @@ def _response_body_text(response) -> str:
 
 def provider_status_error(status: int, *, body: str = "",
                           headers=None, url: str = "",
-                          base_url: str = "", model: str = "") -> LLMError:
+                          base_url: str = "", model: str = "",
+                          api_key: str = "") -> LLMError:
     """Shared HTTP status → typed LLM error taxonomy for every chat path
     (transport, fallback, streaming, supervised Summary fallback).
 
@@ -804,26 +805,30 @@ def provider_status_error(status: int, *, body: str = "",
     attaches Retry-After, provider error code/category/account-wide flags and
     never logs or returns unmasked secrets.
     """
-    info = routing.classify_provider_error(status, body=body)
-    snippet = _sanitize_snippet(body) if body else ""
+    from services import secret_mask as _secret_mask
+    safe_body = _secret_mask.redact_secret_text(str(body or ""), api_key)
+    info = routing.classify_provider_error(status, body=safe_body,
+                                           headers=headers, model=model,
+                                           api_key=api_key or None)
+    snippet = _sanitize_snippet(safe_body) if body else ""
     retry_after = routing.parse_retry_after(
         headers, max_seconds=routing.ROUTE_CFG_RETRY_AFTER_MAX)
     suffix = f" | code={info.error_code}" if info.error_code else ""
     body_part = f" | body={snippet}" if snippet else ""
-    if int(status) == 429:
-        err: LLMError = LLMRateLimitError(
-            f"LLM rate limited (429): {url}")
-        err.retryable = True
-    elif 500 <= int(status) < 600:
-        err = LLMServerError(f"LLM server error {status}: {url}")
-        err.retryable = True
-    elif info.category == routing.CATEGORY_INSUFFICIENT_BALANCE:
-        err = LLMBalanceError(
+    if info.category == routing.CATEGORY_INSUFFICIENT_BALANCE:
+        err: LLMError = LLMBalanceError(
             f"LLM insufficient balance ({status}): {url}{suffix}{body_part}")
     elif info.category in (routing.CATEGORY_INSUFFICIENT_QUOTA,
                            routing.CATEGORY_QUOTA):
         err = LLMQuotaError(
             f"LLM quota exceeded ({status}): {url}{suffix}{body_part}")
+    elif int(status) == 429:
+        err = LLMRateLimitError(
+            f"LLM rate limited (429): {url}")
+        err.retryable = True
+    elif 500 <= int(status) < 600:
+        err = LLMServerError(f"LLM server error {status}: {url}")
+        err.retryable = True
     elif int(status) in (401, 403):
         err = LLMAuthError(
             f"LLM auth failed ({status}): {url}{body_part}")
@@ -834,7 +839,7 @@ def provider_status_error(status: int, *, body: str = "",
         err = LLMError(f"LLM HTTP {status}: {url}")
     _attach_provider_info(err, info)
     err.status = int(status)
-    err.body = str(body or "")[:4000]
+    err.body = safe_body[:4000]
     err.headers = headers
     err.retry_after_seconds = retry_after
     err.model = str(model or "")
@@ -886,6 +891,34 @@ class NoApiKeyForChat(LLMError):
         suffix = "" if not details else f" details={details!r}"
         super().__init__(
             f"no api key for chat: chat_id={chat_id} reason={reason}{suffix}")
+
+
+def _byok_infrastructure_error_types() -> tuple[type[BaseException], ...]:
+    """Инфраструктурные сбои (сеть/PG/кэш), допустимые для BYOK fail-open.
+
+    Только реальная недоступность хранилища/сети/таймаут. Ошибки контракта
+    и типов (TypeError, KeyError, AttributeError и т.п.) сюда не входят:
+    они означают дефект кода и не должны превращаться в разрешение
+    глобального ключа."""
+    types: list[type[BaseException]] = [OSError, asyncio.TimeoutError]
+    try:
+        from services.access_errors import AccessStorageUnavailable
+        types.append(AccessStorageUnavailable)
+    except Exception:       # pragma: no cover — защитная ветка
+        pass
+    try:
+        from services.config_cache import ConfigCacheUnavailableError
+        types.append(ConfigCacheUnavailableError)
+    except Exception:       # pragma: no cover — защитная ветка
+        pass
+    try:
+        import asyncpg
+    except Exception:       # pragma: no cover — опционально в минимальном env
+        pass
+    else:
+        types.extend((asyncpg.PostgresError, asyncpg.InterfaceError,
+                      asyncpg.InternalClientError))
+    return tuple(types)
 
 
 # ── Задача 2 (2026-09-05): человекочитаемая причина embed/LLM-сбоя ─────────
@@ -1749,48 +1782,15 @@ class LLMClient:
         self._embed_fallback_base_url = (hot.get(
             "models.embedding_fallback_base_url",
             (embed_fallback_base_url or "").strip()) or "").strip()
-        self._embed_fallback_api_key = (hot.get(
-            "keys.embedding_fallback_api_key",
-            (embed_fallback_api_key or "").strip()) or "").strip()
-        self._embed_fallback_api_key_2 = (hot.get(
-            "keys.embedding_fallback_api_key_2",
-            (embed_fallback_api_key_2 or "").strip()) or "").strip()
-        self._embed_fallback_api_keys = [
-            key for key in (self._embed_fallback_api_key,
-                            self._embed_fallback_api_key_2) if key]
         self._embed_fallback_model = ((hot.get(
             "models.embedding_fallback_model",
             (embed_fallback_model or "").strip()) or "").strip()
                                       or self._embed_model)
         self._embed_fallback_timeout = embed_fallback_timeout
         self._embed_fallback_max_retries = embed_fallback_max_retries
-        # D11 (asap5-final-fixes, T-5256, 13C.1): ДВА НЕЗАВИСИМЫХ фолбэк-
-        # профиля вместо общего base/model. Fallback 1: новые ключи
-        # models.embedding_fallback1_* → пусто = легаси-общие значения
-        # (миграция без потери credentials). Fallback 2: свои ключи
-        # models.embedding_fallback2_*; пусто = наследование Fallback 1
-        # (режим миграции по умолчанию; честно помечен в статусе —
-        # resolve_embedding_profiles). Ключи уже раздельные (key/key_2);
-        # значения ключей не логируются (R17).
-        _fb1_base = ((hot.get("models.embedding_fallback1_base_url", "")
-                      or "").strip() or self._embed_fallback_base_url)
-        _fb1_model = ((hot.get("models.embedding_fallback1_model", "")
-                       or "").strip() or self._embed_fallback_model)
-        _fb2_base = ((hot.get("models.embedding_fallback2_base_url", "")
-                      or "").strip() or _fb1_base)
-        _fb2_model = ((hot.get("models.embedding_fallback2_model", "")
-                       or "").strip() or _fb1_model)
-        self._embed_fallback_profiles = []
-        if self._embed_fallback_api_key:
-            self._embed_fallback_profiles.append(
-                {"alias": "fallback_1", "base_url": _fb1_base,
-                 "model": _fb1_model, "key": self._embed_fallback_api_key})
-        if self._embed_fallback_api_key_2:
-            self._embed_fallback_profiles.append(
-                {"alias": "fallback_2", "base_url": _fb2_base,
-                 "model": _fb2_model, "key": self._embed_fallback_api_key_2})
-        self._embed_fallback_active = bool(self._embed_fallback_profiles) \
-            and any(p["base_url"] for p in self._embed_fallback_profiles)
+        # Keep constructor defaults separate from the live PG overrides.
+        self._embed_fallback_defaults = (embed_fallback_base_url, embed_fallback_model,
+                                         embed_fallback_api_key, embed_fallback_api_key_2)
         # P0 SMART transport: снимок последних значений, пришедших ИЗ КОНФИГА
         # (PG/settings/kwarg). Hot-apply меняет рабочий атрибут только когда
         # конфиг реально изменился; ручные/тестовые переопределения атрибута
@@ -1885,11 +1885,12 @@ class LLMClient:
 
     def _provider_status_error(self, status: int, response, *,
                                url: str = "", base_url: str = "",
-                               model: str = "") -> LLMError:
+                               model: str = "", api_key: str = "") -> LLMError:
         return provider_status_error(
             status, body=_response_body_text(response),
             headers=getattr(response, "headers", None), url=url,
-            base_url=base_url, model=model)
+            base_url=base_url, model=model,
+            api_key=(api_key or self._current_api_key()))
 
     def _filter_chat_profiles(self, profiles, *, role: str,
                               failures: list | None = None,
@@ -2145,6 +2146,52 @@ class LLMClient:
                 module=module, step=step, correlation_id=correlation_id,
                 chat_id=chat_id, status=status, error=error, task_id=task_id)
 
+    def _note_runtime_route(self, *, reserve: bool, model: str = "",
+                            provider: str = "", primary_model: str = "",
+                            primary_provider: str = "",
+                            reserve_model: str = "",
+                            reserve_provider: str = "",
+                            reason_category: str = "", reason_exc=None,
+                            retry_after_seconds=None,
+                            source: str = "runtime_call") -> None:
+        """Зафиксировать фактический маршрут последнего рабочего вызова (§7).
+
+        R17-safe: только хосты/идентификаторы моделей, категория ошибки и
+        нормализованное пользовательское сообщение. Наблюдаемость не должна
+        влиять на вызов модели — ошибки проглатываются.
+        """
+        try:
+            from services import provider_routing as _routing
+            cat = str(reason_category or "")
+            if not cat and reason_exc is not None:
+                cat = str(getattr(reason_exc, "error_category", "") or "")
+            if not cat and reserve and reason_exc is not None:
+                cat = _routing.CATEGORY_UNKNOWN
+            retry_after = retry_after_seconds
+            if retry_after is None and reason_exc is not None:
+                retry_after = getattr(reason_exc, "retry_after_seconds", None)
+            message = ""
+            if reserve and cat:
+                message = _routing.provider_user_message(
+                    cat, retry_after_seconds=retry_after)
+            _routing.record_runtime_route(
+                active="reserve" if reserve else "primary",
+                model=model or (self._fallback_model if reserve
+                                else self._chat_model),
+                provider=provider or _provider_host(
+                    self._fallback_base_url if reserve else self._base_url),
+                primary_model=primary_model or self._chat_model,
+                primary_provider=primary_provider or _provider_host(
+                    self._base_url),
+                reserve_model=reserve_model or self._fallback_model,
+                reserve_provider=reserve_provider or _provider_host(
+                    self._fallback_base_url),
+                reason_category=cat if reserve else "",
+                reason_message=message if reserve else "",
+                source=source)
+        except Exception:       # pragma: no cover - наблюдаемость fail-open
+            pass
+
     def _record_sent_call(self, sent, *, payload: dict, messages, module,
                           step, correlation_id, chat_id, status: str = "ok",
                           error: str = "", task_id: str = ""):
@@ -2176,7 +2223,34 @@ class LLMClient:
         return (hot.get("keys.embedding_api_key", self._embed_api_key)
                 or self._current_api_key() or "")
 
-    async def _resolve_api_key_and_source(self, chat_id: int | None = None
+    @property
+    def _embed_fallback_profiles(self) -> list[dict]:
+        base, model, key1, key2 = self._embed_fallback_defaults
+        primary_model = (hot.get("models.embedding_model_name",
+                                 self._embed_model) or self._embed_model)
+        targets = routing.embedding_fallback_targets(
+            legacy_base=base, legacy_model=model, primary_model=primary_model)
+        keys = {
+            "fallback_1": str(hot.get(
+                "keys.embedding_fallback_api_key", key1) or "").strip(),
+            "fallback_2": str(hot.get(
+                "keys.embedding_fallback_api_key_2", key2) or "").strip(),
+        }
+        return [{"alias": alias, "base_url": target.base_url,
+                 "model": target.model, "key": keys[alias]}
+                for alias, target in targets.items()
+                if target.base_url and keys[alias]]
+
+    @property
+    def _embed_fallback_active(self) -> bool:
+        return bool(self._embed_fallback_profiles)
+
+    @property
+    def _embed_fallback_api_keys(self) -> list[str]:
+        return [profile["key"] for profile in self._embed_fallback_profiles]
+
+    async def _resolve_api_key_and_source(self, chat_id: int | None = None, *,
+                                          base_url: str | None = None
                                           ) -> tuple[str, str]:
         """ФИКС R6 (F-7 §5.2): (key, source) РЕЗОЛВ НА ВЫЗОВ — без записи
         в self-атрибуты (гонка параллельных чатов перекручивала
@@ -2200,8 +2274,9 @@ class LLMClient:
             return self._current_api_key(), "global"
         try:
             from services import chat_params, chat_usage, chat_keys
+            recipient = base_url if base_url is not None else self._base_url
             own = await chat_keys.get_chat_key(
-                self._pg(), chat_id, "keys.llm_api_key")
+                self._pg(), chat_id, "keys.llm_api_key", base_url=recipient)
             if own:
                 return own, "chat"
             root = await chat_params.get_all_chat_params(chat_id)
@@ -2220,7 +2295,7 @@ class LLMClient:
                 # (гонка/персист); строгий порядок: свой → глобал-бюджет →
                 # свой-фоллбэк → sandbox.
                 fallback_own = await chat_keys.get_chat_key(
-                    self._pg(), chat_id, "keys.llm_api_key")
+                    self._pg(), chat_id, "keys.llm_api_key", base_url=recipient)
                 if fallback_own:
                     return fallback_own, "chat"
                 # F2 (ADR-1019-2 D4): details — из того же снимка (добавлены
@@ -2232,9 +2307,16 @@ class LLMClient:
                 }
                 raise NoApiKeyForChat(chat_id, "budget", details=details)
             return self._current_api_key(), "global"
+        except chat_keys.RecipientChanged as exc:
+            raise NoApiKeyForChat(chat_id, 'recipient_changed') from exc
         except NoApiKeyForChat:
             raise
-        except Exception:
+        except Exception as exc:
+            if not isinstance(exc, _byok_infrastructure_error_types()):
+                raise
+            # Реальная недоступность PG/кэша (сеть/таймаут/хранилище) —
+            # обоснованный fail-open §1.2-4. Ошибки контракта/типа и прочие
+            # дефекты кода не превращаются в разрешение глобального ключа.
             logger.warning(
                 "[llm_client] BYOK-резолв недоступен — fail-open global | "
                 "chat=%s", chat_id, exc_info=True)
@@ -3306,7 +3388,7 @@ class LLMClient:
                             await resp.aread()
                             st_err = self._provider_status_error(
                                 int(status), resp, url=url, base_url=base,
-                                model=model_id)
+                                model=model_id, api_key=key)
                             if lease is not None:
                                 lease.failure(
                                     category=str(getattr(
@@ -3624,7 +3706,8 @@ class LLMClient:
                         st_err = self._provider_status_error(
                             status, response, url=url,
                             base_url=effective_base,
-                            model=str(fallback_payload.get("model") or ""))
+                            model=str(fallback_payload.get("model") or ""),
+                            api_key=self._current_fallback_key())
                         own_lease.failure(
                             category=str(getattr(st_err, "error_category", "")
                                          or routing.CATEGORY_UNKNOWN),
@@ -3777,7 +3860,8 @@ class LLMClient:
                 last_status = fb_resp.status_code
                 last_error = f"status={fb_resp.status_code}"
                 last_info = routing.classify_provider_error(
-                    fb_resp.status_code, body=fb_resp.text)
+                    fb_resp.status_code, body=fb_resp.text,
+                    api_key=self._current_fallback_key())
                 if not (fb_resp.status_code == 429 or 500 <= fb_resp.status_code < 600):
                     break
             total_ms = max(
@@ -4094,7 +4178,10 @@ class LLMClient:
                 channel="primary", model=str(self._chat_model),
                 provider=_provider_host(self._base_url),
                 error_type=type(exc).__name__,
-                error=_safe_exc_text(exc)))
+                error=_safe_exc_text(exc),
+                error_category=(str(getattr(exc, "error_category", "") or "")
+                                or classify_llm_failure(exc)),
+                error_code=str(getattr(exc, "error_code", "") or "") or None))
             logger.warning(
                 "LLM fallback attempt | primary_error=%s | provider=%s | "
                 "category=%s | error_code=%s | retry_after=%s | circuit=%s",
@@ -4211,6 +4298,17 @@ class LLMClient:
             self._fallback_base_url if sent_channel == "fallback"
             else self._base_url)
         model = str(sent_body.get("model") or used_model)
+        if sent_channel == "fallback":
+            reason_cat = ""
+            for _att in fallback_chain:
+                if _att.channel == "primary" and _att.error_category:
+                    reason_cat = _att.error_category
+            self._note_runtime_route(
+                reserve=True, model=model, provider=provider,
+                reason_category=reason_cat or routing.CATEGORY_UNKNOWN)
+        else:
+            self._note_runtime_route(
+                reserve=False, model=model, provider=provider)
         return LLMCompletion(
             text=content,
             finish_reason=finish_reason,
@@ -4320,7 +4418,7 @@ class LLMClient:
                     and chat_id is not None):
                 try:
                     byok_key, byok_source = await self._resolve_api_key_and_source(
-                        chat_id)
+                        chat_id, base_url=profile.base_url)
                     if byok_source == "chat":
                         api_key, source = byok_key, byok_source
                 except NoApiKeyForChat:
@@ -4437,6 +4535,26 @@ class LLMClient:
                 step=step, correlation_id=correlation_id, chat_id=chat_id,
                 model=profile.model)
             finish_reason, finish_reason_raw = _choice_finish_reason(data)
+            _reason_cat = ""
+            if profile_index > 0:
+                for _fail in reversed(failures):
+                    if getattr(_fail, "error_category", ""):
+                        _reason_cat = str(_fail.error_category)
+                        break
+                if not _reason_cat:
+                    _reason_cat = routing.CATEGORY_UNKNOWN
+            _fb_profile = profiles[1] if len(profiles) > 1 else None
+            self._note_runtime_route(
+                reserve=profile_index > 0, model=profile.model,
+                provider=_provider_host(profile.base_url),
+                primary_model=profiles[0].model,
+                primary_provider=_provider_host(profiles[0].base_url),
+                reserve_model=(_fb_profile.model if _fb_profile
+                               else self._fallback_model),
+                reserve_provider=(
+                    _provider_host(_fb_profile.base_url) if _fb_profile
+                    else _provider_host(self._fallback_base_url)),
+                reason_category=_reason_cat)
             return LLMCompletion(
                 text=content, finish_reason=finish_reason,
                 provider=_provider_host(profile.base_url), model=profile.model,
@@ -4721,6 +4839,7 @@ class LLMClient:
                 payload["max_tokens"] = _max_out
         # F7 (review iter1): фактически использованная модель (фоллбэк).
         used_model = self._chat_model
+        primary_failure: BaseException | None = None
         # INS-EXACT/INS-TRACE: тот же bounded-журнал, что у generate().
         sent: list = []
         try:
@@ -4731,6 +4850,7 @@ class LLMClient:
         except NoApiKeyForChat:
             raise
         except LLMError as exc:
+            primary_failure = exc
             # INS-TRACE: все фактические попытки primary (ретраи видны),
             # а не только последнее тело — как в generate().
             self._record_sent_attempts(
@@ -4878,6 +4998,21 @@ class LLMClient:
                                      correlation_id=correlation_id,
                                      chat_id=chat_id, model=used_model,
                                      tool_name=tool_name)
+        _chat_channel, _chat_body = _sent_body(sent, payload)
+        _chat_provider = _provider_host(
+            self._fallback_base_url if _chat_channel == "fallback"
+            else self._base_url)
+        _chat_model = str(_chat_body.get("model") or used_model)
+        if _chat_channel == "fallback":
+            self._note_runtime_route(
+                reserve=True, model=_chat_model, provider=_chat_provider,
+                reason_exc=primary_failure,
+                reason_category=(
+                    str(getattr(primary_failure, "error_category", "") or "")
+                    or routing.CATEGORY_UNKNOWN))
+        else:
+            self._note_runtime_route(
+                reserve=False, model=_chat_model, provider=_chat_provider)
         return LLMChatResult(
             content=content_text,
             tool_calls=tool_calls,
@@ -4958,7 +5093,7 @@ class LLMClient:
                 _latency_counter("fallback_legs", 1)
             if profile.name == "answers.primary" and chat_id is not None:
                 byok_key, byok_source = await self._resolve_api_key_and_source(
-                    chat_id)
+                    chat_id, base_url=profile.base_url)
                 if byok_source == "chat":
                     api_key, source = byok_key, byok_source
             profile_started = time.monotonic()
@@ -5040,6 +5175,26 @@ class LLMClient:
                 messages, content, source=source, module=module, step=step,
                 correlation_id=correlation_id, chat_id=chat_id,
                 model=profile.model, tool_name=tool_name)
+            _reason_cat = ""
+            if index > 0:
+                for _fail in reversed(failures):
+                    if getattr(_fail, "error_category", ""):
+                        _reason_cat = str(_fail.error_category)
+                        break
+                if not _reason_cat:
+                    _reason_cat = routing.CATEGORY_UNKNOWN
+            _fb_profile = profiles[1] if len(profiles) > 1 else None
+            self._note_runtime_route(
+                reserve=index > 0, model=profile.model,
+                provider=_provider_host(profile.base_url),
+                primary_model=profiles[0].model,
+                primary_provider=_provider_host(profiles[0].base_url),
+                reserve_model=(_fb_profile.model if _fb_profile
+                               else self._fallback_model),
+                reserve_provider=(
+                    _provider_host(_fb_profile.base_url) if _fb_profile
+                    else _provider_host(self._fallback_base_url)),
+                reason_category=_reason_cat)
             return LLMChatResult(
                 content=content,
                 tool_calls=list(classified.tool_calls) or None,
@@ -5068,25 +5223,31 @@ class LLMClient:
         self._refresh_transport_policy()
         if not texts:
             return []
-        used_model = self._embed_model
+        # Resolve one coherent snapshot before the first await. A concurrent
+        # save can only affect the next request, not a retry of this one.
+        fallbacks = self._embed_fallback_profiles
+        used_model = (hot.get("models.embedding_model_name", self._embed_model)
+                      or self._embed_model)
+        base = (hot.get("models.embedding_base_url", self._embed_base_url)
+                or self._embed_base_url)
         try:
             response = await self._post(
                 "/embeddings",
-                {"model": self._embed_model, "input": texts},
+                {"model": used_model, "input": texts},
                 api_key=self._current_embed_api_key(),
-                base_url=self._embed_base_url,
+                base_url=(base or self._base_url).rstrip("/"),
                 channel="embed",
                 module="embedding", step="embed",
             )
         except LLMError as exc:
-            if not self._embed_fallback_active or isinstance(exc, LLMBadResponseError):
+            if not fallbacks or isinstance(exc, LLMBadResponseError):
                 raise
             fb_response = None
             fb_idx = 0
             fb_model = self._embed_fallback_model
             # D11 (13C.1): каскад по НЕЗАВИСИМЫМ профилям (Fallback 1 →
             # Fallback 2), у каждого свой base_url/model/key.
-            for idx, prof in enumerate(self._embed_fallback_profiles):
+            for idx, prof in enumerate(fallbacks):
                 logger.warning(
                     "LLM embed fallback attempt | profile=%s | primary_error=%s",
                     prof.get("alias") or idx, f"{type(exc).__name__}: {exc}",
@@ -5105,7 +5266,7 @@ class LLMClient:
                 # Задача 2: человекочитаемая причина + рекомендация (консоль)
                 logger.warning(
                     "LLM embed fallback exhausted | profiles=%d | reason=%s",
-                    len(self._embed_fallback_profiles),
+                    len(fallbacks),
                     humanize_embed_error(exc))
                 raise exc from None
             response = fb_response

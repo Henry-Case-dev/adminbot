@@ -630,9 +630,10 @@ def test_chat_probe_uses_reasoning_safe_token_cap(monkeypatch):
     assert seen["body"]["max_tokens"] == 256
 
 
-def test_stt_2xx_keeps_legacy_success(monkeypatch):
+def test_stt_accepts_empty_transcript_not_missing_response(monkeypatch):
+    payload = {"text": ""}
     async def fake_multipart(client, url, headers, data, files):
-        return _Resp(status_code=200, text="")
+        return _Resp(status_code=200, payload=payload)
 
     monkeypatch.setattr(llm_probe, "_post_multipart", fake_multipart)
     res = asyncio.run(llm_probe.probe_openai(
@@ -641,6 +642,9 @@ def test_stt_2xx_keeps_legacy_success(monkeypatch):
 
     assert res["ok"] is True, res
     assert res["status"] == "ok"
+    payload.clear()
+    bad = asyncio.run(llm_probe.probe_openai('https://provider.example', 'test', 'speech', kind='stt'))
+    assert not bad['ok'] and bad['status'] == 'invalid_response'
 
 
 def test_api_llm_test_accepts_service_blocks_with_saved_key(client, monkeypatch):

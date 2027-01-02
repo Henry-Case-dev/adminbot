@@ -254,8 +254,10 @@ def resolve_key_slot(hot_key: str, env_name: str, env_value) -> tuple:
     Приоритет — как в горячем пути (hot перекрывает env, §4/§12); пустая
     строка = отсутствие значения, а не «ключ задан»."""
     hot_val = _hot_get(hot_key, _ABSENT)
-    if hot_val is not _ABSENT and str(hot_val or "").strip():
-        return str(hot_val).strip(), "hot"
+    if hot_val is not _ABSENT:
+        # Explicit revocation must not silently reactivate a settings key.
+        value = str(hot_val or "").strip()
+        return (value, "hot") if value else ("", "absent")
     env_val = str(_settings_value(env_name, env_value) or "").strip()
     if env_val:
         return env_val, "env"
@@ -2770,39 +2772,22 @@ def resolve_embedding_profiles() -> dict:
                                 _settings_default("EMBEDDING_BASE_URL"))
     primary_model = _profile_hot("models.embedding_model_name",
                                  _settings_default("EMBEDDING_MODEL_NAME"))
-    # Легаси-общие значения обоих фолбэков → значения Fallback 1
-    # (settings-дефолт = env-слой — паритет llm_client/status_service).
-    legacy_base = _profile_hot("models.embedding_fallback_base_url",
-                               _settings_default("EMBEDDING_FALLBACK_BASE_URL"))
-    legacy_model = _profile_hot("models.embedding_fallback_model",
-                                _settings_default("EMBEDDING_FALLBACK_MODEL"))
-    fb1_base_new = _profile_hot("models.embedding_fallback1_base_url")
-    fb1_model_new = _profile_hot("models.embedding_fallback1_model")
-    fb1_base = fb1_base_new or legacy_base
-    fb1_model = fb1_model_new or legacy_model
-    fb2_base = _profile_hot("models.embedding_fallback2_base_url")
-    fb2_model = _profile_hot("models.embedding_fallback2_model")
-    fb2_inherit = not (fb2_base or fb2_model)
-    eff_fb2_base = fb2_base or fb1_base
-    eff_fb2_model = fb2_model or fb1_model
+    from services.provider_routing import embedding_fallback_targets
+    targets = embedding_fallback_targets(
+        hot_get=_profile_hot, primary_model=primary_model,
+        legacy_base=_settings_default("EMBEDDING_FALLBACK_BASE_URL"),
+        legacy_model=_settings_default("EMBEDDING_FALLBACK_MODEL"))
     return {
         "primary": EmbeddingProfile(
             alias="primary", base_url=primary_base, model=primary_model,
             quota_group=_profile_quota_group("primary",
                                              _profile_hot(
                                                  "models.embedding_quota_group"))),
-        "fallback_1": EmbeddingProfile(
-            alias="fallback_1", base_url=fb1_base, model=fb1_model,
-            quota_group=_profile_quota_group("fallback_1",
-                                             _profile_hot(
-                                                 "models.embedding_fallback1_quota_group")),
-            inherited=not (fb1_base_new or fb1_model_new)),
-        "fallback_2": EmbeddingProfile(
-            alias="fallback_2", base_url=eff_fb2_base, model=eff_fb2_model,
-            quota_group=_profile_quota_group("fallback_2",
-                                             _profile_hot(
-                                                 "models.embedding_fallback2_quota_group")),
-            inherited=fb2_inherit),
+        **{alias: EmbeddingProfile(
+            alias=alias, base_url=target.base_url, model=target.model,
+            quota_group=_profile_quota_group(alias, _profile_hot(target.quota_group_key)),
+            inherited=target.inherited)
+            for alias, target in targets.items()},
     }
 
 

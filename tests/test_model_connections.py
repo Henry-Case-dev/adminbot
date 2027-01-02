@@ -727,3 +727,45 @@ def test_api_connection_purpose_save_reopen_snapshot_and_cache_invalidation(
     assert slot2["purpose"] == "embeddings"
     assert slot2["endpoint"] == "https://conn.example/v1"
     status_singleton._health_cache.clear()
+
+
+def test_connection_host_change_requires_new_key_and_supports_revoke(monkeypatch):
+    """P0 25.12.2026: сохранённый секрет не уезжает новому хосту; отзыв —
+    отдельное подтверждаемое действие; произвольный провайдер сохраняется."""
+    values = _base_values()
+    _patch_hot(monkeypatch, values)
+    view = _create(monkeypatch, values,
+                   name="Свой провайдер", provider="acme",
+                   base_url="https://old.example/v1", model="m1",
+                   api_key="secret-1234")
+    assert view["provider"] == "acme"
+    assert view["key_last4"] == "1234"
+    cid = view["id"]
+
+    with pytest.raises(ValueError, match="новый API-ключ"):
+        model_slots.plan_connection_update(
+            cid, {"base_url": "https://new.example/v1"})
+    # Same host with another path keeps the stored credential.
+    entries, updated = model_slots.plan_connection_update(
+        cid, {"base_url": "https://old.example/v2"})
+    _apply(values, entries)
+    assert updated["base_url"] == "https://old.example/v2"
+    assert updated["has_key"] is True
+
+    # Moving to a new host with a new key in the same plan is explicit/allowed.
+    entries, moved = model_slots.plan_connection_update(
+        cid, {"base_url": "https://new.example/v1",
+              "api_key": "newkey-9999"})
+    _apply(values, entries)
+    assert moved["base_url"] == "https://new.example/v1"
+    assert moved["key_last4"] == "9999"
+    assert values[model_slots.connection_secret_key(cid)] == "newkey-9999"
+
+    with pytest.raises(ValueError, match="одновременно"):
+        model_slots.plan_connection_update(
+            cid, {"api_key": "x", "revoke_api_key": True})
+    entries, revoked = model_slots.plan_connection_update(
+        cid, {"revoke_api_key": True})
+    _apply(values, entries)
+    assert revoked["has_key"] is False
+    assert values[model_slots.connection_secret_key(cid)] == ""

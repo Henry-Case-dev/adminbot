@@ -197,7 +197,8 @@ class TestLlmClient:
                used={chat_usage.METRIC_CALLS: 999,
                      chat_usage.METRIC_TOKENS: 999})
 
-        async def _no_own_key(pg, chat_id, key_name):
+        async def _no_own_key(pg, chat_id, key_name, *, strict=False,
+                             base_url=None):
             return None
 
         async def _root(chat_id):
@@ -220,7 +221,8 @@ class TestLlmClient:
         _setup(monkeypatch,
                hot_values={budget_gate.KEY_BUDGETS_ENABLED: False})
 
-        async def _no_own_key(pg, chat_id, key_name):
+        async def _no_own_key(pg, chat_id, key_name, *, strict=False,
+                             base_url=None):
             return None
 
         async def _root(chat_id):
@@ -246,7 +248,8 @@ class TestLlmClient:
                used={chat_usage.METRIC_CALLS: 25,
                      chat_usage.METRIC_TOKENS: 1})
 
-        async def _no_own_key(pg, chat_id, key_name):
+        async def _no_own_key(pg, chat_id, key_name, *, strict=False,
+                             base_url=None):
             return None
 
         async def _root(chat_id):

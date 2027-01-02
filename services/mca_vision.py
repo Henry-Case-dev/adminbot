@@ -317,8 +317,57 @@ def _main_route() -> tuple[str, str, bool]:
 
 
 def _vision_endpoint_is_dedicated(vision_base: str, main_base: str) -> bool:
-    """True — Vision-профиль использует ОТДЕЛЬНЫЙ endpoint (не основной)."""
-    return bool(vision_base) and vision_base != main_base
+    """True — Vision-профиль использует ОТДЕЛЬНЫЙ endpoint (другой host/port).
+
+    Сравнение согласовано с draft-проверкой (`same_endpoint_host`): тот же
+    host/port — тот же профиль endpoint'а, даже если путь отличается."""
+    vision = str(vision_base or "").strip()
+    main = str(main_base or "").strip()
+    if not vision:
+        return False
+    if not main:
+        return True
+    if vision == main:
+        return False
+    try:
+        from services.provider_routing import same_endpoint_host
+        return not same_endpoint_host(vision, main)
+    except Exception:
+        return True
+
+
+def _saved_key_for_vision_endpoint(effective_base: str, *,
+                                   main_base: str, main_key: str,
+                                   vision_base: str,
+                                   vision_key: str) -> str:
+    """Сохранённый ключ только от профиля с совпадающим host/port.
+
+    Если сохранённый Vision endpoint на другом хосте, его ключ не
+    наследуется эффективным основным endpoint'ом (и наоборот)."""
+    base = str(effective_base or "").strip()
+    if not base:
+        return ""
+    main_base_s = str(main_base or "").strip()
+    vision_base_s = str(vision_base or "").strip()
+    try:
+        from services.provider_routing import same_endpoint_host
+    except Exception:
+        return ""
+    main_matches = bool(main_base_s and same_endpoint_host(base, main_base_s))
+    vision_matches = bool(vision_base_s
+                          and same_endpoint_host(base, vision_base_s))
+    if main_matches:
+        if main_key:
+            return str(main_key)
+        # Явный Vision-ключ допустим на основном endpoint только как
+        # резерв того же профиля: либо Vision endpoint не задан (legacy),
+        # либо его host совпадает с эффективным.
+        if vision_key and (not vision_base_s or vision_matches):
+            return str(vision_key)
+        return ""
+    if vision_matches and vision_key:
+        return str(vision_key)
+    return ""
 
 
 def _key_fingerprint(key_value: str) -> str:
@@ -364,10 +413,12 @@ def resolve_route(chat_id: int | None = None) -> VisionRoute:
     else:
         # Отдельная модель на инфраструктуре основного профиля (или пусто).
         dedicated_ok = bool(vision_model) or bool(vision_base)
-        base_url = main_base
-        # Тот же endpoint = тот же профиль: основной ключ; явно заданный
-        # Vision-ключ — только как резерв при отсутствии основного.
-        key_value = main_key or vision_key
+        base_url = vision_base or main_base
+        # Тот же endpoint host = тот же профиль: основной ключ; явно заданный
+        # Vision-ключ — только как резерв того же endpoint host.
+        key_value = _saved_key_for_vision_endpoint(
+            base_url, main_base=main_base, main_key=main_key,
+            vision_base=vision_base, vision_key=vision_key)
     if dedicated_ok:
         source = "dedicated"
         model = vision_model or main_model
@@ -388,6 +439,40 @@ def resolve_route(chat_id: int | None = None) -> VisionRoute:
                        config_revision=revision)
 
 
+def resolve_draft_route(*, base_url: str = "", model: str = "",
+                        api_type: str = "") -> tuple[VisionRoute, str]:
+    """Effective route for the visible Vision draft (form fields may be empty).
+
+    Empty base/model inherit the main dialog route; an explicit base on another
+    endpoint becomes a dedicated draft route. The second result is the saved
+    credential that belongs to the effective endpoint profile (never a key from
+    a different host). The working config is not changed."""
+    from services.provider_routing import same_endpoint_host
+    main_base, main_model, _main_key_present = _main_route()
+    main_key = _hot_str(MAIN_KEY_CONFIGURED, settings.LLM_API_KEY)
+    vision_base = _vision_base_url()
+    vision_key = _hot_str(VISION_KEY_KEY, settings.VISION_API_KEY)
+    vision_type = _hot_str(VISION_API_TYPE_KEY, settings.VISION_API_TYPE)
+    draft_base = str(base_url or "").strip()
+    draft_model = str(model or "").strip()
+    draft_type = str(api_type or "").strip()
+    effective_base = draft_base or main_base
+    effective_model = draft_model or main_model
+    effective_type = draft_type or vision_type or DEFAULT_API_TYPE
+    inherited_key = _saved_key_for_vision_endpoint(
+        effective_base, main_base=main_base, main_key=main_key,
+        vision_base=vision_base, vision_key=vision_key)
+    source = "draft"
+    revision = hashlib.sha256(
+        f"{source}|{effective_base}|{effective_model}|{effective_type}|"
+        f"{_key_fingerprint(inherited_key)}".encode("utf-8")
+    ).hexdigest()[:16]
+    return VisionRoute(
+        source=source, base_url=effective_base, model=effective_model,
+        api_type=effective_type, api_key_present=bool(inherited_key),
+        config_revision=revision), inherited_key
+
+
 def api_key_for(route: VisionRoute) -> str:
     """Ключ СТРОГО по профилю endpoint'а (D2/D4) — единственный резолвер.
 
@@ -397,20 +482,35 @@ def api_key_for(route: VisionRoute) -> str:
       основной ключ на чужой endpoint);
     * маршрут на инфраструктуре основного профиля (`main_model` или отдельная
       модель на основном endpoint): основной ключ; если он не задан, но
-      явно задан Vision-ключ — тот же профиль (тот же endpoint) допускает
-      его использование;
+      явно задан Vision-ключ — тот же профиль (тот же endpoint host)
+      допускает его использование;
     * `main_model` без ключа → '' (маршрут не сконфигурирован).
     """
     vision_base = _vision_base_url()
     main_base, _main_model, _main_present = _main_route()
+    main_key = _hot_str(MAIN_KEY_CONFIGURED, settings.LLM_API_KEY)
+    vision_key = _hot_str(VISION_KEY_KEY, settings.VISION_API_KEY)
+    route_base = str(getattr(route, "base_url", "") or "").strip()
+    if route_base:
+        if route.source == "main_model":
+            try:
+                from services.provider_routing import same_endpoint_host
+                if (main_base and main_key
+                        and same_endpoint_host(route_base, main_base)):
+                    return main_key
+            except Exception:
+                pass
+            return ""
+        return _saved_key_for_vision_endpoint(
+            route_base, main_base=main_base, main_key=main_key,
+            vision_base=vision_base, vision_key=vision_key)
     if route.source == "dedicated" and \
             _vision_endpoint_is_dedicated(vision_base, main_base):
-        return _hot_str(VISION_KEY_KEY, settings.VISION_API_KEY)
-    main_key = _hot_str(MAIN_KEY_CONFIGURED, settings.LLM_API_KEY)
+        return vision_key
     if main_key:
         return main_key
     if route.source == "dedicated":
-        return _hot_str(VISION_KEY_KEY, settings.VISION_API_KEY)
+        return vision_key
     return ""
 
 
@@ -457,16 +557,20 @@ def api_type_supported(route: VisionRoute) -> bool:
     return normalized_api_type(route) in SUPPORTED_API_TYPES
 
 
-def route_config_problem(route: VisionRoute) -> str:
+def route_config_problem(route: VisionRoute, *, has_key: bool | None = None) -> str:
     """Локальная (без сети) проверка конфигурации маршрута → класс проблемы.
 
     Классы (D5 «конфигурация» различима): '' | not_configured |
-    api_type_unsupported | vision_key_missing."""
+    api_type_unsupported | vision_key_missing.
+
+    P0 25.12.2026: ``has_key`` позволяет проверить черновик с переданным
+    ключом, не подменяя сохранённый профиль."""
     if not route.base_url or not route.model:
         return "not_configured"
     if not api_type_supported(route):
         return "api_type_unsupported"
-    if not api_key_for(route):
+    key_present = bool(api_key_for(route)) if has_key is None else bool(has_key)
+    if not key_present:
         main_base, _m, _p = _main_route()
         if route.source == "dedicated" and \
                 _vision_endpoint_is_dedicated(_vision_base_url(), main_base):
@@ -1009,7 +1113,8 @@ def _classify_success(body, route: VisionRoute) -> CapabilityVerdict:
 
 
 async def probe_connection(route: VisionRoute | None = None, *,
-                           transport=None) -> CapabilityVerdict:
+                           transport=None, api_key: str | None = None,
+                           store: bool = True) -> CapabilityVerdict:
     """«Проверить подключение» (D4/T-5103, ревизия P0 D3–D5): доступность
     модели и поддержка image input — РАЗДЕЛЬНЫЕ ступени по реальному ответу:
 
@@ -1050,7 +1155,8 @@ async def probe_connection(route: VisionRoute | None = None, *,
                 retry_after=min(VISION_RATE_LIMIT_RETRY_AFTER_MAX_SECONDS,
                                 float(cooldown)),
                 rate_limit_streak=streak)
-        store_capability(route, verdict)
+        if store:
+            store_capability(route, verdict)
         _emit_probe(verdict, route)
         return verdict
 
@@ -1059,12 +1165,16 @@ async def probe_connection(route: VisionRoute | None = None, *,
                                  time.monotonic(), detail)
 
     # 0) Конфигурация (D2/D13): чужой ключ/неподдерживаемый тип не уходят.
-    problem = route_config_problem(route)
+    resolved_key = api_key if api_key is not None else api_key_for(route)
+    from services import secret_mask as _secret_mask
+    if _secret_mask.is_secret_mask_value(resolved_key):
+        resolved_key = ""
+    problem = route_config_problem(route, has_key=bool(resolved_key))
     if problem:
         return _finish(_transient(problem))
 
     url = chat_completions_url(route.base_url)
-    key = api_key_for(route)
+    key = resolved_key
     headers = {"Authorization": f"Bearer {key}"} if key else {}
     images = probe_images()
 

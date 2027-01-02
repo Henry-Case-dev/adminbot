@@ -158,7 +158,11 @@ def test_arbitrary_connections_section_and_assignment_wiring():
     assert 'data-model-connection-base-url' in INDEX
     assert 'data-model-connection-model' in INDEX
     assert 'data-model-connection-key' in INDEX
-    assert 'type="password"' in INDEX
+    # P0 25.12.2026: ключ вводится единым компонентом secret-field (маска
+    # внутри поля, новый ввод скрыт до нажатия глаза), а не сырым password.
+    assert 'data-model-connection-key' in INDEX
+    assert "secret-field" in INDEX
+    assert "template: '#secret-field-tpl'" in JS
     assert 'data-model-connection-save' in INDEX
     assert 'data-model-connection-cancel' in INDEX
     assert 'data-model-connection-delete' in INDEX

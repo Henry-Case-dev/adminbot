@@ -26,6 +26,7 @@ from config.settings import settings
 from services import access as access_srv
 from services import acl_audit
 from services import bot_persona, chat_clock, chat_keys, chat_params, chat_usage, param_catalog
+from services import secret_mask
 from services import hot_config as hot
 from services import prompt_text
 from services import roles as roles_srv
@@ -93,12 +94,34 @@ def _invalidate_provider_health(keys) -> None:
     кэш health (status_service._health_cache) — иначе ``/api/status`` до 60с
     отдаёт ``ok`` на старые base_url/model/key. ``keys`` — сохранённые
     pg-ключи; сброс затрагивает только ``models.*``/``keys.*``. Ошибка
-    инвалидации не должна ронять успешный save (best-effort)."""
+    инвалидации не должна ронять успешный save (best-effort).
+
+    P0 25.12.2026: смена модели/адреса/ключа делает недействительным и
+    снимок фактического runtime-маршрута («работает резерв» относился к
+    прежней конфигурации)."""
     try:
         from services.status_service import status as _status
         _status.invalidate_health_cache(keys)
     except Exception:
         logger.warning("[api] health cache invalidation failed", exc_info=True)
+    try:
+        key_list = list(keys) if keys is not None else None
+        if key_list is None or any(
+                str(k).startswith(("models.", "keys.")) for k in key_list):
+            from services import provider_routing as _routing
+            _routing.reset_runtime_route_state()
+    except Exception:
+        logger.warning("[api] runtime route invalidation failed",
+                       exc_info=True)
+
+
+def _reject_secret_mask_value(key: str, value) -> None:
+    """P0: маска сохранённого секрета не может быть записана как ключ."""
+    if secret_mask.is_secret_mask_value(value):
+        raise HTTPException(
+            status_code=422,
+            detail=f"{key}: маска сохранённого секрета не может быть "
+                   "значением ключа — введите реальный ключ")
 
 _RICH_TEXT_LIMIT = 32768   # лимит rich-HTML (53.3, T-447; 84.13.4)
 _GUIDE_LIMIT = 65536       # F6 (10.14): лимит Markdown-гайда (spec §2.3)
@@ -191,18 +214,41 @@ class ChatKeysStatus(BaseModel):
 
 
 class LlmTestRequest(BaseModel):
-    """Раунд 10.6 (T-1210/A4): per-block test провайдера (можно до сохранения)."""
+    """Раунд 10.6 (T-1210/A4): per-block test провайдера (можно до сохранения).
+
+    P0 25.12.2026: ``draft=True`` — проверка видимого черновика без подстановки
+    сохранённых base/model и без изменения рабочей конфигурации."""
     block: str
     base_url: str = ""
     model: str = ""
     api_key: str = ""
+    draft: bool = False
+    purpose: str = ""
+    kind: str = ""
+    provider: str = ""
+
+
+class LlmModelsRequest(BaseModel):
+    """P0 25.12.2026: список моделей провайдера для видимого черновика формы."""
+    block: str = ""
+    base_url: str = ""
+    api_key: str = ""
+    draft: bool = True
+    provider: str = ""
 
 
 class ImageTestRequest(BaseModel):
     """Раунд 10.24 (F12, ADR-1024-4 D3): тест подключения image-провайдера.
 
-    ``prompt`` пуст → нейтральный тестовый промпт на бэкенде (R17)."""
+    ``prompt`` пуст → нейтральный тестовый промпт на бэкенде (R17).
+    P0 25.12.2026: необязательные поля черновика проверяются без изменения
+    сохранённой конфигурации."""
     prompt: str = ""
+    base_url: str = ""
+    model: str = ""
+    api_key: str = ""
+    get_mode: bool | None = None
+    draft: bool = False
 
 
 class RandomTestRequest(BaseModel):
@@ -232,8 +278,16 @@ class RandomIbmSmokeRequest(BaseModel):
 class VisionTestRequest(BaseModel):
     """MCA-19 (round 10.43, ADR-1028-19 D4/T-5103): проверка подключения
     модели распознавания изображений. ``prompt`` игнорируется (проба —
-    нейтральное 1×1 PNG на бэкенде, не текст пользователя; R17)."""
+    нейтральное 1×1 PNG на бэкенде, не текст пользователя; R17).
+
+    P0 25.12.2026: ``draft`` — проверка видимого черновика формы без
+    изменения сохранённой конфигурации (base_url/model/api_type/api_key)."""
     prompt: str = ""
+    base_url: str = ""
+    model: str = ""
+    api_type: str = ""
+    api_key: str = ""
+    draft: bool = False
 
 
 class PersonaUpdate(BaseModel):
@@ -388,7 +442,7 @@ def _mask_secret(value, telegram_id: int, pg_key: str, cache: ConfigCache) -> di
     if isinstance(value, dict) and set(value) <= {"configured", "last4"}:
         return {"configured": bool(value.get("configured")),
                 "last4": value.get("last4")}
-    return {"configured": True, "last4": str(value)[-4:]}
+    return {"configured": True, "last4": secret_mask.secret_tail(value)}
 
 
 # F11 (10.24, ADR-1024-12 D1): допустимые scope безопасного эндпоинта.
@@ -956,7 +1010,8 @@ async def get_model_routing(
     return {"text_routing": collect_text_routing(),
             "text_tasks": collect_text_task_routing(),
             "connections": collect_text_connections(),
-            "effective_slots": provider_routing.collect_effective_slots()}
+            "effective_slots": provider_routing.collect_effective_slots(),
+            "runtime": provider_routing.runtime_route_snapshot()}
 
 
 class TextTaskAssignmentRequest(BaseModel):
@@ -986,7 +1041,8 @@ def _routing_snapshot() -> dict:
     return {"text_routing": collect_text_routing(),
             "text_tasks": collect_text_task_routing(),
             "connections": collect_text_connections(),
-            "effective_slots": provider_routing.collect_effective_slots()}
+            "effective_slots": provider_routing.collect_effective_slots(),
+            "runtime": provider_routing.runtime_route_snapshot()}
 
 
 async def _write_routing_entries(cache: ConfigCache, entries: list) -> None:
@@ -1073,6 +1129,7 @@ class TextConnectionCreateRequest(BaseModel):
     model: str
     api_key: str | None = None
     purpose: str | None = None
+    provider: str | None = None
 
 
 class TextConnectionUpdateRequest(BaseModel):
@@ -1083,6 +1140,8 @@ class TextConnectionUpdateRequest(BaseModel):
     model: str | None = None
     api_key: str | None = None
     purpose: str | None = None
+    provider: str | None = None
+    revoke_api_key: bool = False
 
 
 @api_router.post("/model-routing/connections", status_code=201)
@@ -1347,6 +1406,8 @@ async def post_config(
         except ValueError as exc:
             raise HTTPException(status_code=422,
                                 detail=f"{item.key}: {exc}")
+        if spec.secret or spec.category == CATEGORY_KEYS:
+            _reject_secret_mask_value(item.key, value)
         # Раунд 10.4 (B-9): select-виджет — значение из набора опций
         if spec.widget == "select" and spec.select_options                 and value not in spec.select_options:
             raise HTTPException(
@@ -3275,6 +3336,50 @@ async def config_keys_own(
     return {"keys": await chat_keys.list_own_keys(cache.pg, chat_id)}
 
 
+async def _chat_key_editor(cache, user, chat_id):
+    if chat_id is None:
+        raise HTTPException(status_code=422, detail="Выберите чат.")
+    ctx = await roles_srv.access_for(user.id, chat_id, cache=cache)
+    allowed = (ctx.is_dm_owner if chat_params.is_dm_scope(chat_id)
+               else ctx.is_global_admin or ctx.is_local_admin)
+    if not allowed:
+        raise HTTPException(status_code=403, detail="нет доступа к чату")
+    if not cache.pg_available:
+        raise HTTPException(status_code=503, detail="Хранилище ключей недоступно.")
+    return ctx
+
+
+@api_router.post("/config/keys/own/test")
+async def config_keys_own_test(
+    request: Request, payload: ChatKeyBody,
+    user: Annotated[WebAppUser, Depends(get_tma_user)],
+    x_chat_id: Annotated[str | None, Header()] = None,
+):
+    """Only the caller's chat key, only the server's primary Answers recipient."""
+    cache = get_cache(request)
+    chat_id = _chat_id_or_none(x_chat_id)
+    await _chat_key_editor(cache, user, chat_id)
+    if not chat_keys.is_whitelisted(payload.key_name) or payload.scope == 'global':
+        raise HTTPException(status_code=422, detail="Выберите ключ чата.")
+    _reject_secret_mask_value(payload.key_name, payload.value)
+    base = cache.get('models.llm_base_url', settings.LLM_BASE_URL)
+    model = cache.get('models.llm_model_name', settings.LLM_MODEL_NAME)
+    try:
+        key = payload.value.strip() or await chat_keys.get_chat_key(
+            cache.pg, chat_id, payload.key_name, strict=True, base_url=base or '')
+    except chat_keys.RecipientChanged as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    if not key:
+        raise HTTPException(status_code=422, detail="Введите ключ чата.")
+    _claim_llm_test(user.id, 'chat_key')
+    from services import llm_probe
+    result = await llm_probe.probe_openai(base, key, model, slot='answers.primary')
+    return {k: result[k] for k in (
+        'ok', 'status', 'user_message', 'error_category', 'error_code',
+        'http_status', 'checked_at', 'latency_ms', 'retry_after_seconds', 'request_id'
+    ) if k in result}
+
+
 @api_router.put("/config/keys/own")
 async def config_keys_own_put(
     request: Request,
@@ -3291,6 +3396,9 @@ async def config_keys_own_put(
     cache: ConfigCache = get_cache(request)
     chat_id = _chat_id_or_none(x_chat_id)
     scope = _resolve_key_scope(payload.scope, chat_id, payload.key_name)
+    _reject_secret_mask_value(payload.key_name, payload.value)
+    if not payload.value.strip():
+        raise HTTPException(status_code=422, detail='Введите ключ или отдельно подтвердите его отзыв.')
     if scope == "global":
         ctx = await _ctx_global_admin(cache, user)
         if not ctx.is_global_admin:
@@ -3311,26 +3419,13 @@ async def config_keys_own_put(
         logger.info("[api] global secret upsert | key=%s | by=%s | mode=mask",
                     payload.key_name, user.id)
         return chat_keys.mask_key_info(payload.key_name, payload.value)
-    if chat_id is None:
-        # scope=auto/chat без X-Chat-Id и без глобального allowlist — прежний 422.
-        raise HTTPException(status_code=422, detail="нужен X-Chat-Id")
-    ctx = await roles_srv.access_for(user.id, chat_id, cache=cache)
-    # F-14 (§3.2/§3.3): в DM-скоупе доступ ТОЛЬКО владельцу (глобальный
-    # админ в ЧУЖОМ ЛС → 403); в группах — global/local admin как раньше.
-    if chat_params.is_dm_scope(chat_id):
-        dm_allowed = bool(ctx.is_dm_owner)
-    else:
-        dm_allowed = bool(ctx.is_global_admin or ctx.is_local_admin)
-    if not dm_allowed:
-        raise HTTPException(status_code=403, detail="нет доступа к чату")
-    if not cache.pg_available:
-        raise HTTPException(status_code=503, detail="PostgreSQL недоступен (R6)")
+    ctx = await _chat_key_editor(cache, user, chat_id)
     if ctx.is_dm_owner:
         await chat_params.ensure_scope_profile(chat_id, dm=True, pg=cache.pg)
     try:
-        mask = await chat_keys.set_chat_key(cache.pg, chat_id,
-                                            payload.key_name, payload.value,
-                                            changed_by=user.id)
+        mask = await chat_keys.set_chat_key(
+            cache.pg, chat_id, payload.key_name, payload.value.strip(),
+            changed_by=user.id, base_url=cache.get('models.llm_base_url', settings.LLM_BASE_URL) or '')
     except ValueError as exc:
         raise HTTPException(status_code=422, detail=str(exc))
     # R10.9-4: BYOK-ключ чата питает probe (_saved_api_key) → health стейл.
@@ -3373,15 +3468,7 @@ async def config_keys_own_delete(
         logger.info("[api] global secret delete | key=%s | by=%s | removed=%s",
                     key_name, user.id, had_value)
         return {"removed": had_value}
-    ctx = await roles_srv.access_for(user.id, chat_id, cache=cache)
-    # F-14 (§3.2/§3.3): в DM-скоупе доступ ТОЛЬКО владельцу (глобальный
-    # админ в ЧУЖОМ ЛС → 403); в группах — global/local admin как раньше.
-    if chat_params.is_dm_scope(chat_id):
-        dm_allowed = bool(ctx.is_dm_owner)
-    else:
-        dm_allowed = bool(ctx.is_global_admin or ctx.is_local_admin)
-    if not dm_allowed:
-        raise HTTPException(status_code=403, detail="нет доступа к чату")
+    await _chat_key_editor(cache, user, chat_id)
     try:
         removed = await chat_keys.delete_chat_key(cache.pg, chat_id,
                                                   key_name, changed_by=user.id)
@@ -3696,6 +3783,15 @@ async def _post_config_global(request: Request, payload: ConfigUpdateRequest,
                         detail=f"{item.key}: операция провайдера — только для "
                                "глобального админа")
                 allowed = True
+            elif chat_keys.is_global_secret(item.key):
+                # Паритет с PUT /api/config/keys/own (scope=global): глобальный
+                # секрет-провайдер правит только глобальный администратор.
+                if not user_is_global_admin(cache, user.id):
+                    raise HTTPException(
+                        status_code=403,
+                        detail=f"{item.key}: глобальный секрет — только для "
+                               "глобального администратора")
+                allowed = True
             else:
                 allowed = can_view_key_value(cache, user.id, item.key)
         else:
@@ -3718,6 +3814,8 @@ async def _post_config_global(request: Request, payload: ConfigUpdateRequest,
         except ValueError as exc:
             raise HTTPException(status_code=422,
                                 detail=f"{item.key}: {exc}")
+        if spec.secret or spec.category == CATEGORY_KEYS:
+            _reject_secret_mask_value(item.key, value)
         # P5B-R2: key/CRN/instance вводятся как значения без ведущих/хвостовых
         # пробелов; whitespace-only — это пустое значение (clear/reset), а не
         # "configured". Иначе пробел сохранялся бы как секрет/instance.
@@ -3784,6 +3882,46 @@ async def _post_config_global(request: Request, payload: ConfigUpdateRequest,
                          "token": getattr(item, "updated_at", None)})
     if not prepared:
         raise HTTPException(status_code=422, detail="items пуст")
+    # P0 25.12.2026: сохранённый секрет прежнего провайдера не передаётся
+    # новому хосту. Смена base_url без нового ключа в ТОМ ЖЕ атомарном пакете
+    # → явная ошибка до любой записи (пользователь вводит ключ для нового
+    # сервера либо очищает прежний).
+    from services import provider_routing as _provider_routing
+    batch_values = {entry["key"]: entry["value"] for entry in prepared
+                    if entry.get("mode") == "set"}
+    from services import youtube_transcript_engine as youtube
+    proxy_changed = any(k in batch_values for k in youtube.PROXY_FIELDS)
+    if proxy_changed:
+        try:
+            youtube.proxy_settings(batch_values, read=cache.get)
+        except ValueError as exc:
+            raise HTTPException(status_code=422, detail=str(exc)) from exc
+    if batch_values:
+        host_conflicts = _provider_routing.legacy_host_change_conflicts(
+            batch_values, hot_get=cache.get)
+        if host_conflicts:
+            first = host_conflicts[0]
+            if first["key"] not in batch_values:
+                slot = 2 if first["key"] == "models.embedding_fallback2_base_url" else 1
+                raise HTTPException(
+                    status_code=422,
+                    detail=(f"Запасная модель {slot} унаследует другой сервер. "
+                            "Укажите для неё новый API-ключ или отзовите "
+                            "сохранённый ключ."))
+            raise HTTPException(
+                status_code=422,
+                detail=("Адрес сервера изменён на другой хост — укажите новый "
+                        "API-ключ для нового сервера. Сохранённый ключ не "
+                        "передаётся другому получателю."))
+    global_secret_old: dict[str, object] = {}
+    for entry in prepared:
+        if (entry.get("mode") == "set"
+                and entry.get("category") == CATEGORY_KEYS
+                and chat_keys.is_global_secret(entry["key"])):
+            try:
+                global_secret_old[entry["key"]] = cache.get(entry["key"])
+            except Exception:
+                global_secret_old[entry["key"]] = None
     # QRNG P3 (arch D4/D5): кросс-полевой инвариант селектора проверяется на
     # ИТОГОВОМ состоянии пакета ДО атомарной записи (primary ∉ fallback_order).
     reset_selector_keys = frozenset(
@@ -3844,7 +3982,10 @@ async def _post_config_global(request: Request, payload: ConfigUpdateRequest,
             # сырое серверное значение — только признак конфликта/маску.
             conflict_item = {"key": entry["key"],
                              "your_value": entry["value"]}
-            if entry["category"] == CATEGORY_KEYS:
+            entry_spec = param_catalog.get_by_pg_key(entry["key"])
+            if (entry["category"] == CATEGORY_KEYS
+                    or (entry_spec is not None and entry_spec.secret)):
+                conflict_item["your_value"] = None
                 conflict_item["server_value"] = None
                 conflict_item["secret"] = True
             else:
@@ -3894,11 +4035,31 @@ async def _post_config_global(request: Request, payload: ConfigUpdateRequest,
                                      for row in to_write],
                         "prompt_snapshots":
                             list(prompt_result.get("prompt_snapshots") or [])})
+    if global_secret_old:
+        # F11 паритет: глобальный секрет, сохранённый атомарным пакетом
+        # /api/config, получает тот же аудит (fail-open), что и safe-эндпоинт.
+        for gkey, old_value in global_secret_old.items():
+            if gkey not in updated:
+                continue
+            try:
+                await chat_keys.record_global_secret_audit(
+                    getattr(cache, "pg", None), gkey, user.id, old_value,
+                    batch_values.get(gkey, ""))
+            except Exception:
+                logger.warning(
+                    "[api] global secret audit failed — fail-open | key=%s",
+                    gkey, exc_info=True)
     for key in updated:
         logger.info("[api] config updated | key=%s | by=%s", key, user.id)
     # R10.9-4 (F5 round1014): смена base_url/model/key → health переспрашивается.
     _invalidate_provider_health(updated)
+    if proxy_changed:
+        youtube.invalidate_proxy_health()
     out: dict = {"updated": updated}
+    masks = {k: _mask_secret(cache.get(k), user.id, k, cache) for k in updated
+             if (spec := param_catalog.get_by_pg_key(k)) and spec.secret}
+    if masks:
+        out['secret_states'] = masks
     if to_remove:
         out["inherit"] = sorted(to_remove)
     if tokens_used:
@@ -5883,6 +6044,16 @@ def _prune_llm_test_last(now: float) -> None:
         _LLM_TEST_LAST.pop(k, None)
 
 
+def _claim_llm_test(user_id: int, block: str):
+    now = time.monotonic()
+    _prune_llm_test_last(now)
+    rl_key = (user_id, block)
+    last = _LLM_TEST_LAST.get(rl_key, 0.0)
+    if now - last < _LLM_TEST_MIN_INTERVAL:
+        raise HTTPException(status_code=429, detail="повтор блока чаще 5 секунд")
+    _LLM_TEST_LAST[rl_key] = now
+
+
 @api_router.post("/llm/test")
 async def post_llm_test(
     request: Request,
@@ -5895,16 +6066,47 @@ async def post_llm_test(
     ok=false + санитизированное error); 403 — не глобальный админ; 429 —
     повтор того же блока чаще 5 секунд (R17: ключ не возвращается).
     """
-    now = time.monotonic()
-    _prune_llm_test_last(now)
-    rl_key = (user.id, payload.block)
-    last = _LLM_TEST_LAST.get(rl_key, 0.0)
-    if now - last < _LLM_TEST_MIN_INTERVAL:
-        raise HTTPException(status_code=429, detail="повтор блока чаще 5 секунд")
-    _LLM_TEST_LAST[rl_key] = now
-    from services.llm_probe import probe_block
-    return await probe_block(payload.block, payload.base_url, payload.model,
-                             payload.api_key)
+    _claim_llm_test(user.id, payload.block)
+    from services import llm_probe
+    extra = {}
+    if payload.draft:
+        extra["draft"] = True
+        extra["draft_fields"] = payload.model_fields_set
+    if payload.purpose:
+        extra["purpose"] = payload.purpose
+    if payload.kind:
+        extra["kind"] = payload.kind
+    if payload.provider:
+        extra["provider"] = payload.provider
+    # Compatibility with narrow test doubles that only accept the original
+    # 4-argument probe_block signature.
+    try:
+        import inspect
+        params = inspect.signature(llm_probe.probe_block).parameters
+        has_var = any(p.kind == inspect.Parameter.VAR_KEYWORD
+                      for p in params.values())
+        extra = {k: v for k, v in extra.items() if has_var or k in params}
+    except Exception:
+        extra = {}
+    return await llm_probe.probe_block(
+        payload.block, payload.base_url, payload.model, payload.api_key,
+        **extra)
+
+
+@api_router.post("/llm/models")
+async def post_llm_models(
+    payload: LlmModelsRequest,
+    user: Annotated[WebAppUser, Depends(requires_global_admin())],
+):
+    """P0 25.12.2026: список моделей провайдера для выбора в форме.
+
+    Проверяет видимый черновик (или сохранённый профиль), не меняет
+    конфигурацию и не возвращает ключ/сырое тело ответа провайдера.
+    """
+    from services import llm_probe
+    return await llm_probe.list_models(
+        payload.block, payload.base_url, payload.api_key, draft=payload.draft,
+        draft_fields=payload.model_fields_set if payload.draft else None)
 
 
 # ── Раунд 10.24 (F12, ADR-1024-4 D3): POST /api/images/test ─────────────────
@@ -5947,8 +6149,31 @@ async def post_images_test(
         raise HTTPException(status_code=429,
                             detail="повтор теста чаще 10 секунд")
     _IMAGES_TEST_LAST[user.id] = now
-    from services.image_generation import probe
-    result = await probe(prompt=payload.prompt)
+    from services import image_generation
+    draft_kwargs = {}
+    if (payload.base_url or payload.model or payload.api_key
+            or payload.get_mode is not None or payload.draft):
+        draft_kwargs = {
+            "base_url": payload.base_url,
+            "model": payload.model,
+            "api_key": payload.api_key,
+            "get_mode": payload.get_mode,
+            "draft": bool(payload.draft),
+        }
+        try:
+            import inspect
+            params = inspect.signature(image_generation.probe).parameters
+            has_var = any(p.kind == inspect.Parameter.VAR_KEYWORD
+                          for p in params.values())
+            draft_kwargs = {k: v for k, v in draft_kwargs.items()
+                            if has_var or k in params}
+        except Exception:
+            draft_kwargs = {}
+    if draft_kwargs:
+        result = await image_generation.probe(prompt=payload.prompt,
+                                              **draft_kwargs)
+    else:
+        result = await image_generation.probe(prompt=payload.prompt)
     return result.as_dict()
 
 
@@ -5996,6 +6221,7 @@ async def get_youtube_proxy_health(
 @api_router.post("/youtube/proxy/test")
 async def post_youtube_proxy_test(
     user: Annotated[WebAppUser, Depends(requires_global_admin())],
+    changes: dict[str, str] | None = None,
 ):
     """Живая проверка YouTube-прокси (auth OK/FAIL + оба движка-пути).
 
@@ -6004,6 +6230,11 @@ async def post_youtube_proxy_test(
     Singleflight в движке: параллельный вызов → последний результат +
     in_progress. Общий бюджет живой пробы — 90с (wait_for), сам движок
     ограничивает каждый сетевой шаг. R17/Y5: секреты не эхо/не логируются."""
+    from services.youtube_transcript_engine import PROXY_FIELDS
+    for key, value in (changes or {}).items():
+        if key not in PROXY_FIELDS:
+            raise HTTPException(status_code=422, detail='Неизвестная настройка прокси.')
+        _reject_secret_mask_value(key, value)
     now = time.monotonic()
     _prune_youtube_proxy_test_last(now)
     last = _YT_PROXY_TEST_LAST.get(user.id, 0.0)
@@ -6014,7 +6245,10 @@ async def post_youtube_proxy_test(
     from services.youtube_transcript_engine import run_proxy_health_check_locked
     try:
         return await asyncio.wait_for(
-            asyncio.to_thread(run_proxy_health_check_locked), timeout=90.0)
+            asyncio.to_thread(run_proxy_health_check_locked,
+                              **({'changes': changes} if changes else {})), timeout=90.0)
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail='Проверьте адрес прокси, логин и пароль для этого сервера.') from exc
     except asyncio.TimeoutError:
         return {
             "status": "timeout",
@@ -6046,6 +6280,10 @@ async def post_random_test(
     backends/queue/usage, без Sampler и без job; результат называет стадию
     отказа и не эхо-ит секреты."""
     from services import lore_runtime, mca_random_source
+    if (secret_mask.is_secret_mask_value(payload.key)
+            or secret_mask.is_secret_mask_value(payload.crn)):
+        raise HTTPException(status_code=422,
+                            detail=secret_mask.SECRET_MASK_HINT_RU)
     provider = (mca_random_source.canonical_provider_id(payload.provider)
                 if str(payload.provider or "").strip()
                 else mca_random_source.PROVIDER_ID_ANU)
@@ -6079,6 +6317,10 @@ async def post_random_ibm_smoke(
     if not payload.confirm:
         raise HTTPException(status_code=422,
                             detail="confirmation_required: QPU job/квота")
+    if (secret_mask.is_secret_mask_value(payload.key)
+            or secret_mask.is_secret_mask_value(payload.crn)):
+        raise HTTPException(status_code=422,
+                            detail=secret_mask.SECRET_MASK_HINT_RU)
     from services import lore_runtime, mca_random_source
     service = mca_random_source.get_service(lore_runtime.get_lore_db())
     return await service.ibm_hardware_smoke(
@@ -6150,6 +6392,56 @@ async def _vision_chat_scope(cache: ConfigCache, user: WebAppUser,
     return await _scoped_chat_or_none(cache, user, chat_id, x_chat_id)
 
 
+def _vision_probe_extra(verdict, *, latency_ms=None) -> dict:
+    """P0 25.12.2026: unified classification + honest confirmation fields for
+    the vision connection probe (draft or saved)."""
+    from services import mca_vision as _mv
+    from services import provider_routing as _routing
+    from datetime import datetime, timezone
+    ok = bool(verdict.capability == "ok" and verdict.image_input)
+    visible = _mv.capability_visible_reason(
+        verdict.capability, verdict.reason, verdict.detail)
+    category = ""
+    if not ok:
+        cap = str(verdict.capability or "")
+        det = str(verdict.detail or "").lower()
+        if cap == "access_error":
+            category = _routing.CATEGORY_AUTH
+        elif cap == "rate_limited":
+            category = _routing.CATEGORY_RATE_LIMIT
+        elif cap == "no_vision":
+            category = _routing.CATEGORY_UNSUPPORTED
+        elif det.startswith(("vision_key_missing", "not_configured",
+                             "api_type_unsupported")):
+            category = _routing.CATEGORY_CONFIG_DEFECT
+        elif det.startswith("timeout"):
+            category = _routing.CATEGORY_TIMEOUT
+        elif det.startswith("transport"):
+            category = _routing.CATEGORY_CONNECTION
+        elif det.startswith("model_not_found"):
+            category = _routing.CATEGORY_MODEL_NOT_FOUND
+        elif det.startswith("image_modality"):
+            category = _routing.CATEGORY_UNSUPPORTED
+        elif det.startswith(("empty_completion", "provider_error")):
+            category = _routing.CATEGORY_BAD_RESPONSE
+        elif det.startswith("http_5"):
+            category = _routing.CATEGORY_SERVER_ERROR
+        elif det.startswith("http_404"):
+            category = _routing.CATEGORY_BAD_URL
+        elif det.startswith(("bad_request", "image_rejected")):
+            category = _routing.CATEGORY_BAD_REQUEST
+        else:
+            category = _routing.CATEGORY_UNKNOWN
+    return {
+        "error_category": category,
+        "error_code": (str(verdict.detail or "")[:120] or None),
+        "user_message": ("" if ok else visible),
+        "ui_state": (_routing.provider_ui_state(category) if category
+                     else "ok"),
+        "checked_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+    }
+
+
 @api_router.post("/vision/test")
 async def post_vision_test(
     request: Request,
@@ -6184,26 +6476,103 @@ async def post_vision_test(
     _VISION_TEST_LAST[user.id] = now
     scope_chat = await _vision_chat_scope(cache, user, chat_id, x_chat_id)
     from services import lore_runtime, mca_vision
+    if payload.draft:
+        from services import llm_probe as _lp
+        draft_key = (payload.api_key or "").strip()
+        draft_route, inherited_key = mca_vision.resolve_draft_route(
+            base_url=payload.base_url or "",
+            model=payload.model or "",
+            api_type=payload.api_type or "")
+
+        def _draft_error(msg: str, category: str) -> dict:
+            from services import provider_routing as _routing
+            from datetime import datetime, timezone
+            return {
+                "ok": False, "capability": "misconfigured",
+                "image_input": False, "status_code": None,
+                "latency_ms": 0, "model": draft_route.model,
+                "reason": category, "detail": msg, "visible_reason": msg,
+                "error_category": category, "error_code": category,
+                "user_message": msg, "provider": "",
+                "api_type": draft_route.api_type,
+                "source": "draft", "state": None, "draft": True,
+                "ui_state": _routing.provider_ui_state(category),
+                "checked_at": datetime.now(timezone.utc).isoformat(
+                    timespec="seconds"),
+            }
+
+        if secret_mask.is_secret_mask_value(draft_key):
+            return _draft_error(secret_mask.SECRET_MASK_HINT_RU,
+                                "config_defect")
+        if not draft_key:
+            draft_key = inherited_key
+        if not draft_key:
+            saved_route = mca_vision.resolve_route()
+            if saved_route.base_url and not _lp._same_endpoint_host(
+                    saved_route.base_url, draft_route.base_url):
+                return _draft_error(
+                    "Укажите API-ключ для нового адреса сервера.",
+                    "missing_api_key")
+            return _draft_error("Укажите API-ключ подключения.",
+                                "missing_api_key")
+        revision = hashlib.sha256(
+            f"draft|{draft_route.base_url}|{draft_route.model}|"
+            f"{draft_route.api_type}|{mca_vision._key_fingerprint(draft_key)}"
+            .encode("utf-8")
+        ).hexdigest()[:16]
+        draft_route = mca_vision.VisionRoute(
+            source="draft", base_url=draft_route.base_url,
+            model=draft_route.model, api_type=draft_route.api_type,
+            api_key_present=True, config_revision=revision)
+        _probe_started = time.monotonic()
+        verdict = await mca_vision.probe_connection(
+            draft_route, api_key=draft_key, store=False)
+        _latency = int((time.monotonic() - _probe_started) * 1000)
+        _extra = _vision_probe_extra(verdict, latency_ms=_latency)
+        return {
+            "ok": bool(verdict.capability == "ok" and verdict.image_input),
+            "capability": verdict.capability,
+            "image_input": verdict.image_input,
+            "status_code": None,
+            "latency_ms": _latency,
+            "model": draft_route.model,
+            "reason": verdict.reason,
+            "detail": (verdict.detail or ""),
+            "visible_reason": _extra.get("user_message")
+                or mca_vision.capability_visible_reason(
+                    verdict.capability, verdict.reason, verdict.detail),
+            "provider": "",
+            "api_type": draft_route.api_type,
+            "source": "draft",
+            "state": None,
+            "draft": True,
+            **_extra,
+        }
+    _probe_started = time.monotonic()
     verdict = await mca_vision.probe_connection()
+    _latency = int((time.monotonic() - _probe_started) * 1000)
     state = await mca_vision.runtime_snapshot(lore_runtime.get_lore_db(),
                                               chat_id=scope_chat)
+    _extra = _vision_probe_extra(verdict, latency_ms=_latency)
     return {
         "ok": bool(verdict.capability == "ok" and verdict.image_input),
         "capability": verdict.capability,
         "image_input": verdict.image_input,
         "status_code": None,          # R17: сырой статус не раскрываем
-        "latency_ms": None,
+        "latency_ms": _latency,
         "model": state.get("model") or "",
         "reason": verdict.reason,
         "detail": (verdict.detail or ""),   # класс ошибки, без тела/ключа
         # P0 (recon D11/D12): понятная причина + фактический
         # провайдер/модель/тип — витрина UI-фазы (код остаётся в reason).
-        "visible_reason": mca_vision.capability_visible_reason(
-            verdict.capability, verdict.reason, verdict.detail),
+        "visible_reason": _extra.get("user_message")
+            or mca_vision.capability_visible_reason(
+                verdict.capability, verdict.reason, verdict.detail),
         "provider": state.get("provider") or "",
         "api_type": state.get("api_type") or "",
         "source": state.get("source") or "",
         "state": state,
+        **_extra,
     }
 
 

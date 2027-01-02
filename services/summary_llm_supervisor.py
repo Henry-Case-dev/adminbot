@@ -1168,6 +1168,23 @@ async def execute_supervised(llm, *, messages, operation: str,
                            duration_s=duration,
                            leg_duration_s=((state.primary_ms or 0.0) / 1000.0),
                            chat_id=chat_id)
+                _fb_prof = (role_profiles[1]
+                            if len(role_profiles) > 1 and not dedicated
+                            else None)
+                _record_runtime_route(
+                    llm, reserve=False,
+                    model=used_model or model,
+                    provider=state.provider or provider_host,
+                    primary_model=state.primary_model or model,
+                    primary_provider=(state.primary_provider
+                                      or state.provider or provider_host),
+                    reserve_model=(
+                        getattr(_fb_prof, "model", "")
+                        or str(getattr(llm, "_fallback_model", "") or "")),
+                    reserve_provider=(
+                        _provider_host(getattr(_fb_prof, "base_url", ""))
+                        if _fb_prof is not None else _provider_host(
+                            str(getattr(llm, "_fallback_base_url", "") or ""))))
                 return content, usage
             except _no_api_key_class():
                 # Паритет generate: без ключа — немедленно, без fallback.
@@ -1344,6 +1361,19 @@ async def execute_supervised(llm, *, messages, operation: str,
                    duration_s=duration,
                    leg_duration_s=((state.fallback_ms or 0.0) / 1000.0),
                    chat_id=chat_id, extra_counts=extra)
+        _fb_cat = str(getattr(primary_exc, "error_category", "") or "")
+        if not _fb_cat:
+            try:
+                from services import provider_routing as _pr
+                _fb_cat = _pr.classify_transport_error(primary_exc).category
+            except Exception:
+                _fb_cat = "unknown"
+        _record_runtime_route(
+            llm, reserve=True, model=fb_model, provider=fb_provider,
+            primary_model=state.primary_model or model,
+            primary_provider=(state.primary_provider or provider_host),
+            reserve_model=fb_model, reserve_provider=fb_provider,
+            reason_exc=primary_exc, reason_category=_fb_cat)
         return content, usage
     except _bad_response_class() as exc:
         state.state = STATE_FAILED
@@ -1499,6 +1529,27 @@ def _provider_host(base_url: str) -> str:
         return urlsplit(str(base_url or "")).hostname or ""
     except Exception:      # pragma: no cover
         return ""
+
+
+def _record_runtime_route(llm, *, reserve: bool, model: str = "",
+                          provider: str = "", primary_model: str = "",
+                          primary_provider: str = "",
+                          reserve_model: str = "",
+                          reserve_provider: str = "",
+                          reason_exc=None,
+                          reason_category: str = "") -> None:
+    """P0 §7: фактический маршрут supervised-вызова для UI «Работает резерв»."""
+    note = getattr(llm, "_note_runtime_route", None)
+    if not callable(note):
+        return
+    try:
+        note(reserve=reserve, model=model, provider=provider,
+             primary_model=primary_model, primary_provider=primary_provider,
+             reserve_model=reserve_model, reserve_provider=reserve_provider,
+             reason_category=reason_category, reason_exc=reason_exc,
+             source="supervised_call")
+    except Exception:      # pragma: no cover - наблюдаемость fail-open
+        pass
 
 
 def recent_states() -> list[dict]:

@@ -1,0 +1,21 @@
+{
+  "desktop-1280x900": {
+    "boot_stage": "shell",
+    "main_text_ok": true,
+    "hanging_panel_visible": true,
+    "console_errors": []
+  },
+  "mobile-390x844": {
+    "boot_stage": "shell",
+    "main_text_ok": true,
+    "hanging_panel_visible": true,
+    "console_errors": []
+  },
+  "stage-error-retry": {
+    "elapsed_s": 7.43,
+    "stage_error_shown": true,
+    "auth_locked_after_error": true,
+    "recovered_stage": "shell",
+    "console_errors": []
+  }
+}
