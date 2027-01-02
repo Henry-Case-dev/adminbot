@@ -13,6 +13,7 @@ import dataclasses
 import json
 import re
 import types
+from datetime import datetime, timezone
 
 from config.settings import settings
 from services import factcheck_orchestrator as orch
@@ -206,6 +207,93 @@ def test_empty_stub_uses_alternative_extraction(monkeypatch):
     assert ref is not None and "альтернативного" in ref.support
     assert calls == ["https://news.example/empty"]
     assert meta.get("fetch_provider") == "alt"
+
+
+def test_url_path_alone_is_not_publication_date_for_page_or_cloud(
+        monkeypatch):
+    html = "<html><body><p>Статья без даты в разметке.</p></body></html>"
+    url = "https://news.example/2024/05/12/story"
+
+    async def page_fetch(self, url, **kw):
+        return safe_fetch.SafeFetchText(html, status_code=200)
+
+    monkeypatch.setattr(safe_fetch.SafeFetcher, "fetch_text", page_fetch)
+    meta_page = {}
+    ref_page = asyncio.run(fsp.fetch_primary_evidence(url, meta=meta_page))
+    assert ref_page is not None and "Статья без даты" in ref_page.support
+    assert ref_page.published_at is None
+    assert meta_page.get("published_at_source") == ""
+    assert meta_page.get("date_status") == "unknown"
+
+    async def empty_fetch(self, url, **kw):
+        return safe_fetch.SafeFetchText("<html><body></body></html>",
+                                        status_code=200)
+
+    class AltExtractor:
+        async def extract_cloud(self, url, **kw):
+            return types.SimpleNamespace(
+                text="Текст облачного извлечения без даты.",
+                provider="alt", total_chars=32,
+                published_at="", published_at_source="")
+
+        async def close(self):
+            pass
+
+    monkeypatch.setattr(safe_fetch.SafeFetcher, "fetch_text", empty_fetch)
+    monkeypatch.setattr(wce, "WebContentExtractor", AltExtractor)
+    meta_cloud = {}
+    ref_cloud = asyncio.run(fsp.fetch_primary_evidence(
+        url, meta=meta_cloud))
+    assert ref_cloud is not None
+    assert ref_cloud.published_at is None
+    assert meta_cloud.get("published_at_source") == ""
+    assert meta_cloud.get("date_status") == "unknown"
+    assert meta_cloud.get("fetch_provider") == "alt"
+
+
+def test_real_content_or_provider_date_keeps_truthful_source(monkeypatch):
+    expected = int(datetime(2024, 5, 12, 10, tzinfo=timezone.utc).timestamp())
+    html = ('<html><head><meta property="article:published_time" '
+            'content="2024-05-12T10:00:00+00:00"></head><body><p>'
+            'Статья с датой в разметке.</p></body></html>')
+
+    async def page_fetch(self, url, **kw):
+        return safe_fetch.SafeFetchText(html, status_code=200)
+
+    monkeypatch.setattr(safe_fetch.SafeFetcher, "fetch_text", page_fetch)
+    meta_page = {}
+    # URL-паттерн с другой датой не подменяет дату из содержания страницы.
+    ref_page = asyncio.run(fsp.fetch_primary_evidence(
+        "https://news.example/2020/01/01/story", meta=meta_page))
+    assert ref_page is not None
+    assert ref_page.published_at == expected
+    assert meta_page.get("published_at_source") == "page"
+    assert meta_page.get("date_status") == "known"
+
+    async def empty_fetch(self, url, **kw):
+        return safe_fetch.SafeFetchText("<html><body></body></html>",
+                                        status_code=200)
+
+    class ProviderExtractor:
+        async def extract_cloud(self, url, **kw):
+            return types.SimpleNamespace(
+                text="Текст с датой от провайдера.",
+                provider="alt", total_chars=30,
+                published_at="2024-05-12T10:00:00Z",
+                published_at_source="provider")
+
+        async def close(self):
+            pass
+
+    monkeypatch.setattr(safe_fetch.SafeFetcher, "fetch_text", empty_fetch)
+    monkeypatch.setattr(wce, "WebContentExtractor", ProviderExtractor)
+    meta_cloud = {}
+    ref_cloud = asyncio.run(fsp.fetch_primary_evidence(
+        "https://news.example/2020/01/01/story", meta=meta_cloud))
+    assert ref_cloud is not None
+    assert ref_cloud.published_at == expected
+    assert meta_cloud.get("published_at_source") == "provider"
+    assert meta_cloud.get("date_status") == "known"
 
 
 # ── 2. One consistent verdict per claim ID ─────────────────────────────────

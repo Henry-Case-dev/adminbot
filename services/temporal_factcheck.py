@@ -1169,6 +1169,24 @@ def search_queries_for(parts: tuple[ClaimPart, ...],
 # Единственный носитель — TEMPORAL_ANALYST_SYSTEM (существующий analyst-вызов
 # verdict-стадии); в fallback/validator/вербализатор не дублируется
 # (§8: без дублирования одной и той же инструкции во всех слоях).
+# P0-FOLLOWUP-FC-BASIS-DATE (2026-12-25): единый model-server контракт
+# формального основания вывода. Модель задаёт basis ТОЛЬКО структурированным
+# объектом, который валидирует `factcheck_semantics.structured_basis_claim_ids`;
+# свободный текст остаётся описательным и вердикт не меняет.
+FORMAL_BASIS_PROMPT_CONTRACT = (
+    'Основание самостоятельной проверки без внешних источников задаётся '
+    'только структурированным объектом uncertainty.basis: '
+    '{"kind": "calculation|logic|principle|contradiction|formal", '
+    '"claim_ids": ["<part_id>", ...]}. claim_ids — существующие ID частей '
+    '(part_id/claim_id из claim_parts, claim_coverage или parts), вывод по '
+    'которым опирается на это основание; для общего положительного вердикта '
+    'перечисли все его части. Свободный текст или пометка в basis/других '
+    'полях uncertainty описательны и основанием не считаются; '
+    'supported/refuted/mixed без валидного структурированного basis при '
+    'отсутствии внешних доказательств понижается сервером до '
+    'insufficient_evidence.'
+)
+
 ANALYST_DIRECTIVE = (
     "Проверяй утверждение по всем доступным данным. "
     "Внешний поиск используй для получения актуальных доказательств, но "
@@ -1204,7 +1222,8 @@ TEMPORAL_ANALYST_SYSTEM = (
     "unknown, НИКОГДА refuted/supported; но логическую, математическую и "
     "техническую проверку самого утверждения (расчёт по заданным числам, "
     "внутренние противоречия, известные принципы) выполняй и без поиска, "
-    "помечая основание вывода в uncertainty; (2) возраст публикации "
+    "помечая основание вывода в uncertainty структурированным объектом "
+    "uncertainty.basis (см. правило 25); (2) возраст публикации "
     "сам по себе НЕ делает утверждение ложным: старое, но верное — "
     "old_but_valid; (3) misleading_reuse — ТОЛЬКО если утверждение подаётся "
     "как свежее (маркеры «сейчас», «только что»); пересылка старого — не "
@@ -1235,9 +1254,9 @@ TEMPORAL_ANALYST_SYSTEM = (
     "причинность подтверждается только прямыми исследованиями "
     "соответствующего дизайна; косвенная связь означает "
     "insufficient_evidence для причинной части, а не supported. Для "
-    "формального вывода без внешних URL помечай основание в uncertainty "
-    "(ключ basis) — принудительная «недостаточность» к проверенному "
-    "расчёту не применяется."
+    "формального вывода без внешних URL помечай основание в "
+    "uncertainty.basis структурированным объектом по правилу 25 — "
+    "принудительная «недостаточность» к проверенному расчёту не применяется.\n"
     # FCT-113 (U1, 28.11.2026): аддитивное поле части — тип утверждения по
     # смыслу. Смысл даёт эта же стадия; image_content/
     # public_statement_attribution определяются провенансом и структурным
@@ -1297,6 +1316,7 @@ TEMPORAL_ANALYST_SYSTEM = (
     "подаёт старое событие как текущее, а источник датирует событие иначе, "
     "часть и верхний вердикт не должны подтверждать текущую дату; различай "
     "исторический факт и текущность подачи.\n"
+    " (25) " + FORMAL_BASIS_PROMPT_CONTRACT + "\n"
     # §8 (FC-08): директива дополняет правила, не заменяя их; ровно один
     # носитель (см. комментарий у ANALYST_DIRECTIVE).
     "\n" + ANALYST_DIRECTIVE
@@ -1387,7 +1407,6 @@ _META_DATE_RES = (
     (re.compile(r'"datePublished"\s*:\s*"([^"]+)"', re.I), "json_ld"),
     (re.compile(r"<time[^>]+datetime=['\"]([^'\"]+)['\"]", re.I), "html_time"),
 )
-_URL_PATH_DATE_RE = re.compile(r"/(\d{4})/(\d{1,2})/(\d{1,2})(?:[/?#]|$)")
 
 
 def evidence_date_fetch_enabled() -> bool:
@@ -1430,8 +1449,10 @@ def _parse_date_value(value) -> int | None:
 def parse_publication_date(html_text, url=None) -> tuple[int | None,
                                                         str | None]:
     """Дата публикации web-страницы → (unix_ts | None, source_tag | None).
-    Порядок: meta property/name → JSON-LD datePublished → <time datetime> →
-    путь URL /YYYY/MM/DD/. Ничего не нашли → (None, None)."""
+    Только из содержания открытого материала: meta property/name →
+    JSON-LD datePublished → <time datetime>. Адрес страницы сам по себе дату
+    не подтверждает (owner §3.5), поэтому `url` оставлен для совместимости
+    сигнатуры и не участвует в разборе. Ничего не нашли → (None, None)."""
     text = str(html_text or "")
     for regex, tag in _META_DATE_RES:
         m = regex.search(text)
@@ -1439,18 +1460,6 @@ def parse_publication_date(html_text, url=None) -> tuple[int | None,
             ts = _parse_date_value(m.group(1))
             if ts is not None:
                 return ts, tag
-    if url:
-        m = _URL_PATH_DATE_RE.search(str(url))
-        if m:
-            try:
-                dt = datetime.datetime(
-                    int(m.group(1)), int(m.group(2)), int(m.group(3)),
-                    tzinfo=datetime.timezone.utc)
-                ts = int(dt.timestamp())
-                if ts >= _MIN_PUBLICATION_TS:
-                    return ts, "url_path"
-            except ValueError:
-                pass
     return None, None
 
 
@@ -1498,7 +1507,7 @@ async def enrich_evidence_dates(evidence, *, fetch_text=None,
                     return row, None, None
             except Exception:
                 return row, None, None
-            return (row,) + parse_publication_date(html, row.get("url"))
+            return (row,) + parse_publication_date(html)
 
         results = await asyncio.gather(*(_one(r) for r in batch),
                                        return_exceptions=True)

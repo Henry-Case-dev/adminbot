@@ -230,7 +230,11 @@ def test_factory_fingerprint_and_labels_after_p0_changes():
     # SHOP-AGENTIC-EXECUTION-01 R8: the event grammar distinguishes a semantic
     # meaning condition from a literal substring (plan-10); the meaning-check
     # instruction is now a registered factory block too -> pin recomputed.
-    assert pr.FACTORY_SET_SHA256_12 == "7a703acc0b6b"
+    # FOLLOWUP-FC-BASIS-DATE-2026-12-25: changed = 1 — temporal.analyst
+    # получил model-server контракт структурированного uncertainty.basis
+    # (метка temporal-analyst-fc-basis-date-2026-12-25, печать 9b29a8ce4d61);
+    # прочие каноны байт-в-байт -> набор пересчитан.
+    assert pr.FACTORY_SET_SHA256_12 == "c35fbd50a6dc"
     # Пин — литерал (сторожевая функция): он обязан совпадать с фактической
     # печатью набора, иначе будущая неучтённая правка канона пройдёт молча.
     assert pr.FACTORY_SET_SHA256_12 == pr.factory_set_fingerprint()

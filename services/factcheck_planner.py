@@ -1850,15 +1850,13 @@ async def fetch_primary_evidence(url: str, *, fetch_text=None,
                 published_at = tf._parse_date_value(cloud_published_at)
             except Exception:
                 published_at = None
-        if published_at is None:
-            published_at, _source = tf.parse_publication_date("", url)
         source_tag = (cloud_published_source
                       if published_at else "")
         if published_at and not source_tag:
             source_tag = "provider"
     else:
         published_at, _source = tf.parse_publication_date(
-            html_text if html_text else "", url)
+            html_text if html_text else "")
         source_tag = "page" if published_at else ""
     if meta is not None:
         if html_text:
@@ -2421,7 +2419,6 @@ _TIMESTAMP_CONFIDENCE = {
     "page": "high",
     "planner_fetch": "high",
     "html_time": "medium",
-    "url_path": "medium",
     "provider": "medium",
 }
 
