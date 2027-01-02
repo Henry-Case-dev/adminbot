@@ -1,0 +1,11 @@
+# UI run (candidate 5d5635f1ac05993540720ebbd07f8eaa2680a3a1)
+# command: ADMINBOT_SKIP_DOTENV=1 PYTHONPATH=. /scratch/r05-venv312/bin/python evidence/p0-admin-secret-ux-2026-12-29/check_ui.py evidence/p0-admin-secret-ux-2026-12-29/ui
+open chat-1440
+open anu-1440
+open chat-1280
+open anu-1280
+open chat-390
+open anu-390
+open chat-320
+open anu-320
+exit=0

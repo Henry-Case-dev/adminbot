@@ -380,6 +380,9 @@
   // Категория приходит с сервера (единая классификация); цвет — только
   // дополнительный признак, рядом всегда текст и глиф.
   function providerResultStatus(res) {
+    if (res && res.status === 'configured') {
+      return { state: 'configured', text: 'Секрет задан', cls: 'badge-muted', glyph: '○' };
+    }
     if (!res) {
       return { state: 'unchecked', text: 'Не проверено',
                cls: 'badge-muted', glyph: '○' };
@@ -9073,6 +9076,9 @@
         ownKeyDraft: '',
         ownKeySaving: false,
         ownKeyError: '',
+        ownKeyProbe: null,
+        ownKeyTesting: false,
+        secretSaveErrors: {},
         keyStatusOwn: null,           // GET /api/config/keys/status
         // «Доступы» (F-7 T-857): локальные админы активного чата
         chatLocalAdmins: [],
@@ -9152,6 +9158,7 @@
         // /api/youtube/proxy/test; только masked endpoint + коды (Y5).
         ytProxyHealth: null,
         ytProxyHealthBusy: false,
+        ytProxyError: '',
         // Фильтры §27 — только на «Аналитике» (превью Статуса их не получает).
         execFilterModule: '',
         execFilterModel: '',
@@ -9988,6 +9995,7 @@
         // в POST-body (не URL/не лог); результат — status/latency/дата/
         // размер/очищенная ошибка/key_present.
         randomCheck: null,
+        randomCheckSeq: 0,
         randomCheckProvider: null,
         randomCheckBusy: false,
         // QRNG P5B (24.11.2026): отдельные read-only проверка доступа IBM и
@@ -17033,7 +17041,7 @@
         return (this.configItems || []).filter(function (it) {
           return it && it.key != null
             && it.secret
-            && !!drafts[it.key]
+            && !!String(drafts[it.key] || '').trim()
             // UPD3/R31: маска и её композит (`маска+ввод`) ≠ изменение.
             && !hasSecretMask(drafts[it.key])
             && self.canEditConfig(it.key);
@@ -17047,7 +17055,25 @@
       byokSecret: function () {
         var own = (this.keyStatusOwn && this.keyStatusOwn.own) || {};
         var v = own['keys.llm_api_key'] || null;
-        return { configured: !!v, last4: (v && v.last4) || '' };
+        return { configured: !!(v && v.configured), last4: (v && v.last4) || '' };
+      },
+      ownKeyState: function () {
+        if (this.ownKeyTesting) return { text: 'Проверка…', glyph: '◌', cls: 'badge-muted' };
+        if (this.ownKeyProbe) return providerResultStatus(this.ownKeyProbe);
+        if (this.ownKeyDraft) return { text: 'Есть изменения', glyph: '○', cls: 'badge-muted' };
+        if (!this.byokSecret.configured) return { text: 'Не настроено', glyph: '○', cls: 'badge-muted' };
+        return providerResultStatus(null);
+      },
+      youtubeDraft: function () {
+        var draft = {};
+        var self = this;
+        this.dirtyKeyItems.forEach(function (it) {
+          if (it.group === 'keys_youtube') draft[it.key] = self.keyDrafts[it.key].trim();
+        });
+        this.dirtyItems.forEach(function (it) {
+          if (it.group === 'limits_youtube_proxy' && /_(domain|port)$/.test(it.key)) draft[it.key] = it.value;
+        });
+        return draft;
       },
       // F0 (10.25, ADR-1025-2 D1): ЕДИНОЕ вычисляемое состояние формы —
       // loading | saving | error | conflict | sync_pending | dirty | clean
@@ -18038,6 +18064,14 @@
     // селектор == запрос == рендер (устранение рассинхрона). Смена вкладки
     // (setTab) лог не перезагружает → дефолт при открытии сохраняется.
     watch: {
+      ownKeyDraft: function () { this.ownKeyProbe = null; },
+      youtubeDraft: function (value, old) {
+        if (JSON.stringify(value) !== JSON.stringify(old)) {
+          this.ytProxyHealth = null;
+          this.ytProxyError = '';
+        }
+      },
+      ownKeySaving: function (busy) { if (busy) this.ownKeyProbe = null; },
       route: function () {
         // Neural scene reattaches local effects after the new route renders.
         if (typeof this._neuralOnRoute === 'function') this._neuralOnRoute();
@@ -20646,6 +20680,8 @@
         // F5 (10.14, T-1514): scope-bound метка/черновики не переезжают в чат.
         this.configChatUpdatedAt = null;
         this.keyDrafts = {}; this.ownKeyDraft = '';
+        this.ownKeyError = ''; this.ownKeyProbe = null; this.secretSaveErrors = {};
+        this.randomCheckSeq++; this.randomCheck = null;
         // 10.10 (п.3): смена scope — сброс черновиков/результатов блоков
         // (draft==null = «не трогать»; старый результат теста неактуален).
         this.blockDrafts = {};
@@ -20896,6 +20932,25 @@
           this.keyStatusOwn = null;
         }
       },
+      testOwnKey: async function () {
+        if (this.ownKeyTesting || this.ownKeySaving || this.activeChatId == null) return;
+        var epoch = this.scopeEpoch;
+        var value = (this.ownKeyDraft || '').trim();
+        this.ownKeyError = '';
+        if (hasSecretMask(value)) { this.ownKeyError = SECRET_MASK_HINT; return; }
+        this.ownKeyTesting = true;
+        this.ownKeyProbe = null;
+        try {
+          var result = await this.api('/api/config/keys/own/test', {
+            method: 'POST', body: JSON.stringify({ key_name: 'keys.llm_api_key', scope: 'chat', value: value }),
+          });
+          if (this._scopeGuard(epoch)) this.ownKeyProbe = result;
+        } catch (e) {
+          if (this._scopeGuard(epoch)) this.ownKeyProbe = Object.assign({
+            ok: false, user_message: humanActionErrorText(e, 'Проверка не удалась. Повторите попытку.'),
+          }, adminConnectionResultFragment(e) || {});
+        } finally { this.ownKeyTesting = false; }
+      },
       saveOwnKey: async function () {
         if (this.ownKeySaving) return;
         var value = (this.ownKeyDraft || '').trim();
@@ -20916,7 +20971,9 @@
           });
           this.ownKeyDraft = '';
           this.ownKeyError = '';
-          this.toast('Ключ чата сохранён', 'ok');
+          this.ownKeyProbe = null;
+          this.toast(this.isDmCtx && this.isDmCtx()
+            ? 'Личный ключ сохранён' : 'Ключ чата сохранён', 'ok');
           await this.loadKeyStatus();
         } catch (e) {
           this.ownKeyError = humanActionErrorText(e, 'Не удалось сохранить ключ');
@@ -20927,13 +20984,17 @@
       },
       deleteOwnKey: async function () {
         if (this.ownKeySaving) return;
-        if (!window.confirm('Отозвать ключ чата? Чат вернётся к глобальному ключу (если разрешён).')) return;
+        var scopeWord = (this.isDmCtx && this.isDmCtx()) ? 'личный ключ' : 'ключ чата';
+        if (!window.confirm('Отозвать ' + scopeWord + '? Чат вернётся к общим '
+                            + 'настройкам бота (если они разрешены).')) return;
         this.ownKeySaving = true;
         this.ownKeyError = '';
         try {
           await this.api('/api/config/keys/own/keys.llm_api_key', { method: 'DELETE' });
           this.ownKeyDraft = '';
-          this.toast('Ключ чата отозван', 'ok');
+          this.ownKeyProbe = null;
+          this.toast(this.isDmCtx && this.isDmCtx()
+            ? 'Личный ключ отозван' : 'Ключ чата отозван', 'ok');
           await this.loadKeyStatus();
         } catch (e) {
           this.ownKeyError = humanActionErrorText(e, 'Не удалось отозвать ключ');
@@ -21472,7 +21533,8 @@
       loadYoutubeProxyHealth: async function () {
         this.ytProxyHealthBusy = true;
         try {
-          this.ytProxyHealth = await this.api('/api/youtube/proxy/health', { global: true });
+          var health = await this.api('/api/youtube/proxy/health', { global: true });
+          if (!Object.keys(this.youtubeDraft).length) this.ytProxyHealth = health;
         } catch (e) {
           if (e.status !== 401 && e.status !== 403) {
             this.ytProxyHealth = null;
@@ -21484,16 +21546,21 @@
       runYoutubeProxyTest: async function () {
         if (this.ytProxyHealthBusy) return;      // повторный клик не дублируется
         this.ytProxyHealthBusy = true;
+        this.ytProxyError = ''; this.ytProxyHealth = null;
+        var body = JSON.stringify(this.youtubeDraft);
+        var epoch = this.scopeEpoch;
         try {
-          this.ytProxyHealth = await this.api('/api/youtube/proxy/test', {
-            method: 'POST', global: true,
+          var result = await this.api('/api/youtube/proxy/test', {
+            method: 'POST', global: true, body: body,
           });
+          if (epoch !== this.scopeEpoch || body !== JSON.stringify(this.youtubeDraft)) return;
+          if (result.in_progress) this.ytProxyError = 'Проверка уже идёт. Повторите позже.';
+          else if (result.status === 'timeout') this.ytProxyError = 'Сервер не ответил вовремя. Повторите проверку.';
+          else this.ytProxyHealth = result;
         } catch (e) {
-          if (e.status !== 401 && e.status !== 403 && e.status !== 429) {
-            this.toast('Не удалось выполнить проверку: ' + e.message, 'err');
-          } else if (e.status === 429) {
-            this.toast('Повтор теста чаще 10 секунд — подождите немного', 'err');
-          }
+          if (epoch !== this.scopeEpoch || body !== JSON.stringify(this.youtubeDraft)) return;
+          this.ytProxyError = e.status === 429 ? 'Повторите проверку через 10 секунд.'
+            : humanActionErrorText(e, 'Проверка не удалась. Повторите попытку.');
         } finally {
           this.ytProxyHealthBusy = false;
         }
@@ -29769,6 +29836,9 @@
         });
         // UPD3: вместо keyDrafts={} — пере-сев масок (пустые поля не вернуть).
         this.keyDrafts = {};
+        this.secretSaveErrors = {};
+        this.randomCheck = null; this.randomCheckSeq++;
+        this.randomIbmCheck = null; this.randomIbmSmoke = null; this.randomIbmProbeSeq++;
         if (typeof this._seedSecretMasks === 'function') this._seedSecretMasks();
         this.stickyFailed = [];
         this.toast('Изменения отменены', 'ok');
@@ -29785,18 +29855,28 @@
         // S10.20-6: собираем провалы; baseline сдвигаем ТОЛЬКО если всё
         // сохранилось — иначе ошибка «благословлялась» бы как новая норма.
         // F0.4 (ADR-1025-4 D1): ОДНО итоговое уведомление на операцию —
-        // значения пишет persistItems (silent), секреты — saveKeyItem(silent),
-        // итог озвучивается ниже один раз.
+        // Адрес и секреты одной области уходят одной транзакцией.
         var failed = [];
         var failedKeys = [];
         var total = dirty.length + keys.length;
         try {
           if (typeof this.persistItems === 'function') {
-            if (dirty.length) {
-              var res = await this.persistItems(dirty, {
+            var draftItems = [];
+            if (keys.length && typeof this.secretWriteItem === 'function') {
+              var selfSecret = this;
+              draftItems = keys.map(function (it) {
+                return selfSecret.secretWriteItem(it);
+              });
+            }
+            if (dirty.length || draftItems.length) {
+              var res = await this.persistItems(dirty.concat(draftItems), {
                 operationId: makeOperationId('sticky', ++this._opSeq),
                 silent: true,
               });
+              if (draftItems.length && typeof this.applySecretWrite === 'function') {
+                this.applySecretWrite(draftItems, res);
+              }
+              if (res.state === 'requires_rebuild') return;
               for (var i = 0; i < res.failed.length; i++) {
                 var fi = this._findConfigItem(res.failed[i].key);
                 failed.push((fi && fi.title) || res.failed[i].key);
@@ -29809,13 +29889,6 @@
                 var skItem = this._findConfigItem(skipped[sk]);
                 failed.push((skItem && skItem.title) || skipped[sk]);
                 failedKeys.push(skipped[sk]);
-              }
-            }
-            for (var j = 0; j < keys.length; j++) {
-              var okKey = await this.saveKeyItem(keys[j], true);
-              if (okKey === false) {
-                failed.push(keys[j].title || keys[j].key);
-                failedKeys.push(keys[j].key);
               }
             }
           } else {
@@ -38493,7 +38566,8 @@
           });
           this.blockResults[b.id] = {
             ok: !!res.ok,
-            text: res.ok
+            status: res.status,
+            text: res.status === 'configured' ? res.user_message : res.ok
               ? ('OK ' + (res.http_status || '') + ' · '
                  + (res.latency_ms || 0) + ' мс'
                  + (res.model ? (' · ' + res.model) : ''))
@@ -38927,9 +39001,9 @@
             // P0 25.12.2026: новый секрет уходит в ТОМ ЖЕ атомарном пакете
             // настроек, что адрес/модель/роль (одна транзакция set_many).
             // Пустой ввод при сохранённом ключе — «оставить как есть».
-            if (draft && !hasSecretMask(draft)) {
-              items.push({ key: f.key, value: String(draft),
-                           per_chat: false });
+            if (draft && String(draft).trim() && !hasSecretMask(draft)) {
+              items.push({ key: f.key, value: String(draft).trim(),
+                           per_chat: it ? it.per_chat : false });
             }
             return;
           }
@@ -49433,6 +49507,10 @@
             });
             if (!inScope(epoch)) continue;            // устаревший scope
             if (resp && resp.revalidated) revalidated = true;
+            Object.keys((resp && resp.secret_states) || {}).forEach(function (k) {
+              var item = self._findConfigItem(k);
+              if (item && item.secret) item.value = resp.secret_states[k];
+            });
             if (resp && resp.updated_at && !grp.isGlobal) {
               this.configChatUpdatedAt = resp.updated_at;
             }
@@ -49497,7 +49575,7 @@
               // F0.1 (ревью): черновик пользователя НЕ уничтожаем — после
               // loadConfig() возвращаем его в элемент (серверное значение
               // остаётся прочитанным, но поле снова dirty и подсвечено conflict).
-              if (serverItem
+              if (serverItem && !serverItem.secret
                   && Object.prototype.hasOwnProperty.call(drafts, cf.key)) {
                 var rawDraft = drafts[cf.key];
                 if (rawDraft !== undefined) {
@@ -49713,6 +49791,39 @@
       isSecretMask: function (v) { return isSecretMask(v); },
       // UPD3-fix: композит `маска+ввод` тоже должен распознаваться как маска.
       hasSecretMask: function (v) { return hasSecretMask(v); },
+      secretWriteItem: function (item) {
+        return { key: item.key, per_chat: item.per_chat,
+                 value: String(this.keyDrafts[item.key] || '').trim() };
+      },
+      applySecretWrite: function (items, result) {
+        var self = this;
+        if (!this.secretSaveErrors || typeof this.secretSaveErrors !== 'object') {
+          this.secretSaveErrors = {};
+        }
+        function humanReason(reason) {
+          var r = String(reason == null ? '' : reason).trim();
+          if (!r) return 'Не удалось сохранить. Повторите попытку.';
+          if (r === 'conflict') {
+            return 'Настройки изменились в другом месте. Проверьте значения и сохраните ещё раз.';
+          }
+          if (r === 'partial_save') return 'Настройки не сохранены. Повторите попытку.';
+          if (r === 'permsoc-global') return 'Эти настройки меняются только в выбранном чате.';
+          if (/^[a-z0-9_.-]+$/.test(r)) return 'Не удалось сохранить. Повторите попытку.';
+          return r;
+        }
+        (items || []).forEach(function (it) {
+          var error = ((result && result.failed) || []).find(function (f) {
+            return f && f.key === it.key;
+          });
+          if (error) {
+            self.secretSaveErrors[it.key] = humanReason(error.reason);
+          } else if (((result && result.saved) || []).indexOf(it.key) >= 0) {
+            if ((self.keyDrafts[it.key] || '').trim() === it.value) {
+              self.onKeyDraft(it, '');
+            }
+          }
+        });
+      },
       saveKeyItem: async function (item, silent) {
         var value = (this.keyDrafts[item.key] || '').trim();
         var isGlobal = item.per_chat === false;
@@ -49808,6 +49919,7 @@
       },
       checkRandomConnection: async function (item, provider) {
         if (this.randomCheckBusy) return null;
+        var seq = this.randomCheckSeq;
         this.randomCheckBusy = true;
         this.randomCheck = null;
         this.randomCheckProvider = provider || 'anu';
@@ -49822,7 +49934,7 @@
             body: JSON.stringify({ key: draft, provider: provider || 'anu' }),
             global: true,
           });
-          if (token !== ((typeof this.randomUiToken === 'function')
+          if (seq !== this.randomCheckSeq || token !== ((typeof this.randomUiToken === 'function')
               ? this.randomUiToken() : '')) return null;
           this.randomCheck = res || {};
           if (typeof this._applyRandomCheckResult === 'function') {
@@ -49840,10 +49952,10 @@
           }
           return res;
         } catch (e) {
-          if (token !== ((typeof this.randomUiToken === 'function')
+          if (seq !== this.randomCheckSeq || token !== ((typeof this.randomUiToken === 'function')
               ? this.randomUiToken() : '')) return null;
           this.randomCheck = { healthy: false, blocker: 'client_error',
-                               reason: (e && e.message) || String(e) };
+                               reason: humanActionErrorText(e, 'Проверка не удалась.') };
           return null;
         } finally {
           this.randomCheckBusy = false;
@@ -49854,9 +49966,11 @@
       // R1: для IBM тот же правило — старый «доступ подтверждён»,
       // «получение подтверждено» и last_error относятся к другому значению.
       onKeyDraft: function (item, value) {
-        this.keyDrafts[item.key] = value;
         if (!item) return;
+        this.keyDrafts[item.key] = value;
+        if (this.secretSaveErrors) delete this.secretSaveErrors[item.key];
         if (item.key === 'keys.random_quantum_api_key') {
+          this.randomCheckSeq = (this.randomCheckSeq || 0) + 1;
           this.randomCheck = null;
         }
         if (item.key === 'keys.random_ibm_api_key'
@@ -51689,9 +51803,12 @@
           this.toast('Введите новый API key или CRN', 'warn');
           return false;
         }
-        var ok = true;
-        if (keyDraft && keyItem) ok = (await this.saveKeyItem(keyItem)) && ok;
-        if (crnDraft && crnItem) ok = (await this.saveKeyItem(crnItem)) && ok;
+        var selfIbm = this;
+        var items = [keyDraft && keyItem, crnDraft && crnItem]
+          .filter(Boolean).map(function (it) { return selfIbm.secretWriteItem(it); });
+        var res = await this.persistItems(items);
+        this.applySecretWrite(items, res);
+        var ok = res.state === 'saved' && !res.failed.length && !res.skipped.length;
         if (ok) {
           // Новое сохранённое значение: старые check/smoke/last_error
           // относятся к прежнему credential. Состояние — «сохранён, не
@@ -52489,8 +52606,8 @@
         var it = (typeof this._findConfigItem === 'function')
           ? this._findConfigItem(key) : null;
         var title = (item && item.title) || (it && it.title) || key;
-        if (!window.confirm('Удалить секрет «' + title + '»? Ключ станет '
-                            + '«не настроен», отменить нельзя.')) {
+        if (!window.confirm('Отозвать ключ «' + title + '»? Сохранённый '
+                            + 'ключ будет удалён, отменить нельзя.')) {
           return false;
         }
         try {
@@ -52532,11 +52649,13 @@
             });
           }
           if (this.keyDrafts) delete this.keyDrafts[key];
+          if (this.secretSaveErrors) delete this.secretSaveErrors[key];
+          if (key === 'keys.random_quantum_api_key') { this.randomCheck = null; this.randomCheckSeq++; }
           if (this.blockDrafts) delete this.blockDrafts[key];
           if (typeof this._clearBlockResultsForKey === 'function') {
             this._clearBlockResultsForKey(key);
           }
-          this.toast('Удалено: ' + title, 'ok');
+          this.toast('Ключ отозван: ' + title, 'ok');
           if (typeof this._preserveScroll === 'function' && this.loadConfig) {
             await this._preserveScroll(this.loadConfig);
           }

@@ -118,6 +118,17 @@
       "helper_checks": []
     },
     {
+      "path": "/config/keys/own/test",
+      "methods": [
+        "POST"
+      ],
+      "init_data": true,
+      "direct_checks": [
+        "get_tma_user"
+      ],
+      "helper_checks": []
+    },
+    {
       "path": "/config/keys/own/{key_name}",
       "methods": [
         "DELETE"
@@ -498,6 +509,18 @@
         "_meme_template_guard",
         "_recheck_meme_rights",
         "get_tma_user"
+      ],
+      "helper_checks": []
+    },
+    {
+      "path": "/llm/models",
+      "methods": [
+        "POST"
+      ],
+      "init_data": true,
+      "direct_checks": [
+        "get_tma_user",
+        "requires_global_admin"
       ],
       "helper_checks": []
     },

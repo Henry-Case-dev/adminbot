@@ -35,6 +35,7 @@ from services import hot_config as hot
 from services import auto_budget as auto
 from services import model_capacity as capacity
 from services import provider_routing as _routing
+from services.secret_mask import secret_tail
 
 logger = logging.getLogger(__name__)
 
@@ -254,7 +255,7 @@ def _connection_view(record: dict, read, in_use_by=(), *,
         "purpose": (record.get("purpose")
                     or _routing._CHAT_CONNECTION_DEFAULT_PURPOSE),
         "has_key": bool(secret),
-        "key_last4": (str(secret)[-4:] if secret else ""),
+        "key_last4": secret_tail(secret) or "",
         "in_use_by": list(in_use_by),
     }
 
@@ -1108,8 +1109,7 @@ def _task_assignment_view(read, task_id, prefix) -> dict | None:
         "model": values["model"],
         "display_name": values["display_name"],
         "secret_configured": effective_secret,
-        "secret_last4": (str(legacy.api_key)[-4:]
-                         if effective_secret else ""),
+        "secret_last4": (secret_tail(legacy.api_key) or "") if effective_secret else "",
         "secret_inherited": bool(effective_secret and not own_secret),
         "supports_reserve": False,
     }

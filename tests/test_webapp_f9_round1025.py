@@ -101,7 +101,8 @@ class TestD4SingleComponent:
     def test_templates_migrated(self):
         # прямых привязок keyDrafts в index.html больше нет (компонент).
         assert len(re.findall(r'v-model="keyDrafts\[item\.key\]"', INDEX)) == 0
-        assert "update:draft=\"keyDrafts[item.key] = $event\"" in INDEX
+        assert 'update:draft="onKeyDraft(item, $event)"' in INDEX
+        assert 'keyDrafts[item.key] = $event' not in INDEX
         # BYOK остаётся chat-scope.
         assert 'scope="chat"' in INDEX
 

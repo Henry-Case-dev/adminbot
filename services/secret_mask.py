@@ -10,6 +10,14 @@ from __future__ import annotations
 import re
 
 SECRET_MASK_BULLET = "\u2022"
+
+
+def secret_tail(value) -> str | None:
+    """A last-four hint must never reproduce a complete short credential."""
+    text = str(value or "").strip()
+    return text[-4:] if len(text) > 4 and not is_secret_mask_value(text) else None
+
+
 SECRET_MASK_HINT_RU = (
     "Поле содержит маску сохранённого секрета — введите значение ключа заново")
 _MASK_RUN_RE = re.compile(r"\u2022{4,}")
