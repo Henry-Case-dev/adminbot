@@ -742,6 +742,11 @@ class TestProbeOpenAI:
             status_code = 200
             text = ""
 
+            def json(self):
+                # P0 25.12.2026 §6: успешный STT-ответ должен содержать
+                # расшифровку (текст может быть пустым для тишины).
+                return {"text": ""}
+
         async def _fake_multipart(client, url, headers, data, files):
             seen["url"] = url
             seen["data"] = data

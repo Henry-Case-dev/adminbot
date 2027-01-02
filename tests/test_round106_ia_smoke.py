@@ -518,8 +518,11 @@ class TestProviderBlockTestability:
         assert "this.api(b.probeEndpoint" in JS
         # Лейбл кнопки в разметке.
         assert "b.probeEndpoint ? 'Проверить подключение'" in HTML
-        # L4: подсказка, что проверяется сохранённая конфигурация.
-        assert "использует сохранённые адрес" in chunk
+        # P0 25.12.2026 §6: подсказка отражает проверку видимого черновика
+        # формы без сохранения (прежний текст о сохранённой конфигурации
+        # противоречил утверждённому поведению кнопки «Проверить»).
+        assert "проверяет текущие значения формы" in chunk
+        assert "не сохраняя их" in chunk
 
     def test_llm_guard_fields_no_model_role(self):
         # Значения llm_guard не отправляются как `model`.
