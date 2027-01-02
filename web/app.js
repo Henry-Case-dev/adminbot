@@ -8795,6 +8795,8 @@
         modelTaskSaving: false,
         modelTaskTesting: false,
         modelTaskCheck: null,
+        modelTaskFingerprint: '',
+        modelTaskRequest: null,
         modelTaskError: '',
         modelTaskReturnFocus: null,
         serviceRoleBusy: false,
@@ -20917,8 +20919,8 @@
           this.toast('Ключ чата сохранён', 'ok');
           await this.loadKeyStatus();
         } catch (e) {
-          this.ownKeyError = (e && e.message) || 'Не удалось сохранить ключ';
-          this.toast('Ошибка: ' + ((e && e.message) || e), 'err');
+          this.ownKeyError = humanActionErrorText(e, 'Не удалось сохранить ключ');
+          this.toast(this.ownKeyError, 'err');
         } finally {
           this.ownKeySaving = false;
         }
@@ -20934,8 +20936,8 @@
           this.toast('Ключ чата отозван', 'ok');
           await this.loadKeyStatus();
         } catch (e) {
-          this.ownKeyError = (e && e.message) || 'Не удалось отозвать ключ';
-          this.toast('Ошибка: ' + ((e && e.message) || e), 'err');
+          this.ownKeyError = humanActionErrorText(e, 'Не удалось отозвать ключ');
+          this.toast(this.ownKeyError, 'err');
         } finally {
           this.ownKeySaving = false;
         }
@@ -23209,9 +23211,7 @@
           }
         }
         if (this.modelTaskId && !this.modelTaskEditorTask) {
-          this.modelTaskId = '';
-          this.modelTaskDraft = null;
-          this.modelTaskDirty = false;
+          this.closeModelTaskEditor(true);
         } else {
           this.reconcileModelTaskDraft();
         }
@@ -23232,6 +23232,7 @@
           d.mode = 'inherit';
         }
         if (d.reserve && !ids[d.reserve]) d.reserve = '';
+        this.modelTaskDraftChanged();
       },
       // Apply a snapshot returned by a write, otherwise reload it once.
       applyRoutingMutation: function (data) {
@@ -23787,6 +23788,8 @@
         this.modelTaskDirty = false;
         this.modelTaskTesting = false;
         this.modelTaskCheck = null;
+        this.modelTaskRequest = null;
+        this.modelTaskFingerprint = this.modelTaskDraftFingerprint();
         this.modelTaskError = '';
         if (typeof this.$nextTick === 'function') {
           var selfMt = this;
@@ -23815,6 +23818,8 @@
         this.modelTaskDirty = false;
         this.modelTaskTesting = false;
         this.modelTaskCheck = null;
+        this.modelTaskRequest = null;
+        this.modelTaskFingerprint = '';
         this.modelTaskError = '';
         this.modelTaskReturnFocus = null;
         if (back) _restoreOverlayFocus(back);
@@ -23850,18 +23855,23 @@
         }
         return false;
       },
+      modelTaskDraftFingerprint: function () {
+        var payload = this.modelTaskPayload();
+        if (payload && payload.secret) payload.secret = secretDraftDigest(payload.secret);
+        return JSON.stringify([this.modelTaskId, payload]);
+      },
       modelTaskDraftChanged: function () {
-        // P0 25.12.2026: dirty — фактический diff с сохранённым назначением;
-        // возврат к сохранённому очищает dirty/блокировку Save и подтверждение
-        // отмены не показывается.
-        var dirty = this.modelTaskDraftDirty();
-        this.modelTaskDirty = dirty;
-        // Реальное изменение видимого черновика делает прежний результат
-        // проверки неактуальным.
-        if (dirty) {
+        // Dirty compares with storage. Probe freshness compares with the
+        // previous form, including a return to the saved assignment.
+        this.modelTaskDirty = this.modelTaskDraftDirty();
+        var fp = this.modelTaskDraftFingerprint();
+        if (this.modelTaskFingerprint && this.modelTaskFingerprint !== fp) {
+          this.modelTaskRequest = null;
+          this.modelTaskTesting = false;
           this.modelTaskCheck = null;
           this.modelTaskError = '';
         }
+        this.modelTaskFingerprint = fp;
       },
       modelTaskTestDetail: function () {
         var c = this.modelTaskCheck;
@@ -23959,16 +23969,21 @@
           payload.draft = true;
           payload.base_url = String(d.base_url || '').trim();
           payload.model = String(d.model || '').trim();
-          var sec = String(d.secret || '');
+          var sec = String(d.secret || '').trim();
           if (sec && !hasSecretMask(sec)) payload.api_key = sec;
         }
+        var request = Symbol();
+        this.modelTaskRequest = request;
+        this.modelTaskFingerprint = this.modelTaskDraftFingerprint();
         this.modelTaskTesting = true;
+        this.modelTaskCheck = null;
         this.modelTaskError = '';
         try {
           var res = await this.api('/api/llm/test', {
             method: 'POST',
             body: JSON.stringify(payload),
           });
+          if (this.modelTaskRequest !== request) return;
           var st = providerResultStatus(res || {});
           this.modelTaskCheck = {
             ok: !!(res && res.ok),
@@ -23985,6 +24000,7 @@
             checked_saved: payload.draft ? false : true,
           };
         } catch (e) {
+          if (this.modelTaskRequest !== request) return;
           var netFrag = adminConnectionResultFragment(e);
           if (netFrag) {
             this.modelTaskCheck = {
@@ -24012,7 +24028,10 @@
             };
           }
         } finally {
-          this.modelTaskTesting = false;
+          if (this.modelTaskRequest === request) {
+            this.modelTaskRequest = null;
+            this.modelTaskTesting = false;
+          }
         }
       },
       modelTaskPayload: function () {
@@ -37805,6 +37824,9 @@
             } else {
               var v = self.blockFieldValue ? self.blockFieldValue(f) : '';
               out[f.key] = (v == null ? '' : String(v));
+              if (f.effectiveAlias && !out[f.key].trim()) {
+                out[f.key + ':effective'] = self.embeddingResolvedFor(f.effectiveAlias, f.role);
+              }
             }
           });
         }
@@ -38288,14 +38310,11 @@
         var legacy = this.cfgStrValue(isBase
           ? 'models.embedding_fallback_base_url'
           : 'models.embedding_fallback_model');
-        var fb1 = this.cfgStrValue(isBase
+        if (!legacy && !isBase) legacy = this.cfgStrValue('models.embedding_model_name');
+        if (alias === 'fallback_1') return legacy;
+        return this.cfgStrValue(isBase
           ? 'models.embedding_fallback1_base_url'
           : 'models.embedding_fallback1_model') || legacy;
-        if (alias === 'fallback_1') return fb1;
-        var fb2 = this.cfgStrValue(isBase
-          ? 'models.embedding_fallback2_base_url'
-          : 'models.embedding_fallback2_model');
-        return fb2 || fb1;
       },
       // Подпись под пустым полем модели/адреса запасной: «Настроено:
       // наследовать · Фактически: <resolved>». Непустое своё значение —
@@ -38308,9 +38327,10 @@
         var resolved = this.embeddingResolvedFor(f.effectiveAlias, f.role);
         var tail;
         if (resolved) {
-          tail = 'Фактически: ' + resolved
-               + (f.effectiveAlias === 'fallback_2'
-                  ? ' (из «Запасной 1»)' : ' (общее поле запасных)');
+          var source = f.effectiveAlias === 'fallback_2' ? 'из «Запасной 1»'
+            : (f.role === 'model' && !this.cfgStrValue('models.embedding_fallback_model')
+              ? 'основная модель' : 'общее поле запасных');
+          tail = 'Фактически: ' + resolved + ' (' + source + ')';
         } else {
           var legacyPhrase = f.role === 'base_url'
             ? 'прежний общий адрес запасных (легаси)'
@@ -69229,7 +69249,7 @@
       loadModels: async function () {
         if (this.loading) return;
         var base = String(this.baseUrl || '').trim();
-        if (!base) {
+        if (!base && this.purpose !== 'embeddings') {
           this.errorMessage = 'Сначала укажите адрес сервера.';
           return;
         }

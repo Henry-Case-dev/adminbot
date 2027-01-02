@@ -396,18 +396,12 @@ class StatusService:
         # ключи `models.embedding_fallback1_*` → легаси-общие значения;
         # Fallback 2 — свои `…fallback2_*` → незадано = наследует Fallback 1
         # (режим миграции по умолчанию; ключ у F2 всегда свой).
-        fb1_base_new = (hot.get("models.embedding_fallback1_base_url", "")
-                        or "").strip()
-        fb1_model_new = (hot.get("models.embedding_fallback1_model", "")
-                         or "").strip()
-        fb_base = (fb1_base_new
-                   or (hot.get("models.embedding_fallback_base_url",
-                               settings.EMBEDDING_FALLBACK_BASE_URL)
-                       or "").strip())
-        fb_model = ((fb1_model_new
-                     or (hot.get("models.embedding_fallback_model",
-                                 settings.EMBEDDING_FALLBACK_MODEL)
-                        or "").strip()) or emb_model)
+        targets = _routing.embedding_fallback_targets(
+            hot_get=hot.get, primary_model=emb_model,
+            legacy_base=settings.EMBEDDING_FALLBACK_BASE_URL,
+            legacy_model=settings.EMBEDDING_FALLBACK_MODEL)
+        fb_base = targets["fallback_1"].base_url
+        fb_model = targets["fallback_1"].model
         fb_key1 = (hot.get("keys.embedding_fallback_api_key",
                            settings.EMBEDDING_FALLBACK_API_KEY) or "").strip()
         fb_key2 = (hot.get("keys.embedding_fallback_api_key_2",
@@ -423,10 +417,8 @@ class StatusService:
                 fb_base, fb_model, fb_key1,
                 None, "embeddings", purpose="embeddings",
                 slot="embeddings.fallback", role="embeddings"))
-        fb2_base = ((hot.get("models.embedding_fallback2_base_url", "")
-                     or "").strip() or fb_base)
-        fb2_model = ((hot.get("models.embedding_fallback2_model", "")
-                      or "").strip() or fb_model)
+        fb2_base = targets["fallback_2"].base_url
+        fb2_model = targets["fallback_2"].model
         if fb2_base and fb_key2:
             providers.append(_entry(
                 "emb_fallback2", "Запасная модель памяти 2",

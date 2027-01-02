@@ -137,7 +137,7 @@ async def set_chat_key(pg, chat_id: int, key_name: str, value: str,
             if record_history and (old_value or "") != str(value):
                 await conn.execute(
                     INSERT_HISTORY_SQL, chat_id, _HISTORY_FIELD, changed_by,
-                    old_value or "", "***" if value else "")
+                    "***" if old_value else "", "***" if value else "")
             await conn.execute(INSERT_KEY_SQL, chat_id, key_name, str(value),
                                "")
     logger.info("[chat_keys] key upsert | chat=%s key=%s by=%s (mask)",

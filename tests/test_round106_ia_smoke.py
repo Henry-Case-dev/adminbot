@@ -406,6 +406,7 @@ class TestLlmProbeService:
             "services.hot_config.get",
             lambda key, default=None: (
                 "fb-key" if key.startswith("keys.embedding_fallback")
+                else "https://api.example/v1" if key == "models.embedding_fallback1_base_url"
                 else default))
         res = asyncio.run(llm_probe.probe_block(
             "embeddings_fallback1", "https://api.example/v1", "m", ""))
@@ -471,9 +472,10 @@ class TestLlmProbeService:
             "services.hot_config.get",
             lambda key, default=None: (
                 "llm-only" if key == "keys.llm_api_key" else ""))
-        asyncio.run(llm_probe.probe_block(
+        result = asyncio.run(llm_probe.probe_block(
             "embeddings_fallback1", "https://api.example/v1", "m", ""))
-        assert captured["api_key"] == ""
+        assert not captured
+        assert not result["ok"]
 
 
 class TestProviderBlockTestability:

@@ -3869,6 +3869,13 @@ async def _post_config_global(request: Request, payload: ConfigUpdateRequest,
             batch_values, hot_get=cache.get)
         if host_conflicts:
             first = host_conflicts[0]
+            if first["key"] not in batch_values:
+                slot = 2 if first["key"] == "models.embedding_fallback2_base_url" else 1
+                raise HTTPException(
+                    status_code=422,
+                    detail=(f"Запасная модель {slot} унаследует другой сервер. "
+                            "Укажите для неё новый API-ключ или отзовите "
+                            "сохранённый ключ."))
             raise HTTPException(
                 status_code=422,
                 detail=("Адрес сервера изменён на другой хост — укажите новый "
@@ -6031,6 +6038,7 @@ async def post_llm_test(
     extra = {}
     if payload.draft:
         extra["draft"] = True
+        extra["draft_fields"] = payload.model_fields_set
     if payload.purpose:
         extra["purpose"] = payload.purpose
     if payload.kind:
@@ -6064,7 +6072,8 @@ async def post_llm_models(
     """
     from services import llm_probe
     return await llm_probe.list_models(
-        payload.block, payload.base_url, payload.api_key, draft=True)
+        payload.block, payload.base_url, payload.api_key, draft=payload.draft,
+        draft_fields=payload.model_fields_set if payload.draft else None)
 
 
 # ── Раунд 10.24 (F12, ADR-1024-4 D3): POST /api/images/test ─────────────────

@@ -157,6 +157,13 @@ def test_pool_connection_matches_resolved_profiles(monkeypatch):
         assert credential.model == profile.model, credential.alias
 
 
+def test_revoked_fallback_stays_absent_when_env_has_a_key(monkeypatch):
+    _three_slots(monkeypatch, extra={"keys.embedding_fallback_api_key_2": ""})
+    monkeypatch.setattr(ecp, "_settings_value", lambda name, default: (
+        "old-env-value" if name == "EMBEDDING_FALLBACK_API_KEY_2" else default))
+    assert [c.alias for c in build_credential_pool()] == ["primary", "fallback_1"]
+
+
 # ── 2. Обратная совместимость: незаданный адрес → общий/primary ─────────────
 
 def test_unset_slot_address_falls_back_to_primary(monkeypatch):

@@ -40,6 +40,10 @@ import time
 
 import httpx
 
+from services.provider_routing import (
+    embedding_fallback_targets, same_endpoint_host as _same_endpoint_host,
+)
+
 logger = logging.getLogger(__name__)
 
 # Блоки, которые шлют OpenAI-совместимый chat-запрос (нужен base_url).
@@ -106,24 +110,6 @@ _TIMEOUT_SECONDS = 15.0
 def _utc_now_iso() -> str:
     from datetime import datetime, timezone
     return datetime.now(timezone.utc).isoformat(timespec="seconds")
-
-
-def _same_endpoint_host(left: str, right: str) -> bool:
-    """True when two base URLs point at the same scheme/host/port."""
-    import urllib.parse
-    try:
-        a = urllib.parse.urlsplit(str(left or "").strip())
-        b = urllib.parse.urlsplit(str(right or "").strip())
-    except ValueError:
-        return False
-    if not a.hostname or not b.hostname:
-        return False
-    return ((a.scheme or "https").lower() == (b.scheme or "https").lower()
-            and a.hostname.lower() == b.hostname.lower()
-            and (a.port or 443 if (a.scheme or "https").lower() == "https"
-                 else a.port or 80)
-            == (b.port or 443 if (b.scheme or "https").lower() == "https"
-                else b.port or 80))
 
 
 def _saved_api_key(block: str, profile=None) -> str:
@@ -194,9 +180,9 @@ _INTEL_SETTINGS_PREFIX = {
     "intel_background_main": "INTEL_BG",
     "intel_reflection_main": "INTEL_REFLECTION",
 }
-_EMBEDDING_FALLBACK_BLOCKS = frozenset({
-    "embeddings_fallback1", "embeddings_fallback2",
-})
+_EMBEDDING_FALLBACK_BLOCKS = {
+    "embeddings_fallback1": "fallback_1", "embeddings_fallback2": "fallback_2",
+}
 
 
 def _setting_default(attr: str) -> str:
@@ -277,50 +263,21 @@ def _intel_draft_effective(block: str, base_url: str, model: str
     return base, mdl, saved_endpoint, key
 
 
-def _embedding_fallback_draft_effective(block: str, base_url: str, model: str
-                                        ) -> tuple[str, str, str, str]:
-    """Draft inheritance for embeddings_fallback*: fallback1 -> legacy,
-    fallback2 -> effective fallback1; key bound to its saved endpoint host."""
-    primary_model = _hot_cfg("models.embedding_model_name",
-                             _setting_default("EMBEDDING_MODEL_NAME"))
-    legacy_base = _hot_cfg("models.embedding_fallback_base_url",
-                           _setting_default("EMBEDDING_FALLBACK_BASE_URL"))
-    legacy_model = (_hot_cfg("models.embedding_fallback_model",
-                             _setting_default("EMBEDDING_FALLBACK_MODEL"))
-                    or primary_model)
-    fb1_new_base = _hot_cfg("models.embedding_fallback1_base_url")
-    fb1_new_model = _hot_cfg("models.embedding_fallback1_model")
-    fb1_base = fb1_new_base or legacy_base
-    fb1_model = fb1_new_model or legacy_model
-    if block == "embeddings_fallback1":
-        draft_base = (base_url or "").strip()
-        draft_model = (model or "").strip()
-        base = draft_base or legacy_base
-        mdl = draft_model or legacy_model
-        saved_base = fb1_base
-        key = _raw_saved_secret("keys.embedding_fallback_api_key",
-                                "EMBEDDING_FALLBACK_API_KEY")
-        # The shared fallback credential belongs to both the legacy fallback
-        # endpoint and a saved fallback1 endpoint (matching runtime profiles),
-        # but never to a new/foreign host.
-        candidates = []
-        if draft_base or draft_model:
-            if fb1_new_base:
-                candidates.append((fb1_new_base, key))
-        if legacy_base:
-            candidates.append((legacy_base, key))
-        if fb1_new_base and fb1_new_base != legacy_base:
-            candidates.append((fb1_new_base, key))
-        return base, mdl, saved_base, _first_secret_for_host(base, candidates)
-    fb2_new_base = _hot_cfg("models.embedding_fallback2_base_url")
-    fb2_new_model = _hot_cfg("models.embedding_fallback2_model")
-    saved_base = fb2_new_base or fb1_base
-    base = (base_url or "").strip() or fb1_base
-    mdl = (model or "").strip() or fb1_model
-    key2 = _raw_saved_secret("keys.embedding_fallback_api_key_2",
-                             "EMBEDDING_FALLBACK_API_KEY_2")
-    return base, mdl, saved_base, _first_secret_for_host(
-        base, [(saved_base, key2)])
+def _embedding_fallback_effective(block: str, base_url: str, model: str,
+                                  draft_fields: set[str] | None
+                                  ) -> tuple[str, str, str, str]:
+    """Blank positional defaults mean omitted; explicit blank form fields inherit."""
+    alias = _EMBEDDING_FALLBACK_BLOCKS[block]
+    saved = embedding_fallback_targets()[alias]
+    prefix = "models.embedding_" + block.removeprefix("embeddings_") + "_"
+    overrides = {prefix + field: value for field, value in (
+        ("base_url", base_url), ("model", model))
+        if value or (draft_fields and field in draft_fields)}
+    target = (embedding_fallback_targets(overrides=overrides)[alias]
+              if overrides else saved)
+    key = (_saved_api_key(block) if _same_endpoint_host(
+        saved.base_url, target.base_url) else "")
+    return target.base_url, target.model, saved.base_url, key
 
 
 def _intel_probe_fallback(block: str, base_url: str, model: str
@@ -778,8 +735,6 @@ _BLOCK_SAVED_BASE: dict[str, str] = {
     "direct_fallback": "models.llm_fallback_base_url",
     "embeddings": "models.embedding_base_url",
     "embeddings_main": "models.embedding_base_url",
-    "embeddings_fallback1": "models.embedding_fallback_base_url",
-    "embeddings_fallback2": "models.embedding_fallback2_base_url",
     "intel_history_main": "models.intel_history_base_url",
     "intel_background_main": "models.intel_bg_base_url",
     "intel_reflection_main": "models.intel_reflection_base_url",
@@ -791,11 +746,6 @@ _BLOCK_SAVED_BASE: dict[str, str] = {
 def _saved_base_url(block: str, profile=None) -> str:
     if profile is not None and getattr(profile, "base_url", ""):
         return str(profile.base_url or "").strip()
-    if block in _EMBEDDING_FALLBACK_BLOCKS:
-        # Saved effective endpoint of the inherited embedding profile.
-        _, _, saved_base, _ = _embedding_fallback_draft_effective(
-            block, "", "")
-        return saved_base
     pg_key = _BLOCK_SAVED_BASE.get(block)
     if not pg_key:
         return ""
@@ -817,6 +767,7 @@ def _kind_from_purpose(purpose: str | None) -> str:
 
 async def probe_block(block: str, base_url: str = "", model: str = "",
                       api_key: str = "", *, draft: bool = False,
+                      draft_fields: set[str] | None = None,
                       purpose: str | None = None,
                       kind: str | None = None,
                       provider: str | None = None) -> dict:
@@ -928,7 +879,7 @@ async def probe_block(block: str, base_url: str = "", model: str = "",
             retry_after_seconds=classified.retry_after_seconds,
             request_id=classified.request_id)
 
-    if draft:
+    if draft or block in _EMBEDDING_FALLBACK_BLOCKS:
         if not legacy:
             profile = _resolve_reference_profile(block)
             if profile is None:
@@ -948,7 +899,7 @@ async def probe_block(block: str, base_url: str = "", model: str = "",
                 _intel_draft_effective(block, base, mdl))
         elif block in _EMBEDDING_FALLBACK_BLOCKS:
             base, mdl, inherited_saved_base, inherited_key = (
-                _embedding_fallback_draft_effective(block, base, mdl))
+                _embedding_fallback_effective(block, base, mdl, draft_fields))
         if not base:
             msg = "Укажите адрес сервера подключения."
             return _result(False, None, msg, status="not_configured",
@@ -994,13 +945,6 @@ async def probe_block(block: str, base_url: str = "", model: str = "",
             # S10.13-10: выделенные LLM Интеллекта при пустых base/model
             # зеркалят runtime-фолбэк на сохранённые поля/основную модель.
             base_url, model = _intel_probe_fallback(block, base_url, model)
-            if block in _EMBEDDING_FALLBACK_BLOCKS:
-                eff_base, eff_model, _, _ = (
-                    _embedding_fallback_draft_effective(block, "", ""))
-                if not (base_url or "").strip():
-                    base_url = eff_base
-                if not (model or "").strip():
-                    model = eff_model
         else:
             profile = _resolve_reference_profile(block)
             if profile is None:
@@ -1145,6 +1089,7 @@ def _extract_model_ids(payload) -> list[str]:
 
 async def list_models(block: str = "", base_url: str = "", api_key: str = "",
                       *, draft: bool = True, provider: str = "",
+                      draft_fields: set[str] | None = None,
                       timeout: float = _TIMEOUT_SECONDS) -> dict:
     """Fetch provider model list for the visible form draft.
 
@@ -1175,7 +1120,7 @@ async def list_models(block: str = "", base_url: str = "", api_key: str = "",
             profile = _resolve_reference_profile(block)
     base = (base_url or "").strip()
     key = (api_key or "").strip()
-    if draft:
+    if draft or block in _EMBEDDING_FALLBACK_BLOCKS:
         inherited_key = None
         inherited_saved_base = None
         if block in _INTEL_BLOCK_SLUG:
@@ -1183,7 +1128,7 @@ async def list_models(block: str = "", base_url: str = "", api_key: str = "",
                 _intel_draft_effective(block, base, ""))
         elif block in _EMBEDDING_FALLBACK_BLOCKS:
             base, _mdl, inherited_saved_base, inherited_key = (
-                _embedding_fallback_draft_effective(block, base, ""))
+                _embedding_fallback_effective(block, base, "", draft_fields))
         if not base:
             msg = "Укажите адрес сервера подключения."
             return _res(False, error=msg, status="not_configured",

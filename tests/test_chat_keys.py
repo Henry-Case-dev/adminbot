@@ -105,6 +105,9 @@ async def test_set_and_mask(fake_pg):
                     "last4": "5xyz"}
     assert conn.history and conn.history[0]["field"] == "chat_keys"
     assert conn.history[0]["changed_by"] == 7
+    await chat_keys.set_chat_key(pg, -10001, "keys.llm_api_key",
+                                 "replacement", changed_by=7)
+    assert conn.history[1]["old_value"] == conn.history[1]["new_value"] == "***"
 
 
 @pytest.mark.asyncio

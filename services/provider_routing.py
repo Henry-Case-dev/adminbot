@@ -116,13 +116,16 @@ _EMBEDDING_SLOT_SPECS: tuple[tuple[str, str | None, str, str, str, str, str | No
      "EMBEDDING_FALLBACK_BASE_URL",
      "models.embedding_fallback_model", "EMBEDDING_FALLBACK_MODEL",
      "keys.embedding_fallback_api_key", "EMBEDDING_FALLBACK_API_KEY"),
-    ("embeddings.fallback1", "models.embedding_fallback1_base_url", None,
+)
+_EMBEDDING_FALLBACK_SPECS = {
+    "fallback_1": ("embeddings.fallback1", "models.embedding_fallback1_base_url", None,
      "models.embedding_fallback1_model", None,
      "keys.embedding_fallback_api_key", "EMBEDDING_FALLBACK_API_KEY"),
-    ("embeddings.fallback2", "models.embedding_fallback2_base_url", None,
+    "fallback_2": ("embeddings.fallback2", "models.embedding_fallback2_base_url", None,
      "models.embedding_fallback2_model", None,
      "keys.embedding_fallback_api_key_2", "EMBEDDING_FALLBACK_API_KEY_2"),
-)
+}
+_EMBEDDING_SLOT_SPECS += tuple(_EMBEDDING_FALLBACK_SPECS.values())
 
 _CHAT_CONNECTIONS_KEY = "models.text_connections"
 _CHAT_ROUTES_KEY = "models.text_task_routes"
@@ -248,6 +251,46 @@ def _hot_value(key: str, *, hot_get=None) -> str:
     value, _source, _shadow = effective_value(
         key, None, hot_get=hot_get, settings_obj=None)
     return value
+
+
+@dataclass(frozen=True)
+class EmbeddingFallbackTarget:
+    base_url: str
+    model: str
+    inherited: bool
+    quota_group_key: str
+
+
+def embedding_fallback_targets(*, hot_get=None, overrides=None,
+                               legacy_base=None, legacy_model=None,
+                               primary_model=None) -> dict[str, EmbeddingFallbackTarget]:
+    """Resolve each field independently, before binding a slot's own key.
+
+    Missing overrides retain the saved value. An explicit blank removes
+    that field's override, including in a not-yet-committed form or batch.
+    Constructor defaults are supplied by legacy LLMClient callers.
+    """
+    get = hot_get or hot.get
+
+    def read(key, default=""):
+        value = overrides[key] if overrides and key in overrides else get(key, default)
+        return str(value or "").strip()
+
+    base = read("models.embedding_fallback_base_url",
+                settings.EMBEDDING_FALLBACK_BASE_URL if legacy_base is None else legacy_base)
+    model = read("models.embedding_fallback_model",
+                 settings.EMBEDDING_FALLBACK_MODEL if legacy_model is None else legacy_model)
+    if not model:
+        model = (read("models.embedding_model_name", settings.EMBEDDING_MODEL_NAME)
+                 if primary_model is None else primary_model)
+    targets = {}
+    for alias, spec in _EMBEDDING_FALLBACK_SPECS.items():
+        own_base, own_model = read(spec[1]), read(spec[3])
+        base, model = own_base or base, own_model or model
+        targets[alias] = EmbeddingFallbackTarget(
+            base, model, inherited=not (own_base or own_model),
+            quota_group_key=spec[1].removesuffix("base_url") + "quota_group")
+    return targets
 
 
 def normalize_connection_purpose(raw) -> tuple[str, str]:
@@ -1840,10 +1883,6 @@ def _legacy_default_base(base_key: str, env_attr: str | None,
         if base_key == "models.vision_api_base_url":
             return _legacy_effective_base(
                 "models.llm_base_url", "LLM_BASE_URL", hot_get, depth + 1)
-        if base_key == "models.embedding_fallback2_base_url":
-            return _legacy_effective_base(
-                "models.embedding_fallback1_base_url",
-                "EMBEDDING_FALLBACK_BASE_URL", hot_get, depth + 1)
     try:
         if base_key == "models.groq_base_url":
             from SmartModule.transcriber.groq_transcriber import (
@@ -1888,9 +1927,25 @@ def legacy_host_change_conflicts(
     (empty value) also passes because no credential remains to transmit.
     """
     out: list[dict] = []
+    # The legacy address is a default, not a third recipient of key 1.
+    # A change to it or to F1 can also move F2 without touching its fields.
+    fallback_bases = {spec[1] for spec in _EMBEDDING_SLOT_SPECS[1:]}
+    if fallback_bases.intersection(batch_values):
+        before = embedding_fallback_targets(hot_get=hot_get)
+        after = embedding_fallback_targets(hot_get=hot_get, overrides=batch_values)
+        for alias, spec in _EMBEDDING_FALLBACK_SPECS.items():
+            base_key, secret_key, secret_attr = spec[1], spec[5], spec[6]
+            old_base, new_base = before[alias].base_url, after[alias].base_url
+            if (not new_base or secret_key in batch_values
+                    or old_base == new_base
+                    or same_endpoint_host(old_base, new_base)
+                    or not _legacy_effective_secret(secret_key, secret_attr, hot_get)):
+                continue
+            out.append({"key": base_key, "secret_key": secret_key,
+                        "old_base": old_base, "new_base": new_base})
     for base_key, secret_key, base_attr, secret_attr in (
             LEGACY_BASE_URL_CREDENTIAL_PAIRS):
-        if base_key not in batch_values:
+        if base_key not in batch_values or base_key in fallback_bases:
             continue
         if secret_key in batch_values:
             # A new key supplied atomically or an explicit clear: both safe.

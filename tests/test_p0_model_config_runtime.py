@@ -121,6 +121,50 @@ def test_legacy_host_change_requires_new_key_for_new_host():
          "keys.llm_api_key": ""}, hot_get=hot_get) == []
 
 
+def test_embedding_fallback_inheritance_guard_binds_each_saved_key():
+    values = {
+        "models.embedding_fallback_base_url": "https://legacy.example/v1",
+        "models.embedding_fallback1_base_url": "https://fb1.example/v1",
+        "models.embedding_fallback1_model": "fb1-model",
+        "keys.embedding_fallback_api_key": "fb1-key",
+        "keys.embedding_fallback_api_key_2": "fb2-key",
+    }
+    hot_get = lambda key, default=None: values.get(key, default)
+    # fallback2 inherits effective fallback1: moving it moves both recipients.
+    conflicts = pr.legacy_host_change_conflicts(
+        {"models.embedding_fallback1_base_url": "https://fb2.example/v1"},
+        hot_get=hot_get)
+    by_key = {c["key"]: c for c in conflicts}
+    assert set(by_key) == {
+        "models.embedding_fallback1_base_url",
+        "models.embedding_fallback2_base_url"}
+    assert (by_key["models.embedding_fallback2_base_url"]["old_base"]
+            == "https://fb1.example/v1")
+    # A new fallback1 key does not authorize moving fallback2's saved key.
+    conflicts = pr.legacy_host_change_conflicts({
+        "models.embedding_fallback1_base_url": "https://fb2.example/v1",
+        "keys.embedding_fallback_api_key": "new-fb1-key"}, hot_get=hot_get)
+    assert [c["key"] for c in conflicts] == [
+        "models.embedding_fallback2_base_url"]
+    # A fallback2 with its own endpoint is unaffected by fallback1 changes.
+    own_fb2 = dict(values, **{
+        "models.embedding_fallback2_base_url": "https://own.example/v1"})
+    conflicts = pr.legacy_host_change_conflicts(
+        {"models.embedding_fallback1_base_url": "https://fb2.example/v1"},
+        hot_get=lambda key, default=None: own_fb2.get(key, default))
+    assert [c["key"] for c in conflicts] == [
+        "models.embedding_fallback1_base_url"]
+    # Clearing the only address leaves no recipient for the saved key.
+    no_base = {
+        "models.embedding_fallback_base_url": "",
+        "models.embedding_fallback1_base_url": "https://fb1.example/v1",
+        "keys.embedding_fallback_api_key": "fb1-key",
+    }
+    assert pr.legacy_host_change_conflicts(
+        {"models.embedding_fallback1_base_url": ""},
+        hot_get=lambda key, default=None: no_base.get(key, default)) == []
+
+
 def test_atomic_config_save_applies_provider_model_and_key_together(client):
     response = client.post(
         "/api/config",
@@ -724,12 +768,17 @@ def test_probe_draft_inherited_embeddings_fallback_rules(monkeypatch):
     res1 = asyncio.run(llm_probe.probe_block(
         "embeddings_fallback1", "", "", "", draft=True))
     assert res1["ok"] is True, res1
-    assert calls[-1] == ("https://legacy.example/v1", "legacy-key",
-                         "legacy-model", "embeddings")
+    assert calls[-1] == ("https://fb1.example/v1", "legacy-key",
+                         "fb1-model", "embeddings")
 
     res2 = asyncio.run(llm_probe.probe_block(
         "embeddings_fallback2", "", "", "", draft=True))
     assert res2["ok"] is True, res2
+    assert calls[-1] == ("https://fb1.example/v1", "key2",
+                         "fb1-model", "embeddings")
+    res2saved = asyncio.run(llm_probe.probe_block(
+        "embeddings_fallback2", "", "", "", draft=False))
+    assert res2saved["ok"] is True, res2saved
     assert calls[-1] == ("https://fb1.example/v1", "key2",
                          "fb1-model", "embeddings")
 
@@ -741,6 +790,77 @@ def test_probe_draft_inherited_embeddings_fallback_rules(monkeypatch):
     assert blocked["error_category"] == "missing_api_key"
     assert blocked["user_message"] == "Укажите API-ключ для нового адреса сервера."
     assert calls == []
+
+    # The saved address is the only recipient, even when another address
+    # used to be the shared fallback. Explicit blank form fields inherit.
+    for draft in (True, False):
+        for action in (llm_probe.probe_block, llm_probe.list_models):
+            result = asyncio.run(action(
+                "embeddings_fallback1", "https://legacy.example/v1", draft=draft))
+            assert result["error_category"] == "missing_api_key"
+    assert not calls
+    values["models.embedding_fallback1_base_url"] = ""
+    values["models.embedding_fallback1_model"] = ""
+    assert asyncio.run(llm_probe.probe_block("embeddings_fallback1"))["ok"]
+    assert calls == [("https://legacy.example/v1", "legacy-key",
+                      "legacy-model", "embeddings")]
+
+
+def test_embedding_form_omission_clear_and_cascade_save(client, monkeypatch):
+    from services import embedding_control_plane as ecp
+    from services import hot_config as hot
+    from services.llm_client import LLMClient
+    from web.api import routes
+
+    monkeypatch.setattr(hot, "_cache", client.cache)
+    runtime = LLMClient("https://chat.test", "", "chat", "primary")
+    headers = _hdr(ADMIN_ID)
+    first = "https://first.example/v1"
+    second = "https://second.example/v1"
+
+    def save(values):
+        return client.post("/api/config", headers=headers, json={"items": [
+            {"key": key, "value": value} for key, value in values.items()]})
+
+    assert save({"models.embedding_fallback1_base_url": first,
+                 "models.embedding_fallback1_model": "first",
+                 "models.embedding_fallback2_base_url": second,
+                 "models.embedding_fallback2_model": "second",
+                 "keys.embedding_fallback_api_key": "one",
+                 "keys.embedding_fallback_api_key_2": "two"}).status_code == 200
+    calls = []
+
+    async def probe(base, key, model, **kwargs):
+        calls.append((base, key, model))
+        return {"ok": True, "http_status": 200}
+
+    monkeypatch.setattr(llm_probe, "probe_openai", probe)
+
+    def check(**draft):
+        routes.reset_llm_test_rate_limit()
+        return client.post("/api/llm/test", headers=headers, json={
+            "block": "embeddings_fallback2", "draft": True, **draft}).json()
+
+    assert check()["ok"] and check(model="")["ok"]
+    assert check(base_url="")["error_category"] == "missing_api_key"
+    assert check(base_url="", api_key="fresh")["ok"]
+    assert calls == [(second, "two", "second"), (second, "two", "first"),
+                     (first, "fresh", "second")]
+    assert runtime._embed_fallback_profiles[1]["base_url"] == second
+    assert client.post("/api/llm/models", headers=headers, json={
+        "block": "embeddings_fallback2", "base_url": ""}).json()[
+            "error_category"] == "missing_api_key"
+    clear = {"models.embedding_fallback2_base_url": ""}
+    assert save(clear).status_code == 422
+    assert save({**clear, "keys.embedding_fallback_api_key_2": "fresh"}).status_code == 200
+    inherited = save({"models.embedding_fallback1_base_url": second,
+                      "keys.embedding_fallback_api_key": "new"})
+    assert inherited.status_code == 422
+    assert "Запасная модель 2" in inherited.text
+    assert runtime._embed_fallback_profiles[1] == {
+        "alias": "fallback_2", "base_url": first, "key": "fresh", "model": "second"}
+    assert ecp.resolve_embedding_profiles()["fallback_2"].base_url == first
+    assert client.cache.get("keys.embedding_fallback_api_key") == "one"
 
 
 def test_probe_draft_inherited_intel_new_host_requires_key(monkeypatch):

@@ -1754,48 +1754,15 @@ class LLMClient:
         self._embed_fallback_base_url = (hot.get(
             "models.embedding_fallback_base_url",
             (embed_fallback_base_url or "").strip()) or "").strip()
-        self._embed_fallback_api_key = (hot.get(
-            "keys.embedding_fallback_api_key",
-            (embed_fallback_api_key or "").strip()) or "").strip()
-        self._embed_fallback_api_key_2 = (hot.get(
-            "keys.embedding_fallback_api_key_2",
-            (embed_fallback_api_key_2 or "").strip()) or "").strip()
-        self._embed_fallback_api_keys = [
-            key for key in (self._embed_fallback_api_key,
-                            self._embed_fallback_api_key_2) if key]
         self._embed_fallback_model = ((hot.get(
             "models.embedding_fallback_model",
             (embed_fallback_model or "").strip()) or "").strip()
                                       or self._embed_model)
         self._embed_fallback_timeout = embed_fallback_timeout
         self._embed_fallback_max_retries = embed_fallback_max_retries
-        # D11 (asap5-final-fixes, T-5256, 13C.1): ДВА НЕЗАВИСИМЫХ фолбэк-
-        # профиля вместо общего base/model. Fallback 1: новые ключи
-        # models.embedding_fallback1_* → пусто = легаси-общие значения
-        # (миграция без потери credentials). Fallback 2: свои ключи
-        # models.embedding_fallback2_*; пусто = наследование Fallback 1
-        # (режим миграции по умолчанию; честно помечен в статусе —
-        # resolve_embedding_profiles). Ключи уже раздельные (key/key_2);
-        # значения ключей не логируются (R17).
-        _fb1_base = ((hot.get("models.embedding_fallback1_base_url", "")
-                      or "").strip() or self._embed_fallback_base_url)
-        _fb1_model = ((hot.get("models.embedding_fallback1_model", "")
-                       or "").strip() or self._embed_fallback_model)
-        _fb2_base = ((hot.get("models.embedding_fallback2_base_url", "")
-                      or "").strip() or _fb1_base)
-        _fb2_model = ((hot.get("models.embedding_fallback2_model", "")
-                       or "").strip() or _fb1_model)
-        self._embed_fallback_profiles = []
-        if self._embed_fallback_api_key:
-            self._embed_fallback_profiles.append(
-                {"alias": "fallback_1", "base_url": _fb1_base,
-                 "model": _fb1_model, "key": self._embed_fallback_api_key})
-        if self._embed_fallback_api_key_2:
-            self._embed_fallback_profiles.append(
-                {"alias": "fallback_2", "base_url": _fb2_base,
-                 "model": _fb2_model, "key": self._embed_fallback_api_key_2})
-        self._embed_fallback_active = bool(self._embed_fallback_profiles) \
-            and any(p["base_url"] for p in self._embed_fallback_profiles)
+        # Keep constructor defaults separate from the live PG overrides.
+        self._embed_fallback_defaults = (embed_fallback_base_url, embed_fallback_model,
+                                         embed_fallback_api_key, embed_fallback_api_key_2)
         # P0 SMART transport: снимок последних значений, пришедших ИЗ КОНФИГА
         # (PG/settings/kwarg). Hot-apply меняет рабочий атрибут только когда
         # конфиг реально изменился; ручные/тестовые переопределения атрибута
@@ -2227,6 +2194,32 @@ class LLMClient:
         совместимость). R17: значение ключа не логируется."""
         return (hot.get("keys.embedding_api_key", self._embed_api_key)
                 or self._current_api_key() or "")
+
+    @property
+    def _embed_fallback_profiles(self) -> list[dict]:
+        base, model, key1, key2 = self._embed_fallback_defaults
+        primary_model = (hot.get("models.embedding_model_name",
+                                 self._embed_model) or self._embed_model)
+        targets = routing.embedding_fallback_targets(
+            legacy_base=base, legacy_model=model, primary_model=primary_model)
+        keys = {
+            "fallback_1": str(hot.get(
+                "keys.embedding_fallback_api_key", key1) or "").strip(),
+            "fallback_2": str(hot.get(
+                "keys.embedding_fallback_api_key_2", key2) or "").strip(),
+        }
+        return [{"alias": alias, "base_url": target.base_url,
+                 "model": target.model, "key": keys[alias]}
+                for alias, target in targets.items()
+                if target.base_url and keys[alias]]
+
+    @property
+    def _embed_fallback_active(self) -> bool:
+        return bool(self._embed_fallback_profiles)
+
+    @property
+    def _embed_fallback_api_keys(self) -> list[str]:
+        return [profile["key"] for profile in self._embed_fallback_profiles]
 
     async def _resolve_api_key_and_source(self, chat_id: int | None = None
                                           ) -> tuple[str, str]:
@@ -5193,25 +5186,31 @@ class LLMClient:
         self._refresh_transport_policy()
         if not texts:
             return []
-        used_model = self._embed_model
+        # Resolve one coherent snapshot before the first await. A concurrent
+        # save can only affect the next request, not a retry of this one.
+        fallbacks = self._embed_fallback_profiles
+        used_model = (hot.get("models.embedding_model_name", self._embed_model)
+                      or self._embed_model)
+        base = (hot.get("models.embedding_base_url", self._embed_base_url)
+                or self._embed_base_url)
         try:
             response = await self._post(
                 "/embeddings",
-                {"model": self._embed_model, "input": texts},
+                {"model": used_model, "input": texts},
                 api_key=self._current_embed_api_key(),
-                base_url=self._embed_base_url,
+                base_url=(base or self._base_url).rstrip("/"),
                 channel="embed",
                 module="embedding", step="embed",
             )
         except LLMError as exc:
-            if not self._embed_fallback_active or isinstance(exc, LLMBadResponseError):
+            if not fallbacks or isinstance(exc, LLMBadResponseError):
                 raise
             fb_response = None
             fb_idx = 0
             fb_model = self._embed_fallback_model
             # D11 (13C.1): каскад по НЕЗАВИСИМЫМ профилям (Fallback 1 →
             # Fallback 2), у каждого свой base_url/model/key.
-            for idx, prof in enumerate(self._embed_fallback_profiles):
+            for idx, prof in enumerate(fallbacks):
                 logger.warning(
                     "LLM embed fallback attempt | profile=%s | primary_error=%s",
                     prof.get("alias") or idx, f"{type(exc).__name__}: {exc}",
@@ -5230,7 +5229,7 @@ class LLMClient:
                 # Задача 2: человекочитаемая причина + рекомендация (консоль)
                 logger.warning(
                     "LLM embed fallback exhausted | profiles=%d | reason=%s",
-                    len(self._embed_fallback_profiles),
+                    len(fallbacks),
                     humanize_embed_error(exc))
                 raise exc from None
             response = fb_response

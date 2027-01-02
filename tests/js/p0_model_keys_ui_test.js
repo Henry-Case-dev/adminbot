@@ -856,8 +856,13 @@ assert(comp, 'secret-field должен быть зарегистрирован'
     assert.strictEqual(ctx.modelTaskDirty, true);
     assert.strictEqual(ctx.modelTaskCheck, null,
       'реальное изменение сбрасывает результат проверки');
+    ctx.api = async () => ({ ok: true });
+    await ctx.testModelTask();
+    ctx.modelTaskDraftChanged();
+    assert.ok(ctx.modelTaskCheck.ok, 'повтор события без изменений сохраняет проверку');
     ctx.modelTaskDraft.model = 'm1';
     methods.modelTaskDraftChanged.call(ctx);
+    assert.strictEqual(ctx.modelTaskCheck, null);
     assert.strictEqual(ctx.modelTaskDirty, false,
       'возврат к сохранённому снимает dirty');
     ctx.modelTaskDraft.secret = '\u2022'.repeat(8) + '1111';
@@ -866,6 +871,11 @@ assert(comp, 'secret-field должен быть зарегистрирован'
     ctx.modelTaskDraft.secret = 'sk-new';
     methods.modelTaskDraftChanged.call(ctx);
     assert.strictEqual(ctx.modelTaskDirty, true, 'новый секрет = изменение');
+    await ctx.testModelTask();
+    assert.ok(!ctx.modelTaskFingerprint.includes(ctx.modelTaskDraft.secret));
+    ctx.modelTaskDraft.secret = 'sk-alt';
+    ctx.modelTaskDraftChanged();
+    assert.strictEqual(ctx.modelTaskCheck, null);
     ctx.modelTaskDraft.secret = '';
     methods.modelTaskDraftChanged.call(ctx);
     assert.strictEqual(ctx.modelTaskDirty, false, 'очистка секрета возвращает сохранённое');
@@ -886,9 +896,21 @@ assert(comp, 'secret-field должен быть зарегистрирован'
     ownCtx.modelTaskDraft.primary = 'connection:c1';
     methods.modelTaskDraftChanged.call(ownCtx);
     assert.strictEqual(ownCtx.modelTaskDirty, true);
+    let respond;
+    ownCtx.api = () => new Promise(resolve => { respond = resolve; });
+    const previous = ownCtx.testModelTask();
+    const late = respond;
     ownCtx.modelTaskDraft.primary = 'answers.primary';
     methods.modelTaskDraftChanged.call(ownCtx);
     assert.strictEqual(ownCtx.modelTaskDirty, false, 'revert primary снимает dirty');
+    const current = ownCtx.testModelTask();
+    late({ok: true});
+    await previous;
+    assert.ok(ownCtx.modelTaskTesting);
+    assert.strictEqual(ownCtx.modelTaskCheck, null);
+    respond({ok: false});
+    await current;
+    assert.strictEqual(ownCtx.modelTaskCheck.ok, false);
     ownCtx.modelTaskDraft.reserve = 'service.primary';
     methods.modelTaskDraftChanged.call(ownCtx);
     assert.strictEqual(ownCtx.modelTaskDirty, true, 'reserve учитывается');
@@ -973,6 +995,15 @@ assert(comp, 'secret-field должен быть зарегистрирован'
   {
     function netError() {
       return { name: 'ApiError', status: 0, message: 'network' };
+    }
+    for (const action of ['saveOwnKey', 'deleteOwnKey']) {
+      const notices = [];
+      const byok = { ownKeyDraft: 'new-draft', api: async () => { throw netError(); },
+                     toast: text => notices.push(text) };
+      await methods[action].call(byok);
+      assert.strictEqual(byok.ownKeyDraft, 'new-draft');
+      assert.ok(byok.ownKeyError.includes('Не удалось связаться с админкой'));
+      assert.deepStrictEqual(notices, [byok.ownKeyError]);
     }
     const block = { id: 'direct_main', title: 'Основная', fields: [
       { key: 'models.llm_model_name', role: 'model' },
