@@ -1795,7 +1795,7 @@
         {
           "type": "test",
           "ref": "M1 audit supplement (report)",
-          "observation": "Audit supplement contains erroneous 401/403 cause, normal denials, guard/frontend fixes, Embeddings trace from tests, cross-chat negatives, before/after rights table.",
+          "observation": "Audit supplement contains erroneous 401/403 causes, normal denials, guard/frontend fixes, Embeddings endpoint access tests (200 for global_admin / 403 negatives), cross-chat negatives and before/after rights table; a live production trace of the owner's successful Embeddings opening was NOT captured and is listed as optional live observation, not as performed.",
           "candidate_commit": "85ced0a318d4eeef8d93bab74060903e65863749",
           "artifact_path": "plans/features/mod-acl-ux-01/evidence/resume-2027-01-02/m1-acl-audit-supplement.md",
           "artifact_sha256": "b048d21696b0d0d5cdd794ae32c844e5a24dcc231e6d69fded1d9fcb46550e31"
@@ -1823,7 +1823,8 @@
         "blocking": false,
         "description": "При желании — живая API-трасса успешного открытия Embeddings владельцем после выпуска.",
         "note": "Дополнительное наблюдение не является условием приёмки по Law 15; в evidence не заявляется как выполненное."
-      }
+      },
+      "audit_trace_limitation_2027_01_02": "Требуемая в §4.3 API-трасса успешного открытия Embeddings для владельца в production не снималась; изолированные тесты и трасса 403 в отчёте есть. Строка остаётся REVIEW; ограничение зафиксировано как необязательное live-наблюдение по Law 15."
     },
     {
       "source_id": "MAC-S5-NAV",
