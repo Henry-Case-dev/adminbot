@@ -55,61 +55,143 @@
     try { window.__adminbotBootStylesSettled = true; } catch (e2) {}
   }
 
+  var _ADMINBOT_BOOT_REQUEST_TIMEOUT_MS = 7000;
+
+  function _bootStageSet(key, label) {
+    try {
+      if (typeof window !== 'undefined') {
+        window.__adminbotBootStage = { key: key, label: label, at: Date.now() };
+      }
+    } catch (eStage) {}
+  }
+  _bootStageSet('init', 'запуск интерфейса');
+
+  // Boot requests are bounded: a stalled HTTP request must turn into a
+  // recoverable boot error instead of keeping the splash up forever. The
+  // outcome is structured (never rejects) so loadMe/loadAccessCtx can tell a
+  // timeout/network failure from an HTTP auth/permission status.
+  function _bootFetchWithTimeout(url, headers, timeoutMs) {
+    var startedAt = Date.now();
+    var ctl = (typeof AbortController === 'function') ? new AbortController() : null;
+    var timedOut = false;
+    var timer = null;
+    var init = { headers: headers };
+    if (ctl) init.signal = ctl.signal;
+    var timeoutOutcome = new Promise(function (resolve) {
+      timer = setTimeout(function () {
+        timedOut = true;
+        try { if (ctl) ctl.abort(); } catch (eAb) {}
+        resolve({
+          __adminbotBootFetch: true,
+          ok: false, status: 0, data: null,
+          timeout: true, aborted: true, networkError: false,
+          startedAt: startedAt, receivedAt: Date.now()
+        });
+      }, timeoutMs > 0 ? timeoutMs : 7000);
+    });
+    var fetchOutcome = fetch(url, init).then(function (resp) {
+      return resp.json().catch(function () { return null; }).then(function (data) {
+        if (timedOut || (ctl && ctl.signal && ctl.signal.aborted)) {
+          return {
+            __adminbotBootFetch: true,
+            ok: false, status: 0, data: null,
+            timeout: !!timedOut, aborted: true, networkError: false,
+            startedAt: startedAt, receivedAt: Date.now()
+          };
+        }
+        return {
+          __adminbotBootFetch: true,
+          ok: !!resp.ok, status: resp.status, data: data,
+          timeout: false, aborted: false, networkError: false,
+          startedAt: startedAt, receivedAt: Date.now()
+        };
+      });
+    }).catch(function (err) {
+      var aborted = !!(ctl && ctl.signal && ctl.signal.aborted);
+      return {
+        __adminbotBootFetch: true,
+        ok: false, status: 0, data: null, error: err,
+        timeout: !!timedOut, aborted: aborted,
+        networkError: !timedOut && !aborted,
+        startedAt: startedAt, receivedAt: Date.now()
+      };
+    });
+    return Promise.race([fetchOutcome, timeoutOutcome]).then(function (outcome) {
+      if (timer) { clearTimeout(timer); timer = null; }
+      return outcome;
+    });
+  }
+
   // R05-PERF: start the /api/me preflight before Vue compiles the large
   // in-DOM template so the auth RTT overlaps compilation instead of following
-  // it. The result is consumed by loadMe(); failures fall back to api() so the
-  // existing 401/authLocked handling stays authoritative.
+  // it. The result is consumed by loadMe(); HTTP failures fall back to api()
+  // so the existing 401/authLocked handling stays authoritative. Timeout or
+  // network failure is surfaced as a concrete boot-stage error instead of
+  // retrying the same stalled request blindly. Access context starts in
+  // parallel: it trusts the same signed initData and is still independently
+  // authorized by the server.
   var _r05BootMePromise = null;
-  try {
-    if (typeof window !== 'undefined' && typeof fetch === 'function') {
-      var _r05BootInitData = getInitData();
-      if (_r05BootInitData) {
-        _r05BootMePromise = fetch('/api/me', {
-          headers: { 'X-Telegram-Init-Data': _r05BootInitData }
-        }).then(function (resp) {
-          if (!resp || !resp.ok) return null;
-          return resp.json().catch(function () { return null; });
-        }).catch(function () { return null; });
-        window.__adminbotBootMe = _r05BootMePromise;
-        var _r05Hdr = { 'X-Telegram-Init-Data': _r05BootInitData };
-        window.__adminbotBootAccessCtx = Promise.all([
-          fetch('/api/access/me', { headers: _r05Hdr }).then(function (r) {
-            return (r && r.ok) ? r.json().catch(function () { return null; }) : null;
-          }).catch(function () { return null; }),
-          fetch('/api/access/chats', { headers: _r05Hdr }).then(function (r) {
-            return (r && r.ok) ? r.json().catch(function () { return null; }) : null;
-          }).catch(function () { return null; }),
-        ]);
-        // Fast summary preflight also overlaps Vue's large template compile.
-        // It resolves to an outcome (never rejects) and is consumed once by
-        // loadStatus with the same timeout/404/error semantics as api().
-        var _r05SumCtl = (typeof AbortController === 'function') ? new AbortController() : null;
-        var _r05SumTimedOut = false;
-        var _r05SumStartedAt = Date.now();
-        var _r05SumTimer = setTimeout(function () {
-          _r05SumTimedOut = true;
-          try { if (_r05SumCtl) _r05SumCtl.abort(); } catch (eAb) {}
-        }, 7000);
-        window.__adminbotBootSummaryAbort = _r05SumCtl;
-        window.__adminbotBootSummary = fetch('/api/status/summary', {
-          headers: _r05Hdr,
-          signal: _r05SumCtl ? _r05SumCtl.signal : null
-        }).then(function (resp) {
-          clearTimeout(_r05SumTimer);
-          return resp.json().catch(function () { return null; }).then(function (data) {
-            return { ok: !!resp.ok, status: resp.status, data: data,
-                     startedAt: _r05SumStartedAt, receivedAt: Date.now() };
-          });
-        }).catch(function (eErr) {
-          clearTimeout(_r05SumTimer);
-          return { ok: false, status: 0, error: eErr,
-                   aborted: !!(_r05SumCtl && _r05SumCtl.signal.aborted),
-                   timeout: _r05SumTimedOut,
+  function _startBootPreflight(force) {
+    try {
+      if (typeof window === 'undefined' || typeof fetch !== 'function') return null;
+      if (!force && (window.__adminbotBootMe || window.__adminbotBootAccessCtx)) {
+        return window.__adminbotBootMe || null;
+      }
+      if (force) {
+        // Retry must not reuse settled timeout outcomes from the failed run.
+        window.__adminbotBootMe = null;
+        window.__adminbotBootAccessCtx = null;
+      }
+      var initData = getInitData();
+      if (!initData) return null;
+      var hdr = { 'X-Telegram-Init-Data': initData };
+      _r05BootMePromise = _bootFetchWithTimeout('/api/me', hdr,
+        _ADMINBOT_BOOT_REQUEST_TIMEOUT_MS);
+      window.__adminbotBootMe = _r05BootMePromise;
+      window.__adminbotBootAccessCtx = Promise.all([
+        _bootFetchWithTimeout('/api/access/me', hdr,
+          _ADMINBOT_BOOT_REQUEST_TIMEOUT_MS),
+        _bootFetchWithTimeout('/api/access/chats', hdr,
+          _ADMINBOT_BOOT_REQUEST_TIMEOUT_MS),
+      ]);
+      // Fast summary preflight also overlaps Vue's large template compile.
+      // It resolves to an outcome (never rejects) and is consumed once by
+      // loadStatus with the same timeout/404/error semantics as api().
+      var oldSumAbort = window.__adminbotBootSummaryAbort;
+      if (oldSumAbort) {
+        try { oldSumAbort.abort(); } catch (eOldAbort) {}
+      }
+      var _r05SumCtl = (typeof AbortController === 'function') ? new AbortController() : null;
+      var _r05SumTimedOut = false;
+      var _r05SumStartedAt = Date.now();
+      var _r05SumTimer = setTimeout(function () {
+        _r05SumTimedOut = true;
+        try { if (_r05SumCtl) _r05SumCtl.abort(); } catch (eAb) {}
+      }, _ADMINBOT_BOOT_REQUEST_TIMEOUT_MS);
+      window.__adminbotBootSummaryAbort = _r05SumCtl;
+      window.__adminbotBootSummary = fetch('/api/status/summary', {
+        headers: hdr,
+        signal: _r05SumCtl ? _r05SumCtl.signal : null
+      }).then(function (resp) {
+        clearTimeout(_r05SumTimer);
+        return resp.json().catch(function () { return null; }).then(function (data) {
+          return { ok: !!resp.ok, status: resp.status, data: data,
                    startedAt: _r05SumStartedAt, receivedAt: Date.now() };
         });
-      }
+      }).catch(function (eErr) {
+        clearTimeout(_r05SumTimer);
+        return { ok: false, status: 0, error: eErr,
+                 aborted: !!(_r05SumCtl && _r05SumCtl.signal.aborted),
+                 timeout: _r05SumTimedOut,
+                 startedAt: _r05SumStartedAt, receivedAt: Date.now() };
+      });
+      return _r05BootMePromise;
+    } catch (_r05BootMeErr) {
+      _r05BootMePromise = null;
+      return null;
     }
-  } catch (_r05BootMeErr) { _r05BootMePromise = null; }
+  }
+  _startBootPreflight();
 
   // D05 (§18E.7/U8): минимум известных исходов для показа процента
   // полезности; меньше — «Недостаточно данных» (не 0%).
@@ -117,15 +199,71 @@
 
   // UPD3 (T-1936/R31): sentinel маски секрета. Маска — НЕ значение: она не
   // сохраняется (guard в saveBlock/saveKeyItem) и не считается изменением.
+  // P0 25.12.2026: display-маска — `••••••••last4` (8 пуль) и любой
+  // другой прогон 4+ пуль, а не только 12-пулевый sentinel. Единый
+  // канонический детектор для всех guard'ов (display/draft/save).
   var SECRET_MASK = '\u2022\u2022\u2022\u2022\u2022\u2022\u2022\u2022\u2022\u2022\u2022\u2022';
-  function isSecretMask(v) { return v === SECRET_MASK; }
-  // UPD3-fix (Critical-1/R31/INV-3): клик в конец маски + ввод даёт КОМПОЗИТ
-  // (`••••••••••••<ввод>`). Любая строка, СОДЕРЖАЩАЯ сентинел, считается
-  // маской, а не новым секретом: иначе композит уйдёт в POST /api/config и
-  // перезапишет реальный ключ (порча BYOK). Guard'ы обязаны использовать
-  // ТОЛЬКО этот предикат (не строгое равенство `isSecretMask`).
+  var SECRET_MASK_BULLET = '\u2022';
+  var SECRET_MASK_RUN_RE = /\u2022{4,}/;
+  function isSecretMask(v) {
+    var s = String(v == null ? '' : v);
+    return /^\u2022{4,}[^\u2022]{0,4}$/.test(s);
+  }
   function hasSecretMask(v) {
-    return String(v == null ? '' : v).indexOf(SECRET_MASK) !== -1;
+    var s = String(v == null ? '' : v);
+    return SECRET_MASK_RUN_RE.test(s);
+  }
+  // P0 25.12.2026: отпечаток нового черновика секрета для инвалидации
+  // проверки. Храним только необратимый хеш+длину, не сам секрет: после
+  // сохранения значение очищается из состояния, а след в памяти не остаётся.
+  // Четыре независимые 32-битные полосы с финальным перемешиванием (128 бит)
+  // дают достаточный запас против коллизий для UI-отпечатка свежести; это не
+  // хранилище секрета и не криптографическая защита пароля.
+  function _mixDigest(h, mul) {
+    h = (h ^ (h >>> 16)) >>> 0;
+    h = Math.imul(h, mul) >>> 0;
+    h = (h ^ (h >>> 13)) >>> 0;
+    return h >>> 0;
+  }
+  function secretDraftDigest(v) {
+    var s = String(v == null ? '' : v);
+    var h1 = 2166136261 >>> 0;
+    var h2 = 5381 >>> 0;
+    var h3 = 0x9e3779b9 >>> 0;
+    var h4 = 0x85ebca6b >>> 0;
+    for (var i = 0; i < s.length; i++) {
+      var c = s.charCodeAt(i);
+      h1 = Math.imul(h1 ^ c, 16777619) >>> 0;
+      h2 = (Math.imul(h2, 33) + c) >>> 0;
+      h3 = Math.imul(h3 ^ (c + i), 2246822519) >>> 0;
+      h4 = Math.imul(h4 ^ ((c << 16) | i), 3266489917) >>> 0;
+    }
+    h1 = _mixDigest(h1, 2654435761);
+    h2 = _mixDigest(h2, 2246822519);
+    h3 = _mixDigest(h3, 3266489917);
+    h4 = _mixDigest(h4, 668265263);
+    return [h1, h2, h3, h4].map(function (h) {
+      return h.toString(36);
+    }).join(':') + ':' + s.length;
+  }
+  // Маска — только визуальное состояние поля, а не часть значения.
+  // Реальные typing/paste/delete перехватываются в beforeinput/paste и
+  // заменяют маску целиком точным введённым текстом. Fallback ниже нужен
+  // лишь для событий без точных метаданных: убираем только целую строку
+  // маски; любой остаток маски означает отсутствие нового значения.
+  // Никакого сопоставления/обрезки символов по префиксу или суффиксу маски
+  // (ключ может совпадать с last4 или начинаться с тех же символов).
+  function maskEditedInputValue(mask, raw) {
+    var m = String(mask == null ? '' : mask);
+    var r = String(raw == null ? '' : raw);
+    if (!m || !r) return r;
+    if (r === m) return '';
+    if (r.indexOf(m) >= 0) {
+      var out = r.split(m).join('');
+      return hasSecretMask(out) ? '' : out;
+    }
+    if (hasSecretMask(r)) return '';
+    return r;
   }
   // UPD3-fix (L-2): подсказка, когда в поле — маска/композит секрета.
   // Значение НЕ сохранено — сообщение объясняет, что делать (иначе «Уже
@@ -179,6 +317,125 @@
   // (last4 есть) / «Ключ установлен» (configured без last4) / «Не настроен».
   // Вход: `{configured,last4}` ЛИБО непустое не-объектное значение ЛИБО пусто.
   // Сырой секрет сюда не попадает (R17); маска — НЕ значение input (§50).
+  // P0 25.12.2026: отпечаток видимого черновика подключения — прежний
+  // результат проверки перестаёт относиться к конфигурации при изменении
+  // любого значимого поля.
+
+  function connectionFingerprintOf(draft) {
+    var d = draft || {};
+    var key = String(d.api_key == null ? '' : d.api_key);
+    return JSON.stringify({
+      name: String(d.name == null ? '' : d.name).trim(),
+      provider: String(d.provider == null ? '' : d.provider).trim(),
+      base_url: String(d.base_url == null ? '' : d.base_url).trim(),
+      model: String(d.model == null ? '' : d.model).trim(),
+      purpose: String(d.purpose == null ? '' : d.purpose).trim() || 'chat',
+      api_key: key ? secretDraftDigest(key) : '',
+      api_key_present: !!key,
+    });
+  }
+
+  // P0 25.12.2026/D8: ошибка соединения БРАУЗЕРА с админкой (запрос к
+  // /api/... не доставлен) — отдельная категория/текст, не равна ошибке
+  // Adminbot↔провайдер. Единый helper для всех проверок подключений.
+  var ADMIN_CONNECTION_CATEGORY = 'admin_connection';
+  var ADMIN_CONNECTION_HINT = 'Не удалось связаться с админкой. '
+    + 'Проверьте сетевое соединение и повторите.';
+  function isAdminConnectionError(e) {
+    if (!e) return false;
+    if (Number(e.status) === 0) return true;
+    var msg = String(e.message || '');
+    return !!e.name && e.name === 'ApiError'
+      && (msg === 'network' || msg === 'aborted' || msg === 'timeout');
+  }
+  function adminConnectionResultFragment(e) {
+    if (!isAdminConnectionError(e)) return null;
+    return {
+      ok: false,
+      category: ADMIN_CONNECTION_CATEGORY,
+      error_category: ADMIN_CONNECTION_CATEGORY,
+      user_message: ADMIN_CONNECTION_HINT,
+      text: ADMIN_CONNECTION_HINT,
+    };
+  }
+  function humanActionErrorText(e, fallback) {
+    if (isAdminConnectionError(e)) return ADMIN_CONNECTION_HINT;
+    if (e && e.name === 'ApiError') {
+      var m = String(e.message == null ? '' : e.message);
+      if (m === 'network' || m === 'aborted' || m === 'timeout') {
+        return ADMIN_CONNECTION_HINT;
+      }
+    }
+    if (!e) return fallback || 'Не удалось выполнить действие';
+    if (typeof e === 'string') return e;
+    var msg = e.message;
+    if (msg && typeof msg === 'object') {
+      msg = msg.message || msg.detail || msg.reason || msg.code || '';
+    }
+    if (msg != null && String(msg).trim() !== '') return String(msg);
+    return fallback || 'Не удалось выполнить действие';
+  }
+
+  // P0 §7/§8: человеческое состояние доступности по результату probe.
+  // Категория приходит с сервера (единая классификация); цвет — только
+  // дополнительный признак, рядом всегда текст и глиф.
+  function providerResultStatus(res) {
+    if (res && res.status === 'configured') {
+      return { state: 'configured', text: 'Секрет задан', cls: 'badge-muted', glyph: '○' };
+    }
+    if (!res) {
+      return { state: 'unchecked', text: 'Не проверено',
+               cls: 'badge-muted', glyph: '○' };
+    }
+    if (res.ok) {
+      return { state: 'available', text: 'Доступна',
+               cls: 'badge-ok', glyph: '●' };
+    }
+    var cat = String(res.category || res.error_category || '');
+    if (cat === 'admin_connection') {
+      return { state: 'admin_offline', text: 'Нет связи с админкой',
+               cls: 'badge-err', glyph: '■' };
+    }
+    if (cat === 'auth') {
+      return { state: 'auth_error', text: 'Ошибка авторизации',
+               cls: 'badge-err', glyph: '■' };
+    }
+    if (cat === 'insufficient_balance') {
+      return { state: 'insufficient_funds', text: 'Недостаточно средств',
+               cls: 'badge-err', glyph: '■' };
+    }
+    if (cat === 'rate_limit' || cat === 'budget_limit'
+        || cat === 'insufficient_user_quota' || cat === 'quota_exhausted') {
+      return { state: 'limit', text: 'Превышен лимит',
+               cls: 'badge-warn', glyph: '▲' };
+    }
+    if (cat === 'server_error' || cat === 'transient_transport'
+        || cat === 'timeout' || cat === 'circuit_open'
+        || cat === 'priority_deferred' || cat === 'bad_response') {
+      return { state: 'temporarily_unavailable',
+               text: 'Временно недоступна', cls: 'badge-warn', glyph: '▲' };
+    }
+    if (cat === 'dns_error' || cat === 'tls_error'
+        || cat === 'connection_error') {
+      return { state: 'no_connection', text: 'Нет соединения',
+               cls: 'badge-err', glyph: '■' };
+    }
+    if (cat === 'not_configured') {
+      return { state: 'unconfigured', text: 'Не настроено',
+               cls: 'badge-muted', glyph: '○' };
+    }
+    if (cat === 'bad_url' || cat === 'missing_api_key' || cat === 'config_defect'
+        || cat === 'unsupported_capability'
+        || cat === 'incompatible_request' || cat === 'bad_request'
+        || cat === 'context_overflow' || cat === 'model_not_found'
+        || cat === 'model_access') {
+      return { state: 'config_error', text: 'Ошибка конфигурации',
+               cls: 'badge-err', glyph: '■' };
+    }
+    return { state: 'error', text: 'Ошибка проверки',
+             cls: 'badge-err', glyph: '■' };
+  }
+
   function secretDisplayOf(v) {
     var configured = false;
     var tail = '';
@@ -1820,8 +2077,9 @@
       probeEndpoint: '/api/images/test',
       // L4 (review iter1): кнопка проверяет СОХРАНЁННЫЕ адрес/модель/ключ из
       // базы, а не значения полей формы — предупреждаем явно.
-      note: '«Проверить подключение» использует сохранённые адрес, модель и '
-        + 'ключ из базы — сначала сохраните карточку.',
+      note: '«Проверить подключение» проверяет текущие значения формы одним '
+        + 'тестовым запросом (может расходовать средства провайдера), '
+        + 'не сохраняя их.',
       fields: [
         { key: 'models.image_base_url', label: 'Адрес сервера', role: 'base_url' },
         { key: 'models.image_model', label: 'Модель', role: 'model' },
@@ -1845,8 +2103,8 @@
       modules: 'Распознавание изображений',
       testable: true,
       probeEndpoint: '/api/vision/test',
-      note: '«Проверить подключение» использует сохранённые адрес, модель '
-        + 'и ключ из базы — сначала сохраните карточку.',
+      note: '«Проверить подключение» проверяет текущие значения формы, не '
+        + 'сохраняя их.',
       fields: [
         { key: 'models.vision_api_base_url', label: 'Адрес сервера (пусто — основной)', role: 'base_url' },
         { key: 'models.vision_api_type', label: 'Тип API (openai_compatible)', role: '' },
@@ -8503,6 +8761,7 @@
       textRouting: null,
       textTasks: [],
       effectiveSlots: null,
+      runtimeRouting: null,
       neuralLlmExpanded: {},
       textRoutingLoading: false,
       textRoutingError: false,
@@ -8514,6 +8773,8 @@
         // R05-UX: persistent per-block save error (failure keeps inputs/drafts;
         // user can retry with the same «Сохранить» button).
         blockSaveError: {},
+        // P0 25.12.2026: ошибки полей блока (под полем) и статус секретов.
+        blockFieldErrors: {},
         // MODEL-SWAP-01..05: смена embedding-модели — предупреждение,
         // подтверждение и фоновая перестройка. Значения — только снимки
         // существующих API (GET /api/memory/embedding-change[/preview]);
@@ -8535,6 +8796,10 @@
         modelTaskDraft: null,
         modelTaskDirty: false,
         modelTaskSaving: false,
+        modelTaskTesting: false,
+        modelTaskCheck: null,
+        modelTaskFingerprint: '',
+        modelTaskRequest: null,
         modelTaskError: '',
         modelTaskReturnFocus: null,
         serviceRoleBusy: false,
@@ -8545,8 +8810,13 @@
         connectionEditorOpen: false,
         connectionEditingId: null,
         connectionDraft: null,
+        connectionDraftBase: null,
         connectionSaving: false,
+        connectionTesting: false,
         connectionError: '',
+        connectionFieldErrors: {},
+        connectionTestResult: null,
+        connectionTestFingerprint: '',
         connectionReturnFocus: null,
         // EVOL-044 (W11): перенос строк в редакторе длинного промпта.
         // По умолчанию перенос включён (как раньше); опция — только для
@@ -8805,6 +9075,10 @@
         // BYOK-UI (F-7 T-856): ключ чата — для локального админа
         ownKeyDraft: '',
         ownKeySaving: false,
+        ownKeyError: '',
+        ownKeyProbe: null,
+        ownKeyTesting: false,
+        secretSaveErrors: {},
         keyStatusOwn: null,           // GET /api/config/keys/status
         // «Доступы» (F-7 T-857): локальные админы активного чата
         chatLocalAdmins: [],
@@ -8884,6 +9158,7 @@
         // /api/youtube/proxy/test; только masked endpoint + коды (Y5).
         ytProxyHealth: null,
         ytProxyHealthBusy: false,
+        ytProxyError: '',
         // Фильтры §27 — только на «Аналитике» (превью Статуса их не получает).
         execFilterModule: '',
         execFilterModel: '',
@@ -9720,6 +9995,7 @@
         // в POST-body (не URL/не лог); результат — status/latency/дата/
         // размер/очищенная ошибка/key_present.
         randomCheck: null,
+        randomCheckSeq: 0,
         randomCheckProvider: null,
         randomCheckBusy: false,
         // QRNG P5B (24.11.2026): отдельные read-only проверка доступа IBM и
@@ -11148,6 +11424,110 @@
         if (!hosted.length) return [];
         return [{ id: 'role_editors', title: 'Редактор подключения',
                   section: 'text', blocks: hosted }];
+      },
+      // ── P0 25.12.2026: редактор подключения ────────────────────────────
+      connectionEditorSavedKey: function () {
+        var id = this.connectionEditingId;
+        if (!id) return { configured: false, last4: '' };
+        var conn = (this.modelConnections || []).filter(function (c) {
+          return String(c && c.id) === String(id);
+        })[0];
+        return {
+          configured: !!(conn && conn.has_key),
+          last4: (conn && conn.key_last4) || '',
+        };
+      },
+      connectionEditorFingerprint: function () {
+        return connectionFingerprintOf(this.connectionDraft);
+      },
+      connectionDraftDirty: function () {
+        var d = this.connectionDraft;
+        if (!d) return false;
+        var base = this.connectionDraftBase || {};
+        var fields = ['name', 'provider', 'base_url', 'model', 'purpose'];
+        for (var i = 0; i < fields.length; i++) {
+          var f = fields[i];
+          var a = String(d[f] == null ? '' : d[f]).trim();
+          var b = String(base[f] == null ? '' : base[f]).trim();
+          if (f === 'purpose') {
+            a = a || 'chat';
+            b = b || 'chat';
+          }
+          if (a !== b) return true;
+        }
+        return String(d.api_key || '') !== '';
+      },
+      connectionTestFresh: function () {
+        var r = this.connectionTestResult;
+        if (!r) return null;
+        if (!this.connectionTestFingerprint) return null;
+        if (this.connectionTestFingerprint
+            !== connectionFingerprintOf(this.connectionDraft)) {
+          return null;
+        }
+        var st = providerResultStatus(r);
+        var detail = String(r.user_message || '').trim();
+        var text = st.text;
+        if (!r.ok && detail && detail !== text) text = text + ' — ' + detail;
+        var meta = [];
+        if (r.latency_ms != null) meta.push(Number(r.latency_ms) + ' мс');
+        if (r.checked_at && this.fmtTs) meta.push(this.fmtTs(r.checked_at));
+        var tech = [];
+        if (r.error_code) tech.push('код: ' + r.error_code);
+        if (r.http_status != null) tech.push('HTTP ' + r.http_status);
+        if (r.request_id) tech.push('запрос: ' + r.request_id);
+        if (r.checked_at) tech.push('время: ' + r.checked_at);
+        return {
+          ok: !!r.ok,
+          text: text,
+          statusText: st.text,
+          meta: meta.join(' · '),
+          state: st.state,
+          cls: st.cls,
+          glyph: st.glyph,
+          category: r.error_category || r.category || '',
+          technical: tech.join(' · '),
+        };
+      },
+      connectionEditorStatus: function () {
+        if (this.connectionTesting) {
+          return { state: 'checking', cls: 'badge-info',
+                   text: 'Проверка…', glyph: '…' };
+        }
+        var fresh = this.connectionTestFresh;
+        if (fresh) {
+          return { state: fresh.state, cls: fresh.cls,
+                   text: fresh.statusText, glyph: fresh.glyph };
+        }
+        if (this.connectionDraftDirty) {
+          if (this.connectionTestResult) {
+            return { state: 'stale', cls: 'badge-muted',
+                     text: 'Данные устарели', glyph: '◌' };
+          }
+          return { state: 'changed', cls: 'badge-warn',
+                   text: 'Есть изменения', glyph: '●' };
+        }
+        if (this.connectionEditingId) {
+          if (!this.connectionEditorSavedKey.configured) {
+            return { state: 'unconfigured', cls: 'badge-muted',
+                     text: 'Не настроено', glyph: '○' };
+          }
+          return { state: 'unchecked', cls: 'badge-muted',
+                   text: 'Не проверено', glyph: '○' };
+        }
+        return { state: 'unconfigured', cls: 'badge-muted',
+                 text: 'Не настроено', glyph: '○' };
+      },
+      connectionEditorCheckWhen: function () {
+        var fresh = this.connectionTestFresh;
+        if (fresh && fresh.meta) return fresh.meta;
+        if (this.connectionEditingId) {
+          var meta = (this.blockTestMeta
+            && this.blockTestMeta['connection:' + this.connectionEditingId])
+            || null;
+          if (meta && meta.at && this.fmtTs) return this.fmtTs(meta.at);
+        }
+        return '';
       },
       modelTaskEditorTask: function () {
         var id = this.modelTaskId;
@@ -16661,7 +17041,7 @@
         return (this.configItems || []).filter(function (it) {
           return it && it.key != null
             && it.secret
-            && !!drafts[it.key]
+            && !!String(drafts[it.key] || '').trim()
             // UPD3/R31: маска и её композит (`маска+ввод`) ≠ изменение.
             && !hasSecretMask(drafts[it.key])
             && self.canEditConfig(it.key);
@@ -16675,7 +17055,25 @@
       byokSecret: function () {
         var own = (this.keyStatusOwn && this.keyStatusOwn.own) || {};
         var v = own['keys.llm_api_key'] || null;
-        return { configured: !!v, last4: (v && v.last4) || '' };
+        return { configured: !!(v && v.configured), last4: (v && v.last4) || '' };
+      },
+      ownKeyState: function () {
+        if (this.ownKeyTesting) return { text: 'Проверка…', glyph: '◌', cls: 'badge-muted' };
+        if (this.ownKeyProbe) return providerResultStatus(this.ownKeyProbe);
+        if (this.ownKeyDraft) return { text: 'Есть изменения', glyph: '○', cls: 'badge-muted' };
+        if (!this.byokSecret.configured) return { text: 'Не настроено', glyph: '○', cls: 'badge-muted' };
+        return providerResultStatus(null);
+      },
+      youtubeDraft: function () {
+        var draft = {};
+        var self = this;
+        this.dirtyKeyItems.forEach(function (it) {
+          if (it.group === 'keys_youtube') draft[it.key] = self.keyDrafts[it.key].trim();
+        });
+        this.dirtyItems.forEach(function (it) {
+          if (it.group === 'limits_youtube_proxy' && /_(domain|port)$/.test(it.key)) draft[it.key] = it.value;
+        });
+        return draft;
       },
       // F0 (10.25, ADR-1025-2 D1): ЕДИНОЕ вычисляемое состояние формы —
       // loading | saving | error | conflict | sync_pending | dirty | clean
@@ -17666,6 +18064,14 @@
     // селектор == запрос == рендер (устранение рассинхрона). Смена вкладки
     // (setTab) лог не перезагружает → дефолт при открытии сохраняется.
     watch: {
+      ownKeyDraft: function () { this.ownKeyProbe = null; },
+      youtubeDraft: function (value, old) {
+        if (JSON.stringify(value) !== JSON.stringify(old)) {
+          this.ytProxyHealth = null;
+          this.ytProxyError = '';
+        }
+      },
+      ownKeySaving: function (busy) { if (busy) this.ownKeyProbe = null; },
       route: function () {
         // Neural scene reattaches local effects after the new route renders.
         if (typeof this._neuralOnRoute === 'function') this._neuralOnRoute();
@@ -18048,6 +18454,11 @@
       // диагностика должны доставать корневой vm без хаков. Только чтение
       // ссылки, поведения не меняет.
       try { window.__adminbotVm = this; } catch (e) { /* не критично */ }
+      // Watchdog retry: re-run initialization in place instead of forcing an
+      // endless reload when the shell is already mounted.
+      try {
+        window.__adminbotBootRetry = function () { self.retryInitData(); };
+      } catch (eBootRetry) { /* не критично */ }
       this._neuralInit();
       // P1 (ревью, FIX 2): закрытие/перезагрузка страницы теряет черновик
       // мемов безвозвратно (он живёт только в памяти) — единственный случай,
@@ -18193,6 +18604,20 @@
       // измерение высоты шапки в `--header-h` (резерв контента).
       this.$nextTick(function () { self.startHeartbeatCanvas(); });
       this._initHeaderHeight();
+      // Опц. рекомендация ревью: контекст Telegram может появиться ПОЗЖЕ
+      // готовности WebView — подписываемся на событие ready (дебаунс —
+      // флаг retriedOnce, чтобы не дублировать запросы).
+      if (window.Telegram && Telegram.WebApp && Telegram.WebApp.onEvent) {
+        Telegram.WebApp.onEvent('ready', function () {
+          // R10.5-1: BackButton может стать доступен только к `ready` —
+          // переинициализируем (onClick — ровно один раз) + sync видимости.
+          self.initBackButton();
+          // F24 (C3): контекст Telegram может появиться ПОЗЖЕ монтирования —
+          // переинициализируем fullscreen (guard не даёт двойных подписок).
+          self.initFullscreen();
+          self.retryInitData();
+        });
+      }
       // Фин. доработка (DevOps): без Telegram-контекста — блокирующая
       // заглушка вместо бессмысленных 401 (ngrok-интерстициал ломал контекст).
       if (!this.hasInitData()) {
@@ -18200,6 +18625,8 @@
           + 'откройте админку через кнопку меню в боте');
         return;
       }
+      _bootStageSet('auth', 'проверка входа');
+      this._bootInFlight = true;
       this.loadMe().then(function () {
         if (!self.me) {
           // M1-C (MAC-S4-171): серверный 401 («нет данных входа» / «подпись не
@@ -18207,6 +18634,7 @@
           // срабатывала только при полностью отсутствующем initData. Теперь
           // показывается тот же блокирующий баннер с причиной, которую назвал
           // `api()`; неизвестная причина (сеть/иное) не выдаётся за 401.
+          self._bootInFlight = false;
           self.lockAuth(self.authError || self.accessErrorHint(0, 'auth'));
           return;
         }
@@ -18214,7 +18642,15 @@
         // Контекст чата (activeChatId) — ДО loadConfig/status: первый рендер
         // сразу в per-chat слое (F-7 T-854); права/область проверены до
         // появления навигации и данных, а summary стартует уже с нужным scope.
-        self.loadAccessCtx().then(function () {
+        _bootStageSet('access', 'права и список чатов');
+        self.loadAccessCtx().then(function (accessRes) {
+          self._bootInFlight = false;
+          if (accessRes && accessRes.failed) {
+            self.lockAuth(accessRes.message
+              || self.accessErrorHint(0, 'auth'));
+            return;
+          }
+          _bootStageSet('shell', 'подготовка разделов');
           loadScopeSettings(self);
           // LP-11-C: холодный старт/перезагрузка сразу на «Памяти» —
           // watcher activeTab мог сработать ДО прихода `me` (guard
@@ -18245,6 +18681,11 @@
             if (!self.hasPerm('section.chat_lore')) {
               self.loadChats(true);
             }
+            // Extended chat titles/photos are secondary: enrich after boot,
+            // never hold the shell or access context ready on Telegram.
+            if (typeof self.loadChatDisplayInfo === 'function') {
+              self.loadChatDisplayInfo();
+            }
           };
           if (typeof self._scheduleBootDeferred === 'function') {
             self._scheduleBootDeferred(bootDeferred);
@@ -18271,20 +18712,6 @@
           }
         });
       });
-      // Опц. рекомендация ревью: контекст Telegram может появиться ПОЗЖЕ
-      // готовности WebView — подписываемся на событие ready (дебаунс —
-      // флаг retriedOnce, чтобы не дублировать запросы).
-      if (window.Telegram && Telegram.WebApp && Telegram.WebApp.onEvent) {
-        Telegram.WebApp.onEvent('ready', function () {
-          // R10.5-1: BackButton может стать доступен только к `ready` —
-          // переинициализируем (onClick — ровно один раз) + sync видимости.
-          self.initBackButton();
-          // F24 (C3): контекст Telegram может появиться ПОЗЖЕ монтирования —
-          // переинициализируем fullscreen (guard не даёт двойных подписок).
-          self.initFullscreen();
-          self.retryInitData();
-        });
-      }
       this._scheduleNeuralBarFitSync();
       this._watchHeartbeatFonts();
     },
@@ -19026,6 +19453,7 @@
       // реальное состояние экрана (причина в баннере).
       lockAuth: function (text) {
         this.authLocked = true;
+        this._bootInFlight = false;
         if (text) this.authError = text;
         if (typeof this._abortStatusRequests === 'function') {
           this._abortStatusRequests('auth');
@@ -19073,8 +19501,14 @@
             + 'откройте админку через кнопку меню в боте');
           return;
         }
+        // Telegram 'ready' and user retry can fire while the first boot is
+        // still resolving; do not start a competing duplicate boot.
+        if (this._bootInFlight && !this.authLocked) return;
         this.authLocked = false;
         this.authError = null;
+        this._bootInFlight = true;
+        _bootStageSet('auth', 'проверка входа');
+        _startBootPreflight(true);
         this.loadMe().then(function () {
           var me = self.me;
           if (!me) {
@@ -19083,11 +19517,20 @@
             // M1-C (MAC-S4-171): если причина 401 уже названа в api()
             // (нет данных / подпись не принята), не заменяем её generic-
             // текстом — иначе различие состояний теряется на последнем шаге.
+            self._bootInFlight = false;
             self.lockAuth(self.authError
               || self.accessErrorHint(401, 'auth', 'unknown'));
             return;
           }
-          self.loadAccessCtx().then(function () {
+          _bootStageSet('access', 'права и список чатов');
+          self.loadAccessCtx().then(function (accessRes) {
+            self._bootInFlight = false;
+            if (accessRes && accessRes.failed) {
+              self.lockAuth(accessRes.message
+                || self.accessErrorHint(0, 'auth'));
+              return;
+            }
+            _bootStageSet('shell', 'подготовка разделов');
             loadScopeSettings(self);
             // SAC-REV-R2-F1: вкладку/её загрузчики запускаем ТОЛЬКО после
             // применения области — первый Core/overview/persona запрос уже
@@ -19107,6 +19550,9 @@
             // вкладка видна только при непустом списке (per-chat админ).
             if (!self.hasPerm('section.chat_lore')) {
               self.loadChats(true);
+            }
+            if (typeof self.loadChatDisplayInfo === 'function') {
+              self.loadChatDisplayInfo();
             }
           };
           if (typeof self._scheduleBootDeferred === 'function') {
@@ -19572,69 +20018,147 @@
         });
       },
       loadAccessCtx: async function () {
+        var data = null;
+        var chats = null;
+        var failure = null;
+        // Kept self-contained: tests extract this method source into Node.
+        var bootTimeoutMs = 7000;
         try {
-          var data = null;
-          var chats = null;
           var pre = (typeof window !== 'undefined')
             ? window.__adminbotBootAccessCtx : null;
           if (pre && typeof pre.then === 'function') {
             window.__adminbotBootAccessCtx = null;
             try {
               var prePair = await pre;
-              if (prePair && prePair[0] && Array.isArray(prePair[1])) {
-                data = prePair[0];
-                chats = prePair[1];
+              if (prePair && prePair.length === 2) {
+                var pMe = prePair[0];
+                var pChats = prePair[1];
+                if (pMe && pMe.__adminbotBootFetch
+                    && pChats && pChats.__adminbotBootFetch) {
+                  var meReady = !!(pMe.ok && pMe.data);
+                  var chatsReady = !!(pChats.ok
+                    && Array.isArray(pChats.data));
+                  if (meReady && chatsReady) {
+                    data = pMe.data;
+                    chats = pChats.data;
+                  } else if (pMe.status === 0) {
+                    // Timeout/network failure is already bounded; surface it
+                    // instead of repeating the same stalled request.
+                    failure = { stage: '/api/access/me', outcome: pMe };
+                  } else if (pChats.status === 0) {
+                    failure = { stage: '/api/access/chats', outcome: pChats };
+                  }
+                  // Non-zero HTTP status or malformed body falls through to
+                  // api() below so 401 detail/authLocked and legacy 403/404
+                  // semantics stay authoritative.
+                } else if (pMe && Array.isArray(pChats)) {
+                  data = pMe;
+                  chats = pChats;
+                }
               }
             } catch (ePre) { /* fall back to api() below */ }
           }
-          if (!data) {
+          if (!data && !failure) {
             // /api/access/me and /api/access/chats are independent; load in
-            // parallel so the fallback pays one RTT instead of two.
+            // parallel so the fallback pays one RTT instead of two. Both are
+            // mandatory rights/scope checks and are bounded on the boot path.
             var pair = await Promise.all([
-              this.api('/api/access/me'),
-              this.api('/api/access/chats'),
+              this.api('/api/access/me', {
+                timeoutMs: 7000
+              }).then(
+                function (v) { return { ok: true, value: v }; },
+                function (e) { return { ok: false, error: e }; }),
+              this.api('/api/access/chats', {
+                timeoutMs: 7000
+              }).then(
+                function (v) { return { ok: true, value: v }; },
+                function (e) { return { ok: false, error: e }; }),
             ]);
-            data = pair[0];
-            chats = pair[1];
+            var meRes = pair[0];
+            var chatsRes = pair[1];
+            if (!meRes.ok || !chatsRes.ok) {
+              var bad = !meRes.ok ? meRes.error : chatsRes.error;
+              var badStage = !meRes.ok ? '/api/access/me' : '/api/access/chats';
+              var badStatus = (bad && typeof bad.status === 'number')
+                ? bad.status : 0;
+              if (badStatus === 403 || badStatus === 404) {
+                // фолбэк: часть-1 не выкатана / 403 — глобальный режим (старое)
+                failure = { legacyFallback: true };
+              } else if (badStatus === 401) {
+                failure = { stage: badStage, error: bad, auth: true };
+              } else {
+                failure = { stage: badStage, error: bad };
+              }
+            } else {
+              data = meRes.value;
+              chats = chatsRes.value;
+            }
           }
-          this.accessMy = data;
-          this.accessChats = Array.isArray(chats) ? chats : [];
-          var saved = localStorage.getItem('adminbot.active_chat_id');
-          var savedOk = saved != null
-            && this.accessChats.some(function (c) {
-              return String(c.chat_id) === String(saved);
-            });
-          if (savedOk) {
-            this.activeChatId = parseInt(saved, 10);
-          } else if (saved != null) {
-            localStorage.removeItem('adminbot.active_chat_id');
-            this.activeChatId = null;
-          }
-          // Локальный админ/mod-грант без глобального режима → первый доступный
-          if (this.activeChatId == null && !data.is_global_admin
-              && this.accessChats.length) {
-            this.activeChatId = this.accessChats[0].chat_id;
-          }
-          this.syncActiveChatTitle();
-          // F1: scope мог восстановиться уже ПОСЛЕ первой загрузки pipeline
-          // (модуль успел прочитать глобальный снимок) — приводим к текущему.
-          if (typeof this._syncExperiencePipelineScope === 'function') {
-            this._syncExperiencePipelineScope();
+          if (!failure) {
+            this.accessMy = data;
+            this.accessChats = Array.isArray(chats) ? chats : [];
+            try {
+              var saved = localStorage.getItem('adminbot.active_chat_id');
+              var savedOk = saved != null
+                && this.accessChats.some(function (c) {
+                  return String(c.chat_id) === String(saved);
+                });
+              if (savedOk) {
+                this.activeChatId = parseInt(saved, 10);
+              } else if (saved != null) {
+                localStorage.removeItem('adminbot.active_chat_id');
+                this.activeChatId = null;
+              }
+            } catch (eStorage) { /* storage unavailable: keep current scope */ }
+            // Локальный админ/mod-грант без глобального режима → первый доступный
+            if (this.activeChatId == null && !data.is_global_admin
+                && this.accessChats.length) {
+              this.activeChatId = this.accessChats[0].chat_id;
+            }
+            this.syncActiveChatTitle();
+            // F1: scope мог восстановиться уже ПОСЛЕ первой загрузки pipeline
+            // (модуль успел прочитать глобальный снимок) — приводим к текущему.
+            if (typeof this._syncExperiencePipelineScope === 'function') {
+              this._syncExperiencePipelineScope();
+            }
           }
         } catch (e) {
-          // фолбэк: часть-1 не выкатана / 403 — глобальный режим (старое)
-          this.accessChats = [];
-          this.accessMy = null;
-          if (this.activeChatId != null) {
-            this.activeChatId = null;
+          failure = { stage: '/api/access/me', error: e };
+        }
+        if (failure) {
+          // A transient refresh failure must not erase an already verified
+          // access context (scope selector opens call this function again).
+          // On first boot there is no previous context to preserve.
+          if (!this.accessMy || failure.legacyFallback) {
+            this.accessChats = [];
+            this.accessMy = null;
+            if (this.activeChatId != null) {
+              this.activeChatId = null;
+            }
+            this.syncActiveChatTitle();
           }
-          this.syncActiveChatTitle();
+          if (failure.legacyFallback) {
+            // Old server without /api/access/* (or explicit 403/404) keeps
+            // the historical global-view compatibility.
+            if (typeof this._markChatCtxReady === 'function') {
+              this._markChatCtxReady();
+            }
+            return;
+          }
+          var failMessage = '';
+          if (failure.auth) {
+            failMessage = this.authError || 'Откройте Mini App заново из Telegram.';
+          } else if (typeof this._bootAccessFailureMessage === 'function') {
+            failMessage = this._bootAccessFailureMessage(
+              failure.stage, failure.error || failure.outcome);
+          } else {
+            failMessage = 'Не удалось получить доступы. Проверьте соединение '
+              + 'и нажмите «Попробовать снова».';
+          }
+          return { failed: true, stage: failure.stage, message: failMessage };
         }
-        // Chat links are part of the access hub; load alongside the access
-        // context without blocking ordinary boot when absent.
-        if (typeof this.loadChatLinks === 'function') {
-          try { await this.loadChatLinks(); } catch (e) { /* shown in panel */ }
-        }
+        // Chat links are a secondary access section loaded when the «Доступы»
+        // tab opens (and via its refresh button), not on the boot critical path.
         // Контекст области разрешён (в т.ч. честный fallback global) —
         // отпускаем ожидающие speech/persona-загрузки ровно один раз.
         if (typeof this._markChatCtxReady === 'function') {
@@ -19685,16 +20209,74 @@
         this.chatLinksLoading = true;
         this.chatLinksError = '';
         try {
-          var data = await this.api('/api/access/chat_links', { silent403: true });
+          var data = await this.api('/api/access/chat_links', {
+            silent403: true, timeoutMs: 8000
+          });
           this.chatLinks = Array.isArray(data && data.links)
             ? data.links : (Array.isArray(data) ? data : []);
         } catch (e) {
           if (e && e.status !== 401) {
-            this.chatLinksError = 'Не удалось загрузить связи чатов. ' +
-              (this.errText ? this.errText(e) : (e && e.message || ''));
+            var why = '';
+            if (e.timeout || e.aborted) {
+              why = 'сервер не ответил вовремя — нажмите «Обновить».';
+            } else if (e.status === 0) {
+              why = 'нет связи с сервером — проверьте соединение '
+                + 'и нажмите «Обновить».';
+            } else {
+              why = (this.errText ? this.errText(e) : (e.message || ''));
+            }
+            this.chatLinksError = 'Не удалось загрузить связи чатов: ' + why;
           }
         } finally {
           this.chatLinksLoading = false;
+        }
+      },
+      loadChatDisplayInfo: async function () {
+        if (this._chatDisplayLoading) return;
+        if (!Array.isArray(this.accessChats) || !this.accessChats.length) {
+          return;
+        }
+        this._chatDisplayLoading = true;
+        try {
+          var rows = await this.api('/api/access/chats?display=1', {
+            silent403: true, timeoutMs: 8000
+          });
+          if (Array.isArray(rows)) {
+            var byId = {};
+            rows.forEach(function (row) {
+              if (row && row.chat_id != null) {
+                byId[String(row.chat_id)] = row;
+              }
+            });
+            (this.accessChats || []).forEach(function (chat) {
+              var fresh = byId[String(chat.chat_id)];
+              if (!fresh) return;
+              var fallbackTitle = 'Чат ' + chat.chat_id;
+              var currentIsFallback = !chat.title
+                || chat.title === fallbackTitle;
+              // Never downgrade an already shown real title to the generic
+              // fallback when the secondary Bot API enrichment times out.
+              if (fresh.title && fresh.title !== chat.title
+                  && (fresh.title !== fallbackTitle || currentIsFallback)) {
+                chat.title = fresh.title;
+              }
+              if (fresh.photo_file_id !== undefined
+                  && fresh.photo_file_id !== chat.photo_file_id) {
+                chat.photo_file_id = fresh.photo_file_id;
+              }
+            });
+            if (typeof this.syncActiveChatTitle === 'function') {
+              this.syncActiveChatTitle();
+            }
+            if (typeof this.ensureScopeAvatars === 'function' && this.scopeOpen) {
+              this.ensureScopeAvatars();
+            }
+          }
+        } catch (e) {
+          // Secondary enrichment only: fallback chat titles remain usable and
+          // a later scope open retries this request without blocking the UI.
+        } finally {
+          this._chatDisplayLoading = false;
         }
       },
       createChatLink: async function () {
@@ -20098,6 +20680,8 @@
         // F5 (10.14, T-1514): scope-bound метка/черновики не переезжают в чат.
         this.configChatUpdatedAt = null;
         this.keyDrafts = {}; this.ownKeyDraft = '';
+        this.ownKeyError = ''; this.ownKeyProbe = null; this.secretSaveErrors = {};
+        this.randomCheckSeq++; this.randomCheck = null;
         // 10.10 (п.3): смена scope — сброс черновиков/результатов блоков
         // (draft==null = «не трогать»; старый результат теста неактуален).
         this.blockDrafts = {};
@@ -20348,10 +20932,35 @@
           this.keyStatusOwn = null;
         }
       },
-      saveOwnKey: async function () {
+      testOwnKey: async function () {
+        if (this.ownKeyTesting || this.ownKeySaving || this.activeChatId == null) return;
+        var epoch = this.scopeEpoch;
         var value = (this.ownKeyDraft || '').trim();
+        this.ownKeyError = '';
+        if (hasSecretMask(value)) { this.ownKeyError = SECRET_MASK_HINT; return; }
+        this.ownKeyTesting = true;
+        this.ownKeyProbe = null;
+        try {
+          var result = await this.api('/api/config/keys/own/test', {
+            method: 'POST', body: JSON.stringify({ key_name: 'keys.llm_api_key', scope: 'chat', value: value }),
+          });
+          if (this._scopeGuard(epoch)) this.ownKeyProbe = result;
+        } catch (e) {
+          if (this._scopeGuard(epoch)) this.ownKeyProbe = Object.assign({
+            ok: false, user_message: humanActionErrorText(e, 'Проверка не удалась. Повторите попытку.'),
+          }, adminConnectionResultFragment(e) || {});
+        } finally { this.ownKeyTesting = false; }
+      },
+      saveOwnKey: async function () {
+        if (this.ownKeySaving) return;
+        var value = (this.ownKeyDraft || '').trim();
+        this.ownKeyError = '';
         if (!value) {
-          this.toast('Введите новый ключ чата', 'warn');
+          this.ownKeyError = 'Введите API-ключ';
+          return;
+        }
+        if (hasSecretMask(value)) {
+          this.ownKeyError = SECRET_MASK_HINT;
           return;
         }
         this.ownKeySaving = true;
@@ -20361,23 +20970,35 @@
             body: JSON.stringify({ key_name: 'keys.llm_api_key', value: value }),
           });
           this.ownKeyDraft = '';
-          this.toast('Ключ чата сохранён', 'ok');
+          this.ownKeyError = '';
+          this.ownKeyProbe = null;
+          this.toast(this.isDmCtx && this.isDmCtx()
+            ? 'Личный ключ сохранён' : 'Ключ чата сохранён', 'ok');
           await this.loadKeyStatus();
         } catch (e) {
-          this.toast('Ошибка: ' + e.message, 'err');
+          this.ownKeyError = humanActionErrorText(e, 'Не удалось сохранить ключ');
+          this.toast(this.ownKeyError, 'err');
         } finally {
           this.ownKeySaving = false;
         }
       },
       deleteOwnKey: async function () {
-        if (!window.confirm('Удалить ключ чата? Чат вернётся к глобальному ключу (если разрешён).')) return;
+        if (this.ownKeySaving) return;
+        var scopeWord = (this.isDmCtx && this.isDmCtx()) ? 'личный ключ' : 'ключ чата';
+        if (!window.confirm('Отозвать ' + scopeWord + '? Чат вернётся к общим '
+                            + 'настройкам бота (если они разрешены).')) return;
         this.ownKeySaving = true;
+        this.ownKeyError = '';
         try {
           await this.api('/api/config/keys/own/keys.llm_api_key', { method: 'DELETE' });
-          this.toast('Ключ чата удалён', 'ok');
+          this.ownKeyDraft = '';
+          this.ownKeyProbe = null;
+          this.toast(this.isDmCtx && this.isDmCtx()
+            ? 'Личный ключ отозван' : 'Ключ чата отозван', 'ok');
           await this.loadKeyStatus();
         } catch (e) {
-          this.toast('Ошибка: ' + e.message, 'err');
+          this.ownKeyError = humanActionErrorText(e, 'Не удалось отозвать ключ');
+          this.toast(this.ownKeyError, 'err');
         } finally {
           this.ownKeySaving = false;
         }
@@ -20912,7 +21533,8 @@
       loadYoutubeProxyHealth: async function () {
         this.ytProxyHealthBusy = true;
         try {
-          this.ytProxyHealth = await this.api('/api/youtube/proxy/health', { global: true });
+          var health = await this.api('/api/youtube/proxy/health', { global: true });
+          if (!Object.keys(this.youtubeDraft).length) this.ytProxyHealth = health;
         } catch (e) {
           if (e.status !== 401 && e.status !== 403) {
             this.ytProxyHealth = null;
@@ -20924,16 +21546,21 @@
       runYoutubeProxyTest: async function () {
         if (this.ytProxyHealthBusy) return;      // повторный клик не дублируется
         this.ytProxyHealthBusy = true;
+        this.ytProxyError = ''; this.ytProxyHealth = null;
+        var body = JSON.stringify(this.youtubeDraft);
+        var epoch = this.scopeEpoch;
         try {
-          this.ytProxyHealth = await this.api('/api/youtube/proxy/test', {
-            method: 'POST', global: true,
+          var result = await this.api('/api/youtube/proxy/test', {
+            method: 'POST', global: true, body: body,
           });
+          if (epoch !== this.scopeEpoch || body !== JSON.stringify(this.youtubeDraft)) return;
+          if (result.in_progress) this.ytProxyError = 'Проверка уже идёт. Повторите позже.';
+          else if (result.status === 'timeout') this.ytProxyError = 'Сервер не ответил вовремя. Повторите проверку.';
+          else this.ytProxyHealth = result;
         } catch (e) {
-          if (e.status !== 401 && e.status !== 403 && e.status !== 429) {
-            this.toast('Не удалось выполнить проверку: ' + e.message, 'err');
-          } else if (e.status === 429) {
-            this.toast('Повтор теста чаще 10 секунд — подождите немного', 'err');
-          }
+          if (epoch !== this.scopeEpoch || body !== JSON.stringify(this.youtubeDraft)) return;
+          this.ytProxyError = e.status === 429 ? 'Повторите проверку через 10 секунд.'
+            : humanActionErrorText(e, 'Проверка не удалась. Повторите попытку.');
         } finally {
           this.ytProxyHealthBusy = false;
         }
@@ -22313,6 +22940,28 @@
       },
       closeRoleSettings: function (roleId) {
         var blockId = roleId === 'service' ? 'service_models' : 'direct';
+        // P0 §3: «Отмена» сбрасывает несохранённые правки и выходит из
+        // редактирования (сохранённые значения и маска ключа не меняются).
+        var self = this;
+        var block = (this.providerBlocks || []).filter(function (b) {
+          return b && b.id === blockId;
+        })[0];
+        if (block) {
+          if (typeof this._clearBlockDrafts === 'function') {
+            this._clearBlockDrafts(block);
+          }
+          if (typeof this._pruneDiscardedBlockResults === 'function') {
+            this._pruneDiscardedBlockResults(block);
+          }
+          var ids = [block.id];
+          (block.subBlocks || []).forEach(function (sb) {
+            if (sb && sb.id) ids.push(sb.id);
+          });
+          ids.forEach(function (id) {
+            if (self.blockFieldErrors) delete self.blockFieldErrors[id];
+            if (self.blockSaveError) delete self.blockSaveError[id];
+          });
+        }
         this.connectionSettingsOpen[blockId] = false;
         this.restoreRoleEditorFocus(roleId);
       },
@@ -22328,6 +22977,55 @@
           return;
         }
         this.connectionSettingsOpen[b.id] = !this.connectionSettingsOpen[b.id];
+      },
+      // P0 §3: «Отмена» для не-ролевых форм (включая изображения/vision):
+      // сбрасывает несохранённые черновики и ошибки и закрывает редактор.
+      _pruneDiscardedBlockResults: function (b) {
+        if (!b) return;
+        var self = this;
+        var targets = [{ block: b, id: b.id }];
+        (b.subBlocks || []).forEach(function (sb) {
+          if (sb && sb.id) targets.push({ block: sb, id: sb.id });
+        });
+        targets.forEach(function (t) {
+          var res = (self.blockResults && self.blockResults[t.id]) || null;
+          var meta = (self.blockTestMeta && self.blockTestMeta[t.id]) || null;
+          var resFp = (meta && meta.fingerprint)
+            || (res && res.fingerprint) || null;
+          if (!resFp) return;
+          var fp = self.blockDraftFingerprint
+            ? self.blockDraftFingerprint(t.block) : '';
+          if (fp && resFp === fp) return;
+          if (self.blockResults && self.blockResults[t.id]) {
+            self.blockResults = Object.assign({}, self.blockResults);
+            delete self.blockResults[t.id];
+          }
+          if (self.blockTestMeta && self.blockTestMeta[t.id]) {
+            self.blockTestMeta = Object.assign({}, self.blockTestMeta);
+            delete self.blockTestMeta[t.id];
+          }
+        });
+      },
+      cancelProviderBlockEdit: function (b) {
+        if (!b || !b.id) return;
+        var self = this;
+        if (typeof this._clearBlockDrafts === 'function') {
+          this._clearBlockDrafts(b);
+        }
+        if (typeof this._pruneDiscardedBlockResults === 'function') {
+          this._pruneDiscardedBlockResults(b);
+        }
+        var ids = [b.id];
+        (b.subBlocks || []).forEach(function (sb) {
+          if (sb && sb.id) ids.push(sb.id);
+        });
+        ids.forEach(function (id) {
+          if (self.blockFieldErrors) delete self.blockFieldErrors[id];
+          if (self.blockSaveError) delete self.blockSaveError[id];
+        });
+        this.connectionSettingsOpen = Object.assign(
+          {}, this.connectionSettingsOpen || {});
+        this.connectionSettingsOpen[b.id] = false;
       },
       // ── MODEL-ROUTING-UX-01: секции и группы страницы ───────────────────
       selectModelSection: function (id) {
@@ -22389,11 +23087,68 @@
           ? { cls: 'badge-ok', text: 'Настроено' }
           : { cls: 'badge-warn', text: 'Не настроено' };
       },
+      runtimeReserveInfo: function () {
+        var r = this.runtimeRouting;
+        if (!r || r.active !== 'reserve' || !r.active_reserve) return null;
+        return r;
+      },
+      runtimeReserveLine: function () {
+        var r = this.runtimeReserveInfo();
+        if (!r) return '';
+        var parts = [];
+        var serving = String(r.model || r.reserve_model || 'резервная модель');
+        if (r.provider || r.reserve_provider) {
+          serving += ' (' + (r.provider || r.reserve_provider) + ')';
+        }
+        parts.push('Работает резерв: ' + serving);
+        var reason = String(r.reason_message || '').trim();
+        if (!reason && r.reason_category) {
+          var st0 = providerResultStatus(
+            { ok: false, error_category: r.reason_category });
+          reason = st0.text;
+        }
+        var primary = String(r.primary_model || '').trim();
+        parts.push('основная' + (primary ? ' ' + primary : '')
+                   + ' недоступна' + (reason ? ': ' + reason : ''));
+        if (r.at && typeof this.fmtTs === 'function') {
+          var when = this.fmtTs(r.at);
+          if (when) parts.push('с ' + when);
+        }
+        return parts.join(' · ');
+      },
+      runtimeReserveDetail: function () {
+        return this.runtimeReserveLine();
+      },
       modelRoleCheckStatus: function (roleId) {
         var target = roleId === 'service' ? 'service_primary' : 'direct_main';
+        var groupId = roleId === 'service' ? 'service_models' : 'direct';
+        var group = (this.providerBlocks || []).filter(function (b) {
+          return b && b.id === groupId;
+        })[0] || null;
+        var targetBlock = null;
+        if (group) {
+          if (String(group.id) === String(target)) targetBlock = group;
+          (group.subBlocks || []).forEach(function (sb) {
+            if (sb && String(sb.id) === String(target)) targetBlock = sb;
+          });
+          if (!targetBlock) targetBlock = group;
+        }
         var testing = !!(this.blockTesting && this.blockTesting[target]);
         if (testing) {
-          return { state: 'checking', cls: 'badge-muted', text: 'Проверка…', detail: '' };
+          return { state: 'checking', cls: 'badge-muted', text: 'Проверка…', detail: '', detail_cls: 'text-gray-400' };
+        }
+        // P0 §7: фактический рабочий запрос сообщил, что обслуживает резерв
+        // (основная недоступна). Это реальный факт runtime, а не проверка.
+        if (roleId === 'answers'
+            && typeof this.runtimeReserveInfo === 'function'
+            && this.runtimeReserveInfo()) {
+          return {
+            state: 'reserve_active', cls: 'badge-warn',
+            text: 'Работает резерв',
+            detail: this.runtimeReserveLine(),
+            detail_cls: 'text-amber-300',
+            at: this.runtimeReserveInfo().at || null,
+          };
         }
         var results = this.blockResults || {};
         var meta = (this.blockTestMeta && this.blockTestMeta[target]) || null;
@@ -22402,15 +23157,44 @@
             ? { ok: this.blockTestMeta[target].ok, text: this.blockTestMeta[target].text }
             : null);
         if (res) {
+          var curFp = (targetBlock && typeof this.blockDraftFingerprint === 'function')
+            ? this.blockDraftFingerprint(targetBlock) : '';
+          var resFp = (meta && meta.fingerprint) || res.fingerprint || null;
+          if (resFp && curFp && resFp !== curFp) {
+            return {
+              state: 'stale', cls: 'badge-muted', text: 'Данные устарели',
+              detail: 'Черновик изменён — проверьте снова',
+              detail_cls: 'text-gray-400',
+              at: meta && meta.at ? meta.at : null,
+            };
+          }
+          var st = providerResultStatus(res);
+          var parts = [];
+          var msg = String(res.user_message || res.text || '').trim();
+          if (msg) parts.push(msg);
+          if (res.latency_ms != null && isFinite(Number(res.latency_ms))) {
+            parts.push('задержка ' + Math.round(Number(res.latency_ms)) + ' мс');
+          }
+          if (meta && meta.at && typeof this.fmtTs === 'function') {
+            var when = this.fmtTs(meta.at);
+            if (when) parts.push('проверено ' + when);
+          }
           return {
-            state: res.ok ? 'ok' : 'error',
-            cls: res.ok ? 'badge-ok' : 'badge-err',
-            text: res.ok ? 'Проверено' : 'Ошибка проверки',
-            detail: res.text || '',
+            state: res.ok ? 'ok' : st.state,
+            cls: st.cls,
+            text: st.text,
+            detail: parts.join(' · '),
+            detail_cls: res.ok ? 'text-green-400' : 'text-red-400',
             at: meta && meta.at ? meta.at : null,
           };
         }
-        return { state: 'unchecked', cls: 'badge-muted', text: 'Не проверено', detail: '' };
+        if (group && typeof this.blockHasDraft === 'function'
+            && this.blockHasDraft(group)) {
+          return { state: 'changed', cls: 'badge-warn',
+                   text: 'Есть изменения', detail: '',
+                   detail_cls: 'text-gray-400' };
+        }
+        return { state: 'unchecked', cls: 'badge-muted', text: 'Не проверено', detail: '', detail_cls: 'text-gray-400' };
       },
       modelRolePrimary: function (roleId) {
         var role = this.textRoutingRole(roleId);
@@ -22485,10 +23269,16 @@
         if (data && Object.prototype.hasOwnProperty.call(data, 'effective_slots')) {
           this.effectiveSlots = data.effective_slots || null;
         }
+        if (data && Object.prototype.hasOwnProperty.call(data, 'runtime')) {
+          var nextRuntime = data.runtime || null;
+          this.runtimeRouting = nextRuntime;
+          if (this.statusData && typeof this.statusData === 'object') {
+            this.statusData = Object.assign({}, this.statusData,
+                                           { llm_runtime: nextRuntime });
+          }
+        }
         if (this.modelTaskId && !this.modelTaskEditorTask) {
-          this.modelTaskId = '';
-          this.modelTaskDraft = null;
-          this.modelTaskDirty = false;
+          this.closeModelTaskEditor(true);
         } else {
           this.reconcileModelTaskDraft();
         }
@@ -22509,6 +23299,7 @@
           d.mode = 'inherit';
         }
         if (d.reserve && !ids[d.reserve]) d.reserve = '';
+        this.modelTaskDraftChanged();
       },
       // Apply a snapshot returned by a write, otherwise reload it once.
       applyRoutingMutation: function (data) {
@@ -22525,7 +23316,7 @@
         return !!(data
           && Object.prototype.hasOwnProperty.call(data, 'connections'));
       },
-      // ── MR-COMPLETE-03: arbitrary connection CRUD ──────────────────────
+      // ── MR-COMPLETE-03 / P0: arbitrary connection CRUD ─────────────────
       openConnectionEditor: function (conn, ev) {
         // Programmatic modal opening while scope is open must not leave the
         // scope list/portal underneath the dialog.
@@ -22548,14 +23339,20 @@
         } catch (eBack) { back = null; }
         this.connectionReturnFocus = back || null;
         this.connectionEditingId = conn ? String(conn.id) : null;
-        this.connectionDraft = {
+        this.connectionDraftBase = {
           name: conn ? (conn.name || '') : '',
+          provider: conn ? (conn.provider || '') : '',
           base_url: conn ? (conn.base_url || '') : '',
           model: conn ? (conn.model || '') : '',
           purpose: conn ? (conn.purpose || 'chat') : 'chat',
-          api_key: '',
         };
+        this.connectionDraft = Object.assign({}, this.connectionDraftBase,
+                                             { api_key: '' });
         this.connectionError = '';
+        this.connectionFieldErrors = {};
+        this.connectionTestResult = null;
+        this.connectionTestFingerprint = '';
+        this.connectionTesting = false;
         this.connectionEditorOpen = true;
         if (typeof this.$nextTick === 'function') {
           this.$nextTick(function () {
@@ -22565,29 +23362,101 @@
         }
       },
       closeConnectionEditor: function (force) {
-        if (!force && this.connectionSaving) return;
+        if (!force && (this.connectionSaving || this.connectionTesting)) return;
         var back = this.connectionReturnFocus || null;
+        var editing = this.connectionEditingId;
         this.connectionEditorOpen = false;
         this.connectionEditingId = null;
         this.connectionDraft = null;
+        this.connectionDraftBase = null;
         this.connectionError = '';
+        this.connectionFieldErrors = {};
+        this.connectionTestResult = null;
+        this.connectionTestFingerprint = '';
+        this.connectionTesting = false;
         this.connectionReturnFocus = null;
+        if (editing != null) this._clearConnectionBlockResult(editing);
         if (back) _restoreOverlayFocus(back);
       },
+      onConnectionFieldInput: function (field) {
+        if (this.connectionFieldErrors && this.connectionFieldErrors[field]) {
+          var next = Object.assign({}, this.connectionFieldErrors);
+          delete next[field];
+          this.connectionFieldErrors = next;
+        }
+        if (this.connectionError) this.connectionError = '';
+      },
+      onConnectionKeyInput: function (value) {
+        if (!this.connectionDraft) return;
+        this.connectionDraft.api_key = String(value == null ? '' : value);
+        this.onConnectionFieldInput('api_key');
+      },
+      pickConnectionModel: function (value) {
+        if (!this.connectionDraft) return;
+        this.connectionDraft.model = String(value == null ? '' : value);
+        this.onConnectionFieldInput('model');
+      },
+      _connectionValidateDraft: function (draft) {
+        var errors = {};
+        if (!String(draft.name || '').trim()) {
+          errors.name = 'Укажите название подключения';
+        }
+        var url = String(draft.base_url || '').trim();
+        if (!url) {
+          errors.base_url = 'Укажите адрес сервера';
+        } else if (!/^https?:\/\//i.test(url)) {
+          errors.base_url = 'Адрес должен начинаться с http:// или https://';
+        }
+        if (!String(draft.model || '').trim()) {
+          errors.model = 'Укажите идентификатор модели';
+        }
+        if (!this.connectionEditingId && !String(draft.api_key || '').trim()) {
+          errors.api_key = 'Введите API-ключ';
+        }
+        return errors;
+      },
+      _connectionMapServerError: function (msg) {
+        var text = String(msg || '');
+        var errors = {};
+        if (/назван/i.test(text)) errors.name = text;
+        if (/адрес|url|https/i.test(text)) errors.base_url = text;
+        if (/модел/i.test(text)) errors.model = text;
+        if (/провайдер/i.test(text)) errors.provider = text;
+        if (/ключ|api-ключ/i.test(text)) errors.api_key = text;
+        if (Object.keys(errors).length) this.connectionFieldErrors = errors;
+        return Object.keys(errors).length > 0;
+      },
       saveConnection: async function () {
-        if (this.connectionSaving || !this.connectionDraft) return;
+        if (this.connectionSaving || this.connectionTesting
+            || !this.connectionDraft) return;
         var editing = this.connectionEditingId;
         var draft = this.connectionDraft;
+        var errors = this._connectionValidateDraft(draft);
+        if (Object.keys(errors).length) {
+          this.connectionFieldErrors = errors;
+          this.connectionError = 'Проверьте выделенные поля';
+          return;
+        }
+        var key = String(draft.api_key || '').trim();
+        if (key && hasSecretMask(key)) {
+          this.connectionFieldErrors = { api_key: SECRET_MASK_HINT };
+          return;
+        }
         var body = {
           name: String(draft.name || '').trim(),
           base_url: String(draft.base_url || '').trim(),
           model: String(draft.model || '').trim(),
           purpose: String(draft.purpose || 'chat').trim() || 'chat',
+          provider: String(draft.provider || '').trim(),
         };
-        var key = String(draft.api_key || '').trim();
         if (key) body.api_key = key;
+        var snapshot = Object.assign({}, draft);
+        var preSaveFp = connectionFingerprintOf(draft);
+        var testedResult = this.connectionTestResult;
+        var testedFp = this.connectionTestFingerprint;
         this.connectionSaving = true;
         this.connectionError = '';
+        this.connectionFieldErrors = {};
         try {
           var data;
           if (editing) {
@@ -22601,13 +23470,191 @@
               method: 'POST', global: true, body: JSON.stringify(body),
             });
           }
-          this.applyRoutingMutation(data);
+          // Сохранённое значение нового секрета больше не держим в
+          // состоянии фронтенда; маска придёт из перечитанного снимка.
+          if (this.connectionDraft) this.connectionDraft.api_key = '';
+          await this.applyRoutingMutation(data);
+          var saved = null;
+          if (editing) {
+            saved = (this.modelConnections || []).filter(function (c) {
+              return String(c.id) === String(editing);
+            })[0];
+          }
+          if (editing && saved) {
+            this.connectionEditingId = String(saved.id);
+            this.connectionDraftBase = {
+              name: saved.name || '',
+              provider: saved.provider || '',
+              base_url: saved.base_url || '',
+              model: saved.model || '',
+              purpose: saved.purpose || 'chat',
+            };
+            this.connectionDraft = Object.assign({}, this.connectionDraftBase,
+                                                 { api_key: '' });
+            // Сохранённая конфигурация совпадает с только что проверенным
+            // черновиком — сохраняем результат проверки для нового отпечатка.
+            var postFp = connectionFingerprintOf(this.connectionDraft);
+            if (testedResult && testedFp && testedFp === preSaveFp) {
+              this.connectionTestResult = testedResult;
+              this.connectionTestFingerprint = postFp;
+              var ckey = 'connection:' + saved.id;
+              if (this.blockResults && this.blockResults[ckey]) {
+                this.blockResults = Object.assign({}, this.blockResults);
+                this.blockResults[ckey] = Object.assign(
+                  {}, this.blockResults[ckey], { fingerprint: postFp });
+              }
+              if (this.blockTestMeta && this.blockTestMeta[ckey]) {
+                this.blockTestMeta = Object.assign({}, this.blockTestMeta);
+                this.blockTestMeta[ckey] = Object.assign(
+                  {}, this.blockTestMeta[ckey], { fingerprint: postFp });
+              }
+            } else {
+              this.connectionTestResult = null;
+              this.connectionTestFingerprint = '';
+              this._clearConnectionBlockResult(saved.id);
+            }
+            this.connectionEditorOpen = true;
+            this.toast('Подключение сохранено', 'ok');
+            return;
+          }
+          this.connectionTestResult = null;
+          this.connectionTestFingerprint = '';
+          this._clearConnectionBlockResult(editing != null ? editing : 'draft');
           this.toast(editing ? 'Подключение обновлено'
-                             : 'Подключение добавлено');
+                             : 'Подключение добавлено', 'ok');
           this.closeConnectionEditor(true);
         } catch (e) {
-          this.connectionError = (e && e.message)
-            || 'Не удалось сохранить подключение';
+          // Не теряем введённые данные: черновик остаётся в форме.
+          this.connectionDraft = snapshot;
+          var msg = humanActionErrorText(
+            e, 'Не удалось сохранить подключение');
+          this.connectionError = msg;
+          this._connectionMapServerError(msg);
+        } finally {
+          this.connectionSaving = false;
+        }
+      },
+      testConnectionDraft: async function () {
+        if (this.connectionTesting || this.connectionSaving
+            || !this.connectionDraft) return;
+        var d = this.connectionDraft;
+        var errors = {};
+        if (!String(d.base_url || '').trim()) {
+          errors.base_url = 'Укажите адрес сервера';
+        }
+        if (!String(d.model || '').trim()) {
+          errors.model = 'Укажите идентификатор модели';
+        }
+        var rawKey = String(d.api_key || '').trim();
+        var apiKey = rawKey;
+        if (hasSecretMask(rawKey)) {
+          errors.api_key = SECRET_MASK_HINT;
+        } else if (!this.connectionEditingId && !apiKey) {
+          errors.api_key = 'Введите API-ключ';
+        }
+        if (Object.keys(errors).length) {
+          this.connectionFieldErrors = errors;
+          return;
+        }
+        var fp = connectionFingerprintOf(d);
+        var block = this.connectionEditingId
+          ? ('connection:' + this.connectionEditingId) : 'connection:draft';
+        var purpose = String(d.purpose || 'chat').trim() || 'chat';
+        var payload = {
+          block: block,
+          base_url: String(d.base_url || '').trim(),
+          model: String(d.model || '').trim(),
+          api_key: apiKey,
+          purpose: purpose,
+          kind: purpose === 'embeddings' ? 'embeddings' : 'chat',
+          draft: true,
+        };
+        if (d.provider) payload.provider = String(d.provider).trim();
+        this.connectionTesting = true;
+        this.connectionError = '';
+        this.connectionFieldErrors = {};
+        try {
+          var res = await this.api('/api/llm/test', {
+            method: 'POST', body: JSON.stringify(payload),
+          });
+          var result = {
+            ok: !!(res && res.ok),
+            error: (res && res.error) || '',
+            error_category: (res && res.error_category) || '',
+            error_code: (res && res.error_code) || '',
+            http_status: res && res.http_status,
+            request_id: (res && res.request_id) || '',
+            retry_after_seconds: (res && res.retry_after_seconds) || null,
+            user_message: (res && res.user_message) || '',
+            latency_ms: res && res.latency_ms,
+            checked_at: (res && res.checked_at) || new Date().toISOString(),
+          };
+          this.connectionTestResult = result;
+          this.connectionTestFingerprint = fp;
+          if (this.connectionEditingId) {
+            this.blockResults = Object.assign({}, this.blockResults || {});
+            this.blockResults[block] = {
+              ok: result.ok,
+              text: result.ok
+                ? ('OK ' + (result.http_status || '') + ' · '
+                   + (result.latency_ms || 0) + ' мс')
+                : (result.user_message || result.error || 'ошибка'),
+              category: result.error_category,
+              errorCode: result.error_code,
+              latency_ms: result.latency_ms,
+              checked_at: result.checked_at,
+              fingerprint: fp,
+            };
+            if (typeof this._recordBlockCheck === 'function') {
+              this._recordBlockCheck(block, 'connection',
+                                     { fingerprint: fp });
+            }
+          }
+        } catch (e) {
+          var netFrag = adminConnectionResultFragment(e);
+          var msg = netFrag
+            ? ADMIN_CONNECTION_HINT
+            : humanActionErrorText(e, 'Ошибка проверки подключения');
+          this.connectionTestResult = {
+            ok: false,
+            error: msg,
+            user_message: msg,
+            error_category: netFrag
+              ? ADMIN_CONNECTION_CATEGORY : 'connection_error',
+            checked_at: new Date().toISOString(),
+          };
+          this.connectionTestFingerprint = fp;
+        } finally {
+          this.connectionTesting = false;
+        }
+      },
+      revokeConnectionKey: async function () {
+        var editing = this.connectionEditingId;
+        if (!editing || this.connectionSaving || this.connectionTesting) return;
+        if (!window.confirm(
+            'Отозвать сохранённый API-ключ этого подключения? Подключение '
+            + 'останется без ключа до ввода нового.')) {
+          return;
+        }
+        this.connectionSaving = true;
+        this.connectionError = '';
+        this.connectionFieldErrors = {};
+        try {
+          var data = await this.api(
+            '/api/model-routing/connections/'
+              + encodeURIComponent(editing), {
+              method: 'PUT', global: true,
+              body: JSON.stringify({ revoke_api_key: true }),
+            });
+          if (this.connectionDraft) this.connectionDraft.api_key = '';
+          this.connectionTestResult = null;
+          this.connectionTestFingerprint = '';
+          this._clearConnectionBlockResult(editing);
+          await this.applyRoutingMutation(data);
+          this.toast('API-ключ отозван', 'ok');
+        } catch (e) {
+          this.connectionError = humanActionErrorText(
+            e, 'Не удалось отозвать API-ключ');
         } finally {
           this.connectionSaving = false;
         }
@@ -22631,15 +23678,63 @@
               && String(this.connectionEditingId) === String(conn.id)) {
             this.closeConnectionEditor(true);
           }
-          this.applyRoutingMutation(data);
+          this._clearConnectionBlockResult(conn.id);
+          await this.applyRoutingMutation(data);
           this.toast('Подключение удалено');
         } catch (e) {
-          this.connectionError = (e && e.message)
-            || 'Не удалось удалить подключение';
+          this.connectionError = humanActionErrorText(
+            e, 'Не удалось удалить подключение');
           this.toast(this.connectionError, 'err');
         } finally {
           this.connectionSaving = false;
         }
+      },
+      _clearConnectionBlockResult: function (id) {
+        if (id == null) return;
+        var key = 'connection:' + String(id);
+        if (this.blockResults && this.blockResults[key]) {
+          this.blockResults = Object.assign({}, this.blockResults);
+          delete this.blockResults[key];
+        }
+        if (this.blockTestMeta && this.blockTestMeta[key]) {
+          this.blockTestMeta = Object.assign({}, this.blockTestMeta);
+          delete this.blockTestMeta[key];
+        }
+      },
+      connectionKeyState: function (conn) {
+        if (!conn || !conn.has_key) return 'Ключ не задан';
+        return '••••••••' + (conn.key_last4 || '');
+      },
+      connectionRowStatus: function (conn) {
+        if (!conn) return providerResultStatus(null);
+        var key = 'connection:' + conn.id;
+        var res = (this.blockResults && this.blockResults[key]) || null;
+        var meta = (this.blockTestMeta && this.blockTestMeta[key]) || null;
+        if (!res && meta) {
+          res = { ok: !!meta.ok, text: meta.text || '',
+                  fingerprint: meta.fingerprint || null };
+        }
+        if (!conn.has_key || !conn.base_url || !conn.model) {
+          return { state: 'unconfigured', text: 'Не настроено',
+                   cls: 'badge-muted', glyph: '○' };
+        }
+        var fp = connectionFingerprintOf({
+          name: conn.name || '',
+          provider: conn.provider || '',
+          base_url: conn.base_url || '',
+          model: conn.model || '',
+          purpose: conn.purpose || 'chat',
+          api_key: '',
+        });
+        if (res) {
+          var resFp = (meta && meta.fingerprint) || res.fingerprint || null;
+          if (resFp && resFp !== fp) {
+            return { state: 'stale', text: 'Данные устарели',
+                     cls: 'badge-muted', glyph: '◌' };
+          }
+          return providerResultStatus(res);
+        }
+        return providerResultStatus(null);
       },
       // ── Реестр задач: читаемые подписи ─────────────────────────────────
       modelTaskDisplayLabel: function (t) {
@@ -22712,10 +23807,6 @@
         return (c.model || 'модель') + ' · '
           + (c.provider || c.base_url || 'провайдер');
       },
-      connectionKeyState: function (conn) {
-        if (!conn || !conn.has_key) return 'Ключ не задан';
-        return 'Ключ: ••••' + (conn.key_last4 || '');
-      },
       connectionUsageLabel: function (conn) {
         var ids = (conn && conn.in_use_by) || [];
         if (!ids.length) return 'Не используется';
@@ -22762,6 +23853,10 @@
           secret: '',
         };
         this.modelTaskDirty = false;
+        this.modelTaskTesting = false;
+        this.modelTaskCheck = null;
+        this.modelTaskRequest = null;
+        this.modelTaskFingerprint = this.modelTaskDraftFingerprint();
         this.modelTaskError = '';
         if (typeof this.$nextTick === 'function') {
           var selfMt = this;
@@ -22788,13 +23883,223 @@
         this.modelTaskId = '';
         this.modelTaskDraft = null;
         this.modelTaskDirty = false;
+        this.modelTaskTesting = false;
+        this.modelTaskCheck = null;
+        this.modelTaskRequest = null;
+        this.modelTaskFingerprint = '';
         this.modelTaskError = '';
         this.modelTaskReturnFocus = null;
         if (back) _restoreOverlayFocus(back);
       },
+      modelTaskDraftDirty: function () {
+        var task = this.modelTaskEditorTask;
+        var d = this.modelTaskDraft;
+        if (!task || !d) return false;
+        var baseMode = task.source === 'inherited' ? 'inherit' : 'own';
+        var mode = String(d.mode || baseMode);
+        if (mode !== baseMode) return true;
+        if (mode === 'inherit') return false;
+        if (task.legacy) {
+          var legacy = task.legacy || {};
+          var fields = ['base_url', 'model', 'display_name'];
+          for (var i = 0; i < fields.length; i++) {
+            var f = fields[i];
+            var cur = String(d[f] == null ? '' : d[f]).trim();
+            var prev = String(legacy[f] == null ? '' : legacy[f]).trim();
+            if (cur !== prev) return true;
+          }
+          var sec = String(d.secret == null ? '' : d.secret);
+          return !!(sec && !hasSecretMask(sec));
+        }
+        var asg = task.assignment || {};
+        if (String(d.primary == null ? '' : d.primary).trim()
+            !== String(asg.primary == null ? '' : asg.primary).trim()) {
+          return true;
+        }
+        if (String(d.reserve == null ? '' : d.reserve).trim()
+            !== String(asg.reserve == null ? '' : asg.reserve).trim()) {
+          return true;
+        }
+        return false;
+      },
+      modelTaskDraftFingerprint: function () {
+        var payload = this.modelTaskPayload();
+        if (payload && payload.secret) payload.secret = secretDraftDigest(payload.secret);
+        return JSON.stringify([this.modelTaskId, payload]);
+      },
       modelTaskDraftChanged: function () {
-        this.modelTaskDirty = true;
+        // Dirty compares with storage. Probe freshness compares with the
+        // previous form, including a return to the saved assignment.
+        this.modelTaskDirty = this.modelTaskDraftDirty();
+        var fp = this.modelTaskDraftFingerprint();
+        if (this.modelTaskFingerprint && this.modelTaskFingerprint !== fp) {
+          this.modelTaskRequest = null;
+          this.modelTaskTesting = false;
+          this.modelTaskCheck = null;
+          this.modelTaskError = '';
+        }
+        this.modelTaskFingerprint = fp;
+      },
+      modelTaskTestDetail: function () {
+        var c = this.modelTaskCheck;
+        if (!c) return '';
+        var parts = [];
+        var msg = String(c.user_message || c.text || '').trim();
+        if (msg) parts.push(msg);
+        if (c.latency_ms != null && isFinite(Number(c.latency_ms))) {
+          parts.push('задержка ' + Math.round(Number(c.latency_ms)) + ' мс');
+        }
+        var at = c.at || c.checked_at;
+        if (at) {
+          var when = (typeof this.fmtTs === 'function')
+            ? this.fmtTs(at) : String(at);
+          if (when) parts.push('проверено ' + when);
+        }
+        return parts.join(' · ');
+      },
+      modelTaskTechnicalDetail: function () {
+        var c = this.modelTaskCheck;
+        if (!c) return '';
+        var parts = [];
+        if (c.error_category) parts.push('категория: ' + c.error_category);
+        if (c.error_code) parts.push('код: ' + c.error_code);
+        if (c.http_status != null) parts.push('HTTP ' + c.http_status);
+        if (c.request_id) parts.push('запрос: ' + c.request_id);
+        if (c.checked_at || c.at) {
+          var t = c.checked_at || c.at;
+          if (typeof this.fmtTs === 'function') {
+            var when = this.fmtTs(t);
+            if (when) parts.push('проверено: ' + when);
+          }
+        }
+        return parts.join(' · ');
+      },
+      modelTaskRuntimeLine: function () {
+        var task = this.modelTaskEditorTask;
+        if (!task || task.role !== 'answers') return '';
+        var d = this.modelTaskDraft || {};
+        if (d.mode === 'own') return '';
+        return this.runtimeReserveLine();
+      },
+      modelTaskStatus: function () {
+        if (this.modelTaskTesting) {
+          return { state: 'checking', text: 'Проверка…',
+                   cls: 'badge-info', glyph: '…' };
+        }
+        if (this.modelTaskCheck) {
+          var st = providerResultStatus(this.modelTaskCheck);
+          return { state: st.state, text: st.text,
+                   cls: st.cls, glyph: st.glyph };
+        }
+        var task = this.modelTaskEditorTask;
+        if (this.modelTaskDirty) {
+          return { state: 'changed', text: 'Есть изменения',
+                   cls: 'badge-warn', glyph: '●' };
+        }
+        if (task && task.source === 'inherited') {
+          return { state: 'inherited', text: 'Наследует',
+                   cls: 'badge-muted', glyph: '↳' };
+        }
+        return { state: 'unchecked', text: 'Не проверено',
+                 cls: 'badge-muted', glyph: '○' };
+      },
+      modelTaskCheckBlock: function () {
+        var task = this.modelTaskEditorTask;
+        var d = this.modelTaskDraft || {};
+        if (!task) return '';
+        if (d.mode === 'inherit') {
+          // Проверяем основную модель группы-родителя, а не сохранённую
+          // индивидуальную настройку (черновик «Наследовать» ещё не сохранён).
+          return task.role === 'answers' ? 'direct' : 'service';
+        }
+        if (task.legacy) return 'task:' + task.id;
+        return String(d.primary || '').trim();
+      },
+      testModelTask: async function () {
+        if (this.modelTaskTesting || !this.modelTaskEditorTask) return;
+        var task = this.modelTaskEditorTask;
+        var d = this.modelTaskDraft || {};
+        var block = this.modelTaskCheckBlock();
+        if (!block) {
+          this.modelTaskError = (d.mode === 'own' && !task.legacy)
+            ? 'Выберите основное подключение для проверки'
+            : 'Не удалось определить подключение для проверки';
+          return;
+        }
+        var payload = { block: block };
+        if (d.mode === 'own' && task.legacy) {
+          if (!String(d.base_url || '').trim()
+              || !String(d.model || '').trim()) {
+            this.modelTaskError = 'Укажите адрес сервера и модель для проверки';
+            return;
+          }
+          payload.draft = true;
+          payload.base_url = String(d.base_url || '').trim();
+          payload.model = String(d.model || '').trim();
+          var sec = String(d.secret || '').trim();
+          if (sec && !hasSecretMask(sec)) payload.api_key = sec;
+        }
+        var request = Symbol();
+        this.modelTaskRequest = request;
+        this.modelTaskFingerprint = this.modelTaskDraftFingerprint();
+        this.modelTaskTesting = true;
+        this.modelTaskCheck = null;
         this.modelTaskError = '';
+        try {
+          var res = await this.api('/api/llm/test', {
+            method: 'POST',
+            body: JSON.stringify(payload),
+          });
+          if (this.modelTaskRequest !== request) return;
+          var st = providerResultStatus(res || {});
+          this.modelTaskCheck = {
+            ok: !!(res && res.ok),
+            text: (res && (res.user_message || res.error || st.text)) || st.text,
+            user_message: (res && (res.user_message || res.error)) || '',
+            latency_ms: (res && res.latency_ms != null) ? res.latency_ms : null,
+            checked_at: (res && res.checked_at) || null,
+            at: Date.now(),
+            error_category: (res && res.error_category) || '',
+            error_code: (res && res.error_code) || '',
+            http_status: (res && res.http_status != null)
+              ? res.http_status : null,
+            request_id: (res && res.request_id) || '',
+            checked_saved: payload.draft ? false : true,
+          };
+        } catch (e) {
+          if (this.modelTaskRequest !== request) return;
+          var netFrag = adminConnectionResultFragment(e);
+          if (netFrag) {
+            this.modelTaskCheck = {
+              ok: false, text: netFrag.text,
+              user_message: netFrag.user_message,
+              error_category: netFrag.error_category,
+              category: netFrag.category,
+              at: Date.now(),
+              checked_saved: payload.draft ? false : true,
+            };
+          } else if (e && e.status === 429) {
+            var tooOften = 'Слишком часто — подождите 5 секунд';
+            this.modelTaskCheck = {
+              ok: false, text: tooOften, user_message: tooOften,
+              error_category: 'rate_limit', at: Date.now(),
+              checked_saved: payload.draft ? false : true,
+            };
+          } else {
+            var msg = humanActionErrorText(
+              e, 'Не удалось выполнить проверку');
+            this.modelTaskCheck = {
+              ok: false, text: msg, user_message: msg,
+              error_category: 'connection_error', at: Date.now(),
+              checked_saved: payload.draft ? false : true,
+            };
+          }
+        } finally {
+          if (this.modelTaskRequest === request) {
+            this.modelTaskRequest = null;
+            this.modelTaskTesting = false;
+          }
+        }
       },
       modelTaskPayload: function () {
         var task = this.modelTaskEditorTask;
@@ -22802,12 +24107,14 @@
         if (!task) return null;
         if (d.mode === 'inherit') return { mode: 'inherit' };
         if (task.legacy) {
+          var taskSecret = String(d.secret || '').trim();
+          if (taskSecret && hasSecretMask(taskSecret)) taskSecret = '';
           return {
             mode: 'own',
             base_url: String(d.base_url || '').trim(),
             model: String(d.model || '').trim(),
             display_name: String(d.display_name || '').trim(),
-            secret: String(d.secret || '').trim(),
+            secret: taskSecret,
           };
         }
         var payload = {
@@ -22835,11 +24142,12 @@
             this.loadTextRouting();
           }
           this.modelTaskDirty = false;
+          this.modelTaskCheck = null;
           this.toast('Назначение сохранено');
           this.closeModelTaskEditor(true);
         } catch (e) {
-          this.modelTaskError = (e && e.message)
-            || 'Не удалось сохранить назначение';
+          this.modelTaskError = humanActionErrorText(
+            e, 'Не удалось сохранить назначение');
         } finally {
           this.modelTaskSaving = false;
         }
@@ -22865,11 +24173,12 @@
             this.loadTextRouting();
           }
           this.modelTaskDirty = false;
+          this.modelTaskCheck = null;
           this.toast('Задача снова наследует группу');
           this.closeModelTaskEditor(true);
         } catch (e) {
-          this.modelTaskError = (e && e.message)
-            || 'Не удалось сбросить назначение';
+          this.modelTaskError = humanActionErrorText(
+            e, 'Не удалось сбросить назначение');
         } finally {
           this.modelTaskSaving = false;
         }
@@ -28527,6 +29836,9 @@
         });
         // UPD3: вместо keyDrafts={} — пере-сев масок (пустые поля не вернуть).
         this.keyDrafts = {};
+        this.secretSaveErrors = {};
+        this.randomCheck = null; this.randomCheckSeq++;
+        this.randomIbmCheck = null; this.randomIbmSmoke = null; this.randomIbmProbeSeq++;
         if (typeof this._seedSecretMasks === 'function') this._seedSecretMasks();
         this.stickyFailed = [];
         this.toast('Изменения отменены', 'ok');
@@ -28543,18 +29855,28 @@
         // S10.20-6: собираем провалы; baseline сдвигаем ТОЛЬКО если всё
         // сохранилось — иначе ошибка «благословлялась» бы как новая норма.
         // F0.4 (ADR-1025-4 D1): ОДНО итоговое уведомление на операцию —
-        // значения пишет persistItems (silent), секреты — saveKeyItem(silent),
-        // итог озвучивается ниже один раз.
+        // Адрес и секреты одной области уходят одной транзакцией.
         var failed = [];
         var failedKeys = [];
         var total = dirty.length + keys.length;
         try {
           if (typeof this.persistItems === 'function') {
-            if (dirty.length) {
-              var res = await this.persistItems(dirty, {
+            var draftItems = [];
+            if (keys.length && typeof this.secretWriteItem === 'function') {
+              var selfSecret = this;
+              draftItems = keys.map(function (it) {
+                return selfSecret.secretWriteItem(it);
+              });
+            }
+            if (dirty.length || draftItems.length) {
+              var res = await this.persistItems(dirty.concat(draftItems), {
                 operationId: makeOperationId('sticky', ++this._opSeq),
                 silent: true,
               });
+              if (draftItems.length && typeof this.applySecretWrite === 'function') {
+                this.applySecretWrite(draftItems, res);
+              }
+              if (res.state === 'requires_rebuild') return;
               for (var i = 0; i < res.failed.length; i++) {
                 var fi = this._findConfigItem(res.failed[i].key);
                 failed.push((fi && fi.title) || res.failed[i].key);
@@ -28567,13 +29889,6 @@
                 var skItem = this._findConfigItem(skipped[sk]);
                 failed.push((skItem && skItem.title) || skipped[sk]);
                 failedKeys.push(skipped[sk]);
-              }
-            }
-            for (var j = 0; j < keys.length; j++) {
-              var okKey = await this.saveKeyItem(keys[j], true);
-              if (okKey === false) {
-                failed.push(keys[j].title || keys[j].key);
-                failedKeys.push(keys[j].key);
               }
             }
           } else {
@@ -33654,6 +34969,7 @@
       visionVisibleReason: function (probe) {
         var p = probe || {};
         if (p.visible_reason) return String(p.visible_reason);
+        if (p.user_message) return String(p.user_message);
         var cap = String(p.capability || '');
         var reason = String(p.reason || '');
         var det = String(p.detail || '').toLowerCase();
@@ -36456,6 +37772,30 @@
       },
       // 10.23 (F5): bool-поле блока (чекбокс GET-режима) — из черновика или
       // сохранённого значения configItems.
+      // P0 25.12.2026: значения полей блока по роли — для выбора модели из
+      // списка провайдера (только видимый черновик/сохранённое не-секретное;
+      // API-ключ передаётся только как введённый черновик, маска — никогда).
+      blockRoleValue: function (block, role) {
+        if (!block || !block.fields) return '';
+        var field = null;
+        for (var i = 0; i < block.fields.length; i++) {
+          if (block.fields[i] && block.fields[i].role === role) {
+            field = block.fields[i];
+            break;
+          }
+        }
+        if (!field) return '';
+        var value = this.blockFieldValue(field);
+        if (role === 'api_key' && value && hasSecretMask(value)) return '';
+        return value == null ? '' : String(value);
+      },
+      blockModelPurpose: function (block) {
+        if (!block) return 'chat';
+        var id = String(block.id || '');
+        if (id.indexOf('embedding') === 0) return 'embeddings';
+        if (id === 'transcribe_groq') return 'stt';
+        return 'chat';
+      },
       blockFieldBool: function (f) {
         var draft = this.blockDrafts[f.key];
         if (draft != null) return (draft === true || draft === 'true'
@@ -36533,47 +37873,369 @@
         }
         return anyConfigured;
       },
+      // P0 25.12.2026: отпечаток видимого состояния блока (черновики +
+      // факт сохранённости секретов). Изменение любого поля или ключа делает
+      // прежний результат проверки неотносимым к новой конфигурации (§7).
+      blockDraftFingerprint: function (b) {
+        var self = this;
+        if (!b) return '';
+        var out = {};
+        var seen = {};
+        function collect(fields) {
+          (fields || []).forEach(function (f) {
+            if (!f || !f.key || seen[f.key]) return;
+            seen[f.key] = true;
+            if (f.secret) {
+              var d = self.blockDrafts ? self.blockDrafts[f.key] : '';
+              var val = (d && !hasSecretMask(d))
+                ? secretDraftDigest(d) : '';
+              out[f.key] = {
+                v: val,
+                c: (self.blockFieldConfigured
+                    && self.blockFieldConfigured(f)) ? 1 : 0
+              };
+            } else {
+              var v = self.blockFieldValue ? self.blockFieldValue(f) : '';
+              out[f.key] = (v == null ? '' : String(v));
+              if (f.effectiveAlias && !out[f.key].trim()) {
+                out[f.key + ':effective'] = self.embeddingResolvedFor(f.effectiveAlias, f.role);
+              }
+            }
+          });
+        }
+        if (b.subBlocks && b.subBlocks.length) {
+          b.subBlocks.forEach(function (sb) { collect(sb.fields); });
+        }
+        collect(b.fields);
+        return JSON.stringify(out);
+      },
+      runtimeBlockRole: function (b) {
+        var rt = this.runtimeReserveInfo();
+        if (!rt || !b) return '';
+        var self = this;
+        var keys = {};
+        function collect(fields) {
+          (fields || []).forEach(function (f) {
+            if (f && f.key) keys[f.key] = true;
+          });
+        }
+        collect(b.fields);
+        (b.subBlocks || []).forEach(function (sb) { collect(sb.fields); });
+        var hasPrimary = !!(keys['models.llm_model_name']
+                             || keys['models.llm_base_url']);
+        var hasReserve = !!(keys['models.llm_fallback_model']
+                             || keys['models.llm_fallback_base_url']);
+        if (!hasPrimary && !hasReserve) return '';
+        function fieldVal(key) {
+          var found = [];
+          function add(fs) {
+            (fs || []).forEach(function (f) {
+              if (f && f.key === key) found.push(f);
+            });
+          }
+          add(b.fields);
+          (b.subBlocks || []).forEach(function (sb) { add(sb.fields); });
+          for (var i = 0; i < found.length; i++) {
+            var v = self.blockFieldValue
+              ? self.blockFieldValue(found[i]) : '';
+            if (v != null && String(v).trim() !== '') {
+              return String(v).trim();
+            }
+          }
+          return '';
+        }
+        function hostOf(v) {
+          var raw = String(v || '').trim();
+          if (!raw) return '';
+          try { return new URL(raw).hostname.toLowerCase(); } catch (e) {}
+          try { return new URL('https://' + raw).hostname.toLowerCase(); } catch (e2) {}
+          return '';
+        }
+        function modelMatches(val, target) {
+          if (!val || !target) return true;
+          return String(val).trim().toLowerCase()
+            === String(target).trim().toLowerCase();
+        }
+        var primModel = fieldVal('models.llm_model_name');
+        var primBase = fieldVal('models.llm_base_url');
+        var resModel = fieldVal('models.llm_fallback_model');
+        var resBase = fieldVal('models.llm_fallback_base_url');
+        if (hasPrimary && hasReserve) {
+          var pOk = modelMatches(primModel, rt.primary_model);
+          var rOk = modelMatches(resModel, rt.reserve_model || rt.model);
+          return (pOk && rOk) ? 'mixed' : '';
+        }
+        if (hasPrimary) {
+          if (!modelMatches(primModel, rt.primary_model)) return '';
+          var h = hostOf(primBase);
+          if (h && rt.primary_provider
+              && h !== String(rt.primary_provider).toLowerCase()) {
+            return '';
+          }
+          return 'primary';
+        }
+        return modelMatches(resModel, rt.reserve_model || rt.model)
+          ? 'reserve' : '';
+      },
+      _findProviderBlockById: function (id) {
+        var found = null;
+        function walk(list) {
+          (list || []).forEach(function (b) {
+            if (found || !b) return;
+            if (String(b.id) === String(id)) { found = b; return; }
+            if (b.subBlocks && b.subBlocks.length) walk(b.subBlocks);
+          });
+        }
+        walk(this.providerBlocks || []);
+        return found;
+      },
+      // Inline-результат возле кнопок: показывается только для актуального
+      // отпечатка черновика, иначе скрывается (не остаётся зелёным после
+      // изменения черновика/ошибки — D2/D9).
+      blockInlineResult: function (blockOrId, resultKey) {
+        var b = (blockOrId && typeof blockOrId === 'object')
+          ? blockOrId : this._findProviderBlockById(blockOrId);
+        var id = resultKey || (b ? b.id : String(blockOrId || ''));
+        var res = (this.blockResults && id) ? this.blockResults[id] : null;
+        if (!res) return null;
+        if (b) {
+          var meta = (this.blockTestMeta && this.blockTestMeta[id]) || null;
+          var resFp = (meta && meta.fingerprint) || res.fingerprint || null;
+          var fp = this.blockDraftFingerprint
+            ? this.blockDraftFingerprint(b) : '';
+          if (resFp && fp && resFp !== fp) return null;
+        }
+        return res;
+      },
       providerBlockState: function (b) {
-        if (!b) return { state: 'empty', text: 'Не настроено', cls: 'badge-muted' };
-        var targetIds = [b.id];
-        (b.subBlocks || []).forEach(function (sb) { if (sb && sb.id) targetIds.push(sb.id); });
-        var meta = null;
-        if (this.blockTestMeta) {
-          targetIds.forEach(function (id) {
-            if (!meta && this.blockTestMeta[id]) meta = this.blockTestMeta[id];
-          }, this);
+        if (!b) {
+          return { state: 'empty', text: 'Не настроено',
+                   cls: 'badge-muted', glyph: '○' };
         }
-        var results = this.blockResults || {};
-        var res = null;
-        targetIds.forEach(function (id) {
-          if (!res && results[id]) res = results[id];
+        var blocksById = {};
+        blocksById[b.id] = b;
+        (b.subBlocks || []).forEach(function (sb) {
+          if (sb && sb.id) blocksById[sb.id] = sb;
         });
-        if (!res && meta) res = { ok: meta.ok, text: meta.text };
+        var targetIds = Object.keys(blocksById);
+        var meta = null;
+        var res = null;
+        var resBlock = null;
+        var metaBlock = null;
+        var testing = false;
+        var results = this.blockResults || {};
+        var metaMap = this.blockTestMeta || {};
+        targetIds.forEach(function (id) {
+          if (this.blockTesting && this.blockTesting[id]) testing = true;
+          if (!res && results[id]) {
+            res = results[id];
+            resBlock = blocksById[id] || b;
+          }
+          if (!meta && metaMap[id]) {
+            meta = metaMap[id];
+            metaBlock = blocksById[id] || b;
+          }
+        }, this);
+        if (testing) {
+          return { state: 'checking', text: 'Проверка…',
+                   cls: 'badge-info', glyph: '…' };
+        }
+        // P0 §7: фактические рабочие запросы бота. Если обслуживает резерв,
+        // основная карточка честно показывает причину недоступности, а
+        // резервная — «Работает резерв». Свежая успешная проверка (позже
+        // runtime-события) имеет приоритет только для своей карточки.
+        var rtInfo = (typeof this.runtimeReserveInfo === 'function')
+          ? this.runtimeReserveInfo() : null;
+        var rtRole = (rtInfo && typeof this.runtimeBlockRole === 'function')
+          ? this.runtimeBlockRole(b) : '';
+        if (rtRole) {
+          var rtAt = rtInfo.at
+            ? (Number(rtInfo.at) < 1e11
+              ? Number(rtInfo.at) * 1000 : Number(rtInfo.at)) : 0;
+          // Любая более поздняя фактическая проверка (успех ИЛИ ошибка)
+          // точнее прежнего runtime-события для своей карточки.
+          var freshCheck = !!(res && meta && meta.at
+            && rtAt && Number(meta.at) > rtAt);
+          if (rtRole === 'reserve' || rtRole === 'mixed') {
+            if (!freshCheck) {
+              var serving = String(rtInfo.model || rtInfo.reserve_model
+                                   || 'резервная модель');
+              var servingHost = rtInfo.provider || rtInfo.reserve_provider;
+              if (servingHost) serving += ' (' + servingHost + ')';
+              var reasonText = String(rtInfo.reason_message || '').trim();
+              if (!reasonText && rtInfo.reason_category) {
+                reasonText = providerResultStatus(
+                  { ok: false, error_category: rtInfo.reason_category }).text;
+              }
+              return {
+                state: 'reserve_active', text: 'Работает резерв',
+                cls: 'badge-warn', glyph: '↺',
+                detail: 'Основная модель недоступна'
+                  + (reasonText ? ': ' + reasonText : '')
+                  + ' · запросы обслуживает ' + serving,
+                at: rtInfo.at || null, latency_ms: null, user_message: '',
+              };
+            }
+          } else if (rtRole === 'primary' && !freshCheck) {
+            var pst = providerResultStatus(
+              { ok: false, error_category: rtInfo.reason_category });
+            var pmsg = String(rtInfo.reason_message || '').trim() || pst.text;
+            return {
+              state: pst.state, text: pst.text, cls: pst.cls,
+              glyph: pst.glyph, detail: pmsg,
+              at: rtInfo.at || null, latency_ms: null,
+              user_message: pmsg,
+            };
+          }
+        }
+        var resBlockObj = resBlock || metaBlock || b;
+        var fp = this.blockDraftFingerprint
+          ? this.blockDraftFingerprint(resBlockObj) : '';
         if (res) {
-          return {
-            state: res.ok ? 'verified' : 'error',
-            cls: res.ok ? 'badge-ok' : 'badge-err',
-            text: res.ok ? 'Проверено' : 'Ошибка проверки',
-            detail: res.text || '',
-            at: meta && meta.at ? meta.at : null,
-          };
+          var resFp = (meta && meta.fingerprint) || res.fingerprint || null;
+          var fresh = !resFp || resFp === fp;
+          if (fresh) {
+            var st = providerResultStatus(res);
+            return {
+              state: st.state, text: st.text, cls: st.cls, glyph: st.glyph,
+              detail: res.text || res.user_message || '',
+              at: (meta && meta.at) ? meta.at : null,
+              latency_ms: (res.latency_ms != null ? res.latency_ms : null),
+              user_message: res.user_message || ''
+            };
+          }
+          if (this.blockHasDraft && this.blockHasDraft(resBlockObj)) {
+            return { state: 'stale', text: 'Данные устарели',
+                     cls: 'badge-muted', glyph: '◌',
+                     detail: 'Черновик изменён — проверьте снова',
+                     at: (meta && meta.at) ? meta.at : null };
+          }
         }
-        if (this.providerBlockConfigured(b)) {
-          return { state: 'configured', text: 'Настроено', cls: 'badge-muted' };
+        if (this.blockHasDraft && this.blockHasDraft(b)) {
+          return { state: 'changed', text: 'Есть изменения',
+                   cls: 'badge-warn', glyph: '●' };
         }
-        return { state: 'empty', text: 'Не настроено', cls: 'badge-muted' };
+        if (this.providerBlockConfigured
+            && this.providerBlockConfigured(b)) {
+          if (meta || res) {
+            return { state: 'stale', text: 'Данные устарели',
+                     cls: 'badge-muted', glyph: '◌',
+                     at: (meta && meta.at) ? meta.at : null };
+          }
+          return { state: 'unchecked', text: 'Не проверено',
+                   cls: 'badge-muted', glyph: '○' };
+        }
+        return { state: 'empty', text: 'Не настроено',
+                 cls: 'badge-muted', glyph: '○' };
+      },
+      blockFieldError: function (block, f) {
+        if (!block || !f || !f.key) return '';
+        var map = (this.blockFieldErrors || {})[block.id] || {};
+        return map[f.key] || '';
+      },
+      blockTechnicalDetail: function (b) {
+        if (!b) return '';
+        var ids = [b.id];
+        (b.subBlocks || []).forEach(function (sb) {
+          if (sb && sb.id) ids.push(sb.id);
+        });
+        var res = null;
+        var meta = null;
+        ids.forEach(function (id) {
+          if (!res && this.blockResults && this.blockResults[id]) {
+            res = this.blockResults[id];
+          }
+          if (!meta && this.blockTestMeta && this.blockTestMeta[id]) {
+            meta = this.blockTestMeta[id];
+          }
+        }, this);
+        if (!res) return '';
+        var parts = [];
+        if (res.category) parts.push('категория: ' + res.category);
+        if (res.errorCode) parts.push('код: ' + res.errorCode);
+        if (res.http_status != null) parts.push('HTTP ' + res.http_status);
+        if (res.request_id) parts.push('запрос: ' + res.request_id);
+        if (res.retry_after_seconds != null) {
+          parts.push('повтор через '
+            + Math.max(1, Math.round(Number(res.retry_after_seconds))) + ' с');
+        }
+        if (meta && meta.at && typeof this.fmtTs === 'function') {
+          var when = this.fmtTs(meta.at);
+          if (when) parts.push('проверено: ' + when);
+        }
+        return parts.join(' · ');
+      },
+      providerBlockStatusDetail: function (b) {
+        if (!b) return '';
+        var st = this.providerBlockState(b);
+        var parts = [];
+        var msg = String(st.user_message || st.detail || '').trim();
+        if (msg) parts.push(msg);
+        if (st.latency_ms != null && st.latency_ms !== undefined
+            && isFinite(st.latency_ms)) {
+          parts.push('задержка ' + Math.round(Number(st.latency_ms)) + ' мс');
+        }
+        if (st.at) {
+          var when = (typeof this.fmtTs === 'function')
+            ? this.fmtTs(st.at) : String(st.at);
+          if (when) parts.push('проверено ' + when);
+        }
+        return parts.join(' · ');
+      },
+      _dismissSaveFailureToasts: function () {
+        if (!this.toasts || !this.toasts.length) return;
+        this.toasts = this.toasts.filter(function (t) {
+          var text = String((t && t.text) || '');
+          if (/^Сохранено \d+ из \d+; не сохранено/.test(text)
+              && t.kind !== 'ok') return false;
+          if (/^Ошибка сохранения:/.test(text) && t.kind !== 'ok') return false;
+          return true;
+        });
       },
       blockHasDraft: function (b) {
         if (!b) return false;
         var drafts = this.blockDrafts || {};
+        var configItems = this.configItems || [];
         var found = false;
+        function savedValue(f) {
+          var it = configItems.find(function (i) {
+            return i && i.key === f.key;
+          });
+          if (!it) return '';
+          if (it.secret || f.secret) return '';
+          if (it.value && typeof it.value === 'object') return '';
+          if (typeof it.value === 'string') return it.value;
+          if (it.type === 'bool') {
+            return (it.value === true || it.value === 'true' || it.value === 1);
+          }
+          if (it.value != null) return it.value;
+          return '';
+        }
+        function differs(f) {
+          if (!f || !f.key) return false;
+          if (!Object.prototype.hasOwnProperty.call(drafts, f.key)) return false;
+          var d = drafts[f.key];
+          if (d === null || d === undefined) return false;
+          var it = configItems.find(function (i) {
+            return i && i.key === f.key;
+          });
+          var isSecret = !!(f.secret || (it && it.secret));
+          if (isSecret) {
+            var sv = String(d);
+            return sv !== '' && !hasSecretMask(sv);
+          }
+          if ((it && it.type === 'bool') || f.checkbox) {
+            var db = (d === true || d === 'true' || d === '1' || d === 1);
+            var savedBool = !!(it && (it.value === true || it.value === 'true'
+                                      || it.value === 1));
+            return db !== savedBool;
+          }
+          var saved = savedValue(f);
+          return String(d) !== String(saved == null ? '' : saved);
+        }
         function scan(fields) {
           (fields || []).forEach(function (f) {
-            if (!f || !f.key) return;
-            if (Object.prototype.hasOwnProperty.call(drafts, f.key)
-                && drafts[f.key] !== null && drafts[f.key] !== undefined) {
-              found = true;
-            }
+            if (!found && differs(f)) found = true;
           });
         }
         if (b.subBlocks && b.subBlocks.length) {
@@ -36597,6 +38259,67 @@
           b.subBlocks.forEach(function (sb) { clearFields(sb.fields); });
         }
         clearFields(b.fields);
+      },
+      // Результат проверки переносится на сохранённое состояние ТОЛЬКО если
+      // до сохранения проверялся ровно тот же видимый черновик (совпал
+      // отпечаток). Иначе старый зелёный/ошибочный результат относится к
+      // другой конфигурации и удаляется, а не выдаётся за свежий.
+      _blockCheckPreSaveState: function (b) {
+        if (!b) return null;
+        var self = this;
+        var out = {};
+        var targets = [{ block: b, id: b.id }];
+        (b.subBlocks || []).forEach(function (sb) {
+          if (sb && sb.id) targets.push({ block: sb, id: sb.id });
+        });
+        targets.forEach(function (t) {
+          var fp = self.blockDraftFingerprint
+            ? self.blockDraftFingerprint(t.block) : '';
+          var res = (self.blockResults && self.blockResults[t.id]) || null;
+          var meta = (self.blockTestMeta && self.blockTestMeta[t.id]) || null;
+          var resFp = (meta && meta.fingerprint)
+            || (res && res.fingerprint) || null;
+          out[t.id] = {
+            fingerprint: fp,
+            verified: !!(res && resFp && fp && resFp === fp)
+          };
+        });
+        return out;
+      },
+      _rebaseBlockCheckAfterSave: function (b, preState) {
+        if (!b) return;
+        var self = this;
+        var targets = [{ block: b, id: b.id }];
+        (b.subBlocks || []).forEach(function (sb) {
+          if (sb && sb.id) targets.push({ block: sb, id: sb.id });
+        });
+        targets.forEach(function (t) {
+          var info = preState && preState[t.id];
+          if (!info || !info.verified) {
+            if (self.blockResults && self.blockResults[t.id]) {
+              self.blockResults = Object.assign({}, self.blockResults);
+              delete self.blockResults[t.id];
+            }
+            if (self.blockTestMeta && self.blockTestMeta[t.id]) {
+              self.blockTestMeta = Object.assign({}, self.blockTestMeta);
+              delete self.blockTestMeta[t.id];
+            }
+            return;
+          }
+          var fp = self.blockDraftFingerprint
+            ? self.blockDraftFingerprint(t.block) : '';
+          if (!fp) return;
+          if (self.blockResults && self.blockResults[t.id]) {
+            self.blockResults = Object.assign({}, self.blockResults);
+            self.blockResults[t.id] = Object.assign(
+              {}, self.blockResults[t.id], { fingerprint: fp });
+          }
+          if (self.blockTestMeta && self.blockTestMeta[t.id]) {
+            self.blockTestMeta = Object.assign({}, self.blockTestMeta);
+            self.blockTestMeta[t.id] = Object.assign(
+              {}, self.blockTestMeta[t.id], { fingerprint: fp });
+          }
+        });
       },
       blockDisplayName: function (x) {
         if (!x) return '';
@@ -36628,10 +38351,10 @@
         // что делать (заменить), а не показывает маску как значение.
         // P0 round1028: гейт без категории keys — не-секретные keys-параметры
         // получают обычную подсказку f.label.
-        if (it && (f.secret || it.secret)) {
-          var configured = !!(it.value && typeof it.value === 'object'
-                              && it.value.configured);
-          return configured ? 'Новый ключ (заменить)…' : 'Ключ…';
+        if ((it && (f.secret || it.secret)) || f.secret) {
+          // P0 25.12.2026: единая подсказка секретного поля; маска
+          // показывается ВНУТРИ поля значением, а не placeholder'ом.
+          return 'Введите API-ключ';
         }
         return f.placeholder || f.label;
       },
@@ -36660,14 +38383,11 @@
         var legacy = this.cfgStrValue(isBase
           ? 'models.embedding_fallback_base_url'
           : 'models.embedding_fallback_model');
-        var fb1 = this.cfgStrValue(isBase
+        if (!legacy && !isBase) legacy = this.cfgStrValue('models.embedding_model_name');
+        if (alias === 'fallback_1') return legacy;
+        return this.cfgStrValue(isBase
           ? 'models.embedding_fallback1_base_url'
           : 'models.embedding_fallback1_model') || legacy;
-        if (alias === 'fallback_1') return fb1;
-        var fb2 = this.cfgStrValue(isBase
-          ? 'models.embedding_fallback2_base_url'
-          : 'models.embedding_fallback2_model');
-        return fb2 || fb1;
       },
       // Подпись под пустым полем модели/адреса запасной: «Настроено:
       // наследовать · Фактически: <resolved>». Непустое своё значение —
@@ -36680,9 +38400,10 @@
         var resolved = this.embeddingResolvedFor(f.effectiveAlias, f.role);
         var tail;
         if (resolved) {
-          tail = 'Фактически: ' + resolved
-               + (f.effectiveAlias === 'fallback_2'
-                  ? ' (из «Запасной 1»)' : ' (общее поле запасных)');
+          var source = f.effectiveAlias === 'fallback_2' ? 'из «Запасной 1»'
+            : (f.role === 'model' && !this.cfgStrValue('models.embedding_fallback_model')
+              ? 'основная модель' : 'общее поле запасных');
+          tail = 'Фактически: ' + resolved + ' (' + source + ')';
         } else {
           var legacyPhrase = f.role === 'base_url'
             ? 'прежний общий адрес запасных (легаси)'
@@ -36713,116 +38434,228 @@
         if (!b || this.blockTesting[b.id]) return;
         this.blockTesting[b.id] = true;
         var self = this;
+        var draftFp = this.blockDraftFingerprint
+          ? this.blockDraftFingerprint(b) : '';
+        // P0 §6: при несохранённых правках проверяем видимый черновик; без
+        // изменений — сохранённое подключение (наследование/профиль).
+        var hasDraft = !!(this.blockHasDraft && this.blockHasDraft(b));
+        // P0 §6: проверяем ИМЕННО видимый черновик, без сохранения и без
+        // изменения рабочей конфигурации. Маску в пробу не отправляем.
+        var draftPayload = { base_url: '', model: '', api_key: '' };
+        var draftApiType = '';
+        (b.fields || []).forEach(function (f) {
+          var v = self.blockFieldValue ? self.blockFieldValue(f) : '';
+          if (f.role === 'base_url') draftPayload.base_url = v || '';
+          else if (f.role === 'model') draftPayload.model = v || '';
+          else if (f.role === 'api_key' && v && !hasSecretMask(v)) {
+            draftPayload.api_key = v;
+          } else if (f.key === 'models.vision_api_type') {
+            draftApiType = v || '';
+          }
+        });
+        var selfTest = this;
+        function _probeText(res, ok) {
+          if (ok) {
+            return 'Доступна · ' + (res.latency_ms || 0) + ' мс'
+              + (res.model ? (' · ' + res.model) : '');
+          }
+          var status = providerResultStatus(res);
+          return (res.user_message || res.visible_reason || res.body_excerpt
+                  || res.error || status.text || 'ошибка');
+        }
         try {
-          // 10.24 (F12, ADR-1024-4 D3): «Проверить подключение» в карточке
-          // изображений — бэкенд шлёт реальный тестовый промпт и возвращает
-          // ProbeResult; тост показывает успех или СЫРОЙ безопасный текст
-          // ошибки провайдера (R17: без ключа).
           if (b.probeEndpoint === '/api/vision/test') {
-            // MCA-19 (T-5103/T-5116): проверка модели распознавания —
-            // бэкенд шлёт нейтральное изображение (НЕ текст из формы) и
-            // возвращает capability + живую effective-линию (state).
-            // P0 (D11/P0V-UI-REASONS): тост/статус — человеческий текст
-            // (`visible_reason`), внутренние коды reason/detail наружу не
-            // печатаются; state из ответа — сразу в линию/факты (D12).
             var vprobe = await this.api(b.probeEndpoint, {
-              method: 'POST', body: JSON.stringify({ prompt: '' }),
+              method: 'POST',
+              body: JSON.stringify({
+                prompt: '', draft: hasDraft,
+                base_url: hasDraft ? draftPayload.base_url : '',
+                model: hasDraft ? draftPayload.model : '',
+                api_key: hasDraft ? draftPayload.api_key : '',
+                api_type: hasDraft ? draftApiType : '',
+              }),
             });
             var vres = this.visionProbeResult(vprobe);
-            if (vprobe && vprobe.state) {
+            if (vprobe && vprobe.state && !vprobe.draft) {
               self.visionState = vprobe.state;
               self._visionStateAt = Date.now();
             }
-            this.blockResults[b.id] = { ok: vres.ok, text: vres.text };
+            this.blockResults[b.id] = {
+              ok: vres.ok, text: vres.text,
+              category: (vprobe && (vprobe.error_category
+                                    || vprobe.category)) || '',
+              user_message: (vprobe && (vprobe.user_message
+                                        || vprobe.visible_reason)) || '',
+              latency_ms: (vprobe && vprobe.latency_ms) || null,
+              fingerprint: draftFp,
+            };
             this.toast(vres.ok ? ('Подключение OK: ' + vres.text)
                                : ('Ошибка подключения: ' + vres.text),
                        vres.ok ? 'ok' : 'err');
+            return;
+          }
+          if (b.probeEndpoint === '/api/images/test') {
+            var getField = (b.fields || []).filter(function (f) {
+              return f.key === 'models.image_get_mode';
+            })[0];
+            var iprobe = await this.api(b.probeEndpoint, {
+              method: 'POST',
+              body: JSON.stringify({
+                prompt: '', draft: hasDraft,
+                base_url: hasDraft ? draftPayload.base_url : '',
+                model: hasDraft ? draftPayload.model : '',
+                api_key: hasDraft ? draftPayload.api_key : '',
+                get_mode: hasDraft
+                  ? (getField ? !!this.blockFieldBool(getField) : false)
+                  : null,
+              }),
+            });
+            var iok = !!(iprobe && iprobe.ok);
+            var itext = _probeText(iprobe || {}, iok);
+            this.blockResults[b.id] = {
+              ok: iok, text: itext,
+              category: (iprobe && (iprobe.error_category
+                                    || iprobe.category)) || '',
+              user_message: (iprobe && iprobe.user_message) || '',
+              latency_ms: (iprobe && iprobe.latency_ms) || null,
+              fingerprint: draftFp,
+            };
+            this.toast(iok ? ('Подключение OK: ' + itext)
+                           : ('Ошибка подключения: ' + itext),
+                       iok ? 'ok' : 'err');
             return;
           }
           if (b.probeEndpoint) {
             var probe = await this.api(b.probeEndpoint, {
               method: 'POST', body: JSON.stringify({ prompt: '' }),
             });
-            var ok = !!(probe && probe.ok);
-            var info = ok
+            var pok = !!(probe && probe.ok);
+            var pinfo = pok
               ? ('OK ' + (probe.status_code != null ? probe.status_code : '')
                  + ' · ' + (probe.latency_ms || 0) + ' мс'
                  + (probe.model ? (' · ' + probe.model) : ''))
-              : ((probe && (probe.body_excerpt || probe.reason)) || 'ошибка');
-            this.blockResults[b.id] = { ok: ok, text: info };
-            this.toast(ok ? ('Подключение OK: ' + info)
-                          : ('Ошибка подключения: ' + info),
-                       ok ? 'ok' : 'err');
+              : ((probe && (probe.user_message || probe.body_excerpt
+                            || probe.reason)) || 'ошибка');
+            this.blockResults[b.id] = {
+              ok: pok, text: pinfo,
+              category: (probe && (probe.error_category
+                                   || probe.category)) || '',
+              user_message: (probe && probe.user_message) || '',
+              latency_ms: (probe && probe.latency_ms) || null,
+              fingerprint: draftFp,
+            };
+            this.toast(pok ? ('Подключение OK: ' + pinfo)
+                           : ('Ошибка подключения: ' + pinfo),
+                       pok ? 'ok' : 'err');
             return;
           }
-          var body = { block: b.id, base_url: '', model: '', api_key: '' };
-          b.fields.forEach(function (f) {
-            var v = self.blockFieldValue(f);
-            if (f.role === 'base_url') body.base_url = v || body.base_url;
-            else if (f.role === 'model') body.model = v || body.model;
-            // UPD3-fix/R31: маску и её композит в пробу не шлём (бэкенд
-            // резолвит сохранённый ключ по block).
-            else if (f.role === 'api_key' && v && !hasSecretMask(v)) body.api_key = v;
-          });
+          var body = {
+            block: b.id,
+            base_url: hasDraft ? draftPayload.base_url : '',
+            model: hasDraft ? draftPayload.model : '',
+            api_key: hasDraft ? draftPayload.api_key : '',
+            draft: hasDraft,
+          };
+          if (b.id === 'transcription' || b.id === 'transcribe_groq') {
+            body.kind = 'stt';
+          } else if (String(b.id || '').indexOf('embeddings') === 0) {
+            body.kind = 'embeddings';
+          }
           var res = await this.api('/api/llm/test', {
             method: 'POST', body: JSON.stringify(body),
           });
           this.blockResults[b.id] = {
             ok: !!res.ok,
-            text: res.ok
-              ? ('OK ' + (res.http_status || '') + ' · ' + (res.latency_ms || 0) + ' мс')
-              : (this.probeFailureLabel ? this.probeFailureLabel(res)
-                                        : (res.error || 'ошибка')),
+            status: res.status,
+            text: res.status === 'configured' ? res.user_message : res.ok
+              ? ('OK ' + (res.http_status || '') + ' · '
+                 + (res.latency_ms || 0) + ' мс'
+                 + (res.model ? (' · ' + res.model) : ''))
+              : (res.user_message
+                 || (selfTest.probeFailureLabel
+                     ? selfTest.probeFailureLabel(res)
+                     : (res.error || 'ошибка'))),
             category: res.error_category || '',
             errorCode: res.error_code || '',
             capabilityReason: res.capability_reason || '',
+            user_message: res.user_message || '',
+            latency_ms: (res.latency_ms != null ? res.latency_ms : null),
+            http_status: res.http_status,
+            request_id: res.request_id || '',
+            retry_after_seconds: (res.retry_after_seconds != null
+              ? res.retry_after_seconds : null),
+            fingerprint: draftFp,
           };
         } catch (e) {
-          // F12 (10.24): серверный detail различается (llm/test 5с, images/test
-          // 10с) — показываем его как есть, без хардкода интервала.
-          var msg = (e && e.message) || 'ошибка';
-          this.blockResults[b.id] = { ok: false, text: msg };
+          var netFrag = adminConnectionResultFragment(e);
+          var msg = netFrag
+            ? ADMIN_CONNECTION_HINT : ((e && e.message) || 'ошибка');
+          this.blockResults[b.id] = Object.assign({
+            ok: false, text: msg, fingerprint: draftFp,
+          }, netFrag || {});
         } finally {
           this.blockTesting[b.id] = false;
           if (typeof this._recordBlockCheck === 'function') {
-            this._recordBlockCheck(b.id, 'connection');
+            this._recordBlockCheck(b.id, 'connection',
+                                   { fingerprint: draftFp });
           }
         }
       },
-      // MINOR-2: тест КОНКРЕТНОГО ключа блока (search_keys:tavily/exa).
+      // MINOR-2: тест КОНКРЕТНОГО ключа блока (search_keys:tavily/exa) —
+      // проверяет видимый черновик ключа (draft), не меняя сохранённый.
       testField: async function (b, f) {
-        if (!b || !f || !f.probeTarget || this.blockTesting[f.probeTarget]) return;
+        if (!b || !f || !f.probeTarget
+            || this.blockTesting[f.probeTarget]) return;
         var target = f.probeTarget;
         this.blockTesting[target] = true;
+        var draftFp = this.blockDraftFingerprint
+          ? this.blockDraftFingerprint(b) : '';
+        var fieldDraft = !!(this.blockHasDraft && this.blockHasDraft(b));
         try {
+          var val = this.blockFieldValue(f);
+          var keyValue = (val && !hasSecretMask(val)) ? val : '';
           var res = await this.api('/api/llm/test', {
             method: 'POST',
             body: JSON.stringify({
               block: target, base_url: '', model: '',
-              // UPD3/R31: маску/композит в пробу не шлём — бэкенд резолвит
-              // сохранённый ключ.
-              api_key: hasSecretMask(this.blockFieldValue(f))
-                ? '' : this.blockFieldValue(f),
+              api_key: fieldDraft ? keyValue : '',
+              draft: fieldDraft,
             }),
           });
           this.blockResults[target] = {
             ok: !!res.ok,
             text: res.ok
-              ? ('OK ' + (res.http_status || '') + ' · ' + (res.latency_ms || 0) + ' мс')
-              : (this.probeFailureLabel ? this.probeFailureLabel(res)
-                                        : (res.error || 'ошибка')),
+              ? ('OK ' + (res.http_status || '') + ' · '
+                 + (res.latency_ms || 0) + ' мс')
+              : (res.user_message
+                 || (this.probeFailureLabel
+                     ? this.probeFailureLabel(res)
+                     : (res.error || 'ошибка'))),
             category: res.error_category || '',
             errorCode: res.error_code || '',
             capabilityReason: res.capability_reason || '',
+            user_message: res.user_message || '',
+            latency_ms: (res.latency_ms != null ? res.latency_ms : null),
+            http_status: res.http_status,
+            request_id: res.request_id || '',
+            retry_after_seconds: (res.retry_after_seconds != null
+              ? res.retry_after_seconds : null),
+            fingerprint: draftFp,
           };
         } catch (e) {
-          var msg = (e && e.status === 429) ? 'Слишком часто — подождите 5 секунд'
-            : ((e && e.message) || 'ошибка');
-          this.blockResults[target] = { ok: false, text: msg };
+          var netFrag = adminConnectionResultFragment(e);
+          var msg = netFrag ? ADMIN_CONNECTION_HINT
+            : ((e && e.status === 429)
+              ? 'Слишком часто — подождите 5 секунд'
+              : ((e && e.message) || 'ошибка'));
+          this.blockResults[target] = Object.assign({
+            ok: false, text: msg, fingerprint: draftFp,
+          }, netFrag || {});
         } finally {
           this.blockTesting[target] = false;
           if (typeof this._recordBlockCheck === 'function') {
-            this._recordBlockCheck(target, 'connection');
+            this._recordBlockCheck(target, 'connection',
+                                   { fingerprint: draftFp });
           }
         }
       },
@@ -36831,13 +38664,15 @@
       //   connection — доступность HTTP/API (эта кнопка);
       //   function   — проверенный вызов/результат функции (если он есть
       //                отдельно; иначе честно говорим, что его нет).
-      _recordBlockCheck: function (blockId, kind) {
+      _recordBlockCheck: function (blockId, kind, extra) {
         if (!blockId) return;
         var res = (this.blockResults || {})[blockId];
         if (!res) return;
         var meta = Object.assign({}, this.blockTestMeta || {});
-        meta[blockId] = { at: Date.now(), kind: kind || 'connection',
-                          ok: !!res.ok, text: res.text || '' };
+        meta[blockId] = Object.assign({
+          at: Date.now(), kind: kind || 'connection',
+          ok: !!res.ok, text: res.text || ''
+        }, extra || {});
         this.blockTestMeta = meta;
       },
       // Метаданные проверки для карточки: сначала целевой подблок (его
@@ -37152,18 +38987,23 @@
         var self = this;
         var draftSnapshot = Object.assign({}, this.blockDrafts || {});
         var saveCompleted = false;
+        this.blockFieldErrors = this.blockFieldErrors || {};
+        this.blockFieldErrors[b.id] = {};
         if (this.blockSaveError) this.blockSaveError[b.id] = '';
         var items = [];
-        var secrets = [];
+        var invalidField = null;
         b.fields.forEach(function (f) {
           var it = self.configItems.find(function (i) { return i.key === f.key; });
           var draft = self.blockDrafts[f.key];
           if (f.secret) {
             // UPD3-fix/R31: маска-сентинел И её композит (`маска+ввод`) НЕ
             // отправляем — иначе перезапишем реальный секрет «остатком» ввода.
-            // F11: собранный секрет уходит отдельным безопасным запросом.
-            if (draft && !hasSecretMask(draft)) {
-              secrets.push({ key: f.key, value: draft });
+            // P0 25.12.2026: новый секрет уходит в ТОМ ЖЕ атомарном пакете
+            // настроек, что адрес/модель/роль (одна транзакция set_many).
+            // Пустой ввод при сохранённом ключе — «оставить как есть».
+            if (draft && String(draft).trim() && !hasSecretMask(draft)) {
+              items.push({ key: f.key, value: String(draft).trim(),
+                           per_chat: it ? it.per_chat : false });
             }
             return;
           }
@@ -37177,33 +39017,28 @@
           else if (it && it.type === 'float') v = parseFloat(v, 10);
           else if (it && it.type === 'bool') v = !!v;
           if (typeof v === 'number' && !isFinite(v)) {
-            self.toast('Некорректное значение: ' + f.key, 'err');
+            invalidField = f;
             return;
           }
           items.push({ key: f.key, value: v, per_chat: perChat });
         });
-        if (!items.length && !secrets.length) {
+        if (invalidField) {
+          this.blockFieldErrors[b.id][invalidField.key] =
+            'Введите корректное числовое значение.';
+          this.toast('Некорректное значение: ' + invalidField.label, 'err');
+          return;
+        }
+        if (!items.length) {
           this.toast('Нет изменений', 'warn');
           return;
         }
         // MODEL-SWAP-02: смена модели/размерности НЕ сохраняется молча.
         // Показываем предупреждение (старая/новая модель + причина) и ждём
-        // явного подтверждения; провайдер/ключ сохраняются как обычно.
+        // явного подтверждения; сохранение остальных полей и ключа — ПОСЛЕ
+        // подтверждения, одним атомарным пакетом (без частичной записи).
         var swapPreview = (typeof this._embedModelSwapGuard === 'function')
           ? await this._embedModelSwapGuard(items) : null;
         if (swapPreview) {
-          this.blockSaving[b.id] = true;
-          try {
-            for (var psi = 0; psi < secrets.length; psi++) {
-              await this.saveProviderSecret(secrets[psi].key,
-                                            secrets[psi].value,
-                                            { scope: 'global' });
-            }
-          } catch (e) {
-            this.toast('Ключ не сохранён: ' + (e.message || e), 'err');
-          } finally {
-            this.blockSaving[b.id] = false;
-          }
           this.embedModelSwapWarn = {
             old_model: swapPreview.old_model,
             old_dims: swapPreview.old_dims,
@@ -37217,15 +39052,11 @@
           };
           return;
         }
+        var preSaveCheckState = (typeof this._blockCheckPreSaveState === 'function')
+          ? this._blockCheckPreSaveState(b) : null;
         this.blockSaving[b.id] = true;
         var persistResult = null;
         try {
-          // F11: секреты — ТОЛЬКО безопасным путём (по одному), никогда в
-          // теле общего запроса. Никакой `keys.*` в items не попадает.
-          for (var si = 0; si < secrets.length; si++) {
-            await this.saveProviderSecret(secrets[si].key, secrets[si].value,
-                                          { scope: 'global' });
-          }
           if (items.length) {
             if (typeof this.persistItems === 'function') {
               // F0.1 (ADR-1025-2 D2): единый write-path — persistItems сам
@@ -37283,8 +39114,14 @@
             if (allOk) {
               this._clearBlockDrafts(b);
               saveCompleted = true;
+              if (typeof this._dismissSaveFailureToasts === 'function') {
+                this._dismissSaveFailureToasts();
+              }
               this.toast('Сохранено: ' + b.title, 'ok');
               await this._preserveScroll(this.loadConfig);
+              if (typeof this._rebaseBlockCheckAfterSave === 'function') {
+                this._rebaseBlockCheckAfterSave(b, preSaveCheckState);
+              }
             } else {
               var badKeys = failedKeys.concat(skippedKeys);
               var names = badKeys.map(function (k) {
@@ -37305,8 +39142,18 @@
                 if (savedKeys.indexOf(k) < 0) nextDrafts[k] = draftSnapshot[k];
               });
               this.blockDrafts = nextDrafts;
+              var reasonTexts = [];
+              (persistResult.failed || []).forEach(function (f) {
+                if (f && typeof f.reason === 'string' && f.reason
+                    && f.reason !== 'conflict'
+                    && reasonTexts.indexOf(f.reason) < 0) {
+                  reasonTexts.push(f.reason);
+                }
+              });
               var errText = 'Сохранено ' + savedN + ' из ' + items.length
                 + '; не сохранено: ' + (names || '—')
+                + (reasonTexts.length
+                  ? '. Причина: ' + reasonTexts.join('; ') : '')
                 + '. Правки сохранены в форме — проверьте ввод и нажмите «Сохранить» ещё раз.';
               this.toast('Сохранено ' + savedN + ' из ' + items.length
                          + '; не сохранено: ' + (names || '—'),
@@ -37317,8 +39164,14 @@
           } else {
             this._clearBlockDrafts(b);
             saveCompleted = true;
+            if (typeof this._dismissSaveFailureToasts === 'function') {
+              this._dismissSaveFailureToasts();
+            }
             this.toast('Сохранено: ' + b.title, 'ok');
             await this._preserveScroll(this.loadConfig);
+            if (typeof this._rebaseBlockCheckAfterSave === 'function') {
+              this._rebaseBlockCheckAfterSave(b, preSaveCheckState);
+            }
           }
           // P0 Vision (D12/P0V-UI-DISPLAY): после сохранения настроек Vision
           // факты секции (провайдер/модель/тип/результат) перечитываются —
@@ -37345,9 +39198,15 @@
             catchMsg = 'Конфликт версии (409) — конфигурация обновлена. Правки в форме сохранены; проверьте значения и повторите сохранение.';
             this.toast('Конфликт версии (409) — конфигурация обновлена', 'warn');
           } else {
-            catchMsg = 'Ошибка сохранения: ' + (e.message || e)
-              + '. Правки сохранены в форме — проверьте ввод и нажмите «Сохранить» ещё раз.';
-            this.toast('Ошибка сохранения: ' + (e.message || e), 'err');
+            var saveErrText = humanActionErrorText(e, 'ошибка');
+            if (saveErrText === ADMIN_CONNECTION_HINT) {
+              catchMsg = ADMIN_CONNECTION_HINT + ' Правки сохранены в форме — проверьте соединение и повторите сохранение.';
+              this.toast(ADMIN_CONNECTION_HINT, 'err');
+            } else {
+              catchMsg = 'Ошибка сохранения: ' + saveErrText
+                + '. Правки сохранены в форме — проверьте ввод и нажмите «Сохранить» ещё раз.';
+              this.toast('Ошибка сохранения: ' + saveErrText, 'err');
+            }
           }
           if (!saveCompleted) {
             // Never reload configs on a failed block save: reload clears
@@ -37423,7 +39282,13 @@
           // ASAP 7 F5 (P7-C-6): re-fetch списка чатов при открытии селектора
           // — новый чат появляется без переоткрытия MiniApp; stale saved-id
           // чистится внутри loadAccessCtx (контракт C8 сохранён).
-          this.loadAccessCtx();
+          var selfScope = this;
+          this.loadAccessCtx().then(function (res) {
+            if (res && res.failed) return;
+            if (typeof selfScope.loadChatDisplayInfo === 'function') {
+              selfScope.loadChatDisplayInfo();
+            }
+          });
           this.ensureScopeAvatars();
           this.positionScopePanel();
         } else {
@@ -37939,6 +39804,7 @@
           this.loadRoles();
           if (typeof this.loadLocalAdmins === 'function') this.loadLocalAdmins();
           if (this.isGlobalAdmin) this.loadMatrix();   // T-1130
+          if (typeof this.loadChatLinks === 'function') this.loadChatLinks();
         }
         // 3.10: «Лор чатов» — при первом показе грузим список чатов (для
         // ролей с секцией; per-chat админы уже прошли probe в mounted).
@@ -46792,21 +48658,43 @@
           var pre = (typeof window !== 'undefined') ? window.__adminbotBootMe : null;
           if (pre && typeof pre.then === 'function') {
             window.__adminbotBootMe = null;
-            var preData = await pre;
-            if (preData) {
-              this.me = preData;
+            var preOutcome = await pre;
+            if (preOutcome && preOutcome.__adminbotBootFetch) {
+              if (preOutcome.ok && preOutcome.data) {
+                this.me = preOutcome.data;
+                this.authError = null;
+                this.refreshMeAvatar();
+                return;
+              }
+              if (preOutcome.status === 0) {
+                var preErr = new ApiError(0, preOutcome.timeout
+                  ? 'timeout' : 'network');
+                preErr.aborted = !!preOutcome.aborted;
+                preErr.timeout = !!preOutcome.timeout;
+                throw preErr;
+              }
+              // Non-zero HTTP status/malformed body → api() below for exact
+              // 401 detail/authLocked semantics.
+            } else if (preOutcome) {
+              this.me = preOutcome;
               this.authError = null;
               this.refreshMeAvatar();
               return;
             }
           }
-          this.me = await this.api('/api/me');
+          this.me = await this.api('/api/me', {
+            timeoutMs: _ADMINBOT_BOOT_REQUEST_TIMEOUT_MS
+          });
           this.authError = null;
           // UI-полировка TMA: свежий аватар (CDN photo_url / blob-прокси);
           // после ошибок поле сбрасывается — img может появиться вновь
           this.refreshMeAvatar();
         } catch (e) {
-          if (e.status === 401) { /* authError уже выставлен */ }
+          if (e && e.status === 401) {
+            /* authError уже выставлен (missing/invalid init data) */
+          } else if (typeof this._bootAuthFailureMessage === 'function') {
+            this.authError = this._bootAuthFailureMessage(e);
+          }
           this.me = null;
         }
       },
@@ -47619,6 +49507,10 @@
             });
             if (!inScope(epoch)) continue;            // устаревший scope
             if (resp && resp.revalidated) revalidated = true;
+            Object.keys((resp && resp.secret_states) || {}).forEach(function (k) {
+              var item = self._findConfigItem(k);
+              if (item && item.secret) item.value = resp.secret_states[k];
+            });
             if (resp && resp.updated_at && !grp.isGlobal) {
               this.configChatUpdatedAt = resp.updated_at;
             }
@@ -47626,7 +49518,9 @@
               saved.push(grp.items[s].key);
             }
           } catch (e) {
-            var detail = (e && e.message) || null;
+            var netDetail = adminConnectionResultFragment(e);
+            var detail = netDetail
+              ? ADMIN_CONNECTION_HINT : ((e && e.message) || null);
             var isConflict = (e && e.status === 409 && detail
                               && detail.code === 'conflict');
             var conflicting = isConflict
@@ -47681,7 +49575,7 @@
               // F0.1 (ревью): черновик пользователя НЕ уничтожаем — после
               // loadConfig() возвращаем его в элемент (серверное значение
               // остаётся прочитанным, но поле снова dirty и подсвечено conflict).
-              if (serverItem
+              if (serverItem && !serverItem.secret
                   && Object.prototype.hasOwnProperty.call(drafts, cf.key)) {
                 var rawDraft = drafts[cf.key];
                 if (rawDraft !== undefined) {
@@ -47897,6 +49791,39 @@
       isSecretMask: function (v) { return isSecretMask(v); },
       // UPD3-fix: композит `маска+ввод` тоже должен распознаваться как маска.
       hasSecretMask: function (v) { return hasSecretMask(v); },
+      secretWriteItem: function (item) {
+        return { key: item.key, per_chat: item.per_chat,
+                 value: String(this.keyDrafts[item.key] || '').trim() };
+      },
+      applySecretWrite: function (items, result) {
+        var self = this;
+        if (!this.secretSaveErrors || typeof this.secretSaveErrors !== 'object') {
+          this.secretSaveErrors = {};
+        }
+        function humanReason(reason) {
+          var r = String(reason == null ? '' : reason).trim();
+          if (!r) return 'Не удалось сохранить. Повторите попытку.';
+          if (r === 'conflict') {
+            return 'Настройки изменились в другом месте. Проверьте значения и сохраните ещё раз.';
+          }
+          if (r === 'partial_save') return 'Настройки не сохранены. Повторите попытку.';
+          if (r === 'permsoc-global') return 'Эти настройки меняются только в выбранном чате.';
+          if (/^[a-z0-9_.-]+$/.test(r)) return 'Не удалось сохранить. Повторите попытку.';
+          return r;
+        }
+        (items || []).forEach(function (it) {
+          var error = ((result && result.failed) || []).find(function (f) {
+            return f && f.key === it.key;
+          });
+          if (error) {
+            self.secretSaveErrors[it.key] = humanReason(error.reason);
+          } else if (((result && result.saved) || []).indexOf(it.key) >= 0) {
+            if ((self.keyDrafts[it.key] || '').trim() === it.value) {
+              self.onKeyDraft(it, '');
+            }
+          }
+        });
+      },
       saveKeyItem: async function (item, silent) {
         var value = (this.keyDrafts[item.key] || '').trim();
         var isGlobal = item.per_chat === false;
@@ -47992,6 +49919,7 @@
       },
       checkRandomConnection: async function (item, provider) {
         if (this.randomCheckBusy) return null;
+        var seq = this.randomCheckSeq;
         this.randomCheckBusy = true;
         this.randomCheck = null;
         this.randomCheckProvider = provider || 'anu';
@@ -48006,7 +49934,7 @@
             body: JSON.stringify({ key: draft, provider: provider || 'anu' }),
             global: true,
           });
-          if (token !== ((typeof this.randomUiToken === 'function')
+          if (seq !== this.randomCheckSeq || token !== ((typeof this.randomUiToken === 'function')
               ? this.randomUiToken() : '')) return null;
           this.randomCheck = res || {};
           if (typeof this._applyRandomCheckResult === 'function') {
@@ -48024,10 +49952,10 @@
           }
           return res;
         } catch (e) {
-          if (token !== ((typeof this.randomUiToken === 'function')
+          if (seq !== this.randomCheckSeq || token !== ((typeof this.randomUiToken === 'function')
               ? this.randomUiToken() : '')) return null;
           this.randomCheck = { healthy: false, blocker: 'client_error',
-                               reason: (e && e.message) || String(e) };
+                               reason: humanActionErrorText(e, 'Проверка не удалась.') };
           return null;
         } finally {
           this.randomCheckBusy = false;
@@ -48038,9 +49966,11 @@
       // R1: для IBM тот же правило — старый «доступ подтверждён»,
       // «получение подтверждено» и last_error относятся к другому значению.
       onKeyDraft: function (item, value) {
-        this.keyDrafts[item.key] = value;
         if (!item) return;
+        this.keyDrafts[item.key] = value;
+        if (this.secretSaveErrors) delete this.secretSaveErrors[item.key];
         if (item.key === 'keys.random_quantum_api_key') {
+          this.randomCheckSeq = (this.randomCheckSeq || 0) + 1;
           this.randomCheck = null;
         }
         if (item.key === 'keys.random_ibm_api_key'
@@ -49873,9 +51803,12 @@
           this.toast('Введите новый API key или CRN', 'warn');
           return false;
         }
-        var ok = true;
-        if (keyDraft && keyItem) ok = (await this.saveKeyItem(keyItem)) && ok;
-        if (crnDraft && crnItem) ok = (await this.saveKeyItem(crnItem)) && ok;
+        var selfIbm = this;
+        var items = [keyDraft && keyItem, crnDraft && crnItem]
+          .filter(Boolean).map(function (it) { return selfIbm.secretWriteItem(it); });
+        var res = await this.persistItems(items);
+        this.applySecretWrite(items, res);
+        var ok = res.state === 'saved' && !res.failed.length && !res.skipped.length;
         if (ok) {
           // Новое сохранённое значение: старые check/smoke/last_error
           // относятся к прежнему credential. Состояние — «сохранён, не
@@ -50638,14 +52571,43 @@
       //   * иначе → F0 write-path empty-write: `persistItems([{key,value:'',…}])`
       //     → global POST /api/config. Пусто = «не настроен» (`_mask_secret`).
       // `DELETE /api/config/chat/{key}` НЕ используем (это сброс override).
+      _clearBlockResultsForKey: function (key) {
+        var self = this;
+        var ids = [];
+        function scan(block) {
+          if (!block) return;
+          var all = (block.fields || []).slice();
+          (block.subBlocks || []).forEach(function (sb) {
+            all = all.concat((sb && sb.fields) || []);
+            if (sb && (sb.fields || []).some(function (f) {
+              return f && f.key === key;
+            })) ids.push(sb.id);
+          });
+          if (all.some(function (f) { return f && f.key === key; })) {
+            ids.push(block.id);
+          }
+        }
+        (this.providerBlocks || []).forEach(scan);
+        if (!ids.length) return;
+        ids.forEach(function (id) {
+          if (self.blockResults && self.blockResults[id]) {
+            self.blockResults = Object.assign({}, self.blockResults);
+            delete self.blockResults[id];
+          }
+          if (self.blockTestMeta && self.blockTestMeta[id]) {
+            self.blockTestMeta = Object.assign({}, self.blockTestMeta);
+            delete self.blockTestMeta[id];
+          }
+        });
+      },
       deleteKeyItem: async function (item) {
         var key = (typeof item === 'string') ? item : (item && item.key);
         if (!key) return false;
         var it = (typeof this._findConfigItem === 'function')
           ? this._findConfigItem(key) : null;
         var title = (item && item.title) || (it && it.title) || key;
-        if (!window.confirm('Удалить секрет «' + title + '»? Ключ станет '
-                            + '«не настроен», отменить нельзя.')) {
+        if (!window.confirm('Отозвать ключ «' + title + '»? Сохранённый '
+                            + 'ключ будет удалён, отменить нельзя.')) {
           return false;
         }
         try {
@@ -50666,7 +52628,15 @@
               { operationId: opId, silent: true });
             if (!res || res.state !== 'saved'
                 || (res.failed || []).length || (res.skipped || []).length) {
-              this.toast('Не удалось удалить: ' + title, 'err');
+              var failReason = ((res && res.failed) || []).map(function (f) {
+                return String((f && f.reason) || '').trim();
+              }).filter(Boolean)[0] || '';
+              if (failReason.indexOf('Не удалось связаться с админкой') >= 0) {
+                this.toast(ADMIN_CONNECTION_HINT, 'err');
+              } else {
+                this.toast('Не удалось удалить: ' + title
+                  + (failReason ? ' — ' + failReason : ''), 'err');
+              }
               return false;
             }
           } else {
@@ -50679,8 +52649,13 @@
             });
           }
           if (this.keyDrafts) delete this.keyDrafts[key];
+          if (this.secretSaveErrors) delete this.secretSaveErrors[key];
+          if (key === 'keys.random_quantum_api_key') { this.randomCheck = null; this.randomCheckSeq++; }
           if (this.blockDrafts) delete this.blockDrafts[key];
-          this.toast('Удалено: ' + title, 'ok');
+          if (typeof this._clearBlockResultsForKey === 'function') {
+            this._clearBlockResultsForKey(key);
+          }
+          this.toast('Ключ отозван: ' + title, 'ok');
           if (typeof this._preserveScroll === 'function' && this.loadConfig) {
             await this._preserveScroll(this.loadConfig);
           }
@@ -50692,9 +52667,22 @@
             this.randomIbmStale = true;
             if (typeof this.loadStatus === 'function') await this.loadStatus();
           }
+          if (key.indexOf('models.') === 0 || key.indexOf('keys.') === 0) {
+            if (typeof this.loadTextRouting === 'function') {
+              try { await this.loadTextRouting(); } catch (eRoute) {}
+            }
+          }
+          if (key.indexOf('vision') >= 0) {
+            this._visionStateAt = 0;
+            if (typeof this.maybeLoadVisionState === 'function') {
+              this.maybeLoadVisionState();
+            }
+          }
           return true;
         } catch (e) {
-          this.toast('Ошибка удаления: ' + ((e && e.message) || e), 'err');
+          var delMsg = humanActionErrorText(
+            e, 'Не удалось удалить: ' + title);
+          this.toast('Ошибка удаления: ' + delMsg, 'err');
           return false;
         }
       },
@@ -50741,6 +52729,54 @@
         if (detail === 'missing init data') return 'missing';
         if (detail === 'invalid init data') return 'invalid';
         return 'unknown';
+      },
+      // Boot-stage errors: name the concrete failed request stage instead of a
+      // generic connection hint, and keep the existing retry button useful.
+      _bootAuthFailureMessage: function (err) {
+        var status = (err && typeof err.status === 'number') ? err.status : 0;
+        var timedOut = !!(err && (err.timeout || err.aborted));
+        if (status >= 500) {
+          return 'Не удалось проверить вход: сервер временно недоступен '
+            + '(HTTP ' + status + ', этап: данные пользователя). Нажмите '
+            + '«Попробовать снова».';
+        }
+        if (status > 0) {
+          return 'Не удалось проверить вход: сервер отклонил запрос '
+            + '(HTTP ' + status + ', этап: данные пользователя). Нажмите '
+            + '«Попробовать снова».';
+        }
+        if (timedOut) {
+          return 'Не удалось проверить вход: сервер не ответил вовремя '
+            + '(этап: данные пользователя). Проверьте соединение и нажмите '
+            + '«Попробовать снова».';
+        }
+        return 'Не удалось проверить вход: нет связи с сервером '
+          + '(этап: данные пользователя). Проверьте соединение и нажмите '
+          + '«Попробовать снова».';
+      },
+      _bootAccessFailureMessage: function (stage, err) {
+        var stageLabel = stage === '/api/access/chats'
+          ? 'список чатов' : 'права пользователя';
+        var status = (err && typeof err.status === 'number') ? err.status : 0;
+        var timedOut = !!(err && (err.timeout || err.aborted));
+        if (status >= 500) {
+          return 'Не удалось получить доступы: сервер временно недоступен '
+            + '(HTTP ' + status + ', этап: ' + stageLabel + '). Нажмите '
+            + '«Попробовать снова».';
+        }
+        if (status > 0) {
+          return 'Не удалось получить доступы: сервер отклонил запрос '
+            + '(HTTP ' + status + ', этап: ' + stageLabel + '). Нажмите '
+            + '«Попробовать снова».';
+        }
+        if (timedOut) {
+          return 'Не удалось получить доступы: сервер не ответил вовремя '
+            + '(этап: ' + stageLabel + '). Проверьте соединение и нажмите '
+            + '«Попробовать снова».';
+        }
+        return 'Не удалось получить доступы: нет связи с сервером '
+          + '(этап: ' + stageLabel + '). Проверьте соединение и нажмите '
+          + '«Попробовать снова».';
       },
       accessErrorTitle: function (status, cause) {
         if (status === 401) {
@@ -54264,6 +56300,19 @@
         }
         var rows = [providerRow('Основная LLM', 'llm_functions'),
                     providerRow('Embeddings', 'embeddings')];
+        // P0 §7: фактическое состояние маршрута (работает резерв) в разделе
+        // статуса — тот же источник, что и в карточках/форме.
+        var rt = (self.statusData && self.statusData.llm_runtime) || null;
+        if (!rt && self.runtimeRouting) rt = self.runtimeRouting;
+        if (rt && rt.active === 'reserve' && rt.active_reserve) {
+          var rtText = String(rt.model || rt.reserve_model || 'резервная модель');
+          var rtReason = String(rt.reason_message || '').trim();
+          rows.push({
+            label: 'Работает резерв',
+            glyph: '↺', cls: 'badge-warn',
+            text: rtText + (rtReason ? ' · основная недоступна: ' + rtReason : ''),
+          });
+        }
         var r = this.randomSource;
         if (!this.statusData || !r.ready) {
           rows.push({ label: 'Quantum', glyph: '—', cls: 'badge-muted',
@@ -67030,12 +69079,13 @@
       + '</div>',
   });
 
-  // ═══ F9 (10.25, ADR-1025-22 D1/D3/D4): единый компонент секрет-поля ═══════
-  // Маска — DISPLAY-индикатор (не значение input, §50/R17): заголовок → тех.
-  // ключ → описание → индикатор → пустой password-инпут + reveal →
-  // «Заменить»/«Удалить». Zero-build (template: #secret-field-tpl), без
-  // библиотек. Используется и для generic-ключей (`scope='global'`), и для
-  // provider-блоков, и для BYOK (`scope='chat'`).
+  // ═══ P0 25.12.2026: единый компонент API-ключа (вместо старой плашки). ═══
+  // Одно поле: сохранённый ключ показывается маской ВНУТРИ поля (реальный
+  // секрет не возвращается браузеру), новый ввод заменяет маску и по
+  // умолчанию скрыт; иконка глаза — только для временного просмотра нового
+  // значения. Отдельной плашки, «Заменить» и «Удалить» в стандартной форме
+  // нет. Отзыв ключа — отдельный подтверждаемый механизм в управлении
+  // подключением/чатом. Zero-build (template: #secret-field-tpl).
   app.component('secret-field', {
     name: 'secret-field',
     inject: ['root'],
@@ -67048,38 +69098,196 @@
       draft: { type: String, default: '' },
       scope: { type: String, default: 'global' },
       disabled: { type: Boolean, default: false },
-      placeholder: { type: String, default: 'Ключ…' },
-      replaceLabel: { type: String, default: 'Заменить' },
+      placeholder: { type: String, default: 'Введите API-ключ' },
+      error: { type: String, default: '' },
+      revokeable: { type: Boolean, default: false },
+      revokeLabel: { type: String, default: 'Отозвать ключ' },
     },
     data: function () {
-      return { reveal: false };
+      return { reveal: false, focused: false };
     },
     computed: {
-      // D1/D3: display-индикатор — `••••••••last4` / «Ключ установлен» /
-      // «Не настроен». Значение поля НИКОГДА не равно маске.
-      // L-F9S-1: единый источник форматирования — `secretDisplayOf`
-      // (дубль строки маски устранён; display-строка, не значение input).
       maskText: function () {
+        // Полная визуальная маска sufficient, если last4 не задан; это
+        // по-прежнему представитель состояния, а не значение секрета.
+        if (this.configured && !this.last4) {
+          return '\u2022\u2022\u2022\u2022\u2022\u2022\u2022\u2022';
+        }
         return secretDisplayOf({ configured: this.configured, last4: this.last4 })
           .maskText;
       },
-      inputType: function () { return this.reveal ? 'text' : 'password'; },
-      deleteLabel: function () {
-        return this.scope === 'chat' ? 'Удалить ключ чата' : 'Удалить';
+      hasNewValue: function () {
+        var v = String(this.draft == null ? '' : this.draft);
+        return v !== '' && !hasSecretMask(v);
+      },
+      // Маска — безопасное визуальное представление (не секрет). Новый ввод
+      // скрыт, пока пользователь не попросит показать его глазом.
+      inputType: function () {
+        return (this.hasNewValue && !this.reveal) ? 'password' : 'text';
+      },
+      displayValue: function () {
+        if (this.hasNewValue) return this.draft;
+        return this.configured ? this.maskText : '';
+      },
+      canReveal: function () { return this.hasNewValue && !this.disabled; },
+      effectivePlaceholder: function () {
+        return this.placeholder || 'Введите API-ключ';
       },
     },
+    watch: {
+      draft: function (v) { if (!v) this.reveal = false; },
+      configured: function () { this.reveal = false; },
+    },
     methods: {
+      onFocus: function (e) {
+        this.focused = true;
+        // Выделяем маску целиком: первый введённый/вставленный символ
+        // заменяет её, а не дописывается к ней.
+        var el = (e && e.target) || this.$refs.secretInput;
+        if (el && !this.hasNewValue && typeof el.select === 'function') {
+          try { el.select(); } catch (eSel) { /* noop */ }
+        }
+      },
+      onBlur: function (e) {
+        this.focused = false;
+        var mask = (this.configured && this.maskText && !this.hasNewValue)
+          ? String(this.maskText) : '';
+        var el = (e && e.target) || this.$refs.secretInput;
+        if (el && mask && el.value !== mask) {
+          try { el.value = mask; } catch (eBlur) { /* noop */ }
+        }
+      },
+      _applyNewSecretInput: function (text, el) {
+        var raw = String(text == null ? '' : text).replace(/[\r\n]+/g, '');
+        var mask = (this.configured && this.maskText)
+          ? String(this.maskText) : '';
+        if (hasSecretMask(raw)) {
+          if (el && mask) {
+            try { el.value = mask; } catch (_e) { /* noop */ }
+          }
+          this.reveal = false;
+          this.$emit('update:draft', '');
+          return;
+        }
+        if (el) {
+          try {
+            el.value = raw;
+            if (typeof el.setSelectionRange === 'function') {
+              el.setSelectionRange(raw.length, raw.length);
+            }
+          } catch (_e) { /* noop */ }
+        }
+        // Ввод поверх маски — новый ключ по умолчанию скрыт; последующий
+        // ввод в уже начатое значение сохраняет выбранный пользователем
+        // режим показа.
+        this.reveal = false;
+        this.$emit('update:draft', raw);
+      },
+      onBeforeInput: function (e) {
+        if (!e) return;
+        var mask = (this.configured && this.maskText && !this.hasNewValue)
+          ? String(this.maskText) : '';
+        if (!mask) return;
+        var el = e.target || this.$refs.secretInput;
+        if (!el || String(el.value == null ? '' : el.value) !== mask) return;
+        var inputType = String(e.inputType || '');
+        if (/^(delete|history)/i.test(inputType)) {
+          if (typeof e.preventDefault === 'function') e.preventDefault();
+          try { el.value = mask; } catch (_e) { /* noop */ }
+          return;
+        }
+        if (!/^insert/i.test(inputType)) return;
+        var text = null;
+        if (typeof e.data === 'string' && e.data !== '') {
+          text = e.data;
+        } else if (e.dataTransfer
+                   && typeof e.dataTransfer.getData === 'function') {
+          try { text = e.dataTransfer.getData('text/plain'); }
+          catch (_e2) { text = null; }
+        }
+        if (text === null || text === undefined || text === '') {
+          // Clipboard paste without inline data is handled by onPaste;
+          // line-break/empty edits must not turn the mask into a new key.
+          if (inputType !== 'insertFromPaste'
+              && typeof e.preventDefault === 'function') {
+            e.preventDefault();
+          }
+          return;
+        }
+        if (typeof e.preventDefault === 'function') e.preventDefault();
+        this._applyNewSecretInput(String(text), el);
+      },
+      onPaste: function (e) {
+        if (!e) return;
+        var mask = (this.configured && this.maskText && !this.hasNewValue)
+          ? String(this.maskText) : '';
+        if (!mask) return;
+        var el = e.target || this.$refs.secretInput;
+        if (!el || String(el.value == null ? '' : el.value) !== mask) return;
+        var text = '';
+        try {
+          if (e.clipboardData
+              && typeof e.clipboardData.getData === 'function') {
+            text = e.clipboardData.getData('text/plain') || '';
+            if (!text) text = e.clipboardData.getData('text') || '';
+          }
+        } catch (_e) { text = ''; }
+        if (!text) return;
+        if (typeof e.preventDefault === 'function') e.preventDefault();
+        this._applyNewSecretInput(String(text), el);
+      },
       onInput: function (e) {
-        this.$emit('update:draft', e && e.target ? e.target.value : '');
+        var target = e && e.target ? e.target : null;
+        var raw = target
+          ? String(target.value == null ? '' : target.value) : '';
+        var mask = (this.configured && this.maskText && !this.hasNewValue)
+          ? String(this.maskText) : '';
+        if (mask) {
+          var inputType = String((e && e.inputType) || '');
+          var data = (e && typeof e.data === 'string') ? e.data : null;
+          if (/^(delete|history)/i.test(inputType)) {
+            raw = '';
+            if (target) {
+              try { target.value = mask; } catch (_e) { /* noop */ }
+            }
+          } else if (raw === '' || raw === mask) {
+            raw = '';
+            if (target && target.value !== mask) {
+              try { target.value = mask; } catch (_e) { /* noop */ }
+            }
+          } else if (data !== null && data !== '' && hasSecretMask(raw)) {
+            // Browser supplied exact inserted text while the mask was shown.
+            raw = data;
+            if (target && target.value !== raw) {
+              try { target.value = raw; } catch (_e) { /* noop */ }
+            }
+          } else if (hasSecretMask(raw)) {
+            raw = maskEditedInputValue(mask, raw);
+            if (target) {
+              var restore = raw === '' ? mask : raw;
+              if (target.value !== restore) {
+                try { target.value = restore; } catch (_e) { /* noop */ }
+              }
+            }
+          }
+        }
+        if (hasSecretMask(raw)) {
+          raw = '';
+          if (mask && target) {
+            try { target.value = mask; } catch (_e) { /* noop */ }
+          }
+        }
+        this.reveal = this.reveal && raw !== '';
+        this.$emit('update:draft', raw);
       },
-      // Замена = ввод нового значения + SaveBar; кнопка лишь фокусирует поле.
-      replace: function () {
-        var el = this.$refs.secretInput;
-        if (el && typeof el.focus === 'function') el.focus();
-        this.$emit('replace');
+      toggleReveal: function () {
+        if (!this.canReveal) return;
+        this.reveal = !this.reveal;
       },
-      onDelete: function () { this.$emit('delete'); },
-      toggleReveal: function () { this.reveal = !this.reveal; },
+      onRevoke: function () {
+        if (this.disabled) return;
+        this.$emit('revoke');
+      },
       iconGlyph: function (name) {
         if (this.root && typeof this.root.iconGlyph === 'function') {
           return this.root.iconGlyph(name);
@@ -67095,6 +69303,129 @@
   // второй механизм настроек: значение уходит через saveConfigItem (тот же
   // POST /api/config), ключ/заголовок — из существующего ParamSpec.
   // `data-cfg-key` = каталоговый ключ (проверяется e2e/скриншотами).
+  // ═══ P0 25.12.2026: выбор модели из списка провайдера (с поиском). ═══════
+  // Список запрашивается только по явному нажатию, по видимому черновику
+  // формы (black URL/key) и не меняет сохранённую конфигурацию. Ручной ввод
+  // модели остаётся основным полем; выбор лишь подставляет идентификатор.
+  app.component('model-picker', {
+    name: 'model-picker',
+    inject: ['root'],
+    props: {
+      baseUrl: { type: String, default: '' },
+      apiKey: { type: String, default: '' },
+      block: { type: String, default: '' },
+      provider: { type: String, default: '' },
+      purpose: { type: String, default: 'chat' },
+      label: { type: String, default: 'Выбрать из списка' },
+      disabled: { type: Boolean, default: false },
+    },
+    data: function () {
+      return {
+        open: false,
+        loading: false,
+        loaded: false,
+        models: [],
+        filter: '',
+        errorMessage: '',
+      };
+    },
+    computed: {
+      filteredModels: function () {
+        var q = String(this.filter || '').trim().toLowerCase();
+        var list = Array.isArray(this.models) ? this.models : [];
+        if (!q) return list;
+        return list.filter(function (m) {
+          return String(m || '').toLowerCase().indexOf(q) >= 0;
+        });
+      },
+      showEmpty: function () {
+        return this.loaded && !this.loading && !this.errorMessage
+          && !this.models.length;
+      },
+    },
+    watch: {
+      baseUrl: function () { this._reset(); },
+      apiKey: function () { this._reset(); },
+      block: function () { this._reset(); },
+      provider: function () { this._reset(); },
+    },
+    methods: {
+      _reset: function () {
+        this.open = false;
+        this.loading = false;
+        this.loaded = false;
+        this.models = [];
+        this.filter = '';
+        this.errorMessage = '';
+      },
+      toggle: function () {
+        if (this.disabled || this.loading) return;
+        if (this.open) { this.open = false; return; }
+        this.open = true;
+        if (!this.loaded) this.loadModels();
+        else this.focusSearch();
+      },
+      loadModels: async function () {
+        if (this.loading) return;
+        var base = String(this.baseUrl || '').trim();
+        if (!base && this.purpose !== 'embeddings') {
+          this.errorMessage = 'Сначала укажите адрес сервера.';
+          return;
+        }
+        this.loading = true;
+        this.errorMessage = '';
+        var apiKey = String(this.apiKey || '').trim();
+        if (apiKey && hasSecretMask(apiKey)) apiKey = '';
+        try {
+          var res = await this.root.api('/api/llm/models', {
+            method: 'POST',
+            body: JSON.stringify({
+              block: this.block || '',
+              base_url: base,
+              api_key: apiKey,
+              provider: this.provider || '',
+              purpose: this.purpose || 'chat',
+              draft: true,
+            }),
+          });
+          if (res && res.ok) {
+            this.models = Array.isArray(res.models) ? res.models : [];
+            this.loaded = true;
+            this.focusSearch();
+          } else {
+            this.errorMessage = (res && (res.user_message || res.error))
+              || 'Не удалось получить список моделей';
+            this.models = [];
+            this.loaded = false;
+          }
+        } catch (e) {
+          this.errorMessage = humanActionErrorText(
+            e, 'Не удалось получить список моделей');
+        } finally {
+          this.loading = false;
+        }
+      },
+      retry: function () { this.loadModels(); },
+      pick: function (id) {
+        this.$emit('pick', String(id));
+        this.open = false;
+      },
+      close: function () { this.open = false; },
+      focusSearch: function () {
+        var self = this;
+        if (typeof this.$nextTick === 'function') {
+          this.$nextTick(function () {
+            if (self.$refs && self.$refs.search
+                && typeof self.$refs.search.focus === 'function') {
+              self.$refs.search.focus();
+            }
+          });
+        }
+      },
+    },
+    template: '#model-picker-tpl',
+  });
+
   app.component('qrng-field', {
     name: 'qrng-field',
     props: {

@@ -139,31 +139,26 @@ function makeBlockCtx(drafts, opts) {
     });
     await methods.saveBlock.call(ctx, imageBlock);
 
-    const keyCalls = ctx.calls.filter((c) => c.url === '/api/config/keys/own');
-    assert.strictEqual(keyCalls.length, 1,
-      'F11: image-ключ → ровно один PUT на safe-эндпоинт');
-    const kc = keyCalls[0];
-    assert.strictEqual(kc.opts.method, 'PUT', 'F11: safe-эндпоинт — PUT');
-    assert.strictEqual(kc.opts.global, true,
-      'F11: global:true (без X-Chat-Id)');
-    const kbody = JSON.parse(kc.opts.body);
-    assert.deepStrictEqual(kbody, {
-      key_name: 'keys.image_api_key', value: 'sk-image-REAL-VALUE',
-      scope: 'global',
-    }, 'F11: тело safe-запроса {key_name,value,scope:global}');
-
-    // секрет НЕ попал ни в один общий POST /api/config.
+    // P0 25.12.2026: ключ и параметры подключения сохраняются ОДНИМ
+    // атомарным пакетом /api/config (без отдельного safe-запроса, иначе
+    // адрес и ключ могли разойтись при ошибке).
+    assert.strictEqual(
+      ctx.calls.filter((c) => c.url === '/api/config/keys/own').length, 0,
+      'P0: отдельный safe-запрос для ключа при сохранении блока не нужен');
     const configCalls = ctx.calls.filter((c) => c.url === '/api/config');
-    configCalls.forEach((c) => {
-      assert.strictEqual(c.opts.body.indexOf('keys.image_api_key'), -1,
-        'F11: keys.image_api_key НЕ в общем POST');
-      assert.strictEqual(c.opts.body.indexOf('sk-image-REAL-VALUE'), -1,
-        'F11: raw-значение НЕ в общем POST');
-    });
-    // непустой общий POST всё же ушёл (base_url — глобальный не-секрет).
-    assert.ok(configCalls.length >= 1, 'F11: не-секретные поля сохраняются');
-    assert.strictEqual(ctx.calls.length, 2,
-      'F11: ровно 2 запроса — safe-ключ + общий конфиг');
+    assert.strictEqual(configCalls.length, 1,
+      'P0: ровно один атомарный POST /api/config');
+    assert.strictEqual(configCalls[0].opts.global, true,
+      'P0: глобальный пакет настроек');
+    const body = JSON.parse(configCalls[0].opts.body);
+    const keyItem = body.items.find((i) => i.key === 'keys.image_api_key');
+    const baseItem = body.items.find((i) => i.key === 'models.image_base_url');
+    assert.ok(keyItem && baseItem,
+      'P0: ключ и адрес в одном пакете (атомарность)');
+    assert.strictEqual(keyItem.value, 'sk-image-REAL-VALUE',
+      'P0: новый ключ уходит в пакете');
+    assert.strictEqual(ctx.calls.length, 1,
+      'P0: ровно один запрос на сохранение блока');
   }
 
   // ── 2) Маска/композит → 0 запросов (R31 guard) ──────────────────────────
@@ -266,19 +261,19 @@ function makeBlockCtx(drafts, opts) {
       'F11: черновик очищен');
   }
 
-  // ── 6) Kill-switch OFF → прежняя (сбойная) маршрутизация секрета ────────
+  // ── 6) Kill-switch OFF → единый атомарный путь сохраняется ──────────────
   {
     const ctx = makeBlockCtx({ 'keys.image_api_key': 'sk-off-flag' },
       { uiFlags: { BYOK_IMAGE_KEY_ENABLED: false } });
     await methods.saveBlock.call(ctx, imageBlock);
     assert.strictEqual(
       ctx.calls.filter((c) => c.url === '/api/config/keys/own').length, 0,
-      'F11 OFF: safe-эндпоинт не вызывается');
+      'P0 OFF: отдельный safe-эндпоинт не вызывается');
     const cfg = ctx.calls.filter((c) => c.url === '/api/config');
     assert.strictEqual(cfg.length, 1,
-      'F11 OFF: прежний POST /api/config');
+      'P0 OFF: единый POST /api/config');
     assert.ok(cfg[0].opts.body.indexOf('keys.image_api_key') >= 0,
-      'F11 OFF: прежняя маршрутизация секрета');
+      'P0 OFF: ключ в том же атомарном пакете');
   }
 
   // ── 7) Контракт saveProviderSecret: scope:'chat' → per-chat BYOK ────────

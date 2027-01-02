@@ -1,0 +1,79 @@
+INDEPENDENT EXECUTOR CLEAN CHECK — Adminbot 2.58.392 delta bb6ea993
+Date (UTC): 2027-01-02T08:49:18Z
+Candidate: bb6ea993003ed7889c8e61131331c97a3129890e
+Branch: release/2.58.392-p0
+Worktree: /scratch/worktrees/b09e23f3a1543f6e/P0-ADMIN-RELEASE-2027-01-02-7d94947277c7-d4e7e2d0
+Venv: /scratch/r05-venv312
+
+NOTE: at read time this exact evidence path already contained a report dated 08:49
+from an earlier/concurrent executor run (same HEAD, same pass counts, different
+timings). This file records my own independently executed checks below.
+
+1. IDENTITY / CLEANLINESS
+- git rev-parse HEAD: bb6ea993003ed7889c8e61131331c97a3129890e (matches candidate)
+- git branch --show-current: release/2.58.392-p0
+- git status --short before runs: (empty; clean)
+- git ls-remote origin refs/heads/release/2.58.392-p0:
+  bb6ea993003ed7889c8e61131331c97a3129890e	refs/heads/release/2.58.392-p0 (matches)
+- git diff --stat 92b46f6f6..HEAD: 5 files changed, 120 insertions(+), 11 deletions(-)
+  services/llm_client.py
+  tests/test_budget_global_toggle_round1024.py
+  tests/test_chat_keys.py
+  tests/test_webapp_round1011_ui.py
+  tests/test_webapp_round1020_ui.py
+- git diff --stat 687a5903c..HEAD: 3 files changed, 74 insertions(+), 5 deletions(-)
+  services/llm_client.py
+  tests/test_chat_keys.py
+  tests/test_webapp_round1011_ui.py
+- git diff --name-only 687a5903c..HEAD (same 3 files)
+- git diff --name-only 92b46f6f6..HEAD -- web: (empty)
+- APP_VERSION in config/settings.py:3648: APP_VERSION = "2.58.392"
+
+2. PYTEST RUNS (cwd = worktree, /scratch/r05-venv312/bin/pytest)
+Command A:
+  pytest -q tests/test_budget_global_toggle_round1024.py::TestLlmClient tests/test_chat_keys.py
+  EXIT_A=0
+  Result: 25 passed, 1 warning in 5.75s
+  (PytestDeprecationWarning asyncio_default_fixture_loop_scope unset;
+   urllib3 SOCKS DependencyWarning)
+Command B:
+  pytest -q tests/test_webapp_round1011_ui.py::TestProviderKeyHint tests/test_webapp_round1020_ui.py::TestCriticalBugMarkers tests/test_webapp_round1011_ui.py::TestEmbeddingsAndVideo::test_embeddings_read_path_hot
+  EXIT_B=0
+  Result: 7 passed, 1 warning in 5.76s
+  (same warning classes)
+No failures, errors, or skips. No additional adjacent tests required.
+
+3. GREP / MARKERS / IMPORTS
+- grep -rn "secret-field__mask" tests web services:
+  no matches (grep exit=1)
+- Markers present:
+  web/index.html:25310 <input ... class="field secret-field__input">
+  web/index.html:25312 :type="inputType" :value="displayValue"
+  web/index.html:25318 <button v-if="canReveal" type="button" class="secret-field__reveal"
+  web/static/app.css and web/static/neural/*.js reference .secret-field__input/.secret-field__reveal
+- Import/class presence check (venv python -c, no secrets):
+  from services.llm_client import _byok_infrastructure_error_types
+  from services.access_errors import AccessStorageUnavailable
+  from services.config_cache import ConfigCacheUnavailableError
+  import asyncpg
+  _byok_infrastructure_error_types() -> 7 entries
+  AccessStorageUnavailable in types: True
+  ConfigCacheUnavailableError in types: True
+  asyncpg.PostgresError in types: True
+  asyncpg.InterfaceError in types: True
+  asyncpg.InternalClientError in types: True
+  PY_EXIT=0
+  (an initial probe imported from wrong module services.storage_access and failed;
+   correct module services.access_errors confirmed.)
+
+4. POST-RUN HYGIENE
+- git status --short --untracked-files=all after runs: (empty; clean)
+- git rev-parse HEAD after runs: bb6ea993003ed7889c8e61131331c97a3129890e
+- git branch --show-current after: release/2.58.392-p0
+- ps grep for pytest/r05-venv312 after runs: no leftover processes
+
+ANOMALIES / LIMITATIONS:
+- HEAD, branch, status, origin all as expected; no identity anomaly.
+- A pre-existing concurrent report existed at this evidence path; my run
+  independently reproduced the identity facts and test pass counts.
+- No product/workflow/production changes made; no commits, push, or deploy.

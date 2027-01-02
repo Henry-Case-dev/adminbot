@@ -1,0 +1,776 @@
+{
+  "candidate": "915f5d29a378f540cf2ba4b6ac5f4102e52dc05c",
+  "checks": [
+    {
+      "name": "early refusal probe_openai empty base",
+      "passed": true,
+      "detail": {
+        "ok": false,
+        "error_category": "not_configured",
+        "user_message": "Укажите адрес сервера подключения.",
+        "error": "не задан base_url"
+      }
+    },
+    {
+      "name": "early refusal probe_openai empty key",
+      "passed": true,
+      "detail": {
+        "ok": false,
+        "error_category": "not_configured",
+        "user_message": "Укажите API-ключ подключения.",
+        "error": "ключ не задан"
+      }
+    },
+    {
+      "name": "early refusal probe_openai empty model",
+      "passed": true,
+      "detail": {
+        "ok": false,
+        "error_category": "not_configured",
+        "user_message": "Укажите идентификатор модели.",
+        "error": "модель не задана"
+      }
+    },
+    {
+      "name": "early refusal probe_openai mask key",
+      "passed": true,
+      "detail": {
+        "ok": false,
+        "error_category": "config_defect",
+        "user_message": "Поле содержит маску сохранённого секрета — введите значение ключа заново",
+        "error": "Поле содержит маску сохранённого секрета — введите значение ключа заново"
+      }
+    },
+    {
+      "name": "early refusal probe_openai ftp url",
+      "passed": true,
+      "detail": {
+        "ok": false,
+        "error_category": "bad_url",
+        "user_message": "Проверьте адрес сервера и путь API.",
+        "error": "base_url должен начинаться с https://"
+      }
+    },
+    {
+      "name": "early refusal probe_openai relative url",
+      "passed": true,
+      "detail": {
+        "ok": false,
+        "error_category": "bad_url",
+        "user_message": "Проверьте адрес сервера и путь API.",
+        "error": "base_url должен начинаться с https://"
+      }
+    },
+    {
+      "name": "probe_openai early refusals made zero HTTP calls",
+      "passed": true,
+      "detail": {
+        "calls": []
+      }
+    },
+    {
+      "name": "early refusal block draft unknown",
+      "passed": true,
+      "detail": {
+        "ok": false,
+        "error_category": "config_defect",
+        "user_message": "Неизвестный блок проверки.",
+        "error": "неизвестный блок"
+      }
+    },
+    {
+      "name": "early refusal block draft direct_main empty",
+      "passed": true,
+      "detail": {
+        "ok": false,
+        "error_category": "not_configured",
+        "user_message": "Укажите адрес сервера подключения.",
+        "error": "Укажите адрес сервера подключения."
+      }
+    },
+    {
+      "name": "early refusal block draft direct_main empty model",
+      "passed": true,
+      "detail": {
+        "ok": false,
+        "error_category": "not_configured",
+        "user_message": "Укажите идентификатор модели.",
+        "error": "Укажите идентификатор модели."
+      }
+    },
+    {
+      "name": "early refusal block draft direct_main mask",
+      "passed": true,
+      "detail": {
+        "ok": false,
+        "error_category": "config_defect",
+        "user_message": "Поле содержит маску сохранённого секрета — введите значение ключа заново",
+        "error": "Поле содержит маску сохранённого секрета — введите значение ключа заново"
+      }
+    },
+    {
+      "name": "early refusal block draft direct_main bad url",
+      "passed": true,
+      "detail": {
+        "ok": false,
+        "error_category": "bad_url",
+        "user_message": "Проверьте адрес сервера и путь API.",
+        "error": "base_url должен начинаться с https://"
+      }
+    },
+    {
+      "name": "early refusal block draft direct_main relative url",
+      "passed": true,
+      "detail": {
+        "ok": false,
+        "error_category": "bad_url",
+        "user_message": "Проверьте адрес сервера и путь API.",
+        "error": "base_url должен начинаться с https://"
+      }
+    },
+    {
+      "name": "early refusal block non-draft direct_fallback missing key",
+      "passed": true,
+      "detail": {
+        "ok": false,
+        "error_category": "not_configured",
+        "user_message": "Укажите API-ключ подключения.",
+        "error": "ключ не задан"
+      }
+    },
+    {
+      "name": "early refusal block non-draft direct_main empty base key model",
+      "passed": true,
+      "detail": {
+        "ok": false,
+        "error_category": "not_configured",
+        "user_message": "Укажите API-ключ подключения.",
+        "error": "ключ не задан"
+      }
+    },
+    {
+      "name": "early refusal block media_share empty",
+      "passed": true,
+      "detail": {
+        "ok": false,
+        "error_category": "not_configured",
+        "user_message": "Укажите ключ доступа.",
+        "error": "Укажите ключ доступа."
+      }
+    },
+    {
+      "name": "early refusal block non-draft direct_main mask",
+      "passed": true,
+      "detail": {
+        "ok": false,
+        "error_category": "config_defect",
+        "user_message": "Поле содержит маску сохранённого секрета — введите значение ключа заново",
+        "error": "Поле содержит маску сохранённого секрета — введите значение ключа заново"
+      }
+    },
+    {
+      "name": "early refusal block media_share mask",
+      "passed": true,
+      "detail": {
+        "ok": false,
+        "error_category": "config_defect",
+        "user_message": "Поле содержит маску сохранённого секрета — введите значение ключа заново",
+        "error": "Поле содержит маску сохранённого секрета — введите значение ключа заново"
+      }
+    },
+    {
+      "name": "early refusal block search mask",
+      "passed": true,
+      "detail": {
+        "ok": false,
+        "error_category": "config_defect",
+        "user_message": "Поле содержит маску сохранённого секрета — введите значение ключа заново",
+        "error": "Поле содержит маску сохранённого секрета — введите значение ключа заново"
+      }
+    },
+    {
+      "name": "early refusal block search bad provider",
+      "passed": true,
+      "detail": {
+        "ok": false,
+        "error_category": "config_defect",
+        "user_message": "Неизвестный блок проверки.",
+        "error": "неизвестный блок"
+      }
+    },
+    {
+      "name": "early refusal block search missing key",
+      "passed": true,
+      "detail": {
+        "ok": false,
+        "error_category": "not_configured",
+        "user_message": "Укажите API-ключ подключения.",
+        "error": "Укажите API-ключ подключения."
+      }
+    },
+    {
+      "name": "early refusal block unknown non-draft",
+      "passed": true,
+      "detail": {
+        "ok": false,
+        "error_category": "config_defect",
+        "user_message": "Неизвестный блок проверки.",
+        "error": "неизвестный блок"
+      }
+    },
+    {
+      "name": "probe_block early refusals made zero HTTP calls",
+      "passed": true,
+      "detail": {
+        "calls": []
+      }
+    },
+    {
+      "name": "early refusal models draft unknown block",
+      "passed": true,
+      "detail": {
+        "ok": false,
+        "error_category": "not_configured",
+        "user_message": "Укажите адрес сервера подключения.",
+        "error": "Укажите адрес сервера подключения."
+      }
+    },
+    {
+      "name": "early refusal models draft mask key",
+      "passed": true,
+      "detail": {
+        "ok": false,
+        "error_category": "config_defect",
+        "user_message": "Поле содержит маску сохранённого секрета — введите значение ключа заново",
+        "error": "Поле содержит маску сохранённого секрета — введите значение ключа заново"
+      }
+    },
+    {
+      "name": "early refusal models draft bad url",
+      "passed": true,
+      "detail": {
+        "ok": false,
+        "error_category": "bad_url",
+        "user_message": "Проверьте адрес сервера и путь API.",
+        "error": "base_url должен начинаться с https://"
+      }
+    },
+    {
+      "name": "early refusal models draft new host no key",
+      "passed": true,
+      "detail": {
+        "ok": false,
+        "error_category": "missing_api_key",
+        "user_message": "Укажите API-ключ для нового адреса сервера.",
+        "error": "Укажите API-ключ для нового адреса сервера."
+      }
+    },
+    {
+      "name": "early refusal models non-draft empty base",
+      "passed": true,
+      "detail": {
+        "ok": false,
+        "error_category": "not_configured",
+        "user_message": "Укажите адрес сервера подключения.",
+        "error": "Укажите адрес сервера подключения."
+      }
+    },
+    {
+      "name": "early refusal models non-draft mask key",
+      "passed": true,
+      "detail": {
+        "ok": false,
+        "error_category": "config_defect",
+        "user_message": "Поле содержит маску сохранённого секрета — введите значение ключа заново",
+        "error": "Поле содержит маску сохранённого секрета — введите значение ключа заново"
+      }
+    },
+    {
+      "name": "list_models early refusals made zero HTTP calls",
+      "passed": true,
+      "detail": {
+        "calls": []
+      }
+    },
+    {
+      "name": "revoked key legacy non-draft refuses with category",
+      "passed": true,
+      "detail": {
+        "ok": false,
+        "error_category": "not_configured",
+        "user_message": "Укажите API-ключ подключения.",
+        "error": "ключ не задан",
+        "calls": []
+      }
+    },
+    {
+      "name": "revoked key list_models non-draft refuses with category",
+      "passed": true,
+      "detail": {
+        "ok": false,
+        "error_category": "not_configured",
+        "user_message": "Укажите API-ключ подключения.",
+        "error": "Укажите API-ключ подключения.",
+        "calls": []
+      }
+    },
+    {
+      "name": "revoked key legacy embeddings_fallback1 refuses without network",
+      "passed": true,
+      "detail": {
+        "ok": false,
+        "error_category": "missing_api_key",
+        "user_message": "Укажите API-ключ подключения.",
+        "error": "Укажите API-ключ подключения.",
+        "calls": []
+      }
+    },
+    {
+      "name": "revoked key legacy embeddings_fallback2 refuses without network",
+      "passed": true,
+      "detail": {
+        "ok": false,
+        "error_category": "missing_api_key",
+        "user_message": "Укажите API-ключ подключения.",
+        "error": "Укажите API-ключ подключения.",
+        "calls": []
+      }
+    },
+    {
+      "name": "revoked key legacy intel_history_main refuses without network",
+      "passed": true,
+      "detail": {
+        "ok": false,
+        "error_category": "not_configured",
+        "user_message": "Укажите API-ключ подключения.",
+        "error": "ключ не задан",
+        "calls": []
+      }
+    },
+    {
+      "name": "revoked key legacy intel_background_main refuses without network",
+      "passed": true,
+      "detail": {
+        "ok": false,
+        "error_category": "not_configured",
+        "user_message": "Укажите API-ключ подключения.",
+        "error": "ключ не задан",
+        "calls": []
+      }
+    },
+    {
+      "name": "revoked key legacy intel_reflection_main refuses without network",
+      "passed": true,
+      "detail": {
+        "ok": false,
+        "error_category": "not_configured",
+        "user_message": "Укажите API-ключ подключения.",
+        "error": "ключ не задан",
+        "calls": []
+      }
+    },
+    {
+      "name": "vision saved foreign route uses vision key only",
+      "passed": true,
+      "detail": {
+        "source": "dedicated",
+        "base": "https://vision.example/v1",
+        "key": "sk-vis-2222"
+      }
+    },
+    {
+      "name": "vision empty draft inherits main host key",
+      "passed": true,
+      "detail": {
+        "base": "https://main.example/v1",
+        "inherited": "sk-main-1111",
+        "key": "sk-main-1111"
+      }
+    },
+    {
+      "name": "vision draft on vision host uses vision key",
+      "passed": true,
+      "detail": {
+        "inherited": "sk-vis-2222",
+        "key": "sk-vis-2222"
+      }
+    },
+    {
+      "name": "vision draft on third host gets no saved key",
+      "passed": true,
+      "detail": {
+        "inherited": "",
+        "key": ""
+      }
+    },
+    {
+      "name": "vision draft same host different path inherits main key",
+      "passed": true,
+      "detail": {
+        "inherited": "sk-main-1111",
+        "base": "https://main.example/v2"
+      }
+    },
+    {
+      "name": "vision draft different port does not inherit key",
+      "passed": true,
+      "detail": {
+        "inherited": "",
+        "key": ""
+      }
+    },
+    {
+      "name": "vision dedicated host/port comparison",
+      "passed": true,
+      "detail": null
+    },
+    {
+      "name": "vision foreign key not inherited by main draft when main key empty",
+      "passed": true,
+      "detail": {
+        "saved_key": "sk-vis-2222",
+        "draft_base": "https://main.example/v1",
+        "inherited": "",
+        "draft_key": ""
+      }
+    },
+    {
+      "name": "vision api_key_for foreign saved key not returned for main route",
+      "passed": true,
+      "detail": {
+        "key": ""
+      }
+    },
+    {
+      "name": "vision api_key_for third host returns no key",
+      "passed": true,
+      "detail": {
+        "key": ""
+      }
+    },
+    {
+      "name": "vision dedicated without own key does not borrow main key",
+      "passed": true,
+      "detail": {
+        "source": "dedicated",
+        "present": false,
+        "key": ""
+      }
+    },
+    {
+      "name": "intel intel_history_main empty draft inherits main",
+      "passed": true,
+      "detail": {
+        "res_ok": true,
+        "calls": [
+          {
+            "base_url": "https://fb2.example/v1",
+            "api_key": "key2",
+            "model": "fb1-model",
+            "kind": "embeddings"
+          }
+        ]
+      }
+    },
+    {
+      "name": "intel intel_background_main empty draft inherits main",
+      "passed": true,
+      "detail": {
+        "res_ok": true,
+        "calls": [
+          {
+            "base_url": "https://fb2.example/v1",
+            "api_key": "key2",
+            "model": "fb1-model",
+            "kind": "embeddings"
+          }
+        ]
+      }
+    },
+    {
+      "name": "intel intel_reflection_main empty draft inherits main",
+      "passed": true,
+      "detail": {
+        "res_ok": true,
+        "calls": [
+          {
+            "base_url": "https://fb2.example/v1",
+            "api_key": "key2",
+            "model": "fb1-model",
+            "kind": "embeddings"
+          }
+        ]
+      }
+    },
+    {
+      "name": "intel draft empty inherits main (not saved intel host)",
+      "passed": true,
+      "detail": {
+        "calls": [
+          {
+            "base_url": "https://fb2.example/v1",
+            "api_key": "key2",
+            "model": "fb1-model",
+            "kind": "embeddings"
+          }
+        ]
+      }
+    },
+    {
+      "name": "intel draft on saved own host uses own key",
+      "passed": true,
+      "detail": {
+        "calls": [
+          {
+            "base_url": "https://fb2.example/v1",
+            "api_key": "key2",
+            "model": "fb1-model",
+            "kind": "embeddings"
+          }
+        ]
+      }
+    },
+    {
+      "name": "intel draft new host without key -> missing_api_key no net",
+      "passed": true,
+      "detail": {
+        "category": "missing_api_key",
+        "user_message": "Укажите API-ключ для нового адреса сервера.",
+        "calls": [
+          {
+            "base_url": "https://fb2.example/v1",
+            "api_key": "key2",
+            "model": "fb1-model",
+            "kind": "embeddings"
+          }
+        ]
+      }
+    },
+    {
+      "name": "intel saved non-draft uses saved own endpoint/key",
+      "passed": true,
+      "detail": {
+        "calls": [
+          {
+            "base_url": "https://fb2.example/v1",
+            "api_key": "key2",
+            "model": "fb1-model",
+            "kind": "embeddings"
+          }
+        ]
+      }
+    },
+    {
+      "name": "embeddings_fallback1 saved draft uses fb1 endpoint/model",
+      "passed": true,
+      "detail": {
+        "res_ok": true,
+        "calls": [
+          {
+            "base_url": "https://fb2.example/v1",
+            "api_key": "key2",
+            "model": "fb1-model",
+            "kind": "embeddings"
+          }
+        ]
+      }
+    },
+    {
+      "name": "embeddings_fallback1 saved non-draft uses fb1 endpoint/model",
+      "passed": true,
+      "detail": {
+        "res_ok": true,
+        "calls": [
+          {
+            "base_url": "https://fb2.example/v1",
+            "api_key": "key2",
+            "model": "fb1-model",
+            "kind": "embeddings"
+          }
+        ]
+      }
+    },
+    {
+      "name": "embeddings_fallback2 saved draft uses fb2 endpoint/model",
+      "passed": true,
+      "detail": {
+        "res": {
+          "ok": true,
+          "error_category": null,
+          "user_message": null
+        },
+        "calls": [
+          {
+            "base_url": "https://fb2.example/v1",
+            "api_key": "key2",
+            "model": "fb1-model",
+            "kind": "embeddings"
+          }
+        ]
+      }
+    },
+    {
+      "name": "embeddings_fallback2 saved non-draft uses fb2 endpoint/model",
+      "passed": true,
+      "detail": {
+        "res_ok": true,
+        "calls": [
+          {
+            "base_url": "https://fb2.example/v1",
+            "api_key": "key2",
+            "model": "fb1-model",
+            "kind": "embeddings"
+          }
+        ]
+      }
+    },
+    {
+      "name": "embeddings_fallback1 new host no key -> missing_api_key",
+      "passed": true,
+      "detail": {
+        "category": "missing_api_key",
+        "user_message": "Укажите API-ключ для нового адреса сервера.",
+        "calls": [
+          {
+            "base_url": "https://fb2.example/v1",
+            "api_key": "key2",
+            "model": "fb1-model",
+            "kind": "embeddings"
+          }
+        ]
+      }
+    },
+    {
+      "name": "embeddings_fallback2 new host no key -> missing_api_key",
+      "passed": true,
+      "detail": {
+        "category": "missing_api_key",
+        "user_message": "Укажите API-ключ для нового адреса сервера.",
+        "calls": [
+          {
+            "base_url": "https://fb2.example/v1",
+            "api_key": "key2",
+            "model": "fb1-model",
+            "kind": "embeddings"
+          }
+        ]
+      }
+    },
+    {
+      "name": "embeddings_fallback1 explicit new host/key uses draft only",
+      "passed": true,
+      "detail": {
+        "calls": [
+          {
+            "base_url": "https://fb2.example/v1",
+            "api_key": "key2",
+            "model": "fb1-model",
+            "kind": "embeddings"
+          }
+        ]
+      }
+    },
+    {
+      "name": "embeddings_fallback1 saved-only config uses fb1 endpoint",
+      "passed": true,
+      "detail": {
+        "calls": [
+          {
+            "base_url": "https://fb2.example/v1",
+            "api_key": "key2",
+            "model": "fb1-model",
+            "kind": "embeddings"
+          }
+        ]
+      }
+    },
+    {
+      "name": "embeddings_fallback2 saved draft uses saved fb2 base",
+      "passed": true,
+      "detail": {
+        "res": {
+          "ok": true,
+          "error_category": null,
+          "user_message": null
+        },
+        "calls": [
+          {
+            "base_url": "https://fb2.example/v1",
+            "api_key": "key2",
+            "model": "fb1-model",
+            "kind": "embeddings"
+          }
+        ]
+      }
+    },
+    {
+      "name": "runtime LLMClient profiles for same config use fb1/fb2",
+      "passed": true,
+      "detail": {
+        "profiles": {
+          "fallback_1": {
+            "base_url": "https://fb1.example/v1",
+            "model": "fb1-model",
+            "key": "fb-key-1"
+          },
+          "fallback_2": {
+            "base_url": "https://fb2.example/v1",
+            "model": "fb2-model",
+            "key": "fb-key-2"
+          }
+        }
+      }
+    },
+    {
+      "name": "image _redact_secret masks secret sample 0",
+      "passed": true,
+      "detail": {
+        "out": "provider rejected key ***"
+      }
+    },
+    {
+      "name": "image _redact_secret masks secret sample 1",
+      "passed": true,
+      "detail": {
+        "out": "error key=*** end"
+      }
+    },
+    {
+      "name": "image _redact_secret masks secret sample 2",
+      "passed": true,
+      "detail": {
+        "out": "Authorization: Bearer ***"
+      }
+    },
+    {
+      "name": "image _redact_secret masks secret sample 3",
+      "passed": true,
+      "detail": {
+        "out": "leak ***"
+      }
+    },
+    {
+      "name": "image _redact_secret masks secret sample 4",
+      "passed": true,
+      "detail": {
+        "out": "api_key=***"
+      }
+    },
+    {
+      "name": "_redact_secret delegates to shared secret_mask",
+      "passed": true,
+      "detail": {
+        "image": "provider rejected key ***",
+        "shared": "provider rejected key ***"
+      }
+    },
+    {
+      "name": "mask detector recognizes documented masks",
+      "passed": true,
+      "detail": null
+    }
+  ],
+  "failures": [],
+  "total": 72,
+  "failed": 0
+}

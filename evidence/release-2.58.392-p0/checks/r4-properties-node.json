@@ -1,0 +1,242 @@
+{
+  "candidate": "915f5d29a378f540cf2ba4b6ac5f4102e52dc05c",
+  "checks": [
+    {
+      "name": "modelTask initial saved state is clean/unchecked",
+      "passed": true,
+      "detail": {
+        "dirty": false,
+        "status": {
+          "state": "unchecked",
+          "text": "Не проверено",
+          "cls": "badge-muted",
+          "glyph": "○"
+        }
+      }
+    },
+    {
+      "name": "modelTask real draft change is dirty",
+      "passed": true,
+      "detail": {
+        "dirty": true,
+        "status": {
+          "state": "changed",
+          "text": "Есть изменения",
+          "cls": "badge-warn",
+          "glyph": "●"
+        }
+      }
+    },
+    {
+      "name": "modelTask probe of B shows available OK B",
+      "passed": true,
+      "detail": {
+        "check": {
+          "ok": true,
+          "text": "OK B",
+          "user_message": "OK B",
+          "latency_ms": null,
+          "checked_at": null,
+          "at": 1798875595341,
+          "error_category": "",
+          "error_code": "",
+          "http_status": null,
+          "request_id": "",
+          "checked_saved": true
+        },
+        "status": {
+          "state": "available",
+          "text": "Доступна",
+          "cls": "badge-ok",
+          "glyph": "●"
+        }
+      }
+    },
+    {
+      "name": "modelTask unchanged event keeps current probe result",
+      "passed": true,
+      "detail": {
+        "check": {
+          "ok": true,
+          "text": "OK B",
+          "user_message": "OK B",
+          "latency_ms": null,
+          "checked_at": null,
+          "at": 1798875595341,
+          "error_category": "",
+          "error_code": "",
+          "http_status": null,
+          "request_id": "",
+          "checked_saved": true
+        }
+      }
+    },
+    {
+      "name": "revert modelTask B->A clears stale OK B (no green available)",
+      "passed": true,
+      "detail": {
+        "dirty": false,
+        "check": null,
+        "status": {
+          "state": "unchecked",
+          "text": "Не проверено",
+          "cls": "badge-muted",
+          "glyph": "○"
+        }
+      }
+    },
+    {
+      "name": "legacy modelTask probe of m2 shows available OK m2",
+      "passed": true,
+      "detail": {
+        "check": {
+          "ok": true,
+          "text": "OK m2",
+          "user_message": "OK m2",
+          "latency_ms": null,
+          "checked_at": null,
+          "at": 1798875595342,
+          "error_category": "",
+          "error_code": "",
+          "http_status": null,
+          "request_id": "",
+          "checked_saved": false
+        }
+      }
+    },
+    {
+      "name": "legacy modelTask revert m2->m1 clears stale check/status",
+      "passed": true,
+      "detail": {
+        "dirty": false,
+        "check": null,
+        "status": {
+          "state": "unchecked",
+          "text": "Не проверено",
+          "cls": "badge-muted",
+          "glyph": "○"
+        }
+      }
+    },
+    {
+      "name": "superseded probe starts in testing state",
+      "passed": true,
+      "detail": {
+        "testing": true
+      }
+    },
+    {
+      "name": "draft change cancels in-flight modelTask probe state",
+      "passed": true,
+      "detail": {
+        "testing": false,
+        "req": null
+      }
+    },
+    {
+      "name": "new probe C is in testing state",
+      "passed": true,
+      "detail": {
+        "testing": true
+      }
+    },
+    {
+      "name": "late OK B response does not set check or stop C testing",
+      "passed": true,
+      "detail": {
+        "check": null,
+        "testing": true
+      }
+    },
+    {
+      "name": "new failure C is shown; late OK B never reappears",
+      "passed": true,
+      "detail": {
+        "check": {
+          "ok": false,
+          "text": "Провайдер отклонил API-ключ.",
+          "user_message": "Провайдер отклонил API-ключ.",
+          "latency_ms": null,
+          "checked_at": null,
+          "at": 1798875595343,
+          "error_category": "auth",
+          "error_code": "",
+          "http_status": null,
+          "request_id": "",
+          "checked_saved": true
+        },
+        "status": {
+          "state": "auth_error",
+          "text": "Ошибка авторизации",
+          "cls": "badge-err",
+          "glyph": "■"
+        }
+      }
+    },
+    {
+      "name": "pending probe superseded by revert to A ignored; status unchecked",
+      "passed": true,
+      "detail": {
+        "check": null,
+        "status": {
+          "state": "unchecked",
+          "text": "Не проверено",
+          "cls": "badge-muted",
+          "glyph": "○"
+        },
+        "dirty": false
+      }
+    },
+    {
+      "name": "legacy secret probe fingerprint contains no raw secret",
+      "passed": true,
+      "detail": {
+        "fingerprint": "[\"task.legacy\",{\"mode\":\"own\",\"base_url\":\"https://a.example/v1\",\"model\":\"m1\",\"display_name\":\"Old\",\"secret\":\"9ab724:qb0bqh:1hk6a60:8ccp9b:23\"}]"
+      }
+    },
+    {
+      "name": "changing new secret invalidates previous probe result",
+      "passed": true,
+      "detail": {
+        "check": null
+      }
+    },
+    {
+      "name": "saveOwnKey network error is human admin_connection, no network",
+      "passed": true,
+      "detail": {
+        "action": "saveOwnKey",
+        "error": "Не удалось связаться с админкой. Проверьте сетевое соединение и повторите.",
+        "notices": [
+          "Не удалось связаться с админкой. Проверьте сетевое соединение и повторите."
+        ],
+        "saving": false,
+        "draft": "new-byok-draft-key"
+      }
+    },
+    {
+      "name": "deleteOwnKey network error is human admin_connection, no network",
+      "passed": true,
+      "detail": {
+        "action": "deleteOwnKey",
+        "error": "Не удалось связаться с админкой. Проверьте сетевое соединение и повторите.",
+        "notices": [
+          "Не удалось связаться с админкой. Проверьте сетевое соединение и повторите."
+        ],
+        "saving": false,
+        "draft": "new-byok-draft-key"
+      }
+    },
+    {
+      "name": "saveOwnKey refuses secret mask locally without network",
+      "passed": true,
+      "detail": {
+        "apiCalled": false,
+        "error": "Поле содержит маску сохранённого секрета — выделите поле и введите значение заново"
+      }
+    }
+  ],
+  "failures": [],
+  "total": 18,
+  "failed": 0
+}

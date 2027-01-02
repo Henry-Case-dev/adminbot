@@ -358,7 +358,7 @@ function near(a, b, eps) { assert.ok(Math.abs(a - b) <= (eps || 1e-9), a + ' != 
   assert.ok(methods.modelRoleBadge.call(roleCtx, 'answers').text === 'Настроено');
   assert.strictEqual(methods.modelRoleCheckStatus.call(roleCtx, 'answers').text, 'Не проверено');
   roleCtx.blockResults = { direct_main: { ok: true, text: 'OK 200 · 5 мс' } };
-  assert.strictEqual(methods.modelRoleCheckStatus.call(roleCtx, 'answers').text, 'Проверено');
+  assert.strictEqual(methods.modelRoleCheckStatus.call(roleCtx, 'answers').text, 'Доступна');
   roleCtx.blockResults = { direct_main: { ok: false, text: '503' } };
   assert.strictEqual(methods.modelRoleCheckStatus.call(roleCtx, 'answers').text, 'Ошибка проверки');
 
@@ -403,9 +403,9 @@ function near(a, b, eps) { assert.ok(Math.abs(a - b) <= (eps || 1e-9), a + ' != 
       { key: 'keys.llm_api_key', secret: true }] };
   assert.strictEqual(methods.providerBlockPurpose.call({}, pb), 'Ответы в чате',
     'compact purpose is not the repeated service title');
-  assert.strictEqual(methods.providerBlockState.call(blockCtx, pb).text, 'Настроено');
+  assert.strictEqual(methods.providerBlockState.call(blockCtx, pb).text, 'Не проверено');
   blockCtx.blockResults = { direct: { ok: true, text: 'OK' } };
-  assert.strictEqual(methods.providerBlockState.call(blockCtx, pb).text, 'Проверено');
+  assert.strictEqual(methods.providerBlockState.call(blockCtx, pb).text, 'Доступна');
   blockCtx.blockResults = { direct: { ok: false, text: '503' } };
   assert.strictEqual(methods.providerBlockState.call(blockCtx, pb).text, 'Ошибка проверки');
 

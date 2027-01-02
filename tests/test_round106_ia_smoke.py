@@ -227,6 +227,9 @@ class TestLlmProbeService:
             status_code = 200
             text = ""
 
+            def json(self):
+                return {"results": []}
+
         async def fake_search(client, base, api_key, provider=None):
             return _Resp()
 
@@ -249,6 +252,9 @@ class TestLlmProbeService:
         class _Resp:
             status_code = 200
             text = ""
+
+            def json(self):
+                return {"results": []}
 
         async def fake_search(client, base, api_key, provider=None):
             seen["provider"] = provider
@@ -406,6 +412,7 @@ class TestLlmProbeService:
             "services.hot_config.get",
             lambda key, default=None: (
                 "fb-key" if key.startswith("keys.embedding_fallback")
+                else "https://api.example/v1" if key == "models.embedding_fallback1_base_url"
                 else default))
         res = asyncio.run(llm_probe.probe_block(
             "embeddings_fallback1", "https://api.example/v1", "m", ""))
@@ -471,9 +478,10 @@ class TestLlmProbeService:
             "services.hot_config.get",
             lambda key, default=None: (
                 "llm-only" if key == "keys.llm_api_key" else ""))
-        asyncio.run(llm_probe.probe_block(
+        result = asyncio.run(llm_probe.probe_block(
             "embeddings_fallback1", "https://api.example/v1", "m", ""))
-        assert captured["api_key"] == ""
+        assert not captured
+        assert not result["ok"]
 
 
 class TestProviderBlockTestability:
@@ -510,8 +518,11 @@ class TestProviderBlockTestability:
         assert "this.api(b.probeEndpoint" in JS
         # Лейбл кнопки в разметке.
         assert "b.probeEndpoint ? 'Проверить подключение'" in HTML
-        # L4: подсказка, что проверяется сохранённая конфигурация.
-        assert "использует сохранённые адрес" in chunk
+        # P0 25.12.2026 §6: подсказка отражает проверку видимого черновика
+        # формы без сохранения (прежний текст о сохранённой конфигурации
+        # противоречил утверждённому поведению кнопки «Проверить»).
+        assert "проверяет текущие значения формы" in chunk
+        assert "не сохраняя их" in chunk
 
     def test_llm_guard_fields_no_model_role(self):
         # Значения llm_guard не отправляются как `model`.

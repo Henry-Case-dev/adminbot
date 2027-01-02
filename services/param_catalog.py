@@ -4696,7 +4696,9 @@ def _build_registry() -> dict[str, ParamSpec]:
             field, title, typ, group, desc = row
             widget = ""
         add(ParamSpec(field, field, CATEGORY_LIMITS, title, typ,
-                      group=group, description=desc, widget=widget))
+                      group=group, description=desc, widget=widget,
+                      global_only=field in ('YOUTUBE_TRANSCRIPT_PROXY_DOMAIN',
+                                            'YOUTUBE_TRANSCRIPT_PROXY_PORT')))
     # FCT-303 (S3): существующий ресурсный контракт retrieval-контура
     # фактчека — в уже существующей группе «Фактчек: лимиты» (см. список;
     # заводские значения из код-канона, чатовое наследование штатное).

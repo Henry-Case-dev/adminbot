@@ -343,7 +343,7 @@ async def build_summary(pg, sqlite_db=None) -> dict:
                 try:
                     val = await chat_keys.get_chat_key(
                         pg, chat_id, "keys.llm_api_key")
-                    key_last4 = str(val)[-4:] if val else None
+                    key_last4 = chat_keys.mask_key_info('keys.llm_api_key', val)['last4']
                 except Exception:
                     key_last4 = None
             elif not allow_global:

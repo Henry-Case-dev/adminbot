@@ -33,6 +33,7 @@ import psutil
 from config.settings import APP_VERSION, settings
 from services import hot_config as hot
 from services.key_history import KeyHistory
+from services.secret_mask import secret_tail
 from services.local_bot_api import telegram_local_mode_enabled
 
 logger = logging.getLogger(__name__)
@@ -57,7 +58,7 @@ _HEALTH_AFFECTING_PREFIXES = ("models.", "keys.")
 def _mask_key(key: str | None) -> dict:
     """84.11.2 (решение 5): только configured/last4 — полное значение НИКОГДА."""
     value = (key or "").strip()
-    return {"configured": bool(value), "last4": value[-4:] if value else None}
+    return {"configured": bool(value), "last4": secret_tail(value)}
 
 
 def _parse_started_at(value) -> datetime.datetime | None:
@@ -396,18 +397,12 @@ class StatusService:
         # ключи `models.embedding_fallback1_*` → легаси-общие значения;
         # Fallback 2 — свои `…fallback2_*` → незадано = наследует Fallback 1
         # (режим миграции по умолчанию; ключ у F2 всегда свой).
-        fb1_base_new = (hot.get("models.embedding_fallback1_base_url", "")
-                        or "").strip()
-        fb1_model_new = (hot.get("models.embedding_fallback1_model", "")
-                         or "").strip()
-        fb_base = (fb1_base_new
-                   or (hot.get("models.embedding_fallback_base_url",
-                               settings.EMBEDDING_FALLBACK_BASE_URL)
-                       or "").strip())
-        fb_model = ((fb1_model_new
-                     or (hot.get("models.embedding_fallback_model",
-                                 settings.EMBEDDING_FALLBACK_MODEL)
-                        or "").strip()) or emb_model)
+        targets = _routing.embedding_fallback_targets(
+            hot_get=hot.get, primary_model=emb_model,
+            legacy_base=settings.EMBEDDING_FALLBACK_BASE_URL,
+            legacy_model=settings.EMBEDDING_FALLBACK_MODEL)
+        fb_base = targets["fallback_1"].base_url
+        fb_model = targets["fallback_1"].model
         fb_key1 = (hot.get("keys.embedding_fallback_api_key",
                            settings.EMBEDDING_FALLBACK_API_KEY) or "").strip()
         fb_key2 = (hot.get("keys.embedding_fallback_api_key_2",
@@ -423,10 +418,8 @@ class StatusService:
                 fb_base, fb_model, fb_key1,
                 None, "embeddings", purpose="embeddings",
                 slot="embeddings.fallback", role="embeddings"))
-        fb2_base = ((hot.get("models.embedding_fallback2_base_url", "")
-                     or "").strip() or fb_base)
-        fb2_model = ((hot.get("models.embedding_fallback2_model", "")
-                      or "").strip() or fb_model)
+        fb2_base = targets["fallback_2"].base_url
+        fb2_model = targets["fallback_2"].model
         if fb2_base and fb_key2:
             providers.append(_entry(
                 "emb_fallback2", "Запасная модель памяти 2",
@@ -1709,6 +1702,11 @@ class StatusService:
                 chat_id=chat_id, chat_scope_allowed=chat_scope_allowed)
             intents_snap = await self.intent_snapshot(
                 chat_id=chat_id, chat_scope_allowed=chat_scope_allowed)
+        try:
+            from services import provider_routing as _pr_runtime
+            llm_runtime = _pr_runtime.runtime_route_snapshot()
+        except Exception:      # pragma: no cover - диагностика fail-open
+            llm_runtime = None
         return {
             "bot": {
                 "uptime_seconds": round(time.monotonic()
@@ -1728,6 +1726,9 @@ class StatusService:
             },
             "server": self._server_metrics(),
             "llm": cards,
+            # P0 25.12.2026 (§7): фактическое состояние маршрута (работает
+            # резерв/основная) для согласованного показа в разделе статуса.
+            "llm_runtime": llm_runtime,
             # Хотфикс-3 (T-2501): процессные числа LLM (таймауты/fallback).
             "llm_stats": llm_stats_field,
             "permsoc": permsoc,

@@ -172,14 +172,15 @@ const SECRET_ANU = { key: 'keys.random_quantum_api_key',
     methods.blockFieldPlaceholder.call(
       ctx, { key: 'keys.random_quantum_endpoint', label: 'Адрес ANU' }),
     'Адрес ANU', 'P0: обычная подсказка для не-секретного поля');
-  // Секрет — значение input всегда пустое, подсказка «заменить/ввести».
+  // Секрет — значение input всегда пустое, единая подсказка «Введите API-ключ»
+  // (§4 ТЗ 25.12.2026: маска показывается внутри поля, а не placeholder'ом).
   assert.strictEqual(
     methods.blockFieldValue.call(ctx, { key: 'keys.random_quantum_api_key' }),
     '', 'P0: секрет без черновика → пустой input');
   assert.strictEqual(
     methods.blockFieldPlaceholder.call(
       ctx, { key: 'keys.random_quantum_api_key', label: 'Ключ' }),
-    'Ключ…', 'P0: подсказка секрета — «Ключ…» (не настроен)');
+    'Введите API-ключ', 'P0: единая подсказка секрета — «Введите API-ключ»');
   const configuredCtx = {
     configItems: [Object.assign({}, SECRET_ANU,
       { value: { configured: true, last4: '1234' } })],
@@ -188,7 +189,7 @@ const SECRET_ANU = { key: 'keys.random_quantum_api_key',
   assert.strictEqual(
     methods.blockFieldPlaceholder.call(
       configuredCtx, { key: 'keys.random_quantum_api_key', label: 'Ключ' }),
-    'Новый ключ (заменить)…', 'P0: подсказка секрета — «заменить»');
+    'Введите API-ключ', 'P0: подсказка секрета не зависит от наличия ключа');
 })();
 
 // ── (d) isKeyConfigured не врёт для секрета до сохранения ────────────────────

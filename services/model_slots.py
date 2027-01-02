@@ -35,6 +35,7 @@ from services import hot_config as hot
 from services import auto_budget as auto
 from services import model_capacity as capacity
 from services import provider_routing as _routing
+from services.secret_mask import secret_tail
 
 logger = logging.getLogger(__name__)
 
@@ -110,6 +111,16 @@ _CONNECTION_MODEL_MAX = 200
 _CONNECTION_URL_MAX = 500
 _CONNECTION_KEY_MAX = 4096
 _CONNECTION_ID_RE = re.compile(r"[A-Za-z0-9_-]{1,64}")
+_CONNECTION_PROVIDER_MAX = 120
+
+
+def _valid_provider_label(text: str) -> bool:
+    """Пользовательская метка провайдера (произвольное безопасное название)."""
+    value = str(text or "").strip()
+    if not value or len(value) > _CONNECTION_PROVIDER_MAX:
+        return False
+    return not any(ch in "\r\n\t" or ord(ch) < 32 or ord(ch) == 127
+                   for ch in value)
 
 
 class ConnectionNotFound(LookupError):
@@ -157,11 +168,15 @@ def _connection_records(read) -> list[dict]:
         seen.add(cid)
         purpose, purpose_source = _routing.normalize_connection_purpose(
             item.get("purpose"))
+        provider = str(item.get("provider") or "").strip()
+        if provider and not _valid_provider_label(provider):
+            provider = ""
         records.append({
             "id": cid,
             "name": str(item.get("name") or "").strip(),
             "base_url": str(item.get("base_url") or "").strip(),
             "model": str(item.get("model") or "").strip(),
+            "provider": provider,
             "purpose": purpose,
             "purpose_source": purpose_source,
         })
@@ -177,6 +192,8 @@ def _dump_connection_records(records: list[dict]) -> str:
             "base_url": item.get("base_url", ""),
             "model": item.get("model", ""),
         }
+        if item.get("provider"):
+            record["provider"] = str(item.get("provider")).strip()
         purpose = item.get("purpose")
         if purpose is None:
             purpose = _routing._CHAT_CONNECTION_DEFAULT_PURPOSE
@@ -231,13 +248,14 @@ def _connection_view(record: dict, read, in_use_by=(), *,
     return {
         "id": record["id"],
         "name": record["name"],
-        "provider": capacity.detect_provider_class(record["base_url"]),
+        "provider": (record.get("provider")
+                     or capacity.detect_provider_class(record["base_url"])),
         "model": record["model"],
         "base_url": record["base_url"],
         "purpose": (record.get("purpose")
                     or _routing._CHAT_CONNECTION_DEFAULT_PURPOSE),
         "has_key": bool(secret),
-        "key_last4": (str(secret)[-4:] if secret else ""),
+        "key_last4": secret_tail(secret) or "",
         "in_use_by": list(in_use_by),
     }
 
@@ -1091,8 +1109,7 @@ def _task_assignment_view(read, task_id, prefix) -> dict | None:
         "model": values["model"],
         "display_name": values["display_name"],
         "secret_configured": effective_secret,
-        "secret_last4": (str(legacy.api_key)[-4:]
-                         if effective_secret else ""),
+        "secret_last4": (secret_tail(legacy.api_key) or "") if effective_secret else "",
         "secret_inherited": bool(effective_secret and not own_secret),
         "supports_reserve": False,
     }
@@ -1214,6 +1231,9 @@ def plan_text_task_assignment(task_id: str, payload: dict) -> list:
         base = str(payload.get("base_url") or "").strip()
         model = str(payload.get("model") or "").strip()
         secret = str(payload.get("secret") or "").strip()
+        from services import secret_mask
+        if secret and secret_mask.is_secret_mask_value(secret):
+            raise ValueError(secret_mask.SECRET_MASK_HINT_RU)
         display_name = str(payload.get("display_name") or "").strip()
         keys = legacy_task_keys(prefix)
         has_legacy = any(read(keys[field]) for field in
@@ -1231,6 +1251,13 @@ def plan_text_task_assignment(task_id: str, payload: dict) -> list:
             current = _legacy_task_profile(task_id, read)
             if not secret and not (current and current.api_key):
                 raise ValueError("укажите ключ подключения")
+            if not secret and current and current.api_key:
+                saved_base = (read(keys["base_url"])
+                              or getattr(current, "base_url", "") or "")
+                if saved_base and not _same_connection_host(saved_base, base):
+                    raise ValueError(
+                        "При смене адреса сервера укажите новый ключ: "
+                        "сохранённый ключ не передаётся другому серверу")
             if read(keys["base_url"]) != base:
                 entries.append(_route_write(keys["base_url"], base))
             if read(keys["model"]) != model:
@@ -1374,15 +1401,47 @@ def _validate_connection_base_url(value) -> str:
 
 
 def _validate_connection_secret(value) -> str:
-    """Sane key format: non-empty, no whitespace, bounded length."""
+    """Sane key format: non-empty, no whitespace, bounded length, not a mask."""
     text = str(value or "").strip()
     if not text:
         return ""
+    from services import secret_mask
+    if secret_mask.is_secret_mask_value(text):
+        raise ValueError(secret_mask.SECRET_MASK_HINT_RU)
     if len(text) > _CONNECTION_KEY_MAX:
         raise ValueError("ключ подключения слишком длинный")
     if any(ch.isspace() for ch in text):
         raise ValueError("ключ подключения содержит пробелы или переводы строк")
     return text
+
+
+def _validate_connection_provider(value) -> str:
+    """Opaque provider label (arbitrary compatible providers allowed)."""
+    text = str(value or "").strip()
+    if not text:
+        return ""
+    if not _valid_provider_label(text):
+        raise ValueError("некорректное название провайдера")
+    return text
+
+
+def _same_connection_host(left, right) -> bool:
+    """Same scheme/host/port — a changed path on one server is not a new host."""
+    from urllib.parse import urlsplit
+    try:
+        a = urlsplit(str(left or "").strip())
+        b = urlsplit(str(right or "").strip())
+    except ValueError:
+        return False
+    if not a.hostname or not b.hostname:
+        return False
+    scheme_a = (a.scheme or "https").lower()
+    scheme_b = (b.scheme or "https").lower()
+    if scheme_a != scheme_b:
+        return False
+    port_a = a.port or (443 if scheme_a == "https" else 80)
+    port_b = b.port or (443 if scheme_b == "https" else 80)
+    return a.hostname.lower() == b.hostname.lower() and port_a == port_b
 
 
 def _ensure_unique_connection_name(records: list[dict], name: str, *,
@@ -1435,12 +1494,14 @@ def plan_connection_create(payload: dict):
     base_url = _validate_connection_base_url(payload.get("base_url"))
     model = _validate_connection_model(payload.get("model"))
     secret = _validate_connection_secret(payload.get("api_key"))
+    provider = (_validate_connection_provider(payload.get("provider"))
+                or capacity.detect_provider_class(base_url))
     purpose = _validate_connection_purpose(
         payload.get("purpose") if isinstance(payload, dict) else None)
     connection_id = _new_connection_id(records)
     record = {"id": connection_id, "name": name,
               "base_url": base_url, "model": model,
-              "purpose": purpose}
+              "provider": provider, "purpose": purpose}
     entries = [_route_write(_TEXT_CONNECTIONS_KEY,
                             _dump_connection_records([*records, record]))]
     if secret:
@@ -1471,9 +1532,28 @@ def plan_connection_update(connection_id: str, payload: dict):
             payload.get("base_url"))
     if payload.get("model") is not None:
         record["model"] = _validate_connection_model(payload.get("model"))
+    if payload.get("provider") is not None:
+        record["provider"] = (
+            _validate_connection_provider(payload.get("provider"))
+            or capacity.detect_provider_class(record["base_url"]))
+    elif record["base_url"] != current.get("base_url"):
+        record["provider"] = capacity.detect_provider_class(
+            record["base_url"])
     if payload.get("purpose") is not None:
         record["purpose"] = _validate_connection_purpose(payload.get("purpose"))
     new_secret = _validate_connection_secret(payload.get("api_key"))
+    stored_secret = read(connection_secret_key(connection_id))
+    revoke = bool(payload.get("revoke_api_key"))
+    if revoke and new_secret:
+        raise ValueError("нельзя одновременно задать и отозвать API-ключ")
+    # P0 25.12.2026: a saved credential belongs to the old provider host and
+    # must never be sent to a new server implicitly. Require a new key.
+    if (not new_secret and not revoke and stored_secret
+            and not _same_connection_host(current.get("base_url"),
+                                          record.get("base_url"))):
+        raise ValueError(
+            "При смене адреса сервера укажите новый API-ключ: сохранённый "
+            "ключ не передаётся другому серверу")
     entries = []
     if record != current:
         new_records = list(records)
@@ -1483,8 +1563,9 @@ def plan_connection_update(connection_id: str, payload: dict):
     if new_secret:
         entries.append(_route_write(connection_secret_key(connection_id),
                                     new_secret))
-    effective_secret = (new_secret or
-                        read(connection_secret_key(connection_id)))
+    elif revoke and stored_secret:
+        entries.append(_route_write(connection_secret_key(connection_id), ""))
+    effective_secret = "" if revoke else (new_secret or stored_secret)
     usage = _connection_usage(_task_routes(read))
     return entries, _connection_view(
         record, read, usage.get(connection_ref(connection_id), ()),

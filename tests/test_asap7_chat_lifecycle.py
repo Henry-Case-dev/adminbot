@@ -368,12 +368,13 @@ class TestC6C7RbacTitle:
         rows = [{"chat_id": -100123, "chat_role": "local_admin",
                  "is_active": True}]
         self._patch(monkeypatch, rows, info=_boom)
-        res = await _call_endpoint(access_api.access_chats, user_id=777)
+        res = await _call_endpoint(access_api.access_chats, user_id=777,
+                                   display=True)
         row = [c for c in res if c["chat_id"] == -100123]
         assert row and row[0]["title"] == f"Чат {-100123}"
 
 
-async def _call_endpoint(fn, user_id: int):
+async def _call_endpoint(fn, user_id: int, **extra):
     """Вызов endpoint-функции напрямую (Depends-дефолты не участвуют)."""
     import inspect
     sig = inspect.signature(fn)
@@ -383,6 +384,7 @@ async def _call_endpoint(fn, user_id: int):
             kwargs[name] = SimpleNamespace()
         elif name == "user":
             kwargs[name] = SimpleNamespace(id=user_id)
+    kwargs.update(extra)
     return await fn(**kwargs)
 
 

@@ -1,0 +1,32 @@
+ok   mask field renders mask inside input as text
+ok   beforeinput insertText sk-NEW-1111 replaces mask exactly
+ok   paste sk-PASTE-1111 over mask/selection replaces mask exactly
+ok   input fallback accepts exact key, rejects mask composite, mask-only empty
+ok   mask deleteContentBackward prevented and keeps mask
+ok   mask deleteContentForward prevented and keeps mask
+ok   mask deleteWordBackward prevented and keeps mask
+ok   mask input delete event emits empty draft and restores mask
+ok   clearing new key emits empty draft; mask returns
+ok   blur restores mask display when draft is empty
+ok   new value is password and eye is available; mask reveal forbidden
+ok   secret-field handlers never call persistItems/api themselves
+ok   connectionFingerprintOf has no raw key, includes digest/presence
+ok   connectionFingerprintOf raw key absent from reactive result storage
+ok   testConnectionDraft stores no raw api_key in reactive/saved state
+ok   cancel connection editor clears draft, result, blockResults/meta
+ok   save connection without transfer clears old result/meta and raw draft key
+ok   revoke connection key clears result/meta and raw draft key
+ok   delete connection clears result/meta
+ok   saveConnection network error is human admin_connection, draft kept
+ok   modelTask unchanged draft is not dirty
+ok   reverting dirty draft to saved clears stale modelTaskCheck/status
+ok   legacy modelTask revert clears stale check/status
+ok   legacy secret mask is not dirty
+ok   legacy new secret is dirty
+ok   legacy modelTaskPayload strips mask and sends exact new secret
+ok   testModelTask network error -> admin_connection human status
+ok   model-picker network error is human admin_connection, not raw network
+ok   model-picker sends mask as empty api_key
+ok   saveBlock network error human, draft preserved
+ok   deleteKeyItem network error human, returns false
+TOTAL 31 FAILURES 0

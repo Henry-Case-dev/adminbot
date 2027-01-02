@@ -1,0 +1,86 @@
+{
+  "checks": [
+    {
+      "name": "D1 suffix-collision typing inside mask yields exact key (same last4, no tail/bullets)",
+      "passed": true,
+      "detail": {
+        "initial": "••••••••1111",
+        "inserted": true,
+        "value": "sk-NEW-1111",
+        "type": "password",
+        "dirty": []
+      }
+    },
+    {
+      "name": "D1 suffix-collision saved backend key is exact typed key (no mask suffix trimming)",
+      "passed": true,
+      "detail": {
+        "status": 200,
+        "stored": "sk-NEW-1111",
+        "ui": "••••••••1111"
+      }
+    },
+    {
+      "name": "D1 suffix-collision saved probe sends exact mixed-case key to provider",
+      "passed": true,
+      "detail": {
+        "status": 200,
+        "provider_keys": [
+          "sk-NEW-1111"
+        ]
+      }
+    },
+    {
+      "name": "D1 paste onto displayed mask with same last4 replaces mask wholly with exact key",
+      "passed": true,
+      "detail": {
+        "value": "sk-PASTE-1111",
+        "type": "password"
+      }
+    },
+    {
+      "name": "D1 pasted suffix-collision key stored exact without mask chars",
+      "passed": true,
+      "detail": {
+        "status": 200,
+        "stored": "sk-PASTE-1111"
+      }
+    },
+    {
+      "name": "D1/D9 image form Cancel discards draft/mask edit, restores saved mask, no save request",
+      "passed": true,
+      "detail": {
+        "cancel_present": 1,
+        "before_mask": "••••••••3333",
+        "after_mask": "••••••••3333",
+        "posts": [
+          0,
+          0
+        ],
+        "orig_base": "http://127.0.0.1:19991/v1",
+        "block_html_has_draft": false
+      }
+    },
+    {
+      "name": "D1/D9 vision form Cancel discards draft, restores empty saved state, no save request",
+      "passed": true,
+      "detail": {
+        "cancel_present": 1,
+        "before": "",
+        "after": "",
+        "posts": [
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "name": "D9/saveConnection network abort shows human admin connection text, no raw network",
+      "passed": true,
+      "detail": {
+        "error": "Не удалось связаться с админкой. Проверьте сетевое соединение и повторите."
+      }
+    }
+  ],
+  "failures": []
+}

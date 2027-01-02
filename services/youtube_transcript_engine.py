@@ -73,6 +73,7 @@ import threading
 import time
 import urllib.error
 import urllib.request
+from urllib.parse import quote
 from typing import Awaitable, Callable
 
 from config.settings import build_ytdlp_base_opts, settings
@@ -153,7 +154,33 @@ def mask_proxy_endpoint(url: str | None) -> str | None:
         return None
 
 
-def effective_proxy_profile() -> dict:
+PROXY_FIELDS = ('keys.youtube_transcript_proxy_username',
+                'keys.youtube_transcript_proxy_password',
+                'limits.youtube_transcript_proxy_domain',
+                'limits.youtube_transcript_proxy_port',
+                'keys.youtube_transcript_proxy_url', 'keys.youtube_cookies_file')
+
+
+def proxy_settings(changes=None, *, read=None) -> dict:
+    """Snapshot the global profile; do not carry auth to a different host."""
+    changes = changes or {}
+    read = read or hot.get
+    current = {k: str(read(k, getattr(settings, k.split('.')[1].upper(), '')) or '').strip()
+               for k in PROXY_FIELDS}
+    username, password, domain, port, url, _ = PROXY_FIELDS
+    values = {**current, **{k: str(changes[k] or '').strip() for k in PROXY_FIELDS if k in changes}}
+    active_pair = bool(values[domain] and values[port])
+    if (active_pair
+            and (values[domain].lower(), values[port])
+            != (current[domain].lower(), current[port])):
+        if any(current[k] and k not in changes for k in (username, password)):
+            raise ValueError('Адрес прокси изменился. Введите логин и пароль для нового сервера или отзовите прежние.')
+    if url in changes and values[url] and values[domain] and values[port]:
+        raise ValueError('Используется прокси по домену и порту. Очистите их, чтобы применить адрес прокси.')
+    return values
+
+
+def effective_proxy_profile(values=None) -> dict:
     """F9/Y4: ЕДИНЫЙ effective proxy profile для ОБОИХ путей (yt-dlp opts и
     transcript-api proxy_config) — один резолвер, один приоритет (см. таблицу
     в докстринге модуля). Возвращает:
@@ -168,19 +195,16 @@ def effective_proxy_profile() -> dict:
     if not getattr(settings, "YOUTUBE_CREDENTIALED_LEVEL_ENABLED", True):
         return {"configured": False, "source": "none", "proxy_url": None,
                 "endpoint_masked": None, "auth_configured": False}
-    username = (hot.get("keys.youtube_transcript_proxy_username", settings.YOUTUBE_TRANSCRIPT_PROXY_USERNAME) or "").strip()
-    password = (hot.get("keys.youtube_transcript_proxy_password", settings.YOUTUBE_TRANSCRIPT_PROXY_PASSWORD) or "").strip()
-    domain = (hot.get("limits.youtube_transcript_proxy_domain", settings.YOUTUBE_TRANSCRIPT_PROXY_DOMAIN) or "").strip()
-    port = (hot.get("limits.youtube_transcript_proxy_port", settings.YOUTUBE_TRANSCRIPT_PROXY_PORT) or "").strip()
+    values = values or proxy_settings()
+    username, password, domain, port, url, _ = (values[k] for k in PROXY_FIELDS)
     has_auth = bool(username and password)
     if domain and port:                     # приоритет 2: resident-поля
         proxy_url = f"http://{domain}:{port}"
         if has_auth:
-            proxy_url = f"http://{username}:{password}@{domain}:{port}"
+            proxy_url = f"http://{quote(username, safe='')}:{quote(password, safe='')}@{domain}:{port}"
         return {"configured": True, "source": "webshare", "proxy_url": proxy_url,
                 "endpoint_masked": mask_proxy_endpoint(proxy_url),
                 "auth_configured": has_auth}
-    url = (hot.get("keys.youtube_transcript_proxy_url", settings.YOUTUBE_TRANSCRIPT_PROXY_URL) or "").strip()
     if url:                                 # приоритет 3: URL (hot → env) — оба пути
         return {"configured": True, "source": "url", "proxy_url": url,
                 "endpoint_masked": mask_proxy_endpoint(url),
@@ -416,7 +440,13 @@ class YouTubeTranscriptEngine:
         # игравшие только в логе presence) и resident-поля применяются и к
         # yt-dlp; env-URL из base перезаписывается профилем (один резолвер на
         # оба движка). R17: proxy_url НИКОГДА не логируется.
-        profile = effective_proxy_profile()
+        values = getattr(self, '_probe_values', None) or proxy_settings()
+        profile = effective_proxy_profile(values)
+        if getattr(settings, 'YOUTUBE_CREDENTIALED_LEVEL_ENABLED', True):
+            opts.pop('proxy', None)
+            opts.pop('cookiefile', None)
+            if values['keys.youtube_cookies_file']:
+                opts['cookiefile'] = values['keys.youtube_cookies_file']
         if profile["configured"] and profile["proxy_url"]:
             opts["proxy"] = profile["proxy_url"]
         # Прод-хотфикс: base может нести extractor_args (pot_provider) —
@@ -562,7 +592,7 @@ class YouTubeTranscriptEngine:
         (как прежде, ДО guard). R17: значения НЕ логируются."""
         if not getattr(settings, "YOUTUBE_CREDENTIALED_LEVEL_ENABLED", True):
             return None
-        profile = effective_proxy_profile()
+        profile = effective_proxy_profile(getattr(self, '_probe_values', None))
         if profile["proxy_url"] and GenericProxyConfig is not None:
             try:
                 return GenericProxyConfig(
@@ -932,7 +962,12 @@ def proxy_health_snapshot() -> dict | None:
     return _PROXY_HEALTH_LAST
 
 
-def run_proxy_health_check(*, video_id: str = _PROXY_HEALTH_PROBE_VIDEO) -> dict:
+def invalidate_proxy_health():
+    global _PROXY_HEALTH_LAST
+    _PROXY_HEALTH_LAST = None
+
+
+def run_proxy_health_check(*, video_id: str = _PROXY_HEALTH_PROBE_VIDEO, changes=None) -> dict:
     """F9/Y4: connection test YouTube-прокси (owner-triggered, global-admin).
 
     Шаги (все через ЕДИНЫЙ effective_proxy_profile):
@@ -946,7 +981,8 @@ def run_proxy_health_check(*, video_id: str = _PROXY_HEALTH_PROBE_VIDEO) -> dict
     кэшируется в _PROXY_HEALTH_LAST (GET /api/youtube/proxy/health)."""
     global _PROXY_HEALTH_LAST
     started = time.monotonic()
-    profile = effective_proxy_profile()
+    values = proxy_settings(changes)
+    profile = effective_proxy_profile(values)
     skipped = {"status": "skipped", "http_status": None, "reason": "no_proxy",
                "code": None}
     result: dict = {
@@ -968,6 +1004,7 @@ def run_proxy_health_check(*, video_id: str = _PROXY_HEALTH_PROBE_VIDEO) -> dict
             "source=%s", profile["endpoint_masked"], profile["source"])
         result["auth"] = _proxy_auth_probe(profile["proxy_url"])
         engine = YouTubeTranscriptEngine()
+        engine._probe_values = values
         try:
             engine._fetch_ytdlp(video_id)
             result["ytdlp_path"] = {"status": "ok", "code": None,
@@ -992,7 +1029,10 @@ def run_proxy_health_check(*, video_id: str = _PROXY_HEALTH_PROBE_VIDEO) -> dict
             result["auth"]["status"], result["ytdlp_path"]["status"],
             result["transcript_api_path"]["status"])
     result["took_ms"] = int((time.monotonic() - started) * 1000)
-    _PROXY_HEALTH_LAST = result
+    if changes:
+        result['draft'] = True
+    elif values == proxy_settings():
+        _PROXY_HEALTH_LAST = result
     return result
 
 
@@ -1000,7 +1040,7 @@ def run_proxy_health_check_locked(**kwargs) -> dict:
     """Singleflight: параллельный вызов НЕ плодит параллельных проб —
     возвращает последний результат с in_progress=true (честный ответ)."""
     if not _PROXY_HEALTH_LOCK.acquire(blocking=False):
-        snap = dict(_PROXY_HEALTH_LAST) if _PROXY_HEALTH_LAST \
+        snap = dict(_PROXY_HEALTH_LAST) if _PROXY_HEALTH_LAST and not kwargs.get('changes') \
             else {"status": "never_run"}
         snap["in_progress"] = True
         return snap

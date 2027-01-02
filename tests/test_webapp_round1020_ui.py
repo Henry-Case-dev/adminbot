@@ -83,9 +83,11 @@ class TestCriticalBugMarkers:
     def test_binding_is_two_way(self):
         # generic-инпуты конфига — v-model (two-way).
         assert 'v-model="item.value"' in INDEX
-        # F9 (ADR-1025-22 D1): секреты — display-индикатор (••••••••last4 /
+        # F9/P0 (ADR-1025-22 D1/D4): секреты — display-индикатор (••••••••last4 /
         # «Ключ установлен»), НЕ значение input.
-        assert "secret-field__mask" in INDEX
+        assert "secret-field__input" in INDEX
+        assert "secret-field__reveal" in INDEX
+        assert ':value="displayValue"' in INDEX
         assert "secretDisplay: function" in APP_JS
         assert "blockFieldConfigured" in APP_JS
 

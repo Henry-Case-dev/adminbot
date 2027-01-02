@@ -1,0 +1,14 @@
+url: http://127.0.0.1:19992/web/#/
+key strip count: 1
+key strip has reserve: True True
+strip excerpt:  Доступность ключей
+⟳
+Основная LLM
+●2 из 2 OK
+Embeddings
+■Нет доступа · apinet.cloud
+Работает резерв
+↺reserve-model · основная недоступна: Провайдер отклонил API-ключ. Проверьте правильность ключа.
+Quantum
+▲псевдослучайный · запас всего 0 · по цепочке 0
+Подробнее в Аналитике →

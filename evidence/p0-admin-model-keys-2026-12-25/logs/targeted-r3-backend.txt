@@ -1,0 +1,73 @@
+ok   early refusal probe_openai empty base
+ok   early refusal probe_openai empty key
+ok   early refusal probe_openai empty model
+ok   early refusal probe_openai mask key
+ok   early refusal probe_openai ftp url
+ok   early refusal probe_openai relative url
+ok   probe_openai early refusals made zero HTTP calls
+ok   early refusal block draft unknown
+ok   early refusal block draft direct_main empty
+ok   early refusal block draft direct_main empty model
+ok   early refusal block draft direct_main mask
+ok   early refusal block draft direct_main bad url
+ok   early refusal block draft direct_main relative url
+ok   early refusal block non-draft direct_fallback missing key
+ok   early refusal block non-draft direct_main empty base key model
+ok   early refusal block media_share empty
+ok   early refusal block non-draft direct_main mask
+ok   early refusal block media_share mask
+ok   early refusal block search mask
+ok   early refusal block search bad provider
+ok   early refusal block search missing key
+ok   early refusal block unknown non-draft
+ok   probe_block early refusals made zero HTTP calls
+ok   early refusal models draft unknown block
+ok   early refusal models draft mask key
+ok   early refusal models draft bad url
+ok   early refusal models draft new host no key
+ok   early refusal models non-draft empty base
+ok   early refusal models non-draft mask key
+ok   list_models early refusals made zero HTTP calls
+ok   revoked key legacy non-draft refuses with category
+ok   revoked key list_models non-draft refuses with category
+ok   revoked key legacy embeddings_fallback1 refuses without network
+ok   revoked key legacy embeddings_fallback2 refuses without network
+ok   revoked key legacy intel_history_main refuses without network
+ok   revoked key legacy intel_background_main refuses without network
+ok   revoked key legacy intel_reflection_main refuses without network
+ok   vision saved foreign route uses vision key only
+ok   vision empty draft inherits main host key
+ok   vision draft on vision host uses vision key
+ok   vision draft on third host gets no saved key
+ok   vision draft same host different path inherits main key
+ok   vision draft different port does not inherit key
+ok   vision dedicated host/port comparison
+ok   vision foreign key not inherited by main draft when main key empty
+ok   vision api_key_for foreign saved key not returned for main route
+ok   vision api_key_for third host returns no key
+ok   vision dedicated without own key does not borrow main key
+ok   intel intel_history_main empty draft inherits main
+ok   intel intel_background_main empty draft inherits main
+ok   intel intel_reflection_main empty draft inherits main
+ok   intel draft empty inherits main (not saved intel host)
+ok   intel draft on saved own host uses own key
+ok   intel draft new host without key -> missing_api_key no net
+ok   intel saved non-draft uses saved own endpoint/key
+ok   embeddings_fallback1 saved draft uses fb1 endpoint/model
+ok   embeddings_fallback1 saved non-draft uses fb1 endpoint/model
+ok   embeddings_fallback2 saved draft uses fb2 endpoint/model
+ok   embeddings_fallback2 saved non-draft uses fb2 endpoint/model
+ok   embeddings_fallback1 new host no key -> missing_api_key
+ok   embeddings_fallback2 new host no key -> missing_api_key
+ok   embeddings_fallback1 explicit new host/key uses draft only
+ok   embeddings_fallback1 saved-only config uses fb1 endpoint
+ok   embeddings_fallback2 saved draft uses saved fb2 base
+ok   runtime LLMClient profiles for same config use fb1/fb2
+ok   image _redact_secret masks secret sample 0
+ok   image _redact_secret masks secret sample 1
+ok   image _redact_secret masks secret sample 2
+ok   image _redact_secret masks secret sample 3
+ok   image _redact_secret masks secret sample 4
+ok   _redact_secret delegates to shared secret_mask
+ok   mask detector recognizes documented masks
+TOTAL 72 FAILURES 0

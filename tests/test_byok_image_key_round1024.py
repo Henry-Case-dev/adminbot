@@ -523,11 +523,13 @@ class TestReloadAndLogs:
 
 class TestIndexMarkup:
     def test_installed_badge_present(self):
-        # F9 (ADR-1025-22 D1/D3): «Ключ установлен» — display-индикатор
-        # компонента secret-field (маска ≠ значение input).
-        assert "Ключ установлен" in _INDEX
+        # P0 25.12.2026: маска сохранённого ключа отображается ВНУТРИ поля
+        # (не секрет), новый ввод скрыт с кнопкой глаза. «Ключ установлен»
+        # остаётся безопасным fallback-индикатором без last4 в app.js.
         assert 'id="secret-field-tpl"' in _INDEX
-        assert "secret-field__mask" in _INDEX
+        assert "secret-field__input" in _INDEX
+        assert "secret-field__reveal" in _INDEX
+        assert ":value=\"displayValue\"" in _INDEX
 
     def test_global_secret_admin_only_hint(self):
         assert "f.globalSecret && !canEditConfig(f.key)" in _INDEX
