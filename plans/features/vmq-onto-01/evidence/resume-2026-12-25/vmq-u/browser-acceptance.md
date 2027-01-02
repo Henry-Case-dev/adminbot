@@ -1,7 +1,7 @@
 # U-01 / U-02 — rendered browser acceptance (local simulation)
 
 - **Role:** Builder. **Date:** 2026-12-25.
-- **Candidate:** `516b6227e81c3213fca29ff70b55f1bda6398091` (local branch `vmq-onto-reconcile-2026-12-25`; not pushed/deployed in this task).
+- **Candidate:** `516b6227e81c3213fca29ff70b55f1bda6398091` (branch `vmq-onto-reconcile-2026-12-25`; evidence/map commits are published to `origin/vmq-onto-reconcile-2026-12-25` for review; no production deploy in this task).
 - **Environment:** local Playwright Chromium driving the real `web/index.html` + `web/app.js` + `web/static/app.css` + `web/static/neural/neural.css`, served from the real app handlers over a disposable seeded SQLite database. `StatusService.random_source_snapshot` and the real `oversight_runs` handler produced `/api/status.random` and the analytics run data; no product mocks, no external provider calls, no QPU jobs.
 - **Raw evidence:** `vmq-u/network-vs-db.json`, `vmq-u/browser_raw.json`, `vmq-u/_status_random_snapshot.json`; screenshots under `vmq-u/shots/`.
 - **Honest boundary:** this is **local Playwright acceptance only**. Browser Use was not run in this environment; no live Telegram, production, external provider health or real IBM QPU observation is claimed.

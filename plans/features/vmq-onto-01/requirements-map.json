@@ -4149,7 +4149,7 @@
     {
      "type": "test",
      "ref": "plans/features/vmq-onto-01/evidence/resume-2026-12-25/vmq-o/provider-probe-logs.json + tests/test_vmq_s01_s02_provider_health.py",
-     "observation": "Local real StatusService.random_source_snapshot over temp SQLite (no provider HTTP/QPU calls): measured health/sample age/freshness TTL split for ibm_quantum/anu/lfdr; probe log entries parse persisted / payload validation / validation_failed; active_failure/active_error_code separated from historical last_error_code/last_failure_at (healthy LFDR with prior invalid probe stays healthy+historical); unconfigured/unknown circuit_state=null and no invented failures; probe_ttl_seconds default 60, ibm 300; no config_fp exposed; 7 focused provider-health tests passed. Live external provider checks/independent review pending.",
+     "observation": "Local real StatusService.random_source_snapshot over temp SQLite (no provider HTTP/QPU calls): measured health/sample age/freshness TTL split for ibm_quantum/anu/lfdr; probe log entries parse persisted / payload validation / validation_failed; active_failure/active_error_code separated from historical last_error_code/last_failure_at (healthy LFDR with prior invalid probe stays healthy+historical); unconfigured/unknown circuit_state=null and no invented failures; probe_ttl_seconds default 60, ibm 300; no config_fp exposed in new health/probe_log/ibm_runtime or rendered UI, while the cleaned local rendered snapshot scrubs legacy providers[*].last_check.config_fp (raw legacy status API may contain pre-existing config_fp); 7 focused provider-health tests passed. Live external provider checks/independent review pending.",
      "artifact_path": "plans/features/vmq-onto-01/evidence/resume-2026-12-25/vmq-o/provider-probe-logs.json",
      "artifact_sha256": "c3ac335d7af8aedaca010a4d58d53825f45d9a2d5ad730105aeb9c3e3109c92e",
      "candidate_commit": "516b6227e81c3213fca29ff70b55f1bda6398091",
@@ -4472,7 +4472,7 @@
      "ref": "plans/features/vmq-onto-01/evidence/resume-2026-12-25/vmq-u/browser-acceptance.md + vmq-u/shots/*.png + vmq-u/browser_raw.json",
      "observation": "Local Playwright rendered acceptance desktop 1280x900 and mobile 390x844: clickable run trace select->decide->deliver; clearing chat filter shows both seeded rows then applying chat_id=-1001234567890 removes run-chat-other and keeps run-chat-ui (result-set update verified); days filter updates metadata; visible focus ring solid 2px on DIV role=button tabindex=0 rows with aria-label and Enter/Space handlers; mobile visible period trigger .cui-ps-trigger 96x44px and chat filter input 306x44px; no horizontal overflow; refresh issued 88 requests with no provider probe calls (forbidden provider requests empty); 44/44 checks, 0 console errors; 8 screenshots saved. Browser Use not run; live Telegram/production and independent review pending.",
      "artifact_path": "plans/features/vmq-onto-01/evidence/resume-2026-12-25/vmq-u/browser-acceptance.md",
-     "artifact_sha256": "b82c017a15afa0b731e13019a2282b717441c6d4daf4388a47f3eb62e5dda235",
+     "artifact_sha256": "948bd9c2aa5d21fd4a066f291f0f75e4f106204e0d33e3f9297d44998adecde2",
      "candidate_commit": "516b6227e81c3213fca29ff70b55f1bda6398091",
      "candidate_deployed": false,
      "payment_or_qpu_jobs": false
