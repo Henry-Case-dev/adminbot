@@ -9056,12 +9056,13 @@
                      data-youtube-proxy-health>
                   <div class="flex items-center gap-2 flex-wrap mb-2">
                     <div class="text-sm font-bold">YouTube прокси</div>
-                    <span class="text-xs text-gray-500">проверка без секретов</span>
+                    <span v-if="Object.keys(youtubeDraft).length" class="text-xs text-gray-400">Черновик</span>
                     <button class="btn-ghost text-xs ml-auto" data-yt-proxy-test
                             :disabled="ytProxyHealthBusy"
-                            @click="runYoutubeProxyTest()">Проверить подключение</button>
+                            @click="runYoutubeProxyTest()">{{ ytProxyHealthBusy ? 'Проверка…' : 'Проверить подключение' }}</button>
                   </div>
                   <neural-ascii v-if="ytProxyHealthBusy" class="nc-ascii-spinner my-2" decorative recipe="spinners" :options="{ names: ['line'], labels: false, speed: 1 }" :fps="10"></neural-ascii>
+                  <div v-else-if="ytProxyError" role="alert" class="text-xs text-red-300">{{ ytProxyError }}</div>
                   <template v-else-if="ytProxyHealth && ytProxyHealth.configured !== undefined">
                     <div class="grid gap-1 text-xs" data-yt-proxy-rows>
                       <div>
@@ -9362,7 +9363,8 @@
                       <div class="text-xs text-gray-400 mt-1" data-random-provider-state>
                         {{ randomProviderCard('ibm_quantum').stateText }}
                       </div>
-                      <div class="text-xs text-gray-500" data-random-ibm-key-label>
+                      <div v-if="!isGlobalAdmin || !randomIbmKeyItem()"
+                           class="text-xs text-gray-500" data-random-ibm-key-label>
                         Ключ: {{ randomProviderCard('ibm_quantum').keyLabel }}
                       </div>
                       <div class="text-xs text-gray-500" data-random-ibm-last-check>
@@ -9395,36 +9397,40 @@
                         </div>
                         <template v-if="randomIbmKeyItem()">
                           <secret-field class="mt-2" data-random-ibm-key
+                            :disabled="saving.has(randomIbmKeyItem().key)"
+                            :error="secretSaveErrors[randomIbmKeyItem().key]"
                             :title="randomIbmKeyItem().title"
                             :tech-key="randomIbmKeyItem().key"
                             :description="randomIbmKeyItem().description"
                             :configured="isKeyConfigured(randomIbmKeyItem())"
                             :last4="last4(randomIbmKeyItem())"
                             :draft="keyDrafts['keys.random_ibm_api_key'] || ''"
-                            placeholder="Введите API-ключ IBM"
+                            placeholder="Введите API-ключ"
                             @update:draft="onKeyDraft(randomIbmKeyItem(), $event)"
                             :revokeable="isKeyConfigured(randomIbmKeyItem())"
                             @revoke="deleteKeyItem(randomIbmKeyItem())"></secret-field>
                         </template>
                         <template v-if="randomIbmCrnItem()">
                           <secret-field class="mt-2" data-random-ibm-crn
+                            :disabled="saving.has(randomIbmCrnItem().key)"
+                            :error="secretSaveErrors[randomIbmCrnItem().key]"
                             :title="randomIbmCrnItem().title"
                             :tech-key="randomIbmCrnItem().key"
                             :description="randomIbmCrnItem().description"
                             :configured="isKeyConfigured(randomIbmCrnItem())"
                             :last4="last4(randomIbmCrnItem())"
                             :draft="keyDrafts['keys.random_ibm_crn'] || ''"
-                            placeholder="CRN Quantum Compute (заменить)…"
+                            placeholder="Введите CRN"
                             @update:draft="onKeyDraft(randomIbmCrnItem(), $event)"
                             :revokeable="isKeyConfigured(randomIbmCrnItem())"
                             @revoke="deleteKeyItem(randomIbmCrnItem())"></secret-field>
                         </template>
                         <div class="flex items-center gap-2 flex-wrap mt-2">
                           <button type="button" class="btn-ghost text-xs"
-                                  :disabled="randomIbmCheckBusy || randomIbmSmokeBusy"
+                                  :disabled="randomIbmCheckBusy || randomIbmSmokeBusy || saveState === 'saving'"
                                   data-random-ibm-save
                                   @click="saveRandomIbmSecrets()">
-                            Сохранить ключ/CRN
+                            {{ saveState === 'saving' ? 'Сохранение…' : 'Сохранить ключ и CRN' }}
                           </button>
                           <button type="button" class="btn-ghost text-xs"
                                   :disabled="randomIbmCheckBusy || randomIbmSmokeBusy"
@@ -9523,7 +9529,8 @@
                       <div class="text-xs text-gray-400 mt-1" data-random-provider-state>
                         {{ randomProviderCard('anu').stateText }}
                       </div>
-                      <div class="text-xs text-gray-500" data-random-anu-key-label>
+                      <div v-if="!isGlobalAdmin || !randomAnuKeyItem()"
+                           class="text-xs text-gray-500" data-random-anu-key-label>
                         Ключ: {{ randomProviderCard('anu').keyLabel }}
                       </div>
                       <div class="text-xs text-gray-500" data-random-anu-last-check>
@@ -9535,6 +9542,8 @@
                       <template v-if="isGlobalAdmin && randomAnuKeyItem()">
                         <secret-field class="mt-2"
                           :title="randomAnuKeyItem().title"
+                          :disabled="saving.has(randomAnuKeyItem().key) || !canEditConfig(randomAnuKeyItem().key)"
+                          :error="secretSaveErrors[randomAnuKeyItem().key]"
                           :tech-key="randomAnuKeyItem().key"
                           :description="randomAnuKeyItem().description"
                           :configured="isKeyConfigured(randomAnuKeyItem())"
@@ -10036,6 +10045,7 @@
                            на страницу «Случайность» (здесь второго блока нет). -->
                       <secret-field
                         :title="item.title" :tech-key="item.key"
+                        :error="secretSaveErrors[item.key]"
                         :description="item.description"
                         :configured="isKeyConfigured(item)" :last4="last4(item)"
                         :draft="keyDrafts[item.key] || ''"
@@ -10374,12 +10384,13 @@
                              ветки ниже (QRNG P4: ANU-поля — на «Случайности»). -->
                         <secret-field
                           :title="item.title" :tech-key="item.key"
+                          :error="secretSaveErrors[item.key]"
                           :description="item.description"
                           :configured="isKeyConfigured(item)" :last4="last4(item)"
                           :draft="keyDrafts[item.key] || ''"
                           :disabled="!canEditConfig(item.key)"
                           placeholder="Введите API-ключ"
-                          @update:draft="keyDrafts[item.key] = $event"
+                          @update:draft="onKeyDraft(item, $event)"
                           :revokeable="isKeyConfigured(item)"
                           @revoke="deleteKeyItem(item)"></secret-field>
                       </div>
@@ -10434,40 +10445,59 @@
                    здесь свой ключ (маска) + статус «ключ чата/глобальный
                    (бюджет N/M)»; для global admin — прежний вид выше. -->
               <div v-if="activeTab === 'llm_providers' && isChatContext() && !isGlobalAdmin"
-                   class="card p-4" style="grid-column: 1 / -1;">
-                <div class="text-sm font-bold mb-1">Ключ чата (BYOK)</div>
+                   class="card p-4 own-key-editor col-span-full min-w-0" data-own-key-editor>
+                <div class="flex items-center gap-2 flex-wrap mb-2">
+                  <strong class="text-sm">{{ isDmCtx() ? 'Личный API-ключ' : 'Ключ чата' }}</strong>
+                  <span class="badge" :class="ownKeyState.cls" role="status" data-own-key-status>
+                    {{ ownKeyState.glyph }} {{ ownKeyState.text }}
+                  </span>
+                </div>
                 <!-- P0 25.12.2026: BYOK — тот же компонент, scope='chat';
                      маска сохранённого ключа внутри поля. Отзыв ключа чата —
                      отдельное подтверждаемое действие вне поля ввода. -->
                 <secret-field
-                  :description="'Ваш ключ — ТОЛЬКО для этого чата. Глобальный ключ тратится общим суточным бюджетом.'"
+                  :description="isDmCtx() ? 'Только для личных сообщений с ботом.' : 'Только для выбранного чата.'"
                   :configured="byokSecret.configured" :last4="byokSecret.last4"
-                  :draft="ownKeyDraft" scope="chat" :disabled="ownKeySaving"
+                  :draft="ownKeyDraft" scope="chat" :disabled="ownKeySaving || ownKeyTesting"
                   placeholder="Введите API-ключ"
                   @update:draft="ownKeyDraft = $event; ownKeyError = ''"></secret-field>
                 <div v-if="ownKeyError" class="text-xs text-red-300 mt-1"
                      role="alert" data-own-key-error>{{ ownKeyError }}</div>
+                <div v-if="ownKeyProbe" class="text-xs mt-2" data-own-key-result>
+                  <div v-if="!ownKeyProbe.ok" role="alert" class="text-red-300">{{ ownKeyProbe.user_message || ownKeyState.text }}</div>
+                  <span v-if="ownKeyProbe.checked_at">{{ fmtTs(Date.parse(ownKeyProbe.checked_at)) }}</span>
+                  <span v-if="ownKeyProbe.latency_ms != null"> · {{ ownKeyProbe.latency_ms }} мс</span>
+                  <details v-if="ownKeyProbe.error_code || ownKeyProbe.request_id || ownKeyProbe.http_status">
+                    <summary>Подробности проверки</summary>
+                    <div v-if="ownKeyProbe.http_status">HTTP {{ ownKeyProbe.http_status }}</div>
+                    <div v-if="ownKeyProbe.error_code">Код: {{ ownKeyProbe.error_code }}</div>
+                    <div v-if="ownKeyProbe.request_id">Запрос: {{ ownKeyProbe.request_id }}</div>
+                  </details>
+                </div>
                 <div class="flex items-center gap-2 flex-wrap mt-2">
                   <button type="button" class="btn-accent text-xs"
                           data-own-key-save
-                          :disabled="ownKeySaving || !ownKeyDraft"
+                          :disabled="ownKeySaving || ownKeyTesting || !ownKeyDraft.trim()"
                           @click="saveOwnKey()">
                     {{ ownKeySaving ? 'Сохранение…' : 'Сохранить ключ' }}
                   </button>
-                  <button v-if="byokSecret.configured" type="button"
-                          class="btn-ghost text-xs" data-own-key-revoke
-                          :disabled="ownKeySaving" @click="deleteOwnKey()">
-                    Отозвать ключ чата
+                  <button type="button" class="btn-ghost text-xs" data-own-key-test
+                          :disabled="ownKeySaving || ownKeyTesting || !(ownKeyDraft.trim() || byokSecret.configured)"
+                          @click="testOwnKey()">
+                    {{ ownKeyTesting ? 'Проверка…' : 'Проверить' }}
                   </button>
                 </div>
+                <details v-if="byokSecret.configured" class="text-xs mt-2">
+                  <summary>Управление подключением</summary>
+                  <button type="button" class="btn-ghost text-xs" data-own-key-revoke
+                          :disabled="ownKeySaving || ownKeyTesting" @click="deleteOwnKey()">Отозвать ключ</button>
+                </details>
                 <div v-if="keyStatusOwn" class="text-xs space-y-1 mt-2">
                   <div v-if="!Object.keys(keyStatusOwn.own || {}).length"
                        class="text-gray-500">
                     {{ keyStatusOwn.allow_global === false
-                       ? 'Глобальный ключ для чата запрещён (allow_global=false)'
-                       : 'Используется глобальный ключ (бюджет токенов '
-                         + (keyStatusOwn.budgets.tokens.used || 0) + '/'
-                         + (keyStatusOwn.budgets.tokens.limit || '?') + ')'
+                       ? 'Глобальный ключ для чата запрещён.'
+                       : 'Без своего ключа действуют общие лимиты бота.'
                        }}
                   </div>
                 </div>
@@ -10831,12 +10861,13 @@
                                  P0 round1028: только item.secret (не категория). -->
                             <secret-field
                               :title="item.title" :tech-key="item.key"
+                              :error="secretSaveErrors[item.key]"
                               :description="item.description"
                               :configured="isKeyConfigured(item)" :last4="last4(item)"
                               :draft="keyDrafts[item.key] || ''"
                               :disabled="!canEditConfig(item.key)"
                               placeholder="Введите API-ключ"
-                              @update:draft="keyDrafts[item.key] = $event"
+                              @update:draft="onKeyDraft(item, $event)"
                               :revokeable="isKeyConfigured(item)"
                               @revoke="deleteKeyItem(item)"></secret-field>
                           </template>
@@ -10882,6 +10913,19 @@
 
                                 </label>
                               </div>
+                            </template>
+                            <template v-else-if="item.secret">
+                              <secret-field
+                                :title="item.title" :tech-key="item.key"
+                                :error="secretSaveErrors[item.key]"
+                                :description="item.description"
+                                :configured="isKeyConfigured(item)" :last4="last4(item)"
+                                :draft="keyDrafts[item.key] || ''"
+                                :disabled="!canEditConfig(item.key)"
+                                placeholder="Введите API-ключ"
+                                @update:draft="onKeyDraft(item, $event)"
+                                :revokeable="isKeyConfigured(item)"
+                                @revoke="deleteKeyItem(item)"></secret-field>
                             </template>
                             <template v-else>
                               <div class="text-sm font-semibold">{{ item.title }}</div>
@@ -25261,7 +25305,6 @@
     <div class="secret-field" :data-secret-configured="configured ? '1' : '0'"
          :data-secret-scope="scope">
       <div v-if="title" class="secret-field__title">{{ title }}</div>
-      <div v-if="techKey" class="secret-field__key">{{ techKey }}</div>
       <div v-if="description" class="secret-field__desc">{{ description }}</div>
       <div class="secret-field__wrap">
         <input ref="secretInput" class="field secret-field__input" autocomplete="off"
@@ -25281,11 +25324,12 @@
         </button>
       </div>
       <div v-if="error" class="secret-field__error" role="alert">{{ error }}</div>
-      <div v-if="configured && revokeable && !disabled"
+      <details v-if="configured && revokeable && !disabled"
            class="secret-field__actions">
+        <summary>Управление подключением</summary>
         <button type="button" class="secret-field__revoke"
                 @click="onRevoke">{{ revokeLabel }}</button>
-      </div>
+      </details>
     </div>
   </script>
 

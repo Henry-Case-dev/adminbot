@@ -453,9 +453,9 @@
 | Бюджеты | limits.worker_priority_order | Модули | GET /api/config; GET /api/config/params-meta | POST /api/config (X-Chat-Id); DELETE /api/config/chat/{key} (сброс override) | visible | false | false | OK |
 | Выжимка видео | limits.youtube_cooldown_seconds | Модули | GET /api/config; GET /api/config/params-meta | POST /api/config (X-Chat-Id); DELETE /api/config/chat/{key} (сброс override) | visible | false | false | OK |
 | Выжимка видео | limits.youtube_max_symbols | Модули | GET /api/config; GET /api/config/params-meta | POST /api/config (X-Chat-Id); DELETE /api/config/chat/{key} (сброс override) | visible | false | false | OK |
-| Выжимка видео | limits.youtube_transcript_proxy_domain | Модули | GET /api/config; GET /api/config/params-meta | POST /api/config (X-Chat-Id); DELETE /api/config/chat/{key} (сброс override) | visible | false | false | OK |
+| Выжимка видео | limits.youtube_transcript_proxy_domain | Модули | GET /api/config; GET /api/config/params-meta | POST /api/config | visible | false | false | OK |
 | Выжимка видео | limits.youtube_transcript_proxy_locations | Модули | GET /api/config; GET /api/config/params-meta | POST /api/config (X-Chat-Id); DELETE /api/config/chat/{key} (сброс override) | visible | false | false | OK |
-| Выжимка видео | limits.youtube_transcript_proxy_port | Модули | GET /api/config; GET /api/config/params-meta | POST /api/config (X-Chat-Id); DELETE /api/config/chat/{key} (сброс override) | visible | false | false | OK |
+| Выжимка видео | limits.youtube_transcript_proxy_port | Модули | GET /api/config; GET /api/config/params-meta | POST /api/config | visible | false | false | OK |
 | Выжимка видео | limits.youtube_transcript_proxy_retries | Модули | GET /api/config; GET /api/config/params-meta | POST /api/config (X-Chat-Id); DELETE /api/config/chat/{key} (сброс override) | visible | false | false | OK |
 | .env (infra) | local_bot_api_url | .env (инфраструктура, вне UI) | нет API (env-only) | нет API (env-only) | api-only | false | false | new |
 | .env (infra) | log_ring_max_entries | .env (инфраструктура, вне UI) | нет API (env-only) | нет API (env-only) | api-only | false | false | new |

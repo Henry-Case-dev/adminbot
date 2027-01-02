@@ -35,6 +35,7 @@ MODEL-PROVIDER-COMPATIBILITY (2026-12-05): идентификатор модел
 доступность подключения. Успех определяется только функциональным контрактом
 ответа (валидный JSON/choices/content/embedding нужной размерности).
 """
+import base64
 import logging
 import time
 
@@ -606,7 +607,7 @@ async def probe_openai(base_url: str, api_key: str = "", model: str = "",
         return _res(False, "not_configured", None, "модель не задана",
                     **_local_probe_refusal("not_configured",
                                            "Укажите идентификатор модели."))
-    if kind == "chat":
+    if kind in ("chat", "audio_chat"):
         deny_reason = _chat_capability_denial(
             base, model=model, purpose=purpose or "chat", slot=slot,
             role=role, task_id=task_id, inheritance=inheritance,
@@ -636,6 +637,16 @@ async def probe_openai(base_url: str, api_key: str = "", model: str = "",
                     client, f"{base}/audio/transcriptions", _bearer(api_key),
                     {"model": model},
                     {"file": ("probe.wav", _silent_wav(), "audio/wav")})
+            elif kind == "audio_chat":
+                # Same input_audio contract as OpenRouterTranscriber; text
+                # alone cannot establish that this model accepts speech.
+                audio = base64.b64encode(_silent_wav()).decode('ascii')
+                resp = await _post_json(
+                    client, f"{base}/chat/completions", _bearer(api_key),
+                    {"model": model, "messages": [{"role": "user", "content": [
+                        {"type": "text", "text": "Transcribe the audio or report silence."},
+                        {"type": "input_audio", "input_audio": {"data": audio, "format": "wav"}},
+                    ]}]})
             elif kind == "embeddings":
                 resp = await _post_json(
                     client, f"{base}/embeddings", _bearer(api_key),
@@ -660,12 +671,8 @@ async def probe_openai(base_url: str, api_key: str = "", model: str = "",
     except Exception as exc:   # защита от не-httpx сетевых ошибок
         return _transport_failure(exc, "unreachable", api_key, _res)
 
-    if resp.status_code < 400:
+    if 200 <= resp.status_code < 300:
         requested = (model or "").strip()
-        # STT legacy: Groq/Whisper отвечает текстом/JSON; расшифровка тишины
-        # не обязана быть непустой. Контракт 2xx не ужесточаем без нужды.
-        if kind == "stt":
-            return _res(True, "ok", resp.status_code)
         try:
             data = resp.json()
         except Exception:
@@ -674,6 +681,12 @@ async def probe_openai(base_url: str, api_key: str = "", model: str = "",
         if not isinstance(data, dict):
             return _res(False, "invalid_response", resp.status_code,
                         "провайдер вернул неожиданный ответ")
+        if kind == 'stt':
+            # Silence may legitimately have an empty transcript.
+            if isinstance(data.get('text'), str) and not data.get('error'):
+                return _res(True, 'ok', resp.status_code)
+            return _res(False, 'invalid_response', resp.status_code,
+                        'Провайдер не вернул расшифровку.')
         # MODEL-PROVIDER-COMPATIBILITY: returned `model` is provider metadata
         # (alias/version/internal id/absent). It is passed through for
         # diagnostics only and never gates the functional result below.
@@ -867,7 +880,8 @@ async def probe_block(block: str, base_url: str = "", model: str = "",
                 False, None, msg, status="not_configured",
                 **_local_probe_refusal("config_defect", msg))
         if key:
-            return _result(True, 200)
+            return _result(True, None, status='configured', probe_skipped=True,
+                           user_message='Секрет задан. Сетевая проверка не предусмотрена.')
         msg = "Укажите ключ доступа."
         return _result(False, None, msg, status="not_configured",
                        **_local_probe_refusal("not_configured", msg))
@@ -908,8 +922,16 @@ async def probe_block(block: str, base_url: str = "", model: str = "",
                 user_message=(classified.user_message
                               or _routing.provider_user_message(
                                   classified.category)))
-        if resp.status_code < 400:
-            return _result(True, resp.status_code)
+        if 200 <= resp.status_code < 300:
+            try:
+                data = resp.json()
+            except ValueError:
+                data = None
+            if isinstance(data, dict) and isinstance(data.get('results'), list) and not data.get('error'):
+                return _result(True, resp.status_code)
+            msg = 'Сервис не вернул результаты поиска. Проверьте настройки подключения.'
+            return _result(False, resp.status_code, msg, status='invalid_response',
+                           user_message=msg, error_category='bad_response')
         from services import provider_routing as _routing
         classified = _routing.classify_provider_error(
             resp.status_code,
@@ -919,7 +941,7 @@ async def probe_block(block: str, base_url: str = "", model: str = "",
                 resp.headers, resp.text, secrets=(key,)),
             model=model, api_key=key)
         return _result(
-            False, resp.status_code, sanitize_error(resp.text, key),
+            False, resp.status_code, classified.user_message,
             error_category=classified.category,
             error_code=(classified.error_code or ""),
             user_message=(classified.user_message
@@ -1040,7 +1062,8 @@ async def probe_block(block: str, base_url: str = "", model: str = "",
             return _result(False, None, msg, status="not_configured",
                            **_local_probe_refusal("config_defect", msg))
 
-    kind_name = (str(kind or "").strip().lower() or None)
+    kind_name = ('audio_chat' if block == 'transcribe_openrouter'
+                 else str(kind or "").strip().lower() or None)
     if kind_name is None:
         if block == "transcribe_groq":
             kind_name = "stt"

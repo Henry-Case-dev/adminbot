@@ -442,7 +442,7 @@ def _mask_secret(value, telegram_id: int, pg_key: str, cache: ConfigCache) -> di
     if isinstance(value, dict) and set(value) <= {"configured", "last4"}:
         return {"configured": bool(value.get("configured")),
                 "last4": value.get("last4")}
-    return {"configured": True, "last4": str(value)[-4:]}
+    return {"configured": True, "last4": secret_mask.secret_tail(value)}
 
 
 # F11 (10.24, ADR-1024-12 D1): допустимые scope безопасного эндпоинта.
@@ -3336,6 +3336,50 @@ async def config_keys_own(
     return {"keys": await chat_keys.list_own_keys(cache.pg, chat_id)}
 
 
+async def _chat_key_editor(cache, user, chat_id):
+    if chat_id is None:
+        raise HTTPException(status_code=422, detail="Выберите чат.")
+    ctx = await roles_srv.access_for(user.id, chat_id, cache=cache)
+    allowed = (ctx.is_dm_owner if chat_params.is_dm_scope(chat_id)
+               else ctx.is_global_admin or ctx.is_local_admin)
+    if not allowed:
+        raise HTTPException(status_code=403, detail="нет доступа к чату")
+    if not cache.pg_available:
+        raise HTTPException(status_code=503, detail="Хранилище ключей недоступно.")
+    return ctx
+
+
+@api_router.post("/config/keys/own/test")
+async def config_keys_own_test(
+    request: Request, payload: ChatKeyBody,
+    user: Annotated[WebAppUser, Depends(get_tma_user)],
+    x_chat_id: Annotated[str | None, Header()] = None,
+):
+    """Only the caller's chat key, only the server's primary Answers recipient."""
+    cache = get_cache(request)
+    chat_id = _chat_id_or_none(x_chat_id)
+    await _chat_key_editor(cache, user, chat_id)
+    if not chat_keys.is_whitelisted(payload.key_name) or payload.scope == 'global':
+        raise HTTPException(status_code=422, detail="Выберите ключ чата.")
+    _reject_secret_mask_value(payload.key_name, payload.value)
+    base = cache.get('models.llm_base_url', settings.LLM_BASE_URL)
+    model = cache.get('models.llm_model_name', settings.LLM_MODEL_NAME)
+    try:
+        key = payload.value.strip() or await chat_keys.get_chat_key(
+            cache.pg, chat_id, payload.key_name, strict=True, base_url=base or '')
+    except chat_keys.RecipientChanged as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    if not key:
+        raise HTTPException(status_code=422, detail="Введите ключ чата.")
+    _claim_llm_test(user.id, 'chat_key')
+    from services import llm_probe
+    result = await llm_probe.probe_openai(base, key, model, slot='answers.primary')
+    return {k: result[k] for k in (
+        'ok', 'status', 'user_message', 'error_category', 'error_code',
+        'http_status', 'checked_at', 'latency_ms', 'retry_after_seconds', 'request_id'
+    ) if k in result}
+
+
 @api_router.put("/config/keys/own")
 async def config_keys_own_put(
     request: Request,
@@ -3353,6 +3397,8 @@ async def config_keys_own_put(
     chat_id = _chat_id_or_none(x_chat_id)
     scope = _resolve_key_scope(payload.scope, chat_id, payload.key_name)
     _reject_secret_mask_value(payload.key_name, payload.value)
+    if not payload.value.strip():
+        raise HTTPException(status_code=422, detail='Введите ключ или отдельно подтвердите его отзыв.')
     if scope == "global":
         ctx = await _ctx_global_admin(cache, user)
         if not ctx.is_global_admin:
@@ -3373,26 +3419,13 @@ async def config_keys_own_put(
         logger.info("[api] global secret upsert | key=%s | by=%s | mode=mask",
                     payload.key_name, user.id)
         return chat_keys.mask_key_info(payload.key_name, payload.value)
-    if chat_id is None:
-        # scope=auto/chat без X-Chat-Id и без глобального allowlist — прежний 422.
-        raise HTTPException(status_code=422, detail="нужен X-Chat-Id")
-    ctx = await roles_srv.access_for(user.id, chat_id, cache=cache)
-    # F-14 (§3.2/§3.3): в DM-скоупе доступ ТОЛЬКО владельцу (глобальный
-    # админ в ЧУЖОМ ЛС → 403); в группах — global/local admin как раньше.
-    if chat_params.is_dm_scope(chat_id):
-        dm_allowed = bool(ctx.is_dm_owner)
-    else:
-        dm_allowed = bool(ctx.is_global_admin or ctx.is_local_admin)
-    if not dm_allowed:
-        raise HTTPException(status_code=403, detail="нет доступа к чату")
-    if not cache.pg_available:
-        raise HTTPException(status_code=503, detail="PostgreSQL недоступен (R6)")
+    ctx = await _chat_key_editor(cache, user, chat_id)
     if ctx.is_dm_owner:
         await chat_params.ensure_scope_profile(chat_id, dm=True, pg=cache.pg)
     try:
-        mask = await chat_keys.set_chat_key(cache.pg, chat_id,
-                                            payload.key_name, payload.value,
-                                            changed_by=user.id)
+        mask = await chat_keys.set_chat_key(
+            cache.pg, chat_id, payload.key_name, payload.value.strip(),
+            changed_by=user.id, base_url=cache.get('models.llm_base_url', settings.LLM_BASE_URL) or '')
     except ValueError as exc:
         raise HTTPException(status_code=422, detail=str(exc))
     # R10.9-4: BYOK-ключ чата питает probe (_saved_api_key) → health стейл.
@@ -3435,15 +3468,7 @@ async def config_keys_own_delete(
         logger.info("[api] global secret delete | key=%s | by=%s | removed=%s",
                     key_name, user.id, had_value)
         return {"removed": had_value}
-    ctx = await roles_srv.access_for(user.id, chat_id, cache=cache)
-    # F-14 (§3.2/§3.3): в DM-скоупе доступ ТОЛЬКО владельцу (глобальный
-    # админ в ЧУЖОМ ЛС → 403); в группах — global/local admin как раньше.
-    if chat_params.is_dm_scope(chat_id):
-        dm_allowed = bool(ctx.is_dm_owner)
-    else:
-        dm_allowed = bool(ctx.is_global_admin or ctx.is_local_admin)
-    if not dm_allowed:
-        raise HTTPException(status_code=403, detail="нет доступа к чату")
+    await _chat_key_editor(cache, user, chat_id)
     try:
         removed = await chat_keys.delete_chat_key(cache.pg, chat_id,
                                                   key_name, changed_by=user.id)
@@ -3864,6 +3889,13 @@ async def _post_config_global(request: Request, payload: ConfigUpdateRequest,
     from services import provider_routing as _provider_routing
     batch_values = {entry["key"]: entry["value"] for entry in prepared
                     if entry.get("mode") == "set"}
+    from services import youtube_transcript_engine as youtube
+    proxy_changed = any(k in batch_values for k in youtube.PROXY_FIELDS)
+    if proxy_changed:
+        try:
+            youtube.proxy_settings(batch_values, read=cache.get)
+        except ValueError as exc:
+            raise HTTPException(status_code=422, detail=str(exc)) from exc
     if batch_values:
         host_conflicts = _provider_routing.legacy_host_change_conflicts(
             batch_values, hot_get=cache.get)
@@ -3943,7 +3975,10 @@ async def _post_config_global(request: Request, payload: ConfigUpdateRequest,
             # сырое серверное значение — только признак конфликта/маску.
             conflict_item = {"key": entry["key"],
                              "your_value": entry["value"]}
-            if entry["category"] == CATEGORY_KEYS:
+            entry_spec = param_catalog.get_by_pg_key(entry["key"])
+            if (entry["category"] == CATEGORY_KEYS
+                    or (entry_spec is not None and entry_spec.secret)):
+                conflict_item["your_value"] = None
                 conflict_item["server_value"] = None
                 conflict_item["secret"] = True
             else:
@@ -4011,7 +4046,13 @@ async def _post_config_global(request: Request, payload: ConfigUpdateRequest,
         logger.info("[api] config updated | key=%s | by=%s", key, user.id)
     # R10.9-4 (F5 round1014): смена base_url/model/key → health переспрашивается.
     _invalidate_provider_health(updated)
+    if proxy_changed:
+        youtube.invalidate_proxy_health()
     out: dict = {"updated": updated}
+    masks = {k: _mask_secret(cache.get(k), user.id, k, cache) for k in updated
+             if (spec := param_catalog.get_by_pg_key(k)) and spec.secret}
+    if masks:
+        out['secret_states'] = masks
     if to_remove:
         out["inherit"] = sorted(to_remove)
     if tokens_used:
@@ -6008,6 +6049,16 @@ def _prune_llm_test_last(now: float) -> None:
         _LLM_TEST_LAST.pop(k, None)
 
 
+def _claim_llm_test(user_id: int, block: str):
+    now = time.monotonic()
+    _prune_llm_test_last(now)
+    rl_key = (user_id, block)
+    last = _LLM_TEST_LAST.get(rl_key, 0.0)
+    if now - last < _LLM_TEST_MIN_INTERVAL:
+        raise HTTPException(status_code=429, detail="повтор блока чаще 5 секунд")
+    _LLM_TEST_LAST[rl_key] = now
+
+
 @api_router.post("/llm/test")
 async def post_llm_test(
     request: Request,
@@ -6020,13 +6071,7 @@ async def post_llm_test(
     ok=false + санитизированное error); 403 — не глобальный админ; 429 —
     повтор того же блока чаще 5 секунд (R17: ключ не возвращается).
     """
-    now = time.monotonic()
-    _prune_llm_test_last(now)
-    rl_key = (user.id, payload.block)
-    last = _LLM_TEST_LAST.get(rl_key, 0.0)
-    if now - last < _LLM_TEST_MIN_INTERVAL:
-        raise HTTPException(status_code=429, detail="повтор блока чаще 5 секунд")
-    _LLM_TEST_LAST[rl_key] = now
+    _claim_llm_test(user.id, payload.block)
     from services import llm_probe
     extra = {}
     if payload.draft:
@@ -6179,6 +6224,7 @@ async def get_youtube_proxy_health(
 @api_router.post("/youtube/proxy/test")
 async def post_youtube_proxy_test(
     user: Annotated[WebAppUser, Depends(requires_global_admin())],
+    changes: dict[str, str] | None = None,
 ):
     """Живая проверка YouTube-прокси (auth OK/FAIL + оба движка-пути).
 
@@ -6187,6 +6233,11 @@ async def post_youtube_proxy_test(
     Singleflight в движке: параллельный вызов → последний результат +
     in_progress. Общий бюджет живой пробы — 90с (wait_for), сам движок
     ограничивает каждый сетевой шаг. R17/Y5: секреты не эхо/не логируются."""
+    from services.youtube_transcript_engine import PROXY_FIELDS
+    for key, value in (changes or {}).items():
+        if key not in PROXY_FIELDS:
+            raise HTTPException(status_code=422, detail='Неизвестная настройка прокси.')
+        _reject_secret_mask_value(key, value)
     now = time.monotonic()
     _prune_youtube_proxy_test_last(now)
     last = _YT_PROXY_TEST_LAST.get(user.id, 0.0)
@@ -6197,7 +6248,10 @@ async def post_youtube_proxy_test(
     from services.youtube_transcript_engine import run_proxy_health_check_locked
     try:
         return await asyncio.wait_for(
-            asyncio.to_thread(run_proxy_health_check_locked), timeout=90.0)
+            asyncio.to_thread(run_proxy_health_check_locked,
+                              **({'changes': changes} if changes else {})), timeout=90.0)
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail='Проверьте адрес прокси, логин и пароль для этого сервера.') from exc
     except asyncio.TimeoutError:
         return {
             "status": "timeout",

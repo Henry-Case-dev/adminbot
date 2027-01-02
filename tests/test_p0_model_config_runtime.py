@@ -861,3 +861,56 @@ def test_revoke_key_flow_reports_unified_config_error_without_network(
     assert body["error_category"] == "not_configured"
     assert "Укажите API-ключ" in body.get("user_message", "")
     assert called == []
+
+
+def test_global_secret_batch_response_returns_only_mask(client):
+    r = client.post(
+        "/api/config", headers=_hdr(ADMIN_ID),
+        json={"items": [{"key": "keys.image_api_key",
+                         "value": "sk-image-batch-1234"}]})
+    assert r.status_code == 200, r.text
+    assert "sk-image-batch-1234" not in r.text
+    state = r.json().get("secret_states", {}).get("keys.image_api_key")
+    assert state == {"configured": True, "last4": "1234"}
+    # Пустой ввод не удаляет сохранённый глобальный секрет.
+    r2 = client.put(
+        "/api/config/keys/own", headers=_hdr(ADMIN_ID),
+        json={"key_name": "keys.image_api_key", "value": "",
+              "scope": "global"})
+    assert r2.status_code == 422
+    assert client.cache.get("keys.image_api_key") == "sk-image-batch-1234"
+
+
+def test_chat_key_probe_checks_draft_without_saving(client, monkeypatch):
+    from web.api import routes as routes_mod
+    routes_mod._LLM_TEST_LAST.clear()
+    seen = {}
+
+    async def fake_probe(base, key, model, **kwargs):
+        seen.update(base=base, key=key, model=model, kwargs=kwargs)
+        return {"ok": True, "status": "ok", "user_message": "Доступна",
+                "checked_at": "2026-12-25T10:00:00Z", "latency_ms": 12}
+
+    monkeypatch.setattr(llm_probe, "probe_openai", fake_probe)
+    hdr = {**_hdr(USER_ID), "X-Chat-Id": str(USER_ID)}
+    before = client.cache.get("keys.llm_api_key")
+    r = client.post(
+        "/api/config/keys/own/test", headers=hdr,
+        json={"key_name": "keys.llm_api_key", "scope": "chat",
+              "value": "sk-chat-draft-1234"})
+    assert r.status_code == 200, r.text
+    assert seen["key"] == "sk-chat-draft-1234"
+    assert seen["kwargs"].get("slot") == "answers.primary"
+    assert "sk-chat-draft-1234" not in r.text
+    assert client.cache.get("keys.llm_api_key") == before
+    mask = "\u2022" * 8 + "1234"
+    r2 = client.post(
+        "/api/config/keys/own/test", headers=hdr,
+        json={"key_name": "keys.llm_api_key", "scope": "chat",
+              "value": mask})
+    assert r2.status_code == 422
+    r3 = client.post(
+        "/api/config/keys/own/test", headers=hdr,
+        json={"key_name": "keys.llm_api_key", "scope": "global",
+              "value": "sk-other"})
+    assert r3.status_code == 422

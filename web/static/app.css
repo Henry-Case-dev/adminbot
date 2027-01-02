@@ -3312,7 +3312,14 @@
     }
     /* P0 D7: отзыв сохранённого секрета — отдельное подтверждаемое действие
        вне поля ввода; не конкурирует с «Сохранить». */
-    .secret-field__actions { margin-top: .35rem; }
+    .secret-field__actions { margin-top: .25rem; font-size: var(--tx-tiny); }
+    .own-key-editor { max-width: 42rem; width: 100%; overflow-wrap: anywhere; }
+    .own-key-editor summary, .secret-field__actions summary { cursor: pointer; color: var(--text-2); }
+    @media (max-width: 768px) {
+      .own-key-editor button, .own-key-editor summary, .secret-field__actions summary,
+      [data-random-cards] button { min-height: 44px; }
+      .own-key-editor summary, .secret-field__actions summary { padding-block: .75rem; }
+    }
     .secret-field__revoke {
       background: transparent;
       border: 0;

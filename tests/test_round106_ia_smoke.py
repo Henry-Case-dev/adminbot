@@ -227,6 +227,9 @@ class TestLlmProbeService:
             status_code = 200
             text = ""
 
+            def json(self):
+                return {"results": []}
+
         async def fake_search(client, base, api_key, provider=None):
             return _Resp()
 
@@ -249,6 +252,9 @@ class TestLlmProbeService:
         class _Resp:
             status_code = 200
             text = ""
+
+            def json(self):
+                return {"results": []}
 
         async def fake_search(client, base, api_key, provider=None):
             seen["provider"] = provider

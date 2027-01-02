@@ -14,6 +14,9 @@ F-7 §5.2: новая маска mask_chat_key_info).
 import json
 import logging
 from datetime import datetime, timezone
+from urllib.parse import urlsplit
+
+from services import secret_mask
 
 logger = logging.getLogger(__name__)
 
@@ -77,7 +80,7 @@ def mask_key_info(key_name: str, value: str | None) -> dict:
     return {
         "key_name": key_name,
         "configured": configured,
-        "last4": (str(value)[-4:] if configured else None),
+        "last4": secret_mask.secret_tail(value),
     }
 
 
@@ -90,8 +93,24 @@ def _pool(pg):
     return getattr(pg, "pool", None) if pg is not None else None
 
 
+class RecipientChanged(ValueError):
+    """The chat credential belongs to a different primary provider."""
+
+
+def recipient_hint(base_url: str) -> str:
+    """Origin only, never endpoint paths, query parameters or user info."""
+    try:
+        url = urlsplit(str(base_url or '').strip())
+        if url.hostname and url.scheme in ('http', 'https'):
+            port = url.port or (443 if url.scheme == 'https' else 80)
+            return f'origin:{url.scheme}:{url.hostname}:{port}'
+    except ValueError:
+        pass
+    return 'origin:unset'
+
+
 async def get_chat_key(pg, chat_id: int, key_name: str, *,
-                       strict: bool = False) -> str | None:
+                       strict: bool = False, base_url: str | None = None) -> str | None:
     """Сырое значение ТОЛЬКО для сервисов (llm_client); None — нет.
 
     `strict=True` — ошибка чтения НЕ маскируется под «ключа нет»: исключение
@@ -113,16 +132,21 @@ async def get_chat_key(pg, chat_id: int, key_name: str, *,
         logger.warning("[chat_keys] read failed — fail-open | chat=%s key=%s",
                        chat_id, key_name, exc_info=True)
         return None
+    if row is not None and base_url is not None:
+        hint = row.get('key_hint') or ''
+        if hint.startswith('origin:') and hint != recipient_hint(base_url):
+            raise RecipientChanged('Сервер изменился. Введите ключ чата для нового сервера.')
     return row["key_value"] if row is not None else None
 
 
 async def set_chat_key(pg, chat_id: int, key_name: str, value: str,
                        changed_by: int | None = None,
-                       record_history: bool = True) -> dict:
+                       record_history: bool = True, *, base_url: str | None = None) -> dict:
     """Insert-or-replace + история field='chat_keys'. Возвращает маску."""
     if not is_whitelisted(key_name):
         raise ValueError(f"ключ не в whitelist BYOK: {key_name}")
-    from services import secret_mask
+    if not value.strip():
+        raise ValueError('Введите ключ или отдельно подтвердите его отзыв.')
     if secret_mask.is_secret_mask_value(value):
         raise ValueError(secret_mask.SECRET_MASK_HINT_RU)
     pool = _pool(pg)
@@ -137,9 +161,9 @@ async def set_chat_key(pg, chat_id: int, key_name: str, value: str,
             if record_history and (old_value or "") != str(value):
                 await conn.execute(
                     INSERT_HISTORY_SQL, chat_id, _HISTORY_FIELD, changed_by,
-                    old_value or "", "***" if value else "")
+                    "***" if old_value else "", "***" if value else "")
             await conn.execute(INSERT_KEY_SQL, chat_id, key_name, str(value),
-                               "")
+                               recipient_hint(base_url) if base_url is not None else "")
     logger.info("[chat_keys] key upsert | chat=%s key=%s by=%s (mask)",
                 chat_id, key_name, changed_by)
     return mask_key_info(key_name, value)

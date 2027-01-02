@@ -2228,7 +2228,8 @@ class LLMClient:
         return (hot.get("keys.embedding_api_key", self._embed_api_key)
                 or self._current_api_key() or "")
 
-    async def _resolve_api_key_and_source(self, chat_id: int | None = None
+    async def _resolve_api_key_and_source(self, chat_id: int | None = None, *,
+                                          base_url: str | None = None
                                           ) -> tuple[str, str]:
         """ФИКС R6 (F-7 §5.2): (key, source) РЕЗОЛВ НА ВЫЗОВ — без записи
         в self-атрибуты (гонка параллельных чатов перекручивала
@@ -2252,8 +2253,9 @@ class LLMClient:
             return self._current_api_key(), "global"
         try:
             from services import chat_params, chat_usage, chat_keys
+            recipient = base_url if base_url is not None else self._base_url
             own = await chat_keys.get_chat_key(
-                self._pg(), chat_id, "keys.llm_api_key")
+                self._pg(), chat_id, "keys.llm_api_key", base_url=recipient)
             if own:
                 return own, "chat"
             root = await chat_params.get_all_chat_params(chat_id)
@@ -2272,7 +2274,7 @@ class LLMClient:
                 # (гонка/персист); строгий порядок: свой → глобал-бюджет →
                 # свой-фоллбэк → sandbox.
                 fallback_own = await chat_keys.get_chat_key(
-                    self._pg(), chat_id, "keys.llm_api_key")
+                    self._pg(), chat_id, "keys.llm_api_key", base_url=recipient)
                 if fallback_own:
                     return fallback_own, "chat"
                 # F2 (ADR-1019-2 D4): details — из того же снимка (добавлены
@@ -2284,6 +2286,8 @@ class LLMClient:
                 }
                 raise NoApiKeyForChat(chat_id, "budget", details=details)
             return self._current_api_key(), "global"
+        except chat_keys.RecipientChanged as exc:
+            raise NoApiKeyForChat(chat_id, 'recipient_changed') from exc
         except NoApiKeyForChat:
             raise
         except Exception:
@@ -4388,7 +4392,7 @@ class LLMClient:
                     and chat_id is not None):
                 try:
                     byok_key, byok_source = await self._resolve_api_key_and_source(
-                        chat_id)
+                        chat_id, base_url=profile.base_url)
                     if byok_source == "chat":
                         api_key, source = byok_key, byok_source
                 except NoApiKeyForChat:
@@ -5063,7 +5067,7 @@ class LLMClient:
                 _latency_counter("fallback_legs", 1)
             if profile.name == "answers.primary" and chat_id is not None:
                 byok_key, byok_source = await self._resolve_api_key_and_source(
-                    chat_id)
+                    chat_id, base_url=profile.base_url)
                 if byok_source == "chat":
                     api_key, source = byok_key, byok_source
             profile_started = time.monotonic()

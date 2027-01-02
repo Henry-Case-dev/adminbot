@@ -25,6 +25,7 @@ import os
 
 from config.settings import APP_VERSION, settings
 from services.param_catalog import REGISTRY, ParamSpec, get_by_pg_key
+from services.secret_mask import secret_tail
 from services.permissions import requires_permission as match_permission
 
 logger = logging.getLogger(__name__)
@@ -181,7 +182,7 @@ def is_debug_admin(cache, telegram_id: int | None) -> bool:
 def _mask_secret(value) -> dict:
     """F10-политика: только configured/last4 — полное значение НИКОМУ."""
     text = "" if value is None else str(value).strip()
-    return {"configured": bool(text), "last4": text[-4:] if text else None}
+    return {"configured": bool(text), "last4": secret_tail(text)}
 
 
 def _settings_value(spec) -> object | None:

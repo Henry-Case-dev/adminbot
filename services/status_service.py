@@ -33,6 +33,7 @@ import psutil
 from config.settings import APP_VERSION, settings
 from services import hot_config as hot
 from services.key_history import KeyHistory
+from services.secret_mask import secret_tail
 from services.local_bot_api import telegram_local_mode_enabled
 
 logger = logging.getLogger(__name__)
@@ -57,7 +58,7 @@ _HEALTH_AFFECTING_PREFIXES = ("models.", "keys.")
 def _mask_key(key: str | None) -> dict:
     """84.11.2 (решение 5): только configured/last4 — полное значение НИКОГДА."""
     value = (key or "").strip()
-    return {"configured": bool(value), "last4": value[-4:] if value else None}
+    return {"configured": bool(value), "last4": secret_tail(value)}
 
 
 def _parse_started_at(value) -> datetime.datetime | None:

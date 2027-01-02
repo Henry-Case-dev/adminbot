@@ -326,7 +326,7 @@ function makeCtx(overrides) {
     assert.strictEqual(typeof computed.byokSecret, 'function',
       'D3: byokSecret — computed');
     const on = computed.byokSecret.call({
-      keyStatusOwn: { own: { 'keys.llm_api_key': { last4: 'WXYZ' } } },
+      keyStatusOwn: { own: { 'keys.llm_api_key': { configured: true, last4: 'WXYZ' } } },
     });
     assert.strictEqual(on.configured, true, 'D3: BYOK configured');
     assert.strictEqual(on.last4, 'WXYZ', 'D3: BYOK last4');
