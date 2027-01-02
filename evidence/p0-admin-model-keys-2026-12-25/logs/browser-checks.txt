@@ -35,7 +35,7 @@ ok   UI error distinguishable: model
 ok   UI error distinguishable: network
 ok   UI error distinguishable: bad_url
 ok   browser↔admin connection error shown distinctly, no raw JSON
-OBS  browser-to-admin fetch abort UI text {"state": "■ Нет связи с админкой", "detail": "Не удалось связаться с админкой. Проверьте сетевое соединение и повторите. · проверено 25.12.2026, 09:22:20"}
+OBS  browser-to-admin fetch abort UI text {"state": "■ Нет связи с админкой", "detail": "Не удалось связаться с админкой. Проверьте сетевое соединение и повторите. · проверено 02.01.2027, 07:06:15"}
 ok   no raw synthetic secret in DOM/storage/URL/API responses (desktop flow)
 ok   desktop 1280: no overflow and form within viewport
 OBS  dirty state after editing model and reverting to saved value {"dirtyText": "", "saveDisabled": true, "modelValue": "local-model"}
@@ -43,7 +43,7 @@ ok   Save disabled/dirty cleared when value reverted to saved
 OBS  secret field after typing then clearing new key {"typed_dirty": "Есть несохраненные изменения", "typed_saveDisabled": false, "cleared_secretValue": "••••••••1111", "cleared_dirty": "", "cleared_saveDisabled": true}
 ok   clearing new key restores mask and clears dirty/disabled Save
 OBS  mask insertion: typing inside field after caret placement {"selection_inside_mask": true, "value": "sk-INSIDE-1234", "type": "password", "dirty": "Есть несохраненные изменения", "saveDisabled": false}
-FAIL typing after placing caret in mask replaces mask (no tail appended) {"value": "sk-INSIDE-1234", "type": "password"}
+ok   typing after placing caret in mask replaces mask (no tail appended)
 OBS  mask insertion saved: stored backend secret and displayed mask {"config_status": 200, "stored_key": "sk-INSIDE-1234", "ui_mask_after": "••••••••1234", "saved_key_mask": {"configured": true, "last4": "1234"}}
 ok   mask chars are never stored as the real API key
 ok   Check shows 'Проверка…' and is disabled while running
@@ -88,5 +88,4 @@ ok   mobile 320: connection modal no overflow, fields full width, labels above
 ok   mobile 320: connection modal touch targets >= 40px (44 target)
 OBS  mobile 320 connection modal controls under 44px {"under44": []}
 ok   mobile 320: no raw secret leaked in DOM/storage/responses
-TOTAL 77 FAILURES 1 OBSERVATIONS 13
-  - typing after placing caret in mask replaces mask (no tail appended)
+TOTAL 77 FAILURES 0 OBSERVATIONS 13

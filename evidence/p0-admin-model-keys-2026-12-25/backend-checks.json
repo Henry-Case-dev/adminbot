@@ -2,10 +2,10 @@
   "environment": {
     "backend": "real FastAPI create_app + real routes from candidate",
     "database": "in-memory fake PG/ConfigCache (tests/test_webapp_api helpers)",
-    "provider": "controlled fake HTTP OpenAI-compatible server on 127.0.0.1:19991/19993",
+    "provider": "controlled fake HTTP OpenAI-compatible server on 127.0.0.1:26991/26993",
     "production_touched": false,
     "secrets": "all keys are synthetic test strings",
-    "harness": "/scratch/temp/p0_r3_fix_verify/verify_server.py"
+    "harness": "/tmp/opencode/r3_verify_v3/r2_v3_srv.py"
   },
   "checks": [
     {
@@ -82,14 +82,14 @@
         },
         "provider_calls": [
           {
-            "port": 19991,
-            "host": "127.0.0.1:19991",
+            "port": 26991,
+            "host": "127.0.0.1:26991",
             "method": "POST",
             "path": "/v1/chat/completions",
             "model": "local-model",
             "key": "sk-ok-1111",
             "auth_present": true,
-            "ts": 1798190408.4809961
+            "ts": 1798873432.9257472
           }
         ]
       }
@@ -291,7 +291,7 @@
       "passed": true,
       "detail": {
         "status": 200,
-        "base": "http://127.0.0.1:19993/v1",
+        "base": "http://127.0.0.1:26993/v1",
         "model": "atomic-model",
         "key_mask": {
           "configured": true,
@@ -312,7 +312,7 @@
           "ok": true,
           "result": {
             "ok": true,
-            "base_url": "http://127.0.0.1:19991/v1",
+            "base_url": "http://127.0.0.1:26991/v1",
             "chat_model": "local-model"
           }
         },
@@ -322,20 +322,20 @@
           "result": {
             "ok": true,
             "text": "pong",
-            "base_url": "http://127.0.0.1:19993/v1",
+            "base_url": "http://127.0.0.1:26993/v1",
             "chat_model": "atomic-model"
           }
         },
         "p2_calls": [
           {
-            "port": 19993,
-            "host": "127.0.0.1:19993",
+            "port": 26993,
+            "host": "127.0.0.1:26993",
             "method": "POST",
             "path": "/v1/chat/completions",
             "model": "atomic-model",
             "key": "sk-atomic-7777",
             "auth_present": true,
-            "ts": 1798190409.474954
+            "ts": 1798873433.9072392
           }
         ],
         "p1_calls": []
@@ -351,7 +351,7 @@
       "detail": {
         "status": 422,
         "body": "{\"detail\":\"Адрес сервера изменён на другой хост — укажите новый API-ключ для нового сервера. Сохранённый ключ не передаётся другому получателю.\"}",
-        "base_after": "http://127.0.0.1:19991/v1",
+        "base_after": "http://127.0.0.1:26991/v1",
         "model_after": "local-model"
       }
     },
@@ -361,7 +361,7 @@
       "detail": {
         "status": 422,
         "body": "{\"detail\":\"неизвестный ключ: nonexistent.key\"}",
-        "base_after": "http://127.0.0.1:19991/v1",
+        "base_after": "http://127.0.0.1:26991/v1",
         "model_after": "local-model",
         "key_after": {
           "configured": true,
@@ -375,7 +375,7 @@
       "detail": {
         "status": 200,
         "body": "{\"updated\":[\"models.llm_base_url\",\"models.llm_model_name\"]}",
-        "base": "http://127.0.0.1:19991/v1/alt",
+        "base": "http://127.0.0.1:26991/v1/alt",
         "key": {
           "configured": true,
           "last4": "1111"
@@ -387,7 +387,7 @@
       "passed": true,
       "detail": {
         "status": 200,
-        "base": "http://127.0.0.1:19993/v1",
+        "base": "http://127.0.0.1:26993/v1",
         "key": {
           "configured": false,
           "last4": null
@@ -464,11 +464,11 @@
       "detail": {
         "status": 201,
         "view": {
-          "id": "cf3118df1c5",
+          "id": "c67df212c09",
           "provider": "acme",
           "has_key": true,
           "key_last4": "1111",
-          "base_url": "http://127.0.0.1:19991/v1",
+          "base_url": "http://127.0.0.1:26991/v1",
           "model": "m1"
         }
       }
@@ -490,7 +490,7 @@
       "passed": true,
       "detail": {
         "status": 200,
-        "base": "http://127.0.0.1:19991/v1/alt"
+        "base": "http://127.0.0.1:26991/v1/alt"
       }
     },
     {
@@ -499,7 +499,7 @@
       "detail": {
         "status": 200,
         "view": {
-          "base_url": "http://127.0.0.1:19993/v1",
+          "base_url": "http://127.0.0.1:26993/v1",
           "model": "m2",
           "provider": "newprov",
           "key_last4": "2222",
@@ -528,11 +528,11 @@
       "detail": {
         "status": 200,
         "deleted": {
-          "id": "cf3118df1c5",
+          "id": "c67df212c09",
           "name": "Свой провайдер",
           "provider": "newprov",
           "model": "m2",
-          "base_url": "http://127.0.0.1:19993/v1",
+          "base_url": "http://127.0.0.1:26993/v1",
           "purpose": "chat",
           "has_key": false,
           "key_last4": "",
@@ -578,7 +578,7 @@
         "reserve_model": "reserve-model",
         "reason_category": "auth",
         "reason_message": "Провайдер отклонил API-ключ. Проверьте правильность ключа.",
-        "at": 1798190411.2980235
+        "at": 1798873435.644398
       }
     },
     {
@@ -597,7 +597,7 @@
           "reserve_provider": "127.0.0.1",
           "reason_category": "auth",
           "reason_message": "Провайдер отклонил API-ключ. Проверьте правильность ключа.",
-          "at": 1798190411.2980235,
+          "at": 1798873435.644398,
           "source": "runtime_call"
         }
       }
@@ -646,226 +646,226 @@
   "failures": [],
   "provider1_log": [
     {
-      "port": 19991,
-      "host": "127.0.0.1:19991",
+      "port": 26991,
+      "host": "127.0.0.1:26991",
       "method": "POST",
       "path": "/v1/chat/completions",
       "model": "local-model",
       "key": "sk-ok-1111",
       "auth_present": true,
-      "ts": 1798190406.496273
+      "ts": 1798873431.0830586
     },
     {
-      "port": 19991,
-      "host": "127.0.0.1:19991",
+      "port": 26991,
+      "host": "127.0.0.1:26991",
       "method": "POST",
       "path": "/v1/chat/completions",
       "model": "local-model",
       "key": "sk-ok-1111",
       "auth_present": true,
-      "ts": 1798190408.4809961
+      "ts": 1798873432.9257472
     },
     {
-      "port": 19991,
-      "host": "127.0.0.1:19991",
+      "port": 26991,
+      "host": "127.0.0.1:26991",
       "method": "POST",
       "path": "/v1/chat/completions",
       "model": "draft-model",
       "key": "sk-draft-1234",
       "auth_present": true,
-      "ts": 1798190408.6624544
+      "ts": 1798873433.0994003
     },
     {
-      "port": 19991,
-      "host": "127.0.0.1:19991",
+      "port": 26991,
+      "host": "127.0.0.1:26991",
       "method": "POST",
       "path": "/v1/alt/chat/completions",
       "model": "same-host-model",
       "key": "sk-ok-1111",
       "auth_present": true,
-      "ts": 1798190408.9001365
+      "ts": 1798873433.3263009
     },
     {
-      "port": 19991,
-      "host": "127.0.0.1:19991",
+      "port": 26991,
+      "host": "127.0.0.1:26991",
       "method": "POST",
       "path": "/v1/chat/completions",
       "model": "local-model",
       "key": "sk-auth-1111",
       "auth_present": true,
-      "ts": 1798190409.1168773
+      "ts": 1798873433.537709
     },
     {
-      "port": 19991,
-      "host": "127.0.0.1:19991",
+      "port": 26991,
+      "host": "127.0.0.1:26991",
       "method": "POST",
       "path": "/v1/chat/completions",
       "model": "local-model",
       "key": "sk-balance-1111",
       "auth_present": true,
-      "ts": 1798190409.1257493
+      "ts": 1798873433.5427787
     },
     {
-      "port": 19991,
-      "host": "127.0.0.1:19991",
+      "port": 26991,
+      "host": "127.0.0.1:26991",
       "method": "POST",
       "path": "/v1/chat/completions",
       "model": "local-model",
       "key": "sk-rate-1111",
       "auth_present": true,
-      "ts": 1798190409.1333365
+      "ts": 1798873433.5480745
     },
     {
-      "port": 19991,
-      "host": "127.0.0.1:19991",
+      "port": 26991,
+      "host": "127.0.0.1:26991",
       "method": "POST",
       "path": "/v1/chat/completions",
       "model": "local-model",
       "key": "sk-down-1111",
       "auth_present": true,
-      "ts": 1798190409.1399589
+      "ts": 1798873433.5531754
     },
     {
-      "port": 19991,
-      "host": "127.0.0.1:19991",
+      "port": 26991,
+      "host": "127.0.0.1:26991",
       "method": "POST",
       "path": "/v1/chat/completions",
       "model": "missing-model",
       "key": "sk-ok-1111",
       "auth_present": true,
-      "ts": 1798190409.1519501
+      "ts": 1798873433.5600996
     },
     {
-      "port": 19991,
-      "host": "127.0.0.1:19991",
+      "port": 26991,
+      "host": "127.0.0.1:26991",
       "method": "POST",
       "path": "/v1/chat/completions",
       "model": "local-model",
       "key": "sk-access-1111",
       "auth_present": true,
-      "ts": 1798190409.1588917
+      "ts": 1798873433.565645
     },
     {
-      "port": 19991,
-      "host": "127.0.0.1:19991",
+      "port": 26991,
+      "host": "127.0.0.1:26991",
       "method": "POST",
       "path": "/v1/chat/completions",
       "model": "local-model",
       "key": "sk-echo-SECRET-9876",
       "auth_present": true,
-      "ts": 1798190409.1742866
+      "ts": 1798873433.5779526
     },
     {
-      "port": 19991,
-      "host": "127.0.0.1:19991",
+      "port": 26991,
+      "host": "127.0.0.1:26991",
       "method": "GET",
       "path": "/v1/models",
       "model": "",
       "key": "sk-ok-1111",
       "auth_present": true,
-      "ts": 1798190410.6262407
+      "ts": 1798873435.035907
     },
     {
-      "port": 19991,
-      "host": "127.0.0.1:19991",
+      "port": 26991,
+      "host": "127.0.0.1:26991",
       "method": "GET",
       "path": "/v1/alt/models",
       "model": "",
       "key": "sk-ok-1111",
       "auth_present": true,
-      "ts": 1798190410.635175
+      "ts": 1798873435.0441267
     },
     {
-      "port": 19991,
-      "host": "127.0.0.1:19991",
+      "port": 26991,
+      "host": "127.0.0.1:26991",
       "method": "GET",
       "path": "/v1/models",
       "model": "",
       "key": "sk-nomodels-1111",
       "auth_present": true,
-      "ts": 1798190410.6446426
+      "ts": 1798873435.0525851
     },
     {
-      "port": 19991,
-      "host": "127.0.0.1:19991",
+      "port": 26991,
+      "host": "127.0.0.1:26991",
       "method": "GET",
       "path": "/v1/models",
       "model": "",
       "key": "sk-auth-1111",
       "auth_present": true,
-      "ts": 1798190410.6513355
+      "ts": 1798873435.059711
     },
     {
-      "port": 19991,
-      "host": "127.0.0.1:19991",
+      "port": 26991,
+      "host": "127.0.0.1:26991",
       "method": "POST",
       "path": "/v1/chat/completions",
       "model": "local-model",
       "key": "sk-auth-main-0000",
       "auth_present": true,
-      "ts": 1798190411.2853966
+      "ts": 1798873435.637125
     },
     {
-      "port": 19991,
-      "host": "127.0.0.1:19991",
+      "port": 26991,
+      "host": "127.0.0.1:26991",
       "method": "POST",
       "path": "/v1/chat/completions",
       "model": "local-model",
       "key": "sk-ok-1111",
       "auth_present": true,
-      "ts": 1798190411.379633
+      "ts": 1798873435.7064898
     },
     {
-      "port": 19991,
-      "host": "127.0.0.1:19991",
+      "port": 26991,
+      "host": "127.0.0.1:26991",
       "method": "POST",
       "path": "/v1/chat/completions",
       "model": "rotated-model",
       "key": "sk-rotated-9999",
       "auth_present": true,
-      "ts": 1798190412.3830507
+      "ts": 1798873439.4297168
     }
   ],
   "provider2_log": [
     {
-      "port": 19993,
-      "host": "127.0.0.1:19993",
+      "port": 26993,
+      "host": "127.0.0.1:26993",
       "method": "POST",
       "path": "/v1/chat/completions",
       "model": "reserve-model",
       "key": "sk-reserve-ok-8888",
       "auth_present": true,
-      "ts": 1798190406.4964855
+      "ts": 1798873431.0834575
     },
     {
-      "port": 19993,
-      "host": "127.0.0.1:19993",
+      "port": 26993,
+      "host": "127.0.0.1:26993",
       "method": "POST",
       "path": "/v1/chat/completions",
       "model": "atomic-model",
       "key": "sk-atomic-7777",
       "auth_present": true,
-      "ts": 1798190409.474954
+      "ts": 1798873433.9072392
     },
     {
-      "port": 19993,
-      "host": "127.0.0.1:19993",
+      "port": 26993,
+      "host": "127.0.0.1:26993",
       "method": "POST",
       "path": "/v1/chat/completions",
       "model": "reserve-model",
       "key": "sk-reserve-ok-8888",
       "auth_present": true,
-      "ts": 1798190411.296578
+      "ts": 1798873435.6436887
     },
     {
-      "port": 19993,
-      "host": "127.0.0.1:19993",
+      "port": 26993,
+      "host": "127.0.0.1:26993",
       "method": "POST",
       "path": "/v1/chat/completions",
       "model": "reserve-model",
       "key": "sk-reserve-ok-8888",
       "auth_present": true,
-      "ts": 1798190411.3794923
+      "ts": 1798873435.7063959
     }
   ],
   "error_classification_samples": {

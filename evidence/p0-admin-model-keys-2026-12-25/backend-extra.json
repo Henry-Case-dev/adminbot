@@ -2,7 +2,7 @@
   "environment": {
     "backend": "real FastAPI create_app + routes from candidate 4d7bfbe7a",
     "database": "in-memory fake PG/ConfigCache",
-    "provider": "controlled fake HTTP OpenAI-compatible server on 127.0.0.1:24991/24993",
+    "provider": "controlled fake HTTP OpenAI-compatible server on 127.0.0.1:27991/27993",
     "production_touched": false,
     "secrets": "synthetic only"
   },
@@ -158,11 +158,11 @@
       "detail": {
         "status": 201,
         "view": {
-          "id": "c92c1deb7af",
+          "id": "c3049c663c6",
           "name": "Valid conn",
           "provider": "Valid",
           "model": "m1",
-          "base_url": "http://127.0.0.1:24991/v1",
+          "base_url": "http://127.0.0.1:27991/v1",
           "purpose": "chat",
           "has_key": true,
           "key_last4": "1111",
@@ -177,11 +177,11 @@
         "status": 422,
         "detail": "{\"detail\":\"Поле содержит маску сохранённого секрета — введите значение ключа заново\"}",
         "conn": {
-          "id": "c92c1deb7af",
+          "id": "c3049c663c6",
           "name": "Valid conn",
           "provider": "Valid",
           "model": "m1",
-          "base_url": "http://127.0.0.1:24991/v1",
+          "base_url": "http://127.0.0.1:27991/v1",
           "purpose": "chat",
           "has_key": true,
           "key_last4": "1111",
@@ -723,10 +723,10 @@
       "detail": {
         "status": 201,
         "view": {
-          "id": "c27fa712ffa",
+          "id": "ce9eade9d85",
           "name": "Мой провайдер — Тест / №1",
           "provider": "Мой провайдер — Тест / №1",
-          "base_url": "http://127.0.0.1:24991/v1",
+          "base_url": "http://127.0.0.1:27991/v1",
           "model": "model-v1",
           "has_key": true,
           "key_last4": "1111"
@@ -739,10 +739,10 @@
       "detail": {
         "status": 200,
         "view": {
-          "id": "c27fa712ffa",
+          "id": "ce9eade9d85",
           "name": "Переименовано: тест!",
           "provider": "Провайдер (резерв) · v2, β",
-          "base_url": "http://127.0.0.1:24991/v1/alt",
+          "base_url": "http://127.0.0.1:27991/v1/alt",
           "model": "model/v2:beta",
           "has_key": true,
           "key_last4": "1111"
