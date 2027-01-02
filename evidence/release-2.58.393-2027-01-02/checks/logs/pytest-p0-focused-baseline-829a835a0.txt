@@ -68,7 +68,7 @@ self = <tests.test_webapp_round1020_ui.TestNavigationSnapshot object at 0x7dc110
         ids = re.findall(r"\{ id: '([a-z_0-9]+)'", _tabs_block())
 >       assert ids == self.EXPECTED_TABS
 E       AssertionError: assert ['llm_provide..._search', ...] == ['llm_provide..._search', ...]
-E         
+E
 E         At index 17 diff: 'mod_random' != 'modules'
 E         Left contains 3 more items, first extra item: 'status'
 E         Use -v to get more diff
@@ -109,14 +109,14 @@ self = <tests.test_webapp_round1020_ui.TestStickySave object at 0x7dc111a35040>
                       INDEX.index("activeTab === 'modules'")]
 >       assert ">Сохранить<" not in block
 E       assert '>Сохранить<' not in 'currentTabI... v-else-if="'
-E         
+E
 E         '>Сохранить<' is contained here:
 E           lyDraft()">Сохранить</button>
 E         ?           +++++++++++
 E                                     <button type="button" class="btn-ghost text-xs px-2"
 E                                             :disabled="randomPrimarySaveBusy"
 E                                             data-primary-draft-cancel...
-E         
+E
 E         ...Full output truncated, use '-vv' to show
 
 tests/test_webapp_round1020_ui.py:223: AssertionError
@@ -130,7 +130,7 @@ self = <tests.test_webapp_round1020_ui.TestHumanReadableLabels object at 0x7dc11
 >       assert pc.REGISTRY["CHAT_TEMPERATURE_CHATTY"].title_ru == \
             "Креативность (Болтливый режим)"
 E       AssertionError: assert 'Свобода форм...ок: болтливый' == 'Креативность...тливый режим)'
-E         
+E
 E         - Креативность (Болтливый режим)
 E         + Свобода формулировок: болтливый
 
@@ -180,14 +180,14 @@ self = <tests.test_webapp_f9_round1025.TestInvariants object at 0x7dc110fd3710>
 >           assert host not in INDEX, host
 E           AssertionError: https://
 E           assert 'https://' not in '<!DOCTYPE h...>\n</html>\n'
-E             
+E
 E             'https://' is contained here:
 E               ceholder="https://provider.example/v1"
 E             ?           ++++++++
 E                                                @input="onConnectionFieldInput('base_url')">
 E                                         <small v-if="connectionFieldErrors.base_url" class="field-error"
 E                                                role="alert">{{ connectionFieldErrors.base_url }}</small>...
-E             
+E
 E             ...Full output truncated, use '-vv' to show
 
 tests/test_webapp_f9_round1025.py:221: AssertionError
@@ -275,14 +275,14 @@ self = <tests.test_round106_ia_smoke.TestA6A7A9 object at 0x7dc111703890>
         assert 'class="acc-head"' not in HTML
 >       assert 'role="tabpanel"' not in HTML
 E       assert 'role="tabpanel"' not in '<!DOCTYPE h...e-wrap;\n}\n'
-E         
+E
 E         'role="tabpanel"' is contained here:
 E           ="rights" role="tabpanel">
 E                               <div v-if="!selectedRole()" class="roles-state text-sm text-gray-500 py-4">
 E                                 Выберите роль слева.
 E                               </div>
 E                               <template v-else>...
-E         
+E
 E         ...Full output truncated, use '-vv' to show
 
 tests/test_round106_ia_smoke.py:195: AssertionError
@@ -296,11 +296,11 @@ self = <tests.test_budget_global_toggle_round1024.TestMasterPriority object at 0
 >       cap = await runner.run(-100, master=False, context_on=True)
               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
-tests/test_budget_global_toggle_round1024.py:540: 
-_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/test_budget_global_toggle_round1024.py:540:
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
 tests/test_budget_global_toggle_round1024.py:530: in run
     await self._stub._build_user_content(chat_id, _Msg(), "вася", None)
-_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
 
 self = <tests.test_budget_global_toggle_round1024._StubDirectChat._make.<locals>._Svc object at 0x7dc108ba9a30>
 chat_id = -100
@@ -400,11 +400,11 @@ self = <tests.test_budget_global_toggle_round1024.TestMasterPriority object at 0
 >       cap = await runner.run(-100, master=True, context_on=False)
               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
-tests/test_budget_global_toggle_round1024.py:546: 
-_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/test_budget_global_toggle_round1024.py:546:
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
 tests/test_budget_global_toggle_round1024.py:530: in run
     await self._stub._build_user_content(chat_id, _Msg(), "вася", None)
-_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
 
 self = <tests.test_budget_global_toggle_round1024._StubDirectChat._make.<locals>._Svc object at 0x7dc108babe90>
 chat_id = -100
@@ -504,11 +504,11 @@ self = <tests.test_budget_global_toggle_round1024.TestMasterPriority object at 0
 >       cap = await runner.run(-100, master=True, context_on=True)
               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
-tests/test_budget_global_toggle_round1024.py:552: 
-_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/test_budget_global_toggle_round1024.py:552:
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
 tests/test_budget_global_toggle_round1024.py:530: in run
     await self._stub._build_user_content(chat_id, _Msg(), "вася", None)
-_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
 
 self = <tests.test_budget_global_toggle_round1024._StubDirectChat._make.<locals>._Svc object at 0x7dc108bacc20>
 chat_id = -100

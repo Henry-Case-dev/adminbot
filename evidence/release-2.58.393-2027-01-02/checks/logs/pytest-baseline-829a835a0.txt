@@ -34,7 +34,7 @@ ____________________ test_f1_tool_cancel_respects_ownership ____________________
             BUYER, CHAT as SHOP_CHAT, OTHER, NOW, FakeEffect,
             _free_personality_values, add_effect, make_stack, setup,
         )
-    
+
         _reset_f1_panel_and_effects()
         effects = ShopEffectRegistry()
         add_effect(effects, ProductKey.PERSONALITY)
@@ -90,14 +90,14 @@ caplog = <_pytest.logging.LogCaptureFixture object at 0x73e61d4fa120>
         """Пул перечитывается на каждой отправке: новый файл виден сразу."""
         source = FakeRandomSource(default_index=None)  # всегда последний allowed
         relay = self._relay(bot, media_dir, source, tmp_path)
-    
+
         with caplog.at_level(logging.INFO):
             assert await relay.send_goodmorning(chat_id=1) is True
         first = _sent_media_name(bot)
 >       assert first == "b.mp4"          # allowed=[a,b] → индекс n-1
         ^^^^^^^^^^^^^^^^^^^^^^^
 E       AssertionError: assert 'a.jpg' == 'b.mp4'
-E         
+E
 E         - b.mp4
 E         + a.jpg
 
@@ -118,17 +118,17 @@ caplog = <_pytest.logging.LogCaptureFixture object at 0x73e61d4c4200>
             self, bot, media_dir, tmp_path, caplog):
         source = FakeRandomSource([1, 4])
         relay = self._relay(bot, media_dir, source, tmp_path)
-    
+
         with caplog.at_level(logging.INFO):
             assert await relay.send_goodmorning(chat_id=7) is True
-    
+
         purposes = [call["purpose"] for call in source.calls]
         assert purposes == ["goodmorning_media", "goodmorning_caption"]
         assert all(call["chat_id"] == 7 for call in source.calls)
         # draw управляет выбором: index=1 → второй файл, index=4 → 5-я подпись
 >       assert _sent_media_name(bot) == "b.mp4"
 E       AssertionError: assert 'a.jpg' == 'b.mp4'
-E         
+E
 E         - b.mp4
 E         + a.jpg
 
@@ -149,7 +149,7 @@ caplog = <_pytest.logging.LogCaptureFixture object at 0x73e61b6a5cd0>
             self, bot, media_dir, tmp_path, caplog):
         source = FakeRandomSource(default_index=0)   # всегда первый allowed
         relay = self._relay(bot, media_dir, source, tmp_path)
-    
+
         sent = []
         captions = []
         with caplog.at_level(logging.INFO):
@@ -160,12 +160,12 @@ caplog = <_pytest.logging.LogCaptureFixture object at 0x73e61b6a5cd0>
                 _reset_bot(bot)
         state = json.loads((tmp_path / "state.json").read_text(encoding="utf-8"))
         cycles = state["media"]["cycles"]
-    
+
         # 1-й цикл: каждый файл ровно один раз (без повторов) …
 >       assert sent[:2] == ["a.jpg", "b.mp4"], sent
 E       AssertionError: ['b.mp4', 'a.jpg', 'b.mp4', 'a.jpg']
 E       assert ['b.mp4', 'a.jpg'] == ['a.jpg', 'b.mp4']
-E         
+E
 E         At index 0 diff: 'b.mp4' != 'a.jpg'
 E         Use -v to get more diff
 
@@ -192,7 +192,7 @@ tmp_path = PosixPath('/scratch/temp/intelligence/adminbot-3c68d624037f/tmp/pytes
         bot.send_photo.side_effect = RuntimeError("telegram down")
         source = FakeRandomSource(default_index=0)
         relay = self._relay(bot, media_dir, source, tmp_path)
-    
+
 >       assert await relay.send_goodmorning(chat_id=1) is False
 E       assert True is False
 
@@ -211,11 +211,11 @@ tmp_path = PosixPath('/scratch/temp/intelligence/adminbot-3c68d624037f/tmp/pytes
         relay = GoodmorningRelay(bot, str(media_dir),
                                  random_source=FakeRandomSource(default_index=0),
                                  state_path=state_path)
-    
+
         assert await relay.send_goodmorning(chat_id=1) is True
 >       assert _sent_media_name(bot) == "a.jpg"
 E       AssertionError: assert 'b.mp4' == 'a.jpg'
-E         
+E
 E         - a.jpg
 E         + b.mp4
 
@@ -239,14 +239,14 @@ tmp_path = PosixPath('/scratch/temp/intelligence/adminbot-3c68d624037f/tmp/pytes
             relay = GoodmorningRelay(bot, str(media_dir),
                                      state_path=tmp_path / "state.json")
             assert await relay.send_goodmorning(chat_id=1) is True
-    
+
         getter.assert_called()
         assert [c["purpose"] for c in fake.calls] == [
             "goodmorning_media", "goodmorning_caption"]
         # в журнал уходят кандидаты пула (воспроизводимость выбора)
 >       assert fake.calls[0]["candidates"] == ["a.jpg", "b.mp4"]
 E       AssertionError: assert ['b.mp4', 'a.jpg'] == ['a.jpg', 'b.mp4']
-E         
+E
 E         At index 0 diff: 'b.mp4' != 'a.jpg'
 E         Use -v to get more diff
 
@@ -263,15 +263,15 @@ tmp_path = PosixPath('/scratch/temp/intelligence/adminbot-3c68d624037f/tmp/pytes
             self, bot, media_dir, tmp_path):
         source = FakeRandomSource(default_index=0)
         relay = self._relay(bot, media_dir, source, tmp_path)
-    
+
         assert await relay.send_goodmorning(chat_id=1) is True
         _reset_bot(bot)
         assert await relay.send_goodmorning(chat_id=1) is True
         _reset_bot(bot)
-    
+
 >       assert source.calls[0]["candidates"] == ["a.jpg", "b.mp4"]
 E       AssertionError: assert ['b.mp4', 'a.jpg'] == ['a.jpg', 'b.mp4']
-E         
+E
 E         At index 0 diff: 'b.mp4' != 'a.jpg'
 E         Use -v to get more diff
 
@@ -291,8 +291,8 @@ owner_layers = {'core': 'ЯДРО-МАРКЕР-VOICE01', 'expression': '<Express
         system = cap.messages[0]["content"]
 >       _assert_single_owner_layers(system)
 
-tests/test_asap_fc_voice01_verbalizer.py:332: 
-_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/test_asap_fc_voice01_verbalizer.py:332:
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
 
 system = 'СИСТЕМНАЯ РОЛЬ:\nТы - публичный голос живого участника спора, а не составитель отчета. Ты получаешь проверенный разбо...ественно вписывается в разговор. Не добавляй ругательства специально и не делай их обязательной частью каждого ответа.'
 
@@ -321,8 +321,8 @@ owner_layers = {'core': 'ЯДРО-МАРКЕР-VOICE01', 'expression': '<Express
         system = cap.messages[0]["content"]
 >       _assert_single_owner_layers(system)
 
-tests/test_asap_fc_voice01_verbalizer.py:348: 
-_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/test_asap_fc_voice01_verbalizer.py:348:
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
 
 system = 'СИСТЕМНАЯ РОЛЬ:\nТы - публичный голос живого участника спора, а не составитель отчета. Ты получаешь проверенный разбо...ественно вписывается в разговор. Не добавляй ругательства специально и не делай их обязательной частью каждого ответа.'
 
@@ -362,7 +362,7 @@ owner_layers = {'core': 'ЯДРО-МАРКЕР-VOICE01', 'expression': '<Express
     async def test_temporal_verbalizer_keeps_speech_base_layer(self, monkeypatch,
                                                                owner_layers):
         """`<Speech_Base>` — отдельный слой манеры/длины/достоверности.
-    
+
         До правки его добавлял `speech_owner_block`; теперь — единая точка
         сборки, но слой сохранён и присутствует ровно один раз.
         """
@@ -373,8 +373,8 @@ owner_layers = {'core': 'ЯДРО-МАРКЕР-VOICE01', 'expression': '<Express
         system = cap.messages[0]["content"]
 >       _assert_single_owner_layers(system)
 
-tests/test_asap_fc_voice01_verbalizer.py:382: 
-_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/test_asap_fc_voice01_verbalizer.py:382:
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
 
 system = 'СИСТЕМНАЯ РОЛЬ:\nТы - публичный голос живого участника спора, а не составитель отчета. Ты получаешь проверенный разбо...ественно вписывается в разговор. Не добавляй ругательства специально и не делай их обязательной частью каждого ответа.'
 
@@ -420,8 +420,8 @@ owner_layers = {'core': 'ЯДРО-МАРКЕР-VOICE01', 'expression': '<Express
 >       await service._check_claim_pipeline("тезис", chat_id=CHAT_ID,
                                            search_results="выдача")
 
-tests/test_asap_fc_voice01_verbalizer.py:393: 
-_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/test_asap_fc_voice01_verbalizer.py:393:
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
 
 self = <services.factcheck_service.FactCheckService object at 0x73e61d83d220>
 target_text = 'тезис', user_hint = None, forward_source = None
@@ -440,7 +440,7 @@ retrieval = None
     ) -> str:
         """Фактчек-пайплайн (10.22, ADR-1022-3): агрегатор → (System 2:
         Аналитик JSON → Вербализатор) либо одиночный путь 10.21.
-    
+
         * ``SYSTEM2_FACTCHECK_ENABLED`` ON → два физических вызова; при
           невалидном JSON/провале Stage-2/исчерпании validator-loop — fallback
           на одиночный путь (пользователь ВСЕГДА получает ответ).
@@ -492,8 +492,8 @@ owner_layers = {'core': 'ЯДРО-МАРКЕР-VOICE01', 'expression': '<Express
         system = service.llm.generate.await_args_list[0].args[0][0]["content"]
 >       _assert_single_owner_layers(system)
 
-tests/test_asap_fc_voice01_verbalizer.py:411: 
-_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/test_asap_fc_voice01_verbalizer.py:411:
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
 
 system = 'ответь одной короткой репликой\n\n<Speech_Base>\nРазговаривай естественно, как обычный участник чата. Отвечай сразу п...ественно вписывается в разговор. Не добавляй ругательства специально и не делай их обязательной частью каждого ответа.'
 

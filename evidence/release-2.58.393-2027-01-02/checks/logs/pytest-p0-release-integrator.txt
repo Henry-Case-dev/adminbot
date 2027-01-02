@@ -16,8 +16,8 @@ webapp = <starlette.testclient.TestClient object at 0x751b416bb980>
                                  "updated_at": chat_root["updated_at"]},
                            headers=_hdr() | {"X-Chat-Id": str(CHAT)})
 
-tests/test_p0_admin_cache_toggle_save.py:260: 
-_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/test_p0_admin_cache_toggle_save.py:260:
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
 /scratch/r05-venv312/lib/python3.12/site-packages/httpx/_client.py:1144: in post
     return self.request(
 /scratch/r05-venv312/lib/python3.12/site-packages/starlette/testclient.py:518: in request
@@ -111,7 +111,7 @@ web/request_status.py:170: in __call__
            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 web/api/routes.py:1520: in post_config
     new_root = await _write_chat_overrides_with_retry(
-_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
 
 chat_id = -100460000000
 new_overrides = {'flags.throttle_persistent_enabled': True}
@@ -134,7 +134,7 @@ explicit_keys = {'flags.throttle_persistent_enabled'}
     ) -> dict:
         """P0 admin-toggle-save (28.10.2026): запись per-chat overrides с ОДНИМ
         ограниченным ретраем на ``ChatParamsConflict``.
-    
+
         Root cause бага «Сохранено 0 из 1; не сохранено: тумблер конфига»
         (прод 2.58.139; исторический пример — снятая вкладка «Умный кэш»):
         optimistic-токен UI
@@ -146,7 +146,7 @@ explicit_keys = {'flags.throttle_persistent_enabled'}
         сохранения тумблера; recovery в UI сравнивал значения и оставлял
         черновик dirty → повторное «Сохранить изменения» ловило 409 снова
         (токен мог быть отдан снова устаревшим из ``ChatParamsCache`` TTL 120 с).
-    
+
         Семантика ретрая: перечитываем СВЕЖИЙ root (напрямую PG, мимо кэша) и
         мержим патч ПОВЕРХ него — чужие ключи не теряются (база merge свежая);
         last-writer-wins только на пересекающихся ключах (приемлемо для
@@ -157,7 +157,7 @@ explicit_keys = {'flags.throttle_persistent_enabled'}
         прав между первым конфликтом и retry не должен приводить к записи.
         Профиль чата отсутствует (current_updated_at=None; join-событие
         потеряно) → ensure дефолтного профиля, как DM-ветка F-14 выше.
-    
+
         ``removed`` (MOD-ACL-UX-01 M2 §2.4-3): ключи, снятые явным INHERIT.
         Merge поверх свежего root обязан ИХ УДАЛИТЬ: иначе при устаревшем токене
         снятый override молча возвращался из свежих данных, и «наследовать»
@@ -186,8 +186,8 @@ webapp = <starlette.testclient.TestClient object at 0x751b41684f20>
                                  "updated_at": chat_root["updated_at"]},
                            headers=_hdr() | {"X-Chat-Id": str(CHAT)})
 
-tests/test_p0_admin_cache_toggle_save.py:288: 
-_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/test_p0_admin_cache_toggle_save.py:288:
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
 /scratch/r05-venv312/lib/python3.12/site-packages/httpx/_client.py:1144: in post
     return self.request(
 /scratch/r05-venv312/lib/python3.12/site-packages/starlette/testclient.py:518: in request
@@ -281,7 +281,7 @@ web/request_status.py:170: in __call__
            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 web/api/routes.py:1520: in post_config
     new_root = await _write_chat_overrides_with_retry(
-_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
 
 chat_id = -100460000000
 new_overrides = {'flags.throttle_persistent_enabled': True}
@@ -304,7 +304,7 @@ explicit_keys = {'flags.throttle_persistent_enabled'}
     ) -> dict:
         """P0 admin-toggle-save (28.10.2026): запись per-chat overrides с ОДНИМ
         ограниченным ретраем на ``ChatParamsConflict``.
-    
+
         Root cause бага «Сохранено 0 из 1; не сохранено: тумблер конфига»
         (прод 2.58.139; исторический пример — снятая вкладка «Умный кэш»):
         optimistic-токен UI
@@ -316,7 +316,7 @@ explicit_keys = {'flags.throttle_persistent_enabled'}
         сохранения тумблера; recovery в UI сравнивал значения и оставлял
         черновик dirty → повторное «Сохранить изменения» ловило 409 снова
         (токен мог быть отдан снова устаревшим из ``ChatParamsCache`` TTL 120 с).
-    
+
         Семантика ретрая: перечитываем СВЕЖИЙ root (напрямую PG, мимо кэша) и
         мержим патч ПОВЕРХ него — чужие ключи не теряются (база merge свежая);
         last-writer-wins только на пересекающихся ключах (приемлемо для
@@ -327,7 +327,7 @@ explicit_keys = {'flags.throttle_persistent_enabled'}
         прав между первым конфликтом и retry не должен приводить к записи.
         Профиль чата отсутствует (current_updated_at=None; join-событие
         потеряно) → ensure дефолтного профиля, как DM-ветка F-14 выше.
-    
+
         ``removed`` (MOD-ACL-UX-01 M2 §2.4-3): ключи, снятые явным INHERIT.
         Merge поверх свежего root обязан ИХ УДАЛИТЬ: иначе при устаревшем токене
         снятый override молча возвращался из свежих данных, и «наследовать»

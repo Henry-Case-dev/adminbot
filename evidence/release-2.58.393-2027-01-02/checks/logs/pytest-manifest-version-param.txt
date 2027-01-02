@@ -14,14 +14,14 @@ tmp_path = PosixPath('/scratch/temp/intelligence/adminbot-3c68d624037f/tmp/pytes
         root, deployed_sha = _repo(tmp_path)
         rm.write_manifest(root, rm.build_manifest(root))
         moved_sha = _commit(root, message="post-deploy commit")
-    
+
         record = di.collect_identity(
             root, process_started_at=datetime.now(timezone.utc)
             + timedelta(minutes=1))
-    
+
 >       assert record["code"] == "mismatch"
 E       AssertionError: assert 'verified_running_checkout' == 'mismatch'
-E         
+E
 E         - mismatch
 E         + verified_running_checkout
 

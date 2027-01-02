@@ -39,7 +39,7 @@ ____________________ test_f1_tool_cancel_respects_ownership ____________________
             BUYER, CHAT as SHOP_CHAT, OTHER, NOW, FakeEffect,
             _free_personality_values, add_effect, make_stack, setup,
         )
-    
+
         _reset_f1_panel_and_effects()
         effects = ShopEffectRegistry()
         add_effect(effects, ProductKey.PERSONALITY)

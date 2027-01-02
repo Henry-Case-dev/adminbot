@@ -21,14 +21,14 @@ caplog = <_pytest.logging.LogCaptureFixture object at 0x7d4611a88530>
         """Пул перечитывается на каждой отправке: новый файл виден сразу."""
         source = FakeRandomSource(default_index=None)  # всегда последний allowed
         relay = self._relay(bot, media_dir, source, tmp_path)
-    
+
         with caplog.at_level(logging.INFO):
             assert await relay.send_goodmorning(chat_id=1) is True
         first = _sent_media_name(bot)
 >       assert first == "b.mp4"          # allowed=[a,b] → индекс n-1
         ^^^^^^^^^^^^^^^^^^^^^^^
 E       AssertionError: assert 'a.jpg' == 'b.mp4'
-E         
+E
 E         - b.mp4
 E         + a.jpg
 
@@ -49,17 +49,17 @@ caplog = <_pytest.logging.LogCaptureFixture object at 0x7d4611a58290>
             self, bot, media_dir, tmp_path, caplog):
         source = FakeRandomSource([1, 4])
         relay = self._relay(bot, media_dir, source, tmp_path)
-    
+
         with caplog.at_level(logging.INFO):
             assert await relay.send_goodmorning(chat_id=7) is True
-    
+
         purposes = [call["purpose"] for call in source.calls]
         assert purposes == ["goodmorning_media", "goodmorning_caption"]
         assert all(call["chat_id"] == 7 for call in source.calls)
         # draw управляет выбором: index=1 → второй файл, index=4 → 5-я подпись
 >       assert _sent_media_name(bot) == "b.mp4"
 E       AssertionError: assert 'a.jpg' == 'b.mp4'
-E         
+E
 E         - b.mp4
 E         + a.jpg
 
@@ -80,7 +80,7 @@ caplog = <_pytest.logging.LogCaptureFixture object at 0x7d4611a01cd0>
             self, bot, media_dir, tmp_path, caplog):
         source = FakeRandomSource(default_index=0)   # всегда первый allowed
         relay = self._relay(bot, media_dir, source, tmp_path)
-    
+
         sent = []
         captions = []
         with caplog.at_level(logging.INFO):
@@ -91,12 +91,12 @@ caplog = <_pytest.logging.LogCaptureFixture object at 0x7d4611a01cd0>
                 _reset_bot(bot)
         state = json.loads((tmp_path / "state.json").read_text(encoding="utf-8"))
         cycles = state["media"]["cycles"]
-    
+
         # 1-й цикл: каждый файл ровно один раз (без повторов) …
 >       assert sent[:2] == ["a.jpg", "b.mp4"], sent
 E       AssertionError: ['b.mp4', 'a.jpg', 'b.mp4', 'a.jpg']
 E       assert ['b.mp4', 'a.jpg'] == ['a.jpg', 'b.mp4']
-E         
+E
 E         At index 0 diff: 'b.mp4' != 'a.jpg'
 E         Use -v to get more diff
 
@@ -123,7 +123,7 @@ tmp_path = PosixPath('/scratch/temp/intelligence/adminbot-3c68d624037f/tmp/pytes
         bot.send_photo.side_effect = RuntimeError("telegram down")
         source = FakeRandomSource(default_index=0)
         relay = self._relay(bot, media_dir, source, tmp_path)
-    
+
 >       assert await relay.send_goodmorning(chat_id=1) is False
 E       assert True is False
 
@@ -142,11 +142,11 @@ tmp_path = PosixPath('/scratch/temp/intelligence/adminbot-3c68d624037f/tmp/pytes
         relay = GoodmorningRelay(bot, str(media_dir),
                                  random_source=FakeRandomSource(default_index=0),
                                  state_path=state_path)
-    
+
         assert await relay.send_goodmorning(chat_id=1) is True
 >       assert _sent_media_name(bot) == "a.jpg"
 E       AssertionError: assert 'b.mp4' == 'a.jpg'
-E         
+E
 E         - a.jpg
 E         + b.mp4
 
@@ -170,14 +170,14 @@ tmp_path = PosixPath('/scratch/temp/intelligence/adminbot-3c68d624037f/tmp/pytes
             relay = GoodmorningRelay(bot, str(media_dir),
                                      state_path=tmp_path / "state.json")
             assert await relay.send_goodmorning(chat_id=1) is True
-    
+
         getter.assert_called()
         assert [c["purpose"] for c in fake.calls] == [
             "goodmorning_media", "goodmorning_caption"]
         # в журнал уходят кандидаты пула (воспроизводимость выбора)
 >       assert fake.calls[0]["candidates"] == ["a.jpg", "b.mp4"]
 E       AssertionError: assert ['b.mp4', 'a.jpg'] == ['a.jpg', 'b.mp4']
-E         
+E
 E         At index 0 diff: 'b.mp4' != 'a.jpg'
 E         Use -v to get more diff
 
@@ -194,15 +194,15 @@ tmp_path = PosixPath('/scratch/temp/intelligence/adminbot-3c68d624037f/tmp/pytes
             self, bot, media_dir, tmp_path):
         source = FakeRandomSource(default_index=0)
         relay = self._relay(bot, media_dir, source, tmp_path)
-    
+
         assert await relay.send_goodmorning(chat_id=1) is True
         _reset_bot(bot)
         assert await relay.send_goodmorning(chat_id=1) is True
         _reset_bot(bot)
-    
+
 >       assert source.calls[0]["candidates"] == ["a.jpg", "b.mp4"]
 E       AssertionError: assert ['b.mp4', 'a.jpg'] == ['a.jpg', 'b.mp4']
-E         
+E
 E         At index 0 diff: 'b.mp4' != 'a.jpg'
 E         Use -v to get more diff
 
@@ -218,14 +218,14 @@ monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7d4611442810>
             self, tmp_path, monkeypatch):
         from services import mca_random_source as mrs
         from services.database import DatabaseService
-    
+
         db = DatabaseService(str(tmp_path / "gm.db"))
         await db.initialize()
         try:
 >           await self._assert_journaled(db, tmp_path, monkeypatch)
 
-tests/test_goodmorning.py:590: 
-_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/test_goodmorning.py:590:
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
 
 self = <tests.test_goodmorning.TestGoodmorningRandomSourceIntegration object at 0x7d4624f618b0>
 db = <services.database.DatabaseService object at 0x7d46114414c0>
@@ -234,36 +234,36 @@ monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7d4611442810>
 
     async def _assert_journaled(self, db, tmp_path, monkeypatch):
         from services import mca_random_source as mrs
-    
+
         store = mrs.RandomStore(db)
         # ANU-партия: uint16 0 → индекс 0 (медиа), 40 → индекс 4 (подпись)
         await store.insert_batch(
             mrs.AnuBatch(values=[0, 40], data_type="uint16", length=2))
-    
+
         async def fake_setting(key, chat_id, default):
             return {"memory.random_source": "quantum",
                     "memory.random_fallback_to_pseudorandom": True}.get(
                         key, default)
-    
+
         monkeypatch.setattr(mrs, "_read_memory_setting", fake_setting)
         service = mrs.RandomSourceService(db, auto_refill=False)
-    
+
         media_dir = tmp_path / "gm"
         media_dir.mkdir()
         (media_dir / "a.jpg").write_text("a")
         (media_dir / "b.mp4").write_text("b")
-    
+
         bot = AsyncMock()
         bot.send_photo = AsyncMock(return_value=SimpleNamespace(message_id=1))
         relay = GoodmorningRelay(bot, str(media_dir), random_source=service,
                                  state_path=tmp_path / "state.json")
-    
+
         assert await relay.send_goodmorning(chat_id=42) is True
-    
+
         rows = await store.recent_draws(limit=10)
         by_purpose = {r["purpose"]: r for r in rows}
         assert set(by_purpose) == {"goodmorning_media", "goodmorning_caption"}
-    
+
         media = by_purpose["goodmorning_media"]
         assert media["source"] == "quantum"
         # QRNG P1 (arch D1): новые записи пишутся каноническим provider id
@@ -275,7 +275,7 @@ monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7d4611442810>
         assert media["pool_size"] == 2
 >       assert json.loads(media["candidates_json"]) == ["a.jpg", "b.mp4"]
 E       AssertionError: assert ['b.mp4', 'a.jpg'] == ['a.jpg', 'b.mp4']
-E         
+E
 E         At index 0 diff: 'b.mp4' != 'a.jpg'
 E         Use -v to get more diff
 
@@ -291,13 +291,13 @@ caplog = <_pytest.logging.LogCaptureFixture object at 0x7d4611af5b50>
     async def test_forced_single_candidate_with_gate_on_is_not_quantum(
             self, tmp_path, monkeypatch, caplog):
         """Последний файл цикла (n == 1) — выбор без draw'а, метка честная.
-    
+
         Капция при этом идёт настоящим quantum-draw'ом: понижение метки
         точечное, а не «весь лог теперь pseudorandom».
         """
         from services import mca_random_source as mrs
         from services.database import DatabaseService
-    
+
         db = DatabaseService(str(tmp_path / "gm_forced.db"))
         await db.initialize()
         try:
@@ -306,7 +306,7 @@ caplog = <_pytest.logging.LogCaptureFixture object at 0x7d4611af5b50>
                 mrs.AnuBatch(values=[0, 40], data_type="uint16", length=2))
             await self._quantum_selected(monkeypatch)
             service = mrs.RandomSourceService(db, auto_refill=False)
-    
+
             media_dir = tmp_path / "gm_single"
             media_dir.mkdir()
             (media_dir / "only.jpg").write_text("a")
@@ -316,10 +316,10 @@ caplog = <_pytest.logging.LogCaptureFixture object at 0x7d4611af5b50>
             relay = GoodmorningRelay(bot, str(media_dir),
                                      random_source=service,
                                      state_path=tmp_path / "state.json")
-    
+
             with caplog.at_level(logging.INFO):
                 assert await relay.send_goodmorning(chat_id=44) is True
-    
+
             assert _sent_media_name(bot) == "only.jpg"
             assert "media_source=pseudorandom" in caplog.text
             assert "media_fallback=single_candidate" in caplog.text

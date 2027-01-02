@@ -34,8 +34,8 @@ webapp = <starlette.testclient.TestClient object at 0x7188c07c0260>
                                  "updated_at": chat_root["updated_at"]},
                            headers=_hdr() | {"X-Chat-Id": str(CHAT)})
 
-tests/test_p0_admin_cache_toggle_save.py:260: 
-_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/test_p0_admin_cache_toggle_save.py:260:
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
 /scratch/r05-venv312/lib/python3.12/site-packages/httpx/_client.py:1144: in post
     return self.request(
 /scratch/r05-venv312/lib/python3.12/site-packages/starlette/testclient.py:518: in request
@@ -129,7 +129,7 @@ web/request_status.py:170: in __call__
            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 web/api/routes.py:1520: in post_config
     new_root = await _write_chat_overrides_with_retry(
-_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
 
 chat_id = -100460000000
 new_overrides = {'flags.throttle_persistent_enabled': True}
@@ -152,7 +152,7 @@ explicit_keys = {'flags.throttle_persistent_enabled'}
     ) -> dict:
         """P0 admin-toggle-save (28.10.2026): запись per-chat overrides с ОДНИМ
         ограниченным ретраем на ``ChatParamsConflict``.
-    
+
         Root cause бага «Сохранено 0 из 1; не сохранено: тумблер конфига»
         (прод 2.58.139; исторический пример — снятая вкладка «Умный кэш»):
         optimistic-токен UI
@@ -164,7 +164,7 @@ explicit_keys = {'flags.throttle_persistent_enabled'}
         сохранения тумблера; recovery в UI сравнивал значения и оставлял
         черновик dirty → повторное «Сохранить изменения» ловило 409 снова
         (токен мог быть отдан снова устаревшим из ``ChatParamsCache`` TTL 120 с).
-    
+
         Семантика ретрая: перечитываем СВЕЖИЙ root (напрямую PG, мимо кэша) и
         мержим патч ПОВЕРХ него — чужие ключи не теряются (база merge свежая);
         last-writer-wins только на пересекающихся ключах (приемлемо для
@@ -175,7 +175,7 @@ explicit_keys = {'flags.throttle_persistent_enabled'}
         прав между первым конфликтом и retry не должен приводить к записи.
         Профиль чата отсутствует (current_updated_at=None; join-событие
         потеряно) → ensure дефолтного профиля, как DM-ветка F-14 выше.
-    
+
         ``removed`` (MOD-ACL-UX-01 M2 §2.4-3): ключи, снятые явным INHERIT.
         Merge поверх свежего root обязан ИХ УДАЛИТЬ: иначе при устаревшем токене
         снятый override молча возвращался из свежих данных, и «наследовать»
@@ -204,8 +204,8 @@ webapp = <starlette.testclient.TestClient object at 0x7188c00c0fe0>
                                  "updated_at": chat_root["updated_at"]},
                            headers=_hdr() | {"X-Chat-Id": str(CHAT)})
 
-tests/test_p0_admin_cache_toggle_save.py:288: 
-_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/test_p0_admin_cache_toggle_save.py:288:
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
 /scratch/r05-venv312/lib/python3.12/site-packages/httpx/_client.py:1144: in post
     return self.request(
 /scratch/r05-venv312/lib/python3.12/site-packages/starlette/testclient.py:518: in request
@@ -299,7 +299,7 @@ web/request_status.py:170: in __call__
            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 web/api/routes.py:1520: in post_config
     new_root = await _write_chat_overrides_with_retry(
-_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
 
 chat_id = -100460000000
 new_overrides = {'flags.throttle_persistent_enabled': True}
@@ -322,7 +322,7 @@ explicit_keys = {'flags.throttle_persistent_enabled'}
     ) -> dict:
         """P0 admin-toggle-save (28.10.2026): запись per-chat overrides с ОДНИМ
         ограниченным ретраем на ``ChatParamsConflict``.
-    
+
         Root cause бага «Сохранено 0 из 1; не сохранено: тумблер конфига»
         (прод 2.58.139; исторический пример — снятая вкладка «Умный кэш»):
         optimistic-токен UI
@@ -334,7 +334,7 @@ explicit_keys = {'flags.throttle_persistent_enabled'}
         сохранения тумблера; recovery в UI сравнивал значения и оставлял
         черновик dirty → повторное «Сохранить изменения» ловило 409 снова
         (токен мог быть отдан снова устаревшим из ``ChatParamsCache`` TTL 120 с).
-    
+
         Семантика ретрая: перечитываем СВЕЖИЙ root (напрямую PG, мимо кэша) и
         мержим патч ПОВЕРХ него — чужие ключи не теряются (база merge свежая);
         last-writer-wins только на пересекающихся ключах (приемлемо для
@@ -345,7 +345,7 @@ explicit_keys = {'flags.throttle_persistent_enabled'}
         прав между первым конфликтом и retry не должен приводить к записи.
         Профиль чата отсутствует (current_updated_at=None; join-событие
         потеряно) → ensure дефолтного профиля, как DM-ветка F-14 выше.
-    
+
         ``removed`` (MOD-ACL-UX-01 M2 §2.4-3): ключи, снятые явным INHERIT.
         Merge поверх свежего root обязан ИХ УДАЛИТЬ: иначе при устаревшем токене
         снятый override молча возвращался из свежих данных, и «наследовать»
@@ -483,8 +483,8 @@ owner_layers = {'core': 'ЯДРО-МАРКЕР-VOICE01', 'expression': '<Express
         system = cap.messages[0]["content"]
 >       _assert_single_owner_layers(system)
 
-tests/test_asap_fc_voice01_verbalizer.py:332: 
-_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/test_asap_fc_voice01_verbalizer.py:332:
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
 
 system = 'СИСТЕМНАЯ РОЛЬ:\nТы - публичный голос живого участника спора, а не составитель отчета. Ты получаешь проверенный разбо...ественно вписывается в разговор. Не добавляй ругательства специально и не делай их обязательной частью каждого ответа.'
 
@@ -513,8 +513,8 @@ owner_layers = {'core': 'ЯДРО-МАРКЕР-VOICE01', 'expression': '<Express
         system = cap.messages[0]["content"]
 >       _assert_single_owner_layers(system)
 
-tests/test_asap_fc_voice01_verbalizer.py:348: 
-_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/test_asap_fc_voice01_verbalizer.py:348:
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
 
 system = 'СИСТЕМНАЯ РОЛЬ:\nТы - публичный голос живого участника спора, а не составитель отчета. Ты получаешь проверенный разбо...ественно вписывается в разговор. Не добавляй ругательства специально и не делай их обязательной частью каждого ответа.'
 
@@ -554,7 +554,7 @@ owner_layers = {'core': 'ЯДРО-МАРКЕР-VOICE01', 'expression': '<Express
     async def test_temporal_verbalizer_keeps_speech_base_layer(self, monkeypatch,
                                                                owner_layers):
         """`<Speech_Base>` — отдельный слой манеры/длины/достоверности.
-    
+
         До правки его добавлял `speech_owner_block`; теперь — единая точка
         сборки, но слой сохранён и присутствует ровно один раз.
         """
@@ -565,8 +565,8 @@ owner_layers = {'core': 'ЯДРО-МАРКЕР-VOICE01', 'expression': '<Express
         system = cap.messages[0]["content"]
 >       _assert_single_owner_layers(system)
 
-tests/test_asap_fc_voice01_verbalizer.py:382: 
-_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/test_asap_fc_voice01_verbalizer.py:382:
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
 
 system = 'СИСТЕМНАЯ РОЛЬ:\nТы - публичный голос живого участника спора, а не составитель отчета. Ты получаешь проверенный разбо...ественно вписывается в разговор. Не добавляй ругательства специально и не делай их обязательной частью каждого ответа.'
 
@@ -612,8 +612,8 @@ owner_layers = {'core': 'ЯДРО-МАРКЕР-VOICE01', 'expression': '<Express
 >       await service._check_claim_pipeline("тезис", chat_id=CHAT_ID,
                                            search_results="выдача")
 
-tests/test_asap_fc_voice01_verbalizer.py:393: 
-_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/test_asap_fc_voice01_verbalizer.py:393:
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
 
 self = <services.factcheck_service.FactCheckService object at 0x7188c9f1a6f0>
 target_text = 'тезис', user_hint = None, forward_source = None
@@ -632,7 +632,7 @@ retrieval = None
     ) -> str:
         """Фактчек-пайплайн (10.22, ADR-1022-3): агрегатор → (System 2:
         Аналитик JSON → Вербализатор) либо одиночный путь 10.21.
-    
+
         * ``SYSTEM2_FACTCHECK_ENABLED`` ON → два физических вызова; при
           невалидном JSON/провале Stage-2/исчерпании validator-loop — fallback
           на одиночный путь (пользователь ВСЕГДА получает ответ).
@@ -684,8 +684,8 @@ owner_layers = {'core': 'ЯДРО-МАРКЕР-VOICE01', 'expression': '<Express
         system = service.llm.generate.await_args_list[0].args[0][0]["content"]
 >       _assert_single_owner_layers(system)
 
-tests/test_asap_fc_voice01_verbalizer.py:411: 
-_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/test_asap_fc_voice01_verbalizer.py:411:
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
 
 system = 'ответь одной короткой репликой\n\n<Speech_Base>\nРазговаривай естественно, как обычный участник чата. Отвечай сразу п...ественно вписывается в разговор. Не добавляй ругательства специально и не делай их обязательной частью каждого ответа.'
 
