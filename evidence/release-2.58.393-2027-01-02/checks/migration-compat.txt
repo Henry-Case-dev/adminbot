@@ -1,0 +1,1 @@
+MIGRATION_COMPAT_OK additive column action_goal_continuations.forum_topic_id via _ensure_columns (ALTER TABLE ADD COLUMN); old 2.58.392-shaped row preserved with forum_topic_id=NULL; second ensure idempotent; code-only rollback old code ignores nullable extra column.
