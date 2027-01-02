@@ -399,7 +399,7 @@ FACTORY_REVISION_LABELS: dict[str, str] = {
     "internal.image_stage": "image-stage-w2a",
     # EVOL-018 (W2B, ревью F3): живые LLM-инструкции расширенного аудита.
     # FC-04 (corrective 05.11.2026): бамп меток ревизии (правило mixed/causality).
-    "temporal.analyst": "temporal-analyst-fct113-192-u1-p0-live-fix3",
+    "temporal.analyst": "temporal-analyst-fc-basis-date-2026-12-25",
     "temporal.validator": "temporal-validator-fc04-corrective-p0-live-fix3",
     "temporal.fallback": "temporal-fallback-fc08",
     "memory.fact_retry": "fact-retry-evol006",
@@ -669,7 +669,7 @@ FACTORY_REVISION_SEALS: dict[str, tuple[str, str]] = {
     # (приватные имена + скобочные конкатенации без тройных кавычек).
     # FC-04 (corrective 05.11.2026): правило mixed/causality в analyst и
     # validator переписано — бамп метки ревизии и печати sha12 (seal).
-    "temporal.analyst": ("temporal-analyst-fct113-192-u1-p0-live-fix3", "46dabfbfaa50"),
+    "temporal.analyst": ("temporal-analyst-fc-basis-date-2026-12-25", "9b29a8ce4d61"),
     "temporal.validator": ("temporal-validator-fc04-corrective-p0-live-fix3", "518956ab14f7"),
     "temporal.fallback": ("temporal-fallback-fc08", "c14641150137"),
     "memory.fact_retry": ("fact-retry-evol006", "e04f4b32ef63"),
@@ -3451,7 +3451,11 @@ def factory_set_fingerprint() -> str:
 #: schema removes artificial goal-length wording -> set pin recomputed.
 #: SHOP-PRIVATE-WINDOWS-2026-12-23: task plan/moderation intent ambiguity
 #: schema fields (intent-11/task-plan-11) -> set pin recomputed.
-FACTORY_SET_SHA256_12 = "7a703acc0b6b"
+#: FOLLOWUP-FC-BASIS-DATE-2026-12-25: changed = 1 — temporal.analyst
+#: (label temporal-analyst-fc-basis-date-2026-12-25, seal 9b29a8ce4d61)
+#: now states the structured uncertainty.basis contract validated by the
+#: server; every other canon stays byte-identical.
+FACTORY_SET_SHA256_12 = "c35fbd50a6dc"
 
 
 

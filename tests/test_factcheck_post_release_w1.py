@@ -729,6 +729,58 @@ class TestEmptyEvidenceAnalysisContinues:
         assert "<analysis_context>" in payload
 
 
+# ── P0-FOLLOWUP-FC-BASIS-DATE: активный модель-сервер контракт basis ───────
+
+class TestStructuredBasisPromptContract:
+    def test_system_and_empty_evidence_string_basis_instruction_removed(self):
+        contract = tf.FORMAL_BASIS_PROMPT_CONTRACT
+        assert contract in tf.TEMPORAL_ANALYST_SYSTEM
+        for kind in ("calculation", "logic", "principle",
+                     "contradiction", "formal"):
+            assert kind in contract
+        assert "claim_ids" in contract
+        assert '"basis": "внутренняя проверка' not in tf.TEMPORAL_ANALYST_SYSTEM
+
+    @pytest.mark.asyncio
+    async def test_empty_evidence_payload_instructs_structured_basis(self):
+        llm = RoutedLLM()
+        await _service(llm, DownAggregator()).check_claim_envelope(
+            await _envelope())
+        payload = llm.user_payloads["temporal_verdict"]
+        assert "<analysis_context>" in payload
+        assert tf.FORMAL_BASIS_PROMPT_CONTRACT in payload
+        assert '"basis": "внутренняя проверка' not in payload
+
+    @pytest.mark.asyncio
+    async def test_prompt_following_structured_basis_preserves_verdict(self):
+        outcome = _outcome(queries_attempted=2, provider_failures=2)
+
+        async def run_with_basis(basis):
+            llm = RoutedLLM(verdict={
+                "factual_verdict": "refuted", "temporal_status": "current",
+                "parts": [{"part_id": "c1", "claim_id": "c1",
+                           "factual_verdict": "refuted"}],
+                "uncertainty": {"basis": basis},
+            })
+            return await _service(llm).check_claim_envelope(
+                await _envelope(), retrieval=outcome)
+
+        structured = await run_with_basis(
+            {"kind": "calculation", "claim_ids": ["c1"]})
+        assert structured.verdict.factual_verdict == "refuted"
+        assert structured.verdict.parts[0]["factual_verdict"] == "refuted"
+        assert "unbacked_positive" not in (
+            structured.verdict.uncertainty or {})
+
+        for basis in ("внутренняя проверка: арифметика заданных чисел",
+                      "-", "", {"kind": "calculation", "claim_ids": ["c9"]}):
+            run = await run_with_basis(basis)
+            assert run.verdict.factual_verdict == "insufficient_evidence", basis
+            assert run.verdict.parts[0]["factual_verdict"] == \
+                "insufficient_evidence", basis
+            assert "unbacked_positive" in (run.verdict.uncertainty or {}), basis
+
+
 # ── §7: вербализация ────────────────────────────────────────────────────────
 
 class TestVerbalization:

@@ -194,10 +194,17 @@ class TestParsePublicationDate:
             '<meta name="date" content="Sun, 09 Oct 2022 02:16:40 GMT">')
         assert tag == "html_meta" and ts == 1665281800
 
-    def test_url_path_fallback(self):
+    def test_url_path_does_not_supply_publication_date(self):
+        # owner §3.5: адрес страницы сам по себе дату публикации не
+        # подтверждает; без даты в открытом материале — честный unknown.
+        assert tf.parse_publication_date(
+            "<html>без дат</html>",
+            "https://example.com/2022/10/09/post") == (None, None)
+
+    def test_content_date_wins_over_url_path(self):
         ts, tag = tf.parse_publication_date(
-            "<html>без дат</html>", "https://example.com/2022/10/09/post")
-        assert tag == "url_path" and ts == 1665273600
+            _META_HTML, "https://example.com/2020/01/01/post")
+        assert tag == "html_meta" and ts == 1665281800
 
     def test_garbage_and_future_rejected(self):
         assert tf.parse_publication_date(_GARBAGE_HTML) == (None, None)
@@ -225,6 +232,22 @@ class TestEnrichEvidenceDates:
         assert row["date_parse_reason"] == "date_parse_failed"
         assert row["published_at"] is None
         assert summary["failed"] == 1 and summary["parsed"] == 0
+
+    @pytest.mark.asyncio
+    async def test_url_path_alone_never_becomes_parsed_date(self):
+        rows = tf.evidence_rows_from_results(
+            "сниппет https://example.com/2022/10/09/post — текст")
+
+        async def fetch_no_date(url):
+            return _GARBAGE_HTML
+
+        out, summary = await tf.enrich_evidence_dates(rows,
+                                                      fetch_text=fetch_no_date)
+        row = out[0]
+        assert row["published_at"] is None
+        assert row["date_parse_status"] == "failed"
+        assert row["published_at_source"] == "date_parse_failed"
+        assert summary["parsed"] == 0
 
     @pytest.mark.asyncio
     async def test_parse_success_stores_source_tag(self):
