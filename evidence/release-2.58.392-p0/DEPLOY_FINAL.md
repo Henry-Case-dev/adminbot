@@ -148,3 +148,24 @@ ever needed.
 - Deployment window had a concurrent restart by another session (documented
   above); final running process is this execution's controlled restart on the
   exact approved commit.
+
+## Acceptance scenarios (evidence map)
+
+- `models-runtime`: independent review APPROVED/READY_TO_SHIP on product/test
+  candidate `bb6ea9930` (`REVIEW_VERDICT.md`) with clean-candidate executor
+  25/25 BYOK/resolver/embedding hot-path tests + 7/7 UI/contract tests; production
+  serves 2.58.392 admin shell/API routes with auth intact.
+- `secret-forms`: unified secret-field markers present in served `/web/`
+  (`secret-field` markers 40) and contract tests; P0-3 independent Playwright
+  evidence (8/8 scenarios × 11 flags, desktop/mobile) applies because `web/` is
+  unchanged from `92b46f6f6` to `bb6ea9930`/`2fac582f4`.
+- `boot-preserved`: `git diff 018e960c1 2fac582f4 -- media/` empty; goodmorning
+  15–19 present; `boot-watchdog.js` served with matching hash; boot tests 12
+  passed on the candidate.
+- `visual-quality`: scopes `admin-models-ui`, `admin-secret-forms` independently
+  approved in `REVIEW_VERDICT.md`; prior independent visual/Playwright evidence
+  remains applicable (UI/CSS/app.js unchanged); production serves the same
+  assets (hashes recorded above).
+- `production-verification`: deployed HEAD `2fac582f4`, APP_VERSION `2.58.392`,
+  unit active, local/public `/healthz` 200, schema v68 unchanged, disk/backup
+  verified, rollback target `018e960c1` present (see Post-deploy verification).
