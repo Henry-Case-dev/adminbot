@@ -22,6 +22,7 @@ from __future__ import annotations
 
 import asyncio
 import collections
+import datetime
 import hashlib
 import json
 import logging
@@ -992,6 +993,46 @@ async def query_events(db, *, trace_id=None, chat_id=None, component=None,
     cursor = await db.db.execute(
         f"SELECT * FROM mca_events{where} {order} LIMIT ? OFFSET ?", params)
     return [dict(r) for r in await cursor.fetchall()]
+
+
+async def capability_last_activity(db, chat_id: int, capability: str,
+                                   key: str = "") -> str | None:
+    """Последний chat-scoped факт работы capability из durable `mca_events`.
+
+    Единственный production-источник оси `observed` (MOD-ACL-UX-01
+    MAC-S2-AX-05): только реальные события этого чата с компонентом,
+    закреплённым за capability в `module_registry`. Нет компонента/строки —
+    честный None (не выводится из desired/effective_runtime)."""
+    if db is None:
+        return None
+    conn = getattr(db, "db", None)
+    if conn is None:
+        return None
+    try:
+        from services import module_registry
+        components = module_registry.activity_components_for(capability, key)
+    except Exception:
+        return None
+    if not components or chat_id is None:
+        return None
+    placeholders = ", ".join("?" for _ in components)
+    cursor = await conn.execute(
+        "SELECT MAX(ts) FROM mca_events "
+        f"WHERE chat_id = ? AND component IN ({placeholders})",
+        (int(chat_id), *components))
+    row = await cursor.fetchone()
+    ts = row[0] if row else None
+    if ts is None:
+        return None
+    return datetime.datetime.fromtimestamp(
+        int(ts), tz=datetime.timezone.utc).isoformat()
+
+
+def make_activity_provider(db):
+    """Провайдер `chat_params.set_activity_provider` поверх `mca_events`."""
+    async def _provider(chat_id, capability, key):
+        return await capability_last_activity(db, chat_id, capability, key)
+    return _provider
 
 
 async def query_run_events(db, run_id: str, *, limit: int = 500) -> list[dict]:

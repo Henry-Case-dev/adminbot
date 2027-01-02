@@ -69,6 +69,10 @@ class ModuleSpec:
     scope_capability: str = ""
     gate_feature: str = ""
     history_source: str = ""
+    # MOD-ACL-UX-01 observed axis: реальные `mca_events.component`, которыми
+    # capability сообщает о своей работе в чате (только события с chat_id).
+    # Пустой набор — честный «наблюдение этим источником не поддержано».
+    activity_components: tuple[str, ...] = ()
 
 
 # ── Реестр (аддитивный; F4 добавляет записи БЕЗ изменения каркаса) ──────────
@@ -102,6 +106,7 @@ _register(ModuleSpec(
     catalog_group="autonomy",
     catalog_order=11,
     scope_capability="flags.initiative_enabled",
+    activity_components=('intents', 'initiative'),
     rationale=("mca-09/ADR-1028-16: самостоятельное проактивное поведение, "
                "включаемое/выключаемое, есть параметры (аудит P7-C-3: "
                "orphan без карточки/настроек — закрыто F3)"),
@@ -132,6 +137,7 @@ _register(ModuleSpec(
     catalog_group="memory",
     catalog_order=6,
     scope_capability="flags.stories_vitrina_enabled",
+    activity_components=('episodes', 'episodes.build'),
     rationale=("mca-12/mca-05 (аудит P7-C-5, §3.2): управляемая витрина/"
                "мутации/эпизоды — подмодуль «Памяти»; env-рубильники K1/K2 "
                "и эпизодный мастер — аварийные оси (AND-гейт mca_gates)."),
@@ -158,6 +164,7 @@ _register(ModuleSpec(
     catalog_group="memory",
     catalog_order=9,
     scope_capability="flags.self_model_enabled",
+    activity_components=('self_model',),
     rationale=("mca-18 (аудит P7-C-5, §3.2): 7 env-only осей без UI-"
                "владельца — подмодуль «Характер» родителя Persona/Досье; "
                "группа Advanced (тонкие контуры, обычно не трогать)."),
@@ -188,6 +195,7 @@ _register(ModuleSpec(
     catalog_order=7,
     scope_capability="memory.experience_learning_enabled",
     history_source="memory.lessons",
+    activity_components=('experience',),
     rationale=("mca-16 (аудит P7-C-5, §3.2): настройки есть (hot-ключ читает "
                "mca_experience_jobs); F5 §5.4 — scope-разрыв закрыт: "
                "chat-resolver в воркере, global worker обрабатывает только "
@@ -221,6 +229,7 @@ _register(ModuleSpec(
     catalog_order=10,
     scope_capability="memory.random_enabled",
     history_source="oversight:random.uses",
+    activity_components=('random',),
     rationale=("mca-10a/10b (аудит P7-C-5, §3.2): shared subsystem — parent "
                "«Память», owner-карточка и ссылки из Initiative/Sleep. "
                "F5 §5.3: product master memory.random_enabled (default ON); "
@@ -256,6 +265,8 @@ _register(ModuleSpec(
     catalog_order=3,
     scope_capability="flags.factcheck_enabled",
     history_source="factcheck.temporal.runs",
+    activity_components=('factcheck', 'factcheck.evidence', 'factcheck.claims',
+                         'factcheck.target'),
     rationale=("D11-инвентарь (v6 §C): operator-adjustable — master "
                "flags.factcheck_enabled и группы давно в каталоге "
                "(таб mod_factcheck), карточка витрины существует; "
@@ -314,6 +325,7 @@ _register(ModuleSpec(
     catalog_group="media",
     catalog_order=18,
     scope_capability="flags.vision_enabled",
+    activity_components=('vision.media', 'vision.readiness'),
     rationale=("D11-инвентарь (v6 §C; остаток аудита P7-C «submodule→"
                "registered»): master + 4 группы в каталоге, карточка "
                "mod_vision существует; env-оси MCA_VISION_* — аварийные "
@@ -370,6 +382,7 @@ _register(ModuleSpec(
     scope_capability="memory.dream_enabled",
     gate_feature="dream",
     history_source="memory.dream.log",
+    activity_components=('persona.traits',),
     rationale=("D11-инвентарь (v6 §C, «Dream (внутри Сон)»): master + "
                "группа memory_dream (вкл. deep_sleep_trigger/hour) в "
                "каталоге, карточка mod_sleep существует; ось глубокого сна "
@@ -398,6 +411,7 @@ _register(ModuleSpec(
     catalog_group="memory",
     catalog_order=8,
     scope_capability="flags.memory_search_enabled",
+    activity_components=('embeddings',),
     rationale=("D11-инвентарь (v6 §C): no master — это контроль-плейн, а не "
                "продуктовая фича: модели/профили embeddings настраиваются в "
                "группах models_embeddings/keys_llm (родитель «LLM-"
@@ -441,6 +455,7 @@ _register(ModuleSpec(
     # `pipeline_run_id`, которые `/api/oversight/runs` не группирует в runs.
     # Это исправление presentation-метки DTO, новых полей/API нет.
     history_source="oversight:summary",
+    activity_components=('summary', 'publish'),
     rationale=("M4A (design §2.5): product_module, master "
                "flags.summary_enabled + prompts/limits; runtime уже per_chat "
                "(M2), поэтому ось чата честная."),
@@ -468,6 +483,7 @@ _register(ModuleSpec(
     catalog_group="communication",
     catalog_order=2,
     scope_capability="flags.direct_chat_botword_enabled",
+    activity_components=('direct_chat',),
     rationale=("M4A (design §2.5): product_module, master "
                "flags.direct_chat_botword_enabled; per-chat runtime закрыт "
                "M2.1 (адаптер direct_chat_service)."),
@@ -601,6 +617,7 @@ _register(ModuleSpec(
     catalog_group="media",
     catalog_order=17,
     scope_capability="flags.image_generation_module_enabled",
+    activity_components=('image_generation',),
     rationale=("M4A (design §2.5): product_module, master "
                "flags.image_generation_module_enabled; лимиты — в "
                "«Основных настройках» (CFG-02A)."),
@@ -625,6 +642,7 @@ _register(ModuleSpec(
     catalog_group="system",
     catalog_order=19,
     scope_capability="flags.checkup_enabled",
+    activity_components=('checkup',),
     rationale=("M4A (design §2.5): product_module, master "
                "flags.checkup_enabled; health сервиса не выключается."),
 ))
@@ -760,6 +778,34 @@ def effective_gate(module_id: str) -> tuple[bool, bool, str]:
     if not requested:
         return (requested, False, "product_toggle")
     return (requested, True, "both")
+
+
+#: capability-гейты без отдельного ModuleSpec (feature_gates), для которых
+#: есть реальные chat-scoped события mca_events.
+GATE_FEATURE_ACTIVITY_COMPONENTS: dict[str, tuple[str, ...]] = {
+    "lore_auto": ("lore.compile",),
+}
+
+
+def activity_components_for(capability: str, key: str = "") -> tuple[str, ...]:
+    """Вернуть реальные `mca_events.component` для capability (observed axis).
+
+    Ищет по id модуля, gate_feature, master_param и scope_capability (для
+    вызовов `resolve_param_capability`/`module_enabled` без id модуля).
+    Пустой результат — честное «источник активности не поддержан», а не
+    выдуманный False/0."""
+    spec = MODULE_REGISTRY.get(capability)
+    if spec is None:
+        for candidate in MODULE_REGISTRY.values():
+            if ((capability and (candidate.gate_feature == capability
+                                 or candidate.scope_capability == capability))
+                    or (key and (candidate.master_param == key
+                                 or candidate.scope_capability == key))):
+                spec = candidate
+                break
+    if spec is not None:
+        return tuple(spec.activity_components)
+    return tuple(GATE_FEATURE_ACTIVITY_COMPONENTS.get(capability, ()))
 
 
 def gate_snapshot(module_id: str, state: dict | None = None) -> dict:

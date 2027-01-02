@@ -1143,6 +1143,21 @@ async def on_startup():
             "[relations] runtime init failed — fail-open (SQLite-часть API "
             "пуста, 503 у воркеров)", exc_info=True)
 
+    # ── MOD-ACL-UX-01 observed axis (MAC-S2-AX-05): production-провайдер
+    # last_activity_at читает durable mca_events (chat-scoped компоненты
+    # capability из module_registry). Ошибка инициализации — fail-open
+    # (observed остаётся честным None).
+    try:
+        from services import chat_params as _chat_params
+        from services import mca_events as _mca_events_activity
+        _chat_params.set_activity_provider(
+            _mca_events_activity.make_activity_provider(db))
+        logger.info("[mod-acl] capability activity provider registered")
+    except Exception:
+        logger.warning(
+            "[mod-acl] capability activity provider init failed — fail-open",
+            exc_info=True)
+
     # ── MCA-19 (round 10.43, ADR-1028-19 D18–D20): единый vision-контур —
     # bind SQLite db/bot + ОДИН планировщик (durable task_jobs; K1 OFF →
     # воркер не стартует). Fail-open: ошибка не роняет старт бота.

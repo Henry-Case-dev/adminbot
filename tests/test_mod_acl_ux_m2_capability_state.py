@@ -504,3 +504,94 @@ async def test_hot_change_reaches_running_process(world):
     assert inherit_after.effective_runtime is True
     assert inherit_after.source == "global"
     assert own_after.effective_runtime is True and own_after.source == "chat"
+
+
+@pytest.mark.asyncio
+async def test_production_activity_provider_reads_real_mca_events(world, tmp_path):
+    """MAC-S2-AX-05 (production path): реальный эмиттер -> durable mca_events
+    -> провайдер chat_params -> resolver. observed подтверждается только
+    событиями того же чата; чужой чат/неподдержанная capability — None."""
+    from services import mca_events
+    from services.database import DatabaseService
+
+    mca_events.reset_pending()
+    db = DatabaseService(str(tmp_path / "activity.db"))
+    await db.initialize()
+    try:
+        mca_events.emit_mca_event(
+            "experience.lesson_candidate", outcome="success",
+            component="experience", chat_id=-100,
+            reason_code="lesson_proposed")
+        mca_events.emit_mca_event(
+            "experience.lesson_candidate", outcome="success",
+            component="experience", chat_id=-200,
+            reason_code="lesson_proposed")
+        mca_events.emit_mca_event(
+            "random_activation", outcome="success", component="random",
+            chat_id=-300, reason_code="quantum_activated")
+        mca_events.emit_mca_event(
+            "persona_traits", outcome="success", component="persona.traits",
+            chat_id=-100, reason_code="traits_updated")
+        assert await mca_events.flush_events(db) >= 4
+
+        chat_params.set_activity_provider(
+            mca_events.make_activity_provider(db))
+        key = "memory.experience_learning_enabled"
+        world.globals = {key: True}
+        _set_chat({-100: _root({}), -200: _root({})})
+
+        seen = await chat_params.resolve_param_capability(
+            -100, key, capability="experience", with_observation=True)
+        assert seen.observed is True
+        assert seen.last_activity_at and seen.last_activity_at.endswith(
+            "+00:00")
+        # чужой компонент в чате -300 не подтверждает capability experience
+        wrong_component = await chat_params.resolve_param_capability(
+            -300, key, capability="experience", with_observation=True)
+        assert wrong_component.observed is None
+        assert wrong_component.last_activity_at is None
+        # module path: capability = module_id, своё событие чата -200
+        module_state = await chat_params.resolve_module_capability(
+            -200, "experience", with_observation=True)
+        assert module_state.observed is True
+        # глобальное событие без chat_id не подтверждает ни один чат
+        mca_events.emit_mca_event(
+            "experience.lesson_candidate", outcome="success",
+            component="experience", reason_code="lesson_proposed")
+        mca_events.emit_mca_event(
+            "random_uses", outcome="success", component="random",
+            chat_id=-100, reason_code="quantum_activated")
+        assert await mca_events.flush_events(db) >= 2
+        empty_chat = await chat_params.resolve_param_capability(
+            -400, key, capability="experience", with_observation=True)
+        assert empty_chat.observed is None
+        assert empty_chat.last_activity_at is None
+        # gate-домен: dream наблюдал реальный deep-run этого чата
+        dream_state = await chat_params.resolve_gate_capability(
+            -100, "dream", global_value=True, with_observation=True)
+        assert dream_state.observed is True
+        assert dream_state.last_activity_at
+        # gate-домен lore_auto: реальное lore.compile-событие чата
+        mca_events.emit_mca_event(
+            "lore_compile", outcome="success", component="lore.compile",
+            chat_id=-100)
+        assert await mca_events.flush_events(db) >= 1
+        lore_state = await chat_params.resolve_gate_capability(
+            -100, "lore_auto", global_value=True, with_observation=True)
+        assert lore_state.observed is True
+        assert lore_state.last_activity_at
+        # nostalgia не имеет chat-scoped источника -> честный None
+        nostalgia_state = await chat_params.resolve_gate_capability(
+            -100, "nostalgia", global_value=True, with_observation=True)
+        assert nostalgia_state.observed is None
+        assert nostalgia_state.last_activity_at is None
+        # неподдержанная capability остаётся unknown (нет выдуманного False)
+        unsupported = await chat_params.resolve_param_capability(
+            -100, "flags.search_enabled", capability="search",
+            with_observation=True)
+        assert unsupported.observed is None
+        assert unsupported.last_activity_at is None
+    finally:
+        chat_params.set_activity_provider(None)
+        mca_events.reset_pending()
+        await db.close()
