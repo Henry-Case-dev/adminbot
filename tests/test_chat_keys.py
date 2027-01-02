@@ -207,6 +207,35 @@ async def test_llm_resolve_failopen_global(monkeypatch):
 
 
 @pytest.mark.asyncio
+async def test_llm_resolve_infra_error_is_failopen(monkeypatch):
+    """Реальная недоступность PG (сетевая ошибка) остаётся fail-open."""
+    async def down_get_chat_key(pg, chat_id, key_name, *, strict=False,
+                                base_url=None):
+        raise ConnectionError("pg down")
+
+    monkeypatch.setattr("services.chat_keys.get_chat_key", down_get_chat_key)
+    client = LLMClient("http://x", "GLOBALKEY", "m", "")
+    monkeypatch.setattr(client, "_pg", lambda: object())
+    assert await client._resolve_api_key_and_source(-10001) == (
+        "GLOBALKEY", "global")
+
+
+@pytest.mark.asyncio
+async def test_llm_resolve_contract_error_is_not_failopen(monkeypatch):
+    """Ошибка контракта (TypeError/несовпадение сигнатуры get_chat_key) не
+    превращается в разрешение глобального ключа."""
+    async def stale_signature_get_chat_key(pg, chat_id, key_name):
+        return None
+
+    monkeypatch.setattr("services.chat_keys.get_chat_key",
+                        stale_signature_get_chat_key)
+    client = LLMClient("http://x", "GLOBALKEY", "m", "")
+    monkeypatch.setattr(client, "_pg", lambda: object())
+    with pytest.raises(TypeError):
+        await client._resolve_api_key_and_source(-10001)
+
+
+@pytest.mark.asyncio
 async def test_parallel_generate_usage_attributed_per_chat(fake_pg, monkeypatch):
     """ФИКС R6 (F-7 §5.2): параллельные вызовы generate() разных чатов —
     usage-счётчик атрибутируется КАЖДОМУ своему chat_id (никаких
@@ -319,7 +348,8 @@ async def test_llm_resolve_budget_own_key_fallback(fake_pg, monkeypatch):
         lambda pg_, chat_id, tokens_estimate=0: _aw({"exceeded": True}))
     calls = {"n": 0}
 
-    async def flaky_get_chat_key(pg_, chat_id, key_name, *, base_url):
+    async def flaky_get_chat_key(pg_, chat_id, key_name, *, strict=False,
+                                base_url=None):
         assert base_url == 'http://x'
         calls["n"] += 1
         # первый вызов (шаг 1) — ключа ещё нет; второй (фоллбэк) — появился

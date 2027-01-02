@@ -31,9 +31,11 @@ class TestProviderKeyHint:
     def test_hint_marker(self):
         assert "blockFieldConfigured: function" in JS
         assert "last4ByKey: function" in JS
-        # F9 (ADR-1025-22 D1/D3): маска/«Ключ установлен» — display-индикатор
-        # единого компонента secret-field (НЕ значение input).
-        assert "secret-field__mask" in HTML
+        # F9/P0 (ADR-1025-22 D1/D3/D4): маска/«Ключ установлен» —
+        # display-индикатор единого компонента secret-field (НЕ значение input).
+        assert "secret-field__input" in HTML
+        assert "secret-field__reveal" in HTML
+        assert ':value="displayValue"' in HTML
         assert "Ключ установлен" in HTML
         assert "secretDisplay: function" in JS
         # Сырой ключ по-прежнему не идёт в value (маска/placeholder).

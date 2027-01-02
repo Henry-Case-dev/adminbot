@@ -2283,7 +2283,10 @@ class LLMClient:
             raise NoApiKeyForChat(chat_id, 'recipient_changed') from exc
         except NoApiKeyForChat:
             raise
-        except Exception:
+        except (OSError, asyncio.TimeoutError):
+            # Реальная недоступность PG/кэша (сеть/таймаут) — обоснованный
+            # fail-open §1.2-4. Ошибки контракта/типа и прочие дефекты не
+            # превращаются в разрешение глобального ключа.
             logger.warning(
                 "[llm_client] BYOK-резолв недоступен — fail-open global | "
                 "chat=%s", chat_id, exc_info=True)
