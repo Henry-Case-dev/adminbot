@@ -1,0 +1,240 @@
+{
+  "candidate": "516b6227e81c3213fca29ff70b55f1bda6398091",
+  "source": "real StatusService.random_source_snapshot over temporary SQLite with real events/DB rows; no provider HTTP/QPU calls",
+  "generated_at": 1798170428,
+  "probe_ttl_seconds": {
+    "default": 60,
+    "ibm_quantum": 300
+  },
+  "providers": {
+    "ibm_quantum": {
+      "configured": true,
+      "state": "active",
+      "health": {
+        "provider_id": "ibm_quantum",
+        "selected": true,
+        "effective": false,
+        "config_status": "configured",
+        "service_status": "unknown",
+        "healthy": false,
+        "last_checked_at": 1798170416,
+        "last_valid_sample_at": null,
+        "probe_age_sec": 12,
+        "sample_age_sec": null,
+        "response_latency_ms": 77,
+        "latency_p95": 77,
+        "consecutive_failures": 0,
+        "circuit_state": null,
+        "next_probe_at": null,
+        "last_error_code": null,
+        "active_error_code": null,
+        "active_failure": false,
+        "last_failure_at": null,
+        "quota_remaining_if_known": 120.0,
+        "seed_age_sec_if_known": null,
+        "active_job_id": null,
+        "active_job_status": null,
+        "ibm_pool_bits_ready": 0,
+        "ibm_last_hardware_measurement_at": null,
+        "ibm_last_pooled_use_at": null,
+        "ibm_fresh_attempt_rate": null,
+        "ibm_fresh_in_deadline_rate": null,
+        "ibm_late_to_pool_rate": null,
+        "adaptive_wait_budget_ms": null,
+        "probe_ttl_seconds": 300,
+        "probe_stale": false
+      },
+      "probe_log": [
+        {
+          "checked_at": 1798170416,
+          "healthy": true,
+          "blocker": null,
+          "stage": "access",
+          "reason": null,
+          "latency_ms": 77,
+          "length": null,
+          "persisted": true,
+          "deposited": false,
+          "http_status": null,
+          "sdk_code": null,
+          "exception_type": null,
+          "retryable": null,
+          "retry_state": null,
+          "cached_response": false,
+          "payload_validated": null,
+          "selected_backend": "ibm_hw_1",
+          "queue": {
+            "pending_jobs": 3
+          },
+          "queues": {
+            "ibm_hw_1": 3,
+            "ibm_hw_2": 0
+          },
+          "config_matches": true
+        }
+      ]
+    },
+    "anu": {
+      "configured": true,
+      "state": "active",
+      "health": {
+        "provider_id": "anu",
+        "selected": false,
+        "effective": true,
+        "config_status": "configured",
+        "service_status": "stale",
+        "healthy": false,
+        "last_checked_at": 1798166828,
+        "last_valid_sample_at": 1798166828,
+        "probe_age_sec": 3600,
+        "sample_age_sec": 3600,
+        "response_latency_ms": 91,
+        "latency_p95": 91,
+        "consecutive_failures": 0,
+        "circuit_state": null,
+        "next_probe_at": null,
+        "last_error_code": null,
+        "active_error_code": null,
+        "active_failure": false,
+        "last_failure_at": null,
+        "quota_remaining_if_known": 100,
+        "seed_age_sec_if_known": null,
+        "active_job_id": null,
+        "active_job_status": null,
+        "ibm_pool_bits_ready": null,
+        "ibm_last_hardware_measurement_at": null,
+        "ibm_last_pooled_use_at": null,
+        "ibm_fresh_attempt_rate": null,
+        "ibm_fresh_in_deadline_rate": null,
+        "ibm_late_to_pool_rate": null,
+        "adaptive_wait_budget_ms": null,
+        "probe_ttl_seconds": 60,
+        "probe_stale": true
+      },
+      "probe_log": [
+        {
+          "checked_at": 1798166828,
+          "healthy": true,
+          "blocker": null,
+          "stage": "access",
+          "reason": null,
+          "latency_ms": 91,
+          "length": 3,
+          "persisted": true,
+          "deposited": false,
+          "http_status": null,
+          "sdk_code": null,
+          "exception_type": null,
+          "retryable": null,
+          "retry_state": null,
+          "cached_response": false,
+          "payload_validated": true,
+          "selected_backend": null,
+          "queue": null,
+          "queues": null,
+          "config_matches": true
+        }
+      ]
+    },
+    "lfdr": {
+      "configured": true,
+      "state": "active",
+      "health": {
+        "provider_id": "lfdr",
+        "selected": false,
+        "effective": false,
+        "config_status": "configured",
+        "service_status": "healthy",
+        "healthy": true,
+        "last_checked_at": 1798170424,
+        "last_valid_sample_at": 1798170424,
+        "probe_age_sec": 4,
+        "sample_age_sec": 4,
+        "response_latency_ms": 42,
+        "latency_p95": 42,
+        "consecutive_failures": 0,
+        "circuit_state": null,
+        "next_probe_at": null,
+        "last_error_code": "validation_failed",
+        "active_error_code": null,
+        "active_failure": false,
+        "last_failure_at": 1798170398,
+        "quota_remaining_if_known": null,
+        "seed_age_sec_if_known": null,
+        "active_job_id": null,
+        "active_job_status": null,
+        "ibm_pool_bits_ready": null,
+        "ibm_last_hardware_measurement_at": null,
+        "ibm_last_pooled_use_at": null,
+        "ibm_fresh_attempt_rate": null,
+        "ibm_fresh_in_deadline_rate": null,
+        "ibm_late_to_pool_rate": null,
+        "adaptive_wait_budget_ms": null,
+        "probe_ttl_seconds": 60,
+        "probe_stale": false
+      },
+      "probe_log": [
+        {
+          "checked_at": 1798170424,
+          "healthy": true,
+          "blocker": null,
+          "stage": "access",
+          "reason": null,
+          "latency_ms": 42,
+          "length": 4,
+          "persisted": true,
+          "deposited": false,
+          "http_status": null,
+          "sdk_code": null,
+          "exception_type": null,
+          "retryable": null,
+          "retry_state": null,
+          "cached_response": false,
+          "payload_validated": true,
+          "selected_backend": null,
+          "queue": null,
+          "queues": null,
+          "config_matches": true
+        },
+        {
+          "checked_at": 1798170398,
+          "healthy": false,
+          "blocker": "validation_failed",
+          "stage": "parse",
+          "reason": null,
+          "latency_ms": 15,
+          "length": null,
+          "persisted": true,
+          "deposited": false,
+          "http_status": null,
+          "sdk_code": null,
+          "exception_type": null,
+          "retryable": null,
+          "retry_state": null,
+          "cached_response": false,
+          "payload_validated": false,
+          "selected_backend": null,
+          "queue": null,
+          "queues": null,
+          "config_matches": true
+        }
+      ]
+    }
+  },
+  "db_counts": {
+    "random_check_events_by_provider": {
+      "anu": 1,
+      "ibm_quantum": 1,
+      "lfdr": 2
+    },
+    "random_check_events_total": 4,
+    "random_batches": [
+      {
+        "provider": "lfdr"
+      },
+      {
+        "provider": "anu"
+      }
+    ]
+  }
+}

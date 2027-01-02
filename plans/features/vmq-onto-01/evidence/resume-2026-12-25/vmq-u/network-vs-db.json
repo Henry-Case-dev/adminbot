@@ -1,0 +1,485 @@
+{
+  "schema": "vmq-u-network-vs-db/1",
+  "generated_at": 1798170485,
+  "candidate_commit": "516b6227e81c3213fca29ff70b55f1bda6398091",
+  "scope": "U-01/U-02 local rendered acceptance: Playwright web UI against real app handlers over seeded temp SQLite (StatusService.random_source_snapshot, oversight_runs, random check/IBM pool/pipeline_run tables); includes F1/F2/F3/F5/F6 reconciliation observations.",
+  "snapshot_source": "StatusService.random_source_snapshot + real oversight_runs handler over seeded temp SQLite (no product mocks)",
+  "seeded": {
+    "network_random": {
+      "providers": [
+        {
+          "id": "ibm_quantum",
+          "configured": true,
+          "state": "active",
+          "service_status": "healthy",
+          "last_valid_sample_at": 1798170423,
+          "sample_age_sec": 5,
+          "last_error_code": null,
+          "active_error_code": null,
+          "active_failure": false,
+          "last_failure_at": null,
+          "consecutive_failures": 0,
+          "circuit_state": null,
+          "has_bytes_ready_key": false
+        },
+        {
+          "id": "anu",
+          "configured": true,
+          "state": "active",
+          "service_status": "stale",
+          "last_valid_sample_at": 1798166828,
+          "sample_age_sec": 3600,
+          "last_error_code": null,
+          "active_error_code": null,
+          "active_failure": false,
+          "last_failure_at": null,
+          "consecutive_failures": 0,
+          "circuit_state": null,
+          "has_bytes_ready_key": false
+        },
+        {
+          "id": "lfdr",
+          "configured": true,
+          "state": "active",
+          "service_status": "healthy",
+          "last_valid_sample_at": 1798170424,
+          "sample_age_sec": 4,
+          "last_error_code": "validation_failed",
+          "active_error_code": null,
+          "active_failure": false,
+          "last_failure_at": 1798170398,
+          "consecutive_failures": 0,
+          "circuit_state": null,
+          "has_bytes_ready_key": false
+        }
+      ],
+      "funnel_state": "ok",
+      "funnel_counts": {
+        "runs": 4,
+        "suggested": 4,
+        "accepted": 3,
+        "persisted_or_published": 1,
+        "not_persisted": 1,
+        "silent": 0,
+        "failed": 0,
+        "skipped": 0,
+        "no_draw": 0
+      },
+      "funnel_denominators": {
+        "accepted": {
+          "numerator": 3,
+          "denominator": 4,
+          "rate": 0.75
+        },
+        "persisted_or_published": {
+          "numerator": 1,
+          "denominator": 3,
+          "rate": 0.3333
+        }
+      },
+      "ibm_runtime": {
+        "connected": true,
+        "backend_operational": true,
+        "last_qpu_job_completed": true,
+        "quota": {
+          "daily_jobs_used": 0,
+          "daily_jobs_limit": 4,
+          "daily_jobs_remaining": 4,
+          "daily_qpu_seconds_used": 0.0,
+          "daily_qpu_seconds_limit": 120,
+          "daily_qpu_seconds_remaining": 120.0,
+          "plan": null,
+          "usage_remaining_ru": null,
+          "usage_remaining_seconds": null,
+          "usage_limit_reached": null,
+          "remaining_if_known": 120.0
+        },
+        "pool": {
+          "pools": 1,
+          "bits_total": 32,
+          "bits_claimed": 0,
+          "bits_ready": 32,
+          "claims": 0,
+          "late_to_pool_pools": 1,
+          "last_measured_at": 1798170423,
+          "last_job_id": "IBM-EVIDENCE-1",
+          "last_backend": "ibm_hw_1",
+          "last_claim_at": null,
+          "usage_classes": {},
+          "source_kind": "quantum_direct",
+          "last_pool_bits": 32,
+          "last_pool_claimed": 0,
+          "last_pool_late_to_pool": true
+        },
+        "fallback": {
+          "enabled": true,
+          "order": [
+            "ibm_quantum",
+            "anu",
+            "lfdr"
+          ],
+          "order_mode": "manual",
+          "fallback_reason": null,
+          "blocker": null,
+          "fallback_provider": null,
+          "skipped": [],
+          "local_fallback_allowed": false,
+          "last_fallback_reason": null,
+          "last_fallback_at": null
+        },
+        "rates": {
+          "fresh_attempt": null,
+          "fresh_in_deadline": null,
+          "late_to_pool": 1.0
+        }
+      }
+    },
+    "db": {
+      "random_check_events": 4,
+      "ibm_pool_sql": {
+        "pools": 1,
+        "bits": 32,
+        "late": 1
+      },
+      "pipeline_run_events": 5,
+      "funnel_sql": {
+        "runs": 4,
+        "suggested": 4,
+        "accepted": 3,
+        "persisted": 1
+      }
+    },
+    "db_after_browser": {
+      "random_check_events": 4,
+      "ibm_pool_sql": {
+        "pools": 1,
+        "bits": 32,
+        "late": 1
+      },
+      "pipeline_run_events": 5,
+      "funnel_sql": {
+        "runs": 4,
+        "suggested": 4,
+        "accepted": 3,
+        "persisted": 1
+      }
+    },
+    "network_matches_db": {
+      "providers_seeded": [
+        "ibm_quantum",
+        "anu",
+        "lfdr"
+      ],
+      "funnel_counts_match_sql": {
+        "runs": true,
+        "suggested": true,
+        "accepted": true,
+        "persisted_or_published": false
+      },
+      "ibm_pool_counts_match_sql": {
+        "pools": true,
+        "bits_total": true,
+        "late_to_pool_pools": true
+      },
+      "db_unchanged_by_browser": true,
+      "db_counts": {
+        "random_check_events": 4,
+        "ibm_pool_sql": {
+          "pools": 1,
+          "bits": 32,
+          "late": 1
+        },
+        "pipeline_run_events": 5,
+        "funnel_sql": {
+          "runs": 4,
+          "suggested": 4,
+          "accepted": 3,
+          "persisted": 1
+        }
+      }
+    }
+  },
+  "empty_unconfigured": {
+    "providers": [
+      {
+        "id": "ibm_quantum",
+        "configured": false,
+        "state": "provider_unconfigured",
+        "service_status": "unconfigured",
+        "last_valid_sample_at": null
+      },
+      {
+        "id": "anu",
+        "configured": false,
+        "state": "provider_unconfigured",
+        "service_status": "unconfigured",
+        "last_valid_sample_at": null
+      },
+      {
+        "id": "lfdr",
+        "configured": true,
+        "state": "unverified",
+        "service_status": "unknown",
+        "last_valid_sample_at": null
+      }
+    ],
+    "funnel_state": "no_data",
+    "funnel_counts": {
+      "runs": 0,
+      "suggested": 0,
+      "accepted": 0,
+      "persisted_or_published": 0,
+      "not_persisted": 0,
+      "silent": 0,
+      "failed": 0,
+      "skipped": 0,
+      "no_draw": 0
+    },
+    "funnel_denominators": {
+      "accepted": {
+        "numerator": 0,
+        "denominator": 0,
+        "rate": null
+      },
+      "persisted_or_published": {
+        "numerator": 0,
+        "denominator": 0,
+        "rate": null
+      }
+    },
+    "health_details_have_no_failures_or_circuit": true,
+    "ibm_runtime_text": "Доступ: не проверено —\nBackend: не проверено\nПоследнее измерение QPU: не проверено —\nbackend: — · очередь выбранного: нет данных\nактивная задача: нет · в работе: 0 (лимит 1)\nтариф: — · остаток квоты: 120 · задачи за сутки: 0 / 4 (осталось 4) · QPU за сутки: 0 с / 120 с (осталось 120 с)\nready pool: нет данных · claims: 0 · пулов: 0 · поздно в пул: 0 (нет данных) · последнее измерение: —\nсвежие попытки: нет данных · успевшие в срок: нет данных · поздно в пул: нет данных · адаптивное ожидание: не рассчитан\nfallback: разрешён · порядок: IBM Quantum → ANU Quantum Numbers → LfDR QRNG (automatic) · причина: — · блокер: источник недоступен · резервный провайдер: IBM Quantum · локальный откат разрешён: нет\nпропущены: ibm_quantum: источник не настроен; anu: источник не настроен; lfdr: запас выбранного источника пуст\nключ: не настроен · CRN/instance: не настроен · SDK: доступен"
+  },
+  "checks": {
+    "total": 44,
+    "passed": 44,
+    "all_passed": true,
+    "names": [
+      "db_unchanged_by_browser",
+      "desktop_analytics_chat_filter",
+      "desktop_analytics_days_filter",
+      "desktop_analytics_trace",
+      "desktop_chat_filter_rows_updated",
+      "desktop_funnel_link",
+      "desktop_funnel_ok",
+      "desktop_health_has_measured_breaker",
+      "desktop_health_summary",
+      "desktop_ibm_connected",
+      "desktop_ibm_last_qpu",
+      "desktop_ibm_runtime",
+      "desktop_ibm_separate_states",
+      "desktop_lfdr_historical_error_not_active",
+      "desktop_module_overflow",
+      "desktop_overflow",
+      "desktop_probe_log",
+      "desktop_probe_log_invalid",
+      "desktop_probe_log_validated",
+      "desktop_provider_health_blocks",
+      "desktop_run_row_focus_ring",
+      "desktop_run_row_keyboard_enter",
+      "desktop_run_rows_accessible",
+      "desktop_stale_module_not_green",
+      "desktop_stale_not_green",
+      "empty_funnel_no_data",
+      "empty_no_fabricated_breaker_failures",
+      "empty_runtime_no_spacing_glitch",
+      "empty_states_no_green",
+      "ibm_health_no_duplicate_byte_pool",
+      "ibm_runtime_pool_bits",
+      "mobile_analytics_chat_filter",
+      "mobile_analytics_trace",
+      "mobile_chat_filter_rows_updated",
+      "mobile_funnel_ok",
+      "mobile_health_summary",
+      "mobile_ibm_runtime",
+      "mobile_module_overflow",
+      "mobile_overflow",
+      "mobile_overflow_analytics",
+      "mobile_period_trigger_44px",
+      "mobile_run_row_focus_ring",
+      "no_console_errors",
+      "refresh_no_provider_calls"
+    ]
+  },
+  "browser": {
+    "desktop_viewport": [
+      1280,
+      900
+    ],
+    "mobile_viewport": [
+      390,
+      844
+    ],
+    "console_errors": [],
+    "forbidden_provider_requests": [],
+    "refresh_tabs": {
+      "requests_after_initial": 88,
+      "forbidden_provider_requests": []
+    },
+    "screenshots": [
+      "shots/desktop_analytics_trace.png",
+      "shots/desktop_empty_states.png",
+      "shots/desktop_empty_states_module.png",
+      "shots/desktop_status.png",
+      "shots/desktop_status_module.png",
+      "shots/mobile_analytics_trace.png",
+      "shots/mobile_status.png",
+      "shots/mobile_status_module.png"
+    ],
+    "desktop_analytics": {
+      "errors": [],
+      "overflow": true,
+      "run_row_focus": {
+        "outline": "solid 2px",
+        "focusVisible": true,
+        "active": true
+      },
+      "preset_link_initial_rows": [
+        {
+          "text": "успешно\nrun-chat-ui\nrandom.uses · Случайность\nстадии 3✓/0✕\nобновлено 66 с назад",
+          "tabIndex": 0,
+          "aria": "Открыть трассу run-chat-ui",
+          "tag": "DIV",
+          "role": "button"
+        }
+      ],
+      "filter_meta_chat_cleared": "Активные фильтры: тип: random.uses · период: 30 дней",
+      "chat_cleared_showed_other_and_ui": true,
+      "wire_filter_meta_removed_chat_when_cleared": true,
+      "filter_meta_after_chat": "Активные фильтры: тип: random.uses · chat_id: -1001234567890 · период: 30 дней",
+      "filter_meta_after_days": "Активные фильтры: тип: random.uses · chat_id: -1001234567890 · период: 7 дней",
+      "rows_after_chat_filter": [
+        {
+          "text": "успешно\nrun-chat-ui\nrandom.uses · Случайность\nстадии 3✓/0✕\nобновлено 68 с назад",
+          "tabIndex": 0,
+          "aria": "Открыть трассу run-chat-ui",
+          "tag": "DIV",
+          "role": "button"
+        }
+      ],
+      "rows_chat_filter_removed_other": true,
+      "run_timeline_present": true,
+      "raw_keys": [
+        "detail_text",
+        "errors",
+        "filter_meta_after_chat",
+        "filter_meta_after_days",
+        "filter_meta_chat_cleared",
+        "focus_visible",
+        "hash_after_link",
+        "overflow",
+        "run_row_focus",
+        "run_rows",
+        "run_rows_chat",
+        "run_timeline_present",
+        "run_timeline_text",
+        "runs_text",
+        "runs_text_chat",
+        "runs_text_chat_cleared"
+      ]
+    },
+    "mobile_analytics": {
+      "errors": [],
+      "overflow": true,
+      "run_row_focus": {
+        "outline": "solid 2px",
+        "focusVisible": true,
+        "active": true
+      },
+      "initial_rows_included_other_and_ui": true,
+      "filter_meta_after_chat": "Активные фильтры: тип: random.uses · chat_id: -1001234567890 · период: 30 дней",
+      "rows_after_chat_filter": [
+        {
+          "text": "успешно\nrun-chat-ui\nrandom.uses · Случайность\nстадии 3✓/0✕\nобновлено 78 с назад",
+          "tabIndex": 0,
+          "aria": "Открыть трассу run-chat-ui",
+          "tag": "DIV",
+          "role": "button"
+        }
+      ],
+      "rows_chat_filter_removed_other": true,
+      "period_combobox_trigger": [
+        {
+          "tag": "BUTTON",
+          "text": "30 дней",
+          "w": 96,
+          "h": 44,
+          "cls": "cui-ps-trigger"
+        }
+      ],
+      "filter_inputs": [
+        {
+          "tag": "INPUT",
+          "aria": "Фильтр: chat_id",
+          "w": 306,
+          "h": 44
+        }
+      ],
+      "run_timeline_present": true,
+      "raw_keys": [
+        "errors",
+        "filter_meta_after_chat",
+        "overflow",
+        "run_row_focus",
+        "run_rows",
+        "run_timeline_present",
+        "run_timeline_text",
+        "runs_text",
+        "runs_text_chat",
+        "touch",
+        "visible_ps_triggers",
+        "visible_ps_triggers_all"
+      ]
+    },
+    "empty_states": {
+      "errors": [],
+      "viewport": [
+        1280,
+        900
+      ],
+      "funnel_state_attr": "no_data",
+      "funnel_text": "Воронка случайности · окно 30 дн:прогонов нет прогонов 0 · предложено 0 · принято 0 · сохранено/опубликовано 0",
+      "overflow": true,
+      "module_overflow": true,
+      "ibm_runtime_text": "Доступ: не проверено —\nBackend: не проверено\nПоследнее измерение QPU: не проверено —\nbackend: — · очередь выбранного: нет данных\nактивная задача: нет · в работе: 0 (лимит 1)\nтариф: — · остаток квоты: 120 · задачи за сутки: 0 / 4 (осталось 4) · QPU за сутки: 0 с / 120 с (осталось 120 с)\nready pool: нет данных · claims: 0 · пулов: 0 · поздно в пул: 0 (нет данных) · последнее измерение: —\nсвежие попытки: нет данных · успевшие в срок: нет данных · поздно в пул: нет данных · адаптивное ожидание: не рассчитан\nfallback: разрешён · порядок: IBM Quantum → ANU Quantum Numbers → LfDR QRNG (automatic) · причина: — · блокер: источник недоступен · резервный провайдер: IBM Quantum · локальный откат разрешён: нет\nпропущены: ibm_quantum: источник не настроен; anu: источник не настроен; lfdr: запас выбранного источника пуст\nключ: не настроен · CRN/instance: не настроен · SDK: доступен",
+      "keys": [
+        "details_link_href",
+        "errors",
+        "funnel_link",
+        "funnel_state_attr",
+        "funnel_text",
+        "health_summary_present",
+        "health_summary_text",
+        "ibm_backend",
+        "ibm_connected",
+        "ibm_connected_row_text",
+        "ibm_last_qpu",
+        "ibm_last_qpu_row_text",
+        "ibm_runtime_present",
+        "ibm_runtime_text",
+        "interactive",
+        "mobile",
+        "module_errors",
+        "module_health",
+        "module_overflow",
+        "modules_hash",
+        "overflow",
+        "probe_log_present",
+        "provider_badge_classes",
+        "viewport"
+      ]
+    },
+    "f1_f2_f6_rendered": {
+      "lfdr_health_text": "Здоровье:\nздоров\nsample: 25.12.2026, 03:47:08 · возраст: 4 с\n· порог свежести 60 с\nпроверка: 25.12.2026, 03:47:08 (4 с) · ответ: 42 мс · p95: 42 мс · ошибок подряд: 0 · последняя ошибка: ответ не прошёл проверку (25.12.2026, 03:46:42)\nвозраст seed: нет данных\nЖурнал проверок (2)\n25.12.2026, 03:47:08 · валидно · 42 мс · значений: 4 · payload проверен\n25.12.2026, 03:46:42 · ошибка · 15 мс · значений: — · payload не проверен · ответ не прошёл проверку",
+      "ibm_health_text": "Здоровье:\nздоров\nsample: 25.12.2026, 03:47:07 · возраст: 5 с\n· порог свежести 300 с\nпроверка: 25.12.2026, 03:47:00 (12 с) · ответ: 77 мс · p95: 77 мс · ошибок подряд: 0\nЖурнал проверок (1)\n25.12.2026, 03:47:00 · валидно · 77 мс · значений: — · payload не проверялся",
+      "ibm_runtime_text": "Доступ: доступ подтверждён 25.12.2026, 03:47:00\nBackend: backend отвечает\nПоследнее измерение QPU: измерение было 25.12.2026, 03:47:07\nbackend: ibm_hw_1 · очередь выбранного: 3 · очереди: ibm_hw_1: 3 (выбран); ibm_hw_2: 0;\nактивная задача: нет · в работе: 0 (лимит 1)\nтариф: — · остаток квоты: 120 · задачи за сутки: 0 / 4 (осталось 4) · QPU за сутки: 0 с / 120 с (осталось 120 с)\nready pool: 32 бит (0 занято) · claims: 0 · пулов: 1 · поздно в пул: 1 (100%) · последнее измерение: 25.12.2026, 03:47:07\nсвежие попытки: нет данных · успевшие в срок: нет данных · поздно в пул: 100% · адаптивное ожидание: не рассчитан\nfallback: разрешён · порядок: IBM Quantum → ANU Quantum Numbers → LfDR QRNG (manual) · причина: — · блокер: — · резервный провайдер: — · локальный откат разрешён: нет\nключ: настроен · CRN/instance: настроен · SDK: доступен",
+      "empty_runtime_text": "Доступ: не проверено —\nBackend: не проверено\nПоследнее измерение QPU: не проверено —\nbackend: — · очередь выбранного: нет данных\nактивная задача: нет · в работе: 0 (лимит 1)\nтариф: — · остаток квоты: 120 · задачи за сутки: 0 / 4 (осталось 4) · QPU за сутки: 0 с / 120 с (осталось 120 с)\nready pool: нет данных · claims: 0 · пулов: 0 · поздно в пул: 0 (нет данных) · последнее измерение: —\nсвежие попытки: нет данных · успевшие в срок: нет данных · поздно в пул: нет данных · адаптивное ожидание: не рассчитан\nfallback: разрешён · порядок: IBM Quantum → ANU Quantum Numbers → LfDR QRNG (automatic) · причина: — · блокер: источник недоступен · резервный провайдер: IBM Quantum · локальный откат разрешён: нет\nпропущены: ibm_quantum: источник не настроен; anu: источник не настроен; lfdr: запас выбранного источника пуст\nключ: не настроен · CRN/instance: не настроен · SDK: доступен"
+    }
+  },
+  "honest_limits": [
+    "Local Playwright acceptance only; NOT live Telegram or production observation.",
+    "Browser Use was not run in this environment.",
+    "Seeded synthetic SQLite state; no real IBM QPU/credentials and no external provider network calls.",
+    "Run rows are DIV[role=button][tabindex=0] with aria-label and Enter/Space handlers (not native buttons); keyboard focus ring is CSS :focus-visible solid 2px."
+  ]
+}

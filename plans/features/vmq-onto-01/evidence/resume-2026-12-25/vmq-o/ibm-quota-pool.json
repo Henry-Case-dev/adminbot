@@ -1,0 +1,196 @@
+{
+  "candidate": "516b6227e81c3213fca29ff70b55f1bda6398091",
+  "source": "real StatusService.random_source_snapshot over temporary SQLite with real provider/batch/pool/event rows; read-only, no QPU/API calls",
+  "generated_at": 1798170428,
+  "phase1_access_only": {
+    "connected": true,
+    "backend_operational": true,
+    "last_qpu_job_completed": null,
+    "last_qpu_job_completed_at": null,
+    "health_service_status": "unknown",
+    "health_last_valid_sample_at": null
+  },
+  "phase2_after_qpu_job": {
+    "connected": true,
+    "backend_operational": true,
+    "last_qpu_job_completed": true,
+    "last_qpu_job_completed_at": 1798170423,
+    "selected_backend": "ibm_hw_1",
+    "queues": {
+      "ibm_hw_1": 3,
+      "ibm_hw_2": 0
+    },
+    "selected_queue": 3,
+    "active_job": null,
+    "inflight_jobs": 0,
+    "jobs": [],
+    "quota": {
+      "daily_jobs_used": 0,
+      "daily_jobs_limit": 4,
+      "daily_jobs_remaining": 4,
+      "daily_qpu_seconds_used": 0.0,
+      "daily_qpu_seconds_limit": 120,
+      "daily_qpu_seconds_remaining": 120.0,
+      "plan": null,
+      "usage_remaining_ru": null,
+      "usage_remaining_seconds": null,
+      "usage_limit_reached": null,
+      "remaining_if_known": 120.0
+    },
+    "pool": {
+      "pools": 1,
+      "bits_total": 32,
+      "bits_claimed": 0,
+      "bits_ready": 32,
+      "claims": 0,
+      "late_to_pool_pools": 1,
+      "last_measured_at": 1798170423,
+      "last_job_id": "IBM-EVIDENCE-1",
+      "last_backend": "ibm_hw_1",
+      "last_claim_at": null,
+      "usage_classes": {},
+      "source_kind": "quantum_direct",
+      "last_pool_bits": 32,
+      "last_pool_claimed": 0,
+      "last_pool_late_to_pool": true
+    },
+    "fallback": {
+      "enabled": true,
+      "order": [
+        "ibm_quantum",
+        "anu",
+        "lfdr"
+      ],
+      "order_mode": "manual",
+      "fallback_reason": null,
+      "blocker": null,
+      "fallback_provider": null,
+      "skipped": [],
+      "local_fallback_allowed": false,
+      "last_fallback_reason": null,
+      "last_fallback_at": null
+    },
+    "rates": {
+      "fresh_attempt": null,
+      "fresh_in_deadline": null,
+      "late_to_pool": 1.0
+    },
+    "adaptive_wait_budget_ms": null,
+    "health": {
+      "provider_id": "ibm_quantum",
+      "selected": true,
+      "effective": true,
+      "config_status": "configured",
+      "service_status": "healthy",
+      "healthy": true,
+      "last_checked_at": 1798170416,
+      "last_valid_sample_at": 1798170423,
+      "probe_age_sec": 12,
+      "sample_age_sec": 5,
+      "response_latency_ms": 77,
+      "latency_p95": 77,
+      "consecutive_failures": 0,
+      "circuit_state": null,
+      "next_probe_at": null,
+      "last_error_code": null,
+      "active_error_code": null,
+      "active_failure": false,
+      "last_failure_at": null,
+      "quota_remaining_if_known": 120.0,
+      "seed_age_sec_if_known": null,
+      "active_job_id": null,
+      "active_job_status": null,
+      "ibm_pool_bits_ready": 32,
+      "ibm_last_hardware_measurement_at": 1798170423,
+      "ibm_last_pooled_use_at": null,
+      "ibm_fresh_attempt_rate": null,
+      "ibm_fresh_in_deadline_rate": null,
+      "ibm_late_to_pool_rate": 1.0,
+      "adaptive_wait_budget_ms": null,
+      "probe_ttl_seconds": 300,
+      "probe_stale": false
+    },
+    "probe_log": [
+      {
+        "checked_at": 1798170416,
+        "healthy": true,
+        "blocker": null,
+        "stage": "access",
+        "reason": null,
+        "latency_ms": 77,
+        "length": null,
+        "persisted": true,
+        "deposited": false,
+        "http_status": null,
+        "sdk_code": null,
+        "exception_type": null,
+        "retryable": null,
+        "retry_state": null,
+        "cached_response": false,
+        "payload_validated": null,
+        "selected_backend": "ibm_hw_1",
+        "queue": {
+          "pending_jobs": 3
+        },
+        "queues": {
+          "ibm_hw_1": 3,
+          "ibm_hw_2": 0
+        },
+        "config_matches": true
+      }
+    ]
+  },
+  "db_compared": {
+    "ibm_pool_sql": {
+      "pools": 1,
+      "bits_total": 32,
+      "late": 1
+    },
+    "api_pool": {
+      "pools": 1,
+      "bits_total": 32,
+      "bits_claimed": 0,
+      "bits_ready": 32,
+      "claims": 0,
+      "late_to_pool_pools": 1,
+      "last_measured_at": 1798170423,
+      "last_job_id": "IBM-EVIDENCE-1",
+      "last_backend": "ibm_hw_1",
+      "last_claim_at": null,
+      "usage_classes": {},
+      "source_kind": "quantum_direct",
+      "last_pool_bits": 32,
+      "last_pool_claimed": 0,
+      "last_pool_late_to_pool": true
+    },
+    "funnel_sql": {
+      "runs": 4,
+      "suggested": 4,
+      "accepted": 3,
+      "persisted": 1
+    },
+    "api_funnel_counts": {
+      "runs": 4,
+      "suggested": 4,
+      "accepted": 3,
+      "persisted_or_published": 1,
+      "not_persisted": 1,
+      "silent": 0,
+      "failed": 0,
+      "skipped": 0,
+      "no_draw": 0
+    },
+    "api_funnel_denominators": {
+      "accepted": {
+        "numerator": 3,
+        "denominator": 4,
+        "rate": 0.75
+      },
+      "persisted_or_published": {
+        "numerator": 1,
+        "denominator": 3,
+        "rate": 0.3333
+      }
+    }
+  }
+}

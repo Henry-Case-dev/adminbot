@@ -1024,6 +1024,14 @@ class StatusService:
                 # Q-05/Q-06: отдельный IBM-пул измеренных битов/claims
                 # (только счётчики/provenance, без сырых битов и секретов).
                 "ibm_pool": snap.get("ibm_pool") or {},
+                # S-02: раздельные факты IBM (connected / backend /
+                # last_qpu_job_completed / quota / jobs / queue / pool /
+                # fallback) — read-only, без QPU-вызовов.
+                "ibm_runtime": snap.get("ibm_runtime") or {},
+                # S-01: TTL свежести sample по провайдерам (для прозрачной
+                # подписи «не проверено/устарело» в интерфейсе).
+                "provider_probe_ttl_seconds": (
+                    snap.get("provider_probe_ttl_seconds") or {}),
                 # R05B §3.4: безопасный диагноз доступа/пополнения (без
                 # токена/заголовков/полного CRN/тел исключений).
                 "ibm_diagnosis": snap.get("ibm_diagnosis") or {},

@@ -9260,6 +9260,7 @@
         mca17cRunDetailBusy: false,
         mca17cRunOpen: {},            // A54: раскрытые узлы переживают refresh
         mca17cRunsScroll: 0,
+        mca17cRunsReloadPending: false, // фильтр менялся во время загрузки
         mca17cRunsTimer: null,        // поллинг 12с (только активная view)
         mca17cJobBusy: '',            // защита дубль-клика действий (A56)
         mca17cJobNote: '',
@@ -15867,6 +15868,7 @@
                    fallbackOrderRaw: null, fallbackOrderState: '',
                    fallbackOrderMode: '',
                    effectiveOrder: [], ibmDiagnosis: null,
+                   funnel: null, ibmRuntime: null, providerProbeTtl: null,
                    selectedSource: null,
                    effectiveSource: null, explicitLocal: false,
                    lastUse: null, lastEventAt: null, lastEventKind: null,
@@ -15957,6 +15959,9 @@
           providers: Array.isArray(v.providers) ? v.providers : [],
           providerReserve: v.providerReserve || {},
           providerQuarantined: v.providerQuarantined || {},
+          funnel: v.funnel || null,
+          ibmRuntime: v.ibmRuntime || null,
+          providerProbeTtl: v.providerProbeTtl || null,
           lastBatch: v.lastBatch || null,
           draws: v.draws || null,
           stateCls: stateCls,
@@ -21825,7 +21830,8 @@
                          lastUse: null, lastEventAt: null,
                          lastEventKind: null, forecast: null,
                          reserveTotal: null, reserveReachable: null,
-                         ibmDiagnosis: null,
+                         ibmDiagnosis: null, funnel: null,
+                         ibmRuntime: null, providerProbeTtl: null,
                          entropyClass: null, prngActive: false };
         if (!r.enabled) {
           return { ready: true, enabled: false, available: false,
@@ -21847,6 +21853,7 @@
                    fallbackOrderState: '', fallbackOrderMode: '',
                    effectiveOrder: [], reserveTotal: null,
                    reserveReachable: null, ibmDiagnosis: null,
+                   funnel: null, ibmRuntime: null, providerProbeTtl: null,
                    entropyClass: null,
                    prngActive: false, prngSetting: null,
                    fallbackReason: null, skipReasons: [],
@@ -21982,6 +21989,9 @@
           providerReserve: r.provider_reserve || {},
           providerQuarantined: r.provider_quarantined || {},
           reserveQuarantined: r.reserve_quarantined || 0,
+          funnel: r.funnel || null,
+          ibmRuntime: r.ibm_runtime || null,
+          providerProbeTtl: r.provider_probe_ttl_seconds || null,
           // `/api/status.random.blocker` — текущий blocker выборки (код);
           // `fallback_reason` оставлен совместимым для старых DTO.
           skipReasons: Array.isArray(r.skip_reasons)
@@ -32056,6 +32066,10 @@
             ? this.loreErrText(e) : 'ошибка загрузки';
         } finally {
           this.mca17cRunsBusy = false;
+          if (this.mca17cRunsReloadPending) {
+            this.mca17cRunsReloadPending = false;
+            this.oversightLoadRuns(true);
+          }
           if (listEl && savedScroll) {
             var self = this;
             this.$nextTick(function () {
@@ -32070,6 +32084,10 @@
       oversightApplyRunFilters: function () {
         this.mca17cRunsNext = null;
         this.oversightSyncHash();
+        if (this.mca17cRunsBusy) {
+          this.mca17cRunsReloadPending = true;
+          return;
+        }
         this.oversightLoadRuns(true);
       },
 
@@ -51442,6 +51460,437 @@
         }
         return ok;
       },
+      // S-01/S-02/U-01 (2026-12-25): честные read-only подписи измеренного
+      // здоровья провайдеров, probe-журнала, IBM runtime и durable-воронки
+      // QAN. Значения только из /api/status (сервер/БД), без сетевых
+      // вызовов и без зелёного цвета для устаревших/непроверенных данных.
+      randomAgeLabel: function (sec) {
+        if (sec === null || sec === undefined || sec === '') {
+          return 'нет данных';
+        }
+        var n = Number(sec);
+        if (!isFinite(n) || n < 0) return 'нет данных';
+        n = Math.round(n);
+        if (n < 60) return n + ' с';
+        if (n < 3600) {
+          var m = Math.floor(n / 60);
+          var rs = n % 60;
+          return m + ' мин' + (rs ? (' ' + rs + ' с') : '');
+        }
+        if (n < 86400) {
+          var h = Math.floor(n / 3600);
+          var rm = Math.floor((n % 3600) / 60);
+          return h + ' ч' + (rm ? (' ' + rm + ' мин') : '');
+        }
+        var d = Math.floor(n / 86400);
+        var rh = Math.floor((n % 86400) / 3600);
+        return d + ' д' + (rh ? (' ' + rh + ' ч') : '');
+      },
+      randomFmtTs: function (ts) {
+        if (ts === null || ts === undefined || ts === '') return '—';
+        try {
+          if (typeof this.fmtTs === 'function') {
+            var out = this.fmtTs(ts);
+            if (out) return out;
+          }
+        } catch (e) { /* keep raw */ }
+        return String(ts);
+      },
+      randomFmtMs: function (v) {
+        if (v === null || v === undefined || v === '') return '—';
+        var n = Number(v);
+        if (!isFinite(n) || n < 0) return '—';
+        return Math.round(n) + ' мс';
+      },
+      randomFmtNumber: function (v, suffix) {
+        if (v === null || v === undefined || v === '') return 'нет данных';
+        var n = Number(v);
+        if (!isFinite(n)) return 'нет данных';
+        return String(v) + (suffix ? (' ' + suffix) : '');
+      },
+      randomFunnelView: function () {
+        var rnd = (this.statusData && this.statusData.random) || null;
+        var f = (rnd && rnd.funnel)
+          || ((this.randomSource && this.randomSource.funnel) || null);
+        if (!f) {
+          return { ready: false, state: 'no_data', stateLabel: 'нет данных',
+                   stateCls: 'badge-muted', rows: [], denominators: [],
+                   counts: {}, outcomes: {}, replayAvailable: false,
+                   replayLabel: 'нет данных', scope: '', windowDays: null };
+        }
+        if (f.deferred) {
+          return { ready: false, deferred: true, state: 'deferred',
+                   stateLabel: 'загрузка…', stateCls: 'badge-muted',
+                   rows: [], denominators: [], counts: {}, outcomes: {},
+                   replayAvailable: false, replayLabel: 'загрузка…',
+                   scope: f.scope || '', windowDays: f.window_days || null };
+        }
+        var stateMap = {
+          ok: { label: 'есть прогоны', cls: 'badge-ok' },
+          no_data: { label: 'прогонов нет', cls: 'badge-muted' },
+          unavailable: { label: 'данные недоступны', cls: 'badge-err' },
+          restricted: { label: 'нет доступа к области', cls: 'badge-muted' },
+          disabled: { label: 'выключено', cls: 'badge-muted' },
+        };
+        var skey = String(f.state || 'no_data');
+        var st = stateMap[skey]
+          || { label: skey || 'нет данных', cls: 'badge-muted' };
+        var stageLabels = {
+          suggested: 'предложено',
+          accepted: 'принято',
+          persisted_or_published: 'сохранено или опубликовано',
+        };
+        var rateLabel = function (rate) {
+          if (rate === null || rate === undefined) return 'нет знаменателя';
+          var n = Number(rate);
+          if (!isFinite(n)) return 'нет знаменателя';
+          return String(Math.round(n * 1000) / 10) + '%';
+        };
+        var rows = (f.funnel || []).map(function (row) {
+          if (!row || typeof row !== 'object') return null;
+          var den = (row.denominator === null || row.denominator === undefined)
+            ? null : Number(row.denominator);
+          return {
+            stage: row.stage,
+            label: stageLabels[row.stage] || String(row.stage || '—'),
+            count: (row.count === null || row.count === undefined)
+              ? null : Number(row.count),
+            denominator: den,
+            denominatorLabel: (den === null || !isFinite(den))
+              ? '—' : String(den),
+            rateLabel: (den !== null && den > 0)
+              ? rateLabel(row.rate) : 'нет знаменателя',
+            hasRate: den !== null && den > 0,
+          };
+        }).filter(function (x) { return !!x; });
+        var denMap = f.denominators || {};
+        var denRows = ['accepted', 'persisted_or_published'].map(
+          function (key) {
+            var d = denMap[key] || {};
+            var den = (d.denominator === null || d.denominator === undefined)
+              ? null : Number(d.denominator);
+            return {
+              key: key,
+              label: stageLabels[key] || key,
+              numerator: (d.numerator === null || d.numerator === undefined)
+                ? null : Number(d.numerator),
+              denominator: den,
+              rateLabel: (den !== null && den > 0)
+                ? rateLabel(d.rate) : 'нет знаменателя',
+            };
+          });
+        var counts = f.counts || {};
+        var outcomes = f.outcomes || {};
+        var outcomeKeys = Object.keys(outcomes);
+        var replay = f.detail_replay || {};
+        var replayLabel = replay.available
+          ? ('детали доступны · событий ' + (replay.events_count == null
+            ? '—' : replay.events_count))
+          : (replay.reason === 'events_expired_after_retention'
+            ? 'детали событий истекли по сроку хранения'
+            : (replay.reason === 'no_runs' ? 'прогонов нет'
+              : (replay.reason === 'deferred' ? 'загрузка…'
+                : 'детали недоступны')));
+        return {
+          ready: true,
+          state: skey,
+          stateLabel: st.label,
+          stateCls: st.cls,
+          scope: f.scope || '',
+          windowDays: f.window_days || null,
+          counts: counts,
+          rows: rows,
+          denominators: denRows,
+          outcomes: outcomeKeys.map(function (k) {
+            return { key: k, count: outcomes[k] };
+          }),
+          replayAvailable: !!replay.available,
+          replayLabel: replayLabel,
+          generatedAt: f.generated_at || null,
+        };
+      },
+      randomProviderHealthView: function (id) {
+        var empty = {
+          present: false, serviceKey: 'unknown',
+          serviceLabel: 'не проверено', serviceCls: 'badge-muted',
+          sampleAgeLabel: 'нет данных', probeAgeLabel: 'нет данных',
+          lastCheckedLabel: '—', lastValidSampleLabel: '—',
+          latencyLabel: '—', p95Label: '—', failures: null,
+          circuitLabel: '—', nextProbeLabel: '—', errorLabel: '—',
+          pastErrorLabel: '—', lastFailureAtLabel: '—',
+          quotaLabel: 'нет данных',
+          seedAgeLabel: 'нет данных', ttlLabel: '',
+          stale: false, probeLog: [], runtime: null,
+        };
+        var entry = this.randomProviderEntry(id);
+        var h = entry && entry.health;
+        if (!h || typeof h !== 'object') return empty;
+        var stateMap = {
+          healthy: { label: 'здоров', cls: 'badge-ok' },
+          stale: { label: 'sample устарел', cls: 'badge-warn' },
+          unknown: { label: 'не проверено', cls: 'badge-muted' },
+          unconfigured: { label: 'не настроен', cls: 'badge-muted' },
+          disabled: { label: 'выключен', cls: 'badge-muted' },
+          degraded: { label: 'деградация', cls: 'badge-warn' },
+          unavailable: { label: 'недоступен', cls: 'badge-err' },
+          auth_failed: { label: 'ошибка авторизации', cls: 'badge-err' },
+          quota_exhausted: { label: 'квота исчерпана', cls: 'badge-warn' },
+          rate_limited: { label: 'ограничение запросов', cls: 'badge-warn' },
+          circuit_open: { label: 'предохранитель открыт', cls: 'badge-err' },
+        };
+        var key = String(h.service_status || 'unknown');
+        var st = stateMap[key]
+          || { label: key || 'не проверено', cls: 'badge-muted' };
+        var circuitMap = {
+          closed: 'закрыт', open: 'открыт', half_open: 'проверка',
+          backoff: 'пауза',
+        };
+        var logs = [];
+        (entry.probe_log || []).slice(0, 8).forEach(function (p) {
+          if (!p || typeof p !== 'object') return;
+          var healthy = p.healthy === true;
+          logs.push({
+            checkedAtLabel: this.randomFmtTs(p.checked_at),
+            outcomeLabel: healthy ? 'валидно' : 'ошибка',
+            cls: healthy ? 'badge-ok' : 'badge-err',
+            latencyLabel: this.randomFmtMs(p.latency_ms),
+            lengthLabel: (p.length === null || p.length === undefined)
+              ? '—' : String(p.length),
+            validationLabel: p.payload_validated === true
+              ? 'payload проверен'
+              : (p.payload_validated === false
+                ? 'payload не проверен' : 'payload не проверялся'),
+            blockerLabel: p.blocker
+              ? this.randomSwitchReasonLabel(p.blocker) : '',
+            cached: !!p.cached_response,
+          });
+        }, this);
+        var quota = h.quota_remaining_if_known;
+        var quotaLabel = (quota === null || quota === undefined)
+          ? 'нет данных' : String(quota);
+        var seed = h.seed_age_sec_if_known;
+        var failuresKnown = (h.consecutive_failures !== null
+          && h.consecutive_failures !== undefined
+          && h.consecutive_failures !== '');
+        var activeFailure = h.active_failure === true;
+        var activeErrorLabel = (activeFailure && h.last_error_code)
+          ? this.randomSwitchReasonLabel(h.last_error_code) : '—';
+        var pastErrorLabel = (!activeFailure && h.last_error_code)
+          ? this.randomSwitchReasonLabel(h.last_error_code) : '—';
+        return {
+          present: true,
+          serviceKey: key,
+          serviceLabel: st.label,
+          serviceCls: st.cls,
+          sampleAgeLabel: (h.last_valid_sample_at == null)
+            ? 'нет данных' : this.randomAgeLabel(h.sample_age_sec),
+          probeAgeLabel: (h.last_checked_at == null)
+            ? 'нет данных' : this.randomAgeLabel(h.probe_age_sec),
+          lastCheckedLabel: this.randomFmtTs(h.last_checked_at),
+          lastValidSampleLabel: this.randomFmtTs(h.last_valid_sample_at),
+          latencyLabel: this.randomFmtMs(h.response_latency_ms),
+          p95Label: this.randomFmtMs(h.latency_p95),
+          failures: failuresKnown ? Number(h.consecutive_failures) : null,
+          circuitLabel: h.circuit_state
+            ? (circuitMap[h.circuit_state] || String(h.circuit_state))
+            : '—',
+          nextProbeLabel: h.next_probe_at
+            ? this.randomFmtTs(h.next_probe_at) : '—',
+          errorLabel: activeErrorLabel,
+          pastErrorLabel: pastErrorLabel,
+          lastFailureAtLabel: h.last_failure_at
+            ? this.randomFmtTs(h.last_failure_at) : '—',
+          quotaLabel: quotaLabel,
+          seedAgeLabel: (seed === null || seed === undefined)
+            ? 'нет данных' : this.randomAgeLabel(seed),
+          ttlLabel: h.probe_ttl_seconds
+            ? ('порог свежести ' + h.probe_ttl_seconds + ' с') : '',
+          stale: !!h.probe_stale || key === 'stale',
+          probeLog: logs,
+          runtime: (id === 'ibm_quantum' && entry.ibm_runtime)
+            ? this.randomIbmRuntimeView(entry.ibm_runtime) : null,
+        };
+      },
+      randomIbmRuntimeView: function (rt) {
+        if (!rt || typeof rt !== 'object') {
+          return { present: false };
+        }
+        var self = this;
+        var tri = function (v, yes, no) {
+          if (v === true) {
+            return { label: yes, cls: 'badge-ok', known: true };
+          }
+          if (v === false) {
+            return { label: no, cls: 'badge-err', known: true };
+          }
+          return { label: 'не проверено', cls: 'badge-muted',
+                   known: false };
+        };
+        var connected = tri(rt.connected, 'доступ подтверждён',
+                            'нет подключения');
+        var backend = tri(rt.backend_operational, 'backend отвечает',
+                          'backend недоступен');
+        var lastQpu = tri(rt.last_qpu_job_completed, 'измерение было',
+                          'измерений не было');
+        var q = rt.quota && typeof rt.quota === 'object' ? rt.quota : {};
+        var pool = rt.pool && typeof rt.pool === 'object' ? rt.pool : {};
+        var fb = rt.fallback && typeof rt.fallback === 'object'
+          ? rt.fallback : {};
+        var rates = rt.rates && typeof rt.rates === 'object'
+          ? rt.rates : {};
+        var queues = [];
+        if (rt.queues && typeof rt.queues === 'object') {
+          Object.keys(rt.queues).forEach(function (name) {
+            var v = rt.queues[name];
+            queues.push({
+              name: name,
+              pendingLabel: (v === null || v === undefined)
+                ? 'нет данных' : String(v),
+              selected: !!rt.selected_backend && rt.selected_backend === name,
+            });
+          });
+        }
+        var jobs = (rt.jobs || []).slice(0, 5).map(function (j) {
+          if (!j || typeof j !== 'object') return null;
+          return {
+            jobId: j.ibm_job_id || j.job_id || '—',
+            status: j.status || j.state || '—',
+            backend: j.backend || '—',
+            createdAtLabel: self.randomFmtTs(j.created_at),
+            finishedAtLabel: self.randomFmtTs(j.finished_at),
+            errorLabel: j.error_code || '',
+          };
+        }).filter(function (x) { return !!x; });
+        var skipped = (fb.skipped || []).map(function (s) {
+          if (!s || typeof s !== 'object') return '';
+          return (s.provider || '—') + ': '
+            + (s.reason ? self.randomSwitchReasonLabel(s.reason) : '—');
+        }).filter(function (x) { return !!x; });
+        var rateText = function (v) {
+          if (v === null || v === undefined) return 'нет данных';
+          var n = Number(v);
+          if (!isFinite(n)) return 'нет данных';
+          return String(Math.round(n * 1000) / 10) + '%';
+        };
+        var hasPool = ((pool.pools !== null && pool.pools !== undefined
+                        && Number(pool.pools) > 0)
+                       || (pool.last_measured_at !== null
+                           && pool.last_measured_at !== undefined));
+        var bitsReady = (!hasPool || pool.bits_ready === null
+          || pool.bits_ready === undefined)
+          ? null : String(pool.bits_ready);
+        var bitsClaimed = (!hasPool || pool.bits_claimed === null
+          || pool.bits_claimed === undefined)
+          ? null : String(pool.bits_claimed);
+        return {
+          present: true,
+          connected: connected,
+          connectedAtLabel: self.randomFmtTs(rt.connected_at),
+          backendOperational: backend,
+          selectedBackend: rt.selected_backend || '—',
+          queues: queues,
+          selectedQueue: (rt.selected_queue === null
+            || rt.selected_queue === undefined)
+            ? 'нет данных' : String(rt.selected_queue),
+          lastQpu: lastQpu,
+          lastQpuAtLabel: self.randomFmtTs(rt.last_qpu_job_completed_at),
+          activeJobLabel: rt.active_job && rt.active_job.job_id
+            ? (String(rt.active_job.job_id) + ' · '
+              + String(rt.active_job.status || rt.active_job.state || '—'))
+            : 'нет',
+          inflightJobs: Number(rt.inflight_jobs) || 0,
+          jobs: jobs,
+          plan: q.plan || rt.plan || '—',
+          quotaRemainingLabel: (q.remaining_if_known === null
+            || q.remaining_if_known === undefined)
+            ? 'нет данных' : String(q.remaining_if_known),
+          jobsTodayLabel: (q.daily_jobs_used === null
+            || q.daily_jobs_used === undefined)
+            ? 'нет данных'
+            : (String(q.daily_jobs_used) + ' / '
+              + (q.daily_jobs_limit == null ? '—' : String(q.daily_jobs_limit))
+              + ' (осталось '
+              + (q.daily_jobs_remaining == null
+                ? '—' : String(q.daily_jobs_remaining)) + ')'),
+          qpuTodayLabel: (q.daily_qpu_seconds_used === null
+            || q.daily_qpu_seconds_used === undefined)
+            ? 'нет данных'
+            : (String(q.daily_qpu_seconds_used) + ' с / '
+              + (q.daily_qpu_seconds_limit == null
+                ? '—' : String(q.daily_qpu_seconds_limit))
+              + ' с (осталось '
+              + (q.daily_qpu_seconds_remaining == null
+                ? '—' : String(q.daily_qpu_seconds_remaining)) + ' с)'),
+          usageRemainingRuLabel: self.randomFmtNumber(
+            q.usage_remaining_ru, 'RU'),
+          usageRemainingSecLabel: self.randomFmtNumber(
+            q.usage_remaining_seconds, 'с'),
+          usageLimitReached: q.usage_limit_reached === true,
+          poolBitsReady: bitsReady === null ? '—' : bitsReady,
+          poolBitsClaimed: bitsClaimed === null ? '—' : bitsClaimed,
+          poolReadyLabel: bitsReady === null
+            ? 'нет данных' : (bitsReady + ' бит'),
+          poolClaimedLabel: bitsClaimed === null
+            ? '—' : (bitsClaimed + ' занято'),
+          poolClaims: (pool.claims === null || pool.claims === undefined)
+            ? '—' : String(pool.claims),
+          poolPools: (pool.pools === null || pool.pools === undefined)
+            ? '—' : String(pool.pools),
+          poolLateToPool: (pool.late_to_pool_pools === null
+            || pool.late_to_pool_pools === undefined)
+            ? '—' : String(pool.late_to_pool_pools),
+          poolLateRateLabel: rateText(rates.late_to_pool),
+          poolLastMeasuredLabel: self.randomFmtTs(pool.last_measured_at),
+          poolLastClaimLabel: self.randomFmtTs(pool.last_claim_at),
+          fallbackEnabled: fb.enabled === true ? 'разрешён'
+            : (fb.enabled === false ? 'выключен' : 'нет данных'),
+          fallbackOrder: (fb.order || []).map(function (pid) {
+            return qrngProviderLabel(pid);
+          }).join(' → ') || '—',
+          fallbackOrderMode: fb.order_mode || '—',
+          fallbackReason: fb.fallback_reason
+            ? self.randomSwitchReasonLabel(fb.fallback_reason) : '—',
+          fallbackBlocker: fb.blocker
+            ? self.randomSwitchReasonLabel(fb.blocker) : '—',
+          fallbackProvider: fb.fallback_provider
+            ? qrngProviderLabel(fb.fallback_provider) : '—',
+          fallbackLastReason: fb.last_fallback_reason
+            ? self.randomSwitchReasonLabel(fb.last_fallback_reason) : '—',
+          fallbackLastAtLabel: self.randomFmtTs(fb.last_fallback_at),
+          fallbackLocalAllowed: fb.local_fallback_allowed === true
+            ? 'да' : (fb.local_fallback_allowed === false ? 'нет'
+              : 'нет данных'),
+          fallbackSkipped: skipped,
+          freshAttemptRateLabel: rateText(rates.fresh_attempt),
+          freshDeadlineRateLabel: rateText(rates.fresh_in_deadline),
+          lateToPoolRateLabel: rateText(rates.late_to_pool),
+          adaptiveWaitLabel: (rt.adaptive_wait_budget_ms === null
+            || rt.adaptive_wait_budget_ms === undefined)
+            ? 'не рассчитан'
+            : self.randomFmtMs(rt.adaptive_wait_budget_ms),
+          maxInflight: rt.max_inflight == null
+            ? '—' : String(rt.max_inflight),
+          keyPresent: rt.key_present === true,
+          crnPresent: rt.crn_present === true,
+          dependencyAvailable: rt.dependency === true,
+        };
+      },
+      randomIbmRuntimeCard: function () {
+        var view = this.randomProviderHealthView('ibm_quantum');
+        return (view && view.runtime && view.runtime.present)
+          ? view.runtime : { present: false };
+      },
+      randomRunsLink: function (days) {
+        var d = String(days || 30);
+        var hash = '#/oversight?view=runs&pipeline_type=random.uses&days='
+          + encodeURIComponent(d);
+        if (this.activeChatId !== null && this.activeChatId !== undefined
+            && String(this.activeChatId) !== '') {
+          hash += '&chat_id=' + encodeURIComponent(String(this.activeChatId));
+        }
+        return hash;
+      },
+
       randomProviderEntry: function (id) {
         var act = this.randomActivityView;
         var list = (act && act.providers) || [];
@@ -51522,6 +51971,55 @@
         if (this.randomIbmCheck && this.randomIbmCheck.healthy) {
           return { key: 'checked', label: 'доступ подтверждён',
                    cls: 'badge-ok', configured: configured };
+        }
+        // S-01/S-02: измеренное здоровье из серверного snapshot. Только
+        // свежий валидный sample даёт зелёный; connected/queue/pool
+        // показываются раздельно в карточке IBM runtime ниже.
+        var health = entry && entry.health;
+        if (health && typeof health === 'object'
+            && !this.randomIbmCheck && !this.randomIbmSmoke) {
+          var hs = String(health.service_status || '');
+          if (hs === 'healthy') {
+            return { key: 'measured', label: 'измерение подтверждено',
+                     cls: 'badge-ok', configured: configured };
+          }
+          if (hs === 'stale') {
+            return { key: 'stale', label: 'sample устарел',
+                     cls: 'badge-warn', configured: configured };
+          }
+          if (hs === 'unconfigured') {
+            return { key: 'unconfigured', label: 'не настроен',
+                     cls: 'badge-muted', configured: false };
+          }
+          if (hs === 'disabled') {
+            return { key: 'disabled', label: 'отключён',
+                     cls: 'badge-muted', configured: configured };
+          }
+          if (hs === 'degraded') {
+            return { key: 'degraded', label: 'деградация',
+                     cls: 'badge-warn', configured: configured,
+                     error: String(health.last_error_code || '') };
+          }
+          if (hs === 'unavailable' || hs === 'auth_failed'
+              || hs === 'circuit_open') {
+            return { key: 'unavailable',
+                     label: hs === 'auth_failed' ? 'ошибка авторизации'
+                       : (hs === 'circuit_open' ? 'предохранитель открыт'
+                          : 'недоступен'),
+                     cls: 'badge-err', configured: configured,
+                     error: String(health.last_error_code || '') };
+          }
+          if (hs === 'quota_exhausted' || hs === 'rate_limited') {
+            return { key: 'unavailable',
+                     label: hs === 'quota_exhausted' ? 'квота исчерпана'
+                       : 'ограничение запросов',
+                     cls: 'badge-warn', configured: configured,
+                     error: String(health.last_error_code || '') };
+          }
+          if (hs === 'unknown') {
+            return { key: 'saved_unverified', label: 'не проверено',
+                     cls: 'badge-info', configured: configured };
+          }
         }
         // Durable проверка доступа (после reload) согласована с состоянием;
         // устаревшая для нового key/CRN уже отфильтрована сервером.
@@ -51948,6 +52446,95 @@
             keyPresent: false,
             checked: false,
           };
+        }
+        // S-01: свежесть sample по TTL из серверного health. Без свежего
+        // валидного sample карточка не зеленеет даже при старой проверке.
+        var health = entry && entry.health;
+        if (!sessionCheck && health && typeof health === 'object') {
+          var hs = String(health.service_status || '');
+          var healthErr = String(health.last_error_code || '');
+          if (hs === 'healthy') {
+            return {
+              key: 'checked',
+              label: 'доступ проверен',
+              cls: 'badge-ok',
+              keyPresent: true,
+              checked: true,
+            };
+          }
+          if (hs === 'stale') {
+            return {
+              key: 'stale',
+              label: 'sample устарел',
+              cls: 'badge-warn',
+              keyPresent: true,
+              checked: false,
+              error: healthErr,
+            };
+          }
+          if (hs === 'unconfigured') {
+            return {
+              key: 'unconfigured',
+              label: 'не настроен',
+              cls: 'badge-muted',
+              keyPresent: false,
+              checked: false,
+            };
+          }
+          if (hs === 'disabled') {
+            return {
+              key: 'disabled',
+              label: 'выключен',
+              cls: 'badge-muted',
+              keyPresent: true,
+              checked: false,
+            };
+          }
+          if (hs === 'degraded') {
+            return {
+              key: 'degraded',
+              label: 'деградация',
+              cls: 'badge-warn',
+              keyPresent: true,
+              checked: false,
+              error: healthErr,
+            };
+          }
+          if (hs === 'quota_exhausted' || hs === 'rate_limited') {
+            return {
+              key: 'unavailable',
+              label: hs === 'quota_exhausted' ? 'квота исчерпана'
+                : 'ограничение запросов',
+              cls: 'badge-warn',
+              keyPresent: true,
+              checked: false,
+              error: healthErr,
+            };
+          }
+          if (hs === 'unavailable' || hs === 'auth_failed'
+              || hs === 'circuit_open') {
+            return {
+              key: 'unavailable',
+              label: hs === 'auth_failed' ? 'ошибка авторизации'
+                : (hs === 'circuit_open' ? 'предохранитель открыт'
+                  : 'недоступен'),
+              cls: 'badge-err',
+              keyPresent: true,
+              checked: false,
+              error: healthErr,
+            };
+          }
+          if (hs === 'unknown') {
+            return {
+              key: 'saved_unverified',
+              label: id === 'anu' ? 'сохранён, не проверен'
+                : 'не проверено',
+              cls: 'badge-info',
+              keyPresent: true,
+              checked: false,
+              error: healthErr,
+            };
+          }
         }
         var checkHealthy = !!(check && check.checked_at
                               && check.healthy === true);

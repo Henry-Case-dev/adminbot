@@ -2137,6 +2137,24 @@ def random_manual_check_cooldown_seconds() -> int:
     return _int_setting_min("MCA_RANDOM_MANUAL_CHECK_COOLDOWN_SECONDS", 10, 0)
 
 
+def random_provider_probe_ttl_seconds() -> int:
+    """Свежесть валидного sample ANU/LfDR (env-only, default 60; ≥1).
+
+    §6.2.3: здоровье=`healthy` только для свежего проверенного sample в
+    пределах TTL; более старый sample честно становится `stale`. Минимум
+    TTL для дешёвых HTTP probes — 30–60 с (§6.2.3); default 60."""
+    return _int_setting_min("MCA_RANDOM_PROVIDER_PROBE_TTL_SECONDS", 60, 1)
+
+
+def random_ibm_probe_ttl_seconds() -> int:
+    """Свежесть измеренного IBM QPU sample (env-only, default 300; ≥1).
+
+    IBM status/измерение дороже дешёвых HTTP probes, поэтому TTL реже;
+    `last_valid_sample_at` для IBM — только завершённый проверенный QPU
+    job, не read-only access check (§6.2.3)."""
+    return _int_setting_min("MCA_RANDOM_IBM_PROBE_TTL_SECONDS", 300, 1)
+
+
 def random_draw_retention_days() -> int:
     """`MCA_RANDOM_DRAW_RETENTION_DAYS` (env-only, default 90; ≥1)."""
     return _int_setting_min("MCA_RANDOM_DRAW_RETENTION_DAYS", 90, 1)

@@ -11462,25 +11462,33 @@ body > .sticky-save[data-save-panel] {
 .random-summary-lines > div { min-width:0; overflow-wrap:anywhere; }
 .random-provider-row {
   display:grid;
-  grid-template-columns:minmax(0,1fr) auto auto;
-  gap:6px 12px;
+  grid-template-columns:minmax(0,1fr) auto;
+  gap:4px 12px;
   align-items:center;
 }
 .random-provider-row__name { min-width:0; overflow-wrap:anywhere; }
-.random-provider-row__state { min-width:0; justify-content:flex-start; }
-.random-provider-row__reserve { min-width:0; text-align:right; overflow-wrap:anywhere; }
+.random-provider-row__state { min-width:0; justify-self:end; justify-content:flex-end; }
+.random-provider-row__reserve { grid-column:1 / -1; min-width:0; text-align:left; overflow-wrap:anywhere; }
+.random-provider-row__health { grid-column:1 / -1; min-width:0; overflow-wrap:anywhere; }
 @media (max-width: 640px) {
   .random-provider-row { grid-template-columns:1fr; align-items:start; }
-  .random-provider-row__reserve { text-align:left; }
+  .random-provider-row__state { justify-self:start; justify-content:flex-start; }
 }
 [data-random-provider-summary-block] { container-type:inline-size; }
 @container (max-width: 420px) {
   .random-provider-row { grid-template-columns:1fr; align-items:start; }
-  .random-provider-row__reserve { text-align:left; }
+  .random-provider-row__state { justify-self:start; justify-content:flex-start; }
 }
 @media (max-width: 900px) {
   .random-provider-row { grid-template-columns:1fr; align-items:start; }
-  .random-provider-row__reserve { text-align:left; }
+  .random-provider-row__state { justify-self:start; justify-content:flex-start; }
+}
+
+/* U-02: clickable run rows in Oversight analytics keep a visible keyboard ring. */
+.oversight-run-row:focus-visible {
+  outline: var(--focus-ring, 2px solid var(--indigo-300));
+  outline-offset: var(--focus-ring-offset, 2px);
+  border-radius: 6px;
 }
 
 /* FCT-901/902: сводка и цепочка проверки фактчека — сохраняют переносы
