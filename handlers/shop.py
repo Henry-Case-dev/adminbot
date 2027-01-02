@@ -181,6 +181,13 @@ async def shop_command(message: types.Message) -> None:
     if error is not None:
         await _reply(message, error)
         return
+    if product == "task":
+        # Topic scope is trusted server context from the source message, not
+        # a command argument; carry it for the pre-payment plan compiler.
+        from handlers import shop_panel as _panel_handler
+        thread_id = _panel_handler.thread_scope_of(message)
+        if thread_id is not None:
+            target = {**(target or {}), "thread_id": int(thread_id)}
     if product in ("avatar", "аватар"):
         # SHOP-AVATAR-SLICE: the avatar needs a real chosen image before a
         # quote/invoice; /shop buy avatar without one asks for it instead of
@@ -332,8 +339,8 @@ def _parse_shop_args(rest: list[str]) -> tuple[str, int | None, dict | None,
             target[key] = int(raw)
         elif key == "action":
             target[key] = raw
-        elif key == "chat_id":
-            # Клиент не назначает область: chat_id берётся из update.
+        elif key in ("chat_id", "thread_id"):
+            # Клиент не назначает область/тему: они берутся из update.
             continue
         else:
             target[key] = raw

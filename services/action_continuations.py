@@ -52,7 +52,8 @@ CREATE TABLE IF NOT EXISTS action_goal_continuations (
     claim_token     TEXT NOT NULL DEFAULT '',
     executed_json   TEXT NOT NULL DEFAULT '[]',
     inflight_json   TEXT NOT NULL DEFAULT '',
-    link_topic_id   INTEGER
+    link_topic_id   INTEGER,
+    forum_topic_id  INTEGER
 )
 """
 
@@ -67,6 +68,7 @@ _NEW_COLUMNS = (
     ("executed_json", "TEXT NOT NULL DEFAULT '[]'"),
     ("inflight_json", "TEXT NOT NULL DEFAULT ''"),
     ("link_topic_id", "INTEGER"),
+    ("forum_topic_id", "INTEGER"),
 )
 
 #: Process-local liveness of claimed continuations.  Durable state + token
@@ -174,6 +176,7 @@ def _row(row) -> dict:
         "target_chat_id": get("target_chat_id", 18),
         "data_class": str(get("data_class", 19) or ""),
         "link_topic_id": link_topic_id,
+        "forum_topic_id": get("forum_topic_id", None),
         "state": str(get("state", 11) or ""),
         "last_error": str(get("last_error", 12) or ""),
         "created_at": int(get("created_at", 13) or 0),
@@ -223,6 +226,7 @@ async def register_continuation(db, *, chat_id: int, user_id: int,
                                 target_chat_id: int | None = None,
                                 data_class: str = "",
                                 link_topic_id: int | None = None,
+                                forum_topic_id: int | None = None,
                                 order_intent_id: str = "",
                                 checkout_kind: str = "",
                                 checkout_id: str = "",
@@ -249,9 +253,9 @@ async def register_continuation(db, *, chat_id: int, user_id: int,
             "created_at, updated_at, checkout_kind, checkout_id, "
             "checkout_revision, checkout_chat_id, checkout_action, "
             "order_intent_id, claim_token, executed_json, inflight_json, "
-            "link_topic_id) VALUES "
+            "link_topic_id, forum_topic_id) VALUES "
             "(?,?,?,?,?,?,?,?,?,?,'{}',?,?,?,?,?,'waiting','',?,?,"
-            "?,?,?,?,?,?,'','[]','',?)" % CONTINUATIONS_TABLE,
+            "?,?,?,?,?,?,'','[]','',?,?)" % CONTINUATIONS_TABLE,
             (cid, int(chat_id), int(user_id),
              int(thread_id) if thread_id else None, str(goal_text or ""),
              str(pending_tool or ""), str(service_id or ""),
@@ -264,7 +268,8 @@ async def register_continuation(db, *, chat_id: int, user_id: int,
              int(checkout_revision) if checkout_revision is not None else None,
              int(checkout_chat_id) if checkout_chat_id is not None else None,
              str(checkout_action or ""), str(order_intent_id or ""),
-             int(link_topic_id) if link_topic_id is not None else None))
+             int(link_topic_id) if link_topic_id is not None else None,
+             int(forum_topic_id) if forum_topic_id is not None else None))
         return True
     try:
         await _write(db, op, op_name="continuation_register")
@@ -941,7 +946,8 @@ async def _resume_row(db, row: dict, *, token: str, router, bot,
 
     ctx = ToolContext(int(row["chat_id"]), str(row.get("goal_text") or ""),
                       bot=bot, user_id=int(row.get("user_id") or 0),
-                      message_thread_id=row.get("thread_id"))
+                      message_thread_id=row.get("thread_id"),
+                      forum_topic_id=row.get("forum_topic_id"))
     _apply_link_context(ctx, row, None)
     outputs_by_step: dict[str, Any] = {}
     for sid, raw in results.items():

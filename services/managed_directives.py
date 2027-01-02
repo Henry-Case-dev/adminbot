@@ -1754,6 +1754,12 @@ def _validate_event_fields(trigger) -> tuple[dict | None, str]:
             if value is None:
                 return None, REASON_DIRECTIVE_INVALID
             clean[key] = value
+    if trigger.get("topic_scope") is not None:
+        # Relative/semantic topic scope must be resolved by the planner against
+        # trusted source context into a concrete numeric ``thread_id``.  Never
+        # silently drop an unresolved scope and widen a topic condition to the
+        # whole chat.
+        return None, REASON_DIRECTIVE_INVALID
     if trigger.get("thread_id") is not None:
         thread_id = _int_or_none(trigger.get("thread_id"))
         if thread_id is None or thread_id <= 0:
@@ -1820,6 +1826,11 @@ def _validate_trigger(trigger) -> tuple[dict | None, str]:
         return None, REASON_DIRECTIVE_INVALID
     kind = str(trigger.get("kind") or "").strip()
     if kind not in TRIGGER_KINDS:
+        return None, REASON_DIRECTIVE_INVALID
+    if kind != TRIGGER_EVENT and trigger.get("topic_scope") is not None:
+        # The semantic topic scope belongs only to event matching (a nested
+        # at-condition is validated through _validate_event_fields). Never
+        # silently drop it from another trigger kind.
         return None, REASON_DIRECTIVE_INVALID
     clean: dict[str, Any] = {"kind": kind}
     if kind == TRIGGER_AT:

@@ -8790,6 +8790,8 @@ class DirectChatService:
                                    media_target_message_id=_media_target_id,
                                    message_thread_id=getattr(
                                        message, "message_thread_id", None),
+                                   forum_topic_id=_checkout_thread_scope(
+                                       message),
                                    external_media_required=(
                                        _external_media_required),
                                    user_id=user_id,
@@ -19196,7 +19198,8 @@ class DirectChatService:
                 chat_id, query, bot=bot,
                 reply_to_message_id=getattr(message, "message_id", None),
                 user_id=user_id,
-                correlation_id=correlation_id)
+                correlation_id=correlation_id,
+                forum_topic_id=_checkout_thread_scope(message))
             # A4 (ADR-1026-19 D1/§7.3): те же источники, что у tool-пути —
             # один helper, две точки вызова (второго резолвера/RAG нет).
             # Зависимости передаются только если доступны (совместимость с
