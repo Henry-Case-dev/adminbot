@@ -602,8 +602,8 @@ GROUPS: tuple[GroupSpec, ...] = (
               "Ключ распознавания голосовых.", 2),
     GroupSpec("keys_openrouter", "keys", "OpenRouter",
               "Ключ пересказов видео и страниц.", 3),
-    GroupSpec("keys_search", "keys", "Поиск: Exa и Tavily",
-              "Ключи интернет-поиска.", 4),
+    GroupSpec("keys_search", "keys", "Поиск: подключения",
+              "Ключи поисковых провайдеров: модуль «Поиск», «Поисковики».", 4),
     GroupSpec("keys_youtube", "keys", "YouTube: прокси и пропуска",
               "Прокси и сохранённые пропуска браузера для субтитров YouTube.", 6),
     GroupSpec("keys_media", "keys", "Медиа-шара",
@@ -1281,6 +1281,12 @@ _KEYS: list[tuple] = [
      "Ключ интернет-поиска (Tavily) — бот ищет по нему. Получить: tavily.com."),
     ("EXA_API_KEY", "Ключ Exa", "str", True, "keys_search",
      "Ключ интернет-поиска (Exa) — резервный источник. Получить: exa.ai."),
+    ("LANGSEARCH_API_KEY", "Ключ LangSearch", "str", True, "keys_search",
+     "Бесплатный ключ LangSearch (без карты): общий и региональный поиск по "
+     "дневной токенной квоте. Получить: langsearch.com."),
+    ("DIFFBOT_TOKEN", "Токен Diffbot", "str", True, "keys_search",
+     "Бесплатный токен Diffbot Web Search (без карты): независимый индекс, "
+     "реальный лимит 5 запросов/мин. Получить: app.diffbot.com."),
     ("GROQ_API_KEY", "Ключ Groq", "str", True, "keys_groq",
      "Ключ сервиса Groq — им бот распознаёт голосовые сообщения. Получить: console.groq.com."),
     ("OPENROUTER_API_KEY", "Ключ OpenRouter", "str", True, "keys_openrouter",
@@ -2174,8 +2180,50 @@ _LIMITS: list[tuple] = [
      "Сколько раз повторить сохранение фактов при сбое. Больше — надёжнее."),
     ("GRAPH_MEMORIZE_BATCH_RETRY_BACKOFF", "Пауза между повторами пакета, сек", "float", "limits_graph",
      "Пауза перед повтором сохранения фактов. Больше — спокойнее при сбоях."),
-    ("SEARCH_MAX_SYMBOLS", "Длина ответа поиска, символов", "int", "limits_search",
-     "Максимальная длина ответа поиска. Больше — ответ подробнее, но генерируется дольше и дороже."),
+    ("SEARCH_MAX_SYMBOLS", "Длина ответа отдельного SmartSearch (сохранённое значение)", "int", "limits_search",
+     "Явный пользовательский максимум ответа отдельного SmartSearch при ручном "
+     "режиме подробности (limits.search_response_mode=manual/legacy_manual). "
+     "Не действует в «Авто» и не ограничивает Direct/Initiative/Фактчек."),
+    ("SEARCH_RESPONSE_MODE", "Подробность ответа SmartSearch: режим", "str", "limits_search",
+     "auto — адаптивно по вопросу и реальной ёмкости модели; manual — "
+     "использовать сохранённый максимум. Только отдельный SmartSearch."),
+    ("SEARCH_COOLDOWN_MODE", "Пауза между командами SmartSearch: режим", "str", "limits_search",
+     "none — без искусственной паузы (реальные лимиты провайдеров сохраняются); "
+     "auto — без искусственной паузы; manual — своя пауза из "
+     "limits.search_cooldown_seconds. Не для Direct/Initiative/Фактчек."),
+    ("SEARCH_CONTEXT_MODE", "Контекст SmartSearch: режим", "str", "limits_search",
+     "auto — адаптивный релевантный контекст существующим композером; manual — "
+     "сохранённое число последних сообщений."),
+    ("SEARCH_STRATEGY_MODE", "Стратегия поиска: режим", "str", "limits_search",
+     "auto — адаптивный выбор источников по классу вопроса и их доступности; "
+     "manual — явный список проверенных бесплатных провайдеров."),
+    ("SEARCH_STRATEGY_PROVIDER_IDS", "Стратегия поиска: провайдеры вручную", "str", "limits_search",
+     "Канонические id бесплатных провайдеров через запятую для ручной "
+     "стратегии (например, tavily,diffbot). Неизвестные/платные отклоняются."),
+    ("SEARCH_CANDIDATES_MODE", "Кандидаты поиска: режим", "str", "limits_search",
+     "auto — объём кандидатов по сложности вопроса, покрытию и реальной "
+     "ёмкости чтения; manual — явный предел кандидатов."),
+    ("SEARCH_CANDIDATES_LIMIT", "Кандидаты поиска: ручной предел", "int", "limits_search",
+     "Положительное целое для manual-режима кандидатов; авто режим значение "
+     "игнорирует."),
+    ("SEARCH_CAPACITY_MODE", "Техническая ёмкость поиска: режим", "str", "limits_search",
+     "auto — из реального окна модели и фактического запроса; manual — явный "
+     "предел оператора без ослабления платформенных пределов."),
+    ("SEARCH_CAPACITY_CHARS", "Техническая ёмкость поиска: ручной предел, символов", "int", "limits_search",
+     "Положительное целое для manual-режима ёмкости; авто режим значение "
+     "игнорирует."),
+    ("SEARCH_DEADLINE_MODE", "Общий дедлайн поиска: режим", "str", "limits_search",
+     "auto — дедлайн вызывающего/Фактчека/модели, иначе без скрытого общего "
+     "отсечения; manual — явный положительный общий дедлайн."),
+    ("SEARCH_DEADLINE_SECONDS", "Общий дедлайн поиска: ручные секунды", "float", "limits_search",
+     "Положительный общий дедлайн в секундах для manual-режима; дочерние "
+     "таймауты не превышают остаток."),
+    ("SEARCH_PROVIDER_TIMEOUT_SECONDS", "Таймаут одного поисковика, сек (расширенное)", "float", "limits_search",
+     "Явное переопределение сетевого таймаута одного провайдера; пусто — "
+     "заводские 5/10/15 секунд сетевой гигиены."),
+    ("SEARCH_TOOL_TIMEOUT_SECONDS", "Таймаут инструмента поиска, сек (расширенное)", "float", "limits_search",
+     "Явное ограничение одного tool-вызова поиска; пусто — без скрытого "
+     "общего отсечения (работают дедлайн и сетевые таймауты)."),
     ("FACTCHECK_MAX_SYMBOLS", "Длина ответа фактчека, символов", "int", "limits_factcheck",
      "Максимальная длина проверки фактов. Больше — подробнее, но дольше и дороже."),
     ("SEARCH_COOLDOWN_SECONDS", "Кулдаун поиска, сек", "float", "limits_search",
@@ -4874,7 +4922,7 @@ REGISTRY: dict[str, ParamSpec] = _build_registry()
 #: Явно объявленный ожидаемый размер реестра для тестовых пин-проверок.
 #: Растёт вместе с осознанным добавлением параметров; тесты не должны
 #: дублировать магическое число в 49 файлах (owner 2026-12-04 §5).
-EXPECTED_REGISTRY_SIZE = 768
+EXPECTED_REGISTRY_SIZE = 783
 #: Ожидаемое число параметров с назначенной категорией (UI-каталог).
 EXPECTED_CATEGORIZED_PARAMS = 741
 
@@ -5388,6 +5436,9 @@ TAB_RULES: tuple[tuple[str, tuple[tuple[str, object], ...]], ...] = (
                                     # роста), рядом с мастером поиска.
                                     "flags_social_sources"})),
         (CATEGORY_LIMITS, frozenset({"limits_search"})),
+        # WEB-SEARCH-QUALITY-01 ownership: search provider keys belong to the
+        # Search module only (moved from Models/Providers).
+        (CATEGORY_KEYS, frozenset({"keys_search"})),
     )),
     (TAB_MOD_TRANSCRIBE, (
         (CATEGORY_FLAGS, frozenset({"flags_module_transcribe"})),
@@ -5477,7 +5528,7 @@ TAB_RULES: tuple[tuple[str, tuple[tuple[str, object], ...]], ...] = (
             # изображений — «один дом» с провайдерами.
             "models_vision"})),
         (CATEGORY_KEYS, frozenset({
-            "keys_llm", "keys_groq", "keys_openrouter", "keys_search",
+            "keys_llm", "keys_groq", "keys_openrouter",
             "keys_media", "keys_images",
             # QRNG P4 (17.11.2026, arch D4/§9): «Случайность: подключение ANU»
             # ПЕРЕНЕСЕНА на отдельную вкладку mod_random (перенос, не копия).

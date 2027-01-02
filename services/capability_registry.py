@@ -74,10 +74,13 @@ IMAGE_MODULE_KEY = "flags.image_generation_module_enabled"
 IMAGE_BASE_URL_KEY = "models.image_base_url"
 IMAGE_MODEL_KEY = "models.image_model"
 IMAGE_KEY = "keys.image_api_key"
-SEARCH_KEYS = ("keys.tavily_api_key", "keys.exa_api_key")
+SEARCH_KEYS = ("keys.tavily_api_key", "keys.exa_api_key",
+               "keys.langsearch_api_key", "keys.diffbot_token")
 #: env/Settings-фолбэк поисковых ключей (hot → Settings, как у search_aggregator).
 _ENV_BY_SEARCH_KEY = {"keys.tavily_api_key": "TAVILY_API_KEY",
-                      "keys.exa_api_key": "EXA_API_KEY"}
+                      "keys.exa_api_key": "EXA_API_KEY",
+                      "keys.langsearch_api_key": "LANGSEARCH_API_KEY",
+                      "keys.diffbot_token": "DIFFBOT_TOKEN"}
 FACTCHECK_KEY = "flags.factcheck_enabled"
 LORE_KEY = "flags.lore_compiler_enabled"
 #: LP-12-B (§12.2/§12.6): существующий мастер поиска + секция «Социальные
@@ -766,7 +769,13 @@ async def _build_social_sources(chat_id: int | None,
 
 async def _build_web_search(chat_id: int | None, now: float | None = None
                             ) -> CapabilityState:
-    """web_search — инструмент + хотя бы один поисковый ключ (tavily/exa)."""
+    """web_search — tool + configured keyed provider OR built-in keyless path.
+
+    Keyless baseline (DDGS + You.com free MCP) is real provider availability:
+    importing/using Your free endpoint requires no key.  A missing key only
+    makes that particular keyed provider ``not_configured``; it must not make
+    the whole capability unavailable.
+    """
     names = _tool_names(lore_enabled=True)
     canonical = _canonical_tool_names()
     declared = "execute_web_search" in canonical
@@ -785,7 +794,20 @@ async def _build_web_search(chat_id: int | None, now: float | None = None
     keys = [str(await _chat_value(
         chat_id, k, _hot_get(k, getattr(_settings(), _ENV_BY_SEARCH_KEY[k], ""))
         or "") or "").strip() for k in SEARCH_KEYS]
-    if not any(keys):
+    keyed_ready = any(keys)
+    keyless_ready = False
+    try:
+        from services.search_providers.ddgs_adapter import DdgsAdapter
+        from services.search_providers.you_free_mcp import YouFreeMcpAdapter
+        # Keyless paths exist without any secret.  DDGS availability is the
+        # installed dependency; You free MCP is always configured keyless.
+        keyless_ready = bool(YouFreeMcpAdapter is not None)
+        if not keyless_ready:
+            keyless_ready = bool(DdgsAdapter(
+                client_provider=lambda: None).is_configured())
+    except Exception:
+        keyless_ready = False
+    if not keyed_ready and not keyless_ready:
         return dataclasses.replace(
             base, status=STATUS_NOT_CONFIGURED,
             reason_code="search_provider_unconfigured",
@@ -799,7 +821,9 @@ async def _build_web_search(chat_id: int | None, now: float | None = None
     last_result, last_code = _outcome("web_search", chat_id, now)
     return dataclasses.replace(
         base, status=STATUS_READY, tryable=True, last_result=last_result,
-        last_result_code=last_code, detail="search_keys_present")
+        last_result_code=last_code,
+        detail=("search_keys_present" if keyed_ready
+                else "keyless_search_available"))
 
 
 async def _build_fact_check(chat_id: int | None, now: float | None = None

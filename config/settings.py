@@ -2283,6 +2283,32 @@ class Settings:
     # Секреты — ТОЛЬКО в .env (R17): не в коде, не в .env.example.
     TAVILY_API_KEY: str = _env_str("TAVILY_API_KEY", "")
     EXA_API_KEY: str = _env_str("EXA_API_KEY", "")
+    # WEB-SEARCH-QUALITY-01 P1 free keyed providers (no card / no paid tier).
+    LANGSEARCH_API_KEY: str = _env_str("LANGSEARCH_API_KEY", "")
+    DIFFBOT_TOKEN: str = _env_str("DIFFBOT_TOKEN", "")
+    # WEB-SEARCH-QUALITY-01 S6: adaptive modes (factory defaults).
+    # Stored modes are explicit: auto / manual / none-by-domain; legacy
+    # numeric values without a mode are derived as legacy_manual at read time
+    # and are never mass-rewritten.
+    SEARCH_RESPONSE_MODE: str = _env_str("SEARCH_RESPONSE_MODE", "auto")
+    SEARCH_COOLDOWN_MODE: str = _env_str("SEARCH_COOLDOWN_MODE", "none")
+    SEARCH_CONTEXT_MODE: str = _env_str("SEARCH_CONTEXT_MODE", "auto")
+    SEARCH_STRATEGY_MODE: str = _env_str("SEARCH_STRATEGY_MODE", "auto")
+    SEARCH_STRATEGY_PROVIDER_IDS: str = _env_str(
+        "SEARCH_STRATEGY_PROVIDER_IDS", "")
+    SEARCH_CANDIDATES_MODE: str = _env_str("SEARCH_CANDIDATES_MODE", "auto")
+    SEARCH_CANDIDATES_LIMIT: int | None = _env_int_optional(
+        "SEARCH_CANDIDATES_LIMIT", None)
+    SEARCH_CAPACITY_MODE: str = _env_str("SEARCH_CAPACITY_MODE", "auto")
+    SEARCH_CAPACITY_CHARS: int | None = _env_int_optional(
+        "SEARCH_CAPACITY_CHARS", None)
+    SEARCH_DEADLINE_MODE: str = _env_str("SEARCH_DEADLINE_MODE", "auto")
+    SEARCH_DEADLINE_SECONDS: float | None = _env_float_optional(
+        "SEARCH_DEADLINE_SECONDS", None)
+    SEARCH_PROVIDER_TIMEOUT_SECONDS: float | None = _env_float_optional(
+        "SEARCH_PROVIDER_TIMEOUT_SECONDS", None)
+    SEARCH_TOOL_TIMEOUT_SECONDS: float | None = _env_float_optional(
+        "SEARCH_TOOL_TIMEOUT_SECONDS", None)
     # Длина LLM-ответа, символы; <100 → дефолт 4000 (WARNING).
     SEARCH_MAX_SYMBOLS: int = _env_int_min("SEARCH_MAX_SYMBOLS", 4000, 100)
     FACTCHECK_MAX_SYMBOLS: int = _env_int_min("FACTCHECK_MAX_SYMBOLS", 4000, 100)

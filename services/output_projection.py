@@ -109,6 +109,8 @@ CREDENTIAL_FIELDS: tuple[CredentialField, ...] = (
                     "keys.embedding_extra_api_keys", CREDENTIAL_KIND_LIST),
     CredentialField("TAVILY_API_KEY", "keys.tavily_api_key"),
     CredentialField("EXA_API_KEY", "keys.exa_api_key"),
+    CredentialField("LANGSEARCH_API_KEY", "keys.langsearch_api_key"),
+    CredentialField("DIFFBOT_TOKEN", "keys.diffbot_token"),
     CredentialField("GROQ_API_KEY", "keys.groq_api_key"),
     CredentialField("OPENROUTER_API_KEY", "keys.openrouter_api_key"),
     CredentialField("IMAGE_API_KEY", "keys.image_api_key"),

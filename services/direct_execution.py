@@ -50,6 +50,7 @@ from services.search_aggregator import (
     PUBLISHED_LABEL as _SA_PUBLISHED_LABEL,
     normalise_publication_date,
 )
+from services.search_hits import canonicalize_url
 from services.tool_loop import (
     CHAIN_CALL_LIMIT_REASON,
     CHAIN_COST_LIMIT_REASON,
@@ -395,6 +396,14 @@ class EvidenceSource:
     #: пакет печатает честную пометку. Пустое значение никогда не означает
     #: «дата выдумана».
     published_at: str = ""
+    # WEB-SEARCH-QUALITY-01: additive canonical provenance/read fields.
+    canonical_url: str = ""
+    provider: str = ""
+    index_identity: str = "unknown"
+    cluster_id: str = ""
+    read_level: str = ""
+    epistemic_state: str = ""
+    evidence_role: str = ""
 
 
 @dataclass
@@ -2585,6 +2594,14 @@ class SourceRecord:
     content_ref: str = ""
     truncated: bool = False
     status: str = "ok"
+    # WEB-SEARCH-QUALITY-01 additive fields (defaults keep old callers valid).
+    canonical_url: str = ""
+    provider: str = ""
+    index_identity: str = "unknown"
+    cluster_id: str = ""
+    read_level: str = ""
+    epistemic_state: str = ""
+    evidence_role: str = ""
 
 
 def _content_ref(tool: str, text: str, url: str = "") -> str:
@@ -2712,6 +2729,26 @@ def _dated_blocks(content: str) -> tuple[int, int]:
         return 0, 0
 
 
+def _read_level_label(src) -> str:
+    """Honest read-level wording in the evidence header (empty for local)."""
+    try:
+        if str(getattr(src, "tool", "") or "") not in EXTERNAL_EVIDENCE_TOOLS:
+            return ""
+        epistemic = str(getattr(src, "epistemic_state", "") or "")
+        read_level = str(getattr(src, "read_level", "") or "")
+        if epistemic == "page_read" or read_level in (
+                "fetched", "parsed", "selected"):
+            return "страница прочитана"
+        if read_level == "failed":
+            return "страница не прочитана"
+        if epistemic == "snippet_found" or read_level in (
+                "snippet", "discovered"):
+            return "сниппет найден"
+        return ""
+    except Exception:
+        return ""
+
+
 def _publication_label(src) -> str:
     """Хвост строки источника в evidence pack: реальная дата | честная пометка.
 
@@ -2779,7 +2816,11 @@ def _parse_search_sources(content: str, *, tool: str,
             out.append(SourceRecord(
                 source_id=f"web:{suffix}", tool=tool, url=url,
                 title=title[:200], snippet=snippet[:600], content_ref=ref,
-                published_at=published_at))
+                published_at=published_at,
+                canonical_url=canonicalize_url(url),
+                read_level="snippet",
+                epistemic_state="snippet_found",
+                evidence_role="candidate"))
         return out
     except Exception:      # pragma: no cover - защитная ветка
         return []
@@ -3324,8 +3365,10 @@ async def run_tool_phase(*, plan, router, ctx, query: str, chat_id,
     3. поисковая формулировка строится из claim-сущностей/терминов хода с
        гигиеной payload (идентификаторы и секреты не уходят провайдеру);
     4. `required|beneficial` → минимум один реальный `execute_web_search`
-       ДО L2 (для adaptive — дет. первый шаг, дальше обычный режим без
-       повторного поиска: не более одного поиска за ход);
+       ДО L2 (для adaptive — дет. первый шаг, дальше обычный режим с
+       доступным уточняющим поиском по обоснованию: жёсткий запрет второго
+       поиска за ход снят WEB-SEARCH-QUALITY-01; структурные suppresses
+       `user_forbidden`/`not_applicable`/empty/reuse сохранены);
     5. evidence pack строится здесь же (полные тексты вне payload, в L2 —
        отобранные фрагменты под capacity);
     6. ToolEvidence отдаёт честный статус и machine-гейт «проверил/нашёл».
@@ -3535,16 +3578,14 @@ async def run_tool_phase(*, plan, router, ctx, query: str, chat_id,
                 if second is not None and _chain_grew(raw, second):
                     raw = second
             elif search_needed:
-                # Search-first: реальный дет. поиск, затем adaptive по остальным
-                # (не более одного поиска за ход — второй не дублируется).
+                # Search-first: реальный дет. поиск, затем adaptive продолжение
+                # с теми же схемами (включая execute_web_search): уточняющий
+                # второй поиск разрешён по обоснованию, инструмент не вырезан.
                 raw = await _run_search_first(
                     plan=plan_view, router=router, ctx=ctx, query=query,
                     chat_id=chat_id, correlation_id=correlation_id,
                     announced=announced, search_query=search_query)
-                remaining = [
-                    schema for schema in (tool_schemas or ())
-                    if str(((schema or {}).get("function") or {}).get("name")
-                           or "") != "execute_web_search"]
+                remaining = list(tool_schemas or ())
                 second = None
                 try:
                     second = await run_adaptive_chain(
@@ -4058,9 +4099,11 @@ def build_evidence_pack(raw, plan=None, *, capacity_chars: int | None = None,
             # инструментов хвоста нет — формат строки прежний.
             published_label = _publication_label(src)
             date_part = f" | {published_label}" if published_label else ""
+            read_label = _read_level_label(src)
+            read_part = f" | {read_label}" if read_label else ""
             blocks.append(
                 f"[ИСТОЧНИК {len(blocks) + 1} | {src.tool} | "
-                f"{src.status}{date_part}]\n"
+                f"{src.status}{read_part}{date_part}]\n"
                 + delivered + marker)
             if not src.delivered:
                 limitations.append(

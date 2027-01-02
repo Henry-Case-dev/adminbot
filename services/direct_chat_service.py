@@ -9583,9 +9583,27 @@ class DirectChatService:
                 _clarify_sent = False
                 # ── §4.5/§5.6: машинная строка Writer'у — что РЕАЛЬНО
                 # доставлено (coverage/route); пусто → payload байт-в-байт.
+                _tool_search_failed = False
+                try:
+                    for _src in (getattr(raw, "evidence_sources", ()) or ()):
+                        if str(getattr(_src, "tool", "") or "") == \
+                                "execute_web_search" and str(
+                                    getattr(_src, "status", "") or "") not in (
+                                        "ok", "empty"):
+                            _tool_search_failed = True
+                    for _row in (getattr(raw, "tool_results", ()) or ()):
+                        if isinstance(_row, dict) and str(
+                                _row.get("tool") or "") == \
+                                "execute_web_search" and str(
+                                    _row.get("status") or "") not in (
+                                        "ok", "empty"):
+                            _tool_search_failed = True
+                except Exception:
+                    _tool_search_failed = False
                 _ev_note = self._evidence_writer_note(
                     _evidence_decision, _evidence_delivered,
-                    route=str(getattr(self.llm, "_chat_model", "") or ""))
+                    route=str(getattr(self.llm, "_chat_model", "") or ""),
+                    tool_failed=_tool_search_failed)
                 if _ev_note:
                     user_blocks = list(user_blocks or []) + [_ev_note]
                 if not _media_skip:
@@ -11651,7 +11669,7 @@ class DirectChatService:
                     supplied=supplied, runtime_state=runtime_state,
                     context=context)
             if initiative and decision.required \
-                    and not _evp.claims_query(decision):
+                    and not _evp.initiative_query(decision, plan=plan):
                 # §1.2 п.10: обязательная проверка есть, адресного запроса нет
                 # (инициатива без claim'ов) — служебная цель в поисковик не
                 # отправляется, решение честно помечается невыполненным.
@@ -11936,7 +11954,8 @@ class DirectChatService:
             pass
 
     def _evidence_writer_note(self, decision, delivered_text: str, *,
-                              route: str = "") -> str:
+                              route: str = "",
+                              tool_failed: bool = False) -> str:
         """Машинная строка Writer'у (§4.5/§5.6): что реально доставлено.
 
         Нужна, чтобы фактовая дисциплина опиралась на доставленные
@@ -11971,9 +11990,11 @@ class DirectChatService:
                 parts.append("внешняя проверка не выполнялась ("
                              + decision.skip_reason.value + ")")
                 parts.append("не утверждай, что проверил")
-            if decision.required_unmet:
-                code = decision.failure_code.value \
-                    if decision.failure_code is not None else "unknown"
+            if decision.required_unmet or (decision.required
+                                           and tool_failed):
+                code = (decision.failure_code.value
+                        if decision.failure_code is not None
+                        else "provider_error")
                 parts.append("внешняя проверка НЕ выполнена (" + code + ")")
                 parts.append("не утверждай, что проверил; «не найдено» ≠ "
                              "«не существует»")
@@ -23544,7 +23565,8 @@ class DirectChatService:
             # запрос нечем, и tool-фаза не запускается вовсе (решение политики
             # при этом честно помечено `required_unmet` в preflight; цель
             # остаётся только Writer'у).
-            _init_search_query = _evp.claims_query(_initiative_decision)
+            _init_search_query = _evp.initiative_query(
+                _initiative_decision, plan=plan)
             _init_router = getattr(self, "tool_router", None)
             # SXR-C3-02: evidence-бюджет инициативы — по РЕАЛЬНОМУ окну
             # writer-стадии, а не legacy 4000. Считается один раз и

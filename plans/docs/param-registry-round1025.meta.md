@@ -1,12 +1,12 @@
 # F8 — `param-registry-round1025` — провенанс `.meta.md`
 
 - **APP_VERSION:** `2.58.392`
-- **HEAD (short):** `1b5dc2425`
+- **HEAD (short):** `59701360f`
 - **Источник:** `services/param_catalog.py` (REGISTRY/GROUPS/_TAB_BY_GROUP/TAB_RULES) + `inventory.tsv` (10.14) для дельты.
-- **Счётчики каталога:** REGISTRY **768** / GROUPS **123** / `_TAB_BY_GROUP` **121** / TAB_RULES **23**.
-- **Реестр:** 768 строк == REGISTRY.
+- **Счётчики каталога:** REGISTRY **783** / GROUPS **123** / `_TAB_BY_GROUP` **121** / TAB_RULES **23**.
+- **Реестр:** 783 строк == REGISTRY.
 - **inventory.tsv (10.14):** 400 baseline-ключей.
-- **Дельта 411 → 768 = 368** новых ключей (`status=new`).
+- **Дельта 411 → 783 = 383** новых ключей (`status=new`).
 - **Команда генерации:** `python tools/gen_param_registry_round1025.py`
 - **Проверка (маркер):** `python tools/gen_param_registry_round1025.py --check`
 
@@ -22,7 +22,7 @@
 - `-` = поле неприменимо/отсутствует (документированное отсутствие).
 - `ui_visibility=api-only` — ключ существует (env/каталог), но UI-места нет → **не** считается сохранённым в UI.
 
-## Дельта 411 → 768 = 368 (ключи, отсутствовавшие в inventory.tsv)
+## Дельта 411 → 783 = 383 (ключи, отсутствовавшие в inventory.tsv)
 
 - `api_token`
 - `betterstack_host`
@@ -100,10 +100,12 @@
 - `initiative.observation_target_interval_seconds`
 - `initiative.soft_target_replies_per_day`
 - `initiative.trigger_probability`
+- `keys.diffbot_token`
 - `keys.direct_l1_api_key`
 - `keys.embedding_quota_group_labels`
 - `keys.image_api_key`
 - `keys.image_style_api_key`
+- `keys.langsearch_api_key`
 - `keys.random_ibm_api_key`
 - `keys.random_ibm_channel`
 - `keys.random_ibm_crn`
@@ -188,6 +190,19 @@
 - `limits.qnd_w_recent`
 - `limits.qnd_w_relevance`
 - `limits.qnd_w_significance`
+- `limits.search_candidates_limit`
+- `limits.search_candidates_mode`
+- `limits.search_capacity_chars`
+- `limits.search_capacity_mode`
+- `limits.search_context_mode`
+- `limits.search_cooldown_mode`
+- `limits.search_deadline_mode`
+- `limits.search_deadline_seconds`
+- `limits.search_provider_timeout_seconds`
+- `limits.search_response_mode`
+- `limits.search_strategy_mode`
+- `limits.search_strategy_provider_ids`
+- `limits.search_tool_timeout_seconds`
 - `limits.summary_hybrid_context_chars`
 - `limits.summary_hybrid_context_tokens`
 - `limits.summary_hybrid_max_chars`

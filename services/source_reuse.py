@@ -303,9 +303,19 @@ class SourceRecord:
         return (moment - float(self.retrieved_at or 0.0)) >= ttl
 
     @property
-    def verified_reuse(self) -> bool:
-        """Reuse = proof только когда выдержка реально доставлена."""
+    def reusable_read(self) -> bool:
+        """Fresh delivered read excerpt available for reuse — NOT proof.
+
+        A reused source is delivered read context; it never establishes a
+        claim by itself (claim proof still requires canonical evidence/verdict).
+        """
         return bool(self.delivered_chars > 0) and not self.contested
+
+    @property
+    def verified_reuse(self) -> bool:
+        """Compatibility alias for :attr:`reusable_read` (delivered excerpt,
+        never semantic proof)."""
+        return self.reusable_read
 
     def as_evidence_fields(self) -> dict:
         """Поля EvidenceSource (§4.4): identity + read level + указатель."""
@@ -319,7 +329,7 @@ class SourceRecord:
             "published_at_source": self.published_at_source,
             "retrieved_at": int(self.retrieved_at or 0),
             "full_source_pointer": dict(self.full_source_pointer or {}),
-            "reuse": self.verified_reuse,
+            "reuse": self.reusable_read,
         }
 
 

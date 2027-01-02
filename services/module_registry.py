@@ -481,19 +481,19 @@ _register(ModuleSpec(
                  "источники."),
     master_param="flags.search_enabled",
     runtime_gate="per_chat",
-    settings_groups=("flags_module_search", "limits_search"),
+    settings_groups=("flags_module_search", "limits_search", "keys_search"),
     model_slots=(),
-    status_source=("нет отдельного блока статуса: «Обзор» даёт checked-at + "
-                   "последние direct.reply события"),
+    status_source=("/api/search/admin/status — реальное состояние поиска, "
+                   "провайдеры и последний запуск (trace)"),
     help_anchor="Поиск",
     visibility="visible",
     classification="product_module",
     catalog_group="communication",
     catalog_order=4,
     scope_capability="flags.search_enabled",
-    rationale=("M4A (design §2.5): product_module, master "
-               "flags.search_enabled; своего воркера/журнала нет — статус "
-               "только checked-at."),
+    rationale=("WEB-SEARCH-QUALITY-01: product_module, master "
+               "flags.search_enabled; провайдеры/ключи принадлежат модулю "
+               "«Поиск», статус — из реального search admin status API."),
 ))
 
 _register(ModuleSpec(

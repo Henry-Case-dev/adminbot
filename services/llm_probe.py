@@ -90,6 +90,8 @@ _BLOCK_SAVED_KEY: dict[str, str] = {
     "embeddings_fallback2": "keys.embedding_fallback_api_key_2",
     "search_keys:tavily": "keys.tavily_api_key",
     "search_keys:exa": "keys.exa_api_key",
+    "search_keys:langsearch": "keys.langsearch_api_key",
+    "search_keys:diffbot": "keys.diffbot_token",
     "media_share": "keys.media_share_secret",
     # 10.13 (F4, ADR-1013-1 §2.4): выделенные LLM Интеллекта.
     "intel_history_main": "keys.intel_history_api_key",
@@ -841,65 +843,130 @@ async def probe_block(block: str, base_url: str = "", model: str = "",
     # Exa/Tavily; ветка обрабатывается ДО проверки base_url.
     # MINOR-2: суффикс `:tavily`/`:exa` тестирует КОНКРЕТНЫЙ ключ.
     if block.startswith("search_keys"):
+        from services.search_providers.registry import (
+            get_spec, implemented_specs,
+        )
         search_provider = None
         if ":" in block:
             search_provider = block.split(":", 1)[1]
-            if search_provider not in ("tavily", "exa"):
+            known_provider = (
+                search_provider in ("tavily", "exa")
+                or any(s.provider_id == search_provider
+                       for s in implemented_specs()))
+            if search_provider is not None and not known_provider:
                 return _result(
                     False, None, "неизвестный блок",
                     **_local_probe_refusal("config_defect",
                                            "Неизвестный блок проверки."))
-        key = (api_key or "").strip() or _saved_api_key(block)
-        from services import secret_mask as _secret_mask
-        if _secret_mask.is_secret_mask_value(key):
-            msg = _masked_key_error()
-            return _result(False, None, msg, status="not_configured",
-                           **_local_probe_refusal("config_defect", msg))
-        if not key:
-            msg = "Укажите API-ключ подключения."
-            return _result(False, None, msg, status="not_configured",
-                           **_local_probe_refusal("not_configured", msg))
-        try:
-            async with httpx.AsyncClient(timeout=_TIMEOUT_SECONDS) as client:
-                resp = await _probe_search(client, (base_url or "").strip(),
-                                           key, provider=search_provider)
-        except Exception as exc:
+        if search_provider in ("tavily", "exa", None):
+            key = (api_key or "").strip() or _saved_api_key(block)
+            from services import secret_mask as _secret_mask
+            if _secret_mask.is_secret_mask_value(key):
+                msg = _masked_key_error()
+                return _result(False, None, msg, status="not_configured",
+                               **_local_probe_refusal("config_defect", msg))
+            if not key:
+                msg = "Укажите API-ключ подключения."
+                return _result(False, None, msg, status="not_configured",
+                               **_local_probe_refusal("not_configured", msg))
+            try:
+                async with httpx.AsyncClient(timeout=_TIMEOUT_SECONDS) as client:
+                    resp = await _probe_search(client, (base_url or "").strip(),
+                                               key, provider=search_provider)
+            except Exception as exc:
+                from services import provider_routing as _routing
+                classified = _routing.classify_transport_error(exc)
+                return _result(
+                    False, None, sanitize_error(str(exc), key),
+                    error_category=classified.category,
+                    error_code=(classified.error_code or ""),
+                    user_message=(classified.user_message
+                                  or _routing.provider_user_message(
+                                      classified.category)))
+            if 200 <= resp.status_code < 300:
+                try:
+                    data = resp.json()
+                except ValueError:
+                    data = None
+                if isinstance(data, dict) and isinstance(data.get('results'), list) and not data.get('error'):
+                    return _result(True, resp.status_code)
+                msg = 'Сервис не вернул результаты поиска. Проверьте настройки подключения.'
+                return _result(False, resp.status_code, msg, status='invalid_response',
+                               user_message=msg, error_category='bad_response')
             from services import provider_routing as _routing
-            classified = _routing.classify_transport_error(exc)
+            classified = _routing.classify_provider_error(
+                resp.status_code,
+                body=sanitize_error(resp.text, key),
+                headers=dict(resp.headers or {}),
+                request_id=_routing.extract_request_id(
+                    resp.headers, resp.text, secrets=(key,)),
+                model=model, api_key=key)
             return _result(
-                False, None, sanitize_error(str(exc), key),
+                False, resp.status_code, classified.user_message,
                 error_category=classified.category,
                 error_code=(classified.error_code or ""),
                 user_message=(classified.user_message
                               or _routing.provider_user_message(
-                                  classified.category)))
-        if 200 <= resp.status_code < 300:
-            try:
-                data = resp.json()
-            except ValueError:
-                data = None
-            if isinstance(data, dict) and isinstance(data.get('results'), list) and not data.get('error'):
-                return _result(True, resp.status_code)
-            msg = 'Сервис не вернул результаты поиска. Проверьте настройки подключения.'
-            return _result(False, resp.status_code, msg, status='invalid_response',
-                           user_message=msg, error_category='bad_response')
-        from services import provider_routing as _routing
-        classified = _routing.classify_provider_error(
-            resp.status_code,
-            body=sanitize_error(resp.text, key),
-            headers=dict(resp.headers or {}),
-            request_id=_routing.extract_request_id(
-                resp.headers, resp.text, secrets=(key,)),
-            model=model, api_key=key)
+                                  classified.category)),
+                retry_after_seconds=classified.retry_after_seconds,
+                request_id=classified.request_id)
+        # NEW providers/keyless: through the existing adapter probe contract
+        # (ProbeOutcome), no second probe subsystem.
+        spec = get_spec(search_provider)
+        if spec is None or spec.adapter_cls is None:
+            return _result(
+                False, None, "неизвестный блок",
+                **_local_probe_refusal("config_defect",
+                                       "Неизвестный блок проверки."))
+        key = (api_key or "").strip()
+        if spec.requires_key:
+            if not key:
+                key = _saved_api_key(block)
+            from services import secret_mask as _secret_mask
+            if _secret_mask.is_secret_mask_value(key):
+                msg = _masked_key_error()
+                return _result(False, None, msg, status="not_configured",
+                               **_local_probe_refusal("config_defect", msg))
+            if not key:
+                msg = "Укажите API-ключ подключения."
+                return _result(False, None, msg, status="not_configured",
+                               **_local_probe_refusal("not_configured", msg))
+        try:
+            async with httpx.AsyncClient(timeout=_TIMEOUT_SECONDS) as client:
+                overrides = ({spec.pg_key: key}
+                             if spec.requires_key and spec.pg_key and key
+                             else {})
+                adapter = spec.adapter_cls(
+                    client_provider=lambda c=client: c,
+                    key_resolver=lambda _k: "",
+                    overrides=overrides,
+                    timeout=_TIMEOUT_SECONDS,
+                )
+                try:
+                    probe_out = await adapter.probe()
+                finally:
+                    try:
+                        await adapter.close()
+                    except Exception:
+                        pass
+        except Exception as exc:
+            return _result(False, None, sanitize_error(str(exc), key or ""),
+                           error_category="provider_error",
+                           error_code=type(exc).__name__[:48],
+                           status="error")
+        ok = probe_out.status == "ok"
         return _result(
-            False, resp.status_code, classified.user_message,
-            error_category=classified.category,
-            error_code=(classified.error_code or ""),
-            user_message=(classified.user_message
-                          or _routing.provider_user_message(
-                              classified.category)),
-            retry_after_seconds=classified.retry_after_seconds,
-            request_id=classified.request_id)
+            ok, 200 if ok else None,
+            None if ok else (probe_out.error_code or probe_out.status),
+            status=probe_out.status,
+            error_category=("" if ok else probe_out.status),
+            error_code=probe_out.error_code,
+            latency_ms=probe_out.latency_ms,
+            retry_after_seconds=probe_out.retry_after_seconds,
+            quota_state=probe_out.quota_state,
+            usage=probe_out.usage,
+            probe_provider=probe_out.provider,
+        )
 
     if draft or block in _EMBEDDING_FALLBACK_BLOCKS:
         if not legacy:

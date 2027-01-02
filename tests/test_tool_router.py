@@ -141,8 +141,10 @@ class TestExecuteWebSearch:
         import services.model_capacity as capacity_mod
 
         search = MagicMock()
-        search.search = AsyncMock(
-            return_value="Заголовок\nсниппет\nhttps://official.example/docs\n\n" * 400)
+        big_feed = "\n\n".join(
+            f"Заголовок {i}\nсниппет {i}\nhttps://official.example/docs/{i}"
+            for i in range(120))
+        search.search = AsyncMock(return_value=big_feed)
         ctx = _ctx()
         router = ToolRouter(_deps(search=search))
 
@@ -167,7 +169,7 @@ class TestExecuteWebSearch:
         assert record["effective_limit"] == 1200
         assert record["used"] <= 1200 + 120
         # URL не разрезан и выдача не «схлопнута» до одного куска.
-        assert "https://official.example/docs" in out
+        assert "https://official.example/docs/" in out
         assert record["retrievable_remainder"] >= 0
 
 

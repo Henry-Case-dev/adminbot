@@ -720,6 +720,12 @@ async def on_startup():
     global _search_aggregator
     _search_aggregator = SearchAggregator()                 # ленивый httpx-клиент
     _search_aggregator.log_config()                         # D104: WARNING-и пустых ключей
+    try:
+        from services import search_admin as _search_admin
+        _search_admin.register_aggregator(_search_aggregator)
+    except Exception:
+        logger.warning("[search] admin runtime registration failed",
+                       exc_info=True)
     # 10.20 (БЛОК 6.2, ADR-1020-5 п.1, T-1907): setup_factcheck перенесён
     # НИЖЕ сборки _tool_router — FactCheckService получает ToolRouter
     # аддитивным DI-kwarg (только kwargs; порядок роутеров не меняется).

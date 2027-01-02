@@ -33,7 +33,7 @@ from __future__ import annotations
 
 import logging
 from collections import deque
-from dataclasses import dataclass
+from dataclasses import dataclass, replace as _dc_replace
 
 from config.settings import settings
 from services import hot_config as hot
@@ -503,16 +503,20 @@ class EvidenceToolWindow:
     floor: int = 0
     turn_capped: bool = False   # лимит урезан остатком хода (защита от лавины)
     turn_remaining_chars: int = 0
+    manual_bound_chars: int = 0
+    manual_bound_source: str = ""
 
     @property
     def capacity_source(self) -> str:
-        """Источник ёмкости для событий: window|legacy (+ window_source)."""
+        """Источник ёмкости для событий: window|legacy|manual."""
         if self.source == "legacy":
             return "legacy"
+        if self.source == "manual":
+            return "manual"
         return "window"
 
     def as_event_fields(self) -> dict:
-        return {
+        fields = {
             "tool_kind": self.kind,
             "effective_limit": self.effective_limit,
             "source": self.source,
@@ -521,6 +525,10 @@ class EvidenceToolWindow:
             "window_source": self.window_source,
             "capacity_source": self.capacity_source,
         }
+        if self.manual_bound_source:
+            fields["manual_bound_chars"] = self.manual_bound_chars
+            fields["manual_bound_source"] = self.manual_bound_source
+        return fields
 
 
 def _kind_defaults(kind: str) -> tuple[int, int]:
@@ -542,7 +550,7 @@ def _turn_share() -> float:
     return value
 
 
-def resolve_evidence_tool_window(
+def _resolve_evidence_tool_window_base(
         kind: str, *, call_budget_chars: int | None = None,
         input_budget_tokens: int | None = None,
         model: str | None = None,
@@ -618,6 +626,51 @@ def resolve_evidence_tool_window(
         window_tokens=window_tokens, window_source=window_source,
         hard_ceiling=ceiling, floor=floor, turn_capped=capped,
         turn_remaining_chars=int(turn_remaining or 0))
+
+
+def resolve_evidence_tool_window(
+        kind: str, *, call_budget_chars: int | None = None,
+        input_budget_tokens: int | None = None,
+        model: str | None = None,
+        base_url: str | None = None,
+        hard_ceiling: int | None = None,
+        turn_spent_chars: int = 0) -> EvidenceToolWindow:
+    """Resolve per-call window and apply the S6 manual capacity bound.
+
+    Auto mode derives capacity from the real model window/budget and ignores
+    the optional manual numeric field.  Manual mode applies an explicit
+    positive application bound, capped by real platform limits (never raises
+    above them) and reports its source; every applied bound is observable.
+    """
+    window = _resolve_evidence_tool_window_base(
+        kind, call_budget_chars=call_budget_chars,
+        input_budget_tokens=input_budget_tokens, model=model,
+        base_url=base_url, hard_ceiling=hard_ceiling,
+        turn_spent_chars=turn_spent_chars)
+    manual_chars = 0
+    manual_source = ""
+    try:
+        from services import search_limits as _sl
+        bound, manual_source = _sl.manual_capacity_bound_sync()
+        if bound:
+            manual_chars = int(bound)
+    except Exception:
+        manual_chars = 0
+    if manual_chars <= 0:
+        return window
+    if manual_chars < int(window.effective_limit or 0):
+        return _dc_replace(
+            window,
+            effective_limit=manual_chars,
+            source="manual",
+            manual_bound_chars=manual_chars,
+            manual_bound_source=manual_source,
+        )
+    return _dc_replace(
+        window,
+        manual_bound_chars=manual_chars,
+        manual_bound_source=manual_source + ":not_binding",
+    )
 
 
 def article_extract_ceiling() -> tuple[int, str]:

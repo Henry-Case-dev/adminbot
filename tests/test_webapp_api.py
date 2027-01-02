@@ -635,7 +635,7 @@ class TestConfigGroups8424:
         it = items["limits.search_max_symbols"]
         assert it["group"] == "limits_search"
         assert it["description"].strip()
-        assert it["title"] == "Длина ответа поиска, символов"
+        assert it["title"] == "Длина ответа отдельного SmartSearch (сохранённое значение)"
         assert it["type"] == "int"
         assert it["secret"] is False
         assert "value" in it and "category" in it      # старые поля живы

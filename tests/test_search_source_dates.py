@@ -151,6 +151,8 @@ class TestProviderFieldPropagation:
             "services.search_aggregator.httpx.AsyncClient",
             lambda **kw: calls.append(kw) or original(**kw))
         agg = _sa.SearchAggregator(tavily_api_key="", exa_api_key="")
+        # isolate the keyless DDGS adapter for this contract
+        agg._adapters = {"ddgs": agg._adapters["ddgs"]}
         text = await agg.search("запрос", 4000)
         assert "дата публикации" not in text
         assert calls == [], "уровень DDG не делает HTTP-вызовов"

@@ -239,6 +239,27 @@ FACT_ENTITY_TYPES = frozenset({"user", "world", "topic", "character"})
 FACT_NONPERSONAL_KINDS = frozenset({FACT_KIND_WORLD_NEWS, FACT_KIND_QUOTE})
 _FACT_BASIS_MAX_IDS = 20
 
+# WEB-SEARCH-QUALITY-01 S5: legacy raw-search facts remain in storage (no
+# mass delete/rebuild) but are historical/unverified and never participate in
+# proof/personal-fact/RAG evidence reads.
+_HISTORICAL_SEARCH_ORIGINS = frozenset({"search_fact"})
+
+
+def is_historical_search_origin(origin) -> bool:
+    return str(origin or "") in _HISTORICAL_SEARCH_ORIGINS
+
+
+def _is_historical_search_row(row) -> bool:
+    try:
+        origin = row["origin"]
+    except Exception:
+        try:
+            origin = row.get("origin")
+        except Exception:
+            origin = ""
+    return is_historical_search_origin(origin)
+
+
 _FACT_ORIGINS = ("chat_history", "search_fact", "youtube_content", "web_content",
                  "bot_direct_reply",
                  "voice_transcript",   # Epic 67: транскрипты voice/video_note
@@ -1254,7 +1275,7 @@ async def _mmr_select_offloop(sims: list, limit: int, lam: float, *,
                 sorted(sims, key=lambda s: s[1], reverse=True)[:int(limit)]]
 
 _RAG_PREFIXES = {
-    "search_fact": "[Из твоего прошлого поиска]: ",
+    "search_fact": "[Из прошлого поиска, не перепроверено]: ",
     "youtube_content": "[Из видео, которое кидали ранее]: ",
     "web_content": "[Из статьи]: ",
 }
@@ -1265,7 +1286,7 @@ _RAG_PREFIXES = {
 _ORIGIN_LABELS = {
     "chat_history": "чат",
     "bot_direct_reply": "личный диалог",
-    "search_fact": "поиск",
+    "search_fact": "поиск (не перепроверено)",
     "youtube_content": "видео",
     "web_content": "статья",
     "voice_transcript": "голосовое",
@@ -5026,7 +5047,9 @@ class MemoryManager:
                                 float(decision["similarity"]), 3)}
                                if decision.get("similarity") is not None else {})})
                 status = ("unconfirmed"
-                          if decision["action"] == "supersede" and not policy_on
+                          if (source_type == "search_fact"
+                              or (decision["action"] == "supersede"
+                                  and not policy_on))
                           else "confirmed")
                 # Epic 60 (66.4, T-482): квота прямых фактов на человека —
                 # сверх лимита вытесняется самый лёгкий и старый. EVOL-006:
@@ -6500,6 +6523,7 @@ class MemoryManager:
             include_direct_reply=include_direct_reply,
             include_self=include_self,
             include_archived=bool(include_archived or historical))
+        rows = [r for r in rows if not _is_historical_search_row(r)]
         # 66.3 (T-481): время-взвешивание в Python (SQL-ранг не меняем);
         # стабильная сортировка — равные w_eff сохраняют FTS-порядок.
         # B4-1 (F5, ADR-1018-5 D7): × ограниченный множитель importance, чтобы
@@ -6527,6 +6551,7 @@ class MemoryManager:
             expired_rows = [
                 r for r in exp_rows
                 if r["id"] not in fresh_ids
+                and not _is_historical_search_row(r)
                 and r["expires_at"] is not None
                 and r["expires_at"] <= now_i]
         expired_row_ids = {r["id"] for r in expired_rows}
@@ -6711,7 +6736,8 @@ class MemoryManager:
             [fid for fid, _, _ in ranked]) if ranked else []
         # dict (не sqlite3.Row): ниже помечаем воскрешённые статусы локально.
         by_id = {r["id"]: dict(r) for r in records
-                 if str(r["status"] or "") in statuses}
+                 if str(r["status"] or "") in statuses
+                 and not _is_historical_search_row(r)}
         if stats is not None:
             # §10: причины исключения — по одному первому применимому коду
             # (policy → status), только числа, без текстов фактов.
@@ -7267,6 +7293,7 @@ class MemoryManager:
                 sql += "AND f.origin != 'bot_direct_reply' "
             if not include_self:
                 sql += "AND f.origin != 'bot_self_reply' "
+            sql += "AND f.origin != 'search_fact' "
             years: list = []
             for year in (exclude_years or ()):
                 try:
@@ -7345,6 +7372,8 @@ class MemoryManager:
         def _keep(row) -> bool:
             if row["chat_id"] != chat_id:
                 return False
+            if _is_historical_search_row(row):
+                return False
             if not include_direct_reply and row["origin"] == "bot_direct_reply":
                 return False
             if not include_self and row["origin"] == "bot_self_reply":
@@ -7360,6 +7389,7 @@ class MemoryManager:
         return [
             row for row in rows
             if row["chat_id"] == chat_id
+            and not _is_historical_search_row(row)
             and (include_direct_reply or row["origin"] != "bot_direct_reply")
             and (include_self or row["origin"] != "bot_self_reply")
             and (row["expires_at"] is None or row["expires_at"] > now)

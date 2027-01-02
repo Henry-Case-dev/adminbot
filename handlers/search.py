@@ -33,6 +33,7 @@ from services.persistent_throttling import (
     cooldown_touch,
     make_cooldown,
 )
+from services import search_limits
 from services.search_aggregator import AllSearchEnginesFailedException
 from services.smartmodule_concurrency import (
     get_smartmodule_concurrency_pool,
@@ -109,14 +110,62 @@ def setup_search(service, db=None) -> None:
     _cooldown = make_cooldown("search", settings.SEARCH_COOLDOWN_SECONDS, db)
 
 
-async def _fetch_chat_context(chat_id: int, limit: int) -> str:
-    """Epic 65: последние limit сообщений чата → <chat_context> блок.
-    Fail-open: любая ошибка БД → '' (старое поведение без контекста)."""
+async def _fetch_chat_context(
+    chat_id: int,
+    limit: int | None,
+    *,
+    query: str = "",
+    mode=None,
+    trigger_message_id: int | None = None,
+) -> str:
+    """Adaptive (auto) or explicit-manual chat context for SmartSearch.
+
+    * ``auto``: uses the shared context composer policy
+      (``direct_context_composer.fresh_tail_min_messages``) and relevance
+      selection instead of the legacy fixed last-N value; the builder keeps
+      its existing character budget and media/readiness behavior.
+    * ``manual`` / ``legacy_manual``: uses the explicit saved
+      ``limits.search_context_messages`` value.
+
+    Fail-open: database errors → '' (same as before)."""
     from services.chat_context import build_chat_context     # локальный импорт — без циклов
-    if _db is None or limit <= 0:
+    if _db is None:
+        return ""
+    resolved_mode = ""
+    try:
+        if mode is not None:
+            resolved_mode = str(getattr(mode, "mode", "") or "")
+    except Exception:
+        resolved_mode = ""
+    if resolved_mode not in ("manual", "legacy_manual"):
+        # Adaptive auto context: existing shared composer tail policy + query-
+        # relevance ordering, not a fixed six-message window.
+        try:
+            from services import direct_context_composer as _dcc
+            pool = max(1, int(_dcc.fresh_tail_min_messages()))
+        except Exception:
+            pool = 20
+        relevant = True
+    else:
+        if limit is None:
+            limit = 0
+        try:
+            pool = int(limit)
+        except (TypeError, ValueError):
+            pool = 0
+        relevant = False
+    if pool <= 0:
         return ""
     try:
-        rows = await _db.get_recent_messages(chat_id, limit)
+        rows = await _db.get_recent_messages(chat_id, pool)
+        if relevant and rows and query:
+            try:
+                from services import direct_context_composer as _dcc
+                rows = _dcc.select_middle(
+                    list(rows), query=str(query), chain_tg_ids=set(),
+                    participant_ids=set(), top_k=0)
+            except Exception:
+                pass
         # Rework R1 (H-2): прод-шов renderer'а D9 (гейт внутри — OFF →
         # байт-в-байт прежний контекст).
         # ASAP-VISION-SYNC-01 §4.6 (review-fix2, P2): поиск идёт по ВСЕЙ
@@ -128,9 +177,11 @@ async def _fetch_chat_context(chat_id: int, limit: int) -> str:
         # `tg:`/uid); рубильник OFF → прежний сырой канон байт-в-байт.
         projection = SpeechProjection(
             run_id=f"search:{int(chat_id)}:{int(time.time())}")
-        block = await build_chat_context(_db, rows, chat_id=chat_id,
-                                         media_for_captioned=True,
-                                         projection=projection)
+        block = await build_chat_context(
+            _db, rows, chat_id=chat_id,
+            trigger_message_id=trigger_message_id,
+            media_for_captioned=True,
+            projection=projection)
         # Обратная карта прогона (§4.2 п.5): у поиска нет run-манифеста
         # композера, поэтому единственный носитель пар «метка → ID» —
         # защищённое событие трассы (только ID/счётчики, без текстов).
@@ -192,19 +243,8 @@ async def _run_search_fast_path(message: types.Message, bot: Bot, query: str) ->
     """Execute the existing fast SmartSearch command path for a parsed query."""
     user_id = message.from_user.id if message.from_user else 0
     logger.info("[smartsearch] triggered | chat=%s user=%s", message.chat.id, user_id)
-    # T-619: кулдаун — горячая точка (ConfigCache → settings-фолбек)
-    cooldown_refresh(_cooldown, hot.get("limits.search_cooldown_seconds",
-                                        settings.SEARCH_COOLDOWN_SECONDS))
-    remaining = await cooldown_remaining(_cooldown, message.chat.id, user_id)
-    if remaining > 0:                          # 5.1 → message.message_id (как ВСЕ ответы поиска)
-        await _speak_reply(
-            bot, message.chat.id, throttle_phrase(remaining),
-            instruction=("Коротко передай в действующей роли, что поиск "
-                         "слишком частый и нужно подождать указанное время."),
-            reply_to_message_id=message.message_id)
-        return
-    await cooldown_touch(_cooldown, message.chat.id, user_id)
     if not query:                              # 5.2 → БЕЗ обращения к поисковикам
+        # Empty query never consumes cooldown (S6 mode contract).
         _empty_text = await _speak_template(
             message.chat.id, random.choice(SEARCH_EMPTY_QUERY_PHRASES),
             instruction=("Коротко попроси в действующей роли уточнить, что "
@@ -212,6 +252,21 @@ async def _run_search_fast_path(message: types.Message, bot: Bot, query: str) ->
         await _reply(bot, message.chat.id, _empty_text,
                      message.message_id)
         return
+    cooldown_res = await search_limits.resolve_cooldown_mode(message.chat.id)
+    manual_cooldown = search_limits.cooldown_seconds_from_resolution(
+        cooldown_res)
+    if manual_cooldown is not None:
+        cooldown_refresh(_cooldown, manual_cooldown)
+        remaining = await cooldown_remaining(
+            _cooldown, message.chat.id, user_id)
+        if remaining > 0:                      # 5.1 → message.message_id
+            await _speak_reply(
+                bot, message.chat.id, throttle_phrase(remaining),
+                instruction=("Коротко передай в действующей роли, что поиск "
+                             "слишком частый и нужно подождать указанное "
+                             "время."),
+                reply_to_message_id=message.message_id)
+            return
     # EVOL-031 (30.10.2026): Exact Match Cache готовых ответов удалён —
     # каждый запрос проходит живой путь (поиск + LLM) с текущим контекстом.
     # Раунд N (T-841): слот пула per-chat перед LLM-вызовом research.
@@ -230,12 +285,22 @@ async def _run_search_fast_path(message: types.Message, bot: Bot, query: str) ->
             reply_to_message_id=message.message_id)
         return
     try:
+        context_res = await search_limits.resolve_context_mode(
+            message.chat.id)
+        context_limit = search_limits.context_messages_from_resolution(
+            context_res)
         # Epic 60 (65.7, T-475): «печатает…» от контекста в ИИ до отправки.
         async with typing_active(bot, message.chat.id):
-            chat_context = await _fetch_chat_context(message.chat.id,
-                                                     hot.get("limits.search_context_messages", settings.SEARCH_CONTEXT_MESSAGES))
+            chat_context = await _fetch_chat_context(
+                message.chat.id, context_limit, query=query,
+                mode=context_res,
+                trigger_message_id=message.message_id)
             summary = await _service.research(query, chat_id=message.chat.id,
                                               chat_context=chat_context or None)
+            # Cooldown is consumed only by an accepted non-empty search that
+            # completed successfully — never by empty/failed attempts.
+            if manual_cooldown is not None:
+                await cooldown_touch(_cooldown, message.chat.id, user_id)
             await send_chunked_reply(bot, message.chat.id, summary, message.message_id)
         logger.info("[smartsearch] summary sent | chat=%s", message.chat.id)
     except LLMBadResponseError as exc:

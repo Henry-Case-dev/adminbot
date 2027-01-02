@@ -19,7 +19,12 @@ sentry-sdk==2.64.0
 httpx>=0.27
 APScheduler>=3.10,<4
 sqlite-vec>=0.1.2
-duckduckgo-search>=8.1.0,<9.0.0
+# WEB-SEARCH-QUALITY-01: maintained ddgs library replaces duckduckgo-search.
+ddgs>=9.0.0,<10
+# Official MCP Python SDK (Streamable HTTP). The You.com free adapter also
+# speaks the same Streamable HTTP JSON-RPC protocol directly over httpx when
+# the SDK is unavailable in a local test env; production installs it here.
+mcp>=1.0.0
 youtube-transcript-api>=1.2.0,<2.0
 yt-dlp[default,curl-cffi]>=2026.8.19,<2027
 trafilatura>=2.2.0,<3.0

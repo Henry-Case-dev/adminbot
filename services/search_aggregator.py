@@ -37,14 +37,24 @@ from typing import Awaitable, Callable
 import httpx
 
 from config.settings import settings
+from services.search_hits import (
+    Deadline,
+    QueryVariant,
+    SearchBatch,
+    SearchHit,
+    SearchRequest,
+)
 from services import hot_config as hot
 from services.text_morphology import (  # noqa: F401 — реэкспорт контракта
     _EN_SUFFIXES, _RU_SUFFIXES, stem_word)
 
 try:
-    from duckduckgo_search import DDGS
-except ImportError:  # pragma: no cover — зависимость в requirements.txt
-    DDGS = None
+    from ddgs import DDGS  # maintained package (requirements.txt)
+except ImportError:  # pragma: no cover — older env fallback for adapter tests
+    try:
+        from duckduckgo_search import DDGS
+    except ImportError:
+        DDGS = None
 
 logger = logging.getLogger(__name__)
 
@@ -1069,185 +1079,875 @@ def classify_publication_kind(url: str) -> tuple[str, str]:
 
 
 class SearchAggregator:
+    """Single search orchestrator over internal provider adapters.
+
+    Typed production path: :meth:`search_batch(SearchRequest) -> SearchBatch`.
+    :meth:`search()` is the deprecated text wrapper over the same typed
+    discovery path (kept for compatibility tests/legacy callers only).
+    """
+
+    #: Network-hygiene circuit breaker (real transport failure protection;
+    #: recovery is automatic: after open_until expires the next call is
+    #: half-open and success resets the state).
+    CIRCUIT_FAILURE_THRESHOLD = 3
+    CIRCUIT_BASE_BACKOFF_SECONDS = 30.0
+    CIRCUIT_MAX_BACKOFF_SECONDS = 300.0
+
     def __init__(
         self,
-        tavily_api_key: str = settings.TAVILY_API_KEY,
-        exa_api_key: str = settings.EXA_API_KEY,
+        tavily_api_key: str | None = None,
+        exa_api_key: str | None = None,
         tavily_timeout: float = 5.0,      # ТЗ: таймаут >5с → фолбек (D105)
         exa_timeout: float = 10.0,        # Exa медленнее (живой краулинг)
         ddg_timeout: float = 15.0,
         max_results: int | None = None,
+        *,
+        langsearch_api_key: str | None = None,
+        diffbot_token: str | None = None,
+        adapters: dict | None = None,
+        strategy_config=None,
+        ranking_config=None,
     ) -> None:
-        # Миграция read-пути: ключи из админки (keys.tavily/exa) — в приоритете
-        # над env; в дефолтах бейкдились бы при импорте.
-        self._tavily_api_key = hot.get("keys.tavily_api_key",
-                                       tavily_api_key) or ""
-        self._exa_api_key = hot.get("keys.exa_api_key", exa_api_key) or ""
-        self._tavily_timeout = tavily_timeout
-        self._exa_timeout = exa_timeout
-        self._ddg_timeout = ddg_timeout
-        # No local artificial result cap: by default the provider's own default
-        # governs per-request volume; an explicit caller-supplied value is
-        # forwarded verbatim (and every result returned is formatted, never
-        # silently sliced).  Provider-side pagination limits remain provider-
-        # owned; this aggregator adds no hidden ceiling.
+        # Explicit constructor overrides (tests/manual injection only) are
+        # never cached secrets in production: live hot config still wins per
+        # call via ``_resolve_key``.
+        self._tavily_api_key = tavily_api_key
+        self._exa_api_key = exa_api_key
+        self._langsearch_api_key = langsearch_api_key
+        self._diffbot_token = diffbot_token
+        self._tavily_timeout = float(tavily_timeout)
+        self._exa_timeout = float(exa_timeout)
+        self._ddg_timeout = float(ddg_timeout)
         self._max_results = max_results
         self._client: httpx.AsyncClient | None = None
+        self._strategy_config = strategy_config
+        self._ranking_config = ranking_config
+        self._provider_state: dict[str, dict] = {}
+        from services.search_providers import build_adapters
+        if adapters is not None:
+            self._adapters = dict(adapters)
+        else:
+            self._adapters = build_adapters(
+                client_provider=self._get_client,
+                key_resolver=self._resolve_key,
+                overrides={},
+                timeout_overrides={
+                    "tavily": self._tavily_timeout,
+                    "exa": self._exa_timeout,
+                    "ddgs": self._ddg_timeout,
+                },
+                ddgs_factory=lambda: globals().get("DDGS"),
+            )
+            # Explicit injected constructor keys are resolved per call by
+            # ``_resolve_key`` (which yields to live hot config); adapters do
+            # not keep a second cached copy.
+
+    # ── key/timeout resolution (per call, hot config → env fallback) ─────
+
+    def _resolve_key(self, pg_key: str) -> str:
+        mapping = {
+            "keys.tavily_api_key": ("_tavily_api_key", "TAVILY_API_KEY"),
+            "keys.exa_api_key": ("_exa_api_key", "EXA_API_KEY"),
+            "keys.langsearch_api_key": ("_langsearch_api_key",
+                                        "LANGSEARCH_API_KEY"),
+            "keys.diffbot_token": ("_diffbot_token", "DIFFBOT_TOKEN"),
+        }
+        attr, env_name = mapping.get(pg_key, ("", ""))
+        explicit = getattr(self, attr, None) if attr else None
+        if explicit is None:
+            fallback = str(getattr(settings, env_name, "") or "")
+        else:
+            fallback = str(explicit)
+        try:
+            value = hot.get(pg_key, fallback)
+        except Exception:
+            value = fallback
+        if value is None:
+            value = ""
+        value = str(value).strip()
+        if not value and explicit is not None:
+            value = str(explicit).strip()
+        return value
+
+    def _current_strategy_config(self):
+        if self._strategy_config is not None:
+            return self._strategy_config
+        from services.search_strategy import load_strategy_config
+        return load_strategy_config()
+
+    def _current_ranking_config(self):
+        if self._ranking_config is not None:
+            return self._ranking_config
+        from services.search_ranking import load_ranking_config
+        return load_ranking_config()
+
+    # ── lifecycle ────────────────────────────────────────────────────────
 
     def _get_client(self) -> httpx.AsyncClient:
-        """Ленивый общий httpx-клиент (прецедент LLMClient._get_client)."""
         if self._client is None:
             self._client = httpx.AsyncClient()
         return self._client
+
+    async def close(self) -> None:
+        if self._adapters:
+            for adapter in self._adapters.values():
+                try:
+                    await adapter.close()
+                except Exception:
+                    pass
+        if self._client is not None:
+            await self._client.aclose()
+            self._client = None
+
+    def log_config(self) -> None:
+        if not self._resolve_key("keys.tavily_api_key"):
+            logger.warning("Tavily level disabled: TAVILY_API_KEY is empty")
+        if not self._resolve_key("keys.exa_api_key"):
+            logger.warning("Exa level disabled: EXA_API_KEY is empty")
+        if not self._resolve_key("keys.langsearch_api_key"):
+            logger.info("LangSearch adapter not_configured: LANGSEARCH_API_KEY is empty")
+        if not self._resolve_key("keys.diffbot_token"):
+            logger.info("Diffbot adapter not_configured: DIFFBOT_TOKEN is empty")
+
+    # ── provider health / runtime snapshots ────────────────────────────
+
+    def _provider_state_entry(self, provider_id: str) -> dict:
+        return self._provider_state.setdefault(provider_id, {
+            "retry_after_until": 0.0,
+            "open_until": 0.0,
+            "consecutive_failures": 0,
+        })
+
+    def _blocked_seconds(self, provider_id: str, now: float) -> float:
+        state = self._provider_state.get(provider_id)
+        if not state:
+            return 0.0
+        until = max(float(state.get("retry_after_until", 0.0) or 0.0),
+                    float(state.get("open_until", 0.0) or 0.0))
+        return max(0.0, until - now)
+
+    def _record_health(self, provider_id: str, outcome) -> None:
+        state = self._provider_state_entry(provider_id)
+        status = str(getattr(outcome, "status", "") or "")
+        now = time.time()
+        if status in ("ok", "empty"):
+            state["consecutive_failures"] = 0
+            state["open_until"] = 0.0
+            return
+        if status == "rate_limited":
+            retry = getattr(outcome, "retry_after_seconds", None)
+            if retry is not None and float(retry) > 0:
+                state["retry_after_until"] = max(
+                    float(state.get("retry_after_until", 0.0)),
+                    now + float(retry))
+            return
+        if status in ("timeout", "network_error", "unavailable", "bad_payload"):
+            state["consecutive_failures"] = int(
+                state.get("consecutive_failures", 0)) + 1
+            failures = state["consecutive_failures"]
+            if failures >= self.CIRCUIT_FAILURE_THRESHOLD:
+                exponent = min(failures - self.CIRCUIT_FAILURE_THRESHOLD, 6)
+                backoff = min(
+                    self.CIRCUIT_MAX_BACKOFF_SECONDS,
+                    self.CIRCUIT_BASE_BACKOFF_SECONDS * (2 ** exponent))
+                state["open_until"] = now + backoff
+
+    def _provider_health_scores(self) -> dict[str, float]:
+        now = time.time()
+        out: dict[str, float] = {}
+        for pid, adapter in self._adapters.items():
+            if not adapter.is_configured():
+                out[pid] = 0.0
+                continue
+            if self._blocked_seconds(pid, now) > 0:
+                out[pid] = 0.0
+                continue
+            state = self._provider_state.get(pid) or {}
+            failures = int(state.get("consecutive_failures", 0) or 0)
+            out[pid] = max(0.0, 1.0 - 0.15 * failures)
+        return out
+
+    def _provider_runtimes(self, now: float | None = None):
+        from services.search_strategy import ProviderRuntime
+        moment = time.time() if now is None else float(now)
+        runtimes = []
+        for pid, adapter in self._adapters.items():
+            configured = bool(adapter.is_configured())
+            if not configured and getattr(adapter, "requires_key", False):
+                logger.info(
+                    "SearchAggregator: level skipped (no api key) | provider=%s",
+                    pid)
+            blocked = self._blocked_seconds(pid, moment)
+            runtimes.append(ProviderRuntime(
+                provider_id=pid,
+                index_identity=str(getattr(adapter, "index_identity", "unknown")
+                                   or "unknown"),
+                capabilities=frozenset(
+                    getattr(adapter, "capabilities", ()) or ("general",)),
+                requires_key=bool(getattr(adapter, "requires_key", False)),
+                configured=configured,
+                available=bool(configured and blocked <= 0.0),
+                quota_exhausted=False,
+                retry_after_seconds=(blocked if blocked > 0 else None),
+                free_mode=bool(getattr(adapter, "free_mode", True)),
+            ))
+        return runtimes
+
+    # ── typed production discovery path ────────────────────────────────
+
+    async def search_batch(
+        self,
+        request: SearchRequest,
+        *,
+        trace: dict | None = None,
+        candidates_limit: int | None = None,
+        cancel_check=None,
+    ) -> SearchBatch:
+        """Run adaptive discovery and return a complete typed batch.
+
+        Never raises on provider failures; partial provider success is always
+        preserved in ``hits``/``merged_hits``/``ranked_hits`` with an honest
+        ``stop_reason`` and outcomes.
+        """
+        import uuid
+        from services.search_strategy import (
+            canonical_variant_key,
+            capacity_exhausted,
+            deadline_remaining,
+            initial_variants,
+            next_wave,
+            round_outcome_decision,
+            select_providers,
+        )
+        from services.search_hits import (
+            SearchBatch, SearchRound, compute_coverage, compute_novelty,
+            count_independent_confirmations, merge_hits, soft_cluster_hits,
+            ProviderOutcome,
+        )
+        from services.search_ranking import fuse_and_rank
+
+        now = time.time()
+        queried_at = int(now)
+        batch_id = "sb_" + uuid.uuid4().hex[:16]
+        request_id = str(request.request_id or "")
+        limitations: list[str] = []
+        outcomes_all: list[ProviderOutcome] = []
+        rounds: list[SearchRound] = []
+        raw_hits_all: list[SearchHit] = []
+        selected_trace: dict = {}
+        observed_chars = 0
+
+        def _finish(stop_reason: str) -> SearchBatch:
+            merged = merge_hits(tuple(raw_hits_all), query=request.query)
+            clustered_hits, clusters = soft_cluster_hits(merged)
+            independent = count_independent_confirmations(clusters, merged)
+            coverage = compute_coverage(
+                request, clustered_hits,
+                evidence_basis="snippet" if clustered_hits else "none",
+                primary_source_read=False,
+                independent_confirmations=independent)
+            ranking_cfg = self._current_ranking_config()
+            ranked = fuse_and_rank(
+                clustered_hits or merged, request=request,
+                config=ranking_cfg,
+                provider_health=self._provider_health_scores(), now=now)
+            candidates_meta: dict = {
+                "candidates_limit": None,
+                "candidates_total": len(ranked),
+                "candidates_kept": len(ranked),
+                "candidates_remainder": 0,
+            }
+            if candidates_limit is not None:
+                try:
+                    limit_value = int(candidates_limit)
+                except (TypeError, ValueError):
+                    limit_value = 0
+                if limit_value > 0 and len(ranked) > limit_value:
+                    candidates_meta.update({
+                        "candidates_limit": limit_value,
+                        "candidates_kept": limit_value,
+                        "candidates_remainder": len(ranked) - limit_value,
+                    })
+                    limitations.append(
+                        f"candidates_limit_applied:{limit_value}"
+                        f" (of {len(ranked)})")
+                    ranked = ranked[:limit_value]
+                elif limit_value > 0:
+                    candidates_meta["candidates_limit"] = limit_value
+            else:
+                candidates_meta["candidates_limit"] = None
+            # Final novelty relative to the last round's progress (or empty).
+            final_novelty = rounds[-1].progress if rounds else compute_novelty()
+            usage = {
+                "provider_calls": sum(
+                    1 for o in outcomes_all
+                    if o.status not in ("skipped",)),
+                "rounds": len(rounds),
+                "provider_statuses": {
+                    o.provider: o.status for o in outcomes_all},
+                "selected_indexes": list(
+                    dict.fromkeys(o.index_identity for o in outcomes_all
+                                  if o.index_identity not in ("", "unknown"))),
+                "strategy": selected_trace,
+                **candidates_meta,
+            }
+            batch = SearchBatch(
+                batch_id=batch_id,
+                request_id=request_id,
+                route=request.route,
+                intent_class=request.intent_class,
+                queried_at=queried_at,
+                rounds=tuple(rounds),
+                outcomes=tuple(outcomes_all),
+                hits=tuple(raw_hits_all),
+                merged_hits=merged,
+                ranked_hits=ranked,
+                clusters=clusters,
+                coverage=coverage,
+                novelty=final_novelty,
+                stop_reason=stop_reason,  # type: ignore[arg-type]
+                limitations=tuple(dict.fromkeys(
+                    str(x) for x in limitations if str(x))),
+                usage=usage,
+            )
+            if trace is not None:
+                attempts = []
+                for o in outcomes_all:
+                    attempts.append({
+                        "provider": o.provider,
+                        "outcome": (
+                            "ok" if o.status == "ok"
+                            else "empty" if o.status == "empty"
+                            else "error"),
+                        "reason": (
+                            "ok" if o.status == "ok"
+                            else "empty_results" if o.status == "empty"
+                            else "rate_limit" if o.status == "rate_limited"
+                            else "timeout" if o.status == "timeout"
+                            else "provider_error"),
+                        "latency_ms": o.latency_ms,
+                        "status": o.status,
+                        "result_count": o.result_count,
+                        "retry_after_seconds": o.retry_after_seconds,
+                    })
+                trace["attempts"] = attempts
+                trace["levels"] = [f"{o.provider}:{o.status}"
+                                   for o in outcomes_all]
+                trace["provider"] = (ranked[0].provider if ranked else "")
+                trace["reason"] = (
+                    "budget" if stop_reason in ("deadline", "capacity")
+                    else "rate_limit" if stop_reason in ("retry_after", "quota")
+                    else stop_reason)
+                if stop_reason in ("deadline", "capacity") and not attempts:
+                    trace.setdefault("budget_skips", []).append(
+                        {"provider": "", "reason": "budget"})
+                trace["selected_indexes"] = usage["selected_indexes"]
+                trace["rounds"] = len(rounds)
+                trace["stop_reason"] = stop_reason
+                trace["limitations"] = list(batch.limitations)
+                trace["strategy"] = selected_trace
+            return batch
+
+        # Forbidden / memory-only / empty queries never touch providers.
+        if request.user_forbidden or str(request.intent_class) == "chat_memory":
+            limitations.append("user_forbidden")
+            return _finish("user_forbidden")
+        if not str(request.query or "").strip():
+            limitations.append("empty_query")
+            return _finish("no_new_hits")
+
+        variants = initial_variants(request)
+        if not variants:
+            limitations.append("empty_query")
+            return _finish("no_new_hits")
+        attempted_keys: set[tuple] = {
+            canonical_variant_key(v) for v in variants}
+        strategy_cfg = self._current_strategy_config()
+        runtimes = self._provider_runtimes(now)
+        provider_ids, selected_trace = select_providers(
+            request, runtimes, strategy_cfg)
+        _providers_by_id = {r.provider_id: r for r in runtimes}
+        if not provider_ids:
+            configured = [r for r in runtimes if r.configured]
+            if not configured:
+                limitations.append("no_provider_configured")
+                return _finish("no_provider_configured")
+            blocked = [r for r in configured if not r.available]
+            if blocked:
+                synthetic = []
+                for r in blocked:
+                    synthetic.append(ProviderOutcome(
+                        provider=r.provider_id,
+                        index_identity=r.index_identity,
+                        status="rate_limited",
+                        latency_ms=0, result_count=0,
+                        retry_after_seconds=r.retry_after_seconds,
+                        error_code="retry_after_cooldown",
+                        round_index=0,
+                    ))
+                outcomes_all.extend(synthetic)
+                rounds.append(SearchRound(
+                    round_index=0, variants=variants,
+                    outcomes=tuple(synthetic), progress=compute_novelty(),
+                    started_at=int(now), finished_at=int(now)))
+                decision = round_outcome_decision(
+                    tuple(synthetic), total_hits=0,
+                    total_raw_hits_this_round=0,
+                    deadline_remaining=deadline_remaining(request.deadline))
+                reason = decision.reason if decision else "all_unavailable"
+                if decision and decision.detail:
+                    limitations.append(decision.detail)
+                return _finish(reason)
+            limitations.append("no_provider_selected")
+            return _finish("no_provider_configured")
+
+        seen_urls: set[str] = set()
+        seen_clusters: set[str] = set()
+        seen_aspects: set[str] = set()
+        seen_claims: set[str] = set()
+        stop_reason: str | None = None
+        pending_variants = variants
+        current_provider_ids = list(provider_ids)
+        round_index = 0
+        fallback_order = [
+            pid for pid in self._adapters
+            if pid not in current_provider_ids
+            and _providers_by_id.get(pid) is not None
+            and _providers_by_id[pid].configured
+            and _providers_by_id[pid].available
+        ]
+        runtimes_now = list(runtimes)
+
+        while pending_variants and stop_reason is None:
+            if callable(cancel_check) and cancel_check():
+                stop_reason = "needs_followup"
+                limitations.append("cancelled")
+                break
+            if request.deadline is not None and request.deadline.expired(
+                    time.time()):
+                stop_reason = "deadline"
+                limitations.append("deadline")
+                break
+            if capacity_exhausted(request, observed_chars):
+                stop_reason = "capacity"
+                limitations.append("capacity")
+                break
+            round_started = int(time.time())
+            outcomes_round: list[ProviderOutcome] = []
+            round_hits: list[SearchHit] = []
+            tried_this_wave: set[str] = set()
+            wave_queue = list(current_provider_ids)
+            wave_index = 0
+            wave_has_hit = False
+            while wave_index < len(wave_queue):
+                pid = wave_queue[wave_index]
+                wave_index += 1
+                if pid in tried_this_wave:
+                    continue
+                adapter = self._adapters.get(pid)
+                if adapter is None:
+                    continue
+                blocked = self._blocked_seconds(pid, time.time())
+                if blocked > 0.0:
+                    outcomes_round.append(ProviderOutcome(
+                        provider=pid,
+                        index_identity=str(getattr(
+                            adapter, "index_identity", "unknown") or "unknown"),
+                        status="rate_limited",
+                        latency_ms=0, result_count=0,
+                        retry_after_seconds=blocked,
+                        error_code="retry_after_cooldown",
+                        round_index=round_index,
+                    ))
+                    continue
+                tried_this_wave.add(pid)
+                for variant in pending_variants:
+                    if callable(cancel_check) and cancel_check():
+                        limitations.append("cancelled")
+                        break
+                    if request.deadline is not None and \
+                            request.deadline.expired(time.time()):
+                        outcomes_round.append(ProviderOutcome(
+                            provider=pid,
+                            index_identity=str(getattr(
+                                adapter, "index_identity", "unknown") or
+                                "unknown"),
+                            status="timeout", latency_ms=0, result_count=0,
+                            error_code="deadline", round_index=round_index,
+                        ))
+                        break
+                    try:
+                        outcome, hits = await adapter.search(variant, request)
+                    except Exception as exc:  # defensive: adapter contract
+                        from services.search_providers.base import (
+                            outcome_from_exception)
+                        outcome = outcome_from_exception(
+                            provider=pid,
+                            index_identity=str(getattr(
+                                adapter, "index_identity", "unknown") or
+                                "unknown"),
+                            exc=exc, latency_ms=0,
+                            round_index=round_index)
+                        hits = ()
+                    outcome = dataclasses.replace(
+                        outcome, round_index=round_index)
+                    annotated: list[SearchHit] = []
+                    for hit in hits:
+                        signals = dict(hit.quality_signals or {})
+                        changed = False
+                        if variant.purpose == "refine" and \
+                                hit.canonical_url and \
+                                hit.canonical_url not in seen_urls:
+                            if variant.aspect_ids:
+                                existing = set(
+                                    signals.get("aspect_ids") or ())
+                                existing.update(variant.aspect_ids)
+                                signals["aspect_ids"] = tuple(sorted(existing))
+                                changed = True
+                            if variant.claim_ids:
+                                existing_c = set(
+                                    signals.get("claim_ids") or ())
+                                existing_c.update(variant.claim_ids)
+                                signals["claim_ids"] = tuple(sorted(existing_c))
+                                changed = True
+                        if changed:
+                            hit = dataclasses.replace(
+                                hit, quality_signals=signals)
+                        annotated.append(hit)
+                    hits = tuple(annotated)
+                    outcomes_round.append(outcome)
+                    round_hits.extend(hits)
+                    observed_chars += sum(len(h.snippet or "") for h in hits)
+                    if hits:
+                        wave_has_hit = True
+                    self._record_health(pid, outcome)
+                    if outcome.status in ("unauthorized", "forbidden",
+                                          "not_configured"):
+                        fallback_order = [x for x in fallback_order
+                                          if x != pid]
+                # Fallback for a wave that has yielded no hits yet: try the
+                # next available unselected provider (no fixed cap; stops as
+                # soon as useful hits appear or providers are exhausted).
+                if not wave_has_hit:
+                    for cand in list(fallback_order):
+                        if cand in tried_this_wave or cand in wave_queue:
+                            continue
+                        cand_rt = next(
+                            (r for r in runtimes_now
+                             if r.provider_id == cand), None)
+                        if cand_rt is None or not cand_rt.configured:
+                            continue
+                        if self._blocked_seconds(cand, time.time()) > 0:
+                            continue
+                        wave_queue.append(cand)
+                        break
+            round_finished = int(time.time())
+            raw_hits_all.extend(round_hits)
+
+            merged_round = merge_hits(tuple(raw_hits_all), query=request.query)
+            clustered_round, clusters_round = soft_cluster_hits(merged_round)
+            independent_round = count_independent_confirmations(
+                clusters_round, merged_round)
+            coverage = compute_coverage(
+                request, clustered_round,
+                evidence_basis="snippet" if clustered_round else "none",
+                primary_source_read=False,
+                independent_confirmations=independent_round)
+            new_aspects = tuple(
+                a for a in coverage.covered_aspect_ids
+                if a not in seen_aspects)
+            new_claims = tuple(
+                c for c in coverage.covered_claim_ids
+                if c not in seen_claims)
+            novelty = compute_novelty(
+                previous_canonical_urls=seen_urls,
+                previous_clusters=seen_clusters,
+                previous_aspects=seen_aspects,
+                previous_claims=seen_claims,
+                new_hits=tuple(round_hits),
+                new_aspects=new_aspects,
+                new_claims=new_claims,
+            )
+            rounds.append(SearchRound(
+                round_index=round_index,
+                variants=tuple(pending_variants),
+                outcomes=tuple(outcomes_round),
+                progress=novelty,
+                started_at=round_started,
+                finished_at=round_finished,
+            ))
+            outcomes_all.extend(outcomes_round)
+            for h in round_hits:
+                if h.canonical_url:
+                    seen_urls.add(h.canonical_url)
+                if h.document_cluster_id:
+                    seen_clusters.add(h.document_cluster_id)
+            seen_aspects.update(coverage.covered_aspect_ids)
+            seen_claims.update(coverage.covered_claim_ids)
+            for o in outcomes_round:
+                if o.status not in ("ok", "empty") and o.error_code:
+                    limitations.append(f"{o.provider}:{o.status}:{o.error_code}")
+
+            decision = round_outcome_decision(
+                tuple(outcomes_round),
+                total_hits=len(merged_round),
+                total_raw_hits_this_round=len(round_hits),
+                novelty=novelty,
+                had_previous_hits=bool(round_index > 0),
+                deadline_remaining=deadline_remaining(request.deadline),
+            )
+            if decision is not None:
+                stop_reason = decision.reason
+                if decision.detail:
+                    limitations.append(decision.detail)
+                break
+            if not novelty.is_progress:
+                if (request.expected_aspects or request.claim_ids) and \
+                        not round_hits:
+                    stop_reason = "no_coverage_gain"
+                else:
+                    stop_reason = "no_new_hits"
+                limitations.append(novelty.reason)
+                break
+            if capacity_exhausted(request, observed_chars):
+                stop_reason = "capacity"
+                limitations.append("capacity")
+                break
+            if request.deadline is not None and request.deadline.expired(
+                    time.time()):
+                stop_reason = "deadline"
+                limitations.append("deadline")
+                break
+
+            current_runtimes = self._provider_runtimes()
+            runtimes_now = list(current_runtimes)
+            batch_stub = SearchBatch(
+                batch_id=batch_id, request_id=request_id,
+                route=request.route, intent_class=request.intent_class,
+                queried_at=queried_at, rounds=tuple(rounds),
+                outcomes=tuple(outcomes_all), hits=tuple(raw_hits_all),
+                merged_hits=merged_round, ranked_hits=merged_round,
+                clusters=clusters_round, coverage=coverage,
+                novelty=novelty, stop_reason="needs_followup",
+            )
+            plan = next_wave(
+                request, batch_stub,
+                attempted_keys=attempted_keys,
+                round_index=round_index + 1,
+                coverage=coverage,
+                providers=current_runtimes,
+                config=strategy_cfg,
+            )
+            if plan is None:
+                if merged_round:
+                    stop_reason = "needs_followup"
+                elif request.expected_aspects or request.claim_ids:
+                    stop_reason = "no_coverage_gain"
+                else:
+                    stop_reason = "no_new_hits"
+                break
+            pending_variants = plan.variants
+            current_provider_ids = list(plan.provider_ids or provider_ids)
+            round_index += 1
+
+        if stop_reason is None:
+            stop_reason = "needs_followup" if raw_hits_all else "no_new_hits"
+        return _finish(stop_reason)
+
+    # ── deprecated text compatibility wrapper ──────────────────────────
+
+    def _has_legacy_engine_hooks(self) -> bool:
+        """True only for legacy callers/subclasses overriding the old raw
+        engine methods (``_search_tavily``/``_search_exa``/``_search_ddg``).
+
+        Used solely by the deprecated text wrapper/FC compatibility path; the
+        typed production path always uses provider adapters.
+        """
+        own = getattr(self, "__dict__", {})
+        for name in ("_search_tavily", "_search_exa", "_search_ddg"):
+            if name in own:
+                return True
+            cls_attr = getattr(type(self), name, None)
+            base_attr = getattr(SearchAggregator, name, None)
+            if cls_attr is not None and cls_attr is not base_attr:
+                return True
+        return False
+
+    async def _legacy_adapter_text(self, provider_id: str, query: str,
+                                   timeout_budget: float | None = None
+                                   ) -> str:
+        adapter = self._adapters.get(provider_id)
+        if adapter is None:
+            raise RuntimeError(f"{provider_id}: adapter absent")
+        request = SearchRequest(
+            route="manual_test", query=str(query or ""),
+            deadline=(Deadline(deadline_at=time.time() + float(timeout_budget),
+                               source="caller", hard=False)
+                      if timeout_budget is not None else None))
+        outcome, hits = await adapter.search(
+            QueryVariant(text=str(query or "")), request)
+        if outcome.status == "ok" and hits:
+            return self._format_hit_objects(hits)
+        if outcome.status == "empty":
+            raise ValueError(f"{provider_id}: empty results")
+        if outcome.status == "timeout":
+            raise httpx.TimeoutException(
+                f"{provider_id}: timeout", request=None)
+        raise RuntimeError(
+            f"{provider_id}: {outcome.error_code or outcome.status}")
+
+    async def _search_tavily(self, query: str,
+                             timeout_budget: float | None = None) -> str:
+        return await self._legacy_adapter_text(
+            "tavily", query, timeout_budget)
+
+    async def _search_exa(self, query: str,
+                          timeout_budget: float | None = None) -> str:
+        return await self._legacy_adapter_text("exa", query, timeout_budget)
+
+    async def _search_ddg(self, query: str,
+                          timeout_budget: float | None = None) -> str:
+        return await self._legacy_adapter_text("ddgs", query, timeout_budget)
+
+    async def _legacy_cascade_search(self, query: str,
+                                     timeout_budget: float | None = None,
+                                     trace: dict | None = None) -> str:
+        started_budget = time.monotonic()
+        reasons: list[str] = []
+        attempts: list[dict] = []
+        if trace is not None:
+            trace["attempts"] = attempts
+        levels = (
+            ("tavily", self._search_tavily,
+             self._resolve_key("keys.tavily_api_key")),
+            ("exa", self._search_exa,
+             self._resolve_key("keys.exa_api_key")),
+            ("ddg", self._search_ddg, None),
+        )
+        for name, fn, key in levels:
+            if key is not None and not str(key).strip():
+                continue
+            left = None
+            if timeout_budget is not None:
+                left = float(timeout_budget) - (
+                    time.monotonic() - started_budget)
+                if left <= 0.2:
+                    if trace is not None:
+                        trace.update({
+                            "provider": "", "reason": "budget",
+                            "levels": list(reasons), "attempts": attempts,
+                            "budget_skips": [{"provider": name,
+                                              "reason": "budget"}]})
+                    raise AllSearchEnginesFailedException(
+                        f"search budget exhausted | query={query!r}",
+                        reason="budget")
+            started = time.monotonic()
+            try:
+                if left is not None and _accepts_budget_name(fn):
+                    text = await fn(query, timeout_budget=left)
+                else:
+                    text = await fn(query)
+                if not str(text or "").strip():
+                    raise ValueError("empty result")
+                latency = (time.monotonic() - started) * 1000.0
+                attempts.append({
+                    "provider": name, "outcome": "ok", "reason": "ok",
+                    "latency_ms": round(latency, 1)})
+                if trace is not None:
+                    trace.update({
+                        "provider": name, "reason": "ok",
+                        "latency_ms": round(latency, 1),
+                        "levels": list(reasons) + [f"{name}:ok"],
+                        "attempts": attempts})
+                return str(text)
+            except Exception as exc:
+                cause = level_failure_reason(exc)
+                reasons.append(cause)
+                attempts.append({
+                    "provider": name,
+                    "outcome": ("empty" if cause == "empty_results"
+                                else "irrelevant"
+                                if cause == "irrelevant_results"
+                                else "error"),
+                    "reason": cause,
+                    "latency_ms": round(
+                        (time.monotonic() - started) * 1000.0, 1)})
+                if trace is not None:
+                    trace.update({
+                        "provider": name, "reason": cause,
+                        "levels": list(reasons), "attempts": attempts})
+        if trace is not None:
+            trace.update({"provider": "", "reason": "provider_error",
+                          "levels": list(reasons), "attempts": attempts})
+        raise AllSearchEnginesFailedException(
+            f"all search engines failed | query={query!r}",
+            reason=_most_informative_reason(reasons))
 
     async def search(self, query: str, max_symbols: int | None = None,
                      relevance_terms: list[str] | None = None,
                      timeout_budget: float | None = None,
                      trace: dict | None = None) -> str:
-        """Каскад: Tavily → Exa → DDG. Возвращает агрегированный текст ЦЕЛИКОМ
-        (без собственной символьной обрезки). Raises
-        AllSearchEnginesFailedException.
+        """DEPRECATED text wrapper over ``search_batch``.
 
-        ``max_symbols`` — исторический параметр совместимости вызовов: раньше
-        он жёстко резал ``text[:max_symbols]`` и терял хвост выдачи/URL. Теперь
-        объём определяется фактическим ответом провайдера, а упаковка в окно
-        модели — забота потребителя (``tool_router``: индекс кандидатов,
-        сжатие сниппетов, ``retrievable_remainder``).
-
-        ``relevance_terms`` (FC-EVIDQ, §3.4): опциональные термины запроса —
-        непустая, но содержательно нерелевантная выдача уровня (overlap-
-        эвристика без ранжировщика) не останавливает каскад, поиск
-        продолжается следующими провайдерами. None → прежнее поведение.
-
-        ``timeout_budget`` (P0-FACTCHECK §3.3): остаток общего бюджета
-        запроса в секундах — per-engine таймауты урезаются до остатка,
-        чтобы один медленный провайдер не съедал бюджет следующих запросов.
-        None → прежние таймауты.
-
-        ``trace`` (ASAP-FC-EVIDENCE-STYLE-02 §6): необязательный словарь для
-        телеметрии хода — заполняется фактическим ``provider``/``latency_ms``/
-        ``reason``/``levels``. None → прежнее поведение байт-в-байт.
-
-        FCT-401 (S3, мягкий recall): пак, не прошедший overlap-предфильтр, не
-        выбрасывается окончательно — каскад сначала пробует следующих
-        провайдеров, а если все ответили только слабым overlap, возвращается
-        первый такой пак с ``trace.reason="low_overlap_fallback"``. Жёсткий
-        отброс терял корректный перефразированный материал; окончательное
-        решение о доказательности принимает claim-aware профиль, а не
-        recall-эвристика."""
-        levels: list[tuple[str, Callable[[str], Awaitable[str]], str | None]] = [
-            ("tavily", self._search_tavily, self._tavily_api_key),
-            ("exa", self._search_exa, self._exa_api_key),
-            ("ddg", self._search_ddg, None),
+        ``max_symbols``/``relevance_terms`` are accepted only for legacy
+        call-signature compatibility; they never cut discovery results and do
+        not decide semantic relevance.  Production call sites use
+        ``search_batch``.  Legacy subclasses/instance hooks overriding the old
+        raw engine methods get the old cascade ordering for compatibility.
+        """
+        if self._has_legacy_engine_hooks():
+            return await self._legacy_cascade_search(
+                query, timeout_budget=timeout_budget, trace=trace)
+        request = SearchRequest(
+            route="manual_test",
+            query=str(query or ""),
+            intent_class="general",
+            deadline=(Deadline(deadline_at=time.time() + float(timeout_budget),
+                               source="caller", hard=False)
+                      if timeout_budget is not None else None),
+        )
+        batch = await self.search_batch(request, trace=trace)
+        attempts = [
+            {
+                "provider": o.provider,
+                "outcome": (
+                    "ok" if o.status == "ok"
+                    else "empty" if o.status == "empty"
+                    else "error"),
+                "reason": ("ok" if o.status == "ok"
+                           else "empty_results" if o.status == "empty"
+                           else "rate_limit" if o.status == "rate_limited"
+                           else "timeout" if o.status == "timeout"
+                           else "empty_results"
+                           if o.status == "not_configured"
+                           else "provider_error"),
+                "latency_ms": o.latency_ms,
+                "status": o.status,
+                "result_count": o.result_count,
+                "retry_after_seconds": o.retry_after_seconds,
+            }
+            for o in batch.outcomes
         ]
-        started_budget = time.monotonic()
-        # §5.1: причины уровней собираются; итог — самая информативная
-        # (ответившие провайдеры с пустой/нерелевантной выдачей честнее
-        # «недоступно»: ddg-уровень без библиотеки не затирает причину
-        # ответивших уровней)
-        reasons: list[str] = []
-        attempts: list[dict] = []
         if trace is not None:
             trace["attempts"] = attempts
-
-        def _left() -> float | None:
-            if timeout_budget is None:
-                return None
-            return float(timeout_budget) - (time.monotonic() - started_budget)
-
-        def _accepts_budget(fn) -> bool:
-            """F1: бюджет передаётся только тем движкам, что его принимают.
-
-            Реальные уровни (`_search_tavily/_search_exa/_search_ddg`)
-            объявляют параметр; сторонние/подменённые callable с одной
-            `query` не должны ломать каскад (прод-инцидент: Tavily упал →
-            Exa/DDG получали TypeError и «поиск недоступен»)."""
-            try:
-                params = inspect.signature(fn).parameters
-            except (TypeError, ValueError):      # pragma: no cover
-                return False
-            return ("timeout_budget" in params
-                    or any(p.kind is inspect.Parameter.VAR_KEYWORD
-                           for p in params.values()))
-
-        for name, fn, key in levels:
-            if key is not None and not key.strip():
-                # D104: пустой ключ — уровень каскада отключён
-                logger.info("SearchAggregator: level skipped (no api key) | provider=%s", name)
-                continue
-            left = _left()
-            if left is not None and left <= 0.2:
-                # Product budget/deadline exhausted BEFORE provider invocation:
-                # record a budget skip separately from actual provider attempts
-                # (no fabricated attempt/outcome row for an uncalled provider).
-                if trace is not None:
-                    skips = list(trace.get("budget_skips") or ())
-                    skips.append({"provider": name, "reason": "budget"})
-                    trace.update({"provider": "", "reason": "budget",
-                                  "latency_ms": None,
-                                  "levels": list(reasons),
-                                  "attempts": attempts,
-                                  "budget_skips": skips})
-                raise AllSearchEnginesFailedException(
-                    f"search budget exhausted (tavily → exa → ddg) | "
-                    f"query={query!r}", reason="budget")
-            started = time.monotonic()
-            try:
-                # бюджет есть → передаём остаток (реальный агрегатор
-                # урезает per-engine таймаут); бюджета нет или движок его
-                # не принимает → прежний одноаргументный вызов
-                if left is not None and _accepts_budget(fn):
-                    text = await fn(query, timeout_budget=left)
-                else:
-                    text = await fn(query)
-                if not text.strip():
-                    raise ValueError("empty result")
-                # P0-R05-FC: no lexical relevance prefilter; semantic model
-                # performs relevance/evidence assessment downstream.
-                latency_ms = (time.monotonic() - started) * 1000.0
-                logger.info(
-                    "SearchAggregator: level ok | provider=%s | latency_ms=%.0f | chars=%d",
-                    name, latency_ms, len(text),
-                )
-                attempts.append({"provider": name, "outcome": "ok",
-                                 "reason": "ok",
-                                 "latency_ms": round(latency_ms, 1)})
-                if trace is not None:
-                    trace.update({
-                        "provider": name, "reason": "ok",
-                        "latency_ms": round(latency_ms, 1),
-                        "levels": list(reasons) + [f"{name}:ok"],
-                        "attempts": attempts})
-                return text
-            except Exception as exc:
-                # §5.1/§5.3: реальная причина уровня — в техническом логе
-                cause = level_failure_reason(exc)
-                logger.warning(
-                    "SearchAggregator: level failed → fallback | provider=%s | "
-                    "cause=%s | error=%s",
-                    name, cause, exc,
-                )
-                reasons.append(cause)
-                out_kind = ("empty" if cause == "empty_results"
-                            else "irrelevant" if cause == "irrelevant_results"
-                            else "error")
-                attempts.append({
-                    "provider": name, "outcome": out_kind, "reason": cause,
-                    "latency_ms": round(
-                        (time.monotonic() - started) * 1000.0, 1)})
-                if trace is not None:
-                    trace.update({"provider": name, "reason": cause,
-                                  "latency_ms": round(
-                                      (time.monotonic() - started) * 1000.0, 1),
-                                  "levels": list(reasons),
-                                  "attempts": attempts})
-        if trace is not None:
-            trace.update({"provider": "", "reason": "provider_error",
-                          "levels": list(reasons),
-                          "attempts": attempts})
+            trace["levels"] = [f"{o.provider}:{o.status}"
+                               for o in batch.outcomes]
+            trace["provider"] = (batch.ranked_hits[0].provider
+                                 if batch.ranked_hits else "")
+            trace["reason"] = (
+                "budget" if batch.stop_reason in ("deadline", "capacity")
+                else "rate_limit" if batch.stop_reason in ("retry_after", "quota")
+                else "ok" if batch.ranked_hits
+                else batch.stop_reason)
+            if batch.stop_reason in ("deadline", "capacity"):
+                trace.setdefault("budget_skips", []).append(
+                    {"provider": "", "reason": "budget"})
+        if batch.ranked_hits:
+            return self._format_hit_objects(batch.ranked_hits)
+        reason = self._legacy_failure_reason(batch)
         raise AllSearchEnginesFailedException(
             f"all search engines failed (tavily → exa → ddg) | query={query!r}",
-            reason=_most_informative_reason(reasons),
+            reason=reason,
         )
 
     async def search_relevant(self, query: str, max_symbols: int | None = None,
@@ -1255,159 +1955,63 @@ class SearchAggregator:
                               timeout_budget: float | None = None,
                               trace: dict | None = None
                               ) -> str:
-        """Совместимый relevance-вход контура фактчека: делегирует в
-        ``search()``.  Лексическая фильтрация релевантности удалена (Law 01):
-        ``relevance_terms`` принимается только для совместимости сигнатуры и
-        не решает смысловую пригодность; её определяет семантическая оценка
-        планировщика по содержанию.  ``max_symbols`` не режет выдачу."""
+        """Compatibility alias: delegates to the same typed discovery path."""
         return await self.search(query, max_symbols,
                                  relevance_terms=relevance_terms,
                                  timeout_budget=timeout_budget, trace=trace)
 
+    async def probe_provider(self, provider_id: str):
+        from services.search_providers.base import ProbeOutcome
+        adapter = self._adapters.get(str(provider_id or ""))
+        if adapter is None:
+            return ProbeOutcome(
+                provider=str(provider_id or ""), index_identity="unknown",
+                status="not_configured", checked_at=int(time.time()),
+                error_code="unknown_provider")
+        return await adapter.probe()
 
-    async def close(self) -> None:
-        """Закрыть ленивый httpx-клиент (on_shutdown). DDG — только внутри вызова."""
-        if self._client is not None:
-            await self._client.aclose()
-            self._client = None
+    @staticmethod
+    def _legacy_failure_reason(batch: SearchBatch) -> str:
+        if batch.stop_reason in ("deadline", "capacity"):
+            return "budget"
+        if batch.stop_reason in ("retry_after", "quota"):
+            return "rate_limit"
+        statuses = [o.status for o in batch.outcomes]
+        if any(s == "timeout" for s in statuses):
+            return "timeout"
+        if any(s == "rate_limited" for s in statuses):
+            return "rate_limit"
+        if any(s == "empty" for s in statuses):
+            return "empty_results"
+        if statuses and all(s == "skipped" for s in statuses):
+            return "empty_results"
+        return "provider_error"
 
-    def log_config(self) -> None:
-        """D104: WARNING-и пустых ключей при старте (вызов из bot.py on_startup)."""
-        if not (self._tavily_api_key or "").strip():
-            logger.warning("Tavily level disabled: TAVILY_API_KEY is empty")
-        if not (self._exa_api_key or "").strip():
-            logger.warning("Exa level disabled: EXA_API_KEY is empty")
+    # ── formatting helpers (legacy text shape / evidence parser) ───────
 
-    # ── Уровни каскада ────────────────────────────────────────
-
-    async def _search_tavily(self, query: str,
-                             timeout_budget: float | None = None) -> str:
-        """POST api.tavily.com/search (Bearer); raises on failure."""
-        client = self._get_client()
-        timeout = self._tavily_timeout
-        if timeout_budget is not None:
-            timeout = max(0.5, min(timeout, float(timeout_budget)))
-        payload = {
-            "query": query,
-            "search_depth": "basic",
-        }
-        if self._max_results is not None:
-            payload["max_results"] = int(self._max_results)
-        response = await client.post(
-            TAVILY_URL,
-            headers={"Authorization": f"Bearer {self._tavily_api_key}"},
-            json=payload,
-            timeout=httpx.Timeout(timeout),
-        )
-        response.raise_for_status()
-        data = response.json()
-        results = data.get("results") or []
-        if not results:
-            raise ValueError("tavily: empty results")
-        pairs = [
-            (
-                str(item.get("title") or ""),
-                str(item.get("content") or ""),
-                str(item.get("url") or ""),
-                # Tavily: `results[].published_date` (RFC 2822-пример в доке:
-                # «Tue, 11 Mar 2025 17:00:00 GMT»). Отдаётся ТОЛЬКО когда
-                # запрошен `include_published_date` (у нас не запрошен) или
-                # `topic=news`; иначе поля нет вовсе. Поэтому дата читается
-                # «если пришла», а не заказывается отдельным запросом.
-                str(item.get("published_date") or ""),
-            )
-            for item in results
-        ]
-        return self._format_hits(pairs)
-
-    async def _search_exa(self, query: str,
-                          timeout_budget: float | None = None) -> str:
-        """POST api.exa.ai/search (x-api-key); raises on failure."""
-        client = self._get_client()
-        timeout = self._exa_timeout
-        if timeout_budget is not None:
-            timeout = max(0.5, min(timeout, float(timeout_budget)))
-        payload = {
-            "query": query,
-            "type": "auto",
-            "contents": {"text": {"maxCharacters": 2000}},
-        }
-        if self._max_results is not None:
-            payload["numResults"] = int(self._max_results)
-        response = await client.post(
-            EXA_URL,
-            headers={"x-api-key": self._exa_api_key},
-            json=payload,
-            timeout=httpx.Timeout(timeout),
-        )
-        response.raise_for_status()
-        data = response.json()
-        results = data.get("results") or []
-        if not results:
-            raise ValueError("exa: empty results")
-        pairs = []
-        for item in results:
-            title = str(item.get("title") or "")
-            url = str(item.get("url") or "")
-            text = item.get("text")
-            highlights = item.get("highlights")
-            summary = item.get("summary")
-            snippet = text or (highlights[0] if highlights else None) or summary or ""
-            pairs.append((title, str(snippet), url,
-                          # Exa: `results[].publishedDate` — ISO 8601 UTC
-                          # (`YYYY-MM-DDTHH:mm:ss.sssZ`); «оценка даты создания,
-                          # полученная разбором HTML». Поле есть по умолчанию,
-                          # параметров запроса не добавляем.
-                          str(item.get("publishedDate") or "")))
-        return self._format_hits(pairs)
-
-    def _run_ddg_text(self, query: str,
-                      timeout_budget: float | None = None) -> list[dict]:
-        """Sync-блок DDG (библиотека 8.x sync-only) — исполняется в executor."""
-        if DDGS is None:  # pragma: no cover
-            raise RuntimeError("duckduckgo_search is not installed")
-        timeout = self._ddg_timeout
-        if timeout_budget is not None:
-            timeout = max(1.0, min(timeout, float(timeout_budget)))
-        with DDGS(timeout=int(max(1.0, timeout))) as ddgs:
-            if self._max_results is None:
-                return ddgs.text(query)
-            return ddgs.text(query, max_results=int(self._max_results))
-
-    async def _search_ddg(self, query: str,
-                          timeout_budget: float | None = None) -> str:
-        """Уровень 3 — DuckDuckGo (без ключа). AsyncDDGS удалён из 8.x (PR#268):
-        sync DDGS через asyncio.to_thread (официальная рекомендация)."""
-        results = await asyncio.to_thread(self._run_ddg_text, query,
-                                          timeout_budget)
-        if not results:
-            raise ValueError("ddg: empty results")
-        # DDG-уровень дату публикации не отдаёт вовсе: `DDGS().text()` возвращает
-        # только `title`/`href`/`body` (duckduckgo-search 8.x). Поэтому блока
-        # «дата публикации» здесь не будет — downstream честно пишет, что
-        # источник дату не сообщил. Дополнительных запросов за датой не делаем.
-        pairs = [
-            (
-                str(item.get("title") or ""),
-                str(item.get("body") or ""),
-                str(item.get("href") or ""),
-            )
-            for item in results
-        ]
-        return self._format_hits(pairs)
-
-    # ── Общий формат ──────────────────────────────────────────
+    @staticmethod
+    def _format_hit_objects(hits) -> str:
+        blocks: list[str] = []
+        for hit in hits:
+            lines = [str(hit.title or "")]
+            snippet = str(hit.snippet or "").strip()
+            if snippet:
+                lines.append(snippet)
+            published = normalise_publication_date(hit.published_at)
+            if published:
+                lines.append(f"{PUBLISHED_LABEL} {published}")
+            if hit.url:
+                lines.append(str(hit.url))
+            blocks.append("\n".join(lines))
+        return "\n\n".join(blocks)
 
     @staticmethod
     def _format_hits(title_snippet_pairs: list[tuple[str, ...]]) -> str:
-        """Блок на результат; дата публикации (если провайдер её сообщил) —
-        отдельной строкой ПЕРЕД URL.
+        """Format raw provider hit tuples (title, snippet, url[, date]).
 
-        ``title`` → ``snippet`` → ``[дата публикации: YYYY-MM-DD]`` → ``url``;
-        URL остаётся последней строкой блока (на этом стоит существующий
-        разбор выдачи), а дата попадает и в модель, и в evidence pack.
-        Провайдер даты не отдал → строки нет: пустую дату не печатаем и
-        ничего не выдумываем."""
+        URL remains the last line of each block (downstream parser relies on
+        it); the provider date, when present, is a separate line before URL.
+        """
         blocks: list[str] = []
         for hit in title_snippet_pairs:
             parts = list(hit) + ["", "", ""]
@@ -1420,3 +2024,129 @@ class SearchAggregator:
             lines.append(url)
             blocks.append("\n".join(lines))
         return "\n\n".join(blocks)
+
+
+def legacy_failure_reason(batch: SearchBatch) -> str:
+    """Map a typed batch stop/outcomes to legacy FC exception reason codes."""
+    stop = str(getattr(batch, "stop_reason", "") or "")
+    if stop in ("deadline", "capacity"):
+        return "budget"
+    if stop in ("retry_after", "quota"):
+        return "rate_limit"
+    statuses = [str(o.status) for o in (batch.outcomes or ())]
+    if any(s == "timeout" for s in statuses):
+        return "timeout"
+    if any(s == "rate_limited" for s in statuses):
+        return "rate_limit"
+    if any(s == "empty" for s in statuses):
+        return "empty_results"
+    if statuses and all(s == "skipped" for s in statuses):
+        return "empty_results"
+    return "provider_error"
+
+
+def _accepts_kwargs(fn, names) -> dict:
+    try:
+        params = inspect.signature(fn).parameters
+    except (TypeError, ValueError):
+        return {n: False for n in names}
+    var_kw = any(p.kind is inspect.Parameter.VAR_KEYWORD
+                 for p in params.values())
+    return {n: bool(var_kw or n in params) for n in names}
+
+
+async def search_text_via_typed(
+        aggregator,
+        request: SearchRequest,
+        *,
+        max_symbols: int | None = None,
+        timeout_budget: float | None = None,
+        trace: dict | None = None,
+) -> tuple[str, SearchBatch | None]:
+    """Run typed discovery and return legacy-formatted text for callers that
+    still need text (FC planner/service), without depending on the legacy
+    wrapper when a real SearchAggregator typed API is available.
+
+    Legacy injected doubles without ``search_batch`` are called through their
+    existing text method for isolated contract tests only.
+    """
+    batch_fn = getattr(aggregator, "search_batch", None)
+    is_typed = callable(batch_fn) and inspect.iscoroutinefunction(batch_fn)
+    if is_typed and getattr(aggregator, "_has_legacy_engine_hooks", None) \
+            and aggregator._has_legacy_engine_hooks():
+        text = await aggregator.search(
+            request.query, max_symbols, timeout_budget=timeout_budget,
+            trace=trace)
+        return str(text or ""), None
+    if is_typed:
+        req = request
+        if request.deadline is None and timeout_budget is not None:
+            req = dataclasses.replace(
+                request,
+                deadline=Deadline(
+                    deadline_at=time.time() + float(timeout_budget),
+                    source="fc_budget", hard=False))
+        batch = await batch_fn(req, trace=trace)
+        if not batch.ranked_hits:
+            if trace is not None and "attempts" not in trace:
+                # Ensure FC sees provider attempt trace even on failure.
+                attempts = []
+                for o in batch.outcomes or ():
+                    attempts.append({
+                        "provider": o.provider,
+                        "outcome": ("ok" if o.status == "ok" else
+                                    "empty" if o.status == "empty" else
+                                    "error"),
+                        "reason": ("ok" if o.status == "ok" else
+                                   "empty_results" if o.status == "empty" else
+                                   "rate_limit"
+                                   if o.status == "rate_limited" else
+                                   "timeout" if o.status == "timeout" else
+                                   "provider_error"),
+                        "latency_ms": o.latency_ms,
+                    })
+                trace["attempts"] = attempts
+                trace["levels"] = [f"{o.provider}:{o.status}"
+                                   for o in (batch.outcomes or ())]
+                trace["provider"] = ""
+                reason = str(batch.stop_reason or "")
+                if reason in ("deadline", "capacity"):
+                    trace.setdefault("budget_skips", []).append(
+                        {"provider": "", "reason": "budget"})
+                    trace["reason"] = "budget"
+                else:
+                    trace["reason"] = legacy_failure_reason(batch)
+            raise AllSearchEnginesFailedException(
+                f"all search engines failed (typed) | query={request.query!r}",
+                reason=legacy_failure_reason(batch))
+        return SearchAggregator._format_hit_objects(batch.ranked_hits), batch
+    # Legacy test double path.
+    fn = getattr(aggregator, "search", None)
+    if fn is None:
+        fn = getattr(aggregator, "search_relevant", None)
+    if fn is None:
+        raise AllSearchEnginesFailedException(
+            "search aggregator has no search method", reason="provider_error")
+    acc = _accepts_kwargs(fn, ("max_symbols", "timeout_budget", "trace",
+                               "relevance_terms"))
+    kwargs = {}
+    if max_symbols is not None and acc.get("max_symbols"):
+        kwargs["max_symbols"] = max_symbols
+    if timeout_budget is not None and acc.get("timeout_budget"):
+        kwargs["timeout_budget"] = timeout_budget
+    if trace is not None and acc.get("trace"):
+        kwargs["trace"] = trace
+    if acc.get("relevance_terms"):
+        kwargs["relevance_terms"] = None
+    text = await fn(request.query, **kwargs)
+    return str(text or ""), None
+
+
+def _accepts_budget_name(fn) -> bool:
+    try:
+        params = inspect.signature(fn).parameters
+    except (TypeError, ValueError):
+        return False
+    return ("timeout_budget" in params
+            or any(p.kind is inspect.Parameter.VAR_KEYWORD
+                   for p in params.values()))

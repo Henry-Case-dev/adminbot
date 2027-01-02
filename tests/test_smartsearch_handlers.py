@@ -126,7 +126,14 @@ class TestHandler:
         service.research.assert_not_called()
 
     @pytest.mark.asyncio
-    async def test_throttle_5_1_replies_to_message(self, search_cleanup, fake_time):
+    async def test_throttle_5_1_replies_to_message(
+            self, search_cleanup, fake_time, monkeypatch):
+        from services import search_limits
+        async def _manual(_chat_id=None):
+            return search_limits.EffectiveMode(
+                key=search_limits.COOLDOWN_MODE_KEY, mode="manual",
+                value=300.0, source="global")
+        monkeypatch.setattr(search_limits, "resolve_cooldown_mode", _manual)
         service = MagicMock()
         service.research = AsyncMock(return_value="выжимка")
         search_mod.setup_search(service)

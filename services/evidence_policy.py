@@ -47,7 +47,7 @@ __all__ = [
     "GUARD_SKIP_CLASSES",
     "runtime_source_note",
     "is_runtime_self_question", "is_external_forbidden",
-    "is_attributed_speech", "claims_query",
+    "is_attributed_speech", "claims_query", "initiative_query",
     "REASON_EVIDENCE_SKIPPED",
     "REASON_EVIDENCE_REUSED", "REASON_EVIDENCE_CLAIM_OBSERVED",
     "REASON_EVIDENCE_CLAIM_REMOVED",
@@ -1121,6 +1121,51 @@ def claims_query(decision: EvidenceDecision | None, *, limit: int = 160) -> str:
         if text and text not in parts:
             parts.append(text)
     return " ".join(parts)[:max(1, int(limit))].strip()
+
+
+def initiative_query(decision: EvidenceDecision | None, *,
+                     plan=None, limit: int = 160) -> str:
+    """Public search query for an Initiative turn.
+
+    Prefers structured claim keys; otherwise uses other public semantic L1
+    output (``plan.external_claims`` / ``plan.final_goal``) through the
+    existing payload-hygiene builder.  Never sends the internal observer goal
+    or private terms/secrets to a provider.
+    """
+    query = claims_query(decision, limit=limit)
+    if query:
+        return query
+    parts: list[str] = []
+    claims = ()
+    if plan is not None:
+        claims = tuple(getattr(plan, "external_claims", ()) or ())
+    for claim in claims:
+        if isinstance(claim, dict):
+            entity = str(claim.get("entity") or "").strip()
+            extra = " ".join(str(claim.get(k) or "").strip()
+                             for k in ("version", "metric", "date"))
+            text = " ".join(p for p in (entity, extra) if p)
+        else:
+            text = " ".join(
+                str(getattr(claim, name, "") or "").strip()
+                for name in ("entity", "version", "metric", "date"))
+        text = " ".join(text.split())
+        if text and text not in parts:
+            parts.append(text)
+    if not parts and plan is not None:
+        final_goal = str(getattr(plan, "final_goal", "") or "").strip()
+        if final_goal:
+            parts.append(final_goal)
+    if not parts:
+        return ""
+    raw = " ".join(parts)
+    try:
+        from services.direct_execution import build_search_query
+        task = build_search_query(plan, query=raw, claims=claims)
+        public = str(getattr(task, "query", "") or "").strip()
+        return public[:max(1, int(limit))]
+    except Exception:
+        return " ".join(raw.split())[:max(1, int(limit))]
 
 
 def _high_risk(sentence: str) -> bool:

@@ -128,8 +128,12 @@ _SEARCH_MAX_SYMBOLS = auto_budget.LEGACY_SEARCH_MAX_SYMBOLS   # legacy-пол
 # `auto_budget`) и composer.
 _MEMORY_FTS_LIMIT = 40
 _MEMORY_VEC_LIMIT = 15
-# Бюджет одного инструмента веб-поиска (сумма таймаутов каскада + запас).
-_SEARCH_TOOL_TIMEOUT = 25.0
+# Legacy advanced tool timeout (kept as compatibility constant only): auto
+# mode has no hidden total invocation cutoff; per-call provider network
+# timeouts and the shared Deadline bound the work.  An explicit non-default
+# override of this module constant is honored as the legacy advanced knob.
+LEGACY_SEARCH_TOOL_TIMEOUT_DEFAULT = 25.0
+_SEARCH_TOOL_TIMEOUT = LEGACY_SEARCH_TOOL_TIMEOUT_DEFAULT
 
 # Раунд 10.15 (F8, ADR-1015-3 §8): таймауты новых инструментов — код-константы
 # (новых каталог-ключей нет). download_media — в пределах NFR-4 скачивания;
@@ -3218,29 +3222,343 @@ class ToolRouter:
 
     # ── execute_web_search ────────────────────────────────────────
 
+    # ── typed discovery/read path (WEB-SEARCH-QUALITY-01) ──────────
+
+    async def _resolve_typed_request(self, request, *, chat_id=None):
+        """Apply S6 deadline/strategy/candidate modes to a SearchRequest."""
+        import dataclasses as _dc
+        from services import search_limits
+        from services.search_hits import SearchRequest
+        req = request
+        if req.expected_aspects is None:
+            req = _dc.replace(req, expected_aspects=())
+        if req.claim_ids is None:
+            req = _dc.replace(req, claim_ids=())
+        if req.direct_urls is None:
+            req = _dc.replace(req, direct_urls=())
+        if not req.request_id:
+            import uuid as _uuid
+            req = _dc.replace(
+                req, request_id="sr_" + _uuid.uuid4().hex[:16])
+        if req.deadline is None:
+            deadline_res = await search_limits.resolve_search_deadline(
+                chat_id)
+            deadline = search_limits.deadline_from_mode_resolution(
+                deadline_res)
+            if deadline is not None:
+                req = _dc.replace(req, deadline=deadline)
+        if req.strategy_override is None:
+            try:
+                _res, override = await search_limits.resolve_strategy_mode(
+                    chat_id)
+                if override is not None and override.mode == "manual" \
+                        and override.validated:
+                    req = _dc.replace(req, strategy_override=override)
+            except Exception:
+                pass
+        if req.intent_class not in (
+                "general", "fresh_news", "technical", "regional_ru",
+                "claim_check", "science", "url_read", "chat_memory",
+                "unknown"):
+            req = _dc.replace(req, intent_class="general")
+        return req
+
+    async def _discover_batch(self, request, ctx):
+        """Run typed discovery via the single SearchAggregator.
+
+        Production ``SearchAggregator`` is always called through
+        ``search_batch``.  Legacy test doubles that only implement the
+        deprecated text ``search`` method are adapted from parsed source
+        blocks so existing isolated contracts keep working; no production
+        path depends on the wrapper.
+        """
+        import inspect as _inspect
+        from services.search_hits import (
+            SearchBatch, SearchHit, canonicalize_url, compute_coverage,
+            compute_novelty, merge_hits,
+        )
+        req = await self._resolve_typed_request(
+            request, chat_id=getattr(ctx, "chat_id", None))
+        if req.user_forbidden or str(req.intent_class) == "chat_memory":
+            return SearchBatch(
+                request_id=req.request_id, route=req.route,
+                intent_class=req.intent_class,
+                stop_reason="user_forbidden",
+                limitations=("user_forbidden",))
+        if not str(req.query or "").strip():
+            return SearchBatch(
+                request_id=req.request_id, route=req.route,
+                intent_class=req.intent_class,
+                stop_reason="no_new_hits",
+                limitations=("empty_query",))
+        search = getattr(self.deps, "search", None)
+        if search is not None:
+            batch_fn = getattr(search, "search_batch", None)
+            if callable(batch_fn) and _inspect.iscoroutinefunction(batch_fn):
+                from services import search_limits
+                candidates_res = await search_limits.resolve_candidates_mode(
+                    getattr(ctx, "chat_id", None))
+                return await batch_fn(
+                    req, candidates_limit=candidates_res.value)
+        if search is None or not callable(getattr(search, "search", None)):
+            return SearchBatch(
+                request_id=req.request_id, route=req.route,
+                intent_class=req.intent_class,
+                stop_reason="no_provider_configured",
+                limitations=("search_service_absent",))
+        # Legacy injected double (isolated tests): convert its text feed to
+        # typed hits via the existing parser.
+        text_fn = getattr(search, "search", None) or getattr(
+            search, "search_relevant", None)
+        cap = None
+        try:
+            _window = self._evidence_window("search", ctx)
+            cap = int(_window.hard_ceiling or _window.effective_limit or 0) or None
+        except Exception:
+            cap = None
+        try:
+            text = await text_fn(req.query, max_symbols=cap)
+        except TypeError:
+            try:
+                text = await text_fn(req.query, cap)
+            except TypeError:
+                text = await text_fn(req.query)
+        try:
+            from services.direct_execution import _parse_search_sources
+            records = _parse_search_sources(
+                str(text or ""), tool="execute_web_search")
+        except Exception:
+            records = []
+        hits = []
+        for idx, rec in enumerate(records, start=1):
+            if not getattr(rec, "url", ""):
+                continue
+            hits.append(SearchHit(
+                query=req.query,
+                title=str(getattr(rec, "title", "") or ""),
+                url=str(rec.url),
+                canonical_url=canonicalize_url(str(rec.url)),
+                snippet=str(getattr(rec, "snippet", "") or ""),
+                provider="legacy_search_double",
+                upstream_index="unknown",
+                index_identity="unknown",
+                independence_known=False,
+                rank=idx,
+                published_at=str(getattr(rec, "published_at", "") or ""),
+                published_at_source=("provider"
+                                     if getattr(rec, "published_at", "")
+                                     else ""),
+                retrieved_at=int(__import__("time").time()),
+                discovered_at=int(__import__("time").time()),
+                read_level="snippet",
+                status="snippet_found",
+                epistemic_state="snippet_found",
+            ))
+        if not hits and str(text or "").strip():
+            # Plain-text legacy doubles without URLs: preserve their text as a
+            # legacy candidate block (snippet-only, unknown provenance).
+            hits.append(SearchHit(
+                query=req.query, title=str(text).strip(), url="",
+                canonical_url="", snippet="", provider="legacy_search_double",
+                upstream_index="unknown", index_identity="unknown",
+                independence_known=False, rank=1,
+                read_level="snippet", status="snippet_found",
+                epistemic_state="snippet_found",
+            ))
+        if not hits:
+            return SearchBatch(
+                request_id=req.request_id, route=req.route,
+                intent_class=req.intent_class,
+                stop_reason="no_new_hits",
+                limitations=("legacy_double_empty",))
+        merged = merge_hits(tuple(hits), query=req.query)
+        return SearchBatch(
+            request_id=req.request_id, route=req.route,
+            intent_class=req.intent_class,
+            hits=tuple(hits), merged_hits=merged, ranked_hits=merged,
+            coverage=compute_coverage(
+                req, merged, evidence_basis="snippet"),
+            novelty=compute_novelty(new_hits=merged),
+            stop_reason="needs_followup",
+            limitations=("legacy_search_double",),
+        )
+
+    async def run_web_research(self, request, ctx):
+        """Internal typed research method of the existing ToolRouter.
+
+        Discovery through the single SearchAggregator, then reading selected
+        promising URLs through the existing ``_fetch_article`` /
+        WebContentExtractor / SafeFetcher path.  Returns ``WebResearchResult``
+        with honest read levels, dates, failures, delivered/remainder chars.
+        No second router/fetcher/pipeline.
+        """
+        import dataclasses as _dc
+        from services import search_read
+        from services import search_limits
+        from services.search_hits import (
+            WebResearchResult, compute_coverage,
+            count_independent_confirmations,
+        )
+        req = await self._resolve_typed_request(
+            request, chat_id=getattr(ctx, "chat_id", None))
+        batch = await self._discover_batch(req, ctx)
+        sources = []
+        failures = []
+        limitations = list(batch.limitations or ())
+        delivered_chars = 0
+        remainder_chars = 0
+        truncated_any = False
+        deadline_exhausted = False
+        capacity_reached = False
+        candidates = search_read.select_promising_hits(batch, req)
+        for hit in candidates:
+            if req.deadline is not None and req.deadline.expired(
+                    __import__("time").time()):
+                deadline_exhausted = True
+                limitations.append("deadline")
+                break
+            cap = req.evidence_capacity
+            if cap is not None:
+                cap_limits = [v for v in (
+                    cap.effective_article_limit_chars,
+                    cap.evidence_budget_chars, cap.hard_ceiling_chars)
+                    if v is not None and int(v) > 0]
+                if cap_limits and delivered_chars >= min(
+                        int(v) for v in cap_limits):
+                    capacity_reached = True
+                    limitations.append("capacity")
+                    break
+            try:
+                payload_text = await self._fetch_article(
+                    {"url": hit.url}, ctx)
+                import json as _json
+                payload = _json.loads(payload_text)
+            except Exception as exc:
+                payload = {"status": "error", "error": type(exc).__name__,
+                           "retryable": True, "url": hit.url}
+            if not isinstance(payload, dict):
+                payload = {"status": "error", "error": "bad_payload",
+                           "retryable": False, "url": hit.url}
+            if str(payload.get("status") or "") == "ok":
+                source = search_read.evidence_source_from_payload(
+                    hit, payload)
+                sources.append(source)
+                delivered_chars += int(source.delivered_chars or 0)
+                remainder_chars += int(source.remainder_chars or 0)
+                truncated_any = truncated_any or bool(source.truncated)
+            else:
+                failures.append(search_read.read_failure_from_payload(
+                    hit, payload))
+        basis = search_read.evidence_basis_for_sources(tuple(sources))
+        covered_aspects = tuple(dict.fromkeys(
+            aid for src in sources for aid in (src.aspect_ids or ())
+            if aid))
+        covered_claims = tuple(dict.fromkeys(
+            cid for src in sources for cid in (src.claim_ids or ())
+            if cid))
+        independent = count_independent_confirmations(
+            batch.clusters, batch.merged_hits or batch.hits)
+        primary_read = any(str(s.evidence_role) == "primary"
+                           or str(s.read_level) in (
+                               "fetched", "parsed", "selected")
+                           and str(s.status) == "ok" for s in sources)
+        coverage = compute_coverage(
+            req, batch.merged_hits or batch.hits,
+            evidence_basis=basis,
+            primary_source_read=primary_read,
+            independent_confirmations=independent,
+            covered_aspect_ids=covered_aspects,
+            covered_claim_ids=covered_claims,
+        )
+        stop_reason = str(batch.stop_reason)
+        structured = bool(req.expected_aspects or req.claim_ids)
+        if deadline_exhausted:
+            stop_reason = "deadline"
+        elif capacity_reached:
+            stop_reason = "capacity"
+        elif stop_reason not in (
+                "user_forbidden", "deadline", "capacity", "quota",
+                "retry_after", "all_unavailable", "no_provider_configured"):
+            if sources:
+                if structured:
+                    stop_reason = ("sufficient" if not (
+                        coverage.uncovered_aspect_ids or
+                        coverage.uncovered_claim_ids) else "needs_followup")
+                else:
+                    # Unstructured discovery goal: a substantive source was
+                    # actually read and no applicable gap remains.
+                    stop_reason = "sufficient"
+            elif failures and not batch.ranked_hits:
+                stop_reason = "no_new_hits"
+            elif failures:
+                stop_reason = "all_candidates_read"
+        for failure in failures:
+            limitations.append(
+                f"{failure.provider or 'fetch'}:{failure.stage}:"
+                f"{failure.error_code}")
+        updated_batch = _dc.replace(
+            batch,
+            coverage=coverage,
+            stop_reason=stop_reason,
+            limitations=tuple(dict.fromkeys(
+                str(x) for x in limitations if str(x))),
+        )
+        return WebResearchResult(
+            batch=updated_batch,
+            sources=tuple(sources),
+            read_failures=tuple(failures),
+            limitations=updated_batch.limitations,
+            delivered_chars=delivered_chars,
+            truncated=truncated_any,
+            remainder_chars=remainder_chars,
+            trace_id=req.request_id or batch.batch_id,
+            route=req.route,
+        )
+
+    # ── execute_web_search ────────────────────────────────────────
+
     async def _execute_web_search(self, arguments: dict,
                                   ctx: ToolContext) -> str:
-        """Поиск = индекс кандидатов (§4.3): URL не теряются при упаковке."""
+        """Поиск = индекс кандидатов (§4.3): formatting adapter over the
+        typed discovery path; URLs/dates are never lost during packing."""
         query = self._require_query(arguments, ctx)
         window = self._evidence_window("search", ctx)
-        # §4.5: тот же проверенный claim с готовым источником → 0 новых
-        # сетевых вызовов (повторный identical Search — ненужная работа).
         reuse = self._reuse_search(arguments, ctx)
         if reuse is not None:
             return reuse
+        from services import search_limits
+        from services.search_aggregator import SearchAggregator
+        from services.search_hits import SearchRequest
+        deadline_res = await search_limits.resolve_search_deadline(
+            getattr(ctx, "chat_id", None))
+        deadline = search_limits.deadline_from_mode_resolution(deadline_res)
+        strategy_override = None
         try:
-            # ASAP-EVIDENCE-ROUTING-01 v3 (limits-audit.md №1): агрегатору
-            # отдаётся технический ceiling, а НЕ 4000 — иначе его собственный
-            # слепой срез терял бы URL до нашей структурной упаковки. Ровно
-            # один содержательный лимит — ниже, по индексу кандидатов.
-            text = await asyncio.wait_for(
-                self.deps.search.search(query,
-                                        max_symbols=window.hard_ceiling
-                                        or window.effective_limit),
-                timeout=_SEARCH_TOOL_TIMEOUT,
-            )
+            _sres, override = await search_limits.resolve_strategy_mode(
+                getattr(ctx, "chat_id", None))
+            if override is not None and override.mode == "manual" \
+                    and override.validated:
+                strategy_override = override
+        except Exception:
+            strategy_override = None
+        request = SearchRequest(
+            route="direct", query=query, intent_class="general",
+            deadline=deadline, strategy_override=strategy_override)
+        tool_timeout = await search_limits.resolve_tool_timeout(
+            getattr(ctx, "chat_id", None))
+        if (tool_timeout is None
+                and _SEARCH_TOOL_TIMEOUT is not None
+                and float(_SEARCH_TOOL_TIMEOUT)
+                != float(LEGACY_SEARCH_TOOL_TIMEOUT_DEFAULT)):
+            tool_timeout = float(_SEARCH_TOOL_TIMEOUT)
+        try:
+            coro = self._discover_batch(request, ctx)
+            if tool_timeout is not None:
+                batch = await asyncio.wait_for(coro, timeout=tool_timeout)
+            else:
+                batch = await coro
         except asyncio.TimeoutError:
-            return ("ОШИБКА execute_web_search: поиск недоступен (timeout)")
+            return "ОШИБКА execute_web_search: поиск недоступен (timeout)"
         except AllSearchEnginesFailedException as exc:
             return f"ОШИБКА execute_web_search: поиск недоступен ({exc})"
         except Exception as exc:      # FR-11: любой сбой — структурированный текст
@@ -3248,8 +3566,10 @@ class ToolRouter:
                            query, f"{type(exc).__name__}: {exc}")
             return (f"ОШИБКА execute_web_search: поиск недоступен "
                     f"({type(exc).__name__})")
-        if not text or not str(text).strip():
-            return f"ОШИБКА execute_web_search: поиск недоступен (empty result)"
+        hits = tuple(batch.ranked_hits or batch.merged_hits or ())
+        if not hits:
+            return "ОШИБКА execute_web_search: поиск недоступен (empty result)"
+        text = SearchAggregator._format_hit_objects(hits)
         truncation = _compact_search_candidates(
             str(text), window.effective_limit, source=window.source)
         self._record_limit(
@@ -3257,7 +3577,6 @@ class ToolRouter:
             extra={"window_source": window.window_source,
                    "capacity_source": window.capacity_source,
                    "turn_capped": window.turn_capped,
-                   # Поиск — только кандидаты (§4.4): страница НЕ прочитана.
                    "source_read_level": source_reuse.READ_LEVEL_SNIPPET})
         return (f"Результаты поиска по запросу «{query}»:\n{truncation.text}")
 

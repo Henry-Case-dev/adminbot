@@ -2588,36 +2588,18 @@ async def run_semantic_retrieval(plan: RetrievalPlan, *, aggregator,
 
     async def _invoke_search(q: SearchQuery, timeout_left):
         trace: dict = {}
-        search_fn = getattr(aggregator, "search", None)
         try:
-            if search_fn is not None:
-                acc = _accepts_params(
-                    search_fn, ("max_symbols", "timeout_budget", "trace"))
-                kwargs = {}
-                if timeout_left is not None and acc["timeout_budget"]:
-                    kwargs["timeout_budget"] = timeout_left
-                if acc["trace"]:
-                    kwargs["trace"] = trace
-                if acc["max_symbols"]:
-                    chunk = await search_fn(q.text, q.max_symbols, **kwargs)
-                else:
-                    chunk = await search_fn(q.text, **kwargs)
-            else:
-                fn = aggregator.search_relevant
-                acc = _accepts_params(
-                    fn, ("max_symbols", "relevance_terms", "timeout_budget",
-                         "trace"))
-                kwargs = {}
-                if timeout_left is not None and acc["timeout_budget"]:
-                    kwargs["timeout_budget"] = timeout_left
-                if acc["relevance_terms"]:
-                    kwargs["relevance_terms"] = None
-                if acc["trace"]:
-                    kwargs["trace"] = trace
-                if acc["max_symbols"]:
-                    chunk = await fn(q.text, q.max_symbols, **kwargs)
-                else:
-                    chunk = await fn(q.text, **kwargs)
+            from services.search_aggregator import search_text_via_typed
+            from services.search_hits import SearchRequest
+            chunk, _typed_batch = await search_text_via_typed(
+                aggregator,
+                SearchRequest(
+                    route="factcheck", query=str(q.text or ""),
+                    intent_class="claim_check"),
+                max_symbols=getattr(q, "max_symbols", None),
+                timeout_budget=timeout_left,
+                trace=trace,
+            )
             return chunk, trace, None
         except Exception as exc:
             return None, trace, exc

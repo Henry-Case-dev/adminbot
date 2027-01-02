@@ -16,6 +16,7 @@ from services.search_aggregator import (
     AllSearchEnginesFailedException,
     SearchAggregator,
 )
+from services.search_providers.you_free_mcp import YOU_FREE_MCP_URL
 
 TAVILY_HITS = {
     "results": [
@@ -169,7 +170,9 @@ class TestCascade:
         handler = _error_handler(500)
         aggregator, requests = _make_aggregator(handler, monkeypatch)
         result = await aggregator.search("запрос", 4000)
-        assert [url for url, _ in requests] == [TAVILY_URL, EXA_URL]
+        urls = [url for url, _ in requests]
+        assert urls[:2] == [TAVILY_URL, EXA_URL]
+        assert YOU_FREE_MCP_URL in urls
         assert result == "ДДГ титл\nДДГ снипет\nhttps://d.example/1"
 
     @pytest.mark.asyncio
@@ -182,7 +185,8 @@ class TestCascade:
         aggregator, requests = _make_aggregator(_error_handler(500), monkeypatch)
         with pytest.raises(AllSearchEnginesFailedException):
             await aggregator.search("запрос", 4000)
-        assert len(requests) == 2  # tavily + exa; DDG без HTTP
+        # tavily + exa + keyless You fallback; DDG without HTTP
+        assert [u for u, _ in requests] == [TAVILY_URL, EXA_URL, YOU_FREE_MCP_URL]
 
     @pytest.mark.asyncio
     async def test_empty_tavily_key_skips_level(self, monkeypatch, caplog):
@@ -198,11 +202,8 @@ class TestCascade:
 
     @pytest.mark.asyncio
     async def test_empty_exa_key_skips_level(self, monkeypatch, caplog):
-        responses = [500]
-        payloads = [{}]
-
         def mixed_handler(request):
-            return httpx.Response(responses.pop(0), json=payloads.pop(0), request=request)
+            return httpx.Response(500, json={}, request=request)
 
         monkeypatch.setattr("services.search_aggregator.DDGS", _FakeDDGS)
         aggregator, requests = _make_aggregator(
@@ -210,7 +211,7 @@ class TestCascade:
         )
         with caplog.at_level(logging.INFO):
             result = await aggregator.search("запрос", 4000)
-        assert [url for url, _ in requests] == [TAVILY_URL]
+        assert [url for url, _ in requests] == [TAVILY_URL, YOU_FREE_MCP_URL]
         assert result == "ДДГ титл\nДДГ снипет\nhttps://d.example/1"
         assert any("level skipped" in r.message and "exa" in r.message
                    for r in caplog.records)
@@ -222,7 +223,8 @@ class TestCascade:
             _error_handler(500), monkeypatch, tavily_api_key="", exa_api_key=""
         )
         result = await aggregator.search("запрос", 4000)
-        assert requests == []
+        # Keyless baseline tries You.com free MCP before DDGS; mock returns 500.
+        assert [u for u, _ in requests] == [YOU_FREE_MCP_URL]
         assert result == "ДДГ титл\nДДГ снипет\nhttps://d.example/1"
 
     @pytest.mark.asyncio

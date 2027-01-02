@@ -9262,3 +9262,12 @@ async def post_meme_settings(
     if skipped_same:
         payload_out["skipped_same"] = skipped_same
     return payload_out
+
+
+# WEB-SEARCH-QUALITY-01: Search module admin API (status/probe/run/trace).
+# Separate file zone `web/api/search_admin.py` (precedent social_sources);
+# router included here before app-level inclusion so /api prefix applies.
+from web.api.search_admin import (  # noqa: E402
+    search_admin_router as _search_admin_router,
+)
+api_router.include_router(_search_admin_router)

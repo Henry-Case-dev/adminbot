@@ -249,7 +249,7 @@ class TestRegistry:
         # (769/768 REGISTRY, ключ удалённой настройки входил в inventory 10.14).
         # NOSTALGIA-OUTPUT-TRUNCATION-01: −1 ключ (механическое обрезание) →
         # REGISTRY 769→768, delta остаётся 368.
-        assert len(delta) == 368
+        assert len(delta) == 383
         new_rows = {r["internal_key"] for r in _read_registry_rows()
                     if r["status"] == "new"}
         assert new_rows == delta
@@ -266,7 +266,7 @@ class TestRegistry:
         # истинный секрет; семантика артефакта (`secret or category==keys`)
         # даёт 32→41 — см. evidence MCA-10a (блок C, F8-дельта).
         # ASAP 7 F2 (§1.6): +1 keys.direct_l1_api_key (secret) → 43.
-        assert len(secret_rows) == 49
+        assert len(secret_rows) == 51
         for row in secret_rows:
             assert row["current_value"] == gen.SECRET_MASK
             assert row["default_value"] == gen.SECRET_MASK
@@ -439,7 +439,7 @@ class TestRegistry:
         # SHOP-AUCTION-01 (Wave 2 B): reissue под 703/302 (+3 ключа
         # shop.auction.*, default ON). SHOP-CONFIG-SIMPLIFICATION-01: reissue
         # под 769/368. NOSTALGIA-OUTPUT-TRUNCATION-01: −1 ключ → 768/368.
-        assert "768" in meta and "411" in meta and "368" in meta
+        assert "783" in meta and "411" in meta and "383" in meta
         from config.settings import APP_VERSION
         assert APP_VERSION in meta
 

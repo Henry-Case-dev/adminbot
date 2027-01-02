@@ -5,9 +5,10 @@ check_claim: SearchAggregator.search → FACTCHECK_SYSTEM_PROMPT (подстан
 cleanup_llm_text (R33-7, ВСЕГДА). Ошибки поиска/LLM пробрасываются в хендлер
 (AllSearchEnginesFailedException / LLMError) — фразы выбирает хендлер.
 
-Epic 46 (55.5): после aggregator.search() — fire_and_forget-хук
-memorize_facts(chat_id, results, "search_fact") + гибридный RAG префиксом
-user-контента. memory=None / chat_id=None → ровно старое поведение.
+Epic 46 (55.5): hybrid RAG context is read as chat context; raw search
+results are never written to graph memory as confirmed facts (the legacy
+search_fact hook is removed by WEB-SEARCH-QUALITY-01). memory=None /
+chat_id=None → old behavior without RAG.
 
 Раунд 10.20 (БЛОК 6.2, ADR-1020-5 п.1, T-1907): Full Tool Access — аддитивный
 kwarg `tool_router` (DI из bot.py, только kwargs). Если роутер задан и есть
@@ -62,10 +63,14 @@ from services.negative_constraints import (
 )
 from services.prompt_style_blocks import resolve_prompt
 from services.reply_postprocess import strip_reasoning_tags
-from services.search_aggregator import SearchAggregator, AllSearchEnginesFailedException
+from services.search_aggregator import (
+    SearchAggregator,
+    AllSearchEnginesFailedException,
+    search_text_via_typed,
+)
 from services import temporal_factcheck as tf
 from services.summary_cleanup import cleanup_llm_text
-from services.summary_memory import MemoryManager, fire_and_forget
+from services.summary_memory import MemoryManager
 from services.summary_xml import escape_xml_text
 from services.smartmodule_utils import strip_lore_html
 from services.system2_handoff import (
@@ -4582,11 +4587,19 @@ class FactCheckService:
         if verified_reuse:
             results = str(getattr(retrieval, "search_text", "") or "")
         elif search_results is None or True:
-            results = await self.aggregator.search(target_text, max_symbols)
+            from services.search_hits import SearchRequest
+            results, _typed_batch = await search_text_via_typed(
+                self.aggregator,
+                SearchRequest(
+                    route="factcheck", query=str(target_text or ""),
+                    intent_class="claim_check"),
+                max_symbols=max_symbols,
+            )
         if self.memory is not None and chat_id is not None:
-            fire_and_forget(
-                self.memory.memorize_facts(chat_id, results, "search_fact"), "factcheck")
-            # 10.20 (БЛОК 2.6, ADR-1020-2): ASC-хронология перед рендером.
+            # WEB-SEARCH-QUALITY-01 (S5 memory boundary): raw search/page
+            # results are NOT written to graph memory as confirmed facts.
+            # RAG context is still read as chat context (historical raw
+            # search rows are excluded on the read side).
             rag = await self.memory.get_rag_context(
                 chat_id, target_text, sort_by_timestamp=True)
         else:
@@ -5215,14 +5228,16 @@ class FactCheckService:
             from services.search_aggregator import content_terms
             for q in queries:
                 try:
-                    # P0-R05-FC: no lexical overlap prefilter; provider
-                    # results go to the semantic model assessment.
-                    search_fn = getattr(self.aggregator, "search", None)
-                    if search_fn is not None:
-                        chunk = await search_fn(q, 2500)
-                    else:
-                        chunk = await self.aggregator.search_relevant(
-                            q, 2500, relevance_terms=None)
+                    # P0-R05-FC + WEB-SEARCH-QUALITY-01: no lexical overlap
+                    # prefilter; typed retrieval path feeds the semantic
+                    # model assessment.
+                    from services.search_hits import SearchRequest
+                    chunk, _typed_batch = await search_text_via_typed(
+                        self.aggregator,
+                        SearchRequest(route="factcheck", query=str(q or ""),
+                                      intent_class="claim_check"),
+                        max_symbols=2500,
+                    )
                 except AllSearchEnginesFailedException as exc:
                     search_reason = "temporal_insufficient_evidence"
                     internal_failure_cause = str(
