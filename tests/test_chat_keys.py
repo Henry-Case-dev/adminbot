@@ -221,6 +221,41 @@ async def test_llm_resolve_infra_error_is_failopen(monkeypatch):
 
 
 @pytest.mark.asyncio
+async def test_llm_resolve_storage_unavailable_is_failopen(monkeypatch):
+    """Недоступность хранилища/кэша — инфраструктурный сбой, не дефект
+    контракта: сохраняет fail-open к глобальному ключу (spec §1.2-4)."""
+    from services.access_errors import AccessStorageUnavailable
+
+    async def unavailable_get_chat_key(pg, chat_id, key_name, *,
+                                       strict=False, base_url=None):
+        raise AccessStorageUnavailable("cache unavailable")
+
+    monkeypatch.setattr("services.chat_keys.get_chat_key",
+                        unavailable_get_chat_key)
+    client = LLMClient("http://x", "GLOBALKEY", "m", "")
+    monkeypatch.setattr(client, "_pg", lambda: object())
+    assert await client._resolve_api_key_and_source(-10001) == (
+        "GLOBALKEY", "global")
+
+
+@pytest.mark.asyncio
+async def test_llm_resolve_pg_error_is_failopen(monkeypatch):
+    """PG-ошибка asyncpg (пул/соединение) также остаётся fail-open."""
+    asyncpg = pytest.importorskip("asyncpg")
+
+    async def pg_error_get_chat_key(pg, chat_id, key_name, *,
+                                    strict=False, base_url=None):
+        raise asyncpg.InterfaceError("pool is closing")
+
+    monkeypatch.setattr("services.chat_keys.get_chat_key",
+                        pg_error_get_chat_key)
+    client = LLMClient("http://x", "GLOBALKEY", "m", "")
+    monkeypatch.setattr(client, "_pg", lambda: object())
+    assert await client._resolve_api_key_and_source(-10001) == (
+        "GLOBALKEY", "global")
+
+
+@pytest.mark.asyncio
 async def test_llm_resolve_contract_error_is_not_failopen(monkeypatch):
     """Ошибка контракта (TypeError/несовпадение сигнатуры get_chat_key) не
     превращается в разрешение глобального ключа."""

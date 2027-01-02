@@ -22,6 +22,8 @@ HTML = ((ROOT / "web" / "index.html").read_text(encoding="utf-8")
 PROBE = (ROOT / "services" / "llm_probe.py").read_text(encoding="utf-8")
 LLM_CLIENT = (ROOT / "services" / "llm_client.py").read_text(encoding="utf-8")
 STATUS = (ROOT / "services" / "status_service.py").read_text(encoding="utf-8")
+PROVIDER_ROUTING = (ROOT / "services" / "provider_routing.py").read_text(
+    encoding="utf-8")
 SETTINGS = (ROOT / "config" / "settings.py").read_text(encoding="utf-8")
 
 
@@ -155,7 +157,9 @@ class TestEmbeddingsAndVideo:
                     "keys.embedding_fallback_api_key",
                     "keys.embedding_fallback_api_key_2"):
             assert key in LLM_CLIENT, key
-            assert key in STATUS, key
+            # P0 25.12.2026 (P0-1): status и llm_client читают fallback-цели
+            # через общий горячий резолвер provider_routing.
+            assert key in PROVIDER_ROUTING, key
 
 
 class TestCatalogDelta1011:

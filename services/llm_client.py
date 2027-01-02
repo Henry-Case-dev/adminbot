@@ -893,6 +893,34 @@ class NoApiKeyForChat(LLMError):
             f"no api key for chat: chat_id={chat_id} reason={reason}{suffix}")
 
 
+def _byok_infrastructure_error_types() -> tuple[type[BaseException], ...]:
+    """Инфраструктурные сбои (сеть/PG/кэш), допустимые для BYOK fail-open.
+
+    Только реальная недоступность хранилища/сети/таймаут. Ошибки контракта
+    и типов (TypeError, KeyError, AttributeError и т.п.) сюда не входят:
+    они означают дефект кода и не должны превращаться в разрешение
+    глобального ключа."""
+    types: list[type[BaseException]] = [OSError, asyncio.TimeoutError]
+    try:
+        from services.access_errors import AccessStorageUnavailable
+        types.append(AccessStorageUnavailable)
+    except Exception:       # pragma: no cover — защитная ветка
+        pass
+    try:
+        from services.config_cache import ConfigCacheUnavailableError
+        types.append(ConfigCacheUnavailableError)
+    except Exception:       # pragma: no cover — защитная ветка
+        pass
+    try:
+        import asyncpg
+    except Exception:       # pragma: no cover — опционально в минимальном env
+        pass
+    else:
+        types.extend((asyncpg.PostgresError, asyncpg.InterfaceError,
+                      asyncpg.InternalClientError))
+    return tuple(types)
+
+
 # ── Задача 2 (2026-09-05): человекочитаемая причина embed/LLM-сбоя ─────────
 # Статус извлекается из текста исключения (наши форматы: «HTTP 403»,
 # «server error 502», «auth failed (401)», «status=429»…) или атрибута;
@@ -2283,10 +2311,12 @@ class LLMClient:
             raise NoApiKeyForChat(chat_id, 'recipient_changed') from exc
         except NoApiKeyForChat:
             raise
-        except (OSError, asyncio.TimeoutError):
-            # Реальная недоступность PG/кэша (сеть/таймаут) — обоснованный
-            # fail-open §1.2-4. Ошибки контракта/типа и прочие дефекты не
-            # превращаются в разрешение глобального ключа.
+        except Exception as exc:
+            if not isinstance(exc, _byok_infrastructure_error_types()):
+                raise
+            # Реальная недоступность PG/кэша (сеть/таймаут/хранилище) —
+            # обоснованный fail-open §1.2-4. Ошибки контракта/типа и прочие
+            # дефекты кода не превращаются в разрешение глобального ключа.
             logger.warning(
                 "[llm_client] BYOK-резолв недоступен — fail-open global | "
                 "chat=%s", chat_id, exc_info=True)
